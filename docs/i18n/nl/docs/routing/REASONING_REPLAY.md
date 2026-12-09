@@ -4,9 +4,9 @@
 
 ---
 
-> **Bron van waarheid:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Laatst bijgewerkt:** 28-06-2026 — v3.8.40
+> **Bron van waarheid:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute legt assistent- `reasoning_content` vast die is geproduceerd door modellen in de denkmodus en speelt deze transparant af op multi-turn-verzoeken wanneer de upstream-provider dit nodig heeft. Dit elimineert de HTTP 400-fouten die strikte providers naar voren brengen wanneer de gespreksgeschiedenis van een cliënt de redenering van de vorige beurt mist.
+OmniRoute legt assistent- `reasoning_content` vast die wordt geproduceerd door modellen in de denkmodus en speelt deze transparant af op multi-turn-verzoeken wanneer de upstream-provider dit nodig heeft. Dit elimineert de HTTP 400-fouten die strikte providers naar voren brengen wanneer de gespreksgeschiedenis van een cliënt de redenering van de vorige beurt mist.
 
 ## Waarom dit bestaat
 
@@ -24,19 +24,21 @@ Maar typische clients (Cursor, Cline, Roo Code, OpenAI SDK) ontdoen `reasoning_c
 Turn N (assistant generates):
   → response contains reasoning_content + tool_calls
   → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
-      writes (memory + DB), keyed by every tool_call.id
+      writes (memory + DB), one entry per tool_call.id within the request scope
   → forward response to client (which may or may not retain reasoning)
 
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(toolCalls[0].id) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
 ```
 
 Het vastleggen gebeurt in `open-sse/handlers/chatCore.ts` (twee locaties, op de twee `cacheReasoningFromAssistantMessage` -oproeplocaties). Herhaling gebeurt in `open-sse/translator/index.ts` na schemadwang maar vóór verzending.
+
+Tool-call-items worden opgeslagen onder `buildToolCallCacheKey()`, een samenvatting van het verzoekbereik en de tool-call-ID, dus dezelfde id die door een andere API sleutel of sessie wordt gebruikt, selecteert het item niet. Het bereik komt van `buildReasoningCacheScope()`: de API -sleutel-ID, plus de sessiesleutel als het verzoek er een heeft. De `tool_call_id` kolom en het dashboard tonen daarom deze samenvatting voor die vermeldingen.
 
 Gewone (niet-tool-call) assistent-beurten worden anders gecodeerd: `buildAssistantMessageCacheKey()` verteert de sessieomvang plus het genormaliseerde OpenAI-formaat transcript tot die beurt, omdat DeepSeek de redenering van _elke_ voorgaande beurt vereist zodra `tools` aanwezig is. Voor Responses-API-doelen (bijvoorbeeld `opencode-go/deepseek-v4-flash`, gerouteerd naar `/responses`) draagt het stroomopwaartse lichaam `input`, niet `messages`, dus `translateRequest()` (`open-sse/translator/index.ts`) rapporteert het draaitranscript dat het heeft verwerkt via een callback-optie en de opnamesites verwerken datzelfde transcript. De Responses replay pass draait op de OpenAI -spil voor elk bronformaat, dus Anthropic Messages-clients (Claude → OpenAI → Responses) worden ook opnieuw afgespeeld.
 
@@ -175,6 +177,22 @@ Muse (`muse-code`) retourneert bellergebonden ondoorzichtige redenering (`encryp
 - Alle `muse-code` -verzoeken omzeilen semantische cache-lees- en -schrijfbewerkingen, inclusief streaming-schrijfbewerkingen, zodat in de cache opgeslagen ondoorzichtige uitvoer geen andere sessie-eigenaar kan krijgen.
 
 Regressiewachters: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` en `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Een cutstream hervatten op het volgende doel (opt-in)
+
+Een combo voert een streamingdoel uit zodra het uitvoer heeft geproduceerd, dus een verlaging die later komt, wordt gebruikt om de client te bereiken als een mislukking. Voor combo's die zich aanmelden, kan de combo zelf het antwoord hervatten bij het volgende doel. Dit staat los van de redeneringcache hierboven (er wordt nooit naar geschreven) en van hetzelfde doelherstel in `open-sse/services/streamRecovery.ts`.
+
+- **Inschakelen:** de functievlag `COMBO_STREAM_CHECKPOINT_ENABLED` (standaard** uit** ) en, in de combo's** eigen** config, `resumeStreamFromCheckpoint: true` plus een niet-lege `reasoningCheckpointProviders`. Instellingen → Combo-standaardinstellingen staan nooit een van beide toe.
+- **Domein:** een streaming, single-choice Chat Completions-verzoek met een geschiedenis in platte tekst (geen tools, toolresultaten of media), geen gebonden sessie of vastgezet model, sequentiële verzending (geen hedging, geen beschermd prioriteitsdoel) en een later doel waarvan de provider wordt vermeld. Al het andere houdt het gedrag van vandaag in stand. Reacties, Berichten en Gemini native streams worden niet hervat.
+- **Controlepunt:** Terwijl de stroom stroomt, wordt elke volledige gebeurtenis onveranderd doorgegeven en worden de tekst en de duidelijke redenering ervan in het geheugen bewaard (hoogstens** 64 KiB** , nooit ingelogd). Ondertekende, gecodeerde of verborgen redeneringen markeren het controlepunt als onvolledig en een onvolledig controlepunt wordt nooit doorgestuurd.
+- **De snit:** het `stream_error` frame van de gateway, een transportfout of een lichaam dat eindigt zonder terminal. Die mislukking wordt uitgesteld totdat de combo weet of de hervatting heeft gewerkt. Een tool call, een weigering, verschillende keuzes, een legitieme terminal, een client-verbinding of een frame dat de combo niet herkent, maakt een einde aan de claim: de stream gaat onaangeroerd door.
+- **De vervanging:** één verzending, naar het volgende vermelde doel dat de normale poorten van de combo toestaan, met behulp van één slot van het gedeelde pogingsbudget en geen nieuwe combo-, familie- of transportpoging. Het ontvangt de geleverde tekst en de redenering als geciteerde niet-vertrouwde gegevens in een leidend systeembericht (referentievormige tekenreeksen geredigeerd) en een exacte** anker** : de laatste 64 codepunten van de geleverde tekst. Als er geen tekst was aangeleverd, antwoordt de vervanger eenvoudigweg vanuit de redenering.
+- **De naad:** de hele vervanging wordt eerst gelezen (maximaal** 64 KiB** En** 30 sec** vanaf de snede) en moet een bekende terminal hebben (`stop` of `length`), geen gereedschapsoproep en één enkele keuze. Wanneer de tekst is afgeleverd, moeten de eerste tekens exact gelijk zijn aan het anker (geen Unicode- of witruimte-normalisatie); de echo wordt één keer verwijderd. De client ontvangt dan alleen de woorden na het anker, in de identiteit (`id`, `model`, `created`) van de stream die hij al aan het lezen was, een terminalchunk, de gebruikstrailer van de vervanging als deze er een heeft verzonden, en een enkele `[DONE]`. De eigen redenering van de vervanger wordt niet doorgegeven.
+- **Wanneer het niet werkt:** geen vermeld doel, een ontbrekend anker, een mislukte of te grote vervanging, of een onvolledig controlepunt. De client behoudt het voorvoegsel dat hij al heeft en ontvangt de oorspronkelijke, reeds opgeschoonde fout.
+- **Voorrang:** als het herstel met hetzelfde doel de verlaging al heeft opgelost, ziet de combo geen verlaging en doet niets. Voor een cut kan de combo worden hervat, de hervatting van de combo heeft voorrang op de mid-stream voortzetting met hetzelfde doel (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): de combo markeert de verzending met een intern body-veld dat wordt verwijderd vóór het upstream-verzoek, en de upstream-handler slaat die voortzetting over (een nieuwe poging voordat enige uitvoer onaangetast blijft).
+- **Boekhouding:** elke echte poging, inclusief een vervanging die niets oplevert voor de klant, wordt via het normale pad met één model verzonden en geregistreerd als een combo-verzoek.
+
+Regressiewacht: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Zie ook
 

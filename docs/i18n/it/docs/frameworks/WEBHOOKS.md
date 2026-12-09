@@ -4,53 +4,44 @@
 
 ---
 
-> **Fonte autorevole:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Ultimo aggiornamento:** 2026-06-28 — v3.8.40
+> **Fonte della verità:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute può attivare webhook HTTP in risposta agli eventi della piattaforma. Usali per l'integrazione con
-Slack, PagerDuty, Datadog, servizi interni di avviso o qualsiasi endpoint HTTP.
+OmniRoute può attivare webhook HTTP sugli eventi della piattaforma. Usali per l'integrazione con Slack, PagerDuty, Datadog, servizi di avviso interni o qualsiasi ricevitore HTTP.
 
-Il dispatcher firma ogni invio con HMAC-SHA256, effettua nuovi tentativi in caso di errori
-temporanei, monitora lo stato di ogni webhook e disabilita automaticamente gli endpoint che
-continuano a non rispondere correttamente.
+Il dispatcher firma ogni consegna con HMAC-SHA256, riprova in caso di errori temporanei, tiene traccia dello stato della consegna per webhook e disabilita automaticamente gli endpoint che continuano a fallire.
 
 ## Eventi supportati
 
-Il tipo `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, utilizzato da `src/lib/webhookDispatcher.ts`) attualmente modella esattamente quattro eventi:
+Il tipo `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) definisce gli eventi supportati:
 
-| Evento              | Si attiva quando                                                                       |
-| ------------------- | -------------------------------------------------------------------------------------- |
-| `request.completed` | Una richiesta inoltrata tramite proxy viene completata                                 |
-| `request.failed`    | Una richiesta inoltrata tramite proxy non riesce dopo tutti i nuovi tentativi/fallback |
-| `quota.exceeded`    | Una chiave API supera una soglia di budget/quota                                       |
-| `test.ping`         | Evento sintetico utilizzato dall'endpoint di test                                      |
+| Evento                    | Spara quando                                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `request.completed`       | Una richiesta proxy viene completata correttamente                                                                                         |
+| `request.failed`          | Dopotutto una richiesta proxy fallisce retries/fallback                                                                                    |
+| `quota.exceeded`          | Una chiave API attraversa una soglia budget/quota                                                                                          |
+| `proxy.set_aside`         | Un membro del pool di delega viene messo da parte dopo ripetuti rifiuti (solo transizione)                                                 |
+| `proxy.pool.exhausted`    | Ogni membro dell'ambito di un pool di proxy viene messo da parte                                                                           |
+| `provider.reset_redeemed` | I ripristini bancari applicati automaticamente hanno riscattato un credito di ripristino o il ripristino della sessione settimanale Claude |
+| `provider.exhausted`      | Ogni account di un fornitore è in fase di raffreddamento (al massimo una volta per fornitore ogni 10 minuti)                               |
+| `token.refresh_failed`    | Un aggiornamento del token OAuth non riesce per una connessione al provider (è richiesto un abbonamento esplicito)                         |
+| `test.ping`               | Evento sintetico utilizzato dall'endpoint del test                                                                                         |
 
-Le sottoscrizioni accettano il valore letterale `"*"` per ricevere ogni evento. I nomi di eventi
-sconosciuti in `events` vengono ignorati al momento del dispatch.
+Gli abbonamenti accettano `"*"` per eventi standard. Aggiungi `"token.refresh_failed"` esplicitamente per ricevere avvisi di aggiornamento OAuth, anche quando ti iscrivi con `"*"`. Gli avvisi di aggiornamento riportano il provider, la connessione ID e la classificazione `refresh_failed` fissa. Sono escluse le credenziali e i dettagli dell'errore upstream.
 
-> Nota: l'API del dispatcher è collegata, ma i punti di chiamata in produzione per alcuni degli
-> eventi diversi da `test.ping` sono ancora in fase di integrazione. Controlla `grep dispatchEvent` per vedere
-> quali percorsi invocano attualmente il dispatcher nella tua release.
+> Nota: il dispatcher API è cablato, ma i siti di chiamata di produzione per alcuni degli eventi non `test.ping` sono ancora in fase di atterraggio. Controlla `grep dispatchEvent` per vedere quali percorsi attualmente invocano il dispatcher nella tua versione.
 
 ## Architettura
 
 ```
-Chiamante (handler, servizio, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> filtra per webhook.events
-    -> per ogni corrispondenza (in parallelo):
-       deliverWebhook(url, payload, secret)
-         crea il payload { event, timestamp, data }
-         firma il corpo con HMAC-SHA256 (se il secret è presente)
-         POST con timeout di 10 s
-         effettua fino a 3 tentativi in caso di errore 5xx / di rete
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Per il chiamante, il dispatch avviene in modalità fire-and-forget: `Promise.allSettled` assorbe
-gli errori dei singoli webhook, in modo che un destinatario non funzionante non possa bloccare gli altri.
+Il lavoratore inizia con il server Node.js e riprende le consegne in sospeso dopo il riavvio. Ogni consegna in coda trasporta lo stesso `X-Webhook-Id` a tutti i tentativi. Un riavvio dopo che il ricevitore ha accettato la richiesta e prima che SQLite registri il risultato può causare un duplicato. I ricevitori possono utilizzare ID per deduplicare.
 
 ## Firma HMAC
 
@@ -85,64 +76,55 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Verifica sempre rispetto al corpo **raw** della richiesta, prima di qualsiasi parsing JSON.
 
-## Criteri per tentativi e fallimenti
+## Politica di tentativi e fallimenti
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Le consegne in coda utilizzano la seguente policy:
 
-- Timeout di 10 secondi per ogni tentativo (`AbortController`).
-- Una risposta HTTP 2xx è considerata un successo.
-- Una risposta HTTP 3xx/4xx è considerata uno stato finale non ripetibile — viene registrata come consegnata
-  con `success = res.ok`.
-- Le risposte HTTP 5xx e gli errori di rete vengono ritentati con backoff esponenziale:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- Dopo `maxRetries`, la consegna viene registrata come fallita.
-- Ogni consegna aggiorna `last_triggered_at`, `last_status` e azzera oppure incrementa
-  `failure_count`.
-- Il dispatcher chiama `disableWebhooksWithHighFailures(10)` dopo ogni distribuzione,
-  quindi qualsiasi webhook con `failure_count >= 10` viene disabilitato automaticamente.
+- Timeout di 10 secondi per tentativo (`AbortController`).
+- HTTP 2xx conta come successo.
+- HTTP 4xx e le destinazioni bloccate falliscono senza riprovare. I reindirizzamenti vengono controllati dalla guardia URL in uscita ad ogni hop.
+- HTTP 5xx e gli errori di rete vengono ritentati con backoff esponenziale: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Dopo quattro tentativi la consegna viene registrata come fallita.
+- Ogni consegna aggiorna `last_triggered_at`, `last_status` e reimposta o incrementa `failure_count`.
+- Un webhook con `failure_count >= 10` viene automaticamente disabilitato.
 
-## Database
+## Banca dati
 
 Tabella `webhooks` (migrazione `011_webhooks.sql`):
 
-| Colonna             | Tipo    | Note                                               |
-| ------------------- | ------- | -------------------------------------------------- |
-| `id`                | TEXT PK | UUID                                               |
-| `url`               | TEXT    | URL di destinazione                                |
-| `events`            | TEXT    | Array JSON; valore predefinito `["*"]`             |
-| `secret`            | TEXT    | Segreto HMAC (generato automaticamente se omesso)  |
-| `enabled`           | INT     | 0/1; valore predefinito 1                          |
-| `description`       | TEXT    | Etichetta descrittiva facoltativa                  |
-| `created_at`        | TEXT    | `datetime('now')`                                  |
-| `last_triggered_at` | TEXT    | Aggiornato a ogni tentativo di consegna            |
-| `last_status`       | INT     | Stato HTTP dell'ultimo tentativo (0 = rete)        |
-| `failure_count`     | INT     | Azzerato in caso di successo, +1 in caso di errore |
+| Colonna             | Tipo    | Note                                                          |
+| ------------------- | ------- | ------------------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                          |
+| `url`               | TEXT    | Destinazione URL                                              |
+| `events`            | TEXT    | matrice JSON ; `["*"]` predefinito                            |
+| `secret`            | TEXT    | segreto HMAC (generato automaticamente se non fornito)        |
+| `enabled`           | INT     | 0/1; il valore predefinito è 1                                |
+| `description`       | TEXT    | Etichetta umana opzionale                                     |
+| `created_at`        | TEXT    | `datetime('now')`                                             |
+| `last_triggered_at` | TEXT    | Aggiornato ad ogni tentativo di consegna                      |
+| `last_status`       | INT     | stato HTTP dell'ultimo tentativo (0 rete = )                  |
+| `failure_count`     | INT     | Reimposta su 0 in caso di successo, + 1 in caso di fallimento |
 
-La cronologia delle consegne viene salvata nella tabella dedicata `webhook_deliveries`
-(migrazione `069_webhook_deliveries.sql`, scritta tramite
-`src/lib/db/webhookDeliveries.ts::insertDelivery` a ogni tentativo), oltre
-ai contatori aggregati nella riga di `webhooks`. I metadati relativi al tipo (Slack / Discord /
-Telegram / trasformatori di payload personalizzati) sono stati aggiunti da `070_webhooks_kind_metadata.sql`.
+La cronologia delle consegne viene mantenuta nella tabella `webhook_deliveries` dedicata (migrazione `069_webhook_deliveries.sql`) quando una consegna raggiunge un risultato finale, oltre ai contatori aggregati sulla riga `webhooks`. La tabella `webhook_delivery_queue` memorizza i payload in sospeso, i conteggi dei tentativi e le pianificazioni dei tentativi fino al completamento. I metadati del tipo (Slack / Discord / Telegram /trasformatori di carico utile personalizzati) sono stati aggiunti da `070_webhooks_kind_metadata.sql`.
 
-## API REST
+## REST API
 
 Tutti gli endpoint richiedono l'autenticazione di gestione (`requireManagementAuth`).
 
-| Endpoint                        | Metodo | Descrizione                                        |
-| ------------------------------- | ------ | -------------------------------------------------- |
-| `/api/webhooks`                 | GET    | Elenca i webhook (segreti mascherati)              |
-| `/api/webhooks`                 | POST   | Crea un webhook                                    |
-| `/api/webhooks/[id]`            | GET    | Dettagli del webhook (segreto completo)            |
-| `/api/webhooks/[id]`            | PUT    | Aggiorna i campi                                   |
-| `/api/webhooks/[id]`            | DELETE | Rimuove                                            |
-| `/api/webhooks/[id]/test`       | POST   | Invia un `test.ping` (senza nuovi tentativi)       |
-| `/api/webhooks/[id]/deliveries` | GET    | Tentativi di consegna recenti per un webhook       |
-| `/api/webhooks/validate-url`    | POST   | Validazione preliminare dell'URL (protezione SSRF) |
+| Punto finale                    | Metodo | Descrizione                                  |
+| ------------------------------- | ------ | -------------------------------------------- |
+| `/api/webhooks`                 | GET    | Elenca webhook (segreti mascherati)          |
+| `/api/webhooks`                 | POST   | Crea webhook                                 |
+| `/api/webhooks/[id]`            | GET    | Dettagli del webhook (tutto segreto)         |
+| `/api/webhooks/[id]`            | PUT    | Aggiorna campi                               |
+| `/api/webhooks/[id]`            | DELETE | Rimuovere                                    |
+| `/api/webhooks/[id]/test`       | POST   | Lancia uno `test.ping` (nessun tentativo)    |
+| `/api/webhooks/[id]/deliveries` | GET    | Tentativi di consegna recenti per un webhook |
+| `/api/webhooks/validate-url`    | POST   | Convalida URL pre-volo (guardia SSRF )       |
 
-`GET /api/webhooks` maschera il segreto come `<primi 10 caratteri>...` per evitarne
-la divulgazione nelle pagine di elenco. Usa la richiesta GET a `[id]` quando hai effettivamente bisogno del segreto.
+`GET /api/webhooks` maschera il segreto di `<first 10 chars>...` per evitare perdite nelle pagine degli elenchi. Usa `[id]` GET quando hai effettivamente bisogno del segreto.
 
-### Creare un webhook
+### Crea webhook
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks \
@@ -152,22 +134,20 @@ curl -X POST http://localhost:20128/api/webhooks \
     "url": "https://hooks.slack.com/services/...",
     "secret": "whsec_my_shared_secret",
     "events": ["quota.exceeded", "request.failed"],
-    "description": "Avvisi Slack"
+    "description": "Slack alerts"
   }'
 ```
 
-Se `secret` viene omesso, il server genera un segreto `whsec_<hex>` e lo restituisce
-nella risposta.
+Se `secret` viene omesso, il server genera un segreto `whsec_<hex>` e lo restituisce nella risposta.
 
-### Testare un webhook
+### Prova il webhook
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks/<id>/test \
   -H "Cookie: auth_token=..."
 ```
 
-Restituisce `{ delivered, status, error }`. Non viene effettuato alcun nuovo tentativo — utile per
-verificare rapidamente che il destinatario accetti il payload e la firma.
+Restituisce `{ delivered, status, error }`. Non vengono tentati tentativi — utili per verificare rapidamente che il destinatario accetti il payload e la firma.
 
 ## Dashboard
 

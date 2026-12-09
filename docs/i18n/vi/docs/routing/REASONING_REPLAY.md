@@ -4,7 +4,7 @@
 
 ---
 
-> **Nguồn của sự thật:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Cập nhật lần cuối:** 28-06-2028 — v3.8.40
+> **Nguồn của sự thật:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
 OmniRoute nắm bắt trợ lý `reasoning_content` được tạo bởi các mô hình chế độ tư duy và phát lại nó một cách minh bạch theo các yêu cầu nhiều lượt khi nhà cung cấp ngược dòng yêu cầu. Điều này giúp loại bỏ các lỗi HTTP 400 mà các nhà cung cấp nghiêm ngặt gặp phải khi lịch sử hội thoại của khách hàng thiếu lý do của lượt trước.
 
@@ -24,19 +24,21 @@ Nhưng các khách hàng thông thường (Cursor, Cline, Roo Code, OpenAI SDK) 
 Turn N (assistant generates):
   → response contains reasoning_content + tool_calls
   → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
-      writes (memory + DB), keyed by every tool_call.id
+      writes (memory + DB), one entry per tool_call.id within the request scope
   → forward response to client (which may or may not retain reasoning)
 
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(toolCalls[0].id) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
 ```
 
 Việc chụp xảy ra ở `open-sse/handlers/chatCore.ts` (hai địa điểm, tại hai địa điểm gọi `cacheReasoningFromAssistantMessage` ). Việc phát lại xảy ra trong `open-sse/translator/index.ts` sau khi ép buộc lược đồ nhưng trước khi gửi đi.
+
+Các mục nhập lệnh gọi công cụ được lưu trữ trong `buildToolCallCacheKey()`, bản tóm tắt phạm vi yêu cầu và id lệnh gọi công cụ, do đó, cùng một id được sử dụng bởi khóa hoặc phiên API khác sẽ không chọn mục nhập. Phạm vi đến từ `buildReasoningCacheScope()`: id khóa API, cộng với khóa phiên khi yêu cầu có. Do đó, cột `tool_call_id` và bảng điều khiển hiển thị thông báo này cho các mục nhập đó.
 
 Các lượt trợ lý đơn giản (không gọi công cụ) được khóa khác nhau: `buildAssistantMessageCacheKey()` phân tích phạm vi phiên cộng với bản ghi định dạng OpenAI được chuẩn hóa cho đến lượt đó, bởi vì DeepSeek yêu cầu lý luận _every_ lượt trước khi `tools` có mặt. Đối với các mục tiêu API phản hồi (ví dụ `opencode-go/deepseek-v4-flash`, được định tuyến đến `/responses`), phần thượng nguồn mang `input`, không phải `messages`, do đó `translateRequest()` (`open-sse/translator/index.ts`) báo cáo bản ghi trục mà nó đã tiêu hóa thông qua tùy chọn gọi lại và các trang web chụp sẽ tiêu hóa cùng bản ghi đó. Thẻ phát lại Phản hồi chạy trên trục OpenAI cho mọi định dạng nguồn, do đó, ứng dụng khách Tin nhắn Anthropic (Claude → OpenAI → Phản hồi) cũng được phát lại.
 
@@ -175,6 +177,22 @@ Muse (`muse-code`) trả về lý do không rõ ràng ràng buộc của ngườ
 - Tất cả các yêu cầu `muse-code` đều bỏ qua việc đọc và ghi trong bộ đệm ngữ nghĩa, bao gồm cả ghi trực tuyến, do đó, đầu ra không rõ ràng được lưu trong bộ nhớ đệm không thể có được chủ sở hữu phiên khác.
 
 Bộ bảo vệ hồi quy: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` và `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Tiếp tục luồng cắt ở mục tiêu tiếp theo (chọn tham gia)
+
+Một sự kết hợp cam kết một mục tiêu phát trực tuyến ngay sau khi nó tạo ra đầu ra, do đó, một lần cắt sau đó được sử dụng để tiếp cận khách hàng coi như không thành công. Đối với các combo được chọn tham gia, bản thân combo đó có thể tiếp tục câu trả lời ở mục tiêu tiếp theo. Điều này tách biệt với bộ đệm lý luận ở trên (nó không bao giờ ghi vào nó) và với quá trình khôi phục cùng mục tiêu trong `open-sse/services/streamRecovery.ts`.
+
+- **Cho phép:** cờ tính năng `COMBO_STREAM_CHECKPOINT_ENABLED` (mặc định** tắt** ) và, trong tổ hợp** sở hữu** config, `resumeStreamFromCheckpoint: true` cộng với một `reasoningCheckpointProviders` không trống. Cài đặt → Combo mặc định không bao giờ cấp một trong hai.
+- **phạm vi:** yêu cầu Phát trực tiếp, một lựa chọn Hoàn thành trò chuyện với lịch sử văn bản thuần túy (không có công cụ, kết quả công cụ hoặc phương tiện), không có phiên bị ràng buộc hoặc mô hình được ghim, gửi tuần tự (không phòng ngừa rủi ro, không có mục tiêu ưu tiên được bảo vệ) và mục tiêu sau này có nhà cung cấp được liệt kê. Bất cứ điều gì khác giữ nguyên hành vi của ngày hôm nay. Phản hồi, Tin nhắn và luồng gốc Gemini không được tiếp tục.
+- **Điểm kiểm tra:** trong khi luồng chảy, mọi sự kiện hoàn chỉnh đều được chuyển tiếp không thay đổi và văn bản cũng như lý do đơn giản của nó được lưu trong bộ nhớ (nhiều nhất là** 64 KiB** , không bao giờ đăng nhập). Lý do đã ký, mã hóa hoặc ẩn đánh dấu điểm kiểm tra chưa hoàn chỉnh và điểm kiểm tra chưa hoàn chỉnh sẽ không bao giờ được chuyển tiếp.
+- **Việc cắt:** khung `stream_error` của cổng, lỗi truyền tải hoặc phần thân kết thúc mà không có thiết bị đầu cuối. Thất bại đó được giữ lại cho đến khi combo biết liệu việc nối lại có hiệu quả hay không. Một cuộc gọi công cụ, một lời từ chối, một số lựa chọn, một thiết bị đầu cuối hợp pháp, một ngắt kết nối máy khách hoặc bất kỳ khung nào mà tổ hợp không nhận ra sẽ kết thúc yêu cầu: luồng tiếp tục không bị ảnh hưởng.
+- **Sự thay thế:** một lần gửi đi, tới mục tiêu được liệt kê tiếp theo mà các cổng thông thường của tổ hợp thừa nhận, sử dụng một vị trí trong ngân sách nỗ lực chung và không thử lại tổ hợp, nhóm hoặc vận chuyển. Nó nhận được văn bản được gửi và lý do là dữ liệu không đáng tin cậy được trích dẫn trong thông báo hệ thống hàng đầu (các chuỗi hình thông tin xác thực được sắp xếp lại) và một thông tin chính xác** neo** : 64 điểm mã cuối cùng của văn bản được gửi. Nếu không có văn bản nào được gửi đi, người thay thế chỉ đơn giản trả lời theo lý do.
+- **Đường may:** toàn bộ sự thay thế được đọc trước (nhiều nhất là** 64 KiB** Và** 30 giây** từ phần cắt) và phải có một thiết bị đầu cuối đã biết (`stop` hoặc `length`), không có lệnh gọi công cụ và một lựa chọn duy nhất. Khi văn bản đã được gửi đi, các ký tự đầu tiên của nó phải bằng chính xác neo (không chuẩn hóa Unicode hoặc khoảng trắng); tiếng vang được loại bỏ một lần. Sau đó, máy khách chỉ nhận được các từ sau neo, trong danh tính (`id`, `model`, `created`) của luồng mà nó đã đọc, một đoạn cuối, đoạn giới thiệu sử dụng của phần thay thế nếu nó đã gửi một đoạn và một `[DONE]` duy nhất. Lý do riêng của người thay thế không được chuyển tiếp.
+- **Khi nó không hoạt động:** không có mục tiêu nào được liệt kê, mỏ neo bị thiếu, thiết bị thay thế không thành công hoặc quá khổ hoặc điểm kiểm tra không đầy đủ. Máy khách giữ lại tiền tố đã có và nhận được lỗi ban đầu đã được xử lý.
+- **Ưu tiên:** nếu việc phục hồi cùng một mục tiêu đã giải quyết được vết cắt, thì combo sẽ không thấy vết cắt và không làm gì cả. Để cắt, kết hợp có thể tiếp tục, việc nối lại kết hợp được ưu tiên hơn so với việc tiếp tục giữa luồng cùng mục tiêu (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): kết hợp đánh dấu công văn bằng trường nội dung bên trong bị loại bỏ trước yêu cầu ngược dòng và trình xử lý ngược dòng bỏ qua phần tiếp tục đó (thử lại trước khi bất kỳ đầu ra nào không bị ảnh hưởng).
+- **Kế toán:** mỗi lần thử thực sự, bao gồm cả một lần thay thế không mang lại kết quả gì cho khách hàng, được gửi đi thông qua đường dẫn một mô hình thông thường và được ghi lại dưới dạng yêu cầu kết hợp.
+
+Bảo vệ hồi quy: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Xem thêm
 

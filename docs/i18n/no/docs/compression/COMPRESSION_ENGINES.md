@@ -139,87 +139,48 @@ Oppstrømsprosjektet RTK rapporterer `60-90%` besparelse ved komprimering av kom
 
 ## LLMLingua-2 (semantisk beskjæring)
 
-LLMLingua-2-modus utfører **semantisk tokenbeskjæring** på prosa ved hjelp av en liten ONNX-tokenklassifikator,
-som utfyller de regelbaserte Caveman- og RTK-motorene:
+LLMLingua-2 modus utfører** semantisk tokenbeskjæring** på prosa ved å bruke en liten ONNX -tokenklassifisering, som komplementerer de regelbaserte Caveman- og RTK -motorene:
 
-- komprimerer bare prosa i meldinger som ikke er systemmeldinger; inngjerdede kodeblokker og andre bevarte
-  konstruksjoner endres aldri
-- kjører `@atjsh/llmlingua-2`-bakenden (ONNX via `@huggingface/transformers`) i en
-  arbeidertråd, slik at modellinferens aldri blokkerer forespørselens hendelsesløkke
-- kan **stables** (`stackPriority` 35): I en stablet pipeline kjører den etter de
-  strukturelle motorene (CCR, session-dedup, headroom, Caveman), men før `ultra`, siden
-  semantisk beskjæring er mest effektiv på tekst som allerede er strukturelt komprimert – f.eks.
-  `rtk -> caveman -> llmlingua`
-- **går videre ved enhver feil** (manglende valgfrie avhengigheter, oppstart av arbeider, modellinnlasting, inferens
-  eller tidsavbrudd) → originalteksten returneres uendret, aldri en feil
+- komprimerer kun prosa i ikke-systemmeldinger; inngjerdede kodeblokker og andre bevarte konstruksjoner blir aldri endret
+- kjører `@atjsh/llmlingua-2` backend (ONNX via `@huggingface/transformers`) i en arbeidstråd, så modellslutning blokkerer aldri forespørselshendelsesløkken
+- er** stables** (`stackPriority` 35): i en stablet rørledning kjører den etter de strukturelle motorene (CCR, session-dedup, headroom, Caveman) men før `ultra`, siden semantisk beskjæring er mest effektiv på allerede strukturelt komprimert tekst — f.eks. `rtk -> caveman -> llmlingua`
+- **feil-åpner ved enhver feil** (mangler valgfrie deps, worker spawn, modellbelastning, inferens eller tidsavbrudd) → den opprinnelige teksten returneres uendret, aldri en feil
 
-Motorplassering: `open-sse/services/compression/engines/llmlingua/`. Dashbordvisningen
-er `Dashboard -> Context & Cache -> LLMLingua`.
+Motorens plassering: `open-sse/services/compression/engines/llmlingua/`. Dashbordoverflaten er `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modeller
 
-Standardmodellen er **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-rask). En mer nøyaktig **BERT-base**-modell (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) er tilgjengelig via feltet `model` i motorkonfigurasjonen. `@huggingface/transformers`
-laster den valgte modellen ned ved behov fra HuggingFace Hub til
-`${DATA_DIR}/models/llmlingua` ved første kall (`modelStore.ts`); en overstyring med `modelPath` i konfigurasjonen
-peker i stedet til en lokal kopi (for frakoblede / isolerte installasjoner).
+Standardmodellen er**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, rask). En høyere nøyaktighet** BERT-base** modell (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) er tilgjengelig via motorkonfigurasjonsfeltet `model`. `@huggingface/transformers` laster ned den valgte modellen dovent fra HuggingFace Hub til `${DATA_DIR}/models/llmlingua` ved det første anropet (`modelStore.ts`); en `modelPath` -konfigurasjonsoverstyring peker den mot en lokal kopi i stedet (offline/installasjoner med luftgap).
 
-### Valgfrie avhengigheter og behovsstyrt installasjon
+### Valgfrie avhengigheter og installasjon på forespørsel
 
-Den fjernbare LLMLingua-kjøretidsstakken med peer-avhengigheter er **valgfri**. To pakker er deklarert som
-`optionalDependencies` i `package.json` og holdes **eksterne** av produksjonsbygget
-(`scripts/build/prepublish.ts` inkluderer dem ikke i pakken):
+Den beskjærbare LLMLingua runtime peer-stabelen er** valgfri** . To pakker er deklarert som `optionalDependencies` i `package.json` og beholdes** utvendig** av produksjonsbygget (`scripts/build/prepublish.ts` pakker dem ikke):
 
-| Pakke                | Versjon (låst) | Merknader                                          |
-| -------------------- | -------------- | -------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`        | Inngangspakke; deklarerer de andre som peer-pakker |
-| `js-tiktoken`        | `^1.0.20`      | Tokenisator                                        |
+| Pakke                | Versjon (pinne) | Notater                                           |
+| -------------------- | --------------- | ------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`         | Inngangspakke; erklærer de andre som jevnaldrende |
+| `js-tiktoken`        | `^1.0.20`       | Tokenizer                                         |
 
-`@huggingface/transformers` er låst til `^4.2.0` (deles med den lokale banen for innebygginger og
-spores også inn i den frittstående pakken); `@atjsh/llmlingua-2@2.0.5` bruker den som peer-avhengighet med
-`"^3.5.2 || ^4.0.0"`, så både Transformers.js v3 og v4 støttes. Fra og med 2.0.4
-krever `@atjsh/llmlingua-2` ikke lenger `@tensorflow/tfjs`, noe som fjernet den største enkeltstående
-bidragsyteren (TensorFlow.js) fra SLM-stakken. Bare de to pakkene ovenfor er fjernbare SLM-
-peer-avhengigheter. En standard `npm install` (utvikling) installerer den valgfrie stakken automatisk med mindre valgfrie
-avhengigheter utelates.
+`@huggingface/transformers` er festet til `^4.2.0` (delt med den lokale innebyggingsbanen og spores også inn i den frittstående pakken); `@atjsh/llmlingua-2@2.0.5` peer på den med `"^3.5.2 || ^4.0.0"`, så både Transformers.js v3 og v4 støttes. Siden 2.0.4 krever `@atjsh/llmlingua-2` ikke lenger `@tensorflow/tfjs`, som fjernet den største enkeltbidragsyteren (TensorFlow.js) fra SLM stakken. Bare de to pakkene ovenfor er beskjærbare SLM kamerater. En standard `npm install` (dev) installerer den valgfrie stabelen automatisk med mindre valgfrie avhengigheter er utelatt.
 
-**Hvorfor behovsstyrt:** Den npm-publiserte pakken, den frittstående pakken og Docker-avbildningen
-leveres **uten** disse avhengighetene for å holde størrelsen nede. Når de mangler, mislykkes arbeiderens
-avhengighetskontroll (en `@atjsh/llmlingua-2`-oppløsningskontroll i `worker.ts`), og motoren
-**går stille videre** – valg av LLMLingua blir en no-op (teksten returneres uendret, og ingen
-feil logges). Installer den valgfrie stakken for å aktivere den i et redusert miljø:
+**Hvorfor på forespørsel:** den npm-publiserte pakken, den frittstående pakken og Docker -bildeskipet** uten** disse deps for å holde seg slank. Når de er fraværende, svikter arbeiderens avhengighetsport (en `@atjsh/llmlingua-2` resolve probe i `worker.ts`) og motoren** fail-åpner stille** — å velge LLMLingua blir en no-op (tekst returnert uendret, ingen feil logget). For å aktivere den i et beskjært miljø, installer den valgfrie stabelen:
 
 ```bash
-# lås til versjonene som er deklarert i package.json optionalDependencies
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Fjerningen av `@tensorflow/tfjs` (2.0.4+) eliminerer den tidligere dominerende bidragsyteren på ~800 MB
-– det gjenværende fotavtrykket består av kjøretidsmiljøene transformers.js + onnxruntime-node,
-samt TinyBERT-modellen (~57 MB), som lastes ned ved første gangs bruk (ikke via npm).
+`@tensorflow/tfjs` fjerningen (2.0.4 +) eliminerer den tidligere dominerende ~ 800 MB bidragsyteren — det gjenværende fotavtrykket er transformers.js + onnxruntime-node-kjøretidene, pluss TinyBERT modellen (~ 57 MB) lastet ned ved første bruk (ikke via npm).
 
 Per miljø:
 
-- **Utvikling / `npm install`** — installeres automatisk med mindre du brukte `--omit=optional`
-  (eller `--no-optional`). Ingen handling er nødvendig.
-- **Global npm (`npm i -g omniroute`) / frittstående** — kjør installasjonskommandoen ovenfor i
-  katalogen til den installerte pakken, eller installer på nytt uten å utelate valgfrie avhengigheter.
-- **Docker** — legg til installasjonskommandoen i et avledet bildelag; det publiserte bildet
-  leveres bevisst i en minimal utgave.
-- **VPS (PM2)** — installer i appens `node_modules`, og start deretter prosessen på nytt slik at
-  arbeidsprosessen kontrollerer porten på nytt.
-- **Rå Next-frittstående (`npm run build` → `.build/next/standalone/server.js`)** — den
-  frittstående sporingen leveres VERKEN med arbeidsprosessen eller de valgfrie avhengighetene, så motoren
-  går stille over til åpen modus ved feil. `scripts/build/colocate-standalone.mjs` legger til begge deler på nytt (esbuild for arbeidsprosessen +
-  rekursiv inkludering av valgfrie avhengigheter i det frittstående treet); det kjøres automatisk via
-  npm-hooken `postbuild` etter hver bygging. Idempotent og fortsetter uten feil når avhengigheter mangler.
+- **Dev / `npm install`** — installeres automatisk med mindre du passerte `--omit=optional` (eller `--no-optional`). Ingen handling nødvendig.
+- **Global npm (`npm i -g omniroute`) / frittstående** — kjør installeringskommandoen ovenfor i den installerte pakkekatalogen, eller installer på nytt uten å utelate valgfrie deps.
+- **Docker** — legg til installeringskommandoen i et avledet bildelag; det publiserte bildet leveres slankt av design.
+- **VPS (PM2)** — installer i appens `node_modules`, og start deretter prosessen på nytt slik at arbeideren undersøker porten på nytt.
+- **Next.js frittstående (`npm run build` → `.build/next/standalone/server.js`)** . Kommandoen sjekker opprinnelige avhengigheter, bygger Next.js og kjører deretter `scripts/build/colocate-standalone.mjs` etter at byggingen er vellykket. Colocation-skriptet samler arbeideren med esbuild og kopierer dens valgfrie avhengigheter inn i det frittstående treet fordi Next.js sporet utelater dem. Colocation er idempotent, og motoren svikter åpen når dens avhengigheter er fraværende.
 
-**Bekreft at den er aktiv:** Når LLMLingua er valgt, blir faktisk prosa reelt forkortet (motoren
-slutter å gå over til åpen modus ved feil), og den første forespørselen utløser nedlasting av modellen til
-`${DATA_DIR}/models/llmlingua`. Porten kontrollerer med hensikt bare `@atjsh/llmlingua-2` —
-de andre peer-avhengighetene er kun ESM, og `require.resolve` kaster feil for dem selv når de finnes — så
-arbeidsprosessen går fortsatt over til åpen modus ved feil hvis en peer-avhengighet faktisk mangler på `import()`-tidspunktet.
+**Bekreft at den er aktiv:** med LLMLingua valgt, krymper ekte prosa faktisk (motoren stopper feilåpning), og den første forespørselen utløser modellnedlastingen til `${DATA_DIR}/models/llmlingua`. Porten sonderer med vilje bare `@atjsh/llmlingua-2` — de andre peerne er ESM-only og `require.resolve` kaster på dem selv når de er tilstede — slik at arbeideren fortsatt feil-åpner hvis noen peer virkelig mangler på `import()` tidspunktet.
 
 ## Stablede pipelines
 
@@ -322,7 +283,7 @@ MCP serveren som avslører CCR verktøyene kan nås på tre måter. Standardbase
 
 CCR er en** to-lags** butikk, ikke bare i minnet:
 
-- **Varmt nivå i minnet** — per-blokk cap 2 MiB, per-principal 16 MiB, global 64 MiB. Oppføringer er som standard en 24 timers TTL (maksimalt 7 dager). Full MCP henting fra minnet er begrenset til 256 KiB; noe større er fortsatt tilgjengelig gjennom ranged / grep-modusene.
+- **Varmt nivå i minnet** — per blokkhette 2 MiB, per rektor 16 MiB, global 64 MiB. Oppføringer er som standard en 24 timers TTL (maksimalt 7 dager). Full MCP henting fra minnet er begrenset til 256 KiB; noe større er fortsatt tilgjengelig gjennom ranged / grep-modusene.
 - **Slitesterk SQLite -lag** (`ccr_blocks`, `COMPRESSION_CCR_DURABLE_STORE`, på som standard) — støtter minnenivået slik at en blokk overlever LRU utkastelse, en omstart eller en gjenoppretting som lander på en annen instans. Raden beholder blokkens TTL, så en blokk forbi TTL er borte fra begge nivåene.
 
 Tre vakter holder det holdbare nivået avgrenset — en blokk forblir bare minnet når:
@@ -331,7 +292,7 @@ Tre vakter holder det holdbare nivået avgrenset — en blokk forblir bare minne
 2. kjøretiden er en skykjøring (ingen lokal disk);
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-Så "blokken forsvant" er ikke en generell omstartshistorie: en sub-512 KB blokk på en lokal, ikke-sky-kjøretid overlever en omstart via det varige nivået til dens TTL går tom. Se [miljøreferanse](../reference/ENVIRONMENT.md) for variabelen.
+Så "blokken forsvant" er ikke en generell omstartshistorie: en sub-512 KB blokk på en lokal, ikke-sky kjøretid overlever en omstart via det varige nivået til dets TTL går tom, forutsatt at den varige skrivingen lyktes. Den skrivingen er beste innsats og kjører av forespørselsbanen: den blir droppet mens 1000 varige skrivinger allerede venter, en SQLite skrivefeil logges (`[ccr] durable persist failed`) og ikke forsøkes på nytt, og et krasj før den utsatte skrivingen kjører mister den også. En slik blokk forblir kun i minnet og er borte etter en omstart. Se [miljøreferanse](../reference/ENVIRONMENT.md) for variabelen.
 
 ### De to markørene
 
@@ -340,13 +301,13 @@ Så "blokken forsvant" er ikke en generell omstartshistorie: en sub-512 KB blokk
 | `[CCR retrieve hash=<24hex> chars=N]` | En stor blokk ble lagret innholdsadressert.                                                                                                   | Ring `omniroute_ccr_retrieve` med** 24-hex hash kopiert ordrett** for å få tilbake den opprinnelige teksten.                                                                                                            |
 | `[dedup:ref sha=…]`                   | `session-dedup` elided tekst allerede sendt i en tidligere tur i samme økt. Dette er en** bevisst tilbakeblikk** , ikke et tap eller en feil. | Gjøre** ikke** ring ethvert verktøy og gjør det** ikke** prøv å "rekonstruere" det. Den første forekomsten av teksten er den kanoniske kopien; den gjeldende svingen skrives aldri om, den dedupes ved en senere sving. |
 
-`[dedup:ref]` -tilbakeblikket er en bevisst protokollavgjørelse — det er ingen rekonstruksjon før sending. Behandle det som "denne nøyaktige teksten var allerede på ledningen tidligere i denne økten."
+`[dedup:ref]` -tilbakeblikket er en bevisst protokollbeslutning — det er ingen rekonstruksjon før sending. Behandle det som "denne nøyaktige teksten var allerede på ledningen tidligere i denne økten."
 
 ### Kundens forutsetninger
 
 - **Nøkkel (stdio):** en stdio-anroper har ingen identitet per forespørsel, så den autentiserer med `OMNIROUTE_API_KEY` (sett i MCP -serverens `env`). Uten den er innringeren anonym og verktøy som krever en rektor kan forringes.
 - **`tools[]` er injeksjonsforutsetningen.** CCR -hentingsprotokollinstruksjonen (#8033) injiseres** bare** når forespørselens annonserte `tools[]` beviser at klienten faktisk kan nå `omniroute_ccr_retrieve`. Matchen er en etterfølgende segmentmatch avgrenset av en separator (`__`, `.`, `/`, `:`) — aldri en bare delstreng — så et navn med navn som `mcp__gateway__omniroute_ccr_retrieve` teller fortsatt. En fraværende eller ikke-matchende `tools[]` betyr at instruksjonen er _ikke_ injisert, etter design.
-- **`codemode:false` (OpenCode klienter).** OpenCode er som standard kodemodus, som kun annonserer de opprinnelige verktøyene til modellen og** ikke** legg MCP verktøy på den opprinnelige `tools[]` listen. Sett `codemode: false` på MCP -serveroppføringen slik at `omniroute_ccr_*` verktøyene blir annonsert. Dette er en** klient** innstilling, ikke en OmniRoute. Den får ikke CCR instruksjonen injisert ennå: OpenCode navngir et verktøy `<server>_<tool>`, så en server kalt `omniroute` eksponerer `omniroute_omniroute_ccr_retrieve`, og `_` er ikke en av de matchende skilletegnene.
+- **`codemode:false` (OpenCode klienter).** OpenCode er som standard kodemodus, som kun annonserer de opprinnelige verktøyene til modellen og** ikke** legg MCP verktøy på den opprinnelige `tools[]` listen. Sett `codemode: false` på MCP -serveroppføringen slik at `omniroute_ccr_*` verktøyene blir annonsert. Dette er en** klient** innstilling, ikke en OmniRoute. OpenCode navngir et verktøy `<server>_<tool>`, så en server kalt `omniroute` avslører `omniroute_omniroute_ccr_retrieve`; `_` er en av de matchede separatorene, så CCR instruksjonen injiseres under det navnet når en forespørsel har en CCR -markør.
 - **Rektorer.** Lagring og henting er isolert per autentisert hovedperson (per API nøkkel). En nøkkel ser bare sine egne blokker.
 
 ### Omfang per verktøy
@@ -366,12 +327,12 @@ Et manglende omfang returnerer en**MCP verktøy feil resultat** (`isError: true`
 
 ### Klientmatrise
 
-| Klient            | Transportere                              | Konfigurasjon å bruke                                                                                                                                                                                                                                        | `tools[]` annonsert? (→ CCR instruksjon injisert)                                                                                                                                                       |
-| ----------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude kode       | streambar-http                            | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                            | Ja — MCP-kompatible; injisert.                                                                                                                                                                          |
-| Cursor / Cline    | `stdio`** eller** `streamable-http`       | stdio: `omniroute --mcp` med `OMNIROUTE_API_KEY` i `env`; eller en ekstern MCP -oppføring som peker på `http://localhost:20128/api/mcp/stream` (se [Installasjonsveiledning → MCP Client Configuration](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Ja — annonsere `omniroute_ccr_*` verktøyene.                                                                                                                                                            |
-| OpenCode          | streambar-http                            | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream` pluss `codemode: false`                                                                                                                                                             | Verktøy som kun annonseres med `codemode: false`; instruksjonen er fortsatt ikke injisert, fordi `omniroute_omniroute_ccr_retrieve` ikke samsvarer (se [Klientforutsetninger](#client-prerequisites) ). |
-| OpenAI-kompatibel | OpenAI-kompatibel HTTP (chatfullføringer) | standard chat-fullføringsklient mot det OpenAI-kompatible endepunktet                                                                                                                                                                                        | **Aldri** — en vanlig OpenAI-kompatibel oppringer blir aldri bedt om å ringe verktøyet, og instruksjonen blir ikke injisert.                                                                            |
+| Klient            | Transportere                              | Konfigurasjon å bruke                                                                                                                                                                                                                                        | `tools[]` annonsert? (→ CCR instruksjon injisert)                                                                                                                   |
+| ----------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude kode       | streambar-http                            | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                            | Ja — MCP-kompatible; injisert.                                                                                                                                      |
+| Cursor / Cline    | `stdio`** eller** `streamable-http`       | stdio: `omniroute --mcp` med `OMNIROUTE_API_KEY` i `env`; eller en ekstern MCP -oppføring som peker på `http://localhost:20128/api/mcp/stream` (se [Installasjonsveiledning → MCP Client Configuration](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Ja — annonsere `omniroute_ccr_*` verktøyene.                                                                                                                        |
+| OpenCode          | streambar-http                            | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream` pluss `codemode: false`                                                                                                                                                             | Verktøy som kun annonseres med `codemode: false`; deretter injisert, navngi `omniroute_omniroute_ccr_retrieve` (se [Klientforutsetninger](#client-prerequisites) ). |
+| OpenAI-kompatibel | OpenAI-kompatibel HTTP (chatfullføringer) | standard chat-fullføringsklient mot det OpenAI-kompatible endepunktet                                                                                                                                                                                        | **Aldri** — en vanlig OpenAI-kompatibel oppringer blir aldri bedt om å ringe verktøyet, og instruksjonen blir ikke injisert.                                        |
 
 ### Hentingsgrenser og paginering
 
@@ -391,7 +352,7 @@ Gjenopprettingsverktøyet heter for øyeblikket `omniroute_ccr_retrieve` ( `omni
 
 ### Øktens livssyklus
 
-Streambare HTTP-økter går på tomgang og serveren høster dem; det inaktive vinduet er satt av `OMNIROUTE_MCP_SESSION_IDLE_MS` (standard 5 minutter; referert til ved navn, ikke en hardkodet verdi, så denne siden driver ikke når den endres). Symptomet på en inaktiv økt er en HTTP 404 med `Unknown Mcp-Session-Id` — løsningen er å koble til på nytt eller starte økten på nytt,** ikke** for å rotere en nøkkel, endre et omfang eller gi nytt navn til et verktøy.
+Streambare-HTTP-økter går på tomgang og serveren høster dem; det inaktive vinduet er satt av `OMNIROUTE_MCP_SESSION_IDLE_MS` (standard 5 minutter; referert til ved navn, ikke en hardkodet verdi, så denne siden driver ikke når den endres). Symptomet på en inaktiv økt er en HTTP 404 med `Unknown Mcp-Session-Id` — løsningen er å koble til på nytt eller starte økten på nytt,** ikke** for å rotere en nøkkel, endre et omfang eller gi nytt navn til et verktøy.
 
 ## API-grensesnitt
 

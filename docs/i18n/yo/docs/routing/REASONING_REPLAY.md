@@ -4,7 +4,7 @@
 
 ---
 
-> **Orisun otitọ:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Imudojuiwọn to kẹhin:** 2026-06-28 — v3.8.40
+> **Orisun otitọ:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
 OmniRoute ya oluranlọwọ `reasoning_content` ti a ṣe nipasẹ awọn awoṣe-ipo ero ati tun ṣe atunṣe ni gbangba lori awọn ibeere titan-pupọ nigbati olupese oke ba nilo rẹ. Eyi yọkuro awọn aṣiṣe HTTP 400 ti awọn olupese ti o muna dide nigbati itan-akọọlẹ ibaraẹnisọrọ alabara kan nsọnu ero-iṣaaju titan.
 
@@ -24,19 +24,21 @@ Param Incorrect: The reasoning_content in the thinking mode must be passed back 
 Turn N (assistant generates):
   → response contains reasoning_content + tool_calls
   → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
-      writes (memory + DB), keyed by every tool_call.id
+      writes (memory + DB), one entry per tool_call.id within the request scope
   → forward response to client (which may or may not retain reasoning)
 
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(toolCalls[0].id) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
 ```
 
 Yaworan ṣẹlẹ ni `open-sse/handlers/chatCore.ts` (ojula meji, ni awọn aaye ipe `cacheReasoningFromAssistantMessage` meji). Sisisẹsẹhin ṣẹlẹ ni `open-sse/translator/index.ts` lẹhin ifipabanilopo ero ṣugbọn ṣaaju fifiranṣẹ.
+
+Awọn titẹ sii ipe irin-iṣẹ ti wa ni ipamọ labẹ `buildToolCallCacheKey()`, idawọle ti aaye ibeere ati id ipe irinṣẹ, nitorina id kanna ti a lo nipasẹ bọtini API miiran tabi igba ko yan titẹ sii. Iwọn naa wa lati `buildReasoningCacheScope()`: id bọtini API, pẹlu bọtini igba nigbati ibeere ba ni ọkan. Oju-iwe `tool_call_id` ati dasibodu nitorinaa ṣe afihan idalẹnu yii fun awọn titẹ sii wọnyẹn.
 
 Itele (ti kii ṣe ipe-ipe) oluranlọwọ ti wa ni ṣiṣafihan lọtọtọ: `buildAssistantMessageCacheKey()` ṣe aropin ipari igba pẹlu itọka iwe kika OpenAI-to deede titi di titan yẹn, nitori DeepSeek nilo ero ti _every_ saju titan ni kete ti `tools` ba wa. Fun Awọn ibi-idahun-API (fun apẹẹrẹ `opencode-go/deepseek-v4-flash`, routed si `/responses`) ara ti o wa ni oke n gbe `input`, kii ṣe `messages`, nitorina `translateRequest()` (`open-sse/translator/index.ts`) ṣe ijabọ tiransikiripiti pivot ti o digested nipasẹ aṣayan ipe pada ati awọn aaye ti o yaworan n gba iwe-kikọsilẹ kanna naa. Awọn Idahun Sisisẹsẹhin n ṣiṣẹ lori pivot OpenAI fun gbogbo ọna kika orisun, nitorinaa awọn alabara Awọn ifiranṣẹ Anthropic (Awọn idahun Claude → OpenAI → ) tun tun ṣe.
 
@@ -175,6 +177,22 @@ Muse (`muse-code`) da ero-opaque ti o so mọ olupe pada (`encrypted_content`). 
 - Gbogbo awọn ibeere `muse-code` fori kaṣe-itumọ kika ati kikọ, pẹlu awọn kikọ ṣiṣanwọle, nitorinaa iṣelọpọ akomo ko le gba oniwun igba miiran.
 
 Awọn oluso ipadasẹhin: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts`, ati `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Tun bẹrẹ ṣiṣan Ge ni Ibi-afẹde Nigbamii (ijade-inu)
+
+Apapo kan ṣe ibi-afẹde ṣiṣanwọle ni kete ti o ti ṣe agbejade iṣelọpọ, nitorinaa gige ti o wa nigbamii lo lati de ọdọ alabara bi ikuna. Fun awọn akojọpọ ti o wọle, konbo funrararẹ le bẹrẹ idahun ni ibi-afẹde atẹle rẹ. Eyi yato si kaṣe ero loke (ko kọwe si rẹ rara) ati lati imularada ibi-afẹde kanna ni `open-sse/services/streamRecovery.ts`.
+
+- **Mu ṣiṣẹ:** asia ẹya `COMBO_STREAM_CHECKPOINT_ENABLED` (aiyipada** kuro** ) ati, ninu awọn konbo's** ti ara** konfigi, `resumeStreamFromCheckpoint: true` plus `reasoningCheckpointProviders` ti kii ṣofo. Eto → Konbo aiyipada ko fun boya ọkan.
+- **Ààlà:** ṣiṣanwọle, ibeere Iwiregbe Ipari kan-ọkan pẹlu itan-ọrọ ti o ni itele (ko si awọn irinṣẹ, awọn abajade irinṣẹ tabi media), ko si igba ti a dè tabi awoṣe pinni, fifiranṣẹ lẹsẹsẹ (ko si hejii, ko si ibi-afẹde ni aabo), ati ibi-afẹde nigbamii ti olupese rẹ ti ṣe atokọ. Ohunkohun miiran ntọju oni ihuwasi. Awọn idahun, Awọn ifiranṣẹ ati awọn ṣiṣan abinibi Gemini ko tun bẹrẹ.
+- **Aaye ayẹwo:** lakoko ti ṣiṣan nṣan, gbogbo iṣẹlẹ pipe ni a firanṣẹ siwaju ko yipada ati pe ọrọ rẹ ati ironu itele ti wa ni iranti ni iranti (ni pupọ julọ** 64 KiB** , ko wọle). Ti fowo si, fifi ẹnọ kọ nkan tabi ero ti o farapamọ jẹ ami ami ayẹwo pe ko pe ati pe aaye ayẹwo ti ko pe ko ni dariji rara.
+- **Awọn gige:** fireemu `stream_error` ẹnu-ọna, aṣiṣe gbigbe, tabi ara ti o pari laisi ebute. Ikuna yẹn wa ni idaduro titi ti konbo naa yoo mọ boya iṣiṣẹsẹhin ṣiṣẹ. Ipe irinṣẹ kan, ijusile, awọn yiyan pupọ, ebute ti o tọ, gige asopọ alabara tabi eyikeyi fireemu konbo ko ṣe idanimọ pari ẹtọ naa: ṣiṣan naa tẹsiwaju laifọwọkan.
+- **Iyipada naa:** ọkan disipashi, si tókàn akojọ afojusun ti awọn konbo ká deede ibode gba, lilo ọkan Iho ti pín igbiyanju isuna ko si si konbo, ebi tabi irinna tun gbiyanju. O gba ọrọ ti a fi jiṣẹ ati ero bi data ti ko ni igbẹkẹle ti a sọ ninu ifiranṣẹ eto eto (awọn okun ti o ni irisi ti a ti tunṣe) ati deede** oran** : kẹhin 64 koodu ojuami ti awọn ti fi ọrọ. Ti ko ba si ọrọ ti o ti jiṣẹ, rirọpo nirọrun dahun lati inu ero.
+- **Okun:** gbogbo rirọpo ti wa ni ka akọkọ (ni julọ** 64 KiB** ati** 30 iṣẹju-aaya** lati gige) ati pe o gbọdọ ni ebute ti a mọ (`stop` tabi `length`), ko si ipe irinṣẹ ati yiyan kan. Nigbati ọrọ ba ti jẹ jiṣẹ, awọn ohun kikọ akọkọ gbọdọ dogba oran gangan (ko si Unicode tabi isọdọtun aye funfun); iwoyi kuro ni ẹẹkan. Onibara gba awọn ọrọ nikan lẹhin oran naa, ninu idanimọ (`id`, `model`, `created`) ti ṣiṣan ti o ti n ka tẹlẹ, ṣoki ebute kan, tirela lilo rirọpo ti o ba fi ọkan ranṣẹ, ati `[DONE]` kan. Ero ti ara ẹni ti o rọpo ko ṣe siwaju.
+- **Nigbati ko ṣiṣẹ:** ko si ibi-afẹde ti a ṣe akojọ, oran ti o padanu, ikuna tabi rirọpo ti o tobi ju, tabi aaye ayẹwo ti ko pe. Onibara tọju ìpele ti o ti ni tẹlẹ ati gba atilẹba, ikuna ti a sọ di mimọ tẹlẹ.
+- **Iṣaaju:** ti o ba ti kanna-afojusun imularada tẹlẹ resolved awọn ge, konbo ri ko si ge ati ki o ṣe ohunkohun. Fun gige kan konbo le tun bẹrẹ, atunbere konbo gba iṣaaju lori ibi-afẹde kan-ilọsiwaju aarin ṣiṣan (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): konbo naa ṣe ami ifiranšẹ pẹlu aaye ara inu ti o yọ kuro ṣaaju ibeere oke, ati oluṣakoso oke n fo itesiwaju naa (atunyẹwo ṣaaju eyikeyi abajade ti ko ni ipa).
+- **Iṣiro:** igbiyanju gidi kọọkan, pẹlu rirọpo ti ko ni nkan fun alabara, ti firanṣẹ nipasẹ ọna awoṣe ẹyọkan deede ati gbasilẹ bi ibeere konbo.
+
+Oluso ifasẹyin: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Wo Tun
 

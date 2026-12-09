@@ -96,52 +96,47 @@ Nagmumula ang mga babala sa mga lipas na saklaw ng peer dependency sa mga third-
 
 ---
 
-## Babala sa Na-block na npm install-scripts (pandaigdigang pag-install)
+## npm install-scripts Naka-block na Babala (global install)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Kapag pinapatakbo ang `npm install -g omniroute`, bina-block bilang default ng mga mas bagong bersyon ng npm (v11+ at v12+) ang mga package lifecycle script at nagpapakita ng babala tungkol sa install-scripts:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Maaari bang balewalain ang babalang ito?
-
-**Bahagya, ngunit hindi inirerekomenda ang pagpapatakbo nang walang mga script.** May mga maayos na fallback ang OmniRoute: kung hindi ma-load ang mga native na binding ng `better-sqlite3` mula sa standalone bundle, gagamit ang application ng mga alternatibong driver gaya ng `node:sqlite` o `sql.js` (tingnan ang [Pagresolba sa SQLite Runtime](../ops/SQLITE_RUNTIME.md)). Magsisimula pa rin ang server, ngunit idi-disable ng pagpapatakbo sa mga WASM fallback gaya ng `sql.js` ang SQLite WAL (Write-Ahead Logging) mode at patataasin ang overhead sa memory at pag-sync sa disk.
-
-### Aling mga script ang talagang kinakailangan?
-
-Hindi lahat ng na-block na script ay mahalaga upang mapatakbo ang OmniRoute:
-
-- **Mahalaga (`omniroute`, `better-sqlite3`):** Tumatakbo ang OmniRoute mula sa isang Next.js standalone application bundle (`dist/`). Sa panahon ng pag-install, dina-download o kino-compile ng npm ang host-specific na native SQLite driver sa pinakamataas na antas na `node_modules/better-sqlite3/`. Pagkatapos, bine-verify at kinokopya ng `postinstall` script ng OmniRoute (`scripts/build/postinstall.mjs`) ang mga host-specific na binary na ito papunta sa `dist/node_modules/` upang ma-access ng standalone server ang mga ito. Kung na-block ang postinstall script ng `omniroute`, lalaktawan ang hakbang na ito sa pagkopya.
-- **Opsyonal/transitive (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Ang mga ito ay mga build helper, watcher tool, o system keychain utility. Kapag pinahintulutan ang mga ito, maiiwasan ang mga babala sa pag-build, ngunit hindi kinakailangan ang mga ito para sa pangunahing functionality ng routing.
-- **Hindi kasama (`onnxruntime-node`):** Isa itong opsyonal na dependency para sa mga lokal na AI embedding at **hindi** kinakailangan upang mapatakbo ang OmniRoute. Dina-download ng postinstall script nito ang humigit-kumulang 300MB na CUDA asset mula sa NuGet; huwag itong isama sa allow-list maliban kung tahasan mong nilalayong gumamit ng lokal na ONNX acceleration sa suportadong hardware.
-
-### Inirerekomendang pag-aayos
-
-Upang pahintulutan ang mga kinakailangang install script sa panahon ng pandaigdigang pag-install at alisin ang mga babala, ipasa ang `--allow-scripts` para sa OmniRoute at sa mga native dependency nito:
+Ang mga bagong bersyon ng npm ay maaaring magbigay ng babala tungkol sa mga naka-block na dependency hook. Mag-install nang pinagana ang mga opsyonal ng platform at naka-block ang mga lifecycle hook.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Bilang alternatibo, upang permanenteng i-configure ito para sa lahat ng pandaigdigang pag-install sa iyong user account:
+`better-sqlite3.serverReady` sa diagnostic output ay nag-uulat kung ang server ay maaaring mag-load ng `better-sqlite3` mula sa npm install, buksan `:memory:`, at kumpletuhin ang isang query. Ang na-publish na pakete ay nagresolba ng mga dependency mula sa `node_modules` ng consumer. Dumating ang katugmang wreq binding bilang opsyonal na platform.
+
+### Mga kasalukuyang kredensyal sa keychain ng system
+
+Kung ginagamit mo na ang keychain para sa mga kredensyal CLI, ihanda ang naka-install `keytar@7.9.0` binding bago gamitin ang mga kontekstong iyon:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### I-verify ang iyong pag-install
-
-Pagkatapos ng pag-install, patakbuhin ang built-in na diagnostic tool upang matiyak na maayos ang mga native binding at runtime environment:
+Ang tahasang pagpapatakbo ng compatibility na ito ay maaaring makuha ang prebuild ng keytar mula sa GitHub sa labas ng package-integrity check ng npm. Kung hindi available ang prebuild, maaaring gumamit ang keytar hook ng lokal na toolchain. Sa npm 12, maaari ka na lang mag-opt in sa sinuri na bersyon sa panahon ng isang pandaigdigang pag-install.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Opsyonal na ONNX CPU runtime
+
+Kasama sa ONNX package ang CPU binary nito. Sa mga mas lumang npm release na naka-enable ang mga lifecycle, ang Linux x64 ONNX hook ay maaaring subukang mag-download ng CUDA mula sa NuGet. Maaaring i-drop ng npm ang opsyonal na chain ng dependency kung nabigo ang hook. I-install muli gamit ang `--ignore-scripts --include=optional` para magamit ang naka-package CPU runtime. Kung kailangan mong sumubok gamit ang mga legacy na lifecycle na aktibo, itakda ang environment variable `ONNXRUNTIME_NODE_INSTALL=skip` bago patakbuhin ang npm.
+
+ONNX Runtime 1.30.0 ay may mga CPU binding para sa Linux glibc at Windows sa x64 at arm64, at macOS sa arm64. Nasa labas ng CPU binary set na iyon ang Intel macOS, Linux musl, at Android/Termux. LLMLingua compression ay nabigong buksan kung ang opsyonal na runtime nito ay hindi magagamit. Ang pangunahing server at wreq ay maaaring gumana nang nakapag-iisa.
+
+### Mula sa isang source checkout
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+Bina-block ng checkout ang mga lifecycle hook bilang default. Inihahanda `setup:dev` ang nasuri na mga tool sa dev, nagpapatunay ng mga native na dependency, nagsi-sync ng `.env` mula sa `.env.example`, at nag-i-install ng mga Git hook.
 
 ---
 
@@ -178,169 +173,107 @@ I-restart ang OmniRoute pagkatapos ng pag-install, saka subukang muli ang kahili
 
 ---
 
-## Mga Maling Positibong Deteksyon ng Antivirus
+## Mga Maling Positibong Antivirus
 
 <a name="antivirus-false-positives"></a>
 
-### Kina-quarantine ng Avast/AVG ang `README.md` bilang `MD:HttpRequest-inf[Susp]`
+### Avast/AVG quarantine `README.md` na may `MD:HttpRequest-inf[Susp]`
 
-**Isa itong maling positibong deteksyon. Walang nahawahan, at walang kailangang gawin.**
+**Ito ay isang maling positibo. Walang nahawahan, at walang kinakailangang aksyon.**
 
-Nagpapatakbo ang Avast at AVG ng heuristic na nagfa-flag sa mga plain-text/Markdown file na naglalaman ng maraming
-link na mukhang HTTP request. Kasama ang `README.md` ng OmniRoute sa npm package (nakalista ito
-sa `package.json` → `files`), kaya napupunta ito sa `node_modules/omniroute/README.md` kapag
-nag-global install — at naglalaman ito ng ~15 halimbawa ng `http://localhost:20128/...` (ang mga MCP
-HTTP/SSE endpoint, ang A2A `.well-known` URL, at mga snippet ng `curl`). Sapat ang dami ng mga
-link na iyon upang ma-trigger ang heuristic.
+Ang Avast at AVG ay nagpapatakbo ng heuristic na nagba-flag ng mga plain-text/Markdown file na naglalaman ng maraming link na mukhang HTTP-request. Ang mga `README.md` ng OmniRoute ay nagpapadala sa loob ng npm package (nakalista ito sa `package.json` → `files`), kaya napunta ito sa `node_modules/omniroute/README.md` sa isang global install — at naglalaman ito ~ 15 `http://localhost:20128/...` na mga halimbawa (ang MCP HTTP/SSE endpoints, ang A2A `.well-known` URL, at `curl` snippet). Ang density ng link na iyon ay sapat na upang i-trip ang heuristic.
 
-Kung kamakailan lamang ito nagsimula: hindi nagbago ang uri ng file. Lumaki ang talahanayan ng mga
-endpoint sa README (idinagdag ang MCP HTTP + SSE + A2A) at nadagdagan ang mga halimbawa ng `curl`,
-kaya lumampas ito sa threshold.
+Kung nagsimula ito kamakailan lamang: hindi nagbago ang uri ng file. Pinalaki ng README ang talahanayan ng mga endpoint nito ( idinagdag MCP HTTP + SSE + A2A ) at higit pang mga `curl` na halimbawa, na nagtulak dito na lumampas sa threshold.
 
-Ang file ay isang inert na dokumentasyong walang anumang executable na nilalaman. Maaari mo itong
-ligtas na ibalik mula sa quarantine.
+Ang file ay inert na dokumentasyon na may zero executable na nilalaman. Maaari mong ligtas na maibalik ito mula sa quarantine.
 
-**Ano ang dapat gawin:**
+**Ano ang gagawin:**
 
-1. **Ihinto ang mga notification** — ibukod ang direktoryo ng pag-install sa iyong antivirus
-   (Avast: Settings → Exceptions), at idagdag ang path ng iyong global na `node_modules` at/o ang
-   direktoryo ng data ng OmniRoute (`~/.omniroute/`).
-2. **Iulat ang maling positibong deteksyon** — <https://www.avast.com/false-positive-file-form.php>,
-   at ilakip ang na-quarantine na `README.md`. Ito ang solusyong makatutulong sa lahat, dahil
-   ang heuristic ng vendor ang labis na tumutugon sa isang text file.
+1. **Itigil ang mga notification** — ibukod ang direktoryo ng pag-install sa iyong antivirus (Avast: Mga Setting → Exceptions), idinaragdag ang iyong global `node_modules` path and/or ang OmniRoute data dir (`~/.omniroute/`).
+2. **Iulat ang maling positibo** — <https://www.avast.com/false-positive-file-form.php>, ikinakabit ang naka-quarantine na `README.md`. Ito ang pag-aayos na nakakatulong sa lahat, dahil ito ang heuristic ng vendor na labis na nagre-react sa isang text file.
 
-**Bakit hindi namin ito "inaayos" sa aming panig:** ang lahat ng halimbawa ay `http://localhost`,
-at hindi maaaring maging `https` ang localhost nang walang abalang dulot ng self-signed certificate.
-Ang pagsira sa ayos ng dokumentasyon upang makaiwas sa heuristic ng isang vendor ay makasasama sa
-bawat mambabasa para lamang tugunan ang bug ng scanner.
+**Bakit hindi namin "ayusin" ito sa aming panig:** ang mga halimbawa ay lahat `http://localhost`, at localhost ay hindi maaaring `https` nang walang self-signed-certificate friction. Masakit sa bawat mambabasa na matugunan ang isang scanner bug kapag pinagkaguluhan ang mga doc upang makaiwas sa heuristic ng isang vendor.
 
-### Tina-flag ng Kaspersky ang Desktop app bilang `PDM:Trojan.Win32.Generic`
+### Bina-flag ng Kaspersky ang Desktop app bilang `PDM:Trojan.Win32.Generic`
 
-**Isa itong maling positibong deteksyon mula sa isang behavioral heuristic. Walang nahawahan.**
-Ang prefix na `PDM:` ng Kaspersky ay nangangahulugang nagmumula ang hatol sa Proactive Defense
-Module (System Watcher) nito, na sinusuri kung ano ang _ginagawa_ ng installer sa halip na itugma
-ito sa kilalang malware. Kapag na-trigger ito, "nire-rollback" ng Kaspersky ang buong pag-install
-— binubura ang mga file na naisulat na nito — kaya nasisira o nawawala ang app.
+**Isa itong false positive mula sa isang behavioral heuristic. Walang nahawaan.** Ang prefix ng `PDM:` ng Kaspersky ay nangangahulugan na ang hatol ay nagmumula sa Proactive Defense Module nito (System Watcher), na humahatol sa kung ano ang _ginagawa_ ng installer sa halip na itugma ito laban sa kilalang malware. Kapag gumana ito, "ibabalik" ng Kaspersky ang buong pag-install — na nagde-delete ng mga file na isinulat na nito — kaya nasira o nawawala ang app.
 
-Ang mga file na tina-flag nito ay mga karaniwang bahagi ng mga idineklara at open-source na
-dependency na kasama sa desktop app, halimbawa:
+Ang mga file na ibina-flag nito ay mga bahagi ng stock ng idineklara, open-source na mga dependency na kasama ng desktop app, halimbawa:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` at
-  `workerProcessEntry.js` — [Playwright](https://playwright.dev), ang library para sa browser automation
-  na ginagamit para sa pag-login sa provider sa loob ng app at chat na sinusuportahan ng browser.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — ang naka-pin na native binding ng `wreq-js` na ginagamit para sa browser-fingerprinted HTTP sa mga
-  provider na gumagamit ng web cookie (`<arch>` ay `x64` o `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` at `workerProcessEntry.js` — [Playwright](https://playwright.dev), ang browser-automation library na ginagamit para sa in-app na pag-login ng provider at browser-backed chat.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — ang naka-pin na `wreq-js` native binding na ginagamit para sa browser-fingerprinted HTTP sa mga web-cookie provider (`<arch>` is `x64` o `arm64`).
 
-**Bakit ito nati-trigger:** ang Windows installer ay **hindi pa code-signed**, kaya walang
-reputasyon ang isang unsigned na NSIS installer at nagpapatakbo nang sukdulang agresibo ang mga
-behavioral heuristic. Kapag isinama ang bundled na native DLL at daan-daang `.js` file na isinusulat
-sa ilalim ng `%LOCALAPPDATA%\Programs\OmniRoute` (kabilang ang mga direktoryo ng package na may
-hash suffix mula sa standalone build ng Next.js), sapat na iyon upang ma-trigger ang heuristic.
-Nakaplano ang code signing; hangga't hindi pa ito naipatutupad, maaaring maulit ito sa mga bagong release.
+**Bakit ito sunog:** ang Windows installer ay** hindi pa naka-code-sign** , kaya ang isang unsigned NSIS installer ay walang reputasyon at ang behavioral heuristics ay tumatakbo sa maximum na pagsalakay. Kasama ng naka-bundle na native DLL at daan-daang `.js` file na nakasulat sa ilalim ng `%LOCALAPPDATA%\Programs\OmniRoute` (kabilang ang mga direktoryo ng package na may suffixed na hash mula sa Next.js standalone na build), sapat na iyon upang masira ang heuristic. Ang pagpirma ng code ay pinlano; hanggang sa lumapag ito, maaaring ulitin ito ng mga bagong release.
 
-**Ano ang dapat gawin:**
+**Ano ang gagawin:**
 
-1. **I-verify muna ang iyong download** (upang matiyak na hindi binago ang file). Naglalathala ang
-   bawat release ng `latest.yml`, kung saan sinasaklaw ng field na `sha512` (base64) ang installer na
-   `OmniRoute.Setup.<version>.exe`. Sa PowerShell, mula sa folder na naglalaman ng installer:
+1. **I-verify muna ang iyong pag-download** (nagpapalabas ng isang pinakialaman na file). Ang bawat release ay nagpa-publish ng `latest.yml`, na ang `sha512` field (base64) ay sumasaklaw sa `OmniRoute.Setup.<version>.exe` installer. Sa PowerShell, mula sa folder na naglalaman ng installer:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   Dapat tumugma ang output sa `latest.yml` → `sha512`. Kung hindi ito tumutugma, burahin ang file at
-   muling i-download ito mula lamang sa [pahina ng mga release sa GitHub](https://github.com/diegosouzapw/OmniRoute/releases).
-2. **Ibalik + ibukod** — ibalik mula sa quarantine ang mga item na na-rollback at magdagdag ng exclusion
-   para sa `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions),
-   pagkatapos ay muling mag-install.
-3. **Iulat ang maling positibong deteksyon** — <https://opentip.kaspersky.com/>. Ang mga ulat ng maling
-   positibong deteksyon na isinusumite ng mga user ay tunay na nagpapabilis sa paglalagay sa allowlist.
+   Dapat tumugma ang output `latest.yml` → `sha512`. Kung hindi, tanggalin ang file at muling i-download lamang mula sa [pahina ng mga paglabas GitHub](https://github.com/cheaper-inference/OmniRoute/releases).
+2. **Ibalik + ibukod** i-restore — ang mga rolled-back na item mula sa quarantine at magdagdag ng pagbubukod para sa `%LOCALAPPDATA%\Programs\OmniRoute` (Mga Setting ng Kaspersky → → Mga Banta at Pagbubukod), pagkatapos ay muling i-install.
+3. **Iulat ang maling positibo** — <https://opentip.kaspersky.com/>. Ang mga ulat ng FP na isinumite ng user ay tunay na nagpapabilis ng allowlisting.
 
 ---
 
-## Compatibility sa Node.js
+## Node.js Pagkakatugma
 
 <a name="nodejs-compatibility"></a>
 
-### Nagka-crash ang pahina sa pag-login o nagpapakita ng error na "Module self-registration"
+### Nag-crash ang pahina sa pag-log in o nagpapakita ng error na "Pagpaparehistro sa sarili ng module."
 
-**Sanhi:** Gumagamit ka ng bersyon ng Node.js na wala sa aprubadong minimum na secure runtime ng OmniRoute. Ang pinakakaraniwang kaso ay ang paggamit ng mas lumang patch level ng Node 22 o 24 na mas mababa sa minimum na patched security version na kinakailangan ng OmniRoute.
+**Dahilan:** Nagpapatakbo ka ng bersyon Node.js sa labas ng naaprubahang secure na runtime floor ng OmniRoute. Ang pinakakaraniwang kaso ay nagpapatakbo ng mas lumang Node 22 o 24 patch level na mas mababa sa patched security floor na kinakailangan ng OmniRoute.
 
-**Mga sintomas:**
+**Sintomas:**
 
-- Nagpapakita ang pahina sa pag-login ng blangkong screen o server error
-- Ipinapakita ng console ang `Error: Module did not self-register` o mga katulad na error sa native binding
-- Nagpapakita ang pahina sa pag-login ng **orange na banner ng babala** kasama ang bersyon ng iyong Node kung ang runtime ay wala sa sinusuportahang secure policy
+- Ang pahina sa pag-login ay nagpapakita ng isang blangkong screen o isang error sa server
+- Ipinapakita ng Console `Error: Module did not self-register` o mga katulad na error sa native binding
+- Ang login page ay nagpapakita ng isang** orange na banner ng babala** gamit ang iyong bersyon ng Node kung ang runtime ay nasa labas ng sinusuportahang secure na patakaran
 
-**Solusyon:**
+**Ayusin:**
 
-1. Mag-install ng sinusuportahang release ng Node.js LTS (inirerekomenda: Node.js 24.x):
+1. Mag-install ng sinusuportahang Node.js LTS release (inirerekomenda: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Suriin ang iyong bersyon: dapat ipakita ng `node --version` ang `v24.0.0` o mas bago sa 24.x LTS line
-3. Muling i-install ang OmniRoute: `npm install -g omniroute`
+2. I-verify ang iyong bersyon: dapat ipakita `node --version` `v24.0.0` o mas bago sa linyang 24.x LTS
+3. Muling i-install OmniRoute: `npm install -g omniroute`
 4. I-restart: `omniroute`
 
-> **Mga sinusuportahang secure na bersyon:** `>=22.22.2 <23` o `>=24.0.0 <27`. Ganap na sinusuportahan ang Node.js 24.x LTS (Krypton) at Node.js 26.
+> **Mga sinusuportahang secure na bersyon:** `>=22.22.2 <23` o `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) at Node.js 26 ay ganap na sinusuportahan.
 
-### npm v11+: Hindi naka-install ang `better-sqlite3` (Cannot find module)
+### npm v11 +: hindi naka-install `better-sqlite3` (Hindi mahanap ang module)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Sanhi:** Hinaharangan ng npm v11 (kasama sa Node.js 24+) bilang default ang mga install script para sa mga opsiyonal na
-dependency. Dahil nakalista ang `better-sqlite3` sa `optionalDependencies`
-at nangangailangan ito ng native compilation (`node-gyp rebuild`), tahimik itong nilalaktawan ng npm.
+Maaaring nawawala ang opsyonal na package kung inalis ng pag-install ang mga opsyonal na dependencies. May magagamit na prebuild sa `better-sqlite3` package para sa sinusuportahang platform at arkitektura.
 
-**Mga sintomas:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- Nagka-crash ang server sa pagsisimula na may `Cannot find module 'better-sqlite3'`
-- Ipinapakita ng `ls node_modules/better-sqlite3` ang "No such file or directory"
-- Ipinapakita ng `npm ls better-sqlite3` ang `(empty)`
+Kung na-install ang inaasahang package at nabigo ang native query nito, ihinto ang server at patakbuhin `omniroute runtime repair`. Pinapatakbo nito ang na-review na source build sa loob ng naka-install SQLite package at sinusuri ang resultang binding. Ang isang source build ay nangangailangan ng write access sa package na iyon, isang C ++ toolchain, at Node.js header. Sa Termux, i-install ang mga lokal na tool sa pagbuo (`pkg install python clang make`) bago humiling ng pagkumpuni.
 
-**Solusyon:**
+OmniRoute ay maaaring bumalik sa iba pang magagamit na mga driver SQLite. Tingnan ang [SQLite Runtime Resolution](../ops/SQLITE_RUNTIME.md) para sa fallback order.
 
-1. Aprubahan ang mga install script at muling mag-install:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. O manu-manong i-install ang prebuilt:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Tiyaking gumagana ito: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "hindi wastong mach-o file ang slice"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Sanhi:** Pagkatapos ng global na `npm install -g omniroute`, maaaring na-compile ang native binary ng `better-sqlite3` sa loob ng package para sa ibang architecture o Node.js ABI kaysa sa lokal na ginagamit. Karaniwan ito sa macOS (kapwa Apple Silicon at Intel) kapag hindi tumutugma ang pre-built binary sa iyong environment.
-
-**Mga sintomas:**
-
-- Agad na pumapalya ang server sa pagsisimula na may error na `dlopen`
-- Naglalaman ang error ng `slice is not valid mach-o file`
-- Buong halimbawa:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Solusyon — muling i-build para sa iyong lokal na environment (hindi kailangang mag-downgrade ng Node.js):**
+Maaaring mabigo ang isang binding mula sa ibang CPU architecture sa `slice is not valid mach-o file`. Gamitin ang parehong Node.js architecture para sa pag-install at paghahatid. Sa Apple Silicon, suriin ang `process.arch` bago muling i-install.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Tandaan:** Muli nitong kino-compile ang native binding ayon sa iyong lokal na bersyon ng Node.js at CPU architecture, na lumulutas sa hindi pagtutugma ng binary. Ang opisyal na sinusuportahang runtime range ay **`>=22.22.2 <23` o `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` sa `src/shared/utils/nodeRuntimeSupport.ts`, na nakaayon sa field na `engines` ng `package.json`). Ganap na sinusuportahan ang Node.js 24.x LTS (Krypton) at Node.js 26 gamit ang `better-sqlite3` v12.x.
+Kung ang inaasahang SQLite package ay naroroon at ang binding ay nabigo pa rin sa query nito, i-install ang Xcode Command Line Tools at patakbuhin `omniroute runtime repair`.
 
 ---
 
@@ -464,7 +397,7 @@ tingnan ang [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md).
 2. **Permanenteng ayos:** Tahasang mag-bind sa IPv4 sa pamamagitan ng paggamit ng `-p 127.0.0.1:20128:20128` sa iyong `docker run` command:
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
    Pinipilit nito ang IPv4 bind at iniiwasan din nitong ilantad ang proxy sa lahat ng interface ng host.
 
@@ -847,13 +780,13 @@ detalye tungkol sa `OMNIROUTE_READY_TIMEOUT_MS`.
 
 Diagnostic matrix para sa compression CCR (`ccr`) at `session-dedup` tool. Para sa buong sanggunian ng operator (mga marker, kinakailangan, saklaw ng bawat tool, retrieval pagination) tingnan ang [Compression Engines → Prerequisites / operator guide](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-| Sintomas                                                                                                     | Malamang na dahilan                                                                                                                                                 | I-verify                                                                                                                                | Ayusin                                                                                                                                                                                                                                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **MCP 403** — `403 LOCAL_ONLY`                                                                               | Route-guard loopback auth, hindi isang transport bug. Walang `Bearer`, o isang susi na walang `mcp:connect`/`manage`/`admin`, ang nakarating sa rutang `/api/mcp/`. | Ang kahilingan ay nagdala ng no/invalid `Authorization` header.                                                                         | Magpadala ng wastong `Bearer` key. Ang isang remote na key ay maaaring humawak ng `mcp:connect` (pinahihintulutan ang `/api/mcp/` local-only carve-out) kasama ang partikular na saklaw read/write na kailangan nito.                                                                                                  |
-| **hindi nahanap ang block** tinatanggihan ng — `omniroute_ccr_retrieve` ang hash                             | Ang hash ay hindi isang 24-hex na halaga o nakopya nang mali, o ang block ay nag-expire na / pinaalis na.                                                           | Ihambing ang hash laban sa 24-hex na halaga sa `[CCR retrieve hash=…]` marker; suriin `omniroute_ccr_stats` para sa estado ng tindahan. | Kopyahin ang 24-hex hash verbatim mula sa marker. Kung ang block ay tunay na nawala, ito ay lumampas sa TTL nito o hindi na nakarating sa matibay na tindahan (mga bloke na higit sa 512 KB, at bawat bloke sa isang cloud runtime, manatiling memory-only at hindi makaligtas sa pag-restart).                        |
-| **CCR no-op** — isang bloke ay hindi naka-compress (ang teksto ay bumalik nang hindi nagbabago)              | I-block sa ibaba ng compression threshold, o ang CCR engine / mode ay hindi aktibo.                                                                                 | Suriin ang aktibong compression `strategy`/`enabled` at ang laki ng block kumpara sa threshold.                                         | Paganahin ang CCR (o isang stacked mode na nagpapatakbo nito) at kumpirmahin na ang block ay sapat na malaki upang maging sulit na iimbak. Ang isang no-op ay hindi isang error — ito ay "walang dapat i-compress."                                                                                                    |
-| **dedup marker** lalabas — `[dedup:ref sha=…]` sa output                                                     | **Sinadyang balik-tanaw** , hindi pagkawala o pagkakamali. `session-dedup` elided text na naipadala na sa naunang turn ng parehong session.                         | Kumpirmahin ang parehong text na lumalabas sa mas maaga sa session.                                                                     | Huwag gumawa ng anuman — huwag tumawag ng isang tool at huwag subukang buuin muli ito. Ang unang paglitaw ay ang kanonikal na kopya; ang kasalukuyang pagliko ay hindi kailanman muling isinulat, ito ay nababawas sa ibang pagkakataon.                                                                               |
-| **Code Mode** — `omniroute_ccr_*` tool na wala sa `tools[]` / CCR na pagtuturo na hindi na-inject (OpenCode) | OpenCode Code Mode (ang default) ay nag-a-advertise lamang ng mga native na tool sa modelo, na nagtatago ng mga MCP tool mula sa `tools[]`.                         | Tingnan ang OpenCode MCP server entry para sa `codemode`.                                                                               | Itakda ang `codemode: false` sa entry ng server (a** kliyente** setting) kaya na-advertise ang mga tool MCP. Ang pagtuturo ng CCR retrieve-protocol ay nananatiling naka-off: isang server na pinangalanang `omniroute` ang naglalantad `omniroute_omniroute_ccr_retrieve`, at `_` ay hindi isang katugmang separator. |
+| Sintomas                                                                                                     | Malamang na dahilan                                                                                                                                                 | I-verify                                                                                                                                | Ayusin                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **MCP 403** — `403 LOCAL_ONLY`                                                                               | Route-guard loopback auth, hindi isang transport bug. Walang `Bearer`, o isang susi na walang `mcp:connect`/`manage`/`admin`, ang nakarating sa rutang `/api/mcp/`. | Ang kahilingan ay nagdala ng no/invalid `Authorization` header.                                                                         | Magpadala ng wastong `Bearer` key. Ang isang remote na key ay maaaring humawak ng `mcp:connect` (pinahihintulutan ang `/api/mcp/` local-only carve-out) kasama ang partikular na saklaw read/write na kailangan nito.                                                                                                                                          |
+| **hindi nahanap ang block** tinatanggihan ng — `omniroute_ccr_retrieve` ang hash                             | Ang hash ay hindi isang 24-hex na halaga o nakopya nang mali, o ang block ay nag-expire na / pinaalis na.                                                           | Ihambing ang hash laban sa 24-hex na halaga sa `[CCR retrieve hash=…]` marker; suriin `omniroute_ccr_stats` para sa estado ng tindahan. | Kopyahin ang 24-hex hash verbatim mula sa marker. Kung ang block ay tunay na nawala, ito ay lumampas sa TTL nito o hindi na nakarating sa matibay na tindahan (mga bloke na higit sa 512 KB, at bawat bloke sa isang cloud runtime, manatiling memory-only at hindi makaligtas sa pag-restart).                                                                |
+| **CCR no-op** — isang bloke ay hindi naka-compress (ang teksto ay bumalik nang hindi nagbabago)              | I-block sa ibaba ng compression threshold, o ang CCR engine / mode ay hindi aktibo.                                                                                 | Suriin ang aktibong compression `strategy`/`enabled` at ang laki ng block kumpara sa threshold.                                         | Paganahin ang CCR (o isang stacked mode na nagpapatakbo nito) at kumpirmahin na ang block ay sapat na malaki upang maging sulit na iimbak. Ang isang no-op ay hindi isang error — ito ay "walang dapat i-compress."                                                                                                                                            |
+| **dedup marker** lalabas — `[dedup:ref sha=…]` sa output                                                     | **Sinadyang balik-tanaw** , hindi pagkawala o pagkakamali. `session-dedup` elided text na naipadala na sa naunang turn ng parehong session.                         | Kumpirmahin ang parehong text na lumalabas sa mas maaga sa session.                                                                     | Huwag gumawa ng anuman — huwag tumawag ng isang tool at huwag subukang buuin muli ito. Ang unang paglitaw ay ang kanonikal na kopya; ang kasalukuyang pagliko ay hindi kailanman muling isinulat, ito ay nababawas sa ibang pagkakataon.                                                                                                                       |
+| **Code Mode** — `omniroute_ccr_*` tool na wala sa `tools[]` / CCR na pagtuturo na hindi na-inject (OpenCode) | OpenCode Code Mode (ang default) ay nag-a-advertise lamang ng mga native na tool sa modelo, na nagtatago ng mga MCP tool mula sa `tools[]`.                         | Tingnan ang OpenCode MCP server entry para sa `codemode`.                                                                               | Itakda ang `codemode: false` sa entry ng server (a** kliyente** setting) kaya na-advertise ang mga tool MCP. Isang server na pinangalanang `omniroute` ang naglalantad ng `omniroute_omniroute_ccr_retrieve`; `_` ay isang katugmang separator, kaya ang pagtuturo CCR ay ini-inject sa ilalim ng pangalang iyon kapag ang isang kahilingan ay may CCR marker. |
 
 Higit pang mga sintomas:
 
@@ -867,10 +800,10 @@ Higit pang mga sintomas:
 
 ---
 
-## Hindi Pa Rin Umuusad?
+## Natigil pa rin?
 
-- **Mga Isyu sa GitHub**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Arkitektura**: Tingnan ang [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) para sa mga panloob na detalye
-- **Sanggunian ng API**: Tingnan ang [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) para sa lahat ng endpoint
-- **Dashboard ng Kalagayan**: Tingnan ang **Dashboard → Health** para sa real-time na katayuan ng system
-- **Tagasalin**: Gamitin ang **Dashboard → Translator** upang i-debug ang mga problema sa format
+- **GitHub Mga Isyu** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Arkitektura** : Tingnan [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) para sa mga panloob na detalye
+- **API Sanggunian** : Tingnan [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) para sa lahat ng mga endpoint
+- **Dashboard ng Kalusugan** : Suriin** Dashboard → Health** para sa real-time na katayuan ng system
+- **Tagasalin** : Gamitin** Tagasalin ng Dashboard →** upang i-debug ang mga isyu sa format

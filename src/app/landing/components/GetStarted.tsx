@@ -1,22 +1,15 @@
 "use client";
-import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { copyToClipboard } from "@/shared/utils/clipboard";
 import { useDisplayBaseUrl } from "@/shared/hooks";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 
 export default function GetStarted() {
   const t = useTranslations("landing");
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
 
   const endpoint = useDisplayBaseUrl();
   const dashboardUrl = `${endpoint}/dashboard`;
   const command = "npx omniroute";
-
-  const handleCopy = async (text: string) => {
-    await copyToClipboard(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   return (
     <section className="py-24 px-6 bg-surface">
@@ -24,9 +17,7 @@ export default function GetStarted() {
         <div className="flex flex-col lg:flex-row gap-16 items-start">
           {/* Left: Steps */}
           <div className="flex-1">
-            <h2 className="text-3xl md:text-4xl font-semibold mb-6">
-              {t("getStartedIn30Seconds")}
-            </h2>
+            <h2 className="text-3xl md:text-4xl mb-6">{t("getStartedIn30Seconds")}</h2>
             <p className="text-text-muted text-lg mb-8">{t("getStartedDescription")}</p>
 
             <div className="flex flex-col gap-6">
@@ -35,7 +26,7 @@ export default function GetStarted() {
                   1
                 </div>
                 <div>
-                  <h4 className="font-semibold text-lg">{t("installOmniRoute")}</h4>
+                  <h4 className="text-lg">{t("installOmniRoute")}</h4>
                   <p className="text-sm text-text-muted mt-1">{t("installStepDescription")}</p>
                 </div>
               </div>
@@ -45,7 +36,7 @@ export default function GetStarted() {
                   2
                 </div>
                 <div>
-                  <h4 className="font-semibold text-lg">{t("openDashboard")}</h4>
+                  <h4 className="text-lg">{t("openDashboard")}</h4>
                   <p className="text-sm text-text-muted mt-1">
                     {t("openDashboardStepDescription")}
                   </p>
@@ -57,7 +48,7 @@ export default function GetStarted() {
                   3
                 </div>
                 <div>
-                  <h4 className="font-semibold text-lg">{t("routeRequests")}</h4>
+                  <h4 className="text-lg">{t("routeRequests")}</h4>
                   <p className="text-sm text-text-muted mt-1">
                     {t("routeRequestsStepDescription", { endpoint })}
                   </p>
@@ -81,16 +72,17 @@ export default function GetStarted() {
 
               {/* Terminal content */}
               <div className="p-6 font-mono text-sm leading-relaxed overflow-x-hidden">
-                <div
-                  className="flex items-center gap-2 mb-4 group cursor-pointer min-w-0"
-                  onClick={() => handleCopy(command)}
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 mb-4 group cursor-pointer min-w-0 text-left"
+                  onClick={() => void copy(command)}
                 >
                   <span className="text-[var(--ci-code-string)]">$</span>
                   <span className="text-text-main break-all">{command}</span>
                   <span className="ml-auto text-text-muted text-xs opacity-0 group-hover:opacity-100">
                     {copied ? t("copied") : t("copy")}
                   </span>
-                </div>
+                </button>
 
                 <div className="text-text-muted mb-6">
                   <span className="text-primary">&gt;</span> {t("startingOmniRoute")}

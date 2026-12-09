@@ -4,11 +4,9 @@
 
 ---
 
-> **සත්යයේ මූලාශ්රය:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **අවසන් වරට යාවත්කාලීන කළේ:** 2026-09-02 — v3.8.51
-> **ඉලක්කගත පාඨකයින්:** සැපයුම්කරු-විශේෂිත රහසිගත අනුකලන නඩත්තු කරන ඉංජිනේරුවන්.
+> **සත්‍ය මූලාශ්‍රය:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** ප්‍රේක්ෂක:** සැපයුම්කරු-විශේෂිත රහසිගත ඒකාබද්ධතා පවත්වාගෙන යන ඉංජිනේරුවන්.
 
-නිල නොවන සේවාලාභීන් සක්රියව fingerprint කරන edges සහිත සැපයුම්කරුවන් සමඟ OmniRoute අනුකලනය වේ (TLS JA3/JA4, header අනුපිළිවෙළ, JSON body හැඩය, integrity tokens). මෙම පිටුව OmniRoute මඟින් නිරාවරණය කරන රහසිගත මතුපිට සහ ඒවා ක්රියාත්මක කර ඇති ස්ථාන ලේඛනගත කරයි.
+OmniRoute නිල නොවන සේවාලාභීන්ගේ (TLS JA3/JA4, ශීර්ෂක අනුපිළිවෙල, JSON ශරීර හැඩය, අඛණ්ඩතා ටෝකන) සක්‍රියව ඇඟිලි සලකුණු කරන සැපයුම්කරුවන් සමඟ ඒකාබද්ධ වේ. මෙම පිටුව OmniRoute හෙළිදරව් කරන රහසිගත පෘෂ්ඨයන් සහ ඒවා ක්‍රියාත්මක කරන ස්ථාන ලේඛනගත කරයි.
 
 ## නීතිමය සහ ආචාරධාර්මික නිවේදනය
 
@@ -65,103 +63,128 @@ Profiles, pin කළ package එක මඟින් සහාය දක්වන
 
 ---
 
-## Claude Code රහස්යතා බණ්ඩලය
+## Claude Code Stealth Bundle
 
-`cliCompatMode` සක්රිය කර ඇති විට, පිටතට යවන Claude ඉල්ලීම් `claude-cli` ගමනාගමනයෙන් වෙන්කර හඳුනාගත නොහැකි වන පරිදි OmniRoute ඒවා නැවත හැඩගස්වයි. මොඩියුල තුනක් එක්ව ක්රියා කරයි:
+`cliCompatMode` ක්‍රියාත්මක වන විට, OmniRoute පිටතට යන Claude ඉල්ලීම් නැවත හැඩගස්වයි, එබැවින් ඒවා `claude-cli` ගමනාගමනයෙන් වෙන්කර හඳුනාගත නොහැක. මොඩියුල තුනක් සහයෝගී වේ:
 
 ### `claudeCodeFingerprint.ts`
 
-බිල්පත් ශීර්ෂකය තුළ අන්තර්ගත කර ඇති අක්ෂර 3ක `cc_version` ඇඟිලි සලකුණ ගණනය කරයි:
+බිල්පත් ශීර්ෂයේ තැන්පත් කර ඇති 3-char `cc_version` ඇඟිලි සලකුණ ගණනය කරයි:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (කේතය තුළ ස්ථිරව අන්තර්ගත කර ඇත; නිල සේවාදායකයට ගැළපේ)
-- ආදාන: පළමු පරිශීලක පණිවිඩ පෙළෙහි 4, 7, 20 යන දර්ශකවල අක්ෂර + අනුවාද තන්තුව
-- ප්රතිදානය: අක්ෂර 3ක හෙක්ස් උපසර්ගය
+- `FINGERPRINT_SALT = "59cf53e54c78"` (දෘඪ කේතය; නිල සේවාදායකයාට ගැලපේ)
+- ආදාන: පළමු පරිශීලක පණිවිඩ පෙළ + අනුවාද තන්තුවෙහි දර්ශක 4, 7, 20 හි අකුරු
+- ප්රතිදානය: 3-char hex උපසර්ගය
 
-### `claudeCodeCCH.ts` (සේවාදායක අන්තර්ගත හැෂ්)
+### `claudeCodeCCH.ts` (සේවාදායක අන්තර්ගතය හෑෂ්)
 
-නිල Claude Code CLI එක Bun/Zig හරහා ගණනය කරන සේවාදායක-පාර්ශ්ව අඛණ්ඩතා පරීක්ෂාවකි. OmniRoute එය `xxhash-wasm` භාවිතයෙන් නැවත ක්රියාත්මක කරයි:
+`xxhash-wasm` සමඟින් Bun/Zig. OmniRoute reimplements හරහා නිල Claude කේතය CLI ගණනය කිරීම් සේවාදායක පැත්තේ අඛණ්ඩතාව පරීක්ෂා කරන්න:
 
-1. `cch=00000;` ස්ථානධාරකය සමඟ body එක අනුක්රමිකරණය කරන්න
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. ශුන්යවලින් පූරණය කළ අක්ෂර 5ක කුඩා අකුරු හෙක්ස් අගය
-4. `cch=00000;` වෙනුවට ගණනය කළ ටෝකනය යොදන්න
+1. `cch=00000;` තැන් දරන්නා සමඟ ශරීරය අනුක්‍රමික කරන්න
+2. මෙම අනුපිළිවෙලෙහි (`hashView()`) සරල-පෙළ ප්‍රතිස්ථාපන දෙකක් සමඟ හැෂ් දසුන ගොඩනඟන්න:
+   - `/"model":"[^"]*"/g` හි සෑම ගැලපීමක්ම `"model":""` — බවට පත් වේ, තරඟය පළමු `"` හි නතර වේ, එබැවින් ගැලවූ උද්ධෘතයක් සහිත අගයක් (`"model":"a\"b"`) හිස් වන්නේ සේවාදායකයා කරන පරිදි එම උද්ධෘතය දක්වා පමණි
+   - `/"max_tokens":\d+,|,?"max_tokens":\d+/g` හි සෑම ගැලපීමක්ම ඕනෑම ගැඹුරකදී — සංඛ්‍යාත්මක අගයන් පමණක් ඉවත් කරනු ලැබේ
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Zero-padded 5-char කුඩා අකුරු හෙක්ස්
+5. `cch=00000;` ගණනය කළ ටෝකනය සමඟ ප්‍රතිස්ථාපනය කරන්න
 
-නියතයන්:
+නියත:
 
-- Seed: `0x6e52736ac806831e`
-- Pattern: `/\bcch=([0-9a-f]{5});/`
+- බීජ: `0x4d659218e32a3268` ( Claude කේතය 2.1.252 සහ 2.1.322 හි loopback ග්‍රහණවලට ගැලපේ)
+- රටාව: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-ඉහළ ධාරාවේ පෙරහන්වලට ඒවා grep කළ නොහැකි වන පරිදි, "සංවේදී" සේවාදායක නාමවල පළමු අක්ෂරයට පසුව Unicode **ශුන්ය-පළල සම්බන්ධකයක්** (`U+200D`) ඇතුළත් කරයි. පෙරනිමි වචන ලැයිස්තුව:
+යුනිකෝඩ් ඇතුල් කරයි** ශුන්ය පළල සම්බන්ධකය** (`U+200D`) "සංවේදී" සේවාලාභීන්ගේ නම්වල පළමු අක්ෂරයෙන් පසුව උඩුගංගත පෙරහන් වලට ඒවා ග්‍රෙප් කළ නොහැක. පෙරනිමි වචන ලැයිස්තුව:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-යොදනු ලබන්නේ: `system` කොටස්, සියලු `messages[].content`, සහ `tools[].description` / `tools[].function.description` සඳහාය. ක්රියාකරුට `setSensitiveWords()` හරහා එය අභිබවා සැකසිය හැක.
+අදාළ වන්නේ: `system` කුට්ටි, සියලු `messages[].content`, සහ `tools[].description` / `tools[].function.description`. `setSensitiveWords()` හරහා ක්‍රියාකරු-ප්‍රතික්‍ෂේප කළ හැකිය.
 
-### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` සැපයුම්කරුවන්
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` සපයන්නන්
 
-"සැබෑ Claude Code" ගමනාගමනය පමණක් පිළිගන්නා තෙවන පාර්ශ්ව Anthropic රිලේ සඳහා:
+"සැබෑ Claude කේතය" ගමනාගමනය පමණක් පිළිගන්නා තෙවන පාර්ශවීය Anthropic රිලේ සඳහා:
 
 - `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- පෙරනිමියෙන් `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- CC Compatible ඉහළ ධාරාවකට විශේෂයෙන් සංස්කරණය කළ thinking streams අවශ්ය වූ විට, සම්බන්ධතාවයකට වෙන්ව ඇති "Enable redact-thinking beta" ටොගලය `redact-thinking-2026-02-12` එක් කරයි
-- සම්බන්ධතාවයකට වෙන්ව ඇති "Enable summarized thinking display" ටොගලය `providerSpecificData.requestDefaults.summarizeThinking` ගබඩා කරන අතර, දැනටමත් display mode එකක් සකසා නොමැති CC Compatible thinking ඉල්ලීම්වලට `display: "summarized"` එක් කරයි
+- පෙරනිමියෙන්`anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
+- CC ගැළපෙන උඩු ප්‍රවාහයකට විශේෂයෙන් නැවත සකස් කළ චින්තන ප්‍රවාහයන් අවශ්‍ය වූ විට එක් සම්බන්ධතාවකට "Redact-thinking beta සබල කරන්න" ටොගලය `redact-thinking-2026-02-12` එක් කරයි.
+- එක් සම්බන්ධකයකට "සාරාංශගත චින්තන සංදර්ශකය සබල කරන්න" ටොගල `providerSpecificData.requestDefaults.summarizeThinking` ගබඩා කරන අතර CC වෙත `display: "summarized"` එකතු කරයි, දැනටමත් සංදර්ශක මාදිලියක් සකසා නොමැති අනුකූල චින්තන ඉල්ලීම්
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x පවුල)
 - පෙරනිමි මාර්ගය: `/v1/messages?beta=true`
 
-එම බණ්ඩලයේම සහෝදර මොඩියුල:
+එකම බණ්ඩලයේ සහෝදර මොඩියුල:
 
-- `claudeCodeConstraints.ts` — temperature + cache-control නීති
-- `claudeCodeToolRemapper.ts` — මෙවලම් නාම නැවත සිතියම්ගත කිරීම
-- `claudeCodeExtraRemap.ts` — අමතර payload සාමාන්යකරණය
+- `claudeCodeConstraints.ts` — උෂ්ණත්වය + හැඹිලි-පාලන නීති
+- `claudeCodeToolRemapper.ts` — tool-name remapping
+- `claudeCodeExtraRemap.ts` — අමතර ගෙවීමේ සාමාන්යකරණය
 
 ---
 
-## Antigravity රහස්යතාව
+## Antigravity රහසිගතව
 
-Antigravity ඉල්ලීම් ඇමතුම්කරුගේ පෙළ byte-එකට-byte ලෙසම සුරකියි. IDE සේවාදායකයක් අනුකරණය කිරීම සඳහා OmniRoute විසින් prompts තුළට ශුන්ය-පළල අක්ෂර ඇතුළත් කිරීම හෝ මෙවලම් නැවත නම් කිරීම/එන්නත් කිරීම සිදු නොකරයි.
+Antigravity ඉල්ලීම් ඇමතුම්කරු පෙළ byte-for-byte සංරක්ෂණය කරයි. OmniRoute IDE සේවාලාභියෙකු අනුකරණය කිරීම සඳහා විමසුම් හෝ rename/inject මෙවලම් වෙත ශුන්‍ය පළල අක්ෂර ඇතුළත් නොකරයි.
 
 ### `antigravityHeaderScrub.ts`
 
-ඉදිරියට යැවීමට පෙර Stainless SDK සලකුණු (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) ඉවත් කරයි.
+ඉදිරියට යැවීමට පෙර මල නොබැඳෙන SDK සලකුණු තීරු (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`)
 
-### ⚠️ අවදානම: `ANTIGRAVITY_CREDITS=always` (ගිණුම් තහනම් වීමේ ප්රධාන අවදානම් ස්ථානය)
+### ⚠️ අවදානම: `ANTIGRAVITY_CREDITS=always` (ගිණුම් තහනම් උණුසුම් ස්ථානය)
 
-`ANTIGRAVITY_CREDITS=always` (`open-sse/executors/antigravity.ts` විසින් භාවිත කරනු ලැබේ) Google හි නොමිලේ-ස්ථර quota එකෙන් ඉල්ලීම් සීමා කිරීමට ඉඩ දීම වෙනුවට, **සෑම** ඉල්ලීමක්ම Antigravity AI Credit Overages (ගෙවීම් සහිත Google credits) හරහා යොමු කරයි. මෙය විශේෂාංගයක් ලෙස ලේඛනගත කර ඇති නමුත්, එය **අපට ලැබෙන වඩාත්ම පොදු ToS උල්ලංඝන වාර්තාවයි** — `=always` සමඟ පැය කිහිපයක් ධාවනය කිරීමෙන් පසු Google Ultra ගිණුම් කිහිපයක් `403 / "service disabled for ToS violation" / insufficient_quota` සමඟ තහනම් කර ඇත.
+`ANTIGRAVITY_CREDITS=always` ( `open-sse/executors/antigravity.ts` විසින් පරිභෝජනය කරන ලද) මාර්ග** සෑම** Google හි නිදහස්-ස්ථර කෝටා ගේට් දේවල් වලට ඉඩ දීම වෙනුවට Antigravity AI ණය වැඩි කිරීම් (ගෙවුම් Google ණය) හරහා ඉල්ලන්න. මෙය විශේෂාංගයක් ලෙස ලේඛනගත කර ඇත, නමුත් එය වේ** අපි දකින වඩාත්ම පොදු ToS-උල්ලංඝන වාර්තාව** — බහු Google Ultra ගිණුම් `=always` සමඟ පැය කිහිපයක් ධාවනය කිරීමෙන් පසු `403 / "service disabled for ToS violation" / insufficient_quota` සමඟ තහනම් කර ඇත.
 
-ඉහළ ධාරාවේ බලාත්මක කිරීම සිදුවන්නේ **Google පාර්ශ්වයේය**; එය OmniRoute හට වැළැක්විය හැකි දෙයක් නොවේ. env var නාමය සහ පවතින ලේඛන අනුව මෙය ආරක්ෂිතව මාරු කළ හැකි සැකසුමක් ලෙස පෙනේ; නමුත් එය එසේ නොවේ.
+උඩුගං බලාත්මක කිරීම ක්‍රියාත්මකයි**Google ගේ පැත්ත** OmniRoute කිසිවක් වැළැක්විය නොහැක. env var නම සහ පවතින ලේඛන එය පෙරළීමට ආරක්ෂිත බොත්තමක් මෙන් ශබ්ද කරයි; එය නොවේ.
 
-**මෙය නොමිලේ-ස්ථරයට පමණක් සීමා වූ භාවිතයට වඩා දැඩි ලෙස අපයෝජන හඳුනාගැනීම අවුලුවන්නේ ඇයි:**
+**මෙය නිදහස්-ස්ථර-පමණි භාවිතයට වඩා ආක්‍රමණශීලී ලෙස අපයෝජන අනාවරණය කර ගන්නේ ඇයි:**
 
-- එක් Google ගිණුමකින් අඛණ්ඩව සිදු වන ස්වයංක්රීය වියදම, නොමිලේ ස්ථරය quota සීමාවට ළඟා වී නතර වීමට වඩා වෙනස් ආකාරයකින් සලකුණු වේ.
-- Credit overages සඳහා වේග සීමාවක් නොමැති බැවින්, වැරදි ලෙස වින්යාස කළ සේවාදායකයකට මිනිත්තු කිහිපයකින් USD සිය ගණනක් වැය කළ හැකි අතර එය API-key නැවත විකිණීමක් හෝ bot ගමනාගමනයක් ලෙස දිස් විය හැක.
-- එකම බාහිර IP එකෙන් OmniRoute පරිශීලකයන් කිහිපදෙනෙකු සමාන්තරව overage credits භාවිත කිරීමෙන් එම සංඥාව තවත් ශක්තිමත් වේ.
+- තනි Google ගිණුමක් සඳහා තිරසාර ස්වයංක්‍රීය වියදම් නිදහස්-ස්ථර පහර-කෝටා-සහ-නැවතුම්වලට වඩා වෙනස්.
+- ණය වැඩි කිරීම්වලට අනුපාත සීමාවක් නොමැත, එබැවින් වැරදි ලෙස වින්‍යාස කරන ලද සේවාලාභියෙකුට මිනිත්තු කිහිපයකින් USD සිය ගණනක් පුළුස්සා API-key resale හෝ bot Traffic ලෙස දිස්විය හැක.
+- බහු OmniRoute භාවිතා කරන්නන් එකම බාහිර IP වෙතින් සමාන්තරව අධික බැර කිරීම් සංඥාව සංයෝග කරයි.
 
-**නිර්දේශිත ක්රියාමාර්ගය:**
+**නිර්දේශිත ඉරියව්ව:**
 
-1. ක්රියාකරු ගෙවීම් සහිත credit සහ ගිණුම් බලාත්මක කිරීමේ අවදානම පැහැදිලිව පිළිගන්නේ නම් හැර, පෙරනිමි `ANTIGRAVITY_CREDITS=off` තබා ගන්න. `retry` පළමුව සාමාන්ය ඉල්ලීම යවන අතර, සුදුසු quota 429 ප්රතිචාරයකින් පසුව උපරිම වශයෙන් එක් වරක් credits ඇතුළත් කරයි; `always` පළමු ඉල්ලීමේදීම credits ඇතුළත් කරයි.
-2. එක් Antigravity ගිණුමක් උපරිමයට පත් කිරීම වෙනුවට **Auto-Combo හරහා සැපයුම්කරුවන් අතර බර බෙදාහරින්න** (`model: "auto"` හෝ `kr/glm/etc`-combo).
-3. Antigravity සැපයුම්කරුගේ සංස්කරණ පිටුවෙහි **සම්බන්ධතාවයකට වෙන්ව RPM සීමා සකසන්න** (Dashboard → Providers → Antigravity → connection → rate limit). අඛණ්ඩ භාවිතය සඳහා 30–60 RPM යනු සාධාරණව ආරක්ෂා කළ හැකි ඉහළ සීමාවකි.
-4. **ස්ථාවර, ක්රියාකරු විසින් පාලනය කරන ඉහළ ධාරා ජාලකරණය භාවිත කරන්න** සහ සම්බන්ධයක් නොමැති පරිශීලකයන් හෝ workloads අතර එක් ගිණුමක් බෙදාගැනීමෙන් වළකින්න.
-5. **තහනම් කළහොත්**: Google විසින් එවූ නිශ්චිත `quota_exceeded` / `service disabled` ප්රතිචාර body එක සමඟ `support.google.com` → "Restore Workspace/Account access" හරහා අභියාචනය කරන්න. ප්රතිස්ථාපනය සහතික කර නැත.
+1. ක්‍රියාකරු පැහැදිලිවම ගෙවූ-ණය සහ ගිණුම්-බලාත්මක කිරීමේ අවදානම පිළිගන්නේ නම් මිස පෙරනිමි `ANTIGRAVITY_CREDITS=off` තබා ගන්න. `retry` ප්‍රථමයෙන් සාමාන්‍ය ඉල්ලීම යවන අතර සුදුසුකම් ලත් කෝටාව 429 ට පසුව වැඩිම වාර ගණනක් ණය එන්නත් කරයි; `always` පළමු ඉල්ලීම මත ණය එන්නත් කරයි.
+2. **ඔටෝ-කොම්බෝ හරහා සැපයුම්කරුවන් හරහා පැටවීම පතුරුවන්න** (`model: "auto"` හෝ `kr/glm/etc` -combo) තනි Antigravity ගිණුමක් සංතෘප්ත කිරීම වෙනුවට.
+3. **එක් සම්බන්ධතාවයකට RPM සීමාවන් සකසන්න** Antigravity සපයන්නාගේ සංස්කරණ පිටුවෙහි (උපකරණ පුවරුව → සපයන්නන් → Antigravity → සම්බන්ධතා → අනුපාත සීමාව). 30-60 RPM යනු තිරසාර භාවිතය සඳහා ආරක්ෂිත ඉහළ සීමාවකි.
+4. **ස්ථාවර, ක්‍රියාකරු-පාලිත උඩු ප්‍රවාහ ජාලකරණය භාවිතා කරන්න** සහ සම්බන්ධ නොවන පරිශීලකයන් හෝ වැඩ බර හරහා එක් ගිණුමක් බෙදා ගැනීමෙන් වළකින්න.
+5. **තහනම් නම්** : `support.google.com` → හරහා ආයාචනා කරන්න " Workspace/Account ප්‍රවේශය ප්‍රතිසාධනය කරන්න" යවන ලද නියම `quota_exceeded` / `service disabled` ප්‍රතිචාරය Google සමඟ. ප්රතිෂ්ඨාපනය සහතික නොවේ.
 
-පරිසර යොමුව සෑම credits mode එකකම ගිණුම් සහ වියදම් බලපෑම් ලේඛනගත කරයි.
+පාරිසරික යොමුව ගිණුම ලේඛනගත කරන අතර එක් එක් ණය මාදිලියේ ඇඟවුම් කරයි.
 
-ස්පර්ශ වන ස්ථාන:
+#### `=always` පමණක් නොවේ : Antigravity OAuth routing පොදුවේ
+
+අත්හිටුවීම් ණය වැඩිකිරීම් වලට සීමා නොවේ. 2026 නොවැම්බර් වාර්තා (#19223, #19266) `antigravity` සහ `agy` (Antigravity CLI) සපයන්නන් හරහා මාර්ගගත කිරීමේදී අත්හිටුවන ලද Google ගිණුම් කිහිපයක් විස්තර කරයි:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+සැපයුම්කරුවන් දෙදෙනාම Antigravity නිෂ්පාදන OAuth සැසිය සමඟ සත්‍යාපනය කරයි, එය උපකරණ පුවරුවේ අවදානම් දැන්වීම ("මෙම සැපයුම්කරු proxy/router භාවිතය සඳහා අවසර නොලබන ඔබේ නිල නිෂ්පාදනය session/OAuth භාවිතා කරයි") සම්බන්ධතාවයක් එක් කිරීමට පෙර අනතුරු අඟවයි. ඉහත නිර්දේශ කිසිවක් එම භාවිතයට අවසර ලබා නොදේ; ඔවුන් එක් ගිණුමක් ගෙන යන ගමනාගමනය අඩු කරයි.
+
+**Gemini මාදිලි සඳහා බලයලත් API අතුරුමුහුණත්.** Google එහි APIs හරහා Gemini වෙත ක්‍රමලේඛන ප්‍රවේශය ලබා දෙයි, සාමාන්‍ය API-යතුරු සපයන්නන් ලෙස OmniRoute සහාය දක්වයි:
+
+| සපයන්නාගේ හැඳුනුම්පත | උපකරණ පුවරුවේ නම               | අක්තපත්ර                                                                 |
+| -------------------- | ------------------------------ | ------------------------------------------------------------------------ |
+| `gemini`             | Gemini (Google AI චිත්‍රාගාරය) | Gemini API යතුර Google AI Studio වෙතින් (නොමිලේ ස්ථර තිබේ)               |
+| `vertex`             | Vertex AI                      | සේවා ගිණුම JSON, OAuth ප්‍රවේශ ටෝකනය හෝ Vertex Express API යතුර (Gemini) |
+
+මෙම සපයන්නන් API ප්‍රවේශය සඳහා අක්තපත්‍ර Google ගැටළු භාවිතා කරයි, Antigravity නිෂ්පාදන සැසිය මෙන් නොව. ඔවුන් සෑම භාවිතයක්ම අනුකූල නොකරයි හෝ බලාත්මක කිරීමේ අවදානම ඉවත් නොකරයි: සෑම එකක්ම තමන්ගේම නියමයන් මගින් පාලනය වන අතර, ක්‍රියාකරු විසින් ඒවා යෙදවීම සඳහා පරීක්ෂා කළ යුතුය. උදාහරණයක් ලෙස, [Gemini API අමතර සේවා නියමයන්](https://ai.google.dev/gemini-api/terms) API සේවාලාභීන් යුරෝපීය ආර්ථික ප්‍රදේශයේ, ස්විට්සර්ලන්තයේ හෝ එක්සත් රාජධානියේ පරිශීලකයින්ට ලබා දී ඇති විට ගෙවුම් සේවා සඳහා පමණක් ඉඩ ලබා දෙන අතර, නොගෙවූ සේවා වෙත යවන ලද අන්තර්ගතය Google හි නිෂ්පාදන වැඩිදියුණු කිරීමට භාවිතා කළ හැක. Vertex AI වෙනුවට Google Cloud නියමයන් යටතේ වැටේ ( [සේවා විශේෂිත නියමයන්](https://cloud.google.com/terms/service-terms) ). මිලකරණය සහ කෝටා Antigravity දායකත්වයකට වඩා එම API නියමයන් අනුගමනය කරයි.
+
+ඉහත විස්තර කර ඇති Antigravity අත්හිටුවීම් මඟහරවා ගැනීමට අවශ්‍ය ක්‍රියාකරුවන් `antigravity` / `agy` වෙනුවට මෙම සැපයුම්කරුවන්ගෙන් එක් අයෙකු හරහා Gemini ගමනාගමනය යොමු කළ යුතුය, ඔවුන්ගේ භාවිතය සැපයුම්කරුගේ නියමයන්ට ගැළපේදැයි පරීක්ෂා කිරීමෙන් පසුව.
+
+ස්පර්ශ ස්ථාන:
 
 - `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` කියවයි
-- `src/lib/oauth/providers/antigravity.ts` — අක්තපත්ර සම්බන්ධකරණය
-- මුල් සිද්ධි වාර්තාව: සාකච්ඡාව [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- `src/lib/oauth/providers/antigravity.ts` — අක්තපත්‍ර ජලනල
+- මුල් සිද්ධි වාර්තාව: සාකච්ඡාව [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
 ---
 

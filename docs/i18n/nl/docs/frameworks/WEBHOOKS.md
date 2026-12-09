@@ -5,52 +5,43 @@
 ---
 
 > **Bron van waarheid:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Laatst bijgewerkt:** 2026-06-28 — v3.8.40
 
-OmniRoute kan HTTP-webhooks activeren bij platformgebeurtenissen. Gebruik ze om te integreren met
-Slack, PagerDuty, Datadog, interne waarschuwingsservices of een andere HTTP-ontvanger.
+OmniRoute kan HTTP -webhooks afvuren op platformevenementen. Gebruik ze om te integreren met Slack, PagerDuty, Datadog, interne waarschuwingsdiensten of elke HTTP ontvanger.
 
-De dispatcher ondertekent elke aflevering met HMAC-SHA256, probeert opnieuw bij tijdelijke
-fouten, houdt de afleveringsstatus per webhook bij en schakelt eindpunten die
-blijven mislukken automatisch uit.
+De coördinator ondertekent elke levering met HMAC-SHA256, probeert opnieuw bij tijdelijke fouten, volgt de leveringsstatus per webhook en schakelt automatisch eindpunten uit die blijven mislukken.
 
-## Ondersteunde gebeurtenissen
+## Ondersteunde evenementen
 
-Het type `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, gebruikt door `src/lib/webhookDispatcher.ts`) modelleert momenteel precies vier gebeurtenissen:
+Het `WebhookEvent` type (`src/lib/webhooks/eventDescriptions.ts`) definieert de ondersteunde gebeurtenissen:
 
-| Gebeurtenis         | Wordt geactiveerd wanneer                                        |
-| ------------------- | ---------------------------------------------------------------- |
-| `request.completed` | Een geproxiede aanvraag met succes wordt voltooid                |
-| `request.failed`    | Een geproxiede aanvraag na alle nieuwe pogingen/fallback mislukt |
-| `quota.exceeded`    | Een API-sleutel een budget-/quotalimiet overschrijdt             |
-| `test.ping`         | Synthetische gebeurtenis gebruikt door het testeindpunt          |
+| Evenement                 | Brandt wanneer                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `request.completed`       | Een proxyverzoek is succesvol voltooid                                                                     |
+| `request.failed`          | Een proxyed request mislukt immers retries/fallback                                                        |
+| `quota.exceeded`          | Een API sleutel overschrijdt een budget/quota drempel                                                      |
+| `proxy.set_aside`         | Een lid van de proxypool wordt na herhaalde weigeringen aan de kant gezet (alleen overgang)                |
+| `proxy.pool.exhausted`    | Elk lid van een proxypoolbereik wordt opzij gezet                                                          |
+| `provider.reset_redeemed` | Automatisch toepassen van bankresets, ingewisseld voor een resettegoed of de Claude wekelijkse sessiereset |
+| `provider.exhausted`      | Ieder account van een aanbieder is aan het afkoelen (maximaal één keer per aanbieder per 10 minuten)       |
+| `token.refresh_failed`    | Het vernieuwen van een OAuth -token mislukt voor een providerverbinding (expliciet abonnement vereist)     |
+| `test.ping`               | Synthetische gebeurtenis gebruikt door het testeindpunt                                                    |
 
-Abonnementen accepteren de letterlijke waarde `"*"` om elke gebeurtenis te ontvangen. Onbekende
-gebeurtenisnamen in `events` worden tijdens de dispatch genegeerd.
+Abonnementen accepteren `"*"` voor standaardevenementen. Voeg `"token.refresh_failed"` expliciet toe om OAuth vernieuwingswaarschuwingen te ontvangen, ook wanneer u zich abonneert op `"*"`. Vernieuwingswaarschuwingen dragen de classificatie provider, verbinding ID en vaste `refresh_failed`. Inloggegevens en upstream-foutdetails zijn uitgesloten.
 
-> Opmerking: de dispatcher-API is aangesloten, maar productie-aanroepen voor sommige
-> andere gebeurtenissen dan `test.ping` worden nog toegevoegd. Gebruik `grep dispatchEvent` om te zien
-> welke paden de dispatcher momenteel aanroepen in jouw release.
+> Let op: de coördinator API is aangesloten, maar productieoproeplocaties voor sommige niet-`test.ping` -evenementen komen nog steeds binnen. Controleer `grep dispatchEvent` om te zien welke paden momenteel de dispatcher in uw release aanroepen.
 
 ## Architectuur
 
 ```
-Aanroeper (handler, service, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> filteren op webhook.events
-    -> voor elke overeenkomst (parallel):
-       deliverWebhook(url, payload, secret)
-         payload { event, timestamp, data } opbouwen
-         body ondertekenen met HMAC-SHA256 (als een secret aanwezig is)
-         POST met een time-out van 10 s
-         maximaal 3 keer opnieuw proberen bij 5xx-/netwerkfout
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Dispatch wordt voor de aanroeper op de achtergrond uitgevoerd zonder erop te wachten: `Promise.allSettled` onderdrukt
-fouten per webhook, zodat één defecte ontvanger de andere niet kan blokkeren.
+De medewerker begint met de Node.js server en hervat de lopende leveringen na het opnieuw opstarten. Elke bezorging in de wachtrij heeft bij alle pogingen dezelfde `X-Webhook-Id`. Een herstart nadat de ontvanger het verzoek heeft geaccepteerd en voordat SQLite het resultaat registreert, kan een duplicaat veroorzaken. Ontvangers kunnen de ID gebruiken om te ontdubbelen.
 
 ## HMAC-ondertekening
 
@@ -85,21 +76,17 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Verifieer altijd aan de hand van de **onbewerkte** requestbody, voordat de JSON wordt geparseerd.
 
-## Beleid voor nieuwe pogingen en fouten
+## Beleid voor opnieuw proberen en mislukken
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Voor leveringen in de wachtrij wordt het volgende beleid gehanteerd:
 
 - Time-out van 10 seconden per poging (`AbortController`).
-- HTTP 2xx geldt als geslaagd.
-- HTTP 3xx/4xx geldt als een definitieve status waarvoor geen nieuwe poging wordt gedaan — geregistreerd als afgeleverd
-  met `success = res.ok`.
-- Bij HTTP 5xx en netwerkfouten worden nieuwe pogingen gedaan met exponentiële back-off:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- Na `maxRetries` wordt de aflevering als mislukt geregistreerd.
-- Elke aflevering werkt `last_triggered_at`, `last_status` bij en stelt
-  `failure_count` opnieuw in of verhoogt deze.
-- De dispatcher roept `disableWebhooksWithHighFailures(10)` aan na elke fan-out,
-  zodat elke webhook met `failure_count >= 10` automatisch wordt uitgeschakeld.
+- HTTP 2xx geldt als succes.
+- HTTP 4xx en geblokkeerde bestemmingen mislukken zonder nieuwe poging. Omleidingen worden bij elke hop gecontroleerd door de uitgaande URL bewaker.
+- HTTP 5xx en netwerkfouten worden opnieuw geprobeerd met exponentieel uitstel: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Na vier pogingen wordt de bezorging als mislukt geregistreerd.
+- Bij elke levering worden `last_triggered_at` en `last_status` bijgewerkt en wordt `failure_count` opnieuw ingesteld of verhoogd.
+- Een webhook met `failure_count >= 10` wordt automatisch uitgeschakeld.
 
 ## Database
 
@@ -108,41 +95,36 @@ Tabel `webhooks` (migratie `011_webhooks.sql`):
 | Kolom               | Type    | Opmerkingen                                                 |
 | ------------------- | ------- | ----------------------------------------------------------- |
 | `id`                | TEXT PK | UUID                                                        |
-| `url`               | TEXT    | Bestemmings-URL                                             |
-| `events`            | TEXT    | JSON-array; standaard `["*"]`                               |
-| `secret`            | TEXT    | HMAC-geheim (automatisch gegenereerd indien niet opgegeven) |
-| `enabled`           | INT     | 0/1; standaard 1                                            |
-| `description`       | TEXT    | Optioneel, door mensen leesbaar label                       |
+| `url`               | TEXT    | Bestemming URL                                              |
+| `events`            | TEXT    | JSON -array; standaard `["*"]`                              |
+| `secret`            | TEXT    | HMAC geheim (automatisch gegenereerd indien niet opgegeven) |
+| `enabled`           | INT     | 0/1; standaard ingesteld op 1                               |
+| `description`       | TEXT    | Optioneel menselijk label                                   |
 | `created_at`        | TEXT    | `datetime('now')`                                           |
-| `last_triggered_at` | TEXT    | Bijgewerkt bij elke afleverpoging                           |
-| `last_status`       | INT     | HTTP-status van de laatste poging (0 = netwerk)             |
-| `failure_count`     | INT     | Opnieuw ingesteld op 0 bij succes, +1 bij mislukking        |
+| `last_triggered_at` | TEXT    | Bij elke bezorgpoging bijgewerkt                            |
+| `last_status`       | INT     | HTTP status van de laatste poging (0 = netwerk)             |
+| `failure_count`     | INT     | Wordt gereset naar 0 bij succes, + 1 bij mislukking         |
 
-De aflevergeschiedenis wordt opgeslagen in de speciale tabel `webhook_deliveries`
-(migratie `069_webhook_deliveries.sql`, bij elke poging geschreven via
-`src/lib/db/webhookDeliveries.ts::insertDelivery`), naast de geaggregeerde
-tellers in de rij van `webhooks`. Metadata over het type (Slack / Discord /
-Telegram / aangepaste payloadtransformaties) is toegevoegd door `070_webhooks_kind_metadata.sql`.
+De leveringsgeschiedenis wordt bewaard in de speciale `webhook_deliveries` tabel (migratie `069_webhook_deliveries.sql`) wanneer een levering een eindresultaat bereikt, naast de verzamelde tellers op de `webhooks` rij. De `webhook_delivery_queue` tabel slaat openstaande payloads, aantal pogingen en schema's voor nieuwe pogingen op tot voltooiing. Soort metadata (Slack / Discord / Telegram / custom payload transformers) zijn toegevoegd door `070_webhooks_kind_metadata.sql`.
 
-## REST-API
+## REST API
 
-Alle endpoints vereisen beheer-authenticatie (`requireManagementAuth`).
+Voor alle eindpunten is beheerauthenticatie (`requireManagementAuth`) vereist.
 
-| Endpoint                        | Methode | Beschrijving                                     |
-| ------------------------------- | ------- | ------------------------------------------------ |
-| `/api/webhooks`                 | GET     | Webhooks weergeven (geheimen gemaskeerd)         |
-| `/api/webhooks`                 | POST    | Webhook maken                                    |
-| `/api/webhooks/[id]`            | GET     | Webhookdetails (volledig geheim)                 |
-| `/api/webhooks/[id]`            | PUT     | Velden bijwerken                                 |
-| `/api/webhooks/[id]`            | DELETE  | Verwijderen                                      |
-| `/api/webhooks/[id]/test`       | POST    | Een `test.ping` activeren (geen nieuwe pogingen) |
-| `/api/webhooks/[id]/deliveries` | GET     | Recente afleverpogingen voor één webhook         |
-| `/api/webhooks/validate-url`    | POST    | Voorafgaande URL-validatie (SSRF-beveiliging)    |
+| Eindpunt                        | Methode | Beschrijving                                   |
+| ------------------------------- | ------- | ---------------------------------------------- |
+| `/api/webhooks`                 | GET     | Webhooks weergeven (geheimen gemaskeerd)       |
+| `/api/webhooks`                 | POST    | Maak een webhook                               |
+| `/api/webhooks/[id]`            | GET     | Webhookdetail (volledig geheim)                |
+| `/api/webhooks/[id]`            | PUT     | Velden bijwerken                               |
+| `/api/webhooks/[id]`            | DELETE  | Verwijderen                                    |
+| `/api/webhooks/[id]/test`       | POST    | Vuur een `test.ping` af (geen nieuwe pogingen) |
+| `/api/webhooks/[id]/deliveries` | GET     | Recente bezorgpogingen voor één webhook        |
+| `/api/webhooks/validate-url`    | POST    | URL -validatie vóór de vlucht (SSRF bewaking)  |
 
-`GET /api/webhooks` maskeert het geheim als `<eerste 10 tekens>...` om lekken
-op overzichtspagina's te voorkomen. Gebruik de GET-aanvraag voor `[id]` wanneer u het geheim daadwerkelijk nodig hebt.
+`GET /api/webhooks` maskeert het geheim van `<first 10 chars>...` om lekken op vermeldingspagina's te voorkomen. Gebruik de `[id]` GET wanneer je het geheim echt nodig hebt.
 
-### Webhook maken
+### Maak een webhook
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks \
@@ -152,12 +134,11 @@ curl -X POST http://localhost:20128/api/webhooks \
     "url": "https://hooks.slack.com/services/...",
     "secret": "whsec_my_shared_secret",
     "events": ["quota.exceeded", "request.failed"],
-    "description": "Slack-meldingen"
+    "description": "Slack alerts"
   }'
 ```
 
-Als `secret` wordt weggelaten, genereert de server een `whsec_<hex>`-geheim en retourneert
-dit in het antwoord.
+Als `secret` wordt weggelaten, genereert de server een `whsec_<hex>` geheim en retourneert dit in het antwoord.
 
 ### Webhook testen
 
@@ -166,8 +147,7 @@ curl -X POST http://localhost:20128/api/webhooks/<id>/test \
   -H "Cookie: auth_token=..."
 ```
 
-Retourneert `{ delivered, status, error }`. Er worden geen nieuwe pogingen gedaan — handig om
-snel te controleren of de ontvanger de payload en handtekening accepteert.
+Retourneert `{ delivered, status, error }`. Er worden geen nieuwe pogingen ondernomen. — is handig om snel te valideren dat de ontvanger de payload en handtekening accepteert.
 
 ## Dashboard
 

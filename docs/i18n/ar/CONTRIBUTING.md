@@ -12,92 +12,87 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ### المتطلبات الأساسية
 
-- **Node.js** `>=22.22.2 <23`، أو `>=24.0.0 <27` (موصى به: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` أو `>=24.0.0 <27` (موصى به: 24 LTS)
+- **npm** 10 +
 
-> **Windows مع Node 24:** استخدم إصدار التصحيح الحالي من 24 LTS (24.20.0 على الأقل).
-> يمكن للإصدارات الأقدم الإنهاء بعد نجاح الاختبارات عند إغلاق `--test-force-exit`
-> للعملية. يعالج [إصلاح Windows libuv](https://github.com/nodejs/node/pull/61999) في Node
-> هذا التعطل أثناء التشغيل؛ أبقِ تأكيدات الاختبار وفحوصات خروج المشغّل مفعّلة.
+> **Windows مع العقدة 24:** استخدم إصدار تصحيح 24 LTS الحالي (24.20.0 على الأقل). يمكن أن يتم إحباط الإصدارات السابقة بعد إجراء اختبارات ناجحة عندما يقوم `--test-force-exit` بإغلاق العملية. يعالج [إصلاح Windows libuv](https://github.com/nodejs/node/pull/61999) الخاص بالعقدة هذا العطل أثناء التشغيل؛ احتفظ بتأكيدات الاختبار وفحوصات خروج العداء ممكنة.
 
-> **مستخدمو npm v11+ (Node 24+):** بعد تنفيذ `npm install`، تحقّق من تثبيت الوحدات الأصلية:
-> `node -e "require('better-sqlite3')"`. إذا فشل الأمر مع ظهور `MODULE_NOT_FOUND`،
-> نفّذ `npm approve-scripts better-sqlite3 && npm install`. راجع
-> [استكشاف الأخطاء وإصلاحها](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+- **بوابة**
 
-- **Git**
-
-### الاستنساخ والتثبيت
+### استنساخ وتثبيت
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+استخدم الخروج مع شجرة التبعية الخاصة به للتثبيت. لمطابقة إصدار CI npm، استخدم الدبوس الموجود في [config/ci/toolchain.json](config/ci/toolchain.json).
+
+يقوم `setup:dev` بإعداد ملف Bun المقفل القابل للتنفيذ، والتحقق من أوقات التشغيل الأصلية المثبتة، ومزامنة `.env`، وتثبيت خطافات Husky. قم بإعداد OpenCode القابل للتنفيذ قبل تشغيل مجموعة التكامل محليًا.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### متغيرات البيئة
 
-```bash
-# أنشئ ملف .env من القالب
-cp .env.example .env
+قم بتشغيل `npm run env:sync` لإنشاء `.env` من القالب أو إضافة الإدخالات المفقودة. فهو يولد ملح الآلة ID لبيئة جديدة ويحافظ على القيم الموجودة. يوفر الخادم أسرار المفتاح JWT و API عند البداية لأول مرة.
 
-# أنشئ الأسرار المطلوبة
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+المتغيرات الرئيسية للتنمية:
 
-المتغيرات الأساسية للتطوير:
+| عامل                   | التنمية الافتراضية           | وصف                              |
+| ---------------------- | ---------------------------- | -------------------------------- |
+| `PORT`                 | `20128`                      | منفذ الخادم                      |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`     | قاعدة URL للواجهة الأمامية       |
+| `JWT_SECRET`           | (تم إنشاؤها عند بدء التشغيل) | سر التوقيع JWT                   |
+| `INITIAL_PASSWORD`     | `CHANGEME`                   | كلمة المرور الأولى لتسجيل الدخول |
+| `APP_LOG_LEVEL`        | `info`                       | تسجيل مستوى الإسهاب              |
 
-| المتغير                | القيمة الافتراضية للتطوير | الوصف                              |
-| ---------------------- | ------------------------- | ---------------------------------- |
-| `PORT`                 | `20128`                   | منفذ الخادم                        |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`  | عنوان URL الأساسي للواجهة الأمامية |
-| `JWT_SECRET`           | (أنشئه أعلاه)             | السر المستخدم لتوقيع JWT           |
-| `INITIAL_PASSWORD`     | `CHANGEME`                | كلمة مرور تسجيل الدخول الأولى      |
-| `APP_LOG_LEVEL`        | `info`                    | مستوى إسهاب السجل                  |
+### إعدادات لوحة القيادة
 
-### إعدادات لوحة التحكم
+توفر لوحة المعلومات أدوات تبديل UI للميزات التي يمكن تهيئتها أيضًا عبر متغيرات البيئة:
 
-توفر لوحة التحكم مفاتيح تبديل في واجهة المستخدم للميزات التي يمكن تهيئتها أيضًا عبر متغيرات البيئة:
+| تحديد الموقع       | تبديل               | وصف                            |
+| ------------------ | ------------------- | ------------------------------ |
+| إعدادات → المتقدمة | وضع التصحيح         | تمكين سجلات طلبات التصحيح (UI) |
+| إعدادات → عام      | رؤية الشريط الجانبي | أقسام الشريط الجانبي Show/hide |
 
-| موقع الإعداد       | مفتاح التبديل       | الوصف                                      |
-| ------------------ | ------------------- | ------------------------------------------ |
-| الإعدادات ← متقدمة | وضع التصحيح         | تمكين سجلات طلبات التصحيح (واجهة المستخدم) |
-| الإعدادات ← عامة   | ظهور الشريط الجانبي | إظهار/إخفاء أقسام الشريط الجانبي           |
+يتم تخزين هذه الإعدادات في قاعدة البيانات وتستمر خلال عمليات إعادة التشغيل، مما يؤدي إلى تجاوز إعدادات env var الافتراضية عند ضبطها.
 
-تُخزَّن هذه الإعدادات في قاعدة البيانات وتستمر عبر عمليات إعادة التشغيل، وتتجاوز القيم الافتراضية لمتغيرات البيئة عند تعيينها.
-
-### التشغيل محليًا
+### تشغيل محليا
 
 ```bash
-# وضع التطوير (إعادة التحميل السريع)
+# Development mode (hot reload)
 npm run dev
 
-# بناء الإنتاج
-npm run build    # next build → .build/next/ ثم assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# تجميع سريع للخلفية/واجهة API فقط لتغييرات المساهمين
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# بناء الإصدار (إعادة بناء نظيفة + sentinel لـ HEAD — مطلوب للنشر)
-npm run build:release   # rm -rf .build dist ثم build + يكتب dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# إعداد المنفذ الشائع
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-ينفّذ بناء المساهمين عملية تحقق للتجميع فقط: فهو لا ينشئ توزيعًا مستقلًا أو يبني أصول التغليف الأصلية الاختيارية. استخدم بناء الإنتاج العادي عندما تحتاج إلى التحقق من الحزمة الجاهزة للشحن.
+يقوم الإصدار المساهم بإجراء التحقق من صحة الترجمة فقط: فهو لا يقوم بتجميع التوزيع المستقل أو إنشاء أصول تعبئة أصلية اختيارية. استخدم إصدار الإنتاج العادي عندما تحتاج إلى التحقق من صحة الحزمة القابلة للشحن.
 
-### بنية مخرجات البناء
+### بناء تخطيط الإخراج
 
-| الدليل    | المحتويات                                                                       | متتبَّع |
-| --------- | ------------------------------------------------------------------------------- | ------- |
-| `src/`    | مصدر التطبيق (TypeScript / TSX)                                                 | نعم     |
-| `.build/` | الملفات الوسيطة — مخرجات `next build` (متجاهلة في Git، `distDir = .build/next`) | لا      |
-| `dist/`   | الحزمة الجاهزة للشحن — يتم تجميعها بواسطة `assembleStandalone` (متجاهلة في Git) | لا      |
+| دليل      | محتويات                                                                        | تتبع |
+| --------- | ------------------------------------------------------------------------------ | ---- |
+| `src/`    | مصدر التطبيق (TypeScript / TSX)                                                | نعم  |
+| `.build/` | وسيطة إخراج — `next build` (gitignored، `distDir = .build/next`)               | لا   |
+| `dist/`   | حزمة — القابلة للشحن والتي تم تجميعها بواسطة `assembleStandalone` (gitignored) | لا   |
 
-يمر مسار البناء بمرحلة واحدة:
+خط أنابيب البناء عبارة عن ممر واحد:
 
 ```
 npm run build
@@ -106,21 +101,15 @@ npm run build
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-يعمل `npm run build:release` أيضًا على تنظيف الدليلين أولًا ويكتب
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) باعتباره مؤشرًا لسلامة النشر.
+يقوم `npm run build:release` أيضًا بتنظيف كلا الدليلين أولاً ويكتب `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) كحارس تكامل للنشر.
 
-يستخدم `npm run build:contributor` ملف تعريف البناء الخاص بالخلفية فقط. ويستبدل مؤقتًا
-ملفات واجهة لوحة التحكم بملفات بديلة أثناء البناء، ويُبقي معالجات مسارات API، ثم يستعيد الملفات الأصلية
-بعد انتهاء البناء. استخدم `npm run build` للتغييرات التي تؤثر في واجهة لوحة التحكم أو للتحقق الكامل من الإصدار؛
-فملف تعريف المساهمين ليس بديلًا عن بناء الإصدار.
+يستخدم `npm run build:contributor` ملف تعريف البناء للواجهة الخلفية فقط. يقوم مؤقتًا بإيقاف ملفات UI للوحة المعلومات أثناء الإنشاء، ويحتفظ بمعالجات توجيه API ، ويستعيد الملفات الأصلية بعد الإنشاء. استخدم `npm run build` للتغييرات التي تؤثر على لوحة المعلومات UI أو للتحقق من صحة الإصدار الكامل؛ لا يعد ملف تعريف المساهم بديلاً عن إصدار الإصدار.
 
-> **ملاحظة حول النشر على VPS:** لا يتغير دليل الصور البعيد `/usr/lib/node_modules/omniroute/app/`.
-> تعمل مهارات النشر على مزامنة محتويات `dist/` معه باستخدام rsync.
-> مسار مخرجات البناء داخل المستودع فقط هو الذي تغيّر (`app/` → `dist/`).
+> **ملاحظة نشر VPS :** لم يتغير دليل الصور البعيد `/usr/lib/node_modules/omniroute/app/`. تقوم مهارات النشر بمزامنة محتويات `dist/` فيها. تم نقل مسار إخراج البناء داخل الريبو فقط (`app/` → `dist/`).
 
-عناوين URL الافتراضية:
+URLs الافتراضية :
 
-- **لوحة التحكم**: `http://localhost:20128/dashboard`
+- **لوحة القيادة** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -173,86 +162,82 @@ refactor(db): consolidate rate limit tables
 ## تشغيل الاختبارات
 
 ```bash
-# جميع الاختبارات (الوحدة + vitest + المنظومة + من طرف إلى طرف)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# ملف اختبار واحد (مشغّل الاختبارات الأصلي في Node.js — تستخدمه معظم الاختبارات)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# اختبارات الوحدة المتأثرة فقط بتغييرك (محدّد TIA نفسه المستخدم كبوابة في CI، ‏#8084)
-npm run test:scoped            # التغييرات في آخر عملية تثبيت (أو شجرة العمل)
-npm run test:scoped:staged     # التغييرات المرحّلة فقط — يتكامل جيدًا مع التشغيل قبل التثبيت
-npm run test:scoped:full       # أعِد بناء خريطة رسم الاستيراد أولًا (بعد إضافة الملفات أو نقلها)
-# الخروج بالرمز 1 مع ظهور "شغّل المجموعة الكاملة" يعني أن ملفًا محوريًا (tsconfig، أو package.json، أو …) أو مصدرًا
-# غير معيّن قد تغيّر — يفشل المحدّد بأمان ولا يتخطى أي شيء بصمت مطلقًا.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (خادم MCP، وautoCombo، وذاكرة التخزين المؤقت)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# اختبارات من طرف إلى طرف (تتطلب Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# اختبارات عملاء البروتوكول من طرف إلى طرف (وسائط نقل MCP، وA2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# اختبارات توافق المنظومة
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# بوابة التغطية: 60% من العبارات/الأسطر/الدوال/الفروع
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# فحص قواعد التنسيق + التنسيق
+# Lint + format check
 npm run lint
 npm run check
 
-# اختبار دخاني محكوم للتركيبات مع خدمات المنبع الحقيقية (يتطلب الوصول إلى VPS + أرصدة حقيقية لدى المزوّد)
-# يتصل بمزوّدين حقيقيين — بتكلفة بسيطة. لا يعمل مطلقًا في CI. يُتخطى بشكل سليم من دون البوابة.
-# يتطلب: صلاحية وصول ssh root@192.168.0.15 (يأخذ لقطة DB للقراءة فقط من VPS).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# اختبار دخاني مباشر للمرحلة الثالثة على VPS — نصوص Node ESM عادية، تتصل مباشرة بالخادم المباشر .15.
-# يتطلب: صلاحية وصول ssh root@192.168.0.15 (تُنشأ التركيبات وتُزال عبر SSH sqlite).
-# يتصل بمزوّدين حقيقيين (بتكلفة بسيطة). ينشئ/يحذف فقط تركيبات __live_test__*. لا يعمل مطلقًا في CI.
-# ‏REQUIRE_API_KEY=false على .15، لذا لا يلزم مفتاح API، لكنه يراعي COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY إذا ضُبطا.
-npm run test:combo:live:vps              # 7 سيناريوهات HTTP (الأولوية/التناوب/الترجيح/التكلفة/الدمج/التلقائي + السلامة)
-npm run test:combo:live:vps:failover     # يضيف سيناريو تجاوز فشل حقيقيًا بين المزوّدين (الإجمالي 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
 ملاحظات التغطية:
 
-- يقيس `npm run test:coverage` تغطية المصدر لمجموعة اختبارات الوحدة الرئيسية، ويستبعد `tests/**`، ويتضمن `open-sse/**`
-- يجب أن تحافظ طلبات السحب على بوابة تغطية بنسبة **60%+** للعبارات/الأسطر/الدوال/الفروع
-- إذا غيّر طلب سحب شيفرة إنتاج في `src/`، أو `open-sse/`، أو `electron/`، أو `bin/`، فيجب أن يضيف اختبارات آلية أو يحدّثها في طلب السحب نفسه
-- يطبع `npm run coverage:report` التقرير التفصيلي ملفًا بملف من أحدث تشغيل للتغطية
-- يحافظ `npm run test:coverage:legacy` على المقياس الأقدم للمقارنة التاريخية
-- راجع `docs/ops/COVERAGE_PLAN.md` للاطلاع على خارطة طريق تحسين التغطية على مراحل
+- يقوم `npm run test:coverage` بمسح `coverage/` قبل تشغيل `c8`. فهو يقيس تغطية المصدر لمجموعة اختبار الوحدة الرئيسية، ويستبعد `tests/**`، ويتضمن `open-sse/**`.
+- يجب أن تحافظ طلبات السحب على بوابة التغطية عندها** 60%+** statements/lines/functions/branches
+- إذا PR بتغيير كود الإنتاج في `src/` أو `open-sse/` أو `electron/` أو `bin/`، فيجب عليه إضافة أو تحديث الاختبارات الآلية في نفس PR
+- يقوم `npm run coverage:report` بطباعة التقرير التفصيلي ملفًا تلو الآخر من أحدث عملية تشغيل للتغطية
+- تحافظ `npm run test:coverage:legacy` على المقياس الأقدم للمقارنة التاريخية
+- راجع `docs/ops/COVERAGE_PLAN.md` للاطلاع على خارطة طريق تحسين التغطية المرحلية
 
-### متطلبات طلب السحب
+### سحب متطلبات الطلب
 
-قبل فتح طلب سحب، استخدم
-[المسار الذهبي للمساهمة](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) لتشغيل الحلقة المركّزة الخاصة
-بما غيّرته. تقع مسؤولية مجموعة اختبارات الوحدة الكاملة (4 أجزاء في CI)، وVitest، وبوابة التغطية **60%+**،
-وبناء الإنتاج على CI — ولا يضيف تشغيلها محليًا أي معلومات لن توفرها لك بالفعل
-عمليات التحقق من طلب السحب، كما قد يستنفد موارد المضيف على الأجهزة الأصغر (#8084):
+قبل فتح PR، استخدم [المسار الذهبي للمساهمة](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) لتشغيل الحلقة المركزة لما قمت بتغييره. مجموعة الوحدة الكاملة (4 شظايا CI )، Vitest،** 60%+** بوابة التغطية، وبناء الإنتاج هي مسؤولية CI— حيث أن تشغيلها محليًا لا يضيف أي إشارة إلى أن اختبارات PR لن تعطيك بالفعل، وعلى الأجهزة الأصغر يمكن أن تشبع المضيف (#8084):
 
-- شغّل ملفات الاختبار التي تغطي تغييرك: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- شغّل `npm run lint`
-- أدرج اختبارات آلية أو حدّثها في طلب السحب نفسه كلما تغيّرت شيفرة الإنتاج
-- في ملفات `node:test`، ضع كل تعليمة `await` في المستوى الأعلى (مثل `await import(...)`) قبل أول `test()` / `describe()`: عند استخدام `--test-force-exit`، قد لا تعمل الاختبارات المسجّلة بعدها مطلقًا من دون أي تنبيه (#18045؛ يفرضه `npm run check:test-tla-order`)
-- أدرج ملفات الاختبار التي غُيّرت أو أُضيفت في وصف طلب السحب عند تغيير شيفرة الإنتاج
-- تحقّق من نتيجة SonarQube في طلب السحب عندما تكون أسرار المشروع مضبوطة في CI
+- قم بتشغيل ملفات الاختبار التي تغطي التغيير الخاص بك: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- تشغيل `npm run lint`
+- قم بتضمين أو تحديث الاختبارات الآلية في نفس PR كلما تغير رمز الإنتاج
+- في ملفات `node:test` ، ضع كل مستوى أعلى `await` (مثل `await import(...)`) قبل `test()` / `describe()` الأول: ضمن `--test-force-exit`، لا يمكن أبدًا تشغيل الاختبارات المسجلة بعده بصمت (#18045;forced by `npm run check:test-tla-order`)
+- قم بتضمين ملفات الاختبار التي تم تغييرها أو إضافتها في وصف PR عند تغيير رمز الإنتاج
+- تحقق من نتيجة SonarQube على PR عندما يتم تكوين أسرار المشروع في CI
 
-حالة الاختبارات الحالية: **122 ملفًا لاختبارات الوحدة** تغطي:
+حالة الاختبار الحالية:** 122 ملف اختبار الوحدة** تغطية:
 
-- محوّلات المزوّدين وتحويل التنسيقات
-- تحديد المعدّل، وقاطع الدائرة، والمرونة
-- ذاكرة التخزين المؤقت الدلالية، والتكرارية الآمنة، وتتبع التقدم
-- عمليات قاعدة البيانات والمخطط (21 وحدة DB)
+- توفير المترجمين وتحويل التنسيق
+- الحد من المعدل، وقاطع الدائرة، والمرونة
+- ذاكرة التخزين المؤقت الدلالية، والعجز، وتتبع التقدم
+- عمليات قاعدة البيانات ومخططها (21 وحدة DB )
 - تدفقات OAuth والمصادقة
-- التحقق من نقاط نهاية API ‏(Zod v4)
+- التحقق من صحة نقطة النهاية API (Zod v4)
 - أدوات خادم MCP وإنفاذ النطاق
-- نظامَي الذاكرة والمهارات
+- أنظمة الذاكرة والمهارات
 
 ---
 
@@ -292,72 +277,72 @@ npm run test:combo:live:vps:failover     # يضيف سيناريو تجاوز ف
 
 ---
 
-## بنية المشروع
+## هيكل المشروع
 
 ```
-src/                        # TypeScript ‏(.ts / .tsx)
-├── app/                    # موجّه التطبيقات في Next.js 16
-│   ├── (dashboard)/        # صفحات لوحة المعلومات (23 قسمًا)
-│   ├── api/                # مسارات API ‏(51 دليلًا)
-│   └── login/              # صفحات المصادقة (.tsx)
-├── domain/                 # محرك السياسات (policyEngine وcomboResolver وcostRules وغيرها)
-├── lib/                    # منطق الأعمال الأساسي (.ts)
-│   ├── a2a/                # خادم بروتوكول Agent-to-Agent v0.3
-│   ├── acp/                # سجل Agent Communication Protocol
-│   ├── compliance/         # محرك سياسات الامتثال
-│   ├── db/                 # وحدات نطاق SQLite بالإضافة إلى 130 عملية ترحيل
-│   ├── memory/             # ذاكرة محادثات دائمة
-│   ├── oauth/              # موفّرو OAuth وخدماته وأدواته المساعدة
-│   ├── skills/             # إطار عمل قابل للتوسعة للمهارات
-│   ├── usage/              # تتبّع الاستخدام وحساب التكلفة
-│   └── localDb.ts          # طبقة إعادة تصدير فقط — لا تضف أي منطق هنا مطلقًا
-├── middleware/              # برمجيات وسيطة للطلبات (promptInjectionGuard)
-├── mitm/                   # وكيل MITM ‏(الشهادات وDNS وتوجيه الوجهة)
+src/                        # TypeScript (.ts / .tsx)
+├── app/                    # Next.js 16 App Router
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # مكوّنات React ‏(.tsx)
-│   ├── constants/          # تعريفات الموفّرين (329) ونطاقات MCP و20 استراتيجية توجيه
-│   ├── utils/              # قاطع الدائرة والمنقّي ومساعدات المصادقة
-│   └── validation/         # مخططات Zod v4
-└── sse/                    # مسار معالجة وكيل SSE
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # مساحة عمل @omniroute/open-sse
-├── executors/              # 150 وحدة تنفيذ (فئات التنفيذ ومساعدات خاصة بكل موفّر)
-├── handlers/               # 11 معالج طلبات (الدردشة والاستجابات والتضمينات والصور وغيرها)
-├── mcp-server/             # خادم MCP ‏(110 أدوات فريدة و3 وسائل نقل و33 نطاقًا)
-├── services/               # 178 خدمة على المستوى الأعلى (combo وautoCombo وrateLimitManager وغيرها)
-├── translator/             # محوّلات التنسيقات (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # محوّل Responses API
-└── utils/                  # 22 وحدة أدوات مساعدة (التدفق وTLS والوكيل والتسجيل)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # تطبيق Electron لسطح المكتب (متعدد المنصات)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # مشغّل اختبارات Node.js ‏(1,574 ملف اختبار)
-├── integration/            # اختبارات التكامل
-├── e2e/                    # اختبارات Playwright
-├── security/               # اختبارات الأمان
-├── translator/             # اختبارات خاصة بالمحوّل
-└── load/                   # اختبارات التحميل
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # سجلات قرارات البنية
-├── architecture/            # بنية النظام والمرونة
-├── comparison/              # مقارنة OmniRoute بالبدائل
-├── compression/             # أدلة الضغط وقواعده
-├── dev/                     # أدلة التطوير
-├── diagrams/                # مخططات البنية
-├── frameworks/              # MCP وA2A وOpenCode والذاكرة والمهارات
-├── guides/                  # دليل المستخدم وDocker والإعداد واستكشاف الأخطاء وإصلاحها
-├── i18n/                    # ترجمات README المدوّلة
-├── marketing/               # مواد تسويقية
-├── ops/                     # النشر والوكيل والتغطية والإصدارات
-├── providers/               # وثائق خاصة بالموفّرين
-├── reference/               # مرجع API ومتغيرات البيئة وأدوات CLI والطبقات المجانية
-├── releases/                # ملاحظات الإصدار
-├── routing/                 # محرك الدمج التلقائي وإعادة تشغيل الاستدلال
-├── screenshots/             # لقطات شاشة للوحة المعلومات
-├── security/                # ضوابط الحماية والامتثال والتخفي والرموز المميزة
-└── specs/                   # مواصفات التصميم
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
+├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -398,22 +383,48 @@ docs/
 
 ---
 
-## قائمة التحقق لطلب السحب
+## أصلح خطة مجانية في 10 دقائق
 
-- [ ] نجاح الاختبارات (`npm test`)
-- [ ] نجاح فحص التنسيق (`npm run lint`)
-- [ ] نجاح البناء (`npm run build`)
-- [ ] إضافة أنواع TypeScript للدوال والواجهات العامة الجديدة
-- [ ] عدم وجود أسرار أو قيم احتياطية مضمنة مباشرةً
-- [ ] تضمين بيانات اعتماد المنبع العامة عبر `resolvePublicCred()` (راجع [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md))، وعدم تضمينها أبدًا كقيم حرفية
-- [ ] تمرير استجابات الأخطاء عبر `buildErrorBody()` / `sanitizeErrorMessage()` — وعدم تضمين تتبعات المكدس الأولية في نصوص الاستجابات (راجع [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
-- [ ] تمرير أوامر الصدفة (`exec` / `spawn`) قيم وقت التشغيل عبر `env`، وليس عبر استيفاء السلاسل النصية
-- [ ] التحقق من صحة جميع المدخلات باستخدام مخططات Zod
-- [ ] إضافة **جزء** من سجل التغييرات ضمن `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` للتغييرات التي تؤثر في المستخدم (راجع [`changelog.d/README.md`](./changelog.d/README.md)) — لا تعدّل `CHANGELOG.md` مباشرةً؛ إذ تُجمّع الأجزاء عند الإصدار ولا تتعارض أبدًا بين طلبات السحب
-- [ ] تحديث الوثائق (إن أمكن)
-- [ ] عدم فتح أي تنبيهات جديدة من CodeQL / Secret-Scanning، أو رفض كل تنبيه مع تقديم مبرر تقني يشير إلى مستند `docs/security/` ذي الصلة
-- [ ] تصنيف المسارات التي تنشئ عمليات فرعية (`/api/mcp/`، و`/api/cli-tools/runtime/`) على أنها `isLocalOnlyPath()` في `src/server/authz/routeGuard.ts` — راجع [القاعدة الصارمة رقم 15](docs/security/ROUTE_GUARD_TIERS.md)
-- [ ] عدم تضمين تذييلات `Co-authored-by` خاصة بالذكاء الاصطناعي/الروبوتات في رسائل الالتزام (القاعدة الصارمة رقم 16) — يُنسب الفضل إلى المتعاونين البشريين الذين أُعيد استخدام عملهم باستخدام تذييلات `Co-authored-by: Name <email>` القياسية
+1. افتح الصفحة الرسمية للمزود. انسخ الجملة أو الحقل JSON الذي يوضح التغيير.
+2. ابحث عن الصف في `open-sse/config/freeModelCatalog.data.ts`. قم بتحديث `monthlyTokens` أو `freeType` أو IDs حسب الحاجة. قم بتحديث تعليق `// evidence:` باستخدام URL والتاريخ والاقتباس. اضبط `FREE_CATALOG_CURATED_AT` على التاريخ الذي قمت فيه بالتحقق من المصدر.
+3. بالنسبة للصف الذي لا يزال يمنح الوصول المجاني، قم بتشغيل المساعد باستخدام الموفر المحدث والنموذج IDs والمصدر الرسمي URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   أضف JSON إلى مصفوفة `evidence` في `config/quality/free-catalog-evidence.json`، مع استبدال أي إدخال لهذا الصف. املأ كل `TODO` بمقتطف المصدر إذا طلب ذلك، وملخصًا، والقيود، واسمك أو مؤشر GitHub. قم بإزالة مفتاح الصف القديم من `debt` إذا كان موجودًا. قم بإزالة السجلات القديمة للنموذج IDs التي تمت إزالتها أو إعادة تسميتها أو وضع علامة عليها `discontinued`.
+
+4. في نفس PR، قم بتحديث مسبار الموفر في `scripts/quality/catalog-drift/manifest.json`. قم بتحديث العبارة المتوقعة أو تأكيد JSON ، `excerpt.sha256_16`، و `backs` حسب الاقتضاء. أضف مسبارًا إذا لم يكن لدى الموفر أي شيء. استخدم GET عام لصفحة أو API في المجال الخاص بالموفر. إذا كان مصدر اليوم يتعارض مع الكتالوج وكان يجب انتظار الإصلاح، فلا تقم بتغيير `backs` لإخفائه. قل ذلك في المسألة وفي وصف PR. إذا ظل المسبار يكتشف نفس التغيير بعد إغلاق المشكلة على أنها مكتملة، يعلق الكاشف بأن المسبار لا يزال يرى خط الأساس القديم.
+5. قم بتشغيل كلا الفحصين.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. افتح PR وأضف `Closes #<issue>` إلى وصفه.
+
+[الإبلاغ عن تغيير في الخطة المجانية](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). عند تمكين كتابة المشكلات، يفتح الكاشف اليومي مشكلات `catalog-drift` التي يمكن لأي شخص التقاطها.
+
+---
+
+## سحب قائمة التحقق من الطلب
+
+- [ ] اجتياز الاختبارات (`npm test`)
+- [ ] تمريرات الوبر (`npm run lint`)
+- [ ] البناء ينجح (`npm run build`)
+- [ ] تمت إضافة أنواع TypeScript للوظائف والواجهات العامة الجديدة
+- [ ] لا توجد أسرار مضمنة أو قيم احتياطية
+- [ ] بيانات الاعتماد العامة المنبع مضمنة عبر `resolvePublicCred()` (انظر [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md) ) ، وليس كأحرف حرفية أبدًا
+- [ ] يتم توجيه استجابات الأخطاء عبر `buildErrorBody()` / `sanitizeErrorMessage()` — ولا توجد آثار مكدس أولية في أجسام الاستجابة (راجع [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
+- [ ] أوامر Shell (`exec` / `spawn`) تمرر قيم وقت التشغيل عبر `env`، وليس عبر استيفاء السلسلة
+- [ ] تم التحقق من صحة جميع المدخلات باستخدام مخططات Zod
+- [ ] سجل التغيير** جزء** تمت إضافته ضمن `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` للتغييرات التي يواجهها المستخدم (انظر [`changelog.d/README.md`](./changelog.d/README.md) ) — do** لا** تحرير `CHANGELOG.md` مباشرة؛ يتم تجميع الأجزاء في وقت الإصدار ولا تتعارض أبدًا بين PRs
+- [ ] تم تحديث الوثائق (إن وجدت)
+- [ ] لم يتم فتح تنبيهات CodeQL / Secret-Scanning جديدة، أو تم رفض كل منها مع وجود مبرر فني يشير إلى مستند `docs/security/` ذي الصلة
+- [ ] المسارات التي تنتج العمليات الفرعية (`/api/mcp/`, `/api/cli-tools/runtime/`) المصنفة على أنها `isLocalOnlyPath()` في `src/server/authz/routeGuard.ts` — راجع [القاعدة الصعبة #15](docs/security/ROUTE_GUARD_TIERS.md)
+- [ ] لا توجد مقطورات AI/bot `Co-authored-by` في رسائل الالتزام (القاعدة الصارمة #16) يُنسب الفضل إلى المتعاونين البشريين — الذين تمت إعادة استخدام عملهم في مقطورات `Co-authored-by: Name <email>` القياسية
 
 ---
 
@@ -429,8 +440,8 @@ docs/
 
 ## الحصول على المساعدة
 
-- **البنية المعمارية**: راجع [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **مرجع API**: راجع [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **وثائق الأمان**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md)، [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md)، [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md)، [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **وثائق العمليات**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **المشكلات**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **بنيان** : انظر [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **مرجع API** : انظر [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **مستندات الأمن** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md) ، [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md) ، [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md) ، [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **مستندات العمليات** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **مشاكل** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

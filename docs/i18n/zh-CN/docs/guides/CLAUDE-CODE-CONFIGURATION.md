@@ -49,6 +49,57 @@ Entra ID SSO工作原理如下： `scripts/cli/omniroute-sso.mjs token`打印Omn
 
 ---
 
+## 使用归因：会话和项目
+
+OmniRoute将每个API密钥的请求分组为**代理会话**并记录哪些**项目**每个会话都进行（`agent_sessions`表），因此可以报告每个团队成员、每个项目和每个会话的使用情况和成本。
+
+无需任何客户端设置即可记录的内容：
+
+| 场地 | 来源                                                                                                                  |
+| ---- | --------------------------------------------------------------------------------------------------------------------- |
+| 会议 | `x-claude-code-session-id`标头（与`metadata.user_id.session_id`相同的值），每个会话稳定                               |
+| 项目 | `Primary working directory:`行Claude代码在其环境消息中发送； `.claude/worktrees/`下的 worktree 文件夹解析为存储库名称 |
+| 分支 | `Current branch:`来自 git status Claude代码随第一条消息一起发送                                                       |
+| 客户 | `user-agent` (`claude-cli/<version>`)                                                                                 |
+
+Codex (`<environment_context><cwd>`) 和OpenCode (`x-opencode-session`) 的识别方式相同。按键与**无日志**启用仅保留会话 ID 和标头提供的项目字段；不会存储从提示符（路径、分支）读取的任何内容。
+
+### 明确命名项目（推荐）
+
+机器之间的工作目录不同，因此相同的存储库可以显示在不同的路径下。显式发送项目： Claude代码将`ANTHROPIC_CUSTOM_HEADERS`中列出的任何标头添加到每个模型请求中， OmniRoute读取其中两个：
+
+| 标头                       | 价值                                                     |
+| -------------------------- | -------------------------------------------------------- |
+| `x-omniroute-project`      | 项目名称，例如`omniroute`                                |
+| `x-omniroute-project-repo` | 标准化远程，例如`github.com/cheaper-inference/OmniRoute` |
+
+两者都只是为了归属而阅读；它们永远不会转发给上游提供者。
+
+`ANTHROPIC_CUSTOM_HEADERS`在启动时读取一次，设置文件存储文字值，因此在Claude代码启动时计算它。将其添加到`~/.zshrc`或`~/.bashrc`并继续从项目文件夹启动`claude` ：
+
+```bash
+claude() {
+  local common name repo
+  if common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    case $common in
+      */.git) name=$(basename "$(dirname "$common")") ;;  # repository name, also in worktrees
+      *) name=$(basename "$common" .git) ;;                # bare repository (/srv/foo.git)
+    esac
+    repo=$(git remote get-url origin 2>/dev/null \
+      | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://([^@/]*@)?##; s#^[^@/]+@([^:]+):#\1/#; s|[?#].*$||; s#\.git$##')
+  else
+    name=$(basename "$PWD")                                # not a git repository: folder name
+  fi
+  ANTHROPIC_CUSTOM_HEADERS="${ANTHROPIC_CUSTOM_HEADERS:+${ANTHROPIC_CUSTOM_HEADERS}
+}x-omniroute-project: ${name}${repo:+
+x-omniroute-project-repo: ${repo}}" command claude "$@"
+}
+```
+
+`sed`表达式会删除远程URL中嵌入的任何凭据、查询字符串和片段，并保留`ANTHROPIC_CUSTOM_HEADERS`中已有的标头。 IDE扩展无需您的 shell 即可启动Claude代码，因此它们的会话会回退到工作目录。
+
+---
+
 ## 发现别名 —— 在 `/model` 选择器中显示非 Claude 模型
 
 Claude Code 的网关模型发现功能只会列出以 `claude` 或 `anthropic` 开头的 id，因此在启用 `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` 时，原生 `/model` 选择器通常**只**显示 OmniRoute 的 Claude/Anthropic 模型 —— 像 `kimi/kimi-k2.6` 或 `glm/glm-5.2` 这样的模型永远不会出现，即使它们可以正常路由。
@@ -200,28 +251,20 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm/glm-4.7-flash"
 
 ## 故障排除
 
-**Claude Code 忽略网关** — 确认 `ANTHROPIC_BASE_URL` 中**没有
-`/v1`**，然后重启 `claude`（环境变量仅在启动时读取一次）。`omniroute launch`
-会为你处理此问题。
+**Claude代码忽略网关**—确认`ANTHROPIC_BASE_URL`有**没有`/v1`**并重新启动`claude` （env在启动时读取一次）。 `omniroute launch`为您处理这个问题。
 
-**`/model` 选择器为空 / 缺少网关模型** — 需要 Claude Code
-v2.1.219+ 和 `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`。选择器中只会显示 `claude*` /
-`anthropic*` 模型 ID；如需强制使用任何其他模型，请设置
-`ANTHROPIC_MODEL=<id>`（配置文件就是这样做的）。
+**`/model`选择器为空/缺少网关模型**—需要Claude代码 v2.1.219 +和`CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`。选择器中仅出现`claude*` / `anthropic*`型号IDs ；使用`ANTHROPIC_MODEL=<id>`强制任何其他模型（这就是配置文件所做的）。
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code 始终发送**不带前缀的**
-模型 ID（例如 `claude-opus-4-8`），因此同时连接 Claude Code（`cc/…`）和
-Claude（`claude/…`）提供者时，不带前缀的 ID 会匹配两条路由，而
-OmniRoute 会拒绝自行猜测。可通过以下任一方式修复：使用
-`ANTHROPIC_MODEL=cc/claude-opus-4-8` 固定带前缀的 ID；或者启用
-**对不带前缀的 Claude 模型优先使用 Claude Code**——可使用 Claude 提供者页面上的开关，或设置
-`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true`（默认关闭；
-参见[环境变量](../reference/ENVIRONMENT.md)）——这样会改为将不带前缀的 `claude-*`
-ID 路由到 Claude Code。显式指定的提供者前缀始终优先。
+**`400 Ambiguous model 'claude-…'`** — Claude代码总是发送**无前缀**模型IDs （例如`claude-opus-4-8`），因此当Claude代码（`cc/…`）和Claude （`claude/…`）提供者都连接时，裸 ID 匹配两条路由，并且OmniRoute拒绝猜测。可以通过以下任一方式修复此问题：使用`ANTHROPIC_MODEL=cc/claude-opus-4-8`固定前缀 id，或启用**对于无前缀的Claude模型，首选Claude代码**— Claude提供程序页面上的开关，或`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` （默认关闭；请参阅[环境](../reference/ENVIRONMENT.md)） —将裸`claude-*` IDs路由到Claude代码。显式提供者前缀总是获胜。
 
-**身份验证错误** — 配置文件不保存令牌。请使用 `omniroute launch --profile`
-（会注入令牌），或导出 `ANTHROPIC_AUTH_TOKEN`。
+**“自动模式......此会话不符合条件”（分类器请求计费）**自动模式下的— Claude代码要求服务器检查其自己的模型请求中的操作（ [Anthropic文档](https://code.claude.com/docs/en/auto-mode-classifier-billing)）。这需要`anthropic-beta`值`dangerous-tool-use-2026-09-03`和`safeguards`主体字段成对到达Anthropic ，并且`safeguard_results`加上上游工具-使用IDs不变地返回。当请求路由到本机`claude`提供程序或`anthropic-compatible-*`节点（无论是否流式传输）时， OmniRoute都会执行此操作（回归防护： `tests/integration/claude-auto-mode-classifier-e2e.test.ts`）。其他目标无法返回评论，因此Claude Code 退回到其自己的分类器请求并显示通知：
 
-**配置文件之间未隔离** — 每个配置文件都有独立的 `CLAUDE_CONFIG_DIR`；
-请在会话中运行 `echo $CLAUDE_CONFIG_DIR`，确认其指向
-`~/.claude/profiles/<name>`。
+- 非人择提供者的模型，或者是一个非人择提供者的组合；
+- 兼容 Claude-Code 的中继节点（`anthropic-compatible-cc-*`），重建请求体并且不携带`safeguards`；
+- 早于列入白名单的测试版的旧版OmniRoute ，或者低于Anthropic页面列出的网关会话版本的Claude代码版本。
+
+在Claude中运行`/status`代码：**自动模式服务器**当服务器的审核处于活动状态时，行读取`Enabled` 。这些请求是否计费由Anthropic决定，而不是由OmniRoute决定。
+
+**验证错误**—该配置文件不包含令牌。使用`omniroute launch --profile` （注入它）或导出`ANTHROPIC_AUTH_TOKEN`。
+
+**配置文件不隔离**—每个配置文件都是一个不同的`CLAUDE_CONFIG_DIR`；验证会话内的`echo $CLAUDE_CONFIG_DIR`指向`~/.claude/profiles/<name>`。

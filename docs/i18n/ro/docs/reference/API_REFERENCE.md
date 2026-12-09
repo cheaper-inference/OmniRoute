@@ -65,34 +65,39 @@ Content-Type: application/json
 }
 ```
 
-### Anteturi personalizate
+Când rezoluția modelului raportează un model necunoscut, OmniRoute returnează HTTP `404`, cu
+`error.code` setat la `model_not_found`, înainte de a contacta un furnizor upstream.
+Acest lucru se aplică și pentru `/v1/messages` și `/v1/responses`.
 
-| Header                   | Direction | Description                                                                                                                                                                                                                                             |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | Cerere    | Setați la `true` pentru a ocoli cache-ul                                                                                                                                                                                                                |
-| `x-omniroute-no-memory`  | Cerere    | Setați la `true` pentru a omite injectarea memoriei și a competențelor pentru această cerere (oglindește no-cache; evită costurile suplimentare de tokeni/cost per apel)                                                                                |
-| `X-OmniRoute-Progress`   | Cerere    | Setați la `true` pentru evenimente de progres                                                                                                                                                                                                           |
-| `X-Session-Id`           | Cerere    | Cheie de sesiune persistentă pentru afinitatea sesiunii externe                                                                                                                                                                                         |
-| `x_session_id`           | Cerere    | Varianta cu caracter de subliniere este, de asemenea, acceptată (HTTP direct)                                                                                                                                                                           |
-| `X-OmniRoute-Session-Id` | Cerere    | Etichetă de sesiune/conversație furnizată de apelant (alimentează și memoria). Când este prezentă, este păstrată textual în `call_logs.session_tag` pentru atribuirea costurilor per sesiune (#8249) — nu este niciodată generată automat când lipsește |
-| `Idempotency-Key`        | Cerere    | Cheie de deduplicare (fereastră de 5 s)                                                                                                                                                                                                                 |
-| `X-Request-Id`           | Cerere    | Cheie alternativă de deduplicare                                                                                                                                                                                                                        |
-| `x-omniroute-connection` | Cerere    | Fixează o cerere către un singur model la o conexiune de furnizor (cont) după identificatorul acesteia — consultați [Fixarea contului per cerere](#account-pinning-per-request)                                                                         |
-| `X-OmniRoute-Cache`      | Răspuns   | `HIT` sau `MISS` (fără streaming)                                                                                                                                                                                                                       |
-| `X-OmniRoute-Idempotent` | Răspuns   | `true` dacă cererea a fost deduplicată                                                                                                                                                                                                                  |
-| `X-OmniRoute-Progress`   | Răspuns   | `enabled` dacă urmărirea progresului este activată                                                                                                                                                                                                      |
-| `X-OmniRoute-Session-Id` | Răspuns   | ID-ul efectiv al sesiunii utilizat de OmniRoute                                                                                                                                                                                                         |
-| `X-OmniRoute-Request-Id` | Răspuns   | ID-ul de corelare al cererii (când este cunoscut)                                                                                                                                                                                                       |
-| `X-OmniRoute-Version`    | Răspuns   | Versiunea build-ului OmniRoute (prezentă întotdeauna)                                                                                                                                                                                                   |
-| `X-OmniRoute-Cost-Saved` | Răspuns   | Valoarea în USD economisită de cache la un `HIT` (doar pentru accesările din cache)                                                                                                                                                                     |
-| `X-OmniRoute-Decision`   | Răspuns   | Urmărirea rutării: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` este strategia combinată sau `single` pentru o cerere care nu este combinată) — prezentă întotdeauna în răspunsurile de finalizare                                     |
+### Antete personalizate
 
-> Notă pentru Nginx: dacă vă bazați pe antete cu caractere de subliniere (de exemplu, `x_session_id`), activați `underscores_in_headers on;`.
+| Header                   | Direction  | Description                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | Solicitare | Setați la `true` pentru a ocoli memoria cache                                                                                                                                                                                                                                                                                                                                                                                           |
+| `x-omniroute-no-memory`  | Solicitare | Setați la `true` pentru a omite injectarea memoriei + competențelor pentru această solicitare (reflectă no-cache; evită costul suplimentar de tokeni/cost per apel)                                                                                                                                                                                                                                                                     |
+| `x-omniroute-no-log`     | Solicitare | Setați la `true` pentru a omite payload-urile solicitării/răspunsului din jurnalele apelurilor pentru această solicitare de inferență (toate rutele din familia chat: Chat Completions, Responses, Messages, Completions, Gemini). Marca temporală, modelul, starea, durata și numărul de tokeni sunt în continuare înregistrate. Combinați cu `x-omniroute-no-memory` și `x-omniroute-no-cache` pentru renunțarea completă la conținut |
+| `X-OmniRoute-Progress`   | Solicitare | Setați la `true` pentru evenimente de progres                                                                                                                                                                                                                                                                                                                                                                                           |
+| `X-Session-Id`           | Solicitare | Cheie de sesiune persistentă pentru afinitatea sesiunii externe                                                                                                                                                                                                                                                                                                                                                                         |
+| `x_session_id`           | Solicitare | Varianta cu liniuță de subliniere este, de asemenea, acceptată (HTTP direct)                                                                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Session-Id` | Solicitare | Etichetă de sesiune/conversație furnizată de apelant (alimentează și memoria). Când este prezentă, este păstrată textual în `call_logs.session_tag` pentru atribuirea costurilor per sesiune (#8249) — nu este niciodată generată automat când lipsește                                                                                                                                                                                 |
+| `Idempotency-Key`        | Solicitare | Cheie de deduplicare (fereastră de 5 secunde)                                                                                                                                                                                                                                                                                                                                                                                           |
+| `X-Request-Id`           | Solicitare | Cheie alternativă de deduplicare                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `x-omniroute-connection` | Solicitare | Fixați o solicitare pentru un singur model la conexiunea unui furnizor (cont) folosind identificatorul acesteia — consultați [Fixarea contului per solicitare](#account-pinning-per-request)                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Cache`      | Răspuns    | `HIT` sau `MISS` (fără streaming)                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Idempotent` | Răspuns    | `true` dacă a fost deduplicată                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-OmniRoute-Progress`   | Răspuns    | `enabled` dacă urmărirea progresului este activată                                                                                                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Session-Id` | Răspuns    | ID-ul efectiv al sesiunii utilizat de OmniRoute                                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Request-Id` | Răspuns    | ID-ul de corelare al solicitării (când este cunoscut)                                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Version`    | Răspuns    | Versiunea build-ului OmniRoute (prezentă întotdeauna)                                                                                                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Cost-Saved` | Răspuns    | Suma în USD economisită de cache pentru un HIT (doar pentru accesările din cache)                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Decision`   | Răspuns    | Urmărirea rutării: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` este strategia combinată sau `single` pentru o solicitare non-combo) — prezentă întotdeauna în răspunsurile de finalizare                                                                                                                                                                                                                              |
 
-#### Fixarea contului per cerere
+> Notă pentru Nginx: dacă vă bazați pe antete cu liniuță de subliniere (de exemplu `x_session_id`), activați `underscores_in_headers on;`.
+
+#### Fixarea contului pentru fiecare solicitare
 
 Când un furnizor are mai multe conexiuni (conturi sau chei), OmniRoute selectează în mod normal una
-folosind strategia sa de selectare a contului. În schimb, o cerere poate fixa o conexiune
+folosind strategia sa de selectare a contului. O solicitare poate fixa în schimb o conexiune
 specifică folosind antetul `x-omniroute-connection`:
 
 ```bash
@@ -103,26 +108,24 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **Unde găsești id-ul.** Deschide pagina furnizorului în dashboard
-  (**Dashboard → Providers → <provider>**) și fă clic pe cipul cu id-ul `xxxxxxxx…` dintr-un rând
-  de conexiune — acesta copiază id-ul complet al conexiunii.
-- **Ce solicitări îl respectă.** Solicitările pentru un singur model (`provider/model`) de pe
-  `/v1/chat/completions`, `/v1/messages` și `/v1/responses`. Combinațiile ignoră antetul: fixează
-  un cont pentru fiecare pas al combinației prin conexiunea proprie a pasului.
+- **Unde se găsește id-ul.** Deschideți pagina furnizorului în dashboard
+  (**Dashboard → Providers → <provider>**) și faceți clic pe eticheta cu id-ul `xxxxxxxx…` din rândul unei conexiuni
+  — aceasta copiază id-ul complet al conexiunii.
+- **Ce solicitări îl respectă.** Solicitările pentru un singur model (`provider/model`) pe
+  `/v1/chat/completions`, `/v1/messages` și `/v1/responses`. Combinațiile ignoră antetul: fixați
+  un cont pentru fiecare pas al combinației folosind propria conexiune a pasului.
 - **Fixarea este strictă, nu o preferință.** Conexiunea fixată este utilizată exclusiv. Un
-  eșec în timpul solicitării înregistrează perioada de răcire a contului, dar **nu** trece la un
-  cont asociat al aceluiași furnizor.
-- **Perioada de răcire și cota eliberează fixarea.** În timp ce conexiunea fixată se află în
-  perioada de răcire, cota este epuizată sau accesul este blocat de o politică de cotă,
-  solicitările ulterioare revin la celelalte conexiuni ale furnizorului, exact ca traficul fără
-  fixare.
-- **ID-urile necunoscute sau dezactivate eșuează.** Un ID care nu se află în grupul activ al
-  furnizorului (șters, dezactivat sau aparținând altui furnizor) nu lasă niciun cont eligibil,
-  astfel încât solicitarea eșuează în loc să fie direcționată în tăcere în altă parte.
+  eșec în timpul solicitării înregistrează perioada de răcire a contului, dar **nu** comută la un
+  cont echivalent al aceluiași furnizor.
+- **Perioada de răcire și cota eliberează fixarea.** În timp ce conexiunea fixată se află în perioada de răcire,
+  a epuizat cota sau este blocată de o politică de cotă, solicitările ulterioare revin la celelalte
+  conexiuni ale furnizorului, exact ca traficul fără fixare.
+- **ID-urile necunoscute sau dezactivate eșuează.** Un ID care nu se află în grupul activ al furnizorului (șters,
+  dezactivat sau aparținând altui furnizor) nu lasă niciun cont eligibil, astfel încât solicitarea
+  eșuează în loc să fie rutată în tăcere în altă parte.
 
-Claude Code trimite antete personalizate prin `ANTHROPIC_CUSTOM_HEADERS`. Adaugă-l în blocul
-`env` din `~/.claude/settings.json` sau într-un fișier `.claude/settings.json` la nivel de
-proiect pentru a fixa un cont diferit pentru fiecare proiect:
+Claude Code trimite antete personalizate prin `ANTHROPIC_CUSTOM_HEADERS`. Introduceți-l în blocul `env`
+din `~/.claude/settings.json` sau într-un fișier `.claude/settings.json` la nivel de proiect pentru a fixa un cont diferit pentru fiecare proiect:
 
 ```jsonc
 {
@@ -137,9 +140,9 @@ proiect pentru a fixa un cont diferit pentru fiecare proiect:
 Sursă: `src/sse/handlers/chat.ts` (citirea antetului), `src/sse/services/auth.ts` și
 `src/sse/services/sessionAffinityPin.ts` (eliberarea fixării și verificarea absenței din grup).
 
-> **Antete de telemetrie a costurilor:** răspunsurile reușite care nu sunt de tip streaming includ, de asemenea, setul de telemetrie a costurilor `X-OmniRoute-*` — `X-OmniRoute-Response-Cost` (USD, 10 zecimale fixe; `0.0000000000` pentru gratuit/fără preț), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` și `X-OmniRoute-Fallback-Attempts` (doar când > 0), plus `X-OmniRoute-Request-Id` și `X-OmniRoute-Version`. Acestea sunt emise de completările de chat, `/v1/responses`, `/v1/messages` **și endpointurile media** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` și `/v1/moderations` (cost întotdeauna `0`). Costul media este calculat pentru fiecare modalitate (per imagine, per secundă, per caracter, per unitate de căutare) atunci când prețurile sunt disponibile, altfel `0` (fail-open).
+> **Antete de telemetrie a costurilor:** răspunsurile de succes fără streaming includ, de asemenea, setul `X-OmniRoute-*` de telemetrie a costurilor — `X-OmniRoute-Response-Cost` (USD, 10 zecimale fixe; `0.0000000000` pentru gratuit/fără preț), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` și `X-OmniRoute-Fallback-Attempts` (doar când valoarea este > 0), precum și `X-OmniRoute-Request-Id` și `X-OmniRoute-Version`. Acestea sunt emise de completările de chat, `/v1/responses`, `/v1/messages` **și endpointurile media** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` și `/v1/moderations` (cost întotdeauna `0`). Costul media este calculat pentru fiecare modalitate (per imagine, per secundă, per caracter, per unitate de căutare) atunci când prețurile sunt disponibile; în caz contrar, valoarea este `0` (fail-open).
 
-> **Semantica costului pentru accesările din cache:** la un HIT în cache-ul semantic (`X-OmniRoute-Cache-Hit: true`) nu se efectuează niciun apel upstream, astfel încât `X-OmniRoute-Response-Cost` este `0.0000000000` (costul **incremental** al servirii accesării). Costul inițial/care ar fi fost efectuat este raportat separat în `X-OmniRoute-Cost-Saved`. Consumatorii de facturare ar trebui să însumeze `X-OmniRoute-Response-Cost` (accesările nu costă nimic); analizele cache-ului pot agrega `X-OmniRoute-Cost-Saved`.
+> **Semantica costului pentru accesările din cache:** la un HIT al cache-ului semantic (`X-OmniRoute-Cache-Hit: true`) nu se efectuează niciun apel upstream, astfel încât `X-OmniRoute-Response-Cost` este `0.0000000000` (costul **incremental** al furnizării rezultatului din cache). Costul original/care ar fi fost suportat este raportat separat în `X-OmniRoute-Cost-Saved`. Consumatorii de date pentru facturare trebuie să însumeze `X-OmniRoute-Response-Cost` (accesările din cache nu costă nimic); analizele cache-ului pot agrega `X-OmniRoute-Cost-Saved`.
 
 ## Închirieri exclusive de sesiuni gestionate
 
@@ -330,35 +333,42 @@ Content-Type: application/json
 }
 ```
 
-Printre furnizorii disponibili se numără OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (local), ComfyUI (local).
+Furnizorii disponibili includ OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (local), ComfyUI (local).
 
 `n` returnează `n` imagini în `data[]`. Furnizorii ale căror API-uri upstream returnează câte o imagine per apel
 (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
-NVIDIA NIM, Cloudflare Workers AI) efectuează `n` apeluri upstream separate, cu cel mult 4 în curs simultan. Un
-`seed` fix este incrementat cu indicele apelului (`seed`, `seed + 1`, …), astfel încât imaginile diferă, dar rămân reproductibile. `n` este limitat la 10. Întreaga solicitare eșuează dacă vreun apel eșuează. Lista formatelor pentru execuție distribuită este `SINGLE_IMAGE_FANOUT_FORMATS` din
+NVIDIA NIM, Cloudflare Workers AI) primesc `n` apeluri upstream separate, cu cel mult 4 apeluri simultan. O valoare
+`seed` fixă este decalată în funcție de indexul apelului (`seed`, `seed + 1`, …), astfel încât imaginile diferă, dar rămân reproductibile. `n` este limitat la 10. Cererea eșuează în întregime dacă oricare dintre apeluri eșuează. Lista formatelor cu distribuire pe mai multe apeluri este `SINGLE_IMAGE_FANOUT_FORMATS` în
 `open-sse/handlers/imageGeneration/fanOut.ts`.
+
+Modelele Codex GPT Image (`codex/gpt-image-*`) returnează numai PNG: upstream-ul răspunde cu `200` și
+octeți PNG chiar și atunci când este solicitat `jpeg` sau `webp`. O cerere cu orice alt `output_format`
+(`webp`, `jpeg`, ...) este respinsă cu HTTP 400 în loc să fie ignorată în tăcere; omiteți parametrul sau
+trimiteți `png`. `output_compression` nu este transmis mai departe.
 
 ZenMux reutilizează conexiunea existentă bazată pe cheia API și acceptă prefixele `zenmux/` sau `zm/`:
 
 - `zenmux/openai/gpt-image-2` utilizează API-ul Images al OpenAI oferit de ZenMux. Opțiunile includ `size`,
   `quality`, `n`, `output_format`, `output_compression`, `background` și `response_format`.
-- Alți editori, precum `zm/meta/muse-image-1.0`, utilizează endpointul Vertex AI `:predict` al ZenMux. `n` este mapat la `sampleCount`, `aspect_ratio` la `aspectRatio`, iar `image_size`
+- Ceilalți editori, precum `zm/meta/muse-image-1.0`, utilizează endpointul Vertex AI `:predict` al ZenMux. `n` este mapat la `sampleCount`, `aspect_ratio` la `aspectRatio`, iar `image_size`
   (`1K`, `2K`, `4K`) la `sampleImageSize`. O valoare `size` exprimată în pixeli furnizează doar un raport de aspect,
-  nu dimensiuni în pixeli garantate. Raporturile, rezoluțiile și numărul de imagini acceptate variază în funcție de model.
-- `zm/inclusionai/ming-image-0.1-design` își alege propriile dimensiuni. Omite `size`,
+  nu dimensiuni în pixeli garantate. Rapoartele de aspect, rezoluțiile și numărul de imagini acceptate variază în funcție de model.
+- `zm/inclusionai/ming-image-0.1-design` își alege propriile dimensiuni. Omiteți `size`,
   `aspect_ratio` și `image_size`; valorile explicite returnează HTTP 400. PNG, JPEG și WebP
   pot fi solicitate cu `output_format`.
 
-Această integrare acceptă generarea de imagini din text, nu și editarea imaginilor de referință. Ieșirea Vertex
-este normalizată la `data[].b64_json`; `response_format: "url"` returnează un URL HTTPS upstream sau un URL de date base64 atunci când sunt disponibile doar octeții imaginii. Ieșirile goale/filtrate
-returnează o eroare în locul unui succes fără conținut. Accesul la modele depinde de contul ZenMux.
-Consultă [API-ul Vertex al ZenMux](https://docs.zenmux.ai/api/vertexai/generate-images) și
+Această integrare acceptă generarea de imagini din text, nu editarea imaginilor de referință. Rezultatul Vertex
+este normalizat la `data[].b64_json`; `response_format: "url"` returnează un URL HTTPS upstream sau un URL de date base64 atunci când sunt disponibili doar octeți de imagine. Rezultatele goale sau filtrate returnează o eroare, nu un răspuns de succes gol. Accesul la model depinde de contul ZenMux.
+Consultați [API-ul Vertex al ZenMux](https://docs.zenmux.ai/api/vertexai/generate-images) și
 [API-ul Images al OpenAI](https://docs.zenmux.ai/api/openai/generate-an-image).
 
 O conexiune de autentificare Microsoft 365 Copilot oferă `copilot-m365-web/m365-copilot-image`
-prin instrumentul de imagini încorporat al Copilot: câte o interacțiune Copilot per imagine (`n` 1–4), `size` controlează
-doar orientarea, iar imaginile sunt returnate inline (`b64_json` sau un URL de date pentru
-`response_format: "url"`). Consultă [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+prin instrumentul de imagini integrat în Copilot: câte o interacțiune Copilot pentru fiecare imagine (`n` 1–4), `size` controlează doar orientarea, iar imaginile sunt returnate inline (`b64_json` sau un URL de date pentru
+`response_format: "url"`). Consultați [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+
+O conexiune Qoder PAT oferă `qoder/imagegen` (`if/imagegen`) printr-un agent cloud Qoder, cu
+până la 3 imagini de referință de câte 5 MiB. Promptul apelantului este transmis agentului drept
+instrucțiune, iar agentul rulează folosind PAT-ul Qoder al operatorului. Prin urmare, oricine a cărui cheie API poate accesa acest model poate direcționa un agent din contul Qoder al operatorului (injectare de prompt). Expuneți-l numai cheilor de încredere: restricționați celelalte chei cu `allowedConnections`, astfel încât acestea să nu poată accesa conexiunea Qoder.
 
 ```bash
 # Listează toate modelele de imagini
@@ -367,7 +377,7 @@ GET /v1/images/generations
 
 ---
 
-## OCR pentru documente
+## OCR document
 
 ```bash
 POST /v1/ocr
@@ -383,17 +393,17 @@ Content-Type: application/json
 }
 ```
 
-`model` selectează furnizorul OCR printr-un prefix `provider/model`; un identificator de model simplu (de exemplu,
-`mistral-ocr-latest`) este asociat furnizorului înregistrat, iar dacă `model` este omis, se utilizează implicit
-Mistral (`mistral-ocr-latest`). Furnizorii înregistrați (`open-sse/config/ocrRegistry.ts`):
+`model` selectează furnizorul OCR printr-un prefix `provider/model`; un ID de model simplu (de ex.
+`mistral-ocr-latest`) este asociat furnizorului înregistrat, iar dacă `model` este omis, valoarea
+implicită este Mistral (`mistral-ocr-latest`). Furnizorii înregistrați (`open-sse/config/ocrRegistry.ts`):
 
-| ID furnizor                   | ID model             | Valoarea `model`                                               | Note                                                                                                                     |
-| ----------------------------- | -------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (sau simplu `mistral-ocr-latest`) | Sincron — răspunsul este returnat direct din singurul apel upstream.                                                     |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                    | Upstream asincron (`analyze` + sondare) — consultați mai jos.                                                            |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                        | Sincron, prin endpointul partener `openapi/chat/completions` al Vertex AI — consultați mai jos pentru autentificare/URL. |
+| ID furnizor                   | ID model                                    | Valoarea `model`                                        | Note                                                                                                                                                                                                                                                    |
+| ----------------------------- | ------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                        | `mistral/mistral-ocr-latest` (sau `mistral-ocr-latest`) | Sincron — răspunsul este returnat direct dintr-un singur apel upstream.                                                                                                                                                                                 |
+| `azure-document-intelligence` | `prebuilt-read`                             | `azure-document-intelligence/prebuilt-read`             | Upstream asincron (`analyze` + poll) — consultați secțiunea de mai jos.                                                                                                                                                                                 |
+| `vertex-deepseek-ocr`         | implementat autonom (fără model încorporat) | `vertex-deepseek-ocr/<your-deployed-model-id>`          | Sincron, prin propriul endpoint Vertex AI Model Garden DeepSeek-OCR implementat de dvs. (cu structura `openapi/chat/completions`); Google a retras serviciul gestionat `deepseek-ocr-maas` la 2026-10-21 (#20423), astfel încât acel ID returnează 400. |
 
-Toți cei trei furnizori răspund cu același corp de răspuns în format Mistral:
+Toți cei trei furnizori răspund cu același corp în format Mistral:
 
 ```json
 {
@@ -403,19 +413,27 @@ Toți cei trei furnizori răspund cu același corp de răspuns în format Mistra
 }
 ```
 
-### Fluxul de sondare pentru Azure Document Intelligence
+### Fluxul de interogare pentru Azure Document Intelligence
 
-API-ul `analyze` al Azure Document Intelligence este asincron: solicitarea inițială returnează un antet
-`Operation-Location` în locul unui corp, iar rezultatul trebuie obținut prin sondare. Handlerul
-(`open-sse/handlers/ocr.ts`) interoghează URL-ul respectiv la fiecare secundă, pentru cel mult 30 de încercări, eșuează rapid (nu continuă
-sondarea) în cazul unui răspuns de sondare care nu este `ok` sau al unei stări `"failed"` și returnează `504` dacă operațiunea este încă în desfășurare după epuizarea bugetului de încercări. Răspunsul final Azure este
-normalizat în aceeași structură `pages`/`markdown` utilizată de Mistral înainte de a fi returnat apelantului, astfel încât codul clientului nu trebuie să trateze furnizorul în mod special.
+API-ul `analyze` al Azure Document Intelligence este asincron: cererea inițială returnează un
+antet `Operation-Location` în locul unui corp, iar rezultatul trebuie interogat. Handlerul
+(`open-sse/handlers/ocr.ts`) interoghează URL-ul respectiv la fiecare secundă, pentru cel mult 30 de
+încercări, eșuează rapid (nu continuă interogarea) în cazul unui răspuns de interogare care nu este
+`ok` sau al unei stări `"failed"` și returnează `504` dacă operațiunea este încă în desfășurare după
+epuizarea numărului de încercări. Răspunsul Azure final este normalizat în aceeași structură
+`pages`/`markdown` utilizată de Mistral înainte de a fi returnat apelantului, astfel încât
+codul clientului nu trebuie să trateze furnizorul în mod special.
 
-### Autentificarea și rezoluția endpointului pentru Vertex AI DeepSeek OCR
+### Autentificarea și rezolvarea endpointului pentru Vertex AI DeepSeek OCR
 
-`vertex-deepseek-ocr` reutilizează autentificarea Vertex AI pe care OmniRoute o acceptă deja pentru
-traficul de chat/imagini (`open-sse/executors/vertex.ts`): cheia API a conexiunii este fie un
-credential JSON pentru un Cont de serviciu (schimbat pentru un token de acces OAuth cu durată scurtă prin fluxul JWT-bearer), fie un token de acces OAuth deja emis, utilizat ca atare. URL-ul endpointului upstream este endpointul partener generic `openapi/chat/completions` al Vertex, construit din proiectul și regiunea conexiunii — un `providerSpecificData.project`/`providerSpecificData.region` explicit are întotdeauna prioritate; în caz contrar, proiectul este derivat din `project_id` al JSON-ului Contului de serviciu, iar regiunea implicită este `us-central1`. Ambele rezoluții au loc în `open-sse/handlers/ocr.ts`
+`vertex-deepseek-ocr` reutilizează aceeași autentificare Vertex AI pe care OmniRoute o acceptă deja
+pentru traficul de chat/imagine (`open-sse/executors/vertex.ts`): cheia API a conexiunii este fie o
+credențială JSON de cont de serviciu (schimbată pentru un token de acces OAuth cu durată scurtă prin
+fluxul JWT-bearer), fie un token de acces OAuth emis deja, utilizat ca atare. URL-ul endpointului
+upstream este endpointul partener generic Vertex pentru `openapi/chat/completions`, construit din
+proiectul și regiunea conexiunii — valorile explicite `providerSpecificData.project`/`providerSpecificData.region` au întotdeauna prioritate;
+în caz contrar, proiectul este derivat din `project_id` al JSON-ului contului de serviciu, iar regiunea
+implicită este `us-central1`. Ambele rezolvări au loc în `open-sse/handlers/ocr.ts`
 (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), fiind utilizate de
 `src/app/api/v1/ocr/route.ts` înainte de trimiterea către `handleOcr`.
 
@@ -678,37 +696,40 @@ Contracte upstream: [efecte sonore](https://elevenlabs.io/docs/api-reference/tex
 | POST   | `/v1/responses`                           | OpenAI Responses                       |
 | POST   | `/v1/embeddings`                          | OpenAI                                 |
 | POST   | `/v1/images/generations`                  | OpenAI Images                          |
-| POST   | `/v1/images/edits`                        | OpenAI Images (editare/înlocuire)      |
-| POST   | `/v1/videos/generations`                  | generare video în stil OpenAI          |
-| POST   | `/v1/music/generations`                   | generare muzică în stil OpenAI         |
+| POST   | `/v1/images/edits`                        | OpenAI Images (editare/inpainting)     |
+| POST   | `/v1/videos/generations`                  | Generare video în stil OpenAI          |
+| POST   | `/v1/music/generations`                   | Generare muzică în stil OpenAI         |
 | POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                     |
 | POST   | `/v1/audio/speech`                        | OpenAI TTS (returnează corp audio)     |
-| POST   | `/v1/rerank`                              | reordonare în stil Cohere/Voyage       |
-| POST   | `/v1/classify`                            | clasificare Jina (`api.jina.ai`)       |
-| POST   | `/v1/segment`                             | segmentator Jina (`segment.jina.ai`)   |
-| POST   | `/v1/moderations`                         | moderări OpenAI                        |
+| POST   | `/v1/rerank`                              | Rerank în stil Cohere/Voyage           |
+| POST   | `/v1/classify`                            | Jina classify (`api.jina.ai`)          |
+| POST   | `/v1/segment`                             | Segmentator Jina (`segment.jina.ai`)   |
+| POST   | `/v1/moderations`                         | OpenAI Moderations                     |
+| POST   | `/v1/systemone`                           | Decizii tipizate System One            |
+| POST   | `/v1/decisions`                           | OpenAI Decisions (nativ)               |
+| GET    | `/v1/systemone/models`                    | Catalog de modele de decizie           |
 | GET    | `/v1/models`                              | OpenAI                                 |
-| POST   | `/v1/models/query`                        | listă scurtă de modele filtrată        |
+| POST   | `/v1/models/query`                        | Listă scurtă de modele filtrată        |
 | POST   | `/v1/messages/count_tokens`               | Anthropic                              |
 | GET    | `/v1beta/models`                          | Gemini                                 |
 | POST   | `/v1beta/models/{...path}`                | Gemini generateContent                 |
 | POST   | `/v1/api/chat`                            | Ollama                                 |
-| GET    | `/api/v1/vscode/{token}/`                 | alias de catalog OpenAI                |
-| GET    | `/api/v1/vscode/{token}/models`           | alias pentru modelele OpenAI           |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | alias OpenAI cu token                  |
-| POST   | `/api/v1/vscode/{token}/responses`        | alias OpenAI Responses cu token        |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | alias Ollama cu token                  |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | alias Ollama pentru etichete, cu token |
+| GET    | `/api/v1/vscode/{token}/`                 | Alias de catalog OpenAI                |
+| GET    | `/api/v1/vscode/{token}/models`           | Alias pentru modelele OpenAI           |
+| POST   | `/api/v1/vscode/{token}/chat/completions` | Alias OpenAI cu token                  |
+| POST   | `/api/v1/vscode/{token}/responses`        | Alias OpenAI Responses cu token        |
+| POST   | `/api/v1/vscode/{token}/api/chat`         | Alias Ollama cu token                  |
+| GET    | `/api/v1/vscode/{token}/api/tags`         | Alias Ollama pentru etichete, cu token |
 
-Toate rutele POST urmează aceeași structură: `Bearer your-api-key` + corp JSON validat cu Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` etc.; consultați `src/shared/validation/schemas.ts`). Se returnează 4xx la eșecul validării schemei.
+Toate rutele POST urmează aceeași structură: `Bearer your-api-key` + corp JSON validat cu Zod (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` etc.; consultați `src/shared/validation/schemas.ts`). Pentru erorile de schemă se returnează codul 4xx.
 
-Pentru clienții care nu pot atașa `Authorization: Bearer ...`, OmniRoute acceptă și chei API în URL, fie prin compatibilitatea cu șirul de interogare (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`), fie prin endpointurile dedicate `/api/v1/vscode/{token}/...` documentate mai jos.
+Pentru clienții care nu pot atașa `Authorization: Bearer ...`, OmniRoute acceptă și chei API în URL, fie prin compatibilitatea cu parametrii query (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`), fie prin endpointurile dedicate `/api/v1/vscode/{token}/...` documentate mai jos.
 
 ```bash
-# Reordonare (furnizor de registru cloud sau un nod de furnizor compatibil cu OpenAI ca "<prefix>/<model>")
+# Rerank (furnizor din registrul cloud sau un nod de furnizor compatibil OpenAI ca "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Clasificare Jina (date de autentificare pentru API-ul Foundation)
+# Clasificare Jina (date de autentificare API Foundation)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
 # Segmentator Jina
@@ -724,40 +745,76 @@ POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
 # TTS Soniox necesită o limbă și o voce: `language` are implicit valoarea "en"; o voce
-# lipsă sau un nume de voce standard OpenAI (alloy, nova, …) devine "Adrian"
+# lipsă sau un nume de voce OpenAI standard (alloy, nova, …) devine "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
 # Editare imagine (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# Generare video / muzică (ID de model prefixat cu furnizorul)
+# Generare video / muzică (ID de model cu prefixul furnizorului)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Noduri de furnizori pentru rerankare:** `POST /v1/rerank` direcționează de asemenea cererile către noduri de furnizori compatibile cu OpenAI
-> (oMLX, vLLM, Infinity, TEI în spatele unui gateway, …), adresate ca `<node-prefix>/<model>`. Nodurile
-> loopback (`localhost`, `127.0.0.1`, `172.16.0.0/12`) sunt întotdeauna eligibile, la fel ca numele de gazdă pe care
-> operatorul le enumeră în `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (de exemplu, un nume de serviciu Docker/Compose precum
-> `http://reranker:8080/v1`; acestea sunt apelate direct, niciodată prin `HTTP(S)_PROXY` sau prin proxy-ul
-> fixat pentru o conexiune). Nodurile de pe orice altă gazdă — un dispozitiv din LAN sau un partener Tailscale — sunt
-> eligibile numai când operatorul activează indicatorul de funcționalitate `RERANK_REMOTE_PROVIDER_NODES` **și** URL-ul de bază al nodului trece politica URL-urilor de ieșire pentru furnizori
+> **Reordonarea nodurilor furnizorilor:** `POST /v1/rerank` direcționează, de asemenea, către noduri de furnizori compatibile cu OpenAI
+> (oMLX, vLLM, Infinity, TEI în spatele unui gateway, …) adresate ca `<node-prefix>/<model>`. Nodurile loopback
+> (`localhost`, `127.0.0.1`, `172.16.0.0/12`) sunt întotdeauna eligibile, la fel ca numele de gazdă pe care
+> operatorul le listează în `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (de exemplu, un nume de serviciu Docker/Compose, precum
+> `http://reranker:8080/v1`; acestea sunt apelate direct, niciodată prin `HTTP(S)_PROXY` sau prin proxy-ul fixat al unei
+> conexiuni). Nodurile de pe orice altă gazdă — un dispozitiv din LAN sau un peer Tailscale — sunt eligibile numai atunci când operatorul activează
+> indicatorul de funcționalitate `RERANK_REMOTE_PROVIDER_NODES` **și** URL-ul de bază al nodului trece politica URL-urilor de ieșire ale furnizorului
 > (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
-> Pasul de rerankare al motorului de memorie apelează această rută prin
-> loopback, astfel încât aceeași regulă se aplică pentru `rerankProviderModel` din setările Memory.
+> Etapa de reordonare a motorului de memorie apelează această rută prin loopback, astfel încât aceeași regulă guvernează
+> `rerankProviderModel` în setările Memory.
 >
-> **Formatele serverelor locale:** nodul este apelat la `<base>/v1/rerank` și, la 404, la `<base>/rerank`
-> (Infinity, TEI). Corpul cererii către upstream conține atât denumirile Cohere/OpenAI (`documents`,
-> `return_documents`), cât și denumirile TEI (`texts`, `return_text`), iar răspunsul upstream este
-> normalizat la envelope-ul Cohere: lista simplă a TEI `[{index, score, text}]`, `{results: [{index, score}]}`
-> de la gateway-uri minimale și `{data: [...]}` în stil Voyage sunt returnate toate clientului ca
+> **Formatele serverelor locale:** nodul este apelat la `<base>/v1/rerank` și, în caz de 404, la `<base>/rerank`
+> (Infinity, TEI). Corpul trimis upstream conține ambele variante de denumire Cohere/OpenAI (`documents`,
+> `return_documents`) și varianta TEI (`texts`, `return_text`), iar răspunsul upstream este
+> normalizat la envelope-ul Cohere: tabloul simplu TEI `[{index, score, text}]`, `{results: [{index, score}]}`
+> de la gateway-urile subțiri și `{data: [...]}` în stil Voyage ajung toate la client sub forma
 > `{results: [{index, relevance_score, document?}]}`, sortate după scor și limitate la `top_n`.
 
 > **Descoperirea nodurilor furnizorilor:** modelele de pe un nod de furnizor compatibil cu OpenAI apar în `GET /v1/models`
-> sub prefixul nodului. Rândurile care nu conțin metadate despre endpoint (tipic pentru listările locale `/v1/models`)
-> moștenesc `apiType` al nodului, astfel încât modelele unui nod `embeddings` au `type: "embedding"`, iar cele ale unui
-> nod `rerank` au `type: "rerank"`, în loc să aibă implicit tipul chat; un `supportedEndpoints` explicit
-> pe un rând sincronizat sau adăugat manual are în continuare prioritate.
+> sub prefixul nodului. Rândurile care nu conțin metadate despre endpoint (situație tipică pentru listele locale `/v1/models`)
+> moștenesc `apiType`-ul nodului, astfel încât modelele unui nod `embeddings` au `type: "embedding"`, iar cele ale unui
+> nod `rerank` au `type: "rerank"`, în loc să fie implicit modele de chat; un `supportedEndpoints` explicit pe un rând sincronizat sau adăugat manual
+> are în continuare prioritate.
+
+### Decizii tipizate
+
+Modelele de decizie răspund la întrebări tipizate cu probabilități calibrate, în loc să genereze
+text. Nu sunt niciodată modele de chat, iar cele două formate wire nu sunt niciodată traduse unul în celălalt:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
+  decizii OpenRouter, Cloudflare Workers AI, Ollama local).
+- `POST /v1/decisions` — Decisions OpenAI native `{ model, input, questions: [...] }`, deservite de
+  o conexiune `openai`. Modelul este `openai/gpt-6-luna` (funcționează și `gpt-6-luna` fără prefix).
+  Răspunsurile revin în ordinea întrebărilor, fără modificări.
+- `GET /v1/systemone/models` — un singur catalog pentru ambele tipuri; fiecare rând își indică `api_format`
+  (`systemone` sau `decisions`). `limit` / `after` paginează lista finală. Antetul
+  `X-OmniRoute-Catalog-Status` are valoarea `complete`, `partial` sau `unavailable` (503).
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+Pentru `/v1/decisions`, lista de modele permise de cheia API, categoria endpointului `decisions`, bugetul și
+domeniul conexiunii sunt verificate înainte de citirea oricăror acreditări. Acreditarea este conexiunea
+`openai` stocată în domeniul cheii (niciodată o cheie din mediu); URL-ul de bază al unei conexiuni este
+respectat numai atunci când este un URL `http(s)` fără acreditări, interogare sau fragment și nu indică către acest OmniRoute.
+Apelul este transmis prin același transport protejat ca rutarea automată `decision`
+([AUTO-COMBO](../routing/AUTO-COMBO.md)): protecția de ieșire a furnizorului, fără reîncercări, fără redirecționări,
+cu un timeout de 5 s și o limită de 64 KB pentru răspuns (un răspuns mai mare produce un 502). Corpurile cererilor
+sunt limitate la 4 MiB. Fiecare apel trimite un `Idempotency-Key` nou. Erorile conțin doar starea upstream,
+niciodată corpul acestuia, URL-ul, cheia sau promptul.
 
 ### Rute dedicate pentru furnizori
 
@@ -767,7 +824,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Prefixul furnizorului este adăugat automat dacă lipsește. Modelele care nu corespund returnează `400`.
+Prefixul furnizorului este adăugat automat dacă lipsește. Modelele incompatibile returnează `400`.
 
 ---
 
@@ -805,9 +862,9 @@ Procesare de loturi compatibilă cu OpenAI.
 
 ## API de căutare
 
-Abstracție pentru furnizorii web/de căutare (Tavily, Brave, Exa, Serper etc.).
+Abstracție pentru furnizorii de web/căutare (Tavily, Brave, Exa, Serper etc.).
 
-| Metodă | Cale                   | Descriere                                                                                                        |
+| Metodă | Rută                   | Descriere                                                                                                        |
 | ------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | GET    | `/v1/search`           | Listează furnizorii de căutare configurați + capabilitățile                                                      |
 | POST   | `/v1/search`           | Rulează o interogare de căutare — corpul este validat de `v1SearchSchema`, acceptă stocarea în cache/coalescența |
@@ -815,89 +872,171 @@ Abstracție pentru furnizorii web/de căutare (Tavily, Brave, Exa, Serper etc.).
 
 **Autentificare:** cheie API Bearer (`extractApiKey` + `isValidApiKey`). Politica de căutare este impusă prin `enforceApiKeyPolicy`.
 
+### Combinații denumite de căutare/preluare
+
+Atât `POST /v1/search`, cât și `POST /v1/web/fetch` acceptă `model` ca nume de combinație salvată.
+Folosiți fie `model`, fie un `provider` explicit; trimiterea ambelor returnează `400`.
+Fără niciunul dintre aceste câmpuri, selecția automată existentă a furnizorului rămâne neschimbată.
+
+Atât Combo Builder, cât și catalogul său Add Model expun intrări native pentru operațiuni web
+pentru furnizorii conectați, chiar și atunci când aceștia nu au nicio listă de modele LLM. Serper afișează
+**Căutare web**; Tavily afișează **Căutare web / Extragere pagină**, iar furnizorii care acceptă doar preluarea afișează **Extragere pagină**.
+Alegeți intrarea și contul ca de obicei. O singură intrare Tavily deservește ambele endpointuri web;
+aceste intrări pentru operațiuni nu sunt adăugate la selectorii clienților care acceptă doar chat sau la verificările modelelor de chat.
+
+De exemplu, creați o combinație cu prioritate **priority** denumită `shared-free`, cu următoarele ținte ordonate:
+
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
+
+Apoi folosiți același nume pe fiecare suprafață:
+
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
+
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
+
+Căutarea ia în considerare Tavily, apoi Serper; preluarea ia în considerare Tavily, apoi Jina Reader;
+chatul ignoră furnizorii dedicați de căutare/preluare și ia în considerare OpenAI. Compatibilitatea
+provine din registrele executorilor de căutare/preluare, nu din cuvintele din numele unui model.
+Filtrarea precedă selectarea acreditărilor și expedierea și nu modifică niciodată combinația salvată.
+
+Rutele pentru capabilități non-chat acceptă `priority`, `fill-first`, `round-robin`, `weighted`,
+`random`, `strict-random`, `least-used` și `p2c`. Strategiile de sinteză destinate exclusiv chatului, precum
+`fusion`, `pipeline` și `context-relay`, sunt respinse pe rutele non-chat, în loc să fie aplicate
+în mod silențios căutării sau mediilor generate.
+Motorul existent pentru combinații gestionează fallback-ul ordonat, inclusiv
+erorile de depășire a cotei din amonte, și păstrează ID-urile pașilor, fixările conturilor, listele de conturi permise per pas,
+referințele imbricate, domeniile de conectare/cotă ale apelantului și politica de acces la combinație. Rezultatele păstrează
+schema nativă de căutare/preluare, inclusiv furnizorul efectiv; `X-OmniRoute-Combo-Trace` identifică
+decizia de rutare. Combinațiile necunoscute returnează `404`; combinațiile inactive și combinațiile
+fără ținte compatibile returnează `400`.
+
+Fiecare încercare a unei combinații utilizează un singur furnizor explicit.
+Aceasta nu poate invoca, fără știrea combinației, grupul nativ de furnizori automați din spatele acesteia.
+Solicitările cu furnizor explicit își păstrează comportamentul existent pentru un singur furnizor.
+Solicitările directe de chat care vizează furnizori dedicați de căutare/preluare returnează un JSON `400` explicativ,
+în loc să treacă la un executor de tip OpenAI.
+
+### Rute de combinații specifice capabilităților
+
+Combinațiile salvate pot conține un obiect `routes`, ale cărui chei sunt capabilități API. Fiecare rută deține
+propria listă de ținte, strategie și configurație de rulare. `models`, `strategy` și `config` de la nivel superior
+rămân planul Chat compatibil cu versiunile anterioare; combinațiile vechi fără `routes` continuă să funcționeze neschimbate.
+
+Cheile de rută acceptate sunt `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
+`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
+`audio-translations` și `audio-generation`. Proiecția endpointului are loc înainte de selectarea acreditărilor,
+punctaj sau expediere. Referințele imbricate la combinații selectează ruta combinației copil pentru aceeași capabilitate.
+
+`POST /v1/music/generations` și `POST /v1/ocr` acceptă un nume de combinație în `model`. Endpointul nativ
+compatibil cu ElevenLabs `POST /v1/music` acceptă, de asemenea, un nume de combinație în `model_id`, însă fiecare
+țintă utilizabilă pe acel endpoint nativ trebuie să fie un model muzical ElevenLabs, astfel încât contractul răspunsului
+binar să fie păstrat. `POST /v1/sound-generation` acceptă o combinație `audio-generation` în `model_id` sub
+aceeași constrângere nativă binară. Folosiți `/v1/music/generations` pentru furnizori muzicali eterogeni.
+
 **Selectare automată:** fără `provider`, rulează mai întâi furnizorul cel mai ieftin cu o conexiune configurată,
-iar următorul furnizor ca preț este alternativa. Furnizorii gratuiți de ultimă instanță (`duckduckgo-free`) sunt
-utilizați numai când nu este configurat nimic altceva. Un SearXNG găzduit autonom este considerat configurat
-atunci când conexiunea sa stochează un `baseUrl` real (nu valoarea implicită din catalog
-`http://localhost:8888/search`): acesta este apoi clasat ca furnizor cu cost de 0 USD înaintea celor care
-necesită cheie, furnizorul care necesită cheie cel mai ieftin fiind alternativa, inclusiv atunci când SearXNG
-răspunde cu 400, 401, 403 sau 404. Un `baseUrl` care nu este un URL `http(s)` valid sau care indică o adresă de
-metadate cloud nu este luat în considerare. O conexiune SearXNG care stochează un token este clasificată astfel
-numai pentru `https://` sau `http://` de loopback. Pentru `http://` simplu la distanță, nu este niciodată o
-alternativă și rămâne o opțiune de ultimă instanță, utilizată numai când nu este configurat niciun alt furnizor
-sau când este solicitată după nume; astfel, tokenul este trimis în clar în aceste două cazuri.
+iar următorul furnizor ca preț este utilizat pentru failover. Furnizorii gratuiți de ultimă instanță (`duckduckgo-free`)
+sunt utilizați doar atunci când nu este configurat nimic altceva. Un SearXNG auto-găzduit este considerat configurat
+după ce conexiunea sa stochează un `baseUrl` real (nu valoarea implicită din catalog `http://localhost:8888/search`): acesta
+este apoi clasat ca furnizor la 0 $, înaintea celor cu cheie, furnizorul cu cheie cel mai ieftin fiind utilizat pentru failover,
+inclusiv atunci când SearXNG răspunde cu 400, 401, 403 sau 404. Un `baseUrl` care nu este un URL `http(s)` valid
+sau care indică o adresă de metadate cloud nu este luat în considerare. O conexiune SearXNG care stochează un token
+este clasată astfel doar pentru `https://` sau `http://` de tip loopback. Pentru `http://` simplu la distanță,
+nu este niciodată utilizată pentru failover și rămâne o opțiune de ultimă instanță, folosită doar când niciun alt furnizor
+nu este configurat sau când este solicitată după nume; astfel, tokenul este transmis în clar în aceste două cazuri.
 
 ### `provider_options` pentru Exa și Tavily
 
 Exa și Tavily citesc câmpurile specifice furnizorului dintr-un container cu spațiu de nume:
 `provider_options.exa` (sau `provider_options["exa-search"]`) și `provider_options.tavily`
-(sau `provider_options["tavily-search"]`). Numai cheile de mai jos sunt transmise mai departe. Fiecare este
-verificată în raport cu propria schemă Zod din
-`open-sse/handlers/search/providerOptionsPassthrough.ts`, iar o cheie cu tip greșit este eliminată. Orice altă
-cheie este ignorată, inclusiv autentificarea, URL-ul de bază, `stream` și `outputSchema`. Cheile plate utilizate
-de ceilalți furnizori (`cx`, `depth`, ...) funcționează ca înainte.
+(sau `provider_options["tavily-search"]`). Doar cheile de mai jos sunt transmise. Fiecare este
+verificată în raport cu propria schemă Zod din `open-sse/handlers/search/providerOptionsPassthrough.ts`,
+iar o cheie cu tipul greșit este eliminată. Orice altă cheie este ignorată, inclusiv autentificarea,
+URL-ul de bază, `stream` și `outputSchema`. Cheile plate utilizate de ceilalți furnizori (`cx`, `depth`, ...)
+funcționează ca înainte.
 
 | Furnizor | Câmpuri de nivel superior                                                                                                                                                                                                                                                                                                                                                 | Imbricate                                                                                                                                          |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (primitive plate), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                              | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` îmbinate peste valoarea implicită `{ text: true, highlights: true }` |
+| Exa      | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (primitive plate), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                              | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` îmbinate peste valorile implicite `{ text: true, highlights: true }` |
 | Tavily   | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                                  |
 
 Câmpurile generice au întotdeauna prioritate: `query`, `max_results`, `filters` (domenii), `country` și
-subiectul derivat din `search_type`. În Exa, `search_type: "news"` păstrează `category: "news"`.
-Tavily acceptă și `search_type: "finance"` (`topic: "finance"`).
+subiectul derivat din `search_type`. Pentru Exa, `search_type: "news"` păstrează
+`category: "news"`. Tavily acceptă, de asemenea, `search_type: "finance"` (`topic: "finance"`).
 
-Costul căutării Firecrawl este înregistrat pentru fiecare bloc început de 10 rezultate returnate, la 0,002 USD
-(2 credite) per bloc și cel puțin un bloc per apel
-([facturarea Firecrawl](https://docs.firecrawl.dev/billing)): 11 rezultate costă 0,004 USD.
+Costul căutării Firecrawl este înregistrat pentru fiecare bloc început de 10 rezultate returnate, la 0,002 $
+(2 credite) per bloc și cu cel puțin un bloc per apel
+([facturarea Firecrawl](https://docs.firecrawl.dev/billing)): 11 rezultate costă 0,004 $.
 
 Câmpul generic `time_range` ajunge acum la ambii furnizori: Exa primește `startPublishedDate` (marcaj
 temporal ISO), iar Tavily primește `start_date` (`YYYY-MM-DD`). O dată explicită din `provider_options`
-suprascrie data mapată.
+suprascrie valoarea mapată.
 
 Rezultatele Exa păstrează `id`, `highlights` (fiecare evidențiere, nu doar prima utilizată ca
-`snippet`), `highlight_scores`, `summary`, `subpages`, `entities` și `extras` în `provider_raw`. Rezultatele
-Tavily păstrează `images` și `favicon`.
+`snippet`), `highlight_scores`, `summary`, `subpages`, `entities` și `extras` în
+`provider_raw`. Rezultatele Tavily păstrează `images` și `favicon`.
 
-Costul căutării Linkup este înregistrat la 0,005 USD pentru `depth` `fast` și `standard` și la 0,05 USD pentru
-`deep` ([prețurile Linkup](https://docs.linkup.so/pages/documentation/development/pricing)), indiferent dacă
-`depth` provine din `provider_options` sau din setările conexiunii.
+Costul căutării Linkup este înregistrat la 0,005 $ pentru `depth` `fast` și `standard` și la 0,05 $ pentru
+`deep` ([prețurile Linkup](https://docs.linkup.so/pages/documentation/development/pricing)),
+indiferent dacă `depth` provine din `provider_options` sau din setările conexiunii.
 
-Exa `type: "lite"` (Exa 3.0) acceptă un set mai restrâns de câmpuri și respinge întreaga solicitare când este
-setat orice alt câmp. Pentru lite, `additionalQueries`, `systemPrompt` și fiecare cheie `contents`, cu excepția
-`text` și `highlights`, sunt eliminate înainte de apel. Câmpurile depreciate `subpages`, `subpageTarget`,
-`highlights.numSentences` și `highlights.highlightsPerUrl` nu mai sunt transmise.
+Exa `type: "lite"` (Exa 3.0) acceptă un set mai restrâns de câmpuri și respinge întreaga cerere
+atunci când este setat orice alt câmp. Pentru lite, `additionalQueries`, `systemPrompt` și fiecare cheie
+`contents`, cu excepția `text` și `highlights`, sunt eliminate înainte de apel. Câmpurile depreciate
+`subpages`, `subpageTarget`, `highlights.numSentences` și `highlights.highlightsPerUrl` nu mai sunt
+transmise.
 
-Contabilitatea costurilor este registrul plat `costPerQuery`, cu excepția Exa, care urmează
-propriile tarife Exa: $0.007 per apel pentru `auto` (și varianta moștenită `fast`) sau $0.004 pentru `lite` (și
-varianta moștenită `instant`), acoperind 10 rezultate; $0.001 pentru fiecare rezultat suplimentar; și $0.001 per
-rezultat returnat atunci când este setat `contents.summary`. Tavily este înregistrat cu 1 credit ($0.008) pentru
-`search_depth` `basic`, `fast` și `ultra-fast`, și cu 2 credite ($0.016) pentru `advanced`
+Contabilizarea costurilor utilizează registrul plat `costPerQuery`, cu excepția Exa, care urmează propriile
+prețuri Exa: 0,007 $ per apel pentru `auto` (și vechiul `fast`) sau 0,004 $ pentru `lite` (și vechiul
+`instant`), acoperind 10 rezultate; 0,001 $ pentru fiecare rezultat suplimentar; și 0,001 $ per
+rezultat returnat când este setat `contents.summary`. Tavily este înregistrat la 1 credit (0,008 $) pentru
+`search_depth` `basic`, `fast` și `ultra-fast` și la 2 credite (0,016 $) pentru `advanced`
 ([creditele API Tavily](https://docs.tavily.com/documentation/api-credits)). Un apel cu
-`auto_parameters: true` pe care Tavily îl actualizează la advanced este în continuare înregistrat cu 1 credit.
+`auto_parameters: true` pe care Tavily îl actualizează la advanced este în continuare înregistrat la 1 credit.
 
 ---
 
-## API-ul Web Fetch
+## API Web Fetch
 
-Extrage conținutul de la un URL prin intermediul unui furnizor de web-fetch configurat (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract).
+Extrage conținutul de la un URL prin intermediul unui furnizor web-fetch configurat (Firecrawl, Jina
+Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
 
-Parallel Extract (`parallel-search`, aceeași cheie API ca pentru Parallel Search) returnează doar Markdown — orice alt
-`format` produce un `400` — și limitează conținutul la 100.000 de caractere. Atunci când pagina țintă nu poate fi
-extrasă, serviciul upstream raportează acest lucru într-un HTTP 200;
+Parallel Extract (`parallel-search`, aceeași cheie API ca Parallel Search) returnează numai Markdown — orice alt
+`format` generează un `400` — și limitează conținutul la 100.000 de caractere. Atunci când pagina țintă nu poate fi extrasă,
+serviciul upstream raportează acest lucru într-un HTTP 200;
 OmniRoute îl expune ca `422` cu un mesaj fix.
 
-| Metodă | Cale            | Descriere                                                        |
+Keenable Fetch (`keenable-search`) returnează, de asemenea, numai Markdown (orice alt `format` generează un
+`400`) și limitează conținutul la 100.000 de caractere. Funcționează fără cheie: o solicitare explicită
+`provider: "keenable-search"` fără o conexiune utilizează endpointul fără cheie al Keenable
+(limite de rată per IP). O cheie configurată elimină doar aceste limite; selecția automată utilizează Keenable numai atunci când este configurată o cheie.
+
+| Method | Path            | Description                                                      |
 | ------ | --------------- | ---------------------------------------------------------------- |
 | POST   | `/v1/web/fetch` | Preia/extrage un URL — corpul este validat de `v1WebFetchSchema` |
 
 **Autentificare:** cheie API Bearer (`extractApiKey` + `isValidApiKey`). Politica este aplicată prin `enforceApiKeyPolicy`.
 
-**Fallback în funcție de cotă (#8297):** atunci când nu este furnizat niciun `provider` explicit, pool-ul
+Combinațiile denumite utilizează [contractul de rutare `model`](#named-searchfetch-combinations)
+de mai sus, păstrând opțiunile și răspunsurile specifice fetch-ului.
+
+**Fallback în funcție de cotă (#8297):** atunci când nu este furnizat nici `provider`, nici `model`, grupul
 (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search`) este parcurs în ordinea fixă a priorității (fill-first) — un furnizor limitat de rată, dar configurat, este omis
-în loc să scurtcircuiteze cererea, iar o eroare upstream reîncercabilă/de cotă (HTTP 429 întotdeauna; 402/403 pentru nivelurile gratuite de tip cotă ale Firecrawl/Tavily/TinyFish —
-nu pentru Jina Reader și niciodată pentru o cerere simplă 400 invalidă) trece la următorul furnizor autentificat, încă neîncercat, în momentul cererii. Atunci când fiecare furnizor din pool este epuizat, endpointul returnează un singur `429` (cu un antet `Retry-After`) în locul vechiului `400` generic. Atunci când este solicitat un `provider` explicit, **nu există fallback silențios** — un furnizor explicit limitat de rată sau care eșuează își expune propria eroare (`429` dacă este limitat de rată, altfel statusul upstream).
+`parallel-search` → `keenable-search`) este parcurs într-o ordine fixă
+de prioritate (primul disponibil) — un furnizor limitat de rată, dar configurat, este omis
+în loc să întrerupă solicitarea, iar o eroare upstream reîncercabilă/legată de cotă
+(HTTP 429 întotdeauna; 402/403 pentru nivelurile gratuite Firecrawl/Tavily/TinyFish de tip cotă —
+nu pentru Jina Reader și niciodată pentru o solicitare simplă 400 greșită) trece la
+următorul furnizor cu credențiale, care nu a fost încercat, în momentul solicitării. Atunci când fiecare furnizor din grup
+este epuizat, endpointul returnează un singur `429` (cu un antet
+`Retry-After`) în locul anteriorului `400` generic. Atunci când este solicitat un `provider` explicit, nu există
+fallback silențios — un furnizor explicit limitat de rată sau care eșuează își expune propria eroare (`429` dacă este limitat de rată, altfel statutul upstream).
 
 ---
 
@@ -966,19 +1105,22 @@ CLI face upgrade pentru `base_url + /responses` la un WebSocket, iar OmniRoute �
 
 ## Raportarea cotelor și a problemelor
 
-| Metodă | Cale                | Descriere                                                                                                 |
-| ------ | ------------------- | --------------------------------------------------------------------------------------------------------- |
-| GET    | `/v1/quotas/check`  | Prevalidează cota pentru o combinație `provider` + `accountId` înainte de emiterea unei chei înregistrate |
-| POST   | `/v1/issues/report` | Raportează către GitHub un eșec de emitere a cotei/cheii (necesită `GITHUB_ISSUES_REPO` + token)          |
+| Metodă | Cale                | Descriere                                                                                           |
+| ------ | ------------------- | --------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/quotas/check`  | Prevalidarea cotei pentru un `provider` + `accountId` înainte de emiterea unei chei înregistrate    |
+| POST   | `/v1/issues/report` | Raportarea unei erori de emitere a cotei/cheii către GitHub (necesită `GITHUB_ISSUES_REPO` + token) |
 
-**Autentificare:** cheie API Bearer (`isAuthenticated`).
+**Autentificare:** `/v1/quotas/check` acceptă o cheie API Bearer (`isAuthenticated`). `/v1/issues/report` este
+disponibil exclusiv pentru gestionare (`requireManagementAuth`), la fel ca `/api/v1/registered-keys`: o sesiune
+de tablou de bord, tokenul CLI local sau o cheie API cu domeniul de aplicare `manage`/`admin`; cheile API exclusiv
+pentru inferență primesc `403`.
 
-### Recuperarea sesiunii pentru cote (opțională)
+### Recuperarea sesiunii pentru cote (activare opțională)
 
-O solicitare `POST /v1/chat/completions` sau `POST /v1/responses` care nu este transmisă în flux și care eșuează
-cu o eroare terminală de cotă (`402`/`429`/`503` al cărei corp indică faptul că limita cotei sau creditele au fost epuizate)
-poate fi pusă în așteptare și reluată ulterior în loc să returneze eroarea. Apelantul optează pentru acest comportament
-pentru fiecare solicitare, folosind trei antete:
+O solicitare `POST /v1/chat/completions` sau `POST /v1/responses` fără streaming, care eșuează cu o eroare terminală
+de cotă (`402`/`429`/`503` al cărei corp indică faptul că limita cotei sau creditele au fost epuizate),
+poate fi pusă în așteptare și reluată ulterior în loc să returneze eroarea. Apelantul activează această opțiune
+pentru fiecare solicitare folosind trei antete:
 
 | Antet                        | Valoare                                                |
 | ---------------------------- | ------------------------------------------------------ |
@@ -987,39 +1129,39 @@ pentru fiecare solicitare, folosind trei antete:
 | `x-omniroute-recovery-turn`  | id-ul rundei, unic în cadrul sesiunii (aceeași regulă) |
 
 Sunt eligibile doar rundele cu `stream: false`, fără instrumente, istoric de instrumente sau `previous_response_id` și fără
-un pin `x-omniroute-connection`, iar `STORAGE_ENCRYPTION_KEY` trebuie să fie setat (solicitarea este stocată criptat
-timp de cel mult 24 de ore). Răspunsul este apoi `202` cu `recovery.poll`; interogați
-`GET /v1/quota-recoveries/{id}` (`202` cât timp este în așteptare, `200` cu corpul recuperat când se finalizează)
-sau anulați folosind `DELETE`. Biletele sunt vizibile numai pentru cheia API care le-a creat. O reluare al cărei rezultat
-este incert se încheie în `needs_confirmation`, în loc să fie trimisă de două ori. Sursa: `src/lib/quota/quotaSessionRecovery.ts`.
+fixarea `x-omniroute-connection`, iar `STORAGE_ENCRYPTION_KEY` trebuie să fie setată (solicitarea este stocată criptat
+timp de cel mult 24 de ore). Răspunsul este apoi `202`, cu `recovery.poll`; interogați
+`GET /v1/quota-recoveries/{id}` (`202` cât timp este în așteptare, `200` cu corpul recuperat la finalizare) sau anulați
+folosind `DELETE`. Tichetele sunt vizibile numai pentru cheia API care le-a creat. O reluare al cărei rezultat este incert
+se încheie cu `needs_confirmation`, în loc să fie trimisă de două ori. Sursă: `src/lib/quota/quotaSessionRecovery.ts`.
 
 ---
 
-## Utilizarea în regim self-service (`/api/usage/om-usage`)
+## Utilizare self-service (`/api/usage/om-usage`)
 
-Orice cheie API poate citi propria utilizare și propriile cote — fără autentificare de administrare. Acesta este endpointul pe care
-un client (CLI, panoul OmniCopilot) îl folosește pentru a afișa titularului unei chei cheltuielile sale.
+Orice cheie API poate citi utilizarea și cotele **proprii** — fără autentificare de management. Acesta este endpointul pe care un
+client (CLI-ul, panoul OmniCopilot) îl utilizează pentru a afișa titularului unei chei cheltuielile sale.
 
 ```bash
-# Format text (contractul istoric — text simplu pentru un terminal)
+# Formă text (contractul istoric — text simplu pentru un terminal)
 curl -H "Authorization: Bearer <your-api-key>" \
   http://localhost:20128/api/usage/om-usage
 
-# Format structurat — cel consumat de o interfață de utilizator
+# Formă structurată — utilizată de o interfață
 curl -H "Authorization: Bearer <your-api-key>" \
   "http://localhost:20128/api/usage/om-usage?format=json"
 ```
 
-Cheia trebuie să aibă activată opțiunea **`allowUsageCommand`** (dezactivată implicit — managerul de chei API al
-tabloului de bord o comută pentru fiecare cheie). Fără aceasta, endpointul răspunde cu `403`.
+Cheia trebuie să aibă **`allowUsageCommand`** activat (dezactivat implicit — managerul de chei API al tabloului de bord
+îl activează sau dezactivează pentru fiecare cheie). Fără această permisiune, endpointul răspunde cu `403`.
 
 `?format=json` returnează o structură discriminată, astfel încât apelantul să nu citească niciodată un câmp de date dintr-un
-răspuns de refuz. La succes:
+răspuns de refuz. În caz de succes:
 
 ```jsonc
 {
   "allowed": true,
-  // prezent doar când cheia a optat pentru limite de utilizare per cheie (USD zilnic/săptămânal):
+  // prezent doar când cheia a optat pentru limite de utilizare per cheie (zilnice/săptămânale/5 ore, în USD):
   "personal": {
     "dailySpentUsd": 1.25,
     "dailyLimitUsd": 5,
@@ -1028,9 +1170,9 @@ răspuns de refuz. La succes:
     "weeklyLimitUsd": 20,
     "weeklyResetAtIso": "…" /* … */,
   },
-  // instantaneul cotei furnizorului selectat sau null când încă nu există nimic în cache:
+  // instantaneul cotei furnizorului selectat sau null când încă nu există date în cache:
   "provider": { "connectionId": "…", "provider": "claude", "plan": "…", "quotas": {/* … */} },
-  // instantaneul fiecărei conexiuni, astfel încât o interfață să poată afișa mai mulți furnizori alături:
+  // instantaneul fiecărei conexiuni, astfel încât o interfață să poată afișa mai mulți furnizori unul lângă altul:
   "providers": [
     { "connectionId": "…", "provider": "claude" /* … */ },
     { "provider": "codex" /* … */ },
@@ -1038,64 +1180,64 @@ răspuns de refuz. La succes:
 }
 ```
 
-În caz de refuz (`401` cheie nevalidă / `403` nepermis), aceeași rută returnează
-`{ "allowed": false, "error": { "message": "…" } }` — un `personal`/`provider` prezent, dar gol
-(cheia este permisă, însă nu s-au obținut încă informații) reprezintă o stare diferită de un refuz, iar numai forma JSON
+În caz de refuz (`401` cheie invalidă / `403` nepermis), aceeași rută returnează
+`{ "allowed": false, "error": { "message": "…" } }` — un `personal`/`provider`
+prezent, dar gol (cheia este permisă, însă încă nu s-au obținut informații) reprezintă o stare diferită de un refuz, iar numai forma JSON
 le diferențiază.
 
-**Autentificare:** propria cheie API Bearer a apelantului, validată cu `isValidApiKey` — aceasta _nu_ este suprafața
-de administrare (`/api/keys/…`), care rămâne protejată de `requireManagementAuth`.
+**Autentificare:** cheia API Bearer proprie a apelantului, validată cu `isValidApiKey` — aceasta _nu_ este interfața
+de management (`/api/keys/…`), care rămâne protejată de `requireManagementAuth`.
 
-### Procentele cotelor brute vs. ajustate în funcție de prag
+### Procentele cotelor brute vs. ajustate după prag
 
-La consumarea `/api/usage/om-usage`, apelanții trebuie să observe diferența dintre procentele prezentate de
-**ieșirea în text simplu** și cele din **ieșirea JSON structurată**:
+La utilizarea `/api/usage/om-usage`, apelanții trebuie să observe diferența dintre
+procentele prezentate de **ieșirea în text simplu** și cele din **ieșirea JSON** structurată:
 
-| Aspect                          | Format text simplu (`/api/usage/om-usage` / `@@om-usage`)                                              | Format JSON (`?format=json`)                                                                           |
-| :------------------------------ | :----------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
-| **Câmpul de ieșire**            | `NN% left` (de exemplu, `20% left`)                                                                    | `provider.quotas` / `providers[].quotas`                                                               |
-| **Măsurarea**                   | **Alocație utilizabilă ajustată în funcție de prag**: capacitatea rămasă peste pragul de întrerupere   | **Cotă brută din amonte**: măsurătoare a furnizorului fără ajustări                                    |
-| **Scalarea în funcție de prag** | Scalată prin `effectiveRemainingPercent()`, astfel încât rezerva protejată să fie afișată ca `0% left` | Niciuna (valorile brute ale instantaneului, conform raportării furnizorului)                           |
-| **Date despre prag**            | Integrate în procentul afișat                                                                          | Stocate în `quotaWindowThresholds` pentru fiecare conexiune (sau în valorile implicite ale serverului) |
-| **Consumator principal**        | CLI-uri interactive, solicitări de terminal, operatori umani                                           | Integrări programatice, tablouri de bord, analize, sisteme de urmărire a facturării                    |
+| Aspect                   | Format text simplu (`/api/usage/om-usage` / `@@om-usage`)                                              | Format JSON (`?format=json`)                                                                           |
+| :----------------------- | :----------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
+| **Câmp de ieșire**       | `NN% left` (de ex., `20% left`)                                                                        | `provider.quotas` / `providers[].quotas`                                                               |
+| **Măsurătoare**          | **Alocație utilizabilă ajustată după prag**: capacitatea rămasă peste pragul de cutoff                 | **Cotă brută din amonte**: măsurătoarea neajustată a furnizorului                                      |
+| **Scalarea cutoff-ului** | Scalată prin `effectiveRemainingPercent()`, astfel încât rezerva protejată să fie afișată ca `0% left` | Niciuna (valorile brute ale instantaneului, conform raportării furnizorului)                           |
+| **Date despre prag**     | Incluse în procentul afișat                                                                            | Stocate în `quotaWindowThresholds` pentru fiecare conexiune (sau în valorile implicite ale serverului) |
+| **Consumator principal** | CLI-uri interactive, solicitări din terminal, operatori umani                                          | Integrări programatice, tablouri de bord, analize, sisteme de urmărire a facturării                    |
 
-#### Formula ajustării în funcție de prag
+#### Formula ajustării după cutoff
 
-OmniRoute acceptă praguri proactive de întrerupere a cotelor pentru a preveni epuizarea în amonte (configurate prin
-`quotaWindowThresholds` ale conexiunii, valorile implicite ale furnizorului sau setările globale de reziliență). Când un prag
-de întrerupere (de exemplu, `cutoff = 25%`) este activ într-o fereastră de cotă, redarea textului calculează alocația rămasă astfel:
+OmniRoute acceptă praguri proactive de cutoff pentru cote, pentru a preveni epuizarea în amonte (configurate prin conexiunea
+`quotaWindowThresholds`, valorile implicite ale furnizorului sau setările globale de reziliență). Când un prag de cutoff
+(de ex., `cutoff = 25%`) este activ într-o fereastră de cotă, generatorul de text calculează alocația rămasă astfel:
 
 - Dacă `remaining <= cutoff`: returnează `0%`.
 - Dacă `remaining > cutoff`: returns `((remaining - cutoff) / (100 - cutoff)) * 100`.
 
-Ieșirea textului formatat rotunjește această valoare la cel mai apropiat număr întreg (`Math.round(...)`).
+Ieșirea text formatată rotunjește această valoare la cel mai apropiat număr întreg (`Math.round(...)`).
 
 #### Exemplu ilustrativ
 
-Considerați o fereastră a furnizorului cu **60% utilizare brută** (prin urmare, **40% cotă brută rămasă**) și un prag configurat de **25% cotă rămasă**:
+Să considerăm o fereastră a furnizorului cu **60% utilizare brută** (deci **40% cotă brută rămasă**) și un prag configurat de
+**25% pentru cota rămasă**:
 
 | Reprezentare                   | Calcul                                             |  Rămas  |               Utilizat implicit                |
 | :----------------------------- | :------------------------------------------------- | :-----: | :--------------------------------------------: |
-| **JSON brut (`?format=json`)** | Instantaneu din upstream (`quotas[window]`)        | **40%** |                    **60%**                     |
+| **JSON brut (`?format=json`)** | Instantaneu din amonte (`quotas[window]`)          | **40%** |                    **60%**                     |
 | **Format text (`NN% left`)**   | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` | **20%** | **80%** (dacă se calculează `100 - remaining`) |
 
-- **De ce textul afișează 20% rămas:** Din cei 40% de cotă fizică rămasă în cont, 25% este rezervată de
-  politica de prag. Apelantului îi mai rămân doar 15% din cei 75% de spațiu utilizabil înainte ca routerul
-  să oprească rutarea către această conexiune. Scalarea asigură faptul că semnalul de epuizare al conexiunii
-  (`0% left`) apare exact în momentul în care rutarea încetează.
-- **De ce JSON păstrează valorile brute:** Payload-ul JSON returnează instantaneul exact al furnizorului
-  (`UsageSnapshot`), astfel încât instrumentele externe să aibă acces la utilizarea reală din upstream și
-  la `quotaWindowThresholds` la nivel de conexiune, fără scalare cu pierderi pe server.
+- **De ce textul afișează 20% left:** Din cei 40% de cotă fizică rămași în cont, 25% sunt rezervați de politica de
+  cutoff. Apelantului îi rămân doar 15% din 75% din spațiul utilizabil înainte ca routerul să oprească
+  direcționarea către această conexiune. Scalarea asigură faptul că conexiunea semnalează epuizarea (`0% left`) exact în momentul
+  în care direcționarea încetează.
+- **De ce JSON păstrează valorile brute:** Payload-ul JSON returnează instantaneul exact al furnizorului (`UsageSnapshot`),
+  astfel încât instrumentele externe să aibă acces la utilizarea reală din amonte și la
+  `quotaWindowThresholds` de la nivelul conexiunii, fără scalare cu pierderi efectuată pe server.
 
 #### Îndrumări pentru migrarea consumatorilor
 
-Dacă o integrare externă (precum un plugin de editor sau o extensie de agent) analiza anterior endpointul text
+Dacă o integrare externă (precum un plugin pentru editor sau o extensie pentru agenți) extrăgea anterior date din endpointul text
 (`NN% left`) și calcula procentul utilizat ca `100 - NN`, migrarea la `?format=json` înseamnă:
 
-- Citirea valorilor brute JSON va reflecta **consumul real din upstream** (60% utilizat în exemplul de mai sus).
+- Citirea valorilor JSON brute va reflecta **consumul real din amonte** (60% utilizat în exemplul de mai sus).
 - Dacă integrarea dorește să păstreze semantica alocației utilizabile a endpointului text, poate evalua
-  formula pentru procentul efectiv rămas în partea client folosind `quotaWindowThresholds` pentru
-  suprascrierile la nivel de conexiune.
+  formula pentru valoarea efectivă rămasă pe partea clientului, utilizând `quotaWindowThresholds` pentru suprascrierile de la nivelul conexiunii.
 
 ---
 
@@ -1201,48 +1343,51 @@ https://chatgpt.com/backend-api/wham/usage`, `GET .../wham/rate-limit-reset-cred
 
 ## Tablou de bord și gestionare
 
-Rutele de gestionare (`/api/*`, cu excepția autentificării/autentificării publice) nu sunt autorizate de cheile API obișnuite pentru inferență. Familii de credențiale, domenii de aplicare și exemple curl:
+Rutele de gestionare (`/api/*`, cu excepția autentificării publice/conectării) **nu sunt autorizate** de cheile API obișnuite pentru inferență. Familiile de credențiale, domeniile de aplicare și exemplele curl:
 [Autentificarea pentru gestionare](../guides/MANAGEMENT-AUTH.md).
 
 ### Autentificare
 
-| Endpoint                      | Metodă   | Descriere                                                                                                                                                                                                                                                                                                                       |
-| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | Autentificare                                                                                                                                                                                                                                                                                                                   |
-| `/api/auth/logout`            | POST     | Deconectare                                                                                                                                                                                                                                                                                                                     |
-| `/api/settings/require-login` | GET/POST | Starea autentificării (GET, public). POST setează parola / comută autentificarea: doar operatorul după ce există o parolă (sesiune de tablou de bord, CLI local sau autentificare dezactivată — cheile API și tokenurile `oma_` primesc `403`); o sesiune de tablou de bord trimite `currentPassword` pentru înlocuirea parolei |
+| Endpoint                      | Metodă   | Descriere                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | Conectare                                                                                                                                                                                                                                                                                                                                      |
+| `/api/auth/logout`            | POST     | Deconectare                                                                                                                                                                                                                                                                                                                                    |
+| `/api/settings/require-login` | GET/POST | Starea conectării (GET, public). POST setează parola / activează sau dezactivează conectarea: doar pentru operator după ce există o parolă (sesiune a tabloului de bord, CLI local sau conectare dezactivată — cheile API și tokenurile `oma_` primesc `403`); o sesiune a tabloului de bord trimite `currentPassword` pentru a înlocui parola |
 
 ### Gestionarea furnizorilor
 
 | Endpoint                                | Metodă                    | Descriere                                                                                                                                                                                                       |
 | --------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | Listare / creare furnizori                                                                                                                                                                                      |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | Gestionarea unui furnizor                                                                                                                                                                                       |
-| `/api/providers/[id]/test`              | POST                      | Testarea conexiunii furnizorului                                                                                                                                                                                |
-| `/api/providers/[id]/models`            | GET                       | Listarea modelelor furnizorului                                                                                                                                                                                 |
-| `/api/providers/validate`               | POST                      | Validarea configurației furnizorului                                                                                                                                                                            |
-| `/api/providers/bulk`                   | POST                      | Adăugarea în masă a cheilor API pentru UN SINGUR furnizor                                                                                                                                                       |
-| `/api/providers/import`                 | POST                      | Importul unei LISTE eterogene de furnizori dintr-un fișier CSV/JSON analizat sintactic (#6836); rezultate de eșec parțial pentru fiecare rând                                                                   |
+| `/api/providers`                        | GET/POST                  | Listează / creează furnizori                                                                                                                                                                                    |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | Gestionează un furnizor                                                                                                                                                                                         |
+| `/api/providers/[id]/test`              | POST                      | Testează conexiunea furnizorului                                                                                                                                                                                |
+| `/api/providers/[id]/models`            | GET                       | Listează modelele furnizorului                                                                                                                                                                                  |
+| `/api/providers/validate`               | POST                      | Validează configurația furnizorului                                                                                                                                                                             |
+| `/api/providers/bulk`                   | POST                      | Adaugă în masă chei API pentru UN singur furnizor                                                                                                                                                               |
+| `/api/providers/import`                 | POST                      | Importă o LISTĂ eterogenă de furnizori dintr-un fișier CSV/JSON analizat (#6836); rezultate parțiale pentru eșecurile fiecărui rând                                                                             |
 | `/api/provider-nodes*`                  | Diverse                   | Gestionarea nodurilor furnizorilor                                                                                                                                                                              |
 | `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Modele personalizate și suprascrieri pentru fiecare model (adăugare, actualizare, ascundere/afișare, ștergere)                                                                                                  |
-| `/api/provider-models/validate-and-add` | POST                      | Validare strictă a conexiunii, autentificată pentru gestionare și activată explicit, precum și înregistrarea atomică a unui model personalizat; consultați [Validarea modelelor](../guides/MODEL-VALIDATION.md) |
+| `/api/provider-models/validate-and-add` | POST                      | Validare strictă a conexiunii, activată opțional și autentificată pentru gestionare, precum și înregistrarea atomică a unui model personalizat; consultați [Validarea modelelor](../guides/MODEL-VALIDATION.md) |
+
+Pentru Google AI Studio (`gemini`), numele manual al unui model personalizat schimbă eticheta afișată pentru modelul corespunzător din
+`GET /v1/models` numai atunci când catalogul activ de descoperire îl anunță deja.
+Adăugarea unei etichete nu publică un model lipsă și nu schimbă endpointurile disponibile sau limitele de tokenuri.
 
 Pentru modelele sincronizate/importate, `PUT /api/provider-models` acceptă `provider`, `modelId` și
 `maxOutputTokenOverride`: un număr întreg pozitiv setează limita manuală pentru tokenurile de ieșire, iar `null`
 o elimină pentru a restabili valoarea implicită. `GET /api/provider-models?provider=<provider>` returnează aceste
 valori în `modelOutputOverrides`, inclusiv pentru modelele fără un rând de model personalizat. Suprascrierea
-utilizează capacitatea de runtime `max_output_tokens` și este păstrată după resincronizarea unui model. Pagina furnizorului
-compatibil cu OpenAI oferă aceleași controale pentru editare/eliminare și marchează modelele cu suport explicit pentru imagini.
+utilizează capacitatea runtime `max_output_tokens` și persistă după resincronizarea modelului. Pagina furnizorului compatibil cu OpenAI oferă aceleași controale de editare/eliminare și marchează modelele cu suport explicit pentru viziune.
 
 Pe un nod de furnizor compatibil, căile de scriere (`POST`, `PUT`, `PATCH`, `DELETE` și
-`/api/provider-models/validate-and-add`) stochează identificatorul modelului ca identificator upstream simplu: un identificator
-copiat dintr-o listare cu prefix are orice serie de prefixuri inițiale ale nodului propriu condensată, iar
-răspunsurile returnează identificatorul stocat. Identificatorii cu slash ai furnizorilor canonici (de exemplu, `nvidia/nemotron-…`) sunt
-stocați ca atare. `/v1/models` nu emite niciodată un identificator de forma `<prefix>/<prefix>/<model>`.
+`/api/provider-models/validate-and-add`) stochează ID-ul modelului ca ID upstream neornamentat: un ID
+lipit dintr-o listare cu prefix are orice serie de prefixe inițiale ale nodului propriu condensată, iar
+răspunsurile returnează ID-ul stocat. ID-urile cu slash ale furnizorilor canonici (de exemplu `nvidia/nemotron-…`) sunt
+stocate textual, fără modificări. `/v1/models` nu emite niciodată un ID de forma `<prefix>/<prefix>/<model>` cu prefixe suprapuse.
 
-Nodurile Custom Chat Completions adaptează opțiunile explicite de dezactivare a raționamentului la backend-ul din amonte. Un test de conectare reușit selectează automat controalele pentru șablonul de chat pentru fiecare ID exact de model a cărui intrare `/models` dovedește o valoare `owned_by` recunoscută: `vllm`, `sglang` sau `llamacpp`. Wrapper-ele transparente compatibile cu OpenAI pot păstra intrarea originală a modelului într-un obiect `openai` imbricat; detectarea urmărește până la trei astfel de învelișuri. Modelele cu informații de proprietate lipsă, necunoscută sau contradictorie păstrează comportamentul OpenAI obișnuit. Detectarea reutilizează cererea existentă către catalog, nu generează tokenuri de completare și este invalidată atunci când se modifică endpointul conexiunii.
+Nodurile personalizate Chat Completions adaptează dezactivările explicite ale raționamentului la backend-ul din amonte. Un test de conectare reușit selectează automat controalele pentru șabloanele de chat pentru fiecare ID exact de model a cărui intrare `/models` dovedește o valoare `owned_by` recunoscută: `vllm`, `sglang` sau `llamacpp`. Învelișurile transparente compatibile cu OpenAI pot păstra intrarea originală a modelului într-un obiect `openai` imbricat; detectarea urmărește până la trei astfel de învelișuri. Modelele cu informații de proprietate lipsă, necunoscută sau contradictorie păstrează comportamentul OpenAI obișnuit. Detectarea reutilizează solicitarea existentă către catalog, nu generează tokenuri de completare și este invalidată atunci când endpointul de conectare se modifică.
 
-Pentru a fixa acest comportament pentru un backend care nu expune aceste metadate, utilizați API-ul existent pentru actualizarea parțială a furnizorului:
+Pentru a fixa comportamentul pentru un backend care nu expune aceste metadate, utilizați API-ul existent de actualizare parțială a furnizorului:
 
 ```json
 {
@@ -1252,90 +1397,91 @@ Pentru a fixa acest comportament pentru un backend care nu expune aceste metadat
 }
 ```
 
-Trimiteți acest corp cu `PUT /api/providers/<connection-id>`. Pentru conexiunea respectivă, un efort explicit de raționament `none` este trimis ca `chat_template_kwargs.thinking=false` și `chat_template_kwargs.enable_thinking=false`. Valorile explicite ale șablonului nativ rămân prioritare, cu excepția cazului în care o regulă de raționament de pe server impune un anumit efort. Setarea se aplică numai atunci când o conexiune personalizată compatibilă cu OpenAI expediază un corp Chat Completions; cererile Responses și furnizorii obișnuiți își păstrează forma nativă a cererii. Setați `reasoningControl` la `openai` pentru a forța transmiterea obișnuită OpenAI a `reasoning_effort` sau omiteți-l/setați-l la `null` pentru a utiliza detectarea automată.
+Trimiteți corpul respectiv cu `PUT /api/providers/<connection-id>`. Pentru conexiunea respectivă, un nivel explicit de raționament `none` este trimis ca `chat_template_kwargs.thinking=false` și `chat_template_kwargs.enable_thinking=false`. Valorile explicite native ale șablonului rămân prioritare, cu excepția cazului în care o regulă de raționament de pe server impune un nivel. Setarea se aplică numai atunci când o conexiune personalizată compatibilă cu OpenAI expediază un corp Chat Completions; solicitările Responses și furnizorii obișnuiți își păstrează forma nativă a solicitării. Setați `reasoningControl` la `openai` pentru a forța transmiterea obișnuită OpenAI a `reasoning_effort` sau omiteți-l/setați-l la `null` pentru a utiliza detectarea automată.
 
-Cererile de clasificare în modul automat Claude Code dezactivează implicit raționamentul nativ atunci când nu conțin controale explicite pentru raționament. Detectarea utilizează marcatorul de sistem al clasificatorului în cererile în format Claude, nu numele modelelor sau limitele de completare. Controalele explicite din corp, antetele acceptate pentru efort/raționament, regulile de rutare și efortul modelului rezolvat își păstrează prioritatea existentă. Ambele etape ale clasificatorului își păstrează prompturile, limitele de completare, secvențele de oprire și verdicturile reale de permisiune ale serviciului din amonte; a doua etapă poate produce în continuare raționamentul vizibil solicitat sub formă de text obișnuit.
+Solicitările clasificatorului Claude Code pentru modul automat dezactivează implicit raționamentul nativ atunci când nu conțin controale explicite de raționament. Detectarea folosește markerul de sistem al clasificatorului din solicitările în format Claude, nu numele modelelor sau limitele de completare. Controalele explicite din corp, anteturile acceptate pentru nivelul de raționament/gândire, regulile de rutare și nivelul de raționament rezolvat al modelului își păstrează prioritatea existentă. Ambele etape ale clasificatorului își păstrează instrucțiunile, limitele de completare, secvențele de oprire și verdicturile reale privind permisiunile din amonte; a doua etapă poate produce în continuare raționamentul vizibil solicitat sub formă de text obișnuit.
 
 ### Fluxuri OAuth
 
-| Endpoint                         | Metodă  | Descriere                   |
+| Endpoint                         | Method  | Description                 |
 | -------------------------------- | ------- | --------------------------- |
-| `/api/oauth/[provider]/[action]` | Diverse | OAuth specific furnizorului |
+| `/api/oauth/[provider]/[action]` | Various | OAuth specific furnizorului |
 
 ### Rutare și configurare
 
-| Endpoint              | Metodă   | Descriere                           |
-| --------------------- | -------- | ----------------------------------- |
-| `/api/models`         | GET/PUT  | Listă de modele / actualizare alias |
-| `/api/models/alias`   | GET/POST | Aliasuri de modele                  |
-| `/api/models/catalog` | GET      | Toate modelele după furnizor + tip  |
-| `/api/combos*`        | Diverse  | Gestionarea combinațiilor           |
-| `/api/keys*`          | Diverse  | Gestionarea cheilor API             |
-| `/api/pricing`        | GET      | Prețurile modelelor                 |
+| Endpoint              | Method   | Description                              |
+| --------------------- | -------- | ---------------------------------------- |
+| `/api/models`         | GET/PUT  | Lista modelelor / actualizarea aliasului |
+| `/api/models/alias`   | GET/POST | Aliasuri de modele                       |
+| `/api/models/catalog` | GET      | Toate modelele după furnizor + tip       |
+| `/api/combos*`        | Various  | Gestionarea combinațiilor                |
+| `/api/keys*`          | Various  | Gestionarea cheilor API                  |
+| `/api/pricing`        | GET      | Prețurile modelelor                      |
 
-#### Proveniența limitelor modelului
+#### Proveniența limitelor modelelor
 
-`GET /api/models?withLimits=1` (și `true`; `0`/`false` sau omiterea acestuia păstrează neschimbat corpul implicit) adaugă `contextWindow`, `maxInputTokens`, `maxOutputTokens` și un obiect `capsSource` la fiecare rând de model. `capsSource` indică regula care a furnizat fiecare limită, astfel încât o limită surprinzătoare (de exemplu, 128k pentru un model de 1M) să poată fi urmărită până la originea sa. Valorile rezolvate sunt aceleași pe care le utilizează rutarea; indicatorul doar adaugă câmpuri și nu modifică niciodată o valoare. Orice altă valoare `withLimits` este respinsă cu `400`.
+`GET /api/models?withLimits=1` (și `true`; `0`/`false` sau omiterea acestuia păstrează payloadul implicit neschimbat) adaugă `contextWindow`, `maxInputTokens`, `maxOutputTokens` și un obiect `capsSource` la fiecare rând de model. `capsSource` denumește regula care a furnizat fiecare limită, astfel încât o limită surprinzătoare (de exemplu, 128k pentru un model de 1M) să poată fi urmărită până la originea sa. Valorile rezolvate sunt aceleași pe care le folosește rutarea; indicatorul doar adaugă câmpuri și nu modifică niciodată o valoare. Orice altă valoare `withLimits` este respinsă cu `400`.
 
-| Valoarea `capsSource`                        | Origine                                                                           |
-| -------------------------------------------- | --------------------------------------------------------------------------------- |
-| `override:context`                           | Suprascriere persistentă a ferestrei de context (`model_context_overrides`)       |
-| `override:max_input` / `override:max_output` | Suprascriere persistentă a capabilității `max_input_tokens` / `max_output_tokens` |
-| `static-authoritative:<provider>/<model>`    | Tabel static autorizat al ferestrei de context                                    |
-| `synced:<provider>/<model>`                  | Rând de capabilități sincronizat din models.dev                                   |
-| `registry:<provider>/<model>`                | Intrare din registrul furnizorului                                                |
-| `spec:<model>`                               | Specificație statică a modelului                                                  |
-| prefixul `effort-base:`                      | Rând împrumutat de la modelul de bază al unei variante cu sufix de efort          |
-| `none`                                       | Nicio sursă nu declară limita (valoarea este `null`)                              |
+| Valoare `capsSource`                         | Origine                                                                                 |
+| -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `override:context`                           | Suprascriere persistentă a ferestrei de context (`model_context_overrides`)             |
+| `override:max_input` / `override:max_output` | Suprascriere persistentă a capacității `max_input_tokens` / `max_output_tokens`         |
+| `static-authoritative:<provider>/<model>`    | Tabel static autoritativ al ferestrei de context                                        |
+| `synced:<provider>/<model>`                  | Rând sincronizat de capacități din models.dev                                           |
+| `registry:<provider>/<model>`                | Intrare în registrul furnizorului                                                       |
+| `spec:<model>`                               | Specificație statică a modelului                                                        |
+| Prefixul `effort-base:`                      | Rând împrumutat de la modelul de bază al unei variante cu sufix de nivel de raționament |
+| `none`                                       | Nicio sursă nu declară limita (valoarea este `null`)                                    |
 
 Implementare: `getResolvedModelCapabilitiesWithLimitSources()` în `src/lib/modelCapabilities.ts` și lanțurile de precedență din `src/lib/modelCapabilityLimits.ts`.
 
 ### Utilizare și analiză
 
-| Endpoint                         | Metod           | Descriere                                                                                                                                                                                                                                                                                                                                                 |
-| -------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | Istoricul utilizării                                                                                                                                                                                                                                                                                                                                      |
-| `/api/usage/logs`                | GET             | Jurnalele utilizării                                                                                                                                                                                                                                                                                                                                      |
-| `/api/usage/request-logs`        | GET             | Jurnale la nivel de solicitare                                                                                                                                                                                                                                                                                                                            |
-| `/api/usage/[connectionId]`      | GET             | Utilizarea per conexiune                                                                                                                                                                                                                                                                                                                                  |
-| `/api/usage/token-limits`        | GET/POST/DELETE | Bugete pentru limitele de tokenuri per cheie API                                                                                                                                                                                                                                                                                                          |
-| `/api/usage/model-latency-stats` | GET             | Agregat glisant al latenței per furnizor/model (medie/p50/p95/p99, rată de succes); filtre: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                                               |
-| `/api/usage/cache-health`        | GET             | Rezumat al stării cache-ului de prompturi în `call_logs` — raportul scrieri/citiri, distribuția dimensiunii scrierilor p50/p90/p99, concentrarea scrierilor intensive, defalcarea per model și un verdict `healthy`/`degraded`/`thrash`/`no-data`; parametri de interogare `range` (`1h`\|`24h`\|`7d`\|`30d`, implicit `24h`) și `model` opțional (#8827) |
+| Endpoint                         | Method          | Descriere                                                                                                                                                                                                                                                                                                                                                             |
+| -------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | Istoricul utilizării                                                                                                                                                                                                                                                                                                                                                  |
+| `/api/usage/logs`                | GET             | Jurnalele de utilizare                                                                                                                                                                                                                                                                                                                                                |
+| `/api/usage/request-logs`        | GET             | Jurnale la nivel de solicitare                                                                                                                                                                                                                                                                                                                                        |
+| `/api/usage/[connectionId]`      | GET             | Utilizarea per conexiune                                                                                                                                                                                                                                                                                                                                              |
+| `/api/usage/token-limits`        | GET/POST/DELETE | Bugete pentru limitele de token per cheie API                                                                                                                                                                                                                                                                                                                         |
+| `/api/usage/model-latency-stats` | GET             | Agregat mobil al latenței per furnizor/model (medie/p50/p95/p99, rata de succes); filtre: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                                                             |
+| `/api/usage/cache-health`        | GET             | Rezumat al stării cache-ului de prompturi pentru `call_logs` — raportul scrieri/citiri, distribuția dimensiunilor scrierilor p50/p90/p99, concentrarea scrierilor masive, separarea per model și un verdict `healthy`/`degraded`/`thrash`/`no-data`; parametri de interogare `range` (`1h`\|`24h`\|`7d`\|`30d`, valoarea implicită `24h`) și `model` opțional (#8827) |
 
-### Permisiuni pentru cheia API
+### Permisiuni pentru cheile API
 
-`PATCH /api/keys/{id}` actualizează permisiunile unei chei existente. La fel ca orice rută `/api/keys*`, aceasta necesită autorizare de gestionare (consultați [Autentificarea pentru gestionare](../guides/MANAGEMENT-AUTH.md)), nu o cheie de inferență. Trimiteți doar câmpurile pe care doriți să le modificați; o solicitare fără niciunul dintre acestea este respinsă cu `No valid fields to update`. Câmpurile acceptate sunt definite de `updateKeyPermissionsSchema` în `src/shared/validation/schemas/keys.ts`.
+`PATCH /api/keys/{id}` actualizează permisiunile unei chei existente. La fel ca orice rută `/api/keys*`, aceasta necesită autorizare de gestionare (consultați [Autentificarea pentru gestionare](../guides/MANAGEMENT-AUTH.md)), nu o cheie de inferență. Trimiteți numai câmpurile pe care doriți să le modificați; o solicitare fără niciunul dintre acestea este respinsă cu `No valid fields to update`. Câmpurile acceptate sunt definite de `updateKeyPermissionsSchema` în `src/shared/validation/schemas/keys.ts`.
 
-| Câmp                                        | Tip                                                                                | Note                                                                                                                                                        |
-| ------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | șir de caractere, 1-200 de caractere                                               |                                                                                                                                                             |
-| `isActive`                                  | boolean                                                                            |                                                                                                                                                             |
-| `isBanned`                                  | boolean                                                                            |                                                                                                                                                             |
-| `expiresAt`                                 | dată și oră ISO 8601 sau `null`                                                    | `null` șterge expirarea                                                                                                                                     |
-| `modelAccessMode`                           | `all` \| `restricted`                                                              | `allowedModels` trebuie să fie gol când modul este `all`                                                                                                    |
-| `allowedModels`, `blockedModels`            | matrice de șiruri de caractere, de până la 1000                                    |                                                                                                                                                             |
-| `allowedCombos`                             | matrice de șiruri de caractere, de până la 500                                     | Controlează ce combinații poate apela cheia; modelele directe sunt gestionate de `modelAccessMode` / `allowedModels`                                        |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                              | `allowedConnections` trebuie să fie nevid când valoarea este `restricted` și gol când este `all`                                                            |
-| `allowedConnections`                        | matrice de UUID-uri, de până la 100                                                |                                                                                                                                                             |
-| `allowAutoCombos`                           | boolean                                                                            | `false` respinge solicitările pentru modelele `auto/*` cu această cheie; cheile pentru care nu este setat niciodată sunt permise                            |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                                      | Ce listează `GET /v1/models` pentru această cheie (doar combinații, doar modele sau ambele); nu modifică ceea ce poate apela cheia                          |
-| `forcedModel`                               | șir de caractere de până la 300 de caractere sau `null`                            | Direcționează solicitările de chat către acest model/această combinație, înainte de `X-Route-Model` și `body.model`; limitele cheii se aplică în continuare |
-| `noLog`, `autoResolve`                      | boolean                                                                            |                                                                                                                                                             |
-| `throttleDelayMs`                           | număr întreg, 0-300000                                                             |                                                                                                                                                             |
-| `maxSessions`                               | număr întreg, 0-10000                                                              |                                                                                                                                                             |
-| `rateLimits`                                | matrice de `{ limit, window }` (numere întregi pozitive, de până la 50) sau `null` | `null` șterge limitele                                                                                                                                      |
-| `accessSchedule`                            | obiect de planificare sau `null`                                                   | `null` șterge planificarea                                                                                                                                  |
-| `scopes`                                    | matrice de șiruri de caractere, de până la 32                                      |                                                                                                                                                             |
-| `allowedEndpoints`                          | matrice de șiruri de caractere, de până la 20                                      |                                                                                                                                                             |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                                 |                                                                                                                                                             |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                               | Consultați [Ocolirea cache-ului per cheie](#per-key-cache-bypass)                                                                                           |
-| `compressionEnabled`                        | boolean                                                                            |                                                                                                                                                             |
-| `codexServiceMode`                          | unul dintre modurile de serviciu Codex                                             |                                                                                                                                                             |
-| `disableNonPublicModels`                    | boolean                                                                            |                                                                                                                                                             |
-| `allowUsageCommand`                         | boolean                                                                            |                                                                                                                                                             |
-| `usageLimitEnabled`                         | boolean                                                                            |                                                                                                                                                             |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | number >= 0 or `null`                                                              |                                                                                                                                                             |
-| `chaosModeEnabled`                          | boolean                                                                            |                                                                                                                                                             |
+| Field                                       | Tip                                                                             | Note                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | șir de caractere, 1–200 de caractere                                            |                                                                                                                                                                                                                                                                                                               |
+| `isActive`                                  | boolean                                                                         |                                                                                                                                                                                                                                                                                                               |
+| `isBanned`                                  | boolean                                                                         |                                                                                                                                                                                                                                                                                                               |
+| `expiresAt`                                 | dată și oră în format ISO 8601 sau `null`                                       | `null` șterge data expirării                                                                                                                                                                                                                                                                                  |
+| `modelAccessMode`                           | `all` \| `restricted`                                                           | `allowedModels` trebuie să fie gol când modul este `all`                                                                                                                                                                                                                                                      |
+| `allowedModels`, `blockedModels`            | matrice de șiruri de caractere, până la 1000                                    |                                                                                                                                                                                                                                                                                                               |
+| `allowedCombos`                             | matrice de șiruri de caractere, până la 500                                     | Controlează combinațiile pe care cheia le poate apela; modelele directe sunt guvernate de `modelAccessMode` / `allowedModels`                                                                                                                                                                                 |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                           | `allowedConnections` trebuie să fie nevid când este `restricted` și gol când este `all`                                                                                                                                                                                                                       |
+| `allowedConnections`                        | matrice de UUID-uri, până la 100                                                |                                                                                                                                                                                                                                                                                                               |
+| `allowAutoCombos`                           | boolean                                                                         | `false` respinge solicitările pentru modelele `auto/*` cu această cheie; cheile pentru care această opțiune nu a fost setată niciodată sunt permise                                                                                                                                                           |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                                   | Ce afișează `GET /v1/models` pentru această cheie (doar combinații, doar modele sau ambele); nu modifică ceea ce poate apela cheia                                                                                                                                                                            |
+| `forcedModel`                               | șir de caractere de până la 300 de caractere sau `null`                         | Direcționează solicitările de chat către acest model/această combinație, suprascriind `X-Route-Model` și `body.model`; limitele cheii se aplică în continuare                                                                                                                                                 |
+| `noLog`, `autoResolve`                      | boolean                                                                         |                                                                                                                                                                                                                                                                                                               |
+| `throttleDelayMs`                           | număr întreg, 0–300000                                                          |                                                                                                                                                                                                                                                                                                               |
+| `maxSessions`                               | întreg, 0-10000                                                                 |                                                                                                                                                                                                                                                                                                               |
+| `rateLimits`                                | matrice de `{ limit, window }` (numere întregi pozitive, până la 50) sau `null` | `null` șterge limitele                                                                                                                                                                                                                                                                                        |
+| `accessSchedule`                            | obiect de programare sau `null`                                                 | `null` șterge programarea                                                                                                                                                                                                                                                                                     |
+| `scopes`                                    | matrice de șiruri, până la 32                                                   |                                                                                                                                                                                                                                                                                                               |
+| `allowedEndpoints`                          | matrice de șiruri, până la 20                                                   |                                                                                                                                                                                                                                                                                                               |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                              |                                                                                                                                                                                                                                                                                                               |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                            | Consultați [Ocolirea cache-ului per cheie](#per-key-cache-bypass)                                                                                                                                                                                                                                             |
+| `compressionEnabled`                        | boolean                                                                         |                                                                                                                                                                                                                                                                                                               |
+| `codexServiceMode`                          | unul dintre modurile de serviciu Codex                                          |                                                                                                                                                                                                                                                                                                               |
+| `disableNonPublicModels`                    | boolean                                                                         |                                                                                                                                                                                                                                                                                                               |
+| `allowUsageCommand`                         | boolean                                                                         |                                                                                                                                                                                                                                                                                                               |
+| `usageLimitEnabled`                         | boolean                                                                         |                                                                                                                                                                                                                                                                                                               |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | număr >= 0 sau `null`                                                           |                                                                                                                                                                                                                                                                                                               |
+| `fiveHourUsageLimitUsd`                     | număr >= 0 sau `null`                                                           | Buget USD pe o fereastră mobilă de 5 ore, aplicat la fel ca limitele zilnice și săptămânale (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` indică momentul în care cea mai veche cheltuială din fereastră expiră, ceea ce poate lăsa o cheie cu mult peste limita sa și totuși blocată. |
+| `chaosModeEnabled`                          | boolean                                                                         |                                                                                                                                                                                                                                                                                                               |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1346,189 +1492,192 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### Setări
 
-| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                                          |
-| ------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | Setări generale. Cheile politicii de securitate (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) necesită `currentPassword` și un credential de operator — cheile API și tokenurile `oma_` primesc `403`; fiecare modificare necesită domeniul de acces `admin` al tokenului de acces |
-| `/api/settings/proxy`                 | GET/PUT       | Configurația proxy-ului de rețea                                                                                                                                                                                                                                                                                     |
-| `/api/settings/proxy/test`            | POST          | Testarea conexiunii proxy-ului                                                                                                                                                                                                                                                                                       |
-| `/api/settings/ip-filter`             | GET/PUT       | Listă de permisiuni/blocări pentru IP-uri                                                                                                                                                                                                                                                                            |
-| `/api/settings/thinking-budget`       | GET/PUT       | Modul de rescriere a **cererii** de gândire/raționament (passthrough / auto-strip / custom / adaptive). Independent de compresie. Consultați [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                                     |
-| `/api/settings/system-prompt`         | GET/PUT       | Prompt de sistem global                                                                                                                                                                                                                                                                                              |
-| `/api/settings/compression`           | GET/PUT       | Configurația globală a compresiei                                                                                                                                                                                                                                                                                    |
-| `/api/settings/purge-request-history` | POST          | Ștergerea rândurilor din jurnalul cererilor și a artefactelor locale ale jurnalului apelurilor                                                                                                                                                                                                                       |
+| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | Setări generale. Cheile politicii de securitate (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) necesită `currentPassword` și o acreditare de operator — cheile API și tokenurile `oma_` primesc `403`; fiecare modificare necesită domeniul de acces `admin` al tokenului de acces |
+| `/api/settings/proxy`                 | GET/PUT       | Configurarea proxy-ului de rețea                                                                                                                                                                                                                                                                                    |
+| `/api/settings/proxy/test`            | POST          | Testarea conexiunii proxy                                                                                                                                                                                                                                                                                           |
+| `/api/settings/ip-filter`             | GET/PUT       | Listă de permitere/blocare IP                                                                                                                                                                                                                                                                                       |
+| `/api/settings/thinking-budget`       | GET/PUT       | Modul de rescriere a **cererii** pentru bugetul de gândire/raționament (passthrough / auto-strip / custom / adaptive). Independent de comprimare. Consultați [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                    |
+| `/api/settings/system-prompt`         | GET/PUT       | Prompt de sistem global                                                                                                                                                                                                                                                                                             |
+| `/api/settings/compression`           | GET/PUT       | Configurarea globală a comprimării                                                                                                                                                                                                                                                                                  |
+| `/api/settings/purge-request-history` | POST          | Ștergerea rândurilor din jurnalul cererilor și a artefactelor locale din jurnalul apelurilor                                                                                                                                                                                                                        |
 
-### Context și compresie
+### Context și comprimare
 
-| Endpoint                               | Method         | Descriere                                                                           |
-| -------------------------------------- | -------------- | ----------------------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | Previzualizarea compresiei off/lite/standard/aggressive/ultra/RTK/stacked           |
-| `/api/compression/language-packs`      | GET            | Listarea pachetelor de limbă Caveman disponibile                                    |
-| `/api/compression/rules`               | GET            | Listarea metadatelor regulilor Caveman                                              |
-| `/api/context/caveman/config`          | GET/PUT        | Alias pentru setările specifice Caveman                                             |
-| `/api/context/rtk/config`              | GET/PUT        | Setări specifice RTK, inclusiv filtre personalizate și păstrarea rezultatelor brute |
-| `/api/context/rtk/filters`             | GET            | Catalogul filtrelor RTK și diagnosticarea filtrelor personalizate                   |
-| `/api/context/rtk/test`                | POST           | Rularea previzualizării/testului RTK pentru o încărcătură text                      |
-| `/api/context/rtk/raw-output/[id]`     | GET            | Citirea rezultatului brut redactat păstrat, după id-ul indicatorului                |
-| `/api/context/combos`                  | GET/POST       | Listarea/crearea combinațiilor de compresie                                         |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | Afișarea/actualizarea/ștergerea detaliilor combinației de compresie                 |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | Atribuirea combinațiilor de compresie combinațiilor de rutare                       |
-| `/api/context/analytics`               | GET            | Alias pentru analiza compresiei                                                     |
+| Endpoint                               | Method         | Description                                                                    |
+| -------------------------------------- | -------------- | ------------------------------------------------------------------------------ |
+| `/api/compression/preview`             | POST           | Previzualizarea comprimării off/lite/standard/aggressive/ultra/RTK/stacked     |
+| `/api/compression/language-packs`      | GET            | Listarea pachetelor de limbă Caveman disponibile                               |
+| `/api/compression/rules`               | GET            | Listarea metadatelor regulilor Caveman                                         |
+| `/api/context/caveman/config`          | GET/PUT        | Alias pentru setările specifice Caveman                                        |
+| `/api/context/rtk/config`              | GET/PUT        | Setări specifice RTK, inclusiv filtre personalizate și păstrarea ieșirii brute |
+| `/api/context/rtk/filters`             | GET            | Catalogul filtrelor RTK și diagnosticarea filtrelor personalizate              |
+| `/api/context/rtk/test`                | POST           | Rularea unei previzualizări/test RTK pentru un payload text                    |
+| `/api/context/rtk/raw-output/[id]`     | GET            | Citirea ieșirii brute redactate păstrate, folosind ID-ul pointerului           |
+| `/api/context/combos`                  | GET/POST       | Listarea/crearea combinațiilor de comprimare                                   |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | Detaliile/actualizarea/ștergerea unei combinații de comprimare                 |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | Asocierea combinațiilor de comprimare cu combinațiile de rutare                |
+| `/api/context/analytics`               | GET            | Alias pentru analizele comprimării                                             |
 
 ### Monitorizare
 
-| Endpoint                             | Method     | Descriere                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | Urmărirea sesiunilor active                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/rate-limits`                   | GET        | Limite de rată per cont                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `/api/monitoring/health`             | GET        | Verificarea stării + rezumatul furnizorilor (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Vizualizarea de gestionare include `credentialHealth`: valorile scalare ale cache-ului de sondare, `failedConnections` când `failed>0` și `staleDbNonOkCount` (valoarea `test_status` persistentă în SQLite, nu indicatorul). Consultați [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | Statistici cache / golirea cache-ului                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `/api/modality-bridge/stats`         | GET        | `attempts` în memorie, succese/`bridged`, eșecuri, accesări ale cache-ului, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` exprimat în eșantioane și momentul ultimei utilizări (resetat la repornire; autentificare pentru gestionare)                                                                                                                                                                                                                  |
-| `/api/modality-bridge/video/runtime` | GET        | Verificare strictă a buclei locale de încredere înainte de autentificarea/sondarea pentru gestionare; disponibilitatea și versiunile FFmpeg/ffprobe igienizate (fără stocare)                                                                                                                                                                                                                                                                                    |
-| `/api/modality-bridge/video/extract` | POST       | Broker intern autentificat de octeți pentru bucla locală de încredere; intrare de 50 MiB, coadă limitată/ieșire de 32 MiB, capacitate `503`, deconectare `499`, termen-limită `504`; nu este un API public de încărcare                                                                                                                                                                                                                                          |
+| Endpoint                             | Method     | Descriere                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | Urmărirea sesiunilor active                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/rate-limits`                   | GET        | Limite de rată per cont                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/monitoring/health`             | GET        | Verificarea stării + rezumatul furnizorilor (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). Vizualizarea de gestionare include `credentialHealth`: valorile scalare din memoria cache a sondajelor, `failedConnections` când `failed>0` și `staleDbNonOkCount` (`test_status` persistent în SQLite, nu indicatorul). Consultați [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | Statistici cache / golire                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/modality-bridge/stats`         | GET        | `attempts`, succese/`bridged`, eșecuri, accesări ale memoriei cache, `totalLatencyMs`, `latencySamples`, `averageLatencyMs` exprimată în eșantioane și momentul ultimei utilizări în memorie (resetat la repornire; autentificare de gestionare)                                                                                                                                                                                                            |
+| `/api/modality-bridge/video/runtime` | GET        | Verificare strictă a loopback-ului de încredere înainte de autentificarea/sondarea de gestionare; disponibilitatea și versiunile FFmpeg/ffprobe igienizate (no-store)                                                                                                                                                                                                                                                                                       |
+| `/api/modality-bridge/video/extract` | POST       | Broker intern autentificat de octeți pentru loopback de încredere; intrare de 50 MiB, coadă limitată / ieșire de 32 MiB, `503` capacitate, `499` deconectare, `504` termen-limită; nu este un API public pentru încărcări                                                                                                                                                                                                                                   |
 
-### Detaliere cadre video
+### Detaliere a cadrelor video
 
-`GET /api/v1/video-bridge/drilldown` citește un handle opac asociat tenantului, returnat în
-`x-omniroute-video-drilldown` după o solicitare Video Bridge pentru care a fost acordat explicit consimțământul.
+`GET /api/v1/video-bridge/drilldown` citește un handle opac asociat locatarului, returnat în
+`x-omniroute-video-drilldown` după o solicitare Video Bridge pentru care s-a acordat explicit consimțământul.
 Atât citirile, cât și `DELETE` necesită întotdeauna o cheie API validă și permisiunea independentă a operatorului
 `modalityBridgeVideoDrilldownRemoteEnabled`. Păstrarea în producție necesită suplimentar
 `modalityBridgeVideoDrilldownEnabled` și `drilldown: true` strict pentru fiecare parte.
 Dacă cheia are o listă de permisiuni pentru endpointuri care nu este goală, aceasta trebuie să includă
-`video` atât pentru GET, cât și pentru DELETE, indiferent dacă apelantul utilizează `/v1` sau `/api/v1`.
+`video` atât pentru GET, cât și pentru DELETE, indiferent dacă apelantul folosește `/v1` sau `/api/v1`.
 
-Interogarea GET: `handle` este obligatoriu; `variant` este opțional (`preview`, `standard`, `detail`),
-la fel ca `limit` (1–8; `frames` este acceptat pentru compatibilitate, dar nu poate fi combinat cu `limit`),
-`page` bazat pe zero și secundele `start`/`end`. Când sunt furnizate ambele limite de focalizare,
-`end` trebuie să fie mai mare decât `start`. Cheile de interogare duplicate sau necunoscute sunt respinse.
-Răspunsurile reușite conțin `derivation`, `durationSeconds`, `frames`,
-`hasMore`, `page`, `variant` și opțional `focusWindow`; JSON-ul fără stocare este limitat la 32 MiB,
-inclusiv Base64. Rezultatele supradimensionate returnează 413; solicitați mai puține cadre.
+Interogarea GET: `handle` obligatoriu; `variant` opțional (`preview`, `standard`, `detail`),
+`limit` (1–8; versiunea moștenită `frames` este acceptată, dar nu poate fi combinată cu `limit`),
+`page` bazată pe zero și secundele `start`/`end`. Când sunt furnizate ambele limite de focalizare,
+`end` trebuie să fie mai mare decât `start`. Cheile de interogare duplicate/necunoscute
+sunt respinse. Răspunsurile reușite conțin `derivation`, `durationSeconds`, `frames`,
+`hasMore`, `page`, `variant` și opțional `focusWindow`; JSON-ul no-store este limitat la
+32 MiB, inclusiv Base64. Ieșirea prea mare returnează 413; solicitați mai puține cadre.
 
 `DELETE /api/v1/video-bridge/drilldown?handle=...` returnează `{ "removed": 0|1 }`.
-GET-urile pentru handle-uri necunoscute, expirate și asociate unei alte chei produc răspunsuri 404 imposibil de diferențiat;
-un DELETE asociat unei alte chei nu poate elimina înregistrarea proprietarului. Accesul dezactivat returnează 403,
-autentificarea lipsă sau nevalidă returnează 401, interogările nevalide returnează 400, anularea returnează 499,
-iar erorile temporare returnează 503. Handle-urile sunt locale procesului, expiră după zece minute și nu supraviețuiesc
-unei reporniri. Handle-urile noi utilizează `v1.` urmat de un token Base64URL aleator de 32 de octeți; sunt păstrate
-doar hash-urile tokenurilor. Tokenurile vechi de 64 de caractere hexazecimale rămân lizibile sintactic pentru compatibilitate.
+GET-urile cu handle necunoscut, expirat sau asociat unei alte chei produc răspunsuri 404 imposibil de diferențiat; DELETE-ul cu o altă cheie nu poate elimina intrarea proprietarului. Accesul dezactivat returnează 403, autentificarea lipsă/nevalidă 401, interogările nevalide 400, anularea 499, iar erorile temporare 503.
+Handle-urile sunt locale procesului, expiră după zece minute și nu supraviețuiesc unei reporniri.
+Handle-urile noi folosesc `v1.` plus un token Base64URL aleatoriu de 32 de octeți; sunt păstrate doar hashurile tokenurilor.
+Tokenurile moștenite de 64 de caractere hexazecimale rămân lizibile sintactic pentru compatibilitate.
 Consultați [măsurile de protecție Video Bridge](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)
 pentru detalii despre consimțământ, cote și derivarea variantelor.
 
-### Copii de siguranță și export/import
+### Backup și export/import
 
-| Endpoint                    | Method | Description                                                                                    |
-| --------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | Listarea copiilor de siguranță disponibili                                                     |
-| `/api/db-backups`           | PUT    | Crearea unei copii de siguranță manuale                                                        |
-| `/api/db-backups`           | POST   | Restaurarea dintr-o copie de siguranță specifică                                               |
-| `/api/db-backups`           | PATCH  | Salvarea setărilor de păstrare a copiilor de siguranță (doar operatorul)                       |
-| `/api/db-backups`           | DELETE | Curățarea copiilor stocate conform setărilor de păstrare (doar operatorul)                     |
-| `/api/db-backups/export`    | GET    | Descărcarea bazei de date ca fișier .sqlite                                                    |
-| `/api/db-backups/import`    | POST   | Încărcarea unui fișier .sqlite pentru înlocuirea bazei de date (`?dryRun=true` validează doar) |
-| `/api/db-backups/exportAll` | GET    | Descărcarea copiei complete de siguranță ca arhivă .tar.gz                                     |
+| Endpoint                    | Method | Description                                                                            |
+| --------------------------- | ------ | -------------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | Listează copiile de rezervă disponibile                                                |
+| `/api/db-backups`           | PUT    | Creează o copie de rezervă manuală                                                     |
+| `/api/db-backups`           | POST   | Restaurează dintr-o copie de rezervă specifică                                         |
+| `/api/db-backups`           | PATCH  | Salvează setările de păstrare a copiilor de rezervă (doar operatorul)                  |
+| `/api/db-backups`           | DELETE | Elimină copiile de rezervă stocate conform setărilor de păstrare (doar operatorul)     |
+| `/api/db-backups/export`    | GET    | Descarcă baza de date ca fișier .sqlite                                                |
+| `/api/db-backups/import`    | POST   | Încarcă fișierul .sqlite pentru a înlocui baza de date (`?dryRun=true` validează doar) |
+| `/api/db-backups/exportAll` | GET    | Descarcă copia de rezervă completă ca arhivă .tar.gz                                   |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` și `/api/settings/export-json` furnizează toate
-datele de autentificare stocate, prin urmare necesită sesiunea de dashboard sau CLI-ul local (sau autentificarea
-dezactivată). Cheile API de orice domeniu și tokenurile de acces `oma_` primesc `403`. Restaurările au aceeași
-limitare: `POST /api/db-backups/import` (inclusiv `dryRun=true`), `POST /api/db-backups` (restaurare
-după id) și `POST /api/settings/import-json` înlocuiesc baza de date sau setările active, astfel încât o
-credențială a mașinii primește și aici `403`; `omniroute sync import` trimite credențiala CLI locală. Același
-lucru este valabil pentru `DELETE /api/db-backups` (curățarea copiilor stocate) și `PATCH /api/db-backups`
-(setările de păstrare: valorile persistate controlează curățarea automată după fiecare copie de siguranță).
-Listarea (`GET`) și crearea unei copii de siguranță manuale (`PUT`) păstrează autentificarea obișnuită pentru administrare.
+`/api/db-backups/export`, `/api/db-backups/exportAll` și `/api/settings/export-json` furnizează
+toate acreditările stocate, astfel încât necesită sesiunea tabloului de bord sau CLI-ul local (sau autentificarea
+dezactivată). Cheile API de orice domeniu și tokenurile de acces `oma_` primesc `403`. Restaurările
+respectă aceeași limită: `POST /api/db-backups/import` (inclusiv `dryRun=true`), `POST /api/db-backups` (restaurare
+după id) și `POST /api/settings/import-json` înlocuiesc baza de date sau setările active, astfel încât și o acreditare
+a mașinii primește `403` aici; `omniroute sync import` trimite acreditarea CLI locală. Același lucru este valabil pentru
+`DELETE /api/db-backups` (eliminarea copiilor de rezervă stocate) și `PATCH /api/db-backups` (setările de păstrare:
+valorile persistate controlează eliminarea automată după fiecare copie de rezervă). Listarea (`GET`) și crearea
+unei copii de rezervă manuale (`PUT`) păstrează autentificarea obișnuită de gestionare.
 
-### Sincronizare cloud
+Singura excepție de la „fiecare acreditare stocată” este secretul unei chei API deținute de sistem
+(`source = "system"`): cele două descărcări ale bazei de date îl înlocuiesc cu un marcator non-secret, iar exportul JSON
+al setărilor exclude cheia. Prin urmare, restaurarea unui fișier descărcat lasă cheile de sistem inutilizabile; restaurarea
+unei copii de rezervă de pe server după id (`POST /api/db-backups`) le păstrează.
 
-| Endpoint               | Method  | Description                      |
-| ---------------------- | ------- | -------------------------------- |
-| `/api/sync/cloud`      | Various | Operațiuni de sincronizare cloud |
-| `/api/sync/initialize` | POST    | Inițializarea sincronizării      |
-| `/api/cloud/*`         | Various | Gestionarea cloudului            |
+### Sincronizare în cloud
+
+| Endpoint               | Method  | Description                         |
+| ---------------------- | ------- | ----------------------------------- |
+| `/api/sync/cloud`      | Various | Operațiuni de sincronizare în cloud |
+| `/api/sync/initialize` | POST    | Inițializează sincronizarea         |
+| `/api/cloud/*`         | Various | Gestionarea cloudului               |
 
 ### Tuneluri
 
-| Endpoint                   | Method | Description                                                                     |
-| -------------------------- | ------ | ------------------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | Citirea stării de instalare/execuție a Cloudflare Quick Tunnel pentru dashboard |
-| `/api/tunnels/cloudflared` | POST   | Activarea sau dezactivarea Cloudflare Quick Tunnel (`action=enable/disable`)    |
-| `/api/tunnels/ngrok`       | GET    | Citirea stării de execuție a tunelului ngrok pentru dashboard                   |
-| `/api/tunnels/ngrok`       | POST   | Activarea sau dezactivarea tunelului ngrok (`action=enable/disable`)            |
+| Endpoint                   | Method | Description                                                                             |
+| -------------------------- | ------ | --------------------------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET    | Citește starea instalării și a execuției Cloudflare Quick Tunnel pentru tabloul de bord |
+| `/api/tunnels/cloudflared` | POST   | Activează sau dezactivează Cloudflare Quick Tunnel (`action=enable/disable`)            |
+| `/api/tunnels/ngrok`       | GET    | Citește starea execuției tunelului ngrok pentru tabloul de bord                         |
+| `/api/tunnels/ngrok`       | POST   | Activează sau dezactivează tunelul ngrok (`action=enable/disable`)                      |
 
 ### Instrumente CLI
 
-| Endpoint                           | Method | Description              |
-| ---------------------------------- | ------ | ------------------------ |
-| `/api/cli-tools/claude-settings`   | GET    | Starea CLI-ului Claude   |
-| `/api/cli-tools/codex-settings`    | GET    | Starea CLI-ului Codex    |
-| `/api/cli-tools/droid-settings`    | GET    | Starea CLI-ului Droid    |
-| `/api/cli-tools/openclaw-settings` | GET    | Starea CLI-ului OpenClaw |
-| `/api/cli-tools/runtime/[toolId]`  | GET    | Execuția CLI generică    |
+| Endpoint                           | Method | Description           |
+| ---------------------------------- | ------ | --------------------- |
+| `/api/cli-tools/claude-settings`   | GET    | Starea CLI Claude     |
+| `/api/cli-tools/codex-settings`    | GET    | Starea CLI Codex      |
+| `/api/cli-tools/droid-settings`    | GET    | Starea CLI Droid      |
+| `/api/cli-tools/openclaw-settings` | GET    | Starea CLI OpenClaw   |
+| `/api/cli-tools/runtime/[toolId]`  | GET    | Execuția CLI generică |
 
 Răspunsurile CLI includ: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
 ### Agenți ACP
 
-| Endpoint          | Method | Description                                                                             |
-| ----------------- | ------ | --------------------------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | Listarea tuturor agenților detectați (încorporați și personalizați), împreună cu starea |
-| `/api/acp/agents` | POST   | Adăugarea unui agent personalizat sau reîmprospătarea cache-ului de detectare           |
-| `/api/acp/agents` | DELETE | Eliminarea unui agent personalizat prin parametrul de interogare `id`                   |
+| Endpoint          | Method | Description                                                                    |
+| ----------------- | ------ | ------------------------------------------------------------------------------ |
+| `/api/acp/agents` | GET    | Listează toți agenții detectați (integrați + personalizați) împreună cu starea |
+| `/api/acp/agents` | POST   | Adaugă un agent personalizat sau reîmprospătează memoria cache de detectare    |
+| `/api/acp/agents` | DELETE | Elimină un agent personalizat prin parametrul de interogare `id`               |
 
 Răspunsul GET include `agents[]` (id, name, binary, version, installed, protocol, isCustom) și `summary` (total, installed, notFound, builtIn, custom).
 
 ### Reziliență și limite de rată
 
-| Endpoint                          | Metodă    | Descriere                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| --------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | Obține/actualizează coada de solicitări, perioada de răcire a conexiunii, întrerupătorul furnizorului și setările de așteptare                                                                                                                                                                                                                                                                                                                                                            |
-| `/api/resilience/reset`           | POST      | Resetează întrerupătoarele de circuit ale furnizorilor                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `/api/resilience/model-cooldowns` | GET       | Listează blocările active per (furnizor, conexiune, model), sortate după timpul rămas                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `/api/resilience/model-cooldowns` | DELETE    | Șterge blocarea unui model — corp `{provider, model}` sau `{all: true}` pentru a șterge tot                                                                                                                                                                                                                                                                                                                                                                                               |
-| `/api/rate-limits`                | GET/POST  | Starea limitei de rată per cont (GET) sau activează/dezactivează protecția împotriva limitelor de rată pentru o conexiune (POST `{connectionId, enabled}`). Calea de scriere acceptată pentru `rateLimitProtection` (nu se modifică niciodată prin `PUT /api/providers/[id]`). Notă: `enabled: false` dezactivează protecția explicită, dar nu exclude o conexiune activă bazată pe cheie API din mecanismul global de siguranță pentru activarea automată (`autoEnableApiKeyProviders`). |
-| `/api/rate-limit`                 | GET       | Configurația globală a limitei de rată (învechită; alias pentru `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Endpoint                          | Method    | Descriere                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/resilience`                 | GET/PATCH | Obține/actualizează coada de solicitări, perioada de răcire a conexiunii, mecanismul de întrerupere al furnizorului și setările de așteptare                                                                                                                                                                                                                                                                                                                                         |
+| `/api/resilience/reset`           | POST      | Resetează mecanismele de întrerupere ale furnizorilor                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `/api/resilience/model-cooldowns` | GET       | Listează blocările active per-(furnizor, conexiune, model), sortate după timpul rămas                                                                                                                                                                                                                                                                                                                                                                                                |
+| `/api/resilience/model-cooldowns` | DELETE    | Șterge o blocare a modelului — corp `{provider, model}` sau `{all: true}` pentru a șterge tot                                                                                                                                                                                                                                                                                                                                                                                        |
+| `/api/rate-limits`                | GET/POST  | Starea limitării ratei per cont (GET) sau activează/dezactivează protecția împotriva limitării ratei pentru o conexiune (POST `{connectionId, enabled}`). Calea de scriere acceptată pentru `rateLimitProtection` (nu este modificată niciodată prin `PUT /api/providers/[id]`). Notă: `enabled: false` dezactivează protecția explicită, dar nu exclude o conexiune activă cu cheie API din mecanismul global de siguranță pentru activarea automată (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | Configurația globală pentru limitarea ratei (învechită; alias pentru `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                                                             |
 
-> Toate cele patru rute `/api/resilience/*` necesită **autentificare de administrare** (`requireManagementAuth`). Consultați [Reziliență (extinsă)](#resilience-extended) pentru o prezentare completă a diferențelor dintre întrerupătorul furnizorului, perioada de răcire a conexiunii și blocarea modelului.
+> Toate cele patru rute `/api/resilience/*` necesită **autentificare de gestionare** (`requireManagementAuth`). Consultați [Resilience (extended)](#resilience-extended) pentru o prezentare completă a diferențelor dintre mecanismul de întrerupere al furnizorului, perioada de răcire a conexiunii și blocarea modelului.
 
 ### Evaluări
 
-| Endpoint     | Metodă   | Descriere                                        |
+| Endpoint     | Method   | Descriere                                        |
 | ------------ | -------- | ------------------------------------------------ |
 | `/api/evals` | GET/POST | Listează suitele de evaluare / rulează evaluarea |
 
 ### Politici
 
-| Endpoint        | Metodă          | Descriere                        |
+| Endpoint        | Method          | Descriere                        |
 | --------------- | --------------- | -------------------------------- |
 | `/api/policies` | GET/POST/DELETE | Gestionează politicile de rutare |
 
 ### Conformitate
 
-| Endpoint                    | Metodă | Descriere                                                    |
-| --------------------------- | ------ | ------------------------------------------------------------ |
-| `/api/compliance/audit-log` | GET    | Jurnalul de audit al conformității (ultimele N înregistrări) |
+| Endpoint                    | Method | Descriere                                          |
+| --------------------------- | ------ | -------------------------------------------------- |
+| `/api/compliance/audit-log` | GET    | Jurnal de audit privind conformitatea (ultimele N) |
 
-### v1beta (compatibil cu Gemini)
+### v1beta (compatibil Gemini)
 
-| Endpoint                   | Metodă | Descriere                           |
+| Endpoint                   | Method | Descriere                           |
 | -------------------------- | ------ | ----------------------------------- |
 | `/v1beta/models`           | GET    | Listează modelele în format Gemini  |
 | `/v1beta/models/{...path}` | POST   | Endpointul Gemini `generateContent` |
 
-Aceste endpointuri reproduc formatul API-ului Gemini pentru clienții care necesită compatibilitate nativă cu SDK-ul Gemini.
+Aceste endpointuri reproduc formatul API-ului Gemini pentru clienții care se așteaptă la compatibilitate nativă cu SDK-ul Gemini.
 
-### API-uri interne/de sistem
+### API-uri interne / de sistem
 
-| Endpoint                 | Metodă | Descriere                                                                       |
-| ------------------------ | ------ | ------------------------------------------------------------------------------- |
-| `/api/init`              | GET    | Pornește serviciile de sincronizare în fundal (autentificare de administrare)   |
-| `/api/tags`              | GET    | Etichete de modele compatibile cu Ollama (pentru clienții Ollama)               |
-| `/api/restart`           | POST   | Declanșează repornirea grațioasă a serverului                                   |
-| `/api/shutdown`          | POST   | Declanșează oprirea grațioasă a serverului                                      |
-| `/api/system/env/repair` | POST   | Repară variabilele de mediu ale furnizorului OAuth                              |
-| `/api/system/version`    | GET    | Versiunea curentă/cea mai recentă, starea actualizării, canalul de lansare      |
-| `/api/system/version`    | POST   | Pornește o actualizare la cea mai recentă versiune, ținând cont de implementare |
+| Endpoint                 | Method | Descriere                                                                        |
+| ------------------------ | ------ | -------------------------------------------------------------------------------- |
+| `/api/init`              | GET    | Pornește serviciile de sincronizare în fundal (autentificare de gestionare)      |
+| `/api/tags`              | GET    | Etichete de modele compatibile cu Ollama (pentru clienții Ollama)                |
+| `/api/restart`           | POST   | Declanșează repornirea elegantă a serverului                                     |
+| `/api/shutdown`          | POST   | Declanșează oprirea elegantă a serverului                                        |
+| `/api/system/env/repair` | POST   | Repară variabilele de mediu ale furnizorului OAuth                               |
+| `/api/system/version`    | GET    | Versiunea curentă/cea mai recentă, starea actualizării, canalul de lansare       |
+| `/api/system/version`    | POST   | Pornește o actualizare, ținând cont de implementare, la cea mai recentă versiune |
 
-> **Notă:** Aceste endpointuri sunt utilizate intern de sistem sau pentru compatibilitatea cu clientul Ollama. De obicei, nu sunt apelate de utilizatorii finali.
+> **Notă:** Aceste endpointuri sunt utilizate intern de sistem sau pentru compatibilitatea cu clienții Ollama. De obicei, acestea nu sunt apelate de utilizatorii finali.
 
 ### Repararea mediului OAuth _(v3.6.1+)_
 
@@ -1557,7 +1706,9 @@ Repară variabilele de mediu OAuth lipsă sau corupte pentru un anumit furnizor.
 GET /api/system/version
 ```
 
-Rută de gestionare disponibilă doar prin loopback (autentificare de administrator). Returnează versiunea în execuție, cea mai recentă versiune publicată și starea actualizării automate. `releaseChannel` și `channels` sunt câmpuri aditive (rail 3.8.54); `channel` își păstrează semnificația — modul de implementare utilizat de actualizatorul tabloului de bord (`npm`, `source` sau `docker-compose`).
+Rută de administrare disponibilă numai prin loopback (autentificare de administrator). Returnează versiunea
+care rulează, cea mai recentă versiune publicată și starea actualizării automate. `releaseChannel` și `channels` sunt câmpuri aditive (rail 3.8.54); `channel` își păstrează semnificația — modul de implementare utilizat de actualizatorul tabloului de bord
+(`npm`, `source` sau `docker-compose`).
 
 ```json
 {
@@ -1573,10 +1724,20 @@ Rută de gestionare disponibilă doar prin loopback (autentificare de administra
 }
 ```
 
-- `releaseChannel` — canalul npm al compilării în execuție: `nightly` pentru versiunile `-nightly.*`, `next` pentru celelalte versiuni preliminare (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` pentru o versiune stabilă a unei versiuni majore mai vechi decât `channels.latest`, iar în caz contrar `latest`. Se aplică aceleași reguli ca în `scripts/release/dist-tag.mjs`, care selectează npm dist-tag la momentul publicării.
-- `channels` — versiunea principală publicată pentru fiecare dist-tag, obținută din `npm view omniroute dist-tags` (cu fallback HTTP către registru), memorată în cache folosind același TTL de 10 minute ca `latest`. `latest` este întotdeauna prezent (se revine la câmpul `latest`, apoi la `"unavailable"`); `next`, `nightly` și `lts` apar numai atunci când acel dist-tag există. O solicitare `Cache-Control: no-cache` reîmprospătează ambele căutări.
+- `releaseChannel` — canalul npm al buildului care rulează: `nightly` pentru versiunile `-nightly.*`,
+  `next` pentru alte versiuni preliminare (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` pentru o versiune stabilă a unei
+  versiuni majore mai vechi decât `channels.latest`, iar în caz contrar `latest`. Aceleași reguli ca în
+  `scripts/release/dist-tag.mjs`, care selectează eticheta dist npm în momentul publicării.
+- `channels` — versiunea publicată curentă pentru fiecare etichetă dist, provenită din `npm view omniroute dist-tags` (cu fallback HTTP către registry), memorată în cache cu același TTL de 10 minute ca `latest`. `latest` este întotdeauna prezent (folosește ca fallback câmpul `latest`, apoi valoarea `"unavailable"`); `next`, `nightly` și `lts` apar numai atunci când eticheta dist respectivă există. O solicitare `Cache-Control: no-cache` reîmprospătează ambele căutări.
 
-Modelul canalelor (`latest` = v3 până la versiunea GA 4.0, `next` = rc, `nightly` = compilări `develop`, `lts` = patch-uri v3 după versiunea GA 4.0) este descris în `docs/ops/RELEASE_STRATEGY.md`.
+Când `MANAGED_UPDATE_ROLLBACK_ENABLED` este activată, `GET /api/system/version?operationId=<uuid>` returnează
+în schimb verdictul persistent al unei actualizări gestionate (autentificare de administrare, `Cache-Control: no-store`; 400 pentru un id malformat, 404 pentru unul necunoscut). `status` este `running`, `updated`, `rolled-back`,
+`manual-recovery` sau `unsupported`, împreună cu `phase`, cele două versiuni, `runningVersion` și, pentru
+`manual-recovery`, `snapshotPath` și `recovery.steps`. Solicitarea `POST` corespunzătoare răspunde cu `202` și acel
+`operationId` atunci când gazda se încadrează în domeniul de aplicare (instalare npm globală pe Linux în cadrul serviciului gestionat de CLI); în caz contrar, se comportă ca înainte. Consultați `docs/guides/CLI-INTEGRATIONS.md` pentru flux și limitele acestuia.
+
+Modelul canalelor (`latest` = v3 până la versiunea GA 4.0, `next` = rc, `nightly` = builduri `develop`,
+`lts` = patch-uri v3 după versiunea GA 4.0) este descris în `docs/ops/RELEASE_STRATEGY.md`.
 
 ---
 
@@ -1590,8 +1751,28 @@ Content-Type: multipart/form-data
 
 Transcrie fișiere audio folosind orice furnizor STT configurat. Primul segment al
 căii selectează furnizorul nativ (`openai/…`, `deepgram/…`). Gateway-urile care
-reexportă modelul unui alt furnizor folosesc un identificator calificat
+reexportă modelul unui alt furnizor folosesc un ID calificat
 (`openrouter/deepgram/nova-3`).
+
+Selectează **Codex Transcribe (OAuth)** în fila **Vorbire în text** sau trimite
+`model=cx/transcribe` (funcționează și `codex/transcribe`). OmniRoute reutilizează
+o conexiune OAuth Codex existentă și trimite înregistrarea către endpointul intern
+de transcriere al ChatGPT.
+
+> **Endpoint neoficial.** Acesta nu este un API OpenAI documentat. Materialul audio este trimis către
+> OpenAI prin contul OAuth Codex (prin proxy-ul configurat al conexiunii), iar
+> endpointul se poate schimba sau poate înceta să funcționeze fără notificare. Este activat
+> doar explicit prin model:
+> `cx/transcribe` nu este selectat automat niciodată. Folosește-l numai pentru material audio pe care ești autorizat să îl
+> trimiți către OpenAI.
+
+Acest model acceptă un `file` multipart de maximum 25 MiB și 120 de secunde. Opționalul
+`response_format` poate fi `json` (implicit, cu un câmp `text`) sau `text`. Limba,
+prompturile, marcajele temporale și formatele de subtitrări nu sunt acceptate. FFmpeg
+convertește local materialul audio în WAV mono PCM16 la 16 kHz. FFmpeg trebuie să fie în
+`PATH`: imaginea Docker implicită nu îl include, așadar construiește cu
+`--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
+Fără FFmpeg, solicitarea eșuează cu 503.
 
 **Solicitare:**
 
@@ -1613,21 +1794,20 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**Exemple de identificatori de modele:** `openai/whisper-1` (necesită o cheie
-OpenAI), `openrouter/deepgram/nova-3` (necesită o cheie OpenRouter),
-`deepgram/nova-3` (necesită o cheie Deepgram nativă). O solicitare simplă
-`deepgram/nova-3` **nu** utilizează OpenRouter.
+**ID-uri de model exemplu:** `openai/whisper-1` (necesită o cheie OpenAI),
+`openrouter/deepgram/nova-3` (necesită o cheie OpenRouter),
+`deepgram/nova-3` (necesită o cheie Deepgram nativă). O solicitare simplă către
+`deepgram/nova-3` nu folosește OpenRouter.
 
 **Formate acceptate:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
-**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transcrierea în modul fișier prin WebSocket-ul
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** transcriere în modul fișier prin WebSocket-ul
 Gemini Live (necesită o cheie API Gemini). Încărcarea este convertită în PCM mono la 16 kHz cu `ffmpeg`
-(`PATH` trebuie să îl includă, cu excepția cazului în care fișierul este deja un WAV PCM mono la 16 kHz),
-apoi este transmisă sesiunii, iar textul finalizat este returnat ca `{ "text": "..." }`. Câmpurile de formular
-opționale `language` și `prompt` sunt transmise mai departe. Limite: încărcările de peste 25 MiB sau
-fișierele audio decodificate cu o durată mai mare de 10 minute returnează
-`413`; o conversie care rulează mai mult de 60 s este oprită și returnează `504`. Cheia API este trimisă
-doar în antetul `x-goog-api-key`, niciodată în URL-ul WebSocket.
+(trebuie să fie în `PATH`, cu excepția cazului în care fișierul este deja un WAV PCM mono la 16 kHz), transmisă
+sesiunii, iar textul finalizat este returnat ca `{ "text": "..." }`. Câmpurile opționale
+`language` și `prompt` din formular sunt redirecționate. Limite: încărcările de peste 25 MiB sau materialul audio decodat cu o durată mai mare de 10 minute răspund cu
+`413`; o conversie care durează mai mult de 60 s este oprită și răspunde cu
+`504`. Cheia API este trimisă numai în antetul `x-goog-api-key`, niciodată în URL-ul WebSocket.
 
 ---
 
@@ -1801,17 +1981,21 @@ Abonamente webhook de ieșire pentru evenimente OmniRoute (finalizarea solicită
 
 ## Chei înregistrate (gestionare automată)
 
-Utilizate de subsistemul de gestionare automată a cheilor pentru emiterea și rotația cheilor API pentru un furnizor/cont asociat, cu cote zilnice/orare.
+Utilizate de subsistemul de gestionare automată a cheilor pentru a emite și roti chei API prin intermediul unui furnizor/cont backend, cu cote zilnice/orare.
 
-| Method | Path                                  | Description                                                                                                                                                                                                                |
+| Metodă | Cale                                  | Descriere                                                                                                                                                                                                                  |
 | ------ | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/api/v1/registered-keys`             | Listează cheile înregistrate (doar prefixul mascat)                                                                                                                                                                        |
 | POST   | `/api/v1/registered-keys`             | Emite o cheie înregistrată nouă — corp: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. Returnează cheia brută **o singură dată**. Returnează `429` la refuzul din cauza cotei. |
-| GET    | `/api/v1/registered-keys/[id]`        | Preia metadatele unei chei înregistrate (fără valoarea brută)                                                                                                                                                              |
+| GET    | `/api/v1/registered-keys/[id]`        | Preia metadatele unei chei înregistrate (fără materialul brut)                                                                                                                                                             |
 | DELETE | `/api/v1/registered-keys/[id]`        | Revocă o cheie înregistrată                                                                                                                                                                                                |
 | POST   | `/api/v1/registered-keys/[id]/revoke` | Endpoint explicit de revocare (același efect ca DELETE)                                                                                                                                                                    |
+| GET    | `/api/v1/providers/[provider]/limits` | Citește limitele de emitere ale furnizorului                                                                                                                                                                               |
+| PUT    | `/api/v1/providers/[provider]/limits` | Setează limitele de emitere ale furnizorului — corp: `{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                                               |
+| GET    | `/api/v1/accounts/[id]/limits`        | Citește limitele de emitere ale contului                                                                                                                                                                                   |
+| PUT    | `/api/v1/accounts/[id]/limits`        | Setează limitele de emitere ale contului — același corp ca ruta furnizorului                                                                                                                                               |
 
-**Autentificare:** sesiune/cheie API de gestionare (`requireManagementAuth`) — aceeași protecție ca pentru `/api/keys`: o sesiune a panoului de control, tokenul CLI local sau o cheie API cu domeniul de aplicare `manage`/`admin`; cheile API numai pentru inferență primesc `403`. Consultați și `/v1/quotas/check` și `/v1/issues/report`.
+**Autentificare:** sesiune/cheie API de gestionare (`requireManagementAuth`) — aceeași protecție ca `/api/keys`: o sesiune de tablou de bord, tokenul local CLI sau o cheie API cu domeniul de aplicare `manage`/`admin`; cheile API exclusiv pentru inferență primesc `403`. Consultați și `/v1/quotas/check` și `/v1/issues/report`.
 
 ---
 
@@ -1935,23 +2119,23 @@ Magazin persistent de memorie conversațională/factuală, asociat cu cheia API 
 
 ## Server MCP
 
-OmniRoute include un server încorporat pentru Model Context Protocol, cu 3 transporturi (stdio, SSE, streamable-http) și instrumente cu domeniu de aplicare. Endpointurile tabloului de bord de mai jos citesc date despre stare/audit și intermediază transporturile HTTP.
+OmniRoute include un server încorporat de Model Context Protocol cu 3 transporturi (stdio, SSE, streamable-http) și instrumente cu domenii de acces. Endpointurile tabloului de bord de mai jos citesc date despre stare/audit și proxiază transporturile HTTP.
 
-| Metodă | Cale | Descriere | | -------------------- |
+| Method | Path | Description |
 | ------ | ---------------------- | ------------------------------------------------------------------------------------------------ | -------------------- |
-| GET | `/api/mcp/status` | Semnal de activitate, transport, stare online, ultimul apel, instrumente principale, rata de succes în ultimele 24 de ore |
+| GET | `/api/mcp/status` | Semnal de viață, transport, stare online, ultimul apel, instrumentele principale, rata de succes în ultimele 24 de ore |
 | GET | `/api/mcp/tools` | Lista instrumentelor MCP cu `name`, `description`, `scopes`, `phase`, `auditLevel`, `sourceEndpoints` |
-| GET | `/api/mcp/sse` | Deschide fluxul SSE pentru transportul SSE (returnează `503` dacă MCP este dezactivat sau transportul nu corespunde) |
-| POST | `/api/mcp/sse` | Trimite cadrul JSON-RPC pe transportul SSE |
+| GET | `/api/mcp/sse` | Deschide fluxul SSE pentru transportul SSE (returnează `503` dacă MCP este dezactivat sau există o nepotrivire a transportului) |
+| POST | `/api/mcp/sse` | Trimite cadrul JSON-RPC prin transportul SSE |
 | GET | `/api/mcp/stream` | Deschide partea SSE a transportului Streamable HTTP (mesaje inițiate de server) |
-| POST | `/api/mcp/stream` | Trimite cadrul JSON-RPC pe transportul Streamable HTTP |
+| POST | `/api/mcp/stream` | Trimite cadrul JSON-RPC prin transportul Streamable HTTP |
 | DELETE | `/api/mcp/stream` | Încheie o sesiune Streamable HTTP |
 | GET | `/api/mcp/audit` | Interoghează jurnalul de audit — `?limit=`, `?offset=`, `?tool=`, `?success=true                                | false`, `?apiKeyId=` |
-| GET | `/api/mcp/audit/stats` | Statistici agregate de audit (totaluri, rata de succes, durata medie, instrumente principale) |
+| GET | `/api/mcp/audit/stats` | Statistici agregate de audit (totaluri, rata de succes, durata medie, instrumentele principale) |
 
-**Autentificare:** transporturile `sse`/`stream` respectă suprafața de autentificare specifică MCP (cheie API Bearer cu domeniul `mcp`); rutele `status`/`tools`/`audit*` pot fi citite din tabloul de bord (fără autentificare suplimentară în afară de accesarea gazdei tabloului de bord).
+**Autentificare:** transporturile `sse`/`stream` respectă suprafața de autentificare specifică MCP (cheie API Bearer cu domeniul `mcp`); rutele `status`/`tools`/`audit*` pot fi citite din tabloul de bord (fără autentificare suplimentară în afară de accesul la gazda tabloului de bord).
 
-> Ambele transporturi HTTP sunt controlate de `settings.mcpEnabled` și `settings.mcpTransport` — o nepotrivire a transportului returnează `400`, iar o stare MCP dezactivată returnează `503`.
+> Ambele transporturi HTTP sunt controlate de `settings.mcpEnabled` și `settings.mcpTransport` — o nepotrivire a transportului returnează `400`, iar o stare în care MCP este dezactivat returnează `503`.
 
 ---
 

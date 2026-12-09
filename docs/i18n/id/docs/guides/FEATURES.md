@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **Bahasa:** 🇺🇸 [English](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
 Panduan visual untuk setiap bagian dasbor OmniRoute.
-
-> 📅 **Terakhir diperbarui:** 2026-06-28 — **v3.8.40**
 
 ---
 
@@ -59,27 +57,17 @@ Koneksi OpenRouter dapat menyimpan `preset` per koneksi di Pengaturan Lanjutan. 
 
 ## 🎨 Kombo
 
-Buat kombo perutean model dengan 19 strategi publik: prioritas, berbobot, round-robin, context-relay, fill-first, p2c (pilihan dua pangkat), acak, paling jarang digunakan, dioptimalkan untuk biaya, reset-aware, reset-window, headroom, strict-random, otomatis, lkgp (penyedia terakhir yang diketahui berfungsi), dioptimalkan untuk konteks, dioptimalkan untuk cache, **fusion** (menyebarkan permintaan ke panel model secara paralel, lalu menyintesis satu jawaban melalui penilai), dan **pipeline**. Setiap kombo merangkai beberapa model dengan fallback otomatis serta mencakup templat cepat dan pemeriksaan kesiapan.
+Buat kombo perutean model dengan 22 strategi publik: prioritas, berbobot, round-robin, relai konteks, isi dulu, p2c (pilihan kekuatan dua), acak, jarang digunakan, dioptimalkan biaya, sadar-reset, jendela-reset, kedaluwarsa-pertama, ruang kepala, berbobot kuota, acak-ketat, otomatis, lkgp (penyedia barang-baik yang terakhir diketahui), dioptimalkan konteks, dioptimalkan cache,** fusi** (menyebar ke panel model secara paralel, lalu menyatukan satu jawaban melalui juri),** saluran pipa** , Dan** ya** (penerimaan opt-in TypeSafe Jev di atas daftar peringkat Anda). Setiap kombo merangkai beberapa model dengan fallback otomatis dan mencakup templat cepat serta pemeriksaan kesiapan.
 
 Peningkatan kombo terbaru:
 
-- **Pembuat kombo terstruktur** — buat setiap langkah dengan memilih penyedia, model, dan akun/koneksi yang tepat
-- **Dukungan penyedia berulang** — gunakan kembali penyedia yang sama berkali-kali dalam satu kombo selama tuple `(provider, model, connection)` unik
-- **Kesehatan target kombo** — tampilan analitik dan kesehatan kini membedakan setiap target/langkah kombo alih-alih menggabungkan semuanya menjadi string model
-- **Urutan tingkat komposit** — `defaultTier -> fallbackTier` kini memengaruhi urutan eksekusi/fallback saat runtime untuk langkah kombo tingkat teratas
-- **Templat prompt sistem** — `system_message` kombo mendukung placeholder sisi server
-  `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}`, dan `{{FINGERPRINT}}`
-  yang diperluas berdasarkan target yang benar-benar dirutekan tepat sebelum pengiriman.
-  Menggunakan daftar yang diizinkan dan tidak rekursif; placeholder yang tidak dikenal tetap literal; nilai kosong
-  diperluas menjadi kosong; prompt sistem klien tidak pernah ditulis ulang. `{{FINGERPRINT}}`
-  hanya di-resolve untuk penyedia gratis berbasis fingerprint dengan fingerprint yang disematkan atau
-  dirotasi otomatis — nilainya diperluas menjadi kosong di tempat lain (misalnya
-  koneksi dengan satu fingerprint, penyedia non-fp). Perluasan mencakup
-  loop pengiriman standar, round-robin, dan sesi cache konteks yang disematkan;
-  strategi fusion, chaos, pipeline, dan nested-execute belum memperluas
-  placeholder.
+- **Pembuat kombo terstruktur** — buat setiap langkah dengan memilih penyedia, model, dan account/connection yang tepat
+- **Dukungan penyedia berulang** — menggunakan kembali penyedia yang sama berkali-kali dalam satu kombo selama tupel `(provider, model, connection)` unik
+- **Kesehatan target kombo** analitik — dan permukaan kesehatan sekarang membedakan masing-masing kombo targets/steps alih-alih mengelompokkan semuanya menjadi string model
+- **Pemesanan tingkat komposit** — `defaultTier -> fallbackTier` sekarang memengaruhi urutan execution/fallback runtime untuk langkah kombo tingkat atas
+- **Templat perintah sistem** — combo `system_message` mendukung placeholder `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` dan `{{FINGERPRINT}}` di sisi server, diperluas dari target yang dirutekan sebenarnya tepat sebelum pengiriman. Diizinkan dan non-rekursif; placeholder yang tidak diketahui tetap literal; nilai kosong diperluas menjadi kosong; perintah sistem klien tidak pernah ditulis ulang. `{{FINGERPRINT}}` hanya menyelesaikan untuk penyedia gratis berbasis sidik jari dengan sidik jari yang disematkan atau diputar otomatis — diperluas untuk mengosongkan di tempat lain (misalnya koneksi sidik jari tunggal, penyedia non-fp). Ekspansi mencakup sesi loop pengiriman standar, round-robin, dan cache konteks yang disematkan; strategi fusion, chaos, pipeline, dan nested-execute belum memperluas placeholder.
 
-![Dasbor Kombo](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -200,13 +188,13 @@ Email akun OAuth disamarkan secara bawaan (misalnya `di*****@g****.com`) untuk m
 
 ---
 
-## 👁️ Tombol Visibilitas Model _(v3.5.6+)_
+## 👁️ Pengalih Visibilitas Model _(v3.5.6 +)_
 
-Daftar model pada halaman penyedia kini mencakup:
+Daftar model halaman penyedia sekarang mencakup:
 
-- **Bilah pencarian/filter waktu nyata** — Temukan model tertentu dengan cepat
-- **Tombol visibilitas per model** (ikon 👁) — Model tersembunyi ditampilkan dalam warna abu-abu dan dikecualikan dari katalog `/v1/models`
-- **Lencana jumlah aktif** (`N/M aktif`) — Menampilkan secara sekilas jumlah model yang diaktifkan dibandingkan jumlah keseluruhan
+- **Bilah search/filter waktu nyata** — Temukan model tertentu dengan cepat
+- **Pengalih visibilitas per model** (ikon 👁 ) — Model tersembunyi berwarna abu-abu dan dikecualikan dari katalog `/v1/models`
+- **Lencana penghitungan aktif** (`N/M active`) — Menampilkan sekilas berapa banyak model yang diaktifkan vs total
 
 ---
 
@@ -316,14 +304,14 @@ Bundel konfigurasi dibuat oleh `src/lib/sync/bundle.ts`. Konsumen membandingkan 
 
 ---
 
-## 🛡️ Pengambilan Data Keluar yang Aman & Perlindungan SSRF _(v3.6.6+)_
+## 🛡️ Pengambilan Keluar Aman & SSRF Guard _(v3.6.6 +)_
 
-Semua panggilan validasi penyedia dan penemuan model kini melalui perlindungan keluar dua lapis:
+Semua validasi penyedia dan panggilan penemuan model kini melalui pelindung keluar dua lapis:
 
-1. **Perlindungan URL** (`src/shared/network/outboundUrlGuard.ts`) — Memblokir rentang IP privat/loopback/link-local sebelum soket dibuka.
-2. **Pembungkus pengambilan aman** (`src/shared/network/safeOutboundFetch.ts`) — Menerapkan perlindungan URL, menormalisasi batas waktu, dan mencoba kembali kesalahan sementara dengan backoff eksponensial.
+1. **penjaga URL** (`src/shared/network/outboundUrlGuard.ts`) — Memeriksa nama host target atau IP literal seperti yang ditulis pertama kali; dalam mode publik saja, pembungkus pengambilan aman juga menyelesaikan nama dan menolak jawaban pribadi. Secara default, ini memblokir titik akhir metadata cloud — semua 169.254.0.0/16 ditambah nama host metadata yang diketahui; `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` juga memblokir host pribadi dan loopback; `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (atau warisan `OUTBOUND_SSRF_GUARD_ENABLED=false`) mematikan centang. Nilai yang disimpan dari tombol dasbor bendera lebih diutamakan daripada variabelnya, dan penyedia lokal bawaan melewati penjagaan selama validasi kunci. Lihat `docs/reference/ENVIRONMENT.md`.
+2. **Pembungkus pengambilan yang aman** (`src/shared/network/safeOutboundFetch.ts`) — Menerapkan penjaga URL, menormalkan batas waktu, dan mencoba ulang kesalahan sementara dengan backoff eksponensial.
 
-Pelanggaran perlindungan ditampilkan sebagai HTTP 422 (`URL_GUARD_BLOCKED`) dan ditulis ke log audit kepatuhan melalui `providerAudit.ts`.
+Pelanggaran penjagaan muncul sebagai `URL_GUARD_BLOCKED` — HTTP 503 melalui `getSafeOutboundFetchErrorStatus` (400 pada rute penemuan model) — dan blok SSRF asli selama validasi ditulis ke log audit sebagai peristiwa `provider.validation.ssrf_blocked`.
 
 ---
 

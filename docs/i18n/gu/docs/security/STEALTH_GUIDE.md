@@ -4,11 +4,9 @@
 
 ---
 
-> **સત્યનો સ્ત્રોત:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **છેલ્લે અપડેટ કરેલું:** 2026-09-02 — v3.8.51
-> **લક્ષિત વાચકો:** પ્રદાતા-વિશિષ્ટ સ્ટેલ્થ એકીકરણોની જાળવણી કરતા એન્જિનિયરો.
+> **સત્યનો સ્ત્રોત:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** પ્રેક્ષક:** પ્રદાતા-વિશિષ્ટ સ્ટીલ્થ એકીકરણ જાળવતા એન્જિનિયર્સ.
 
-OmniRoute એવા પ્રદાતાઓ સાથે એકીકૃત થાય છે, જેમની એજ સેવાઓ બિન-સત્તાવાર ક્લાયન્ટ્સની સક્રિય રીતે ફિંગરપ્રિન્ટિંગ કરે છે (TLS JA3/JA4, હેડરનો ક્રમ, JSON બૉડીનું સ્વરૂપ, ઇન્ટેગ્રિટી ટોકન્સ). આ પૃષ્ઠ OmniRoute દ્વારા ઉપલબ્ધ કરાવવામાં આવતી સ્ટેલ્થ સપાટીઓ અને તેમના અમલીકરણનાં સ્થાનોનું દસ્તાવેજીકરણ કરે છે.
+OmniRoute એવા પ્રદાતાઓ સાથે સંકલિત થાય છે જેમની ધાર સક્રિયપણે બિન-સત્તાવાર ક્લાયંટ ફિંગરપ્રિન્ટ કરે છે (TLS JA3/JA4, હેડર ઓર્ડરિંગ, JSON બોડી શેપ, અખંડિતતા ટોકન્સ). આ પૃષ્ઠ OmniRoute દ્વારા છતી કરવામાં આવતી સ્ટીલ્થ સપાટીઓ અને તે ક્યાં અમલમાં મૂકવામાં આવે છે તેનું દસ્તાવેજીકરણ કરે છે.
 
 ## કાનૂની અને નૈતિક સૂચના
 
@@ -77,103 +75,128 @@ OmniRoute એવા પ્રદાતાઓ સાથે એકીકૃત થ
 
 ---
 
-## Claude Code સ્ટેલ્થ બંડલ
+## Claude કોડ સ્ટીલ્થ બંડલ
 
-જ્યારે `cliCompatMode` ચાલુ હોય છે, ત્યારે OmniRoute બહાર જતી Claude વિનંતીઓને એવી રીતે પુનઃઆકાર આપે છે કે તેઓ `claude-cli` ટ્રાફિકથી અલગ ઓળખી ન શકાય. ત્રણ મોડ્યુલો સાથે મળીને કાર્ય કરે છે:
+જ્યારે `cliCompatMode` ચાલુ હોય, ત્યારે OmniRoute આઉટગોઇંગ Claude વિનંતીઓને ફરીથી આકાર આપે છે જેથી તેઓ `claude-cli` ટ્રાફિકથી અસ્પષ્ટ હોય. ત્રણ મોડ્યુલો સહયોગ કરે છે:
 
 ### `claudeCodeFingerprint.ts`
 
-બિલિંગ હેડરમાં સમાવિષ્ટ 3-અક્ષરનું `cc_version` ફિંગરપ્રિન્ટ ગણે છે:
+બિલિંગ હેડરમાં એમ્બેડ કરેલ 3-char `cc_version` ફિંગરપ્રિન્ટની ગણતરી કરે છે:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (હાર્ડકોડ કરેલું; સત્તાવાર ક્લાયન્ટ સાથે મેળ ખાય છે)
-- ઇનપુટ્સ: પ્રથમ વપરાશકર્તા સંદેશના ટેક્સ્ટમાં ઇન્ડેક્સ 4, 7, 20 પરનાં અક્ષરો + વર્ઝન સ્ટ્રિંગ
-- આઉટપુટ: 3-અક્ષરનો હેક્સ પ્રિફિક્સ
+- `FINGERPRINT_SALT = "59cf53e54c78"` (હાર્ડકોડેડ; સત્તાવાર ક્લાયંટ સાથે મેળ ખાય છે)
+- ઇનપુટ્સ: પ્રથમ વપરાશકર્તા સંદેશ ટેક્સ્ટ + વર્ઝન સ્ટ્રિંગના અનુક્રમણિકા 4, 7, 20 પર અક્ષરો
+- આઉટપુટ: 3-ચાર હેક્સ ઉપસર્ગ
 
 ### `claudeCodeCCH.ts` (ક્લાયન્ટ કન્ટેન્ટ હેશ)
 
-સત્તાવાર Claude Code CLI દ્વારા Bun/Zig મારફતે કરવામાં આવતી સર્વર-સાઇડ અખંડિતતા ચકાસણી. OmniRoute તેને `xxhash-wasm` વડે ફરી અમલમાં મૂકે છે:
+સર્વર-સાઇડ અખંડિતતા `xxhash-wasm` સાથે Bun/Zig. OmniRoute પુન: અમલીકરણ દ્વારા સત્તાવાર Claude કોડ CLI ગણતરીઓ તપાસો :
 
-1. બોડીને `cch=00000;` પ્લેસહોલ્ડર સાથે સિરિયલાઇઝ કરો
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. શૂન્ય વડે પેડ કરેલું 5-અક્ષરનું લોઅરકેસ હેક્સ
-4. `cch=00000;` ને ગણતરી કરેલા ટોકનથી બદલો
+1. `cch=00000;` પ્લેસહોલ્ડર સાથે બોડીને સીરીયલાઇઝ કરો
+2. બે સાદા-ટેક્સ્ટ રિપ્લેસમેન્ટ સાથે હેશ વ્યૂ બનાવો, આ ક્રમમાં (`hashView()`):
+   - `/"model":"[^"]*"/g` ની દરેક મેચ `"model":""` — બની જાય છે, મેચ પ્રથમ `"` પર અટકી જાય છે, તેથી એસ્કેપ્ડ ક્વોટ (`"model":"a\"b"`) સાથેની કિંમત ફક્ત તે ક્વોટ સુધી ખાલી કરવામાં આવે છે, જેમ ક્લાયંટ કરે છે
+   - `/"max_tokens":\d+,|,?"max_tokens":\d+/g` ની દરેક મેચ — માત્ર આંકડાકીય મૂલ્યો દૂર કરવામાં આવે છે, કોઈપણ ઊંડાઈએ
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. ઝીરો-પેડેડ 5-ચાર લોઅરકેસ હેક્સ
+5. `cch=00000;` ગણતરી કરેલ ટોકન સાથે બદલો
 
-અચળાંકો:
+સ્થિરાંકો:
 
-- સીડ: `0x6e52736ac806831e`
+- બીજ: `0x4d659218e32a3268` ( Claude કોડ 2.1.252 અને 2.1.322 ના લૂપબેક કેપ્ચર સાથે મેળ ખાય છે)
 - પેટર્ન: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-"સંવેદનશીલ" ક્લાયન્ટ નામોના પ્રથમ અક્ષર પછી Unicode **ઝીરો-વિડ્થ જોઇનર** (`U+200D`) દાખલ કરે છે, જેથી અપસ્ટ્રીમ ફિલ્ટરો તેમને grep ન કરી શકે. ડિફૉલ્ટ શબ્દસૂચિ:
+યુનિકોડ દાખલ કરે છે** શૂન્ય-પહોળાઈ જોડનાર** (`U+200D`) "સંવેદનશીલ" ક્લાયંટ નામોના પ્રથમ અક્ષર પછી જેથી અપસ્ટ્રીમ ફિલ્ટર્સ તેમને ગ્રિપ કરી શકતા નથી. મૂળભૂત શબ્દ સૂચિ:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-આના પર લાગુ પડે છે: `system` બ્લોક્સ, તમામ `messages[].content`, અને `tools[].description` / `tools[].function.description`. ઑપરેટર દ્વારા `setSensitiveWords()` મારફતે ઓવરરાઇડ કરી શકાય છે.
+આના પર લાગુ: `system` બ્લોક્સ, બધા `messages[].content`, અને `tools[].description` / `tools[].function.description`. `setSensitiveWords()` દ્વારા ઓપરેટર-ઓવરરીડેબલ.
 
-### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` પ્રોવાઇડર્સ
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` પ્રદાતાઓ
 
-ફક્ત "વાસ્તવિક Claude Code" ટ્રાફિક સ્વીકારતા તૃતીય-પક્ષીય Anthropic રિલે માટે:
+તૃતીય-પક્ષ Anthropic રિલે માટે કે જે ફક્ત "વાસ્તવિક Claude કોડ" ટ્રાફિકને સ્વીકારે છે:
 
 - `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- ડિફૉલ્ટ રૂપે `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- જ્યારે કોઈ CC Compatible અપસ્ટ્રીમને ખાસ કરીને રિડેક્ટ કરેલા થિંકિંગ સ્ટ્રીમ્સની જરૂર હોય, ત્યારે પ્રતિ-કનેક્શન "Enable redact-thinking beta" ટૉગલ `redact-thinking-2026-02-12` ઉમેરે છે
-- પ્રતિ-કનેક્શન "Enable summarized thinking display" ટૉગલ `providerSpecificData.requestDefaults.summarizeThinking` સંગ્રહે છે અને જે CC Compatible થિંકિંગ વિનંતીઓએ પહેલેથી ડિસ્પ્લે મોડ સેટ ન કર્યો હોય તેમાં `display: "summarized"` ઉમેરે છે
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x ફેમિલી)
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` મૂળભૂત રીતે
+- પ્રતિ-કનેક્શન "રીડેક્ટ-થિંકિંગ બીટાને સક્ષમ કરો" ટૉગલ `redact-thinking-2026-02-12` ઉમેરે છે જ્યારે CC સુસંગત અપસ્ટ્રીમને ખાસ કરીને રિડેક્ટેડ વિચાર પ્રવાહની જરૂર હોય છે
+- The per-connection "Enable summarized thinking display" toggle stores `providerSpecificData.requestDefaults.summarizeThinking` and adds `display: "summarized"` to CC Compatible thinking requests that did not already set a display mode
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x કુટુંબ)
 - ડિફૉલ્ટ પાથ: `/v1/messages?beta=true`
 
-એ જ બંડલમાંનાં સંબંધિત મોડ્યુલો:
+સમાન બંડલમાં સિસ્ટર મોડ્યુલો:
 
-- `claudeCodeConstraints.ts` — ટેમ્પરેચર + કૅશ-કંટ્રોલ નિયમો
-- `claudeCodeToolRemapper.ts` — ટૂલ-નામ રીમૅપિંગ
-- `claudeCodeExtraRemap.ts` — વધારાનું પેલોડ નોર્મલાઇઝેશન
+- `claudeCodeConstraints.ts` — તાપમાન + કેશ-નિયંત્રણ નિયમો
+- `claudeCodeToolRemapper.ts` — ટૂલ-નામ રિમેપિંગ
+- `claudeCodeExtraRemap.ts` — વધારાના પેલોડ નોર્મલાઇઝેશન
 
 ---
 
-## Antigravity સ્ટેલ્થ
+## Antigravity સ્ટીલ્થ
 
-Antigravity વિનંતીઓ કૉલરના ટેક્સ્ટને બાઇટ-દર-બાઇટ યથાવત્ રાખે છે. IDE ક્લાયન્ટનું અનુકરણ કરવા માટે OmniRoute પ્રોમ્પ્ટ્સમાં ઝીરો-વિડ્થ અક્ષરો દાખલ કરતું નથી કે ટૂલ્સનાં નામ બદલતું/ઉમેરતું નથી.
+Antigravity વિનંતીઓ કોલર ટેક્સ્ટ બાઇટ-ફોર-બાઇટ સાચવે છે. OmniRoute IDE ક્લાયંટનું અનુકરણ કરવા માટે પ્રોમ્પ્ટ અથવા rename/inject ટૂલ્સમાં શૂન્ય-પહોળાઈના અક્ષરો દાખલ કરતું નથી.
 
 ### `antigravityHeaderScrub.ts`
 
-ફૉરવર્ડ કરતાં પહેલાં Stainless SDK માર્કર્સ (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) દૂર કરે છે.
+ફોરવર્ડ કરતા પહેલા સ્ટેનલેસ SDK માર્કર્સ (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) સ્ટ્રીપ્સ કરો.
 
-### ⚠️ જોખમ: `ANTIGRAVITY_CREDITS=always` (એકાઉન્ટ પ્રતિબંધનું હૉટ સ્પૉટ)
+### ⚠️ જોખમ: `ANTIGRAVITY_CREDITS=always` (એકાઉન્ટ-બેન હોટ સ્પોટ)
 
-`ANTIGRAVITY_CREDITS=always` (`open-sse/executors/antigravity.ts` દ્વારા ઉપયોગમાં લેવાતું) Googleના ફ્રી-ટિયર ક્વોટાને વિનંતીઓ નિયંત્રિત કરવા દેવાને બદલે **દરેક** વિનંતીને Antigravity AI Credit Overages (ચૂકવેલ Google ક્રેડિટ્સ) મારફતે રૂટ કરે છે. આનું ફીચર તરીકે દસ્તાવેજીકરણ થયું છે, પરંતુ તે **અમને મળતા ToS ઉલ્લંઘનના અહેવાલોમાં સૌથી સામાન્ય કારણ છે** — `=always` સાથે થોડા કલાક ચલાવ્યા પછી અનેક Google Ultra એકાઉન્ટ્સને `403 / "service disabled for ToS violation" / insufficient_quota` સાથે પ્રતિબંધિત કરવામાં આવ્યા છે.
+`ANTIGRAVITY_CREDITS=always` ( `open-sse/executors/antigravity.ts` દ્વારા વપરાશ) માર્ગો** દરેક** Google ના ફ્રી-ટાયર ક્વોટા ગેટ વસ્તુઓ આપવાને બદલે Antigravity AI ક્રેડિટ ઓવરેજ (ચૂકવેલ Google ક્રેડિટ) દ્વારા વિનંતી કરો. આ એક લક્ષણ તરીકે દસ્તાવેજીકૃત થયેલ છે, પરંતુ તે છે** એક સૌથી સામાન્ય ToS-ઉલ્લંઘન રિપોર્ટ આપણે જોઈએ છીએ** — બહુવિધ Google અલ્ટ્રા એકાઉન્ટ્સ `=always` સાથે થોડા કલાકો સુધી ચાલ્યા પછી `403 / "service disabled for ToS violation" / insufficient_quota` સાથે પ્રતિબંધિત કરવામાં આવ્યા છે.
 
-અપસ્ટ્રીમ અમલીકરણ **Google તરફથી** થાય છે, તેને OmniRoute રોકી શકે તેમ નથી. env var નું નામ અને હાલનાં દસ્તાવેજો તેને વાપરવા માટે સલામત વિકલ્પ જેવું દર્શાવે છે; પરંતુ તે સલામત નથી.
+અપસ્ટ્રીમ અમલ ચાલુ છે**Google ની બાજુ** , કંઈપણ OmniRoute રોકી શકતું નથી. env var નામ અને હાલના દસ્તાવેજો તેને ફ્લિપ કરવા માટે સલામત નોબ જેવો અવાજ આપે છે; તે નથી.
 
-**ફક્ત ફ્રી-ટિયર વપરાશની સરખામણીએ આ વધુ આક્રમક રીતે દુરુપયોગ શોધ પ્રેરિત કરવાનાં કારણો:**
+**આ શા માટે દુરુપયોગ શોધને ફ્રી-ટાયર-ઓન્લી વપરાશ કરતાં વધુ આક્રમક રીતે દોરે છે:**
 
-- એક જ Google એકાઉન્ટ પર સતત સ્વચાલિત ખર્ચને ફ્રી-ટિયરમાં ક્વોટા સુધી પહોંચી અટકી જતી વિનંતીઓ કરતાં અલગ રીતે ફ્લૅગ કરવામાં આવે છે.
-- ક્રેડિટ ઓવરેજિસ પર કોઈ દર મર્યાદા નથી, તેથી ખોટી રીતે કૉન્ફિગર કરેલો ક્લાયન્ટ મિનિટોમાં કેટલાંક સો USD વાપરી શકે છે અને API-કીના પુનર્વેચાણ અથવા બૉટ ટ્રાફિક જેવો દેખાઈ શકે છે.
-- એક જ બાહ્ય IP પરથી સમાંતરે ઓવરેજ ક્રેડિટ્સ વાપરતા અનેક OmniRoute વપરાશકર્તાઓ આ સંકેતને વધુ મજબૂત બનાવે છે.
+- એક જ Google એકાઉન્ટ પર સતત સ્વચાલિત ખર્ચ ફ્રી-ટાયર હિટ્સ-ક્વોટા-અને-સ્ટોપ્સ કરતાં અલગ રીતે ફ્લેગ કરે છે.
+- ક્રેડિટ ઓવરએજની કોઈ દરની ટોચમર્યાદા હોતી નથી, તેથી ખોટી રીતે ગોઠવેલ ક્લાયંટ મિનિટોમાં કેટલાક સો USD દ્વારા બર્ન કરી શકે છે અને API-કી રિસેલ અથવા બોટ ટ્રાફિક જેવો દેખાય છે.
+- સમાન બાહ્ય IP માંથી સમાંતર ઓવરએજ ક્રેડિટ્સને ફટકારતા બહુવિધ OmniRoute વપરાશકર્તાઓ સિગ્નલને સંયોજન કરે છે.
 
-**ભલામણ કરેલ અભિગમ:**
+**ભલામણ કરેલ મુદ્રા:**
 
-1. ઑપરેટર ચૂકવેલ ક્રેડિટ અને એકાઉન્ટ પર કાર્યવાહી થવાનું જોખમ સ્પષ્ટપણે સ્વીકારે નહીં ત્યાં સુધી ડિફૉલ્ટ `ANTIGRAVITY_CREDITS=off` જ રાખો. `retry` પહેલાં સામાન્ય વિનંતી મોકલે છે અને પાત્ર ક્વોટા 429 પછી વધુમાં વધુ એકવાર ક્રેડિટ્સ ઉમેરે છે; `always` પ્રથમ વિનંતીમાં જ ક્રેડિટ્સ ઉમેરે છે.
-2. એક જ Antigravity એકાઉન્ટને તેની ક્ષમતા સુધી ભરવાને બદલે **Auto-Combo મારફતે પ્રોવાઇડર્સ વચ્ચે લોડ વહેંચો** (`model: "auto"` અથવા `kr/glm/etc`-combo).
-3. Antigravity પ્રોવાઇડરના સંપાદન પૃષ્ઠમાં **પ્રતિ-કનેક્શન RPM મર્યાદાઓ સેટ કરો** (Dashboard → Providers → Antigravity → connection → rate limit). સતત વપરાશ માટે 30–60 RPM એક વાજબી મહત્તમ મર્યાદા છે.
-4. **સ્થિર, ઑપરેટર-નિયંત્રિત અપસ્ટ્રીમ નેટવર્કિંગ વાપરો** અને એક જ એકાઉન્ટને અસંબંધિત વપરાશકર્તાઓ અથવા વર્કલોડ્સ વચ્ચે શેર કરવાનું ટાળો.
-5. **જો પ્રતિબંધિત થાઓ**: Google દ્વારા મોકલવામાં આવેલી ચોક્કસ `quota_exceeded` / `service disabled` પ્રતિસાદ બોડી સાથે `support.google.com` → "Restore Workspace/Account access" મારફતે અપીલ કરો. પુનઃસ્થાપનની ખાતરી નથી.
+1. ડિફૉલ્ટ `ANTIGRAVITY_CREDITS=off` રાખો જ્યાં સુધી ઑપરેટર સ્પષ્ટપણે પેઇડ-ક્રેડિટ અને એકાઉન્ટ-એન્ફોર્સમેન્ટ જોખમ સ્વીકારે નહીં. `retry` પહેલા સામાન્ય વિનંતિ મોકલે છે અને પાત્ર ક્વોટા 429 પછી વધુમાં વધુ એક જ વાર ક્રેડિટ દાખલ કરે છે; `always` પ્રથમ વિનંતી પર ક્રેડિટ દાખલ કરે છે.
+2. **ઓટો-કોમ્બો દ્વારા પ્રદાતાઓમાં લોડ ફેલાવો** એક Antigravity એકાઉન્ટને સંતૃપ્ત કરવાને બદલે (`model: "auto"` અથવા `kr/glm/etc` -combo)
+3. **પ્રતિ-કનેક્શન RPM મર્યાદા સેટ કરો** Antigravity પ્રદાતાના સંપાદન પૃષ્ઠમાં (ડેશબોર્ડ → પ્રદાતાઓ → Antigravity → કનેક્શન → દર મર્યાદા). 30–60 RPM એ સતત ઉપયોગ માટે સંરક્ષણક્ષમ ઉપલા બાઉન્ડ છે.
+4. **સ્થિર, ઓપરેટર-નિયંત્રિત અપસ્ટ્રીમ નેટવર્કિંગનો ઉપયોગ કરો** અને બિનસંબંધિત વપરાશકર્તાઓ અથવા વર્કલોડ પર એક એકાઉન્ટ શેર કરવાનું ટાળો.
+5. **જો પ્રતિબંધિત છે** : `support.google.com` → દ્વારા અપીલ " Workspace/Account ઍક્સેસ પુનઃસ્થાપિત કરો" ચોક્કસ `quota_exceeded` / `service disabled` પ્રતિસાદ બોડી Google મોકલવામાં આવે છે. પુનઃસંગ્રહની ખાતરી નથી.
 
-એન્વાયર્નમેન્ટ સંદર્ભ દરેક ક્રેડિટ મોડના એકાઉન્ટ અને ખર્ચ સંબંધિત અસરોનું દસ્તાવેજીકરણ કરે છે.
+પર્યાવરણ સંદર્ભ દરેક ક્રેડિટ મોડના એકાઉન્ટ અને ખર્ચની અસરોને દસ્તાવેજ કરે છે.
 
-ટચ પૉઇન્ટ્સ:
+#### સામાન્ય રીતે માત્ર `=always` જ નહીં : Antigravity OAuth રૂટીંગ
+
+સસ્પેન્શન ક્રેડિટ ઓવરેજ સુધી મર્યાદિત નથી. નવેમ્બર 2026 (#19223, #19266) ના અહેવાલો `antigravity` અને `agy` (Antigravity CLI) પ્રદાતાઓ દ્વારા રૂટ કરતી વખતે સસ્પેન્ડ કરાયેલા કેટલાંક Google એકાઉન્ટ્સનું વર્ણન કરે છે, આ સાથે:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+બંને પ્રદાતાઓ Antigravity ઉત્પાદન OAuth સત્ર સાથે પ્રમાણિત કરે છે, જે કિસ્સામાં ડેશબોર્ડની જોખમ સૂચના ("આ પ્રદાતા તમારા સત્તાવાર ઉત્પાદન session/OAuth નો ઉપયોગ કરે છે, જે proxy/router ઉપયોગ માટે અધિકૃત નથી") કનેક્શન ઉમેરતા પહેલા ચેતવણી આપે છે. ઉપરોક્ત ભલામણોમાંથી કોઈપણ તે ઉપયોગને અધિકૃત બનાવતી નથી; તેઓ માત્ર એક ખાતામાં કેટલો ટ્રાફિક વહન કરે છે તે ઘટાડે છે.
+
+**Gemini મોડલ્સ માટે અધિકૃત API ઇન્ટરફેસ.** Google તેના APIs દ્વારા Gemini ને પ્રોગ્રામેટિક એક્સેસ ઓફર કરે છે, જેને OmniRoute સામાન્ય API-કી પ્રદાતાઓ તરીકે સપોર્ટ કરે છે:
+
+| પ્રદાતા આઈડી | ડેશબોર્ડ નામ                | ઓળખપત્ર                                                                    |
+| ------------ | --------------------------- | -------------------------------------------------------------------------- |
+| `gemini`     | Gemini (Google AI સ્ટુડિયો) | Google AI સ્ટુડિયોમાંથીGemini API કી (મફત ટાયર ઉપલબ્ધ છે)                  |
+| `vertex`     | શિરોબિંદુ AI                | સર્વિસ એકાઉન્ટ JSON, OAuth એક્સેસ ટોકન અથવા Vertex Express API કી (Gemini) |
+
+આ પ્રદાતાઓ API એક્સેસ માટે ઓળખપત્ર Google મુદ્દાઓનો ઉપયોગ કરે છે, Antigravity ઉત્પાદન સત્રથી વિપરીત. તેઓ દરેક ઉપયોગને સુસંગત બનાવતા નથી અથવા અમલીકરણના જોખમને દૂર કરતા નથી: દરેક તેની પોતાની શરતો દ્વારા સંચાલિત થાય છે, જે ઓપરેટરે તેમની જમાવટ માટે તપાસવાની હોય છે. ઉદાહરણ તરીકે, [Gemini API વધારાની સેવાની શરતો](https://ai.google.dev/gemini-api/terms) જ્યારે API ક્લાયન્ટ્સ યુરોપિયન ઇકોનોમિક એરિયા, સ્વિટ્ઝર્લૅન્ડ અથવા યુનાઇટેડ કિંગડમમાં વપરાશકર્તાઓને ઉપલબ્ધ કરાવવામાં આવે ત્યારે જ ચૂકવેલ સેવાઓને મંજૂરી આપે છે અને અવેતન સેવાઓને મોકલવામાં આવેલી સામગ્રીનો ઉપયોગ Google ના ઉત્પાદનોને સુધારવા માટે થઈ શકે છે. Vertex AI તેના બદલે Google ક્લાઉડ શરતો હેઠળ આવે છે ( [સેવા વિશિષ્ટ શરતો](https://cloud.google.com/terms/service-terms) ). કિંમત નિર્ધારણ અને ક્વોટા Antigravity સબ્સ્ક્રિપ્શનને બદલે તે API શરતોને અનુસરે છે.
+
+ઉપર વર્ણવેલ Antigravity સસ્પેન્શનને ટાળવા માંગતા ઓપરેટરોએ `antigravity` / `agy` ને બદલે Gemini ટ્રાફિકને આમાંથી કોઈ એક પ્રદાતા દ્વારા રૂટ કરવો જોઈએ, તે તપાસ્યા પછી કે તેમનો ઉપયોગ પ્રદાતાની શરતોને અનુરૂપ છે.
+
+ટચ પોઈન્ટ:
 
 - `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` વાંચે છે
-- `src/lib/oauth/providers/antigravity.ts` — ક્રેડેન્શિયલ પ્લમ્બિંગ
-- મૂળ ઘટનાનો અહેવાલ: Discussion [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- `src/lib/oauth/providers/antigravity.ts` — ઓળખપત્ર પ્લમ્બિંગ
+- મૂળ ઘટના અહેવાલ: ચર્ચા [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
 ---
 

@@ -7,6 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  orphanCleanupFiles,
   categoryOf,
   evaluateDerivedPaths,
   globToRegExp,
@@ -14,6 +15,7 @@ import {
   main,
   normalizeFamily,
 } from "../../scripts/check/check-pr-derived-paths.mjs";
+import { syncLlmMirrors } from "../../scripts/i18n/sync-llm-mirrors.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -181,28 +183,32 @@ function gitIn(dir: string, ...args: string[]) {
   }).trim();
 }
 
+function initRepo(dir: string) {
+  gitIn(dir, "init", "-q", "-b", "base");
+  gitIn(dir, "config", "user.email", "test@example.invalid");
+  gitIn(dir, "config", "user.name", "test");
+  gitIn(dir, "config", "commit.gpgsign", "false");
+  fs.mkdirSync(path.join(dir, "config/quality/derived-paths"), { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, "config/quality/derived-paths/translation.json"),
+    JSON.stringify({
+      family: "translation",
+      writers: ["docs/i18n-*"],
+      categories: [{ id: "docs-i18n-mirrors", paths: ["docs/i18n/**"] }],
+    })
+  );
+  fs.writeFileSync(path.join(dir, "app.ts"), "1\n");
+  gitIn(dir, "add", "-A");
+  gitIn(dir, "commit", "-q", "-m", "base");
+  const baseSha = gitIn(dir, "rev-parse", "HEAD");
+  gitIn(dir, "checkout", "-q", "-b", "feat/x");
+  return baseSha;
+}
+
 function withRepo(fn: (dir: string, baseSha: string) => void) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "derived-paths-"));
   try {
-    gitIn(dir, "init", "-q", "-b", "base");
-    gitIn(dir, "config", "user.email", "test@example.invalid");
-    gitIn(dir, "config", "user.name", "test");
-    gitIn(dir, "config", "commit.gpgsign", "false");
-    fs.mkdirSync(path.join(dir, "config/quality/derived-paths"), { recursive: true });
-    fs.writeFileSync(
-      path.join(dir, "config/quality/derived-paths/translation.json"),
-      JSON.stringify({
-        family: "translation",
-        writers: ["docs/i18n-*"],
-        categories: [{ id: "docs-i18n-mirrors", paths: ["docs/i18n/**"] }],
-      })
-    );
-    fs.writeFileSync(path.join(dir, "app.ts"), "1\n");
-    gitIn(dir, "add", "-A");
-    gitIn(dir, "commit", "-q", "-m", "base");
-    const baseSha = gitIn(dir, "rev-parse", "HEAD");
-    gitIn(dir, "checkout", "-q", "-b", "feat/x");
-    fn(dir, baseSha);
+    fn(dir, initRepo(dir));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -247,6 +253,52 @@ test("main: pr mode fails a feature commit that edits a mirror; --warn reports a
     );
   });
 });
+
+const LLM_MIRROR = "docs/i18n/ko/llm.txt";
+const LLM_HEADER = "# OmniRoute (한국어)\n\nLanguage bar\n\n---\n\n";
+
+for (const { name, expected, edit } of [
+  { name: "accepts the copier output with the root change", expected: 0, edit: "none" },
+  { name: "rejects a mirror without a root change", expected: 1, edit: "root" },
+  { name: "rejects a hand-edited mirror body", expected: 1, edit: "body" },
+  { name: "rejects a hand-edited locale header", expected: 1, edit: "header" },
+  {
+    name: "rejects a changed translation alongside the copied mirror",
+    expected: 1,
+    edit: "translation",
+  },
+  { name: "checks committed mirrors even with a synced working copy", expected: 1, edit: "dirty" },
+]) {
+  test(`main: ${name}`, async (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "derived-llm-mirrors-"));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    initRepo(dir);
+    const write = (file: string, content: string) =>
+      fs.writeFileSync(path.join(dir, file), content);
+    fs.mkdirSync(path.join(dir, "docs/i18n/ko"), { recursive: true });
+    write("llm.txt", "# OmniRoute\n\nOld body\n");
+    write(LLM_MIRROR, `${LLM_HEADER}Old body\n`);
+    write("docs/i18n/ko/README.md", "Old translation\n");
+    gitIn(dir, "add", "-A");
+    gitIn(dir, "commit", "-qm", "base with mirrors");
+    const BASE_SHA = gitIn(dir, "rev-parse", "HEAD");
+
+    if (edit !== "root") write("llm.txt", "# OmniRoute\n\nNew body\n");
+    await syncLlmMirrors({ root: dir });
+    write("app.ts", "2\n");
+    if (["root", "body", "dirty"].includes(edit)) write(LLM_MIRROR, `${LLM_HEADER}Hand edit\n`);
+    if (edit === "header") write(LLM_MIRROR, "# Hand edit\n\n---\n\nNew body\n");
+    if (edit === "translation") write("docs/i18n/ko/README.md", "New translation\n");
+    gitIn(dir, "add", "-A");
+    gitIn(dir, "commit", "-qm", "feature change");
+    if (edit === "dirty") write(LLM_MIRROR, `${LLM_HEADER}New body\n`);
+
+    assert.equal(
+      quiet(() => main(["--mode=pr"], { CI: "true", BASE_SHA }, dir)),
+      expected
+    );
+  });
+}
 
 test("main: unresolved base is a SKIP, not a pass by accident of an empty diff", () => {
   withRepo((dir) => {
@@ -326,5 +378,179 @@ test("main: --warn in GitHub Actions also emits one ::warning annotation per vio
       console.log = log;
       console.error = error;
     }
+  });
+});
+
+// --- Orphan cleanup (2026-11-18, #20144) ------------------------------------------------------
+
+function withDocsRepo(fn: (dir: string, baseSha: string) => void) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "derived-orphans-"));
+  try {
+    gitIn(dir, "init", "-q", "-b", "base");
+    gitIn(dir, "config", "user.email", "test@example.invalid");
+    gitIn(dir, "config", "user.name", "test");
+    gitIn(dir, "config", "commit.gpgsign", "false");
+    fs.mkdirSync(path.join(dir, "config/quality/derived-paths"), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, "config/quality/derived-paths/translation.json"),
+      JSON.stringify({
+        family: "translation",
+        writers: ["docs/i18n-*"],
+        categories: [{ id: "docs-i18n-mirrors", paths: ["docs/i18n/**", ".i18n-state.json"] }],
+      })
+    );
+    for (const f of ["docs/plan.md", "docs/keep.md"]) {
+      fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+      fs.writeFileSync(path.join(dir, f), `${f}\n`);
+      for (const loc of ["ko", "fr"]) {
+        const m = path.join(dir, "docs/i18n", loc, f);
+        fs.mkdirSync(path.dirname(m), { recursive: true });
+        fs.writeFileSync(m, `${loc} ${f}\n`);
+      }
+    }
+    // A mirror whose source is already gone on the base (an orphan the base carries).
+    fs.mkdirSync(path.join(dir, "docs/i18n/ko/docs/old"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "docs/i18n/ko/docs/old/gone.md"), "ko gone\n");
+    // A second base orphan, upper case: code-unit order puts it before the lower-case names.
+    fs.writeFileSync(path.join(dir, "docs/i18n/ko/docs/Zeta.md"), "ko zeta\n");
+    const state = {
+      sources: {
+        "docs/plan.md": { source_hash: "p", locales: {} },
+        "docs/keep.md": { source_hash: "k", locales: {} },
+      },
+    };
+    fs.writeFileSync(path.join(dir, ".i18n-state.json"), JSON.stringify(state, null, 2) + "\n");
+    fs.writeFileSync(path.join(dir, "app.ts"), "1\n");
+    gitIn(dir, "add", "-A");
+    gitIn(dir, "commit", "-q", "-m", "base");
+    const baseSha = gitIn(dir, "rev-parse", "HEAD");
+    gitIn(dir, "checkout", "-q", "-b", "chore/repo-cleanup");
+    fn(dir, baseSha);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const dropPlanFromState = (dir: string, extra: Record<string, unknown> = {}) => {
+  const p = path.join(dir, ".i18n-state.json");
+  const state = JSON.parse(fs.readFileSync(p, "utf8"));
+  delete state.sources["docs/plan.md"];
+  Object.assign(state, extra);
+  fs.writeFileSync(p, JSON.stringify(state, null, 2) + "\n");
+};
+
+test("orphan cleanup: deleting a doc, its mirrors and its state entry next to code is allowed", () => {
+  withDocsRepo((dir, baseSha) => {
+    fs.writeFileSync(path.join(dir, "app.ts"), "2\n");
+    for (const f of ["docs/plan.md", "docs/i18n/ko/docs/plan.md", "docs/i18n/fr/docs/plan.md"])
+      fs.rmSync(path.join(dir, f));
+    fs.rmSync(path.join(dir, "docs/i18n/ko/docs/old/gone.md")); // already an orphan on the base
+    dropPlanFromState(dir);
+    gitIn(dir, "add", "-A");
+    gitIn(dir, "commit", "-q", "-m", "cleanup");
+    assert.equal(
+      quiet(() => main(["--mode=pr"], { CI: "1", BASE_SHA: baseSha }, dir)),
+      0
+    );
+  });
+});
+
+test("orphan cleanup: the --json report lists the exempt files in code-unit order", () => {
+  withDocsRepo((dir, baseSha) => {
+    fs.writeFileSync(path.join(dir, "app.ts"), "2\n");
+    for (const f of ["docs/plan.md", "docs/i18n/ko/docs/plan.md", "docs/i18n/fr/docs/plan.md"])
+      fs.rmSync(path.join(dir, f));
+    for (const f of ["docs/i18n/ko/docs/old/gone.md", "docs/i18n/ko/docs/Zeta.md"])
+      fs.rmSync(path.join(dir, f));
+    dropPlanFromState(dir);
+    gitIn(dir, "add", "-A");
+    gitIn(dir, "commit", "-q", "-m", "cleanup");
+
+    const chunks: string[] = [];
+    const write = process.stdout.write;
+    process.stdout.write = ((chunk: string | Uint8Array) => {
+      chunks.push(String(chunk));
+      return true;
+    }) as typeof process.stdout.write;
+    let code: number;
+    try {
+      code = main(["--mode=pr", "--json"], { CI: "1", BASE_SHA: baseSha }, dir);
+    } finally {
+      process.stdout.write = write;
+    }
+    assert.equal(code, 0);
+    const report = JSON.parse(chunks.join("")) as {
+      allowed: { family: string; files: string[] }[];
+    };
+    const orphans = report.allowed.find((entry) => entry.family === "orphan-cleanup");
+    assert.deepEqual(orphans?.files, [
+      ".i18n-state.json",
+      "docs/i18n/fr/docs/plan.md",
+      "docs/i18n/ko/docs/Zeta.md",
+      "docs/i18n/ko/docs/old/gone.md",
+      "docs/i18n/ko/docs/plan.md",
+    ]);
+  });
+});
+
+test("orphan cleanup: deleting a mirror whose source the PR keeps still fails", () => {
+  withDocsRepo((dir, baseSha) => {
+    fs.writeFileSync(path.join(dir, "app.ts"), "2\n");
+    fs.rmSync(path.join(dir, "docs/i18n/ko/docs/keep.md"));
+    gitIn(dir, "add", "-A");
+    gitIn(dir, "commit", "-q", "-m", "drop a live mirror");
+    assert.equal(
+      quiet(() => main(["--mode=pr"], { CI: "1", BASE_SHA: baseSha }, dir)),
+      1
+    );
+  });
+});
+
+test("orphan cleanup: a state edit beyond dropping entries of removed docs still fails", () => {
+  withDocsRepo((dir, baseSha) => {
+    fs.writeFileSync(path.join(dir, "app.ts"), "2\n");
+    for (const f of ["docs/plan.md", "docs/i18n/ko/docs/plan.md", "docs/i18n/fr/docs/plan.md"])
+      fs.rmSync(path.join(dir, f));
+    dropPlanFromState(dir, { version: 2 });
+    gitIn(dir, "add", "-A");
+    gitIn(dir, "commit", "-q", "-m", "cleanup plus a state change");
+    assert.equal(
+      quiet(() => main(["--mode=pr"], { CI: "1", BASE_SHA: baseSha }, dir)),
+      1
+    );
+  });
+});
+
+test("orphanCleanupFiles: pure rule", () => {
+  const head = new Set(["docs/keep.md", "docs/i18n/ko/docs/keep.md"]);
+  const base = JSON.stringify({ sources: { "docs/plan.md": {}, "docs/keep.md": { a: 1 } } });
+  const out = orphanCleanupFiles({
+    files: ["docs/i18n/ko/docs/plan.md", "docs/i18n/ko/docs/keep.md", ".i18n-state.json"],
+    existsAtHead: (p) => head.has(p),
+    readBase: (p) => (p === ".i18n-state.json" ? base : "mirror at base"),
+    readHead: () => JSON.stringify({ sources: { "docs/keep.md": { a: 1 } } }),
+  });
+  assert.deepEqual([...out].sort(), [".i18n-state.json", "docs/i18n/ko/docs/plan.md"]);
+  // a live mirror that is merely modified is never cleanup
+  assert.equal(out.has("docs/i18n/ko/docs/keep.md"), false);
+});
+
+test("orphan cleanup: deleting a mirror whose source still exists stays a violation", () => {
+  withDocsRepo((dir) => {
+    // docs/notes.md is not in .i18n-state.json, but it exists: its mirror is not an orphan.
+    fs.writeFileSync(path.join(dir, "docs/notes.md"), "notes\n");
+    fs.mkdirSync(path.join(dir, "docs/i18n/ko/docs"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "docs/i18n/ko/docs/notes.md"), "ko notes\n");
+    gitIn(dir, "add", "-A");
+    gitIn(dir, "commit", "-q", "-m", "untracked doc with one mirror on the base");
+    const base2 = gitIn(dir, "rev-parse", "HEAD");
+    fs.writeFileSync(path.join(dir, "app.ts"), "2\n");
+    fs.rmSync(path.join(dir, "docs/i18n/ko/docs/notes.md"));
+    gitIn(dir, "add", "-A");
+    gitIn(dir, "commit", "-q", "-m", "drop the mirror");
+    assert.equal(
+      quiet(() => main(["--mode=pr"], { CI: "1", BASE_SHA: base2 }, dir)),
+      1
+    );
   });
 });

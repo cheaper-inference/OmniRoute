@@ -25,7 +25,7 @@ export default definePlugin({
 });
 ```
 
-## Přehled API
+## API Reference
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
@@ -33,28 +33,28 @@ Tovární funkce, která vytvoří objekt Plugin s výchozími hodnotami.
 
 **Parametry:**
 
-- `name` (string, povinný) — Název pluginu ve formátu kebab-case
-- `priority` (number, volitelný, výchozí hodnota: 100) — Nižší hodnota se spustí jako první
-- `enabled` (boolean, volitelný, výchozí hodnota: true) — Má být při spuštění povolen?
-- `onRequest` (function, volitelný) — Spustí se před obslužnou rutinou chatu
-- `onResponse` (function, volitelný) — Spustí se po obslužné rutině chatu
-- `onError` (function, volitelný) — Spustí se při chybě obslužné rutiny
+- `name` (řetězec, povinné) — Název pluginu v kebab-case
+- `priority` (číslo, volitelné, výchozí: 100) — Lower běží jako první
+- `enabled` (logická, volitelné, výchozí: true) — Start povolen?
+- `onRequest` (funkce, volitelné) — Spustí se před obsluhou chatu
+- `onResponse` (funkce, volitelné) — Spustí po obsluze chatu
+- `onError` (funkce, volitelné) — Spustí se při chybě obsluhy
 
 ### `blockRequest(response?): BlockingHookResult`
 
-Zablokuje požadavek a volitelně vrátí vlastní odpověď.
+Zablokujte požadavek a případně vraťte vlastní odpověď.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-Upraví tělo požadavku předtím, než se dostane k poskytovateli.
+Upravte tělo požadavku, než se dostane k poskytovateli.
 
 ```ts
 onRequest: (ctx) => {
@@ -64,7 +64,7 @@ onRequest: (ctx) => {
 
 ### `addMetadata(metadata): PluginResult`
 
-Připojí metadata ke kontextu požadavku.
+Připojte metadata ke kontextu požadavku.
 
 ```ts
 onRequest: (ctx) => {
@@ -74,15 +74,18 @@ onRequest: (ctx) => {
 
 ## Kontext pluginu (`PluginContext`)
 
-| Pole        | Typ                       | Popis                             |
-| ----------- | ------------------------- | --------------------------------- |
-| `requestId` | `string`                  | Jedinečný identifikátor požadavku |
-| `model`     | `string`                  | Název požadovaného modelu         |
-| `provider`  | `string`                  | ID cílového poskytovatele         |
-| `body`      | `Record<string, unknown>` | Tělo požadavku                    |
-| `headers`   | `Record<string, string>`  | Hlavičky požadavku                |
-| `metadata`  | `Record<string, unknown>` | Měnitelná metadata                |
-| `timestamp` | `number`                  | Časové razítko požadavku          |
+| Pole         | Typ                       | Popis                             |
+| ------------ | ------------------------- | --------------------------------- |
+| `requestId`  | `string`                  | Jedinečný identifikátor požadavku |
+| `model`      | `string`                  | Požadovaný název modelu           |
+| `provider`   | `string`                  | Cílový poskytovatel ID            |
+| `body`       | `Record<string, unknown>` | Tělo žádosti                      |
+| `headers`    | `Record<string, string>`  | Záhlaví požadavku (viz poznámka)  |
+| `metadata`   | `Record<string, unknown>` | Proměnná metadata                 |
+| `timestamp`  | `number`                  | Požádat o časové razítko          |
+| `apiKeyInfo` | `object` (volitelné)      | metadata klíče API (viz poznámka) |
+
+Kontext nikdy nenese přihlašovací údaje klienta: záhlaví `authorization`, `x-api-key`, `proxy-authorization` a `cookie` jsou odstraněna (jakákoli velká a malá písmena) a `apiKeyInfo` uchovává metadata klíče (jako jsou `id`, `name` a `scopes`), ale ne hodnotu klíče ani jeho otisk (`redactPluginContext()` v `src/lib/plugins/hooks.ts`). To platí pro `onRequest`, `onResponse` a `onError`.
 
 ## Manifest (`plugin.json`)
 
@@ -138,19 +141,28 @@ Nebo jako jednoduché booleovské hodnoty (výchozí priorita je 100):
 }
 ```
 
-## Systém oprávnění
+## Systém povolení
 
-Pluginy běží v sandboxovaném kontextu virtuálního stroje. Přístup k externím prostředkům vyžaduje explicitní oprávnění:
+Ve výchozím nastavení jsou pluginy** není sandboxed** . Každý aktivní plugin běží jako samostatný, běžný podřízený proces Node.js (`loadPlugin()` v `src/lib/plugins/loader.ts`) pod stejným uživatelem operačního systému jako OmniRoute, bez kontextu VM a bez příznaků oprávnění Node.js. Kód pluginu může používat `node:fs`, `node:child_process`, `fetch` a každý jiný Node.js API: může číst a zapisovat jakýkoli soubor, který může uživatel OmniRoute (včetně datového adresáře), spouštět programy a dostat se do sítě.
 
-| Oprávnění    | Povoluje                                                     |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | Proxy `process.env` pouze pro čtení                          |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+`requires.permissions` manifestu přijímá `network`, `file-read`, `file-write`, `env` a `exec`. S výchozím nastavením má za běhu vliv pouze `env`.
 
-Bez příslušného oprávnění nejsou odpovídající globální objekty v sandboxu jednoduše dostupné.
+### Model povolení k přihlášení (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+Příznak funkce `PLUGIN_PERMISSION_MODEL_ENABLED` (kategorie `security`,** ve výchozím nastavení vypnuto** ) spouští každý proces zásuvného modulu s [modelem oprávnění Node.js](https://nodejs.org/api/permissions.html) (`--permission`, přijímá každý podporovaný řádek Node.js : 22.22 +, 24 a 26). Příznaky jsou sestaveny z manifestu pomocí `buildPermissionModelArgs()` v `src/lib/plugins/permissionModel.ts`. Příznak se čte, když je plugin aktivován, takže platí pro pluginy aktivované po změně; deaktivujte a aktivujte běžící plugin, abyste jej mohli použít.
+
+Datový adresář pluginu je `plugin-data/<plugin-name>` vedle kořenového adresáře pluginu (`~/.omniroute/plugin-data/<plugin-name>` ve výchozím nastavení, `getPluginDataDir()`). Se zapnutým příznakem je jeho cesta předána pluginu jako `PLUGIN_DATA_DIR`.
+
+| Povolení     | Vypnout příznak (výchozí)                                                                                                                                                                                              | Vlajka zapnutá                                                                                                                                                                                                                                             |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (žádný)      | Úplná oprávnění uživatele OmniRoute.                                                                                                                                                                                   | Soubor se čte pouze v adresáři pluginu. Žádné zápisy souborů, žádné podřízené procesy, žádná pracovní vlákna, žádné nativní doplňky, žádné WASI.                                                                                                           |
+| `env`        | Proces pluginu také přijímá `PORT`, `HOSTNAME`, `TZ` a `TMPDIR`. Bez něj přijímá pouze `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` a `PLUGIN_NAME` (plus `SystemRoot` a `windir` na Windows). | Stejně jako s vypnutou vlajkou.                                                                                                                                                                                                                            |
+| `file-read`  | Žádné (pouze prohlášení).                                                                                                                                                                                              | Datový adresář pluginu se také stane čitelným (pokud chybí), vytvoří se.                                                                                                                                                                                   |
+| `file-write` | Žádné (pouze prohlášení).                                                                                                                                                                                              | Datový adresář pluginu se stane čitelným a zapisovatelným (`--allow-fs-write`). Nic jiného není zapisovatelné.                                                                                                                                             |
+| `exec`       | Žádné (pouze prohlášení).                                                                                                                                                                                              | Podřízené procesy jsou povoleny (`--allow-child-process`). Node.js předává příznaky oprávnění podřízeným procesům Node.js prostřednictvím `NODE_OPTIONS`, ale jakýkoli jiný program běží bez omezení, takže `exec` účinně ruší limity souborového systému. |
+| `network`    | Žádné (pouze prohlášení).                                                                                                                                                                                              | Žádný. Model oprávnění Node.js neomezuje odchozí síťový přístup, takže `network` zůstává deklarací a není nikdy vynucováno.                                                                                                                                |
+
+Zapnutí příznaku přeruší zásuvné moduly, které čtou soubory mimo svůj vlastní adresář (například modul přeložený z nadřazeného `node_modules`), zapisují kamkoli kromě svého datového adresáře nebo vytvářejí procesy bez deklarace `exec`. I s příznakem na pluginu si zachovává přístup k síti a běží jako uživatel OmniRoute, takže instalujte pouze pluginy, jejichž zdroji důvěřujete.
 
 ## Schéma konfigurace
 
@@ -194,7 +206,7 @@ Hodnoty konfigurace jsou uloženy v databázi a dostupné prostřednictvím konf
 
 ## Příklady
 
-### Protokolování požadavků
+### Vyžádejte si Logger
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -207,7 +219,7 @@ export default definePlugin({
 });
 ```
 
-### Omezovač počtu požadavků
+### Omezovač rychlosti
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -218,9 +230,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // 1 minuta
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +246,7 @@ export default definePlugin({
 });
 ```
 
-### Transformace odpovědi
+### Transformátor odezvy
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

@@ -29,6 +29,8 @@ import {
   toString,
   clampCallId,
   imageUrlToText,
+  mergeResponsesReasoningEffort,
+  normalizeResponsesToolChoice,
   normalizeVerbosity,
   normalizeResponsesReasoningEffort,
 } from "./helpers.ts";
@@ -39,7 +41,7 @@ import {
 // summary (plus the encrypted-content include that actually streams it) so a
 // downstream chat client still sees a thinking stream instead of an empty
 // summary. Mirrors the Codex executor's `ensureCodexReasoningSummary`. An
-// explicit `reasoning` object from a Responses-shaped client is preserved as-is.
+// explicit `reasoning` object keeps its own summary settings.
 const DEFAULT_RESPONSES_REASONING_SUMMARY = "auto";
 const RESPONSES_REASONING_ENCRYPTED_CONTENT_INCLUDE = "reasoning.encrypted_content";
 
@@ -49,7 +51,7 @@ const RESPONSES_REASONING_ENCRYPTED_CONTENT_INCLUDE = "reasoning.encrypted_conte
 // include on this path. This compatibility policy makes no claim about the cause
 // or resolution of upstream safety rejections.
 const CODEX_MODEL_PATTERN =
-  /^(?:(?:codex|cx)\/)?(?:gpt-6(?:\.1)?-(?:astra|sol|luna)|gpt-5\.6-(?:sol|terra|luna))(?:-(?:none|low|medium|high|xhigh|max|ultra))?$/;
+  /^(?:(?:codex|cx)\/)?(?:gpt-6(?:\.1)?-(?:astra|sol|terra|luna)|gpt-5\.6-(?:sol|terra|luna))(?:-(?:none|low|medium|high|xhigh|max|ultra))?$/;
 function isCodexModel(model: unknown): boolean {
   if (typeof model !== "string") return false;
   return CODEX_MODEL_PATTERN.test(model.trim().toLowerCase());
@@ -166,9 +168,9 @@ function repairToolHistory(input: JsonRecord[]): JsonRecord[] {
   const knownCallIds = new Set(
     input.filter((item) => item.type === "function_call" && item.call_id).map((i) => i.call_id)
   );
+  // A blank call_id matches no call, so it is an orphan like any other unmatched id.
   const kept = input.filter(
-    (item) =>
-      item.type !== "function_call_output" || !item.call_id || knownCallIds.has(item.call_id)
+    (item) => item.type !== "function_call_output" || knownCallIds.has(item.call_id)
   );
   const pairedCallIds = new Set(
     kept
@@ -511,12 +513,13 @@ export function openaiToOpenAIResponsesRequest(
       const tool = toRecord(toolValue);
       if (tool.type === "function") {
         const fn = toRecord(tool.function);
-        const name = toString(fn.name);
+        const name = toString(fn.name).trim();
         return {
           type: "function",
           name,
           description: toString(fn.description),
-          parameters: fn.parameters,
+          // Responses requires `parameters`; Chat lets a zero-argument tool omit it.
+          parameters: fn.parameters ?? { type: "object", properties: {} },
           // Omitted strict is non-strict on Chat but strict-normalized on Responses.
           strict: chatStrictForResponses(fn),
           ...(credentialRecord._provider === "codex" && typeof fn.defer_loading === "boolean"
@@ -528,21 +531,8 @@ export function openaiToOpenAIResponsesRequest(
     });
   }
 
-  // Translate tool_choice: Chat {type,function:{name}} → Responses {type,name}
   if (root.tool_choice !== undefined) {
-    if (typeof root.tool_choice === "string") {
-      result.tool_choice = root.tool_choice;
-    } else if (typeof root.tool_choice === "object" && !Array.isArray(root.tool_choice)) {
-      const tc = toRecord(root.tool_choice);
-      if (tc.type === "function" && tc.function) {
-        const fn = toRecord(tc.function);
-        result.tool_choice = { type: "function", name: fn.name };
-      } else {
-        result.tool_choice = root.tool_choice;
-      }
-    } else {
-      result.tool_choice = root.tool_choice;
-    }
+    result.tool_choice = normalizeResponsesToolChoice(root.tool_choice);
   }
 
   // Pass through relevant fields
@@ -613,7 +603,11 @@ export function openaiToOpenAIResponsesRequest(
   }
   let defaultedReasoningSummary = false;
   if (root.reasoning !== undefined) {
-    result.reasoning = root.reasoning;
+    result.reasoning = mergeResponsesReasoningEffort(
+      root.reasoning,
+      root.reasoning_effort,
+      model ?? root.model
+    );
   } else if (root.reasoning_effort !== undefined) {
     const effort = normalizeResponsesReasoningEffort(root.reasoning_effort, model ?? root.model);
     if (effort && effort !== "none") {
