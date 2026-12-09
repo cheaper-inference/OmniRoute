@@ -9,6 +9,8 @@ import { buildConnectionConcurrencyFields } from "./connectionConcurrencyFields"
 type AdmissionOptions = {
   sessionKey?: string | null;
   forcedConnectionId?: string | null;
+  /** The forced id is a combo-expanded routing candidate, not an explicit pin. */
+  comboExpandedConnection?: boolean;
   lease?: unknown;
 };
 
@@ -17,7 +19,7 @@ export function needsFreshSessionAdmission(
   options: AdmissionOptions
 ): boolean {
   return (
-    !options.forcedConnectionId &&
+    (!options.forcedConnectionId || options.comboExpandedConnection === true) &&
     !options.lease &&
     connections.some((c) => (c.rateLimitOverrides?.newSessionMaxConcurrent ?? 0) > 0)
   );
@@ -30,7 +32,8 @@ export async function filterFreshSessionAdmission<T extends ProviderConnectionVi
   options: AdmissionOptions,
   ttlMs: number
 ): Promise<T[]> {
-  // Explicit targeting and managed leases retain their established ownership/claim semantics.
+  // Explicit targeting and managed leases retain their established ownership/claim semantics;
+  // an account a combo expanded to on its own is still a routing candidate.
   if (!needsFreshSessionAdmission(connections, options)) {
     return connections;
   }

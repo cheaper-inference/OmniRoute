@@ -50,6 +50,8 @@ export interface CredentialSelectionOptions {
   preferredConnectionIds?: string[] | null;
   /** The pin was chosen by the operator for this request (x-omniroute-connection), not derived by a combo. */
   explicitConnectionPin?: boolean;
+  /** forcedConnectionId came from a combo's per-account expansion: fresh-session admission applies. */
+  comboExpandedConnection?: boolean;
   excludeConnectionIds?: string[] | null;
   sessionKey?: string | null;
   sessionAffinityTtlMs?: number | null;

@@ -1147,6 +1147,7 @@ async function handleAdmittedChat(
       target?: {
         allowRateLimitedConnection?: boolean;
         connectionId?: string | null;
+        expandedConnection?: boolean;
         allowedConnectionIds?: string[] | null;
         executionKey?: string | null;
         providerId?: string | null;
@@ -1218,6 +1219,9 @@ async function handleAdmittedChat(
           preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
           ...(target?.allowRateLimitedConnection ? { allowRateLimitedConnections: true } : {}),
           ...(target?.connectionId ? { forcedConnectionId: target.connectionId } : {}),
+          ...(target?.connectionId && target.expandedConnection
+            ? { comboExpandedConnection: true }
+            : {}),
           ...(bypassProviderQuotaPolicy ? { bypassQuotaPolicy: true } : {}),
           ...(managedLease ? { lease: credentialLease(managedLease) } : {}),
         }
@@ -1276,6 +1280,7 @@ async function handleAdmittedChat(
         target?: {
           allowRateLimitedConnection?: boolean;
           connectionId?: string | null;
+          expandedConnection?: boolean;
           executionKey?: string | null;
           stepId?: string | null;
           allowedConnectionIds?: string[] | null;
@@ -1308,6 +1313,7 @@ async function handleAdmittedChat(
             ),
             isVirtualAutoCombo,
             forcedConnectionId: target?.connectionId ?? null,
+            comboExpandedConnection: target?.expandedConnection === true,
             allowedConnectionIds: target?.allowedConnectionIds ?? null,
             emptyTurnConnectionId: target?.emptyTurnConnectionId ?? null,
             comboStepId: target?.stepId || null,
@@ -1591,6 +1597,8 @@ async function handleSingleModelChat(
     sessionId?: string | null;
     sessionAffinityKey?: string | null;
     forcedConnectionId?: string | null;
+    /** forcedConnectionId came from a combo's per-account expansion, not an explicit pin. */
+    comboExpandedConnection?: boolean;
     allowedConnectionIds?: string[] | null;
     emptyTurnConnectionId?: string | null;
     comboStepId?: string | null;
@@ -2028,6 +2036,9 @@ async function handleSingleModelChat(
             preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
             reserveOAuthSession: true,
             ...(hasForcedConnection && !isCombo ? { explicitConnectionPin: true } : {}),
+            ...(hasForcedConnection && runtimeOptions.comboExpandedConnection === true
+              ? { comboExpandedConnection: true }
+              : {}),
             ...(agy.on ? { reserveAntigravityLease: true, routingRequestId: agy.requestId } : {}),
             ...(runtimeOptions.allowRateLimitedConnection
               ? { allowRateLimitedConnections: true }
