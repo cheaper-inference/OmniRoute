@@ -141,7 +141,7 @@ type ChatLog =
 export type ExecuteProviderRequestDeps = {
   cachePrincipalId?: string | null;
   orchestrationPricing: OrchestrationPricing;
-  getApiKeyCodexServiceTier: (credentials: unknown) => EffectiveServiceTier | null;
+  getApiKeyCodexServiceTier?: (credentials: unknown) => EffectiveServiceTier | null;
   agentGoalPolicy: AgentGoalPolicy;
   assertManagedLeaseFence: (attemptConnectionId: string | null | undefined) => void;
   buildUpstreamHeadersForExecute: (modelToCall: string) => Record<string, string>;
@@ -484,7 +484,9 @@ export async function executeProviderRequest(
                           model: modelToCall,
                           connectionId: attemptConnectionId,
                           providerSpecificData: execCreds?.providerSpecificData,
-                          apiKeyServiceTier: deps.getApiKeyCodexServiceTier(execCreds),
+                          apiKeyServiceTier: orchestrationTurn
+                            ? deps.getApiKeyCodexServiceTier?.(execCreds)
+                            : undefined,
                           body: bodyToSend,
                         },
                         deps.orchestrationPricing,
@@ -722,7 +724,9 @@ export async function executeProviderRequest(
                             model: modelToCall,
                             connectionId: attemptConnectionId,
                             providerSpecificData: execCreds?.providerSpecificData,
-                            apiKeyServiceTier: deps.getApiKeyCodexServiceTier(execCreds),
+                            apiKeyServiceTier: orchestrationTurn
+                              ? deps.getApiKeyCodexServiceTier?.(execCreds)
+                              : undefined,
                             body,
                           },
                           deps.orchestrationPricing,

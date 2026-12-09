@@ -47,6 +47,7 @@ import { hasActiveClaudeThinking } from "../../utils/thinkingBudget.ts";
 import { buildCacheUsageLogMeta } from "./cacheUsageMeta.ts";
 import { recordContextEditingTelemetryHook } from "./contextEditingTelemetry.ts";
 import { readCpaAuthIndex } from "./failureUsage.ts";
+import type { EffectiveServiceTier } from "./serviceTier.ts";
 import {
   emitFamilyFallbackFailureEvent,
   resolveFamilyFallbackBillingModel,
@@ -495,7 +496,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     }
     let cacheUsageLogMeta: ReturnType<typeof buildCacheUsageLogMeta>;
     let streamConnectionId = pendingConnId ?? connectionId;
-    const reportedServiceTier = resolveReportedServiceTier(streamResponseBody);
+    let reportedServiceTier: EffectiveServiceTier | null = null;
     try {
       cacheUsageLogMeta = buildCacheUsageLogMeta(
         streamUsage,
@@ -540,6 +541,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
           videoTranscriptSensitive: videoBridgeObserved,
         });
       }
+      reportedServiceTier = resolveReportedServiceTier(streamResponseBody);
       effectiveServiceTier = reportedServiceTier ?? effectiveServiceTier;
 
       // Context Editing telemetry (streaming): the reconstructed stream body now carries
