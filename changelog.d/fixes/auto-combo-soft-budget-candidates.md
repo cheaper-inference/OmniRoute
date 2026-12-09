@@ -1,0 +1,1 @@
+- **fix(routing):** Keep Auto Combo selection and retries within the configured soft budget, using the cheapest eligible models only when none fit.
