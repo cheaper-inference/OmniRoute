@@ -6,15 +6,24 @@
 
 Ushbu sahifada loyihaning lokal `.env` fayli bilan bogʻliq xatti-harakati hamda OmniRouteʼni ishlab chiqishda muhit fayllari va maxfiy maʼlumotlardan qanday foydalanish tushuntiriladi.
 
-## .env postinstall xatti-harakati
+## Hisob-kitobni sozlash
 
-Loyiha dasturchilarga qulaylik yaratish maqsadida `npm install` / `postinstall` jarayonida lokal `.env` faylini yaratishi mumkin. Bu fayl faqat lokal ishlab chiqish va sinov uchun moʻljallangan hamda hech qachon versiyalarni boshqarish tizimiga yuborilmasligi kerak.
+Ushbu buyruqlarni o'z qaramlik daraxti bilan kassada bajaring.
 
-Asosiy jihatlar:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- Repozitoriyning `.gitignore` fayli allaqachon `.env*` fayllarini eʼtiborsiz qoldiradi (`.gitignore` yozuviga qarang). Muayyan namuna faylini ataylab repozitoriyga yubormoqchi boʻlmasangiz va buning uchun hujjatlashtirilgan jarayonga ega boʻlmasangiz, ushbu qoidani olib tashlamang yoki oʻzgartirmang.
-- Agar haqiqiy maxfiy maʼlumot tasodifan repozitoriyga yuborilsa, hisob maʼlumotini darhol almashtiring/bekor qiling va uni repozitoriy tarixidan olib tashlang (masalan, `git filter-repo` yoki unga teng tiklash jarayonidan foydalanib). Yordam kerak boʻlsa, xavfsizlik boʻyicha masʼul shaxsga murojaat qiling.
-- CI va ishlab chiqarish muhiti uchun maxfiy maʼlumotlarni fayllarga yuborish oʻrniga CI maxfiy maʼlumotlari yoki maxfiy maʼlumotlar boshqaruvchisidan (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault va hokazo) foydalaning.
+O'rnatish skripti `root-dev` profilini tayyorlaydi, o'rnatilgan bog'liqliklarni tekshiradi, `.env.example` dan `.env` sinxronlashtiradi va Husky-ni o'rnatadi. Shablonga o'zgartirishlar kiritilgandan so'ng `npm run env:sync` qayta ishga tushiring. Mavjud qiymatlar saqlanib qoladi.
+
+CI `npm ci --ignore-scripts` bilan o'rnatiladi va Bun yoki OpenCode kerak bo'lgan ishlar uchun [ko'rib chiqilgan siyosatdan](../config/quality/npm-install-scripts.json) foydalanadi. U yangi o'rnatishlar va tiklangan bog'liqlik keshlari uchun mahalliy ish vaqti tekshiruvlarini amalga oshiradi va `.env` sinxronlashtiradi. Profil qaysi kancani tanlashini ko'rish uchun `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run` ishga tushiring.
+
+Asosiy fikrlar:
+
+- Repository `.gitignore` allaqachon `.env*` fayllarini e'tiborsiz qoldiradi ( `.gitignore` yozuviga qarang). Agar ataylab ma'lum bir misol faylini yaratmoqchi bo'lmasangiz va u uchun hujjatlashtirilgan jarayon bo'lmasa, bu qoidani olib tashlamang yoki o'zgartirmang.
+- Haqiqiy sir tasodifan repoga kiritilgan bo'lsa, darhol hisob ma'lumotlarini rotate/revoke va uni ombor tarixidan olib tashlang (masalan, `git filter-repo` yoki shunga o'xshash tuzatish ish oqimidan foydalanish). Agar sizga yordam kerak bo'lsa, security/contact egasi bilan bog'laning.
+- CI va ishlab chiqarish uchun fayllarga sirlarni berishdan ko'ra, CI sirlari yoki sirlar menejeridan (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault va boshqalar) foydalaning.
 
 ## Tavsiya etiladigan lokal ish jarayoni
 

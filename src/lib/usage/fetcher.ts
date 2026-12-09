@@ -6,6 +6,7 @@ import {
   getGitHubCopilotInternalUserHeaders,
   getKiroServiceHeaders,
 } from "@omniroute/open-sse/config/providerHeaderProfiles.ts";
+import { buildKiroIdentityHeaders } from "@omniroute/open-sse/shared/kiroIdentity.ts";
 import {
   applyAntigravityClientProfileHeaders,
   getAntigravityClientProfile,
@@ -173,13 +174,12 @@ async function probeAntigravityCreditBalance(
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       Authorization: `Bearer ${accessToken}`,
-      Accept: "text/event-stream",
     };
-    applyAntigravityClientProfileHeaders(
-      headers,
-      { connectionId: accountId, projectId, providerSpecificData },
-      body
-    );
+    applyAntigravityClientProfileHeaders(headers, {
+      connectionId: accountId,
+      projectId,
+      providerSpecificData,
+    });
 
     const res = await fetch(url, {
       method: "POST",
@@ -429,6 +429,7 @@ async function getKiroUsage(accessToken: string) {
       headers: {
         Authorization: `Bearer ${accessToken}`,
         ...getKiroServiceHeaders("application/json"),
+        ...buildKiroIdentityHeaders({ accessToken }),
       },
     });
 

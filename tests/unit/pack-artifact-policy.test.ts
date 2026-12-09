@@ -8,7 +8,9 @@ import {
   PACK_ARTIFACT_ALLOWED_EXACT_PATHS,
   PACK_ARTIFACT_ALLOWED_PATH_PREFIXES,
   PACK_ARTIFACT_REQUIRED_PATHS,
+  findDuplicatedLocaleCatalogChunks,
   findMissingArtifactPaths,
+  localeCatalogChunkLocale,
   findUnexpectedArtifactPaths,
   normalizeArtifactPath,
   parseJsonArrayOutput,
@@ -325,11 +327,16 @@ test("findMissingArtifactPaths flags missing root runtime files in the tarball",
     "bin/aliasResolver.mjs",
     "bin/aliasResolverHook.mjs",
     "bin/cli/data-dir.mjs",
+    "bin/cli/launch-env.mjs",
+    "bin/cli/npm-exec.mjs",
     "bin/cli/privateDataDir.mjs",
     "bin/cli/program.mjs",
+    "bin/cli/runtime/nativeDeps.mjs",
+    "bin/cli/runtime/sqliteRuntime.mjs",
     "bin/cli/utils/ensureAndroidCacheDir.mjs",
     "bin/cli/utils/formatCliError.mjs",
     "bin/cli/utils/parseEnvValue.mjs",
+    "bin/cli/utils/stdoutIsData.mjs",
     "bin/cli/utils/storageKeyProvision.mjs",
     "bin/cli/utils/untrustedCwdEnv.mjs",
     "bin/cli/utils/versionFastPath.mjs",
@@ -362,8 +369,10 @@ test("findMissingArtifactPaths flags missing root runtime files in the tarball",
     "dist/tls-options.mjs",
     "dist/webdav-handler.mjs",
     "scripts/build/colocateOptionals.mjs",
+    "scripts/build/fixPlaywrightAndroid.mjs",
     "scripts/build/native-binary-compat.mjs",
     "scripts/build/runtime-env.mjs",
+    "scripts/build/sqliteRebuildPlan.mjs",
     "scripts/build/wreqJsNative.mjs",
     "scripts/packs/optionalPackInstaller.mjs",
     "scripts/packs/optionalPackManifest.mjs",
@@ -385,4 +394,34 @@ test("every shipped @omniroute workspace package is covered by an artifact prefi
     (prefix) => !PACK_ARTIFACT_ALLOWED_PATH_PREFIXES.includes(prefix)
   );
   assert.deepEqual(uncovered, []);
+});
+
+// #20439: npm 3.8.54 carried every full locale catalog twice — once per Turbopack server
+// chunking context (pages under chunks/ssr/, the /authorize route handler under chunks/).
+test("findDuplicatedLocaleCatalogChunks flags a locale catalog bundled into two server chunks", () => {
+  const server = "dist/.build/next/server/chunks";
+  const npm3854 = [
+    `${server}/ssr/src_i18n_messages_my_json_[json]_cjs_1ap5wabmv6a_s._.js`,
+    `${server}/src_i18n_messages_my_json_[json]_cjs_0bhhk0zicqmb6._.js`,
+    `${server}/ssr/src_i18n_messages_pt-BR_json_[json]_cjs_0aaa._.js`,
+    `${server}/src_i18n_messages_pt-BR_json_[json]_cjs_0bbb._.js`,
+    `${server}/ssr/src_i18n_messages_zh-CN_json_[json]_cjs_0ccc._.js`,
+    // The import()-context map chunk is not a catalog.
+    `${server}/ssr/src_i18n_messages_05i1c2n_vi448._.js`,
+    `${server}/ssr/src_i18n_global-error-messages_my_json_0ddd._.js`,
+  ];
+  assert.equal(localeCatalogChunkLocale(npm3854[0]), "my");
+  assert.equal(localeCatalogChunkLocale(npm3854[3]), "pt-BR");
+  assert.equal(localeCatalogChunkLocale(npm3854[5]), null);
+  assert.equal(localeCatalogChunkLocale(npm3854[6]), null);
+  assert.deepEqual(findDuplicatedLocaleCatalogChunks(npm3854), [
+    `${server}/src_i18n_messages_my_json_[json]_cjs_0bhhk0zicqmb6._.js`,
+    `${server}/src_i18n_messages_pt-BR_json_[json]_cjs_0bbb._.js`,
+    `${server}/ssr/src_i18n_messages_my_json_[json]_cjs_1ap5wabmv6a_s._.js`,
+    `${server}/ssr/src_i18n_messages_pt-BR_json_[json]_cjs_0aaa._.js`,
+  ]);
+  assert.deepEqual(
+    findDuplicatedLocaleCatalogChunks(npm3854.filter((path) => path.includes("/ssr/"))),
+    []
+  );
 });

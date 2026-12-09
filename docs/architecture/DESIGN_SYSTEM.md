@@ -10,18 +10,16 @@ lastUpdated: 2026-11-03
 > `packages/ui-kit/UPSTREAM.md` and guarded by `npm run check:ui-kit-snapshot`). Light is the canonical
 > theme; the default preference is `system`. The default palette is the kit's **Editions** appearance
 > (warm paper neutrals and the copper accent `#e5ac82`, `packages/ui-kit/src/ci-editions.css`); Settings →
-> Appearance → Color palette offers **Classic**, the kit's base tokens with the lime accent. Switzer is
-> the single family for UI, display and code text (`--ci-font-ui`; `--ci-font-display` and
-> `--ci-font-mono` resolve to it), self-hosted by the kit itself (`packages/ui-kit/src/ci-fonts.css`,
-> imported by `ci-tokens.css`). Scripts Switzer lacks fall through glyph by glyph (`src/app/globals.css`):
-> Inter for Cyrillic, Greek and Vietnamese and, only under `html[dir="rtl"]`, Vazirmatn for Arabic script.
-> Every icon is a Lucide glyph.
+> Appearance → Color palette offers **Classic**, the kit's base tokens with the lime accent.
+> UI and display text use self-hosted Inter, including its Cyrillic, Greek and Vietnamese subsets.
+> The Arabic-script fallback is Vazirmatn under `html[dir="rtl"]` in `src/app/globals.css`.
+> Code uses the `--ci-font-code` monospace stack. Every icon is a Lucide glyph.
 
 ## 1. Where things live
 
-- **Kit.** `packages/ui-kit/src` is a byte-for-byte copy of the upstream `src/` at the commit pinned in
-  `packages/ui-kit/UPSTREAM.md` (which also records the license authorization); `PATCHES.md` lists local
-  patches (none). It is consumed as source, with no build: `next.config.mjs` transpiles it, and
+- **Kit.** `packages/ui-kit/src` is vendored from the commit pinned in `packages/ui-kit/UPSTREAM.md`,
+  which records the license authorization and the typography changes applied during sync.
+  The kit is consumed as source, with no build: `next.config.mjs` transpiles it, and
   `tsconfig.json` maps `@omniroute/ui-kit` → `packages/ui-kit/src` and `@omniroute/ui-kit/*` →
   `packages/ui-kit/src/*` (`vitest.config.ts` and `vitest.mcp.config.ts` carry the same alias). Import a
   kit component by its subpath (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), never
@@ -40,7 +38,10 @@ lastUpdated: 2026-11-03
   lime-800 in light and the lime accent in dark. Chart series use
   `--color-chart-1` … `--color-chart-8`, each with a text-safe `--color-chart-N-ink` and an opaque
   `--color-chart-N-subtle` chip tint, assigned in the kit series order (`ciChartSeriesOrder`).
-- **Themes.** `<html className="ci-theme">` (`src/app/layout.tsx`) opts the document into the kit theme.
+- **Themes.** `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) opts the document into
+  the kit theme and into the kit scrollbars (`--ci-scrollbar-*` tokens; `globals.css` has no scrollbar
+  rule of its own, and an element must not set `scrollbar-width` or `scrollbar-color`, which would drop
+  the kit styling in Chromium and Safari; `tests/unit/design-kit-bridge.test.ts` guards both).
   The preference is `light`, `dark` or `system` (`THEME_CONFIG.defaultTheme = "system"` in
   `src/shared/constants/appConfig.ts`; `system` follows `prefers-color-scheme`). `applyTheme()` in
   `src/store/themeStore.ts` (mirrored by `THEME_BOOT_SCRIPT`, inlined in `src/app/layout.tsx`, which runs
@@ -84,12 +85,13 @@ lastUpdated: 2026-11-03
   `--ci-color-accent-foreground` ink in dark), `danger` is `destructive`, and `warning` is the kit `warning`
   button. `Badge` status variants are kit tones, and `Select` with `<option>` children renders the kit
   `NativeSelect`.
-  Two adapters are imported by path, not from the index: `InteractiveTableRow`
-  (`src/shared/components/InteractiveTableRow.tsx`), a kit `TableRow` that takes `onActivate` and
-  `selected` and answers Tab, Enter and Space, and `CodePreview`
+  One adapter is imported by path, not from the index: `CodePreview`
   (`src/shared/components/CodePreview.tsx`), the kit code block with its copy labels translated.
+  A clickable table row has no adapter: it is the kit `TableRow` with `onActivate` and `selected`.
   `tests/unit/ui/adapters/*.test.tsx` pin each adapter.
-- **Shell.** `src/app/(dashboard)/layout.tsx` renders `DashboardLayout`, which renders
+- **Shell.** `src/app/(dashboard)/layout.tsx` renders `DashboardLayout`, which wraps the shell in
+  `KitLabelsProvider` (kit texts set once for every screen: the translated sentence that names a
+  table's persistent scrollbar) and renders
   `src/shared/components/layouts/DashboardShell.tsx`: the kit `SidebarProvider` / `Sidebar` /
   `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), with OmniRoute's navigation logic in
   `src/shared/components/Sidebar.tsx`. A "skip to content" link to `#main-content` is the first focusable
@@ -135,13 +137,25 @@ lastUpdated: 2026-11-03
 4. Tailwind utilities win over kit component classes (the kit declares
    `@layer theme, base, components, utilities` and its rules live in `components`) — use utilities for
    spacing and layout, not to re-color kit components. Typography is the exception:
-   `packages/ui-kit/src/ci-typography.css` is imported outside any layer, so its tag rules beat
+   `packages/ui-kit/src/ci-typography.css` is imported outside any layer, so its tag defaults beat
    utilities. Weight, `tracking-*` and `leading-*` classes have no effect on `h1`–`h6`, weight and
    `tracking-*` have none on table cells, and weight has none on buttons
    (`tests/unit/dead-typography-classes.test.ts` rejects them there); `font-mono` has no effect on
    `th`, `td`, `button`, `input` and `textarea`. Size, colour and `uppercase` utilities still apply.
+   The tag defaults have two exits, and neither makes a utility the way to set weight or tracking:
+   - An element that carries a kit type class is skipped by the tag defaults, so the class reads the
+     same on any tag. The role classes (`type-heading`, `type-body`, `type-reading`, `type-control`,
+     `type-data`, `type-caption`) are unlayered too, so utilities still lose next to them.
+     `ci-eyebrow` is a `components` rule: `<h3 className="ci-eyebrow">` now gets the eyebrow type,
+     and a utility on it does apply (the guard does not flag it), but prefer the eyebrow's own
+     `data-size` and `data-weight`. `ci-heading` is not an exit: the heading default still applies.
+   - `data-ci-type-roles="layered"` on a container moves the tag defaults of everything under it
+     into `@layer utilities.ci-type-roles`, below the host utilities. The dashboard does not set
+     it: setting it makes every weight, tracking and leading utility under it take effect at
+     once, so it needs this rule and the guard reviewed in the same change (the guard fails when
+     the attribute appears under `src/`).
 5. Headings: `.ci-heading` for page and section titles; `.ci-dashboard-display` only for large, sparse
-   display text such as the error-page status code. Both use Switzer.
+   display text such as the error-page status code. Both use Inter.
 6. `tests/unit/dashboard-kit-sweep.test.ts` guards the kit adoption: no Material ligature span under
    `src/app` or `src/shared/components`; in the dashboard tree (`src/app/(dashboard)` and
    `src/shared/components`) no raw `<select>`, `<textarea>` or `<table>` and no hand-rolled
@@ -161,11 +175,14 @@ lastUpdated: 2026-11-03
    (`tests/unit/color-alpha-concatenation.test.ts`).
 9. Tables: every kit `Table` passes `scrollLabel`, the name of its scroll region, and
    `scrollbarLabel` when it draws the persistent scrollbar
-   (`tests/unit/kit-tables-have-accessible-name.test.ts`). A clickable row is an
-   `InteractiveTableRow` with `onActivate`, never `<TableRow onClick>`
+   (`tests/unit/kit-tables-have-accessible-name.test.ts`). A clickable row is the kit
+   `<TableRow onActivate>` (tab stop, click, Enter and Space; a control inside the row, a portal
+   opened from it and a click that ends a text selection do not activate it), with `selected` for
+   the selected row, never a pointer-only `<TableRow onClick>`
    (`tests/unit/table-row-click-needs-keyboard.test.ts`). A table inside a card, or inside any
-   bordered box, drops its own frame with `containerClassName="rounded-none border-0"`
-   (`tests/unit/datatable-not-framed-inside-card.test.ts`).
+   bordered box, drops its own frame: `variant="plain"` on the kit `Table` or `DataTableShell`,
+   `framed={false}` on the `DataTable` adapter (`containerClassName="rounded-none border-0"` is the
+   older spelling, still accepted) (`tests/unit/datatable-not-framed-inside-card.test.ts`).
 10. A bar that shows an amount is the kit `Progress`, or carries `role="progressbar"` with a name and a
     value when the kit bar cannot draw it (`tests/unit/progress-bars-have-semantics.test.ts`). Menus,
     popovers and tooltips come from the kit (`Popover`, `SearchableSelect`, the `Tooltip` adapter), not
@@ -254,19 +271,16 @@ generator's output (job `test-unit`).
   `packages/ui-kit/src/ci-editions.css` (pinned against that file by
   `tests/unit/docs/readme-diagram-theme.test.ts`, which also checks WCAG AA for every text colour on every
   surface in both schemes; the one exception, light `warn`, is the kit warning darkened 10 % because the kit
-  value is 4.46:1 on the canvas) and defines the text roles on the kit's type scale (`ci-tokens.css`): Switzer at the kit's weights (400/500/600, display at 500) and tracking for
+  value is 4.46:1 on the canvas) and defines the text roles on the kit's type scale (`ci-tokens.css`). Inter uses the kit's weights (400/500/600, display at 500) and tracking for
   everything, except the code roles (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), which
   are IBM Plex Mono and are only for commands, URLs, identifiers and terminal screens.
   Light values sit on `:root`, dark values behind `prefers-color-scheme: dark`, inside the file, so each
   image follows the viewer's scheme on GitHub.
-- **Fonts.** GitHub Markdown carries no CSS and the camo proxy blocks every external fetch, so kit type has
-  to travel inside the file. `scripts/docs/readme-outline.mjs`, the last step of every generator, shapes the
-  Switzer roles with HarfBuzz and draws them as vector outlines (`<defs>` paths and `<use>`), with the arrows
-  and geometric symbols Switzer lacks drawn on its own metrics. Outlines, never an embedded font: Switzer's
-  licence (`packages/ui-kit/src/fonts/FFL.txt`) forbids subsetting and format conversion without written
-  consent and allows vector drawings, so do not reintroduce a Switzer `@font-face` or `data:` URI. The one
-  font left in a file is the OFL IBM Plex Mono subset for what stays real code text
-  (`scripts/docs/readme-fonts.mjs`), built from those characters; any glyph it cannot embed throws.
+- **Fonts.** GitHub's image proxy blocks external font requests. Each generator uses
+  `scripts/docs/readme-outline.mjs` to shape Inter with HarfBuzz and draw it as vector outlines
+  (`<defs>` paths and `<use>`). The renderer draws arrows and symbols missing from Inter's Latin
+  subset. Code stays as text using an embedded OFL IBM Plex Mono subset built from the diagram's
+  characters (`scripts/docs/readme-fonts.mjs`). The generator fails if it cannot embed a code glyph.
 - **Regenerate.** `npm run docs:readme-diagrams` rewrites all twelve in README order and prints one line per
   file with its size. A single generator also runs on its own (`node scripts/docs/gen-readme-<name>.mjs`;
   `free-tier-budget` needs `node --import tsx/esm` because its figures come from the live catalog loader in
@@ -290,7 +304,8 @@ generator's output (job `test-unit`).
 ## 7. Reference index
 
 - `src/app/globals.css` — token bridge, `.dark` overrides, OmniRoute `@layer components` extensions
-- `packages/ui-kit/UPSTREAM.md` — pinned upstream commit and license authorization; `packages/ui-kit/PATCHES.md`
+- `packages/ui-kit/UPSTREAM.md` — pinned upstream commit, license authorization and sync transformations
+- `packages/ui-kit/PATCHES.md` — exceptional local patches
 - `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`,
   `packages/ui-kit/src/keak-brand.tsx`
 - `src/shared/components/index.tsx` and the adapters next to it; `src/shared/components/layouts/DashboardShell.tsx`,

@@ -4,57 +4,34 @@
 
 ---
 
-> **Doğruluk kaynağı:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/` ve
-> `src/app/(dashboard)/dashboard/plugins/`
-> **Son güncelleme:** 2026-06-28 — v3.8.40
+> **Gerçeğin kaynağı:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/` ve `src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute, WordPress tarzı bir eklenti sistemiyle birlikte gelir. Eklentiler;
-her biri bir `plugin.json` manifesti ve bir giriş dosyası içeren, kendi kendine
-yeterli dizinlerdir. İstek işlem hattına (`onRequest` / `onResponse` / `onError`)
-ve yaşam döngüsü olaylarına (`onInstall` / `onActivate` / `onDeactivate` /
-`onUninstall`) bağlanırlar.
+OmniRoute WordPress tarzı bir eklenti sistemi sunar. Eklentiler, her biri bir `plugin.json` bildirimi ve istek hattına (`onRequest` / `onResponse` / `onError`) ve yaşam döngüsü olaylarına (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`) bağlanan bir — giriş dosyasına sahip bağımsız — dizinleridir.
 
-**Eklenti Pazarı**, bu sistemin üzerindeki keşif katmanıdır. Yüklenebilir
-eklentilerden oluşan, göz atılabilir bir katalog sunar. Katalog varsayılan olarak
-küçük, yerleşik bir başlangıç kayıt defteridir. Bir operatör, kataloğu özel bir
-uzak kayıt defteri URL'sine yönlendirebilir; bu durumda getirme işlemi, DNS
-çözümlemesi yapan bir SSRF korumasıyla güvence altına alınır (bkz.
-[Güvenlik](#security)).
+**Eklenti Pazarı** bu sistemin üstündeki keşif katmanıdır. Yüklenebilir eklentilerin göz atılabilir bir kataloğunu ortaya çıkarır. Varsayılan olarak katalog küçük bir yerleşik tohum kaydıdır; bir operatör onu özel bir uzak kayıt defteri URL yönlendirebilir; bu durumda getirme işlemi, DNS çözümleyici bir SSRF koruması tarafından sağlamlaştırılır (bkz. [Güvenlik](#security) ).
 
-Tüm eklenti rotaları **yalnızca loopback üzerinden erişilebilir** (Katman 1 —
-`LOCAL_ONLY`): Eklentiler alt süreçlerde kod yükleyip çalıştırdığından, kimlik
-doğrulamadan bağımsız olarak loopback dışındaki kaynaklardan bu rotalara
-erişilemez. Bkz.
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
+Her eklenti rotası** yalnızca geri döngü** (Kademe 1 — `LOCAL_ONLY`): eklentiler alt işlemlerde kod yükler ve yürütür, böylece kimlik doğrulamasından bağımsız olarak rotalara geridöngü olmayan bir kaynaktan erişilemez. Bkz. [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
-## Bileşenler Birlikte Nasıl Çalışır?
+## Together Nasıl Uyuyor?
 
 ```
-Kontrol Paneli (/dashboard/plugins)
-  ├─ "Yüklü" sekmesi       → GET /api/plugins            (listPlugins)
-  │                          POST /api/plugins/scan      (pluginManager.scan)
-  │                          POST /api/plugins/{name}/activate|deactivate
-  │                          DELETE /api/plugins/{name}   (kaldırma)
-  └─ "Pazar" sekmesi       → GET /api/plugins/marketplace
-                               → listMarketplacePlugins()
-                                 ├─ özel URL yok → yerleşik SEED_REGISTRY
-                                 └─ özel URL → isSafeMarketplaceUrl() SSRF koruması
-                                               → safeOutboundFetch(guard:"public-only")
+Dashboard (/dashboard/plugins)
+  ├─ "Installed" tab  → GET /api/plugins            (listPlugins)
+  │                     POST /api/plugins/scan      (pluginManager.scan)
+  │                     POST /api/plugins/{name}/activate|deactivate
+  │                     DELETE /api/plugins/{name}   (uninstall)
+  └─ "Marketplace" tab → GET /api/plugins/marketplace
+                          → listMarketplacePlugins()
+                            ├─ no custom URL → built-in SEED_REGISTRY
+                            └─ custom URL → isSafeMarketplaceUrl() SSRF guard
+                                          → safeOutboundFetch(guard:"public-only")
 ```
 
-- **Kayıt defteri katmanı** — `src/lib/plugins/marketplace.ts`: Kataloğu listeler
-  / katalogda arama yapar ve herhangi bir hata durumunda başlangıç kayıt
-  defterine geri döner.
-- **Yaşam döngüsü katmanı** — `src/lib/plugins/manager.ts` (`pluginManager`
-  singleton'ı): yükleme, yükseltme, etkinleştirme, devre dışı bırakma, kaldırma,
-  tarama ve başlangıçta yükleme.
-- **Manifest katmanı** — `src/lib/plugins/manifest.ts`: `plugin.json` için Zod
-  şeması + varsayılanlar.
-- **Tarayıcı** — `src/lib/plugins/scanner.ts`: Eklenti dizini altında diskteki
-  eklentileri keşfeder.
-- **Yükleyici** — `src/lib/plugins/loader.ts`: Her eklentiyi yalıtılmış bir alt
-  süreçte başlatır ve IPC üzerinden hook çağrılarına aracılık eder.
+- **Kayıt defteri katmanı** — `src/lib/plugins/marketplace.ts`: herhangi bir başarısızlık durumunda tohum kayıt defterine geri dönerek kataloğu listeler / arar.
+- **Yaşam döngüsü katmanı** — `src/lib/plugins/manager.ts` (`pluginManager` singleton): yükleme, yükseltme, etkinleştirme, devre dışı bırakma, kaldırma, tarama, başlatma yüklemesi.
+- **Bildirim katmanı** — `src/lib/plugins/manifest.ts`: Zod şeması + `plugin.json` için varsayılanlar.
+- **Tarayıcı** — `src/lib/plugins/scanner.ts`: diskteki eklenti dizini altındaki eklentileri keşfeder.
+- **Yükleyici** — `src/lib/plugins/loader.ts`: her eklentiyi ayrı bir Node.js alt sürecinde oluşturur ve aracılar çağrıları IPC üzerinden bağlar. Alt öğe bir korumalı alan değildir (aşağıdaki "Eklenti yürütme yalıtımı" konusuna bakın).
 
 ## Pazar Kataloğu
 
@@ -91,28 +68,25 @@ dışında bir durum döndürürse veya tanınmayan bir gövde döndürürse
 
 ## REST API
 
-Tüm uç noktalar yönetim kimlik doğrulaması (`requireManagementAuth`) gerektirir
-**ve** yalnızca geri döngü üzerinden erişilebilir — `/api/plugins` ve
-`/api/plugins/`, `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`)
-içinde listelenir.
+Tüm uç noktalar yönetim kimlik doğrulaması (`requireManagementAuth`) gerektirir** Ve** yalnızca geri döngüdür — `/api/plugins` ve `/api/plugins/`, `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) içinde listelenir.
 
-| Uç Nokta                         | Yöntem | Açıklama                                                        |
-| -------------------------------- | ------ | --------------------------------------------------------------- |
-| `/api/plugins`                   | GET    | Yüklü eklentileri listele (isteğe bağlı `?status=` filtresi)    |
-| `/api/plugins`                   | POST   | Mutlak bir yerel yoldan eklenti yükle                           |
-| `/api/plugins/scan`              | POST   | Eklenti dizinini tara ve yeni eklentileri kaydet                |
-| `/api/plugins/marketplace`       | GET    | Pazar yeri kataloğu girdilerini listele                         |
-| `/api/plugins/[name]`            | GET    | Yüklü eklentinin ayrıntılarını al                               |
-| `/api/plugins/[name]`            | DELETE | Bir eklentiyi kaldır                                            |
-| `/api/plugins/[name]/activate`   | POST   | Etkinleştir (yükle + kancaları kaydet)                          |
-| `/api/plugins/[name]/deactivate` | POST   | Devre dışı bırak (`onDeactivate` çağır, kancaların kaydını sil) |
-| `/api/plugins/[name]/config`     | GET    | Eklenti yapılandırmasını + yapılandırma şemasını al             |
-| `/api/plugins/[name]/config`     | PUT    | Eklenti yapılandırmasını güncelle (şemaya göre doğrulanır)      |
+| Uç nokta                           | Yöntem | Tanım                                                             |
+| ---------------------------------- | ------ | ----------------------------------------------------------------- |
+| `/api/plugins`                     | GET    | Yüklü eklentileri listeleyin (isteğe bağlı `?status=` filtresi)   |
+| `/api/plugins`                     | POST   | Eklenti kaynakları dizininden bir eklenti yükleyin                |
+| `/api/plugins/scan`                | POST   | Eklenti dizinini tarayın ve yeni eklentileri kaydedin             |
+| `/api/plugins/marketplace`         | GET    | Pazar yeri katalog girişlerini listeleyin                         |
+| `/api/plugins/marketplace/install` | POST   | Ada göre bir pazar yeri eklentisi yükleyin (+ sürümü)             |
+| `/api/plugins/[name]`              | GET    | Yüklü eklenti ayrıntılarını alın                                  |
+| `/api/plugins/[name]`              | DELETE | Bir eklentiyi kaldırma                                            |
+| `/api/plugins/[name]/activate`     | POST   | Etkinleştir ( + kayıt kancalarını yükle)                          |
+| `/api/plugins/[name]/deactivate`   | POST   | Devre dışı bırak ( `onDeactivate` ateşle, kancaların kaydını sil) |
+| `/api/plugins/[name]/config`       | GET    | Eklenti yapılandırma + yapılandırma şemasını alın                 |
+| `/api/plugins/[name]/config`       | PUT    | Eklenti yapılandırmasını güncelleyin (şemaya göre doğrulandı)     |
 
-`GET /api/plugins` uç noktasının `status` filtresi
-`installed` / `active` / `inactive` / `error` değerlerinden birini kabul eder. Geçersiz bir değer `400` döndürür.
+`GET /api/plugins` `status` filtresi `installed` / `active` / `inactive` / `error` birini kabul eder. Geçersiz bir değer `400` değerini döndürür.
 
-### Yüklü eklentileri listeleme
+### Yüklü eklentileri listele
 
 ```bash
 curl http://localhost:20128/api/plugins \
@@ -128,19 +102,53 @@ curl -X POST http://localhost:20128/api/plugins \
   -d '{ "path": "/absolute/path/to/my-plugin" }'
 ```
 
-`path` **mutlak** olmalı ve `..` geçiş segmentleri veya null baytları içermemelidir
-(Zod tarafından zorunlu tutulur). Kaynak dizin geçerli bir `plugin.json` içermeli
-(veya böyle bir dizinin üst dizini olmalıdır). Başarılı olduğunda yanıt, yüklenen
-eklenti satırıyla birlikte `201` olur.
+`path` bir olmalıdır** mutlak** bir dizinin yolu** eklenti kaynakları dizininin içinde** : `plugin-sources` eklenti kökünün yanında, yani varsayılan olarak `~/.omniroute/plugin-sources/` veya bu değişken ayarlandığında `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` ( `src/lib/plugins/installSource.ts` `getPluginSourcesDir()` ). Önce eklentiyi oraya kopyalayın veya klonlayın. Yol `..` veya bir boş bayt içerdiğinde, bu dizinin dışında yer aldığında, bir sembolik bağlantı aracılığıyla onun dışında çözümlendiğinde, hedefi onun dışında olan bir sembolik bağlantı içerdiğinde veya dizin mevcut olmadığında kurulum `400` ile reddedilir. Kaynak dizinin geçerli bir `plugin.json` içermesi (veya birinin ebeveyni olması) gerekir. Başarı durumunda yanıt, kurulu eklenti satırıyla birlikte `201` olur.
 
-### Pazar yerine göz atma
+Diğer eklenti yollarından farklı olarak bu, oturum açma devre dışı bırakıldığında bile (`requireLogin=false`) yönetim kimlik bilgilerini (bir kontrol paneli oturumu veya yönetim kapsamlı bir API anahtarı) gerektirir: kodun yüklenmesi hiçbir zaman anonim bir eylem değildir. Aynısı `POST /api/plugins/marketplace/install` (vücut `{ "name": "<plugin>" }`) için de geçerlidir.
+
+### Pazara göz atın
 
 ```bash
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
 
-### Eklenti yapılandırmasını güncelleme
+### İmzalı yükleme (etkinleştirme)
+
+`PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` özellik bayrağının arkasında (varsayılan olarak kapalıdır), `POST /api/plugins/marketplace/install` yalnızca** resmi imzalı indeks** . Bayrak kapalıyken aşağıdaki hiçbir şey geçerli değildir ve orijinal sözleşme (özel kayıt URL dahil) değişmemiştir.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+Bu modda `version` gereklidir. Adımların tamamı `src/lib/plugins/`:
+
+1. Dizini ve onun ayrılmış imzasını (`marketplace.ts`, `public-only` koruması, zaman aşımları ve boyut sınırlarıyla birlikte `safeOutboundFetch` aracılığıyla) getirin.
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`), Ed25519 imzasını kontrol eder.** tam bayt** Şu anda güvenilen herhangi bir anahtarla alınır ve ancak daha sonra bunları kapalı bir Zod şemasıyla ayrıştırır: HTTPS download URL, paket başına zorunlu SHA-256,+ sürümünün benzersiz adı ve geçerli saati içermesi gereken bir `issuedAt` / `expiresAt` penceresi.
+3. Doğrulanmış dizinde tam `name` + `version` arayın.
+4. Paketi indirin ve `verifyMarketplaceArchive()`, SHA-256 imzalı dizin listelerinin özetiyle karşılaştırır.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) aynı baytları özel bir hazırlama dizinine açar. Yalnızca normal dosya ve dizinleri yazar ve bağlantıları, mutlak veya `..` yollarını, ters eğik çizgileri, NUL baytlarını, yinelenen yolları, 2000'den fazla girişi ve 50'den fazla MiB paketini reddeder. Arşiv, kökte veya bir alt dizinde, `name` ve `version` imzalı girişe eşit olduğu tam olarak bir `plugin.json` tutmalıdır.
+6. Ancak bundan sonra çıkarılan dizinle birlikte `pluginManager.install()` çağrılır. Buna önceden yüklenmiş bir eklentinin yükseltme yolu da dahildir.
+
+Doğrulama adımındaki bir başarısızlık, yöneticiye ulaşılmadan önce bir `MarketplaceIntegrityError` yükseltir, böylece yüklü eklenti ve onun kayıtlı sürümü olduğu gibi kalır. `pluginManager.install()` tarafından oluşturulan bir hata, yöneticinin mevcut davranışını takip eder ve eklentinin kayıtlı kalmasına neden olabilir. Doğrulama hatasına verilen yanıt, `error.reason` başarısız adımı içeren sabit bir mesajdır (`400` doğrulama hatası, `404` bilinmeyen ad + sürümü, `502` dizini veya pakete ulaşılamıyor, `503` yapılandırılmamış); yukarı akış ana bilgisayarları, yolları ve yığın izleri hiçbir zaman döndürülmez.** İmzalı modun başarısız olması imzasız yüklemeyi asla etkinleştirmez** : bu mod `pluginMarketplaceUrl` ayarını hiç okumaz.
+
+#### Bayrağı açmadan önce sahibin sağladığı şeyler
+
+Güven çapası `src/lib/plugins/marketplaceIntegrity.ts` `OFFICIAL_MARKETPLACE_TRUST`. Gönderiliyor** boş** :
+
+- `keys`: resmi Ed25519 genel anahtarları, base64 SPKI-DER veya PEM. Bir döndürme için yeni anahtarı ekleyin ve eskisine örtüşme penceresi için bir `notAfter` verin; kullanımdan kaldırılmış ve hatalı biçimlendirilmiş anahtarlar atlanır. Depoya yalnızca ortak anahtarlar aittir.
+- `indexUrl` ve `signatureUrl`: JSON dizininin ve onun ayrılmış imzasının HTTPS URLs (tam dizin baytları üzerinden base64 Ed25519).
+
+Bunlardan herhangi biri boş olsa da, bayrağın etkinleştirilmesi her kurulumun `503` ("yapılandırılmadı") ile başarısız olmasına neden olur: bayrak herhangi bir şeyi atlamak için kullanılamaz.
+
+#### Özel kayıtlar (gelecekteki adım)
+
+İmzalı doğrulama yalnızca resmi dizini kapsar. Operatör tarafından seçilen bir anahtarla imzalanan özel bir kayıt defteri, daha sonraki ayrı bir adımdır: yükleme isteğinin açık bir alanı tarafından seçilen ikinci bir `MarketplaceTrustSource` (dizin URL, imza URL, anahtarlar) ekleyecektir. Uzatma noktası `marketplaceIntegrity.ts` belgelenmiştir; uygulanmaz ve `pluginMarketplaceUrl` ayarı hiçbir zaman bir güven kaynağı olarak değerlendirilmez.
+
+### Eklenti yapılandırmasını güncelleyin
 
 ```bash
 curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
@@ -149,10 +157,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config`, sağlanan her değeri eklentinin `configSchema` şemasına göre
-(bildirimde tanımlanır) doğrular: `number` alanları `min`/`max` sınırlarına uyar,
-`select` alanları ise tanımlanan `enum` ile eşleşmelidir. Şemada bulunmayan
-anahtarlara izin verilir.
+`PUT .../config` gövdeyi eklentinin `configSchema` (manifest'te bildirilen) karşı `src/lib/plugins/manifest.ts` `validatePluginConfig()` ile doğrular: her anahtar şemada bildirilmeli, değerler bildirilen türle eşleşmeli, `number` alanları `min`/`max` onurlandırmalı ve `select` alanları bildirilen `enum` eşleşmelidir. Herhangi bir ihlal `400` değerini döndürür ve hiçbir şey saklanmaz. `configSchema` olmadığını bildiren bir eklentinin yapılandırılabilir anahtarı yoktur, bu nedenle istek `400` ile reddedilir ("Eklenti herhangi bir yapılandırılabilir anahtar bildirmez").
 
 ## Yapılandırma
 
@@ -214,90 +219,58 @@ Kontrol panelindeki "Pazar Yeri" sekmesi bu URL için bir alan sunar (değer
 
 ## Güvenlik
 
-### Rota katmanı — yalnızca geri döngü
+### Yalnızca katman — geridöngüsünü yönlendir
 
-Eklentiler, oluşturulan alt süreçlerde kod çalıştırdığından `/api/plugins`
-yüzeyinin tamamı `LOCAL_ONLY` (Katman 1) olarak sınıflandırılır. Geri döngü
-zorlaması, herhangi bir kimlik doğrulama kontrolünden **önce** koşulsuz olarak
-çalışır; böylece bir tünel üzerinden makineye ulaşan sızdırılmış bir yönetim
-belirteci bile bir eklentiyi yükleyemez, etkinleştiremez veya kaldıramaz.
-Bkz. [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) ve
-Kesin Kurallar #15 / #17.
+Eklentiler, oluşturulan alt işlemlerde kod yürütür, böylece `/api/plugins` yüzeyinin tamamı `LOCAL_ONLY` (Kademe 1) olarak sınıflandırılır. Geri döngü uygulaması koşulsuz olarak çalışır** önce** herhangi bir kimlik doğrulama kontrolü olduğundan, bir tünel üzerinden kutuya ulaşan sızdırılmış bir yönetim belirteci yine de bir eklentiyi yükleyemez, etkinleştiremez veya kaldıramaz. Bkz. [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) ve Katı Kurallar #15 / #17.
 
 ### Pazar yeri kayıt defteri SSRF koruması
 
-Özel bir kayıt defteri URL'si, saldırgan tarafından etkilenebilen bir
-yapılandırmadır; bu nedenle `listMarketplacePlugins()`, URL'yi getirmeden önce
-iki katmandan geçirir:
+Özel kayıt defteri URL saldırganların etkileyebileceği bir yapılandırmadır; dolayısıyla onu getirmeden önce `listMarketplacePlugins()` onu iki katmandan geçirir:
 
 1. **`isSafeMarketplaceUrl(url)`** (`src/lib/plugins/marketplace.ts`):
    - `http:` / `https:` olmayan her şeyi reddeder.
-   - Değişmez özel/geri döngü/bağlantı-yerel/ULA ana makinelerini (IPv4 ile
-     eşlenmiş olanlar dahil IPv4 **ve** IPv6), standart `isPrivateHost`
-     (`src/shared/network/outboundUrlGuard.ts`) aracılığıyla reddeder.
-   - **Hem** `A` hem de `AAAA` kayıtlarını çözümler ve çözümlenen adreslerden
-     **herhangi biri** özelse reddeder; böylece genel ana makine adı → özel IP
-     atlatmasını engeller.
-   - **Güvenli biçimde başarısız olur**: DNS çözümleme hatası URL'nin
-     reddedilmesine neden olur.
-2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`**
-   (`src/shared/network/safeOutboundFetch.ts`): getirme sırasında yalnızca
-   genel URL korumasını yeniden uygular ve **yönlendirmeleri engeller** (genel →
-   özel `30x` geçişine izin vermez).
+   - Gerçek private/loopback/link-local/ULA ana bilgisayarlarını (IPv4 reddeder** Ve** IPv6, IPv4-mapped dahil) kanonik `isPrivateHost` (`src/shared/network/outboundUrlGuard.ts`) aracılığıyla.
+   - Çözer** ikisi birden** `A` ve `AAAA` kaydeder ve eğer reddeder** herhangi** çözümlenen adres, genel ana bilgisayar adı → özel IP bypass'ını kapatan özel —.
+   - **Başarısız kapatıldı** : DNS çözümleme hatası URL reddeder.
+2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`** (`src/shared/network/safeOutboundFetch.ts`): getirme sırasında yalnızca herkese açık URL korumasını yeniden uygular ve** yönlendirmeleri engeller** (genel → özel `30x` pivotu yok).
 
-Herhangi bir katmanda başarısız olan bir URL, isteği iptal etmez; pazar yeri
-sessizce yerleşik başlangıç kayıt defterine geri döner ve bir uyarı kaydeder.
+Her iki katmanda da başarısız olan bir URL — isteğini iptal etmez, pazar yeri sessizce yerleşik tohum kaydına geri döner ve bir uyarıyı günlüğe kaydeder.
 
-> Bu koruma, özellikle A + AAAA kayıtlarını çözümlemek ve yalnızca IPv4
-> denetimi yerine standart `isPrivateHost` işlevini kullanmak amacıyla PR #3774
-> kapsamında güçlendirilmiştir.
+> Bu koruma, özellikle A + AAAA çözümlemek ve IPv4-only kontrolü yerine standart `isPrivateHost` kullanmak için PR #3774 güçlendirilmiştir.
 
-### Eklenti yürütme yalıtımı
+### Eklenti yürütme izolasyonu
 
-- **Süreç yalıtımı** — `loadPlugin()` (`src/lib/plugins/loader.ts`), her
-  eklentiyi ayrı bir Node.js alt sürecinde başlatır ve IPC üzerinden iletişim
-  kurar. Kanca çağrılarında `SIGTERM` → `SIGKILL` yükseltmeli bir zaman aşımı
-  bulunur.
-- **Ortam değişkeni izin listesi** — alt süreç yalnızca izin listesindeki ortam
-  değişkenlerini alır; daha geniş kapsamlı küme yalnızca manifest `env` iznini
-  istediğinde verilir.
-- **Yol sınırlandırması** — yükleme/yükseltme/kaldırma işlemleri, herhangi bir
-  kopyalama veya özyinelemeli silme işleminden önce eklenti dizininin ve
-  `manifest.main` yolunun yönetilen eklenti kökü **içinde** çözümlendiğini
-  doğrular (değiştirilmiş DB yollarına ve `manifest.main` içindeki `../`
-  geçişlerine karşı koruma sağlar). Etkinleştirme, sembolik bağlantıları
-  `realpath` aracılığıyla çözümler ve eklenti dizininin dışına çıkan bir giriş
-  noktasını yüklemeyi reddeder.
-- **İsteğe bağlı bütünlük sabitlemesi** — bir manifest, `integrity`
-  (`sha256-<base64>`, SRI biçimi) alanı bildirebilir. Bu alan mevcut olduğunda
-  yükleyici, yükleme sırasında giriş dosyasının özetini doğrular ve eşleşmeme
-  durumunda etkinleştirmeyi reddeder. Bu, isteğe bağlı bir kurcalama algılama
-  mekanizmasıdır; bir güvenlik sınırı **değildir**. Gerçek sınırlar, yalnızca
-  geri döngü yönlendirmesi ve izin modelidir.
+> **Eklentiler varsayılan olarak korumalı alana alınmaz.** Çocuk, OmniRoute kullanıcısı olarak çalışan, VM bağlamı ve Node.js izin işaretleri olmayan sıradan bir Node.js işlemidir; dolayısıyla eklenti kodu, kullanıcının yapabileceği herhangi bir dosyayı okuyabilir ve yazabilir, programları çalıştırabilir ve ağa erişebilir. `requires.permissions` yalnızca çocuğun hangi ortam değişkenlerini alacağına karar verir; diğer izinler uygulanmaz. Katılma `PLUGIN_PERMISSION_MODEL_ENABLED` özellik bayrağı (varsayılan olarak kapalı), Node.js kısıtlayamadığı `network` hariç (bkz. [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) ), bu izinlerden oluşturulan Node.js izin modeli altında her eklentiyi çalıştırır. Yalnızca güvendiğiniz eklentileri yükleyin. Aşağıdaki süreç sınırında çökmeler ve takılmalar var; bir güvenlik sınırı değildir.
+
+- **Süreç izolasyonu** — `loadPlugin()` (`src/lib/plugins/loader.ts`), her eklentiyi ayrı bir Node.js alt sürecinde oluşturur ve IPC üzerinden iletişim kurar. Kanca çağrılarının `SIGTERM` → `SIGKILL` yükseltme ile zaman aşımı vardır.
+- **Zarf izin verilenler listesi** — çocuk yalnızca izin verilenler listesine eklenen ortam değişkenleri kümesini alır; daha geniş küme yalnızca manifest `env` izni istediğinde verilir.
+- **Kaynak korumasını yükleyin** — `POST /api/plugins` yalnızca eklenti kaynakları dizininden okur (bkz. "Yerel yoldan yükleme"): yol, `realpath` ile kurallı hale getirilir, kesinlikle bu dizinin içinde kalmalıdır ve kendisinden kaçan bir sembolik bağlantı taşıyan kaynak ağacı, herhangi bir şey kopyalanmadan önce reddedilir.
+- **Yol sınırlaması** — install/upgrade/uninstall eklenti dizininin ve `manifest.main` çözümlendiğini iddia ediyor** içinde** herhangi bir kopyalama veya yinelemeli silme işleminden önce yönetilen eklenti kökü (kurcalanmış DB yollarına ve `manifest.main` içindeki `../` geçişine karşı koruma sağlar). Etkinleştirme, sembolik bağlantıları `realpath` aracılığıyla çözer ve eklenti dizininden kaçan bir giriş noktasının yüklenmesini reddeder.
+- **İsteğe bağlı bütünlük pimi** — bir bildirim, bir `integrity` (`sha256-<base64>`, SRI formatı) alanı bildirebilir. Yükleyici, mevcut olduğunda yükleme sırasında giriş dosyası karmasını doğrular ve uyumsuzluk durumunda etkinleştirmeyi reddeder. İsteğe bağlı kurcalama algılamadır,** Olumsuz** bir güvenlik sınırı: yüklü bir eklentinin yapabileceklerini sınırlamaz.
+- **Kancalarda istemci kimlik bilgileri yok** — `onRequest`, `onResponse` ve `onError` iletilen bağlamda `authorization`, `x-api-key`, `proxy-authorization` ve `cookie` başlıkları kaldırılmıştır ve API anahtar kaydı hiçbir anahtar değeri taşımamaktadır ( `src/lib/plugins/hooks.ts` `redactPluginContext()` ).
 
 ## Manifest (`plugin.json`)
 
-`PluginManifestSchema` (`src/lib/plugins/manifest.ts`) tarafından doğrulanır:
+`PluginManifestSchema` (`src/lib/plugins/manifest.ts`) tarafından doğrulandı:
 
-| Alan               | Tür       | Notlar                                                                |
-| ------------------ | --------- | --------------------------------------------------------------------- |
-| `name`             | string    | Zorunlu; kebab-case (`^[a-z0-9-]+$`), 1–100 karakter                  |
-| `version`          | string    | Zorunlu; semver (`MAJOR.MINOR.PATCH`)                                 |
-| `description`      | string?   | ≤ 500 karakter                                                        |
-| `author`           | string?   | ≤ 200 karakter                                                        |
-| `license`          | string?   | Varsayılanı `MIT`                                                     |
-| `main`             | string?   | Giriş dosyası; varsayılanı `index.js`                                 |
-| `source`           | enum?     | `local` \| `marketplace` (varsayılanı `local`)                        |
-| `tags`             | string[]? | Arama etiketleri                                                      |
-| `requires`         | object?   | `{ omniroute?, permissions[] }`                                       |
-| `hooks`            | object?   | Eklentinin hangi kancaları uyguladığını bildiren Boolean değerleri    |
-| `skills`           | object[]? | İsteğe bağlı beceri tanımları                                         |
-| `enabledByDefault` | boolean?  | Yükleme sırasında otomatik olarak etkinleştir                         |
-| `configSchema`     | object?   | Yapılandırma alanları eşlemesi (`string`/`number`/`boolean`/`select`) |
-| `integrity`        | string?   | İsteğe bağlı `sha256-<base64>` giriş dosyası sabitlemesi              |
+| Alan               | Tip              | Notlar                                                                   |
+| ------------------ | ---------------- | ------------------------------------------------------------------------ |
+| `name`             | sicim            | Gerekli; kebap kutusu (`^[a-z0-9-]+$`), 1–100 karakter                   |
+| `version`          | sicim            | Gerekli; semver (`MAJOR.MINOR.PATCH`)                                    |
+| `description`      | sicim?           | ≤ 500 karakter                                                           |
+| `author`           | sicim?           | ≤ 200 karakter                                                           |
+| `license`          | sicim?           | Varsayılanlar `MIT`                                                      |
+| `main`             | sicim?           | Giriş dosyası; varsayılan olarak `index.js`                              |
+| `source`           | numaralandırmak? | `local` \| `marketplace` (varsayılanı `local`)                           |
+| `tags`             | sicim[]?         | Etiketlerde ara                                                          |
+| `requires`         | nesne?           | `{ omniroute?, permissions[] }`                                          |
+| `hooks`            | nesne?           | Eklentinin hangi kancaları uyguladığını bildiren Boole'lar               |
+| `skills`           | nesne[]?         | İsteğe bağlı beceri tanımları                                            |
+| `enabledByDefault` | Boolean mı?      | Yükleme sırasında otomatik etkinleştir                                   |
+| `configSchema`     | nesne?           | Yapılandırma alanlarının haritası (`string`/`number`/`boolean`/`select`) |
+| `integrity`        | sicim?           | İsteğe bağlı `sha256-<base64>` giriş dosyası pini                        |
 
-İzinler şu enum değerlerinden alınır:
-`network` / `file-read` / `file-write` / `env` / `exec`.
+İzinler `network` / `file-read` / `file-write` / `env` / `exec` numaralandırmasından alınır. Yalnızca `env` çalışma zamanı etkisi vardır (alt öğe için biraz daha büyük bir ortam değişkeni izin verilenler listesi); diğerleri beyandır ve uygulanmaz.
 
 ## Yaşam Döngüsü Akışı
 
@@ -358,17 +331,14 @@ Eklenti metrikleri/analizleri ek tablolarda izlenir
 
 ## Kontrol Paneli
 
-`/dashboard/plugins` adresindeki kontrol paneli sayfası
-(`src/app/(dashboard)/dashboard/plugins/page.tsx`) iki sekme sunar:
+`/dashboard/plugins` (`src/app/(dashboard)/dashboard/plugins/page.tsx`) kontrol paneli sayfasında iki sekme bulunur:
 
-- **Kurulu** — kurulu eklentileri bildirilen hook'larıyla birlikte listeler; bir
-  etkinleştirme/devre dışı bırakma anahtarı, bir kaldırma düğmesi ve "Eklentileri
-  tara" eylemi (`POST /api/plugins/scan`) sunar.
-- **Pazar Yeri** — özel kayıt defteri URL'sini ayarlamak için bir alanla birlikte
-  `GET /api/plugins/marketplace` üzerinden alınan kataloğu gösterir.
+- **Yüklendi** — yüklü eklentileri belirtilen kancaları, activate/deactivate geçişi, kaldırma düğmesi ve "Eklentileri tara" eylemiyle (`POST /api/plugins/scan`) listeler.
+- **Pazar yeri** — URL özel kayıt defterini ayarlamak için bir alanla birlikte `GET /api/plugins/marketplace` kataloğu gösterir.
 
-Eklenti başına yapılandırma sayfası `/dashboard/plugins/[name]/config`
-(`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`) konumundadır.
+Sayfada her zaman eklentilerin OmniRoute işleminin tüm ayrıcalıklarıyla çalıştığına dair bir uyarı gösterilir.
+
+Eklenti başına bir yapılandırma sayfası `/dashboard/plugins/[name]/config` (`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`) bulunur.
 
 ## Ayrıca Bakınız
 

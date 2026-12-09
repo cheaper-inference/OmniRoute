@@ -1,3 +1,4 @@
+import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabilityEvidence.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
  * Flush-empty-retry loop, extracted from chatCore so the credential swap
@@ -180,7 +181,9 @@ async function attemptRetry(
   if (!nextCreds?.connectionId) return null;
 
   const snapshot = { ...deps.credentials };
-  Object.assign(deps.credentials, nextCreds);
+  // Swap, not merge: a key only the old connection defines (routing, lease, a Copilot session
+  // token) must not ride along to the next connection. restoreCredentials is the reverse swap.
+  restoreCredentials(deps.credentials, nextCreds as Record<string, unknown>);
   const retryConnectionId = String(nextCreds.connectionId);
   deps.log?.info?.("FLUSH_EMPTY_RETRY", `retrying on ${retryConnectionId}`);
 
@@ -244,7 +247,7 @@ async function runRetryRequest(
   );
   deps.logTargetRequest(deps.providerUrl, deps.providerHeaders, body);
   return {
-    response: preparedStream,
+    response: inheritModelAvailabilityEvidence(retryResponse, preparedStream),
     body,
     upstreamHttpSelection:
       (retryResult as { upstreamHttpSelection?: HttpAttemptSelection | null })

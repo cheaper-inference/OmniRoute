@@ -4,7 +4,7 @@
 
 ---
 
-> **Versiya:** v3.8.44** Son yeniləmə:** 28-10-2026** Tamaşaçılar:** Mühəndislər daxili xidmətləri əlavə edir, saxlayır və ya sazlayır (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
+> **Versiya:** v3.8.44** Tamaşaçılar:** Mühəndislər daxili xidmətləri əlavə edir, saxlayır və ya sazlayır (9Router, CLIProxyAPI, Mux, Bifrost, open-wa, LLMLingua, sing-box).
 
 Quraşdırılmış xidmətlər OmniRoute quraşdırdığı, nəzarət etdiyi və birinci dərəcəli marşrutlaşdırma hədəfləri kimi ifşa etdiyi yerli olaraq quraşdırılmış proses yan avtomobil alətləridir. Xarici provayderlərdən ( API düymələri vasitəsilə internet üzərindən əldə edilən) fərqli olaraq, quraşdırılmış xidmətlər OmniRoute ilə eyni maşında işləyir və geri dönmə vasitəsilə əlaqə qurur.
 
@@ -558,6 +558,8 @@ Bu proxy:
 - `<base href>` yeritmək və mütləq yolları normallaşdırmaq üçün HTML cavablarını yenidən yazır (`/foo` → `/dashboard/.../embed/foo`)
 
 Daxil edilmiş idarə paneli üçün WebSocket təkmilləşdirmələri xüsusi portdakı köməkçi server tərəfindən idarə olunur (bax: `src/lib/services/embedWsProxy.ts`).
+
+Tunel açılmazdan əvvəl hər bir təkmilləşdirməyə HTTP yerləşdirmə marşrutu ilə eyni qaydalarla icazə verilir: həmyaşıd reverse-proxy yönləndirmə başlığı olmadan geri dönmə olmalıdır, `Origin` brauzeri idarə paneli mənşəli olmalıdır (`LIVE_WS_ALLOWED_ORIGINS` / `LIVE_WS_ALLOWED_HOSTS` geri dönmə defoltlarını genişləndirir) və zəng edənin panel seansına ehtiyacı var və ya idarəetmənin əhatə API silinə bilməz.
 
 **Təhlükəsizlik:** Yerləşdirmə proksi marşrutları `LOCAL_ONLY_API_PREFIXES` altında təsnif edilir və yalnız geri dönmədən əldə edilə bilər. Cloudflare/Ngrok tuneli vasitəsilə JWT əldə edən təcavüzkar daxili xidmətlərə proxy edə bilməz.
 

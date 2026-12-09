@@ -86,7 +86,7 @@ function sanitize(headers: Record<string, unknown>): Record<string, unknown> {
         "$1<OS>-<ARCH>$2"
       )
       .replace(
-        /(antigravity\/cli\/\d+\.\d+\.\d+ \(aidev_client; os_type=)[^;]+(; arch=)[^;]+(; auth_method=[^)]+\))/g,
+        /(antigravity\/(?:hub|cli)\/\d+\.\d+\.\d+ \(aidev_client; os_type=)[^;]+(; arch=)[^;)]+((?:; [^)]+)?\))/g,
         "$1<OS>$2<ARCH>$3"
       )
       .replace(/kimi-\d{10,}/g, "kimi-<TS>")
