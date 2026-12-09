@@ -181,8 +181,7 @@ async function runToolTurnFromBody(
     queueMicrotask(() => {
       if (frame.method === "thread/start") {
         const specs = (frame.params as Record<string, unknown>).dynamicTools as
-          | Array<Record<string, unknown>>
-          | undefined;
+          Array<Record<string, unknown>> | undefined;
         const names = (specs ?? []).map((s) => String(s.name));
         specName = (pickSpec ? pickSpec(names) : names[0]) ?? null;
         ctrl.emit({ jsonrpc: "2.0", id: frame.id, result: { threadId: "thr_1" } });
@@ -353,3 +352,39 @@ test("cxa dynamicTools: rewrites that collide get unique spec names, both still 
   );
   assertCodexAcceptableDynamicTools(specs);
 });
+
+for (const harnessNames of [
+  ["mcp___a"],
+  ["mcp_.a"],
+  // `mcp__` collides with `mcp_`; the suffix would create `mcp__2`,
+  // and removing the reserved prefix from that candidate collides with `mcp_2`.
+  ["mcp_", "mcp_2", "mcp__"],
+]) {
+  const toolIndex = harnessNames.length - 1;
+  const harnessName = harnessNames[toolIndex];
+
+  test(`cxa dynamicTools: ${harnessName} uses a legal spec and restores its name`, async () => {
+    const { sent, sseText } = await runToolTurnFromBody(
+      { input: "x", tools: harnessNames.map((name) => ({ type: "function", name })) },
+      (names) => names[toolIndex]
+    );
+    const threadStart = sent.find((f) => f.method === "thread/start");
+    assert.ok(threadStart, "thread/start must be sent");
+    const specs = (threadStart.params as Record<string, unknown>).dynamicTools as Array<
+      Record<string, unknown>
+    >;
+    assert.equal(specs.length, harnessNames.length);
+    assertCodexAcceptableDynamicTools(specs);
+
+    const completedLine = sseText
+      .split("\n")
+      .find((line) => line.startsWith("data: {") && line.includes('"response.completed"'));
+    assert.ok(completedLine, "the response must complete");
+    const completed = JSON.parse(completedLine.slice(6));
+    const call = completed.response.output.find(
+      (item: { type: string }) => item.type === "function_call"
+    );
+    assert.ok(call, "the tool call is surfaced to the harness");
+    assert.equal(call.name, harnessName);
+  });
+}

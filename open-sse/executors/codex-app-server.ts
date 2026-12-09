@@ -150,25 +150,19 @@ const FREEFORM_INPUT_SCHEMA: Record<string, unknown> = {
  * records the mapping so the name codex echoes back on `item/tool/call` is
  * translated to the harness's own name again.
  */
-const CODEX_RESERVED_TOOL_NAME_PREFIX = "mcp__";
+const CODEX_RESERVED_TOOL_NAME_PREFIX = /^mcp_{2,}/;
 const CODEX_TOOL_NAME_DISALLOWED = /[^a-zA-Z0-9_-]/g;
 const FALLBACK_TOOL_NAME = "tool";
 
 /** Rewrite one harness wire name into a name codex accepts, uniquely per thread. */
 function toCodexDynamicToolName(harnessName: string, used: Set<string>): string {
-  let base = harnessName.startsWith(CODEX_RESERVED_TOOL_NAME_PREFIX)
-    ? // `mcp__server__tool` -> `mcp_server__tool`: keeps the namespace readable
-      // while dropping the reserved `mcp__` prefix in a single deterministic step.
-      `mcp_${harnessName.slice(CODEX_RESERVED_TOOL_NAME_PREFIX.length)}`
-    : harnessName;
-  base = base.replace(CODEX_TOOL_NAME_DISALLOWED, "_");
-  if (!base) base = FALLBACK_TOOL_NAME;
-
-  let candidate = base;
-  let suffix = 2;
-  // `mcp__a` and `mcp_a` both rewrite to `mcp_a`; codex requires unique names, and
-  // the specToHarness map only stays exact if every spec name is distinct.
-  while (used.has(candidate)) candidate = `${base}_${suffix++}`;
+  const base = harnessName.replace(CODEX_TOOL_NAME_DISALLOWED, "_") || FALLBACK_TOOL_NAME;
+  // `mcp__server__tool` becomes `mcp_server__tool`, preserving the namespace.
+  let candidate = base.replace(CODEX_RESERVED_TOOL_NAME_PREFIX, "mcp_");
+  for (let suffix = 2; used.has(candidate); suffix++) {
+    // The suffix can introduce a reserved prefix, e.g. `mcp_` + `_2`.
+    candidate = `${base}_${suffix}`.replace(CODEX_RESERVED_TOOL_NAME_PREFIX, "mcp_");
+  }
   used.add(candidate);
   return candidate;
 }
@@ -184,7 +178,6 @@ function toCodexDynamicToolName(harnessName: string, used: Set<string>): string 
 function codexDynamicToolInputSchema(schema: Record<string, unknown>): Record<string, unknown> {
   return asRecord(stripInvalidSchemaConstructs(schema)) ?? EMPTY_OBJECT_SCHEMA;
 }
-
 
 function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
