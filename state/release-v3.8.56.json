@@ -18,10 +18,11 @@
         "labeledAt": "2026-12-09T22:32:13Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-09T22:38:27.075Z",
     "attempts": 0,
-    "bisect": null
+    "bisect": null,
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -108,17 +109,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T00:05:04.251Z",
-      "type": "culprit-found",
-      "batchId": "b83",
-      "prs": [
-        22452
-      ],
-      "sha": "aa01599c5948ae1b71042473402d5befabcae394",
-      "detail": "Gate / CI, Unit Tests (6/16)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47950362113"
-    },
     {
       "at": "2026-12-08T00:12:02.107Z",
       "type": "batch-started",
@@ -2935,9 +2925,23 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48422248563"
+    },
+    {
+      "at": "2026-12-09T23:00:13.215Z",
+      "type": "checks-green",
+      "batchId": "b133",
+      "prs": [
+        22570
+      ],
+      "sha": "223f0f50384c08b62274271e84737772d3d4e846",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48426007680"
     }
   ],
-  "updatedAt": "2026-12-09T22:56:04.940Z",
+  "updatedAt": "2026-12-09T23:00:27.984Z",
   "batchWindow": 9,
-  "lastFullReadAt": "2026-12-09T22:56:00.533Z"
+  "lastFullReadAt": "2026-12-09T22:56:00.533Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-09T23:00:27.984Z"
+  }
 }
