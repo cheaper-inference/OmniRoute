@@ -4,6 +4,8 @@
  * `acquire()` preserves the account-semaphore API. `acquireMany()` admits one
  * request only when every applicable global/provider/account gate has room.
  */
+import { AsyncLocalStorage } from "node:async_hooks";
+
 export interface AccountSemaphoreKeyParts {
   provider: string;
   accountKey: string;
@@ -39,6 +41,7 @@ interface AcquireRequest {
   signal: AbortSignal | null;
   abortListener: (() => void) | null;
   settled: boolean;
+  enqueuedAt: number;
 }
 
 interface QueuedAcquire {
@@ -64,6 +67,49 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_MAX_QUEUE_SIZE = 20;
 const gates = new Map<string, AccountGate>();
 const queuedRequests = new Set<AcquireRequest>();
+
+export type QueueGateKind = "global" | "provider" | "account" | "model";
+
+/** A waiting request's place in line. The gate kind never carries account identifiers. */
+export interface QueueTicket {
+  position: number;
+  gate: QueueGateKind;
+  waitedMs: number;
+}
+
+type QueueTicketSlot = { current: (() => QueueTicket | null) | null };
+const queueTicketContext = new AsyncLocalStorage<QueueTicketSlot>();
+
+/**
+ * Run `callback` so that any semaphore wait it starts publishes its ticket.
+ * `read()` returns the latest wait's ticket, or null when nothing is waiting.
+ */
+export function runWithQueueTicket<T>(callback: () => T): {
+  result: T;
+  read: () => QueueTicket | null;
+} {
+  const slot: QueueTicketSlot = { current: null };
+  const result = queueTicketContext.run(slot, callback);
+  return { result, read: () => slot.current?.() ?? null };
+}
+
+function gateKind(key: string): QueueGateKind {
+  if (key === "global") return "global";
+  if (key.startsWith("provider:")) return "provider";
+  return key.includes(":model:") ? "model" : "account";
+}
+
+function readTicket(request: AcquireRequest): QueueTicket | null {
+  if (request.settled) return null;
+  const waitedMs = Date.now() - request.enqueuedAt;
+  for (const key of request.keys) {
+    const gate = gates.get(key);
+    if (!gate || (!isBlocked(gate) && gate.running < gate.maxConcurrency)) continue;
+    const index = gate.queue.findIndex((queued) => queued.request === request);
+    if (index >= 0) return { position: index + 1, gate: gateKind(key), waitedMs };
+  }
+  return null;
+}
 
 export function buildAccountSemaphoreKey({
   provider,
@@ -319,6 +365,7 @@ export function acquireMany(
       signal,
       abortListener: null,
       settled: false,
+      enqueuedAt: Date.now(),
     };
     request.timer = setTimeout(() => {
       if (request.settled) return;
@@ -345,6 +392,8 @@ export function acquireMany(
     }
     queuedRequests.add(request);
     for (const key of keys) gates.get(key)!.queue.push({ request });
+    const ticketSlot = queueTicketContext.getStore();
+    if (ticketSlot) ticketSlot.current = () => readTicket(request);
     drainQueues();
   });
 }

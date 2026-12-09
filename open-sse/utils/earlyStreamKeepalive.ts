@@ -40,6 +40,7 @@ import {
 } from "./responsesSequence.ts";
 import { withUpstreamErrorDetail } from "./upstreamErrorDetail.ts";
 import { mergeAbortSignalsUnpinned } from "../executors/base/mergeAbortSignals.ts";
+import type { QueueTicket } from "../services/accountSemaphore.ts";
 
 const ENCODER = new TextEncoder();
 const KEEPALIVE_FRAME = ENCODER.encode(": keepalive\n\n");
@@ -54,6 +55,20 @@ export const OPENAI_KEEPALIVE_FRAME = ENCODER.encode(
 // The first slow-path frame must be a valid OpenAI chunk without creating
 // visible reasoning that clients persist into the conversation.
 export const OPENAI_STARTUP_FRAME = OPENAI_KEEPALIVE_FRAME;
+
+/** OpenAI keepalive chunk that also carries the request's place in the concurrency queue. */
+export function openAIQueueKeepaliveFrame(ticket: QueueTicket): Uint8Array {
+  const chunk = {
+    id: "chatcmpl-keepalive",
+    object: "chat.completion.chunk",
+    created: 0,
+    model: "keepalive",
+    choices: [],
+    queue: { position: ticket.position, gate: ticket.gate, waited_ms: ticket.waitedMs },
+  };
+  return ENCODER.encode(`data: ${JSON.stringify(chunk)}\n\n`);
+}
+
 // Anthropic Messages-format keepalive: a REAL `ping` SSE event, not a comment.
 // Anthropic clients (Claude Code, the Anthropic SDK) reset their stream/first-token
 // watchdog on real SSE events but ignore SSE comments (`: ...`), so on a slow first
@@ -294,6 +309,12 @@ export type EarlyStreamKeepaliveOptions = {
    * (no console output from this module, ever).
    */
   log?: { warn: (tag: string, message: string) => void } | null;
+  /**
+   * Called on each keepalive tick. A frame it returns replaces that tick's
+   * `keepaliveFrame` (routes use it to report the request's queue position);
+   * null keeps the default frame.
+   */
+  queueFrame?: () => Uint8Array | null;
 };
 
 /**
@@ -575,7 +596,7 @@ export async function withEarlyStreamKeepalive(
         if (stopped) return;
         try {
           const now = performance.now();
-          let frame = keepaliveFrame;
+          let frame = options.queueFrame?.() ?? keepaliveFrame;
           if (applicationKeepalive && now >= nextApplicationKeepaliveAt) {
             frame = applicationKeepalive.frame;
             nextApplicationKeepaliveAt = now + applicationKeepalive.intervalMs;

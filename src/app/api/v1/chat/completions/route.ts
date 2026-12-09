@@ -17,7 +17,12 @@ import {
   OPENAI_CHAT_ERROR_FRAME,
   OPENAI_KEEPALIVE_FRAME,
   OPENAI_STARTUP_FRAME,
+  openAIQueueKeepaliveFrame,
 } from "@omniroute/open-sse/utils/earlyStreamKeepalive";
+import {
+  runWithQueueTicket,
+  type QueueTicket,
+} from "@omniroute/open-sse/services/accountSemaphore.ts";
 import { createStreamDeadlineSignal } from "@omniroute/open-sse/utils/streamDeadlineSignal";
 import { resolveKeepaliveThreshold } from "@omniroute/open-sse/utils/keepaliveThreshold";
 import {
@@ -418,12 +423,18 @@ export async function POST(request) {
       // Wrap the real handler response, not the synthetic early-keepalive response. If the
       // client cancels while handleChat is still pending, earlyStreamKeepalive will cancel the
       // eventual handler body; only that confirmed cleanup releases heavyweight capacity.
-      const dispatch = () =>
-        releaseChatAdmissionAfterHandler(
-          handleChat(request, null, parsedBody, reqId, routeDeadlineSignal),
-          admission.lease,
-          { signal: routeDeadlineSignal }
+      let readQueueTicket: () => QueueTicket | null = () => null;
+      const dispatch = () => {
+        const { result, read } = runWithQueueTicket(() =>
+          releaseChatAdmissionAfterHandler(
+            handleChat(request, null, parsedBody, reqId, routeDeadlineSignal),
+            admission.lease,
+            { signal: routeDeadlineSignal }
+          )
         );
+        readQueueTicket = read;
+        return result;
+      };
       // Let the chaos budget check finish before committing HTTP 200 to a keepalive stream.
       const streamedResponse = hasStrictChaosBudget(parsedBody?.model, request.headers)
         ? await dispatchWithRequiredApiKeyAuthorization(
@@ -435,6 +446,10 @@ export async function POST(request) {
             signal: routeDeadlineSignal,
             thresholdMs: resolveKeepaliveThreshold(parsedBody?.model),
             keepaliveFrame: OPENAI_KEEPALIVE_FRAME,
+            queueFrame: () => {
+              const ticket = readQueueTicket();
+              return ticket ? openAIQueueKeepaliveFrame(ticket) : null;
+            },
             startupFrame: OPENAI_STARTUP_FRAME,
             errorFrame: OPENAI_CHAT_ERROR_FRAME,
             correlationId: reqId,
