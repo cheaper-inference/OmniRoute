@@ -47,6 +47,7 @@ import { parseRetryAfterMs } from "../../services/apiKeyRotator.ts";
 import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { createRecoverableStream, makeContinuationBody } from "../../services/streamRecovery.ts";
 import { maybeWrapLengthContinuation } from "../../services/streamLengthContinuation.ts";
+import { maybeWrapGeminiContinuation } from "../../services/geminiContinuation.ts";
 import { persistCodexChildQuotaResponse } from "../../services/codexAccount/index.ts";
 import {
   captureCodexConnectionFence,
@@ -741,14 +742,22 @@ export async function executeProviderRequest(
               // Opt-in bounded continuation after a genuine finish_reason "length" (default OFF;
               // returns the stream untouched when the flag is off or the turn is not eligible).
               const guardLength = (source: ReadableStream<Uint8Array>) =>
-                maybeWrapLengthContinuation({
-                  stream: source,
+                maybeWrapGeminiContinuation({
+                  stream: maybeWrapLengthContinuation({
+                    stream: source,
+                    targetFormat,
+                    clientBody: body,
+                    upstreamBody: bodyToSend,
+                    signal: streamController.signal,
+                    reopen: (nextBody, signal) => runUpstreamStream(nextBody, true, signal),
+                    log,
+                  }),
                   targetFormat,
-                  clientBody: body,
+                  provider,
+                  model: modelToCall,
                   upstreamBody: bodyToSend,
                   signal: streamController.signal,
                   reopen: (nextBody, signal) => runUpstreamStream(nextBody, true, signal),
-                  log,
                 });
 
               let clientBody: ReadableStream<Uint8Array>;

@@ -142,7 +142,7 @@ type ParsedEvent = { raw: string; done: boolean; json: JsonRecord | null };
 const EVENT_BOUNDARY = /\r?\n\r?\n/g;
 
 /** Split complete events (separator included, so bytes survive) from the unfinished rest. */
-function takeEvents(buffer: string): { events: string[]; rest: string } {
+export function takeEvents(buffer: string): { events: string[]; rest: string } {
   const events: string[] = [];
   let start = 0;
   EVENT_BOUNDARY.lastIndex = 0;
@@ -154,7 +154,7 @@ function takeEvents(buffer: string): { events: string[]; rest: string } {
   return { events, rest: buffer.slice(start) };
 }
 
-function parseEvent(raw: string): ParsedEvent {
+export function parseEvent(raw: string): ParsedEvent {
   const data = raw
     .split(/\r?\n/)
     .filter((line) => line.startsWith("data:"))
@@ -171,7 +171,7 @@ function parseEvent(raw: string): ParsedEvent {
   }
 }
 
-function encodeEvent(payload: unknown): string {
+export function encodeEvent(payload: unknown): string {
   return `data: ${JSON.stringify(payload)}\n\n`;
 }
 

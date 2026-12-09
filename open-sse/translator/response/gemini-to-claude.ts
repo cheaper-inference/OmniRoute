@@ -511,7 +511,7 @@ export function geminiToClaudeResponse(chunk, state) {
       stopReason = "refusal";
     } else if (state.hasToolUse || reason === "tool_calls") {
       stopReason = "tool_use";
-    } else if (reason === "max_tokens" || reason === "length") {
+    } else if (reason === "max_tokens" || reason === "length" || reason === "continuation") {
       stopReason = "max_tokens";
     } else if (isAbortFinishReason(reason)) {
       stopReason = "tool_use";

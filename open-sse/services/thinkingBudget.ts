@@ -239,6 +239,8 @@ function explicitNativeGeminiLevel(
     if (typeof candidate !== "string") continue;
     const level = candidate.trim().toLowerCase() as GeminiThinkingLevel;
     if (supported.includes(level)) return level;
+    // Gemini 4 answers 400 THINKING_LEVEL_MINIMAL: an explicit `minimal` becomes its lowest level.
+    if (level === "minimal" && supported.includes("low")) return "low";
   }
   return null;
 }

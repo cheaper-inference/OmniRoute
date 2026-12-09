@@ -15565,6 +15565,14 @@
       "REQUIRE_API_KEY": {
         "description": "Require an API key for all incoming requests."
       },
+      "GEMINI_CONTINUATION_RESEND_ENABLED": {
+        "label": "Gemini 4: Resend With the Continuation Token",
+        "description": "For streamed requests to Gemini 4 models on the gemini and vertex providers: when a response segment reaches its per-request output cap and ends with finishReason CONTINUATION plus a continuationToken, hold that terminal and resend the same request body with the token through the same connection, up to 8 times, so the client receives one answer with one final finish reason. Output token counts add up across segments and the prompt count stays the first segment's. If the token is missing or a resend fails, the original terminal is delivered unchanged. Off by default: the stream frames are byte-for-byte unchanged and nothing is resent."
+      },
+      "GEMINI_FOLD_USER_AFTER_TOOL_RESULT_ENABLED": {
+        "label": "Gemini 4: Fold User Text Into the Tool Result",
+        "description": "For Gemini 4 models on the OpenAI-to-Gemini request path: when a text-only user message directly follows a tool result whose content is a string, append that text to the tool result instead of sending it as a separate part of the same turn. Gemini 4 ends many turns that put user text after a function response with MALFORMED_RESPONSE and an empty reply. Off by default: the request body is unchanged."
+      },
       "INPUT_SANITIZER_ENABLED": {
         "description": "Enable input sanitization for all requests."
       },
