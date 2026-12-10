@@ -14,6 +14,8 @@ import {
   getAntigravityUserAgent,
   getGitHubCopilotChatUserAgent,
 } from "./providerHeaderProfiles.ts";
+import { injectMistralVibeBodyFields } from "./mistralVibeIdentity.ts";
+import { getMistralVibeUserAgent } from "@/shared/constants/mistralVibeClient";
 import { normalizeCliCompatProviderId } from "@/shared/utils/cliCompat";
 
 export interface CliFingerprint {
@@ -212,6 +214,43 @@ export const CLI_FINGERPRINTS: Record<string, CliFingerprint> = {
       "enabledCreditTypes",
     ],
     userAgent: getAntigravityUserAgent,
+  },
+  mistral: {
+    // Mistral "Vibe" CLI (mistral-client-python wire image). No mitm capture of
+    // the header order yet: this follows the Stainless Python SDK's default
+    // header set, minus the X-Stainless-* telemetry that
+    // stripStainlessHeadersForOpenAICompat already removes for every
+    // /v1/chat/completions target before the fingerprint runs.
+    headerOrder: [
+      "Host",
+      "Content-Type",
+      "Accept",
+      "User-Agent",
+      "Authorization",
+      "Accept-Encoding",
+      "Content-Length",
+      "Connection",
+    ],
+    // Vibe's wire order: the identity metadata block sits after the sampling
+    // params, before the tooling params. Unlisted fields (stream_options etc.)
+    // keep their original positions at the end.
+    bodyFieldOrder: [
+      "model",
+      "messages",
+      "temperature",
+      "stream",
+      "metadata",
+      "tools",
+      "parallel_tool_calls",
+      "tool_choice",
+      "reasoning_effort",
+      "top_p",
+      "max_tokens",
+    ],
+    userAgent: getMistralVibeUserAgent,
+    // Attaches the Vibe metadata block (agent/client identity, platform,
+    // session id). Idempotent — see mistralVibeIdentity.ts.
+    injectBodyFields: injectMistralVibeBodyFields,
   },
 };
 
