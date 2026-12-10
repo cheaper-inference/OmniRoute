@@ -402,6 +402,30 @@ function blocksCarryCacheControl(blocks: unknown): boolean {
   );
 }
 
+// KEA-10332: Claude Code sends cache_control on every turn, so the "markers were stripped"
+// warning fires once per provider/model per window, not once per request (bounded, process-local).
+const CACHE_CONTROL_DROP_WARN_WINDOW_MS = 10 * 60 * 1000;
+const CACHE_CONTROL_DROP_WARN_MAX_KEYS = 500;
+const cacheControlDropWarnedAt = new Map<string, number>();
+
+/** True when the caller should log the drop warning for this provider/model key now. */
+export function claimCacheControlDropWarning(key: string, now = Date.now()): boolean {
+  const last = cacheControlDropWarnedAt.get(key);
+  if (last !== undefined && now - last < CACHE_CONTROL_DROP_WARN_WINDOW_MS) return false;
+  cacheControlDropWarnedAt.delete(key);
+  if (cacheControlDropWarnedAt.size >= CACHE_CONTROL_DROP_WARN_MAX_KEYS) {
+    const oldest = cacheControlDropWarnedAt.keys().next().value;
+    if (oldest !== undefined) cacheControlDropWarnedAt.delete(oldest);
+  }
+  cacheControlDropWarnedAt.set(key, now);
+  return true;
+}
+
+/** Test hook: forget which provider/model keys already warned. */
+export function resetCacheControlDropWarnings(): void {
+  cacheControlDropWarnedAt.clear();
+}
+
 /** Count markers on request blocks, skipping payloads such as tool schemas and arguments. */
 export function countCacheControlMarkers(body: unknown): number {
   if (!body || typeof body !== "object") return 0;

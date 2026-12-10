@@ -25,6 +25,8 @@ const { invalidateCacheControlSettingsCache } =
 const { clearCache, getCachedResponse, generateSignature } =
   await import("../../src/lib/semanticCache.ts");
 const { clearIdempotency } = await import("../../src/lib/idempotencyLayer.ts");
+const { resetCacheControlDropWarnings } =
+  await import("../../open-sse/utils/cacheControlPolicy.ts");
 const { getPendingRequests, clearPendingRequests } =
   await import("../../src/lib/usage/usageHistory.ts");
 const { clearInflight } = await import("../../open-sse/services/requestDedup.ts");
@@ -1931,7 +1933,7 @@ for (const scenario of [
   },
   { name: "stays silent when the client sent no markers", markers: false },
   {
-    name: "warns only once when the same request goes through two routing attempts",
+    name: "warns only once for repeated requests to the same provider and model",
     markers: true,
     dropped: 2,
     retry: true,
@@ -1950,6 +1952,7 @@ for (const scenario of [
       },
     };
 
+    resetCacheControlDropWarnings();
     if (scenario.passthrough || scenario.retry) {
       // With preservation enabled, the connection's format support controls what reaches upstream.
       await settingsDb.updateSettings({ alwaysPreserveClientCache: "always" });
@@ -1980,12 +1983,12 @@ for (const scenario of [
     assert.equal(result.response.status, 200);
     assert.equal(hasCacheControl(call.body), Boolean(scenario.passthrough));
     if (scenario.retry) {
-      const retry = await invokeChatCore({ ...options, model: "retry-model" });
+      const retry = await invokeChatCore(options);
       assert.equal(retry.result.response.status, 200);
       assert.equal(hasCacheControl(retry.call.body), false);
     }
     if (scenario.dropped) {
-      assert.equal(warnings.length, 1, "expected one CACHE warning for the request");
+      assert.equal(warnings.length, 1, "expected one CACHE warning per provider/model window");
       assert.match(warnings[0], /Stripped 2 client cache_control markers/);
       assert.ok(warnings[0].includes(`${provider}/${model}`));
       assert.match(warnings[0], /providerSpecificData\.cache\.cacheControlPassthrough/);

@@ -296,6 +296,7 @@ import {
   normalizeGeminiPromptCacheMode,
   shouldPreserveCacheControl,
   clientSentHonoredCacheControl,
+  claimCacheControlDropWarning,
   countCacheControlMarkers,
   providerHonorsOpenAIFormatCacheControl,
   resolveConnectionCacheOverride,
@@ -396,16 +397,6 @@ import { incrementTokenUsage, isTpmExhausted } from "../services/geminiRateLimit
  * the whole destructure to a typed object.
  */
 type VideoBridgeLogParam = { observed: boolean; redaction: VideoBridgeLogRedactionEntry[] } | null;
-
-const cacheControlDropWarnings = new WeakSet<object>();
-
-function claimCacheControlDropWarning(headers: unknown): boolean {
-  // Target dispatch can copy the request envelope but shares its original headers.
-  if (!headers || typeof headers !== "object") return true;
-  if (cacheControlDropWarnings.has(headers)) return false;
-  cacheControlDropWarnings.add(headers);
-  return true;
-}
 
 /**
  * Core chat handler - shared between SSE and Worker
@@ -2739,7 +2730,7 @@ async function handleChatCoreInner({
       targetFormat === FORMATS.CLAUDE && !isClaudePassthrough && !isClaudeCodeCompatible;
     const preservedCount = usesManagedClaudeMarkers ? 0 : countCacheControlMarkers(translatedBody);
     const droppedCount = clientCacheControlCount - preservedCount;
-    if (droppedCount > 0 && claimCacheControlDropWarning(clientRawRequest?.headers)) {
+    if (droppedCount > 0 && claimCacheControlDropWarning(`${provider}/${effectiveModel}`)) {
       log?.warn?.(
         "CACHE",
         `Stripped ${droppedCount} client cache_control markers for ${provider}/${effectiveModel}. For upstreams that accept OpenAI-format markers, set providerSpecificData.cache.cacheControlPassthrough="openai-format" and enable client cache preservation.`
