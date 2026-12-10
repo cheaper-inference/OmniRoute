@@ -1,1 +1,0 @@
-- **fix(cli-tools):** The Crush card writes `can_reason` for a model that the catalog says can reason, and the effort levels the catalog declares for it with a default of `medium` (or `high`), so Crush offers an effort picker and sends `reasoning_effort`; a model without reasoning keeps the plain entry.
