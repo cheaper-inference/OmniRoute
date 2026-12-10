@@ -1,4 +1,8 @@
 import {
+  observeOrchestrationHttpSend,
+  retainOrchestrationAttemptResponse,
+} from "../services/orchestrationRequest.ts";
+import {
   currentHttpAttemptCollector,
   isProviderRequestCaptureActive,
 } from "./providerRequestCaptureContext.ts";
@@ -10,6 +14,7 @@ export type HttpAttemptMetadata = Pick<
   "provider" | "model" | "connectionId" | "endpoint"
 > & {
   retryReason?: HttpAttemptRecord["retryReason"];
+  wireMaxOutputTokens?: number;
 };
 export type HttpAttemptRef = Readonly<{ groupId: string; record: Readonly<HttpAttemptRecord> }>;
 export type HttpAttemptSelection = { current: HttpAttemptRef | null };
@@ -138,12 +143,20 @@ export function selectHttpResponse(response: object): HttpAttemptSelection | nul
  */
 export function retainHttpResponse(from: object, to: object): void {
   if (from === to) return;
+  retainOrchestrationAttemptResponse(from, to);
   const ref = responses.get(from);
   if (ref && !responses.has(to)) responses.set(to, ref);
 }
 
 /** Observe only an explicit inference boundary. The exact Response/exception passes through. */
-export async function observeProviderHttpSend(
+export function observeProviderHttpSend(
+  metadata: HttpAttemptMetadata,
+  send: () => Promise<Response>
+): Promise<Response> {
+  return observeOrchestrationHttpSend(metadata, () => observeHttpSend(metadata, send));
+}
+
+async function observeHttpSend(
   metadata: HttpAttemptMetadata,
   send: () => Promise<Response>
 ): Promise<Response> {

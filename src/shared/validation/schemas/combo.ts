@@ -22,6 +22,11 @@ import {
 import { OPENAI_SERVICE_TIER_VALUES } from "@omniroute/open-sse/config/serviceTier.ts";
 import { jevInstructionsSchema } from "@omniroute/open-sse/services/combo/jevInstructions.ts";
 import { decisionRoutingConfigSchema } from "@omniroute/open-sse/services/decision/schema.ts";
+import {
+  agenticOrchestrationSchema,
+  getOrchestrationPlanIssue,
+  hasExplicitOrchestration,
+} from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 
 // ──── Combo Schemas ────
 
@@ -322,30 +327,7 @@ export const comboRuntimeConfigSchema = z
       })
       .strict()
       .optional(),
-    // Opt-in planner/executor mode for the pipeline strategy. The first model
-    // owns reasoning/final answers; the second emits native client tool calls.
-    agenticOrchestration: z
-      .object({
-        enabled: z.boolean().optional(),
-        maxToolRounds: z.coerce.number().int().min(1).max(32).optional(),
-        contextCompaction: z
-          .object({
-            enabled: z.boolean().optional(),
-            defaultMaxChars: z.coerce.number().int().min(10_000).max(4_000_000).optional(),
-            targetRatio: z.coerce.number().min(0.25).max(0.95).optional(),
-            toolResultMaxChars: z.coerce.number().int().min(1_000).max(500_000).optional(),
-            modelMaxChars: z
-              .record(
-                z.string().trim().min(1).max(200),
-                z.coerce.number().int().min(10_000).max(4_000_000)
-              )
-              .optional(),
-          })
-          .strict()
-          .optional(),
-      })
-      .strict()
-      .optional(),
+    agenticOrchestration: agenticOrchestrationSchema.optional(),
     // Context window requirements for combo target filtering and sorting.
     // minContextWindow: filters out models with context windows below this threshold.
     // maxContextWindow: filters out models with context windows above this threshold.
@@ -441,9 +423,27 @@ export const comboCapabilityRoutesSchema = z
   .superRefine((routes, ctx) => {
     const supported = new Set<string>(COMBO_NON_CHAT_STRATEGIES);
     for (const endpoint of COMBO_ENDPOINTS) {
-      if (endpoint === "chat") continue;
       const route = routes[endpoint];
-      if (route && !supported.has(route.strategy)) {
+      if (!route) continue;
+      if (endpoint === "chat") {
+        const orchestrationIssue = getOrchestrationPlanIssue(route);
+        if (orchestrationIssue) {
+          ctx.addIssue({
+            code: "custom",
+            path: [endpoint, ...orchestrationIssue.path],
+            message: orchestrationIssue.message,
+          });
+        }
+        continue;
+      }
+      if (route.config?.agenticOrchestration?.enabled) {
+        ctx.addIssue({
+          code: "custom",
+          path: [endpoint, "config", "agenticOrchestration"],
+          message: "Orchestration is supported only for Chat",
+        });
+      }
+      if (!supported.has(route.strategy)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: `Strategy ${route.strategy} is not supported for ${endpoint}`,
@@ -534,7 +534,16 @@ export const createComboSchema = z
       .optional()
       .nullable(),
   })
-  .superRefine(validateQuotaOnlyComboRefs);
+  .superRefine((value, ctx) => {
+    const chat = value.routes?.chat;
+    if (chat && (hasExplicitOrchestration(value.config) || hasExplicitOrchestration(chat.config))) {
+      // The explicit Chat route has been validated and supplies the canonical plan.
+      return;
+    }
+    validateQuotaOnlyComboRefs(value, ctx);
+    const orchestrationIssue = getOrchestrationPlanIssue(value);
+    if (orchestrationIssue) ctx.addIssue({ code: "custom", ...orchestrationIssue });
+  });
 
 export const updateComboDefaultsSchema = z
   .object({
@@ -558,7 +567,22 @@ export const updateComboDefaultsSchema = z
       });
     }
 
+    if (hasExplicitOrchestration(value.comboDefaults)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Explicit orchestration roles require a concrete Chat combo",
+        path: ["comboDefaults", "agenticOrchestration"],
+      });
+    }
+
     for (const [providerId, config] of Object.entries(value.providerOverrides || {})) {
+      if (hasExplicitOrchestration(config)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Explicit orchestration roles require a concrete Chat combo",
+          path: ["providerOverrides", providerId, "agenticOrchestration"],
+        });
+      }
       if (config?.compositeTiers) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

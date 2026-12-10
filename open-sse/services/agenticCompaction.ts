@@ -16,6 +16,8 @@ const resultTypes = new Set([
   "function_call_output",
   "computer_call_output",
   "local_shell_call_output",
+  "shell_call_output",
+  "custom_tool_call_output",
 ]);
 
 function evidence(value: unknown, max: number): unknown {
@@ -26,20 +28,26 @@ function evidence(value: unknown, max: number): unknown {
   return `${text.slice(0, edge)}${marker}${text.slice(-edge)}`;
 }
 
-function trimResult(value: unknown, max: number): unknown {
+function compactResultEvidence(value: unknown, max: number, preserveStructure: boolean): unknown {
+  if (preserveStructure && value && typeof value === "object") return value;
+  return evidence(value, max);
+}
+
+function trimResult(value: unknown, max: number, preserveStructure: boolean): unknown {
   const item = record(value);
   // Native computer outputs carry structured screenshots, not text evidence.
   // Replacing them with a digest string corrupts both the payload and its schema.
   if (item.type === "computer_call_output" && typeof item.output === "object") return item;
-  if (item.role === "tool") return { ...item, content: evidence(item.content, max) };
+  if (item.role === "tool")
+    return { ...item, content: compactResultEvidence(item.content, max, preserveStructure) };
   if (resultTypes.has(String(item.type))) {
     const key = "output" in item ? "output" : "content";
-    return { ...item, [key]: evidence(item[key], max) };
+    return { ...item, [key]: compactResultEvidence(item[key], max, preserveStructure) };
   }
   if (item.functionResponse || item.function_response) {
     const key = item.functionResponse ? "functionResponse" : "function_response";
     const response = record(item[key]);
-    const trimmed = evidence(response.response, max);
+    const trimmed = compactResultEvidence(response.response, max, preserveStructure);
     return trimmed === response.response
       ? item
       : { ...item, [key]: { ...response, response: { result: trimmed } } };
@@ -60,9 +68,14 @@ function isResult(value: unknown): boolean {
 function isCall(value: unknown): boolean {
   const item = record(value);
   return (
-    ["tool_use", "function_call", "computer_call", "local_shell_call"].includes(
-      String(item.type)
-    ) ||
+    [
+      "tool_use",
+      "function_call",
+      "computer_call",
+      "local_shell_call",
+      "shell_call",
+      "custom_tool_call",
+    ].includes(String(item.type)) ||
     Boolean(item.functionCall || item.function_call) ||
     (Array.isArray(item.tool_calls) && item.tool_calls.length > 0) ||
     [item.content, item.parts].some((parts) => Array.isArray(parts) && parts.some(isCall))
@@ -71,7 +84,8 @@ function isCall(value: unknown): boolean {
 
 function prepareHistory(
   body: Body,
-  maxEvidence: number
+  maxEvidence: number,
+  preserveStructure: boolean
 ): { key: string; trimmed: Body[]; groups: Body[][] } {
   // Only remove byte-identical definitions: name collisions can have different schemas.
   if (Array.isArray(body.tools)) {
@@ -90,10 +104,12 @@ function prepareHistory(
       : "messages";
   const entries = Array.isArray(body[key]) ? (body[key] as unknown[]) : [];
   const trimmed = entries.map((entry) => {
-    const item = record(trimResult(entry, maxEvidence));
+    const item = record(trimResult(entry, maxEvidence, preserveStructure));
     for (const field of ["content", "parts"])
       if (Array.isArray(item[field]))
-        item[field] = (item[field] as unknown[]).map((part) => trimResult(part, maxEvidence));
+        item[field] = (item[field] as unknown[]).map((part) =>
+          trimResult(part, maxEvidence, preserveStructure)
+        );
     return item;
   });
 
@@ -179,7 +195,8 @@ function pruneHistory(
 export function compactAgenticBody(
   source: Body,
   model: string,
-  config?: AgenticCompactionConfig | null
+  config?: AgenticCompactionConfig | null,
+  preserveOrchestrationContext = false
 ): {
   body: Body;
   compacted: boolean;
@@ -198,12 +215,20 @@ export function compactAgenticBody(
   const body = structuredClone(source);
   const target = Math.floor(limit * (config?.targetRatio ?? 0.72));
   const maxEvidence = config?.toolResultMaxChars ?? 24_000;
-  const { key, trimmed, groups } = prepareHistory(body, maxEvidence);
-  const latestUser = trimmed.findLast((item) => item.role === "user" && !isResult(item));
+  const { key, trimmed, groups } = prepareHistory(body, maxEvidence, preserveOrchestrationContext);
+  const pinnedUsers = new Set(
+    trimmed
+      .filter((item) => item.role === "user" && !isResult(item))
+      .slice(preserveOrchestrationContext ? -2 : -1)
+  );
+  const activeTools = preserveOrchestrationContext
+    ? groups.findLast((group) => group.some((item) => isCall(item) || isResult(item)))
+    : undefined;
   const pinned = new Set(
     groups.filter(
       (group, index) =>
-        group.some((item) => isInstruction(item) || item === latestUser) ||
+        group === activeTools ||
+        group.some((item) => isInstruction(item) || pinnedUsers.has(item)) ||
         // prependSystemInstruction represents Gemini's routing instruction as first user content.
         (key === "contents" && index === 0) ||
         index === groups.length - 1

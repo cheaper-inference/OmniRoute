@@ -7,6 +7,7 @@
  * @module lib/usage/costCalculator
  */
 
+import { estimateChatTokenCost, estimateStringTokens } from "@/lib/quota/tokenEstimator";
 import { toNumber } from "@/shared/utils/numeric";
 import { splitCodexReasoningSuffix } from "@omniroute/open-sse/executors/codex/reasoningSuffix.ts";
 import { resolveClaudeEffortVariantBase } from "@omniroute/open-sse/handlers/chatCore/claudeEffortVariant.ts";
@@ -385,6 +386,53 @@ export async function calculateCostDetailed(
     return { costUsd: 0, priced: false, failed: true };
   }
 }
+
+function validPricingRate(value: unknown): boolean {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+/** Pricing for observed orchestration attempts, backed by the same ledger as ordinary requests. */
+export const orchestrationPricing = {
+  async estimate(
+    provider: string,
+    model: string,
+    body: Record<string, unknown>,
+    boundedOutputTokens: number | null,
+    serviceTier: string
+  ): Promise<number | null> {
+    if (isCreditMeteredProvider(provider)) return null;
+    try {
+      const row = await resolvePricingRow(provider, model);
+      if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+      const rates = row as Record<string, unknown>;
+      if (![rates.input, rates.output].every(validPricingRate)) return null;
+
+      const payload = JSON.stringify(body);
+      if (!payload || payload === "{}") return null;
+      const tokens = estimateChatTokenCost(body);
+      // The serialized wire body includes tool schemas and non-OpenAI carriers.
+      const inputTokens = Math.max(
+        tokens.inputTokens,
+        Math.ceil(estimateStringTokens(payload) * 1.1)
+      );
+      return computeCostFromPricing(
+        rates,
+        { input_tokens: inputTokens, output_tokens: boundedOutputTokens ?? tokens.outputTokens },
+        { provider, model, serviceTier }
+      );
+    } catch {
+      return null;
+    }
+  },
+
+  async reconcile(provider: string, model: string, usage: CostTokenUsage, serviceTier: string) {
+    const exact = extractExactCostUsd(usage);
+    if (exact !== null) return { costUsd: exact, source: "provider-reported" as const };
+    if (isCreditMeteredProvider(provider)) return null;
+    const cost = await calculateCostDetailed(provider, model, usage, { serviceTier });
+    return cost.priced ? { costUsd: cost.costUsd, source: "catalog-usage" as const } : null;
+  },
+};
 
 export async function calculateCost(
   provider: string,

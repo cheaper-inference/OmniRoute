@@ -15,7 +15,13 @@ import { noteUpstreamDispatch } from "../../utils/proxyFetch.ts";
 import type { BaseExecutor } from "../../executors/base.ts";
 import type { AgentGoalPolicy } from "../../utils/agentGoalPolicy.ts";
 import { prepareUpstreamBody } from "./upstreamBody.ts";
+import {
+  dispatchOrchestrationProvider,
+  type OrchestrationPricing,
+} from "./orchestrationDispatch.ts";
+import { orchestrationRequestActive } from "../../services/orchestrationRequest.ts";
 import { getExecutionConnectionId } from "./executionCredentials.ts";
+import type { EffectiveServiceTier } from "./serviceTier.ts";
 import {
   resolveAccountSemaphoreKey,
   resolveAccountSemaphoreMaxConcurrency,
@@ -138,6 +144,8 @@ type ChatLog =
 
 export type ExecuteProviderRequestDeps = {
   cachePrincipalId?: string | null;
+  orchestrationPricing: OrchestrationPricing;
+  getApiKeyCodexServiceTier?: (credentials: unknown) => EffectiveServiceTier | null;
   agentGoalPolicy: AgentGoalPolicy;
   assertManagedLeaseFence: (attemptConnectionId: string | null | undefined) => void;
   buildUpstreamHeadersForExecute: (modelToCall: string) => Record<string, string>;
@@ -231,6 +239,7 @@ export async function executeProviderRequest(
   allowDedup: boolean = false,
   rejection?: HttpAttemptRejectionSlot
 ): Promise<ChatCoreExecutorResult> {
+  const orchestrationTurn = orchestrationRequestActive();
   const {
     agentGoalPolicy,
     assertManagedLeaseFence,
@@ -477,32 +486,48 @@ export async function executeProviderRequest(
                   signal: streamController.signal,
                   log,
                   execute: (signal) =>
-                    runWithCapture(providerRequestCapture, () => {
-                      noteUpstreamDispatch();
-                      return executor.execute({
-                        model: modelToCall,
-                        body: bodyToSend,
-                        stream: upstreamStream,
-                        credentials: execCreds,
-                        signal,
-                        log,
-                        extendedContext,
-                        upstreamExtraHeaders: buildUpstreamHeadersForExecute(modelToCall),
-                        clientHeaders: getExecutorClientHeaders(),
-                        clientResponseFormat,
-                        observeModelAvailability: credentials?.createModelAvailabilityObserver?.(
+                    runWithCapture(providerRequestCapture, () =>
+                      dispatchOrchestrationProvider(
+                        {
                           provider,
-                          getModelAvailabilityRequestId(clientRawRequest?.headers, traceId),
-                          credentials,
-                          execCreds
-                        ),
-                        onCredentialsRefreshed: fencedCredentialsRefreshed,
-                        skipUpstreamRetry,
-                        nonReplayableRequest,
-                        contextEditing: { enabled: contextEditingEnabled },
-                        correlationId,
-                      });
-                    }),
+                          model: modelToCall,
+                          connectionId: attemptConnectionId,
+                          providerSpecificData: execCreds?.providerSpecificData,
+                          apiKeyServiceTier: orchestrationTurn
+                            ? deps.getApiKeyCodexServiceTier?.(execCreds)
+                            : undefined,
+                          body: bodyToSend,
+                        },
+                        deps.orchestrationPricing,
+                        () => {
+                          noteUpstreamDispatch();
+                          return executor.execute({
+                            model: modelToCall,
+                            body: bodyToSend,
+                            stream: upstreamStream,
+                            credentials: execCreds,
+                            signal,
+                            log,
+                            extendedContext,
+                            upstreamExtraHeaders: buildUpstreamHeadersForExecute(modelToCall),
+                            clientHeaders: getExecutorClientHeaders(),
+                            clientResponseFormat,
+                            observeModelAvailability:
+                              credentials?.createModelAvailabilityObserver?.(
+                                provider,
+                                getModelAvailabilityRequestId(clientRawRequest?.headers, traceId),
+                                credentials,
+                                execCreds
+                              ),
+                            onCredentialsRefreshed: fencedCredentialsRefreshed,
+                            skipUpstreamRetry,
+                            nonReplayableRequest,
+                            contextEditing: { enabled: contextEditingEnabled },
+                            correlationId,
+                          });
+                        }
+                      )
+                    ),
                 });
               },
               streamController.signal,
@@ -649,7 +674,7 @@ export async function executeProviderRequest(
               let continueMidStreamEnabled = false;
               let throughputWatchdog =
                 resolveResilienceSettings(null).streamRecovery.throughputWatchdog;
-              if (okStatus) {
+              if (okStatus && !orchestrationTurn) {
                 try {
                   // Reuse the request-consolidated settings read (see line ~2076) — no
                   // second DB/cache hit. Default OFF when the setting is absent.
@@ -701,26 +726,41 @@ export async function executeProviderRequest(
                     signal: upstreamSignal,
                     log,
                     execute: (signal) =>
-                      runWithCapture(providerRequestCapture, () => {
-                        noteUpstreamDispatch();
-                        return executor.execute({
-                          model: modelToCall,
-                          body,
-                          stream: upstreamStream,
-                          credentials: execCreds,
-                          signal,
-                          log,
-                          extendedContext,
-                          upstreamExtraHeaders: buildUpstreamHeadersForExecute(modelToCall),
-                          clientHeaders: getExecutorClientHeaders(),
-                          clientResponseFormat,
-                          onCredentialsRefreshed: fencedCredentialsRefreshed,
-                          skipUpstreamRetry,
-                          nonReplayableRequest,
-                          contextEditing: { enabled: contextEditingEnabled },
-                          correlationId,
-                        });
-                      }),
+                      runWithCapture(providerRequestCapture, () =>
+                        dispatchOrchestrationProvider(
+                          {
+                            provider,
+                            model: modelToCall,
+                            connectionId: attemptConnectionId,
+                            providerSpecificData: execCreds?.providerSpecificData,
+                            apiKeyServiceTier: orchestrationTurn
+                              ? deps.getApiKeyCodexServiceTier?.(execCreds)
+                              : undefined,
+                            body,
+                          },
+                          deps.orchestrationPricing,
+                          () => {
+                            noteUpstreamDispatch();
+                            return executor.execute({
+                              model: modelToCall,
+                              body,
+                              stream: upstreamStream,
+                              credentials: execCreds,
+                              signal,
+                              log,
+                              extendedContext,
+                              upstreamExtraHeaders: buildUpstreamHeadersForExecute(modelToCall),
+                              clientHeaders: getExecutorClientHeaders(),
+                              clientResponseFormat,
+                              onCredentialsRefreshed: fencedCredentialsRefreshed,
+                              skipUpstreamRetry,
+                              nonReplayableRequest,
+                              contextEditing: { enabled: contextEditingEnabled },
+                              correlationId,
+                            });
+                          }
+                        )
+                      ),
                   });
                   const retryRes = normalizeExecutorResult(retryRaw);
                   const retryOk = retryRes.response.status >= 200 && retryRes.response.status < 300;
@@ -741,15 +781,17 @@ export async function executeProviderRequest(
               // Opt-in bounded continuation after a genuine finish_reason "length" (default OFF;
               // returns the stream untouched when the flag is off or the turn is not eligible).
               const guardLength = (source: ReadableStream<Uint8Array>) =>
-                maybeWrapLengthContinuation({
-                  stream: source,
-                  targetFormat,
-                  clientBody: body,
-                  upstreamBody: bodyToSend,
-                  signal: streamController.signal,
-                  reopen: (nextBody, signal) => runUpstreamStream(nextBody, true, signal),
-                  log,
-                });
+                orchestrationTurn
+                  ? source
+                  : maybeWrapLengthContinuation({
+                      stream: source,
+                      targetFormat,
+                      clientBody: body,
+                      upstreamBody: bodyToSend,
+                      signal: streamController.signal,
+                      reopen: (nextBody, signal) => runUpstreamStream(nextBody, true, signal),
+                      log,
+                    });
 
               let clientBody: ReadableStream<Uint8Array>;
               if (streamRecoveryEnabled || throughputWatchdog.enabled) {

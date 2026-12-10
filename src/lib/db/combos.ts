@@ -49,7 +49,7 @@ export async function updateCombo(id: string, data: ComboRecord): Promise<ComboR
   const result = await repository.update(id, data);
   if (!result) return null;
 
-  if (result.modelsFieldProvided) {
+  if (result.modelsFieldProvided || result.orchestrationChanged) {
     const cleared = clearSessionModelHistoryForCombo(result.previousName);
     if (cleared > 0 && result.currentName !== result.previousName) {
       clearSessionModelHistoryForCombo(result.currentName);

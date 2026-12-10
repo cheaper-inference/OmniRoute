@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { stalledToolLoopReason } from "../../open-sse/services/agenticLoopGuard.ts";
+import {
+  countCompletedToolRounds,
+  stalledToolLoopReason,
+} from "../../open-sse/services/agenticLoopGuard.ts";
 import { handleAgenticPipelineChat } from "../../open-sse/services/agenticPipeline.ts";
 
 const round = (id: string, result = "unchanged", error = false) => [
@@ -198,6 +201,89 @@ test("Gemini results retain function-name pairing and ambiguous idless calls fai
     null
   );
 });
+const geminiBatch = (names: string[]) => [
+  {
+    role: "model",
+    parts: names.map((name, index) => ({ functionCall: { name, args: { path: index } } })),
+  },
+  {
+    role: "user",
+    parts: names.toReversed().map((name) => ({
+      functionResponse: { name, response: { found: true } },
+    })),
+  },
+];
+
+test("sequential Gemini batches count independently when they use the same idless tool name", () => {
+  const contents = [
+    { role: "user", parts: [{ text: "Read both files." }] },
+    ...geminiBatch(["read_file"]),
+    ...geminiBatch(["read_file"]),
+  ];
+  assert.equal(countCompletedToolRounds({ contents }), 2);
+  assert.equal(
+    countCompletedToolRounds({
+      contents: [...contents, { role: "user", parts: [{ text: "A new request." }] }],
+    }),
+    0
+  );
+});
+
+test("reused exact call IDs still deduplicate across completed batches", () => {
+  assert.equal(
+    countCompletedToolRounds({ messages: [...round("a"), ...round("a"), ...round("b")] }),
+    2
+  );
+});
+
+test("reordered results finish a Gemini idless batch with distinct tool names", () => {
+  assert.equal(countCompletedToolRounds({ contents: geminiBatch(["read_file", "list_files"]) }), 1);
+});
+
+test("an ambiguous or incomplete Gemini idless batch does not count as complete", () => {
+  const [calls, results] = geminiBatch(["read_file", "list_files"]);
+  for (const contents of [
+    geminiBatch(["read_file", "read_file"]),
+    [calls, { ...results, parts: [results.parts[0]] }],
+    [calls, { ...results, parts: [...results.parts, results.parts[0]] }],
+  ]) {
+    assert.equal(countCompletedToolRounds({ contents }), 0);
+  }
+});
+
+const customToolRound = (id: string, name: string, input: string) => [
+  { type: "custom_tool_call", call_id: id, name, input },
+  { type: "custom_tool_call_output", call_id: id, output: "ok" },
+];
+
+for (const [label, name, input] of [
+  ["a different raw input", "record_note", 'memo:  "B"'],
+  ["a different tool name", "store_note", 'memo:  "A"'],
+]) {
+  test(`Responses custom calls with ${label} can make progress on identical results`, () => {
+    const history = {
+      input: [
+        ...customToolRound("a", "record_note", 'memo:  "A"'),
+        ...customToolRound("b", name, input),
+      ],
+    };
+    assert.equal(countCompletedToolRounds(history), 2);
+    assert.equal(stalledToolLoopReason(history), null);
+  });
+}
+
+test("Responses custom calls with identical names, raw inputs, and results still stall", () => {
+  assert.match(
+    stalledToolLoopReason({
+      input: [
+        ...customToolRound("a", "record_note", 'memo:  "A"'),
+        ...customToolRound("b", "record_note", 'memo:  "A"'),
+      ],
+    }) ?? "",
+    /same tool/
+  );
+});
+
 test("Responses computer and shell calls retain their native call identifiers", () => {
   for (const type of ["computer_call", "local_shell_call"]) {
     const responseRound = (id: string) => [

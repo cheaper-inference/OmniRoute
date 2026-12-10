@@ -21555,7 +21555,15 @@ components:
             - lkgp
             - context-optimized
             - fusion
+            - pipeline
           default: priority
+        config:
+          type: object
+          description: >-
+            Chat strategy configuration. A pipeline can enable Orchestrator through
+            agenticOrchestration. Version 2 binds roles to step IDs in the effective
+            Chat plan, using the explicit routes.chat plan when present.
+          additionalProperties: true
         routes:
           type: object
           description: >-
@@ -21611,9 +21619,21 @@ components:
                 additionalProperties: true
         strategy:
           type: string
+          description: Use pipeline for a Chat plan.
           enum:
-            [priority, fill-first, round-robin, weighted, random, strict-random, least-used, p2c]
+            [
+              priority,
+              fill-first,
+              round-robin,
+              weighted,
+              random,
+              strict-random,
+              least-used,
+              p2c,
+              pipeline,
+            ]
           default: priority
         config:
           type: object
+          description: For a Chat pipeline, agenticOrchestration configures Orchestrator.
           additionalProperties: true

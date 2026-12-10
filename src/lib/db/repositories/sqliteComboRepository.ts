@@ -9,8 +9,16 @@ import type {
   ComboRepository,
   ComboUpdateResult,
 } from "@/domain/persistence/comboRepositories";
-import { comboWithCapabilityRouteSteps } from "@/lib/combos/capabilityRoutes";
+import {
+  comboWithCapabilityRouteSteps,
+  explicitChatRoute,
+  synchronizeOrchestrationChatPlan,
+} from "@/lib/combos/capabilityRoutes";
 import { normalizeComboModels, normalizeComboRecord } from "@/lib/combos/steps";
+import {
+  hasExplicitOrchestration,
+  orchestrationRoutingIdentity,
+} from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 import { ComboReferencedError, validateComboInvariant } from "@/lib/combos/invariants";
 import { getDbInstance } from "../core";
 import { deleteLKGPRowsByComboName } from "../settings/lkgp";
@@ -89,9 +97,23 @@ function normalizeStoredCombo(
   db: ReturnType<typeof getDbInstance>,
   extraNames: string[] = []
 ): JsonRecord {
-  return normalizeComboRecord(combo, {
+  const normalized = normalizeComboRecord(combo, {
     allCombos: getComboNameSet(db, extraNames),
-  }) as JsonRecord;
+  });
+  const chat = explicitChatRoute(normalized.routes);
+  if (!chat || !hasExplicitOrchestration(normalized.config)) return normalized;
+  return {
+    ...normalized,
+    routes: {
+      ...asRecord(normalized.routes),
+      chat: {
+        ...chat,
+        models: normalized.models,
+        strategy: normalized.strategy,
+        config: normalized.config,
+      },
+    },
+  };
 }
 
 function parseComboRow(row: unknown): JsonRecord | null {
@@ -198,7 +220,8 @@ export async function createCombo(data: JsonRecord) {
 }
 
 /** Synchronous insert so batch writers can run it inside one `db.transaction`. */
-function insertComboRow(data: JsonRecord): JsonRecord {
+function insertComboRow(input: JsonRecord): JsonRecord {
+  const data = synchronizeOrchestrationChatPlan(input);
   const db = getDbInstance();
   const now = new Date().toISOString();
   const sortOrder = typeof data.sortOrder === "number" ? data.sortOrder : getNextSortOrder();
@@ -229,7 +252,10 @@ function insertComboRow(data: JsonRecord): JsonRecord {
   return combo;
 }
 
-export async function updateCombo(id: string, data: JsonRecord): Promise<ComboUpdateResult | null> {
+export async function updateCombo(
+  id: string,
+  input: JsonRecord
+): Promise<ComboUpdateResult | null> {
   const db = getDbInstance();
   const existing = db
     .prepare("SELECT id, data, sort_order, context_cache_protection FROM combos WHERE id = ?")
@@ -238,6 +264,7 @@ export async function updateCombo(id: string, data: JsonRecord): Promise<ComboUp
 
   const current = parseComboRow(existing);
   if (!current) return null;
+  const data = synchronizeOrchestrationChatPlan(input, current);
   const sortOrder =
     typeof data.sortOrder === "number"
       ? data.sortOrder
@@ -286,6 +313,9 @@ export async function updateCombo(id: string, data: JsonRecord): Promise<ComboUp
     previousName: currentName,
     currentName: nextName,
     modelsFieldProvided: data.models !== undefined,
+    orchestrationChanged:
+      orchestrationRoutingIdentity(current.config) !==
+      orchestrationRoutingIdentity(normalizedMerged.config),
   };
 }
 

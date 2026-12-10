@@ -12,6 +12,8 @@ import {
 // (file-size cap), mirroring the existing antigravity/streamingPassthrough.ts and
 // antigravity/sseCollect.ts submodule pattern.
 import { mergeAbortSignals, type ExecutorLog } from "../base.ts";
+import { OrchestrationLimitError } from "../../services/orchestrationLimitError.ts";
+import { readOrchestrationOutputLimit } from "../../services/orchestration/wireOutputLimit.ts";
 import {
   PROXY_FETCH_NO_REPLAY,
   type FetchWithDispatcherOptions,
@@ -440,6 +442,7 @@ export async function sendAntigravityRequest(
       model: getRequestTargetModel(transformedBody),
       connectionId: credentials.connectionId ?? null,
       endpoint: "antigravity_generate",
+      wireMaxOutputTokens: readOrchestrationOutputLimit(transformedBody.request),
     },
     { correlationId, ordinal: physicalSendOrdinal }
   );
@@ -507,6 +510,7 @@ export async function sendAntigravityRequest(
               model: reResolvedModel,
               connectionId: credentials.connectionId ?? null,
               endpoint: "antigravity_generate",
+              wireMaxOutputTokens: readOrchestrationOutputLimit(retryBody.request),
             },
             { correlationId, ordinal: syncRetryPhysicalSendOrdinal }
           );
@@ -523,8 +527,12 @@ export async function sendAntigravityRequest(
   return { response, finalHeaders, upstreamHttpSelection: selectHttpResponse(response) };
 }
 
-function isCreditsRetryAborted(signal: AbortSignal | null | undefined, error: unknown): boolean {
-  return Boolean(signal?.aborted || isAbortError(error));
+function rethrowTerminalCreditsRetryError(
+  signal: AbortSignal | null | undefined,
+  error: unknown
+): void {
+  if (error instanceof OrchestrationLimitError) throw error;
+  if (signal?.aborted || isAbortError(error)) throw signal?.reason ?? error;
 }
 
 async function rememberVerificationLink(
@@ -610,6 +618,7 @@ export async function tryCreditsRetry(
         model: getRequestTargetModel(creditsBody),
         connectionId: credentials.connectionId ?? null,
         endpoint: "antigravity_generate",
+        wireMaxOutputTokens: readOrchestrationOutputLimit(creditsBody.request),
       },
       { correlationId, ordinal: creditsPhysicalSendOrdinal }
     );
@@ -647,9 +656,7 @@ export async function tryCreditsRetry(
     markCreditsExhausted(accountId);
     return null;
   } catch (creditsErr) {
-    if (isCreditsRetryAborted(signal, creditsErr)) {
-      throw signal?.reason ?? creditsErr;
-    }
+    rethrowTerminalCreditsRetryError(signal, creditsErr);
     handleCreditsFailure(credentials?.accessToken || "");
     log.warn("AG_CREDITS", `Credits retry failed: ${creditsErr}`);
     return null;

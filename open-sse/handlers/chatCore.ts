@@ -1,3 +1,11 @@
+import {
+  captureOrchestrationUsage,
+  currentOrchestrationInvocationId,
+  orchestrationCacheScope,
+  orchestrationRequestActive,
+  runWithOrchestrationCall,
+  withOrchestrationSignal,
+} from "../services/orchestrationRequest.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -242,7 +250,7 @@ import {
 } from "@/lib/usage/pendingRequestScope";
 import { recordChatCallCost, buildCostCtx } from "@/domain/costRules";
 import { attachOmniRouteMetaToResponse as attachRouteMeta } from "@/domain/omnirouteResponseMeta";
-import { calculateCostDetailed } from "@/lib/usage/costCalculator";
+import { calculateCostDetailed, orchestrationPricing } from "@/lib/usage/costCalculator";
 import {
   createDisabledCompressionConfig,
   resolveCompressionSettings,
@@ -303,6 +311,7 @@ import { indexModelRequestDefaults } from "../config/modelRequestDefaults.ts";
 import { resolveToolDisclosureConfig } from "../utils/toolDisclosure.ts";
 import {
   applyApiKeyCodexServiceMode,
+  getApiKeyCodexServiceTier,
   withApiKeyCodexServiceMode,
 } from "@/lib/providers/codexApiKeyServiceMode";
 import { applyCodexGlobalFastServiceTier } from "@/lib/providers/codexFastTier";
@@ -436,13 +445,15 @@ export async function handleChatCore(args: Parameters<typeof handleChatCoreInner
       return createErrorResult(409, error.message, null, error.code);
     throw error;
   }
-  return runWithCodexConnectionFence(fence, async () => {
-    const result = await withResilienceActionsContext([args], (forwarded) =>
-      handleChatCoreInner(forwarded)
-    );
-    if (result?.response) bindCodexResponseFence(result.response, fence);
-    return result;
-  });
+  return runWithOrchestrationCall(() =>
+    runWithCodexConnectionFence(fence, async () => {
+      const result = await withResilienceActionsContext([args], (forwarded) =>
+        handleChatCoreInner(forwarded)
+      );
+      if (result?.response) bindCodexResponseFence(result.response, fence);
+      return result;
+    })
+  );
 }
 
 // Index of the first message whose content[] holds a null entry, or -1. The translators read
@@ -597,6 +608,8 @@ async function handleChatCoreInner({
   // the idempotency / semantic cache writes are skipped. Read here, while the request scope is
   // live; the streaming tail runs after it.
   const piiTokensMinted = hasMintedPiiTokens();
+  const orchestrationTurn = orchestrationRequestActive();
+  const orchestrationScope = orchestrationCacheScope();
   // resume flag from chat.ts, noted under the attempt store opened above.
   notePreviousResponseResumed(previousResponseResumed);
   const resilienceSettings = resolveResilienceSettings(cachedSettings);
@@ -710,12 +723,14 @@ async function handleChatCoreInner({
   // header is present; null for every other request, so their session_tag is unchanged.
   const launchSessionTag = resolveLaunchSessionTag(clientRawRequest?.headers, apiKeyInfo);
   // The usage builder is pure. This closure reads the active connection and writes the row.
+  const recordFailedRoleUsage = captureOrchestrationUsage();
   const persistFailureUsage = (
     statusCode: number,
     errorCode?: string | null,
     aggregate?: FailureUsageAggregate | null,
     servedModel?: string
   ) => {
+    recordFailedRoleUsage(aggregate, statusCode);
     saveRequestUsage(
       buildFailureUsageRecord({
         provider,
@@ -774,7 +789,9 @@ async function handleChatCoreInner({
     log,
     videoTranscriptSensitive: videoBridgeObserved,
   };
-  const { hit: idempotencyHit, idempotencyKey } = await checkIdempotencyCache(idempotencyContext);
+  const { hit: idempotencyHit, idempotencyKey } = orchestrationTurn
+    ? { hit: null, idempotencyKey: null }
+    : await checkIdempotencyCache(idempotencyContext);
   if (idempotencyHit) {
     return idempotencyHit;
   }
@@ -1024,7 +1041,7 @@ async function handleChatCoreInner({
       sourceFormat,
       targetFormat,
       nativeCodexPassthrough: nativeResponsesPassthrough,
-      interceptSearchOverride,
+      interceptSearchOverride: orchestrationTurn ? false : interceptSearchOverride,
     });
   if (webSearchFallbackPlan.enabled) {
     body = bodyWithWebSearchFallback as typeof body;
@@ -1057,7 +1074,7 @@ async function handleChatCoreInner({
       sourceFormat,
       targetFormat,
       nativeCodexPassthrough: nativeResponsesPassthrough,
-      interceptFetchOverride,
+      interceptFetchOverride: orchestrationTurn ? false : interceptFetchOverride,
     });
   if (webFetchFallbackPlan.enabled) {
     body = bodyWithWebFetchFallback as typeof body;
@@ -1136,11 +1153,13 @@ async function handleChatCoreInner({
           "x-omniroute-session-id"
         )) || null;
   const pipelineSessionId = explicitSessionIdHeader || skillRequestId;
-  const reasoningReplaySessionKey = sessionAffinityKey || explicitSessionIdHeader;
+  const scopeSession = (key: string | null) =>
+    key && orchestrationScope ? JSON.stringify([key, orchestrationScope]) : key;
+  const reasoningReplaySessionKey = scopeSession(sessionAffinityKey || explicitSessionIdHeader);
   // One upstream Antigravity session per conversation (prompt-cache scope); the
   // non-streaming server-tool follow-up leg must reuse it, or it falls back to the
   // account-wide session and evicts parallel conversations' caches.
-  const antigravitySessionKey = conversationId || sessionAffinityKey || null;
+  const antigravitySessionKey = scopeSession(conversationId || sessionAffinityKey || null);
   const reasoningCacheScope = buildReasoningCacheScope(
     apiKeyInfo?.id,
     reasoningReplaySessionKey ? String(reasoningReplaySessionKey) : null
@@ -1153,6 +1172,7 @@ async function handleChatCoreInner({
   let contextTokenProvenance: ContextTokenProvenance | undefined;
   // persistAttemptLogs extracted to chatCore/attemptLogging.ts (#3501); bind the per-request context
   // once so the 16 call sites keep passing only the per-attempt args (byte-identical).
+  const orchestrationInvocationId = currentOrchestrationInvocationId();
   const persistAttemptLogs = (args: PersistAttemptLogsArgs) => {
     if (isScopedGeminiCacheTarget && args.geminiPromptCache === undefined) {
       args.geminiPromptCache = buildCacheUsageLogMeta(
@@ -1164,6 +1184,7 @@ async function handleChatCoreInner({
     }
     return persistAttemptLogsFor(args, {
       traceId,
+      orchestrationInvocationId,
       httpAttempts: providerRequestCapture.httpAttempts,
       provider,
       connectionId,
@@ -1314,7 +1335,7 @@ async function handleChatCoreInner({
   // A fallback can have its own defaults, and the existing cache keys do not cover
   // all of these parameters. Keep requests for this provider out of response reuse.
   const semanticCacheEnabled =
-    modelRequestDefaultsById.size === 0 && isSemanticCacheEnabled(settings, apiKeyInfo);
+    !orchestrationTurn && modelRequestDefaultsById.size === 0 && isSemanticCacheEnabled(settings, apiKeyInfo);
 
   const reqLogger = await createRequestLogger(sourceFormat, targetFormat, model, {
     enabled: detailedLoggingEnabled && !videoBridgeObserved,
@@ -1430,7 +1451,7 @@ async function handleChatCoreInner({
   // Clients that manage their own context send `x-omniroute-no-memory: true`, and Claude
   // Code's classifier turns are excluded (a null owner disables both branches in
   // injectMemoryAndSkills plus extraction). See PRD-2026-06-19-no-memory-header.
-  const memoryOwnerId = resolveRequestMemoryOwnerId({
+  const memoryOwnerId = orchestrationTurn ? null : resolveRequestMemoryOwnerId({
     apiKeyInfo: apiKeyInfo as Record<string, unknown> | null,
     headers: clientRawRequest?.headers ?? null,
     sourceFormat,
@@ -2909,7 +2930,7 @@ async function handleChatCoreInner({
     connectionId,
     pendingRequestId,
     clientResponseFormat,
-    clientAbortSignal: clientRawRequest?.signal,
+    clientAbortSignal: withOrchestrationSignal(clientRawRequest?.signal),
     allowCompletedToolHandoffGrace: isCodexResponsesEcho,
   });
 
@@ -2928,6 +2949,7 @@ async function handleChatCoreInner({
   // A request-scoped deadline changes the executor contract; never let it
   // join, or be joined by, an ordinary request through in-flight deduplication.
   const dedupEnabled =
+    !orchestrationTurn &&
     modelRequestDefaultsById.size === 0 &&
     requestUpstreamStartTimeoutMs === undefined &&
     shouldDeduplicate(dedupRequestBody);
@@ -2945,9 +2967,11 @@ async function handleChatCoreInner({
     : null;
 
   const toolDisclosure = resolveToolDisclosureConfig(settings);
-  const cachePrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : null;
+  const cachePrincipalId = apiKeyInfo?.id ? scopeSession(String(apiKeyInfo.id)) : null;
   const executeProviderRequestDeps = {
     cachePrincipalId,
+    orchestrationPricing,
+    getApiKeyCodexServiceTier,
     agentGoalPolicy,
     assertManagedLeaseFence,
     buildUpstreamHeadersForExecute,
