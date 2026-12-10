@@ -16,13 +16,18 @@ import { compareTr } from "@/shared/utils/turkishText";
  * Falls back to the static AI_PROVIDERS list if the API is unreachable.
  *
  * @param {string} [initialProvider="openai"] - Initial provider value
- * @returns {{ provider: string, setProvider: Function, providerOptions: Array<{value: string, label: string}>, loading: boolean }}
+ * `hasConnections` is `false` when the instance has no active connection (the options are then
+ * the static catalog, which cannot send), `true` when it has one, and `null` while loading or
+ * when the connection list could not be read.
+ *
+ * @returns {{ provider: string, setProvider: Function, providerOptions: Array<{value: string, label: string}>, loading: boolean, hasConnections: boolean | null }}
  */
 export function useProviderOptions(initialProvider = "openai") {
   const t = useTranslations("translator");
   const [provider, setProvider] = useState(initialProvider);
   const [providerOptions, setProviderOptions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [hasConnections, setHasConnections] = useState<boolean | null>(null);
 
   useEffect(() => {
     const fetchProviders = async () => {
@@ -63,6 +68,7 @@ export function useProviderOptions(initialProvider = "openai") {
                 value: id,
                 label: info.name,
               }));
+        setHasConnections(connRes.ok ? options.length > 0 : null);
         setProviderOptions(nextOptions);
         if (nextOptions.length > 0) {
           setProvider((current: string): string =>
@@ -91,5 +97,5 @@ export function useProviderOptions(initialProvider = "openai") {
     fetchProviders();
   }, [t]);
 
-  return { provider, setProvider, providerOptions, loading };
+  return { provider, setProvider, providerOptions, loading, hasConnections };
 }
