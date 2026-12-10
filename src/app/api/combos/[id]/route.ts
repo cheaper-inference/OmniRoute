@@ -27,6 +27,7 @@ import {
   comboWithCapabilityRouteSteps,
   normalizeComboCapabilityRoutes,
 } from "@/lib/combos/capabilityRoutes";
+import { withBatchOnlyComboMembers } from "@/lib/combos/batchOnlyComboMembers";
 import { withHiddenComboMembers } from "@/lib/combos/hiddenComboMembers";
 
 // Minimal shape for the fields we read off a combo row in this route.
@@ -73,8 +74,15 @@ export async function GET(request, { params }) {
       console.warn("Failed to resolve combo connection labels:", error);
     }
 
-    const [annotated] = await withHiddenComboMembers([combo]);
-    return NextResponse.json({ ...(annotated ?? combo), connectionLabels });
+    const [[annotated], [batchOnlyCombo]] = await Promise.all([
+      withHiddenComboMembers([combo]),
+      withBatchOnlyComboMembers([combo]),
+    ]);
+    return NextResponse.json({
+      ...(annotated ?? combo),
+      batchOnlyMembers: batchOnlyCombo.batchOnlyMembers,
+      connectionLabels,
+    });
   } catch (error) {
     console.log("Error fetching combo:", error);
     return comboErrorResponse("INTERNAL_001", 500, undefined, request);
