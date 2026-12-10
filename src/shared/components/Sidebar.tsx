@@ -733,7 +733,7 @@ export default function Sidebar({ isMacElectron = false }: SidebarProps) {
               >
                 {/* A touch quieter and denser than the kit default (12px / 2rem): the label is a
                     divider, not an item. */}
-                <SidebarGroupLabel className="h-7 text-[0.6875rem] tracking-[0.08em]">
+                <SidebarGroupLabel className="h-7 text-2xs tracking-[0.08em]">
                   {section.title}
                 </SidebarGroupLabel>
                 {sectionId !== "pinned" && (
