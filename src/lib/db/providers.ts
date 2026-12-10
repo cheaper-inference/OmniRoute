@@ -351,6 +351,16 @@ export async function getProviderConnectionById(id: string) {
   return connection;
 }
 
+/** Active connection references for profile authorization, without decrypting credentials. */
+export function getActiveOrchestrationConnections(provider: string): string[] {
+  return getDbInstance()
+    .prepare<{ id: string }>(
+      "SELECT id FROM provider_connections WHERE provider = ? AND is_active = 1 ORDER BY id"
+    )
+    .all(provider)
+    .map(({ id }) => id);
+}
+
 export interface ProviderConnectionDisplayMetadata {
   id: string;
   name: string | null;

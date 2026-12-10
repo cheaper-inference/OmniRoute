@@ -50,6 +50,14 @@ const eslintConfig = [
       parser: espree,
     },
   },
+  // Claude Code evaluates saved workflows inside a function body and reads the exported metadata.
+  {
+    files: ["@omniroute/claude-code-orchestrator/workflows/*.js"],
+    languageOptions: {
+      globals: { agent: "readonly", args: "readonly", parallel: "readonly" },
+      parserOptions: { ecmaFeatures: { globalReturn: true } },
+    },
+  },
   {
     files: ["**/*.{mts,cts}"],
     languageOptions: {

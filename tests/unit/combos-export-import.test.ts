@@ -9,10 +9,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-combos-export-import-"));
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
 const ORIGINAL_INITIAL_PASSWORD = process.env.INITIAL_PASSWORD;
+const ORIGINAL_JWT_SECRET = process.env.JWT_SECRET;
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "combos-export-import-test-secret";
 
@@ -22,6 +24,10 @@ const settingsDb = await import("../../src/lib/db/settings.ts");
 const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const exportRoute = await import("../../src/app/api/combos/export/route.ts");
 const importRoute = await import("../../src/app/api/combos/import/route.ts");
+const createRoute = await import("../../src/app/api/combos/route.ts");
+const backupRoute = await import("../../src/app/api/settings/export-json/route.ts");
+const { buildDuplicateComboPayload } = await import("../../src/lib/combos/duplicatePayload.ts");
+const { createComboSchema } = await import("../../src/shared/validation/schemas/combo.ts");
 
 type JsonRecord = Record<string, unknown>;
 
@@ -60,6 +66,8 @@ test.after(() => {
   else process.env.DATA_DIR = ORIGINAL_DATA_DIR;
   if (ORIGINAL_INITIAL_PASSWORD === undefined) delete process.env.INITIAL_PASSWORD;
   else process.env.INITIAL_PASSWORD = ORIGINAL_INITIAL_PASSWORD;
+  if (ORIGINAL_JWT_SECRET === undefined) delete process.env.JWT_SECRET;
+  else process.env.JWT_SECRET = ORIGINAL_JWT_SECRET;
 });
 
 test("export returns only combos with _meta.version and strips ids, connections and secrets", async () => {
@@ -162,6 +170,209 @@ test("export honors hidePaidModels and drops paid model steps", async () => {
   const steps = mixed.models as JsonRecord[];
   assert.equal(steps.length, 1);
   assert.equal(steps[0].kind, "combo-ref");
+});
+
+const freePlanner = "openrouter/google/gemma-4-31b-it:free";
+const freePlannerBackup = "openrouter/baidu/ernie-5.5-flash-preview:free";
+const freeExecutor = "openrouter/google/gemma-4-26b-a4b-it:free";
+const paidModel = "openai/gpt-4o";
+
+function orchestrationConfig(planner: string[], executor: string[], reviewer?: string[]) {
+  return {
+    version: 2 as const,
+    enabled: true,
+    roles: {
+      planner: { targetStepIds: planner },
+      executor: { targetStepIds: executor },
+      ...(reviewer ? { reviewer: { targetStepIds: reviewer } } : {}),
+    },
+    ...(reviewer ? { review: { maxRevisions: 1 } } : {}),
+  };
+}
+
+async function postCombo(body: JsonRecord) {
+  return createRoute.POST(
+    await makeManagementSessionRequest("http://localhost/api/combos", { method: "POST", body })
+  );
+}
+
+async function seedPaidOrchestrators() {
+  const mixedPlan = {
+    strategy: "pipeline",
+    models: [
+      { id: "planner-a", model: freePlanner },
+      { id: "planner-paid", model: paidModel },
+      { id: "planner-b", model: freePlannerBackup },
+      { id: "executor-free", model: freeExecutor },
+      { id: "reviewer-paid", model: paidModel },
+    ],
+    config: {
+      agenticOrchestration: orchestrationConfig(
+        ["planner-b", "planner-paid", "planner-a"],
+        ["executor-free"],
+        ["reviewer-paid"]
+      ),
+    },
+  };
+  const combos = [
+    { name: "mixed-roles", ...mixedPlan, routes: { chat: mixedPlan } },
+    {
+      name: "paid-planner",
+      strategy: "pipeline",
+      models: [
+        { id: "paid-required", model: paidModel },
+        { id: "free-required", model: freeExecutor },
+      ],
+      config: { agenticOrchestration: orchestrationConfig(["paid-required"], ["free-required"]) },
+    },
+    { name: "unaffected", strategy: "priority", models: [{ model: freePlanner }] },
+  ];
+  for (const combo of combos) {
+    const response = await postCombo(combo);
+    assert.equal(response.status, 201);
+  }
+  await settingsDb.updateSettings({ hidePaidModels: true });
+}
+
+function assertPaidRolesFiltered(body: { _meta: { warnings?: string[] }; combos: JsonRecord[] }) {
+  assert.deepEqual(body.combos.map((combo) => combo.name).sort(), ["mixed-roles", "unaffected"]);
+  assert.ok(body._meta.warnings?.some((warning) => /paid-planner.*planner/i.test(warning)));
+  assert.ok(body._meta.warnings?.some((warning) => /mixed-roles.*reviewer/i.test(warning)));
+
+  const mixed = createComboSchema.parse(body.combos.find((combo) => combo.name === "mixed-roles"));
+  assert.deepEqual(mixed.routes?.chat?.models, mixed.models);
+  assert.deepEqual(mixed.routes?.chat?.config, mixed.config);
+  assert.equal(mixed.models.length, 3);
+  assert.ok(!JSON.stringify(mixed).includes(paidModel));
+  const modelsById = new Map(
+    mixed.models.flatMap((step) =>
+      typeof step === "object" && "id" in step && "model" in step
+        ? [[step.id, step.model] as const]
+        : []
+    )
+  );
+  const orchestration = mixed.config?.agenticOrchestration;
+  assert.ok(orchestration?.roles);
+  assert.deepEqual(
+    orchestration.roles.planner?.targetStepIds.map((id) => modelsById.get(id)),
+    [freePlannerBackup, freePlanner]
+  );
+  assert.deepEqual(
+    orchestration.roles.executor?.targetStepIds.map((id) => modelsById.get(id)),
+    [freeExecutor]
+  );
+  assert.equal(orchestration.roles.reviewer, undefined);
+  assert.equal(orchestration.review, undefined);
+
+  const unrelated = createComboSchema.parse(
+    body.combos.find((combo) => combo.name === "unaffected")
+  );
+  assert.equal(unrelated.strategy, "priority");
+  assert.match(JSON.stringify(unrelated.models), /gemma-4-31b-it:free/);
+}
+
+test("portable export preserves filtered orchestration roles and keeps unrelated combos", async () => {
+  await seedPaidOrchestrators();
+  const response = await exportRoute.GET(
+    await makeManagementSessionRequest("http://localhost/api/combos/export")
+  );
+  assert.equal(response.status, 200);
+  assertPaidRolesFiltered(await response.json());
+});
+
+test("protected settings backup uses the same filtered orchestration plans", async () => {
+  await seedPaidOrchestrators();
+  const response = await backupRoute.GET(
+    await makeManagementSessionRequest("http://localhost/api/settings/export-json")
+  );
+  assert.equal(response.status, 200);
+  assertPaidRolesFiltered(await response.json());
+  const original = createComboSchema.parse(await combosDb.getComboByName("mixed-roles"));
+  assert.equal(original.models.length, 5);
+  assert.deepEqual(original.config?.agenticOrchestration?.roles?.reviewer?.targetStepIds, [
+    "reviewer-paid",
+  ]);
+});
+
+const tieredPlan = {
+  strategy: "pipeline",
+  models: [
+    { id: "planner-local-id", model: freePlanner },
+    { id: "executor-local-id", model: freeExecutor },
+  ],
+  config: {
+    agenticOrchestration: orchestrationConfig(["planner-local-id"], ["executor-local-id"]),
+    compositeTiers: {
+      defaultTier: "first",
+      tiers: {
+        first: {
+          stepId: "planner-local-id",
+          fallbackTier: "second",
+          label: "Plan",
+          description: "Primary",
+        },
+        second: { stepId: "executor-local-id", label: "Execute" },
+      },
+    },
+  },
+};
+
+function assertRemappedTiers(body: unknown) {
+  const combo = createComboSchema.parse(body);
+  const roles = combo.config?.agenticOrchestration?.roles;
+  const composite = combo.config?.compositeTiers;
+  assert.ok(composite);
+  const [planner, executor] = combo.models;
+  assert.ok(typeof planner === "object" && "id" in planner);
+  assert.ok(typeof executor === "object" && "id" in executor);
+  assert.notEqual(planner.id, "planner-local-id");
+  assert.notEqual(executor.id, "executor-local-id");
+  assert.deepEqual(roles?.planner?.targetStepIds, [planner.id]);
+  assert.deepEqual(roles?.executor?.targetStepIds, [executor.id]);
+  assert.deepEqual(Object.keys(composite.tiers), ["first", "second"]);
+  assert.deepEqual(composite, {
+    defaultTier: "first",
+    tiers: {
+      first: { stepId: planner.id, fallbackTier: "second", label: "Plan", description: "Primary" },
+      second: { stepId: executor.id, label: "Execute" },
+    },
+  });
+  assert.deepEqual(combo.routes?.chat?.models, combo.models);
+  assert.deepEqual(combo.routes?.chat?.config, combo.config);
+}
+
+test("duplicating an orchestration remaps composite tier references before POST", async () => {
+  const original = await postCombo({ name: "tiered", ...tieredPlan, routes: { chat: tieredPlan } });
+  assert.equal(original.status, 201);
+  const source = createComboSchema.parse(await original.json());
+  assert.ok(source.config);
+  const duplicate = buildDuplicateComboPayload(source, "tiered-copy", source.config);
+  const response = await postCombo(duplicate);
+  assert.equal(response.status, 201);
+  assertRemappedTiers(await response.json());
+});
+
+test("portable export and import preserve tier metadata with file-scoped step references", async () => {
+  const original = await postCombo({ name: "tiered", ...tieredPlan, routes: { chat: tieredPlan } });
+  assert.equal(original.status, 201);
+  const response = await exportRoute.GET(
+    await makeManagementSessionRequest("http://localhost/api/combos/export")
+  );
+  assert.equal(response.status, 200);
+  const text = await response.text();
+  assert.ok(!text.includes("planner-local-id"));
+  assert.ok(!text.includes("executor-local-id"));
+  const file = JSON.parse(text);
+  assertRemappedTiers(file.combos[0]);
+
+  const invalid = structuredClone(file);
+  invalid.combos[0].routes.chat.config.compositeTiers.tiers.first.stepId = "step-999";
+  const refused = await importRoute.POST(importRequest({ ...invalid, mode: "replace" }));
+  assert.equal(refused.status, 400);
+
+  const imported = await importRoute.POST(importRequest({ ...file, mode: "replace" }));
+  assert.equal(imported.status, 200);
+  assertRemappedTiers(await combosDb.getComboByName("tiered"));
 });
 
 test("import merge (default) keeps existing combos, creates new ones and reports conflicts", async () => {

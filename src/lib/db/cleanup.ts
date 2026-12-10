@@ -14,6 +14,7 @@ import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
 import { removeStaleSnapshotTemps } from "./backupRetention";
 import { getUserDatabaseSettings } from "./databaseSettings";
+import { activityRetentionCutoff } from "./orchestrationActivityLinks";
 import { maintainSqlitePlannerStats } from "./sqlitePlannerStats";
 import {
   describeReclaim,
@@ -111,6 +112,10 @@ export async function cleanupCallLogs(): Promise<CleanupResult> {
     await deleteFromTableBeforeInBatches(
       { table: "call_logs_v1_legacy", column: "timestamp", cutoff: "iso" },
       cutoffISO
+    );
+    await deleteFromTableBeforeInBatches(
+      { table: "orchestration_activity_requests", column: "started_at", cutoff: "epochMs" },
+      new Date(activityRetentionCutoff(Date.now())).toISOString()
     );
 
     console.log(`[Cleanup] Deleted ${result.deleted} call_logs older than ${retentionDays} days`);
@@ -863,13 +868,17 @@ export async function purgeCallLogs(): Promise<CleanupResult> {
   const result: CleanupResult = { deleted: 0, deletedArtifacts: 0, errors: 0 };
 
   try {
-    const runResult = db.prepare("DELETE FROM call_logs").run();
-    result.deleted = runResult.changes;
+    result.deleted = db.transaction(() => {
+      const removed = db.prepare("DELETE FROM call_logs").run().changes;
+      deleteAllFromTable("orchestration_activity_requests");
+      return removed;
+    })();
 
     console.log(`[Cleanup] Purged ${result.deleted} call_logs`);
   } catch (err: unknown) {
     console.error("[Cleanup] Error purging call_logs:", err);
     result.errors++;
+    return result;
   }
 
   const artifactResult = purgeCallLogArtifactDirectory();
@@ -944,6 +953,7 @@ export interface ResetUsageHistoryResult extends CleanupResult {
   deletedHourlySummary: number;
   deletedCallLogs: number;
   deletedCallLogArtifacts: number;
+  deletedOrchestrationActivityRequests: number;
   deletedRequestDetailLogs: number;
   deletedProxyLogs: number;
   deletedRelayLogs: number;
@@ -1016,6 +1026,12 @@ const RESET_TARGETS: Array<
     resultKey: "deletedHourlySummary",
   },
   { table: "call_logs", column: "timestamp", cutoff: "iso", resultKey: "deletedCallLogs" },
+  {
+    table: "orchestration_activity_requests",
+    column: "started_at",
+    cutoff: "epochMs",
+    resultKey: "deletedOrchestrationActivityRequests",
+  },
   {
     table: "request_detail_logs",
     column: "timestamp",
@@ -1137,6 +1153,7 @@ export async function resetUsageHistory(period: string): Promise<ResetUsageHisto
     deletedHourlySummary: 0,
     deletedCallLogs: 0,
     deletedCallLogArtifacts: 0,
+    deletedOrchestrationActivityRequests: 0,
     deletedRequestDetailLogs: 0,
     deletedProxyLogs: 0,
     deletedRelayLogs: 0,

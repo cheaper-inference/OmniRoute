@@ -1,4 +1,9 @@
 import {
+  captureOrchestrationUsage,
+  retainOrchestrationAttemptResponse,
+} from "../../services/orchestrationRequest.ts";
+import { isEstimatedUsage } from "../../utils/usageTracking.ts";
+import {
   acceptModelAvailabilityResponse,
   inheritModelAvailabilityEvidence,
 } from "../../services/modelAvailabilityEvidence.ts";
@@ -45,6 +50,7 @@ import { hasActiveClaudeThinking } from "../../utils/thinkingBudget.ts";
 import { buildCacheUsageLogMeta } from "./cacheUsageMeta.ts";
 import { recordContextEditingTelemetryHook } from "./contextEditingTelemetry.ts";
 import { readCpaAuthIndex } from "./failureUsage.ts";
+import type { EffectiveServiceTier } from "./serviceTier.ts";
 import {
   emitFamilyFallbackFailureEvent,
   resolveFamilyFallbackBillingModel,
@@ -199,6 +205,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   // upstream body and synthesize an equivalent OpenAI SSE stream so the
   // streaming pipeline (and the client) get a valid stream.
   const jsonConversion = await convertJsonBodyWithinCap(providerResponse, { log, provider, model });
+  retainOrchestrationAttemptResponse(providerResponse, jsonConversion.response);
   providerResponse = inheritModelAvailabilityEvidence(
     providerResponse,
     inheritCodexResponseFence(providerResponse, jsonConversion.response)
@@ -334,6 +341,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       carry: { onPipelineStreamError, onClientDisconnectFinalize, turnExecutionHandedOffToStream },
     };
   }
+  retainOrchestrationAttemptResponse(providerResponse, streamReadiness.response);
   providerResponse = inheritModelAvailabilityEvidence(
     providerResponse,
     inheritCodexResponseFence(providerResponse, streamReadiness.response)
@@ -413,6 +421,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   // Notify success - caller can clear error status if needed
   // Freeze the final upstream response's owner before constructing asynchronous callbacks.
   const failureResponseOwner = providerResponse;
+  const recordRoleUsage = captureOrchestrationUsage(providerResponse);
   const onStreamFailure = unfencedStreamFailure
     ? (...args: unknown[]) =>
         runWithCodexResponseFence(failureResponseOwner, () => unfencedStreamFailure(...args))
@@ -492,6 +501,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     }
     let cacheUsageLogMeta: ReturnType<typeof buildCacheUsageLogMeta>;
     let streamConnectionId = pendingConnId ?? connectionId;
+    let reportedServiceTier: EffectiveServiceTier | null = null;
     try {
       cacheUsageLogMeta = buildCacheUsageLogMeta(
         streamUsage,
@@ -536,7 +546,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
           videoTranscriptSensitive: videoBridgeObserved,
         });
       }
-      effectiveServiceTier = resolveReportedServiceTier(streamResponseBody) ?? effectiveServiceTier;
+      reportedServiceTier = resolveReportedServiceTier(streamResponseBody);
+      effectiveServiceTier = reportedServiceTier ?? effectiveServiceTier;
 
       // Context Editing telemetry (streaming): the reconstructed stream body now carries
       // context_management.applied_edits from the final message_delta snapshot. Mirror the
@@ -588,6 +599,12 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       effectiveModel,
       calibrationEstimatedInputTokens,
       streamUsage
+    );
+    const roleUsage = streamUsage ?? streamPartialUsage;
+    recordRoleUsage(
+      isEstimatedUsage(roleUsage) ? null : roleUsage,
+      normalizedStreamStatus,
+      reportedServiceTier
     );
     recordStreamingUsageStats(streamUsage, {
       provider,

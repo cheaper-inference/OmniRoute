@@ -19,7 +19,11 @@ import { normalizeRoutingStrategy } from "../../../src/shared/constants/routingS
 import { getCircuitBreaker } from "../../../src/shared/utils/circuitBreaker";
 import { fisherYatesShuffle, getNextFromDeck } from "../../../src/shared/utils/shuffleDeck";
 import { handleFusionChat, type FusionTuning } from "../fusion.ts";
-import { handleAgenticPipelineChat, type AgenticOrchestrationConfig } from "../agenticPipeline.ts";
+import {
+  dispatchConfiguredOrchestration,
+  type OrchestrationDispatchOptions,
+} from "./orchestrationDispatch.ts";
+import { incompatibleRoleTargetResponse } from "./orchestrationReferenceSelection.ts";
 import { getResolvedModelCapabilities } from "../modelCapabilities.ts";
 import { hasMediaRequirements, nonImageMediaFailures } from "./mediaCompatibility.ts";
 import { errorResponse, errorResponseWithComboDiagnostics } from "../../utils/error.ts";
@@ -944,18 +948,7 @@ export async function tryFusionDispatch(args: {
  * below. The step list is `combo.models` (in order); an optional per-step
  * `prompt` is read off the target object (comboModelStepInputSchema.prompt).
  */
-type PipelineDispatchArgs = {
-  body: Record<string, unknown>;
-  combo: ComboLike;
-  config: ComboSetupConfig;
-  strategy: string;
-  settings?: Record<string, unknown> | null;
-  apiKeyAllowedConnections?: string[] | null;
-  allCombos?: ComboCollectionLike;
-  handleSingleModelWithTimeout: HandleSingleModel;
-  log: ComboLogger;
-  hiddenModelsByProvider?: HiddenModelsByProvider;
-};
+type PipelineDispatchArgs = OrchestrationDispatchOptions;
 
 /** Dispatch a configured pipeline through the shared target compatibility checks. */
 export async function tryPipelineDispatch(args: PipelineDispatchArgs): Promise<Response | null> {
@@ -972,6 +965,14 @@ export async function tryPipelineDispatch(args: PipelineDispatchArgs): Promise<R
     hiddenModelsByProvider,
   } = args;
   if (getStrategyTraits(strategy).dispatchPrelude !== "pipeline") return null;
+  const agentic = combo.config?.agenticOrchestration;
+  if (agentic && typeof agentic === "object" && "enabled" in agentic && agentic.enabled === true) {
+    return dispatchConfiguredOrchestration(
+      args,
+      buildDefaultNesting(args.nesting, combo.name, config),
+      agentic
+    );
+  }
   const resolvedTargets = resolveComboTargets(
     combo,
     allCombos,
@@ -1010,18 +1011,6 @@ export async function tryPipelineDispatch(args: PipelineDispatchArgs): Promise<R
     target,
     prompt: target.prompt,
   }));
-  const agenticConfig = (combo.config as Record<string, unknown> | null | undefined)
-    ?.agenticOrchestration as AgenticOrchestrationConfig | undefined;
-  if (agenticConfig?.enabled) {
-    return handleAgenticPipelineChat({
-      body,
-      steps: pipelineSteps,
-      handleSingleModel: handleSingleModelWithTimeout,
-      log,
-      comboName: combo.name,
-      config: agenticConfig,
-    });
-  }
   return handlePipelineChat({
     body,
     steps: pipelineSteps,
@@ -1124,6 +1113,7 @@ async function orderRuntimeUnits(args: {
  */
 type RuntimeUnitDispatchArgs = {
   invocationId?: string;
+  excludedOrchestrationFanoutCombos?: ReadonlySet<string>;
   body: Record<string, unknown>;
   combo: ComboLike;
   config: ComboSetupConfig;
@@ -1216,7 +1206,14 @@ export async function tryRuntimeUnitDispatch(
   const runtimeUnitsSupported = getStrategyTraits(strategy).runtimeUnitOrder !== "unsupported";
   if (!hasExecutableComboRef || !runtimeUnitsSupported) return null;
 
-  const ordering = await orderRuntimeUnitsForStrategy(args, executeModeUnits);
+  const excludedFanout = args.excludedOrchestrationFanoutCombos;
+  const eligibleUnits = excludedFanout?.size
+    ? executeModeUnits.filter(
+        (unit) => unit.kind === "model" || !excludedFanout.has(unit.comboName)
+      )
+    : executeModeUnits;
+  if (eligibleUnits.length === 0) return incompatibleRoleTargetResponse();
+  const ordering = await orderRuntimeUnitsForStrategy(args, eligibleUnits);
   if ("earlyResponse" in ordering) return ordering.earlyResponse;
   const {
     units: runtimeUnits,

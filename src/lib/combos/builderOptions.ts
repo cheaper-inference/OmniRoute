@@ -2,6 +2,7 @@ import { antigravityClientEffortEnabled } from "@omniroute/open-sse/config/antig
 import { getAllActiveSyncedModels } from "@/lib/db/models/activeSyncedCatalog";
 import { getAllCustomModels, getAllSyncedAvailableModels, getModelIsHidden } from "@/lib/db/models";
 import { getCombos } from "@/lib/db/combos";
+import { getComboModelProvider, getComboStepTarget } from "@/lib/combos/steps";
 import { getProviderConnections, getProviderNodes } from "@/lib/db/providers";
 import { getSettings } from "@/lib/db/settings";
 import { getAccountDisplayName, getProviderDisplayName } from "@/lib/display/names";
@@ -96,6 +97,7 @@ export interface ComboBuilderModelOption {
   contextLength?: number;
   outputTokenLimit?: number;
   supportsThinking?: boolean;
+  supportedThinkingEfforts?: readonly string[];
 }
 
 export interface ComboBuilderConnectionOption {
@@ -135,6 +137,8 @@ export interface ComboBuilderComboRefOption {
   stepCount: number;
   version: number;
   sortOrder?: number;
+  isOrchestrator?: boolean;
+  supportedThinkingEfforts?: string[];
 }
 
 export interface ComboBuilderOptionsPayload {
@@ -191,6 +195,43 @@ function getCompatibleProviderVisual(providerNodeType: string | null): ProviderV
     return { icon: "smart_toy", color: "#D97757", source: "provider-node" };
   }
   return { icon: "api", color: "#6B7280", source: "provider-node" };
+}
+
+function isOrchestratorCombo(combo: JsonRecord): boolean {
+  const block = (combo.config as JsonRecord | null)?.agenticOrchestration;
+  return combo.strategy === "pipeline" && (block as JsonRecord | null)?.enabled === true;
+}
+
+function collectComboEfforts(
+  rootName: string,
+  combosByName: ReadonlyMap<string, JsonRecord>,
+  effortsByModel: ReadonlyMap<string, readonly string[]>
+): string[] {
+  const efforts = new Set<string>();
+  const visited = new Set<string>();
+  const pending = [rootName];
+  while (pending.length > 0) {
+    const name = pending.pop()!;
+    if (visited.has(name)) continue;
+    visited.add(name);
+    const combo = combosByName.get(name);
+    if (!combo || isOrchestratorCombo(combo) || !Array.isArray(combo.models)) continue;
+
+    for (const step of combo.models) {
+      const target = getComboStepTarget(step);
+      if (!target) continue;
+      const delimiter = target.indexOf("/");
+      if (step?.kind === "combo-ref" || delimiter === -1) {
+        pending.push(target);
+        continue;
+      }
+      const provider = getComboModelProvider(step) ?? target.slice(0, delimiter);
+      const model = target.slice(delimiter + 1);
+      const supported = effortsByModel.get(`${provider}/${model}`) ?? effortsByModel.get(target);
+      supported?.forEach((effort) => efforts.add(effort));
+    }
+  }
+  return [...efforts];
 }
 
 function isDefaultChatRoutingMetadata(input: {
@@ -337,6 +378,7 @@ function addModelOption(
     contextLength?: number | null;
     outputTokenLimit?: number | null;
     supportsThinking?: boolean;
+    supportedThinkingEfforts?: readonly string[];
     customPrecedence?: boolean;
     visibilityModality?: string;
   }
@@ -364,6 +406,9 @@ function addModelOption(
         : {}),
       ...(typeof input.supportsThinking === "boolean"
         ? { supportsThinking: input.supportsThinking }
+        : {}),
+      ...(input.supportedThinkingEfforts
+        ? { supportedThinkingEfforts: input.supportedThinkingEfforts }
         : {}),
     });
     return;
@@ -415,6 +460,12 @@ function addModelOption(
     if (existing.supportsThinking == null && typeof input.supportsThinking === "boolean") {
       existing.supportsThinking = input.supportsThinking;
     }
+  }
+  if (
+    input.supportedThinkingEfforts &&
+    (input.customPrecedence || !existing.supportedThinkingEfforts)
+  ) {
+    existing.supportedThinkingEfforts = input.supportedThinkingEfforts;
   }
   existing.sources = Array.from(mergedSources).sort(
     (left, right) => getSourcePriority(left) - getSourcePriority(right)
@@ -516,6 +567,8 @@ function buildModelOptions(
         typeof model.supportsThinking === "boolean"
           ? model.supportsThinking
           : (resolved.supportsThinking ?? undefined),
+      supportedThinkingEfforts:
+        resolved.supportedThinkingEfforts ?? toStringArray(model.supportedThinkingEfforts),
     });
   }
 
@@ -578,6 +631,7 @@ function buildModelOptions(
         contextLength: base?.contextLength ?? null,
         outputTokenLimit: base?.outputTokenLimit ?? null,
         supportsThinking: base?.supportsThinking,
+        supportedThinkingEfforts: base?.supportedThinkingEfforts,
       });
     }
   }
@@ -594,6 +648,7 @@ function buildModelOptions(
       contextLength: toNumberOrNull(model.contextLength) ?? resolved.contextWindow,
       outputTokenLimit: resolved.maxOutputTokens,
       supportsThinking: resolved.supportsThinking ?? undefined,
+      supportedThinkingEfforts: resolved.supportedThinkingEfforts ?? undefined,
     });
   }
 
@@ -649,6 +704,7 @@ function buildModelOptions(
         contextLength: base?.contextLength ?? null,
         outputTokenLimit: base?.outputTokenLimit ?? null,
         supportsThinking: base?.supportsThinking,
+        supportedThinkingEfforts: base?.supportedThinkingEfforts,
       });
     }
   }
@@ -660,6 +716,10 @@ function buildModelOptions(
     )
       ? "imported"
       : ("custom" as BuilderModelSource);
+    const resolved = getResolvedModelCapabilities({
+      provider: providerId,
+      model: toStringOrNull(model.id),
+    });
     addModelOption(modelMap, providerId, {
       id: toStringOrNull(model.id),
       name: toStringOrNull(model.name),
@@ -670,6 +730,7 @@ function buildModelOptions(
       outputTokenLimit: toNumberOrNull(model.outputTokenLimit),
       supportsThinking:
         typeof model.supportsThinking === "boolean" ? model.supportsThinking : undefined,
+      supportedThinkingEfforts: resolved.supportedThinkingEfforts ?? undefined,
       customPrecedence: true,
     });
   }
@@ -690,6 +751,7 @@ function buildModelOptions(
             : resolved.contextWindow,
         outputTokenLimit: resolved.maxOutputTokens,
         supportsThinking: resolved.supportsThinking ?? undefined,
+        supportedThinkingEfforts: resolved.supportedThinkingEfforts ?? undefined,
       });
     }
   }
@@ -949,14 +1011,37 @@ export async function getComboBuilderOptions(): Promise<ComboBuilderOptionsPaylo
     });
   }
 
-  const comboRefs = (combos as JsonRecord[])
-    .filter((combo) => combo.isHidden !== true && combo.isActive !== false)
+  const visibleCombos = (combos as JsonRecord[]).filter(
+    (combo) => combo.isHidden !== true && combo.isActive !== false
+  );
+  const combosByName = new Map(
+    visibleCombos.map((combo) => [toStringOrNull(combo.name) ?? "combo", combo])
+  );
+  const effortsByModel = new Map<string, readonly string[]>();
+  for (const provider of providers) {
+    for (const model of provider.models) {
+      if (!model.supportedThinkingEfforts?.length) continue;
+      for (const prefix of [provider.providerId, provider.alias, provider.prefix]) {
+        if (prefix) effortsByModel.set(`${prefix}/${model.id}`, model.supportedThinkingEfforts);
+      }
+    }
+  }
+  const comboRefs = visibleCombos
     .map((combo) => ({
       id: toStringOrNull(combo.id) || toStringOrNull(combo.name) || "combo",
       name: toStringOrNull(combo.name) || "combo",
       strategy: toStringOrNull(combo.strategy) || "priority",
       stepCount: Array.isArray(combo.models) ? combo.models.length : 0,
       version: typeof combo.version === "number" ? combo.version : 2,
+      ...(isOrchestratorCombo(combo)
+        ? { isOrchestrator: true }
+        : {
+            supportedThinkingEfforts: collectComboEfforts(
+              toStringOrNull(combo.name) ?? "combo",
+              combosByName,
+              effortsByModel
+            ),
+          }),
       ...(typeof combo.sortOrder === "number" ? { sortOrder: combo.sortOrder } : {}),
     }))
     .sort((left, right) => {

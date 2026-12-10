@@ -16,6 +16,12 @@ const { getAllActiveSyncedModels } = await import("../../src/lib/db/models/activ
 const { getUnifiedModelsResponse } = await import("../../src/app/api/v1/models/catalog.ts");
 const { seedAntigravityIdeVersionCache } =
   await import("../../open-sse/services/antigravityVersion.ts");
+const { getAdvertisedAntigravityClientEfforts, resolveAntigravityClientEffortRoute } =
+  await import("../../src/sse/services/antigravityClientEffortRouting.ts");
+const { bindAgentRequestContext, runWithAgentRequestContext } =
+  await import("../../open-sse/services/agentRequestContext.ts");
+const { runWithOrchestrationPhase, runWithOrchestrationRequest } =
+  await import("../../open-sse/services/orchestrationRequest.ts");
 
 test.after(async () => {
   flushPayloadTraffic();
@@ -88,12 +94,69 @@ test("Claude Messages selects a fresh native tier while fixed entries stay fixed
     return String(connection.id);
   }
   const high = await seed("high", 1, ["claude-opus-5-5-high", "gemini-4-hydrogen-high"]);
-  await seed("low", 2, ["claude-opus-5-5-low", "gemini-4-hydrogen-xhigh"]);
+  const low = await seed("low", 2, ["claude-opus-5-5-low", "gemini-4-hydrogen-xhigh"]);
   const freeOnly = await seed("free-only", 1, ["claude-opus-5-5-low"], true);
   const readProjected = async () =>
     (await getAllActiveSyncedModels({ includeAntigravityClientEffortModels: true })).antigravity;
   assert.ok(!(await readProjected()).some(({ id }) => id === "claude-opus-5-5"));
   process.env.ANTIGRAVITY_CLIENT_EFFORT_MODELS = "1";
+  const alias = "antigravity/claude-opus-5-5";
+  assert.deepEqual(
+    await getAdvertisedAntigravityClientEfforts(alias, null, { connectionId: high }),
+    {
+      efforts: ["high"],
+      connectionIds: [high],
+    }
+  );
+  assert.deepEqual(
+    await getAdvertisedAntigravityClientEfforts(alias, null, { connectionId: freeOnly }),
+    {
+      efforts: [],
+      connectionIds: [],
+    }
+  );
+  const clientEffort = { output_config: { effort: "high" } };
+  const selected = await runWithAgentRequestContext(() => {
+    bindAgentRequestContext({
+      namespaceRef: "fixture-key",
+      conversationRef: "fixture-conversation",
+      actorRef: "fixture-agent",
+      parentActorRef: null,
+      requestId: "fixture-request",
+      requestClass: "subagent",
+      profileId: "fixture-profile",
+      profileRevision: 1,
+      ownerMode: "gateway",
+      scopeId: null,
+      requestedRoute: "fixture-combo",
+      admission: null,
+    });
+    return runWithOrchestrationRequest(undefined, null, () =>
+      runWithOrchestrationPhase(
+        {
+          role: "executor",
+          phase: "execute",
+          target: alias,
+          profileReasoning: { mode: "explicit", effort: "low" },
+        },
+        () =>
+          resolveAntigravityClientEffortRoute(
+            alias,
+            clientEffort,
+            "claude",
+            null,
+            { connectionId: low },
+            true
+          )
+      )
+    );
+  });
+  assert.deepEqual(selected, {
+    kind: "route",
+    address: "antigravity/claude-opus-5-5-low",
+    connectionIds: [low],
+  });
+  assert.deepEqual(clientEffort, { output_config: { effort: "high" } });
   // Account ordering cannot hide a tier backed by fresh, eligible discovery.
   const firstDuplicate = await seed("first-duplicate", 0, ["gemini-4-argon-low"]);
   const secondDuplicate = await seed("second-duplicate", 1, ["gemini-4-argon-low"]);

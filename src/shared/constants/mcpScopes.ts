@@ -29,6 +29,10 @@ export const MCP_SCOPE_LIST = [
   COMPRESSION_READ_SCOPE,
   "write:compression",
   "read:proxies",
+  "read:orchestration-profile",
+  "write:orchestration-profile",
+  "read:orchestration-trace",
+  "cancel:orchestration-scope",
 ] as const;
 
 export type McpScope = (typeof MCP_SCOPE_LIST)[number];
@@ -78,6 +82,11 @@ export const MCP_TOOL_SCOPES: Record<string, readonly McpScope[]> = {
   omniroute_oneproxy_fetch: ["read:proxies"],
   omniroute_oneproxy_rotate: ["read:proxies"],
   omniroute_oneproxy_stats: ["read:proxies"],
+  omniroute_orchestration_get_profile: ["read:orchestration-profile"],
+  omniroute_orchestration_patch_profile: ["write:orchestration-profile"],
+  omniroute_orchestration_bind_session: ["write:orchestration-profile"],
+  omniroute_orchestration_get_activity: ["read:orchestration-trace"],
+  omniroute_orchestration_cancel_scope: ["cancel:orchestration-scope"],
 
   // Web-session pool observability (read) + lifecycle (write)
   omniroute_pool_status: ["read:health"],

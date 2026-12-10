@@ -1,0 +1,1 @@
+- **feat(sse):** Assign planner and executor roles, ordered backups, and optional final review in Chat pipeline Combos. (#22583 — thanks @KiaroSama)

@@ -16,6 +16,8 @@ const resultTypes = new Set([
   "function_call_output",
   "computer_call_output",
   "local_shell_call_output",
+  "shell_call_output",
+  "custom_tool_call_output",
 ]);
 
 function evidence(value: unknown, max: number): unknown {
@@ -26,20 +28,61 @@ function evidence(value: unknown, max: number): unknown {
   return `${text.slice(0, edge)}${marker}${text.slice(-edge)}`;
 }
 
-function trimResult(value: unknown, max: number): unknown {
+type ResultEvidencePolicy = {
+  max: number;
+  preserveStructure: boolean;
+  compactStructuredText: boolean;
+};
+
+function plainBlockText(value: unknown): string {
+  const block = record(value);
+  const text = block.text;
+  if (typeof text !== "string") return "";
+  return block.type === "text" || block.type === "input_text" || block.type === "output_text"
+    ? text
+    : "";
+}
+
+function compactTextEvidenceBlocks(blocks: unknown[], max: number): unknown[] {
+  const text = blocks.map(plainBlockText);
+  const total = text.reduce((count, entry) => count + entry.length, 0);
+  if (total <= max) return blocks;
+  let remaining = max;
+  let textLeaves = text.filter(Boolean).length;
+  return blocks.map((block, index) => {
+    const value = text[index];
+    if (!value) return block;
+    // Keep each text block valid while allocating the remaining result budget.
+    const limit = Math.max(1, Math.floor(remaining / textLeaves--));
+    const bounded = String(evidence(value, limit)).slice(0, limit);
+    remaining -= bounded.length;
+    return bounded === value ? block : { ...record(block), text: bounded };
+  });
+}
+
+function compactResultEvidence(value: unknown, policy: ResultEvidencePolicy): unknown {
+  if (!policy.preserveStructure || !value || typeof value !== "object")
+    return evidence(value, policy.max);
+  if (policy.compactStructuredText && Array.isArray(value))
+    return compactTextEvidenceBlocks(value, policy.max);
+  return value;
+}
+
+function trimResult(value: unknown, policy: ResultEvidencePolicy): unknown {
   const item = record(value);
   // Native computer outputs carry structured screenshots, not text evidence.
   // Replacing them with a digest string corrupts both the payload and its schema.
   if (item.type === "computer_call_output" && typeof item.output === "object") return item;
-  if (item.role === "tool") return { ...item, content: evidence(item.content, max) };
+  if (item.role === "tool")
+    return { ...item, content: compactResultEvidence(item.content, policy) };
   if (resultTypes.has(String(item.type))) {
     const key = "output" in item ? "output" : "content";
-    return { ...item, [key]: evidence(item[key], max) };
+    return { ...item, [key]: compactResultEvidence(item[key], policy) };
   }
   if (item.functionResponse || item.function_response) {
     const key = item.functionResponse ? "functionResponse" : "function_response";
     const response = record(item[key]);
-    const trimmed = evidence(response.response, max);
+    const trimmed = compactResultEvidence(response.response, policy);
     return trimmed === response.response
       ? item
       : { ...item, [key]: { ...response, response: { result: trimmed } } };
@@ -60,9 +103,14 @@ function isResult(value: unknown): boolean {
 function isCall(value: unknown): boolean {
   const item = record(value);
   return (
-    ["tool_use", "function_call", "computer_call", "local_shell_call"].includes(
-      String(item.type)
-    ) ||
+    [
+      "tool_use",
+      "function_call",
+      "computer_call",
+      "local_shell_call",
+      "shell_call",
+      "custom_tool_call",
+    ].includes(String(item.type)) ||
     Boolean(item.functionCall || item.function_call) ||
     (Array.isArray(item.tool_calls) && item.tool_calls.length > 0) ||
     [item.content, item.parts].some((parts) => Array.isArray(parts) && parts.some(isCall))
@@ -71,7 +119,7 @@ function isCall(value: unknown): boolean {
 
 function prepareHistory(
   body: Body,
-  maxEvidence: number
+  policy: ResultEvidencePolicy
 ): { key: string; trimmed: Body[]; groups: Body[][] } {
   // Only remove byte-identical definitions: name collisions can have different schemas.
   if (Array.isArray(body.tools)) {
@@ -90,10 +138,10 @@ function prepareHistory(
       : "messages";
   const entries = Array.isArray(body[key]) ? (body[key] as unknown[]) : [];
   const trimmed = entries.map((entry) => {
-    const item = record(trimResult(entry, maxEvidence));
+    const item = record(trimResult(entry, policy));
     for (const field of ["content", "parts"])
       if (Array.isArray(item[field]))
-        item[field] = (item[field] as unknown[]).map((part) => trimResult(part, maxEvidence));
+        item[field] = (item[field] as unknown[]).map((part) => trimResult(part, policy));
     return item;
   });
 
@@ -114,11 +162,11 @@ function groupHistory(trimmed: Body[]): Body[][] {
   return groups;
 }
 
-function compactionLedger(key: string, omitted: number): Body {
+function compactionLedger(key: string, omitted: number, profileFormat?: string): Body {
   const text = `[Earlier history compacted: ${omitted} entries omitted. Do not infer missing evidence.]`;
   return key === "contents"
     ? { role: "user", parts: [{ text }] }
-    : { role: "system", content: text };
+    : { role: profileFormat ? "user" : "system", content: text };
 }
 
 const isInstruction = (item: Body): boolean => item.role === "system" || item.role === "developer";
@@ -144,7 +192,8 @@ function pruneHistory(
   key: string,
   groups: Body[][],
   pinned: Set<Body[]>,
-  target: number
+  target: number,
+  profileFormat?: string
 ): void {
   // Account for each entry once. JSON array size is the sum of serialized entries
   // plus commas; the empty-array body already includes its brackets and field key.
@@ -167,19 +216,27 @@ function pruneHistory(
     retainedChars -= groupChars[index];
     retainedEntries -= group.length;
     omitted += group.length;
-    ledger = compactionLedger(key, omitted);
+    ledger = compactionLedger(key, omitted, profileFormat);
   }
   if (removed.size > 0) omitted += dropLeadingReplies(groups, pinned, removed);
-  if (omitted > 0) ledger = compactionLedger(key, omitted);
+  if (omitted > 0) ledger = compactionLedger(key, omitted, profileFormat);
   const kept = groups.filter((group) => !removed.has(group)).flat();
-  body[key] = ledger ? [ledger, ...kept] : kept;
+  if (!ledger || !profileFormat) {
+    body[key] = ledger ? [ledger, ...kept] : kept;
+    return;
+  }
+  const firstTurn = kept.findIndex((entry) => !isInstruction(entry));
+  const prefix = firstTurn === -1 ? kept.length : firstTurn;
+  body[key] = [...kept.slice(0, prefix), ledger, ...kept.slice(prefix)];
 }
 
 /** Character budgets are payload thresholds, not model token-window claims. */
 export function compactAgenticBody(
   source: Body,
   model: string,
-  config?: AgenticCompactionConfig | null
+  config?: AgenticCompactionConfig | null,
+  preserveOrchestrationContext = false,
+  profileFormat?: string
 ): {
   body: Body;
   compacted: boolean;
@@ -197,19 +254,30 @@ export function compactAgenticBody(
     return { body: source, compacted: false, before, after: before, limit, overLimit: false };
   const body = structuredClone(source);
   const target = Math.floor(limit * (config?.targetRatio ?? 0.72));
-  const maxEvidence = config?.toolResultMaxChars ?? 24_000;
-  const { key, trimmed, groups } = prepareHistory(body, maxEvidence);
-  const latestUser = trimmed.findLast((item) => item.role === "user" && !isResult(item));
+  const { key, trimmed, groups } = prepareHistory(body, {
+    max: config?.toolResultMaxChars ?? 24_000,
+    preserveStructure: preserveOrchestrationContext,
+    compactStructuredText: profileFormat !== undefined,
+  });
+  const pinnedUsers = new Set(
+    trimmed
+      .filter((item) => item.role === "user" && !isResult(item))
+      .slice(preserveOrchestrationContext ? -2 : -1)
+  );
+  const activeTools = preserveOrchestrationContext
+    ? groups.findLast((group) => group.some((item) => isCall(item) || isResult(item)))
+    : undefined;
   const pinned = new Set(
     groups.filter(
       (group, index) =>
-        group.some((item) => isInstruction(item) || item === latestUser) ||
+        group === activeTools ||
+        group.some((item) => isInstruction(item) || pinnedUsers.has(item)) ||
         // prependSystemInstruction represents Gemini's routing instruction as first user content.
         (key === "contents" && index === 0) ||
         index === groups.length - 1
     )
   );
-  pruneHistory(body, key, groups, pinned, target);
+  pruneHistory(body, key, groups, pinned, target, profileFormat);
   const after = chars(body);
   return { body, compacted: after < before, before, after, limit, overLimit: after > limit };
 }

@@ -11,6 +11,7 @@
 
 import { randomUUID } from "node:crypto";
 import { createMcpServer } from "./server.ts";
+import type { McpOrchestrationControl } from "./orchestrationProfileControl.ts";
 import { resolveMcpCallerAuthInfo, withMcpHttpAuthContext } from "./httpAuthContext.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 import {
@@ -117,7 +118,7 @@ function closeAllStreamableSessions(): void {
   }
 }
 
-function ensureSseServer(): {
+function ensureSseServer(orchestrationControl?: McpOrchestrationControl): {
   server: McpServer;
   transport: WebStandardStreamableHTTPServerTransport;
 } {
@@ -125,7 +126,7 @@ function ensureSseServer(): {
     return { server: _sseServer, transport: _sseTransport };
   }
 
-  _sseServer = createMcpServer();
+  _sseServer = createMcpServer({ orchestrationControl });
   _sseTransport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: () => randomUUID(),
   });
@@ -137,11 +138,13 @@ function ensureSseServer(): {
   return { server: _sseServer, transport: _sseTransport };
 }
 
-function createStreamableSession(): StreamableSession {
+function createStreamableSession(
+  orchestrationControl?: McpOrchestrationControl
+): StreamableSession {
   closeSseTransport();
 
   const sessionId = randomUUID();
-  const server = createMcpServer();
+  const server = createMcpServer({ orchestrationControl });
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: () => sessionId,
   });
@@ -302,7 +305,10 @@ function trackOpenSseStream(session: StreamableSession, response: Response): Res
   });
 }
 
-async function handleStreamableRequest(request: Request): Promise<Response> {
+async function handleStreamableRequest(
+  request: Request,
+  orchestrationControl?: McpOrchestrationControl
+): Promise<Response> {
   const sessionId = request.headers.get("mcp-session-id");
 
   if (sessionId) {
@@ -318,7 +324,7 @@ async function handleStreamableRequest(request: Request): Promise<Response> {
       // initialization rather than hard-failing with 404. This avoids requiring users
       // to manually restart their MCP client after every server restart.
       if (await isInitializeRequest(request)) {
-        const newSession = createStreamableSession();
+        const newSession = createStreamableSession(orchestrationControl);
         try {
           const response = await withMcpHttpAuthContext(request, () =>
             handleRequestWithAuthInfo(newSession.transport, request)
@@ -371,7 +377,7 @@ async function handleStreamableRequest(request: Request): Promise<Response> {
     return errorResponse("Bad Request: Mcp-Session-Id header is required", -32000);
   }
 
-  const session = createStreamableSession();
+  const session = createStreamableSession(orchestrationControl);
 
   try {
     const response = await withMcpHttpAuthContext(request, () =>
@@ -392,8 +398,14 @@ async function handleStreamableRequest(request: Request): Promise<Response> {
  * Handle Streamable HTTP requests (POST / GET / DELETE).
  * Used by the Next.js route at /api/mcp/stream.
  */
-export async function handleMcpStreamableHTTP(request: Request): Promise<Response> {
-  return protectMcpSseResponse(request, await handleStreamableRequest(request));
+export async function handleMcpStreamableHTTP(
+  request: Request,
+  orchestrationControl?: McpOrchestrationControl
+): Promise<Response> {
+  return protectMcpSseResponse(
+    request,
+    await handleStreamableRequest(request, orchestrationControl)
+  );
 }
 
 interface RpcRequest {
@@ -406,7 +418,10 @@ interface RpcRequest {
  * SSE transport is implemented via Streamable HTTP transport with GET for SSE stream
  * and POST for messages (the Streamable HTTP transport supports both patterns).
  */
-export async function handleMcpSSE(request: Request): Promise<Response> {
+export async function handleMcpSSE(
+  request: Request,
+  orchestrationControl?: McpOrchestrationControl
+): Promise<Response> {
   if (request.method === "POST") {
     try {
       const body = await request.clone().json();
@@ -420,7 +435,7 @@ export async function handleMcpSSE(request: Request): Promise<Response> {
       }
     } catch (err) {}
   }
-  const { transport } = ensureSseServer();
+  const { transport } = ensureSseServer(orchestrationControl);
 
   try {
     const response = await withMcpHttpAuthContext(request, () =>

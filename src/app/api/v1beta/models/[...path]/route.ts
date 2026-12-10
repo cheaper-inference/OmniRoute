@@ -109,7 +109,11 @@ export async function POST(request, { params }) {
       signal: request.signal,
     });
 
-    const response = await handleChat(newRequest, () => buildClientRawRequest(request, rawBody));
+    const response = await handleChat(newRequest, () => ({
+      ...buildClientRawRequest(request, rawBody),
+      // A transport-generated call ID cannot prove a native Gemini pairing.
+      orchestrationToolHistory: () => ({ contents: body.contents }),
+    }));
 
     if (stream) {
       // Transform OpenAI SSE => Gemini SSE on the fly. The @google/genai SDK

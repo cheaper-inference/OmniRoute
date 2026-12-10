@@ -27,6 +27,212 @@ omniroute launch --profile glm52  # Claude Code using glm/glm-5.2 via OmniRoute
 
 ---
 
+## Orchestration profiles
+
+Choose **Native Claude Code** when Claude Code should coordinate tools and
+subagents on three ordinary, pinned OmniRoute routes. Choose **OmniRoute
+Orchestrator** when the gateway should run its Planner, Executor and Reviewer
+inside one Combo. An ordinary Claude Code session keeps its existing routing
+until you select a profile.
+
+### Connect the profile controls
+
+Enable authenticated HTTP MCP on the OmniRoute server. Use the same dedicated
+OmniRoute key for inference and MCP. Grant the key `mcp:connect` and only the
+orchestration scopes you need.
+
+| Scope                         | Operation                                           |
+| ----------------------------- | --------------------------------------------------- |
+| `read:orchestration-profile`  | Read a profile and its eligible targets and efforts |
+| `write:orchestration-profile` | Save a revision or associate a session              |
+| `read:orchestration-trace`    | Read your session bindings and activity             |
+| `cancel:orchestration-scope`  | Cancel an explicitly chosen scope you own           |
+
+Add an entry to your [Claude Code MCP configuration](https://code.claude.com/docs/en/mcp#environment-variable-expansion-in-mcp-json).
+Keep existing server entries. The example uses a shell-provided key for this
+MCP entry.
+
+```json
+{
+  "mcpServers": {
+    "omniroute": {
+      "type": "http",
+      "url": "${OMNIROUTE_GATEWAY_ROOT}/api/mcp/stream",
+      "headers": {
+        "Authorization": "Bearer ${OMNIROUTE_PROFILE_KEY}"
+      }
+    }
+  }
+}
+```
+
+Use the same key for both transports. The launch example below uses one
+value for the MCP entry and for `ANTHROPIC_AUTH_TOKEN`. Claude Code keeps its
+inference credential out of remote MCP header expansion. Keep the key out of
+profile exports, launch arguments, settings files, and logs. Check the
+connection in `/mcp`.
+
+Launch from your project in PowerShell 7 with the checkout path and gateway root
+set for your machine.
+
+```powershell
+$Repo = 'G:\Program Files\Portable\Scripts\OmniRoute'
+$Plugin = Join-Path $Repo '@omniroute/claude-code-orchestrator'
+$env:OMNIROUTE_GATEWAY_ROOT = 'https://gateway.example.com:20128'
+$env:ANTHROPIC_BASE_URL = $env:OMNIROUTE_GATEWAY_ROOT
+$ProfileKey = Read-Host -Prompt 'OmniRoute profile key' -MaskInput
+$env:OMNIROUTE_PROFILE_KEY = $ProfileKey
+$env:ANTHROPIC_AUTH_TOKEN = $ProfileKey
+Remove-Variable -Name ProfileKey
+$env:CLAUDE_CODE_GATEWAY_HINT_HEADERS = '1'
+claude --plugin-dir $Plugin
+```
+
+The gateway root has no `/v1` suffix. Restart Claude Code after changing the
+gateway or hint setting.
+
+Create a profile with `omniroute_orchestration_patch_profile` on this MCP
+server. For a new profile, pass `expectedRevision: 0` and omit `profileId`.
+Use the dashboard's exact Combo ID for `patch.baseComboId`.
+
+- For gateway mode, select an existing Orchestrator v2 Combo, set
+  `patch.ownerMode` to `gateway`, and start with
+  `patch.childRouting: { "mode": "inherit-requested-route" }` if native
+  children should preserve their requested routes. Use a configured leaf
+  alias if children calling that Combo should avoid another gateway pipeline.
+- For native mode, create three ordinary one-target Combos pinned to three
+  authorized connection IDs. Use the planner Combo as the base and set
+  `patch.ownerMode` to `native` and
+  `patch.childRouting: { "mode": "explicit-role-aliases" }`. Set
+  `patch.nativeRoleAliases` to the exact `planner`, `executor`, and
+  `reviewer` aliases, such as `combo/cc-planner`, `combo/cc-executor`, and
+  `combo/cc-reviewer`. Choose names suitable for your project.
+- Start with `patch.budget: { "mode": "observe" }` to verify the native hints
+  and activity. Off keeps the existing per-request caps. Native prompt
+  enforcement requires supported shared SQLite storage and rejects requests
+  that lack required hints, which can include uncorrelated auxiliary work.
+
+### Set up the native roles
+
+In a session with the mod loaded, run `/omni-orchestrator profile-data <profile-id>`
+to copy the confirmed profile and its capability report into a private JSON file.
+Use the exact route and target returned by the gateway. The setup checks the three
+targets, distinct connection pins, and advertised effort levels.
+
+Add a `nativeSetup` object to the report, with one entry for each role. Each
+entry needs an `effort` that the selected target advertises. Use `high`,
+`medium`, and `high` only if they are supported for your planner, executor,
+and reviewer. Optionally set `behavesAs` to the exact official Claude model
+ID shown in the selected target’s `resolvedModelId` field. Check the model's
+context limit, thinking, tools, structured output, and effort through the
+deployed translation path before supplying the mapping. The config keeps each Combo alias on the wire.
+A route without a verified compatible model mapping can omit native effort.
+Use a gateway effort profile when that route supports effort only through the
+gateway.
+
+```powershell
+$Project = 'G:\Program Files\Portable\Scripts\MyProject'
+$ProfileFile = 'G:\Program Files\Portable\Scripts\local-config\orchestrator-profile.json'
+$Setup = Join-Path $Plugin 'setup/configure-native.ts'
+node $Setup check --project $Project --profile $ProfileFile --gateway $env:OMNIROUTE_GATEWAY_ROOT
+node $Setup install --project $Project --profile $ProfileFile --gateway $env:OMNIROUTE_GATEWAY_ROOT
+```
+
+Use Node.js 24 for the setup commands. Add `--verified-alias-capabilities`
+to **both** commands when your report contains verified `behavesAs` entries.
+The check reports visible global effort overrides, forced subagent models,
+model restrictions, and conflicting alias mappings without editing them.
+Use `--managed <path>` to check a separate managed settings file. Policies
+delivered through another channel still apply in Claude Code.
+
+Setup writes only its three `.claude/agents/omni-*.md` files and a dedicated
+`.claude/omniroute-native/settings.json` overlay. It backs up the files it
+owns before updating them and preserves user-edited definitions. To update
+native role effort, change the private report and run the setup again before
+the next invocation.
+
+```powershell
+Set-Location -LiteralPath $Project
+$NativeSettings = Join-Path $Project '.claude/omniroute-native/settings.json'
+claude --plugin-dir $Plugin --settings $NativeSettings
+```
+
+In Claude Code, select the planner alias with `/model` and set its effort with
+`/effort`. Run `/omni-orchestrator mode native <profile-id>` to associate this
+session with the profile, then `/omniroute:native-orchestrator` with your task.
+The workflow plans up to three disjoint scopes, launches workers in separate
+worktrees at the current checkout’s committed HEAD, collects their checks,
+and lets a read-only reviewer request one correction pass. It leaves the worktree changes for you to inspect and merge.
+The reviewer receives only Read, Grep, and Glob. Agent definitions use the
+existing Claude Code sandbox and permissions.
+
+### Use gateway effort controls
+
+Select the Orchestrator Combo as the client model and run
+`/omni-orchestrator mode gateway <profile-id>`. Then open the pane with
+`/omni-orchestrator` or use these text controls.
+
+```text
+/omni-orchestrator status
+/omni-orchestrator effort planner high
+/omni-orchestrator effort executor medium
+/omni-orchestrator effort reviewer provider-default
+/omni-orchestrator trace <binding-id>
+/omni-orchestrator cancel <binding-id>
+```
+
+The mod commands call MCP directly without a model turn. The
+`/omniroute:orchestrator` skill fallback uses a model turn. Built-in commands
+such as `/effort`, `/model`, `/tasks`, and `/workflows` keep their usual
+behavior. Profile edits affect future prompt bindings. The activity view
+shows the active binding's revision and separates what was requested, sent
+and reported. Missing cache or billing counters stay unknown.
+
+The session appears unbound until OmniRoute observes the exact matching
+session header. If that doesn't happen, check Claude Code's installed
+version, the gateway hint setting, and the credential used by both
+transports. Check status again after clearing or resuming a session. A new
+prompt can have a new budget while retaining the same conversation.
+
+### Disable, remove, or validate
+
+For a session-specific install, restart without `--plugin-dir` to stop loading
+the plugin. For an installed copy, disable it in `/plugin`. Managed hooks
+and plugin policies still control what loads. To remove the setup files, run
+`node $Setup remove --project $Project`. Setup keeps backup copies under
+`.claude/omniroute-native` and refuses to remove hand-edited files. Remove
+your own MCP entry separately if you no longer need it.
+
+On Linux, macOS, or a WSL terminal, run the same Node setup command with
+quoted native paths and pass the session overlay to `claude --settings`.
+Use a regular terminal session for the pane. Help and status remain
+available through the text command where host Mods are enabled.
+
+| Surface                                                                   | Validation                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code 2.1.341, Linux x64                                            | Official strict plugin validation, offline terminal pane and command tests, and pinned API declaration check                                                                                                            |
+| Claude Code 2.1.341 headless, Linux x64                                   | Real loopback requests from a main turn and two native subagents. Each kept its own alias and wire effort. A saved workflow also completed two workers and one correction round using local synthetic provider replies. |
+| Headless pane behavior                                                    | Offline host fixture returned text when the pane could not be placed                                                                                                                                                    |
+| Windows PowerShell 7, macOS, WSL, VS Code and signed-in provider sessions | Setup instructions are available. Interactive host support, account-specific provider behavior, and cache hits need verification on those surfaces.                                                                     |
+
+From the OmniRoute checkout, use the installed client to reproduce the local
+fixture checks. On PowerShell, use the exact path of your `claude.exe`.
+
+```powershell
+claude plugin validate --strict $Plugin
+claude plugin test $Plugin
+node --test (Join-Path $Plugin 'tests/native-setup.test.mjs')
+$env:CLAUDE_CODE_TEST_BINARY = (Get-Command claude).Source
+node --test (Join-Path $Plugin 'tests/native-wire.test.mjs')
+```
+
+On a deployed gateway, verify the role, account pin, serialized effort, and
+reported cache evidence on the actual activity record. The native loopback
+fixture verifies the Claude client and its request shape with a synthetic
+provider. Account-specific cache behavior requires a deployed provider.
+
+---
+
 ## How Claude Code connects to a gateway
 
 Claude Code talks the **Anthropic Messages API** and is pointed at a custom

@@ -1,3 +1,8 @@
+import { OrchestrationLimitError } from "../services/orchestrationLimitError.ts";
+import { orchestrationRequestActive } from "../services/orchestrationRequest.ts";
+import { currentAgentRequestContext } from "../services/agentRequestContext.ts";
+import { readSerializedProfileEffort } from "../services/orchestration/profileEffortWire.ts";
+import { readOrchestrationOutputLimit } from "../services/orchestration/wireOutputLimit.ts";
 import type { ModelAvailabilityDispatch } from "../utils/modelAvailabilityTypes.ts";
 import {
   observeProviderHttpSend,
@@ -1072,6 +1077,11 @@ export class BaseExecutor {
             ? { ...requestOptions, signal: combinedSignal }
             : requestOptions;
 
+          const profile = currentAgentRequestContext();
+          const observedBody =
+            (profile || orchestrationRequestActive()) && typeof requestOptions.body === "string"
+              ? parseSerializedBody(requestOptions.body)
+              : serializedBody;
           try {
             // Strict-validation fence (tip) first, then the connect-time DNS-rebinding guard
             // for operator-supplied base URLs (#13330) as the transport.
@@ -1086,12 +1096,19 @@ export class BaseExecutor {
                     {
                       provider: this.provider,
                       model:
-                        typeof (serializedBody as Record<string, unknown> | null)?.model ===
-                        "string"
-                          ? String((serializedBody as Record<string, unknown>).model)
+                        typeof (observedBody as Record<string, unknown> | null)?.model === "string"
+                          ? String((observedBody as Record<string, unknown>).model)
                           : model,
                       connectionId: requestCredentials?.connectionId ?? null,
                       endpoint: "unknown",
+                      wireMaxOutputTokens: readOrchestrationOutputLimit(observedBody),
+                      ...(profile && {
+                        serializedEffort: readSerializedProfileEffort(
+                          this.provider,
+                          model,
+                          observedBody
+                        ),
+                      }),
                     },
                     () => {
                       const dispatch = () =>
@@ -1962,6 +1979,7 @@ export class BaseExecutor {
       } catch (error) {
         // The request signal ends this execution. The per-attempt timeout can still fail over.
         signal?.throwIfAborted();
+        if (error instanceof OrchestrationLimitError) throw error;
         const err = error instanceof Error ? error : new Error(String(error));
         if (err.name === "TimeoutError") {
           log?.warn?.("TIMEOUT", `Fetch timeout after ${fetchStartTimeoutMs}ms on ${url}`);

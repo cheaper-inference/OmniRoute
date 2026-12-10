@@ -1,3 +1,5 @@
+import { markSharedAttemptUsageAmbiguous } from "../../services/sharedOrchestrationDispatch.ts";
+import { captureOrchestrationUsage } from "../../services/orchestrationRequest.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
  * Non-streaming response path, lifted out of handleChatCore.
@@ -755,6 +757,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     // so no cast is involved.
     let okLeg: NonStreamingProviderLegResult & { kind: "ok" } = legResult;
     if (loopApply.kind === "ok") {
+      markSharedAttemptUsageAmbiguous();
       toolLoopRan = true;
       toolLoopUsage = loopApply.usage;
       okLeg = loopApply.leg;
@@ -799,7 +802,8 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       providerResponse.headers,
       looksLikeSSE ? { _streamed: true, _format: "sse-json", summary: responseBody } : responseBody
     );
-    effectiveServiceTier = resolveReportedServiceTier(responseBody) ?? effectiveServiceTier;
+    const reportedServiceTier = resolveReportedServiceTier(responseBody);
+    effectiveServiceTier = reportedServiceTier ?? effectiveServiceTier;
     const accountRefusedReplyAsFailure = isRegisteredFeatureFlagEnabled(
       "NONSTREAM_REFUSED_REPLY_FAILURE_ACCOUNTING_ENABLED"
     );
@@ -873,6 +877,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       skillRequestId,
       log,
     });
+    const recordRoleUsage = captureOrchestrationUsage(okLeg.upstreamResponse);
     const recordSuccessUsage = () => {
       appendRequestLog({
         model: billingModel,
@@ -881,6 +886,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
         tokens: usage,
         status: "200 OK",
       }).catch(() => {});
+      recordRoleUsage(isEstimatedUsage(usage) ? null : usage, 200, reportedServiceTier);
       recordNonStreamingUsageStats(usage, {
         traceEnabled,
         provider,

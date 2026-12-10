@@ -1,0 +1,15 @@
+{
+  "name": "omniroute",
+  "version": "0.1.0",
+  "description": "Operate an OmniRoute Orchestrator profile or run a native Claude Code workflow with independently routed roles.",
+  "author": { "name": "OmniRoute contributors" },
+  "license": "MIT",
+  "userConfig": {
+    "mcp_server": {
+      "type": "string",
+      "title": "OmniRoute MCP server",
+      "description": "The name of your authenticated OmniRoute MCP server in Claude Code.",
+      "default": "omniroute"
+    }
+  }
+}

@@ -26,7 +26,9 @@ import { stripDeadComboConfigKeys } from "@/lib/combos/deadConfigKeys";
 import {
   comboWithCapabilityRouteSteps,
   normalizeComboCapabilityRoutes,
+  synchronizeComboChatPlan,
 } from "@/lib/combos/capabilityRoutes";
+import { getOrchestrationPlanIssue } from "@omniroute/open-sse/services/combo/orchestrationRoles.ts";
 import { withHiddenComboMembers } from "@/lib/combos/hiddenComboMembers";
 
 // Minimal shape for the fields we read off a combo row in this route.
@@ -175,62 +177,22 @@ export async function PUT(request, { params }) {
       normalizedUpdate.universalHandoff = undefined;
     }
 
-    const body = normalizedUpdate.models
-      ? {
-          ...normalizedUpdate,
-          models: normalizeComboModels(normalizedUpdate.models, {
-            comboName: String(comboName),
-            // `allCombos` from `getCombos()` is typed as the DB-shaped record
-            // (JsonRecord & { version: 2; models: ComboStep[] }) which is
-            // structurally compatible with the local ComboCollectionLike in
-            // `normalizeComboModels` but TS does not infer the relationship.
-            allCombos: allCombos as never,
-          }),
-        }
-      : normalizedUpdate;
-
-    const currentRoutes =
-      currentCombo.routes &&
-      typeof currentCombo.routes === "object" &&
-      !Array.isArray(currentCombo.routes)
-        ? currentCombo.routes
-        : {};
-    const bodyRoutes =
-      body.routes && typeof body.routes === "object" && !Array.isArray(body.routes)
-        ? (body.routes as Record<string, unknown>)
-        : {};
-    const explicitChat =
-      bodyRoutes.chat && typeof bodyRoutes.chat === "object" && !Array.isArray(bodyRoutes.chat)
-        ? (bodyRoutes.chat as Record<string, unknown>)
-        : null;
-    if (explicitChat) {
-      // routes.chat is accepted for schema compatibility, but the top-level
-      // fields remain the canonical Chat plan for legacy clients and runtime.
-      body.models = explicitChat.models as typeof body.models;
-      body.strategy = explicitChat.strategy as typeof body.strategy;
-      body.config = (explicitChat.config ?? {}) as typeof body.config;
-    } else {
-      const storedChat =
-        currentRoutes.chat &&
-        typeof currentRoutes.chat === "object" &&
-        !Array.isArray(currentRoutes.chat)
-          ? (currentRoutes.chat as Record<string, unknown>)
-          : null;
-      const updatesChatPlan =
-        body.models !== undefined || body.strategy !== undefined || body.config !== undefined;
-      if (storedChat && updatesChatPlan) {
-        body.routes = {
-          ...currentRoutes,
-          ...bodyRoutes,
-          chat: {
-            ...storedChat,
-            ...(body.models !== undefined ? { models: body.models } : {}),
-            ...(body.strategy !== undefined ? { strategy: body.strategy } : {}),
-            ...(body.config !== undefined ? { config: body.config } : {}),
-          },
-        } as typeof body.routes;
-      }
-    }
+    const body = synchronizeComboChatPlan(
+      normalizedUpdate.models
+        ? {
+            ...normalizedUpdate,
+            models: normalizeComboModels(normalizedUpdate.models, {
+              comboName: String(comboName),
+              // `allCombos` from `getCombos()` is typed as the DB-shaped record
+              // (JsonRecord & { version: 2; models: ComboStep[] }) which is
+              // structurally compatible with the local ComboCollectionLike in
+              // `normalizeComboModels` but TS does not infer the relationship.
+              allCombos: allCombos as never,
+            }),
+          }
+        : normalizedUpdate,
+      currentCombo
+    );
 
     if (body.overrideAllowedProviders === true) {
       delete body.overrideAllowedProviders;
@@ -283,6 +245,18 @@ export async function PUT(request, { params }) {
         {
           firstField: "config.nestedComboMode",
           firstMessage: "Quota-only combo references require nestedComboMode execute",
+        },
+        request
+      );
+    }
+    const orchestrationIssue = getOrchestrationPlanIssue(nextComboState);
+    if (orchestrationIssue) {
+      return comboErrorResponse(
+        "COMBO_002",
+        400,
+        {
+          firstField: orchestrationIssue.path.join("."),
+          firstMessage: orchestrationIssue.message,
         },
         request
       );
