@@ -1184,6 +1184,27 @@ The counters are `omniroute.requests`, `omniroute.tokens`, and `omniroute.cost.u
 | `CONTEXT_LENGTH_DEFAULT`      | _(unset)_                                                                              | Global context-length override (tokens) for every provider that has no `CONTEXT_LENGTH_<PROVIDER>` variable. When set, it **replaces** the catalog, dashboard override and registry values for those providers; when unset, OmniRoute uses its built-in chain, whose last resort is `128000`. See [Per-provider context length](#per-provider-context-length-context_length_provider).                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `USAGE_TOKEN_BUFFER`          | `100`                                                                                  | Extra token headroom reserved when tracking usage quotas.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
+### Sampled resource pressure thresholds
+
+`open-sse/utils/resourcePressurePolicy.ts` reads these overrides when the resource pressure
+runtime initializes. Unset variables use the defaults shown below. Ratios must be greater than
+0 and at most 1. PSI avg10 values are percentages from 0 to 100. Both groups must satisfy
+`recovery < high < critical` after defaults are applied. Sample counts must be integers from
+1 to 10,000. If any override is invalid, the runtime logs a warning and uses the full set of
+defaults. `HEAP_PRESSURE_THRESHOLD_MB` and `OMNIROUTE_RSS_PRESSURE_MB` control the immediate fuses.
+
+| Variable                                        | Default | Description                                                       |
+| ----------------------------------------------- | ------- | ----------------------------------------------------------------- |
+| `OMNIROUTE_PRESSURE_HIGH_RATIO`                 | `0.85`  | High threshold for sampled V8 heap and cgroup ratios.             |
+| `OMNIROUTE_PRESSURE_CRITICAL_RATIO`             | `0.92`  | Critical threshold for sampled V8 heap and cgroup ratios.         |
+| `OMNIROUTE_PRESSURE_RECOVERY_RATIO`             | `0.75`  | Maximum sampled memory ratio for recovery.                        |
+| `OMNIROUTE_PRESSURE_PSI_HIGH_AVG10`             | `30`    | High threshold for the 10-second memory PSI average.              |
+| `OMNIROUTE_PRESSURE_PSI_CRITICAL_AVG10`         | `60`    | Critical threshold for the 10-second memory PSI average.          |
+| `OMNIROUTE_PRESSURE_PSI_RECOVERY_AVG10`         | `15`    | Maximum 10-second memory PSI average for recovery.                |
+| `OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_HIGH`     | `2`     | Consecutive high samples required to enter high pressure.         |
+| `OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_CRITICAL` | `2`     | Consecutive critical samples required to enter critical pressure. |
+| `OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_RECOVERY` | `1`     | Consecutive recovered samples required to return to normal.       |
+
 ### Per-provider context length (`CONTEXT_LENGTH_<PROVIDER>`)
 
 `open-sse/services/contextManager.ts` (`getEnvOverride()` / `resolveTokenLimit()`) also reads a
