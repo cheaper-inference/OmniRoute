@@ -1,0 +1,1 @@
+- **fix(dashboard):** add the missing `media.kinds.llm` i18n key to all 67 locales so provider detail pages stop crashing with `MISSING_MESSAGE` when a connection supports multiple service kinds ([#22614](https://github.com/cheaper-inference/OmniRoute/pull/22614)) — thanks @zeenaz
