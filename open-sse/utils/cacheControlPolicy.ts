@@ -431,18 +431,21 @@ export function countCacheControlMarkers(body: unknown): number {
   if (!body || typeof body !== "object") return 0;
 
   const { system, tools, messages, input } = body as Record<string, unknown>;
-  const sections = [system, tools, messages, input];
-  let count = 0;
-  while (sections.length > 0) {
-    const section = sections.pop();
-    if (!Array.isArray(section)) continue;
-    for (const block of section as unknown[]) {
-      if (!block || typeof block !== "object") continue;
-      if (Object.hasOwn(block, "cache_control")) count++;
-      if ("content" in block && Array.isArray(block.content)) sections.push(block.content);
-    }
-  }
-  return count;
+  return [system, tools, messages, input].reduce<number>(
+    (sum, section) => sum + countMarkersInBlocks(section),
+    0
+  );
+}
+
+function countMarkersInBlocks(blocks: unknown): number {
+  if (!Array.isArray(blocks)) return 0;
+  return blocks.reduce<number>((sum, block) => sum + countMarkersInBlock(block), 0);
+}
+
+function countMarkersInBlock(block: unknown): number {
+  if (!block || typeof block !== "object") return 0;
+  const own = Object.hasOwn(block, "cache_control") ? 1 : 0;
+  return own + countMarkersInBlocks((block as { content?: unknown }).content);
 }
 
 /** True when this provider honors client markers and the request body carries at least one. */
