@@ -252,10 +252,11 @@ test("accountEnv isolates the home and forces the file-backed sign-in", () => {
     // the home's file rather than the keyring every account would share.
     SSH_CONNECTION: "127.0.0.1 0 127.0.0.1 0",
   });
+  // Windows resolves the account's file through USERPROFILE; the SSH marker
+  // there reaches the location eligibility check and can reject a good token.
   assert.deepEqual(accountEnv("C:\\h", "win32"), {
     HOME: "C:\\h",
     USERPROFILE: "C:\\h",
-    SSH_CONNECTION: "127.0.0.1 0 127.0.0.1 0",
   });
 });
 

@@ -118,9 +118,12 @@ export function accountEnv(
 ): Record<string, string> {
   return {
     HOME: home,
-    ...(platform === "win32" ? { USERPROFILE: home } : {}),
     // agy keeps its sign-in in tokenFile(home), not the shared keyring.
-    SSH_CONNECTION: "127.0.0.1 0 127.0.0.1 0",
+    ...(platform === "win32"
+      ? // The SSH marker on Windows trips the location eligibility check even
+        // with a valid token; USERPROFILE alone selects the account's file.
+        { USERPROFILE: home }
+      : { SSH_CONNECTION: "127.0.0.1 0 127.0.0.1 0" }),
   };
 }
 
