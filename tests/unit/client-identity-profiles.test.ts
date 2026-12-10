@@ -20,6 +20,9 @@ const {
 const { isForbiddenCustomHeaderName } =
   await import("../../src/shared/constants/upstreamHeaders.ts");
 const { DEFAULT_CODEX_CLIENT_VERSION } = await import("../../src/shared/constants/codexClient.ts");
+const { MISTRAL_VIBE_CLIENT_VERSION } = await import(
+  "../../src/shared/constants/mistralVibeClient.ts"
+);
 const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
 const core = await import("../../src/lib/db/core.ts");
 
@@ -49,6 +52,22 @@ test("getClientIdentityProfileHeaders: known CLI profiles expose their preset he
 
   const geminiCli = getClientIdentityProfileHeaders("gemini-cli");
   assert.equal(geminiCli["User-Agent"], "GeminiCLI/0.1.0 (linux; x64)");
+
+  const mistralVibe = getClientIdentityProfileHeaders("mistral-vibe");
+  assert.equal(
+    mistralVibe["User-Agent"],
+    `mistral-client-python/Mistral-Vibe/${MISTRAL_VIBE_CLIENT_VERSION}`
+  );
+});
+
+test("mistral-vibe profile carries only the User-Agent preset (no x-affinity)", () => {
+  // The Vibe CLI announces itself through its User-Agent alone — the profile
+  // must not smuggle in any other identity header (notably no x-affinity).
+  assert.equal(isClientIdentityProfileId("mistral-vibe"), true);
+  assert.equal(CLIENT_IDENTITY_PROFILES["mistral-vibe"].label, "Mistral Vibe CLI");
+  assert.deepEqual(getClientIdentityProfileHeaders("mistral-vibe"), {
+    "User-Agent": `mistral-client-python/Mistral-Vibe/${MISTRAL_VIBE_CLIENT_VERSION}`,
+  });
 });
 
 test("getClientIdentityProfileHeaders: returns a fresh mutable copy (catalog stays frozen)", () => {
@@ -57,6 +76,13 @@ test("getClientIdentityProfileHeaders: returns a fresh mutable copy (catalog sta
   assert.equal(
     CLIENT_IDENTITY_PROFILES["claude-cli"].headers["User-Agent"],
     "claude-cli/2.1.280 (external, cli)"
+  );
+
+  const mistralVibe = getClientIdentityProfileHeaders("mistral-vibe");
+  mistralVibe["User-Agent"] = "tampered";
+  assert.equal(
+    CLIENT_IDENTITY_PROFILES["mistral-vibe"].headers["User-Agent"],
+    `mistral-client-python/Mistral-Vibe/${MISTRAL_VIBE_CLIENT_VERSION}`
   );
 });
 
@@ -107,6 +133,27 @@ test("profile headers merged into customHeaders survive applyCustomHeaders sanit
   assert.equal(headers["User-Agent"], "claude-cli/2.1.280 (external, cli)");
   assert.equal(headers["X-App"], "cli");
   assert.equal(headers["Authorization"], "Bearer test-key");
+});
+
+test("mistral vibe profile headers survive applyCustomHeaders sanitization via DefaultExecutor", () => {
+  const executor = new DefaultExecutor("openai-compatible-test");
+
+  const headers = executor.buildHeaders(
+    {
+      apiKey: "real-key",
+      providerSpecificData: {
+        baseUrl: "https://proxy.example.com/v1",
+        customHeaders: getClientIdentityProfileHeaders("mistral-vibe"),
+      },
+    },
+    true
+  ) as Record<string, string>;
+
+  assert.equal(
+    headers["User-Agent"],
+    `mistral-client-python/Mistral-Vibe/${MISTRAL_VIBE_CLIENT_VERSION}`
+  );
+  assert.equal(headers["Authorization"], "Bearer real-key");
 });
 
 test("a malicious profile-shaped header set has its auth/cookie entries dropped by applyCustomHeaders", () => {
