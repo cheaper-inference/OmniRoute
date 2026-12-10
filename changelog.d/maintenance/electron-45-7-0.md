@@ -1,0 +1,1 @@
+- **deps(electron):** bump the desktop app's Electron from 45.2.2 to 45.7.0 (same major; picks up the Chromium 156.0.8078.x security updates shipped in the 45.3–45.7 patch releases)
