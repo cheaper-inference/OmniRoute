@@ -4,7 +4,7 @@ import { buildErrorBody } from "./error.ts";
 import {
   createResourcePressureTracker,
   getResourcePressureMemoryRatios,
-  resolveResourcePressureThresholds,
+  readResourcePressureThresholdsFromEnv,
   type PressureReason,
   type ResourcePressureState,
   type ResourcePressureThresholds,
@@ -292,6 +292,27 @@ function immediateRssGuard(
   });
 }
 
+function createRuntimeTracker(thresholds?: Partial<ResourcePressureThresholds>) {
+  const overrides = {
+    ...thresholds,
+    heapAbsoluteThresholdMb: thresholds?.heapAbsoluteThresholdMb ?? null,
+  };
+  try {
+    return createResourcePressureTracker({
+      ...readResourcePressureThresholdsFromEnv(process.env),
+      ...overrides,
+    });
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    const tracker = createResourcePressureTracker(overrides);
+    // The threshold validators report names and constraints without including raw values.
+    console.warn(
+      `[resourcePressure] Ignoring invalid resource pressure environment thresholds and using defaults: ${error.message}`
+    );
+    return tracker;
+  }
+}
+
 export function createResourcePressureRuntime(
   options: ResourcePressureRuntimeOptions = {}
 ): ResourcePressureRuntime {
@@ -305,13 +326,7 @@ export function createResourcePressureRuntime(
   if (rssThresholdMb !== null && (!Number.isFinite(rssThresholdMb) || rssThresholdMb <= 0)) {
     throw new RangeError("rssThresholdMb must be positive and finite or null");
   }
-  const thresholds = resolveResourcePressureThresholds({
-    ...options.thresholds,
-    heapAbsoluteThresholdMb:
-      options.thresholds?.heapAbsoluteThresholdMb === undefined
-        ? null
-        : options.thresholds.heapAbsoluteThresholdMb,
-  });
+  const tracker = createRuntimeTracker(options.thresholds);
   const staleAfterMs = requireDuration("staleAfterMs", options.staleAfterMs ?? 1_000);
   const maxStaleMs = requireDuration("maxStaleMs", options.maxStaleMs ?? 30_000);
   const retryAfterMs = requireDuration("retryAfterMs", options.retryAfterMs ?? 1_000);
@@ -330,7 +345,6 @@ export function createResourcePressureRuntime(
       const handle = setImmediate(refresh);
       handle.unref();
     });
-  const tracker = createResourcePressureTracker(thresholds);
   const selfRestart = resolveSelfRestartOptions(options.selfRestart);
 
   let lastSignals: ResourceSignals | null = null;

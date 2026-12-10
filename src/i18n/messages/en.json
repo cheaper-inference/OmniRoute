@@ -4630,6 +4630,8 @@
     "builderLegacyEntry": "Legacy entry",
     "builderStaleModel": "Not in live catalog",
     "builderHiddenModel": "Hidden",
+    "builderBatchOnlyModel": "Batch only",
+    "builderBatchOnlyModelHint": "Batch-only model: not routable for chat requests",
     "reviewName": "Name",
     "reviewStrategy": "Strategy",
     "reviewSteps": "Steps",
