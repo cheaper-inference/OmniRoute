@@ -18,12 +18,23 @@
  *
  * Failure semantics (graceful, never blocks the request path): any non-2xx —
  * including a 401/403 permission denial such as {"detail": "Permission denied"}
- * — is "no plan data available": `user_plan` stays omitted, exactly like
- * Vibe's own NO_PLAN_DATA sentinel (exclude_none). The response body is never
- * read on the error path and never logged; only the status code plus a short
- * reason tag ("permission_denied" for 401/403) is logged at debug level.
- * Failures are negative-cached briefly (5 min) so a denied endpoint is not
- * hammered; successful labels are refreshed at most once per hour.
+ * (observed on the sibling budget endpoint; the subscription endpoint accepts
+ * plain Bearer keys) — is "no plan data available": `user_plan` stays omitted,
+ * exactly like Vibe's own NO_PLAN_DATA sentinel (exclude_none). The response
+ * body is never read on the error path and never logged; only the status code
+ * plus a short reason tag ("permission_denied" for 401/403) is logged at
+ * debug level. The unread error body is canceled so the socket returns to the
+ * pool. Failures are negative-cached briefly (5 min) so a denied endpoint is
+ * not hammered; successful labels are refreshed at most once per hour.
+ *
+ * Egress discipline: the executor only runs this lookup when the connection's
+ * effective upstream IS the genuine Mistral API (isOfficialMistralApiUrl) —
+ * a relay connection (custom baseUrl) never sees the side-call at all, so its
+ * key is never sent to api.mistral.ai. And the fetch goes through the
+ * executor's dispatcher-aware transport (the same egress path as the main
+ * dispatch: proxy dispatcher, TLS/stealth, pooling, connect-time guard),
+ * passed via the injectable fetchImpl seam; the default global fetch is only
+ * for standalone/test callers without a dispatcher context.
  *
  * Persistence: a resolved label is stored in
  * provider_connections.provider_specific_data (key `mistralUserPlan`) through
@@ -53,7 +64,24 @@ export const MISTRAL_SUBSCRIPTION_TIMEOUT_MS = 10_000;
 
 const log = logger("MISTRAL_BILLING");
 
-type FetchLike = typeof fetch;
+type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
+
+/**
+ * True only for the genuine Mistral API origin (`https://api.mistral.ai`).
+ * The executor's billing side-call is gated on this: a connection whose
+ * effective upstream is anything else — a relay via a custom baseUrl, a
+ * mirror, any other host — must never have its credential sent to the real
+ * api.mistral.ai, so the lookup is skipped entirely (no plan data,
+ * user_plan omitted).
+ */
+export function isOfficialMistralApiUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && parsed.hostname === "api.mistral.ai";
+  } catch {
+    return false;
+  }
+}
 
 /** Capture-verified labels (Free/Team); the other two are best-effort. */
 const KNOWN_PLAN_LABELS: Readonly<Record<string, string>> = Object.freeze({
@@ -135,7 +163,12 @@ export interface RefreshMistralSubscriptionPlanOptions {
   connectionId: string | null | undefined;
   /** The connection's effective API key; never logged, never persisted. */
   apiKey: string | null | undefined;
-  /** Test seam: fetch implementation (defaults to the global fetch). */
+  /**
+   * Fetch implementation. The executor passes its dispatcher-aware transport
+   * (same egress path as the main dispatch — proxy dispatcher, TLS/stealth,
+   * pooling, connect-time guard). Standalone/test callers keep the default
+   * global fetch. Injectable test seam.
+   */
   fetchImpl?: FetchLike;
   /** Test seam: override the now() used by the TTL guards. */
   now?: () => number;
@@ -172,10 +205,13 @@ export async function refreshMistralSubscriptionPlan(
   if (existing) return existing;
 
   const inFlight = (async (): Promise<string | null> => {
-    const fetchImpl = options.fetchImpl ?? fetch;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), MISTRAL_SUBSCRIPTION_TIMEOUT_MS);
+    // Everything up to and including the transport call sits inside the try, so
+    // this async function can never reject (the caller fire-and-forgets it).
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
+      const fetchImpl = options.fetchImpl ?? fetch;
+      const controller = new AbortController();
+      timer = setTimeout(() => controller.abort(), MISTRAL_SUBSCRIPTION_TIMEOUT_MS);
       const response = await fetchImpl(MISTRAL_SUBSCRIPTION_URL, {
         method: "GET",
         headers: {
@@ -185,9 +221,11 @@ export async function refreshMistralSubscriptionPlan(
         signal: controller.signal,
       });
       if (!response.ok) {
-        // Any non-2xx (e.g. a 403 permission denial) means no plan data: the
+        // Any non-2xx (e.g. a 401/403 permission denial) means no plan data: the
         // response body is never read and never logged — status + reason tag
-        // only. Mirrors Vibe's own NO_PLAN_DATA omission semantics.
+        // only. Mirrors Vibe's own NO_PLAN_DATA omission semantics. The unread
+        // body is canceled so the socket returns to the pool.
+        void response.body?.cancel();
         log.debug("subscription lookup unavailable", {
           connectionId,
           status: response.status,
@@ -230,7 +268,7 @@ export async function refreshMistralSubscriptionPlan(
       setBoundedPlanEntry(connectionId, { label: null, fetchedAt: now() });
       return null;
     } finally {
-      clearTimeout(timer);
+      if (timer !== undefined) clearTimeout(timer);
       planInFlight.delete(connectionId);
     }
   })();
