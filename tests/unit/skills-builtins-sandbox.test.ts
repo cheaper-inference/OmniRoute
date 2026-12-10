@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 const require = createRequire(import.meta.url);
 const childProcess = require("child_process");
 const originalDataDir = process.env.DATA_DIR;
+const originalStoreEdition = process.env.OMNIROUTE_STORE_EDITION;
 const originalFetch = globalThis.fetch;
 
 function makeTempDir(prefix) {
@@ -40,6 +41,8 @@ async function withDataDir(dataDir, fn) {
 
 test.afterEach(() => {
   globalThis.fetch = originalFetch;
+  if (originalStoreEdition === undefined) delete process.env.OMNIROUTE_STORE_EDITION;
+  else process.env.OMNIROUTE_STORE_EDITION = originalStoreEdition;
 });
 
 function createFakeProcess({ onKill } = {}) {
@@ -79,6 +82,7 @@ async function withSandboxModule(fakeSpawn, fn) {
 }
 
 test("builtin skill handlers validate required fields and perform real sandboxed work", async (t) => {
+  delete process.env.OMNIROUTE_STORE_EDITION;
   const dataDir = makeTempDir("omniroute-skills-builtins-");
   const context = { apiKeyId: "key-123", sessionId: "session-123" };
 
@@ -202,7 +206,32 @@ test("builtin skill handlers validate required fields and perform real sandboxed
   }
 });
 
+for (const [name, input] of [
+  ["eval_code", { code: "console.log('hello sandbox')" }],
+  ["execute_command", { command: "echo", args: ["hello"] }],
+] as const) {
+  test(`store edition rejects ${name} before calling the sandbox runner`, async (t) => {
+    process.env.OMNIROUTE_STORE_EDITION = "1";
+    const { sandboxRunner } = await import("../../src/lib/skills/sandbox.ts");
+    const run = t.mock.method(sandboxRunner, "run");
+    t.mock.method(childProcess, "spawn", () => {
+      const proc = createFakeProcess();
+      setImmediate(() => proc.emit("close", 0));
+      return proc;
+    });
+    const { builtinSkills } = await importFresh("src/lib/skills/builtins.ts");
+    const context = { apiKeyId: "key-123", sessionId: "session-123" };
+
+    await assert.rejects(() => builtinSkills[name](input, context), {
+      name: "Error",
+      message: "This feature is unavailable in the Microsoft Store edition.",
+    });
+    assert.equal(run.mock.callCount(), 0);
+  });
+}
+
 test("builtin command and code skills execute through the Docker sandbox", async () => {
+  delete process.env.OMNIROUTE_STORE_EDITION;
   const context = { apiKeyId: "key-123", sessionId: "session-123" };
   const calls = [];
   const originalSpawn = childProcess.spawn;
@@ -236,6 +265,7 @@ test("builtin command and code skills execute through the Docker sandbox", async
     );
     assert.equal(codeResult.success, true);
     assert.equal(codeResult.image, "node:22-alpine");
+    assert.equal(calls.length, 2);
 
     const dockerArgs = calls[0].args;
     assert.equal(dockerArgs[0], "run");

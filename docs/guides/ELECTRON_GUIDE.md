@@ -316,6 +316,13 @@ requests to embedded service handlers under `/api/services`, skips embedded serv
 and marks their stored models unavailable. It also blocks mutations under `/api/local`
 (local service launchers), `/api/vnc-session`, and `/api/system/version`.
 
+The Store edition blocks plugin marketplace installs via `POST /api/plugins/marketplace/install`
+and blocks the CLIProxyAPI update lookup at `/api/version-manager/check-update` for every HTTP
+method handled by the management policy, including `GET`. Installed plugins and plugins from
+local folders remain available. Local status reads for cloudflared and AgentBridge remain
+available. The built-in skills `eval_code` and `execute_command` reject requests before
+starting a sandbox container.
+
 The Microsoft Store delivers app updates. The dashboard skips release lookups and hides
 its update banner and download link. [Microsoft Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 

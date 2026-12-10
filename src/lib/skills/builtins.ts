@@ -2,6 +2,7 @@ import { SkillHandler } from "./types";
 import { executeWebSearch } from "@/lib/search/executeWebSearch";
 import { executeWebFetch } from "./webFetchExecution";
 import { resolveDataDir } from "@/lib/dataPaths";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 import { safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
 import { sandboxRunner, type SandboxConfig } from "./sandbox";
 import { createHash } from "crypto";
@@ -164,6 +165,12 @@ function normalizeImage(image: unknown, fallback: string) {
     throw new Error(`Sandbox image is not allowed: ${selected}`);
   }
   return selected;
+}
+
+function assertSandboxAllowed(): void {
+  if (isStoreEdition()) {
+    throw new Error("This feature is unavailable in the Microsoft Store edition.");
+  }
 }
 
 function sandboxConfig(input: {
@@ -423,6 +430,7 @@ export const builtinSkills: Record<string, SkillHandler> = {
   },
 
   eval_code: async (input, context) => {
+    assertSandboxAllowed();
     const {
       code,
       language = "javascript",
@@ -477,6 +485,7 @@ export const builtinSkills: Record<string, SkillHandler> = {
   },
 
   execute_command: async (input, context) => {
+    assertSandboxAllowed();
     const {
       command,
       args = [],
