@@ -2,7 +2,55 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b135",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b135-34b69d6a0bd6",
+    "candidateSha": "34b69d6a0bd63f32fd39e64fb3c76c716577d404",
+    "baseSha": "e3f9f1e4962d205386a9b12662cf55dc34aed764",
+    "treeSha": "868acc6db6100e82a1d650606fd08d2a96153a02",
+    "prs": [
+      {
+        "n": 22378,
+        "head": "2837b895e28b87f31ae6b21995d39a6cd527e361",
+        "title": "docs: describe the two-merge sync-back recipe and the derived side-branch name",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T01:25:42Z"
+      },
+      {
+        "n": 20403,
+        "head": "9395412df5c749665d5315eb724ca6d14cf45f55",
+        "title": "feat(quota): read the SenseNova Token Plan balance through a refreshed console session",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-10T01:34:26Z"
+      },
+      {
+        "n": 20559,
+        "head": "486dbcf2c787566aaf710c519ff03206ac68feda",
+        "title": "fix(sse): keep system image parts when folding roles into the user turn",
+        "author": "maxmad64bis",
+        "labeledAt": "2026-12-10T01:34:30Z"
+      },
+      {
+        "n": 21089,
+        "head": "65828ecde7226ac5b63769d29a1fd9fb1fbd6e74",
+        "title": "fix(sse): let non-streamed combo targets finish once they start answering",
+        "author": "fouadSalkini",
+        "labeledAt": "2026-12-10T01:34:35Z"
+      },
+      {
+        "n": 21191,
+        "head": "dd34332a7aa1423f7bf1b131af385b5d3aac8537",
+        "title": "fix(sse): keep outcome lines and per-file elision in RTK filter stages",
+        "author": "DarknessKiller",
+        "labeledAt": "2026-12-10T01:34:41Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-10T01:35:30.567Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "e3f9f1e4962d205386a9b12662cf55dc34aed764",
@@ -79,8 +127,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 134,
-    "ciRuns": 135,
+    "batchSeq": 135,
+    "ciRuns": 136,
     "landedPrs": 242,
     "landedBatches": 126,
     "redBatches": 13,
@@ -88,18 +136,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T02:17:00.061Z",
-      "type": "land-blessed",
-      "batchId": "b85",
-      "prs": [
-        22472,
-        22473
-      ],
-      "sha": "acc38cb3bcdfe691949e6a0e4eb9b94c29b4f784",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47969440299"
-    },
     {
       "at": "2026-12-08T02:17:04.563Z",
       "type": "landed",
@@ -2906,8 +2942,32 @@
       ],
       "sha": "e3f9f1e4962d205386a9b12662cf55dc34aed764",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48444003923"
+    },
+    {
+      "at": "2026-12-10T01:35:36.472Z",
+      "type": "batch-started",
+      "batchId": "b135",
+      "prs": [
+        22378,
+        20403,
+        20559,
+        21089,
+        21191
+      ],
+      "sha": "34b69d6a0bd63f32fd39e64fb3c76c716577d404",
+      "detail": "5 PR(s) on e3f9f1e4962d; window 9",
+      "labeledAt": {
+        "20403": "2026-12-10T01:34:26Z",
+        "20559": "2026-12-10T01:34:30Z",
+        "21089": "2026-12-10T01:34:35Z",
+        "21191": "2026-12-10T01:34:41Z",
+        "22378": "2026-12-10T01:25:42Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48449519241"
     }
   ],
-  "updatedAt": "2026-12-10T00:56:20.096Z",
+  "updatedAt": "2026-12-10T01:35:38.084Z",
   "batchWindow": 9
 }
