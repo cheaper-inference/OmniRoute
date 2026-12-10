@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@omniroute/ui-kit/tabs";
 import Icon from "@/shared/components/Icon";
+import { StoreEditionNotice } from "@/shared/components/StoreEditionNotice";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import { ServiceLocalOnlyGate } from "./components/ServiceLocalOnlyGate";
 import { CliproxyServiceTab } from "./tabs/CliproxyServiceTab";
 import { NinerouterServiceTab } from "./tabs/NinerouterServiceTab";
@@ -41,6 +43,17 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
 
 export default function ServicesPage() {
   const t = useTranslations("embeddedServices");
+  const storeEdition = useStoreEdition();
+
+  return (
+    <div className="space-y-6">
+      <PageHeader compact title={t("title")} description={t("description")} />
+      {storeEdition ? <StoreEditionNotice /> : <ServicesTabs />}
+    </div>
+  );
+}
+
+function ServicesTabs() {
   const sp = useSearchParams();
   const router = useRouter();
   const active = (sp.get("tab") ?? "cliproxy") as Tab;
@@ -62,25 +75,21 @@ export default function ServicesPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader compact title={t("title")} description={t("description")} />
-
-      <Tabs variant="underline" value={active} onValueChange={(next) => setTab(next as Tab)}>
-        <TabsList className="max-w-full overflow-x-auto">
-          {TABS.map((tab) => (
-            <TabsTrigger key={tab.id} value={tab.id}>
-              <Icon name={tab.icon} size={16} />
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
+    <Tabs variant="underline" value={active} onValueChange={(next) => setTab(next as Tab)}>
+      <TabsList className="max-w-full overflow-x-auto">
         {TABS.map((tab) => (
-          <TabsContent key={tab.id} value={tab.id} className="pt-4">
-            <ServiceLocalOnlyGate name={tab.id}>{panels[tab.id]}</ServiceLocalOnlyGate>
-          </TabsContent>
+          <TabsTrigger key={tab.id} value={tab.id}>
+            <Icon name={tab.icon} size={16} />
+            {tab.label}
+          </TabsTrigger>
         ))}
-      </Tabs>
-    </div>
+      </TabsList>
+
+      {TABS.map((tab) => (
+        <TabsContent key={tab.id} value={tab.id} className="pt-4">
+          <ServiceLocalOnlyGate name={tab.id}>{panels[tab.id]}</ServiceLocalOnlyGate>
+        </TabsContent>
+      ))}
+    </Tabs>
   );
 }
