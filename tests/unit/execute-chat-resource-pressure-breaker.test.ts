@@ -8,12 +8,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { ownListenerSelfHopToken, SELF_HOP_HEADER } from "../../open-sse/utils/selfHop.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-pressure-breaker-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
-const { executeChatWithBreaker } = await import("../../src/sse/handlers/chatHelpers.ts");
+const { checkResourcePressureBeforeProviderWork, executeChatWithBreaker } =
+  await import("../../src/sse/handlers/chatHelpers.ts");
 const { getCircuitBreaker, resetAllCircuitBreakers, STATE } =
   await import("../../src/shared/utils/circuitBreaker.ts");
 const { reloadResourcePressureRuntime, checkResourcePressureGuard } =
@@ -41,7 +43,13 @@ async function resetStorage() {
         availableBytes: null,
         constrainedBytes: null,
       },
-      cgroup: { currentBytes: null, maxBytes: null, highBytes: null, fileBytes: null, events: null },
+      cgroup: {
+        currentBytes: null,
+        maxBytes: null,
+        highBytes: null,
+        fileBytes: null,
+        events: null,
+      },
       psi: null,
     }),
   });
@@ -56,7 +64,7 @@ test.after(async () => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-test("executeChatWithBreaker returns typed pressure 503 before normal, bypass, and shadow breaker paths", async () => {
+function injectCriticalPressure() {
   reloadResourcePressureRuntime({
     heapThresholdMb: 100,
     immediateHeapUsedMb: () => 999,
@@ -64,6 +72,34 @@ test("executeChatWithBreaker returns typed pressure 503 before normal, bypass, a
       throw new Error("sampler must not run on request path");
     },
   });
+}
+
+function selfHopRequests() {
+  const token = ownListenerSelfHopToken();
+  const forgedToken = (token[0] === "0" ? "1" : "0") + token.slice(1);
+  const request = (headers?: HeadersInit) =>
+    new Request("http://127.0.0.1:20128/v1/chat/completions", { method: "POST", headers });
+  return {
+    ordinaryRequest: request(),
+    forgedRequest: request({ [SELF_HOP_HEADER]: forgedToken }),
+    selfHopRequest: request({ [SELF_HOP_HEADER]: token }),
+  };
+}
+
+test("pre-provider gate honors only the valid self-hop under critical pressure", () => {
+  injectCriticalPressure();
+  const { ordinaryRequest, forgedRequest, selfHopRequest } = selfHopRequests();
+  assert.equal(checkResourcePressureBeforeProviderWork(ordinaryRequest)?.response.status, 503);
+  assert.equal(checkResourcePressureBeforeProviderWork(forgedRequest)?.response.status, 503);
+  assert.equal(checkResourcePressureBeforeProviderWork(selfHopRequest)?.response.status, undefined);
+});
+
+test("executeChatWithBreaker sheds before breaker work except for a valid self-hop", async (t) => {
+  injectCriticalPressure();
+  const { ordinaryRequest, forgedRequest, selfHopRequest } = selfHopRequests();
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ error: { message: "upstream test response" } }, { status: 400 })
+  );
 
   // Sanity: process singleton sheds.
   const direct = checkResourcePressureGuard();
@@ -76,8 +112,6 @@ test("executeChatWithBreaker returns typed pressure 503 before normal, bypass, a
   assert.equal(before.state, STATE.CLOSED);
   assert.equal(before.failureCount, 0);
 
-  // If handleChatCore were entered it would attempt real provider work / DB.
-  // Use credentials that would fail loudly if chatCore ran deep.
   const credentials = {
     connectionId: "conn_pressure_iso",
     apiKey: "sk-pressure-iso",
@@ -115,11 +149,14 @@ test("executeChatWithBreaker returns typed pressure 503 before normal, bypass, a
     overrides: {
       bypassCircuitBreaker?: boolean;
       trafficType?: "production" | "shadow";
+      request?: Request;
     } = {}
   ) => executeChatWithBreaker({ ...baseExecution, ...overrides });
 
   const executions = await Promise.all([
     run(),
+    run({ request: ordinaryRequest }),
+    run({ request: forgedRequest }),
     run({ bypassCircuitBreaker: true }),
     run({ trafficType: "shadow" }),
   ]);
@@ -141,6 +178,15 @@ test("executeChatWithBreaker returns typed pressure 503 before normal, bypass, a
   assert.equal(after.state, STATE.CLOSED);
   assert.equal(after.failureCount, before.failureCount);
   assert.equal(breaker.successCount, beforeSuccessCount);
+  assert.equal(fetch.mock.callCount(), 0);
+
+  const execution = await run({ request: selfHopRequest });
+  const response =
+    "localResourcePressureResult" in execution
+      ? execution.localResourcePressureResult.response
+      : execution.result.response;
+  assert.equal(response.status, 400);
+  assert.equal(fetch.mock.callCount(), 1);
 });
 
 test("direct handleChatCore default still applies resource pressure guard", async () => {
@@ -157,7 +203,13 @@ test("direct handleChatCore default still applies resource pressure guard", asyn
         availableBytes: null,
         constrainedBytes: null,
       },
-      cgroup: { currentBytes: null, maxBytes: null, highBytes: null, fileBytes: null, events: null },
+      cgroup: {
+        currentBytes: null,
+        maxBytes: null,
+        highBytes: null,
+        fileBytes: null,
+        events: null,
+      },
       psi: null,
     }),
   });
@@ -198,7 +250,13 @@ test("handleChatCore skipResourcePressureGuard bypasses the inside-core fuse", a
         availableBytes: null,
         constrainedBytes: null,
       },
-      cgroup: { currentBytes: null, maxBytes: null, highBytes: null, fileBytes: null, events: null },
+      cgroup: {
+        currentBytes: null,
+        maxBytes: null,
+        highBytes: null,
+        fileBytes: null,
+        events: null,
+      },
       psi: null,
     }),
   });
