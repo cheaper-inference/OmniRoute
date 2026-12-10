@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b136",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b136-52f559cf5ca9",
+    "candidateSha": "52f559cf5ca9ea1a5b68d81ffc95491fd7734f7e",
+    "baseSha": "34b69d6a0bd63f32fd39e64fb3c76c716577d404",
+    "treeSha": "a80eab48e99002f1fd2ddfde3b1be188caf9fbb5",
+    "prs": [
+      {
+        "n": 22568,
+        "head": "1f40bff92c7306390c6489162bcbdf65eb505d25",
+        "title": "feat(ci): build the DigitalOcean Marketplace image after each stable Docker publish (off by default)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T03:15:19Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-10T03:21:38.992Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "34b69d6a0bd63f32fd39e64fb3c76c716577d404",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 135,
-    "ciRuns": 136,
+    "batchSeq": 136,
+    "ciRuns": 137,
     "landedPrs": 247,
     "landedBatches": 127,
     "redBatches": 13,
@@ -88,17 +108,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T03:04:28.495Z",
-      "type": "checks-green",
-      "batchId": "b86",
-      "prs": [
-        22459,
-        22435
-      ],
-      "sha": "bebb4dc6fcd61c3a044314c55f15001ffea06c4c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47975837393"
-    },
     {
       "at": "2026-12-08T03:04:50.385Z",
       "type": "land-blessed",
@@ -2916,8 +2925,24 @@
       ],
       "sha": "34b69d6a0bd63f32fd39e64fb3c76c716577d404",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48452520557"
+    },
+    {
+      "at": "2026-12-10T03:21:42.779Z",
+      "type": "batch-started",
+      "batchId": "b136",
+      "prs": [
+        22568
+      ],
+      "sha": "52f559cf5ca9ea1a5b68d81ffc95491fd7734f7e",
+      "detail": "1 PR(s) on 34b69d6a0bd6; window 9",
+      "labeledAt": {
+        "22568": "2026-12-10T03:15:19Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48463673277"
     }
   ],
-  "updatedAt": "2026-12-10T03:16:04.458Z",
+  "updatedAt": "2026-12-10T03:21:44.487Z",
   "batchWindow": 9
 }
