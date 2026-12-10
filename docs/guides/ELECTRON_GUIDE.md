@@ -319,6 +319,18 @@ and marks their stored models unavailable. It also blocks mutations under `/api/
 The Microsoft Store delivers app updates. The dashboard skips release lookups and hides
 its update banner and download link. [Microsoft Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
+#### Building the .msix
+
+Once the workflow is on the repository's default branch, open **Actions → Build Microsoft Store MSIX → Run workflow**.
+Copy the values from your app's **Product management → Product identity** page in Partner Center.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+After the run succeeds, download `omniroute-store-msix` from **Artifacts**. It contains the unsigned
+x64 `.msix` and is retained for three days.
+
 ## Smoke Testing Packaged Build
 
 ```bash

@@ -1,0 +1,86 @@
+name: Build Microsoft Store MSIX
+
+on:
+  workflow_dispatch:
+    inputs:
+      msstore_identity_name:
+        description: Package/Identity/Name from Partner Center
+        required: true
+        type: string
+      msstore_publisher:
+        description: Package/Identity/Publisher from Partner Center
+        required: true
+        type: string
+      msstore_publisher_display_name:
+        description: Package/Properties/PublisherDisplayName from Partner Center
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: electron-store-msix-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build unsigned x64 MSIX
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install and verify root dependencies without lifecycle scripts
+        uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
+
+      - name: Sanitize Windows home directory
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/home"
+          echo "USERPROFILE=$RUNNER_TEMP/home" >> "$GITHUB_ENV"
+
+      - name: Build Next.js standalone
+        env:
+          JWT_SECRET: ci-build-secret-with-sufficient-length-for-validation
+          NODE_OPTIONS: "--max-old-space-size=6144"
+          OMNIROUTE_USE_TURBOPACK: "0"
+        run: npm run build
+
+      - name: Hydrate and verify standalone natives
+        run: node scripts/build/standaloneBundle.mjs hydrate --platform win32 --arch x64
+
+      - name: Install Electron dependencies
+        working-directory: electron
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Verify Electron install-script policy
+        run: node scripts/check/check-install-scripts.mjs --installed electron/package-lock.json
+
+      - name: Build Microsoft Store package
+        working-directory: electron
+        env:
+          MSSTORE_IDENTITY_NAME: ${{ inputs.msstore_identity_name }}
+          MSSTORE_PUBLISHER: ${{ inputs.msstore_publisher }}
+          MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ inputs.msstore_publisher_display_name }}
+        run: npm run build:win-store
+
+      - name: Upload MSIX
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: omniroute-store-msix
+          path: .build/electron-store/*.msix
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
