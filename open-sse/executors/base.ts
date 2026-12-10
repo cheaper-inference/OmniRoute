@@ -169,6 +169,7 @@ import {
   getLearnedMaxTokensCap,
 } from "../services/learnedMaxTokensCaps.ts";
 import {
+  isOfficialMistralApiUrl,
   refreshMistralSubscriptionPlan,
   warmMistralUserPlanFromConnectionData,
 } from "../services/mistralSubscriptionFetcher.ts";
@@ -1590,15 +1591,44 @@ export class BaseExecutor {
         // lookup completes the field is simply omitted (wire-legal, exclude_none).
         // The plan is org-level, so the connection's primary key suffices — the
         // extra-keys rotation is NOT touched here.
-        if (this.provider === "mistral" && shouldFingerprint && activeCredentials?.connectionId) {
+        //
+        // Credential-disclosure guard: the billing side-call may only go to the
+        // genuine Mistral API. `url` is this attempt's effective upstream — a
+        // relay connection (custom baseUrl) resolves to a different host here, so
+        // the strict-allowlist gate skips the lookup entirely: no plan data,
+        // user_plan omitted, and the relay's key is never sent to
+        // api.mistral.ai. When the gate passes, the connection's base IS the
+        // official API, so the pinned subscription URL needs no per-connection
+        // derivation.
+        if (
+          this.provider === "mistral" &&
+          shouldFingerprint &&
+          activeCredentials?.connectionId &&
+          isOfficialMistralApiUrl(url)
+        ) {
           warmMistralUserPlanFromConnectionData(
             activeCredentials.connectionId,
             activeCredentials.providerSpecificData
           );
+          // Capture the guarded credentials: the side-call is fire-and-forget
+          // and must not observe a later loop iteration's rotation.
+          const planCredentials = activeCredentials;
           void refreshMistralSubscriptionPlan({
-            connectionId: activeCredentials.connectionId,
-            apiKey: activeCredentials.apiKey ?? activeCredentials.accessToken ?? null,
-          });
+            connectionId: planCredentials.connectionId,
+            apiKey: planCredentials.apiKey ?? planCredentials.accessToken ?? null,
+            // Dispatcher-aware transport: the same egress path as the main
+            // dispatch (proxy dispatcher, TLS/stealth, pooling, connect-time
+            // DNS-rebinding guard — dispatchRequest -> dispatchGuarded -> the
+            // patched ambient fetch), with the string-level GHSA-4f49 dispatch
+            // guard in front like fetchWithStartTimeout applies it. The
+            // fetcher's own 10s AbortController bounds the call; the call-site
+            // catch keeps the promise unobservable (defense in depth — the
+            // lookup itself can no longer reject either).
+            fetchImpl: (planUrl, planInit) => {
+              this.assertOutboundUrlAllowed(planUrl);
+              return this.dispatchRequest(planUrl, planInit, planCredentials);
+            },
+          }).catch(() => {});
         }
         let bodyString: string;
         if (shouldFingerprint) {
