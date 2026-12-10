@@ -93,12 +93,9 @@ for (const provider of ["cinf", "cheaperinference"]) {
   test(`${provider} routes Claude 5.5 and future Claude IDs to Messages`, () => {
     for (const model of [
       "claude-haiku-5.5",
-      "claude-haiku-5.5-batch",
       "claude-opus-5.5",
-      "claude-opus-5.5-batch",
       "claude-opus-5.5-fast",
       "claude-sonnet-5.5",
-      "claude-sonnet-5.5-batch",
       "CLAUDE-future-model",
     ]) {
       assert.equal(getModelTargetFormat(provider, model), "claude", model);
@@ -111,6 +108,14 @@ for (const provider of ["cinf", "cheaperinference"]) {
     assert.equal(getModelTargetFormat(provider, RESPONSES_MODEL), "openai-responses");
     assert.equal(getModelTargetFormat(provider, "gemini-2.5-flash"), null);
     assert.equal(getModelTargetFormat(provider, "other-claude-future-model"), null);
+    // Batch-only ids stay out of the Messages lane (KEA-9952 keeps them out of chat routing).
+    for (const model of [
+      "claude-haiku-5.5-batch",
+      "claude-opus-5.5-batch",
+      "claude-sonnet-5.5-batch",
+    ]) {
+      assert.equal(getModelTargetFormat(provider, model), null, model);
+    }
   });
 }
 
