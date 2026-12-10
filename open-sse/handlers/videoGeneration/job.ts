@@ -126,6 +126,14 @@ export type VideoJobPreset = {
    * shape, which combo failover depends on.
    */
   resultNeedsAuth?: boolean;
+  /**
+   * Dot path to a base64 clip in the finished poll response, for providers that
+   * return the video inline instead of at a URL (FlexAI: `data.0.b64_json`). The
+   * bytes are decoded and stored through the media sink, then reported as a URL on
+   * this gateway, so the result has the same { url, format } shape as every other
+   * provider.
+   */
+  resultBase64Path?: string;
   /** format reported alongside the downloaded artifact */
   resultFormat?: string;
   maxPolls: number;
@@ -315,6 +323,32 @@ const VIDEO_JOB_PRESETS: Record<string, VideoJobPreset> = {
     resultPath: "url",
     resultUrlTemplate: "/v1/videos/{taskId}/content",
     resultNeedsAuth: true,
+    resultFormat: "mp4",
+    maxPolls: 120,
+    pollIntervalMs: 5000,
+  },
+  // FlexAI (https://docs.flex.ai/inference-api/guides/video): POST /v1/videos/generations
+  // answers 202 with { id }; GET /v1/videos/generations/{id} moves through processing →
+  // completed | failed, and the completed response carries the clip inline as
+  // data[0].b64_json (served once). A 5 s MiniMax-H3 clip takes about 80 s.
+  "flexai-video-job": {
+    id: "flexai-video-job",
+    displayName: "FlexAI Video",
+    authHeaderName: "Authorization",
+    authScheme: "bearer",
+    baseUrlFallback: "https://api.flex.ai/v1",
+    submit: {
+      method: "POST",
+      path: "/videos/generations",
+      buildBody: ({ model, prompt, extras }) => ({ model, prompt, ...extras }),
+    },
+    taskIdPath: "id",
+    poll: { pathTemplate: "/videos/generations/{taskId}" },
+    statusPath: "status",
+    statusDone: ["completed"],
+    statusFailed: ["failed"],
+    resultPath: "data",
+    resultBase64Path: "data.0.b64_json",
     resultFormat: "mp4",
     maxPolls: 120,
     pollIntervalMs: 5000,
@@ -565,6 +599,14 @@ async function runVideoJobGeneration({
       readPath(pollResult.data, "state");
     const jobState = isDoneStatus(status, preset.statusDone, preset.statusFailed);
     if (jobState === "done") {
+      if (preset.resultBase64Path) {
+        return storeInlineResult({
+          encoded: readPath(pollResult.data, preset.resultBase64Path),
+          preset,
+          presetName,
+          mediaSink,
+        });
+      }
       const url = preset.resultUrlTemplate
         ? `${baseUrl}${fillJobPathTemplate(preset.resultUrlTemplate, taskId, model)}`
         : readResultUrl(pollResult.data, preset.resultPath);
@@ -672,6 +714,55 @@ function sameOrigin(a: string, b: string): boolean {
  * The credential is only ever sent to the provider's own origin: a result URL on any other
  * host is rejected rather than fetched with the key attached.
  */
+/** Decode an inline base64 clip and serve it from this gateway (`resultBase64Path`). */
+function storeInlineResult({
+  encoded,
+  preset,
+  presetName,
+  mediaSink,
+}: {
+  encoded: unknown;
+  preset: VideoJobPreset;
+  presetName: string;
+  mediaSink?: VideoMediaSink;
+}): VideoJobResult {
+  if (typeof encoded !== "string" || !encoded) {
+    return {
+      success: false,
+      status: 502,
+      error: `Video job completed but no inline result found (${presetName})`,
+    };
+  }
+  if (!mediaSink) {
+    return {
+      success: false,
+      status: 502,
+      error: `Video job result could not be stored for serving (${presetName})`,
+    };
+  }
+  const bytes = Buffer.from(encoded, "base64");
+  if (bytes.length === 0) {
+    return {
+      success: false,
+      status: 502,
+      error: `Video job produced an empty artifact (${presetName})`,
+    };
+  }
+  const format = preset.resultFormat ?? "mp4";
+  const servedUrl = mediaSink.store(bytes, format);
+  if (!servedUrl) {
+    return {
+      success: false,
+      status: 502,
+      error: `Video job result could not be stored for serving (${presetName})`,
+    };
+  }
+  return {
+    success: true,
+    data: { created: Math.floor(Date.now() / 1000), data: [{ url: servedUrl, format }] },
+  };
+}
+
 async function storeAuthGatedResult({
   url,
   baseUrl,

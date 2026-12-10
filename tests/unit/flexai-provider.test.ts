@@ -40,7 +40,7 @@ test("FlexAI is registered as a paid OpenAI-compatible API-key provider", () => 
   assert.equal(catalogEntry?.alias, "flexai");
   assert.equal(catalogEntry?.name, "FlexAI");
   assert.equal(catalogEntry?.website, "https://flex.ai");
-  assert.deepEqual(catalogEntry?.serviceKinds, ["llm"]);
+  assert.deepEqual(catalogEntry?.serviceKinds, ["llm", "embedding", "image", "video", "tts", "stt"]);
   assert.equal(catalogEntry?.hasFree, false);
   assert.equal(catalogEntry?.freeNote, undefined);
   assert.equal(catalogEntry?.passthroughModels, true);

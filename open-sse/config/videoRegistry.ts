@@ -411,6 +411,18 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     ],
   },
 
+  // FlexAI: submit → poll on /v1/videos/generations, clip returned inline as base64;
+  // handled by the "flexai-video-job" preset.
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/videos/generations",
+    statusUrl: "https://api.flex.ai/v1/videos/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "flexai-video-job",
+    models: [{ id: "MiniMax-H3", name: "MiniMax H3" }],
+  },
+
   novita: {
     id: "novita",
     // Novita's async video APIs are per-model: the model id IS the submit path

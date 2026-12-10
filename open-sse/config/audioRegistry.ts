@@ -201,6 +201,18 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     ],
   },
 
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [
+      { id: "whisper-large-v3-turbo", name: "Whisper Large v3 Turbo" },
+      { id: "parakeet-tdt-0.6b-v3", name: "Parakeet TDT 0.6B v3" },
+    ],
+  },
+
   assemblyai: {
     id: "assemblyai",
     baseUrl: "https://api.assemblyai.com/v2/transcript",
@@ -466,6 +478,19 @@ export const AUDIO_SPEECH_PROVIDERS: Record<string, AudioProvider> = {
     supportedFormats: ["mp3"],
     defaultVoice: "cixingnansheng",
     models: [{ id: "stepaudio-2.5-tts", name: "StepAudio 2.5 TTS" }],
+  },
+
+  // FlexAI serves WAV only today (any other response_format is a 400), so the
+  // speech path sends "wav" when the caller names no format. Kokoro takes its own
+  // voices (af_heart, am_michael, ...) and the OpenAI aliases, so "alloy" works.
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    supportedFormats: ["wav"],
+    models: [{ id: "Kokoro-82M", name: "Kokoro 82M" }],
   },
 
   // Mistral is deliberately absent. Its /v1/audio/speech takes `voice_id` and answers

@@ -348,6 +348,14 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     ],
   },
 
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "bge-m3", name: "BGE-M3", dimensions: 1024 }],
+  },
+
   // #6976 — OpenRouter serves embeddings via a dedicated OpenAI-compatible
   // /api/v1/embeddings endpoint (omitted from /v1/models, so this catalog is
   // curated rather than live-discovered). Ids verified against the API

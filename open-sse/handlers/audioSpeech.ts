@@ -297,6 +297,18 @@ export function normalizeSpeechResponseFormat(fmt) {
   return lower === "ogg" ? "opus" : lower;
 }
 
+/**
+ * The one format a provider serves, when it serves exactly one. Used as the
+ * default when the caller names no `response_format`, so a WAV-only upstream is
+ * not sent the "mp3" default it would reject.
+ */
+export function soleSupportedSpeechFormat(providerConfig: {
+  supportedFormats?: readonly string[];
+}): string | undefined {
+  const formats = providerConfig?.supportedFormats;
+  return Array.isArray(formats) && formats.length === 1 ? formats[0] : undefined;
+}
+
 // Soniox /tts requires `language` and `voice`. Every Soniox voice speaks every
 // supported language, so a fixed default voice is safe; OpenAI stock voice names
 // are not Soniox voices and fall back to it. Defaults match the Soniox SDK/docs.
@@ -1149,7 +1161,9 @@ async function handleAudioSpeech({
       model: modelId,
       input: body.input,
       voice: body.voice || providerConfig.defaultVoice || "alloy",
-      response_format: normalizeSpeechResponseFormat(body.response_format),
+      response_format: normalizeSpeechResponseFormat(
+        body.response_format ?? soleSupportedSpeechFormat(providerConfig)
+      ),
       speed: body.speed || 1.0,
       ...(typeof body.instructions === "string" && body.instructions
         ? { instructions: body.instructions }

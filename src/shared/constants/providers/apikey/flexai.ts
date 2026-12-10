@@ -5,7 +5,7 @@
 export const APIKEY_PROVIDERS_FLEXAI = {
   flexai: {
     id: "flexai",
-    serviceKinds: ["llm"],
+    serviceKinds: ["llm", "embedding", "image", "video", "tts", "stt"],
     alias: "flexai",
     name: "FlexAI",
     icon: "api",

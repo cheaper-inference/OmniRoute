@@ -131,6 +131,15 @@ export const RERANK_PROVIDERS = {
     ],
   },
 
+  // FlexAI rerank is Cohere-shaped (POST /v1/rerank, {model,query,documents,top_n} → {results}).
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/rerank",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "Qwen3-Reranker-8B", name: "Qwen3 Reranker 8B" }],
+  },
+
   // NaN.Builders rerank is Cohere-compatible (POST /v1/rerank, {model,query,documents,top_n});
   // the upstream exposes a single model id, literally "rerank".
   nan: {

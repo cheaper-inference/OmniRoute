@@ -395,6 +395,17 @@ export const IMAGE_PROVIDERS: Record<string, ImageProviderConfig> = {
     supportedSizes: ["1024x1024", "512x512"],
   },
 
+  // FlexAI answers with b64_json whatever response_format asks for.
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/images/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    models: [{ id: "FLUX.1-schnell", name: "FLUX.1 schnell" }],
+    supportedSizes: ["1024x1024", "512x512"],
+  },
+
   antigravity: {
     id: "antigravity",
     baseUrl: "https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent",
