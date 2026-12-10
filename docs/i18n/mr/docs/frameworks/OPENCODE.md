@@ -4,29 +4,29 @@
 
 ---
 
-> **स्थिती:** सर्वसाधारणपणे उपलब्ध.
-> **वाचकवर्ग:** OpenCode ला OmniRoute डिप्लॉयमेंटशी जोडणारे ऑपरेटर.
-> **सत्याचा स्रोत (कॉन्फिग स्कीमा):** `src/shared/services/opencodeConfig.ts`
-> **सत्याचा स्रोत (npm पॅकेज):** `@omniroute/opencode-provider/` (प्रकाशित करता येणारे वर्कस्पेस)
+> **स्थिती:** सामान्यतः उपलब्ध.
+> **लक्ष्य प्रेक्षक:** OpenCode ला OmniRoute डिप्लॉयमेंटशी जोडणारे ऑपरेटर.
+> **अधिकृत कॉन्फिगरेशन स्कीमाचा स्रोत:** `src/shared/services/opencodeConfig.ts`
+> **शिफारस केलेली npm पॅकेजेस:** `@omniroute/opencode-plugin/` (OpenCode v1, `omniroute setup opencode` द्वारे इंस्टॉल केलेले) आणि `@omniroute/opencode-plugin-v2/` (OpenCode v2). जुने `@omniroute/opencode-provider/` पॅकेज **अप्रचलित** आहे (Path 2 पहा).
 
-[OpenCode](https://opencode.ai) हा एजंटिक CLI/डेस्कटॉप AI क्लायंट आहे. तो आपला प्रोव्हायडर कॅटलॉग `~/.config/opencode/opencode.json` (किंवा `opencode.jsonc`) मधून वाचतो आणि `https://opencode.ai/config.json` येथील स्कीमाचे पालन करतो. OmniRoute स्वतःला OpenCode समोर अशा प्रोव्हायडर्सपैकी एक म्हणून उपलब्ध करून देतो — प्रत्येक विनंती OmniRoute च्या मानक OpenAI-सुसंगत `/v1` पृष्ठभागामधून जाते, त्यामुळे OpenCode ला Auto-Combo राउटिंग, सर्किट ब्रेकर्स, की धोरणे, निरीक्षणक्षमता इत्यादींचे फायदे आपोआप मिळतात.
+[OpenCode](https://opencode.ai) हा एजंट-आधारित CLI/डेस्कटॉप AI क्लायंट आहे. तो त्याचा प्रदाता कॅटलॉग `~/.config/opencode/opencode.json` (किंवा `opencode.jsonc`) मधून वाचतो आणि `https://opencode.ai/config.json` येथील स्कीमाचे पालन करतो. OmniRoute OpenCode समोर अशाच एका प्रदात्याच्या रूपात स्वतःला उपलब्ध करून देते — प्रत्येक विनंती OmniRoute च्या मानक OpenAI-सुसंगत `/v1` इंटरफेसमधून जाते, त्यामुळे OpenCode ला Auto-Combo रूटिंग, सर्किट ब्रेकर, की धोरणे, निरीक्षणक्षमता इत्यादींचा आपोआप लाभ मिळतो.
 
-**दोन समर्थित इंटिग्रेशन मार्ग** आहेत. त्यापैकी एक निवडा — दोन्ही समान कॉन्फिग तयार करतात.
+हे पृष्ठ खालील दोन स्थिर-कॉन्फिगरेशन मार्गांचे दस्तऐवजीकरण करते; दोन्ही एकसारखी कॉन्फिगरेशन तयार करतात. तुमच्या लाइव्ह कॅटलॉगनुसार अद्ययावत होणारी मॉडेल सूची हवी असल्यास त्याऐवजी प्लगइन वापरा: `omniroute setup opencode` हे `@omniroute/opencode-plugin` (OpenCode v1) इंस्टॉल करते, तर `@omniroute/opencode-plugin-v2` OpenCode v2 साठी आहे ([CLI एकत्रीकरणे](../guides/CLI-INTEGRATIONS.md) आणि [OpenCode v2 प्लगइन मार्गदर्शक](../guides/OPENCODE-V2-PLUGIN.md) पहा).
 
 ---
 
-## मार्ग 1 — CLI जनरेटर (npm install आवश्यक नाही)
+## पाथ 1 — CLI जनरेटर (npm install नाही)
 
-अंतिम वापरकर्त्यांसाठी शिफारस केलेला. OmniRoute सोबत वितरित केला जातो. `opencode.json` त्याच ठिकाणी लिहितो.
+अंतिम वापरकर्त्यांसाठी शिफारस केलेले. OmniRoute सोबत येते. `opencode.json` फाइल तिथेच लिहिते.
 
 ```bash
-# OmniRoute इन्स्टॉल केल्यानंतर (npm i -g @omniroute/cli किंवा स्थानिक क्लोन)
+# OmniRoute इंस्टॉल केल्यानंतर (npm i -g omniroute किंवा स्थानिक क्लोन)
 omniroute config opencode \
   --base-url http://localhost:20128 \
   --api-key "$OMNIROUTE_API_KEY"
 ```
 
-पडद्यामागे CLI `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`) कॉल करतो, त्यामुळे विद्यमान `opencode.json` मधील इतर प्रोव्हायडर्स आणि टिप्पण्या कायम राहतात. OmniRoute नोंद अणुस्तरीय पद्धतीने जोडली/बदलली जाते.
+पडद्यामागे CLI `mergeOpenCodeConfigText()` (`src/shared/services/opencodeConfig.ts:104`) कॉल करते, त्यामुळे विद्यमान `opencode.json` मधील इतर providers आणि टिप्पण्या कायम राहतात. OmniRoute एंट्री अणुकेंद्रित पद्धतीने जोडली/बदली जाते.
 
 परिणामी फाइल (डीफॉल्ट मॉडेल कॅटलॉग):
 
@@ -54,9 +54,14 @@ omniroute config opencode \
 
 ---
 
-## मार्ग 2 — npm पॅकेज `@omniroute/opencode-provider`
+## मार्ग २ — npm पॅकेज `@omniroute/opencode-provider` (नापसंत)
 
-Node/TS मधून कॉन्फिग स्क्रिप्ट करत असताना शिफारस केलेला (CI पाइपलाइन्स, मोनोरेपोज, सानुकूल इंस्टॉलर प्रवाह).
+> **नापसंत.** हे पॅकेज एक स्थिर मॉडेल सूची लिहिते, जी तुमच्या लाइव्ह
+> OmniRoute कॅटलॉगपेक्षा मागे पडते. याच्या README मध्ये `@omniroute/opencode-plugin`
+> (किंवा OpenCode v2 वर `@omniroute/opencode-plugin-v2`) वर स्थलांतर करण्याची शिफारस केली आहे. खालील API केवळ विद्यमान
+> स्क्रिप्ट्ससाठी ठेवले आहे.
+
+Node/TS मधून कॉन्फिगरेशन स्क्रिप्ट करताना वापरा (CI पाइपलाइन, मोनोरेपो, कस्टम इंस्टॉलर प्रवाह).
 
 ```bash
 npm install --save-dev @omniroute/opencode-provider
@@ -69,7 +74,7 @@ import { buildOmniRouteOpenCodeConfig } from "@omniroute/opencode-provider";
 const config = buildOmniRouteOpenCodeConfig({
   baseURL: "http://localhost:20128",
   apiKey: process.env.OMNIROUTE_API_KEY ?? "sk_omniroute",
-  // पर्यायी: OpenCode समोर उपलब्ध केलेला मॉडेल कॅटलॉग ओव्हरराइड करा
+  // पर्यायी: OpenCode ला उपलब्ध करून दिलेल्या मॉडेल कॅटलॉगवर अधिलिखित करा
   models: ["auto", "claude-opus-4-7", "gpt-5.5"],
   modelLabels: { auto: "Auto-Combo" },
 });
@@ -77,7 +82,7 @@ const config = buildOmniRouteOpenCodeConfig({
 writeFileSync("opencode.json", JSON.stringify(config, null, 2));
 ```
 
-विद्यमान फाइलमध्ये विनाशकारी नसलेले विलीनीकरण करण्यासाठी, `opencodeConfig.ts` मधील `mergeOpenCodeConfigText()` ची प्रतिकृती तयार करा किंवा CLI जनरेटर कॉल करा.
+विद्यमान फाइलमध्ये विनाश न करता विलीन करण्यासाठी, `opencodeConfig.ts` मधील `mergeOpenCodeConfigText()` ची प्रतिकृती तयार करा किंवा CLI जनरेटरला कॉल करा.
 
 संपूर्ण API साठी [पॅकेज README](../../@omniroute/opencode-provider/README.md) पहा.
 
@@ -157,7 +162,9 @@ export const OMNIROUTE_DEFAULT_OPENCODE_MODELS = [
 
 ## हे देखील पहा
 
-- [API संदर्भ](../reference/API_REFERENCE.md) — संपूर्ण OmniRoute REST पृष्ठभाग
+- [API संदर्भ](../reference/API_REFERENCE.md) — OmniRoute REST इंटरफेसची संपूर्ण माहिती
 - [Auto-Combo](../routing/AUTO-COMBO.md) — `model: "auto"` चा अर्थ
-- [`@omniroute/opencode-provider` README](../../@omniroute/opencode-provider/README.md)
+- [`@omniroute/opencode-plugin` README](../../@omniroute/opencode-plugin/README.md) (शिफारस केलेले)
+- [`@omniroute/opencode-plugin-v2` README](../../@omniroute/opencode-plugin-v2/README.md)
+- [`@omniroute/opencode-provider` README](../../@omniroute/opencode-provider/README.md) (नापसंत)
 - स्रोत: `src/shared/services/opencodeConfig.ts`, `src/lib/cli-helper/config-generator/opencode.ts`, `@omniroute/opencode-provider/src/index.ts`

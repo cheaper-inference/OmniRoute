@@ -4,28 +4,24 @@
 
 ---
 
-> **Tek doğruluk kaynağı:** `open-sse/utils/publicCreds.ts`
-> **Testler:** `tests/unit/publicCreds.test.ts`
-> **Son güncelleme:** 2026-08-07 — v3.8.50
-> **Hedef kitle:** Herkese açık CLI'larında herkese açık OAuth client_id / client_secret / Firebase Web API anahtarları sunan sağlayıcıları entegre eden mühendisler.
-> **Durum:** Yukarı akış tanımlayıcılarını gömen tüm yeni kodlar için **ZORUNLUDUR**.
+> **Gerçeğin kaynağı:** `open-sse/utils/publicCreds.ts`** Testler:** `tests/unit/publicCreds.test.ts`** Kitle:** Genel OAuth client_id / client_secret / Firebase Web API anahtarlarını genel CLIs gönderen sağlayıcıları entegre eden mühendisler.** Durum:****MANDATORY** yukarı akış tanımlayıcılarını içeren tüm yeni kodlar için.
 
-## Bunun var olma nedeni
+## Bu neden var
 
-- [Yerel uygulamalar için OAuth 2.0 (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — Yüklü uygulamalara ait OAuth client_id / client_secret değerleri herkese açıktır; gerçek güvenliği PKCE sağlar.
+- [Yerel uygulamalar için OAuth 2.0 (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth yüklü uygulamalar için client_id / client_secret herkese açıktır; PKCE gerçek güvenliği sağlar.
 - [Firebase API anahtarları](https://firebase.google.com/docs/projects/api-keys) — Web istemcisi tanımlayıcıları tasarım gereği herkese açıktır.
 
-OmniRoute, `.env` yapılandırmayan kullanıcıların da kullanıma hazır, çalışan bir OAuth akışına sahip olabilmesi için bu değerleri gömmelidir. Gömülü bir geri dönüş değeri olmadan Gemini / Antigravity sağlayıcıları, "yalnızca klonla ve çalıştır" yolunu izleyen tüm kullanıcılar için çalışmayı durdurur.
+`.env` yapılandırmayan kullanıcıların kutudan çıktığı gibi çalışan bir OAuth akışı elde edebilmesi için OmniRoute bu değerleri yerleştirmesi gerekir. Gömülü bir geri dönüş olmadan, Gemini / Antigravity sağlayıcıları "yalnızca klonla ve çalıştır" yolunu izleyen herhangi bir kullanıcı için çalışmayı durdurur.
 
-Ancak `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` gibi değişmez değerler **GitHub Secret Scanning**, **Semgrep** ve benzer örüntü tarayıcıları tarafından eşleştirilir. Her sürüm, gürültülü bir yanlış pozitif akışına dönüşür; push koruması meşru commit'leri engeller ve operatörler uyarı akışına güvenmemeye başlar.
+Ancak `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` gibi değişmez değerler şu şekilde eşleştirilir:**GitHub Gizli Tarama** ,** Segrep** ve benzer desen tarayıcıları. Her sürüm gürültülü bir yanlış pozitif akışına dönüşür, itme koruması yasal taahhütleri engeller ve operatörler uyarı akışına güvenmeyi bırakır.
 
-`open-sse/utils/publicCreds.ts` yardımcısı her iki kısıtı da aynı anda çözer:
+`open-sse/utils/publicCreds.ts` yardımcısı her iki kısıtlamayı da aynı anda çözer:
 
-- Herkese açık tanımlayıcıyı **XOR ile maskelenmiş bir bayt dizisi** olarak gömer (kaynakta tarayıcı örüntüsü bulunmaz).
-- Çalışma zamanında `decodePublicCred` / `resolvePublicCred` aracılığıyla çözer.
-- İyi bilinen önekleri (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) zaten izleyen ham değerleri algılar ve değiştirmeden geçirir; böylece mevcut `.env` dosyalarında ham değerler bulunan kullanıcılar **sıfır geçiş işlemiyle** çalışmaya devam eder.
+- Genel tanımlayıcıyı bir** XOR maskeli bayt dizisi** (kaynakta tarayıcı deseni yok).
+- Çalışma zamanında `decodePublicCred` / `resolvePublicCred` yoluyla kod çözer.
+- Halihazırda iyi bilinen önekleri (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) takip eden ham değerleri algılar ve bunları değişmeden geçirir, böylece mevcut `.env` ham değerlere sahip kullanıcılar çalışmaya devam eder** sıfır geçiş** .
 
-Bu, **gizleme işlemidir; şifreleme değildir.** Kaynak kodu okuyan herkes değeri geri elde edebilir — değer tasarım gereği herkese açık olduğundan bunda bir sakınca yoktur. Tek amaç, tarayıcı regex eşleşmelerini önlemektir.
+Bu** şifreleme değil, gizleme.** Kaynağı okuyan herkes — değerini kurtarabilir, bu da değerin tasarım gereği herkese açık olması nedeniyle iyidir. Tek amaç tarayıcı normal ifade eşleşmelerinden kaçınmaktır.
 
 ## Zorunlu örüntü
 

@@ -63,6 +63,9 @@ export interface ProviderPluginManifest {
 
 const SIDECAR_COMPATIBLE_EXECUTORS = new Set(["default"]);
 
+/** A `{placeholder}` the user fills in per account, so there is no static endpoint to call. */
+const TEMPLATED_URL = /\{[^}]+\}/;
+
 /**
  * Providers with a wired `getUsageForProvider` implementation (#11722). The list mixes
  * canonical ids ("hyperagent") with aliases ("ha") because it is keyed by the strings the
@@ -114,6 +117,10 @@ function sidecarEligibility(entry: RegistryEntry): { eligible: boolean; reasons:
   }
   if (typeof entry.urlBuilder === "function") {
     reasons.push("dynamic URL builder");
+  }
+  const urls = [entry.baseUrl, ...(entry.baseUrls ?? []), entry.responsesBaseUrl];
+  if (urls.some((url) => url && TEMPLATED_URL.test(url))) {
+    reasons.push("templated base URL");
   }
   if (entry.oauth) {
     reasons.push("oauth metadata");

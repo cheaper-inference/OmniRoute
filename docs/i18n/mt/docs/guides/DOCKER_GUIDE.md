@@ -8,32 +8,29 @@
 
 ## Werrej
 
-- [Tħaddim Rapidu](#quick-run)
-- [B’Fajl tal-Varjabbli tal-Ambjent](#with-environment-file)
-- [Docker Compose](#docker-compose)
+- [Mexxi malajr](#quick-run)
+- [Bil-Fajl tal-Ambjent](#with-environment-file)
+- [Docker Jikkomponi](#docker-compose)
 - [Profili Disponibbli](#available-profiles)
-- [Konfigurazzjoni tal-għodod CLI tal-host meta OmniRoute jitħaddem f’Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
-- [Sidecar ta’ Redis](#redis-sidecar)
-- [Compose għall-Produzzjoni](#production-compose)
-- [Stadji tad-Dockerfile](#dockerfile-stages)
+- [Ebusija tal-kontenitur](#container-hardening)
+- [Konfigurazzjoni tal-għodda CLI tal-host meta OmniRoute jaħdem Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [Redis Sidecar](#redis-sidecar)
+- [Produzzjoni Ikkomponu](#production-compose)
+- [Stadji Dockerfile](#dockerfile-stages)
 - [Varjabbli Kritiċi tal-Ambjent](#critical-environment-variables)
-- [Docker Compose b’Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
-- [Mina Rapida ta’ Cloudflare](#cloudflare-quick-tunnel)
-- [Tags tal-Immaġnijiet](#image-tags)
-- [Aġġornamenti tad-dashboard f’Docker](#dashboard-updates-in-docker)
-- [Disponibbiltà: SQLite predefinit jappoġġja replika waħda](#availability-default-sqlite-is-single-replica)
-- [Żbalji reġjonali ta’ Gemini ġewwa Docker](#gemini-regional-errors-inside-docker)
+- [Docker Ikkomponi ma Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Cloudflare Quick Tunnel](#cloudflare-quick-tunnel)
+- [Tikketti tal-Immaġni](#image-tags)
+- [Aġġornamenti tad-dashboard fi Docker](#dashboard-updates-in-docker)
+- [Disponibbiltà: SQLite default huwa replika waħda](#availability-default-sqlite-is-single-replica)
+- [Gemini regional errors inside Docker](#gemini-regional-errors-inside-docker)
 - [Noti Importanti](#important-notes)
 
 ---
 
-## Tħaddim Rapidu
+## Mexxi malajr
 
-> **Trid tospita s-servizz int stess bi kmand wieħed?** Ara l-
-> [Gwida għall-Awtoospitar](../getting-started/SELF_HOST_GUIDE.md) —
-> `docker compose -f docker-compose.selfhost.yml up -d` (immaġni ppubblikata +
-> Redis, aċċessibbli biss mil-loopback, mingħajr għażla ta’ profil). It-Tħaddim Rapidu hawn taħt huwa
-> l-metodu b’kontenitur wieħed għal utenti li diġà jħaddmu Redis x’imkien ieħor.
+> **Self-host fi kmand wieħed?** Ara l- [Gwida ta' Self-Host](../getting-started/SELF_HOST_GUIDE.md) — `docker compose -f docker-compose.selfhost.yml up -d` (immaġni ppubblikata + Redis, loopback-only, l-ebda għażla ta' profil). Il-Quick Run hawn taħt hija l-mogħdija ta 'kontenitur wieħed għall-utenti li diġà jmexxu Redis x'imkien ieħor.
 
 ```bash
 docker run -d \
@@ -42,13 +39,13 @@ docker run -d \
   --stop-timeout 40 \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
-## B’Fajl tal-Varjabbli tal-Ambjent
+## Bil-Fajl tal-Ambjent
 
 ```bash
-# L-ewwel ikkopja u editja .env
+# Copy and edit .env first
 cp .env.example .env
 
 docker run -d \
@@ -58,7 +55,7 @@ docker run -d \
   --env-file .env \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Docker Compose
@@ -93,6 +90,30 @@ OmniRoute jinkludi profili Compose għall-konfigurazzjonijiet ewlenin tal-iskjer
 | `web`               | `omniroute-web`  | Fornituri ta’ sessjonijiet tal-web li jeħtieġu browser: `gemini-web`, `claude-web`, `claude-turnstile` (jibni `runner-web`, bi Chromium inkluż)                | `docker compose --profile web up -d`         |
 
 > Jistgħu jingħaqdu diversi profili: `docker compose --profile cli --profile cliproxyapi up -d`.
+
+## Ebusija tal-kontenitur
+
+Is-servizzi tal-app `base`, `web`, `cli`, u `host` `docker-compose.yml` jużaw `cap_drop: [ALL]` u l-għażla tas-sigurtà `no-new-privileges:true`. L-immaġni taħdem bħala l-utent mhux root `node` u jisma fuq portijiet għoljin, għalhekk ma teħtieġ l-ebda kapaċitajiet Linux. L-għażla tas-sigurtà tipprevjeni lill-proċessi milli jiksbu privileġġi permezz ta 'binarji setuid.
+
+Il-profil `cli` biss jimmonta s-sokit Docker għall-awto-updater. Ara [Bokkaport tal-Escape: kkonfigura CLIs tal-kontenitur stess](#escape-hatch-configure-the-containers-own-clis-use-sparingly) għall-implikazzjonijiet tas-sigurtà.
+
+Is-sistema tal-fajls ta' l-għeruq tibqa' tinkiteb b'mod awtomatiku. Il-profil `cli` jikteb il-konfigurazzjoni CLI u l-caches fid-direttorju tad-dar tal-kontenitur, il-profil `web` jaħżen l-istat tas-sessjoni tal-Chromium, u r-runtime Next.js jista 'jikteb caches barra `/app/data`.
+
+Biex tipprova sistema ta' fajls ta' għerq li tinqara biss bil-profil `base`, issalva dan bħala `docker-compose.override.yml` ħdejn `docker-compose.yml`. Compose jaqra l-override awtomatikament.
+
+```yaml
+services:
+  omniroute-base:
+    read_only: true
+    tmpfs:
+      - /tmp
+```
+
+```bash
+docker compose --profile base up -d
+```
+
+Il-muntatura eżistenti `/app/data` tibqa’ writable. Ittestja l-ammont tax-xogħol tiegħek qabel tuża din l-override fil-produzzjoni, peress li jista 'jkollha bżonn tikteb f'mogħdijiet oħra.
 
 ## Konfigurazzjoni tal-għodod CLI tal-host meta OmniRoute jaħdem f'Docker
 
@@ -237,18 +258,18 @@ docker compose -f docker-compose.prod.yml down
 
 L-istack tal-produzzjoni jaħdem b’mod parallel mal-compose tal-iżvilupp (b’ismijiet tal-containers, ports u volumi differenti), għalhekk tista’ tkompli taħdem lokalment filwaqt li l-produzzjoni tibqa’ taħdem.
 
-## Stadji tad-Dockerfile
+## Stadji Dockerfile
 
-Ir-repożitorju jinkludi Dockerfile b’diversi stadji (`Dockerfile`). Erba’ stadji huma esposti; agħżel it-`target` adattat għall-każ tal-użu tiegħek.
+Ir-repożitorju jibgħat Dockerfile f'diversi stadji (`Dockerfile`). Erba 'stadji huma esposti; agħżel il- `target` it-tajjeb għall-każ tal-użu tiegħek.
 
-| Stadju        | Immaġni bażi          | Għan                                                                                                                                                                                                                                                                                        |
+| Stadju        | Immaġini bażi         | Għan                                                                                                                                                                                                                                                                                        |
 | ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`     | `node:26-trixie-slim` | Jinstalla d-dipendenzi (`npm ci --legacy-peer-deps`) u jħaddem `npm run build` (Turbopack b’mod awtomatiku — ara r-Riżorsi waqt il-build hawn taħt)                                                                                                                                         |
-| `runner-base` | `node:26-trixie-slim` | Ambjent ta’ eżekuzzjoni għall-produzzjoni bl-output standalone ta’ Next.js. **L-ebda CLI tal-fornituri mhi inkluża.**                                                                                                                                                                       |
-| `runner-cli`  | `runner-base`         | Iżid `git`, `docker.io`, `docker-compose` u l-CLIs globali: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`. **Agħżel dan għal flussi tax-xogħol aġentiċi.**                                                                                                              |
-| `runner-web`  | `runner-base`         | Iżid Playwright + browser Chromium (`--with-deps`) għall-fornituri ta’ sessjonijiet web: `gemini-web`, `claude-web`, `claude-turnstile`. **Agħżel dan meta tuża dawk il-fornituri** — l-immaġni sempliċi tfalli waqt it-talba mingħajru (ara n-nota dwar `-web` taħt il-Kanali tar-Rilaxx). |
+| `builder`     | `node:26-trixie-slim` | Jinstalla deps (`npm ci --legacy-peer-deps`) u jmexxi `npm run build` (Turbopack b'mod awtomatiku — ara riżorsi tal-ħin tal-bini hawn taħt)                                                                                                                                                 |
+| `runner-base` | `node:26-trixie-slim` | Runtime tal-produzzjoni bl-output standalone Next.js.** L-ebda fornitur CLIs magħqud.**                                                                                                                                                                                                     |
+| `runner-cli`  | `runner-base`         | Żid `git`, `docker.io`, `docker-compose` u CLIs globali : `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`.** Agħżel dan għal flussi tax-xogħol aġenti.**                                                                                                                  |
+| `runner-web`  | `runner-base`         | Iżid Playwright + browser Chromium (`--with-deps`) għal fornituri ta' sessjonijiet tal-web: `gemini-web`, `claude-web`, `claude-turnstile`.** Agħżel dan meta tuża dawk il-fornituri** — l-immaġini sempliċi tfalli fil-ħin tat-talba mingħajrha (ara n-nota `-web` taħt Release Channels). |
 
-Ibni `target` speċifiku manwalment:
+Ibni mira speċifika manwalment:
 
 ```bash
 docker build --target runner-base -t omniroute:base .
@@ -256,42 +277,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
-### Riżorsi waqt il-build
+### Riżorsi fil-ħin tal-bini
 
-Tliet argumenti tal-build jikkontrollaw kemm jiswa l-istadju `builder`. Dawn japplikaw biss waqt il-build —
-`OMNIROUTE_MEMORY_MB` (hawn taħt) huwa kontroll separat waqt l-eżekuzzjoni.
+Tliet build args jikkontrollaw x tiswa l-istadju `builder`. Huma build-time biss — `OMNIROUTE_MEMORY_MB` (hawn taħt) huwa pum separat, runtime.
 
-| Argument tal-build          | Valur awtomatiku | Effett                                                                                          |
-| --------------------------- | ---------------- | ----------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`              | `0` jibni b’webpack: inqas memorja massima, iżda aktar bil-mod. `1` jagħżel Turbopack.          |
-| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`           | Limitu tal-heap ta’ V8 (`--max-old-space-size`) għall-`next build` li jinbeda.                  |
-| `OMNIROUTE_BUILD_WORKERS`   | `2`              | Jipprovdi `CIRCLE_NODE_TOTAL`; Next jikkalkula `workers = N - 1` għall-ġbir tad-data tal-paġni. |
+| Ibni arg                    | Default | Effett                                                                                              |
+| --------------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`     | `0` jibni bil-webpack: memorja tal-quċċata aktar baxxa, aktar bil-mod. `1` jagħżel Turbopack.       |
+| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`  | V8 heap ceiling (`--max-old-space-size`) għall - spawned `next build`.                              |
+| `OMNIROUTE_BUILD_WORKERS`   | `2`     | Feeds `CIRCLE_NODE_TOTAL`; Sussegwentement joħroġ `workers = N - 1` għall-ġbir tad-dejta tal-paġna. |
 
-`OMNIROUTE_BUILD_WORKERS` huwa dak li għandek iżżid fuq builder b’saħħtu u dak li
-għandek tissuspetta meta build b’riżorsi limitati jmut **wara** `✓ Compiled successfully`. Kull
-worker tad-data tal-paġni huwa proċess għalih, bħalma huwa wkoll il-proċess prinċipali `next build`;
-riproduzzjoni diretta fuq VPS (kwistjoni #7518) kejlet l-ogħla RSS ta’ kull proċess għal
-~4.5 GB indipendentement mill-flag tal-heap `NODE_OPTIONS` (Turbopack jikkompila f’memorja
-nattiva/Rust barra mill-heap ta’ V8). Il-valur awtomatiku ta’ `2` (→ worker wieħed, total ta’ 2
-proċessi) huwa adattat għar-runners ospitati minn GitHub b’16 GB / 4 vCPU li tuża
-l-pipeline tal-pubblikazzjoni. B’`8` (→ 7 workers), dak ir-runner spiċċalu l-memorja u
-buildkit falla l-pass b’`ResourceExhausted: ... cannot allocate memory`;
-`3` (→ 2 workers) xorta ma kienx biżżejjed ladarba l-RSS għal kull proċess tkejjel
-direttament minflok ġie dedott. `tests/unit/docker-build-memory-budget.test.ts`
-jagħmel il-kalkoli skont iċ-ċifra mkejla u jfalli jekk xi wieħed miż-żewġ kontrolli
-jaqbeż il-kapaċità tar-runner.
+`OMNIROUTE_BUILD_WORKERS` huwa dak li jqajjem fuq bennej kbir u dak li jissuspetta meta build kostrett imut** wara** `✓ Compiled successfully`. Kull ħaddiem tad-data tal-paġna huwa l-proċess tiegħu stess, u għalhekk huwa l-ġenitur `next build` innifsu; riproduzzjoni VPS ħaj (ħarġa #7518) imkejla l-ogħla RSS ta' kull proċess ~ 4.5 GB indipendenti mill-bandiera `NODE_OPTIONS` heap (Turbopack jikkompila fil-memorja native/Rust barra l-heap V8). Id-default ta ' `2` (→ 1 ħaddiem, 2 proċessi totali) huwa daqs is-16 GB / 4 vCPU runners ospitati minn GitHub li juża l-pipeline tal-pubblikazzjoni. `8` (→ 7 ħaddiema) dak ir-runner spiċċa bla memorja u buildkit falla l-pass bi `ResourceExhausted: ... cannot allocate memory`; `3` (→ 2 ħaddiema) xorta ma jaqbilx ladarba l- RSS għal kull proċess tkejjel direttament minflok dedott. `tests/unit/docker-build-memory-budget.test.ts` jagħmel l-aritmetika kontra l-figura mkejla u jonqos jekk xi pum jegħleb ir-runner.
 
-Turbopack jikkompila f’memorja nattiva ta’ Rust li tinsab **barra** mill-heap ta’ V8, għalhekk
-`OMNIROUTE_BUILD_MEMORY_MB` ma jillimitahiex. Fuq host b’limitu tal-memorja,
-il-build imbagħad jinqatel b’SIGKILL mill-OOM killer mingħajr ebda test ta’ żball — sempliċement
-jieqaf f’nofs `Creating an optimized production build`, u dan jidher qisu weħel aktar
-milli qisu spiċċatlu l-memorja. Għalhekk id-`Dockerfile` juża webpack b’mod awtomatiku
-(`OMNIROUTE_USE_TURBOPACK=0`), għall-kuntrarju ta’ `npm run dev` / `npm run build`, fejn
-Turbopack huwa l-valur awtomatiku fil-kodiċi: `docker build .` sempliċi mingħajr argumenti tal-build (dak li
-jħaddmu Railway u hosts oħra ta’ klikk waħda) ma jridx imut fis-skiet fuq builder
-b’limitu tal-memorja. L-immaġnijiet ippubblikati diġà jgħaddu `OMNIROUTE_USE_TURBOPACK=0`
-b’mod espliċitu f’`docker-publish.yml`. Fuq builder b’ħafna RAM, agħżel
-Turbopack għal build aktar veloċi:
+Turbopack tiġbor fil-memorja Rust nattiva li tgħix** barra** il-borġ V8, għalhekk `OMNIROUTE_BUILD_MEMORY_MB` ma jorbotx. Fuq host b'limitu ta 'memorja l-bini huwa mbagħad SIGKILLed mill-qattiel OOM mingħajr l-ebda test ta' żball — sempliċement tieqaf f'nofs `Creating an optimized production build`, li jaqra bħal hang aktar milli barra mill-memorja. Huwa għalhekk li l- `Dockerfile` defaults għall-webpack (`OMNIROUTE_USE_TURBOPACK=0`), b'differenza `npm run dev` / `npm run build`, fejn Turbopack huwa l-inadempjenza tal-kodiċi: `docker build .` vojt mingħajr l-ebda build args (dak li jmexxu Railway u hosts oħra b'klikk waħda) m'għandux imut siekta fuq bennej b'limitu ta 'memorja. L-immaġini ppubblikati diġà jgħaddu `OMNIROUTE_USE_TURBOPACK=0` b'mod espliċitu `docker-publish.yml`. Fuq bennej b'ħafna RAM, agħżel Turbopack għal bini aktar mgħaġġel:
 
 ```bash
 docker build --target runner-base \
@@ -299,48 +297,46 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker` huwa attivat, għalhekk `next build` iħaddem proċess prinċipali **u** proċess
-worker, u kull wieħed jirrispetta `OMNIROUTE_BUILD_MEMORY_MB` separatament. Issettja l-limitu
-tal-container għal bejn wieħed u ieħor aktar mid-doppju ta’ dak il-valur, mhux darba biss.
+`webpackBuildWorker` huwa attivat, għalhekk `next build` imexxi ġenitur** u** proċess ħaddiem u kull jonora `OMNIROUTE_BUILD_MEMORY_MB` separatament. Daqs il-limitu tal-kontenitur 'il fuq bejn wieħed u ieħor darbtejn dak il-valur, mhux darba.
 
 Imkejjel fuq din is-siġra (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
-| Bundler   | Limitu tal-container | Riżultat                              |
-| --------- | -------------------- | ------------------------------------- |
-| Turbopack | 8 GiB / 16 GiB       | Inqatel mill-OOM fit-tnejn, fis-skiet |
-| webpack   | 8 GiB                | Il-build worker inqatel b’SIGKILL     |
-| webpack   | 12 GiB               | Irnexxa, u laħaq massimu ta’ 11.1 GiB |
+| Bundler   | Limitu tal-kontenitur | Riżultat                                  |
+| --------- | --------------------- | ----------------------------------------- |
+| Turbopack | 8 GiB / 16 GiB        | OOM-maqtula fit-tnejn, skiet              |
+| webpack   | 8 GiB                 | build worker SIGKILLed                    |
+| webpack   | 12 GiB                | irnexxielu, laħaq il-quċċata fil-11.1 GiB |
 
-### Valuri awtomatiċi waqt l-eżekuzzjoni
+### Runtime defaults
 
-Valuri awtomatiċi esportati minn `runner-base`: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
+Defaults esportati minn `runner-base`: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
 
-L-imġiba tal-memorja f’Docker:
+Imġieba tal-memorja Docker:
 
-- L-immaġni tissettja `OMNIROUTE_MEMORY_MB=1024` u minnha tidderiva `NODE_OPTIONS=--max-old-space-size=1024`.
-- Il-proċess attwali tas-server jinbeda mil-launcher awtonomu, li jaqra `OMNIROUTE_MEMORY_MB` u jżid `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
-- Node juża l-aħħar valur ripetut ta’ `--max-old-space-size`, għalhekk l-issettjar ta’ `OMNIROUTE_MEMORY_MB` jikkontrolla l-limitu effettiv tal-heap f’Docker.
-- Minħabba li l-immaġni dejjem tissettjah, il-valur alternattiv tal-launcher stess, ikkalibrat skont ir-RAM, qatt ma japplika taħt Docker. Żidu b’mod espliċitu skont il-piż tax-xogħol (it-tabella hawn taħt). `2048` xorta għadu żgħir wisq għal `/v1/responses` ta’ aġent tal-kodifikazzjoni.
+- L-immaġni tissettja `OMNIROUTE_MEMORY_MB=1024` u toħroġ `NODE_OPTIONS=--max-old-space-size=1024` minnha.
+- Il-proċess tas-server attwali jinbeda mill-lanċjar waħdu, li jaqra `OMNIROUTE_MEMORY_MB` u jehmeż `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
+- Node juża l-aħħar valur `--max-old-space-size` ripetut, għalhekk l-issettjar `OMNIROUTE_MEMORY_MB` jikkontrolla l-limitu effettiv tal-borġ Docker.
+- Minħabba li l-immaġini dejjem tissettjaha, il-backup kalibrat bir-RAM tal-lanċjar stess qatt ma japplika taħt Docker. Għolliha b'mod espliċitu għall-ammont ta' xogħol (tabella hawn taħt). `2048` għadu żgħir wisq għall-coding-agent `/v1/responses`.
 
-### RAM waqt it-tħaddim għall-aġenti tal-kodifikazzjoni
+### Runtime RAM għall-coding agents
 
-Il-valur predefinit ta’ 1 GiB f’Docker huwa l-minimu għal dashboard/chat ħafif, mhux daqs għall-produzzjoni. Bodies twal ta’ `POST /v1/responses` (mijiet ta’ messaġġi, għexieren ta’ għodod) iżommu diversi graffs fil-memorja waqt il-kompressjoni. Żewġ talbiet li jikkoinċidu ta’ madwar 3 MiB / 750k token waqqfu V8 b’old-space ta’ **12 GiB** (`FATAL ERROR: Reached heap limit`) u laħqu wkoll OOM ta’ cgroup ta’ 16 GiB. Ara [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849).
+Id-default 1 GiB Docker huwa art dashboard/light-chat, mhux daqs tal-produzzjoni. Korpi `POST /v1/responses` twal (mijiet ta 'messaġġi, għexieren ta' għodod) iżommu graffs multipli fil-memorja waqt il-kompressjoni. Żewġ talbiet ~ 3 MiB / ~ 750k-token li jikkoinċidu abortjaw V8 fi żmien** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) u tolqot ukoll 16 GiB cgroup OOM. Ara [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
 
-Issettja d-daqs ta’ **cgroup `--memory` ogħla mill-heap** — buffers nattivi, SQLite, u riżultati intermedji tal-kompressjoni jinsabu barra minn V8.
+Daqs** cgroup `--memory` fuq il-borz** — buffers indiġeni, SQLite, u intermedji tal-kompressjoni joqogħdu barra V8.
 
-| Piż tax-xogħol                                      | `OMNIROUTE_MEMORY_MB`          | Container / cgroup       | Noti                                                                                                                       |
-| --------------------------------------------------- | ------------------------------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| Dashboard, chat ħafif wieħed                        | `1024` (predefinit fl-immaġni) | ≥2 GiB                   |                                                                                                                            |
-| Aġent tal-kodifikazzjoni wieħed (Claude/Codex/Grok) | `8192`                         | ≥10 GiB                  | Sessjoni waħda tipika ta’ `/v1/responses`                                                                                  |
-| Żewġ `/v1/responses` twal konkorrenti               | `10240`–`12288`                | ≥12–16 GiB               | Twaqqif ta’ V8 imkejjel b’heap ta’ madwar 12 GiB                                                                           |
-| Tliet kuntesti twal konkorrenti jew aktar           | tagħmilx dan fi proċess wieħed | isserjalizza / aktar RAM | L-ammissjoni predefinita għal xogħol tqil hija talba waħda għaddejja; jekk iżżidha mingħajr RAM, terġa’ ddaħħal il-waqfien |
+| L-ammont ta' xogħol                                 | `OMNIROUTE_MEMORY_MB`     | Kontenitur / cgroup   | Noti                                                                                           |
+| --------------------------------------------------- | ------------------------- | --------------------- | ---------------------------------------------------------------------------------------------- |
+| Dashboard, chat dawl wieħed                         | `1024` (immaġini default) | ≥2 GiB                |                                                                                                |
+| Aġent ta' kodifikazzjoni wieħed (Claude/Codex/Grok) | `8192`                    | ≥10 GiB               | `/v1/responses` tipiku ta' sessjoni wahda                                                      |
+| Żewġ `/v1/responses` twal konkorrenti               | `10240`–`12288`           | ≥12–16 GiB            | Measured V8 abort at ~ 12 GiB heap                                                             |
+| Tliet + kuntesti twal konkorrenti                   | ma fuq proċess wieħed     | serialize / aktar RAM | Ammissjoni default heavyweight hija 1 matul it-titjira; li jghollih bla RAM jintroduci l-abort |
 
-`omniroute serve` fuq bare metal jikkalibra madwar 35% tar-RAM (limitat għal `[512, 4096]`) meta `OMNIROUTE_MEMORY_MB` **ma jkunx issettjat**. Docker dejjem jissettja `1024`, għalhekk dik il-kalibrazzjoni qatt ma titħaddem fl-immaġni uffiċjali.
+`omniroute serve` fuq bare metal tikkalibra ~ 35% ta RAM (clamped `[512, 4096]`) meta `OMNIROUTE_MEMORY_MB` huwa** mitfija** . Docker dejjem jistabbilixxi `1024`, sabiex il-kalibrazzjoni qatt ma tmur fl-immaġni uffiċjali.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 ## Varjabbli Kritiċi tal-Ambjent
@@ -366,20 +362,11 @@ Lil hinn mill-valuri awtomatiċi ddokumentati f’[ENVIRONMENT.md](../reference/
 
 ## Reverse Proxy fuq Subpath (Traefik / nginx)
 
-Il-`basePath` ta’ Next.js jiġi kkompilat fil-bundle standalone. OmniRoute jirreġistra l-valur integrat
-f’fajl sentinel fl-għerq tal-app (miktub waqt `npm run build`; jinqara minn
-`scripts/docker/ensure-docker-base-path.mjs`) u jqabblu ma’
-`OMNIROUTE_BASE_PATH` meta jibda l-container. Meta jkunu differenti u l-image tkun
-inbniet għall-għerq tad-domain, l-entrypoint jerġa’ jikteb il-manifests standalone,
-il-litterali integrati ta’ `basePath`/`assetPrefix` (Next 16 jirrendi l-URLs tal-assets SSR
-minn `assetPrefix` biss — il-patcher jirrifletti s-subpath fih), l-URLs integrati
-tal-assets `/_next/static` (manifests tar-referenzi tal-client, imports tal-media, paġni
-tal-iżbalji prerendered) u x-shim `process.env` tal-client qabel ma jitħaddem
-`node dev/run-standalone.mjs`.
+Next.js `basePath` is compiled into the standalone bundle. OmniRoute records the baked value in a sentinel file at the app root (written during `npm run build`; read by `scripts/docker/ensure-docker-base-path.mjs`) and compares it with `OMNIROUTE_BASE_PATH` when the container starts. When they differ and the image was built for the domain root, the entrypoint rewrites the standalone manifests, the embedded `basePath`/`assetPrefix` literals (Next 16 renders SSR asset URLs from `assetPrefix` alone — the patcher mirrors the subpath into it), the baked `/_next/static` asset URLs (client-reference manifests, media imports, prerendered error pages) and the client `process.env` shim before `node dev/run-standalone.mjs` runs.
 
-### Build b’Compose (rakkomandat)
+### Ikteb bini (rakkomandat)
 
-Issettja ż-żewġ varjabbli f’`.env`, imbagħad erġa’ agħmel build sabiex l-image u r-runtime jaqblu:
+Issettja ż-żewġ varjabbli `.env`, imbagħad ibni mill-ġdid sabiex l-immaġni u l-ħin tar-runtime jaqblu:
 
 ```bash
 # .env
@@ -391,69 +378,52 @@ NEXT_PUBLIC_BASE_URL=https://myhostname.example.com/omniroute
 docker compose --profile base up -d --build
 ```
 
-`docker-compose.yml` jgħaddi `OMNIROUTE_BASE_PATH` bħala Docker build-arg u bħala
-varjabbli tal-ambjent tar-runtime.
+`docker-compose.yml` jgħaddi `OMNIROUTE_BASE_PATH` bħala Docker build-arg u bħala varjabbli tal-ambjent runtime.
 
-### Image tal-għerq mibnija minn qabel + subpath waqt ir-runtime
+### Immaġini għerq mibnija minn qabel + runtime subpath
 
-L-images ippubblikati `diegosouzapw/omniroute:*` huma mibnija għall-għerq tad-domain. Xorta tista’
-tissettja `OMNIROUTE_BASE_PATH` waqt ir-runtime; il-container japplika patch lill-bundle darba waħda meta jibda.
-Użah flimkien mal-origin pubbliku korrispondenti:
+Immaġini `cheaperinference/omniroute:*` ppubblikati huma mibnija għall-għerq tad-dominju. Xorta tista' tissettja `OMNIROUTE_BASE_PATH` waqt ir-runtime; il-kontenitur irqajja l-qatta darba mal-istartjar. Għaqqadha mal-oriġini pubblika li tqabbel:
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     environment:
       OMNIROUTE_BASE_PATH: /omniroute
       NEXT_PUBLIC_BASE_URL: https://myhostname.example.com/omniroute
 ```
 
-Ikkonfigura r-reverse proxy biex jgħaddi l-path estern **sħiħ** (tneħħix il-
-prefix). Traefik għandu jirrotta `PathPrefix(`/omniroute`)` lejn il-container mingħajr
-`StripPrefix`, sabiex Next.js jirċievi `/omniroute/...` u jservi l-assets minn
-`/omniroute/_next/...`.
+Ikkonfigura r-reverse proxy biex tgħaddi l-** sħiħa** mogħdija esterna (tqaxxarx il-prefiss). Traefik għandu jgħaddi `PathPrefix(`/omniroute `)` lejn il-kontenitur mingħajr `StripPrefix`, għalhekk Next.js jirċievi `/omniroute/...` u jservi assi minn `/omniroute/_next/...`.
 
-Il-healthcheck ta’ Docker jittestja l-endpoint ħafif taċ-ċiklu tal-ħajja `/healthz`, b’prefix
-tal-`OMNIROUTE_BASE_PATH` attiv. `/api/monitoring/health` jibqa’ disponibbli għal
-dijanjostika minn persuni/dashboards; biex terġa’ tidderieġi l-HEALTHCHECK tal-container lejh (pereżempju
-għal infurzar profond tal-istat tas-saħħa), issettja `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`.
-Dak il-path huwa kontroll **profond** (DB + sommarju tal-monitoraġġ) — xieraq għall-
-`HEALTHCHECK` mhux frekwenti ta’ Docker jekk tagħżel li terġa’ tattivah, iżda **mhux** għal intervalli ta’
-`livenessProbe` ta’ Kubernetes.
+Il-kontroll tas-saħħa Docker jistħarreġ l-endpoint ħafif taċ-ċiklu tal-ħajja `/healthz` ipprefissat bl- `OMNIROUTE_BASE_PATH` attiv. `/api/monitoring/health` jibqa' disponibbli għad-dijanjostika human/dashboard ; biex tipponta l-kontenitur HEALTHCHECK lura lejh (pereżempju għal infurzar profond tas-saħħa), issettja `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`. Dik it-triq hija a** fond** iċċekkja ( sommarju tal-monitoraġġ DB + ) — xieraq għal `HEALTHCHECK` mhux frekwenti ta' Docker jekk tagħżel lura, iżda** le** għall-intervalli `livenessProbe` Kubernetes.
 
 Għall-orkestraturi (Kubernetes, Nomad, eċċ.):
 
-| Probe              | Ippreferi                                                                   | Evita                                                     |
-| ------------------ | --------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Liveness           | HTTP `GET /livez`, jew TCP fuq il-port prinċipali (`PORT`, default `20128`) | `/api/monitoring/health` bħala liveness                   |
-| Readiness          | HTTP `GET /healthz`                                                         | Timeouts stretti li jqisu event loop okkupat bħala mejjet |
-| Profond / blackbox | `/api/monitoring/health`                                                    | —                                                         |
+| Sonda           | Jippreferi                                                                    | Evita                                                      |
+| --------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Ħajja           | HTTP `GET /livez`, jew TCP fuq il - port prinċipali (`PORT`, default `20128`) | `/api/monitoring/health` bhal hajja                        |
+| Prontezza       | HTTP `GET /healthz`                                                           | Timeouts stretti li jittrattaw event-loop busy bħala mejta |
+| Deep / blackbox | `/api/monitoring/health`                                                      | —                                                          |
 
-`/healthz` jirrapporta ċ-ċiklu tal-ħajja tal-proċess (`ok` / `starting` / `stopping`). `/livez` huwa
-biss kontroll li l-proċess għadu ħaj (200 kull meta l-handler ikun jista’ jitħaddem; ma jistenniex
-ir-readiness). It-tnejn xorta jitħaddmu fuq l-istess event loop ta’ Node bħall-ipproċessar tat-talbiet, għalhekk
-xogħol marbut mas-CPU fuq il-katalgu jew il-kompressjoni jista’ jdewwimhom — okkupat ≠ mejjet. Ippreferi
-liveness permezz ta’ TCP jekk il-probes HTTP jilħqu t-timeout. Gwida sħiħa dwar il-probes:
-[Gwida tal-monitoraġġ — rakkomandazzjonijiet għall-probes ta’ Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+`/healthz` jirrapporta ċiklu tal-ħajja tal-proċess (`ok` / `starting` / `stopping`). `/livez` huwa proċess-alive biss (200 kull meta l-handler jista 'jidħol; ma jistenna li jkun lest). It-tnejn għadhom jimxu fuq l-istess linja ta 'avvenimenti Node bħall-immaniġġjar tat-talbiet, għalhekk il-katalgu marbut mas-CPU jew ix-xogħol ta' kompressjoni jista 'jdewwemhom — busy ≠ dead. Ippreferi TCP liveness jekk HTTP sondi time out. Gwida sħiħa tas-sonda: [Gwida tal-monitoraġġ — Rakkomandazzjonijiet tas-sonda Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
 
-## Docker Compose ma’ Caddy (HTTPS Auto-TLS)
+## Docker Ikkomponi ma' Caddy (HTTPS Auto-TLS)
 
-OmniRoute jista’ jiġi espost b’mod sigur permezz tal-forniment awtomatiku tal-SSL ta’ Caddy. Kun żgur li r-rekord DNS A tad-dominju tiegħek jipponta lejn l-IP tas-server tiegħek.
+OmniRoute jista 'jiġi espost b'mod sigur bl-użu ta' forniment awtomatiku ta ' SSL ta' Caddy. Kun żgur li r-rekord DNS A tad-dominju tiegħek jindika IP tas-server tiegħek.
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     container_name: omniroute
     restart: unless-stopped
     volumes:
       - omniroute-data:/app/data
     environment:
       - PORT=20128
-      # Oriġini li tidher mill-browser għall-callbacks tal-OAuth, links tad-dashboard, u URLs pubbliċi ġġenerati.
+      # Browser-facing origin for OAuth callbacks, dashboard links, and generated public URLs.
       - NEXT_PUBLIC_BASE_URL=https://your-domain.com
-      # URL intern bejn server u ieħor għal kompiti skedati / self-fetches.
+      # Internal server-to-server URL for scheduled jobs / self-fetches.
       - BASE_URL=http://omniroute:20128
       - AUTH_COOKIE_SECURE=true
 
@@ -470,12 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy jistabbilixxi l-headers standard tat-trażmissjoni għall-container upstream. OmniRoute juża
-`NEXT_PUBLIC_BASE_URL` bħala l-oriġini pubblika kanonika għall-callbacks tal-OAuth u l-links pubbliċi
-ġġenerati; l-operazzjonijiet ta’ kitba awtentikati tad-dashboard jużaw talbiet mill-istess oriġini flimkien ma’
-protezzjoni CSRF marbuta mas-sessjoni. Ippermetti `OMNIROUTE_TRUST_PROXY` biss għal deployments avvanzati fejn intenzjonalment
-trid li OmniRoute jidderiva l-oriġini pubblika minn headers trażmessi fdati minflok minn konfigurazzjoni
-espliċita.
+Caddy jistabbilixxi l-headers standard tal-kunsinna għall-kontenitur upstream. OmniRoute juża `NEXT_PUBLIC_BASE_URL` bħala l-oriġini pubblika kanonika għal callbacks OAuth u links pubbliċi ġġenerati; kitbiet ta' dashboard awtentikati jużaw talbiet tal-istess oriġini flimkien ma' protezzjoni CSRF marbuta mas-sessjoni. Ippermetti `OMNIROUTE_TRUST_PROXY` biss għal skjeramenti avvanzati fejn intenzjonalment trid li OmniRoute joħroġ l-oriġini pubblika minn headers mgħoddija ta' fiduċja minflok konfigurazzjoni espliċita.
 
 ## Cloudflare Quick Tunnel
 
@@ -492,49 +457,51 @@ Il-pannelli tat-tunnels tal-endpoints (Cloudflare, Tailscale, ngrok) jistgħu ji
 - L-images ta’ Docker jinkludu l-għeruq CA tas-sistema u jgħadduhom lil `cloudflared` ġestit, u b’hekk jiġu evitati fallimenti ta’ fiduċja TLS meta t-tunnel jinbeda minn ġewwa l-container.
 - Issettja `CLOUDFLARED_BIN=/absolute/path/to/cloudflared` jekk trid li OmniRoute juża binarju eżistenti minflok iniżżel wieħed.
 
-## Tags tal-Images
+## Tikketti tal-Immaġni
 
-| Image                    | Tag      | Daqs   | Deskrizzjoni                                            |
-| ------------------------ | -------- | ------ | ------------------------------------------------------- |
-| `diegosouzapw/omniroute` | `latest` | ~250MB | L-ogħla SemVer stabbli **ppubblikat** (mhux git `main`) |
-| `diegosouzapw/omniroute` | `3.8.0`  | ~250MB | Iffissa din il-klassi ta’ tag għal GitOps               |
+| Immaġni                      | Tag      | Daqs    | Deskrizzjoni                                             |
+| ---------------------------- | -------- | ------- | -------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 250MB | L-ogħla** ippubblikat** SemVer stabbli (mhux git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | Pin din il-klassi ta tag gall- GitOps                    |
 
-Manifest għal diversi pjattaformi: `linux/amd64` + `linux/arm64` nattivi (Apple Silicon, AWS Graviton, Raspberry Pi). Docker jagħżel l-arkitettura korrispondenti awtomatikament; għaddi `--platform linux/amd64` jekk ikollok bżonn tisforza l-emulazzjoni AMD64 fuq hosts ARM.
+L-istess immaġini huma ppubblikati fi tliet repożitorji, bl-istess diġesti għal kull arkitettura: `cheaperinference/omniroute` (Docker Hub, l-organizzazzjoni tal-Inferenza Cheaper, minn 3.8.53 'il quddiem), `ghcr.io/cheaper-inference/omniroute` u l-legacy `diegosouzapw/omniroute`, li żżomm l-istorja tal-ġibda tagħha u għadha tirċievi kull rilaxx. L-iskjeramenti eżistenti `diegosouzapw/omniroute` jibqgħu jaġġornaw; il-bidla tal-isem tal-immaġni hija fakultattiva. Il-kanal ta' qabel ir-rilaxx `:next` / `:next-web` hawn taħt huwa ppubblikat għal `diegosouzapw/omniroute` u GHCR biss.
 
-### Kanali tar-Rilaxxi
+Manifest multi-pjattaforma: `linux/amd64` + `linux/arm64` indiġeni (Apple Silicon, AWS Graviton, Raspberry Pi). Docker jagħżel l-arkitettura li tqabbel awtomatikament; jgħaddi `--platform linux/amd64` jekk għandek bżonn sfurza l-emulazzjoni AMD64 fuq hosts ARM.
 
-OmniRoute jippubblika kanali Docker separati għal rilaxxi stabbli, ittestjar tal-fergħa attiva tar-rilaxx, u builds tal-iżvilupp.
+### Rilaxx Kanali
 
-| Kanal                           | Sors                                       | Mutabbiltà                            | Użu rakkomandat                                                                                                                       |
-| ------------------------------- | ------------------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | Rilaxx iffirmat/b’verżjoni                 | Immutabbli                            | Deployments ta’ produzzjoni li jiffissaw rilaxx eżatt                                                                                 |
-| `:latest` / `:latest-web`       | L-ogħla SemVer stabbli **ppubblikat**      | Puntatur stabbli mutabbli             | Isegwi rilaxxi stabbli **wara** kompitu ta’ pubblikazzjoni SemVer — **ma** jsegwix `main` jew commits ta’ `release/v*` mhux rilaxxati |
-| `:next` / `:next-web`           | Il-fergħa `release/v*` predefinita attwali | Puntatur mutabbli ta’ qabel ir-rilaxx | Ittestjar ta’ soluzzjonijiet li ddaħħlu fil-fergħa attiva tar-rilaxx iżda għadhom mhumiex f’rilaxx stabbli                            |
-| `:main` / `:main-web`           | Il-fergħa `main`                           | Puntatur mutabbli tal-iżvilupp        | Għall-iżvilupp u l-ittestjar tal-integrazzjoni biss                                                                                   |
+OmniRoute tippubblika kanali Docker separati għal rilaxxi stabbli, ittestjar attiv tal-fergħa ta 'rilaxx, u bini ta' żvilupp.
 
-#### Fornituri ta’ sessjonijiet web: l-images `-web`
+| Kanal                           | Sors                                   | Mutabbiltà                           | Użu rakkomandat                                                                                                                      |
+| ------------------------------- | -------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `:<version>` / `:<version>-web` | Signed/versioned rilaxx                | Immutabbli                           | Skjeramenti tal-produzzjoni li pin rilaxx eżatt                                                                                      |
+| `:latest` / `:latest-web`       | L-ogħla** ippubblikat** SemVer stabbli | Pointer stabbli mutevoli             | Isegwi rilaxxi stabbli** wara** a SemVer jippubblika xoghol — jaghmel** le** track `main` jew `release/v*` mhux rilaxxat jikkommetti |
+| `:next` / `:next-web`           | Fergħa `release/v*` default kurrenti   | Pointer ta' qabel ir-rilaxx mutevoli | Ittestjar ta 'soluzzjonijiet li niżlu fuq il-fergħa ta' rilaxx attiv iżda għadhom mhumiex f'rilaxx stabbli                           |
+| `:main` / `:main-web`           | fergħa `main`                          | Pointer ta 'żvilupp mutevoli         | Ittestjar ta' żvilupp u integrazzjoni biss                                                                                           |
 
-Kull kanal ta’ hawn fuq huwa disponibbli wkoll bħala tag `-web` (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), mibni mill-istadju `runner-web` — l-istess image flimkien ma’ Playwright u browser Chromium. L-image sempliċi tiġi **mingħajr** Chromium; `gemini-web`, `claude-web` u `claude-turnstile` jeħtiġuh.
+#### Fornituri tas-sessjoni tal-web: l-immaġini `-web`
 
-Il-falliment jiġi pospost, u ma jseħħx waqt l-istartjar: dawk il-fornituri jelenkaw il-mudelli tagħhom u jidhru bħala konnessi fid-dashboard, u l-ewwel talba biss tfalli b’dan il-messaġġ
+Kull kanal hawn fuq jirdoppja bħala tikketta `-web` (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), mibnija mill-istadju `runner-web` — l-istess immaġni flimkien ma Playwright u browser Chromium. L-immaġni sempliċi vapuri** mingħajr** Kromju; `gemini-web`, `claude-web` u `claude-turnstile` jeħtieġuha.
+
+Il-falliment huwa differit, mhux ħin tal-istartjar: dawk il-fornituri jelenkaw il-mudelli tagħhom u juru bħala konnessi fid-dashboard, u l-ewwel talba biss tfalli.
 
 ```
 [500]: Failed to load external module playwright: Error: Cannot find module
 '/app/node_modules/playwright/node_modules/playwright-core/browsers.json'
 ```
 
-Jekk tuża dawk il-fornituri, niżżel it-tag `-web` tal-kanal li diġà qed tuża — ma jinbidel xejn aktar. Fuq installazzjoni npm/CLI (mingħajr image ta’ Docker), il-parti nieqsa ekwivalenti hija l-binarju tal-browser: ħaddem `npx playwright install chromium` fuq il-host.
+Jekk tuża dawk il-fornituri, iġbed it-tikketta `-web` tal-kanal li diġà qiegħed fuq — xejn aktar ma jinbidel. Fuq installazzjoni npm/CLI (l-ebda immaġni Docker ), il-biċċa ekwivalenti nieqsa hija l-binarju tal-browser: mexxi `npx playwright install chromium` fuq il-host.
 
-#### Kif tuża l-kanal ta’ qabel ir-rilaxx
+#### Bl-użu tal-kanal ta 'qabel ir-rilaxx
 
-Il-kanal `next` jerġa’ jinbena ma’ kull push lejn il-fergħa predefinita attwali `release/v*` u jiġi ppubblikat kemm għal AMD64 kif ukoll għal ARM64. Fergħat ta’ manutenzjoni eqdem ma jistgħux jissostitwuh. Il-kanal jipprovdi immaġni li tista’ tinġibed għal soluzzjonijiet li jkunu ġew integrati fil-fergħa tar-rilaxx attiva qabel ma tinħoloq it-tikketta stabbli li jmiss.
+Il-kanal `next` jinbena mill-ġdid fuq kull spinta lejn il-fergħa `release/v*` default attwali u huwa ppubblikat kemm għal AMD64 kif ukoll ARM64. Fergħat ta 'manutenzjoni anzjani ma jistgħux jissostitwixxuh. Il-kanal jipprovdi immaġni li tista 'tinġibed għal soluzzjonijiet li ngħaqdu fil-fergħa tar-rilaxx attiva qabel ma tinqata' t-tikketta stabbli li jmiss.
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-Għal Docker Compose, issostitwixxi t-tikketta tal-immaġni użata mill-profil magħżul, imbagħad iġbed u erġa’ oħloq is-servizz:
+Għal Docker Compose, ibdel it-tikketta tal-immaġini użata mill-profil magħżul, imbagħad iġbed u oħloq mill-ġdid is-servizz:
 
 ```yaml
 services:
@@ -547,32 +514,32 @@ docker compose pull
 docker compose up -d
 ```
 
-#### Sikurezza u treġġigħ lura
+#### Sigurtà u rollback
 
-`next` huwa kanal varjabbli ta’ qabel ir-rilaxx. Jista’ jinbidel ma’ kwalunkwe push lejn il-fergħa tar-rilaxx attiva u **mhuwiex appoġġjat għall-użu fil-produzzjoni**. Waħħal id-diġest tal-immaġni waqt li tkun qed tevalwa build speċifika:
+`next` huwa kanal floating qabel ir-rilaxx. Jista 'jinbidel fuq kwalunkwe push għall-fergħa ta' rilaxx attiv u huwa** mhux appoġġjat għall-użu fil-produzzjoni** . Pin id-diġest tal-immaġni waqt li tevalwa bini speċifiku:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Qabel l-ittestjar, agħmel backup tal-volum tad-data ta’ OmniRoute jew tad-direttorju tad-data mmuntat permezz ta’ bind mount. Biex treġġa’ lura, irrestawra l-verżjoni stabbli jew id-diġest użat qabel u erġa’ oħloq il-container:
+Qabel l-ittestjar, agħmel backup tal-volum tad-dejta OmniRoute jew tad-direttorju tad-dejta immuntat fuq il-bind. Biex terġa 'lura, restawra l-verżjoni stabbli użata qabel jew iddiġerixxi u ħolqu mill-ġdid il-kontenitur:
 
 ```bash
-docker pull diegosouzapw/omniroute:<stable-version>
+docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-Build minn fergħa tar-rilaxx qatt ma tista’ tmexxi `latest`; verżjoni semantika stabbli eliġibbli biss tista’ tippromwovi l-indikatur stabbli. L-immaġnijiet `next` iżommu l-ispezzjoni tal-immaġni tar-rilaxx u l-kontroll imblokkanti għall-vulnerabbiltajiet CRITICAL.
+A release-branch build qatt ma tista tiċċaqlaq `latest`; verżjoni semantika stabbli eliġibbli biss tista' tippromwovi l-pointer stabbli. L-immaġini `next` iżommu l-ispezzjoni tal-immaġni tar-rilaxx u l-imblukkar tal-bieb tal-vulnerabbiltà KRITIKA.
 
-**`latest` mhuwiex garanzija ta’ aġġornament għal git.** Soluzzjonijiet integrati f’`main` jew fil-fergħa attiva `release/v*` **ma jkunux** f’`:latest` sakemm tiġi ppubblikata immaġni SemVer stabbli u l-proċess tal-pubblikazzjoni jippromwovi `:latest` (bl-istess diġest bħal dak is-SemVer). Jekk `latest` jidher wieqaf waqt li GitHub diġà juri s-soluzzjoni, iġbed `:next` biex tittestja l-fergħa tar-rilaxx jew stenna t-tikketta SemVer.
+**`latest` mhix garanzija tal-munita għal git.** Fixs magħquda fuq `main` jew fuq il-fergħa attiva `release/v*` huma** le** fi `:latest` sakemm tiġi ppubblikata immaġni SemVer stabbli u l-impjieg tal-pubblikazzjoni jippromwovi `:latest` (l-istess diġest bħal dak SemVer). Jekk `latest` jidher iffriżat waqt li GitHub diġà juri l-iffissar, iġbed `:next` biex tittestja l-fergħa tar-rilaxx jew stenna t-tikketta SemVer.
 
-| Dak li trid                                                                       | Uża                                         |
-| --------------------------------------------------------------------------------- | ------------------------------------------- |
-| GitOps / produzzjoni li ma tridx tiddevja                                         | Waħħal `:X.Y.Z` (jew id-diġest tal-immaġni) |
-| Segwi r-rilaxxi stabbli ppubblikati u aċċetta li jerġgħu jinħolqu ma’ kull rilaxx | `:latest`                                   |
-| Ittestja commits mhux rilaxxati ta’ `release/v*`                                  | `:next` (mhux għall-produzzjoni)            |
-| Ittestja `main`                                                                   | `:main` (mhux għall-produzzjoni)            |
+| Trid                                                                | Użu                                      |
+| ------------------------------------------------------------------- | ---------------------------------------- |
+| GitOps / produzzjoni li ma tridx drift                              | Pin `:X.Y.Z` (jew id-diġest tal-immaġni) |
+| Segwi l-istalel ippubblikati u aċċetta rikreazzjoni fuq kull rilaxx | `:latest`                                |
+| Test unreleased `release/v*` kommits                                | `:next` (mhux produzzjoni)               |
+| Test `main`                                                         | `:main` (mhux produzzjoni)               |
 
 ## Aġġornamenti tad-dashboard f'Docker
 
@@ -649,11 +616,11 @@ Is-servizz ineħħi t-talba qabel ma jagħmel pull sabiex eżekuzzjoni falluta m
 
 Stock Docker / Kubernetes OmniRoute is** wieħed Node proċess + wieħed SQLite kittieb** . Disponibbiltà għolja hija** mhux appoġġjat** fuq dik it-topoloġija.
 
-| Restrizzjoni                          | Konsegwenza                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kittieb waħdieni                      | Do** le** mexxi repliki multipli kontra l-istess fajl SQLite. Li jikkorrompi liz DB.                                                                                                                                                                                                                                               |
-| Recreate / restart / HEALTHCHECK kill | **Outage sħiħ** ta' matul it-titjira SSE, sessjonijiet dashboard, u stat fil-memorja. Kull klijent konness jinżel. Talbiet ġodda matul it-tieqa tal-endpoint vojta jiksbu reverse-proxy**`502 Bad Gateway: Unknown error`** , mhux OmniRoute JSON — il-klijenti ma jistgħux jiddistingwu dan minn falliment tal-fornitur (#11015). |
-| L-istess event loop bħal `/healthz`   | Katalgu impenjattiv jew qurdien tal-kompressjoni jista 'jdewwem is-sondi; timeout qasir imbagħad jerġa' jibda l-** biss** replika.                                                                                                                                                                                                 |
+| Restrizzjoni                          | Konsegwenza                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kittieb waħdieni                      | Do** le** mexxi repliki multipli kontra l-istess fajl SQLite. Li jikkorrompi liz DB.                                                                                                                                                                                                                                            |
+| Recreate / restart / HEALTHCHECK kill | **Outage sħiħ** ta' matul it-titjira SSE, sessjonijiet dashboard, u stat fil-memorja. Kull klijent konness jinżel. Talbiet ġodda matul it-tieqa tal-endpoint vojta jiksbu reverse-proxy**`502 Bad Gateway: Unknown error`** , mhux OmniRoute JSON — klijenti ma jistgħux jiddistingwu dan minn falliment tal-fornitur (#11015). |
+| L-istess event loop bħal `/healthz`   | Katalgu impenjattiv jew qurdien tal-kompressjoni jista 'jdewwem is-sondi; timeout qasir imbagħad jerġa' jibda l-** biss** replika.                                                                                                                                                                                              |
 
 **Matriċi tas-sonda** (ara wkoll [ir-rakkomandazzjonijiet tas-sonda Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -663,7 +630,7 @@ Stock Docker / Kubernetes OmniRoute is** wieħed Node proċess + wieħed SQLite 
 | Prontezza      | HTTP `GET /healthz`                                         | Timeouts stretti li jittrattaw event-loop busy bħala mejta |
 | Fond / bnedmin | `/api/monitoring/health`                                    | Ħajja kubelet awtomatizzata                                |
 
-**Titjib:** jistennew li kull sessjoni tinżel. Ixxotta l-klijenti jekk tista’; m'hemm l-ebda aġġornament kontinwu dwar SQLite default. Compose `restart: unless-stopped` plus Docker `HEALTHCHECK` se jissostitwixxi wkoll l-uniku proċess meta l-kontenitur ma jkunx tajjeb għas-saħħa — l-istess raġġ tal-blast.
+**Titjib:** jistennew li kull sessjoni tinżel. Ixxotta l-klijenti jekk tista’; m'hemm l-ebda aġġornament kontinwu dwar SQLite default. Ikkomponi `restart: unless-stopped` flimkien ma Docker `HEALTHCHECK` se jissostitwixxi wkoll l-uniku proċess meta l-kontenitur ikun Ħżiena għas-saħħa — istess raġġ tal-blast.
 
 Manifesti lesti u tabella Helm ħajjin `deploy/kubernetes/` u `deploy/helm/omniroute/` — ara l- [gwida għall-iskjerament ta' Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 
@@ -694,9 +661,9 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop` sleep tikri kube qatra l-endpoints tas-Servizz qabel SIGTERM hekk** ġdid** it-traffiku jieqaf jolqot il-proċess tal-mewt. Matul it-titjira `/v1/responses` SSE jitbattal sa `SHUTDOWN_TIMEOUT_MS` (default 30s) permezz ta 'kirjiet ta' ammissjoni heavyweight (#11015). Talbiet ġodda li għadhom jilħqu l-proċess jiksbu `503` + `Retry-After: 5`. Id-distakk tar-Recreate vojt-endpoint sakemm is-sostituzzjoni tkun Lesta tibqa' qtugħ iebes - jiġifieri t-topoloġija SQLite, mhux sonda ħażina.
+`preStop` sleep tikri kube qatra l-endpoints tas-Servizz qabel SIGTERM hekk** ġdid** it-traffiku jieqaf jolqot il-proċess tal-mewt. Matul it-titjira `/v1/responses` SSE jitbattal sa `SHUTDOWN_TIMEOUT_MS` (default 30s) permezz ta 'kirjiet ta' ammissjoni heavyweight (#11015). Talbiet ġodda li għadhom jilħqu l-proċess jiksbu `503` + `Retry-After: 5`. Id-diskrepanza tal-punt ta' tmiem vojt mill-ġdid sakemm is-sostituzzjoni tkun Lesta tibqa' qtugħ iebes — li hija t-topoloġija SQLite, mhux konfigurazzjoni ħażina ta' sonda.
 
-Esterni Postgres / multi-writer HA is** le** mogħdija tal-istokk dokumentata. Jekk għandek bżonn HA, żomm replika waħda jew mexxi topoloġija li l-proġett ikun ittestja u ddokumenta separatament. Ix-xogħol Postgres/MySQL jgħix [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075). Sakemm il-vapuri, l-uniku mod appoġġjat biex timmultiplika** kbar** Il-kapaċità `/v1/responses` hija N proċessi indipendenti (sezzjoni li jmiss), mhux `replicas > 1` fuq volum wieħed.
+Esterni Postgres / multi-writer HA is** le** mogħdija tal-istokk dokumentata. Jekk għandek bżonn HA, żomm replika waħda jew mexxi topoloġija li l-proġett ikun ittestja u ddokumenta separatament. Postgres/MySQL jghix [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). Sakemm il-vapuri, l-uniku mod appoġġjat biex timmultiplika** kbar** Il-kapaċità `/v1/responses` hija N proċessi indipendenti (sezzjoni li jmiss), mhux `replicas > 1` fuq volum wieħed.
 
 ## Skala-out: N proċessi indipendenti
 
@@ -704,27 +671,27 @@ Esterni Postgres / multi-writer HA is** le** mogħdija tal-istokk dokumentata. J
 
 Kopji ta' kont Codex wieħed m'għandhomx jikkunsmaw b'mod indipendenti t-token ta' aġġornament ta' użu wieħed tiegħu. F'każijiet li jikkunsmaw biss kredenzjali sinkronizzati, issettja `OMNIROUTE_TOKEN_REFRESH_PASSIVE_PROVIDERS=codex` (alias `cx`). Ħalliha mhux issettjata fuq is-sid tar-rotazzjoni waħda. Kull proċess għadu jeħtieġ `DATA_DIR` tiegħu stess; din l-għażla la taqsam SQLite u lanqas tipprovdi sinkronizzazzjoni tat-tokens jew lock distribwit.
 
-L-istanza passiva terġa’ taqra l-konnessjoni meta jkun hemm bżonn ta’ aġġornament u tadotta biss token ta’ aċċess differenti u mhux skadut. Inkella, l-aġġornament jiġi diżattivat mingħajr ma tiskadi jew tiġi diżattivata l-konnessjoni jew jingħaddu falliment ta' refresh-breaker. Fallimenti reali ta 'awtentikazzjoni upstream għadhom jużaw kontabilità ta' falliment normali, cooldown esponenzjali u l-iżball normali tal-klijent; id-diżattivazzjoni tal-kont tibqa' permanenti. Issinkronizza t-tokens imdawra tas-sid qabel ma jiskadu t-tokens tal-aċċess (il-ċomb ta' aġġornar proattiv default huwa ħames minuti), jew erġa' jimporta l-fajl ta' awtentikazzjoni Codex. L-importazzjonijiet passivi jaħżnu t-tokens forniti mingħajr ma jivvalidawhom fil-punt tat-tmiem tat-token. Manwal dashboard/API refresh jirritorna `409 refresh_disabled`; logins ġodda OAuth mhumiex mibdula. Ara [referenza dwar l-ambjent](../reference/ENVIRONMENT.md#passive-codex-token-refresh).
+L-istanza passiva terġa’ taqra l-konnessjoni meta jkun hemm bżonn ta’ aġġornament u tadotta biss token ta’ aċċess differenti u mhux skadut. Inkella, l-aġġornament jiġi diżattivat mingħajr ma tiskadi jew tiġi diżattivata l-konnessjoni jew jingħaddu l-falliment tal-interruttur tal-aġġornament. Fallimenti reali ta 'awtentikazzjoni upstream għadhom jużaw kontabilità ta' falliment normali, cooldown esponenzjali u l-iżball normali tal-klijent; id-diżattivazzjoni tal-kont tibqa' permanenti. Issinkronizza t-tokens imdawra tas-sid qabel ma jiskadu t-tokens tal-aċċess (il-ċomb ta' aġġornar proattiv default huwa ħames minuti), jew erġa' jimporta l-fajl ta' awtentikazzjoni Codex. L-importazzjonijiet passivi jaħżnu t-tokens forniti mingħajr ma jivvalidawhom fil-punt tat-tmiem tat-token. Manwal dashboard/API refresh jirritorna `409 refresh_disabled`; logins ġodda OAuth mhumiex mibdula. Ara [referenza dwar l-ambjent](../reference/ENVIRONMENT.md#passive-codex-token-refresh).
 
-Wieħed proċess Node huwa** borġ wieħed V8** . Żewġ li jikkoinċidu ~ 3 MiB / ~ 750k-token coding-agent `POST /v1/responses` (RTK + Caveman ) abort dak il-borġ ~ 12 Gi (`FATAL ERROR: Reached heap limit`) u jistgħu OOM a 16 Gi cgroup. Ara [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849). Dak il-kejl huwa a** memorja-baġit** twissija, mhux prodott hard-max ta 'żewġ `/v1/responses` twal konkorrenti . Ammissjoni ta 'chat ta' piż tqil hija mgħaġġla minn baġit ta 'byte ta' inġest awto-derivat (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) imqassam minn dak l-istess limitu ta V8/cgroup — li jegħlebha 'l fuq (jew li jistabbilixxi l-limitu tal-għadd ta' rikjesti `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` tal-legat) fuq proċess li diġà d-daqs jerġa' jintroduċi l-abort. Chats żgħar, `/healthz`, `/v1/models`, u MCP huma** le** f'dak il-kap.
+Wieħed proċess Node huwa** borġ wieħed V8** . Żewġ li jikkoinċidu ~ 3 MiB / ~ 750k-token coding-agent `POST /v1/responses` (RTK + Caveman ) abort dak il-borġ ~ 12 Gi (`FATAL ERROR: Reached heap limit`) u jistgħu OOM a 16 Gi cgroup. Ara [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849). Dak il-kejl huwa a** memorja-baġit** twissija, mhux prodott hard-max ta 'żewġ `/v1/responses` twal konkorrenti . Ammissjoni ta 'chat ta' piż tqil hija mqabbda minn baġit ta 'byte ta' inġest awto-derivat (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) imqassam minn dak l-istess V8/cgroup ceiling — li jegħlebha 'l fuq (jew li jistabbilixxi l-limitu ta' għadd ta' talbiet `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` tal-legat) fuq proċess diġà ta' daqs jerġa' jintroduċi l-abort. Chats żgħar, `/healthz`, `/v1/models`, u MCP huma** le** f'dak il-kap.
 
 ### Proċess wieħed: aktar minn żewġ `/v1/responses` twal
 
-A** b'saħħithom** proċess (heap taħt `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, default `0.75`)** jista** mexxi aktar minn żewġ `POST /v1/responses` twal konkorrenti meta l-baġit tal-inflight-byte mal-proċess kollu (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) għad ikollu spazju. Korpi `OMNIROUTE_CHAT_LARGE_BODY_BYTES` jew 'il fuq (default 256 KiB) jieħdu l-istess kirja heavyweight bħat-talbiet ta' strutturi tqal u jużaw l-istess [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` escape (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Għexieren ta 'klijenti SSE twal konkorrenti (l-operaturi ħafna drabi jeħtieġu 40-50) huwa a** memorja-baġit** mistoqsija — daqs borġ + primary/headroom slots + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — mhux limitu iebes tal-prodott "max 2". Borġ taħt pressjoni għadu jitfa' `503` li jista' jerġa' jipprova sabiex #7849 ma jerġax lura.
+A** b'saħħithom** proċess (heap taħt `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, default `0.75`)** jista** mexxi aktar minn żewġ `POST /v1/responses` twal konkorrenti meta l-baġit tal-inflight-byte mal-proċess kollu (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) għad ikollu spazju. Korpi `OMNIROUTE_CHAT_LARGE_BODY_BYTES` jew 'il fuq (default 256 KiB) jieħdu l-istess kirja heavyweight bħat-talbiet ta' strutturi tqal u jużaw l-istess [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` escape (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Għexieren ta' klijenti SSE twal konkorrenti (l-operaturi ħafna drabi jeħtieġu 40–50) huwa a** memorja-baġit** mistoqsija — size heap + primary/headroom slots + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — mhux limitu iebes tal-prodott "max 2". Borġ taħt pressjoni għadu jitfa' `503` li jista' jerġa' jipprova sabiex #7849 ma jerġax lura.
 
 Biex** immoltiplika munzelli** (spazji antiki V8 indipendenti)** illum** :
 
-| Do                                                                                                                                                   | M'għandekx                                                     |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Mexxi** N containers/pods** , kull wieħed ma tiegħu** stess** `DATA_DIR` / volum                                                                     | Issettja `replicas > 1` kontra fajl SQLite wieħed              |
-| Daqs tqil waqt it-titjira + healthy-headroom mill-budget tal-heap / inflight-byte; 1–2 huwa d-default konservattiv #7849, mhux prodott iebes massimu | Agħti proċess wieħed 8 × RAM u limitu tal-għadd bla limitu     |
-| Fakultattiv: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` for** counters tal-kwota maqsuma**                                                 | Ittratta Redis bhala shared SQLite — mhux                      |
-| Idduplika sigrieti tal-fornitur f'kull istanza (jew aċċetta dashboards maqsuma)                                                                      | Jistennew dashboard wieħed / call-log wieħed f'każijiet kollha |
-| Quddiem bi kwalunkwe load balancer; sticky by API key jew sessjoni hija biżżejjed                                                                    | Jeħtieġu middleware speċifiku għall-bejjiegħ konxju tad-daqs   |
+| Do                                                                                                                                             | M'għandekx                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Mexxi** N containers/pods** , kull wieħed ma tiegħu** stess** `DATA_DIR` / volum                                                               | Issettja `replicas > 1` kontra fajl SQLite wieħed                       |
+| Daqs tqil waqt it-titjira + healthy-headroom mill-budget tal-heap / inflight-byte; 1–2 huwa #7849 default konservattiv, mhux prodott iebes max | Agħti proċess wieħed 8 × RAM u limitu tal-għadd bla limitu              |
+| Fakultattiv: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` for** counters tal-kwota maqsuma**                                           | Ittratta Redis bhala shared SQLite — mhux                               |
+| Idduplika sigrieti tal-fornitur f'kull istanza (jew aċċetta dashboards maqsuma)                                                                | Stenna dashboard wieħed / reġistru wieħed tas-sejħiet f'każijiet kollha |
+| Quddiem bi kwalunkwe load balancer; sticky by API key jew sessjoni hija biżżejjed                                                              | Jeħtieġu middleware speċifiku għall-bejjiegħ konxju tad-daqs            |
 
-L-affinità bejn is-sessjoni u l-kont tista’ wkoll tiġi kondiviża permezz ta Redis: issettja `OMNIROUTE_SESSION_AFFINITY_STORE=redis` u `REDIS_URL` fuq kull proċess, bl-istess `REDIS_KEY_PREFIX` u setting `sessionAffinityTtlMs` pożittiv. Il-pinnijiet isolvu l-identitajiet tal-kont tal-użu bil-hashing għall-konnessjoni lokali eliġibbli ta' kull proċess, għalhekk il-kontijiet OAuth b'metadejta tal-identità li taqbel m'għandhomx għalfejn ikollhom konnessjoni li tqabbel IDs. L-identitajiet tal-kontijiet magħrufa jieħdu preċedenza fuq IDs lokali kontradittorji fir-riżoluzzjoni tal-pin u l-iżgumbrament mgħasses; rekords mingħajr identità (jew min iċempel iżgumbrament mingħajr identità) iżommu l-gwardja ID legata. Il-kontijiet mingħajr identità ta' użu stabbli għadhom jeħtieġu t-tqabbil ta IDs. Redis żbalji jew sejħiet li jaqbżu l-100 ms jaqgħu lura għal SQLite lokali. Kull maħżen ta 'affinità Redis jillimita operazzjonijiet pendenti fi 8, jevita Redis immedjatament meta jkun mimli, u jirrilaxxa slots biss meta x-xogħol sottostanti jissetilja, mhux fl-iskadenza ta' min iċempel. Waqt qtugħ ta' Redis m'hemm l-ebda verità kondiviża: kull istanza taqa' lura għall-affinità lokali tagħha stess, is-sessjonijiet jistgħu jerġgħu jimponu darba għal kull istanza, u l-istanzi jistgħu jvarjaw. It-twaħħil jerġa 'jikkonverġi permezz ta' Redis meta jirkupra. Il-timeout jillimita l-istennija, mhux EVAL mibgħut , li jista' jinżel wara fallback. Il-kitbiet tar-rotot iqabblu l-valur eżatt osservat mid-deċiżjoni tar-rotta, mhux qari frisk tal-ħin tal-mutazzjoni; miss osservat jew osservazzjoni fallback SQLite tqabbel bħala ċavetta Redis assenti. Labar skaduti huma sostitwiti CAS wieħed, għalhekk kmand tard ma jistax jissostitwixxi jew iħassar pin aktar ġdid u differenti. Redis jaqra atomikament jirritorna l-valur u server li jifdal TTL; PTTL pożittiv (jew l-ebda skadenza) jiddetermina l-ħajja, mhux it-timbru taż-żmien JSON tal-kittieb jew l-arloġġ tal-qarrej. Snapshots lokali mappa li fadal TTL għal skadenza lokali; iċ-ċwievet JSON eżistenti jibqgħu jinqraw u l-bytes mhux maħduma tagħhom jinżammu għal CAS. Redis huwa l-uniku sors ta 'verità filwaqt li jwieġeb. It-taqlib kondiviż ikkonfermat, tmiss u tħassar ineħħu l-entrata lokali, qatt ma tinstallaha jew aġġornaha. SQLite fuq il-mogħdija Redis iżomm biss id-deċiżjonijiet fallback ta 'din l-istanza stess minn żbalji Redis, timeouts jew saturazzjoni ta' ammissjoni, TTL-bounded bħal qabel. Pin lokali nieqes fuq qtugħ aktar tard jiswa għażla waħda ġdida (miss wieħed fil-pront-cache), mhux kont ħażin jew żgumbrat. Upserts miċħuda jirritornaw ir-rebbieħ kondiviż u TTL li jifdal tiegħu atomikament: għażla ordinarja tiċċekkja mill-ġdid l-iskadenza lokali mmappjata u tuża rebbieħ eliġibbli li għadu ħaj, li jmiss l-użu u l-illoggjar għal dak il-kont mingħajr kitba oħra kondiviża. Jekk ma tkunx disponibbli, l-għażla żżomm il-kandidat lokali, tħalli l-pin kondiviż mhux mibdula u temetti messaġġ wieħed ta' debug. Rejected CAS ma jiktebx SQLite; Żbalji Redis, timeouts jew saturazzjoni tad-dħul japplikaw l-operazzjoni lokali eżistenti minflok. Jekk it-tweġiba ta' mutazzjoni mibgħuta tasal wara timeout (aċċettata, miċħuda jew żball), paragun-u-delete ta' valur serializzat eżatt sinkroniku tneħħi biss ir-ringiela ta' riżerva ta' timeout identika għall-byte. M'hemm l-ebda stennija bejn dak il-paragun u t-tħassir; kitba ta' qtugħ aktar ġdid hija ppreservata. Żgumbrament mgħasses tneħħi l-pin lokali stess tal-kont fallut anke Redis l isfel, u jerġa' jnaddaf wara żgumbrament kondiviż ikkonfermat. Pendenti tweġibiet kondiviżi preċedenti ma jistgħux jirrestawraw pin lokali żgumbrat għaliex is-suċċessi kondiviżi qatt ma jiktbu SQLite. Fallback ta 'waqfien aktar tard jista' repin kont; kitba kondiviża aċċettata aktar tard teżisti biss Redis. Redis miss ma tikkonsultax l-istat lokali ta' riżerva. Bix-xufier mitfi, il-brilli li għadhom kif ġew magħżula jżommu l-forma SQLite JSON ta 'erba' kampijiet tal-legat; Redis routing biss iżid l-identità tal-kont hashed. Labar prefetched huma verifikati mill-ġdid fil-konfini ta 'skadenza tagħhom. Redis għażla mhux tal-kirja terġa’ taqra l-maħżen, iżda l-ippjanar tal-kera sinkroniku xorta jista’ juża pin żgumbrat bejn prefetch u ppjanar (tieqa tal-aħjar sforz aċċettata). Impenn ta' kiri ma jistax jaqleb il-kontijiet wara talba dejjiema: fuq upsert miċħud iżomm lill-kandidat mitlub għal dik it-talba biss u jħalli r-rebbieħ kondiviż mhux mimsus, għalhekk il-ftehim bejn l-istanzi huwa marbut fuq dik it-triq. Il-bqija tat-tabella għadha tapplika: dan ma jaqsamx it-twaħħil tas-sessjoni combo, pinnijiet nattivi Codex dawran, semafori tal-kontijiet, lockouts, limiti tal-infiq, konfigurazzjoni jew logs tas-sejħiet.
+L-affinità bejn is-sessjoni u l-kont tista’ wkoll tiġi kondiviża permezz ta Redis: issettja `OMNIROUTE_SESSION_AFFINITY_STORE=redis` u `REDIS_URL` fuq kull proċess, bl-istess `REDIS_KEY_PREFIX` u setting `sessionAffinityTtlMs` pożittiv. Il-pinnijiet isolvu l-identitajiet tal-kont tal-użu bil-hashing għall-konnessjoni lokali eliġibbli ta' kull proċess, għalhekk il-kontijiet OAuth b'metadejta tal-identità li taqbel m'għandhomx għalfejn ikollhom konnessjoni li tqabbel IDs. L-identitajiet tal-kontijiet magħrufa jieħdu preċedenza fuq IDs lokali kontradittorji fir-riżoluzzjoni tal-pin u l-iżgumbrament mgħasses; rekords mingħajr identità (jew min iċempel iżgumbrament mingħajr identità) iżommu l-gwardja ID legata. Il-kontijiet mingħajr identità ta' użu stabbli għadhom jeħtieġu t-tqabbil ta IDs. Redis żbalji jew sejħiet li jaqbżu l-100 ms jaqgħu lura għal SQLite lokali. Kull maħżen ta 'affinità Redis jillimita operazzjonijiet pendenti fi 8, jevita Redis immedjatament meta jkun mimli, u jirrilaxxa slots biss meta x-xogħol sottostanti jissetilja, mhux fl-iskadenza ta' min iċempel. Waqt qtugħ ta' Redis m'hemm l-ebda verità kondiviża: kull istanza taqa' lura għall-affinità lokali tagħha stess, is-sessjonijiet jistgħu jerġgħu jimponu darba għal kull istanza, u l-istanzi jistgħu jvarjaw. It-twaħħil mill-ġdid jikkonverġi permezz ta ' Redis meta jirkupra. Il-timeout jillimita l-istennija, mhux EVAL mibgħut , li jista' jinżel wara fallback. Il-kitbiet tar-rotot iqabblu l-valur eżatt osservat mid-deċiżjoni tar-rotta, mhux qari frisk tal-ħin tal-mutazzjoni; miss osservat jew osservazzjoni fallback SQLite tqabbel bħala ċavetta Redis assenti. Labar skaduti huma sostitwiti CAS wieħed, għalhekk kmand tard ma jistax jissostitwixxi jew iħassar pin aktar ġdid u differenti. Redis jaqra atomikament jirritorna l-valur u server li jifdal TTL; PTTL pożittiv (jew l-ebda skadenza) jiddetermina l-ħajja, mhux it-timbru taż-żmien JSON tal-kittieb jew l-arloġġ tal-qarrej. Snapshots lokali mappa li fadal TTL għal skadenza lokali; iċ-ċwievet JSON eżistenti jibqgħu jinqraw u l-bytes mhux maħduma tagħhom jinżammu għal CAS. Redis huwa l-uniku sors ta 'verità filwaqt li jwieġeb. It-taqlib kondiviż ikkonfermat, tmiss u tħassar ineħħu l-entrata lokali, qatt ma tinstallaha jew aġġornaha. SQLite fuq il-mogħdija Redis iżomm biss id-deċiżjonijiet fallback ta 'din l-istanza stess minn żbalji Redis, timeouts jew saturazzjoni ta' ammissjoni, TTL-bounded bħal qabel. Pin lokali nieqes fuq qtugħ aktar tard jiswa għażla waħda ġdida (miss wieħed fil-pront-cache), mhux kont ħażin jew żgumbrat. Upserts miċħuda jirritornaw ir-rebbieħ kondiviż u TTL li jifdal tiegħu atomikament: għażla ordinarja tiċċekkja mill-ġdid l-iskadenza lokali mmappjata u tuża rebbieħ eliġibbli li għadu ħaj, li jmiss l-użu u l-illoggjar għal dak il-kont mingħajr kitba oħra kondiviża. Jekk ma tkunx disponibbli, l-għażla żżomm il-kandidat lokali, tħalli l-pin kondiviż mhux mibdul u temetti messaġġ wieħed ta' debug. Rejected CAS ma jiktebx SQLite; Żbalji Redis, timeouts jew saturazzjoni tad-dħul japplikaw l-operazzjoni lokali eżistenti minflok. Jekk it-tweġiba ta' mutazzjoni mibgħuta tasal wara timeout (aċċettata, miċħuda jew żball), paragun-u-delete ta' valur serializzat eżatt sinkroniku tneħħi biss ir-ringiela ta' riżerva ta' timeout identika għall-byte. M'hemm l-ebda stennija bejn dak il-paragun u t-tħassir; kitba ta' qtugħ aktar ġdid hija ppreservata. Żgumbrament mgħasses tneħħi l-pin lokali stess tal-kont fallut anke Redis l isfel, u jerġa' jnaddaf wara żgumbrament kondiviż ikkonfermat. Pendenti tweġibiet kondiviżi preċedenti ma jistgħux jirrestawraw pin lokali żgumbrat minħabba suċċessi kondiviżi qatt ma jiktbu SQLite. Fallback ta 'waqfien aktar tard jista' repin kont; kitba kondiviża aċċettata aktar tard teżisti biss Redis. Redis miss ma tikkonsultax l-istat lokali ta' riżerva. Bix-xufier mitfi, il-brilli magħżula ġodda jżommu l-forma SQLite JSON ta 'erba' kampijiet tal-wirt; Redis routing biss iżid l-identità tal-kont hashed. Labar prefetched huma verifikati mill-ġdid fil-konfini ta 'skadenza tagħhom. Redis għażla mhux tal-kirja terġa’ taqra l-maħżen, iżda l-ippjanar tal-kera sinkroniku xorta jista’ juża pin żgumbrat bejn prefetch u ppjanar (tieqa tal-aħjar sforz aċċettata). Impenn ta' kiri ma jistax jaqleb il-kontijiet wara talba dejjiema: fuq upsert miċħud iżomm lill-kandidat mitlub għal dik it-talba biss u jħalli r-rebbieħ kondiviż mhux mimsus, għalhekk il-ftehim bejn l-istanzi huwa marbut fuq dik it-triq. Il-bqija tat-tabella għadha tapplika: dan ma jaqsamx it-twaħħil tas-sessjoni combo, pinnijiet nattivi Codex dawran, semafori tal-kontijiet, lockouts, limiti tal-infiq, konfigurazzjoni jew logs tas-sejħiet.
 
-Ħardwer: `/v1/responses` twil konkorrenti għal kull istanza huwa a** memorja-baġit** mistoqsija (heap + inflight-byte / #10110). `N` indipendenti `DATA_DIR` s għadhom jimmultiplikaw munzelli: host RAM għandu jkopri `N × cgroup`, mhux "wieħed 16 Gi pod b'N = 8." Qatt `replicas > 1` fuq fajl SQLite wieħed.
+Ħardwer: `/v1/responses` twil konkorrenti għal kull istanza huwa a** memorja-baġit** mistoqsija (heap + inflight-byte / #10110). `N` indipendenti `DATA_DIR` s għadhom jimmultiplikaw munzelli: host RAM għandu jkopri `N × cgroup`, mhux "pod wieħed ta' 16 Gi b'N = 8." Qatt `replicas > 1` fuq fajl SQLite wieħed.
 
 Ikkomponi skeċċ (żewġ munzelli, żewġ volumi — mhux `deploy.replicas: 2`):
 
@@ -753,55 +720,32 @@ volumes:
   omniroute-b-data:
 ```
 
-Id-densità fil-proċess (kompressjoni barra mill-iżolat HTTP ) hija [#11023](https://github.com/diegosouzapw/OmniRoute/issues/11023). Raggruppament loġiku wieħed fuq stat durabbli kondiviż huwa [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075).
+Id-densità fil-proċess (kompressjoni mill-iżolat HTTP ) hija [#11023](https://github.com/cheaper-inference/OmniRoute/issues/11023). Raggruppament loġiku wieħed fuq stat durabbli kondiviż huwa [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075).
 
-## Żbalji reġjonali ta' Gemini ġewwa Docker
+## Gemini regional errors inside Docker
 
-Google AI Studio / Gemini API jista' jirritorna HTTP 400 b'FAILED_PRECONDITION u
-`User location is not supported for the API use.` Talba li tirnexxi fuq il-host
-ma tippruvax li l-container juża l-istess rotta tal-ħruġ. L-ordni tad-DNS,
-il-konnettività IPv4/IPv6, ir-routing tal-VPN u l-proxies ikkonfigurati jistgħu jkunu differenti. Iċċekkja
-[r-reġjuni appoġġjati minn Google](https://ai.google.dev/gemini-api/docs/available-regions)
-kif ukoll ir-rotta effettiva tal-konnessjoni; dan l-iżball waħdu ma jindikax API key ħażina.
+Google AI Studio / Gemini API jista' jirritorna HTTP 400 FAILED_PRECONDITION u `User location is not supported for the API use.` Talba b'suċċess fuq il-host ma tipprovax li l-kontenitur juża l-istess rotta 'l barra. DNS ordering, IPv4/IPv6 connectivity, VPN routing u prokuri konfigurati jistgħu jvarjaw. Iċċekkja [r-reġjuni appoġġjati ta 'Google](https://ai.google.dev/gemini-api/docs/available-regions) kif ukoll ir-rotta tal-konnessjoni attwali; dan l-iżball waħdu ma jidentifikax ċavetta API ħażina.
 
-### Ippreferi proxy speċifiku għall-konnessjoni
+### Ippreferi prokura speċifika għall-konnessjoni
 
-Uża l-[konfigurazzjoni tal-proxy għal kull konnessjoni](../ops/PROXY_GUIDE.md#4-level-proxy-system)
-ta' OmniRoute għall-konnessjoni Gemini affettwata, imbagħad erġa' wettaq **Test Connection** u talba żgħira
-bl-istess mudell. Dan iżomm il-bidla fir-routing limitata għal dik il-konnessjoni. Ivverifika
-li l-proxy jista' jintlaħaq mill-container, u li l-konnessjoni tassew tagħżlu.
-Il-bidla tar-rotta ma tiggarantix l-eliġibbiltà reġjonali tas-servizz upstream.
+Uża [l-konfigurazzjoni tal-prokura għal kull konnessjoni ta'](../ops/PROXY_GUIDE.md#4-level-proxy-system) OmniRoute għall-konnessjoni Gemini affettwata, imbagħad irrepeti** Konnessjoni tat-Test** u talba żgħira bl-istess mudell. Dan iżomm il-bidla tar-routing ambitu għal dik il-konnessjoni. Ivverifika li l-prokura tista' tintlaħaq mill-kontenitur, u li l-konnessjoni verament tagħżelha. It-tibdil tar-rotta ma jiggarantixxix eliġibilità reġjonali upstream.
 
-### Qabbel in-networking tal-host u tal-container
+### Qabbel in-netwerking tal-ospitanti u tal-kontejners
 
-Żomm il-key, il-mudell u t-talba identiċi meta tqabbel ir-riżultati awtentikati; qatt
-twaħħal kredenzjali, passwords tal-proxy jew headers tal-awtorizzazzjoni sħaħ f'issue.
-L-ewwel spezzjona liema familji ta' indirizzi joffri r-resolver tal-OS, billi tuża l-istess kmand
-fuq il-host u ġewwa l-container:
+Żomm iċ-ċavetta, il-mudell u t-talba identiċi meta tqabbel ir-riżultati awtentikati; qatt ma tippejstja kredenzjali, passwords ta' prokura jew headers ta' awtorizzazzjoni kompluti fi kwistjoni. L-ewwel spezzjona liema familji ta' indirizzi joffri s-solvent OS, billi tuża l-istess kmand fuq il-host u ġewwa l-kontenitur:
 
 ```bash
 node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 docker compose exec omniroute node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 ```
 
-Ibdel `omniroute` bis-servizz li tħaddem (pereżempju, `omniroute-web`). Dawn
-il-kmandi jistampaw il-familji tal-indirizzi mingħajr kredenzjali jew indirizzi IP. `6`
-irritornat juri biss riżultat DNS IPv6: **ma** jippruvax li hemm rotta IPv6 li tista' tintuża jew aċċess għall-API.
-Fejn ikun installat `curl`, qabbel `curl -4 -I https://generativelanguage.googleapis.com`
-ma' `curl -6 -I https://generativelanguage.googleapis.com` fiż-żewġ ambjenti.
-Risposta HTTP tipprova l-konnettività għal dak it-test, anki jekk tkun żball mhux awtentikat;
-it-talba awtentikata tal-mudell biss tittestja l-eliġibbiltà għal Gemini.
+Ibdel `omniroute` bis-servizz li tmexxi (per eżempju, `omniroute-web`). Dawn il-kmandi jistampaw familji ta' indirizzi mingħajr kredenzjali jew indirizzi IP. `6` ritornat juri biss riżultat IPv6 DNS : jagħmel** le** jipprova rotta IPv6 użabbli jew aċċess API. Fejn `curl` huwa installat, qabbel `curl -4 -I https://generativelanguage.googleapis.com` ma `curl -6 -I https://generativelanguage.googleapis.com` fiż-żewġ ambjenti. Rispons HTTP jipprova konnettività għal dik is-sonda, anki jekk huwa żball mhux awtentikat; it-talba mudell awtentikata biss tittestja l-eliġibilità Gemini.
 
-### Alternattiva fil-livell tal-host: IPv6 li jaħdem u politika tar-resolver
+### Alternattiva fil-livell tal-ospitant: IPv6 tax-xogħol u politika tas-solvent
 
-Min irrapporta [#12762](https://github.com/diegosouzapw/OmniRoute/issues/12762) irrestawra
-l-aċċess fl-ambjent tiegħu billi attiva IPv6 għall-container u biddel l-għażla tal-indirizzi
-ta' glibc. Ittratta dan bħala alternattiva speċifika għall-ambjent. Ikkonferma IPv6 li jaħdem fuq il-host,
-il-ħruġ/routing tal-container u r-regoli tal-firewall qabel taġġusta l-preferenzi tar-resolver.
-Indirizz ULA privat waħdu ma jistabbilixxix konnettività IPv6 pubblika.
+Ir-reporter ta ' [#12762](https://github.com/cheaper-inference/OmniRoute/issues/12762) reġa' rrestawra l-aċċess fl-ambjent tagħhom billi ppermetta l-kontejner IPv6 u biddel l-għażla tal-indirizz glibc. Ittratta dan bħala alternattiva speċifika għall-ambjent. Ikkonferma r-regoli tal-host tax-xogħol IPv6, tal-kontenitur egress/routing u tal-firewall qabel ma taġġusta l-preferenzi tas-solvent. Indirizz ULA privat waħdu ma jistabbilixxix konnettività IPv6 pubblika.
 
-Għal servizzi diġà konnessi man-network default ta' Compose, din il-parti tattiva
-IPv6 fuq dak in-network; żomm il-bqija tas-servizz, il-ports, il-volumes u l-konfigurazzjoni tiegħek:
+Għas-servizzi diġà mehmuża man-netwerk default ta' Compose, dan il-framment jippermetti IPv6 fuq dak in-netwerk; żomm il-bqija tas-servizz tiegħek, portijiet, volumi u konfigurazzjoni:
 
 ```yaml
 networks:
@@ -809,30 +753,13 @@ networks:
     enable_ipv6: true
 ```
 
-Għal network b'isem, attivah fuq in-network li miegħu jingħaqad effettivament is-servizz. Docker jista'
-jalloka subnet ULA; agħżel subnet espliċita li ma tirkibx fuq oħra biss meta n-network tiegħek
-ikun jeħtieġha. Ara [in-networking IPv6 ta' Docker](https://docs.docker.com/engine/daemon/ipv6/)
-u [l-għażliet tan-network ta' Compose](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
+Għal netwerk imsemmi, ppermettih fuq in-netwerk li s-servizz fil-fatt jingħaqad. Docker jista' jalloka subnet ULA ; agħżel subnet espliċita, li ma tikkoinċidix biss meta n-netwerk tiegħek jeħtieġha. Ara [Docker IPv6 networking](https://docs.docker.com/engine/daemon/ipv6/) u [Compose networking options](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
 
-Fuq **image ibbażata fuq glibc**, `/etc/gai.conf` jista' jibdel l-għażla tal-indirizzi. Id-Dockerfile
-attwali tar-repożitorju juża Debian; images personalizzati bbażati fuq musl ma jużawx dan il-mekkaniżmu.
-L-aġġustament irrappurtat jibdel it-tikketta ULA minn `label fc00::/7 6` għal
-`label fc00::/7 1`. Ibda mit-tabella sħiħa tal-politika tal-image u ppreserva l-entrati l-oħra
-tagħha: iż-żieda ta' entrata `label` jew `precedence` tissostitwixxi dik it-tabella default, għalhekk file
-li jkun fih biss il-linja mibdula mhuwiex biżżejjed. Ir-
-[referenza tal-konfigurazzjoni ta' glibc](https://github.com/bminor/glibc/blob/master/posix/gai.conf)
-tiddokumenta dik l-imġiba. Agħmel bind-mount tal-file rieżaminat bħala read-only f'`/etc/gai.conf`
-u erġa' oħloq is-servizz biex tapplikah.
+Fuq a** immaġni bbażata fuq glibc** , `/etc/gai.conf` tista' tbiddel l-għażla tal-indirizz. Ir-repożitorju attwali Dockerfile juża Debian; immaġini bbażati fuq musl personalizzat ma jaqsmux dan il-mekkaniżmu. L-aġġustament irrappurtat ibiddel it-tikketta ULA minn `label fc00::/7 6` għal `label fc00::/7 1`. Ibda mit-tabella tal-politika sħiħa tal-immaġni u ppreserva l-entrati l-oħra tagħha: iż-żieda ta' dħul `label` jew `precedence` tissostitwixxi dik it-tabella default, għalhekk fajl li jkun fih biss il-linja mibdula ma jkunx biżżejjed. [Ir-referenza tal-konfigurazzjoni tal-glibc](https://github.com/bminor/glibc/blob/master/posix/gai.conf) tiddokumenta dik is-semantika. Irbit immunta l-fajl revedut jinqara biss `/etc/gai.conf` u oħloq mill-ġdid is-servizz biex tapplikah.
 
-Dan jibdel l-għażla tal-indirizzi tal-OS għat-**traffiku kollu ħiereġ minn dak il-container**.
-Ma jġiegħelx lil kull applikazzjoni tagħżel IPv6: l-ordni tad-DNS ta' Node u l-għażla
-tal-konnessjoni huma importanti wkoll. B'mod partikolari, `--dns-result-order=ipv4first` jippreferi IPv4 u
-mhuwiex rimedju għal falliment limitat għal IPv4. Ara [l-ordni tad-DNS ta' Node](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
+Dan ibiddel l-għażla tal-indirizz OS għal** it-traffiku kollu 'l barra f'dak il-kontejner** . Ma ġġiegħel lil kull applikazzjoni tagħżel IPv6: L-ordni DNS ta 'Node u l-għażla tal-konnessjoni huma wkoll importanti. B'mod partikolari, `--dns-result-order=ipv4first` jippreferi IPv4 u mhuwiex rimedju għal falliment ta' IPv4-only. Ara [Node DNS ordering](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
 
-Erġa' ttestja Gemini u l-fornituri l-oħra tiegħek wara kwalunkwe bidla fil-livell tal-host. Biex treġġa' lura,
-neħħi l-mount personalizzat ta' `gai.conf`, irrestawra l-konfigurazzjoni preċedenti tan-network u
-erġa' oħloq is-servizz/network affettwat waqt perjodu ta' manutenzjoni. Il-ħolqien mill-ġdid ta' network
-jista' jinterrompi containers oħra konnessi miegħu; tħassarx il-volume tad-data persistenti.
+Erġa' ttestja Gemini u l-fornituri l-oħra tiegħek wara kwalunkwe bidla fil-livell tal-host. Biex terġa 'lura, neħħi l-muntatura `gai.conf` tad-dwana, irrestawra l-konfigurazzjoni tan-netwerk ta' qabel u toħloq mill-ġdid service/network affettwat waqt tieqa ta 'manutenzjoni. Il-ħolqien mill-ġdid ta' netwerk jista' jinterrompi kontenituri oħra mwaħħla miegħu; tħassarx il-volum tad-dejta persistenti.
 
 ## Noti Importanti
 

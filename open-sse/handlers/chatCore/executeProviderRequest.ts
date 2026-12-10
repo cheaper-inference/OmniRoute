@@ -1,3 +1,5 @@
+import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabilityEvidence.ts";
+import type { ModelAvailabilityObserver } from "../../utils/modelAvailabilityTypes.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -17,6 +19,7 @@ import { getExecutionConnectionId } from "./executionCredentials.ts";
 import {
   resolveAccountSemaphoreKey,
   resolveAccountSemaphoreMaxConcurrency,
+  resolveCappedTrackedAccountConcurrency,
   resolveModelSemaphore,
 } from "./executorHelpers.ts";
 import {
@@ -41,7 +44,9 @@ import {
 } from "../../config/codexTurnState.ts";
 import { HTTP_STATUS, STREAM_RECOVERY } from "../../config/constants.ts";
 import { parseRetryAfterMs } from "../../services/apiKeyRotator.ts";
+import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { createRecoverableStream, makeContinuationBody } from "../../services/streamRecovery.ts";
+import { maybeWrapLengthContinuation } from "../../services/streamLengthContinuation.ts";
 import { persistCodexChildQuotaResponse } from "../../services/codexAccount/index.ts";
 import {
   captureCodexConnectionFence,
@@ -60,8 +65,13 @@ import {
   resolveRequestQueueMaxWaitMs,
 } from "../../services/rateLimitManager.ts";
 import { acquireMany as acquireConcurrencyGates } from "../../services/accountSemaphore.ts";
+import {
+  resolveConnectionConcurrencyCap,
+  recordAdaptiveConnectionResponse,
+} from "../../services/adaptiveConnectionConcurrency.ts";
 import { rethrowAdmissionError, remainingQueueBudgetMs } from "./queueBudget.ts";
 import { deduplicate } from "../../services/requestDedup.ts";
+import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import {
   classifyModelScope429,
   getModelScopeRetryDelayMs,
@@ -82,6 +92,12 @@ import { buildContinuationLogHooks } from "./recoveryTraceLogging.ts";
 import { formatStreamRecoveryRetryWarning } from "./streamErrorResult.ts";
 import { injectSystemPromptPostTranslation } from "../../services/systemPrompt.ts";
 import type { ToolDisclosureConfig } from "../../utils/toolDisclosure.ts";
+import {
+  joinSharedFirstOutput,
+  observeUpstreamFirstOutput,
+} from "../../services/combo/nonStreamFirstOutput.ts";
+import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
+import { readComboDispatchFlags } from "../../services/combo/reasoningCheckpoint.ts";
 
 export type ChatCoreExecutorResult = {
   upstreamHttpSelection?: HttpAttemptSelection | null;
@@ -102,9 +118,12 @@ export type ChatCoreExecutorResult = {
 };
 
 export type TrustedEffortContext = {
+  modelRequestDefaultsOutputLimit?: number;
+  modelRequestDefaultsById?: Parameters<typeof prepareUpstreamBody>[0]["modelRequestDefaultsById"];
   originModel?: string;
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
+  modelServiceTier?: ModelServiceTierSelection;
 };
 
 type ChatLog =
@@ -118,6 +137,7 @@ type ChatLog =
   | undefined;
 
 export type ExecuteProviderRequestDeps = {
+  cachePrincipalId?: string | null;
   agentGoalPolicy: AgentGoalPolicy;
   assertManagedLeaseFence: (attemptConnectionId: string | null | undefined) => void;
   buildUpstreamHeadersForExecute: (modelToCall: string) => Record<string, string>;
@@ -129,7 +149,10 @@ export type ExecuteProviderRequestDeps = {
   connectionId: string | null | undefined;
   contextEditingEnabled?: boolean;
   correlationId: string | null | undefined;
-  credentials: Record<string, unknown> | null | undefined;
+  credentials:
+    | (Record<string, unknown> & { createModelAvailabilityObserver?: ModelAvailabilityObserver })
+    | null
+    | undefined;
   dedupEnabled: boolean;
   dedupHash: string | null;
   effectiveModel: string;
@@ -156,9 +179,12 @@ export type ExecuteProviderRequestDeps = {
   ) => void;
   requestedModel: string;
   resilienceSettings: ResilienceSettings;
+  /** B12: per-provider ceiling (ms) for a wait taken from the upstream Retry-After header. */
+  retryAfterHeaderMaxMs?: number;
   settings: Record<string, unknown> | null | undefined;
   toolDisclosure?: ToolDisclosureConfig | null;
   skipUpstreamRetry: boolean;
+  nonReplayableRequest?: boolean;
   requestUpstreamStartTimeoutMs?: number;
   stream: boolean;
   streamController: { signal: AbortSignal };
@@ -169,7 +195,35 @@ export type ExecuteProviderRequestDeps = {
   trustedEffortContext: TrustedEffortContext;
   upstreamStream: boolean;
   userAgent: string | undefined;
+  /** Combo per-target timer hook: called once when a non-streamed answer starts arriving. */
+  onUpstreamFirstOutput?: (() => void) | null;
 };
+
+// Resolve early (the loop's own signal checks then end the request) when the client leaves.
+function sleepUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) return resolve();
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal.addEventListener("abort", done, { once: true });
+  });
+}
+
+// Chat retries and combo targets share the ingress header snapshot even when their
+// core executions (and trace IDs) are separate. Each ingress builds its own snapshot.
+const modelAvailabilityRequestIds = new WeakMap<object, string>();
+
+function getModelAvailabilityRequestId(ingress: object | null | undefined, traceId: string) {
+  if (!ingress) return traceId;
+  const original = modelAvailabilityRequestIds.get(ingress);
+  if (original) return original;
+  modelAvailabilityRequestIds.set(ingress, traceId);
+  return traceId;
+}
 
 export async function executeProviderRequest(
   deps: ExecuteProviderRequestDeps,
@@ -205,8 +259,10 @@ export async function executeProviderRequest(
     recordKeyHealthStatus,
     requestedModel,
     resilienceSettings,
+    retryAfterHeaderMaxMs,
     settings,
     skipUpstreamRetry,
+    nonReplayableRequest = false,
     requestUpstreamStartTimeoutMs,
     stream,
     streamController,
@@ -218,8 +274,13 @@ export async function executeProviderRequest(
     toolDisclosure,
     upstreamStream,
     userAgent: _userAgent,
+    onUpstreamFirstOutput,
   } = deps;
   const body = rawBody;
+  // The combo marked this attempt: it resumes a cut at its next target, so the same-target
+  // continuation after commitment stays out of the way (a pre-content retry is unaffected).
+  // The replacement dispatch of a resumed stream is one budgeted request: no same-target reopen.
+  const comboDispatch = readComboDispatchFlags(body);
   const recordResponseKeyHealth = (
     response: Response,
     creds: Record<string, unknown>,
@@ -236,13 +297,17 @@ export async function executeProviderRequest(
           transport,
           failureDetail,
           response.status === HTTP_STATUS.RATE_LIMITED
-            ? parseRetryAfterMs(response.headers.get("retry-after"))
+            ? retryAfterHeaderMaxMs === undefined
+              ? parseRetryAfterMs(response.headers.get("retry-after"))
+              : readCappedUpstreamRetryAfterMs(response.headers, retryAfterHeaderMaxMs, Date.now())
             : null
         ),
       response.ok
     );
   };
-  const execute = async () => {
+  // `firstOutput` hears this execution's first output: the caller's own hook, or the fan-out of
+  // a shared (deduplicated) execution.
+  const execute = async (firstOutput: (() => void) | null = onUpstreamFirstOutput ?? null) => {
     // Upstream body preparation extracted to chatCore/upstreamBody.ts (#3501 — first internal
     // sub-slice of executeProviderRequest); produces the body sent upstream (payload rules +
     // tool-limit truncation + prompt_cache_key injection).
@@ -258,6 +323,7 @@ export async function executeProviderRequest(
       isOpencodeClient,
       rawBody: body,
       clientRawRequest,
+      cachePrincipalId: deps.cachePrincipalId,
       toolDisclosure,
     });
 
@@ -301,9 +367,11 @@ export async function executeProviderRequest(
           const fencedCredentialsRefreshed: typeof onCredentialsRefreshed = onCredentialsRefreshed
             ? (next) => runWithCodexConnectionFence(ownerFence, () => onCredentialsRefreshed(next))
             : undefined;
-          const accountSemaphoreMaxConcurrency = resolveAccountSemaphoreMaxConcurrency(
+          const rateLimitProtectionEnabled =
+            typeof attemptConnectionId === "string" && isRateLimitEnabled(attemptConnectionId);
+          const configuredAccountConcurrency = resolveAccountSemaphoreMaxConcurrency(
             execCreds,
-            typeof attemptConnectionId === "string" && isRateLimitEnabled(attemptConnectionId)
+            rateLimitProtectionEnabled
           );
           const accountSemaphoreKey = resolveAccountSemaphoreKey({
             provider,
@@ -319,6 +387,21 @@ export async function executeProviderRequest(
             credentials: execCreds,
           });
           const canonicalProviderKey = resolveProviderId(String(provider).trim().toLowerCase());
+          const providerDefaultConcurrency =
+            resilienceSettings.providerQuotaOverrides[canonicalProviderKey]
+              ?.defaultConnectionConcurrency;
+          // The resolved cap wins; an uncapped account with a fresh-session threshold stays counted.
+          const accountSemaphoreMaxConcurrency = resolveCappedTrackedAccountConcurrency(
+            accountSemaphoreKey
+              ? resolveConnectionConcurrencyCap(
+                  configuredAccountConcurrency,
+                  providerDefaultConcurrency,
+                  accountSemaphoreKey
+                )
+              : configuredAccountConcurrency,
+            execCreds,
+            rateLimitProtectionEnabled
+          );
           const providerConcurrency =
             resilienceSettings.providerQuotaOverrides[canonicalProviderKey]?.providerConcurrency ??
             0;
@@ -407,8 +490,15 @@ export async function executeProviderRequest(
                         upstreamExtraHeaders: buildUpstreamHeadersForExecute(modelToCall),
                         clientHeaders: getExecutorClientHeaders(),
                         clientResponseFormat,
+                        observeModelAvailability: credentials?.createModelAvailabilityObserver?.(
+                          provider,
+                          getModelAvailabilityRequestId(clientRawRequest?.headers, traceId),
+                          credentials,
+                          execCreds
+                        ),
                         onCredentialsRefreshed: fencedCredentialsRefreshed,
                         skipUpstreamRetry,
+                        nonReplayableRequest,
                         contextEditing: { enabled: contextEditingEnabled },
                         correlationId,
                       });
@@ -424,10 +514,16 @@ export async function executeProviderRequest(
               }
             );
             const res = normalizeExecutorResult(rawExecutorResult);
+            if (configuredAccountConcurrency === -1 && accountSemaphoreKey) {
+              recordAdaptiveConnectionResponse(accountSemaphoreKey, res.response.status);
+            }
             bindCodexResponseFence(res.response, ownerFence);
-            res.response = inheritCodexResponseFence(
+            res.response = inheritModelAvailabilityEvidence(
               res.response,
-              markEmptyTurnExecution(res.response, res.url, execCreds)
+              inheritCodexResponseFence(
+                res.response,
+                markEmptyTurnExecution(res.response, res.url, execCreds)
+              )
             );
             trace("post_executor", { status: res?.response?.status });
 
@@ -524,7 +620,7 @@ export async function executeProviderRequest(
                   `429 ${decision.kind}; retrying in ${delay}ms (model remaining: ${decision.snapshot.modelRemaining ?? "unknown"})`
                 );
                 releaseAccountSemaphore();
-                await new Promise((r) => setTimeout(r, delay));
+                await sleepUnlessAborted(delay, streamController.signal);
                 attempts++;
                 continue;
               }
@@ -566,7 +662,8 @@ export async function executeProviderRequest(
                   const operatorExplicit = isStreamRecoveryExplicitlyConfigured(settings);
                   const goalOverride = !operatorExplicit && agentGoalPolicy.streamRecoveryEnabled;
                   streamRecoveryEnabled = sr.enabled || goalOverride;
-                  continueMidStreamEnabled = sr.continueMidStream === true;
+                  continueMidStreamEnabled =
+                    sr.continueMidStream === true && !comboDispatch.yieldsToCombo;
                   throughputWatchdog = sr.throughputWatchdog;
                   if (goalOverride && !sr.enabled) {
                     log?.info?.(
@@ -582,66 +679,80 @@ export async function executeProviderRequest(
                 }
               }
 
+              // Run the SAME upstream (same account/creds) with a given body and return
+              // its 2xx stream, or null. Used by the early-retry re-open (same body), the
+              // mid-stream continuation (assistant-prefilled body) and the length continuation.
+              const runUpstreamStream = async (
+                body: unknown,
+                continuation = false,
+                upstreamSignal: AbortSignal = streamController.signal
+              ): Promise<ReadableStream<Uint8Array> | null> => {
+                try {
+                  assertManagedLeaseFence(attemptConnectionId);
+                  if (ownerFence && !isCodexConnectionFenceCurrent(ownerFence)) return null;
+                  const retryRaw = await executeWithUpstreamStartTimeout({
+                    executor,
+                    provider,
+                    model: modelToCall,
+                    connectionTimeoutMs: resolveConnectionTimeoutMs(
+                      execCreds?.providerSpecificData
+                    ),
+                    requestTimeoutMs: requestUpstreamStartTimeoutMs,
+                    signal: upstreamSignal,
+                    log,
+                    execute: (signal) =>
+                      runWithCapture(providerRequestCapture, () => {
+                        noteUpstreamDispatch();
+                        return executor.execute({
+                          model: modelToCall,
+                          body,
+                          stream: upstreamStream,
+                          credentials: execCreds,
+                          signal,
+                          log,
+                          extendedContext,
+                          upstreamExtraHeaders: buildUpstreamHeadersForExecute(modelToCall),
+                          clientHeaders: getExecutorClientHeaders(),
+                          clientResponseFormat,
+                          onCredentialsRefreshed: fencedCredentialsRefreshed,
+                          skipUpstreamRetry,
+                          nonReplayableRequest,
+                          contextEditing: { enabled: contextEditingEnabled },
+                          correlationId,
+                        });
+                      }),
+                  });
+                  const retryRes = normalizeExecutorResult(retryRaw);
+                  const retryOk = retryRes.response.status >= 200 && retryRes.response.status < 300;
+                  if (retryOk && retryRes.response.body) {
+                    if (res.upstreamHttpSelection)
+                      res.upstreamHttpSelection.current = continuation
+                        ? null
+                        : (retryRes.upstreamHttpSelection?.current ?? null);
+                    return retryRes.response.body as ReadableStream<Uint8Array>;
+                  }
+                  await retryRes.response.body?.cancel().catch(() => {});
+                  return null;
+                } catch {
+                  return null;
+                }
+              };
+
+              // Opt-in bounded continuation after a genuine finish_reason "length" (default OFF;
+              // returns the stream untouched when the flag is off or the turn is not eligible).
+              const guardLength = (source: ReadableStream<Uint8Array>) =>
+                maybeWrapLengthContinuation({
+                  stream: source,
+                  targetFormat,
+                  clientBody: body,
+                  upstreamBody: bodyToSend,
+                  signal: streamController.signal,
+                  reopen: (nextBody, signal) => runUpstreamStream(nextBody, true, signal),
+                  log,
+                });
+
               let clientBody: ReadableStream<Uint8Array>;
               if (streamRecoveryEnabled || throughputWatchdog.enabled) {
-                // Run the SAME upstream (same account/creds) with a given body and return
-                // its 2xx stream, or null. Used both by the early-retry re-open (same body)
-                // and the mid-stream continuation (assistant-prefilled body).
-                const runUpstreamStream = async (
-                  body: unknown,
-                  continuation = false
-                ): Promise<ReadableStream<Uint8Array> | null> => {
-                  try {
-                    assertManagedLeaseFence(attemptConnectionId);
-                    if (ownerFence && !isCodexConnectionFenceCurrent(ownerFence)) return null;
-                    const retryRaw = await executeWithUpstreamStartTimeout({
-                      executor,
-                      provider,
-                      model: modelToCall,
-                      connectionTimeoutMs: resolveConnectionTimeoutMs(
-                        execCreds?.providerSpecificData
-                      ),
-                      requestTimeoutMs: requestUpstreamStartTimeoutMs,
-                      signal: streamController.signal,
-                      log,
-                      execute: (signal) =>
-                        runWithCapture(providerRequestCapture, () => {
-                          noteUpstreamDispatch();
-                          return executor.execute({
-                            model: modelToCall,
-                            body,
-                            stream: upstreamStream,
-                            credentials: execCreds,
-                            signal,
-                            log,
-                            extendedContext,
-                            upstreamExtraHeaders: buildUpstreamHeadersForExecute(modelToCall),
-                            clientHeaders: getExecutorClientHeaders(),
-                            clientResponseFormat,
-                            onCredentialsRefreshed: fencedCredentialsRefreshed,
-                            skipUpstreamRetry,
-                            contextEditing: { enabled: contextEditingEnabled },
-                            correlationId,
-                          });
-                        }),
-                    });
-                    const retryRes = normalizeExecutorResult(retryRaw);
-                    const retryOk =
-                      retryRes.response.status >= 200 && retryRes.response.status < 300;
-                    if (retryOk && retryRes.response.body) {
-                      if (res.upstreamHttpSelection)
-                        res.upstreamHttpSelection.current = continuation
-                          ? null
-                          : (retryRes.upstreamHttpSelection?.current ?? null);
-                      return retryRes.response.body as ReadableStream<Uint8Array>;
-                    }
-                    await retryRes.response.body?.cancel().catch(() => {});
-                    return null;
-                  } catch {
-                    return null;
-                  }
-                };
-
                 // Mid-stream continuation (Fase 4.4): re-request with the partial text as an
                 // assistant prefill. Gated by its own setting and only for OpenAI-compatible
                 // bodies (makeContinuationBody returns null otherwise).
@@ -658,8 +769,11 @@ export async function executeProviderRequest(
                   : undefined;
 
                 clientBody = createRecoverableStream(
-                  originalBody as ReadableStream<Uint8Array>,
-                  () => runUpstreamStream(bodyToSend),
+                  guardLength(originalBody as ReadableStream<Uint8Array>),
+                  async () => {
+                    const reopened = await runUpstreamStream(bodyToSend);
+                    return reopened ? guardLength(reopened) : null;
+                  },
                   {
                     finalize: releaseAccountSemaphore,
                     onRetry: (attempt, err) =>
@@ -672,6 +786,7 @@ export async function executeProviderRequest(
                         )
                       ),
                     continueStream,
+                    ...comboDispatch.recoveryOptions,
                     ...buildContinuationLogHooks(log, correlationId),
                     throughputWatchdog,
                     onWatchdogAbort: () =>
@@ -682,21 +797,27 @@ export async function executeProviderRequest(
                   }
                 );
               } else {
-                clientBody = wrapReadableStreamWithFinalize(originalBody, releaseAccountSemaphore);
+                clientBody = wrapReadableStreamWithFinalize(
+                  guardLength(originalBody),
+                  releaseAccountSemaphore
+                );
               }
 
               return {
                 ...res,
                 _executionCredentials: execCreds,
-                response: inheritCodexResponseFence(
+                response: inheritModelAvailabilityEvidence(
                   res.response,
-                  inheritEmptyTurnPolicy(
+                  inheritCodexResponseFence(
                     res.response,
-                    new Response(clientBody, {
-                      status: res.response.status,
-                      statusText: res.response.statusText,
-                      headers: new Headers(normalizeHeaders(res.response.headers)),
-                    })
+                    inheritEmptyTurnPolicy(
+                      res.response,
+                      new Response(clientBody, {
+                        status: res.response.status,
+                        statusText: res.response.statusText,
+                        headers: new Headers(normalizeHeaders(res.response.headers)),
+                      })
+                    )
                   )
                 ),
               };
@@ -744,7 +865,9 @@ export async function executeProviderRequest(
       let payload: string;
       try {
         payload = await readNonStreamingResponseBody(
-          rawResult.response,
+          firstOutput
+            ? observeUpstreamFirstOutput(rawResult.response, firstOutput)
+            : rawResult.response,
           contentType,
           upstreamStream
         );
@@ -756,7 +879,8 @@ export async function executeProviderRequest(
       // failures stay in routing telemetry; authoritative success only recovers this key.
       if (
         rawResult._executionCredentials?.connectionId &&
-        (rawResult._executionCredentials.apiKey || rawResult._executionCredentials.accessToken)
+        (rawResult._executionCredentials.apiKey || rawResult._executionCredentials.accessToken) &&
+        !(await shouldIsolateProbeFailures())
       ) {
         recordResponseKeyHealth(
           rawResult.response,
@@ -770,11 +894,14 @@ export async function executeProviderRequest(
 
       return {
         ...rawResult,
-        response: inheritCodexResponseFence(
+        response: inheritModelAvailabilityEvidence(
           rawResult.response,
-          inheritEmptyTurnPolicy(
+          inheritCodexResponseFence(
             rawResult.response,
-            new Response(payload, { status, statusText, headers: responseHeaders })
+            inheritEmptyTurnPolicy(
+              rawResult.response,
+              new Response(payload, { status, statusText, headers: responseHeaders })
+            )
           )
         ),
         _dedupSnapshot: {
@@ -795,12 +922,30 @@ export async function executeProviderRequest(
   };
 
   if (allowDedup && dedupEnabled && dedupHash) {
-    const dedupResult = await deduplicate(dedupHash, execute);
+    // The shared call is tied to the FIRST caller's client signal. When that client leaves, the
+    // shared promise rejects with its abort. A joiner whose own client is still connected must
+    // not inherit it: it runs its own call once, outside the dedup map.
+    let dedupResult;
+    // Every caller that shares this execution has its own combo timer; each one hears the
+    // shared first output (nonStreamFirstOutput.ts SharedFirstOutput).
+    const sharedFirstOutput = joinSharedFirstOutput(dedupHash, onUpstreamFirstOutput);
+    try {
+      dedupResult = await deduplicate(dedupHash, () =>
+        execute(sharedFirstOutput.notify).finally(sharedFirstOutput.release)
+      );
+    } catch (error) {
+      if (streamController.signal.aborted || !isLocalStreamLifecycleError(error)) throw error;
+      return execute();
+    } finally {
+      sharedFirstOutput.release();
+    }
     if (dedupResult.wasDeduplicated) {
       log?.debug?.("DEDUP", `Joined in-flight request hash=${dedupHash}`);
     }
     const result = materializeDeduplicatedExecutionResult(dedupResult.result);
-    return dedupResult.wasDeduplicated ? { ...result, upstreamHttpSelection: null } : result;
+    if (dedupResult.wasDeduplicated) return { ...result, upstreamHttpSelection: null };
+    inheritModelAvailabilityEvidence(dedupResult.result.response, result.response);
+    return result;
   }
 
   return execute();

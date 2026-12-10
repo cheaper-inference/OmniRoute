@@ -4,20 +4,15 @@
 
 ---
 
-> **Sursa de referință:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Ultima actualizare:** 2026-06-28 — v3.8.40
+> **Sursa adevărului:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute își poate expune serverul local (`http://localhost:20128`) către internetul
-public prin intermediul a trei backenduri de tunel. Acest lucru este util pentru:
+OmniRoute își poate expune serverul local (`http://localhost:20128`) la internetul public prin intermediul a trei backend-uri de tunel. Acest lucru este util pentru:
 
-- Callbackuri OAuth de la furnizorii cloud (Antigravity, Gemini, Cursor) care necesită un
-  URL de redirecționare accesibil public.
-- Partajarea instanței locale cu colegii de echipă fără a implementa o mașină virtuală.
-- Testare de pe mobil, de la distanță sau între rețele.
+- apeluri OAuth de la furnizorii de cloud (Antigravity, Gemini, Cursor) care au nevoie de o redirecționare accesibilă publicului URL.
+- Partajarea instanței locale cu colegii de echipă fără a instala un VM.
+- Testare pe mobil, la distanță sau pe mai multe rețele.
 
-Toate cele trei backenduri sunt gestionate în cadrul procesului — OmniRoute pornește/oprește
-binarul sau SDK-ul subiacent din panoul de control sau prin API-ul REST. Nu este necesară
-configurarea unui reverse proxy sau a systemd.
+Toate cele trei backend-uri sunt gestionate în timpul procesului — OmniRoute starts/stops binarul de bază sau SDK din tabloul de bord sau REST API. Nu este necesară configurarea reverse-proxy sau systemd.
 
 ## Backenduri pe scurt
 

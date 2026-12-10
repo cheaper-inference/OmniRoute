@@ -13,7 +13,10 @@ import { openaiToOpenAIResponsesRequest } from "../../open-sse/translator/reques
 // gpt-6-sol and gpt-6-luna were added by #15023 (they were missing and fell back to
 // the 128k default, corrupting combo context windows).
 const EXPECTED_MODELS = [
+  "gpt-6.2-sol",
+  "gpt-6.2-astra",
   "gpt-6.1-sol",
+  "gpt-6.1-terra",
   "gpt-6-astra",
   "gpt-6-sol",
   "gpt-6-luna",
@@ -52,7 +55,7 @@ test("OpenAI API catalog exposes gpt-6-sol and gpt-6-luna with 1050000 context (
   }
 });
 
-test("OpenAI API catalog puts Astra/Sol/Luna before GPT-5.6 family and keeps GPT-5.4", () => {
+test("OpenAI API catalog starts with GPT-6.2 and preserves the previous model order", () => {
   const models = getModelsByProviderId("openai");
 
   assert.deepEqual(

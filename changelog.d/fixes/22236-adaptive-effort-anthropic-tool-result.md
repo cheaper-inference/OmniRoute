@@ -1,0 +1,1 @@
+- **fix(effort):** with `X-OmniRoute-Effort: auto`, an Anthropic-format client (Claude Code) now gets one effort level for a whole turn: a user message that holds only `tool_result` parts is no longer taken as a new turn, and `tool_result` parts count as tool results ([#22236](https://github.com/cheaper-inference/OmniRoute/pull/22236))

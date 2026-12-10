@@ -41,9 +41,14 @@ import {
   ensureAntigravityProjectAssigned,
   ANTIGRAVITY_REQUIRES_MANUAL_PROJECT,
 } from "../services/antigravityProjectBootstrap.ts";
-import { persistDiscoveredAntigravityProjectId } from "../services/antigravityProjectPersist.ts";
-import { markAntigravityMissingCloudCodeProject } from "../services/antigravityProjectPersistence.ts";
-import { getAntigravityModelFallbacks } from "../config/antigravityModelAliases.ts";
+import {
+  markAntigravityMissingCloudCodeProject,
+  persistDiscoveredAntigravityProjectId,
+} from "../services/antigravityProjectPersist.ts";
+import {
+  getAntigravityModelFallbacks,
+  selectAntigravityEffortTier,
+} from "../config/antigravityModelAliases.ts";
 import {
   shouldStripCloudCodeThinking,
   stripCloudCodeThinkingConfig,
@@ -92,6 +97,7 @@ import {
   isGeminiTrailingModelTurnRejectingModel,
   stripTrailingGeminiModelTurns,
 } from "../translator/helpers/geminiTrailingModelTurn.ts";
+import { scopeGeminiThoughtSignatureNamespace } from "../services/geminiThoughtSignatureStore.ts";
 
 const MAX_RETRY_AFTER_MS = 60_000;
 const LONG_RETRY_THRESHOLD_MS = 60_000;
@@ -338,6 +344,40 @@ const COMPETITIVE_AGENT_PROMPT_PATTERNS: RegExp[] = [
   /\byou are an ai assistant created by anthropic\b[^\n]*/i,
 ];
 
+// Limit candidates to one sentence or line, then check the role or attribution
+// before treating a sentence that starts with Hermes as an identity declaration.
+const HERMES_IDENTITY_SENTENCE =
+  /(^[ \t]*|(?<=[.!?])[ \t]+)((?:you[ \t]+are[ \t]+)?Hermes(?:[ \t]+Agent\b)?)\b([^.!?;\r\n]*)(?:([.!?]+(?=\s|$)|;)|$)/gim;
+const HERMES_BARE_IDENTITY = /^(?:you[ \t]+are[ \t]+Hermes(?:[ \t]+Agent)?|Hermes[ \t]+Agent)$/i;
+const HERMES_DESCRIPTION_START = /^(?:[ \t]*[,:–—-][ \t]*|[ \t]+(?:(is)[ \t]+)?)/i;
+const HERMES_ASSISTANT_ROLE =
+  /^an?[ \t]+(?:(?!a\b|an\b|the\b|for\b|with\b|of\b|and\b)[a-z-]+[ \t]+)*AI[ \t]+(?:assistant|agent)$/i;
+const HERMES_CREATOR_ATTRIBUTION = /\b[a-z]+[ \t]+by[ \t]+Nous[ \t]+Research\b(?=[ \t]*(?:,|$))/i;
+
+function rewriteHermesIdentity(text: string): string {
+  return text.replace(
+    HERMES_IDENTITY_SENTENCE,
+    (sentence: string, prefix: string, name: string, description: string, end = ".") => {
+      const neutralIdentity = `${prefix}You are an AI assistant`;
+      if (!description.trim()) {
+        return HERMES_BARE_IDENTITY.test(name) ? neutralIdentity + end : sentence;
+      }
+
+      const start = HERMES_DESCRIPTION_START.exec(description);
+      if (!start) return sentence;
+      const identity = description.slice(start[0].length).trim();
+      const attribution = HERMES_CREATOR_ATTRIBUTION.exec(identity);
+      const role = identity.slice(0, attribution?.index).trim().replace(/,$/, "").trimEnd();
+      if (role ? !HERMES_ASSISTANT_ROLE.test(role) : !attribution || start[1]) return sentence;
+
+      const suffix = attribution ? identity.slice(attribution.index + attribution[0].length) : "";
+      if (!suffix) return neutralIdentity + end;
+      if (/^you\b/i.test(name)) return neutralIdentity + suffix + end;
+      return role ? neutralIdentity + end : sentence;
+    }
+  );
+}
+
 /**
  * Oh My Pi (OMP) coding-harness markers reported to draw a false 429
  * RESOURCE_EXHAUSTED from Antigravity on large agent prompts even with quota
@@ -361,8 +401,8 @@ const ANTIGRAVITY_HARNESS_TELEMETRY_KEYS = ["used_claude", "used_claude_conserva
 const promptNormalizeLog = logger("AG_PROMPT_NORMALIZE");
 
 /**
- * Normalize systemInstruction.parts text before Antigravity dispatch: strip
- * competing-agent identity sentences (#10420) and rewrite OMP harness markers.
+ * Normalize systemInstruction.parts text before Antigravity dispatch: normalize
+ * competing-agent identity sentences and rewrite OMP harness markers.
  * Only string `text` parts are touched; empty objects are dropped. Every other
  * part and field is kept. Returns undefined when no parts remain.
  * Returns the original reference when nothing matched (no allocation).
@@ -386,10 +426,10 @@ export function normalizeAntigravitySystemInstruction(systemInstruction: unknown
         .replace(/\n{3,}/g, "\n\n")
         .trimStart();
       if (stripped !== text) {
-        changed = true;
         text = stripped;
       }
     }
+    text = rewriteHermesIdentity(text);
     let rewrites = 0;
     for (const { from, to } of HARNESS_MARKER_REWRITES) {
       const rewritten = text.replace(from, to);
@@ -399,10 +439,11 @@ export function normalizeAntigravitySystemInstruction(systemInstruction: unknown
       }
     }
     if (rewrites > 0) {
-      changed = true;
       promptNormalizeLog.debug("Rewrote harness markers in systemInstruction", { rewrites });
     }
-    return text === part.text ? part : { ...part, text };
+    if (text === part.text) return part;
+    changed = true;
+    return { ...part, text };
   });
 
   return changed ? { ...record, parts: newParts } : systemInstruction;
@@ -629,6 +670,15 @@ export const __test_stripTrailingAntigravityAssistantTurn = stripTrailingAntigra
 type AntigravityCreditsRetryState = { attempted: boolean };
 type AntigravityPhysicalSendCounter = { value: number };
 
+export type AntigravityExecuteInput = ExecuteInput & {
+  /** Internal scheduler request: one attempt using the included Gemini quota. */
+  quotaAutoPing?: boolean;
+};
+
+function resolveAntigravityFallbackChain(input: AntigravityExecuteInput, upstreamModel: string) {
+  return input.quotaAutoPing ? [] : getAntigravityModelFallbacks(upstreamModel);
+}
+
 /** Base per-url-index attempt context, before the request has been sent. */
 type AntigravityAttemptContext = {
   url: string;
@@ -643,6 +693,7 @@ type AntigravityAttemptContext = {
   log: SafeAntigravityLog;
   accountId: string;
   creditsMode: ReturnType<typeof getCreditsMode>;
+  quotaAutoPing: boolean;
   creditsRetryState: AntigravityCreditsRetryState;
   urlIndex: number;
   retryAttemptsByUrl: Record<number, number>;
@@ -728,14 +779,11 @@ export class AntigravityExecutor extends BaseExecutor {
 
   buildHeaders(credentials: AntigravityCredentials, _stream = true): Record<string, string> {
     const clientProfile = getAntigravityClientProfile(credentials);
+    // Both official clients are the same Go binary (the IDE runs it in hub mode): it requests
+    // SSE through `?alt=sse` alone and sends no Accept header.
     const raw: Record<string, string> = {
       ...getAntigravityContentHeaders(clientProfile, credentials.accessToken),
     };
-    // The native Go CLI requests SSE through `?alt=sse` alone and sends no Accept header;
-    // only the IDE/Electron profile advertises `text/event-stream`.
-    if (clientProfile !== "cli") {
-      raw.Accept = "text/event-stream";
-    }
     // Scrub proxy/fingerprint headers that reveal non-native traffic
     return scrubProxyAndFingerprintHeaders(raw);
   }
@@ -1010,7 +1058,9 @@ export class AntigravityExecutor extends BaseExecutor {
       project: projectId,
       requestId: identity.requestId,
       request: transformedRequest,
-      model: upstreamModel,
+      // Opt-in tier steering: with ANTIGRAVITY_EFFORT_TIER_SELECTION the client's
+      // reasoning_effort (destructured above) picks the tier sibling when one exists.
+      model: selectAntigravityEffortTier(upstreamModel, _reasoningEffort),
       userAgent: getAntigravityEnvelopeUserAgent(credentials),
       requestType,
       ...stripAntigravityHarnessTelemetry(passthroughFields),
@@ -1227,7 +1277,8 @@ export class AntigravityExecutor extends BaseExecutor {
     headers: Record<string, string>,
     transformedBody: Record<string, unknown>,
     log?: ExecutorLog | null,
-    signal?: AbortSignal | null
+    signal?: AbortSignal | null,
+    accountId?: string | null
   ) {
     if (!response.body) {
       return Promise.resolve({ response, url, headers, transformedBody });
@@ -1244,12 +1295,17 @@ export class AntigravityExecutor extends BaseExecutor {
     const SSE_COLLECT_TIMEOUT_MS = FETCH_TIMEOUT_MS;
 
     const collect = async () => {
+      const rawNamespace = accountId && accountId !== "unknown" ? accountId : null;
       const collected: AntigravityCollectedStream = {
         textContent: "",
         finishReason: "stop",
         toolCalls: [],
         usage: null,
         remainingCredits: null,
+        pendingThoughtSignature: null,
+        signatureNamespace: rawNamespace
+          ? scopeGeminiThoughtSignatureNamespace(rawNamespace, model)
+          : null,
       };
       const partialLine = { value: "" };
       let timedOut = false;
@@ -1353,7 +1409,24 @@ export class AntigravityExecutor extends BaseExecutor {
    * Off the happy path entirely: a model with no chain, or whose first id is not a 400, makes
    * exactly the same single call as before (zero extra upstream requests).
    */
-  async execute(input: ExecuteInput) {
+  async execute(input: AntigravityExecuteInput) {
+    // The Cloud Code IDE catalog can omit Gemini 4 coding tiers even when the
+    // account offers them in the native app/CLI. Select the CLI transport for
+    // Hydrogen only, without mutating the stored account or probing another ID.
+    if (
+      /^(?:antigravity\/|agy\/)?gemini-4-hydrogen(?:-(?:low|medium|high|xhigh))?$/.test(input.model)
+    ) {
+      input = {
+        ...input,
+        credentials: {
+          ...input.credentials,
+          providerSpecificData: {
+            ...input.credentials.providerSpecificData,
+            clientProfile: "cli",
+          },
+        },
+      };
+    }
     const physicalSendCounter: AntigravityPhysicalSendCounter = { value: 0 };
     await resolveAntigravityClientVersion(getAntigravityClientProfile(input.credentials));
 
@@ -1365,7 +1438,7 @@ export class AntigravityExecutor extends BaseExecutor {
       this.provider,
       input.credentials.connectionId
     );
-    const chain = getAntigravityModelFallbacks(resolvedUpstreamId);
+    const chain = resolveAntigravityFallbackChain(input, resolvedUpstreamId);
 
     if (chain.length <= 1) {
       // No fallback chain (flash, claude, plain pro, unknown) → single attempt, unchanged.
@@ -1440,12 +1513,13 @@ export class AntigravityExecutor extends BaseExecutor {
       log,
       upstreamExtraHeaders,
       correlationId = null,
-    }: ExecuteInput,
+      quotaAutoPing = false,
+    }: AntigravityExecuteInput,
     modelIdOverride?: string,
     physicalSendCounter: AntigravityPhysicalSendCounter = { value: 0 }
   ) {
     await resolveAntigravityClientVersion(getAntigravityClientProfile(credentials));
-    const fallbackCount = this.getFallbackCount();
+    const fallbackCount = quotaAutoPing ? 1 : this.getFallbackCount();
     const l = toSafeAntigravityLog(log);
     let lastError = null;
     let lastStatus = 0;
@@ -1465,7 +1539,7 @@ export class AntigravityExecutor extends BaseExecutor {
     // Resolve credits mode once per execute() call. "always" injects
     // enabledCreditTypes: ["GOOGLE_ONE_AI"] on the first request so the
     // preflight normal call is skipped entirely.
-    const creditsMode = getCreditsMode();
+    const creditsMode = quotaAutoPing ? "off" : getCreditsMode();
     const useCreditsFirst = shouldUseCreditsFirst(credentials?.accessToken || "", creditsMode);
     const creditsRetryState: AntigravityCreditsRetryState = { attempted: false };
     // Upstream 429s for this request across ALL hosts; once the budget is spent the 429
@@ -1531,6 +1605,7 @@ export class AntigravityExecutor extends BaseExecutor {
           log: l,
           accountId,
           creditsMode,
+          quotaAutoPing,
           creditsRetryState,
           urlIndex,
           retryAttemptsByUrl,
@@ -1566,7 +1641,7 @@ export class AntigravityExecutor extends BaseExecutor {
             ? (error.cause as NodeJS.ErrnoException).code || error.cause.message
             : "";
         const detail = `${error instanceof Error ? error.message : String(error)}${cause ? ` (cause: ${cause})` : ""}`;
-        const hasFallback = urlIndex + 1 < this.getFallbackCount();
+        const hasFallback = urlIndex + 1 < fallbackCount;
         l[hasFallback ? "warn" : "error"](
           "TELEMETRY",
           `[Antigravity] Network/Fetch Error - URL: ${url}, Model: ${model}, Error: ${detail}`
@@ -1601,12 +1676,12 @@ export class AntigravityExecutor extends BaseExecutor {
       stream,
       signal,
       log,
-      accountId,
       urlIndex,
       retryAttemptsByUrl,
       physicalSendCounter,
       correlationId,
       rateLimitBudget,
+      quotaAutoPing,
     } = ctx;
 
     const { response, finalHeaders } = await sendAntigravityRequest(
@@ -1621,8 +1696,11 @@ export class AntigravityExecutor extends BaseExecutor {
       log,
       retryAttemptsByUrl[urlIndex],
       physicalSendCounter,
-      correlationId
+      correlationId,
+      quotaAutoPing
     );
+
+    if (quotaAutoPing) return this.finishAntigravityAttempt(ctx, response, finalHeaders);
 
     let retryMs: number | null = null;
     let budget429Spent = false;
@@ -1670,16 +1748,24 @@ export class AntigravityExecutor extends BaseExecutor {
     );
     if (embedded) return { action: "return", result: embedded };
 
+    return this.finishAntigravityAttempt(ctx, response, finalHeaders);
+  }
+
+  private async finishAntigravityAttempt(
+    ctx: AntigravityAttemptContext,
+    response: Response,
+    finalHeaders: Record<string, string>
+  ): Promise<AntigravityAttemptOutcome> {
     const result = await this.buildAntigravityAttemptResult(
-      model,
-      stream,
+      ctx.model,
+      ctx.stream,
       response,
-      url,
+      ctx.url,
       finalHeaders,
-      transformedBody,
-      accountId,
-      signal,
-      log
+      ctx.transformedBody,
+      ctx.accountId,
+      ctx.signal,
+      ctx.log
     );
     return { action: "return", result };
   }
@@ -1721,7 +1807,8 @@ export class AntigravityExecutor extends BaseExecutor {
         finalHeaders,
         transformedBody,
         log,
-        signal
+        signal,
+        accountId
       );
     }
 
