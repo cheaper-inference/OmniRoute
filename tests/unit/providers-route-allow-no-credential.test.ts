@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { MockAgent, setGlobalDispatcher } from "undici";
 import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
 
 settleConnectionFollowUpsAfterEachTest();
@@ -16,11 +17,35 @@ settleConnectionFollowUpsAfterEachTest();
 const DATA_DIR = mkdtempSync(join(tmpdir(), "omniroute-providers-route-nocred-"));
 process.env.DATA_DIR = DATA_DIR;
 
+// The create handler starts the new connection's auto-test as a tracked follow-up, and the
+// afterEach above waits at most 10 s for it. On the network, the ovhcloud probe reached the real
+// provider and outlived that wait on a slow CI runner: it failed twice in one job and passed on
+// another runner (omni-queue b122 and b127, 2026-12-09). Keep every probe off the network.
+const network = new MockAgent();
+network.disableNetConnect();
+setGlobalDispatcher(network);
+
 const core = await import("../../src/lib/db/core.ts");
 const route = await import("../../src/app/api/providers/route.ts");
+const { waitForConnectionFollowUps } =
+  await import("../../src/lib/providers/connectionFollowUps.ts");
 
-test.after(() => {
+// After the imports: loading the route loads proxyFetch, which replaces globalThis.fetch with its
+// own fetch on explicit dispatchers (the MockAgent above never sees those). A stub assigned before
+// the import is overwritten, and the auto-test reaches the real provider.
+const originalFetch = globalThis.fetch;
+const upstreamCalls: string[] = [];
+globalThis.fetch = (async (input: string | URL | Request) => {
+  upstreamCalls.push(
+    typeof input === "string" ? input : input instanceof URL ? input.href : input.url
+  );
+  return Response.json({ data: [], models: [] });
+}) as typeof fetch;
+
+test.after(async () => {
+  globalThis.fetch = originalFetch;
   core.resetDbInstance();
+  await network.close();
   rmSync(DATA_DIR, { recursive: true, force: true });
 });
 
@@ -62,4 +87,6 @@ test("allowNoCredential on a registry provider marked optional is accepted by th
   const body = (await res.json()) as { connection?: { provider?: string }; error?: unknown };
   assert.equal(body.connection?.provider, "ovhcloud");
   assert.doesNotMatch(JSON.stringify(body), /does not allow a connection without a credential/);
+  assert.equal(await waitForConnectionFollowUps(5_000), true, "the auto-test settles on the stub");
+  assert.ok(upstreamCalls.length > 0, "the auto-test reached the stub, not the network");
 });
