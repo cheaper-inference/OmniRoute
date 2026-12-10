@@ -327,6 +327,12 @@ const THEMED_SVGS: Record<string, { light: string; dark: string }> = {
   // externally-referenced SVG document) — it stayed black in dark mode. Asset
   // filenames name the BACKGROUND each mark is designed for (Kimi's own naming),
   // matching the light/dark pairing used elsewhere in this map.
+  // FlexAI's mark ships with fill="currentColor", which a plain <img> never resolves
+  // against the page theme, so it is stored once per background.
+  flexai: {
+    light: "/providers/flexai-logo-black.svg",
+    dark: "/providers/flexai-logo-white.svg",
+  },
   "kimi-coding": {
     light: "/providers/kimi-logomark-light.svg",
     dark: "/providers/kimi-logomark-dark.svg",
