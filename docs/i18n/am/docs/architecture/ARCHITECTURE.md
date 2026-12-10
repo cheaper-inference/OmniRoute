@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **ቋንቋዎች:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_መጨረሻ የተዘመነው: 2026-06-28_
+## የአስፈፃሚ ማጠቃለያ
 
-## አስፈፃሚ ማጠቃለያ
+OmniRoute በNext.js ላይ የተገነባ የአካባቢያዊ AI ራውቲንግ ጌትዌይ እና ዳሽቦርድ ነው።  
+አንድ ከOpenAI ጋር ተኳሃኝ የሆነ መድረሻ (`/v1/*`) ያቀርባል፤ ትራፊክንም በትርጉም፣ በመለዋወጫ አማራጭ፣ በቶከን ማደስ እና በአጠቃቀም ክትትል መካከል በበርካታ የላይኛው ደረጃ አቅራቢዎች ያስተላልፋል።
 
-OmniRoute በ Next.js ላይ የተገነባ የአካባቢያዊ AI ማዞሪያ ጌትዌይ እና ዳሽቦርድ ነው። ነጠላ ከOpenAI ጋር ተኳሃኝ የሆነ የመጨረሻ ነጥብ (`/v1/*`) ያቀርባል እና ትራፊክን በበርካታ የላይ ተፋሰስ አቅራቢዎች በትርጉም፣ ወደኋላ መመለስ፣ ማስመሰያ ማደስ እና የአጠቃቀም መከታተያ ያቀርባል።
+ዋና ችሎታዎች፦
 
-ዋና ችሎታዎች፡-
+- ከOpenAI ጋር ተኳሃኝ የAPI ስፋት ለCLI/መሣሪያዎች (423 አቅራቢዎች፣ 159 የአስፈፃሚ ሞጁሎች)
+- በአቅራቢ ቅርጸቶች መካከል የጥያቄ/ምላሽ ትርጉም
+- የሞዴል ጥምር መለዋወጫ (ባለብዙ-ሞዴል ቅደም ተከተል)
+- የተዋቀሩ የጥምር ደረጃዎች (`provider + model + connection`) ከ`compositeTiers` ጋር በሩጫ ጊዜ የሚደረግ ቅደም ተከተል
+- በመለያ ደረጃ የሚደረግ መለዋወጥ (በአንድ አቅራቢ ብዙ መለያዎች)
+- የኮታ ቅድመ-ማረጋገጫ እና በዋናው የውይይት መንገድ ኮታን የሚያስተውል P2C የመለያ ምርጫ
+- OAuth + API-key የአቅራቢ ግንኙነት አስተዳደር (27 OAuth የአቅራቢ ሞጁሎች)
+- በ`/v1/embeddings` በኩል የEmbedding ማመንጨት (18 አቅራቢዎች)
+- በ`/v1/images/generations` በኩል የምስል ማመንጨት (10+ አቅራቢዎች፣ 20+ ሞዴሎች)
+- በ`/v1/audio/transcriptions` በኩል የድምጽ ቅጂ ጽሑፍ መቀየር (18 አቅራቢዎች)
+- በ`/v1/audio/speech` በኩል ጽሑፍን ወደ ንግግር መቀየር (24 አብረው የተሰሩ አቅራቢዎች)
+- በ`/v1/videos/generations` በኩል የቪዲዮ ማመንጨት (ComfyUI + SD WebUI)
+- በ`/v1/music/generations` በኩል የሙዚቃ ማመንጨት (ComfyUI)
+- በ`/v1/search` በኩል የድር ፍለጋ (20 አቅራቢዎች)
+- በ`/v1/moderations` በኩል የይዘት ማጣራት
+- በ`/v1/rerank` በኩል እንደገና ደረጃ መስጠት
+- ለማመዛዘኛ ሞዴሎች የThink መለያ መተንተን (`<think>...</think>`)
+- ከጥብቅ የOpenAI SDK ተኳሃኝነት ጋር ለመስማማት የምላሽ ማጽዳት
+- በአቅራቢዎች መካከል ለተኳሃኝነት የሚደረግ የሚና መደበኛነት (developer→system፣ system→user)
+- የተዋቀረ ውጤት መቀየር (json_schema → Gemini responseSchema)
+- ለአቅራቢዎች፣ ቁልፎች፣ ተለዋጭ ስሞች፣ ጥምሮች፣ ቅንብሮች እና ዋጋ አወጣጥ የአካባቢ ማከማቻ (122 DB ሞጁሎች)
+- የአጠቃቀም/ወጪ ክትትል እና የጥያቄ መዝገብ
+- ለብዙ-መሣሪያ/ሁኔታ ማመሳሰል አማራጭ የደመና ማመሳሰል
+- ለAPI መዳረሻ ቁጥጥር የIP የመፍቀጃ/የማገጃ ዝርዝር
+- የማሰብ በጀት አስተዳደር (passthrough/auto/custom/adaptive)
+- ዓለም አቀፍ የስርዓት ጥያቄ ማስገባት
+- የክፍለ ጊዜ ክትትል እና የጣት አሻራ መለየት
+- ለእያንዳንዱ መለያ ከአቅራቢ-ተኮር መገለጫዎች ጋር የተሻሻለ የፍጥነት ገደብ
+- ለአቅራቢ ጽናት የCircuit breaker ንድፍ
+- በmutex መቆለፊያ የሚደረግ የAnti-thundering herd ጥበቃ
+- በፊርማ ላይ የተመሠረተ የጥያቄ ድግግሞሽ መሸጎጫ
+- የዶሜን ንብርብር፦ የወጪ ደንቦች፣ የመለዋወጥ ፖሊሲ፣ የመቆለፊያ ፖሊሲ
+- Context Relay፦ ለመለያ ሽክርክር ቀጣይነት የክፍለ ጊዜ ማስረከቢያ ማጠቃለያዎች
+- የዶሜን ሁኔታ ማከማቻ (ለመለዋወጫዎች፣ በጀቶች፣ መቆለፊያዎች እና circuit breaker ዎች የSQLite write-through መሸጎጫ)
+- ለተማከለ የጥያቄ ግምገማ የፖሊሲ ሞተር (መቆለፊያ → በጀት → መለዋወጥ)
+- በp50/p95/p99 የመዘግየት ድምር የጥያቄ ቴሌሜትሪ
+- የጥምር ዒላማ ቴሌሜትሪ እና በ`combo_execution_key` / `combo_step_id` በኩል የታሪካዊ ጥምር ዒላማ ጤና ክትትል
+- ለከጫፍ እስከ ጫፍ ክትትል የግንኙነት ID (X-Request-Id)
+- በእያንዳንዱ API ቁልፍ የመውጣት አማራጭ ያለው የተገዢነት ኦዲት መዝገብ
+- ለLLM ጥራት ማረጋገጫ የEval መዋቅር
+- የአቅራቢ circuit breaker ሁኔታን በቅጽበት የሚያሳይ የጤና ዳሽቦርድ
+- MCP Server (110 መሣሪያዎች) ከ3 ማጓጓዣዎች ጋር (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) ከክህሎቶች እና ከተግባር የሕይወት ዑደት ጋር
+- የማስታወሻ ስርዓት (ማውጣት፣ ማስገባት፣ ማስመለስ፣ ማጠቃለል)
+- የክህሎት ስርዓት (መዝገብ፣ አስፈፃሚ፣ sandbox፣ አብረው የተሰሩ ክህሎቶች)
+- MITM proxy ከየምስክር ወረቀት አስተዳደር እና DNS አያያዝ ጋር
+- የPrompt injection ጥበቃ መካከለኛ ዌር
+- የPrompt compression ሂደት ከCaveman፣ RTK፣ የተደራረቡ pipelines፣ የcompression ጥምሮች፣ የቋንቋ ጥቅሎች እና ትንታኔዎች ጋር
+- ACP (Agent Communication Protocol) መዝገብ
+- ሞጁላዊ OAuth አቅራቢዎች (በ`src/lib/oauth/providers/` ስር 22 የተናጠል ሞጁሎች)
+- የማራገፊያ/ሙሉ ማራገፊያ ስክሪፕቶች
+- የOAuth አካባቢ ጥገና ተግባር
+- ለOpenAI-compatible WS clients የWebSocket ድልድይ (`/v1/ws`)
+- የማመሳሰያ ቶከን አስተዳደር (ማውጣት/መሻር፣ ETag-versioned config bundle ማውረድ)
+- GLM Thinking (`glmt`) እንደ ዋና የአቅራቢ ቅድመ-ዝግጅት
+- ድብልቅ የቶከን ቆጠራ (በአቅራቢ በኩል `/messages/count_tokens` ከግምታዊ መለዋወጫ ጋር)
+- የሞዴል ተለዋጭ ስም በራስ-ሰር መጀመር (በማስጀመሪያ ጊዜ 30+ በፕሮክሲዎች መካከል የዲያሌክት መደበኛነቶች)
+- ከSSRF ጥበቃ፣ የግል URL ማገጃ እና ሊዋቀር የሚችል ዳግም ሙከራ ጋር አስተማማኝ የውጭ ጥያቄ
+- ከማቀዝቀዣ ጊዜ ጋር የሚስማማ የውይይት ዳግም ሙከራ፣ ሊዋቀር ከሚችል `requestRetry` እና `maxRetryIntervalSec` ጋር
+- በማስጀመሪያ ጊዜ ከZod ጋር የሚደረግ የሩጫ ጊዜ አካባቢ ማረጋገጫ
+- የተገዢነት ኦዲት v2 ከገጽ ማድረግ፣ ከአቅራቢ CRUD ክስተቶች እና SSRF-blocked የማረጋገጫ መዝገብ ጋር
 
-- ክፍት AI-ተኳሃኝ API ወለል ለ CLI/tools (394 አቅራቢዎች፣ 159 አስፈፃሚ ሞጁሎች)
-- Request/response ትርጉም በአቅራቢ ቅርጸቶች
-- የሞዴል ጥምር ውድቀት (ባለብዙ ሞዴል ተከታታይ)
-- የተዋቀሩ ጥምር ደረጃዎች (`provider + model + connection`) በአሂድ ጊዜ በ `compositeTiers`
-- የመለያ ደረጃ ውድቀት (ባለብዙ መለያ በአቅራቢ)
-- በዋናው የውይይት መንገድ ላይ የኮታ ቅድመ በረራ እና በኮታ የሚታወቅ P2C መለያ ምርጫ
-- OAuth + ኤፒአይ-ቁልፍ አቅራቢ ግንኙነት አስተዳደር (27 OAuth አቅራቢ ሞጁሎች)
-- በ `/v1/embeddings` (18 አቅራቢዎች) መክተት
-- ምስል ማመንጨት በ `/v1/images/generations` (10 + አቅራቢዎች፣ 20 + ሞዴሎች)
-- የድምጽ ቅጂ በ `/v1/audio/transcriptions` (18 አቅራቢዎች)
-- ጽሑፍ ወደ ንግግር በ `/v1/audio/speech` (24 አብሮገነብ አቅራቢዎች)
-- የቪዲዮ ትውልድ `/v1/videos/generations` (ComfyUI + SD WebUI)
-- የሙዚቃ ትውልድ በ `/v1/music/generations` (ComfyUI)
-- የድር ፍለጋ በ `/v1/search` (20 አቅራቢዎች)
-- ልከኖች በ `/v1/moderations` በኩል
-- በ `/v1/rerank` በኩል ደረጃ መስጠት
-- ለምክንያታዊ ሞዴሎች የመለያ ትንተና (`<think>...</think>`) ያስቡ
-- ለጠንካራ OpenAI SDK ተኳኋኝነት ምላሽን ማፅዳት
-- የሚና መደበኛነት (የገንቢ → ስርዓት፣ የስርዓት → ተጠቃሚ) ለአቅራቢዎች ተኳሃኝነት
-- የተዋቀረ የውጤት ልወጣ (json_schema → Gemini responseSchema)
-- የአካባቢ ጽናት ለአቅራቢዎች፣ ቁልፎች፣ ተለዋጭ ስሞች፣ ጥንብሮች፣ ቅንብሮች፣ ዋጋ አወጣጥ (122 DB ሞጁሎች)
-- Usage/cost መከታተል እና መግባትን ይጠይቁ
-- ለ multi-device/state ማመሳሰል አማራጭ የደመና ማመሳሰል
-- IP allowlist/blocklist ለ API መዳረሻ መቆጣጠሪያ
-- የአስተሳሰብ በጀት አስተዳደር (passthrough/auto/custom/adaptive)
-- ግሎባል ስርዓት ፈጣን መርፌ
-- የክፍለ ጊዜ ክትትል እና የጣት አሻራ
-- በአቅራቢ-ተኮር መገለጫዎች በየመለያ የተሻሻለ መጠን መገደብ
-- የወረዳ የሚላተም ጥለት ለ አቅራቢ የመቋቋም
-- የጸረ-ነጎድጓድ መንጋ ጥበቃ በ mutex መቆለፊያ
-- በፊርማ ላይ የተመሰረተ ጥያቄ የመቀነስ መሸጎጫ
-- የጎራ ንብርብር፡ የወጪ ህጎች፣ የመመለሻ ፖሊሲ፣ የመቆለፊያ መመሪያ
-- የዐውደ-ጽሑፍ ቅብብሎሽ፡ የክፍለ-ጊዜ ማጠቃለያዎች ለመለያ አዙሪት ቀጣይነት
-- የጎራ ሁኔታ ጽናት (SQLite ጻፍ-በመሸጎጫ ለመውደቅ, በጀቶች, መቆለፊያዎች, የወረዳ ተላላፊዎች)
-- የፖሊሲ ሞተር ለተማከለ ጥያቄ ግምገማ (lockout → budget → fallback)
-- ቴሌሜትሪ ከ p50/p95/p99 መዘግየት ድምር ጋር ይጠይቁ
-- ጥምር ዒላማ ቴሌሜትሪ እና ታሪካዊ ጥምር ጤና በ `combo_execution_key` / `combo_step_id` በኩል
-- ተዛማጅ ID (X-ጥያቄ-መታወቂያ) ከጫፍ እስከ ጫፍ ፍለጋ
-- ተገዢነት ኦዲት ምዝግብ ማስታወሻ በ API ቁልፍ መርጦ መውጣት
-- የኢቫል ማዕቀፍ ለ LLM ጥራት ማረጋገጫ
-- የጤና ዳሽቦርድ ከቅጽበት አቅራቢ የወረዳ ተላላፊ ሁኔታ ጋር
-- MCP አገልጋይ (110 መሳሪያዎች) ከ 3 ማጓጓዣዎች (stdio/SSE/Streamable HTTP) ጋር
-- A2A አገልጋይ (JSON-RPC 2.0 + SSE) ከችሎታ እና ከተግባር የሕይወት ዑደት ጋር
-- የማህደረ ትውስታ ስርዓት (ማውጣት፣ መርፌ፣ ሰርስሮ ማውጣት፣ ማጠቃለያ)
-- የክህሎት ስርዓት (መዝገብ ቤት ፣ አስፈፃሚ ፣ ማጠሪያ ፣ አብሮገነብ ችሎታዎች)
-- MITM ፕሮክሲ ከምስክር ወረቀት አስተዳደር እና DNS አያያዝ ጋር
-- ፈጣን መርፌ ጠባቂ መካከለኛ
-- ፈጣን የማመቂያ ቧንቧ ከካቬማን፣ RTK፣ የተቆለሉ የቧንቧ መስመሮች፣ የማመቂያ ጥንብሮች፣ የቋንቋ ጥቅሎች እና ትንታኔዎች
-- ACP (የወኪል ግንኙነት ፕሮቶኮል) መዝገብ
-- ሞዱላር OAuth አቅራቢዎች (22 ነጠላ ሞጁሎች በ `src/lib/oauth/providers/` ስር)
-- Uninstall/full-uninstall ስክሪፕቶች
-- OAuth የአካባቢ ጥገና እርምጃ
-- WebSocket ድልድይ ለOpenAI-ተኳሃኝ WS ደንበኞች (`/v1/ws`)
-- የማመሳሰል ማስመሰያ አስተዳደር (issue/revoke፣ ETag-versioned ውቅር ቅርቅብ ማውረድ)
-- GLM Thinking (`glmt`) የመጀመሪያ ደረጃ አቅራቢ ቅድመ ዝግጅት
-- ድቅል ማስመሰያ ቆጠራ (አቅራቢ-ጎን `/messages/count_tokens` በግምታዊ ውድቀት)
-- ሞዴል ተለዋጭ ስም በራስ-ዘር መዝራት (30 + ተኪ ተኪ ቀበሌኛ መደበኛ ሲነሳ)
-- ደህንነቱ የተጠበቀ ወደ ውጭ የሚወጣ ማምጣት በ SSRF ጠባቂ፣ የግል URL እገዳ እና ሊዋቀር የሚችል ዳግም ሙከራ
-- የማቀዝቀዝ ግንዛቤ ያለው ውይይት በሚዋቀር `requestRetry` እና `maxRetryIntervalSec` ይሞክራል።
-- በሚነሳበት ጊዜ የሩጫ አካባቢ ማረጋገጫ ከ Zod ጋር
-- ተገዢነት ኦዲት v2 በ pagination, አቅራቢ CRUD ክስተቶች, እና SSRF-የታገደ የማረጋገጫ ምዝግብ ማስታወሻ
+ዋናው የሩጫ ጊዜ ሞዴል፦
 
-ዋና የሩጫ ጊዜ ሞዴል፡-
-
-- Next.js መተግበሪያ መንገዶች በ `src/app/api/*` ስር ሁለቱንም ዳሽቦርድ APIs እና ተኳኋኝነት APIs ይተገብራሉ
-- በ `src/sse/*` + `open-sse/*` ውስጥ ያለው የተጋራ SSE/routing ኮር የአቅራቢውን አፈጻጸም፣ ትርጉም፣ ዥረት መልቀቅን፣ መመለስን እና አጠቃቀምን ይቆጣጠራል።
+- በ`src/app/api/*` ስር ያሉ የNext.js መተግበሪያ መንገዶች የዳሽቦርድ APIዎችን እና የተኳሃኝነት APIዎችን ይተገብራሉ
+- በ`src/sse/*` + `open-sse/*` ያለው የተጋራ SSE/ራውቲንግ ኮር የአቅራቢ አስፈፃሚነትን፣ ትርጉምን፣ ዥረትን፣ መለዋወጥን እና አጠቃቀምን ያስተዳድራል
 
 ## የማጣቀሻ ንድፎች
 
@@ -512,12 +511,13 @@ FSM ሽግግሮች ወደ አውቶ ኮምቦ ነጥብ ይመገባሉ፣ ር�
 - የWebSocket handshake ማረጋገጫ፦ `src/lib/ws/handshake.ts` — የWS upgrade ጥያቄዎችን በAPI ቁልፍ ወይም በsession cookie ያረጋግጣል
 - የቀጥታ ዳሽቦርድ WebSocket ማረጋገጫ፦ `src/server/ws/liveServer.ts` — sidecar-ው (port `LIVE_WS_PORT`) የዳሽቦርድ session cookie ወይም የአስተዳደር ወሰን (`manage`/`admin`) ያለውን Bearer API ቁልፍ ይቀበላል፤ ለinference ብቻ የሚያገለግሉ ቁልፎች ውድቅ ይደረጋሉ። ውስጣዊው `POST /__omniroute_event` የአታሚ endpoint ምንም የproxy-hop header (`x-forwarded-*`፣ `x-real-ip`፣ `forwarded`፣ `via`) በማይኖርበት ጊዜ loopback peersን ብቻ ይቀበላል
 
-## 5) የCloud ማመሳሰል
+## 5) የደመና ማመሳሰል
 
-- የScheduler ማስጀመሪያ፦ `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- የመርሐግብር አስጀማሪ፦ `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - ወቅታዊ ተግባር፦ `src/shared/services/cloudSyncScheduler.ts`
 - ወቅታዊ ተግባር፦ `src/shared/services/modelSyncScheduler.ts`
-- የመቆጣጠሪያ route፦ `src/app/api/sync/cloud/route.ts`
+- ወቅታዊ ተግባር (ለእያንዳንዱ ግንኙነት በአማራጭ የሚነቃ)፦ `src/shared/services/modelHealthCheckScheduler.ts` — የግንኙነትን ሞዴሎች ይፈትሻል፣ ያልተሳኩትን በራስ-ሰር ይደብቃል እና እሱ በራሱ የደበቃቸውን ብቻ ይመልሳል (`src/lib/db/modelHealthAutoHidden.ts`)
+- የቁጥጥር ራውት፦ `src/app/api/sync/cloud/route.ts`
 
 ## የጥያቄ የሕይወት ዑደት (`/v1/chat/completions`)
 

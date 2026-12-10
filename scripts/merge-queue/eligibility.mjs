@@ -12,6 +12,7 @@ import {
   sanitizeBase,
 } from "./contracts.mjs";
 import { isManagedBase } from "./config.mjs";
+import { preflightStanding } from "./preflight.mjs";
 
 /**
  * @typedef {import("./contracts.mjs").Action} Action
@@ -52,9 +53,17 @@ import { isManagedBase } from "./config.mjs";
  * @property {string[]} labels
  * @property {boolean|null} mergeable   GitHub `mergeable` (null = not computed yet)
  * @property {string} mergeableState    GitHub `mergeable_state`
+ * @property {"clean"|"conflict"|"error"} [localMerge]  the tick's own check of a conflict GitHub
+ *                                      reports (config.localConflictCheck, conflictReason): git
+ *                                      merge-tree of the base tip and the head; absent = not
+ *                                      checked, GitHub's word decides
  * @property {string[]} files           changed paths, including previous names of renames
  * @property {boolean} [filesComplete]  false = GitHub listed fewer files than the PR changes
  *                                      (3,000-file cap): treated as a protected surface
+ * @property {string[]} [landingFiles]  the three-dot diff from the base tip to the head
+ *                                      (github.readLandingFiles), whole: read only with
+ *                                      config.protectedSurfaceFromBase, absent when GitHub cut
+ *                                      it short or the read failed (protectedSurfaceFiles)
  * @property {TimelineEvent[]} timeline
  * @property {CommitStatus[]} headStatuses   statuses on headSha (approval contexts live here)
  * @property {"success"|"failure"|"pending"|null} prGreenCheck  latest config.prGreenCheck on head
@@ -78,6 +87,15 @@ import { isManagedBase } from "./config.mjs";
  *                                     or none, is ignored
  * @property {number} [batchSize]      selectBatch only: the batch size to fill and to wait for
  *                                     (currentBatchWindow); config.batch.maxSize when absent
+ * @property {boolean} [noWait]        selectBatch only: never wait for batch.maxWaitMinutes, take
+ *                                     the eligible PRs up to the batch size at once (a link of a
+ *                                     stacked chain); batch.minSize still applies
+ * @property {(line: string) => void} [note]  where the pre-admission rule logs that it failed
+ *                                     for a PR (preflightReasonOrNone); absent: not logged
+ * @property {string} [repoWeb]        the repository's web address ("https://github.com/o/r"):
+ *                                     the preflight-red comment links the commit's checks page
+ *                                     with it (preflightReason); without it the commit is named
+ *                                     without a link
  */
 
 /**
@@ -411,23 +429,50 @@ export function currentSuitePredicate(workflowRuns) {
 }
 
 /**
+ * The size the adaptive window never shrinks below: config.batch.windowFloor (validateConfig
+ * writes batch.minSize when the key is left out), else batch.minSize, else 1 (a config built by
+ * hand). It bounds the window, not the batch: with fewer eligible PRs than the window, selectBatch
+ * applies its usual wait (batch.maxWaitMinutes) and then starts a smaller batch, down to
+ * batch.minSize. So at a floor of 4 one or two freshly approved PRs wait up to that long, where a
+ * window shrunk to 1 or 2 started them at once.
+ * @param {QueueConfig} config
+ * @returns {number}
+ */
+export function batchWindowFloor(config) {
+  return config.batch.windowFloor ?? config.batch.minSize ?? 1;
+}
+
+/**
+ * The window after a root batch that was red on its own PRs (tick onPrRed), before the clamp to
+ * [windowFloor, maxSize] (tick moveBatchWindow): one less with config.batch.onRed "step", else
+ * half of it, rounded down ("halve", which validateConfig writes when the key is left out).
+ * @param {QueueConfig} config
+ * @param {number} window   the current window (currentBatchWindow), which the red batch may not have filled
+ * @returns {number}
+ */
+export function batchWindowAfterRed(config, window) {
+  return config.batch.onRed === "step" ? window - 1 : Math.floor(window / 2);
+}
+
+/**
  * The batch size the next root batch fills (ctx.batchSize of selectBatch). Without
  * config.batch.adaptive it is config.batch.maxSize. With it, the window stored in
  * state.batchWindow, or config.batch.startSize (default maxSize) when the state has none (a new
  * state, or one written before the window existed: a loaded state's batchWindow, when present, is
- * a positive integer, as contracts.validateState checks); always clamped to [minSize, maxSize], so
- * a window stored before the config was lowered never exceeds the new maxSize.
+ * a positive integer, as contracts.validateState checks); always clamped to [windowFloor, maxSize]
+ * (batchWindowFloor), so a window stored before the config changed never exceeds the new maxSize
+ * and is never below the new floor.
  * @param {QueueConfig} config
  * @param {QueueState|null} state
  * @returns {number}
  */
 export function currentBatchWindow(config, state) {
-  const { maxSize, minSize } = config.batch;
+  const { maxSize } = config.batch;
   if (!config.batch.adaptive) return maxSize;
   const stored = state?.batchWindow;
   const start = config.batch.startSize ?? maxSize;
   const window = Number.isSafeInteger(stored) && stored >= 1 ? stored : start;
-  return Math.min(maxSize, Math.max(minSize ?? 1, window));
+  return Math.min(maxSize, Math.max(batchWindowFloor(config), window));
 }
 
 /**
@@ -453,29 +498,266 @@ export function prGatesReason(pr, ctx) {
   };
 }
 
-function prInFlight(state, n) {
+/**
+ * Inline code span for text that a PR's own CI printed (a check name, a conclusion, an error
+ * line): GitHub renders no mention, link or markdown inside one. One line, at most `max` chars.
+ */
+const ciSpan = (text, max = 200) =>
+  `\`${
+    String(text ?? "")
+      .replace(/[\`\r\n]+/g, "'")
+      .replace(/[\u0000-\u001f\u007f]+/g, " ")
+      .trim()
+      .slice(0, max) || "?"
+  }\``;
+
+/** Most characters of a preflight's first error line shown in the preflight-red comment. */
+const PREFLIGHT_ERROR_CHARS = 300;
+
+/** The comment of a preflight-red: what failed on "base tip + this PR", and how to re-queue. */
+function preflightRedComment(pr, entry, ctx) {
+  const { config } = ctx;
+  const id = entry.batchId ? ` (${ciSpan(entry.batchId)})` : "";
+  const checksPage = ctx.repoWeb ? ` — ${ctx.repoWeb}/commit/${entry.candidateSha}/checks` : "";
+  const failed = (entry.failedChecks ?? []).map(
+    (check) =>
+      `  - ${check?.htmlUrl ? `[${ciSpan(check.name)}](${check.htmlUrl})` : ciSpan(check?.name)}` +
+      ` — ${ciSpan(check?.conclusion ?? "failed")}`
+  );
+  return [
+    `❌ **omni-queue** tested this PR alone on the tip of \`${safeRef(pr.baseRef)}\` before putting it`,
+    "in a batch. It fails there, so it was removed from the queue.",
+    "",
+    `- Head: \`${pr.headSha}\``,
+    `- Base tip: \`${entry.baseSha}\``,
+    `- Pre-admission commit: \`${entry.candidateSha}\`${id}${checksPage}`,
+    "- Failed checks:",
+    ...(failed.length ? failed : ["  - (not recorded; see the checks of the commit)"]),
+    entry.error ? `- First error: ${ciSpan(entry.error, PREFLIGHT_ERROR_CHARS)}` : null,
+    "",
+    `Fix the failure, push, and apply the \`${config.label}\` label again to re-queue it.`,
+  ]
+    .filter((line) => line !== null)
+    .join("\n");
+}
+
+/**
+ * The reason the pre-admission (config.preflight, state.preflight) gives labeled PR `pr`, with its
+ * actions, or null. Nothing unless config.preflight.enabled is exactly `true` (off and "shadow"
+ * change no eligibility), for a PR without the queue label (an entry belongs to an approval
+ * label), and for a PR in flight (prInFlight: its candidate is the verdict now, so a verdict that
+ * expires while it is tested changes nothing). Otherwise, by how the PR's entry stands for its
+ * current head (preflight.preflightStanding):
+ *  - green or infra (admitted without a verdict), or a status this version does not know: null;
+ *  - red under the approval label it ran under: "preflight-red". The queue label goes, with one
+ *    comment per head and base (key `preflight-red:<head12>:<base12>`, built from the entry);
+ *  - anything else (no entry for the head, queued, testing, or a red and a newer approval
+ *    label): "preflight-pending", no action: the PR waits for the tick, which bounds the wait
+ *    (config.preflight.maxPendingMinutes). Never for a PR in a lane (laneOf): a lane batch is
+ *    that PR alone on the same tip, so its candidate gives the same verdict at the same minute.
+ * Neither reason is stored. The rule reads no base tip: the tick expires the entries.
+ * @param {PrSnapshot} pr
+ * @param {EligibilityContext} ctx
+ * @param {Approval} approval  approvalFor(pr, ctx, "queue")
+ * @returns {{code: "preflight-pending"|"preflight-red", detail: string, actions: Action[]}|null}
+ */
+export function preflightReason(pr, ctx, approval) {
+  const { config } = ctx;
+  const preflight = config.preflight;
+  if (preflight?.enabled !== true || !hasLabel(pr.labels, config.label)) return null;
+  if (prInFlight(ctx.state, pr.number)) return null;
+  const entry = ctx.state?.preflight?.[String(pr.number)];
+  const standing = preflightStanding(entry, pr.headSha, approval?.labeledAt);
+  if (standing === "green" || standing === "infra" || standing === "unknown") return null;
+  if (standing === "red") {
+    const names = (entry.failedChecks ?? []).map((check) => check?.name).filter(Boolean);
+    const id = entry.batchId ? ` (${entry.batchId})` : "";
+    return {
+      code: "preflight-red",
+      detail: `${names.join(", ") || "preflight"} failed on base ${head12(entry.baseSha)}${id}`,
+      actions: [
+        { type: "removeLabel", pr: pr.number, label: config.label },
+        {
+          type: "comment",
+          pr: pr.number,
+          key: `preflight-red:${head12(pr.headSha)}:${head12(entry.baseSha)}`,
+          body: preflightRedComment(pr, entry, ctx),
+        },
+      ],
+    };
+  }
+  if (laneOf(pr, ctx) !== null) return null;
+  const checks = (preflight.checks ?? []).join(", ");
+  const detail =
+    standing === "testing"
+      ? `running since ${entry.startedAt ?? entry.since} (${entry.batchId ?? "preflight"})`
+      : "waiting for a slot";
+  return { code: "preflight-pending", detail: `${checks} on the base tip: ${detail}`, actions: [] };
+}
+
+/**
+ * preflightReason as evaluateEligibility applies it. The rule runs for every labeled PR of every
+ * tick, and the pre-admission fails open: whatever the rule throws (an entry or a config it
+ * cannot read) is "no preflight reason" for this PR, with one line to `ctx.note` when the caller
+ * gave one. It never fails the verdict of the PR, and every other rule still decides.
+ * @param {PrSnapshot} pr
+ * @param {EligibilityContext} ctx
+ * @param {Approval} approval
+ * @returns {{code: "preflight-pending"|"preflight-red", detail: string, actions: Action[]}|null}
+ */
+export function preflightReasonOrNone(pr, ctx, approval) {
+  try {
+    return preflightReason(pr, ctx, approval);
+  } catch (error) {
+    const why = String(error?.message ?? error)
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 200);
+    ctx.note?.(`#${pr.number}: the preflight rule failed (${why}); no preflight reason`);
+    return null;
+  }
+}
+
+/**
+ * True when PR `n` is part of what the state has in flight: the candidate, its bisection
+ * segments, a parallel round, a link of a stacked chain or a red batch waiting for its base check.
+ */
+export function prInFlight(state, n) {
+  const has = (list) => Array.isArray(list) && list.some((p) => p?.n === n);
+  const segments = (bisect) => Array.isArray(bisect?.segments) && bisect.segments.some(has);
+  // a parallel round's set (tick startRound) and the links of a chain (tick extendStack)
+  const round = state?.round;
+  if (round && (has(round.segment) || segments(round.bisect))) return true;
+  if (Array.isArray(state?.stack) && state.stack.some((link) => has(link?.prs))) return true;
   const f = state?.inFlight;
   if (!f) return false;
-  const has = (list) => Array.isArray(list) && list.some((p) => p?.n === n);
   if (has(f.prs)) return true;
-  if (Array.isArray(f.bisect?.segments) && f.bisect.segments.some((seg) => has(seg))) return true;
+  if (segments(f.bisect)) return true;
   return has(f.pendingRed?.prs);
 }
 
-/** Why this head is still parked, if it cannot use its one retry. */
+/**
+ * state.parked reason of a PR the landing protected check refused (tick refuseProtectedAtLanding):
+ * such a park waits for protectedApprovalLabel on the PR's head, not for the base (parkedReason).
+ */
+export const PROTECTED_LANDING_PARK_REASON = "protected-surface-at-landing";
+
+/**
+ * Why this head is still parked, if it cannot use its one retry. A park with
+ * PROTECTED_LANDING_PARK_REASON has no retry: it holds until protectedApprovalLabel is valid on
+ * this head (approvalFor "protected"). A new head clears every park.
+ */
 export function parkedReason(pr, ctx) {
   const entry = ctx.state?.parked?.[String(pr.number)];
   if (!entry || entry.head !== pr.headSha) return null;
+  if (entry.reason === PROTECTED_LANDING_PARK_REASON) {
+    // Refused at landing for a protected surface GitHub's file list did not show: a re-batch
+    // without the approval would only be refused again after an innocent batch's CI. It stays
+    // out, whatever the base and the retry, until protectedApprovalLabel is valid on this head.
+    const label = ctx.config.protectedApprovalLabel;
+    const approved = hasLabel(pr.labels, label) && approvalFor(pr, ctx, "protected").valid;
+    if (approved) return null;
+    return {
+      code: "parked",
+      detail: `protected surface at landing: waits for ${label} on head ${head12(pr.headSha)}`,
+    };
+  }
   if (entry.retried) return { code: "parked", detail: "until the head changes" };
   if (ctx.baseSha && ctx.baseSha !== entry.baseSha) return null;
   return { code: "parked", detail: `${entry.reason}; will retry once when the base moves` };
 }
 
 /**
+ * The paths the protected-surface rule judges for `pr`, whether that list is whole, and why not.
+ * With config.protectedSurfaceFromBase: the landing files (pr.landingFiles, what merging the head
+ * into the current base tip changes, so a stacked PR no longer carries the paths of a PR below it
+ * that already landed); without them (GitHub cut the diff short) the surface is incomplete and the
+ * protected label is required: the PR's own file list is no fallback, a stacked PR that undoes a
+ * landed change of the PR below does not list that file. Without the option: the PR's own file
+ * list, whole unless pr.filesComplete is false (today's rule).
+ * @param {PrSnapshot} pr
+ * @param {QueueConfig} config
+ * @returns {{files: string[], complete: boolean, why: string|null}}
+ */
+export function protectedSurfaceFiles(pr, config) {
+  if (config?.protectedSurfaceFromBase === true) {
+    if (Array.isArray(pr.landingFiles))
+      return { files: pr.landingFiles, complete: true, why: null };
+    return {
+      files: pr.files ?? [],
+      complete: false,
+      why: "diff from the base tip incomplete: GitHub did not list every file",
+    };
+  }
+  const complete = pr.filesComplete !== false;
+  return {
+    files: pr.files ?? [],
+    complete,
+    why: complete ? null : "file list incomplete: GitHub did not list every file",
+  };
+}
+
+/**
+ * The landing-time protected check (config.landingProtectedCheck, tick landOrWouldLand): `paths`
+ * are what the PR's merge commit changes in the candidate about to land (land.landingChangedPaths),
+ * `pr` its snapshot read right before landing (revalidate: open, at the tested head). Null when no
+ * path is protected or when `protectedApprovalLabel` is on the PR with a valid protected approval
+ * on its current head (approvalFor "protected", the same binding evaluateEligibility applies);
+ * otherwise the protected paths, the config globs they match and why the approval does not hold.
+ * Never performs I/O.
+ * @param {PrSnapshot} pr
+ * @param {string[]} paths
+ * @param {{config: QueueConfig, now: string}} ctx
+ * @returns {{paths: string[], globs: string[], why: string}|null}
+ */
+export function protectedAtLanding(pr, paths, ctx) {
+  const { config } = ctx;
+  const hits = (paths ?? []).filter((p) => isProtectedFile(p, config.protectedPaths));
+  if (!hits.length) return null;
+  const hasProtected = hasLabel(pr.labels, config.protectedApprovalLabel);
+  const approval = hasProtected ? approvalFor(pr, ctx, "protected") : null;
+  if (approval?.valid) return null;
+  return {
+    paths: hits,
+    globs: config.protectedPaths.filter((g) => hits.some((p) => isProtectedFile(p, [g]))),
+    why: hasProtected ? (approval.detail ?? approval.reason) : "label absent",
+  };
+}
+
+/**
+ * The conflict rule of evaluateEligibility, or null when the PR is not conflicting:
+ *  - GitHub reports no conflict (mergeable true or not computed yet, mergeable_state not dirty):
+ *    null;
+ *  - it does, and the tick's own merge of the base tip and the head (pr.localMerge, set only
+ *    with config.localConflictCheck) is clean: null. GitHub's mergeability is computed against
+ *    one merge base, and a head with several (a criss-cross of merge trains that merged the
+ *    tip and one another) reads as dirty while git merges it cleanly;
+ *  - the local check could not run (pr.localMerge "error"): "conflict-unconfirmed", no action
+ *    (the label stays, the PR waits for the next tick's check);
+ *  - otherwise (confirmed, or not checked): "conflicting", and the PR leaves the queue
+ *    (dequeue: comment + label removal), as before localConflictCheck existed.
+ * @param {PrSnapshot} pr
+ * @returns {{code: "conflicting"|"conflict-unconfirmed", detail: string, dequeue: boolean}|null}
+ */
+export function conflictReason(pr) {
+  if (pr.mergeable !== false && pr.mergeableState !== "dirty") return null;
+  if (pr.localMerge === "clean") return null;
+  if (pr.localMerge === "error") {
+    return {
+      code: "conflict-unconfirmed",
+      detail: `GitHub reports a conflict with ${pr.baseRef}; the local merge check did not run`,
+      dequeue: false,
+    };
+  }
+  return { code: "conflicting", detail: `PR conflicts with ${pr.baseRef}`, dequeue: true };
+}
+
+/**
  * All §3.3 rules. Never performs I/O; returns the side effects as `actions`:
  *  - label by a non-approver → comment once (key "not-approver"), label kept, ineligible;
  *  - head changed after the label → comment + removeLabel;
- *  - conflicting (mergeable === false) → comment + removeLabel;
+ *  - conflicting (mergeable === false, conflictReason) → comment + removeLabel; a conflict whose
+ *    local check could not run (conflict-unconfirmed) → ineligible, no action;
  *  - approval/protected approval missing on the current head → comment once (key includes head12);
  *  - a gate of config.prChecksRequired not green on the head (pr.prChecks) → pr-checks-not-green,
  *    no action at all (label kept, no comment): the PR waits until its gates turn green. Only
@@ -497,9 +779,10 @@ export function evaluateEligibility(pr, ctx) {
   /** @type {Action[]} */
   const actions = [];
   const reason = (code, detail) => reasons.push({ code, detail });
-  const manifestIncomplete = pr.filesComplete === false;
+  const judged = protectedSurfaceFiles(pr, config);
+  const manifestIncomplete = !judged.complete;
   const protectedSurface =
-    manifestIncomplete || (pr.files ?? []).some((f) => isProtectedFile(f, config.protectedPaths));
+    manifestIncomplete || judged.files.some((f) => isProtectedFile(f, config.protectedPaths));
   /** @type {Approval} */
   let approval = { valid: false, actor: null, labeledAt: null, reason: "no-label" };
 
@@ -591,14 +874,14 @@ export function evaluateEligibility(pr, ctx) {
   if (protectedSurface && labeled) {
     // File paths are chosen by the PR author (markdown/mention/marker injection): report only
     // the count and the matching globs, which come from the trusted config.
-    const count = (pr.files ?? []).filter((f) => isProtectedFile(f, config.protectedPaths)).length;
+    const count = judged.files.filter((f) => isProtectedFile(f, config.protectedPaths)).length;
     const globs = config.protectedPaths.filter((g) =>
-      (pr.files ?? []).some((f) => isProtectedFile(f, [g]))
+      judged.files.some((f) => isProtectedFile(f, [g]))
     );
     const parts = count
       ? [`${count} file(s) matching ${globs.map((g) => `\`${g}\``).join(", ")}`]
       : [];
-    if (manifestIncomplete) parts.push("file list incomplete: GitHub did not list every file");
+    if (manifestIncomplete) parts.push(judged.why);
     const surface = parts.join("; ");
     const hasProtected = hasLabel(pr.labels, config.protectedApprovalLabel);
     const prot = hasProtected ? approvalFor(pr, ctx, "protected") : null;
@@ -624,8 +907,9 @@ export function evaluateEligibility(pr, ctx) {
     }
   }
 
-  if (pr.mergeable === false || pr.mergeableState === "dirty") {
-    reason("conflicting", `PR conflicts with ${pr.baseRef}`);
+  const conflict = conflictReason(pr);
+  if (conflict) reason(conflict.code, conflict.detail);
+  if (conflict?.dequeue) {
     comment(
       `conflict:${h12}`,
       `This PR conflicts with \`${pr.baseRef}\`, so it was removed from omni-queue. Resolve the ` +
@@ -637,11 +921,151 @@ export function evaluateEligibility(pr, ctx) {
   const gatesNotGreen = prGatesReason(pr, ctx);
   if (gatesNotGreen) reason(gatesNotGreen.code, gatesNotGreen.detail);
 
+  const preflight = preflightReasonOrNone(pr, ctx, approval);
+  if (preflight) {
+    reason(preflight.code, preflight.detail);
+    preflight.actions.forEach(act);
+  }
+
   if (config.mode === "shadow" && ctx.state?.shadow?.processed?.[String(n)] === pr.headSha) {
     reason("shadow-processed", `head ${h12} already processed in shadow mode`);
   }
 
   return { eligible: reasons.length === 0, reasons, actions, approval, protectedSurface };
+}
+
+/**
+ * Who can act on a labeled PR that is not eligible (waitsOn): an approver (config.approvers: a
+ * label only they can apply, or a freeze only they lift) or the PR's author.
+ */
+export const WAIT_ACTORS = Object.freeze(["approver", "author"]);
+
+/**
+ * Reason codes whose way out is always the same actor's, or nobody's (null: the reason settles by
+ * itself); the other codes are read in waitsOn.
+ */
+const REASON_ACTOR = Object.freeze({
+  draft: "author",
+  "base-mismatch": "author",
+  "blocked-label": "author",
+  conflicting: "author",
+  "base-frozen": "approver",
+  "label-not-by-approver": "approver",
+  "head-changed-after-label": "approver",
+  "preflight-pending": null,
+  "preflight-red": "author",
+});
+
+/**
+ * Reason codes that wait for a label only an approver can apply while the PR stays in the queue:
+ * the ones the dashboard's approver-wait notice counts (WaitsOn.approverCodes). Not "base-frozen"
+ * (the freeze is the approvers' own act) nor "head-changed-after-label" (live mode removes the
+ * queue label in the same tick).
+ */
+const APPROVER_WAIT_CODES = Object.freeze(["label-not-by-approver", "protected-approval-missing"]);
+
+/**
+ * @typedef {object} WaitsOn  Who a labeled PR that is not eligible waits on, and since when.
+ * @property {("approver"|"author")[]} who  who must act before the PR can be batched, in the
+ *                                    order of WAIT_ACTORS; [] = nobody: every reason settles by
+ *                                    itself (a gate still running, an approval being recorded, a
+ *                                    candidate in flight, a quarantine waiting for the base)
+ * @property {string|null} since      ISO: when the wait began: the time the PR was quarantined
+ *                                    when it is parked, else the queue label's (the approval is
+ *                                    bound to the head, so that label is always the current
+ *                                    head's); null when the timeline shows no such event
+ * @property {string[]} approverCodes the reasons (APPROVER_WAIT_CODES) that have held the PR
+ *                                    since `since` and that an approver's label alone ends
+ *                                    (approverWaitCodes); [] otherwise. The dashboard's
+ *                                    approver-wait notice counts a PR by them
+ */
+
+/**
+ * The actor of one reason of `pr`, or null when it settles by itself:
+ *  - protected-approval-missing: an approver, unless `protectedApprovalLabel` is on the PR and
+ *    approve.mjs may still be recording it (approvalFor "approval-missing": the same case
+ *    evaluateEligibility stays silent about);
+ *  - pr-checks-not-green: the author when a gate of config.prChecksRequired failed on the head;
+ *    nobody while it is only pending or has not reported yet;
+ *  - parked: an approver when the landing protected check parked it (it waits for
+ *    protectedApprovalLabel on its head); otherwise the author once the head had its one retry
+ *    (it stays out until the head changes), nobody before that (the retry comes when the base
+ *    moves);
+ *  - the codes of REASON_ACTOR; anything else (approval-missing, in-flight, shadow-processed, a
+ *    code this version does not know): nobody.
+ */
+function reasonActor(code, pr, ctx) {
+  const { config } = ctx;
+  if (code === "protected-approval-missing") {
+    const recording =
+      hasLabel(pr.labels, config.protectedApprovalLabel) &&
+      approvalFor(pr, ctx, "protected").reason === "approval-missing";
+    return recording ? null : "approver";
+  }
+  if (code === "pr-checks-not-green") {
+    const failed = (config.prChecksRequired ?? []).some(
+      (name) => pr.prChecks?.[name] === "failure"
+    );
+    return failed ? "author" : null;
+  }
+  if (code === "parked") {
+    const entry = ctx.state?.parked?.[String(pr.number)];
+    if (entry?.reason === PROTECTED_LANDING_PARK_REASON) return "approver";
+    return entry?.retried ? "author" : null;
+  }
+  return REASON_ACTOR[code] ?? null;
+}
+
+/**
+ * WaitsOn.approverCodes of `pr`: its reasons of APPROVER_WAIT_CODES whose actor is an approver
+ * (`actors`: reasonActor per code), or [] when the approver's label alone would not let the PR
+ * in, or when nothing says the need is as old as the queue label:
+ *  - the author must act too (`who`: a draft, a blocking label, a failed gate, a conflict, a
+ *    quarantine past its retry);
+ *  - its base is frozen, it is in flight, it is in quarantine (its time is the quarantine's), or
+ *    this verdict asks for its queue label to go;
+ *  - "approval-missing": the head has no approval of the queue label yet. That is a status still
+ *    being written or a head pushed after the label (the two look the same for up to
+ *    APPROVAL_STATUS_SKEW_SECONDS), and a pushed head may need protected-approved since minutes
+ *    ago, not since the label. With the approval recorded, the head is the labeled one;
+ *  - protected-approval-missing only because GitHub cut the file list short (no listed file is
+ *    protected): one tick may see the truncation and the next may not.
+ */
+function approverWaitCodes(pr, verdict, ctx, codes, actors, who) {
+  const has = (code) => codes.includes(code);
+  const leaving = (verdict.actions ?? []).some((a) => a?.type === "removeLabel");
+  const blocked = ["base-frozen", "in-flight", "parked", "approval-missing"].some(has);
+  if (leaving || blocked || who.includes("author")) return [];
+  const judged = protectedSurfaceFiles(pr, ctx.config);
+  const listedProtected = judged.files.some((f) => isProtectedFile(f, ctx.config.protectedPaths));
+  const truncatedOnly = !judged.complete && !listedProtected;
+  return APPROVER_WAIT_CODES.filter(
+    (code) =>
+      actors.get(code) === "approver" && !(truncatedOnly && code === "protected-approval-missing")
+  );
+}
+
+/**
+ * Who the labeled PR `pr` waits on, from what this tick already read (its snapshot, its verdict
+ * and the state): no I/O. Null for an eligible PR and for a verdict without reasons. It only
+ * informs (the dashboard's queue table and approver-wait notice): no rule of
+ * evaluateEligibility reads it.
+ * @param {PrSnapshot} pr
+ * @param {Eligibility} verdict  evaluateEligibility(pr, ctx)
+ * @param {EligibilityContext} ctx
+ * @returns {WaitsOn|null}
+ */
+export function waitsOn(pr, verdict, ctx) {
+  const codes = [...new Set((verdict?.reasons ?? []).map((r) => r?.code))];
+  if (verdict?.eligible || !codes.length) return null;
+  const actors = new Map(codes.map((code) => [code, reasonActor(code, pr, ctx)]));
+  const parked = codes.includes("parked") ? ctx.state?.parked?.[String(pr.number)] : null;
+  const who = WAIT_ACTORS.filter((actor) => codes.some((code) => actors.get(code) === actor));
+  return {
+    who,
+    since: parked?.at ?? verdict.approval?.labeledAt ?? null,
+    approverCodes: approverWaitCodes(pr, verdict, ctx, codes, actors, who),
+  };
 }
 
 /**
@@ -716,8 +1140,8 @@ const GREEN_RANK = { success: 0, pending: 1, failure: 2 };
  * null/pending, then "failure" (FIFO inside each group). The batch size is ctx.batchSize (the
  * adaptive window, currentBatchWindow) or config.batch.maxSize when the context has none: it
  * takes at most that many, and waits (waiting=true, batch=[]) while fewer than that many are
- * eligible AND the oldest approval is younger than batch.maxWaitMinutes; never returns fewer than
- * batch.minSize.
+ * eligible AND the oldest approval is younger than batch.maxWaitMinutes (unless ctx.noWait: a link
+ * of a stacked chain takes them at once); never returns fewer than batch.minSize.
  * @param {{pr: PrSnapshot, eligibility: Eligibility}[]} candidates   eligible ones only
  * @param {EligibilityContext} ctx
  * @returns {{batch: PrRef[], waiting: boolean, reason: string}}
@@ -749,7 +1173,7 @@ export function selectBatch(candidates, ctx) {
       reason: `${pool.length} eligible PR(s), below batch.minSize ${minSize}`,
     };
   }
-  if (pool.length < size) {
+  if (pool.length < size && !ctx.noWait) {
     const oldestMs = toMs(fifo[0].eligibility.approval.labeledAt);
     const nowMs = toMs(ctx.now);
     const waitedMinutes = nowMs === null ? Infinity : (nowMs - oldestMs) / 60000;

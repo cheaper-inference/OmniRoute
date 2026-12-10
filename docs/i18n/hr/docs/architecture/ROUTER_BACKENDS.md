@@ -4,11 +4,9 @@
 
 ---
 
-> **Status:** Prihvaćeno · **Kontekst:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Ugovor:** `domain/routing/routerBackends.ts`
-> (tipizirani registar — kod stiže s [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Status:** Prihvaćeno ·** Kontekst:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Ugovor:** `domain/routing/routerBackends.ts` (tipkani — kod registra dolazi sa [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-Ovaj ADR precizno definira međusobni odnos između mehanizama `ts` (izvorni), `bifrost`, `cliproxy`, `9router` i mehanizama kompatibilnih s VibeProxyjem kako bi suradnici prestali poistovjećivati dvije arhitektonski različite stvari. Dokumentira tipizirani registar uveden radom na registru pozadinskih sustava usmjerivača kao jedini izvor istine za taj model.
+Ovaj ADR utvrđuje kako se `ts` (izvorni), `bifrost`, `cliproxy`, `9router` i VibeProxy-kompatibilni motori međusobno povezuju, tako da suradnici prestaju miješati dvije stvari koje su arhitektonski različite. On dokumentira tipizirani registar koji je uveo rad usmjerivača-pozadine-registra kao jedini izvor istine za taj model.
 
 ## Ključna razlika — dvije ortogonalne osi
 
@@ -27,88 +25,58 @@ Pogreška koju treba izbjeći: tretiranje „ugrađene usluge” i „pozadinsko
 
 ## Registar — jedini izvor istine
 
-Ugovor `domain/routing/routerBackends.ts` (kod stiže s
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) deklarira svaki mehanizam samo jednom, zajedno s njegovim životnim ciklusom, mogućnostima, identitetom usluge, zadanim priključkom, konfiguracijom provjere stanja i podrškom za telemetriju. Potrošači dohvaćaju mehanizme putem `getRouterBackend(id)`, `listRouterBackends()` i `listRouterBackendsByCapability(cap)` umjesto da za svaki popratni proces uvode posebne slučajeve.
+Ugovor `domain/routing/routerBackends.ts` (kod dolazi sa [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) jednom objavljuje svaki motor, sa svojim životnim ciklusom, mogućnostima, identitetom usluge, zadanim priključkom, konfiguracijom zdravlja i podrškom za telemetriju. Potrošači traže motore putem `getRouterBackend(id)`, `listRouterBackends()` i `listRouterBackendsByCapability(cap)` umjesto posebnog kućišta svake prikolice.
 
-| Pozadinski sustav | Životni ciklus | Usluga (os A) | Pozadinski sustav releja (os B) | Provjera stanja | Zadani priključak |
-| ----------------- | -------------- | ------------- | ------------------------------- | --------------- | ----------------- |
-| `ts`              | `in-process`   | —             | `ts` (izvorni)                  | —               | —                 |
-| `bifrost`         | `external`¹    | —¹            | `bifrost` / `auto`              | `/health`       | —                 |
-| `cliproxy`        | `supervised`   | `cliproxy`    | — (pružatelj)                   | `/v1/models`    | 8317              |
-| `9router`         | `supervised`   | `9router`     | — (pružatelj)                   | `/api/health`   | 20130             |
-| `vibeproxy`       | `external`     | —             | — (prilagodnik pružatelja)      | `/v1/models`    | —                 |
+| Pozadina    | Životni ciklus | Usluga (os A) | Pozadina releja (os B) | Zdravlje      | Zadani priključak |
+| ----------- | -------------- | ------------- | ---------------------- | ------------- | ----------------- |
+| `ts`        | `in-process`   | —             | `ts` (nativni)         | —             | —                 |
+| `bifrost`   | `external`¹    | —¹            | `bifrost` / `auto`     | `/health`     | —                 |
+| `cliproxy`  | `supervised`   | `cliproxy`    | — (davatelj)           | `/v1/models`  | 8317              |
+| `9router`   | `supervised`   | `9router`     | — (davatelj)           | `/api/health` | 20130             |
+| `vibeproxy` | `external`     | —             | — (adapter pružatelja) | `/v1/models`  | —                 |
 
-¹ Promicanje Bifrosta u ugrađenu uslugu s životnim ciklusom `supervised` (koju je moguće instalirati/pokrenuti putem `/api/services/bifrost/`) prati se u
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); dok se ne spoji,
-Bifrost je isključivo `external` (dostupan samo putem `BIFROST_BASE_URL`).
+¹ Bifrostovo unapređenje u `supervised` ugrađenu uslugu (installable/startable od `/api/services/bifrost/`) prati se u [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; dok se ne spoji, Bifrost je `external` -only (dostupan isključivo putem `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) omogućuju pozivateljima filtriranje prema onome što mehanizam doista može učiniti, umjesto tvrdog kodiranja grana za svaki pojedini identifikator.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) dopuštaju pozivateljima da filtriraju prema onome što motor zapravo može učiniti umjesto tvrdog kodiranja grana po ID-u.
 
-## Os A — ugrađene usluge (strana nadziranog procesa)
+## Os A — ugrađene usluge (nadzirana strana procesa)
 
-- **Registar nadziranih procesa:** `src/lib/services/bootstrap.ts` `SERVICES[]`
-  (trenutačno: `9router`, `cliproxy`).
-- **Vlasnik životnog ciklusa:** `src/lib/services/ServiceSupervisor.ts` — `start()` pokreće
-  podređeni proces, čeka prolazak provjere `waitForHealthy()`, preusmjerava stdout/stderr u kružni međuspremnik;
-  `stop()` šalje SIGTERM→SIGKILL; sve je serijalizirano pod zaključavanjem.
-- **Unija stanja** (`src/lib/services/types.ts`):
-  `not_installed | stopped | starting | running | stopping | error`, uz
-  ortogonalni `HealthState = healthy | unhealthy | unknown`.
-- **Zašto zaseban proces (a ne SDK unutar procesa)?** Izolacija procesa omogućuje
-  neovisno upravljanje instalacijom/pokretanjem/zaustavljanjem/zdravljem/zapisnicima za svaki pomoćni proces te omogućuje
-  primjenu zaštite pokretanja preko povratne petlje. Modeliranje prilagodnika unutar procesa budući je zadatak —
-  zastavica mogućnosti `native-hot-path` mjesto je na kojem bi se to izrazilo.
+- **Registar nadziranih procesa:** `src/lib/services/bootstrap.ts` `SERVICES[]` (danas: `9router`, `cliproxy`).
+- **Vlasnik životnog ciklusa:** `src/lib/services/ServiceSupervisor.ts` — `start()` stvara dijete, ulazi na `waitForHealthy()`, dodiruje stdout/stderr u međuspremnik prstena; `stop()` SIGTERM→SIGKILL; sve serijalizirano pod ključem.
+- **Državna zajednica** (`src/lib/services/types.ts`): `not_installed | stopped | starting | running | stopping | error`, plus ortogonalni `HealthState = healthy | unhealthy | unknown`.
+- **Zašto poseban proces (ne in-proc SDK)?** Izolacija procesa ono je što čini install/start/stop/health/logs neovisno kontroliranim po bočnoj prikolici i omogućuje primjenu zaštite povratne petlje. Modeliranje in-proc adaptera je budući rad. — zastavica mogućnosti `native-hot-path` je mjesto gdje bi to bilo izraženo.
 
-### Ugovor ruta životnog ciklusa (`/api/services/<tool>/…`)
+### Ugovor o ruti životnog ciklusa (`/api/services/<tool>/…`)
 
-Statusni kodovi **namjerno ovise o stanju/glagolu/putanji** — to je ugovor, a ne
-nedosljednost:
+Statusni kodovi su**state/verb/path-specific prema dizajnu** — ovo je ugovor, a ne nedosljednost:
 
-| Poziv                           | Uvjet                                               | Status                                  |
-| ------------------------------- | --------------------------------------------------- | --------------------------------------- |
-| `POST .../start`                | usluga je `not_installed`                           | **409** (preduvjet)                     |
-| `POST .../stop`                 | već zaustavljena                                    | **200** (idempotentna prazna operacija) |
-| `GET .../status`                | U redu                                              | **200** (`live ?? row ?? "unknown"`)    |
-| `POST .../start`                | neuspješno pokretanje procesa                       | **503** (prolazna pogreška)             |
-| `GET .../status`, `.../stop`    | neuhvaćena pogreška                                 | **500**                                 |
-| `GET /api/services/<x>/logs`    | nepoznat alat `<x>`                                 | **404** `Service '<x>' not found`       |
-| `GET .../status?reveal=key`     | nedostaje `X-Reveal-Confirm: yes`                   | **403** (samo 9router)                  |
-| **bilo koji** `/api/services/*` | pozivatelj nije na povratnoj petlji/privatnom LAN-u | **403 LOCAL_ONLY**                      |
+| Poziv                           | Stanje                             | Status                               |
+| ------------------------------- | ---------------------------------- | ------------------------------------ |
+| `POST .../start`                | usluga `not_installed`             | **409** (preduvjet)                  |
+| `POST .../stop`                 | već zaustavljeno                   | **200** (idempotent no-op)           |
+| `GET .../status`                | OK                                 | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`                | spawn neuspjeh                     | **503** (prolazno)                   |
+| `GET .../status`, `.../stop`    | neuhvaćena pogreška                | **500**                              |
+| `GET /api/services/<x>/logs`    | nepoznati alat `<x>`               | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`     | nedostaje `X-Reveal-Confirm: yes`  | **403** (samo 9router)               |
+| **bilo koji** `/api/services/*` | pozivatelj ne loopback/private-LAN | **403 LOCAL_ONLY**                   |
 
-Sva tijela pogrešaka oblikuje `createErrorResponse()` →
-`{ error: { message, type }, requestId }`, pri čemu se `type` izvodi iz statusa
-(`500→server_error`, `404→not_found`, `409→conflict`, inače `invalid_request`) i predstavlja
-strojno obradivi razlikovni element. Poruke su unaprijed pročišćene
-(`sanitizeErrorMessage()`, Strogo pravilo br. 12).
+Sva tijela pogreške oblikovana su pomoću `createErrorResponse()` → `{ error: { message, type }, requestId }`, gdje je `type` izvedeno iz statusa (`500→server_error`, `404→not_found`, `409→conflict`, inače `invalid_request`) i diskriminator koji može pokrenuti stroj. Poruke su unaprijed dezinficirane (`sanitizeErrorMessage()`, Hard Rule #12).
 
-**Zaštita povratne petlje** najčešći je izvor odgovora `403`: `/api/services/` nalazi se u
-`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`), a
-`src/server/authz/policies/management.ts` odbija svakog pozivatelja koji nije na povratnoj petlji / privatnom LAN-u
-**prije autentikacije**, jer te rute pokreću podređene procese (Stroga pravila 15
-i 17). Pristup putem javnog tunela namjerno rezultira statusom `403`.
+**Zaštitna petlja** je najčešći izvor `403`: `/api/services/` je u `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) i `src/server/authz/policies/management.ts` odbija bilo koji pozivatelj bez povratne petlje / koji nije privatni LAN** prije autent** , jer te rute rađaju podređene procese (tvrda pravila 15 i 17). Doći do njih kroz javni tunel je `403` po dizajnu.
 
-## Os B — pozadinski sustav usmjeravanja releja (strana otpreme)
+## Pozadina za usmjeravanje releja osi B — (strana otpreme)
 
-Samo putanja relejnog proxyja `/api/v1/relay/chat/completions` odabire pozadinski sustav
-otpreme; glavna površina `/api/v1/chat/completions` nikada ne koristi
-`routingBackend.ts`.
+Samo proxy staza releja `/api/v1/relay/chat/completions` odabire pozadinu slanja; glavna `/api/v1/chat/completions` površina nikada ne konzultira `routingBackend.ts`.
 
-- **Odabir** (`resolveRelayRoutingBackend`): jedna globalna sklopka okruženja —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Ako nije postavljena, vrijednost je `auto` kada je Bifrost konfiguriran i omogućen, a inače `ts`.
+- **Izbor** (`resolveRelayRoutingBackend`): jedan globalni env prekidač — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ako nije postavljeno, `auto` kada je Bifrost konfiguriran + omogućen, inače `ts`.
 - **Ponašanje:**
-  - `bifrost` (prisilno): neuspjeh Bifrosta → konačni `502`, bez pričuvnog rješenja.
-  - `auto`: pokušava Bifrost, a u slučaju neuspjeha/razdoblja hlađenja neprimjetno prelazi na nativni sustav.
-  - `ts` / nakon prijelaza na pričuvno rješenje: nativni cjevovod prevoditelja/izvršitelja `open-sse`.
-- **Razdoblje hlađenja:** razdoblje hlađenja nakon neuspjeha za svaki `baseUrl` u `bifrostCooldown.ts`.
+  - `bifrost` (prisilno): Bifrost neuspjeh → hard `502`, nema povratka.
+  - `auto`: probaj Bifrost, na failure/cooldown tiho pada na native.
+  - `ts` / post-fallback: izvorni `open-sse` translator/executor cjevovod.
+- **Hlađenje:** per-`baseUrl` neuspjeh hlađenje u `bifrostCooldown.ts`.
 
-Odabir je **trenutačno sve-ili-ništa na razini releja** — u izdanju `release/v3.8.43`
-ne postoji promjena mehanizma po pružatelju ni po zahtjevu. Kontrola po zahtjevu dodaje se
-u sklopu rada na manifestu pomoćnog procesa
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-što omogućuje da `auto` kroz Bifrost usmjerava samo pružatelje koji ispunjavaju uvjete manifesta.
+Odabir je** sve ili ništa na razini štafete danas** — ne postoji zamjena motora po pružatelju ili zahtjevu na `release/v3.8.43`. Vrata po zahtjevu dodaju se radom manifesta sidecar-a ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), koji dopušta `auto` da usmjerava samo pružatelje koji ispunjavaju uvjete za manifest kroz Bifrost.
 
 ## Integracija nadzorne ploče
 

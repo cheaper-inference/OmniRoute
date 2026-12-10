@@ -231,6 +231,9 @@ src/
 API routes follow `Route → CORS → Zod validation → optional auth → policy → handler`; see
 [ARCHITECTURE.md](ARCHITECTURE.md) and [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+The Radar screens are visible by default. Feed sync starts after consent from the
+Radar or Free Tiers screen. See [Radar activation](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### `src/lib/` — server libraries
 
 Roughly 90 subfolders plus about 90 top-level modules. Main groups:
@@ -468,12 +471,13 @@ Frequently used entry points:
 | Script                                                              | Purpose                                                                                              |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` runner                                                                   |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js standalone build)                                                           |
+| `build/build-next-isolated.mjs`                                     | Builds Next.js after the native dependency check in `npm run build` and `npm run build:fast`         |
+| `build/colocate-standalone.mjs`                                     | Bundles standalone workers after Next.js succeeds in `npm run build`                                 |
 | `build/prepublish.ts`                                               | `npm run build:cli`: assembles the npm `dist/`                                                       |
 | `build/postinstall.mjs`                                             | npm `postinstall` hook                                                                               |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                         |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regenerates PROVIDER_REFERENCE.md)                                 |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (generates `src/app/docs/lib/openapi.generated.ts`)                                  |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (generates `src/app/docs/lib/openapi.generated.ts`)                             |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (docs mirrors)                                                                    |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                            |
 | `release/aggregate-changelog.mjs`                                   | Folds `changelog.d/` fragments into `CHANGELOG.md`                                                   |
@@ -502,7 +506,6 @@ Gate inventory and policies: [QUALITY_GATES.md](QUALITY_GATES.md).
 | `quality/eslint-suppressions.json`       | Frozen ESLint suppressions applied by `npm run lint`                                                            |
 | `quality/gate-manifest.json`             | Gate manifest checked by `scripts/quality/gate-manifest.mjs`                                                    |
 | `quality/vitest-exclusions.json`         | Quarantine inventory for `vitest.quarantine.config.ts`                                                          |
-| `quality/skill-templates/`               | Canonical SKILL.md templates checked by `scripts/quality/check-skill-contract.mjs`                              |
 | `quality/release-acceptance.schema.json` | Release-acceptance evidence schema — see [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)           |
 | `release/`                               | Changelog reconciliations and the wreq-js native manifest, license inventory and notices                        |
 

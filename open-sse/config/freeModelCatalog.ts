@@ -184,9 +184,10 @@ interface FreeRegimeTraits {
    * says no credential exists at all, so no request against it can be billed.
    *
    * This is NOT "this provider needs no API key". `providerCredentialRequirement.ts`
-   * answers that other question and documents (`:1-16`) the cost of confusing the
-   * two: blackbox, friendliai, iflytek and sparkdesk are catalogued `keyless` yet
-   * answer 401 without a credential. Keep the two questions apart.
+   * answers that other question and documents the cost of confusing the two:
+   * on 2026-07-20, iflytek and sparkdesk answered 401 without a credential
+   * while catalogued `keyless`. On 2026-12-04 they moved to `recurring-uncapped`
+   * because Spark Lite requires APIPassword. Keep the two questions apart.
    */
   allowsNoAuthShortcut: boolean;
 }
@@ -276,18 +277,36 @@ export const FREE_TIER_BOOSTS: Record<
     gate?: "deposit" | "telegram" | "discord" | "phone";
   }
 > = {
+  // evidence: https://openrouter.ai/docs/api_reference/limits.md (2026-11-27) — "| At least 10 | 20 | 1000 |".
   "openrouter-free": {
     provider: "openrouter",
     boostMonthlyTokens: 24_000_000,
-    note: "A one-time $10 lifetime top-up raises the free pool from 50 to 1000 requests/day (~24M tokens/month).",
+    gate: "deposit",
+    note: "After $10 in lifetime credit purchases, the documented higher tier raises the free pool from 50 to 1,000 requests per day (~24M tokens/month).",
   },
-  // evidence: public-page https://xkiro.com (2026-11-23) — "500K free-model tokens a day (1M after
+  // evidence: public-page https://docs.dgrid.ai/ai-gateway/free-models-router.md (2026-11-27)
+  // Qualifying top-ups of at least $5 raise the total to 1,000 requests/day × 800 × 30.
+  dgrid: {
+    provider: "dgrid",
+    boostMonthlyTokens: 24_000_000,
+    gate: "deposit",
+    note: "At least $5 in qualifying top-ups raises the allowance from 100 to 1,000 requests per day.",
+  },
+  // evidence: public-page https://xkiro.com/ (2026-11-27) — "500K free-model tokens a day (1M after
   // Telegram verification)" ⇒ +500K/day × 30 = +15M. A social gate: never in the real figure.
   "xkiro-free": {
     provider: "xkiro",
     boostMonthlyTokens: 15_000_000,
     gate: "telegram",
-    note: "Verifying the account on Telegram raises the free allowance from 500K to 1M tokens/day (+15M tokens/month; xkiro.com, 2026-11-23).",
+    note: "Verifying the account on Telegram raises the free allowance from 500K to 1M tokens/day (+15M tokens/month; xkiro.com, 2026-11-27).",
+  },
+  // evidence: public-page https://septorlabs.com/pricing.md (2026-11-27)
+  // "First **$10 purchased** (PAYG) raises free-model requests to **200/day**, even at $0 balance."
+  "septor-free": {
+    provider: "septor",
+    boostMonthlyTokens: 4_800_000,
+    gate: "deposit",
+    note: "A first $10 credit purchase raises the free-model allowance to 200 requests a day, even after the purchased balance runs out.",
   },
 };
 
@@ -312,6 +331,17 @@ function dedupedSum(
   }
   for (const v of poolMax.values()) loose += v;
   return loose;
+}
+
+/** Ungated recurring pools among the models already selected for aggregation. */
+export function getLiveFreePools(models: readonly FreeModelBudget[]): Set<string> {
+  const pools = new Set<string>();
+  for (const m of models) {
+    if (m.poolKey && STEADY_MONTHLY.has(m.freeType) && !isCountingGated(m) && !isSocialGated(m)) {
+      pools.add(m.poolKey);
+    }
+  }
+  return pools;
 }
 
 export function computeFreeModelTotals(
@@ -366,12 +396,7 @@ export function computeFreeModelTotals(
   const steadyWithRecurringCreditsTokens = steadyRecurringTokens + recurringCredits;
   const firstMonthRealisticTokens = steadyWithRecurringCreditsTokens + oneTimeCredits;
 
-  // Live pools: a recurring pool anyone can open without a gate. Boosts attach to them.
-  const livePools = new Set(
-    models
-      .filter((m) => STEADY_MONTHLY.has(m.freeType) && m.poolKey && !isOut(m))
-      .map((m) => m.poolKey)
-  );
+  const livePools = getLiveFreePools(models);
   const poolCount = livePools.size;
 
   // Deposit-unlock boost: sum the deposit boosts whose pool still has a live recurring model
@@ -452,6 +477,7 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   nara: "tokens",
   groq: "tokens",
   navy: "tokens",
+  llm7: "tokens",
   "cloudflare-ai": "neurons",
   "api-airforce": "requests",
   sambanova: "requests",
@@ -465,6 +491,39 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   huggingchat: "credits",
   huggingface: "credits",
   kiro: "credits",
+  "zylo-api": "tokens",
+  requesty: "requests",
+  routeway: "requests",
+  gitlawb: "requests",
+  onomeo: "requests",
+  dgrid: "requests",
+  "naga-ac": "requests",
+  "meganova-ai": "requests",
+  "free-ai": "requests",
+  aion: "tokens",
+  kenari: "requests",
+  scaleway: "tokens",
+  byteplus: "tokens",
+  alibaba: "tokens",
+  "alibaba-cn": "tokens",
+  logfare: "requests",
+  gigachat: "tokens",
+  kiosapi: "requests",
+  plugsky: "tokens",
+  septor: "requests",
+  meldport: "tokens",
+  lucidity: "requests",
+  synap: "tokens",
+  "bee-heossi": "tokens",
+  miapi: "requests",
+  hanzo: "requests",
+  inferbase: "requests",
+  jamaibase: "tokens",
+  dahl: "tokens",
+  gonkarouter: "tokens",
+  regolo: "tokens",
+  dreamprompting: "tokens",
+  rewind: "tokens",
 };
 
 /** Per-pool override of `FREE_QUOTA_UNIT`, for a pool published in a different unit. */
@@ -512,22 +571,78 @@ function isLiveRecurringQuotaRow(m: FreeModelBudget & { enabled?: boolean }): bo
   );
 }
 
-/** True for a retirement date inside the 12 calendar months that end at `asOf` (UTC). */
-function retiredWindow(asOf: Date): (retiredAt: string) => boolean {
-  const upper = isoDate(asOf);
+/** Exclusive lower bound for the 12-month ended-offer window (UTC). */
+function retiredCutoff(asOf: Date): string {
   const floorDate = new Date(asOf.getTime());
   floorDate.setUTCFullYear(floorDate.getUTCFullYear() - 1);
-  const lower = isoDate(floorDate);
-  return (retiredAt) => retiredAt > lower && retiredAt <= upper;
+  return isoDate(floorDate);
+}
+
+type PeakQuota = { provider: string; live: number; retired: number };
+
+const pairKey = (row: { provider: string; modelId: string }) =>
+  JSON.stringify([row.provider, row.modelId]);
+
+/**
+ * One entry per provider/model pair: its largest countable live quota and its largest ledger
+ * quota. An ended offer older than the 12-month window drops out unless the pair is live again.
+ */
+function collectPeakQuotas(
+  entries: ReadonlyArray<FreeModelBudget & { enabled?: boolean }>,
+  retired: readonly RetiredFreeRow[],
+  asOf: Date,
+  counts: (row: { provider: string }) => boolean
+): Map<string, PeakQuota> {
+  const quotas = new Map<string, PeakQuota>();
+  for (const m of entries) {
+    if (!isLiveRecurringQuotaRow(m) || !counts(m)) continue;
+    const key = pairKey(m);
+    const live = Math.max(quotas.get(key)?.live ?? 0, m.monthlyTokens);
+    quotas.set(key, { provider: m.provider, live, retired: 0 });
+  }
+  const through = isoDate(asOf);
+  const cutoff = retiredCutoff(asOf);
+  for (const r of retired) {
+    if (r.retiredAt > through || !(r.lastListedMonthlyTokens > 0) || !counts(r)) continue;
+    const key = pairKey(r);
+    const quota = quotas.get(key) ?? { provider: r.provider, live: 0, retired: 0 };
+    if (quota.live === 0 && r.retiredAt <= cutoff) continue;
+    quota.retired = Math.max(quota.retired, r.lastListedMonthlyTokens);
+    quotas.set(key, quota);
+  }
+  return quotas;
+}
+
+/** Each pair counts once, at its larger quota, in the bucket that quota came from. Live wins ties. */
+function splitPeakQuotas(quotas: Map<string, PeakQuota>): {
+  liveTokens: number;
+  retiredTokens: number;
+  byProvider: Map<string, { liveRows: number; retiredRows: number; tokens: number }>;
+} {
+  const byProvider = new Map<string, { liveRows: number; retiredRows: number; tokens: number }>();
+  let liveTokens = 0;
+  let retiredTokens = 0;
+  for (const { provider, live, retired } of quotas.values()) {
+    const fromLedger = retired > live;
+    const tokens = fromLedger ? retired : live;
+    if (fromLedger) retiredTokens += tokens;
+    else liveTokens += tokens;
+    const cur = byProvider.get(provider) ?? { liveRows: 0, retiredRows: 0, tokens: 0 };
+    cur[fromLedger ? "retiredRows" : "liveRows"] += 1;
+    cur.tokens += tokens;
+    byProvider.set(provider, cur);
+  }
+  return { liveTokens, retiredTokens, byProvider };
 }
 
 /**
  * Sums the monthly quota of every live row that grants recurring free access, with or without
  * gates and whatever its ToS verdict, WITHOUT pool dedup — the way catalogs that add every row
  * up count. Rows published in requests, credits or neurons count 0 unless `countNonTokenUnits`;
- * signup credits, boosts and `enabled: false` rows never count. Retired ledger rows count their
- * last listed quota for 12 calendar months after `retiredAt`. Never feeds routing or the real
- * figure; it is printed next to the real figure, labelled.
+ * signup credits, boosts and `enabled: false` rows never count as live. For each provider/model
+ * pair, the larger eligible quota wins and contributes its full amount to its own bucket.
+ * Live wins ties. The ledger preserves the peak of a countable live row. Other ledger rows
+ * count for 12 calendar months after `retiredAt`. Routing and the real figure use live data.
  */
 export function computeRowSumMirror(
   opts: {
@@ -543,28 +658,8 @@ export function computeRowSumMirror(
   const asOf = opts.asOf ?? new Date(`${FREE_CATALOG_CURATED_AT}T00:00:00Z`);
   const counts = unitCounter(opts.countNonTokenUnits === true);
 
-  const byProvider = new Map<string, { liveRows: number; retiredRows: number; tokens: number }>();
-  const bump = (provider: string, field: "liveRows" | "retiredRows", tokens: number) => {
-    const cur = byProvider.get(provider) ?? { liveRows: 0, retiredRows: 0, tokens: 0 };
-    cur[field] += 1;
-    cur.tokens += tokens;
-    byProvider.set(provider, cur);
-  };
-
-  let liveTokens = 0;
-  for (const m of entries) {
-    if (!isLiveRecurringQuotaRow(m) || !counts(m)) continue;
-    liveTokens += m.monthlyTokens;
-    bump(m.provider, "liveRows", m.monthlyTokens);
-  }
-
-  const inWindow = retiredWindow(asOf);
-  let retiredTokens = 0;
-  for (const r of retired) {
-    if (!inWindow(r.retiredAt) || !(r.lastListedMonthlyTokens > 0) || !counts(r)) continue;
-    retiredTokens += r.lastListedMonthlyTokens;
-    bump(r.provider, "retiredRows", r.lastListedMonthlyTokens);
-  }
+  const quotas = collectPeakQuotas(entries, retired, asOf, counts);
+  const { liveTokens, retiredTokens, byProvider } = splitPeakQuotas(quotas);
 
   const totalTokens = liveTokens + retiredTokens;
   return {

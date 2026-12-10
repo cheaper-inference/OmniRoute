@@ -1,0 +1,146 @@
+name: Docker candidate image
+
+# Once the next release becomes the default branch, docker-publish skips pushes to the
+# frozen branch. Build and smoke-test those fixes before tagging the release. Keep the
+# loaded image as a short-lived run artifact when requested, without publishing it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Frozen release branch (e.g. release/v3.8.55) or full commit SHA"
+        type: string
+        required: true
+      bundler:
+        description: "Next.js bundler (published images use webpack)"
+        type: choice
+        options:
+          - webpack
+          - turbopack
+        default: webpack
+      keep_image:
+        description: "Upload the candidate image as a run artifact"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    name: Build and smoke-test the candidate image
+    if: github.repository == 'cheaper-inference/OmniRoute'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    concurrency:
+      group: ${{ github.workflow }}-${{ inputs.ref }}
+      cancel-in-progress: true
+    steps:
+      - name: Validate the candidate ref
+        id: validate
+        env:
+          CANDIDATE_REF: ${{ inputs.ref }}
+        run: |
+          if [[ "$CANDIDATE_REF" =~ ^release/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            printf 'checkout_ref=refs/heads/%s\n' "$CANDIDATE_REF" >> "$GITHUB_OUTPUT"
+          elif [[ "$CANDIDATE_REF" =~ ^[0-9a-f]{40}$ ]]; then
+            printf 'checkout_ref=%s\n' "$CANDIDATE_REF" >> "$GITHUB_OUTPUT"
+          else
+            echo '::error::Expected a release/vX.Y.Z branch or a full lowercase commit SHA.'
+            exit 1
+          fi
+          printf 'ref=%s\n' "$CANDIDATE_REF" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the candidate ref
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ steps.validate.outputs.checkout_ref }}
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Record the candidate commit
+        id: commit
+        run: |
+          sha=$(git rev-parse HEAD)
+          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build and load the candidate image
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          target: runner-base
+          platforms: linux/amd64
+          build-args: |
+            OMNIROUTE_USE_TURBOPACK=${{ inputs.bundler == 'turbopack' && '1' || '0' }}
+            OMNIROUTE_BUILD_MEMORY_MB=12288
+          push: false
+          load: true
+          tags: omniroute-candidate:${{ steps.commit.outputs.sha }}
+          cache-from: type=gha,scope=docker-amd64
+
+      # A frozen branch or older commit may predate the smoke script.
+      - name: Check out the smoke script from the workflow commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: candidate-smoke
+          sparse-checkout: scripts/ci/docker-candidate-smoke.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Smoke-test login and passkeys
+        id: smoke
+        env:
+          IMAGE: omniroute-candidate:${{ steps.commit.outputs.sha }}
+        working-directory: candidate-smoke
+        run: node scripts/ci/docker-candidate-smoke.mjs
+
+      - name: Save the candidate image
+        id: save
+        if: ${{ !cancelled() && inputs.keep_image && steps.build.outcome == 'success' }}
+        env:
+          CANDIDATE_SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -o pipefail
+          archive="$RUNNER_TEMP/omniroute-candidate-$CANDIDATE_SHA.tar.gz"
+          docker save "omniroute-candidate:$CANDIDATE_SHA" | gzip -1 > "$archive"
+          printf 'archive=%s\n' "$archive" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the candidate image
+        id: upload
+        if: ${{ !cancelled() && inputs.keep_image && steps.save.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: omniroute-candidate-${{ steps.commit.outputs.sha }}
+          path: ${{ steps.save.outputs.archive }}
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Summarize the candidate image run
+        if: ${{ !cancelled() }}
+        env:
+          CANDIDATE_REF: ${{ steps.validate.outputs.ref }}
+          CANDIDATE_SHA: ${{ steps.commit.outputs.sha }}
+          BUNDLER: ${{ inputs.bundler }}
+          SMOKE_OUTCOME: ${{ steps.smoke.outcome }}
+          ARTIFACT_OUTCOME: ${{ steps.upload.outcome }}
+        run: |
+          size=unavailable
+          if [ -n "$CANDIDATE_SHA" ] && bytes=$(docker image inspect --format '{{.Size}}' "omniroute-candidate:$CANDIDATE_SHA" 2>/dev/null); then
+            size="$bytes bytes"
+          fi
+          {
+            printf '\n### Docker candidate image\n\n'
+            printf -- '- Ref: %s\n- Resolved SHA: %s\n- Bundler: %s\n- Image size: %s\n- Smoke: %s\n- Artifact: %s\n' \
+              "${CANDIDATE_REF:-invalid}" "${CANDIDATE_SHA:-unavailable}" "$BUNDLER" "$size" "$SMOKE_OUTCOME" "$ARTIFACT_OUTCOME"
+            if [ "$ARTIFACT_OUTCOME" = success ]; then
+              printf '\nDownload and unzip the run artifact, then load the image:\n\n'
+              printf '    gunzip -c omniroute-candidate-%s.tar.gz | docker load\n' "$CANDIDATE_SHA"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

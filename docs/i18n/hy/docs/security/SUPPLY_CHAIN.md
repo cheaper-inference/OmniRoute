@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute-ը հրապարակում է npm + Docker արտեֆակտներ։ Այս դարպասներն ապահովում են ծագումնաբանություն, գույքագրում (SBOM) և CVE սկանավորում, բոլորը՝ OSS, ինտեգրված թողարկման աշխատանքային հոսքերին։ **Խորհրդատվական-առաջնային** դիրքորոշում — դրանք հիմա են զեկուցում, արգելափակողի են վերածվում 1-ին հաջող թողարկումից հետո։
+OmniRoute հրապարակում է npm + Docker արտեֆակտներ: Այս դարպասները ապահովում են ծագում, գույքագրում (SBOM) և CVE սկանավորում, բոլորը OSS, միացված են թողարկման աշխատանքային հոսքերին:** Խորհրդատվական-առաջին** կեցվածքը — նրանք հայտնում են հիմա, նպաստում են արգելափակմանը 1-ին կանաչ թողարկումից հետո:
 
-| Դարպաս                        | Գործիք                                         | Որտեղ                         | Արգելափակո՞ւմ է                    | Ելք                                                               |
-| :---------------------------- | :--------------------------------------------- | :---------------------------- | :--------------------------------- | :---------------------------------------------------------------- |
-| SLSA ծագումնաբանություն (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | միայն հրապարակման ձախողման դեպքում | նշան npmjs / `npm audit signatures`                               |
-| SBOM npm                      | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | միայն ստեղծման ձախողման դեպքում    | Թողարկման ակտիվ + արտեֆակտ                                        |
-| SBOM պատկեր                   | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | խորհրդատվական                      | CycloneDX արտեֆակտ                                                |
-| Trivy CVE (SARIF)             | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | խորհրդատվական                      | SARIF (ԲԱՐՁՐ+ԿՐԻՏԻԿԱԿԱՆ) → Անվտանգության ներդիր                   |
-| Trivy ԿՐԻՏԻԿԱԿԱՆ դարպաս       | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **արգելափակող**                    | `exit-code: '1'` շտկվող ԿՐԻՏԻԿԱԿԱՆ-ի դեպքում                      |
-| osv vulnCount                 | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **արգելափակող**                    | սահմանում է շեմ `metrics.vulnCount`-ի համար (ուղղություն՝ նվազող) |
-| OpenSSF Scorecard             | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | խորհրդատվական                      | SARIF → Անվտանգություն + նշան                                     |
+| Դարպաս                      | Գործիք                                                                                  | Որտեղ                                                  | Արգելափակո՞ւմ:                                 | Արդյունք                                          |
+| --------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------- | ------------------------------------------------- |
+| SLSA ծագում (npm)           | `npm --provenance` (OIDC)                                                               | `npm-publish.yml`                                      | միայն եթե հրապարակումը ձախողվի                 | կրծքանշան npmjs / `npm audit signatures`          |
+| SBOM npm                    | `@cyclonedx/cyclonedx-npm`                                                              | `npm-publish.yml`                                      | միայն եթե սերունդը ձախողվի                     | Թողարկեք ակտիվ + արտեֆակտը                        |
+| SBOM պատկեր                 | `anchore/sbom-action` (syft)                                                            | `docker-publish.yml` (միաձուլվել)                      | խորհրդատվական                                  | CycloneDX artifact                                |
+| SBOM պատկերի ատեստավորում   | BuildKit `docker/build-push-action` միջոցով (`sbom: generator=…`, ամրացված syft սկաներ) | `docker-publish.yml` (կառուցում, բոլոր 4 տարբերակները) | միայն այն դեպքում, եթե շինարարությունը ձախողվի | SPDX SBOM կցված է ռեեստրի պատկերի ինդեքսին        |
+| Ծագման պատկերի ատեստավորում | BuildKit միջոցով `docker/build-push-action` (`provenance: mode=max`)                    | `docker-publish.yml` (կառուցում, բոլոր 4 տարբերակները) | միայն այն դեպքում, եթե շինարարությունը ձախողվի | SLSA ծագումը կցված է ռեեստրի պատկերի ինդեքսին     |
+| Trivy CVE (SARIF)           | `aquasecurity/trivy-action`                                                             | `docker-publish.yml` (միաձուլվել)                      | խորհրդատվական                                  | SARIF (HIGH+CRITICAL) → Անվտանգության ներդիր      |
+| Մանրուկ CRITICAL դարպաս     | `aquasecurity/trivy-action`                                                             | `docker-publish.yml` (միաձուլվել)                      | **արգելափակում**                               | `exit-code: '1'` ամրագրվող CRITICAL վրա           |
+| օսվ vulnCount               | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                          | `ci.yml` (`quality-extended`)                          | **արգելափակում**                               | Ratchets `metrics.vulnCount` (ուղղություն՝ ներքև) |
+| OpenSSF Scorecard           | `ossf/scorecard-action`                                                                 | `scorecard.yml` (cron)                                 | խորհրդատվական                                  | SARIF → Անվտանգության + կրծքանշան                 |
 
-Պատկերի CVE շեմը `docker-publish.yml`-ում օգտագործում է **երկու քայլ**. SARIF քայլը (`HIGH,CRITICAL`, `exit-code: 0`) պահում է ԲԱՐՁՐ+ԿՐԻՏԻԿԱԿԱՆ-ը տեսանելի Անվտանգության ներդիրում՝ առանց արգելափակելու. _ԿՐԻՏԻԿԱԿԱՆ դարպասի_ քայլը (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ձախողում է թողարկումը ԿՐԻՏԻԿԱԿԱՆ CVE-ի դեպքում՝ **առկա շտկումով**։ `ignore-unfixed`-ը կանխում է թողարկման արգելափակումը բազային պատկերի CVE-ի համար՝ առանց վերին հոսքի կարկատանի։
+Թե՛ `audit:deps` և `check:vuln-ratchet` բաց են թողնում այն խորհուրդները, որոնք ընդգրկված են `config/quality/dependency-audit-exceptions.json` ում վերանայված, ժամկետանց գրառումով (միայն dev-ուղիներ, ցուցակված և ոչ կարևոր խորհուրդներ): Տես `docs/architecture/QUALITY_GATES.md` → «Կախվածության խորհրդատվական բացառություններ»:
+
+Պատկերը CVE ratchet օգտագործում է** երկու քայլ** `docker-publish.yml` ում. SARIF քայլը (`HIGH,CRITICAL`, `exit-code: 0`) պահպանում է HIGH+CRITICAL տեսանելի Անվտանգության ներդիրում՝ առանց արգելափակման; _ԿՐԻՏԻԿԱԿԱՆ դարպասի_ քայլը (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ձախողվում է CRITICAL CVE ի թողարկումը** առկա շտկումով** . `ignore-unfixed` կանխում է բազային պատկերի CVE ի թողարկումն արգելափակելն առանց հոսանքով վերևի հատվածի:
+
+## Պատկերների հավաստագրերի ստուգում
+
+Վկայագրված SPDX SBOM ընդգրկում է պատկերի վերջնական փուլը, որը BuildKit լռելյայն է: `merge` աշխատանքը դեռ օգտագործում է `anchore/sbom-action` լրացուցիչ CycloneDX SBOM հրատարակելու համար որպես աշխատանքային հոսքի գործարկվող արտեֆակտ `main` ից բացի այլ տարբերակների համար:
+
+Փոխարինեք `<version>` հրապարակված տարբերակով, որը ներառում է հավաստագրեր և գործարկեք այս հրամանները:
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Նույն հրամաններն աշխատում են `-web`, `-bun` և `-web-bun` պիտակների վերջածանցների և Docker Hub-ի `diegosouzapw/omniroute` պատկերի հետ:
 
 ## ⚠️ CVE Տարբերություն (արգելափակող osv/Trivy դարպասներ)
 
