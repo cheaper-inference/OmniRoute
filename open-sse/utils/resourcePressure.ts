@@ -5,6 +5,7 @@ import {
   createResourcePressureTracker,
   getResourcePressureMemoryRatios,
   readResourcePressureThresholdsFromEnv,
+  resolveResourcePressureThresholds,
   type PressureReason,
   type ResourcePressureState,
   type ResourcePressureThresholds,
@@ -298,18 +299,20 @@ function createRuntimeTracker(thresholds?: Partial<ResourcePressureThresholds>) 
     heapAbsoluteThresholdMb: thresholds?.heapAbsoluteThresholdMb ?? null,
   };
   try {
-    return createResourcePressureTracker({
+    const resolved = resolveResourcePressureThresholds({
       ...readResourcePressureThresholdsFromEnv(process.env),
       ...overrides,
     });
+    return { tracker: createResourcePressureTracker(resolved), thresholds: resolved };
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
-    const tracker = createResourcePressureTracker(overrides);
+    const resolved = resolveResourcePressureThresholds(overrides);
+    const tracker = createResourcePressureTracker(resolved);
     // The threshold validators report names and constraints without including raw values.
     console.warn(
       `[resourcePressure] Ignoring invalid resource pressure environment thresholds and using defaults: ${error.message}`
     );
-    return tracker;
+    return { tracker, thresholds: resolved };
   }
 }
 
@@ -326,7 +329,7 @@ export function createResourcePressureRuntime(
   if (rssThresholdMb !== null && (!Number.isFinite(rssThresholdMb) || rssThresholdMb <= 0)) {
     throw new RangeError("rssThresholdMb must be positive and finite or null");
   }
-  const tracker = createRuntimeTracker(options.thresholds);
+  const { tracker, thresholds } = createRuntimeTracker(options.thresholds);
   const staleAfterMs = requireDuration("staleAfterMs", options.staleAfterMs ?? 1_000);
   const maxStaleMs = requireDuration("maxStaleMs", options.maxStaleMs ?? 30_000);
   const retryAfterMs = requireDuration("retryAfterMs", options.retryAfterMs ?? 1_000);
