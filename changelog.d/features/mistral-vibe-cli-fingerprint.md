@@ -1,0 +1,1 @@
+- **feat(providers):** New "Mistral Vibe" CLI fingerprint toggle masks `mistral` chat-completions requests as the official Mistral Vibe CLI (wire User-Agent, Vibe `metadata` identity block with stable per-request session id, captured body-field order) and a matching "Mistral Vibe CLI" client identity preset for custom provider nodes
