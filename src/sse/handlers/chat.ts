@@ -1849,7 +1849,7 @@ async function handleSingleModelChat(
       : undefined;
 
   // 2. Local pressure precedes availability/breaker gates and account selection.
-  const pressureGuard = checkResourcePressureBeforeProviderWork();
+  const pressureGuard = checkResourcePressureBeforeProviderWork(request);
   if (pressureGuard) return pressureGuard.response;
   const providerProfile = await getRuntimeProviderProfile(provider);
   const gate = await checkPipelineGates(provider, model, {
@@ -2440,6 +2440,7 @@ async function handleSingleModelChat(
             appliedProxySink,
             log,
             clientRawRequest,
+            request,
             credentials,
             apiKeyInfo,
             userAgent,

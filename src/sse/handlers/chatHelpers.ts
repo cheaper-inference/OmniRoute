@@ -33,6 +33,7 @@ import {
   checkResourcePressureGuard,
   type ResourcePressureGuardResult,
 } from "@omniroute/open-sse/utils/resourcePressure.ts";
+import { isInternalAdmissionBypass } from "@/shared/middleware/chatAdmissionIdentity.ts";
 import {
   errorResponse,
   providerCircuitOpenResponse,
@@ -110,6 +111,7 @@ const CODEX_NATIVE_RESPONSES_MODELS = new Set(["gpt-5.5"]);
 type TrafficType = "production" | "shadow";
 
 type ExecuteChatWithBreakerOptions = {
+  request?: Request | null;
   trafficType?: TrafficType;
   [key: string]: any;
 };
@@ -453,7 +455,10 @@ export async function checkPipelineGates(
   return null;
 }
 
-export function checkResourcePressureBeforeProviderWork(): ResourcePressureGuardResult | null {
+export function checkResourcePressureBeforeProviderWork(
+  request?: Request | null
+): ResourcePressureGuardResult | null {
+  if (request && isInternalAdmissionBypass(request)) return null;
   try {
     return checkResourcePressureGuard();
   } catch {
@@ -474,6 +479,7 @@ export async function executeChatWithBreaker({
   appliedProxySink,
   log: handlerLog,
   clientRawRequest,
+  request,
   credentials,
   apiKeyInfo,
   userAgent,
@@ -538,7 +544,7 @@ export async function executeChatWithBreaker({
     return runWithAppliedProxyCapture(appliedProxySink, fn);
   };
 
-  const pressureGuard = checkResourcePressureBeforeProviderWork();
+  const pressureGuard = checkResourcePressureBeforeProviderWork(request);
   if (pressureGuard) {
     return { localResourcePressureResult: pressureGuard, tlsFingerprintUsed: false };
   }
