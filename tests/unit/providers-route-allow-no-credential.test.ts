@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 // behind `allowNoCredential === true`, so the route only threw a ReferenceError
 // (HTTP 500) for that request shape; every other create path stayed green.
 
+import dns from "node:dns";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -42,8 +43,17 @@ globalThis.fetch = (async (input: string | URL | Request) => {
   return Response.json({ data: [], models: [] });
 }) as typeof fetch;
 
+// The probe goes through safeOutboundFetch, which resolves the provider host before the request
+// (resolveCheckedHost in src/shared/network/safeOutboundFetch.ts, up to 5 s). Answer that lookup
+// here as well, with a documentation address (RFC 5737), so the runner's DNS cannot slow it down.
+const originalLookup = dns.promises.lookup;
+dns.promises.lookup = (async () => [
+  { address: "203.0.113.10", family: 4 },
+]) as unknown as typeof dns.promises.lookup;
+
 test.after(async () => {
   globalThis.fetch = originalFetch;
+  dns.promises.lookup = originalLookup;
   core.resetDbInstance();
   await network.close();
   rmSync(DATA_DIR, { recursive: true, force: true });
