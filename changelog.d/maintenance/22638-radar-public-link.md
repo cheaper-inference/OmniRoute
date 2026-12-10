@@ -1,0 +1,1 @@
+- **docs(radar):** Link the public Radar page from the README and `docs/frameworks/RADAR.md` ([#22638](https://github.com/cheaper-inference/OmniRoute/pull/22638)).
