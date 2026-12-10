@@ -7,7 +7,7 @@
  * The negative cache and the network back-off are process-wide and keyed by version, so each test
  * uses its own version string to stay independent of the others.
  */
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -75,6 +75,77 @@ function load(
 ) {
   return loadTranslatedDoc(slug, locale, [], docsRoot, { sourcePath, remote });
 }
+
+function enableStoreEdition(t: TestContext) {
+  const previousStore = process.env.OMNIROUTE_STORE_EDITION;
+  const previousRemote = process.env.OMNIROUTE_DOCS_I18N_REMOTE;
+  process.env.OMNIROUTE_STORE_EDITION = "1";
+  process.env.OMNIROUTE_DOCS_I18N_REMOTE = "true";
+  t.after(() => {
+    if (previousStore === undefined) delete process.env.OMNIROUTE_STORE_EDITION;
+    else process.env.OMNIROUTE_STORE_EDITION = previousStore;
+    if (previousRemote === undefined) delete process.env.OMNIROUTE_DOCS_I18N_REMOTE;
+    else process.env.OMNIROUTE_DOCS_I18N_REMOTE = previousRemote;
+  });
+}
+
+test("the Store edition serves local pt-BR and falls back to English for missing locales", async (t) => {
+  enableStoreEdition(t);
+  const docsRoot = npmDocsRoot(t);
+  const mirrorDir = path.join(docsRoot, "i18n", "pt-BR", "docs", "getting-started");
+  fs.mkdirSync(mirrorDir, { recursive: true });
+  fs.writeFileSync(path.join(mirrorDir, "QUICK-START.md"), MIRROR);
+  const fetchImpl = fakeFetch(() => textResponse(MIRROR));
+  const remote = {
+    fetchImpl,
+    cacheDir: tempDir(t, "omniroute-docs-cache-"),
+    version: "3.8.56-store",
+  };
+
+  assert.match((await load(docsRoot, remote))?.html ?? "", /Texto traduzido\./);
+  assert.equal(await load(docsRoot, remote, { locale: "es" }), null);
+  assert.deepEqual(fetchImpl.calls, []);
+});
+
+test("the Store edition falls back to English without a bundled i18n tree", async (t) => {
+  enableStoreEdition(t);
+  const docsRoot = npmDocsRoot(t);
+  const fetchImpl = fakeFetch(() => textResponse(MIRROR));
+  const remote = {
+    fetchImpl,
+    cacheDir: tempDir(t, "omniroute-docs-cache-"),
+    version: "3.8.56-store-no-i18n",
+  };
+
+  assert.equal(await load(docsRoot, remote), null);
+  assert.deepEqual(fetchImpl.calls, []);
+});
+
+test("the Store edition blocks the remote override even without bundled mirrors", async (t) => {
+  enableStoreEdition(t);
+  const docsRoot = npmDocsRoot(t);
+  const fetchImpl = fakeFetch(() => textResponse(MIRROR));
+  const remote = {
+    fetchImpl,
+    cacheDir: tempDir(t, "omniroute-docs-cache-"),
+    version: "3.8.56-store-override",
+    enabled: true,
+  };
+
+  assert.equal(await load(docsRoot, remote), null);
+  assert.deepEqual(fetchImpl.calls, []);
+});
+
+test("the Store edition disables remote docs regardless of the environment toggle", async () => {
+  const { isDocsI18nRemoteEnabled } = await import("../../src/lib/docsI18nRemote.ts");
+  for (const value of [undefined, "", "1", "true", "false"]) {
+    assert.equal(
+      isDocsI18nRemoteEnabled({ OMNIROUTE_STORE_EDITION: "1", OMNIROUTE_DOCS_I18N_REMOTE: value }),
+      false,
+      String(value)
+    );
+  }
+});
 
 test("cache miss fetches the mirror from the pinned tag URL, caches it and renders it", async (t) => {
   const docsRoot = npmDocsRoot(t);

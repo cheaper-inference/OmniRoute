@@ -5,6 +5,7 @@ import { isRuntimeDocsMirrorPath } from "../../scripts/build/docsMirrorRuntime.m
 import { LOCALES } from "@/i18n/config";
 import { resolveDataDir } from "@/lib/dataPaths";
 import { resolveSafeI18nSectionDir } from "@/lib/docsI18nPath";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 import { APP_CONFIG } from "@/shared/constants/appConfig";
 import { createLogger } from "@/shared/utils/logger";
 
@@ -33,7 +34,7 @@ const SOURCE_PATH_RE = /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.md$/;
 const DISABLED_VALUES = new Set(["0", "false", "off", "no"]);
 
 export type DocsI18nRemoteOptions = {
-  /** Overrides OMNIROUTE_DOCS_I18N_REMOTE. */
+  /** Overrides OMNIROUTE_DOCS_I18N_REMOTE outside the Store edition. */
   enabled?: boolean;
   fetchImpl?: typeof fetch;
   /** Cache base; one `v<version>` directory below it per installed version. */
@@ -50,6 +51,7 @@ const missUntil = new Map<string, number>();
 const inFlight = new Map<string, Promise<boolean>>();
 
 export function isDocsI18nRemoteEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (isStoreEdition(env)) return false;
   const value = env.OMNIROUTE_DOCS_I18N_REMOTE?.trim().toLowerCase();
   return !value || !DISABLED_VALUES.has(value);
 }
@@ -267,7 +269,7 @@ export async function ensureRemoteDocsMirror(
   sourcePath: string,
   options: DocsI18nRemoteOptions = {}
 ): Promise<string | null> {
-  if (!(options.enabled ?? isDocsI18nRemoteEnabled())) return null;
+  if (isStoreEdition() || !(options.enabled ?? isDocsI18nRemoteEnabled())) return null;
 
   const lookup = resolveLookup(locale, slug, sourcePath, options);
   if (!lookup) return null;
