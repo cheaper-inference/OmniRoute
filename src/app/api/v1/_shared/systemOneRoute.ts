@@ -93,7 +93,9 @@ function readCustomUpstreamModel(model: string): { prefix: string; upstreamModel
   return { prefix, upstreamModel };
 }
 
-async function resolveConfiguredTarget(model: string): Promise<SystemOneTarget | null> {
+export async function resolveConfiguredSystemOneTarget(
+  model: string
+): Promise<SystemOneTarget | null> {
   const parsed = readCustomUpstreamModel(model);
   if (!parsed) return null;
 
@@ -139,7 +141,8 @@ async function resolveConfiguredTarget(model: string): Promise<SystemOneTarget |
 async function resolveEnabledTarget(
   model: string | undefined
 ): Promise<{ target: SystemOneTarget } | { rejection: Response }> {
-  const target = resolveSystemOneTarget(model) ?? (await resolveConfiguredTarget(model ?? ""));
+  const target =
+    resolveSystemOneTarget(model) ?? (await resolveConfiguredSystemOneTarget(model ?? ""));
   if (!target) {
     return {
       rejection: errorResponse(
