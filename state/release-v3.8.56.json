@@ -2,7 +2,69 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b142",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b142-7348f0fa27ef",
+    "candidateSha": "7348f0fa27ef74679d4d7e1dc96e1a9c3b5d41a0",
+    "baseSha": "d8e64e2d8f815a6e491ac5311dc8f953be5fab84",
+    "treeSha": "363bc14f73b6ccf2cc55cf514bf321bb36f8b5d8",
+    "prs": [
+      {
+        "n": 22622,
+        "head": "588cbb15acdc0e293cac5cf45204c3e90324c34f",
+        "title": "fix(sse): curate Grok Build and Kimi Code OAuth connections as subscription plans",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T21:25:43Z"
+      },
+      {
+        "n": 22623,
+        "head": "8b3f066578a4f6fc3ab161b1e304f53797d3afa2",
+        "title": "fix(dashboard): show the local-only notice instead of service lifecycle buttons on a remote session",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T21:25:49Z"
+      },
+      {
+        "n": 22624,
+        "head": "e2f7e4b7d75fc341217a0b40a2fcc86fcdbb6e9f",
+        "title": "fix(sse): keep output_config.format for Cheaper Inference Claude models (KEA-10155)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T21:25:54Z"
+      },
+      {
+        "n": 22627,
+        "head": "97474ed2e26bd41da14f56b3ee8a624f6838d38b",
+        "title": "fix(combos): mark batch-only Cheaper Inference steps on the routes list (KEA-9952)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T21:26:07Z"
+      },
+      {
+        "n": 22628,
+        "head": "196b8a36905abaa4fa03aa762863e27ef8a2aa3b",
+        "title": "fix(electron): stop shipping the build-time .env in desktop builds",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T21:26:12Z"
+      },
+      {
+        "n": 22629,
+        "head": "67165c3d84b25503b0e45ba7b7a9217de15f44b4",
+        "title": "fix(sse): arm the empty-stream content probe for OpenRouter",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T21:26:18Z"
+      },
+      {
+        "n": 22631,
+        "head": "ca9dce15ecc927d68eefc37e8de5a7eb0471686f",
+        "title": "chore(electron): trim the Microsoft Store package",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T21:26:23Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-10T21:37:27.055Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "d8e64e2d8f815a6e491ac5311dc8f953be5fab84",
@@ -79,8 +141,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 141,
-    "ciRuns": 142,
+    "batchSeq": 143,
+    "ciRuns": 143,
     "landedPrs": 257,
     "landedBatches": 133,
     "redBatches": 14,
@@ -88,26 +150,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T05:47:42.507Z",
-      "type": "batch-started",
-      "batchId": "b93",
-      "prs": [
-        20996,
-        22158,
-        22252
-      ],
-      "sha": "ba22c6e40fa7ff0db2e1ee81914e770932a21daf",
-      "detail": "3 PR(s) on 543a313b8892; window 7",
-      "labeledAt": {
-        "20996": "2026-12-08T05:42:06Z",
-        "22158": "2026-12-08T05:42:12Z",
-        "22252": "2026-12-08T05:42:19Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47996875045"
-    },
     {
       "at": "2026-12-08T06:07:01.787Z",
       "type": "batch-started",
@@ -2942,8 +2984,36 @@
       ],
       "sha": "d8e64e2d8f815a6e491ac5311dc8f953be5fab84",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48590560292"
+    },
+    {
+      "at": "2026-12-10T21:37:31.530Z",
+      "type": "batch-started",
+      "batchId": "b142",
+      "prs": [
+        22622,
+        22623,
+        22624,
+        22627,
+        22628,
+        22629,
+        22631
+      ],
+      "sha": "7348f0fa27ef74679d4d7e1dc96e1a9c3b5d41a0",
+      "detail": "7 PR(s) on d8e64e2d8f81; window 9; excluded #22625 head-moved",
+      "labeledAt": {
+        "22622": "2026-12-10T21:25:43Z",
+        "22623": "2026-12-10T21:25:49Z",
+        "22624": "2026-12-10T21:25:54Z",
+        "22627": "2026-12-10T21:26:07Z",
+        "22628": "2026-12-10T21:26:12Z",
+        "22629": "2026-12-10T21:26:18Z",
+        "22631": "2026-12-10T21:26:23Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48653297535"
     }
   ],
-  "updatedAt": "2026-12-10T21:26:13.866Z",
+  "updatedAt": "2026-12-10T21:37:33.555Z",
   "batchWindow": 9
 }
