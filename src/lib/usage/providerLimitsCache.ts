@@ -1,4 +1,5 @@
 import type { ProviderLimitsCacheEntry } from "@/lib/db/providerLimits";
+import { normalizeBankedResetExpirations } from "@/shared/utils/bankedResetExpirations";
 import { projectClaudeExtraUsageDisplay } from "@/shared/utils/claudeExtraUsageDisplay";
 import { sanitizeProviderBillingStatus } from "@/shared/utils/providerBilling";
 import { GROK_BUILD_ADDITIONAL_CREDITS_URL } from "@/shared/utils/grokBilling";
@@ -35,6 +36,7 @@ export function toProviderLimitsCacheEntry(
     : new Date().toISOString()
 ): ProviderLimitsCacheEntry {
   const bankedResetCredits = Number(usage.bankedResetCredits);
+  const bankedResetExpirations = normalizeBankedResetExpirations(usage.bankedResetExpirations);
   return {
     quotas: isRecord(usage.quotas) ? usage.quotas : null,
     ...(isRecord(usage.modelQuotas) ? { modelQuotas: usage.modelQuotas } : {}),
@@ -50,6 +52,7 @@ export function toProviderLimitsCacheEntry(
       ? { rateLimitReachedType: usage.rateLimitReachedType }
       : {}),
     bankedResetCredits: Number.isFinite(bankedResetCredits) ? bankedResetCredits : undefined,
+    ...(bankedResetExpirations ? { bankedResetExpirations } : {}),
     paidCredits: parseCodexPaidCredits(usage.paidCredits),
     billing: sanitizeProviderBillingStatus(usage.billing),
     quotaGroups: Array.isArray(usage.quotaGroups)

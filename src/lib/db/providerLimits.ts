@@ -6,6 +6,7 @@ import {
   projectClaudeExtraUsageDisplay,
   type ClaudeExtraUsageDisplay,
 } from "@/shared/utils/claudeExtraUsageDisplay";
+import { normalizeBankedResetExpirations } from "@/shared/utils/bankedResetExpirations";
 import { getDbInstance, isBuildPhase, isCloud } from "./core";
 import { parseCodexPaidCredits, type CodexPaidCredits } from "@/lib/providers/codexPaidCredits";
 import {
@@ -42,6 +43,7 @@ export interface ProviderLimitsCacheEntry {
   fetchedAt: string;
   source?: string | null;
   bankedResetCredits?: number;
+  bankedResetExpirations?: string[];
   paidCredits?: CodexPaidCredits;
   billing?: ProviderBillingStatus;
   quotaGroups?: Array<Record<string, unknown>>;
@@ -88,6 +90,7 @@ function sanitizeCacheEntryForStorage(entry: ProviderLimitsCacheEntry): Provider
 
 function normalizeOptionalCacheFields(record: JsonRecord): Partial<ProviderLimitsCacheEntry> {
   const bankedResetCredits = Number(record.bankedResetCredits);
+  const bankedResetExpirations = normalizeBankedResetExpirations(record.bankedResetExpirations);
   const paidCredits = parseCodexPaidCredits(record.paidCredits);
   const billing = sanitizeProviderBillingStatus(record.billing);
   const modelQuotas = toRecord(record.modelQuotas);
@@ -101,6 +104,7 @@ function normalizeOptionalCacheFields(record: JsonRecord): Partial<ProviderLimit
       ? { rateLimitReachedType: record.rateLimitReachedType }
       : {}),
     ...(Number.isFinite(bankedResetCredits) ? { bankedResetCredits } : {}),
+    ...(bankedResetExpirations ? { bankedResetExpirations } : {}),
     ...(paidCredits ? { paidCredits } : {}),
     ...(billing ? { billing } : {}),
     ...(Array.isArray(record.quotaGroups)

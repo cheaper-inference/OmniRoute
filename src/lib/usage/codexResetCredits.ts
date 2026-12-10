@@ -15,18 +15,24 @@ import {
 import { releaseCodexCooldownAfterResetCredit } from "@/lib/usage/resetCreditCooldownRelease";
 import { invalidateCodexQuotaCache } from "@omniroute/open-sse/services/codexQuotaFetcher.ts";
 import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
-import { getCodexBackendIdentityHeaders } from "@omniroute/open-sse/config/codexClient.ts";
 import {
-  applyCodexAccountHeaders,
   CODEX_PAT_REPLACEMENT_MESSAGE,
   isCodexPatCredentials,
 } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
+import {
+  buildCodexResetCreditHeaders,
+  fetchCodexResetCreditList,
+  normalizeResetCreditOutcome,
+  parseAvailableResetCredits,
+  type CodexResetCredit,
+} from "./codexResetCreditList";
+
+export type { CodexResetCredit } from "./codexResetCreditList";
 
 const CODEX_RESET_CREDIT_CONSUME_URL =
   "https://chatgpt.com/backend-api/wham/rate-limit-reset-credits/consume";
-const CODEX_RESET_CREDITS_URL = "https://chatgpt.com/backend-api/wham/rate-limit-reset-credits";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -42,16 +48,6 @@ type CodexConnectionLike = JsonRecord & {
 };
 
 export type CodexResetCreditOutcome = "reset" | "alreadyRedeemed";
-
-export interface CodexResetCredit {
-  id: string;
-  resetType?: string;
-  status?: string;
-  grantedAt?: string;
-  expiresAt?: string | null;
-  title?: string;
-  description?: string;
-}
 
 export type PublicCodexResetCredit = Omit<CodexResetCredit, "id"> & {
   selectionToken: string;
@@ -116,22 +112,13 @@ function toRecord(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
 }
 
-function normalizeOutcome(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const normalized = value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-  return normalized || null;
-}
-
 function extractOutcome(payload: unknown): string | null {
-  const direct = normalizeOutcome(payload);
+  const direct = normalizeResetCreditOutcome(payload);
   if (direct) return direct;
 
   const record = toRecord(payload);
   for (const key of ["code", "outcome", "status", "result", "type"]) {
-    const normalized = normalizeOutcome(record[key]);
+    const normalized = normalizeResetCreditOutcome(record[key]);
     if (normalized) return normalized;
   }
 
@@ -178,120 +165,6 @@ function throwKnownConsumeError(payload: unknown): void {
   }
 }
 
-function extractStringField(record: JsonRecord, keys: string[]): string | null {
-  for (const key of keys) {
-    const value = record[key];
-    if (typeof value === "string" && value.trim().length > 0) return value.trim();
-  }
-  return null;
-}
-
-function isUnavailableResetCredit(record: JsonRecord): boolean {
-  const status = normalizeOutcome(
-    record.status ?? record.state ?? record.outcome ?? record.result ?? record.code
-  );
-  if (
-    status &&
-    ["consumed", "redeeming", "redeemed", "used", "expired", "unavailable"].includes(status)
-  ) {
-    return true;
-  }
-  return record.consumed === true || record.redeemed === true || record.available === false;
-}
-
-function parseOptionalTimestamp(record: JsonRecord, keys: string[]): string | null | undefined {
-  for (const key of keys) {
-    const value = record[key];
-    if (value === null) return null;
-    if (typeof value === "string" && value.trim().length > 0) return value.trim();
-  }
-  return undefined;
-}
-
-function parseResetCredit(value: unknown): CodexResetCredit | null {
-  const record = toRecord(value);
-  if (!record || Object.keys(record).length === 0 || isUnavailableResetCredit(record)) return null;
-  const id = extractStringField(record, ["credit_id", "creditId", "id"]);
-  if (!id) return null;
-
-  const expiresAt = parseOptionalTimestamp(record, [
-    "expires_at",
-    "expiresAt",
-    "expiration_at",
-    "expirationAt",
-  ]);
-  if (expiresAt) {
-    const expiresAtMs = Date.parse(expiresAt);
-    if (Number.isFinite(expiresAtMs) && expiresAtMs <= Date.now()) return null;
-  }
-
-  const resetType = extractStringField(record, ["reset_type", "resetType"]);
-  const status = extractStringField(record, ["status", "state"]);
-  const grantedAt = parseOptionalTimestamp(record, ["granted_at", "grantedAt"]);
-  const title = extractStringField(record, ["title"]);
-  const description = extractStringField(record, ["description"]);
-
-  return {
-    id,
-    ...(resetType ? { resetType } : {}),
-    ...(status ? { status } : {}),
-    ...(grantedAt !== undefined ? { grantedAt } : {}),
-    ...(expiresAt !== undefined ? { expiresAt } : {}),
-    ...(title ? { title } : {}),
-    ...(description ? { description } : {}),
-  };
-}
-
-function getResetCreditCandidates(payload: unknown): unknown[] {
-  if (Array.isArray(payload)) return payload;
-
-  const record = toRecord(payload);
-  for (const key of [
-    "credits",
-    "reset_credits",
-    "resetCredits",
-    "rate_limit_reset_credits",
-    "rateLimitResetCredits",
-    "items",
-    "data",
-  ]) {
-    const value = record[key];
-    if (Array.isArray(value)) return value;
-  }
-
-  return [];
-}
-
-function getExpirySortValue(credit: CodexResetCredit): number {
-  if (!credit.expiresAt) return Number.POSITIVE_INFINITY;
-  const expiresAtMs = Date.parse(credit.expiresAt);
-  return Number.isFinite(expiresAtMs) ? expiresAtMs : Number.POSITIVE_INFINITY;
-}
-
-function parseAvailableResetCredits(payload: unknown): {
-  credits: CodexResetCredit[];
-  availableCount: number;
-} {
-  const credits = getResetCreditCandidates(payload)
-    .map(parseResetCredit)
-    .filter((credit): credit is CodexResetCredit => credit !== null)
-    .map((credit, index) => ({ credit, index }))
-    .sort(
-      (a, b) => getExpirySortValue(a.credit) - getExpirySortValue(b.credit) || a.index - b.index
-    )
-    .map(({ credit }) => credit);
-
-  const payloadRecord = toRecord(payload);
-  const reportedCount = Number(payloadRecord.available_count ?? payloadRecord.availableCount);
-
-  return {
-    credits,
-    availableCount: Number.isFinite(reportedCount)
-      ? Math.max(0, Math.trunc(reportedCount))
-      : credits.length,
-  };
-}
-
 function toPublicResetCredit(credit: CodexResetCredit): PublicCodexResetCredit {
   const { id, ...metadata } = credit;
   return { ...metadata, selectionToken: id };
@@ -334,7 +207,7 @@ function rejectRevokedPat(connection: CodexConnectionLike, status: number): void
   );
 }
 
-function buildCodexResetCreditHeaders(connection: CodexConnectionLike): Record<string, string> {
+function getCodexResetCreditHeaders(connection: CodexConnectionLike): Record<string, string> {
   if (!connection.accessToken) {
     throw new CodexResetCreditError(
       401,
@@ -343,18 +216,7 @@ function buildCodexResetCreditHeaders(connection: CodexConnectionLike): Record<s
     );
   }
 
-  const headers: Record<string, string> = {
-    Authorization: `Bearer ${connection.accessToken}`,
-    "Content-Type": "application/json",
-    Accept: "application/json",
-    // Canonical Codex backend identity (UA + originator + version), same
-    // chain as inference — see getCodexUsage.
-    ...getCodexBackendIdentityHeaders(),
-  };
-
-  applyCodexAccountHeaders(headers, connection.providerSpecificData);
-
-  return headers;
+  return buildCodexResetCreditHeaders(connection.accessToken, connection.providerSpecificData);
 }
 
 async function loadCodexConnection(connectionId: string): Promise<CodexConnectionLike> {
@@ -409,7 +271,7 @@ async function postConsumeResetCredit(
   idempotencyKey: string,
   creditId: string
 ): Promise<Response> {
-  const headers = buildCodexResetCreditHeaders(connection);
+  const headers = getCodexResetCreditHeaders(connection);
   const proxyInfo = await resolveProxyForConnection(connection.id);
   return runWithProxyContext(proxyInfo?.proxy ?? null, () =>
     fetch(CODEX_RESET_CREDIT_CONSUME_URL, {
@@ -422,15 +284,9 @@ async function postConsumeResetCredit(
 }
 
 async function fetchResetCredits(connection: CodexConnectionLike): Promise<Response> {
-  const headers = buildCodexResetCreditHeaders(connection);
+  const headers = getCodexResetCreditHeaders(connection);
   const proxyInfo = await resolveProxyForConnection(connection.id);
-  return runWithProxyContext(proxyInfo?.proxy ?? null, () =>
-    fetch(CODEX_RESET_CREDITS_URL, {
-      method: "GET",
-      headers,
-      signal: AbortSignal.timeout(15_000),
-    })
-  );
+  return runWithProxyContext(proxyInfo?.proxy ?? null, () => fetchCodexResetCreditList(headers));
 }
 
 async function consumeWithAuthRetry(
