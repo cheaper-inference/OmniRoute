@@ -402,6 +402,25 @@ function blocksCarryCacheControl(blocks: unknown): boolean {
   );
 }
 
+/** Count markers on request blocks, skipping payloads such as tool schemas and arguments. */
+export function countCacheControlMarkers(body: unknown): number {
+  if (!body || typeof body !== "object") return 0;
+
+  const { system, tools, messages, input } = body as Record<string, unknown>;
+  const sections = [system, tools, messages, input];
+  let count = 0;
+  while (sections.length > 0) {
+    const section = sections.pop();
+    if (!Array.isArray(section)) continue;
+    for (const block of section as unknown[]) {
+      if (!block || typeof block !== "object") continue;
+      if (Object.hasOwn(block, "cache_control")) count++;
+      if ("content" in block && Array.isArray(block.content)) sections.push(block.content);
+    }
+  }
+  return count;
+}
+
 /** True when this provider honors client markers and the request body carries at least one. */
 export function clientSentHonoredCacheControl(
   provider: string | null | undefined,
