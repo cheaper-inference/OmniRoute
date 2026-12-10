@@ -9,6 +9,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCombos } from "@/lib/db/combos";
 import { getProviderConnections } from "@/lib/db/providers";
+import { getSettings } from "@/lib/db/settings";
+import { resolveProviderId } from "@/shared/constants/providers";
+import { isNoAuthProviderBlocked, isNoAuthProviderKey } from "@/shared/utils/noAuthProviders";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
@@ -221,14 +224,16 @@ export async function POST(request: Request) {
     let totalCost = 0;
     let totalLatency = 0;
 
-    // Get provider connections for status
-    const connections = (await getProviderConnections({})) as any[];
+    const connections = await getProviderConnections({});
+    const settings = await getSettings();
 
     for (let i = 0; i < comboInfo.targets.length; i++) {
       const t = comboInfo.targets[i];
+      const providerId = resolveProviderId(t.provider);
       const conn = connections.find(
-        (c: any) =>
+        (c) =>
           c.provider === t.provider ||
+          c.provider === providerId ||
           c.id === t.provider ||
           c.name === t.provider ||
           c.displayName === t.provider
@@ -240,12 +245,19 @@ export async function POST(request: Request) {
 
       // Determine provider status
       let status: TargetSimulation["status"] = "available";
-      if (!conn) {
+      if (conn) {
+        if (!conn.isActive) {
+          status = "error";
+          warnings.push(`Provider "${t.provider}" is inactive.`);
+        }
+      } else if (isNoAuthProviderKey(providerId, t.provider)) {
+        if (isNoAuthProviderBlocked(settings.blockedProviders, providerId, t.provider)) {
+          status = "error";
+          warnings.push(`Provider "${t.provider}" is disabled.`);
+        }
+      } else {
         status = "unknown";
         warnings.push(`Provider "${t.provider}" not configured — will likely fail.`);
-      } else if (!conn.isActive) {
-        status = "error";
-        warnings.push(`Provider "${t.provider}" is inactive.`);
       }
 
       targets.push({
