@@ -1311,12 +1311,9 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
           </div>
         ) : null}
 
-        {/* Endpoint Card */}
+        {/* Endpoint Card — the PageHeader above already names the page, so the card opens on its
+            content (the base URL) instead of repeating the same heading. */}
         <Card>
-          <h2 className="ci-heading mb-4" data-size="lg">
-            {t("title")}
-          </h2>
-
           {/* Cloud Status Toast */}
           {cloudStatus && (
             <Alert

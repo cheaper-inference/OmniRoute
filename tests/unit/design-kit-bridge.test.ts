@@ -371,13 +371,13 @@ test("flow surfaces still express state with --orch-status-* tokens, not fixed h
 
 // ── Guards carried verbatim in spirit from design-grid-background.test.ts (383c5dc5d479) that
 // stay true after the bridge; the grid/14px/gradient/STATUS_HEX ones were obsolete by design.
-test("DashboardLayout content shell is fluid up to ~4K before centering", () => {
+test("DashboardLayout content shell is fluid up to a readable width before centering", () => {
   // The content wrapper lives in the kit shell (DashboardShell), the only shell since KEA-7886 F4.
   const file = "src/shared/components/layouts/DashboardShell.tsx";
   const dashboardLayout = read(file);
   assert.ok(
-    dashboardLayout.includes("max-w-[3840px] mx-auto"),
-    `${file}: content wrapper caps at 3840px (4K) and centers only beyond that`
+    dashboardLayout.includes("max-w-[1600px] mx-auto"),
+    `${file}: content wrapper caps at 1600px and centers only beyond that`
   );
   assert.ok(
     !dashboardLayout.includes("max-w-7xl"),
