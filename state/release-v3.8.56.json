@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b141",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b141-d8e64e2d8f81",
+    "candidateSha": "d8e64e2d8f815a6e491ac5311dc8f953be5fab84",
+    "baseSha": "bbaaa16f33be48d8693a8e01867804d5d15026f8",
+    "treeSha": "db34a71898d1e5936e5ca8447015fd9f4ef74cc4",
+    "prs": [
+      {
+        "n": 22610,
+        "head": "1c243bd009f582b40cb72abe78d6e9c578117d6e",
+        "title": "feat(dashboard): hide the panels the Microsoft Store edition disables",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T15:44:34Z"
+      },
+      {
+        "n": 22471,
+        "head": "041731dee9305e846d871b30c9ba906097e3a7f5",
+        "title": "fix(dashboard): list AWS Polly voices for the chosen engine in Media text to speech",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T15:44:40Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-10T15:51:07.372Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "bbaaa16f33be48d8693a8e01867804d5d15026f8",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 140,
-    "ciRuns": 141,
+    "batchSeq": 141,
+    "ciRuns": 142,
     "landedPrs": 255,
     "landedBatches": 132,
     "redBatches": 14,
@@ -88,16 +115,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T05:29:53.031Z",
-      "type": "landed",
-      "batchId": "b91",
-      "prs": [
-        22477
-      ],
-      "sha": "17907827cb9e4c520d5c7cc43150b5ecffed38e9",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47994611758"
-    },
     {
       "at": "2026-12-08T05:46:55.521Z",
       "type": "checks-green",
@@ -2931,8 +2948,26 @@
       ],
       "sha": "bbaaa16f33be48d8693a8e01867804d5d15026f8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48574826847"
+    },
+    {
+      "at": "2026-12-10T15:51:12.453Z",
+      "type": "batch-started",
+      "batchId": "b141",
+      "prs": [
+        22610,
+        22471
+      ],
+      "sha": "d8e64e2d8f815a6e491ac5311dc8f953be5fab84",
+      "detail": "2 PR(s) on bbaaa16f33be; window 9",
+      "labeledAt": {
+        "22471": "2026-12-10T15:44:40Z",
+        "22610": "2026-12-10T15:44:34Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48584968258"
     }
   ],
-  "updatedAt": "2026-12-10T15:01:36.143Z",
+  "updatedAt": "2026-12-10T15:51:15.054Z",
   "batchWindow": 9
 }
