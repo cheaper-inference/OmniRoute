@@ -38,6 +38,16 @@ export interface CliFingerprint {
    * previous pass or the client set. Return nothing to leave the body as-is.
    */
   injectBodyFields?: (ctx: CliFingerprintBodyInjectionContext) => Record<string, unknown> | void;
+  /**
+   * Shape gate for the BODY-side treatment (injectBodyFields + bodyFieldOrder):
+   * return false to leave the body untouched (original field order, no
+   * injection). Headers (User-Agent override, extraHeaders, header order) still
+   * apply — they are shape-independent identity. Use this for fingerprints
+   * whose wire capture is chat-completions-only when the provider can also
+   * serve other formats (e.g. mistral Responses passthrough, which 422s on
+   * unknown top-level fields).
+   */
+  appliesToBody?: (body: Record<string, unknown>) => boolean;
 }
 
 /** Inputs a fingerprint's injectBodyFields callback receives. */
@@ -248,6 +258,12 @@ export const CLI_FINGERPRINTS: Record<string, CliFingerprint> = {
       "max_tokens",
     ],
     userAgent: getMistralVibeUserAgent,
+    // Chat-completions capture only. A Responses-format body (mistral's native
+    // /v1/responses passthrough — `input`, no `messages`) must NOT receive the
+    // chat-completions metadata block or field order: Mistral 422s on unknown
+    // top-level fields. The header identity (User-Agent) still applies — it is
+    // shape-independent and matches the client identity on both formats.
+    appliesToBody: (body) => Array.isArray(body.messages),
     // Attaches the Vibe metadata block (agent/client identity, platform,
     // session id). Idempotent — see mistralVibeIdentity.ts.
     injectBodyFields: injectMistralVibeBodyFields,
@@ -401,11 +417,22 @@ export function applyFingerprint(
     Object.assign(headers, fingerprint.extraHeaders);
   }
 
+  // Shape gate: a fingerprint may apply only to a specific request shape
+  // (e.g. chat-completions `messages`, not Responses `input`). When the body
+  // does not match, the body-side treatment below is skipped entirely — the
+  // header identity above still applies.
+  const bodyIsEligibleForFingerprint =
+    body !== null &&
+    body !== undefined &&
+    typeof body === "object" &&
+    !Array.isArray(body) &&
+    (!fingerprint.appliesToBody || fingerprint.appliesToBody(body as Record<string, unknown>));
+
   // Inject fingerprint-owned body fields (e.g. CLI identity metadata) before
   // the reorder below so they land at their captured position on the wire.
   // The callback is idempotent by contract; the assign mutates the LIVE body
   // so retries re-serializing the same object keep the injected fields.
-  if (fingerprint.injectBodyFields && body && typeof body === "object" && !Array.isArray(body)) {
+  if (fingerprint.injectBodyFields && bodyIsEligibleForFingerprint) {
     const injected = fingerprint.injectBodyFields({
       headers,
       body: body as Record<string, unknown>,
@@ -418,11 +445,10 @@ export function applyFingerprint(
   // Reorder headers
   const orderedHeaders = orderHeaders(headers, fingerprint.headerOrder);
 
-  // Reorder body fields
-  const orderedBody =
-    body && typeof body === "object" && !Array.isArray(body)
-      ? orderFields(body as Record<string, unknown>, fingerprint.bodyFieldOrder)
-      : body;
+  // Reorder body fields — only for bodies the fingerprint's shape gate accepts.
+  const orderedBody = bodyIsEligibleForFingerprint
+    ? orderFields(body as Record<string, unknown>, fingerprint.bodyFieldOrder)
+    : body;
 
   return {
     headers: orderedHeaders,
