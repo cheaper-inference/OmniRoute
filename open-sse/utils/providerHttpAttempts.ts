@@ -1,4 +1,7 @@
-import { observeOrchestrationHttpSend } from "../services/orchestrationRequest.ts";
+import {
+  observeOrchestrationHttpSend,
+  retainOrchestrationAttemptResponse,
+} from "../services/orchestrationRequest.ts";
 import {
   observeSharedOrchestrationSend,
   retainSharedAttemptResponse,
@@ -146,6 +149,7 @@ export function selectHttpResponse(response: object): HttpAttemptSelection | nul
  */
 export function retainHttpResponse(from: object, to: object): void {
   if (from === to) return;
+  retainOrchestrationAttemptResponse(from, to);
   retainSharedAttemptResponse(from, to);
   const ref = responses.get(from);
   if (ref && !responses.has(to)) responses.set(to, ref);

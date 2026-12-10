@@ -12,6 +12,7 @@ import { currentAgentRequestContext } from "../agentRequestContext.ts";
 import { checkFallbackError } from "../accountFallback.ts";
 import { compactAgenticBody } from "../agenticCompaction.ts";
 import { countCompletedToolRounds, stalledToolLoopReason } from "../agenticLoopGuard.ts";
+import type { OrchestrationReference } from "../combo/orchestrationReferenceSelection.ts";
 import type { ComboLogger, ResolvedComboTarget, ResolvedComboUnit } from "../combo/types.ts";
 import { getNativeGeminiThinkingSpec, getResolvedModelCapabilities } from "../modelCapabilities.ts";
 import {
@@ -43,6 +44,8 @@ export type OrchestrationTarget = {
   unit: ResolvedComboUnit;
   /** Resolved leaves for compatibility. Referenced Combos still run as one unit. */
   members: ResolvedComboTarget[];
+  references?: ReadonlyMap<string, OrchestrationReference>;
+  acceptsModel?: (model: string) => boolean;
 };
 
 type RuntimeOptions = {
@@ -145,33 +148,68 @@ function profileEffortSupported(model: string, effort: string): boolean {
   return profileModelEffortCapabilities({ model }).supported?.includes(effort) === true;
 }
 
+function allowsRoleTools(
+  role: OrchestrationRole,
+  capabilities: ReturnType<typeof getResolvedModelCapabilities>
+): boolean {
+  return role !== "executor" || capabilities.supportsTools !== false;
+}
+
+function allowsRoleEffort(
+  model: string,
+  reasoning: OrchestrationReasoning,
+  capabilities: ReturnType<typeof getResolvedModelCapabilities>,
+  profileActive: boolean
+): boolean {
+  return (
+    reasoning.mode !== "explicit" ||
+    (profileActive
+      ? profileEffortSupported(model, reasoning.effort)
+      : effortSupported(model, reasoning.effort, capabilities.supportedThinkingEfforts))
+  );
+}
+
+function acceptsRoleModel(
+  role: OrchestrationRole,
+  reasoning: OrchestrationReasoning,
+  model: string,
+  profileActive: boolean
+): boolean {
+  const capabilities = getResolvedModelCapabilities(model);
+  return (
+    allowsRoleTools(role, capabilities) &&
+    allowsRoleEffort(model, reasoning, capabilities, profileActive)
+  );
+}
+
 function assessCandidate(
   target: OrchestrationTarget,
   role: OrchestrationRole,
   reasoning: OrchestrationReasoning,
   profileActive: boolean
-): { skip?: string; structured: boolean } {
+): { skip: string } | { target: OrchestrationTarget; structured: boolean } {
   const members = target.members.map((member) => ({
-    model: member.modelStr,
+    member,
     capabilities: getResolvedModelCapabilities(member.modelStr),
   }));
-  const structured =
-    members.length > 0 && members.every((entry) => entry.capabilities.structuredOutput === true);
-  if (members.length === 0) return { skip: "target_empty", structured };
-  if (role === "executor" && members.some((entry) => entry.capabilities.supportsTools === false)) {
-    return { skip: "tool_capability", structured };
-  }
-  if (
-    reasoning.mode === "explicit" &&
-    members.some(
-      ({ model, capabilities }) =>
-        !(profileActive
-          ? profileEffortSupported(model, reasoning.effort)
-          : effortSupported(model, reasoning.effort, capabilities.supportedThinkingEfforts))
-    )
-  )
-    return { skip: "unsupported_effort", structured };
-  return { structured };
+  if (members.length === 0) return { skip: "target_empty" };
+  const toolCapable = members.filter(({ capabilities }) => allowsRoleTools(role, capabilities));
+  if (toolCapable.length === 0) return { skip: "tool_capability" };
+  const compatible = toolCapable.filter(({ member, capabilities }) =>
+    allowsRoleEffort(member.modelStr, reasoning, capabilities, profileActive)
+  );
+  if (compatible.length === 0) return { skip: "unsupported_effort" };
+  return {
+    target:
+      target.unit.kind === "model"
+        ? target
+        : {
+            ...target,
+            members: compatible.map(({ member }) => member),
+            acceptsModel: (model) => acceptsRoleModel(role, reasoning, model, profileActive),
+          },
+    structured: compatible.every(({ capabilities }) => capabilities.structuredOutput === true),
+  };
 }
 
 function compactRole(
@@ -300,12 +338,18 @@ async function runRole(ctx: RuntimeOptions, pass: Pass): Promise<Response> {
       route.reasoning,
       !!currentAgentRequestContext()
     );
-    if (eligibility.skip) {
+    if ("skip" in eligibility) {
       fallbackReason = eligibility.skip;
       ctx.log.warn("ORCHESTRATION", `Skipped ${pass.role} target: ${fallbackReason}`);
       continue;
     }
-    const prepared = prepareCandidate(ctx, pass, target, route.reasoning, eligibility.structured);
+    const prepared = prepareCandidate(
+      ctx,
+      pass,
+      eligibility.target,
+      route.reasoning,
+      eligibility.structured
+    );
     if (prepared.overLimit) {
       fallbackReason = "context_overflow";
       discard(lastError);
@@ -319,7 +363,7 @@ async function runRole(ctx: RuntimeOptions, pass: Pass): Promise<Response> {
     discard(lastError);
     const response = await dispatchRoleCandidate(
       ctx,
-      target,
+      eligibility.target,
       prepared.body,
       phaseReceipt(pass, target, route.reasoning, fallbackReason)
     );
@@ -352,6 +396,7 @@ async function collectPass(
   const captured = await captureOrchestrationResponse(response, {
     limit,
     review,
+    includeEvidence: pass.phase === "execute",
     signal: ctx.signal,
     format: inferOrchestrationFormat(ctx.body, ctx.sourceFormat),
     model: pass.role,
@@ -471,7 +516,7 @@ async function execute(
   if (toolSatisfied(result, requirement)) return result.replay();
   if (requirement.kind === "required" || result.toolNames.length > 0) return requiredToolFailure();
   return finalize(ctx, {
-    executor: result.reviewable ?? { answer: result.body },
+    executor: result.reviewable,
     plan: decision.instructions,
   });
 }

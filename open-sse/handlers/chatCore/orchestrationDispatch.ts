@@ -61,9 +61,19 @@ export function dispatchOrchestrationProvider<T extends Response | { response: R
   if (!orchestration && !shared) return execute(signal);
   const { provider, model, connectionId } = target;
   const body = record(target.body);
-  const serviceTier =
-    target.apiKeyServiceTier ??
-    resolveEffectiveServiceTier(provider, target.providerSpecificData, body, model);
+  const initialAttempt = { provider, model, connectionId, effectiveEffort: reasoningEffort(body) };
+  const serviceTierFor = (destination: Pick<typeof target, "provider" | "model">) => {
+    const sameProvider = destination.provider === provider;
+    return (
+      (sameProvider ? target.apiKeyServiceTier : undefined) ??
+      resolveEffectiveServiceTier(
+        destination.provider,
+        sameProvider ? target.providerSpecificData : undefined,
+        body,
+        destination.model
+      )
+    );
+  };
   const estimate = (
     destination: Pick<typeof target, "provider" | "model"> & { wireMaxOutputTokens?: number }
   ) =>
@@ -73,17 +83,25 @@ export function dispatchOrchestrationProvider<T extends Response | { response: R
       body,
       destination.wireMaxOutputTokens ??
         capMaxOutputTokens(destination, readOrchestrationOutputLimit(body)),
-      serviceTier
+      serviceTierFor(destination)
+    );
+  const reconcile = (
+    destination: Pick<typeof target, "provider" | "model">,
+    usage: Record<string, unknown>,
+    reportedTier?: string | null
+  ) =>
+    pricing.reconcile(
+      destination.provider,
+      destination.model,
+      usage,
+      reportedTier ?? serviceTierFor(destination)
     );
   const phase = currentOrchestrationPhase();
   const dispatch = () =>
     shared && signal
       ? dispatchSharedOrchestration(
           {
-            provider,
-            model,
-            connectionId,
-            effectiveEffort: reasoningEffort(body),
+            ...initialAttempt,
             effort: target.effort,
             antigravityGeminiImplicit:
               record(target.providerSpecificData).geminiPromptCacheMode === "implicit",
@@ -91,27 +109,12 @@ export function dispatchOrchestrationProvider<T extends Response | { response: R
             phase: phase?.phase,
             target: phase?.target,
           },
-          {
-            estimate,
-            reconcile: (destination, usage, reportedTier) =>
-              pricing.reconcile(
-                destination.provider,
-                destination.model,
-                usage,
-                reportedTier ?? serviceTier
-              ),
-          },
+          { estimate, reconcile },
           signal,
           execute
         )
       : execute(signal);
   return orchestration
-    ? runWithOrchestrationProvider(
-        { provider, model, connectionId, effectiveEffort: reasoningEffort(body) },
-        () => estimate(target),
-        (usage, reportedTier) =>
-          pricing.reconcile(provider, model, usage, reportedTier ?? serviceTier),
-        dispatch
-      )
+    ? runWithOrchestrationProvider(initialAttempt, estimate, reconcile, dispatch)
     : dispatch();
 }

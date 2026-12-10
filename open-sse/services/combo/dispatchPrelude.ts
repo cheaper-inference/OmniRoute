@@ -23,6 +23,7 @@ import {
   dispatchConfiguredOrchestration,
   type OrchestrationDispatchOptions,
 } from "./orchestrationDispatch.ts";
+import { incompatibleRoleTargetResponse } from "./orchestrationReferenceSelection.ts";
 import { getResolvedModelCapabilities } from "../modelCapabilities.ts";
 import { hasMediaRequirements, nonImageMediaFailures } from "./mediaCompatibility.ts";
 import { errorResponse, errorResponseWithComboDiagnostics } from "../../utils/error.ts";
@@ -1112,6 +1113,7 @@ async function orderRuntimeUnits(args: {
  */
 type RuntimeUnitDispatchArgs = {
   invocationId?: string;
+  excludedOrchestrationFanoutCombos?: ReadonlySet<string>;
   body: Record<string, unknown>;
   combo: ComboLike;
   config: ComboSetupConfig;
@@ -1204,7 +1206,14 @@ export async function tryRuntimeUnitDispatch(
   const runtimeUnitsSupported = getStrategyTraits(strategy).runtimeUnitOrder !== "unsupported";
   if (!hasExecutableComboRef || !runtimeUnitsSupported) return null;
 
-  const ordering = await orderRuntimeUnitsForStrategy(args, executeModeUnits);
+  const excludedFanout = args.excludedOrchestrationFanoutCombos;
+  const eligibleUnits = excludedFanout?.size
+    ? executeModeUnits.filter(
+        (unit) => unit.kind === "model" || !excludedFanout.has(unit.comboName)
+      )
+    : executeModeUnits;
+  if (eligibleUnits.length === 0) return incompatibleRoleTargetResponse();
+  const ordering = await orderRuntimeUnitsForStrategy(args, eligibleUnits);
   if ("earlyResponse" in ordering) return ordering.earlyResponse;
   const {
     units: runtimeUnits,

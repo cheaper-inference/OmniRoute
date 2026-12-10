@@ -106,7 +106,6 @@ type Loose = any;
 export type NonStreamingDeps = Record<string, Loose> & { [k: string]: Loose };
 
 export async function runNonStreamingResponse(deps: NonStreamingDeps) {
-  const recordRoleUsage = captureOrchestrationUsage();
   const {
     apiKeyInfo,
     appendRequestLog,
@@ -878,6 +877,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       skillRequestId,
       log,
     });
+    const recordRoleUsage = captureOrchestrationUsage(okLeg.upstreamResponse);
     const recordSuccessUsage = () => {
       appendRequestLog({
         model: billingModel,

@@ -269,12 +269,16 @@ async function json(response: Response, status = 200): Promise<JsonRecord> {
   return record(JSON.parse(body));
 }
 
-async function seedCombo(plannerModel = PLAN_MODEL, maxToolRounds?: number): Promise<string> {
+async function seedCombo(
+  plannerModel = PLAN_MODEL,
+  maxToolRounds?: number,
+  executorTarget = { provider: "openai", model: EXECUTE_MODEL }
+): Promise<string> {
   const planner = await harness.seedConnection("openai", {
     name: "Orchestration planner",
     apiKey: PLAN_KEY,
   });
-  const executor = await harness.seedConnection("openai", {
+  const executor = await harness.seedConnection(executorTarget.provider, {
     name: "Orchestration executor",
     apiKey: EXECUTE_KEY,
   });
@@ -289,7 +293,7 @@ async function seedCombo(plannerModel = PLAN_MODEL, maxToolRounds?: number): Pro
     strategy: "pipeline",
     models: [
       { kind: "model", id: "plan", model: plannerModel, connectionId: plannerId },
-      { kind: "model", id: "execute", model: EXECUTE_MODEL, connectionId: executorId },
+      { kind: "model", id: "execute", model: executorTarget.model, connectionId: executorId },
     ],
     config: {
       agenticOrchestration: {
@@ -575,6 +579,86 @@ for (const toolChoice of ["required", NAMED_TOOL, "none"] as const) {
       assert.deepEqual(calls[1].body.tool_choice, toolChoice);
       assert.equal(records(calls[1].body.tools).length, 1);
     }
+  });
+}
+
+function nativeResponsesToolStream(
+  model: string,
+  calls: WireCall[],
+  terminalCalls: WireCall[]
+): Response {
+  const item = (call: WireCall) => ({
+    id: `item_${call.id}`,
+    status: "completed",
+    ...responsesCall(call),
+  });
+  const response = (status: string, output: JsonRecord[]) => ({
+    id: "resp_orchestration_tool_fixture",
+    object: "response",
+    status,
+    model,
+    output,
+    usage: { input_tokens: 4, output_tokens: 3, total_tokens: 7 },
+  });
+  const frames = [
+    { type: "response.created", response: response("in_progress", []) },
+    ...calls.map((call, output_index) => ({
+      type: "response.output_item.done",
+      output_index,
+      item: item(call),
+    })),
+    { type: "response.completed", response: response("completed", terminalCalls.map(item)) },
+  ];
+  return new Response(
+    frames
+      .map(
+        (frame, sequence_number) =>
+          `event: ${frame.type}\ndata: ${JSON.stringify({ ...frame, sequence_number })}\n\n`
+      )
+      .join("") + "data: [DONE]\n\n",
+    { headers: { "Content-Type": "text/event-stream" } }
+  );
+}
+
+for (const shape of ["consistent", "empty"] as const) {
+  test(`R04 public Responses validates tool calls when terminal output is ${shape}`, async () => {
+    const executorModel = "xai/grok-4.6";
+    assert.ok(
+      setModelCapabilityOverride(executorModel, "reasoning_efforts", ["low", "medium", "high"])
+    );
+    const key = await seedCombo(PLAN_MODEL, undefined, { provider: "xai", model: executorModel });
+    const calls = shape === "empty" ? [CALLS[0]] : CALLS;
+    const finalCalls = shape === "empty" ? [] : calls;
+    const seen: string[] = [];
+    globalThis.fetch = async (url, init) => {
+      const endpoint = new URL(String(url));
+      const body = record(JSON.parse(asString(init?.body)));
+      seen.push(endpoint.host + endpoint.pathname);
+      if (endpoint.hostname === "api.openai.com") {
+        assert.equal(body.tools, undefined);
+        return completion("o3-mini", planningResponse("execute"));
+      }
+      assert.equal(endpoint.href, "https://api.x.ai/v1/responses");
+      return nativeResponsesToolStream("grok-4.6", calls, finalCalls);
+    };
+    const response = await postResponses(
+      harness.buildRequest({
+        url: "http://localhost/v1/responses",
+        authKey: key,
+        body: {
+          model: COMBO,
+          stream: true,
+          input: [{ role: "user", content: REQUEST }],
+          tools: [{ type: "function", name: TOOL_NAME, parameters: PARAMETERS }],
+          tool_choice: { type: "function", name: TOOL_NAME },
+        },
+      })
+    );
+    const output = await response.text();
+    assert.deepEqual(seen, ["api.openai.com/v1/chat/completions", "api.x.ai/v1/responses"]);
+    assert.equal(response.status, 200, output);
+    assert.match(output, /response\.output_item\.done/);
+    for (const call of calls) assert.ok(output.includes(call.id), output);
   });
 }
 

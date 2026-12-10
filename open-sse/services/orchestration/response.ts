@@ -4,6 +4,8 @@ import { parseSSEDataLines, parseSSEDataPayload } from "../../utils/streamHelper
 import { buildStreamSummaryFromEvents } from "../../utils/streamPayloadCollector.ts";
 import { extractPanelText } from "../fusion.ts";
 import { asArray, asRecord, type OrchestrationBody } from "./bodies.ts";
+import { visibleCandidate } from "./responseEvidence.ts";
+import { readResponsesStreamToolNames } from "./responsesToolIdentity.ts";
 import {
   hasGeminiPromptBlock,
   isCompletedReviewCandidate,
@@ -249,64 +251,6 @@ function readToolNames(body: OrchestrationBody): string[] {
   ];
 }
 
-const hiddenBlockTypes = new Set(["thinking", "redacted_thinking", "reasoning"]);
-const hiddenDeltaTypes = new Set(["thinking_delta", "signature_delta"]);
-
-function visibleBlock(value: unknown): boolean {
-  return !hiddenBlockTypes.has(String(asRecord(value).type));
-}
-
-function visibleMessage(value: unknown): OrchestrationBody {
-  const output = { ...asRecord(value) };
-  for (const key of ["reasoning", "reasoning_content", "reasoning_details"]) delete output[key];
-  return output;
-}
-
-function visibleGeminiPart(value: unknown): OrchestrationBody {
-  const part = { ...asRecord(value) };
-  delete part.thoughtSignature;
-  delete part.thought_signature;
-  return part;
-}
-
-function visibleCandidate(value: unknown): OrchestrationBody | null {
-  const frame = asRecord(value);
-  if (
-    String(frame.type ?? "").startsWith("response.reasoning") ||
-    !visibleBlock(frame.item) ||
-    !visibleBlock(frame.content_block) ||
-    hiddenDeltaTypes.has(String(asRecord(frame.delta).type))
-  )
-    return null;
-  const output = { ...frame };
-  if (Array.isArray(frame.output)) output.output = frame.output.filter(visibleBlock);
-  if (Array.isArray(frame.content)) output.content = frame.content.filter(visibleBlock);
-  if (Array.isArray(frame.choices)) {
-    output.choices = frame.choices.map((choice) => {
-      const row = asRecord(choice);
-      const next = { ...row };
-      if (row.message) next.message = visibleMessage(row.message);
-      if (row.delta) next.delta = visibleMessage(row.delta);
-      return next;
-    });
-  }
-  if (Array.isArray(frame.candidates)) {
-    output.candidates = frame.candidates.map((candidate) => {
-      const row = asRecord(candidate);
-      const content = asRecord(row.content);
-      if (!Array.isArray(content.parts)) return row;
-      const parts = content.parts.filter((part) => asRecord(part).thought !== true);
-      return { ...row, content: { ...content, parts: parts.map(visibleGeminiPart) } };
-    });
-  }
-  if (frame.response && typeof frame.response === "object") {
-    const response = asRecord(frame.response);
-    if (Array.isArray(response.output) || Array.isArray(response.candidates))
-      output.response = visibleCandidate(response);
-  }
-  return output;
-}
-
 function assertSuccessfulBody(body: OrchestrationBody): void {
   if (Object.keys(body).length === 0) {
     throw new OrchestrationOutputError(
@@ -322,18 +266,20 @@ function assertSuccessfulBody(body: OrchestrationBody): void {
   }
 }
 
-function collectReviewContent(
+function collectVisibleEvidence(
   body: OrchestrationBody,
-  frames: OrchestrationBody[] | undefined
+  frames: OrchestrationBody[] | undefined,
+  review: boolean
 ): unknown {
-  const reviewable = frames ? frames.map(visibleCandidate).filter(Boolean) : visibleCandidate(body);
-  if (!reviewable || (Array.isArray(reviewable) && reviewable.length === 0)) {
+  const evidence = frames ? frames.map(visibleCandidate).filter(Boolean) : visibleCandidate(body);
+  if (evidence && (!Array.isArray(evidence) || evidence.length > 0)) return evidence;
+  if (review) {
     throw new OrchestrationOutputError(
       "orchestration_invalid_response",
       "The upstream response contains no reviewable content"
     );
   }
-  return reviewable;
+  return { limitation: "The executor supplied no visible evidence." };
 }
 
 function streamToolNames(
@@ -343,13 +289,15 @@ function streamToolNames(
 ): string[] {
   if (format === FORMATS.GEMINI || format === FORMATS.ANTIGRAVITY)
     return frames.flatMap(readGeminiToolNames);
-  const names = readToolNames(body);
-  if (names.length > 0 || format !== FORMATS.OPENAI_RESPONSES) return names;
-  // Some compatible servers finalize without repeating earlier output items.
-  return frames
-    .map((frame) => asRecord(frame.item))
-    .filter((item) => RESPONSES_CLIENT_TOOL_TYPES.has(String(item.type)))
-    .map(nameFromTool);
+  if (format !== FORMATS.OPENAI_RESPONSES) return readToolNames(body);
+  const names = readResponsesStreamToolNames(frames, (frame) => terminalFrame(frame, format));
+  if (!names) {
+    throw new OrchestrationOutputError(
+      "orchestration_invalid_response",
+      "The upstream stream reported inconsistent tool identities"
+    );
+  }
+  return names;
 }
 
 export type CapturedOrchestrationResponse = {
@@ -362,9 +310,16 @@ export type CapturedOrchestrationResponse = {
 /** Read bounded bytes once, and replay the already translated protocol byte-for-byte. */
 export async function captureOrchestrationResponse(
   response: Response,
-  args: { limit: number; signal: AbortSignal; format: string; model: string; review: boolean }
+  args: {
+    limit: number;
+    signal: AbortSignal;
+    format: string;
+    model: string;
+    review: boolean;
+    includeEvidence?: boolean;
+  }
 ): Promise<CapturedOrchestrationResponse> {
-  const { limit, signal, format, model, review } = args;
+  const { limit, signal, format, model, review, includeEvidence } = args;
   if (!response.body) {
     throw new OrchestrationOutputError(
       "orchestration_empty_response",
@@ -388,7 +343,8 @@ export async function captureOrchestrationResponse(
   return {
     body,
     toolNames: stream ? streamToolNames(body, stream.frames, format) : readToolNames(body),
-    reviewable: review ? collectReviewContent(body, stream?.frames) : undefined,
+    reviewable:
+      review || includeEvidence ? collectVisibleEvidence(body, stream?.frames, review) : undefined,
     replay: () => new Response(bytes, { status: response.status, headers: response.headers }),
   };
 }

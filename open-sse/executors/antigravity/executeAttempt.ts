@@ -17,6 +17,7 @@ import { currentOrchestrationPhase } from "../../services/orchestrationRequest.t
 import { OrchestrationLimitError } from "../../services/orchestrationLimitError.ts";
 import { scopeAntigravityProfileEnvelope } from "../../services/orchestration/profileCacheScope.ts";
 import { readSerializedProfileEffort } from "../../services/orchestration/profileEffortWire.ts";
+import { readOrchestrationOutputLimit } from "../../services/orchestration/wireOutputLimit.ts";
 import {
   PROXY_FETCH_NO_REPLAY,
   type FetchWithDispatcherOptions,
@@ -470,6 +471,7 @@ export async function sendAntigravityRequest(
       model: getRequestTargetModel(scopedBody),
       connectionId: credentials.connectionId ?? null,
       endpoint: "antigravity_generate",
+      wireMaxOutputTokens: readOrchestrationOutputLimit(scopedBody.request),
       ...profileEffortObservation(provider, scopedBody),
     },
     { correlationId, ordinal: physicalSendOrdinal }
@@ -538,6 +540,7 @@ export async function sendAntigravityRequest(
               model: reResolvedModel,
               connectionId: credentials.connectionId ?? null,
               endpoint: "antigravity_generate",
+              wireMaxOutputTokens: readOrchestrationOutputLimit(retryBody.request),
               ...profileEffortObservation(provider, retryBody),
             },
             { correlationId, ordinal: syncRetryPhysicalSendOrdinal }
@@ -648,6 +651,7 @@ export async function tryCreditsRetry(
         model: getRequestTargetModel(creditsBody),
         connectionId: credentials.connectionId ?? null,
         endpoint: "antigravity_generate",
+        wireMaxOutputTokens: readOrchestrationOutputLimit(creditsBody.request),
         ...profileEffortObservation(provider, creditsBody),
       },
       { correlationId, ordinal: creditsPhysicalSendOrdinal }
