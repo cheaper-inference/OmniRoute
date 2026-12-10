@@ -478,6 +478,12 @@ export function summarizeCodexAccountPools(
   return summary;
 }
 
+function projectEmptyTurnsByModel(
+  value: ReturnType<typeof getEmptyTurnsByModel> | undefined
+): ReturnType<typeof getEmptyTurnsByModel> {
+  return value ?? {};
+}
+
 export function buildHealthPayload({
   appVersion,
   catalogCount = 0,
@@ -498,7 +504,7 @@ export function buildHealthPayload({
   chatAdmission = null,
   walMaintenance = null,
   eventLoopStall = null,
-  emptyTurnsByModel = {},
+  emptyTurnsByModel,
   buildSha = null,
 }: BuildHealthPayloadOptions) {
   const timestamp = new Date().toISOString();
@@ -611,7 +617,7 @@ export function buildHealthPayload({
     // A caller that never starts the recorder passes null and reads {0,0}.
     eventLoopStall: eventLoopStall ?? { count: 0, maxMs: 0 },
     // #20092: process-local empty-turn counters grouped by model.
-    emptyTurnsByModel,
+    emptyTurnsByModel: projectEmptyTurnsByModel(emptyTurnsByModel),
     dedup: {
       inflightRequests,
     },
