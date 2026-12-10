@@ -2,29 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b137",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b137-162ccad614d4",
-    "candidateSha": "162ccad614d4ab3a8bd5b680672867cec3e7ef65",
-    "baseSha": "52f559cf5ca9ea1a5b68d81ffc95491fd7734f7e",
-    "treeSha": "c48e16ac667dfdd0f403199f04feba0a0b7e5b8d",
-    "prs": [
-      {
-        "n": 22547,
-        "head": "3f38bcfff17d48b491759b9fae6272ee94da7150",
-        "title": "perf(quota): seek the latest display snapshot per window",
-        "author": "bufftop25",
-        "labeledAt": "2026-12-10T07:41:41Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-10T07:47:19.699Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "162ccad614d4ab3a8bd5b680672867cec3e7ef65",
+      "ref": "omni-queue/release-v3.8.56/b137-162ccad614d4",
+      "status": "green",
+      "startedAt": "2026-12-10T07:47:19.699Z",
+      "signatures": []
+    },
     {
       "baseSha": "52f559cf5ca9ea1a5b68d81ffc95491fd7734f7e",
       "ref": "omni-queue/release-v3.8.56/b136-52f559cf5ca9",
@@ -87,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-09T15:30:09.159Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9869efc361796d11b88269dfa676560e7fb87d03",
-      "ref": "omni-queue/release-v3.8.56/b127-9869efc36179",
-      "status": "green",
-      "startedAt": "2026-12-09T14:47:46.212Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,36 +81,13 @@
   "counters": {
     "batchSeq": 137,
     "ciRuns": 138,
-    "landedPrs": 248,
-    "landedBatches": 128,
+    "landedPrs": 249,
+    "landedBatches": 129,
     "redBatches": 14,
     "bisections": 2,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T03:35:29.656Z",
-      "type": "land-blessed",
-      "batchId": "b88",
-      "prs": [
-        22425,
-        22467
-      ],
-      "sha": "37f632eac15f58555957e3495128adcf572f34f9",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47979920889"
-    },
-    {
-      "at": "2026-12-08T03:35:33.270Z",
-      "type": "landed",
-      "batchId": "b88",
-      "prs": [
-        22425,
-        22467
-      ],
-      "sha": "37f632eac15f58555957e3495128adcf572f34f9",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47979920889"
-    },
     {
       "at": "2026-12-08T04:38:57.484Z",
       "type": "batch-started",
@@ -2955,13 +2911,29 @@
       ],
       "sha": "162ccad614d4ab3a8bd5b680672867cec3e7ef65",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48501918031"
+    },
+    {
+      "at": "2026-12-10T08:09:41.018Z",
+      "type": "land-blessed",
+      "batchId": "b137",
+      "prs": [
+        22547
+      ],
+      "sha": "162ccad614d4ab3a8bd5b680672867cec3e7ef65",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48501918031"
+    },
+    {
+      "at": "2026-12-10T08:09:44.802Z",
+      "type": "landed",
+      "batchId": "b137",
+      "prs": [
+        22547
+      ],
+      "sha": "162ccad614d4ab3a8bd5b680672867cec3e7ef65",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48501918031"
     }
   ],
-  "updatedAt": "2026-12-10T08:09:38.605Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-10T07:55:27.120Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-10T08:09:38.605Z"
-  }
+  "updatedAt": "2026-12-10T08:09:57.156Z",
+  "batchWindow": 9
 }
