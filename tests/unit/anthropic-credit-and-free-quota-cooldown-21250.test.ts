@@ -84,8 +84,13 @@ test("#21250 HTTP 403: free quota exhausted routes to terminal quota exhaustion"
 });
 
 test("#21250 Anthropic 400: specified API usage limits retains reset timestamp", () => {
-  const text =
-    "[400]: You have reached your specified API usage limits. You will regain access on 2026-12-01 at 00:00 UTC.";
+  const futureDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+  const yyyy = futureDate.getUTCFullYear();
+  const mm = String(futureDate.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(futureDate.getUTCDate()).padStart(2, "0");
+  const hh = String(futureDate.getUTCHours()).padStart(2, "0");
+  const min = String(futureDate.getUTCMinutes()).padStart(2, "0");
+  const text = `[400]: You have reached your specified API usage limits. You will regain access on ${yyyy}-${mm}-${dd} at ${hh}:${min} UTC.`;
 
   assert.equal(isCreditsExhaustedForStatus(400, "anthropic", text), true);
   assert.equal(classifyProviderError(400, text, "anthropic"), PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED);
