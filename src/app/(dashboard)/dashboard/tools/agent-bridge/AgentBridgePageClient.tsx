@@ -8,6 +8,8 @@ import { buttonVariants } from "@omniroute/ui-kit/button";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
 import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
+import { StoreEditionNotice } from "@/shared/components/StoreEditionNotice";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import { RiskNoticeBanner } from "./components/RiskNoticeBanner";
 import { AgentBridgeServerCard } from "./components/AgentBridgeServerCard";
 import { AgentBridgeMaintenanceCard } from "./components/AgentBridgeMaintenanceCard";
@@ -74,11 +76,19 @@ interface AgentBridgePageClientProps {
 
 // ── Component ────────────────────────────────────────────────────────────────
 
-export default function AgentBridgePageClient({
-  initialData,
-  targets,
-  hasProviders,
-}: AgentBridgePageClientProps) {
+export default function AgentBridgePageClient(props: AgentBridgePageClientProps) {
+  const t = useTranslations("agentBridge");
+  const storeEdition = useStoreEdition();
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader compact title={t("title")} description={t("subtitle")} />
+      {storeEdition ? <StoreEditionNotice /> : <AgentBridgeWorkspace {...props} />}
+    </div>
+  );
+}
+
+function AgentBridgeWorkspace({ initialData, targets, hasProviders }: AgentBridgePageClientProps) {
   const t = useTranslations("agentBridge");
   const tc = useTranslations("common");
   const { data, refresh } = useAgentBridgeState({ initialData });
@@ -259,9 +269,7 @@ export default function AgentBridgePageClient({
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader compact title={t("title")} description={t("subtitle")} />
-
+    <>
       {/* Risk banner */}
       <RiskNoticeBanner />
 
@@ -367,6 +375,6 @@ export default function AgentBridgePageClient({
       )}
 
       <MitmSudoPasswordModal {...sudoModalProps} />
-    </div>
+    </>
   );
 }

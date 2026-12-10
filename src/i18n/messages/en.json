@@ -157,6 +157,7 @@
     "close": "Close",
     "localOnlyTitle": "Only available on the local machine",
     "localOnlyDescription": "This feature is limited to the computer where OmniRoute is installed. Open the dashboard there (localhost or your local network) to use it.",
+    "storeEditionUnavailable": "Unavailable in the Microsoft Store edition.",
     "dialogTitleFallback": "Dialog",
     "previousPage": "Previous page",
     "nextPage": "Next page",
