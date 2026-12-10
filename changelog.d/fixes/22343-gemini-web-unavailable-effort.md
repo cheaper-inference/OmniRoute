@@ -1,0 +1,1 @@
+- **Gemini Web:** Honor settings and payload rules when validating `xhigh` and `max`. Return a clear request error before replaying a cached response or opening a browser when the effective effort is unavailable.
