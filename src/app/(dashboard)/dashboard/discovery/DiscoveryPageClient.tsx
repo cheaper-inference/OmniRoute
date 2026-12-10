@@ -19,6 +19,13 @@ import EmptyState from "@/shared/components/EmptyState";
 import Input from "@/shared/components/Input";
 import { Spinner } from "@/shared/components/Loading";
 import { ConfirmModal } from "@/shared/components/Modal";
+import { LocalOnlyNotice } from "@/shared/components/LocalOnlyNotice";
+import { useLocalOnlyBlocked } from "@/shared/hooks/useLocalOnlyAccess";
+import { detectLocalOnlyRejection } from "@/shared/utils/localOnlyAccess";
+
+// The whole discovery API is a strict-loopback route (routeGuard.ts): the results list is the
+// request a remote dashboard can never make.
+const DISCOVERY_RESULTS_API_PATH = "/api/discovery/results";
 
 interface DiscoveryResult {
   id: number;
@@ -76,7 +83,7 @@ async function callApi(
 }
 
 /** Results list + loading + feedback state, plus the reload function. */
-function useDiscoveryResults(t: Translate) {
+function useDiscoveryResults(t: Translate, localOnly: boolean) {
   const [results, setResults] = useState<DiscoveryResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -84,7 +91,9 @@ function useDiscoveryResults(t: Translate) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/discovery/results");
+      const res = await fetch(DISCOVERY_RESULTS_API_PATH);
+      // Local-only rejection: the page shows the notice, not the guard's raw message.
+      if (await detectLocalOnlyRejection(res, DISCOVERY_RESULTS_API_PATH)) return;
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error?.message || t("loadFailed"));
       setResults(Array.isArray(data.results) ? data.results : []);
@@ -96,10 +105,11 @@ function useDiscoveryResults(t: Translate) {
   }, [t]);
 
   useEffect(() => {
+    if (localOnly) return;
     void (async () => {
       await load();
     })();
-  }, [load]);
+  }, [load, localOnly]);
 
   return { results, loading, feedback, setFeedback, load };
 }
@@ -185,10 +195,11 @@ function useDiscoveryActions(
 /** State + data orchestration for the discovery page, kept out of the view. */
 function useDiscovery() {
   const t = useTranslations("discovery");
-  const { results, loading, feedback, setFeedback, load } = useDiscoveryResults(t);
+  const localOnly = useLocalOnlyBlocked(DISCOVERY_RESULTS_API_PATH);
+  const { results, loading, feedback, setFeedback, load } = useDiscoveryResults(t, localOnly);
   const actions = useDiscoveryActions(t, load, setFeedback);
   const tc = useTranslations("common");
-  return { t, tc, results, loading, feedback, setFeedback, ...actions };
+  return { t, tc, localOnly, results, loading, feedback, setFeedback, ...actions };
 }
 
 function DiscoveryScanForm({
@@ -197,12 +208,14 @@ function DiscoveryScanForm({
   onChange,
   onScan,
   scanning,
+  disabled = false,
 }: {
   t: Translate;
   value: string;
   onChange: (v: string) => void;
   onScan: () => void;
   scanning: boolean;
+  disabled?: boolean;
 }) {
   return (
     <Card className="p-4">
@@ -217,9 +230,10 @@ function DiscoveryScanForm({
             onKeyDown={(e) => {
               if (e.key === "Enter") onScan();
             }}
+            disabled={disabled}
           />
         </div>
-        <Button onClick={onScan} disabled={scanning || !value.trim()}>
+        <Button onClick={onScan} disabled={disabled || scanning || !value.trim()}>
           {scanning ? t("scanning") : t("scan")}
         </Button>
       </div>
@@ -282,6 +296,23 @@ function DiscoveryResultRow({
 
 export function DiscoveryPageClient() {
   const d = useDiscovery();
+
+  if (d.localOnly) {
+    return (
+      <div className="space-y-6">
+        <PageHeader compact title={d.t("title")} description={d.t("subtitle")} />
+        <LocalOnlyNotice />
+        <DiscoveryScanForm
+          t={d.t}
+          value={d.scanTarget}
+          onChange={d.setScanTarget}
+          onScan={() => undefined}
+          scanning={false}
+          disabled
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
