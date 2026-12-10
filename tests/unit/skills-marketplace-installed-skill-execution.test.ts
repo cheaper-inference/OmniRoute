@@ -294,4 +294,20 @@ test("marketplaceSkillText strips only leading installer header lines", () => {
     body
   );
   assert.equal(marketplaceSkillText(body), body);
+  assert.equal(
+    marketplaceSkillText(
+      "// Installed from SkillsMP\n// SKILL.md content:\n// Source: required instruction\nRest\n"
+    ),
+    "// Source: required instruction\nRest\n"
+  );
+  assert.equal(
+    marketplaceSkillText(
+      "// Installed from skills.sh\r\n// Source: owner/repo/skill\r\n// SKILL.md content:\r\n// Installed from body\r\n"
+    ),
+    "// Installed from body\r\n"
+  );
+  assert.equal(
+    marketplaceSkillText("// Installed from SkillsMP\n// SKILL.md content:\n// SKILL.md content:"),
+    "// SKILL.md content:"
+  );
 });
