@@ -1,0 +1,1 @@
+- **fix(sse):** OmniRoute logs a `CACHE` warning, at most once per provider and model every 10 minutes, when the cache-control policy strips client `cache_control` markers, and names the `cacheControlPassthrough` setting that keeps them ([#22637](https://github.com/cheaper-inference/OmniRoute/pull/22637))
