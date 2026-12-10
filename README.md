@@ -484,7 +484,7 @@ Radar is the live, signed copy of the free-tier catalog above, and it is free fo
 
 The numbers above come from the catalog shipped with this release. Radar can show newer data between releases. New free offers and promotions are added every week. Watch the real number grow on the Radar.
 
-**[OmniRoute Radar →](docs/frameworks/RADAR.md)**
+**[Open the Radar page →](https://radar.omniroute.online/)** · **[How Radar works →](docs/frameworks/RADAR.md)**
 
 <br/>
 
