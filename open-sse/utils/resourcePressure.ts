@@ -1,9 +1,9 @@
 import { markLocalProcessPressureResponse } from "./localPressureResponse.ts";
 import { checkHeapPressureGuard, HEAP_PRESSURE_THRESHOLD_MB } from "./heapPressure.ts";
 import { buildErrorBody } from "./error.ts";
+import { resolveResourcePressureEnv } from "./resourcePressureEnv.ts";
 import {
   createResourcePressureTracker,
-  resolveResourcePressureThresholds,
   type PressureReason,
   type ResourcePressureState,
   type ResourcePressureThresholds,
@@ -266,12 +266,9 @@ export function createResourcePressureRuntime(
   if (rssThresholdMb !== null && (!Number.isFinite(rssThresholdMb) || rssThresholdMb <= 0)) {
     throw new RangeError("rssThresholdMb must be positive and finite or null");
   }
-  const thresholds = resolveResourcePressureThresholds({
-    ...options.thresholds,
-    heapAbsoluteThresholdMb:
-      options.thresholds?.heapAbsoluteThresholdMb === undefined
-        ? null
-        : options.thresholds.heapAbsoluteThresholdMb,
+  const tracker = createResourcePressureTracker({
+    ...(options.thresholds ?? resolveResourcePressureEnv(process.env, console.warn)),
+    heapAbsoluteThresholdMb: options.thresholds?.heapAbsoluteThresholdMb ?? null,
   });
   const staleAfterMs = requireDuration("staleAfterMs", options.staleAfterMs ?? 1_000);
   const maxStaleMs = requireDuration("maxStaleMs", options.maxStaleMs ?? 30_000);
@@ -291,7 +288,6 @@ export function createResourcePressureRuntime(
       const handle = setImmediate(refresh);
       handle.unref();
     });
-  const tracker = createResourcePressureTracker(thresholds);
   const selfRestart = resolveSelfRestartOptions(options.selfRestart);
 
   let lastSignals: ResourceSignals | null = null;
