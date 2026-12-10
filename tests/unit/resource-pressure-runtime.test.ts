@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, it, type TestContext } from "node:test";
-import { logger } from "../../src/shared/utils/logger.ts";
 import {
   createResourcePressureRuntime,
   type ResourcePressureRuntime,
@@ -79,7 +78,7 @@ describe("ResourcePressureRuntime environment thresholds", () => {
       OMNIROUTE_PRESSURE_RECOVERY_RATIO: invalidValue,
       OMNIROUTE_PRESSURE_SUSTAINED_SAMPLES_CRITICAL: "1",
     });
-    const warn = t.mock.method(logger, "warn", () => {});
+    const warn = t.mock.method(console, "warn", () => {});
     const runtime = createResourcePressureRuntime({
       heapThresholdMb: null,
       rssThresholdMb: null,
@@ -95,10 +94,15 @@ describe("ResourcePressureRuntime environment thresholds", () => {
     runtime.check();
     await settleRefresh(runtime);
     assert.equal(runtime.getObservation().state.severity, "critical");
-    assert.equal(warn.mock.callCount(), 1);
-    const logged = JSON.stringify(warn.mock.calls[0].arguments);
-    assert.match(logged, /OMNIROUTE_PRESSURE_RECOVERY_RATIO/);
-    assert.ok(!logged.includes(invalidValue));
+    // The critical transition also logs its own diagnostics line through console.warn.
+    const thresholdWarnings = warn.mock.calls
+      .map((call) => JSON.stringify(call.arguments))
+      .filter((line) => line.includes("invalid resource pressure environment thresholds"));
+    assert.equal(thresholdWarnings.length, 1);
+    assert.match(thresholdWarnings[0], /OMNIROUTE_PRESSURE_RECOVERY_RATIO/);
+    for (const call of warn.mock.calls) {
+      assert.ok(!JSON.stringify(call.arguments).includes(invalidValue));
+    }
   });
 
   it("allows explicit runtime thresholds to override individual env thresholds", async (t) => {

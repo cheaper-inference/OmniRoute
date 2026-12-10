@@ -1,4 +1,3 @@
-import { logger } from "@/shared/utils/logger";
 import { markLocalProcessPressureResponse } from "./localPressureResponse.ts";
 import { checkHeapPressureGuard, HEAP_PRESSURE_THRESHOLD_MB } from "./heapPressure.ts";
 import { buildErrorBody } from "./error.ts";
@@ -268,9 +267,8 @@ function createRuntimeTracker(thresholds?: Partial<ResourcePressureThresholds>) 
     if (!(error instanceof RangeError)) throw error;
     const tracker = createResourcePressureTracker(overrides);
     // The threshold validators report names and constraints without including raw values.
-    logger.warn(
-      { module: "resourcePressure", reason: error.message },
-      "Ignoring invalid resource pressure environment thresholds and using defaults"
+    console.warn(
+      `[resourcePressure] Ignoring invalid resource pressure environment thresholds and using defaults: ${error.message}`
     );
     return tracker;
   }
