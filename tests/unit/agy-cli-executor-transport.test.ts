@@ -155,6 +155,60 @@ test("the agy-acp provider type answers through ACP with no environment marker",
   }
 });
 
+test("a token-holding agy-acp row without a home adopts one on first use", async () => {
+  const fake = installFakeAgy();
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-exec-adopt-"));
+  const homes = path.join(workDir, "homes");
+  try {
+    await withEnv(
+      {
+        AGY_CLI_TRANSPORT: undefined,
+        AGY_PATH: fake.path,
+        AGY_BRIDGE_START_TIMEOUT_MS: "10000",
+        HOME: workDir,
+        USERPROFILE: workDir,
+        LOCALAPPDATA: workDir,
+        DATA_DIR: workDir,
+        AGY_CLI_ACCOUNTS_DIR: homes,
+      },
+      async () => {
+        const { AntigravityExecutor } = await import("../../open-sse/executors/antigravity.ts");
+        const acp = await import("../../open-sse/services/agyCliAcp.ts");
+        const executor = new AntigravityExecutor({ provider: "agy-acp" });
+        try {
+          // The shape the OAuth route used to leave behind: a token, no home.
+          const result = await executor.execute({
+            model: "gemini-3-pro",
+            body: userMessage("what does a.txt say?"),
+            stream: false,
+            credentials: credentials({
+              refreshToken: "r",
+              providerSpecificData: { clientProfile: "cli" },
+            }),
+          });
+          const response = "response" in result ? result.response : result;
+          assert.equal(response.status, 200);
+          const ids = fs.readdirSync(homes);
+          assert.equal(ids.length, 1, "a home was adopted for the token");
+          const tokenFile = path.join(
+            homes,
+            ids[0],
+            ".gemini",
+            "antigravity-cli",
+            "antigravity-oauth-token"
+          );
+          assert.equal(JSON.parse(fs.readFileSync(tokenFile, "utf8")).token.access_token, "token");
+        } finally {
+          await acp.shutdownAgyPool();
+        }
+      }
+    );
+  } finally {
+    fs.rmSync(workDir, { recursive: true, force: true });
+    fake.cleanup();
+  }
+});
+
 test("an ACP request is answered from agy without any HTTP call", async () => {
   const fake = installFakeAgy();
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-exec-work-"));

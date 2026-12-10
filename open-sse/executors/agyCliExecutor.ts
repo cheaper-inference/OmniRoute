@@ -20,6 +20,7 @@
  */
 
 import os from "node:os";
+import { randomBytes } from "node:crypto";
 
 import { buildErrorBody } from "../utils/error.ts";
 import { AGY_PROMPT_USAGE_SOURCE } from "../utils/agyPromptUsage.ts";
@@ -32,7 +33,13 @@ import {
   type AgyTurnResult,
 } from "../services/agyCliAcp.ts";
 import type { BridgeTool } from "../services/agyMcpBridge.ts";
-import { inAccount, agyHomeOf, ensureAgyBinary } from "../services/agyCliPlatform.ts";
+import {
+  inAccount,
+  agyHomeOf,
+  ensureAgyBinary,
+  newHome,
+  writeAccountToken,
+} from "../services/agyCliPlatform.ts";
 import { antigravityBodyToMessages } from "../services/agyPromptRender.ts";
 import { classify429, decide429, SHORT_COOLDOWN_MS } from "../services/antigravity429Engine.ts";
 import { markConnectionQuotaExhausted } from "./antigravity.ts";
@@ -366,6 +373,48 @@ export async function connectionProxyEnv(connectionId?: string): Promise<Record<
 }
 
 /**
+ * Give a token-holding `agy-acp` row the home the CLI needs.
+ *
+ * A row created by the browser OAuth route stores a token but no home, and the
+ * ACP turn spawns `agy`, which never reads the database. Adopt it on first use:
+ * write the token where agy looks for it and record the home on the row so the
+ * next turn reuses it. Best-effort on the write-back; a failure only means the
+ * next turn adopts again.
+ */
+async function adoptOAuthTokenHome(
+  credentials: AgyCliRequest["credentials"]
+): Promise<string | null> {
+  if (!credentials.accessToken && !credentials.refreshToken) return null;
+  const { id, home } = newHome();
+  const expiresAtMs = Date.parse(String(credentials.expiresAt ?? ""));
+  const expiresIn = Number.isFinite(expiresAtMs)
+    ? Math.max(0, Math.round((expiresAtMs - Date.now()) / 1000))
+    : 0;
+  writeAccountToken(home, {
+    token: {
+      access_token: credentials.accessToken ?? "",
+      token_type: "Bearer",
+      refresh_token: credentials.refreshToken ?? "",
+      ...(expiresIn > 0
+        ? { expiry: new Date(expiresAtMs).toISOString(), expires_in: expiresIn }
+        : {}),
+    },
+    auth_method: "consumer",
+    writer_id: randomBytes(32).toString("base64url"),
+  });
+  if (credentials.connectionId) {
+    await getRegisteredConnectionStore()
+      ?.mergeConnectionProviderSpecificData(credentials.connectionId, {
+        transport: "acp",
+        agyHome: id,
+        authMethod: "oauth",
+      })
+      .catch(() => {});
+  }
+  return home;
+}
+
+/**
  * The connection's own account home and the CLI found there.
  *
  * `null` is the first account: agy's own home, exactly as before account homes
@@ -373,13 +422,16 @@ export async function connectionProxyEnv(connectionId?: string): Promise<Record<
  * one sign-in is the multi-account bleed this transport avoids.
  */
 async function agyTurnHome(request: AgyCliRequest, credentials: AgyCliRequest["credentials"]) {
-  const home = agyHomeOf(credentials);
+  let home = agyHomeOf(credentials);
   if (request.provider?.toLowerCase() === "agy-acp" && !home) {
-    throw new AgyTurnError(
-      "This ACP connection has no account home. Sign the account in again from the dashboard.",
-      400,
-      true
-    );
+    home = await adoptOAuthTokenHome(credentials);
+    if (!home) {
+      throw new AgyTurnError(
+        "This ACP connection has no account home. Sign the account in again from the dashboard.",
+        400,
+        true
+      );
+    }
   }
   return { home, agyPath: await ensureAgyBinary(process.env, home ?? os.homedir()) };
 }

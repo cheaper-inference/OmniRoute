@@ -17,7 +17,8 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
-const { persistAgyAcpConnection } = await import("../../src/lib/oauth/utils/agyAcpAccounts.ts");
+const { persistAgyAcpConnection, persistAgyAcpOAuthConnection } =
+  await import("../../src/lib/oauth/utils/agyAcpAccounts.ts");
 const { AgyAuthFileError } = await import("../../src/lib/oauth/utils/agyAuthImport.ts");
 const { homeIdOfAuth, homeOf } = await import("../../open-sse/services/agyCliPlatform.ts");
 
@@ -223,6 +224,102 @@ test("a saved row keeps the home its sign-in lives in", async () => {
     const stored = await providersDb.getProviderConnectionById(connection.id as string);
     const specific = stored?.providerSpecificData as Record<string, unknown>;
     assert.equal(specific.agyHome, homeId, "the row points at the home that was kept");
+  } finally {
+    if (previous === undefined) delete process.env.AGY_CLI_ACCOUNTS_DIR;
+    else process.env.AGY_CLI_ACCOUNTS_DIR = previous;
+    fs.rmSync(homes, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+// ── Browser OAuth is the other way into an ACP row ──────────────────────────
+//
+// The ACP executor always spawns `agy` in the connection's home and the CLI
+// reads its token from that home. A browser exchange therefore has to leave the
+// token where the CLI looks and record the home on the row; a row that stored
+// the token only in the database used to fail every turn.
+
+test("a browser exchange writes the token into a home and stores no credential", async () => {
+  const homes = fs.mkdtempSync(path.join(os.tmpdir(), "agy-acp-oauth-"));
+  const previous = process.env.AGY_CLI_ACCOUNTS_DIR;
+  process.env.AGY_CLI_ACCOUNTS_DIR = homes;
+  try {
+    const connection = await persistAgyAcpOAuthConnection({
+      tokenData: {
+        accessToken: "browser-access",
+        refreshToken: "browser-refresh",
+        expiresIn: 3600,
+        email: "browser@example.test",
+      },
+    });
+
+    const specific = connection.providerSpecificData as Record<string, unknown>;
+    assert.equal(specific.transport, "acp");
+    const homeId = specific.agyHome as string;
+    assert.match(homeId, /^[a-z0-9]{16}$/);
+    assert.equal(connection.authType, "none");
+    assert.ok(!connection.accessToken, "the row holds no token; the CLI file does");
+
+    const tokenFile = path.join(
+      homes,
+      homeId,
+      ".gemini",
+      "antigravity-cli",
+      "antigravity-oauth-token"
+    );
+    const written = JSON.parse(fs.readFileSync(tokenFile, "utf8"));
+    assert.equal(written.token.access_token, "browser-access");
+    assert.equal(written.token.refresh_token, "browser-refresh");
+    assert.equal(written.id_token_email, "browser@example.test");
+    assert.ok(written.token.expiry);
+  } finally {
+    if (previous === undefined) delete process.env.AGY_CLI_ACCOUNTS_DIR;
+    else process.env.AGY_CLI_ACCOUNTS_DIR = previous;
+    fs.rmSync(homes, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test("a re-auth converts the existing row in place instead of forking it", async () => {
+  const homes = fs.mkdtempSync(path.join(os.tmpdir(), "agy-acp-oauth-convert-"));
+  const previous = process.env.AGY_CLI_ACCOUNTS_DIR;
+  process.env.AGY_CLI_ACCOUNTS_DIR = homes;
+  try {
+    // The shape the OAuth route used to leave behind: tokens, no home.
+    const broken = await providersDb.createProviderConnection({
+      provider: "agy-acp",
+      authType: "oauth",
+      email: "convert@example.test",
+      accessToken: "old-access",
+      refreshToken: "old-refresh",
+      isActive: true,
+      providerSpecificData: { clientProfile: "cli" },
+    });
+
+    const connection = await persistAgyAcpOAuthConnection({
+      tokenData: {
+        accessToken: "new-access",
+        refreshToken: "new-refresh",
+        expiresIn: 3600,
+        email: "convert@example.test",
+      },
+      existing: broken,
+    });
+
+    assert.equal(connection.id, broken.id, "same row, not a duplicate");
+    const stored = await providersDb.getProviderConnectionById(broken.id as string);
+    const specific = stored?.providerSpecificData as Record<string, unknown>;
+    assert.equal(specific.transport, "acp");
+    assert.equal(stored?.authType, "none");
+    assert.ok(!stored?.accessToken);
+    const tokenFile = path.join(
+      homes,
+      specific.agyHome as string,
+      ".gemini",
+      "antigravity-cli",
+      "antigravity-oauth-token"
+    );
+    assert.equal(JSON.parse(fs.readFileSync(tokenFile, "utf8")).token.access_token, "new-access");
+    const rows = await providersDb.getRawProviderConnections({ provider: "agy-acp" });
+    assert.equal(rows.filter((row) => row.email === "convert@example.test").length, 1);
   } finally {
     if (previous === undefined) delete process.env.AGY_CLI_ACCOUNTS_DIR;
     else process.env.AGY_CLI_ACCOUNTS_DIR = previous;

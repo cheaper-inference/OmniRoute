@@ -13,12 +13,20 @@
  * module refuses the reverse — a second row for an account that already exists,
  * and an ACP row for an account whose row holds an imported token.
  */
-import { createProviderConnection, getRawProviderConnections } from "@/lib/db/providers";
+import { randomBytes } from "node:crypto";
+
+import {
+  createProviderConnection,
+  getRawProviderConnections,
+  updateProviderConnection,
+} from "@/lib/db/providers";
 import { isAgyAcpConnection } from "@omniroute/open-sse/services/agyTransport.ts";
 import {
   discardAccountHome,
   homeIdOfAuth,
   homeOf,
+  newHome,
+  writeAccountToken,
 } from "@omniroute/open-sse/services/agyCliPlatform.ts";
 
 import { AgyAuthFileError, findExistingAgyConnection } from "./agyAuthImport";
@@ -112,4 +120,102 @@ async function createAgyAcpConnection(
       importedAt: new Date().toISOString(),
     },
   });
+}
+
+/**
+ * Persist a browser OAuth exchange for the `agy-acp` provider.
+ *
+ * The ACP executor always spawns `agy` in the connection's home, so an OAuth
+ * token kept only in the database reaches nothing: the token has to land where
+ * the CLI reads it (`tokenFile(home)`), and the row has to carry that home.
+ * Existing rows are converted in place so a re-auth keeps its history; the row
+ * itself stores no credential (the CLI owns the sign-in), same as a CLI login.
+ */
+export async function persistAgyAcpOAuthConnection(options: {
+  /** The exchange payload (`accessToken`/`refreshToken`/`expiresIn`/`email`). */
+  tokenData: Record<string, unknown>;
+  /** The email-matched (or explicitly chosen) row to convert, if any. */
+  existing?: Record<string, unknown> | null;
+}): Promise<Record<string, unknown>> {
+  const { tokenData, existing } = options;
+  const email = String(tokenData.email ?? "").trim();
+  if (!email) {
+    throw new AgyAuthFileError(
+      "agy signed in but the token names no account, so the connection cannot be matched to one.",
+      422,
+      "identity_unverified"
+    );
+  }
+
+  const existingHomeId = homeIdOfAuth(existing);
+  const homeId = existingHomeId || newHome().id;
+  const home = homeOf(homeId);
+  if (!home) {
+    throw new AgyAuthFileError("The account home is not one OmniRoute made.", 400, "invalid_home");
+  }
+
+  const expiresIn = Number(tokenData.expiresIn);
+  const token = {
+    access_token: String(tokenData.accessToken ?? ""),
+    token_type: "Bearer",
+    refresh_token: String(tokenData.refreshToken ?? ""),
+    ...(Number.isFinite(expiresIn) && expiresIn > 0
+      ? { expiry: new Date(Date.now() + expiresIn * 1000).toISOString(), expires_in: expiresIn }
+      : {}),
+  };
+  try {
+    writeAccountToken(home, {
+      token,
+      auth_method: "consumer",
+      id_token_email: email,
+      writer_id: randomBytes(32).toString("base64url"),
+    });
+  } catch (error) {
+    if (!existingHomeId) discardAccountHome(homeId);
+    throw error;
+  }
+
+  const settings = {
+    ...((existing?.providerSpecificData as Record<string, unknown> | null | undefined) ?? {}),
+    transport: "acp",
+    agyHome: homeId,
+    clientProfile: "cli",
+    autoSync: true,
+    authMethod: existing ? "oauth" : "acp-login",
+  };
+  try {
+    if (existing?.id) {
+      return await updateProviderConnection(String(existing.id), {
+        authType: "none",
+        accessToken: null,
+        refreshToken: null,
+        expiresAt: null,
+        tokenExpiresAt: null,
+        providerSpecificData: settings,
+        testStatus: "active",
+        lastError: null,
+        lastErrorAt: null,
+        lastErrorType: null,
+        lastErrorSource: null,
+        errorCode: null,
+        rateLimitedUntil: null,
+        backoffLevel: 0,
+      });
+    }
+    return await createProviderConnection({
+      provider: "agy-acp",
+      authType: "none",
+      name: String(tokenData.name ?? "").trim() || email,
+      email,
+      isActive: true,
+      providerSpecificData: {
+        ...settings,
+        authMethod: "acp-login",
+        importedAt: new Date().toISOString(),
+      },
+    });
+  } catch (error) {
+    if (!existingHomeId) discardAccountHome(homeId);
+    throw error;
+  }
 }
