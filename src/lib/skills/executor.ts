@@ -4,8 +4,9 @@ import {
 } from "@omniroute/open-sse/utils/errorSanitization.ts";
 
 import { skillRegistry } from "./registry";
-import { SkillExecution, SkillStatus, SkillHandler } from "./types";
+import { type Skill, SkillExecution, SkillStatus, SkillHandler } from "./types";
 import { builtinSkills } from "./builtins";
+import { isMarketplaceTextSkill, marketplaceSkillText } from "./marketplaceTextSkill";
 import { getDbInstance } from "../db/core";
 import { getSettings } from "../db/settings";
 import { randomUUID } from "crypto";
@@ -183,6 +184,13 @@ export function projectSkillOutputForBoundary(
   }
 }
 
+function resolveUnregisteredHandler(skill: Skill): SkillHandler {
+  if (isMarketplaceTextSkill(skill)) {
+    return async () => ({ result: marketplaceSkillText(skill.handler) });
+  }
+  throw new Error(`Handler not found: ${skill.handler}`);
+}
+
 class SkillExecutor {
   private static instance: SkillExecutor;
   private handlers: Map<string, SkillHandler> = new Map();
@@ -334,7 +342,7 @@ class SkillExecutor {
       }
     }
     if (!handler) {
-      throw new Error(`Handler not found: ${skill.handler}`);
+      handler = resolveUnregisteredHandler(skill);
     }
 
     let output: Record<string, unknown> | null = null;
