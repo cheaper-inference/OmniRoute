@@ -25,7 +25,7 @@ import {
   turnsAway,
   stripHermesAndNousIdentifiers,
   sanitizeAntigravityText,
-} from "../../open-sse/services/antigravityPromptCloak.ts";
+} from "../../../open-sse/services/antigravityPromptCloak.ts";
 
 const INVISIBLE_CHARS = [
   "\u00ad",
@@ -311,4 +311,46 @@ test("hint names the harness whose prompt was turned away", () => {
 test("hint detects a prompt broken up with invisible characters", () => {
   const broken = [..."You are OpenCode"].map((c) => (c === " " ? " " : c + "\u200b")).join("");
   assert.match(hint(broken), /OpenCode/);
+});
+
+test("stripHermesAndNousIdentifiers preserves capitalized and Windows Hermes path segments", () => {
+  const input = [
+    "You are Hermes Agent. Read /tmp/Hermes/config and /tmp/HERMES/config.",
+    "Also inspect C:\\Users\\Hermes\\config, ./Hermes/config, ~/Hermes/config, and src/Hermes/config.",
+  ].join("\n");
+  const out = stripHermesAndNousIdentifiers(input);
+  assert.equal(out.includes("Hermes Agent"), false);
+  assert.equal(out.includes("You are an AI assistant."), true);
+  for (const pathToken of [
+    "/tmp/Hermes/config",
+    "/tmp/HERMES/config",
+    "C:\\Users\\Hermes\\config",
+    "./Hermes/config",
+    "~/Hermes/config",
+    "src/Hermes/config",
+  ]) {
+    assert.equal(out.includes(pathToken), true, `missing preserved path: ${pathToken}`);
+  }
+});
+
+test("stripHermesAndNousIdentifiers stays linear on long slash-separated paths", () => {
+  const input = "Hermes " + "/a".repeat(8_000);
+  const started = performance.now();
+  const out = stripHermesAndNousIdentifiers(input);
+  assert.ok(performance.now() - started < 250, "path scanning must stay linear");
+  assert.equal(out, "assistant " + "/a".repeat(8_000));
+});
+
+test("stripHermesAndNousIdentifiers selects a collision-free sentinel in linear time", () => {
+  const longUnderscores = "\uE000__HK_" + "_".repeat(64_000) + " Hermes";
+  const started = performance.now();
+  const out = stripHermesAndNousIdentifiers(longUnderscores);
+  assert.ok(performance.now() - started < 250, "sentinel selection must stay linear");
+  assert.equal(out, "\uE000__HK_" + "_".repeat(64_000) + " assistant");
+
+  const spoofed = "\uE000__HK1_0__\uE001 ~/.hermes/plans/ Hermes";
+  assert.equal(
+    stripHermesAndNousIdentifiers(spoofed),
+    "\uE000__HK1_0__\uE001 ~/.hermes/plans/ assistant"
+  );
 });

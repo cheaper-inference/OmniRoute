@@ -127,23 +127,77 @@ export const ANTIGRAVITY_CONTENT_TURNED_AWAY: readonly string[] = TURNED_AWAY;
 
 const HERMES_OR_NOUS_HINT_RE = /hermes|nous/i;
 
+const PATH_TOKEN_RE = /[^\s"'`<>\(\)\[\],;\uE000\uE001]+/g;
+const EXPLICIT_PATH_PREFIX_RE = /^(?:~[/\\]|[/\\]|\.\.?[/\\]|[A-Za-z]:[/\\])/;
+const HERMES_SEGMENT_RE = /hermes/i;
+const LOWERCASE_PATH_SEGMENT_RE = /^[a-z0-9._-]+$/;
+const FILE_EXT_RE = /\.[A-Za-z0-9]{1,10}$/;
+
+function isFunctionalHermesPathToken(token: string): boolean {
+  if ((!token.includes("/") && !token.includes("\\")) || !HERMES_SEGMENT_RE.test(token)) {
+    return false;
+  }
+  const segments = token.split(/[/\\]/);
+  if (!segments.some((seg) => HERMES_SEGMENT_RE.test(seg))) {
+    return false;
+  }
+  if (EXPLICIT_PATH_PREFIX_RE.test(token)) {
+    return true;
+  }
+  if (token.includes("\\") || segments.length >= 3 || token.endsWith("/")) {
+    return true;
+  }
+  return segments.some(
+    (seg) =>
+      seg === "hermes" ||
+      seg.startsWith(".hermes") ||
+      /^hermes[-_]/i.test(seg) ||
+      FILE_EXT_RE.test(seg) ||
+      (LOWERCASE_PATH_SEGMENT_RE.test(seg) && seg.length > 0)
+  );
+}
+
+function selectCollisionFreeSentinelPrefix(text: string): string {
+  const marker = "\uE000__HK";
+  if (!text.includes(marker)) {
+    return "\uE000__HK_";
+  }
+  const seenTags = new Set<string>();
+  let pos = 0;
+  while (true) {
+    const idx = text.indexOf(marker, pos);
+    if (idx === -1) break;
+    let j = idx + marker.length;
+    while (j < text.length) {
+      const code = text.charCodeAt(j);
+      if (code < 48 || code > 57) break;
+      j++;
+    }
+    if (j < text.length && text[j] === "_") {
+      seenTags.add(text.slice(idx + marker.length, j));
+    }
+    pos = idx + marker.length;
+  }
+  let id = 1;
+  while (seenTags.has(String(id))) {
+    id++;
+  }
+  return `${marker}${id}_`;
+}
+
 // Functional Hermes identifiers that MUST survive cloaking verbatim so agent
 // tool calls, Python imports, paths, env vars, CLI commands, and skill slugs
 // continue working end-to-end.
 const FUNCTIONAL_HERMES_PATTERNS: readonly RegExp[] = [
-  // Filesystem paths containing .hermes or hermes-* / hermes_* / HERMES.md (match longest paths first)
-  /(?:~|\/|\.\.?\/)(?:[A-Za-z0-9_.-]+\/)*(?:\.hermes|hermes-[A-Za-z0-9_.-]+|hermes_[A-Za-z0-9_.-]+|HERMES\.md)(?:\/[^\s"'`<>)\],;\uE000\uE001]*)?/g,
-  // Relative paths starting with .hermes or hermes/
-  /(?:[A-Za-z0-9_.-]+\/)*(?:\.hermes|hermes)\/[^\s"'`<>)\],;\uE000\uE001]*/g,
   // Python modules / snake_case symbols (hermes_tools, hermes_cli, etc.)
   /\b(?:hermes_[a-z0-9_]+|[a-z0-9_]+_hermes(?:_[a-z0-9_]+)*)\b/g,
   // Environment variables (HERMES_HOME, HERMES_DISABLE_FILE_STATE_GUARD, etc.)
   /\bHERMES_[A-Z0-9_]+\b/g,
   // Standalone filenames with extensions (HERMES.md, .hermes.md, hermes.py, etc.)
-  /(?:\.hermes\.md|\b[A-Za-z0-9_.-]*hermes[A-Za-z0-9_.-]*\.(?:py|ts|js|mjs|cjs|json|yaml|yml|toml|md|txt|sh|service|db|sqlite|log|env|conf))\b/gi,
+  /(?:\.hermes\.md|(?<![A-Za-z0-9_.-])[A-Za-z0-9_.-]*hermes[A-Za-z0-9_.-]*\.(?:py|ts|js|mjs|cjs|json|yaml|yml|toml|md|txt|sh|service|db|sqlite|log|env|conf))\b/gi,
   // Systemd units & lowercase hyphenated slugs (hermes-gateway@, hermes-skill-example, custom-hermes-plugin, etc.)
   /\bhermes-gateway@[A-Za-z0-9_.-]*/g,
-  /\b(?:[a-z0-9]+-)*hermes(?:-[a-z0-9]+)+\b/g,
+  /(?<![a-z0-9-])(?:[a-z0-9]+-)*hermes(?:-[a-z0-9]+)+\b/g,
   // Lowercase CLI invocations (hermes -z, hermes model|setup|tools|doctor|profile|kanban, etc.)
   /\bhermes(?=\s+(?:-z\b|model\b|setup\b|tools\b|doctor\b|profile\b|kanban\b|gateway\b|status\b|config\b|chat\b|cron\b|skills\b|sessions\b|plugins\b|version\b|--[a-z0-9-]+))/g,
   // Backticked lowercase CLI command (`hermes` or `hermes ...`)
@@ -198,16 +252,16 @@ export function stripHermesAndNousIdentifiers(text: string): string {
 
   // 2. Protect functional Hermes identifiers with collision-free sentinels.
   const kept: string[] = [];
-  let sentinelPrefix = "\uE000__HK_";
-  while (working.includes(sentinelPrefix)) {
-    sentinelPrefix += "_";
-  }
+  const sentinelPrefix = selectCollisionFreeSentinelPrefix(working);
   const protect = (match: string): string => {
     const idx = kept.length;
     kept.push(match);
     return `${sentinelPrefix}${idx}__\uE001`;
   };
 
+  working = working.replace(PATH_TOKEN_RE, (token) =>
+    isFunctionalHermesPathToken(token) ? protect(token) : token
+  );
   for (const pattern of FUNCTIONAL_HERMES_PATTERNS) {
     working = working.replace(pattern, protect);
   }
