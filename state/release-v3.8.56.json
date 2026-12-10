@@ -2,71 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b142",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b142-7348f0fa27ef",
-    "candidateSha": "7348f0fa27ef74679d4d7e1dc96e1a9c3b5d41a0",
-    "baseSha": "d8e64e2d8f815a6e491ac5311dc8f953be5fab84",
-    "treeSha": "363bc14f73b6ccf2cc55cf514bf321bb36f8b5d8",
-    "prs": [
-      {
-        "n": 22622,
-        "head": "588cbb15acdc0e293cac5cf45204c3e90324c34f",
-        "title": "fix(sse): curate Grok Build and Kimi Code OAuth connections as subscription plans",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T21:25:43Z"
-      },
-      {
-        "n": 22623,
-        "head": "8b3f066578a4f6fc3ab161b1e304f53797d3afa2",
-        "title": "fix(dashboard): show the local-only notice instead of service lifecycle buttons on a remote session",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T21:25:49Z"
-      },
-      {
-        "n": 22624,
-        "head": "e2f7e4b7d75fc341217a0b40a2fcc86fcdbb6e9f",
-        "title": "fix(sse): keep output_config.format for Cheaper Inference Claude models (KEA-10155)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T21:25:54Z"
-      },
-      {
-        "n": 22627,
-        "head": "97474ed2e26bd41da14f56b3ee8a624f6838d38b",
-        "title": "fix(combos): mark batch-only Cheaper Inference steps on the routes list (KEA-9952)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T21:26:07Z"
-      },
-      {
-        "n": 22628,
-        "head": "196b8a36905abaa4fa03aa762863e27ef8a2aa3b",
-        "title": "fix(electron): stop shipping the build-time .env in desktop builds",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T21:26:12Z"
-      },
-      {
-        "n": 22629,
-        "head": "67165c3d84b25503b0e45ba7b7a9217de15f44b4",
-        "title": "fix(sse): arm the empty-stream content probe for OpenRouter",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T21:26:18Z"
-      },
-      {
-        "n": 22631,
-        "head": "ca9dce15ecc927d68eefc37e8de5a7eb0471686f",
-        "title": "chore(electron): trim the Microsoft Store package",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T21:26:23Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-10T21:37:27.055Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "7348f0fa27ef74679d4d7e1dc96e1a9c3b5d41a0",
+      "ref": "omni-queue/release-v3.8.56/b142-7348f0fa27ef",
+      "status": "green",
+      "startedAt": "2026-12-10T21:37:27.055Z",
+      "signatures": []
+    },
     {
       "baseSha": "d8e64e2d8f815a6e491ac5311dc8f953be5fab84",
       "ref": "omni-queue/release-v3.8.56/b141-d8e64e2d8f81",
@@ -129,53 +73,21 @@
       "status": "green",
       "startedAt": "2026-12-09T22:38:27.075Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9eaaf067b1a4df53f20e7deabf730b7b300306bb",
-      "ref": "omni-queue/release-v3.8.56/b132-9eaaf067b1a4",
-      "status": "green",
-      "startedAt": "2026-12-09T21:14:04.243Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 145,
+    "batchSeq": 146,
     "ciRuns": 143,
-    "landedPrs": 257,
-    "landedBatches": 133,
+    "landedPrs": 264,
+    "landedBatches": 134,
     "redBatches": 14,
     "bisections": 2,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T06:09:20.658Z",
-      "type": "checks-green",
-      "batchId": "b93",
-      "prs": [
-        20996,
-        22158,
-        22252
-      ],
-      "sha": "ba22c6e40fa7ff0db2e1ee81914e770932a21daf",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47999826880"
-    },
-    {
-      "at": "2026-12-08T06:09:40.273Z",
-      "type": "land-blessed",
-      "batchId": "b93",
-      "prs": [
-        20996,
-        22158,
-        22252
-      ],
-      "sha": "ba22c6e40fa7ff0db2e1ee81914e770932a21daf",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47999826880"
-    },
     {
       "at": "2026-12-08T06:09:43.618Z",
       "type": "landed",
@@ -3013,13 +2925,41 @@
       ],
       "sha": "7348f0fa27ef74679d4d7e1dc96e1a9c3b5d41a0",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48657346649"
+    },
+    {
+      "at": "2026-12-10T21:59:37.081Z",
+      "type": "land-blessed",
+      "batchId": "b142",
+      "prs": [
+        22622,
+        22623,
+        22624,
+        22627,
+        22628,
+        22629,
+        22631
+      ],
+      "sha": "7348f0fa27ef74679d4d7e1dc96e1a9c3b5d41a0",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48657346649"
+    },
+    {
+      "at": "2026-12-10T21:59:40.694Z",
+      "type": "landed",
+      "batchId": "b142",
+      "prs": [
+        22622,
+        22623,
+        22624,
+        22627,
+        22628,
+        22629,
+        22631
+      ],
+      "sha": "7348f0fa27ef74679d4d7e1dc96e1a9c3b5d41a0",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48657346649"
     }
   ],
-  "updatedAt": "2026-12-10T21:59:34.550Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-10T21:54:46.401Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-10T21:59:34.549Z"
-  }
+  "updatedAt": "2026-12-10T22:00:19.627Z",
+  "batchWindow": 9
 }
