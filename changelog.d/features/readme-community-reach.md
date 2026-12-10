@@ -1,0 +1,1 @@
+- **docs(readme):** show the Discord, Telegram and WhatsApp community counts in the distribution snapshot, refreshed by the daily robot from the reach facts.

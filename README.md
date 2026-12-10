@@ -808,6 +808,9 @@ Collected on 2026-12-06.
 | npm downloads, last 30 days        |   300,000+ | `omniroute`, the 30 days before the collection date                                                  |
 | Docker pulls, both images          | 2,320,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
 | All GitHub release asset downloads |   677,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
+| Discord members                    |      2,576 | Members of the project's Discord server                                                              |
+| Telegram members                   |      2,396 | Members of the project's Telegram group                                                              |
+| WhatsApp followers                 |        372 | Followers of the project's WhatsApp channel                                                          |
 | npm downloads since first publish  | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                          |
 | Docker pulls, historical image     |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                |
 | Docker pulls, organization image   |      7,906 | `cheaperinference/omniroute`, the official image, 16 – 29 November 2026                              |

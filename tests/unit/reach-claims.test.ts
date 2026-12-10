@@ -28,6 +28,9 @@ const README = [
   "| npm downloads, last 30 days | 345,000+ | Rolling period |",
   "| Docker pulls, both images | 2,151,000+ | Both images |",
   "| All GitHub release asset downloads | 631,000+ | All assets |",
+  "| Discord members | 2,576 | Discord server |",
+  "| Telegram members | 2,407 | Telegram group |",
+  "| WhatsApp followers | 373 | WhatsApp channel |",
   "| npm downloads since first publish | 1,450,000+ | Historical |",
   "| Desktop installer downloads | 201,000+ | 283 releases |",
   "| OmniCopilot, VS Code Marketplace | 49,000+ | As of November |",
@@ -66,6 +69,9 @@ const VALUES = {
   npmDownloads30d: 345840,
   dockerPulls: 2151790,
   releaseDownloads: 631923,
+  discordMembers: 2576,
+  telegramMembers: 2407,
+  whatsappFollowers: 373,
 };
 
 function snapshot(values = VALUES, collectedOn = "2026-11-28") {
@@ -96,6 +102,9 @@ const TOMORROW = snapshot(
     npmDownloads30d: 346000,
     dockerPulls: 2152000,
     releaseDownloads: 632000,
+    discordMembers: 2581,
+    telegramMembers: 2408,
+    whatsappFollowers: 374,
   },
   "2026-11-29"
 );
@@ -122,7 +131,7 @@ test("reach figures use exact grouping or floor to the nearest thousand (999 dis
   assert.equal(formatFloorThousands(345840), "345,000+");
 });
 
-test("locates the 19 README claims and leaves the ranking and historical distribution rows alone", () => {
+test("locates the 22 README claims and leaves the ranking and historical distribution rows alone", () => {
   const claims = locateReachClaims(README);
   assert.deepEqual(
     claims.map(({ text }) => text),
@@ -131,6 +140,9 @@ test("locates the 19 README claims and leaves the ranking and historical distrib
       "345,000+",
       "2,151,000+",
       "631,000+",
+      "2,576",
+      "2,407",
+      "373",
       "2,118",
       "15,102,533",
       "538",
@@ -149,7 +161,8 @@ test("locates the 19 README claims and leaves the ranking and historical distrib
     ]
   );
   const expected = expectedReachTexts(REACH);
-  assert.equal(new Set(claims.map(({ id }) => id)).size, 19);
+  // The three community rows add three exact claims.
+  assert.equal(new Set(claims.map(({ id }) => id)).size, 22);
   for (const { id, start, end, text } of claims) {
     assert.equal(text, README.slice(start, end));
     assert.equal(text, expected[id]);
@@ -161,6 +174,9 @@ test("plans one safe edit per divergent claim and produces the exact expected RE
     .replace("345,000+", "346,000+")
     .replace("2,151,000+", "2,152,000+")
     .replace("631,000+", "632,000+")
+    .replace("| Discord members | 2,576 |", "| Discord members | 2,581 |")
+    .replace("| Telegram members | 2,407 |", "| Telegram members | 2,408 |")
+    .replace("| WhatsApp followers | 373 |", "| WhatsApp followers | 374 |")
     .replace("| YouTube | 2,118 | 15,102,533 |", "| YouTube | 2,119 | 15,102,534 |")
     .replace("| Instagram | 538 | 14,911,666 |", "| Instagram | 539 | 14,911,667 |")
     .replace("| TikTok | 567 | 10,922,080 |", "| TikTok | 568 | 10,922,081 |")
@@ -173,10 +189,11 @@ test("plans one safe edit per divergent claim and produces the exact expected RE
       "Snapshot of 2026-11-29: **3,226 unique videos** (YouTube 2,119 · TikTok 568 · Instagram 539), **40,936,282 known views**, **1,970 channels and profiles**."
     );
   const { edits, manual } = plan(README, TOMORROW);
-  assert.equal(edits.length, 19);
+  // Each of the three community rows also gets a digits-only edit.
+  assert.equal(edits.length, 22);
   assert.deepEqual(manual, []);
   assert.equal(applyEdits(README, edits), expected);
-  assert.equal(defects(README, TOMORROW).length, 19);
+  assert.equal(defects(README, TOMORROW).length, 22);
   assert.deepEqual(defects(expected, TOMORROW), []);
   assert.deepEqual(plan(expected, TOMORROW), { edits: [], manual: [] });
 
@@ -205,12 +222,34 @@ test("blocks edits on a count that gains or loses a digit", () => {
   }
 });
 
+test("requires manual edits when an exact community count gains a digit", () => {
+  const { edits, manual } = plan(README, snapshot({ ...VALUES, whatsappFollowers: 1005 }));
+  assert.deepEqual(edits, []);
+  assert.equal(manual.length, 1);
+  assert.match(manual[0], /373 → 1,005: the figure gained a digit; edit by hand/);
+});
+
+test("ignores community rows outside the distribution section", () => {
+  const row = "| Discord members | 2,576 | Discord server |";
+  const content = README.replace(`${row}\n`, "").replace(
+    "### If you want the numbers",
+    `### If you want the numbers\n${row}`
+  );
+  assert.equal(
+    locateReachClaims(content).some(({ id }) => id === "discordMembers"),
+    false
+  );
+  assert.match(defects(content, REACH).join("\n"), /discordMembers: missing/);
+  assert.deepEqual(plan(content, REACH).edits, []);
+});
+
 test("incoherent platform counts block every video edit while distribution is still planned", () => {
   for (const key of ["videos", "videoViews"]) {
     const reach = structuredClone(TOMORROW);
     reach.metrics[key].value++;
     const { edits, manual } = plan(README, reach);
-    assert.equal(edits.length, 4);
+    // All three community rows are planned alongside the date and distribution counts.
+    assert.equal(edits.length, 7);
     assert.ok(edits.every(({ start }) => start < README.indexOf("### Video ranking")));
     assert.match(manual.join("\n"), /platform figures do not add up to the total/);
     assert.match(defects(README, reach).join("\n"), /platform figures do not add up to the total/);
