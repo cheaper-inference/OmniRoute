@@ -9,8 +9,8 @@ const API_ROOT = "https://api.flex.ai/v1";
  * `modelsUrl` with the connection's Bearer key and stays authoritative; `passthroughModels`
  * accepts any served id. `contextLength` mirrors `context_length`; `toolCalling`,
  * `supportsReasoning`, `alwaysReasons` and `supportsVision` mirror the `supports` values
- * `tool_use`, `reasoning`, `always_thinking` and `vision`. Every entry needs the `flexai/`
- * prefix so bare model ids never shadow another provider's.
+ * `tool_use`, `reasoning`, `always_thinking` and `vision`. Seed entries are prefix-only, so
+ * the static catalog never makes a bare id infer FlexAI; address them as `flexai/<id>`.
  */
 const FLEXAI_SEED_MODELS: RegistryModel[] = (
   [
