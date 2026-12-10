@@ -860,7 +860,7 @@ async function handleAdmittedChat(
   const internalSelfHop = isInternalAdmissionBypass(request);
   const admissionRejection = await admissionContext.acquire(
     apiKeyInfo?.id,
-    { signal, internalSelfHop },
+    { signal, internalSelfHop, requestPriority: resolveRequestPriorityClass(request) },
     body
   );
   if (admissionRejection) {

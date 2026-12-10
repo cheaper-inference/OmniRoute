@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
+import {
+  createAdaptiveAdmissionRuntime,
+  DEFAULT_ADAPTIVE_ADMISSION_CONFIG,
+} from "../../open-sse/services/admission/runtime.ts";
+import { isMarkedLocalProcessPressureResponse } from "../../open-sse/utils/localPressureResponse.ts";
+import { executeRecordedTriageChatCompletion } from "../../src/lib/issueAgent/execution.ts";
+import { createRecordedTriageRun } from "../../src/lib/issueAgent/recordedTriage.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
+import { getCustomModels } from "../../src/lib/db/models.ts";
+import { createProviderConnection } from "../../src/lib/db/providers.ts";
+import { createValidateAndAddHandler } from "../../src/lib/modelValidation/http.ts";
+import { validateAndAddModel } from "../../src/lib/modelValidation/service.ts";
 import { projectChatAdmissionSummary } from "../../src/lib/monitoring/observability.ts";
 import {
   admitChatRequest,
@@ -43,7 +54,14 @@ const pressureSamples = { normal: 100, high: 880, critical: 950 } as const;
 
 test("only the background header value or shadow traffic selects background priority", () => {
   assert.equal(resolveRequestPriorityClass(), "interactive");
-  for (const value of [undefined, "", "interactive", "urgent", "background, interactive"]) {
+  for (const value of [
+    undefined,
+    "",
+    "interactive",
+    "high",
+    "critical",
+    "background, interactive",
+  ]) {
     assert.equal(resolveRequestPriorityClass(chatRequest(value)), "interactive");
   }
   assert.equal(
@@ -88,6 +106,83 @@ async function injectPressure(t: TestContext, heapUsedMb: number) {
   await runtime.whenRefreshSettled();
   return runtime;
 }
+
+test("internal triage is shed before ingestion even when a header requests interactive priority", async (t) => {
+  await injectPressure(t, pressureSamples.high);
+  const run = createRecordedTriageRun({ issueUrl: "https://github.com/example/project/issues/1" });
+
+  for (const priority of [undefined, "interactive", "unknown"]) {
+    const result = await executeRecordedTriageChatCompletion({ run }, async (request) => {
+      if (priority !== undefined) request.headers.set(PRIORITY_HEADER, priority);
+      const admission = await admitChatRequest(request, { hardMaxBytes: MiB, queueMs: 0 });
+      if (admission.admit === false) {
+        assert.equal(request.bodyUsed, false);
+        assert.equal(isMarkedLocalProcessPressureResponse(admission.response), true);
+        return admission.response;
+      }
+      admission.lease?.release();
+      return Response.json({ admitted: true });
+    });
+
+    assert.equal(result.status, 503, `internal triage with priority header ${priority}`);
+    assert.deepEqual(result.body, JSON.parse(BACKGROUND_BODY));
+    assert.equal(checkResourcePressureBeforeProviderWork(chatRequest(priority)), null);
+  }
+});
+
+test("adaptive admission sheds background at high pressure and honors the verified self-hop", async (t) => {
+  await injectPressure(t, pressureSamples.high);
+  const admission = createAdaptiveAdmissionRuntime({ config: DEFAULT_ADAPTIVE_ADMISSION_CONFIG });
+  t.after(() => admission.dispose());
+  const input = { tenantKey: "tenant", body: {}, requestPriority: "background" } as const;
+
+  const rejected = await admission.acquire(input);
+  assert.equal(rejected.status, "rejected");
+  if (rejected.status !== "rejected") return;
+  assert.equal(rejected.response.status, 503);
+  assert.equal(await rejected.response.text(), BACKGROUND_BODY);
+
+  const selfHop = await admission.acquire({ ...input, internalSelfHop: true });
+  assert.equal(selfHop.status, "admitted");
+  if (selfHop.status === "admitted") selfHop.lease.release("success");
+});
+
+test("model validation returns a local background shed before dispatching or saving a model", async (t) => {
+  await injectPressure(t, pressureSamples.high);
+  const connection = await createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    apiKey: "test-validation-key",
+    isActive: true,
+  });
+  const upstream = t.mock.method(globalThis, "fetch", async () => {
+    assert.fail("a shed validation probe must not reach the provider");
+  });
+  const post = createValidateAndAddHandler({
+    authorize: async () => null,
+    validateAndAdd: validateAndAddModel,
+  });
+  const modelId = "pressure-shed-validation";
+  const response = await post(
+    new Request("http://localhost/api/provider-models/validate-and-add", {
+      method: "POST",
+      body: JSON.stringify({
+        provider: "openai",
+        modelId,
+        connectionId: connection.id,
+        allowInference: true,
+      }),
+    })
+  );
+
+  assert.equal(response.status, 503);
+  assert.equal(await response.text(), BACKGROUND_BODY);
+  assert.equal(upstream.mock.callCount(), 0);
+  assert.equal(
+    (await getCustomModels("openai")).some((model) => model.id === modelId),
+    false
+  );
+});
 
 for (const [severity, heapUsedMb] of Object.entries(pressureSamples)) {
   for (const priority of [undefined, "BaCkGrOuNd"]) {

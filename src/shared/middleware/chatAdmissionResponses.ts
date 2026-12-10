@@ -1,4 +1,5 @@
 import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
+import { markLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
 import { BACKGROUND_SHED_REASON } from "@omniroute/open-sse/utils/requestPriority.ts";
 
 import { CORS_HEADERS } from "../utils/cors";
@@ -87,7 +88,7 @@ export function contentEncodingRejectionResponse(reason: "unsupported" | "invali
 }
 
 export function resourcePressureRejectionResponse(background = false): Response {
-  return new Response(
+  const response = new Response(
     JSON.stringify(
       buildErrorBody(
         503,
@@ -102,6 +103,7 @@ export function resourcePressureRejectionResponse(background = false): Response 
     ),
     { status: 503, headers: { ...JSON_HEADERS, "Retry-After": "2" } }
   );
+  return markLocalProcessPressureResponse(response);
 }
 
 export function structuralRejectionResponse(
