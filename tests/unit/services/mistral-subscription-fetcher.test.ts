@@ -20,6 +20,7 @@ import test from "node:test";
 const {
   MISTRAL_VIBE_USER_PLAN_PERSIST_KEY,
   MISTRAL_SUBSCRIPTION_URL,
+  isOfficialMistralApiUrl,
   mapMistralPlanNameToVibeUserPlan,
   parseMistralSubscriptionPlan,
   getMistralUserPlanLabel,
@@ -33,12 +34,17 @@ const { registerConnectionStore } = await import(
 
 /** Recorded mergeConnectionProviderSpecificData calls of the fake store. */
 const persistedPatches: Array<{ id: string; patch: Record<string, unknown> }> = [];
-registerConnectionStore({
-  getProviderConnectionById: async () => null,
-  mergeConnectionProviderSpecificData: async (id: string, patch: Record<string, unknown>) => {
-    persistedPatches.push({ id, patch });
-  },
-});
+
+/** Install the recording connection store (the process-wide default here). */
+function installRecordingStore(): void {
+  registerConnectionStore({
+    getProviderConnectionById: async () => null,
+    mergeConnectionProviderSpecificData: async (id: string, patch: Record<string, unknown>) => {
+      persistedPatches.push({ id, patch });
+    },
+  });
+}
+installRecordingStore();
 
 test.afterEach(() => {
   resetMistralSubscriptionPlanCache();
@@ -102,6 +108,27 @@ test("parseMistralSubscriptionPlan reads the captured subscription payload", () 
   assert.equal(parseMistralSubscriptionPlan({}), null);
 });
 
+// ---------- official-origin gate ---------------------------------------------
+
+test("isOfficialMistralApiUrl accepts only the genuine https://api.mistral.ai origin", () => {
+  // The official origin passes — including the pinned billing endpoint.
+  assert.equal(isOfficialMistralApiUrl(MISTRAL_SUBSCRIPTION_URL), true);
+  assert.equal(isOfficialMistralApiUrl("https://api.mistral.ai/v1/chat/completions"), true);
+  assert.equal(isOfficialMistralApiUrl("https://api.mistral.ai"), true);
+  // Relay / custom hosts fail the gate.
+  assert.equal(isOfficialMistralApiUrl("https://relay.example.com/v1"), false);
+  assert.equal(isOfficialMistralApiUrl("https://api.mistral-relay.internal/v1"), false);
+  // Lookalike hostnames fail — a different registrable domain, not a
+  // subdomain of api.mistral.ai.
+  assert.equal(isOfficialMistralApiUrl("https://api.mistral.evil.com/v1"), false);
+  assert.equal(isOfficialMistralApiUrl("https://api.mistral.ai.evil.com/v1"), false);
+  // Plain http fails.
+  assert.equal(isOfficialMistralApiUrl("http://api.mistral.ai/v1"), false);
+  // Unparsable input fails closed.
+  assert.equal(isOfficialMistralApiUrl("not a url"), false);
+  assert.equal(isOfficialMistralApiUrl(""), false);
+});
+
 // ---------- synchronous label read -------------------------------------------
 
 test("getMistralUserPlanLabel serves nothing without a connection or cache entry", () => {
@@ -152,16 +179,29 @@ test("refresh sends the billing GET with the connection's bearer key", async () 
   assert.ok(capturedInit?.signal);
 });
 
-test("a 403 permission denial resolves to no plan data and never reads the body", async () => {
-  let served: Response | undefined;
+test("a 403 permission denial resolves to no plan data and cancels the unread error body", async () => {
+  let bodyCancelCalls = 0;
+  let jsonCalls = 0;
+  // Duck-typed error response: the fetcher must CANCEL the unread body (so
+  // the undici socket returns to the pool) and never read it — only then can
+  // its content never reach the logger.
+  const errorResponse = {
+    ok: false,
+    status: 403,
+    body: {
+      cancel: () => {
+        bodyCancelCalls++;
+      },
+    },
+    json: () => {
+      jsonCalls++;
+      return Promise.resolve({ detail: "Permission denied" });
+    },
+  };
   let calls = 0;
-  const fetchImpl: typeof fetch = async () => {
+  const fetchImpl = (_url: string, _init: RequestInit): Promise<Response> => {
     calls++;
-    served = new Response(JSON.stringify({ detail: "Permission denied" }), {
-      status: 403,
-      headers: { "content-type": "application/json" },
-    });
-    return served;
+    return Promise.resolve(errorResponse as unknown as Response);
   };
 
   const label = await refreshMistralSubscriptionPlan({
@@ -173,9 +213,8 @@ test("a 403 permission denial resolves to no plan data and never reads the body"
 
   assert.equal(label, null);
   assert.equal(getMistralUserPlanLabel("conn-403"), null);
-  assert.ok(served);
-  // The error body is never consumed — nothing downstream can log its content.
-  assert.equal(served.bodyUsed, false);
+  assert.equal(bodyCancelCalls, 1, "the unread error body must be canceled exactly once");
+  assert.equal(jsonCalls, 0, "the error body must never be read");
 
   // Negative cache: within 5 minutes the denied endpoint is not re-fetched.
   await refreshMistralSubscriptionPlan({
@@ -308,6 +347,36 @@ test("a network failure resolves to null and negative-caches briefly", async () 
   assert.equal(probeCalls(), 0);
 });
 
+test("the lookup never rejects — a transport throwing at any stage resolves null", async () => {
+  // The transport construction (and everything up to the call) sits inside
+  // the fetcher's try, so even a synchronously throwing fetchImpl is
+  // swallowed into a null result with a negative cache entry.
+  const syncThrowingFetch = (_url: string, _init: RequestInit): Promise<Response> => {
+    throw new Error("transport construction failed");
+  };
+  const syncThrowLabel = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-sync-throw",
+    apiKey: "test-key",
+    fetchImpl: syncThrowingFetch,
+    now: () => 0,
+  });
+  assert.equal(syncThrowLabel, null);
+  assert.equal(getMistralUserPlanLabel("conn-sync-throw"), null);
+
+  // A 200 whose body is not JSON also resolves null instead of rejecting.
+  const invalidJsonFetch = (_url: string, _init: RequestInit): Promise<Response> => {
+    return Promise.resolve(new Response("not json", { status: 200 }));
+  };
+  const invalidJsonLabel = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-bad-json",
+    apiKey: "test-key",
+    fetchImpl: invalidJsonFetch,
+    now: () => 0,
+  });
+  assert.equal(invalidJsonLabel, null);
+  assert.equal(getMistralUserPlanLabel("conn-bad-json"), null);
+});
+
 test("refresh without a connection id or usable key never fetches", async () => {
   const { fetchImpl, calls } = countingFetch([CAPTURE_SUBSCRIPTION_BODY]);
 
@@ -394,17 +463,22 @@ test("a failing persistence store never breaks the refresh", async () => {
       throw new Error("db unavailable");
     },
   });
+  try {
+    const { fetchImpl } = countingFetch([CAPTURE_SUBSCRIPTION_BODY]);
+    const label = await refreshMistralSubscriptionPlan({
+      connectionId: "conn-persist-fail",
+      apiKey: "test-key",
+      fetchImpl,
+      now: () => 0,
+    });
 
-  const { fetchImpl } = countingFetch([CAPTURE_SUBSCRIPTION_BODY]);
-  const label = await refreshMistralSubscriptionPlan({
-    connectionId: "conn-persist-fail",
-    apiKey: "test-key",
-    fetchImpl,
-    now: () => 0,
-  });
-
-  assert.equal(label, "Team");
-  assert.equal(getMistralUserPlanLabel("conn-persist-fail"), "Team");
+    assert.equal(label, "Team");
+    assert.equal(getMistralUserPlanLabel("conn-persist-fail"), "Team");
+  } finally {
+    // The store registration is process-wide (Symbol.for): restore the
+    // recording store so later tests keep observing persistence.
+    installRecordingStore();
+  }
 });
 
 // ---------- warm-from-persisted-data ----------------------------------------
