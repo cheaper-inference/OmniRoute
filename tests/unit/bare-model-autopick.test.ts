@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 
 import { getModelInfoCore } from "../../open-sse/services/model.ts";
 
-test("gpt-oss-120b-medium auto-picks antigravity provider via canonical deduplication", async () => {
-  const info = await getModelInfoCore("gpt-oss-120b-medium", null);
+test("gemini-4-neon-high auto-picks antigravity provider via canonical deduplication", async () => {
+  const info = await getModelInfoCore("gemini-4-neon-high", null);
 
   assert.equal(info.provider, "antigravity");
-  assert.equal(info.model, "gpt-oss-120b-medium");
+  assert.equal(info.model, "gemini-4-neon-high");
   assert.equal((info as Record<string, unknown>).errorType, undefined);
 });
 

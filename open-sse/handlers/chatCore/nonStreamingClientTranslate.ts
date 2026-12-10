@@ -19,6 +19,7 @@ import { FORMATS } from "../../translator/formats.ts";
 import { translateNonStreamingResponse } from "../responseTranslator.ts";
 import { extractToolSchemaMap } from "../../translator/response/openai-responses/toolSchemas.ts";
 import { unfenceJsonOutput } from "../../utils/jsonFence.ts";
+import { normalizeArrayContentCompletion } from "../../utils/arrayContentDelta.ts";
 import { normalizeOpenAIToolFinishReasons } from "./passthroughToolNames.ts";
 import {
   cacheReasoningFromAssistantMessage,
@@ -145,6 +146,10 @@ export function translateNonStreamingClientResponse(
     requestedThinking,
     phase,
   } = input;
+
+  if (provider === "mistral" && responsePayloadFormat === FORMATS.OPENAI) {
+    normalizeArrayContentCompletion(responseBody);
+  }
 
   // ── Extract tool schemas for schema-aware translation ──────────────────────
   const finalBody = requestBody as Record<string, unknown> | null;

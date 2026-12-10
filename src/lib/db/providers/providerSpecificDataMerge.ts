@@ -2,6 +2,7 @@ import { getDbInstance } from "../core";
 import { encryptConnectionFields } from "../encryption";
 import { invalidateDbCache } from "../readCache";
 import { parseProviderSpecificData } from "../webSessionDedup";
+import { omitMediaServiceSettings } from "@/shared/constants/serviceKinds";
 
 interface StatementLike<TRow = unknown> {
   get: (...params: unknown[]) => TRow | undefined;
@@ -20,11 +21,32 @@ interface DbLike {
  * ONLY for non-structural patches on registry providers; a compatible node's
  * providerSpecificData can carry model lists and must go through
  * `updateProviderConnection()` so the catalog sees them.
+ * A patch function can compare the stored values and return null to skip the update.
  */
 export async function mergeConnectionProviderSpecificData(
   id: string,
-  patch: Record<string, unknown>
+  patch:
+    Record<string, unknown> | ((current: Record<string, unknown>) => Record<string, unknown> | null)
 ): Promise<void> {
+  mergeInTransaction(id, patch, null);
+}
+
+/**
+ * Write a runtime-discovered project id to the `project_id` column and to
+ * `providerSpecificData.projectId` in ONE update, inside the same transaction that
+ * reads the current metadata, so the two copies can never diverge (#20459).
+ */
+export async function persistConnectionProjectId(id: string, projectId: string): Promise<void> {
+  mergeInTransaction(id, { projectId }, projectId);
+}
+
+function mergeInTransaction(
+  id: string,
+  patch:
+    | Record<string, unknown>
+    | ((current: Record<string, unknown>) => Record<string, unknown> | null),
+  projectIdColumn: string | null
+): void {
   const db = getDbInstance() as unknown as DbLike;
   // Transaction so a concurrent merge cannot lose a key: the SELECT and
   // UPDATE must observe the same row version (codex account-state precedent).
@@ -34,17 +56,28 @@ export async function mergeConnectionProviderSpecificData(
       .get(id);
     if (!row) return;
 
-    const existing = parseProviderSpecificData(
-      (row as { provider_specific_data?: unknown }).provider_specific_data
-    );
-    const merged = { ...existing, ...patch };
+    const existing =
+      parseProviderSpecificData(
+        (row as { provider_specific_data?: unknown }).provider_specific_data
+      ) ?? {};
+    const changes = typeof patch === "function" ? patch(existing) : patch;
+    if (!changes) return;
+    // Runtime patches can carry a full metadata snapshot. Media switches are
+    // written by the operator against the current row in updateProviderConnection.
+    const merged = { ...existing, ...omitMediaServiceSettings(changes) };
     // A patch carrying a declared secret field in plaintext (a quota fetcher refreshing
     // a console cookie, an executor minting a bearer) is enveloped exactly like a
     // full-row write; values already stored as envelopes are left as they are.
     const stored = encryptConnectionFields({ providerSpecificData: merged }).providerSpecificData;
-    db.prepare(
-      "UPDATE provider_connections SET provider_specific_data = ?, updated_at = ? WHERE id = ?"
-    ).run(JSON.stringify(stored), new Date().toISOString(), id);
+    if (projectIdColumn === null) {
+      db.prepare(
+        "UPDATE provider_connections SET provider_specific_data = ?, updated_at = ? WHERE id = ?"
+      ).run(JSON.stringify(stored), new Date().toISOString(), id);
+    } else {
+      db.prepare(
+        "UPDATE provider_connections SET provider_specific_data = ?, project_id = ?, updated_at = ? WHERE id = ?"
+      ).run(JSON.stringify(stored), projectIdColumn, new Date().toISOString(), id);
+    }
     invalidateDbCache("connections", id, { skipModelCatalog: true });
   })();
 }

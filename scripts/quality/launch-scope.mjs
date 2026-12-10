@@ -8,9 +8,10 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { compareStringsByCodeUnit } from "../lib/compare-strings-by-code-unit.mjs";
 
 /** Test files never belong to the scope, whatever the include globs say. */
-const TEST_FILE = /(?:^|\/)(?:tests?|__tests__)\/|\.(?:test|spec)\.[^/]+$/;
+const TEST_FILE = /(?:(?:^|\/)(?:tests?|__tests__)\/)|(?:\.(?:test|spec)\.[^/]+$)/;
 
 function expandBraces(glob) {
   const m = /\{([^{}]*)\}/.exec(glob);
@@ -53,7 +54,7 @@ export function filterScope(candidates, scope) {
     (f) =>
       include.some((re) => re.test(f)) && !exclude.some((re) => re.test(f)) && !TEST_FILE.test(f)
   );
-  return [...new Set(picked)].sort();
+  return [...new Set(picked)].sort(compareStringsByCodeUnit);
 }
 
 /** Tracked plus untracked (not ignored) files that exist on disk, relative to root. */

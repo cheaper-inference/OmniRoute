@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 48" role="img" aria-labelledby="t-windows">
+<title id="t-windows">Download OmniRoute for Windows</title>
+<desc>Download OmniRoute for Windows. A rounded dark button with a line icon.</desc>
+<rect x="1" y="1" width="174" height="46" rx="9" fill="#20211c" stroke="#e5ac82" stroke-width="1.5"/>
+<g fill="none" stroke="#e5ac82" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="13" width="24" height="16" rx="2"/><path d="M12 18h24M20 34h8M24 29v5"/></g>
+<text x="48" y="19" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#e5ac82">Download for</text>
+<text x="48" y="37" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#f4ede4">Windows</text>
+</svg>

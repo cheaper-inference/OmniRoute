@@ -117,10 +117,15 @@ export interface ComboTrace {
   decisions: ComboTraceEntry[];
   autoEvaluation: AutoEvaluationTrace | null;
   terminal: { status: number | null; errorClass: string | null } | null;
+  /** Set when events were dropped because the trace reached MAX_EVENTS_PER_TRACE. */
+  truncated?: true;
 }
 
 const TRACE_TTL_MS = 30 * 60 * 1000;
 const MAX_TRACES = 2000;
+// One invocation records at most this many decisions and, separately, Auto transitions; a long
+// retry loop over a large pool cannot grow a single trace without limit. The oldest events stay.
+const MAX_EVENTS_PER_TRACE = 512;
 const traces = new Map<string, ComboTrace>();
 let forceAutoEvaluationWriteFailureForTests = false;
 
@@ -202,6 +207,11 @@ export function recordAutoEvaluationTransition(
     ) {
       return;
     }
+    if (evaluation.transitions.length >= MAX_EVENTS_PER_TRACE) {
+      const trace = traces.get(invocationId);
+      if (trace) trace.truncated = true;
+      return;
+    }
     evaluation.transitions.push({ ...transition, ts: Date.now() });
   });
 }
@@ -254,6 +264,10 @@ export function recordComboDecision(
       `unknown combo skip reason ${String(entry.reason)} (decision recorded without a reason; allowlist: ${COMBO_SKIP_REASONS.join(", ")})`
     );
   }
+  if (trace.decisions.length >= MAX_EVENTS_PER_TRACE) {
+    trace.truncated = true;
+    return;
+  }
   trace.decisions.push({
     step: entry.step,
     target: entry.target,
@@ -262,6 +276,22 @@ export function recordComboDecision(
     ts: Date.now(),
     detail: entry.detail,
   });
+}
+
+/**
+ * A target dispatched after the trace was finalized (a stream resumption's replacement): turn
+ * its `not_reached` decision into `dispatched`, or record `dispatched` when it has none.
+ */
+export function recordLateDispatch(invocationId: string, step: string, target: string): void {
+  const trace = traces.get(invocationId);
+  if (!trace) return;
+  const late = trace.decisions.find((d) => d.step === step && d.decision === "not_reached");
+  if (late) {
+    late.decision = "dispatched";
+    late.ts = Date.now();
+    return;
+  }
+  recordComboDecision(invocationId, { step, target, decision: "dispatched" });
 }
 
 /** One skip reason's targets, for the ALL_TARGETS_SKIPPED diagnostics body. */
@@ -319,6 +349,10 @@ export function finalizeComboTrace(
   const decided = new Set(trace.decisions.map((d) => d.step));
   for (const t of orderedTargets) {
     if (!decided.has(t.executionKey)) {
+      if (trace.decisions.length >= MAX_EVENTS_PER_TRACE) {
+        trace.truncated = true;
+        break;
+      }
       trace.decisions.push({
         step: t.executionKey,
         target: t.modelStr,
