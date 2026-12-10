@@ -2,36 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b141",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b141-d8e64e2d8f81",
-    "candidateSha": "d8e64e2d8f815a6e491ac5311dc8f953be5fab84",
-    "baseSha": "bbaaa16f33be48d8693a8e01867804d5d15026f8",
-    "treeSha": "db34a71898d1e5936e5ca8447015fd9f4ef74cc4",
-    "prs": [
-      {
-        "n": 22610,
-        "head": "1c243bd009f582b40cb72abe78d6e9c578117d6e",
-        "title": "feat(dashboard): hide the panels the Microsoft Store edition disables",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T15:44:34Z"
-      },
-      {
-        "n": 22471,
-        "head": "041731dee9305e846d871b30c9ba906097e3a7f5",
-        "title": "fix(dashboard): list AWS Polly voices for the chosen engine in Media text to speech",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T15:44:40Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-10T15:51:07.372Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "d8e64e2d8f815a6e491ac5311dc8f953be5fab84",
+      "ref": "omni-queue/release-v3.8.56/b141-d8e64e2d8f81",
+      "status": "green",
+      "startedAt": "2026-12-10T15:51:07.372Z",
+      "signatures": []
+    },
     {
       "baseSha": "bbaaa16f33be48d8693a8e01867804d5d15026f8",
       "ref": "omni-queue/release-v3.8.56/b140-bbaaa16f33be",
@@ -94,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-09T21:14:04.243Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a2a3d739c0b03855529740003608ba0921b6b3aa",
-      "ref": "omni-queue/release-v3.8.56/b131-a2a3d739c0b0",
-      "status": "green",
-      "startedAt": "2026-12-09T18:56:56.959Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -109,34 +81,13 @@
   "counters": {
     "batchSeq": 141,
     "ciRuns": 142,
-    "landedPrs": 255,
-    "landedBatches": 132,
+    "landedPrs": 257,
+    "landedBatches": 133,
     "redBatches": 14,
     "bisections": 2,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T05:47:11.398Z",
-      "type": "land-blessed",
-      "batchId": "b92",
-      "prs": [
-        22386
-      ],
-      "sha": "543a313b88927712cb4a53df4392ee2203c5b4a3",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47996875045"
-    },
-    {
-      "at": "2026-12-08T05:47:14.935Z",
-      "type": "landed",
-      "batchId": "b92",
-      "prs": [
-        22386
-      ],
-      "sha": "543a313b88927712cb4a53df4392ee2203c5b4a3",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47996875045"
-    },
     {
       "at": "2026-12-08T05:47:42.507Z",
       "type": "batch-started",
@@ -2968,13 +2919,31 @@
       ],
       "sha": "d8e64e2d8f815a6e491ac5311dc8f953be5fab84",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48590560292"
+    },
+    {
+      "at": "2026-12-10T16:16:46.556Z",
+      "type": "land-blessed",
+      "batchId": "b141",
+      "prs": [
+        22610,
+        22471
+      ],
+      "sha": "d8e64e2d8f815a6e491ac5311dc8f953be5fab84",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48590560292"
+    },
+    {
+      "at": "2026-12-10T16:16:50.845Z",
+      "type": "landed",
+      "batchId": "b141",
+      "prs": [
+        22610,
+        22471
+      ],
+      "sha": "d8e64e2d8f815a6e491ac5311dc8f953be5fab84",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48590560292"
     }
   ],
-  "updatedAt": "2026-12-10T16:16:43.905Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-10T15:59:09.129Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-10T16:16:43.904Z"
-  }
+  "updatedAt": "2026-12-10T16:17:03.565Z",
+  "batchWindow": 9
 }
