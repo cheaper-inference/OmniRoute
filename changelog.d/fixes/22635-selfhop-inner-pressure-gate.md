@@ -1,0 +1,1 @@
+- **fix(sse):** An internal self-hop that the admission gate already let through is no longer shed with a 503 by the inner resource-pressure gate before provider work ([#22635](https://github.com/cheaper-inference/OmniRoute/pull/22635))
