@@ -25,6 +25,25 @@ export interface CliFingerprint {
   userAgent?: string | (() => string);
   /** Extra headers to add */
   extraHeaders?: Record<string, string>;
+  /**
+   * Inject fingerprint-owned top-level body fields (e.g. CLI identity metadata)
+   * before the body-field reorder. The returned record is assigned onto the
+   * LIVE body object, so it survives later re-serializations of that object.
+   *
+   * Must be IDEMPOTENT: retries re-serialize the same live body through
+   * applyFingerprint (`serializeRetryBody` in executors/base.ts), so a re-run
+   * on an already-injected body must keep (not overwrite) the fields a
+   * previous pass or the client set. Return nothing to leave the body as-is.
+   */
+  injectBodyFields?: (ctx: CliFingerprintBodyInjectionContext) => Record<string, unknown> | void;
+}
+
+/** Inputs a fingerprint's injectBodyFields callback receives. */
+export interface CliFingerprintBodyInjectionContext {
+  /** Outbound upstream headers at fingerprint time (post UA / extra-header application). */
+  headers: Record<string, string>;
+  /** The live top-level request body object about to be ordered and serialized. */
+  body: Record<string, unknown>;
 }
 
 /**
@@ -341,6 +360,20 @@ export function applyFingerprint(
   // Apply extra headers
   if (fingerprint.extraHeaders) {
     Object.assign(headers, fingerprint.extraHeaders);
+  }
+
+  // Inject fingerprint-owned body fields (e.g. CLI identity metadata) before
+  // the reorder below so they land at their captured position on the wire.
+  // The callback is idempotent by contract; the assign mutates the LIVE body
+  // so retries re-serializing the same object keep the injected fields.
+  if (fingerprint.injectBodyFields && body && typeof body === "object" && !Array.isArray(body)) {
+    const injected = fingerprint.injectBodyFields({
+      headers,
+      body: body as Record<string, unknown>,
+    });
+    if (injected) {
+      Object.assign(body as Record<string, unknown>, injected);
+    }
   }
 
   // Reorder headers
