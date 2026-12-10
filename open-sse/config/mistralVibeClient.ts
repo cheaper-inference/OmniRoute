@@ -16,8 +16,8 @@
  * version override in `claudeCodeClient.ts`).
  */
 
-/** Captured wire pin of the official Mistral Vibe CLI. */
-export const MISTRAL_VIBE_CLIENT_VERSION = "3.1.5";
+/** Captured wire pin of the official Mistral Vibe CLI (3.2.2, mitmproxy capture). */
+export const MISTRAL_VIBE_CLIENT_VERSION = "3.2.2";
 
 /** Exact `User-Agent` prefix the Vibe CLI sends (mistral-client-python based). */
 export const MISTRAL_VIBE_USER_AGENT_PREFIX = "mistral-client-python/Mistral-Vibe";

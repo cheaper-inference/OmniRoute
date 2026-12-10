@@ -1,19 +1,25 @@
 /**
  * Per-request identity helpers for the Mistral "Vibe" CLI fingerprint.
  *
- * Vibe is a mistral-client-python based coding CLI: it announces itself through
- * a `User-Agent` (built in `./mistralVibeClient`, shared with
- * the dashboard identity preset) and a top-level `metadata` body block on every
- * chat-completions request. This module builds that block from the runtime
- * environment (Python-style platform mapping, os-release version, terminal
- * emulator detection) and provides the idempotent injection callback the
- * `mistral` entry in `cliFingerprints.ts` wires into `applyFingerprint()`.
+ * Vibe is a Rust coding CLI (captured wire `client_name: "vibe_rs"`) that
+ * announces itself through a `User-Agent`
+ * (`mistral-client-python/Mistral-Vibe/<version>`, built in
+ * `./mistralVibeClient` and shared with the dashboard identity preset) and a
+ * top-level `metadata` body block on every chat-completions request. This
+ * module builds that block from the runtime environment (Vibe platform
+ * names, os-release version, terminal emulator detection) and provides the
+ * idempotent injection callback the `mistral` entry in `cliFingerprints.ts`
+ * wires into `applyFingerprint()`.
+ *
+ * Ground truth: Vibe 3.2.2 request captured via mitmproxy (win32/x64, Team
+ * plan). Only win32/x64 arch, Windows os_version and the Team plan label are
+ * capture-verified; the remaining rows are best-effort.
  *
  * Pinned to a captured Vibe release. Bump in lockstep when a newer release is
  * captured.
  */
 
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { arch as nodeArch, platform as nodePlatform, release as nodeRelease } from "node:os";
 
@@ -21,7 +27,7 @@ import { getMistralVibeClientVersion } from "./mistralVibeClient";
 import { isFusionPanelCall } from "../utils/fusionPanelContext.ts";
 import type { CliFingerprintBodyInjectionContext } from "./cliFingerprints.ts";
 
-// ---------- Platform mapping (Vibe's Python-style names) ------------------
+// ---------- Platform mapping (Vibe's names) --------------------------------
 
 /** Node platform → Vibe `os`: win32→windows, darwin→darwin, linux→linux. */
 export function mapVibeOs(platform: string): string {
@@ -38,13 +44,17 @@ export function mapVibeOs(platform: string): string {
 }
 
 /**
- * Node arch → Vibe `arch` (Python platform.machine()-style):
- * x64→x86_64, ia32→i686, arm→armv7l, arm64→arm64 (Linux reports aarch64).
+ * Node arch → Vibe `arch`.
+ *
+ * Capture-verified rows: x64 → "amd64" (win32/x64, Vibe 3.2.2). The remaining
+ * rows are best-effort (Rust/Go-style names): Linux arm64 reports "aarch64",
+ * other arm64 platforms report "arm64"; ia32/arm keep the established values.
+ * Only win32/x64 is capture-verified.
  */
 export function mapVibeArch(platform: string, arch: string): string {
   switch (arch) {
     case "x64":
-      return "x86_64";
+      return "amd64";
     case "ia32":
       return "i686";
     case "arm":
@@ -133,6 +143,8 @@ export function getVibeTerminalEmulator(
 export interface MistralVibeMetadataOptions {
   /** Stable per-request id (Vibe `session_id`). */
   sessionId: string;
+  /** Vibe `message_id` (`rs-` + 16 hex); omitted when not provided. */
+  messageId?: string;
   /** Vibe `call_type`; defaults to "main_call". */
   callType?: string;
   /** Node platform value; defaults to process.platform (test seam). */
@@ -144,9 +156,10 @@ export interface MistralVibeMetadataOptions {
 }
 
 /**
- * The Vibe `metadata` block, in the captured wire key order. `message_id` and
- * `parent_session_id` are optional in Vibe's format (exclude_none) and are
- * omitted.
+ * The Vibe `metadata` block, in the captured wire key order (Vibe 3.2.2):
+ * agent_entrypoint "cli", client_name "vibe_rs", message_id last.
+ * `parent_session_id` is optional in Vibe's format (exclude_none) and is
+ * omitted; `message_id` is omitted when not provided.
  */
 export function buildMistralVibeMetadata(
   options: MistralVibeMetadataOptions
@@ -157,9 +170,9 @@ export function buildMistralVibeMetadata(
   const osVersion = getVibeOsVersion(platform);
 
   const metadata: Record<string, unknown> = {
-    agent_entrypoint: "vibe",
+    agent_entrypoint: "cli",
     agent_version: version,
-    client_name: "vibe",
+    client_name: "vibe_rs",
     client_version: version,
     os: mapVibeOs(platform),
     arch: mapVibeArch(platform, arch),
@@ -173,25 +186,41 @@ export function buildMistralVibeMetadata(
   metadata.call_type = options.callType ?? "main_call";
   metadata.call_source = "vibe_code";
   metadata.host_kind = "local";
+  if (options.messageId !== undefined) {
+    metadata.message_id = options.messageId;
+  }
   return metadata;
+}
+
+/**
+ * `message_id` format: `rs-` + 16 lowercase hex chars
+ * (capture: `rs-18efd9eaa6a5c47c`).
+ */
+export function generateMistralVibeMessageId(): string {
+  return `rs-${randomBytes(8).toString("hex")}`;
 }
 
 // ---------- fingerprint injection ------------------------------------------
 
 /**
  * injectBodyFields callback of the `mistral` CLI fingerprint: attaches the Vibe
- * `metadata` block to the outgoing body.
+ * `metadata` block and the `x-affinity` header to the outgoing request.
  *
  * Idempotent by contract (applyFingerprint re-runs on retries through
  * serializeRetryBody): when the body already carries an object `metadata` —
  * injected by a previous pass on the same live body, or sent by a client that
- * already speaks Vibe's format — it is kept untouched. A fresh request gets a
- * freshly generated `session_id` (UUID, stable for the life of that body object
- * and therefore across its retries).
+ * already speaks Vibe's format — it is kept untouched; only the `x-affinity`
+ * header is (re)set to the existing metadata.session_id (capture: x-affinity
+ * always mirrors metadata.session_id). A fresh request gets a freshly
+ * generated `session_id` (UUID) and `message_id` (rs-<16 hex>), both stable for
+ * the life of that body object and therefore across its retries.
  *
  * `call_type` is "secondary_call" while serving as a fusion panel member
  * (AsyncLocalStorage-marked in fusionPanelContext.ts); every other turn,
  * including the fusion judge synthesis, reports "main_call".
+ *
+ * Operator `customHeaders` still win over the fingerprint: they merge after
+ * applyFingerprint (mergeUpstreamExtraHeaders, executors/base.ts).
  */
 export function injectMistralVibeBodyFields(
   ctx: CliFingerprintBodyInjectionContext
@@ -203,11 +232,18 @@ export function injectMistralVibeBodyFields(
     typeof existing === "object" &&
     !Array.isArray(existing)
   ) {
+    const sessionId = (existing as Record<string, unknown>).session_id;
+    if (typeof sessionId === "string" && sessionId) {
+      ctx.headers["x-affinity"] = sessionId;
+    }
     return;
   }
+  const sessionId = randomUUID();
+  ctx.headers["x-affinity"] = sessionId;
   return {
     metadata: buildMistralVibeMetadata({
-      sessionId: randomUUID(),
+      sessionId,
+      messageId: generateMistralVibeMessageId(),
       callType: isFusionPanelCall() ? "secondary_call" : "main_call",
     }),
   };

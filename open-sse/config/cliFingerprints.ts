@@ -226,19 +226,23 @@ export const CLI_FINGERPRINTS: Record<string, CliFingerprint> = {
     userAgent: getAntigravityUserAgent,
   },
   mistral: {
-    // Mistral "Vibe" CLI (mistral-client-python wire image). No mitm capture of
-    // the header order yet: this follows the Stainless Python SDK's default
-    // header set, minus the X-Stainless-* telemetry that
-    // stripStainlessHeadersForOpenAICompat already removes for every
-    // /v1/chat/completions target before the fingerprint runs.
+    // Mistral "Vibe" CLI (Rust client, captured wire `client_name: vibe_rs`).
+    // Header order from the Vibe 3.2.2 mitmproxy capture (win32/x64): the
+    // client-set headers are user-agent, x-affinity, accept, content-type,
+    // Authorization. No X-Stainless-* reaches this point:
+    // stripStainlessHeadersForOpenAICompat (executors/base.ts) runs before the
+    // fingerprint and covers both mistral targets (/v1/chat/completions and
+    // /v1/responses). Host/Content-Length are transport-added (undici) and stay
+    // unlisted so they keep their natural positions; the capture's lowercase
+    // header names are preserved by the transport, the fingerprint layer orders
+    // but does not rewrite casing.
     headerOrder: [
-      "Host",
-      "Content-Type",
-      "Accept",
       "User-Agent",
+      "x-affinity",
+      "Accept",
+      "Content-Type",
       "Authorization",
       "Accept-Encoding",
-      "Content-Length",
       "Connection",
     ],
     // Vibe's wire order: the identity metadata block sits after the sampling
