@@ -6,7 +6,7 @@
 <br/>
 
 <a href="https://youtu.be/rBZS48ftpuY" target="_blank">
-  <img src="https://img.youtube.com/vi/rBZS48ftpuY/maxresdefault.jpg" alt="Watch OmniRoute Video" width="820"/>
+  <img src="./images/omniroute-video.jpg" alt="Watch OmniRoute Video" width="820"/>
 </a>
 
 <br/>
