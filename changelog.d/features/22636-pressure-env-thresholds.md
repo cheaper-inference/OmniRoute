@@ -1,0 +1,1 @@
+- **feat(resilience):** The resource-pressure guard thresholds (memory ratio, PSI avg10 and sustained samples per severity) can be set with `OMNIROUTE_PRESSURE_*` environment variables; an invalid value falls back to the defaults with a warning ([#22636](https://github.com/cheaper-inference/OmniRoute/pull/22636))
