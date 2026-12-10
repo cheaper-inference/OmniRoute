@@ -56,6 +56,12 @@ export interface CliFingerprintBodyInjectionContext {
   headers: Record<string, string>;
   /** The live top-level request body object about to be ordered and serialized. */
   body: Record<string, unknown>;
+  /**
+   * The connection serving this request (executor credentials), when known.
+   * Identity-only — never a secret. Lets an injection callback read per-connection
+   * caches (e.g. the mistral Vibe user_plan label).
+   */
+  connectionId?: string | null;
 }
 
 /**
@@ -394,10 +400,21 @@ export function stripInternalBodyFields(
   return body;
 }
 
+/** Per-request options for applyFingerprint; all fields optional. */
+export interface ApplyFingerprintOptions {
+  /**
+   * The connection serving this request, when known. Threaded through to
+   * injectBodyFields so per-connection identity caches resolve for the CURRENT
+   * connection. Never a secret.
+   */
+  connectionId?: string | null;
+}
+
 export function applyFingerprint(
   provider: string,
   headers: Record<string, string>,
-  body: unknown
+  body: unknown,
+  options: ApplyFingerprintOptions = {}
 ): { headers: Record<string, string>; bodyString: string } {
   body = stripInternalBodyFields(body);
   const normalizedProvider = normalizeCliCompatProviderId(provider || "");
@@ -440,6 +457,7 @@ export function applyFingerprint(
     const injected = fingerprint.injectBodyFields({
       headers,
       body: body as Record<string, unknown>,
+      connectionId: options.connectionId,
     });
     if (injected) {
       Object.assign(body as Record<string, unknown>, injected);

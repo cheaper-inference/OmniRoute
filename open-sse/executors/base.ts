@@ -169,6 +169,10 @@ import {
   getLearnedMaxTokensCap,
 } from "../services/learnedMaxTokensCaps.ts";
 import {
+  refreshMistralSubscriptionPlan,
+  warmMistralUserPlanFromConnectionData,
+} from "../services/mistralSubscriptionFetcher.ts";
+import {
   applyFieldDowngradeRecovery,
   reapplyStrippedFields,
 } from "./base/fieldDowngradeRecovery.ts";
@@ -1579,11 +1583,30 @@ export class BaseExecutor {
         const shouldFingerprint =
           isCliCompatEnabled(fingerprintProvider) ||
           (this.provider === "claude" && (isClaudeCodeClient || hasClaudeOAuthToken));
+        // Mistral Vibe fingerprint: metadata.user_plan carries the connection's
+        // org plan label. Seed the in-memory cache from the connection's persisted
+        // providerSpecificData (survives restarts) and fire a TTL-throttled lookup
+        // — fire-and-forget, never blocks or fails the request; until the first
+        // lookup completes the field is simply omitted (wire-legal, exclude_none).
+        // The plan is org-level, so the connection's primary key suffices — the
+        // extra-keys rotation is NOT touched here.
+        if (this.provider === "mistral" && shouldFingerprint && activeCredentials?.connectionId) {
+          warmMistralUserPlanFromConnectionData(
+            activeCredentials.connectionId,
+            activeCredentials.providerSpecificData
+          );
+          void refreshMistralSubscriptionPlan({
+            connectionId: activeCredentials.connectionId,
+            apiKey: activeCredentials.apiKey ?? activeCredentials.accessToken ?? null,
+          });
+        }
         let bodyString: string;
         if (shouldFingerprint) {
           // Serialize once: applyFingerprint produces the body string itself — an
           // eager stringify here would be a full multi-MB allocation, read never.
-          const fingerprinted = applyFingerprint(fingerprintProvider, headers, transformedBody);
+          const fingerprinted = applyFingerprint(fingerprintProvider, headers, transformedBody, {
+            connectionId: activeCredentials?.connectionId ?? null,
+          });
           finalHeaders = fingerprinted.headers;
           bodyString = fingerprinted.bodyString;
         } else {
@@ -1750,7 +1773,9 @@ export class BaseExecutor {
           // A retry goes out with the same body-field order as the first send: the order is part of
           // the CLI fingerprint (see above), and the live body keeps the client's order.
           let retryBody = shouldFingerprint
-            ? applyFingerprint(fingerprintProvider, {}, b as Record<string, unknown>).bodyString
+            ? applyFingerprint(fingerprintProvider, {}, b as Record<string, unknown>, {
+                connectionId: activeCredentials?.connectionId ?? null,
+              }).bodyString
             : JSON.stringify(b);
           if (usesClaudeCodeProtocol || this.provider === "claude") {
             retryBody = await signRequestBody(retryBody);

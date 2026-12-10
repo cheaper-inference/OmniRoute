@@ -24,6 +24,7 @@ import { readFileSync } from "node:fs";
 import { arch as nodeArch, platform as nodePlatform, release as nodeRelease } from "node:os";
 
 import { getMistralVibeClientVersion } from "./mistralVibeClient";
+import { getMistralUserPlanLabel } from "../services/mistralSubscriptionFetcher.ts";
 import { isFusionPanelCall } from "../utils/fusionPanelContext.ts";
 import type { CliFingerprintBodyInjectionContext } from "./cliFingerprints.ts";
 
@@ -145,6 +146,11 @@ export interface MistralVibeMetadataOptions {
   sessionId: string;
   /** Vibe `message_id` (`rs-` + 16 hex); omitted when not provided. */
   messageId?: string;
+  /**
+   * Vibe `user_plan` — the connection's org plan label (e.g. "Team").
+   * Omitted when not provided (Vibe omits it without plan data, exclude_none).
+   */
+  userPlan?: string;
   /** Vibe `call_type`; defaults to "main_call". */
   callType?: string;
   /** Node platform value; defaults to process.platform (test seam). */
@@ -157,9 +163,10 @@ export interface MistralVibeMetadataOptions {
 
 /**
  * The Vibe `metadata` block, in the captured wire key order (Vibe 3.2.2):
- * agent_entrypoint "cli", client_name "vibe_rs", message_id last.
- * `parent_session_id` is optional in Vibe's format (exclude_none) and is
- * omitted; `message_id` is omitted when not provided.
+ * agent_entrypoint "cli", client_name "vibe_rs", message_id last,
+ * user_plan between session_id and call_type. `parent_session_id` is optional
+ * in Vibe's format (exclude_none) and is omitted; `message_id` and `user_plan`
+ * are omitted when not provided.
  */
 export function buildMistralVibeMetadata(
   options: MistralVibeMetadataOptions
@@ -183,6 +190,9 @@ export function buildMistralVibeMetadata(
   metadata.version = version;
   metadata.terminal_emulator = getVibeTerminalEmulator(options.env);
   metadata.session_id = options.sessionId;
+  if (options.userPlan !== undefined) {
+    metadata.user_plan = options.userPlan;
+  }
   metadata.call_type = options.callType ?? "main_call";
   metadata.call_source = "vibe_code";
   metadata.host_kind = "local";
@@ -219,6 +229,11 @@ export function generateMistralVibeMessageId(): string {
  * (AsyncLocalStorage-marked in fusionPanelContext.ts); every other turn,
  * including the fusion judge synthesis, reports "main_call".
  *
+ * `user_plan` (capture position: after session_id, before call_type) carries
+ * the connection's org plan label when known — read synchronously from the
+ * mistralSubscriptionFetcher cache via ctx.connectionId, omitted while the
+ * first lookup is still in flight or the endpoint reports no plan data.
+ *
  * Operator `customHeaders` still win over the fingerprint: they merge after
  * applyFingerprint (mergeUpstreamExtraHeaders, executors/base.ts).
  */
@@ -240,10 +255,12 @@ export function injectMistralVibeBodyFields(
   }
   const sessionId = randomUUID();
   ctx.headers["x-affinity"] = sessionId;
+  const userPlan = getMistralUserPlanLabel(ctx.connectionId);
   return {
     metadata: buildMistralVibeMetadata({
       sessionId,
       messageId: generateMistralVibeMessageId(),
+      ...(userPlan !== null ? { userPlan } : {}),
       callType: isFusionPanelCall() ? "secondary_call" : "main_call",
     }),
   };
