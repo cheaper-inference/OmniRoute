@@ -2,7 +2,55 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b149",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b149-e7ce92ea8b53",
+    "candidateSha": "e7ce92ea8b53a316b8249c9811075757b22ef6ed",
+    "baseSha": "7348f0fa27ef74679d4d7e1dc96e1a9c3b5d41a0",
+    "treeSha": "badac7508188121e4e2bb24b53daf173b9f1dd62",
+    "prs": [
+      {
+        "n": 22543,
+        "head": "e782b2af085aa6d4bb750b4fd697da2b1533c32d",
+        "title": "fix(sse): keep a marked lone text part for custom OpenAI-compatible providers",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T22:11:28Z"
+      },
+      {
+        "n": 22544,
+        "head": "e2b646311f5ccfd2110ab4ae52b8e8d41328e795",
+        "title": "fix(sse): forward client anthropic-beta on the Cheaper Inference Messages lane",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T22:11:34Z"
+      },
+      {
+        "n": 22635,
+        "head": "bcdb5b9dafe455d495af0c84c731a03e52e897ff",
+        "title": "fix(sse): honor the self-hop bypass at the inner resource-pressure gate",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T22:11:41Z"
+      },
+      {
+        "n": 22636,
+        "head": "24f4a8cb96f86860653e046d83cd9579c7b7a4ec",
+        "title": "feat(resilience): let operators tune the resource-pressure thresholds by env",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T22:11:47Z"
+      },
+      {
+        "n": 22637,
+        "head": "1e7041dea52d05110f6496dde7df998a0737f13a",
+        "title": "fix(sse): warn when client cache_control markers are stripped for a provider",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T22:11:52Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-10T22:12:33.463Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "7348f0fa27ef74679d4d7e1dc96e1a9c3b5d41a0",
@@ -79,8 +127,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 148,
-    "ciRuns": 143,
+    "batchSeq": 150,
+    "ciRuns": 144,
     "landedPrs": 264,
     "landedBatches": 134,
     "redBatches": 14,
@@ -88,18 +136,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T06:09:43.618Z",
-      "type": "landed",
-      "batchId": "b93",
-      "prs": [
-        20996,
-        22158,
-        22252
-      ],
-      "sha": "ba22c6e40fa7ff0db2e1ee81914e770932a21daf",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47999826880"
-    },
     {
       "at": "2026-12-08T06:16:02.129Z",
       "type": "batch-started",
@@ -2958,8 +2994,32 @@
       ],
       "sha": "7348f0fa27ef74679d4d7e1dc96e1a9c3b5d41a0",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48657346649"
+    },
+    {
+      "at": "2026-12-10T22:12:36.911Z",
+      "type": "batch-started",
+      "batchId": "b149",
+      "prs": [
+        22543,
+        22544,
+        22635,
+        22636,
+        22637
+      ],
+      "sha": "e7ce92ea8b53a316b8249c9811075757b22ef6ed",
+      "detail": "5 PR(s) on 7348f0fa27ef; window 9; excluded #22625 head-moved",
+      "labeledAt": {
+        "22543": "2026-12-10T22:11:28Z",
+        "22544": "2026-12-10T22:11:34Z",
+        "22635": "2026-12-10T22:11:41Z",
+        "22636": "2026-12-10T22:11:47Z",
+        "22637": "2026-12-10T22:11:52Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48659693481"
     }
   ],
-  "updatedAt": "2026-12-10T22:07:39.912Z",
+  "updatedAt": "2026-12-10T22:12:38.851Z",
   "batchWindow": 9
 }
