@@ -65,6 +65,26 @@ function buildKiroQuota(
   };
 }
 
+/** GetUsageLimits reports epoch seconds; accept milliseconds too. Null when there is no expiry. */
+function bonusExpiryMs(expiresAt: number): number | null {
+  if (expiresAt <= 0) return null;
+  return expiresAt < 1e12 ? expiresAt * 1000 : expiresAt;
+}
+
+/** One bonus that still counts (active, with a limit, not expired), or null. */
+function activeKiroBonus(
+  value: unknown,
+  nowMs: number
+): { used: number; limit: number; expiryMs: number | null } | null {
+  const bonus = toRecord(value);
+  if (String(bonus.status || "").toUpperCase() !== "ACTIVE") return null;
+  const limit = toNumber(bonus.usageLimit, 0);
+  if (limit <= 0) return null;
+  const expiryMs = bonusExpiryMs(toNumber(bonus.expiresAt, 0));
+  if (expiryMs !== null && expiryMs <= nowMs) return null;
+  return { used: toNumber(bonus.currentUsage, 0), limit, expiryMs };
+}
+
 /**
  * Kiro grants one-off bonus credits next to the monthly limit, e.g. the FIRST_UPGRADE_TRIAL
  * 500 credits of a first Pro upgrade, valid for a year. They live in the breakdown's `bonuses`
@@ -78,18 +98,13 @@ function buildKiroBonusQuota(breakdown: JsonRecord, nowMs: number): UsageQuota |
   let total = 0;
   let earliestExpiryMs: number | null = null;
   for (const value of bonuses) {
-    const bonus = toRecord(value);
-    if (String(bonus.status || "").toUpperCase() !== "ACTIVE") continue;
-    const limit = toNumber(bonus.usageLimit, 0);
-    if (limit <= 0) continue;
-    const expiresAt = toNumber(bonus.expiresAt, 0);
-    // GetUsageLimits reports epoch seconds; accept milliseconds too.
-    const expiryMs = expiresAt > 0 ? (expiresAt < 1e12 ? expiresAt * 1000 : expiresAt) : null;
-    if (expiryMs !== null && expiryMs <= nowMs) continue;
-    used += toNumber(bonus.currentUsage, 0);
-    total += limit;
-    if (expiryMs !== null && (earliestExpiryMs === null || expiryMs < earliestExpiryMs)) {
-      earliestExpiryMs = expiryMs;
+    const bonus = activeKiroBonus(value, nowMs);
+    if (!bonus) continue;
+    used += bonus.used;
+    total += bonus.limit;
+    if (bonus.expiryMs !== null) {
+      earliestExpiryMs =
+        earliestExpiryMs === null ? bonus.expiryMs : Math.min(earliestExpiryMs, bonus.expiryMs);
     }
   }
   if (total <= 0) return null;
