@@ -15,7 +15,7 @@ import {
   getGitHubCopilotChatUserAgent,
 } from "./providerHeaderProfiles.ts";
 import { injectMistralVibeBodyFields } from "./mistralVibeIdentity.ts";
-import { getMistralVibeUserAgent } from "@/shared/constants/mistralVibeClient";
+import { getMistralVibeUserAgent } from "./mistralVibeClient";
 import { normalizeCliCompatProviderId } from "@/shared/utils/cliCompat";
 
 export interface CliFingerprint {

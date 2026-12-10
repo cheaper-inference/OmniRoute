@@ -2,7 +2,7 @@
  * Per-request identity helpers for the Mistral "Vibe" CLI fingerprint.
  *
  * Vibe is a mistral-client-python based coding CLI: it announces itself through
- * a `User-Agent` (built in `@/shared/constants/mistralVibeClient`, shared with
+ * a `User-Agent` (built in `./mistralVibeClient`, shared with
  * the dashboard identity preset) and a top-level `metadata` body block on every
  * chat-completions request. This module builds that block from the runtime
  * environment (Python-style platform mapping, os-release version, terminal
@@ -17,7 +17,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { arch as nodeArch, platform as nodePlatform, release as nodeRelease } from "node:os";
 
-import { getMistralVibeClientVersion } from "@/shared/constants/mistralVibeClient";
+import { getMistralVibeClientVersion } from "./mistralVibeClient";
 import { isFusionPanelCall } from "../utils/fusionPanelContext.ts";
 import type { CliFingerprintBodyInjectionContext } from "./cliFingerprints.ts";
 

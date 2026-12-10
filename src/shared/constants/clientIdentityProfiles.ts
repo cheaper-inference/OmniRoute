@@ -17,7 +17,7 @@
 import { getClaudeCodeUserAgent } from "./claudeCodeClient";
 import { getCodexCliRsHeaders } from "./codexClient";
 import { getGeminiCliUserAgent } from "./geminiCliClient";
-import { getMistralVibeUserAgent } from "./mistralVibeClient";
+import { getMistralVibeUserAgent } from "@omniroute/open-sse/config/mistralVibeClient";
 
 export interface ClientIdentityProfile {
   readonly id: string;

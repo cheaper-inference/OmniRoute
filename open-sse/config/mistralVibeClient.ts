@@ -1,10 +1,14 @@
 /**
  * Wire-version data for the Mistral "Vibe" CLI identity.
  *
- * Keep this leaf dependency-free (no project imports, no node builtins) so the
- * server-side Vibe fingerprint (`open-sse/config/mistralVibeIdentity.ts`) and
- * the client-facing identity preset (`clientIdentityProfiles.ts`) share one
- * source of truth.
+ * Lives in open-sse (not src/shared) so the engine-side Vibe fingerprint
+ * (`open-sse/config/mistralVibeIdentity.ts`) and the fingerprint registry
+ * consume it without a new open-sse -> src boundary edge
+ * (scripts/quality/measure-boundary.mjs); the dashboard identity preset
+ * (`src/shared/constants/clientIdentityProfiles.ts`) imports it through the
+ * `@omniroute/open-sse` alias (src -> open-sse edges are not ratcheted). Keep
+ * this leaf dependency-free (no project imports, no node builtins) so both
+ * consumers share one source of truth.
  *
  * `MISTRAL_VIBE_CLIENT_VERSION` is the captured pin. Runtime callers that put
  * the version on the wire must go through getMistralVibeClientVersion() so
