@@ -196,6 +196,13 @@ import {
 } from "./modelRouteProjection";
 import { isCustomJsonProviderData } from "@omniroute/open-sse/utils/customJson.ts";
 
+/** Narrow the agy CLI failure text to the closed discovery vocabulary. */
+function agyCliFailureCode(failure: string | undefined): string {
+  if (/not eligible|location/i.test(failure ?? "")) return "AGY_ACP_CLI_INELIGIBLE";
+  if (/sign[ -]?in|signed out/i.test(failure ?? "")) return "AGY_ACP_CLI_SIGNED_OUT";
+  return "AGY_ACP_CLI_UNAVAILABLE";
+}
+
 function supportsModelDiscoveryPreview(provider: string): boolean {
   return (
     isOpenAICompatibleProvider(provider) ||
@@ -1936,7 +1943,7 @@ export async function GET(
           models: staticModels,
           source: "local_catalog",
           warning: "agy models unavailable — using local catalog",
-          failure: { code: "AGY_ACP_CLI_UNAVAILABLE" },
+          failure: { code: agyCliFailureCode(cliModels.failure) },
         });
       }
 
