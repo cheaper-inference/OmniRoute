@@ -406,7 +406,7 @@ test("a truncated producer input identifies the raw file and leaves no admitted 
 test("incompatible producer layouts identify each source and leave no admitted aggregate", async (t) => {
   const { prepareCoverageShards } = await helpers();
   const firstSource = "scripts/quality/audit-dependencies.mjs";
-  const secondSource = "scripts/quality/check-skill-contract.mjs";
+  const secondSource = "scripts/quality/collect-metrics.mjs";
   const options = await matrixArtifacts(t, {
     input(index, sourceRoot) {
       const raw = rawCoverage(index, sourceRoot);
@@ -982,7 +982,7 @@ test("coverage consumer retains distinct scripts when the aggregate exceeds a re
     "scripts/quality/baseline-headroom.mjs",
     "scripts/quality/build-test-impact-map.mjs",
     "scripts/quality/check-quality-ratchet.mjs",
-    "scripts/quality/check-skill-contract.mjs",
+    "scripts/quality/collect-metrics.mjs",
     "scripts/quality/classify-pr-changes.mjs",
   ];
   const options = await matrixArtifacts(t, {
@@ -1093,9 +1093,7 @@ test("indexed coverage merging matches the incremental c8 aggregate with same-sa
       if (index === 1 || index === 8) {
         const extra = structuredClone(script);
         extra.scriptId = "3";
-        extra.url = pathToFileURL(
-          join(sourceRoot, "scripts/quality/check-skill-contract.mjs")
-        ).href;
+        extra.url = pathToFileURL(join(sourceRoot, "scripts/quality/collect-metrics.mjs")).href;
         sample.result.push(extra);
       }
       const nativeInput = structuredClone(sample);

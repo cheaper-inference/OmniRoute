@@ -87,7 +87,6 @@
     ".agents/**",
     ".claude/**",
     "skills/**/SKILL.md",
-    "config/quality/skill-templates/**",
     "**/llm.txt",
     ".github/copilot-instructions.md",
     ".github/instructions/**",
@@ -111,8 +110,8 @@
   "landingProtectedCheck": true,
   "mode": "live",
   "approvalClasses": {
-    "enabled": false,
-    "classes": ["L0", "L1"],
+    "enabled": true,
+    "classes": ["L0"],
     "maxPerRun": 10
   },
   "voice": "owner",

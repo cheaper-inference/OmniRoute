@@ -220,7 +220,7 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 
 - **Each shared pool is counted once.** Five models behind one allowance are one allowance, not five. The row-by-row reading of the same catalog, and why we print it, is on [How we count](#how-we-count).
 - **Daily caps are converted, rates are not.** A documented tokens/day cap becomes `× 30`; a documented requests/day cap becomes `RPD × ~800 tokens × 30`; a provider that only publishes requests-per-minute has **no** monthly figure and is listed as _uncapped_, never summed. Multiplying a rate limit by 24/7 is the inflation we refuse.
-- **Quotas behind a regional identity check are shown apart** (`+~7M behind regional identity verification`), because most readers cannot use them.
+- **Quotas behind a regional identity check are shown apart** (+~7M behind regional identity verification), because most readers cannot use them.
 - **Signup credits are first-month only** and reported as a second figure, never blended into the steady number.
 - **What the docs check does.** `npm run check:docs-counts` (release mode) recomputes the real figure, the first-month figure and the two row-by-row sums from the catalog, and fails when the README, this page or the Free Tiers Guide print a different value or print the big figure without its label and the real one. The budget card is redrawn from the same facts at release.
 

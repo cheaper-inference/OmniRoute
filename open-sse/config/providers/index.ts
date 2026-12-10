@@ -39,6 +39,11 @@ import { coralbricksProvider } from "./registry/coralbricks/index.ts";
 import { cortecsProvider } from "./registry/cortecs/index.ts";
 import { tensormeshProvider } from "./registry/tensormesh/index.ts";
 import { runanywhereProvider } from "./registry/runanywhere/index.ts";
+import { bilibiliIndexTranslateProvider } from "./registry/bilibili-index-translate/index.ts";
+import { hanzoProvider } from "./registry/hanzo/index.ts";
+import { unisoundProvider } from "./registry/unisound/index.ts";
+import { infiniAiProvider } from "./registry/infini-ai/index.ts";
+import { router9Provider } from "./registry/router9/index.ts";
 import { inferbaseProvider } from "./registry/inferbase/index.ts";
 import { jamaibaseProvider } from "./registry/jamaibase/index.ts";
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
@@ -635,6 +640,11 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   cortecs: cortecsProvider,
   tensormesh: tensormeshProvider,
   runanywhere: runanywhereProvider,
+  "bilibili-index-translate": bilibiliIndexTranslateProvider,
+  hanzo: hanzoProvider,
+  unisound: unisoundProvider,
+  "infini-ai": infiniAiProvider,
+  router9: router9Provider,
   inferbase: inferbaseProvider,
   jamaibase: jamaibaseProvider,
   crazyrouter: crazyrouterProvider,
