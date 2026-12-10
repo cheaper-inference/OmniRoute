@@ -1,7 +1,11 @@
 // SonarQube and the PR coverage comment are independent advisories of the CI admission profile.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
+import { parse } from "espree";
 import { load } from "js-yaml";
 
 const ROOT = new URL("../../../", import.meta.url);
@@ -13,6 +17,55 @@ const INFORMATIONAL = { sonarqube: "SonarQube", "coverage-pr-comment": "PR Cover
 const MAIN_PUSH = "github.event_name == 'push' && github.ref == 'refs/heads/main'";
 const SONAR_EVENT = `(github.event_name == 'pull_request' || (${MAIN_PUSH}))`;
 const expression = (condition) => `\${{ ${condition} }}`;
+const LCOV_STEP = "Require coverage/lcov.info for the scan";
+
+function sonarRuns(condition, github) {
+  const context = {
+    github,
+    vars: { SONARQUBE_ENABLED: "true" },
+    needs: { "test-coverage": { result: "success" } },
+  };
+  // Parse the job's Actions expression as syntax and interpret only the nodes used here.
+  const source = condition
+    .replace(/^\$\{\{\s*|\s*\}\}$/g, "")
+    .replaceAll("needs.test-coverage", "needs['test-coverage']");
+  const { body } = parse(source, { ecmaVersion: "latest" });
+  assert.equal(body.length, 1);
+  assert.equal(body[0].type, "ExpressionStatement");
+
+  function value(node) {
+    switch (node.type) {
+      case "Literal":
+        return node.value;
+      case "Identifier":
+        return context[node.name];
+      case "MemberExpression":
+        return value(node.object)[node.computed ? value(node.property) : node.property.name];
+      case "LogicalExpression":
+        if (node.operator === "&&") return value(node.left) && value(node.right);
+        if (node.operator === "||") return value(node.left) || value(node.right);
+        break;
+      case "BinaryExpression":
+        if (node.operator === "==") {
+          return value(node.left).toLowerCase() === value(node.right).toLowerCase();
+        }
+        break;
+      case "UnaryExpression":
+        if (node.operator === "!") return !value(node.argument);
+        break;
+      case "CallExpression":
+        if (node.callee.name === "cancelled") return false;
+        if (node.callee.name === "startsWith") {
+          const [target, prefix] = node.arguments.map(value);
+          return target.toLowerCase().startsWith(prefix.toLowerCase());
+        }
+        break;
+    }
+    assert.fail(`Unsupported SonarQube condition syntax: ${node.operator ?? node.type}`);
+  }
+
+  return value(body[0].expression);
+}
 
 test("SonarQube receives service credentials only on pull requests and pushes to main", () => {
   for (const name of ["SONAR_TOKEN", "SONAR_HOST_URL"]) {
@@ -27,17 +80,48 @@ test("SonarQube prepares and scans both supported events when both credentials a
   const stepCondition = expression(
     `${SONAR_EVENT} && env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''`
   );
-  for (const name of [
-    "Require coverage/lcov.info for the scan",
-    "Read project version",
-    "SonarQube Scan",
-  ]) {
+  for (const name of [LCOV_STEP, "Read project version", "SonarQube Scan"]) {
     assert.equal(
       ci.jobs.sonarqube.steps.find((step) => step.name === name)?.if,
       stepCondition,
       name
     );
   }
+});
+
+test("SonarQube requires a non-empty lcov.info before scanning", (t) => {
+  const step = ci.jobs.sonarqube.steps.find((candidate) => candidate.name === LCOV_STEP);
+  assert.equal(typeof step?.run, "string", LCOV_STEP);
+  const cwd = mkdtempSync(join(tmpdir(), "sonar-lcov-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  mkdirSync(join(cwd, "coverage"));
+
+  const run = () => {
+    const result = spawnSync("bash", ["--noprofile", "--norc", "-e", "-o", "pipefail", "-s"], {
+      cwd,
+      encoding: "utf8",
+      env: { PATH: process.env.PATH },
+      input: step.run,
+      timeout: 5000,
+    });
+    assert.ifError(result.error);
+    return result;
+  };
+
+  const missing = run();
+  assert.equal(
+    missing.status,
+    1,
+    `Missing lcov.info must fail:\n${missing.stdout}${missing.stderr}`
+  );
+
+  writeFileSync(join(cwd, "coverage", "lcov.info"), "TN:\nSF:example.ts\nDA:1,1\nend_of_record\n");
+  const present = run();
+  assert.equal(
+    present.status,
+    0,
+    `Non-empty lcov.info must pass:\n${present.stdout}${present.stderr}`
+  );
 });
 
 test("SonarQube explains a skip on other events or when either credential is missing", () => {
@@ -55,6 +139,18 @@ test("the SonarQube scan and its prerequisites can fail without failing CI only 
 test("SonarQube skips both queue candidate refs and pull requests from queue branches", () => {
   assert.match(ci.jobs.sonarqube.if, /&& !startsWith\(github\.ref, 'refs\/heads\/omni-queue\/'\)/);
   assert.match(ci.jobs.sonarqube.if, /&& !startsWith\(github\.head_ref, 'omni-queue\/'\)/);
+});
+
+test("SonarQube admits pull requests and main pushes while excluding queue branches", () => {
+  const pullRequest = { event_name: "pull_request", ref: "refs/pull/42/merge", head_ref: "fix" };
+  const mainPush = { event_name: "push", ref: "refs/heads/main", head_ref: "" };
+  const queuePush = { ...mainPush, ref: "refs/heads/omni-queue/x" };
+  const queuePullRequest = { ...pullRequest, head_ref: "omni-queue/x" };
+
+  assert.equal(sonarRuns(ci.jobs.sonarqube.if, pullRequest), true, "ordinary pull request");
+  assert.equal(sonarRuns(ci.jobs.sonarqube.if, mainPush), true, "push to refs/heads/main");
+  assert.equal(sonarRuns(ci.jobs.sonarqube.if, queuePush), false, "push to omni-queue/x");
+  assert.equal(sonarRuns(ci.jobs.sonarqube.if, queuePullRequest), false, "PR from omni-queue/x");
 });
 
 test("Gate / CI waits for neither job, on any event", () => {

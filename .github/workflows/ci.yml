@@ -1934,7 +1934,8 @@ jobs:
           if-no-files-found: warn
 
   # Main pushes scan the SonarCloud project's primary branch, which must be named main.
-  # Only PRs and main pushes receive credentials; omni-queue/** is always excluded.
+  # Only PRs and main pushes receive credentials. Exclude omni-queue/** because candidates
+  # are pushed to this repository and can include fork code, while the job env carries SONAR_TOKEN.
   # CI Dashboard reports the job independently of admission. Main pushes tolerate job failures.
   sonarqube:
     name: SonarQube
