@@ -26,6 +26,11 @@ import {
   resolveComboTargets,
 } from "./comboStructure.ts";
 import { expandTargetsForAllStrategies } from "./connectionAwareExpansion.ts";
+import {
+  incompatibleRoleTargetResponse,
+  projectOrchestrationReferences,
+  type OrchestrationReference,
+} from "./orchestrationReferenceSelection.ts";
 import { findOpenCircuitBreaker } from "./executeTargetGates.ts";
 import { executeComboRefUnit } from "./runtimeUnits.ts";
 import type {
@@ -35,6 +40,7 @@ import type {
   HandleSingleModel,
   ResolvedComboRefTarget,
   ResolvedComboTarget,
+  SingleModelTarget,
 } from "./types.ts";
 
 type BaseOptions = Omit<HandleComboChatOptions, "handleSingleModel"> & {
@@ -79,7 +85,8 @@ function collectReferenceLeaves(
   combo: ComboLike,
   options: OrchestrationDispatchOptions,
   path: string[],
-  maxDepth: number
+  maxDepth: number,
+  references: Map<string, OrchestrationReference>
 ): ResolvedComboTarget[] {
   if (path.length > maxDepth || path.includes(combo.name))
     throw new OrchestrationConfigError(
@@ -103,15 +110,17 @@ function collectReferenceLeaves(
     maxDepth,
     options.hiddenModelsByProvider
   );
-  return units.flatMap((unit) => {
+  const members = units.flatMap((unit) => {
     if (unit.kind === "model") {
       validateModelTarget(unit);
       return [unit];
     }
     const child = getComboFromData(unit.comboName, options.allCombos);
     if (!child) throw new OrchestrationConfigError("A referenced role Combo is unavailable");
-    return collectReferenceLeaves(child, options, nextPath, maxDepth);
+    return collectReferenceLeaves(child, options, nextPath, maxDepth, references);
   });
+  references.set(combo.name, { combo, units, members });
+  return members;
 }
 
 function referenceTarget(
@@ -121,10 +130,15 @@ function referenceTarget(
 ): OrchestrationTarget {
   const child = getComboFromData(unit.comboName, options.allCombos);
   if (!child) throw new OrchestrationConfigError("A referenced role Combo is unavailable");
-  return {
-    unit,
-    members: collectReferenceLeaves(child, options, nesting.visitedComboNames, nesting.maxDepth),
-  };
+  const references = new Map<string, OrchestrationReference>();
+  const members = collectReferenceLeaves(
+    child,
+    options,
+    nesting.visitedComboNames,
+    nesting.maxDepth,
+    references
+  );
+  return { unit, members, references };
 }
 
 async function expand(targets: ResolvedComboTarget[], options: OrchestrationDispatchOptions) {
@@ -252,6 +266,62 @@ function unavailable(reason: string): Response {
   return errorResponse(503, reason, { code: "orchestration_target_unavailable" });
 }
 
+function roleReferenceOptions(
+  args: OrchestrationDispatchOptions,
+  target: OrchestrationTarget,
+  unit: ResolvedComboRefTarget,
+  permitted: ResolvedComboTarget[],
+  request: Record<string, unknown>,
+  signal: AbortSignal
+): HandleComboChatOptions | Response {
+  if (!target.references) return unavailable("Nested role dispatch is unavailable");
+  const permittedModels = new Set(permitted.map((member) => member.modelStr));
+  const projection = projectOrchestrationReferences({
+    references: target.references,
+    allCombos: args.allCombos,
+    body: request,
+    permittedModels,
+    settings: args.settings,
+  });
+  if (projection.excludedFanoutCombos.has(unit.comboName)) return incompatibleRoleTargetResponse();
+  const original = target.references.get(unit.comboName)?.members ?? [];
+  const originalModels = new Set(original.map((member) => member.modelStr));
+  const options = baseOptions(args, signal);
+  const allowModel = (
+    body: Record<string, unknown>,
+    model: string,
+    selected?: SingleModelTarget
+  ) => {
+    if (originalModels.has(model) && !permittedModels.has(model)) return false;
+    if (target.acceptsModel?.(model) === false || nativeOrchestrator(model)) return false;
+    const candidates =
+      selected && "kind" in selected
+        ? [selected]
+        : resolveComboTargets(
+            { name: unit.comboName, models: [model] },
+            null,
+            0,
+            args.hiddenModelsByProvider
+          );
+    return (
+      filterTargetsByRequestCompatibility(candidates, body, args.log, unit.comboName).length > 0
+    );
+  };
+  return {
+    ...options,
+    allCombos: projection.allCombos,
+    excludedOrchestrationFanoutCombos: projection.excludedFanoutCombos,
+    isModelAvailable: (model, selected) =>
+      allowModel(request, model, selected)
+        ? (options.isModelAvailable?.(model, selected) ?? true)
+        : false,
+    handleSingleModel: (body, model, selected) =>
+      allowModel(body, model, selected)
+        ? options.handleSingleModel(body, model, selected)
+        : Promise.resolve(incompatibleRoleTargetResponse()),
+  };
+}
+
 async function dispatchOrchestrationTarget(
   args: OrchestrationDispatchOptions,
   nesting: ComboNestingContext,
@@ -261,20 +331,18 @@ async function dispatchOrchestrationTarget(
 ): Promise<Response> {
   signal.throwIfAborted();
   const { unit, members } = target;
-  if (
-    filterTargetsByRequestCompatibility(members, request, args.log, args.combo.name).length !==
-    members.length
-  ) {
-    const response = errorResponse(
-      413,
-      "A role target does not fit the request's capability or context requirements",
-      {
-        code: "orchestration_target_compatibility",
-      }
-    );
-    response.headers.set("x-omniroute-orchestration-incompatible", "1");
-    return response;
-  }
+  const permitted = filterTargetsByRequestCompatibility(
+    members,
+    request,
+    args.log,
+    args.combo.name
+  );
+  if (permitted.length === 0) return incompatibleRoleTargetResponse();
+  const nested =
+    unit.kind === "combo-ref"
+      ? roleReferenceOptions(args, target, unit, permitted, request, signal)
+      : null;
+  if (nested instanceof Response) return nested;
   const modelStr = unit.kind === "model" ? unit.modelStr : unit.comboName;
   if (
     args.perTargetAdmission &&
@@ -282,13 +350,13 @@ async function dispatchOrchestrationTarget(
   )
     return unavailable("The orchestration target's admission lane is full");
   if (unit.kind === "combo-ref") {
-    if (!args.runCombo) return unavailable("Nested role dispatch is unavailable");
+    if (!args.runCombo || !nested) return unavailable("Nested role dispatch is unavailable");
     return executeComboRefUnit({
       body: request,
       unit,
-      allCombos: args.allCombos,
+      allCombos: nested.allCombos,
       runCombo: args.runCombo,
-      baseOptions: baseOptions(args, signal),
+      baseOptions: nested,
       nesting,
     });
   }

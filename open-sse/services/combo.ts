@@ -856,6 +856,7 @@ export async function handleComboChat(
 async function handleComboChatInner({
   body,
   orchestrationToolHistory,
+  excludedOrchestrationFanoutCombos,
   combo,
   handleSingleModel: dispatchSingleModel,
   isModelAvailable,
@@ -990,7 +991,8 @@ async function handleComboChatInner({
       log,
       hiddenModelsByProvider,
       preContentTransportRecovery: resilienceSettings.streamRecovery.enabled === true,
-      enforceComboMembership: hasScheduleExclusions,
+      enforceComboMembership:
+        hasScheduleExclusions || excludedOrchestrationFanoutCombos !== undefined,
       signal,
     });
     if (pinnedDispatch) return pinnedDispatch;
@@ -1065,6 +1067,7 @@ async function handleComboChatInner({
   if (pipelineDispatch) return pipelineDispatch;
   const runtimeUnitDispatch = await tryRuntimeUnitDispatch({
     invocationId: traceInvocationId,
+    excludedOrchestrationFanoutCombos,
     body,
     combo,
     config,
@@ -1089,7 +1092,12 @@ async function handleComboChatInner({
     requestHeaders,
     runCombo: (nestedOptions) =>
       handleComboChat(
-        { ...nestedOptions, endpointCapability, disableFallbackCompression },
+        {
+          ...nestedOptions,
+          endpointCapability,
+          disableFallbackCompression,
+          excludedOrchestrationFanoutCombos,
+        },
         scheduleTime
       ),
   });

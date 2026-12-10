@@ -1,3 +1,4 @@
+import { readOrchestrationOutputLimit } from "../../services/orchestration/wireOutputLimit.ts";
 import { capMaxOutputTokens } from "../../services/modelCapabilities.ts";
 import {
   orchestrationRequestActive,
@@ -9,15 +10,6 @@ function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
-}
-
-function explicitOutputTokens(body: Record<string, unknown>): number | undefined {
-  const formatLimit = record(body.generationConfig).maxOutputTokens;
-  const value =
-    body.max_output_tokens ?? body.max_completion_tokens ?? body.max_tokens ?? formatLimit;
-  return typeof value === "number" && Number.isFinite(value) && value > 0
-    ? Math.ceil(value)
-    : undefined;
 }
 
 export type OrchestrationPricing = {
@@ -61,20 +53,36 @@ export function dispatchOrchestrationProvider<T>(
   if (!orchestrationRequestActive()) return execute();
   const { provider, model, connectionId } = target;
   const body = record(target.body);
-  const serviceTier =
-    target.apiKeyServiceTier ??
-    resolveEffectiveServiceTier(provider, target.providerSpecificData, body, model);
+  const serviceTierFor = (destination: Pick<typeof target, "provider" | "model">) => {
+    const sameProvider = destination.provider === provider;
+    return (
+      (sameProvider ? target.apiKeyServiceTier : undefined) ??
+      resolveEffectiveServiceTier(
+        destination.provider,
+        sameProvider ? target.providerSpecificData : undefined,
+        body,
+        destination.model
+      )
+    );
+  };
   return runWithOrchestrationProvider(
     { provider, model, connectionId, effectiveEffort: reasoningEffort(body) },
-    () =>
+    (destination) =>
       pricing.estimate(
-        provider,
-        model,
+        destination.provider,
+        destination.model,
         body,
-        capMaxOutputTokens(target, explicitOutputTokens(body)),
-        serviceTier
+        destination.wireMaxOutputTokens ??
+          capMaxOutputTokens(destination, readOrchestrationOutputLimit(body)),
+        serviceTierFor(destination)
       ),
-    (usage, reportedTier) => pricing.reconcile(provider, model, usage, reportedTier ?? serviceTier),
+    (destination, usage, reportedTier) =>
+      pricing.reconcile(
+        destination.provider,
+        destination.model,
+        usage,
+        reportedTier ?? serviceTierFor(destination)
+      ),
     execute
   );
 }

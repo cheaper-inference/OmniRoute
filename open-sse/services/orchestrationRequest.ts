@@ -3,6 +3,8 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { recordOrchestrationAttempt } from "./combo/decisionTrace.ts";
 import { withinUniversalOrchestration } from "./universalOrchestrationScope.ts";
+import { OrchestrationLimitError } from "./orchestrationLimitError.ts";
+export { OrchestrationLimitError } from "./orchestrationLimitError.ts";
 
 export type OrchestrationLimits = {
   maxUpstreamCalls?: number;
@@ -45,6 +47,7 @@ type AttemptIdentity = {
   model: string;
   connectionId?: string | null;
   effectiveEffort?: string | null;
+  wireMaxOutputTokens?: number;
 };
 
 type RequestBudget = {
@@ -59,39 +62,37 @@ type RequestBudget = {
   reconciliations: Set<Promise<void>>;
 };
 
+type EstimateOrchestrationCost = (destination: AttemptIdentity) => Promise<number | null>;
 type PriceOrchestrationUsage = (
+  destination: AttemptIdentity,
   usage: Record<string, unknown>,
   reportedServiceTier?: string | null
 ) => Promise<PricedUsage | null>;
 
-type CallReceipt = {
-  attempt?: OrchestrationAttempt;
-  priceUsage?: PriceOrchestrationUsage;
+type ProviderAttempt = {
+  budget: RequestBudget;
+  attempt: OrchestrationAttempt;
+  destination: AttemptIdentity;
+  priceUsage: PriceOrchestrationUsage;
 };
 
-type Scope = { budget: RequestBudget; phase?: OrchestrationPhase; call?: CallReceipt };
+type Scope = {
+  budget: RequestBudget;
+  phase?: OrchestrationPhase;
+  call?: { selected?: ProviderAttempt };
+};
 
 type ProviderScope = {
-  first: OrchestrationAttempt;
+  first: ProviderAttempt;
   firstSend: boolean;
-  latest: OrchestrationAttempt;
-  estimatedCost: number | null;
+  latest: ProviderAttempt;
+  estimateCost: EstimateOrchestrationCost;
+  priceUsage: PriceOrchestrationUsage;
 };
 
 const requests = new AsyncLocalStorage<Scope>();
 const providers = new AsyncLocalStorage<ProviderScope>();
-const responseAttempts = new WeakMap<Response, OrchestrationAttempt>();
-
-export class OrchestrationLimitError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string
-  ) {
-    super(message);
-    this.name = "OrchestrationLimitError";
-  }
-}
+const responseAttempts = new WeakMap<object, ProviderAttempt>();
 
 function opaqueRef(value?: string | null): string | null {
   return value ? createHash("sha256").update(value).digest("hex").slice(0, 20) : null;
@@ -182,11 +183,32 @@ function checkDeadline(budget: RequestBudget): void {
   }
 }
 
+function reserveCost(budget: RequestBudget, estimatedCost: number | null, previous = 0): void {
+  if (budget.maxCost === undefined) return;
+  if (estimatedCost === null || !Number.isFinite(estimatedCost) || estimatedCost < 0) {
+    throw new OrchestrationLimitError(
+      422,
+      "orchestration_price_unavailable",
+      "Estimated cost is unavailable for the selected orchestration target."
+    );
+  }
+  const total = budget.reservedCost - previous + estimatedCost;
+  if (total > budget.maxCost) {
+    throw new OrchestrationLimitError(
+      429,
+      "orchestration_cost_limit",
+      "The orchestration estimated cost allowance cannot admit this attempt."
+    );
+  }
+  budget.reservedCost = total;
+}
+
 function reserve(
   scope: Scope & { phase: OrchestrationPhase },
   metadata: AttemptIdentity,
-  estimatedCost: number | null
-): OrchestrationAttempt {
+  estimatedCost: number | null,
+  priceUsage: PriceOrchestrationUsage
+): ProviderAttempt {
   const { budget, phase } = scope;
   checkDeadline(budget);
   if (budget.calls >= budget.maxCalls) {
@@ -196,23 +218,7 @@ function reserve(
       "Orchestration upstream call limit reached."
     );
   }
-  if (budget.maxCost !== undefined) {
-    if (estimatedCost === null || !Number.isFinite(estimatedCost) || estimatedCost < 0) {
-      throw new OrchestrationLimitError(
-        422,
-        "orchestration_price_unavailable",
-        "Estimated cost is unavailable for the selected orchestration target."
-      );
-    }
-    if (budget.reservedCost + estimatedCost > budget.maxCost) {
-      throw new OrchestrationLimitError(
-        429,
-        "orchestration_cost_limit",
-        "The orchestration estimated cost allowance cannot admit this attempt."
-      );
-    }
-    budget.reservedCost += estimatedCost;
-  }
+  reserveCost(budget, estimatedCost);
   budget.calls += 1;
   const attempt: OrchestrationAttempt = {
     role: phase.role,
@@ -236,7 +242,23 @@ function reserve(
     pricingSource: estimatedCost === null ? null : "catalog-estimate",
   };
   if (budget.invocationId) recordOrchestrationAttempt(budget.invocationId, attempt);
-  return attempt;
+  return { budget, attempt, destination: { ...metadata }, priceUsage };
+}
+
+function repriceFirst(
+  receipt: ProviderAttempt,
+  destination: AttemptIdentity,
+  estimatedCost: number | null
+): ProviderAttempt {
+  const { attempt, budget } = receipt;
+  reserveCost(budget, estimatedCost, attempt.estimatedCostUsd ?? 0);
+  receipt.destination = { ...destination };
+  attempt.provider = safeField(destination.provider);
+  attempt.model = safeField(destination.model);
+  attempt.connectionRef = opaqueRef(destination.connectionId);
+  attempt.estimatedCostUsd = estimatedCost;
+  attempt.pricingSource = estimatedCost === null ? null : "catalog-estimate";
+  return receipt;
 }
 
 function attemptOutcome(
@@ -247,15 +269,26 @@ function attemptOutcome(
   return status !== null && status < 400 ? "completed" : "failed";
 }
 
-function complete(
-  attempt: OrchestrationAttempt,
-  response: Response | null,
-  signal: AbortSignal
-): void {
+function complete(receipt: ProviderAttempt, response: Response | null): void {
+  const { attempt, budget } = receipt;
   attempt.endedAt = Date.now();
   attempt.status = response?.status ?? null;
-  attempt.outcome = attemptOutcome(signal, response?.status ?? null);
-  if (response) responseAttempts.set(response, attempt);
+  attempt.outcome = attemptOutcome(budget.signal, response?.status ?? null);
+  if (response) responseAttempts.set(response, receipt);
+}
+
+function responseAttempt(
+  response: Response | null | undefined,
+  budget: RequestBudget
+): ProviderAttempt | undefined {
+  if (!response) return undefined;
+  const receipt = responseAttempts.get(response);
+  return receipt?.budget === budget ? receipt : undefined;
+}
+
+export function retainOrchestrationAttemptResponse(from: object, to: object): void {
+  const receipt = responseAttempts.get(from);
+  if (receipt && !responseAttempts.has(to)) responseAttempts.set(to, receipt);
 }
 
 function executorResponse(value: unknown): Response | null {
@@ -266,7 +299,7 @@ function executorResponse(value: unknown): Response | null {
 
 export async function runWithOrchestrationProvider<T>(
   metadata: AttemptIdentity,
-  estimateCost: () => Promise<number | null>,
+  estimateCost: EstimateOrchestrationCost,
   priceUsage: PriceOrchestrationUsage,
   execute: () => Promise<T>
 ): Promise<T> {
@@ -274,20 +307,21 @@ export async function runWithOrchestrationProvider<T>(
   if (!scope?.phase) return execute();
   const active = { ...scope, phase: scope.phase };
   checkDeadline(scope.budget);
-  const estimatedCost = scope.budget.maxCost === undefined ? null : await estimateCost();
-  await Promise.all(scope.budget.reconciliations);
-  const first = reserve(active, metadata, estimatedCost);
-  const providerScope = { first, firstSend: true, latest: first, estimatedCost };
+  const { budget } = scope;
+  const estimatedCost = budget.maxCost === undefined ? null : await estimateCost(metadata);
+  while (budget.reconciliations.size) await Promise.all(budget.reconciliations);
+  const first = reserve(active, metadata, estimatedCost, priceUsage);
+  const providerScope = { first, firstSend: true, latest: first, estimateCost, priceUsage };
   try {
     const result = await providers.run(providerScope, execute);
     const response = executorResponse(result);
-    const chosen = (response && responseAttempts.get(response)) || providerScope.latest;
-    if (chosen.endedAt === null) complete(chosen, response, scope.budget.signal);
-    if (scope.call) Object.assign(scope.call, { attempt: chosen, priceUsage });
+    const chosen = responseAttempt(response, budget) ?? providerScope.latest;
+    if (chosen.attempt.endedAt === null) complete(chosen, response);
+    if (response) responseAttempts.set(response, chosen);
+    if (scope.call) scope.call.selected = chosen;
     return result;
   } catch (error) {
-    if (providerScope.latest.endedAt === null)
-      complete(providerScope.latest, null, scope.budget.signal);
+    if (providerScope.latest.attempt.endedAt === null) complete(providerScope.latest, null);
     throw error;
   }
 }
@@ -300,21 +334,22 @@ export async function observeOrchestrationHttpSend(
   const scope = requests.getStore();
   const dispatch = providers.getStore();
   if (!scope?.phase || !dispatch) return send();
-  checkDeadline(scope.budget);
-  const attempt = dispatch.firstSend
-    ? dispatch.first
-    : reserve({ ...scope, phase: scope.phase }, metadata, dispatch.estimatedCost);
+  const { budget } = scope;
+  checkDeadline(budget);
+  const estimatedCost = budget.maxCost === undefined ? null : await dispatch.estimateCost(metadata);
+  while (budget.reconciliations.size) await Promise.all(budget.reconciliations);
+  checkDeadline(budget);
+  const receipt = dispatch.firstSend
+    ? repriceFirst(dispatch.first, metadata, estimatedCost)
+    : reserve({ ...scope, phase: scope.phase }, metadata, estimatedCost, dispatch.priceUsage);
   dispatch.firstSend = false;
-  dispatch.latest = attempt;
-  attempt.provider = safeField(metadata.provider);
-  attempt.model = safeField(metadata.model);
-  attempt.connectionRef = opaqueRef(metadata.connectionId);
+  dispatch.latest = receipt;
   try {
     const response = await send();
-    complete(attempt, response, scope.budget.signal);
+    complete(receipt, response);
     return response;
   } catch (error) {
-    complete(attempt, null, scope.budget.signal);
+    complete(receipt, null);
     throw error;
   }
 }
@@ -331,18 +366,18 @@ const USAGE_FIELDS = [
 ] as const;
 
 /** Capture within the logical call so delayed stream callbacks update its selected send. */
-export function captureOrchestrationUsage(): (
-  usage: unknown,
-  status: number,
-  reportedServiceTier?: string | null
-) => void {
+export function captureOrchestrationUsage(
+  response?: Response | null
+): (usage: unknown, status: number, reportedServiceTier?: string | null) => void {
   const scope = requests.getStore();
+  let selected = scope && responseAttempt(response, scope.budget);
   return (value, status, reportedServiceTier) => {
-    const attempt = scope?.call?.attempt;
-    if (!scope || !attempt || attempt.reportedUsage !== null) return;
+    selected ??= scope?.call?.selected;
+    if (!selected || selected.attempt.reportedUsage !== null) return;
+    const { attempt, destination, budget, priceUsage } = selected;
     attempt.status = status;
     attempt.endedAt = Date.now();
-    attempt.outcome = attemptOutcome(scope.budget.signal, status);
+    attempt.outcome = attemptOutcome(budget.signal, status);
     if (!value || typeof value !== "object") return;
     const usage = value as Record<string, unknown>;
     const counts: Record<string, number> = {};
@@ -352,20 +387,18 @@ export function captureOrchestrationUsage(): (
     }
     if (!Object.keys(counts).length) return;
     attempt.reportedUsage = counts;
-    const priceUsage = scope.call?.priceUsage;
-    if (!priceUsage) return;
-    const pending = priceUsage(usage, reportedServiceTier)
+    const pending = priceUsage(destination, usage, reportedServiceTier)
       .then((price) => {
         if (!price || !Number.isFinite(price.costUsd) || price.costUsd < 0) return;
         const { costUsd, source } = price;
         attempt.costUsd = costUsd;
         attempt.pricingSource = source;
         if (attempt.estimatedCostUsd !== null) {
-          scope.budget.reservedCost += costUsd - attempt.estimatedCostUsd;
+          budget.reservedCost += costUsd - attempt.estimatedCostUsd;
         }
       })
       .catch(() => undefined)
-      .finally(() => scope.budget.reconciliations.delete(pending));
-    scope.budget.reconciliations.add(pending);
+      .finally(() => budget.reconciliations.delete(pending));
+    budget.reconciliations.add(pending);
   };
 }

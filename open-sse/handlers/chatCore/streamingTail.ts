@@ -1,4 +1,7 @@
-import { captureOrchestrationUsage } from "../../services/orchestrationRequest.ts";
+import {
+  captureOrchestrationUsage,
+  retainOrchestrationAttemptResponse,
+} from "../../services/orchestrationRequest.ts";
 import { isEstimatedUsage } from "../../utils/usageTracking.ts";
 import {
   acceptModelAvailabilityResponse,
@@ -109,7 +112,6 @@ function flushPendingStreamCapture(reqLogger: unknown): void {
 }
 
 export async function runStreamingTail(deps: StreamingTailDeps) {
-  const recordRoleUsage = captureOrchestrationUsage();
   const {
     agentGoalPolicy,
     apiKeyInfo,
@@ -203,6 +205,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   // upstream body and synthesize an equivalent OpenAI SSE stream so the
   // streaming pipeline (and the client) get a valid stream.
   const jsonConversion = await convertJsonBodyWithinCap(providerResponse, { log, provider, model });
+  retainOrchestrationAttemptResponse(providerResponse, jsonConversion.response);
   providerResponse = inheritModelAvailabilityEvidence(
     providerResponse,
     inheritCodexResponseFence(providerResponse, jsonConversion.response)
@@ -338,6 +341,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       carry: { onPipelineStreamError, onClientDisconnectFinalize, turnExecutionHandedOffToStream },
     };
   }
+  retainOrchestrationAttemptResponse(providerResponse, streamReadiness.response);
   providerResponse = inheritModelAvailabilityEvidence(
     providerResponse,
     inheritCodexResponseFence(providerResponse, streamReadiness.response)
@@ -417,6 +421,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   // Notify success - caller can clear error status if needed
   // Freeze the final upstream response's owner before constructing asynchronous callbacks.
   const failureResponseOwner = providerResponse;
+  const recordRoleUsage = captureOrchestrationUsage(providerResponse);
   const onStreamFailure = unfencedStreamFailure
     ? (...args: unknown[]) =>
         runWithCodexResponseFence(failureResponseOwner, () => unfencedStreamFailure(...args))

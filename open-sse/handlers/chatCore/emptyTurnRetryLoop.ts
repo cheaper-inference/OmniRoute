@@ -1,4 +1,5 @@
 import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabilityEvidence.ts";
+import { retainOrchestrationAttemptResponse } from "../../services/orchestrationRequest.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
  * Flush-empty-retry loop, extracted from chatCore so the credential swap
@@ -246,6 +247,7 @@ async function runRetryRequest(
     (retryResult as { transformedBody?: unknown })?.transformedBody ?? deps.translatedBody
   );
   deps.logTargetRequest(deps.providerUrl, deps.providerHeaders, body);
+  retainOrchestrationAttemptResponse(retryResponse, preparedStream);
   return {
     response: inheritModelAvailabilityEvidence(retryResponse, preparedStream),
     body,
