@@ -1632,6 +1632,9 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 | `/api/modality-bridge/video/runtime` | GET        | Strict trusted-loopback check before management auth/probe; sanitized FFmpeg/ffprobe availability and versions (no-store)                                                                                                                                                                                                                                                                    |
 | `/api/modality-bridge/video/extract` | POST       | Internal authenticated trusted-loopback byte broker; 50 MiB input, bounded queue/32 MiB output, `503` capacity, `499` disconnect, `504` deadline; not a public upload API                                                                                                                                                                                                                    |
 
+The management health response includes `resourcePressure` with the guard's severity and reason,
+the latest sampled memory ratios and PSI `avg10` values, sustained-sample counts, and effective thresholds.
+
 ### Video frame drill-down
 
 `GET /api/v1/video-bridge/drilldown` reads a tenant-bound opaque handle returned in

@@ -3,6 +3,7 @@ import { checkHeapPressureGuard, HEAP_PRESSURE_THRESHOLD_MB } from "./heapPressu
 import { buildErrorBody } from "./error.ts";
 import {
   createResourcePressureTracker,
+  getResourcePressureMemoryRatios,
   resolveResourcePressureThresholds,
   type PressureReason,
   type ResourcePressureState,
@@ -140,9 +141,47 @@ function logCriticalTransitionDiagnostics(
 export type ResourcePressureRuntime = {
   check: () => ResourcePressureGuardResult | null;
   getObservation: () => ResourcePressureObservation;
+  getSignalsSnapshot: () => ResourcePressureSignalsSnapshot;
   whenRefreshSettled: () => Promise<void>;
   dispose: () => void;
 };
+
+export type ResourcePressureSignalsSnapshot = ReturnType<typeof snapshotResourcePressure>;
+
+function snapshotResourcePressure(
+  state: ResourcePressureState,
+  signals: ResourceSignals | null,
+  thresholds: ResourcePressureThresholds,
+  immediateHeapThresholdMb: number | null,
+  immediateRssThresholdMb: number | null
+) {
+  const psi = signals?.psi;
+  return {
+    severity: state.severity,
+    reason: state.reason,
+    sampledAtMs: signals?.observedAtMs ?? null,
+    memoryRatios: getResourcePressureMemoryRatios(signals),
+    psiSomeAvg10: psi?.someAvg10 ?? null,
+    psiFullAvg10: psi?.fullAvg10 ?? null,
+    psiSource: psi?.psiSource ?? null,
+    elevatedStreak: state.elevatedStreak,
+    recoveryStreak: state.recoveryStreak,
+    thresholds: {
+      highRatio: thresholds.highRatio,
+      criticalRatio: thresholds.criticalRatio,
+      recoveryRatio: thresholds.recoveryRatio,
+      highPsiAvg10: thresholds.highPsiAvg10,
+      criticalPsiAvg10: thresholds.criticalPsiAvg10,
+      recoveryPsiAvg10: thresholds.recoveryPsiAvg10,
+      sustainedSamplesHigh: thresholds.sustainedSamplesHigh,
+      sustainedSamplesCritical: thresholds.sustainedSamplesCritical,
+      sustainedSamplesRecovery: thresholds.sustainedSamplesRecovery,
+      heapAbsoluteThresholdMb: thresholds.heapAbsoluteThresholdMb,
+      immediateHeapThresholdMb,
+      immediateRssThresholdMb,
+    },
+  };
+}
 
 function emptyState(): ResourcePressureState {
   return {
@@ -453,6 +492,8 @@ export function createResourcePressureRuntime(
       );
     },
     getObservation: () => ({ signals: lastSignals, state }),
+    getSignalsSnapshot: () =>
+      snapshotResourcePressure(state, lastSignals, thresholds, heapThresholdMb, rssThresholdMb),
     whenRefreshSettled: async () => {
       if (scheduled) await new Promise<void>((resolve) => setImmediate(resolve));
       if (inFlight) await inFlight;
@@ -508,6 +549,11 @@ export function checkResourcePressureGuard(): ResourcePressureGuardResult | null
 
 export function getResourcePressureObservation(): ResourcePressureObservation {
   return activeRuntime().getObservation();
+}
+
+/** Reads the guard state and its last completed sample without scheduling a refresh. */
+export function getResourcePressureSignalsSnapshot(): ResourcePressureSignalsSnapshot {
+  return activeRuntime().getSignalsSnapshot();
 }
 
 /**
