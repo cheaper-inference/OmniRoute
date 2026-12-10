@@ -622,6 +622,15 @@ export default function CostOverviewTab() {
         }
       />
 
+      {selectedApiKeyId && (
+        <ApiKeyUsageLimitCard
+          payload={apiKeyUsageLimits}
+          loading={apiKeyUsageLimitsLoading}
+          locale={locale}
+          onSave={saveApiKeyUsageLimits}
+        />
+      )}
+
       {isEmpty ? (
         <Card className="p-6">
           <EmptyState
@@ -679,15 +688,6 @@ export default function CostOverviewTab() {
               <Icon name="info" size={16} className="mt-0.5 text-warning" />
               <p className="text-xs text-warning">{t("flatRateEstimateNotice")}</p>
             </div>
-          )}
-
-          {selectedApiKeyId && (
-            <ApiKeyUsageLimitCard
-              payload={apiKeyUsageLimits}
-              loading={apiKeyUsageLimitsLoading}
-              locale={locale}
-              onSave={saveApiKeyUsageLimits}
-            />
           )}
 
           <Card className="p-5">
