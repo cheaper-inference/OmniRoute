@@ -21,7 +21,7 @@ const { isForbiddenCustomHeaderName } =
   await import("../../src/shared/constants/upstreamHeaders.ts");
 const { DEFAULT_CODEX_CLIENT_VERSION } = await import("../../src/shared/constants/codexClient.ts");
 const { MISTRAL_VIBE_CLIENT_VERSION } = await import(
-  "../../src/shared/constants/mistralVibeClient.ts"
+  "../../open-sse/config/mistralVibeClient.ts"
 );
 const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
 const core = await import("../../src/lib/db/core.ts");
