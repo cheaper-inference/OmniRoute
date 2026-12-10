@@ -63,8 +63,8 @@ const CODE = {
   freeAccessRows: 387,
   freePublishedPools: 21,
   hasFreeProviders: 160,
-  freeSearchProviders: 9,
-  freeAudioProviders: 4,
+  freeSearchProviders: { providers: 9, unit: "requests", quota: 1500 },
+  freeAudioProviders: { providers: 4, unit: "native", quota: { credits: 100 } },
   headlineSteadyLabel: "~1.6B",
   headlineFirstLabel: "~2.2B",
   rowSumLiveLabel: "~12.7B",
@@ -404,5 +404,13 @@ describe("npm run facts", () => {
     const f = { a: { b: { c: 0 } } };
     assert.equal(getFactAt(f, "a.b.c"), 0);
     assert.equal(getFactAt(f, "a.x.c"), undefined);
+  });
+
+  it("getFactAt reads provider counts and quotas from the service facts", () => {
+    const facts = { code: CODE };
+    assert.equal(getFactAt(facts, "code.freeSearchProviders.providers"), 9);
+    assert.equal(getFactAt(facts, "code.freeSearchProviders.quota"), 1500);
+    assert.equal(getFactAt(facts, "code.freeAudioProviders.providers"), 4);
+    assert.equal(getFactAt(facts, "code.freeAudioProviders.quota.credits"), 100);
   });
 });

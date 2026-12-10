@@ -7,8 +7,10 @@
 // copy next to this script. tests/unit/free-catalog-counts.test.ts calls it on fixtures.
 //
 // The 20 keys below are appended, in this order, to CODE_FACT_KEYS (scripts/release/facts.mjs).
-// hasFreeProviders / freeSearchProviders / freeAudioProviders count PROVIDERS with hasFree, not
-// quota.
+// hasFreeProviders counts providers with hasFree. freeSearchProviders and freeAudioProviders
+// report { providers, unit, quota }. Search uses summarizeSearchFreeQuotas to total recurring
+// monthly requests, excluding zero and the 999999 sentinel. Audio totals ungated monthly quotas
+// by native unit.
 
 import { formatFreeTierTokens, summarizeFreeTierBudget } from "../../docs/readmeFactsFreeTier.mjs";
 
@@ -137,6 +139,22 @@ function compareIds(a, b) {
 }
 
 /**
+ * Sum ungated monthly audio quotas by native unit, ordered alphabetically.
+ * @param {Array<{ amount?: number, unit?: string, period?: string, gates?: unknown }>} quotas
+ * @returns {Record<string, number>}
+ */
+export function sumMonthlyAudioQuota(quotas) {
+  const totals = new Map();
+  for (const { amount, unit, period, gates } of quotas) {
+    if (period !== "month" || typeof unit !== "string" || !unit) continue;
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) continue;
+    if (gates != null && !(Array.isArray(gates) && gates.length === 0)) continue;
+    totals.set(unit, (totals.get(unit) ?? 0) + amount);
+  }
+  return Object.fromEntries([...totals].sort(([a], [b]) => compareIds(a, b)));
+}
+
+/**
  * @param {object} o
  * @param {{ catalog: object, counts: object }} o.lib the freeModelCatalog and freeModelCatalog.counts modules
  * @param {Array<object>} [o.entries] catalog rows; default the shipped catalog
@@ -145,6 +163,8 @@ function compareIds(a, b) {
  * @param {Set<string>} o.hasFreeIds distinct provider ids with hasFree === true
  * @param {Set<string>} o.searchIds search provider ids with hasFree === true
  * @param {Set<string>} o.audioIds audio-only provider ids with hasFree === true
+ * @param {number | null} [o.searchQuota=null] recurring monthly search requests, or null if unavailable
+ * @param {Parameters<typeof sumMonthlyAudioQuota>[0]} [o.audioQuotas=[]] quotas from free audio-only providers
  * @param {(id: string) => string} o.displayName provider display name
  */
 export function buildFreeCatalogFacts({
@@ -155,6 +175,8 @@ export function buildFreeCatalogFacts({
   hasFreeIds,
   searchIds,
   audioIds,
+  searchQuota = null,
+  audioQuotas = [],
   displayName,
 }) {
   const { computePublicFreeHeadline, computeRowSumMirror, formatTokenHeadline } = lib.catalog;
@@ -185,8 +207,12 @@ export function buildFreeCatalogFacts({
     freeAccessRows: counts.accessRows,
     freePublishedPools: counts.publishedQuotaPools,
     hasFreeProviders: hasFreeIds.size,
-    freeSearchProviders: searchIds.size,
-    freeAudioProviders: audioIds.size,
+    freeSearchProviders: { providers: searchIds.size, unit: "requests", quota: searchQuota },
+    freeAudioProviders: {
+      providers: audioIds.size,
+      unit: "native",
+      quota: sumMonthlyAudioQuota(audioQuotas),
+    },
     headlineSteadyLabel: formatTokenHeadline(pub.steadyRecurringTokens),
     headlineFirstLabel: formatTokenHeadline(pub.firstMonthRealisticTokens),
     rowSumLiveLabel: formatTokenHeadline(mirror.liveTokens),

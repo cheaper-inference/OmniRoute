@@ -109,6 +109,16 @@ async function main() {
   const cols = {};
   for (const [name, rel] of MCP_COLLECTIONS) cols[name] = (await load(rel))[name];
   const PROV = await load("src/shared/constants/providers.ts");
+  const { SEARCH_PROVIDERS, summarizeSearchFreeQuotas } = await load(
+    "open-sse/config/searchRegistry.ts"
+  );
+  const searchQuota =
+    typeof summarizeSearchFreeQuotas === "function"
+      ? summarizeSearchFreeQuotas(Object.values(SEARCH_PROVIDERS)).total
+      : null;
+  const audioQuotas = Object.values(PROV.AUDIO_ONLY_PROVIDERS || {})
+    .filter((p) => p && p.hasFree === true && p.freeQuota)
+    .map((p) => p.freeQuota);
 
   const rankingsText = read("src/lib/freeProviderRankings.ts");
   const catalogText = read("open-sse/config/freeModelCatalog.data.ts");
@@ -157,6 +167,8 @@ async function main() {
     hasFreeIds: hasFreeIn(PROVIDER_COLLECTIONS.map((name) => PROV[name])),
     searchIds: hasFreeIn([PROV.SEARCH_PROVIDERS]),
     audioIds: hasFreeIn([PROV.AUDIO_ONLY_PROVIDERS]),
+    searchQuota,
+    audioQuotas,
     displayName: (id) => PROV.AI_PROVIDERS?.[id]?.name,
   });
 
