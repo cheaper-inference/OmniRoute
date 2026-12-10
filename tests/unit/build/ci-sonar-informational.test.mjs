@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { parse } from "espree";
+import { parse, VisitorKeys } from "espree";
 import { load } from "js-yaml";
 
 const ROOT = new URL("../../../", import.meta.url);
@@ -33,6 +33,43 @@ function sonarRuns(condition, github) {
   assert.equal(body.length, 1);
   assert.equal(body[0].type, "ExpressionStatement");
 
+  function validate(node) {
+    let supported;
+    switch (node.type) {
+      case "Literal":
+      case "Identifier":
+      case "MemberExpression":
+        supported = true;
+        break;
+      case "LogicalExpression":
+        supported = node.operator === "&&" || node.operator === "||";
+        break;
+      case "BinaryExpression":
+        supported = node.operator === "==";
+        break;
+      case "UnaryExpression":
+        supported = node.operator === "!";
+        break;
+      case "CallExpression":
+        supported =
+          node.callee.type === "Identifier" &&
+          (node.callee.name === "cancelled" || node.callee.name === "startsWith");
+        break;
+      default:
+        supported = false;
+    }
+    if (!supported) {
+      assert.fail(
+        `Unsupported SonarQube condition syntax: ${node.operator ?? node.callee?.name ?? node.type}`
+      );
+    }
+    for (const key of VisitorKeys[node.type]) {
+      const child = node[key];
+      if (Array.isArray(child)) child.forEach(validate);
+      else validate(child);
+    }
+  }
+
   function value(node) {
     switch (node.type) {
       case "Literal":
@@ -42,28 +79,24 @@ function sonarRuns(condition, github) {
       case "MemberExpression":
         return value(node.object)[node.computed ? value(node.property) : node.property.name];
       case "LogicalExpression":
-        if (node.operator === "&&") return value(node.left) && value(node.right);
-        if (node.operator === "||") return value(node.left) || value(node.right);
-        break;
+        return node.operator === "&&"
+          ? value(node.left) && value(node.right)
+          : value(node.left) || value(node.right);
       case "BinaryExpression":
-        if (node.operator === "==") {
-          return value(node.left).toLowerCase() === value(node.right).toLowerCase();
-        }
-        break;
+        return value(node.left).toLowerCase() === value(node.right).toLowerCase();
       case "UnaryExpression":
-        if (node.operator === "!") return !value(node.argument);
-        break;
-      case "CallExpression":
+        return !value(node.argument);
+      case "CallExpression": {
         if (node.callee.name === "cancelled") return false;
-        if (node.callee.name === "startsWith") {
-          const [target, prefix] = node.arguments.map(value);
-          return target.toLowerCase().startsWith(prefix.toLowerCase());
-        }
-        break;
+        const [target, prefix] = node.arguments.map(value);
+        return target.toLowerCase().startsWith(prefix.toLowerCase());
+      }
     }
-    assert.fail(`Unsupported SonarQube condition syntax: ${node.operator ?? node.type}`);
+    assert.fail(`Unhandled SonarQube condition node: ${node.type}`);
   }
 
+  // Validate both branches before evaluation can short-circuit either one.
+  validate(body[0].expression);
   return value(body[0].expression);
 }
 
@@ -115,7 +148,12 @@ test("SonarQube requires a non-empty lcov.info before scanning", (t) => {
     `Missing lcov.info must fail:\n${missing.stdout}${missing.stderr}`
   );
 
-  writeFileSync(join(cwd, "coverage", "lcov.info"), "TN:\nSF:example.ts\nDA:1,1\nend_of_record\n");
+  const lcovPath = join(cwd, "coverage", "lcov.info");
+  writeFileSync(lcovPath, "");
+  const empty = run();
+  assert.equal(empty.status, 1, `Empty lcov.info must fail:\n${empty.stdout}${empty.stderr}`);
+
+  writeFileSync(lcovPath, "TN:\nSF:example.ts\nDA:1,1\nend_of_record\n");
   const present = run();
   assert.equal(
     present.status,
