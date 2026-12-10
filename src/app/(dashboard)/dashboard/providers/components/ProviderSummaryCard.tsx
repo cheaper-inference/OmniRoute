@@ -1,9 +1,14 @@
 "use client";
 
-import { Button, Card, Input } from "@/shared/components";
+import { Button, Card, Input, Select } from "@/shared/components";
 import type { ProviderDisplayMode } from "../providerPageStorage";
+import {
+  parseProviderConnectionStatus,
+  type ProviderConnectionStatusFilter,
+} from "../providerPageUtils";
 import { CategoryDot } from "./CategoryDot";
 import ProviderDisplayModeControl from "./ProviderDisplayModeControl";
+import ProviderBulkModelSync, { type ProviderBulkModelSyncProps } from "./ProviderBulkModelSync";
 import NewModelsButton from "./NewModelsButton";
 
 type ProviderMessageTranslator = ((key: string, values?: Record<string, unknown>) => string) & {
@@ -35,8 +40,10 @@ export interface ProviderSummaryStats {
 interface ProviderSummaryCardProps {
   activeCategory: string | null;
   activeServiceKind: string | null;
+  connectionStatus: ProviderConnectionStatusFilter;
+  onConnectionStatusChange(status: ProviderConnectionStatusFilter): void;
   onServiceKindChange(kind: string | null): void;
-  disabledConfigured: boolean;
+  catalogSync: ProviderBulkModelSyncProps;
   displayMode: ProviderDisplayMode;
   modelSearchQuery: string;
   onBatchTest(mode: string): void;
@@ -91,8 +98,10 @@ const SERVICE_KIND_CHIPS: Array<{ key: string; icon: string; labelKey: string; f
 export default function ProviderSummaryCard({
   activeCategory,
   activeServiceKind,
+  connectionStatus,
+  onConnectionStatusChange,
   onServiceKindChange,
-  disabledConfigured,
+  catalogSync,
   displayMode,
   modelSearchQuery,
   onBatchTest,
@@ -215,8 +224,22 @@ export default function ProviderSummaryCard({
               />
             )}
           </div>
+          <Select
+            className="w-full sm:w-auto"
+            aria-label={t("connectionStatusFilter")}
+            value={connectionStatus}
+            onChange={(event) =>
+              onConnectionStatusChange(parseProviderConnectionStatus(event.target.value))
+            }
+            nativeSize="sm"
+          >
+            <option value="all">{t("connectionStatusAll")}</option>
+            <option value="active">{tc("active")}</option>
+            <option value="inactive">{tc("inactive")}</option>
+            <option value="no-connection">{t("noConnections")}</option>
+          </Select>
           <ProviderDisplayModeControl
-            disabledConfigured={disabledConfigured}
+            disabledConfigured={catalogSync.connections.length === 0}
             mode={displayMode}
             onChange={onDisplayModeChange}
             t={t}
@@ -228,6 +251,7 @@ export default function ProviderSummaryCard({
             {providerText(t, "importFromFile", "Import from file")}
           </Button>
           <NewModelsButton />
+          <ProviderBulkModelSync {...catalogSync} />
           {onImportOAuthExport && (
             <Button size="sm" variant="secondary" icon="key_vertical" onClick={onImportOAuthExport}>
               {providerText(t, "importOAuthExport", "Import OAuth export")}

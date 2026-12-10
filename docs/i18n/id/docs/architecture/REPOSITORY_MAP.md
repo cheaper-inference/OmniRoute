@@ -4,9 +4,9 @@
 
 ---
 
-> **Apa yang ada di mana: setiap direktori tingkat atas dan file root yang dilacak, dengan tujuan satu baris.** Terakhir diperbarui: 13-11-2026 (OmniRoute v3.8.54)
+> **Apa yang ada di mana: setiap direktori tingkat atas dan file root yang dilacak, dengan tujuan satu baris.**
 >
-> Gunakan peta ini untuk menjelajahi basis kode, lalu ikuti tautan ke dokumen khusus. Jumlah file diukur dengan `git ls-files` pada tanggal di atas. Mereka berubah hampir di setiap rilis, jadi perlakukan mereka sebagai besaran.
+> Gunakan peta ini untuk menjelajahi basis kode, lalu ikuti tautan ke dokumen khusus. Jumlah file berasal dari `git ls-files` dan berubah hampir di setiap rilis. Perlakukan mereka sebagai besarnya.
 
 ## Pohon tingkat atas
 
@@ -225,6 +225,8 @@ src/
 
 rute API ikuti `Route → CORS → Zod validation → optional auth → policy → handler`; lihat [ARCHITECTURE.md](ARCHITECTURE.md) dan [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Layar Radar terlihat secara default. Sinkronisasi umpan dimulai setelah persetujuan dari layar Radar atau Tingkat Gratis. Lihat [Aktivasi radar](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### perpustakaan server `src/lib/` —
 
 Sekitar 90 subfolder ditambah sekitar 90 modul tingkat atas. Kelompok utama:
@@ -239,7 +241,7 @@ Sekitar 90 subfolder ditambah sekitar 90 modul tingkat atas. Kelompok utama:
 | Fitur agen                          | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
 | Plugin dan layanan                  | `plugins/`, `services/` (pemasang dan penyelia layanan tertanam)                                                    | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
 | Perutean dan ketahanan              | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
-| Proxy dan jaringan                  | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, modul terowongan                               | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
+| Proksi dan jaringan                 | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, modul terowongan                               | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
 | Pekerjaan dan penjadwalan           | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
 | Observabilitas dan ekspor           | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
 | integrasi CLI dan IDE               | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |
@@ -262,7 +264,7 @@ Modul tingkat atas yang perlu diketahui:
 
 | Jalur                 | Tujuan                                                                                                               |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton ( penjurnalan WAL )                                                                      |
+| `db/core.ts`          | `getDbInstance()` singleton (penjurnalan WAL )                                                                       |
 | `db/migrations/`      | Migrasi `.sql` idempoten bernomor (236 file pada saat penulisan; penomoran penjaga `check-migration-numbering.mjs` ) |
 | `db/migrationRunner/` | Pelari migrasi                                                                                                       |
 | `db/adapters/`        | adaptor driver SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                              |
@@ -451,27 +453,28 @@ scripts/
 
 Titik masuk yang sering digunakan:
 
-| Skrip                                                               | Kegunaan                                                                                              |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `dev/run-next.mjs`                                                  | Menjalankan `npm run dev` atau `npm start`                                                            |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (build mandiri Next.js)                                                               |
-| `build/prepublish.ts`                                               | Menjalankan `npm run build:cli` untuk menyiapkan `dist/` npm                                          |
-| `build/postinstall.mjs`                                             | Hook `postinstall` npm                                                                                |
-| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                          |
-| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (membuat ulang PROVIDER_REFERENCE.md)                                |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (membuat `src/app/docs/lib/openapi.generated.ts`)                                     |
-| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (salinan terjemahan dokumentasi)                                                   |
-| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                             |
-| `release/aggregate-changelog.mjs`                                   | Menggabungkan fragmen `changelog.d/` ke dalam `CHANGELOG.md`                                          |
-| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (pemeriksaan keakuratan dokumentasi)                                  |
-| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (menolak jalur `_*` di direktori akar yang dilacak Git)             |
-| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (batas regresi metrik berdasarkan `config/quality/`)                        |
-| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                    |
-| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                                |
-| `dev/new-worktree.sh`                                               | Membuat worktree pengembangan terisolasi. Lihat [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
-| `dev/sync-ui-kit.sh`                                                | Menyinkronkan `packages/ui-kit/src` dengan commit upstream yang dikunci                               |
+| Naskah                                                              | Tujuan                                                                                                    |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `dev/run-next.mjs`                                                  | pelari `npm run dev` / `npm start`                                                                        |
+| `build/build-next-isolated.mjs`                                     | Membangun Next.js setelah pemeriksaan ketergantungan asli di `npm run build` dan `npm run build:fast`     |
+| `build/colocate-standalone.mjs`                                     | Menggabungkan pekerja mandiri setelah Next.js berhasil di `npm run build`                                 |
+| `build/prepublish.ts`                                               | `npm run build:cli`: merakit npm `dist/`                                                                  |
+| `build/postinstall.mjs`                                             | npm `postinstall` kait                                                                                    |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                              |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (meregenerasi PROVIDER_REFERENCE.md)                                     |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (menghasilkan `src/app/docs/lib/openapi.generated.ts`)                               |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (cermin dokumen)                                                                       |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                 |
+| `release/aggregate-changelog.mjs`                                   | Lipat fragmen `changelog.d/` menjadi `CHANGELOG.md`                                                       |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (gerbang akurasi dokumen)                                                 |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (memblokir jalur root `_*` yang dilacak)                                |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (metrik ratchet terhadap `config/quality/`)                                     |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                        |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                                    |
+| `dev/new-worktree.sh`                                               | Membuat pohon kerja pengembangan terisolasi — lihat [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
+| `dev/sync-ui-kit.sh`                                                | Menyinkronkan `packages/ui-kit/src` ke penerapan upstream yang disematkan                                 |
 
-Lihat daftar dan kebijakan pemeriksaan di [QUALITY_GATES.md](QUALITY_GATES.md).
+Inventaris dan kebijakan gerbang: [QUALITY_GATES.md](QUALITY_GATES.md).
 
 ## konfigurasi versi `config/` — dan status gerbang
 

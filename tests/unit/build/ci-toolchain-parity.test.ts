@@ -28,7 +28,7 @@ test("release acceptance uses the repository's supported development runtime and
 test("the exact npm version participates in dependency cache identity", () => {
   const cache = action.runs.steps.find((step: { id?: string }) => step.id === "node-modules");
   assert.match(cache.with.key, /steps\.npm\.outputs\.version/);
-  assert.match(cache.with.key, /node-modules-v3-/);
+  assert.match(cache.with.key, /node-modules-ignore-scripts-v1-/);
   assert.ok(cache.with.key.includes("scripts/ci/verify-ci-install.mjs"));
   const bootstrap = action.runs.steps.findIndex((step: { id?: string }) => step.id === "npm");
   const restore = action.runs.steps.findIndex(
@@ -43,7 +43,8 @@ test("the exact npm version participates in dependency cache identity", () => {
 for (const fixture of [
   { initial: "11.15.0", installed: "11.15.0", installExit: 0, exit: 0, installs: 0 },
   { initial: "10.9.8", installed: "11.15.0", installExit: 0, exit: 0, installs: 1 },
-  { initial: "10.9.8", installed: "11.15.0", installExit: 42, exit: 42, installs: 1 },
+  // A failed install is retried (3 attempts, like npm ci): installs counts every attempt.
+  { initial: "10.9.8", installed: "11.15.0", installExit: 42, exit: 42, installs: 3 },
   { initial: "10.9.8", installed: "10.9.8", installExit: 0, exit: 1, installs: 1 },
   { initial: "10.9.7", installed: "11.15.0", installExit: 0, exit: 0, installs: 2 },
   {
@@ -52,7 +53,7 @@ for (const fixture of [
     installExit: 0,
     bridgeExit: 43,
     exit: 43,
-    installs: 1,
+    installs: 3,
   },
   {
     initial: "10.9.7",
@@ -62,7 +63,7 @@ for (const fixture of [
     exit: 1,
     installs: 1,
   },
-  { initial: "10.9.7", installed: "11.15.0", installExit: 42, exit: 42, installs: 2 },
+  { initial: "10.9.7", installed: "11.15.0", installExit: 42, exit: 42, installs: 4 },
 ]) {
   test(`npm bootstrap ${JSON.stringify(fixture)}`, () => {
     const dir = mkdtempSync(join(tmpdir(), "omni-npm-toolchain-"));
@@ -82,6 +83,7 @@ for (const fixture of [
           "pipefail",
           "-c",
           `
+        sleep() { :; }
         npm() {
           if [ "$1" = "--version" ]; then cat version; return; fi
           printf '%s\\n' "$*" >> calls
@@ -117,11 +119,14 @@ for (const fixture of [
       const calls = readFileSync(join(dir, "calls"), "utf8").trim();
       assert.equal(calls ? calls.split("\n").length : 0, fixture.installs);
       if (fixture.installs) {
-        const expected = ["install --global npm@11.15.0 --no-audit --no-fund"];
-        if (fixture.initial === "10.9.7") {
-          expected.unshift("install --global npm@10.9.8 --no-audit --no-fund");
-        }
-        assert.deepEqual(calls.split("\n"), expected.slice(0, fixture.installs));
+        const bridge = "install --global npm@10.9.8 --ignore-scripts --no-audit --no-fund";
+        const pinned = "install --global npm@11.15.0 --ignore-scripts --no-audit --no-fund";
+        const bridges = fixture.initial === "10.9.7" ? (fixture.bridgeExit ? 3 : 1) : 0;
+        const expected = [
+          ...Array(bridges).fill(bridge),
+          ...Array(fixture.installs - bridges).fill(pinned),
+        ];
+        assert.deepEqual(calls.split("\n"), expected);
       }
       if (fixture.exit === 0)
         assert.equal(readFileSync(join(dir, "outputs"), "utf8"), "version=11.15.0\n");

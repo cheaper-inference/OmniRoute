@@ -5,6 +5,7 @@ import { DataTableShell } from "@omniroute/ui-kit/data-table-shell";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@omniroute/ui-kit/table";
 import { TableLoadingState } from "@omniroute/ui-kit/table-loading";
 import { Button, EmptyState, Input, NumberInput, Pager, Select } from "@/shared/components";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
 import { fieldNumber, fieldText } from "../numberFieldText";
 import SourceToggleBar, {
   type SourceId,
@@ -42,6 +43,7 @@ export default function FreePoolTab() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [addingIds, setAddingIds] = useState<Set<string>>(new Set());
   const [bulkProgress, setBulkProgress] = useState<string | null>(null);
+  const { schedule, clear } = useResetTimeout();
   // #5595: per-source sync errors so a "Total: 0" result is never silent.
   const [syncErrors, setSyncErrors] = useState<Record<string, string[]> | null>(null);
   // Pagination state
@@ -180,6 +182,7 @@ export default function FreePoolTab() {
 
   const handleBulkAdd = async (ids: string[]) => {
     if (!ids.length) return;
+    clear();
     setBulkProgress(t("proxyFreePoolTesting"));
     try {
       const res = await fetch("/api/settings/free-proxies/bulk-add-to-pool", {
@@ -197,7 +200,7 @@ export default function FreePoolTab() {
       await loadData();
       setSelected(new Set());
     } catch {}
-    setTimeout(() => setBulkProgress(null), 4000);
+    schedule(() => setBulkProgress(null), 4000);
   };
 
   const notInPoolProxies = proxies.filter((p) => !p.inPool);

@@ -13,11 +13,12 @@ describe("webhook catalogue", () => {
     assert.equal(keys.includes("provider.recovered"), false);
     assert.equal(keys.includes("combo.switched"), false);
     // completed, failed, quota.exceeded, test.ping, proxy.set_aside, proxy.pool.exhausted,
-    // provider.reset_redeemed, provider.exhausted
-    assert.equal(keys.length, 8);
+    // provider.reset_redeemed, provider.exhausted, token.refresh_failed
+    assert.equal(keys.length, 9);
     assert.equal(keys.includes("proxy.set_aside"), true);
     assert.equal(keys.includes("proxy.pool.exhausted"), true);
     assert.equal(keys.includes("provider.reset_redeemed"), true);
+    assert.equal(keys.includes("token.refresh_failed"), true);
   });
 
   it("rejected legacy events via zod (400)", () => {
@@ -32,6 +33,7 @@ describe("webhook catalogue", () => {
     assert.equal(schema.safeParse("proxy.set_aside").success, true);
     assert.equal(schema.safeParse("proxy.pool.exhausted").success, true);
     assert.equal(schema.safeParse("provider.reset_redeemed").success, true);
+    assert.equal(schema.safeParse("token.refresh_failed").success, true);
   });
 
   it("notifyWebhookEvent still available for remaining events", async () => {

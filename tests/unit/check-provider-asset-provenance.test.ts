@@ -623,15 +623,21 @@ test("repository provider asset manifest covers the audited 146-file snapshot", 
   );
 });
 
-test("provider asset provenance gate stays on both blocking CI rails", () => {
+test("provider asset provenance gate runs once, in the blocking ci.yml Lint job", () => {
   const ci = readFileSync(join(REPO_ROOT, ".github/workflows/ci.yml"), "utf8");
   const ciLintJob = workflowJob(ci, "lint");
   assert.match(ciLintJob, /^\s*- run: npm run check:provider-asset-provenance\s*$/m);
   assert.match(ciLintJob, /fetch-depth: 0/);
 
+  // ci.yml runs on pull requests to release/** too (#14420), so the copy quality.yml's
+  // fast-gates loop carried judged the same commit twice (C7): Lint, under Gate / CI, is its one
+  // site, on every event both workflows share.
+  assert.match(ci, /pull_request:\s*\n\s*branches: \[main, "release\/\*\*"\]/);
   const quality = readFileSync(join(REPO_ROOT, ".github/workflows/quality.yml"), "utf8");
-  const qualityFastGatesJob = workflowJob(quality, "fast-gates");
-  assert.match(qualityFastGatesJob, /gates=\([\s\S]*?\bprovider-asset-provenance\b[\s\S]*?\)/);
-  assert.match(qualityFastGatesJob, /npm run "check:\$g"/);
-  assert.match(qualityFastGatesJob, /fetch-depth: 0/);
+  assert.doesNotMatch(quality, /\bprovider-asset-provenance\b/);
+  // Lint is non-fail-fast since C7: an earlier red Lint step does not skip this gate.
+  assert.match(
+    ciLintJob,
+    /- run: npm run check:provider-asset-provenance\n\s+if: \$\{\{ !cancelled\(\) \}\}/
+  );
 });

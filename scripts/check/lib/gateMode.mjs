@@ -22,6 +22,7 @@
 //
 // A local run defaults to `release` on purpose: it is the behaviour every gate had before the
 // split, so nothing gets weaker by accident. Pass `--mode=pr` to preview what CI will judge.
+// A PR-mode caller can pin its diff base to a commit and compare trees without history.
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -135,11 +136,36 @@ export function baseRefCandidates(env = process.env, cwd = process.cwd()) {
 }
 
 /**
- * Merge base between HEAD and the first resolvable candidate, or null (shallow clone, unknown
- * ref). Callers SKIP their diff-based check on null, like the other diff-aware gates do.
+ * With a non-empty pinnedBase, resolve that commit directly or return null without fallback.
+ * Otherwise use the merge base between HEAD and the first resolvable candidate, or null.
+ * Callers with the Actions PR test merge can opt into its first parent as the diff base.
  * @returns {{ sha: string, ref: string } | null}
  */
-export function resolvePrDiffBase({ env = process.env, cwd = process.cwd() } = {}) {
+export function resolvePrDiffBase({
+  env = process.env,
+  cwd = process.cwd(),
+  usePrMergeParent = false,
+  pinnedBase,
+} = {}) {
+  if (typeof pinnedBase === "string" && pinnedBase.length > 0) {
+    const sha = tryGit(
+      ["rev-parse", "--verify", "--quiet", "--end-of-options", `${pinnedBase}^{commit}`],
+      cwd
+    );
+    return sha ? { sha, ref: `pinned base ${pinnedBase}` } : null;
+  }
+  // Actions checks out GitHub's test merge commit. Its first parent is the base actually used
+  // for that merge, even if the event SHA is older or unreachable in a depth-2 checkout.
+  if (
+    usePrMergeParent &&
+    env.GITHUB_ACTIONS === "true" &&
+    env.GITHUB_EVENT_NAME === "pull_request"
+  ) {
+    const first = tryGit(["rev-parse", "--verify", "HEAD^1"], cwd);
+    if (first && tryGit(["rev-parse", "--verify", "HEAD^2"], cwd)) {
+      return { sha: first, ref: "HEAD^1 (base side of the PR merge commit)" };
+    }
+  }
   for (const ref of baseRefCandidates(env, cwd)) {
     if (!tryGit(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], cwd)) continue;
     const sha = tryGit(["merge-base", "HEAD", ref], cwd);
@@ -149,14 +175,36 @@ export function resolvePrDiffBase({ env = process.env, cwd = process.cwd() } = {
 }
 
 /**
+ * Paths of `git diff --raw -z` output whose blob changed. Each entry is
+ * ":<mode> <mode> <blob> <blob> <status>" NUL "<path>" NUL; equal blobs mean a mode-only change.
+ */
+function contentChangedFiles(raw) {
+  const fields = raw.split("\0");
+  const out = [];
+  for (let i = 0; i + 1 < fields.length; i += 2) {
+    const [, , before, after] = fields[i].replace(/^:/, "").split(" ");
+    if (before !== after) out.push(fields[i + 1]);
+  }
+  return out;
+}
+
+/**
  * Paths the change touches relative to `base` (a commit). Renames count on both sides, so
  * moving a file into or out of a guarded tree is visible. With `includeWorktree` the staged,
  * unstaged and untracked files of a local checkout are added — what a developer is about to
- * commit is judged the same way CI will judge it.
+ * commit is judged the same way CI will judge it. With `contentOnly` a path whose content is the
+ * same on both sides (a mode-only change) is left out.
  * @returns {string[]} sorted, unique, repo-relative POSIX paths
  */
-export function listChangedFiles(base, { cwd = process.cwd(), includeWorktree = false } = {}) {
-  const lines = git(["diff", "--name-only", "--no-renames", base, "HEAD"], cwd).split("\n");
+export function listChangedFiles(
+  base,
+  { cwd = process.cwd(), includeWorktree = false, contentOnly = false } = {}
+) {
+  const lines = contentOnly
+    ? contentChangedFiles(
+        git(["diff", "--raw", "--no-renames", "--no-abbrev", "-z", base, "HEAD"], cwd)
+      )
+    : git(["diff", "--name-only", "--no-renames", base, "HEAD"], cwd).split("\n");
   if (includeWorktree) {
     lines.push(...git(["diff", "--name-only", "--no-renames", "HEAD"], cwd).split("\n"));
     lines.push(...git(["ls-files", "--others", "--exclude-standard"], cwd).split("\n"));

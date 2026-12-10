@@ -4,28 +4,24 @@
 
 ---
 
-> **Tõeallikas:** `open-sse/utils/publicCreds.ts`
-> **Testid:** `tests/unit/publicCreds.test.ts`
-> **Viimati uuendatud:** 2026-08-07 — v3.8.50
-> **Sihtrühm:** Insenerid, kes integreerivad teenusepakkujaid, mille avalikud CLI-d sisaldavad avalikke OAuthi client_id / client_secret väärtusi / Firebase Web API võtmeid.
-> **Olek:** **KOHUSTUSLIK** kogu uue koodi puhul, mis manustab väliseid identifikaatoreid.
+> **Tõe allikas:** `open-sse/utils/publicCreds.ts`** Testid:** `tests/unit/publicCreds.test.ts`** Publik:** Insenerid, kes integreerivad teenusepakkujaid, kes tarnivad avalikke OAuth client_id / client_secret / Firebase Web API võtmeid oma avalikus CLIs.** Olek:****MANDATORY** kogu uue koodi jaoks, mis manustab ülesvoolu identifikaatoreid.
 
-## Miks see olemas on
+## Miks see on olemas
 
-- [OAuth 2.0 omarakendustele (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — installitud rakenduste OAuthi client_id / client_secret on avalikud; tegeliku turvalisuse tagab PKCE.
-- [Firebase API võtmed](https://firebase.google.com/docs/projects/api-keys) — veebikliendi identifikaatorid on kavandatud avalikuks.
+- [OAuth 2.0 omarakenduste jaoks (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth kliendi_id / kliendi_saladus installitud rakenduste jaoks on avalikud; PKCE pakub tegelikku turvalisust.
+- [Firebase'i API võtmed](https://firebase.google.com/docs/projects/api-keys) — veebikliendi identifikaatorid on disainilt avalikud.
 
-OmniRoute peab need väärtused manustama, et kasutajad, kes `.env` faili ei seadista, saaksid kohe toimiva OAuthi voo. Ilma manustatud varuväärtuseta lakkavad Gemini / Antigravity teenusepakkujad töötamast kõigil kasutajatel, kes järgivad lähenemist „lihtsalt klooni ja käivita“.
+OmniRoute peab need väärtused manustama, et kasutajad, kes `.env` ei konfigureeri, saaksid siiski töötava OAuth -voo karbist välja. Ilma manustatud tagavarata ei tööta Gemini / Antigravity pakkujad kõigi kasutajate puhul, kes järgivad teed "lihtsalt klooni ja käivita".
 
-Samas tuvastavad **GitHub Secret Scanning**, **Semgrep** ja sarnased mustripõhised skannerid literaalväärtusi nagu `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com`. Iga väljalase tekitab mürarikka valepositiivsete hoiatuste voo, saatmiskaitse blokeerib õiguspäraseid commit'e ja haldajad lakkavad hoiatuste voogu usaldamast.
+Kuid sõnasõnalised väärtused, nagu `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` vastavad**GitHub salajane skannimine** ,** Semgrep** ja sarnased mustrite skannerid. Igast väljalasest saab mürarikas valepositiivsete tulemuste voog, tõukekaitse blokeerib seaduslikud kohustused ja operaatorid ei usalda hoiatusvoogu.
 
-Abifunktsioon `open-sse/utils/publicCreds.ts` lahendab mõlemad piirangud korraga:
+`open-sse/utils/publicCreds.ts` abimees lahendab mõlemad piirangud korraga:
 
-- Manustab avaliku identifikaatori **XOR-maskitud baidijadana** (lähtekoodis puudub skanneri tuvastatav muster).
-- Dekodeerib selle käitusajal funktsiooni `decodePublicCred` / `resolvePublicCred` kaudu.
-- Tuvastab toorväärtused, mis juba järgivad tuntud prefikseid (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`), ja edastab need muutmata kujul, nii et olemasolevas `.env` failis toorväärtusi kasutavatel kasutajatel töötab kõik edasi **ilma igasuguse migratsioonita**.
+- Manustab avaliku identifikaatori kui a** XOR-maskeeritud baidijada** (allikas pole skanneri mustrit).
+- Dekodeerib käitusajal `decodePublicCred` / `resolvePublicCred` kaudu.
+- Tuvastab töötlemata väärtused, mis järgivad juba tuntud eesliiteid (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) ja edastab need muutmata kujul, nii et kasutajad, kelle olemasolevas `.env` toorväärtused on, jätkavad tööd** null migratsioon** .
 
-See on **hägustamine, mitte krüpteerimine.** Igaüks, kes lähtekoodi loeb, saab väärtuse taastada — see on vastuvõetav, sest väärtus on kavandatud avalikuks. Ainus eesmärk on vältida skannerite regulaaravaldise vasteid.
+See on** hägustamine, mitte krüpteerimine.** Igaüks, kes allikat loeb, saab taastada väärtuse —, mis on hea, kuna väärtus on kavandatud avalik. Ainus eesmärk on vältida skanneri regexi vasteid.
 
 ## Kohustuslik muster
 

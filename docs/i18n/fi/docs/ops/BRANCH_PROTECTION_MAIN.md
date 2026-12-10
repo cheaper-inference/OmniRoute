@@ -4,10 +4,10 @@
 
 ---
 
-Omistajan toimenpide. Ota käyttöön kohdassa Asetukset → Haarat → Lisää sääntö tai suorita:
+Omistajan toiminta. Hae Asetukset → Haaraliikkeet → Lisää sääntö tai:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Nostaa Scorecardin Branch-Protection-arvon nollasta. `enforce_admins:false` pitää nykyisen
-eteenpäinyhdistämisen työnkulun toimivana; vaihda arvoksi `true`, kun se on vakaa.
+Nostaa Scorecard Branch-Protectionin 0:sta. `enforce_admins:false` pitää olemassa olevan eteenpäin yhdistämisvirran toimivana; kiristä `true`, kun se on vakaa.

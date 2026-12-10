@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
+import { dateKeyInTimeZone } from "@/shared/utils/displayTimeZone";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
 import { SortableTableHead } from "@omniroute/ui-kit/data-table-shell";
 import { MetricCard } from "@omniroute/ui-kit/metric-card";
@@ -132,6 +134,7 @@ interface UsageAnalyticsServiceTierRow {
 
 interface UsageAnalyticsPayload {
   summary: UsageAnalyticsSummary;
+  hasUtcRollups?: boolean;
   byProvider: UsageAnalyticsProviderRow[];
   byModel: UsageAnalyticsModelRow[];
   byApiKey: UsageAnalyticsApiKeyRow[];
@@ -363,6 +366,7 @@ export default function CostOverviewTab() {
   const t = useTranslations("costs");
   const tc = useTranslations("common");
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const nodeMap = useProviderNodeMap();
   const searchParams = useSearchParams();
   const apiKeyIdsParam = searchParams.get("apiKeyIds");
@@ -402,6 +406,7 @@ export default function CostOverviewTab() {
         setSummaryLoading(true);
         const params = new URLSearchParams({
           range,
+          timeZone,
           presets: "1d,7d,30d",
           includeFlatRateEstimates: "true",
         });
@@ -437,7 +442,7 @@ export default function CostOverviewTab() {
     return () => {
       active = false;
     };
-  }, [apiKeyFilter, range, t]);
+  }, [apiKeyFilter, range, t, timeZone]);
 
   const selectedRangeLabel = t(
     RANGE_OPTIONS.find((option) => option.value === range)?.labelKey || "range30d"
@@ -495,9 +500,10 @@ export default function CostOverviewTab() {
     recentDays.length > 0
       ? recentDays.reduce((sum, day) => sum + (day.cost || 0), 0) / recentDays.length
       : 0;
-  const today = new Date();
+  const today = new Date(`${dateKeyInTimeZone(new Date(), timeZone)}T00:00:00Z`);
   const daysRemainingInMonth =
-    new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate();
+    new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)).getUTCDate() -
+    today.getUTCDate();
   const projectedMonthEnd =
     (presetCosts["30d"] || summary.totalCost) + avgDailyCost * daysRemainingInMonth;
   const trendLength = dailyTrend.length;
@@ -897,6 +903,9 @@ export default function CostOverviewTab() {
         </Card>
       ) : (
         <>
+          {analytics?.hasUtcRollups && (
+            <p className="text-xs text-text-muted">{tc("usageEvidence.utcRollupDates")}</p>
+          )}
           {hasCostData && (
             <div className="grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-4">
               <CostTrendCard

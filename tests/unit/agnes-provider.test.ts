@@ -47,8 +47,8 @@ test("agnes is registered as an API-key provider with complete metadata", () => 
   assert.equal(entry.color, "#10B981");
   assert.equal(entry.textIcon, "AG");
   assert.equal(entry.website, "https://agnes-ai.com");
-  assert.equal(entry.hasFree, true);
-  assert.ok(entry.freeNote, "freeNote must be defined");
+  assert.equal(entry.hasFree, false);
+  assert.match(entry.freeNote, /trial price for default accounts/);
   assert.ok(entry.authHint, "authHint must be defined");
 });
 

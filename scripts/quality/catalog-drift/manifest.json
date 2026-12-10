@@ -1,9 +1,8 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-11-25",
+  "reviewedAt": "2026-11-26",
   "allowedHosts": [
     "api.airforce",
-    "api.llm7.io",
     "api.routeway.ai",
     "api.sambanova.ai",
     "api.xkiro.com",
@@ -37,7 +36,8 @@
           "poolKey": "mistral",
           "monthlyTokens": 0
         }
-      ]
+      ],
+      "note": "The usage limits page still excludes API access from Free mode, supporting the catalog's zero allowance."
     },
     {
       "id": "nara-plans",
@@ -50,21 +50,31 @@
         {
           "path": "data[code=free].models",
           "op": "lengthEquals",
-          "value": 0
+          "value": 1
         },
         {
           "path": "data[code=free].models",
           "op": "includesCatalogIds"
+        },
+        {
+          "path": "data[code=free].token_cap_daily",
+          "op": "equals",
+          "value": 7000000
+        },
+        {
+          "path": "data[code=free].is_active",
+          "op": "equals",
+          "value": true
         }
       ],
       "backs": [
         {
           "provider": "nara",
           "poolKey": "nara-free",
-          "monthlyTokens": 0
+          "monthlyTokens": 210000000
         }
       ],
-      "note": "The free plan listed one model on 2026-11-25. The zero-model baseline detects its return."
+      "note": "The active Free plan lists Agnes 2.5 Flash and 7M tokens per day. The catalog records 210M tokens over 30 days, gated by Telegram verification."
     },
     {
       "id": "xkiro-models",
@@ -77,7 +87,8 @@
       "filter": {
         "field": "access_tier",
         "equals": "free"
-      }
+      },
+      "note": "On 2026-11-27 the live list had 38 free chat IDs. The catalog matches those IDs and records eight previously active routes as discontinued."
     },
     {
       "id": "xkiro-home",
@@ -94,21 +105,7 @@
           "monthlyTokens": 15000000
         }
       ],
-      "note": "On 2026-11-25, the free allowance was phrased as '500K free-model tokens a day'."
-    },
-    {
-      "id": "llm7-models",
-      "provider": "llm7",
-      "type": "model-list",
-      "url": "https://api.llm7.io/v1/models",
-      "addedAt": "2026-11-25",
-      "source": "public-api",
-      "minIds": 5,
-      "filter": {
-        "field": "tier",
-        "equals": "turbo"
-      },
-      "note": "Two checks on 2026-11-25 returned only three turbo models. The five-ID minimum remains in place."
+      "note": "The base quota remains 500K tokens/day, or 15M over 30 days. The verification bonus is tracked separately in the catalog."
     },
     {
       "id": "groq-rate-limits",
@@ -126,7 +123,7 @@
           "monthlyTokens": 6000000
         }
       ],
-      "note": "On 2026-11-25 the public quota table used these column labels without the 'Free Plan Limits' heading."
+      "note": "The public rate limit table contains the active catalog IDs and the 200K daily token figure used for the monthly estimate."
     },
     {
       "id": "cloudflare-pricing",
@@ -135,14 +132,18 @@
       "url": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
       "addedAt": "2026-11-25",
       "source": "public-docs",
-      "mustContain": ["a total of 10,000 Neurons per day"],
+      "mustContain": [
+        "a total of 10,000 Neurons per day",
+        "5500 neurons per M input tokens 36400 neurons per M output tokens"
+      ],
       "backs": [
         {
           "provider": "cloudflare-ai",
           "poolKey": "cloudflare-ai",
           "monthlyTokens": 22700000
         }
-      ]
+      ],
+      "note": "The daily 10,000 Neurons and GLM 4.7 Flash rates still support the rounded 22.7M-token estimate at a 3:1 input/output mix over 30 days. The probe now also checks the conversion rates."
     },
     {
       "id": "openrouter-models",
@@ -154,7 +155,8 @@
       "minIds": 5,
       "filter": {
         "idEndsWith": ":free"
-      }
+      },
+      "note": "On 2026-11-27 the public list had ten :free chat variants with zero prompt and completion prices. Each is in the catalog."
     },
     {
       "id": "openrouter-limits",
@@ -163,14 +165,15 @@
       "url": "https://openrouter.ai/docs/api-reference/limits.md",
       "addedAt": "2026-11-25",
       "source": "public-docs",
-      "mustContain": ["| less than 10 | 20 | 50 |"],
+      "mustContain": ["| less than 10 | 20 | 50 |", "| at least 10 | 20 | 1000 |"],
       "backs": [
         {
           "provider": "openrouter",
           "poolKey": "openrouter-free",
           "monthlyTokens": 1200000
         }
-      ]
+      ],
+      "note": "The base tier has 50 requests/day, supporting the 1.2M-token estimate at 800 tokens per request over 30 days. The table also gives the higher 1,000 requests/day tier."
     },
     {
       "id": "arcee-models",
@@ -179,7 +182,8 @@
       "url": "https://openrouter.ai/api/v1/models",
       "addedAt": "2026-11-25",
       "source": "public-api",
-      "minIds": 5
+      "minIds": 5,
+      "note": "The shared OpenRouter model endpoint lists paid and free IDs. Its additions alone do not establish Arcee free access."
     },
     {
       "id": "routeway-models",
@@ -191,7 +195,8 @@
       "minIds": 3,
       "filter": {
         "idEndsWith": ":free"
-      }
+      },
+      "note": "The public list returns free-suffixed IDs, which are reported for catalog review."
     },
     {
       "id": "routeway-limits",
@@ -200,7 +205,8 @@
       "url": "https://docs.routeway.ai/getting-started/rate-limits.md",
       "addedAt": "2026-11-25",
       "source": "public-docs",
-      "mustContain": ["200 Requests Per Day"]
+      "mustContain": ["200 Requests Per Day"],
+      "note": "The public rate limits page still includes the 200-request daily limit."
     },
     {
       "id": "bazaarlink-free",
@@ -216,7 +222,8 @@
           "poolKey": "bazaarlink",
           "monthlyTokens": 1440000
         }
-      ]
+      ],
+      "note": "Accounts without credit still receive 60 weighted units/day. The 1.44M-token estimate assumes one unit per request and 800 tokens per request over 30 days."
     },
     {
       "id": "bazaarlink-models",
@@ -228,7 +235,8 @@
       "minIds": 1,
       "filter": {
         "zeroPricing": ["pricing.prompt", "pricing.completion"]
-      }
+      },
+      "note": "The catalog ID still has zero prompt and completion pricing in the public list. Additional zero-price IDs are reported for review."
     },
     {
       "id": "sambanova-models",
@@ -244,7 +252,8 @@
           "poolKey": "sambanova",
           "monthlyTokens": 480000
         }
-      ]
+      ],
+      "note": "The endpoint still lists both catalog IDs and publishes list prices. The 480K-token estimate comes from the audited free-tier limit of 20 requests/day. The model list cannot verify account-level eligibility."
     },
     {
       "id": "api-airforce-home",
@@ -254,13 +263,7 @@
       "addedAt": "2026-11-25",
       "source": "public-docs",
       "mustContain": ["1 000 requests per day"],
-      "backs": [
-        {
-          "provider": "api-airforce",
-          "poolKey": "api-airforce",
-          "monthlyTokens": 24000000
-        }
-      ]
+      "note": "Track the advertised Free plan. Both advertised free models returned HTTP 402 paid_model_required with a Free key on 2026-12-03."
     },
     {
       "id": "onomeo-info",
@@ -284,7 +287,8 @@
           "path": "freeModels",
           "op": "includesCatalogIds"
         }
-      ]
+      ],
+      "note": "The API still reports 30 requests per 300 minutes and includes both active catalog IDs."
     },
     {
       "id": "kenari-pricing",
@@ -304,7 +308,8 @@
           "op": "equals",
           "value": 5
         }
-      ]
+      ],
+      "note": "The public free-tier pricing response still reports 50 requests/day and 5 requests/minute."
     },
     {
       "id": "poixe-free-summaries",
@@ -324,7 +329,8 @@
           "op": "equals",
           "value": 50
         }
-      ]
+      ],
+      "note": "The public summary still reports daily limits of 5 for the large cup and 50 for the small cup."
     },
     {
       "id": "logfare-models",
@@ -337,7 +343,8 @@
       "filter": {
         "field": "access_tier",
         "equals": "standard"
-      }
+      },
+      "note": "The API still returns standard-tier IDs. The probe reports those IDs for catalog review."
     },
     {
       "id": "logfare-docs",
@@ -346,7 +353,8 @@
       "url": "https://logfare.ai/docs",
       "addedAt": "2026-11-25",
       "source": "public-docs",
-      "mustContain": ["5,000 requests per day"]
+      "mustContain": ["5,000 requests per day"],
+      "note": "The public docs still include the 5,000-request daily limit."
     },
     {
       "id": "simplellm-models",
@@ -361,7 +369,8 @@
           "op": "lengthAtLeast",
           "value": 1
         }
-      ]
+      ],
+      "note": "The public API still marks at least one model as free."
     }
   ]
 }

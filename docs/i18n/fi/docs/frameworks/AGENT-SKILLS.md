@@ -4,21 +4,20 @@
 
 ---
 
-> **Totuuden lähde:** `src/lib/agentSkills/` (luettelo, generaattori, jäsentimet) + `skills/`-hakemisto (SKILL.md-tiedostot)
-> **Viimeksi päivitetty:** 2026-08-02 — v3.8.50
+> **Totuuden lähde:** `src/lib/agentSkills/` (katalogi, generaattori, jäsentimet) + `skills/` hakemisto (SKILL.md tiedostot)
 
-Agent Skills ovat rakenteisia SKILL.md-tiedostoja, jotka opastavat ulkoisia agentteja, MCP-asiakkaita ja A2A-orkestroijia OmniRouten REST API:n ja CLI:n käytössä. Toisin kuin [Omni Skills](./SKILLS.md) (jotka ovat OmniRouten sisällä suoritettavia LLM-työkalumäärittelyjä), Agent Skills on _dokumentaatioluettelo_ — staattista markdown-sisältöä, joka voidaan syöttää suoraan agentin kontekstiin.
+Agent Skills ovat jäsenneltyjä SKILL.md tiedostoja, jotka opettavat ulkoisille agenteille, MCP asiakkaille ja A2A -orkestereille käyttämään OmniRoute:n REST API ja CLI-tiedostoja. Toisin kuin [Omni Skills](./SKILLS.md) (jotka ovat LLM -työkalumäärityksiä, jotka suoritetaan OmniRoute sisällä), Agent Skills ovat _dokumentaatioluettelo_ — staattinen merkintä, joka voidaan syöttää suoraan agenttikontekstiin.
 
 ---
 
 ## Yleiskatsaus
 
-Luettelo sisältää **45 Agent Skilliä** (23 REST API + 21 CLI + 1 määritystyönkulku). Jokaisella skillillä on:
+Luettelo sisältää** 45 agenttitaidot** (23 REST API + 21 CLI + 1 määritystyönkulku). Jokaisella taidolla on:
 
-- **Kanoninen tunniste** (`omni-auth`, `cli-serve` jne.)
-- **SKILL.md**-tiedosto polussa `skills/{id}/SKILL.md`, joka sisältää YAML-alkumetadatan (`name`, `description`) ja monipuolisen markdown-rungon
-- OpenAPI-määrityksestä ja CLI-rekisteristä johdetut **REST-päätepisteet** (API-skillit) tai **CLI-alikomennot** (CLI-skillit)
-- **GitHubin raakasisällön URL-osoite** reaaliaikaista noutoa varten: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** kanoninen ID** (`omni-auth`, `cli-serve` jne.)
+- A**SKILL.md** tiedosto `skills/{id}/SKILL.md` :llä YAML frontmatter (`name`, `description`) + rich markdown body
+- **REST päätepisteitä** (API -taidot) tai**CLI alikomennot** (CLI -taidot) johdettu OpenAPI spec- ja CLI -rekisteristä
+- A**GitHub raaka URL** live-haulle: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ Katso protokollan tiedot tiedostosta [A2A-SERVER.md](./A2A-SERVER.md).
 
 ---
 
-## Miten ulkoiset agentit käyttävät taitoja
+## Kuinka ulkoiset edustajat kuluttavat taitoja
 
-### 1. Haku REST-rajapinnan kautta
+### 1. Löytö REST kautta
 
 ```bash
-# Hae koko luettelo
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Hae SKILL.md kontekstin lisäämistä varten
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Haku MCP:n kautta
+### 2. Löytö MCP kautta
 
 ```typescript
-// Claude Desktop- / Cursor MCP -asiakasohjelmassa:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → AgentSkill-olioiden taulukko, jossa jokaisella on rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Haku A2A:n kautta
+### 3. Löytö A2A kautta
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table on markdown-taulukko, jossa ovat kaikkien 45 taidon tunnukset ja rawUrl-sarakkeet
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Suora haku GitHubin raw-sisällöstä (palvelinta ei tarvita)
+### 4. Suora GitHub -raakahaku (palvelinta ei tarvita)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Generaattorin vastaus on `GeneratorReport`:
 
 ---
 
-## Kattavuusrajapinta
+## Kattavuus API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

@@ -126,3 +126,41 @@ test("#948: two consecutive requests do not reuse the fallback-served model", as
     `round-robin must advance past the served model — got ${first} twice (hot-spotting)`
   );
 });
+
+test("a slow request finishing last does not move the pointer back over a faster one", async () => {
+  // All three targets healthy. Request 1 is still in flight when request 2 finishes, then
+  // request 1 finishes. Neither fell back, so neither should rewind the shared pointer that
+  // the request-start increment already moved.
+  const combo = rrCombo("rr-concurrent");
+  const served: string[] = [];
+  let releaseFirst: (() => void) | null = null;
+  const dispatch = (tag: string) =>
+    handleComboChat({
+      body: { model: combo.name, messages: [{ role: "user", content: tag }], stream: false },
+      combo,
+      allCombos: [combo],
+      isModelAvailable: async () => true,
+      relayOptions: undefined,
+      signal: undefined,
+      settings: {},
+      log: makeLog(),
+      handleSingleModel: async (
+        _b: unknown,
+        modelStr: string,
+        target?: { connectionId?: string | null }
+      ) => {
+        served.push(target?.connectionId ?? "?");
+        if (tag === "slow") await new Promise<void>((resolve) => (releaseFirst = resolve));
+        return Response.json({ choices: [{ message: { role: "assistant", content: modelStr } }] });
+      },
+    });
+
+  const slow = dispatch("slow");
+  while (!releaseFirst) await new Promise((resolve) => setTimeout(resolve, 5));
+  await dispatch("fast");
+  releaseFirst!();
+  await slow;
+  await dispatch("next");
+
+  assert.deepEqual(served, ["conn-A", "conn-B", "conn-C"]);
+});

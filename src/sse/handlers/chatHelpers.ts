@@ -26,6 +26,7 @@ import {
 import * as log from "../utils/logger";
 import { updateProviderCredentials } from "../services/tokenRefresh";
 import { detectFormatFromEndpoint } from "@omniroute/open-sse/services/provider.ts";
+import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCore/targetFormat.ts";
 import { handleChatCore } from "@omniroute/open-sse/handlers/chatCore.ts";
 import {
@@ -39,7 +40,9 @@ import {
 } from "@omniroute/open-sse/utils/error.ts";
 import { inheritTrustedLocalRateLimitResponse } from "@omniroute/open-sse/services/rateLimitManager/errors.ts";
 import { isRequestScopedUpstreamFailure } from "./comboFailureLogging";
+import { evictAffinityAfterStreamFailure } from "./chat/streamFailureAffinity";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
+import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
@@ -146,6 +149,10 @@ export async function resolveModelOrError(
   }
   if (isReservedModel) modelStr = modelStr.toLowerCase();
   if (modelStr === "auto") {
+    const claudeCodeCombo = await resolveClaudeCodeAutoCombo(requestHeaders);
+    if (claudeCodeCombo) {
+      return { combo: claudeCodeCombo, provider: "auto", model: "", isVirtualAutoCombo: true };
+    }
     const state = await resolveAutoRoutingState(modelStr);
     if (state.response) return { error: state.response };
     const combo = await createVirtualAutoCombo(state, null);
@@ -157,7 +164,8 @@ export async function resolveModelOrError(
     };
   }
 
-  const modelInfo = await getModelInfoOrRetirementResponse(modelStr);
+  const tierModifier = parseModelServiceTier(modelStr);
+  const modelInfo = await getModelInfoOrRetirementResponse(tierModifier?.model ?? modelStr);
   if ("error" in modelInfo) return modelInfo;
   const sourceFormat = detectFormatFromEndpoint(body, endpointPath);
 
@@ -295,7 +303,7 @@ export async function resolveModelOrError(
         (modelInfo as any).errorMessage ||
         `Model '${modelStr}' could not be resolved to a known provider.`;
       log.warn("CHAT", message, { model: modelStr });
-      return { error: errorResponse(HTTP_STATUS.BAD_REQUEST, message) };
+      return { error: errorResponse(HTTP_STATUS.NOT_FOUND, message) };
     }
 
     if ((modelInfo as any).errorType === "ambiguous_model") {
@@ -374,7 +382,9 @@ export async function resolveModelOrError(
     extendedContext,
     apiFormat,
     resolvedThinkingEffort: modelInfo.resolvedThinkingEffort,
-    modelInfo,
+    modelInfo: tierModifier?.selection
+      ? { ...modelInfo, modelServiceTier: tierModifier.selection }
+      : modelInfo,
   };
 }
 
@@ -628,12 +638,26 @@ export async function executeChatWithBreaker({
                 Number(failure?.status) === 499 ||
                 failure?.code === "client_disconnected" ||
                 failure?.type === "client_disconnected" ||
-                // A 200 stream cut without an upstream status is a transport event, not an
-                // account refusal: a real refusal carries its own status/code and keeps cooling.
-                (failure?.code === "stream_terminated" &&
-                  Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY) ||
                 isRequestScopedUpstreamFailure(failure) ||
                 isLocalStreamLifecycleError(failure?.message ?? failure) // client abort, #4602
+              ) {
+                return;
+              }
+              // Like onRequestSuccess: after an in-pipeline rotation, the account that
+              // served (and failed) is in refreshedCredentials.
+              await evictAffinityAfterStreamFailure(
+                sessionAffinityKey,
+                provider,
+                refreshedCredentials?.connectionId || credentials.connectionId
+              );
+              // A 200 stream cut without an upstream status is a transport event, not an
+              // account refusal: a real refusal carries its own status/code and keeps cooling.
+              // A missing terminal found after the stream was recorded as served (#22014) is
+              // the same kind of upstream drop, so it only moves the session pin.
+              if (
+                failure?.afterCompletion === true ||
+                (failure?.code === "stream_terminated" &&
+                  Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY)
               ) {
                 return;
               }
@@ -845,8 +869,14 @@ export function handleNoCredentials(
   candidateAliases?: readonly string[],
   isCombo: boolean = false,
   shadowedNode: ShadowedProviderNode | null = null,
-  correlationId?: string | null
+  correlationId?: string | null,
+  lastErrorCode?: string | null
 ) {
+  if (credentials?.modelUnavailable) {
+    return errorResponse(404, "Model is unavailable for the selected upstream endpoint", {
+      code: "model_not_found",
+    });
+  }
   if (credentials?.allRateLimited) {
     return credentialCooldownResponse(credentials, provider, model, lastError, lastStatus);
   }
@@ -858,7 +888,13 @@ export function handleNoCredentials(
       lastStatus,
       ...(correlationId ? { correlationId } : {}),
     });
-    return errorResponse(lastStatus, lastError);
+    // Keep the upstream's own code (e.g. gemini_web_signed_out); without it the status
+    // table's default (401 → invalid_api_key) reads as "your OmniRoute key is invalid".
+    return errorResponse(
+      lastStatus,
+      lastError,
+      lastErrorCode ? { code: lastErrorCode } : undefined
+    );
   }
   if (credentials?.allExpired) {
     // Every connection for this provider is in a terminal state (expired,

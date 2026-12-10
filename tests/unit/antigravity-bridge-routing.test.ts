@@ -64,8 +64,8 @@ test("shouldInterceptToOmniRoute intercepts all OmniRoute auto groups and displa
 test("resolveTargetModel correctly maps OmniRoute auto groups to active providers", () => {
   assert.equal(resolveTargetModel("auto/best-fast"), "groq/openai/gpt-oss-120b");
   assert.equal(resolveTargetModel("Auto: Best Fast (OmniRoute)"), "groq/openai/gpt-oss-120b");
-  assert.equal(resolveTargetModel("auto/best-coding"), "mistral/codestral-latest");
-  assert.equal(resolveTargetModel("Auto: Best Coding (OmniRoute)"), "mistral/codestral-latest");
+  assert.equal(resolveTargetModel("auto/best-coding"), "mistral/mistral-large-4");
+  assert.equal(resolveTargetModel("Auto: Best Coding (OmniRoute)"), "mistral/mistral-large-4");
   assert.equal(
     resolveTargetModel("auto/best-reasoning"),
     "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"

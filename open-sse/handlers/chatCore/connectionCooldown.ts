@@ -2,6 +2,10 @@ import { updateProviderConnection } from "@/lib/db/providers";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { sanitizeErrorMessage } from "../../utils/errorSanitization.ts";
 
+export async function canApplyConnectionCooldown(): Promise<boolean> {
+  return !(await shouldIsolateProbeFailures());
+}
+
 /**
  * chatCore leaf for the non-terminal "exclude this connection for a while"
  * outcomes (GEO_BLOCKED, GCP_PROJECT_REQUIRED): record the error on the
@@ -29,7 +33,7 @@ export async function excludeConnectionForCooldown(params: {
     lastError: message,
     errorCode: statusCode,
   });
-  if (!(params.skipCooldownForProbe && (await shouldIsolateProbeFailures()))) {
+  if (!params.skipCooldownForProbe || (await canApplyConnectionCooldown())) {
     try {
       const { setConnectionRateLimitUntil } = await import("@/lib/db/providers");
       setConnectionRateLimitUntil(connectionId, Date.now() + cooldownMs);

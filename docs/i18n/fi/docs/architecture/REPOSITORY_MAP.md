@@ -4,9 +4,9 @@
 
 ---
 
-> **Mikä asuu missä: jokainen jäljitetty ylätason hakemisto ja juuritiedosto, yksirivinen tarkoitus.** Viimeksi päivitetty: 13.11.2026 (OmniRoute v3.8.54)
+> **Mikä asuu missä: jokainen jäljitetty ylätason hakemisto ja juuritiedosto, yksirivinen tarkoitus.**
 >
-> Käytä tätä karttaa löytääksesi reittisi koodikannassa ja seuraa sitten linkkejä erityisiin asiakirjoihin. Tiedostojen määrä mitattiin `git ls-files` yllä olevana päivämääränä. Ne muuttuvat lähes jokaisen julkaisun yhteydessä, joten käsittele niitä suuruusluokkana.
+> Käytä tätä karttaa löytääksesi reittisi koodikannassa ja seuraa sitten linkkejä erityisiin asiakirjoihin. Tiedostojen määrä tulee `git ls-files` ja muuttuu melkein jokaisen julkaisun myötä. Käsittele niitä suuruusluokkia.
 
 ## Huipputason puu
 
@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Paikalliset, luodut tai yksityiset polut (kaikki gitifioidut, ei koskaan sitoutuneet, ei kuvattu tarkemmin):
+Paikalliset, luodut tai yksityiset polut (kaikki ohitetut, ei koskaan sitoutuneet, ei kuvattu tarkemmin):
 
 ```
 node_modules/            # npm dependencies
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Virherajat ja varautumiset                                                                                                                                                                            |
 
 API -reitit seuraavat `Route → CORS → Zod validation → optional auth → policy → handler`:tä; katso [ARCHITECTURE.md](ARCHITECTURE.md) ja [API_REFERENCE.md](../reference/API_REFERENCE.md).
+
+Tutkanäytöt ovat oletusarvoisesti näkyvissä. Syötteen synkronointi alkaa, kun olet antanut suostumuksen Tutka- tai Free Tiers -näytöltä. Katso [Tutkan aktivointi](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### `src/lib/` — -palvelinkirjastot
 
@@ -451,25 +453,26 @@ scripts/
 
 Usein käytetyt sisääntulokohdat:
 
-| Käsikirjoitus                                                       | Tarkoitus                                                                                  |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` juoksija                                                       |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js :n erillinen rakennus)                                            |
-| `build/prepublish.ts`                                               | `npm run build:cli`: kokoaa npm `dist/`                                                    |
-| `build/postinstall.mjs`                                             | npm `postinstall` koukku                                                                   |
-| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                               |
-| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regeneroi PROVIDER_REFERENCE.md)                         |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (luo `src/app/docs/lib/openapi.generated.ts`)                              |
-| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (asiakirjojen peilit)                                                   |
-| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                  |
-| `release/aggregate-changelog.mjs`                                   | Taittaa `changelog.d/` -fragmentit `CHANGELOG.md`:ksi                                      |
-| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (asiakirjan tarkkuusportti)                                |
-| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (estää seuratut `_*` juuripolut)                         |
-| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (metrinen räikkä `config/quality/`:tä vastaan)                   |
-| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                         |
-| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                     |
-| `dev/new-worktree.sh`                                               | Luo erillisen kehitystyöpuun — katso [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
-| `dev/sync-ui-kit.sh`                                                | Synkronoi `packages/ui-kit/src` kiinnitettyyn alkupään vahvistukseen                       |
+| Käsikirjoitus                                                       | Tarkoitus                                                                                                     |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` juoksija                                                                          |
+| `build/build-next-isolated.mjs`                                     | Muodostaa Next.js alkuperäisen riippuvuustarkistuksen jälkeen `npm run build` ssä ja `npm run build:fast` ssä |
+| `build/colocate-standalone.mjs`                                     | Kokoaa itsenäiset työntekijät sen jälkeen, kun Next.js onnistuu `npm run build` ssä                           |
+| `build/prepublish.ts`                                               | `npm run build:cli`: kokoaa npm `dist/`                                                                       |
+| `build/postinstall.mjs`                                             | npm `postinstall` koukku                                                                                      |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                  |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regeneroi PROVIDER_REFERENCE.md)                                            |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (luo `src/app/docs/lib/openapi.generated.ts`)                                            |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (asiakirjojen peilit)                                                                      |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                     |
+| `release/aggregate-changelog.mjs`                                   | Taittaa `changelog.d/` -fragmentit `CHANGELOG.md`:ksi                                                         |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (asiakirjan tarkkuusportti)                                                   |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (estää seuratut `_*` juuripolut)                                            |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (metrinen räikkä `config/quality/`:tä vastaan)                                      |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                            |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                                        |
+| `dev/new-worktree.sh`                                               | Luo erillisen kehitystyöpuun — katso [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md)                    |
+| `dev/sync-ui-kit.sh`                                                | Synkronoi `packages/ui-kit/src` kiinnitettyyn alkupään vahvistukseen                                          |
 
 Porttien varasto ja käytännöt: [QUALITY_GATES.md](QUALITY_GATES.md).
 

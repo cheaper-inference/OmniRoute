@@ -25,7 +25,7 @@
  * Fixes: https://github.com/cheaper-inference/OmniRoute/issues/7802
  */
 
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,7 +33,7 @@ import { fileURLToPath } from "node:url";
 import { isNativeBinaryCompatible } from "./native-binary-compat.mjs";
 import { getBetterSqlitePrebuildTarget } from "./betterSqlitePrebuildTarget.mjs";
 import { hasStandaloneAppBundle, isTermux } from "./postinstallSupport.mjs";
-import { planBetterSqliteRebuild } from "./sqliteRebuildPlan.mjs";
+import { probeBetterSqlite } from "../../bin/cli/runtime/nativeDeps.mjs";
 import { colocateLlmlinguaOptionals } from "./colocateOptionals.mjs";
 import { fixPlaywrightAndroid } from "./fixPlaywrightAndroid.mjs";
 import { resolveWreqJsNativeBinding, WREQ_JS_VERSION } from "./wreqJsNative.mjs";
@@ -42,56 +42,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const ROOT = join(__dirname, "..", "..");
 const requireFromPackage = createRequire(join(ROOT, "package.json"));
-
-/**
- * Patch node-gyp's common.gypi to include the android_ndk_path variable.
- *
- * On Termux/Android, node-gyp's bundled common.gypi (in ~/.cache/node-gyp/<version>/)
- * does not define the `android_ndk_path` variable that the build system expects.
- * Setting GYP_DEFINES="android_ndk_path=''" is not enough because common.gypi
- * is parsed separately and the variable must be declared in the 'variables' section.
- *
- * This function finds and patches the common.gypi for the current Node.js version,
- * adding `'android_ndk_path%': ''` to the variables block. The patch is idempotent.
- */
-function patchNodeGypCommonGypi() {
-  try {
-    const nodeVersion = process.version; // e.g. "v26.4.0"
-    const gypDir = join(
-      process.env.HOME || process.env.USERPROFILE || "/root",
-      ".cache",
-      "node-gyp",
-      nodeVersion.replace(/^v/, "")
-    );
-    const commonGypi = join(gypDir, "include", "node", "common.gypi");
-
-    if (!existsSync(commonGypi)) {
-      console.warn(`  ⚠️  common.gypi not found at ${commonGypi}, skipping patch`);
-      return;
-    }
-
-    let content = readFileSync(commonGypi, "utf8");
-
-    // Check if already patched
-    if (content.includes("android_ndk_path")) {
-      return;
-    }
-
-    // Find the variables section and add android_ndk_path
-    // The pattern is: 'variables': { 'node_use_openssl%': ... }
-    // We insert our variable right after the opening of the variables block
-    const variablesMatch = content.match(/('variables'\s*:\s*\{)/);
-    if (variablesMatch) {
-      const insertPos = content.indexOf(variablesMatch[0]) + variablesMatch[0].length;
-      content =
-        content.slice(0, insertPos) + "\n      'android_ndk_path%': ''," + content.slice(insertPos);
-      writeFileSync(commonGypi, content, "utf8");
-      console.log(`  ✅ Patched common.gypi for Android at ${commonGypi}`);
-    }
-  } catch (err) {
-    console.warn(`  ⚠️  Could not patch common.gypi: ${err.message}`);
-  }
-}
 
 const appBinary = join(
   ROOT,
@@ -111,7 +61,8 @@ const rootBinary = join(
   "better_sqlite3.node"
 );
 
-async function fixBetterSqliteBinary() {
+function fixBetterSqliteBinary() {
+  if (probeBetterSqlite(join(ROOT, "dist"))) return;
   if (!existsSync(join(ROOT, "dist", "node_modules", "better-sqlite3"))) {
     return;
   }
@@ -162,118 +113,9 @@ async function fixBetterSqliteBinary() {
     }
   }
 
-  // Intentionally no `node-pre-gyp install --fallback-to-build=false` step here
-  // (#12961 review): that step only ever helped when `dist/node_modules/.bin/
-  // node-pre-gyp` (or its `@mapbox/node-pre-gyp` fallback path) was present in
-  // the bundled `dist/` tree AND network access to the prebuilt-binary host was
-  // available — neither is guaranteed, and the 4-candidate resolution above
-  // already covers the case that step existed for (an app-bundled binary that
-  // doesn't match the runtime). What node-pre-gyp could still reach that the
-  // candidates above cannot is a *network-fetched* prebuilt for a target none
-  // of the 4 local candidates matches; on such a host this rebuild step below
-  // still recovers correctly as long as a C++ toolchain is present — only the
-  // narrower "no toolchain, network-fetch was the last resort" case loses
-  // coverage, which is the documented tradeoff of this change.
-  console.log(`\n  🔧 Rebuilding better-sqlite3 for ${process.platform}-${process.arch}...`);
-
-  // Declared OUTSIDE the try: the catch below reads `isAndroid` to pick the
-  // timeout it reports. While it was `const` inside the try block, the timeout
-  // branch threw `ReferenceError: isAndroid is not defined`, which escaped the
-  // catch, rejected the top-level await in this module and failed the whole
-  // `npm install` — instead of printing the manual-fix hints a few lines down.
-  // On Android/Termux we rebuild from source with --build-from-source.
-  const isAndroid = process.platform === "android" || isTermux();
-
-  // #20998 / #21001: rebuild the LOCKED, already-installed package — never
-  // `npm install`, and never the Next-traced dist/ copy (it ships no compile
-  // inputs: binding.gyp / deps / src are not part of the runtime trace). The
-  // planner resolves the real install location — root, hoisted workspace/global
-  // prefix, or nested — and strips npm's inherited global-location environment
-  // so a `npm install -g omniroute` lifecycle cannot redirect the rebuild.
-  const plan = planBetterSqliteRebuild({
-    resolvePackageJson: (spec) => requireFromPackage.resolve(spec),
-    exists: existsSync,
-    env: process.env,
-  });
-
-  if (plan.action === "rebuild") {
-    try {
-      const { execSync } = await import("node:child_process");
-
-      // better-sqlite3 13.x sets `"gypfile": false` with no `install` hook and
-      // omits Android prebuilds, so `npm rebuild` is a no-op on Termux/Android.
-      // Invoke its explicit `"build-release"` script (`node-gyp clean &&
-      // node-gyp rebuild --release --force_build=1`) inside `plan.packageDir`
-      // using npm's bundled node-gyp on PATH. --offline --no-audit --no-fund
-      // ensures the build uses the installed tree only (no registry round-trip).
-      const rebuildCmd = isAndroid
-        ? "npm run build-release --offline --no-audit --no-fund"
-        : "npm rebuild better-sqlite3 --offline --no-audit --no-fund";
-      const rebuildCwd =
-        plan.action === "rebuild" ? (isAndroid ? plan.packageDir : plan.cwd) : ROOT;
-
-      const env = { ...plan.env };
-      if (isAndroid) {
-        env.GYP_DEFINES = "android_ndk_path=''";
-        // Patch node-gyp's common.gypi to include android_ndk_path variable
-        // so the gyp build system doesn't fail with "Unknown variable"
-        patchNodeGypCommonGypi();
-      }
-
-      execSync(rebuildCmd, {
-        cwd: rebuildCwd,
-        stdio: "inherit",
-        timeout: isAndroid ? 600_000 : 300_000, // ARM compilation is slower
-        env,
-      });
-
-      // The rebuild writes into the resolved install tree; propagate the binary
-      // into the bundled app tree before the load check below.
-      if (plan.binaryFrom !== appBinary && existsSync(plan.binaryFrom)) {
-        mkdirSync(dirname(appBinary), { recursive: true });
-        copyFileSync(plan.binaryFrom, appBinary);
-      }
-
-      process.dlopen({ exports: {} }, appBinary);
-      console.log("  ✅ Native module rebuilt successfully!\n");
-      return;
-    } catch (err) {
-      const isTimeout = err.killed || err.signal === "SIGTERM";
-      if (isTimeout) {
-        const secs = isAndroid ? 600 : 300;
-        console.warn(`  ⚠️  npm rebuild timed out after ${secs}s.`);
-      } else {
-        console.warn(`  ⚠️  npm rebuild failed: ${err.message}`);
-      }
-    }
-  } else {
-    console.warn(
-      `  ⚠️  No rebuildable better-sqlite3 install (${plan.reason}) — skipping the source rebuild.`
-    );
-  }
-
-  console.warn("\n  ⚠️  Could not fix better-sqlite3 native module automatically.");
-  console.warn("     The server may not start correctly.");
-  console.warn("     Manual fix options:");
-  // #21001: dist/ carries no compile inputs, so the hint must point at the
-  // install tree that actually owns the locked package (resolved above).
-  const hintCwd = plan.action === "rebuild" ? plan.cwd : ROOT;
-  if (process.platform === "win32") {
-    console.warn(`       cd "${hintCwd}" && npm rebuild better-sqlite3`);
-    console.warn("       Install from: https://visualstudio.microsoft.com/visual-cpp-build-tools/");
-    console.warn("       Also ensure Python is installed: https://python.org");
-  } else if (process.platform === "darwin") {
-    console.warn(`     cd ${hintCwd} && npm rebuild better-sqlite3`);
-    console.warn("     If build tools are missing: xcode-select --install");
-  } else if (isAndroid) {
-    const androidPkgDir =
-      plan.action === "rebuild" ? plan.packageDir : join(ROOT, "node_modules", "better-sqlite3");
-    console.warn(`     cd "${androidPkgDir}" && npm run build-release`);
-    console.warn("     If build tools are missing: pkg install python clang make");
-  } else {
-    console.warn(`     cd ${hintCwd} && npm rebuild better-sqlite3`);
-  }
-  console.warn("");
+  console.warn(
+    "  ⚠️  Could not resolve the standalone SQLite binding. Run: omniroute runtime repair"
+  );
 }
 
 /** Copy the current wreq-js 3.2 optional binding into the standalone dist tree. */
@@ -386,37 +228,24 @@ async function ensureLlmlinguaOptionals() {
   }
 }
 
-/**
- * Preflight check for development installs (when standalone dist/ bundle is not present).
- * Warns or errors if critical native dependencies like better-sqlite3 were skipped by npm >= 11
- * allowScripts restrictions.
- */
-async function verifyDevNativeModules() {
-  if (hasStandaloneAppBundle(ROOT)) {
-    return;
-  }
+/** Report unresolved packages in ordinary installs. CI probes the actual runtimes. */
+function verifyDevNativeModules() {
+  if (hasStandaloneAppBundle(ROOT)) return;
 
-  const criticalModules = [
-    { name: "better-sqlite3", fatal: true },
-    { name: "esbuild", fatal: true },
-  ];
-
-  for (const { name, fatal } of criticalModules) {
-    if (!existsSync(join(ROOT, "node_modules", name))) {
-      const level = fatal ? "🔴 CRITICAL" : "⚠️  WARNING";
-      console.error(`\n  ${level}: '${name}' is missing from node_modules/`);
-      console.error(`     This usually happens with npm ≥ 11, which blocks install`);
-      console.error(`     scripts for optional dependencies by default.`);
-      console.error(`\n     Fix options:`);
-      console.error(`       1. npm approve-scripts ${name} && npm install`);
-      console.error(`       2. npm pack ${name} && tar -xzf ${name}-*.tgz -C node_modules`);
-      console.error(`          && mv node_modules/package node_modules/${name}`);
-      console.error(`       3. Downgrade to npm 10: npm install -g npm@10\n`);
+  for (const name of ["better-sqlite3", "esbuild"]) {
+    try {
+      requireFromPackage.resolve(name);
+    } catch {
+      console.warn(
+        `  ⚠️  ${name} could not be resolved. Repair the checkout with npm ci --ignore-scripts, then npm run setup:dev.`
+      );
     }
   }
 }
 
 async function ensureStandaloneRuntimePackages() {
+  if (!hasStandaloneAppBundle(ROOT)) return;
+
   for (const packageName of ["sql.js", "node-machine-id"]) {
     let source;
     try {
@@ -436,8 +265,8 @@ async function ensureStandaloneRuntimePackages() {
   }
 }
 
-await verifyDevNativeModules();
-await fixBetterSqliteBinary();
+verifyDevNativeModules();
+if (hasStandaloneAppBundle(ROOT)) fixBetterSqliteBinary();
 await fixWreqJsBinary();
 await fixPlaywrightAndroid({ rootDir: ROOT });
 await ensureSwcHelpers();

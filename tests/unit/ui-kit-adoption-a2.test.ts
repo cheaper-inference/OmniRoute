@@ -255,7 +255,9 @@ test("A2/F: settings headings take their size from ci-heading data-size", () => 
   const kitSized = headings.filter(
     ({ attrs }) => /\bci-heading\b/.test(attrs.className ?? "") && "data-size" in attrs
   );
-  assert.ok(kitSized.length >= 65, `expected the migrated headings, found ${kitSized.length}`);
+  // 64: PricingTab's hero "Model Pricing" h2 was removed, not reverted to a utility size; the
+  // costs/pricing PageHeader owns that title (KEA-9799). The no-utility check above still holds.
+  assert.ok(kitSized.length >= 64, `expected the migrated headings, found ${kitSized.length}`);
 });
 
 // A — badge-size-tones: a removable chip (blocked IP, banned keyword, error code, pattern) is
@@ -349,7 +351,8 @@ test("A2/G: settings uses IconChip, InlineCode, Progress and Notice for the smal
     classed(["div", "span"], /^p-2 rounded-lg bg-[\w/-]+ text-[\w-]+( h-fit| shrink-0)?$/),
     []
   );
-  assert.equal(elements(["IconChip"]).length, 30);
+  // 31: the Antigravity credits card (#20847) adds one.
+  assert.equal(elements(["IconChip"]).length, 31);
 
   // Chip-like <code>: its own fill and padding. Plain <code> inside text stays.
   assert.deepEqual(classed(["code"], /\bbg-[\w/-]+\b.*\bpx?-|\bpx?-.*\bbg-[\w/-]+\b/), []);

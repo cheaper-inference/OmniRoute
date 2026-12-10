@@ -15,9 +15,7 @@ import {
 } from "../../../scripts/docs/readme-fonts.mjs";
 
 // The README diagrams embed exactly one font: the OFL IBM Plex Mono subset for what stays code
-// (GitHub's camo proxy blocks every external fetch). Switzer is drawn as outlines and has no business
-// in this module: its licence forbids subsetting. These tests pin the contract the outlining step
-// relies on.
+// (GitHub's camo proxy blocks every external fetch). The outlining step draws Inter as paths.
 
 const require = createRequire(import.meta.url);
 
@@ -113,7 +111,7 @@ test("the code face is the only face, and no role can reach another family", asy
   assert.deepEqual(Object.keys(KIT_FACES), ["mono"]);
   assert.equal(KIT_FACES.mono.pkg, "ibm-plex-mono");
   assert.equal(CODE_FAMILY, "CI Mono");
-  for (const role of ["display", "ui", "uiBold", "switzer"]) {
+  for (const role of ["display", "ui", "uiBold", "inter"]) {
     await assert.rejects(buildFontFaceCss({ [role]: "x" }), /unknown font role/);
     assert.throws(() => fontStack(role), /unknown font role/);
   }

@@ -4,10 +4,10 @@
 
 ---
 
-स्वामी की कार्रवाई आवश्यक है। Settings → Branches → Add rule के माध्यम से लागू करें, या:
+मालिक कार्रवाई. सेटिंग्स → शाखाओं → के माध्यम से आवेदन करें नियम जोड़ें, या:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-यह Scorecard Branch-Protection को 0 से ऊपर उठाता है। `enforce_admins:false` मौजूदा
-फ़ॉरवर्ड-मर्ज प्रवाह को व्यावहारिक बनाए रखता है; स्थिर हो जाने पर इसे `true` पर सख़्त करें।
+स्कोरकार्ड शाखा-संरक्षण को 0 से ऊपर उठाता है। `enforce_admins:false` मौजूदा फॉरवर्ड-मर्ज प्रवाह को कार्यशील रखता है; एक बार स्थिर होने पर `true` पर कस लें।

@@ -139,87 +139,48 @@ Oppstrømsprosjektet RTK rapporterer `60-90%` besparelse ved komprimering av kom
 
 ## LLMLingua-2 (semantisk beskjæring)
 
-LLMLingua-2-modus utfører **semantisk tokenbeskjæring** på prosa ved hjelp av en liten ONNX-tokenklassifikator,
-som utfyller de regelbaserte Caveman- og RTK-motorene:
+LLMLingua-2 modus utfører** semantisk tokenbeskjæring** på prosa ved å bruke en liten ONNX -tokenklassifisering, som komplementerer de regelbaserte Caveman- og RTK -motorene:
 
-- komprimerer bare prosa i meldinger som ikke er systemmeldinger; inngjerdede kodeblokker og andre bevarte
-  konstruksjoner endres aldri
-- kjører `@atjsh/llmlingua-2`-bakenden (ONNX via `@huggingface/transformers`) i en
-  arbeidertråd, slik at modellinferens aldri blokkerer forespørselens hendelsesløkke
-- kan **stables** (`stackPriority` 35): I en stablet pipeline kjører den etter de
-  strukturelle motorene (CCR, session-dedup, headroom, Caveman), men før `ultra`, siden
-  semantisk beskjæring er mest effektiv på tekst som allerede er strukturelt komprimert – f.eks.
-  `rtk -> caveman -> llmlingua`
-- **går videre ved enhver feil** (manglende valgfrie avhengigheter, oppstart av arbeider, modellinnlasting, inferens
-  eller tidsavbrudd) → originalteksten returneres uendret, aldri en feil
+- komprimerer kun prosa i ikke-systemmeldinger; inngjerdede kodeblokker og andre bevarte konstruksjoner blir aldri endret
+- kjører `@atjsh/llmlingua-2` backend (ONNX via `@huggingface/transformers`) i en arbeidstråd, så modellslutning blokkerer aldri forespørselshendelsesløkken
+- er** stables** (`stackPriority` 35): i en stablet rørledning kjører den etter de strukturelle motorene (CCR, session-dedup, headroom, Caveman) men før `ultra`, siden semantisk beskjæring er mest effektiv på allerede strukturelt komprimert tekst — f.eks. `rtk -> caveman -> llmlingua`
+- **feil-åpner ved enhver feil** (mangler valgfrie deps, worker spawn, modellbelastning, inferens eller tidsavbrudd) → den opprinnelige teksten returneres uendret, aldri en feil
 
-Motorplassering: `open-sse/services/compression/engines/llmlingua/`. Dashbordvisningen
-er `Dashboard -> Context & Cache -> LLMLingua`.
+Motorens plassering: `open-sse/services/compression/engines/llmlingua/`. Dashbordoverflaten er `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modeller
 
-Standardmodellen er **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-rask). En mer nøyaktig **BERT-base**-modell (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) er tilgjengelig via feltet `model` i motorkonfigurasjonen. `@huggingface/transformers`
-laster den valgte modellen ned ved behov fra HuggingFace Hub til
-`${DATA_DIR}/models/llmlingua` ved første kall (`modelStore.ts`); en overstyring med `modelPath` i konfigurasjonen
-peker i stedet til en lokal kopi (for frakoblede / isolerte installasjoner).
+Standardmodellen er**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, rask). En høyere nøyaktighet** BERT-base** modell (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) er tilgjengelig via motorkonfigurasjonsfeltet `model`. `@huggingface/transformers` laster ned den valgte modellen dovent fra HuggingFace Hub til `${DATA_DIR}/models/llmlingua` ved det første anropet (`modelStore.ts`); en `modelPath` -konfigurasjonsoverstyring peker den mot en lokal kopi i stedet (offline/installasjoner med luftgap).
 
-### Valgfrie avhengigheter og behovsstyrt installasjon
+### Valgfrie avhengigheter og installasjon på forespørsel
 
-Den fjernbare LLMLingua-kjøretidsstakken med peer-avhengigheter er **valgfri**. To pakker er deklarert som
-`optionalDependencies` i `package.json` og holdes **eksterne** av produksjonsbygget
-(`scripts/build/prepublish.ts` inkluderer dem ikke i pakken):
+Den beskjærbare LLMLingua runtime peer-stabelen er** valgfri** . To pakker er deklarert som `optionalDependencies` i `package.json` og beholdes** utvendig** av produksjonsbygget (`scripts/build/prepublish.ts` pakker dem ikke):
 
-| Pakke                | Versjon (låst) | Merknader                                          |
-| -------------------- | -------------- | -------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`        | Inngangspakke; deklarerer de andre som peer-pakker |
-| `js-tiktoken`        | `^1.0.20`      | Tokenisator                                        |
+| Pakke                | Versjon (pinne) | Notater                                           |
+| -------------------- | --------------- | ------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`         | Inngangspakke; erklærer de andre som jevnaldrende |
+| `js-tiktoken`        | `^1.0.20`       | Tokenizer                                         |
 
-`@huggingface/transformers` er låst til `^4.2.0` (deles med den lokale banen for innebygginger og
-spores også inn i den frittstående pakken); `@atjsh/llmlingua-2@2.0.5` bruker den som peer-avhengighet med
-`"^3.5.2 || ^4.0.0"`, så både Transformers.js v3 og v4 støttes. Fra og med 2.0.4
-krever `@atjsh/llmlingua-2` ikke lenger `@tensorflow/tfjs`, noe som fjernet den største enkeltstående
-bidragsyteren (TensorFlow.js) fra SLM-stakken. Bare de to pakkene ovenfor er fjernbare SLM-
-peer-avhengigheter. En standard `npm install` (utvikling) installerer den valgfrie stakken automatisk med mindre valgfrie
-avhengigheter utelates.
+`@huggingface/transformers` er festet til `^4.2.0` (delt med den lokale innebyggingsbanen og spores også inn i den frittstående pakken); `@atjsh/llmlingua-2@2.0.5` peer på den med `"^3.5.2 || ^4.0.0"`, så både Transformers.js v3 og v4 støttes. Siden 2.0.4 krever `@atjsh/llmlingua-2` ikke lenger `@tensorflow/tfjs`, som fjernet den største enkeltbidragsyteren (TensorFlow.js) fra SLM stakken. Bare de to pakkene ovenfor er beskjærbare SLM kamerater. En standard `npm install` (dev) installerer den valgfrie stabelen automatisk med mindre valgfrie avhengigheter er utelatt.
 
-**Hvorfor behovsstyrt:** Den npm-publiserte pakken, den frittstående pakken og Docker-avbildningen
-leveres **uten** disse avhengighetene for å holde størrelsen nede. Når de mangler, mislykkes arbeiderens
-avhengighetskontroll (en `@atjsh/llmlingua-2`-oppløsningskontroll i `worker.ts`), og motoren
-**går stille videre** – valg av LLMLingua blir en no-op (teksten returneres uendret, og ingen
-feil logges). Installer den valgfrie stakken for å aktivere den i et redusert miljø:
+**Hvorfor på forespørsel:** den npm-publiserte pakken, den frittstående pakken og Docker -bildeskipet** uten** disse deps for å holde seg slank. Når de er fraværende, svikter arbeiderens avhengighetsport (en `@atjsh/llmlingua-2` resolve probe i `worker.ts`) og motoren** fail-åpner stille** — å velge LLMLingua blir en no-op (tekst returnert uendret, ingen feil logget). For å aktivere den i et beskjært miljø, installer den valgfrie stabelen:
 
 ```bash
-# lås til versjonene som er deklarert i package.json optionalDependencies
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Fjerningen av `@tensorflow/tfjs` (2.0.4+) eliminerer den tidligere dominerende bidragsyteren på ~800 MB
-– det gjenværende fotavtrykket består av kjøretidsmiljøene transformers.js + onnxruntime-node,
-samt TinyBERT-modellen (~57 MB), som lastes ned ved første gangs bruk (ikke via npm).
+`@tensorflow/tfjs` fjerningen (2.0.4 +) eliminerer den tidligere dominerende ~ 800 MB bidragsyteren — det gjenværende fotavtrykket er transformers.js + onnxruntime-node-kjøretidene, pluss TinyBERT modellen (~ 57 MB) lastet ned ved første bruk (ikke via npm).
 
 Per miljø:
 
-- **Utvikling / `npm install`** — installeres automatisk med mindre du brukte `--omit=optional`
-  (eller `--no-optional`). Ingen handling er nødvendig.
-- **Global npm (`npm i -g omniroute`) / frittstående** — kjør installasjonskommandoen ovenfor i
-  katalogen til den installerte pakken, eller installer på nytt uten å utelate valgfrie avhengigheter.
-- **Docker** — legg til installasjonskommandoen i et avledet bildelag; det publiserte bildet
-  leveres bevisst i en minimal utgave.
-- **VPS (PM2)** — installer i appens `node_modules`, og start deretter prosessen på nytt slik at
-  arbeidsprosessen kontrollerer porten på nytt.
-- **Rå Next-frittstående (`npm run build` → `.build/next/standalone/server.js`)** — den
-  frittstående sporingen leveres VERKEN med arbeidsprosessen eller de valgfrie avhengighetene, så motoren
-  går stille over til åpen modus ved feil. `scripts/build/colocate-standalone.mjs` legger til begge deler på nytt (esbuild for arbeidsprosessen +
-  rekursiv inkludering av valgfrie avhengigheter i det frittstående treet); det kjøres automatisk via
-  npm-hooken `postbuild` etter hver bygging. Idempotent og fortsetter uten feil når avhengigheter mangler.
+- **Dev / `npm install`** — installeres automatisk med mindre du passerte `--omit=optional` (eller `--no-optional`). Ingen handling nødvendig.
+- **Global npm (`npm i -g omniroute`) / frittstående** — kjør installeringskommandoen ovenfor i den installerte pakkekatalogen, eller installer på nytt uten å utelate valgfrie deps.
+- **Docker** — legg til installeringskommandoen i et avledet bildelag; det publiserte bildet leveres slankt av design.
+- **VPS (PM2)** — installer i appens `node_modules`, og start deretter prosessen på nytt slik at arbeideren undersøker porten på nytt.
+- **Next.js frittstående (`npm run build` → `.build/next/standalone/server.js`)** . Kommandoen sjekker opprinnelige avhengigheter, bygger Next.js og kjører deretter `scripts/build/colocate-standalone.mjs` etter at byggingen er vellykket. Colocation-skriptet samler arbeideren med esbuild og kopierer dens valgfrie avhengigheter inn i det frittstående treet fordi Next.js sporet utelater dem. Colocation er idempotent, og motoren svikter åpen når dens avhengigheter er fraværende.
 
-**Bekreft at den er aktiv:** Når LLMLingua er valgt, blir faktisk prosa reelt forkortet (motoren
-slutter å gå over til åpen modus ved feil), og den første forespørselen utløser nedlasting av modellen til
-`${DATA_DIR}/models/llmlingua`. Porten kontrollerer med hensikt bare `@atjsh/llmlingua-2` —
-de andre peer-avhengighetene er kun ESM, og `require.resolve` kaster feil for dem selv når de finnes — så
-arbeidsprosessen går fortsatt over til åpen modus ved feil hvis en peer-avhengighet faktisk mangler på `import()`-tidspunktet.
+**Bekreft at den er aktiv:** med LLMLingua valgt, krymper ekte prosa faktisk (motoren stopper feilåpning), og den første forespørselen utløser modellnedlastingen til `${DATA_DIR}/models/llmlingua`. Porten sonderer med vilje bare `@atjsh/llmlingua-2` — de andre peerne er ESM-only og `require.resolve` kaster på dem selv når de er tilstede — slik at arbeideren fortsatt feil-åpner hvis noen peer virkelig mangler på `import()` tidspunktet.
 
 ## Stablede pipelines
 

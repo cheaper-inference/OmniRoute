@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 48" role="img" aria-labelledby="t-docker">
+<title id="t-docker">Run OmniRoute with Docker</title>
+<desc>Run OmniRoute with Docker. A rounded dark button with a line icon.</desc>
+<rect x="1" y="1" width="174" height="46" rx="9" fill="#20211c" stroke="#e5ac82" stroke-width="1.5"/>
+<g fill="none" stroke="#e5ac82" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="13" y="25" width="22" height="8" rx="1.5"/><rect x="13" y="15" width="10" height="8" rx="1.5"/><rect x="25" y="15" width="10" height="8" rx="1.5"/><path d="M18 25v8M24 25v8M30 25v8"/></g>
+<text x="48" y="19" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#e5ac82">Run with</text>
+<text x="48" y="37" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#f4ede4">Docker</text>
+</svg>

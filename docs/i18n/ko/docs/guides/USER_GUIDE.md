@@ -234,31 +234,39 @@ Dashboard → Connect Kiro → AWS Builder ID 또는 Google/GitHub → 월 약 5
 
 ## 🎨 콤보
 
-각 카드의 핸들을 드래그하여 **대시보드 → 콤보**에서 콤보 카드의 순서를 직접 변경할 수 있습니다. 순서는 SQLite에 저장되며 다시 로드할 때 복원됩니다.
+콤보 카드를 직접 재정렬할 수 있습니다.** 대시보드 → 콤보** 각 카드의 핸들을 드래그하여 주문은 SQLite 에 저장되고 다시 로드할 때 복원됩니다.
 
-### 예시 1: 구독 최대 활용 → 저렴한 백업
+### 공급자, 모델 또는 계정 찾기
 
-```
-대시보드 → 콤보 → 새로 만들기
+콤보 만들기 또는 편집에서 단계별 공급자, 모델, 계정 및 콤보 참조 선택기에 로컬 검색 필드가 포함됩니다. 표시된 이름, 식별자, 공급자 별칭 또는 모델 소스로 검색한 다음 결과를 클릭하거나 화살표 키와 Enter를 사용합니다. 여러 검색어가 모두 일치해야 합니다. 검색을 지우거나 Esc 키를 누르면 선택한 값이 변경되지 않습니다.
 
-이름: premium-coding
-모델:
-  1. cc/claude-opus-4-7 (구독 기본 모델)
-  2. glm/glm-4.7 (저렴한 백업, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (가장 저렴한 대체 모델, $0.3/1M)
+검색하는 동안 자동 계정 선택이 계속 표시됩니다. 선택적 계정 제한 목록에는 별도의 필터가 있습니다. 표시된 결과 외부에서 선택한 계정은 선택된 상태로 유지되며 개수에는 해당 계정이 포함됩니다. 이메일 개인정보 보호가 켜져 있는 동안에는 숨겨진 이메일 조각을 검색할 수 없습니다. 단계를 추가하고 평소와 같이 콤보를 저장합니다. 쿼리를 입력해도 아무것도 저장되거나 테스트되지 않습니다.
 
-CLI에서 사용: premium-coding
-```
+연결 테스트 모델, 사용자 정의 CLI 기본 및 별칭 모델, 저장된 프록시 선택에 대해 동일한 로컬 검색을 사용할 수 있습니다. 기존 저장, 적용 및 테스트 작업은 별도로 유지됩니다.
 
-### 예시 2: 무료 전용(비용 없음)
+### 예 1: 구독 최대화 → 저렴한 백업
 
 ```
-이름: free-combo
-모델:
-  1. if/kimi-k2.7-code (무료 액세스로 표시됨, 제공업체 제한이 적용될 수 있음)
-  2. kr/qwen3-coder-next (Kiro 무료 대체 모델)
+Dashboard → Combos → Create New
 
-비용: 현재 $0로 표시됨. 약관 및 이용 가능 여부는 변경될 수 있음
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### 예 2: 무료 전용(비용 없음)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -418,7 +426,7 @@ OmniRoute 더 이상 필요하지 않은 경우 깔끔하게 제거할 수 있�
 ### VPS 배포
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -500,8 +508,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -617,25 +625,25 @@ post_install() {
 <details>
 <summary><b>사용 가능한 모든 모델 보기</b></summary>
 
-> 아래 목록은 v3.8.0의 `open-sse/config/providerRegistry.ts`에서 선별한 것입니다. 클라우드 카탈로그(Gemini, OpenRouter 등)는 동적으로 동기화됩니다. 전체 실시간 카탈로그를 보려면 **Dashboard → Providers → [provider] → Available Models**를 열거나 `GET /api/models/catalog`을 호출하세요.
+> 아래 목록은 v3.8.0용 `open-sse/config/providerRegistry.ts` 에서 선별되었습니다. 클라우드 카탈로그(Gemini, OpenRouter 등)는 전체 라이브 카탈로그 오픈을 위해 — 동적으로 동기화됩니다.** 대시보드 → 공급자 → [공급자] → 사용 가능한 모델** 또는 `GET /api/models/catalog` 로 전화하세요.
 >
-> 제공업체의 기본 제공 목록이 최신 상태와 달라진 경우, 해당 페이지에서 **Import from /models**를 사용하거나 **Auto-Sync**를 활성화하여 실시간 업스트림 카탈로그를 가져오세요. 이는 v3.8.50에서 LLM7.io(`gemini-3.1-flash-lite`) 및 UncloseAI(`solidrust/Hermes-3-Llama-3.1-8B-AWQ`)에 대해 확인되었습니다. 동일한 테스트 과정에서 Pollinations 익명 액세스는 업스트림 제한 상태로 유지되었습니다.
+> 공급자의 기본 제공 목록이 표류한 경우 다음을 사용하세요.** /models에서 가져오기** 해당 페이지에서 (또는 활성화** 자동 동기화** ) 라이브 업스트림 카탈로그를 가져옵니다. 이는 v3.8.50에서 LLM7.io(`gemini-3.1-flash-lite`) 및 UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`)에 대해 확인되었습니다. 동일한 테스트가 진행되는 동안 수분 익명 액세스는 업스트림 제한으로 유지되었습니다.
 
-**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude 코드(`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ 추론 단계: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ 계층: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — 무료 OAuth: **Dashboard → Providers → Kiro → Available Models**에 표시되는 실시간 카탈로그를 사용하세요. 사용 가능 여부는 계정 및 요금제에 따라 달라집니다.
+**Kiro (`kr/`)** — FREE OAuth: 아래에 표시된 라이브 카탈로그를 사용합니다.** 대시보드 → 공급자 → Kiro → 사용 가능한 모델** . 가용성은 계정 및 계획에 따라 다릅니다.
 
-**Qoder (`if/`)** — 무료 OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — 월 $9 정액 또는 사용량 기준: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo 플랫 또는 사용별: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
 **DeepSeek (`ds/`)** — API 키: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
@@ -643,13 +651,13 @@ post_install() {
 
 **xAI (`xai/`)** — Grok 네이티브: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU 호스팅: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU 호스팅: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral 2026년 12월 31일에 Codestral을 중단하고 OmniRoute 해당 날짜부터 410으로 이를 거부합니다)
 
-**Perplexity (`pplx/`)** — 검색 보강: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**당혹감(`pplx/`)** — 검색 확장: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — 오픈 소스: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (무료), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — 고속 추론: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — 빠른 추론: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
 **Cerebras (`cerebras/`)** — 웨이퍼 규모: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
@@ -659,13 +667,30 @@ post_install() {
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama 클라우드(`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Google에서 API 키별로 실시간 동기화되며, 정적 목록은 없습니다. **Dashboard → Providers**에서 키를 연결한 다음 **Available Models**를 사용하여 현재 카탈로그를 가져오세요(예: `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google 클라우드 `gemini/`)** : Google — 의 API 키별로 실시간 동기화되며 정적 목록이 없습니다. 키를 연결하세요** 대시보드 → 공급자** 그런 다음 사용** 사용 가능한 모델** 현재 카탈로그(예: `gemini/gemini-3-pro`, `gemini/gemini-3-flash`)를 가져옵니다.
 
-**기타 호환 제공업체**(일부): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock`(`aws-bedrock`를 통해), `azure-ai`, `openrouter`(패스스루 카탈로그), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. 각 제공업체는 `providerRegistry.ts`에서 자체 모델 목록을 관리하며, 제공업체가 `/models` 엔드포인트를 제공하는 경우 자동으로 동기화할 수 있습니다.
+#### 애플리케이션 기본 자격 증명이 있는 Vertex AI
 
-**모델 ID 참고:** OmniRoute는 제공업체 네이티브 ID(`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`)를 사용합니다. 일부 ID에 점이 포함된 버전이 있는 이유는 업스트림 API가 해당 형식을 요구하기 때문입니다. 모델이 위에 나열되어 있지 않다면 `omniroute models --search <term>`을 실행하거나 `GET /api/models/catalog`을 호출하여 사용 가능 여부를 확인하세요.
+ADC 기본적으로 꺼져 있습니다. 먼저 서버에 `OMNIROUTE_VERTEX_ADC=true` 설정하세요. 그러면 키 없는 Vertex 연결이 OmniRoute 호스트의 자체 Google Cloud ID를 사용할 수 있습니다.
+
+로컬 OmniRoute 서버의 경우 서버를 실행하는 사용자로 다음 명령을 실행합니다.
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+해당 환경에서 OmniRoute 시작하십시오. ~ 안에** 대시보드 → 공급자** , 추가** 정점 AI** 또는** Vertex AI 파트너** 연결. 자격 증명 필드를 비워두고, 서버 프로젝트를 재정의하려면 Google Cloud 프로젝트 ID 입력하고 지역을 선택하세요. 기본 지역은 `us-central1` 입니다. 사용** 확인하다** 저장하기 전에 서버가 토큰을 얻을 수 있는지 확인합니다.
+
+제공된 API 키 또는 서비스 계정 자격 증명이 우선적으로 적용됩니다. 필드가 비어 있으면 OmniRoute `GOOGLE_APPLICATION_CREDENTIALS` 에서 서비스 계정 또는 승인된 사용자 JSON 파일을 확인한 다음 gcloud에서 생성된 로컬 ADC 파일, Google Cloud에 연결된 서비스 계정을 확인합니다. OmniRoute 프로세스가 ADC 파일을 읽을 수 있는 gcloud를 실행합니다. 원격 서버 또는 컨테이너의 경우 해당 환경에서 자격 증명을 제공합니다.
+
+연결 프로젝트는 `GOOGLE_CLOUD_PROJECT` 및 `GCLOUD_PROJECT` 보다 우선합니다. 아무것도 설정되지 않은 경우 서비스 계정 파일 또는 Google Cloud 런타임이 해당 프로젝트를 제공할 수 있습니다. gcloud 사용자 ADC 파일은 Vertex 리소스 프로젝트와 별도로 할당량 프로젝트를 설정할 수 있습니다. [Google Cloud의 ADC 설정 가이드](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) 및 [REST 할당량 프로젝트 요구 사항을](https://docs.cloud.google.com/docs/authentication/rest) 참조하세요.
+
+**기타 호환 제공업체** (선택됨): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` ( `aws-bedrock` 통해 ), `azure-ai`, `openrouter` (통과 카탈로그), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. 각각은 `providerRegistry.ts` 에서 자체 모델 목록을 유지하며 공급자가 `/models` 끝점을 노출할 때 자동 동기화될 수 있습니다.
+
+**모델 IDs 에 대한 참고 사항:** OmniRoute 공급자 기본 IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`)를 사용합니다. 일부 IDs 에는 점으로 구분된 버전이 포함되어 있습니다. 왜냐하면 업스트림 API 예상하는 방식이기 때문입니다. 모델이 위에 나열되지 않은 경우 `omniroute models --search <term>` 실행하거나 `GET /api/models/catalog` 눌러 가용성을 확인하세요.
 
 </details>
 
@@ -721,7 +746,7 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 이러한 키는 연결의 `providerSpecificData` 에 들어갑니다(예: `PUT /api/providers/{id}` 통해).
 
-- `toolNameMaxLength` (정수, 1–1024) — - 게이트웨이가 긴 도구 이름을 거부하는 OpenAI 채팅 형식 호환 연결용. 더 긴 이름은 짧은 별칭으로 전송되고 응답으로 복원됩니다. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go 및 Muse Code는 이미 설정 없이 64자 이상의 별칭 이름을 지정했습니다. 연결 값은 Azure OpenAI / Azure AI Foundry 기본값(더 엄격한 게이트웨이 뒤에 있는 Azure 연결)을 대체하고 사용자 지정 호환 노드에 대한 제한을 설정합니다. OpenAI, Mistral, NVIDIA, OpenCode Zen/Go 및 Muse Code는 레지스트리 제한을 유지하고 이를 무시합니다.
+- `toolNameMaxLength` (정수, 1–1024) — - 게이트웨이가 긴 도구 이름을 거부하는 OpenAI 채팅 형식 호환 연결용. 더 긴 이름은 짧은 별칭으로 전송되고 응답으로 복원됩니다. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go 및 Muse Code는 이미 설정 없이 64자 이상의 별칭 이름을 지정했습니다. 연결 값은 Azure OpenAI / Azure AI Foundry 기본값(더 엄격한 게이트웨이 뒤의 Azure 연결)을 대체하고 사용자 지정 호환 노드에 대한 제한을 설정합니다. OpenAI, Mistral, NVIDIA, OpenCode Zen/Go 및 Muse Code는 레지스트리 제한을 유지하고 이를 무시합니다.
 - `quotaEndpoint` — 게이트웨이의 quota/credits 엔드포인트, 대시보드 할당량 스트립 및 할당량 인식 라우팅을 읽어보세요. OpenAI 및 Anthropic 호환 연결 모두에서 작동합니다. 전체 모양은 `open-sse/services/usage/openaiCompatible.ts` 에 문서화되어 있습니다.
 
 ```json
@@ -869,8 +894,8 @@ curl http://localhost:20128/api/models/catalog
 - `least-used` 와 `cost-optimized`
 - 모든 후보자에 대한 `auto` — 점수 중심
 - `lkgp` (Last Known Good Provider) — 마지막으로 성공한 공급자에 고정한 다음 규칙으로 돌아갑니다.
-- `context-optimized` — 자유 컨텍스트 창이 가장 큰 모델을 선택합니다.
-- `context-relay` — 는 후속 턴을 위해 긴 컨텍스트 모델을 연결합니다.
+- `context-optimized` — 알려진 가장 큰 컨텍스트 창을 사용하여 모델을 먼저 시도합니다.
+- 대화가 다른 계정으로 이동할 때 `context-relay` — 우선순위 및 전달 요약
 
 #### 외부 고정 세션 헤더
 
@@ -1031,6 +1056,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 ```
 
 **수입 검증:** 가져온 파일은 무결성(SQLite pragma check), 필수 테이블(`provider_connections`, `provider_nodes`, `combos`, `api_keys`) 및 크기(최대 100MB)에 대해 검증됩니다.
+
+**시스템 API 키:** 두 다운로드 모두 시스템 소유 API 키(서버 기능이 서버 내부에서만 생성하고 사용하는 키)의 비밀을 생략합니다. `.sqlite` 파일과 아카이브는 대신 비밀이 아닌 마커를 보유하므로 다운로드한 파일을 가져온 후에는 해당 키를 더 이상 사용할 수 없으며(`required_api_key_unavailable`) 이를 소유하는 기능은 새 키를 바인딩해야 합니다. ID(`POST /api/db-backups`)로 서버 백업을 복원하면 해당 백업이 유지됩니다. 일반 API 키는 이전과 같이 내보내집니다.
 
 **사용 사례:**
 
@@ -1319,32 +1346,34 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 내부 CLI
 
-OmniRoute는 설정, 진단 및 런타임 제어를 위한 내부 CLI(`omniroute …`)를 제공합니다. 이는 타사 CLI(Claude Code, Cursor, Codex, Cline, …)가 OmniRoute와 통신할 수 있도록 구성하는 **대시보드의 "CLI Tools" 페이지와는 별개입니다**.
+OmniRoute 설정, 진단 및 런타임 제어를 위한 내부 CLI (`omniroute …`)를 제공합니다. 이것은** 대시보드의 "CLI Tools" 페이지와 별도로** , OmniRoute 와 통신할 수 있도록 타사 CLIs (Claude Code, Cursor, Codex, Cline, …)를 구성합니다.
 
 ```bash
-omniroute setup                    # 대화형 마법사(비밀번호, 공급자, 콤보)
-omniroute setup --non-interactive  # CI 친화적 모드
-omniroute doctor                   # 상태 진단(데이터 디렉터리, DB, 공급자, 포트)
-omniroute providers available      # 지원되는 공급자 목록 표시
-omniroute providers list           # 구성된 연결 목록 표시
-omniroute providers test <id>      # 공급자 연결 실시간 테스트
-omniroute combos list              # 콤보 목록 표시
-omniroute combos switch <name>     # 기본 콤보 설정
-omniroute models                   # 사용 가능한 모델 목록 표시(--json, --search)
-omniroute keys add | list | remove # 터미널에서 API 키 관리
-omniroute backup                   # 구성 + DB 스냅샷 생성
-omniroute restore [<timestamp>]    # 스냅샷에서 복원
-omniroute health                   # 상세 상태(차단기, 캐시, 메모리)
-omniroute quota                    # 공급자 할당량 사용량
-omniroute mcp status               # MCP 서버 상태
-omniroute a2a status               # A2A 서버 상태
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok 터널
-omniroute reset-password           # 관리자 비밀번호 재설정
-omniroute --mcp                    # stdio를 통해 MCP 서버 시작
-omniroute --port 3000              # 사용자 지정 포트에서 서버 시작
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-팁: 비정상적인 공급자 연결에 대한 알림을 받으려면 `omniroute doctor --json`을 모니터링 도구와 함께 사용하세요.
+팁: `omniroute doctor --json` 모니터링 도구와 연결하여 손상된 로컬 설치에 대해 경고하세요. `doctor` 공급자 연결을 테스트하지 않습니다. 이를 위해 `omniroute providers test <id>` 사용하십시오.
 
 ---
 

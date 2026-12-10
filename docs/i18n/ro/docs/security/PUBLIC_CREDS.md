@@ -4,28 +4,24 @@
 
 ---
 
-> **Sursa adevărului:** `open-sse/utils/publicCreds.ts`
-> **Teste:** `tests/unit/publicCreds.test.ts`
-> **Ultima actualizare:** 2026-08-07 — v3.8.50
-> **Public-țintă:** Ingineri care integrează furnizori ce distribuie public OAuth client_id / client_secret / chei Firebase Web API în propriile CLI-uri publice.
-> **Stare:** **OBLIGATORIU** pentru tot codul nou care încorporează identificatori din amonte.
+> **Sursa adevărului:** `open-sse/utils/publicCreds.ts`** Teste:** `tests/unit/publicCreds.test.ts`** Public:** Inginerii care integrează furnizori care furnizează chei publice OAuth client_id/client_secret/Firebase Web API în CLIs lor public.** Stare:****MANDATORY** pentru tot codul nou care încorporează identificatori din amonte.
 
-## De ce există acest mecanism
+## De ce există asta
 
-- [OAuth 2.0 pentru aplicații native (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret pentru aplicațiile instalate sunt publice; PKCE asigură securitatea efectivă.
-- [Chei API Firebase](https://firebase.google.com/docs/projects/api-keys) — Identificatorii clienților web sunt publici prin concepție.
+- [OAuth 2.0 pentru aplicațiile native (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret pentru aplicațiile instalate sunt publice; PKCE oferă securitatea reală.
+- [Firebase API keys](https://firebase.google.com/docs/projects/api-keys) — Identificatorii clientului web sunt publici prin proiectare.
 
-OmniRoute trebuie să încorporeze aceste valori, astfel încât utilizatorii care nu configurează `.env` să beneficieze totuși, imediat, de un flux OAuth funcțional. Fără o valoare de rezervă încorporată, furnizorii Gemini / Antigravity nu mai funcționează pentru utilizatorii care urmează abordarea „doar clonează și rulează”.
+OmniRoute trebuie să încorporeze aceste valori, astfel încât utilizatorii care nu configurează `.env` să obțină în continuare un flux OAuth funcțional din cutie. Fără o rezervă încorporată, furnizorii Gemini / Antigravity nu mai funcționează pentru orice utilizator care urmează calea „doar clonează și rulează”.
 
-Totuși, valorile literale precum `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` sunt detectate de **GitHub Secret Scanning**, **Semgrep** și alte scanere similare bazate pe tipare. Fiecare versiune generează un flux zgomotos de rezultate fals pozitive, protecția la push blochează commituri legitime, iar operatorii încetează să mai aibă încredere în fluxul de alerte.
+Cu toate acestea, valorile literale precum `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` sunt potrivite cu**GitHub Scanare secretă** ,** Semgrep** , și scanere de modele similare. Fiecare lansare devine un flux zgomotos de false pozitive, protecția împotriva împingerii blochează comiterile legitime, iar operatorii nu mai au încredere în fluxul de alerte.
 
-Utilitarul `open-sse/utils/publicCreds.ts` rezolvă simultan ambele constrângeri:
+Ajutorul `open-sse/utils/publicCreds.ts` rezolvă ambele constrângeri simultan:
 
-- Încorporează identificatorul public ca o **secvență de octeți mascată prin XOR** (niciun tipar detectabil de scanere în sursă).
-- Îl decodifică în timpul rulării prin `decodePublicCred` / `resolvePublicCred`.
-- Detectează valorile brute care respectă deja prefixe bine cunoscute (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) și le transmite nemodificate, astfel încât utilizatorii care au valori brute în fișierele `.env` existente să poată continua să le folosească fără **nicio migrare**.
+- Încorporează identificatorul public ca a** Secvență de octeți mascați XOR** (nici un model de scaner în sursă).
+- Decodifică în timpul rulării prin `decodePublicCred` / `resolvePublicCred`.
+- Detectează valorile brute care urmează deja prefixe binecunoscute (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) și le transmite neschimbate, astfel încât utilizatorii cu valori brute în `.env` existente continuă să lucreze cu** migrație zero** .
 
-Aceasta este **ofuscare, nu criptare.** Oricine citește sursa poate recupera valoarea — ceea ce este în regulă, deoarece valoarea este publică prin concepție. Singurul scop este evitarea potrivirilor cu expresiile regulate ale scanerelor.
+Aceasta este** ofuscarea, nu criptarea.** Oricine citește sursa poate recupera valoarea — ceea ce este în regulă, deoarece valoarea este publică prin proiectare. Singurul obiectiv este de a evita potrivirile regex ale scanerului.
 
 ## Modelul obligatoriu
 

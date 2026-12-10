@@ -4,24 +4,11 @@
 
 ---
 
-title: "System grywalizacji i rankingów"
-version: 3.8.40
-lastUpdated: 2026-06-28
----
+> **Źródło prawdy:** `src/lib/gamification/`, `src/lib/db/gamification.ts`, `src/app/api/gamification/`
 
-# System grywalizacji i rankingów
+OmniRoute zawiera warstwę grywalizacji zorientowaną lokalnie, która nagradza użytkowników za interakcję z platformą —, wysyłanie żądań, zmianę dostawców, tworzenie kombinacji, udostępnianie tokenów i wkład w rozwój społeczności. Cały stan mieszka w SQLite; federacja z serwerami społecznościowymi jest oparta na zasadzie opt-in i push.
 
-> **Source of truth:** `src/lib/gamification/`, `src/lib/db/gamification.ts`, `src/app/api/gamification/`
-> **Last updated:** 2026-06-28 — v3.8.40
-
-OmniRoute zawiera lokalną warstwę grywalizacji, która nagradza użytkowników za
-aktywność na platformie — wysyłanie zapytań, przełączanie providerów, tworzenie
-combo, udostępnianie tokenów i wkład w społeczność. Cały stan żyje w
-SQLite; federacja z serwerami społecznościowymi jest opcjonalna i oparta na push.
-
-System jest zaprojektowany tak, by zapewniać **zerowe opóźnienie na ścieżce gorącej** — zdarzenia
-grywalizacji są wysyłane w trybie fire-and-forget z potoku żądań i nigdy nie blokują
-odpowiedzi LLM.
+System został zaprojektowany tak, aby był** zerowe opóźnienie na gorącej ścieżce** Zdarzenia gamifikacyjne — są wysyłane w trybie „odtwórz i zapomnij” z potoku żądań i nigdy nie blokują odpowiedzi LLM.
 
 ---
 

@@ -1,5 +1,9 @@
+import { spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { t } from "../i18n.mjs";
+import { buildSafeCliLaunchEnv } from "../launch-env.mjs";
+import { findOnPath } from "../launch/core/resolve-bin.mjs";
 import { emit } from "../output.mjs";
 import { withSpinner } from "../spinner.mjs";
 import {
@@ -7,6 +11,9 @@ import {
   hasModule,
   isBetterSqliteBinaryValid,
   ensureBetterSqliteRuntime,
+  installedAppDir,
+  prepareInstalledKeytar,
+  probeBetterSqlite,
 } from "../runtime/nativeDeps.mjs";
 
 async function confirm(msg) {
@@ -17,36 +24,51 @@ async function confirm(msg) {
   return /^y(es)?$/i.test(answer);
 }
 
-/**
- * Shared repair action used by both `omniroute runtime repair` and the
- * top-level `omniroute repair` alias. Reinstalls better-sqlite3 into the
- * user-writable runtime directory via the existing engine — no hand-rolled
- * npm-rebuild spawn. Exits with code 1 on failure.
- */
+/** Both repair entry points use the same explicit installed-package repair. */
 async function runRepairAction(opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
-  await withSpinner(
-    "Repairing native deps",
-    async () => ensureBetterSqliteRuntime({ silent: true, force: opts.force }),
+  const name = opts.keytar ? "keytar" : "better-sqlite3";
+  const ok = await withSpinner(
+    `Preparing ${name}`,
+    async () =>
+      opts.keytar
+        ? prepareInstalledKeytar()
+        : ensureBetterSqliteRuntime({ force: opts.force }).betterSqlite,
     globalOpts
   );
-  const ok = hasModule("better-sqlite3") && isBetterSqliteBinaryValid();
   if (ok) {
-    process.stdout.write("✓ better-sqlite3 repaired OK\n");
+    process.stdout.write(`✓ ${name} ready\n`);
   } else {
-    process.stderr.write("✗ Repair failed\n");
     process.stderr.write(
-      "  Possible causes:\n" +
-        "  • npm not available — check that Node.js/npm are on your PATH\n" +
-        "  • npm install scripts are blocked — run: npm install-scripts approve better-sqlite3\n" +
-        "  • Network issue — check your internet connection\n" +
-        "  Try: npm install-scripts ls  (to see if better-sqlite3 is blocked)\n"
+      `✗ ${name} repair failed. Check the installed version and package permissions.\n`
     );
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
 
-export function registerRuntime(program) {
+function runAgyUpdateAction(operatorAgyEnv) {
+  const env = { ...buildSafeCliLaunchEnv(), ...operatorAgyEnv };
+  const executableName = process.platform === "win32" ? "agy.exe" : "agy";
+  const binary = findOnPath(executableName, env.PATH ?? env.Path);
+  if (!binary) {
+    process.stderr.write(`${t("runtime.agy.error.not_found")}\n`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const { status, signal, error } = spawnSync(resolve(binary), ["update"], {
+    env,
+    shell: false,
+    stdio: ["ignore", "inherit", "inherit"],
+    windowsHide: true,
+  });
+  if (error)
+    process.stderr.write(`${t("runtime.agy.error.execution", { message: error.message })}\n`);
+  else if (signal) process.stderr.write(`${t("runtime.agy.error.signal", { signal })}\n`);
+  process.exitCode = status ?? 1;
+}
+
+export function registerRuntime(program, { operatorAgyEnv } = {}) {
   const runtime = program
     .command("runtime")
     .description(t("runtime.description") || "Manage native runtime dependencies");
@@ -61,25 +83,38 @@ export function registerRuntime(program) {
         betterSqlite3: {
           installed: hasModule("better-sqlite3"),
           valid: isBetterSqliteBinaryValid(),
+          serverReady: probeBetterSqlite(installedAppDir()),
         },
       };
       emit(status, globalOpts);
     });
 
   runtime
+    .command("update-agy")
+    .description(t("runtime.agy.description"))
+    .action(() => runAgyUpdateAction(operatorAgyEnv));
+
+  runtime
     .command("repair")
-    .description("Reinstall native deps in runtime directory")
-    .option("--force", "Force reinstall even if valid")
+    .description("Repair the installed native package")
+    .option("--force", "Rebuild SQLite even if the native query succeeds")
+    .option(
+      "--keytar",
+      "Prepare the optional keychain binding (may download its upstream prebuild)"
+    )
     .action(runRepairAction);
 
   // Top-level discoverability alias: `omniroute repair` invokes the SAME action
   // as `omniroute runtime repair` (no duplicated logic). Surfaced in the
-  // native-error / startup hints so users with a broken better-sqlite3 binding
-  // have a single self-heal command that works without a C++ toolchain.
+  // native-error / startup hints for a broken better-sqlite3 binding.
   program
     .command("repair")
     .description("Repair native deps (alias for `runtime repair`)")
-    .option("--force", "Force reinstall even if valid")
+    .option("--force", "Rebuild SQLite even if the native query succeeds")
+    .option(
+      "--keytar",
+      "Prepare the optional keychain binding (may download its upstream prebuild)"
+    )
     .action(runRepairAction);
 
   runtime

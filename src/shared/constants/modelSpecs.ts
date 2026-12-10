@@ -168,6 +168,14 @@ const GEMINI_36_FLASH_MODEL_SPEC = {
 
 export const MODEL_SPECS: Record<string, ModelSpec> = {
   // Public API limits; Codex's smaller window lives in its provider registry.
+  "gpt-6.2-sol": {
+    ...GPT_5_6_MODEL_SPEC,
+    aliases: ["openai/gpt-6.2-sol"],
+  },
+  "gpt-6.2-astra": {
+    ...GPT_5_6_MODEL_SPEC,
+    aliases: ["openai/gpt-6.2-astra"],
+  },
   "gpt-6.1-sol": {
     ...GPT_5_6_MODEL_SPEC,
     aliases: ["openai/gpt-6.1-sol"],
@@ -391,6 +399,19 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
 
   // ── Gemini 4 Hydrogen ────────────────────────────────────────────
   "gemini-4-hydrogen": {
+    maxOutputTokens: 65536,
+    contextWindow: 1048576,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+    geminiThinkingLevels: ["low", "medium", "high", "xhigh"],
+    defaultGeminiThinkingLevel: "high",
+  },
+
+  // ── Gemini 4 Neon ───────────────────────────────────────────────
+  // Thinking levels low/medium/high/xhigh, default high:
+  // https://aistudio.google.com/docs/models/gemini-4-neon
+  "gemini-4-neon": {
     maxOutputTokens: 65536,
     contextWindow: 1048576,
     supportsThinking: true,

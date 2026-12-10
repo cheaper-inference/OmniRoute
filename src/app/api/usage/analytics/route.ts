@@ -1,4 +1,12 @@
 import { NextResponse } from "next/server";
+import { buildErrorBody } from "@omniroute/open-sse/utils/error";
+import { getRangeStartIso } from "@/lib/usage/analyticsDateRange";
+import {
+  dateKeyInTimeZone,
+  fromDisplayDateTime,
+  shiftDateKey,
+} from "@/shared/utils/displayTimeZone";
+import { displayTimeZoneQuerySchema } from "@/shared/validation/displayTimeZone";
 export const dynamic = "force-dynamic";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { serveAnalyticsCached } from "@/lib/usage/analyticsResponseCache";
@@ -40,41 +48,6 @@ import {
   makeApiKeyUsageGroup,
 } from "@/lib/usage/analyticsApiKeys";
 
-function getRangeStartIso(range: string): string | null {
-  const end = new Date();
-  const start = new Date(end);
-
-  switch (range) {
-    case "1d":
-      start.setDate(start.getDate() - 1);
-      break;
-    case "7d":
-      start.setDate(start.getDate() - 7);
-      break;
-    case "30d":
-      start.setDate(start.getDate() - 30);
-      break;
-    case "90d":
-      start.setDate(start.getDate() - 90);
-      break;
-    case "180d":
-      start.setDate(start.getDate() - 180);
-      break;
-    case "365d":
-      start.setDate(start.getDate() - 365);
-      break;
-    case "ytd":
-      start.setMonth(0, 1);
-      start.setHours(0, 0, 0, 0);
-      break;
-    case "all":
-    default:
-      return null;
-  }
-
-  return start.toISOString();
-}
-
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 type PricingByProvider = Record<string, Record<string, Record<string, unknown>>>;
@@ -95,19 +68,9 @@ function providerModelCacheKey(
   return `${providerKey.toLowerCase()}:${modelKey.toLowerCase()}`;
 }
 
-function formatUtcDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-function computeActivityStreak(activityMap: Record<string, number>): number {
-  const cursor = new Date();
+function computeActivityStreak(activityMap: Record<string, number>, today: string): number {
   let streak = 0;
-
-  while ((activityMap[formatUtcDate(cursor)] || 0) > 0) {
-    streak += 1;
-    cursor.setUTCDate(cursor.getUTCDate() - 1);
-  }
-
+  while ((activityMap[shiftDateKey(today, -streak)] || 0) > 0) streak += 1;
   return streak;
 }
 
@@ -134,6 +97,11 @@ async function computeAnalyticsResponse(
 ): Promise<Response> {
   try {
     const { searchParams } = new URL(request.url);
+    const zone = displayTimeZoneQuerySchema.safeParse(searchParams.get("timeZone"));
+    if (!zone.success) {
+      return NextResponse.json(buildErrorBody(400, "Unknown IANA time zone"), { status: 400 });
+    }
+    const timeZone = zone.data ?? "UTC";
     const range = searchParams.get("range") || "30d";
     const startDate = searchParams.get("startDate") || undefined;
     const endDate = searchParams.get("endDate") || undefined;
@@ -144,7 +112,7 @@ async function computeAnalyticsResponse(
     // consumption can be compared with metered providers without changing budgets.
     const includeFlatRateEstimates = searchParams.get("includeFlatRateEstimates") === "true";
 
-    const sinceIso = startDate || getRangeStartIso(range);
+    const sinceIso = startDate || getRangeStartIso(range, zone.data);
     const untilIso = endDate || null;
     const presetsParam = searchParams.get("presets");
 
@@ -253,13 +221,13 @@ async function computeAnalyticsResponse(
       unknown
     >;
 
-    const dailyRows = getDailyUsage(unifiedSource, unifiedParams);
+    const dailyRows = getDailyUsage(unifiedSource, unifiedParams, timeZone);
     // One grouped scan at day x provider x model x service tier feeds the daily cost, model,
     // provider cost and service-tier views below. Each used to run the same scan on its own.
-    const dailyCostRows = getDailyCostRows(unifiedSource, unifiedParams);
+    const dailyCostRows = getDailyCostRows(unifiedSource, unifiedParams, timeZone);
 
-    const heatmapStart = new Date();
-    heatmapStart.setUTCDate(heatmapStart.getUTCDate() - 364);
+    const today = dateKeyInTimeZone(new Date(), timeZone);
+    const heatmapStart = fromDisplayDateTime(`${shiftDateKey(today, -364)}T00:00:00.000`, timeZone);
     // Custom date range might need a wider heatmap window
     if (startDate) {
       const customStart = new Date(startDate);
@@ -278,7 +246,7 @@ async function computeAnalyticsResponse(
       });
     }
 
-    const heatmapRows = getHeatmapRows(heatmapConditions, heatmapParams);
+    const heatmapRows = getHeatmapRows(heatmapConditions, heatmapParams, timeZone);
 
     const modelRows = [...dailyCostRows].sort((left, right) => right.requests - left.requests);
 
@@ -314,7 +282,7 @@ async function computeAnalyticsResponse(
       apiKeyMetadata.set(groupKey, existing);
     }
 
-    const weeklyRows = getWeeklyPatternRows(unifiedSource, unifiedParams);
+    const weeklyRows = getWeeklyPatternRows(unifiedSource, unifiedParams, timeZone);
 
     const fallbackRow = getFallbackStats(whereClause, params) as unknown as Record<string, unknown>;
     const errorBreakdown = getErrorTypeBreakdown(whereClause, params);
@@ -429,7 +397,7 @@ async function computeAnalyticsResponse(
     for (const row of heatmapRows) {
       activityMap[row.date as string] = Number(row.totalTokens);
     }
-    summary.streak = computeActivityStreak(activityMap);
+    summary.streak = computeActivityStreak(activityMap, today);
 
     const modelMap = new Map<string, Record<string, unknown>>();
     for (const row of modelRows) {
@@ -699,6 +667,7 @@ async function computeAnalyticsResponse(
       modelNames,
       errorBreakdown,
       range,
+      hasUtcRollups: timeZone !== "UTC" && dailyCostRows.some((row) => row.isAggregated === 1),
       includesFlatRateEstimates: includeFlatRateEstimates,
     } as any;
 
@@ -718,7 +687,7 @@ async function computeAnalyticsResponse(
           continue;
         }
 
-        const presetSinceIso = getRangeStartIso(presetRange);
+        const presetSinceIso = getRangeStartIso(presetRange, zone.data);
         const { unifiedSource: pSrc, unifiedParams: pParams } = buildPresetUnifiedSource({
           sinceIso: presetSinceIso ?? null,
           untilIso: null,
@@ -755,7 +724,6 @@ async function computeAnalyticsResponse(
     console.error("Error computing analytics:", error);
     // Surface the real (sanitized) reason so the dashboard can show it instead of a
     // generic placeholder (#3356). buildErrorBody strips stacks/absolute paths.
-    const { buildErrorBody } = await import("@omniroute/open-sse/utils/error");
     const message = error instanceof Error ? error.message : String(error);
     return NextResponse.json(buildErrorBody(500, message || "Failed to compute analytics"), {
       status: 500,

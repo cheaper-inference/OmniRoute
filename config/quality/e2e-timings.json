@@ -43,5 +43,6 @@
   "translator-friendly.spec.ts": 115,
   "visual-resilience-smoke.spec.ts": 20,
   "rtl-font-loading.spec.ts": 114,
-  "zai-web-current-browser-controls.spec.ts": 97
+  "zai-web-current-browser-controls.spec.ts": 97,
+  "radar-star-unlock.spec.ts": 211
 }

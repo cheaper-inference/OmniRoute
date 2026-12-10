@@ -5,33 +5,32 @@
 ---
 
 > **Bron van waarheid:** `src/lib/skills/` en `src/app/api/skills/`
-> **Laatst bijgewerkt:** 2026-06-28 — v3.8.40
 
-OmniRoute biedt een uitbreidbaar Skills-framework waarmee taalmodellen (en operators) herbruikbare mogelijkheden kunnen samenstellen — van het lezen van bestanden en HTTP-verzoeken tot uitvoering van code in een sandbox en zorgvuldig geselecteerde marketplace-skills.
+OmniRoute onthult een uitbreidbaar Skills-framework waarmee taalmodellen (en operators) herbruikbare mogelijkheden — kunnen samenstellen, van bestandssysteemlezingen en HTTP -verzoeken tot code-uitvoering in een sandbox en beheerde marktplaatsvaardigheden.
 
-Een skill is een geversioneerde, door een schema gedefinieerde werkeenheid. OmniRoute kan skills als tooldefinities in uitgaande verzoeken injecteren, toolaanroepen onderscheppen die van het model terugkomen, de bijbehorende handler uitvoeren en het resultaat terugsturen naar het model, zodat het gesprek kan worden voortgezet. Het model ziet nooit de implementatie — alleen de toolinterface.
+Een vaardigheid is een in een schema gedefinieerde werkeenheid met versiebeheer. OmniRoute kan vaardigheden als tooldefinities in uitgaande verzoeken injecteren, toolaanroepen onderscheppen die uit het model terugkomen, de bijpassende handler uitvoeren en het resultaat terugsturen naar het model zodat het gesprek kan worden voortgezet. Het model ziet bij de implementatie nooit — de toolinterface.
 
 ---
 
-## Agent Skills versus Omni Skills
+## Agentvaardigheden versus Omni-vaardigheden
 
-OmniRoute heeft twee verschillende, maar elkaar aanvullende skillsystemen:
+OmniRoute heeft twee verschillende maar complementaire vaardigheidssystemen:
 
-| Dimensie          | **Omni Skills** (dit document)                                    | **Agent Skills**                                                                            |
-| :---------------- | :---------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
-| Doel              | Injectie van LLM-tools + uitvoering in een sandbox                | SKILL.md-catalogus die externe agents kunnen ontdekken en gebruiken                         |
-| Bron van waarheid | `src/lib/skills/` + marketplace                                   | `src/lib/agentSkills/` + map `skills/`                                                      |
-| Runtime-modus     | Geïnjecteerd in uitgaande verzoeken, uitgevoerd bij toolaanroepen | Statische markdown-catalogus + REST/MCP/A2A-discovery-endpoints                             |
-| Wie gebruikt het  | OmniRoute zelf (combinatieroutering, inkomende LLM-aanroepen)     | Externe agents, MCP-clients, A2A-orchestrators                                              |
-| Aantal            | Variabel (aangestuurd door de marketplace)                        | 45 catalogusvermeldingen (23 API + 21 CLI + 1 configuratie)                                 |
-| Indeling          | `SkillDefinition` met toolschema + handler                        | `SKILL.md`-frontmatter + markdown-inhoud                                                    |
-| Discovery         | `/api/skills/*` REST + `omniroute_skills_*` MCP-tools             | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP-tools + A2A `list-capabilities` |
+| Dimensie          | **Omni-vaardigheden** (dit document)                                         | **Vaardigheden van agenten**                                                                      |
+| :---------------- | :--------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| Doel              | LLM tool-injectie + sandbox-uitvoering                                       | SKILL.md catalogus voor externe agenten om te ontdekken en te consumeren                          |
+| Bron van waarheid | `src/lib/skills/` + -marktplaats                                             | `src/lib/agentSkills/` + `skills/` map                                                            |
+| Runtime-modus     | Geïnjecteerd in uitgaande verzoeken, uitgevoerd bij tool-call-gebeurtenissen | Statische prijsverlagingscatalogus + REST/MCP/A2A detectie-eindpunten                             |
+| Wie gebruikt het  | OmniRoute zelf (combo-routering, inkomende LLM oproepen)                     | Externe agenten, MCP clients, A2A orkestrators                                                    |
+| Graaf             | Variabel (marktplaatsgestuurd)                                               | 45 catalogusitems (23 API + 21 CLI + 1 configuratie)                                              |
+| Formaat           | `SkillDefinition` met gereedschapsschema + handler                           | `SKILL.md` frontmatter + markdown body                                                            |
+| Ontdekking        | `/api/skills/*` REST + `omniroute_skills_*` MCP -tools                       | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP gereedschap + A2A `list-capabilities` |
 
-**Omni Skills** vormen de uitvoeringsengine — ze definiëren wat OmniRoute _kan doen_ wanneer een LLM een tool aanroept.
+**Omni-vaardigheden** zijn de uitvoeringsengine — ze definiëren wat OmniRoute _kan doen_ wanneer een LLM een tool aanroept.
 
-**Agent Skills** vormen de documentatiecatalogus — ze leggen aan externe agents uit _hoe ze_ de REST API en CLI van OmniRoute kunnen gebruiken, met gestructureerde SKILL.md-bestanden die rechtstreeks in agent-prompts kunnen worden opgenomen.
+**Vaardigheden van agenten** zijn de documentatiecatalogus — die ze aan externe agenten uitleggen _hoe te gebruiken_ OmniRoute's REST API en CLI, met gestructureerde SKILL.md bestanden die rechtstreeks in agentprompts kunnen worden ingevoerd.
 
-Zie [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) voor de Agent Skills-catalogus, generator, MCP-tools en A2A-skill.
+Zie [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) voor de Agent Skills-catalogus, generator, MCP tools en A2A vaardigheid.
 
 ---
 
@@ -201,26 +200,26 @@ Het schema bevindt zich in twee migraties:
 
 ---
 
-## REST-API
+## REST API
 
-Alle endpoints bevinden zich onder `src/app/api/skills/`. Beheerendpoints (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) vereisen **beheerauthenticatie** via `requireManagementAuth()`. De marketplace-/installatiestromen gebruiken de lichtere `isAuthenticated()` (sessie of API-sleutel).
+Alle eindpunten leven onder `src/app/api/skills/`. Beheereindpunten (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) vereisen** beheer auth** via `requireManagementAuth()`. De marketplace/install stromen gebruiken de lichtere `isAuthenticated()` (sessie- of API sleutel).
 
-| Endpoint | Methode | Doel |
-| --------------------------------- | ------- | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Geregistreerde skills weergeven. Ondersteunt `?q=`, `?mode=on            | off | auto`, `?source=skillsmp | skillssh | local`, paginering |
-| `/api/skills/[id]` | PUT | `enabled` of `mode` bijwerken |
-| `/api/skills/[id]` | DELETE | Registratie op basis van id verwijderen |
-| `/api/skills/install` | POST | Een aangepaste skill installeren (handlercode + schema) |
-| `/api/skills/marketplace` | GET | De SkillsMP-catalogus doorzoeken (retourneert populaire standaardresultaten wanneer `q` leeg is) |
-| `/api/skills/marketplace/install` | POST | Een SkillsMP-skill installeren (vereist actieve provider = `skillsmp`) |
-| `/api/skills/skillssh` | GET | De skills.sh-catalogus doorzoeken (`?q=&limit=`, gemaximeerd op 100) |
-| `/api/skills/skillssh/install` | POST | Een skills.sh-skill installeren (vereist actieve provider = `skillssh`) |
+| Eindpunt | Methode | Doel |
+| --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
+| `/api/skills` | GET | Lijst geregistreerde vaardigheden. Ondersteunt `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, paginering |
+| `/api/skills/[id]` | PUT | Update `enabled` of `mode` |
+| `/api/skills/[id]` | DELETE | Uitschrijven op id |
+| `/api/skills/install` | POST | Een aangepaste vaardigheid installeren (handlercode + schema) |
+| `/api/skills/marketplace` | GET | Doorzoek de SkillsMP catalogus (retourneert populaire standaardwaarden wanneer `q` leeg is) |
+| `/api/skills/marketplace/install` | POST | Installeer een SkillsMP vaardigheid (vereist actieve provider = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Zoek in de skills.sh catalogus (`?q=&limit=`, beperkt tot 100) |
+| `/api/skills/skillssh/install` | POST | Installeer een skills.sh vaardigheid (vereist actieve provider = `skillssh`) |
 | `/api/skills/executions` | GET | Gepagineerde uitvoeringsgeschiedenis (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Een geregistreerde skill ad hoc uitvoeren |
+| `/api/skills/executions` | POST | Voer een geregistreerde vaardigheid ad-hoc uit |
 
-Het endpoint `POST /api/skills/executions` retourneert HTTP `503` met `{ error: "Skills execution is disabled..." }` wanneer `settings.skillsEnabled === false` (`executor.ts:42-45`). Beheerders kunnen de hoofdschakelaar omzetten via **Instellingen → AI**.
+Het `POST /api/skills/executions` eindpunt retourneert HTTP `503` met `{ error: "Skills execution is disabled..." }` wanneer `settings.skillsEnabled === false` (`executor.ts:42-45`). Operators kunnen de hoofdschakelaar omzetten** Instellingen → AI** .
 
-### Voorbeeld: een aangepaste skill installeren
+### Voorbeeld: installeer een aangepaste vaardigheid
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-De tekenreeks `handlerCode` is een **zoekwaarde voor een handlernaam** — geen uitvoerbare code. De executor wijst deze toe via `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Marketplace-installaties slaan de tekst uit SKILL.md in dit veld op als documentatie en leiden de uitvoering via door het model gegenereerde toolaanroepen. Willekeurige, door gebruikers aangeleverde broncode wordt niet met `eval` uitgevoerd.
+De `handlerCode` reeks is a** naam van de handler opzoeken** — niet uitvoerbare code. De uitvoerder wijst het toe via `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Marketplace-installaties slaan de SKILL.md tekst in dit veld op als documentatie en route-uitvoering via door modellen gegenereerde toolaanroepen. Willekeurige, door de gebruiker aangeleverde bron wordt niet geëvalueerd.
 
 ---
 

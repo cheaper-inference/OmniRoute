@@ -4,21 +4,20 @@
 
 ---
 
-> **Vir resnice:** `src/lib/agentSkills/` (katalog, generator, razčlenjevalniki) + imenik `skills/` (datoteke SKILL.md)
-> **Nazadnje posodobljeno:** 2026-08-02 — v3.8.50
+> **Vir resnice:** `src/lib/agentSkills/` (katalog, generator, razčlenjevalniki) + imenik `skills/` (datoteke SKILL.md )
 
-Agent Skills so strukturirane datoteke SKILL.md, ki zunanje agente, odjemalce MCP in orkestratorje A2A učijo uporabljati OmniRoute REST API in CLI. Za razliko od [Omni Skills](./SKILLS.md) (ki so definicije orodij LLM, izvedene znotraj OmniRoute) so Agent Skills _katalog dokumentacije_ — statični markdown, ki ga je mogoče neposredno vključiti v kontekst agenta.
+Agent Skills so strukturirane datoteke SKILL.md, ki učijo zunanje agente, odjemalce MCP in orkestratorje A2A, kako uporabljati OmniRouteREST in API CLI. Za razliko od [Omni Skills](./SKILLS.md) (ki so definicije orodij LLM izvedene znotraj OmniRoute), so Agent Skills _dokumentacijski katalog_ — statične oznake, ki jih je mogoče vnesti neposredno v agentski kontekst.
 
 ---
 
 ## Pregled
 
-Katalog vsebuje **45 Agent Skills** (23 za REST API + 21 za CLI + 1 potek dela za konfiguracijo). Vsaka veščina ima:
+Katalog vsebuje** 45 Veščine agenta** (23 REST API + 21 CLI + 1 konfiguracijski potek dela). Vsaka veščina ima:
 
-- **Kanonični ID** (`omni-auth`, `cli-serve` itd.)
-- Datoteko **SKILL.md** v `skills/{id}/SKILL.md` z uvodnimi metapodatki YAML (`name`, `description`) in obsežno vsebino markdown
-- **Končne točke REST** (veščine API) ali **podukaze CLI** (veščine CLI), izpeljane iz specifikacije OpenAPI in registra CLI
-- **Neobdelani URL GitHub** za sprotno pridobivanje: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** kanonična ID** (`omni-auth`, `cli-serve` itd.)
+- A**SKILL.md** datoteka v `skills/{id}/SKILL.md` z YAML frontmatter (`name`, `description`) + rich markdown body
+- **končne točke REST** (API spretnosti) oz** podukazi CLI** (CLI spretnosti), ki izhaja iz registra OpenAPI spec in CLI
+- A**GitHub surov URL** za prenos v živo: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ Za podrobnosti protokola glejte [A2A-SERVER.md](./A2A-SERVER.md).
 
 ---
 
-## Kako zunanji agenti uporabljajo veščine
+## Kako zunanji agenti porabljajo spretnosti
 
-### 1. Odkrivanje prek REST
+### 1. Odkritje prek REST
 
 ```bash
-# Pridobite celoten katalog
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Pridobite SKILL.md za vstavljanje konteksta
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Odkrivanje prek MCP
+### 2. Odkritje prek MCP
 
 ```typescript
-// V odjemalcu MCP za Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → polje objektov AgentSkill z rawUrl za vsakega
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Odkrivanje prek A2A
+### 3. Odkritje prek A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table je tabela markdown z vsemi 45 ID-ji veščin in stolpci rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Neposreden prenos neobdelane vsebine iz GitHub (strežnik ni potreben)
+### 4. Neposredni neobdelani vir GitHub (strežnik ni potreben)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Odziv generatorja je `GeneratorReport`:
 
 ---
 
-## API za pokritost
+## Pokritost API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

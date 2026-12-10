@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/shared/components/Icon";
 import EmptyState from "@/shared/components/EmptyState";
@@ -10,6 +9,7 @@ import { Button } from "@/shared/components";
 import Badge from "@/shared/components/Badge";
 import Modal from "@/shared/components/Modal";
 import Card from "@/shared/components/Card";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 
 type FileTranslator = ReturnType<typeof useTranslations>;
 
@@ -96,7 +96,7 @@ export default function FileDetailModal({
   onClose,
 }: Readonly<FileDetailModalProps>) {
   const t = useTranslations("common");
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
 
   const relatedBatches = (batches ?? []).filter(
     (b) => b.inputFileId === file.id || b.outputFileId === file.id || b.errorFileId === file.id
@@ -114,11 +114,7 @@ export default function FileDetailModal({
   };
 
   const handleCopy = () => {
-    if (contents) {
-      navigator.clipboard.writeText(contents);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+    if (contents) void copy(contents);
   };
 
   const createdAtTs = file.createdAt;

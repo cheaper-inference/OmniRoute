@@ -4,11 +4,9 @@
 
 ---
 
-> **Ọnọdụ:** A nabatara · **Ọnọdụ gbara ya gburugburu:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Nkwekọrịta:** `domain/routing/routerBackends.ts`
-> (ndekọ nwere ụdị — koodu ga-abata na [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Ọnọdụ:** nabatara ·** Okwu:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Nkwekọrịta:** `domain/routing/routerBackends.ts` (nke edere koodu — nwere [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-ADR a na-akọwapụta kpọmkwem otú injin `ts` (nke dị n'ime sistemụ), `bifrost`, `cliproxy`, `9router`, na injin ndị kwekọrọ na VibeProxy si metụta ibe ha, ka ndị na-enye onyinye kwụsị ịgwakọta ihe abụọ dị iche n'ihe owuwu ha. Ọ na-edekọ ndekọ nwere ụdị nke ọrụ router-backend-registry webatara dịka otu ebe eziokwu niile gbasara ụdị ahụ si apụta.
+Nke a ADR na-atụnye ka `ts` (nwa afọ), `bifrost`, `cliproxy`, `9router`, na VibeProxy na-arụkọ ọrụ ọnụ si metụta ibe ha, ya mere ndị na-enye aka na-akwụsị ịgbakọta ihe abụọ dị iche iche. Ọ na-edekọ ndekọ aha nke ndị ọrụ rawụta-backend-registry webatara dị ka otu isi iyi nke eziokwu maka ihe nlereanya ahụ.
 
 ## Ọdịiche bụ isi — axis abụọ na-adabereghị na ibe ha
 
@@ -25,26 +23,21 @@ A na-akọwa ọrụ injin site na **axis abụọ na-adabereghị na ibe ha**, 
 
 Mmejọ a ga-ezere: ile “ọrụ agbakwunyere n'ime sistemụ” na “backend nhazi ụzọ” anya dịka otu ndepụta. Ha abụghị otu. Injin `supervised` (9router/cliproxy) bụ **njikọ onye na-eweta ọrụ nke pipeline dị n'ime sistemụ na-eji**, ọ bụghị backend ọzọ relay nwere ike izigara arịrịọ. `bifrost` bụ ntụgharị nke a — backend relay na-ezigara arịrịọ nke (n'akụkọ ihe mere eme) bụ naanị `external`.
 
-## Ndekọ ahụ — otu ebe eziokwu niile si apụta
+## The ndekọ — otu isi iyi nke eziokwu
 
-Nkwekọrịta `domain/routing/routerBackends.ts` (koodu ga-abata na
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) na-ekwupụta injin ọ bụla naanị otu ugboro, tinyere usoro ndụ ya, ike ya, njirimara ọrụ ya, port ndabara ya, nhazi ahụike ya, na nkwado telemetry ya. Ndị na-eji ya na-achọ injin site na `getRouterBackend(id)`, `listRouterBackends()`, na `listRouterBackendsByCapability(cap)` kama ide ọnọdụ pụrụ iche maka sidecar nke ọ bụla.
+Nkwekọrịta `domain/routing/routerBackends.ts` (ala koodu nwere [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) na-ekwupụta engine ọ bụla otu ugboro, yana usoro ndụ ya, ike ya, njirimara ọrụ, ọdụ ụgbọ mmiri ndabara, nhazi ahụike, na nkwado telemetry. Ndị na-eri ahịa na-eleba anya igwe site na `getRouterBackend(id)`, `listRouterBackends()`, na `listRouterBackendsByCapability(cap)` kama ịkwanye ụgbọ ala pụrụ iche.
 
-| Backend     | Usoro ndụ    | Ọrụ (axis A) | Backend relay (axis B)        | Ahụike        | Port ndabara |
-| ----------- | ------------ | ------------ | ----------------------------- | ------------- | ------------ |
-| `ts`        | `in-process` | —            | `ts` (nke dị n'ime sistemụ)   | —             | —            |
-| `bifrost`   | `external`¹  | —¹           | `bifrost` / `auto`            | `/health`     | —            |
-| `cliproxy`  | `supervised` | `cliproxy`   | — (onye na-eweta ọrụ)         | `/v1/models`  | 8317         |
-| `9router`   | `supervised` | `9router`    | — (onye na-eweta ọrụ)         | `/api/health` | 20130        |
-| `vibeproxy` | `external`   | —            | — (adapter onye na-eweta ọrụ) | `/v1/models`  | —            |
+| Azụ azụ     | Okirikiri ndụ | Ọrụ (axis A) | Ntugharị azụ azụ (axis B) | Ahụike        | ọdụ ụgbọ mmiri mbụ |
+| ----------- | ------------- | ------------ | ------------------------- | ------------- | ------------------ |
+| `ts`        | `in-process`  | —            | `ts` (nwa afọ)            | —             | —                  |
+| `bifrost`   | `external`¹   | —¹           | `bifrost` / `auto`        | `/health`     | —                  |
+| `cliproxy`  | `supervised`  | `cliproxy`   | — (onye na-eweta)         | `/v1/models`  | 8317               |
+| `9router`   | `supervised`  | `9router`    | — (onye na-eweta)         | `/api/health` | 20130              |
+| `vibeproxy` | `external`    | —            | — (ihe nkwụnye ọkụ)       | `/v1/models`  | —                  |
 
-¹ A na-enyocha nkwalite Bifrost ka ọ bụrụ ọrụ `supervised` agbakwunyere n'ime sistemụ (nke enwere ike ịwụnye/ịmalite
-site na `/api/services/bifrost/`) na
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); ruo mgbe e jikọtara ya,
-Bifrost bụ naanị `external` (a na-enweta ya naanị site na `BIFROST_BASE_URL`).
+¹ A na-enyocha nkwalite Bifrost na ọrụ agbakwunyere `supervised` (installable/startable sitere na `/api/services/bifrost/`) na [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; ruo mgbe ọ jikọtara, Bifrost bụ `external` -only (nke a na-enweta naanị site na `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) na-enye ndị na-akpọ ọrụ ohere inyocha dabere n'ihe injin nwere ike ime n'ezie kama ide ngalaba ọnọdụ kpọmkwem maka id nke ọ bụla.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) ka ndị na-akpọ oku jiri ihe injin nwere ike ime kama ịdekọ ngalaba onye ọ bụla na-edoghị anya.
 
 ## Akụkụ A — ọrụ ndị etinyere n'ime ya (akụkụ usoro a na-elekọta)
 
@@ -89,27 +82,18 @@ ihe e ji amata njehie nke igwe nwere ike ime ihe na ya. A na-ehicha ozi tupu oge
 **tupu nyocha njirimara**, n'ihi na ụzọ ndị a na-amalite usoro nwa (Iwu Siri Ike 15
 na 17). Iji ọwara ọha rute ha na-enye `403` dịka e siri hazie ya.
 
-## Akụkụ B — backend ntụgharị relay (akụkụ dispatch)
+## Axis B — relay routing backend (n'akụkụ izipu)
 
-Ọ bụ naanị ụzọ proxy relay `/api/v1/relay/chat/completions` na-ahọrọ backend
-dispatch; akụkụ isi `/api/v1/chat/completions` anaghị ele
-`routingBackend.ts` anya ma ọlị.
+Naanị ụzọ relay proxy `/api/v1/relay/chat/completions` na-ahọrọ azụ azụ izipu; isi `/api/v1/chat/completions` elu anaghị ajụ `routingBackend.ts`.
 
-- **Nhọrọ** (`resolveRelayRoutingBackend`): otu ngbanwe env zuru ụwa ọnụ —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Ọ bụrụ na edobeghị ya, ọ bụ `auto` mgbe ahaziri+gbanyere Bifrost, ma ọ bụghị ya ọ bụ `ts`.
+- **Nhọrọ** (`resolveRelayRoutingBackend`): otu env zuru ụwa ọnụ toggle — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ọ bụrụ na edoghị, `auto` mgbe ahaziri Bifrost + nyeere, ọzọ `ts`.
 - **Omume:**
-  - `bifrost` (amanye): ọdịda Bifrost → `502` siri ike, enweghị fallback.
-  - `auto`: nwaa Bifrost, mgbe ọdịda/cooldown mere, jiri nwayọ gafere gaa na native.
-  - `ts` / mgbe fallback gasịrị: usoro translator/executor `open-sse` nke native.
-- **Cooldown:** cooldown ọdịda maka `baseUrl` ọ bụla dị na `bifrostCooldown.ts`.
+  - `bifrost` (amanye): Bifrost ọdịda → siri ike `502`, enweghị ọdịda.
+  - `auto`: nwaa Bifrost, na failure/cooldown gbadaa n'obere obodo.
+  - `ts` / post-adaghachi azụ: pipeline `open-sse` translator/executor nke ala.
+- **Wetuo obi:**`baseUrl` ọdịda jụrụ oyi na `bifrostCooldown.ts`.
 
-Nhọrọ ahụ bụ **ihe niile-ma-ọ-bụ-ọnweghị-ihe n'ogo relay ugbu a** — enweghị mgbanwe engine
-maka provider ọ bụla ma ọ bụ request ọ bụla na `release/v3.8.43`. Ọrụ sidecar-manifest
-na-agbakwunye ihe mgbochi maka request ọ bụla
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-nke na-eme ka `auto` ziga naanị provider ndị manifest kwadoro site na Bifrost.
+Nhọrọ bụ** ihe niile-ma ọ bụ-ọ dịghị ihe na ọsọ agba anọ larịị taa** — enweghị onye na-eweta ma ọ bụ onye na-arịọ arịrịọ na `release/v3.8.43`. A na-agbakwunye ọnụ ụzọ nke arịrịọ ọ bụla site na ọrụ sidecar-egosipụta ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), nke na-eme ka ụzọ `auto` na-aga naanị ndị na-enye ihe ruru eru site na Bifrost.
 
 ## Njikọ dashboard
 

@@ -47,53 +47,63 @@ Cả hai nhà cung cấp đều sử dụng **cùng một backend của Google**
 
 ---
 
-## 2. Google One AI Pro: Hệ thống hạn mức
+## 2. Google One AI Pro: Hệ thống hạn ngạch
 
-> Xem [Tài liệu Antigravity: Các gói](https://antigravity.google/docs/plans) để biết thông tin chính thức về hạn mức và [Các thay đổi đối với gói Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) để biết những cập nhật giá mới nhất.
+> Xem [Tài liệu Antigravity : Kế hoạch](https://antigravity.google/docs/plans) để biết chi tiết hạn ngạch chính thức và [Thay đổi đối với Kế hoạch Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) để biết thông tin cập nhật về giá mới nhất.
 
-Google Antigravity sử dụng **hạn mức hai lớp** dựa trên "Khối lượng công việc đã thực hiện" (trọng số tính toán), không dựa trên số lượng tin nhắn.
+Google Antigravity sử dụng một** hạn ngạch hai lớp** dựa trên "Công việc đã hoàn thành" (trọng lượng tính toán), không phải số lượng tin nhắn.
 
-### Hai lớp hạn mức
+### Tín dụng Google Một AI
 
-| Lớp                  | Nội dung                                          | Chu kỳ làm mới                                                                     |
-| -------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| **Chu kỳ 5 giờ**     | Nhóm "khối lượng công việc đã thực hiện" tức thời | Đặt lại sau 5 giờ kể từ yêu cầu đầu tiên trong một phiên                           |
-| **Mức cơ sở 7 ngày** | Giới hạn cứng hằng tuần                           | Ghi đè chu kỳ làm mới 5 giờ nếu đạt giới hạn; khóa cho đến chu kỳ 7 ngày tiếp theo |
+TRONG** Bảng điều khiển → Cài đặt → Định tuyến → Antigravity Google Một tín dụng AI** , chọn thời điểm OmniRoute sử dụng tín dụng cho Antigravity và Antigravity CLI:
 
-**Cách tính "Khối lượng công việc đã thực hiện"**: Các tác vụ sử dụng agent nhiều (ví dụ: "Tái cấu trúc toàn bộ kho lưu trữ này") tiêu hao hạn mức nhanh hơn nhiều so với các tác vụ đơn giản (ví dụ: "Sửa hàm này"). Không có bảng điều khiển theo thời gian thực hiển thị mức tiêu thụ.
+- **Đã tắt (mặc định)** (`off`): không sử dụng tín dụng Google One AI.
+- **Thử lại khi hết hạn ngạch** (`retry`): trước tiên hãy thử hạn ngạch bình thường, sau đó chỉ thử lại với các khoản tín dụng sau khi HTTP 429 đã hết hạn ngạch đủ điều kiện.
+- **Luôn luôn (tín dụng đầu tiên)** (`always`): yêu cầu tín dụng theo yêu cầu đầu tiên. Điều này có thể tiêu tốn các khoản tín dụng đã thanh toán ngay lập tức, kể cả trong quá trình kiểm tra số dư tín dụng. Xem lại các điều khoản của Google và nguy cơ thực thi tài khoản trước khi cho phép sử dụng tín dụng.
 
-### Các cấp gói
+Một lựa chọn đã lưu, bao gồm** Tàn tật** , áp dụng mà không cần khởi động lại và ghi đè `ANTIGRAVITY_CREDITS`. Trước khi bạn lưu lựa chọn, bảng thông tin sẽ hiển thị giá trị hiệu quả được kế thừa từ biến môi trường đó hoặc** Tàn tật** nếu biến bị thiếu hoặc không hợp lệ.
 
-| Gói          | Giá        | Hạn mức                                   | Giới hạn hằng tuần                        |
-| ------------ | ---------- | ----------------------------------------- | ----------------------------------------- |
-| Free         | $0         | Hạn mức đáng kể, được làm mới hằng tuần   | Có                                        |
-| AI Pro       | $19.99/mo  | Hạn mức cao, làm mới luân phiên mỗi 5 giờ | Có (ghi đè chu kỳ 5 giờ nếu đạt giới hạn) |
-| AI Ultra 5x  | $99.99/mo  | Hạn mức gấp 5x gói Pro                    | Không có giới hạn hằng tuần               |
-| AI Ultra 20x | $199.99/mo | Hạn mức gấp 20x gói Pro                   | Không có giới hạn hằng tuần               |
+### Hai lớp
 
-### Mô hình Gemini và không phải Gemini
+| Lớp                     | Nó là gì                                    | Chu kỳ làm mới                                                                   |
+| ----------------------- | ------------------------------------------- | -------------------------------------------------------------------------------- |
+| **chạy nước rút 5 giờ** | Nhóm "công việc đã hoàn thành" ngay lập tức | Đặt lại 5 giờ sau lần yêu cầu đầu tiên trong phiên                               |
+| **Đường cơ sở 7 ngày**  | Giới hạn cứng hàng tuần                     | Ghi đè làm mới 5 giờ nếu bị nhấn; khóa cho đến khoảng thời gian 7 ngày tiếp theo |
 
-- **Các mô hình Gemini** (Flash + Pro): Dùng chung một giới hạn tốc độ, được khấu trừ dựa trên giá API. Nếu Flash rẻ hơn Pro 8x, bạn sẽ nhận được số token Flash nhiều hơn 8x.
-- **Các mô hình không phải Gemini** (Claude, GPT-OSS): Có giới hạn tốc độ **riêng biệt**. Chúng có thể vẫn khả dụng ngay cả khi Gemini bị khóa.
+**Cách tính "Công việc đã hoàn thành"** : Các tác vụ nặng về tác nhân (ví dụ: "Cấu trúc lại toàn bộ kho lưu trữ này") tiêu hao hạn ngạch nhanh hơn nhiều so với các tác vụ đơn giản (ví dụ: "Sửa chức năng này"). Không có bảng điều khiển thời gian thực hiển thị mức tiêu thụ.
 
-### Tín dụng AI (Mức sử dụng vượt hạn mức)
+### Cấp gói
 
-> Xem [Tín dụng Google One AI](https://support.google.com/googleone/answer/14534406) để biết cách hoạt động của tín dụng.
+| Kế hoạch     | Giá        | hạn ngạch                                   | Giới hạn hàng tuần          |
+| ------------ | ---------- | ------------------------------------------- | --------------------------- |
+| Miễn phí     | $0         | Hạn ngạch ý nghĩa, được làm mới hàng tuần   | Đúng                        |
+| AI Pro       | $19.99/mo  | Hạn ngạch cao, làm mới liên tục trong 5 giờ | Có (ghi đè 5 giờ nếu trúng) |
+| AI Ultra 5x  | $99.99/mo  | Hạn ngạch 5x chuyên nghiệp                  | Không giới hạn hàng tuần    |
+| AI Ultra 20x | $199.99/mo | Hạn ngạch chuyên nghiệp gấp 20 lần          | Không giới hạn hàng tuần    |
 
-Khi hạn mức cơ sở đã cạn:
+### Gemini vs Người mẫu không phải Song Tử
 
-- **Never**: Chờ hạn mức được làm mới; hiển thị "Đã đạt hạn mức mô hình cơ sở"
-- **Always**: Tự động sử dụng tín dụng AI; chuyển trở lại hạn mức cơ sở khi hạn mức này được làm mới
+- **mô hình Gemini** (Flash + Pro): Chia sẻ một giới hạn tốc độ duy nhất, được rút ra theo mức giá API. Nếu Flash rẻ hơn 8 lần so với Pro, bạn sẽ nhận được mã thông báo Flash gấp 8 lần.
+- **Người mẫu không thuộc cung Song Tử** (Claude, GPT-OSS): Có** chia** giới hạn tỷ lệ. Có thể vẫn khả dụng ngay cả khi Gemini bị khóa.
 
-Tín dụng được mua riêng và khấu trừ theo mức giá API tiêu chuẩn.
+### Tín dụng AI (Quá tuổi)
+
+> Xem [tín dụng Google One AI](https://support.google.com/googleone/answer/14534406) để biết cách hoạt động của tín dụng.
+
+Khi hết hạn ngạch cơ bản:
+
+- **Không bao giờ** : Đợi hạn ngạch được làm mới; hiển thị "Đã đạt đến hạn ngạch mô hình cơ sở"
+- **Luôn luôn** : Tín dụng AI tự động sử dụng; chuyển về đường cơ sở khi nó làm mới
+
+Tín dụng được mua riêng và khấu trừ theo giá API tiêu chuẩn.
 
 ### Chi tiết chính
 
-- Hạn mức được **dùng chung ở cấp tài khoản** — cùng một tài khoản Google trong Antigravity IDE, CLI và OmniRoute sẽ dùng chung một nhóm hạn mức
-- Mỗi tài khoản Google có hạn mức độc lập riêng — nhiều tài khoản = nhiều nhóm hạn mức
-- Người dùng AI Pro đã báo cáo tình trạng **bị khóa 7 ngày** thay vì được đặt lại sau 5 giờ khi đạt mức cơ sở hằng tuần (Google xác nhận đây là thiết kế có chủ đích nhằm đáp ứng nhu cầu cao)
+- Hạn ngạch là** chia sẻ cấp tài khoản** — cùng một tài khoản Google trong Antigravity IDE, CLI và OmniRoute chia sẻ một nhóm hạn ngạch
+- Mỗi tài khoản Google có hạn ngạch độc lập — nhiều tài khoản = nhiều nhóm hạn ngạch
+- Người dùng AI Pro đã báo cáo** khóa 7 ngày** thay vì đặt lại 5 giờ khi đạt mức cơ bản hàng tuần (Google xác nhận điều này là do thiết kế cho nhu cầu cao)
 
-**Khi tài khoản của bạn đã cạn hạn mức**: OmniRoute tự động thử lại bằng tài khoản khả dụng tiếp theo trong tuyến kết hợp. Không cần can thiệp thủ công.
+**Khi tài khoản của bạn cạn kiệt** : OmniRoute tự động thử lại với tài khoản khả dụng tiếp theo trong lộ trình kết hợp. Không cần can thiệp thủ công.
 
 ---
 
@@ -263,14 +273,10 @@ Tài khoản không hoạt động?
 
 ## Tham khảo nhanh
 
-| Tác vụ                        | Lệnh / URL                                                                                    |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| Thay đổi khu vực tài khoản    | [Biểu mẫu liên kết quốc gia của Google](https://policies.google.com/country-association-form) |
-| Đăng nhập agy CLI             | `agy login`                                                                                   |
-| Kiểm tra projectId trong CSDL | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                      |
-| Kiểm tra nhật ký              | `podman logs omniroute 2>&1 \| grep projectId`                                                |
-| Làm mới token                 | Bảng điều khiển → Nhà cung cấp → agy → Nhấp vào biểu tượng làm mới                            |
-
----
-
-_Cập nhật lần cuối: 2026-07-31. Dựa trên OmniRoute v3.8.50._
+| Nhiệm vụ                    | Lệnh / URL                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| Thay đổi vùng tài khoản     | [Mẫu Hiệp hội Quốc gia Google](https://policies.google.com/country-association-form) |
+| đăng nhập agy CLI           | `agy login`                                                                          |
+| Kiểm tra projectId trong DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`             |
+| Kiểm tra nhật ký            | `podman logs omniroute 2>&1 \| grep projectId`                                       |
+| Làm mới mã thông báo        | Bảng điều khiển → Nhà cung cấp → agy → Nhấp vào biểu tượng làm mới                   |

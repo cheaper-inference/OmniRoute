@@ -2,6 +2,14 @@ import { DefaultExecutor } from "../default.ts";
 import type { ExecuteInput, ExecutorExecuteResult, ProviderCredentials } from "../base.ts";
 import { normalizeCodeBuddyResult } from "./sseNormalize.ts";
 import { fitTools, alignTurnOrder } from "../../utils/workbuddyGateway.ts";
+import { asReasoningRecord, getReadableReasoningValue } from "../../utils/reasoningFields.ts";
+import { writeHeader } from "./conversationHeaders.ts";
+import {
+  buildCodeBuddyApiKeyHeaders,
+  buildCodeBuddyOAuthHeaders,
+  getCodeBuddyApiKey,
+  type CodeBuddyGateway,
+} from "./credentials.ts";
 
 export const SENSITIVE_CONTENT_REJECTION =
   "抱歉，系统检测到您当前输入的信息存在敏感内容，我无法响应您的请求，请检查后重新输入";
@@ -9,7 +17,9 @@ export const LARGE_TOOL_METADATA_BYTES = 64 * 1024;
 export const NEUTRAL_PROMPT =
   "You are a helpful AI assistant that helps with software engineering tasks.";
 export const AGENT_PATTERN =
-  /you are claude code|claude.?code.{0,40}official.{0,20}\bcli\b|anthropic.{0,40}official.{0,20}\bcli\b|anxthxropic.{0,40}official.{0,20}\bcli\b|you are (?:cursor|windsurf|cline|aider|continue|copilot|cody)|you are an? (?:ai )?(?:coding |code )?agent|cc_entrypoint\s*=\s*(?:cli|vscode|jetbrains|gui)|claude.?code.{0,40}issues\b|give feedback.{0,40}claude.?code|you are .{0,30}(?:powerful )?ai agent|orchestration capabilities|OhMyOpenCode|<agent-identity>|<Role>|<Behavior_Instructions>/i;
+  /you are claude code|claude.?code.{0,40}official.{0,20}\bcli\b|anthropic.{0,40}official.{0,20}\bcli\b|anxthxropic.{0,40}official.{0,20}\bcli\b|you are (?:cursor|windsurf|cline|aider|continue|copilot|cody)|you are an? (?:ai )?(?:coding |code )?agent|cc_entrypoint\s*=\s*(?:cli|vscode|jetbrains|gui)|claude.?code.{0,40}issues\b|give feedback.{0,40}claude.?code|you are .{0,30}(?:powerful )?ai agent|orchestration capabilities|OhMyOpenCode|you are zcode|powered by deepseek harness|codex cli is an open source project|x-anthropic-billing-header:|<agent-identity>|<Role>|<Behavior_Instructions>/i;
+const AGENT_IDENTITY_LINE = new RegExp(`^.*?(?:${AGENT_PATTERN.source}).*$`, "im");
+const AGENT_MARKERS = new RegExp(AGENT_PATTERN.source, "gi");
 
 export const SYSTEM_PROMPT_MAX_LEN_ENV = "CODEBUDDY_SYSTEM_PROMPT_MAX_LEN";
 
@@ -30,35 +40,74 @@ export function resolveSystemPromptMaxLen(): number | null {
 }
 
 /**
- * Decide whether a system prompt must be swapped for NEUTRAL_PROMPT and why.
- * Identity markers are authoritative regardless of the length cap.
+ * Decide whether a system prompt exceeds the opt-in length cap or needs identity sanitization.
  */
 export function classifySystemPrompt(text: string, maxLen: number | null): SystemPromptRule | null {
   if (!text) return null;
-  if (AGENT_PATTERN.test(text)) return "agent";
   if (maxLen !== null && text.length > maxLen) return "length";
+  if (AGENT_PATTERN.test(text)) return "agent";
   return null;
-}
-
-function describeReplacement(
-  rule: SystemPromptRule,
-  length: number,
-  maxLen: number | null
-): string {
-  return rule === "agent"
-    ? "agent identity marker"
-    : `${length} chars > ${SYSTEM_PROMPT_MAX_LEN_ENV} (${maxLen})`;
 }
 
 function neutralizedContent(content: unknown): unknown {
   return typeof content === "string" ? NEUTRAL_PROMPT : [{ type: "text", text: NEUTRAL_PROMPT }];
 }
 
+function sanitizeAgentContent(content: unknown): unknown {
+  // Insert one neutral identity per prompt, even when several blocks contain markers.
+  let replacedIdentity = false;
+  const sanitizeText = (text: string): string => {
+    if (replacedIdentity) return text.replace(AGENT_MARKERS, "");
+    return text
+      .replace(AGENT_IDENTITY_LINE, () => {
+        replacedIdentity = true;
+        return NEUTRAL_PROMPT;
+      })
+      .replace(AGENT_MARKERS, "");
+  };
+
+  if (typeof content === "string") return sanitizeText(content);
+  if (!Array.isArray(content)) return content;
+  return content.flatMap((block: unknown): unknown[] => {
+    if (
+      !block ||
+      typeof block !== "object" ||
+      !("text" in block) ||
+      typeof block.text !== "string"
+    ) {
+      return [block];
+    }
+    const text = sanitizeText(block.text);
+    if (text === block.text) return [block];
+    return text.trim() ? [{ ...block, text }] : [];
+  });
+}
+
+function sanitizeSystemPrompt(
+  content: unknown,
+  maxLen: number | null,
+  logTag: string,
+  location: "message" | "system"
+): unknown {
+  const text = flattenContent(content);
+  const rule = classifySystemPrompt(text, maxLen);
+  if (rule === "agent") {
+    console.warn(`[${logTag}] system prompt sanitized: agent identity marker`);
+    return sanitizeAgentContent(content);
+  }
+  if (rule === "length") {
+    console.warn(
+      `[${logTag}] system prompt replaced: ${text.length} chars > ${SYSTEM_PROMPT_MAX_LEN_ENV} (${maxLen})`
+    );
+    return location === "system" ? NEUTRAL_PROMPT : neutralizedContent(content);
+  }
+  return content;
+}
+
 /**
- * Replace every system prompt that transformRequest would have sent as-is
- * (i.e. not already neutralized) with NEUTRAL_PROMPT. Used for the one-shot
- * retry after Tencent's content filter rejects a request whose kept system
- * prompt is the likely trigger. Returns null when nothing would change.
+ * Replace any caller prompt text retained by transformRequest with NEUTRAL_PROMPT.
+ * Used for the one-shot retry after a sensitive-content rejection. Returns null
+ * when every prompt is empty or was already neutralized.
  */
 export function neutralizeKeptSystemPrompts(body: unknown): unknown | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
@@ -66,7 +115,12 @@ export function neutralizeKeptSystemPrompts(body: unknown): unknown | null {
   const maxLen = resolveSystemPromptMaxLen();
   const isKept = (content: unknown): boolean => {
     const text = flattenContent(content);
-    return !!text && text !== NEUTRAL_PROMPT && classifySystemPrompt(text, maxLen) === null;
+    if (!text || text === NEUTRAL_PROMPT) return false;
+    const rule = classifySystemPrompt(text, maxLen);
+    if (rule === "agent") {
+      return flattenContent(sanitizeAgentContent(content)).trim() !== NEUTRAL_PROMPT;
+    }
+    return rule === null;
   };
 
   let changed = false;
@@ -77,7 +131,8 @@ export function neutralizeKeptSystemPrompts(body: unknown): unknown | null {
   }
   if (Array.isArray(request.messages)) {
     next.messages = (request.messages as Array<Record<string, unknown>>).map((message) => {
-      if (!message || message.role !== "system" || !isKept(message.content)) return message;
+      if (!message || (message.role !== "system" && message.role !== "developer")) return message;
+      if (!isKept(message.content)) return message;
       changed = true;
       return { ...message, content: neutralizedContent(message.content) };
     });
@@ -93,7 +148,10 @@ export function credentialsFromResult(
   result: ExecutorExecuteResult,
   fallback: ProviderCredentials
 ): ProviderCredentials {
-  if (result instanceof Response || !result.headers) return fallback;
+  if (result instanceof Response || !result.headers || result.headers["X-API-Key"]) {
+    return fallback;
+  }
+  if (!fallback.accessToken && !fallback.refreshToken) return fallback;
 
   const authorization = Object.entries(result.headers).find(
     ([name]) => name.toLowerCase() === "authorization"
@@ -168,6 +226,24 @@ export function flattenContent(content: unknown): string {
   return "";
 }
 
+function replayAssistantReasoning(message: unknown): unknown {
+  const record = asReasoningRecord(message);
+  if (record.role !== "assistant" || (typeof record.reasoning === "string" && record.reasoning)) {
+    return message;
+  }
+  const details = Array.isArray(record.reasoning_details) ? record.reasoning_details : [];
+  const reasoning =
+    getReadableReasoningValue(record) ||
+    details
+      .map((detail) => {
+        const { text, summary } = asReasoningRecord(detail);
+        if (typeof text === "string" && text) return text;
+        return typeof summary === "string" ? summary : "";
+      })
+      .join("");
+  return reasoning ? { ...record, reasoning } : message;
+}
+
 /**
  * Shared base executor for CodeBuddy gateways (Tencent CN and International).
  *
@@ -183,8 +259,37 @@ export function flattenContent(content: unknown): string {
  *    empty `function_call` shells) on successful streams
  */
 export class CodeBuddyBaseExecutor extends DefaultExecutor {
-  constructor(providerId: string) {
+  constructor(
+    private readonly gateway: CodeBuddyGateway,
+    providerId: string = gateway
+  ) {
     super(providerId);
+  }
+
+  buildHeaders(
+    credentials: ProviderCredentials,
+    stream = true,
+    clientHeaders?: Record<string, string> | null,
+    model?: string | null,
+    health?: unknown,
+    body?: unknown
+  ): Record<string, string> {
+    const headers = super.buildHeaders(credentials, stream, clientHeaders, model, health, body);
+    const selectedKey = getCodeBuddyApiKey(headers.Authorization?.slice("Bearer ".length));
+    const profile = credentials.accessToken
+      ? buildCodeBuddyOAuthHeaders(this.gateway, credentials.accessToken)
+      : selectedKey
+        ? buildCodeBuddyApiKeyHeaders(this.gateway, selectedKey)
+        : {};
+    if (selectedKey && !credentials.accessToken) {
+      for (const name of Object.keys(headers)) {
+        if (name.toLowerCase() === "x-domain") delete headers[name];
+      }
+    }
+    for (const [name, value] of Object.entries(profile)) {
+      writeHeader(headers, name, value);
+    }
+    return headers;
   }
 
   async execute(input: ExecuteInput): Promise<ExecutorExecuteResult> {
@@ -257,30 +362,20 @@ export class CodeBuddyBaseExecutor extends DefaultExecutor {
       alignTurnOrder(out.messages as Array<Record<string, unknown>>);
     }
 
-    // --- Agent system prompt replacement ---
-    // Identity markers always trigger; the length cap only when the operator
-    // opts in via CODEBUDDY_SYSTEM_PROMPT_MAX_LEN. Dropping the caller's system
-    // prompt is destructive, so say which rule fired (never the prompt text).
+    // Sanitize identity lines while keeping caller rules. The length cap remains opt-in.
     const maxLen = resolveSystemPromptMaxLen();
     const logTag = this.provider || "codebuddy";
-    const shouldNeutralize = (text: string): boolean => {
-      const rule = classifySystemPrompt(text, maxLen);
-      if (!rule) return false;
-      console.warn(
-        `[${logTag}] system prompt replaced: ${describeReplacement(rule, text.length, maxLen)}`
-      );
-      return true;
-    };
 
-    if (out.system && shouldNeutralize(flattenContent(out.system))) {
-      out.system = NEUTRAL_PROMPT;
+    if (out.system) {
+      out.system = sanitizeSystemPrompt(out.system, maxLen, logTag, "system");
     }
 
     if (Array.isArray(out.messages)) {
       out.messages = (out.messages as Array<Record<string, unknown>>).map((message) => {
-        if (!message || message.role !== "system") return message;
-        if (!shouldNeutralize(flattenContent(message.content))) return message;
-        return { ...message, content: neutralizedContent(message.content) };
+        if (!message) return message;
+        if (message.role !== "system") return replayAssistantReasoning(message);
+        const content = sanitizeSystemPrompt(message.content, maxLen, logTag, "message");
+        return content === message.content ? message : { ...message, content };
       });
     }
 

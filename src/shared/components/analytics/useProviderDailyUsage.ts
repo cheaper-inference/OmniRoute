@@ -8,11 +8,13 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import { readFetchErrorMessage } from "@/shared/utils/fetchError";
 import type { ProviderDailyUsageRow } from "./RequestCountTable";
 
 export function useProviderDailyUsage(range: string, dateFilter: string) {
   const tCommon = useTranslations("common");
+  const timeZone = useDisplayTimeZone();
   const [rows, setRows] = useState<ProviderDailyUsageRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +24,7 @@ export function useProviderDailyUsage(range: string, dateFilter: string) {
     const fetchRows = async () => {
       setLoading(true);
       try {
-        const params = new URLSearchParams();
+        const params = new URLSearchParams({ timeZone });
         if (dateFilter) {
           params.set("date", dateFilter);
         } else {
@@ -44,7 +46,7 @@ export function useProviderDailyUsage(range: string, dateFilter: string) {
     return () => {
       cancelled = true;
     };
-  }, [range, dateFilter, tCommon]);
+  }, [range, dateFilter, tCommon, timeZone]);
 
   return { rows, loading, error };
 }

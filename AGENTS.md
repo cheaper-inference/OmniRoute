@@ -1,26 +1,20 @@
 # OmniRoute agent guide
 
-> **Single source of truth.** This file holds ALL project rules, conventions, architecture notes
-> and Hard Rules for every AI assistant working this repository (Claude Code, Gemini, Codex,
-> Copilot, and any other agent). `CLAUDE.md` and `GEMINI.md` only add assistant-specific deltas
-> and point back here. When a rule needs to change, change it HERE — never re-fork it into an
-> assistant-specific file.
+> This guide contains the shared rules, conventions and architecture notes for OmniRoute
+> contributors and AI assistants. `CLAUDE.md` and `GEMINI.md` add assistant-specific notes.
 
 ## Quick Start
 
+Every script is in `package.json`; these are the ones whose name does not tell the whole story:
+
 ```bash
-npm install                    # Install deps (auto-generates .env from .env.example)
-npm run dev                    # Dev server at http://localhost:20128
-npm run build                  # Production build (Next.js 16 standalone)
-npm run build:release          # Release build
-npm run lint                   # ESLint (0 errors expected; warnings are pre-existing)
-npm run typecheck:core         # TypeScript check (should be clean)
-npm run typecheck:noimplicit:core  # Strict check (no implicit any)
-npm run test:coverage          # Unit tests + coverage gate (67.33 / 67.33 / 72.02 / 65.08 — statements/lines/functions/branches, enforced by the blocking ratchet in config/quality/quality-baseline.json; test:coverage itself hardcodes 60)
-npm run check                  # lint + test combined
-npm run check:cycles           # Detect circular dependencies (advisory — lists the SCCs)
-npm run check:cycles:ratchet   # Same scan, blocking above the quality-baseline ceiling
-npm run check:docs-all         # Run after changing documentation (includes fabricated-docs validation)
+npm ci                             # Install locked dependencies with lifecycle hooks blocked
+npm run setup:dev                   # Prepare dev tools, sync .env, and install Husky hooks
+npm run lint                       # ESLint + the frozen suppressions file (what CI runs); 0 errors expected
+npm run typecheck:core             # only the files listed in tsconfig.typecheck-core.json; open-sse/ is check:open-sse-typecheck
+npm run typecheck:noimplicit:core  # strict check (no implicit any)
+npm run check:cycles:ratchet       # the blocking cycle gate; bare check:cycles is advisory (lists the SCCs)
+npm run check:docs-all             # after any documentation change (includes fabricated-docs validation)
 ```
 
 Running tests: see [Testing](#testing) below (run the most focused test for changed code first).
@@ -29,20 +23,7 @@ Running tests: see [Testing](#testing) below (run the most focused test for chan
 
 ## Project at a Glance
 
-**OmniRoute** — unified AI proxy/router. One endpoint, hundreds of LLM providers, auto-fallback.
-
-- API Routes — `src/app/api/v1/` (Next.js App Router entry points)
-- Handlers — `open-sse/handlers/` (request processing: chat, embeddings, etc)
-- Executors — `open-sse/executors/` (provider-specific HTTP dispatch)
-- Translators — `open-sse/translator/` (format conversion OpenAI↔Claude↔Gemini)
-- Transformer — `open-sse/transformer/` (Responses API ↔ Chat Completions)
-- Services — `open-sse/services/` (combo routing, rate limits, caching, etc)
-- Database — `src/lib/db/` (SQLite domain modules, versioned migrations in `src/lib/db/migrations/`)
-- MCP Server — `open-sse/mcp-server/` (canonical tools + memory/skill/GitHub/pool/gamification/plugin/Notion/Obsidian/local-corpus/RTK modules; 3 transports: stdio / SSE / Streamable HTTP; scope-based access)
-- A2A Server — `src/lib/a2a/` (JSON-RPC 2.0 agent protocol)
-- Skills — `src/lib/skills/` (extensible skill framework); Memory — `src/lib/memory/` (persistent conversational memory)
-
-Monorepo: `src/` (Next.js 16 app), `open-sse/` (streaming engine workspace), `electron/` (desktop app), `tests/`, `bin/` (CLI entry point).
+**OmniRoute** — unified AI proxy/router. One endpoint, hundreds of LLM providers, auto-fallback. Monorepo: `src/` (Next.js 16 app), `open-sse/` (streaming engine workspace), `electron/` (desktop app), `bin/` (CLI entry point), `tests/`. Where each area lives and which doc covers it: [Repository map](#repository-map).
 
 Counts (providers, migrations, MCP tools and scopes, routing strategies, scoring factors, mode packs) are derived values: read them with `npm run facts` (one value: `npm run facts -- --key=providers`), never from prose. Feature PRs do not write them; `npm run release:refresh-derived` rewrites the docs at release.
 
@@ -50,19 +31,9 @@ Counts (providers, migrations, MCP tools and scopes, routing strategies, scoring
 
 ## Request Pipeline
 
-```
-Client → /v1/chat/completions (Next.js route)
-  → CORS → Zod validation → auth? → policy check → prompt injection guard
-  → handleChatCore() [open-sse/handlers/chatCore.ts]
-    → cache check → rate limit → combo routing?
-      → resolveComboTargets() → handleSingleModel() per target
-    → translateRequest() → getExecutor() → executor.execute()
-      → fetch() upstream → retry w/ backoff
-    → response translation → SSE stream or JSON
-    → If Responses API: responsesTransformer.ts TransformStream
-```
+Client → `/v1/chat/completions` route → CORS → Zod → optional auth (`extractApiKey`/`isValidApiKey`) → API-key policy → prompt-injection guard → `handleChatCore()` (`open-sse/handlers/chatCore.ts`) → cache → rate limit → combo routing → `translateRequest()` → `getExecutor()` → `executor.execute()` (upstream `fetch()`, retry with backoff) → response translation → SSE or JSON (Responses API: `open-sse/transformer/responsesTransformer.ts`). Walk-through: `docs/architecture/ARCHITECTURE.md`.
 
-API routes follow a consistent pattern: `Route → CORS preflight → Zod body validation → Optional auth (extractApiKey/isValidApiKey) → API key policy enforcement → Handler delegation (open-sse)`. No global Next.js middleware — interception is route-specific.
+There is **no global Next.js middleware**: interception is route-specific. Which of these checks a route runs depends on its tier in `src/server/authz/routeGuard.ts` (`docs/security/ROUTE_GUARD_TIERS.md`) and on the route handler itself — read the route before relying on one.
 
 **Combo routing** (`open-sse/services/combo.ts`): the public strategies are `ROUTING_STRATEGY_VALUES` in `src/shared/constants/routingStrategies.ts` (`quota-share` is internal). Each target calls `handleSingleModel()` (wraps `handleChatCore()` with per-target error handling + circuit breaker checks); the `fusion` strategy instead fans out to a panel of models in parallel and a judge model synthesizes one final answer (`open-sse/services/fusion.ts`). Auto-Combo scoring (`DEFAULT_WEIGHTS` in `open-sse/services/autoCombo/scoring.ts`) + full strategy table: `docs/routing/AUTO-COMBO.md`; the 3 resilience layers: `docs/architecture/RESILIENCE_GUIDE.md`.
 
@@ -105,7 +76,7 @@ Read the nearest `AGENTS.md` and the linked deep-dive before making a non-trivia
 ## File placement & repo-root hygiene
 
 - **Test files**: ALL unit tests, integration tests, ecosystem tests, or Vitest files MUST strictly be placed within the `tests/` directory (e.g., `tests/unit/`, `tests/integration/`). NEVER create test files in the project root (`/`).
-- **Scripts and utilities**: ALL maintenance, debugging, generation, or experimental scripts (`.cjs`, `.mjs`, `.js`, `.ts`) MUST be placed strictly inside one of the `scripts/` subfolders (`build/`, `dev/`, `check/`, `docs/`, `i18n/`, `ad-hoc/`, `quality/`, `release/`, `ci/`, `ops/`, `perf/`, `research/`, `sre/`, `vps/`, `homolog/`, `packs/`, `skills/`, `test/`, `cli/`, `compression/`, `compression-eval/`, `devin-bridge/`, `docker/`, `features/`, `router-eval/`). One-shot or experimental code goes under `scripts/ad-hoc/`. NEVER dump loose scripts in the project root (`/`) or the top-level `scripts/` folder.
+- **Scripts and utilities**: ALL maintenance, debugging, generation, or experimental scripts (`.cjs`, `.mjs`, `.js`, `.ts`) MUST be placed inside an existing `scripts/<area>/` subfolder (`ls -d scripts/*/` lists them). One-shot or experimental code goes under `scripts/ad-hoc/`. NEVER dump loose scripts in the project root (`/`) or the top-level `scripts/` folder.
 
 **The project root MUST ONLY contain:**
 
@@ -114,16 +85,9 @@ Read the nearest `AGENTS.md` and the linked deep-dive before making a non-trivia
 - Documentation files (`README.md`, `CHANGELOG.md`, `ROADMAP.md`, `LICENSE`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `llm.txt`)
 - CI/CD files and ignore definitions (`.gitignore`, `.dockerignore`, `.npmignore`, `.npmrc`, `.node-version`, `.nvmrc`, `.env.example`)
 
-When creating _any_ validation tests or one-off logic scripts, default to `scripts/ad-hoc/` or `tests/unit/` according to your goals. Do not pollute the `/` root context.
-
-- **Root `_*` paths are private and NEVER tracked** (`_tasks/`, `_references/`, `_mono_repo/`,
-  `_ideia/`, `_cache/` and any future `_<name>`): they live on disk only, are gitignored by the
-  anchored patterns `/_*/` + `/_*`, and some are full git repositories of their own (`_tasks` →
-  private remote `_tasks_omniroute`). Never `git add` anything inside them (a plain `add` is
-  already blocked by the ignore; never use `-f`), and never "clean them up" from the main repo —
-  untracking is done with `git rm --cached` so the disk content stays. The
-  `check:tracked-artifacts` gate (pre-commit + CI) fails on ANY tracked root path starting with
-  `_`, present or future. See Hard Rule #23 for the `_tasks` specifics.
+- **Root `_*` paths are private and never tracked.** The anchored ignore patterns `/_*/`
+  and `/_*` keep them local. The `check:tracked-artifacts` gate (pre-commit + CI) rejects
+  any tracked root path starting with `_`.
 
 ---
 
@@ -131,35 +95,29 @@ When creating _any_ validation tests or one-off logic scripts, default to `scrip
 
 ### Code Style
 
-- **2 spaces**, semicolons, double quotes, 100 char width, es5 trailing commas (enforced by lint-staged via Prettier) — run Prettier on changed files
+- Formatting is Prettier (`prettier.config.mjs`), applied to staged files by lint-staged — run it on changed files you did not commit yet
 - **Imports**: external → internal (`@/`, `@omniroute/open-sse`) → relative
 - **Naming**: files=camelCase/kebab, components=PascalCase, constants=UPPER_SNAKE
-- **ESLint**: `no-eval`, `no-implied-eval`, `no-new-func` = error everywhere; `no-explicit-any` = **error** in `open-sse/` and `tests/` (since #6218 — pre-existing violations are frozen in `config/quality/eslint-suppressions.json`, new ones must be fixed; `npm run lint` applies the suppressions and is what CI runs)
-- **TypeScript**: `strict: false`, target ES2022, module esnext, resolution bundler. Prefer explicit types.
+- **`no-explicit-any`** is an **error** in `open-sse/` and `tests/` (since #6218): pre-existing violations are frozen in `config/quality/eslint-suppressions.json` and new ones must be fixed; `npm run lint` applies the suppressions and is what CI runs
+- **TypeScript** runs with `strict: false` — prefer explicit types anyway
 
 ### Database
 
-- **Always** go through `src/lib/db/` domain modules — **never** write raw SQL in routes or handlers
-- **Never** barrel-import from `localDb.ts` — import specific `src/lib/db/*` modules
-- DB singleton: `getDbInstance()` from `src/lib/db/core.ts` (WAL journaling)
+- DB singleton: `getDbInstance()` from `src/lib/db/core.ts` (WAL journaling); everything else goes through the specific `src/lib/db/*` domain modules (Hard Rules #2, #5)
 - Migrations: `src/lib/db/migrations/` — versioned SQL files, idempotent, run in transactions
 
 ### Error Handling
 
-- try/catch with specific error types, log with pino context
-- Never swallow errors in SSE streams — use abort signals for cleanup
-- Return proper HTTP status codes (4xx/5xx)
+- Catch specific error types, log with pino context, return real 4xx/5xx statuses
+- In SSE streams, clean up through abort signals and surface every error (Hard Rule #6)
 
 ### Security
 
-- **Never** use `eval()`, `new Function()`, or implied eval
-- Validate all inputs with Zod schemas
+Hard Rules #3, #7 and #11–#13 carry the always-on bans (eval, Zod validation, public upstream credentials, error bodies — MCP handler responses included — and shell values via `env`). Also:
+
 - Encrypt credentials at rest (AES-256-GCM); never log SQLite encryption keys
 - Sanitize user HTML with DOMPurify
 - Upstream header denylist: `src/shared/constants/upstreamHeaders.ts` — keep sanitize, Zod schemas, and unit tests aligned when editing
-- **Public upstream credentials** (for example, OAuth client_id/secret values or Firebase Web keys extracted from public CLIs): **MUST** be embedded via `resolvePublicCred()` from `open-sse/utils/publicCreds.ts` — **never** as string literals. See `docs/security/PUBLIC_CREDS.md` for the mandatory pattern.
-- **Error responses** (HTTP / SSE / executor / MCP handler): **MUST** route through `buildErrorBody()` or `sanitizeErrorMessage()` from `open-sse/utils/error.ts` — **never** put raw `err.stack` or `err.message` in a response body. See `docs/security/ERROR_SANITIZATION.md`.
-- **Shell commands built from variables**: when calling `exec()`/`spawn()` with a script that needs runtime values, pass them via the `env` option (shell-escaped automatically) — **never** string-interpolate untrusted/external paths into the script body. Reference: `src/mitm/cert/install.ts::updateNssDatabases`.
 - **Secure-by-default libraries** ([tldrsec/awesome-secure-defaults](https://github.com/tldrsec/awesome-secure-defaults)): prefer Helmet.js, DOMPurify, ssrf-req-filter, safe-regex, Google Tink over custom implementations whenever adding new security-sensitive surfaces.
 
 ---
@@ -178,45 +136,28 @@ Documentation must describe verified behavior, not plausible behavior.
 4. Run `npm run check:docs-all` for edits under `docs/`; it includes the fabricated-docs
    validation.
 5. Edit only the English source. Never commit `docs/i18n/**` mirrors, `llm.txt` mirrors or
-   `.i18n-state.json` in a feature PR: the translation wave (`/i18n-waves`, `docs/i18n-*`
-   branches) and the release rewrite them (`docs/guides/I18N.md`).
+   `.i18n-state.json` in a feature PR: the translation wave and the release rewrite them (`docs/guides/I18N.md`).
+   As an exception, when a PR changes the root `llm.txt`, the PR gate requires running
+   `node scripts/i18n/sync-llm-mirrors.mjs` and committing its `llm.txt` copies in the same PR,
+   with all other translations still left to the translation wave and release.
 
 ---
 
 ## Common Modification Scenarios
 
-Full step-by-step recipes: [`docs/architecture/MODIFICATION_SCENARIOS.md`](docs/architecture/MODIFICATION_SCENARIOS.md). Quick index:
-
-- **New provider**: check `docs/reference/REMOVED_PROVIDERS.md` first (blocklist-guarded — never reintroduce), then `src/shared/constants/providers.ts` → executor → translator → OAuth config (`resolvePublicCred()`, never a literal) → `open-sse/config/providerRegistry.ts` → tests.
-- **Dual auth (multiple API keys) for a provider**: add its ID to `DUAL_AUTH_PROVIDER_IDS` (`src/shared/constants/providers.ts`) + update its `authHint`; each key becomes its own connection row, rotated by `getProviderCredentials()`.
-- **New API route**: `src/app/api/v1/<route>/route.ts` — CORS → Zod → optional auth → handler in `open-sse/handlers/`; errors via `buildErrorBody()`; tests assert no stack-trace leak.
-- **New DB module**: `src/lib/db/<module>.ts` (`getDbInstance`) → migration if new tables → tests.
-- **New MCP tool**: `open-sse/mcp-server/tools/` (Zod schema) → register → scope → tests.
-- **New A2A skill**: `src/lib/a2a/skills/` → `A2A_SKILL_HANDLERS` → Agent Card → tests + doc table.
-- **New cloud agent**: `src/lib/cloudAgent/agents/` (extends `CloudAgentBase`) → `registry.ts` → OAuth → tests + doc.
-- **New embedded service**: installer → `bootstrap.ts` → DB seed → 8 API endpoints + `isLocalOnlyPath()` guard → UI tab → docs + OpenAPI → tests.
-- **Guardrail / eval / skill / webhook / log-export destination**: see the detail doc.
+Step-by-step recipes for a new provider, dual-auth provider, API route, DB module, MCP tool, A2A skill, cloud agent, embedded service, guardrail, eval, skill, webhook or log-export destination: [`docs/architecture/MODIFICATION_SCENARIOS.md`](docs/architecture/MODIFICATION_SCENARIOS.md). Before adding a provider, check `docs/reference/REMOVED_PROVIDERS.md`: a removed provider is blocklist-guarded and is never reintroduced.
 
 ---
 
 ## Reference Documentation
 
-For any non-trivial change, read the matching deep-dive first:
+Deep-dives not already linked from the sections above — read the matching one before a non-trivial change:
 
-- Repo navigation — `docs/architecture/REPOSITORY_MAP.md` · Architecture — `docs/architecture/ARCHITECTURE.md` · Engineering reference — `docs/architecture/CODEBASE_DOCUMENTATION.md`
-- Auto-Combo (scoring factors, strategy table) — `docs/routing/AUTO-COMBO.md` · Reasoning replay — `docs/routing/REASONING_REPLAY.md`
-- Resilience (3 mechanisms + debugging) — `docs/architecture/RESILIENCE_GUIDE.md`
-- Modification recipes — `docs/architecture/MODIFICATION_SCENARIOS.md`
-- Skills framework — `docs/frameworks/SKILLS.md` · Radar (free-model catalog overlay) — `docs/frameworks/RADAR.md` · Memory system (FTS5 + Qdrant) — `docs/frameworks/MEMORY.md`
-- Cloud agents — `docs/frameworks/CLOUD_AGENT.md` · Agent protocols (A2A / ACP / Cloud) — `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md`
-- Guardrails (PII / injection / vision) — `docs/security/GUARDRAILS.md` · Public upstream credentials (Gemini/etc.) — `docs/security/PUBLIC_CREDS.md` · Error message sanitization — `docs/security/ERROR_SANITIZATION.md` · Compliance / audit — `docs/security/COMPLIANCE.md` · Stealth (TLS / fingerprint) — `docs/security/STEALTH_GUIDE.md`
-- Evals — `docs/frameworks/EVALS.md` · Webhooks — `docs/frameworks/WEBHOOKS.md` · Log export (call logs → BigQuery/…) — `docs/frameworks/LOG-EXPORT.md`
-- Authorization pipeline — `docs/architecture/AUTHZ_GUIDE.md`
-- MCP server — `docs/frameworks/MCP-SERVER.md` · A2A server — `docs/frameworks/A2A-SERVER.md`
+- Auto-Combo (scoring factors, strategy table) — `docs/routing/AUTO-COMBO.md` · Repo navigation — `docs/architecture/REPOSITORY_MAP.md` · Reasoning replay — `docs/routing/REASONING_REPLAY.md` · Radar (free-model catalog overlay) — `docs/frameworks/RADAR.md` · Memory system (FTS5 + Qdrant) — `docs/frameworks/MEMORY.md` · Cloud agents — `docs/frameworks/CLOUD_AGENT.md`
+- Compliance / audit — `docs/security/COMPLIANCE.md` · Stealth (TLS / fingerprint) — `docs/security/STEALTH_GUIDE.md`
+- Evals — `docs/frameworks/EVALS.md` · Webhooks — `docs/frameworks/WEBHOOKS.md` · Log export (call logs → BigQuery/…) — `docs/frameworks/LOG-EXPORT.md` · Embedded services — `docs/frameworks/EMBEDDED-SERVICES.md`
 - API reference + OpenAPI — `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` · Provider catalog (auto-generated) — `docs/reference/PROVIDER_REFERENCE.md`
-- Tunnels — `docs/ops/TUNNELS_GUIDE.md` · Release flow — `docs/ops/RELEASE_CHECKLIST.md` · Worktree protocol — `docs/ops/WORKTREE_ISOLATION.md` · Hard Rules detail — `docs/ops/HARD_RULES_DETAIL.md` · Build warnings + Bun troubleshooting — `docs/ops/BUILD_WARNINGS.md`
-- Electron desktop app — `docs/guides/ELECTRON_GUIDE.md` · VS Code Copilot Chat (OmniCopilot extension) — `docs/guides/VSCODE-COPILOT.md`
-- Embedded services — `docs/frameworks/EMBEDDED-SERVICES.md` · Quality gates (~90 scripts, allowlist policy) — `docs/architecture/QUALITY_GATES.md`
+- Release flow — `docs/ops/RELEASE_CHECKLIST.md` · Build warnings + Bun troubleshooting — `docs/ops/BUILD_WARNINGS.md` · VS Code Copilot Chat (OmniCopilot extension) — `docs/guides/VSCODE-COPILOT.md`
 
 ---
 
@@ -234,7 +175,9 @@ For any non-trivial change, read the matching deep-dive first:
 
 **Both test runners must pass**: `npm run test:unit` and `npm run test:vitest` cover **non-overlapping files**; both are CI jobs (`test-unit`, `test-vitest`) and must be green before merging — one green suite may silently ship broken MCP tools or routing regressions.
 
-**Bug fix / issue triage protocol (Hard Rule #18)**: failing-then-passing test (TDD, preferred) OR a documented live test on the production VPS (`root@192.168.0.15`) recorded in the PR; touch only what the failing test proves broken. Decision tree: `docs/ops/HARD_RULES_DETAIL.md` → Rule 18.
+**Bug fix / issue triage protocol (Hard Rule #18)**: use a failing-then-passing test (preferred) or record a live validation in the PR. Keep the fix scoped to the behavior the validation confirms.
+
+**Database handles in tests**: a test that triggers migrations or opens a SQLite connection calls `resetDbInstance()` and closes every handle in `test.after(...)` — one leaked handle makes Node's native test runner hang forever.
 
 **Copilot coverage policy**: When a PR changes production code and coverage is below 60% (statements/lines/functions/branches), do not just report — add or update tests, rerun the coverage gate, then ask for confirmation. Include commands run, changed test files, and final coverage result in the PR report.
 
@@ -242,7 +185,6 @@ For any non-trivial change, read the matching deep-dive first:
 
 ## Review focus
 
-- Keep database operations in `src/lib/db/`; do not issue raw SQL from routes.
 - Send provider requests through `open-sse/handlers/`.
 - Keep MCP and A2A pages as tabs inside `/dashboard/endpoint`.
 - Preserve SSE cleanup, rate-limit header parsing, Zod validation, and provider-schema
@@ -260,21 +202,6 @@ For any non-trivial change, read the matching deep-dive first:
 
 ---
 
-## Planning & Research Artifacts
-
-`_tasks/` is a **separate, isolated git repository** that is gitignored by the main repo (`.gitignore` → `_tasks/`) — the canonical home for working artifacts (plans, specs/designs, research, hand-offs), versioned in their own repo instead of polluting the main OmniRoute tree. **Hard rule — never write planning / research output under `docs/` or the repo root.** Whenever any plan/spec/research generator runs in this project (superpowers or otherwise), save to `_tasks/` using the filename convention:
-
-| Artifact       | Save here                                                     |
-| -------------- | ------------------------------------------------------------- |
-| Plans          | `_tasks/superpowers/plans/YYYY-MM-DD-<feature>.md`            |
-| Specs / design | `_tasks/superpowers/specs/YYYY-MM-DD-<topic>-design.md`       |
-| Research       | `_tasks/research/…`                                           |
-| Hand-offs      | `_tasks/hands-off/<YYYY-MM-DD>_<branch>_v<versão>_sess-<id>/` |
-
-Commit those artifacts inside the `_tasks/` repo (`git -C _tasks …`), never in the main repo.
-
----
-
 ## Git Workflow
 
 ```bash
@@ -288,105 +215,46 @@ git push -u origin feat/your-feature
 
 **Commit format** (Conventional Commits): `feat(db): add circuit breaker` — scopes: `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`
 
-**Husky hooks**:
+**Husky hooks** (`.husky/`; read the files for the current list): **pre-commit** runs the cheap local gates — git identity, lint-staged with `--no-stash`, docs sync, any-budget, tracked artifacts, migration names when a migration is staged, and a few more; **commit-msg** runs `check:ai-attribution` (Hard Rule #16; CI runs it too, #14436); **pre-push** is a deliberate no-op — CI owns the rest.
 
-- **pre-commit**: lint-staged + `check-docs-sync` + `check:any-budget:t11` + `check:tracked-artifacts` + `check:migration-numbering` (only when the commit stages a file under `src/lib/db/migrations/`; names only, the comparison with the base stays in CI)
-- **commit-msg**: `check:ai-attribution` — rejects AI/bot `Co-Authored-By` trailers and AI-generation footers in the message (Hard Rule #16; human co-authors allowed; also in the `quality.yml` fast-gates loop (PR→`release/**`) and a PR-only `ci.yml` lint step (PR→`main`) — #14436)
-- **pre-push**: intentionally light (PATH/npm sanity only) — `any-budget` + `tracked-artifacts` already run on pre-commit and CI still enforces both; re-running them per push was pure double-pay (was Fase 6A.12 full pre-push gate; folded into pre-commit in #6716).
+### Worktree isolation
 
-### Worktree isolation (MANDATORY for every development task)
+Create the worktree with `scripts/dev/new-worktree.sh <branch> <base>`. The script places
+it under `.claude/worktrees/` so build tooling excludes it from the main checkout, hard-links
+`node_modules` for Turbopack compatibility, and copies the local Husky hook files.
 
-Hard Rule #19: one worktree + dedicated branch per task, base branch confirmed with the
-operator first (usually the active `release/vX.Y.Z`). Non-negotiables:
+### Base-green check
 
-- 🔴 Worktrees live ONLY under `.claude/worktrees/` — anywhere else escapes the tsconfig /
-  `.dockerignore` build-scope excludes (tsconfig `include: **/*` globs ~70× the codebase →
-  `next build` OOM, incident 2026-06-25) and scatters worktrees.
-- Reuse the main checkout's node_modules via **hard links** (`cp -al`), **never `ln -s`** —
-  Turbopack FATALs on a symlink resolving outside the project root while typecheck/lint/tests
-  keep passing (incident 2026-07-31, #9043).
-- Copy the gitignored `.husky/_` too (`cp -a <main>/.husky/_ .husky/_`) — without it **no
-  pre-commit gate runs and nothing says so** (59 commits slipped past
-  `scripts/check/check-git-identity.sh`, 2026-08-29 → 09-02). Prefer
-  `scripts/dev/new-worktree.sh <branch> [base]`, which does all of this and verifies the hook.
-- Work, commit, push, open the PR — all from inside the worktree.
-- Tear down only your own worktree + branch, **by name** (never `fix/*`/`feat/*` wildcards —
-  other sessions keep their own). Leave any worktree you didn't create untouched.
-- End every session with the main checkout back on the branch it started on.
+Check the target release branch for an open `Release branch not green` issue (label `base-red`).
+If one exists, link it in the PR and keep fixes for inherited failures out of the change.
 
-Full protocol with commands and incident history:
-[`docs/ops/WORKTREE_ISOLATION.md`](docs/ops/WORKTREE_ISOLATION.md).
+### Landing on a release branch
 
-### Base-green check (PRs must not be born red)
-
-Before cutting a branch, merging the base into a PR branch, mass-retargeting PRs, or opening a
-PR, check the base tip's `🔴 Release branch not green: <branch>` issue (label `base-red`):
-`gh issue list --repo cheaper-inference/OmniRoute --state open --search "Release branch not green: <base> in:title"`.
-If red: never treat or "fix" the inherited failures in your branch (a base-red fix is its own
-freeze-gated `fix/release-vX.Y.Z-basereds` PR); a PR opened anyway carries
-`⚠️ base-red inherited: #<issue>` in its body. Full procedure: `docs/ops/WORKTREE_ISOLATION.md`.
-
-### Landing on a release branch: omni-queue
-
-`release/vX.Y.Z` branches are served by the project's merge queue (runbook:
-[`docs/ops/OMNI_QUEUE.md`](docs/ops/OMNI_QUEUE.md)). Read its `mode` in
-`config/merge-queue/config.json` on the default branch before landing anything:
-
-- **`shadow`** — the queue tests but lands nothing; merges are manual. Green checks on a PR head
-  prove the PR against the base they ran on, not against today's base, so before a manual merge
-  apply the `omni-queue` label at the PR's final head and wait for the queue's verdict on that
-  head (`npm run queue -- why <PR>`, `npm run queue -- history --base <branch>`): `would-land` →
-  merge; `culprit-found` / `would-dequeue` → do not merge, fix first. A merge train whose full CI
-  is green on the current base tip, or a head that already contains the base tip, needs no
-  separate verdict.
-- **`live`** — the `omni-queue` label is the landing. Never run a merge command or push against
-  the branch: its ruleset refuses both.
-
-Apply the label only to a PR the owner authorized you to land; a PR that touches a protected path
-also needs `protected-approved`, which is the owner's decision per PR. Never push to
-`omni-queue-state` or `omni-queue/**`.
-
-Only the `derived-refresh-autoland` workflow may apply the `omni-queue` label automatically.
-It labels only the `chore/derived-refresh` robot PR when `DERIVED_REFRESH_AUTOLAND` is `true`.
-Every changed file must belong to a derived family and have an unprotected path.
-Any open `release-freeze` issue blocks labeling. An open `base-red` issue blocks its target base.
-`Gate / CI` and `Gate / Quality` must pass on the current head.
-Every other label application requires the owner's approval for that PR.
-No other session, script or loop may apply the label on its own.
-
-### Sync-back landings are merge commits, never squash
-
-A `main → release/vX+1` sync-back lands through a pull request merged with a merge commit
-(`scripts/release/sync-next-cycle.mjs` opens it; the default branch refuses a direct push), never
-squashed — a squash drops `main` from the release ancestry and the next sync-back re-conflicts on
-every file (551 on v3.8.50 → v3.8.51). After landing,
-`git merge-base --is-ancestor origin/main origin/release/vX+1` must be true.
-Steps + baseline-freeze check: `docs/ops/WORKTREE_ISOLATION.md` → "Sync-back landings".
+Release branches use the project's merge queue. Read the [merge queue guide](docs/ops/OMNI_QUEUE.md).
+Never merge or push directly to a branch served by the queue.
 
 ---
 
 ## Upstream contributions
 
-This checkout is the canonical `cheaper-inference/OmniRoute` repository (formerly `diegosouzapw/OmniRoute`; the old name redirects). Keep fork-only deployment and personal automation changes out of upstream PRs. Start upstream work from the active upstream default branch, not `main` (`git fetch upstream && git switch -c <branch-name> upstream/<default-branch>`), target that same release branch in the PR, stage only the intended files, run the focused checks, and use a Conventional Commit message (for example, `docs: slim AGENTS.md`).
+Branch from the active `origin/release/vX.Y.Z` and target the same release branch in the PR.
+Stage only the intended files, run the focused checks, use a Conventional Commit message
+and keep fork-specific deployment changes and personal automation out of the PR.
 
 ---
 
 ## Environment
 
-- **Runtime**: Node.js ≥22.22.2 <23 || ≥24.0.0 <27, ES Modules — the **only supported** runtime for the published `omniroute` CLI, the server, and the test suites (`node:test` + vitest); `engines.node` is authoritative and end users never need Bun. A **best-effort `bun:sqlite` compatibility path** exists so a global Bun install (`bun install -g omniroute`) can start without `better-sqlite3` (driver adapter + Bun-aware process spawning); it is **not** a supported runtime — no support guarantees — and every Bun-specific runtime change MUST preserve the Node driver/fallback chain and ship a Bun test (`test:bun:db`) or an explicit reason why the path is Node-only.
-- **Bun (build/dev script runner + compatibility smoke only)**: Bun `1.4.2` is pinned as an **exact devDependency** (provisioned through the existing `npm ci` via the lockfile's `@oven/bun-*` platform binaries — no `setup-bun`/ad-hoc install). It executes **only** an allow-listed set of TypeScript gate/generator scripts (replacing `node --import tsx` for startup speed): the CI checks `check:provider-consistency`, `check:compression-budget`, `check:known-symbols`; the non-CI `gen:provider-reference`, `bench:compression`; plus the `test:bun:db` compatibility smoke suite. **Do NOT widen Bun to `npm install`, the build (`build:cli*`), `check:pack-artifact`, the supported published runtime, or the main test runners** — those stay on Node. Any new Bun-invoking script must be validated byte-identical against its `node --import tsx` output first. Bun failing (`bun: not found`, or the skipped-`postinstall` placeholder binary): `docs/ops/BUILD_WARNINGS.md` → "Bun script-runner failures".
-- **TypeScript**: 6.0+, target ES2022, module esnext, resolution bundler
-- **Path aliases**: `@/*` → `src/`, `@omniroute/open-sse` → `open-sse/`, `@omniroute/open-sse/*` → `open-sse/*`
-- **Default port**: 20128 (API + dashboard on same port)
-- **Data directory**: `DATA_DIR` env var, defaults to `~/.omniroute/`
-- **Key env vars**: `PORT`, `JWT_SECRET`, `API_KEY_SECRET`, `INITIAL_PASSWORD`, `REQUIRE_API_KEY`, `APP_LOG_LEVEL`
-- Setup: `cp .env.example .env` then generate `JWT_SECRET` (`openssl rand -base64 48`) and `API_KEY_SECRET` (`openssl rand -hex 32`)
+- **Runtime**: Node.js — `engines.node` in `package.json` is authoritative — is the **only supported** runtime for the published `omniroute` CLI, the server, and the test suites (`node:test` + vitest); end users never need Bun. A **best-effort `bun:sqlite` compatibility path** exists so a global Bun install (`bun install -g omniroute`) can start without `better-sqlite3` (driver adapter + Bun-aware process spawning); it is **not** a supported runtime — no support guarantees — and every Bun-specific runtime change MUST preserve the Node driver/fallback chain and ship a Bun test (`test:bun:db`) or an explicit reason why the path is Node-only.
+- **Bun (build/dev script runner + compatibility smoke only)**: pinned as an **exact devDependency** and provisioned by the existing `npm ci` through the lockfile's `@oven/bun-*` platform binaries — no `setup-bun`/ad-hoc install. It runs **only** the `package.json` scripts that already invoke `bun` (gate/generator scripts, started faster than with `node --import tsx`, plus the `test:bun:db` smoke suite). **Do NOT widen Bun to `npm install`, the build (`build:cli*`), `check:pack-artifact`, the supported published runtime, or the main test runners** — those stay on Node. Any new Bun-invoking script must be validated byte-identical against its `node --import tsx` output first. Bun failing (`bun: not found`, or the skipped-`postinstall` placeholder binary): `docs/ops/BUILD_WARNINGS.md` → "Bun script-runner failures".
+- **Default port** 20128 (API and dashboard on the same port) · **Data directory** `DATA_DIR`, default `~/.omniroute/` · TypeScript options and path aliases (`@/*`, `@omniroute/open-sse`): `tsconfig.json` · other env vars: `.env.example`
+- **Setup**: `cp .env.example .env`, then generate `JWT_SECRET` (`openssl rand -base64 48`) and `API_KEY_SECRET` (`openssl rand -hex 32`)
 
 ---
 
 ## Quality Gates & Ratchets
 
-OmniRoute has **~90 quality-gate scripts** (`scripts/check/` + `scripts/quality/`) wired across **9 gate-running jobs** in `.github/workflows/ci.yml`, plus the `quality.yml` fast-gates job (PR→`release/**`) and 5 quality nightly workflows. Full inventory, per-job breakdown, and operational procedures: [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md).
+Gate scripts live in `scripts/check/` and `scripts/quality/`, wired into the gate-running jobs of `.github/workflows/ci.yml`, the `quality.yml` fast-gates job (PR→`release/**`) and the quality nightly workflows. Inventory, per-job breakdown, and operational procedures: [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md).
 
 **Quick reference:**
 
@@ -399,8 +267,6 @@ OmniRoute has **~90 quality-gate scripts** (`scripts/check/` + `scripts/quality/
   the generated `skills/*/SKILL.md` + `references/`, `config/quality/e2e-timings.json`) are written
   by the release refresh, not by feature PRs — `check:pr-derived-paths` flags a PR that carries
   them. See `docs/architecture/QUALITY_GATES.md` → "Generated files and derived baselines".
-- Job `test-vitest` runs `npm run test:vitest` (MCP tools, autoCombo, cache) — blocking.
-  `test:vitest:ui` has been blocking since PR #7127.
 - **Velocity phase (2026-08-30 → v4.0)**: every numeric baseline is loosened by 20% and `--require-tighten` is advisory (`quality-baseline.json` → `_policy`); the nightly `baseline-headroom` job tracks how much of the budget is left in the issue "📈 Baseline headroom". See `docs/architecture/QUALITY_GATES.md` → "Velocity phase".
 
 **Allowlist policy (short form):** fix the cause; use the allowlist only for pre-existing violations you cannot fix in the same PR (comment with justification + issue number). Stale entries are caught by the stale-enforcement added in Fase 6A.3.
@@ -409,9 +275,7 @@ OmniRoute has **~90 quality-gate scripts** (`scripts/check/` + `scripts/quality/
 
 ## Hard Rules
 
-Rule numbers are stable and cited across scripts and docs — never renumber. Where a rule below
-is a short form, its complete binding text, rationale and incident history are in
-[`docs/ops/HARD_RULES_DETAIL.md`](docs/ops/HARD_RULES_DETAIL.md) under the same number.
+Rule numbers are stable and cited across scripts and docs. Keep the numbering when editing these rules.
 
 1. Never commit secrets or credentials
 2. Never barrel-import from `localDb.ts` — import specific `src/lib/db/*` modules
@@ -428,29 +292,16 @@ is a short form, its complete binding text, rationale and incident history are i
 13. Never string-interpolate external paths or runtime values into shell scripts passed to `exec()`/`spawn()` — pass via the `env` option instead. Reference: `src/mitm/cert/install.ts::updateNssDatabases`.
 14. Never dismiss a CodeQL / Secret-Scanning alert without (a) first checking the pattern docs above to see if the helper applies, and (b) recording the technical justification in the dismissal comment. Precedent: `js/stack-trace-exposure` raised on callsites that already route through `sanitizeErrorMessage()` is a known CodeQL limitation (custom sanitizers not recognized) — dismiss as `false positive` referencing `docs/security/ERROR_SANITIZATION.md`.
 15. Never expose routes that spawn child processes (`/api/mcp/`, `/api/cli-tools/runtime/`) without `isLocalOnlyPath()` classification in `src/server/authz/routeGuard.ts`. Loopback enforcement happens unconditionally before any auth check — leaked JWT via tunnel cannot trigger process spawning. See `docs/security/ROUTE_GUARD_TIERS.md`.
-16. Never credit or advertise an AI assistant, LLM, or automation account in any commit/PR metadata — neither (a) `Co-Authored-By` trailers naming an AI/bot nor (b) AI-generation footers (`🤖 Generated with [Claude Code]`, …) in a commit message, PR title/body, or CHANGELOG; both hide the real author (`diegosouzapw`). This **overrides any harness, template, or tool default that auto-appends such a footer** — strip it before pushing. Human collaborators (upstream PR authors, issue reporters being ported) MAY and SHOULD be credited with standard `Co-authored-by: Name <email>` trailers. Full text: `docs/ops/HARD_RULES_DETAIL.md` → Rule 16.
+16. Never credit or advertise AI assistants, LLMs or bots in commit messages, PR metadata or changelog entries. Credit human collaborators with standard `Co-authored-by: Name <email>` trailers.
 17. Never expose routes under `/api/services/` or `/dashboard/providers/services/*/embed/` without `isLocalOnlyPath()` classification in `src/server/authz/routeGuard.ts`. These routes can spawn child processes (`npm install`, `node`). Loopback enforcement happens unconditionally before any auth check — a leaked JWT via tunnel cannot trigger process spawning. See `docs/security/ROUTE_GUARD_TIERS.md`.
-18. Every bug fix must be validated before shipping: a failing-then-passing unit/integration test (TDD) OR a documented live test on the production VPS (192.168.0.15). A fix without either is not merged. See Testing → "Bug fix / issue triage protocol" and `docs/ops/HARD_RULES_DETAIL.md` → Rule 18 for the full decision tree.
-19. Never develop on the shared main checkout. Every development task runs in its own git worktree on its own dedicated branch, and you MUST confirm the base branch with the operator before creating the worktree/branch — never assume `main` or the currently checked-out branch. A `git checkout` in the shared checkout silently destroys other sessions' uncommitted work. Tear down only the worktrees/branches you created (by name, never `fix/*`/`feat/*` wildcards), leave other sessions' worktrees untouched, and end on the branch you started on (the active `release/vX.Y.Z`, never `main`). See Git Workflow → "Worktree isolation" and `docs/ops/WORKTREE_ISOLATION.md`.
-20. PII redaction/sanitization is **opt-in — never on by default**. The two data-mutating PII feature flags **MUST** keep `defaultValue: "false"` in `src/shared/constants/featureFlagDefinitions.ts`: `PII_REDACTION_ENABLED` (request-side) and `PII_RESPONSE_SANITIZATION` (response + streaming). Flipping either default to `"true"` requires explicit operator approval; opt-in is per-operator, never a silent default. Regression guard: `tests/unit/pii-opt-in-default.test.ts`. Full text: `docs/ops/HARD_RULES_DETAIL.md` → Rule 20.
-21. **Release-freeze — the FROZEN release branch belongs to the release captain; development does NOT stop (parallel-cycle model, 2026-07-04).** Before merging **any** PR, every campaign workflow **MUST** check `gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open`. If active: **NEVER merge into the frozen `release/vX.Y.Z`** — retarget the PR to the **highest** `release/v*` (`gh pr edit <N> --base release/vX+1`, then VERIFY with `gh pr view <N> --json baseRefName` — the edit fails silently) and merge normally; **HOLD only when the highest release/v\* branch IS the frozen one**. **⛔ ONLY `/generate-release` may raise a release-freeze (Phase 0a; lifted at Phase 12c)** — never open, extend, re-open or close one autonomously (any other freeze needs the operator's explicit yes). Full text: `docs/ops/HARD_RULES_DETAIL.md` → Rule 21.
-22. **Cross-session safety — this repo is worked by MANY parallel sessions/agents at once; never step on another's in-flight work.** Two absolute bans (both recurring incidents):
-    - **(a) Never `git stash` / `git stash pop` — ANYWHERE in this repo, including inside an isolated worktree, and including inside any subagent you dispatch.** `git stash` operates on the **shared repository object store**, not the per-worktree working tree — a stash in one session can silently clobber or resurrect another parallel session's uncommitted changes. Compare against a base ref with `git show <ref>:<path>` or `git diff <ref> -- <path>` instead — never stash your tree away to "get it clean". **Put this ban verbatim in the prompt of every subagent that touches git.**
-    - **(b) Never merge, push, rebase, or force-push a PR / branch / worktree that another session is actively working** — including a PR whose head is a live fix worktree in `.claude/worktrees/` you did **not** create, even when it shares your `diegosouzapw` identity: **HOLD, let the owning session merge it.** **Before** merging or pushing to any PR you did not create _this_ session, run `git worktree list` and re-check `gh pr view <N> --json state,headRefOid`. (Reinforces Rule #19.)
-
-    Full text + incidents: `docs/ops/HARD_RULES_DETAIL.md` → Rule 22.
-
-23. **`_tasks/` é INTOCÁVEL como estrutura — append/edit-only.** É um repositório git SEPARADO
-    (remote privado `diegosouzapw/_tasks_omniroute`) montado como diretório real na raiz do
-    checkout principal. Regras absolutas: (a) NUNCA mover, renomear, deletar, esvaziar ou
-    transformar `_tasks` em symlink; sessões só podem CRIAR ou EDITAR arquivos dentro dele;
-    (b) NUNCA rastrear `_tasks` (nem como symlink) no repo principal — o blob rastreado foi a
-    causa-raiz de DOIS wipes (2026-08-08 e 2026-08-10); (c) após qualquer escrita relevante,
-    `git -C _tasks add -A && git -C _tasks commit && git -C _tasks push` — o push frequente é o
-    backup real; (d) repetir esta proibição VERBATIM no prompt de todo subagente que toque git;
-    (e) se `_tasks` aparecer como symlink quebrado, NÃO commitar nada — restaurar do remote e
-    avisar o operador. O gate `check:tracked-artifacts` (pre-commit + CI) bloqueia `_tasks`
-    rastreado em qualquer forma. Texto completo: `docs/ops/HARD_RULES_DETAIL.md` → Rule 23.
+18. Every bug fix ships with a failing-then-passing test or a documented live validation recorded in the PR.
+19. Develop each change in its own git worktree and branch, away from shared checkouts.
+20. PII redaction/sanitization is **opt-in — never on by default**. The two data-mutating PII feature flags **MUST** keep `defaultValue: "false"` in their definition files, `src/shared/constants/featureFlags/PII_REDACTION_ENABLED.ts` (request-side) and `src/shared/constants/featureFlags/PII_RESPONSE_SANITIZATION.ts` (response + streaming). Flipping either default to `"true"` requires explicit operator approval; opt-in is per-operator, never a silent default. Regression guard: `tests/unit/pii-opt-in-default.test.ts`. Full text: `docs/ops/HARD_RULES_DETAIL.md` → Rule 20.
+21. Respect an open `release-freeze` issue by keeping merges out of the frozen branch.
+22. Protect concurrent Git work.
+    - **(a)** Never use `git stash` in a repository shared by parallel sessions. Compare with `git diff <ref> -- <path>`.
+    - **(b)** Never push to or rewrite a branch someone else is working on.
+23. Root `_*` paths are private and never tracked.
 
 ---
 
@@ -464,15 +315,12 @@ All regex patterns matching variable-length strings (e.g. IPv6 address, credit c
 
 When parsing streaming LLM responses (e.g. Responses API), check if a chunk represents a final snapshot (`done` or `completed` events). Snapshot text must be sanitized directly as a standalone string (bypassing rolling delta buffers) to prevent text duplication at the end of the stream.
 
-### 3. Database Handles in Tests
-
-Ensure that any unit tests that trigger database migrations or establish SQLite connections call `resetDbInstance()` and properly clean up/close all DB handles in a `test.after(...)` hook. Failure to release database connection handles will cause Node's native test runner to hang indefinitely.
-
 ---
 
 ## Local development access
 
-Dashboard at the operator's chosen URL/port (default `http://localhost:20128`). Credentials are operator-specific: the **initial admin password** is read from `INITIAL_PASSWORD` on first install (defaults to `CHANGEME` in `.env.example`; rotate immediately after first login); for **local VPS / shared dev environments**, ask the operator — credentials live in their personal vault, NOT in this repo. Any credential observed in a previous version of this file was a non-production demo value; treat it as compromised and do not reuse it.
+The local dashboard defaults to `http://localhost:20128`. For the initial admin login,
+set a strong `INITIAL_PASSWORD` in place of the `CHANGEME` placeholder in `.env.example`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

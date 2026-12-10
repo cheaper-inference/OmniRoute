@@ -1,0 +1,1 @@
+- **chore(deps):** Update Playwright to 1.65.2 and the bundled Chromium in `-web` images from 151 to 159. Detect Chromium in Playwright's new `chrome-linux-arm64` layout.

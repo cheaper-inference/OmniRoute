@@ -1,0 +1,1 @@
+- **fix(combo):** Quota-scored strategies (`reset-aware`, `reset-window`, `expiry-first`, `headroom`, `quota-weighted`) keep prompt-cache affinity inside each model, so a fallback model is no longer dispatched first while a quota-backed model still has accounts ([#21914](https://github.com/cheaper-inference/OmniRoute/pull/21914)) — thanks @jjxyxsjr

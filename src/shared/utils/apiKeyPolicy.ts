@@ -8,6 +8,7 @@
  * @module shared/utils/apiKeyPolicy
  */
 
+import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { extractApiKey } from "@/sse/services/auth";
 import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
 import { getApiKeyMetadata, isModelAllowedForKey, getApiKeyById } from "@/lib/db/apiKeys";
@@ -46,7 +47,12 @@ import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
 import { hasApiKeyModelRestrictions } from "./resolvedModelAccess";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatAdmissionIdentity";
 import { timingSafeCompare } from "./timingSafeCompare";
-import { requiredApiKeyUnavailable, resolveRequiredApiKey } from "./requiredApiKeyContext";
+import {
+  SELF_LOOP_KEY_ID_HEADER,
+  requiredApiKeyUnavailable,
+  resolveRequiredApiKey,
+  resolveRequiredApiKeyChild,
+} from "./requiredApiKeyContext";
 
 // Default to no per-key request cap. API keys can still opt into explicit
 // limits via Settings/API Keys, while provider/account quota controls remain
@@ -120,6 +126,7 @@ export interface ApiKeyMetadata {
   weeklyUsageLimitUsd?: number | null;
   fiveHourUsageLimitUsd?: number | null;
   compressionEnabled?: boolean;
+  compressionEngines?: CompressionEngineId[] | null;
   allowAutoCombos?: boolean;
   catalogScope?: "all" | "combos" | "models";
   forcedModel?: string | null;
@@ -518,29 +525,66 @@ export interface EnforceApiKeyPolicyOptions {
  *  test the policy for (never the key secret). */
 const PLAYGROUND_KEY_ID_HEADER = "x-omniroute-playground-key-id";
 
+type PlaygroundKeySelection =
+  | { status: "absent" }
+  | { status: "selected"; apiKey: string; apiKeyInfo: ApiKeyMetadata }
+  | { status: "rejected"; rejection: Response };
+
+function rejectPlaygroundKeySelection(
+  message = "Selected Playground API key is unavailable"
+): PlaygroundKeySelection {
+  return {
+    status: "rejected",
+    rejection: errorResponse(HTTP_STATUS.FORBIDDEN, message),
+  };
+}
+
 /**
- * Dashboard playground support. An authenticated admin session may test a
- * specific API key's policy (allowed_models, budget, …) WITHOUT putting the key
- * secret on the wire: the browser sends only the key id via
- * `x-omniroute-playground-key-id` and we resolve the secret server-side.
- *
- * Security: honored ONLY for authenticated dashboard sessions, and only as a
- * fallback when no bearer key was presented — so it can never bypass auth or
- * escalate privileges, it only applies (narrows to) the selected key's policy.
+ * A dashboard session can select an ordinary key by ID. Once the selector is
+ * used, the request requires that specific key and its current policy.
  */
-export async function resolvePlaygroundTestKey(request: Request): Promise<string | null> {
-  const keyId = request.headers.get(PLAYGROUND_KEY_ID_HEADER);
-  if (!keyId) return null;
-  if (!(await isDashboardSessionAuthenticated(request))) return null;
+async function resolvePlaygroundKeySelection(request: Request): Promise<PlaygroundKeySelection> {
+  const header = request.headers.get(PLAYGROUND_KEY_ID_HEADER);
+  if (header === null) return { status: "absent" };
+  const keyId = header.trim();
+  if (!keyId) return rejectPlaygroundKeySelection();
+  if (!(await isDashboardSessionAuthenticated(request))) {
+    return rejectPlaygroundKeySelection(
+      "Testing with a selected API key requires a signed-in dashboard session"
+    );
+  }
+
   try {
     const row = await getApiKeyById(keyId);
-    return typeof row?.key === "string" ? row.key : null;
+    const apiKey = row?.key;
+    if (typeof apiKey !== "string" || apiKey === "") return rejectPlaygroundKeySelection();
+
+    const apiKeyInfo = await getApiKeyMetadata(apiKey, { bypassCache: true });
+    if (
+      apiKeyInfo?.id !== keyId ||
+      apiKeyInfo.isActive === false ||
+      apiKeyInfo.isBanned ||
+      apiKeyInfo.revokedAt ||
+      (apiKeyInfo.expiresAt && !(Date.parse(apiKeyInfo.expiresAt) > Date.now()))
+    ) {
+      return rejectPlaygroundKeySelection();
+    }
+    return { status: "selected", apiKey, apiKeyInfo };
   } catch {
-    return null;
+    return {
+      status: "rejected",
+      rejection: errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, "API key policy unavailable"),
+    };
   }
 }
 
+export async function resolvePlaygroundTestKey(request: Request): Promise<string | null> {
+  const selection = await resolvePlaygroundKeySelection(request);
+  return selection.status === "selected" ? selection.apiKey : null;
+}
+
 type PolicyContext = {
+  scopedKeyId?: string;
   request: Request;
   apiKey: string;
   apiKeyInfo: ApiKeyMetadata;
@@ -727,7 +771,7 @@ async function validateModelAccess(context: PolicyContext): Promise<Response | n
     }
   }
   if (requestedComboName || !hasModelRestrictions) return null;
-  if (await isModelAllowedForKey(apiKey, modelStr)) return null;
+  if (await isModelAllowedForKey(apiKey, modelStr, undefined, context.scopedKeyId)) return null;
   return policyErrorResponse(
     request,
     HTTP_STATUS.FORBIDDEN,
@@ -789,14 +833,16 @@ function validateBudget(context: PolicyContext): Response | null {
   try {
     const budgetOk = checkBudget(apiKeyInfo.id);
     if (budgetOk.allowed) return null;
-    const resetSuffix = formatResetDurationSuffix(budgetOk.budgetResetAt);
+    // The reset of the limit that refuses the key, not always the resetInterval one.
+    const resetAt = budgetOk.blockedUntil ?? budgetOk.budgetResetAt;
+    const resetSuffix = formatResetDurationSuffix(resetAt);
     const reason = budgetOk.reason || "Budget limit exceeded";
     return errorResponse(
       HTTP_STATUS.RATE_LIMITED,
       resetSuffix ? `${reason} ${resetSuffix}` : reason,
       {
         code: "budget_exceeded",
-        retryAfter: budgetOk.budgetResetAt,
+        retryAfter: resetAt,
       }
     );
   } catch (error) {
@@ -808,6 +854,7 @@ function validateBudget(context: PolicyContext): Response | null {
 function validateTokenLimit(context: PolicyContext): Response | null {
   const { apiKeyInfo, modelStr } = context;
   if (!apiKeyInfo.id) return null;
+  if (["GET", "HEAD", "OPTIONS"].includes(context.request.method)) return null;
   try {
     const breach = checkTokenLimits(apiKeyInfo.id, undefined, modelStr ?? undefined);
     if (!breach) return null;
@@ -816,7 +863,7 @@ function validateTokenLimit(context: PolicyContext): Response | null {
     const resetSuffix = formatResetDurationSuffix(breach.nextResetAt) || "Please try again later.";
     return errorResponse(
       HTTP_STATUS.RATE_LIMITED,
-      `Token limit exceeded for ${scopeLabel}: ${breach.tokensUsed}/${breach.limitValue} tokens used in the current window. ${resetSuffix}`,
+      `Token limit exceeded for ${scopeLabel}: ${breach.tokensUsed}/${breach.limitValue} ${breach.metric ? `${breach.metric} ` : ""}tokens used in the current window. ${resetSuffix}`,
       { code: "token_limit_exceeded", retryAfter: breach.nextResetAt }
     );
   } catch (error) {
@@ -955,28 +1002,39 @@ function resolveSsoApiKeySecret(request: Request): string | null {
 /**
  * The bound API key takes precedence. Without a binding, the credential that
  * actually validated wins (a stale Bearer sent next to a valid x-api-key must
- * not hide that key's policy); then a real bearer key; then a bare
- * x-api-key/x-goog-api-key that auth accepted but extractApiKey() gates out;
- * otherwise an authenticated dashboard playground may test a specific key's
- * policy by id (resolved server-side, secret never sent).
+ * not hide that key's policy). Without a validated credential, an explicit
+ * Playground selection must resolve before applying the legacy client
+ * behavior for unvalidated credential headers.
  */
 export async function resolvePolicyApiKey(request: Request): Promise<string | null> {
   const requiredKey = resolveRequiredApiKey();
   if (requiredKey) return (await requiredKey)?.apiKey ?? null;
-  return resolvePresentedPolicyApiKey(request);
+  return (await resolveUnboundPolicyKey(request)).apiKey;
 }
 
-async function resolvePresentedPolicyApiKey(request: Request): Promise<string | null> {
+async function resolveUnboundPolicyKey(request: Request): Promise<{
+  apiKey: string | null;
+  apiKeyInfo?: ApiKeyMetadata;
+  rejection: Response | null;
+}> {
   // SSO first: its bearer is a JWT, not a key, and must map to the shadow key.
   const ssoSecret = resolveSsoApiKeySecret(request);
-  if (ssoSecret) return ssoSecret;
+  if (ssoSecret) return { apiKey: ssoSecret, rejection: null };
   const resolved = await resolveClientApiKey(request);
-  return (
-    (resolved.valid ? resolved.apiKey : null) ||
-    extractApiKey(request) ||
-    extractUngatedClientApiKey(request) ||
-    (await resolvePlaygroundTestKey(request))
-  );
+  if (resolved.rejection) return { apiKey: null, rejection: resolved.rejection };
+  if (resolved.valid) return { apiKey: resolved.apiKey, rejection: null };
+
+  const selection = await resolvePlaygroundKeySelection(request);
+  if (selection.status === "selected") {
+    return { apiKey: selection.apiKey, apiKeyInfo: selection.apiKeyInfo, rejection: null };
+  }
+  if (selection.status === "rejected") {
+    return { apiKey: null, rejection: selection.rejection };
+  }
+  return {
+    apiKey: extractApiKey(request) || extractUngatedClientApiKey(request),
+    rejection: null,
+  };
 }
 
 /**
@@ -1000,13 +1058,7 @@ export async function checkApiKeyAuthorization(
   );
 }
 
-/**
- * Header an internal self-loop sub-request (the Vision Bridge describe call)
- * uses to scope itself to the caller's API key.
- */
-const SELF_LOOP_KEY_ID_HEADER = "x-omniroute-self-loop-key-id";
-
-type SelfLoopScope = { key: string | null; rejection: Response | null };
+type SelfLoopScope = { key: string | null; rejection: Response | null; requiredBinding?: boolean };
 const NO_SELF_LOOP_SCOPE: SelfLoopScope = { key: null, rejection: null };
 
 /**
@@ -1054,14 +1106,28 @@ export async function resolveEnforcedPolicyKey(request: Request): Promise<{
   rejection: Response | null;
 }> {
   const requiredKey = resolveRequiredApiKey();
-  if (requiredKey) {
-    const resolved = await requiredKey;
-    return resolved
-      ? { ...resolved, selfLoopScope: NO_SELF_LOOP_SCOPE, rejection: null }
-      : { apiKey: null, selfLoopScope: NO_SELF_LOOP_SCOPE, rejection: requiredApiKeyUnavailable() };
+  const requiredChild = requiredKey ? undefined : resolveRequiredApiKeyChild(request);
+  const binding = requiredKey ?? requiredChild;
+  if (binding) {
+    const resolved = await binding;
+    if (!resolved) {
+      return {
+        apiKey: null,
+        selfLoopScope: NO_SELF_LOOP_SCOPE,
+        rejection: requiredApiKeyUnavailable(),
+      };
+    }
+    const selfLoopScope = requiredChild
+      ? { key: resolved.apiKey, rejection: null, requiredBinding: true }
+      : NO_SELF_LOOP_SCOPE;
+    return { ...resolved, selfLoopScope, rejection: null };
   }
 
-  const presentedKey = await resolvePresentedPolicyApiKey(request);
+  const unbound = await resolveUnboundPolicyKey(request);
+  if (unbound.rejection || unbound.apiKeyInfo) {
+    return { ...unbound, selfLoopScope: NO_SELF_LOOP_SCOPE };
+  }
+  const presentedKey = unbound.apiKey;
   const selfLoopScope = await resolveSelfLoopScopedKey(request, presentedKey);
   return {
     apiKey: selfLoopScope.key ?? presentedKey,
@@ -1120,9 +1186,15 @@ async function runLimitValidators(
  * allowances are not charged twice.
  */
 async function validateSelfLoopScopedAccess(
-  context: Parameters<typeof validateQuotaAccess>[0]
+  context: PolicyContext,
+  requiredBinding?: boolean
 ): Promise<Response | null> {
-  return (await validateQuotaAccess(context)) ?? (await validateModelAccess(context));
+  const endpointRejection = requiredBinding ? validateEndpointAccess(context) : null;
+  return (
+    endpointRejection ??
+    (await validateQuotaAccess(context)) ??
+    (await validateModelAccess(context))
+  );
 }
 
 function isFalReceiptRead(request: Request, options?: EnforceApiKeyPolicyOptions): boolean {
@@ -1179,6 +1251,7 @@ export async function enforceApiKeyPolicy(
     apiKeyInfo,
     modelStr,
     directModelDispatch: options?.directModelDispatch,
+    scopedKeyId: selfLoopScope.requiredBinding ? apiKeyInfo.id : undefined,
   };
   const statusRejection = validateKeyStatus(context);
   if (statusRejection) return { apiKey, apiKeyInfo, rejection: statusRejection };
@@ -1187,7 +1260,11 @@ export async function enforceApiKeyPolicy(
     return { apiKey, apiKeyInfo, rejection: await validateFalReceiptPolicy(context) };
   }
   if (selfLoopScope.key) {
-    return { apiKey, apiKeyInfo, rejection: await validateSelfLoopScopedAccess(context) };
+    return {
+      apiKey,
+      apiKeyInfo,
+      rejection: await validateSelfLoopScopedAccess(context, selfLoopScope.requiredBinding),
+    };
   }
   const scheduleRejection = await validateKeyScheduleAndUsage(context);
   if (scheduleRejection) return { apiKey, apiKeyInfo, rejection: scheduleRejection };

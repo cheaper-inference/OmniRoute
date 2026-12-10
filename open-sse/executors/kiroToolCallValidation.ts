@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import { TEXT_ENCODER } from "./kiro/eventstream.ts";
 
 /**
@@ -10,6 +12,10 @@ import { TEXT_ENCODER } from "./kiro/eventstream.ts";
 export type JsonRecord = Record<string, unknown>;
 
 export const KIRO_TOOL_CALL_WRAPPER = "tool_call";
+const singleKiroToolCallSchema = z.array(z.unknown()).length(1);
+
+const asRecord = (value: unknown): JsonRecord | null =>
+  value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
 
 export type PendingKiroWrapperToolCall = {
   toolCallId: string;
@@ -23,9 +29,8 @@ export function parseKiroToolInput(toolInput: unknown): unknown {
   if (typeof toolInput !== "string") return toolInput;
   try {
     return JSON.parse(toolInput);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Invalid Kiro tool_call payload: input must be valid JSON (${message})`);
+  } catch {
+    throw new Error("Invalid Kiro tool_call payload: input must be valid JSON");
   }
 }
 
@@ -35,17 +40,30 @@ export function validateKiroToolName(toolUse: JsonRecord): string {
   return toolName;
 }
 
-export function validateKiroToolCallWrapperInput(toolInput: unknown): void {
-  if (toolInput === undefined) {
-    throw new Error("Invalid Kiro tool_call payload: missing input");
+function unwrapKiroToolCallEnvelope(input: unknown): unknown {
+  const record = asRecord(input);
+  if (
+    !record ||
+    !Object.hasOwn(record, "calls") ||
+    Object.hasOwn(record, "name") ||
+    Object.hasOwn(record, "arguments")
+  ) {
+    return input;
   }
-  const input = parseKiroToolInput(toolInput);
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
+  const calls = singleKiroToolCallSchema.safeParse(record.calls);
+  if (!calls.success) {
+    throw new Error("Invalid Kiro tool_call payload: input.calls must contain exactly one call");
+  }
+  return calls.data[0];
+}
+
+function validateNestedKiroToolCall(input: unknown): asserts input is JsonRecord {
+  const record = asRecord(input);
+  if (!record) {
     throw new Error(
       "Invalid Kiro tool_call payload: input must be an object with name and arguments"
     );
   }
-  const record = input as JsonRecord;
   if (typeof record.name !== "string" || !record.name.trim()) {
     throw new Error("Invalid Kiro tool_call payload: missing nested MCP tool name at input.name");
   }
@@ -54,6 +72,16 @@ export function validateKiroToolCallWrapperInput(toolInput: unknown): void {
       "Invalid Kiro tool_call payload: missing nested MCP tool arguments at input.arguments"
     );
   }
+}
+
+export function normalizeKiroToolCallWrapperInput(toolInput: unknown): string | JsonRecord {
+  if (toolInput === undefined) {
+    throw new Error("Invalid Kiro tool_call payload: missing input");
+  }
+  const input = parseKiroToolInput(toolInput);
+  const call = unwrapKiroToolCallEnvelope(input);
+  validateNestedKiroToolCall(call);
+  return call === input && typeof toolInput === "string" ? toolInput : call;
 }
 
 /**
@@ -68,8 +96,6 @@ export function validateKiroToolCallWrapperInput(toolInput: unknown): void {
  * from history in `_kiroSynthesizedToolNames` were never declared by the client.
  */
 export function kiroRequestDeclaresToolCallWrapperName(transformedBody: unknown): boolean {
-  const asRecord = (value: unknown): JsonRecord | null =>
-    value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : null;
   const synthesized = asRecord(transformedBody)?._kiroSynthesizedToolNames;
   if (synthesized instanceof Map && synthesized.has(KIRO_TOOL_CALL_WRAPPER)) return false;
   const userInput = asRecord(
@@ -90,7 +116,7 @@ export function validateKiroToolUse(
 ): void {
   const toolName = validateKiroToolName(toolUse);
   if (toolName === KIRO_TOOL_CALL_WRAPPER && !options.clientDeclaresWrapperName) {
-    validateKiroToolCallWrapperInput(toolUse.input);
+    normalizeKiroToolCallWrapperInput(toolUse.input);
   }
 }
 

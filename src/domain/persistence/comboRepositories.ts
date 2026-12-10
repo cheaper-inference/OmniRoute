@@ -12,6 +12,10 @@ export interface ComboReorderResult {
   rowsReordered: number;
 }
 
+export interface ComboDeleteOptions {
+  preserveReferences?: boolean;
+}
+
 export interface ComboRepository {
   list(limit?: number, offset?: number): Promise<ComboRecord[]>;
   count(): Promise<number>;
@@ -21,7 +25,7 @@ export interface ComboRepository {
   create(data: ComboRecord): Promise<ComboRecord>;
   update(id: string, data: ComboRecord): Promise<ComboUpdateResult | null>;
   reorder(comboIds: string[]): Promise<ComboReorderResult>;
-  deleteById(id: string): Promise<boolean>;
+  deleteById(id: string, options?: ComboDeleteOptions): Promise<boolean>;
 }
 
 export interface ModelComboMapping {

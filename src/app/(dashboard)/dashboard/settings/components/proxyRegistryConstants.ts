@@ -2,6 +2,13 @@ import type { ProxyItem } from "./proxyRegistryTypes";
 import type { BlockedHistoryEntry } from "@/lib/proxyHealth/blockedHistory";
 import type { SweepVerdict } from "@/lib/proxyHealth/sweepVerdict";
 
+// Mirrors PROXY_ALIVE_PREDICATE in lib/db/proxies/guards.ts for the client UI.
+const NOT_ALIVE_STATUSES = new Set(["inactive", "error", "disabled", "dead", "down"]);
+
+export function isInactiveProxyStatus(status?: string) {
+  return NOT_ALIVE_STATUSES.has((status ?? "").toLowerCase());
+}
+
 export type UsageInfo = {
   count: number;
   assignments: Array<{ scope: string; scopeId: string | null }>;

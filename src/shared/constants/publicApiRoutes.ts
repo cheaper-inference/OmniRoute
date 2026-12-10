@@ -51,6 +51,12 @@ const PUBLIC_API_ROUTES_EXACT = new Set([
   // EXACT: the sibling enrollment routes (/api/auth/mfa/setup|enable|disable|status) are
   // management routes.
   "/api/auth/mfa/verify",
+  // Passkey (WebAuthn) sign-in, before a session exists. The handlers enforce a
+  // single-use challenge and the login brute-force guard. EXACT on purpose:
+  // /api/auth/passkey/register/* and /api/auth/passkey/credentials/* stay management
+  // routes and require a dashboard session. Do not widen this to a prefix.
+  "/api/auth/passkey/login/options",
+  "/api/auth/passkey/login/verify",
   // Entra SSO discovery for CLI sign-in helpers: tenant id, public client id
   // and API audience. All three are already public (they appear in the
   // authorization URL the user's browser visits); the Graph client secret is

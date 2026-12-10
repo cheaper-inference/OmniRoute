@@ -4,28 +4,24 @@
 
 ---
 
-> **সত্যের প্রামাণ্য উৎস:** `open-sse/utils/publicCreds.ts`
-> **পরীক্ষাসমূহ:** `tests/unit/publicCreds.test.ts`
-> **সর্বশেষ হালনাগাদ:** 2026-08-07 — v3.8.50
-> **লক্ষ্য পাঠক:** যেসব প্রকৌশলী এমন প্রদানকারী ইন্টিগ্রেট করছেন, যারা তাদের পাবলিক CLI-তে পাবলিক OAuth client_id / client_secret / Firebase Web API key সরবরাহ করে।
-> **স্থিতি:** আপস্ট্রিম আইডেন্টিফায়ার এম্বেড করে এমন সব নতুন কোডের জন্য **বাধ্যতামূলক**।
+> **সত্যের উত্স:** `open-sse/utils/publicCreds.ts`** পরীক্ষা:** `tests/unit/publicCreds.test.ts`** শ্রোতা:** প্রকৌশলী একত্রিতকারী প্রদানকারীরা যেগুলি তাদের পাবলিক CLIs এ সর্বজনীন OAuth client_id / client_secret / Firebase Web API কী পাঠায়।** অবস্থা:****MANDATORY** সমস্ত নতুন কোডের জন্য যা আপস্ট্রিম শনাক্তকারীকে এম্বেড করে।
 
-## এটি কেন বিদ্যমান
+## কেন এই বিদ্যমান
 
-- [নেটিভ অ্যাপের জন্য OAuth 2.0 (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — ইনস্টল করা অ্যাপের OAuth client_id / client_secret পাবলিক; প্রকৃত নিরাপত্তা প্রদান করে PKCE।
-- [Firebase API key](https://firebase.google.com/docs/projects/api-keys) — Web client identifier নকশাগতভাবেই পাবলিক।
+- [নেটিভ অ্যাপের জন্য OAuth 2.0 (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / ইনস্টল করা অ্যাপের জন্য client_secret সর্বজনীন; PKCE প্রকৃত নিরাপত্তা প্রদান করে।
+- [Firebase API কী](https://firebase.google.com/docs/projects/api-keys) — ওয়েব ক্লায়েন্ট শনাক্তকারী ডিজাইন দ্বারা সর্বজনীন।
 
-OmniRoute-কে এই মানগুলো এম্বেড করতে হয়, যাতে `.env` কনফিগার না করা ব্যবহারকারীরাও কোনো অতিরিক্ত ব্যবস্থা ছাড়াই কার্যকর OAuth flow পান। এম্বেড করা fallback না থাকলে, "শুধু clone করে চালান" পদ্ধতি অনুসরণকারী যেকোনো ব্যবহারকারীর জন্য Gemini / Antigravity প্রদানকারী কাজ করা বন্ধ করে দেয়।
+OmniRoute অবশ্যই এই মানগুলি এম্বেড করতে হবে যাতে ব্যবহারকারী যারা `.env` কনফিগার করেন না তারা এখনও বাক্সের বাইরে একটি কার্যকরী OAuth প্রবাহ পান। একটি এমবেডেড ফলব্যাক ছাড়া, Gemini / Antigravity প্রদানকারীরা "শুধু ক্লোন এবং রান" পথ অনুসরণকারী যেকোন ব্যবহারকারীর জন্য কাজ করা বন্ধ করে দেয়।
 
-তবে `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com`-এর মতো লিটারেল মানগুলো **GitHub Secret Scanning**, **Semgrep** এবং অনুরূপ pattern scanner দ্বারা শনাক্ত হয়। প্রতিটি release বিপুলসংখ্যক অপ্রয়োজনীয় false positive তৈরি করে, push protection বৈধ commit ব্লক করে এবং operator-রা alert feed-এর ওপর আস্থা হারান।
+যাইহোক, আক্ষরিক মান যেমন `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` এর দ্বারা মেলে**GitHub গোপন স্ক্যানিং** ,** সেমগ্রেপ** , এবং অনুরূপ প্যাটার্ন স্ক্যানার। প্রতিটি রিলিজ মিথ্যা ইতিবাচকতার একটি শোরগোল প্রবাহে পরিণত হয়, পুশ সুরক্ষা ব্লক করে বৈধ প্রতিশ্রুতি, এবং অপারেটররা সতর্কতা ফিডকে বিশ্বাস করা বন্ধ করে দেয়।
 
-`open-sse/utils/publicCreds.ts` helper একই সঙ্গে উভয় সীমাবদ্ধতার সমাধান করে:
+`open-sse/utils/publicCreds.ts` সাহায্যকারী একসাথে উভয় সীমাবদ্ধতা সমাধান করে:
 
-- পাবলিক আইডেন্টিফায়ারটিকে একটি **XOR-masked byte sequence** হিসেবে এম্বেড করে (source-এ কোনো scanner pattern থাকে না)।
-- runtime-এ `decodePublicCred` / `resolvePublicCred` দিয়ে decode করে।
-- ইতিমধ্যেই সুপরিচিত prefix (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) অনুসরণ করা raw মান শনাক্ত করে এবং অপরিবর্তিতভাবে সেগুলো পাঠিয়ে দেয়, ফলে বিদ্যমান `.env`-এ raw মান থাকা ব্যবহারকারীদের জন্য **কোনো migration ছাড়াই** সবকিছু কাজ করতে থাকে।
+- পাবলিক আইডেন্টিফায়ারকে এম্বেড করে** XOR-মাস্কড বাইট ক্রম** (উৎস কোন স্ক্যানার প্যাটার্ন)
+- `decodePublicCred` / `resolvePublicCred` এর মাধ্যমে রানটাইমে ডিকোড করে।
+- কাঁচা মানগুলি সনাক্ত করে যা ইতিমধ্যেই সুপরিচিত উপসর্গগুলি অনুসরণ করে (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) এবং তাদের অপরিবর্তিত মাধ্যমে পাস করে, তাই ব্যবহারকারীরা তাদের বিদ্যমান `.env` তে কাঁচা মানগুলির সাথে কাজ করতে থাকে** শূন্য মাইগ্রেশন** .
 
-এটি **obfuscation, encryption নয়।** source পড়ে যে কেউ মানটি পুনরুদ্ধার করতে পারবেন — যা গ্রহণযোগ্য, কারণ মানটি নকশাগতভাবেই পাবলিক। একমাত্র লক্ষ্য হলো scanner regex-এর match এড়ানো।
+এই** অস্পষ্টতা, এনক্রিপশন নয়।** উৎসটি পড়ার যে কেউ — মান পুনরুদ্ধার করতে পারে যা ঠিক কারণ মানটি নকশা দ্বারা সর্বজনীন। একমাত্র লক্ষ্য হল স্ক্যানার রেজেক্স ম্যাচগুলি এড়ানো।
 
 ## বাধ্যতামূলক pattern
 

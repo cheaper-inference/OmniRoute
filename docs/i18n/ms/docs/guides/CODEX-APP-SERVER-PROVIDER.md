@@ -4,41 +4,35 @@
 
 ---
 
-OmniRoute menyediakan **dua** cara untuk menggunakan OpenAI Codex:
+OmniRoute mendedahkan** dua** cara menggunakan OpenAI Codex:
 
-| Penyedia               | Cara ia berkomunikasi dengan OpenAI                                                                                                                                                                  | Peringatan penggunaan                                                 |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| **`codex`**            | Memainkan semula token OAuth ChatGPT/OpenAI anda secara langsung kepada Responses API                                                                                                                | **Ya** — sesi rasmi tidak dibenarkan untuk penggunaan proksi/penghala |
-| **`codex-app-server`** | Mengendalikan **`codex app-server` milik Codex CLI sendiri** melalui JSON-RPC/WebSocket; CLI memiliki dan memperbaharui sendiri OAuthnya (`~/.codex/auth.json`) sama seperti sesi `codex` interaktif | **Tidak** — OmniRoute tidak pernah memainkan semula token kepada API  |
+| Pembekal               | Bagaimana ia bercakap dengan OpenAI                                                                                                                                         | Kaveat penggunaan                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **`codex`**            | Memainkan semula token ChatGPT/OpenAI OAuth anda terus ke API Responses                                                                                                     | **ya** — sesi rasmi tidak dibenarkan untuk kegunaan proxy/router     |
+| **`codex-app-server`** | Memandu**Codex CLI `codex app-server`** melebihi JSON-RPC/WebSocket; CLI memiliki dan menyegarkan sendiri OAuth (`~/.codex/auth.json`) sama seperti sesi `codex` interaktif | **Tidak** — OmniRoute tidak pernah memainkan semula token kepada API |
 
-Oleh sebab `codex-app-server` tidak pernah memainkan semula token, ia tidak
-tertakluk pada peringatan penggunaan main semula sesi. Ia memerlukan **Codex CLI
-yang boleh dicapai pada URL app-server yang dikonfigurasikan**, dan CLI tersebut
-mestilah **telah dilog masuk**.
+Oleh kerana `codex-app-server` tidak pernah memainkan semula token, ia tidak membawa kaveat penggunaan sesi ulang tayang. Ia memerlukan a**Codex CLI boleh dicapai pada URL pelayan aplikasi yang dikonfigurasikan** , dan CLI itu mestilah** dilog masuk** .
 
 ---
 
 ## 1. Seni bina
 
 ```
-┌─ Aplikasi OmniRoute ─────────────┐        ┌─ Sidecar codex-app-server ──────────┐
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
 │  CodexAppServerExecutor          │  WS    │  codex app-server                   │
 │  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
-│  (+ token keupayaan)             │  JSON  │  --ws-auth capability-token         │
-│                                  │  RPC   │  mengurus sendiri OAuth OpenAI      │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-segar semula) │
-        │ dikongsi (volum compose)           └─────────────────────────────────────┘
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → token keupayaan WS (kedua-duanya melekapkannya)
-  codex-appserver-home    → ~/.codex (auth.json ditulis oleh papan pemuka,
-                             dibaca oleh codex app-server milik sidecar)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Sidecar hanya mendengar pada rangkaian compose dalaman
-  (`ws://codex-app-server:1456`) di sebalik token keupayaan. Ia **tidak pernah**
-  diterbitkan kepada hos atau internet.
-- Codex CLI telah disertakan dalam `omniroute:base`, jadi pemasangan codex tidak
-  diperlukan pada hos atau mesin pengguna apabila anda menjalankan sidecar.
+- Kereta sisi mendengar** sahaja** pada rangkaian karang dalaman (`ws://codex-app-server:1456`) di belakang token keupayaan. Ia adalah** tidak pernah** diterbitkan kepada hos atau internet.
+- Kereta sisi menggunakan `omniroute:cli-no-docker`, dibina daripada sasaran `runner-cli-no-docker`, yang termasuk Codex CLI.
 
 ## 2. Jalankannya
 
@@ -53,25 +47,13 @@ Sidecar menjana token keupayaan WS semasa but pertama (ke dalam volum
 melalui `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Tiada penyambungan token
 secara manual diperlukan.
 
-## 3. Sambungkan + log masuk
+## 3. Sambung + log masuk
 
-1. Dalam papan pemuka, tambahkan sambungan untuk **OpenAI Codex (App-Server)**.
-   Tiada kunci API atau token diperlukan (ia penyedia tanpa pengesahan —
-   sidecar mengurus pengesahan).
-2. Jika Codex CLI sidecar **belum dilog masuk**, semakan kesihatan sambungan
-   melaporkan _"sedang berjalan tetapi belum dilog masuk"_ (bukan ralat
-   pengesahan berwarna merah). Gunakan **Log masuk dengan ChatGPT**: tindakan ini
-   menjalankan OAuth peranti Codex standard dalam pelayar anda, kemudian menulis
-   `~/.codex/auth.json` ke dalam volum yang dikongsi melalui **Gunakan
-   pengesahan** (log masuk yang sama digunakan oleh kedua-dua penyedia `codex`
-   dan `codex-app-server`).
-3. Selepas dilog masuk, semakan kesihatan bertukar hijau (ia mengesahkan kedua-dua
-   `/readyz` **dan** `account/read` — iaitu aktif _dan_ disahkan) lalu mula
-   berfungsi.
+1. Dalam papan pemuka, tambahkan sambungan untuk**OpenAI Codex (Pelayan Apl)** . Tiada kunci atau token API diperlukan (ia adalah pembekal tanpa pengesahan — kereta sisi memiliki pengesahan).
+2. Jika Codex CLI sidecar adalah** belum log masuk** , pemeriksaan kesihatan sambungan melaporkan _"berjalan tetapi tidak dilog masuk"_ (bukan ralat pengesahan merah). guna** Log masuk dengan ChatGPT** : ini menjalankan peranti Codex standard-OAuth dalam penyemak imbas anda dan kemudian menulis `~/.codex/auth.json` ke dalam volum yang dikongsi melalui** Gunakan pengesahan** (log masuk yang sama melayani kedua-dua pembekal `codex` dan `codex-app-server` ).
+3. Setelah log masuk, pemeriksaan kesihatan menjadi hijau (ia mengesahkan kedua-dua `/readyz`** dan** `account/read` — iaitu _dan_ disahkan) dan bertukar berfungsi.
 
-Papan pemuka tidak pernah menulis ganti `~/.codex/auth.json` sedia ada yang
-sihat — ia hanya menulis apabila fail tersebut tiada atau tokennya telah lapuk
-(sandaran sentiasa dibuat).
+Papan pemuka tidak pernah merosakkan `~/.codex/auth.json` — sedia ada yang ia tulis hanya apabila fail tiada atau tokennya lapuk (sandaran sentiasa diambil).
 
 ## 4. Senario pelaksanaan
 

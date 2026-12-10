@@ -122,20 +122,10 @@ Combo (ቅድሚያ / ተራ-በ-ተራ) እና fusion በአንድ ዋና
 ለእያንዳንዱ tenant የdispatch ወጪን ይገድባሉ። የ#9654 መስፈርት 1 ("የአንድ session ድንገተኛ ጭማሪ ሌላውን 503 እንዲያገኝ
 አያደርግም") በስርዓት 1 ያለምንም ቅድመ ሁኔታ፣ እና opt-in ከነቃ በኋላ በስርዓት 2 ይተገበራል።
 
-## 4. ባለአንድ-ሂደት ረጅም `/v1/responses` (healthy-headroom)
+## 4. ባለ አንድ ሂደት ረጅም `/v1/responses` (ጤናማ-የጭንቅላት ክፍል)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437)
-heap ከ`OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` በታች ሲሆን ሁለተኛ ከባድ መዋቅር ያለው ጥያቄ
-እንዲፈቀድ `tryAcquireHealthyHeadroom`ን ጨምሯል። `admitChatRequest` የሚጠቀምበት BYTE
-መንገድ (bodies ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`፣
-ነባሪው 256 KiB፣ `POST /v1/responses`ን ጨምሮ) **ተመሳሳዩን** ማምለጫ ይጠቀማል።
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` ጨምሯል ስለዚህ ክምር `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` በታች በሚሆንበት ጊዜ ሁለተኛ መዋቅራዊ-ከባድ ጥያቄ ይቀበላል። በ `admitChatRequest` ጥቅም ላይ የዋለው የ BYTE መንገድ (አካላት ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`፣ ነባሪ 256 KiB፣ `POST /v1/responses` ጨምሮ)** ተመሳሳይ** ማምለጥ.
 
-ይህ ከሁለት በላይ በአንድ ጊዜ የሚሄዱ ረጅም
-SSE `/v1/responses` ለማስተናገድ የሚደገፈው **ባለአንድ-ሂደት** አሰራር ነው፦ ዋናውን + healthy-headroomን heap
-እና የሂደቱ-አቀፍ inflight-byte በጀት (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110) እስከሚፈቅዱት መጠን ብቻ ከፍ ያድርጉ። በአስር የሚቆጠሩ ረጅም SSE clients (40–50) ያንን የማህደረ ትውስታ-በጀት
-ጥያቄ የሚመለከት ነው፣ ጠንካራ የ“ከፍተኛው 2” የምርት ገደብ አይደለም። ጫና ያለበት heap አሁንም
-#7849 እንዳይመለስ እንደገና ሊሞከር በሚችል `503` ጥያቄዎችን ይቀንሳል።
+የሚደገፈው ይህ ነው።** አንድ-ሂደት** ከሁለት በላይ በተመሳሳይ ረጅም SSE `/v1/responses` አዘገጃጀት: ዋና + ጤናማ-ዋና ክፍል ለማሳደግ ክምር እና ሂደት-ሰፊ የበረራ-ባይት በጀት (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) እስከሚፈቅደው ድረስ ብቻ። በአስር የረጅም SSE ደንበኞች (40-50) ያ የማህደረ ትውስታ-በጀት ጥያቄ እንጂ የጠንካራ “ከፍተኛ 2” የምርት ገደብ አይደለም። የግፊት ክምር አሁንም እንደገና ሊሞከር በሚችል `503` ስለሚፈስ #7849 ተመልሶ አይመጣም።
 
-**heapsን ለማባዛት**፣ N ነጻ `DATA_DIR`s (#11024) ያሂዱ። በአንድ SQLite ፋይል ላይ
-`replicas > 1`ን በፍጹም አያሂዱ (#10350)። ይህ ክፍል የDATA_DIR scale-out አሰራርን እንደገና የሚከፍት አይደለም።
+ለ** ክምርን ማባዛት** ፣ N ገለልተኛ `DATA_DIR` s (#11024) አሂድ። በአንድ SQLite ፋይል (#10350) ላይ በጭራሽ `replicas > 1` አታድርጉ። ይህ ክፍል የ DATA_DIR ስኬል-ውጭ የምግብ አሰራር ዳግም የተከፈተ አይደለም።

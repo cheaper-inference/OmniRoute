@@ -4,7 +4,7 @@
 
 ---
 
-> **Nguồn của sự thật:** không gian làm việc `electron/`** Cập nhật lần cuối:** 28-06-2028 — v3.8.40
+> **Nguồn của sự thật:** không gian làm việc `electron/`
 
 OmniRoute cung cấp một ứng dụng máy tính để bàn đa nền tảng (Windows / macOS / Linux) được xây dựng trên**Electron 41** +** nhà xây dựng điện tử 26.10** . Ứng dụng dành cho máy tính để bàn tạo ra máy chủ độc lập Next.js dưới dạng một tiến trình con, trỏ `BrowserWindow` vào nó và thêm khay hệ thống, trình cập nhật tự động, cầu nối IPC và khởi động bí mật không cấu hình.
 
@@ -146,8 +146,18 @@ spawn(process.execPath, [serverScript], {
 
 - `waitForServer()` thăm dò URL tối đa 30 giây trước khi hiển thị cửa sổ (không có màn hình trống khi khởi động nguội).
 - `stdio: "pipe"` bắt stdout/stderr; các cụm từ sẵn sàng (`Ready` / `listening`) phát ra `server-status: running` trên IPC.
-- `before-quit` đợi tối đa 5 giây để có SIGTERM duyên dáng (WAL checkpoint ) sau đó gửi SIGKILL.
+- `before-quit` đợi tối đa 5 giây để có SIGTERM duyên dáng (WAL checkpoint) sau đó gửi SIGKILL.
 - Bộ chuyển cổng trong khay (`20128`, `3000`, `8080`) dừng và khởi động lại máy chủ, sau đó tải lại BrowserWindow.
+
+### Cổng miễn phí tiếp theo (chọn tham gia)
+
+Theo mặc định, máy chủ nhúng yêu cầu cổng `20128` và dừng ở đó. Với `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (cờ tính năng bắt buộc phải khởi động lại, mặc định tắt), `20128` bận sẽ khiến ứng dụng thử `20129` với `20133`, lần lượt từng cái một và sử dụng cái đầu tiên mà nó có thể liên kết.
+
+- **Nơi lá cờ được đọc.** Quá trình chính Electron là CommonJS và khởi động máy chủ trước khi có bất kỳ cơ sở dữ liệu hoặc bảng điều khiển nào tồn tại, do đó, nó đọc cờ từ môi trường của nó: môi trường quy trình, `<DATA_DIR>/.env` hoặc `<DATA_DIR>/server.env`. Quy trình chính không đọc được cờ ghi đè trên trang tổng quan; đặt biến môi trường và khởi động lại ứng dụng. Ứng dụng đóng gói không có phần phụ thuộc zod, do đó giá trị cờ và sự kiện IPC được xác thực bằng tay trong `electron/lib/localServerStartup.js` (loại nghiêm ngặt, phạm vi cổng, mã giới hạn, mã thông báo phù hợp).
+- **Chỉ có một liên kết được xác nhận mới được tính.** Trình bao bọc máy chủ (`server-ws.mjs`) báo cáo `listening` hoặc lỗi nghe cho shell qua kênh IPC riêng tư, được gắn thẻ bằng mã thông báo cho mỗi lần thử mà shell đi qua môi trường (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Shell chỉ di chuyển đến cổng tiếp theo sau khi có `EADDRINUSE` được báo cáo bởi đứa trẻ đang hoạt động và lối ra của đứa trẻ đó. Một chương trình khác trả lời `200` trên `20128` không bao giờ ủy quyền bất cứ điều gì: cửa sổ URL, khay, `port-changed`, `server-status`, `get-app-info` và `PORT`/`OMNIROUTE_PORT` của máy chủ đều tuân theo cổng mà đứa trẻ đang hoạt động đã xác nhận (và đã vượt qua kiểm tra tình trạng của nó).
+- **Phạm vi.** Chế độ đồ họa cục bộ chỉ có cổng mặc định. Một `PORT` hoặc `OMNIROUTE_PORT` rõ ràng, một `API_PORT`/`DASHBOARD_PORT` phân tách, một máy chủ từ xa, chế độ dev và chế độ không đầu giúp duy trì khởi động một cổng. Khởi động lại và bộ chuyển cổng khay tiếp tục sử dụng cổng đã được xác nhận và không bao giờ tìm kiếm lại. Không có dự phòng cổng ngẫu nhiên.
+- **Khi mọi cổng đều bận** (hoặc liên kết không thành công vì lý do khác, chẳng hạn như `EACCES`), ứng dụng hiển thị hộp lỗi và thoát thay vì mở cửa sổ.
+- **Gói kế thừa.** Một gói có `server-ws.mjs` không báo cáo liên kết của nó (các bản dựng cũ hơn hoặc `server.js` trần) không thể xác nhận một cổng, do đó tìm kiếm vẫn tắt và quá trình khởi động là kế thừa.
 
 ## Bootstrap bí mật không cấu hình
 
@@ -198,7 +208,7 @@ Môi trường quy trình được ghi lại khi ứng dụng khởi động, do
 
 ## Tự động cập nhật
 
-Sử dụng `electron-updater` với nhà cung cấp GitHub (`diegosouzapw/OmniRoute`).
+Sử dụng `electron-updater` với nhà cung cấp GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Các sự kiện được chuyển tiếp tới trình kết xuất thông qua `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (với `percent`), `downloaded`, `error`
@@ -210,6 +220,12 @@ Sử dụng `electron-updater` với nhà cung cấp GitHub (`diegosouzapw/OmniR
 1. `npm run build` → Next.js độc lập trong `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → chuyển lại thành `.next/electron-standalone` và viết lại các đường dẫn tuyệt đối bên trong `server.js` + `required-server-files.json` để gói có thể định vị lại được.
 3. gói `electron-builder` `main.js`, `preload.js`, `node_modules` và `extraResources: { ../.next/electron-standalone → app }`.
+
+### Cài đặt với tập lệnh vòng đời bị vô hiệu hóa
+
+Chạy `npm ci --ignore-scripts` trong `electron/`. Tệp khóa máy tính để bàn không có móc cài đặt được phê duyệt. Quy trình phát hành sử dụng cùng một bản cài đặt gốc không có tập lệnh cho bản dự phòng độc lập được chia sẻ và bản dự phòng cho mỗi người chạy, sau đó cung cấp các tùy chọn nền tảng hydrat hóa trước khi đóng gói.
+
+`prepare:bundle` yêu cầu gói `better-sqlite3` theo giai đoạn và bản dựng sẵn Node-API cho máy chủ. Để đóng gói chéo, hãy đặt `ELECTRON_TARGET_PLATFORM` và `ELECTRON_TARGET_ARCHS` để khớp với mục tiêu của trình cài đặt. Bản phát hành Linux sử dụng `linux` và `x64,arm64` để kiểm tra cả hai bản dựng sẵn glibc.
 
 ### Xây dựng mục tiêu
 
@@ -273,7 +289,7 @@ ký AppImage là tùy chọn — đặt `LINUX_GPG_KEY` nếu ký.
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Các bản phát hành được xuất bản lên GitHub Releases (`diegosouzapw/OmniRoute`), đây cũng là nơi `electron-updater` kiểm tra các phiên bản mới.
+Các bản phát hành được xuất bản lên GitHub Releases (`cheaper-inference/OmniRoute`), đây cũng là nơi `electron-updater` kiểm tra các phiên bản mới.
 
 ## Khắc phục sự cố
 

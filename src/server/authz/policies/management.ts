@@ -5,6 +5,7 @@ import type { AuthOutcome, PolicyContext, RoutePolicy } from "../context";
 import { allow, reject } from "../context";
 import { extractApiKey, isValidApiKey } from "../../../sse/services/auth";
 import { getApiKeyMetadata } from "../../../lib/db/apiKeys";
+import { isStoreEdition } from "../../../lib/env/storeEdition";
 import { hasManageScope } from "../../../lib/api/requireManagementAuth";
 import {
   hasMcpConnectOrManageScope,
@@ -28,6 +29,7 @@ import {
   isLocalOnlyBypassableByManageScope,
   isLocalOnlyPath,
 } from "../routeGuard";
+import { isStoreEditionBlocked } from "../storeEditionGuard";
 
 const MODEL_SYNC_MANAGEMENT_PATH = /^\/api\/providers\/[^/]+\/(sync-models|models)$/;
 
@@ -168,6 +170,14 @@ export const managementPolicy: RoutePolicy = {
         }
       }
       return reject(403, "LOCAL_ONLY", "This endpoint requires localhost access");
+    }
+
+    if (isStoreEdition() && isStoreEditionBlocked(path, ctx.request.method)) {
+      return reject(
+        403,
+        "STORE_EDITION_DISABLED",
+        "This feature is unavailable in the Microsoft Store edition."
+      );
     }
 
     // Inspector ingest (D4): the standalone MITM proxy (server.cjs) posts

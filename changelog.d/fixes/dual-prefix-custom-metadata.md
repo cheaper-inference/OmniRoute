@@ -1,0 +1,1 @@
+- **fix(catalog):** Apply custom model metadata to both existing model ids in the dual-prefix catalog without changing which models are listed.

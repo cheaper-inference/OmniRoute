@@ -5,33 +5,32 @@
 ---
 
 > **Tiesos šaltinis:** `src/lib/skills/` ir `src/app/api/skills/`
-> **Paskutinį kartą atnaujinta:** 2026-06-28 — v3.8.40
 
-OmniRoute suteikia išplečiamą įgūdžių sistemą, leidžiančią kalbos modeliams (ir operatoriams) komponuoti pakartotinai naudojamas galimybes — nuo failų sistemos skaitymo ir HTTP užklausų iki izoliuoto kodo vykdymo bei kruopščiai atrinktų prekyvietės įgūdžių.
+OmniRoute atskleidžia išplečiamą įgūdžių sistemą, leidžiančią kalbos modeliams (ir operatoriams) sudaryti daugkartinio naudojimo galimybes — nuo failų sistemos skaitymo ir HTTP užklausų iki kodo vykdymo smėlio dėžėje ir kuruojamų rinkos įgūdžių.
 
-Įgūdis yra versijuotas, schema apibrėžtas darbo vienetas. OmniRoute gali įtraukti įgūdžius kaip įrankių apibrėžtis į siunčiamas užklausas, perimti iš modelio grįžtančius įrankių iškvietimus, paleisti atitinkamą apdorojimo funkciją ir perduoti rezultatą atgal modeliui, kad pokalbis galėtų tęstis. Modelis niekada nemato realizacijos — tik įrankio sąsają.
+Įgūdis yra versijų, schemoje apibrėžtas darbo vienetas. OmniRoute gali įvesti įgūdžius kaip įrankio apibrėžimus į siunčiamas užklausas, perimti įrankio skambučius, grįžtančius iš modelio, paleisti atitikimo tvarkyklę ir grąžinti rezultatą modeliui, kad pokalbis galėtų tęstis. Modelis niekada nemato įgyvendinimo — tik įrankio sąsajos.
 
 ---
 
-## Agentų įgūdžiai ir Omni įgūdžiai
+## Agento įgūdžiai vs Omni įgūdžiai
 
-OmniRoute turi dvi skirtingas, tačiau viena kitą papildančias įgūdžių sistemas:
+OmniRoute turi dvi skirtingas, bet viena kitą papildančias įgūdžių sistemas:
 
-| Aspektas        | **Omni įgūdžiai** (šis dokumentas)                                        | **Agentų įgūdžiai**                                                                            |
-| :-------------- | :------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------- |
-| Paskirtis       | LLM įrankių įtraukimas + izoliuotas vykdymas                              | SKILL.md katalogas, skirtas išoriniams agentams aptikti ir naudoti                             |
-| Tiesos šaltinis | `src/lib/skills/` + prekyvietė                                            | `src/lib/agentSkills/` + katalogas `skills/`                                                   |
-| Veikimo režimas | Įtraukiami į siunčiamas užklausas, vykdomi per įrankių iškvietimo įvykius | Statinis Markdown katalogas + REST/MCP/A2A aptikimo galiniai taškai                            |
-| Kas naudoja     | Pats OmniRoute (kombinuotas maršrutizavimas, gaunami LLM iškvietimai)     | Išoriniai agentai, MCP klientai, A2A orkestratoriai                                            |
-| Kiekis          | Kintamas (priklauso nuo prekyvietės)                                      | 45 katalogo įrašai (23 API + 21 CLI + 1 konfigūracijos)                                        |
-| Formatas        | `SkillDefinition` su įrankio schema + apdorojimo funkcija                 | `SKILL.md` metaduomenų antraštė + Markdown turinys                                             |
-| Aptikimas       | `/api/skills/*` REST + `omniroute_skills_*` MCP įrankiai                  | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP įrankiai + A2A `list-capabilities` |
+| Matmenys          | **Omni įgūdžiai** (šis dokumentas)                                         | **Agento įgūdžiai**                                                                            |
+| :---------------- | :------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
+| Tikslas           | LLM įrankių injekcija + smėlio dėžės vykdymas                              | SKILL.md katalogas, skirtas išoriniams agentams atrasti ir vartoti                             |
+| Tiesos šaltinis   | `src/lib/skills/` + prekyvietė                                             | `src/lib/agentSkills/` + `skills/` katalogas                                                   |
+| Vykdymo laikas    | Įterpiama į siunčiamas užklausas, vykdoma pagal įrankio iškvietimo įvykius | Statinis žymėjimo katalogas + REST/MCP/A2A atradimo galutiniai taškai                          |
+| Kas juo naudojasi | pats OmniRoute (kombinuotas maršrutas, įeinantys LLM skambučiai)           | Išoriniai agentai, MCP klientai, A2A orkestrantai                                              |
+| Suskaičiuoti      | Kintamasis (priklauso nuo rinkos)                                          | 45 katalogo įrašai (23 API + 21 CLI + 1 config)                                                |
+| Formatas          | `SkillDefinition` su įrankių schema + rankena                              | `SKILL.md` frontmatter + markdown korpusas                                                     |
+| Atradimas         | `/api/skills/*` REST + `omniroute_skills_*` MCP įrankiai                   | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP įrankiai + A2A `list-capabilities` |
 
-**Omni įgūdžiai** yra vykdymo variklis — jie apibrėžia, ką OmniRoute _gali atlikti_, kai LLM iškviečia įrankį.
+**Omni įgūdžiai** yra vykdymo variklis — jie apibrėžia, ką OmniRoute _gali daryti_, kai LLM iškviečia įrankį.
 
-**Agentų įgūdžiai** yra dokumentacijos katalogas — struktūrizuotais SKILL.md failais, kuriuos galima tiesiogiai įtraukti į agentų užklausas, jie išoriniams agentams paaiškina, _kaip naudoti_ OmniRoute REST API ir CLI.
+**Agento įgūdžiai** yra dokumentacijos katalogas — kurį jie paaiškina išoriniams agentams _kaip naudoti_ OmniRouteREST API ir CLI, su struktūriniais SKILL.md failais, kuriuos galima įvesti tiesiai į agento raginimus.
 
-Informacijos apie Agentų įgūdžių katalogą, generatorių, MCP įrankius ir A2A įgūdį rasite [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Agento įgūdžių katalogą, generatorių, MCP įrankius ir A2A įgūdžius rasite [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -203,24 +202,24 @@ Schema apibrėžta dviejose migracijose:
 
 ## REST API
 
-Visi galiniai taškai yra kataloge `src/app/api/skills/`. Valdymo galiniams taškams (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) būtinas **valdymo autentifikavimas** naudojant `requireManagementAuth()`. Prekyvietės ir diegimo srautai naudoja paprastesnį `isAuthenticated()` (seansą arba API raktą).
+Visi galutiniai taškai veikia pagal `src/app/api/skills/`. Valdymo galiniai taškai (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) reikalauja** valdymo pažymėjimas** per `requireManagementAuth()`. marketplace/install srautuose naudojamas lengvesnis `isAuthenticated()` (seanso arba API klavišas).
 
-| Galinis taškas | Metodas | Paskirtis |
+| Galutinis taškas | Metodas | Tikslas |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Pateikti registruotų įgūdžių sąrašą. Palaiko `?q=`, `?mode=on            | off | auto`, `?source=skillsmp | skillssh | local`, puslapiavimą |
-| `/api/skills/[id]` | PUT | Atnaujinti `enabled` arba `mode` |
-| `/api/skills/[id]` | DELETE | Išregistruoti pagal ID |
-| `/api/skills/install` | POST | Įdiegti pasirinktinį įgūdį (apdorojimo kodą ir schemą) |
-| `/api/skills/marketplace` | GET | Ieškoti SkillsMP kataloge (kai `q` tuščias, grąžinamos populiarios numatytosios parinktys) |
-| `/api/skills/marketplace/install` | POST | Įdiegti SkillsMP įgūdį (aktyvus teikėjas turi būti `skillsmp`) |
-| `/api/skills/skillssh` | GET | Ieškoti skills.sh kataloge (`?q=&limit=`, ne daugiau kaip 100) |
-| `/api/skills/skillssh/install` | POST | Įdiegti skills.sh įgūdį (aktyvus teikėjas turi būti `skillssh`) |
-| `/api/skills/executions` | GET | Puslapiuojama vykdymo istorija (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Vienkartinai vykdyti registruotą įgūdį |
+| `/api/skills` | GET | Išvardykite registruotus įgūdžius. Palaiko `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, puslapių puslapius |
+| `/api/skills/[id]` | PUT | Atnaujinkite `enabled` arba `mode` |
+| `/api/skills/[id]` | DELETE | Išregistruoti pagal id |
+| `/api/skills/install` | POST | Įdiekite tinkintus įgūdžius (tvarkytojo kodo + schemą) |
+| `/api/skills/marketplace` | GET | Ieškoti SkillsMP kataloge (pateikia populiarius numatytuosius nustatymus, kai `q` tuščias) |
+| `/api/skills/marketplace/install` | POST | Įdiekite SkillsMP įgūdžius (reikia aktyvaus teikėjo = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Ieškoti skills.sh kataloge (`?q=&limit=`, 100) |
+| `/api/skills/skillssh/install` | POST | Įdiekite skills.sh įgūdžius (reikia aktyvaus teikėjo = `skillssh`) |
+| `/api/skills/executions` | GET | Puslapių vykdymo istorija (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Vykdykite registruotą įgūdžių ad-hoc |
 
-Galinis taškas `POST /api/skills/executions` grąžina HTTP `503` su `{ error: "Skills execution is disabled..." }`, kai `settings.skillsEnabled === false` (`executor.ts:42-45`). Operatoriai gali perjungti pagrindinį jungiklį skiltyje **Nustatymai → DI**.
+`POST /api/skills/executions` galutinis taškas grąžina HTTP `503` su `{ error: "Skills execution is disabled..." }`, kai `settings.skillsEnabled === false` (`executor.ts:42-45`). Operatoriai gali išjungti pagrindinį jungiklį** Nustatymai → AI** .
 
-### Pavyzdys: pasirinktinio įgūdžio diegimas
+### Pavyzdys: įdiekite pasirinktinius įgūdžius
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -229,7 +228,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   -d '{
     "name": "reverse-text",
     "version": "1.0.0",
-    "description": "Apverčia eilutę",
+    "description": "Reverses a string",
     "schema": {
       "input":  { "type": "object", "properties": { "text": { "type": "string" } }, "required": ["text"] },
       "output": { "type": "object", "properties": { "reversed": { "type": "string" } } }
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Eilutė `handlerCode` yra **apdorojimo funkcijos pavadinimo paieška**, o ne vykdomasis kodas. Vykdytojas ją susieja naudodamas `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Diegiant iš prekyvietės, SKILL.md tekstas šiame lauke saugomas kaip dokumentacija, o vykdymas nukreipiamas per modelio sugeneruotus įrankių iškvietimus. Savavališkai naudotojo pateiktas pradinis kodas nėra vykdomas naudojant `eval`.
+`handlerCode` eilutė yra a** tvarkytojo vardo paieška** — nevykdomas kodas. Vykdytojas susieja jį per `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Prekyvietės diegimai išsaugo SKILL.md tekstą šiame lauke kaip dokumentaciją ir maršruto vykdymą naudojant modelio sugeneruotų įrankių iškvietimus. Savavališkas vartotojo pateiktas šaltinis nėra vertinamas.
 
 ---
 

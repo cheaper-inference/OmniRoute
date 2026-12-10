@@ -1,4 +1,5 @@
 import { OPENAI_SERVICE_TIERS, SERVICE_TIER_PROVIDERS } from "../../config/serviceTier.ts";
+import { ADAPTIVE_EFFORT, isAdaptiveEffort } from "../../services/adaptiveEffort.ts";
 import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
 import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
@@ -6,7 +7,12 @@ import {
   isClaudeServerWebSearchTool,
   isSoleClaudeServerWebSearchTool,
 } from "../helpers/claudeServerWebSearch.ts";
+import {
+  isOpenAIStrictCompatibleSchema,
+  readClaudeOutputSchema,
+} from "../helpers/claudeOutputFormat.ts";
 import { chatStrictFrom } from "../helpers/toolStrict.ts";
+import { createToolHistoryError } from "../helpers/toolArguments.ts";
 
 type JsonRecord = Record<string, unknown>;
 const TOOL_CHOICE_ANY = ["a", "n", "y"].join("");
@@ -43,6 +49,16 @@ function normalizeOpenAIReasoningEffort(effort: unknown): string | undefined {
   if (typeof effort !== "string") return undefined;
   const normalized = effort.trim().toLowerCase();
   return normalized || undefined;
+}
+
+function hasAutomaticEffortForOpenAITarget(body: JsonRecord, credentials: unknown): boolean {
+  const target =
+    credentials && typeof credentials === "object"
+      ? (credentials as JsonRecord)._targetFormat
+      : null;
+  if (target !== FORMATS.OPENAI && target !== FORMATS.OPENAI_RESPONSES) return false;
+  const thinking = body.thinking as JsonRecord | null | undefined;
+  return thinking?.type === "adaptive" || isAdaptiveEffort(body.reasoning_effort);
 }
 
 // The turn's effort is the last role=system directive that carries one (Claude Code
@@ -194,6 +210,18 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
     result.stop = body.stop_sequences;
   }
 
+  const outputSchema = readClaudeOutputSchema(body);
+  if (outputSchema) {
+    result.response_format = {
+      type: "json_schema",
+      json_schema: {
+        name: "structured_output",
+        schema: outputSchema,
+        strict: isOpenAIStrictCompatibleSchema(outputSchema),
+      },
+    };
+  }
+
   // System message
   if (body.system) {
     // When preserving cache_control for a caching-capable provider, and the client
@@ -319,6 +347,16 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
     result.messages.push({ role: "user", content: "(continue)" });
   }
 
+  // Nothing is left to send: the client sent no message, or translateRequest dropped them all
+  // (for example one lone tool_result whose tool_use is not in the request). An empty `messages`
+  // array only fails upstream, so refuse it here.
+  if (result.messages.length === 0 && Array.isArray(body.messages)) {
+    throw createToolHistoryError(
+      "No message of the request can be sent upstream: a tool_result needs the tool_use that it answers",
+      "invalid_request_error"
+    );
+  }
+
   const nativeWebSearchTarget = nativeWebSearchTargetFormat(credentials);
   const useResponsesWebSearch = nativeWebSearchTarget === FORMATS.OPENAI_RESPONSES;
   // Gemini/Antigravity grounding is enabled only when the Claude server tool is the
@@ -411,6 +449,8 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
     normalizeOpenAIReasoningEffort(body.reasoning_effort) === "none"
   ) {
     result.reasoning_effort = "none";
+  } else if (hasAutomaticEffortForOpenAITarget(body, credentials)) {
+    result.reasoning_effort = ADAPTIVE_EFFORT;
   }
 
   // Keep a client-sent tier across the pivot: billing reads it from the source body,
@@ -597,6 +637,11 @@ function convertClaudeMessage(
       : msg.role === "system"
         ? "system"
         : "assistant";
+
+  // A content that is one bare block object (not an array) is that one block, as in openai-to-claude.
+  if (msg.content && typeof msg.content === "object" && !Array.isArray(msg.content)) {
+    msg = { ...msg, content: [msg.content] };
+  }
 
   // Simple string content
   if (typeof msg.content === "string") {

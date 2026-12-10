@@ -28,6 +28,8 @@ import { useLegendVisibility } from "./useLegendVisibility";
 import { SortableProviderRow, ProviderSortContext } from "./ProviderRowSort";
 import { CAPSULE_CLASS, capsuleStyle, CapsuleWater } from "./HealthCapsule";
 import { HealthBanner, HealthLegend, HealthCounts } from "./HealthOverviewChrome";
+import ProviderQuotaTotals from "./ProviderQuotaTotals";
+import { providerQuotaTotalsByProvider, type ProviderQuotaTotal } from "./providerQuotaTotal";
 
 /** The hover-card value of a capsule: its connection and, inside a pool, the pool. */
 function capsuleValue(connectionId: string, pool?: string) {
@@ -37,6 +39,12 @@ function parseCapsuleValue(value: string): { id: string; pool?: string } {
   const [id, pool] = JSON.parse(value) as [string, string | null];
   return { id, pool: pool ?? undefined };
 }
+
+type OverviewProviderGroup = {
+  provider: string;
+  accounts: HealthAccount[];
+  totals: ProviderQuotaTotal[];
+};
 
 function OverviewCapsules({
   list,
@@ -78,7 +86,7 @@ function OverviewCapsules({
             // One card for every capsule: pointer rest or keyboard focus opens it (kit hook).
             {...card.getTriggerProps(capsuleValue(account.connection.id, account.poolId))}
             onClick={() => setSelected(expanded ? null : account.connection.id)}
-            className={`${CAPSULE_CLASS} cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:brightness-110 ${visualKind === "empty" ? "border border-dashed border-text-muted" : ""}`}
+            className={`${CAPSULE_CLASS} cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus hover:brightness-110 ${visualKind === "empty" ? "border border-dashed border-text-muted" : ""}`}
             style={capsuleStyle(visualKind)}
           >
             <CapsuleWater kind={visualKind} fill={account.fill} partial={account.partial} />
@@ -168,7 +176,7 @@ function OverviewGroup({
   all,
   setSelected,
 }: {
-  group: { provider: string; accounts: HealthAccount[] };
+  group: OverviewProviderGroup;
   now: number;
   selected: string | null;
   card: SharedHoverCardState;
@@ -215,6 +223,7 @@ function OverviewGroup({
         />
       }
     >
+      <ProviderQuotaTotals totals={group.totals} />
       <OverviewGroupContent
         accounts={group.accounts}
         ids={ids}
@@ -302,7 +311,7 @@ function OverviewGroups({
   all,
   setSelected,
 }: {
-  groups: Array<{ provider: string; accounts: HealthAccount[] }>;
+  groups: OverviewProviderGroup[];
   order: string[];
   providerLabels: Record<string, string>;
   reorder: (visible: string[]) => void;
@@ -401,7 +410,8 @@ function useOverviewProjection(
   accounts: Record<string, HealthAccount> | undefined,
   now: number,
   selected: string | null,
-  setSelected: (id: string | null) => void
+  setSelected: (id: string | null) => void,
+  quotaVisibility?: Record<string, { hidden?: string[] }>
 ) {
   const rows = useMemo(
     () =>
@@ -411,6 +421,10 @@ function useOverviewProjection(
           buildHealthAccount(connection, quotaData[connection.id], {}, now)
       ),
     [connections, accounts, quotaData, now]
+  );
+  const totalsByProvider = useMemo(
+    () => providerQuotaTotalsByProvider(connections, quotaData, quotaVisibility),
+    [connections, quotaData, quotaVisibility]
   );
   const {
     order: completeOrder,
@@ -428,6 +442,7 @@ function useOverviewProjection(
   const groups = order.map((provider) => ({
     provider,
     accounts: rows.filter((account) => account.connection.provider === provider),
+    totals: totalsByProvider.get(provider) ?? [],
   }));
   const display = rows.map((account) => displayAccount(account, now));
   const selectedAccount = rows.find((account) => account.connection.id === selected);
@@ -455,7 +470,7 @@ type OverviewContentProps = {
   t: (key: string, values?: Record<string, unknown>) => string;
   relative: (value?: string | null) => string;
   oldest: (key: "runtimeObservedAt" | "quotaObservedAt") => string | undefined;
-  groups: Array<{ provider: string; accounts: HealthAccount[] }>;
+  groups: OverviewProviderGroup[];
   order: string[];
   providerLabels: Record<string, string>;
   reorder: (visible: string[]) => void;
@@ -569,6 +584,7 @@ export default function QuotaHealthOverview({
   accounts,
   providerLabels,
   emailsVisible,
+  quotaVisibility,
   summaryFailed = false,
   renderCard,
 }: Props) {
@@ -585,7 +601,8 @@ export default function QuotaHealthOverview({
     accounts,
     now,
     selected,
-    setSelected
+    setSelected,
+    quotaVisibility
   );
   const { order, custom, reset, reorder, groups, display, selectedAccount } = projection;
   const label = (c: HealthConnection) =>

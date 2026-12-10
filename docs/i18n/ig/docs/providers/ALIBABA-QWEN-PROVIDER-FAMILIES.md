@@ -4,8 +4,7 @@
 
 ---
 
-Akwụkwọ a na-edekọ mkpebi mmejuputa maka
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). A na-anọchi anya ngwaahịa ọha dịka ezinụlọ ndị na-eweta ọrụ anọ. Mpaghara bụ data njikọ, ọ bụghị ngwaahịa dị iche.
+Akwụkwọ a dekọtara mkpebi mmejuputa iwu maka [Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). A na-anọchi anya ngwaahịa ọha dị ka ezinụlọ anọ na-eweta. Mpaghara bụ data njikọ, ọ bụghị ngwaahịa dị iche.
 
 ## Mkpebi
 
@@ -25,17 +24,16 @@ na DashScope ugbu a, mana ha ka bụ njirimara ndị na-eweta ọrụ dị iche 
 akaụntụ site na oghere ngwaahịa dị iche iche. Ngwaahịa Alibaba na Qwen Cloud Token Plan na-eji
 ezinụlọ endpoint dị iche iche, ya mere ngwaahịa anọ ahụ niile ka nwere provider ID dị iche iche.
 
-## Matriks endpoint
+## Matrix njedebe
 
-| Ezinụlọ onye na-eweta ọrụ | `global-sg`                                                              | `china-beijing`                                                      | Ọdịdị wire |
-| ------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------- |
-| `alibaba`                 | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
-| `bailian-coding-plan`     | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic  |
-| `qwen-cloud`              | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
-| `qwen-cloud-token-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI     |
+| Ezinụlọ na-enye onyinye | `global-sg`                                                              | `china-beijing`                                                      | Usoro waya |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic  |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI     |
 
-API key na endpoint ga-abụrịrị nke otu ngwaahịa na mpaghara. Ịhọrọ mpaghara na-agbanwe
-endpoint atọrọla nke nyocha nkwado na arịrịọ nkịtị na-eji.
+Igodo API na njedebe ga-abụrịrị nke otu ngwaahịa na mpaghara. Ịhọrọ mpaghara na-agbanwe ntụpọ njedebe atọrọ site na nkwado yana arịrịọ nkịtị.
 
 ## Nkwekọrịta njikọ
 

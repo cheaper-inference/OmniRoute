@@ -4,10 +4,10 @@
 
 ---
 
-פעולה של הבעלים. יש להחיל דרך הגדרות ← ענפים ← הוספת כלל, או:
+פעולת הבעלים. החל דרך הגדרות → Branches → הוסף כלל, או:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-מעלה את ציון Branch-Protection של Scorecard מ־0. ההגדרה `enforce_admins:false` משאירה את תהליך המיזוג קדימה הקיים שמיש; יש להחמיר ל־`true` לאחר שהתהליך יתייצב.
+מעלה את ההגנה על ענף כרטיס ניקוד מ-0. `enforce_admins:false` שומר על זרימת המיזוג הקיימת קדימה; להדק ל- `true` ברגע שהוא יציב.

@@ -318,6 +318,21 @@ export function mergeComboCapabilities(
 }
 
 /**
+ * Combo members with no synced modality row inherit the canonical list when it
+ * already names PDF. Otherwise a known vision verdict still means text + image.
+ */
+export function fallbackCatalogInputModalities(
+  syncedInput: readonly string[],
+  canonicalInput: readonly string[],
+  knownVision: boolean | undefined
+): string[] | undefined {
+  if (syncedInput.length > 0) return [...syncedInput];
+  if (canonicalInput.includes("pdf")) return [...canonicalInput];
+  if (knownVision === true) return ["text", "image"];
+  return undefined;
+}
+
+/**
  * #12798: a combo can advertise `capabilities.vision: true` while emitting no
  * `input_modalities` / `output_modalities`. The merged vision verdict flows
  * from the targets canonical capabilities - which honour the #9195 operator

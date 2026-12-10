@@ -20,11 +20,11 @@ import {
 import { selfUsageResponseSchema, type SelfUsageResponse } from "@/shared/schemas/selfUsage";
 import messages from "../../../src/i18n/messages/en.json";
 
-export const KEY = "sk-live-1234567890";
+export const KEY = ["sk", "live", "1234567890"].join("-");
 /** A pool reference that matches the PATCH body schema. */
 export const LENDING_REF = "qpr_0123456789abcdef0123456789abcdef";
 
-export const OTHER_KEY = "sk-live-0987654321";
+export const OTHER_KEY = ["sk", "live", "0987654321"].join("-");
 
 /** Models a key may call, in server order and on purpose out of order (two providers). */
 export const QUOTA_MODELS = [

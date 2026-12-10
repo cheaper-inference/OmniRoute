@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { BaseExecutor, type ExecuteInput } from "./base.ts";
 import { prepareToolMessages, buildToolAwareResult } from "../translator/webTools.ts";
+import { buildToolModeResponse } from "./chatgptWebTools.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
+import { parseInnerAiCredential } from "../utils/innerAiCredential.ts";
 
 const INNER_AI_CHAT_URL = "https://chatapi.innerai.com/chat";
 const INNER_AI_PROFILE_URL = "https://platformapi.innerai.com/api/v1/users/profile";
@@ -86,31 +88,6 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
   } catch {
     return null;
   }
-}
-
-/** Parse the credential string.
- *
- * Accepted formats:
- *   "eyJhbG..." — token only (no email, chat will try without USER-EMAIL)
- *   "eyJhbG... user@example.com" — token + email (recommended)
- *   "token=eyJhbG... user@example.com" — same with token= prefix
- */
-function parseCredential(rawApiKey: string): { token: string; credEmail: string } {
-  const trimmed = rawApiKey.trim();
-  // Strip "token=<value>" prefix if present
-  const eqIdx = trimmed.indexOf("=");
-  const stripped =
-    eqIdx > 0 && !trimmed.startsWith("eyJ") ? trimmed.slice(eqIdx + 1).trim() : trimmed;
-
-  // Split by the LAST space; if the last part looks like an email it's the credential email
-  const lastSpace = stripped.lastIndexOf(" ");
-  if (lastSpace > 0) {
-    const possibleEmail = stripped.slice(lastSpace + 1).trim();
-    if (possibleEmail.includes("@")) {
-      return { token: stripped.slice(0, lastSpace).trim(), credEmail: possibleEmail };
-    }
-  }
-  return { token: stripped, credEmail: "" };
 }
 
 function makeErrorResult(status: number, message: string, body: unknown) {
@@ -288,7 +265,7 @@ async function resolveModels(
     if (cats && cats.length > 0) {
       return cats.some((c) => String(c.unique_identifier ?? c.name ?? "").toLowerCase() === "text");
     }
-    return !nonTextPattern.test(m.llm_model);
+    return !nonTextPattern.test(m.llm_model ?? "");
   });
 
   lruSet(modelsCache, key, { models, expiresAt: Date.now() + MODELS_CACHE_TTL_MS });
@@ -310,13 +287,23 @@ async function resolveModels(
  * (typically gpt-4o) — so users saw "only gpt-4o responds" instead of a clear
  * error. (escalated bug)
  */
+function hasUsableModelName(model: InnerAiModel): boolean {
+  return typeof model.llm_model === "string" && model.llm_model.trim().length > 0;
+}
+
+/** A non-empty catalog whose entries cannot be matched to a model id. */
+function catalogLacksNamedModel(models: InnerAiModel[]): boolean {
+  return models.length > 0 && !models.some(hasUsableModelName);
+}
+
 export function findModel(models: InnerAiModel[], requestedId: string): InnerAiModel | null {
   if (models.length === 0) return null;
   const lower = requestedId.toLowerCase();
+  const named = models.filter((m) => typeof m.llm_model === "string");
   return (
-    models.find((m) => m.llm_model === requestedId) ??
-    models.find((m) => m.llm_model.toLowerCase() === lower) ??
-    models.find((m) => m.llm_model.toLowerCase().includes(lower)) ??
+    named.find((m) => m.llm_model === requestedId) ??
+    named.find((m) => m.llm_model.toLowerCase() === lower) ??
+    named.find((m) => m.llm_model.toLowerCase().includes(lower)) ??
     null
   );
 }
@@ -560,7 +547,7 @@ export class InnerAiExecutor extends BaseExecutor {
         body
       );
     }
-    const { token, credEmail } = parseCredential(rawToken);
+    const { token, credEmail } = parseInnerAiCredential(rawToken);
 
     // Resolve email + deviceId (decoded from JWT + profile API)
     let creds: CredentialCache;
@@ -599,7 +586,14 @@ export class InnerAiExecutor extends BaseExecutor {
       );
     }
 
-    const modelEntry: InnerAiModel = findModel(models, requestedModel) ?? {
+    const matchedModel = findModel(models, requestedModel);
+    // An unmatched name on a catalog that has names is still forwarded, so the
+    // upstream can reject that exact model. A catalog with no names at all has
+    // no id to send; omitting ai_model.id is the "invalid model id" failure.
+    if (!matchedModel && catalogLacksNamedModel(models)) {
+      return makeErrorResult(502, "Inner.ai catalog did not include a usable model id", body);
+    }
+    const modelEntry: InnerAiModel = matchedModel ?? {
       id: "",
       llm_model: requestedModel,
     };
@@ -675,7 +669,8 @@ export class InnerAiExecutor extends BaseExecutor {
 
     const resolvedModel = modelEntry?.llm_model ?? requestedModel;
 
-    if (wantStream !== false) {
+    // Tool mode buffers the whole answer: a <tool> block can only be parsed once it is complete.
+    if (wantStream !== false && !hasTools) {
       return {
         response: new Response(transformInnerAiSSE(upstream.body, resolvedModel), {
           headers: {
@@ -704,6 +699,24 @@ export class InnerAiExecutor extends BaseExecutor {
       throw err;
     }
     const completionId = `chatcmpl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+    if (hasTools && wantStream !== false) {
+      const buffered = new Response(
+        JSON.stringify({ choices: [{ index: 0, message: { role: "assistant", content } }] }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+      return {
+        response: await buildToolModeResponse(buffered, requestedTools, true, {
+          cid: completionId,
+          created: Math.floor(Date.now() / 1000),
+          model: resolvedModel,
+          idSeed: "inner",
+        }),
+        url: INNER_AI_CHAT_URL,
+        headers: reqHeaders,
+        transformedBody: innerAiBody,
+      };
+    }
 
     if (hasTools) {
       const {

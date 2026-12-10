@@ -202,6 +202,83 @@ test("POST writes the OmniRoute provider into models.json", async () => {
   assert.deepEqual(provider.models, [{ id: "auto/best-coding", name: "auto/best-coding" }]);
 });
 
+const PI_APPLY_BODY = {
+  baseUrl: "http://127.0.0.1:20128",
+  apiKey: "sk_omniroute",
+  model: "auto/best-coding",
+};
+
+test("POST never picks a dashboard key on its own when auth is required", async (t) => {
+  const dir = await tempAgentDir();
+  process.env.API_PORT = "20128";
+  process.env.REQUIRE_API_KEY = "true";
+  process.env.API_KEY_SECRET = "pi-route-key-resolution-test";
+  const { createApiKey, deleteApiKey } = await import("../../src/lib/db/apiKeys.ts");
+  const active = await createApiKey("Active Pi key", "test-machine");
+  t.after(async () => {
+    await deleteApiKey(active.id);
+  });
+
+  const { POST } = await importRoute("apply-dashboard-key");
+  const response = await POST(jsonRequest("POST", PI_APPLY_BODY));
+
+  assert.equal(response.status, 400);
+  await assert.rejects(readFile(path.join(dir, "models.json"), "utf-8"));
+});
+
+test("POST without a selection keeps the key already configured for the Pi endpoint", async () => {
+  const dir = await tempAgentDir();
+  process.env.REQUIRE_API_KEY = "true";
+  const modelsPath = path.join(dir, "models.json");
+  await writeFile(
+    modelsPath,
+    JSON.stringify({
+      providers: {
+        omniroute: { baseUrl: `${PI_APPLY_BODY.baseUrl}/v1`, apiKey: "${PI_GATEWAY_KEY}" },
+      },
+    })
+  );
+  const { POST } = await importRoute("apply-saved-key");
+
+  const response = await POST(jsonRequest("POST", PI_APPLY_BODY));
+
+  assert.equal(response.status, 200);
+  const config = JSON.parse(await readFile(modelsPath, "utf-8"));
+  assert.equal(config.providers.omniroute.apiKey, "${PI_GATEWAY_KEY}");
+  assert.equal(config.providers.omniroute.models[0].id, PI_APPLY_BODY.model);
+});
+
+test("POST without a usable key refuses to overwrite models.json when auth is required", async () => {
+  const dir = await tempAgentDir();
+  process.env.REQUIRE_API_KEY = "true";
+  const modelsPath = path.join(dir, "models.json");
+  const original = JSON.stringify({
+    providers: {
+      omniroute: { baseUrl: `${PI_APPLY_BODY.baseUrl}/v1`, apiKey: PI_APPLY_BODY.apiKey },
+    },
+  });
+  await writeFile(modelsPath, original);
+  const { POST } = await importRoute("apply-key-required");
+
+  const response = await POST(jsonRequest("POST", PI_APPLY_BODY));
+
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error.message, /select an API key/i);
+  assert.equal(await readFile(modelsPath, "utf-8"), original);
+});
+
+test("POST without a key keeps the model available in Pi when auth is optional", async () => {
+  const dir = await tempAgentDir();
+  process.env.REQUIRE_API_KEY = "false";
+  const { POST } = await importRoute("apply-without-auth");
+
+  const response = await POST(jsonRequest("POST", PI_APPLY_BODY));
+
+  assert.equal(response.status, 200);
+  const config = JSON.parse(await readFile(path.join(dir, "models.json"), "utf-8"));
+  assert.equal(config.providers.omniroute.apiKey, "omniroute-no-auth");
+});
+
 test("POST preserves providers the user configured by hand", async () => {
   const dir = await tempAgentDir();
   await writeFile(

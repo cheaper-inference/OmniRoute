@@ -43,10 +43,21 @@ function isString(v: unknown): v is string {
   return typeof v === "string";
 }
 
+function contentParts(content: unknown): Array<{ type?: unknown }> {
+  return Array.isArray(content) ? (content as Array<{ type?: unknown }>) : [];
+}
+
+// An Anthropic-format client sends tool results as a `user` message that holds only
+// `tool_result` parts. It belongs to the running turn, so it is not a turn boundary.
+function isToolResultCarrier(msg: ChatMessageLike | undefined): boolean {
+  const parts = contentParts(msg?.content);
+  return msg?.role === "user" && parts.length > 0 && parts.every((p) => p?.type === "tool_result");
+}
+
 function lastUserMessageIndex(messages: ChatMessageLike[]): number {
   let last = -1;
   for (let i = 0; i < messages.length; i++) {
-    if (messages[i]?.role === "user") last = i;
+    if (messages[i]?.role === "user" && !isToolResultCarrier(messages[i])) last = i;
   }
   return last;
 }
@@ -64,10 +75,12 @@ function messageTextChars(content: unknown): number {
   return 0;
 }
 
-function countRole(messages: ChatMessageLike[], role: string, from: number, to: number): number {
+// Tool results before the turn boundary: OpenAI `tool` messages and Anthropic `tool_result` parts.
+function countToolResults(messages: ChatMessageLike[], to: number): number {
   let n = 0;
-  for (let i = from; i < to; i++) {
-    if (messages[i]?.role === role) n++;
+  for (let i = 0; i < to; i++) {
+    if (messages[i]?.role === "tool") n++;
+    else n += contentParts(messages[i]?.content).filter((p) => p?.type === "tool_result").length;
   }
   return n;
 }
@@ -88,7 +101,7 @@ export function resolveAdaptiveEffort(messages: ChatMessageLike[] | undefined | 
   const upToTurn = boundary >= 0 ? msgs.slice(0, boundary + 1) : msgs;
   const userChars = boundary >= 0 ? messageTextChars(msgs[boundary].content) : 0;
   const estCtxTokens = estimateMessageTokens(upToTurn as Array<{ content?: unknown }>);
-  const toolResults = boundary >= 0 ? countRole(msgs, "tool", 0, boundary) : 0;
+  const toolResults = boundary >= 0 ? countToolResults(msgs, boundary) : 0;
   const turnDepth = boundary >= 0 ? toolLoopDepthAfter(msgs, boundary) + 1 : 1;
 
   const trivial =

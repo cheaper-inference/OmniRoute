@@ -4,19 +4,17 @@
 
 ---
 
-> **Tushen ingantacciyar gaskiya:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Sabuntawa ta ƙarshe:** 2026-06-28 — v3.8.40
+> **Tushen gaskiya:** `src/lib/evals/`, `src/lib/db/evals.ts`, za, `src/app/api/evals/`
 
-OmniRoute ya ƙunshi tsarin kimantawa na gama-gari wanda za ka iya amfani da shi don auna ingancin saitunan routing, providers/models guda ɗaya, ko tarin gwaje-gwajen "golden set" da aka haɗa.
-Yi amfani da shi don tabbatar da sauye-sauyen routing, tantance sabbin providers, da hana fitar da sabbin sigogi har sai sun cika sharuɗɗa kafin a tura su zuwa zirga-zirgar production.
+OmniRoute tana jigilar tsarin ƙima na gama-gari wanda zaku iya amfani da shi don daidaita ma'aunin tukwici, providers/models guda ɗaya, ko haɗaɗɗen "saitin zinare". Yi amfani da shi don tabbatar da sauye-sauyen hanya, tabbatar da sabbin masu samarwa, da fitowar ƙofa kafin inganta su zuwa zirga-zirgar ababen hawa.
 
-An aiwatar da tsarin kamar haka:
+Ana aiwatar da tsarin kamar:
 
-- Pure runner (`src/lib/evals/evalRunner.ts`) wanda ke rajistar built-in suites a cikin memory, yana tantance outputs bisa expected criteria, sannan yana tara scorecards.
-- Persistence layer (`src/lib/db/evals.ts`) don custom suites da masu amfani suka ayyana da kuma tarihin runs a cikin SQLite.
-- Orchestration layer (`src/lib/evals/runtime.ts`) wanda ke aiwatar da kowace case ta hanyar aika ainihin kiraye-kiraye zuwa `POST /v1/chat/completions`, yana ɗaukar latency da outputs, sannan yana adana run ɗin.
-- REST endpoints a ƙarƙashin `/api/evals/*` (management-auth kawai).
-- Fuskar dashboard a `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Mai gudu mai tsafta (`src/lib/evals/evalRunner.ts`) wanda ke yin rijistar ginannen suites a cikin ƙwaƙwalwar ajiya, yana kimanta abubuwan da aka samu daidai da ka'idojin da ake tsammani, kuma yana tara katunan ƙira.
+- Matsakaicin tsayin daka (`src/lib/db/evals.ts`) don al'ada (ma'anar mai amfani) suites da ayyukan tarihi a cikin SQLite.
+- Ƙaƙwalwar ƙungiyar kaɗe-kaɗe (`src/lib/evals/runtime.ts`) wanda ke aiwatar da kowane harka ta hanyar aika kira na gaske zuwa `POST /v1/chat/completions`, yana ɗaukar latency da fitarwa, kuma ya ci gaba da gudu.
+- REST ƙarshen maki a ƙarƙashin `/api/evals/*` (gwamnati-auth kawai).
+- Wurin dashboard a `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Muhimman Ma'anoni
 

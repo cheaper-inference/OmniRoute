@@ -11,7 +11,7 @@
  * bind by default, #12568) and intentionally still follows the operator's own
  * `.env` (own `REQUIRE_API_KEY` choice) — this test does NOT touch that file.
  *
- * The npm/CLI local-dev default in `src/shared/constants/featureFlagDefinitions.ts`
+ * The npm/CLI local-dev default in `src/shared/constants/featureFlags/REQUIRE_API_KEY.ts`
  * (`REQUIRE_API_KEY` defaultValue `"false"`) is explicitly OUT of scope and must
  * stay unchanged — see AGENTS.md Hard Rule #20 precedent and the owner decision
  * on #13679 PR E.
@@ -50,7 +50,7 @@ test("fly.toml ships REQUIRE_API_KEY=true in [env] for the always-public Fly pat
 });
 
 test("the npm/CLI local-first REQUIRE_API_KEY default is untouched (#13679 PR E constraint)", () => {
-  const definitions = read("src/shared/constants/featureFlagDefinitions.ts");
+  const definitions = read("src/shared/constants/featureFlags/REQUIRE_API_KEY.ts");
   assert.match(
     definitions,
     /key:\s*"REQUIRE_API_KEY"[\s\S]{0,200}?defaultValue:\s*"false"/,

@@ -4,9 +4,7 @@
 
 ---
 
-Dokumen ini merekodkan keputusan pelaksanaan untuk
-[Isu #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Produk awam diwakili sebagai
-empat keluarga penyedia. Rantau ialah data sambungan, bukan produk yang berasingan.
+Dokumen ini merekodkan keputusan pelaksanaan untuk [Isu #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Produk awam diwakili sebagai empat keluarga penyedia. Rantau ialah data sambungan, bukan produk yang berasingan.
 
 ## Keputusan
 
@@ -28,15 +26,14 @@ keluarga titik akhir yang berbeza, maka keempat-empat produk kekal sebagai ID pe
 
 ## Matriks titik akhir
 
-| Keluarga penyedia       | `global-sg`                                                              | `china-beijing`                                                      | Format penghantaran |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI              |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic           |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI              |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI              |
+| Keluarga penyedia       | `global-sg`                                                              | `china-beijing`                                                      | Format wayar |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
 
-Kunci API dan titik akhir mesti tergolong dalam produk dan rantau yang sama. Pemilihan rantau mengubah
-titik akhir pratetap yang digunakan oleh pengesahan dan permintaan biasa.
+Kunci API dan titik akhir mestilah milik produk dan rantau yang sama. Memilih rantau mengubah titik akhir pratetap yang digunakan oleh pengesahan dan permintaan biasa.
 
 ## Kontrak sambungan
 

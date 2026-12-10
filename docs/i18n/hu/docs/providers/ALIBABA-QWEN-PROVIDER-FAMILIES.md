@@ -4,9 +4,7 @@
 
 ---
 
-Ez a dokumentum a(z)
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) megvalósítási döntését rögzíti. A nyilvános termékeket
-négy szolgáltatócsalád képviseli. A régió kapcsolati adat, nem különálló termék.
+Ez a dokumentum rögzíti a [#7854 kiadás](https://github.com/cheaper-inference/OmniRoute/issues/7854) végrehajtási döntését. A nyilvános termékek négy szolgáltatócsaládként jelennek meg. A régió kapcsolati adat, nem külön termék.
 
 ## Döntés
 
@@ -21,16 +19,16 @@ A meglévő `alibaba-cn` ID futásidejű kompatibilitási aliasként továbbra i
 
 A használatalapú Qwen Cloud és az Alibaba Cloud Model Studio jelenleg ugyanazokat a DashScope-kompatibilis futásidejű gazdagépeket használja, de továbbra is külön szolgáltatói identitások maradnak, mivel a felhasználók eltérő termékfelületeken szereznek be kulcsokat és kezelik a fiókjaikat. Az Alibaba és a Qwen Cloud Token Plan termékek eltérő végpontcsaládokat használnak, ezért mind a négy termék külön szolgáltatói ID-val rendelkezik.
 
-## Végpontmátrix
+## Végpont mátrix
 
-| Szolgáltatócsalád       | `global-sg`                                                              | `china-beijing`                                                      | Adatátviteli formátum |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic             |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI                |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI                |
+| Ellátó család           | `global-sg`                                                              | `china-beijing`                                                      | Vezetékes formátum |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------ |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI             |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic          |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI             |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI             |
 
-Az API-kulcsnak és a végpontnak ugyanahhoz a termékhez és régióhoz kell tartoznia. Egy régió kiválasztása módosítja az ellenőrzéshez és a normál kérésekhez használt előre beállított végpontot.
+A API kulcsnak és végpontnak ugyanahhoz a termékhez és régióhoz kell tartoznia. Egy régió kiválasztása megváltoztatja az érvényesítés és a normál kérések által használt előre beállított végpontot.
 
 ## Kapcsolati szerződés
 

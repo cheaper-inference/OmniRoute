@@ -18,7 +18,7 @@
 // - Anthropic route and the declarative custom provider are not used.
 // - Non-isolated mode (keeping the user's goose config) is not offered in v1.
 
-import { LaunchError, createPlan, defineAdapter } from "../contract.mjs";
+import { compareStringsByCodeUnit, LaunchError, createPlan, defineAdapter } from "../contract.mjs";
 import { withTokenSites } from "./_shared/inject.mjs";
 import { compareSemver, parseSemver } from "./_shared/semver.mjs";
 
@@ -144,7 +144,7 @@ function unsetKeys(baseEnv, env) {
   }
   for (const key of Object.keys(env)) unset.delete(key);
   if (!("GOOSE_CONTEXT_LIMIT" in env)) unset.add("GOOSE_CONTEXT_LIMIT");
-  return [...unset].sort();
+  return [...unset].sort(compareStringsByCodeUnit);
 }
 
 /**

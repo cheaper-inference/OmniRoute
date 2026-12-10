@@ -16,42 +16,42 @@ OmniRoute **sujungia** sukonfigūruotus ryšius į vieną galinį tašką. Vis t
 
 ---
 
-## Atrinkti nemokamos prieigos teikėjai
+## Atstovaujantys laisvos prieigos teikėjai
 
-### Pasikartojanti, rakto nereikalaujanti arba neribota prieiga
+### Pasikartojanti, beraktė arba neribota prieiga
 
-Šie teikėjai audituotame kataloge siūlo pasikartojančią, rakto nereikalaujančią arba neribotą nemokamą prieigą. „Neribota“ reiškia, kad nėra paskelbto žetonų limito; vis tiek gali būti taikomi užklausų dažnio, lygiagretumo, paskyros, regioniniai ir taisyklių apribojimai:
+Šie paslaugų teikėjai turi pasikartojantį, berakčių arba neapribotą laisvos prieigos kelią patikrintame kataloge. „Neuždengta“ reiškia, kad nepaskelbta žetonų riba; kurso, lygiagretumo, paskyros, regiono ir politikos apribojimai vis tiek gali būti taikomi:
 
-| Teikėjas          | Modeliai                                                                                                                | Kvota                                                                                                                                                                   | Kaip prisijungti                                                                                                                          |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 ir kiti                                                                     | Audituotame kataloge nurodomas apytikslis bendras 25 tūkst. žetonų mėnesinis fondas                                                                                     | OAuth / paskyros procesas; kataloge ToS pažymėtos kaip `avoid`                                                                            |
-| **Pollinations**  | Dabartinis rakto nereikalaujančių modelių rinkinys; kai kurie ankstesni modeliai nebeteikiami arba jiems būtinas raktas | Rakto nereikia; nėra paskelbto žetonų limito                                                                                                                            | Rakto nereikalaujantiems modeliams teikėjo prisijungimo duomenų nereikia                                                                  |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 ir kiti                                                     | Nemokamas API raktas (be užklausų dažnio apribojimų ir be kortelės); **kiekviena užklausa registruojama** tyrimų tikslais (atsisakyti galima adresu logfare.ai/consent) | Raktas iš karto suteikiamas adresu logfare.ai/register; ToS / privatumo nuostatos pateiktos adresais logfare.ai/tos ir logfare.ai/privacy |
-| **Cloudflare AI** | Workers AI katalogas                                                                                                    | Audituoto fondo įvertis pagal paskelbtus naudojimo vienetus – ~30 mln. žetonų per mėnesį                                                                                | Cloudflare paskyra ir API prisijungimo duomenys                                                                                           |
-| **Gemini**        | Gemini Flash šeima                                                                                                      | Kintami projekto / modelio užklausų dažnio apribojimai; nurodytame pasiūlyme nėra fiksuotos mėnesinės žetonų dotacijos                                                  | Google AI Studio API raktas; patikrinkite aktyvius projekto apribojimus                                                                   |
-| **Groq**          | Llama, GPT-OSS ir Qwen modeliai                                                                                         | Audituoto fondo įvertis – ~15 mln. žetonų per mėnesį                                                                                                                    | Groq API raktas; taikomi užklausų dažnio apribojimai                                                                                      |
+| Teikėjas          | Modeliai                                                                                                   | Kvota                                                                                                                               | Kaip prisijungti                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 ir kt.                                                         | Audituotame kataloge apskaičiuota, kad bendras mėnesinis fondas yra 25 tūkst                                                        | OAuth/account srautas; ToS pažymėtas `avoid` kataloge                                      |
+| **Apdulkinimai**  | Dabartinis berakčių modelių komplektas; kai kurių buvusių modelių gamyba nutraukta arba jiems reikia rakto | Be rakto; nėra paskelbto žetonų dangtelio                                                                                           | Berakčių modelių teikėjo kredencialų nėra                                                  |
+| **Rąstai**        | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 ir kt.                                         | Nemokamas API raktas (be tarifo limitų, be kortelės);** kiekviena užklausa registruojama** tyrimams (atsisakyti logfare.ai/consent) | Momentinis raktas logfare.ai/register; ToS/privacy ir logfare.ai/tos ir logfare.ai/privacy |
+| **Cloudflare AI** | Darbininkų AI katalogas                                                                                    | Audituotas telkinio įvertinimas ~ 23M tokens/month iš paskelbtų naudojimo vienetų (katalogas tikrintas 2026-11-23)                  | Cloudflare paskyra ir API kredencialai                                                     |
+| **Gemini**        | Gemini Flash šeima                                                                                         | Kintamos project/model normos ribos; antraštėje nėra fiksuotos mėnesinės žetonų dotacijos                                           | Google AI Studio API raktas; patikrinti projekto aktyvumo ribas                            |
+| **Groq**          | Llama, GPT-OSS ir Qwen modeliai                                                                            | Audituotas baseino įvertinimas ~ 24M tokens/month (4 modelio dangteliai, katalogas patikrintas 2026-11-23)                          | Groq API raktas; taikomi tarifų limitai                                                    |
 
-### Registracijos dotacijos ir konkrečių teikėjų kreditai
+### Registracijos dotacijos ir konkretūs teikėjo kreditai
 
-Šie teikėjai siūlo registracijos dotacijas arba reklaminius kreditus, kuriems taikomos jų tinkamumo taisyklės. Kaip patikrinta 2026-10-08, pagal [Cerebras kainodarą](https://www.cerebras.ai/pricing) vienkartiniam 5 USD kreditui, kuris nustoja galioti po 30 dienų, būtinas mokėjimo būdas; tai nėra pasikartojanti žetonų kvota. [Gemini užklausų dažnio apribojimai](https://ai.google.dev/gemini-api/docs/rate-limits) priklauso nuo projekto, modelio ir lygio, todėl jie nekonvertuojami į garantuotą mėnesinę žetonų dotaciją.
+Šie teikėjai siūlo registracijos dotacijas arba reklaminius kreditus, atsižvelgdami į jų tinkamumo taisykles. Kaip patvirtinta 2026-10-08, [Cerebras kainodara](https://www.cerebras.ai/pricing) reikalauja mokėjimo metodo už vienkartinį 5 USD kreditą, kurio galiojimas baigiasi po 30 dienų; tai nėra pasikartojanti žetonų kvota. [Gemini normos ribos](https://ai.google.dev/gemini-api/docs/rate-limits) skiriasi priklausomai nuo projekto, modelio ir pakopos, todėl jos nekeičiamos į garantuotą mėnesinę žetonų dotaciją.
 
-| Teikėjas      | Nemokami kreditai                                                               | Modeliai                               | Kaip gauti                                                         |
-| ------------- | ------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------ |
-| **Cerebras**  | Vienkartinis 5 USD reklaminis kreditas; nustoja galioti po 30 dienų             | Dabartinis išvadų generavimo katalogas | Paskyra ir galiojantis mokėjimo būdas                              |
-| **DeepSeek**  | 5 mln. nemokamų žetonų                                                          | DeepSeek V4                            | Užsiregistruokite adresu platform.deepseek.com                     |
-| **LongCat**   | Vienkartinė 10 mln. žetonų dotacija                                             | LongCat 2.0                            | API raktas + KYC; išnaudojus dotaciją mokama pagal naudojimą       |
-| **Vertex AI** | 300 USD registracijos kreditas, biudžeto modelyje prilyginamas ~300 mln. žetonų | Gemini ir partnerių modeliai           | Google Cloud paskyra; taikomos atsiskaitymo ir tinkamumo taisyklės |
+| Teikėjas       | Nemokami kreditai                                                    | Modeliai                     | Kaip gauti                                                         |
+| -------------- | -------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------ |
+| **Cerebras**   | Vienkartinis 5 USD reklamos kreditas; baigiasi po 30 dienų           | Dabartinis išvadų katalogas  | Sąskaita ir galiojantis mokėjimo būdas                             |
+| **DeepSeek**   | 5M nemokamų žetonų                                                   | DeepSeek V4                  | Prisiregistruokite platform.deepseek.com                           |
+| **LongCat**    | 10 mln. žetonų vienkartinė dotacija                                  | LongCat 2.0                  | API raktas + KYC; einamosios išmokos po dotacijos                  |
+| **Viršūnė AI** | 300 USD registracijos kreditas biudžeto modelyje buvo ~ 300M žetonai | Gemini ir partnerių modeliai | Google Cloud paskyra; taikomos atsiskaitymo ir tinkamumo taisyklės |
 
 ### Kita ribota prieiga
 
-Šie teikėjai turi **nemokamus planus** su konkrečiais apribojimais:
+Šie teikėjai turi** nemokamos pakopos** su konkrečiomis ribomis:
 
-| Teikėjas                         | Nemokamas limitas                                                                                                    | Modeliai                                          | Geriausiai tinka |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ---------------- |
-| **GitHub Models**                | Audituoto bendro fondo įvertis – ~18 mln. žetonų per mėnesį                                                          | Įvairių modelių vertinimas                        |
-| **Hugging Face**                 | Nedidelis pasikartojantis mėnesinis fondas                                                                           | Eksperimentams ir modelių įvairovei               |
-| **OpenRouter nemokami modeliai** | Bendras pagal užklausų skaičių ribojamas fondas; pasirenkamas vienkartinis papildymas padidina pasikartojančią kvotą | Platus atsarginių modelių katalogas               |
-| **AI Horde**                     | Rakto nereikalaujantys bendruomenės pajėgumai; pasiekiamumas gali skirtis                                            | Oportunistiniam paskirstytajam išvadų generavimui |
+| Teikėjas                         | Nemokamas limitas                                                                                | Modeliai                          | Geriausias skirtas |
+| -------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------- | ------------------ |
+| **GitHub modeliai**              | Audituota bendro telkinio sąmata ~ 18M tokens/month                                              | Platus modelio įvertinimas        |
+| **Apkabinantis Veidas**          | Mažas pasikartojantis mėnesinis baseinas                                                         | Eksperimentai ir modelių įvairovė |
+| **OpenRouter nemokami modeliai** | Bendras užklausų baseinas; pasirenkamas vienkartinis papildymas padidina pasikartojančią pašalpą | Platus atsarginis katalogas       |
+| **AI orda**                      | Bendruomenės pajėgumai be raktų; prieinamumas skiriasi                                           | Oportunistinė paskirstyta išvada  |
 
 ---
 
@@ -79,34 +79,31 @@ Tada naudokite `model: "auto"`, o „OmniRoute“:
 
 ---
 
-## Kaip prisijungti prie nemokamų teikėjų
+## Kaip prisijungti prie nemokamų paslaugų teikėjų
 
-### 1 veiksmas: atidarykite valdymo skydą
+### 1 veiksmas: atidarykite prietaisų skydelį
 
 Naršyklėje eikite į `http://localhost:20128`.
 
-### 2 veiksmas: eikite į teikėjų skiltį
+### 2 veiksmas: eikite į teikėjus
 
-Šoninėje juostoje spustelėkite **Teikėjai**.
+Spustelėkite** Teikėjai** šoninėje juostoje.
 
-### 3 veiksmas: spustelėkite „Pridėti teikėją“
+### 3 veiksmas: spustelėkite Pridėti teikėją
 
-Spustelėkite mygtuką **+ Pridėti teikėją**.
+Spustelėkite**+ Pridėti teikėją** mygtuką.
 
 ### 4 veiksmas: pasirinkite nemokamą teikėją
 
-Peržiūrėkite katalogą ir patikrinkite kiekvieno teikėjo dabartinius `hasFree`, autentifikavimo, kvotos, privatumo
-ir naudojimo sąlygų metaduomenis. Teikėjo kortelėje ir
-[Nemokamų planų žinyne](../reference/FREE_TIERS.md) atskiriami periodiškai atnaujinami išteklių kiekiai,
-neribojama prieiga arba prieiga be rakto, registracijos kreditai, nebetęsiami pasiūlymai ir didesnės rizikos šaltiniai.
+Naršykite katalogą ir patikrinkite kiekvieno teikėjo dabartinius `hasFree`, autentifikavimo, kvotos, privatumo ir ToS metaduomenis. Teikėjo kortelė ir [nemokamų pakopų nuoroda](../reference/FREE_TIERS.md) išskiria pasikartojančius telkinius, uncapped/keyless prieigą, registracijos kreditus, nutrauktus įrašus ir didesnės rizikos šaltinius.
 
-### 5 veiksmas: spustelėkite „Prisijungti“
+### 5 veiksmas: spustelėkite Prisijungti
 
-`NOAUTH` teikėjo atveju „OmniRoute“ neprašo išorinio teikėjo prisijungimo duomenų. Tai negarantuoja, kad išorinis teikėjas priima trečiųjų šalių klientus arba turi laisvų pajėgumų. „OAuth“ ir API rakto teikėjai turi būti prijungti pagal jų dokumentuotą paskyros susiejimo procesą. Jūsų klientas vis tiek naudoja „OmniRoute“ API raktą, rodomą skiltyje **Valdymo skydas → Galiniai taškai**, kai įjungtas maršruto parinktuvo autentifikavimas.
+`NOAUTH` teikėjui OmniRoute neprašo ankstesnio kredencialo. Tai negarantuoja, kad tiekėjas priima trečiųjų šalių klientus arba turi laisvų pajėgumų. OAuth ir API raktų teikėjai turi būti prijungti per jų dokumentuotą paskyros srautą. Jūsų klientas vis dar naudoja OmniRoute API raktą, sukurtą** Prietaisų skydelis → API klavišai** (rodoma tik vieną kartą, kuriant), kai įjungtas maršrutizatoriaus autentifikavimas.
 
 ### 6 veiksmas: pakartokite
 
-Prijunkite kelis teikėjus, kurių sąlygos ir privatumo modelis atitinka jūsų naudojimo scenarijų.
+Prijunkite kelis teikėjus, kurių sąlygos ir privatumo modelis atitinka jūsų naudojimo atvejį.
 
 ---
 
@@ -153,18 +150,16 @@ paslaugų teikėjo kvotos ar prieigos politiką.
 
 ---
 
-## Nemokamo plano skaičiavimai
+## Nemokama matematikos pakopa
 
-Dabartiniame kataloge, kuriame pašalinti bendrų fondų dublikatai, šiuo metu nurodoma:
+Dabartinis katalogas, kurio pasikartojimai yra panaikinti, šiuo metu praneša:
 
-| Rodiklis                                  | Dabartinė audituota vertė | Paaiškinimas                                                                  |
-| ----------------------------------------- | ------------------------: | ----------------------------------------------------------------------------- |
-| Pasikartojantis kiekybinis limitas        |    **~1.62B žetonų/mėn.** | Bendri fondai skaičiuojami vieną kartą; neriboti teikėjai į sumą neįtraukiami |
-| Pirmasis mėnuo su registracijos kreditais |         **~2.22B žetonų** | Pasikartojanti bendra suma bei vienkartiniai ir pasikartojantys kreditai      |
+| Metrika                                     |         Dabartinė audituota vertė | Interpretacija                                                                              |
+| ------------------------------------------- | --------------------------------: | ------------------------------------------------------------------------------------------- |
+| Pasikartojanti kiekybinė dotacija           | **~ 111m nemokamai tokens/month** | Bendri baseinai skaičiuojami vieną kartą; į sumos neįtraukiami neapriboti paslaugų teikėjai |
+| Pirmasis mėnuo su registracijos dotacijomis |     **~ 111M per pirmąjį mėnesį** | Iš viso pasikartojantys ir vienkartiniai bei pasikartojantys kreditai                       |
 
-Tai viso katalogo apytikriai įverčiai, taikomi atskiroms tinkamoms paskyroms, o ne „OmniRoute“ suteikiamas limitas ar prognozė naujam diegimui. Jūsų turimas pajėgumas priklauso nuo prijungtų teikėjų ir jų dabartinių sąlygų. Vertės apskaičiuojamos pagal `open-sse/config/freeModelCatalog.ts`; informacijos apie bendrų fondų dublikatų šalinimą, ToS žymas,
-nebeteikiamus pasiūlymus ir registracijos kreditų metodiką rasite
-[Nemokamų planų žinyne](../reference/FREE_TIERS.md).
+Tai yra viso katalogo apskaičiavimai atskirose tinkamose sąskaitose, o ne OmniRoute teikiamas leidimas ar naujo įrenginio numatymas. Jūsų naudojamas pajėgumas priklauso nuo jūsų prijungtų paslaugų teikėjų ir jų dabartinių sąlygų. Reikšmės apskaičiuojamos pagal `open-sse/config/freeModelCatalog.ts`; Žr. [nemokamų pakopų nuorodą,](../reference/FREE_TIERS.md) kad sužinotumėte apie baseino dubliavimo panaikinimą, ToS vėliavėles, nutrauktus įrašus ir prisiregistravimo kredito metodiką.
 
 ---
 

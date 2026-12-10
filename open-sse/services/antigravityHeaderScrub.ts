@@ -66,8 +66,8 @@ export function scrubProxyAndFingerprintHeaders(
     }
     cleaned[key] = value;
   }
-  // Set the standard Node.js accept-encoding
-  cleaned["Accept-Encoding"] = "gzip, deflate, br";
+  // The native Go client (CLI and IDE hub alike) advertises gzip only.
+  cleaned["Accept-Encoding"] = "gzip";
   if (authorizationValue !== undefined) {
     cleaned["Authorization"] = authorizationValue;
   }

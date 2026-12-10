@@ -48,7 +48,7 @@ Cuando se concilia una versión, se abre una emisión de marcador denominada `re
 Verifique si hay una congelación abierta antes de asumir que la rama que desea se puede fusionar:
 
 ```bash
-gh issue list --repo diegosouzapw/OmniRoute --label release-freeze --state open
+gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
 ```
 
 La mecánica de fusión (propietario `queue` etiqueta → Mergify) está documentada en [MERGE_TRAIN.md](./MERGE_TRAIN.md).

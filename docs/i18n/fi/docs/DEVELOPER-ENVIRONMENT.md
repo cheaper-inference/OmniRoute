@@ -6,15 +6,24 @@
 
 Tällä sivulla selitetään projektin paikallisen `.env`-tiedoston toiminta sekä ympäristötiedostojen ja salaisuuksien käsittely OmniRoutea kehitettäessä.
 
-## .env-tiedoston toiminta postinstall-vaiheessa
+## Kassan asetukset
 
-Projekti saattaa luoda paikallisen `.env`-tiedoston `npm install`- / `postinstall`-vaiheessa kehittäjien työn helpottamiseksi. Tämä tiedosto on tarkoitettu vain paikalliseen kehitykseen ja testaukseen, eikä sitä saa koskaan viedä versionhallintaan.
+Suorita nämä komennot kassalla, jossa on oma riippuvuuspuu.
 
-Keskeiset asiat:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- Repositorion `.gitignore` ohittaa jo `.env*`-tiedostot (katso `.gitignore`-merkintä). Älä poista tai muuta tätä sääntöä, ellet tarkoituksella halua viedä tiettyä esimerkkitiedostoa versionhallintaan ja ellei sitä varten ole dokumentoitua prosessia.
-- Jos oikea salaisuus viedään vahingossa repositorioon, vaihda tai mitätöi tunnistetieto välittömästi ja poista se repositorion historiasta (esimerkiksi käyttämällä `git filter-repo`-komentoa tai vastaavaa korjausprosessia). Ota yhteyttä tietoturvasta vastaavaan henkilöön tai yhteyshenkilöön, jos tarvitset apua.
-- Käytä CI-ympäristössä ja tuotannossa CI-salaisuuksia tai salaisuuksien hallintapalvelua (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault jne.) sen sijaan, että tallentaisit salaisuuksia tiedostoihin versionhallinnassa.
+Asennusskripti valmistelee `root-dev` profiilin, tarkistaa asennetut riippuvuudet, synkronoi `.env` n `.env.example` ja asentaa Huskyn. Suorita `npm run env:sync` uudelleen, kun olet vetänyt muutokset malliin. Nykyiset arvot säilytetään.
+
+CI asentaa `npm ci --ignore-scripts` kanssa ja käyttää [tarkistettua käytäntöä](../config/quality/npm-install-scripts.json) töissä, joissa tarvitaan Bun tai OpenCode. Se suorittaa alkuperäiset ajonaikaiset tarkistukset ja synkronoi `.env` sekä uusille asennuksille että palautetuille riippuvuusvälimuistille. Jos haluat nähdä, minkä koukun profiili valitsee, suorita `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
+
+Pääkohdat:
+
+- Arkiston `.gitignore` ohittaa jo `.env*` tiedostot (katso `.gitignore` merkintä). Älä poista tai muuta tätä sääntöä, ellet tarkoituksella aio tehdä tiettyä esimerkkitiedostoa ja sinulla on sille dokumentoitu prosessi.
+- Jos todellinen salaisuus sitoutuu vahingossa repoon, rotate/revoke kirjautumistiedot välittömästi ja poista se arkiston historiasta (esimerkiksi käyttämällä `git filter-repo` tai vastaavaa korjaustyönkulkua). Ota yhteyttä security/contact omistajaan, jos tarvitset apua.
+- Käytä CI ja tuotannossa CI -salaisuuksia tai salaisuuksien hallintaa (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault jne.) sen sijaan, että tallennat salaisuuksia tiedostoihin.
 
 ## Suositeltu paikallinen työnkulku
 

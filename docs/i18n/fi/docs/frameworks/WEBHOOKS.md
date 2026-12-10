@@ -5,20 +5,16 @@
 ---
 
 > **Totuuden lähde:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Päivitetty viimeksi:** 2026-06-28 — v3.8.40
 
-OmniRoute voi lähettää HTTP-webhookeja alustan tapahtumien yhteydessä. Niiden avulla voit integroida
-Slackin, PagerDutyn, Datadogin, sisäisiä hälytyspalveluita tai minkä tahansa HTTP-vastaanottimen.
+OmniRoute voi käynnistää HTTP webhookeja alustatapahtumissa. Käytä niitä integroidaksesi Slack:n, PagerDuty, Datadogin, sisäisten hälytyspalvelujen tai minkä tahansa HTTP vastaanottimen kanssa.
 
-Välityskomponentti allekirjoittaa jokaisen toimituksen HMAC-SHA256:lla, yrittää toimitusta uudelleen tilapäisten
-virheiden yhteydessä, seuraa toimitusten toimivuutta webhook-kohtaisesti ja poistaa automaattisesti käytöstä
-toistuvasti epäonnistuvat päätepisteet.
+Välittäjä allekirjoittaa jokaisen toimituksen HMAC-SHA256:lla, yrittää uudelleen ohimenevien vikojen yhteydessä, seuraa toimituksen tilaa webhook-kohtaisesti ja poistaa automaattisesti käytöstä päätepisteet, jotka epäonnistuvat jatkuvasti.
 
 ## Tuetut tapahtumat
 
-`WebhookEvent` tyyppi (`src/lib/webhooks/eventDescriptions.ts`, kuluttaa `src/lib/webhookDispatcher.ts`) mallintaa tällä hetkellä kahdeksaa tapahtumaa:
+`WebhookEvent` -tyyppi (`src/lib/webhooks/eventDescriptions.ts`) määrittää tuetut tapahtumat:
 
-| Tapahtuma                 | Syttyy kun                                                                                                                 |
+| Tapahtuma                 | Tulee kun                                                                                                                  |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `request.completed`       | Välityspalvelinpyyntö valmistuu onnistuneesti                                                                              |
 | `request.failed`          | Välityspalvelinpyyntö epäonnistuu kaiken retries/fallback jälkeen                                                          |
@@ -27,31 +23,25 @@ toistuvasti epäonnistuvat päätepisteet.
 | `proxy.pool.exhausted`    | Jokainen välityspalvelimen laajuuden jäsen on varattu                                                                      |
 | `provider.reset_redeemed` | Käytä automaattisesti pankin palautuksia, jotka lunastivat palautushyvityksen tai Claude viikoittaisen istunnon nollauksen |
 | `provider.exhausted`      | Jokainen palveluntarjoajan tili jäähtyy (korkeintaan kerran per palveluntarjoaja 10 minuutin välein)                       |
+| `token.refresh_failed`    | OAuth -tunnuksen päivitys epäonnistuu palveluntarjoajan yhteydessä (edellyttää nimenomaista tilausta)                      |
 | `test.ping`               | Testin päätepisteen käyttämä synteettinen tapahtuma                                                                        |
 
-Tilaukset hyväksyvät kirjaimellisen `"*"` vastaanottamaan jokaisen tapahtuman. Tuntemattomat tapahtumien nimet `events` ssä ohitetaan lähetyshetkellä.
+Tilaukset hyväksyvät `"*"` tavallisiin tapahtumiin. Lisää `"token.refresh_failed"` nimenomaisesti saadaksesi OAuth -päivityshälytyksiä, mukaan lukien tilattaessa `"*"`. Päivityshälytykset sisältävät palveluntarjoajan, yhteyden ID ja kiinteän `refresh_failed` -luokituksen. Tunnistetiedot ja alkuvirran virhetiedot eivät sisälly.
 
 > Huomautus: API lähettäjä on langallinen, mutta joidenkin muiden kuin `test.ping` -tapahtumien tuotantokutsupaikat laskeutuvat edelleen. Tarkista `grep dispatchEvent` nähdäksesi, mitkä polut kutsuvat tällä hetkellä julkaisusi lähettäjää.
 
 ## Arkkitehtuuri
 
 ```
-Kutsuja (käsittelijä, palvelu, valvontakomponentti)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> suodata webhook.events-kentän perusteella
-    -> kullekin vastaavuudelle (rinnakkain):
-       deliverWebhook(url, payload, secret)
-         muodosta hyötykuorma { event, timestamp, data }
-         allekirjoita runko HMAC-SHA256:lla (jos salaisuus on määritetty)
-         POST 10 sekunnin aikakatkaisulla
-         yritä uudelleen enintään 3 kertaa 5xx-virheen / verkkovirheen yhteydessä
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Välitys tapahtuu kutsujan näkökulmasta taustalla ilman odotusta: `Promise.allSettled` käsittelee
-webhook-kohtaiset virheet niin, ettei yksi viallinen vastaanotin voi estää muita.
+Työntekijä aloittaa Node.js -palvelimella ja jatkaa odottavia toimituksia uudelleenkäynnistyksen jälkeen. Jokaisella jonossa olevalla toimituksella on sama `X-Webhook-Id` kaikissa yrityksissä. Uudelleenkäynnistys sen jälkeen, kun vastaanotin on hyväksynyt pyynnön ja ennen kuin SQLite tallentaa tuloksen, voi aiheuttaa kaksoiskappaleen. Vastaanottimet voivat käyttää ID kopioiden poistamiseen.
 
 ## HMAC-allekirjoitus
 
@@ -86,44 +76,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Tarkista allekirjoitus aina **raakaa** pyyntörunkoa vasten ennen JSON-jäsennystä.
 
-## Uudelleenyritys- ja virhekäytäntö
+## Uudelleenyritys- ja epäonnistumiskäytäntö
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Jonossa olevissa toimituksissa käytetään seuraavaa käytäntöä:
 
 - 10 sekunnin aikakatkaisu yritystä kohden (`AbortController`).
-- HTTP 2xx katsotaan onnistumiseksi.
-- HTTP 3xx/4xx katsotaan lopulliseksi tilaksi, jota ei yritetä uudelleen — toimitus kirjataan
-  arvolla `success = res.ok`.
-- HTTP 5xx -vastauksia ja verkkovirheitä yritetään uudelleen eksponentiaalisella viiveellä:
-  `2^attempt * 1000 ms` (1 s, 2 s, 4 s).
-- Kun `maxRetries` on saavutettu, toimitus kirjataan epäonnistuneeksi.
-- Jokainen toimitus päivittää kentät `last_triggered_at` ja `last_status` sekä joko nollaa
-  kentän `failure_count` tai kasvattaa sen arvoa.
-- Välittäjä kutsuu funktiota `disableWebhooksWithHighFailures(10)` jokaisen rinnakkaisjakelun jälkeen,
-  joten kaikki webhookit, joiden `failure_count >= 10`, poistetaan automaattisesti käytöstä.
+- HTTP 2xx lasketaan menestykseksi.
+- HTTP 4xx ja estetyt kohteet epäonnistuvat ilman uudelleenyritystä. Lähtevän URL -suoja tarkistaa uudelleenohjaukset jokaisen hypyn kohdalla.
+- HTTP 5xx ja verkkovirheet yritetään uudelleen eksponentiaalisella perääntymisellä: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Neljän yrityksen jälkeen toimitus kirjataan epäonnistuneeksi.
+- Jokainen toimitus päivittää `last_triggered_at`, `last_status` ja joko nollaa tai lisää `failure_count`.
+- Webhook, jossa on `failure_count >= 10` poistetaan automaattisesti käytöstä.
 
 ## Tietokanta
 
-Taulu `webhooks` (migraatio `011_webhooks.sql`):
+Taulukko `webhooks` (siirto `011_webhooks.sql`):
 
-| Sarake              | Tyyppi  | Huomautukset                                                 |
-| ------------------- | ------- | ------------------------------------------------------------ |
-| `id`                | TEXT PK | UUID                                                         |
-| `url`               | TEXT    | Kohde-URL                                                    |
-| `events`            | TEXT    | JSON-taulukko; oletus `["*"]`                                |
-| `secret`            | TEXT    | HMAC-salaisuus (luodaan automaattisesti, jos sitä ei anneta) |
-| `enabled`           | INT     | 0/1; oletusarvo 1                                            |
-| `description`       | TEXT    | Valinnainen käyttäjän määrittämä nimi                        |
-| `created_at`        | TEXT    | `datetime('now')`                                            |
-| `last_triggered_at` | TEXT    | Päivitetään jokaisella toimitusyrityksellä                   |
-| `last_status`       | INT     | Viimeisimmän yrityksen HTTP-tila (0 = verkkovirhe)           |
-| `failure_count`     | INT     | Nollataan onnistumisen yhteydessä, +1 epäonnistumisesta      |
+| Sarake              | Tyyppi  | Huomautuksia                                                |
+| ------------------- | ------- | ----------------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                        |
+| `url`               | TEXT    | Kohde URL                                                   |
+| `events`            | TEXT    | JSON array; oletus `["*"]`                                  |
+| `secret`            | TEXT    | HMAC secret (generoitu automaattisesti, jos sitä ei anneta) |
+| `enabled`           | INT     | 0/1; oletusarvo on 1                                        |
+| `description`       | TEXT    | Valinnainen ihmismerkki                                     |
+| `created_at`        | TEXT    | `datetime('now')`                                           |
+| `last_triggered_at` | TEXT    | Päivitetään jokaisella toimitusyrityksellä                  |
+| `last_status`       | INT     | viimeisen yrityksen HTTP -tila (0 = -verkko)                |
+| `failure_count`     | INT     | Palautuu 0:aan onnistuessa, + 1:een epäonnistuessa          |
 
-Toimitushistoria tallennetaan erilliseen `webhook_deliveries`-tauluun
-(migraatio `069_webhook_deliveries.sql`, kirjoitus
-`src/lib/db/webhookDeliveries.ts::insertDelivery` jokaisella yrityksellä) `webhooks`-rivin
-koostelaskureiden lisäksi. Tyyppimetatiedot (Slackin / Discordin /
-Telegramin / mukautetun hyötykuorman muuntimet) lisättiin migraatiossa `070_webhooks_kind_metadata.sql`.
+Toimitushistoria säilyy erillisessä `webhook_deliveries` taulukossa (migration `069_webhook_deliveries.sql`), kun toimitus saavuttaa lopullisen tuloksen, `webhooks` -rivin aggregaattilaskurien lisäksi. `webhook_delivery_queue` -taulukko tallentaa odottavat hyötykuormat, yritysmäärät ja uudelleenyritysten aikataulut loppuun asti. `070_webhooks_kind_metadata.sql` lisäsi lajin metatiedot (Slack / Discord / Telegram / custom payload transformers).
 
 ## REST API
 

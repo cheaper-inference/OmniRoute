@@ -508,6 +508,12 @@ function normalizeProviderQuotaOverrideEntry(raw: unknown): ProviderQuotaOverrid
   if (cooldownSeconds !== undefined) {
     out.rateLimitCooldownSeconds = Math.min(cooldownSeconds, 21_600);
   }
+  // Internal Retry-After ceiling: out-of-range values are dropped (no cap), never clamped.
+  const retryAfterMaxSeconds = pickTruncated(
+    record.retryAfterHeaderMaxSeconds,
+    (n) => n >= 1 && n <= 2_592_000
+  );
+  if (retryAfterMaxSeconds !== undefined) out.retryAfterHeaderMaxSeconds = retryAfterMaxSeconds;
   return Object.keys(out).length > 0 ? out : null;
 }
 

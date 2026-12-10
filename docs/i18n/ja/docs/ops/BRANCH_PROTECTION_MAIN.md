@@ -4,10 +4,10 @@
 
 ---
 
-オーナーによる操作。Settings → Branches → Add rule から適用するか、以下を実行します。
+オーナーの操作。設定 → ブランチ → ルールを追加から適用するか、次のコマンドを実行します。
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,5 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-これにより、Scorecard の Branch-Protection スコアが 0 から引き上げられます。`enforce_admins:false` にすることで、既存のフォワードマージフローを引き続き利用できます。安定したら `true` に強化してください。
+Scorecard のブランチ保護スコアを 0 から引き上げます。`enforce_admins:false` により既存の
+フォワードマージのフローを引き続き利用できます。安定したら `true` に強化してください。

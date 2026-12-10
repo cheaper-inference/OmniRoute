@@ -62,16 +62,11 @@ zástupca na online či osobnom podujatí.
 
 ## Presadzovanie
 
-Prípady hrubého, obťažujúceho alebo inak neprijateľného správania možno
-nahlásiť vedúcim predstaviteľom komunity zodpovedným za presadzovanie otvorením
-súkromného bezpečnostného upozornenia na adrese
-<https://github.com/diegosouzapw/OmniRoute/security/advisories/new>
-alebo odoslaním e-mailu správcovi na adresu diegosouza.pw@outlook.com.
-Informácie o incidentoch citlivých z hľadiska bezpečnosti nájdete v súbore [`SECURITY.md`](SECURITY.md).
-Všetky sťažnosti budú bezodkladne a spravodlivo preskúmané a prešetrené.
+Prípady zneužívania, obťažovania alebo inak neprijateľného správania možno nahlásiť vedúcim komunitám zodpovedným za presadzovanie práva otvorením súkromnej bezpečnostnej poradne na adrese
+<https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
+alebo e-mailom správcovi na adrese diegosouza.pw@outlook.com. Informácie o incidentoch citlivých na bezpečnosť nájdete [`SECURITY.md`](SECURITY.md). Všetky sťažnosti budú rýchlo a spravodlivo posúdené a prešetrené.
 
-Všetci vedúci predstavitelia komunity sú povinní rešpektovať súkromie a bezpečnosť
-osoby, ktorá nahlási akýkoľvek incident.
+Všetci vedúci komunity sú povinní rešpektovať súkromie a bezpečnosť nahlasovateľa akéhokoľvek incidentu.
 
 ## Usmernenia pre presadzovanie
 

@@ -4,9 +4,9 @@
 
 ---
 
-> **چه چیزی در کجا زندگی می کند: هر دایرکتوری سطح بالای ردیابی شده و فایل ریشه، با هدف یک خطی.** آخرین به روز رسانی: 2026-11-13 (OmniRoute v3.8.54)
+> **چه چیزی در کجا زندگی می کند: هر دایرکتوری سطح بالای ردیابی شده و فایل ریشه، با هدف یک خطی.**
 >
-> از این نقشه برای پیدا کردن مسیر خود در پایگاه کد استفاده کنید، سپس پیوندهای اسناد اختصاصی را دنبال کنید. تعداد فایل ها با `git ls-files` در تاریخ بالا اندازه گیری شد. آنها تقریباً با هر انتشار تغییر می کنند، بنابراین آنها را به عنوان مرتبه های بزرگی در نظر بگیرید.
+> از این نقشه برای پیدا کردن مسیر خود در پایگاه کد استفاده کنید، سپس پیوندهای اسناد اختصاصی را دنبال کنید. تعداد فایل ها از `git ls-files` می آید و تقریباً با هر نسخه تغییر می کند. با آنها به عنوان مرتبه های بزرگی رفتار کنید.
 
 ## درخت سطح بالا
 
@@ -215,7 +215,7 @@ src/
 | `app/api/v1/`                                                       | API سازگار با OpenAI عمومی: چت، تکمیل، پاسخ، پیام، جاسازی، تصاویر، صدا، ویدئو، موسیقی، رتبهبندی مجدد، تعدیلها، جستجو، فایلها، دستهها، ws، مدلها، …                      |
 | `app/api/v1beta/`                                                   | نقاط پایانی به سبک جمینی                                                                                                                                                |
 | `app/api/` (پوشه های دیگر)                                          | مسیرهای مدیریت و مدیریت: ارائه دهندگان، ترکیبها، تنظیمات، کلیدها، استفاده، گزارشها، mcp، a2a، acp، حافظه، مهارتها، evals، webhooks، تونلها، پلاگینها، رادار، ابزارها، … |
-| `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — به [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                                |
+| `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — رجوع به [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                           |
 | `app/api/tools/traffic-inspector/`                                  | بازرس ترافیک REST API — به [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md) مراجعه کنید                                                                       |
 | `app/(dashboard)/dashboard/`                                        | یک پوشه در هر بخش داشبورد (ارائهدهندهها، ترکیبها، گزارشها، استفاده، هزینهها، حافظه پنهان، فشردهسازی، حافظه، زمین بازی، ابزارهای جستجو، تنظیمات، ابزارها، …)             |
 | `app/(dashboard)/home/`                                             | صفحه اصلی و ابزارک های آن                                                                                                                                               |
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | مرزهای خطا و بازگشت به عقب                                                                                                                                              |
 
 مسیرهای API دنبال `Route → CORS → Zod validation → optional auth → policy → handler`; [ARCHITECTURE.md](ARCHITECTURE.md) و [API_REFERENCE.md](../reference/API_REFERENCE.md) را ببینید.
+
+صفحه های رادار به طور پیش فرض قابل مشاهده هستند. همگام سازی فید پس از رضایت از صفحه رادار یا سطوح رایگان شروع می شود. [فعال سازی رادار را](../frameworks/RADAR.md#flag-radar_enabled-default-off) ببینید.
 
 ### کتابخانه های سرور `src/lib/` —
 
@@ -454,12 +456,13 @@ scripts/
 | اسکریپت                                                             | هدف                                                                                                   |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start`                                                                           |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (ساخت مستقل Next.js )                                                                 |
+| `build/build-next-isolated.mjs`                                     | Next.js پس از بررسی وابستگی بومی در `npm run build` و `npm run build:fast` میسازد                     |
+| `build/colocate-standalone.mjs`                                     | پس از موفقیت Next.js در `npm run build`، کارگران مستقل را بستهبندی میکند                              |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` را مونتاژ می کند                                                     |
 | `build/postinstall.mjs`                                             | قلاب npm `postinstall`                                                                                |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                          |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md را بازسازی می کند)                           |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (تولید `src/app/docs/lib/openapi.generated.ts`)                                       |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (تولید `src/app/docs/lib/openapi.generated.ts`)                                  |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (آینه های اسناد)                                                                   |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                             |
 | `release/aggregate-changelog.mjs`                                   | قطعات `changelog.d/` را به `CHANGELOG.md` تا می کند                                                   |

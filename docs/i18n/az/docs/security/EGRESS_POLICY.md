@@ -53,17 +53,17 @@ export function parseProxyFamily(value: unknown): ProxyFamily {
 
 ---
 
-## Nə üçün mövcuddur
+## Niyə Mövcuddur
 
-PR [#3777](https://github.com/diegosouzapw/OmniRoute/pull/3777) çərçivəsində təqdim edilib. Buna səbəb olan problemlər:
+PR [#3777](https://github.com/cheaper-inference/OmniRoute/pull/3777) -da təqdim edilmişdir. Həvəsləndirici problemlər:
 
-| Problem                                     | Direktivin həll etdiyi məsələ                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Yalnız IPv6 çıxışının IPv4-ə sızması**    | Proksi hostunun həm A, həm də AAAA qeydləri olduqda (və ya əməliyyat sistemi IPv4-ə üstünlük verdikdə), Happy Eyeballs, yalnız IPv6 yolu nəzərdə tutduğunuz halda belə, bağlantını IPv4 üzərindən qura bilər. `ipv6`-ya sabitləmə bu sızmanı aradan qaldırır.                                                                                                                   |
-| **Ortaq çıxış anomaliyasına görə ləğvetmə** | Rotasiya edən provayderlər (codex/openai) bir çox hesab yüksək həcmdə **eyni** IP üzərindən çıxdıqda tokenləri ləğv edir. Çıxış ailəsinə nəzarət hesabların fərqli, proqnozlaşdırıla bilən çıxış yollarında saxlanmasının bir hissəsidir (bununla birlikdə istifadə olunan çıxış IP diaqnostikası üçün [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) faylına baxın). |
-| **Uyğunluq/sınaq üçün deterministik çıxış** | Trafikin konkret ailə üzərindən çıxdığına zəmanət verməli olduğunuz zaman `auto` kifayət etmir.                                                                                                                                                                                                                                                                                 |
+| Problem                                         | Direktiv nəyi düzəldir                                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IPv6-only çıxışı IPv4-ə sızır**               | Proksi hostda həm A, həm də AAAA qeydləri olduqda (və ya OS IPv4 üstünlük verir), Xoşbəxt Göz bəbəkləri hətta siz IPv6-only yolunu planlaşdırdığınız zaman da IPv4 üzərindən zəng edə bilər. `ipv6` bərkidilməsi həmin sızıntını aradan qaldırır.                                                                                                               |
+| **Birgə çıxış anomaliyasının ləğvi**            | Fırlanan provayderlər (codex/openai) bir çox hesablar vasitəsilə çıxış etdikdə tokenləri ləğv edirlər** eyni** IP yüksək səslə. Çıxış ailəsinə nəzarət fərqli, proqnozlaşdırıla bilən çıxış yolları üzrə hesabların aparılmasının bir hissəsidir (bununla birləşən çıxış-IP diaqnostikası üçün [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) baxın). |
+| **compliance/testing üçün deterministik çıxış** | Müəyyən bir ailə üzərində trafik məzuniyyətlərinə zəmanət verməlisinizsə, `auto` kifayət deyil.                                                                                                                                                                                                                                                                 |
 
-Direktiv qəsdən qlobal deyil, **hər proksi üzrə** təyin edilir — hovuzunuzdakı müxtəlif proksilər fərqli siyasətlərə malik ola bilər.
+Direktiv qəsdəndir** proksi başına** , qlobal — deyil, hovuzunuzdakı müxtəlif proksilər fərqli siyasətlərə malik ola bilər.
 
 ---
 

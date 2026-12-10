@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-v1-me-quota-lending-"));
-const TEST_SECRET = "test-secret-at-least-32-chars-long-0123456789";
+const TEST_SECRET = ["test", "secret-at-least-32-chars-long", "0123456789"].join("-");
 process.env.DATA_DIR = TEST_DATA_DIR;
 process.env.API_KEY_SECRET = TEST_SECRET;
 

@@ -5,33 +5,32 @@
 ---
 
 > **Foinse na fírinne:** `src/lib/skills/` agus `src/app/api/skills/`
-> **Nuashonraithe go deireanach:** 2026-06-28 — v3.8.40
 
-Cuireann OmniRoute creat insínte Scileanna ar fáil a ligeann do shamhlacha teanga (agus d’oibreoirí) cumais in-athúsáidte a chur le chéile — ó léamh córas comhad agus iarratais HTTP go forghníomhú cód i mbosca gainimh agus scileanna coimeádta ón margadh.
+nochtar OmniRoute creat Scileanna in-sínte a ligeann do mhúnlaí (agus d’oibreoirí) teanga cumais ath-inúsáidte — a chumadh ó léitear comhaid i gcórais agus iarratais HTTP go feidhmiú cód bosca gainimh agus scileanna coimeádta sa mhargadh.
 
-Is aonad oibre leaganaithe, sainithe le scéimre í scil. Is féidir le OmniRoute scileanna a instealladh mar shainmhínithe uirlisí isteach in iarratais amach, glaonna uirlise a thagann ar ais ón tsamhail a idircheapadh, an láimhseálaí meaitseála a rith, agus an toradh a thabhairt ar ais don tsamhail ionas gur féidir leis an gcomhrá leanúint ar aghaidh. Ní fheiceann an tsamhail an cur chun feidhme riamh — ní fheiceann sí ach comhéadan na huirlise.
+Is éard is scil ann ná aonad oibre le leagan, sainithe ag scéimre. Is féidir le OmniRoute scileanna mar shainithe uirlisí a instealladh isteach i iarratais amach, glaonna uirlisí idircheapa ag teacht ar ais ón múnla, an láimhseálaí meaitseála a reáchtáil, agus an toradh a bheathú ar ais go dtí an múnla ionas gur féidir leis an gcomhrá leanúint ar aghaidh. Ní fheiceann an tsamhail cur i bhfeidhm — ach an comhéadan uirlis.
 
 ---
 
-## Scileanna Gníomhaire vs Scileanna Omni
+## Scileanna Gníomhaire vs Omni Skills
 
-Tá dhá chóras scileanna ar leith ach comhlántach ag OmniRoute:
+Tá dhá chóras scileanna ar leith ach comhlántacha ag OmniRoute :
 
-| Gné               | **Scileanna Omni** (an cháipéis seo)                                      | **Scileanna Gníomhaire**                                                                      |
-| :---------------- | :------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------- |
-| Cuspóir           | Instealladh uirlisí LLM + forghníomhú i mbosca gainimh                    | Catalóg SKILL.md le gur féidir le gníomhairí seachtracha í a aimsiú agus a úsáid              |
-| Foinse na fírinne | `src/lib/skills/` + an margadh                                            | `src/lib/agentSkills/` + comhadlann `skills/`                                                 |
-| Mód ama rite      | Insteallta in iarratais amach, forghníomhaithe ar theagmhais glao uirlise | Catalóg statach markdown + críochphointí aimsithe REST/MCP/A2A                                |
-| Cé a úsáideann é  | OmniRoute féin (routáil teaglama, glaonna LLM isteach)                    | Gníomhairí seachtracha, cliaint MCP, ceolfhoirneoirí A2A                                      |
-| Líon              | Athraitheach (faoi stiúir an mhargaidh)                                   | 45 iontráil chatalóige (23 API + 21 CLI + 1 chumraíocht)                                      |
-| Formáid           | `SkillDefinition` le scéimre uirlise + láimhseálaí                        | Ábhar tosaigh `SKILL.md` + corp markdown                                                      |
-| Aimsiú            | REST `/api/skills/*` + uirlisí MCP `omniroute_skills_*`                   | REST `/api/agent-skills/*` + uirlisí MCP `omniroute_agent_skills_*` + `list-capabilities` A2A |
+| Toise             | **Scileanna Omni** (an doiciméad seo)                                    | **Scileanna Gníomhaire**                                                                      |
+| :---------------- | :----------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- |
+| Cuspóir           | instealladh uirlis LLM + bosca gainimh a fhorghníomhú                    | catalóg SKILL.md do ghníomhairí seachtracha le fáil amach agus le hídiú                       |
+| Foinse na fírinne | margadh `src/lib/skills/` +                                              | `src/lib/agentSkills/` + `skills/`                                                            |
+| Modh ama rite     | Instealladh isteach iarratais amach, a ritheadh ar imeachtaí glao uirlis | Catalóg marcála statach + REST/MCP/A2A críochphointí fionnachtana                             |
+| Cé a úsáideann é  | OmniRoute féin (ródú teaglama, glaonna isteach LLM )                     | Gníomhairí seachtracha, cliaint MCP, ceolfhoirneoirí A2A                                      |
+| Áireamh           | Athróg (faoi thiomáint ag an margadh)                                    | 45 iontráil catalóige (23 API + 21 CLI + 1 config)                                            |
+| Formáid           | `SkillDefinition` le scéimre uirlis láimhseálaí +                        | comhlacht marcdown `SKILL.md` frontmatter +                                                   |
+| Fionnachtain      | uirlisí `/api/skills/*` REST + `omniroute_skills_*` MCP                  | uirlisí `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
-Is iad **Scileanna Omni** an t-inneall forghníomhaithe — sainíonn siad an méid is _féidir le OmniRoute a dhéanamh_ nuair a agraíonn LLM uirlis.
+**Scileanna Omni** an bhfuil an t-inneall forghníomhaithe — sainíonn siad cad is féidir le OmniRoute a dhéanamh_ nuair a úsáideann LLM uirlis.
 
-Is í **Scileanna Gníomhaire** an chatalóg doiciméadúcháin — míníonn siad do ghníomhairí seachtracha _conas_ REST API agus CLI OmniRoute a úsáid, le comhaid struchtúrtha SKILL.md ar féidir iad a chur go díreach i leideanna gníomhairí.
+**Scileanna Gníomhaire** an bhfuil an catalóg doiciméadaithe — a mhíníonn siad do ghníomhairí seachtracha _how to use_ OmniRouteREST and CLI, le comhaid struchtúrtha SKILL.md ar féidir API a chur go díreach isteach i leideanna gníomhaire.
 
-Maidir le catalóg, gineadóir, uirlisí MCP agus scil A2A na Scileanna Gníomhaire, féach [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Le haghaidh catalóg Scileanna Gníomhaire, gineadóir, uirlisí MCP, agus scil A2A, féach [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -203,24 +202,24 @@ Tá srian ar `skill_executions.status` ag leibhéal an bhunachair sonraí: `CHEC
 
 ## REST API
 
-Tá gach críochphointe faoi `src/app/api/skills/`. Éilíonn críochphointí bainistíochta (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) **fíordheimhniú bainistíochta** trí `requireManagementAuth()`. Úsáideann sreafaí an mhargaidh/na suiteála an `isAuthenticated()` níos éadroime (seisiún nó eochair API).
+Cónaíonn gach críochphointe faoi `src/app/api/skills/`. Teastaíonn críochphointí bainistíochta (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`).** údarás bainistíochta** trí `requireManagementAuth()`. Úsáideann na sreafaí marketplace/install an `isAuthenticated()` níos éadroime (eochair seisiún nó API ).
 
 | Críochphointe | Modh | Cuspóir |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Liostaigh scileanna cláraithe. Tacaíonn sé le `?q=`, `?mode=on          | off | auto`, `?source=skillsmp | skillssh | local`, uimhriú leathanach |
+| `/api/skills` | GET | Déan liosta de na scileanna cláraithe. Tacaíonn `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, leathanach |
 | `/api/skills/[id]` | PUT | Nuashonraigh `enabled` nó `mode` |
-| `/api/skills/[id]` | DELETE | Díchláraigh de réir aitheantais |
-| `/api/skills/install` | POST | Suiteáil scil shaincheaptha (cód láimhseálaí + scéimre) |
-| `/api/skills/marketplace` | GET | Cuardaigh catalóg SkillsMP (filleann sé réamhshocruithe móréilimh nuair atá `q` folamh) |
-| `/api/skills/marketplace/install` | POST | Suiteáil scil SkillsMP (éilíonn soláthraí gníomhach = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Cuardaigh catalóg skills.sh (`?q=&limit=`, teoranta do 100) |
-| `/api/skills/skillssh/install` | POST | Suiteáil scil skills.sh (éilíonn soláthraí gníomhach = `skillssh`) |
-| `/api/skills/executions` | GET | Stair rite uimhrithe de réir leathanaigh (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Rith scil chláraithe ar bhonn ad hoc |
+| `/api/skills/[id]` | DELETE | Díchláraigh le haitheantas |
+| `/api/skills/install` | POST | Suiteáil scil saincheaptha (cód láimhseála + scéimre) |
+| `/api/skills/marketplace` | GET | Cuardaigh an chatalóg SkillsMP (tugann sé réamhshocruithe coitianta ar ais nuair a bhíonn `q` folamh) |
+| `/api/skills/marketplace/install` | POST | Suiteáil scil SkillsMP (tá soláthraí gníomhach ag teastáil = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Cuardaigh an chatalóg skills.sh (`?q=&limit=`, caipínithe ar 100) |
+| `/api/skills/skillssh/install` | POST | Suiteáil scil skills.sh (tá soláthraí gníomhach ag teastáil = `skillssh`) |
+| `/api/skills/executions` | GET | Stair fhorghníomhaithe uimhrithe (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Scil cláraithe ad-hoc a fheidhmiú |
 
-Filleann an críochphointe `POST /api/skills/executions` HTTP `503` le `{ error: "Skills execution is disabled..." }` nuair atá `settings.skillsEnabled === false` (`executor.ts:42-45`). Is féidir le hoibreoirí an máistirlasc a athrú ó **Socruithe → IS**.
+Filleann críochphointe `POST /api/skills/executions` HTTP `503` le `{ error: "Skills execution is disabled..." }` nuair a `settings.skillsEnabled === false` (`executor.ts:42-45`). Is féidir le hoibreoirí an máistir lasc a smeach ó** Socruithe → AI** .
 
-### Sampla: suiteáil scil shaincheaptha
+### Sampla: scil saincheaptha a shuiteáil
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Is **cuardach ainm láimhseálaí** é an teaghrán `handlerCode` — ní cód inrite. Mapálann an reáchtálaí é trí `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Stórálann suiteálacha ón margadh téacs SKILL.md sa réimse seo mar dhoiciméadacht agus seolann siad an rith trí ghlaonna uirlise arna nginiúint ag an tsamhail. Ní dhéantar eval ar fhoinse threallach arna soláthar ag úsáideoir.
+Is é an teaghrán `handlerCode` a** cuardaigh ainm láimhseálaí** Ní cód inrite é —. Léarscáilíonn an seiceadóir é trí `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Stórálann installs Marketplace an téacs SKILL.md sa réimse seo mar dhoiciméadú agus mar fhorghníomhú bealaigh trí ghlaonna uirlisí ginte samhail. Níl foinse threallach arna soláthar ag an úsáideoir eval'd.
 
 ---
 

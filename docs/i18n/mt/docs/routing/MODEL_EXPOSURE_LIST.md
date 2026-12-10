@@ -26,9 +26,9 @@ Preċedenza: il-lista taċ-ċaħda tiġi ċċekkjata l-ewwel (daħla miċħuda h
 
 ## Żewġ chokepoints, mhux wieħed
 
-Il-lezzjoni minn #6512 (filtru tal-katalgu `hidePaidModels` -only xorta tħalli `auto/*` rotta għal mudell imħallas, peress li l-grupp ta 'kandidati combo nbena b'mod indipendenti) tapplika b'mod identiku hawn. Il-predikat li jaqbel `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) jissejjaħ minn BOTH:
+Il-lezzjoni minn #6512 (filtru tal-katalgu `hidePaidModels` -only għadu ħalli `auto/*` rotta għal mudell imħallas, peress li l-grupp ta 'kandidati combo nbena b'mod indipendenti) tapplika b'mod identiku hawn. Il-predikat li jaqbel `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) jissejjaħ minn BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — l-elenkar `/v1/models` innifsu, fl-istess 5 chokepoints għal kull sors `shouldHidePaid()` diġà xtiebi ( `PROVIDER_MODELS` statiku , ringieli tal-fornitur issinkronizzati, ringieli personalizzati, ringieli sostnuti minn alias, ringieli ta' riżerva ġestiti).
+- `src/app/api/v1/models/catalog.ts` — l-elenkar `/v1/models` innifsu, fl-istess 5 chokepoints għal kull sors `shouldHidePaid()` diġà xtiebi ( `PROVIDER_MODELS` statiku , ringieli tal-fornitur issinkronizzati, ringieli personalizzati, ringieli sostnuti minn alias, ringieli ta’ fallback amministrati), flimkien mal-loop bare-id nattiv tal-Codex (`CODEX_NATIVE_UNPREFIXED_MODELS`) u l-katalog ( OpenRouter row ) u l-katalog #20970).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — imsejħa minn `virtualFactory.ts::buildPreparedPool`, immedjatament wara s-sejħa `filterPaidOnlyCandidates()` ekwivalenti, għalhekk mudell miċħud lanqas ma jista' jintgħażel f'grupp ta' kandidati `auto/*`.
 
 ## X'inhu NOT ffiltrat
@@ -48,3 +48,16 @@ Bħall-listi ta' hawn fuq, tbiddel biss ir-reklam:
 - `provider/model` id espliċitu għadu jibgħat, u `GET /v1/models/{id}` għadu jsolviha;
 - il-katalgu tad-dashboard (`GET /api/models/catalog`, użat mill-pickers tal-mudelli) mhuwiex imdejjaq;
 - mhix riflessa fil-pools tal-kandidati `auto/*`, allura `auto/*` combos iżommu l-pool sħiħ tagħhom.
+
+## Lean catalog (`leanCatalog`)
+
+It-tielet boolean opt-in, `false` awtomatikament, għal klijenti li jifgaw fuq lista twila `/v1/models` mimlija varjanti sintetiċi (#9418, #13562). Swiċċ wieħed japplika, għall-elenkar pubbliku biss:
+
+- `hideAutoCombos` — il-combos `auto/*` built-in mhumiex reklamati;
+- `hideNoThinkVariants` — il-mirja `no-think/*` mhumiex reklamati;
+- ebda varjanti ta 'suffiss ta' sforz (`-low` / `-medium` / `-high`), l-istess effett bħal `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- prefissi kanoniċi biss — kull mudell huwa elenkat darba taħt l-id tal-fornitur reali tiegħu minflok darbtejn (alias + canonical). Mistoqsija `?prefix=alias|canonical|dual` espliċita għadha tirbaħ.
+
+Il-combos tiegħek jibqgħu fil-lista. Aqlebha** Settings → Routing → Mudelli API listing** , jew bi `PATCH /api/settings {"leanCatalog": true}`.
+
+Bħal-listi l-oħra f'din il-paġna tbiddel biss ir-reklam: kull id moħbija xorta rotta meta tintbagħat b'mod espliċitu, u l-katalgu tad-dashboard (`GET /api/models/catalog`) ma jiċċekkix.

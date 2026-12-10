@@ -1,3 +1,4 @@
+import { isDigitalOceanPausedKey } from "../utils/digitaloceanError.ts";
 import {
   ACCOUNT_DEACTIVATED_SIGNALS,
   CREDITS_EXHAUSTED_SIGNALS,
@@ -10,6 +11,7 @@ import { isCreditsExhaustedForStatus } from "./accountFallback/creditsExhaustedF
 import { isProviderSafetyRefusalBody } from "../utils/providerSafety.ts";
 import { isModelScopedAccessDenial } from "./accountFallback/modelScopedAccessDenial.ts";
 import { getProviderCategory, getRegistryEntry } from "../config/providerRegistry.ts";
+import { isAntigravityQuotaProvider } from "./antigravityQuotaFamily.ts";
 
 // Terminal stop signals where an empty content payload is still a legitimate,
 // successful completion (truncated at the token limit, or a tool-call turn) —
@@ -187,6 +189,20 @@ export function isAccountVerificationRequired(errorText: string): boolean {
   return ACCOUNT_VERIFICATION_REQUIRED_SIGNALS.some((sig) => lower.includes(sig));
 }
 
+export function isAntigravityAccountVerificationRequired(
+  provider: string | null | undefined,
+  body: unknown,
+  message = ""
+): boolean {
+  if (!isAntigravityQuotaProvider(provider)) return false;
+  const text = `${responseBodyToString(body)}\n${message}`;
+  return (
+    (/\b(?:validation_required|restricted_age)\b/i.test(text) ||
+      isAccountVerificationRequired(text)) &&
+    !isAccountDeactivated(text)
+  );
+}
+
 // Matches phrasing like `Model minimax-m3-free is not supported` or
 // `model "gpt-9" is not supported` — free-tier/aggregator providers name the
 // specific model in the sentence instead of using a fixed fragment like
@@ -347,7 +363,13 @@ export function isAnthropicOAuthProvider(provider?: string | null): boolean {
 }
 
 export function isAnthropicRequestNotAllowed(errorText: string): boolean {
-  return /\brequest not allowed\b/i.test(String(errorText || ""));
+  // "OAuth authentication is currently not allowed for this organization." is the same kind of
+  // refusal: it lands on a single request of an otherwise healthy Claude OAuth token, and the
+  // connection serves again as soon as it is re-enabled. A real account block repeats on every
+  // request, so the REQUEST_REJECTED streak still escalates it to `banned`.
+  return /\brequest not allowed\b|\boauth authentication is currently not allowed for this organization\b/i.test(
+    String(errorText || "")
+  );
 }
 
 export function isGrokOAuthProvider(provider?: string | null): boolean {
@@ -525,6 +547,9 @@ export function classifyProviderError(
       : PROVIDER_ERROR_TYPES.UNAUTHORIZED;
   }
 
+  if (isDigitalOceanPausedKey(provider, statusCode, bodyStr)) {
+    return PROVIDER_ERROR_TYPES.UNAUTHORIZED;
+  }
   if (statusCode === 402) return PROVIDER_ERROR_TYPES.QUOTA_EXHAUSTED;
 
   // Google regional-availability refusal (400 FAILED_PRECONDITION "... location
@@ -557,7 +582,11 @@ export function classifyProviderError(
   if (statusCode === 403 && accountDeactivated) {
     return PROVIDER_ERROR_TYPES.ACCOUNT_DEACTIVATED;
   }
-  if (statusCode === 403 && isAccountVerificationRequired(bodyStr)) {
+  if (
+    statusCode === 403 &&
+    (isAccountVerificationRequired(bodyStr) ||
+      isAntigravityAccountVerificationRequired(provider, upstreamErrorBody, bodyStr))
+  ) {
     // Google Cloud Code / Antigravity answer `403 VALIDATION_REQUIRED` with
     // "Verify your account to continue". This is a TRANSIENT, operator-actionable
     // account-state prompt — not a permanent ban. Measured on a live deployment
@@ -672,7 +701,9 @@ export function classifyProviderError(
     }
     return PROVIDER_ERROR_TYPES.FORBIDDEN;
   }
-  if (statusCode >= 500) return PROVIDER_ERROR_TYPES.SERVER_ERROR;
+  if (statusCode >= 500 || (provider === "digitalocean" && statusCode === 424)) {
+    return PROVIDER_ERROR_TYPES.SERVER_ERROR;
+  }
 
   // Antigravity BYOP fast-fail (executor emits 422 with code
   // gcp_project_required when the Google account must Bring Its Own GCP

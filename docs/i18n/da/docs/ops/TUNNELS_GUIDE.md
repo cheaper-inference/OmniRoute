@@ -4,20 +4,15 @@
 
 ---
 
-> **Sandhedskilde:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Senest opdateret:** 2026-06-28 — v3.8.40
+> **Sandhedens kilde:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute kan eksponere sin lokale server (`http://localhost:20128`) på det offentlige
-internet via tre tunnelbackends. Dette er nyttigt til:
+OmniRoute kan udsætte sin lokale server (`http://localhost:20128`) for det offentlige internet via tre tunnel-backends. Dette er nyttigt til:
 
-- OAuth-callbacks fra cloududbydere (Antigravity, Gemini, Cursor), der kræver en
-  offentligt tilgængelig omdirigerings-URL.
-- Deling af din lokale instans med teammedlemmer uden at implementere en VM.
-- Test på mobilenheder, eksternt eller på tværs af netværk.
+- OAuth -tilbagekald fra cloud-udbydere (Antigravity, Gemini, Cursor), der har brug for en offentlig tilgængelig omdirigering URL.
+- Deling af din lokale instans med holdkammerater uden at implementere en VM.
+- Mobil-, fjern- eller test på tværs af netværk.
 
-Alle tre backends administreres i processen — OmniRoute starter/stopper den underliggende
-binære fil eller SDK fra kontrolpanelet eller REST-API'en. Der kræves ingen opsætning
-af reverse proxy eller systemd.
+Alle tre backends administreres i processen — OmniRoute starts/stops den underliggende binære eller SDK fra dashboardet eller REST API. Ingen omvendt proxy eller systemd opsætning er påkrævet.
 
 ## Kort overblik over backends
 

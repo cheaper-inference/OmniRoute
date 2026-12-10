@@ -41,6 +41,7 @@ import {
 import { isTrustedEmptyTurn } from "./emptyTurnTrust.ts";
 import type { ResponseValidationConfig } from "./responseValidation.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
+import { secureRandomFloat, secureRandomInt } from "../../../src/shared/utils/secureRandom.ts";
 import type {
   ComboCollectionLike,
   ComboLike,
@@ -83,7 +84,7 @@ function unitDisplayName(unit: ResolvedComboUnit): string {
 function shuffleUnits(units: ResolvedComboUnit[]): ResolvedComboUnit[] {
   const result = [...units];
   for (let index = result.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
+    const swapIndex = secureRandomInt(index + 1);
     [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
   }
   return result;
@@ -91,8 +92,9 @@ function shuffleUnits(units: ResolvedComboUnit[]): ResolvedComboUnit[] {
 
 function selectWeightedUnit(units: ResolvedComboUnit[]): ResolvedComboUnit | null {
   const total = units.reduce((sum, unit) => sum + Math.max(0, Number(unit.weight) || 0), 0);
-  if (total <= 0) return units[0] || null;
-  let draw = Math.random() * total;
+  // Zero total weight: every unit counts the same, so spread requests instead of pinning the first.
+  if (total <= 0) return units[secureRandomInt(units.length)] || null;
+  let draw = secureRandomFloat() * total;
   for (const unit of units) {
     draw -= Math.max(0, Number(unit.weight) || 0);
     if (draw <= 0) return unit;

@@ -4,11 +4,9 @@
 
 ---
 
-> **상태:** 승인됨 · **맥락:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **계약:** `domain/routing/routerBackends.ts`
-> (타입이 지정된 레지스트리 — 코드는 [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)과 함께 반영됨)
+> **상태:** 수락됨 ·** 문맥:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** 계약:** `domain/routing/routerBackends.ts` (형식화된 레지스트리 — 코드는 [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) 로 지정됨)
 
-이 ADR은 기여자들이 아키텍처상 서로 구별되는 두 개념을 혼동하지 않도록 `ts`(네이티브), `bifrost`, `cliproxy`, `9router` 및 VibeProxy 호환 엔진 간의 관계를 명확히 규정합니다. 또한 라우터 백엔드 레지스트리 작업에서 도입된 타입이 지정된 레지스트리를 해당 모델의 단일 진실 공급원으로 문서화합니다.
+이 ADR `ts` (네이티브), `bifrost`, `cliproxy`, `9router` 및 VibeProxy 호환 엔진이 서로 어떻게 연관되어 있는지 파악하므로 기여자는 구조적으로 구별되는 두 가지를 혼동하는 것을 중단합니다. 해당 모델에 대한 단일 진실 소스로서 router-backend-registry 작업에 의해 도입된 형식화된 레지스트리를 문서화합니다.
 
 ## 핵심적인 구분 — 서로 직교하는 두 축
 
@@ -25,21 +23,21 @@
 
 피해야 할 실수는 "임베디드 서비스"와 "라우팅 백엔드"를 하나의 목록으로 취급하는 것입니다. 이 둘은 같지 않습니다. `supervised` 엔진(9router/cliproxy)은 **네이티브 파이프라인에서 사용하는 공급자 연결**이지, 릴레이 디스패치를 위한 대체 백엔드가 아닙니다. `bifrost`는 그 반대입니다. 즉, (역사적으로) `external` 전용이었던 릴레이 디스패치 백엔드입니다.
 
-## 레지스트리 — 단일 진실 공급원
+## 레지스트리 — 단일 진실 소스
 
-`domain/routing/routerBackends.ts` 계약(코드는 [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)과 함께 반영됨)은 각 엔진을 수명 주기, 기능, 서비스 ID, 기본 포트, 상태 확인 구성 및 텔레메트리 지원과 함께 한 번씩 선언합니다. 소비자는 각 사이드카를 개별적으로 특수 처리하는 대신 `getRouterBackend(id)`, `listRouterBackends()`, `listRouterBackendsByCapability(cap)`을 통해 엔진을 조회합니다.
+`domain/routing/routerBackends.ts` 계약( [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) 와 함께 제공되는 코드)은 수명 주기, 기능, 서비스 ID, 기본 포트, 상태 구성 및 원격 측정 지원을 포함하여 모든 엔진을 한 번 선언합니다. 소비자는 각 사이드카를 특수 처리하는 대신 `getRouterBackend(id)`, `listRouterBackends()` 및 `listRouterBackendsByCapability(cap)` 통해 엔진을 찾습니다.
 
-| 백엔드      | 수명 주기    | 서비스(축 A) | 릴레이 백엔드(축 B) | 상태 확인     | 기본 포트 |
-| ----------- | ------------ | ------------ | ------------------- | ------------- | --------- |
-| `ts`        | `in-process` | —            | `ts`(네이티브)      | —             | —         |
-| `bifrost`   | `external`¹  | —¹           | `bifrost` / `auto`  | `/health`     | —         |
-| `cliproxy`  | `supervised` | `cliproxy`   | — (공급자)          | `/v1/models`  | 8317      |
-| `9router`   | `supervised` | `9router`    | — (공급자)          | `/api/health` | 20130     |
-| `vibeproxy` | `external`   | —            | — (공급자 어댑터)   | `/v1/models`  | —         |
+| 백엔드      | 수명주기     | 서비스(A축) | 릴레이 백엔드(B축) | 건강          | 기본 포트 |
+| ----------- | ------------ | ----------- | ------------------ | ------------- | --------- |
+| `ts`        | `in-process` | —           | `ts` (네이티브)    | —             | —         |
+| `bifrost`   | `external`¹  | —¹          | `bifrost` / `auto` | `/health`     | —         |
+| `cliproxy`  | `supervised` | `cliproxy`  | — (공급자)         | `/v1/models`  | 8317      |
+| `9router`   | `supervised` | `9router`   | — (공급자)         | `/api/health` | 20130     |
+| `vibeproxy` | `external`   | —           | — (공급자 어댑터)  | `/v1/models`  | —         |
 
-¹ Bifrost를 `/api/services/bifrost/`에서 설치/시작할 수 있는 `supervised` 임베디드 서비스로 승격하는 작업은 [#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817)에서 추적됩니다. 이 변경이 병합되기 전까지 Bifrost는 `external` 전용입니다(`BIFROST_BASE_URL`을 통해서만 접근 가능).
+¹ Bifrost의 `supervised` 임베디드 서비스( `/api/services/bifrost/` 의 installable/startable ) 프로모션은 [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) 에서 추적됩니다. 병합될 때까지 Bifrost는 `external` -only 입니다( `BIFROST_BASE_URL` 통해서만 접근 가능).
 
-`capabilities`(`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`)를 사용하면 호출자가 ID별 분기를 하드 코딩하지 않고 엔진이 실제로 수행할 수 있는 기능을 기준으로 필터링할 수 있습니다.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) 호출자는 ID별 분기를 하드 코딩하는 대신 엔진이 실제로 수행할 수 있는 작업을 기준으로 필터링할 수 있습니다.
 
 ## 축 A — 임베디드 서비스(감독 대상 프로세스 측)
 
@@ -84,26 +82,18 @@
 모든 호출자를 **인증 전에** 거부합니다. 이러한 라우트가 자식 프로세스를 생성하기 때문입니다
 (엄격 규칙 15 및 17). 공개 터널을 통해 이 라우트에 접근하면 의도적으로 `403`이 반환됩니다.
 
-## 축 B — 릴레이 라우팅 백엔드(디스패치 측)
+## Axis B — 릴레이 라우팅 백엔드(디스패치 측)
 
-릴레이 프록시 경로 `/api/v1/relay/chat/completions`만 디스패치 백엔드를
-선택합니다. 기본 `/api/v1/chat/completions` 인터페이스는
-`routingBackend.ts`를 절대 참조하지 않습니다.
+릴레이 프록시 경로 `/api/v1/relay/chat/completions` 만이 디스패치 백엔드를 선택합니다. 기본 `/api/v1/chat/completions` 표면은 절대 `routingBackend.ts` 참조하지 않습니다.
 
-- **선택** (`resolveRelayRoutingBackend`): 단일 전역 환경 변수 토글 —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  설정되지 않은 경우 Bifrost가 구성되고 활성화되어 있으면 `auto`, 그렇지 않으면 `ts`입니다.
-- **동작:**
-  - `bifrost` (강제): Bifrost 실패 → 즉시 `502`, 폴백 없음.
-  - `auto`: Bifrost를 시도하고, 실패하거나 쿨다운 중이면 별도 알림 없이 네이티브로 폴스루합니다.
-  - `ts` / 폴백 이후: 네이티브 `open-sse` 변환기/실행기 파이프라인.
-- **쿨다운:** `bifrostCooldown.ts`에서 `baseUrl`별 실패 쿨다운을 관리합니다.
+- **선택** (`resolveRelayRoutingBackend`): 단일 전역 환경 토글 — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. 설정하지 않으면 Bifrost가 구성될 때 + `auto` 활성화되고, 그렇지 않으면 `ts` 활성화됩니다.
+- **행동:**
+  - `bifrost` (강제): Bifrost 실패 → hard `502`, 대체 없음.
+  - `auto`: Bifrost를 사용해 보세요. failure/cooldown 에서는 자동으로 네이티브로 전환됩니다.
+  - `ts` / 사후 대체: 기본 `open-sse` translator/executor 파이프라인.
+- **쿨다운:** `bifrostCooldown.ts` 의 `baseUrl` 실패 쿨다운.
 
-현재 선택은 **릴레이 수준에서 전부 아니면 전무 방식**입니다. `release/v3.8.43`에는 공급자별
-또는 요청별 엔진 전환이 없습니다. 요청별 게이트는 사이드카 매니페스트 작업을 통해 추가되고 있습니다
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) 매니페스트 +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`).
-이를 통해 `auto`는 매니페스트에서 적격으로 지정된 공급자만 Bifrost를 통해 라우팅할 수 있습니다.
+선택은** 오늘 릴레이 수준에서는 전부 아니면 전무입니다.** — `release/v3.8.43` 에는 공급자별 또는 요청별 엔진 스왑이 없습니다. 요청별 게이트는 사이드카 매니페스트 작업( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) 매니페스트 + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`)에 의해 추가되고 있으며, 이를 통해 `auto` 매니페스트에 적합한 공급자만 Bifrost를 통해 라우팅할 수 있습니다.
 
 ## 대시보드 통합
 

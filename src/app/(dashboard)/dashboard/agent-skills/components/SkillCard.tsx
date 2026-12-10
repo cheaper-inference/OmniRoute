@@ -43,7 +43,7 @@ export function SkillCard({ skill, selected, onClick }: SkillCardProps): JSX.Ele
       onClick={onClick}
       onKeyDown={handleKeyDown}
       data-testid={`skill-card-${skill.id}`}
-      className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+      className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus ${
         selected
           ? "border-primary/40 bg-primary/10"
           : "border-border bg-bg hover:bg-bg-subtle hover:border-border"

@@ -48,40 +48,35 @@ vaš laptop                               udaljeni OmniRoute (VPS)
 
 ## Povezivanje
 
-### Lozinkom za upravljanje (bootstrap)
+### Sa upravljačkom lozinkom (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Lozinka za upravljanje za http://192.168.0.15:20128: ********
-# ✔ Povezano na http://192.168.0.15:20128 — kontekst '192.168.0.15' (opseg: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Tok lozinke podrazumijevano izdaje token **admin** (imate lozinku, pa već
-imate potpunu kontrolu). Smanjite opseg pomoću `--scope`:
+Protok lozinke iskazuje an** admin** token prema zadanim postavkama (zadržite lozinku, tako da već imate potpunu kontrolu). Downscope sa `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opcije: `--port <p>` (kada host nema port), `--name <ctx>` (naziv konteksta),
-`--scope read|write|admin`. Puni URL se koristi bez izmjena:
-`omniroute connect https://omni.example.com`.
+Opcije: `--port <p>` (kada ga host nema), `--name <ctx>` (ime konteksta), `--scope read|write|admin`. Potpuni URL se poštuje kakav jeste: `omniroute connect https://omni.example.com`.
 
-Kada je u kontrolnoj tabli omogućena dvofaktorska autentifikacija (Postavke →
-Sigurnost), sama lozinka se odbija: CLI tada traži kod iz aplikacije za
-autentifikaciju (ili kod za oporavak). Unesite ga unaprijed pomoću `--totp <code>`
-za neinteraktivnu upotrebu.
+Kada server ima omogućenu dvofaktorsku autentifikaciju na kontrolnoj tabli (Postavke → Security), sama lozinka se odbija: CLI tada traži kod od aplikacije za autentifikaciju (ili kod za oporavak). Prenesite ga naprijed sa `--totp <code>` za neinteraktivnu upotrebu.
 
-### Unaprijed generisanim tokenom
+Tok lozinke prati politiku prijave na kontrolnoj tabli. Kada je OIDC jedina putanja za prijavu ili je uključena prijava samo sa šifrom, `omniroute connect` se odbija sa `403` na isti način kao i prijava lozinkom na kontrolnoj tabli; u načinu rada samo s pristupnim ključem i dalje radi sa samog hosta. Umjesto toga koristite unaprijed generirani token (sljedeći odjeljak).
 
-Generišite token s ograničenim opsegom u kontrolnoj tabli (ili pomoću `omniroute tokens create`) i
-zalijepite ga — lozinka nije potrebna:
+### Sa unaprijed generiranim tokenom
+
+Generirajte token s opsegom na kontrolnoj tabli (ili sa `omniroute tokens create`) i zalijepite ga — bez lozinke:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI ga provjerava putem `GET /api/cli/whoami` i pohranjuje kao aktivni kontekst.
+CLI ga potvrđuje preko `GET /api/cli/whoami` i sprema ga kao aktivni kontekst.
 
 ---
 
@@ -162,36 +157,36 @@ Za razliku od provajdera sa fiksnom povratnom petljom (fixed-loopback) ispod, **
 
 ---
 
-## Povezivanje Codex / Grok na udaljenoj instalaciji (provajderi sa fiksiranim loopback-om)
+## Povezivanje Codex / Grok na udaljenoj instalaciji (provajderi s fiksnom petljom)
 
-Codex, xAI (`xai-oauth`) i Grok CLI (`grok-cli`) registruju **fiksirani** loopback `redirect_uri` kod svoje upstream OAuth aplikacije. OmniRoute to ne može promijeniti — provajder uvijek šalje pretraživač nazad na istu hardkodiranu adresu:
+Codex, xAI (`xai-oauth`) i Grok CLI (`grok-cli`) registruju a** fiksno** loopback `redirect_uri` sa njihovom uzvodnom OAuth aplikacijom. OmniRoute to ne može promijeniti — provajder uvijek šalje pretraživač nazad na istu tvrdo kodiranu adresu:
 
-| Provajder   | Fiksirani callback na koji provajder preusmjerava |
-| ----------- | ------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`             |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                 |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                 |
+| Provajder   | Popravljen povratni poziv na koji provajder preusmjerava |
+| ----------- | -------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                    |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                        |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                        |
 
-`localhost` ovdje znači **mašinu na kojoj se pokreće pretraživač**, dok OmniRoute-ov PKCE callback server osluškuje na loopback-u **servera**. Otvorite kontrolnu tablu na LAN adresi kao što je `http://192.168.0.15:20128` i njih dvoje se nikada ne susretnu: autorizacioni kod se isporučuje na `localhost:1455` vašeg laptopa, gdje ništa ne osluškuje, a provajder ne uspijeva da izvrši prijavu bez prikazivanja greške.
+`localhost` tamo znači** mašina koja pokreće pretraživač** , dok OmniRoute-ov PKCE server za povratni poziv sluša** servera** loopback. Otvorite kontrolnu tablu na LAN adresi kao što je `http://192.168.0.15:20128` i ova dva se nikada ne sretnu: autorizacijski kod se isporučuje na `localhost:1455` vašeg laptopa, gdje ništa ne sluša, a provajder ne uspijeva prijaviti se bez pojave greške.
 
-Kontrolna tabla ovo detektuje prije otvaranja iskačućeg prozora i prikazuje komandu za tunel umjesto da dozvoli da prijava neuspješno prođe tiho (#8046).
+Kontrolna tabla detektuje ovo prije otvaranja iskačućeg prozora i prikazuje naredbu tunela umjesto da dopusti da prijava ne uspije tiho (#8046).
 
-### Rješenje — proslijedite **oba** porta
+### Popravi — naprijed** oboje** luke
 
 ```bash
-# Na mašini na kojoj se pokreće PRETRAŽIVAČ:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# zatim idite na http://localhost:20128 i povežite Codex odatle
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
 Potrebna su dva prosljeđivanja, a prosljeđivanje samo jednog i dalje ne uspijeva:
 
-- **`20128`** (port kontrolne table) čini porijeklo pravim localhost-om, što je ono što uopšte tjera OmniRoute da pokrene PKCE callback server — LAN porijeklo nikada ne stiže do te grane.
-- **`1455`** (fiksirani callback port provajdera) je mjesto na koje se pretraživač vraća; on mora proći kroz tunel do loopback-a servera.
+- **`20128`** (port na kontrolnoj tabli) čini origin true-localhost, što čini da OmniRoute uopšte pokreće PKCE callback server — LAN origin nikada ne doseže tu granu.
+- **`1455`** (provajderov fiksni port za povratni poziv) je mesto na koje se pretraživač šalje nazad; mora proći tunelom do serverske petlje.
 
-Zamijenite `1455` sa `56121`/`56122` kada povezujete xAI ili Grok CLI, a `20128` sa vašim stvarnim portom kontrolne table. Držite tunel otvorenim dok se veza ne prikaže kao aktivna.
+Zamijenite `1455` za `56121`/`56122` kada povezujete xAI ili Grok CLI i `20128` za vaš stvarni port na kontrolnoj tabli. Držite tunel otvoren dok se veza ne pokaže kao aktivna.
 
-> **Nemate SSH pristup?** Codex i Grok CLI takođe prihvataju zalijepljeni token — kartica **Paste API Key** / **Import auth.json** u dijalogu za povezivanje. Ta putanja nema loopback callback, tako da radi sa bilo kog porijekla. Codex dodatno prihvata običan pristupni token ili `~/.codex/auth.json` sesijski blob.
+> **Nemate SSH pristup?** Codex i Grok CLI također prihvaćaju zalijepljeni token — the** Zalijepi API ključ** /** Uvoz auth.json** karticu u dijalogu za povezivanje. Ta staza nema povratni poziv, tako da radi iz bilo kojeg izvora. Codex dodatno prihvaća token golog pristupa ili `~/.codex/auth.json` blob sesije. Neproziran Codex lični token za pristup (`at-...`) ide u** Pristupni token** tab. Račun se provjerava prije nego što se token sačuva. Token ima ograničen vijek trajanja i treba ga rotirati, čak i kada izdavalac ne nudi istek. Brisanje lokalne veze ne opoziva uzvodni token. Opozovite ga na https://chatgpt.com/admin/access-tokens. Ovo je kompatibilnost sa službenim vjerodajnicama za pouzdanu privatnu implementaciju, a ne odobrenje. Stranica posvećena tokenu za pristup trenutno opisuje poslovne i poslovne radne prostore; generički Codex dokumenti za autentifikaciju i dalje opisuju Enterprise.
 
 ---
 

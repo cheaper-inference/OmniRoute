@@ -4,11 +4,7 @@
 
 ---
 
-# Odluke o klasteru — Opcioni sidecar profili
-
-**Status:** prijedlog (čeka se pregled od @diegosouzapw)
-**Datum:** 2026-06-20
-**Ref:** [#3932](https://github.com/diegosouzapw/OmniRoute/issues/3932), PR #4381
+**Status:** prijedlog (očekuje @diegosouzapw pregled)** Datum:** 2026-06-20** Ref.:** [#3932](https://github.com/cheaper-inference/OmniRoute/issues/3932), PR #4381
 
 ## TL;DR
 

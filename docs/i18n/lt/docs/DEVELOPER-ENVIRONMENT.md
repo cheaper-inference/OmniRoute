@@ -6,15 +6,24 @@
 
 Šiame puslapyje paaiškinama, kaip projekte lokaliai veikia `.env` ir kaip tvarkyti aplinkos failus bei paslaptis kuriant „OmniRoute“.
 
-## .env veikimas po diegimo
+## Patikrinimo sąranka
 
-Kad kūrėjams būtų patogiau, vykdant `npm install` / `postinstall` projektas gali sugeneruoti lokalų `.env` failą. Šis failas skirtas tik lokaliam kūrimui ir testavimui, todėl jo niekada negalima įtraukti į versijų valdymo sistemą.
+Vykdykite šias komandas kasoje su savo priklausomybės medžiu.
 
-Svarbiausi punktai:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- Saugyklos `.gitignore` faile `.env*` failai jau ignoruojami (žr. įrašą `.gitignore` faile). Nepašalinkite ir nekeiskite šios taisyklės, nebent sąmoningai ketinate įtraukti konkretų pavyzdinį failą ir turite dokumentuotą tam skirtą procesą.
-- Jei tikra paslaptis netyčia įtraukiama į saugyklą, nedelsdami pakeiskite arba atšaukite prisijungimo duomenis ir pašalinkite juos iš saugyklos istorijos (pavyzdžiui, naudodami `git filter-repo` ar lygiavertį problemos šalinimo procesą). Jei reikia pagalbos, susisiekite su už saugą ar ryšius atsakingu asmeniu.
-- CI ir produkcinėje aplinkoje naudokite CI paslaptis arba paslapčių tvarkyklę („GitHub Actions Secrets“, „Azure Key Vault“, „HashiCorp Vault“ ir pan.), užuot įtraukę paslaptis į failus.
+Sąrankos scenarijus paruošia `root-dev` profilį, patikrina įdiegtas priklausomybes, sinchronizuoja `.env` iš `.env.example` ir įdiegia Husky. Ištraukę šablono pakeitimus, dar kartą paleiskite `npm run env:sync`. Išsaugomos esamos vertybės.
+
+CI įdiegia su `npm ci --ignore-scripts` ir naudoja [peržiūrėtą politiką](../config/quality/npm-install-scripts.json) darbams, kuriems reikia Bun arba OpenCode. Jis vykdo savąsias vykdymo laiko patikras ir sinchronizuoja `.env` tiek naujiems diegimams, tiek atkurtoms priklausomybės talpykloms. Norėdami pamatyti, kurį kabliuką pasirenka profilis, paleiskite `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
+
+Pagrindiniai punktai:
+
+- Saugyklos `.gitignore` jau nepaiso `.env*` failų (žr. `.gitignore` įrašą). Nepašalinkite ir nekeiskite šios taisyklės, nebent sąmoningai ketinate sukurti konkretų pavyzdinį failą ir neturite dokumentais pagrįsto proceso.
+- Jei tikra paslaptis netyčia įtraukta į atpirkimo sandorį, nedelsdami rotate/revoke kredencialą ir pašalinkite jį iš saugyklos istorijos (pavyzdžiui, naudodami `git filter-repo` arba lygiavertę taisymo darbo eigą). Jei reikia pagalbos, susisiekite su security/contact savininku.
+- CI ir gamybai naudokite CI paslaptis arba paslapčių tvarkyklę (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault ir kt.), o ne saugokite paslaptis failams.
 
 ## Rekomenduojama lokalaus darbo eiga
 

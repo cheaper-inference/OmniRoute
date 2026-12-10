@@ -15,6 +15,7 @@ import {
   syntxAuthHeaders,
 } from "../services/syntxAuth.ts";
 import { inferSyntxAiName, mapSyntxModel } from "../services/syntxModels.ts";
+import { fetchUntrustedRemoteImage } from "../utils/remoteMediaFetch.ts";
 import {
   coalesceSyntxChatCreate,
   forgetSyntxPendingExact,
@@ -295,9 +296,12 @@ async function uploadSyntxBytes(
   return { url, objectType };
 }
 
+// Cap for a caller-supplied image_url download, matching the other chat image paths.
+const SYNTX_MAX_REMOTE_IMAGE_BYTES = 20 * 1024 * 1024;
+
 async function resolveImageBytes(
   source: SyntxImageSource,
-  fetchImpl: typeof fetch
+  signal: AbortSignal | null | undefined
 ): Promise<{ bytes: Uint8Array; mime: string; name: string } | null> {
   let bytes = source.bytes;
   let mime = source.mime || "image/png";
@@ -308,11 +312,14 @@ async function resolveImageBytes(
     return decoded;
   }
   if (!bytes && source.url?.startsWith("https://")) {
-    const fetched = await fetchImpl(source.url);
-    if (!fetched.ok) return null;
-    const buf = new Uint8Array(await fetched.arrayBuffer());
-    mime = fetched.headers.get("content-type")?.split(";")[0]?.trim() || mime;
-    return { bytes: buf, mime, name };
+    // Caller input: public hosts only, HTTPS on every hop, every redirect re-checked, bounded size.
+    const fetched = await fetchUntrustedRemoteImage(source.url, {
+      maxBytes: SYNTX_MAX_REMOTE_IMAGE_BYTES,
+      enforceHttps: true,
+      signal: signal ?? undefined,
+    });
+    mime = fetched.contentType.split(";")[0]?.trim() || mime;
+    return { bytes: new Uint8Array(fetched.buffer), mime, name };
   }
   if (!bytes) return null;
   return { bytes, mime, name };
@@ -321,10 +328,11 @@ async function resolveImageBytes(
 async function uploadSyntxImage(
   token: string,
   source: SyntxImageSource,
-  fetchImpl: typeof fetch
+  fetchImpl: typeof fetch,
+  signal: AbortSignal | null | undefined
 ): Promise<string | null> {
   if (source.url && source.url.startsWith("https://r2.syntx.ai/")) return source.url;
-  const resolved = await resolveImageBytes(source, fetchImpl);
+  const resolved = await resolveImageBytes(source, signal);
   if (!resolved) return null;
   const uploaded = await uploadSyntxBytes(token, resolved, fetchImpl);
   return uploaded?.url || null;
@@ -558,7 +566,7 @@ async function uploadSyntxExecuteFiles(
   const imageSources = collectSyntxImageSources(lastUser?.content);
   for (const source of imageSources) {
     try {
-      const url = await uploadSyntxImage(ctx.token, source, ctx.fetchImpl);
+      const url = await uploadSyntxImage(ctx.token, source, ctx.fetchImpl, ctx.signal);
       if (url) ctx.files.push({ object_type: "image", object_url: url });
     } catch {
       /* skip failed uploads */

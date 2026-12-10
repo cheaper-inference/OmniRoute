@@ -4,21 +4,20 @@
 
 ---
 
-> **منبع حقیقت:** `src/lib/agentSkills/` (کاتالوگ، مولد، تجزیهگرها) + دایرکتوری `skills/` (فایلهای SKILL.md)
-> **آخرین بهروزرسانی:** 2026-08-02 — v3.8.50
+> **منبع حقیقت:** `src/lib/agentSkills/` (کاتالوگ، مولد، تجزیه کننده) فهرست + `skills/` (فایل های SKILL.md )
 
-Agent Skills فایلهای ساختاریافتهٔ SKILL.md هستند که به عاملهای خارجی، کلاینتهای MCP و هماهنگکنندههای A2A آموزش میدهند چگونه از REST API و CLI در OmniRoute استفاده کنند. برخلاف [Omni Skills](./SKILLS.md) (که تعاریف ابزارهای LLM هستند و درون OmniRoute اجرا میشوند)، Agent Skills یک _کاتالوگ مستندات_ هستند — Markdown ایستا که میتوان آن را مستقیماً در زمینهٔ عامل قرار داد.
+Agent Skills فایلهای SKILL.md ساختاری هستند که به عوامل خارجی، مشتریان MCP و ارکسترهای A2A نحوه استفاده از OmniRouteREST و CLIAPI آموزش میدهند. برخلاف [Omni Skills](./SKILLS.md) (که تعاریف ابزار LLM هستند که در OmniRoute اجرا میشوند)، Agent Skills یک کاتالوگ مستندات — علامتگذاری ثابت است که میتواند مستقیماً به بافت عامل وارد شود.
 
 ---
 
 ## نمای کلی
 
-این کاتالوگ شامل **45 مهارت عامل** است (23 مورد REST API + 21 مورد CLI + 1 گردشکار پیکربندی). هر مهارت دارای موارد زیر است:
+کاتالوگ شامل** 45 مهارت عامل** (23 REST API + 21 CLI + 1 گردش کار پیکربندی). هر مهارت دارای:
 
-- یک **شناسهٔ متعارف** (`omni-auth`، `cli-serve` و غیره)
-- یک فایل **SKILL.md** در `skills/{id}/SKILL.md` با فرادادهٔ YAML (`name`، `description`) + بدنهٔ غنی Markdown
-- **نقاط پایانی REST** (مهارتهای API) یا **زیرفرمانهای CLI** (مهارتهای CLI) که از مشخصات OpenAPI و رجیستری CLI استخراج شدهاند
-- یک **نشانی خام GitHub** برای دریافت زنده: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- الف** ID متعارف** (`omni-auth`، `cli-serve`، و غیره)
+- الف**SKILL.md** فایل در `skills/{id}/SKILL.md` با جلوه YAML (`name`, `description`) + rich markdown body
+- **نقاط پایانی REST** ( مهارت های API ) یا** دستورات فرعی CLI** ( مهارت های CLI ) برگرفته از رجیستری OpenAPI spec و CLI
+- الف**GitHub خام URL** برای واکشی زنده: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,26 +206,24 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## عاملهای خارجی چگونه از مهارتها استفاده میکنند
+## چگونه عوامل خارجی مهارت ها را مصرف می کنند
 
 ### 1. کشف از طریق REST
 
 ```bash
-# دریافت کاتالوگ کامل
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# دریافت SKILL.md برای تزریق زمینه
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. کشف از طریق MCP
 
 ```typescript
-// در یک کلاینت MCP مربوط به Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → آرایهای از AgentSkill که هر مورد دارای rawUrl است
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. کشف از طریق A2A
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table یک جدول مارکداون شامل همه 45 شناسهٔ مهارت و ستونهای rawUrl است
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. دریافت مستقیم فایل خام از GitHub (بدون نیاز به سرور)
+### 4. واکشی مستقیم GitHub خام (بدون نیاز به سرور)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## API پوشش
+## پوشش API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

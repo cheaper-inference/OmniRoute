@@ -1,0 +1,1 @@
+- **fix(resilience):** a Claude OAuth `403 "OAuth authentication is currently not allowed for this organization."` no longer bans the connection on the first response; it takes the same `REQUEST_REJECTED` cooldown and streak as `403 "Request not allowed"` (#22095)

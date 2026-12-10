@@ -15,6 +15,22 @@ const STEADY_TYPES = new Set(["recurring-daily", "recurring-monthly", "keyless"]
 // Gated rows (identity, payment or social) are absent from the real figure, so the card skips them.
 const isGatedRow = (r) => isCountingGated(r) || isSocialGated(r);
 
+// Keep the table's compact amounts in step with the budget card's fmtTokens. The SVG
+// generator loads the committed snapshot and fonts, which the facts probe must run without.
+export function formatFreeTierTokens(tokens) {
+  if (tokens < 1e6) {
+    const thousands = Math.round(tokens / 1e3);
+    if (thousands < 1000) return `${thousands}K`;
+    tokens = thousands * 1e3;
+  }
+  if (tokens < 1e9) {
+    const millions = tokens >= 1e7 ? Math.round(tokens / 1e6) : Math.round(tokens / 1e5) / 10;
+    if (millions < 1000) return `${millions}M`;
+    tokens = millions * 1e6;
+  }
+  return `${(tokens / 1e9).toFixed(2)}B`;
+}
+
 /**
  * @param {object} t computeFreeModelTotals() result
  * @param {(id: string) => string} displayName provider display name, as AI_PROVIDERS names it

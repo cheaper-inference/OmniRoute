@@ -114,6 +114,7 @@ export function getCurrentWindowUsage(
   now = Date.now(),
   forceFresh = false
 ): number {
+  if (limit.metric === "input" || limit.metric === "output") return getWindowUsage(limit, now);
   const { windowStart } = resetWindowIfElapsed(limit, now);
   const cached = cache.get(limit.id);
 
@@ -186,6 +187,7 @@ export interface TokenLimitBreach {
   limitId: string;
   scopeType: TokenLimit["scopeType"];
   scopeValue: string;
+  metric?: TokenLimit["metric"];
   limitValue: number;
   tokensUsed: number;
   remaining: number;
@@ -222,7 +224,7 @@ export function checkTokenLimits(
   for (const limit of limits) {
     if (limit.enabled === false) continue;
     const limitValue = limit.tokenLimit;
-    if (!Number.isFinite(limitValue) || limitValue <= 0) continue;
+    if (!Number.isFinite(limitValue) || limitValue < 0) continue;
 
     // Authoritative read (bypass the in-memory accelerator).
     const tokensUsed = getCurrentWindowUsage(limit, now, true);
@@ -234,6 +236,7 @@ export function checkTokenLimits(
       limitId: limit.id,
       scopeType: limit.scopeType,
       scopeValue: limit.scopeValue,
+      ...(limit.metric ? { metric: limit.metric } : {}),
       limitValue,
       tokensUsed,
       remaining,
@@ -297,7 +300,7 @@ export function recordTokenUsage(
 
       const tx = db.transaction(() => {
         for (const limit of limits) {
-          if (limit.enabled === false) continue;
+          if (limit.metric === "input" || limit.metric === "output") continue;
 
           const { windowStart } = resetWindowIfElapsed(limit, now);
 

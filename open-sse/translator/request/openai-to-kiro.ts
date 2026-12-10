@@ -237,11 +237,10 @@ function convertMessages(messages, tools, model) {
   // whatever the newest turn happens to be.
   let toolDocsCarrier = null;
 
-  // Only Claude models support images in Kiro. Kiro also routes non-Claude
-  // models (deepseek, minimax, glm, qwen3-coder-next) that do not accept image
-  // attachments — gate image extraction behind a Claude check so we never
-  // attach images those models would reject.
-  const supportsImages = typeof model === "string" && model.toLowerCase().includes("claude");
+  // Claude and Kimi K3 accept images in Kiro. The other non-Claude models
+  // (deepseek, minimax, glm, qwen3-coder-next) answer 400 IMAGE_FORMAT_UNSUPPORTED,
+  // so image extraction is gated on this check and never attaches images there.
+  const supportsImages = typeof model === "string" && /claude|kimi-k3/.test(model.toLowerCase());
 
   const flushPending = () => {
     if (currentRole === "user") {

@@ -4,34 +4,33 @@
 
 ---
 
-> **Tõeallikas:** `src/lib/skills/` ja `src/app/api/skills/`
-> **Viimati uuendatud:** 2026-06-28 — v3.8.40
+> **Tõe allikas:** `src/lib/skills/` `src/app/api/skills/`
 
-OmniRoute pakub laiendatavat oskuste raamistikku, mis võimaldab keelemudelitel (ja operaatoritel) kombineerida korduskasutatavaid võimekusi — alates failisüsteemist lugemisest ja HTTP-päringutest kuni liivakastis koodi käitamise ning kureeritud turuplatsi oskusteni.
+OmniRoute tutvustab laiendatavat oskuste raamistikku, mis võimaldab keelemudelitel (ja operaatoritel) koostada korduvkasutatavaid võimalusi — failisüsteemi lugemistest ja HTTP taotlustest kuni liivakasti koodi täitmise ja kureeritud turuoskusteni.
 
-Oskus on versioonitud ja skeemiga määratletud tööüksus. OmniRoute saab lisada oskused tööriistade definitsioonidena väljaminevatesse päringutesse, püüda kinni mudelilt naasvad tööriistakutsed, käitada sobivat töötlejat ning edastada tulemuse mudelile tagasi, et vestlus saaks jätkuda. Mudel ei näe kunagi teostust — ainult tööriista liidest.
+Oskus on versioonistatud, skeemi määratletud tööüksus. OmniRoute saab sisestada oskusi tööriista definitsioonidena väljaminevatesse päringutesse, pealt kuulata mudelist tagasitulevaid tööriistakõnesid, käivitada sobitustöötleja ja suunata tulemuse tagasi mudelile, et vestlus saaks jätkuda. Mudel ei näe kunagi rakendust — ainult tööriista liidest.
 
 ---
 
-## Agendioskused vs Omni oskused
+## Agendi oskused vs kõikvõimalikud oskused
 
-OmniRoute'il on kaks erinevat, kuid teineteist täiendavat oskuste süsteemi:
+OmniRoute on kaks erinevat, kuid üksteist täiendavat oskuste süsteemi:
 
-| Mõõde            | **Omni oskused** (see dokument)                                                     | **Agendioskused**                                                                                |
-| :--------------- | :---------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
-| Eesmärk          | LLM-i tööriistade lisamine + liivakastis käitamine                                  | SKILL.md kataloog välistele agentidele avastamiseks ja kasutamiseks                              |
-| Tõeallikas       | `src/lib/skills/` + turuplats                                                       | `src/lib/agentSkills/` + kataloog `skills/`                                                      |
-| Käitusrežiim     | Lisatakse väljaminevatesse päringutesse, käitatakse tööriistakutse sündmuste korral | Staatiline markdown-kataloog + REST/MCP/A2A avastuslõpp-punktid                                  |
-| Kes seda kasutab | OmniRoute ise (kombineeritud marsruutimine, sissetulevad LLM-kutsed)                | Välised agendid, MCP-kliendid, A2A-orkestreerijad                                                |
-| Arv              | Muutuv (turuplatsi juhitud)                                                         | 45 kataloogikirjet (23 API + 21 CLI + 1 konfiguratsioon)                                         |
-| Vorming          | `SkillDefinition` koos tööriista skeemi + töötlejaga                                | `SKILL.md` frontmatter + markdown-keha                                                           |
-| Avastamine       | `/api/skills/*` REST + `omniroute_skills_*` MCP-tööriistad                          | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP-tööriistad + A2A `list-capabilities` |
+| Mõõtmed          | **Omni oskused** (see dokument)                                                 | **Agendi oskused**                                                                               |
+| :--------------- | :------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------- |
+| Eesmärk          | LLM tööriista sissepritse + liivakasti täitmine                                 | SKILL.md kataloog välisagentidele avastamiseks ja tarbimiseks                                    |
+| Tõe allikas      | `src/lib/skills/` + turg                                                        | `src/lib/agentSkills/` + `skills/` kataloog                                                      |
+| Käitusrežiim     | Sisestatakse väljaminevatesse päringutesse, täidetakse tööriistakõne sündmustel | Staatilise allahindluse kataloog + REST/MCP/A2A avastamise lõpp-punktid                          |
+| Kes seda kasutab | OmniRoute ise (kombineeritud marsruutimine, sissetulevad LLM -kõned)            | Välised agendid, MCP kliendid, A2A orkestraatorid                                                |
+| Count            | Muutuja (turupõhine)                                                            | 45 kataloogikirjet (23 API + 21 CLI + 1 konfiguratsioon)                                         |
+| Vorming          | `SkillDefinition` koos tööriistaskeemiga + käitleja                             | `SKILL.md` frontmatter + markdown korpus                                                         |
+| Avastus          | `/api/skills/*` REST + `omniroute_skills_*` MCP tööriistad                      | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP tööriistad + A2A `list-capabilities` |
 
-**Omni oskused** moodustavad käitusmootori — need määratlevad, mida OmniRoute _saab teha_, kui LLM kutsub välja tööriista.
+**Omni oskused** on täitmismootor — mis määratlevad, mida OmniRoute _saab teha_, kui LLM käivitab tööriista.
 
-**Agendioskused** moodustavad dokumentatsioonikataloogi — need selgitavad välistele agentidele, _kuidas kasutada_ OmniRoute'i REST API-t ja CLI-d, kasutades struktureeritud SKILL.md-faile, mida saab lisada otse agendi viipadesse.
+**Agendi oskused** on dokumentatsioonikataloog — mida nad selgitavad välisagentidele _kuidas kasutada_ OmniRouteREST API ja CLI koos struktureeritud SKILL.md failidega, mida saab otse agendiviipadesse sisestada.
 
-Agendioskuste kataloogi, generaatori, MCP-tööriistade ja A2A-oskuse kohta vaadake [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Agendi oskuste kataloogi, generaatori, MCP tööriistade ja A2A oskuste kohta vaadake [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -203,24 +202,24 @@ Väljale `skill_executions.status` rakendatakse piirangut andmebaasi tasemel: `C
 
 ## REST API
 
-Kõik lõpp-punktid asuvad kataloogis `src/app/api/skills/`. Halduslõpp-punktid (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) nõuavad **haldusautentimist** funktsiooni `requireManagementAuth()` kaudu. Turuplatsi- ja installivood kasutavad lihtsamat funktsiooni `isAuthenticated()` (seanss või API-võti).
+Kõik lõpp-punktid asuvad `src/app/api/skills/` all. Haldamise lõpp-punktid (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) nõuavad** juhtkonna aut** `requireManagementAuth()` kaudu. marketplace/install -vood kasutavad kergemat `isAuthenticated()` (seanss- või API klahv).
 
-| Lõpp-punkt | Meetod | Otstarve |
+| Lõpp-punkt | meetod | Eesmärk |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Registreeritud oskuste loetelu. Toetab `?q=`, `?mode=on                  | off | auto`, `?source=skillsmp | skillssh | local`, lehekülgjaotus |
-| `/api/skills/[id]` | PUT | Välja `enabled` või `mode` värskendamine |
-| `/api/skills/[id]` | DELETE | Registreeringu eemaldamine ID alusel |
-| `/api/skills/install` | POST | Kohandatud oskuse installimine (töötleja kood + skeem) |
-| `/api/skills/marketplace` | GET | SkillsMP kataloogist otsimine (tagastab populaarsed vaikevalikud, kui `q` on tühi) |
-| `/api/skills/marketplace/install` | POST | SkillsMP oskuse installimine (aktiivne teenusepakkuja peab olema `skillsmp`) |
-| `/api/skills/skillssh` | GET | skills.sh kataloogist otsimine (`?q=&limit=`, ülempiir 100) |
-| `/api/skills/skillssh/install` | POST | skills.sh oskuse installimine (aktiivne teenusepakkuja peab olema `skillssh`) |
-| `/api/skills/executions` | GET | Lehekülgjaotusega käivitusajalugu (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Registreeritud oskuse sihtotstarbeline käivitamine |
+| `/api/skills` | GET | Loetlege registreeritud oskused. Toetab `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, lehekülgede jagamist |
+| `/api/skills/[id]` | PUT | Värskendage `enabled` või `mode` |
+| `/api/skills/[id]` | DELETE | Tühista registreerimine ID järgi |
+| `/api/skills/install` | POST | Installige kohandatud oskus (töötleja koodi + skeem) |
+| `/api/skills/marketplace` | GET | Otsi SkillsMP kataloogist (tagastab populaarsed vaikeväärtused, kui `q` on tühi) |
+| `/api/skills/marketplace/install` | POST | Installige SkillsMP oskus (nõuab aktiivset pakkujat = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Otsige skills.sh kataloogist (`?q=&limit=`, piirang 100) |
+| `/api/skills/skillssh/install` | POST | Installige skills.sh oskus (nõuab aktiivset pakkujat = `skillssh`) |
+| `/api/skills/executions` | GET | Leheküljega hukkamisajalugu (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Teostage registreeritud oskuste ad-hoc |
 
-Lõpp-punkt `POST /api/skills/executions` tagastab HTTP `503` koos vastusega `{ error: "Skills execution is disabled..." }`, kui `settings.skillsEnabled === false` (`executor.ts:42-45`). Operaatorid saavad pealülitit muuta jaotises **Seaded → AI**.
+`POST /api/skills/executions` lõpp-punkt tagastab HTTP `503` koos `{ error: "Skills execution is disabled..." }`, kui `settings.skillsEnabled === false` (`executor.ts:42-45`). Operaatorid saavad pealülitit välja lülitada** Seadistused → AI** .
 
-### Näide: kohandatud oskuse installimine
+### Näide: installige kohandatud oskus
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-String `handlerCode` on **töötleja nime otsinguväärtus**, mitte käivitatav kood. Täitja vastendab selle funktsiooni `skillExecutor.registerHandler(name, fn)` kaudu (`executor.ts:25`). Turuplatsilt installimisel salvestatakse SKILL.md tekst sellele väljale dokumentatsioonina ning käivitamine suunatakse mudeli loodud tööriistakutsete kaudu. Suvalist kasutaja edastatud lähtekoodi ei käivitata funktsiooniga `eval`.
+`handlerCode` string on a** töötleja nime otsing** — ei ole käivitatav kood. Täitja kaardistab selle `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) kaudu. Marketplace'i installid salvestavad SKILL.md teksti sellele väljale dokumentatsioonina ja marsruudi täitmiseks mudeli loodud tööriistakutsete kaudu. Suvalist kasutaja pakutavat allikat ei hinnata.
 
 ---
 

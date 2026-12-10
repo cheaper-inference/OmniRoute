@@ -58,6 +58,44 @@ test("quotaSnapshots save and query rows with provider and connection filters", 
   assert.equal(openaiRows[0].connectionId, "conn-1");
 });
 
+test("latest window uses the newest id on timestamp ties within the same connection", () => {
+  const insert = coreDb.getDbInstance().prepare(
+    `INSERT INTO quota_snapshots
+       (provider, connection_id, window_key, remaining_percentage, created_at)
+     VALUES ('codex', ?, 'weekly', ?, '2026-12-01T00:00:00.000Z')`
+  );
+  insert.run("first", 50);
+  const expected = insert.run("first", 40).lastInsertRowid;
+  insert.run("other", 20);
+
+  const rows = quotaSnapshotsDb.getLatestQuotaSnapshotsForConnection("first");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].id, Number(expected));
+});
+
+test("fresh and reopened databases install the latest window lookup index", () => {
+  const db = coreDb.getDbInstance();
+  const indexName = "idx_quota_snapshots_conn_window_latest";
+  const columns = "SELECT name, [desc] FROM pragma_index_xinfo(?) WHERE key = 1 ORDER BY seqno";
+  const expected = [
+    { name: "connection_id", desc: 0 },
+    { name: "window_key", desc: 0 },
+    { name: "created_at", desc: 1 },
+    { name: "id", desc: 1 },
+  ];
+  assert.deepEqual(db.prepare(columns).all(indexName), expected);
+
+  // Reopen the pre-index schema to exercise the upgrade path.
+  db.exec("DROP INDEX idx_quota_snapshots_conn_window_latest");
+  db.prepare("DELETE FROM _omniroute_migrations WHERE version = ?").run("20261203131002");
+  coreDb.resetDbInstance();
+  const reopened = coreDb.getDbInstance();
+  assert.deepEqual(reopened.prepare(columns).all(indexName), expected);
+  assert.ok(
+    reopened.prepare("SELECT 1 FROM _omniroute_migrations WHERE version = ?").get("20261203131002")
+  );
+});
+
 test("quotaSnapshots aggregates by provider or connection and rejects invalid buckets", () => {
   quotaSnapshotsDb.saveQuotaSnapshot({
     provider: "openai",

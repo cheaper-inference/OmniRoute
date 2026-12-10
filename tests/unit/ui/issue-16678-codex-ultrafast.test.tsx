@@ -93,7 +93,7 @@ it("selects and reloads Ultrafast globally, scopes checklist and preserves other
     modelInputs()
       .map((input) => input.getAttribute("aria-label"))
       .sort()
-  ).toEqual(["gpt-6-astra", "gpt-6.1-sol"].sort());
+  ).toEqual(["gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-sol"].sort());
   await act(async () => modelInputs()[0].click());
   expect(saved.supportedModels).toContain("custom-legacy-model");
   await change(select, "priority");

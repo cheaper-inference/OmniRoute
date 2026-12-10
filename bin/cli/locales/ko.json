@@ -13,7 +13,8 @@
     "cancelled": "취소되었습니다.",
     "jsonOpt": "JSON으로 출력",
     "yesOpt": "확인 건너뛰기",
-    "positiveIntegerRequired": "한도는 양의 정수여야 합니다."
+    "positiveIntegerRequired": "한도는 양의 정수여야 합니다.",
+    "starHint": "★ OmniRoute 는 무료입니다. 도움이 되었다면 별표를 통해 다른 사람들이 별표를 찾을 수 있도록 돕습니다: {url}"
   },
   "setup": {
     "title": "OmniRoute 설정",
@@ -287,6 +288,7 @@
     "retentionOpt": "최근 N개의 백업만 유지",
     "passphrasePrompt": "암호화 암호:",
     "noPassphrase": "암호화된 백업에는 암호가 필요합니다.",
+    "restoreDecryptFailed": "백업 {name} 해독할 수 없습니다(암호가 잘못되었거나 파일이 손상됨). 아무것도 변경되지 않았습니다.",
     "cloudFailed": "경고: 클라우드 업로드에 실패했습니다. 로컬 백업은 저장되었습니다.",
     "cloudUploaded": "클라우드 백업 업로드됨: {url}",
     "auto": {
@@ -939,7 +941,31 @@
   "radar": {
     "description": "로컬 Radar 카탈로그 피드 검사 및 동기화",
     "status": "로컬 Radar 설정 및 피드 캐시 상태 표시",
-    "sync": "로컬 서버를 통해 카탈로그, 추천, 혜택 및 Intel 동기화"
+    "sync": "로컬 서버를 통해 카탈로그, 추천, 혜택 및 Intel 동기화",
+    "star": {
+      "description": "GitHub 로 잠금 해제",
+      "statusOption": "지역 레이더 스타 상태 표시",
+      "forgetOption": "저장된 Radar Star 인증 지우기",
+      "recheckOption": "저장된 GitHub 로그인을 사용하여 별표를 확인하세요.",
+      "jsonOption": "결과를 JSON 로 인쇄",
+      "prompt": "GitHub 로 잠금을 해제하세요. {verificationUri} 에 {userCode} 입력하세요.",
+      "unlocked": "{login} 로 잠금 해제되었습니다. 별을 주셔서 감사합니다.",
+      "unlockedStatus": "레이더가 잠금 해제되었습니다.",
+      "locked": "레이더가 잠겨 있습니다. 잠금을 해제하려면 전방향 레이더 스타를 실행하세요.",
+      "announced": "레이더에는 {enforceAfter} 의 GitHub 별이 필요합니다.",
+      "notRequired": "레이더에는 현재 GitHub star가 필요하지 않습니다.",
+      "forgotten": "레이더 스타 승인이 취소되었습니다.",
+      "not_starred": "아직 귀하의 별을 찾을 수 없습니다. 저장소에 별표를 표시한 다음 다시 확인하세요.",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, 방문한 다음 omniroute Radar Star --recheck 실행하세요.",
+      "expired": "GitHub 인증이 만료되었습니다. 명령을 다시 실행하십시오.",
+      "denied": "GitHub 인증이 거부되었습니다.",
+      "tryLater": "레이더 스타 인증을 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요.",
+      "tokenInvalid": "OmniRoute 레이더 스타를 사용하여 GitHub 다시 인증합니다.",
+      "notConfigured": "GitHub 로그인이 로컬 서버에 구성되어 있지 않습니다.",
+      "loginRequired": "GitHub 승인하려면 omniroute Radar Star를 실행하세요.",
+      "conflictingOptions": "--status, --forget 또는 --recheck 중 하나만 선택하십시오.",
+      "error": "레이더 스타 잠금 해제를 완료할 수 없습니다."
+    }
   },
   "resilience": {
     "description": "복원력 메커니즘 검사 및 관리",
@@ -973,7 +999,8 @@
       "description": "복원력 구성 관리",
       "threshold": "실패 임계값",
       "resetTimeout": "초기화 제한 시간(ms)",
-      "baseCooldown": "기본 쿨다운(ms)"
+      "baseCooldown": "기본 쿨다운(ms)",
+      "p2cLatencyWeight": "p2c 대기 시간 가중치, 0(해제) ~ 20"
     }
   },
   "nodes": {
@@ -1280,10 +1307,12 @@
     "scaffold": "새 플러그인 보일러플레이트 생성"
   },
   "launch": {
-    "description": "OmniRoute를 가리키도록 Claude Code 실행(로컬 또는 원격, --profile 사용)",
+    "description": "OmniRoute를 대상으로 AI 코딩 도구 실행: omniroute launch <tool> (도구를 지정하지 않으면 Claude Code)",
     "token": "Claude 클라이언트가 전송해야 하는 토큰(ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port}에서 OmniRoute에 연결할 수 없습니다. 'omniroute serve'로 시작하세요.",
-    "notFound": "PATH에서 'claude' CLI를 찾을 수 없습니다."
+    "notFound": "PATH에서 'claude' CLI를 찾을 수 없습니다.",
+    "toolsHelp": "코딩 도구 실행(연결된 공급자의 게이트웨이, 모델 목록 자동 시작): omniroute launch <tool> [options] [-- toolArgs...] omniroute launch --list list 실행 가능한 도구 omniroute launch <tool> --help 도구 실행 옵션(--model, --all-models, ...) 도구 이름이 없으면 launch는 위의 옵션(더 이상 사용되지 않음)으로 Claude Code를 시작합니다.",
+    "gatewayDescription": "OmniRoute 출시가 시작된 게이트웨이를 검사하거나 제어합니다."
   },
   "run": {
     "description": "OmniRoute를 통해 지원되는 CLI 대상 실행"

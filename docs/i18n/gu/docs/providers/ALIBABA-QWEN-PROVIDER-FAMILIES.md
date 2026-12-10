@@ -4,9 +4,7 @@
 
 ---
 
-આ દસ્તાવેજ
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) માટેનો અમલીકરણ નિર્ણય નોંધે છે. જાહેર પ્રોડક્ટ્સને
-ચાર પ્રોવાઇડર પરિવારો તરીકે રજૂ કરવામાં આવે છે. પ્રદેશ એ કનેક્શન ડેટા છે, અલગ પ્રોડક્ટ નથી.
+આ દસ્તાવેજ [ઇશ્યૂ #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) માટે અમલીકરણના નિર્ણયને રેકોર્ડ કરે છે. જાહેર ઉત્પાદનો ચાર પ્રદાતા પરિવારો તરીકે રજૂ થાય છે. પ્રદેશ એ કનેક્શન ડેટા છે, અલગ ઉત્પાદન નથી.
 
 ## નિર્ણય
 
@@ -27,15 +25,14 @@ Qwen Cloudનું વપરાશ મુજબ ચૂકવણી મોડે
 
 ## એન્ડપોઇન્ટ મેટ્રિક્સ
 
-| પ્રોવાઇડર પરિવાર        | `global-sg`                                                              | `china-beijing`                                                      | વાયર ફોર્મેટ |
+| પ્રદાતા કુટુંબ          | `global-sg`                                                              | `china-beijing`                                                      | વાયર ફોર્મેટ |
 | ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
 | `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
 | `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
 | `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
 | `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
 
-API કી અને એન્ડપોઇન્ટ એક જ પ્રોડક્ટ અને પ્રદેશનાં હોવા આવશ્યક છે. પ્રદેશ પસંદ કરવાથી
-માન્યતા અને સામાન્ય વિનંતીઓ દ્વારા ઉપયોગમાં લેવાતું પૂર્વનિર્ધારિત એન્ડપોઇન્ટ બદલાય છે.
+API કી અને એન્ડપોઇન્ટ એક જ ઉત્પાદન અને પ્રદેશના હોવા જોઈએ. પ્રદેશ પસંદ કરવાથી માન્યતા અને સામાન્ય વિનંતીઓ દ્વારા ઉપયોગમાં લેવાતા પ્રીસેટ એન્ડપોઇન્ટમાં ફેરફાર થાય છે.
 
 ## કનેક્શન કરાર
 

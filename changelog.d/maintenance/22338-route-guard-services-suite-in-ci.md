@@ -1,0 +1,1 @@
+- **test(api):** the route guard and CLIProxy coexistence integration suites move to `tests/integration/`, where CI runs them; the route guard suite now checks that every spawn-capable prefix is local-only and never bypassable instead of pinning list lengths ([#22338](https://github.com/cheaper-inference/OmniRoute/pull/22338))

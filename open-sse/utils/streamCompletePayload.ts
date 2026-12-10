@@ -2,8 +2,10 @@ export type StreamCompletePayload = {
   buyerCostMicro?: number | null;
   status: number;
   usage: unknown;
-  /** Minimal response body for call log (streaming: usage + note; non-streaming not used) */
+  /** Assembled response body used for replay and downstream consumers. */
   responseBody?: unknown;
+  /** Assembled response with the upstream Chat total for call-log persistence. */
+  callLogResponseBody?: unknown;
   providerPayload?: unknown;
   clientPayload?: unknown;
   error?: string | null;
@@ -16,6 +18,10 @@ export type StreamCompletePayload = {
   firstOutputMs?: number | null; // StreamTiming.firstOutputMs(); the caller adds pre-stream time
   /** Mean inter-chunk gap in ms (chunk-latency proxy for ITL), or null. */
   itlMs?: number | null;
+  /** First-to-last provider output window. Zero means no measurable interval. */
+  generationMs?: number;
+  /** Longest interval between provider reads carrying output, in ms. */
+  maxOutputGapMs?: number | null;
   /** True when the stream was interrupted (timeout/abort/error) before a clean finish. */
   interrupted?: boolean;
   cacheEvidence?: "hit" | "miss" | "unreported" | "invalid";

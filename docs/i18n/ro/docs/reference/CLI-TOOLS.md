@@ -4,15 +4,13 @@
 
 ---
 
-Ultima actualizare: 2026-08-23
-
 OmniRoute se integrează cu trei categorii de instrumente CLI răspândite în trei pagini de bord dedicate:
 
-| Pagină           | Traseu                  | Concept                                                                               | Conta          |
-| ---------------- | ----------------------- | ------------------------------------------------------------------------------------- | -------------- |
-| **Codurile CLI** | `/dashboard/cli-code`   | Instrumente de codare către OmniRoute (Client → CLI → OmniRoute → Provider)           | 26             |
-| **CLI Agenti**   | `/dashboard/cli-agents` | Agenți autonomi pe care îi îndreptați spre OmniRoute (același flux, domeniu mai larg) | 11             |
-| **ACP Agenti**   | `/dashboard/acp-agents` | CLIs care OmniRoute apare ca backend prin stdio/ACP (flux invers)                     | vezi registrul |
+| Pagină           | Traseu                  | Concept                                                                                   | Conta          |
+| ---------------- | ----------------------- | ----------------------------------------------------------------------------------------- | -------------- |
+| **Codurile CLI** | `/dashboard/cli-code`   | Instrumente de codare către care indicați OmniRoute (Client → CLI → OmniRoute → Provider) | 26             |
+| **CLI Agenti**   | `/dashboard/cli-agents` | Agenți autonomi pe care îi îndreptați spre OmniRoute (același flux, domeniu mai larg)     | 11             |
+| **ACP Agenti**   | `/dashboard/acp-agents` | CLIs care OmniRoute apare ca backend prin stdio/ACP (flux invers)                         | vezi registrul |
 
 Rutele vechi redirecționează prin 308: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
 

@@ -33,6 +33,9 @@ import { getCodexWireEfforts } from "@/shared/reasoning/codexEfforts.ts";
 import { CANONICAL_EFFORT_VALUES } from "@/shared/reasoning/effortStandardization.ts";
 import { isDevinLiteralModelIdProvider } from "./devinLiteralModelIds.ts";
 
+// Re-exported so other open-sse modules reuse the canonical efforts without a new open-sse -> src edge.
+export { CANONICAL_EFFORT_VALUES };
+
 /** Provider ids with dedicated `-{effort}` aliases — never synthesize another suffix layer. */
 export const SYNCED_EFFORT_SKIP_PROVIDERS = new Set(["glm", "glm-cn", "glmt"]);
 /** Provider-id prefixes covering that mechanism's multiple connection variants (kimi-coding, kimi-coding-apikey). */

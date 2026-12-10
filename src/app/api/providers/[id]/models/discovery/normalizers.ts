@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { SAFE_OUTBOUND_FETCH_PRESETS, safeOutboundFetch } from "@/shared/network/safeOutboundFetch";
 import { getProviderOutboundGuard } from "@/shared/network/outboundUrlGuardPolicy";
 import {
@@ -9,6 +10,7 @@ import { resolveAntigravityClientVersion } from "@omniroute/open-sse/services/an
 import {
   getClientVisibleAntigravityModelName,
   isDiscoverableAntigravityModelId,
+  sortByAntigravityCatalogOrder,
   toClientAntigravityModelId,
 } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import {
@@ -21,6 +23,7 @@ import {
   isUsableAntigravityProjectId,
 } from "@omniroute/open-sse/services/antigravityProjectBootstrap.ts";
 import { persistDiscoveredAntigravityProjectId } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
+import { collapseProviderPrefix } from "@/shared/utils/modelIdPrefix";
 import { hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
 import { asRecord, toNonEmptyString } from "./helpers";
 import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
@@ -34,6 +37,8 @@ type AntigravityDiscoveryModel = {
   id: string;
   name: string;
   isInternal?: boolean;
+  /** Listed in the selector groups of the account's own response. */
+  offeredByAccount?: true;
   /** Token window advertised by the upstream discovery payload, when present. */
   inputTokenLimit?: number;
   outputTokenLimit?: number;
@@ -49,7 +54,7 @@ function extractDiscoveryTokenLimits(item: Record<string, unknown>): {
   outputTokenLimit?: number;
 } {
   const limits: { inputTokenLimit?: number; outputTokenLimit?: number } = {};
-  const input = item.inputTokenLimit ?? item.contextWindow;
+  const input = item.inputTokenLimit ?? item.contextWindow ?? item.maxTokens;
   if (typeof input === "number" && Number.isFinite(input) && input > 0) {
     limits.inputTokenLimit = input;
   }
@@ -60,11 +65,50 @@ function extractDiscoveryTokenLimits(item: Record<string, unknown>): {
   return limits;
 }
 
+// Sentinel thinkingLevel used by Cloud Code `:fetchAvailableModels` for client-side
+// Orchestrator planner/worker modes (normal reasoning tiers use 1..4).
+const ANTIGRAVITY_ORCHESTRATOR_THINKING_LEVEL = 100;
+
+/**
+ * Extract the account-selectable model ids from `:fetchAvailableModels`'s `agentModelSorts`.
+ * Cloud Code keeps internal/auxiliary/legacy models in `models` without `isInternal: true`
+ * and omits them from `agentModelSorts` for consumer accounts while still listing whatever
+ * models an Enterprise account can select. Returns `null` when `agentModelSorts` is absent.
+ */
+function extractAgentModelSortIds(data: unknown): Set<string> | null {
+  const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+  const sorts = asRecord(data).agentModelSorts;
+  if (!Array.isArray(sorts)) return null;
+  const ids = sorts
+    .flatMap((sort) => listOf(asRecord(sort).groups))
+    .flatMap((group) => listOf(asRecord(group).modelIds))
+    .filter((id): id is string => typeof id === "string")
+    .map((id) => id.trim())
+    .filter((id) => id.length > 0);
+  return ids.length > 0 ? new Set(ids) : null;
+}
+
+function isInternalOrClientOnlyItem(item: Record<string, unknown>): boolean {
+  return item.isInternal === true || item.thinkingLevel === ANTIGRAVITY_ORCHESTRATOR_THINKING_LEVEL;
+}
+
+function applyAgentModelSortsFilter(
+  models: AntigravityDiscoveryModel[],
+  sortIds: Set<string> | null
+): AntigravityDiscoveryModel[] {
+  if (!sortIds) return models;
+  const matched = models
+    .filter((model) => sortIds.has(model.id))
+    .map((model) => ({ ...model, offeredByAccount: true as const }));
+  return matched.length > 0 ? matched : models;
+}
+
 export function normalizeAntigravityModelsResponse(data: unknown): AntigravityDiscoveryModel[] {
   const payload = asRecord(data).models;
+  const sortIds = extractAgentModelSortIds(data);
 
   if (Array.isArray(payload)) {
-    return payload
+    const normalized = payload
       .map((value) => {
         const item = asRecord(value);
         const id =
@@ -86,15 +130,16 @@ export function normalizeAntigravityModelsResponse(data: unknown): AntigravityDi
               id,
               name,
               ...extractDiscoveryTokenLimits(item),
-              ...(item.isInternal === true ? { isInternal: true } : {}),
+              ...(isInternalOrClientOnlyItem(item) ? { isInternal: true } : {}),
             }
           : null;
       })
       .filter((value): value is AntigravityDiscoveryModel => Boolean(value));
+    return applyAgentModelSortsFilter(normalized, sortIds);
   }
 
   const modelsById = asRecord(payload);
-  return Object.entries(modelsById)
+  const normalized = Object.entries(modelsById)
     .map(([id, value]) => {
       const item = asRecord(value);
       const name =
@@ -108,37 +153,58 @@ export function normalizeAntigravityModelsResponse(data: unknown): AntigravityDi
             id,
             name,
             ...extractDiscoveryTokenLimits(item),
-            ...(item.isInternal === true ? { isInternal: true } : {}),
+            ...(isInternalOrClientOnlyItem(item) ? { isInternal: true } : {}),
           }
         : null;
     })
     .filter((value): value is AntigravityDiscoveryModel => Boolean(value));
+  return applyAgentModelSortsFilter(normalized, sortIds);
 }
 
 export function filterUserCallableAntigravityModels(
   models: AntigravityDiscoveryModel[],
   provider: "antigravity" | "agy" = "antigravity"
 ) {
-  return models.filter(
-    (model) =>
-      model.isInternal !== true &&
-      (provider === "agy"
-        ? isDiscoverableAgyModelId(model.id)
-        : isDiscoverableAntigravityModelId(model.id))
+  return sortByAntigravityCatalogOrder(
+    models.filter(
+      (model) =>
+        model.isInternal !== true &&
+        (provider === "agy"
+          ? isDiscoverableAgyModelId(model.id, model.offeredByAccount === true)
+          : isDiscoverableAntigravityModelId(model.id, model.offeredByAccount === true))
+    )
   );
 }
 
+/**
+ * Antigravity serves Gemini through Cloud Code generateContent, which accepts
+ * inline image/audio/video/PDF parts. Discovery carries no modality fields, so
+ * without this declaration media combos dropped every Antigravity Gemini target.
+ */
+const ANTIGRAVITY_GEMINI_INPUT_TYPES = ["text", "image", "audio", "video", "pdf"];
+
 export function mapAntigravityModelForClient(
-  model: { id: string; name: string; inputTokenLimit?: number; outputTokenLimit?: number },
+  model: {
+    id: string;
+    name: string;
+    inputTokenLimit?: number;
+    outputTokenLimit?: number;
+    offeredByAccount?: true;
+  },
   provider: "antigravity" | "agy" = "antigravity"
 ): {
   id: string;
   name: string;
   inputTokenLimit?: number;
   outputTokenLimit?: number;
+  supportedInputTypes?: string[];
+  offeredByAccount?: true;
 } {
   const clientId = toClientAntigravityModelId(model.id);
   return {
+    ...(/^gemini-/i.test(clientId)
+      ? { supportedInputTypes: [...ANTIGRAVITY_GEMINI_INPUT_TYPES] }
+      : {}),
     id: clientId,
     name:
       provider === "agy"
@@ -150,6 +216,8 @@ export function mapAntigravityModelForClient(
     ...(typeof model.outputTokenLimit === "number"
       ? { outputTokenLimit: model.outputTokenLimit }
       : {}),
+    // Kept on the model card so the import step applies the same rule as discovery.
+    ...(model.offeredByAccount === true ? { offeredByAccount: true as const } : {}),
   };
 }
 
@@ -160,7 +228,13 @@ export async function fetchAntigravityDiscoveryModelsCached(
   providerSpecificData?: unknown,
   provider: "antigravity" | "agy" = "antigravity"
 ): Promise<{
-  models: Array<{ id: string; name: string; inputTokenLimit?: number; outputTokenLimit?: number }>;
+  models: Array<{
+    id: string;
+    name: string;
+    inputTokenLimit?: number;
+    outputTokenLimit?: number;
+    supportedInputTypes?: string[];
+  }>;
   failure?: DiscoveryFailure;
 }> {
   const profile = normalizeAntigravityClientProfile(asRecord(providerSpecificData).clientProfile);
@@ -280,11 +354,57 @@ function pickPricingEvidence(item: Record<string, unknown>): Record<string, unkn
   return picked;
 }
 
+const modelStringList = z.array(z.string().trim().min(1)).max(100);
+const nousEndpointsByModality = new Map([
+  ["text", "chat"],
+  ["image", "images"],
+  ["embedding", "embeddings"],
+  ["embeddings", "embeddings"],
+]);
+
+function readNousModelEndpoints(
+  item: Record<string, unknown>,
+  architecture: Record<string, unknown>,
+  modality: string | null
+): string[] {
+  const declared = modelStringList.safeParse(item.supportedEndpoints).data;
+  if (declared?.length) return declared;
+
+  // Only the output side determines which endpoint serves the model. Image input can be chat.
+  const [, output] = modality?.split("->", 2) ?? [];
+  const outputs = modelStringList.safeParse(
+    item.output_modalities ?? architecture.output_modalities
+  ).data;
+  const modelKinds = [toNonEmptyString(item.kind), toNonEmptyString(item.type)];
+  const evidence = outputs?.length ? outputs : (output?.split("+") ?? modelKinds);
+  return evidence.flatMap((value) => {
+    const endpoint = nousEndpointsByModality.get(value?.trim().toLowerCase() ?? "");
+    return endpoint ? [endpoint] : [];
+  });
+}
+
+function pickNousModelCapabilities(item: Record<string, unknown>): Record<string, unknown> {
+  const architecture = asRecord(item.architecture);
+  const modality = toNonEmptyString(architecture.modality) || toNonEmptyString(item.modality);
+  const inputModalities = modelStringList.safeParse(
+    item.input_modalities ?? architecture.input_modalities
+  ).data;
+  const supportedEndpoints = readNousModelEndpoints(item, architecture, modality);
+  return {
+    ...(modality ? { modality } : {}),
+    ...(inputModalities ? { input_modalities: inputModalities } : {}),
+    ...(supportedEndpoints.length
+      ? { supportedEndpoints, endpointCapabilitySource: "declared" }
+      : {}),
+  };
+}
+
 export function normalizeOpenAiLikeModelsResponse(
   data: unknown,
   fallbackOwner: string
 ): Array<{ id: string; name: string; owned_by: string }> {
   const payload = asRecord(data);
+  const isNousCatalog = fallbackOwner === "nous-research";
   const items = Array.isArray(data)
     ? data
     : Array.isArray(payload.data)
@@ -296,9 +416,10 @@ export function normalizeOpenAiLikeModelsResponse(
   return items
     .map((value) => {
       const item = asRecord(value);
-      const id =
+      const rawId =
         toNonEmptyString(item.id) || toNonEmptyString(item.model) || toNonEmptyString(item.name);
-      if (!id) return null;
+      if (!rawId) return null;
+      const id = isNousCatalog ? collapseProviderPrefix(rawId, ["nous", fallbackOwner]) : rawId;
       const name =
         toNonEmptyString(item.display_name) ||
         toNonEmptyString(item.displayName) ||
@@ -308,6 +429,7 @@ export function normalizeOpenAiLikeModelsResponse(
         toNonEmptyString(item.owned_by) || toNonEmptyString(item.provider) || fallbackOwner;
       return {
         ...pickEffortDeclarations(item),
+        ...(isNousCatalog ? pickNousModelCapabilities(item) : {}),
         ...(fallbackOwner === "siliconflow" || hasPayloadPaidEvidence(item)
           ? pickPricingEvidence(item)
           : {}),

@@ -4,34 +4,33 @@
 
 ---
 
-> **Orísun òtítọ́:** `src/lib/skills/` àti `src/app/api/skills/`
-> **Ìmúdójúìwọ̀n tó kẹ́yìn:** 2026-06-28 — v3.8.40
+> **Orisun otitọ:** `src/lib/skills/` ati `src/app/api/skills/`
 
-OmniRoute ń pèsè ìlànà Skills tí a lè fẹ̀ sí i, èyí tó ń jẹ́ kí àwọn àwòṣe èdè (àti àwọn olùdarí) lè ṣàkójọpọ̀ àwọn agbára tí a lè tún lò — láti kíkà ètò-fáìlì àti àwọn ìbéèrè HTTP títí dé ṣíṣe kóòdù nínú àyíká ààbò àti àwọn skills ibi-ọjà tí a ti fara balẹ̀ yàn.
+OmniRoute ṣe afihan ilana Awọn ọgbọn ti o yọkuro ti o jẹ ki awọn awoṣe ede (ati awọn oniṣẹ) ṣajọ awọn agbara atunlo — lati awọn kika faili faili ati awọn ibeere HTTP si ipaniyan koodu apoti iyanrin ati awọn ọgbọn ibi-ọja ti a ṣe itọju.
 
-Skill jẹ́ ẹyọ iṣẹ́ tó ní ẹ̀yà, tí schema sì ṣàlàyé rẹ̀. OmniRoute lè fi àwọn skills sínú àwọn ìbéèrè tó ń jáde gẹ́gẹ́ bí àwọn ìtumọ̀ irinṣẹ́, dá àwọn ìpè irinṣẹ́ tó ń padà láti ọ̀dọ̀ àwòṣe dúró, ṣiṣẹ́ handler tó bá mu, kí ó sì fi àbájáde náà padà fún àwòṣe kí ìjíròrò lè tẹ̀síwájú. Àwòṣe náà kì í rí ìmúlò rẹ̀ — ojú-ọ̀nà irinṣẹ́ nìkan ló ń rí.
+Olorijori jẹ ẹya ti ikede, eka-telẹ iṣẹ. OmniRoute le fa awọn ọgbọn bi awọn asọye ọpa sinu awọn ibeere ti njade, awọn ipe ohun elo ti n bọ pada lati awoṣe, ṣiṣe olutọju ti o baamu, ati ifunni abajade pada si awoṣe ki ibaraẹnisọrọ le tẹsiwaju. Awọn awoṣe ko ri — imuse nikan ni wiwo ọpa.
 
 ---
 
-## Agent Skills àti Omni Skills
+## Ogbon Aṣoju vs Omni ogbon
 
-OmniRoute ní àwọn ètò skill méjì tó yàtọ̀ síra ṣùgbọ́n tí wọ́n ń ṣiṣẹ́ pọ̀:
+OmniRoute ni awọn ọna ṣiṣe adaṣe adaṣe meji ti o yatọ:
 
-| Ìwọ̀n           | **Omni Skills** (ìwé yìí)                                                 | **Agent Skills**                                                                                  |
-| :------------- | :------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------ |
-| Ète            | Fífi irinṣẹ́ LLM sínú ìbéèrè + ṣíṣe rẹ̀ nínú àyíká ààbò                     | Àkójọ SKILL.md fún àwọn agent òde láti ṣàwárí àti lò                                              |
-| Orísun òtítọ́   | `src/lib/skills/` + ibi-ọjà                                               | `src/lib/agentSkills/` + àpò-ọ̀nà `skills/`                                                        |
-| Ìpo àsìkò-ṣiṣe | A máa fi sínú àwọn ìbéèrè tó ń jáde, a sì máa ṣiṣẹ́ nígbà ìṣẹ̀lẹ̀ ìpè-irinṣẹ́ | Àkójọ markdown àìyípadà + àwọn endpoint ìṣàwárí REST/MCP/A2A                                      |
-| Ẹni tó ń lò ó  | OmniRoute fúnra rẹ̀ (combo routing, àwọn ìpè LLM tó ń wọlé)                | Àwọn agent òde, àwọn client MCP, àwọn orchestrator A2A                                            |
-| Iye            | Ó lè yípadà (ibi-ọjà ló ń darí rẹ̀)                                        | Àwọn àkọsílẹ̀ àkójọ 45 (23 API + 21 CLI + 1 config)                                                |
-| Fọ́ọ̀mù          | `SkillDefinition` pẹ̀lú schema irinṣẹ́ + handler                            | frontmatter `SKILL.md` + ara markdown                                                             |
-| Ìṣàwárí        | `/api/skills/*` REST + àwọn irinṣẹ́ MCP `omniroute_skills_*`               | `/api/agent-skills/*` REST + àwọn irinṣẹ́ MCP `omniroute_agent_skills_*` + A2A `list-capabilities` |
+| Iwọn            | **Omni ogbon** (dokita yii)                                         | **Awọn ogbon Aṣoju**                                                                  |
+| :-------------- | :------------------------------------------------------------------ | :------------------------------------------------------------------------------------ |
+| Idi             | LLM ọpa abẹrẹ + sandboxed ipaniyan                                  | SKILL.md katalogi fun awọn aṣoju ita lati ṣawari ati jẹ                               |
+| Orisun otitọ    | `src/lib/skills/` + ọjà                                             | `src/lib/agentSkills/` + `skills/` liana                                              |
+| Ipo asiko isise | Abẹrẹ sinu awọn ibeere ti njade, ti a ṣe lori awọn iṣẹlẹ ipe irinṣẹ | Aimi markdown katalogi + REST/MCP/A2A awari endpoints                                 |
+| Ta lo o         | OmniRoute funrararẹ (itọpa konbo, awọn ipe LLM ti nwọle)            | Awọn aṣoju ita, awọn onibara MCP, awọn akọrin A2A                                     |
+| Ka              | Ayípadà (ìṣó ibi ọjà)                                               | Awọn titẹ sii katalogi 45 (23 API + 21 CLI + 1 atunto)                                |
+| Ọna kika        | `SkillDefinition` pẹlu eto irinṣẹ + olutọju                         | `SKILL.md` frontmatter + markdown ara                                                 |
+| Awari           | `/api/skills/*` REST + `omniroute_skills_*` MCP                     | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
-**Omni Skills** ni ẹ̀rọ ìṣiṣẹ́ — wọ́n ń ṣàlàyé ohun tí OmniRoute _lè ṣe_ nígbà tí LLM bá pe irinṣẹ́ kan.
+**Omni ogbon** jẹ ẹrọ ipaniyan — wọn ṣalaye kini OmniRoute _can ṣe_ nigbati LLM pe ohun elo kan.
 
-**Agent Skills** ni àkójọ ìwé ìtọ́sọ́nà — wọ́n ń ṣàlàyé fún àwọn agent òde _bí a ṣe ń lo_ REST API àti CLI OmniRoute, pẹ̀lú àwọn fáìlì SKILL.md tó ní ìṣètò tí a lè fi sínú àwọn prompt agent ní tààrà.
+**Awọn ogbon Aṣoju** ni iwe akosilẹ iwe — wọn ṣe alaye fun awọn aṣoju ita _bi o ṣe le lo_ OmniRoute's REST API ati CLI, pẹlu awọn faili SKILL.md ti a ti ṣeto ti o le jẹ ifunni taara sinu awọn itọsi aṣoju.
 
-Fún àkójọ Agent Skills, generator, àwọn irinṣẹ́ MCP, àti skill A2A, wo [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Fun katalogi Awọn ogbon Aṣoju, olupilẹṣẹ, awọn irinṣẹ MCP, ati ọgbọn A2A, wo [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -203,24 +202,24 @@ A fi ìkálọ́wọ́kò sí `skill_executions.status` ní ìpele ibi ìpamọ�
 
 ## REST API
 
-Gbogbo àwọn endpoint wà lábẹ́ `src/app/api/skills/`. Àwọn endpoint ìṣàkóso (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) nílò **ìfàṣẹsí ìṣàkóso** nípasẹ̀ `requireManagementAuth()`. Àwọn ìṣàn ọjà/ìfisórí ń lo `isAuthenticated()` tó fẹ́rẹ̀ẹ́ rọrùn (session tàbí API key).
+Gbogbo awọn aaye ipari n gbe labẹ `src/app/api/skills/`. Awọn aaye ipari iṣakoso (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) nilo** auth isakoso** nipasẹ `requireManagementAuth()`. Awọn ṣiṣan marketplace/install nlo `isAuthenticated()` fẹẹrẹfẹ (igba tabi bọtini API ).
 
-| Endpoint | Ọ̀nà | Ète |
+| Opin ojuami | Ọna | Idi |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Ṣàtòjọ àwọn skill tí a forúkọsílẹ̀. Ó ṣètìlẹ́yìn fún `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pípa ojúewé |
-| `/api/skills/[id]` | PUT | Ṣàfikún tuntun sí `enabled` tàbí `mode` |
-| `/api/skills/[id]` | DELETE | Yọ kúrò ní ìforúkọsílẹ̀ nípasẹ̀ id |
-| `/api/skills/install` | POST | Fi skill àdáni sori (kóòdù handler + schema) |
-| `/api/skills/marketplace` | GET | Ṣàwárí àkójọ SkillsMP (ó ń dá àwọn àṣàyàn aiyipada tó gbajúmọ̀ padà nígbà tí `q` bá ṣófo) |
-| `/api/skills/marketplace/install` | POST | Fi skill SkillsMP sori (ó nílò provider tó ń ṣiṣẹ́ = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Ṣàwárí àkójọ skills.sh (`?q=&limit=`, tí a fi òpin sí 100) |
-| `/api/skills/skillssh/install` | POST | Fi skill skills.sh sori (ó nílò provider tó ń ṣiṣẹ́ = `skillssh`) |
-| `/api/skills/executions` | GET | Ìtàn ìṣiṣẹ́ tí a pín sí ojúewé (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Ṣiṣẹ́ skill tí a forúkọsílẹ̀ lẹ́ẹ̀kanṣoṣo |
+| `/api/skills` | GET | Akojọ aami-ogbon. Ṣe atilẹyin `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination |
+| `/api/skills/[id]` | PUT | Ṣe imudojuiwọn `enabled` tabi `mode` |
+| `/api/skills/[id]` | DELETE | Yọọ iforukọsilẹ nipasẹ id |
+| `/api/skills/install` | POST | Fi ọgbọn aṣa sori ẹrọ (koodu + chema oluṣakoso) |
+| `/api/skills/marketplace` | GET | Ṣewadii katalogi SkillsMP (dapada awọn aiyipada olokiki pada nigbati `q` ba ṣofo) |
+| `/api/skills/marketplace/install` | POST | Fi ọgbọn SkillsMP sori ẹrọ (nilo olupese ti nṣiṣe lọwọ = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Ṣewadii katalogi skills.sh (`?q=&limit=`, ti a fi sinu 100) |
+| `/api/skills/skillssh/install` | POST | Fi ọgbọn skills.sh sori ẹrọ (nilo olupese ti nṣiṣe lọwọ = `skillssh`) |
+| `/api/skills/executions` | GET | Itan ipaniyan paginated (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Ṣiṣẹ ad-hoc olorijori ti o forukọsilẹ |
 
-Endpoint `POST /api/skills/executions` ń dá HTTP `503` padà pẹ̀lú `{ error: "Skills execution is disabled..." }` nígbà tí `settings.skillsEnabled === false` (`executor.ts:42-45`). Àwọn olùṣàkóso lè yí yíyípadà àgbà náà láti **Ètò → AI**.
+Aaye ipari `POST /api/skills/executions` da HTTP `503` pẹlu `{ error: "Skills execution is disabled..." }` nigbati `settings.skillsEnabled === false` (`executor.ts:42-45`). Awọn oniṣẹ le isipade titunto si yipada lati** Eto → AI** .
 
-### Àpẹẹrẹ: fi skill àdáni sori
+### Apeere: fi sori ẹrọ a aṣa olorijori
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Okùn `handlerCode` jẹ́ **ìwádìí orúkọ handler** — kì í ṣe kóòdù tí a lè ṣiṣẹ́. Olùṣiṣẹ́ náà ń ṣe ìbámu rẹ̀ nípasẹ̀ `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Àwọn ìfisórí láti ọjà ń tọ́jú ọ̀rọ̀ SKILL.md sínú ààyè yìí gẹ́gẹ́ bí ìwé àlàyé, wọ́n sì ń darí ìṣiṣẹ́ nípasẹ̀ àwọn ìpè irinṣẹ́ tí módẹ́lì ṣẹ̀dá. A kì í lo eval lórí source tí olùlò pèsè láìsí ààlà.
+Okun `handlerCode` jẹ a** Ṣiṣayẹwo orukọ olutọju** — kii ṣe koodu executable. Oluṣe maapu rẹ nipasẹ `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Awọn fifi sori ẹrọ ibi ọja tọju ọrọ SKILL.md ni aaye yii bi iwe ati ipaniyan ipa-ọna nipasẹ awọn ipe irinṣẹ ti a ṣe ipilẹṣẹ. Orisun ti olumulo ti pese lainidii ko jẹ eval'd.
 
 ---
 

@@ -351,7 +351,7 @@ test("filterGlobalModelList matches provider and model name/id case-insensitivel
   assert.equal(builderDraft.filterGlobalModelList(list, "nonexistent-model").length, 0);
 });
 
-test("addGlobalModelStep appends a new step and skips an exact provider/model/account duplicate", () => {
+test("addGlobalModelStep appends a step again when the provider/model/account already exists", () => {
   const list = builderDraft.buildGlobalModelList(GLOBAL_SEARCH_PROVIDERS);
   const opusStep = list[0].step;
 
@@ -360,8 +360,9 @@ test("addGlobalModelStep appends a new step and skips an exact provider/model/ac
   assert.deepEqual(afterFirstAdd[0], opusStep);
 
   const afterDuplicateAdd = builderDraft.addGlobalModelStep(afterFirstAdd, opusStep);
-  assert.equal(afterDuplicateAdd, afterFirstAdd, "duplicate add must return the same array reference");
-  assert.equal(afterDuplicateAdd.length, 1);
+  assert.notEqual(afterDuplicateAdd, afterFirstAdd);
+  assert.equal(afterDuplicateAdd.length, 2);
+  assert.deepEqual(afterDuplicateAdd[1], opusStep);
 });
 
 test("addAllGlobalSearchMatches adds every non-duplicate match once, de-duping within the same batch", () => {

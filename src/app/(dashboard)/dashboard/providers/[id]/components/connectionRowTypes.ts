@@ -47,7 +47,7 @@ export interface ConnectionRowProps {
   isFirst: boolean;
   isLast: boolean;
   isSelected?: boolean;
-  onToggleSelect?: () => void;
+  onToggleSelect?: (action: { checked: boolean; shiftKey: boolean }) => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
   onToggleActive: (isActive?: boolean) => void | Promise<void>;

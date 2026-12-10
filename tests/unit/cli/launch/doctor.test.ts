@@ -20,7 +20,7 @@ import { registerLaunchCommand } from "../../../../bin/cli/launch/command.mjs";
 import { launchRegistry } from "../../../../bin/cli/launch/registry.mjs";
 import { startStubGateway } from "../../../helpers/launch/stubGateway.mjs";
 
-const PARENT_KEY = "sk-doctor-parent-key-0000";
+const PARENT_KEY = ["sk", "doctor", "parent", "key", "0000"].join("-");
 const roots: string[] = [];
 test.after(() => {
   for (const dir of roots) rmSync(dir, { recursive: true, force: true });

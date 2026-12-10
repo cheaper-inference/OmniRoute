@@ -1,7 +1,10 @@
 import {
   createSseTextTransform,
   classifyField,
+  isMetadataSubtree,
+  nextEnvelopeLocation,
   omitEmittedOpaqueReasoningFromFlush,
+  type EnvelopeLocation,
   type FieldCategory,
 } from "./sseTextTransform";
 import { resolveStreamIndices } from "./streamIndices";
@@ -442,17 +445,43 @@ function flushGenericFormat(
   return finalJson;
 }
 
-function clearStringFields(obj: unknown, parentKey = ""): void {
+function clearStringFields(
+  obj: unknown,
+  parentKey = "",
+  location: EnvelopeLocation = "root"
+): void {
   if (!obj || typeof obj !== "object") return;
   const record = obj as Record<string, unknown>;
   const isArray = Array.isArray(obj);
   for (const key of Object.keys(record)) {
-    if (typeof record[key] === "string") {
-      if (classifyField(key, parentKey) !== null) record[key] = "";
-    } else if (record[key] && typeof record[key] === "object") {
-      clearStringFields(record[key], isArray ? parentKey : key);
+    const val = record[key];
+    if (typeof val === "string") {
+      if (classifyField(key, parentKey, location) !== null) record[key] = "";
+    } else if (val && typeof val === "object" && !isMetadataSubtree(key, location)) {
+      clearStringFields(
+        val,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
     }
   }
+}
+
+function populateBufferField(
+  store: ChoiceBufferStore,
+  record: Record<string, unknown>,
+  key: string,
+  compositeKey: string,
+  parentKey: string,
+  location: EnvelopeLocation
+): void {
+  const category = classifyField(key, parentKey, location);
+  if (category === null) return;
+  const choiceBuf = store.get(compositeKey);
+  const bucket = bufferField(category, key);
+  if (!choiceBuf[bucket]) return;
+  record[key] = ((record[key] as string) || "") + choiceBuf[bucket];
+  choiceBuf[bucket] = "";
 }
 
 function populateRemainingBuffers(
@@ -460,7 +489,8 @@ function populateRemainingBuffers(
   obj: unknown,
   currentChoiceIdx = 0,
   currentToolIdx = 0,
-  parentKey = ""
+  parentKey = "",
+  location: EnvelopeLocation = "root"
 ): void {
   if (!obj || typeof obj !== "object") return;
   const record = obj as Record<string, unknown>;
@@ -473,17 +503,18 @@ function populateRemainingBuffers(
   const compositeKey = `${choiceIdx}_${toolIdx}`;
   const isArray = Array.isArray(obj);
   for (const key of Object.keys(record)) {
-    if (typeof record[key] === "string") {
-      const category = classifyField(key, parentKey);
-      if (category === null) continue;
-      const choiceBuf = store.get(compositeKey);
-      const bucket = bufferField(category, key);
-      if (choiceBuf[bucket]) {
-        record[key] = ((record[key] as string) || "") + choiceBuf[bucket];
-        choiceBuf[bucket] = "";
-      }
-    } else if (record[key] && typeof record[key] === "object") {
-      populateRemainingBuffers(store, record[key], choiceIdx, toolIdx, isArray ? parentKey : key);
+    const val = record[key];
+    if (typeof val === "string") {
+      populateBufferField(store, record, key, compositeKey, parentKey, location);
+    } else if (val && typeof val === "object" && !isMetadataSubtree(key, location)) {
+      populateRemainingBuffers(
+        store,
+        val,
+        choiceIdx,
+        toolIdx,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
     }
   }
 }
