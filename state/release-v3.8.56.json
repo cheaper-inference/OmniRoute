@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b139",
+    "batchId": "b140",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b139-9c82268417e6",
-    "candidateSha": "9c82268417e6c95a25bad9c3ea3068ea6e13bb31",
-    "baseSha": "d881e0fca467eb21eac6c6208f2fc5f98bea9fbf",
-    "treeSha": "cac561b2da4480d062f3d218b180fa3a2a7884a5",
+    "candidateRef": "omni-queue/release-v3.8.56/b140-bbaaa16f33be",
+    "candidateSha": "bbaaa16f33be48d8693a8e01867804d5d15026f8",
+    "baseSha": "9c82268417e6c95a25bad9c3ea3068ea6e13bb31",
+    "treeSha": "086c53687e9c3383f1f5cb8c72d655795ee71e9a",
     "prs": [
+      {
+        "n": 22603,
+        "head": "509f66667207d537759255b814727a5363e4b043",
+        "title": "docs(free-tiers): print the gated figure outside inline code",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-10T14:38:17Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-10T14:39:28.219Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "d881e0fca467eb21eac6c6208f2fc5f98bea9fbf",
+    "chainPrs": [
       {
         "n": 22609,
         "head": "0034800dcafb037c2f327a2e30eb4b0ddd99b599",
@@ -31,14 +45,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-10T14:24:34Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-10T14:33:04.129Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "9c82268417e6c95a25bad9c3ea3068ea6e13bb31",
+      "ref": "omni-queue/release-v3.8.56/b139-9c82268417e6",
+      "status": "green",
+      "startedAt": "2026-12-10T14:33:04.129Z",
+      "signatures": []
+    },
     {
       "baseSha": "d881e0fca467eb21eac6c6208f2fc5f98bea9fbf",
       "ref": "omni-queue/release-v3.8.56/b138-d881e0fca467",
@@ -101,13 +117,6 @@
       "status": "green",
       "startedAt": "2026-12-09T16:54:08.154Z",
       "signatures": []
-    },
-    {
-      "baseSha": "648457c0b33ad70ebbca4f371ab1764f08c9c0f5",
-      "ref": "omni-queue/release-v3.8.56/b129-648457c0b33a",
-      "status": "green",
-      "startedAt": "2026-12-09T15:53:31.136Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -116,34 +125,13 @@
   "counters": {
     "batchSeq": 140,
     "ciRuns": 141,
-    "landedPrs": 251,
-    "landedBatches": 130,
+    "landedPrs": 254,
+    "landedBatches": 131,
     "redBatches": 14,
     "bisections": 2,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T05:23:32.826Z",
-      "type": "land-blessed",
-      "batchId": "b90",
-      "prs": [
-        22344
-      ],
-      "sha": "33bcd5cce4cf3d1f25887b651679ac6a733b4aac",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47993804052"
-    },
-    {
-      "at": "2026-12-08T05:23:37.293Z",
-      "type": "landed",
-      "batchId": "b90",
-      "prs": [
-        22344
-      ],
-      "sha": "33bcd5cce4cf3d1f25887b651679ac6a733b4aac",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47993804052"
-    },
     {
       "at": "2026-12-08T05:24:21.873Z",
       "type": "batch-started",
@@ -2968,57 +2956,34 @@
       ],
       "sha": "9c82268417e6c95a25bad9c3ea3068ea6e13bb31",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48573703416"
-    }
-  ],
-  "updatedAt": "2026-12-10T14:55:48.373Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-10T14:38:58.593Z",
-  "stack": [
+    },
     {
-      "batchId": "b140",
-      "candidateRef": "omni-queue/release-v3.8.56/b140-bbaaa16f33be",
-      "candidateSha": "bbaaa16f33be48d8693a8e01867804d5d15026f8",
-      "baseSha": "9c82268417e6c95a25bad9c3ea3068ea6e13bb31",
-      "compareSha": "d881e0fca467eb21eac6c6208f2fc5f98bea9fbf",
-      "treeSha": "086c53687e9c3383f1f5cb8c72d655795ee71e9a",
+      "at": "2026-12-10T14:55:51.322Z",
+      "type": "land-blessed",
+      "batchId": "b139",
       "prs": [
-        {
-          "n": 22603,
-          "head": "509f66667207d537759255b814727a5363e4b043",
-          "title": "docs(free-tiers): print the gated figure outside inline code",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-10T14:38:17Z"
-        }
+        22609,
+        22607,
+        22611
       ],
-      "chainPrs": [
-        {
-          "n": 22609,
-          "head": "0034800dcafb037c2f327a2e30eb4b0ddd99b599",
-          "title": "feat(electron): block plugin marketplace installs, the CLIProxyAPI update check and sandbox skills in the Store edition",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-10T14:23:52Z"
-        },
-        {
-          "n": 22607,
-          "head": "bd379cbf6eba63efc5785ab6fc2911e000f15474",
-          "title": "fix(skills): return the SKILL.md text when a marketplace-installed skill is called",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-10T14:24:11Z"
-        },
-        {
-          "n": 22611,
-          "head": "46c98cb0956b942fe38428a2f1a41751de01e717",
-          "title": "ci(electron): build the Microsoft Store package on manual dispatch",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-10T14:24:34Z"
-        }
+      "sha": "9c82268417e6c95a25bad9c3ea3068ea6e13bb31",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48573703416"
+    },
+    {
+      "at": "2026-12-10T14:55:55.399Z",
+      "type": "landed",
+      "batchId": "b139",
+      "prs": [
+        22609,
+        22607,
+        22611
       ],
-      "startedAt": "2026-12-10T14:39:28.219Z",
-      "status": "testing"
+      "sha": "9c82268417e6c95a25bad9c3ea3068ea6e13bb31",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48573703416"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-10T14:55:48.373Z"
-  }
+  "updatedAt": "2026-12-10T14:56:15.101Z",
+  "batchWindow": 9,
+  "lastFullReadAt": "2026-12-10T14:56:10.081Z"
 }
