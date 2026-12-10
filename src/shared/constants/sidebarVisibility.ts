@@ -164,6 +164,7 @@ const ESSENTIALS_SHOWN: ReadonlySet<HideableSidebarItemId> = new Set([
   "health",
   "settings-general",
   "settings-sidebar",
+  "report-ai-content",
 ]);
 
 /** Hidden in Essentials sidebar but kept searchable in Command Palette. */
@@ -199,6 +200,7 @@ const MINIMAL_SHOWN: ReadonlySet<HideableSidebarItemId> = new Set([
   "settings-sidebar",
   "docs",
   "changelog",
+  "report-ai-content",
 ]);
 
 const DEVELOPER_SHOWN: ReadonlySet<HideableSidebarItemId> = new Set([
@@ -237,6 +239,7 @@ const DEVELOPER_SHOWN: ReadonlySet<HideableSidebarItemId> = new Set([
   "docs",
   "issues",
   "changelog",
+  "report-ai-content",
 ]);
 
 const ADMIN_SHOWN: ReadonlySet<HideableSidebarItemId> = new Set([
@@ -273,6 +276,7 @@ const ADMIN_SHOWN: ReadonlySet<HideableSidebarItemId> = new Set([
   "settings-sidebar",
   "docs",
   "changelog",
+  "report-ai-content",
 ]);
 
 function buildHiddenList(shown: ReadonlySet<HideableSidebarItemId>): HideableSidebarItemId[] {

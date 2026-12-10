@@ -15,6 +15,7 @@ import type { ConfigState } from "../StudioConfigPane";
 import type { StreamMetrics } from "@/shared/schemas/playground";
 import { resolveGenerationMs } from "@/shared/utils/logTps";
 import { readStreamError } from "./chatTabEndpointRequest";
+import ReportAiContentLink from "../ReportAiContentLink";
 
 interface CompareTabProps {
   configState: ConfigState;
@@ -465,6 +466,9 @@ export default function CompareTab({ configState }: CompareTabProps) {
             </div>
           </div>
         )}
+      </div>
+      <div className="flex shrink-0 justify-end px-4">
+        <ReportAiContentLink />
       </div>
     </div>
   );

@@ -1,3 +1,5 @@
+import { OMNIROUTE_AI_CONTENT_REPORT_URL } from "@/shared/constants/projectLinks";
+
 import type {
   SidebarItemDefinition,
   SidebarItemGroup,
@@ -826,6 +828,14 @@ const HELP_ITEMS: readonly SidebarItemDefinition[] = [
     i18nKey: "changelog",
     subtitleKey: "changelogSubtitle",
     icon: "campaign",
+  },
+  {
+    id: "report-ai-content",
+    href: OMNIROUTE_AI_CONTENT_REPORT_URL,
+    i18nKey: "reportAiContent",
+    subtitleKey: "reportAiContentSubtitle",
+    icon: "flag",
+    external: true,
   },
 ];
 
