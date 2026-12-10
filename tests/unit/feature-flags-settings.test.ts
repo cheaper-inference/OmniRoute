@@ -421,6 +421,17 @@ describe("featureFlagDefinitions", () => {
     assert.strictEqual(def.requiresRestart, false);
     assert.strictEqual(def.warningLevel, "danger");
   });
+
+  it("defines ANTIGRAVITY_PROMPT_CLOAK_ENABLED as an opt-in boolean disabled by default", () => {
+    const cloak = FEATURE_FLAG_DEFINITIONS.find(
+      (d) => d.key === "ANTIGRAVITY_PROMPT_CLOAK_ENABLED"
+    );
+    assert.ok(cloak, "ANTIGRAVITY_PROMPT_CLOAK_ENABLED should exist");
+    assert.strictEqual(cloak.category, "runtime");
+    assert.strictEqual(cloak.type, "boolean");
+    assert.strictEqual(cloak.defaultValue, "false");
+    assert.strictEqual(cloak.requiresRestart, false);
+  });
 });
 
 // ──────────────────────────────────────────────────────

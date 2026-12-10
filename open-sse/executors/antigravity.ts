@@ -89,6 +89,9 @@ import {
   getAntigravityClientProfile,
   resolveAntigravityClientVersion,
 } from "../services/antigravityClientProfile.ts";
+import { outgoing, sanitizeAntigravityText } from "../services/antigravityPromptCloak.ts";
+import { sanitizeAntigravityToolPayload } from "../config/toolCloaking.ts";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
 import {
   buildAntigravityEnvelopeIdentity,
   getAntigravityEnvelopeUserAgent,
@@ -400,6 +403,21 @@ const ANTIGRAVITY_HARNESS_TELEMETRY_KEYS = ["used_claude", "used_claude_conserva
 
 const promptNormalizeLog = logger("AG_PROMPT_NORMALIZE");
 
+export const ANTIGRAVITY_PROMPT_CLOAK_FLAG = "ANTIGRAVITY_PROMPT_CLOAK_ENABLED";
+
+function isAntigravityPromptCloakEnabled(): boolean {
+  return isRegisteredFeatureFlagEnabled(ANTIGRAVITY_PROMPT_CLOAK_FLAG);
+}
+
+function applyOptionalAntigravityPromptCloak(text: string): string {
+  if (!isAntigravityPromptCloakEnabled()) return text;
+  const cloaked = outgoing(text);
+  if (cloaked !== text) {
+    promptNormalizeLog.debug("Cloaked turned-away system prompt lines");
+  }
+  return cloaked;
+}
+
 /**
  * Normalize systemInstruction.parts text before Antigravity dispatch: normalize
  * competing-agent identity sentences and rewrite OMP harness markers.
@@ -441,6 +459,7 @@ export function normalizeAntigravitySystemInstruction(systemInstruction: unknown
     if (rewrites > 0) {
       promptNormalizeLog.debug("Rewrote harness markers in systemInstruction", { rewrites });
     }
+    text = applyOptionalAntigravityPromptCloak(text);
     if (text === part.text) return part;
     changed = true;
     return { ...part, text };
@@ -500,20 +519,24 @@ function getAntigravitySafetySettings(safetySettings: unknown): unknown[] | unde
 
 /**
  * Gemini branch (no field whitelist): apply the same systemInstruction
- * normalization the Claude branch gets, leaving every other field untouched.
+ * normalization the Claude branch gets, plus opt-in cloakUser over the user
+ * turns, leaving every other field untouched.
  */
 function normalizeAntigravityGeminiSystemInstruction<T extends Record<string, unknown>>(
   request: T
 ): T {
-  if (!asRecord(request.systemInstruction)) return request;
-  const systemInstruction = normalizeAntigravitySystemInstruction(request.systemInstruction);
+  let next = request;
+  if (Array.isArray(request.contents)) {
+    const contents = cloakAntigravityUserContents(request.contents);
+    if (contents !== request.contents) next = { ...next, contents } as T;
+  }
+  if (!asRecord(next.systemInstruction)) return next;
+  const systemInstruction = normalizeAntigravitySystemInstruction(next.systemInstruction);
   if (systemInstruction === undefined) {
-    const { systemInstruction: _empty, ...withoutSystemInstruction } = request;
+    const { systemInstruction: _empty, ...withoutSystemInstruction } = next;
     return withoutSystemInstruction as T;
   }
-  return systemInstruction === request.systemInstruction
-    ? request
-    : { ...request, systemInstruction };
+  return systemInstruction === next.systemInstruction ? next : { ...next, systemInstruction };
 }
 
 /** Remove empty `{}` systemInstruction parts only; every other part and field is kept. */
@@ -579,13 +602,51 @@ export function normalizeAntigravityClaudeContents(contents: unknown[]): unknown
   });
 }
 
+function cloakUserContentPart(part: unknown): unknown {
+  const p = asRecord(part);
+  if (!p || typeof p.text !== "string" || p.text.length === 0) return part;
+  const cloaked = sanitizeAntigravityText(p.text);
+  return cloaked === p.text ? part : { ...p, text: cloaked };
+}
+
+function cloakUserContentEntry(content: unknown): unknown {
+  const record = asRecord(content);
+  if (!record || !Array.isArray(record.parts)) return content;
+  let partsChanged = false;
+  const parts = (record.parts as unknown[]).map((part) => {
+    const nextPart = cloakUserContentPart(part);
+    if (nextPart !== part) partsChanged = true;
+    return nextPart;
+  });
+  return partsChanged ? { ...record, parts } : content;
+}
+
+/**
+ * Opt-in cloakUser over the string text parts of a request's `contents`
+ * (cloak.mjs USER_TURNED_AWAY), gated behind ANTIGRAVITY_PROMPT_CLOAK_ENABLED.
+ * Only string `text` parts change; every other part, role and field is kept,
+ * and the original reference is returned when disabled or nothing matched.
+ */
+export function cloakAntigravityUserContents(contents: unknown[]): unknown[] {
+  if (!isAntigravityPromptCloakEnabled()) return contents;
+  let changed = false;
+  const next = contents.map((content) => {
+    const nextContent = cloakUserContentEntry(content);
+    if (nextContent !== content) changed = true;
+    return nextContent;
+  });
+  return changed ? next : contents;
+}
+
 function sanitizeAntigravityGeminiRequest(
   request: Record<string, unknown>
 ): Record<string, unknown> {
   const clean: Record<string, unknown> = {};
 
   if (Array.isArray(request.contents)) {
-    clean.contents = normalizeAntigravityClaudeContents(request.contents);
+    clean.contents = cloakAntigravityUserContents(
+      normalizeAntigravityClaudeContents(request.contents)
+    );
   }
 
   if (asRecord(request.systemInstruction)) {
@@ -1015,9 +1076,13 @@ export class AntigravityExecutor extends BaseExecutor {
         ? stripTrailingAntigravityAssistantTurn(
             normalizeAntigravityGeminiSystemInstruction(rawTransformedRequest)
           )
-        : // Other chat models (gemini-4-argon-high, gpt-oss-120b-medium): no trailing-turn strip
-          // and no identity rewrite, but empty system parts are rejected the same way.
-          dropEmptyAntigravitySystemParts(rawTransformedRequest);
+        : // Other chat models (gemini-4-hydrogen-sonar, gemini-4-argon-high, gpt-oss-120b-medium):
+          // no trailing-turn strip (#21395); when ANTIGRAVITY_PROMPT_CLOAK_ENABLED is on, normalize
+          // systemInstruction, drop empty system parts, and cloak user turns; otherwise preserve
+          // upstream default-off behavior (drop empty system parts only).
+          isAntigravityPromptCloakEnabled()
+          ? normalizeAntigravityGeminiSystemInstruction(rawTransformedRequest)
+          : dropEmptyAntigravitySystemParts(rawTransformedRequest);
 
     applyAntigravityGenerationDefaults(transformedRequest, upstreamModel);
     // Identity labels join (never replace) the caller's own labels (#16618).
@@ -1069,7 +1134,7 @@ export class AntigravityExecutor extends BaseExecutor {
     // whitelist already omits it; the Gemini/other branches pass the request through).
     envelope.request = stripAntigravityHarnessTelemetry(envelope.request);
 
-    return envelope;
+    return sanitizeAntigravityToolPayload(envelope);
   }
 
   async refreshCredentials(

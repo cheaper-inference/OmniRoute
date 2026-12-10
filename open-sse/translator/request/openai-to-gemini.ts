@@ -10,6 +10,7 @@ import {
   getAntigravityEnvelopeUserAgent,
   getAntigravityConversationSessionId,
 } from "../../services/antigravityIdentity.ts";
+import { sanitizeAntigravityTextIfEnabled } from "../../services/antigravityPromptCloak.ts";
 import { fixToolPairs } from "../../services/contextManager.ts";
 import {
   capMaxOutputTokens,
@@ -1052,7 +1053,14 @@ function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
   // in systemInstruction and relocate any client system content (which can be very
   // large — Hermes ~125k tokens) to the first user message.
   const defaultPart: GeminiPart = { text: ANTIGRAVITY_DEFAULT_SYSTEM };
-  const clientParts = envelope.request.systemInstruction?.parts?.slice() ?? [];
+  const rawClientParts = envelope.request.systemInstruction?.parts?.slice() ?? [];
+  const clientParts = rawClientParts
+    .map((part) => {
+      if (typeof part.text !== "string" || part.text.length === 0) return part;
+      const sanitized = sanitizeAntigravityTextIfEnabled(part.text);
+      return sanitized === part.text ? part : { ...part, text: sanitized };
+    })
+    .filter((part) => typeof part.text !== "string" || part.text.length > 0);
   envelope.request.systemInstruction = { role: "system", parts: [defaultPart] };
   prependClientSystemParts(envelope.request, clientParts);
 
