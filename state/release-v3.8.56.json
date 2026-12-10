@@ -2,53 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b140",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b140-bbaaa16f33be",
-    "candidateSha": "bbaaa16f33be48d8693a8e01867804d5d15026f8",
-    "baseSha": "9c82268417e6c95a25bad9c3ea3068ea6e13bb31",
-    "treeSha": "086c53687e9c3383f1f5cb8c72d655795ee71e9a",
-    "prs": [
-      {
-        "n": 22603,
-        "head": "509f66667207d537759255b814727a5363e4b043",
-        "title": "docs(free-tiers): print the gated figure outside inline code",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T14:38:17Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-10T14:39:28.219Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "d881e0fca467eb21eac6c6208f2fc5f98bea9fbf",
-    "chainPrs": [
-      {
-        "n": 22609,
-        "head": "0034800dcafb037c2f327a2e30eb4b0ddd99b599",
-        "title": "feat(electron): block plugin marketplace installs, the CLIProxyAPI update check and sandbox skills in the Store edition",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T14:23:52Z"
-      },
-      {
-        "n": 22607,
-        "head": "bd379cbf6eba63efc5785ab6fc2911e000f15474",
-        "title": "fix(skills): return the SKILL.md text when a marketplace-installed skill is called",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T14:24:11Z"
-      },
-      {
-        "n": 22611,
-        "head": "46c98cb0956b942fe38428a2f1a41751de01e717",
-        "title": "ci(electron): build the Microsoft Store package on manual dispatch",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T14:24:34Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "bbaaa16f33be48d8693a8e01867804d5d15026f8",
+      "ref": "omni-queue/release-v3.8.56/b140-bbaaa16f33be",
+      "status": "green",
+      "startedAt": "2026-12-10T14:39:28.219Z",
+      "signatures": []
+    },
     {
       "baseSha": "9c82268417e6c95a25bad9c3ea3068ea6e13bb31",
       "ref": "omni-queue/release-v3.8.56/b139-9c82268417e6",
@@ -111,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-09T18:56:56.959Z",
       "signatures": []
-    },
-    {
-      "baseSha": "aa065384297c4ea83daf72dbe5e2c42a5676f982",
-      "ref": "omni-queue/release-v3.8.56/b130-aa065384297c",
-      "status": "green",
-      "startedAt": "2026-12-09T16:54:08.154Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -126,34 +81,13 @@
   "counters": {
     "batchSeq": 140,
     "ciRuns": 141,
-    "landedPrs": 254,
-    "landedBatches": 131,
+    "landedPrs": 255,
+    "landedBatches": 132,
     "redBatches": 14,
     "bisections": 2,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T05:29:35.030Z",
-      "type": "checks-green",
-      "batchId": "b91",
-      "prs": [
-        22477
-      ],
-      "sha": "17907827cb9e4c520d5c7cc43150b5ecffed38e9",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47994611758"
-    },
-    {
-      "at": "2026-12-08T05:29:49.851Z",
-      "type": "land-blessed",
-      "batchId": "b91",
-      "prs": [
-        22477
-      ],
-      "sha": "17907827cb9e4c520d5c7cc43150b5ecffed38e9",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47994611758"
-    },
     {
       "at": "2026-12-08T05:29:53.031Z",
       "type": "landed",
@@ -2976,13 +2910,29 @@
       ],
       "sha": "bbaaa16f33be48d8693a8e01867804d5d15026f8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48574826847"
+    },
+    {
+      "at": "2026-12-10T15:01:23.256Z",
+      "type": "land-blessed",
+      "batchId": "b140",
+      "prs": [
+        22603
+      ],
+      "sha": "bbaaa16f33be48d8693a8e01867804d5d15026f8",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48574826847"
+    },
+    {
+      "at": "2026-12-10T15:01:26.075Z",
+      "type": "landed",
+      "batchId": "b140",
+      "prs": [
+        22603
+      ],
+      "sha": "bbaaa16f33be48d8693a8e01867804d5d15026f8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48574826847"
     }
   ],
-  "updatedAt": "2026-12-10T15:01:20.435Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-10T14:56:10.081Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-10T15:01:20.435Z"
-  }
+  "updatedAt": "2026-12-10T15:01:36.143Z",
+  "batchWindow": 9
 }
