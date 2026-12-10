@@ -19,6 +19,10 @@ process.env.DATA_DIR = DATA_DIR;
 const core = await import("../../src/lib/db/core.ts");
 const route = await import("../../src/app/api/providers/route.ts");
 
+// A created connection starts an auto-test that fetches the provider. Stub fetch after the route
+// import (loading it replaces globalThis.fetch), so that follow-up never waits on the network.
+globalThis.fetch = async () => Response.json({ data: [], models: [] });
+
 test.after(() => {
   core.resetDbInstance();
   rmSync(DATA_DIR, { recursive: true, force: true });
