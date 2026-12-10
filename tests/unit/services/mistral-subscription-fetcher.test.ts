@@ -1,0 +1,492 @@
+/**
+ * mistralSubscriptionFetcher — org plan label for the Mistral Vibe fingerprint.
+ *
+ * The Vibe CLI reports its org's plan in `metadata.user_plan` (capture:
+ * "Team"). OmniRoute resolves the same label from Mistral's billing endpoint
+ * with the connection's own key, TTL-caches it (positive 1h, negative 5 min),
+ * coalesces concurrent lookups, persists it on the connection
+ * (providerSpecificData.mistralUserPlan) and serves it synchronously to the
+ * fingerprint's metadata injection.
+ *
+ * All network access goes through the injected `fetchImpl`; all time through
+ * the injected `now` — the suite never touches the network and is independent
+ * of wall-clock timing. The persistence path is observable through the
+ * registered-connection-store seam (registerConnectionStore), which this
+ * process installs with a recording fake.
+ */
+import assert from "node:assert/strict";
+import test from "node:test";
+
+const {
+  MISTRAL_VIBE_USER_PLAN_PERSIST_KEY,
+  MISTRAL_SUBSCRIPTION_URL,
+  mapMistralPlanNameToVibeUserPlan,
+  parseMistralSubscriptionPlan,
+  getMistralUserPlanLabel,
+  warmMistralUserPlanFromConnectionData,
+  refreshMistralSubscriptionPlan,
+  resetMistralSubscriptionPlanCache,
+} = await import("../../../open-sse/services/mistralSubscriptionFetcher.ts");
+const { registerConnectionStore } = await import(
+  "../../../open-sse/utils/registeredConnectionStore.ts"
+);
+
+/** Recorded mergeConnectionProviderSpecificData calls of the fake store. */
+const persistedPatches: Array<{ id: string; patch: Record<string, unknown> }> = [];
+registerConnectionStore({
+  getProviderConnectionById: async () => null,
+  mergeConnectionProviderSpecificData: async (id: string, patch: Record<string, unknown>) => {
+    persistedPatches.push({ id, patch });
+  },
+});
+
+test.afterEach(() => {
+  resetMistralSubscriptionPlanCache();
+  persistedPatches.length = 0;
+});
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+/** The subscription body captured from the user's real Vibe account. */
+const CAPTURE_SUBSCRIPTION_BODY = {
+  plan_name: "TEAM",
+  payg_enabled: true,
+  vibe_payg_enabled: true,
+  enterprise: false,
+};
+
+function countingFetch(bodies: unknown[]): { fetchImpl: typeof fetch; calls: () => number } {
+  let calls = 0;
+  const fetchImpl: typeof fetch = async () => {
+    const body = bodies[Math.min(calls, bodies.length - 1)];
+    calls++;
+    return jsonResponse(body);
+  };
+  return { fetchImpl, calls: () => calls };
+}
+
+// ---------- plan name mapping ----------------------------------------------
+
+test("mapMistralPlanNameToVibeUserPlan maps the billing plan_name to Vibe labels", () => {
+  // Capture-verified rows (Free/Team); the other two are best-effort.
+  assert.equal(mapMistralPlanNameToVibeUserPlan("TEAM"), "Team");
+  assert.equal(mapMistralPlanNameToVibeUserPlan("FREE"), "Free");
+  assert.equal(mapMistralPlanNameToVibeUserPlan("INDIVIDUAL"), "Individual");
+  assert.equal(mapMistralPlanNameToVibeUserPlan("EDU"), "Edu");
+  // plan_name arrives UPPERCASE from the endpoint; lookups are case-insensitive.
+  assert.equal(mapMistralPlanNameToVibeUserPlan("team"), "Team");
+  assert.equal(mapMistralPlanNameToVibeUserPlan("Team"), "Team");
+  // Unknown non-empty plan names get a generic title case.
+  assert.equal(mapMistralPlanNameToVibeUserPlan("enterprise-plus"), "Enterprise-plus");
+  // Anything else resolves to null (the field is omitted on the wire).
+  assert.equal(mapMistralPlanNameToVibeUserPlan(""), null);
+  assert.equal(mapMistralPlanNameToVibeUserPlan("   "), null);
+  assert.equal(mapMistralPlanNameToVibeUserPlan(42), null);
+  assert.equal(mapMistralPlanNameToVibeUserPlan(null), null);
+  assert.equal(mapMistralPlanNameToVibeUserPlan(undefined), null);
+});
+
+test("parseMistralSubscriptionPlan reads the captured subscription payload", () => {
+  assert.equal(parseMistralSubscriptionPlan(CAPTURE_SUBSCRIPTION_BODY), "Team");
+  assert.equal(parseMistralSubscriptionPlan({ plan_name: "FREE", payg_enabled: false }), "Free");
+  // Malformed payloads resolve to null, never throw.
+  assert.equal(parseMistralSubscriptionPlan(null), null);
+  assert.equal(parseMistralSubscriptionPlan(undefined), null);
+  assert.equal(parseMistralSubscriptionPlan([1, 2]), null);
+  assert.equal(parseMistralSubscriptionPlan("nope"), null);
+  assert.equal(parseMistralSubscriptionPlan({}), null);
+});
+
+// ---------- synchronous label read -------------------------------------------
+
+test("getMistralUserPlanLabel serves nothing without a connection or cache entry", () => {
+  assert.equal(getMistralUserPlanLabel(undefined), null);
+  assert.equal(getMistralUserPlanLabel(null), null);
+  assert.equal(getMistralUserPlanLabel("never-seen"), null);
+});
+
+// ---------- refresh ----------------------------------------------------------
+
+test("refresh resolves the Team label from a 200 subscription response", async () => {
+  const { fetchImpl, calls } = countingFetch([CAPTURE_SUBSCRIPTION_BODY]);
+
+  const label = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-team",
+    apiKey: " test-key ",
+    fetchImpl,
+    now: () => 0,
+  });
+
+  assert.equal(label, "Team");
+  assert.equal(calls(), 1);
+  assert.equal(getMistralUserPlanLabel("conn-team"), "Team");
+});
+
+test("refresh sends the billing GET with the connection's bearer key", async () => {
+  let capturedUrl = "";
+  let capturedInit: RequestInit | undefined;
+  const fetchImpl: typeof fetch = async (input, init) => {
+    capturedUrl = String(input);
+    capturedInit = init;
+    return jsonResponse(CAPTURE_SUBSCRIPTION_BODY);
+  };
+
+  await refreshMistralSubscriptionPlan({
+    connectionId: "conn-request-shape",
+    apiKey: "  test-key  ", // trimmed before use
+    fetchImpl,
+    now: () => 0,
+  });
+
+  assert.equal(capturedUrl, MISTRAL_SUBSCRIPTION_URL);
+  assert.equal(capturedInit?.method, "GET");
+  const headers = capturedInit?.headers as Record<string, string>;
+  assert.equal(headers.Authorization, "Bearer test-key");
+  assert.equal(headers.Accept, "application/json");
+  // The lookup is abortable (10s timeout wired through a real signal).
+  assert.ok(capturedInit?.signal);
+});
+
+test("a 403 permission denial resolves to no plan data and never reads the body", async () => {
+  let served: Response | undefined;
+  let calls = 0;
+  const fetchImpl: typeof fetch = async () => {
+    calls++;
+    served = new Response(JSON.stringify({ detail: "Permission denied" }), {
+      status: 403,
+      headers: { "content-type": "application/json" },
+    });
+    return served;
+  };
+
+  const label = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-403",
+    apiKey: "test-key",
+    fetchImpl,
+    now: () => 0,
+  });
+
+  assert.equal(label, null);
+  assert.equal(getMistralUserPlanLabel("conn-403"), null);
+  assert.ok(served);
+  // The error body is never consumed — nothing downstream can log its content.
+  assert.equal(served.bodyUsed, false);
+
+  // Negative cache: within 5 minutes the denied endpoint is not re-fetched.
+  await refreshMistralSubscriptionPlan({
+    connectionId: "conn-403",
+    apiKey: "test-key",
+    fetchImpl,
+    now: () => 4 * 60 * 1000,
+  });
+  assert.equal(calls, 1);
+});
+
+test("the negative TTL expires after 5 minutes and fetches again", async () => {
+  let calls = 0;
+  const statusFetch: typeof fetch = async () => {
+    calls++;
+    return jsonResponse({ detail: "Permission denied" }, 403);
+  };
+
+  await refreshMistralSubscriptionPlan({
+    connectionId: "conn-neg-ttl",
+    apiKey: "test-key",
+    fetchImpl: statusFetch,
+    now: () => 0,
+  });
+  await refreshMistralSubscriptionPlan({
+    connectionId: "conn-neg-ttl",
+    apiKey: "test-key",
+    fetchImpl: statusFetch,
+    now: () => 4 * 60 * 1000, // still inside the 5-minute negative TTL
+  });
+  assert.equal(calls, 1);
+
+  await refreshMistralSubscriptionPlan({
+    connectionId: "conn-neg-ttl",
+    apiKey: "test-key",
+    fetchImpl: statusFetch,
+    now: () => 5 * 60 * 1000, // at the boundary the negative cache expires
+  });
+  assert.equal(calls, 2);
+});
+
+test("a resolved label is re-fetched at most once per hour", async () => {
+  const { fetchImpl, calls } = countingFetch([CAPTURE_SUBSCRIPTION_BODY]);
+
+  await refreshMistralSubscriptionPlan({
+    connectionId: "conn-pos-ttl",
+    apiKey: "test-key",
+    fetchImpl,
+    now: () => 0,
+  });
+
+  const withinTtl = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-pos-ttl",
+    apiKey: "test-key",
+    fetchImpl,
+    now: () => 59 * 60 * 1000,
+  });
+  assert.equal(withinTtl, "Team");
+  assert.equal(calls(), 1);
+
+  const atTtl = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-pos-ttl",
+    apiKey: "test-key",
+    fetchImpl,
+    now: () => 60 * 60 * 1000,
+  });
+  assert.equal(atTtl, "Team");
+  assert.equal(calls(), 2);
+});
+
+test("concurrent refreshes coalesce into a single fetch", async () => {
+  let releaseFetch: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    releaseFetch = resolve;
+  });
+  let calls = 0;
+  const fetchImpl: typeof fetch = async () => {
+    calls++;
+    await gate;
+    return jsonResponse(CAPTURE_SUBSCRIPTION_BODY);
+  };
+
+  const first = refreshMistralSubscriptionPlan({
+    connectionId: "conn-coalesce",
+    apiKey: "test-key",
+    fetchImpl,
+    now: () => 0,
+  });
+  const second = refreshMistralSubscriptionPlan({
+    connectionId: "conn-coalesce",
+    apiKey: "test-key",
+    fetchImpl,
+    now: () => 0,
+  });
+  releaseFetch();
+
+  assert.equal(await first, "Team");
+  assert.equal(await second, "Team");
+  assert.equal(calls, 1);
+});
+
+test("a network failure resolves to null and negative-caches briefly", async () => {
+  let failingCalls = 0;
+  const failingFetch: typeof fetch = async () => {
+    failingCalls++;
+    throw new Error("connection reset");
+  };
+
+  const label = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-net-error",
+    apiKey: "test-key",
+    fetchImpl: failingFetch,
+    now: () => 0,
+  });
+  assert.equal(label, null);
+  assert.equal(getMistralUserPlanLabel("conn-net-error"), null);
+  assert.equal(failingCalls, 1);
+
+  // Within the negative TTL no new fetch happens.
+  const { fetchImpl: probeFetch, calls: probeCalls } = countingFetch([
+    CAPTURE_SUBSCRIPTION_BODY,
+  ]);
+  const stillNegative = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-net-error",
+    apiKey: "test-key",
+    fetchImpl: probeFetch,
+    now: () => 60 * 1000,
+  });
+  assert.equal(stillNegative, null);
+  assert.equal(probeCalls(), 0);
+});
+
+test("refresh without a connection id or usable key never fetches", async () => {
+  const { fetchImpl, calls } = countingFetch([CAPTURE_SUBSCRIPTION_BODY]);
+
+  const noConnection = await refreshMistralSubscriptionPlan({
+    connectionId: null,
+    apiKey: "test-key",
+    fetchImpl,
+    now: () => 0,
+  });
+  const noKey = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-no-creds",
+    apiKey: null,
+    fetchImpl,
+    now: () => 0,
+  });
+  const blankKey = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-no-creds",
+    apiKey: "   ",
+    fetchImpl,
+    now: () => 0,
+  });
+
+  assert.equal(noConnection, null);
+  assert.equal(noKey, null);
+  assert.equal(blankKey, null);
+  assert.equal(calls(), 0);
+});
+
+test("connections are isolated — labels never cross-leak", async () => {
+  let call = 0;
+  const fetchImpl: typeof fetch = async () => {
+    const body = call === 0 ? CAPTURE_SUBSCRIPTION_BODY : { plan_name: "FREE" };
+    call++;
+    return jsonResponse(body);
+  };
+
+  await refreshMistralSubscriptionPlan({
+    connectionId: "conn-iso-a",
+    apiKey: "test-key",
+    fetchImpl,
+    now: () => 0,
+  });
+  await refreshMistralSubscriptionPlan({
+    connectionId: "conn-iso-b",
+    apiKey: "test-key",
+    fetchImpl,
+    now: () => 0,
+  });
+
+  assert.equal(getMistralUserPlanLabel("conn-iso-a"), "Team");
+  assert.equal(getMistralUserPlanLabel("conn-iso-b"), "Free");
+  assert.equal(getMistralUserPlanLabel("conn-iso-c"), null);
+
+  // Warming one connection does not seed another.
+  warmMistralUserPlanFromConnectionData("conn-iso-c", {
+    [MISTRAL_VIBE_USER_PLAN_PERSIST_KEY]: "Team",
+  });
+  assert.equal(getMistralUserPlanLabel("conn-iso-c"), "Team");
+  assert.equal(getMistralUserPlanLabel("conn-iso-d"), null);
+});
+
+// ---------- persistence ------------------------------------------------------
+
+test("a resolved label is persisted to the connection's providerSpecificData", async () => {
+  const { fetchImpl } = countingFetch([CAPTURE_SUBSCRIPTION_BODY]);
+
+  const label = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-persist",
+    apiKey: "test-key",
+    fetchImpl,
+    now: () => 0,
+  });
+
+  assert.equal(label, "Team");
+  const persisted = persistedPatches.find((entry) => entry.id === "conn-persist");
+  assert.ok(persisted, "the label must be persisted through the connection store");
+  assert.deepEqual(persisted.patch, { [MISTRAL_VIBE_USER_PLAN_PERSIST_KEY]: "Team" });
+});
+
+test("a failing persistence store never breaks the refresh", async () => {
+  registerConnectionStore({
+    getProviderConnectionById: async () => null,
+    mergeConnectionProviderSpecificData: async () => {
+      throw new Error("db unavailable");
+    },
+  });
+
+  const { fetchImpl } = countingFetch([CAPTURE_SUBSCRIPTION_BODY]);
+  const label = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-persist-fail",
+    apiKey: "test-key",
+    fetchImpl,
+    now: () => 0,
+  });
+
+  assert.equal(label, "Team");
+  assert.equal(getMistralUserPlanLabel("conn-persist-fail"), "Team");
+});
+
+// ---------- warm-from-persisted-data ----------------------------------------
+
+test("warmMistralUserPlanFromConnectionData serves a persisted label immediately", () => {
+  warmMistralUserPlanFromConnectionData("conn-warm", {
+    [MISTRAL_VIBE_USER_PLAN_PERSIST_KEY]: "  Team  ",
+  });
+  assert.equal(getMistralUserPlanLabel("conn-warm"), "Team");
+
+  // A warmed entry never overwrites an existing cache entry.
+  warmMistralUserPlanFromConnectionData("conn-warm", {
+    [MISTRAL_VIBE_USER_PLAN_PERSIST_KEY]: "Free",
+  });
+  assert.equal(getMistralUserPlanLabel("conn-warm"), "Team");
+});
+
+test("warm skips unusable persisted values without seeding the cache", () => {
+  warmMistralUserPlanFromConnectionData("conn-warm-bad", { [MISTRAL_VIBE_USER_PLAN_PERSIST_KEY]: 42 });
+  warmMistralUserPlanFromConnectionData("conn-warm-bad", { [MISTRAL_VIBE_USER_PLAN_PERSIST_KEY]: "   " });
+  warmMistralUserPlanFromConnectionData("conn-warm-bad", null);
+  warmMistralUserPlanFromConnectionData("conn-warm-bad", undefined);
+  warmMistralUserPlanFromConnectionData(null, { [MISTRAL_VIBE_USER_PLAN_PERSIST_KEY]: "Team" });
+  assert.equal(getMistralUserPlanLabel("conn-warm-bad"), null);
+});
+
+test("a warmed label still triggers a fresh lookup on the next refresh", async () => {
+  warmMistralUserPlanFromConnectionData("conn-warm-refresh", {
+    [MISTRAL_VIBE_USER_PLAN_PERSIST_KEY]: "Team",
+  });
+  const { fetchImpl, calls } = countingFetch([CAPTURE_SUBSCRIPTION_BODY]);
+
+  // fetchedAt = 0 on a warmed entry, so the first hook re-fetches.
+  const label = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-warm-refresh",
+    apiKey: "test-key",
+    fetchImpl,
+    now: () => 5_000_000_000,
+  });
+
+  assert.equal(calls(), 1);
+  assert.equal(label, "Team");
+});
+
+// ---------- cache lifecycle --------------------------------------------------
+
+test("the plan cache is bounded — the oldest entry is evicted at the cap", () => {
+  // Seed one entry per connection id up to and past the 10_000 cap
+  // (10_002 distinct ids → the two oldest are evicted).
+  for (let i = 0; i <= 10_001; i++) {
+    warmMistralUserPlanFromConnectionData(`conn-bounded-${i}`, {
+      [MISTRAL_VIBE_USER_PLAN_PERSIST_KEY]: "Free",
+    });
+  }
+  // The oldest entries were evicted to make room; recent ones are intact.
+  assert.equal(getMistralUserPlanLabel("conn-bounded-0"), null);
+  assert.equal(getMistralUserPlanLabel("conn-bounded-1"), null);
+  assert.equal(getMistralUserPlanLabel("conn-bounded-2"), "Free");
+  assert.equal(getMistralUserPlanLabel("conn-bounded-9999"), "Free");
+  assert.equal(getMistralUserPlanLabel("conn-bounded-10001"), "Free");
+});
+
+test("resetMistralSubscriptionPlanCache drops every cached label", async () => {
+  const { fetchImpl, calls } = countingFetch([CAPTURE_SUBSCRIPTION_BODY]);
+  await refreshMistralSubscriptionPlan({
+    connectionId: "conn-reset",
+    apiKey: "test-key",
+    fetchImpl,
+    now: () => 0,
+  });
+  assert.equal(getMistralUserPlanLabel("conn-reset"), "Team");
+
+  resetMistralSubscriptionPlanCache();
+  assert.equal(getMistralUserPlanLabel("conn-reset"), null);
+
+  // After the reset the next refresh fetches again.
+  const afterReset = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-reset",
+    apiKey: "test-key",
+    fetchImpl,
+    now: () => 0,
+  });
+  assert.equal(afterReset, "Team");
+  assert.equal(calls(), 2);
+});
