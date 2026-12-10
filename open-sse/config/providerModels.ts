@@ -371,6 +371,9 @@ export function getModelTargetFormat(aliasOrId: string, modelId: string): string
   if (sparkFormat) return sparkFormat;
   const effortFormat = effortBaseTargetFormat(alias, bareModelId);
   if (effortFormat) return effortFormat;
+  // KEA-9953: Unregistered Cheaper Inference Claude models need native Messages
+  // to preserve upstream stream usage and Anthropic request fields.
+  if (alias === "cinf" && !found && /^claude-/i.test(bareModelId)) return "claude";
   // #5842: OpenAI "*-pro" reasoning models (o1-pro, gpt-5.x-pro) are only served by
   // the native /v1/responses endpoint — /v1/chat/completions 404s ("only supported
   // in v1/responses"). Curated catalog entries are tagged explicitly; this heuristic

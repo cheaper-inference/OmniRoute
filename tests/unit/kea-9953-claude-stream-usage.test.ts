@@ -52,12 +52,16 @@ function sse(events: Record<string, unknown>[]) {
   return events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join("");
 }
 
-function upstreamEvents(startUsage: UpstreamUsage | null, deltaUsage: UpstreamUsage | null) {
+function upstreamEvents(
+  model: string,
+  startUsage: UpstreamUsage | null,
+  deltaUsage: UpstreamUsage | null
+) {
   const message: Record<string, unknown> = {
     id: "msg_kea9953",
     type: "message",
     role: "assistant",
-    model: MODEL,
+    model,
     content: [],
     stop_reason: null,
     stop_sequence: null,
@@ -78,9 +82,9 @@ function upstreamEvents(startUsage: UpstreamUsage | null, deltaUsage: UpstreamUs
   ]);
 }
 
-function clientBody() {
+function clientBody(model: string) {
   return {
-    model: `${PROVIDER}/${MODEL}`,
+    model: `${PROVIDER}/${model}`,
     max_tokens: 64,
     stream: true,
     system: "You are a terse assistant. Answer with a single word whenever possible, please.",
@@ -124,8 +128,6 @@ function rowFor<T extends { connectionId?: string | null }>(rows: T[], connectio
   return matches[0];
 }
 
-const urls: string[] = [];
-
 test.after(async () => {
   try {
     await waitForCallLogSaves(CALL_LOG_SETTLE_TIMEOUT_MS);
@@ -137,28 +139,31 @@ test.after(async () => {
   }
 });
 
-test.after(() => {
-  assert.ok(urls.length > 0 && urls.every((u) => u === UPSTREAM_URL));
-});
-
 async function scenario(
   t: TestContext,
   id: string,
   startUsage: UpstreamUsage | null,
-  deltaUsage: UpstreamUsage | null
+  deltaUsage: UpstreamUsage | null,
+  model = MODEL
 ) {
   const connectionId = `conn-kea-9953-${id}`;
+  const urls: string[] = [];
   t.mock.method(globalThis, "fetch", async (url: URL | string) => {
-    urls.push(String(url));
-    return new Response(upstreamEvents(startUsage, deltaUsage), {
+    const target = String(url);
+    urls.push(target);
+    const events =
+      target === UPSTREAM_URL
+        ? upstreamEvents(model, startUsage, deltaUsage)
+        : chatEventsWithoutUsage(model);
+    return new Response(events, {
       status: 200,
       headers: { "content-type": "text/event-stream" },
     });
   });
-  const body = clientBody();
+  const body = clientBody(model);
   const result: unknown = await handleChatCore({
     body: structuredClone(body),
-    modelInfo: { provider: PROVIDER, model: MODEL, extendedContext: false },
+    modelInfo: { provider: PROVIDER, model, extendedContext: false },
     credentials: { apiKey: "cinf-test-key", connectionId },
     log: { debug() {}, info() {}, warn() {}, error() {} },
     clientRawRequest: {
@@ -182,13 +187,14 @@ async function scenario(
   const log = rowFor(asRows<CallLogRow>(await getCallLogs({})), connectionId);
   const hist = rowFor(history, connectionId);
   // Same token shape usageStats.calculateAggregateCost prices a usage_history row with.
-  const price = await calculateCostDetailed(PROVIDER, MODEL, {
+  const price = await calculateCostDetailed(PROVIDER, model, {
     input: hist.tokens.input,
     output: hist.tokens.output,
   });
   const start = events.find((e) => e.type === "message_start");
   const delta = events.find((e) => e.type === "message_delta");
   return {
+    urls,
     client: { start: start?.message?.usage ?? null, delta: delta?.usage ?? null },
     callLog: { tokens: log.tokens, usageEvidence: log.usageEvidence, estimated: log.estimated },
     history: {
@@ -201,22 +207,46 @@ async function scenario(
   };
 }
 
-test("(A) message_start input 38 + message_delta output 1: reported 38/1 and priced", async (t) => {
-  // Upstream reports input in message_start and output in message_delta (the usual Anthropic shape).
-  const o = await scenario(t, "A", { input_tokens: 38, output_tokens: 0 }, { output_tokens: 1 });
-  assert.deepEqual(o.client.start, { input_tokens: 38, output_tokens: 0 });
-  assert.deepEqual(o.client.delta, { output_tokens: 1 });
-  assert.equal(o.callLog.tokens.in, 38);
-  assert.equal(o.callLog.tokens.out, 1);
-  assert.equal(o.callLog.usageEvidence.input.source, "reported");
-  assert.equal(o.callLog.usageEvidence.output.source, "reported");
-  assert.equal(o.callLog.estimated, false);
-  assert.equal(o.history.tokens.input, 38);
-  assert.equal(o.history.tokens.output, 1);
-  assert.equal(o.history.estimated, false);
-  assert.equal(o.price.priced, true);
-  assert.ok(o.price.costUsd > 0);
-});
+function chatEventsWithoutUsage(model: string) {
+  const chunk = { id: "chatcmpl_kea9953", object: "chat.completion.chunk", model };
+  return (
+    [
+      {
+        ...chunk,
+        choices: [{ index: 0, delta: { role: "assistant", content: "Hi" }, finish_reason: null }],
+      },
+      { ...chunk, choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+    ]
+      .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+      .join("") + "data: [DONE]\n\n"
+  );
+}
+
+for (const model of [MODEL, "claude-haiku-5.5"]) {
+  test(`${model}: Messages stream reports 38 input and 1 output token and is priced`, async (t) => {
+    // Anthropic typically reports input in message_start and output in message_delta.
+    const o = await scenario(
+      t,
+      `A-${model}`,
+      { input_tokens: 38, output_tokens: 0 },
+      { output_tokens: 1 },
+      model
+    );
+    assert.equal(o.callLog.estimated, false);
+    assert.deepEqual(o.urls, [UPSTREAM_URL]);
+    assert.deepEqual(o.client.start, { input_tokens: 38, output_tokens: 0 });
+    assert.deepEqual(o.client.delta, { output_tokens: 1 });
+    assert.equal(o.callLog.tokens.in, 38);
+    assert.equal(o.callLog.tokens.out, 1);
+    assert.equal(o.callLog.usageEvidence.input.source, "reported");
+    assert.equal(o.callLog.usageEvidence.output.source, "reported");
+    assert.equal(o.history.tokens.input, 38);
+    assert.equal(o.history.tokens.output, 1);
+    assert.equal(o.history.estimated, false);
+    assert.equal(o.price.priced, true);
+    assert.ok(o.price.costUsd > 0);
+  });
+}
 
 test("(B) message_start input 0 + message_delta input 38/output 1: recorded as reported 38/1 and priced", async (t) => {
   // Upstream sends input 0 in message_start and the real input/output counts only in message_delta.
@@ -226,6 +256,7 @@ test("(B) message_start input 0 + message_delta input 38/output 1: recorded as r
     { input_tokens: 0, output_tokens: 0 },
     { input_tokens: 38, output_tokens: 1 }
   );
+  assert.deepEqual(o.urls, [UPSTREAM_URL]);
   assert.deepEqual(o.client.delta, { input_tokens: 38, output_tokens: 1 });
   assert.equal(o.callLog.tokens.in, 38);
   assert.equal(o.callLog.tokens.out, 1);
@@ -242,6 +273,7 @@ test("(B) message_start input 0 + message_delta input 38/output 1: recorded as r
 test("(C) no usage in the stream: estimated input/output, still priced", async (t) => {
   // Upstream sends no usage at all, so the client wire and the persisted rows carry estimates.
   const o = await scenario(t, "C", null, null);
+  assert.deepEqual(o.urls, [UPSTREAM_URL]);
   assert.equal(o.client.start, null);
   assert.equal(o.client.delta?.estimated, true);
   assert.equal(o.client.delta?.output_tokens, 1);

@@ -89,11 +89,47 @@ test("non-Claude catalog models keep their Chat and Responses formats", () => {
   assert.equal(getModelTargetFormat("cinf", RESPONSES_MODEL), "openai-responses");
 });
 
+for (const provider of ["cinf", "cheaperinference"]) {
+  test(`${provider} routes Claude 5.5 and future Claude IDs to Messages`, () => {
+    for (const model of [
+      "claude-haiku-5.5",
+      "claude-haiku-5.5-batch",
+      "claude-opus-5.5",
+      "claude-opus-5.5-batch",
+      "claude-opus-5.5-fast",
+      "claude-sonnet-5.5",
+      "claude-sonnet-5.5-batch",
+      "CLAUDE-future-model",
+    ]) {
+      assert.equal(getModelTargetFormat(provider, model), "claude", model);
+    }
+  });
+
+  test(`${provider} keeps the formats of registered Claude, GPT and Gemini models`, () => {
+    assert.equal(getModelTargetFormat(provider, "claude-fable-5"), "claude");
+    assert.equal(getModelTargetFormat(provider, "claude-haiku-4.5"), "claude");
+    assert.equal(getModelTargetFormat(provider, RESPONSES_MODEL), "openai-responses");
+    assert.equal(getModelTargetFormat(provider, "gemini-2.5-flash"), null);
+    assert.equal(getModelTargetFormat(provider, "other-claude-future-model"), null);
+  });
+}
+
+test("the Cheaper Inference Claude fallback is provider-scoped", () => {
+  assert.equal(getModelTargetFormat("command-code", "claude-haiku-5.5"), null);
+});
+
+test("executor routes Claude Haiku 5.5 to the Messages URL", () => {
+  assert.equal(
+    new CheaperInferenceExecutor().buildUrl("claude-haiku-5.5", true),
+    "https://api.cheaperinference.com/v1/messages"
+  );
+});
+
 test("executor routes to Messages, Chat or Responses using the model format", () => {
   const executor = new CheaperInferenceExecutor();
   assert.match(executor.buildUrl(CLAUDE_MODEL, true), /\/v1\/messages$/);
   assert.match(executor.buildUrl(CHAT_MODEL, true), /\/v1\/chat\/completions$/);
-  assert.match(executor.buildUrl(CUSTOM_CLAUDE_MODEL, true), /\/v1\/chat\/completions$/);
+  assert.match(executor.buildUrl(CUSTOM_CLAUDE_MODEL, true), /\/v1\/messages$/);
   assert.match(executor.buildUrl(RESPONSES_MODEL, true), /\/v1\/responses$/);
 });
 
