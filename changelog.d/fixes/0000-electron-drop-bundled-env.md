@@ -1,0 +1,1 @@
+- **fix(electron):** desktop builds no longer include the build-time `.env` files, so fresh installs start the first-run setup
