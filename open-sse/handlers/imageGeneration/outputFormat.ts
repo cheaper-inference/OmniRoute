@@ -1,12 +1,14 @@
 import { z } from "zod";
 import { isJsonObject } from "../../utils/kieTask.ts";
 
+export const imageBackgroundSchema = z.enum(["auto", "opaque", "transparent"]);
+
 const imageFormatSchema = z.enum(["png", "jpeg", "webp", "gif", "svg"]);
 const outputOptionsSchema = z.object({
   output_format: z.string().trim().toLowerCase().pipe(imageFormatSchema).nullable().optional(),
   frame_count: z.number().int().min(2).max(16).nullable().optional(),
   frame_duration_ms: z.number().int().min(20).nullable().optional(),
-  background: z.enum(["auto", "opaque", "transparent"]).nullable().optional(),
+  background: imageBackgroundSchema.nullable().optional(),
 });
 
 /** True only when the caller asked for a container explicitly; nothing changes otherwise. */
@@ -16,8 +18,8 @@ export function hasRequestedOutputFormat(body: Record<string, unknown>): boolean
 
 /**
  * Validate only ordinary OpenAI image options; other providers keep their own contracts.
- * Callers invoke it only when `hasRequestedOutputFormat(body)` — without an explicit
- * `output_format` the historical body (no format, frame or background fields) is kept.
+ * Callers invoke it only when `hasRequestedOutputFormat(body)`. A background-only
+ * generation request must not activate this container or animation handling.
  */
 export function prepareImageOutputOptions(
   body: Record<string, unknown>

@@ -1,6 +1,11 @@
 import { z } from "zod";
+import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
 import { sanitizeErrorMessage } from "../../utils/error.ts";
-import { hasRequestedOutputFormat, prepareImageOutputOptions } from "./outputFormat.ts";
+import {
+  hasRequestedOutputFormat,
+  imageBackgroundSchema,
+  prepareImageOutputOptions,
+} from "./outputFormat.ts";
 
 const openAIOptionsSchema = z.object({
   complexity: z.enum(["low", "medium", "high"]).nullable().optional(),
@@ -30,6 +35,14 @@ function formatOptionError(error: z.ZodError): { error: string } {
   };
 }
 
+function prepareBackgroundOnly(provider: string, body: Record<string, unknown>) {
+  if (!isOpenAICompatibleProvider(provider) || body.background == null) return { options: {} };
+  const background = imageBackgroundSchema.safeParse(body.background);
+  return background.success
+    ? { options: { background: background.data } }
+    : { error: "Invalid image background: expected auto, opaque, or transparent" };
+}
+
 export function prepareImageGenerationOptions(
   provider: string,
   body: Record<string, unknown>
@@ -39,7 +52,9 @@ export function prepareImageGenerationOptions(
     return parsed.success ? { options: parsed.data } : formatOptionError(parsed.error);
   }
 
-  const output = hasRequestedOutputFormat(body) ? prepareImageOutputOptions(body) : { options: {} };
+  const output = hasRequestedOutputFormat(body)
+    ? prepareImageOutputOptions(body)
+    : prepareBackgroundOnly(provider, body);
   if ("error" in output) return { error: sanitizeErrorMessage(output.error) };
   if (provider !== "openai") return output;
 
