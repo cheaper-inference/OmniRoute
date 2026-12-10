@@ -41,12 +41,26 @@ export type ResourcePressureGuardResult = {
   status: 503;
   error: string;
   response: Response;
+  /** Present on guard results produced by the pressure runtime. */
+  reason?: PressureReason;
 };
 
 export type ResourcePressureObservation = {
   signals: ResourceSignals | null;
   state: ResourcePressureState;
 };
+
+export type ResourcePressureSignalsSnapshot = Readonly<{
+  cgroupCurrentMb: number | null;
+  cgroupMaxMb: number | null;
+  cgroupHighMb: number | null;
+  cgroupFileMb: number | null;
+  v8HeapUsedMb: number | null;
+  v8HeapLimitMb: number | null;
+  psiSomeAvg10: number | null;
+  psiFullAvg10: number | null;
+  sampleAgeMs: number | null;
+}>;
 
 export type ResourcePressureRuntimeOptions = {
   thresholds?: Partial<ResourcePressureThresholds>;
@@ -140,6 +154,7 @@ function logCriticalTransitionDiagnostics(
 export type ResourcePressureRuntime = {
   check: () => ResourcePressureGuardResult | null;
   getObservation: () => ResourcePressureObservation;
+  getSignalsSnapshot: () => ResourcePressureSignalsSnapshot;
   whenRefreshSettled: () => Promise<void>;
   dispose: () => void;
 };
@@ -196,6 +211,29 @@ function describeCachedPressure(params: {
   };
 }
 
+function pressureBytesToMb(bytes: number | null | undefined): number | null {
+  return bytes == null ? null : bytes / MB;
+}
+
+function snapshotPressureSignals(
+  signals: ResourceSignals | null,
+  nowMs: number
+): ResourcePressureSignalsSnapshot {
+  const { cgroup, v8, psi }: Partial<ResourceSignals> = signals ?? {};
+  return {
+    cgroupCurrentMb: pressureBytesToMb(cgroup?.currentBytes),
+    cgroupMaxMb: pressureBytesToMb(cgroup?.maxBytes),
+    cgroupHighMb: pressureBytesToMb(cgroup?.highBytes),
+    cgroupFileMb: pressureBytesToMb(cgroup?.fileBytes),
+    // The sampler uses zero for unavailable heap readings.
+    v8HeapUsedMb: pressureBytesToMb(v8?.heapUsedBytes || null),
+    v8HeapLimitMb: pressureBytesToMb(v8?.heapLimitBytes || null),
+    psiSomeAvg10: psi ? psi.someAvg10 : null,
+    psiFullAvg10: psi ? psi.fullAvg10 : null,
+    sampleAgeMs: signals ? Math.max(0, nowMs - signals.observedAtMs) : null,
+  };
+}
+
 /**
  * Logs critical local pressure and returns a branded 503 guard result with a retry hint
  * for the supplied pressure reason and optional diagnostic details.
@@ -212,6 +250,7 @@ function buildCriticalGuard(
     success: false,
     status: 503,
     error: PRESSURE_MESSAGE,
+    reason,
     response: markLocalProcessPressureResponse(
       new Response(
         JSON.stringify(
@@ -453,6 +492,7 @@ export function createResourcePressureRuntime(
       );
     },
     getObservation: () => ({ signals: lastSignals, state }),
+    getSignalsSnapshot: () => snapshotPressureSignals(lastSignals, nowMs()),
     whenRefreshSettled: async () => {
       if (scheduled) await new Promise<void>((resolve) => setImmediate(resolve));
       if (inFlight) await inFlight;
@@ -508,6 +548,10 @@ export function checkResourcePressureGuard(): ResourcePressureGuardResult | null
 
 export function getResourcePressureObservation(): ResourcePressureObservation {
   return activeRuntime().getObservation();
+}
+
+export function getResourcePressureSignalsSnapshot(): ResourcePressureSignalsSnapshot {
+  return activeRuntime().getSignalsSnapshot();
 }
 
 /**

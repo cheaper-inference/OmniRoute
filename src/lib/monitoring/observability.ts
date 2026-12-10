@@ -89,8 +89,13 @@ export function projectChatAdmissionSummary(
   };
 }
 
+type AdaptiveAdmissionPressureDiagnostics = Pick<
+  AdaptiveAdmissionPublicSnapshot,
+  "resourceSignals" | "pressureGuardRejectsByReason"
+>;
+
 /** Low-card adaptive-admission health summary — no tenant/request/body/queue details. */
-export type AdaptiveAdmissionHealthSummary = {
+export type AdaptiveAdmissionHealthSummary = Partial<AdaptiveAdmissionPressureDiagnostics> & {
   mode: AdaptiveAdmissionPublicSnapshot["mode"];
   currentLimit: number;
   minLimit: number;
@@ -113,12 +118,32 @@ export type AdaptiveAdmissionHealthSummary = {
   shutdown: boolean;
 };
 
+function projectResourceSignals(
+  signals: AdaptiveAdmissionPressureDiagnostics["resourceSignals"]
+): AdaptiveAdmissionPressureDiagnostics["resourceSignals"] {
+  return {
+    cgroupCurrentMb: signals.cgroupCurrentMb,
+    cgroupMaxMb: signals.cgroupMaxMb,
+    cgroupHighMb: signals.cgroupHighMb,
+    cgroupFileMb: signals.cgroupFileMb,
+    v8HeapUsedMb: signals.v8HeapUsedMb,
+    v8HeapLimitMb: signals.v8HeapLimitMb,
+    psiSomeAvg10: signals.psiSomeAvg10,
+    psiFullAvg10: signals.psiFullAvg10,
+    sampleAgeMs: signals.sampleAgeMs,
+  };
+}
+
 /**
  * Explicit allowlisted projection of the public adaptive-admission snapshot.
  * Never spreads the snapshot — extra keys (tenant, body, queue items, paths) are dropped.
  */
 export function projectAdaptiveAdmissionSummary(
-  snapshot: AdaptiveAdmissionPublicSnapshot | null | undefined
+  snapshot:
+    | (Omit<AdaptiveAdmissionPublicSnapshot, keyof AdaptiveAdmissionPressureDiagnostics> &
+        Partial<AdaptiveAdmissionPressureDiagnostics>)
+    | null
+    | undefined
 ): AdaptiveAdmissionHealthSummary | null {
   if (!snapshot || typeof snapshot !== "object") return null;
   return {
@@ -140,7 +165,13 @@ export function projectAdaptiveAdmissionSummary(
     resourceSeverity: snapshot.resourceSeverity,
     resourceReason: snapshot.resourceReason,
     resourceObservedAtMs: snapshot.resourceObservedAtMs,
+    ...(snapshot.resourceSignals && {
+      resourceSignals: projectResourceSignals(snapshot.resourceSignals),
+    }),
     pressureGuardRejectCount: snapshot.pressureGuardRejectCount,
+    ...(snapshot.pressureGuardRejectsByReason && {
+      pressureGuardRejectsByReason: { ...snapshot.pressureGuardRejectsByReason },
+    }),
     shutdown: snapshot.shutdown,
   };
 }

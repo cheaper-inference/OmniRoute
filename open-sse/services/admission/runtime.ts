@@ -25,8 +25,10 @@ import { CORS_HEADERS } from "../../utils/cors.ts";
 import {
   checkResourcePressureGuard,
   getResourcePressureObservation,
+  getResourcePressureSignalsSnapshot,
   type ResourcePressureGuardResult,
   type ResourcePressureObservation,
+  type ResourcePressureSignalsSnapshot,
 } from "../../utils/resourcePressure.ts";
 import type { PressureReason, PressureSeverity } from "../../utils/resourcePressurePolicy.ts";
 
@@ -149,7 +151,9 @@ export type AdaptiveAdmissionPublicSnapshot = AdmissionSnapshot & {
   resourceSeverity: PressureSeverity;
   resourceReason: PressureReason;
   resourceObservedAtMs: number;
+  resourceSignals: ResourcePressureSignalsSnapshot;
   pressureGuardRejectCount: number;
+  pressureGuardRejectsByReason: Record<string, number>;
 };
 
 export type AdaptiveAdmissionLifecycleOptions = {
@@ -327,6 +331,7 @@ class AdaptiveAdmissionRuntimeImpl implements AdaptiveAdmissionRuntime {
     observedAtMs: number;
   } = { severity: "normal", reason: "none", observedAtMs: 0 };
   private pressureGuardRejectCount = 0;
+  private readonly pressureGuardRejectsByReason: Partial<Record<PressureReason, number>> = {};
   private disposed = false;
 
   constructor(options: AdaptiveAdmissionRuntimeOptions, config: AdaptiveAdmissionConfig) {
@@ -357,6 +362,9 @@ class AdaptiveAdmissionRuntimeImpl implements AdaptiveAdmissionRuntime {
 
     if (guard) {
       this.pressureGuardRejectCount += 1;
+      const reason = guard.reason ?? this.lastResource.reason;
+      this.pressureGuardRejectsByReason[reason] =
+        (this.pressureGuardRejectsByReason[reason] ?? 0) + 1;
       return {
         status: "rejected",
         code: "resource_pressure",
@@ -364,13 +372,10 @@ class AdaptiveAdmissionRuntimeImpl implements AdaptiveAdmissionRuntime {
       };
     }
 
-    const features = extractAdmissionCostFeatures(
-      input.body,
-      {
-        streaming: input.streaming,
-        cost: this.costConfig,
-      }
-    );
+    const features = extractAdmissionCostFeatures(input.body, {
+      streaming: input.streaming,
+      cost: this.costConfig,
+    });
     let result: AdmissionAcquireResult;
     try {
       result = await this.controller.acquire({
@@ -424,7 +429,9 @@ class AdaptiveAdmissionRuntimeImpl implements AdaptiveAdmissionRuntime {
       resourceSeverity: this.lastResource.severity,
       resourceReason: this.lastResource.reason,
       resourceObservedAtMs: this.lastResource.observedAtMs,
+      resourceSignals: getResourcePressureSignalsSnapshot(),
       pressureGuardRejectCount: this.pressureGuardRejectCount,
+      pressureGuardRejectsByReason: { ...this.pressureGuardRejectsByReason },
     };
   }
 
