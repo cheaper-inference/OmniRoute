@@ -1,0 +1,1 @@
+- **fix(sse):** Custom OpenAI-compatible connections that opt into OpenAI-format `cache_control` passthrough keep the client's breakpoint on a single-block turn, such as the last user turn of a Claude Code request ([#22543](https://github.com/cheaper-inference/OmniRoute/pull/22543))
