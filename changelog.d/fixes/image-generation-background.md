@@ -1,1 +1,0 @@
-- **fix(images):** Forward explicit background options to custom OpenAI-compatible image generation endpoints without requiring an output format.
