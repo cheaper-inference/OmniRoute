@@ -129,6 +129,7 @@ test("OAuth provider registry: ids and flow types", () => {
     codex: "authorization_code_pkce",
     antigravity: "authorization_code",
     agy: "authorization_code",
+    "agy-acp": "authorization_code",
     qoder: "authorization_code",
     qwenwork: "device_code",
     "qwenwork-enterprise": "device_code",
@@ -161,6 +162,7 @@ test("OAuth provider registry: ids and flow types", () => {
     "copilot-m365-web": "authorization_code_pkce",
   });
   // Aliases share the same module object.
+  assert.equal(registry.PROVIDERS["agy-acp"], registry.PROVIDERS.agy);
   assert.equal(registry.PROVIDERS["amazon-q"], registry.PROVIDERS.kiro);
   assert.equal(registry.PROVIDERS.clinepass, registry.PROVIDERS.cline);
   // contract changed by the Devin CLI browser sign-in: devin-cli no longer aliases the

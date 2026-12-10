@@ -240,7 +240,7 @@ function quotaScope(
   if (quota.quotaGroupId) return { scope: "group", scopeId: quota.quotaGroupId };
   if (connection.provider === "claude" && quota.modelScoped === true)
     return { scope: "scoped", scopeId: quota.name };
-  if (["antigravity", "agy"].includes(connection.provider) && quota.modelKey)
+  if (["antigravity", "agy", "agy-acp"].includes(connection.provider) && quota.modelKey)
     return { scope: "scoped", scopeId: quota.modelKey };
   if (connection.provider === "openrouter" && ["free_daily", "free_rpm"].includes(quota.name))
     return { scope: "scoped", scopeId: ":free" };

@@ -49,7 +49,7 @@ export async function releasePersistedFamilyLock(
       await clearCodexAccountCooldown(candidate.connectionId, scope);
       return true;
     }
-    if (canonical === "antigravity" || canonical === "agy") {
+    if (canonical === "antigravity" || canonical === "agy" || canonical === "agy-acp") {
       // The bucket already names the family; getAntigravityQuotaFamily() cannot be used
       // here because it classifies `family:claude` as "other".
       const family = bucket.family as AntigravityQuotaFamily;

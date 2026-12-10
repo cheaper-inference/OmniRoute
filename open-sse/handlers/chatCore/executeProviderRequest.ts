@@ -139,6 +139,7 @@ type ChatLog =
 export type ExecuteProviderRequestDeps = {
   cachePrincipalId?: string | null;
   agentGoalPolicy: AgentGoalPolicy;
+  agyConversationId?: string;
   assertManagedLeaseFence: (attemptConnectionId: string | null | undefined) => void;
   buildUpstreamHeadersForExecute: (modelToCall: string) => Record<string, string>;
   clientRawRequest: {
@@ -233,6 +234,7 @@ export async function executeProviderRequest(
 ): Promise<ChatCoreExecutorResult> {
   const {
     agentGoalPolicy,
+    agyConversationId,
     assertManagedLeaseFence,
     buildUpstreamHeadersForExecute,
     clientRawRequest,
@@ -501,6 +503,7 @@ export async function executeProviderRequest(
                         nonReplayableRequest,
                         contextEditing: { enabled: contextEditingEnabled },
                         correlationId,
+                        ...(agyConversationId && { agyConversationId }),
                       });
                     }),
                 });
@@ -719,6 +722,7 @@ export async function executeProviderRequest(
                           nonReplayableRequest,
                           contextEditing: { enabled: contextEditingEnabled },
                           correlationId,
+                          ...(agyConversationId && { agyConversationId }),
                         });
                       }),
                   });
