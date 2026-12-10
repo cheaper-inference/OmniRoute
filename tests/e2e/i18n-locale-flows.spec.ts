@@ -38,10 +38,23 @@ function localized(code: string, dottedKey: string): string {
   return value as string;
 }
 
+/**
+ * Chooses the language the way the language selector does (src/shared/lib/persistLocale.ts): the
+ * `NEXT_LOCALE` cookie the server reads, plus the localStorage copy that LocaleAutoDetect trusts
+ * over the cookie. With the cookie alone, a visit made before (the English login) leaves "en" in
+ * localStorage and the page switches back to English on load.
+ */
 async function useLocale(context: BrowserContext, code: string) {
   const baseURL = test.info().project.use.baseURL;
   if (!baseURL) throw new Error("playwright.config.ts sets use.baseURL");
   await context.addCookies([{ name: "NEXT_LOCALE", value: code, url: baseURL }]);
+  await context.addInitScript((value) => {
+    try {
+      window.localStorage.setItem("NEXT_LOCALE", value);
+    } catch {
+      // about:blank and sandboxed frames have no storage; the app origin does.
+    }
+  }, code);
 }
 
 async function expectLocaleDocument(page: Page, locale: Locale) {

@@ -25,11 +25,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { flattenLeaves } from "./check-translation-ratio.mjs";
 import { WRONG_TEXT_KINDS, findWrongText } from "./lib/wrong-text.mjs";
 
-const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(SCRIPT_DIR, "..", "..");
-const MESSAGES_DIR = path.join(ROOT, "src", "i18n", "messages");
-const CONFIG_PATH = path.join(ROOT, "config", "i18n.json");
-const ALLOWLIST_PATH = path.join(SCRIPT_DIR, "untranslatable-keys.json");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SOURCE_LOCALE = "en";
 const TAG = "[i18n-wrong-text]";
 
@@ -91,7 +87,8 @@ export function listWrongTextKeys(result, only = null) {
     );
 }
 
-function parseArgs(argv) {
+/** `--strict`, `--list`, `--json`, `--locale=a,b`; argv as in process.argv (two leading entries). */
+export function parseArgs(argv) {
   const opts = { strict: false, list: false, json: false, locales: null };
   for (const arg of argv.slice(2)) {
     if (arg === "--strict") opts.strict = true;
@@ -111,23 +108,38 @@ async function loadJson(file) {
   return JSON.parse(await fs.readFile(file, "utf8"));
 }
 
-/** Loads en.json and every locale catalog (all of them: stale English is counted across locales). */
-export async function loadCatalogs() {
-  const config = await loadJson(CONFIG_PATH);
-  const untranslatable = new Set((await loadJson(ALLOWLIST_PATH)).keys ?? []);
-  const enFlat = flattenLeaves(await loadJson(path.join(MESSAGES_DIR, `${SOURCE_LOCALE}.json`)));
+/**
+ * Loads en.json and every locale catalog of `<root>/config/i18n.json` (all of them: stale English
+ * is told apart by how many locales share a value). A configured locale without a catalog is
+ * skipped; the key-completeness gates report it.
+ */
+export async function loadCatalogs(root = ROOT) {
+  const messagesDir = path.join(root, "src", "i18n", "messages");
+  const config = await loadJson(path.join(root, "config", "i18n.json"));
+  const allowlist = await loadJson(path.join(root, "scripts", "i18n", "untranslatable-keys.json"));
+  const untranslatable = new Set(allowlist.keys ?? []);
+  const enFlat = flattenLeaves(await loadJson(path.join(messagesDir, `${SOURCE_LOCALE}.json`)));
   const localeFlats = new Map();
   for (const { code } of config.locales) {
     if (code === SOURCE_LOCALE) continue;
-    const file = path.join(MESSAGES_DIR, `${code}.json`);
+    const file = path.join(messagesDir, `${code}.json`);
     if (existsSync(file)) localeFlats.set(code, flattenLeaves(await loadJson(file)));
   }
   return { enFlat, localeFlats, untranslatable };
 }
 
-async function main() {
-  const opts = parseArgs(process.argv);
-  const { enFlat, localeFlats, untranslatable } = await loadCatalogs();
+/**
+ * Runs the command and returns its exit code; output goes through `log` (and `error` for a
+ * `--strict` failure).
+ */
+export async function main({
+  argv = process.argv,
+  root = ROOT,
+  log = (line) => console.log(line),
+  error = (line) => console.error(line),
+} = {}) {
+  const opts = parseArgs(argv);
+  const { enFlat, localeFlats, untranslatable } = await loadCatalogs(root);
   const run = runWrongTextCheck({
     enFlat,
     localeFlats,
@@ -137,31 +149,35 @@ async function main() {
   });
 
   if (opts.json) {
-    console.log(
+    const locales = Object.fromEntries(
+      Object.entries(run.result.locales).filter(
+        ([code]) => !opts.locales || opts.locales.includes(code)
+      )
+    );
+    log(
       JSON.stringify(
-        {
-          kinds: WRONG_TEXT_KINDS,
-          totals: run.result.totals,
-          locales: run.result.locales,
-          keys: run.result.keys,
-        },
+        { kinds: WRONG_TEXT_KINDS, totals: run.result.totals, locales, keys: run.result.keys },
         null,
         2
       )
     );
   } else if (opts.list) {
-    for (const line of listWrongTextKeys(run.result, opts.locales)) console.log(line);
+    for (const line of listWrongTextKeys(run.result, opts.locales)) log(line);
   } else {
-    const print = run.exitCode ? console.error : console.log;
+    const print = run.exitCode ? error : log;
     for (const line of run.lines) print(line);
   }
-  process.exitCode = run.exitCode;
+  return run.exitCode;
 }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isDirectRun) {
-  main().catch((err) => {
-    console.error(`${TAG} ERROR`, err?.stack || err?.message || String(err));
-    process.exit(1);
-  });
+  main()
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((err) => {
+      console.error(`${TAG} ERROR`, err?.stack || err?.message || String(err));
+      process.exit(1);
+    });
 }

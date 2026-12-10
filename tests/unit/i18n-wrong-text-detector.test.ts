@@ -3,6 +3,9 @@
 // see these: the value differs from today's English, so it counts as translated.
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import {
   classifyWrongText,
   findWrongText,
@@ -10,7 +13,12 @@ import {
   humanizeKeySegment,
   keyShape,
 } from "../../scripts/i18n/lib/wrong-text.mjs";
-import { runWrongTextCheck } from "../../scripts/i18n/check-wrong-text.mjs";
+import {
+  listWrongTextKeys,
+  main,
+  parseArgs,
+  runWrongTextCheck,
+} from "../../scripts/i18n/check-wrong-text.mjs";
 import { flattenLeaves } from "../../scripts/i18n/check-translation-ratio.mjs";
 
 const STALE = "Creates a temporary tunnel. URLs change after a restart.";
@@ -187,4 +195,120 @@ test("formatWrongTextAdvisory is one line for the ratio gate, and null on a clea
   assert.match(line, /npm run i18n:check-wrong-text/);
   const clean = new Map([["da", flattenLeaves({ providers: { perModelQuotaLabel: "Kvote" } })]]);
   assert.equal(formatWrongTextAdvisory(findWrongText(en, clean)), null);
+});
+
+/** A repo root with config/i18n.json, the allowlist and three catalogs; `ko` has no catalog. */
+function makeRoot() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "i18n-wrong-text-"));
+  const write = (rel: string, value: unknown) => {
+    fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+    fs.writeFileSync(path.join(root, rel), JSON.stringify(value));
+  };
+  write("config/i18n.json", {
+    locales: [{ code: "en" }, { code: "da" }, { code: "pt-BR" }, { code: "ko" }],
+  });
+  write("scripts/i18n/untranslatable-keys.json", { keys: ["common.brand"] });
+  write("src/i18n/messages/en.json", {
+    common: { accountId: "Account ID", brand: "OmniRoute CLI" },
+    providers: { perModelQuotaLabel: "Per-Model Quota" },
+  });
+  write("src/i18n/messages/da.json", {
+    common: { accountId: "accountId", brand: "Brand" },
+    providers: { perModelQuotaLabel: "Per Model Quota Label" },
+  });
+  write("src/i18n/messages/pt-BR.json", {
+    common: { accountId: "ID da conta", brand: "Brand" },
+    providers: { perModelQuotaLabel: "Per Model Quota Label" },
+  });
+  return root;
+}
+
+async function runMain(root: string, ...args: string[]) {
+  const out: string[] = [];
+  const err: string[] = [];
+  const code = await main({
+    argv: ["node", "check-wrong-text.mjs", ...args],
+    root,
+    log: (line: string) => out.push(line),
+    error: (line: string) => err.push(line),
+  });
+  return { code, out, err };
+}
+
+test("parseArgs reads the mode flags and the locale filter", () => {
+  assert.deepEqual(parseArgs(["node", "x", "--strict", "--list", "--locale=pt-BR, ar,"]), {
+    strict: true,
+    list: true,
+    json: false,
+    locales: ["pt-BR", "ar"],
+  });
+  assert.deepEqual(parseArgs(["node", "x", "--json"]), {
+    strict: false,
+    list: false,
+    json: true,
+    locales: null,
+  });
+});
+
+test("the command warns by default and fails with --strict over a repo's catalogs", async () => {
+  const root = makeRoot();
+  try {
+    const advisory = await runMain(root);
+    assert.equal(advisory.code, 0);
+    assert.deepEqual(advisory.err, []);
+    assert.match(advisory.out[0], /WARN da: 2 wrong text \(humanized key 1, raw key 1/);
+    assert.match(advisory.out.join("\n"), /WARN pt-BR: 1 wrong text/);
+    assert.match(advisory.out.at(-1) ?? "", /2 of 2 locales carry wrong text/);
+
+    const strict = await runMain(root, "--strict");
+    assert.equal(strict.code, 1);
+    assert.deepEqual(strict.out, []);
+    assert.match(strict.err.join("\n"), /FAIL da: 2 wrong text/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("--list prints one tab-separated line per key and --locale narrows it", async () => {
+  const root = makeRoot();
+  try {
+    const all = await runMain(root, "--list");
+    assert.equal(all.code, 0);
+    assert.deepEqual(all.out, [
+      "common.accountId\traw-key\t1\tda",
+      "providers.perModelQuotaLabel\thumanized-key\t2\tda,pt-BR",
+    ]);
+    const pt = await runMain(root, "--list", "--locale=pt-BR");
+    assert.deepEqual(pt.out, ["providers.perModelQuotaLabel\thumanized-key\t1\tpt-BR"]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("--json carries the totals, the entries and the keys; the allowlist is skipped", async () => {
+  const root = makeRoot();
+  try {
+    const run = await runMain(root, "--json", "--locale=da");
+    assert.equal(run.code, 0);
+    const json = JSON.parse(run.out.join("\n"));
+    assert.deepEqual(json.kinds, ["humanized-key", "raw-key", "stale-english"]);
+    assert.equal(json.totals.total, 3);
+    assert.deepEqual(Object.keys(json.locales), ["da"]);
+    assert.deepEqual(json.locales.da.entries[0], {
+      key: "common.accountId",
+      kind: "raw-key",
+      value: "accountId",
+      en: "Account ID",
+    });
+    assert.equal(json.keys["common.brand"], undefined);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("listWrongTextKeys drops a key none of the selected locales carries", () => {
+  const en = flattenLeaves({ a: { someKey: "Some text" } });
+  const result = findWrongText(en, new Map([["da", flattenLeaves({ a: { someKey: "someKey" } })]]));
+  assert.deepEqual(listWrongTextKeys(result), ["a.someKey\traw-key\t1\tda"]);
+  assert.deepEqual(listWrongTextKeys(result, ["pt-BR"]), []);
 });
