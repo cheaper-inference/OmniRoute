@@ -66,7 +66,7 @@ test("an array with a non-text part sends the media as its own part and the text
   assert.equal(resultOf(parts), "see image");
   assert.deepEqual(parts.find((p) => p.fileData)?.fileData, {
     fileUri: "https://example.com/a.png",
-    mimeType: "image/*",
+    mimeType: "image/png",
   });
 });
 

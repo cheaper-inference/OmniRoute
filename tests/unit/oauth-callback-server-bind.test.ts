@@ -54,6 +54,7 @@ test("OAUTH_CALLBACK_BIND_HOST accepts an IP address and ignores anything else",
   assert.equal(resolveCallbackBindHost({ OAUTH_CALLBACK_BIND_HOST: "" }), "127.0.0.1");
   assert.equal(resolveCallbackBindHost({ OAUTH_CALLBACK_BIND_HOST: " 0.0.0.0 " }), "0.0.0.0");
   assert.equal(resolveCallbackBindHost({ OAUTH_CALLBACK_BIND_HOST: "::" }), "::");
+  assert.equal(resolveCallbackBindHost({ OAUTH_CALLBACK_BIND_HOST: "::1" }), "::1");
   assert.equal(resolveCallbackBindHost({ OAUTH_CALLBACK_BIND_HOST: "example.com" }), "127.0.0.1");
   assert.equal(resolveCallbackBindHost({ OAUTH_CALLBACK_BIND_HOST: "true" }), "127.0.0.1");
 });
@@ -67,6 +68,24 @@ test("a malformed request target is answered with 400", async () => {
     assert.match(await statusLineFor(port, "//["), /^HTTP\/1\.1 400 /);
     assert.match(await statusLineFor(port, "/callback?code=abc&state=xyz"), /^HTTP\/1\.1 200 /);
     assert.deepEqual(received, [{ code: "abc", state: "xyz" }]);
+  } finally {
+    close();
+  }
+});
+
+test("/auth/callback is accepted like /callback and any other path gets 404", async () => {
+  const received: Array<Record<string, string>> = [];
+  const { port, close } = await startLocalServer((params) => {
+    received.push(params);
+  });
+  try {
+    assert.match(
+      await statusLineFor(port, "/auth/callback?code=def&state=uvw"),
+      /^HTTP\/1\.1 200 /
+    );
+    assert.match(await statusLineFor(port, "/auth/other?code=ghi"), /^HTTP\/1\.1 404 /);
+    assert.match(await statusLineFor(port, "/"), /^HTTP\/1\.1 404 /);
+    assert.deepEqual(received, [{ code: "def", state: "uvw" }]);
   } finally {
     close();
   }

@@ -3,7 +3,7 @@
 // the catalog, through the same function the docs gate and the dashboard use — never by parsing
 // the data file with a regex (that silently skipped every row carrying an extra field). Same kit
 // look as the README diagrams: the Editions palette and the text roles from
-// scripts/docs/readme-diagram-theme.mjs; scripts/docs/readme-outline.mjs draws the Switzer roles as
+// scripts/docs/readme-diagram-theme.mjs; scripts/docs/readme-outline.mjs draws the Inter roles as
 // vector outlines and keeps the code roles as text on the embedded mono subset. The README draws
 // the provider-level sibling, docs/diagrams/free-tier-budget.svg.
 // Here each row is the largest model of its pool, under the name the catalog gives that model.
@@ -221,7 +221,7 @@ export async function renderBudgetCard(input) {
   const footerY = y;
   const H = footerY + 24;
 
-  // The stat figures: the kit's num role (Switzer 500, -0.02em) at the card's 46px.
+  // The stat figures: the kit's num role (Inter 500, -0.02em) at the card's 46px.
   const svg =
     svgOpen({
       viewBox: `0 0 ${W} ${H}`,

@@ -1,0 +1,1 @@
+- **fix(combo):** `comboTimeoutMs` now bounds the whole combo across set retries: the loop-safety timer is armed with what is left of the budget instead of a fresh full budget per set, and a set retry whose delay already passed the deadline is not started ([#21823](https://github.com/cheaper-inference/OmniRoute/pull/21823)) — thanks @abhisheksharma2411

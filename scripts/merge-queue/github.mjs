@@ -78,7 +78,9 @@ export class GitHubError extends Error {
  * @property {(opts?: {base?: string}) => Promise<PullSummary[]>} listOpenPulls
  * @property {(n: number) => Promise<Pull>} getPull
  * @property {(n: number) => Promise<string[]>} listPullFiles   incl. previous_filename of renames
- * @property {(n: number) => Promise<{files: string[], listed: number}>} listPullFileManifest
+ * @property {(n: number, opts?: {classDetails?: boolean}) => Promise<{files: string[],
+ *            listed: number, classFiles?: {path: string, additions: number, deletions: number,
+ *            changeType: string}[]}>} listPullFileManifest
  *            files as listPullFiles; listed = entries GitHub returned (it stops at 3,000), to
  *            compare with Pull.changedFiles
  * @property {(base: string, head: string) => Promise<CompareFiles>} compareFiles
@@ -101,6 +103,8 @@ export class GitHubError extends Error {
  *            `reader` = the client that lists the comments (the App's: every read stays the
  *            App's), the POST and DELETE stay this client's; `alsoLogins` = more logins whose
  *            markers count next to botLogin (the owner's login, read from the owner's token)
+ * @property {(label: {name: string, color: string, description: string}) => Promise<void>} createRepositoryLabel
+ * @property {(name: string) => Promise<void>} deleteRepositoryLabel   404 = already gone
  * @property {(commentId: number) => Promise<void>} deleteIssueComment   404 = already gone
  * @property {(opts: {labels?: string[], state?: "open"|"closed"|"all"}) => Promise<{number: number,
  *            title: string, body: string, labels: string[], state: string,
@@ -1061,15 +1065,24 @@ export function createGitHubClient(options) {
     return (await paginate(r(`/issues/${n}/comments`))).map(normalizeComment);
   }
 
-  async function listPullFileManifest(n) {
+  async function listPullFileManifest(n, { classDetails = false } = {}) {
     assertNumber(n);
     const files = new Set();
+    const classFiles = [];
     const entries = await paginate(r(`/pulls/${n}/files`));
     for (const f of entries) {
       if (f.filename) files.add(f.filename);
       if (f.previous_filename) files.add(f.previous_filename);
+      if (classDetails) {
+        const { additions, deletions, status: changeType } = f;
+        classFiles.push({ path: f.filename, additions, deletions, changeType });
+        if (f.previous_filename) {
+          // Classify both names of a rename; count its lines once.
+          classFiles.push({ path: f.previous_filename, additions: 0, deletions: 0, changeType });
+        }
+      }
     }
-    return { files: [...files], listed: entries.length };
+    return { files: [...files], listed: entries.length, ...(classDetails ? { classFiles } : {}) };
   }
 
   async function createIssueComment(n, body) {
@@ -1170,6 +1183,35 @@ export function createGitHubClient(options) {
     async removeLabel(n, label) {
       assertNumber(n);
       await request("DELETE", r(`/issues/${n}/labels/${encodeURIComponent(label)}`), {
+        allowStatuses: [404],
+      });
+    },
+
+    async createRepositoryLabel({ name, color, description }) {
+      const path = r("/labels");
+      const { status, data } = await request("POST", path, {
+        body: { name, color, description },
+        allowStatuses: [422],
+        retry: false,
+      });
+      if (status === 201) return;
+      if (
+        status === 422 &&
+        Array.isArray(data?.errors) &&
+        data.errors.some((error) => error?.field === "name" && error?.code === "already_exists")
+      ) {
+        return;
+      }
+      throw new GitHubError(
+        status,
+        "POST",
+        path,
+        redact(errorMessage(data, "label creation failed"))
+      );
+    },
+
+    async deleteRepositoryLabel(name) {
+      await request("DELETE", r(`/labels/${encodeURIComponent(name)}`), {
         allowStatuses: [404],
       });
     },
