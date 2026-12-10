@@ -433,6 +433,7 @@ async function handleAdmittedChat(
   // Pipeline: Start request telemetry
   const reqId = correlationId || generateRequestId();
   const telemetry = new RequestTelemetry(reqId);
+  const { internalSelfHop } = admissionContext;
 
   let body;
   try {
@@ -1301,6 +1302,7 @@ async function handleAdmittedChat(
           apiKeyInfo,
           telemetry,
           {
+            internalSelfHop,
             sessionId,
             sessionAffinityKey,
             forceLiveComboTest: isComboLiveTest,
@@ -1335,15 +1337,9 @@ async function handleAdmittedChat(
             reasoningRequestTags: requestRoutingTags.tags,
             managedLease,
             videoBridgeLog,
-            // #7360 follow-up: without this, a target dispatch abandoned by
-            // targetTimeoutRunner.ts's per-target timeout (comboTargetTimeoutMs)
-            // never learns it was abandoned — it only watches the ORIGINAL
-            // client's request.signal (see clientRawRequest below), which stays
-            // open for as long as the overall combo keeps retrying elsewhere.
-            // The abandoned dispatch then hangs forever inside withRateLimit/
-            // acquireAccountSemaphore, leaking a permanent "pending" dashboard
-            // entry (trackPendingRequest(false) never runs) — live incident,
-            // log id 1784418258231-14961a.
+            // #7360: forward the per-target timeout so abandoned dispatches can leave
+            // withRateLimit/acquireAccountSemaphore and clear pending state even while
+            // the original request remains active (incident 1784418258231-14961a).
             modelAbortSignal: target?.modelAbortSignal ?? null,
             trafficType: trafficTypeOf(target),
             comboStalledConnections,
@@ -1407,6 +1403,7 @@ async function handleAdmittedChat(
               apiKeyInfo,
               telemetry,
               {
+                internalSelfHop,
                 sessionId,
                 sessionAffinityKey,
                 emergencyFallbackTried: true,
@@ -1527,6 +1524,7 @@ async function handleAdmittedChat(
         telemetry,
         {
           ...failoverOptions,
+          internalSelfHop,
           sessionId,
           sessionAffinityKey,
           forceLiveComboTest: isComboLiveTest,
@@ -1588,6 +1586,7 @@ async function handleSingleModelChat(
   apiKeyInfo: any = null,
   telemetry: any = null,
   runtimeOptions: {
+    internalSelfHop?: boolean;
     emergencyFallbackTried?: boolean;
     providerFailoverPending?: boolean; // another provider of this model is queued (providerFailover.ts)
     forceLiveComboTest?: boolean;
@@ -1619,10 +1618,7 @@ async function handleSingleModelChat(
     managedLease?: ManagedLeaseDispatchContext | null;
     /** #12150 P1b: video-bridge log/Memory shadow — undefined on every non-video request. */
     videoBridgeLog?: VideoBridgeLog;
-    /**
-     * rehydrated-continuation flag; noted under the attempt store in
-     * handleChatCore. Optional plumbing, no semantics.
-     */
+    /** Rehydrated continuation recorded in the chatCore attempt store. */
     previousResponseResumed?: boolean;
     /**
      * Per-target abort signal from combo.ts's targetTimeoutRunner
@@ -1727,6 +1723,7 @@ async function handleSingleModelChat(
           apiKeyInfo,
           telemetry,
           {
+            internalSelfHop: runtimeOptions.internalSelfHop,
             sessionId: "", // safety-net redirect doesn't have session context
             forceLiveComboTest: false,
             agentGuardTrustedLiveTest: sNetTrustedLiveTest,
@@ -1771,6 +1768,7 @@ async function handleSingleModelChat(
       // #9654 Wave 2: safety-net redirect — same per-target probe as the primary path.
       perTargetAdmission: chatAdmission.createPerTargetAdmissionHookForRequest(apiKeyInfo?.id, {
         signal: clientRawRequest?.signal ?? request?.signal ?? null,
+        internalSelfHop: runtimeOptions.internalSelfHop,
       }),
     });
     return settleAgentGuardCombo(request, sNetResponse, sNetSourceFormat, redirectCombo);
@@ -1849,7 +1847,7 @@ async function handleSingleModelChat(
       : undefined;
 
   // 2. Local pressure precedes availability/breaker gates and account selection.
-  const pressureGuard = checkResourcePressureBeforeProviderWork();
+  const pressureGuard = checkResourcePressureBeforeProviderWork(runtimeOptions);
   if (pressureGuard) return pressureGuard.response;
   const providerProfile = await getRuntimeProviderProfile(provider);
   const gate = await checkPipelineGates(provider, model, {
@@ -2433,6 +2431,7 @@ async function handleSingleModelChat(
             bypassCircuitBreaker: forceLiveComboTest || hasForcedConnection,
             breaker,
             body: requestBody,
+            internalSelfHop: runtimeOptions.internalSelfHop,
             provider,
             model: effectiveModel,
             refreshedCredentials,

@@ -110,6 +110,7 @@ const CODEX_NATIVE_RESPONSES_MODELS = new Set(["gpt-5.5"]);
 type TrafficType = "production" | "shadow";
 
 type ExecuteChatWithBreakerOptions = {
+  internalSelfHop?: boolean;
   trafficType?: TrafficType;
   [key: string]: any;
 };
@@ -453,7 +454,10 @@ export async function checkPipelineGates(
   return null;
 }
 
-export function checkResourcePressureBeforeProviderWork(): ResourcePressureGuardResult | null {
+export function checkResourcePressureBeforeProviderWork(options?: {
+  internalSelfHop?: boolean;
+}): ResourcePressureGuardResult | null {
+  if (options?.internalSelfHop === true) return null;
   try {
     return checkResourcePressureGuard();
   } catch {
@@ -465,6 +469,7 @@ export function checkResourcePressureBeforeProviderWork(): ResourcePressureGuard
 const chatPathOwnsBreakerAccounting = () => "ignore" as const;
 export async function executeChatWithBreaker({
   bypassCircuitBreaker,
+  internalSelfHop,
   breaker,
   body,
   provider,
@@ -507,8 +512,7 @@ export async function executeChatWithBreaker({
   requestUpstreamStartTimeoutMs = undefined,
   forcedConnectionId = null,
   allowedConnections = null,
-  // optional resume flag from a rehydrated previous_response_id —
-  // forwarded to handleChatCore, which notes it under the attempt store.
+  // chatCore records a rehydrated previous_response_id in the attempt store.
   previousResponseResumed = undefined,
 }: ExecuteChatWithBreakerOptions): Promise<ExecuteChatWithBreakerResult> {
   let tlsFingerprintUsed = false;
@@ -521,12 +525,8 @@ export async function executeChatWithBreaker({
   // #5217: capture the proxy actually applied during execution so the caller can
   // merge it into proxyInfo before the egress log (executors pinning a per-account
   // proxy internally otherwise leave the egress log reading "direct").
-  // Pool re-selection: when the resolved egress came from a live connection pool
-  // (source "registry"), publish a resolver on the sink so the executor may ask
-  // the pool for another member after a per-address refusal (see
-  // publishPoolReselectResolver below). Anything else (direct, pinned
-  // assignment) leaves the sink without a resolver and the executor keeps its
-  // current behavior.
+  // For live connection pools (source "registry"), publish a resolver so the executor
+  // can select another member after a per-address refusal.
   const capture = <T>(fn: () => T): T => {
     if (!appliedProxySink) return fn();
     publishPoolReselectResolver(appliedProxySink, proxyInfo, {
@@ -538,7 +538,7 @@ export async function executeChatWithBreaker({
     return runWithAppliedProxyCapture(appliedProxySink, fn);
   };
 
-  const pressureGuard = checkResourcePressureBeforeProviderWork();
+  const pressureGuard = checkResourcePressureBeforeProviderWork({ internalSelfHop });
   if (pressureGuard) {
     return { localResourcePressureResult: pressureGuard, tlsFingerprintUsed: false };
   }

@@ -13,12 +13,14 @@ import {
   type AdaptiveAdmissionRuntime,
 } from "@omniroute/open-sse/services/admission/runtime.ts";
 import type { PerTargetAdmissionHook } from "@omniroute/open-sse/services/admission/types.ts";
+import { isInternalAdmissionBypass } from "@/shared/middleware/chatAdmissionIdentity";
 import { capClientRetryAfter } from "@/shared/middleware/clientRetryAfterCap";
 
 /** Single fairness bucket for unauthenticated / keyless traffic. Opaque; never a raw key. */
 export const ANONYMOUS_ADMISSION_TENANT_KEY = "anonymous";
 
 export type ChatAdmissionContext = {
+  readonly internalSelfHop: boolean;
   /**
    * Acquire once against the process runtime.
    * Returns a sanitized rejection Response, or null when admitted / already acquired.
@@ -60,7 +62,8 @@ export type ChatAdmissionContext = {
 function createPerTargetAdmissionHookImpl(
   runtime: AdaptiveAdmissionRuntime,
   tenantKey: string,
-  signal?: AbortSignal | null
+  signal?: AbortSignal | null,
+  internalSelfHop?: boolean
 ): PerTargetAdmissionHook {
   // Lanes-off no-op: never probe the shared queue for fan-out targets (the
   // parent request already holds the one lease that matters there). The flag
@@ -81,6 +84,7 @@ function createPerTargetAdmissionHookImpl(
         tenantKey,
         body: target.body,
         signal: signal ?? undefined,
+        internalSelfHop,
         // Price the class of the request the target will actually dispatch: fusion
         // panel bodies carry stream:false (non-streaming class), priority/RR carry
         // the user's flag. Without this the probe would under-estimate cost and
@@ -114,12 +118,13 @@ export const createPerTargetAdmissionHook = createPerTargetAdmissionHookImpl;
  */
 export function createPerTargetAdmissionHookForRequest(
   apiKeyId: string | null | undefined,
-  request: { signal?: AbortSignal | null }
+  request: { signal?: AbortSignal | null; internalSelfHop?: boolean }
 ): PerTargetAdmissionHook {
   return createPerTargetAdmissionHookImpl(
     getAdaptiveAdmissionRuntime(),
     resolveAdmissionTenantKey(apiKeyId),
-    request?.signal ?? null
+    request?.signal ?? null,
+    request?.internalSelfHop
   );
 }
 
@@ -240,12 +245,14 @@ export function resolveClientRawAfterAdmission(
 }
 
 export function createChatAdmissionContext(
-  getRuntime: () => AdaptiveAdmissionRuntime = getAdaptiveAdmissionRuntime
+  getRuntime: () => AdaptiveAdmissionRuntime = getAdaptiveAdmissionRuntime,
+  internalSelfHop = false
 ): ChatAdmissionContext & { getAdmittedState(): AdmittedState | null } {
   let state: AdmittedState | null = null;
   let acquireStarted = false;
 
   return {
+    internalSelfHop,
     getAdmittedState: () => state,
     async acquire(apiKeyId, request, body) {
       // Exactly once per logical request — never re-enter the runtime.
@@ -259,6 +266,7 @@ export function createChatAdmissionContext(
       const result = await runtime.acquire({
         tenantKey: resolveAdmissionTenantKey(apiKeyId),
         body,
+        internalSelfHop,
         // Callers pass the lifecycle signal explicitly as `request.signal`
         // (chat.ts forwards `{ signal }`, the deadline-aware lifecycle signal), so the stream
         // deadline reaches the admission wait without rebuilding a Request.
@@ -277,7 +285,8 @@ export function createChatAdmissionContext(
       return createPerTargetAdmissionHookImpl(
         getRuntime(),
         resolveAdmissionTenantKey(apiKeyId),
-        request?.signal ?? null
+        request?.signal ?? null,
+        internalSelfHop
       );
     },
   };
@@ -311,8 +320,10 @@ export function withChatAdmission(
     correlationId?: string,
     lifecycleSignal?: AbortSignal | null
   ): Promise<Response> {
+    const internalSelfHop = request instanceof Request && isInternalAdmissionBypass(request);
     const admissionContext = createChatAdmissionContext(
-      options.getRuntime ?? getAdaptiveAdmissionRuntime
+      options.getRuntime ?? getAdaptiveAdmissionRuntime,
+      internalSelfHop
     );
     const effectiveSignal = lifecycleSignal ?? request?.signal ?? undefined;
     try {
