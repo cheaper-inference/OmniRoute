@@ -147,3 +147,7 @@ test("decoded values are stable across calls (no internal state)", () => {
   assert.equal(b, c);
   assert.ok(a.length > 0);
 });
+
+test("resolvePublicCred('sensenova_id') returns the SenseNova console client id", () => {
+  assert.equal(resolvePublicCred("sensenova_id"), "nova");
+});
