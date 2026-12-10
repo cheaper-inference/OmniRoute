@@ -127,6 +127,11 @@ export type AdaptiveAdmissionAcquireInput = {
   maxWaitMs?: number;
   /** Authoritative streaming class; wins body stream inference when set. */
   streaming?: boolean;
+  /**
+   * Verified by the caller against the process-local self-hop token (KEA-9162). The
+   * parent request already passed the pressure fuse, so the self-hop skips it.
+   */
+  internalSelfHop?: boolean;
 };
 
 export type AdaptiveAdmissionAdmitted = {
@@ -348,7 +353,7 @@ class AdaptiveAdmissionRuntimeImpl implements AdaptiveAdmissionRuntime {
     // Still feed pressure observations so the controller learns from critical samples.
     let guard: ResourcePressureGuardResult | null = null;
     try {
-      guard = this.checkResourcePressure();
+      guard = input.internalSelfHop === true ? null : this.checkResourcePressure();
     } catch {
       // Fail open on sampling/check failures.
     }
@@ -364,13 +369,10 @@ class AdaptiveAdmissionRuntimeImpl implements AdaptiveAdmissionRuntime {
       };
     }
 
-    const features = extractAdmissionCostFeatures(
-      input.body,
-      {
-        streaming: input.streaming,
-        cost: this.costConfig,
-      }
-    );
+    const features = extractAdmissionCostFeatures(input.body, {
+      streaming: input.streaming,
+      cost: this.costConfig,
+    });
     let result: AdmissionAcquireResult;
     try {
       result = await this.controller.acquire({
