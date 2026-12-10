@@ -34,7 +34,16 @@ export {
   hoistLeadingTextSystemMessages,
   relocateDirectiveOnlyMessages,
 } from "./chatCore/claudeSystemRole.ts";
-import { checkIdempotencyCache, readIdempotencyResponse } from "./chatCore/idempotency.ts";
+import {
+  checkIdempotencyCache,
+  observeWaitingMessagesReplay,
+  readIdempotencyResponse,
+} from "./chatCore/idempotency.ts";
+import {
+  createGeminiMessagesReplayCapacityError,
+  reserveGeminiMessagesReplay,
+  trackGeminiMessagesReplayTurn,
+} from "./chatCore/geminiMessagesReplay.ts";
 import {
   acquireTurnExecutionWithWait,
   createTurnInProgressResult,
@@ -762,6 +771,10 @@ async function handleChatCoreInner({
   // rather than re-deriving it. (#3821-review LEDGER-6)
   const idempotencyContext = {
     clientRawRequest,
+    geminiMessages: {
+      disabled: Boolean(isCombo || noLogEnabled || piiTokensMinted || createPiiTransform),
+      forcedConnectionId,
+    },
     provider,
     model,
     // NEXA fusion-idempotency fix: body.messages feeds the key digest so combo-internal sub-requests
@@ -783,6 +796,8 @@ async function handleChatCoreInner({
     log,
     traceId,
     signal: clientRawRequest?.signal ?? null,
+    wrapRelease: (release) => trackGeminiMessagesReplayTurn(idempotencyKey, release),
+    onWaiting: () => observeWaitingMessagesReplay(idempotencyKey, idempotencyContext),
   });
   if (turnExecution.acquired === false) {
     const duplicate = createTurnInProgressResult(turnExecution.retryCount);
@@ -2891,6 +2906,11 @@ async function handleChatCoreInner({
     return executionCredentials;
   };
 
+  if (!reserveGeminiMessagesReplay(idempotencyKey)) {
+    trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
+    return createGeminiMessagesReplayCapacityError();
+  }
+
   let onPipelineStreamError: streamFailure.PipelineStreamErrorHandler | null = null;
   let onClientDisconnectFinalize:
     ((event: { reason: string; duration: number }) => boolean) | null = null;
@@ -3877,6 +3897,7 @@ async function handleChatCoreInner({
 
   const streamingTailOutcome = await runStreamingTail({
     agentContext,
+    idempotencyKey,
     upstreamHttpSelection,
     geminiPromptCacheMode,
     isScopedGeminiCacheTarget,

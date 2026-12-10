@@ -1,12 +1,26 @@
 import { createHash } from "node:crypto";
 import { getIdempotencyKey, checkIdempotency } from "@/lib/idempotencyLayer";
+import { getCachedSettings } from "@/lib/db/readCache";
 import { calculateCost } from "@/lib/usage/costCalculator";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 import type { EffectiveServiceTier } from "./serviceTier.ts";
+import { clientSessionIdFromRawRequest } from "./clientSessionId.ts";
+import { resolveCompressionHeader } from "./headers.ts";
+import {
+  GEMINI_MESSAGES_REPLAY_PREFIX,
+  isGeminiMessagesReplayKey,
+  geminiMessagesReplayResponse,
+  readGeminiMessagesReplay,
+  watchPendingGeminiMessagesReplay,
+} from "./geminiMessagesReplay.ts";
+import { FORMATS } from "../../translator/formats.ts";
+import { resolveExplicitStreamAlias, resolveStreamFlag } from "../../utils/aiSdkCompat.ts";
+import { wantsProgress } from "../../utils/progressTracker.ts";
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 
 type HeadersLike = Headers | Record<string, unknown> | null | undefined;
-type IdempotencyRequest = { headers?: HeadersLike } | null | undefined;
+type IdempotencyRequest = { endpoint?: string; headers?: HeadersLike } | null | undefined;
 type LoggerLike = { debug?: (...args: unknown[]) => void } | null | undefined;
 type IdempotencyReplay = { success: true; response: Response };
 type IdempotencyReplayContext = {
@@ -15,6 +29,7 @@ type IdempotencyReplayContext = {
   effectiveServiceTier: EffectiveServiceTier | null | undefined;
   startTime: number;
   log: LoggerLike;
+  geminiMessages?: GeminiMessagesScope;
 };
 
 const IDEMPOTENCY_SEMANTIC_FIELDS = [
@@ -95,6 +110,7 @@ function semanticRequestBody(body: unknown, legacyMessages: unknown): Record<str
  */
 export function composeIdempotencyKey({
   rawKey,
+  messagesReplayKey,
   provider,
   model,
   messages,
@@ -103,6 +119,7 @@ export function composeIdempotencyKey({
   modelServiceTier,
 }: {
   rawKey: string | null | undefined;
+  messagesReplayKey?: ReturnType<typeof composeGeminiMessagesReplayKey>;
   provider: string;
   model: string;
   messages: unknown;
@@ -112,6 +129,7 @@ export function composeIdempotencyKey({
   /** The calling API key: keeps one caller's replay from being served to another caller. */
   apiKeyId?: string | null;
 }): string | null {
+  if (messagesReplayKey) return messagesReplayKey;
   if (!rawKey) return null;
   let digest = "";
   try {
@@ -125,6 +143,118 @@ export function composeIdempotencyKey({
   return `${rawKey}|${apiKeyId ?? ""}|${provider}|${model}|${digest}`;
 }
 
+const SESSION_HEADERS = ["x-claude-code-session-id", "x-opencode-session", "session_id"];
+const REPRESENTATION_HEADERS = [
+  "anthropic-version",
+  "anthropic-beta",
+  "x-omniroute-thinking-marker",
+  "x-omniroute-effort",
+  "x-omniroute-thinking",
+  "user-agent",
+  "x-omniroute-disabled-guardrails",
+  "x-disabled-guardrails",
+  "x-omniroute-no-memory",
+  "x-omniroute-session-id",
+  "x-session-id",
+  "x_session_id",
+];
+
+type GeminiMessagesScope = {
+  disabled: boolean;
+  forcedConnectionId: string | null;
+  pendingReply?: ReturnType<typeof watchPendingGeminiMessagesReplay>;
+};
+
+async function messagesReplayIsPrivate(): Promise<boolean> {
+  try {
+    if (isFeatureFlagEnabled("PII_RESPONSE_SANITIZATION")) return true;
+    if (process.env.CREDENTIAL_REDACTION_ENABLED === "true") return true;
+    const settings = await getCachedSettings();
+    return settings.credentialRedactionEnabled === true;
+  } catch {
+    return true;
+  }
+}
+
+function replayHeader(headers: HeadersLike, name: string): string {
+  const value = headers instanceof Headers ? headers.get(name) : headers?.[name];
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function geminiMessagesSession(headers: HeadersLike, body: unknown): string | null {
+  const rawSession = SESSION_HEADERS.map((name) => replayHeader(headers, name)).find(Boolean);
+  if (rawSession && rawSession.length > 128) return null;
+  return clientSessionIdFromRawRequest({
+    headers: Object.fromEntries(SESSION_HEADERS.map((name) => [name, replayHeader(headers, name)])),
+    body,
+  });
+}
+
+function resolveReplayHandles(headers: HeadersLike, body: unknown) {
+  const explicitKey = replayHeader(headers, "idempotency-key");
+  const noCache = replayHeader(headers, "x-omniroute-no-cache").toLowerCase() === "true";
+  const cacheControl = replayHeader(headers, "cache-control");
+  if (noCache || /\bno-(?:cache|store)\b/i.test(cacheControl) || wantsProgress(headers)) {
+    return null;
+  }
+  if (!explicitKey || explicitKey.length > 256) return null;
+  const streamFlag =
+    resolveExplicitStreamAlias(body) ?? (body as { stream?: unknown } | null)?.stream;
+  if (!resolveStreamFlag(streamFlag, replayHeader(headers, "accept"), FORMATS.CLAUDE)) return null;
+  const sessionId = geminiMessagesSession(headers, body);
+  return sessionId ? { explicitKey, sessionId } : null;
+}
+
+function composeGeminiMessagesReplayKey({
+  clientRawRequest,
+  provider,
+  model,
+  body,
+  apiKeyId,
+  geminiMessages,
+  modelServiceTier,
+}: {
+  clientRawRequest: IdempotencyRequest;
+  provider: string;
+  model: string;
+  body: unknown;
+  apiKeyId?: string | null;
+  geminiMessages?: GeminiMessagesScope;
+  modelServiceTier?: ModelServiceTierSelection;
+}): string | null {
+  const isGeminiWeb = provider === "gemini-web" || provider === "gweb";
+  const isMessages = /^\/(?:api\/)?v1\/messages\/?$/i.test(clientRawRequest?.endpoint ?? "");
+  if (!geminiMessages || geminiMessages.disabled || !isGeminiWeb || !isMessages || !apiKeyId) {
+    return null;
+  }
+  const headers = clientRawRequest?.headers;
+  const handles = resolveReplayHandles(headers, body);
+  if (!handles) return null;
+
+  try {
+    const serialized = stableSerialize(body);
+    if (Buffer.byteLength(serialized, "utf8") > 8 * 1024 * 1024) return null;
+    const context = [
+      handles.explicitKey,
+      apiKeyId,
+      handles.sessionId,
+      provider,
+      model,
+      modelServiceTier,
+      geminiMessages.forcedConnectionId,
+      resolveCompressionHeader(headers),
+      ...REPRESENTATION_HEADERS.map((name) => replayHeader(headers, name)),
+    ];
+    return (
+      GEMINI_MESSAGES_REPLAY_PREFIX +
+      createHash("sha256").update(JSON.stringify(context)).update(serialized).digest("hex")
+    );
+  } catch {
+    // Invalid request data cannot fall into a shared replay namespace.
+    return null;
+  }
+}
+
 /**
  * Resolve the request's idempotency key once and check the idempotency store. Returns the
  * resolved `idempotencyKey` alongside the cache `hit` so the caller can reuse the SAME key
@@ -133,6 +263,7 @@ export function composeIdempotencyKey({
  */
 export async function checkIdempotencyCache({
   clientRawRequest,
+  geminiMessages,
   provider,
   model,
   body,
@@ -155,8 +286,20 @@ export async function checkIdempotencyCache({
   if (videoTranscriptSensitive) return { hit: null, idempotencyKey: null };
   // NEXA fusion-idempotency fix: namespace the raw header key (see composeIdempotencyKey).
   const rawIdempotencyKey = getIdempotencyKey(clientRawRequest?.headers);
+  const messagesCandidate = composeGeminiMessagesReplayKey({
+    apiKeyId,
+    body,
+    clientRawRequest,
+    geminiMessages,
+    model,
+    modelServiceTier,
+    provider,
+  });
+  const messagesReplayKey =
+    messagesCandidate && !(await messagesReplayIsPrivate()) ? messagesCandidate : null;
   const idempotencyKey = composeIdempotencyKey({
     rawKey: rawIdempotencyKey,
+    messagesReplayKey,
     provider,
     model,
     messages: (body as { messages?: unknown } | undefined)?.messages,
@@ -176,10 +319,43 @@ export async function checkIdempotencyCache({
   return { hit, idempotencyKey };
 }
 
+export function observeWaitingMessagesReplay(
+  key: string | null,
+  context: IdempotencyReplayContext
+): (() => void) | undefined {
+  if (context.geminiMessages && isGeminiMessagesReplayKey(key)) {
+    const pending = watchPendingGeminiMessagesReplay(key);
+    context.geminiMessages.pendingReply = pending;
+    return pending?.stopWaiting;
+  }
+}
+
 export async function readIdempotencyResponse(
   idempotencyKey: string,
-  { provider, model, effectiveServiceTier, startTime, log }: IdempotencyReplayContext
+  {
+    provider,
+    model,
+    effectiveServiceTier,
+    startTime,
+    log,
+    geminiMessages,
+  }: IdempotencyReplayContext
 ): Promise<IdempotencyReplay | null> {
+  if (isGeminiMessagesReplayKey(idempotencyKey)) {
+    if (await messagesReplayIsPrivate()) return null;
+    const pendingReply = geminiMessages?.pendingReply?.bytes;
+    const response = pendingReply
+      ? geminiMessagesReplayResponse(pendingReply)
+      : readGeminiMessagesReplay(idempotencyKey);
+    if (!response) return null;
+    attachOmniRouteMetaHeaders(response.headers, {
+      provider,
+      model,
+      cacheHit: false,
+      latencyMs: Date.now() - startTime,
+    });
+    return { success: true, response };
+  }
   const cachedIdemp = checkIdempotency(idempotencyKey);
   if (!cachedIdemp) return null;
 

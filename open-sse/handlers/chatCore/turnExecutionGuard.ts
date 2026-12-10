@@ -43,7 +43,12 @@ const activeTurns = new Map<string, ActiveTurn>();
  * Ensures a client retry carrying the same effective idempotency key cannot
  * open another upstream execution while the original turn is still streaming.
  */
-export function acquireTurnExecution(key: string | null): TurnExecutionAcquireResult {
+type WrapRelease = (release: () => void) => () => void;
+
+export function acquireTurnExecution(
+  key: string | null,
+  wrapRelease?: WrapRelease
+): TurnExecutionAcquireResult {
   if (!key) return { acquired: true, release: () => {} };
 
   // A re-entry of the request that already holds this key (same-account
@@ -67,15 +72,13 @@ export function acquireTurnExecution(key: string | null): TurnExecutionAcquireRe
   activeTurns.set(key, entry);
   ownership?.keys.add(key);
   let released = false;
-  return {
-    acquired: true,
-    release: () => {
-      if (released) return;
-      released = true;
-      ownership?.keys.delete(key);
-      if (activeTurns.get(key) === entry) activeTurns.delete(key);
-    },
+  const release = () => {
+    if (released) return;
+    released = true;
+    ownership?.keys.delete(key);
+    if (activeTurns.get(key) === entry) activeTurns.delete(key);
   };
+  return { acquired: true, release: wrapRelease?.(release) ?? release };
 }
 
 export const TURN_WAIT_TIMEOUT_MS = 60_000;
@@ -91,6 +94,10 @@ export type TurnExecutionWaitOptions = {
   /** Warn-channel logger receiving the duplicate-waiting notice. */
   log?: { warn?: (tag: string, msg: string) => void } | null | undefined;
   traceId?: string;
+  /** Attach cleanup while the newly acquired slot is visible to other callers. */
+  wrapRelease?: WrapRelease;
+  /** Register before polling. Keep the waiter registered through any acquired turn. */
+  onWaiting?: () => (() => void) | undefined;
 };
 
 /**
@@ -110,7 +117,7 @@ export async function acquireTurnExecutionWithWait(
   key: string | null,
   opts: TurnExecutionWaitOptions = {}
 ): Promise<TurnExecutionAcquireResult> {
-  const turn = acquireTurnExecution(key);
+  const turn = acquireTurnExecution(key, opts.wrapRelease);
   if (turn.acquired === true) return turn;
 
   const timeoutMs = opts.timeoutMs ?? TURN_WAIT_TIMEOUT_MS;
@@ -121,12 +128,26 @@ export async function acquireTurnExecutionWithWait(
     `duplicate waiting cid=${traceId ?? "?"} retry=${turn.retryCount} ageMs=${turn.ageMs}`
   );
   const deadline = Date.now() + timeoutMs;
-  let current: TurnExecutionAcquireResult = turn;
-  while (current.acquired === false && Date.now() < deadline && !signal?.aborted) {
-    await new Promise((resolve) => setTimeout(resolve, pollMs));
-    current = acquireTurnExecution(key);
+  let stopWaiting = opts.onWaiting?.();
+  try {
+    let current: TurnExecutionAcquireResult = turn;
+    while (current.acquired === false && Date.now() < deadline && !signal?.aborted) {
+      await new Promise((resolve) => setTimeout(resolve, pollMs));
+      current = acquireTurnExecution(key, opts.wrapRelease);
+    }
+    if (!current.acquired) return current;
+    const leave = stopWaiting;
+    stopWaiting = undefined;
+    return {
+      acquired: true,
+      release: () => {
+        leave?.();
+        current.release();
+      },
+    };
+  } finally {
+    stopWaiting?.();
   }
-  return current;
 }
 
 export function getTurnExecutionSnapshot(key: string) {
