@@ -31,8 +31,13 @@ import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCo
 import { handleChatCore } from "@omniroute/open-sse/handlers/chatCore.ts";
 import {
   checkResourcePressureGuard,
+  recordBackgroundPressureShed,
   type ResourcePressureGuardResult,
 } from "@omniroute/open-sse/utils/resourcePressure.ts";
+import {
+  resolveRequestPriorityClass,
+  type RequestPriorityClass,
+} from "@omniroute/open-sse/utils/requestPriority.ts";
 import { isInternalAdmissionBypass } from "@/shared/middleware/chatAdmissionIdentity.ts";
 import {
   errorResponse,
@@ -112,6 +117,7 @@ type TrafficType = "production" | "shadow";
 
 type ExecuteChatWithBreakerOptions = {
   request?: Request | null;
+  requestPriority?: RequestPriorityClass;
   trafficType?: TrafficType;
   [key: string]: any;
 };
@@ -456,11 +462,15 @@ export async function checkPipelineGates(
 }
 
 export function checkResourcePressureBeforeProviderWork(
-  request?: Request | null
+  request?: Request | null,
+  requestPriority?: RequestPriorityClass
 ): ResourcePressureGuardResult | null {
   if (request && isInternalAdmissionBypass(request)) return null;
   try {
-    return checkResourcePressureGuard();
+    const priority = requestPriority ?? resolveRequestPriorityClass(request);
+    const guard = checkResourcePressureGuard(priority);
+    if (guard && priority === "background") recordBackgroundPressureShed();
+    return guard;
   } catch {
     return null;
   }
@@ -480,6 +490,7 @@ export async function executeChatWithBreaker({
   log: handlerLog,
   clientRawRequest,
   request,
+  requestPriority,
   credentials,
   apiKeyInfo,
   userAgent,
@@ -544,7 +555,10 @@ export async function executeChatWithBreaker({
     return runWithAppliedProxyCapture(appliedProxySink, fn);
   };
 
-  const pressureGuard = checkResourcePressureBeforeProviderWork(request);
+  const pressureGuard = checkResourcePressureBeforeProviderWork(
+    request,
+    requestPriority ?? resolveRequestPriorityClass(request, { trafficType: normalizedTrafficType })
+  );
   if (pressureGuard) {
     return { localResourcePressureResult: pressureGuard, tlsFingerprintUsed: false };
   }
