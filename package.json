@@ -194,6 +194,7 @@
     "i18n:check-glossary:ko": "node scripts/i18n/check-glossary-consistency.mjs --locale=ko",
     "i18n:check-ratio": "node scripts/i18n/check-translation-ratio.mjs",
     "i18n:check-ratio:update": "node scripts/i18n/check-translation-ratio.mjs --update",
+    "i18n:check-wrong-text": "node scripts/i18n/check-wrong-text.mjs",
     "i18n:sync-bars": "node scripts/i18n/sync-language-bars.mjs",
     "i18n:add-locale": "node scripts/i18n/add-locale.mjs",
     "check:native-deps": "node scripts/check/check-native-deps.mjs",
