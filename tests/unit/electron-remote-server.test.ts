@@ -201,7 +201,7 @@ describe("Electron main.js Remote Server Mode wiring", () => {
   it("getServerUrl() prefers remoteServerUrl over the local port", () => {
     assert.match(
       mainSrc,
-      /const getServerUrl = \(\) => remoteServerUrl \|\| `http:\/\/localhost:\$\{serverPort\}`;/
+      /const getServerUrl = \(\) => remoteServerUrl \|\| `http:\/\/127\.0\.0\.1:\$\{serverPort\}`;/
     );
   });
 

@@ -126,7 +126,10 @@ let remoteServerUrl = resolveRemoteServerUrl({
   prefsPath: REMOTE_SERVER_PREFS_PATH,
 });
 
-const getServerUrl = () => remoteServerUrl || `http://localhost:${serverPort}`;
+// Pin local desktop requests to IPv4 loopback (127.0.0.1) to match HOSTNAME: "127.0.0.1"
+// below and avoid Windows IPv6 ::1 -> IPv4 fallback delays (~2s) on "localhost" that
+// previously caused readiness probes and health checks to time out.
+const getServerUrl = () => remoteServerUrl || `http://127.0.0.1:${serverPort}`;
 const getServerReadinessUrl = () => buildReadinessUrl(getServerUrl());
 
 function isHeadlessMode() {
