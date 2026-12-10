@@ -16,7 +16,8 @@ import { baseRedTitle, candidateRef } from "../../../scripts/merge-queue/contrac
 import { normalizeWorkflowJob } from "../../../scripts/merge-queue/github.mjs";
 import { BASE, REPOSITORY, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
-const raw = JSON.parse(readFileSync(DEFAULT_CONFIG_PATH, "utf8"));
+const shippedRaw = JSON.parse(readFileSync(DEFAULT_CONFIG_PATH, "utf8"));
+const raw = shippedRaw;
 const types = (state) => state.history.map((e) => e.type);
 const rerunCalls = (h) => h.writesOf("rerunFailedJobs").map((w) => w.args[0]);
 const decided = (result, text) => result.decisions.some((line) => line.includes(text));
@@ -455,6 +456,74 @@ test("the shipped list and the shipped window together: a red root batch of six 
   );
 });
 
+test("Install-scripts policy fails with Build running and unit shards skipped: the shipped list bisects at once, removing the entry allows a re-run", async () => {
+  const { deterministicChecks } = loadConfig();
+  const workflow = workflowJobs();
+  // The jobs by their ci.yml ids; the names are the ones GitHub gives their check runs.
+  const ciJob = (id) => {
+    const found = [...workflow].find(([, job]) => job.file === "ci.yml" && job.id === id);
+    assert.ok(found, `ci.yml has a job ${id}`);
+    const [jobName, job] = found;
+    return { ...job, name: jobName };
+  };
+  const policy = ciJob("install-scripts-policy");
+  const { name } = policy;
+  assert.ok(deterministicChecks.includes(name), `${name} is in the shipped list`);
+  const policySteps = policy.steps.filter((step) =>
+    step.run?.includes("check-install-scripts.mjs")
+  );
+  assert.equal(policySteps.length, 1, "the policy has one lockfile check step");
+  const [{ name: stepName }] = policySteps;
+  assert.ok(stepName, "the lockfile check step is named");
+
+  const build = ciJob("build");
+  const buildName = build.name;
+  assert.ok(!build.needs.includes(policy.id), `${buildName} can run in parallel`);
+  const unit = ciJob("test-unit");
+  assert.ok(unit.needs.includes(policy.id), "unit shards depend on the policy");
+  const shards = unit.matrix?.shard;
+  assert.ok(Array.isArray(shards) && shards.length > 0, "test-unit has a shard matrix");
+  assert.match(unit.name, /\$\{\{\s*matrix\.shard\s*\}\}/, "the shard is in the job name");
+  const shardName = unit.name.replace(/\$\{\{\s*matrix\.shard\s*\}\}/, String(shards[0]));
+
+  const jobs = [
+    { name, conclusion: "failure", failedSteps: [stepName] },
+    { name: buildName },
+    { name: shardName, conclusion: "skipped" },
+  ];
+  const prs = [1, 2];
+
+  const h = harness({ deterministicChecks });
+  const { state } = await redWhileRunning(h, jobs, { prs });
+  assert.deepEqual(rerunCalls(h), []);
+  assert.deepEqual(types(state), ["batch-started", "checks-red", "bisect-split", "batch-started"]);
+  assert.equal(state.history[1].detail, `${name}; ${SKIPPED} ${name}`);
+
+  const withoutPolicy = harness({
+    deterministicChecks: deterministicChecks.filter((check) => check !== name),
+  });
+  const waiting = await redWhileRunning(withoutPolicy, jobs, { prs });
+  assertWaitsForTheRerun(withoutPolicy, waiting);
+  const { f } = waiting;
+  const run = withoutPolicy.gh.workflowRuns.find((r) => r.headBranch === f.candidateRef);
+  const buildRun = withoutPolicy.gh.checkRuns
+    .get(f.candidateSha)
+    .find((job) => job.name === buildName);
+  Object.assign(buildRun, {
+    status: "completed",
+    conclusion: "success",
+    completedAt: withoutPolicy.clock.now(),
+  });
+  withoutPolicy.concludeRun(f.candidateSha);
+  await withoutPolicy.tick();
+  assert.deepEqual(rerunCalls(withoutPolicy), [run.id]);
+  assert.deepEqual(types(await withoutPolicy.state()), [
+    "batch-started",
+    "checks-red",
+    "flaky-rerun",
+  ]);
+});
+
 for (const [title, deterministicChecks] of [
   ["left out", null],
   ["empty", []],
@@ -700,6 +769,9 @@ test("normalizeWorkflowJob keeps the names of the steps that concluded failure",
 // ─────────────────────────────────── config.deterministicChecks ───────────────────────────────────
 
 test("deterministicChecks: optional, default []; a list of distinct non-empty check names", () => {
+  // Without the `preflight` block: each of its checks must be a deterministic check
+  // (config-preflight.test.mjs), so the shipped block refuses the lists tried here.
+  const { preflight: _block, ...raw } = shippedRaw;
   const { deterministicChecks: _shipped, ...absent } = raw;
   const ok = validateConfig(absent);
   assert.equal(ok.ok, true, JSON.stringify(ok.errors));
@@ -747,7 +819,7 @@ test("deterministicChecks: optional, default []; a list of distinct non-empty ch
 
 /**
  * The jobs of ci.yml and quality.yml by the `name:` GitHub gives each job's check run: the
- * workflow file, the job id and its steps.
+ * workflow file, the job id, its dependencies, its matrix and its steps.
  */
 function workflowJobs() {
   const jobs = new Map();
@@ -755,7 +827,13 @@ function workflowJobs() {
     const url = new URL(`../../../.github/workflows/${file}`, import.meta.url);
     const workflow = load(readFileSync(url, "utf8"));
     for (const [id, job] of Object.entries(workflow.jobs)) {
-      jobs.set(String(job.name ?? id), { file, id, steps: job.steps ?? [] });
+      jobs.set(String(job.name ?? id), {
+        file,
+        id,
+        needs: [].concat(job.needs ?? []),
+        matrix: job.strategy?.matrix ?? null,
+        steps: job.steps ?? [],
+      });
     }
   }
   return jobs;
@@ -833,8 +911,8 @@ test("the shipped deterministicChecks name real jobs of ci.yml / quality.yml, an
     listed.filter((name) => never.test(name)),
     []
   );
-  // "Fast Quality Gates" runs the impacted unit tests in one of its steps, and the base check's
-  // unit shards report as "Fast Quality Gates (n/4)", the same name without its shard suffix.
+  // "Fast Quality Gates" runs no test since the impacted subset moved to the tia-shadow job (C4),
+  // but the shipped list does not name it yet (the job reaches the network in its scanner steps).
   assert.ok(!listed.includes("Fast Quality Gates"));
   // "Build" runs two standalone worker tests (node --test) after the production build.
   assert.ok(!listed.includes("Build"));
@@ -849,8 +927,14 @@ test("no step of a job listed in the shipped deterministicChecks runs tests", ()
     "Verify colocated LLMLingua worker: node --import tsx/esm --test " +
       "tests/integration/llmlingua-worker-standalone.int.test.ts",
   ]);
-  assert.equal(testSteps(jobs, "Fast Quality Gates").length, 1);
-  assert.match(testSteps(jobs, "Fast Quality Gates")[0], /^Impacted unit tests \(TIA subset/);
+  // The impacted subset runs in its shadow job (C4), out of every verdict; "Fast Quality Gates"
+  // runs none.
+  assert.deepEqual(testSteps(jobs, "Fast Quality Gates"), []);
+  assert.equal(testSteps(jobs, "Impacted unit tests (TIA shadow)").length, 1);
+  assert.match(
+    testSteps(jobs, "Impacted unit tests (TIA shadow)")[0],
+    /^Impacted unit tests \(TIA subset/
+  );
   assert.match(testSteps(jobs, "Unit Tests (${{ matrix.shard }}/16)").join("\n"), /test/);
   // An npm script that runs tests is found through package.json.
   assert.ok(packageScripts["test:vitest"], "package.json has the vitest script");

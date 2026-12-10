@@ -1,4 +1,7 @@
-import { syncCodexQuotaObservation } from "@/lib/db/providers/codexAccountRecovery";
+import {
+  releaseRecoveredAccountGate,
+  syncCodexQuotaObservation,
+} from "@/lib/db/providers/codexAccountRecovery";
 import { syncCodexWorkspaceInfoIfNeeded } from "@/lib/usage/codexWorkspaceSync";
 import { syncCodexPlanFromUsage } from "@/lib/usage/codexPlanSync";
 import { isCompleteUsageReading } from "@/lib/usage/usageReading";
@@ -23,10 +26,12 @@ import {
   type ProviderLimitsCacheEntry,
 } from "@/lib/db/providerLimits";
 import { syncToCloud } from "@/lib/cloudSync";
+import { getProviderLimitsSyncSpacingMs } from "@/lib/usage/providerLimitsSync";
 import { setQuotaCache } from "@/domain/quotaCache";
 import { trackCapAndBuildClaudeExtraUsageUpdate } from "@/domain/claudeExtraUsageCap";
 import { clearRecoveredProviderState } from "@/sse/services/auth";
 import { hasObservedClaudeQuotaResetAfter } from "@/lib/db/quotaResetEvents";
+import { isSensenovaQuotaConnection } from "@omniroute/open-sse/services/usage/sensenovaTokenPlan.ts";
 import {
   clearModelLock,
   getAllModelLockouts,
@@ -56,9 +61,10 @@ import {
 import {
   extractAntigravityProjectIdFromPayload,
   getStoredAntigravityProjectId,
-} from "@omniroute/open-sse/services/antigravityProjectPersistence.ts";
+} from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { onUsageRecorded } from "./usageEvents";
+import { getProviderLimitsDisplayMap } from "./quotaDisplay";
 import {
   isRecord,
   isUsageQuotaKeyAllowed,
@@ -66,6 +72,8 @@ import {
   sanitizeUsageQuotasForProvider,
 } from "./providerLimits/quotaNormalize";
 import { getCachedLiveModelIds, refreshLiveModelIds } from "./providerLimits/liveModelIds";
+import { normalizeExcludedModelPatterns } from "@/domain/connectionModelRules";
+import { hasArgonDecision, resolveArgonEligibility } from "./providerLimits/argonOverride";
 import { syncInChunksWithSpacing } from "./providerLimits/chunkedSpacingSync";
 import { ARGON_EXCLUSION, dropLegacyGemini4Exclusion } from "./providerLimits/argonExclusions";
 import {
@@ -98,8 +106,7 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   "nan",
   "apmix",
   "deepseek",
-  // StepFun account balance (GET /v1/accounts; base-URL override selects
-  // China vs international platform — same override the chat path honors)
+  // StepFun account balance (GET /v1/accounts) uses the chat path's regional base URL override.
   "stepfun",
   "xiaomi-mimo",
   "vertex",
@@ -109,6 +116,8 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   // Qoder connections are PAT-based (authType "apikey"); the usage fetcher
   // exchanges the PAT for a job token and reads openapi.qoder.sh/user/status.
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "promptql", // PromptQL playground JWT → getCreditSummary USD credits
   "pql",
   // Adobe Firefly: web-cookie / JWT stored as apikey → credits/balance
@@ -148,8 +157,9 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   "llmgateway",
   // Lyceum API key (lk_…) → GET /api/v2/external/billing/credits balance
   "lyceum",
+  "groq",
+  "vercel-ai-gateway",
 ]);
-const DEFAULT_PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES = 70;
 const PROVIDER_LIMITS_AUTO_SYNC_SETTING_KEY = "provider_limits_auto_sync_last_run";
 const DEFAULT_PROVIDER_LIMITS_POST_USAGE_REFRESH_DELAY_MS = 5_000;
 const pendingPostUsageRefreshes = new Set<string>();
@@ -245,8 +255,16 @@ export function isSupportedUsageConnection(connection: ProviderConnectionLike | 
   if (connection.authType === "oauth") {
     return supportsProviderQuota(connection.provider, connection);
   }
+  if (connection.provider === "codex" && connection.authType === "access_token") {
+    return supportsProviderQuota(connection.provider, connection);
+  }
   if (connection.authType !== "apikey" && connection.authType !== "api_key") return false;
   if (PROVIDER_LIMITS_APIKEY_PROVIDERS.has(connection.provider)) return true;
+  // A custom node registers its own fetcher at startup, but its provider id is
+  // minted per connection and can never appear in a static list.
+  // A custom node gets its provider id per connection; the base URL is the only
+  // stable thing the sync can match on.
+  if (isSensenovaQuotaConnection(connection)) return true;
   return supportsProviderQuota(connection.provider, connection);
 }
 
@@ -669,6 +687,9 @@ export async function maybeClearRecoveredQuotaState(
     return connection;
   }
 
+  // The quota 429 that wrote this state also blocked the in-memory account gate.
+  if (cleared) releaseRecoveredAccountGate(connection);
+
   if (cleared && verifiedResetRecovery) {
     // Only quota-family locks belong to this reset. Preserve auth, capacity,
     // missing-model, and generic RPM locks for their own recovery path.
@@ -748,7 +769,7 @@ function markArgonIneligible(
 
   const stored = Array.isArray(psd.excludedModels)
     ? psd.excludedModels.filter((m): m is string => typeof m === "string")
-    : [];
+    : normalizeExcludedModelPatterns(psd.excludedModels);
   const kept = dropLegacyGemini4Exclusion(stored);
   const missing = !kept.includes(ARGON_EXCLUSION);
   if (missing || kept.length !== stored.length) {
@@ -781,11 +802,13 @@ function markArgonEligible(
   return changed;
 }
 
+/** psd.hasArgonOverride (see providerLimits/argonOverride.ts) replaces the detected value. */
 export function applyAntigravityArgonEligibilityToPsd(
   psd: Record<string, unknown>,
-  hasArgon: unknown
+  detectedHasArgon: unknown
 ): { nextPsd: Record<string, unknown>; changed: boolean } {
   const nextPsd: Record<string, unknown> = { ...psd };
+  const hasArgon = resolveArgonEligibility(psd, detectedHasArgon);
   if (typeof hasArgon !== "boolean") return { nextPsd, changed: false };
   const changed = hasArgon ? markArgonEligible(psd, nextPsd) : markArgonIneligible(psd, nextPsd);
   return { nextPsd, changed };
@@ -836,9 +859,8 @@ async function syncAntigravitySubscriptionIfNeeded(
   usage: JsonRecord
 ): Promise<ProviderConnectionLike> {
   if (connection.provider !== "antigravity" && connection.provider !== "agy") return connection;
-  if (!usage.subscriptionInfo && typeof usage.hasArgon !== "boolean") return connection;
-
   const psd = (connection.providerSpecificData || {}) as JsonRecord;
+  if (!usage.subscriptionInfo && !hasArgonDecision(psd, usage.hasArgon)) return connection;
   let nextPsd: JsonRecord = { ...psd };
   const subscriptionResult = usage.subscriptionInfo
     ? applyAntigravitySubscriptionInfoToPsd(connection, usage, psd, nextPsd)
@@ -846,12 +868,10 @@ async function syncAntigravitySubscriptionIfNeeded(
   let changed = subscriptionResult.changed;
   const nextProjectId = subscriptionResult.nextProjectId;
 
-  if (typeof usage.hasArgon === "boolean") {
-    const argonResult = applyAntigravityArgonEligibilityToPsd(nextPsd, usage.hasArgon);
-    if (argonResult.changed) {
-      nextPsd = argonResult.nextPsd;
-      changed = true;
-    }
+  const argonResult = applyAntigravityArgonEligibilityToPsd(nextPsd, usage.hasArgon);
+  if (argonResult.changed) {
+    nextPsd = argonResult.nextPsd;
+    changed = true;
   }
 
   if (!changed) return connection;
@@ -908,38 +928,11 @@ async function syncClaudeBootstrapIfNeeded(
   };
 }
 
-export function getProviderLimitsSyncIntervalMinutes(): number {
-  const raw = Number.parseInt(process.env.PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES ?? "", 10);
-  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES;
-}
-
-export function getProviderLimitsSyncIntervalMs(): number {
-  return getProviderLimitsSyncIntervalMinutes() * 60 * 1000;
-}
-
-/** Default gap (ms) inserted between two consecutive OAuth quota fetches. */
-const DEFAULT_PROVIDER_LIMITS_SYNC_SPACING_MS = 1500;
-
-/**
- * Spacing (ms) applied between consecutive provider-limits fetch batches in a
- * bulk sync, for BOTH the OAuth and local/API-key paths.
- *
- * OAuth providers (Codex/Claude/Kimi-coding/…) are fetched ONE AT A TIME with
- * this gap so a single host never bursts several simultaneous usage/refresh
- * requests to the same upstream — bursts read as automated traffic and
- * contribute to session termination / anomaly flags (and, for rotating-token
- * providers, to the Auth0 family-revocation race). Local/API-key connections
- * (e.g. Ollama) keep their fast in-chunk concurrent path, but the gap is now
- * also applied BETWEEN concurrency chunks so a local endpoint isn't hit by a
- * simultaneous refresh burst either (#6916). Tunable via
- * `PROVIDER_LIMITS_SYNC_SPACING_MS`; set to `"0"` to opt out on either path.
- */
-export function getProviderLimitsSyncSpacingMs(): number {
-  const rawEnv = process.env.PROVIDER_LIMITS_SYNC_SPACING_MS;
-  if (rawEnv === undefined || rawEnv === "") return DEFAULT_PROVIDER_LIMITS_SYNC_SPACING_MS;
-  const raw = Number(rawEnv);
-  return Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_PROVIDER_LIMITS_SYNC_SPACING_MS;
-}
+export {
+  getProviderLimitsSyncIntervalMinutes,
+  getProviderLimitsSyncIntervalMs,
+  getProviderLimitsSyncSpacingMs,
+} from "@/lib/usage/providerLimitsSync";
 
 export async function getLastProviderLimitsAutoSyncTime(): Promise<string | null> {
   try {
@@ -958,11 +951,10 @@ async function setLastProviderLimitsAutoSyncTime(timestamp: string): Promise<voi
 export function getCachedProviderLimitsMap(): Record<string, ProviderLimitsCacheEntry> {
   return getAllProviderLimitsCache();
 }
-
 export async function getSanitizedCachedProviderLimitsMap(): Promise<
   Record<string, ProviderLimitsCacheEntry>
 > {
-  const caches = getAllProviderLimitsCache();
+  const caches = getProviderLimitsDisplayMap();
   // Sanitization only rewrites Antigravity/agy quota keys; every other provider's cache
   // entry is returned untouched (see sanitizeProviderLimitsCacheForConnection). The
   // dashboard polls this on an auto-refresh interval, so avoid the unconditional

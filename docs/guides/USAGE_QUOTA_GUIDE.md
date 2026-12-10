@@ -1,7 +1,7 @@
 ---
 title: "Usage, Quota & Spend Tracking"
 version: 3.8.40
-lastUpdated: 2026-06-28
+lastUpdated: 2026-12-09
 ---
 
 # Usage, Quota & Spend Tracking
@@ -248,6 +248,31 @@ Snapshots are taken **on every request** that uses > 0 cost, and used to:
 - Render the quota progress bar in the dashboard
 - Show 30-day quota trend charts
 - Trigger alerts when usage approaches the limit
+
+---
+
+## SenseNova Token Plan quota
+
+The SenseNova Token Plan balance is only exposed by the SenseNova console, which rejects the inference API key. To read it, OmniRoute needs a refresh token from the console login (`signin.sensecore.cn`) stored on the connection. Without one, no quota is shown for the connection.
+
+**Which connections:** the built-in `sensenova` provider, and OpenAI- or Anthropic-compatible custom connections whose `providerSpecificData.baseUrl` host is `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Storing the token:** there is no dashboard field for it. Write it through the provider connection API, which requires management auth ([MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md)) and merges `providerSpecificData` with the keys already stored:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` and `sensenovaAccessToken` are listed in `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), so they are encrypted at rest and stripped from provider API responses.
+
+**What happens next** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- The quota reader exchanges the refresh token at `https://signin.sensecore.cn/oauth2/token` for a console access token (about 3 hours, or the `expires_in` the console returns) and writes the rotated `sensenovaRefreshToken`, `sensenovaAccessToken` and `sensenovaAccessTokenExpiresAt` back to the connection.
+- The console rotates the refresh token on every exchange and invalidates the previous one, so do not store the same token on two connections or two OmniRoute instances.
+- The balance comes from `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; the account's default pool is reported as two windows, `5h` and `7d`.
 
 ---
 

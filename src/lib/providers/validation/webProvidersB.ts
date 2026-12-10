@@ -12,6 +12,7 @@ import {
 } from "./transport";
 import { SafeOutboundFetchError } from "@/shared/network/safeOutboundFetch";
 import { normalizeSessionCookieHeader } from "@/lib/providers/webCookieAuth";
+import { parseInnerAiCredential } from "@omniroute/open-sse/utils/innerAiCredential.ts";
 import { parseM365PastedCredential } from "@omniroute/open-sse/utils/m365Credentials.ts";
 import {
   currentM365AccessToken,
@@ -721,50 +722,8 @@ export async function validateInnerAiProvider({ apiKey }: any) {
       };
     }
 
-    let trimmed = raw;
-    if (trimmed.toLowerCase().startsWith("cookie:")) {
-      trimmed = trimmed.slice(7).trim();
-    }
-
-    let token = trimmed;
-    let _credEmail = "";
-
-    if (trimmed.includes(";") && trimmed.includes("=")) {
-      const cookieParts = trimmed.split(";").map((p) => p.trim());
-      for (const part of cookieParts) {
-        const eq = part.indexOf("=");
-        if (eq > 0) {
-          const k = part.slice(0, eq).trim().toLowerCase();
-          const v = part
-            .slice(eq + 1)
-            .trim()
-            .replace(/^['"]|['"]$/g, "");
-          if (k === "token" || k === "user-token" || k === "user_token" || v.startsWith("eyJ")) {
-            token = v;
-          } else if (k === "email" || k === "user-email" || k === "user_email" || v.includes("@")) {
-            _credEmail = v;
-          }
-        }
-      }
-    } else {
-      if (trimmed.toLowerCase().startsWith("token=")) {
-        trimmed = trimmed.slice(6).trim();
-      }
-      const lastSpace = trimmed.lastIndexOf(" ");
-      if (lastSpace > 0) {
-        let possibleEmail = trimmed.slice(lastSpace + 1).trim();
-        if (possibleEmail.toLowerCase().startsWith("email=")) {
-          possibleEmail = possibleEmail.slice(6).trim();
-        }
-        if (possibleEmail.includes("@")) {
-          token = trimmed.slice(0, lastSpace).trim();
-          _credEmail = possibleEmail;
-        }
-      }
-    }
-
-    if (token.endsWith(";")) token = token.slice(0, -1).trim();
-    if (token.toLowerCase().startsWith("bearer ")) token = token.slice(7).trim();
+    const { token: parsedToken } = parseInnerAiCredential(raw);
+    const token = parsedToken.trim();
 
     // Validate JWT structure (3 parts separated by dots)
     const parts = token.split(".");

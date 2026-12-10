@@ -1,1 +1,0 @@
-- **fix(dashboard):** Skip service worker registration where `/sw.js` is unavailable, such as on the quota panel port, to avoid the browser's registration 404 error.
