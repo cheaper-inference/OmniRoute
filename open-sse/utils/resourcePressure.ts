@@ -1,10 +1,12 @@
 import { markLocalProcessPressureResponse } from "./localPressureResponse.ts";
 import { checkHeapPressureGuard, HEAP_PRESSURE_THRESHOLD_MB } from "./heapPressure.ts";
 import { buildErrorBody } from "./error.ts";
+import { BACKGROUND_SHED_REASON, type RequestPriorityClass } from "./requestPriority.ts";
 import {
   createResourcePressureTracker,
   readResourcePressureThresholdsFromEnv,
   type PressureReason,
+  type PressureSeverity,
   type ResourcePressureState,
   type ResourcePressureThresholds,
   type ResourceSignals,
@@ -138,7 +140,7 @@ function logCriticalTransitionDiagnostics(
 }
 
 export type ResourcePressureRuntime = {
-  check: () => ResourcePressureGuardResult | null;
+  check: (priority?: RequestPriorityClass) => ResourcePressureGuardResult | null;
   getObservation: () => ResourcePressureObservation;
   whenRefreshSettled: () => Promise<void>;
   dispose: () => void;
@@ -176,7 +178,7 @@ function formatPressureDetail(detail: Record<string, number | string | null | un
     .join(" ");
 }
 
-/** Builds buildCriticalGuard's detail object for the cached-critical-state
+/** Builds the guard's detail object for the cached pressure state
  * reuse path in check() -- pulled out of check() itself so that function's
  * own cyclomatic complexity stays under the ratchet, not because this needs
  * to be reused anywhere else. */
@@ -197,16 +199,18 @@ function describeCachedPressure(params: {
 }
 
 /**
- * Logs critical local pressure and returns a branded 503 guard result with a retry hint
+ * Logs local pressure and returns a branded 503 guard result with a retry hint
  * for the supplied pressure reason and optional diagnostic details.
  */
-function buildCriticalGuard(
+function buildPressureGuard(
   reason: PressureReason,
-  detail: Record<string, number | string | null | undefined> = {}
+  detail: Record<string, number | string | null | undefined>,
+  priority: RequestPriorityClass,
+  severity: PressureSeverity = "critical"
 ): ResourcePressureGuardResult {
   const detailText = formatPressureDetail(detail);
   console.warn(
-    `[resourcePressure] critical pressure guard tripped (reason=${reason}${detailText ? " " + detailText : ""}); returning 503`
+    `[resourcePressure] ${severity} pressure guard tripped (reason=${reason}${detailText ? " " + detailText : ""}); returning 503`
   );
   return {
     success: false,
@@ -218,6 +222,7 @@ function buildCriticalGuard(
           buildErrorBody(503, PRESSURE_MESSAGE, undefined, {
             type: "server_error",
             code: "resource_pressure",
+            reason: priority === "background" ? BACKGROUND_SHED_REASON : undefined,
           })
         ),
         {
@@ -231,26 +236,37 @@ function buildCriticalGuard(
 
 function immediateHeapGuard(
   heapUsedMb: number,
-  thresholdMb: number | null
+  thresholdMb: number | null,
+  priority: RequestPriorityClass
 ): ResourcePressureGuardResult | null {
   if (thresholdMb == null) return null;
   const guard = checkHeapPressureGuard(heapUsedMb, thresholdMb);
   if (!guard) return null;
-  return buildCriticalGuard("v8_heap_absolute", {
-    heapUsedMb: Math.round(heapUsedMb),
-    thresholdMb: Math.round(thresholdMb),
-  });
+  return buildPressureGuard(
+    "v8_heap_absolute",
+    { heapUsedMb: Math.round(heapUsedMb), thresholdMb: Math.round(thresholdMb) },
+    priority
+  );
 }
 
 function immediateRssGuard(
   rssUsedMb: number,
-  thresholdMb: number | null
+  thresholdMb: number | null,
+  priority: RequestPriorityClass
 ): ResourcePressureGuardResult | null {
   if (thresholdMb == null || rssUsedMb <= thresholdMb) return null;
-  return buildCriticalGuard("rss_absolute", {
-    rssMb: Math.round(rssUsedMb),
-    thresholdMb: Math.round(thresholdMb),
-  });
+  return buildPressureGuard(
+    "rss_absolute",
+    { rssMb: Math.round(rssUsedMb), thresholdMb: Math.round(thresholdMb) },
+    priority
+  );
+}
+
+export function shouldShedForResourcePressure(
+  severity: PressureSeverity,
+  priority: RequestPriorityClass
+): boolean {
+  return severity === "critical" || (severity === "high" && priority === "background");
 }
 
 function createRuntimeTracker(thresholds?: Partial<ResourcePressureThresholds>) {
@@ -422,21 +438,21 @@ export function createResourcePressureRuntime(
   }
 
   return {
-    check() {
+    check(priority = "interactive") {
       let heapUsedMb = 0;
       try {
         heapUsedMb = immediateHeapUsedMb();
       } catch {
         heapUsedMb = 0;
       }
-      const immediateHeap = immediateHeapGuard(heapUsedMb, heapThresholdMb);
+      const immediateHeap = immediateHeapGuard(heapUsedMb, heapThresholdMb, priority);
       let rssUsedMb = 0;
       try {
         rssUsedMb = immediateRssUsedMb();
       } catch {
         rssUsedMb = 0;
       }
-      const immediateRss = immediateRssGuard(rssUsedMb, rssThresholdMb);
+      const immediateRss = immediateRssGuard(rssUsedMb, rssThresholdMb, priority);
       const immediate = immediateHeap ?? immediateRss;
       const immediateReason: PressureReason = immediateHeap ? "v8_heap_absolute" : "rss_absolute";
       const now = nowMs();
@@ -454,16 +470,18 @@ export function createResourcePressureRuntime(
         return immediate;
       }
       const cacheAge = lastSignals ? Math.max(0, now - lastRefreshAtMs) : Number.POSITIVE_INFINITY;
-      if (cacheAge > maxStaleMs || state.severity !== "critical") {
+      if (cacheAge > maxStaleMs || !shouldShedForResourcePressure(state.severity, priority)) {
         return null;
       }
-      return buildCriticalGuard(
+      return buildPressureGuard(
         state.reason,
         describeCachedPressure({
           signals: lastSignals,
           recoveryStreak: state.recoveryStreak,
           cacheAgeMs: cacheAge,
-        })
+        }),
+        priority,
+        state.severity
       );
     },
     getObservation: () => ({ signals: lastSignals, state }),
@@ -492,10 +510,12 @@ export function createResourcePressureRuntime(
 // runtime process-wide. Same idiom as proxyRefusalMemory.ts (duplicate-copy
 // alarm) and providerRequestLogging.ts (shared capture state).
 const RESOURCE_PRESSURE_RUNTIME_KEY = Symbol.for("omniroute.resourcePressure.runtime");
+const BACKGROUND_SHED_COUNT_KEY = Symbol.for("omniroute.resourcePressure.backgroundShedCount");
 // Symbol-keyed globalThis indexing needs the cast — the globalThis type has no
 // symbol index signature (mirror of proxyRefusalMemory.ts's holder cast).
 const runtimesHolder = globalThis as unknown as {
   [RESOURCE_PRESSURE_RUNTIME_KEY]?: ResourcePressureRuntime;
+  [BACKGROUND_SHED_COUNT_KEY]?: number;
 };
 
 function bindDefaultRuntime(): ResourcePressureRuntime {
@@ -516,8 +536,19 @@ function activeRuntime(): ResourcePressureRuntime {
   return runtimesHolder[RESOURCE_PRESSURE_RUNTIME_KEY] ?? defaultRuntime;
 }
 
-export function checkResourcePressureGuard(): ResourcePressureGuardResult | null {
-  return activeRuntime().check();
+export function checkResourcePressureGuard(
+  priority?: RequestPriorityClass
+): ResourcePressureGuardResult | null {
+  return activeRuntime().check(priority);
+}
+
+export function getBackgroundPressureShedCount(): number {
+  return runtimesHolder[BACKGROUND_SHED_COUNT_KEY] ?? 0;
+}
+
+// Count actual rejections at the admission gates, excluding readiness and queue-sizing probes.
+export function recordBackgroundPressureShed(): void {
+  runtimesHolder[BACKGROUND_SHED_COUNT_KEY] = getBackgroundPressureShedCount() + 1;
 }
 
 export function getResourcePressureObservation(): ResourcePressureObservation {

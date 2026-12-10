@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type { RequestPriorityClass } from "../../open-sse/utils/requestPriority.ts";
 import { ownListenerSelfHopToken, SELF_HOP_HEADER } from "../../open-sse/utils/selfHop.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-pressure-breaker-"));
@@ -150,6 +151,7 @@ test("executeChatWithBreaker sheds before breaker work except for a valid self-h
       bypassCircuitBreaker?: boolean;
       trafficType?: "production" | "shadow";
       request?: Request;
+      requestPriority?: RequestPriorityClass;
     } = {}
   ) => executeChatWithBreaker({ ...baseExecution, ...overrides });
 
@@ -187,6 +189,50 @@ test("executeChatWithBreaker sheds before breaker work except for a valid self-h
       : execution.result.response;
   assert.equal(response.status, 400);
   assert.equal(fetch.mock.callCount(), 1);
+
+  const high = reloadResourcePressureRuntime({
+    heapThresholdMb: null,
+    rssThresholdMb: null,
+    nowMs: () => 0,
+    thresholds: { sustainedSamplesHigh: 1 },
+    sample: async () => ({
+      observedAtMs: 0,
+      v8: { heapUsedBytes: 880 * MiB, heapLimitBytes: 1000 * MiB },
+      process: {
+        rssBytes: 200 * MiB,
+        externalBytes: 0,
+        arrayBuffersBytes: 0,
+        availableBytes: null,
+        constrainedBytes: null,
+      },
+      cgroup: {
+        currentBytes: null,
+        maxBytes: null,
+        highBytes: null,
+        fileBytes: null,
+        events: null,
+      },
+      psi: null,
+    }),
+  });
+  high.check();
+  await high.whenRefreshSettled();
+  assert.equal(high.getObservation().state.severity, "high");
+
+  for (const priority of [{ trafficType: "shadow" }, { requestPriority: "background" }] as const) {
+    const shadow = await run({ ...priority, request: ordinaryRequest });
+    assert.ok("localResourcePressureResult" in shadow, "high pressure must shed shadow traffic");
+    const rejection = shadow.localResourcePressureResult.response;
+    assert.equal(rejection.status, 503);
+    assert.equal(rejection.headers.get("retry-after"), "5");
+    assert.equal((await rejection.json()).error.reason, "background_shed");
+  }
+  assert.equal(fetch.mock.callCount(), 1);
+
+  const shadowSelfHop = await run({ trafficType: "shadow", request: selfHopRequest });
+  assert.ok("result" in shadowSelfHop);
+  assert.equal(shadowSelfHop.result.response.status, 400);
+  assert.equal(fetch.mock.callCount(), 2);
 });
 
 test("direct handleChatCore default still applies resource pressure guard", async () => {

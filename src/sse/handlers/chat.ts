@@ -44,6 +44,7 @@ import { stripContextWindowSuffix } from "@omniroute/open-sse/services/model.ts"
 import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveBareModelToConnectionDefault } from "@omniroute/open-sse/services/model.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
+import { resolveRequestPriorityClass } from "@omniroute/open-sse/utils/requestPriority.ts";
 import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop.ts";
 import { isInternalAdmissionBypass } from "@/shared/middleware/chatAdmissionIdentity.ts";
 import { ASSESSMENT_PROBE_MARK, refuseUnisolatedChatProbe } from "@/lib/providers/chatProbePolicy";
@@ -859,7 +860,7 @@ async function handleAdmittedChat(
   const internalSelfHop = isInternalAdmissionBypass(request);
   const admissionRejection = await admissionContext.acquire(
     apiKeyInfo?.id,
-    { signal, internalSelfHop },
+    { signal, internalSelfHop, requestPriority: resolveRequestPriorityClass(request) },
     body
   );
   if (admissionRejection) {
@@ -1860,7 +1861,11 @@ async function handleSingleModelChat(
       : undefined;
 
   // 2. Local pressure precedes availability/breaker gates and account selection.
-  const pressureGuard = checkResourcePressureBeforeProviderWork(request);
+  // Preserve the target's priority when dispatch rechecks pressure after account selection.
+  const requestPriority = resolveRequestPriorityClass(request, {
+    trafficType: runtimeOptions.trafficType,
+  });
+  const pressureGuard = checkResourcePressureBeforeProviderWork(request, requestPriority);
   if (pressureGuard) return pressureGuard.response;
   const providerProfile = await getRuntimeProviderProfile(provider);
   const gate = await checkPipelineGates(provider, model, {
@@ -2452,6 +2457,7 @@ async function handleSingleModelChat(
             log,
             clientRawRequest,
             request,
+            requestPriority,
             credentials,
             apiKeyInfo,
             userAgent,

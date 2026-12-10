@@ -13,6 +13,7 @@ import {
   type AdaptiveAdmissionRuntime,
 } from "@omniroute/open-sse/services/admission/runtime.ts";
 import type { PerTargetAdmissionHook } from "@omniroute/open-sse/services/admission/types.ts";
+import type { RequestPriorityClass } from "@omniroute/open-sse/utils/requestPriority.ts";
 import { capClientRetryAfter } from "@/shared/middleware/clientRetryAfterCap";
 
 /** Single fairness bucket for unauthenticated / keyless traffic. Opaque; never a raw key. */
@@ -25,7 +26,11 @@ export type ChatAdmissionContext = {
    */
   acquire(
     apiKeyId: string | null | undefined,
-    request: { signal?: AbortSignal | null; internalSelfHop?: boolean },
+    request: {
+      signal?: AbortSignal | null;
+      internalSelfHop?: boolean;
+      requestPriority?: RequestPriorityClass;
+    },
     body: unknown
   ): Promise<Response | null>;
   /**
@@ -268,6 +273,7 @@ export function createChatAdmissionContext(
         signal: request?.signal ?? undefined,
         streaming,
         internalSelfHop: request?.internalSelfHop === true,
+        requestPriority: request?.requestPriority,
       });
 
       if (result.status === "rejected") {
