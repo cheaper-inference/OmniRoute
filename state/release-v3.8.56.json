@@ -3,56 +3,34 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b149",
+    "batchId": "b153",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b149-e7ce92ea8b53",
-    "candidateSha": "e7ce92ea8b53a316b8249c9811075757b22ef6ed",
-    "baseSha": "7348f0fa27ef74679d4d7e1dc96e1a9c3b5d41a0",
-    "treeSha": "badac7508188121e4e2bb24b53daf173b9f1dd62",
+    "candidateRef": "omni-queue/release-v3.8.56/b153-746649e1dd0a",
+    "candidateSha": "746649e1dd0a180b03c47bbfdd2500e7dd495747",
+    "baseSha": "e7ce92ea8b53a316b8249c9811075757b22ef6ed",
+    "treeSha": "7bc9cd7ce99019d8f106bcc0d5a53a2d0db44d09",
     "prs": [
       {
-        "n": 22543,
-        "head": "e782b2af085aa6d4bb750b4fd697da2b1533c32d",
-        "title": "fix(sse): keep a marked lone text part for custom OpenAI-compatible providers",
+        "n": 22640,
+        "head": "60a78a9b3326d30e22c721717c1660a77dd4704c",
+        "title": "chore(quality): renew the tar and glob dev-only audit exceptions to 2027-04-01",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T22:11:28Z"
-      },
-      {
-        "n": 22544,
-        "head": "e2b646311f5ccfd2110ab4ae52b8e8d41328e795",
-        "title": "fix(sse): forward client anthropic-beta on the Cheaper Inference Messages lane",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T22:11:34Z"
-      },
-      {
-        "n": 22635,
-        "head": "bcdb5b9dafe455d495af0c84c731a03e52e897ff",
-        "title": "fix(sse): honor the self-hop bypass at the inner resource-pressure gate",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T22:11:41Z"
-      },
-      {
-        "n": 22636,
-        "head": "24f4a8cb96f86860653e046d83cd9579c7b7a4ec",
-        "title": "feat(resilience): let operators tune the resource-pressure thresholds by env",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T22:11:47Z"
-      },
-      {
-        "n": 22637,
-        "head": "1e7041dea52d05110f6496dde7df998a0737f13a",
-        "title": "fix(sse): warn when client cache_control markers are stripped for a provider",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-10T22:11:52Z"
+        "labeledAt": "2026-12-10T22:33:04Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-10T22:12:33.463Z",
+    "stage": "testing",
+    "startedAt": "2026-12-10T22:34:50.471Z",
     "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "e7ce92ea8b53a316b8249c9811075757b22ef6ed",
+      "ref": "omni-queue/release-v3.8.56/b149-e7ce92ea8b53",
+      "status": "green",
+      "startedAt": "2026-12-10T22:12:33.463Z",
+      "signatures": []
+    },
     {
       "baseSha": "7348f0fa27ef74679d4d7e1dc96e1a9c3b5d41a0",
       "ref": "omni-queue/release-v3.8.56/b142-7348f0fa27ef",
@@ -115,59 +93,21 @@
       "status": "green",
       "startedAt": "2026-12-10T00:33:39.238Z",
       "signatures": []
-    },
-    {
-      "baseSha": "223f0f50384c08b62274271e84737772d3d4e846",
-      "ref": "omni-queue/release-v3.8.56/b133-223f0f50384c",
-      "status": "green",
-      "startedAt": "2026-12-09T22:38:27.075Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 152,
-    "ciRuns": 144,
-    "landedPrs": 264,
-    "landedBatches": 134,
+    "batchSeq": 154,
+    "ciRuns": 145,
+    "landedPrs": 269,
+    "landedBatches": 135,
     "redBatches": 14,
     "bisections": 2,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T06:29:05.205Z",
-      "type": "checks-green",
-      "batchId": "b94",
-      "prs": [
-        21986
-      ],
-      "sha": "08c42fcc607d18c895954dfdcc88bd68aab60d3c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48002546463"
-    },
-    {
-      "at": "2026-12-08T06:29:21.748Z",
-      "type": "land-blessed",
-      "batchId": "b94",
-      "prs": [
-        21986
-      ],
-      "sha": "08c42fcc607d18c895954dfdcc88bd68aab60d3c",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48002546463"
-    },
-    {
-      "at": "2026-12-08T06:29:26.107Z",
-      "type": "landed",
-      "batchId": "b94",
-      "prs": [
-        21986
-      ],
-      "sha": "08c42fcc607d18c895954dfdcc88bd68aab60d3c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48002546463"
-    },
     {
       "at": "2026-12-08T06:36:56.800Z",
       "type": "checks-green",
@@ -3017,13 +2957,53 @@
       ],
       "sha": "e7ce92ea8b53a316b8249c9811075757b22ef6ed",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48663518352"
+    },
+    {
+      "at": "2026-12-10T22:34:12.329Z",
+      "type": "land-blessed",
+      "batchId": "b149",
+      "prs": [
+        22543,
+        22544,
+        22635,
+        22636,
+        22637
+      ],
+      "sha": "e7ce92ea8b53a316b8249c9811075757b22ef6ed",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48663518352"
+    },
+    {
+      "at": "2026-12-10T22:34:17.381Z",
+      "type": "landed",
+      "batchId": "b149",
+      "prs": [
+        22543,
+        22544,
+        22635,
+        22636,
+        22637
+      ],
+      "sha": "e7ce92ea8b53a316b8249c9811075757b22ef6ed",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48663518352"
+    },
+    {
+      "at": "2026-12-10T22:34:54.515Z",
+      "type": "batch-started",
+      "batchId": "b153",
+      "prs": [
+        22640
+      ],
+      "sha": "746649e1dd0a180b03c47bbfdd2500e7dd495747",
+      "detail": "1 PR(s) on e7ce92ea8b53; window 9; excluded #22625 head-moved",
+      "labeledAt": {
+        "22640": "2026-12-10T22:33:04Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48663518352"
     }
   ],
-  "updatedAt": "2026-12-10T22:34:09.752Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-10T22:30:55.318Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-10T22:34:09.752Z"
-  }
+  "updatedAt": "2026-12-10T22:34:56.195Z",
+  "batchWindow": 9
 }
