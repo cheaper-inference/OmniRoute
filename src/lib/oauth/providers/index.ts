@@ -40,6 +40,7 @@ import { zedHosted } from "./zed-hosted";
 import { museCode } from "./muse-code";
 import { minimaxCode } from "./minimax-code";
 import { copilotM365 } from "./copilot-m365-web";
+import { googleAiUltra } from "./googleAiUltra";
 
 export const PROVIDERS = {
   claude,
@@ -90,6 +91,9 @@ export const PROVIDERS = {
   // read), so the provider itself still stores no credential.
   "minimax-code": minimaxCode,
   "copilot-m365-web": copilotM365,
+  // Google AI Ultra via the Hermes desktop client (PKCE + DPoP, inference on
+  // generativelanguage). Distinct from `gemini`, whose key signs AI Studio.
+  "google-ai-ultra": googleAiUltra,
 };
 
 export default PROVIDERS;

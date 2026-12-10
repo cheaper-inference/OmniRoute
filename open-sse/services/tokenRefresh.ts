@@ -55,6 +55,7 @@ import { refreshMuseCodeToken } from "./tokenRefresh/providers/museCode.ts";
 import { refreshGitLabDuoToken } from "./tokenRefresh/providers/gitlabDuo.ts";
 import { refreshClaudeOAuthToken } from "./tokenRefresh/providers/claudeOAuth.ts";
 import { refreshGoogleToken } from "./tokenRefresh/providers/google.ts";
+import { refreshGoogleAiUltraToken } from "./googleAiUltraAuth.ts";
 import { selectGoogleRefreshClient } from "./tokenRefresh/googleClientBinding.ts";
 import {
   ensureAntigravityProjectAssigned,
@@ -377,6 +378,16 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
       };
     }
 
+    case "google-ai-ultra": {
+      // Hermes' Google AI Ultra sign-in: Bearer inference, DPoP on the token
+      // endpoint, refresh tokens rotated per call. Google overrides the
+      // client pair from the Portal, so the request comes from the shared
+      // module rather than the generic form post above.
+      return refreshGoogleAiUltraToken(credentials, log, (input, init) =>
+        runCommittedWithProxyContext(proxyConfig, () => fetch(input, init))
+      );
+    }
+
     case "gemini":
     case "antigravity":
     case "agy": {
@@ -537,6 +548,7 @@ export function supportsTokenRefresh(provider) {
     "chatgpt",
     "copilot-m365-web",
     "gemini",
+    "google-ai-ultra",
     "antigravity",
     "agy",
     "claude",

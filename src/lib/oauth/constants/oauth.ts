@@ -355,6 +355,27 @@ export const AGY_CONFIG = {
   fetchAvailableModelsEndpoint: ANTIGRAVITY_CONFIG.fetchAvailableModelsEndpoint,
 };
 
+// Google AI Ultra (Hermes desktop client). The client id is Hermes' pinned
+// default; the matching secret is fetched from the Nous Portal desktop-config
+// route at exchange/refresh time (`googleAiUltraAuth.ts`), so it is empty here.
+// Scopes mirror Hermes' sign-in, including the per-user quota scope its client
+// is consented for.
+export const GOOGLE_AI_ULTRA_CONFIG = {
+  clientId:
+    process.env.GOOGLE_AI_ULTRA_CLIENT_ID ||
+    "362107531596-6im69aj88ts1deig50d8gqr3b5k3664j.apps.googleusercontent.com",
+  clientSecret: process.env.GOOGLE_AI_ULTRA_CLIENT_SECRET || "",
+  authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
+  tokenUrl: "https://oauth2.googleapis.com/token",
+  desktopConfigUrl: "https://portal.nousresearch.com/api/oauth/gemini-auth/desktop-config",
+  scopes: [
+    "openid",
+    "email",
+    "profile",
+    "https://www.googleapis.com/auth/generative-language.peruserquota",
+  ],
+};
+
 // OpenAI OAuth Configuration (Authorization Code Flow with PKCE)
 // Re-uses CODEX_CONFIG.clientId to avoid duplication — same provider, different originator.
 // IMPORTANT: same Auth0 backend as Codex → same multi-account session-takeover
