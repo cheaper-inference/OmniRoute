@@ -12,6 +12,7 @@
  *   cloudflare-ai/clef[-flash]   → Workers AI /ai/run/@cf/cloudflare/<model>
  *   ollama-local/<model>         → the ollama-local connection's /v1/systemone
  *   subq/subq-snap-preview       → api.subq.ai /v1/systemone
+ *   liquid/d1.2                  → native api.liquid.ai decisions (model d1.2)
  *
  * The route can also resolve a registered custom System One node.
  */
@@ -56,11 +57,22 @@ const OLLAMA_LOCAL_SYSTEMONE_PREFIX = "ollama-local/";
 /** Plain Ollama model tags (`qwen3:8b`, `library/llama3.2:latest`); no whitespace or control chars. */
 const OLLAMA_LOCAL_MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/;
 
+/**
+ * Liquid AI's native decisions API (d1, d1.2, d1.2-ultra), on the same System One wire
+ * as TypeSafe. The key comes from the `liquid` connection; the model id only travels
+ * in the JSON body.
+ */
+export const LIQUID_SYSTEMONE_PROVIDER_ID = "liquid";
+export const LIQUID_SYSTEMONE_URL = "https://api.liquid.ai/decisions/v1/systemone";
+const LIQUID_SYSTEMONE_PREFIX = "liquid/";
+const LIQUID_MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$/;
+
 const BUILTIN_SYSTEM_ONE_PREFIXES = new Set([
   TYPESAFE_SYSTEMONE_PROVIDER_ID,
   OPENROUTER_DECISIONS_PROVIDER_ID,
   OLLAMA_LOCAL_SYSTEMONE_PROVIDER_ID,
   SUBQ_SYSTEMONE_PROVIDER_ID,
+  LIQUID_SYSTEMONE_PROVIDER_ID,
   ...CLOUDFLARE_SYSTEMONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
 ]);
 
@@ -70,7 +82,7 @@ export function isSystemOneBuiltinPrefix(prefix: string): boolean {
 }
 
 export type SystemOneBackend =
-  "typesafe" | "openrouter" | "cloudflare" | "ollama-local" | "subq" | "custom";
+  "typesafe" | "openrouter" | "cloudflare" | "ollama-local" | "subq" | "liquid" | "custom";
 
 export interface SystemOneTarget {
   backend: SystemOneBackend;
@@ -110,6 +122,18 @@ function resolveOllamaLocalTarget(model: string): SystemOneTarget | null | undef
     provider: OLLAMA_LOCAL_SYSTEMONE_PROVIDER_ID,
     upstreamModel: id,
     upstreamUrl: "",
+  };
+}
+
+function resolveLiquidTarget(model: string): SystemOneTarget | null | undefined {
+  if (!model.startsWith(LIQUID_SYSTEMONE_PREFIX)) return undefined;
+  const id = model.slice(LIQUID_SYSTEMONE_PREFIX.length);
+  if (!LIQUID_MODEL_ID.test(id) || id.includes("..")) return null;
+  return {
+    backend: "liquid",
+    provider: LIQUID_SYSTEMONE_PROVIDER_ID,
+    upstreamModel: id,
+    upstreamUrl: LIQUID_SYSTEMONE_URL,
   };
 }
 
@@ -161,6 +185,8 @@ export function resolveSystemOneTarget(model: string | undefined): SystemOneTarg
       upstreamUrl: SUBQ_SYSTEMONE_URL,
     };
   }
+  const liquid = resolveLiquidTarget(trimmed);
+  if (liquid !== undefined) return liquid;
   if (/^jev[-/]/i.test(trimmed)) {
     return {
       backend: "typesafe",
