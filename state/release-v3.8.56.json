@@ -2,53 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b277",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b277-6dcd3beb4d73",
-    "candidateSha": "6dcd3beb4d73ac8373acd7434431c5175e2aa415",
-    "baseSha": "a95cbc980669f0d40a782edb2e4fbe9bd72cd2f1",
-    "treeSha": "eda75ff7db3bb83172b43dc26d2ec552ecf917ef",
-    "prs": [
-      {
-        "n": 22683,
-        "head": "d8581d4dd8c5dff0b33d0679c0291458c737fa6a",
-        "title": "fix(executors): reject providers that have no upstream URL instead of falling back to the OpenAI config",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T20:06:34Z"
-      },
-      {
-        "n": 22685,
-        "head": "5aeee12725c724fe68b15cf831013155d13e113f",
-        "title": "perf(server): load route modules on first request instead of preloading all entries at start",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T20:06:38Z"
-      },
-      {
-        "n": 22679,
-        "head": "1ff2532f0ddfb76bf02276c0a45e743a98160a37",
-        "title": "feat(providers): add chat support for PiAPI, GoAPI and LaoZhang",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T20:06:42Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-11T20:07:28.953Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "d84501477732413746a76c1af7f79a868723e9fd",
-    "chainPrs": [
-      {
-        "n": 22686,
-        "head": "422a40af1901b9753ffb7c0078536fdc35312eb8",
-        "title": "test(search): build the no-summary locale instead of relying on pt-BR lacking it",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T19:46:00Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "6dcd3beb4d73ac8373acd7434431c5175e2aa415",
+      "ref": "omni-queue/release-v3.8.56/b277-6dcd3beb4d73",
+      "status": "green",
+      "startedAt": "2026-12-11T20:07:28.953Z",
+      "signatures": []
+    },
     {
       "baseSha": "a95cbc980669f0d40a782edb2e4fbe9bd72cd2f1",
       "ref": "omni-queue/release-v3.8.56/b274-a95cbc980669",
@@ -111,60 +73,21 @@
       "status": "green",
       "startedAt": "2026-12-11T11:02:07.845Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3cccdc46f355cf16c697aed74275b373dd8504f2",
-      "ref": "omni-queue/release-v3.8.56/b185-3cccdc46f355",
-      "status": "green",
-      "startedAt": "2026-12-11T04:02:22.582Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 279,
+    "batchSeq": 280,
     "ciRuns": 163,
-    "landedPrs": 304,
-    "landedBatches": 149,
+    "landedPrs": 307,
+    "landedBatches": 150,
     "redBatches": 16,
     "bisections": 3,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T04:46:29.181Z",
-      "type": "batch-started",
-      "batchId": "b113",
-      "prs": [
-        22521,
-        22150,
-        22167
-      ],
-      "sha": "f9a265394c73aa440268966b12605b76b7587284",
-      "detail": "3 PR(s) on b9fcb8958fce; window 9",
-      "labeledAt": {
-        "22150": "2026-12-09T04:45:45Z",
-        "22167": "2026-12-09T04:45:51Z",
-        "22521": "2026-12-09T04:38:33Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48230918963"
-    },
-    {
-      "at": "2026-12-09T05:08:48.419Z",
-      "type": "checks-green",
-      "batchId": "b113",
-      "prs": [
-        22521,
-        22150,
-        22167
-      ],
-      "sha": "f9a265394c73aa440268966b12605b76b7587284",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48233706503"
-    },
     {
       "at": "2026-12-09T05:09:07.940Z",
       "type": "land-blessed",
@@ -3018,9 +2941,34 @@
       ],
       "sha": "6dcd3beb4d73ac8373acd7434431c5175e2aa415",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48869116219"
+    },
+    {
+      "at": "2026-12-11T20:28:52.206Z",
+      "type": "land-blessed",
+      "batchId": "b277",
+      "prs": [
+        22683,
+        22685,
+        22679
+      ],
+      "sha": "6dcd3beb4d73ac8373acd7434431c5175e2aa415",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48869116219"
+    },
+    {
+      "at": "2026-12-11T20:28:55.158Z",
+      "type": "landed",
+      "batchId": "b277",
+      "prs": [
+        22683,
+        22685,
+        22679
+      ],
+      "sha": "6dcd3beb4d73ac8373acd7434431c5175e2aa415",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48869116219"
     }
   ],
-  "updatedAt": "2026-12-11T20:28:49.956Z",
+  "updatedAt": "2026-12-11T20:29:25.124Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3030,10 +2978,5 @@
     "culpritNamed": 1,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-11T20:19:52.136Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-11T20:28:49.956Z"
   }
 }
