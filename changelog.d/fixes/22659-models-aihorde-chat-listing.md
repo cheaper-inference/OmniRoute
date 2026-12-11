@@ -1,1 +1,1 @@
-- **fix(models):** List AI Horde chat fallback models alongside image models when no provider connection is saved.
+- **fix(models):** List AI Horde chat fallback models alongside image models when no provider connection is saved ([#22659](https://github.com/cheaper-inference/OmniRoute/pull/22659)).
