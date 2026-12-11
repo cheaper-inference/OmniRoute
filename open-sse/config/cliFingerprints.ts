@@ -70,6 +70,15 @@ export interface CliFingerprintBodyInjectionContext {
    * known; an injection may proceed.
    */
   isFieldRejected?: (field: string) => boolean;
+  /**
+   * Per-target memoization for request-scoped identity values: the factory runs
+   * only on the first injection for this fallback-URL target; intra-URL retries
+   * (429/WAF loops) rebuild the body from the original input, and ids minted on
+   * the previous attempt must be reused for the wire identity to stay stable.
+   * Absent (direct applyFingerprint calls, tests) = mint fresh every run, the
+   * historical single-shot behavior.
+   */
+  memoize?: <T>(key: string, factory: () => T) => T;
 }
 
 /**
@@ -423,6 +432,12 @@ export interface ApplyFingerprintOptions {
    * re-adding it would recreate the exact 400 the recovery just removed.
    */
   isFieldRejected?: (field: string) => boolean;
+  /**
+   * Per-target memoization for request-scoped identity values (see the context
+   * field of the same name): the executor keys it by fallback-URL target so
+   * intra-URL retries reuse the ids minted on the first attempt.
+   */
+  memoize?: <T>(key: string, factory: () => T) => T;
 }
 
 export function applyFingerprint(
@@ -474,6 +489,7 @@ export function applyFingerprint(
       body: body as Record<string, unknown>,
       connectionId: options.connectionId,
       isFieldRejected: options.isFieldRejected,
+      memoize: options.memoize,
     });
     if (injected) {
       Object.assign(body as Record<string, unknown>, injected);

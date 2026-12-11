@@ -924,6 +924,14 @@ export class BaseExecutor {
     // recreate the exact 400 the recovery just removed.
     const isFingerprintFieldRejected = (field: string): boolean =>
       strippedFields.has(field) || isParamBlockedByConfig(this.provider, model, field);
+    // Per-fallback-URL-target memoization for the fingerprint's injected
+    // identity values (Vibe session/message ids). Intra-URL retry loops
+    // (429/WAF) re-run transformRequest, which rebuilds the body from the
+    // original input — without this map, every retry would mint fresh ids and
+    // the wire identity would churn per attempt. Keyed by urlIndex so each
+    // fallback target keeps its own identity; the map lives in execute() scope,
+    // so separate requests stay independent.
+    const fingerprintMemoByTarget = new Map<number, Map<string, unknown>>();
     // Explicit per-key tiers are policy, not optional compatibility hints.
     const forcedCodexTier = this.provider === "codex" && getApiKeyCodexServiceTier(credentials);
     // thinking_budget 400 clamp-and-retry below: upstream's learned max applied to
@@ -1639,6 +1647,25 @@ export class BaseExecutor {
             },
           }).catch(() => {});
         }
+        // Per-target memo for this attempt's injected identity values (Vibe
+        // session/message ids): stable across the intra-URL retry loops that
+        // rebuild the body. Lazily created per fallback target on first use;
+        // also handed to serializeRetryBody below so re-serialized retries
+        // reuse the same ids.
+        let targetFingerprintMemo = fingerprintMemoByTarget.get(urlIndex);
+        if (!targetFingerprintMemo) {
+          targetFingerprintMemo = new Map<string, unknown>();
+          fingerprintMemoByTarget.set(urlIndex, targetFingerprintMemo);
+        }
+        const memoTargetFingerprintValue = targetFingerprintMemo;
+        const memoizeFingerprintValue = <T>(key: string, factory: () => T): T => {
+          if (memoTargetFingerprintValue.has(key)) {
+            return memoTargetFingerprintValue.get(key) as T;
+          }
+          const value = factory();
+          memoTargetFingerprintValue.set(key, value);
+          return value;
+        };
         let bodyString: string;
         if (shouldFingerprint) {
           // Serialize once: applyFingerprint produces the body string itself — an
@@ -1646,6 +1673,7 @@ export class BaseExecutor {
           const fingerprinted = applyFingerprint(fingerprintProvider, headers, transformedBody, {
             connectionId: activeCredentials?.connectionId ?? null,
             isFieldRejected: isFingerprintFieldRejected,
+            memoize: memoizeFingerprintValue,
           });
           finalHeaders = fingerprinted.headers;
           bodyString = fingerprinted.bodyString;
@@ -1816,6 +1844,7 @@ export class BaseExecutor {
             ? applyFingerprint(fingerprintProvider, {}, b as Record<string, unknown>, {
                 connectionId: activeCredentials?.connectionId ?? null,
                 isFieldRejected: isFingerprintFieldRejected,
+                memoize: memoizeFingerprintValue,
               }).bodyString
             : JSON.stringify(b);
           if (usesClaudeCodeProtocol || this.provider === "claude") {

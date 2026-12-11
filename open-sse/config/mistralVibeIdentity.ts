@@ -222,8 +222,10 @@ export function generateMistralVibeMessageId(): string {
  * already speaks Vibe's format — it is kept untouched; only the `x-affinity`
  * header is (re)set to the existing metadata.session_id (capture: x-affinity
  * always mirrors metadata.session_id). A fresh request gets a freshly
- * generated `session_id` (UUID) and `message_id` (rs-<16 hex>), both stable for
- * the life of that body object and therefore across its retries.
+ * generated `session_id` (UUID) and `message_id` (rs-<16 hex>); the executor's
+ * per-target memoizer (ctx.memoize) reuses them across the intra-URL retry
+ * loops (429/WAF) that rebuild the body, so the wire identity stays stable for
+ * the whole target attempt.
  *
  * `call_type` is "secondary_call" while serving as a fusion panel member
  * (AsyncLocalStorage-marked in fusionPanelContext.ts); every other turn,
@@ -259,13 +261,24 @@ export function injectMistralVibeBodyFields(
     }
     return;
   }
-  const sessionId = randomUUID();
+  const mintSessionId = () => randomUUID();
+  const mintMessageId = () => generateMistralVibeMessageId();
+  // Per-target memoization (executor retry loops): the first injection for a
+  // fallback-URL target mints the ids; a rebuilt body on an intra-URL retry
+  // (429/WAF) reuses them so the wire identity stays stable. Direct
+  // applyFingerprint callers without a memoizer keep the fresh-mint behavior.
+  const sessionId = ctx.memoize
+    ? ctx.memoize("mistralVibe.sessionId", mintSessionId)
+    : mintSessionId();
+  const messageId = ctx.memoize
+    ? ctx.memoize("mistralVibe.messageId", mintMessageId)
+    : mintMessageId();
   ctx.headers["x-affinity"] = sessionId;
   const userPlan = getMistralUserPlanLabel(ctx.connectionId);
   return {
     metadata: buildMistralVibeMetadata({
       sessionId,
-      messageId: generateMistralVibeMessageId(),
+      messageId,
       ...(userPlan !== null ? { userPlan } : {}),
       callType: isFusionPanelCall() ? "secondary_call" : "main_call",
     }),
