@@ -231,31 +231,39 @@ Dashboard → Connect Kiro → AWS Builder ID یا Google/GitHub → حدود ۵
 
 ## 🎨 ترکیبها
 
-میتوانید کارتهای ترکیب را مستقیماً در **داشبورد → ترکیبها** با کشیدن دستگیرهٔ هر کارت مرتب کنید. ترتیب در SQLite ذخیره میشود و پس از بارگذاری مجدد بازیابی خواهد شد.
+میتوانید کارتهای ترکیب را مستقیماً در **داشبورد → ترکیبها** با کشیدن دستگیره روی هر کارت مرتب کنید. ترتیب در SQLite ذخیره میشود و پس از بارگذاری مجدد بازیابی میگردد.
 
-### مثال ۱: بهحداکثررساندن اشتراک → پشتیبان ارزان
+### یافتن یک ارائهدهنده، مدل یا حساب
+
+در ایجاد یا ویرایش ترکیب، انتخابگرهای گامبهگام ارائهدهنده، مدل، حساب و ارجاع به ترکیب شامل یک فیلد جستوجوی محلی هستند. جستوجو را بر اساس نام نمایشی، شناسه، نام مستعار ارائهدهنده یا منبع مدل انجام دهید، سپس روی یک نتیجه کلیک کنید یا از کلیدهای جهتنما و Enter استفاده کنید. همه عبارتهای جستوجو باید مطابقت داشته باشند. پاک کردن جستوجو یا فشردن Escape مقدار انتخابشده را بدون تغییر باقی میگذارد.
+
+انتخاب خودکار حساب هنگام جستوجو همچنان قابل مشاهده است. فهرست محدودیت اختیاری حساب آن، فیلتر جداگانهای دارد: حسابهای انتخابشدهای که خارج از نتایج قابل مشاهده هستند همچنان انتخابشده باقی میمانند و در شمارش لحاظ میشوند. وقتی حریم خصوصی ایمیل فعال است، بخشهای پنهان ایمیل قابل جستوجو نیستند. مرحله را اضافه کنید و ترکیب را طبق معمول ذخیره کنید؛ وارد کردن یک عبارت جستوجو چیزی را ذخیره یا آزمایش نمیکند.
+
+همین جستوجوی محلی برای مدلهای آزمون اتصال، مدلهای پیشفرض و مستعار Custom CLI و گزینههای پروکسی ذخیرهشده نیز در دسترس است. اقدامات موجود برای ذخیره، اعمال و آزمایش همچنان جدا از یکدیگر باقی میمانند.
+
+### مثال ۱: بیشینهسازی اشتراک → پشتیبان ارزان
 
 ```
-داشبورد → ترکیبها → ایجاد مورد جدید
+داشبورد → ترکیبها → ایجاد جدید
 
 نام: premium-coding
 مدلها:
   1. cc/claude-opus-4-7 (مدل اصلی اشتراکی)
   2. glm/glm-4.7 (پشتیبان ارزان، $0.6/1M)
-  3. minimax/MiniMax-M2.7 (ارزانترین گزینهٔ جایگزین، $0.3/1M)
+  3. minimax/MiniMax-M2.7 (ارزانترین گزینه جایگزین، $0.3/1M)
 
 استفاده در CLI: premium-coding
 ```
 
-### مثال ۲: فقط رایگان (بدون هزینه)
+### مثال ۲: فقط رایگان (هزینه صفر)
 
 ```
 نام: free-combo
 مدلها:
-  1. if/kimi-k2.7-code (دسترسی رایگان فهرستشده؛ ممکن است محدودیتهای ارائهدهنده اعمال شوند)
-  2. kr/qwen3-coder-next (گزینهٔ جایگزین رایگان Kiro)
+  1. if/kimi-k2.7-code (دسترسی رایگان فهرستشده؛ ممکن است محدودیتهای ارائهدهنده اعمال شود)
+  2. kr/qwen3-coder-next (گزینه جایگزین رایگان Kiro)
 
-هزینه: در حال حاضر بهصورت $0 فهرست شده است؛ شرایط و دسترسپذیری ممکن است تغییر کنند
+هزینه: در حال حاضر $0 فهرست شده است؛ شرایط و دسترسپذیری ممکن است تغییر کند
 ```
 
 ---
@@ -337,85 +345,88 @@ codex "your prompt"
 
 ---
 
-## استقرار 🚀
+## 🚀 استقرار
 
-### نصب جهانی npm (توصیه می شود)
+### نصب سراسری npm (توصیهشده)
 
 ```bash
 npm install -g omniroute
 
-# Create config directory
+# ایجاد پوشه پیکربندی
 mkdir -p ~/.omniroute
 
-# Create .env file (see .env.example)
+# ایجاد فایل .env (به .env.example مراجعه کنید)
 cp .env.example ~/.omniroute/.env
 
-# Start server
+# راهاندازی سرور
 omniroute
-# Or with custom port:
+# یا با پورت سفارشی:
 omniroute --port 3000
 ```
 
-CLI به طور خودکار `.env` از `~/.omniroute/.env` یا `./.env` بارگیری می کند. یک `./.env` در دایرکتوری کاری ممکن است فقط یک لیست مجاز کوتاه از کلیدها (پورت ها، `REQUIRE_API_KEY`، محلی و تنظیمات رنگ) را تنظیم کند. بقیه چیزها را در `~/.omniroute/.env` قرار دهید. به [قراردادهای راه اندازی CLI](CLI-LAUNCH-CONTRACTS.md#working-directory-env) مراجعه کنید.
+CLI بهصورت خودکار `.env` را از `~/.omniroute/.env` یا `./.env` بارگیری میکند. فایل `./.env` در
+پوشه کاری ممکن است فقط فهرست محدودی از کلیدها را تنظیم کند (`REQUIRE_API_KEY`، تنظیمات زبان،
+منطقه زمانی و رنگ، اما نه پورتها)؛ سایر موارد را در `~/.omniroute/.env` قرار دهید. به
+[قراردادهای راهاندازی CLI](CLI-LAUNCH-CONTRACTS.md#working-directory-env) مراجعه کنید.
 
-### حالت سینی
+### حالت سینی سیستم
 
-OmniRoute در سینی سیستم شروع کنید:
+OmniRoute را در سینی سیستم راهاندازی کنید:
 
 ```bash
 omniroute serve --tray
 ```
 
-این فرمان پس از آماده شدن سرور و سینی باز می گردد.
+این فرمان پس از آمادهشدن سرور و سینی سیستم بازمیگردد.
 
-سرور بدون ترمینال ادامه می دهد.
+سرور بدون ترمینال نیز به کار خود ادامه میدهد.
 
-حالت سینی از جلسات macOS، Windows و گرافیکی Linux پشتیبانی می کند. حالت سینی داشبورد را به طور خودکار باز نمی کند.
+حالت سینی سیستم از macOS، Windows و نشستهای گرافیکی Linux پشتیبانی میکند. حالت سینی سیستم داشبورد را بهصورت خودکار باز نمیکند.
 
-از منوی سینی برای این اقدامات استفاده کنید:
+برای انجام اقدامات زیر از منوی سینی سیستم استفاده کنید:
 
-- داشبورد را باز کنید.
-- `/dashboard/logs` را باز کنید.
-- شروع خودکار را تغییر دهید.
-- توقف OmniRoute.
+- باز کردن داشبورد.
+- باز کردن `/dashboard/logs`.
+- تغییر راهاندازی خودکار.
+- متوقفکردن OmniRoute.
 
-`--tray` با این گزینه ها ترکیب نکنید:
+گزینه `--tray` را با گزینههای زیر ترکیب نکنید:
 
 - `--daemon`
 - `--log`
 - `--no-recovery`
 
-این حالت ها به مالکیت فرآیند متفاوتی نیاز دارند.
+این حالتها به مالکیت فرایند متفاوتی نیاز دارند.
 
-راه اندازی را در ورود به دستگاه بعدی فعال کنید:
+فعالکردن راهاندازی هنگام ورود بعدی به سیستم:
 
 ```bash
 omniroute autostart enable
 ```
 
-شروع خودکار از حالت سینی در جلسات macOS، Windows و گرافیکی Linux استفاده می کند. Headless Linux از سرویس کاربر systemd موجود استفاده می کند.
+راهاندازی خودکار در macOS، Windows و نشستهای گرافیکی Linux از حالت سینی سیستم استفاده میکند. Linux بدون رابط گرافیکی از سرویس کاربر موجود systemd استفاده میکند.
 
-غیرفعال کردن راه اندازی در هنگام ورود:
+غیرفعالکردن راهاندازی هنگام ورود:
 
 ```bash
 omniroute autostart disable
 ```
 
-### در حال حذف نصب
+### حذف نصب
 
-هنگامی که دیگر OmniRoute نیاز ندارید، ما دو اسکریپت سریع را برای حذف تمیز ارائه می دهیم:
+وقتی دیگر به OmniRoute نیاز ندارید، دو اسکریپت سریع برای حذف کامل آن ارائه میکنیم:
 
-| فرمان                    | اقدام                                                                                      |
-| ------------------------ | ------------------------------------------------------------------------------------------ |
-| `npm run uninstall`      | برنامه سیستم را حذف می کند اما** DB و تنظیمات شما را حفظ می کند** در `~/.omniroute`.       |
-| `npm run uninstall:full` | برنامه AND برای همیشه حذف می کند** تمام تنظیمات، کلیدها و پایگاه داده ها را پاک می کند** . |
+| فرمان                    | اقدام                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `npm run uninstall`      | برنامه سیستم را حذف میکند، اما **DB و پیکربندیهای شما** را در `~/.omniroute` نگه میدارد.    |
+| `npm run uninstall:full` | برنامه را حذف میکند و **تمام پیکربندیها، کلیدها و پایگاههای داده را برای همیشه پاک میکند**. |
 
-> توجه: برای اجرای این دستورات، به پوشه پروژه OmniRoute (اگر آن را شبیه سازی کرده اید) بروید و آنها را اجرا کنید. از طرف دیگر، اگر به صورت سراسری نصب شده باشد، می توانید به سادگی `npm uninstall -g omniroute` را اجرا کنید.
+> توجه: برای اجرای این فرمانها، به پوشه پروژه OmniRoute بروید (اگر آن را clone کردهاید) و آنها را اجرا کنید. همچنین، اگر برنامه بهصورت سراسری نصب شده است، میتوانید بهسادگی `npm uninstall -g omniroute` را اجرا کنید.
 
 ### استقرار VPS
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -428,7 +439,7 @@ export NEXT_PUBLIC_BASE_URL="http://localhost:20128"
 export API_KEY_SECRET="endpoint-proxy-api-key-secret"
 
 npm run start
-# Or: pm2 start npm --name omniroute -- start
+# یا: pm2 start npm --name omniroute -- start
 ```
 
 ### استقرار PM2 (حافظه کم)
@@ -436,17 +447,17 @@ npm run start
 برای سرورهایی با RAM محدود، از گزینه محدودیت حافظه استفاده کنید:
 
 ```bash
-# With 512MB limit (default)
+# با محدودیت 512MB (پیشفرض)
 pm2 start npm --name omniroute -- start
 
-# Or with custom memory limit
+# یا با محدودیت حافظه سفارشی
 OMNIROUTE_MEMORY_MB=512 pm2 start npm --name omniroute -- start
 
-# Or using ecosystem.config.js
+# یا با استفاده از ecosystem.config.js
 pm2 start ecosystem.config.js
 ```
 
-`ecosystem.config.js` را ایجاد کنید:
+فایل `ecosystem.config.js` را ایجاد کنید:
 
 ```javascript
 module.exports = {
@@ -471,34 +482,34 @@ module.exports = {
 ### Docker
 
 ```bash
-# Build image (default = runner-cli with codex/claude/droid preinstalled)
+# ساخت image (پیشفرض = runner-cli با codex/claude/droid از پیش نصبشده)
 docker build -t omniroute:cli .
 
-# Portable mode (recommended)
+# حالت قابلحمل (توصیهشده)
 docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-data:/app/data omniroute:cli
 ```
 
-برای حالت یکپارچه میزبان با باینریهای CLI ، بخش Docker را در اسناد اصلی ببینید.
+برای حالت یکپارچه با میزبان همراه با باینریهای CLI، به بخش Docker در مستندات اصلی مراجعه کنید.
 
-### Linux خالی (xbps-src)
+### Void Linux (xbps-src)
 
-کاربران Void Linux می توانند OmniRoute به صورت بومی با استفاده از چارچوب کامپایل متقابل `xbps-src` بسته بندی و نصب کنند. این کار ساخت مستقل Node.js را به همراه اتصالات بومی `better-sqlite3` به صورت خودکار انجام می دهد.
+کاربران Void Linux میتوانند OmniRoute را با استفاده از چارچوب cross-compilation یعنی `xbps-src` بهصورت بومی بستهبندی و نصب کنند. این فرایند ساخت مستقل Node.js را همراه با bindingهای بومی موردنیاز `better-sqlite3` خودکار میکند.
 
 <details>
-<summary><b>مشاهده قالب xbps-src</b></summary>
+<summary><b>مشاهده template مربوط به xbps-src</b></summary>
 
 ```bash
-# Template file for 'omniroute'
+# فایل قالب برای 'omniroute'
 pkgname=omniroute
 version=3.8.0
 revision=1
 hostmakedepends="nodejs python3 make"
 depends="openssl"
-short_desc="Universal AI gateway with smart routing for multiple LLM providers"
+short_desc="درگاه جهانی هوش مصنوعی با مسیریابی هوشمند برای چندین ارائهدهنده LLM"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -509,7 +520,7 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
+	# معماری پردازندهٔ هدف را برای node-gyp تعیین کنید
 	local _gyp_arch
 	case "$XBPS_TARGET_MACHINE" in
 		aarch64*) _gyp_arch=arm64 ;;
@@ -518,29 +529,29 @@ do_build() {
 		*) _gyp_arch=x64 ;;
 	esac
 
-	# 1) Install all deps – skip scripts
+	# ۱) همهٔ وابستگیها را نصب کنید – اسکریپتها را نادیده بگیرید
 	NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
+	# ۲) بستهٔ مستقل Next.js را بسازید
 	npm run build
 
-	# 3) Copy static assets into standalone
+	# ۳) داراییهای ایستا را در بستهٔ مستقل کپی کنید
 	cp -r .next/static .next/standalone/.next/static
 	[ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
+	# ۴) اتصال بومی better-sqlite3 را کامپایل کنید
 	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
 	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
+	# ۵) اتصال کامپایلشده را در بستهٔ مستقل قرار دهید
 	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
 	mkdir -p "$_bs3_release"
 	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
+	# ۶) بستههای sharp مخصوص معماری را حذف کنید
 	rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
+	# ۷) وابستگیهای زمان اجرای pino که توسط تحلیل ایستای Next.js حذف شدهاند را کپی کنید:
 	for _mod in pino-abstract-transport split2 process-warning; do
 		cp -r "node_modules/$_mod" .next/standalone/node_modules/
 	done
@@ -554,7 +565,7 @@ do_install() {
 	vmkdir usr/lib/omniroute/.next
 	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
+	# از حذف پوشههای خالی مسیریاب برنامهٔ Next.js توسط هوک پس از نصب جلوگیری کنید
 	for _d in \
 		.next/standalone/.next/server/app/dashboard \
 		.next/standalone/.next/server/app/dashboard/settings \
@@ -582,30 +593,30 @@ post_install() {
 
 ### متغیرهای محیطی
 
-| متغیر                                   | پیش فرض                  | توضیحات                                                                                                                                           |
-| --------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(تولید خودکار)_         | امضای JWT مخفی — به طور خودکار در اولین اجرا تولید شد و تا `server.env` ادامه یافت. زمانی که دایرکتوری داده زودگذر است، آن را به صراحت تنظیم کنید |
-| `INITIAL_PASSWORD`                      | _(تنظیم نشده)_           | اولین رمز ورود به سیستم نصب npm/source با `CHANGEME` شروع می شود: آن را جایگزین کنید. تنظیم نشده: جادوگر سوار شدن                                 |
-| `DATA_DIR`                              | `~/.omniroute`           | فهرست داده ها (db، استفاده، گزارش ها)                                                                                                             |
-| `PORT`                                  | پیش فرض چارچوب           | پورت سرویس (در مثالها `20128` )                                                                                                                   |
-| `HOSTNAME`                              | پیش فرض چارچوب           | اتصال میزبان (Docker پیش فرض به `0.0.0.0` است)                                                                                                    |
-| `NODE_ENV`                              | پیش فرض زمان اجرا        | `production` برای استقرار تنظیم کنید                                                                                                              |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | پایه عمومی URL روی داشبورد ظاهر شد و در معرض سرور قرار گرفت (جایگزین `BASE_URL` قدیمی)                                                            |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | پایه نقطه پایانی همگام سازی ابری URL (جایگزین `CLOUD_URL` قدیمی می شود)                                                                           |
-| `API_KEY_SECRET`                        | _(تولید خودکار)_         | رمز HMAC برای کلیدهای API تولید شده — به طور خودکار در اولین اجرا تولید شد و تا `server.env` ادامه یافت                                           |
-| `REQUIRE_API_KEY`                       | `false`                  | اجرای کلید API حامل در `/v1/*`                                                                                                                    |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                  | به کاربران داشبورد تأیید شده اجازه دهید مقادیر کامل کلید API ذخیره شده را در صورت تقاضا آشکار کنند                                                |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | سرعت بهروزرسانی سمت سرور برای دادههای محدودیتهای ارائهدهنده حافظه پنهان؛ دکمه های تازه سازی UI همچنان همگام سازی دستی را فعال می کنند             |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | غیرفعال کردن snapshot های خودکار SQLite قبل از writes/import/restore. پشتیبان گیری دستی هنوز کار می کند                                           |
-| `APP_LOG_TO_FILE`                       | `true`                   | خروجی گزارش برنامه و ممیزی را روی دیسک فعال می کند                                                                                                |
-| `AUTH_COOKIE_SECURE`                    | `false`                  | اجبار کوکی تأیید `Secure` (پشت پراکسی معکوس HTTPS )                                                                                               |
-| `CLOUDFLARED_BIN`                       | تنظیم نشده               | به جای دانلود مدیریت شده از یک باینری `cloudflared` موجود استفاده کنید                                                                            |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | حمل و نقل برای تونل های سریع مدیریت شده (`http2`، `quic`، یا `auto`)                                                                              |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                    | حد پشته Node.js در MB                                                                                                                             |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | حداکثر ورودی های حافظه پنهان                                                                                                                      |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | حداکثر ورودی های کش معنایی                                                                                                                        |
+| Variable                                | Default                  | Description                                                                                                                                  |
+| --------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                            | _(auto-generated)_       | راز امضای JWT — در اولین اجرا بهصورت خودکار تولید و در `server.env` ذخیره میشود؛ زمانی که فهرست داده موقتی است، آن را بهصورت صریح تنظیم کنید |
+| `INITIAL_PASSWORD`                      | _(unset)_                | گذرواژه نخستین ورود. نصبهای npm/سورس با `CHANGEME` شروع میشوند: آن را جایگزین کنید. تنظیمنشده: جادوگر راهاندازی                              |
+| `DATA_DIR`                              | `~/.omniroute`           | فهرست داده (پایگاهداده، میزان استفاده، گزارشها)                                                                                              |
+| `PORT`                                  | framework default        | درگاه سرویس (`20128` در مثالها)                                                                                                              |
+| `HOSTNAME`                              | framework default        | میزبان اتصال (در Docker مقدار پیشفرض `0.0.0.0` است)                                                                                          |
+| `NODE_ENV`                              | runtime default          | برای استقرار، `production` را تنظیم کنید                                                                                                     |
+| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | نشانی پایه عمومی که در داشبورد نمایش داده میشود و در اختیار سرور قرار میگیرد (جایگزین `BASE_URL` قدیمی)                                      |
+| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | نشانی پایه نقطه پایانی همگامسازی ابری (جایگزین `CLOUD_URL` قدیمی)                                                                            |
+| `API_KEY_SECRET`                        | _(auto-generated)_       | راز HMAC برای کلیدهای API تولیدشده — در اولین اجرا بهصورت خودکار تولید و در `server.env` ذخیره میشود                                         |
+| `REQUIRE_API_KEY`                       | `false`                  | اعمال کلید API از نوع Bearer روی `/v1/*`                                                                                                     |
+| `ALLOW_API_KEY_REVEAL`                  | `false`                  | به کاربران احراز هویتشده داشبورد اجازه میدهد مقادیر کامل کلیدهای API ذخیرهشده را در صورت درخواست مشاهده کنند                                 |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | فاصله زمانی نوسازی سمت سرور برای دادههای ذخیرهشده Provider Limits؛ دکمههای نوسازی رابط کاربری همچنان همگامسازی دستی را فعال میکنند           |
+| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | غیرفعالکردن snapshotهای خودکار SQLite پیش از نوشتن/درونریزی/بازیابی؛ پشتیبانگیری دستی همچنان کار میکند                                       |
+| `APP_LOG_TO_FILE`                       | `true`                   | خروجی گزارشهای برنامه و ممیزی را روی دیسک فعال میکند                                                                                         |
+| `AUTH_COOKIE_SECURE`                    | `false`                  | اجباریکردن کوکی احراز هویت `Secure` (پشت پراکسی معکوس HTTPS)                                                                                 |
+| `CLOUDFLARED_BIN`                       | unset                    | استفاده از یک باینری موجود `cloudflared` بهجای دانلود مدیریتشده                                                                              |
+| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | انتقال برای Quick Tunnelهای مدیریتشده (`http2`، `quic` یا `auto`)                                                                            |
+| `OMNIROUTE_MEMORY_MB`                   | `512`                    | محدودیت heap در Node.js برحسب مگابایت                                                                                                        |
+| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | حداکثر تعداد ورودیهای حافظه نهان prompt                                                                                                      |
+| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | حداکثر تعداد ورودیهای حافظه نهان معنایی                                                                                                      |
 
-برای مرجع کامل متغیر محیطی، [README](../README.md) را ببینید.
+برای مرجع کامل متغیرهای محیطی، به [README](../README.md) مراجعه کنید.
 
 ---
 
@@ -616,15 +627,15 @@ post_install() {
 
 > فهرست زیر از `open-sse/config/providerRegistry.ts` برای v3.8.0 تهیه شده است. کاتالوگهای ابری (Gemini، OpenRouter و غیره) بهصورت پویا همگامسازی میشوند — برای مشاهده کاتالوگ کامل و زنده، **داشبورد → ارائهدهندگان → [ارائهدهنده] → مدلهای موجود** را باز کنید یا `GET /api/models/catalog` را فراخوانی کنید.
 >
-> اگر فهرست داخلی یک ارائهدهنده بهروز نیست، از گزینه `Import from /models` در همان صفحه استفاده کنید (یا **همگامسازی خودکار** را فعال کنید) تا کاتالوگ زنده بالادستی دریافت شود. این مورد در v3.8.50 برای LLM7.io (`gemini-3.1-flash-lite`) و UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) تأیید شده است؛ دسترسی ناشناس Pollinations در همان مرحله آزمایش همچنان به محدودیتهای بالادستی وابسته بود.
+> اگر فهرست داخلی یک ارائهدهنده با کاتالوگ واقعی اختلاف پیدا کرده است، در همان صفحه از **Import from /models** استفاده کنید (یا **Auto-Sync** را فعال کنید) تا کاتالوگ زنده بالادستی دریافت شود. این مورد در v3.8.50 برای LLM7.io (`gemini-3.1-flash-lite`) و UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) تأیید شد؛ دسترسی ناشناس Pollinations در همان مرحله آزمایش همچنان بهدلیل محدودیت بالادستی محدود بود.
 
-**Claude Code (`cc/`)** — احراز هویت OAuth برای Pro/Max: `cc/claude-opus-4-8`، `cc/claude-opus-4-7`، `cc/claude-opus-4-6`، `cc/claude-opus-4-5-20251101`، `cc/claude-sonnet-4-6`، `cc/claude-sonnet-4-5-20250929`، `cc/claude-haiku-4-5-20251001`
+**Claude Code (`cc/`)** — احراز هویت OAuth در طرحهای Pro/Max: `cc/claude-opus-4-8`، `cc/claude-opus-4-7`، `cc/claude-opus-4-6`، `cc/claude-opus-4-5-20251101`، `cc/claude-sonnet-4-6`، `cc/claude-sonnet-4-5-20250929`، `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — احراز هویت OAuth برای Plus/Pro: `cx/gpt-5.5` (بهعلاوه سطوح تلاش: `gpt-5.5-xhigh`، `gpt-5.5-high`، `gpt-5.5-medium`، `gpt-5.5-low`)، `cx/gpt-5.4`، `cx/gpt-5.4-mini`، `cx/gpt-5.3-codex`، `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — احراز هویت OAuth در طرحهای Plus/Pro: `cx/gpt-5.5` (+ سطوح تلاش: `gpt-5.5-xhigh`، `gpt-5.5-high`، `gpt-5.5-medium`، `gpt-5.5-low`)، `cx/gpt-5.4`، `cx/gpt-5.4-mini`، `cx/gpt-5.3-codex`، `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — احراز هویت OAuth: `gh/gpt-5.5`، `gh/gpt-5.4`، `gh/gpt-5.4-mini`، `gh/gpt-5-mini`، `gh/gpt-5.3-codex`، `gh/claude-opus-4.7`، `gh/claude-opus-4.6`، `gh/claude-opus-4-5-20251101`، `gh/claude-sonnet-4.6`، `gh/claude-sonnet-4.5`، `gh/claude-haiku-4.5`، `gh/gemini-3.1-pro-preview`، `gh/gemini-3-flash-preview`، `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — احراز هویت OAuth رایگان: از کاتالوگ زندهای که در **داشبورد → ارائهدهندگان → Kiro → مدلهای موجود** نمایش داده میشود استفاده کنید. دسترسپذیری به حساب و طرح بستگی دارد.
+**Kiro (`kr/`)** — احراز هویت OAuth رایگان: از کاتالوگ زنده نمایشدادهشده در **داشبورد → ارائهدهندگان → Kiro → مدلهای موجود** استفاده کنید. در دسترس بودن به حساب و طرح بستگی دارد.
 
 **Qoder (`if/`)** — احراز هویت OAuth رایگان: `if/qwen3.8-max-preview`، `if/qwen3.7-max`، `if/qwen3.7-plus`، `if/kimi-k3`، `if/kimi-k2.7-code`، `if/glm-5.2`، `if/deepseek-v4-pro`، `if/deepseek-v4-flash`، `if/minimax-m3`
 
@@ -632,7 +643,7 @@ post_install() {
 
 **MiniMax (`minimax/`، `minimax-cn/`)** — ۰٫۲ دلار بهازای هر ۱ میلیون: `minimax/MiniMax-M2.7`، `minimax/MiniMax-M2.7-highspeed`، `minimax/MiniMax-M2.5`، `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`، `kimi-coding/`، `kimi-coding-apikey/`)** — اشتراک ثابت ۹ دلار در ماه یا پرداخت بهازای مصرف: `kimi/kimi-k2.6`، `kimi/kimi-k2.5`
+**Kimi (`kimi/`، `kimi-coding/`، `kimi-coding-apikey/`)** — اشتراک ثابت ۹ دلار در ماه یا پرداخت بهازای استفاده: `kimi/kimi-k2.6`، `kimi/kimi-k2.5`
 
 **DeepSeek (`ds/`)** — کلید API: `ds/deepseek-v4-pro`، `ds/deepseek-v4-flash`
 
@@ -640,7 +651,7 @@ post_install() {
 
 **xAI (`xai/`)** — Grok بومی: `xai/grok-4.3`، `xai/grok-4.20-multi-agent-0309`، `xai/grok-4.20-0309-reasoning`، `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — میزبانیشده در اتحادیه اروپا: `mistral/mistral-large-latest`، `mistral/mistral-medium-3-5`، `mistral/mistral-small-latest`، `mistral/codestral-latest`
+**Mistral (`mistral/`)** — میزبانیشده در اتحادیه اروپا: `mistral/mistral-large-latest`، `mistral/mistral-medium-3-5`، `mistral/mistral-small-latest`، `mistral/codestral-latest` (Mistral در 2026-12-31 پشتیبانی از Codestral را پایان میدهد؛ OmniRoute از آن تاریخ با کد 410 آن را رد میکند)
 
 **Perplexity (`pplx/`)** — تقویتشده با جستوجو: `pplx/sonar-deep-research`، `pplx/sonar-reasoning-pro`، `pplx/sonar-pro`، `pplx/sonar`
 
@@ -658,68 +669,110 @@ post_install() {
 
 **Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`، `ollama-cloud/deepseek-v4-flash`، `ollama-cloud/kimi-k2.6`، `ollama-cloud/glm-5.1`، `ollama-cloud/minimax-m2.7`، `ollama-cloud/gemma4:31b`، `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: بر اساس کلید API از Google بهصورت زنده همگامسازی میشود — فهرست ثابتی وجود ندارد. یک کلید را در **داشبورد → ارائهدهندگان** متصل کنید، سپس برای وارد کردن کاتالوگ فعلی از **مدلهای موجود** استفاده کنید (برای مثال `gemini/gemini-3-pro`، `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)**: بر اساس کلید API، بهصورت زنده از Google همگامسازی میشود — فهرست ثابتی وجود ندارد. یک کلید را در **داشبورد → ارائهدهندگان** متصل کنید و سپس برای وارد کردن کاتالوگ فعلی از **مدلهای موجود** استفاده کنید (برای مثال `gemini/gemini-3-pro`، `gemini/gemini-3-flash`).
 
-**سایر ارائهدهندگان سازگار** (منتخب): `cohere`، `databricks`، `snowflake`، `together`، `vertex`، `alibaba`، `alibaba-cn`، `bedrock` (از طریق `aws-bedrock`)، `azure-ai`، `openrouter` (کاتالوگ عبوری)، `siliconflow`، `hyperbolic`، `huggingface`، `featherless-ai`، `cloudflare-ai`، `scaleway`، `deepinfra`، `vercel-ai-gateway`، `bazaarlink`، `friendliai`، `nous-research`، `reka`، `volcengine`، `ai21`، `gigachat`. هرکدام فهرست مدلهای خود را در `providerRegistry.ts` نگهداری میکنند و زمانی که ارائهدهنده نقطه پایانی `/models` ارائه دهد، میتوان آن را بهصورت خودکار همگامسازی کرد.
+#### Vertex AI با اعتبارنامههای پیشفرض برنامه
 
-**نکته درباره شناسههای مدل:** OmniRoute از شناسههای بومی ارائهدهنده استفاده میکند (`claude-opus-4-8`، `gpt-5.5`، `glm-5.1`، `MiniMax-M2.7`، `kimi-k2.5`، `grok-4.20-0309-reasoning`). برخی شناسهها شامل نسخههای دارای نقطه هستند، زیرا API بالادستی آنها را به همین شکل انتظار دارد. اگر مدلی در فهرست بالا وجود ندارد، برای تأیید دسترسپذیری آن، `omniroute models --search <term>` را اجرا کنید یا `GET /api/models/catalog` را فراخوانی کنید.
+ADC بهصورت پیشفرض خاموش است. ابتدا `OMNIROUTE_VERTEX_ADC=true` را روی سرور تنظیم کنید: این کار به یک اتصال Vertex بدون کلید اجازه میدهد از هویت Google Cloud خود میزبان OmniRoute استفاده کند.
+
+برای یک سرور محلی OmniRoute، این فرمانها را بهعنوان کاربری که سرور را اجرا میکند، اجرا کنید:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+OmniRoute را با همان محیط اجرا کنید. در **داشبورد → ارائهدهندگان**، یک اتصال **Vertex AI** یا **Vertex AI Partners** اضافه کنید. فیلد اعتبارنامه را خالی بگذارید، اگر میخواهید پروژه سرور را لغو کنید، یک شناسه پروژه Google Cloud وارد کنید و یک منطقه انتخاب کنید. منطقه پیشفرض `us-central1` است. از **Check** استفاده کنید تا پیش از ذخیرهسازی، تأیید شود که سرور میتواند یک توکن دریافت کند.
+
+یک کلید API یا اعتبارنامهٔ حساب سرویس ارائهشده اولویت دارد. وقتی این فیلد خالی باشد،
+OmniRoute ابتدا `GOOGLE_APPLICATION_CREDENTIALS` را برای یافتن فایل JSON حساب سرویس یا کاربر
+مجاز بررسی میکند، سپس فایل ADC محلی ایجادشده توسط gcloud و در نهایت حساب سرویس متصل به Google Cloud را
+بررسی میکند. gcloud را در محلی اجرا کنید که فرایند OmniRoute بتواند فایل ADC آن را بخواند. برای یک
+سرور یا کانتینر راه دور، اعتبارنامهها را در همان محیط ارائه کنید.
+
+پروژهٔ اتصال نسبت به `GOOGLE_CLOUD_PROJECT` و `GCLOUD_PROJECT` اولویت دارد. اگر هیچکدام تنظیم نشده
+باشند، یک فایل حساب سرویس یا محیط زمان اجرای Google Cloud میتواند پروژهٔ شما را تأمین کند. یک فایل ADC
+کاربر gcloud میتواند پروژهٔ سهمیه را جدا از پروژهٔ منبع Vertex تنظیم کند. به
+[راهنمای راهاندازی ADC در Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc)
+و [الزامات پروژهٔ سهمیه برای REST](https://docs.cloud.google.com/docs/authentication/rest) مراجعه کنید.
+
+**سایر ارائهدهندگان سازگار** (منتخب): `cohere`، `databricks`، `snowflake`، `together`، `vertex`، `alibaba`، `alibaba-cn`، `bedrock` (از طریق `aws-bedrock`)، `azure-ai`، `openrouter` (کاتالوگ passthrough)، `siliconflow`، `hyperbolic`، `huggingface`، `featherless-ai`، `cloudflare-ai`، `scaleway`، `deepinfra`، `vercel-ai-gateway`، `bazaarlink`، `friendliai`، `nous-research`، `reka`، `volcengine`، `ai21`، `gigachat`. هرکدام فهرست مدلهای خود را در `providerRegistry.ts` نگهداری میکند و هنگامی که ارائهدهنده یک endpoint به نام `/models` ارائه دهد، میتوان آن را بهصورت خودکار همگامسازی کرد.
+
+**نکته دربارهٔ شناسههای مدل:** OmniRoute از شناسههای بومی ارائهدهنده استفاده میکند (`claude-opus-4-8`، `gpt-5.5`، `glm-5.1`، `MiniMax-M2.7`، `kimi-k2.5`، `grok-4.20-0309-reasoning`). برخی شناسهها شامل نسخههای نقطهدار هستند، زیرا API بالادستی آنها را به همین شکل انتظار دارد. اگر مدلی در بالا فهرست نشده است، برای تأیید در دسترس بودن آن، `omniroute models --search <term>` را اجرا کنید یا به `GET /api/models/catalog` درخواست بفرستید.
 
 </details>
 
 ---
 
-## ویژگی های پیشرفته 🧩
+## 🧩 قابلیتهای پیشرفته
 
-### مدل های سفارشی
+### مدلهای سفارشی
 
-بدون اینکه منتظر بروزرسانی برنامه باشید، هر مدل ID به هر ارائه دهنده اضافه کنید:
+هر شناسهٔ مدلی را بدون منتظر ماندن برای انتشار بهروزرسانی برنامه، به هر ارائهدهندهای اضافه کنید:
 
 ```bash
-# Via API
+# از طریق API
 curl -X POST http://localhost:20128/api/provider-models \
   -H "Content-Type: application/json" \
   -d '{"provider": "openai", "modelId": "gpt-5.2", "modelName": "GPT-5.2"}'
 
-# List: curl http://localhost:20128/api/provider-models?provider=openai
-# Remove: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
+# فهرست: curl http://localhost:20128/api/provider-models?provider=openai
+# حذف: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
 ```
 
-یا از داشبورد استفاده کنید:** ارائه دهندگان → [ارائه دهنده] → مدل های سفارشی** .
+یا از داشبورد استفاده کنید: **ارائهدهندگان → [ارائهدهنده] → مدلهای سفارشی**.
 
-یادداشت ها:
+نکات:
 
-- ارائه دهندگان OpenRouter و OpenAI/Anthropic-compatible از مدیریت می شوند** مدل های موجود** فقط افزودن دستی، وارد کردن و همگامسازی خودکار همه در فهرست مدلهای موجود یکسان قرار میگیرند، بنابراین بخش مدلهای سفارشی جداگانه برای آن ارائهدهندگان وجود ندارد.
-- این** مدل های سفارشی** بخش برای ارائه دهندگانی در نظر گرفته شده است که واردات مدل های موجود مدیریت شده را در معرض نمایش نمی گذارند.
+- OpenRouter و ارائهدهندگان سازگار با OpenAI/Anthropic فقط از بخش **مدلهای موجود** مدیریت میشوند. افزودن دستی، وارد کردن و همگامسازی خودکار همگی در همان فهرست مدلهای موجود قرار میگیرند؛ بنابراین برای این ارائهدهندگان بخش جداگانهای به نام مدلهای سفارشی وجود ندارد.
+- بخش **مدلهای سفارشی** برای ارائهدهندگانی در نظر گرفته شده است که وارد کردن مدلهای موجودِ مدیریتشده را ارائه نمیکنند.
 
-### ارائه دهندگان سفارشی سازگار با OpenAI
+### ارائهدهندگان سفارشی سازگار با OpenAI
 
-هر دروازه ای که از OpenAI API صحبت می کند (پراکسی خود میزبان، vLLM، جمع کننده شخص ثالث) می تواند به عنوان گره ارائه دهنده خود اضافه شود:
+هر درگاهی که با API اوپنایآی کار کند (یک پروکسی میزبانیشده توسط خودتان، vLLM یا یک تجمیعکنندهٔ شخص ثالث)
+میتواند بهعنوان گرهٔ ارائهدهندهٔ مستقل خودش اضافه شود:
 
-1. **ارائه دهندگان → افزودن OpenAI سازگار** .
-2. **نام** : یک برچسب نمایشگر برای گره.
-3. **پیشوند** : نام مسیریابی مشتریان مدل ها را به عنوان `<prefix>/<model>` می نامند، بنابراین یک گره با پیشوند `mygw` `mygw/gpt-4o-mini` را ارائه می دهد. مورد نیاز؛ هیچ محدودیتی برای شخصیت وجود ندارد
-4. **نوع API** : خانواده نقطه پایانی که درگاه ارائه میکند (تکمیلهای چت، پاسخها، جاسازیها، صدا، تصاویر).
-5. **پایه URL** : ریشه API ، تا و شامل `/v1` (مثلا `https://gateway.example.com/v1`)، نه مسیر کامل `/chat/completions`. دروازه هایی با مسیرهای غیر استاندارد آنها را در زیر قرار می دهند** تنظیمات پیشرفته** (مسیر چت، مسیر مدل ها).
-6. این** کلید API (برای چک)** فیلد فقط اتصال را آزمایش می کند. پس از ایجاد گره، آن را باز کرده و استفاده کنید** افزودن اتصال** برای ذخیره کلیدی که درخواست ها از آن استفاده خواهند کرد.
+1. **ارائهدهندگان → افزودن سازگار با OpenAI**.
+2. **نام**: یک برچسب نمایشی برای گره.
+3. **پیشوند**: نام مسیریابی. کلاینتها مدلها را بهصورت `<prefix>/<model>` فراخوانی میکنند؛ بنابراین گرهی با
+   پیشوند `mygw` مدل `mygw/gpt-4o-mini` را ارائه میدهد. الزامی است؛ هیچ محدودیتی برای نویسهها وجود ندارد.
+4. **نوع API**: خانوادهٔ نقطهٔ پایانی که درگاه ارائه میدهد (تکمیلهای گفتوگو، Responses،
+   Embeddings، صوت، تصاویر).
+5. **نشانی پایه**: ریشهٔ API، شامل `/v1` (برای مثال
+   `https://gateway.example.com/v1`)، نه مسیر کامل `/chat/completions`. درگاههایی با مسیرهای
+   غیر استاندارد میتوانند آنها را در **تنظیمات پیشرفته** (مسیر گفتوگو، مسیر مدلها) تعیین کنند.
+6. فیلد **کلید API (برای بررسی)** فقط اتصال را آزمایش میکند. پس از ایجاد گره،
+   آن را باز کنید و برای ذخیرهٔ کلیدی که درخواستها استفاده خواهند کرد، از **افزودن اتصال** استفاده کنید.
 
-گره یک شناسه داخلی به شکل `openai-compatible-<apiType>-<uuid>` دریافت می کند. شما هرگز نیازی به تایپ آن ندارید، پیشوند نام عمومی است.
+شناسهٔ داخلی گره به شکل `openai-compatible-<apiType>-<uuid>` ایجاد میشود؛ هرگز
+نیازی نیست آن را وارد کنید؛ پیشوند، نام عمومی است.
 
-#### پیشوندهای رزرو شده
+#### پیشوندهای رزروشده
 
-یک پیشوند نمی تواند شناسه یا نام مستعار یک ارائه دهنده داخلی (به عنوان مثال `openai`، `cf`) و یا شناسه یک ارائه دهنده بازنشسته باشد. حلکننده مدل، شناسهها و نامهای مستعار داخلی را قبل از گرههای سفارشی بررسی میکند، بنابراین گرهای که یکی از آن پیشوندها را استفاده میکند، هرگز ترافیک دریافت نمیکند: `<prefix>/model` به جای آن به ارائهدهنده داخلی میرود، یا اگر آن ارائهدهنده بازنشسته شود، بسته نمیشود. ایجاد یا ویرایش یک گره با چنین پیشوندی رد می شود:
+یک پیشوند نمیتواند شناسه یا نام مستعار یک ارائهدهندهٔ داخلی باشد (برای مثال `openai` یا `cf`) و همچنین نمیتواند
+شناسهٔ یک ارائهدهندهٔ بازنشسته باشد. حلکنندهٔ مدل، شناسهها و نامهای مستعار داخلی را پیش از گرههای سفارشی بررسی میکند؛ بنابراین گرهی که از یکی از این پیشوندها استفاده کند هرگز ترافیک دریافت نمیکند:
+`<prefix>/model` یا به ارائهدهندهٔ داخلی هدایت میشود یا اگر آن ارائهدهنده بازنشسته شده باشد، با شکست بسته مواجه میشود. ایجاد یا ویرایش گرهی با چنین پیشوندی با خطای زیر رد میشود:
 
 ```text
 prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
 ```
 
-یک پیشوند متمایز (`mygw`، `acme-proxy`) انتخاب کنید. اگر درخواستها به یک گره سفارشی با خطای نامگذاری یک ارائهدهنده داخلی یا اعتبار آن با شکست مواجه شد، بررسی کنید که آیا پیشوند گره رزرو شده است: گرههایی که قبل از وجود این قانون ذخیره شدهاند هنوز ذخیره میشوند، اما پیشوند آنها به ارائهدهنده داخلی میرود. گره را ویرایش کنید و یک پیشوند جدید به آن بدهید.
+یک پیشوند متمایز انتخاب کنید (`mygw`، `acme-proxy`). اگر درخواستها به یک گرهٔ سفارشی با خطایی مواجه میشوند که نام یک ارائهدهندهٔ داخلی یا اعتبارنامههای آن را ذکر میکند، بررسی کنید که آیا پیشوند گره رزروشده است یا خیر: گرههایی که پیش از ایجاد این قانون ذخیره شدهاند همچنان ذخیره هستند، اما پیشوند آنها به ارائهدهندهٔ داخلی مسیریابی میشود. گره را ویرایش کنید و پیشوند جدیدی به آن بدهید.
 
-#### گزینه های دروازه هر اتصال
+#### گزینههای درگاه برای هر اتصال
 
-این کلیدها در `providerSpecificData` یک اتصال قرار می گیرند (به عنوان مثال از طریق `PUT /api/providers/{id}`):
+این کلیدها در `providerSpecificData` یک اتصال قرار میگیرند (برای مثال از طریق
+`PUT /api/providers/{id}`):
 
-- `toolNameMaxLength` (عدد صحیح، 1-1024) - برای اتصالات سازگار با قالب چت OpenAI که دروازه آنها نام ابزار طولانی را رد می کند. نام های طولانی تر به عنوان نام مستعار کوتاه ارسال می شوند و در پاسخ بازیابی می شوند.
-- `quotaEndpoint` - نقطه پایانی quota/credits دروازه، نوار سهمیه داشبورد و مسیریابی آگاه از سهمیه را بخوانید. بر روی هر دو اتصال OpenAI و Anthropic سازگار کار می کند. شکل کامل در `open-sse/services/usage/openaiCompatible.ts` مستند شده است.
+- `toolNameMaxLength` (عدد صحیح، 1–1024) — برای اتصالهای سازگار با قالب گفتوگوی OpenAI که
+  درگاه آنها نامهای طولانی ابزار را رد میکند. نامهای طولانیتر بهصورت نامهای مستعار کوتاه ارسال و در پاسخ بازیابی میشوند. OpenAI، Azure OpenAI، Azure AI Foundry، Mistral، NVIDIA، OpenCode Zen/Go و Muse
+  Code از پیش نامهای بیش از 64 نویسه را بدون تنظیم به نام مستعار تبدیل میکنند. مقدار اتصال جایگزین
+  مقدار پیشفرض Azure OpenAI / Azure AI Foundry میشود (برای اتصال Azure پشت یک درگاه سختگیرتر) و
+  حد را برای یک گرهٔ سفارشی سازگار تعیین میکند؛ OpenAI، Mistral، NVIDIA، OpenCode Zen/Go و Muse
+  Code حد ثبتشدهٔ خود را حفظ میکنند و این مقدار را نادیده میگیرند.
+- `quotaEndpoint` — نقطهٔ پایانی سهمیه/اعتبار درگاه که برای نوار سهمیهٔ داشبورد و
+  مسیریابی آگاه از سهمیه خوانده میشود. هم روی اتصالهای سازگار با OpenAI و هم Anthropic کار میکند؛ شکل کامل آن
+  در `open-sse/services/usage/openaiCompatible.ts` مستند شده است.
 
 ```json
 {
@@ -734,11 +787,12 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 }
 ```
 
-### زنجیر زدن همتایان OmniRoute
+### زنجیرهسازی همتاهای OmniRoute
 
-دروازه OmniRoute دیگری را می توان به عنوان یک اضافه کرد** سازگار با OpenAI سفارشی** ارائه دهنده از پایه `/v1` URL همتا و یک کلید اختصاصی API با حداقل امتیاز صادر شده توسط آن همتا استفاده کنید.
+یک درگاه OmniRoute دیگر را میتوان بهعنوان ارائهدهندهٔ **سفارشی سازگار با OpenAI** اضافه کرد. از
+نشانی پایهٔ `/v1` همتا و یک کلید API اختصاصی با کمترین سطح دسترسی که توسط آن همتا صادر شده است استفاده کنید.
 
-برای زنجیره های متقابل یا چند جهشی، محافظ حلقه انتخابی را در هر دروازه فعال کنید:
+برای زنجیرههای دوسویه یا چندمرحلهای، محافظ حلقهٔ اختیاری را در هر درگاه فعال کنید:
 
 ```bash
 # gateway-a
@@ -754,13 +808,18 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-فقط درخواستهایی که به یک همتا URL به طور صریح در فهرست مجاز ارسال میشوند، سرصفحه `X-OmniRoute-Peer-Trace` را دریافت میکنند. یک دروازه، یک مثال مکرر ID یا بودجه پایان یافته را با HTTP `508 Loop Detected` رد می کند. ارائه دهندگان عادی بالادستی هیچ ابرداده ای دریافت نمی کنند.
+فقط درخواستهایی که به یک نشانی همتای مجازشدهٔ صریح ارسال میشوند، سربرگ
+`X-OmniRoute-Peer-Trace` را دریافت میکنند. یک درگاه در صورت تکرار شناسهٔ نمونه یا تمام شدن بودجهٔ پرش،
+با HTTP `508 Loop Detected` درخواست را رد میکند؛ ارائهدهندگان بالادستی عادی هیچ فرادادهٔ همتایی دریافت نمیکنند.
 
-زنجیره همتا، تکرار پایگاه داده یا شکست میزبان نیست. هر دروازه ای حالت SQLite ، حافظه پنهان، شمارنده نرخ و جلسات مستقل را نگه می دارد. برای در دسترس بودن active/passive یا active/active از یک پروکسی معکوس یا کلاینت بررسیشده سالم استفاده کنید و هرگز یک پایگاه داده SQLite را در چندین نمونه در حال OmniRoute نصب نکنید.
+زنجیرهسازی همتاها، تکثیر پایگاه داده یا جایگزینی میزبان نیست. هر درگاه وضعیت SQLite، حافظههای نهان،
+شمارندههای نرخ و نشستهای مستقل خود را نگه میدارد. برای دسترسپذیری فعال/غیرفعال یا فعال/فعال، از یک پروکسی معکوس دارای بررسی سلامت یا
+مکانیزم جایگزینی کلاینت استفاده کنید و هرگز یک پایگاه دادهٔ SQLite را در چند نمونهٔ در حال اجرای OmniRoute
+سوار نکنید.
 
-### مسیرهای ارائه دهنده اختصاصی
+### مسیرهای اختصاصی ارائهدهندگان
 
-درخواستهای مسیر مستقیماً به یک ارائهدهنده خاص با اعتبارسنجی مدل:
+درخواستها را با اعتبارسنجی مدل، مستقیماً به یک ارائهدهندهٔ مشخص مسیریابی کنید:
 
 ```bash
 POST http://localhost:20128/v1/providers/openai/chat/completions
@@ -768,137 +827,137 @@ POST http://localhost:20128/v1/providers/openai/embeddings
 POST http://localhost:20128/v1/providers/fireworks/images/generations
 ```
 
-در صورت عدم وجود پیشوند ارائه دهنده به صورت خودکار اضافه می شود. مدل های نامتناسب `400` را برمی گرداند.
+اگر پیشوند ارائهدهنده وجود نداشته باشد، بهصورت خودکار اضافه میشود. مدلهای نامنطبق پاسخ `400` برمیگردانند.
 
 ### پیکربندی پروکسی شبکه
 
 ```bash
-# Set global proxy
+# تنظیم پروکسی سراسری
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"global": {"type":"http","host":"proxy.example.com","port":"8080"}}'
 
-# Per-provider proxy
+# پروکسی بهازای هر ارائهدهنده
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"providers": {"openai": {"type":"socks5","host":"proxy.example.com","port":"1080"}}}'
 
-# Test proxy
+# آزمایش پروکسی
 curl -X POST http://localhost:20128/api/settings/proxy/test \
   -d '{"proxy":{"type":"socks5","host":"proxy.example.com","port":"1080"}}'
 ```
 
-**تقدم:** → ویژه کلید ترکیبی خاص → ارائه دهنده خاص → محیط → جهانی.
+**اولویت:** ویژه کلید → ویژه ترکیب → ویژه ارائهدهنده → سراسری → محیط.
 
-### کاتالوگ مدل API
+### API کاتالوگ مدلها
 
 ```bash
 curl http://localhost:20128/api/models/catalog
 ```
 
-مدلهای گروهبندیشده بر اساس ارائهدهنده را با انواع (`chat`، `embedding`، `image`) برمیگرداند.
+مدلها را بر اساس ارائهدهنده، همراه با انواع (`chat`، `embedding`، `image`) گروهبندی و بازمیگرداند.
 
-### همگام سازی ابری
+### همگامسازی ابری
 
-- ارائهدهندگان، ترکیبها و تنظیمات را در دستگاهها همگامسازی کنید
-- همگامسازی خودکار پسزمینه با زمانبندی + با شکست سریع
-- در تولید `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` سمت سرور را ترجیح دهید
+- همگامسازی ارائهدهندگان، ترکیبها و تنظیمات بین دستگاهها
+- همگامسازی خودکار در پسزمینه با مهلت زمانی و توقف سریع در صورت خطا
+- در محیط تولید، `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` سمت سرور را ترجیح دهید
 
 ### تونل سریع Cloudflare
 
-- موجود در** داشبورد → endpoints** برای Docker و دیگر استقرارهای خود میزبان
-- یک `https://*.trycloudflare.com` URL موقت ایجاد می کند که به نقطه پایانی `/v1` سازگار با OpenAI فعلی شما ارسال می کند.
-- ابتدا فقط در صورت نیاز `cloudflared` را فعال می کند. بعداً از همان باینری مدیریت شده مجدداً استفاده می کند
-- تونل های سریع پس از راه اندازی مجدد OmniRoute یا کانتینر به طور خودکار بازیابی نمی شوند. در صورت نیاز آنها را از داشبورد دوباره فعال کنید
-- تونل URLs زودگذر هستند و هر بار که تونل را stop/start می کنید تغییر می کنند
-- تونل های سریع مدیریت شده به طور پیش فرض برای حمل و نقل HTTP/2 برای جلوگیری از هشدارهای بافر پر سر و صدا QUIC UDP در کانتینرهای محدود
-- اگر می خواهید انتخاب حمل و نقل مدیریت شده را لغو کنید `CLOUDFLARED_PROTOCOL=quic` یا `auto` را تنظیم کنید
-- اگر ترجیح می دهید به جای دانلود مدیریت شده از یک باینری `cloudflared` از پیش نصب شده استفاده کنید `CLOUDFLARED_BIN` تنظیم کنید
-- پنلهای تونل سریع Cloudflare ، قیف Tailscale و ngrok تونل را میتوان در آن نشان داد یا پنهان کرد.** تنظیمات → ظاهر** . مخفی کردن یک پانل باعث توقف یک تونل در حال اجرا نمی شود.
+- در **داشبورد → نقاط پایانی** برای استقرارهای Docker و سایر استقرارهای خودمیزبان در دسترس است
+- یک URL موقت `https://*.trycloudflare.com` ایجاد میکند که درخواستها را به نقطه پایانی `/v1` سازگار با OpenAI فعلی شما هدایت میکند
+- فعالسازی نخست، `cloudflared` را فقط در صورت نیاز نصب میکند؛ راهاندازیهای بعدی از همان باینری مدیریتشده استفاده میکنند
+- تونلهای سریع پس از راهاندازی مجدد OmniRoute یا کانتینر بهطور خودکار بازیابی نمیشوند؛ در صورت نیاز، آنها را از داشبورد دوباره فعال کنید
+- URLهای تونل موقتی هستند و هر بار که تونل را متوقف/راهاندازی میکنید تغییر میکنند
+- تونلهای سریع مدیریتشده، بهطور پیشفرض از انتقال HTTP/2 استفاده میکنند تا از هشدارهای پرسروصدای بافر UDP مربوط به QUIC در کانتینرهای محدود جلوگیری شود
+- اگر میخواهید انتخاب انتقال مدیریتشده را بازنویسی کنید، `CLOUDFLARED_PROTOCOL=quic` یا `auto` را تنظیم کنید
+- اگر ترجیح میدهید بهجای دانلود مدیریتشده از یک باینری ازپیشنصبشده `cloudflared` استفاده کنید، `CLOUDFLARED_BIN` را تنظیم کنید
+- پنلهای Cloudflare Quick Tunnel، Tailscale Funnel و ngrok Tunnel را میتوان در **تنظیمات → ظاهر** نمایش داد یا پنهان کرد. پنهان کردن یک پنل، تونل در حال اجرا را متوقف نمیکند.
 
-### LLM Gateway Intelligence (فاز 9)
+### هوشمندی دروازه LLM (فاز 9)
 
-- **کش معنایی** - ذخیره خودکار پاسخهای بدون جریان، دمای = 0 (بای پس با `X-OmniRoute-No-Cache: true`)
-- **درخواست عدم توانایی** - درخواست ها را در 5 ثانیه از طریق هدر `Idempotency-Key` یا `X-Request-Id` کپی می کند
-- **ردیابی پیشرفت** - رویدادهای SSE `event: progress` را از طریق هدر `X-OmniRoute-Progress: true` انتخاب کنید
+- **کش معنایی** — پاسخهای بدون پخش جریانی و با temperature=0 را بهطور خودکار در کش ذخیره میکند (با `X-OmniRoute-No-Cache: true` نادیده گرفته میشود)
+- **یکتایی درخواست** — درخواستها را طی 5 ثانیه از طریق سربرگ `Idempotency-Key` یا `X-Request-Id` حذف تکراری میکند
+- **ردیابی پیشرفت** — رویدادهای SSE اختیاری `event: progress` را از طریق سربرگ `X-OmniRoute-Progress: true` فعال میکند
 
 ---
 
-### زمین بازی مترجم
+### محیط آزمایشی مترجم
 
-دسترسی از طریق** مترجم داشبورد →** . اشکال زدایی کنید و تجسم کنید که OmniRoute چگونه درخواست های API را بین ارائه دهندگان ترجمه می کند.
+از طریق **داشبورد → مترجم** به آن دسترسی پیدا کنید. نحوه ترجمه درخواستهای API بین ارائهدهندگان را در OmniRoute اشکالزدایی و بصریسازی کنید.
 
-| حالت             | هدف                                                                                                 |
-| ---------------- | --------------------------------------------------------------------------------------------------- |
-| **زمین بازی**    | فرمت های source/target را انتخاب کنید، یک درخواست را جایگذاری کنید و خروجی ترجمه شده را فورا ببینید |
-| **تستر چت**      | پیامهای چت زنده را از طریق پروکسی ارسال کنید و چرخه کامل request/response را بررسی کنید             |
-| **نیمکت تست**    | برای تأیید صحت ترجمه، آزمایشهای دستهای را در چندین ترکیب قالب اجرا کنید                             |
-| **مانیتور زنده** | هنگامی که درخواست ها از طریق پروکسی جریان می یابند، ترجمه های بلادرنگ را تماشا کنید                 |
+| حالت             | هدف                                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------------------- |
+| **محیط آزمایشی** | قالبهای مبدأ/مقصد را انتخاب کنید، یک درخواست را جایگذاری کنید و خروجی ترجمهشده را فوراً ببینید |
+| **آزمایشگر چت**  | پیامهای زنده چت را از طریق پروکسی ارسال کنید و چرخه کامل درخواست/پاسخ را بررسی کنید            |
+| **میز آزمایش**   | آزمایشهای دستهای را در چندین ترکیب قالب اجرا کنید تا صحت ترجمه را بررسی کنید                   |
+| **ناظر زنده**    | ترجمههای همزمان را هنگام عبور درخواستها از پروکسی مشاهده کنید                                  |
 
 **موارد استفاده:**
 
-- اشکال زدایی کنید چرا یک ترکیب خاص client/provider شکست می خورد
-- بررسی کنید که برچسبهای تفکر، فراخوانیهای ابزار و درخواستهای سیستم به درستی ترجمه میشوند
-- مقایسه تفاوت فرمت بین فرمتهای OpenAI، Claude، Gemini و پاسخها API
+- اشکالزدایی دلیل شکست یک ترکیب خاص از کلاینت/ارائهدهنده
+- بررسی صحت ترجمه برچسبهای تفکر، فراخوانی ابزارها و اعلانهای سیستمی
+- مقایسه تفاوت قالبها بین قالبهای OpenAI، Claude، Gemini و Responses API
 
 ---
 
-### استراتژی های مسیریابی
+### راهبردهای مسیریابی
 
-پیکربندی از طریق** تنظیمات داشبورد → مسیریابی →** . داشبورد شش استراتژی پر استفاده را نشان می دهد. ترکیبها و روتر خودکار به صورت داخلی از مجموعه گستردهتری پشتیبانی میکنند.
+از طریق **داشبورد → تنظیمات → مسیریابی** پیکربندی کنید. داشبورد شش راهبرد پرکاربرد را نمایش میدهد؛ ترکیبها و مسیریاب خودکار، در داخل از مجموعه گستردهتری پشتیبانی میکنند.
 
-**استراتژی های قابل مشاهده داشبورد (مسیریابی در سطح حساب):**
+**راهبردهای قابل مشاهده در داشبورد (مسیریابی در سطح حساب):**
 
-| استراتژی                 | توضیحات                                                                                                      |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| **ابتدا پر کنید**        | از حسابها به ترتیب اولویت استفاده میکند - حساب اصلی همه درخواستها را تا زمانی که در دسترس نباشد رسیدگی میکند |
-| **راند رابین**           | چرخه در تمام حسابها با محدودیت چسبنده قابل تنظیم (پیشفرض: 3 تماس در هر حساب)                                 |
-| **P2C (قدرت دو انتخاب)** | ۲ حساب تصادفی و مسیر به سمت سالمتر را انتخاب میکند - بار را با آگاهی از سلامت متعادل میکند                   |
-| **تصادفی**               | به طور تصادفی یک حساب برای هر درخواست با استفاده از Fisher-Yates shuffle انتخاب می کند                       |
-| **کمترین استفاده**       | مسیرهایی را به حسابی با قدیمیترین مُهر زمانی `lastUsedAt` میرساند و ترافیک را به طور مساوی توزیع میکند       |
-| **بهینه سازی هزینه**     | مسیرها به حساب با کمترین ارزش اولویت، بهینه سازی برای ارائه دهندگان کم هزینه                                 |
+| راهبرد                            | توضیح                                                                                                          |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **پر کردن نخستین**                | از حسابها به ترتیب اولویت استفاده میکند — حساب اصلی تا زمان در دسترس نبودن، همه درخواستها را مدیریت میکند      |
+| **نوبتی**                         | بین همه حسابها گردش میکند و دارای حد چسبندگی قابل تنظیم است (پیشفرض: 3 فراخوانی برای هر حساب)                  |
+| **P2C (انتخاب از میان دو گزینه)** | 2 حساب تصادفی را انتخاب کرده و درخواست را به حساب سالمتر هدایت میکند — بار را با درنظرگرفتن سلامت متعادل میکند |
+| **تصادفی**                        | برای هر درخواست، با استفاده از درهمسازی Fisher-Yates یک حساب را بهصورت تصادفی انتخاب میکند                     |
+| **کمترین استفاده**                | درخواست را به حسابی با قدیمیترین زمان `lastUsedAt` هدایت میکند و ترافیک را بهطور یکنواخت توزیع میکند           |
+| **بهینهسازی هزینه**               | درخواست را به حسابی با کمترین مقدار اولویت هدایت میکند و ارائهدهندگان کمهزینهتر را در اولویت قرار میدهد        |
 
-**استراتژی های پیشرفته ترکیبی و خودکار** (قابل تنظیم در هر ترکیب یا از طریق پیشوندهای `auto/*` - به [AUTO-COMBO.md](../routing/AUTO-COMBO.md) مراجعه کنید):
+**راهبردهای پیشرفته ترکیب و خودکار** (قابل پیکربندی برای هر ترکیب یا از طریق پیشوندهای `auto/*` — به [AUTO-COMBO.md](../routing/AUTO-COMBO.md) مراجعه کنید):
 
-- `priority` - نظم سخت، هرگز دور روبین
-- `weighted` - ترافیک متناسب تقسیم بر وزن هر مدل
-- `fill-first` - اولین مدل را تخلیه کنید تا محدودیت ها برآورده شود
+- `priority` — ترتیب سختگیرانه، هرگز بهصورت نوبتی گردش نمیکند
+- `weighted` — تقسیم متناسب ترافیک بر اساس وزنهای هر مدل
+- `fill-first` — مدل نخست را تا رسیدن به محدودیتها مصرف میکند
 - `round-robin` / `strict-random` / `random`
-- `p2c` (قدرت دو انتخاب)
+- `p2c` (انتخاب از میان دو گزینه)
 - `least-used` و `cost-optimized`
-- `auto` - امتیاز محور در همه نامزدها
-- `lkgp` (آخرین ارائه دهنده خوب شناخته شده) - به آخرین ارائه دهنده موفق پین می کند، سپس به قوانین باز می گردد
-- `context-optimized` - مدلی را با بزرگترین پنجره زمینه آزاد انتخاب می کند
-- `context-relay` - مدلهای زمینه طولانی زنجیرهای برای نوبتهای بعدی
+- `auto` — امتیازدهی بر اساس همه نامزدها
+- `lkgp` (آخرین ارائهدهنده شناختهشده سالم) — به آخرین ارائهدهنده موفق متصل میماند، سپس به قواعد بازمیگردد
+- `context-optimized` — ابتدا مدلی را امتحان میکند که بزرگترین پنجره زمینه شناختهشده را دارد
+- `context-relay` — ترتیب اولویت بههمراه خلاصهای برای واگذاری، هنگامی که مکالمه به حساب دیگری منتقل میشود
 
-#### سربرگ جلسه چسبنده خارجی
+#### سربرگ نشست چسبنده خارجی
 
-برای تمایل به جلسه خارجی (به عنوان مثال، عوامل Claude Code/Codex در پشت پراکسی های معکوس)، ارسال کنید:
+برای وابستگی نشست خارجی (برای مثال، عاملهای Claude Code/Codex پشت پروکسیهای معکوس)، ارسال کنید:
 
 ```http
 X-Session-Id: your-session-key
 ```
 
-OmniRoute همچنین `x_session_id` می پذیرد و کلید نشست موثر را در `X-OmniRoute-Session-Id` برمی گرداند.
+OmniRoute همچنین `x_session_id` را میپذیرد و کلید مؤثر نشست را در `X-OmniRoute-Session-Id` بازمیگرداند.
 
-اگر از Nginx استفاده می کنید و هدرهای فرم زیرخط را ارسال می کنید، فعال کنید:
+اگر از Nginx استفاده میکنید و سربرگهایی با قالب زیرخط ارسال میکنید، این گزینه را فعال کنید:
 
 ```nginx
 underscores_in_headers on;
 ```
 
-#### نام مستعار مدل Wildcard
+#### نامهای مستعار مدل با الگوی عام
 
-برای ترسیم مجدد نام مدل ها، الگوهای عام ایجاد کنید:
+الگوهای عامی برای نگاشت مجدد نام مدلها ایجاد کنید:
 
 ```
 Pattern: claude-sonnet-*     →  Target: cc/claude-sonnet-4-6
 Pattern: gpt-*               →  Target: gh/gpt-5.3-codex
 ```
 
-Wildcards از `*` (هر کاراکتر) و `?` (تک شخصیت) پشتیبانی می کنند.
+وایلدکاردها از `*` (هر تعداد نویسه) و `?` (یک نویسه) پشتیبانی میکنند.
 
-#### زنجیرهای بازگشتی
+#### زنجیرههای جایگزین
 
-زنجیره های بازگشتی جهانی را تعریف کنید که در همه درخواست ها اعمال می شود:
+زنجیرههای جایگزین سراسری را تعریف کنید که برای همه درخواستها اعمال میشوند:
 
 ```
 Chain: production-fallback
@@ -909,22 +968,22 @@ Chain: production-fallback
 
 ---
 
-### ترکیبات رایج ارائه دهنده و الگوهای مسیریابی
+### ترکیبهای رایج ارائهدهندگان و الگوهای مسیریابی
 
-در اینجا الگوهای نمونه ای برای ترکیب چندین ارائه دهنده و مسیریابی بین آنها در OmniRoute آورده شده است:
+در ادامه، الگوهایی برای ترکیب چند ارائهدهنده و مسیریابی بین آنها در OmniRoute ارائه شده است:
 
-#### 1. Coding Agent Combo: استدلال بالا پایان با Cost/Speed Fallback
+#### 1. ترکیب عامل کدنویسی: استدلال سطح بالا با جایگزین هزینه/سرعت
 
-ایده آل برای عوامل برنامه نویسی (OpenCode، Claude Code، Cursor، Cline). مسیرها در ابتدا به مدلهای استدلال مرزی، بازگشت به مدلهای کدگذاری سریع در صورت خستگی سهمیه یا خطا.
+مناسب برای عاملهای کدنویسی (OpenCode، Claude Code، Cursor، Cline). در ابتدا درخواستها را به مدلهای استدلالی پیشرو هدایت میکند و در صورت اتمام سهمیه یا بروز خطا، به مدلهای کدنویسی سریع بازمیگردد.
 
-- **داشبورد** : Combos → New Combo → نام: `agent-coding` → استراتژی: `Priority`
-- **مدل ها** :
-  1. `claude/claude-sonnet-4-6` (عامل کدگذاری اولیه)
-  2. `openai/gpt-4o` (ثانویه بازگشتی با ظرفیت بالا)
-  3. `deepseek/deepseek-v4-flash` (بازگشت با کارایی بالا، مقرون به صرفه)
+- **داشبورد**: Combos → New Combo → Name: `agent-coding` → Strategy: `Priority`
+- **مدلها**:
+  1. `claude/claude-sonnet-4-6` (عامل کدنویسی اصلی)
+  2. `openai/gpt-4o` (جایگزین ثانویه با ظرفیت بالا)
+  3. `deepseek/deepseek-v4-flash` (جایگزین کمهزینه و بسیار کارآمد)
 
 ```bash
-# Example via API
+# نمونه از طریق API
 curl -X POST http://localhost:20128/api/combos \
   -H "Authorization: Bearer $OMNIROUTE_MANAGE_KEY" \
   -H "Content-Type: application/json" \
@@ -939,179 +998,182 @@ curl -X POST http://localhost:20128/api/combos \
   }'
 ```
 
-#### 2. Free-Tier Auto Failover Combo
+#### 2. ترکیب جابهجایی خودکار در سطح رایگان
 
-چندین ارائهدهنده لایه آزاد و بدون کلید را برای به حداکثر رساندن زمان بدون هزینه API زنجیرهای میکند.
+چندین ارائهدهنده رایگان و بدون نیاز به کلید را به هم زنجیر میکند تا زمان دسترسپذیری را بدون هزینههای API به حداکثر برساند.
 
-- **استراتژی** : `Least Used` یا `Round Robin` (بار را در بین سهمیه ها توزیع می کند)
-- **مدل ها** :
+- **راهبرد**: `Least Used` یا `Round Robin` (توزیع بار بین سهمیهها)
+- **مدلها**:
   1. `groq/llama-3.3-70b-versatile`
   2. `gemini/gemini-2.5-flash`
   3. `cerebras/gpt-oss-120b`
 
 ```bash
-# Example via CLI
+# نمونه از طریق CLI
 omniroute combo create free-stack \
   --models "groq/llama-3.3-70b-versatile,gemini/gemini-2.5-flash,cerebras/gpt-oss-120b" \
   --strategy round-robin
 ```
 
-#### 3. خط لوله چندوجهی / چشم انداز و متن
+#### 3. خط لوله چندوجهی / بینایی و متن
 
-جفت کردن مدلهای دید تخصصی با تولید متن با سرعت بالا برای جریانهای کاری شامل درک تصویر و تولید کد.
+ترکیب مدلهای تخصصی بینایی با تولید متن پرسرعت برای گردشکارهایی که شامل درک تصویر و تولید کد هستند.
 
-- **الگو** : یک ترکیب `Priority` که ابتدا مدلهای دارای قابلیت دید را فهرست میکند و در آخر یک مدل text/code با توان عملیاتی بالا را فهرست میکند.
-- **مدل ها** :
-  1. `gemini/gemini-2.5-pro` (درک قوی image/multimodal )
-  2. `openai/gpt-4o` (بینایی متعادل و استفاده از ابزار)
-  3. `deepseek/deepseek-v4-flash` (نسل Text/code )
-
----
-
-### ارتجاعی و مدار شکن
-
-پیکربندی از طریق** تنظیمات داشبورد → → Resilience** .
-
-OmniRoute انعطاف پذیری در سطح ارائه دهنده را با پنج جزء پیاده سازی می کند:
-
-1. **درخواست صف و سرعت** - شکل دهی درخواست در سطح سیستم:
-   - **درخواست در دقیقه (RPM)** - حداکثر درخواست در دقیقه برای هر حساب
-   - **حداقل زمان بین درخواست ها** - حداقل فاصله بین درخواست ها در میلی ثانیه
-   - **حداکثر درخواست همزمان** - حداکثر درخواست همزمان برای هر حساب
-
-2. **خنک شدن اتصال** - پیکربندی از نوع Per-auth برای یک اتصال واحد پس از خرابی های قابل امتحان مجدد:
-   - **خنک کننده پایه** - پنجره خنک کننده پیش فرض برای خرابی های بالادستی قابل امتحان مجدد
-   - **از نکات «آزمایش مجدد بالادست» استفاده کنید** - در صورت ارائه به نکات معتبر `Retry-After` یا تنظیم مجدد احترام می گذارد
-   - **حداکثر مراحل عقب نشینی** - حداکثر سطح عقب نشینی نمایی برای شکست های مکرر
-
-3. **مدار شکن ارائه دهنده** - خرابیهای ارائهدهنده سرتاسر را ردیابی میکند، ارائهدهندهای را که در آستانه هشدار پیکربندیشده تنزل یافته، علامتگذاری میکند، و با رسیدن به آستانه شکست پیکربندیشده، شکن را باز میکند:
-   - **آستانه تخریب** - خرابی های متوالی ارائه دهنده قبل از ورود به `DEGRADED`
-   - **آستانه شکست** - خرابی های متوالی ارائه دهنده قبل از ورود به `OPEN`
-   - **بازنشانی مهلت زمانی** - پنجره زمانی قبل از آزمایش مجدد ارائه دهنده
-   - **CLOSED** (سالم) - درخواست ها به طور معمول جریان دارند
-   - **DEGRADED** - در حالی که خرابیهای بالا ردیابی میشوند، درخواستها همچنان جریان دارند
-   - **OPEN** - ارائه دهنده به طور موقت پس از خرابی های مکرر مسدود می شود
-   - **HALF_OPEN** - آزمایش اینکه آیا ارائه دهنده بهبود یافته است
-
-   محدودیتهای نرخ `429` در محدوده اتصال باقی میمانند** خنک شدن اتصال** و در میان شکن ارائه دهنده حساب نمی شود.
-
-   وضعیت زمان اجرا قطع کننده ارائه دهنده روشن نشان داده شده است** داشبورد → Health** فقط
-
-4. **منتظر خنک شدن باشید** - اگر هر اتصال کاندید از قبل خنک می شود، OmniRoute می تواند منتظر اولین خنک شدن بماند و به طور خودکار همان درخواست مشتری را دوباره امتحان کند.
-
-5. **تشخیص خودکار محدودیت نرخ** - هنگامی که ارائه دهندگان بالادست پنجرههای انتظار صریح را برمیگردانند، این نکات زمانی که تنظیم فعال میشود، خنککردن اتصال محلی را لغو میکند.
-
-**نکته حرفه ای:** استفاده کنید** سلامتی** صفحه ای برای بازرسی و بازنشانی بریکرهای ارائه دهنده زنده پس از قطع شدن. صفحه Resilience فقط پیکربندی را تغییر می دهد.
+- **الگو**: ترکیبی از نوع `Priority` که ابتدا مدلهای دارای قابلیت بینایی و در انتها یک مدل متن/کد با توان عملیاتی بالا را فهرست میکند.
+- **مدلها**:
+  1. `gemini/gemini-2.5-pro` (درک قدرتمند تصویر/چندوجهی)
+  2. `openai/gpt-4o` (تعادل مناسب بین بینایی و استفاده از ابزار)
+  3. `deepseek/deepseek-v4-flash` (تولید متن/کد)
 
 ---
 
-### صادرات / واردات پایگاه داده
+### تابآوری و قطعکنندههای مدار
 
-مدیریت پشتیبانگیری از پایگاه داده در** تنظیمات داشبورد → → سیستم و ذخیره سازی** .
+از طریق **داشبورد → تنظیمات → تابآوری** پیکربندی کنید.
 
-| اقدام                     | توضیحات                                                                                                                                                                 |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **پایگاه داده صادرات**    | پایگاه داده SQLite فعلی را به عنوان یک فایل `.sqlite` دانلود می کند                                                                                                     |
-| **صادرات همه (tar.gz.)**  | یک بایگانی پشتیبان کامل شامل: پایگاه داده، تنظیمات، ترکیب، اتصالات ارائه دهنده (بدون اعتبار)، ابرداده کلید API را دانلود می کند.                                        |
-| **وارد کردن پایگاه داده** | یک فایل `.sqlite` را برای جایگزینی پایگاه داده فعلی آپلود کنید. یک نسخه پشتیبان از قبل از واردات به طور خودکار ایجاد می شود مگر اینکه `DISABLE_SQLITE_AUTO_BACKUP=true` |
+OmniRoute تابآوری را در سطح ارائهدهنده و با پنج مؤلفه پیادهسازی میکند:
+
+1. **صف درخواست و زمانبندی** — شکلدهی درخواستها در سطح سیستم:
+   - **درخواست در دقیقه (RPM)** — حداکثر تعداد درخواست در دقیقه برای هر حساب
+   - **حداقل فاصله بین درخواستها** — حداقل فاصله زمانی، برحسب میلیثانیه، بین درخواستها
+   - **حداکثر درخواستهای همزمان** — حداکثر تعداد درخواستهای همزمان برای هر حساب
+
+2. **سردسازی اتصال** — پیکربندی بر اساس نوع احراز هویت برای یک اتصال منفرد پس از شکستهای قابل تلاش مجدد:
+   - **سردسازی پایه** — پنجره پیشفرض سردسازی برای شکستهای قابل تلاش مجدد در سرویس بالادستی
+   - **استفاده از راهنماییهای تلاش مجدد سرویس بالادستی** — در صورت ارائه، راهنماییهای معتبر `Retry-After` یا بازنشانی را رعایت میکند
+   - **حداکثر مراحل بازگشت نمایی** — حداکثر سطح بازگشت نمایی برای شکستهای مکرر
+
+3. **قطعکننده مدار ارائهدهنده** — شکستهای سرتاسری ارائهدهنده را ردیابی میکند، در آستانه هشدار پیکربندیشده ارائهدهنده را تنزلیافته علامتگذاری میکند و با رسیدن به آستانه شکست پیکربندیشده، مدار را باز میکند:
+   - **آستانه تنزل** — تعداد شکستهای متوالی ارائهدهنده پیش از ورود به `DEGRADED`
+   - **آستانه شکست** — تعداد شکستهای متوالی ارائهدهنده پیش از ورود به `OPEN`
+   - **مهلت بازنشانی** — بازه زمانی پیش از آزمایش دوباره ارائهدهنده
+   - **CLOSED** (سالم) — درخواستها بهطور عادی جریان مییابند
+   - **DEGRADED** — درخواستها همچنان جریان مییابند و همزمان شکستهای افزایشیافته ردیابی میشوند
+   - **OPEN** — ارائهدهنده پس از شکستهای مکرر بهطور موقت مسدود میشود
+   - **HALF_OPEN** — بررسی بازیابی ارائهدهنده
+
+   محدودیتهای نرخ `429` در سطح اتصال در **سردسازی اتصال** باقی میمانند و در محاسبه قطعکننده مدار ارائهدهنده لحاظ نمیشوند.
+
+   وضعیت زمان اجرای قطعکننده مدار ارائهدهنده فقط در **داشبورد → سلامت** نمایش داده میشود.
+
+4. **انتظار برای سردسازی** — اگر همه اتصالهای کاندید در حال سردسازی باشند، OmniRoute میتواند تا نزدیکترین زمان پایان سردسازی منتظر بماند و همان درخواست کلاینت را بهطور خودکار دوباره امتحان کند.
+
+5. **تشخیص خودکار محدودیت نرخ** — هنگامی که ارائهدهندگان بالادستی پنجرههای انتظار صریح برمیگردانند، در صورت فعال بودن این تنظیم، آن راهنماییها جایگزین سردسازی اتصال محلی میشوند.
+
+**نکته حرفهای:** برای بررسی و بازنشانی قطعکنندههای مدار زنده ارائهدهندگان پس از قطعی، از صفحه **سلامت** استفاده کنید. صفحه تابآوری فقط پیکربندی را تغییر میدهد.
+
+---
+
+### صدور / ورود پایگاه داده
+
+پشتیبانهای پایگاه داده را از مسیر **داشبورد → تنظیمات → سیستم و فضای ذخیرهسازی** مدیریت کنید.
+
+| اقدام                  | توضیح                                                                                                                                                                      |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **صدور پایگاه داده**   | پایگاه داده فعلی SQLite را بهصورت یک فایل `.sqlite` دانلود میکند                                                                                                           |
+| **صدور همه (.tar.gz)** | یک بایگانی پشتیبان کامل شامل موارد زیر دانلود میکند: پایگاه داده، تنظیمات، ترکیبها، اتصالهای ارائهدهندگان (بدون اطلاعات محرمانه)، فراداده کلیدهای API                      |
+| **ورود پایگاه داده**   | یک فایل `.sqlite` را برای جایگزینی پایگاه داده فعلی بارگذاری میکند. مگر اینکه `DISABLE_SQLITE_AUTO_BACKUP=true` باشد، پیش از ورود بهطور خودکار یک نسخه پشتیبان ایجاد میشود |
 
 ```bash
-# API: Export database
+# API: صدور پایگاه داده
 curl -o backup.sqlite http://localhost:20128/api/db-backups/export
 
-# API: Export all (full archive)
+# API: صدور همه (بایگانی کامل)
 curl -o backup.tar.gz http://localhost:20128/api/db-backups/exportAll
 
-# API: Import database
+# API: ورود پایگاه داده
 curl -X POST http://localhost:20128/api/db-backups/import \
   -F "file=@backup.sqlite"
 ```
 
-**اعتبارسنجی واردات:** فایل وارد شده از نظر یکپارچگی (بررسی SQLite pragma)، جداول مورد نیاز (`provider_connections`، `provider_nodes`، `combos`، `api_keys`) و اندازه (حداکثر 100 مگابایت) تأیید شده است.
+**اعتبارسنجی واردسازی:** فایل واردشده از نظر یکپارچگی (بررسی pragma در SQLite)، وجود جدولهای الزامی (`provider_connections`، `provider_nodes`، `combos`، `api_keys`) و اندازه (حداکثر 100MB) اعتبارسنجی میشود.
+
+**کلیدهای API سیستمی:** هر دو دانلود، راز کلیدهای API متعلق به سیستم را حذف میکنند (کلیدهایی که یک قابلیت سرور ایجاد میکند و فقط در داخل سرور از آنها استفاده میشود). فایل `.sqlite` و آرشیو، بهجای آن یک نشانگر غیرمحرمانه نگه میدارند؛ بنابراین پس از واردسازی فایل دانلودشده، دیگر نمیتوان از آن کلیدها استفاده کرد (`required_api_key_unavailable`) و قابلیتی که مالک آنهاست باید کلید جدیدی را متصل کند. بازیابی نسخه پشتیبان سرور با شناسه (`POST /api/db-backups`) آنها را حفظ میکند. کلیدهای API عادی مانند قبل صادر میشوند.
 
 **موارد استفاده:**
 
-- OmniRoute بین ماشین ها مهاجرت کنید
-- پشتیبانگیری خارجی برای بازیابی فاجعه ایجاد کنید
-- به اشتراک گذاری تنظیمات بین اعضای تیم (صادرات تمام آرشیو اشتراک → )
+- انتقال OmniRoute بین ماشینها
+- ایجاد نسخههای پشتیبان خارجی برای بازیابی پس از فاجعه
+- اشتراکگذاری پیکربندیها بین اعضای تیم (صدور همه موارد → اشتراکگذاری آرشیو)
 
 ---
 
 ### داشبورد تنظیمات
 
-صفحه تنظیمات به صورت سازماندهی شده است** 7 برگه** برای ناوبری آسان:
+صفحه تنظیمات برای پیمایش آسان، در **7 زبانه** سازماندهی شده است:
 
-| Tab          | مطالب                                                                                                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **ژنرال**    | ابزارهای ذخیره سازی سیستم، رفتار پیش فرض، دید تونل نقطه پایانی                                                                                                        |
-| **ظاهر**     | کنترلهای تم (light/dark/system)، نمایان شدن نوار کناری، کلیدهای پانل برای کارتهای تونل Cloudflare/Tailscale/ngrok                                                     |
-| **AI**       | بودجه فکری (گذرا / نوار خودکار / سفارشی / تطبیقی - به [THINKING_BUDGET.md](./THINKING_BUDGET.md) مراجعه کنید)، درخواست سیستم جهانی، آمار حافظه پنهان سریع             |
-| **امنیت**    | تنظیمات Login/Password ، کنترل دسترسی IP ، API auth برای `/models`، مسدود کردن ارائه دهنده، محافظ تزریق سریع                                                          |
-| **مسیریابی** | استراتژی مسیریابی جهانی (Fill First / Round Robin / P2C / تصادفی / کمتر استفاده شده / بهینه سازی هزینه)، نام مستعار مدل علامت، زنجیره های بازگشتی، پیش فرض های ترکیبی |
-| **تاب آوری** | صف درخواست، خنک شدن اتصال، پیکربندی شکن ارائه دهنده و رفتار انتظار برای خنک شدن                                                                                       |
-| **پیشرفته**  | پیکربندی پروکسی جهانی (HTTP/SOCKS5)، لغو پروکسی هر ارائه دهنده                                                                                                        |
+| زبانه          | محتویات                                                                                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **عمومی**      | ابزارهای ذخیرهسازی سیستم، رفتار پیشفرض، قابلیت مشاهده تونل Endpoint                                                                                                 |
+| **ظاهر**       | کنترلهای پوسته (روشن/تیره/سیستم)، قابلیت مشاهده نوار کناری، کلیدهای تغییر پنل برای کارتهای تونل Cloudflare/Tailscale/ngrok                                          |
+| **هوش مصنوعی** | بودجه تفکر (عبور مستقیم / حذف خودکار / سفارشی / تطبیقی — به [THINKING_BUDGET.md](./THINKING_BUDGET.md) مراجعه کنید)، دستور سیستم سراسری، آمار حافظه نهان prompt     |
+| **امنیت**      | تنظیمات ورود/گذرواژه، کنترل دسترسی IP، احراز هویت API برای `/models`، مسدودسازی Provider، محافظ تزریق prompt                                                        |
+| **مسیریابی**   | راهبرد مسیریابی سراسری (Fill First / Round Robin / P2C / Random / Least Used / Cost Optimized)، نامهای مستعار wildcard برای مدل، زنجیرههای بازگشتی، پیشفرضهای combo |
+| **تابآوری**    | صف درخواست، دوره خنکسازی اتصال، پیکربندی قطعکننده provider و رفتار انتظار برای خنکسازی                                                                              |
+| **پیشرفته**    | پیکربندی پروکسی سراسری (HTTP/SOCKS5)، بازنویسی پروکسی برای هر provider                                                                                              |
 
-General دیگر گزارشهای فقط خواندنی و یادداشتهای کش را تکرار نمیکند. تنظیمات حفظ پایگاه داده و بهینه سازی از طریق `/api/settings/database` ادامه دارد. پاکسازی کش دستی از `DELETE /api/cache` استفاده می کند. سرپوشهای ردیف لاگ درخواست و پروکسی توسط `CALL_LOGS_TABLE_MAX_ROWS` و `PROXY_LOGS_TABLE_MAX_ROWS` کنترل میشوند.
+بخش عمومی دیگر یادداشتهای فقطخواندنی مربوط به گزارشگیری و حافظه نهان را تکرار نمیکند. تنظیمات نگهداری و بهینهسازی پایگاه داده از طریق `/api/settings/database` ذخیره میشوند؛ پاکسازی دستی حافظه نهان از `DELETE /api/cache` استفاده میکند. سقف تعداد ردیفهای گزارش درخواست و پروکسی توسط `CALL_LOGS_TABLE_MAX_ROWS` و `PROXY_LOGS_TABLE_MAX_ROWS` کنترل میشود.
 
 ---
 
 ### مدیریت هزینه و بودجه
 
-دسترسی از طریق** هزینه های داشبورد →** .
+از مسیر **داشبورد → هزینهها** قابل دسترسی است.
 
-| Tab            | هدف                                                                                                 |
-| -------------- | --------------------------------------------------------------------------------------------------- |
-| **بودجه**      | با بودجه daily/weekly/monthly و ردیابی بیدرنگ، محدودیتهای هزینه را برای هر کلید API تنظیم کنید      |
-| **قیمت گذاری** | ورودیهای قیمتگذاری مدل را مشاهده و ویرایش کنید - هزینه هر هزار توکن input/output برای هر ارائهدهنده |
+| زبانه         | هدف                                                                                           |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| **بودجه**     | تعیین محدودیتهای هزینه برای هر کلید API با بودجههای روزانه/هفتگی/ماهانه و ردیابی لحظهای       |
+| **قیمتگذاری** | مشاهده و ویرایش ورودیهای قیمتگذاری مدل — هزینه بهازای هر 1K توکن ورودی/خروجی برای هر provider |
 
 ```bash
-# API: Set a budget
+# API: تنظیم بودجه
 curl -X POST http://localhost:20128/api/usage/budget \
   -H "Content-Type: application/json" \
   -d '{"keyId": "key-123", "limit": 50.00, "period": "monthly"}'
 
-# API: Get current budget status
+# API: دریافت وضعیت فعلی بودجه
 curl http://localhost:20128/api/usage/budget
 ```
 
-**پیگیری هزینه:** هر درخواست استفاده از نشانه را ثبت می کند و هزینه را با استفاده از جدول قیمت گذاری محاسبه می کند. مشاهده خرابی ها در** استفاده از داشبورد →** توسط ارائه دهنده، مدل، و کلید API.
+**ردیابی هزینه:** هر درخواست، میزان استفاده از توکن را ثبت و هزینه را با استفاده از جدول قیمتگذاری محاسبه میکند. جزئیات را در **داشبورد → میزان استفاده** بر اساس provider، مدل و کلید API مشاهده کنید.
 
 ---
 
 ### رونویسی صوتی
 
-OmniRoute از رونویسی صوتی از طریق نقطه پایانی سازگار با OpenAI پشتیبانی می کند:
+OmniRoute از رونویسی صوتی از طریق endpoint سازگار با OpenAI پشتیبانی میکند:
 
 ```bash
 POST /v1/audio/transcriptions
 Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 
-# Example with curl
+# نمونه با curl
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
   -F "model=openai/whisper-1"
 ```
 
-`deepgram/nova-3` مسیر اصلی Deepgram است و به یک کلید API Deepgram نیاز دارد. اگر فقط OpenRouter پیکربندی شده است، `openrouter/deepgram/nova-3` استفاده کنید.
+`deepgram/nova-3` مسیر بومی Deepgram است و به یک کلید API از Deepgram نیاز دارد.
+اگر فقط OpenRouter پیکربندی شده است، از `openrouter/deepgram/nova-3` استفاده کنید.
 
-**گفتار به متن (رونویسی)** ارائه دهندگان:
+**providerهای گفتار به متن (رونویسی):**
 
-- `openai/` (سازگار با زمزمه)
+- `openai/` (سازگار با whisper)
 - `groq/` (Groq Whisper Turbo)
-- `deepgram/` (خانواده نوا)
+- `deepgram/` (خانواده Nova)
 - `assemblyai/`
-- `nvidia/` (پاراکیت، قناری)
-- `huggingface/` (انواع زمزمه)
+- `nvidia/` (Parakeet، Canary)
+- `huggingface/` (گونههای whisper)
 - `qwen/`
 
-**تبدیل متن به گفتار (`POST /v1/audio/speech`)** ارائه دهندگان:
+**providerهای متن به گفتار (`POST /v1/audio/speech`):**
 
 - `openai/` (tts-1، tts-1-hd)
 - `hyperbolic/`
-- `deepgram/` (هاله)
-- `nvidia/` (زاغی TTS)
+- `deepgram/` (Aura)
+- `nvidia/` (Magpie TTS)
 - `elevenlabs/`
 - `huggingface/`
 - `inworld/`
@@ -1120,48 +1182,60 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `kie/`
 - `aws-polly/`
 - `xiaomi-mimo/`
-- `coqui/`, `tortoise/`
+- `coqui/`، `tortoise/`
 - `qwen/`
 
-فرمت های صوتی پشتیبانی شده برای رونویسی: `mp3`، `wav`، `m4a`، `flac`، `ogg`، `webm`. فرمت های خروجی TTS به ارائه دهنده بستگی دارد (mp3، wav، opus، pcm، mulaw).
+قالبهای صوتی پشتیبانیشده برای رونویسی: `mp3`، `wav`، `m4a`، `flac`، `ogg`، `webm`. قالبهای خروجی TTS به provider بستگی دارند (mp3، wav، opus، pcm، mulaw).
 
 ---
 
-### استراتژی های متعادل کننده ترکیبی
+### راهبردهای متعادلسازی Combo
 
-تعادل در هر ترکیب را پیکربندی کنید** داشبورد → Combos → Create/Edit → استراتژی** .
+متعادلسازی هر combo را از مسیر **داشبورد → Comboها → ایجاد/ویرایش → راهبرد** پیکربندی کنید.
 
-| استراتژی             | توضیحات                                                                        |
-| -------------------- | ------------------------------------------------------------------------------ |
-| **دور رابین**        | به صورت متوالی در میان مدل ها می چرخد                                          |
-| **اولویت**           | همیشه مدل اول را امتحان می کند. فقط به خطا برمی گردد                           |
-| **تصادفی**           | برای هر درخواست یک مدل تصادفی از ترکیب ترکیبی انتخاب می کند                    |
-| **وزن دار**          | مسیرها به طور متناسب بر اساس وزن های اختصاص داده شده در هر مدل                 |
-| **کمترین استفاده**   | مسیرهایی به مدل با کمترین درخواست های اخیر (از معیارهای ترکیبی استفاده می کند) |
-| **بهینه سازی هزینه** | مسیرها به ارزان ترین مدل موجود (از جدول قیمت استفاده می کند)                   |
+| راهبرد             | توضیحات                                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| **Round-Robin**    | مدلها را بهترتیب و بهصورت چرخشی انتخاب میکند                                                  |
+| **Priority**       | همیشه ابتدا مدل اول را امتحان میکند؛ فقط در صورت خطا به مدل بعدی بازمیگردد                    |
+| **Random**         | برای هر درخواست، یک مدل تصادفی را از combo انتخاب میکند                                       |
+| **Weighted**       | بر اساس وزنهای اختصاصیافته به هر مدل، مسیریابی را بهصورت متناسب انجام میدهد                   |
+| **Least-Used**     | درخواست را به مدلی با کمترین تعداد درخواست اخیر هدایت میکند (از معیارهای combo استفاده میکند) |
+| **Cost-Optimized** | درخواست را به ارزانترین مدل در دسترس هدایت میکند (از جدول قیمتگذاری استفاده میکند)            |
 
-پیش فرض های جهانی ترکیبی را می توان در آن تنظیم کرد** تنظیمات داشبورد → → مسیریابی → پیشفرض ترکیبی** . مهلت زمانی هدف ترکیبی به طور پیشفرض مهلت زمانی درخواست فعلی را به ارث میبرد. استفاده کنید** مهلت زمانی هدف (ثانیه)** در پیشفرضهای ترکیبی یا ترکیبی تکی تنها زمانی که یک محدودیت کوتاهتر برای هر هدف باید بازگشت سریعتری ایجاد کند.
+پیشفرضهای سراسری کمبو را میتوان در **داشبورد → تنظیمات → مسیریابی → پیشفرضهای کمبو** تنظیم کرد.
+مهلتهای زمانی هدف کمبو بهطور پیشفرض، مهلت زمانی درخواست فعلی را به ارث میبرند. فقط زمانی از
+**مهلت زمانی هدف (ثانیه)** در پیشفرضهای کمبو یا یک کمبوی مجزا استفاده کنید که لازم باشد یک محدودیت
+کوتاهتر برای هر هدف، بازگشت سریعتر را فعال کند.
 
-بهینهسازیهای ترکیبی با تأخیر صفر انتخابی هستند. ترک کنید** بهینه سازی با تاخیر صفر** برای جلوگیری از مسابقه دادن به اهداف بازگشتی، پرش از اهداف بر اساس تاریخچه TTFT یا فشرده سازی درخواست های بازگشتی، این ویژگی های تأخیر غیرفعال است. فعال کردن آن اجازه می دهد تا پوشش پیکربندی شده، پرش های پیش بینی کننده TTFT ، و فشرده سازی بازگشتی فعال برای معامله وفاداری routing/request با تأخیر دم کمتر.
+بهینهسازیهای کمبوی با تأخیر صفر، انتخابی هستند. برای جلوگیری از رقابت این قابلیتهای تأخیر با اهداف
+بازگشتی، رد کردن اهداف بر اساس سابقهٔ TTFT، یا فشردهسازی درخواستهای بازگشتی، گزینهٔ
+**بهینهسازیهای تأخیر صفر** را غیرفعال نگه دارید. فعال کردن آن، امکان استفاده از پوشش ریسک پیکربندیشده،
+رد کردن پیشبینانه بر اساس TTFT و فشردهسازی پیشگیرانهٔ بازگشت را فراهم میکند تا در ازای کاهش
+تأخیر انتهایی، دقت مسیریابی/درخواست کاهش یابد.
 
-غیر فعال کردن** بافر توکن استدلال** هنگامی که ارائه دهندگان بالادستی به محدودیت های سختگیرانه `max_tokens` / `maxOutputTokens` نیاز دارند. هنگامی که فعال باشد، مسیریابی ترکیبی تنها فضای سر مدل استدلالی را برای مدلهایی با درپوش خروجی مشخص اضافه میکند و زمانی که مقدار بافر ایمن از آن سقف فراتر رود، محدودیت توکن کلاینت را بدون تغییر میگذارد. اگر محدودیت کلاینت از قبل بالاتر از یک سقف شناخته شده باشد، OmniRoute قبل از ارسال درخواست بالادستی، آن را به آن سقف میبندد.
+اگر ارائهدهندگان بالادستی به محدودیتهای دقیق
+`max_tokens` / `maxOutputTokens` نیاز دارند، **بافر توکنهای استدلال** را غیرفعال کنید. در حالت فعال،
+مسیریابی کمبو فقط برای مدلهایی که سقف خروجی شناختهشده دارند، فضای اضافی برای مدلهای استدلالی
+اضافه میکند و زمانی که مقدار بافرشدهٔ ایمن از آن سقف بیشتر باشد، محدودیت توکن کلاینت را تغییر نمیدهد.
+اگر محدودیت کلاینت از قبل بیشتر از یک سقف شناختهشده باشد، OmniRoute پیش از ارسال درخواست بالادستی،
+آن را به همان سقف کاهش میدهد.
 
 ---
 
 ### داشبورد سلامت
 
-دسترسی از طریق** داشبورد → Health** . نمای کلی سلامت سیستم بلادرنگ با 6 کارت:
+از مسیر **داشبورد → سلامت** قابل دسترسی است. نمای کلی بلادرنگ سلامت سیستم با ۶ کارت:
 
-| کارت                  | آنچه را نشان می دهد                                |
-| --------------------- | -------------------------------------------------- |
-| **وضعیت سیستم**       | Uptime، نسخه، استفاده از حافظه، فهرست داده ها      |
-| **ارائه دهنده سلامت** | وضعیت زمان اجرا قطع کننده مدار ارائه دهنده جهانی   |
-| **محدودیت های نرخ**   | خنکسازی اتصال فعال در هر حساب با زمان باقیمانده    |
-| **قفل های فعال**      | قفلهای فعال با محدوده مدل و محرومیتهای موقت        |
-| **کش امضا**           | آمار حافظه پنهان حذف مجدد (کلیدهای فعال، نرخ ضربه) |
-| **تله متری تاخیر**    | تجمع تاخیر p50/p95/p99 در هر ارائه دهنده           |
+| کارت                 | آنچه نمایش میدهد                                      |
+| -------------------- | ----------------------------------------------------- |
+| **وضعیت سیستم**      | زمان فعالیت، نسخه، میزان استفاده از حافظه، پوشهٔ داده |
+| **سلامت ارائهدهنده** | وضعیت زمان اجرای قطعکنندهٔ مدار سراسری ارائهدهنده     |
+| **محدودیتهای نرخ**   | زمانهای خنکسازی اتصالهای فعال برای هر حساب            |
+| **قفلهای فعال**      | قفلهای فعالِ محدودهٔ مدل و مستثناکردنهای موقت         |
+| **کش امضا**          | آمار کش حذف موارد تکراری (کلیدهای فعال، نرخ برخورد)   |
+| **تلهمتری تأخیر**    | تجمیع تأخیر p50/p95/p99 برای هر ارائهدهنده            |
 
-**نکته حرفه ای:** صفحه سلامت هر 10 ثانیه به طور خودکار بازخوانی می شود. از کارت قطع کننده مدار برای شناسایی ارائه دهندگانی که با مشکل مواجه هستند استفاده کنید.
+**نکتهٔ حرفهای:** صفحهٔ سلامت هر ۱۰ ثانیه بهطور خودکار تازهسازی میشود. برای شناسایی ارائهدهندگانی که با مشکل مواجه هستند، از کارت قطعکنندهٔ مدار استفاده کنید.
 
 ---
 
@@ -1316,32 +1390,34 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ## 💻 CLI داخلی
 
-OmniRoute یک CLI داخلی (`omniroute …`) برای راهاندازی، عیبیابی و کنترل زمان اجرا ارائه میکند. این ابزار **از صفحه «ابزارهای CLI» در داشبورد جدا است**؛ آن صفحه CLIهای شخص ثالث (Claude Code، Cursor، Codex، Cline و …) را پیکربندی میکند تا بتوانند با OmniRoute ارتباط برقرار کنند.
+OmniRoute یک CLI داخلی (`omniroute …`) برای راهاندازی، عیبیابی و کنترل زمان اجرا ارائه میدهد. این CLI **با صفحهٔ «ابزارهای CLI» در داشبورد جداست**؛ آن صفحه CLIهای شخص ثالث (Claude Code، Cursor، Codex، Cline، …) را پیکربندی میکند تا بتوانند با OmniRoute ارتباط برقرار کنند.
 
 ```bash
-omniroute setup                    # راهنمای تعاملی (رمز عبور، ارائهدهندگان، ترکیبها)
+omniroute setup                    # جادوگر تعاملی (گذرواژه، ارائهدهندگان، ترکیبها)
 omniroute setup --non-interactive  # مناسب برای CI
-omniroute doctor                   # عیبیابی سلامت (دایرکتوری داده، پایگاه داده، ارائهدهندگان، پورتها)
+omniroute doctor                   # عیبیابی محلی (پیکربندی، پایگاه داده، درگاهها، زمان اجرای Node، وابستگیهای بومی)
+omniroute chat "<prompt>"          # درخواست گفتوگوی یکباره (همچنین --file / --stdin)
+omniroute repl                     # گفتوگوی تعاملی در ترمینال (/model، /combo، /skill، /memory)
 omniroute providers available      # فهرست ارائهدهندگان پشتیبانیشده
 omniroute providers list           # فهرست اتصالهای پیکربندیشده
-omniroute providers test <id>      # آزمایش زنده اتصال یک ارائهدهنده
+omniroute providers test <id>      # آزمایش زندهٔ اتصال یک ارائهدهنده
 omniroute combos list              # فهرست ترکیبها
 omniroute combos switch <name>     # تنظیم ترکیب پیشفرض
 omniroute models                   # فهرست مدلهای موجود (--json، --search)
 omniroute keys add | list | remove # مدیریت کلیدهای API از ترمینال
-omniroute backup                   # تهیه اسنپشات از پیکربندی و پایگاه داده
-omniroute restore [<timestamp>]    # بازیابی از یک اسنپشات
-omniroute health                   # جزئیات سلامت (قطعکنندهها، کش، حافظه)
-omniroute quota                    # میزان مصرف سهمیه ارائهدهنده
+omniroute backup                   # تهیهٔ عکس فوری از پیکربندی + پایگاه داده
+omniroute restore [<timestamp>]    # بازیابی از یک عکس فوری
+omniroute health                   # وضعیت سلامت دقیق (مدارشکنها، حافظهٔ پنهان، حافظه)
+omniroute quota                    # میزان استفاده از سهمیهٔ ارائهدهنده
 omniroute mcp status               # وضعیت سرور MCP
 omniroute a2a status               # وضعیت سرور A2A
 omniroute tunnel list|create|stop  # تونلهای Cloudflare/Tailscale/ngrok
-omniroute reset-password           # بازنشانی رمز عبور مدیر
+omniroute reset-password           # بازنشانی گذرواژهٔ مدیر
 omniroute --mcp                    # راهاندازی سرور MCP از طریق stdio
-omniroute --port 3000              # راهاندازی سرور روی یک پورت سفارشی
+omniroute --port 3000              # راهاندازی سرور روی درگاه سفارشی
 ```
 
-نکته: `omniroute doctor --json` را با ابزار پایش خود همراه کنید تا درباره اتصالهای ناسالم ارائهدهندگان هشدار دریافت کنید.
+نکته: `omniroute doctor --json` را با ابزار نظارت خود جفت کنید تا در صورت خراب بودن نصب محلی، هشدار دریافت کنید. `doctor` اتصالهای ارائهدهندگان را آزمایش نمیکند؛ برای این کار از `omniroute providers test <id>` استفاده کنید.
 
 ---
 

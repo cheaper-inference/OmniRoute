@@ -4,53 +4,44 @@
 
 ---
 
-> **Pinagmumulan ng katotohanan:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Huling na-update:** 2026-06-28 — v3.8.40
+> **Pinagmulan ng katotohanan:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-Maaaring magpadala ang OmniRoute ng mga HTTP webhook kapag may mga event sa platform. Gamitin ang mga ito upang mag-integrate sa
-Slack, PagerDuty, Datadog, mga internal na serbisyo sa pag-alerto, o anumang HTTP receiver.
+OmniRoute can fire HTTP webhooks on platform events. Gamitin ang mga ito upang isama sa Slack, PagerDuty, Datadog, panloob na mga serbisyo sa pag-aalerto, o anumang HTTP receiver.
 
-Nilalagdaan ng dispatcher ang bawat delivery gamit ang HMAC-SHA256, muling sinusubukan kapag may mga pansamantalang
-pagkabigo, sinusubaybayan ang kalagayan ng delivery ng bawat webhook, at awtomatikong dini-disable ang mga endpoint na
-patuloy na nabibigo.
+Pipirmahan ng dispatcher ang bawat paghahatid gamit ang HMAC-SHA256, muling sumusubok sa mga lumilipas na pagkabigo, sinusubaybayan ang kalusugan ng paghahatid sa bawat webhook, at awtomatikong idi-disable ang mga endpoint na patuloy na nabigo.
 
-## Mga Sinusuportahang Event
+## Mga Sinusuportahang Kaganapan
 
-Ang uri na `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, na ginagamit ng `src/lib/webhookDispatcher.ts`) ay kasalukuyang nagmomodelo ng eksaktong apat na event:
+Ang uri ng `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) ay tumutukoy sa mga sinusuportahang kaganapan:
 
-| Event               | Nati-trigger kapag                                                     |
-| ------------------- | ---------------------------------------------------------------------- |
-| `request.completed` | Matagumpay na nakumpleto ang isang proxied request                     |
-| `request.failed`    | Nabigo ang isang proxied request pagkatapos ng lahat ng retry/fallback |
-| `quota.exceeded`    | Lumampas ang isang API key sa threshold ng budget/quota                |
-| `test.ping`         | Sintetikong event na ginagamit ng test endpoint                        |
+| Kaganapan                 | Sunog kapag                                                                                                    |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `request.completed`       | Matagumpay na nakumpleto ang isang proxy na kahilingan                                                         |
+| `request.failed`          | Ang isang proxy na kahilingan ay nabigo pagkatapos ng lahat ng retries/fallback                                |
+| `quota.exceeded`          | Ang isang API key ay tumatawid sa isang budget/quota threshold                                                 |
+| `proxy.set_aside`         | Ang isang miyembro ng proxy pool ay isinantabi pagkatapos ng paulit-ulit na pagtanggi (transition lang)        |
+| `proxy.pool.exhausted`    | Ang bawat miyembro ng saklaw ng proxy pool ay inilalaan                                                        |
+| `provider.reset_redeemed` | Ang awtomatikong pag-apply ng mga banked reset ay nag-redeem ng reset credit o ang Claude weekly session reset |
+| `provider.exhausted`      | Ang bawat account ng isang provider ay lumalamig (hindi hihigit sa isang beses bawat provider bawat 10 minuto) |
+| `token.refresh_failed`    | Nabigo ang pag-refresh OAuth token para sa koneksyon ng provider (kinakailangan ang tahasang subscription)     |
+| `test.ping`               | Sintetikong kaganapan na ginagamit ng endpoint ng pagsubok                                                     |
 
-Tinatanggap ng mga subscription ang literal na `"*"` upang matanggap ang bawat event. Ang mga hindi kilalang pangalan ng event
-sa `events` ay binabalewala sa oras ng dispatch.
+Tumatanggap ang mga subscription `"*"` para sa mga karaniwang kaganapan. Idagdag `"token.refresh_failed"` nang tahasan upang makatanggap ng mga alerto sa pag-refresh OAuth, kabilang ang kapag nag-subscribe sa `"*"`. Ang mga alerto sa pag-refresh ay nagdadala ng provider, ID ng koneksyon at nakapirming pag-uuri ng `refresh_failed`. Ang mga kredensyal at upstream na mga detalye ng error ay hindi kasama.
 
-> Tandaan: nakakonekta na ang dispatcher API, ngunit ipinapatupad pa rin ang mga production call site para sa ilan sa mga
-> event na hindi `test.ping`. Suriin ang `grep dispatchEvent` upang makita
-> kung aling mga path ang kasalukuyang tumatawag sa dispatcher sa iyong release.
+> Tandaan: ang dispatcher API ay naka-wire, ngunit ang mga production call site para sa ilan sa mga hindi `test.ping` na kaganapan ay lumalapag pa rin. Suriin ang `grep dispatchEvent` upang makita kung aling mga landas ang kasalukuyang humihimok sa dispatcher sa iyong paglabas.
 
 ## Arkitektura
 
 ```
-Tumatawag (handler, serbisyo, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> salain ayon sa webhook.events
-    -> para sa bawat tugma (nang magkaparallel):
-       deliverWebhook(url, payload, secret)
-         buuin ang payload { event, timestamp, data }
-         lagdaan ang body gamit ang HMAC-SHA256 (kung may secret)
-         POST na may 10s timeout
-         subukang muli nang hanggang 3 beses kapag may 5xx / network error
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Ang dispatch ay fire-and-forget para sa tumatawag: nilulunok ng `Promise.allSettled` ang
-mga error ng bawat webhook upang hindi ma-block ng isang may problemang receiver ang iba.
+Magsisimula ang manggagawa sa Node.js server at ipagpatuloy ang mga nakabinbing paghahatid pagkatapos mag-restart. Ang bawat nakapila na paghahatid ay nagdadala ng parehong `X-Webhook-Id` sa lahat ng mga pagtatangka. Ang pag-restart pagkatapos tanggapin ng receiver ang kahilingan at bago itala SQLite ang resulta ay maaaring magdulot ng duplicate. Maaaring gamitin ng mga tatanggap ang ID para i-deduplicate.
 
 ## Paglagda gamit ang HMAC
 
@@ -85,64 +76,55 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Palaging mag-verify gamit ang **raw** na request body bago magsagawa ng anumang JSON parsing.
 
-## Patakaran sa Muling Pagsubok at Pagkabigo
+## Subukan muli at Patakaran sa Pagkabigo
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Ang mga nakapila na paghahatid ay gumagamit ng sumusunod na patakaran:
 
-- 10 segundong timeout sa bawat pagtatangka (`AbortController`).
-- Itinuturing na matagumpay ang HTTP 2xx.
-- Itinuturing ang HTTP 3xx/4xx bilang pinal na status na hindi na muling susubukan — itinatala bilang naihatid
-  na may `success = res.ok`.
-- Muling sinusubukan ang HTTP 5xx at mga error sa network gamit ang exponential backoff:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- Pagkatapos ng `maxRetries`, itinatala ang paghahatid bilang nabigo.
-- Ina-update ng bawat paghahatid ang `last_triggered_at`, `last_status`, at nire-reset
-  o dinaragdagan ang `failure_count`.
-- Tinatawag ng dispatcher ang `disableWebhooksWithHighFailures(10)` pagkatapos ng bawat fan-out,
-  kaya awtomatikong dini-disable ang anumang webhook na may `failure_count >= 10`.
+- 10 segundong timeout bawat pagsubok (`AbortController`).
+- HTTP 2xx ay binibilang bilang tagumpay.
+- HTTP 4xx at ang mga naka-block na destinasyon ay nabigo nang hindi sinusubukang muli. Ang mga pag-redirect ay sinusuri ng papalabas URL guard sa bawat hop.
+- HTTP 5xx at mga error sa network ay muling sinusubukang may exponential backoff: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Pagkatapos ng apat na pagtatangka, ang paghahatid ay naitala bilang nabigo.
+- Ang bawat paghahatid ay nag-a-update `last_triggered_at`, `last_status`, at alinman sa pag-reset o pagtaas `failure_count`.
+- Awtomatikong hindi pinagana ang webhook na may `failure_count >= 10`.
 
 ## Database
 
-Talahanayang `webhooks` (migration `011_webhooks.sql`):
+Table `webhooks` (migration `011_webhooks.sql`):
 
-| Column              | Type    | Notes                                                  |
-| ------------------- | ------- | ------------------------------------------------------ |
-| `id`                | TEXT PK | UUID                                                   |
-| `url`               | TEXT    | Patutunguhang URL                                      |
-| `events`            | TEXT    | JSON array; default na `["*"]`                         |
-| `secret`            | TEXT    | HMAC secret (awtomatikong binubuo kung hindi ibinigay) |
-| `enabled`           | INT     | 0/1; default na 1                                      |
-| `description`       | TEXT    | Opsyonal na label na madaling maunawaan ng tao         |
-| `created_at`        | TEXT    | `datetime('now')`                                      |
-| `last_triggered_at` | TEXT    | Ina-update sa bawat pagtatangka ng paghahatid          |
-| `last_status`       | INT     | HTTP status ng huling pagtatangka (0 = network)        |
-| `failure_count`     | INT     | Nire-reset sa 0 kapag matagumpay, +1 kapag nabigo      |
+| Kolum               | Uri     | Mga Tala                                             |
+| ------------------- | ------- | ---------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                 |
+| `url`               | TEXT    | Patutunguhan URL                                     |
+| `events`            | TEXT    | hanay JSON ; default `["*"]`                         |
+| `secret`            | TEXT    | HMAC secret (awtomatikong nabuo kung hindi ibinigay) |
+| `enabled`           | INT     | 0/1; default sa 1                                    |
+| `description`       | TEXT    | Opsyonal na label ng tao                             |
+| `created_at`        | TEXT    | `datetime('now')`                                    |
+| `last_triggered_at` | TEXT    | Na-update sa bawat pagtatangka sa paghahatid         |
+| `last_status`       | INT     | HTTP status ng huling pagsubok (0 = network)         |
+| `failure_count`     | INT     | Nire-reset sa 0 sa tagumpay, + 1 sa pagkabigo        |
 
-Nakaimbak ang kasaysayan ng paghahatid sa nakalaang talahanayang `webhook_deliveries`
-(migration `069_webhook_deliveries.sql`, isinusulat sa pamamagitan ng
-`src/lib/db/webhookDeliveries.ts::insertDelivery` sa bawat pagtatangka), bukod pa
-sa pinagsama-samang mga counter sa row ng `webhooks`. Ang metadata ng uri (Slack / Discord /
-Telegram / mga custom na transformer ng payload) ay idinagdag ng `070_webhooks_kind_metadata.sql`.
+Ang history ng paghahatid ay nananatili sa nakalaang `webhook_deliveries` table (migration `069_webhook_deliveries.sql`) kapag ang isang paghahatid ay umabot sa panghuling resulta, bilang karagdagan sa mga pinagsama-samang counter sa `webhooks` row. Ang `webhook_delivery_queue` table ay nag-iimbak ng mga nakabinbing payload, mga pagbibilang ng pagsubok at mga iskedyul ng muling pagsubok hanggang sa makumpleto. Ang uri ng metadata (Slack / Discord / Telegram / custom na payload transformer) ay idinagdag ng `070_webhooks_kind_metadata.sql`.
 
 ## REST API
 
-Nangangailangan ang lahat ng endpoint ng management auth (`requireManagementAuth`).
+Ang lahat ng endpoint ay nangangailangan ng management auth (`requireManagementAuth`).
 
-| Endpoint                        | Method | Description                                                     |
-| ------------------------------- | ------ | --------------------------------------------------------------- |
-| `/api/webhooks`                 | GET    | Ilista ang mga webhook (nakatago ang mga secret)                |
-| `/api/webhooks`                 | POST   | Gumawa ng webhook                                               |
-| `/api/webhooks/[id]`            | GET    | Mga detalye ng webhook (buong secret)                           |
-| `/api/webhooks/[id]`            | PUT    | I-update ang mga field                                          |
-| `/api/webhooks/[id]`            | DELETE | Alisin                                                          |
-| `/api/webhooks/[id]/test`       | POST   | Magpadala ng `test.ping` (walang muling pagsubok)               |
-| `/api/webhooks/[id]/deliveries` | GET    | Mga kamakailang pagtatangka ng paghahatid para sa isang webhook |
-| `/api/webhooks/validate-url`    | POST   | Paunang pagpapatunay ng URL (proteksiyon laban sa SSRF)         |
+| Endpoint                        | Pamamaraan | Paglalarawan                                                    |
+| ------------------------------- | ---------- | --------------------------------------------------------------- |
+| `/api/webhooks`                 | GET        | Maglista ng mga webhook (nakamaskara ang mga lihim)             |
+| `/api/webhooks`                 | POST       | Lumikha ng webhook                                              |
+| `/api/webhooks/[id]`            | GET        | Detalye ng webhook (buong sikreto)                              |
+| `/api/webhooks/[id]`            | PUT        | I-update ang mga field                                          |
+| `/api/webhooks/[id]`            | DELETE     | Alisin                                                          |
+| `/api/webhooks/[id]/test`       | POST       | Paganahin ang isang `test.ping` (walang muling pagsubok)        |
+| `/api/webhooks/[id]/deliveries` | GET        | Kamakailang mga pagtatangka sa paghahatid para sa isang webhook |
+| `/api/webhooks/validate-url`    | POST       | Pagpapatunay URL bago ang paglipad (SSRF guard)                 |
 
-Itinatago ng `GET /api/webhooks` ang secret bilang `<unang 10 character>...` upang maiwasan ang paglantad nito
-sa mga pahina ng listahan. Gamitin ang `[id]` GET kapag talagang kailangan mo ang secret.
+Tinatakpan `GET /api/webhooks` ang sikreto sa `<first 10 chars>...` upang maiwasan ang pagtulo sa mga pahina ng listahan. Gamitin ang `[id]` GET kapag talagang kailangan mo ang sikreto.
 
-### Gumawa ng webhook
+### Lumikha ng webhook
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks \
@@ -152,12 +134,11 @@ curl -X POST http://localhost:20128/api/webhooks \
     "url": "https://hooks.slack.com/services/...",
     "secret": "whsec_my_shared_secret",
     "events": ["quota.exceeded", "request.failed"],
-    "description": "Mga alerto sa Slack"
+    "description": "Slack alerts"
   }'
 ```
 
-Kung hindi isinama ang `secret`, bubuo ang server ng `whsec_<hex>` na secret at ibabalik
-ito sa response.
+Kung aalisin ang `secret`, bubuo ang server ng lihim `whsec_<hex>` at ibabalik ito sa tugon.
 
 ### Subukan ang webhook
 
@@ -166,8 +147,7 @@ curl -X POST http://localhost:20128/api/webhooks/<id>/test \
   -H "Cookie: auth_token=..."
 ```
 
-Ibinabalik ang `{ delivered, status, error }`. Walang isinasagawang muling pagsubok — kapaki-pakinabang ito para
-mabilis na mapatunayan na tinatanggap ng receiver ang payload at signature.
+Nagbabalik `{ delivered, status, error }`. Walang muling pagsubok na tinangka — na kapaki-pakinabang para sa mabilis na pagpapatunay na tinatanggap ng receiver ang payload at lagda.
 
 ## Dashboard
 

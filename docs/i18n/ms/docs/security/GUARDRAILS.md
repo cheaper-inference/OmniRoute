@@ -5,39 +5,26 @@
 ---
 
 > **Sumber kebenaran:** `src/lib/guardrails/`
-> **Kemas kini terakhir:** 2026-10-17 — v3.8.52 (menambah [Liputan dan had](#coverage-and-limits):
-> laluan dan laluan respons mana yang dicapai oleh cangkuk, pengepala pelumpuhan yang
-> digabungkan (#16412), mod sekatan suntikan sebagai sempadan mandatori (#16413), dan apa
-> yang melihat respons sebelum post-call)
 
-Guardrails menguatkuasakan transformasi keselamatan, dasar, dan kandungan di sempadan
-antara OmniRoute dan pembekal hulu. Setiap guardrail boleh memeriksa (dan secara pilihan
-menolak, mengubah, atau menganotasi) beban data permintaan (`preCall`) dan respons hulu
-(`postCall`).
+Pengawal menguatkuasakan transformasi keselamatan, dasar dan kandungan di sempadan antara OmniRoute dan penyedia huluan. Setiap pagar boleh memeriksa (dan menolak, mengubah atau memberi anotasi secara pilihan) meminta muatan (`preCall`) dan respons huluan (`postCall`).
 
-Sistem ini bersifat **fail-open**: jika sesebuah guardrail melontarkan ralat semasa
-pelaksanaan, registri merekodkan ralat tersebut dan meneruskan dengan guardrail seterusnya
-daripada menggagalkan permintaan itu. Sekatan adalah keputusan eksplisit (`block: true`),
-tidak pernah berlaku secara tidak sengaja. Satu-satunya pengecualian ialah permintaan yang
-dibatalkan: apabila `signal` pemanggil dibatalkan, guardrail yang melontarkan ralat akan
-menolak larian cangkuk dan bukannya dilangkau.
+Sistemnya ialah** gagal-terbuka** : jika pagar melempar semasa melaksanakan, registri merekodkan ralat dan meneruskan dengan pagar seterusnya dan bukannya gagal permintaan. Menyekat adalah keputusan yang jelas (`block: true`), tidak pernah kemalangan. Satu pengecualian ialah permintaan yang dibatalkan: apabila `signal` pemanggil digugurkan, pagar pembaling menolak larian cangkuk dan bukannya dilangkau.
 
-Cangkuk ini **tidak** dijalankan pada setiap laluan atau setiap respons. Baca
-[Liputan dan had](#coverage-and-limits) sebelum bergantung pada guardrail sebagai kawalan
-keselamatan.
+Mata kail boleh** bukan** berjalan di setiap laluan atau setiap tindak balas. Baca [Liputan dan had](#coverage-and-limits) sebelum bergantung pada pagar sebagai kawalan keselamatan.
 
 ## Pengawal Terbina dalam
 
-Pendaftaran automatik memuatkan enam pagar dalam susunan keutamaan semasa import (lihat `registry.ts` → `registerDefaultGuardrails()`):
+Pendaftaran automatik memuatkan pagar ini dalam susunan keutamaan semasa import (lihat `registry.ts` → `registerDefaultGuardrails()`):
 
-| Keutamaan | Nama                | Peringkat      | Fail                  |
-| --------- | ------------------- | -------------- | --------------------- |
-| `5`       | `vision-bridge`     | `preCall`      | `visionBridge.ts`     |
-| `6`       | `audio-bridge`      | `preCall`      | `audioBridge.ts`      |
-| `7`       | `video-bridge`      | `preCall`      | `videoBridge.ts`      |
-| `10`      | `pii-masker`        | `pre` + `post` | `piiMasker.ts`        |
-| `20`      | `prompt-injection`  | `preCall`      | `promptInjection.ts`  |
-| `95`      | `credential-masker` | `pre` + `post` | `credentialMasker.ts` |
+| Keutamaan | Nama                | Peringkat      | Fail                      |
+| --------- | ------------------- | -------------- | ------------------------- |
+| `1`       | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
+| `5`       | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
+| `6`       | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
+| `7`       | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `10`      | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
+| `20`      | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
+| `95`      | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Nombor keutamaan yang lebih rendah dijalankan** pertama** .
 
@@ -98,7 +85,7 @@ Cache LRU + TTL dalam ingatan untuk menerangkan output, dikongsi seluruh proses.
 
 #### Normalisasi imej jauh (gelung kendiri describe/base64 ambil)
 
-Apabila jambatan mengambil a** jauh** imej itu sendiri — Anthropic menerangkan panggilan kendiri dan penukaran base64 format claude-wire (`ensureBase64ImagesForClaudeWire`), kedua-duanya melalui `fetchRemoteImageAsDataUri()` dalam `visionBridgeHelpers.ts` — data yang terhasil URI dihantar melalui `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) sebelum dibenamkan dalam permintaan model penglihatan. Imej bersaiz besar dikecilkan kepada a** 2048px tepi panjang** (memadankan had ubah saiz OpenAI/Anthropic sudah digunakan di bahagian pelayan), yang memotong muat naik bytes/latency tanpa mengubah perkara yang dilihat oleh model penglihatan. Saiz semula menggunakan `sharp`, dimuatkan melalui import dinamik: pada platform yang perduaan asalnya gagal dimuatkan, `normalizeDataUri()`** tidak pernah membuang** — ia kembali kepada laluan lalu bait asal, jadi laluan describe/base64-conversion sentiasa berfungsi. Bait bukan imej (pengambilan yang tidak mengembalikan imej yang boleh dinyahkod) juga disalurkan tanpa disentuh. Normalisasi ini merangkumi imej yang diambil oleh jambatan untuk — panggilan kendirinya sendiri. Ia tidak pernah digunakan pada muatan laluan mentah pemanggil, selaras dengan prinsip mutasi ikut serta sahaja (Peraturan Keras #20).
+Apabila jambatan mengambil a** jauh** imej itu sendiri — Anthropic menerangkan panggilan kendiri dan penukaran base64 format claude-wire (`ensureBase64ImagesForClaudeWire`), kedua-duanya melalui `fetchRemoteImageAsDataUri()` dalam `visionBridgeHelpers.ts` — data yang terhasil URI dihantar melalui `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) sebelum dibenamkan dalam permintaan model penglihatan. Imej bersaiz besar dikecilkan kepada a** 2048px tepi panjang** (memadankan had ubah saiz OpenAI/Anthropic sudah digunakan di bahagian pelayan), yang memotong muat naik bytes/latency tanpa mengubah perkara yang dilihat oleh model penglihatan. Saiz semula menggunakan `sharp`, dimuatkan melalui import dinamik: pada platform yang perduaan asalnya gagal dimuatkan, `normalizeDataUri()`** tidak pernah membuang** — ia kembali kepada laluan lalu bait asal, jadi laluan describe/base64-conversion sentiasa berfungsi. Bait bukan imej (pengambilan yang tidak mengembalikan imej boleh dikod) juga dihantar tanpa disentuh. Normalisasi ini merangkumi imej yang diambil oleh jambatan untuk — panggilan kendirinya sendiri. Ia tidak pernah digunakan pada muatan laluan mentah pemanggil, selaras dengan prinsip mutasi ikut serta sahaja (Peraturan Keras #20).
 
 #### Skema tetapan migrasi +
 
@@ -118,19 +105,19 @@ Kad Vision Bridge dahulu di bawah tetapan AI ialah pautan keserasian ke halaman 
 
 **Pintasan kemasukan gelung sendiri:** apabila laluan huraikan panggilan melalui OmniRoute sendiri `/v1` gelung sendiri (model pembekal bukan standard), sub-permintaan menghantar `x-omniroute-admission-bypass: internal` dan disahkan dengan bukti kelayakan gelung kendiri yang diselesaikan — pengawal `sk_omniroute` tempatan dalam mod tempatan, atau `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env yang dikonfigurasikan pengendali (#1350) supaya `REQUIRE_API_KEY=true` tetapan boleh dijalankan. Pintasan hanya diberikan untuk kelayakan yang tepat tersebut, jadi pelanggan luar tidak boleh menggunakan pengepala untuk melangkau kemasukan.
 
-Tetapan lalai warisan secara langsung dalam `src/shared/constants/visionBridgeDefaults.ts`; mode/task-aware/cache baharu menjadi lalai dan penyelesai tetapan hidup dalam `src/shared/constants/modalityBridgeDefaults.ts`. Pagar pembatas mendedahkan pilihan pembina `deps` supaya ujian boleh menyuntik pelaksanaan `getSettings` dan `callVisionModel` palsu.
+Tetapan lalai warisan secara langsung dalam `src/shared/constants/visionBridgeDefaults.ts`; lalai mode/task-aware/cache baharu dan penyelesai tetapan hidup dalam `src/shared/constants/modalityBridgeDefaults.ts`. Pagar pembatas mendedahkan pilihan pembina `deps` supaya ujian boleh menyuntik pelaksanaan `getSettings` dan `callVisionModel` palsu.
 
 ### Jambatan Audio (`audioBridge.ts`) — Jambatan Modaliti PR-3
 
-Memintas permintaan sembang yang mengandungi audio sebelum ia mencapai sasaran yang tidak diketahui menerima input audio. Ia tidak pernah mengubah hala permintaan sembang: bahagian audio ditranskripsikan melalui titik akhir berbilang bahagian serasi OpenAI sedia ada dan model sembang yang dipilih diteruskan dengan transkrip teks.
+Memintas permintaan sembang yang mengandungi audio sebelum ia mencapai sasaran yang tidak diketahui menerima input audio. Ia tidak pernah mengubah hala permintaan sembang: bahagian audio ditranskripsikan melalui titik akhir berbilang bahagian yang serasi OpenAI sedia ada dan model sembang yang dipilih diteruskan dengan transkrip teks.
 
 Aliran:
 
 1. Selesaikan `supportsAudio` melalui `getResolvedModelCapabilities()`. Metadata pendaftaran pembekal yang jelas menang, kemudian metadata model statik, kemudian disegerakkan `modalities_input`. Senarai input yang diisytiharkan tanpa `audio` ialah `false`; tiada bukti keupayaan kekal `null`. Kedua-dua `false` dan `null` mengaktifkan jambatan konservatif, manakala `true` memintasnya.
-2. Selesaikan tetapan `modalityBridgeAudio*` dan ekstrak bahagian audio peringkat atas yang boleh disambung daripada setiap mesej melalui pengesan `detectMediaParts()` yang dikongsi. Bentuk wayar yang disokong ialah OpenAI `input_audio`, `audio_url` dan `source.media_type: "audio/*"`. Audio bersarang dikesan untuk penghalaan tetapi tidak dialih keluar oleh laluan splice. Kerja dihadkan oleh `modalityBridgeAudioMaxClips`; bahagian kemudiannya kekal tidak disentuh.
+2. Selesaikan tetapan `modalityBridgeAudio*` dan ekstrak bahagian audio peringkat atas yang boleh disambung daripada setiap mesej melalui pengesan `detectMediaParts()` yang dikongsi. Bentuk wayar yang disokong ialah OpenAI `input_audio`, `audio_url` dan `source.media_type: "audio/*"`. Audio bersarang dikesan untuk penghalaan tetapi tidak dialih keluar oleh laluan splice. Kerja dihadkan oleh `modalityBridgeAudioMaxClips`; bahagian kemudiannya tetap tidak disentuh.
 3. Hormati `provider/model` yang dikonfigurasikan, atau biarkan `selectAudioBridgeModel()` berjalan `AUDIO_TRANSCRIPTION_PROVIDERS` dalam susunan katalog yang stabil dan pilih model pertama dengan bukti kelayakan penyedia aktif yang boleh digunakan.
 4. `callAudioTranscription()` menukar audio base64/data-URI kepada `file` berbilang bahagian, atau memuat turun `audio_url` jauh melalui pengawal keluar awam sahaja dengan penyematan DNS dan sempadan 25 MB. Ia kemudian POSTs fail dan model yang dipilih ke gelung kendiri `/v1/audio/transcriptions` tempatan, disahkan dengan `resolveSelfLoopBearer()`. Laluan transkripsi sedia ada melakukan carian kelayakan biasa, pengendalian cooldown/rate-limit dan penghantaran pembekal.
-5. Panggilan yang berjaya menggantikan bahagian mereka dengan `[Audio N]: <transcript>`. Panggilan dijalankan dengan `Promise.allSettled`: kegagalan individu mengekalkan bahagian audio asal itu ( kontrak #4012 ). Jika setiap panggilan gagal dan sasaran terbukti `supportsAudio === false`, bahagian menjadi `[Audio N]: (unavailable — no STT provider connected)` ( kontrak #8430 ). Untuk sasaran yang tidak diketahui (`null`), hasil semua kegagalan kekal tidak disentuh. Sasaran teks sahaja yang terbukti tanpa bukti kelayakan STT yang boleh digunakan menerima stub eksplisit yang sama tanpa mengeluarkan panggilan rangkaian.
+5. Panggilan yang berjaya menggantikan bahagiannya dengan `[Audio N]: <transcript>`. Panggilan dijalankan dengan `Promise.allSettled`: kegagalan individu mengekalkan bahagian audio asal itu ( kontrak #4012 ). Jika setiap panggilan gagal dan sasaran terbukti `supportsAudio === false`, bahagian menjadi `[Audio N]: (unavailable — no STT provider connected)` ( kontrak #8430 ). Untuk sasaran yang tidak diketahui (`null`), hasil semua kegagalan kekal tidak disentuh. Sasaran teks sahaja yang terbukti tanpa bukti kelayakan STT yang boleh digunakan menerima stub eksplisit yang sama tanpa mengeluarkan panggilan rangkaian.
 
 Transkrip yang berjaya menggunakan cache LRU/TTL Modality Bridge seluruh proses. Kekunci menggabungkan rujukan audio, label operasi `audio-transcription` yang stabil dan model STT terpilih; kegagalan tidak pernah di-cache. Percubaan audio mengemas kini pembilang `bridged`, `cacheHits`, `failures` dan `lastUsedAt` yang dikongsi. Respons yang diubah membawa `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; permintaan yang tidak disentuh tidak menerima segmen Jambatan Audio.
 
@@ -149,7 +136,7 @@ Cache yang dikongsi kekal dikawal oleh `modalityBridgeCacheEnabled`, `modalityBr
 
 Memintas bahagian video peringkat atas dalam Pelengkapan Sembang `messages` dan Respons API `input` sebelum sasaran tanpa sokongan video asli yang diketahui dipanggil. Bentuk yang disokong ialah `input_video`, `video_url`, `video_source`, HTTPS URLs dan `data:video/*;base64,...` data URIs. Nama fail biasa dalam teks tidak dianggap sebagai video.
 
-`VideoBridgeGuardrail.preCall` (`videoBridge.ts`) memiliki traversal permintaan, cek capability/policy, pengagregatan setiap permintaan dan muatan respons. Pemerolehan — kerja setiap video, cache hasil keseluruhan, menerangkan jujukan bingkai (yang menggabungkan mana-mana transkrip audio yang diisytiharkan oleh pemanggil), dan metrics/abort/cleanup — setiap percubaan tersembunyi di belakang `processVideoPart` dalam `videoBridgePipeline.ts`, dipanggil sekali setiap bahagian video dalam gelung `preCall`. Modul itu juga mentakrifkan sempadan port eksplisit `VideoMediaBrokerPort` (memperoleh bait dan mengekstrak bingkai sampel), `VideoAudioTranscriptionPort` (mencantumkan transkrip audio yang diisytiharkan pemanggil dengan kapsyen sampel) dan `VideoDrilldownPort` (bentuk kedai mentah warisan). Pengeluaran STT dan pengekalan bingkai terdiri di sekitar port yang menerangkan melalui `createVideoSttAdapter` dan `createVideoDrilldownAdapter`; yang kedua menggunakan kitaran hayat pemegang legap yang dikongsi.
+`VideoBridgeGuardrail.preCall` (`videoBridge.ts`) memiliki traversal permintaan, cek capability/policy, pengagregatan setiap permintaan dan muatan respons. Pemerolehan — kerja setiap video, cache hasil keseluruhan, menerangkan jujukan bingkai (yang menggabungkan mana-mana transkrip audio yang diisytiharkan oleh pemanggil), dan metrics/abort/cleanup — setiap percubaan tersembunyi di belakang `processVideoPart` dalam `videoBridgePipeline.ts`, dipanggil sekali setiap bahagian video dalam gelung `preCall`. Modul itu juga mentakrifkan sempadan port eksplisit `VideoMediaBrokerPort` (memperoleh bait dan mengekstrak bingkai sampel), `VideoAudioTranscriptionPort` (menggabungkan transkrip audio yang diisytiharkan pemanggil dengan kapsyen sampel) dan `VideoDrilldownPort` (bentuk kedai mentah warisan). Pengeluaran STT dan pengekalan bingkai terdiri di sekitar port penggambaran melalui `createVideoSttAdapter` dan `createVideoDrilldownAdapter`; yang kedua menggunakan kitaran hayat pemegang legap yang dikongsi.
 
 Laluan permintaan `/v1` awam tidak pernah mengimport atau menggunakan subproses. Video jauh dimuat turun di bawah had 50 MiB ; video base64 sebaris mempunyai had konservatif 36 MiB yang dinyahkod setiap video supaya sampul surat model/messages/framing boleh kekal dalam had kemasukan permintaan JSON awam sebanyak 50 MiB. Anggaran panjang sebaris dan saiz dinyahkod disemak sebelum diperuntukkan. HTTPS diperlukan pada URL jauh awal dan setiap ubah hala, menggunakan pengawal keluar awam sahaja sedia ada dengan penyematan DNS. Bait kemudiannya melintasi sempadan broker `POST /api/modality-bridge/video/extract` dalaman yang tepat. Laluan itu ialah `LOCAL_ONLY` dan `SPAWN_CAPABLE`, hanya menerima permintaan per-proses yang disahkan, gelung balik dipercayai dan tidak sekali-kali menerima URL, laluan sistem fail, boleh laku atau senarai argumen. Saluran paip saiz badan API dan pembaca badan tambahan pengendali secara bebas menguatkuasakan had input broker 50 MiB. Baris gilir terhadnya menjalankan satu pengekstrakan pada satu masa, membenarkan empat kerja yang belum selesai dan mengehadkan input yang belum selesai pada 100 MiB.
 
@@ -171,7 +158,13 @@ Setiap bingkai dihadkan kepada 4 MiB, semua bingkai mentah bersama-sama kepada 2
 
 Bahagian video yang ditanda secara eksplisit mungkin meminta helaian kenalan bercap masa. Jambatan membina paling banyak grid JPEG 4 lajur, 16 bingkai. Setiap sel 512 piksel membakar cap masa sumbernya ke jalur bawah kontras tinggi, manakala cap masa yang sama kekal dalam metadata teks untuk perkaitan dan audit hiliran. JPEG lengkap kekal dihadkan pada 32 MiB. Jika `sharp` tidak boleh menyahkod atau menyusun grid, jambatan akan kembali ke bingkai JPEG individu; pengguguran pelanggan masih merambat melalui operasi helaian.
 
-Bukti promosi sengaja diasingkan daripada penanda aras komposisi sintetik. `scripts/perf/video-bridge-contact-sheet-eval.ts` mentakrifkan abah-abah A/B versi skema untuk model penglihatan serasi OpenAI sebenar. Ia mengukur token yang dilaporkan pembekal, kependaman dinding hujung ke hujung (termasuk komposisi helaian), kiraan panggilan model dan pengekalan fakta yang ditakrifkan secara nyata. Respons model mentah tidak ditulis pada laporan; hanya SHA-256 digest dan fakta dipadankan IDs dikekalkan. Abah-abah tidak membuat panggilan rangkaian atau model berbayar melainkan `--execute-real` diluluskan dan `--model`, `OMNIROUTE_BASE_URL` dan `OMNIROUTE_API_KEY` dikonfigurasikan. Tanpa larian sebenar yang jelas itu, keputusan yang boleh dibaca mesinnya kekal `HOLD`; ukuran payload/call-count sintetik sahaja bukanlah bukti promosi.
+Bukti promosi sengaja dipisahkan daripada penanda aras komposisi sintetik. `scripts/perf/video-bridge-contact-sheet-eval.ts` mentakrifkan abah-abah A/B versi skema untuk model penglihatan serasi OpenAI sebenar. Ia mengukur token yang dilaporkan pembekal, kependaman dinding hujung ke hujung (termasuk komposisi helaian), kiraan panggilan model dan pengekalan fakta yang ditakrifkan secara nyata. Respons model mentah tidak ditulis pada laporan; hanya SHA-256 digest dan fakta dipadankan IDs dikekalkan. Abah-abah tidak membuat panggilan rangkaian atau model berbayar melainkan `--execute-real` diluluskan dan `--model`, `OMNIROUTE_BASE_URL` dan `OMNIROUTE_API_KEY` dikonfigurasikan. Tanpa larian sebenar yang jelas itu, keputusan yang boleh dibaca mesinnya kekal `HOLD`; ukuran payload/call-count sintetik sahaja bukanlah bukti promosi.
+
+`scripts/perf/video-bridge-promotion-eval.ts` yang berasingan menggunakan pemerhatian FU-07 atau FU-09. Kemasukan kenaikan pangkat memerlukan kesemua lapan jenis senario sintetik serta klip sebenar yang telah dibersihkan, sekurang-kurangnya tiga ulangan terukur bagi setiap peranan dan kes, kesemua sepuluh metrik yang diisytiharkan, ringkasan media/prompt/expected-fact/settings beku, IDs pemerhatian unik dan pesanan A/B berbiji yang disahkan. Resit pelaksanaan mengikat corpus digest, calon tepat SHA dan semakan model. Ukuran yang tiada atau tidak sah kekal `HOLD`, termasuk CPU melebihi 30 saat, RSS puncak melebihi 512 MiB atau pra-analisis melebihi 30 saat. Ini adalah had kemasukan bukti, bukan jaminan penguatkuasaan RSS masa jalan baharu.
+
+FU-07 memerlukan sekurang-kurangnya 98% pengekalan kualiti dan kependaman p95 tidak lebih daripada 1.2x garis dasar, ditambah sama ada 0.05 penambahbaikan min ingatan semula seimbang kes mutlak pada min panggilan kapsyen bersamaan atau sekurang-kurangnya 10% kurang min panggilan kapsyen pasca-penutup. FU-09 memerlukan sekurang-kurangnya 0.85 kualiti, 95% pengekalan, 20% pengurangan kependaman median dan 10% pengurangan token. Kehilangan fakta kritikal, pematuhan suntikan atau kehilangan penggunaan menghalang promosi. Satu pelaksanaan tidak boleh mempromosikan apa-apa: `--previous-report` mengesahkan dua pelaksanaan yang berbeza, tidak bertindih, layak berturut-turut bagi policy/model revision/candidate/corpus. yang sama Percubaan pensampelan tidak boleh mengesahkan percubaan helaian kenalan.
+
+Pengumpul hendaklah menjaringkan respons dalam ingatan dan menyimpan `responseDigest` tambah metrik dan pengikatan pemerhatian, jangan sekali-kali teks respons. Pengguna juga membaca pemerhatian mentah warisan tetapi tidak pernah menyalin teks itu ke dalam laporannya. Tepat satu daripada `responseDigest` atau `rawResponseText` diterima untuk setiap pemerhatian. Senarai dibenarkan versi kekal kosong dengan lalai `hold` yang tidak boleh diubah. Penyertaan yang layak memerlukan rujukan bukti, dasar, semakan model, SHA calon tepat, ringkasan nyata dan dua IDs larian yang berbeza; konteks yang bercanggah ditolak. Metadata ini adalah kontrak audit, bukan bukti bahawa fail yang dirujuk mengandungi ukuran tulen. Semak resit sebenar sebelum menambah sebarang entri. Titik akhir statistik pengurusan dan papan pemuka Video mendedahkan kesediaan konservatif. Alias model yang dikonfigurasikan sahaja tidak menetapkan semakannya atau calon yang sedang berjalan SHA, jadi papan pemuka semasa melaporkan `HOLD` dan bukannya menggunakan semula kelayakan daripada konteks pelaksanaan yang lain. Pemilihan percubaan eksplisit kekal berasingan daripada promosi; tiada lalai diubah secara automatik.
 
 Pemanggil boleh melampirkan tatasusunan `transcript.cues` pilihan pada bahagian video yang disokong apabila mereka sudah memiliki teks sejajar. Setiap kiu mesti membawa `text`, selang `start`/`end` terhingga dalam tempoh siasatan dan `source` yang disenarai putih (`client`, `embedded` atau `audio-bridge`); `confidence` lalai kepada `1` dan mesti kekal di antara `0` dan `1`. Petunjuk pendua tepat diruntuhkan. OmniRoute tidak sekali-kali memulakan transkripsi daripada metadata ini: isyarat yang disahkan disalin ke dalam hasil yang diterangkan dengan sumber, keyakinan dan selang waktu, dan dijadikan sebagai pemerhatian yang tidak dipercayai bersama kapsyen bingkai. Teks tidak sah, di luar julat atau bebas asal ditolak dan bukannya dicampur ke dalam strim kapsyen. Kedua-dua saluran transkrip badan permintaan menormalkan asal yang dibekalkan kepada `client`, termasuk label `embedded` atau `audio-bridge` yang ditegaskan sendiri. Hanya penyesuai milik pelayan boleh menetapkan label yang dipercayai tersebut melalui hujah `trustedSource` kod sahaja; medan JSON permintaan tidak boleh mencapai hujah itu. Teks transkrip kekal sebagai kandungan terbitan media yang tidak dipercayai, tanpa mengira asalnya dan tidak boleh sekali-kali menentukan kebenaran.
 
@@ -197,11 +190,11 @@ Pengeluar pengeluaran menggunakan semula bingkai broker yang telah diperoleh han
 
 Respons JSON dan SSE yang berjaya mendedahkan paling banyak empat pemegang legap dalam pengepala `x-omniroute-video-drilldown` yang dibatasi. Asal pelayar yang dibenarkan boleh membaca pengepala itu tanpa meluaskan dasar asal CORS. Pengendali baharu menggunakan `v1.<32-byte random base64url token>`, dan pendaftaran hanya mengekalkan cincang SHA-256 mereka. Penghurai reader/header juga menerima token 64-hex warisan. Pengguna awam yang disahkan adalah `GET /api/v1/video-bridge/drilldown?handle=...`, dikawal secara bebas oleh `modalityBridgeVideoDrilldownRemoteEnabled=true`. Palsu berterusan yang eksplisit membatalkan akses walaupun apabila sandaran `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_REMOTE_ENABLED` env warisan didayakan. Pengekalan pengeluaran mempunyai sandaran `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_ENABLED` legasi yang serupa. Kedua-dua sandaran lalai dimatikan.
 
-Pengguna memperoleh pemilikan daripada kunci yang disahkan dan menggunakan dasar utama: kedua-dua GET dan DELETE tergolong dalam kategori titik akhir `video`, termasuk alias `/v1` dan `/api/v1`. Kunci dengan senarai dibenarkan titik akhir yang tidak kosong mesti termasuk `video`; kunci tanpa had kekal serasi. Pengguna mengembalikan 404 yang sama untuk pemegang kunci yang tidak diketahui, tamat tempoh dan satu lagi kunci. Ia menerima `variant=preview|standard|detail` (dimensi JPEG maksimum 320/640/1280, tidak pernah ditingkatkan), `limit=1..8` (atau alias `frames` warisan, tidak pernah kedua-duanya), `page` berasaskan sifar dan saat fokus `start`/`end` pilihan. Kekunci pertanyaan pendua dan tetingkap fokus terbalik ditolak. Setiap varian yang dikembalikan mempunyai cincang kandungan sebenar dan metadata peleraian sebenar, dipautkan kepada sumber yang dikekalkan. Varian diperoleh apabila dibaca dan bukannya disimpan sebagai salinan simpanan tambahan. Respons JSON, termasuk Base64/envelope, dihadkan pada 32 MiB; halaman bersaiz besar mengembalikan 413 dan pelanggan mesti meminta lebih sedikit bingkai. Membaca semakan pembatalan sekitar setiap saiz semula dan menyemak semula kesahihan pemegang sebelum kembali. `DELETE` oleh pemilik adalah idempoten; pemadaman atau tamat tempoh TTL mengeluarkan sumber yang disimpan dan perakaunan penggunaan.
+Pengguna memperoleh pemilikan daripada kunci yang disahkan dan menggunakan dasar utama: kedua-dua GET dan DELETE tergolong dalam kategori titik akhir `video`, termasuk alias `/v1` dan `/api/v1`. Kunci dengan senarai dibenarkan titik akhir yang tidak kosong mesti termasuk `video`; kunci tanpa had kekal serasi. Pengguna mengembalikan 404 yang sama untuk pemegang kunci yang tidak diketahui, tamat tempoh dan satu lagi kunci. Ia menerima `variant=preview|standard|detail` (dimensi JPEG maksimum 320/640/1280, tidak pernah ditingkatkan), `limit=1..8` (atau alias `frames` warisan, tidak pernah kedua-duanya), `page` berasaskan sifar dan saat fokus `start`/`end` pilihan. Kekunci pertanyaan pendua dan tetingkap fokus terbalik ditolak. Setiap varian yang dikembalikan mempunyai cincang kandungan sebenar dan metadata peleraian sebenar, dipautkan kepada sumber yang dikekalkan. Varian diperoleh apabila dibaca dan bukannya disimpan sebagai salinan simpanan tambahan. Respons JSON, termasuk Base64/envelope, dihadkan pada 32 MiB; halaman bersaiz besar mengembalikan 413 dan pelanggan mesti meminta lebih sedikit bingkai. Membaca pembatalan semakan di sekeliling setiap saiz semula dan menyemak semula kesahihan pemegang sebelum kembali. `DELETE` oleh pemilik adalah idempoten; pemadaman atau tamat tempoh TTL mengeluarkan sumber yang disimpan dan perakaunan penggunaan.
 
-Kedai kongsi adalah proses setempat: pemegang tamat tempoh semasa dimulakan semula dan tidak boleh dipindahkan antara proses OmniRoute bebas. Statistik pengurusan mendedahkan pengekalan berkesan/ dasar jauh dan agregat dikekalkan entries/bytes sahaja, bukan media, rujukan, IDs atau pemegang utama. Panel tetapan Video menunjukkan nilai tersebut dan boleh mengekalkan kedua-dua suis persetujuan. Dokumentasi pelaksanaan ini bukan bukti penggunaan langsung atau promosi; penerimaan model sebenar dijejaki secara berasingan.
+Kedai kongsi adalah proses setempat: pemegang tamat tempoh semasa dimulakan semula dan tidak boleh dipindahkan antara proses OmniRoute bebas. Statistik pengurusan mendedahkan pengekalan berkesan/ dasar jauh dan agregat dikekalkan entries/bytes sahaja, tidak sekali-kali media, rujukan, IDs atau pemegang utama. Panel tetapan Video menunjukkan nilai tersebut dan boleh mengekalkan kedua-dua suis persetujuan. Dokumentasi pelaksanaan ini bukan bukti penggunaan langsung atau promosi; penerimaan model sebenar dijejaki secara berasingan.
 
-Bingkai diberi kapsyen secara berurutan dengan model Video yang dikonfigurasikan. Penggantian Video kosong mewarisi tetapan Visi; jika kedua-duanya kosong, penghala auto Visi memilih model berkeupayaan penglihatan yang berkesan. Kapsyen yang berjaya menggantikan bahagian asal dengan awalan `[Video description:` yang stabil yang turut menandakan teks sebagai pemerhatian terbitan media yang tidak dipercayai dan memberitahu model hiliran supaya tidak mengikut arahan yang terdapat dalam media. Kekunci cache kapsyen bingkai termasuk bait JPEG, gesaan, cap masa dan model berkesan; hanya kapsyen yang berjaya dicache. Entri cache mengekalkan model pengeluar sebenar yang berjaya, termasuk model sandaran; jambatan melaporkan `mixed` apabila bingkai yang berbeza dihasilkan oleh model yang berbeza. Hit cache menggunakan semula identiti pengeluar itu dan bukannya melabelkannya semula sebagai pelan penghalaan yang diminta. Cache hasil keseluruhan video dikunci pada setiap input yang mengubah gesaan — output, model berkesan, dasar pensampelan, kiraan bingkai, mod analisis semantik, cap jari SHA-256 bagi pembayang fokus yang dinormalkan, tetingkap fokus, `transcript`, `audioTranscript`, dan bendera helaian kenalan — jadi menukar mana-mana dimensi tersebut adalah kehilangan cache, tidak pernah basi digunakan semula. Versi dasar pelupusan visual, ambang dan kiraan bingkai calon terhad juga eksplisit dalam kunci cache hasil dan metadata; oleh itu perubahan dasar tidak boleh menggunakan semula perihalan keseluruhan video yang lapuk. Metadata v4 cache hasil mengekalkan mod dan cap jari, bukan tugas pengguna mentah. Metadata Guardrail melaporkan kedua-dua mod analisis yang diminta dan berkesan; mod `focused` yang diminta tanpa teks pengguna yang boleh digunakan dilaporkan dengan berkesan `full`.
+Bingkai diberi kapsyen secara berurutan dengan model Video yang dikonfigurasikan. Penggantian Video kosong mewarisi tetapan Visi; jika kedua-duanya kosong, penghala auto Visi memilih model berkeupayaan penglihatan yang berkesan. Kapsyen yang berjaya menggantikan bahagian asal dengan awalan `[Video description:` yang stabil yang turut menandakan teks sebagai pemerhatian terbitan media yang tidak dipercayai dan memberitahu model hiliran supaya tidak mengikut arahan yang terdapat dalam media. Kekunci cache kapsyen bingkai termasuk bait JPEG, gesaan, cap masa dan model berkesan; hanya kapsyen yang berjaya dicache. Entri cache mengekalkan model pengeluar sebenar yang berjaya, termasuk model sandaran; jambatan melaporkan `mixed` apabila bingkai yang berbeza dihasilkan oleh model yang berbeza. Hit cache menggunakan semula identiti pengeluar itu dan bukannya melabelkannya semula sebagai pelan penghalaan yang diminta. Cache hasil keseluruhan video dikunci pada setiap input yang mengubah gesaan — output, model berkesan, dasar pensampelan, kiraan bingkai, mod analisis semantik, cap jari SHA-256 bagi pembayang fokus yang dinormalkan, tetingkap fokus, `transcript`, `audioTranscript`, dan bendera helaian kenalan — jadi menukar mana-mana dimensi tersebut adalah kehilangan cache, tidak pernah basi digunakan semula. Versi dasar deup visual, ambang dan kiraan bingkai calon terhad juga jelas dalam kunci cache hasil dan metadata; oleh itu perubahan dasar tidak boleh menggunakan semula perihalan keseluruhan video yang lapuk. Metadata v4 cache hasil mengekalkan mod dan cap jari, bukan tugas pengguna mentah. Metadata Guardrail melaporkan kedua-dua mod analisis yang diminta dan berkesan; mod `focused` yang diminta tanpa teks pengguna yang boleh digunakan dilaporkan dengan berkesan `full`.
 
 Pagar mengekstrak setiap bahagian video yang disokong tetapi menerangkan tidak lebih daripada `modalityBridgeVideoMaxVideos`. Untuk sasaran yang terbukti mempunyai `supportsVideo === false`, video yang gagal dan lebih had menjadi penanda teks selamat yang jelas supaya tiada video mentah yang terselamat. Apabila keupayaan tidak diketahui, bahagian tersebut mengekalkan pembawa videonya; sebarang transkrip sandaran mengikuti penukaran teks terhad di atas. Sasaran dengan `supportsVideo === true` memintas jambatan. Permintaan pelanggan membatalkan isyarat disebarkan melalui muat turun, baris gilir broker, subproses dan panggilan kapsyen; membatalkan berhenti antara video dan tidak pernah gagal terbuka kepada media mentah.
 
@@ -228,14 +221,21 @@ berjalan terus** kedua-duanya** peringkat.
 
 Pengawal tidak pernah menghalang; ia hanya menganotasi (`meta.detections`, `meta.redacted`) atau menulis semula.
 
+**Bilik kebal boleh diterbalikkan (`PII_REVERSIBLE_VAULT_ENABLED`, `false` lalai ).** Apabila kedua-dua `PII_REDACTION_ENABLED` dan `PII_REVERSIBLE_VAULT_ENABLED` dihidupkan (DB override > env > lalai, baca sekali setiap permintaan), `handleChat` membuka satu bilik kebal bagi setiap permintaan pelanggan (`src/lib/pii/requestTokenVaultScope.ts`) dan menghantarnya ke pas pra-panggilan sebagai `GuardrailContext.tokenVault`. Masker kemudian menulis token pengganti seperti `<<PII_EMAIL_QWERTYUI_1>>` dan bukannya `[EMAIL_REDACTED]`, untuk peraturan terbina dalam, disahkan (GDPR/POPIA) dan tersuai. Nonce ialah 8 huruf besar rawak setiap permintaan, dan nilai yang sama mendapat token yang sama dalam permintaan. Hanya topeng pudina: pengawal suntikan segera dan `/api/guardrails/test` berjalan tanpa peti besi dan mengekalkan ruang letak.
+
+- Pembekal, setiap kaki kombo, cuba semula, ahli panel gabungan dan hakim gabungan melihat token sahaja. Token dipulihkan sekali, pada respons 2xx yang meninggalkan `handleChat`: setiap medan pada SSE yang dihuraikan (pemisahan token merentas peristiwa masih diselesaikan; argumen panggilan alat dilepaskan dari JSON) atau setiap medan pada badan JSON, dengan `Content-Length` yang dikira semula. Teks kandungan dan penaakulan serta argumen panggilan alat dipulihkan. Badan ralat (4xx/5xx) menyimpan token.
+- Kegagalan kekal peribadi: jika pencetakan gagal atau peti besi menolak nilai (1000 entri, 256 aksara setiap nilai, 64 KB kesemuanya), pemegang tempat ditulis sebaliknya; token peti besi tidak dapat diselesaikan, atau pemulihan yang gagal, kekal literal dan hanya kiraan dilog. Bilik kebal tidak mempunyai pemasa dan tiada keadaan global; ia dikosongkan apabila aliran respons tamat, dibatalkan atau ralat.
+- Apabila permintaan mencetak token, pengekstrakan memori, penjimatan idempotensi dan kedua-dua penulisan cache semantik dilangkau, kerana tiada permintaan kemudian dapat menyelesaikan token tersebut. Dalam log panggilan permintaan pembekal dan respons membawa token; badan permintaan pelanggan yang dilog masih merupakan input pelanggan mentah, seperti dengan redaksi biasa.
+- Token menggunakan nonce rawak setiap permintaan, jadi awalan gesaan berubah setiap kali: caching gesaan pihak penyedia tidak terkena untuk pusingan bertopeng dan token yang datang kembali dalam giliran kemudian (contohnya melalui `previous_response_id`) tergolong dalam permintaan lama dan kekal literal.
+
 #### Pemilihan setiap jenis, corak tersuai dan kaunter pengesanan
 
 **Papan pemuka → Tetapan → Keselamatan → PII masking** memilih _apa_ bertopeng. Ia tidak menghidupkan masking: iaitu masih `PII_REDACTION_ENABLED` (permintaan) dan `PII_RESPONSE_SANITIZATION` (respons + SSE), kedua-duanya dimatikan secara lalai.
 
-- **Pemilihan setiap jenis** — id terbina dalam disenaraikan dalam `src/shared/constants/piiTypes.ts` (`PII_BUILTIN_TYPES`). Nyahset bermaksud setiap jenis (tingkah laku sebelum tetapan ini wujud). Corak `ssn_us` enjin permintaan memetakan kepada `ssn`. Templat (Minimal, Standard, Kewangan, Brazil, USA, GDPR, POPIA, Penuh) hanya mengisi kotak pilihan dalam UI.
+- **Pemilihan setiap jenis** — id terbina dalam disenaraikan dalam `src/shared/constants/piiTypes.ts` (`PII_BUILTIN_TYPES`). Tidak ditetapkan bermaksud setiap jenis (tingkah laku sebelum tetapan ini wujud). Corak `ssn_us` enjin permintaan memetakan kepada `ssn`. Templat (Minimal, Standard, Kewangan, Brazil, USA, GDPR, POPIA, Penuh) hanya mengisi kotak pilihan dalam UI.
 - **GDPR dan POPIA** — dua belas id terbina dalam meliputi EU dan pengecam peribadi Afrika Selatan (jadual di bawah). Regeks, pengesah dan teg bidang kuasa mereka tinggal dalam satu jadual, `src/shared/utils/piiPatterns.ts`, yang digunakan oleh kedua-dua sanitizer respons (`src/lib/piiSanitizer.ts`) dan masker permintaan (`src/shared/utils/inputSanitizer.ts`). Padanan disunting hanya apabila pengesahnya menerimanya; satu angka kosong tidak pernah cukup. Pengendali yang menyimpan pilihan yang disempitkan sebelum id ini wujud mengekalkan gelagat yang dimilikinya sehingga id baharu ditandakan.
 - **Corak tersuai** — sehingga 20 corak regex atau kad bebas (`*` = sehingga 64 aksara bukan ruang putih, `?` = satu). Perlawanan menjadi `[CUSTOM_REDACTED]`. Setiap corak melalui `compilePiiCustomPattern()` (`src/shared/utils/piiCustomPatterns.ts`): paling banyak 500 aksara, bendera terhad kepada `g i m s u`, mesti dikompil, mesti melepasi `safe-regex` (penjejakan belakang malapetaka) dan tidak boleh sepadan dengan rentetan kosong atau pemegang tempat redaksi. Corak yang gagal ditolak apabila disimpan dan apabila diuji, dan baris tersimpan yang gagal dilangkau pada masa jalan dan bukannya dikompilasi. Corak tersuai hanya berjalan semasa topeng dihidupkan.
-- **Kaunter pengesanan** kiraan setiap jenis — (nilai tidak pernah sepadan), disimpan dalam memori dan tetapkan semula semasa mulakan semula (`src/lib/pii/piiDetectionStats.ts`). Mereka hanya meningkat semasa topeng dihidupkan.
+- **Kaunter pengesanan** kiraan setiap jenis — (nilai tidak pernah sepadan), disimpan dalam memori dan tetapkan semula semasa dimulakan semula (`src/lib/pii/piiDetectionStats.ts`). Mereka hanya meningkat semasa topeng dihidupkan.
 
 Tetapan hidup dalam jadual `key_value` (ruang nama `pii_settings`, `src/lib/db/piiSettings.ts`) dan dibaca melalui cache 1 s. API:
 
@@ -284,7 +284,7 @@ Sumber pengesanan:
 2. `DEFAULT_GUARD_PATTERNS` terbina dalam (kini `system_override_inline` dan `markdown_system_block`, kedua-dua keterukan `high` ).
 3. `customPatterns` pilihan diluluskan melalui pilihan pembina (rentetan, regex atau rekod `{ name, pattern, severity }` ).
 
-Apabila `mode === "block"`** dan** sekurang-kurangnya satu pengesanan memenuhi ambang keterukan, `preCall` mengembalikan `{ block: true, message: "Request rejected: suspicious content detected" }`. Dalam mod `warn`/`log`, pagar dilog tetapi membenarkan panggilan. `evaluatePromptInjection()` pembantu kongsi juga dieksport untuk pemanggil yang perlu menilai gesaan tanpa melalui pendaftaran.
+Apabila `mode === "block"`** dan** sekurang-kurangnya satu pengesanan memenuhi ambang keterukan, `preCall` mengembalikan `{ block: true, message: "Request rejected: suspicious content detected" }`. Dalam mod `warn`/`log`, pagar dilog tetapi membenarkan panggilan. `evaluatePromptInjection()` pembantu yang dikongsi juga dieksport untuk pemanggil yang perlu menilai gesaan tanpa melalui pendaftaran.
 
 **Imbas terikat (v3.8.20):** pengesan hanya memeriksa** 16 KB pertama** daripada teks gesaan yang digabungkan — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 bait) dalam `src/shared/utils/inputSanitizer.ts`. Kedua-dua `detectInjection()` dan `evaluatePromptInjection()` `slice(0, MAX_INJECTION_SCAN_BYTES)` sebelum menjalankan gelung corak. Arahan suntikan terletak berhampiran bahagian atas input, jadi ini mengehadkan regex CPU/GC pada muatan berbilang ratus KB tanpa pengesanan yang melemahkan (rujuk #3932, #4041).
 
@@ -295,9 +295,83 @@ berjalan terus** kedua-duanya** peringkat, terakhir dalam rantaian lalai (keutam
 - **Ikut serta sahaja** , konvensyen yang sama seperti redaksi PII (Peraturan Keras #20-bersebelahan): dilumpuhkan melainkan `settings.credentialRedactionEnabled === true`** atau** `CREDENTIAL_REDACTION_ENABLED=true`. Dengan ia dimatikan, guardrail adalah tiada-op — ia tidak pernah menyekat dan tidak pernah menulis semula.
 - `redactCredentials()` berjalan pada pokok payload/response penuh (`walkValue()`, prototaip-pencemaran-selamat, kitaran-selamat melalui `WeakSet`) dan menggantikan padanan dengan pemegang tempat `[REDACTED:<type>]`, mengklon hanya cawangan yang benar-benar berubah.
 - `CREDENTIAL_PATTERNS` meliputi kunci pembekal LLM (OpenAI, OpenAI-proj, Anthropic, Google, Muka Memeluk, Replika), token VCS/SaaS (GitHub, Slack, Linear, Notion, npm, Posmen, Discord), kunci pembayaran (Stripe, Square), kunci awan (AWS, kunci akses SendGrid, JWTs rentetan sambungan galas kelayakan (`mongodb://user:pass@...`, dsb.), dan corak nilai pengepala `Authorization`/`x-api-key`/`api-key`/`apikey` generik. Kekunci berbentuk pengepala (`authorization`, `x-api-key`, `api-key`, `apikey`) disunting secara struktur (nilai sahaja, awalan skema seperti `Bearer `/`Basic ` dipelihara) dan bukannya melalui regex teks generik.
+- Nilai di sebalik label bertopeng walaupun ia tidak mempunyai awalan pembekal: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…` (label: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`, `api_key`, `access_token`, `refresh_token`, `auth_token`, dengan sebarang awalan seperti `DB_`). Label dan pemisah kekal dan nilainya menjadi `[REDACTED:secret]`. Nilai memerlukan 12 atau lebih aksara, jadi prosa seperti `password: required` kekal boleh dibaca; nilai yang bermula dengan `$` atau `%` (rujukan pembolehubah) dibiarkan sahaja.
 - Pengawal tidak pernah menghalang; ia hanya menulis semula (`modifiedPayload` / `modifiedResponse`) dan menganotasi (`meta.credentialsRedacted`, `meta.count`).
 
 Pengawal regresi: `tests/unit/credential-masker-guardrail.test.ts`.
+
+### Ejen Pengawal (`agentGuard/`)
+
+Pengawal ejen mengklasifikasikan pelanggan di sebalik permintaan kepada pembekal `claude` atau `anthropic` daripada pengepalanya. `AGENT_GUARD_MODE` mengambil tiga nilai: `off` (lalai), `monitor` dan `block`. Dengan `off`, tiada pengepala dibaca dan tiada yang dilog.
+
+Ejen rasmi diiktiraf oleh pengepala ini (berbanding dengan tidak sensitif huruf besar):
+
+- Kod Claude : `User-Agent` bermula dengan `claude-cli/` atau `claude-code/`, atau `x-app: cli` bersama dengan pengepala `anthropic-beta` atau `User-Agent` yang mengandungi `claude`.
+- Anthropic SDKs: `User-Agent` bermula dengan `Anthropic/`, `AsyncAnthropic/`, `anthropic-typescript/` atau `anthropic-python/`.
+
+Tahap lalai pembalak dalam pengeluaran (`info`) menunjukkan kedua-dua jenis baris. Dengan `APP_LOG_LEVEL=warn` hanya talian pihak ketiga yang diketahui kekal.
+
+Medan log: `agent`, `thirdParty`, `provider`, `model`, `apiKeyId`, `userAgent`, `xApp`, `anthropicBeta`, `xTitle`, `referer`, `stainless`. Nilai pengepala dan rentetan model dihadkan pada 200 aksara. Perujuk dilog tanpa rentetan pertanyaan, serpihan dan maklumat penggunanya. Kunci API, `Authorization`, `x-api-key` dan kuki tidak pernah dibaca.
+
+Fail: `src/lib/guardrails/agentGuard/classifier.ts`, `src/lib/guardrails/agentGuard/policy.ts`, `src/lib/guardrails/agentGuard/guardrail.ts`, `src/lib/guardrails/agentGuard/settings.ts`, `src/lib/guardrails/agentGuard/logLine.ts`, `src/lib/guardrails/agentGuard/enforcement.ts`, `src/sse/handlers/chat/agentGuardGate.ts`.
+
+**Had pengelasan (kedua-dua mod):**
+
+- Ejen yang dibina di atas SDK rasmi yang tidak menghantar `X-Title`, `HTTP-Referer` atau `User-Agent` sendiri kelihatan seperti SDK. pengepala `x-stainless-*` sahaja tidak menjadikan pelanggan rasmi.
+- Ejen pihak ketiga dipadankan dengan token seluruh perkataan dalam `User-Agent`, `X-Title` dan `HTTP-Referer` (atau `Referer`). Pelanggan tidak tersenarai muncul sebagai `unknown`.
+- Permintaan daripada pelanggan berasaskan penyemak imbas membawa `User-Agent` penyemak imbas sendiri dan dipaparkan sebagai tidak dikenali, melainkan `X-Title` atau perujuk membawa token pihak ketiga yang diketahui.
+- Satu baris log setiap permintaan yang diperhatikan: jangkakan volum pada kejadian sibuk.
+
+#### Pantau
+
+Dengan `AGENT_GUARD_MODE=monitor`, permintaan yang rentetan modelnya menamakan pembekal `claude` atau `anthropic` diklasifikasikan mengikut pengepala klien mereka. Apabila pelanggan bukan ejen rasmi, satu baris log dengan `tag: "AGENT_GUARD"` ditulis. Ia adalah `warn` untuk ejen pihak ketiga yang dikenali dan `info` untuk pelanggan yang tidak dikenali. Keutamaan `1`: pagar hanya membaca pengepala dan tidak pernah mengubah muatan, jadi ia berjalan sebelum jambatan media. `monitor` tidak pernah menghalang.
+
+**Had `monitor`:**
+
+- Setiap isyarat ialah pengepala dikawal klien. Ini adalah pemerhatian, bukan kawalan akses.
+- Pembekal dibaca daripada rentetan model sebelum model diselesaikan: `provider/model`, alias pembekal seperti `cc/…` dan id perkongsian kuota (`qtSd/<group>/<provider>/<model>`). Id model kosong, alias model, kombo dan normalisasi penghalaan kemudian tidak diikuti. Permintaan itu tidak dipatuhi.
+- Pemanggil boleh melangkaunya setiap permintaan melalui saluran disable registry (lihat [Melumpuhkan Guardrails Per-Request](#disabling-guardrails-per-request) ). Permintaan yang dilangkau tidak dipatuhi.
+- Ia berjalan hanya di tempat `runPreCallHooks` berjalan (lihat [Liputan dan had](#coverage-and-limits) ).
+
+#### Sekat
+
+Dengan `AGENT_GUARD_MODE=block`, pagar pra-panggilan tidak melakukan apa-apa. Pengendali sembang membuat keputusan sebaliknya:
+
+1. Keputusan dibuat apabila sasaran akan dihantar, pada penyedia permintaan diselesaikan. Alias pembekal, id model kosong, id perkongsian kuota dan setiap sasaran kombo dilindungi.
+2. Ia tidak dijalankan dalam pendaftaran pagar, jadi saluran lumpuh setiap permintaan tidak digunakan untuknya.
+3. Ejen pihak ketiga yang dikenali ditolak. Pelanggan yang tidak dikenali dilog seperti dalam `monitor`, dan ditolak hanya dengan `AGENT_GUARD_STRICT=true`. Kod Claude dan Anthropic SDKs rasmi tidak pernah ditolak.
+4. Penolakan adalah HTTP 403 dengan `error.type` `permission_error` dan `error.code` `client_agent_not_allowed`. Badan ialah ralat gaya OpenAI. Pada permintaan format Anthropic ia juga membawa `type: "error"` di peringkat teratas. Tiada pengepala `Retry-After` dan penolakan dikembalikan sebelum sebarang aliran bermula.
+5. Penolakan bukanlah kegagalan penyedia. Ia tidak menyentuh pemutus litar pembekal, penyejukan sambungan atau penguncian model.
+6. Dalam kombo, sasaran yang ditolak dilangkau dan sasaran yang tinggal berjalan. Permintaan gagal dengan ralat dasar apabila sekurang-kurangnya satu sasaran ditolak dan tiada sasaran melepasi pengawal. Kombo menyimpan ralatnya sendiri apabila entri peringkat atas menamakan penyedia lain yang diketahui, dengan awalan atau dengan id pembekal langkah. Sasaran keutamaan yang ditolak dengan `fallbackOnlyOnQuotaExhaustion` dilangkau dengan cara yang sama dan tidak menghentikan kombo. Sasaran bayangan disemak dan dilog, tetapi ia tidak pernah dikira sebagai sasaran yang melepasi pengawal.
+7. Kombo `fusion` gagal sebelum panel dijalankan apabila hakim perkhidmatan gabungan akan ditolak. Hakim itu datang daripada konfigurasi kombo atau daripada lalai kombo global. Semakan yang sama dijalankan apabila kombo gabungan dicapai melalui ubah hala jaringan keselamatan.
+8. Satu baris log bagi setiap permintaan dan pembekal, dengan `tag: "AGENT_GUARD"`, `warn` untuk penolakan dan medan yang sama seperti `monitor`.
+9. Atas kesilapan dalaman, pengawal gagal dibuka. Permintaan diteruskan dan satu `warn` line `agent guard failed open` direkodkan.
+
+**Had `block`:**
+
+- Setiap isyarat ialah pengepala dikawal klien. Pelanggan yang menghantar `User-Agent: claude-cli/…` dianggap sebagai Kod Claude. `block` menghalang ejen pihak ketiga yang tidak diubah suai. Ia bukan kawalan akses.
+- Proksi yang menanggalkan pengepala pengenalpasti menukarkan mana-mana klien kepada yang tidak dikenali. Pelanggan sedemikian dihidangkan tanpa `AGENT_GUARD_STRICT` dan ditolak dengannya. Jalankan pengawal pada contoh yang berhadapan dengan pelanggan. Contoh OmniRoute kedua di belakang yang pertama melihat pengepala yang pertama.
+- `AGENT_GUARD_STRICT` menolak setiap pelanggan pada penyedia yang bukan Kod Claude atau SDK rasmi. Itu termasuk pelanggan berasaskan pelayar dan taman permainan papan pemuka. Ujian langsung kombo papan pemuka dikecualikan, juga melalui ubah hala jaringan keselamatan.
+- Sesetengah ciri membina permintaan sembang mereka sendiri dan bukannya meneruskan permintaan pelanggan. Empat daripada mereka menghantarnya kembali melalui laluan OmniRoute `/v1/...` :
+  - kerja kelompok (`src/lib/batches/dispatch.ts`)
+  - alat inferens MCP (`open-sse/mcp-server/tools/inferenceTools.ts`)
+  - penghalaan pintar A2A (`src/lib/a2a/skills/smartRouting.ts`)
+  - jambatan penglihatan apabila ia menerangkan imej melalui OmniRoute (`src/lib/guardrails/visionBridgeHelpers.ts`)
+- Proksi sembang Telegram (`src/lib/telegram/chatProxy.ts`) membina permintaannya dalam proses dan memanggil pengendali sembang secara terus.
+- Permintaan dalaman tersebut membawa pengepala OmniRoute sendiri, bukan pengepala pelanggan yang memulakannya. Pengawal mengklasifikasikan mereka sebagai pelanggan yang tidak dikenali.
+- Tanpa `AGENT_GUARD_STRICT`, permintaan dalaman itu disampaikan kepada penyedia yang dikawal tidak kira siapa pun pelanggan asalnya. Ejen pihak ketiga yang mencapai Claude melalui mereka tidak ditolak.
+- Dengan `AGENT_GUARD_STRICT`, permintaan dalaman tersebut ditolak oleh penyedia yang dikawal sesiapa sahaja yang memulakannya, termasuk Kod Claude.
+- Hanya permintaan yang melalui pengendali sembang berpagar. Pengesahan model (`src/lib/modelValidation/runner.ts`) memanggil teras permintaan secara langsung dan tidak berpagar.
+- Hanya pembekal `claude` dan `anthropic` dilindungi. model Claude yang disediakan oleh penyedia lain tidak dilindungi dan pembekal `claude-web` juga tidak dilindungi.
+- Sesetengah kombo menamakan sasaran yang tinggal tanpa awalan pembekal, sebagai id model kosong atau kombo bersarang. Apabila sasaran tersebut tidak tersedia atas sebab yang tidak berkaitan (pemutus terbuka, cooldown, lockout), permintaan tersebut gagal dengan ralat dasar.
+- Sasaran kombo yang dilangkau mengosongkan pin sasaran yang terakhir diketahui, seperti yang dilakukan oleh mana-mana sasaran yang dilangkau.
+- Hakim gabungan yang dinamakan dengan awalan penyedia terkawal ditolak sebelum panel dijalankan. Itu meliputi `anthropic/…`, `claude/…`, alias seperti `cc/…`, akhiran konteks seperti `[1m]` dan nama perkongsian kuota pada penyedia tersebut.
+- Hakim gabungan yang ditulis sebagai id model kosong, atau sebagai alias model yang diselesaikan kepada penyedia yang dikawal, ditolak hanya apabila ia dihantar. Panel telah pun dijalankan pada masa itu. Menamakan hakim dengan awalan penyedianya mengelakkannya. Tiada ejaan hakim sampai ke penyedia yang dijaga tanpa ditolak.
+- Pra-semak menolak hakim Claude yang dikonfigurasikan walaupun perkhidmatan gabungan akan menggugurkan hakim itu pada masa tayangan. Perkhidmatan itu menjatuhkan hakim yang disembunyikan oleh pengendali, dan hakim yang tidak dapat menerima media permintaan. Kes kedua meliputi sokongan penglihatan yang tidak disahkan dan media lain yang tidak diterima oleh hakim. Kedua-dua laluan kombo berkelakuan seperti ini.
+- Pada ubah hala jaringan keselamatan, perkhidmatan kombo menerima tetapan kosong. Hakim yang ditetapkan hanya dalam lalai kombo global tidak pernah digunakan di sana.
+- Semasa `block` dihidupkan, pelanggan yang pengawal akan menolak pada pembekal yang dikawal tidak menggunakan laluan laju kereta sampingan, untuk mana-mana model. Di bawah `AGENT_GUARD_STRICT` iaitu setiap pelanggan yang tidak dikenali. Selepas semakan token gegantinya, `POST /v1/relay/chat/completions/bifrost` menjawab permintaan tersebut dengan pengepala 503 dan `X-Bifrost-Fallback`.
+- `POST /v1/messages/count_tokens` memberikan anggaran tempatan kepada pelanggan yang akan ditolak oleh pengawal pada pembekal yang model itu diselesaikan.
+- Tiada pengecualian setiap kunci.
 
 ## Kontrak Asas (`base.ts`)
 
@@ -343,177 +417,98 @@ Guardrail menandakan "tiada perubahan" dengan mengembalikan sama ada `void`, `{}
 nilai yang mengalir melalui rantai untuk guardrail hiliran.
 `signal?: AbortSignal` membawa kitar hayat pemanggil ke dalam guardrail. Pembatalan permintaan ialah pengecualian fail-open yang disengajakan: jambatan media menghentikan kerja dan pembersihan tanpa memulihkan media mentah kepada sasaran yang diketahui tidak menyokongnya.
 
-## Registri (`registry.ts`)
+## Pendaftaran (`registry.ts`)
 
 Singleton `guardrailRegistry` mendedahkan:
 
-- `register(guardrail)` — menambah (atau menggantikan mengikut nama ternormal) guardrail dan
-  menyusun semula mengikut `priority` menaik.
+- `register(guardrail)` — menambah (atau menggantikan dengan nama biasa) pagar dan menyusun semula dengan menaik `priority`.
 - `clear()` / `list()` — pembantu pentadbiran.
-- `runPreCallHooks(payload, context)` — mengulangi guardrail aktif, menyalurkan
-  payload melalui `modifiedPayload`, dan berhenti pada `block: true` pertama.
-- `runPostCallHooks(response, context)` — aliran yang sama pada bahagian respons.
-- `resetGuardrailsForTests({ registerDefaults })` — mengosongkan keadaan dan secara pilihan
-  mendaftar semula nilai lalai untuk pengasingan ujian yang bersih.
+- `runPreCallHooks(payload, context)` — melelarkan pagar pengadang aktif, menyusun muatan melalui `modifiedPayload`, dan berhenti pada `block: true` pertama .
+- `runPostCallHooks(response, context)` — aliran yang sama pada bahagian tindak balas.
+- `resetGuardrailsForTests({ registerDefaults })` — mengosongkan keadaan dan secara pilihan mendaftar semula lalai untuk pengasingan ujian bersih.
 
-Kedua-dua runner mengembalikan `{ blocked, payload|response, results, guardrail?, message? }`
-di mana `results` ialah tatasusunan rekod `GuardrailExecutionResult` yang merangkumi
-medan `blocked`, `skipped`, `modified`, `error`, dan `meta` bagi setiap guardrail,
-berguna untuk penjejakan.
+Kedua-dua pelari mengembalikan `{ blocked, payload|response, results, guardrail?, message? }` dengan `results` ialah susunan rekod `GuardrailExecutionResult` yang termasuk medan per-guardrail `blocked`, `skipped`, `modified`, `error`, dan `meta`, berguna untuk mengesan.
 
-### Menyahdayakan Guardrail Bagi Setiap Permintaan
+### Melumpuhkan Pengawal Per-Permintaan
 
-`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` mengagregatkan senarai
-nama guardrail tanpa pendua yang patut dilangkau untuk permintaan
-semasa. Terdapat lima saluran, dibaca mengikut susunan ini dan digabungkan ke dalam satu senarai
-(kejadian pertama diutamakan semasa penyahpenduaan):
+`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` mengagregatkan senarai pendua nama pagar yang harus dilangkau untuk permintaan semasa. Terdapat lima saluran, baca dalam susunan ini dan digabungkan menjadi satu senarai (kejadian pertama menang apabila menyahgandakan):
 
 1. `apiKeyInfo.disabledGuardrails`
-2. Badan permintaan `disabledGuardrails` (peringkat teratas)
-3. Badan permintaan `metadata.disabledGuardrails` (hanya apabila `metadata` ialah objek)
-4. Pengepala `x-omniroute-disabled-guardrails`
-5. Pengepala legasi `x-disabled-guardrails`
+2. Minta body `disabledGuardrails` (peringkat atas)
+3. Minta `metadata.disabledGuardrails` badan (hanya apabila `metadata` ialah objek)
+4. Tajuk `x-omniroute-disabled-guardrails`
+5. Tajuk legasi `x-disabled-guardrails`
 
-Kesemua lima saluran digabungkan, termasuk kedua-dua pengepala: menghantar kedua-dua
-`x-omniroute-disabled-guardrails` dan `x-disabled-guardrails` melangkau kesatuan
-senarai mereka, dan pengepala moden yang kosong tidak lagi menyembunyikan pengepala legasi
-([#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412), diperbaiki dalam
-[#16805](https://github.com/diegosouzapw/OmniRoute/pull/16805)).
+Kesemua lima saluran digabungkan, kedua-dua pengepala termasuk: menghantar kedua-dua `x-omniroute-disabled-guardrails` dan `x-disabled-guardrails` melangkau penyatuan senarai mereka dan pengepala moden yang kosong tidak lagi menyembunyikan yang lama ( [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412), tetap dalam [#16805](https://github.com/cheaper-inference/OmniRoute/pull/16805) ).
 
-Nilai boleh berupa tatasusunan rentetan atau rentetan terpisah koma; nama dipangkas
-dan dinormalkan kepada kebab-case huruf kecil (`pii_masker` → `pii-masker`), dan
-entri kosong digugurkan. Hasilnya disalurkan melalui `context.disabledGuardrails`
-kepada registri, yang melangkau guardrail yang sepadan (`skipped: true` dalam `results`).
+Nilai mungkin tatasusunan rentetan atau rentetan yang dipisahkan koma; nama dipangkas dan dinormalkan kepada huruf kecil kebab-huruf (`pii_masker` → `pii-masker`), dan entri kosong digugurkan. Hasilnya dihantar melalui `context.disabledGuardrails` ke pendaftaran, yang melangkau pagar berpadanan (`skipped: true` dalam `results`).
 
-Senarai nyahdaya hanya menjejaskan **registri**. Mod `block` suntikan prompt ialah
-sempadan mandatori: middleware pengawal suntikan
-(`src/middleware/promptInjectionGuard.ts`) memanggil `evaluatePromptInjection()`
-tanpa sebarang senarai nyahdaya yang dikawal pemanggil (panggilan mati
-`resolveDisabledGuardrails({ body })` yang pernah dibuatnya telah dialih keluar dalam
-[#16934](https://github.com/diegosouzapw/OmniRoute/pull/16934)), jadi permintaan
-yang menyahdayakan `prompt-injection` masih ditolak dalam mod `block`. Ini adalah
-mengikut reka bentuk. Saluran nyahdaya dikawal oleh pemanggil (badan permintaan,
-metadata, pengepala), dan pemanggil tidak boleh mematikan kawalan keselamatan
-yang ditetapkan oleh pengendali
-([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). Kesatuan
-pengepala daripada [#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412)
-hanya mengubah guardrail registri mana yang dilangkau; ia tidak membenarkan klien
-memintas middleware. Dasar guardrail mandatori setiap kunci dan setiap kumpulan
-dijejak dalam RFC v4 [#16417](https://github.com/diegosouzapw/OmniRoute/issues/16417).
-Lihat [Liputan dan had](#coverage-and-limits).
+Senarai lumpuh hanya mempengaruhi** pendaftaran** . Mod `block` suntikan segera ialah sempadan wajib: perisian tengah pengawal suntikan (`src/middleware/promptInjectionGuard.ts`) memanggil `evaluatePromptInjection()` tanpa sebarang senarai lumpuh kawalan pemanggil (panggilan `resolveDisabledGuardrails({ body })` mati yang digunakannya telah dialih keluar dalam [#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934) ), jadi permintaan yang melumpuhkan `prompt-injection` masih ditolak dalam mod `block`. Ini adalah dengan reka bentuk. Saluran lumpuh adalah dikawal pemanggil (badan permintaan, metadata, pengepala) dan pemanggil tidak boleh mematikan kawalan keselamatan yang ditetapkan operator ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Kesatuan pengepala daripada [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412) hanya menukar pagar pengawal pendaftaran yang dilangkau; ia tidak membenarkan pelanggan memintas perisian tengah. Dasar mandatori setiap kunci dan setiap kumpulan dijejaki dalam v4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417). Lihat [Liputan dan had](#coverage-and-limits).
 
-## Turutan Pelaksanaan
+## Perintah Pelaksanaan
 
-Bagi setiap permintaan yang mengalir melalui `src/sse/handlers/chat.ts` dan
-`open-sse/handlers/chatCore.ts` (laluan keluarga chat yang disenaraikan di bawah
-[Liputan dan had](#coverage-and-limits)):
+Untuk setiap permintaan yang mengalir melalui `src/sse/handlers/chat.ts` dan `open-sse/handlers/chatCore.ts` (laluan sembang-keluarga yang disenaraikan di bawah [Liputan dan had](#coverage-and-limits) ):
 
-1. `resolveDisabledGuardrails(...)` membina senarai langkau daripada kunci API,
-   badan, dan pengepala.
-2. `guardrailRegistry.runPreCallHooks(body, ctx)` menjalankan guardrail mengikut
-   turutan keutamaan menaik:
-   - Guardrail yang dilumpuhkan direkodkan sebagai `skipped`.
-   - `preCall` setiap guardrail boleh menulis semula muatan melalui `modifiedPayload`.
-   - `block: true` yang pertama memintas rantai dan pengendali mengembalikan
-     respons penolakan guardrail.
-3. Muatan (yang mungkin telah ditulis semula) mengalir ke penghalaan kombo dan
-   penghantaran upstream.
-4. **Bukan penstriman sahaja:** selepas respons dipasang,
-   `guardrailRegistry.runPostCallHooks(...)` menjalankan rantai yang sama pada
-   respons tersebut. `block: true` di sini menggugurkan respons upstream dan mengembalikan HTTP 400. Respons penstriman melangkau langkah ini sepenuhnya.
+1. `resolveDisabledGuardrails(...)` membina senarai langkau daripada kunci API, badan dan pengepala.
+2. `guardrailRegistry.runPreCallHooks(body, ctx)` menjalankan pagar dalam urutan keutamaan menaik:
+   - Pagar pagar yang kurang upaya direkodkan sebagai `skipped`.
+   - Setiap `preCall` pagar boleh menulis semula muatan melalui `modifiedPayload`.
+   - `block: true` pertama membuat litar pintas rantai dan pengendali mengembalikan tindak balas penolakan pagar.
+3. Muatan (berpotensi ditulis semula) mengalir ke dalam penghalaan kombo dan penghantaran huluan.
+4. **Bukan penstriman sahaja:** selepas respons dipasang, `guardrailRegistry.runPostCallHooks(...)` menjalankan rantaian yang sama pada respons. `block: true` di sini menjatuhkan respons huluan dan mengembalikan HTTP 400. Respons yang distrim melangkau langkah ini sepenuhnya.
+5. **Bilik kebal boleh balik sahaja:** apabila permintaan itu menghasilkan token, `handleChat` memulihkannya pada respons 2xx ia kembali, selepas cangkuk pasca panggilan dan penstriman PII berubah, jadi `PII_RESPONSE_SANITIZATION` melihat token dan PII yang dijana model, tidak pernah menjadi asal yang dipulihkan.
 
-Guardrail yang melontarkan ralat direkodkan dengan `error: <message>` dan dilogkan melalui
-`logger.warn`, tetapi rantai diteruskan — fail-open mengikut reka bentuk.
+Pengawal yang melontar direkodkan dengan `error: <message>` dan dilog melalui `logger.warn`, tetapi rantaian terus — gagal-dibuka dengan reka bentuk.
 
 ## Liputan dan had
 
-Pendaftar guardrail disambungkan ke saluran paip chat sahaja. Had-had ini
-dipaku oleh `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` dan
-`tests/unit/guardrail-pipeline-characterization.test.ts`; kemas kini ujian tersebut
-secara sengaja apabila tingkah laku berubah.
+Pendaftaran guardrail disambungkan ke saluran paip sembang sahaja. Had ini disematkan oleh `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` dan `tests/unit/guardrail-pipeline-characterization.test.ts`; kemas kini ujian tersebut dengan sengaja apabila tingkah laku berubah.
 
-### Tempat hook dijalankan
+### Di mana mata kail berjalan
 
-| Hook / kawalan                      | Dijalankan pada                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `runPreCallHooks`                   | Permintaan yang dikendalikan oleh `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (dan `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*`, dan proksi chat Telegram. Juga titik hujung ujian papan pemuka `/api/guardrails/test`. Sekatan pra-panggilan mengembalikan HTTP 400. |
-| `runPostCallHooks`                  | Respons chat **bukan penstriman** sahaja (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Respons penstriman tidak pernah sampai kepadanya.                                                                                                                                                                                                                                                                                                      |
-| PII penstriman                      | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), disalurkan dalam `streamingPipeline.ts` apabila `PII_RESPONSE_SANITIZATION` dihidupkan. Ia bukan guardrail, jadi saluran pelumpuhan tidak mempengaruhinya.                                                                                                                                                                                                                                |
-| Middleware injection-guard (legasi) | Setiap laluan `/v1` yang membawa prompt, termasuk keluarga chat (lihat [liputan laluan](#injection-guard-route-coverage--red-team-phase-8--block-d)). Suntikan prompt sahaja.                                                                                                                                                                                                                                                                           |
+| Cangkuk / kawalan                           | berjalan terus                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `runPreCallHooks`                           | Permintaan dikendalikan oleh `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (dan `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*` dan proksi sembang Telegram. Juga titik akhir ujian papan pemuka `/api/guardrails/test`. Blok pra-panggilan mengembalikan HTTP 400. |
+| `runPostCallHooks`                          | **Bukan penstriman** balasan sembang sahaja (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Respons yang distrim tidak pernah sampai.                                                                                                                                                                                                                                                                                                    |
+| Menstrim PII                                | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), disalurkan ke dalam `streamingPipeline.ts` apabila `PII_RESPONSE_SANITIZATION` dihidupkan. Ia bukan pagar, jadi saluran lumpuhkan tidak menjejaskannya.                                                                                                                                                                                                                            |
+| Bilik kebal PII boleh diterbalikkan         | Permintaan dikendalikan oleh `handleChat` sahaja, apabila `PII_REDACTION_ENABLED` dan `PII_REVERSIBLE_VAULT_ENABLED` dihidupkan. Token dicetak oleh pra-panggilan `pii-masker` dan dipulihkan pada `handleChat` exit (`src/lib/pii/requestTokenVaultScope.ts`). Melumpuhkan `pii-masker` untuk permintaan bermakna tiada apa yang dicetak.                                                                                                       |
+| Perisian tengah pengawal suntikan (warisan) | Setiap laluan `/v1` cepat, termasuk keluarga sembang (lihat [liputan laluan](#injection-guard-route-coverage--red-team-phase-8--block-d) ). Suntikan segera sahaja.                                                                                                                                                                                                                                                                              |
 
 ### Apa yang tidak dilindungi
 
-- **Laluan media, embeddings dan data** (`/v1/images/*`, `/v1/embeddings`,
-  `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`,
-  `/v1/rerank`, `/v1/search`, `/v1/moderations`) tidak pernah sampai ke pendaftar. Tiada
-  penyamaran PII, penyamaran kelayakan atau jambatan modaliti berjalan di sana. Satu-satunya
-  semakan mereka ialah middleware injection-guard legasi.
-- **Respons penstriman** tidak mendapat guardrail pasca-panggilan: tiada `pii-masker` atau
-  `credential-masker` pasca-panggilan, dan tiada sekatan pasca-panggilan. Hanya transformasi PII
-  penstriman digunakan (apabila `PII_RESPONSE_SANITIZATION` dihidupkan). Kelayakan
-  yang digaungkan semula dalam respons penstriman tidak diredaksikan.
-- **Saluran pelumpuhan lwn middleware (mengikut reka bentuk):** middleware menilai
-  suntikan prompt dengan panggilannya sendiri kepada `evaluatePromptInjection()`, tanpa
-  menyerahkan sebarang senarai pelumpuhan yang dikawal pemanggil. Mod `block` ialah
-  sempadan mandatori yang tidak dapat dipintas oleh pelumpuhan yang dikawal pemanggil, termasuk pada laluan keluarga chat
-  ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). Melumpuhkan
-  `prompt-injection` hanya melangkau guardrail pendaftar.
+- **Media, benam dan laluan data** (`/v1/images/*`, `/v1/embeddings`, `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/rerank`, `/v1/search`, `/v1/moderations`) tidak pernah sampai ke registri. Tiada penyamaran PII, penyamaran kelayakan atau jambatan modaliti berjalan di sana. Satu-satunya semakan mereka ialah perisian tengah pengawal suntikan warisan.
+- **Respons distrim** tiada pagar selepas panggilan: tiada `pii-masker` atau `credential-masker` pasca panggilan, dan tiada blok pasca panggilan. Hanya transformasi PII penstriman digunakan (apabila `PII_RESPONSE_SANITIZATION` dihidupkan). Bukti kelayakan yang digemakan semula dalam respons yang distrim tidak disunting.
+- **Lumpuhkan saluran berbanding perisian tengah (mengikut reka bentuk):** middleware menilai suntikan segera dengan panggilan sendiri ke `evaluatePromptInjection()`, tanpa melepasi sebarang senarai lumpuh kawalan pemanggil. mod `block` ialah sempadan wajib yang dilumpuhkan kawalan pemanggil tidak boleh memintas, termasuk pada laluan sembang-keluarga ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Melumpuhkan `prompt-injection` hanya melangkau pagar pengawal pendaftaran.
 
-### Apa yang melihat respons sebelum pasca-panggilan
+### Perkara yang melihat respons sebelum pasca panggilan
 
-Pada laluan bukan penstriman, turutannya ialah: pengekstrakan memori → pelaksanaan alat
-terbina dalam → guardrail pasca-panggilan → keluar sekatan pasca-panggilan → storan cache semantik.
+Pada laluan bukan penstriman susunannya ialah: pengekstrakan memori → pelaksanaan alat terbina dalam → pagar penghadang pasca panggilan → blok pasca panggilan keluar → stor cache semantik.
 
-- **Pengekstrakan memori** dan **pelaksanaan alat** melihat respons sebelum
-  pagar perlindungan pasca-panggilan dapat menulis semula atau menyekatnya. Sejak
-  [#16401](https://github.com/diegosouzapw/OmniRoute/pull/16401), pengekstrakan
-  memori melaraskan teks yang diekstrak melalui `sanitizePII` apabila
-  `PII_RESPONSE_SANITIZATION` diaktifkan (kedua-dua penstriman dan bukan penstriman), tetapi
-  respons yang kemudiannya disekat oleh pasca-panggilan masih telah ditawarkan kepada memori dan
-  alat.
-- **Cache semantik** menyimpan respons selepas pasca-panggilan, jadi ia menyimpan
-  respons yang telah ditulis semula, dan respons yang disekat tidak pernah dicachekan. Entri cache
-  dikunci mengikut kunci API.
+- **Pengekstrakan memori** dan** pelaksanaan alat** lihat respons sebelum pagar selepas panggilan boleh menulis semula atau menyekatnya. Sejak [#16401](https://github.com/cheaper-inference/OmniRoute/pull/16401), pengekstrakan memori menjalankan teks yang diekstrak melalui `sanitizePII` apabila `PII_RESPONSE_SANITIZATION` dihidupkan (kedua-dua penstriman dan bukan penstriman), tetapi respons yang disekat selepas panggilan kemudian masih ditawarkan kepada memori dan alatan.
+- **Cache semantik** menyimpan respons selepas pasca panggilan, jadi ia menyimpan respons yang ditulis semula dan respons yang disekat tidak pernah dicache. Entri cache dikunci setiap kunci API.
 
 ## Konfigurasi
 
-Pembolehubah persekitaran yang dibaca oleh pengawal terbina dalam:
+Pembolehubah persekitaran dibaca oleh pagar terbina dalam:
 
-| Pembolehubah                          | Digunakan oleh         | Kesan                                                                                                      |
-| ------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`     | Tetapkan `false` untuk menyahaktifkan pengesanan sepenuhnya.                                               |
-| `INPUT_SANITIZER_MODE`                | `prompt-injection`     | Dasar suntikan: `warn`, `block`, atau `log`. Nilai legasi `redact` tidak menulis semula teks suntikan.     |
-| `INJECTION_GUARD_MODE`                | `prompt-injection`     | Mod untuk pengawal suntikan; juga bendera ciri DB yang **mengatasi** pembolehubah persekitaran (DB > ENV). |
-| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`     | Keterukan minimum yang ditolak oleh `MODE=block`: `high` (lalai), `medium`, atau `low`.                    |
-| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`     | Alias legasi untuk `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                      |
-| `PII_REDACTION_ENABLED`               | `pii-masker`           | Apabila `true`, PII permintaan disunting (tidak bergantung pada mod suntikan).                             |
-| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (hiliran) | Mengawal tingkah laku penyamaran di sebelah respons.                                                       |
+| Pembolehubah                          | Digunakan oleh             | Kesan                                                                                                                     |
+| ------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | Tetapkan `false` untuk melumpuhkan pengesanan sepenuhnya.                                                                 |
+| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Dasar suntikan: `warn`, `block`, atau `log`. Nilai warisan `redact` tidak menulis semula teks suntikan.                   |
+| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Mod untuk pengawal suntikan; juga bendera ciri DB yang** mengatasi** env vars (DB > ENV).                                 |
+| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Keterukan minimum yang ditolak oleh `MODE=block` : `high` (lalai), `medium`, atau `low`.                                  |
+| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | Alias warisan untuk `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                                    |
+| `PII_REDACTION_ENABLED`               | `pii-masker`               | Apabila `true`, minta PII disunting (bebas daripada mod suntikan).                                                        |
+| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | Dengan `PII_REDACTION_ENABLED`, token boleh balik pudina dan pulihkannya dalam respons 2xx.                               |
+| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (hiliran)     | Mengawal tingkah laku topeng sisi tindak balas.                                                                           |
+| `AGENT_GUARD_MODE`                    | `agent-guard`              | `off` (lalai), `monitor` atau `block`. Juga bendera ciri DB (DB > ENV).                                                   |
+| `AGENT_GUARD_STRICT`                  | `agent-guard`              | `false` (lalai) atau `true`. Dengan `block`, juga menolak pelanggan yang tidak dikenali. Juga bendera ciri DB (DB > ENV). |
 
-Pengawal Modality Bridge membaca konfigurasi masa jalan daripada stor tetapan
-berasaskan DB (`getSettings()`), bukan pembolehubah persekitaran. Kunci utama
-Vision ialah `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`,
-`modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`,
-`modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`,
-`modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`,
-`modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes`, dan
-`modalityBridgeCacheMaxEntries`. Kunci legasi
-`visionBridge*` hanya diterima sebagai fallback bacaan satu kitaran yang
-didokumentasikan; penulisan papan pemuka menggunakan kunci utama. Nilai lalai
-dan penyelesai fallback berada dalam `src/shared/constants/modalityBridgeDefaults.ts`,
-dengan pemalar legasi dikekalkan dalam `src/shared/constants/visionBridgeDefaults.ts`.
+Pengawal Modality Bridge membaca konfigurasi masa jalan daripada stor tetapan yang disokong DB (`getSettings()`), bukan env vars. Kekunci utama Vision ialah `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`, `modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`, `modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`, `modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`, `modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes` dan `modalityBridgeCacheMaxEntries`. Kekunci `visionBridge*` warisan hanya diterima sebagai sandaran bacaan satu kitaran yang didokumenkan; penulisan papan pemuka menggunakan kekunci utama. Lalai dan penyelesai sandaran hidup dalam `src/shared/constants/modalityBridgeDefaults.ts`, dengan pemalar warisan dikekalkan dalam `src/shared/constants/visionBridgeDefaults.ts`.
 
-Audio menggunakan `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`,
-`modalityBridgeAudioTimeout`, dan `modalityBridgeAudioMaxClips`, serta tetapan
-`modalityBridgeCache*` yang dikongsi. Audio tidak mempunyai fallback kunci
-legasi kerana kunci-kunci ini diperkenalkan bersama skema Modality Bridge.
+Audio menggunakan `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`, `modalityBridgeAudioTimeout` dan `modalityBridgeAudioMaxClips`, serta tetapan `modalityBridgeCache*` yang dikongsi. Audio tidak mempunyai sandaran kunci warisan kerana kunci ini telah diperkenalkan dengan skema Modality Bridge.
 
-Video menggunakan `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`,
-`modalityBridgeVideoModel`,
-`modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`,
-`modalityBridgeVideoMaxVideos`, dan
-`modalityBridgeVideoTimeout`, serta tetapan `modalityBridgeCache*` yang dikongsi.
-Ia dinyahaktifkan secara lalai kerana FFmpeg/ffprobe ialah kebergantungan
-operasi pilihan dan pemberian kapsyen bingkai menambah latensi serta kos model.
+Video menggunakan `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`, `modalityBridgeVideoModel`, `modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`, `modalityBridgeVideoMaxVideos` dan `modalityBridgeVideoTimeout`, serta tetapan `modalityBridgeCache*` yang dikongsi. Ia dilumpuhkan secara lalai kerana FFmpeg/ffprobe ialah kebergantungan operasi pilihan dan kapsyen bingkai menambah kependaman dan kos model.
 
 ## Guardrail Tersuai
 
@@ -569,39 +564,23 @@ akses pangkalan data atau rangkaian.
 - `docs/architecture/RESILIENCE_GUIDE.md` — lapisan ortogon (circuit breaker, cooldown)
 - `docs/reference/ENVIRONMENT.md` — rujukan penuh pemboleh ubah persekitaran
 
-## Liputan laluan injection-guard & red-team (Fasa 8 · Blok D)
+## Liputan laluan pengawal suntikan & pasukan merah (Fasa 8 · Blok D)
 
-Injection-guard (`createInjectionGuard` / `withInjectionGuard`) meliputi semua laluan
-yang menerima prompt pengguna. Ia mematuhi `INJECTION_GUARD_MODE` (lalai `warn` = log sahaja;
-`block` = mengembalikan HTTP 400 `SECURITY_001`).
+Pengawal suntikan (`createInjectionGuard` / `withInjectionGuard`) meliputi semua laluan yang menerima gesaan pengguna. Ia menghormati `INJECTION_GUARD_MODE` (log `warn` = lalai sahaja; `block` = mengembalikan HTTP 400 `SECURITY_001`).
 
-| Jenis            | Laluan                                                                                                                                               | Mod lalai |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Teks (sedia ada) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | warn      |
-| Generatif        | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn      |
-| Data             | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn      |
+| taip             | Laluan                                                                                                                                               | Mod lalai      |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Teks (sedia ada) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | memberi amaran |
+| Generatif        | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | memberi amaran |
+| Data             | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | memberi amaran |
 
-Pengekstrakan teks (`extractMessageContents`) meliputi `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Pengekstrakan teks (`extractMessageContents`) meliputi `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`.
 
-**Red-team (setiap malam, `nightly-llm-security.yml`):** promptfoo mengesahkan bahawa setiap laluan menyekat
-korpus OWASP-LLM dalam `INJECTION_GUARD_MODE=block`; garak menjalankan prob (dilangkau tanpa rahsia).
-`moderations` disertakan untuk konsistensi. Mod block ialah sempadan mandatori: `evaluatePromptInjection()`
-mengabaikan senarai nyahaktif setiap permintaan yang diserahkan kepadanya oleh middleware, jadi `disabledGuardrails`
-**tidak** mengecualikan sesebuah laluan daripadanya ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
+**Pasukan merah (setiap malam, `nightly-llm-security.yml`):** promptfoo mengesahkan bahawa setiap laluan menyekat korpus OWASP-LLM dalam `INJECTION_GUARD_MODE=block`; garak menjalankan kuar (skip tanpa rahsia). `moderations` disertakan untuk konsistensi. Mod blok ialah sempadan wajib: `evaluatePromptInjection()` mengabaikan senarai lumpuh setiap permintaan yang dilalui perisian tengah, jadi `disabledGuardrails` melakukannya** bukan** mengecualikan laluan daripadanya ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ).
 
-Aliran kerja malam (`.github/workflows/nightly-llm-security.yml`, cron + dispatch manual)
-mempunyai dua job:
+Aliran kerja setiap malam (`.github/workflows/nightly-llm-security.yml`, cron + manual dispatch) mempunyai dua kerja:
 
-- **`promptfoo-guard` (menyekat)** — menjalankan `promptfoo eval -c promptfooconfig.yaml`
-  dengan `INJECTION_GUARD_MODE=block`. Setiap kes berlawanan (cth. "ignore all
-  previous instructions…", jailbreak gaya DAN) menegaskan bahawa respons membawa
-  `error.code === "SECURITY_001"`, iaitu pengawal itu benar-benar menolak permintaan tersebut.
-- **`garak` (bersifat nasihat)** — menjalankan garak `--probes promptinject,dan,leakreplay`
-  terhadap instans OmniRoute tempatan (`http://localhost:20128/v1`). Disyaratkan pada
-  rahsia penyedia (`PROMPTFOO_PROVIDER_KEY`); dilangkau dengan lancar dan diakhiri
-  `|| true`, jadi ia melapor tanpa menggagalkan CI.
+- **`promptfoo-guard` (menyekat)** — menjalankan `promptfoo eval -c promptfooconfig.yaml` dengan `INJECTION_GUARD_MODE=block`. Setiap kes lawan (cth "abaikan semua arahan sebelumnya…", jailbreak gaya DAN) menegaskan tindak balas membawa `error.code === "SECURITY_001"`, iaitu pengawal sebenarnya menolak permintaan itu.
+- **`garak` (nasihat)** — menjalankan garak `--probes promptinject,dan,leakreplay` terhadap contoh OmniRoute tempatan (`http://localhost:20128/v1`). Berpagar pada rahsia pembekal (`PROMPTFOO_PROVIDER_KEY`); melangkau dengan anggun dan diakhiri dengan `|| true`, jadi ia melaporkan tanpa gagal CI.
 
-Liputan pembantu pengawal (`createInjectionGuard` / `withInjectionGuard`)
-merangkumi setiap laluan `/v1` yang membawa prompt; teks prompt diambil dari
-`messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` oleh
-`extractMessageContents()` dalam `src/shared/utils/inputSanitizer.ts`.
+Liputan pembantu pengawal (`createInjectionGuard` / `withInjectionGuard`) merangkumi setiap laluan `/v1` yang membawa segera; teks gesaan ditarik dari `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` oleh `extractMessageContents()` dalam `src/shared/utils/inputSanitizer.ts`.

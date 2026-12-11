@@ -143,92 +143,50 @@ Das RTK-Upstream-Projekt berichtet von Einsparungen von `60-90%` bei der Komprim
 Das Beispiel in der README zeigt eine 30-minütige Claude-Code-Sitzung, die von `~118,000` Tokens auf
 `~23,900` reduziert wird, was einer Einsparung von `79.7%` entspricht.
 
-## LLMLingua-2 (Semantische Bereinigung)
+## LLMLingua-2 (Semantische Beschneidung)
 
-Der LLMLingua-2-Modus führt eine **semantische Token-Bereinigung** von Prosa mithilfe eines kleinen
-ONNX-Token-Klassifikators durch und ergänzt damit die regelbasierten Caveman- und RTK-Engines:
+LLMLingua-2 Modus wird ausgeführt** semantisches Token-Beschneiden** über Prosa unter Verwendung eines kleinen ONNX Token-Klassifikators, der die regelbasierten Caveman- und RTK Engines ergänzt:
 
-- komprimiert ausschließlich Prosa in Nicht-Systemnachrichten; mit Begrenzungszeichen versehene
-  Codeblöcke und andere geschützte Konstrukte werden niemals verändert
-- führt das Backend `@atjsh/llmlingua-2` (ONNX über `@huggingface/transformers`) in einem
-  Worker-Thread aus, sodass die Modellinferenz niemals die Ereignisschleife der Anfrage blockiert
-- ist **kombinierbar** (`stackPriority` 35): In einer kombinierten Pipeline wird es nach den
-  strukturellen Engines (CCR, session-dedup, headroom, Caveman), aber vor `ultra` ausgeführt, da
-  die semantische Bereinigung bei bereits strukturell komprimiertem Text am effektivsten ist — z. B.
-  `rtk -> caveman -> llmlingua`
-- **bleibt bei jedem Fehler funktionsfähig** (fehlende optionale Abhängigkeiten, Start des Workers,
-  Laden des Modells, Inferenz oder Zeitüberschreitung) → der ursprüngliche Text wird unverändert
-  zurückgegeben, niemals ein Fehler
+- komprimiert Prosa nur in Nicht-Systemnachrichten; Umzäunte Codeblöcke und andere erhaltene Konstrukte werden niemals verändert
+- führt das `@atjsh/llmlingua-2` Backend (ONNX über `@huggingface/transformers`) in einem Arbeitsthread aus, sodass die Modellinferenz niemals die Anforderungsereignisschleife blockiert
+- Ist** stapelbar** (`stackPriority` 35): In einer gestapelten Pipeline wird es nach den Struktur-Engines (CCR, session-dedup, headroom, Caveman) aber vor `ultra` ausgeführt, da die semantische Bereinigung bei bereits strukturell komprimiertem Text — B. `rtk -> caveman -> llmlingua` am effektivsten ist
+- **fail-opens wird bei jedem Fehler geöffnet** (fehlende optionale Deps, Worker-Spawn, Modellladung, Inferenz oder Zeitüberschreitung) → Der Originaltext wird unverändert zurückgegeben, niemals ein Fehler
 
-Speicherort der Engine: `open-sse/services/compression/engines/llmlingua/`. Die entsprechende
-Dashboard-Oberfläche befindet sich unter `Dashboard -> Context & Cache -> LLMLingua`.
+Motorstandort: `open-sse/services/compression/engines/llmlingua/`. Die Dashboard-Oberfläche ist `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modelle
 
-Das Standardmodell ist **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-schnell). Ein genaueres **BERT-base**-Modell (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) ist über das Feld `model` der Engine-Konfiguration verfügbar. `@huggingface/transformers`
-lädt das ausgewählte Modell beim ersten Aufruf verzögert vom HuggingFace Hub nach
-`${DATA_DIR}/models/llmlingua` herunter (`modelStore.ts`); durch Überschreiben der Konfiguration
-`modelPath` kann stattdessen eine lokale Kopie verwendet werden (Offline-/Air-Gap-Installationen).
+Das Standardmodell ist**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, schnell). Eine höhere Genauigkeit** BERT-Basis** Das Modell (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) ist über das Engine-Konfigurationsfeld `model` verfügbar. `@huggingface/transformers` lädt das ausgewählte Modell beim ersten Aufruf träge vom HuggingFace Hub in `${DATA_DIR}/models/llmlingua` herunter (`modelStore.ts`); Eine `modelPath` -Konfigurationsüberschreibung verweist stattdessen auf eine lokale Kopie (Offline-/Air-Gapped-Installationen).
 
-### Optionale Abhängigkeiten und bedarfsgesteuerte Installation
+### Optionale Abhängigkeiten und On-Demand-Installation
 
-Der entfernbare LLMLingua-Runtime-Peer-Stack ist **optional**. Zwei Pakete sind in
-`package.json` als `optionalDependencies` deklariert und werden beim Produktions-Build
-**extern** gehalten (`scripts/build/prepublish.ts` bündelt sie nicht):
+Der beschneidbare LLMLingua -Laufzeit-Peer-Stack ist** optional** . Zwei Pakete werden in `package.json` als `optionalDependencies` deklariert und behalten** extern** durch den Produktions-Build (`scripts/build/prepublish.ts` bündelt sie nicht):
 
-| Paket                | Version (fixiert) | Hinweise                                         |
-| -------------------- | ----------------- | ------------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`           | Einstiegspaket; deklariert die anderen als Peers |
-| `js-tiktoken`        | `^1.0.20`         | Tokenizer                                        |
+| Paket                | Version (Pin) | Notizen                                               |
+| -------------------- | ------------- | ----------------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`       | Eintrittspaket; erklärt die anderen zu Gleichaltrigen |
+| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                             |
 
-`@huggingface/transformers` ist auf `^4.2.0` festgelegt (wird mit dem lokalen Embedding-Pfad
-geteilt und auch in das eigenständige Bundle aufgenommen); `@atjsh/llmlingua-2@2.0.5` verwendet
-es als Peer mit `"^3.5.2 || ^4.0.0"`, sodass sowohl Transformers.js v3 als auch v4 unterstützt
-werden. Seit 2.0.4 benötigt `@atjsh/llmlingua-2` nicht mehr `@tensorflow/tfjs`, wodurch der größte
-einzelne Bestandteil (TensorFlow.js) aus dem SLM-Stack entfernt wurde. Nur die beiden oben genannten
-Pakete sind entfernbare SLM-Peers. Ein reguläres `npm install` (Entwicklung) installiert den optionalen
-Stack automatisch, sofern optionale Abhängigkeiten nicht ausgelassen werden.
+`@huggingface/transformers` ist an `^4.2.0` angeheftet (gemeinsam mit dem lokalen Einbettungspfad geteilt und auch im eigenständigen Bundle nachverfolgt); `@atjsh/llmlingua-2@2.0.5` verbindet es mit `"^3.5.2 || ^4.0.0"`, daher werden sowohl Transformers.js v3 als auch v4 unterstützt. Seit 2.0.4 benötigt `@atjsh/llmlingua-2` kein `@tensorflow/tfjs` mehr, wodurch der größte einzelne Mitwirkende (TensorFlow.js) aus dem SLM Stapel entfernt wurde. Nur die beiden oben genannten Pakete sind beschneidbare SLM Peers. Ein Standard `npm install` (dev) installiert den optionalen Stack automatisch, sofern optionale Abhängigkeiten nicht weggelassen werden.
 
-**Warum bedarfsgesteuert:** Das auf npm veröffentlichte Paket, das eigenständige Bundle und das
-Docker-Image werden **ohne** diese Abhängigkeiten ausgeliefert, um schlank zu bleiben. Wenn sie fehlen,
-schlägt die Abhängigkeitsprüfung des Workers (eine Auflösungsprüfung für `@atjsh/llmlingua-2` in
-`worker.ts`) fehl, und die Engine **bleibt stillschweigend funktionsfähig** — die Auswahl von LLMLingua
-führt zu keiner Änderung (der Text wird unverändert zurückgegeben und es wird kein Fehler protokolliert).
-Um es in einer bereinigten Umgebung zu aktivieren, installieren Sie den optionalen Stack:
+**Warum auf Abruf:** Das von npm veröffentlichte Paket, das eigenständige Bundle und das Docker Image werden ausgeliefert** ohne** Diese Deps, um schlank zu bleiben. Wenn sie fehlen, schlägt das Abhängigkeitsgatter des Workers (eine `@atjsh/llmlingua-2` Auflösungsprüfung in `worker.ts`) fehl und die Engine** fail-öffnet sich lautlos** — LLMLingua auswählt, wird zu einem No-Op (Text wird unverändert zurückgegeben, kein Fehler protokolliert). Um es in einer bereinigten Umgebung zu aktivieren, installieren Sie den optionalen Stack:
 
 ```bash
-# auf die in package.json unter optionalDependencies deklarierten Versionen festlegen
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Durch die Entfernung von `@tensorflow/tfjs` (2.0.4+) entfällt der zuvor dominierende Beitrag von
-~800 MB — der verbleibende Speicherbedarf besteht aus den Laufzeitumgebungen von transformers.js und
-onnxruntime-node sowie dem TinyBERT-Modell (~57 MB), das bei der ersten Verwendung heruntergeladen
-wird (nicht über npm).
+Die `@tensorflow/tfjs` Entfernung (2.0.4 +) eliminiert den zuvor dominanten ~ 800 MB Mitwirkenden ZQE — Der verbleibende Platzbedarf besteht aus den Laufzeiten von transformers.js + OnnxRuntime-Node sowie dem TinyBERT Modell (~ 57 MB), das bei der ersten Verwendung heruntergeladen wurde (nicht über NPM).
 
-Je Umgebung:
+Pro Umgebung:
 
-- **Entwicklung / `npm install`** — wird automatisch installiert, sofern nicht `--omit=optional`
-  (oder `--no-optional`) übergeben wurde. Keine Aktion erforderlich.
-- **Globales npm (`npm i -g omniroute`) / eigenständig** — führen Sie den obigen Installationsbefehl im
-  Verzeichnis des installierten Pakets aus oder installieren Sie es erneut, ohne optionale Abhängigkeiten auszulassen.
-- **Docker** — fügen Sie den Installationsbefehl in einer abgeleiteten Image-Schicht hinzu; das veröffentlichte Image
-  ist bewusst schlank gehalten.
-- **VPS (PM2)** — installieren Sie die Abhängigkeiten in `node_modules` der Anwendung und starten Sie anschließend den Prozess neu, damit der
-  Worker den Prüfmechanismus erneut testet.
-- **Unverarbeitetes Next-Standalone (`npm run build` → `.build/next/standalone/server.js`)** — der
-  Standalone-Trace enthält WEDER den Worker NOCH die optionalen Abhängigkeiten, sodass die Engine unbemerkt
-  im Fail-Open-Modus arbeitet. `scripts/build/colocate-standalone.mjs` fügt beides erneut hinzu (Worker-esbuild +
-  Abschluss der optionalen Abhängigkeiten im Standalone-Verzeichnis); das Skript wird nach jedem Build automatisch über den
-  npm-Hook `postbuild` ausgeführt. Idempotent und fehlertolerant, wenn Abhängigkeiten fehlen.
+- **Dev / `npm install`** — wird automatisch installiert, sofern Sie nicht `--omit=optional` (oder `--no-optional`) übergeben haben. Es sind keine Maßnahmen erforderlich.
+- **Globales npm (`npm i -g omniroute`) / eigenständig** — Führen Sie den Installationsbefehl oben im installierten Paketverzeichnis aus oder installieren Sie ihn erneut, ohne optionale Deps wegzulassen.
+- **Docker** — fügt den Installationsbefehl in einer abgeleiteten Image-Ebene hinzu; Das veröffentlichte Bild ist von Natur aus schlank.
+- **VPS (PM2)** Installieren Sie — im `node_modules` der App und starten Sie dann den Prozess neu, damit der Worker das Gate erneut prüft.
+- **Next.js eigenständig (`npm run build` → `.build/next/standalone/server.js`)** . Der Befehl prüft native Abhängigkeiten, erstellt Next.js und führt dann `scripts/build/colocate-standalone.mjs` aus, nachdem der Build erfolgreich war. Das Colocation-Skript bündelt den Worker mit esbuild und kopiert seine optionalen Abhängigkeiten in den Standalone-Baum, da sie im Next.js -Trace weggelassen werden. Colocation ist idempotent und die Engine schlägt fehl, wenn ihre Abhängigkeiten fehlen.
 
-**Überprüfen, ob die Funktion aktiv ist:** Wenn LLMLingua ausgewählt ist, wird echter Fließtext tatsächlich gekürzt (die Engine
-arbeitet nicht mehr im Fail-Open-Modus), und die erste Anfrage löst den Download des Modells nach
-`${DATA_DIR}/models/llmlingua` aus. Der Prüfmechanismus testet absichtlich nur `@atjsh/llmlingua-2` —
-die anderen Peers sind ausschließlich ESM-basiert, und `require.resolve` löst bei ihnen selbst dann einen Fehler aus, wenn sie vorhanden sind — daher
-arbeitet der Worker weiterhin im Fail-Open-Modus, wenn zum Zeitpunkt von `import()` tatsächlich ein Peer fehlt.
+**Überprüfen Sie, ob es aktiv ist:** Wenn LLMLingua ausgewählt ist, schrumpft Real Prosa tatsächlich (die Engine stoppt das Fail-Opening), und die erste Anfrage löst den Modell-Download in `${DATA_DIR}/models/llmlingua` aus. Das Gate prüft absichtlich nur `@atjsh/llmlingua-2` — die anderen Peers sind nur ESM und `require.resolve` wirft auf sie, selbst wenn — vorhanden ist, sodass der Worker immer noch Fail-Opens durchführt, wenn zum `import()` Zeitpunkt tatsächlich ein Peer fehlt.
 
 ## Gestapelte Pipelines
 
@@ -340,7 +298,7 @@ Drei Wachen behalten die dauerhafte Stufe bei — ein Block bleibt nur im Gedäc
 2. die Laufzeit ist eine Cloud-Laufzeit (keine lokale Festplatte);
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-„Der Block ist verschwunden“ ist also keine pauschale Neustartgeschichte: Ein sub-512 KB Block auf einer lokalen Nicht-Cloud-Laufzeit überlebt einen Neustart über die dauerhafte Ebene, bis sein TTL aufgebraucht ist. Siehe [Umgebungsreferenz](../reference/ENVIRONMENT.md) für die Variable.
+„Der Block verschwand“ ist also keine pauschale Neustartgeschichte: Ein sub-512 KB Block auf einer lokalen Nicht-Cloud-Laufzeit überlebt einen Neustart über die dauerhafte Ebene, bis sein TTL aufgebraucht ist, vorausgesetzt, sein dauerhafter Schreibvorgang war erfolgreich. Bei diesem Schreibvorgang handelt es sich um einen Best-Effort-Schreibvorgang, der außerhalb des Anforderungspfads ausgeführt wird: Er wird verworfen, während bereits 1.000 dauerhafte Schreibvorgänge ausstehen, ein SQLite Schreibfehler wird protokolliert (`[ccr] durable persist failed`) und nicht erneut versucht, und bei einem Absturz vor der Ausführung des verzögerten Schreibvorgangs geht dieser ebenfalls verloren. Ein solcher Block bleibt nur im Speicher bestehen und verschwindet nach einem Neustart. Siehe [Umgebungsreferenz](../reference/ENVIRONMENT.md) für die Variable.
 
 ### Die beiden Markierungen
 
@@ -355,7 +313,7 @@ Der `[dedup:ref]` -Rückblick ist eine bewusste Protokollentscheidung, — es gi
 
 - **Schlüssel (stdio):** Ein stdio-Aufrufer trägt keine Identität pro Anfrage und authentifiziert sich daher mit `OMNIROUTE_API_KEY` (festgelegt im `env` des MCP Servers). Ohne sie ist der Anrufer anonym und Tools, die einen Prinzipal erfordern, können beeinträchtigt werden.
 - **`tools[]` ist die Injektionsvoraussetzung.** Die CCR Retrie-Protocol-Anweisung (#8033) wird eingefügt** nur** wenn der beworbene `tools[]` der Anfrage beweist, dass der Client `omniroute_ccr_retrieve` tatsächlich erreichen kann. Bei der Übereinstimmung handelt es sich um eine Übereinstimmung mit nachgestellten Segmenten, die durch ein Trennzeichen (`__`, `.`, `/`, `:`) begrenzt ist. — ist niemals eine bloße Teilzeichenfolge — sodass ein Namespace-Name wie `mcp__gateway__omniroute_ccr_retrieve` weiterhin zählt. Ein fehlender oder nicht übereinstimmender `tools[]` bedeutet, dass die Anweisung konstruktionsbedingt _nicht_ eingefügt wurde.
-- **`codemode:false` (OpenCode Clients).** OpenCode verwendet standardmäßig den Codemodus, der dem Modell und nur seine nativen Tools ankündigt** nicht** Setzen Sie MCP Tools auf die native `tools[]` Liste. Legen Sie `codemode: false` für den MCP -Servereintrag fest, damit die `omniroute_ccr_*` Tools angekündigt werden. Das ist ein** Kunde** Einstellung, keine OmniRoute Einstellung. Die CCR Anweisung wird noch nicht eingefügt: OpenCode nennt ein Tool `<server>_<tool>`, sodass ein Server namens `omniroute` `omniroute_omniroute_ccr_retrieve` verfügbar macht und `_` nicht zu den übereinstimmenden Trennzeichen gehört.
+- **`codemode:false` (OpenCode Clients).** OpenCode verwendet standardmäßig den Codemodus, der dem Modell und nur seine nativen Tools ankündigt** nicht** Setzen Sie MCP Tools auf die native `tools[]` Liste. Legen Sie `codemode: false` für den MCP -Servereintrag fest, damit die `omniroute_ccr_*` Tools angekündigt werden. Das ist ein** Kunde** Einstellung, keine OmniRoute Einstellung. OpenCode benennt ein Tool `<server>_<tool>`, sodass ein Server namens `omniroute` `omniroute_omniroute_ccr_retrieve` verfügbar macht; `_` ist eines der übereinstimmenden Trennzeichen, daher wird die CCR -Anweisung unter diesem Namen eingefügt, wenn eine Anfrage eine CCR Markierung trägt.
 - **Schulleiter.** Speicherung und Abruf erfolgen isoliert pro authentifiziertem Prinzipal (pro API -Schlüssel). Ein Schlüssel sieht nur seine eigenen Blöcke.
 
 ### Bereiche pro Werkzeug
@@ -375,12 +333,12 @@ Ein fehlender Bereich gibt eine zurück**MCP Tool-Fehlerergebnis** (`isError: tr
 
 ### Kundenmatrix
 
-| Kunde             | Transport                                 | Zu verwendende Konfiguration                                                                                                                                                                                                                               | `tools[]` beworben? (→ CCR Anweisung injiziert)                                                                                                                                                              |
-| ----------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Claude -Code      | streambar-http                            | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                          | Ja — MCP-fähig; gespritzt.                                                                                                                                                                                   |
-| Cursor / Cline    | `stdio`** oder** `streamable-http`        | stdio: `omniroute --mcp` mit `OMNIROUTE_API_KEY` in `env`; oder ein entfernter MCP Eintrag, der auf `http://localhost:20128/api/mcp/stream` zeigt (siehe [Setup-Anleitung → MCP Client-Konfiguration](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Ja, — bewirbt die `omniroute_ccr_*` Tools.                                                                                                                                                                   |
-| OpenCode          | streambar-http                            | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, plus `codemode: false`                                                                                                                                                           | Nur mit `codemode: false` beworbene Tools; Die Anweisung wird immer noch nicht eingefügt, da `omniroute_omniroute_ccr_retrieve` nicht übereinstimmt (siehe [Clientvoraussetzungen](#client-prerequisites) ). |
-| OpenAI-kompatibel | OpenAI-kompatibles HTTP (Chat-Abschlüsse) | Standard-Chat-Completions-Client gegen den OpenAI-kompatiblen Endpunkt                                                                                                                                                                                     | **Niemals** — Ein einfacher OpenAI-kompatibler Aufrufer wird niemals angewiesen, das Tool aufzurufen, und die Anweisung wird nicht eingefügt.                                                                |
+| Kunde             | Transport                                 | Zu verwendende Konfiguration                                                                                                                                                                                                                               | `tools[]` beworben? (→ CCR Anweisung injiziert)                                                                                                                       |
+| ----------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude -Code      | streambar-http                            | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                          | Ja — MCP-fähig; gespritzt.                                                                                                                                            |
+| Cursor / Cline    | `stdio`** oder** `streamable-http`        | stdio: `omniroute --mcp` mit `OMNIROUTE_API_KEY` in `env`; oder ein entfernter MCP Eintrag, der auf `http://localhost:20128/api/mcp/stream` zeigt (siehe [Setup-Anleitung → MCP Client-Konfiguration](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Ja, — bewirbt die `omniroute_ccr_*` Tools.                                                                                                                            |
+| OpenCode          | streambar-http                            | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, plus `codemode: false`                                                                                                                                                           | Nur mit `codemode: false` beworbene Tools; dann injiziert, mit dem Namen `omniroute_omniroute_ccr_retrieve` (siehe [Client-Voraussetzungen](#client-prerequisites) ). |
+| OpenAI-kompatibel | OpenAI-kompatibles HTTP (Chat-Abschlüsse) | Standard-Chat-Completions-Client gegen den OpenAI-kompatiblen Endpunkt                                                                                                                                                                                     | **Niemals** — Ein einfacher OpenAI-kompatibler Aufrufer wird niemals angewiesen, das Tool aufzurufen, und die Anweisung wird nicht eingefügt.                         |
 
 ### Abrufgrenzen und Paginierung
 

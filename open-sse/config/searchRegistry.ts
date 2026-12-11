@@ -12,6 +12,11 @@
 
 import { parseAndValidateNonMetadataUrl } from "@/shared/network/outboundUrlGuard";
 import { isProviderBlockedByIdOrAlias } from "@/shared/utils/noAuthProviders";
+import {
+  AIMLAPI_SEARCH_PROVIDER_ID,
+  AIMLAPI_TOOLBOX_MAX_COST_USD,
+  AIMLAPI_TOOLBOX_URL,
+} from "./aimlapiToolbox.ts";
 
 export interface SearchProviderConfig {
   id: string;
@@ -33,6 +38,10 @@ export interface SearchProviderConfig {
    * credentialed provider is available, or when requested explicitly by id.
    */
   fallbackOnly?: boolean;
+  /** Requires explicit selection, including when a related chat key is configured. */
+  explicitOnly?: boolean;
+  /** The upstream URL is fixed even when the stored connection has a base URL override. */
+  fixedBaseUrl?: boolean;
   /**
    * A fallbackOnly provider that becomes an ordinary cost-ranked auto-select candidate once
    * the operator stores a connection with a real base URL (see isOperatorConfiguredPrimary).
@@ -83,7 +92,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "x-api-key",
     costPerQuery: 0.001,
-    freeMonthlyQuota: 2500,
+    // 2,500 queries at signup: https://serper.dev/
+    freeMonthlyQuota: 0,
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 100,
@@ -99,7 +109,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "x-subscription-token",
     costPerQuery: 0.005,
-    freeMonthlyQuota: 1000,
+    // $5 in monthly credits requires a card: https://brave.com/search/api/#pricing
+    freeMonthlyQuota: 0,
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 20,
@@ -217,7 +228,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     // 2 credits per 10 results, rounded up (https://docs.firecrawl.dev/billing);
     // $0.002 is those 2 credits at $0.001 each.
     resultBlockSize: 10,
-    freeMonthlyQuota: 1000,
+    // 1,000 shared credits at 2 credits per block of up to 10 search results: https://www.firecrawl.dev/pricing
+    freeMonthlyQuota: 500,
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 100,
@@ -233,7 +245,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "key",
     costPerQuery: 0.005,
-    freeMonthlyQuota: 3000,
+    // 100/day for existing customers until 2027-01-01: https://developers.google.com/custom-search/v1/overview#pricing
+    freeMonthlyQuota: 0,
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 10,
@@ -253,7 +266,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     // https://docs.linkup.so/pages/documentation/development/pricing
     costByMode: { deep: 0.05 },
     costModeField: "depth",
-    freeMonthlyQuota: 1000,
+    // The $20 top-up is limited to eligible accounts: https://docs.linkup.so/pages/documentation/platform/pricing
+    freeMonthlyQuota: 0,
     searchTypes: ["web"],
     defaultMaxResults: 5,
     maxMaxResults: 50,
@@ -269,7 +283,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "api_key",
     costPerQuery: 0.004,
-    freeMonthlyQuota: 100,
+    // 100 one-time trial requests on signup: https://www.searchapi.io/pricing
+    freeMonthlyQuota: 0,
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 100,
@@ -361,7 +376,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "bearer",
     costPerQuery: 0.002,
-    freeMonthlyQuota: 1000,
+    // A key is required. Each new key gets 10M tokens once (up to 1,000 searches), shared across Jina APIs: https://jina.ai/api-dashboard/pricing/
+    freeMonthlyQuota: 0,
     searchTypes: ["web"],
     defaultMaxResults: 5,
     maxMaxResults: 50,
@@ -500,6 +516,50 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     extraResultCost: 0.001,
   },
 
+  // Keenable (https://keenable.ai): keyless by default through /v1/search/public
+  // (per-IP rate limits). A configured key moves the call to /v1/search and only
+  // lifts those limits. authType "none" keeps the keyless path reachable, as with
+  // context7; the builder attaches a configured key itself and only ever sends it
+  // to this fixed host (no base URL override, redirects refused). The same key
+  // also serves POST /v1/web/fetch (open-sse/executors/keenable-fetch.ts).
+  // fallbackOnly: a cost-0 provider never displaces a configured paid one.
+  "keenable-search": {
+    id: "keenable-search",
+    name: "Keenable Search",
+    baseUrl: "https://api.keenable.ai/v1/search",
+    method: "POST",
+    authType: "none",
+    authHeader: "none",
+    costPerQuery: 0,
+    // 100,000 requests per organization for authenticated search and fetch: https://docs.keenable.ai/pricing
+    freeMonthlyQuota: 100_000,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 50,
+    timeoutMs: 10_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    fallbackOnly: true,
+  },
+
+  [AIMLAPI_SEARCH_PROVIDER_ID]: {
+    id: AIMLAPI_SEARCH_PROVIDER_ID,
+    name: "AI/ML API Toolbox",
+    baseUrl: AIMLAPI_TOOLBOX_URL,
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    // Conservative estimate: the provider enforces this per-run ceiling.
+    costPerQuery: AIMLAPI_TOOLBOX_MAX_COST_USD,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 30_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    explicitOnly: true,
+    fixedBaseUrl: true,
+  },
+
   // Subscription-backed, not free: auto-selected as a credentialed last resort only when
   // CODEX_SEARCH_AUTO_FALLBACK_ENABLED is on (src/lib/search/codexSearchAutoFallback.ts).
   "codex-search": {
@@ -520,6 +580,23 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
   },
 };
 
+/** Summarize published recurring search quotas, excluding the unmetered sentinel. */
+export function summarizeSearchFreeQuotas(
+  entries: readonly Pick<SearchProviderConfig, "name" | "freeMonthlyQuota">[]
+): { list: string; total: number } {
+  const format = new Intl.NumberFormat("en-US");
+  const recurring = entries
+    .filter(({ freeMonthlyQuota }) => freeMonthlyQuota > 0 && freeMonthlyQuota < 999_999)
+    .sort((a, b) => b.freeMonthlyQuota - a.freeMonthlyQuota);
+
+  return {
+    list: recurring
+      .map(({ name, freeMonthlyQuota }) => `${name} (${format.format(freeMonthlyQuota)}/mo)`)
+      .join(", "),
+    total: recurring.reduce((sum, { freeMonthlyQuota }) => sum + freeMonthlyQuota, 0),
+  };
+}
+
 /**
  * Credential fallback mapping — search providers that can reuse credentials
  * from a related provider (e.g., perplexity-search uses the same API key as perplexity chat).
@@ -531,6 +608,7 @@ export const SEARCH_CREDENTIAL_FALLBACKS: Record<string, string | string[]> = {
   "jina-search": "jina-ai",
   "x-search": ["xai-oauth", "xao", "xai"],
   "codex-search": ["codex"],
+  [AIMLAPI_SEARCH_PROVIDER_ID]: "aimlapi",
 };
 
 export function getSearchCredentialFallbacks(providerId: string): string[] {
@@ -573,7 +651,10 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   anysearch: "anysearch-search",
   anysearch_search: "anysearch-search",
   parallel: "parallel-search",
+  keenable: "keenable-search",
   codex_search: "codex-search",
+  aimlapi: AIMLAPI_SEARCH_PROVIDER_ID,
+  aiml: AIMLAPI_SEARCH_PROVIDER_ID,
 };
 
 export function resolveSearchProviderId(providerId: string): string {
@@ -670,6 +751,7 @@ export function autoSearchCandidates(searchType: string): SearchProviderConfig[]
   return Object.values(SEARCH_PROVIDERS)
     .filter(
       (provider) =>
+        !provider.explicitOnly &&
         (!provider.fallbackOnly || provider.primaryWhenConfigured === true) &&
         supportsSearchType(provider, searchType)
     )
@@ -740,7 +822,10 @@ export function selectProvider(
   // (`web`) so X-only providers are never cheapest-wins for generic queries.
   const effectiveType = searchType || "web";
   const providers = Object.values(SEARCH_PROVIDERS).filter(
-    (provider) => !provider.fallbackOnly && supportsSearchType(provider, effectiveType)
+    (provider) =>
+      !provider.explicitOnly &&
+      !provider.fallbackOnly &&
+      supportsSearchType(provider, effectiveType)
   );
   if (providers.length === 0) return null;
 

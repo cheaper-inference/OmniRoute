@@ -13,115 +13,108 @@ UI/UX-ის, i18n-ის, CLI-ის, მონაცემთა ბაზი�
 
 ---
 
-## განვითარების გარემოს მომზადება
+## განვითარების დაყენება
 
 ### წინაპირობები
 
-- **Node.js** `>=22.22.2 <23`, ან `>=24.0.0 <27` (რეკომენდებულია: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23`, ან `>=24.0.0 <27` (რეკომენდირებულია: 24 LTS)
+- **npm** 10 +
 
-> **Windows Node 24-ით:** გამოიყენეთ მიმდინარე 24 LTS-ის პატჩ-რელიზი (მინიმუმ 24.20.0).
-> ადრინდელმა რელიზებმა შეიძლება წარმატებით დასრულებული ტესტების შემდეგ პროცესი შეწყვიტონ, როდესაც `--test-force-exit` პროცესს ხურავს. Node-ის [Windows libuv-ის შესწორება](https://github.com/nodejs/node/pull/61999) აგვარებს
-> ამ runtime-ის ავარიას; დატოვეთ ტესტის ასერტები და runner-ის გასვლის შემოწმებები ჩართული.
+> **Windows კვანძით 24:** გამოიყენეთ მიმდინარე 24 LTS პაჩის გამოშვება (მინიმუმ 24.20.0). ადრინდელი გამოშვებები შეიძლება შეწყდეს წარმატებული ტესტების შემდეგ, როდესაც `--test-force-exit` დახურავს პროცესს. Node's [Windows libuv fix](https://github.com/nodejs/node/pull/61999) მიმართავს ამ გაშვების ავარიას; ჩართოთ ტესტის მტკიცებები და მორბენალი გასვლის შემოწმებები.
 
-> **npm v11+ მომხმარებლები (Node 24+):** `npm install`-ის შემდეგ გადაამოწმეთ, რომ native მოდულები დაინსტალირდა:
-> `node -e "require('better-sqlite3')"`. თუ შესრულება დასრულდა `MODULE_NOT_FOUND`-ით,
-> გაუშვით `npm approve-scripts better-sqlite3 && npm install`. იხილეთ
-> [პრობლემების აღმოფხვრა](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
-
-- **Git**
+- **გიტ**
 
 ### კლონირება და ინსტალაცია
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+ინსტალაციისთვის გამოიყენეთ ანგარიშსწორება საკუთარი დამოკიდებულების ხის მქონე. CI ს npm ვერსიის შესატყვისად გამოიყენეთ პინი [config/ci/toolchain.json](config/ci/toolchain.json) ში.
+
+`setup:dev` ამზადებს ჩაკეტილ Bun შესრულებადს, ამოწმებს დაინსტალირებულ მშობლიურ გაშვებებს, სინქრონიზებს `.env` და აყენებს Husky Hook-ებს. მოამზადეთ OpenCode შესრულებადი ინტეგრაციის კომპლექტის ლოკალურად გაშვებამდე.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### გარემოს ცვლადები
 
-```bash
-# შექმენით თქვენი .env შაბლონიდან
-cp .env.example .env
+გაუშვით `npm run env:sync` შაბლონიდან `.env` შესაქმნელად ან დაამატეთ დაკარგული ჩანაწერები. ის წარმოქმნის მანქანას ID მარილს ახალი გარემოსთვის და ინარჩუნებს არსებულ მნიშვნელობებს. სერვერი უზრუნველყოფს JWT და API საკვანძო საიდუმლოებებს პირველი დაწყებისას.
 
-# საჭირო საიდუმლოებების გენერირება
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+განვითარების ძირითადი ცვლადები:
 
-განვითარებისთვის საჭირო ძირითადი ცვლადები:
+| ცვლადი                 | განვითარების ნაგულისხმევი   | აღწერა                     |
+| ---------------------- | --------------------------- | -------------------------- |
+| `PORT`                 | `20128`                     | სერვერის პორტი             |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`    | ბაზა URL for frontend      |
+| `JWT_SECRET`           | (გამომუშავებული გაშვებისას) | JWT ხელმოწერის საიდუმლო    |
+| `INITIAL_PASSWORD`     | `CHANGEME`                  | პირველი შესვლის პაროლი     |
+| `APP_LOG_LEVEL`        | `info`                      | ჟურნალის სიტყვიერების დონე |
 
-| ცვლადი                 | განვითარების ნაგულისხმევი მნიშვნელობა | აღწერა                      |
-| ---------------------- | ------------------------------------- | --------------------------- |
-| `PORT`                 | `20128`                               | სერვერის პორტი              |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`              | frontend-ის საბაზისო URL    |
-| `JWT_SECRET`           | (generate above)                      | JWT-ის ხელმოწერის საიდუმლო  |
-| `INITIAL_PASSWORD`     | `CHANGEME`                            | პირველი შესვლის პაროლი      |
-| `APP_LOG_LEVEL`        | `info`                                | ლოგირების დეტალიზაციის დონე |
+### დაფის პარამეტრები
 
-### Dashboard-ის პარამეტრები
+დაფა უზრუნველყოფს UI გადამრთველებს ფუნქციებისთვის, რომელთა კონფიგურაცია ასევე შესაძლებელია გარემოს ცვლადების საშუალებით:
 
-Dashboard უზრუნველყოფს UI-ის გადამრთველებს იმ ფუნქციებისთვის, რომელთა კონფიგურაციაც გარემოს ცვლადების მეშვეობით არის შესაძლებელი:
+| მდებარეობის დაყენება       | გადართვა                 | აღწერა                                   |
+| -------------------------- | ------------------------ | ---------------------------------------- |
+| პარამეტრები → გაფართოებული | გამართვის რეჟიმი         | გამართვის მოთხოვნის ჟურნალის ჩართვა (UI) |
+| პარამეტრები → ზოგადი       | გვერდითი ზოლის ხილვადობა | Show/hide გვერდითი ზოლის სექციები        |
 
-| პარამეტრის მდებარეობა | გადამრთველი        | აღწერა                                |
-| --------------------- | ------------------ | ------------------------------------- |
-| Settings → Advanced   | Debug Mode         | debug მოთხოვნების ლოგების ჩართვა (UI) |
-| Settings → General    | Sidebar Visibility | sidebar-ის სექციების ჩვენება/დამალვა  |
+ეს პარამეტრები ინახება მონაცემთა ბაზაში და შენარჩუნებულია გადატვირთვის დროს, არღვევს env var ნაგულისხმევს, როდესაც დაყენებულია.
 
-ეს პარამეტრები ინახება მონაცემთა ბაზაში და შენარჩუნდება გადატვირთვების შემდეგაც; დაყენების შემთხვევაში ისინი უპირატესობას ანიჭებს env var-ის ნაგულისხმევ მნიშვნელობებს.
-
-### ლოკალურად გაშვება
+### ლოკალურად სირბილი
 
 ```bash
-# განვითარების რეჟიმი (ცხელი გადატვირთვა)
+# Development mode (hot reload)
 npm run dev
 
-# Production-ის build
-npm run build    # next build → .build/next/ შემდეგ assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# სწრაფი backend/API-only კომპილაცია კონტრიბუტორის ცვლილებებისთვის
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Release-ის build (გასუფთავებული rebuild + HEAD sentinel — საჭიროა deploy-ისთვის)
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
 npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# პორტის კონფიგურაციის გავრცელებული მაგალითი
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-კონტრიბუტორის build ახორციელებს მხოლოდ კომპილაციის ვალიდაციას: ის არ აწყობს standalone დისტრიბუციას და არ აგებს optional native packaging-ის აქტივებს. გამოიყენეთ production-ის ჩვეულებრივი build, როდესაც საჭიროა deploy-ისთვის გამზადებული bundle-ის ვალიდაცია.
+კონტრიბუტორი build ასრულებს მხოლოდ კომპილაციის ვალიდაციას: ის არ აწყობს დამოუკიდებელ დისტრიბუციას ან არ აშენებს არჩევით ადგილობრივ შეფუთვას. გამოიყენეთ რეგულარული წარმოების კონსტრუქცია, როდესაც გჭირდებათ გადაზიდვის პაკეტის დადასტურება.
 
-### Build-ის შედეგის განლაგება
+### შექმენით გამომავალი განლაგება
 
-| დირექტორია | შიგთავსი                                                                               | კონტროლდება ვერსიებში |
-| ---------- | -------------------------------------------------------------------------------------- | --------------------- |
-| `src/`     | აპლიკაციის წყარო (TypeScript / TSX)                                                    | დიახ                  |
-| `.build/`  | შუალედური ფაილები — `next build`-ის შედეგი (gitignored, `distDir = .build/next`)       | არა                   |
-| `dist/`    | deploy-ისთვის გამზადებული bundle — აწყობილია `assembleStandalone`-ის მიერ (gitignored) | არა                   |
+| დირექტორია | შინაარსი                                                                  | ადევნებდა თვალყურს |
+| ---------- | ------------------------------------------------------------------------- | ------------------ |
+| `src/`     | აპლიკაციის წყარო (TypeScript / TSX)                                       | დიახ               |
+| `.build/`  | შუალედური — `next build` გამომავალი (gitignored, `distDir = .build/next`) | არა                |
+| `dist/`    | გადაზიდვის პაკეტი — აწყობილი `assembleStandalone` ით (იგნორირებული)       | არა                |
 
-Build-ის pipeline ერთ გავლას მოიცავს:
+სამშენებლო მილსადენი არის ერთი გადასასვლელი:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js-ის შედეგი)
-  └─ assembleStandalone()                 (standalone + static + public + native assets-ის კოპირება)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` დამატებით ჯერ ასუფთავებს ორივე დირექტორიას და წერს
-`dist/BUILD_SHA`-ს (= `git rev-parse --short HEAD`) deploy-ის მთლიანობის sentinel-ის სახით.
+`npm run build:release` დამატებით ასუფთავებს ორივე დირექტორიას ჯერ და წერს `dist/BUILD_SHA` (= `git rev-parse --short HEAD`), როგორც განლაგების მთლიანობის სენტინელი.
 
-`npm run build:contributor` იყენებს backend-only build პროფილს. ის build-ის მიმდინარეობისას დროებით ქმნის dashboard-ის UI ფაილების stub-ებს, ინარჩუნებს API route handler-ებს და build-ის დასრულების შემდეგ აღადგენს თავდაპირველ ფაილებს. გამოიყენეთ `npm run build` dashboard-ის UI-ზე მოქმედი ცვლილებებისთვის ან სრული release-ის ვალიდაციისთვის; contributor პროფილი release build-ის შემცვლელი არ არის.
+`npm run build:contributor` იყენებს მხოლოდ backend-ის აშენების პროფილს. ის დროებით აჩერებს დაფის UI ფაილებს მშენებლობის დროს, ინახავს API მარშრუტის დამმუშავებლებს და აღადგენს ორიგინალ ფაილებს აშენების შემდეგ. გამოიყენეთ `npm run build` ცვლილებებისთვის, რომლებიც გავლენას ახდენენ დაფის UI ან სრული გამოშვების ვალიდაციისთვის; კონტრიბუტორის პროფილი არ არის გამოშვების შემცვლელი.
 
-> **VPS deploy-ის შენიშვნა:** დისტანციური image-ის დირექტორია `/usr/lib/node_modules/omniroute/app/`
-> უცვლელი რჩება. deploy-ის skills მასში `dist/`-ის შიგთავსს rsync-ით აკოპირებს.
-> შეიცვალა მხოლოდ რეპოზიტორიის build-ის შედეგის გზა (`app/` → `dist/`).
+> **VPS განლაგების შენიშვნა:** დისტანციური სურათების დირექტორია `/usr/lib/node_modules/omniroute/app/` უცვლელია. განლაგების უნარები რსინქრონებს მასში `dist/` ის შინაარსს. გადაადგილებულია მხოლოდ რეპოში ჩაშენებული გამომავალი გზა (`app/` → `dist/`).
 
-ნაგულისხმევი URL-ები:
+ნაგულისხმევი URLs:
 
-- **Dashboard**: `http://localhost:20128/dashboard`
+- **დაფა** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -170,90 +163,85 @@ refactor(db): სიხშირის შეზღუდვის ცხრი�
 
 ---
 
-## ტესტების გაშვება
+## გაშვებული ტესტები
 
 ```bash
-# ყველა ტესტი (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# ერთი სატესტო ფაილი (Node.js-ის ჩაშენებული ტესტების გამშვები — ტესტების უმეტესობა ამას იყენებს)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# მხოლოდ თქვენი ცვლილებით ზემოქმედებული unit-ტესტები (იგივე TIA სელექტორი, რომელსაც CI-ის შემოწმება იყენებს, #8084)
-npm run test:scoped            # ცვლილებები ბოლო commit-ში (ან სამუშაო ხეში)
-npm run test:scoped:staged     # მხოლოდ staged ცვლილებები — კარგად ეწყობა pre-commit გაშვებას
-npm run test:scoped:full       # ჯერ import-graph რუკის თავიდან აგება (ფაილების დამატების/გადატანის შემდეგ)
-# Exit 1 + "run the full suite" ნიშნავს, რომ შეიცვალა hub-ფაილი (tsconfig, package.json, …) ან
-# რუკაზე დაუტანელი წყარო — სელექტორი უსაფრთხოდ წყვეტს მუშაობას და არასოდეს გამოტოვებს ჩუმად.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (MCP სერვერი, autoCombo, cache)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E ტესტები (საჭიროებს Playwright-ს)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# პროტოკოლის კლიენტების E2E (MCP transports, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# ეკოსისტემასთან თავსებადობის ტესტები
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# დაფარვის ზღვარი: 60% statements/lines/functions/branches
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Lint + ფორმატის შემოწმება
+# Lint + format check
 npm run lint
 npm run check
 
-# რეალურ upstream-თან კომბინაციის შეზღუდული smoke-ტესტი (საჭიროებს VPS-ზე წვდომას + რეალური პროვაიდერების კრედიტებს)
-# მიმართავს რეალურ პროვაიდერებს — მცირე ხარჯით. არასოდეს გაეშვება CI-ში. შეზღუდვის გარეშე სუფთად გამოტოვებს.
-# საჭიროა: ssh root@192.168.0.15 წვდომა (VPS-იდან იტვირთება მხოლოდ წაკითხვადი DB snapshot).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Phase-3 VPS-ის ცოცხალი smoke-ტესტი — უბრალო Node ESM სკრიპტები, რომლებიც პირდაპირ ცოცხალ .15 სერვერს მიმართავს.
-# საჭიროა: ssh root@192.168.0.15 წვდომა (კომბინაციები იქმნება/იშლება SSH sqlite-ის საშუალებით).
-# მიმართავს რეალურ პროვაიდერებს (მცირე ხარჯით). ქმნის/შლის მხოლოდ __live_test__* კომბინაციებს. არასოდეს გაეშვება CI-ში.
-# .15-ზე REQUIRE_API_KEY=false-ია, ამიტომ API გასაღები საჭირო არ არის, თუმცა თუ მითითებულია, ითვალისწინებს COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY-ს.
-npm run test:combo:live:vps              # 7 HTTP სცენარი (priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # ამატებს რეალურ პროვაიდერებს შორის failover სცენარს (სულ 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-დაფარვის შენიშვნები:
+გაშუქების შენიშვნები:
 
-- `npm run test:coverage` ზომავს წყაროს დაფარვას ძირითადი unit-ტესტების ნაკრებისთვის, გამორიცხავს `tests/**`-ს და მოიცავს `open-sse/**`-ს
-- Pull request-ებმა statements/lines/functions/branches-ის დაფარვის ზღვარი **60%+**-ზე უნდა შეინარჩუნონ
-- თუ PR ცვლის production კოდს `src/`, `open-sse/`, `electron/` ან `bin/`-ში, იმავე PR-ში უნდა დაამატოს ან განაახლოს ავტომატიზებული ტესტები
-- `npm run coverage:report` ბეჭდავს დაფარვის ბოლო გაშვების დეტალურ ანგარიშს თითოეული ფაილის მიხედვით
-- `npm run test:coverage:legacy` ისტორიული შედარებისთვის ინარჩუნებს ძველ მეტრიკას
-- დაფარვის ეტაპობრივი გაუმჯობესების გეგმისთვის იხილეთ `docs/ops/COVERAGE_PLAN.md`
+- `npm run test:coverage` ასუფთავებს `coverage/` `c8` გაშვებამდე. ის ზომავს წყაროს დაფარვას ძირითადი ერთეულის სატესტო კომპლექტისთვის, გამორიცხავს `tests/**` და მოიცავს `open-sse/**`.
+- გაყვანის მოთხოვნები უნდა იყოს დაფარვის კარიბჭე** 60%+** statements/lines/functions/branches
+- თუ PR ცვლის წარმოების კოდს `src/`, `open-sse/`, `electron/` ან `bin/` ში, მან უნდა დაამატოს ან განაახლოს ავტომატური ტესტები იმავე PR ში.
+- `npm run coverage:report` ბეჭდავს დეტალურ ანგარიშს ფაილი-ფაილი ბოლო გაშუქებიდან
+- `npm run test:coverage:legacy` ინახავს ძველ მეტრიკას ისტორიული შედარებისთვის
+- იხილეთ `docs/ops/COVERAGE_PLAN.md` ეტაპობრივი დაფარვის გაუმჯობესების საგზაო რუქისთვის
 
-### Pull Request-ის მოთხოვნები
+### გაიყვანეთ მოთხოვნის მოთხოვნები
 
-PR-ის გახსნამდე გამოიყენეთ
-[კონტრიბუციის ოქროს გზა](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), რათა თქვენი
-ცვლილებისთვის მიზნობრივი ციკლი გაუშვათ. სრული unit-ტესტების ნაკრები (CI-ის 4 shard), Vitest, **60%+**
-დაფარვის ზღვარი და production build CI-ის პასუხისმგებლობაა — მათი ლოკალურად გაშვება არ იძლევა
-დამატებით სიგნალს, რომელსაც PR-ის შემოწმებები ისედაც არ მოგაწვდით, ხოლო ნაკლებად მძლავრ
-მანქანებზე შესაძლოა ჰოსტი სრულად დატვირთოს (#8084):
+PR გახსნამდე გამოიყენეთ [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md), რათა გაატაროთ ფოკუსირებული ციკლი იმის შესახებ, რაც შეცვალეთ. სრული ერთეული კომპლექტი (4 CI shards), Vitest, the** 60%+** დაფარვის კარიბჭე და წარმოების აწყობა არის CI ს პასუხისმგებლობა — მათი ლოკალურად გაშვება არ ამატებს სიგნალს, რომელიც PR შემოწმება უკვე არ მოგცემთ, ხოლო პატარა მანქანებზე მას შეუძლია გაჯერდეს ჰოსტი (#8084):
 
-- გაუშვით თქვენი ცვლილების დამფარავი სატესტო ფაილები: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- გაუშვით სატესტო ფაილები, რომლებიც მოიცავს თქვენს ცვლილებას: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - გაუშვით `npm run lint`
-- production კოდის ცვლილებისას იმავე PR-ში დაამატეთ ან განაახლეთ ავტომატიზებული ტესტები
-- `node:test` ფაილებში ყოველი ზედა დონის `await` (მაგალითად, `await import(...)`) მოათავსეთ პირველ `test()` / `describe()`-მდე: `--test-force-exit`-ის გამოყენებისას მის შემდეგ რეგისტრირებული ტესტები შეიძლება ჩუმად საერთოდ არ გაეშვას (#18045; კონტროლდება `npm run check:test-tla-order`-ით)
-- production კოდის ცვლილებისას PR-ის აღწერაში მიუთითეთ შეცვლილი ან დამატებული სატესტო ფაილები
-- როდესაც პროექტის secrets კონფიგურირებულია CI-ში, PR-ზე შეამოწმეთ SonarQube-ის შედეგი
+- ჩართეთ ან განაახლეთ ავტომატური ტესტები იმავე PR ში, როდესაც შეიცვლება წარმოების კოდი
+- `node:test` ფაილებში მოათავსეთ ყველა უმაღლესი დონის `await` (როგორიცაა `await import(...)`) პირველ `test()` / `describe()` მდე: `--test-force-exit` ქვეშ, ტესტები, რომლებიც რეგისტრირებულია მას შემდეგ, რაც ის ჩუმად ვერასოდეს გაშვება (#18045; იძულებითი `npm run check:test-tla-order`)
+- ჩართეთ შეცვლილი ან დამატებული სატესტო ფაილები PR აღწერილობაში, როდესაც წარმოების კოდი შეიცვალა
+- შეამოწმეთ SonarQube შედეგი PR ზე, როდესაც პროექტის საიდუმლოებები კონფიგურირებულია CI ში
 
-ტესტების მიმდინარე სტატუსი: **122 unit-ტესტის ფაილი**, რომლებიც ფარავს:
+ამჟამინდელი ტესტის სტატუსი:** 122 ერთეული სატესტო ფაილი** დაფარვა:
 
-- პროვაიდერების ტრანსლატორებსა და ფორმატის გარდაქმნას
-- სიხშირის შეზღუდვას, circuit breaker-სა და მდგრადობას
-- სემანტიკურ cache-ს, idempotency-სა და პროგრესის თვალყურის დევნებას
-- მონაცემთა ბაზის ოპერაციებსა და სქემას (21 DB მოდული)
-- OAuth პროცესებსა და ავთენტიფიკაციას
-- API endpoint-ების ვალიდაციას (Zod v4)
-- MCP სერვერის ხელსაწყოებსა და scope-ის აღსრულებას
-- მეხსიერებისა და უნარების სისტემებს
+- პროვაიდერის მთარგმნელები და ფორმატის კონვერტაცია
+- სიჩქარის შეზღუდვა, ამომრთველი და ელასტიურობა
+- სემანტიკური ქეში, იმპოტენცია, პროგრესის თვალყურის დევნება
+- მონაცემთა ბაზის ოპერაციები და სქემა (21 DB მოდული)
+- OAuth ნაკადები და ავთენტიფიკაცია
+- API საბოლოო წერტილის ვალიდაცია (Zod v4)
+- MCP სერვერის ინსტრუმენტები და ფარგლების აღსრულება
+- მეხსიერების და უნარების სისტემები
 
 ---
 
@@ -293,67 +281,67 @@ PR-ის გახსნამდე გამოიყენეთ
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # მართვის პანელის გვერდები (23 სექცია)
-│   ├── api/                # API მარშრუტები (51 დირექტორია)
-│   └── login/              # ავტორიზაციის გვერდები (.tsx)
-├── domain/                 # პოლიტიკების ძრავა (policyEngine, comboResolver, costRules და სხვ.)
-├── lib/                    # ძირითადი ბიზნესლოგიკა (.ts)
-│   ├── a2a/                # Agent-to-Agent v0.3 პროტოკოლის სერვერი
-│   ├── acp/                # Agent Communication Protocol-ის რეესტრი
-│   ├── compliance/         # შესაბამისობის პოლიტიკების ძრავა
-│   ├── db/                 # SQLite-ის დომენური მოდულები + 130 მიგრაცია
-│   ├── memory/             # მუდმივი სასაუბრო მეხსიერება
-│   ├── oauth/              # OAuth-ის პროვაიდერები, სერვისები და დამხმარე საშუალებები
-│   ├── skills/             # გაფართოებადი უნარების ფრეიმვორკი
-│   ├── usage/              # გამოყენების აღრიცხვა და ღირებულების გამოთვლა
-│   └── localDb.ts          # მხოლოდ ხელახალი ექსპორტის შრე — აქ ლოგიკა არასოდეს დაამატოთ
-├── middleware/              # მოთხოვნების შუალედური პროგრამული უზრუნველყოფა (promptInjectionGuard)
-├── mitm/                   # MITM პროქსი (სერტიფიკატი, DNS, სამიზნე მარშრუტიზაცია)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # React კომპონენტები (.tsx)
-│   ├── constants/          # პროვაიდერების განსაზღვრებები (329), MCP-ის ფარგლები, მარშრუტიზაციის 20 სტრატეგია
-│   ├── utils/              # ავტომატური ამომრთველი, სანიტაიზერი, ავტორიზაციის დამხმარე საშუალებები
-│   └── validation/         # Zod v4 სქემები
-└── sse/                    # SSE პროქსის კონვეიერი
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # @omniroute/open-sse სამუშაო სივრცე
-├── executors/              # 150 შემსრულებელი მოდული (შემსრულებელი კლასები + თითოეული პროვაიდერის დამხმარე საშუალებები)
-├── handlers/               # მოთხოვნების 11 დამმუშავებელი (ჩატი, პასუხები, ემბედინგები, სურათები და სხვ.)
-├── mcp-server/             # MCP სერვერი (110 უნიკალური ინსტრუმენტი, 3 ტრანსპორტი, 33 ფარგალი)
-├── services/               # ზედა დონის 178 სერვისი (combo, autoCombo, rateLimitManager და სხვ.)
-├── translator/             # ფორმატების გარდამქმნელები (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Responses API-ის გარდამქმნელი
-└── utils/                  # 22 დამხმარე მოდული (ნაკადი, TLS, პროქსი, ჟურნალირება)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Electron-ის დესკტოპაპლიკაცია (მრავალპლატფორმული)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js-ის ტესტების გამშვები (1,574 სატესტო ფაილი)
-├── integration/            # ინტეგრაციული ტესტები
-├── e2e/                    # Playwright-ის ტესტები
-├── security/               # უსაფრთხოების ტესტები
-├── translator/             # გარდამქმნელისთვის სპეციფიკური ტესტები
-└── load/                   # დატვირთვის ტესტები
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # არქიტექტურული გადაწყვეტილებების ჩანაწერები
-├── architecture/            # სისტემის არქიტექტურა და მდგრადობა
-├── comparison/              # OmniRoute-ის შედარება ალტერნატივებთან
-├── compression/             # შეკუმშვის სახელმძღვანელოები და წესები
-├── dev/                     # შემუშავების სახელმძღვანელოები
-├── diagrams/                # არქიტექტურული დიაგრამები
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
 ├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
-├── guides/                  # მომხმარებლის სახელმძღვანელო, Docker, გამართვა, პრობლემების მოგვარება
-├── i18n/                    # README-ის ინტერნაციონალიზებული თარგმანები
-├── marketing/               # მარკეტინგული მასალები
-├── ops/                     # განთავსება, პროქსი, დაფარვა, გამოშვებები
-├── providers/               # პროვაიდერებისთვის სპეციფიკური დოკუმენტაცია
-├── reference/               # API ცნობარი, გარემოს ცვლადები, CLI ინსტრუმენტები, უფასო ტარიფები
-├── releases/                # გამოშვების შენიშვნები
-├── routing/                 # ავტომატური კომბინაციების ძრავა, მსჯელობის განმეორებითი გაშვება
-├── screenshots/             # მართვის პანელის ეკრანის ანაბეჭდები
-├── security/                # დამცავი მექანიზმები, შესაბამისობა, შეუმჩნევლობა, ტოკენები
-└── specs/                   # დიზაინის სპეციფიკაციები
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -394,6 +382,32 @@ docs/
 
 ---
 
+## დააფიქსირეთ უფასო გეგმა 10 წუთში
+
+1. გახსენით პროვაიდერის ოფიციალური გვერდი. დააკოპირეთ წინადადება ან JSON ველი, რომელიც აჩვენებს ცვლილებას.
+2. იპოვეთ მწკრივი `open-sse/config/freeModelCatalog.data.ts` ში. საჭიროების შემთხვევაში განაახლეთ `monthlyTokens`, `freeType` ან IDs. განაახლეთ `// evidence:` კომენტარი URL ით, თარიღით და ციტატით. დააყენეთ `FREE_CATALOG_CURATED_AT` იმ თარიღზე, როდესაც შეამოწმეთ წყარო.
+3. რიგისთვის, რომელიც ჯერ კიდევ იძლევა უფასო წვდომას, გაუშვით დამხმარე განახლებული პროვაიდერით და მოდელი IDs და ოფიციალური წყარო URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   დაამატეთ JSON `evidence` მასივს `config/quality/free-catalog-evidence.json` ში, ჩაანაცვლეთ ამ მწკრივის ნებისმიერი ჩანაწერი. შეავსეთ ყველა `TODO` წყაროს ამონაწერით, მოთხოვნის შემთხვევაში, რეზიუმე, შეზღუდვები და თქვენი სახელი ან GitHub სახელური. ამოიღეთ რიგის ძველი გასაღები `debt` დან, თუ ეს არის. წაშალეთ ძველი ჩანაწერები IDs მოდელისთვის, რომლებიც წაიშალა, დაარქვეს ან მოინიშნა `discontinued`.
+
+4. იმავე PR ში განაახლეთ პროვაიდერის ზონდი `scripts/quality/catalog-drift/manifest.json` ში. განაახლეთ მოსალოდნელი ფრაზა ან JSON მტკიცება, `excerpt.sha256_16` და `backs` საჭიროებისამებრ. დაამატეთ ზონდი, თუ პროვაიდერს არ აქვს. გამოიყენეთ საჯარო GET გვერდზე ან API პროვაიდერის საკუთარ დომენში. თუ დღევანდელი წყარო ეწინააღმდეგება კატალოგს და გამოსწორება უნდა დაელოდო, არ შეცვალოთ `backs` მის დასამალად. ასე თქვით გამოცემაში და PR აღწერაში. თუ ზონდი კვლავ აღმოაჩენს იგივე ცვლილებას საკითხის დახურვის შემდეგ, როგორც დასრულებული, დეტექტორი კომენტარს აკეთებს, რომ ზონდი კვლავ ხედავს ძველ საბაზისო ხაზს.
+5. გაუშვით ორივე შემოწმება.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. გახსენით PR და დაამატეთ `Closes #<issue>` მის აღწერას.
+
+[შეატყობინეთ ცვლილებას უფასო გეგმაში](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). როდესაც საკითხის ჩაწერა ჩართულია, ყოველდღიური დეტექტორი ხსნის `catalog-drift` საკითხებს, რომელთა ამოღება ნებისმიერს შეუძლია.
+
+---
+
 ## Pull Request-ის საკონტროლო სია
 
 - [ ] ტესტები წარმატებით სრულდება (`npm test`)
@@ -425,8 +439,8 @@ VPS-ზე განთავსებისთვის გამოიყე�
 
 ## დახმარების მიღება
 
-- **არქიტექტურა**: იხილეთ [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **API-ის ცნობარი**: იხილეთ [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **უსაფრთხოების დოკუმენტაცია**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **ოპერაციების დოკუმენტაცია**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **პრობლემები**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **არქიტექტურა** : იხილე [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API მითითება** : იხილეთ [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **უსაფრთხოების დოკუმენტები** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **ოპერაციული დოკუმენტები** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **საკითხები** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

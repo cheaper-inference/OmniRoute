@@ -4,19 +4,13 @@
 
 ---
 
-> **Fuente de referencia:** `src/lib/cloudAgent/` y `src/app/api/v1/agents/tasks/`
-> **Última actualización:** 2026-06-28 — v3.8.40 (actualización del frontmatter; 4 agentes, incluido cursor-cloud)
+> **Fuente de la verdad:** `src/lib/cloudAgent/` y `src/app/api/v1/agents/tasks/`
 
-OmniRoute orquesta agentes de programación de terceros alojados en la nube (Codex Cloud, Cursor,
-Devin, Jules) como tareas de larga duración. Cada agente está encapsulado tras una interfaz uniforme para que
-los clientes puedan enviar un prompt + la URL de un repositorio y recibir resultados sin tener que lidiar con
-las API específicas de cada proveedor.
+OmniRoute organiza agentes de codificación de terceros alojados en la nube (Codex Cloud, Cursor, Devin, Jules) como tareas de larga duración. Cada agente está envuelto detrás de una interfaz uniforme para que los clientes puedan enviar un + repo URL y recibir resultados sin tener que lidiar con APIs específico del proveedor.
 
-Una tarea de Cloud Agent **no** es una finalización de chat convencional. Es una unidad de trabajo
-duradera y de varios pasos que puede tardar de minutos a horas, puede generar una Pull Request como
-artefacto y admite mensajes de seguimiento y (en algunos proveedores) controles de aprobación del plan.
+Una tarea del Agente de la nube es** no** una finalización regular del chat. Es una unidad de trabajo duradera de varios pasos que puede tardar de minutos a horas, puede producir una solicitud de extracción como artefacto y admite mensajes de seguimiento y (en algunos proveedores) puertas de aprobación de planes.
 
-![Ciclo de vida de una tarea de Cloud Agent](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Fuente: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
@@ -333,15 +327,12 @@ en cada extremo, menos en el caso de una clave corta y ninguno si tiene 8 caract
 
 `getCloudAgentCredentials(providerId)` en `src/lib/cloudAgent/api.ts`:
 
-1. Carga las conexiones activas de proveedores mediante `getProviderConnections({ provider: providerId, isActive: true })`.
-2. Para cada conexión, prioriza `apiKey` (sin espacios al principio ni al final). Si no está disponible, utiliza `accessToken`.
-3. Devuelve el primer token no vacío encapsulado como `{ apiKey: token }`.
-4. Devuelve `null` si no se encuentra ningún token utilizable; la API responde con `400` y
-   `"No hay credenciales activas configuradas para el proveedor de agentes en la nube: <id>"`.
+1. Carga conexiones de proveedores activas a través de `getProviderConnections({ provider: providerId, isActive: true })`.
+2. Para cada conexión, prefiere `apiKey` (recortada). Vuelve a `accessToken`.
+3. Devuelve el primer token no vacío envuelto como `{ apiKey: token }`.
+4. Devuelve `null` si no se encuentra ningún token utilizable — API responde `400` con `"No active credentials configured for cloud agent provider: <id>"`.
 
-Esto significa que los agentes en la nube reutilizan la misma tabla de conexiones de proveedores que los proveedores
-de LLM normales. Para habilitar Jules, cree una conexión activa con `provider: "jules"`
-y un `apiKey` con un valor asignado.
+Esto significa que los agentes de la nube reutilizan la misma tabla de conexión de proveedores que los proveedores LLM habituales. Para habilitar Jules, cree una conexión activa con `provider: "jules"` y un `apiKey` poblado.
 
 ## Panel de control
 

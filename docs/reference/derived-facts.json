@@ -1,0 +1,1215 @@
+{
+  "schemaVersion": 1,
+  "version": "3.8.56",
+  "providers": 477,
+  "providerReferenceTotal": 477,
+  "migrations": 271,
+  "locales": 67,
+  "routingStrategies": 22,
+  "scoringFactors": 16,
+  "coverageFloors": {
+    "statements": 67.33,
+    "lines": 67.33,
+    "functions": 72.02,
+    "branches": 65.08
+  },
+  "executors": 188,
+  "oauthProviders": 33,
+  "a2aSkills": 6,
+  "cloudAgents": 4,
+  "code": {
+    "freeSteady": 135411000,
+    "entries": 710,
+    "freeFirst": 266411000,
+    "freeGated": 12016666,
+    "freePools": 35,
+    "engines": 13,
+    "cliTotal": 39,
+    "cliCode": 28,
+    "cliAgent": 11,
+    "mcpTools": 110,
+    "mcpScopes": 33,
+    "providers": 477,
+    "freeForever": 56,
+    "modePacks": [
+      "ship-fast",
+      "cost-saver",
+      "quality-first",
+      "offline-friendly",
+      "reliability-first",
+      "chaos-mode"
+    ],
+    "catalogDate": "2026-12-10",
+    "sortBy": "reliability",
+    "intelligentKeys": 16,
+    "hardStop": 89,
+    "trainsOnPrompts": 46,
+    "freeTierCount": 83,
+    "freeTierReg": 83,
+    "manifestFreeTier": 83,
+    "freeTierBudget": {
+      "steady": 135411000,
+      "first": 266411000,
+      "boost": 52800000,
+      "gated": 12016666,
+      "poolCount": 35,
+      "modelCount": 710,
+      "discontinued": 322,
+      "avoidProviders": 11,
+      "pools": [
+        {
+          "provider": "groq",
+          "name": "Groq",
+          "tokens": 24000000,
+          "caps": 4
+        },
+        {
+          "provider": "cloudflare-ai",
+          "name": "Cloudflare Workers AI",
+          "tokens": 22700000,
+          "caps": 0
+        },
+        {
+          "provider": "dreamprompting",
+          "name": "DreamPrompting",
+          "tokens": 15000000,
+          "caps": 0
+        },
+        {
+          "provider": "xkiro",
+          "name": "xKiro",
+          "tokens": 15000000,
+          "caps": 0
+        },
+        {
+          "provider": "plugsky",
+          "name": "Plugsky",
+          "tokens": 7500000,
+          "caps": 0
+        },
+        {
+          "provider": "zylo-api",
+          "name": "Zylo API",
+          "tokens": 6000000,
+          "caps": 0
+        },
+        {
+          "provider": "requesty",
+          "name": "Requesty",
+          "tokens": 4800000,
+          "caps": 0
+        },
+        {
+          "provider": "routeway",
+          "name": "Routeway",
+          "tokens": 4800000,
+          "caps": 0
+        },
+        {
+          "provider": "gitlawb",
+          "name": "Gitlawb Opengateway",
+          "tokens": 3600000,
+          "caps": 0
+        },
+        {
+          "provider": "onomeo",
+          "name": "onomeo",
+          "tokens": 3456000,
+          "caps": 0
+        },
+        {
+          "provider": "jamaibase",
+          "name": "JamAI Base",
+          "tokens": 3000000,
+          "caps": 0
+        },
+        {
+          "provider": "meldport",
+          "name": "Meldport",
+          "tokens": 3000000,
+          "caps": 0
+        },
+        {
+          "provider": "dgrid",
+          "name": "DGrid",
+          "tokens": 2400000,
+          "caps": 0
+        },
+        {
+          "provider": "naga-ac",
+          "name": "Naga.ac",
+          "tokens": 2400000,
+          "caps": 0
+        },
+        {
+          "provider": "bee-heossi",
+          "name": "Bee by HEOSSI",
+          "tokens": 2000000,
+          "caps": 0
+        },
+        {
+          "provider": "lucidity",
+          "name": "Lucidity Composite",
+          "tokens": 1920000,
+          "caps": 0
+        },
+        {
+          "provider": "synap",
+          "name": "Synap402",
+          "tokens": 1500000,
+          "caps": 0
+        },
+        {
+          "provider": "bazaarlink",
+          "name": "BazaarLink",
+          "tokens": 1440000,
+          "caps": 0
+        },
+        {
+          "provider": "hanzo",
+          "name": "Hanzo",
+          "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "inferbase",
+          "name": "Inferbase",
+          "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "kenari",
+          "name": "Kenari",
+          "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "kiosapi",
+          "name": "Kiosapi",
+          "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "meganova-ai",
+          "name": "MegaNova AI",
+          "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "openrouter",
+          "name": "OpenRouter",
+          "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "septor",
+          "name": "Septor Labs",
+          "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "cohere",
+          "name": "Cohere",
+          "tokens": 800000,
+          "caps": 0
+        },
+        {
+          "provider": "free-ai",
+          "name": "Free.ai",
+          "tokens": 800000,
+          "caps": 0
+        },
+        {
+          "provider": "sambanova",
+          "name": "SambaNova",
+          "tokens": 480000,
+          "caps": 0
+        },
+        {
+          "provider": "morph",
+          "name": "Morph",
+          "tokens": 160000,
+          "caps": 0
+        },
+        {
+          "provider": "rewind",
+          "name": "Rewind.ai",
+          "tokens": 150000,
+          "caps": 0
+        },
+        {
+          "provider": "miapi",
+          "name": "MIAPI",
+          "tokens": 80000,
+          "caps": 0
+        },
+        {
+          "provider": "kiro",
+          "name": "Kiro AI",
+          "tokens": 25000,
+          "caps": 0
+        }
+      ],
+      "oneTime": [
+        {
+          "provider": "dahl",
+          "v": 100000000
+        },
+        {
+          "provider": "regolo",
+          "v": 30000000
+        },
+        {
+          "provider": "gonkarouter",
+          "v": 1000000
+        }
+      ],
+      "uncappedNames": [
+        "Antigravity CLI",
+        "AIHubMix",
+        "AnyAPI AI",
+        "EmpirioLabs AI",
+        "Gemini",
+        "iFlytek Spark",
+        "Infron",
+        "Kilo Gateway",
+        "LLM.Kiwi",
+        "Lucidity Composite",
+        "Mixlayer",
+        "NLP Cloud",
+        "NVIDIA NIM",
+        "Opper",
+        "SEA-LION",
+        "SparkDesk",
+        "Token Harbor",
+        "Typhoon",
+        "Z.AI",
+        "Zro by MoonMath"
+      ],
+      "gatedProviderNames": ["Aion Labs", "GigaChat", "ModelScope"]
+    },
+    "headlineSteady": 135386000,
+    "headlineFirst": 266386000,
+    "headlineGated": 12016666,
+    "headlineSocialGated": 289500000,
+    "rowSumLive": 677166666,
+    "rowSumRetired": 11099000000,
+    "rowSumTotal": 11776166666,
+    "rowSumRetiredShare": 0.9425,
+    "freeProviders": {
+      "total": 75,
+      "apiKey": 73,
+      "keyless": 1,
+      "toolAccount": 1,
+      "webChat": 0
+    },
+    "freeModels": 296,
+    "freeAccessRows": 341,
+    "freePublishedPools": 34,
+    "hasFreeProviders": 177,
+    "freeSearchProviders": 10,
+    "freeAudioProviders": 8,
+    "headlineSteadyLabel": "~135M",
+    "headlineFirstLabel": "~266M",
+    "rowSumLiveLabel": "~677M",
+    "rowSumTotalLabel": "~11.8B",
+    "publicFreeTierBudget": {
+      "steady": 135386000,
+      "first": 266386000,
+      "boost": 52800000,
+      "gated": 12016666,
+      "poolCount": 31,
+      "modelCount": 635,
+      "discontinued": 294,
+      "avoidProviders": 0,
+      "pools": [
+        {
+          "provider": "groq",
+          "name": "Groq",
+          "tokens": 24000000,
+          "caps": 4
+        },
+        {
+          "provider": "cloudflare-ai",
+          "name": "Cloudflare Workers AI",
+          "tokens": 22700000,
+          "caps": 0
+        },
+        {
+          "provider": "dreamprompting",
+          "name": "DreamPrompting",
+          "tokens": 15000000,
+          "caps": 0
+        },
+        {
+          "provider": "xkiro",
+          "name": "xKiro",
+          "tokens": 15000000,
+          "caps": 0
+        },
+        {
+          "provider": "plugsky",
+          "name": "Plugsky",
+          "tokens": 7500000,
+          "caps": 0
+        },
+        {
+          "provider": "zylo-api",
+          "name": "Zylo API",
+          "tokens": 6000000,
+          "caps": 0
+        },
+        {
+          "provider": "requesty",
+          "name": "Requesty",
+          "tokens": 4800000,
+          "caps": 0
+        },
+        {
+          "provider": "routeway",
+          "name": "Routeway",
+          "tokens": 4800000,
+          "caps": 0
+        },
+        {
+          "provider": "gitlawb",
+          "name": "Gitlawb Opengateway",
+          "tokens": 3600000,
+          "caps": 0
+        },
+        {
+          "provider": "onomeo",
+          "name": "onomeo",
+          "tokens": 3456000,
+          "caps": 0
+        },
+        {
+          "provider": "jamaibase",
+          "name": "JamAI Base",
+          "tokens": 3000000,
+          "caps": 0
+        },
+        {
+          "provider": "meldport",
+          "name": "Meldport",
+          "tokens": 3000000,
+          "caps": 0
+        },
+        {
+          "provider": "dgrid",
+          "name": "DGrid",
+          "tokens": 2400000,
+          "caps": 0
+        },
+        {
+          "provider": "naga-ac",
+          "name": "Naga.ac",
+          "tokens": 2400000,
+          "caps": 0
+        },
+        {
+          "provider": "bee-heossi",
+          "name": "Bee by HEOSSI",
+          "tokens": 2000000,
+          "caps": 0
+        },
+        {
+          "provider": "lucidity",
+          "name": "Lucidity Composite",
+          "tokens": 1920000,
+          "caps": 0
+        },
+        {
+          "provider": "synap",
+          "name": "Synap402",
+          "tokens": 1500000,
+          "caps": 0
+        },
+        {
+          "provider": "bazaarlink",
+          "name": "BazaarLink",
+          "tokens": 1440000,
+          "caps": 0
+        },
+        {
+          "provider": "hanzo",
+          "name": "Hanzo",
+          "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "inferbase",
+          "name": "Inferbase",
+          "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "kenari",
+          "name": "Kenari",
+          "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "kiosapi",
+          "name": "Kiosapi",
+          "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "meganova-ai",
+          "name": "MegaNova AI",
+          "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "openrouter",
+          "name": "OpenRouter",
+          "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "septor",
+          "name": "Septor Labs",
+          "tokens": 1200000,
+          "caps": 0
+        },
+        {
+          "provider": "cohere",
+          "name": "Cohere",
+          "tokens": 800000,
+          "caps": 0
+        },
+        {
+          "provider": "free-ai",
+          "name": "Free.ai",
+          "tokens": 800000,
+          "caps": 0
+        },
+        {
+          "provider": "sambanova",
+          "name": "SambaNova",
+          "tokens": 480000,
+          "caps": 0
+        },
+        {
+          "provider": "morph",
+          "name": "Morph",
+          "tokens": 160000,
+          "caps": 0
+        },
+        {
+          "provider": "rewind",
+          "name": "Rewind.ai",
+          "tokens": 150000,
+          "caps": 0
+        },
+        {
+          "provider": "miapi",
+          "name": "MIAPI",
+          "tokens": 80000,
+          "caps": 0
+        }
+      ],
+      "oneTime": [
+        {
+          "provider": "dahl",
+          "v": 100000000
+        },
+        {
+          "provider": "regolo",
+          "v": 30000000
+        },
+        {
+          "provider": "gonkarouter",
+          "v": 1000000
+        }
+      ],
+      "uncappedNames": [
+        "AIHubMix",
+        "AnyAPI AI",
+        "EmpirioLabs AI",
+        "Gemini",
+        "Infron",
+        "Kilo Gateway",
+        "LLM.Kiwi",
+        "Lucidity Composite",
+        "Mixlayer",
+        "NVIDIA NIM",
+        "Opper",
+        "SEA-LION",
+        "SparkDesk",
+        "Token Harbor",
+        "Typhoon",
+        "Z.AI",
+        "Zro by MoonMath"
+      ],
+      "gatedProviderNames": ["Aion Labs", "GigaChat", "ModelScope"]
+    },
+    "freeTierProviderRows": [
+      {
+        "provider": "groq",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~24M (4 per-model caps)",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "4"
+      },
+      {
+        "provider": "cloudflare-ai",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~23M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "6"
+      },
+      {
+        "provider": "dreamprompting",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~15M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "xkiro",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~15M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "38"
+      },
+      {
+        "provider": "plugsky",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~7.5M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "2"
+      },
+      {
+        "provider": "zylo-api",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~6M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "10"
+      },
+      {
+        "provider": "requesty",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~4.8M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "5"
+      },
+      {
+        "provider": "routeway",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~4.8M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "7"
+      },
+      {
+        "provider": "gitlawb",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~3.6M",
+        "firstMonthCredit": "—",
+        "tos": "ok",
+        "models": "1"
+      },
+      {
+        "provider": "onomeo",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~3.5M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "6"
+      },
+      {
+        "provider": "jamaibase",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~3M",
+        "firstMonthCredit": "—",
+        "tos": "ambiguous",
+        "models": "1"
+      },
+      {
+        "provider": "meldport",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~3M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "6"
+      },
+      {
+        "provider": "dgrid",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~2.4M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "naga-ac",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~2.4M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "13"
+      },
+      {
+        "provider": "bee-heossi",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~2M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "lucidity",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~1.9M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "8"
+      },
+      {
+        "provider": "synap",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~1.5M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "bazaarlink",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~1.4M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "hanzo",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~1.2M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "inferbase",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~1.2M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "kenari",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~1.2M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "15"
+      },
+      {
+        "provider": "kiosapi",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~1.2M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "3"
+      },
+      {
+        "provider": "meganova-ai",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~1.2M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "8"
+      },
+      {
+        "provider": "openrouter",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~1.2M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "10"
+      },
+      {
+        "provider": "septor",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~1.2M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "47"
+      },
+      {
+        "provider": "cohere",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~800K",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "6"
+      },
+      {
+        "provider": "free-ai",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~800K",
+        "firstMonthCredit": "—",
+        "tos": "ok",
+        "models": "10"
+      },
+      {
+        "provider": "sambanova",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~480K",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "2"
+      },
+      {
+        "provider": "morph",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~160K",
+        "firstMonthCredit": "—",
+        "tos": "ok",
+        "models": "2"
+      },
+      {
+        "provider": "rewind",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~150K",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "miapi",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~80K",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "agy",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "avoid",
+        "models": "4"
+      },
+      {
+        "provider": "aihubmix",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "anyapi",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "3"
+      },
+      {
+        "provider": "bigmodel",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "behind a phone check",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "6"
+      },
+      {
+        "provider": "empiriolabs",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "3"
+      },
+      {
+        "provider": "gemini",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "4"
+      },
+      {
+        "provider": "gizmo",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "behind a region check",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "6"
+      },
+      {
+        "provider": "iflytek",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "avoid",
+        "models": "1"
+      },
+      {
+        "provider": "infron",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "kilo-gateway",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "4"
+      },
+      {
+        "provider": "llm-kiwi",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "mixlayer",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "ok",
+        "models": "1"
+      },
+      {
+        "provider": "nlpcloud",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "avoid",
+        "models": "1"
+      },
+      {
+        "provider": "nvidia",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "opper",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "ok",
+        "models": "4"
+      },
+      {
+        "provider": "sealion",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "ok",
+        "models": "5"
+      },
+      {
+        "provider": "siliconflow-cn",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "behind a KYC check",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "2"
+      },
+      {
+        "provider": "sparkdesk",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "tokenharbor",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "2"
+      },
+      {
+        "provider": "typhoon",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "zai",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "3"
+      },
+      {
+        "provider": "zro",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "ok",
+        "models": "1"
+      },
+      {
+        "provider": "aion",
+        "freeType": "recurring",
+        "realTokensPerMonth": "behind a card check",
+        "firstMonthCredit": "—",
+        "tos": "ok",
+        "models": "6"
+      },
+      {
+        "provider": "gigachat",
+        "freeType": "recurring",
+        "realTokensPerMonth": "behind a phone check",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "2"
+      },
+      {
+        "provider": "kiro",
+        "freeType": "recurring",
+        "realTokensPerMonth": "not counted (`avoid`)",
+        "firstMonthCredit": "—",
+        "tos": "avoid",
+        "models": "7"
+      },
+      {
+        "provider": "logfare",
+        "freeType": "recurring",
+        "realTokensPerMonth": "behind a Discord check",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "4"
+      },
+      {
+        "provider": "modelscope",
+        "freeType": "recurring",
+        "realTokensPerMonth": "behind a regional identity check",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "2"
+      },
+      {
+        "provider": "nara",
+        "freeType": "recurring",
+        "realTokensPerMonth": "behind a Telegram check",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "navy",
+        "freeType": "recurring",
+        "realTokensPerMonth": "behind a Discord check",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "5"
+      },
+      {
+        "provider": "t3-web",
+        "freeType": "recurring",
+        "realTokensPerMonth": "not counted (`avoid`)",
+        "firstMonthCredit": "—",
+        "tos": "avoid",
+        "models": "23"
+      },
+      {
+        "provider": "bytez",
+        "freeType": "credit (rec.)",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "ambiguous",
+        "models": "1"
+      },
+      {
+        "provider": "dahl",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "100M",
+        "tos": "caution",
+        "models": "3"
+      },
+      {
+        "provider": "regolo",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "30M",
+        "tos": "ok",
+        "models": "1"
+      },
+      {
+        "provider": "gonkarouter",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "1M",
+        "tos": "caution",
+        "models": "3"
+      },
+      {
+        "provider": "agentrouter",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "ai21",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "avoid",
+        "models": "2"
+      },
+      {
+        "provider": "alibaba",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "2"
+      },
+      {
+        "provider": "alibaba-cn",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "3"
+      },
+      {
+        "provider": "byteplus",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "14"
+      },
+      {
+        "provider": "cerebras",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "crazyrouter",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "doubao",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "ambiguous",
+        "models": "3"
+      },
+      {
+        "provider": "freemodel-dev",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "unknown",
+        "models": "4"
+      },
+      {
+        "provider": "monsterapi",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "ambiguous",
+        "models": "1"
+      },
+      {
+        "provider": "publicai",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "2"
+      },
+      {
+        "provider": "qoder",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "scaleway",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "ok",
+        "models": "3"
+      },
+      {
+        "provider": "sensenova",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "vertex",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "5"
+      },
+      {
+        "provider": "aihorde",
+        "freeType": "keyless",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "ok",
+        "models": "2"
+      },
+      {
+        "provider": "duckduckgo-web",
+        "freeType": "keyless",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "avoid",
+        "models": "6"
+      },
+      {
+        "provider": "muse-spark-web",
+        "freeType": "keyless",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "avoid",
+        "models": "3"
+      }
+    ]
+  }
+}

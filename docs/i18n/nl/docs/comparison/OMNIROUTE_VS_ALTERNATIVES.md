@@ -4,42 +4,41 @@
 
 ---
 
-Objectieve functievergelijking versus populaire open-source AI-routers.
+Objectieve functievergelijking versus populaire open-source AI routers.
 
-> **Methodologie**: publieke repo's geaudit in 2026-Q2. Versies zoals vermeld.
-> Dien correcties in via een PR — we willen dat dit accuraat is.
+> **Methodologie** : Openbare repo's gecontroleerd 2026-Q2. Versies zoals vermeld. Correcties doorgeven via PR — wij willen dat dit accuraat is.
 
-| Functie                                                 |                  OmniRoute 3.8                   |       LiteLLM 1.x       |  OpenRouter (SaaS)  |   Portkey   |
-| ------------------------------------------------------- | :----------------------------------------------: | :---------------------: | :-----------------: | :---------: |
-| **Providers**                                           |                     **329**                      |          ~100           |         ~50         |     ~30     |
-| **Gratis/no-auth-catalogusitems**                       |                     **155**                      |         n.v.t.          |     passthrough     |   n.v.t.    |
-| **Zelf te hosten**                                      |                        ✅                        |           ✅            |         ❌          |  ⚠ betaald  |
-| **OAuth-catalogusitems**                                |                      **23**                      |      gedeeltelijk       |         ❌          |     ❌      |
-| **Automatische fallback-combinaties**                   |                **20 strategieën**                | op prioriteit gebaseerd | op niveau gebaseerd |   gewogen   |
-| **Fusie (parallel panel + beoordelaarssynthese)**       |                        ✅                        |           ❌            |         ❌          |     ❌      |
-| **Niveau 1/2/3-fallback (abonnement→goedkoop→gratis)**  |                     ✅ + UI                      |        handmatig        |       n.v.t.        |  handmatig  |
-| **Tokencompressie**                                     | stack van 12 engines (RTK + Caveman + LLMLingua) |          geen           |        geen         |    geen     |
-| **Multimodale generatie (spraak/muziek/video)**         |                        ✅                        |           ❌            |     passthrough     |     ❌      |
-| **Ingebouwde MCP-server**                               |             ✅ 110 tools, 33 scopes              |           ❌            |         ❌          |     ❌      |
-| **A2A-protocol**                                        |                   ✅ 6 skills                    |           ❌            |         ❌          |     ❌      |
-| **Geheugen (FTS5 + vector)**                            |                        ✅                        |           ❌            |         ❌          |     ❌      |
-| **Guardrails (PII, injectie, vision)**                  |                        ✅                        |      gedeeltelijk       |         ❌          | ✅ betaald  |
-| **Cloud-agentintegraties**                              |           Codex, Cursor, Devin, Jules            |           ❌            |         ❌          |     ❌      |
-| **Circuit breaker per provider**                        |          ✅ 3 toestanden, lazy recovery          |          basis          |         ❌          |     ✅      |
-| **TLS-fingerprint-stealth (JA3/JA4)**                   |                    ✅ wreq-js                    |           ❌            |         ❌          |     ❌      |
-| **Evaluatieframework**                                  |                   ✅ ingebouwd                   |           ❌            |         ❌          |  ⚠ betaald  |
-| **MITM-proxy (onderschept Cursor/Antigravity)**         |                ✅ cross-platform                 |           ❌            |         ❌          |     ❌      |
-| **CLI met systeemvak (geen Electron)**                  |                        ✅                        |           ❌            |       n.v.t.        |   n.v.t.    |
-| **CLI auto-auth via machine-ID**                        |                        ✅                        |           ❌            |       n.v.t.        |   n.v.t.    |
-| **Dashboard**                                           |                    Next.js 16                    |          basis          |     propriëtair     | propriëtair |
-| **i18n**                                                |                  **67 locales**                  |           ❌            |         ❌          |      ⚠      |
-| **Openbare agent-skills (SKILL.md)**                    |                      ✅ 45                       |           ❌            |         ❌          |     ❌      |
-| **Tunnelondersteuning (Cloudflared, Tailscale, Ngrok)** |                        ✅                        |           ❌            |       n.v.t.        |   n.v.t.    |
-| **Licentie**                                            |                       MIT                        |           MIT           |     propriëtair     | propriëtair |
+| Functie                                                  |                 OmniRoute 3.8                  |       LiteLLM 1.x       |  OpenRouter (SaaS)  |  Portkey   |
+| -------------------------------------------------------- | :--------------------------------------------: | :---------------------: | :-----------------: | :--------: |
+| **Aanbieders**                                           |                    **329**                     |          ~100           |         ~50         |    ~30     |
+| **Aanbieders met gratis toegang**                        |           **50 met gratis toegang**            |           n/a           |      doorgang       |    n/a     |
+| **Zelf-hostbaar**                                        |                       ✅                       |           ✅            |         ❌          | ⚠ betaald  |
+| **OAuth -catalogusvermeldingen**                         |                     **23**                     |      gedeeltelijk       |         ❌          |     ❌     |
+| **Auto-fallback-combo's**                                |               **22 strategieën**               | op prioriteit gebaseerd | op niveau gebaseerd |  gewogen   |
+| **Fusion (parallel panel + -beoordelingssynthese)**      |                       ✅                       |           ❌            |         ❌          |     ❌     |
+| **Tier 1/2/3 fallback (abonnement → goedkoop → gratis)** |                    ✅ + UI                     |        handmatig        |         n/a         | handmatig  |
+| **Token-compressie**                                     | 12-motorige stapel (RTK + Caveman + LLMLingua) |          geen           |        geen         |    geen    |
+| **Multimodale opwekking (speech/music/video)**           |                       ✅                       |           ❌            |      doorgang       |     ❌     |
+| **Ingebouwde MCP server**                                |     ✅ 110 gereedschappen, 33 richtkijkers     |           ❌            |         ❌          |     ❌     |
+| **A2A -protocol**                                        |               ✅ 6 vaardigheden                |           ❌            |         ❌          |     ❌     |
+| **Geheugen (FTS5 + vector)**                             |                       ✅                       |           ❌            |         ❌          |     ❌     |
+| **Vangrails (PII, injectie, visie)**                     |                       ✅                       |      gedeeltelijk       |         ❌          | ✅ betaald |
+| **Integraties van cloudagenten**                         |          Codex, Cursor, Devin, Jules           |           ❌            |         ❌          |     ❌     |
+| **Stroomonderbreker per aanbieder**                      |            ✅ 3-staten, lui herstel            |        eenvoudig        |         ❌          |     ✅     |
+| **TLS vingerafdruk stealth (JA3/JA4)**                   |                   ✅ wreq-js                   |           ❌            |         ❌          |     ❌     |
+| **Eval-framework**                                       |                  ✅ ingebouwd                  |           ❌            |         ❌          | ⚠ betaald  |
+| **MITM proxy (onderschept Cursor/Antigravity)**          |            ✅ platformonafhankelijk            |           ❌            |         ❌          |     ❌     |
+| **CLI met systeemvak (geen Electron)**                   |                       ✅                       |           ❌            |         n/a         |    n/a     |
+| **CLI machine-ID auto-auth**                             |                       ✅                       |           ❌            |         n/a         |    n/a     |
+| **Dashboard**                                            |                   Next.js 16                   |        eenvoudig        |        eigen        |   eigen    |
+| **ik18n**                                                |                **67 locaties**                 |           ❌            |         ❌          |     ⚠      |
+| **Vaardigheden voor overheidsagenten (SKILL.md)**        |                     ✅ 45                      |           ❌            |         ❌          |     ❌     |
+| **Tunnelondersteuning (Cloudflared, Tailscale, Ngrok)**  |                       ✅                       |           ❌            |         n/a         |    n/a     |
+| **Licentie**                                             |                      MIT                       |           MIT           |        eigen        |   eigen    |
 
 ## Wanneer moet u voor OmniRoute kiezen?
 
-- Je host zelf en wilt** maximale providerdekking** (381 aanbieders, 155 free/no-auth -catalogusvermeldingen)
+- Je host zelf en wilt** maximale providerdekking** (477 aanbieders, 50 met gratis toegang)
 - Je hebt een nodig** ingebouwde MCP server** (LLM tools, geheugen, vaardigheden blootgesteld als tools)
 - Je hebt nodig**A2A -protocol** voor agent-tot-agent-workflows
 - Jij wilt** vingerafdruk stealth** (JA3/JA4) om detectie door stroomopwaartse CAPTCHAs te voorkomen
@@ -57,12 +56,12 @@ Objectieve functievergelijking versus populaire open-source AI-routers.
 - Je vindt het prima om per token te betalen, inclusief SaaS-opslag
 - Je hebt **één betaalmethode** nodig voor alle providers
 
-## Wanneer kies je voor Portkey?
+## Wanneer kiest u voor Portkey?
 
-- Je hebt een **commerciële SLA** met uptimegaranties nodig
-- Je geeft de voorkeur aan een **beheerd dashboard** zonder operationele overhead
-- Je hebt kant-en-klare **functies voor bedrijfscompliance** nodig
+- Je hebt een nodig** commerciële SLA** met uptime-garanties
+- Je geeft de voorkeur aan een** beheerd dashboard** zonder operationele overhead
+- Je hebt nodig** naleving van de ondernemingswetgeving** functies uit de doos
 
 ---
 
-_Laatst bijgewerkt: 2026-08-02. Dien correcties in via een PR om deze tabel nauwkeurig te houden._
+_Geef correcties door via PR om deze tabel accuraat te houden._

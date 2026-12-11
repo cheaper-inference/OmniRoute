@@ -1,3 +1,4 @@
+import { mergeUsageEvidence } from "./usageEvidence.ts";
 /**
  * Shared per-line drain for translate-mode flush.
  *
@@ -11,8 +12,13 @@
  * normalizer clears `buffer` when it produces the tail).
  */
 import { parseSSELine } from "./streamHelpers.ts";
+import { markUpstreamDone, type DoneMarkerState } from "./streamTerminalHelpers.ts";
 import { mergeCacheCreationFields } from "./cacheWriteUsage.ts";
-import { extractUsage, sanitizeUsagePayloadForRequest } from "./usageTracking.ts";
+import {
+  extractUsage,
+  sanitizeUsagePayloadForRequest,
+  type RequestUsageBasis,
+} from "./usageTracking.ts";
 import { normalizeArrayContentChunk } from "./arrayContentDelta.ts";
 import { markToolFinish } from "../services/sessionManager.ts";
 
@@ -23,7 +29,8 @@ export type TranslateFlushTailContext = {
   openaiFormat: string;
   openaiResponsesFormat: string;
   body: unknown;
-  state: { usage?: unknown } & JsonRecord;
+  usageBasis?: RequestUsageBasis;
+  state: { usage?: unknown } & DoneMarkerState & JsonRecord;
   sessionId: string | null;
   now: () => number;
   getLastToolCallChunkTime: () => number | null;
@@ -34,6 +41,12 @@ export type TranslateFlushTailContext = {
   isDuplicateSequence: (value: unknown) => boolean;
   shouldDropCommentary: (parsed: JsonRecord) => boolean;
   pushProviderPayload: (payload: unknown) => void;
+  /**
+   * Fold the held delta into the call-log snapshot. The transform loop does this before
+   * translation; a held tail line reaches the translator only here, so without this the
+   * final delta reached the client but not the call log (#21339).
+   */
+  accumulateContent: (parsed: unknown) => void;
   emitFailureAndAbort: (controller: unknown, parsed: unknown) => boolean;
   translateAndEmit: (controller: unknown, parsed: unknown) => void;
 };
@@ -46,7 +59,11 @@ function mergeUsage(state: { usage?: unknown }, extracted: unknown): void {
   }
   const current = state.usage as Record<string, number>;
   const incoming = extracted as Record<string, number>;
-  Object.assign(current, mergeCacheCreationFields(current, extracted));
+  Object.assign(
+    current,
+    { usage_evidence: mergeUsageEvidence(current, extracted) },
+    mergeCacheCreationFields(current, extracted)
+  );
   if (incoming.prompt_tokens > 0) current.prompt_tokens = incoming.prompt_tokens;
   if (incoming.completion_tokens > 0) current.completion_tokens = incoming.completion_tokens;
   if (incoming.total_tokens > 0) current.total_tokens = incoming.total_tokens;
@@ -87,8 +104,9 @@ function drainOneTailLine(
   if (context.emitFailureAndAbort(controller, parsed)) return true;
   if (isSkippedTailLine(parsed, context)) return false;
   context.pushProviderPayload(parsed);
-  sanitizeUsagePayloadForRequest(parsed, context.body, context.targetFormat);
+  sanitizeUsagePayloadForRequest(parsed, context.body, context.targetFormat, context.usageBasis);
   trackTailToolTiming(parsed as JsonRecord, context);
+  context.accumulateContent(parsed);
   mergeUsage(context.state, extractUsage(parsed));
   context.translateAndEmit(controller, parsed);
   return false;
@@ -105,7 +123,7 @@ function isSkippedTailLine(parsed: unknown, context: TranslateFlushTailContext):
   }
   context.noteReasoning(parsed, context.now());
   if (context.shouldDropCommentary(record)) return true;
-  return record.done === true;
+  return record.done === true && markUpstreamDone(record, context.state);
 }
 
 function trackTailToolTiming(record: JsonRecord, context: TranslateFlushTailContext): void {

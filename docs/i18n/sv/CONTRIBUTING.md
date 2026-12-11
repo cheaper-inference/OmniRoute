@@ -8,121 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## Utvecklingskonfiguration
+## Utvecklingsinställningar
 
 ### Förutsättningar
 
 - **Node.js** `>=22.22.2 <23`, eller `>=24.0.0 <27` (rekommenderas: 24 LTS)
-- **npm** 10+
+- **npm** 10 +
 
-> **Windows med Node 24:** använd den aktuella 24 LTS-korrigeringsversionen (minst 24.20.0).
-> Äldre versioner kan avslutas efter lyckade tester när `--test-force-exit` stänger
-> processen. Node:s [Windows libuv-korrigering](https://github.com/nodejs/node/pull/61999) åtgärdar
-> denna krasch i runtime; behåll testkontrollerna och kontrollerna av körarens avslut aktiverade.
-
-> **Användare av npm v11+ (Node 24+):** Efter `npm install` ska du verifiera att inbyggda moduler har installerats:
-> `node -e "require('better-sqlite3')"`. Om kommandot misslyckas med `MODULE_NOT_FOUND`,
-> kör `npm approve-scripts better-sqlite3 && npm install`. Se
-> [Felsökning](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows med nod 24:** använd den nuvarande 24 LTS patchversionen (minst 24.20.0). Tidigare utgåvor kan avbrytas efter framgångsrika tester när `--test-force-exit` stänger processen. Nodes [Windows libuv fix](https://github.com/nodejs/node/pull/61999) adresserar denna runtime krasch; håll testpåståenden och löparavgångskontroller aktiverade.
 
 - **Git**
 
 ### Klona och installera
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Använd en kassa med ett eget beroendeträd för installation. För att matcha CI npm-version, använd stiftet i [config/ci/toolchain.json](config/ci/toolchain.json).
+
+`setup:dev` förbereder den låsta körbara Bun -filen, verifierar de installerade inbyggda körtiderna, synkroniserar `.env` och installerar Husky-hooks. Förbered OpenCode filen innan du kör integrationssviten lokalt.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Miljövariabler
 
-```bash
-# Skapa din .env från mallen
-cp .env.example .env
+Kör `npm run env:sync` för att skapa `.env` från mallen eller lägg till saknade poster. Det genererar maskinens ID salt för en ny miljö och bevarar befintliga värden. Servern tillhandahåller JWT och API nyckelhemligheterna vid första start.
 
-# Generera obligatoriska hemligheter
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Nyckelvariabler för utveckling:
 
-Viktiga variabler för utveckling:
-
-| Variabel               | Standardvärde för utveckling | Beskrivning                      |
-| ---------------------- | ---------------------------- | -------------------------------- |
-| `PORT`                 | `20128`                      | Serverport                       |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`     | Bas-URL för frontend             |
-| `JWT_SECRET`           | (generera ovan)              | Hemlighet för JWT-signering      |
-| `INITIAL_PASSWORD`     | `CHANGEME`                   | Lösenord för första inloggningen |
-| `APP_LOG_LEVEL`        | `info`                       | Detaljnivå för loggning          |
+| Variabel               | Utveckling Standard      | Beskrivning                  |
+| ---------------------- | ------------------------ | ---------------------------- |
+| `PORT`                 | `20128`                  | Serverport                   |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL för frontend        |
+| `JWT_SECRET`           | (genereras vid start)    | JWT undertecknande hemlighet |
+| `INITIAL_PASSWORD`     | `CHANGEME`               | Första inloggningslösenordet |
+| `APP_LOG_LEVEL`        | `info`                   | Logga mångfaldsnivå          |
 
 ### Inställningar för instrumentpanelen
 
-Instrumentpanelen innehåller UI-reglage för funktioner som även kan konfigureras via miljövariabler:
+Instrumentpanelen tillhandahåller UI -växlar för funktioner som också kan konfigureras via miljövariabler:
 
-| Inställningens plats | Reglage            | Beskrivning                                    |
-| -------------------- | ------------------ | ---------------------------------------------- |
-| Settings → Advanced  | Debug Mode         | Aktivera felsökningsloggar för begäranden (UI) |
-| Settings → General   | Sidebar Visibility | Visa/dölj avsnitt i sidofältet                 |
+| Ställa in plats          | Växla                 | Beskrivning                                       |
+| ------------------------ | --------------------- | ------------------------------------------------- |
+| Inställningar → Advanced | Felsökningsläge       | Aktivera loggar för felsökningsförfrågningar (UI) |
+| Inställningar → Allmänt  | Sidofältets synlighet | Show/hide sidofältssektioner                      |
 
-Dessa inställningar lagras i databasen och finns kvar efter omstarter. När de har angetts åsidosätter de standardvärdena för miljövariablerna.
+Dessa inställningar lagras i databasen och kvarstår vid omstarter, och åsidosätter standardinställningarna för env var när de ställs in.
 
 ### Kör lokalt
 
 ```bash
-# Utvecklingsläge (automatisk omladdning)
+# Development mode (hot reload)
 npm run dev
 
-# Produktionsbygge
+# Production build
 npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Snabb backend-/API-kompilering för bidragsgivares ändringar
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Releasebygge (ren ombyggnad + HEAD-sentinell — krävs för driftsättning)
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
 npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Vanlig portkonfiguration
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Bidragsgivarbygget utför validering som endast omfattar kompilering: det sammanställer inte
-den fristående distributionen och bygger inte valfria inbyggda paketeringstillgångar. Använd
-det vanliga produktionsbygget när du behöver validera det leveransklara paketet.
+Contributor build utför enbart kompileringsvalidering: den sätter inte ihop den fristående distributionen eller bygger valfria inbyggda förpackningstillgångar. Använd den vanliga produktionsversionen när du behöver validera det leveransbara paketet.
 
-### Layout för byggutdata
+### Bygg utdatalayout
 
-| Katalog   | Innehåll                                                                   | Versionshanterad |
-| --------- | -------------------------------------------------------------------------- | ---------------- |
-| `src/`    | Programmets källkod (TypeScript / TSX)                                     | Ja               |
-| `.build/` | Mellanresultat — `next build`-utdata (gitignored, `distDir = .build/next`) | Nej              |
-| `dist/`   | Leveransklart paket — sammanställt av `assembleStandalone` (gitignored)    | Nej              |
+| Katalog   | Innehåll                                                                     | Spåras |
+| --------- | ---------------------------------------------------------------------------- | ------ |
+| `src/`    | Applikationskälla (TypeScript / TSX)                                         | Ja     |
+| `.build/` | Mellanprodukter — `next build` -utgång (gitignored, `distDir = .build/next`) | Inga   |
+| `dist/`   | Leveransbart paket — monterat av `assembleStandalone` (gitignored)           | Inga   |
 
-Byggprocessen består av ett enda steg:
+Byggpipelinen är ett enda pass:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js-utdata)
-  └─ assembleStandalone()                 (kopierar standalone + static + public + native assets)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` rensar dessutom båda katalogerna först och skriver
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) som en integritetssentinell för driftsättning.
+`npm run build:release` rensar dessutom båda katalogerna först och skriver `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) som en deploy integrity sentinel.
 
-`npm run build:contributor` använder backendens enda byggprofil. Den ersätter tillfälligt
-filer för instrumentpanelens UI med stubbar under bygget, behåller API-routarnas hanterare
-och återställer originalfilerna efter bygget. Använd `npm run build` för ändringar som påverkar
-instrumentpanelens UI eller för fullständig releasevalidering; bidragsgivarprofilen ersätter inte releasebygget.
+`npm run build:contributor` använder byggprofilen endast för backend. Den stoppar tillfälligt instrumentbrädans UI -filer medan den bygger, behåller API rutthanterare och återställer de ursprungliga filerna efter bygget. Använd `npm run build` för ändringar som påverkar instrumentpanelen UI eller för fullständig versionsvalidering; bidragsgivarens profil är inte en ersättning för versionen.
 
-> **Obs! om VPS-driftsättning:** den fjärranslutna bildkatalogen `/usr/lib/node_modules/omniroute/app/`
-> är oförändrad. Driftsättningsfärdigheterna rsync:ar innehållet i `dist/` till den.
-> Endast byggutdatasökvägen i projektet flyttades (`app/` → `dist/`).
+> **VPS deploy note:** fjärrbildkatalogen `/usr/lib/node_modules/omniroute/app/` är oförändrad. Deploy skills rsync innehållet i `dist/` in i det. Endast in-repo-byggets utdatabana flyttades (`app/` → `dist/`).
 
-Standard-URL:er:
+Standard URLs:
 
-- **Instrumentpanel**: `http://localhost:20128/dashboard`
+- **Instrumentbräda** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -172,89 +159,85 @@ Omfattningar (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, 
 
 ---
 
-## Köra tester
+## Löpande tester
 
 ```bash
-# Alla tester (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# En enskild testfil (Node.js inbyggda testkörare — de flesta tester använder denna)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Endast de enhetstester som påverkas av din ändring (samma TIA-väljare som CI-grinden, #8084)
-npm run test:scoped            # ändringar i den senaste committen (eller arbetsträdet)
-npm run test:scoped:staged     # endast ändringar i stagingområdet — passar bra med en pre-commit-körning
-npm run test:scoped:full       # bygg först om kartan över importgrafen (efter att filer lagts till/flyttats)
-# Avslutningskod 1 + "kör hela testsviten" innebär att en central fil (tsconfig, package.json, …) eller en
-# omappad källfil har ändrats — väljaren stänger säkert och hoppar aldrig över något i tysthet.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (MCP-server, autoCombo, cache)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E-tester (kräver Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E för protokollklienter (MCP-transporter, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Kompatibilitetstester för ekosystemet
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Täckningsgrind: 60 % satser/rader/funktioner/grenar
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Kontroll av lintning + formatering
+# Lint + format check
 npm run lint
 npm run check
 
-# Grindstyrt kombinerat smoke-test mot verkliga uppströmstjänster (kräver VPS-åtkomst + riktiga leverantörskrediter)
-# Anropar VERKLIGA leverantörer — kostar lite. Körs ALDRIG i CI. Hoppas över på ett kontrollerat sätt utan grinden.
-# Kräver: åtkomst via ssh root@192.168.0.15 (hämtar en skrivskyddad DB-ögonblicksbild från VPS:en).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Live-smoke-test för fas 3 på VPS — vanliga Node ESM-skript som anropar live-servern på .15 direkt.
-# Kräver: åtkomst via ssh root@192.168.0.15 (kombinationer skapas/tas bort via SSH sqlite).
-# Anropar VERKLIGA leverantörer (liten kostnad). Skapar/tar endast bort kombinationer av typen __live_test__*. Körs ALDRIG i CI.
-# REQUIRE_API_KEY=false på .15, så ingen API-nyckel behövs, men COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY respekteras om de har angetts.
-npm run test:combo:live:vps              # 7 HTTP-scenarier (priority/round-robin/weighted/cost/fusion/auto + hälsa)
-npm run test:combo:live:vps:failover     # lägger till ett verkligt redundansväxlingsscenario mellan leverantörer (totalt 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
 Anmärkningar om täckning:
 
-- `npm run test:coverage` mäter källtäckning för den huvudsakliga enhetstestsviten, exkluderar `tests/**` och inkluderar `open-sse/**`
-- Pull requests måste hålla täckningsgrinden på **60 %+** för satser/rader/funktioner/grenar
-- Om en PR ändrar produktionskod i `src/`, `open-sse/`, `electron/` eller `bin/` måste automatiserade tester läggas till eller uppdateras i samma PR
-- `npm run coverage:report` skriver ut en detaljerad rapport fil för fil från den senaste täckningskörningen
-- `npm run test:coverage:legacy` bevarar det äldre mätvärdet för historisk jämförelse
-- Se `docs/ops/COVERAGE_PLAN.md` för den stegvisa färdplanen för förbättrad täckning
+- `npm run test:coverage` rensar `coverage/` innan du kör `c8`. Den mäter källtäckning för huvudenhetens testsvit, exkluderar `tests/**` och inkluderar `open-sse/**`.
+- Pull-förfrågningar måste hålla täckningsgrinden vid** 60 %+** statements/lines/functions/branches
+- Om en PR ändrar produktionskod i `src/`, `open-sse/`, `electron/` eller `bin/`, måste den lägga till eller uppdatera automatiserade tester i samma PR
+- `npm run coverage:report` skriver ut den detaljerade fil-för-fil-rapporten från den senaste täckningskörningen
+- `npm run test:coverage:legacy` bevarar det äldre måttet för historisk jämförelse
+- Se `docs/ops/COVERAGE_PLAN.md` för färdplanen för stegvis förbättring av täckningen
 
-### Krav för pull requests
+### Pull Request Requirements
 
-Innan du öppnar en PR ska du använda
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) för att köra den fokuserade loopen för
-det du ändrade. Den fullständiga enhetstestsviten (4 CI-shards), Vitest, täckningsgrinden på **60 %+** och
-produktionsbygget är CI:s ansvar — att köra dem lokalt ger ingen ytterligare information utöver vad PR-
-kontrollerna redan ger, och på mindre datorer kan det överbelasta värden (#8084):
+Innan du öppnar en PR, använd [bidragets gyllene väg](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) för att köra den fokuserade loopen för det du ändrade. Den fullständiga enhetssviten (4 CI skärvor), Vitest, den** 60 %+** täckningsgrind och produktionsbygget är CI ansvar — att köra dem lokalt lägger till ingen signal som PR -kontrollerna inte redan ger dig, och på mindre maskiner kan den mätta värden (#8084):
 
 - Kör testfilerna som täcker din ändring: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Kör `npm run lint`
-- Lägg till eller uppdatera automatiserade tester i samma PR när produktionskod ändras
-- I `node:test`-filer ska varje `await` på toppnivå (exempelvis `await import(...)`) placeras före den första `test()` / `describe()`: med `--test-force-exit` kan tester som registreras efter det i tysthet aldrig köras (#18045; upprätthålls av `npm run check:test-tla-order`)
-- Inkludera de ändrade eller tillagda testfilerna i PR-beskrivningen när produktionskoden har ändrats
-- Kontrollera SonarQube-resultatet för PR:en när projektets hemligheter är konfigurerade i CI
+- Inkludera eller uppdatera automatiserade tester i samma PR närhelst produktionskoden ändras
+- I `node:test` filer, lägg varje toppnivå `await` (som `await import(...)`) före den första `test()` / `describe()`: under `--test-force-exit`, tester som registrerats efter det kan tyst aldrig köras (#18045; framtvingas av `npm run check:test-tla-order`)
+- Inkludera de ändrade eller tillagda testfilerna i PR -beskrivningen när produktionskoden ändrades
+- Kontrollera SonarQube resultatet på PR när projekthemligheterna är konfigurerade i CI
 
-Aktuell teststatus: **122 enhetstestfiler** som täcker:
+Aktuell teststatus:** 122 enhetstestfiler** beläggning:
 
-- Leverantörsöversättare och formatkonvertering
-- Hastighetsbegränsning, kretsbrytare och motståndskraft
-- Semantisk cache, idempotens och förloppsspårning
-- Databasåtgärder och schema (21 DB-moduler)
-- OAuth-flöden och autentisering
-- Validering av API-slutpunkter (Zod v4)
-- MCP-serververktyg och tillämpning av omfång
-- Systemen Memory och Skills
+- Leverantör översättare och formatkonvertering
+- Hastighetsbegränsning, strömbrytare och motståndskraft
+- Semantisk cache, idempotens, framstegsspårning
+- Databasoperationer och schema (21 DB moduler)
+- OAuth flöden och autentisering
+- API slutpunktsvalidering (Zod v4)
+- MCP -serververktyg och tillämpning av omfattning
+- Minne och färdighetssystem
 
 ---
 
@@ -294,72 +277,72 @@ Se `open-sse/utils/stream.ts` och `open-sse/utils/streamHandler.ts` för tilläm
 
 ---
 
-## Projektstruktur
+## Projektets struktur
 
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # Kontrollpanelsidor (23 sektioner)
-│   ├── api/                # API-rutter (51 kataloger)
-│   └── login/              # Autentiseringssidor (.tsx)
-├── domain/                 # Policymotor (policyEngine, comboResolver, costRules osv.)
-├── lib/                    # Central affärslogik (.ts)
-│   ├── a2a/                # Server för Agent-to-Agent v0.3-protokollet
-│   ├── acp/                # Register för Agent Communication Protocol
-│   ├── compliance/         # Policymotor för regelefterlevnad
-│   ├── db/                 # SQLite-domänmoduler + 130 migreringar
-│   ├── memory/             # Beständigt konversationsminne
-│   ├── oauth/              # OAuth-leverantörer, tjänster och verktyg
-│   ├── skills/             # Utbyggbart färdighetsramverk
-│   ├── usage/              # Användningsspårning och kostnadsberäkning
-│   └── localDb.ts          # Endast lager för återexport — lägg aldrig till logik här
-├── middleware/              # Middleware för begäranden (promptInjectionGuard)
-├── mitm/                   # MITM-proxy (certifikat, DNS, målroutning)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # React-komponenter (.tsx)
-│   ├── constants/          # Leverantörsdefinitioner (329), MCP-omfattningar, 20 routningsstrategier
-│   ├── utils/              # Kretsbrytare, sanerare, autentiseringshjälpare
-│   └── validation/         # Zod v4-scheman
-└── sse/                    # SSE-proxypipeline
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # @omniroute/open-sse-arbetsyta
-├── executors/              # 150 exekveringsmoduler (exekveringsklasser + leverantörsspecifika hjälpare)
-├── handlers/               # 11 begärandehanterare (chatt, svar, inbäddningar, bilder osv.)
-├── mcp-server/             # MCP-server (110 unika verktyg, 3 transporter, 33 omfattningar)
-├── services/               # 178 tjänster på toppnivå (combo, autoCombo, rateLimitManager osv.)
-├── translator/             # Formatöversättare (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Transformerare för Responses API
-└── utils/                  # 22 verktygsmoduler (strömning, TLS, proxy, loggning)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Electron-skrivbordsapp (plattformsoberoende)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js-testkörare (1 574 testfiler)
-├── integration/            # Integrationstester
-├── e2e/                    # Playwright-tester
-├── security/               # Säkerhetstester
-├── translator/             # Översättarspecifika tester
-└── load/                   # Belastningstester
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Arkitekturbeslutsdokument
-├── architecture/            # Systemarkitektur och motståndskraft
-├── comparison/              # OmniRoute jämfört med alternativ
-├── compression/             # Komprimeringsguider och regler
-├── dev/                     # Utvecklingsguider
-├── diagrams/                # Arkitekturdiagram
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
 ├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
-├── guides/                  # Användarguide, Docker, konfiguration, felsökning
-├── i18n/                    # Internationaliserade README-översättningar
-├── marketing/               # Marknadsföringsmaterial
-├── ops/                     # Driftsättning, proxy, täckning, utgåvor
-├── providers/               # Leverantörsspecifik dokumentation
-├── reference/               # API-referens, miljövariabler, CLI-verktyg, kostnadsfria nivåer
-├── releases/                # Versionsinformation
-├── routing/                 # Automatisk kombinationsmotor, återuppspelning av resonemang
-├── screenshots/             # Skärmbilder av kontrollpanelen
-├── security/                # Skyddsräcken, regelefterlevnad, smygläge, token
-└── specs/                   # Designspecifikationer
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -400,22 +383,48 @@ Skriv enhetstester i `tests/unit/` som minst omfattar:
 
 ---
 
-## Checklista för pull request
+## Fixa en gratis plan på 10 minuter
 
-- [ ] Testerna godkänns (`npm test`)
-- [ ] Lintningen godkänns (`npm run lint`)
+1. Öppna leverantörens officiella sida. Kopiera meningen eller JSON -fältet som visar ändringen.
+2. Hitta raden i `open-sse/config/freeModelCatalog.data.ts`. Uppdatera `monthlyTokens`, `freeType` eller IDs efter behov. Uppdatera `// evidence:` -kommentaren med URL, datum och citat. Ställ in `FREE_CATALOG_CURATED_AT` till det datum då du kontrollerade källan.
+3. För en rad som fortfarande ger fri åtkomst, kör hjälparen med den uppdaterade leverantören och modellen IDs och den officiella källan URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Lägg till JSON till `evidence` matrisen i `config/quality/free-catalog-evidence.json`, ersätt valfri post för den raden. Fyll varje `TODO` med källutdraget om så begärs, en sammanfattning, begränsningarna och ditt namn eller GitHub handtag. Ta bort radens gamla nyckel från `debt` om den finns. Ta bort inaktuella poster för modellen IDs som har tagits bort, bytt namn eller markerats med `discontinued`.
+
+4. I samma PR uppdaterar du leverantörens sond i `scripts/quality/catalog-drift/manifest.json`. Uppdatera den förväntade frasen eller JSON -påståendet, `excerpt.sha256_16` och `backs` som tillämpligt. Lägg till en sond om leverantören inte har någon. Använd en offentlig GET till en sida eller API på leverantörens egen domän. Om dagens källa motsäger katalogen och korrigeringen måste vänta, ändra inte `backs` för att dölja den. Säg det i numret och i PR -beskrivningen. Om sonden fortfarande upptäcker samma förändring efter att ett problem avslutats som slutfört, kommenterar detektorn att sonden fortfarande ser den gamla baslinjen.
+5. Kör båda kontrollerna.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Öppna PR och lägg till `Closes #<issue>` till dess beskrivning.
+
+[Rapportera en ändring av en kostnadsfri plan](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). När problemskrivning är aktiverat öppnar den dagliga detektorn `catalog-drift` problem som vem som helst kan plocka upp.
+
+---
+
+## Dra checklista för begäran
+
+- [ ] Tester godkända (`npm test`)
+- [ ] Linting pass (`npm run lint`)
 - [ ] Bygget lyckas (`npm run build`)
-- [ ] TypeScript-typer har lagts till för nya publika funktioner och gränssnitt
+- [ ] TypeScript typer har lagts till för nya offentliga funktioner och gränssnitt
 - [ ] Inga hårdkodade hemligheter eller reservvärden
-- [ ] Publika autentiseringsuppgifter för uppströmskällor bäddas in via `resolvePublicCred()` (se [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md)), aldrig som literaler
-- [ ] Felsvar hanteras via `buildErrorBody()` / `sanitizeErrorMessage()` — inga råa stackspårningar i svarskroppar (se [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
-- [ ] Skalkommandon (`exec` / `spawn`) skickar körtidsvärden via `env`, inte via stränginterpolering
-- [ ] Alla indata valideras med Zod-scheman
-- [ ] Ett **fragment** för ändringsloggen har lagts till under `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` för användarsynliga ändringar (se [`changelog.d/README.md`](./changelog.d/README.md)) — redigera **inte** `CHANGELOG.md` direkt; fragmenten sammanställs vid lansering och orsakar aldrig konflikter mellan pull requests
-- [ ] Dokumentationen har uppdaterats (om tillämpligt)
-- [ ] Inga nya CodeQL-/Secret-Scanning-varningar har skapats, eller så har var och en avfärdats med en teknisk motivering som hänvisar till relevant dokument under `docs/security/`
-- [ ] Rutter som startar underordnade processer (`/api/mcp/`, `/api/cli-tools/runtime/`) har klassificerats som `isLocalOnlyPath()` i `src/server/authz/routeGuard.ts` — se [Hård regel nr 15](docs/security/ROUTE_GUARD_TIERS.md)
-- [ ] Inga `Co-authored-by`-trailrar för AI/botar i commit-meddelanden (Hård regel nr 16) — mänskliga medarbetare vars arbete återanvänds krediteras med vanliga `Co-authored-by: Name <email>`-trailrar
+- [ ] Offentliga uppströmsuppgifter inbäddade via `resolvePublicCred()` (se [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md) ), aldrig som bokstavliga
+- [ ] Felsvar leder genom `buildErrorBody()` / `sanitizeErrorMessage()` — inga råa stackspår i svarskroppar (se [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
+- [ ] Skalkommandon (`exec` / `spawn`) skickar körtidsvärden via `env`, inte via stränginterpolation
+- [ ] Alla ingångar validerade med Zod scheman
+- [ ] Ändringslogg** fragment** läggs till under `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` för användarvända ändringar (se [`changelog.d/README.md`](./changelog.d/README.md) ) — do** inte** redigera `CHANGELOG.md` direkt; fragment aggregeras vid releasetidpunkten och kommer aldrig i konflikt mellan PRs
+- [ ] Dokumentationen uppdaterad (om tillämpligt)
+- [ ] Inga nya CodeQL / Secret-Scanning-varningar öppnade, eller var och en avvisades med teknisk motivering som hänvisar till relevant `docs/security/` dokument
+- [ ] Rutter som skapar underordnade processer (`/api/mcp/`, `/api/cli-tools/runtime/`) klassificerade som `isLocalOnlyPath()` i `src/server/authz/routeGuard.ts` — se [hård regel #15](docs/security/ROUTE_GUARD_TIERS.md)
+- [ ] Inga AI/bot `Co-authored-by` trailers i commit-meddelanden (Hard Rule #16) — mänskliga kollaboratörer vars arbete återanvänds krediteras med standard `Co-authored-by: Name <email>` -trailers
 
 ---
 
@@ -430,8 +439,8 @@ Använd sedan färdigheterna `/deploy-vps-*-cc`, som synkroniserar `dist/` med f
 
 ## Få hjälp
 
-- **Arkitektur**: Se [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **API-referens**: Se [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Säkerhetsdokumentation**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Driftdokumentation**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Problemrapporter**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Arkitektur** : Se [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API referens** : Se [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Säkerhetsdokument** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Ops docs** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **frågor** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

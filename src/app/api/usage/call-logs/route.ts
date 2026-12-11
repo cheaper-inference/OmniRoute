@@ -1,10 +1,14 @@
+import { liveUsageEvidence } from "@/lib/usage/storedUsageEvidence";
 import { isHttpLogError } from "@/shared/utils/upstreamHttp";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 export const dynamic = "force-dynamic";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getCallLogs } from "@/lib/usageDb";
+import { getCallLogTotals, type CallLogFilter } from "@/lib/usage/callLogQuery";
 import { getCompletedDetails, getPendingById } from "@/lib/usage/usageHistory";
 import { getProviderConnections } from "@/lib/db/providers";
+import { createErrorResponse } from "@/lib/api/errorResponse";
 import { getProviderNodes } from "@/models";
 import { matchesSearch } from "@/shared/utils/turkishText";
 
@@ -14,6 +18,7 @@ type CallLogListRowsInput = {
   providerDisplayNames?: Map<string, string>;
   pendingDetails: Iterable<any>;
   completedDetails: Iterable<any>;
+  matchesLiveRow?: (row: Record<string, unknown>) => boolean;
   now?: number;
 };
 
@@ -41,12 +46,13 @@ function rowPriority(row: any): number {
  * That idempotence is the contract, and it is only worth as much as the two
  * predicates agree: a row the SQL WHERE accepted must survive this function, so
  * every clause here has to be at least as wide as its counterpart in
- * `buildCallLogFilterSql()` (src/lib/usage/callLogs.ts). Where it was narrower,
+ * `buildCallLogFilterSql()` (src/lib/usage/callLogQuery.ts). Where it was narrower,
  * the query returned the right rows and this pass deleted them again with nothing
  * logged -- see the apiKey and combo clauses below.
  */
 export function rowMatchesFilter(row: any, filter: Record<string, any>): boolean {
   if (!filter) return true;
+  if (filter.connectionId && row?.connectionId !== filter.connectionId) return false;
 
   if (filter.status === "error") {
     if (!isHttpLogError(row)) return false;
@@ -120,6 +126,7 @@ export function buildCallLogListRows({
   providerDisplayNames = new Map<string, string>(),
   pendingDetails,
   completedDetails,
+  matchesLiveRow = () => true,
   now = Date.now(),
 }: CallLogListRowsInput): any[] {
   const connectionNames = new Map(
@@ -142,8 +149,7 @@ export function buildCallLogListRows({
 
   for (const detail of pendingDetails) {
     const persisted = persistedById.get(detail.persistedLogId);
-    if (persisted) activePersistedIds.add(persisted.id);
-    activeEntries.push({
+    const entry = {
       id: detail.id,
       timestamp: new Date(detail.startedAt).toISOString(),
       method: "",
@@ -157,6 +163,7 @@ export function buildCallLogListRows({
       connectionId: detail.connectionId,
       duration: Math.max(0, now - detail.startedAt),
       tokens: detail.tokens || { in: 0, out: 0 },
+      ...liveUsageEvidence(detail.tokens),
       // In-memory details carry no added wait yet — null like "no wait".
       addedWaitMs: null,
       addedWaitCause: null,
@@ -186,7 +193,9 @@ export function buildCallLogListRows({
               typeof detail.sweptAt === "number" ? new Date(detail.sweptAt).toISOString() : null,
           }
         : {}),
-    });
+    };
+    if (persisted) activePersistedIds.add(persisted.id);
+    if (persisted || matchesLiveRow(entry)) activeEntries.push(entry);
   }
 
   const pendingIds = new Set(activeEntries.map((entry) => entry.id));
@@ -204,7 +213,7 @@ export function buildCallLogListRows({
       typeof detail.durationMs === "number" && Number.isFinite(detail.durationMs)
         ? detail.durationMs
         : Math.max(0, (completedAt ?? now) - detail.startedAt);
-    completedEntries.push({
+    const entry = {
       id: detail.id,
       timestamp: new Date(detail.startedAt).toISOString(),
       method: "",
@@ -218,6 +227,7 @@ export function buildCallLogListRows({
       connectionId: detail.connectionId,
       duration,
       tokens: detail.tokens || { in: 0, out: 0 },
+      ...liveUsageEvidence(detail.tokens),
       // In-memory details carry no added wait yet — null like "no wait".
       addedWaitMs: null,
       addedWaitCause: null,
@@ -233,7 +243,8 @@ export function buildCallLogListRows({
       completed: true,
       completedAt: completedAt ? new Date(completedAt).toISOString() : null,
       detailState: "in-memory",
-    });
+    };
+    if (matchesLiveRow(entry)) completedEntries.push(entry);
   }
 
   return [
@@ -250,6 +261,35 @@ export function buildCallLogListRows({
   });
 }
 
+const pageValue = z.string().transform((value) => Number.parseInt(value, 10));
+const callLogQuerySchema = z.object({
+  status: z.string().optional(),
+  model: z.string().optional(),
+  provider: z.string().optional(),
+  account: z.string().optional(),
+  connectionId: z.string().optional(),
+  apiKey: z.string().optional(),
+  combo: z.string().optional(),
+  search: z.string().optional(),
+  correlationId: z.string().optional(),
+  limit: pageValue.optional(),
+  offset: pageValue.optional(),
+  excludeTests: z
+    .string()
+    .optional()
+    .transform((value) => value === "1"),
+  includeTotals: z.enum(["1"]).optional(),
+});
+
+function loadTotals(filter: CallLogFilter) {
+  try {
+    return getCallLogTotals(filter);
+  } catch (error) {
+    console.error("[API ERROR] /api/usage/call-logs totals failed:", error);
+    return null;
+  }
+}
+
 export async function GET(request: Request) {
   try {
     const authError = await requireManagementAuth(request);
@@ -257,28 +297,21 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
 
-    const filter: Record<string, any> = {};
-    if (searchParams.get("status")) filter.status = searchParams.get("status");
-    if (searchParams.get("model")) filter.model = searchParams.get("model");
-    if (searchParams.get("provider")) filter.provider = searchParams.get("provider");
-    if (searchParams.get("account")) filter.account = searchParams.get("account");
-    if (searchParams.get("apiKey")) filter.apiKey = searchParams.get("apiKey");
-    if (searchParams.get("combo")) filter.combo = searchParams.get("combo");
-    if (searchParams.get("search")) filter.search = searchParams.get("search");
-    if (searchParams.get("correlationId")) filter.correlationId = searchParams.get("correlationId");
-    if (searchParams.get("limit")) filter.limit = parseInt(searchParams.get("limit"));
-    if (searchParams.get("offset")) filter.offset = parseInt(searchParams.get("offset"));
-    // Home Recent Requests feed sets excludeTests=1 so connection-test probe rows
-    // are dropped at the SQL layer (before LIMIT), not client-side after slicing.
-    if (searchParams.get("excludeTests") === "1") filter.excludeTests = true;
+    const parsed = callLogQuerySchema.safeParse(Object.fromEntries([...searchParams].reverse()));
+    if (!parsed.success) {
+      return createErrorResponse({ status: 400, message: "Invalid call log filters" });
+    }
+    const { includeTotals, ...filter } = parsed.data;
 
     // This endpoint is polled every 2-10s by the logs dashboard. A full
     // `getProviderConnections()` read wraps every row in a lazy-decrypt proxy
     // over all columns; the rows are only used for connectionId → display
     // name mapping, so request just those columns (projected reads skip the
     // raw-row cache by design — see providers.ts getProviderConnections).
+    const logsPromise = getCallLogs(filter);
+    const totals = includeTotals ? loadTotals(filter) : null;
     const [logs, connections, providerNodes] = await Promise.all([
-      getCallLogs(filter),
+      logsPromise,
       getProviderConnections({}, undefined, undefined, ["id", "name", "display_name", "email"]),
       getProviderNodes(),
     ]);
@@ -296,13 +329,16 @@ export async function GET(request: Request) {
     );
 
     const rows = buildCallLogListRows({
-      logs: logs.filter((row) => rowMatchesFilter(row, filter)),
+      // The aggregated view uses the same SQLite predicate for persisted rows and totals.
+      logs: includeTotals ? logs : logs.filter((row) => rowMatchesFilter(row, filter)),
       connections,
       providerDisplayNames,
       pendingDetails: getPendingById().values(),
       completedDetails: getCompletedDetails().values(),
+      matchesLiveRow: includeTotals ? (row) => rowMatchesFilter(row, filter) : undefined,
     });
 
+    if (includeTotals) return NextResponse.json({ rows, totals });
     const filtered = rows.filter((r: any) => rowMatchesFilter(r, filter));
     return NextResponse.json(filtered);
   } catch (error) {

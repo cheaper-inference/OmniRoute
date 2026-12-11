@@ -4,11 +4,9 @@
 
 ---
 
-> **Sumber kebenaran:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Kemas kini terakhir:** 2026-09-02 — v3.8.51
-> **Khalayak:** Jurutera yang menyelenggara integrasi penyamaran khusus penyedia.
+> **Sumber kebenaran:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Khalayak:** Jurutera yang mengekalkan penyepaduan siluman khusus pembekal.
 
-OmniRoute berintegrasi dengan penyedia yang bahagian pinggirannya secara aktif mengecap jari klien tidak rasmi (TLS JA3/JA4, susunan pengepala, bentuk badan JSON, token integriti). Halaman ini mendokumentasikan permukaan penyamaran yang disediakan oleh OmniRoute dan lokasi pelaksanaannya.
+OmniRoute berintegrasi dengan pembekal yang tepinya aktif cap jari pelanggan bukan rasmi (TLS JA3/JA4, pesanan pengepala, bentuk badan JSON, token integriti). Halaman ini mendokumenkan permukaan siluman OmniRoute dedahkan dan tempat ia dilaksanakan.
 
 ## Notis Undang-undang dan Etika
 
@@ -74,9 +72,9 @@ sebelum mendakwa kesetaraan dengan pelayar huluan.
 
 ---
 
-## Himpunan Mod Senyap Claude Code
+## Claude Code Stealth Bundle
 
-Apabila `cliCompatMode` dihidupkan, OmniRoute membentuk semula permintaan Claude keluar supaya tidak dapat dibezakan daripada trafik `claude-cli`. Tiga modul bekerjasama:
+Apabila `cliCompatMode` dihidupkan, OmniRoute membentuk semula permintaan Claude keluar supaya ia tidak dapat dibezakan daripada trafik `claude-cli`. Tiga modul bekerjasama:
 
 ### `claudeCodeFingerprint.ts`
 
@@ -86,91 +84,116 @@ Mengira cap jari `cc_version` 3 aksara yang dibenamkan dalam pengepala pengebila
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (dikod keras; sepadan dengan klien rasmi)
-- Input: aksara pada indeks 4, 7, 20 daripada teks mesej pengguna pertama + rentetan versi
-- Output: awalan heks 3 aksara
+- `FINGERPRINT_SALT = "59cf53e54c78"` (berkod keras; sepadan dengan pelanggan rasmi)
+- Input: aksara pada indeks 4, 7, 20 daripada teks mesej pengguna pertama rentetan versi +
+- Output: awalan hex 3-char
 
-### `claudeCodeCCH.ts` (Cincangan Kandungan Klien)
+### `claudeCodeCCH.ts` (Cincang Kandungan Pelanggan)
 
-Semakan integriti pada pelayan yang dikira oleh Claude Code CLI rasmi melalui Bun/Zig. OmniRoute melaksanakannya semula dengan `xxhash-wasm`:
+Integriti sebelah pelayan semak Kod Claude rasmi CLI dikira melalui Bun/Zig. OmniRoute reimplements dengan `xxhash-wasm`:
 
-1. Sirikan isi dengan ruang letak `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Heks huruf kecil 5 aksara dengan pendahuluan sifar
-4. Gantikan `cch=00000;` dengan token yang dikira
+1. Sirikan badan dengan pemegang tempat `cch=00000;`
+2. Bina paparan cincang dengan dua penggantian teks biasa, dalam susunan ini (`hashView()`):
+   - setiap padanan `/"model":"[^"]*"/g` menjadi `"model":""` — perlawanan berhenti pada `"` pertama, jadi nilai dengan petikan yang dilepaskan (`"model":"a\"b"`) dikosongkan hanya sehingga petikan itu, seperti yang dilakukan oleh pelanggan
+   - setiap padanan `/"max_tokens":\d+,|,?"max_tokens":\d+/g` dikeluarkan — hanya nilai angka, pada sebarang kedalaman
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Hex huruf kecil 5 aksara berlapik sifar
+5. Gantikan `cch=00000;` dengan token yang dikira
 
 Pemalar:
 
-- Benih: `0x6e52736ac806831e`
+- Benih: `0x4d659218e32a3268` (memadankan tangkapan gelung balik Kod Claude 2.1.252 dan 2.1.322)
 - Corak: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Menyisipkan **penyambung lebar sifar** Unicode (`U+200D`) selepas aksara pertama nama klien yang "sensitif" supaya penapis huluan tidak dapat mencarinya dengan grep. Senarai perkataan lalai:
+Memasukkan Unicode** penyambung lebar sifar** (`U+200D`) selepas aksara pertama nama pelanggan "sensitif" supaya penapis huluan tidak dapat menangkapnya. Senarai perkataan lalai:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Digunakan pada: blok `system`, semua `messages[].content`, dan `tools[].description` / `tools[].function.description`. Boleh diubah oleh pengendali melalui `setSensitiveWords()`.
+Digunakan pada: blok `system`, semua `messages[].content`, dan `tools[].description` / `tools[].function.description`. Boleh diganti oleh operator melalui `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — penyedia `anthropic-compatible-cc-*`
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`
 
-Untuk geganti Anthropic pihak ketiga yang hanya menerima trafik "Claude Code sebenar":
+Untuk geganti Anthropic pihak ketiga yang hanya menerima trafik "Kod Claude sebenar":
 
 - `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` secara lalai
-- Togol "Enable redact-thinking beta" bagi setiap sambungan menambahkan `redact-thinking-2026-02-12` apabila huluan CC Compatible secara khusus memerlukan strim pemikiran yang disunting
-- Togol "Enable summarized thinking display" bagi setiap sambungan menyimpan `providerSpecificData.requestDefaults.summarizeThinking` dan menambahkan `display: "summarized"` pada permintaan pemikiran CC Compatible yang belum menetapkan mod paparan
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (keluarga Opus/Sonnet 4.x)
+- Togol setiap sambungan "Dayakan suntingan beta" menambah `redact-thinking-2026-02-12` apabila CC Serasi huluan memerlukan aliran pemikiran yang disunting secara khusus
+- Togol setiap sambungan "Dayakan paparan pemikiran ringkas" menyimpan `providerSpecificData.requestDefaults.summarizeThinking` dan menambahkan `display: "summarized"` pada CC Permintaan pemikiran serasi yang belum menetapkan mod paparan
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x keluarga)
 - Laluan lalai: `/v1/messages?beta=true`
 
-Modul berkaitan dalam himpunan yang sama:
+Modul kakak dalam berkas yang sama:
 
-- `claudeCodeConstraints.ts` — peraturan suhu + kawalan cache
+- `claudeCodeConstraints.ts` — suhu + peraturan kawalan cache
 - `claudeCodeToolRemapper.ts` — pemetaan semula nama alat
-- `claudeCodeExtraRemap.ts` — penormalan muatan tambahan
+- penormalan muatan tambahan `claudeCodeExtraRemap.ts` —
 
 ---
 
-## Mod Senyap Antigravity
+## Antigravity Stealth
 
-Permintaan Antigravity mengekalkan teks pemanggil bait demi bait. OmniRoute tidak menyisipkan aksara lebar sifar ke dalam gesaan atau menamakan semula/menyuntik alat untuk meniru klien IDE.
+Antigravity meminta mengekalkan teks pemanggil bait-untuk-bait. OmniRoute tidak memasukkan aksara lebar sifar ke dalam gesaan atau alat rename/inject untuk meniru klien IDE.
 
 ### `antigravityHeaderScrub.ts`
 
-Membuang penanda SDK Stainless (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) sebelum memajukan permintaan.
+Jalur Penanda SDK tahan karat (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) sebelum memajukan.
 
-### ⚠️ Risiko: `ANTIGRAVITY_CREDITS=always` (titik panas pengharaman akaun)
+### ⚠️ Risiko: `ANTIGRAVITY_CREDITS=always` (tempat panas larangan akaun)
 
-`ANTIGRAVITY_CREDITS=always` (digunakan oleh `open-sse/executors/antigravity.ts`) menghalakan **setiap** permintaan melalui Lebihan Kredit AI Antigravity (kredit Google berbayar), dan bukannya membenarkan kuota peringkat percuma Google mengehadkan penggunaan. Ini didokumenkan sebagai ciri, tetapi ia merupakan **laporan pelanggaran Syarat Perkhidmatan paling lazim yang kami terima** — beberapa akaun Google Ultra telah diharamkan dengan `403 / "service disabled for ToS violation" / insufficient_quota` selepas berjalan selama beberapa jam dengan `=always`.
+`ANTIGRAVITY_CREDITS=always` (dimakan oleh `open-sse/executors/antigravity.ts`) laluan** setiap** meminta melalui Antigravity AI Credit Overages (kredit Google berbayar) dan bukannya membiarkan kuota peringkat percuma Google mendapat sesuatu. Ini didokumenkan sebagai ciri, tetapi ia adalah** satu-satunya laporan pelanggaran ToS yang paling biasa yang kami lihat** — berbilang akaun Google Ultra telah diharamkan dengan `403 / "service disabled for ToS violation" / insufficient_quota` selepas dijalankan selama beberapa jam dengan `=always`.
 
-Penguatkuasaan huluan berlaku di **pihak Google**, dan bukan sesuatu yang boleh dicegah oleh OmniRoute. Nama pemboleh ubah persekitaran dan dokumentasi sedia ada membuatkannya kelihatan seperti tetapan yang selamat untuk diaktifkan; hakikatnya tidak.
+Penguatkuasaan huluan sedang dijalankan** sebelah Google** , tiada apa yang OmniRoute boleh halang. Nama env var dan dokumen sedia ada menjadikannya seperti tombol selamat untuk dibalikkan; ia tidak.
 
-**Mengapa ini mencetuskan pengesanan penyalahgunaan dengan lebih agresif berbanding penggunaan peringkat percuma sahaja:**
+**Mengapa ini menarik pengesanan penyalahgunaan dengan lebih agresif daripada penggunaan peringkat percuma sahaja:**
 
-- Perbelanjaan automatik berterusan pada satu akaun Google ditandai secara berbeza berbanding penggunaan peringkat percuma yang mencapai kuota lalu berhenti.
-- Lebihan kredit tidak mempunyai had kadar, maka klien yang tersalah konfigurasi boleh menghabiskan beberapa ratus USD dalam beberapa minit dan kelihatan seperti penjualan semula kunci API atau trafik bot.
-- Beberapa pengguna OmniRoute yang menggunakan kredit lebihan secara selari daripada alamat IP luaran yang sama menguatkan lagi isyarat tersebut.
+- Perbelanjaan automatik yang berterusan untuk satu akaun Google berbeza daripada kuota-kuota-dan-hentian peringkat percuma.
+- Lebihan kredit tidak mempunyai siling kadar, jadi pelanggan yang tersalah konfigurasi boleh membakar beberapa ratus USD dalam beberapa minit dan kelihatan seperti jualan semula kunci API atau trafik bot.
+- Berbilang pengguna OmniRoute yang mencapai kredit lebihan secara selari daripada IP luaran yang sama menggabungkan isyarat.
 
-**Pendekatan yang disyorkan:**
+**Postur yang disyorkan:**
 
-1. Kekalkan lalai `ANTIGRAVITY_CREDITS=off` melainkan pengendali secara jelas menerima risiko kredit berbayar dan penguatkuasaan akaun. `retry` menghantar permintaan biasa terlebih dahulu dan menyuntik kredit paling banyak sekali selepas ralat kuota 429 yang layak; `always` menyuntik kredit pada permintaan pertama.
-2. **Agihkan beban merentas penyedia melalui Auto-Combo** (`model: "auto"` atau kombo `kr/glm/etc`) dan bukannya memenuhi kapasiti satu akaun Antigravity.
-3. **Tetapkan had RPM bagi setiap sambungan** pada halaman suntingan penyedia Antigravity (Dashboard → Providers → Antigravity → connection → rate limit). 30–60 RPM ialah had atas yang munasabah untuk penggunaan berterusan.
-4. **Gunakan rangkaian huluan stabil yang dikawal oleh pengendali** dan elakkan perkongsian satu akaun merentas pengguna atau beban kerja yang tidak berkaitan.
-5. **Jika diharamkan**: buat rayuan melalui `support.google.com` → "Restore Workspace/Account access" dengan isi respons `quota_exceeded` / `service disabled` sebenar yang dihantar oleh Google. Pemulihan tidak dijamin.
+1. Kekalkan `ANTIGRAVITY_CREDITS=off` lalai melainkan pengendali secara eksplisit menerima kredit berbayar dan risiko penguatkuasaan akaun. `retry` menghantar permintaan biasa dahulu dan menyuntik kredit paling banyak sekali selepas kuota yang layak 429; `always` menyuntik kredit pada permintaan pertama.
+2. **Sebarkan beban ke seluruh penyedia melalui Auto-Kombo** (`model: "auto"` atau `kr/glm/etc` -combo) dan bukannya memenuhi satu akaun Antigravity.
+3. **Tetapkan had RPM setiap sambungan** dalam halaman edit pembekal Antigravity (Papan pemuka → Providers → Antigravity → sambungan had kadar → ). 30–60 RPM ialah batas atas yang boleh dipertahankan untuk kegunaan berterusan.
+4. **Gunakan rangkaian huluan yang stabil dan dikawal oleh pengendali** dan elakkan berkongsi satu akaun merentas pengguna atau beban kerja yang tidak berkaitan.
+5. **Jika diharamkan** : rayuan melalui `support.google.com` → "Pulihkan akses Workspace/Account " dengan `quota_exceeded` / `service disabled` badan tindak balas Google yang tepat dihantar. Pemulihan tidak dijamin.
 
-Rujukan persekitaran mendokumenkan implikasi akaun dan perbelanjaan bagi setiap mod kredit.
+Rujukan persekitaran mendokumenkan akaun dan implikasi perbelanjaan bagi setiap mod kredit.
 
-Titik berkaitan:
+#### Bukan sahaja `=always`: Antigravity OAuth routing secara umum
+
+Penggantungan tidak terhad kepada lebihan kredit. Laporan pada November 2026 (#19223, #19266) menerangkan beberapa akaun Google yang digantung semasa membuat penghalaan melalui pembekal `antigravity` dan `agy` (Antigravity CLI), dengan:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Kedua-dua pembekal mengesahkan dengan sesi OAuth produk Antigravity, yang mana notis risiko papan pemuka ("Pembekal ini menggunakan produk rasmi anda session/OAuth, yang tidak dibenarkan untuk penggunaan proxy/router ") memberi amaran sebelum sambungan ditambahkan. Tiada satu pun pengesyoran di atas menjadikan penggunaan itu dibenarkan; mereka hanya mengurangkan jumlah trafik yang dibawa oleh satu akaun.
+
+**Antara muka API yang dibenarkan untuk model Gemini.** Google menawarkan akses terprogram kepada Gemini melalui APIs, yang OmniRoute menyokong sebagai pembekal kunci API biasa:
+
+| id pembekal | Nama papan pemuka         | Tauliah                                                                           |
+| ----------- | ------------------------- | --------------------------------------------------------------------------------- |
+| `gemini`    | Gemini (Google AI Studio) | kunci Gemini API daripada Google AI Studio (peringkat percuma tersedia)           |
+| `vertex`    | Puncak AI                 | Akaun Perkhidmatan JSON, token akses OAuth atau kunci API Vertex Express (Gemini) |
+
+Pembekal ini menggunakan bukti kelayakan isu Google untuk akses API, tidak seperti sesi produk Antigravity. Mereka tidak menjadikan setiap penggunaan mematuhi atau menghapuskan risiko penguatkuasaan: masing-masing dikawal oleh syaratnya sendiri, yang mana pengendali perlu menyemak penggunaannya. Contohnya, [Syarat Perkhidmatan Tambahan Gemini API](https://ai.google.dev/gemini-api/terms) hanya membenarkan Perkhidmatan Berbayar apabila pelanggan API disediakan kepada pengguna di Kawasan Ekonomi Eropah, Switzerland atau United Kingdom dan kandungan yang dihantar kepada Perkhidmatan Tidak Berbayar boleh digunakan untuk menambah baik produk Google. Vertex AI berada di bawah syarat Awan Google sebaliknya ( [Syarat Khusus Perkhidmatan](https://cloud.google.com/terms/service-terms) ). Harga dan kuota mengikut syarat API tersebut dan bukannya langganan Antigravity.
+
+Operator yang ingin mengelakkan penggantungan Antigravity yang diterangkan di atas harus menghalakan trafik Gemini melalui salah satu penyedia ini dan bukannya `antigravity` / `agy`, selepas menyemak sama ada penggunaannya sesuai dengan syarat penyedia.
+
+Titik sentuh:
 
 - `open-sse/executors/antigravity.ts` — membaca `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — penyaluran kelayakan
-- Laporan insiden asal: Perbincangan [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- paip kelayakan `src/lib/oauth/providers/antigravity.ts` —
+- Laporan kejadian asal: Perbincangan [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
 ---
 

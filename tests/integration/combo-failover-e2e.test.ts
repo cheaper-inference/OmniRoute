@@ -92,18 +92,29 @@ test("priority combo walks a 3-target chain: 500 → 503 → success", async () 
   assert.equal(json.choices[0].message.content, "Third target answered");
 });
 
-test("priority combo fails over when the first target exceeds its per-target timeout", async () => {
+test("priority combo fails over when the first target exceeds its per-target timeout", async (t) => {
   await seedConnection("openai", { apiKey: "sk-openai-timeout" });
   await seedConnection("claude", { apiKey: "sk-claude-timeout" });
+  const targetTimeoutMs = 997;
   await combosDb.createCombo({
     name: "router-timeout",
     strategy: "priority",
-    // 80ms per-target ceiling; the first target hangs past it and is aborted.
-    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0, targetTimeoutMs: 80 },
+    config: { maxRetries: 0, retryDelayMs: 0, fallbackDelayMs: 0, targetTimeoutMs },
     models: ["openai/gpt-4o-mini", "claude/claude-sonnet-4-6"],
   });
 
+  // Fire the first deadline after its fetch starts, even when dispatch setup is slow.
+  const realSetTimeout = globalThis.setTimeout;
+  let expireFirstTarget: (() => void) | undefined;
+  t.mock.method(globalThis, "setTimeout", (...args: Parameters<typeof setTimeout>) => {
+    if (args[1] !== targetTimeoutMs || expireFirstTarget) return realSetTimeout(...args);
+    const [callback, , ...timerArgs] = args;
+    expireFirstTarget = () => callback(...timerArgs);
+    return realSetTimeout(expireFirstTarget, 30_000);
+  });
+
   const attempts: string[] = [];
+  let primaryAborted = false;
   globalThis.fetch = async (url, init: RequestInit = {}) => {
     const target = String(url);
     if (target.includes("/chat/completions")) {
@@ -111,11 +122,17 @@ test("priority combo fails over when the first target exceeds its per-target tim
       // Hang until the combo's per-target timeout aborts us via the signal.
       return await new Promise<Response>((_resolve, reject) => {
         const signal = init.signal;
-        if (signal) {
-          signal.addEventListener("abort", () =>
-            reject(Object.assign(new Error("aborted by combo timeout"), { name: "AbortError" }))
-          );
-        }
+        assert.ok(signal && !signal.aborted);
+        signal.addEventListener(
+          "abort",
+          () => {
+            primaryAborted = true;
+            reject(signal.reason);
+          },
+          { once: true }
+        );
+        assert.ok(expireFirstTarget);
+        expireFirstTarget();
       });
     }
     attempts.push("claude");
@@ -129,6 +146,7 @@ test("priority combo fails over when the first target exceeds its per-target tim
 
   assert.equal(res.status, 200, "must fail over to the second target after the first times out");
   assert.deepEqual(attempts, ["openai", "claude"]);
+  assert.ok(primaryAborted, "the deadline aborts the in-flight OpenAI fetch");
   assert.equal(json.choices[0].message.content, "Recovered after timeout");
 });
 

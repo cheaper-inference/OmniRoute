@@ -4,7 +4,7 @@
 
 ---
 
-> **Sumber kebenaran:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Terakhir diperbarui:** 28-06-2026 — v3.8.40
+> **Sumber kebenaran:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
 OmniRoute menangkap asisten `reasoning_content` yang dihasilkan oleh model mode berpikir dan memutar ulang secara transparan pada permintaan multi-putaran ketika penyedia upstream memerlukannya. Hal ini menghilangkan kesalahan HTTP 400 yang dimunculkan oleh penyedia ketat ketika riwayat percakapan klien tidak ada dalam alasan giliran sebelumnya.
 
@@ -24,19 +24,21 @@ Namun klien pada umumnya (Cursor, Cline, Roo Code, OpenAI SDK) menghapus `reason
 Turn N (assistant generates):
   → response contains reasoning_content + tool_calls
   → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
-      writes (memory + DB), keyed by every tool_call.id
+      writes (memory + DB), one entry per tool_call.id within the request scope
   → forward response to client (which may or may not retain reasoning)
 
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(toolCalls[0].id) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
 ```
 
 Pengambilan terjadi di `open-sse/handlers/chatCore.ts` (dua situs, di dua situs panggilan `cacheReasoningFromAssistantMessage` ). Pemutaran ulang terjadi di `open-sse/translator/index.ts` setelah pemaksaan skema tetapi sebelum pengiriman.
+
+Entri panggilan alat disimpan di bawah `buildToolCallCacheKey()`, ringkasan cakupan permintaan dan id panggilan alat, sehingga id yang sama yang digunakan oleh kunci atau sesi API lain tidak memilih entri. Cakupannya berasal dari `buildReasoningCacheScope()`: id kunci API, ditambah kunci sesi jika ada permintaan. Oleh karena itu, kolom `tool_call_id` dan dasbor menampilkan intisari untuk entri tersebut.
 
 Putaran asisten biasa (bukan panggilan alat) dikunci secara berbeda: `buildAssistantMessageCacheKey()` mencerna cakupan sesi ditambah transkrip format OpenAI yang dinormalisasi hingga giliran itu, karena DeepSeek memerlukan alasan _setiap_ giliran sebelumnya setelah `tools` ada. Untuk target Responses-API (misalnya `opencode-go/deepseek-v4-flash`, dirutekan ke `/responses`) isi upstream membawa `input`, bukan `messages`, jadi `translateRequest()` (`open-sse/translator/index.ts`) melaporkan transkrip pivot yang dicerna melalui opsi panggilan balik dan situs pengambilan mencerna transkrip yang sama. Pass replay Responses berjalan pada pivot OpenAI untuk setiap format sumber, sehingga klien Pesan Anthropic (Claude → OpenAI → Responses) juga diputar ulang.
 
@@ -175,6 +177,22 @@ Muse (`muse-code`) mengembalikan alasan buram yang terikat pada pemanggil (`encr
 - Semua permintaan `muse-code` melewati pembacaan dan penulisan cache semantik, termasuk penulisan streaming, sehingga keluaran buram yang di-cache tidak dapat memperoleh pemilik sesi yang berbeda.
 
 Penjaga regresi: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts`, dan `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Melanjutkan Aliran Pemotongan pada Target Berikutnya (ikut serta)
+
+Sebuah kombo melakukan target streaming segera setelah menghasilkan keluaran, sehingga pemotongan yang terjadi kemudian digunakan untuk menjangkau klien sebagai kegagalan. Untuk kombo yang ikut serta, kombo itu sendiri dapat melanjutkan jawaban pada target berikutnya. Ini terpisah dari cache alasan di atas (tidak pernah menulis ke dalamnya) dan dari pemulihan target yang sama di `open-sse/services/streamRecovery.ts`.
+
+- **Memungkinkan:** tanda fitur `COMBO_STREAM_CHECKPOINT_ENABLED` (default** mati** ) dan, dalam kombo** memiliki** config, `resumeStreamFromCheckpoint: true` ditambah `reasoningCheckpointProviders` yang tidak kosong. Pengaturan → Combo default tidak pernah memberikan keduanya.
+- **Cakupan:** permintaan Penyelesaian Obrolan pilihan tunggal streaming dengan riwayat teks biasa (tanpa alat, hasil alat, atau media), tanpa sesi terikat atau model yang disematkan, pengiriman berurutan (tanpa lindung nilai, tanpa target prioritas yang dilindungi), dan target selanjutnya yang penyedianya terdaftar. Ada hal lain yang mempertahankan perilaku saat ini. Tanggapan, Pesan, dan aliran asli Gemini tidak dilanjutkan.
+- **Pos pemeriksaan:** saat aliran mengalir, setiap peristiwa lengkap diteruskan tanpa perubahan dan teks serta alasan sederhananya disimpan dalam memori (paling banyak** 64 KiB** , tidak pernah login). Penalaran yang ditandatangani, dienkripsi, atau disembunyikan menandai pos pemeriksaan tidak lengkap dan pos pemeriksaan tidak lengkap tidak pernah diteruskan.
+- **Potongannya:** bingkai `stream_error` gateway, kesalahan transportasi, atau badan yang berakhir tanpa terminal. Kegagalan itu ditahan sampai kombo mengetahui apakah dimulainya kembali berhasil. Panggilan alat, penolakan, beberapa pilihan, terminal yang sah, pemutusan klien atau bingkai apa pun yang tidak dikenali kombo mengakhiri klaim: aliran terus berlanjut tanpa tersentuh.
+- **Penggantinya:** satu pengiriman, ke target terdaftar berikutnya yang diterima oleh gerbang normal kombo, menggunakan satu slot anggaran upaya bersama dan tidak ada percobaan ulang kombo, keluarga atau transportasi. Ia menerima teks yang dikirimkan dan alasannya seperti dikutip data tidak tepercaya dalam pesan sistem utama (string berbentuk kredensial disunting) dan data yang tepat** jangkar** : 64 poin kode terakhir dari teks yang disampaikan. Jika tidak ada teks yang disampaikan, penggantinya hanya menjawab berdasarkan alasannya.
+- **Jahitannya:** seluruh penggantian dibaca terlebih dahulu (paling banyak** 64 KiB** Dan** 30 detik** dari pemotongan) dan harus memiliki terminal yang dikenal (`stop` atau `length`), tidak ada panggilan alat dan satu pilihan. Ketika teks telah dikirimkan, karakter pertamanya harus sama persis dengan jangkar (tidak ada normalisasi Unicode atau spasi); gema dihapus satu kali. Klien kemudian hanya menerima kata-kata setelah jangkar, dalam identitas (`id`, `model`, `created`) dari aliran yang sudah dibacanya, satu potongan terminal, cuplikan penggunaan pengganti jika dikirimkan satu, dan satu `[DONE]`. Alasan penggantinya sendiri tidak diteruskan.
+- **Ketika tidak berhasil:** tidak ada target yang terdaftar, jangkar yang hilang, penggantian yang gagal atau terlalu besar, atau pos pemeriksaan yang tidak lengkap. Klien menyimpan awalan yang sudah dimilikinya dan menerima kegagalan asli yang sudah dibersihkan.
+- **Hak lebih tinggi:** jika pemulihan dengan target yang sama telah menyelesaikan pemotongan, kombo tidak akan melihat pemotongan dan tidak melakukan apa pun. Untuk pemotongan, kombo dapat dilanjutkan, dimulainya kembali kombo lebih diutamakan daripada kelanjutan aliran tengah dengan target yang sama (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): kombo menandai pengiriman dengan bidang isi internal yang dihapus sebelum permintaan hulu, dan pengendali hulu melewatkan kelanjutan tersebut (coba lagi sebelum keluaran apa pun tidak terpengaruh).
+- **Akuntansi:** setiap upaya nyata, termasuk penggantian yang tidak menghasilkan apa pun bagi klien, dikirim melalui jalur model tunggal normal dan dicatat sebagai permintaan kombo.
+
+Penjaga regresi: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Lihat Juga
 

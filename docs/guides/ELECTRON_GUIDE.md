@@ -7,10 +7,9 @@ lastUpdated: 2026-06-28
 # Electron Desktop Guide
 
 > **Source of truth:** `electron/` workspace
-> **Last updated:** 2026-06-28 — v3.8.40
 
 OmniRoute ships a cross-platform desktop app (Windows / macOS / Linux) built on
-**Electron 41** + **electron-builder 26.10**. The desktop app spawns the Next.js
+**Electron 45** + **electron-builder 26.18**. The desktop app spawns the Next.js
 standalone server as a child process, points a `BrowserWindow` at it, and adds a
 system tray, auto-updater, IPC bridge, and zero-config secret bootstrap.
 
@@ -41,11 +40,11 @@ Confirmed from `electron/package.json`:
 
 | Package            | Version                                                   |
 | ------------------ | --------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                 |
-| `electron-builder` | `^26.15.3`                                                |
-| `electron-updater` | `^6.8.9`                                                  |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuilds — no Electron rebuild) |
-| App version        | `3.8.0`                                                   |
+| `electron`         | `^45.2.2`                                                 |
+| `electron-builder` | `^26.18.0`                                                |
+| `electron-updater` | `^6.8.11`                                                 |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| App version        | `3.8.56`                                                  |
 | App id             | `online.omniroute.desktop`                                |
 | Product name       | `OmniRoute`                                               |
 
@@ -171,6 +170,34 @@ Highlights:
 - `before-quit` waits up to 5 s for graceful SIGTERM (WAL checkpoint) then sends SIGKILL.
 - Port switcher in the tray (`20128`, `3000`, `8080`) stops and restarts the server, then reloads the BrowserWindow.
 
+### Next free port (opt-in)
+
+By default the embedded server asks for port `20128` and stops there. With
+`ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (a restart-required feature flag, default off), a busy
+`20128` makes the app try `20129` to `20133`, one at a time, and use the first one it can bind.
+
+- **Where the flag is read.** The Electron main process is CommonJS and starts the server before
+  any database or dashboard exists, so it reads the flag from its environment: the process
+  environment, `<DATA_DIR>/.env`, or `<DATA_DIR>/server.env`. A dashboard override of the flag is
+  not read by the main process; set the environment variable and restart the app. The packaged app
+  has no zod dependency, so the flag value and the IPC events are validated by hand in
+  `electron/lib/localServerStartup.js` (strict type, port range, bounded code, matching token).
+- **Only a confirmed bind counts.** The server wrapper (`server-ws.mjs`) reports `listening` or the
+  listen error to the shell over a private IPC channel, tagged with a per-attempt token that the
+  shell passes through the environment (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). The shell moves to the next
+  port only after an `EADDRINUSE` reported by the active child and that child's exit. Another
+  program answering `200` on `20128` never authorizes anything: the window URL, tray, `port-changed`,
+  `server-status`, `get-app-info` and the server's `PORT`/`OMNIROUTE_PORT` all follow the port the
+  active child confirmed (and passed its health check on).
+- **Scope.** Local graphical mode with the default port only. An explicit `PORT` or `OMNIROUTE_PORT`,
+  a split `API_PORT`/`DASHBOARD_PORT`, a remote server, dev mode and headless mode keep the
+  single-port startup. Restarts and the tray port switcher keep using the confirmed port and never
+  search again. There is no random-port fallback.
+- **When every port is busy** (or the bind fails for another reason such as `EACCES`) the app shows
+  an error box and quits instead of opening a window.
+- **Legacy bundles.** A bundle whose `server-ws.mjs` does not report its bind (older builds, or a
+  bare `server.js`) cannot confirm a port, so the search stays off and the startup is the legacy one.
+
 ## Zero-config Secret Bootstrap
 
 On first launch, the main process auto-generates and persists missing secrets:
@@ -228,7 +255,7 @@ Set via `session.defaultSession.webRequest.onHeadersReceived`. Notable directive
 
 ## Auto-update
 
-Uses `electron-updater` with the GitHub provider (`diegosouzapw/OmniRoute`).
+Uses `electron-updater` with the GitHub provider (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Events forwarded to renderer via `update-status` IPC:
@@ -242,6 +269,12 @@ Uses `electron-updater` with the GitHub provider (`diegosouzapw/OmniRoute`).
 2. `prepare-electron-standalone.mjs` → re-stages into `.next/electron-standalone` and rewrites absolute paths inside `server.js` + `required-server-files.json` so the bundle is relocatable.
 3. `electron-builder` packages `main.js`, `preload.js`, `node_modules`, and `extraResources: { ../.next/electron-standalone → app }`.
 
+### Install with lifecycle scripts disabled
+
+Run `npm ci --ignore-scripts` in `electron/`. The desktop lockfile has no approved install hooks. The release workflow uses the same script-free root install for the shared standalone and the per-runner fallback, then hydrates platform optionals before packaging.
+
+`prepare:bundle` requires the staged `better-sqlite3` package and the Node-API prebuild for the host. For cross-packaging, set `ELECTRON_TARGET_PLATFORM` and `ELECTRON_TARGET_ARCHS` to match the installer targets. The Linux release uses `linux` and `x64,arm64` to check both glibc prebuilds.
+
 ### Build targets
 
 | OS      | Targets                                   |
@@ -251,6 +284,62 @@ Uses `electron-updater` with the GitHub provider (`diegosouzapw/OmniRoute`).
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
 NSIS settings: `oneClick: false`, lets the user choose the install directory, creates Desktop and Start-Menu shortcuts.
+
+### Microsoft Store edition
+
+Build the x64 MSIX on Windows. After reserving the app in Partner Center, copy the package
+identity name, publisher distinguished name, and publisher display name from the app's identity
+details. With the root and Electron dependencies installed, run these commands from the repo root
+in PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+The Store build stages the standalone bundle and writes the `.msix` to `.build/electron-store/`.
+The Store signs the submitted package when no signing certificate was supplied. Regenerate the
+tile images after changing the app icon with `node scripts/build/generate-appx-tiles.mjs`.
+
+Store packages enable this edition automatically. To exercise Store restrictions in a regular
+desktop build, set `OMNIROUTE_STORE_EDITION=1` or `true` in the Electron main process environment
+before launch. The main process sets the edition for its embedded server. Use `.env` or
+`server.env` for this flag only when running the server on its own.
+
+The Store edition disables desktop autostart, MITM and traffic interception controls, the
+managed cloudflared tunnel (binary download and launch), and the Tailscale installer. ngrok and
+a Tailscale client that is already installed stay available. It blocks all
+requests to embedded service handlers under `/api/services`, skips embedded service autostart,
+and marks their stored models unavailable. It also blocks mutations under `/api/local`
+(local service launchers), `/api/vnc-session`, and `/api/system/version`.
+
+The Store edition blocks plugin marketplace installs via `POST /api/plugins/marketplace/install`
+and blocks the CLIProxyAPI update lookup at `/api/version-manager/check-update` for every HTTP
+method handled by the management policy, including `GET`. Installed plugins and plugins from
+local folders remain available. Local status reads for cloudflared and AgentBridge remain
+available. The built-in skills `eval_code` and `execute_command` reject requests before
+starting a sandbox container.
+
+The Microsoft Store delivers app updates. The dashboard skips release lookups and hides
+its update banner and download link. [Microsoft Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+The dashboard also hides the partner cards on the home page (Kimi, Cheaper Inference and
+OmniCopilot) and the Kimi Coding preset on the Combos page.
+
+#### Building the .msix
+
+Once the workflow is on the repository's default branch, open **Actions → Build Microsoft Store MSIX → Run workflow**.
+Copy the values from your app's **Product management → Product identity** page in Partner Center.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+After the run succeeds, download `omniroute-store-msix` from **Artifacts**. It contains the unsigned
+x64 `.msix` and is retained for three days.
 
 ## Smoke Testing Packaged Build
 
@@ -304,7 +393,7 @@ Artifacts land in `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Releases are published to GitHub Releases (`diegosouzapw/OmniRoute`), which is also where `electron-updater` checks for new versions.
+Releases are published to GitHub Releases (`cheaper-inference/OmniRoute`), which is also where `electron-updater` checks for new versions.
 
 ## Troubleshooting
 

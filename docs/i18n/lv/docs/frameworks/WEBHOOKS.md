@@ -4,53 +4,44 @@
 
 ---
 
-> **Patiesais avots:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Pēdējoreiz atjaunināts:** 2026-06-28 — v3.8.40
+> **Patiesības avots:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute var nosūtīt HTTP tīmekļa aizķeres platformas notikumu gadījumā. Izmantojiet tās integrācijai ar
-Slack, PagerDuty, Datadog, iekšējiem brīdinājumu pakalpojumiem vai jebkuru HTTP saņēmēju.
+OmniRoute var aktivizēt HTTP tīmekļa aizķeres platformas notikumos. Izmantojiet tos, lai integrētu ar Slack, PagerDuty, Datadog, iekšējiem brīdināšanas pakalpojumiem vai jebkuru HTTP uztvērēju.
 
-Dispečers katru piegādi paraksta ar HMAC-SHA256, īslaicīgu
-kļūmju gadījumā veic atkārtotus mēģinājumus, izseko katras tīmekļa aizķeres piegādes stāvokli un automātiski atspējo galapunktus, kuru
-darbība atkārtoti neizdodas.
+Dispečers katru piegādi paraksta ar HMAC-SHA256, mēģina atkārtoti pārejošas kļūmes, izseko piegādes stāvokli katram tīmekļa aizķerei un automātiski atspējo galapunktus, kas pastāvīgi neizdodas.
 
-## Atbalstītie notikumi
+## Atbalstītie pasākumi
 
-Tips `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, ko izmanto `src/lib/webhookDispatcher.ts`) pašlaik modelē tieši četrus notikumus:
+`WebhookEvent` tips (`src/lib/webhooks/eventDescriptions.ts`) nosaka atbalstītos notikumus:
 
-| Notikums            | Aktivizējas, kad                                                                                |
-| ------------------- | ----------------------------------------------------------------------------------------------- |
-| `request.completed` | Starpniekots pieprasījums tiek sekmīgi pabeigts                                                 |
-| `request.failed`    | Starpniekots pieprasījums neizdodas pēc visiem atkārtotajiem mēģinājumiem/rezerves risinājumiem |
-| `quota.exceeded`    | API atslēga pārsniedz budžeta/kvotas slieksni                                                   |
-| `test.ping`         | Testa galapunkta izmantots sintētisks notikums                                                  |
+| Pasākums                  | Aizdedzina, kad                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `request.completed`       | Starpniekservera pieprasījums ir veiksmīgi pabeigts                                                                 |
+| `request.failed`          | Starpniekservera pieprasījums neizdodas pēc visa retries/fallback                                                   |
+| `quota.exceeded`          | API taustiņš šķērso budget/quota slieksni                                                                           |
+| `proxy.set_aside`         | Pēc atkārtotiem atteikumiem starpniekserveru pūla dalībnieks tiek atcelts (tikai pārejai)                           |
+| `proxy.pool.exhausted`    | Katrs starpniekservera pūla tvēruma dalībnieks ir rezervēts                                                         |
+| `provider.reset_redeemed` | Automātiski lietot bankas atiestatīšanu, izpirktu atiestatīšanas kredītu vai Claude iknedēļas sesijas atiestatīšanu |
+| `provider.exhausted`      | Katrs pakalpojumu sniedzēja konts atdziest (ne vairāk kā reizi ik pēc 10 minūtēm)                                   |
+| `token.refresh_failed`    | OAuth marķiera atsvaidzināšana neizdodas nodrošinātāja savienojumam (nepieciešams nepārprotams abonements)          |
+| `test.ping`               | Sintētisks notikums, ko izmanto testa galapunkts                                                                    |
 
-Abonementi pieņem literāli `"*"`, lai saņemtu visus notikumus. Nezināmi notikumu
-nosaukumi laukā `events` nosūtīšanas laikā tiek ignorēti.
+Abonementos tiek pieņemts `"*"` standarta pasākumiem. Pievienojiet `"token.refresh_failed"` tieši, lai saņemtu OAuth atsvaidzināšanas brīdinājumus, tostarp abonējot ar `"*"`. Atsvaidzināšanas brīdinājumos ir nodrošinātāja, savienojuma ID un fiksētā `refresh_failed` klasifikācija. Akreditācijas dati un informācija par iepriekšējām kļūdām ir izslēgta.
 
-> Piezīme: dispečera API ir pieslēgta, taču dažu
-> notikumu, kas nav `test.ping`, izsaukumu vietas produkcijas vidē joprojām tiek ieviestas. Pārbaudiet `grep dispatchEvent`, lai noskaidrotu,
-> kuri ceļi pašlaik izsauc dispečeru jūsu laidienā.
+> Piezīme: dispečera API ir savienots ar vadu, bet dažu notikumu, kas nav `test.ping` ražošanas izsaukuma vietas joprojām tiek nolaistas. Pārbaudiet `grep dispatchEvent`, lai redzētu, kuri ceļi pašlaik izsauc dispečeru jūsu laidienā.
 
 ## Arhitektūra
 
 ```
-Izsaucējs (apstrādātājs, pakalpojums, pārraugs)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> filtrēt pēc webhook.events
-    -> katrai atbilstībai (paralēli):
-       deliverWebhook(url, payload, secret)
-         izveidot lietderīgo slodzi { event, timestamp, data }
-         parakstīt pamattekstu ar HMAC-SHA256 (ja norādīts secret)
-         POST ar 10 s taimautu
-         atkārtot līdz 3 reizēm 5xx / tīkla kļūdas gadījumā
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Izsaucējam nosūtīšana notiek, negaidot rezultātu: `Promise.allSettled` ignorē
-atsevišķu tīmekļa aizķeru kļūdas, tāpēc viens problemātisks saņēmējs nevar bloķēt pārējos.
+Darbinieks sāk darbu ar Node.js serveri un pēc restartēšanas atsāk gaidītās piegādes. Katrai rindā esošajai piegādei visos mēģinājumos ir vienāds `X-Webhook-Id`. Restartēšana pēc tam, kad uztvērējs ir akceptējis pieprasījumu un pirms SQLite ieraksta rezultātu, var izraisīt dublikātu. Uztvērēji var izmantot ID, lai noņemtu dublikātu.
 
 ## HMAC parakstīšana
 
@@ -85,64 +76,55 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Vienmēr pārbaudiet parakstu pret **neapstrādāto** pieprasījuma pamattekstu pirms jebkādas JSON parsēšanas.
 
-## Atkārtotu mēģinājumu un kļūmju politika
+## Atkārtota mēģinājuma un neveiksmes politika
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Piegādēm rindā tiek izmantota šāda politika:
 
-- Katra mēģinājuma noildze ir 10 sekundes (`AbortController`).
-- HTTP 2xx tiek uzskatīts par veiksmīgu rezultātu.
-- HTTP 3xx/4xx tiek uzskatīts par galīgu statusu bez atkārtota mēģinājuma — piegāde tiek reģistrēta
-  ar `success = res.ok`.
-- HTTP 5xx un tīkla kļūdu gadījumā tiek veikti atkārtoti mēģinājumi ar eksponenciāli pieaugošu aizkavi:
-  `2^attempt * 1000 ms` (1 s, 2 s, 4 s).
-- Pēc `maxRetries` sasniegšanas piegāde tiek reģistrēta kā neveiksmīga.
-- Katra piegāde atjaunina `last_triggered_at`, `last_status` un vai nu atiestata,
-  vai palielina `failure_count`.
-- Dispečers pēc katras izsūtīšanas izsauc `disableWebhooksWithHighFailures(10)`,
-  tādēļ jebkurš tīmekļa aizķeres punkts ar `failure_count >= 10` tiek automātiski atspējots.
+- 10 sekunžu taimauts vienam mēģinājumam (`AbortController`).
+- HTTP 2xx skaitās panākums.
+- HTTP 4xx un bloķētie galamērķi neizdodas bez atkārtota mēģinājuma. Pāradresācijas pārbauda izejošo URL aizsargs katrā lēcienā.
+- HTTP 5xx un tīkla kļūdas tiek mēģināts atkārtoti ar eksponenciālu atkāpšanos: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Pēc četriem mēģinājumiem piegāde tiek reģistrēta kā neizdevusies.
+- Katra piegāde atjaunina `last_triggered_at`, `last_status` un vai nu atiestata, vai palielina `failure_count`.
+- Tīmekļa aizķere ar `failure_count >= 10` tiek automātiski atspējota.
 
-## Datubāze
+## Datu bāze
 
 Tabula `webhooks` (migrācija `011_webhooks.sql`):
 
-| Kolonna             | Tips    | Piezīmes                                               |
-| ------------------- | ------- | ------------------------------------------------------ |
-| `id`                | TEXT PK | UUID                                                   |
-| `url`               | TEXT    | Galamērķa URL                                          |
-| `events`            | TEXT    | JSON masīvs; noklusējums `["*"]`                       |
-| `secret`            | TEXT    | HMAC noslēpums (automātiski ģenerēts, ja nav norādīts) |
-| `enabled`           | INT     | 0/1; noklusējums ir 1                                  |
-| `description`       | TEXT    | Neobligāta cilvēklasāma etiķete                        |
-| `created_at`        | TEXT    | `datetime('now')`                                      |
-| `last_triggered_at` | TEXT    | Atjaunināts katrā piegādes mēģinājumā                  |
-| `last_status`       | INT     | Pēdējā mēģinājuma HTTP statuss (0 = tīkls)             |
-| `failure_count`     | INT     | Veiksmes gadījumā atiestatīts uz 0, kļūmes gadījumā +1 |
+| Kolonna             | Tips    | Piezīmes                                                            |
+| ------------------- | ------- | ------------------------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                                |
+| `url`               | TEXT    | Galamērķis URL                                                      |
+| `events`            | TEXT    | JSON masīvs; noklusējuma `["*"]`                                    |
+| `secret`            | TEXT    | HMAC secret (automātiski ģenerēts, ja nav norādīts)                 |
+| `enabled`           | INT     | 0/1; noklusējuma vērtība ir 1                                       |
+| `description`       | TEXT    | Cilvēka etiķete pēc izvēles                                         |
+| `created_at`        | TEXT    | `datetime('now')`                                                   |
+| `last_triggered_at` | TEXT    | Atjaunināts katrā piegādes mēģinājumā                               |
+| `last_status`       | INT     | pēdējā mēģinājuma HTTP statuss (0 = tīkls)                          |
+| `failure_count`     | INT     | Veiksmes gadījumā tiek atiestatīts uz 0, neveiksmes gadījumā uz + 1 |
 
-Piegāžu vēsture tiek glabāta īpašajā tabulā `webhook_deliveries`
-(migrācija `069_webhook_deliveries.sql`, katrā mēģinājumā ierakstīta, izmantojot
-`src/lib/db/webhookDeliveries.ts::insertDelivery`), papildus apkopotajiem
-skaitītājiem tabulas `webhooks` rindā. Veida metadati (Slack / Discord /
-Telegram / pielāgoti lietderīgās slodzes pārveidotāji) tika pievienoti ar `070_webhooks_kind_metadata.sql`.
+Piegādes vēsture tiek saglabāta speciālajā `webhook_deliveries` tabulā (migrācijas `069_webhook_deliveries.sql`), kad piegāde sasniedz gala rezultātu, papildus apkopotajiem skaitītājiem `webhooks` rindā. `webhook_delivery_queue` tabulā tiek saglabātas neapstiprinātās lietderīgās slodzes, mēģinājumu skaits un atkārtoto mēģinājumu grafiki līdz pabeigšanai. Veida metadatus (Slack / Discord / Telegram / pielāgotus kravas transformatorus) pievienoja `070_webhooks_kind_metadata.sql`.
 
 ## REST API
 
 Visiem galapunktiem ir nepieciešama pārvaldības autentifikācija (`requireManagementAuth`).
 
-| Galapunkts                      | Metode | Apraksts                                                  |
-| ------------------------------- | ------ | --------------------------------------------------------- |
-| `/api/webhooks`                 | GET    | Uzskaitīt tīmekļa aizķeres punktus (noslēpumi maskēti)    |
-| `/api/webhooks`                 | POST   | Izveidot tīmekļa aizķeres punktu                          |
-| `/api/webhooks/[id]`            | GET    | Tīmekļa aizķeres punkta informācija (pilns noslēpums)     |
-| `/api/webhooks/[id]`            | PUT    | Atjaunināt laukus                                         |
-| `/api/webhooks/[id]`            | DELETE | Noņemt                                                    |
-| `/api/webhooks/[id]/test`       | POST   | Nosūtīt `test.ping` (bez atkārtotiem mēģinājumiem)        |
-| `/api/webhooks/[id]/deliveries` | GET    | Viena tīmekļa aizķeres punkta nesenie piegādes mēģinājumi |
-| `/api/webhooks/validate-url`    | POST   | Iepriekšēja URL validācija (SSRF aizsardzība)             |
+| Gala punkts                     | Metode | Apraksts                                            |
+| ------------------------------- | ------ | --------------------------------------------------- |
+| `/api/webhooks`                 | GET    | Tīmekļa aizķeru saraksts (slēpti noslēpumi)         |
+| `/api/webhooks`                 | POST   | Izveidojiet tīmekļa aizķeri                         |
+| `/api/webhooks/[id]`            | GET    | Web aizķeres informācija (pilns noslēpums)          |
+| `/api/webhooks/[id]`            | PUT    | Atjaunināt laukus                                   |
+| `/api/webhooks/[id]`            | DELETE | Noņemt                                              |
+| `/api/webhooks/[id]/test`       | POST   | Iedarbināt `test.ping` (nav atkārtotu mēģinājumu)   |
+| `/api/webhooks/[id]/deliveries` | GET    | Nesenie piegādes mēģinājumi vienam tīmekļa aizķerei |
+| `/api/webhooks/validate-url`    | POST   | Pirmslidojuma URL validācija (SSRF guard)           |
 
-`GET /api/webhooks` maskē noslēpumu formātā `<pirmās 10 rakstzīmes>...`, lai izvairītos no tā
-nopludināšanas saraksta lapās. Izmantojiet `[id]` GET pieprasījumu, kad noslēpums patiešām ir nepieciešams.
+`GET /api/webhooks` maskē `<first 10 chars>...` noslēpumu, lai izvairītos no informācijas noplūdes saraksta lapās. Izmantojiet `[id]` GET kad jums patiešām ir nepieciešams noslēpums.
 
-### Tīmekļa aizķeres punkta izveide
+### Izveidojiet tīmekļa aizķeri
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks \
@@ -156,18 +138,16 @@ curl -X POST http://localhost:20128/api/webhooks \
   }'
 ```
 
-Ja `secret` nav norādīts, serveris ģenerē `whsec_<hex>` noslēpumu un atgriež
-to atbildē.
+Ja `secret` ir izlaists, serveris ģenerē `whsec_<hex>` noslēpumu un atgriež to atbildē.
 
-### Tīmekļa aizķeres punkta testēšana
+### Pārbaudiet tīmekļa aizķeri
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks/<id>/test \
   -H "Cookie: auth_token=..."
 ```
 
-Atgriež `{ delivered, status, error }`. Atkārtoti mēģinājumi netiek veikti — tas ir noderīgi,
-lai ātri pārbaudītu, vai saņēmējs pieņem lietderīgo slodzi un parakstu.
+Atgriež `{ delivered, status, error }`. Netiek mēģināts mēģināt — kas ir noderīgs, lai ātri pārbaudītu, vai uztvērējs pieņem lietderīgo slodzi un parakstu.
 
 ## Informācijas panelis
 

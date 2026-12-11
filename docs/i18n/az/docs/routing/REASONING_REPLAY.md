@@ -4,9 +4,9 @@
 
 ---
 
-> **Həqiqətin mənbəyi:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Son yeniləmə:** 28-06-2026 — v3.8.40
+> **Həqiqətin mənbəyi:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute düşünmə rejimi modelləri tərəfindən hazırlanmış köməkçi `reasoning_content` çəkir və yuxarı axın provayderi tələb etdikdə, çoxdövrəli sorğularda onu şəffaf şəkildə təkrarlayır. Bu, müştərinin söhbət tarixçəsində əvvəlki növbənin əsaslandırmasını əldən verdiyi zaman ciddi provayderlərin qaldırdığı HTTP 400 səhvlərini aradan qaldırır.
+OmniRoute düşünmə rejimi modelləri tərəfindən istehsal edilən köməkçi `reasoning_content` çəkir və yuxarı provayder tələb etdikdə, onu çoxdövrəli sorğularda şəffaf şəkildə təkrarlayır. Bu, müştərinin söhbət tarixçəsində əvvəlki növbənin əsaslandırmasını əldən verdiyi zaman ciddi provayderlərin qaldırdığı HTTP 400 səhvlərini aradan qaldırır.
 
 ## Bu Niyə Mövcuddur
 
@@ -24,19 +24,21 @@ Lakin tipik müştərilər (Cursor, Cline, Roo Code, OpenAI SDK) `reasoning_cont
 Turn N (assistant generates):
   → response contains reasoning_content + tool_calls
   → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
-      writes (memory + DB), keyed by every tool_call.id
+      writes (memory + DB), one entry per tool_call.id within the request scope
   → forward response to client (which may or may not retain reasoning)
 
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(toolCalls[0].id) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
 ```
 
 Çəkmə `open-sse/handlers/chatCore.ts` -da baş verir (iki sayt, iki `cacheReasoningFromAssistantMessage` zəng saytında). Təkrarlama `open-sse/translator/index.ts` də sxem məcburiyyətindən sonra, lakin göndərilmədən əvvəl baş verir.
+
+Alət-zəng qeydləri `buildToolCallCacheKey()` altında saxlanılır, sorğunun əhatə dairəsi və alət çağırışı id-si, ona görə də başqa API açarı və ya sessiyası tərəfindən istifadə edilən eyni id girişi seçmir. Əhatə dairəsi `buildReasoningCacheScope()` dən gəlir: API açar identifikatoru, üstəgəl sorğuda bir seans açarı. Buna görə də `tool_call_id` sütunu və tablosunda həmin qeydlər üçün bu həzm göstərilir.
 
 Sadə (alətdən istifadə etməyən) köməkçi növbələri fərqli şəkildə düymələnir: `buildAssistantMessageCacheKey()` sessiyanın əhatə dairəsini üstəgəl bu növbəyə qədər normallaşdırılmış OpenAI formatlı transkripti həzm edir, çünki DeepSeek mövcud olduqdan sonra `tools` əvvəlki _her_ növbənin əsaslandırılmasını tələb edir. Responses-API hədəfləri üçün (məsələn, `opencode-go/deepseek-v4-flash`, `/responses`-yə yönləndirilmiş) yuxarı orqan `messages` deyil, `input` daşıyır, ona görə də `translateRequest()` (`open-sse/translator/index.ts`) geri çağırış seçimi vasitəsilə həzm etdiyi pivot transkriptini bildirir və tutma saytları həmin transkripti həzm edir. Cavabları təkrar oxutma keçidi hər mənbə formatı üçün OpenAI pivotu üzərində işləyir, ona görə də Anthropic Mesaj müştəriləri (Claude → OpenAI → Cavabları) da təkrar oxunur.
 
@@ -175,6 +177,22 @@ Muse (`muse-code`) zəng edənə bağlı qeyri-şəffaf əsaslandırmanı (`encr
 - Bütün `muse-code` sorğuları axın yazıları da daxil olmaqla semantik keş oxunuşlarını və yazılarını yan keçir, buna görə də keşlənmiş qeyri-şəffaf çıxış başqa sessiya sahibini əldə edə bilməz.
 
 Reqressiya qoruyucuları: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts`, və `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Növbəti Hədəfdə Kəsilmiş axının davam etdirilməsi (daxil olun)
+
+Combo, çıxış istehsal edən kimi bir axın hədəfini həyata keçirir, beləliklə, sonradan gələn kəsmə uğursuzluq kimi müştəriyə çatmaq üçün istifadə olunur. Daxil olan kombinlər üçün kombo özü cavabı növbəti hədəfində davam etdirə bilər. Bu, yuxarıdakı əsaslandırma keşindən (heç vaxt ona yazmır) və `open-sse/services/streamRecovery.ts`-da eyni hədəf bərpasından ayrıdır.
+
+- **Aktivləşdirin:** xüsusiyyət bayrağı `COMBO_STREAM_CHECKPOINT_ENABLED` (defolt** off** ) və kombinasiyada** sahibi** konfiqurasiya, `resumeStreamFromCheckpoint: true` plus boş olmayan `reasoningCheckpointProviders`. Parametrlər → Combo defoltları heç vaxt heç birini vermir.
+- **Əhatə dairəsi:** düz mətn tarixçəsi (alətlər, alət nəticələri və ya media yoxdur), bağlı sessiya və ya bərkidilmiş model, ardıcıl göndərmə (hedcinq yoxdur, qorunan prioritet hədəf yoxdur) və provayderi siyahıya alınmış sonrakı hədəfi olan axın, tək seçimli Çat Tamamlama sorğusu. Başqa hər şey bugünkü davranışı saxlayır. Cavablar, Mesajlar və Gemini yerli axınları bərpa edilmir.
+- **Yoxlama məntəqəsi:** axın axarkən, hər bir tam hadisə dəyişmədən ötürülür və onun mətni və sadə mülahizələri yaddaşda saxlanılır (ən çoxu** 64 KiB** , heç vaxt daxil edilməmişdir). İmzalanmış, şifrələnmiş və ya gizli əsaslandırma yoxlama məntəqəsinin natamam olduğunu göstərir və natamam yoxlama nöqtəsi heç vaxt ötürülmür.
+- **Kəsmə:** şlüzün `stream_error` çərçivəsi, nəqliyyat xətası və ya terminal olmadan bitən gövdə. Kombo bərpanın işlədiyini bilənə qədər bu uğursuzluq saxlanılır. Alət çağırışı, imtina, bir neçə seçim, qanuni terminal, müştərinin ayrılması və ya kombinin tanımadığı hər hansı çərçivə iddianı bitirir: axın toxunulmaz davam edir.
+- **Əvəzedici:** kombonun normal qapılarının qəbul etdiyi növbəti sadalanan hədəfə bir göndəriş, paylaşılan cəhd büdcəsinin bir yuvasından istifadə etməklə və heç bir kombinasiya, ailə və ya nəqliyyat təkrar cəhdi olmadan. O, çatdırılan mətni və əsaslandırmanı aparıcı sistem mesajında (etimadnamə formalı sətirlər düzəldilmiş) sitat gətirilən etibarsız məlumat kimi qəbul edir və dəqiq** lövbər** : çatdırılan mətnin son 64 kod nöqtəsi. Heç bir mətn çatdırılmasaydı, əvəz sadəcə əsaslandırmadan cavab verir.
+- **Dikiş:** əvvəlcə bütün əvəz oxunur (ən çox** 64 KiB** və** 30 s** kəsikdən) və məlum terminala (`stop` və ya `length`), alət çağırışına və tək seçimə malik olmalıdır. Mətn çatdırıldıqda, onun ilk simvolları lövbərə tam bərabər olmalıdır (Unicode və ya boşluq normallaşması yoxdur); əks-səda bir dəfə silinir. Müştəri daha sonra yalnız oxuduğu axının eyniliyində (`id`, `model`, `created`) lövbərdən sonra sözləri, bir terminal yığınını, birini göndərdiyi təqdirdə əvəzedicinin istifadə treylerini və tək `[DONE]` alır. Əvəz olunan şəxsin öz əsaslandırması irəli sürülmür.
+- **İşləmədikdə:** sadalanan hədəf yoxdur, çatışmayan lövbər, uğursuz və ya böyük ölçülü dəyişdirmə və ya natamam yoxlama məntəqəsi. Müştəri artıq malik olduğu prefiksi saxlayır və orijinal, artıq təmizlənmiş nasazlığı alır.
+- **Üstünlük:** əgər eyni məqsədli bərpa artıq kəsimi həll edibsə, kombin heç bir kəsik görmür və heç nə etmir. Kəsmə üçün kombin davam edə bilər, kombonun bərpası eyni hədəfli orta axın davamından (`STREAM_RECOVERY_MIDSTREAM_ENABLED`) üstünlük təşkil edir: kombo göndərişi yuxarı axın sorğusundan əvvəl silinmiş daxili gövdə sahəsi ilə qeyd edir və yuxarı axın işləyicisi bu davamı atlayır (hər hansı çıxışa təsir etməmişdən əvvəl təkrar cəhd).
+- **Mühasibat uçotu:** hər bir real cəhd, o cümlədən müştəri üçün heç bir nəticə verməyən əvəzetmə, adi tək model yolu ilə göndərilir və birləşmiş sorğu kimi qeydə alınır.
+
+Reqressiya qoruyucusu: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Həmçinin baxın
 

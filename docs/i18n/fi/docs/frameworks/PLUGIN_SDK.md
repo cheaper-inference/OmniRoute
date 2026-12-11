@@ -25,20 +25,20 @@ export default definePlugin({
 });
 ```
 
-## API-viite
+## API Viite
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-Tehdasfunktio, joka luo oletusarvoilla varustetun Plugin-olion.
+Tehdastoiminto, joka luo Plugin-objektin oletusasetuksilla.
 
 **Parametrit:**
 
-- `name` (merkkijono, pakollinen) — Lisäosan nimi kebab-case-muodossa
-- `priority` (numero, valinnainen, oletusarvo: 100) — Pienempi arvo suoritetaan ensin
-- `enabled` (totuusarvo, valinnainen, oletusarvo: true) — Otetaanko käyttöön käynnistyksen yhteydessä?
-- `onRequest` (funktio, valinnainen) — Suoritetaan ennen keskustelunkäsittelijää
-- `onResponse` (funktio, valinnainen) — Suoritetaan keskustelunkäsittelijän jälkeen
-- `onError` (funktio, valinnainen) — Suoritetaan käsittelijän virheen yhteydessä
+- `name` (merkkijono, pakollinen) — Pluginin nimi kebab-kotelossa
+- `priority` (numero, valinnainen, oletus: 100) — Alempi suoritetaan ensin
+- `enabled` (boolean, valinnainen, oletus: true) — Käynnistys käytössä?
+- `onRequest` (toiminto, valinnainen) — Toimii ennen keskustelunkäsittelijää
+- `onResponse` (toiminto, valinnainen) — Toimii chat-käsittelijän jälkeen
+- `onError` (toiminto, valinnainen) — Suorittaa käsittelijän virheen
 
 ### `blockRequest(response?): BlockingHookResult`
 
@@ -46,8 +46,8 @@ Estä pyyntö ja palauta valinnaisesti mukautettu vastaus.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
@@ -64,7 +64,7 @@ onRequest: (ctx) => {
 
 ### `addMetadata(metadata): PluginResult`
 
-Liitä metatietoja pyynnön kontekstiin.
+Liitä metatiedot pyyntökontekstiin.
 
 ```ts
 onRequest: (ctx) => {
@@ -72,17 +72,20 @@ onRequest: (ctx) => {
 };
 ```
 
-## Lisäosan konteksti (`PluginContext`)
+## Plugin Context (`PluginContext`)
 
-| Kenttä      | Tyyppi                    | Kuvaus                          |
-| ----------- | ------------------------- | ------------------------------- |
-| `requestId` | `string`                  | Pyynnön yksilöllinen tunniste   |
-| `model`     | `string`                  | Pyydetyn mallin nimi            |
-| `provider`  | `string`                  | Kohdepalveluntarjoajan tunniste |
-| `body`      | `Record<string, unknown>` | Pyynnön runko                   |
-| `headers`   | `Record<string, string>`  | Pyynnön otsakkeet               |
-| `metadata`  | `Record<string, unknown>` | Muokattavat metatiedot          |
-| `timestamp` | `number`                  | Pyynnön aikaleima               |
+| Ala          | Tyyppi                    | Kuvaus                                    |
+| ------------ | ------------------------- | ----------------------------------------- |
+| `requestId`  | `string`                  | Yksilöllinen pyynnön tunniste             |
+| `model`      | `string`                  | Pyydetty mallinimi                        |
+| `provider`   | `string`                  | Kohdetoimittaja ID                        |
+| `body`       | `Record<string, unknown>` | Pyynnön runko                             |
+| `headers`    | `Record<string, string>`  | Pyynnön otsikot (katso huomautus)         |
+| `metadata`   | `Record<string, unknown>` | Muuttuvat metatiedot                      |
+| `timestamp`  | `number`                  | Pyydä aikaleima                           |
+| `apiKeyInfo` | `object` (valinnainen)    | API -avaimen metatiedot (katso huomautus) |
+
+Konteksti ei koskaan sisällä asiakkaan tunnistetietoja: `authorization`, `x-api-key`, `proxy-authorization` ja `cookie` -otsikot poistetaan (kaikki kirjaimet), ja `apiKeyInfo` säilyttää avaimen metatiedot (kuten `id`, `name` ja `scopes`), mutta ei avaimen arvoa tai sen sormenjälkeä `src/lib/plugins/hooks.ts` `redactPluginContext()`. Tämä koskee `onRequest`, `onResponse` ja `onError`.
 
 ## Manifesti (`plugin.json`)
 
@@ -138,19 +141,28 @@ Tai ne voidaan määrittää yksinkertaisina totuusarvoina (oletusprioriteetti 1
 }
 ```
 
-## Käyttöoikeusjärjestelmä
+## Lupajärjestelmä
 
-Liitännäiset suoritetaan eristetyssä virtuaalikoneympäristössä. Ulkoisten resurssien käyttö edellyttää nimenomaisia käyttöoikeuksia:
+Oletuksena lisäosat ovat** ei hiekkalaatikolla** . Jokainen aktiivinen laajennus toimii erillisenä, tavallisena Node.js lapsiprosessina (`loadPlugin()` in `src/lib/plugins/loader.ts`) saman käyttöjärjestelmän käyttäjän alaisuudessa kuin OmniRoute ilman VM kontekstia eikä Node.js käyttöoikeuslippuja. Plugin koodi voi käyttää `node:fs`, `node:child_process`, `fetch` ja kaikkia muita Node.js API: se voi lukea ja kirjoittaa mitä tahansa tiedostoa, jonka OmniRoute -käyttäjä voi (mukaan lukien tietohakemisto), suorittaa ohjelmia ja päästä verkkoon.
 
-| Käyttöoikeus | Sallii                                                       |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | Vain luku -välityspalvelin kohteelle `process.env`           |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+Manifestin `requires.permissions` hyväksyy arvot `network`, `file-read`, `file-write`, `env` ja `exec`. Oletusasetuksissa vain `env` vaikuttaa ajon aikana.
 
-Ilman käyttöoikeutta vastaavat globaalit muuttujat eivät yksinkertaisesti ole käytettävissä eristetyssä ympäristössä.
+### Opt-in lupamalli (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+`PLUGIN_PERMISSION_MODEL_ENABLED` -ominaisuuslippu (luokka `security`,** oletuksena pois päältä** ) aloittaa jokaisen liitännäisprosessin [Node.js käyttöoikeusmallilla](https://nodejs.org/api/permissions.html) (`--permission`, jokaisen tuetun Node.js rivin hyväksymä: 22.22 +, 24 ja 26). Liput on rakennettu manifestista `buildPermissionModelArgs()` :lla `src/lib/plugins/permissionModel.ts`:ssa. Lippu luetaan, kun laajennus aktivoidaan, joten se koskee muutoksen jälkeen aktivoituja laajennuksia; deaktivoi ja aktivoi käynnissä oleva laajennus ottaaksesi sen käyttöön.
+
+Plugin-tietohakemisto on `plugin-data/<plugin-name>` laajennuksen juuren vieressä (oletuksena `~/.omniroute/plugin-data/<plugin-name>`, `getPluginDataDir()`). Kun lippu on päällä, sen polku välitetään liitännälle muodossa `PLUGIN_DATA_DIR`.
+
+| Lupa         | Lippu pois päältä (oletus)                                                                                                                                                                                                               | Lippu päällä                                                                                                                                                                                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (ei mitään)  | OmniRoute -käyttäjän täydet oikeudet.                                                                                                                                                                                                    | Tiedosto lukee vain laajennushakemiston sisällä. Ei tiedostojen kirjoitusta, ei aliprosesseja, ei työntekijäsäikeitä, ei alkuperäisiä lisäosia, ei WASI.                                                                                                       |
+| `env`        | Plugin-prosessi vastaanottaa myös `PORT`, `HOSTNAME`, `TZ` ja `TMPDIR`. Ilman sitä se vastaanottaa vain `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` ja `PLUGIN_NAME` (plus `SystemRoot` ja `windir` : Windows). | Sama kuin lipun ollessa pois päältä.                                                                                                                                                                                                                           |
+| `file-read`  | Ei mitään (vain ilmoitus).                                                                                                                                                                                                               | Myös laajennustietohakemistosta tulee luettava (se luodaan, jos puuttuu).                                                                                                                                                                                      |
+| `file-write` | Ei mitään (vain ilmoitus).                                                                                                                                                                                                               | Plugin-tietohakemistosta tulee luettava ja kirjoitettava (`--allow-fs-write`). Mitään muuta ei voi kirjoittaa.                                                                                                                                                 |
+| `exec`       | Ei mitään (vain ilmoitus).                                                                                                                                                                                                               | Lapsikäsittelyt ovat sallittuja (`--allow-child-process`). Node.js välittää lupaliput lapsi Node.js -prosesseille `NODE_OPTIONS` kautta, mutta mikä tahansa muu ohjelma toimii ilman rajoituksia, joten `exec` nostaa tehokkaasti tiedostojärjestelmän rajoja. |
+| `network`    | Ei mitään (vain ilmoitus).                                                                                                                                                                                                               | Ei mitään. Node.js lupamalli ei rajoita lähtevää verkkoon pääsyä, joten `network` pysyy ilmoituksena eikä sitä koskaan pakoteta.                                                                                                                               |
+
+Lipun laittaminen katkaisee laajennukset, jotka lukevat tiedostoja oman hakemistonsa ulkopuolelta (esimerkiksi ylätason `node_modules` sta ratkaistua moduulia), kirjoittavat mihin tahansa muuhun kuin tietohakemistoonsa tai synnyttävät prosesseja ilmoittamatta `exec`. Vaikka liitännäinen lippu olisi, se säilyttää verkkoyhteyden ja toimii OmniRoute käyttäjänä, joten asenna vain laajennuksia, joiden lähteeseen luotat.
 
 ## Määritysskeema
 
@@ -192,9 +204,9 @@ Määritysarvot tallennetaan tietokantaan, ja ne ovat käytettävissä hallintap
 | `onDeactivate`    | Liitännäinen poistettu käytöstä                                | `{ name, version, manifest }` |
 | `onUninstall`     | Liitännäisen asennus poistettu (ennen tiedostojen poistamista) | `{ name, version, manifest }` |
 
-## Esimerkit
+## Esimerkkejä
 
-### Pyyntöloki
+### Pyydä Loggeria
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -207,7 +219,7 @@ export default definePlugin({
 });
 ```
 
-### Nopeusrajoitin
+### Rate Limiter
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -218,9 +230,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // 1 minuutti
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +246,7 @@ export default definePlugin({
 });
 ```
 
-### Vastauksen muunnin
+### Response Transformer
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

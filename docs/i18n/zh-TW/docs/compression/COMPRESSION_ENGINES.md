@@ -123,78 +123,50 @@ RTK 模式著重於命令及工具輸出：
 RTK 上游報告指出，命令輸出壓縮可節省 `60-90%`。其 README 範例顯示，一段
 30 分鐘的 Claude Code 工作階段可從 `~118,000` 個 token 降至 `~23,900`，即節省 `79.7%`。
 
-## LLMLingua-2（語意修剪）
+## LLMLingua-2 （語意剪枝）
 
-LLMLingua-2 模式使用小型 ONNX token 分類器，對散文執行**語意 token 修剪**，
-以補充以規則為基礎的 Caveman 與 RTK 引擎：
+LLMLingua-2模式執行**語意標記修剪**在散文上使用小型ONNX標記分類器，補充基於規則的 Caveman 和RTK引擎：
 
-- 僅壓縮非系統訊息中的散文；圍欄式程式碼區塊及其他受保留的結構絕不會被修改
-- 在工作執行緒中執行 `@atjsh/llmlingua-2` 後端（透過 `@huggingface/transformers` 使用 ONNX），
-  因此模型推論絕不會阻塞請求事件迴圈
-- **可堆疊**（`stackPriority` 35）：在堆疊式管線中，它會於
-  結構化引擎（CCR、工作階段去重、headroom、Caveman）之後、`ultra` 之前執行，因為
-  語意修剪對已完成結構壓縮的文字最為有效，例如
-  `rtk -> caveman -> llmlingua`
-- **遇到任何錯誤皆採失敗開放策略**（缺少選用相依套件、工作執行緒衍生、模型載入、推論
-  或逾時）→ 原始文字會原封不動地傳回，絕不傳回錯誤
+- compresses prose in non-system messages only; fenced code blocks and other preserved constructs are never altered
+- 在工作執行緒中執行`@atjsh/llmlingua-2`後端（ONNX透過`@huggingface/transformers`），因此模型推理永遠不會阻塞請求事件循環
+- 是**可堆疊**(`stackPriority` 35): in a stacked pipeline it runs after the structural engines (CCR, session-dedup, headroom, Caveman) but before `ultra`, since semantic pruning is most effective on already-structurally-compressed text — eg `rtk -> caveman -> llmlingua`
+- **出現任何錯誤時失敗打開**（缺少可選的 deps、worker spawn、模型加載、推理或超時） →原始文本原封不動地返回，從不出現錯誤
 
-引擎位置：`open-sse/services/compression/engines/llmlingua/`。儀表板中的位置
-為 `Dashboard -> Context & Cache -> LLMLingua`。
+引擎位置： `open-sse/services/compression/engines/llmlingua/`。儀表板表面是`Dashboard -> Context & Cache -> LLMLingua`。
 
-### 模型
+### 型號
 
-預設模型為 **TinyBERT**（`atjsh/llmlingua-2-js-tinybert-meetingbank`，約 57 MB，
-速度快）。可透過引擎設定的 `model` 欄位使用準確度更高的 **BERT-base** 模型
-（`Arcoldd/llmlingua4j-bert-base-onnx`，約 710 MB）。首次呼叫時，
-`@huggingface/transformers` 會延遲從 HuggingFace Hub 將所選模型下載至
-`${DATA_DIR}/models/llmlingua`（`modelStore.ts`）；也可透過 `modelPath` 設定覆寫，
-改為指向本機副本（用於離線／實體隔離安裝）。
+預設模型是**TinyBERT** （`atjsh/llmlingua-2-js-tinybert-meetingbank`、 ~ 57 MB，快）。更高的準確度**BERT基礎**model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) is available via the engine config `model` field. `@huggingface/transformers` downloads the selected model lazily from the HuggingFace Hub into `${DATA_DIR}/models/llmlingua` on the first call (`modelStore.ts`); a `modelPath` config override points it at a local copy instead (offline / air-gapped installs).
 
-### 選用相依套件與隨選安裝
+### 可選依賴項和按需安裝
 
-可修剪的 LLMLingua 執行階段 peer 堆疊為**選用項目**。有兩個套件在
-`package.json` 中宣告為 `optionalDependencies`，且在正式環境建置時維持為**外部相依**
-（`scripts/build/prepublish.ts` 不會將其綁定）：
+可修剪的LLMLingua運行時對等堆疊是**選修的**。兩個包在`package.json`中聲明為`optionalDependencies`並保留**外部的**透過生產構建（`scripts/build/prepublish.ts`不捆綁它們）：
 
-| 套件                 | 版本（固定） | 備註                                     |
-| -------------------- | ------------ | ---------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`      | 入口套件；將其他套件宣告為 peer 相依套件 |
-| `js-tiktoken`        | `^1.0.20`    | Tokenizer                                |
+| 包裹                 | 版本（引腳） | 筆記                     |
+| -------------------- | ------------ | ------------------------ |
+| `@atjsh/llmlingua-2` | `2.0.5`      | 入門包；聲明其他人為同伴 |
+| `js-tiktoken`        | `^1.0.20`    | 分詞器                   |
 
-`@huggingface/transformers` 固定為 `^4.2.0`（與本機嵌入路徑共用，
-也會追蹤至獨立套件組合中）；`@atjsh/llmlingua-2@2.0.5` 對其採用
-`"^3.5.2 || ^4.0.0"` 的 peer 相依版本範圍，因此 Transformers.js v3 與 v4 均受支援。自 2.0.4 起，
-`@atjsh/llmlingua-2` 不再需要 `@tensorflow/tfjs`，因而從 SLM 堆疊中移除了占用空間最大的單一
-元件（TensorFlow.js）。只有上述兩個套件屬於可修剪的 SLM peer 相依套件。除非省略選用
-相依套件，否則標準的 `npm install`（開發環境）會自動安裝選用堆疊。
+`@huggingface/transformers` is pinned at `^4.2.0` (shared with the local embeddings path and also traced into the standalone bundle); `@atjsh/llmlingua-2@2.0.5` peers on it with `"^3.5.2 || ^4.0.0"`, so both Transformers.js v3 and v4 are supported. Since 2.0.4, `@atjsh/llmlingua-2` no longer requires `@tensorflow/tfjs`, which removed the largest single contributor (TensorFlow.js) from the SLM stack. Only the two packages above are prunable SLM peers. A standard `npm install` (dev) installs the optional stack automatically unless optional dependencies are omitted.
 
-**隨選安裝的原因：**透過 npm 發布的套件、獨立套件組合及 Docker 映像檔
-出貨時均**不包含**這些相依套件，以維持精簡。缺少這些套件時，工作執行緒的相依套件
-閘門（`worker.ts` 中的 `@atjsh/llmlingua-2` 解析探測）會失敗，而引擎會
-**以靜默方式採失敗開放策略**——選取 LLMLingua 將不會執行任何操作（文字原封不動地傳回，
-且不會記錄錯誤）。若要在經修剪的環境中啟用它，請安裝選用堆疊：
+**為什麼按需：** npm 發布的包、獨立包和Docker鏡像**沒有**這些部門保持苗條。当它们不存在时，工作人员的依赖门（ `worker.ts`中的`@atjsh/llmlingua-2`解析探针）将失败并且引擎**失敗時靜默打開**— selecting LLMLingua becomes a no-op (text returned unchanged, no error logged). To activate it in a pruned environment, install the optional stack:
 
 ```bash
-# 固定為 package.json optionalDependencies 中宣告的版本
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-移除 `@tensorflow/tfjs`（2.0.4+）後，便消除了先前占主導地位、約 800 MB 的
-元件；剩餘空間占用來自 transformers.js 與 onnxruntime-node 執行階段，
-以及首次使用時下載的 TinyBERT 模型（約 57 MB，並非透過 npm 下載）。
+`@tensorflow/tfjs`刪除 (2.0.4 +) 消除了先前占主導地位的~ 800 MB貢獻者—剩餘的足跡是transformers.js + onnxruntime-node 運行時，加上第一次使用時下載的TinyBERT模型 (~ 57 MB) (不是透過 npm)。
 
-各環境：
+每個環境：
 
-- **開發環境 / `npm install`** — 除非您傳入 `--omit=optional`
-  （或 `--no-optional`），否則會自動安裝。無需採取任何動作。
-- **全域 npm（`npm i -g omniroute`）/ 獨立安裝** — 在已安裝的套件目錄內執行上述安裝命令，或重新安裝且不要省略選用相依套件。
-- **Docker** — 在衍生映像檔層中加入安裝命令；發布的映像檔依設計保持精簡。
-- **VPS（PM2）** — 安裝至應用程式的 `node_modules`，然後重新啟動程序，讓 worker 重新探測閘門。
-- **原始 Next 獨立版本（`npm run build` → `.build/next/standalone/server.js`）** — 獨立追蹤既不包含 worker，也不包含選用相依套件，因此引擎會悄然採取失敗開放策略。`scripts/build/colocate-standalone.mjs` 會重新套用兩者（worker esbuild + 將選用相依套件閉包納入獨立目錄樹）；每次建置後，它都會透過 `postbuild` npm 掛鉤自動執行。可重複執行，且在相依套件不存在時會柔性失敗。
+- **開發/ `npm install`**除非您透過`--omit=optional` （或`--no-optional`），否則—會自動安裝。無需採取任何行動。
+- **全域 npm (`npm i -g omniroute`) / 獨立**—在已安裝的軟體包目錄中執行上面的安裝命令，或重新安裝而不省略可選的 deps。
+- **Docker** —在衍生鏡像層新增install指令；所發佈的影像在設計上顯得很薄。
+- **VPS (PM2)** —安裝到應用程式的`node_modules`中，然後重新啟動進程，以便工作人員重新探測門。
+- **Next.js獨立 (`npm run build` → `.build/next/standalone/server.js`)** 。该命令检查本机依赖项，构建Next.js，然后在构建成功后运行`scripts/build/colocate-standalone.mjs` 。托管脚本将工作线程与 esbuild 捆绑在一起，并将其可选依赖项复制到独立树中，因为Next.js跟踪忽略了它们。托管是幂等的，当其依赖项不存在时，引擎将无法打开。
 
-**確認它已啟用：**選取 LLMLingua 後，實際的自然語言文字確實會縮短（引擎不再採取失敗開放策略），且第一次請求會觸發模型下載至
-`${DATA_DIR}/models/llmlingua`。此閘門刻意只探測 `@atjsh/llmlingua-2` —
-其他對等相依套件僅支援 ESM，即使存在，`require.resolve` 也會對它們擲回例外 — 因此，如果在 `import()` 時確實缺少任何對等相依套件，worker 仍會採取失敗開放策略。
+**驗證它是否處於活動狀態：**选择LLMLingua后，真正的散文实际上会缩小（引擎停止故障打开），并且第一个请求会触发模型下载到`${DATA_DIR}/models/llmlingua`中。門有意僅探測`@atjsh/llmlingua-2` —其他對等點僅支援 ESM，即使存在— ， `require.resolve`也會向它們拋出異常，因此，如果在`import()`時間確實缺少任何對等點，則工作線程仍會失敗打開。
 
 ## 堆疊式管線
 
@@ -279,54 +251,54 @@ open-sse/services/compression/engines/mcpAccessibility/
 
 儀表板位置：`Dashboard -> Context & Cache -> Compression Combos`。
 
-## 先決條件/操作員指南（CCR和會話重複資料刪除）
+## 先決條件／操作員指南（CCR 與 session-dedup）
 
-CCR (`ccr`) 和`session-dedup`取代或刪除文字並留下**標記**在後面。本節是操作員參考，用於連接客戶端、讀取兩個標記以及檢索或診斷隱藏的內容。上面介紹了每個引擎的機械原理；這是“我如何運行它”層。
+CCR（`ccr`）和 `session-dedup` 會取代或省略文字，並留下**標記**。本節是操作員參考資料，說明如何連接用戶端、讀取兩個標記，以及擷取或診斷被省略的內容。每個引擎的運作機制已在上文說明；本節則是「要如何執行」的層級。
 
-### 傳輸和端點
+### 傳輸與端點
 
-可以透過三種方式存取公開CCR工具的MCP伺服器。預設基礎URL是`http://localhost:20128` (`OMNIROUTE_BASE_URL`)：
+提供 CCR 工具的 MCP 伺服器可以透過三種方式存取。預設基底 URL 是 `http://localhost:20128`（`OMNIROUTE_BASE_URL`）：
 
-| 運輸                             | URL /指令                               | 筆記                                                                                                 |
-| -------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Streamable HTTP （客戶端，建議） | `http://localhost:20128/api/mcp/stream` | 當前MCP客戶端與之通訊的端點。                                                                        |
-| 舊版SSE單例                      | `http://localhost:20128/api/mcp/sse`    | 較舊的單例運輸。它**關閉**串流會話；使用`streamable-http`客戶端來對抗`/api/mcp/stream`，而不是這個。 |
-| 標準輸入輸出                     | `omniroute --mcp`                       | 對於產生進程的IDE MCP配置。沒有`--dev`標誌； `omniroute --mcp`是 stdio 入口點。                      |
+| 傳輸方式                        | URL／命令                               | 備註                                                                                                                       |
+| ------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Streamable HTTP（用戶端，建議） | `http://localhost:20128/api/mcp/stream` | 目前 MCP 用戶端使用的端點。                                                                                                |
+| 舊版 SSE 單例                   | `http://localhost:20128/api/mcp/sse`    | 較舊的單例傳輸方式。它會**關閉** streamable 工作階段；請對 `/api/mcp/stream` 使用 `streamable-http` 用戶端，而不是此端點。 |
+| stdio                           | `omniroute --mcp`                       | 用於會產生此程序的 IDE MCP 設定。沒有 `--dev` 旗標；`omniroute --mcp` 是 stdio 進入點。                                    |
 
-### 儲存層（重新啟動後仍保留的層）
+### 儲存層級（重新啟動後仍會保留的內容）
 
-CCR是一個**兩層**存儲，而不是僅在記憶體中：
+CCR 是**雙層**儲存區，而非僅儲存在記憶體中：
 
-- **熱記憶體層**—每區塊上限 2 MiB，每主體 16 MiB，全域 64 MiB。條目預設為 24 小時TTL （最長 7 天）。從記憶體中完整MCP檢索的上限為 256 KiB；任何更大的東西仍然可以透過 ranged / grep 模式到達。
-- **耐用的SQLite層**（`ccr_blocks`、 `COMPRESSION_CCR_DURABLE_STORE`，預設為開啟） —支援記憶體層，因此區塊在LRU驅逐、重新啟動或擷取登陸到另一個實例時仍然存在。該行保留了區塊的TTL，因此超過其TTL區塊將從兩層中消失。
+- **熱記憶體層** — 每個區塊上限為 2 MiB、每個主體上限為 16 MiB、全域上限為 64 MiB。項目的預設 TTL 為 24 小時（最長 7 天）。從記憶體進行完整 MCP 擷取的上限為 256 KiB；更大的內容仍可透過範圍／ grep 模式存取。
+- **持久 SQLite 層**（`ccr_blocks`、`COMPRESSION_CCR_DURABLE_STORE`，預設開啟）— 支援記憶體層，因此區塊在 LRU 淘汰、重新啟動，或擷取要求落到另一個執行個體時仍能保留。資料列會保留區塊的 TTL，因此超過 TTL 的區塊會從兩個層級中一併消失。
 
-三個守衛使持久層保持有界—區塊在以下情況下僅保留記憶體：
+三個防護機制會限制持久層的大小 — 在以下情況下，區塊只會保留在記憶體中：
 
-1. 區塊結束了**第512 KB** (`MAX_DURABLE_BLOCK_BYTES`);
-2. 運行時為雲端運行時（無本地盤）；
-3. `COMPRESSION_CCR_DURABLE_STORE=false`.
+1. 區塊超過 **512 KB**（`MAX_DURABLE_BLOCK_BYTES`）；
+2. 執行環境是雲端執行環境（沒有本機磁碟）；
+3. `COMPRESSION_CCR_DURABLE_STORE=false`。
 
-因此，「區塊消失」並不是一個全面的重啟故事：本地非雲端運行時上的sub-512 KB區塊可以透過持久層重新啟動，直到其TTL耗盡。請參閱變數的[環境參考](../reference/ENVIRONMENT.md)。
+因此，「區塊消失了」並不一定是重新啟動所造成的：只要持久化寫入成功，本機、非雲端執行環境中的小於 512 KB 區塊，就會透過持久層在重新啟動後保留，直到 TTL 到期為止。該寫入採盡力而為方式，且不在要求路徑上執行：當已有 1,000 個持久化寫入處於待處理狀態時，新的寫入會被捨棄；SQLite 寫入錯誤會被記錄（`[ccr] durable persist failed`）但不會重試；如果在延遲寫入執行前發生損毀，也會遺失該區塊。這類區塊會維持僅存在記憶體中的狀態，並在重新啟動後消失。請參閱[環境參考](../reference/ENVIRONMENT.md)以了解該變數。
 
 ### 兩個標記
 
-| 標記                                  | 意義                                                                                                  | 模型應該做什麼                                                                                                                             |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `[CCR retrieve hash=<24hex> chars=N]` | 一個大塊是按內容尋址儲存的。                                                                          | 致電`omniroute_ccr_retrieve`** 24 十六進位雜湊值逐字複製**取回原始文字。                                                                   |
-| `[dedup:ref sha=…]`                   | `session-dedup`刪除了在同一會話的較早回合中已發送的文字。這是一個**有意識地回頭看**，不是損失或錯誤。 | 做**不是**呼叫任何工具並執行**不是**嘗試“重建”它。文字的第一次出現是規範副本；當前回合永遠不會被重寫，它會在以後的回合中進行重複資料刪除。 |
+| 標記                                  | 含義                                                                                               | 模型應採取的動作                                                                                                                     |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `[CCR retrieve hash=<24hex> chars=N]` | 大型區塊已使用內容定址方式儲存。                                                                   | 使用**原封不動複製的 24 位十六進位雜湊**呼叫 `omniroute_ccr_retrieve`，以取回原始文字。                                              |
+| `[dedup:ref sha=…]`                   | `session-dedup` 已省略同一工作階段較早回合中已傳送的文字。這是**刻意的回溯參照**，不是遺失或錯誤。 | **不要**呼叫任何工具，也**不要**嘗試「重建」該文字。文字的首次出現才是標準副本；目前回合永遠不會被重寫，而是在之後的回合中進行去重。 |
 
-`[dedup:ref]`回顧是一個深思熟慮的協議決定—沒有預先發送重建。將其視為“此確切文字已在本次會議早些時候傳輸”。
+`[dedup:ref]` 回溯參照是刻意的通訊協定決策 — 不會進行傳送前重建。請將其視為「這段完全相同的文字稍早已在此工作階段中傳送過」。
 
-### 客戶先決條件
+### 用戶端先決條件
 
-- **密鑰（標準輸入輸出）：** stdio 呼叫者不攜帶每個請求的身份，因此它使用`OMNIROUTE_API_KEY`進行身份驗證（在MCP伺服器的`env`中設定）。如果沒有它，呼叫者是匿名的，並且需要主體的工具可能會降級。
-- **`tools[]`是注入前提條件。**注入CCR檢索協定指令 (#8033)**僅有的**當請求的通告`tools[]`證明客戶端實際上可以到達`omniroute_ccr_retrieve`。此匹配是由分隔符號（`__`、 `.`、 `/`、 `:`）界定的尾隨段匹配—絕不是裸子字串—因此命名空間名稱（例如`mcp__gateway__omniroute_ccr_retrieve`仍然有效。不存在或不匹配的`tools[]`意味著該指令不是有意注入的。
-- **`codemode:false` （OpenCode客戶端）。** OpenCode預設為程式碼模式，僅向模型通告其本機工具，且**不**將MCP工具放在本機`tools[]`清單中。在MCP伺服器條目上設定`codemode: false`以便通告`omniroute_ccr_*`工具。這是一個**客戶**設置，不是OmniRoute設置。它還沒有註入CCR指令： OpenCode將工具命名為`<server>_<tool>`，因此名為`omniroute`伺服器公開`omniroute_omniroute_ccr_retrieve`，並且`_`不是匹配的分隔符號之一。
-- **校長們。**儲存和檢索按照經過驗證的主體（每個API鑰）進行隔離。一個鍵只能看到它自己的塊。
+- **金鑰 (stdio)：** stdio 呼叫端不攜帶每個要求的身分，因此會使用 `OMNIROUTE_API_KEY`（設定於 MCP 伺服器的 `env` 中）進行驗證。若沒有此金鑰，呼叫端會是匿名的，需要主體的工具可能會降級。
+- **`tools[]` 是注入的前置條件。** 只有當要求所宣告的 `tools[]` 證明用戶端確實能夠存取 `omniroute_ccr_retrieve` 時，才會注入 CCR 擷取協定指示 (#8033)。比對採用以分隔符號（`__`、`.`、`/`、`:`）界定的尾端區段比對——絕不採用單純的子字串比對——因此像 `mcp__gateway__omniroute_ccr_retrieve` 這類具命名空間的名稱仍會被計入。缺少或不相符的 `tools[]` 表示不會注入該指示，這是設計上的行為。
+- **`codemode:false`（OpenCode 用戶端）。** OpenCode 預設使用 Code Mode，只會向模型宣告其原生工具，**不會**將 MCP 工具放入原生的 `tools[]` 清單。請在 MCP 伺服器項目上設定 `codemode: false`，讓 `omniroute_ccr_*` 工具被宣告。這是**用戶端**設定，不是 OmniRoute 設定。OpenCode 將工具命名為 `<server>_<tool>`，因此名為 `omniroute` 的伺服器會公開 `omniroute_omniroute_ccr_retrieve`；`_` 是比對的分隔符號之一，因此當要求攜帶 CCR 標記時，CCR 指示會以該名稱注入。
+- **主體。** 儲存與擷取會依經過驗證的主體（每個 API 金鑰）隔離。每個金鑰只能看見自己的區塊。
 
 ### 每個工具的範圍
 
-對於小範圍的HTTP/SSE呼叫者，範圍強制始終處於開啟狀態。 `omniroute_` CCR工具需要：
+對於狹義範圍的 HTTP/SSE 呼叫端，範圍強制執行一律開啟。`omniroute_` CCR 工具需要：
 
 | 工具                     | 範圍                |
 | ------------------------ | ------------------- |
@@ -337,36 +309,36 @@ CCR是一個**兩層**存儲，而不是僅在記憶體中：
 | `omniroute_ccr_list`     | `read:compression`  |
 | `omniroute_ccr_stats`    | `read:compression`  |
 
-缺少範圍會返回**MCP工具錯誤結果**（`isError: true`，不是HTTP 403 — `403 LOCAL_ONLY`是單獨的環迴路由保護驗證）： `Error: Insufficient MCP scopes for <tool>. Missing: <scope>.`最小遠端金鑰可以保存`mcp:connect` （授權`/api/mcp/`僅本地剝離）加上它需要的特定read/write範圍。
+缺少範圍會傳回**MCP 工具錯誤結果**（`isError: true`，而不是 HTTP 403——`403 LOCAL_ONLY` 是獨立的迴路位址路由守衛驗證）：`Error: Insufficient MCP scopes for <tool>. Missing: <scope>.` 最小化的遠端金鑰可以持有 `mcp:connect`（授權 `/api/mcp/` 僅限本機的例外路徑），以及其所需的特定讀取/寫入範圍。
 
-### 客戶矩陣
+### 用戶端矩陣
 
-| 客戶           | 運輸                              | 使用配置                                                                                                                                                                                                 | `tools[]`打廣告了？ （注入→ CCR指令）                                                                                                          |
-| -------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude代碼     | 串流-http                         | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                        | 是— MCP 功能；注射。                                                                                                                           |
-| Cursor / Cline | `stdio`**或者**`streamable-http`  | stdio： `omniroute --mcp`和`env`中的`OMNIROUTE_API_KEY` ；或指向`http://localhost:20128/api/mcp/stream`遠端MCP條目（請參閱[設定指南→ MCP客戶端設定](../guides/SETUP_GUIDE.md#mcp-client-configuration)） | 是的， — `omniroute_ccr_*`工具做廣告。                                                                                                         |
-| OpenCode       | 串流-http                         | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`,加上`codemode: false`                                                                                                           | 僅透過`codemode: false`宣傳的工具；指令仍未註入，因為`omniroute_omniroute_ccr_retrieve`不符（請參閱[客戶端先決條件](#client-prerequisites)）。 |
-| 相容 OpenAI    | 相容於 OpenAI 的HTTP （聊天完成） | 針對 OpenAI 相容端點的標準聊天完成用戶端                                                                                                                                                                 | **絕不**—一個普通的 OpenAI 相容呼叫者永遠不會被告知呼叫該工具，並且不會注入指令。                                                              |
+| 用戶端            | 傳輸方式                                  | 使用的設定                                                                                                                                                                                                               | 是否宣告 `tools[]`？（→ 注入 CCR 指示）                                                                                                            |
+| ----------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code       | streamable-http                           | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                        | 是——具備 MCP 能力；會注入。                                                                                                                        |
+| Cursor / Cline    | `stdio` **或** `streamable-http`          | stdio：在 `env` 中設定 `OMNIROUTE_API_KEY` 的 `omniroute --mcp`；或指向 `http://localhost:20128/api/mcp/stream` 的遠端 MCP 項目（請參閱 [設定指南 → MCP 用戶端設定](../guides/SETUP_GUIDE.md#mcp-client-configuration)） | 是——宣告 `omniroute_ccr_*` 工具。                                                                                                                  |
+| OpenCode          | streamable-http                           | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`，以及 `codemode: false`                                                                                                                         | 只有在 `codemode: false` 時才會宣告工具；接著會注入，名稱為 `omniroute_omniroute_ccr_retrieve`（請參閱 [用戶端前置條件](#client-prerequisites)）。 |
+| OpenAI-compatible | OpenAI-compatible HTTP (chat completions) | 使用標準聊天完成用戶端連線至 OpenAI-compatible 端點                                                                                                                                                                      | **永遠不會**——純 OpenAI-compatible 呼叫端永遠不會被告知要呼叫該工具，也不會注入該指示。                                                            |
 
-### 檢索限制和分頁
+### 擷取限制與分頁
 
-MCP工具文字結果被裁切在`mcpAccessibility.maxTextChars` （預設`50000`）周圍。區塊的`full`檢索上限為 256 KiB —**不存在無限的完整檢索**。當塊的`chars=N`很大時，對其進行分頁而不是拉動整個塊：
+MCP 工具文字結果會在 `mcpAccessibility.maxTextChars` 附近截斷（預設為 `50000`）。區塊的 `full` 擷取上限為 256 KiB——**不存在無限制的完整擷取**。當區塊的 `chars=N` 很大時，請改用分頁，而不要提取整個區塊：
 
-- 經驗法則：**`chars > 40000` →使用`mode`** ，從來沒有一個裸滿。
-- `mode:"grep"` —正規表示式`pattern`逐行匹配，最多 1,000 條匹配行（`unique: true`刪除重複），最便宜的「找到我需要的一行」。
-- `mode:"lines"` — 1 索引行範圍；需要`start`和`end`。
-- `mode:"head"` / `mode:"tail"` — first/last `n`線。
-- `mode:"stats"` —不包含正文的行數、字元數和位元組數。
+- 經驗法則：**`chars > 40000` → 使用 `mode`**，絕不要使用不帶參數的 full。
+- `mode:"grep"`——逐行比對 regex `pattern`，最多 1,000 個相符行（`unique: true` 會移除重複項），最適合「找出我需要的那一行」。
+- `mode:"lines"`——以 1 為索引的行範圍；需要同時提供 `start` 和 `end`。
+- `mode:"head"` / `mode:"tail"`——前/後 `n` 行。
+- `mode:"stats"`——提供行數、字元數與位元組數，不包含本文內容。
 
-`mode:"lines"`與`start`/`end`一起使用可以在頁面中遍歷很長的區塊，而不是一次請求整個內容。
+使用帶有 `start`/`end` 的 `mode:"lines"`，以分頁方式逐步讀取長區塊，而不要一次要求整個區塊。
 
 ### 工具命名
 
-檢索工具目前名稱為`omniroute_ccr_retrieve` （ `omniroute_`前綴是跨伺服器名稱衝突的過時解決方法）。更清晰的有界後綴工具名稱和對MCP JSON結果截斷中間字串的修復被作為上游後續追蹤進行追蹤；此頁面僅記錄當前的發貨行為。
+目前 retrieve 工具的名稱為 `omniroute_ccr_retrieve`（`omniroute_` 前綴是為了解決跨伺服器名稱衝突而採用的過時權宜方案）。更簡潔的有界後綴工具名稱，以及修正 MCP JSON 結果在字串中途遭截斷的問題，已列為上游後續工作；本頁僅記錄目前已發布的行為。
 
-### 會話生命週期
+### 工作階段生命週期
 
-Streamable-HTTP 會話空閒，伺服器取得它們；空閒視窗由`OMNIROUTE_MCP_SESSION_IDLE_MS`設定（預設 5 分鐘；透過名稱引用，而不是硬編碼值，因此該頁面在更改時不會漂移）。空閒會話的症狀是HTTP 404 和`Unknown Mcp-Session-Id` —補救措施是重新連接或重新啟動會話，**不是**旋轉關鍵點、變更範圍或重新命名工具。
+Streamable-HTTP 工作階段在閒置後會逾時，伺服器也會清理這些工作階段；閒置時間視窗由 `OMNIROUTE_MCP_SESSION_IDLE_MS` 設定（預設為 5 分鐘；此處以名稱引用，而非硬式編碼值，因此即使其值變更，本頁內容也不會過時）。閒置後遭清理的工作階段會出現 HTTP 404，並顯示 `Unknown Mcp-Session-Id` — 解決方法是重新連線或重新啟動工作階段，**而不是**輪替金鑰、變更範圍或重新命名工具。
 
 ## API 介面
 

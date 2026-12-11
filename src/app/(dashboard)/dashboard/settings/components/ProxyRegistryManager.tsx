@@ -16,12 +16,12 @@ import {
   TableHeader,
   TableRow,
 } from "@omniroute/ui-kit/table";
-import { Checkbox as KitCheckbox } from "@omniroute/ui-kit/checkbox";
 import { Field } from "@omniroute/ui-kit/field";
 import {
   Badge,
   Button,
   Card,
+  Checkbox,
   EmptyState,
   Input,
   Modal,
@@ -29,8 +29,9 @@ import {
   Textarea,
 } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
+import SearchableSelectField from "@/shared/components/SearchableSelectField";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
-import { useProxyBatchOperations } from "./useProxyBatchOperations";
+import { useProxyBatchOperations, type ProxyBatchAction } from "./useProxyBatchOperations";
 import { ProxyStatusBadge } from "./ProxyStatusBadge";
 import { ProxyHealthCell } from "./ProxyHealthCell";
 import { ProxyBatchActions } from "./ProxyBatchActions";
@@ -48,6 +49,7 @@ import type { ProxyItem } from "./proxyRegistryTypes";
 import {
   BULK_IMPORT_PLACEHOLDER,
   EMPTY_FORM,
+  isInactiveProxyStatus,
   type HealthInfo,
   type ProxyRegistryManagerProps,
   type TestResult,
@@ -60,6 +62,7 @@ import {
   repairRelayResponseSchema,
   useProxyBulkImportLimit,
 } from "./proxyRegistryData";
+import Notice from "@/shared/components/Notice";
 
 export default function ProxyRegistryManager({
   onRedeployRelay,
@@ -74,6 +77,7 @@ export default function ProxyRegistryManager({
   const { requestConfirm, confirmDialog } = useConfirmDialog();
   const settingsT = useTranslations("settings");
   const [items, setItems] = useState<ProxyItem[]>([]);
+  const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -163,24 +167,38 @@ export default function ProxyRegistryManager({
     }
   }, [loadHealth, loadAllUsage, t]);
 
+  const visibleItems = useMemo(
+    () =>
+      statusFilter === "all"
+        ? items
+        : items.filter(
+            ({ status }) => isInactiveProxyStatus(status) === (statusFilter === "inactive")
+          ),
+    [items, statusFilter]
+  );
+  const visibleIds = useMemo(() => visibleItems.map(({ id }) => id), [visibleItems]);
+
   // MUST stay after the `load` const — earlier use TDZ-crashes SSR (#5918 guard).
   const {
     selectedIds,
     setSelectedIds,
-    batchDeleting,
     autoTesting,
-    batchActivating,
-    toggleSelectAll: hookToggleSelectAll,
+    batchAction,
+    clearSelection,
+    toggleSelectAll,
     toggleSelect,
-    handleBatchDelete: hookHandleBatchDelete,
-    handleBatchActivate: hookHandleBatchActivate,
+    handleBatchAction: runBatchAction,
     handleAutoTestAll: hookHandleAutoTestAll,
-  } = useProxyBatchOperations(load);
+  } = useProxyBatchOperations(load, visibleIds);
 
-  const allSelected = items.length > 0 && items.every((item) => selectedIds.has(item.id));
+  const allSelected = visibleIds.length > 0 && selectedIds.size === visibleIds.length;
 
-  const handleBatchDelete = () => hookHandleBatchDelete(setError);
-  const handleBatchActivate = () => hookHandleBatchActivate(setError, "active");
+  const handleBatchAction = (action: ProxyBatchAction) =>
+    runBatchAction(
+      action,
+      setError,
+      t(action === "delete" ? "batchDeleteFailed" : "batchStatusFailed")
+    );
   const handleAutoTestAll = () => hookHandleAutoTestAll(setError, setTestById);
 
   useEffect(() => {
@@ -637,18 +655,33 @@ export default function ProxyRegistryManager({
       <Card className="p-6">
         <div className="mb-4 flex flex-col gap-3">
           <div className="w-full min-w-0">
-            <h3 className="text-lg font-semibold">{t("title")}</h3>
+            <h3 className="ci-heading" data-size="lg">
+              {t("title")}
+            </h3>
             <p className="text-sm text-text-muted">{t("description")}</p>
           </div>
           <div className="w-full border-t border-border" aria-hidden="true" />
           <div className="flex w-full flex-wrap items-center justify-end gap-2">
+            <Select
+              compact
+              className="mr-auto"
+              label={t("labelStatus")}
+              aria-label={t("filterByStatus")}
+              value={statusFilter}
+              onChange={(event) => {
+                setStatusFilter(event.target.value);
+                clearSelection();
+              }}
+            >
+              <option value="all">{t("allStatuses")}</option>
+              <option value="active">{t("statusActive")}</option>
+              <option value="inactive">{t("statusInactive")}</option>
+            </Select>
             <ProxyBatchActions
-              selectedCount={selectedIds.size}
-              batchDeleting={batchDeleting}
+              selectedCount={loading ? 0 : selectedIds.size}
               autoTesting={autoTesting}
-              batchActivating={batchActivating}
-              onBatchDelete={handleBatchDelete}
-              onBatchActivate={handleBatchActivate}
+              batchAction={batchAction}
+              onBatchAction={handleBatchAction}
               onAutoTestAll={handleAutoTestAll}
             />
             <Button
@@ -748,38 +781,31 @@ export default function ProxyRegistryManager({
         </div>
 
         {error && (
-          <div
-            role="alert"
-            className="mb-3 px-3 py-2 rounded border border-error/30 bg-error-bg text-sm text-error"
-          >
+          <Notice variant="critical" className="mb-3">
             {error}
-          </div>
+          </Notice>
         )}
         {relayTested !== null && relayAlive !== null && (
-          <div
-            role="status"
-            className="mb-3 px-3 py-2 rounded border border-border bg-bg-subtle text-xs text-text-muted"
-          >
+          <Notice className="mb-3">
             {t("relayProbeSummary", { tested: relayTested, alive: relayAlive })}
-          </div>
+          </Notice>
         )}
 
         {loading ? (
           <div className="text-sm text-text-muted" role="status">
             {t("loading")}
           </div>
-        ) : items.length === 0 ? (
-          <EmptyState icon="dns" title={t("noProxies")} />
+        ) : visibleItems.length === 0 ? (
+          <EmptyState icon="dns" title={t(items.length ? "noProxiesMatchStatus" : "noProxies")} />
         ) : (
-          <Table scrollbarLabel={t("title")}>
+          <Table scrollbarLabel={t("title")} scrollLabel={t("title")} variant="plain">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8">
-                  {/* Kit Checkbox directly: the adapter does not expose the mixed state. */}
-                  <KitCheckbox
+                  <Checkbox
                     checked={allSelected}
-                    indeterminate={!allSelected && items.some((item) => selectedIds.has(item.id))}
-                    onChange={() => hookToggleSelectAll(allSelected, items)}
+                    indeterminate={!allSelected && selectedIds.size > 0}
+                    onChange={() => toggleSelectAll(allSelected)}
                     aria-label={t("selectAllProxies")}
                   />
                 </TableHead>
@@ -792,13 +818,13 @@ export default function ProxyRegistryManager({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((item) => {
+              {visibleItems.map((item) => {
                 const health = healthById[item.id];
                 return (
                   <TableRow key={item.id}>
                     <ProxyCheckboxCell
                       checked={selectedIds.has(item.id)}
-                      onChange={() => toggleSelect(item.id)}
+                      onChange={(checked, extend) => toggleSelect(item.id, checked, extend)}
                       label={t("selectProxy", { name: item.name })}
                     />
                     <TableCell>
@@ -854,7 +880,7 @@ export default function ProxyRegistryManager({
                         )}
                         {repairErrorById[item.id] && (
                           <span
-                            className="ml-1 text-[10px] text-error"
+                            className="ml-1 text-3xs text-error"
                             title={repairErrorById[item.id]}
                           >
                             {t("relayRepairError")}
@@ -1016,18 +1042,18 @@ export default function ProxyRegistryManager({
               <option value="account">{t("scopeAccount")}</option>
               <option value="combo">{t("scopeCombo")}</option>
             </Select>
-            <Select
+            <SearchableSelectField
               label={t("labelProxy")}
               value={bulkProxyId}
-              onChange={(e) => setBulkProxyId(e.target.value)}
-            >
-              <option value="">{t("clearAssignment")}</option>
-              {items.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name} ({item.type}://{item.host}:{item.port})
-                </option>
-              ))}
-            </Select>
+              onValueChange={setBulkProxyId}
+              options={[
+                { value: "", label: t("clearAssignment"), alwaysVisible: true },
+                ...items.map((item) => ({
+                  value: item.id,
+                  label: `${item.name} (${item.type}://${item.host}:${item.port})`,
+                })),
+              ]}
+            />
           </div>
 
           {bulkScope !== "global" && (
@@ -1178,26 +1204,26 @@ export default function ProxyRegistryManager({
               </div>
 
               <div className="flex flex-col gap-2 pt-2 border-t border-border sm:flex-row sm:items-end">
-                <Select
+                <SearchableSelectField
                   label={t("poolAddLabel")}
                   className="flex-1"
                   value={poolAddProxyId}
-                  onChange={(e) => setPoolAddProxyId(e.target.value)}
+                  onValueChange={setPoolAddProxyId}
                   data-testid="proxy-registry-pool-add-select"
-                >
-                  <option value="">{t("poolSelectProxy")}</option>
-                  {items
-                    .filter(
-                      (item) =>
-                        !poolMembers.includes(item.id) &&
-                        (item.status ?? "").toLowerCase() !== "dead"
-                    )
-                    .map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name} ({item.type}://{item.host}:{item.port})
-                      </option>
-                    ))}
-                </Select>
+                  options={[
+                    { value: "", label: t("poolSelectProxy"), alwaysVisible: true },
+                    ...items
+                      .filter(
+                        (item) =>
+                          !poolMembers.includes(item.id) &&
+                          (item.status ?? "").toLowerCase() !== "dead"
+                      )
+                      .map((item) => ({
+                        value: item.id,
+                        label: `${item.name} (${item.type}://${item.host}:${item.port})`,
+                      })),
+                  ]}
+                />
                 <Button
                   size="sm"
                   icon="add"
@@ -1237,7 +1263,8 @@ export default function ProxyRegistryManager({
           <Textarea
             aria-labelledby={bulkImportDescId}
             data-testid="proxy-registry-bulk-import-textarea"
-            className="font-mono text-xs leading-relaxed placeholder:whitespace-pre-wrap"
+            mono
+            className="leading-relaxed placeholder:whitespace-pre-wrap"
             rows={14}
             value={bulkImportText}
             placeholder={BULK_IMPORT_PLACEHOLDER}
@@ -1293,10 +1320,11 @@ export default function ProxyRegistryManager({
           {bulkImportParsedOnce && bulkImportParsed.length > 0 && (
             <Table
               scrollbarLabel={t("bulkImportTitle")}
-              containerClassName="max-h-48 overflow-y-auto"
-              className="text-xs"
+              maxHeight="12rem"
+              scrollLabel={t("bulkImportTitle")}
+              density="compact"
             >
-              <TableHeader className="sticky top-0">
+              <TableHeader>
                 <TableRow>
                   <TableHead>{t("tableName")}</TableHead>
                   <TableHead>{t("labelType")}</TableHead>
@@ -1310,7 +1338,7 @@ export default function ProxyRegistryManager({
               <TableBody>
                 {bulkImportParsed.map((entry, idx) => (
                   <TableRow key={idx}>
-                    <TableCell className="font-medium text-text-main">{entry.name}</TableCell>
+                    <TableCell className="text-text-main">{entry.name}</TableCell>
                     <TableCell>
                       <Badge size="sm">{entry.type}</Badge>
                     </TableCell>
@@ -1342,16 +1370,13 @@ export default function ProxyRegistryManager({
 
           {/* Import result */}
           {bulkImportResult && (
-            <div
-              role="status"
-              className="px-3 py-2 rounded border border-success/30 bg-success-bg text-sm text-success"
-            >
+            <Notice variant="success">
               {t("bulkImportSuccess", {
                 created: bulkImportResult.created,
                 updated: bulkImportResult.updated,
                 failed: bulkImportResult.failed,
               })}
-            </div>
+            </Notice>
           )}
 
           {/* Actions */}

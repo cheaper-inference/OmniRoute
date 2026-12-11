@@ -12,6 +12,12 @@ import { isCcCompatibleProviderEnabled } from "@/shared/utils/featureFlags";
 import { createProviderNodeSchema, paginationSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { validateProviderNodeBaseUrl } from "./urlGuard";
+import { resolveCustomJsonNodeConfig } from "./customJsonNode";
+import {
+  SYSTEM_ONE_NODE_ID_PREFIX,
+  SYSTEM_ONE_NODE_TYPE,
+} from "@/shared/constants/systemOneProvider";
+import { validateSystemOneNode } from "./systemOneNode";
 
 const OPENAI_COMPATIBLE_DEFAULTS = {
   baseUrl: "https://api.openai.com/v1",
@@ -113,8 +119,33 @@ export async function GET(request?: Request) {
   }
 }
 
+async function createSystemOneNode(
+  request: Request,
+  data: { name?: string; prefix?: string; baseUrl?: string; iconUrl?: string | null },
+  idSuffix: string
+): Promise<Response> {
+  const { name, prefix, baseUrl, iconUrl } = data;
+  if (!name || !prefix || !baseUrl) {
+    return NextResponse.json(
+      { error: { message: "Name, prefix and base URL are required" } },
+      { status: 400 }
+    );
+  }
+  const rejection = await validateSystemOneNode(request, prefix, baseUrl);
+  if (rejection) return rejection;
+  const node = await createProviderNode({
+    id: `${SYSTEM_ONE_NODE_ID_PREFIX}${idSuffix}`,
+    type: SYSTEM_ONE_NODE_TYPE,
+    name,
+    prefix,
+    baseUrl,
+    iconUrl: iconUrl || null,
+  });
+  return NextResponse.json({ node }, { status: 201 });
+}
+
 // POST /api/provider-nodes - Create provider node
-export async function POST(request) {
+export async function POST(request: Request) {
   let rawBody;
   try {
     rawBody = await request.json();
@@ -146,6 +177,7 @@ export async function POST(request) {
       chatPath,
       modelsPath,
       customHeaders,
+      customJson,
       iconUrl,
       dailyQuotaResetTimezone,
       dailyQuotaResetHour,
@@ -154,6 +186,10 @@ export async function POST(request) {
     // Optional operator-chosen id suffix (schema-validated charset); blank keeps the UUID.
     // Presets always get a UUID.
     const idSuffix = providerIdSuffix?.trim() || generateId();
+
+    if (type === SYSTEM_ONE_NODE_TYPE) {
+      return await createSystemOneNode(request, validation.data, idSuffix);
+    }
 
     if (preset === "vibeproxy-openai") {
       // Schema guarantees baseUrl is non-empty for this preset.
@@ -186,9 +222,14 @@ export async function POST(request) {
     if (nodeType === "openai-compatible") {
       const resolvedName = (name || "").trim();
       const resolvedPrefix = (prefix || "").trim();
-      const resolvedBaseUrl = (baseUrl || OPENAI_COMPATIBLE_DEFAULTS.baseUrl).trim();
+      // Custom JSON API nodes take a complete endpoint URL — never the OpenAI default.
+      const resolvedBaseUrl = (
+        baseUrl || (apiType === "custom-json" ? "" : OPENAI_COMPATIBLE_DEFAULTS.baseUrl)
+      ).trim();
       const baseUrlError = validateProviderNodeBaseUrl(resolvedBaseUrl);
       if (baseUrlError) return baseUrlError;
+      const customJsonNode = resolveCustomJsonNodeConfig(apiType, customJson, resolvedBaseUrl);
+      if (customJsonNode.error) return customJsonNode.error;
 
       const node = await createProviderNode({
         id: `${OPENAI_COMPATIBLE_PREFIX}${apiType}-${idSuffix}`,
@@ -201,6 +242,7 @@ export async function POST(request) {
         modelsPath: modelsPath || null,
         iconUrl: iconUrl?.trim() || null,
         customHeaders: customHeaders || null,
+        customJsonConfig: customJsonNode.config,
         dailyQuotaResetTimezone: dailyQuotaResetTimezone?.trim() || null,
         dailyQuotaResetHour:
           dailyQuotaResetHour === 0 || dailyQuotaResetHour != null ? dailyQuotaResetHour : null,

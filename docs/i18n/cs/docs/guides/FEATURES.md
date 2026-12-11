@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **Jazyky:** 🇺🇸 [English](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-Vizuální průvodce všemi částmi ovládacího panelu OmniRoute.
-
-> 📅 **Poslední aktualizace:** 2026-06-28 — **v3.8.40**
+Vizuální průvodce každou sekcí řídicího panelu OmniRoute.
 
 ---
 
@@ -57,29 +55,19 @@ Připojení OpenRouter mohou v Rozšířených nastaveních ukládat `preset` pr
 
 ---
 
-## 🎨 Kombinace
+## 🎨 komba
 
-Vytvářejte kombinace směrování modelů s 19 veřejnými strategiemi: priority, weighted, round-robin, context-relay, fill-first, p2c (výběr ze dvou možností), random, least-used, cost-optimized, reset-aware, reset-window, headroom, strict-random, auto, lkgp (poslední známý funkční poskytovatel), context-optimized, cache-optimized, **fusion** (paralelně rozešle požadavek skupině modelů a poté pomocí hodnoticího modelu syntetizuje jednu odpověď) a **pipeline**. Každá kombinace řetězí více modelů s automatickým přechodem na záložní variantu a zahrnuje rychlé šablony a kontroly připravenosti.
+Vytvářejte modelová komba směrování s 22 veřejnými strategiemi: priorita, vážená, cyklická, kontextová, vyplňovací, p2c (možnost dvou možností), náhodná, nejméně používaná, optimalizovaná z hlediska nákladů, s ohledem na reset, reset-window, expirace-first, headroom, kvóta-vážená, striktně náhodná, automaticky-známá kontextová lgovidp, optimalizovaná mezipaměť,** fúze** (vějíř do panelu modelů paralelně, poté syntetizujte jednu odpověď prostřednictvím porotce),** potrubí** a** jev** (přihlášení TypeSafe Jev nad vaším hodnoceným seznamem). Každé kombo řetězí více modelů s automatickým nouzovým návratem a zahrnuje rychlé šablony a kontroly připravenosti.
 
-Nedávná vylepšení kombinací:
+Nedávná vylepšení komba:
 
-- **Strukturovaný nástroj pro tvorbu kombinací** — každý krok vytvoříte výběrem poskytovatele, modelu a konkrétního účtu či připojení
-- **Podpora opakovaných poskytovatelů** — stejného poskytovatele můžete v jedné kombinaci použít vícekrát, pokud je n-tice `(provider, model, connection)` jedinečná
-- **Stav cílů kombinace** — analytické a stavové přehledy nyní rozlišují jednotlivé cíle či kroky kombinace, místo aby vše slučovaly do řetězců modelů
-- **Řazení složených úrovní** — `defaultTier -> fallbackTier` nyní ovlivňuje pořadí provádění a přechodu na záložní varianty za běhu u kroků kombinace nejvyšší úrovně
-- **Šablony systémových výzev** — `system_message` kombinace podporuje na straně serveru
-  zástupné symboly `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` a `{{FINGERPRINT}}`,
-  které se těsně před odesláním nahradí podle skutečně směrovaného cíle.
-  Jsou omezené seznamem povolených hodnot a nejsou rekurzivní; neznámé zástupné symboly zůstávají doslovné a prázdné hodnoty
-  se rozbalí na prázdný řetězec; klientské systémové výzvy se nikdy nepřepisují. `{{FINGERPRINT}}`
-  se vyhodnocuje pouze u bezplatných poskytovatelů založených na otisku s připnutým nebo
-  automaticky rotovaným otiskem — jinde se rozbalí na prázdný řetězec (např.
-  u připojení s jediným otiskem nebo poskytovatelů bez otisků). Nahrazování zahrnuje
-  standardní smyčku odesílání, round-robin a připnuté relace mezipaměti kontextu;
-  strategie fusion, chaos, pipeline a nested-execute zatím zástupné symboly
-  nenahrazují.
+- **Strukturovaný kombo builder** — vytvořte každý krok výběrem poskytovatele, modelu a přesného account/connection
+- **Opakovaná podpora poskytovatele** — opakovaně používá stejného poskytovatele mnohokrát v jedné kombinaci, pokud je n-tice `(provider, model, connection)` jedinečná
+- **Kombinovaný cíl zdraví** Analytické a zdravotní povrchy — nyní rozlišují jednotlivá kombinovaná targets/steps namísto sbalování všeho do modelových řetězců
+- **Složené uspořádání vrstev** — `defaultTier -> fallbackTier` nyní ovlivňuje pořadí běhu execution/fallback pro kombinované kroky nejvyšší úrovně
+- **Šablony systémových výzev** — combo `system_message` podporuje zástupné symboly `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` a `{{FINGERPRINT}}` na straně serveru, rozšířené ze skutečně směrovaného cíle těsně před odesláním. Seznam povolených a nerekurzivní; neznámé zástupné symboly zůstávají doslovné; prázdné hodnoty expandovat na prázdné; výzvy klientského systému se nikdy nepřepisují. `{{FINGERPRINT}}` se vyřeší pouze pro bezplatné poskytovatele založené na otisku prstu s připnutým nebo automaticky otočeným otiskem prstu — se rozbalí a vyprázdní jinam (např. připojení s jedním otiskem prstu, poskytovatelé bez fp). Rozšíření pokrývá standardní odesílací smyčku, relace typu round-robin a připnuté kontextové mezipaměti; fusion, chaos, pipeline a nested-execute strategie zatím nerozšiřují zástupné symboly.
 
-![Přehled kombinací](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -200,13 +188,13 @@ E-mailové adresy účtů OAuth jsou ve výchozím nastavení maskovány (např.
 
 ---
 
-## 👁️ Přepínač viditelnosti modelů _(v3.5.6+)_
+## 👁️ Přepínač viditelnosti modelu _(v3.5.6 +)_
 
-Seznam modelů na stránce poskytovatele nyní obsahuje:
+Seznam modelů stránky poskytovatele nyní obsahuje:
 
-- **Vyhledávací/filtrovací panel v reálném čase** — Umožňuje rychle najít konkrétní modely
-- **Přepínač viditelnosti pro jednotlivé modely** (ikona 👁) — Skryté modely jsou zobrazeny šedě a vyloučeny z katalogu `/v1/models`
-- **Odznak počtu aktivních modelů** (`N/M aktivních`) — Na první pohled ukazuje, kolik modelů je povoleno v porovnání s jejich celkovým počtem
+- **search/filter bar v reálném čase** — Rychlé vyhledání konkrétních modelů
+- **Přepínač viditelnosti podle modelu** ( ikona 👁 ) — Skryté modely jsou zašedlé a vyloučeny z katalogu `/v1/models`
+- **Odznak aktivního počítání** (`N/M active`) — Na první pohled ukazuje, kolik modelů je povoleno v porovnání s celkovým počtem
 
 ---
 
@@ -316,14 +304,14 @@ Ve verzi v3.6.6 je také zavedeno **hybridní počítání tokenů**: když posk
 
 ---
 
-## 🛡️ Bezpečné odchozí požadavky a ochrana proti SSRF _(v3.6.6+)_
+## 🛡️ Safe Outbound Fetch & SSRF Guard _(v3.6.6 +)_
 
-Všechna volání pro ověření poskytovatelů a vyhledávání modelů nyní procházejí dvouvrstvou ochranou odchozích požadavků:
+Všechna volání pro ověření poskytovatele a zjišťování modelů nyní procházejí dvouvrstvým odchozím strážcem:
 
-1. **Ochrana URL** (`src/shared/network/outboundUrlGuard.ts`) — Blokuje privátní, loopback a link-local rozsahy IP adres ještě před otevřením socketu.
-2. **Bezpečný obal funkce fetch** (`src/shared/network/safeOutboundFetch.ts`) — Aplikuje ochranu URL, sjednocuje časové limity a při přechodných chybách opakuje požadavky s exponenciálním prodlužováním intervalů.
+1. **URL stráž** (`src/shared/network/outboundUrlGuard.ts`) — Kontroluje název hostitele cíle nebo literál IP jako první; v režimu pouze pro veřejnost obal bezpečného načtení také řeší název a odmítá soukromé odpovědi. Ve výchozím nastavení blokuje koncové body cloudových metadat — všechny 169.254.0.0/16 plus známé názvy hostitelů metadat; `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` blokuje také soukromé hostitele a hostitele se zpětnou smyčkou; `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (nebo starší `OUTBOUND_SSRF_GUARD_ENABLED=false`) vypíná kontroly. Hodnota uložená z přepínače řídicího panelu příznaku má přednost před jeho proměnnou a vestavění místní poskytovatelé vynechávají ochranu během ověřování klíče. Viz `docs/reference/ENVIRONMENT.md`.
+2. **Obálka bezpečného načtení** (`src/shared/network/safeOutboundFetch.ts`) — Aplikuje ochranu URL, normalizuje časové limity a opakuje přechodné chyby s exponenciálním stažením.
 
-Porušení ochrany se projeví jako HTTP 422 (`URL_GUARD_BLOCKED`) a prostřednictvím `providerAudit.ts` se zapíší do auditního protokolu souladu.
+Narušení ochrany se objeví jako `URL_GUARD_BLOCKED` — HTTP 503 přes `getSafeOutboundFetchErrorStatus` (400 na trase zjišťování modelu) — a skutečné bloky SSRF během ověřování se zapisují do protokolu auditu jako události `provider.validation.ssrf_blocked`.
 
 ---
 

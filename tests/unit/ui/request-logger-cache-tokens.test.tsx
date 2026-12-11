@@ -32,11 +32,21 @@ vi.mock("next-intl", () => {
   return {
     useLocale: () => "en",
     useTranslations: (namespace?: string) => (key: string, params?: Record<string, string>) =>
-      namespace === "cache"
-        ? interpolate(cacheLabels[key] ?? key, params)
-        : namespace === "requestLogger.detail"
-          ? interpolate(detailLabels[key] ?? key, params)
-          : interpolate(key, params),
+      namespace === "common.usageEvidence"
+        ? interpolate(
+            {
+              reported: "reported",
+              estimated: "estimated",
+              unknown: "N/A",
+              unknownSource: "source unknown",
+            }[key] ?? key,
+            params
+          )
+        : namespace === "cache"
+          ? interpolate(cacheLabels[key] ?? key, params)
+          : namespace === "requestLogger.detail"
+            ? interpolate(detailLabels[key] ?? key, params)
+            : interpolate(key, params),
   };
 });
 
@@ -64,6 +74,12 @@ const populatedLog = {
   provider: "openai",
   timestamp: "2026-08-10T12:00:00.000Z",
   duration: 1_000,
+  usageEvidence: {
+    input: { source: "reported" },
+    output: { source: "estimated", method: "chars/4" },
+    cacheRead: { source: "unknown" },
+    cacheCreation: { source: "reported" },
+  },
   tokens: {
     in: 1_000,
     out: 250,
@@ -96,7 +112,83 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+it("KEA-9805: the Columns menu can match the default toolbar control height", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json([]))
+  );
+  await render(<RequestLoggerV2 />);
+
+  const trigger = container.querySelector('button[aria-label="toggleColumns"]');
+  expect(trigger?.classList.contains("ci-button--size-default")).toBe(true);
+});
+
 describe("request log cache token metrics (#9620)", () => {
+  it("sends the selected account ID and shows totals for the full filter", async () => {
+    const totals = {
+      count: 75,
+      inputTokens: 25000,
+      outputTokens: 5000,
+      cacheReadTokens: 1200,
+      cacheWriteTokens: 100,
+      durationMs: 120000,
+      averageDurationMs: 1600,
+      averageTtftMs: 80,
+      buyerCostMicro: 125000,
+      buyerCostCount: 4,
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input), "http://localhost");
+      if (url.pathname === "/api/usage/call-logs/filters") {
+        return Response.json({
+          providers: ["openai", "codex"],
+          accountConnections: [
+            { id: "conn-a", name: "Same account", provider: "openai" },
+            { id: "conn-a-longer", name: "Same account", provider: "openai" },
+            { id: "conn-c", name: "Same account", provider: "codex" },
+          ],
+        });
+      }
+      if (url.pathname === "/api/usage/call-logs") {
+        const selectedConnection = url.searchParams.get("connectionId");
+        return Response.json({
+          rows: [populatedLog],
+          totals: selectedConnection === "conn-a" ? totals : null,
+        });
+      }
+      return Response.json({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await render(<RequestLoggerV2 />);
+    const account = container.querySelector<HTMLSelectElement>(
+      'select[aria-label="columns.account"]'
+    );
+    const provider = container.querySelector<HTMLSelectElement>(
+      'select[aria-label="columns.provider"]'
+    );
+    if (!account || !provider) throw new Error("Missing log filters");
+    const select = async (element: HTMLSelectElement, value: string) => {
+      await act(async () => {
+        element.value = value;
+        element.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    };
+    expect(account.options[1].textContent).not.toBe(account.options[2].textContent);
+    await select(account, "id:conn-a");
+    const lastQuery = () =>
+      new URL(String(fetchMock.mock.calls.at(-1)?.[0]), "http://localhost").searchParams;
+    expect(lastQuery().get("connectionId")).toBe("conn-a");
+    expect(lastQuery().get("includeTotals")).toBe("1");
+    expect(container.querySelector("section[aria-label=title]")?.textContent).toContain("25,000");
+
+    await select(provider, "codex");
+    expect(lastQuery().get("provider")).toBe("codex");
+    expect(lastQuery().has("connectionId")).toBe(false);
+    expect(Array.from(account.options, (option) => option.value)).toEqual(["", "id:conn-c"]);
+    expect(container.querySelector("section[aria-label=title]")).toBeNull();
+  });
+
   it("renders cache read/write beside the existing row token metrics", async () => {
     const emptyCacheLog = {
       ...populatedLog,
@@ -126,9 +218,10 @@ describe("request log cache token metrics (#9620)", () => {
     const row = Array.from(container.querySelectorAll("tbody tr")).find((candidate) =>
       candidate.textContent?.includes("gpt-cache")
     );
-    expect(row?.textContent).toContain("TI: 1,000");
+    expect(row?.textContent).toContain("TI: 1,000 (reported)");
+    expect(row?.textContent).toContain("TO: 250 (estimated: chars/4)");
     expect(row?.textContent).toContain("TO: 250");
-    expect(row?.textContent).toContain("CR: 800");
+    expect(row?.textContent).toContain("CR: N/A");
     expect(row?.textContent).toContain("CW: 120");
     expect(row?.textContent).toContain("↓20");
 
@@ -137,8 +230,8 @@ describe("request log cache token metrics (#9620)", () => {
     );
     expect(emptyRow?.textContent).toContain("TI: 1,000");
     expect(emptyRow?.textContent).toContain("TO: 250");
-    expect(emptyRow?.textContent).not.toContain("CR:");
-    expect(emptyRow?.textContent).not.toContain("CW:");
+    expect(emptyRow?.textContent).toContain("CR: N/A");
+    expect(emptyRow?.textContent).toContain("CW: 0");
   });
 
   it("distinguishes cache read from cache write in the detail view", async () => {
@@ -150,13 +243,16 @@ describe("request log cache token metrics (#9620)", () => {
         debugEnabled={false}
         onClose={noop}
         onCopy={async () => true}
+        onPrevious={undefined}
+        onNext={undefined}
+        onSelectRelated={undefined}
       />
     );
 
     const inputGroup = container.querySelector('[data-testid="token-group-input"]');
     const outputGroup = container.querySelector('[data-testid="token-group-output"]');
     expect(inputGroup?.textContent).toContain("Total In: 1,000");
-    expect(inputGroup?.textContent).toContain("Cache Read: 800");
+    expect(inputGroup?.textContent).toContain("Cache Read: N/A");
     expect(inputGroup?.textContent).toContain("Cache Write: 120");
     expect(inputGroup?.textContent).toContain("Compressed:");
     expect(outputGroup?.textContent).toContain("Total Out: 250");
@@ -178,6 +274,9 @@ describe("request log cache token metrics (#9620)", () => {
         debugEnabled={false}
         onClose={noop}
         onCopy={async () => true}
+        onPrevious={undefined}
+        onNext={undefined}
+        onSelectRelated={undefined}
       />
     );
 
@@ -185,5 +284,38 @@ describe("request log cache token metrics (#9620)", () => {
     expect(inputGroup?.textContent).toContain("Cache Read: N/A");
     expect(inputGroup?.textContent).toContain("Cache Write: 0");
     expect(inputGroup?.textContent).toContain("Total In: 1,000");
+  });
+});
+
+describe("truthful log reader states", () => {
+  it("shows loading while the real log fetch is pending", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) =>
+        String(input).startsWith("/api/usage/call-logs")
+          ? new Promise(() => {})
+          : Promise.resolve(Response.json({}))
+      )
+    );
+    await render(<RequestLoggerV2 />);
+    expect(container.textContent).toContain("loadingLogs");
+    expect(container.textContent).not.toContain("CR: 0");
+  });
+  it("shows an empty state instead of invented counters", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json([]))
+    );
+    await render(<RequestLoggerV2 />);
+    expect(container.textContent).toContain("noLogs");
+    expect(container.querySelector("tbody tr")).toBeNull();
+  });
+  it("announces load failure instead of silently presenting it as zero usage", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("unavailable", { status: 503 }))
+    );
+    await render(<RequestLoggerV2 />);
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("loadError");
   });
 });

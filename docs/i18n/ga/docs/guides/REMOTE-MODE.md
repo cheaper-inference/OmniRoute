@@ -47,39 +47,35 @@ do ríomhaire glúine                       OmniRoute cianda (VPS)
 
 ## Ag nascadh
 
-### Leis an bhfocal faire bainistíochta (tosú)
+### Leis an bpasfhocal bainistíochta (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Focal faire bainistíochta do http://192.168.0.15:20128: ********
-# ✔ Ceangailte le http://192.168.0.15:20128 — comhthéacs '192.168.0.15' (raon feidhme: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Cruthaíonn sreabhadh an fhocail faire comhartha **admin** de réir réamhshocraithe (tá an focal faire agat, mar sin tá smacht iomlán agat cheana féin). Laghdaigh an raon feidhme le `--scope`:
+Nósann an sreabhadh pasfhocal agus** riarthoir** chomhartha de réir réamhshocraithe (tá an focal faire agat, mar sin tá smacht iomlán agat cheana féin). Downscope le `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Roghanna: `--port <p>` (nuair nach bhfuil ceann ag an óstach), `--name <ctx>` (ainm an chomhthéacs),
-`--scope read|write|admin`. Glactar le URL iomlán mar atá:
-`omniroute connect https://omni.example.com`.
+Roghanna: `--port <p>` (nuair nach bhfuil aon cheann ag an ósta), `--name <ctx>` (ainm comhthéacs), `--scope read|write|admin`. Tugtar onóir URL iomlán mar a leanas: `omniroute connect https://omni.example.com`.
 
-Nuair atá fíordheimhniú dhá fhachtóir don deais cumasaithe ag an bhfreastalaí (Socruithe →
-Slándáil), diúltaítear don fhocal faire leis féin: iarrann an CLI an cód ón
-aip fhíordheimhnitheora (nó cód aisghabhála) ansin. Cuir ar aghaidh é roimh ré le
-`--totp <code>` le húsáid neamh-idirghníomhach.
+Nuair a bhíonn fíordheimhniú dhá fhachtóir cumasaithe ag an bhfreastalaí (Socruithe → Security), diúltaítear don phasfhocal amháin: iarrann an CLI ansin an cód ón aip fíordheimhnitheora (nó cód aisghabhála). Cuir `--totp <code>` ar aghaidh chun tosaigh é le húsáid neamh-idirghníomhach.
+
+Leanann an sreabhadh pasfhocail polasaí síniú isteach an deais. Nuair is OIDC an t-aon chosán sínithe isteach, nó nuair atá logáil isteach passkey amháin ar siúl, diúltaítear `omniroute connect` le `403` ar an mbealach céanna le logáil isteach pasfhocal ar an deais; i mód passkey amháin oibríonn sé fós ón ósta féin. Úsáid dearbhán réamhghinte ina ionad sin (an chéad chuid eile).
 
 ### Le comhartha réamhghinte
 
-Gin comhartha a bhfuil raon feidhme aige sa deais (nó le `omniroute tokens create`) agus
-greamaigh isteach é — níl focal faire ag teastáil:
+Gin comhartha scóipe sa deais (nó le `omniroute tokens create`) agus greamaigh — gan focal faire de dhíth:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-Déanann an CLI é a bhailíochtú trí `GET /api/cli/whoami` agus sábhálann sé é mar an comhthéacs gníomhach.
+Déanann an CLI é a bhailíochtú trí `GET /api/cli/whoami` agus sábhálann sé é mar chomhthéacs gníomhach.
 
 ---
 
@@ -198,57 +194,36 @@ port a bhaineann go sonrach leis an soláthraí le cur trí thollán.
 
 ---
 
-## Codex / Grok a nascadh ar shuiteáil chianda (soláthraithe aisfhillte fhosaithe)
+## Codex / Grok á nascadh ar chianshuiteáil (soláthraithe lúb seasta)
 
-Cláraíonn Codex, xAI (`xai-oauth`) agus Grok CLI (`grok-cli`) `redirect_uri`
-aisfhillte **fosaithe** lena bhfeidhmchlár OAuth réamhtheachtach. Ní féidir le
-OmniRoute é a athrú — seolann an soláthraí an brabhsálaí ar ais chuig an seoladh
-céanna atá códaithe go crua i gcónaí:
+cláraíonn Codex, xAI (`xai-oauth`) agus Grok CLI (`grok-cli`) a** seasta** loopback `redirect_uri` lena n-app OAuth in aghaidh an tsrutha. Ní féidir le OmniRoute é a athrú — seolann an soláthraí an brabhsálaí ar ais chuig an seoladh crua-chóid céanna i gcónaí:
 
-| Soláthraí   | Aisghlao fosaithe a ndéanann an soláthraí atreorú chuige |
-| ----------- | -------------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`                    |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                        |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                        |
+| Soláthraí   | Aisghlao seasta a atreoraíonn an soláthraí chuige |
+| ----------- | ------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`             |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                 |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                 |
 
-Ciallaíonn `localhost` ansin **an ríomhaire ar a bhfuil an brabhsálaí ag rith**,
-agus éisteann freastalaí aisghlao PKCE OmniRoute ar aisfhilleadh an
-**fhreastalaí**. Oscail an painéal ag seoladh LAN amhail
-`http://192.168.0.15:20128` agus ní thagann an dá cheann le chéile choíche:
-seachadtar an cód údaraithe chuig `localhost:1455` do ríomhaire glúine féin, áit
-nach bhfuil aon rud ag éisteacht, agus teipeann ar an soláthraí an síniú isteach
-gan earráid a thaispeáint.
+`localhost` ciallaíonn ann** an meaisín a ritheann an brabhsálaí** , cé go n-éisteann freastalaí aisghlao OmniRoutePKCE ar an** freastalaí** lúb siar. Oscail an painéal ag seoladh LAN cosúil le `http://192.168.0.15:20128` agus ní thagann an dá cheann le chéile riamh: seachadtar an cód údaraithe chuig `localhost:1455` do ríomhaire glúine féin, áit nach bhfuil aon rud ag éisteacht, agus teipeann ar an soláthraí síniú isteach gan teacht ar earráid.
 
-Aimsíonn an painéal é seo sula n-osclaítear an phreabfhuinneog agus taispeánann
-sé an t-ordú tolláin in ionad ligean don logáil isteach teip go ciúin (#8046).
+Aimsíonn an deais é seo roimh oscailt an phreabfhuinneog agus taispeánann sé ordú an tolláin in ionad ligean don logáil isteach teipeadh go ciúin (#8046).
 
-### Réiteach — cuir **an dá** phort ar aghaidh
+### Deisigh — ar aghaidh** araon** poirt
 
 ```bash
-# Ar an ríomhaire ar a bhfuil an BRABHSÁLAÍ ag rith:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# ansin téigh chuig http://localhost:20128 agus nasc Codex as sin
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Tá dhá chur ar aghaidh riachtanach, agus teipeann fós mura gcuirtear ach ceann
-amháin ar aghaidh:
+Tá dhá chur ar aghaidh ag teastáil, agus ní theipeann ar chur ar aghaidh ach ceann amháin go fóill:
 
-- Fágann **`20128`** (port an phainéil) gur fíor-óstach logánta é an tionscnamh,
-  rud a chuireann ar OmniRoute freastalaí aisghlao PKCE a thosú ar chor ar bith —
-  ní shroicheann tionscnamh LAN an brainse sin choíche.
-- Is é **`1455`** (port aisghlao fosaithe an tsoláthraí) an áit a seoltar an
-  brabhsálaí ar ais chuici; ní mór dó dul tríd an tollán chuig aisfhilleadh an
-  fhreastalaí.
+- **`20128`** (an port painéal) a dhéanann an tionscnamh fíor-localhost, agus is é sin a chuireann tús le OmniRoute an freastalaí aisghlao PKCE ar chor ar bith — ní shroicheann bunús LAN an brainse sin.
+- **`1455`** (calafort aisghlao seasta an tsoláthraí) an áit a seoltar an brabhsálaí ar ais chuige; caithfidh sé tollánú a dhéanamh go dtí lúb siar an fhreastalaí.
 
-Cuir `56121`/`56122` in ionad `1455` agus xAI nó Grok CLI á nascadh agat, agus
-cuir port iarbhír do phainéil in ionad `20128`. Coinnigh an tollán oscailte go
-dtí go dtaispeántar go bhfuil an nasc gníomhach.
+Babhtáil `1455` le haghaidh `56121`/`56122` nuair a cheanglaíonn tú xAI nó Grok CLI, agus `20128` do do phort iarbhír deais. Coinnigh an tollán ar oscailt go dtí go léiríonn an nasc chomh gníomhach.
 
-> **Gan rochtain SSH?** Glacann Codex agus Grok CLI le comhartha greamaithe
-> freisin — an cluaisín **Greamaigh Eochair API** / **Iompórtáil auth.json** sa
-> dialóg naisc. Níl aon aisghlao aisfhillte ag baint leis an gconair sin, mar sin
-> oibríonn sí ó aon tionscnamh. Ina theannta sin, glacann Codex le comhartha
-> rochtana lom nó le blob seisiúin `~/.codex/auth.json`.
+> **Gan rochtain SSH ?** Glacann Codex agus Grok CLI freisin le comhartha pasted — an** Greamaigh API eochair** /** auth.json a allmhairiú** cluaisín ar an dialóg ceangail. Níl aon aisghlaoch lúbach ar an gcosán sin, mar sin oibríonn sé ó bhunús ar bith. Glacann Codex freisin le comhartha rochtana lom nó le blob seisiúin `~/.codex/auth.json`. Téann comhartha rochtana pearsanta Codex teimhneach (`at-...`) sa** Comhartha rochtana** cluaisín. Déantar an cuntas a sheiceáil sula sábhálfar an comhartha. Tá saolré teoranta ag an chomhartha agus ba cheart é a rothlú, fiú nuair nach dtugann an t-eisitheoir aon dul in éag. Má scriosann tú an nasc áitiúil, ní chúlghairtear an comhartha in aghaidh an tsrutha. Déan é a chúlghairm ag https://chatgpt.com/admin/access-tokens. Is comhoiriúnacht é seo le creidiúint oifigiúil maidir le himscaradh príobháideach iontaofa, ní formhuiniú. Déanann an leathanach sainchomhartha rochtana cur síos ar spásanna oibre Gnó agus Fiontair; Déanann na doiciméid fhíordheimhnithe cineálach Codex cur síos fós ar Enterprise.
 
 ---
 

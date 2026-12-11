@@ -5,52 +5,43 @@
 ---
 
 > **Sursa adevărului:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Ultima actualizare:** 2026-06-28 — v3.8.40
 
-OmniRoute poate declanșa webhook-uri HTTP la apariția evenimentelor platformei. Folosiți-le pentru integrarea cu
-Slack, PagerDuty, Datadog, servicii interne de alertare sau orice receptor HTTP.
+OmniRoute poate declanșa webhook-uri HTTP la evenimentele platformei. Folosiți-le pentru a vă integra cu Slack, PagerDuty, Datadog, servicii interne de alertă sau orice receptor HTTP.
 
-Dispecerul semnează fiecare livrare cu HMAC-SHA256, reîncearcă în cazul
-erorilor tranzitorii, urmărește starea livrărilor pentru fiecare webhook și dezactivează automat endpoint-urile care
-continuă să eșueze.
+Dispecerul semnează fiecare livrare cu HMAC-SHA256, reîncearcă eșecurile tranzitorii, urmărește starea livrării per webhook și dezactivează automat punctele finale care continuă să eșueze.
 
 ## Evenimente acceptate
 
-Tipul `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, utilizat de `src/lib/webhookDispatcher.ts`) modelează în prezent exact patru evenimente:
+Tipul `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) definește evenimentele acceptate:
 
-| Eveniment           | Se declanșează când                                                                       |
-| ------------------- | ----------------------------------------------------------------------------------------- |
-| `request.completed` | O solicitare transmisă prin proxy se finalizează cu succes                                |
-| `request.failed`    | O solicitare transmisă prin proxy eșuează după toate reîncercările/mecanismele de rezervă |
-| `quota.exceeded`    | O cheie API depășește un prag de buget/cotă                                               |
-| `test.ping`         | Eveniment sintetic utilizat de endpoint-ul de testare                                     |
+| Eveniment                 | Incendii când                                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `request.completed`       | O solicitare proxy s-a finalizat cu succes                                                                               |
+| `request.failed`          | O solicitare proxy eșuează după toate retries/fallback                                                                   |
+| `quota.exceeded`          | O cheie API depășește un prag budget/quota                                                                               |
+| `proxy.set_aside`         | Un membru al grupului de proxy este pus deoparte după refuzuri repetate (doar tranziție)                                 |
+| `proxy.pool.exhausted`    | Fiecare membru al domeniului unui pool de proxy este pus deoparte                                                        |
+| `provider.reset_redeemed` | Aplicarea automată a resetărilor bancare a valorificat un credit de resetare sau resetarea săptămânală a sesiunii Claude |
+| `provider.exhausted`      | Fiecare cont al unui furnizor se răcește (cel mult o dată pentru fiecare furnizor la fiecare 10 minute)                  |
+| `token.refresh_failed`    | O reîmprospătare a simbolului OAuth nu reușește pentru o conexiune la furnizor (este necesar un abonament explicit)      |
+| `test.ping`               | Eveniment sintetic utilizat de punctul final al testului                                                                 |
 
-Abonamentele acceptă valoarea literală `"*"` pentru a primi fiecare eveniment. Numele de evenimente
-necunoscute din `events` sunt ignorate în momentul distribuirii.
+Abonamentele acceptă `"*"` pentru evenimente standard. Adăugați `"token.refresh_failed"` în mod explicit pentru a primi alerte de reîmprospătare OAuth, inclusiv atunci când vă abonați cu `"*"`. Alertele de reîmprospătare poartă furnizorul, conexiunea ID și clasificarea `refresh_failed` fixă. Acreditările și detaliile erorilor din amonte sunt excluse.
 
-> Notă: API-ul dispecerului este conectat, însă punctele de apel din producție pentru unele dintre
-> evenimentele diferite de `test.ping` sunt încă în curs de implementare. Verificați `grep dispatchEvent` pentru a vedea
-> ce căi invocă în prezent dispecerul în versiunea dvs.
+> Notă: dispecerul API este conectat, dar site-urile de apel de producție pentru unele dintre evenimentele non-`test.ping` sunt încă în curs de aterizare. Verificați `grep dispatchEvent` pentru a vedea ce căi invocă în prezent dispecerul în versiunea dvs.
 
 ## Arhitectură
 
 ```
-Apelant (handler, serviciu, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> filtrare după webhook.events
-    -> pentru fiecare potrivire (în paralel):
-       deliverWebhook(url, payload, secret)
-         construiește payload-ul { event, timestamp, data }
-         semnează corpul cu HMAC-SHA256 (dacă există un secret)
-         POST cu timeout de 10 s
-         reîncearcă de până la 3 ori în caz de eroare 5xx / eroare de rețea
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Distribuirea este de tip „declanșează și continuă” pentru apelant: `Promise.allSettled` absoarbe
-erorile fiecărui webhook, astfel încât un receptor defect să nu le poată bloca pe celelalte.
+Lucrătorul începe cu serverul Node.js și reia livrările în așteptare după repornire. Fiecare livrare în coadă poartă același `X-Webhook-Id` la toate încercările. O repornire după ce receptorul acceptă cererea și înainte ca SQLite să înregistreze rezultatul poate provoca o duplicare. Receptorii pot folosi ID pentru a deduplica.
 
 ## Semnarea HMAC
 
@@ -87,62 +78,53 @@ Verificați întotdeauna folosind corpul **brut** al solicitării, înainte de o
 
 ## Politica de reîncercare și eșec
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Livrările în coadă utilizează următoarea politică:
 
-- Expirare după 10 secunde pentru fiecare încercare (`AbortController`).
-- Un cod HTTP 2xx este considerat succes.
-- Un cod HTTP 3xx/4xx este considerat o stare finală fără reîncercare — înregistrată ca livrată
-  cu `success = res.ok`.
-- Pentru codurile HTTP 5xx și erorile de rețea se efectuează reîncercări cu întârziere exponențială:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- După `maxRetries`, livrarea este înregistrată ca eșuată.
-- Fiecare livrare actualizează `last_triggered_at`, `last_status` și fie resetează,
-  fie incrementează `failure_count`.
-- Dispecerul apelează `disableWebhooksWithHighFailures(10)` după fiecare distribuire,
-  astfel încât orice webhook cu `failure_count >= 10` este dezactivat automat.
+- Timeout de 10 secunde per încercare (`AbortController`).
+- HTTP 2xx contează drept succes.
+- HTTP 4xx și destinațiile blocate eșuează fără reîncercare. Redirecționările sunt verificate de gardianul URL de ieșire la fiecare hop.
+- HTTP 5xx și erorile de rețea sunt reîncercate cu backoff exponențial: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- După patru încercări, livrarea este înregistrată ca eșuată.
+- Fiecare livrare actualizează `last_triggered_at`, `last_status` și fie resetează, fie crește `failure_count`.
+- Un webhook cu `failure_count >= 10` este dezactivat automat.
 
 ## Baza de date
 
-Tabelul `webhooks` (migrarea `011_webhooks.sql`):
+Tabel `webhooks` (migrare `011_webhooks.sql`):
 
-| Coloană             | Tip     | Note                                                |
-| ------------------- | ------- | --------------------------------------------------- |
-| `id`                | TEXT PK | UUID                                                |
-| `url`               | TEXT    | URL de destinație                                   |
-| `events`            | TEXT    | Matrice JSON; implicit `["*"]`                      |
-| `secret`            | TEXT    | Secret HMAC (generat automat dacă nu este furnizat) |
-| `enabled`           | INT     | 0/1; valoarea implicită este 1                      |
-| `description`       | TEXT    | Etichetă opțională                                  |
-| `created_at`        | TEXT    | `datetime('now')`                                   |
-| `last_triggered_at` | TEXT    | Actualizat la fiecare încercare de livrare          |
-| `last_status`       | INT     | Starea HTTP a ultimei încercări (0 = rețea)         |
-| `failure_count`     | INT     | Resetat la 0 la succes, +1 la eșec                  |
+| Coloană             | Tip     | Note                                           |
+| ------------------- | ------- | ---------------------------------------------- |
+| `id`                | TEXT PK | UUID                                           |
+| `url`               | TEXT    | Destinația URL                                 |
+| `events`            | TEXT    | matrice JSON ; `["*"]` implicit                |
+| `secret`            | TEXT    | HMAC secret (generat automat dacă nu este dat) |
+| `enabled`           | INT     | 0/1; implicit la 1                             |
+| `description`       | TEXT    | Etichetă umană opțională                       |
+| `created_at`        | TEXT    | `datetime('now')`                              |
+| `last_triggered_at` | TEXT    | Actualizat la fiecare încercare de livrare     |
+| `last_status`       | INT     | starea HTTP a ultimei încercări (0 rețea = )   |
+| `failure_count`     | INT     | Resetează la 0 la succes, + 1 la eșec          |
 
-Istoricul livrărilor este stocat în tabelul dedicat `webhook_deliveries`
-(migrarea `069_webhook_deliveries.sql`, scris prin
-`src/lib/db/webhookDeliveries.ts::insertDelivery` la fiecare încercare), pe lângă
-contoarele agregate din rândul `webhooks`. Metadatele privind tipul (Slack / Discord /
-Telegram / transformatoare de sarcini utile personalizate) au fost adăugate prin `070_webhooks_kind_metadata.sql`.
+Istoricul livrărilor este persistat în tabelul `webhook_deliveries` dedicat (migrare `069_webhook_deliveries.sql`) atunci când o livrare ajunge la un rezultat final, în plus față de contoarele agregate de pe rândul `webhooks`. Tabelul `webhook_delivery_queue` stochează încărcături utile în așteptare, numărătoare de încercări și programări de reîncercări până la finalizare. Metadatele tip (Slack / Discord / Telegram / transformatoare de sarcină utilă personalizate) au fost adăugate de `070_webhooks_kind_metadata.sql`.
 
-## API REST
+## REST API
 
-Toate punctele finale necesită autentificare de administrare (`requireManagementAuth`).
+Toate punctele finale necesită autentificare de gestionare (`requireManagementAuth`).
 
-| Punct final                     | Metodă | Descriere                                         |
-| ------------------------------- | ------ | ------------------------------------------------- |
-| `/api/webhooks`                 | GET    | Listează webhookurile (secrete mascate)           |
-| `/api/webhooks`                 | POST   | Creează un webhook                                |
-| `/api/webhooks/[id]`            | GET    | Detaliile webhookului (secret complet)            |
-| `/api/webhooks/[id]`            | PUT    | Actualizează câmpurile                            |
-| `/api/webhooks/[id]`            | DELETE | Elimină                                           |
-| `/api/webhooks/[id]/test`       | POST   | Declanșează un `test.ping` (fără reîncercări)     |
-| `/api/webhooks/[id]/deliveries` | GET    | Încercările recente de livrare pentru un webhook  |
-| `/api/webhooks/validate-url`    | POST   | Validarea preliminară a URL-ului (protecție SSRF) |
+| Punct final                     | Metodă | Descriere                                      |
+| ------------------------------- | ------ | ---------------------------------------------- |
+| `/api/webhooks`                 | GET    | Listează webhook-uri (secrete mascate)         |
+| `/api/webhooks`                 | POST   | Creați webhook                                 |
+| `/api/webhooks/[id]`            | GET    | Detaliu webhook (secret complet)               |
+| `/api/webhooks/[id]`            | PUT    | Actualizați câmpurile                          |
+| `/api/webhooks/[id]`            | DELETE | Elimina                                        |
+| `/api/webhooks/[id]/test`       | POST   | Lansați un `test.ping` (fără reîncercări)      |
+| `/api/webhooks/[id]/deliveries` | GET    | Încercări recente de livrare pentru un webhook |
+| `/api/webhooks/validate-url`    | POST   | Validare URL înainte de zbor (SSRF guard)      |
 
-`GET /api/webhooks` maschează secretul ca `<primele 10 caractere>...` pentru a evita
-expunerea acestuia în paginile de listare. Utilizați cererea GET pentru `[id]` atunci când aveți efectiv nevoie de secret.
+`GET /api/webhooks` maschează secretul `<first 10 chars>...` pentru a evita scurgerile pe paginile de listare. Utilizați `[id]` GET atunci când aveți nevoie de secret.
 
-### Crearea unui webhook
+### Creați webhook
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks \
@@ -156,18 +138,16 @@ curl -X POST http://localhost:20128/api/webhooks \
   }'
 ```
 
-Dacă `secret` este omis, serverul generează un secret `whsec_<hex>` și îl returnează
-în răspuns.
+Dacă `secret` este omis, serverul generează un secret `whsec_<hex>` și îl returnează în răspuns.
 
-### Testarea unui webhook
+### Testați webhook
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks/<id>/test \
   -H "Cookie: auth_token=..."
 ```
 
-Returnează `{ delivered, status, error }`. Nu se efectuează reîncercări — util pentru
-a valida rapid dacă receptorul acceptă sarcina utilă și semnătura.
+Returnează `{ delivered, status, error }`. Nu se încearcă reîncercări — utilă pentru validarea rapidă a faptului că receptorul acceptă sarcina utilă și semnătura.
 
 ## Tablou de bord
 

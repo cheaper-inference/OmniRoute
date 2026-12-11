@@ -20,11 +20,13 @@ Vagy az open-sse transzporttal:
 
 ```bash
 # Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
 # Client endpoint: http://localhost:20128/api/mcp/stream
 # stdio: omniroute --mcp
 ```
 
-A HTTP átvitelek (`sse` / `streamable-http`, folyamat közben az irányítópult-szerver szolgálja ki) alapértelmezés szerint ki vannak kapcsolva, és korábban csak a `/dashboard/mcp` oldalról válthatók át. A 3.8.51 verziótól kezdve a CLI paritása:
+A HTTP átvitelek (`sse` / `streamable-http`, folyamat közben az irányítópult-szerver szolgálja ki) alapértelmezés szerint ki vannak kapcsolva, és korábban csak a `/dashboard/mcp` oldalról válthatók át. A 3.8.51-es verziótól kezdve a CLI paritása:
 
 ```bash
 omniroute mcp status                                  # enabled/online, transport, tool count
@@ -37,23 +39,25 @@ omniroute mcp restart                                 # resets active sse/stream
 
 ## Transzportok
 
-Az MCP-szerver három transzportot tesz elérhetővé, amelyek mindegyike ugyanazon a `createMcpServer()` gyárfüggvényen alapul:
+Az MCP-kiszolgáló három transzportot tesz elérhetővé, amelyek mind ugyanazon a `createMcpServer()` gyáron alapulnak:
 
-| Transzport        | Hely                                                    | Mikor használja                                                     |
-| :---------------- | :------------------------------------------------------ | :------------------------------------------------------------------ |
-| `stdio`           | `open-sse/mcp-server/server.ts`                         | IDE-integrációkhoz (Claude Desktop, Cursor stb.)                    |
-| `sse`             | `POST/GET /api/mcp/sse` a `httpTransport` használatával | Böngésző- vagy ágenskliensekhez, amelyek eseményfolyamot igényelnek |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`                       | Több munkamenetet kezelő HTTP-kliensekhez (`mcp-session-id` fejléc) |
+| Transzport        | Hely                                                    | Mikor használandó                                                               |
+| :---------------- | :------------------------------------------------------ | :------------------------------------------------------------------------------ |
+| `stdio`           | `open-sse/mcp-server/server.ts`                         | IDE-integrációkhoz (Claude Desktop, Cursor stb.)                                |
+| `sse`             | `POST/GET /api/mcp/sse` a `httpTransport` használatával | Böngésző- vagy ügynökspecifikus kliensekhez, amelyek eseményfolyamot igényelnek |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`                       | Több munkamenetet kezelő HTTP-kliensekhez (`mcp-session-id` fejléc)             |
 
 Az aktív HTTP-transzportot (`sse` vagy `streamable-http`) az `mcpTransport` beállítás választja ki. A transzportok közötti váltás lezárja a másik transzport meglévő munkameneteit.
 
 ### Távoli hozzáférés (manage-hatókör megkerülése)
 
-Az `/api/mcp/*` a LOCAL_ONLY szinthez tartozik (`src/server/authz/routeGuard.ts`) — alapértelmezés szerint csak a visszacsatolási címek (`localhost`, `127.0.0.1`, `::1`) érhetik el. A v3.8.2-es verziótól kezdve a nem visszacsatolási kliensek is csatlakozhatnak, ha olyan `Authorization: Bearer <api-key>` fejlécet küldenek, amelynek kulcsa rendelkezik a `manage` hatókörrel. Ez az egyetlen módja annak, hogy alagúton, fordított proxyn vagy nyilvános állomásnéven keresztül elérje a távoli MCP-szervert.
+Az `/api/mcp/*` az LOCAL_ONLY szinthez tartozik (`src/server/authz/routeGuard.ts`). Az útvonalvédő felismeri a loopback- és a megbízható privát LAN-címekről érkező kapcsolatokat. Más kliensek akkor érhetik el a transzportokat, ha a konfigurált `/api/mcp/` megkerülés engedélyezve van, és `mcp:connect`, `manage` vagy `admin` hatókörrel rendelkező `Authorization: Bearer <api-key>` fejlécet küldenek. Egy hitelesített irányítópult-munkamenet szintén teljesítheti ezt a megkerülést.
+
+Egy kizárólag távoli MCP-klienst használó ügyfélnek adjon `mcp:connect` hatókört, valamint a szükséges eszközök hatóköreit; például az `mcp:connect` és a `read:health` lehetővé teszi a csatlakozást és az `omniroute_get_health` meghívását. A kapcsolódási hatókör önmagában nem jogosítja fel az ügyfelet az eszközműveletek végrehajtására. A hatókör-ellenőrzések kötelezőek a `manage` vagy `admin` hatókörrel nem rendelkező HTTP/SSE-kulcsok esetén, az `OMNIROUTE_MCP_ENFORCE_SCOPES` értékétől függetlenül.
 
 ```bash
-# Adja meg a manage hatókört: nyissa meg a dashboard API Keys oldalát, és kapcsolja be
-# a "Management Access" lehetőséget a kulcson, vagy létrehozáskor küldje el a scopes:["manage"] értéket.
+# Hozzon létre egy OmniRoute-kulcsot mcp:connect hatókörrel és a szükséges eszköz-hatókörökkel.
+# A manage vagy admin hatókörrel rendelkező kulcs szintén átjut a távoli útvonal-ellenőrzésen.
 
 # Ezután csatlakozzon egy távoli MCP-kliensről:
 curl -i \
@@ -65,17 +69,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-A manage hatókörrel nem rendelkező kulcs (vagy Bearer-fejléc hiánya) `403 LOCAL_ONLY` választ ad. A testvérprefix, az `/api/cli-tools/runtime/*` szándékosan NEM kerülhető meg — lásd: [Útvonalvédelmi szintek — A manage-hatókör kivétele](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+Az a külső kliens, amely nem tud eleget tenni az engedélyezett megkerülés feltételeinek, `403 LOCAL_ONLY` választ kap. A `localOnlyManageScopeBypassEnabled` letiltása vagy az `/api/mcp/` előtag eltávolítása letiltja az adott külső útvonalhoz való hozzáférést még management-kulcs esetén is. A testvér-előtag, az `/api/cli-tools/runtime/*` szándékosan nem kerülhető meg — lásd: [Útvonalvédelmi szintek — A manage-hatókör kivétele](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
 
 ### Origin-ellenőrzés
 
-A hitelesítés után az `/api/mcp/*` minden kérésénél — a transzportok és az olyan kezelési útvonalak esetében is, mint a `status`, `tools`, `audit` és `restart` — ellenőrizzük az `Origin` fejlécet, függetlenül a hívó kilététől (API-kulcs, CLI-token, dashboard-munkamenet vagy névtelen visszacsatolási kapcsolat bejelentkezés kikapcsolása mellett). Ez az MCP Streamable HTTP-specifikáció által előírt DNS-újrakötési védelem.
+A hitelesítés után minden `/api/mcp/*` címre irányuló kérésnél — a transzportok és az olyan felügyeleti útvonalak esetében is, mint a `status`, `tools`, `audit` és `restart` — megtörténik az `Origin` fejléc ellenőrzése, függetlenül a hívó féltől (API-kulcs, CLI-token, irányítópult-munkamenet vagy névtelen loopback-kapcsolat letiltott bejelentkezés mellett). Ez az MCP Streamable HTTP-specifikáció által előírt DNS-újrakötés elleni védelem.
 
-- **Nincs `Origin` fejléc** → engedélyezve. Az OmniRoute CLI, az SDK és az IDE-kliensek nem küldenek ilyet.
-- **Engedélyezett `Origin`** → bármely porton a `localhost`, a `127.0.0.1` vagy a `[::1]`, illetve az OmniRoute saját nyilvános originje: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, egy megbízható fordított proxy továbbított originje (`OMNIROUTE_TRUST_PROXY`, csak akkor, ha nincs beállítva base URL), vagy egy közvetlen visszacsatolási/LAN IP-állomás. A `Host` fejléc önmagában soha nem tesz egy origint megbízhatóvá.
-- **Bármely más `Origin`, beleértve a `null` értéket is** → `403` válasz JSON-RPC-hibatörzzsel: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Az érvényes CSRF-tokent küldő dashboard-munkamenetet továbbra is elfogadjuk, ugyanúgy, mint más dashboard-írások esetében.
+- **Nincs `Origin` fejléc** → engedélyezett. Az OmniRoute CLI-, SDK- és IDE-kliensei nem küldenek ilyet.
+- **Engedélyezett `Origin`** → bármely porton a `localhost`, a `127.0.0.1` vagy a `[::1]`, illetve az OmniRoute saját nyilvános originje: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, egy megbízható fordított proxy továbbított originje (`OMNIROUTE_TRUST_PROXY`, csak akkor, ha nincs beállítva base URL), vagy egy közvetlen loopback-/LAN-IP-cím gazdagépe. A `Host` fejléc önmagában soha nem tesz megbízhatóvá egy origint.
+- **Bármely más `Origin`, beleértve a `null` értéket is** → `403` válasz egy JSON-RPC-hibatörzzsel: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Az érvényes CSRF-tokenhez tartozó irányítópult-munkamenetet a rendszer továbbra is elfogadja, ahogyan más irányítópult-írási műveletek esetén is.
 
-A fordított proxy mögött kiszolgált böngészős MCP-kliensnek szüksége van az `OMNIROUTE_PUBLIC_BASE_URL` értékre; más originekhez nincs engedélyezési lista. A CORS-előzetes kérés (`OPTIONS`) esetében az Origin-ellenőrzés nem történik meg; az azt követő kérésnél azonban igen.
+A fordított proxy mögött kiszolgált böngészős MCP-klienshez szükség van az `OMNIROUTE_PUBLIC_BASE_URL` beállítására; más originekhez nincs engedélyezési lista. A CORS-előzetes kérés (`OPTIONS`) esetén nem történik Origin-ellenőrzés; az azt követő kérés ellenőrzése viszont megtörténik.
 
 ## IDE-konfiguráció
 
@@ -144,7 +148,7 @@ Cursor, Cline és kompatibilis MCP-kliensek beállításához lásd az [MCP-klie
 | `omniroute_rtk_discover`            | `read:compression`  | Fedezze fel az ismétlődő zajokat az opt-in RTK kimeneti mintákban                                                                                |
 | `omniroute_rtk_learn`               | `read:compression`  | Áttekinthető RTK szűrővázlat létrehozása az önkéntes mintákból                                                                                   |
 
-CCR bejegyzések kétszintű tárolót használnak: egy forró memóriaréteget, amelyet helyi, nem felhőalapú futtatókörnyezeteken támogat egy tartós SQLite réteg (`ccr_blocks`, alapértelmezés szerint be van kapcsolva), így a blokk túléli a kilakoltatást vagy az újraindítást, amíg TTL ből ki nem fogy — kivéve az 512 feletti KB memóriablokkokat, amelyek megmaradnak. Minden blokk 2 MiB-re, mindegyik fő 16 MiB, a globális tároló pedig 64 MiB-re korlátozódik. A bejegyzések alapértelmezés szerint 24 órás TTL (maximum hét nap). A teljes MCP visszakeresés 256 KiB-re korlátozódik; a nagyobb blokkok elérhetők maradnak a ranged és grep módokon keresztül. A tárolást, a visszakeresést, a listázást, az ellenőrzést, a törlést és a statisztikákat a hitelesített API-kulcs elválasztja. Az ellenőrzési rekordok kivonatokat és méret metaadatokat tartalmaznak, tartalmat soha. A kezelőre vonatkozó részletek (a két jelölő, az ügyfél előfeltételei, `codemode:false`, az eszközenkénti hatókör, az oldalszámozás és a diagnosztikai mátrix) megtalálhatók [a Compression Engines → Előfeltételek / kezelői útmutatóban](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+CCR bejegyzések kétszintű tárolót használnak: egy forró memórián belüli réteget, amelyet helyi, nem felhőalapú futási környezeteken támogat egy tartós SQLite réteg (`ccr_blocks`, alapértelmezés szerint be van kapcsolva), így a blokk túléli a kilakoltatást vagy az újraindítást, amíg TTL ki nem fogy — `COMPRESSION_CCR_DURABLE_STORE=false` KB. A tartós írás a legjobb erőfeszítés: eldobják, amíg 1000 írás már függőben van, és a sikertelen SQLite írást naplózza, nem próbálja újra, így a blokk újraindításkor elveszik. Minden blokk 2 MiB-re, mindegyik fő 16 MiB, a globális tároló pedig 64 MiB ra korlátozódik. A bejegyzések alapértelmezés szerint 24 órás TTL (maximum hét nap). A teljes MCP lekérdezés 256 KiB-re korlátozódik; a nagyobb blokkok elérhetők maradnak a ranged és grep módokon keresztül. A tárolást, a visszakeresést, a listázást, az ellenőrzést, a törlést és a statisztikákat a hitelesített API-kulcs elválasztja. Az ellenőrzési rekordok kivonatokat és méret metaadatokat tartalmaznak, tartalmat soha. A kezelőre vonatkozó részletek (a két jelölő, az ügyfél előfeltételei, `codemode:false`, az eszközenkénti hatókör, az oldalszámozás és a diagnosztikai mátrix) megtalálhatók [a Compression Engines → Előfeltételek / kezelői útmutatóban](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
 `omniroute_compression_status` külön jelenti MCP leírás tömörítését `analytics.mcpDescriptionCompression` alatt. Ezek az értékek MCP listázható leírások metaadat-méretére vonatkozó becslések (`tools`, `prompts`, `resources` és `resourceTemplates`); ezek nem szolgáltatói használati nyugták, és `source: "mcp_metadata_estimate"` jelzéssel vannak ellátva.
 
@@ -274,97 +278,116 @@ Mind az SSE-, mind a Streamable HTTP-átvitel blokkolva van addig, amíg az MCP-
 
 ## Hitelesítés és hatókörök
 
-Az MCP-eszközhívások a hatókör-karakterláncokat a hívótól olvassák be. Ez az ellenőrzés a három
-független névterület egyikéhez tartozik. Az egyik ellenőrzőnél elért siker nem jelent sikert a többi ellenőrzőnél.
-A szabályokat a [Három hatókörnévtér](#three-scope-namespaces) ismerteti.
-Az eszközkatalógus az [MCP-eszközök hatókörei](#mcp-tool-scopes) alatt található.
+Az MCP-eszközhívások a hívó féltől olvassák be a hatókör-karakterláncokat. Ez az ellenőrzés a három
+független névtér egyikében történik. Az egyik ellenőrzőnél elért siker nem jelent sikert a többi
+ellenőrzőnél. A szabályok itt találhatók: [Három hatókörnévtér](#three-scope-namespaces).
+Az eszközkatalógus itt található: [MCP-eszközök hatókörei](#mcp-tool-scopes).
 
 ### Három hatókörnévtér
 
-A `manage` egy API-kulcson, a `read:compression` egy MCP-eszközön, valamint a `read` egy
-`oma_live_…` hozzáférési tokenen három különböző engedély. Ha a hívók egy
-`read` hozzáférési tokent küldenek egy módosítást végző kezelési útvonalnak, HTTP 403 választ kapnak:
+Az API-kulcson lévő `manage`, az MCP-eszközön lévő `read:compression` és az
+`oma_live_…` hozzáférési tokenen lévő `read` három különböző jogosultság. Azok a hívók, akik
+`read` hozzáférési tokent küldenek egy módosító kezelési útvonalhoz, HTTP 403-as választ kapnak:
 `Access token scope 'read' is insufficient; 'write' required.`
-Ezt a rangot a `scopeSatisfies` kezeli. Nem veszi figyelembe az MCP-táblázatot, és az MCP-illesztő sem veszi figyelembe ezt.
+Ezt a rangsort a `scopeSatisfies` kezeli. Nem kérdezi le az MCP-táblát, és az MCP-illesztő sem
+kérdezi le ezt.
 
-| Névterület             | Hitelesítő adat                                                                         | Ellenőrző                          | Egy siker ezt engedélyezi                                                           |
-| :--------------------- | :-------------------------------------------------------------------------------------- | :--------------------------------- | :---------------------------------------------------------------------------------- |
-| API-kulcs kezelése     | `api_keys.scopes`                                                                       | `hasManageScope`                   | A kezelési REST az adott Bearer-kulcshoz                                            |
-| API-kulcs kiegészítő   | ugyanaz a tömb, egy pontos karakterlánc                                                 | az alább megnevezett segédfüggvény | Csak azt az egy képességet                                                          |
-| MCP-eszközök hatókörei | ugyanaz a tömb, egyébként MCP `_meta` (csak HTTP/SSE), egyébként `OMNIROUTE_MCP_SCOPES` | `scopeMatches`                     | Az adott eszközt, ha a kényszerítés be van kapcsolva                                |
-| Hozzáférési token      | `oma_live_…`                                                                            | `scopeSatisfies`                   | Azt a kezelési útvonalat, amelynek metódusa és elérési útja az adott rangot igényli |
+| Névtér                 | Hitelesítő adat                                                                                         | Ellenőrző                          | Egy siker ezt engedélyezi                                                           |
+| :--------------------- | :------------------------------------------------------------------------------------------------------ | :--------------------------------- | :---------------------------------------------------------------------------------- |
+| API-kulcs kezelése     | `api_keys.scopes`                                                                                       | `hasManageScope`                   | A kezelési REST-műveleteket az adott Bearer-kulcshoz                                |
+| API-kulcs-kiegészítő   | ugyanaz a tömb, egyetlen pontos karakterlánc                                                            | az alább megnevezett segédfüggvény | Csak az adott képességet                                                            |
+| MCP-eszközök hatókörei | ugyanaz a tömb, ellenkező esetben MCP `_meta` (csak HTTP/SSE), ellenkező esetben `OMNIROUTE_MCP_SCOPES` | `scopeMatches`                     | Az adott eszközt, amint a kényszerítés be van kapcsolva                             |
+| Hozzáférési token      | `oma_live_…`                                                                                            | `scopeSatisfies`                   | Azt a kezelési útvonalat, amelynek metódusa és elérési útja az adott rangot igényli |
 
 Az egyes hitelesítő adatok létrehozását a
 [Management Authentication](../guides/MANAGEMENT-AUTH.md) ismerteti.
 
 #### API-kulcs-hatókörök
 
-Egy `api_keys.scopes` tömb két feladatot lát el. Ezek különböző függvényeket használnak.
+Egyetlen `api_keys.scopes` tömb szolgál két feladatra. Ezek különböző függvényeket használnak.
 
 **Kezelési REST.** A `manage` és az `admin` a
-`MANAGEMENT_API_KEY_SCOPES` tagjai (`src/shared/constants/managementScopes.ts`).
-A `hasManageScope` engedélyezi a kezelési útvonalakat az adott kulcs számára. Az `admin` ezeken az útvonalakon
-kezelési jogosultságot biztosít. Az `admin` szó itt nem a hozzáférési token rangját jelenti,
-és nem bővíti ki az MCP-eszközök hatóköreit.
+`MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`) elemei.
+A `hasManageScope` engedélyezi az adott kulccsal végzett kezelési útvonalakat. Az `admin` ezeken
+az útvonalakon kezelési jogosultságot biztosít. Az `admin` szó itt nem a hozzáférési token rangját
+jelenti, és nem terjeszti ki az MCP-eszközök hatóköreit.
 
 **Kiegészítő karakterláncok.** Mindegyik pontos tagsági teszt, és mindegyik a
-`MANAGEMENT_API_KEY_SCOPES` halmazon kívül marad.
+`MANAGEMENT_API_KEY_SCOPES`-on kívül marad.
 
 | Hatókör                        | Egy siker ezt engedélyezi                                                                                                                                                                   |
 | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mcp:connect`                  | Csak a nem loopback `/api/mcp/` LOCAL_ONLY kivételt (`hasMcpConnectOrManageScope`). A `manage` vagy `admin` hatókörrel rendelkező kulcs erre a kivételre továbbra is megfelel.              |
-| `self:usage`                   | A `GET /api/v1/me/status` kérést ehhez a kulcshoz (`src/app/api/v1/me/status/route.ts`). A `POST /api/keys` létrehozáskor hozzáadja ezt a hatókört (`normalizeSelfServiceScopesForCreate`). |
-| `self:account-quota`           | A fiók upstream kvótáit az adott állapotválaszban (`src/lib/usage/apiKeySelfService.ts`). Az állapotútvonalhoz továbbra is szükséges a `self:usage`.                                        |
-| `policy:bypass-provider-quota` | A kulcs következtetési hívásai kihagyják a szolgáltatói kvótára vonatkozó szabályzatot (`hasProviderQuotaBypassScope` a `src/sse/handlers/chat.ts` fájlban).                                |
+| `mcp:connect`                  | Csak a nem loopback `/api/mcp/` LOCAL_ONLY kivételt (`hasMcpConnectOrManageScope`). A `manage` vagy `admin` hatókörrel rendelkező kulcs szintén megfelel ennek a kivételnek.                |
+| `self:usage`                   | A kulcshoz tartozó `GET /api/v1/me/status` kérést (`src/app/api/v1/me/status/route.ts`). A `POST /api/keys` létrehozáskor hozzáadja ezt a hatókört (`normalizeSelfServiceScopesForCreate`). |
+| `self:account-quota`           | A státuszválaszban szereplő felsőbb szintű fiókkvótákat (`src/lib/usage/apiKeySelfService.ts`). A státuszútvonal továbbra is `self:usage` hatókört igényel.                                 |
+| `policy:bypass-provider-quota` | A kulcshoz tartozó következtetési hívások kihagyják a szolgáltatói kvótára vonatkozó szabályzatot (`hasProviderQuotaBypassScope` a `src/sse/handlers/chat.ts` fájlban).                     |
 
 #### Illesztés
 
-A katalógus az [MCP-eszközök hatókörei](#mcp-tool-scopes) alatt található táblázat. Ne
-tekintsd a `MCP_SCOPE_LIST` elemet a `src/shared/constants/mcpScopes.ts` fájlban ennek a katalógusnak:
-ez az eredeti, típusosan definiált részhalmaz. A későbbi eszközök további hatóköröket deklarálnak mellette
-(`read:notion`, `read:skills`, `read:local-corpus` és a táblázat többi eleme).
+A katalógus a [MCP-eszközök hatókörei](#mcp-tool-scopes) alatti táblázat. Ne kezeld a
+`MCP_SCOPE_LIST` elemet a `src/shared/constants/mcpScopes.ts` fájlban katalógusként:
+ez az eredeti, típusosan meghatározott részhalmaz. A későbbi eszközök további hatóköröket
+deklarálnak mellette (`read:notion`, `read:skills`, `read:local-corpus` és a táblázat többi eleme).
 
-Az `open-sse/mcp-server/scopeEnforcement.ts` fájlban található `evaluateToolScopes` akkor engedélyez egy hívást,
-ha minden szükséges hatókör illeszkedik valamelyik engedélyezett hatókörhöz:
+Az `open-sse/mcp-server/scopeEnforcement.ts` fájlban található `evaluateToolScopes` akkor engedélyez
+egy hívást, ha minden szükséges hatókör illeszkedik valamelyik megadott hatókörhöz:
 
-- A `*` minden szükséges hatókörre illeszkedik.
-- A `*` karakterre végződő engedélyezett hatókör olyan szükséges hatókörre illeszkedik, amely a csillag előtti előtaggal kezdődik. A `read:*` illeszkedik a `read:compression` értékre.
-- Minden más engedélyezett hatókör csak a vele teljesen azonos szükséges karakterláncra illeszkedik.
+- A `*` minden szükséges hatókörhöz illeszkedik.
+- A `*` karakterre végződő megadott hatókör illeszkedik ahhoz a szükséges hatókörhöz, amely a csillag
+  előtti előtaggal kezdődik. A `read:*` illeszkedik a `read:compression` hatókörhöz.
+- Minden más megadott hatókör csak a vele azonos, pontos szükséges karakterlánchoz illeszkedik.
 
-Egy olyan kulcs, amelynek hatókörei `["manage"]`, nem felel meg a `scopeMatches` ellenőrzésen a `read:compression` esetében.
-Ugyanez a hívás sikertelen az `admin`, a `mcp:connect`, a `read` és a `write` értékek esetén is, ha ezek az egyetlen engedélyezett karakterláncok. Az MCP-eszközök hatókörei között nincs hierarchia a záró `*` kivételével.
+Az a kulcs, amelynek hatókörei `["manage"]`, nem felel meg a `read:compression` hatókörre végzett
+`scopeMatches` ellenőrzésnek. Ugyanez a hívás sikertelen az `admin`, `mcp:connect`, `read` és
+`write` esetén is, ha csak ezek a megadott karakterláncok állnak rendelkezésre. Az MCP-eszközök
+hatókörei között nincs hierarchia a záró `*` karakteren túl.
 
-A kényszerítés alapértelmezés szerint ki van kapcsolva, és csak akkor aktív, ha az `OMNIROUTE_MCP_ENFORCE_SCOPES=true` (alapértelmezés:
-`false`). Amíg ki van kapcsolva, az `evaluateToolScopes` engedélyezi a hívást, és kihagyja a katalógust. Amikor be van kapcsolva, a HTTP a Bearer-kulcs `api_keys.scopes` értékét használja `authInfo`-ként (lásd: [Kulcsonkénti HTTP-hatókör-kötés](#per-key-http-scope-binding-7895)).
-Ha nem oldható fel kulcshatókör, az engedélyezett halmaz az MCP `_meta` értékére esik vissza (ezt csak a HTTP/SSE-hívók használhatják, egy HTTP-hitelesítési kontextuson belül; egy stdio-hívó `_meta` értékét figyelmen kívül kell hagyni, mert azt a kliens vezérli, és nem tartalmaz hívónkénti identitást), majd az `OMNIROUTE_MCP_SCOPES` értékére.
+Az `OMNIROUTE_MCP_ENFORCE_SCOPES=true` globálisan engedélyezi a kényszerítést (az alapértelmezett érték
+`false`). A kényszerítés akkor is kötelező, amikor a HTTP/SSE az `authInfo` alapján oldja fel egy
+kulcs hatóköreit, és a kulcs nem rendelkezik `manage` vagy `admin` hatókörrel, beleértve a loopbacken
+keresztül küldött kéréseket is. A fennmaradó folyamatokban a globális jelző szabályozza, hogy a
+`evaluateToolScopes` ellenőrzi-e a katalógust. A HTTP/SSE a Bearer-kulcs `api_keys.scopes` értékét
+ettől a jelzőtől függetlenül az `authInfo` értékéhez köti
+(lásd: [HTTP-hatókörök kulcsonkénti kötése](#per-key-http-scope-binding-7895)).
+Ha nem oldhatók fel kulcshatókörök, a megadott halmaz először az MCP `_meta` értékére esik vissza
+(csak HTTP/SSE-hívók esetén, HTTP-hitelesítési kontextuson belül veszi figyelembe; a stdio-hívó
+`_meta` értékét figyelmen kívül hagyja, mert azt a kliens vezérli, és nem hordoz hívónkénti
+identitást), majd az `OMNIROUTE_MCP_SCOPES` értékére.
 
-#### Hozzáférésitoken-hatókörök
+#### Hozzáférési tokenek hatókörei
 
-Az `oma_live_…` tokenek (`src/lib/accessTokens/scopes.ts`) `read`, `write` vagy `admin` értéket hordoznak. A `scopeSatisfies` egy rang: az `admin` lefedi a `write` és a `read` értéket, a `write` pedig a `read` értéket. Az ismeretlen hatókörök semmit sem fednek le.
+Az `oma_live_…` tokenek (`src/lib/accessTokens/scopes.ts`) `read`, `write` vagy `admin`
+értéket hordoznak. A `scopeSatisfies` rangsor: az `admin` lefedi a `write` és a `read`
+értéket, a `write` pedig lefedi a `read` értéket. Az ismeretlen hatókörök semmit sem fednek le.
 
-Az `evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) ezt a rangot hasonlítja össze az
-`inferRequiredScope` (`src/server/authz/accessScopes.ts`) által meghatározott értékkel:
+Az `evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) ezt a rangsort veti össze az
+`inferRequiredScope` (`src/server/authz/accessScopes.ts`) értékével:
 
 - A `GET`, `HEAD` és `OPTIONS` a `read` hatókört igényli.
 - Minden más metódus a `write` hatókört igényli.
-- Az `ADMIN_SCOPE_PREFIXES` útvonalai minden metódus esetén `admin` hatókört igényelnek. Az `/api/mcp`
+- Az `ADMIN_SCOPE_PREFIXES` útvonalai minden metódushoz `admin` hatókört igényelnek. Az `/api/mcp`
   szerepel ezen a listán, ezért egy `write` hozzáférési token továbbra sem hívhatja az MCP HTTP
   felületét.
 - Az `ADMIN_MUTATION_PREFIXES` útvonalai csak módosítások esetén igényelnek `admin` hatókört.
 - Az `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`,
-  `/api/settings/require-login`) útvonalai csak módosítások esetén igényelnek `admin` hatókört, és csak
-  azon a pontos útvonalon — az egyéb `/api/settings/*` alútvonalak továbbra is `write` hatókört használnak.
+  `/api/settings/require-login`) útvonalai csak módosítások esetén és kizárólag az adott
+  pontos útvonalon igényelnek `admin` hatókört — az egyéb `/api/settings/*` alútvonalak továbbra is
+  `write` hatókört használnak.
 
-A `PATCH /api/keys/{id}` módosításnak minősül, és nem szerepel ezeken az adminisztrátori listákon, ezért egy
+A `PATCH /api/keys/{id}` módosításnak számít, és nem szerepel ezekben az adminisztrátori listákban, ezért egy
 `read` token 403-as választ kap:
 `Access token scope 'read' is insufficient; 'write' required.`
-Egy `write` vagy `admin` hozzáférési token megfelel ennek az útvonalnak. A dashboard JWT, a loopback CLI gépazonosító-tokenje, valamint a `manage` vagy `admin` hatókörrel rendelkező API-kulcs más ágakon haladnak, és erre a rangsorra nem vonatkozik szűkítés.
+Ezt az útvonalat egy `write` vagy `admin` hozzáférési token kielégíti. A dashboard JWT, a
+loopback CLI gépazonosító-tokenje, valamint a `manage` vagy `admin` jogosultsággal rendelkező API-kulcs
+más ágakat használ, és erre a rangsorra nem vonatkozik szűkítés.
 
-Az `/api/mcp` esetén a `scopeSatisfies` ellenőrzésen átjutó hozzáférési token csak a kezelési kapun jutott át. Az eszközhívások továbbra is az API-kulcs hatókörein futtatják a `scopeMatches` ellenőrzést. A hozzáférési token rangsora nem bemenet a `scopeMatches` számára.
+Az a hozzáférési token, amely átmegy a `/api/mcp` útvonalhoz tartozó `scopeSatisfies` ellenőrzésen,
+csak a kezelési kapun jutott át. Az eszközhívások továbbra is az API-kulcs hatókörein futtatják a
+`scopeMatches` ellenőrzést. A hozzáférési token rangsora nem bemenet a `scopeMatches` számára.
 
 ### MCP-eszközök hatókörei
 
-A hatókörök kikényszerítése az `open-sse/mcp-server/scopeEnforcement.ts` fájlban központosított.
+A hatókörök kikényszerítése az `open-sse/mcp-server/scopeEnforcement.ts` fájlban van központosítva.
 Minden eszköz meghatározott hatóköröket igényel:
 
 | Hatókör               | Eszközök                                                                                                                                                                          |
@@ -403,75 +426,67 @@ Minden eszköz meghatározott hatóköröket igényel:
 | `write:obsidian`      | 9 írási eszköz — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …                   |
 | `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                                 |
 
-A helyettesítő karakteres hatókörök támogatottak: a `read:*` minden olvasási hatókört engedélyez, a `*` pedig teljes hozzáférést biztosít.
+A helyettesítő karakteres hatókörök támogatottak: a `read:*` minden olvasási hatókört megad, a `*` pedig teljes hozzáférést biztosít.
 
-### `mcp:connect` — szűk útvonalképesség (#7895)
+### `mcp:connect` — szűk útvonal-képesség (#7895)
 
-Az HTTP/SSE MCP-átvitel (`/api/mcp/*`) nem loopback-címről történő eléréséhez szükség van a
-`/api/mcp/` LOCAL_ONLY kivételre (lásd: `docs/security/ROUTE_GUARD_TIERS.md`). Korábban
-ez a kivétel csak teljes `manage`/`admin` hatókörrel rendelkező API-kulcsot fogadott el — ez
-túl széles egy olyan hívó számára, amelynek csak az MCP-vel való kommunikációra van szüksége.
-A `src/shared/constants/managementScopes.ts` most exportálja az
-`MCP_CONNECT_SCOPE = "mcp:connect"` értéket: ez egy hozzáadó, szűk hatókör (ugyanazon
-precedens alapján, mint a `SELF_USAGE_SCOPE`), amely KIZÁRÓLAG a
-`src/server/authz/policies/management.ts` fájlban található `/api/mcp/` megkerülést
-engedélyezi — semmilyen más management-útvonalhoz nem biztosít hozzáférést, és szándékosan
-NINCS benne a `MANAGEMENT_API_KEY_SCOPES` értékei között. A `manage`/`admin` hatókörrel
-rendelkező kulcsok változatlanul átmennek a kivételen; a `mcp:connect` alacsonyabb jogosultságú
-alternatíva távoli, kizárólag MCP-t használó hívók számára, amelyet a
-`hasMcpConnectOrManageScope()` ellenőriz.
+A HTTP/SSE MCP-átvitel (`/api/mcp/*`) elérése a loopback-címen vagy a megbízható LAN-on kívülről megköveteli az
+`/api/mcp/` LOCAL_ONLY kivételt (lásd: `docs/security/ROUTE_GUARD_TIERS.md`). Korábban
+ez a kivétel csak teljes `manage`/`admin` hatókörű API-kulcsot fogadott el — ez túl széles egy
+olyan hívó számára, amelynek csak MCP-vel kell kommunikálnia. A `src/shared/constants/managementScopes.ts` most
+exportálja az `MCP_CONNECT_SCOPE = "mcp:connect"` értéket: ez egy hozzáadó, szűk hatókör (ugyanazon elv alapján, mint a
+`SELF_USAGE_SCOPE`), amely KIZÁRÓLAG a `/api/mcp/` megkerülését engedélyezi a
+`src/server/authz/policies/management.ts` fájlban — nem biztosít más management-útvonalakhoz hozzáférést,
+és szándékosan NEM szerepel a `MANAGEMENT_API_KEY_SCOPES` értékében. Az `manage`/`admin`
+hatókört tartalmazó kulcs továbbra is változatlanul átmegy a kivételen; az
+`mcp:connect` alacsonyabb jogosultságú alternatíva távoli, kizárólag MCP-t használó hívók számára,
+amelynek ellenőrzése a `hasMcpConnectOrManageScope()` segítségével történik.
 
 ### Kulcsonkénti HTTP-hatókör-hozzárendelés (#7895)
 
-HTTP/SSE használata esetén az `open-sse/mcp-server/httpTransport.ts` most feloldja a hívó valódi
-`api_keys.scopes` értékét a `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`)
-segítségével, és átadja azt az MCP SDK
+HTTP/SSE esetén az `open-sse/mcp-server/httpTransport.ts` most a
+`resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) segítségével feloldja a hívó tényleges
+`api_keys.scopes` értékét, és továbbadja azt az MCP SDK
 `transport.handleRequest(req, { authInfo })` metódusának, így az egyes eszközhívásokhoz eljutó
 `extra.authInfo.scopes` a Bearer-kulcs saját hatóköreit tükrözi.
-A `scopeEnforcement.ts` `resolveCallerScopeContext()` függvénye már korábban is az
-`authInfo` értékét részesítette előnyben az `_meta` és az `OMNIROUTE_MCP_SCOPES` környezeti
-változó tartalékával szemben — ez csak az első, legmagasabb prioritású forrást tölti ki,
-amely HTTP-n korábban nem volt feltöltve. Ha nem oldható fel API-kulcs
-(nincs fejléc vagy érvénytelen a kulcs), az `authInfo` értéke `undefined` marad, és a feloldás
-változatlanul a meglévő `meta`/env láncon halad tovább. A stdio nem rendelkezik hívónkénti
-identitással (lásd: `mcpCallerIdentity.ts`), ezért a kulcsonkénti hozzárendelés nem érinti —
-kihagyja az `_meta` lépést (az `_meta` csak HTTP-hitelesítési kontextusban érvényesül, #15159),
-és kizárólag az `OMNIROUTE_MCP_SCOPES` környezeti kulcsból oldja fel az értéket.
+A `scopeEnforcement.ts` `resolveCallerScopeContext()` függvénye már korábban is előnyben részesítette az `authInfo` értéket
+a `_meta` és az `OMNIROUTE_MCP_SCOPES` környezeti változó tartalékával szemben — ez most csak feltölti ezt az első,
+legmagasabb prioritású forrást, amely korábban HTTP-n nem volt biztosítva. Ha nem oldható fel API-kulcs
+(nincs fejléc vagy érvénytelen a kulcs), az `authInfo` értéke `undefined` marad, és a feloldás változatlanul
+a meglévő `meta`/env láncon halad tovább. A stdio nem rendelkezik hívónkénti identitással (lásd:
+`mcpCallerIdentity.ts`), ezért a kulcsonkénti hozzárendelés nem érinti — kihagyja a `_meta` lépést
+(a `_meta` csak HTTP-hitelesítési kontextuson belül érvényesül, #15159), és kizárólag az
+`OMNIROUTE_MCP_SCOPES` környezeti kulcsból oldja fel a hatóköröket.
 
-**A szűk hatókörű HTTP/SSE-hívók esetében a kényszerítés mindig be van kapcsolva, függetlenül az
-`OMNIROUTE_MCP_ENFORCE_SCOPES` értékétől.** Az alapértelmezés szerint `false` értékű
-`OMNIROUTE_MCP_ENFORCE_SCOPES` csak a helyi/stdio, egyetlen operátort használó folyamatban
-biztonságos, ahol nincs hívónkénti identitás, amelyhez a hatóköröket hozzá lehetne rendelni.
-Az `open-sse/mcp-server/server.ts::withScopeEnforcement()` feltétel nélkül bekapcsolja az
-eszközönkénti hatókör-kényszerítést (`scopeEnforcement.ts`-beli
-`shouldForceScopeEnforcement()`), amikor a `resolveCallerScopeContext()` feloldása során
-`source === "authInfo"` teljesül (vagyis valódi, kulcsonkénti HTTP Authorization-fejléc
-érkezik, csak HTTP/SSE esetén), ÉS az adott kulcs nem rendelkezik teljes
-`manage`/`admin` hatókörrel. Ez megszünteti azt a rést, amelyben egy KIZÁRÓLAG a szűk
-`mcp:connect` megkerülési hatókörrel rendelkező kulcs — amely a fentiek szerint semmi mást nem
-engedélyez, csak az `/api/mcp/` LOCAL_ONLY kivételt — egyébként minden MCP-eszközt meghívhatna,
-miután egy operátor engedélyezte a távoli/nem loopbackes MCP-hozzáférést, pusztán azért, mert az
-`OMNIROUTE_MCP_ENFORCE_SCOPES` alapértelmezés szerint `false` értékkel érkezik. A HTTP-n
-használt teljes `manage`/`admin` kulcs, valamint minden stdio/helyi hívó továbbra is a meglévő,
-`OMNIROUTE_MCP_ENFORCE_SCOPES` által vezérelt működést követi.
-
----
+**A kényszerített hatókör-ellenőrzés a szűk hatókörű HTTP/SSE-hívók esetén mindig aktív, függetlenül az
+`OMNIROUTE_MCP_ENFORCE_SCOPES` értékétől.**
+Az `open-sse/mcp-server/server.ts::withScopeEnforcement()` feltétel nélkül bekapcsolja az eszközönkénti hatókör-
+ellenőrzést (`scopeEnforcement.ts` `shouldForceScopeEnforcement()` függvénye),
+amikor a `resolveCallerScopeContext()` feloldása szerint
+`source === "authInfo"` (vagyis valódi, kulcsonkénti HTTP Authorization-fejléc, csak HTTP/SSE esetén), ÉS az adott
+kulcs nem rendelkezik teljes `manage`/`admin` hatókörrel. Ez megszünteti azt a hiányosságot, amelyben egy
+KIZÁRÓLAG a szűk `mcp:connect` megkerülési hatókört tartalmazó kulcs — amelyről fentebb dokumentáltuk, hogy mást nem engedélyez, csak
+a `/api/mcp/` LOCAL_ONLY kivételt — egyébként minden MCP-eszközt meghívhatott volna, miután egy üzemeltető
+engedélyezte a távoli/nem loopbackes MCP-hozzáférést, pusztán azért, mert az `OMNIROUTE_MCP_ENFORCE_SCOPES` alapértelmezés szerint
+`false` értékkel érkezik. A HTTP-n használt `manage`/`admin` kulcs, a stdio-hívók és a kulcsonkénti
+`authInfo` nélküli HTTP-folyamatok továbbra is a globális jelző viselkedését követik. A localhost nem mentesíti a
+szűk kulcshatókörökkel rendelkező HTTP-hívót a kötelező ellenőrzés alól.
 
 ## Környezeti változók
 
-| Változó                                 | Alapértelmezett                       | Cél                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| :-------------------------------------- | :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`              | Az alap-URL, amelyet az MCP-kiszolgáló az OmniRoute belső API-jainak hívásakor használ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `OMNIROUTE_API_KEY`                     | (üres)                                | Az API-kulcs, amelyet `Authorization: Bearer` fejlécként továbbít a belső API-hívásokhoz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (csak a `"true"` engedélyezi) | Ha engedélyezve van, a hiányzó hatókörök elutasítják az eszközhívásokat, és a rendszer naplózza a `scope_denied:<reason>` értéket az auditnaplóban. A kikényszerítés ettől a jelzőtől FÜGGETLENÜL is bekapcsolódik minden olyan HTTP/SSE-hívó esetén, amelyet egy kulcsonkénti Authorization fejlécből (`source === "authInfo"`) azonosít a rendszer, és amely nem rendelkezik teljes `manage`/`admin` hatókörrel — például egy kizárólag szűk `mcp:connect` megkerülési hatókörrel rendelkező kulcs esetén — ezért ez az alapértelmezés csak a helyi/stdio, egyetlen operátoros folyamathoz biztonságos, távoli, nem loopback-hozzáféréshez soha |
-| `OMNIROUTE_MCP_SCOPES`                  | (üres)                                | Vesszővel elválasztott engedélyezési lista az alapértelmezés szerint „elérhetőnek” tekintett hatókörökről (akkor használatos, ha a hívó nem adja meg a saját hatóköreit)                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (nincs beállítva = be)                | `0/false/off/no` értékre állítva letiltja az MCP-leírások regisztrációkori tömörítését                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (nincs beállítva = be)                | A fenti kapcsoló alternatív aliasa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                               | A belső kezelési olvasási műveletek (állapot, reziliencia, kombinációk, kvóta, használat) megszakítási időkerete                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                               | Azoknak a lépéseknek a megszakítási időkerete, amelyek egy szolgáltató válaszára várnak (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `MCP_TOOL_DENY`                         | (nincs beállítva = nincs szűrő)       | Vesszővel elválasztott eszköznevek, amelyeket ki kell hagyni a `tools/list` eredményéből (az eszközök számának csökkentése — lásd alább)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `MCP_TOOL_ALLOW`                        | (unset = no filter)                   | Vesszővel elválasztott eszköznevek, amelyeket kizárólagosan kell megtartani (engedélyezési lista mód — lásd alább)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `DATA_DIR`                              | `~/.omniroute`                        | A heartbeat-fájl ide kerül: `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Változó                                 | Alapértelmezett                       | Cél                                                                                                                                                                                                                                                                                                  |
+| :-------------------------------------- | :------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`              | Az MCP-kiszolgáló által az OmniRoute belső API-jainak hívásakor használt alap-URL                                                                                                                                                                                                                    |
+| `OMNIROUTE_API_KEY`                     | (üres)                                | Az `Authorization: Bearer` fejlécként a belső API-hívásokhoz továbbított API-kulcs                                                                                                                                                                                                                   |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (csak a `"true"` engedélyezi) | Globális eszköz-hatókör-ellenőrzéseket engedélyez; a megtagadások naplózása: `scope_denied:<reason>`. Az ellenőrzések mindig érvényesülnek a HTTP/SSE-hívóknál, ha a kulcsonkénti `authInfo` nem tartalmaz `manage`/`admin` értéket, még loopback esetén is. Más folyamatok ezt a jelzőt használják. |
+| `OMNIROUTE_MCP_SCOPES`                  | (üres)                                | Vesszővel elválasztott engedélyezési lista az alapértelmezés szerint „elérhetőnek” tekintett hatókörökről (akkor használatos, ha a hívó nem adja meg a saját hatóköreit)                                                                                                                             |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (nincs beállítva = be)                | Ha `0/false/off/no` értékre van állítva, letiltja az MCP-leírások tömörítését a regisztrációkor                                                                                                                                                                                                      |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (nincs beállítva = be)                | A fenti kapcsoló alternatív aliasa                                                                                                                                                                                                                                                                   |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                               | A belső kezelési olvasási műveletek (állapot, rugalmasság, kombinációk, kvóta, használat) megszakítására rendelkezésre álló idő                                                                                                                                                                      |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                               | A szolgáltatói válaszra váró ugrások (`route_request`, `web_search`, `web_fetch`) megszakítására rendelkezésre álló idő                                                                                                                                                                              |
+| `MCP_TOOL_DENY`                         | (nincs beállítva = nincs szűrő)       | Vesszővel elválasztott eszköznevek, amelyeket ki kell hagyni a `tools/list` eredményéből (az eszközök számának csökkentése — lásd alább)                                                                                                                                                             |
+| `MCP_TOOL_ALLOW`                        | (nincs beállítva = nincs szűrő)       | Vesszővel elválasztott eszköznevek, amelyeket kizárólag meg kell tartani (engedélyezési listás mód — lásd alább)                                                                                                                                                                                     |
+| `DATA_DIR`                              | `~/.omniroute`                        | A heartbeat-fájl ide kerül: `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                                                 |
 
 ---
 

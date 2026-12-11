@@ -5,7 +5,8 @@
 // sat queued against the account's 40 concurrent hosted slots — PR checks waited hours
 // and merges happened without them. Each change already ran the matrix on its PR; the
 // merged combination is Release-Green's job (nightly-release-green.yml). Pinned here:
-//   - ci.yml and quality.yml run on push only for `main` (the release squash);
+//   - ci.yml and quality.yml run on push only for `main` (the release squash) and for the
+//     omni-queue/** merge-queue candidates (2026-11-13; never release/** itself);
 //   - PRs into main and release/** and merge groups still get the full matrix;
 //   - Release-Green still fires on every push to release/v* and never cancels a started run;
 //   - its scheduled full sweep of `main` runs once a day (05:23) — main's SHA only moves on
@@ -31,13 +32,20 @@ const WORKFLOWS_DIR = path.join(process.cwd(), ".github", "workflows");
 const load = (file: string): Workflow =>
   yaml.load(fs.readFileSync(path.join(WORKFLOWS_DIR, file), "utf8")) as Workflow;
 
+// quality.yml also stays off the omni-queue preflight refs (tests/unit/merge-queue/workflows.test.mjs):
+// a negative pattern, which starts no run.
+const PUSH_BRANCHES: Record<string, string[]> = {
+  "ci.yml": ["main", "omni-queue/**"],
+  "quality.yml": ["main", "omni-queue/**", "!omni-queue/*/pf*"],
+};
+
 for (const file of ["ci.yml", "quality.yml"]) {
   test(`${file}: push trigger is main-only; PRs and merge groups still cover release/**`, () => {
     const on = load(file).on ?? {};
     assert.deepEqual(
       on.push?.branches,
-      ["main"],
-      `${file} must not run the matrix per release push`
+      PUSH_BRANCHES[file],
+      `${file} must not run the matrix per release push (omni-queue/** = queue candidates only)`
     );
     assert.deepEqual(on.pull_request?.branches, ["main", "release/**"]);
     assert.ok(on.merge_group, `${file} keeps the merge-queue trigger`);

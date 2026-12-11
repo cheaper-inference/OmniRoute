@@ -127,89 +127,50 @@ custom filters, trust, verify, र raw-output recovery सम्बन्धी 
 RTK upstream ले command-output compression का लागि `60-90%` बचत रिपोर्ट गर्छ। यसको README उदाहरणमा
 30-मिनेटको Claude Code session `~118,000` tokens बाट `~23,900` मा घटेको, अर्थात् `79.7%` बचत भएको देखाइएको छ।
 
-## LLMLingua-2 (अर्थगत छाँटकाँट)
+## LLMLingua-2 (सिमान्टिक प्रुनिङ)
 
-LLMLingua-2 मोडले सानो ONNX token classifier प्रयोग गरी गद्यमा **semantic token pruning**
-गर्छ, जसले rule-based Caveman र RTK engines लाई परिपूरक बनाउँछ:
+LLMLingua-2 मोड प्रदर्शन गर्दछ** सिमेन्टिक टोकन छाँट्ने** नियम-आधारित Caveman र RTK इन्जिनहरू पूरक, एउटा सानो ONNX टोकन वर्गीकरण प्रयोग गरेर गद्यमा:
 
-- non-system messages मा मात्र गद्य compress गर्छ; fenced code blocks र अन्य सुरक्षित राखिएका
-  constructs कहिल्यै परिवर्तन गरिँदैनन्
-- worker thread मा `@atjsh/llmlingua-2` backend (`@huggingface/transformers` मार्फत ONNX)
-  चलाउँछ, त्यसैले model inference ले request event loop लाई कहिल्यै block गर्दैन
-- यो **stackable** (`stackPriority` 35) छ: stacked pipeline मा यो
-  structural engines (CCR, session-dedup, headroom, Caveman) पछि तर `ultra` अघि चल्छ, किनकि
-  semantic pruning पहिले नै structurally-compressed गरिएको text मा सबैभन्दा प्रभावकारी हुन्छ — जस्तै
-  `rtk -> caveman -> llmlingua`
-- **कुनै पनि error मा fail-open हुन्छ** (हराएका optional deps, worker spawn, model load, inference,
-  वा timeout) → original text अपरिवर्तित रूपमा फर्काइन्छ, error कहिल्यै फर्काइँदैन
+- गैर-प्रणाली सन्देशहरूमा मात्र गद्य कम्प्रेस गर्दछ; बाडिएको कोड ब्लकहरू र अन्य संरक्षित निर्माणहरू कहिल्यै परिवर्तन हुँदैनन्
+- कार्यकर्ता थ्रेडमा `@atjsh/llmlingua-2` ब्याकइन्ड (ONNX मार्फत `@huggingface/transformers`) चलाउँछ, त्यसैले मोडेल अनुमानले अनुरोध घटना लुपलाई कहिल्यै रोक्दैन।
+- छ** स्ट्याक गर्न मिल्ने** (`stackPriority` 35): स्ट्याक्ड पाइपलाइनमा यो संरचनात्मक इन्जिनहरू (CCR, सत्र-dedup, headroom, Caveman) पछि चल्छ तर `ultra` भन्दा पहिले, सिमान्टिक प्रुनिङ पहिले नै संरचनात्मक रूपमा संकुचित पाठ — जस्तै `rtk -> caveman -> llmlingua` मा सबैभन्दा प्रभावकारी छ।
+- **असफल-कुनै त्रुटिमा खुल्छ** (वैकल्पिक डेप्स, कार्यकर्ता स्पोन, मोडेल लोड, अनुमान, वा टाइमआउट हराइरहेको छ) → मूल पाठ अपरिवर्तित फर्काइन्छ, कहिल्यै त्रुटि हुँदैन
 
-Engine को स्थान: `open-sse/services/compression/engines/llmlingua/`। ड्यासबोर्डमा यसको स्थान
-`Dashboard -> Context & Cache -> LLMLingua` हो।
+इन्जिन स्थान: `open-sse/services/compression/engines/llmlingua/`। ड्यासबोर्ड सतह `Dashboard -> Context & Cache -> LLMLingua` छ।
 
-### Models
+### मोडेलहरू
 
-पूर्वनिर्धारित model **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-छिटो) हो। अझ उच्च accuracy भएको **BERT-base** model (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) engine config को `model` field मार्फत उपलब्ध छ। पहिलो call मा (`modelStore.ts`)
-`@huggingface/transformers` ले चयन गरिएको model लाई HuggingFace Hub बाट
-`${DATA_DIR}/models/llmlingua` मा आवश्यक पर्दा मात्र download गर्छ; `modelPath` config
-override ले यसको सट्टा local copy तर्फ देखाउँछ (offline / air-gapped installs)।
+पूर्वनिर्धारित मोडेल हो**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, छिटो)। उच्च सटीकता** BERT- आधार** मोडेल (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) इन्जिन कन्फिगरेसन `model` फिल्ड मार्फत उपलब्ध छ। `@huggingface/transformers` पहिलो कल (`modelStore.ts`) मा HuggingFace Hub बाट `${DATA_DIR}/models/llmlingua` मा आलसी रूपमा चयन गरिएको मोडेल डाउनलोड गर्दछ; `modelPath` कन्फिगरेसन ओभरराइडले यसको सट्टा स्थानीय प्रतिलिपिमा पोइन्ट गर्दछ (अफलाइन / एयर-ग्याप गरिएको स्थापनाहरू)।
 
-### वैकल्पिक dependencies र मागअनुसार installation
+### वैकल्पिक निर्भरता र मागमा स्थापना
 
-छाँटकाँट गर्न मिल्ने LLMLingua runtime peer stack **वैकल्पिक** हो। दुई packages लाई
-`package.json` मा `optionalDependencies` का रूपमा घोषणा गरिएको छ र production build ले तिनलाई
-**external** राख्छ (`scripts/build/prepublish.ts` ले तिनलाई bundle गर्दैन):
+prunable LLMLingua रनटाइम पियर स्ट्याक हो** वैकल्पिक** । दुई प्याकेजहरू `package.json` मा `optionalDependencies` घोषित गरी राखिएको छ** बाह्य** उत्पादन निर्माण द्वारा (`scripts/build/prepublish.ts` तिनीहरूलाई बन्डल गर्दैन):
 
-| Package              | Version (pin) | टिप्पणी                                          |
-| -------------------- | ------------- | ------------------------------------------------ |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Entry package; अन्यलाई peers का रूपमा घोषणा गर्छ |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                        |
+| प्याकेज              | संस्करण (पिन) | नोटहरू                                          |
+| -------------------- | ------------- | ----------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`       | प्रवेश प्याकेज; अरूलाई साथीको रूपमा घोषणा गर्दछ |
+| `js-tiktoken`        | `^1.0.20`     | टोकनाइजर                                        |
 
-`@huggingface/transformers` लाई `^4.2.0` मा pin गरिएको छ (local embeddings path सँग साझा र
-standalone bundle मा पनि trace गरिएको); `@atjsh/llmlingua-2@2.0.5` ले यसलाई
-`"^3.5.2 || ^4.0.0"` सँग peer गर्छ, त्यसैले Transformers.js v3 र v4 दुवै समर्थित छन्। 2.0.4 देखि,
-`@atjsh/llmlingua-2` लाई अब `@tensorflow/tfjs` आवश्यक पर्दैन, जसले SLM stack बाट सबैभन्दा ठूलो एकल
-योगदानकर्ता (TensorFlow.js) हटाएको छ। माथिका दुई packages मात्र छाँटकाँट गर्न मिल्ने SLM
-peers हुन्। optional dependencies नछुटाइएसम्म standard `npm install` (dev) ले optional stack
-स्वचालित रूपमा install गर्छ।
+`@huggingface/transformers` लाई `^4.2.0` मा पिन गरिएको छ (स्थानीय इम्बेडिङ मार्गसँग साझेदारी गरिएको छ र स्ट्यान्डअलोन बन्डलमा पनि ट्रेस गरिएको छ); `@atjsh/llmlingua-2@2.0.5` यसलाई `"^3.5.2 || ^4.0.0"` सँग पियर गर्छ, त्यसैले Transformers.js v3 र v4 दुवै समर्थित छन्। 2.0.4 देखि, `@atjsh/llmlingua-2` अब `@tensorflow/tfjs` को आवश्यकता छैन, जसले SLM स्ट्याकबाट सबैभन्दा ठूलो एकल योगदानकर्ता (TensorFlow.js) हटायो। माथिका दुई प्याकेजहरू मात्र prunable SLM साथीहरू हुन्। एक मानक `npm install` (dev) ले वैकल्पिक स्ट्याक स्वचालित रूपमा स्थापना गर्दछ जबसम्म वैकल्पिक निर्भरताहरू हटाइएको छैन।
 
-**मागअनुसार किन:** npm मा प्रकाशित package, standalone bundle, र Docker image लाई
-सानो राख्न यी deps **बिना** पठाइन्छ। ती अनुपस्थित हुँदा worker को dependency
-gate (`worker.ts` मा रहेको `@atjsh/llmlingua-2` resolve probe) असफल हुन्छ र engine
-**चुपचाप fail-open हुन्छ** — LLMLingua चयन गर्दा कुनै कार्य हुँदैन (text अपरिवर्तित रूपमा फर्काइन्छ, कुनै
-error log हुँदैन)। छाँटकाँट गरिएको environment मा यसलाई सक्रिय गर्न optional stack install गर्नुहोस्:
+**किन मागमा:** npm-प्रकाशित प्याकेज, स्ट्यान्डअलोन बन्डल, र Docker छवि जहाज** बिना** यी डिप्स स्लिम रहन। जब तिनीहरू अनुपस्थित हुन्छन्, कामदारको निर्भरता गेट ( `worker.ts` मा `@atjsh/llmlingua-2` समाधान जाँच) असफल हुन्छ र इन्जिन** असफल - चुपचाप खुल्छ** — चयन गर्दा LLMLingua नो-अप हुन्छ (पाठ अपरिवर्तित फिर्ता भयो, कुनै त्रुटि लगाइएको छैन)। यसलाई काटिएको वातावरणमा सक्रिय गर्न, वैकल्पिक स्ट्याक स्थापना गर्नुहोस्:
 
 ```bash
-# package.json optionalDependencies मा घोषणा गरिएका versions मा pin गर्नुहोस्
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs` हटाइएपछि (2.0.4+) पहिले प्रमुख रहेको ~800 MB
-योगदानकर्ता हट्छ — बाँकी footprint transformers.js + onnxruntime-node runtimes,
-र पहिलो प्रयोगमा download हुने TinyBERT model (~57 MB) हो (npm मार्फत होइन)।
+`@tensorflow/tfjs` हटाउने (2.0.4 +) ले पहिलेको प्रभावशाली ~ 800 MB योगदानकर्ता — लाई हटाउँछ बाँकी फुटप्रिन्ट transformers.js + onnxruntime-node रनटाइमहरू, साथै TinyBERT मोडेल (~ 57 MB लाई पहिले डाउनलोड गर्नुहोस्)।
 
-प्रत्येक environment अनुसार:
+प्रति वातावरण:
 
-- **Dev / `npm install`** — तपाईंले `--omit=optional` (वा `--no-optional`) प्रयोग गर्नुभएको बाहेक
-  स्वचालित रूपमा स्थापना हुन्छ। कुनै कार्य आवश्यक छैन।
-- **ग्लोबल npm (`npm i -g omniroute`) / स्ट्यान्डअलोन** — स्थापना गरिएको प्याकेज डाइरेक्टरीभित्र
-  माथिको स्थापना कमान्ड चलाउनुहोस्, वा वैकल्पिक निर्भरताहरू नछुटाई पुनः स्थापना गर्नुहोस्।
-- **Docker** — व्युत्पन्न इमेज लेयरमा स्थापना कमान्ड थप्नुहोस्; प्रकाशित इमेजलाई
-  जानाजानी हलुका राखिएको छ।
-- **VPS (PM2)** — एपको `node_modules` मा स्थापना गर्नुहोस्, त्यसपछि वर्करले गेटलाई
-  पुनः जाँच गर्नका लागि प्रोसेस पुनः सुरु गर्नुहोस्।
-- **कच्चा Next स्ट्यान्डअलोन (`npm run build` → `.build/next/standalone/server.js`)** —
-  स्ट्यान्डअलोन ट्रेसमा न त वर्कर न वैकल्पिक निर्भरताहरू समावेश हुन्छन्, त्यसैले इन्जिनले चुपचाप
-  खुला छोडेर असफल हुन्छ। `scripts/build/colocate-standalone.mjs` ले दुवैलाई पुनः लागू गर्छ (वर्कर esbuild +
-  वैकल्पिक निर्भरताहरूको क्लोजर स्ट्यान्डअलोन ट्रीमा); यो प्रत्येक बिल्डपछि
-  `postbuild` npm हुकमार्फत स्वचालित रूपमा चल्छ। आइडेम्पोटेन्ट छ, र निर्भरताहरू अनुपस्थित हुँदा सहज रूपमा असफल हुन्छ।
+- **देव / `npm install`** तपाईंले `--omit=optional` (वा `--no-optional`) पास नगरेसम्म — स्वचालित रूपमा स्थापना हुन्छ। कुनै कारबाही आवश्यक छैन।
+- **ग्लोबल एनपीएम (`npm i -g omniroute`) / स्ट्यान्डअलोन** — स्थापित प्याकेज डाइरेक्टरी भित्र माथि स्थापना आदेश चलाउनुहोस्, वा वैकल्पिक deps नछोडिकन पुन: स्थापना गर्नुहोस्।
+- **Docker** — व्युत्पन्न छवि तहमा स्थापना आदेश थप्नुहोस्; प्रकाशित छवि डिजाइन द्वारा स्लिम जहाज।
+- **VPS (PM2)** — एपको `node_modules` मा स्थापना गर्नुहोस्, त्यसपछि प्रक्रिया पुन: सुरु गर्नुहोस् ताकि कार्यकर्ताले गेट पुन: जाँच गर्दछ।
+- **Next.js स्ट्यान्डअलोन (`npm run build` → `.build/next/standalone/server.js`)** । आदेशले नेटिभ निर्भरताहरू जाँच गर्दछ, Next.js बनाउँछ, त्यसपछि निर्माण सफल भएपछि `scripts/build/colocate-standalone.mjs` चलाउँछ। कोलोकेशन स्क्रिप्टले esbuild सँग कार्यकर्तालाई बन्डल गर्दछ र यसको वैकल्पिक निर्भरताहरूलाई स्ट्यान्डअलोन रूखमा प्रतिलिपि गर्दछ किनभने Next.js ट्रेसले तिनीहरूलाई हटाउँछ। कोलोकेशन इडम्पोटेन्ट हो, र यसको निर्भरताहरू अनुपस्थित हुँदा इन्जिन खोल्न असफल हुन्छ।
 
-**यो सक्रिय छ भनी प्रमाणित गर्नुहोस्:** LLMLingua चयन गरिएको अवस्थामा, वास्तविक गद्य साँच्चै छोटिन्छ (इन्जिनले
-खुला छोडेर असफल हुन बन्द गर्छ), र पहिलो अनुरोधले मोडेललाई
-`${DATA_DIR}/models/llmlingua` मा डाउनलोड गराउँछ। गेटले जानाजानी `@atjsh/llmlingua-2` मात्र जाँच गर्छ —
-अन्य पियरहरू ESM-मात्र हुन् र उपस्थित हुँदा पनि `require.resolve` ले तिनमा त्रुटि फ्याँक्छ — त्यसैले
-`import()` को समयमा कुनै पियर वास्तवमै छुटेको छ भने वर्करले अझै पनि खुला छोडेर असफल हुन्छ।
+**यो सक्रिय छ प्रमाणित गर्नुहोस्:** LLMLingua चयन गर्दा, वास्तविक गद्य वास्तवमा संकुचित हुन्छ (इन्जिनले फेल-ओपनिङ रोक्छ), र पहिलो अनुरोधले `${DATA_DIR}/models/llmlingua` मा मोडेल डाउनलोड ट्रिगर गर्दछ। गेटले जानाजानी `@atjsh/llmlingua-2` — मात्र जाँच गर्दछ अन्य साथीहरू ESM-मात्र हुन् र `require.resolve` उपस्थित — हुँदा पनि उनीहरूलाई फ्याँक्छ त्यसैले `import()` समयमा कुनै साथी साँच्चै हराइरहेको छ भने कार्यकर्ता अझै फेल-खोल्छ।
 
 ## स्ट्याक गरिएका पाइपलाइनहरू
 
@@ -321,7 +282,7 @@ CCR हो** दुई-स्तरीय** स्टोर, इन-मेमो
 2. रनटाइम क्लाउड रनटाइम हो (स्थानीय डिस्क छैन);
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-त्यसैले "ब्लक गायब भयो" कम्बल रिस्टार्ट कथा होइन: स्थानीय, गैर-क्लाउड रनटाइममा sub-512 KB ब्लक यसको TTL समाप्त नभएसम्म टिकाउ टियर मार्फत पुन: सुरु हुन्छ। चरको लागि [वातावरण सन्दर्भ](../reference/ENVIRONMENT.md) हेर्नुहोस्।
+त्यसोभए "ब्लक गायब भयो" कम्बल रिस्टार्ट कथा होइन: स्थानीय, गैर-क्लाउड रनटाइममा sub-512 KB ब्लक यसको TTL समाप्त नभएसम्म टिकाउ टियर मार्फत पुन: सुरु हुन्छ, यदि यसको टिकाऊ लेखन सफल हुन्छ। त्यो लेखन उत्तम प्रयास हो र अनुरोध मार्गबाट बाहिर जान्छ: 1,000 टिकाउ लेखहरू पहिले नै पेन्डिङ हुँदा छाडिएको छ, SQLite लेखन त्रुटि लगाइएको छ (`[ccr] durable persist failed`) र पुन: प्रयास गरिएको छैन, र स्थगित लेखन रन अघि क्र्यासले पनि गुमाउँछ। यस्तो ब्लक मेमोरी मात्र रहन्छ र पुन: सुरु पछि गएको छ। चरको लागि [वातावरण सन्दर्भ](../reference/ENVIRONMENT.md) हेर्नुहोस्।
 
 ### दुई मार्करहरू
 
@@ -334,9 +295,9 @@ CCR हो** दुई-स्तरीय** स्टोर, इन-मेमो
 
 ### ग्राहक आवश्यकताहरू
 
-- **कुञ्जी (stdio):** एक stdio कलरले प्रति-अनुरोध पहिचान बोक्दैन, त्यसैले यसले `OMNIROUTE_API_KEY` ( MCP सर्भरको `env` मा सेट गरिएको) सँग प्रमाणीकरण गर्छ। यो बिना कलर गुमनाम छ र प्रिन्सिपल आवश्यक पर्ने उपकरणहरू घट्न सक्छ।
+- **कुञ्जी (stdio):** एक stdio कलरले प्रति-अनुरोध पहिचान बोक्दैन, त्यसैले यसले `OMNIROUTE_API_KEY` ( MCP सर्भरको `env` मा सेट गरिएको) सँग प्रमाणीकरण गर्छ। यो बिना कलर बेनामी छ र प्रिन्सिपल आवश्यक पर्ने उपकरणहरू घट्न सक्छ।
 - **`tools[]` is the injection precondition.** The CCR retrieve-protocol instruction (#8033) is injected **only** when the request's advertised `tools[]` proves the client can actually reach `omniroute_ccr_retrieve`. The match is a trailing-segment match bounded by a separator (`__`, `.`, `/`, `:`) — never a bare substring — so a namespaced name such as `mcp__gateway__omniroute_ccr_retrieve` still counts. An absent or non-matching `tools[]` means the instruction is _not_ injected, by design.
-- **`codemode:false` (OpenCode ग्राहकहरू)।** OpenCode कोड मोडमा पूर्वनिर्धारित हुन्छ, जसले मोडेलमा यसको नेटिभ उपकरणहरू मात्र विज्ञापन गर्दछ र** गर्दैन** नेटिभ `tools[]` सूचीमा MCP उपकरणहरू राख्नुहोस्। MCP सर्भर प्रविष्टिमा `codemode: false` सेट गर्नुहोस् ताकि `omniroute_ccr_*` उपकरणहरू विज्ञापित हुन्छन्। यो ए** ग्राहक** सेटिङ, एक OmniRoute होइन। यसले CCR निर्देशनलाई अझै सम्म इन्जेक्ट गरेको छैन: OpenCode एउटा उपकरणलाई `<server>_<tool>` नाम दिन्छ, त्यसैले `omniroute` भनिने सर्भरले `omniroute_omniroute_ccr_retrieve` उजागर गर्छ, र `_` मिल्दो विभाजकहरू मध्ये एक होइन।
+- **`codemode:false` (OpenCode ग्राहकहरू)।** OpenCode कोड मोडमा पूर्वनिर्धारित हुन्छ, जसले मोडेलमा यसको नेटिभ उपकरणहरू मात्र विज्ञापन गर्दछ र** गर्दैन** नेटिभ `tools[]` सूचीमा MCP उपकरणहरू राख्नुहोस्। MCP सर्भर प्रविष्टिमा `codemode: false` सेट गर्नुहोस् ताकि `omniroute_ccr_*` उपकरणहरू विज्ञापित हुन्छन्। यो ए** ग्राहक** सेटिङ, एक OmniRoute होइन। OpenCode एउटा उपकरणलाई `<server>_<tool>` नाम दिन्छ, त्यसैले `omniroute` भनिने सर्भरले `omniroute_omniroute_ccr_retrieve` उजागर गर्छ; `_` मिल्दो विभाजकहरू मध्ये एक हो, त्यसैले अनुरोधमा CCR मार्कर हुँदा CCR निर्देशन त्यो नाम अन्तर्गत इन्जेक्ट गरिन्छ।
 - **प्रिन्सिपलहरू।** भण्डारण र पुन: प्राप्ति प्रति प्रमाणिकरण प्रिन्सिपल (प्रति API कुञ्जी) अलग छन्। कुञ्जीले आफ्नै ब्लकहरू मात्र देख्छ।
 
 ### प्रति उपकरण स्कोप
@@ -356,12 +317,12 @@ CCR हो** दुई-स्तरीय** स्टोर, इन-मेमो
 
 ### ग्राहक म्याट्रिक्स
 
-| ग्राहक         | यातायात                          | प्रयोग गर्न कन्फिग                                                                                                                                                                                                                           | `tools[]` विज्ञापन? (→ CCR निर्देशन इंजेक्शन)                                                                                                                                                         |
-| -------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude कोड     | स्ट्रिमयोग्य-http                | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                            | हो — MCP-सक्षम; इंजेक्शन।                                                                                                                                                                             |
-| Cursor / Cline | `stdio`** वा** `streamable-http` | stdio: `env` मा `OMNIROUTE_API_KEY` सँग `omniroute --mcp` ; वा `http://localhost:20128/api/mcp/stream` मा देखाउँदै रिमोट MCP प्रविष्टि ( [सेटअप गाइड → MCP ग्राहक कन्फिगरेसन](../guides/SETUP_GUIDE.md#mcp-client-configuration) हेर्नुहोस्) | हो — `omniroute_ccr_*` उपकरणहरूको विज्ञापन गर्नुहोस्।                                                                                                                                                 |
-| OpenCode       | स्ट्रिमयोग्य-http                | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, प्लस `codemode: false`                                                                                                                                             | उपकरणहरू `codemode: false` सँग मात्र विज्ञापित; निर्देशन अझै पनि इन्जेक्सन गरिएको छैन, किनकि `omniroute_omniroute_ccr_retrieve` मेल खाँदैन ( [ग्राहक आवश्यकताहरू](#client-prerequisites) हेर्नुहोस्)। |
-| OpenAI- संगत   | OpenAI- संगत HTTP (च्याट पूरा)   | OpenAI- संगत अन्त बिन्दु विरुद्ध मानक च्याट-समापन ग्राहक                                                                                                                                                                                     | **कहिल्यै** — एक सादा ओपनएआई-कम्प्याटिबल कलरलाई उपकरणमा कल गर्न भनिएको छैन, र निर्देशन इन्जेक्ट गरिएको छैन।                                                                                           |
+| ग्राहक         | यातायात                          | प्रयोग गर्न कन्फिग                                                                                                                                                                                                                           | `tools[]` विज्ञापन? (→ CCR निर्देशन इंजेक्शन)                                                                                                                            |
+| -------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Claude कोड     | स्ट्रिमयोग्य-http                | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                            | हो — MCP-सक्षम; इंजेक्शन।                                                                                                                                                |
+| Cursor / Cline | `stdio`** वा** `streamable-http` | stdio: `env` मा `OMNIROUTE_API_KEY` सँग `omniroute --mcp` ; वा `http://localhost:20128/api/mcp/stream` मा देखाउँदै रिमोट MCP प्रविष्टि ( [सेटअप गाइड → MCP ग्राहक कन्फिगरेसन](../guides/SETUP_GUIDE.md#mcp-client-configuration) हेर्नुहोस्) | हो — `omniroute_ccr_*` उपकरणहरूको विज्ञापन गर्नुहोस्।                                                                                                                    |
+| OpenCode       | स्ट्रिमयोग्य-http                | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, प्लस `codemode: false`                                                                                                                                             | उपकरणहरू `codemode: false` सँग मात्र विज्ञापित; त्यसपछि सुई लगाइयो, नामकरण `omniroute_omniroute_ccr_retrieve` ( [ग्राहक आवश्यकताहरू](#client-prerequisites) हेर्नुहोस्)। |
+| OpenAI- संगत   | OpenAI- संगत HTTP (च्याट पूरा)   | OpenAI- संगत अन्त बिन्दु विरुद्ध मानक च्याट-समापन ग्राहक                                                                                                                                                                                     | **कहिल्यै** — एक सादा ओपनएआई-कम्प्याटिबल कलरलाई उपकरणमा कल गर्न भनिएको छैन, र निर्देशन इन्जेक्ट गरिएको छैन।                                                              |
 
 ### पुन: प्राप्ति सीमा र पृष्ठांकन
 

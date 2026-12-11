@@ -4,9 +4,9 @@
 
 ---
 
-> **Sanningens källa:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Senast uppdaterad:** 2026-06-28 — v3.8.40
+> **Sanningens källa:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-OmniRoute fångar assistent `reasoning_content` som produceras av modeller i tänkande och spelar upp den på ett transparent sätt vid förfrågningar om flera svängar när uppströmsleverantören kräver det. Detta eliminerar de HTTP 400-fel som strikta leverantörer tar upp när en klients konversationshistorik saknar resonemanget från föregående vändning.
+OmniRoute fångar assistent `reasoning_content` som produceras av modeller i tänkande och spelar upp den på ett transparent sätt vid förfrågningar om flera svängar när uppströmsleverantören kräver det. Detta eliminerar de HTTP 400-fel som strikta leverantörer tar upp när en klients konversationshistorik saknar resonemang från föregående vändning.
 
 ## Varför detta finns
 
@@ -24,19 +24,21 @@ Men typiska klienter (Cursor, Cline, Roo Code, OpenAI SDK) tar bort `reasoning_c
 Turn N (assistant generates):
   → response contains reasoning_content + tool_calls
   → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
-      writes (memory + DB), keyed by every tool_call.id
+      writes (memory + DB), one entry per tool_call.id within the request scope
   → forward response to client (which may or may not retain reasoning)
 
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(toolCalls[0].id) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
 ```
 
 Infångning sker i `open-sse/handlers/chatCore.ts` (två platser, vid de två `cacheReasoningFromAssistantMessage` -anropsplatserna). Omspelning sker i `open-sse/translator/index.ts` efter schematvång men före avsändning.
+
+Verktygsanropsposter lagras under `buildToolCallCacheKey()`, en sammanfattning av begäransomfånget och verktygsanrops-id, så samma id som används av en annan API nyckel eller session väljer inte posten. Omfattningen kommer från `buildReasoningCacheScope()`: API nyckel-id, plus sessionsnyckeln när begäran har en. Kolumnen `tool_call_id` och instrumentpanelen visar därför denna sammanfattning för dessa poster.
 
 Vanliga (icke-verktyg-anrop) assistentsvängar skrivs på olika sätt: `buildAssistantMessageCacheKey()` sammanfattar sessionsomfånget plus det normaliserade OpenAI-formattranskriptet fram till den svängen, eftersom DeepSeek kräver resonemang från _varje_ föregående sväng när `tools` är närvarande. För Responses-API-mål (till exempel `opencode-go/deepseek-v4-flash`, dirigerad till `/responses`) bär uppströmskroppen `input`, inte `messages`, så `translateRequest()` (`open-sse/translator/index.ts`) rapporterar pivottranskriptet som den smälte genom ett återuppringningsalternativ och fångstplatserna sammanfattar samma transkript. Responses replay-passet körs på OpenAI pivoten för varje källformat, så Anthropic Messages-klienter (Claude → OpenAI → Responses) spelas också upp igen.
 
@@ -175,6 +177,22 @@ Muse (`muse-code`) returnerar anropsbundna ogenomskinliga resonemang (`encrypted
 - Alla `muse-code` förfrågningar kringgår semantisk cacheläsning och skrivning, inklusive strömmande skrivningar, så cachad ogenomskinlig utdata kan inte få en annan sessionsägare.
 
 Regressionsskydd: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` och `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Återuppta en Cut Stream vid nästa mål (opt-in)
+
+En combo begår ett strömmande mål så snart den har producerat utdata, så ett klipp som kommer senare används för att nå klienten som ett misslyckande. För kombinationer som väljer att delta kan kombinationen själv återuppta svaret vid nästa mål. Detta är separat från resonemangscachen ovan (den skriver aldrig till den) och från samma målåterställning i `open-sse/services/streamRecovery.ts`.
+
+- **Aktivera:** funktionsflaggan `COMBO_STREAM_CHECKPOINT_ENABLED` (standard** av** ) och i kombinationerna** egen** config, `resumeStreamFromCheckpoint: true` plus en icke-tom `reasoningCheckpointProviders`. Inställningar → Combo standarder ger aldrig någon av dem.
+- **Omfattning:** en strömmande, envals-chatkompletteringsförfrågan med en vanlig texthistorik (inga verktyg, verktygsresultat eller media), ingen bunden session eller fäst modell, sekventiell utsändning (ingen säkring, inget skyddat prioriterat mål) och ett senare mål vars leverantör är listad. Allt annat behåller dagens beteende. Svar, meddelanden och Gemini inbyggda strömmar återupptas inte.
+- **Kontrollstation:** medan strömmen flyter vidarebefordras varje fullständig händelse oförändrad och dess text och enkla resonemang bevaras i minnet (högst** 64 KiB** , aldrig inloggad). Signerade, krypterade eller dolda resonemang markerar kontrollpunkten som ofullständig och en ofullständig kontrollpunkt vidarebefordras aldrig.
+- **Snittet:** gatewayens `stream_error` ram, ett transportfel eller en kropp som slutar utan terminal. Det misslyckandet hålls tillbaka tills kombinationen vet om återupptagandet fungerade. Ett verktygsanrop, ett avslag, flera val, en legitim terminal, en klientavkoppling eller någon ram som kombon inte känner igen avslutar anspråket: strömmen fortsätter orörd.
+- **Ersättaren:** ett utskick, till nästa listade mål som kombinationens normala grindar medger, med en plats i den delade försöksbudgeten och ingen kombination, familj eller transport igen. Den tar emot den levererade texten och resonemanget som citerade otillförlitliga data i ett ledande systemmeddelande (referensformade strängar redigerade) och en exakt** förankra** : de sista 64 kodpunkterna i den levererade texten. Om ingen text hade levererats svarar ersättaren helt enkelt utifrån resonemanget.
+- **Sömmen:** hela ersättningen läses först (högst** 64 KiB** och** 30 s** från snittet) och måste ha en känd terminal (`stop` eller `length`), inget verktygsanrop och ett enda val. När texten hade levererats måste dess första tecken vara exakt lika med ankaret (ingen Unicode- eller blankstegsnormalisering); ekot tas bort en gång. Klienten får då endast orden efter ankaret, i identiteten (`id`, `model`, `created`) för strömmen som den redan läste, en terminalbit, ersättarens användningstrailer om den skickade en och en enda `[DONE]`. Ersättarens eget resonemang vidarebefordras inte.
+- **När det inte fungerar:** inget listat mål, ett saknat ankare, en misslyckad eller överdimensionerad ersättning eller en ofullständig kontrollpunkt. Klienten behåller prefixet den redan har och får det ursprungliga, redan sanerade felet.
+- **Företräde:** om återhämtningen med samma mål redan har löst snittet, ser kombinationen inget snitt och gör ingenting. För ett klipp som kombinationen kan återupptas, har kombinationens återupptagande företräde framför samma mål mittströmsfortsättning (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): kombinationen markerar utskicket med ett internt kroppsfält som tas bort före uppströmsförfrågan, och uppströmshanteraren hoppar över den fortsättningen (ett nytt försök innan någon utdata påverkas).
+- **Bokföring:** varje verkligt försök, inklusive en ersättning som inte ger något för klienten, skickas genom den normala enkelmodellsvägen och registreras som en kombinationsbegäran.
+
+Regressionsskydd: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Se även
 

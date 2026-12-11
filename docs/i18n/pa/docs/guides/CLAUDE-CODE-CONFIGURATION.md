@@ -49,6 +49,57 @@ Entra ID SSO ਇਸ ਤਰ੍ਹਾਂ ਕੰਮ ਕਰਦਾ ਹੈ: `scripts/c
 
 ---
 
+## ਉਪਯੋਗਤਾ ਵਿਸ਼ੇਸ਼ਤਾ: ਸੈਸ਼ਨ ਅਤੇ ਪ੍ਰੋਜੈਕਟ
+
+OmniRoute ਹਰੇਕ API ਕੁੰਜੀ ਦੀਆਂ ਬੇਨਤੀਆਂ ਨੂੰ ਇਸ ਵਿੱਚ ਸਮੂਹ ਕਰਦਾ ਹੈ** ਏਜੰਟ ਸੈਸ਼ਨ** ਅਤੇ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ ਜੋ** ਪ੍ਰੋਜੈਕਟ** ਹਰੇਕ ਸੈਸ਼ਨ (`agent_sessions` ਸਾਰਣੀ) 'ਤੇ ਕੰਮ ਕਰਦਾ ਹੈ, ਇਸਲਈ ਵਰਤੋਂ ਅਤੇ ਲਾਗਤ ਪ੍ਰਤੀ ਟੀਮ ਮੈਂਬਰ, ਪ੍ਰਤੀ ਪ੍ਰੋਜੈਕਟ ਅਤੇ ਪ੍ਰਤੀ ਸੈਸ਼ਨ ਦੀ ਰਿਪੋਰਟ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ।
+
+ਬਿਨਾਂ ਕਿਸੇ ਕਲਾਇੰਟ ਸੈਟਅਪ ਦੇ ਕੀ ਰਿਕਾਰਡ ਕੀਤਾ ਜਾਂਦਾ ਹੈ:
+
+| ਖੇਤਰ     | ਸਰੋਤ                                                                                                                                                 |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ਸੈਸ਼ਨ    | `x-claude-code-session-id` ਸਿਰਲੇਖ ( `metadata.user_id.session_id` ਦੇ ਬਰਾਬਰ ਮੁੱਲ), ਪ੍ਰਤੀ ਸੈਸ਼ਨ ਸਥਿਰ                                                   |
+| ਪ੍ਰੋਜੈਕਟ | `Primary working directory:` ਲਾਈਨ Claude ਕੋਡ ਆਪਣੇ ਵਾਤਾਵਰਣ ਸੰਦੇਸ਼ ਵਿੱਚ ਭੇਜਦਾ ਹੈ; `.claude/worktrees/` ਅਧੀਨ ਵਰਕਟਰੀ ਫੋਲਡਰ ਰਿਪੋਜ਼ਟਰੀ ਨਾਮ ਨੂੰ ਹੱਲ ਕਰਦੇ ਹਨ |
+| ਸ਼ਾਖਾ    | git ਸਥਿਤੀ ਤੋਂ`Current branch:` Claude ਕੋਡ ਪਹਿਲੇ ਸੰਦੇਸ਼ ਨਾਲ ਭੇਜਦਾ ਹੈ                                                                                  |
+| ਕਲਾਇੰਟ   | `user-agent` (`claude-cli/<version>`)                                                                                                                |
+
+Codex (`<environment_context><cwd>`) ਅਤੇ OpenCode (`x-opencode-session`) ਨੂੰ ਉਸੇ ਤਰ੍ਹਾਂ ਪਛਾਣਿਆ ਜਾਂਦਾ ਹੈ। ਨਾਲ ਕੁੰਜੀਆਂ** ਕੋਈ-ਲਾਗ** ਸਿਰਫ਼ ਸੈਸ਼ਨ id ਅਤੇ ਸਿਰਲੇਖ-ਸਪਲਾਈ ਕੀਤੇ ਪ੍ਰੋਜੈਕਟ ਖੇਤਰਾਂ ਨੂੰ ਰੱਖਣ ਲਈ ਸਮਰੱਥ; ਪ੍ਰੋਂਪਟ (ਪਾਥ, ਸ਼ਾਖਾ) ਤੋਂ ਪੜ੍ਹਿਆ ਕੁਝ ਵੀ ਸਟੋਰ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ।
+
+### ਪ੍ਰੋਜੈਕਟ ਨੂੰ ਸਪਸ਼ਟ ਤੌਰ 'ਤੇ ਨਾਮ ਦੇਣਾ (ਸਿਫਾਰਿਸ਼ ਕੀਤਾ ਗਿਆ)
+
+ਵਰਕਿੰਗ ਡਾਇਰੈਕਟਰੀ ਮਸ਼ੀਨਾਂ ਵਿਚਕਾਰ ਵੱਖਰੀ ਹੁੰਦੀ ਹੈ, ਇਸਲਈ ਇੱਕੋ ਰਿਪੋਜ਼ਟਰੀ ਵੱਖ-ਵੱਖ ਮਾਰਗਾਂ ਵਿੱਚ ਦਿਖਾਈ ਦੇ ਸਕਦੀ ਹੈ। ਇਸ ਦੀ ਬਜਾਏ ਪ੍ਰੋਜੈਕਟ ਨੂੰ ਸਪਸ਼ਟ ਰੂਪ ਵਿੱਚ ਭੇਜੋ: Claude ਕੋਡ ਹਰੇਕ ਮਾਡਲ ਬੇਨਤੀ ਵਿੱਚ `ANTHROPIC_CUSTOM_HEADERS` ਵਿੱਚ ਸੂਚੀਬੱਧ ਕਿਸੇ ਵੀ ਸਿਰਲੇਖ ਨੂੰ ਜੋੜਦਾ ਹੈ, ਅਤੇ OmniRoute ਉਹਨਾਂ ਵਿੱਚੋਂ ਦੋ ਨੂੰ ਪੜ੍ਹਦਾ ਹੈ:
+
+| ਸਿਰਲੇਖ                     | ਮੁੱਲ                                                           |
+| -------------------------- | -------------------------------------------------------------- |
+| `x-omniroute-project`      | ਪ੍ਰੋਜੈਕਟ ਦਾ ਨਾਮ, ਜਿਵੇਂ ਕਿ `omniroute`                          |
+| `x-omniroute-project-repo` | ਸਧਾਰਣ ਰਿਮੋਟ, ਜਿਵੇਂ ਕਿ `github.com/cheaper-inference/OmniRoute` |
+
+ਦੋਵੇਂ ਸਿਰਫ ਵਿਸ਼ੇਸ਼ਤਾ ਲਈ ਪੜ੍ਹੇ ਜਾਂਦੇ ਹਨ; ਉਹਨਾਂ ਨੂੰ ਕਦੇ ਵੀ ਅੱਪਸਟ੍ਰੀਮ ਪ੍ਰਦਾਤਾ ਨੂੰ ਅੱਗੇ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ।
+
+`ANTHROPIC_CUSTOM_HEADERS` ਨੂੰ ਸਟਾਰਟਅੱਪ 'ਤੇ ਇੱਕ ਵਾਰ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਸੈਟਿੰਗਾਂ ਫਾਈਲਾਂ ਸ਼ਾਬਦਿਕ ਮੁੱਲਾਂ ਨੂੰ ਸਟੋਰ ਕਰਦੀਆਂ ਹਨ, ਇਸ ਲਈ ਜਦੋਂ Claude ਕੋਡ ਲਾਂਚ ਹੁੰਦਾ ਹੈ ਤਾਂ ਇਸਦੀ ਗਣਨਾ ਕਰੋ। ਇਸਨੂੰ `~/.zshrc` ਜਾਂ `~/.bashrc` ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ ਅਤੇ ਪ੍ਰੋਜੈਕਟ ਫੋਲਡਰ ਤੋਂ `claude` ਸ਼ੁਰੂ ਕਰਦੇ ਰਹੋ:
+
+```bash
+claude() {
+  local common name repo
+  if common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    case $common in
+      */.git) name=$(basename "$(dirname "$common")") ;;  # repository name, also in worktrees
+      *) name=$(basename "$common" .git) ;;                # bare repository (/srv/foo.git)
+    esac
+    repo=$(git remote get-url origin 2>/dev/null \
+      | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://([^@/]*@)?##; s#^[^@/]+@([^:]+):#\1/#; s|[?#].*$||; s#\.git$##')
+  else
+    name=$(basename "$PWD")                                # not a git repository: folder name
+  fi
+  ANTHROPIC_CUSTOM_HEADERS="${ANTHROPIC_CUSTOM_HEADERS:+${ANTHROPIC_CUSTOM_HEADERS}
+}x-omniroute-project: ${name}${repo:+
+x-omniroute-project-repo: ${repo}}" command claude "$@"
+}
+```
+
+`sed` ਸਮੀਕਰਨ ਰਿਮੋਟ URL ਵਿੱਚ ਏਮਬੇਡ ਕੀਤੇ ਕਿਸੇ ਵੀ ਪ੍ਰਮਾਣ ਪੱਤਰ, ਪੁੱਛਗਿੱਛ ਸਟ੍ਰਿੰਗ ਅਤੇ ਫਰੈਗਮੈਂਟ ਨੂੰ ਹਟਾ ਦਿੰਦਾ ਹੈ, ਅਤੇ `ANTHROPIC_CUSTOM_HEADERS` ਵਿੱਚ ਪਹਿਲਾਂ ਤੋਂ ਹੀ ਸਿਰਲੇਖ ਰੱਖੇ ਜਾਂਦੇ ਹਨ। IDE ਐਕਸਟੈਂਸ਼ਨ ਤੁਹਾਡੇ ਸ਼ੈੱਲ ਤੋਂ ਬਿਨਾਂ Claude ਕੋਡ ਲਾਂਚ ਕਰਦੇ ਹਨ, ਇਸਲਈ ਉਹਨਾਂ ਦੇ ਸੈਸ਼ਨ ਵਰਕਿੰਗ ਡਾਇਰੈਕਟਰੀ ਵਿੱਚ ਵਾਪਸ ਆਉਂਦੇ ਹਨ।
+
+---
+
 ## ਡਿਸਕਵਰੀ ਉਪਨਾਮ — `/model` ਚੋਣਕਾਰ ਵਿੱਚ ਗੈਰ-Claude ਮਾਡਲ ਦਿਖਾਓ
 
 Claude Code ਦੀ ਗੇਟਵੇ ਮਾਡਲ ਡਿਸਕਵਰੀ ਸਿਰਫ਼ ਉਹਨਾਂ ids ਨੂੰ ਸੂਚੀਬੱਧ ਕਰਦੀ ਹੈ ਜੋ `claude`
@@ -230,27 +281,22 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm/glm-4.7-flash"
 
 ---
 
-## ਸਮੱਸਿਆ-ਨਿਪਟਾਰਾ
+## ਸਮੱਸਿਆ ਨਿਪਟਾਰਾ
 
-**Claude Code ਗੇਟਵੇ ਨੂੰ ਅਣਡਿੱਠਾ ਕਰਦਾ ਹੈ** — ਪੁਸ਼ਟੀ ਕਰੋ ਕਿ `ANTHROPIC_BASE_URL` ਵਿੱਚ **`/v1`
-ਨਹੀਂ ਹੈ** ਅਤੇ `claude` ਨੂੰ ਮੁੜ ਚਾਲੂ ਕਰੋ (env ਸਟਾਰਟਅੱਪ ਵੇਲੇ ਸਿਰਫ਼ ਇੱਕ ਵਾਰ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ)। `omniroute launch`
-ਇਹ ਤੁਹਾਡੇ ਲਈ ਸੰਭਾਲਦਾ ਹੈ।
+**Claude ਕੋਡ ਗੇਟਵੇ ਨੂੰ ਅਣਡਿੱਠ ਕਰਦਾ ਹੈ** — ਪੁਸ਼ਟੀ `ANTHROPIC_BASE_URL` ਕੋਲ ਹੈ** ਕੋਈ `/v1` ਨਹੀਂ** ਅਤੇ `claude` ਨੂੰ ਰੀਸਟਾਰਟ ਕਰੋ (env ਨੂੰ ਸਟਾਰਟਅਪ 'ਤੇ ਇੱਕ ਵਾਰ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ)। `omniroute launch` ਤੁਹਾਡੇ ਲਈ ਇਸ ਨੂੰ ਸੰਭਾਲਦਾ ਹੈ।
 
-**`/model` ਚੋਣਕਾਰ ਖਾਲੀ ਹੈ / ਗੇਟਵੇ ਮਾਡਲ ਗੁੰਮ ਹਨ** — ਇਸ ਲਈ Claude Code
-v2.1.219+ ਅਤੇ `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` ਲੋੜੀਂਦੇ ਹਨ। ਚੋਣਕਾਰ ਵਿੱਚ ਸਿਰਫ਼ `claude*` /
-`anthropic*` ਮਾਡਲ ID ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ; ਕਿਸੇ ਹੋਰ ਮਾਡਲ ਨੂੰ `ANTHROPIC_MODEL=<id>` ਨਾਲ ਵਰਤਣ ਲਈ ਮਜਬੂਰ ਕਰੋ (ਪ੍ਰੋਫਾਈਲ ਇਹੀ ਕਰਦੇ ਹਨ)।
+**`/model` ਚੋਣਕਾਰ ਖਾਲੀ / ਗੁੰਮ ਗੇਟਵੇ ਮਾਡਲ ਹੈ** — Claude ਕੋਡ v2.1.219 + ਅਤੇ `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` ਦੀ ਲੋੜ ਹੈ। ਸਿਰਫ਼ `claude*` / `anthropic*` ਮਾਡਲ IDs ਚੋਣਕਾਰ ਵਿੱਚ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ; `ANTHROPIC_MODEL=<id>` ਨਾਲ ਕਿਸੇ ਹੋਰ ਮਾਡਲ ਨੂੰ ਮਜਬੂਰ ਕਰੋ (ਇਹ ਉਹੀ ਹੈ ਜੋ ਪ੍ਰੋਫਾਈਲ ਕਰਦੇ ਹਨ)।
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code ਹਮੇਸ਼ਾ **ਬਿਨਾਂ ਪ੍ਰੀਫਿਕਸ ਵਾਲੇ**
-ਮਾਡਲ ID (ਜਿਵੇਂ `claude-opus-4-8`) ਭੇਜਦਾ ਹੈ, ਇਸ ਲਈ ਜਦੋਂ Claude Code (`cc/…`) ਅਤੇ
-Claude (`claude/…`) ਦੋਵੇਂ ਪ੍ਰਦਾਤਾ ਕਨੈਕਟ ਹੁੰਦੇ ਹਨ, ਤਾਂ ਸਧਾਰਨ id ਦੋ ਰੂਟਾਂ ਨਾਲ ਮੇਲ ਖਾਂਦੀ ਹੈ ਅਤੇ
-OmniRoute ਅਨੁਮਾਨ ਲਗਾਉਣ ਤੋਂ ਇਨਕਾਰ ਕਰਦਾ ਹੈ। ਇਸਨੂੰ ਦੋਵਾਂ ਵਿੱਚੋਂ ਕਿਸੇ ਇੱਕ ਤਰੀਕੇ ਨਾਲ ਠੀਕ ਕਰੋ: `ANTHROPIC_MODEL=cc/claude-opus-4-8` ਨਾਲ
-ਪ੍ਰੀਫਿਕਸ ਵਾਲੀ id ਪਿੰਨ ਕਰੋ, ਜਾਂ **ਬਿਨਾਂ ਪ੍ਰੀਫਿਕਸ ਵਾਲੇ Claude ਮਾਡਲਾਂ ਲਈ Claude Code ਨੂੰ ਤਰਜੀਹ ਦਿਓ** ਸਮਰੱਥ ਕਰੋ — Claude ਪ੍ਰਦਾਤਾ ਪੰਨੇ ਉੱਤੇ ਟੌਗਲ, ਜਾਂ
-`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ;
-[ਵਾਤਾਵਰਣ](../reference/ENVIRONMENT.md) ਵੇਖੋ) — ਜੋ ਸਧਾਰਨ `claude-*`
-ID ਨੂੰ ਇਸਦੀ ਬਜਾਏ Claude Code ਵੱਲ ਰੂਟ ਕਰਦਾ ਹੈ। ਸਪਸ਼ਟ ਪ੍ਰਦਾਤਾ ਪ੍ਰੀਫਿਕਸਾਂ ਨੂੰ ਹਮੇਸ਼ਾ ਤਰਜੀਹ ਮਿਲਦੀ ਹੈ।
+**`400 Ambiguous model 'claude-…'`** — Claude ਕੋਡ ਹਮੇਸ਼ਾ ਭੇਜਦਾ ਹੈ** ਅਗੇਤਰ** ਮਾਡਲ IDs (ਜਿਵੇਂ ਕਿ `claude-opus-4-8`), ਇਸ ਲਈ ਜਦੋਂ Claude ਕੋਡ (`cc/…`) ਅਤੇ Claude (`claude/…`) ਪ੍ਰਦਾਤਾ ਦੋਵੇਂ ਜੁੜੇ ਹੁੰਦੇ ਹਨ ਤਾਂ ਬੇਅਰ ਆਈਡੀ ਦੋ ਰੂਟਾਂ ਨਾਲ ਮੇਲ ਖਾਂਦੀ ਹੈ ਅਤੇ OmniRoute ਅਨੁਮਾਨ ਲਗਾਉਣ ਤੋਂ ਇਨਕਾਰ ਕਰਦਾ ਹੈ। ਇਸਨੂੰ ਕਿਸੇ ਵੀ ਤਰੀਕੇ ਨਾਲ ਠੀਕ ਕਰੋ: `ANTHROPIC_MODEL=cc/claude-opus-4-8` ਨਾਲ ਇੱਕ ਅਗੇਤਰ ਆਈਡੀ ਪਿੰਨ ਕਰੋ, ਜਾਂ ਸਮਰੱਥ ਕਰੋ** ਅਪ੍ਰੀਫਿਕਸਡ Claude ਮਾਡਲਾਂ ਲਈ Claude ਕੋਡ ਨੂੰ ਤਰਜੀਹ ਦਿਓ** Claude ਪ੍ਰਦਾਤਾ ਪੰਨੇ 'ਤੇ ਟੌਗਲ ਨੂੰ —, ਜਾਂ `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (ਡਿਫਾਲਟ ਬੰਦ; [ਵਾਤਾਵਰਣ](../reference/ENVIRONMENT.md) ਵੇਖੋ ) — ਜੋ `claude-*` IDs ਨੂੰ Claude ਕੋਡ ਦੀ ਬਜਾਏ ਰੂਟ ਕਰਦਾ ਹੈ। ਸਪਸ਼ਟ ਪ੍ਰਦਾਤਾ ਅਗੇਤਰ ਹਮੇਸ਼ਾ ਜਿੱਤਦੇ ਹਨ।
 
-**ਪ੍ਰਮਾਣੀਕਰਨ ਗਲਤੀਆਂ** — ਪ੍ਰੋਫਾਈਲ ਵਿੱਚ ਕੋਈ ਟੋਕਨ ਨਹੀਂ ਹੁੰਦਾ। `omniroute launch --profile`
-ਵਰਤੋ (ਇਹ ਟੋਕਨ ਇੰਜੈਕਟ ਕਰਦਾ ਹੈ) ਜਾਂ `ANTHROPIC_AUTH_TOKEN` ਐਕਸਪੋਰਟ ਕਰੋ।
+**"ਆਟੋ ਮੋਡ ... ਇਹ ਸੈਸ਼ਨ ਯੋਗ ਨਹੀਂ ਹੈ" (ਕਲਾਸਫਾਇਰ ਬੇਨਤੀਆਂ ਦਾ ਬਿਲ ਕੀਤਾ ਗਿਆ)** ਆਟੋ ਮੋਡ ਵਿੱਚ — Claude ਕੋਡ ਸਰਵਰ ਨੂੰ ਆਪਣੇ ਮਾਡਲ ਬੇਨਤੀਆਂ ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ) ਦੇ ਅੰਦਰ ਕਾਰਵਾਈਆਂ ਦੀ ਸਮੀਖਿਆ ਕਰਨ ਲਈ ਕਹਿੰਦਾ ਹੈ। ਇਸ ਨੂੰ ਇੱਕ ਜੋੜੇ ਦੇ ਰੂਪ ਵਿੱਚ Anthropic ਤੱਕ ਪਹੁੰਚਣ ਲਈ `anthropic-beta` ਮੁੱਲ `dangerous-tool-use-2026-09-03` ਅਤੇ `safeguards` ਬਾਡੀ ਫੀਲਡ ਦੀ ਲੋੜ ਹੈ, ਅਤੇ `safeguard_results` ਪਲੱਸ ਅੱਪਸਟ੍ਰੀਮ ਟੂਲ-ਬਦਲਿਆ ਵਾਪਸ ਆਉਣ ਲਈ IDs ਵਰਤੋਂ ਕਰੋ। OmniRoute ਅਜਿਹਾ ਉਦੋਂ ਕਰਦਾ ਹੈ ਜਦੋਂ ਬੇਨਤੀ ਮੂਲ `claude` ਪ੍ਰਦਾਤਾ ਜਾਂ ਇੱਕ `anthropic-compatible-*` ਨੋਡ ਨੂੰ ਭੇਜੀ ਜਾਂਦੀ ਹੈ, ਸਟ੍ਰੀਮ ਕੀਤੀ ਜਾਂਦੀ ਹੈ ਜਾਂ ਨਹੀਂ (ਰਿਗਰੈਸ਼ਨ ਗਾਰਡ: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`)। ਹੋਰ ਟੀਚੇ ਸਮੀਖਿਆ ਨੂੰ ਵਾਪਸ ਨਹੀਂ ਕਰ ਸਕਦੇ ਹਨ, ਇਸਲਈ Claude ਕੋਡ ਆਪਣੀ ਖੁਦ ਦੀ ਸ਼੍ਰੇਣੀਬੱਧ ਬੇਨਤੀਆਂ 'ਤੇ ਵਾਪਸ ਆ ਜਾਂਦਾ ਹੈ ਅਤੇ ਨੋਟਿਸ ਦਿਖਾਉਂਦਾ ਹੈ:
 
-**ਪ੍ਰੋਫਾਈਲ ਵੱਖਰੇ ਨਹੀਂ ਰਹਿੰਦੇ** — ਹਰ ਪ੍ਰੋਫਾਈਲ ਇੱਕ ਵੱਖਰੀ `CLAUDE_CONFIG_DIR` ਹੈ;
-ਪੁਸ਼ਟੀ ਕਰੋ ਕਿ ਸੈਸ਼ਨ ਦੇ ਅੰਦਰ `echo $CLAUDE_CONFIG_DIR`, `~/.claude/profiles/<name>` ਵੱਲ ਇਸ਼ਾਰਾ ਕਰਦਾ ਹੈ।
+- ਇੱਕ ਗੈਰ-ਐਨਥ੍ਰੋਪਿਕ ਪ੍ਰਦਾਤਾ 'ਤੇ ਇੱਕ ਮਾਡਲ, ਜਾਂ ਇੱਕ ਕੰਬੋ ਜੋ ਇੱਕ 'ਤੇ ਉਤਰਦਾ ਹੈ;
+- ਇੱਕ ਕਲਾਉਡ-ਕੋਡ-ਅਨੁਕੂਲ ਰੀਲੇਅ ਨੋਡ (`anthropic-compatible-cc-*`), ਜੋ ਕਿ ਬੇਨਤੀ ਬਾਡੀ ਨੂੰ ਦੁਬਾਰਾ ਬਣਾਉਂਦਾ ਹੈ ਅਤੇ `safeguards` ਨਹੀਂ ਰੱਖਦਾ;
+- ਇੱਕ ਪੁਰਾਣਾ OmniRoute ਜੋ ਮਨਜ਼ੂਰ ਸੂਚੀਬੱਧ ਬੀਟਾ ਤੋਂ ਪਹਿਲਾਂ ਹੈ, ਜਾਂ ਗੇਟਵੇ ਸੈਸ਼ਨਾਂ ਲਈ Anthropic ਪੰਨਾ ਸੂਚੀਬੱਧ ਕੀਤੇ ਗਏ ਇੱਕ ਦੇ ਹੇਠਾਂ ਇੱਕ Claude ਕੋਡ ਸੰਸਕਰਣ।
+
+Claude ਕੋਡ ਵਿੱਚ `/status` ਚਲਾਓ: the** ਆਟੋ ਮੋਡ ਸਰਵਰ** ਕਤਾਰ `Enabled` ਪੜ੍ਹਦੀ ਹੈ ਜਦੋਂ ਸਰਵਰ ਦੀ ਸਮੀਖਿਆ ਕਿਰਿਆਸ਼ੀਲ ਹੁੰਦੀ ਹੈ। ਕੀ ਉਹਨਾਂ ਬੇਨਤੀਆਂ ਦਾ ਬਿੱਲ Anthropic ਦੁਆਰਾ ਤੈਅ ਕੀਤਾ ਜਾਂਦਾ ਹੈ, OmniRoute ਦੁਆਰਾ ਨਹੀਂ।
+
+**ਪ੍ਰਮਾਣਿਕਤਾ ਤਰੁੱਟੀਆਂ** — ਪ੍ਰੋਫਾਈਲ ਵਿੱਚ ਕੋਈ ਟੋਕਨ ਨਹੀਂ ਹੈ। `omniroute launch --profile` ਵਰਤੋਂ ਕਰੋ (ਇਸ ਨੂੰ ਇੰਜੈਕਟ ਕਰੋ) ਜਾਂ `ANTHROPIC_AUTH_TOKEN` ਨਿਰਯਾਤ ਕਰੋ।
+
+**ਪ੍ਰੋਫਾਈਲਾਂ ਨੂੰ ਅਲੱਗ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ** — ਹਰੇਕ ਪ੍ਰੋਫਾਈਲ ਇੱਕ ਵੱਖਰਾ `CLAUDE_CONFIG_DIR` ਹੈ; `~/.claude/profiles/<name>`'ਤੇ ਸੈਸ਼ਨ ਪੁਆਇੰਟਾਂ ਦੇ ਅੰਦਰ `echo $CLAUDE_CONFIG_DIR` ਪੁਸ਼ਟੀ ਕਰੋ।

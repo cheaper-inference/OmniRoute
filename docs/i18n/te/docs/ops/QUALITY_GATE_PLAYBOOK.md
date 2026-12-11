@@ -93,71 +93,69 @@
 
 ---
 
-## భాగం 3 — నాణ్యత తనిఖీ కేంద్రాల సంపూర్ణ జాబితా (పోర్టబుల్)
+## పార్ట్ 3 — క్వాలిటీ చెక్పాయింట్ల పూర్తి కేటలాగ్ (పోర్టబుల్)
 
-దిగువన ఉన్న 12 వర్గాలు పునర్వినియోగించగల రూపంలోని "నాణ్యత వ్యవస్థ". ప్రతిదానిలో
-**లక్ష్యం** (దేనిని రక్షించాలి), **మేము ఉపయోగించే సాధనాలు**, అలాగే ఏ స్టాక్పైనైనా పునరావృతం చేయడానికి **సాధనంతో సంబంధం లేని సమాన విధానం**
-జాబితా చేయబడ్డాయి.
+దిగువన ఉన్న 12 వర్గాలు పునర్వినియోగ రూపంలో "నాణ్యత వ్యవస్థ". ప్రతి ఒక్కటి జాబితా చేస్తుంది** లక్ష్యం** (ఏమి రక్షించాలి), ది** మేము ఉపయోగించే సాధనాలు** మరియు ది** సాధనం-అజ్ఞేయ సమానమైనది** ఏదైనా స్టాక్లో ప్రతిరూపం చేయడానికి.
 
-### 1. శైలి & ఫార్మాటింగ్ (నిర్ణయాత్మకమైనది, వేగవంతమైనది)
+### 1. స్టైల్ & ఫార్మాటింగ్ (నిర్ణయాత్మక, వేగవంతమైన)
 
-- **OmniRoute:** lint-staged ద్వారా Prettier + ESLint (pre-commit), 2-స్పేసులు/డబుల్-కోట్లు/100col.
-- **సాధారణం:** staged ఫైళ్లపై pre-commit సమయంలో అమలయ్యే, స్వయంచాలకంగా సరిచేయగల ఒక formatter + ఒక linter.
+- **OmniRoute:** Prettier + ESLint లింట్-స్టేజ్ (ప్రీ-కమిట్), 2-spaces/double-quotes/100col. ద్వారా
+- **సాధారణం:** ఒక ఆటో-ఫిక్సబుల్ ఫార్మాటర్ + ఒక లింటర్, స్టేజ్ చేసిన ఫైల్లపై ప్రీ-కమిట్లో రన్ అవుతుంది.
 
-### 2. టైప్లు
+### 2. రకాలు
 
-- **OmniRoute:** `typecheck:core` (నిరోధించేది) + `typecheck:noimplicit:core` (సూచనాత్మకమైనది) + `type-coverage` రాచెట్ 92.17% + ప్రతి ఫైల్కు any-బడ్జెట్.
-- **సాధారణం:** CIలో strict typecheck + రాచెట్ చేయబడిన type-coverage మెట్రిక్ + ప్రతి ఫైల్కు `any`/escape-hatch బడ్జెట్.
+- **OmniRoute:** `typecheck:core` (బ్లాకింగ్) + `typecheck:noimplicit:core` (సలహా) + `type-coverage` రాట్చెట్ 92.17% + ప్రతి ఫైల్ ఏదైనా-బడ్జెట్.
+- **సాధారణం:** CI + ratcheted టైప్-కవరేజ్ మెట్రిక్ + పర్-ఫైల్ `any`/escape-hatch బడ్జెట్లో కఠినమైన టైప్చెక్.
 
 ### 3. పరీక్షలు (తీవ్రత)
 
-- **OmniRoute:** పరస్పరం అతివ్యాప్తి చెందని 2 runners (Node native + vitest), 8 shards, సమగ్ర coverage 60/60/60/60 + రాచెట్ ~76% + **కీలకమైన modules కోసం 8 ప్రతి-module కనిష్ఠ పరిమితులు** + రాత్రివేళ property tests + రాత్రివేళ **mutation testing**.
-- **సాధారణం:** test runner(s) + **నిరపేక్ష** coverage కనిష్ఠ పరిమితి (సున్నాను నిరోధించేది) + coverage **రాచెట్** (తిరోగమనాన్ని నిరోధించేది) + **అధిక-ప్రమాద code కోసం ప్రతి-module కనిష్ఠ పరిమితులు** (Goodhart ప్రభావాన్ని నిరోధించేవి) + స్వచ్ఛమైన logic కోసం property-based పరీక్షలు + పరీక్ష నాణ్యతకు అసలైన కొలమానంగా రాత్రివేళ **mutation testing**.
+- **OmniRoute:** 2 అతివ్యాప్తి చెందని రన్నర్లు (నోడ్ స్థానిక + విటెస్ట్), 16 యూనిట్ షార్డ్లు, గ్లోబల్ కవరేజ్ 60/60/60/60 + రాట్చెట్ ~ 76% +** క్రిటికల్ మాడ్యూల్ల కోసం ఒక్కో మాడ్యూల్కు 8 అంతస్తులు** + రాత్రి ఆస్తి పరీక్షలు +** మ్యుటేషన్ పరీక్ష** రాత్రిపూట.
+- **సాధారణం:** టెస్ట్ రన్నర్(లు) +** సంపూర్ణమైన** కవరేజ్ ఫ్లోర్ (యాంటీ జీరో) + కవరేజ్** రాట్చెట్** (యాంటీ రిగ్రెషన్) +** హై-రిస్క్ కోడ్ కోసం ఒక్కో మాడ్యూల్ అంతస్తులు** (యాంటీ-గూడ్హార్ట్) + ప్రాపర్టీ-ఆధారిత ప్యూర్ లాజిక్ +** మ్యుటేషన్ పరీక్ష** పరీక్ష నాణ్యత యొక్క నిజమైన కొలమానంగా రాత్రిపూట.
 
-### 4. పరీక్ష విధానం (మోసపూరిత అనుకూలీకరణ నిరోధం)
+### 4. టెస్ట్ విధానం (యాంటీ గేమింగ్)
 
-- **OmniRoute:** `pr-test-policy` (ఉత్పత్తి codeకు test తప్పనిసరి), `check-test-masking` (బలహీనపరచిన assertionsను నిరోధిస్తుంది), `pr-evidence` (విజయవంతమైందనే ప్రకటనకు evidence block అవసరం), `test-discovery` (ప్రతి testను ఒక runner సేకరిస్తుంది).
-- **సాధారణం:** "కొత్త code ⇒ కొత్త test" gate + తొలగించిన assert/tautology detector + evidence ఆవశ్యకత (TDD లేదా సజీవ test) + globs వెలుపల ఏ test అనాథగా మిగలదనే హామీ.
+- **OmniRoute:** `pr-test-policy` (ఉత్పత్తి కోడ్కి పరీక్ష అవసరం), `check-test-masking` (బలహీనమైన నిర్థారణలను అడ్డుకుంటుంది), `pr-evidence` (విజయ క్లెయిమ్కు సాక్ష్యం బ్లాక్ అవసరం), `test-discovery` (ప్రతి పరీక్ష రన్నర్ ద్వారా సేకరించబడుతుంది).
+- **సాధారణం:** "కొత్త కోడ్ ⇒ కొత్త పరీక్ష" గేట్ + assert-removed/tautology డిటెక్టర్ + సాక్ష్యం అవసరం (TDD లేదా లివింగ్ టెస్ట్) గ్లోబ్స్ వెలుపల ఏ పరీక్ష అనాథగా ఉండదని + హామీ ఇస్తుంది.
 
-### 5. సంక్లిష్టత & code ఆరోగ్యం (రాచెట్లు)
+### 5. సంక్లిష్టత & కోడ్ ఆరోగ్యం (రాట్చెట్స్)
 
-- **OmniRoute:** ESLint-warnings (3769↓), jscpd duplication (5.72%↓), cyclomatic+max-lines complexity (1800↓), cognitive complexity sonarjs (753↓), dead-code/unused-exports knip (339↓), ప్రతి ఫైల్కు file-size (స్థిరీకరించబడింది, తగ్గించడం మాత్రమే), circular-deps (custom Tarjan, నిరోధించేది).
-- **సాధారణం:** ప్రతి ఆరోగ్య మెట్రిక్ను రాచెట్ చేయండి (warnings, duplication, cyclomatic **మరియు** cognitive complexity, dead code, file size, import cycles). దిశ ఎల్లప్పుడూ "తిరోగమించవద్దు".
+- **OmniRoute:** ESLint-హెచ్చరికలు (3769 ↓), jscpd డూప్లికేషన్ (5.72%↓), సైక్లోమాటిక్+ గరిష్ట-రేఖల సంక్లిష్టత (1800 ↓), కాగ్నిటివ్ సంక్లిష్టత సోనార్జ్లు (753 ↓), dead-code/unused-exports knip (↓ ఫైల్లు, సంకోచం-మాత్రమే), వృత్తాకార-డెప్స్ (కస్టమ్ టార్జన్, నిరోధించడం).
+- **సాధారణం:** ప్రతి హెల్త్ మెట్రిక్ (హెచ్చరికలు, డూప్లికేషన్, సైక్లోమాటిక్** మరియు** అభిజ్ఞా సంక్లిష్టత, డెడ్ కోడ్, ఫైల్ పరిమాణం, దిగుమతి చక్రాలు). దిశ ఎల్లప్పుడూ "తిరోగమనం చేయవద్దు".
 
-### 6. స్థిర భద్రత (SAST + రహస్యాలు)
+### 6. స్టాటిక్ సెక్యూరిటీ (SAST + రహస్యాలు)
 
-- **OmniRoute:** CodeQL (రాచెట్ alerts = 0), gitleaks (`[extend] useDefault=true` — అత్యంత కీలకం!), SonarQube, custom security rules (public-creds, error-helper, route-guard-membership, route-validation).
-- **సాధారణం:** alert రాచెట్తో SAST (CodeQL/Sonar/semgrep) + **వారసత్వంగా పొందిన default ruleset** కలిగిన secrets scanner (defaultను override చేసే custom config = అంధత్వం) + ప్రాజెక్ట్కు నిర్దిష్టమైన Hard Rule security gates.
+- **OmniRoute:** CodeQL (రాట్చెట్ హెచ్చరికలు = 0), gitleaks (`[extend] useDefault=true` — క్రిటికల్!), SonarQube, అనుకూల భద్రతా నియమాలు (పబ్లిక్-క్రెడ్స్, ఎర్రర్-హెల్పర్, రూట్-గార్డ్-మెంబర్షిప్, రూట్ ధ్రువీకరణ).
+- **సాధారణం:** SAST (CodeQL/Sonar/semgrep) హెచ్చరిక రాట్చెట్ + సీక్రెట్స్ స్కానర్తో** వారసత్వ డిఫాల్ట్ నియమావళి** (డిఫాల్ట్ = బ్లైండ్ని ఓవర్రైడ్ చేసే కస్టమ్ కాన్ఫిగర్) + ప్రాజెక్ట్-నిర్దిష్ట హార్డ్ రూల్ సెక్యూరిటీ గేట్లు.
 
-### 7. సరఫరా గొలుసు (dependencies)
+### 7. సరఫరా-గొలుసు (డిపెండెన్సీలు)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX allowlist), lockfile-lint (HTTPS+sha512+registry), `check-deps` anti-slopsquatting (allowlist + వయస్సు ≥72h).
-- **సాధారణం:** బహుళ-మూలాల SCA + license allowlist + lockfile సమగ్రత తనిఖీ + వయస్సు/typosquatting తనిఖీతో dependency allowlist + సమూహీకరించిన update bot.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), లైసెన్సు-చెకర్ (SPDX అనుమతి జాబితా), లాక్ఫైల్-లింట్ (HTTPS+ sha512 + రిజిస్ట్రీ), `check-deps` యాంటీ-స్లోప్స్క్వాటింగ్ ≥+ ).
+- **సాధారణం:** బహుళ-మూలం SCA + లైసెన్స్ అనుమతి జాబితా + లాక్ఫైల్ సమగ్రతను తనిఖీ చేయండి + డిపెండెన్సీ అనుమతి జాబితాను age/typosquatting తనిఖీ + సమూహ నవీకరణ బాట్తో.
 
-### 8. సరఫరా గొలుసు (build & release)
+### 8. సరఫరా-గొలుసు (బిల్డ్ & రిలీజ్)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF Scorecard (వారానికొకసారి), workflow hardening (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, token-permissions).
-- **సాధారణం:** publish సమయంలో SBOMను రూపొందించండి + సంతకం చేసిన provenance (SLSA L2+) + షెడ్యూల్ చేసిన Scorecard + అన్ని workflowsను పటిష్ఠం చేయండి (కనిష్ఠ-అధికార tokens, non-pusher checkoutలో నిల్వచేసిన credentials ఉండకూడదు, actionsను SHA ద్వారా pin చేయాలి).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA ప్రోవెన్స్ (`--provenance`), OpenSSF స్కోర్కార్డ్ (వీక్లీ), వర్క్ఫ్లో గట్టిపడటం (zizmor: ఆర్టిప్యాక్డ్→ `persist-credentials:false`, కాష్-పాయిజనింగ్, టోకెన్-అనుమతులు).
+- **సాధారణం:** పబ్లిష్ + సంతకం చేసిన మూలాధారంపై SBOM రూపొందించండి (SLSA L2 +) + షెడ్యూల్ చేయబడిన స్కోర్కార్డ్ + అన్ని వర్క్ఫ్లోలను గట్టిపరుస్తుంది (కనీస-ప్రివిలేజ్ టోకెన్లు, నాన్-పషర్ చెక్అవుట్పై స్థిరమైన ఆధారాలు లేవు, SHA ద్వారా పిన్ చేయబడిన చర్యలు).
 
-### 9. Contracts & API
+### 9. ఒప్పందాలు & API
 
-- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (రాత్రివేళ contract fuzz), openapi-coverage (% నమోదు చేయబడిన routes, రాచెట్ 38.3%), openapi-security-tiers (spec vs route-guard).
-- **సాధారణం:** breaking-change contract diff (oasdiff/buf) + specకు వ్యతిరేకంగా property-based fuzz (schemathesis) + రాచెట్ చేయబడిన documentation coverage + spec↔code స్థిరత్వం.
+- **OmniRoute:** oasdiff (బ్రేకింగ్-ఛేంజ్ OpenAPI), స్కీమాథెసిస్ (కాంట్రాక్టు ఫజ్ నైట్లీ), openapi-కవరేజ్ (% డాక్యుమెంట్ చేయబడిన మార్గాలు, రాట్చెట్ 38.3%), openapi-సెక్యూరిటీ-టైర్స్ (స్పెక్ vs రూట్-గార్డ్).
+- **సాధారణం:** బ్రేకింగ్-చేంజ్ కాంట్రాక్ట్ డిఫ్ (oasdiff/buf) + ప్రాపర్టీ-బేస్డ్ ఫజ్ వ్యతిరేకంగా స్పెక్ (స్కీమాథెసిస్) + రాట్చెటెడ్ డాక్యుమెంటేషన్ కవరేజ్ + స్పెక్↔ కోడ్ అనుగుణ్యత.
 
-### 10. Docs & i18n (క్షీణత నిరోధం)
+### 10. డాక్స్ & i18n (యాంటీ-రాట్)
 
-- **OmniRoute:** docs-sync (ప్రతిబింబించిన versions), docs-counts-sync (docsలోని సంఖ్యలు vs code), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + రాచెట్ 80.1%).
-- **సాధారణం:** docs మరియు code మధ్య versions/counts/env-varsను సమకాలీకరించండి (gate, నమ్మకం కాదు) + అంతర్గత linksను ధ్రువీకరించండి + రాచెట్ చేయబడిన i18n coverage.
+- **OmniRoute:** docs-sync (మిర్రర్డ్ వెర్షన్లు), docs-counts-sync (docs vs కోడ్లోని సంఖ్యలు), env-doc-సింక్, డాక్-లింక్లు, ఫ్యాబ్రికేటెడ్-డాక్స్, cli-i18n, i18n-ui-coverage (`--threshold=65` + రాట్చెట్ 80.1%).
+- **సాధారణం:** డాక్స్ మరియు కోడ్ మధ్య versions/counts/env-vars సమకాలీకరించండి (గేట్, ట్రస్ట్ కాదు) + అంతర్గత లింక్లను ధృవీకరించండి + ratcheted i18n కవరేజ్.
 
-### 11. భ్రమల నిరోధం / స్థిరత్వం (అరుదైన వర్గం)
+### 11. వ్యతిరేక భ్రాంతి / స్థిరత్వం (అరుదైన వర్గం)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ సజీవ symbol), provider-consistency, fetch-targets (client fetch ⇒ నిజమైన route), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
-- **సాధారణం:** ప్రతి "నకలు చేయబడిన సత్య మూలం" (registry, string dispatch, cross-layer references) కోసం, రెండు వైపులూ సరిపోలుతున్నాయని నిరూపించే gate ఉండాలి. typecheck/test గుర్తించలేని క్షీణతను ఇది గుర్తిస్తుంది.
+- **OmniRoute:** తెలిసిన-చిహ్నాలు (స్ట్రింగ్ డిస్పాచ్ ⇒ లివింగ్ సింబల్), ప్రొవైడర్-కాన్సిస్టెన్సీ, ఫెచ్-టార్గెట్లు (క్లయింట్ ⇒ నిజమైన మార్గాన్ని పొందడం), డాక్స్-సింబల్స్, db-రూల్స్ (హార్డ్ రూల్స్ #2/#5), మైగ్రేషన్-నంబరింగ్.
+- **సాధారణం:** ప్రతి "సత్యం యొక్క నకిలీ మూలం" (రిజిస్ట్రీ, స్ట్రింగ్ డిస్పాచ్, క్రాస్-లేయర్ రిఫరెన్స్లు) కోసం, రెండు వైపులా సరిపోతుందని నిరూపించే గేట్. typecheck/test చేయని తెగులును పట్టుకుంటుంది.
 
-### 12. స్థితిస్థాపకత & domain (ఉత్పత్తికి నిర్దిష్టమైనది)
+### 12. స్థితిస్థాపకత & డొమైన్ (ఉత్పత్తి-నిర్దిష్ట)
 
-- **OmniRoute:** chaos (fault-injection), heap-growth (leak), k6 (soak), promptfoo+garak (LLM red-team OWASP LLM Top 10), 3 resilience laws (circuit-breaker/cooldown/lockout).
-- **సాధారణం:** **మీ** domainలోని failure modesను గుర్తించి, ప్రతిదానికీ ఒక gateను కలిగి ఉండండి (అది రాత్రివేళ మాత్రమే అమలైనా సరే). AI apps కోసం: injection red-team. distributed systems కోసం: chaos + leak + soak.
+- **OmniRoute:** గందరగోళం (ఫాల్ట్-ఇంజెక్షన్), హీప్-గ్రోత్ (లీక్), k6 (సోక్), ప్రాంప్ట్ఫూ+ గారాక్ (LLM రెడ్-టీమ్ OWASP LLM టాప్ 10), 3 రెసిలెన్స్ చట్టాలు (circuit-breaker/cooldown/lockout).
+- **సాధారణం:** యొక్క వైఫల్య రీతులను గుర్తించండి** మీ** డొమైన్ మరియు ప్రతిదానికి ఒక గేట్ (రాత్రిపూట అయినా) కలిగి ఉంటుంది. AI యాప్ల కోసం: ఇంజెక్షన్ రెడ్-టీమ్. పంపిణీ వ్యవస్థల కోసం: గందరగోళం + లీక్ + సోక్.
 
 ---
 

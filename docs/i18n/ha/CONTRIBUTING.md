@@ -15,96 +15,89 @@ da matakan daidaitawa.
 
 ## Saitin Ci gaba
 
-### Abubuwan da ake buƙata
+### Abubuwan da ake bukata
 
-- **Node.js** `>=22.22.2 <23`, ko `>=24.0.0 <27` (abin da aka ba da shawara: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23`, ko `>=24.0.0 <27` (an shawarta: 24 LTS)
+- **npm** 10 +
 
-> **Windows tare da Node 24:** yi amfani da sabon patch release na 24 LTS (aƙalla 24.20.0).
-> Tsofaffin releases na iya dakatarwa bayan gwaje-gwaje sun yi nasara lokacin da `--test-force-exit` ya rufe
-> aikin. [Gyaran Windows libuv na Node](https://github.com/nodejs/node/pull/61999) yana magance
-> wannan matsalar rushewar runtime; ci gaba da kunna tabbatarwar gwaje-gwaje da na fita daga runner.
-
-> **Masu amfani da npm v11+ (Node 24+):** Bayan `npm install`, tabbatar an shigar da native modules:
-> `node -e "require('better-sqlite3')"`. Idan ya gaza da `MODULE_NOT_FOUND`,
-> gudanar da `npm approve-scripts better-sqlite3 && npm install`. Duba
-> [Shirya matsaloli](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows tare da Node 24:** yi amfani da sakin facin 24 LTS na yanzu (akalla 24.20.0). Tun da farko za a iya zubar da ciki bayan gwaje-gwaje masu nasara lokacin da `--test-force-exit` ya rufe aikin. Node's [Windows libuv fix](https://github.com/nodejs/node/pull/61999) yana magance wannan karon lokacin gudu; ci gaba da tabbatar da gwajin gwajin da tabbatar da fitowar mai gudu.
 
 - **Git**
 
-### Kwafi & Shigarwa
+### Clone & Shigar
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
 ```
 
-### Masu Canjin Muhalli
+Yi amfani da wurin biya tare da bishiyar dogaronta don shigarwa. Don daidaita sigar npm na CI, yi amfani da fil a cikin [config/ci/toolchain.json](config/ci/toolchain.json).
+
+`setup:dev` tana shirya Bun ɗin da aka kulle, yana tabbatar da shigar lokacin aiki na asali, yana daidaita `.env`, kuma yana shigar da husky hooks. Shirya OpenCode wanda za'a iya aiwatarwa kafin gudanar da rukunin haɗin kai a cikin gida.
 
 ```bash
-# Ƙirƙiri .env naka daga samfurin
-cp .env.example .env
-
-# Samar da sirrin da ake buƙata
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
-Muhimman masu canji don ci gaba:
+### Canje-canjen Muhalli
 
-| Mai canji              | Tsohuwar ƙima ta ci gaba | Bayani                       |
-| ---------------------- | ------------------------ | ---------------------------- |
-| `PORT`                 | `20128`                  | Tashar uwar garke            |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | URL na asali na frontend     |
-| `JWT_SECRET`           | (samar a sama)           | Sirrin sa hannun JWT         |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Kalmar sirri ta farkon shiga |
-| `APP_LOG_LEVEL`        | `info`                   | Matakin yawan bayanan log    |
+Gudun `npm run env:sync` don ƙirƙirar `.env` daga samfuri ko ƙara abubuwan da suka ɓace. Yana haifar da na'urar ID gishiri don sabon yanayi kuma yana adana dabi'un da ke akwai. Sabar tana tanadar da maɓalli na JWT da API a farkon farawa.
+
+Mabuɗin maɓalli don haɓakawa:
+
+| Mai canzawa            | Default na ci gaba       | Bayani                |
+| ---------------------- | ------------------------ | --------------------- |
+| `PORT`                 | `20128`                  | tashar jiragen ruwa   |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Tushen URL don gaba   |
+| `JWT_SECRET`           | (an ƙirƙira a farawa)    | JWT sa hannu          |
+| `INITIAL_PASSWORD`     | `CHANGEME`               | Kalmar shiga ta farko |
+| `APP_LOG_LEVEL`        | `info`                   | Shiga matakin magana  |
 
 ### Saitunan Dashboard
 
-Dashboard yana samar da maɓallan UI don siffofin da kuma za a iya saita su ta masu canjin muhalli:
+Dashboard ɗin yana ba da jujjuyawar UI don fasalulluka waɗanda kuma za'a iya saita su ta masu canjin yanayi:
 
-| Wurin Saiti         | Maɓalli            | Bayani                           |
-| ------------------- | ------------------ | -------------------------------- |
-| Settings → Advanced | Debug Mode         | Kunna logs na buƙatun debug (UI) |
-| Settings → General  | Sidebar Visibility | Nuna/ɓoye sassan sidebar         |
+| Saitin Wuri           | Juyawa                | Bayani                                    |
+| --------------------- | --------------------- | ----------------------------------------- |
+| Saitunan → Na ci gaba | Yanayin gyara kuskure | Kunna rajistan ayyukan gyara kuskure (UI) |
+| Saituna → Gabaɗaya    | Ganuwa na gefen gefe  | sassan labarun Show/hide                  |
 
-Ana adana waɗannan saituna a cikin rumbun bayanai kuma suna ci gaba bayan sake farawa, suna rinjayar tsoffin ƙimomin env var idan an saita su.
+Ana adana waɗannan saituna a cikin ma'ajin bayanai kuma suna dagewa cikin sake farawa, suna ƙetare kurakuran env var lokacin da aka saita.
 
-### Gudanarwa a Kwamfuta ta Gida
+### Gudun Gida
 
 ```bash
-# Yanayin ci gaba (sake loda kai tsaye)
+# Development mode (hot reload)
 npm run dev
 
-# Gina na production
-npm run build    # next build → .build/next/ sannan assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Haɗawa cikin sauri na backend/API kawai don canje-canjen masu ba da gudummawa
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Gina release (sake ginawa mai tsabta + HEAD sentinel — ana buƙata don deploy)
-npm run build:release   # rm -rf .build dist sannan build + yana rubuta dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Tsarin tashar da aka saba amfani da shi
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Ginin mai ba da gudummawa yana yin tantancewa ta compile kawai: ba ya haɗa rarrabawar standalone
-ko gina optional native packaging assets. Yi amfani da ginin production na yau da kullum lokacin da
-kake buƙatar tantance bundle ɗin da za a iya fitarwa.
+Gina mai ba da gudummawa yana aiwatar da ingantaccen tattarawa-kawai: baya haɗa rarrabawar kai tsaye ko gina kadarorin marufi na asali na zaɓi. Yi amfani da ginin samarwa na yau da kullun lokacin da kuke buƙatar tabbatar da tarin jigilar kaya.
 
-### Tsarin Fitarwar Gina
+### Gina Fitar da Fitowa
 
-| Directory | Abubuwan da ke cikinsa                                                            | Ana bin diddigi |
-| --------- | --------------------------------------------------------------------------------- | --------------- |
-| `src/`    | Tushen application (TypeScript / TSX)                                             | Eh              |
-| `.build/` | Abubuwan tsaka-tsaki — `next build` output (gitignored, `distDir = .build/next`)  | A'a             |
-| `dist/`   | Bundle ɗin da za a iya fitarwa — `assembleStandalone` ne ke haɗa shi (gitignored) | A'a             |
+| Jagora    | Abubuwan da ke ciki                                                       | Ana bin sawu |
+| --------- | ------------------------------------------------------------------------- | ------------ |
+| `src/`    | Tushen aikace-aikacen (TypeScript / TSX)                                  | Ee           |
+| `.build/` | Matsakaicin fitarwar — `next build` (gitignored, `distDir = .build/next`) | A'a          |
+| `dist/`   | Bundle — mai jigilar kaya wanda `assembleStandalone` ya tara (gitignored) | A'a          |
 
-Bututun ginin wucewa guda ɗaya ne:
+Gina bututun wucewa guda ɗaya ne:
 
 ```
 npm run build
@@ -113,21 +106,15 @@ npm run build
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` yana kuma fara share kundin adireshi biyun sannan ya rubuta
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) a matsayin sentinel na amincin deploy.
+`npm run build:release` kuma yana wanke kundayen adireshi biyu da farko kuma ya rubuta `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) azaman aika saƙon gaskiya.
 
-`npm run build:contributor` yana amfani da bayanin ginin backend-only. Yana maye gurbin fayilolin
-dashboard UI na ɗan lokaci yayin gini, yana riƙe da masu sarrafa API route, sannan ya dawo da ainihin
-fayilolin bayan ginin. Yi amfani da `npm run build` don canje-canjen da suka shafi dashboard UI ko
-don cikakken tantancewar release; bayanin contributor ba madadin ginin release ba ne.
+`npm run build:contributor` yana amfani da bayanan ginin baya-kawai. Yana toshe fayilolin UI dashboard na ɗan lokaci yayin gini, yana riƙe masu sarrafa hanyar API, kuma yana maido da ainihin fayilolin bayan ginin. Yi amfani da `npm run build` don canje-canjen da suka shafi dashboard UI ko don cikakken ingantaccen fitarwa; bayanin mai ba da gudummawa ba shine maye gurbin ginin sakin ba.
 
-> **Bayanin deploy na VPS:** kundin hoton remote `/usr/lib/node_modules/omniroute/app/`
-> bai canza ba. Ƙwarewar deploy na rsync tana daidaita abubuwan da ke cikin `dist/` zuwa cikinsa.
-> Hanyar fitarwar gini da ke cikin repository ce kawai ta motsa (`app/` → `dist/`).
+> **VPS deploy note:** `/usr/lib/node_modules/omniroute/app/` na hoton nesa ba ya canzawa. Ƙwarewar ƙaddamar da abubuwan da ke cikin `dist/` a ciki. Hanyar fitarwar in-repo kawai ta motsa (`app/` → `dist/`).
 
-Tsoffin URLs:
+Default URLs:
 
-- **Dashboard**: `http://localhost:20128/dashboard`
+- **Dashboard** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -177,89 +164,85 @@ Scopes (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 
 ---
 
-## Gudanar da Gwaje-gwaje
+## Gwajin Gudu
 
 ```bash
-# Duk gwaje-gwaje (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Fayil ɗin gwaji guda ɗaya (mai gudanar da gwaji na asali na Node.js — yawancin gwaje-gwaje suna amfani da wannan)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Gwaje-gwajen unit kawai da canjin ku ya shafa (mai zaɓin TIA iri ɗaya da shingen CI, #8084)
-npm run test:scoped            # canje-canje a commit na ƙarshe (ko working tree)
-npm run test:scoped:staged     # staged changes kawai — ya dace sosai da gudanarwar pre-commit
-npm run test:scoped:full       # fara sake gina taswirar import-graph (bayan ƙara/matsar da fayiloli)
-# Exit 1 + "gudanar da cikakken suite" na nufin wani hub file (tsconfig, package.json, …) ko wani
-# source da ba a yi masa mapping ba ya canza — mai zaɓin yana gazawa cikin aminci, ba ya taɓa tsallakewa a ɓoye.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
 # Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# Gwaje-gwajen E2E (yana buƙatar Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E na protocol clients (MCP transports, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Gwaje-gwajen dacewar ecosystem
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Shingen coverage: 60% na statements/lines/functions/branches
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Binciken lint + format
+# Lint + format check
 npm run lint
 npm run check
 
-# Gwajin combo smoke na ainihin upstream mai shinge (yana buƙatar damar shiga VPS + kuɗin ainihin provider)
-# Yana tuntuɓar ainihin providers — yana cin kuɗi kaɗan. BA YA TAƁA gudana a CI. Yana tsallakewa yadda ya dace idan babu shingen.
-# Ana buƙata: damar ssh root@192.168.0.15 (yana samo snapshot na DB mai read-only daga VPS).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Gwajin live smoke na VPS na Phase-3 — tsantsar scripts na Node ESM, suna tuntuɓar live .15 server kai tsaye.
-# Yana buƙatar: damar ssh root@192.168.0.15 (ana ƙirƙira/rushe combos ta hanyar SSH sqlite).
-# Yana tuntuɓar ainihin providers (ƙaramin kuɗi). Yana ƙirƙira/goge combos na __live_test__* kawai. BA YA TAƁA gudana a CI.
-# REQUIRE_API_KEY=false a .15 don haka ba a buƙatar API key, amma yana bin COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY idan an saita su.
-npm run test:combo:live:vps              # yanayin HTTP guda 7 (priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # yana ƙara ainihin yanayin failover tsakanin providers (jimilla 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Bayanan coverage:
+Bayanan kula:
 
-- `npm run test:coverage` yana auna coverage na source don babban unit test suite, yana cire `tests/**`, kuma yana haɗa `open-sse/**`
-- Dole ne pull requests su kiyaye shingen coverage na **60%+** na statements/lines/functions/branches
-- Idan PR ya canza production code a cikin `src/`, `open-sse/`, `electron/`, ko `bin/`, dole ne ya ƙara ko ya sabunta automated tests a cikin PR ɗin
-- `npm run coverage:report` yana fitar da cikakken rahoto fayil-bayan-fayil daga gudanarwar coverage ta baya-bayan nan
-- `npm run test:coverage:legacy` yana adana tsohon ma'auni don kwatanta tarihi
-- Duba `docs/ops/COVERAGE_PLAN.md` don phased coverage improvement roadmap
+- `npm run test:coverage` tana share `coverage/` kafin a guje `c8`. Yana auna ɗaukar hoto don babban rukunin gwajin naúrar, ban da `tests/**`, kuma ya haɗa da `open-sse/**`.
+- Buƙatun ja dole ne su kiyaye ƙofar ɗaukar hoto a** 60%+** statements/lines/functions/branches
+- Idan PR ya canza lambar samarwa a cikin `src/`, `open-sse/`, `electron/`, ko `bin/`, dole ne ya ƙara ko sabunta gwaje-gwaje na atomatik a cikin PR ɗaya.
+- `npm run coverage:report` tana buga cikakken rahoton fayil-by-fayil daga sabon ɗaukar hoto
+- `npm run test:coverage:legacy` tana adana tsofaffin awo don kwatanta tarihi
+- Duba `docs/ops/COVERAGE_PLAN.md` don taswirar inganta taswirar ɗaukar hoto
 
-### Abubuwan da Ake Buƙata na Pull Request
+### Bukatun Jawo Bukatun
 
-Kafin buɗe PR, yi amfani da
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) don gudanar da focused loop na
-abin da kuka canza. Cikakken unit suite (4 CI shards), Vitest, shingen coverage na **60%+**, da
-production build alhakin CI ne — gudanar da su a gida ba ya ƙara wani bayani da gwaje-gwajen PR
-ba za su riga sun ba ku ba, kuma a kan ƙananan na'urori yana iya cika ƙarfin host (#8084):
+Kafin buɗe PR, yi amfani da [Tafarkin Zinare na Taimako](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) don gudanar da madaidaicin madaidaicin abin da kuka canza. Cikakken rukunin rukunin (4 CI shards), Vitest, da** 60%+** Ƙofar ɗaukar hoto, kuma aikin ginin alhakin CI ne — yana tafiyar da su a cikin gida yana ba da wata alama cewa binciken PR ba zai riga ya ba ku ba, kuma akan ƙananan injuna zai iya cika mai masaukin (#8084):
 
-- Gudanar da test files da suka shafi canjinku: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- Gudanar da `npm run lint`
-- Ƙara ko sabunta automated tests a cikin PR ɗin duk lokacin da production code ya canza
-- A cikin fayilolin `node:test`, sanya kowane top-level `await` (kamar `await import(...)`) kafin `test()` / `describe()` na farko: a ƙarƙashin `--test-force-exit`, gwaje-gwajen da aka yi wa rajista bayansa na iya ƙin gudana a ɓoye (#18045; ana tilasta wannan ta `npm run check:test-tla-order`)
-- Haɗa test files da aka canza ko aka ƙara a cikin bayanin PR idan production code ya canza
-- Duba sakamakon SonarQube a kan PR lokacin da aka saita project secrets a CI
+- Gudanar da fayilolin gwaji waɗanda ke rufe canjin ku: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Run `npm run lint`
+- Haɗa ko sabunta gwaje-gwaje na atomatik a cikin PR ɗaya duk lokacin da lambar samarwa ta canza
+- A cikin fayilolin `node:test`, sanya kowane babban matakin `await` (kamar `await import(...)`) kafin farkon `test()` / `describe()`: ƙarƙashin `--test-force-exit`, gwaje-gwajen da aka yi rajista bayan shi shiru ba zai taɓa gudana ba (#18045; `npm run check:test-tla-order` ya tilasta shi)
+- Haɗa fayilolin gwaji da aka canza ko ƙara a cikin bayanin PR lokacin da aka canza lambar samarwa
+- Duba sakamakon SonarQube akan PR lokacin da aka saita sirrin aikin a cikin CI
 
-Matsayin gwaji na yanzu: **122 unit test files** waɗanda suka shafi:
+Matsayin gwaji na yanzu:** Fayilolin gwajin raka'a 122** rufe:
 
-- Provider translators da format conversion
-- Rate limiting, circuit breaker, da resilience
-- Semantic cache, idempotency, da progress tracking
-- Database operations da schema (21 DB modules)
-- OAuth flows da authentication
-- Tabbatar da API endpoint (Zod v4)
-- MCP server tools da tilasta scope
-- Tsarukan Memory da Skills
+- Masu fassarori masu ba da jujjuyawar tsari
+- Ƙayyadaddun ƙididdigewa, mai watsewar kewayawa, da juriya
+- Cache na Semantic, ƙarfin hali, bin diddigin ci gaba
+- Ayyukan bayanai da tsari (Modules 21 DB )
+- OAuth yana gudana da tabbatarwa
+- Tabbatar da ƙarshen API (Zod v4)
+- MCP kayan aikin sabar da aiwatar da iyaka
+- Ƙwaƙwalwar Ƙwaƙwalwar Ƙwararren Ƙwararren Ƙwararren Ƙwararren Ƙwaƙwalwa
 
 ---
 
@@ -304,67 +287,67 @@ Duba `open-sse/utils/stream.ts` da `open-sse/utils/streamHandler.ts` don misalan
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # Shafukan dashboard (ɓangarori 23)
-│   ├── api/                # Hanyoyin API (kundin adireshi 51)
-│   └── login/              # Shafukan tantancewa (.tsx)
-├── domain/                 # Injin manufofi (policyEngine, comboResolver, costRules, da sauransu)
-├── lib/                    # Babban dabarun kasuwanci (.ts)
-│   ├── a2a/                # Uwar garken yarjejeniyar Agent-to-Agent v0.3
-│   ├── acp/                # Rajistar Agent Communication Protocol
-│   ├── compliance/         # Injin manufofin bin ƙa'idoji
-│   ├── db/                 # Kayayyakin domain na SQLite + ƙaura 130
-│   ├── memory/             # Ƙwaƙwalwar tattaunawa mai ɗorewa
-│   ├── oauth/              # Masu samar da OAuth, ayyuka, da kayan aiki
-│   ├── skills/             # Tsarin ƙwarewa mai faɗaɗawa
-│   ├── usage/              # Bibiyar amfani da lissafin kuɗi
-│   └── localDb.ts          # Matakin sake fitarwa kawai — kada a taɓa ƙara dabara a nan
-├── middleware/              # Middleware na buƙata (promptInjectionGuard)
-├── mitm/                   # Wakilin MITM (takardar shaida, DNS, tsara hanyar manufa)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # Abubuwan React (.tsx)
-│   ├── constants/          # Ma'anar masu samarwa (329), iyakokin MCP, dabarun tsara hanya 20
-│   ├── utils/              # Mai katse da'ira, mai tsabtace bayanai, mataimakan tantancewa
-│   └── validation/         # Tsarukan Zod v4
-└── sse/                    # Bututun wakilin SSE
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # Filin aikin @omniroute/open-sse
-├── executors/              # Kayayyakin aiwatarwa 150 (azuzuwan executor + mataimaka na kowane mai samarwa)
-├── handlers/               # Masu sarrafa buƙata 11 (taɗi, martani, embeddings, hotuna, da sauransu)
-├── mcp-server/             # Uwar garken MCP (kayan aiki na musamman 110, hanyoyin sufuri 3, iyakoki 33)
-├── services/               # Ayyuka 178 na matakin sama (combo, autoCombo, rateLimitManager, da sauransu)
-├── translator/             # Masu fassara tsari (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Mai sauya Responses API
-└── utils/                  # Kayayyakin amfani 22 (stream, TLS, proxy, logging)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Manhajar tebur ta Electron (mai aiki a dandamali daban-daban)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Mai gudanar da gwajin Node.js (fayilolin gwaji 1,574)
-├── integration/            # Gwaje-gwajen haɗa sassa
-├── e2e/                    # Gwaje-gwajen Playwright
-├── security/               # Gwaje-gwajen tsaro
-├── translator/             # Gwaje-gwaje na musamman ga mai fassara
-└── load/                   # Gwaje-gwajen nauyi
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Bayanan Shawarar Gine-gine
-├── architecture/            # Gine-ginen tsarin da juriyarsa
-├── comparison/              # Kwatanta OmniRoute da wasu hanyoyi
-├── compression/             # Jagorori da ƙa'idojin matsawa
-├── dev/                     # Jagororin haɓakawa
-├── diagrams/                # Zane-zanen gine-gine
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
 ├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
-├── guides/                  # Jagorar mai amfani, Docker, saitawa, warware matsaloli
-├── i18n/                    # Fassarar README zuwa harsuna daban-daban
-├── marketing/               # Kayan talla
-├── ops/                     # Turawa, proxy, ɗaukar gwaji, fitar da sigogi
-├── providers/               # Takardu na musamman ga masu samarwa
-├── reference/               # Manazartar API, env vars, kayan aikin CLI, matakan kyauta
-├── releases/                # Bayanan sigogin da aka fitar
-├── routing/                 # Injin auto-combo, sake kunna tsarin tunani
-├── screenshots/             # Hotunan allo na dashboard
-├── security/                # Matakan kariya, bin ƙa'idoji, ɓoyewa, tokens
-└── specs/                   # Ƙayyadaddun ƙira
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -405,6 +388,32 @@ Rubuta unit tests a `tests/unit/` waɗanda aƙalla za su rufe:
 
 ---
 
+## Gyara shirin kyauta a cikin mintuna 10
+
+1. Bude shafin hukuma na mai bayarwa. Kwafi jumlar ko filin JSON wanda ke nuna canjin.
+2. Nemo jere a cikin `open-sse/config/freeModelCatalog.data.ts`. Sabunta `monthlyTokens`, `freeType`, ko IDs kamar yadda ake buƙata. Sabunta sharhin `// evidence:` tare da URL, kwanan wata, da ƙididdiga. Saita `FREE_CATALOG_CURATED_AT` zuwa ranar da kuka bincika tushen.
+3. Don jeri wanda har yanzu yana ba da damar shiga kyauta, gudanar da mataimaki tare da sabunta mai samarwa da ƙirar IDs da tushen hukuma URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Ƙara JSON zuwa tsararrun `evidence` a cikin `config/quality/free-catalog-evidence.json`, maye gurbin kowane shigarwa na wannan jere. Cika kowane `TODO` tare da abin da aka samo asali idan an buƙata, taƙaitawa, iyakoki, da sunan ku ko hannun GitHub. Cire tsohon maɓallin jere daga `debt` idan akwai. Cire tsofaffin bayanan ƙira na IDs waɗanda aka cire, aka sake suna, ko alamar `discontinued`.
+
+4. A cikin wannan PR, sabunta binciken mai bayarwa a cikin `scripts/quality/catalog-drift/manifest.json`. Sabunta jumlar da ake tsammani ko iznin JSON, `excerpt.sha256_16`, da `backs` kamar yadda ya dace. Ƙara bincike idan mai badawa ba shi da kowa. Yi amfani da GET na jama'a zuwa shafi ko API akan yankin mai samarwa. Idan tushen yau ya saba wa kasida kuma gyara ya jira, kar a canza `backs` don ɓoye shi. Fadi haka a cikin mas’alar da bayanin PR. Idan binciken har yanzu yana gano canji iri ɗaya bayan an rufe batun kamar yadda aka kammala, mai ganowa yayi sharhi cewa binciken yana ganin tsohon tushe.
+5. Gudu biyu cak.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Bude PR kuma ƙara `Closes #<issue>` zuwa bayaninsa.
+
+[Bayar da rahoton canji zuwa shirin kyauta](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Lokacin da aka kunna fitowar fitowar, mai gano kullun yana buɗe lamuran `catalog-drift` waɗanda kowa zai iya ɗauka.
+
+---
+
 ## Jerin Dubawa na Pull Request
 
 - [ ] Gwaje-gwaje sun yi nasara (`npm test`)
@@ -436,8 +445,8 @@ Daga nan sai a yi amfani da skills na `/deploy-vps-*-cc`, waɗanda ke amfani da 
 
 ## Samun Taimako
 
-- **Tsarin Gine-gine**: Duba [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **Manazartar API**: Duba [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Takardun tsaro**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Takardun gudanarwa**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Matsaloli**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Gine-gine** : See [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API Reference** : ga [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Dokokin tsaro** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), za , [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Ops docs** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Batutuwa** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

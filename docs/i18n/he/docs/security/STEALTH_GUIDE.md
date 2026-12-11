@@ -4,11 +4,9 @@
 
 ---
 
-> **מקור האמת:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **עודכן לאחרונה:** 2026-09-02 — v3.8.51
-> **קהל יעד:** מהנדסים המתחזקים שילובי הסוואה ייעודיים לספקים.
+> **מקור האמת:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** קהל:** מהנדסים השומרים על שילובי התגנבות ספציפיים לספק.
 
-OmniRoute משתלב עם ספקים ששירותי הקצה שלהם מבצעים באופן פעיל טביעת אצבע ללקוחות שאינם רשמיים (TLS JA3/JA4, סדר כותרות, מבנה גוף JSON, אסימוני שלמות). דף זה מתעד את משטחי ההסוואה ש-OmniRoute חושף ואת המקומות שבהם הם ממומשים.
+OmniRoute משתלב עם ספקים שהקצוות שלהם טביעת אצבע פעילה של לקוחות לא רשמיים (TLS JA3/JA4, הזמנת כותרות, צורת גוף JSON, אסימוני שלמות). דף זה מתעד את משטחי ההתגנבות OmniRoute חושף והיכן הם מיושמים.
 
 ## הודעה משפטית ואתית
 
@@ -76,103 +74,128 @@ OmniRoute משתלב עם ספקים ששירותי הקצה שלהם מבצעי
 
 ---
 
-## חבילת ההסוואה של Claude Code
+## Claude Code Stealth Bundle
 
-כאשר `cliCompatMode` מופעל, OmniRoute מעצב מחדש בקשות Claude יוצאות כך שלא ניתן להבדיל ביניהן לבין תעבורה של `claude-cli`. שלושה מודולים פועלים יחד:
+כאשר `cliCompatMode` פועל, OmniRoute מעצב מחדש בקשות Claude יוצאות כך שלא ניתן להבחין בהן מתעבורת `claude-cli`. שלושה מודולים משתפים פעולה:
 
 ### `claudeCodeFingerprint.ts`
 
-מחשב את טביעת האצבע בת 3 התווים `cc_version`, המוטמעת בכותרת החיוב:
+מחשב את טביעת האצבע של 3-char `cc_version` המוטמעת בכותרת החיוב:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (מקודד מראש; תואם ללקוח הרשמי)
-- קלט: התווים באינדקסים 4, 7 ו-20 בטקסט של הודעת המשתמש הראשונה + מחרוזת הגרסה
-- פלט: קידומת הקסדצימלית בת 3 תווים
+- `FINGERPRINT_SALT = "59cf53e54c78"` (מקודד קשה; מתאים ללקוח הרשמי)
+- כניסות: תווים באינדקס 4, 7, 20 של טקסט הודעת המשתמש הראשונה מחרוזת גרסת +
+- פלט: קידומת 3-char
 
-### `claudeCodeCCH.ts` (גיבוב תוכן לקוח)
+### `claudeCodeCCH.ts` (Hash לתוכן לקוח)
 
-בדיקת תקינות בצד השרת, שממשק שורת הפקודה הרשמי של Claude Code מחשב באמצעות Bun/Zig. OmniRoute מממש אותה מחדש באמצעות `xxhash-wasm`:
+בדוק את שלמות צד השרת את קוד Claude הרשמי CLI מחשב באמצעות יישום מחדש Bun/Zig. OmniRoute עם `xxhash-wasm`:
 
-1. המרת גוף הבקשה לסדרה עם מציין המיקום `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. ערך הקסדצימלי באותיות קטנות, בן 5 תווים ומרופד באפסים
-4. החלפת `cch=00000;` באסימון המחושב
+1. סידור גוף עם מציין מיקום `cch=00000;`
+2. בנה את תצוגת ה-hash עם שני החלפות טקסט רגיל, בסדר הזה (`hashView()`):
+   - כל התאמה של `/"model":"[^"]*"/g` הופכת `"model":""` — ההתאמה נעצרת ב- `"` הראשון, כך שערך עם ציטוט בריחה (`"model":"a\"b"`) מרוקן רק עד אותה ציטוט, כפי שעושה הלקוח
+   - כל התאמה של `/"max_tokens":\d+,|,?"max_tokens":\d+/g` מוסרת — רק ערכים מספריים, בכל עומק
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. משושה באותיות קטנות מרופד אפס
+5. החלף `cch=00000;` באסימון המחושב
 
 קבועים:
 
-- ערך התחלתי: `0x6e52736ac806831e`
+- זרע: `0x4d659218e32a3268` (תואם לכידות לולאה של קוד Claude 2.1.252 ו-2.1.322)
 - תבנית: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-מוסיף **תו מחבר ברוחב אפס** של Unicode (`U+200D`) לאחר התו הראשון בשמות לקוח "רגישים", כדי שמסננים במעלה הזרם לא יוכלו לאתר אותם באמצעות grep. רשימת המילים המוגדרת כברירת מחדל:
+מכניס Unicode** מצרף ברוחב אפס** (`U+200D`) אחרי התו הראשון של שמות לקוחות "רגישים", כך שמסננים במעלה הזרם לא יכולים לתפוס אותם. רשימת מילים ברירת מחדל:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-מוחל על: בלוקי `system`, כל `messages[].content`, וכן `tools[].description` / `tools[].function.description`. המפעיל יכול לדרוס את ההגדרה באמצעות `setSensitiveWords()`.
+מיושם על: בלוקים `system`, כולם `messages[].content` ו- `tools[].description` / `tools[].function.description`. ניתן לעקוף מפעיל באמצעות `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — ספקי `anthropic-compatible-cc-*`
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`
 
-עבור ממסרי Anthropic של צד שלישי שמקבלים רק תעבורה של "Claude Code אמיתי":
+עבור ממסרי Anthropic של צד שלישי שמקבלים רק תעבורת "קוד Claude אמיתי":
 
 - `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- כברירת מחדל, `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- המתג "Enable redact-thinking beta" לכל חיבור מוסיף את `redact-thinking-2026-02-12` כאשר ספק במעלה הזרם התואם ל-CC דורש במפורש זרמי חשיבה מושחרים
-- המתג "Enable summarized thinking display" לכל חיבור שומר את `providerSpecificData.requestDefaults.summarizeThinking` ומוסיף `display: "summarized"` לבקשות חשיבה תואמות CC שלא הוגדר בהן קודם מצב תצוגה
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` כברירת מחדל
+- המתג לכל חיבור "Enable redact-thinking beta" מוסיף `redact-thinking-2026-02-12` כאשר CC תואם במעלה הזרם דורש באופן ספציפי זרמי חשיבה ערוכים
+- הלחצן "אפשר תצוגת חשיבה מסוכמת" לכל חיבור מאחסן `providerSpecificData.requestDefaults.summarizeThinking` ומוסיף `display: "summarized"` ל- CC בקשות חשיבה תואמות שטרם הגדירו מצב תצוגה
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (משפחת Opus/Sonnet 4.x)
-- נתיב ברירת המחדל: `/v1/messages?beta=true`
+- נתיב ברירת מחדל: `/v1/messages?beta=true`
 
-מודולים נלווים באותה חבילה:
+מודולים אחים באותו חבילה:
 
-- `claudeCodeConstraints.ts` — כללי טמפרטורה + בקרת מטמון
-- `claudeCodeToolRemapper.ts` — מיפוי מחדש של שמות כלים
-- `claudeCodeExtraRemap.ts` — נרמול נוסף של מטען הבקשה
+- כללי בקרת מטמון `claudeCodeConstraints.ts` — טמפרטורת +
+- מיפוי מחדש של כלי-שם `claudeCodeToolRemapper.ts` —
+- נורמליזציה של מטען נוסף `claudeCodeExtraRemap.ts` —
 
 ---
 
-## הסוואת Antigravity
+## Antigravity התגנבות
 
-בקשות Antigravity משמרות את טקסט הקורא בייט אחר בייט. OmniRoute אינו מוסיף תווים ברוחב אפס להנחיות ואינו משנה שמות של כלים או מזריק כלים כדי לחקות לקוח IDE.
+בקשות Antigravity משמרות טקסט של המתקשר בייט-עבור-בייט. OmniRoute אינו מכניס תווים ברוחב אפס להנחיות או לכלי rename/inject כדי לחקות לקוח IDE.
 
 ### `antigravityHeaderScrub.ts`
 
-מסיר סמנים של Stainless SDK (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) לפני ההעברה.
+רצועות סמני SDK אל חלד (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) לפני ההעברה.
 
-### ⚠️ סיכון: `ANTIGRAVITY_CREDITS=always` (מוקד סיכון לחסימת חשבון)
+### סיכון ⚠️ : `ANTIGRAVITY_CREDITS=always` (נקודה חמה לאיסור חשבון)
 
-`ANTIGRAVITY_CREDITS=always` (נצרך על ידי `open-sse/executors/antigravity.ts`) מנתב **כל** בקשה דרך חריגות ממכסת נקודות הזכות של Antigravity AI (נקודות זכות בתשלום של Google), במקום לאפשר למכסת השכבה החינמית של Google להגביל את השימוש. הדבר מתועד כתכונה, אך זהו **הדיווח הנפוץ ביותר שאנו רואים על הפרת תנאי השירות** — מספר חשבונות Google Ultra נחסמו עם `403 / "service disabled for ToS violation" / insufficient_quota` לאחר שפעלו במשך כמה שעות עם `=always`.
+מסלולי `ANTIGRAVITY_CREDITS=always` (נצרך על ידי `open-sse/executors/antigravity.ts`).** כֹּל** בקש דרך Antigravity AI אשראי יתר (זיכוי Google בתשלום) במקום לתת למכסה החופשית של Google לשער דברים. זה מתועד כתכונה, אבל זה כן** דוח הפרת ה-TOS הנפוץ ביותר שאנו רואים** — חשבונות Google Ultra מרובים נאסרו עם `403 / "service disabled for ToS violation" / insufficient_quota` לאחר הפעלתם במשך כמה שעות עם `=always`.
 
-האכיפה במעלה הזרם מתבצעת **בצד של Google**, ואינה דבר ש-OmniRoute יכול למנוע. שם משתנה הסביבה והתיעוד הקיים גורמים לאפשרות להישמע כמו מתג בטוח להפעלה; היא אינה כזו.
+האכיפה במעלה הזרם מופעלת** הצד של Google** , שום דבר OmniRoute לא יכול למנוע. השם env var והמסמכים הקיימים גורמים לזה להישמע כמו כפתור בטוח להעיף; זה לא.
 
-**מדוע הדבר גורר זיהוי שימוש לרעה באופן אגרסיבי יותר משימוש בשכבה החינמית בלבד:**
+**מדוע זה מושך את זיהוי התעללות בצורה אגרסיבית יותר מאשר שימוש בשכבת חינם בלבד:**
 
-- הוצאה אוטומטית ומתמשכת בחשבון Google יחיד מסומנת באופן שונה מפגיעות בשכבה החינמית שמגיעות למכסה ואז נעצרות.
-- לחריגות בתשלום אין תקרת קצב, ולכן לקוח שהוגדר באופן שגוי יכול לצרוך מאות דולרים בתוך דקות ולהיראות כמו מכירה מחדש של מפתחות API או תעבורת בוטים.
-- מספר משתמשי OmniRoute הצורכים במקביל נקודות זכות מעבר למכסה מאותה כתובת IP חיצונית מחזקים את האות.
+- הוצאה אוטומטית מתמשכת על חשבון Google יחיד מסמנת אחרת מאשר מכסה-ועצירות-מכסה חופשית.
+- לעליות אשראי אין תקרת תעריף, כך שלקוח בעל תצורה שגויה יכול לצרוב כמה מאות USD בתוך דקות ולהיראות כמו מכירה חוזרת של מפתח API או תעבורת בוט.
+- משתמשי OmniRoute מרובים שפוגעים בנקודות יתר במקביל מאותו IP חיצוני מרכיבים את האות.
 
-**גישה מומלצת:**
+**יציבה מומלצת:**
 
-1. השאירו את ברירת המחדל `ANTIGRAVITY_CREDITS=off`, אלא אם המפעיל מקבל במפורש את הסיכון הכרוך בנקודות זכות בתשלום ובאכיפת החשבון. `retry` שולח תחילה את הבקשה הרגילה ומזריק נקודות זכות לכל היותר פעם אחת לאחר שגיאת מכסה מתאימה מסוג 429; `always` מזריק נקודות זכות כבר בבקשה הראשונה.
-2. **פזרו את העומס בין ספקים באמצעות Auto-Combo** (`model: "auto"` או `kr/glm/etc`-combo), במקום להעמיס עד לרוויה על חשבון Antigravity יחיד.
-3. **הגדירו מגבלות RPM לכל חיבור** בדף העריכה של ספק Antigravity (Dashboard → Providers → Antigravity → connection → rate limit). טווח של 30–60 RPM הוא גבול עליון סביר לשימוש מתמשך.
-4. **השתמשו ברשת יציבה במעלה הזרם הנשלטת על ידי המפעיל**, והימנעו משיתוף חשבון יחיד בין משתמשים או עומסי עבודה שאינם קשורים זה לזה.
-5. **במקרה של חסימה**: הגישו ערעור דרך `support.google.com` → "Restore Workspace/Account access", בצירוף גוף התגובה המדויק של `quota_exceeded` / `service disabled` שנשלח על ידי Google. שחזור החשבון אינו מובטח.
+1. שמור על ברירת המחדל `ANTIGRAVITY_CREDITS=off` אלא אם המפעיל מקבל במפורש סיכון אשראי בתשלום ואכיפת חשבון. `retry` שולח תחילה את הבקשה הרגילה ומזרים קרדיטים לכל היותר פעם אחת לאחר מכסה זכאית 429; `always` מזריק קרדיטים על הבקשה הראשונה.
+2. **פזר עומס בין ספקים באמצעות Auto-Combo** (`model: "auto"` או `kr/glm/etc` -combo) במקום להרוות חשבון Antigravity יחיד.
+3. **הגדר מגבלות RPM לכל חיבור** בדף העריכה של ספק Antigravity (Dashboard → Providers → Antigravity → connection → rate limit). 30–60 RPM הוא גבול עליון בר הגנה לשימוש מתמשך.
+4. **השתמש ברשת יציבה, הנשלטת על ידי מפעיל** והימנע משיתוף חשבון אחד בין משתמשים או עומסי עבודה שאינם קשורים.
+5. **אם נאסר** : ערעור באמצעות `support.google.com` → "שחזר גישת Workspace/Account " עם גוף התגובה המדויק של `quota_exceeded` / `service disabled` Google שנשלח. שחזור אינו מובטח.
 
-תיעוד משתני הסביבה מפרט את ההשלכות על החשבון ועל ההוצאות עבור כל מצב של נקודות זכות.
+הפניה לסביבה מתעדת את השלכות החשבון וההוצאות של כל מצב זיכויים.
+
+#### לא רק `=always`: Antigravity OAuth ניתוב באופן כללי
+
+ההשעיות אינן מוגבלות לעלויות אשראי. דיווחים בנובמבר 2026 (#19223, #19266) מתארים כמה חשבונות Google שהושעו במהלך ניתוב דרך ספקי `antigravity` ו- `agy` (Antigravity CLI), עם:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+שני הספקים מאמתים עם הפעלת Antigravity product OAuth, וזה המקרה שהודעת הסיכון של לוח המחוונים ("ספק זה משתמש במוצר הרשמי שלך session/OAuth, שאינו מורשה לשימוש proxy/router ") מזהירה לפני הוספת חיבור. אף אחת מההמלצות לעיל אינה מאפשרת שימוש זה; הם רק מפחיתים את כמות התנועה שחשבון אחד נושא.
+
+**ממשקי API מורשים לדגמי Gemini.** Google מציעה גישה פרוגרמטית ל- Gemini דרך APIs שלו, אשר OmniRoute תומך כספקי מפתח API רגילים:
+
+| מזהה ספק | שם לוח המחוונים           | תְעוּדָה                                                                   |
+| -------- | ------------------------- | -------------------------------------------------------------------------- |
+| `gemini` | Gemini (Google AI Studio) | מפתח Gemini API מ- Google AI Studio (זמין שכבה חינם)                       |
+| `vertex` | קודקוד AI                 | חשבון שירות JSON, אסימון גישה OAuth או מפתח API של Vertex Express (Gemini) |
+
+ספקים אלה משתמשים בבעיות של אישורי Google עבור גישה ל- API, בניגוד להפעלת המוצר Antigravity. הם לא עושים כל שימוש תואם או מסירים את הסיכון של אכיפה: כל אחד כפוף לתנאים משלו, שעל המפעיל לבדוק את פריסתם. לדוגמה, [התנאים וההגבלות הנוספים של Gemini API](https://ai.google.dev/gemini-api/terms) מתירים רק שירותים בתשלום כאשר לקוחות API זמינים למשתמשים באזור הכלכלי האירופי, שוויץ או בריטניה, ותוכן שנשלח לשירותים ללא תשלום עשוי לשמש לשיפור המוצרים של Google. Vertex AI נופל תחת תנאי Google Cloud במקום זאת ( [תנאים ספציפיים לשירות](https://cloud.google.com/terms/service-terms) ). התמחור והמכסות עוקבים אחר תנאי API אלה במקום מנוי Antigravity.
+
+מפעילים שרוצים להימנע מהשעיות Antigravity המתוארות לעיל צריכים לנתב תעבורת Gemini דרך אחד מספקים אלו במקום `antigravity` / `agy`, לאחר בדיקה שהשימוש בהם מתאים לתנאי הספק.
 
 נקודות מגע:
 
-- `open-sse/executors/antigravity.ts` — קורא את `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — תשתית העברת פרטי ההזדהות
-- דוח התקרית המקורי: דיון [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- `open-sse/executors/antigravity.ts` — קורא `process.env.ANTIGRAVITY_CREDITS`
+- `src/lib/oauth/providers/antigravity.ts` — אישורי אינסטלציה
+- דו"ח אירוע מקורי: דיון [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
 ---
 

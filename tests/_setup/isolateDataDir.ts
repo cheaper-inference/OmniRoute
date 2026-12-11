@@ -1,7 +1,7 @@
 // Test-only DATA_DIR isolation.
 //
 // Loaded via `node --import ./tests/_setup/isolateDataDir.ts` from the test/mutation
-// invocations (package.json test scripts, stryker.conf.json tap.nodeArgs, the
+// invocations (package.json test scripts, stryker.conf.mjs tap.nodeArgs, the
 // quality.yml TIA step, and the CI test jobs) — NEVER from production. It MUST stay
 // out of open-sse/utils/setupPolyfill.ts, which is also imported by production
 // (bin/omniroute.mjs, proxyFetch.ts, proxyDispatcher.ts) where redirecting DATA_DIR
@@ -83,3 +83,12 @@ process.env.ADOBE_FIREFLY_BROWSER_REFRESH ||= "0";
 // DNS-write guard: the suite must NEVER mutate /etc/hosts. Tests that exercise
 // the real MITM path call addDNSEntries(); this env var makes it a no-op.
 process.env.OMNIROUTE_SKIP_DNS_WRITE = "1";
+
+// Catalog cold-build bound: the models catalog waits CATALOG_BUILD_TIMEOUT_MS (8 s by default,
+// sized for a real deployment) for a cold build, then answers 503 `catalog_build_timeout`. In a
+// test process most of that first build is tsx compiling the modules the builder imports on
+// demand, with V8 coverage on and other test files running beside it, so a loaded runner crosses
+// 8 s while the catalog itself is fine. The suites read the catalog for its contents, not its
+// latency. Tests of the bound set their own value (12627, catalog-cache-bounds, issue-13389), and
+// ||= keeps any value the caller chose. Guarded by tests/unit/isolate-datadir.test.ts.
+process.env.CATALOG_BUILD_TIMEOUT_MS ||= "120000";

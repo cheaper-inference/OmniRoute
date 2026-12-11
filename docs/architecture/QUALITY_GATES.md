@@ -24,6 +24,7 @@ The CI and Quality Gates workflows each emit a stable verdict: `Gate / CI` and
 as required or advisory. An applicable required job must succeed: missing,
 cancelled, skipped, pending and unknown results cannot establish PASS. A valid
 docs-only or catalog-only classification can make a code lane inapplicable;
+a PR without code then owes the `test-doc-pinned` job (condition `pr-without-code`) instead;
 a draft PR is not an accepted candidate. A `hotfix` label does not waive evidence.
 
 Both workflows cover PRs into main/release branches, pushes to `main`, manual dispatch
@@ -33,10 +34,65 @@ and the merged combination is Release-Green's job (`docs/ops/RUNNER_BOX.md` → 
 and merge groups use hosted runners for jobs that otherwise select self-hosted
 runners; sufficient hosted capacity must be verified before rollout.
 
-An ordinary PR runs the fast selection. The `full-code` and `full-code-e2e` lanes of the
-admission policy (E2E, integration, package artifact, Electron smoke, Bun SQLite, ecosystem
-and protocol clients) run only on a Mergify queue draft or on a full run:
-`gh workflow run ci.yml --ref <branch>`.
+An ordinary PR runs the fast selection. The `full-code` lanes of the admission policy
+(package artifact, Electron smoke, Bun SQLite, ecosystem and protocol clients) run only on a
+Mergify queue draft or on a full run:
+`gh workflow run ci.yml --ref <branch>`. The integration suite (`test-integration`, two
+shards) left those lanes on 2026-11-28 and runs on every ready code PR: while it ran only in
+the omni-queue batch, a PR that broke an integration test was green on its own and red in the
+batch.
+
+Browser E2E (`test-e2e`, nine shards, condition `e2e-surface`) left them on 2026-11-29 for the
+same reason: #21442 changed a dashboard modal, skipped E2E on its own CI and failed a spec in
+the omni-queue batch. A full run still runs it for every diff with code that is not tests-only.
+A ready PR runs it, and `Gate / CI` requires it, when the diff touches the E2E surface; other
+PRs skip it. The surface is one classifier output, `e2eSurface`
+(`touchesE2eSurface()` in `scripts/quality/classify-pr-changes.mjs`), read by both the job's
+`if` and the admission condition. It reads what the PR changes on top of the base tip: the files
+of the merge commit the run checks out, against its first parent
+(`scripts/quality/pr-merge-files.mjs`, passed with `--e2e-surface-from`). The other flags read
+`base.sha..head.sha`, and on a PR behind its base that diff also lists, reversed, what the base
+changed since the branch point (#21344, 103 commits behind: 333 files against 8). When the merge
+commit's list cannot be read, `e2eSurface` is `true`. The surface:
+
+- the interface: the `ui` change domain (`src/app/(dashboard)/**` and
+  `src/shared/components/**`), the rest of `src/app/**` without `src/app/api/**` and without
+  the route handlers (the pages outside the dashboard, the layouts, `globals.css`, the error
+  pages) and the vendored kit `packages/ui-kit/**`, in each case without their tests and
+  documents;
+- the entries every page goes through: `src/proxy.ts` and `src/server/authz/**` (the authz
+  pipeline decides access to every page, the way to `/login` included), `next.config.*`,
+  `postcss.config.*`, `package-lock.json` (a bump of `next`, `react` or `@playwright/test`
+  changes the app or the suite's own runner), `src/i18n/request.ts` and
+  `src/i18n/routeNamespaces.generated.json`, without their tests and documents;
+- the suite's own files: `tests/e2e/**` without the `*.test.*` files there (`ecosystem`,
+  `protocol-clients` and `system-failover` belong to other jobs; Playwright's `testMatch` is
+  `**/*.spec.ts`, so what counts is the specs and the modules beside them that they import),
+  `playwright.config.*`, `scripts/quality/balance-e2e-shards.mjs`,
+  `config/quality/e2e-timings.json` and `scripts/dev/run-next-playwright.mjs` (the server
+  Playwright starts).
+
+Left out on purpose, so such a PR still meets the E2E specs first in the omni-queue batch:
+
+- `package.json` alone: its scripts change often and do not change the app (a dependency bump
+  also changes `package-lock.json`, which counts);
+- `public/**`: static files the server serves as they are;
+- `src/i18n/messages/**`: a catalog-only diff is not code, so the build the E2E job needs does
+  not run for it, and the translation wave belongs to the release;
+- shared hooks and stores outside those paths: no path prefix delimits them without an import
+  graph;
+- backend code: `src/app/api/**` and every Next route handler
+  (`route.ts`, `.tsx`, `.js`, `.mjs`) elsewhere under `src/app/**`, such as `src/app/a2a/route.ts`
+  and `src/app/healthz/route.ts`. A handler under `src/app/(dashboard)/**` stays in the `ui`
+  domain.
+
+PRs that owe the nine shards before `Gate / CI` since this condition, besides feature PRs on the
+surface:
+
+- the release PR to `main`, once it leaves draft: its merge commit carries the whole cycle;
+- the sync-back PRs (`main` into the next `release/vX.Y.Z`) whose merge brings an interface
+  file or one of the entries above;
+- the robot PR from `chore/derived-refresh` when it changes `config/quality/e2e-timings.json`.
 
 Each JSON receipt identifies the checked-out SHA, workflow run and attempt.
 The CLI rejects a checkout/event SHA mismatch. Workflow tests bind policy membership
@@ -47,17 +103,44 @@ separate administrative change; adding these jobs does not itself protect a bran
 
 ### Merge queue
 
+> **2026-11-19: the Mergify merge queue is retired** (owner's decision). `.mergify.yml` no
+> longer defines a queue and refuses the Mergify commands that merge or rewrite a pull request.
+> Release PRs are merged by hand under the repository ruleset "Require green gates on the active
+> release" (`Gate / CI` + `Gate / Quality`) until omni-queue runs in live mode, and through
+> omni-queue after that ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)). The workflow handling of Mergify drafts described below is still in `ci.yml` and `quality.yml`, but no Mergify draft is opened any more.
+
 The `queue` label sends a PR to the Mergify queue (`.mergify.yml`). Mergify opens a draft PR on
 a `mergify/merge-queue/` branch, CI runs the full selection there, and the original PR merges
 when `Gate / CI`, `Gate / Quality` and `Merge integrity (changelog + generated skills)` pass.
 
-Mergify writes its queue summary into the draft's description, and other apps can edit it too.
-A `pull_request` `edited` event on such a draft takes its own concurrency group
-(`-queue-edit-<run_id>`) so it cannot cancel the draft's real run, and it skips the gate and the
-matrix. Only `Merge integrity` still runs. The skipped gate job carries a different check name,
-because Mergify reads a skipped `Gate / CI` as a failed check and dequeues the PR.
-
 After a dequeue, a push does not always requeue the PR. Comment `@mergifyio queue` on it.
+
+### PR title/body edits and retargets
+
+`ci.yml`, `quality.yml` and `api-route-typecheck.yml` listen to the `pull_request` `edited`
+event, which GitHub sends for two different things:
+
+- **A base change** (a retarget, as at every release-freeze). The event carries
+  `changes.base`. The run validates the head on its new base exactly like a `synchronize`, in
+  the shared concurrency group, so it cancels the stale run on the old base.
+- **A title or body edit** (`changes.title` or `changes.body`, no `changes.base`). Bots make
+  several per pull request: Mergify writes its queue summary into its drafts, CodeRabbit its
+  summary, the Blacksmith app its footer. Such a run takes its own concurrency group
+  (`-metadata-edit-<run_id>`), so it cannot cancel the real run on the same head, and every
+  job is skipped, `Merge integrity` included. The run concludes `skipped`.
+
+An `edited` event that names neither change runs everything.
+
+A skipped job is named by its unevaluated `name:` expression, so each job whose check a
+consumer reads by name (`Gate / CI`, `Gate / Quality`, `Merge integrity (changelog + generated
+skills)`, `API Route Typecheck`) has an expression name. The skipped job of an edit run then
+never takes the required name, and the real run's check stays the newest of that name for the
+branch rules, Mergify and omni-queue. A skipped check with the required name would read as
+passed to the branch rules and as failed to Mergify, which dequeued #18961 on one (2026-11-04).
+omni-queue does not let a run that concluded `skipped` supersede the real runs
+on that head ([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired)).
+The contract is pinned by `tests/unit/ci-mergify-candidate.test.mjs` and
+`tests/unit/merge-queue/workflows.test.mjs`.
 
 ### Retained evidence in the acceptance reducer
 
@@ -110,14 +193,14 @@ The CI source of truth is `.github/workflows/ci.yml`.
 `.github/workflows/quality.yml` complements CI on main/release PRs, pushes to `main`,
 dispatch and merge groups. PRs use path-filtered fast checks. The permanently
 disabled duplicate build was removed; the real build/package/boot checks remain in CI.
-The unit suite and vitest run only in CI (`Unit Tests (N/8)` and `Vitest`).
+The unit suite and vitest run only in CI (`Unit Tests (N/16)` and `Vitest`).
 
-| Job                                              | Scope                                                                                                            | Blocking             |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs and docs-all                                                                        | Yes                  |
-| `Fast Quality Gates`                             | Code PRs; static checks, typecheck, dashboard typecheck, impacted unit tests, forgotten sibling tests (advisory) |
-| `No new ESLint warnings`                         | Code PRs; suppressions-aware lint guard                                                                          | Yes, including forks |
-| `Merge integrity (changelog + generated skills)` | Non-draft PRs; changelog and generated skill sync                                                                | Yes, including forks |
+| Job                                              | Scope                                                                                                              | Blocking             |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| `Docs Gates (fast-path)`                         | Docs/code PRs; API docs refs and docs-all                                                                          | Yes                  |
+| `Fast Quality Gates`                             | Code PRs; the static checks no ci.yml job runs, new-code ratchets, TS7 ratchet, forgotten sibling tests (advisory) | Yes                  |
+| `Impacted unit tests (TIA shadow)`               | Code PRs; the unit tests the change impacts, as evidence for #8084 (outside `Gate / Quality`)                      | No                   |
+| `Merge integrity (changelog + generated skills)` | Non-draft PRs; changelog and generated skill sync                                                                  | Yes, including forks |
 
 #### Forgotten sibling tests report
 
@@ -138,7 +221,7 @@ assertion weakening and other masking remain owned by the independently blocking
 
 ### Job: `lint`
 
-Runs on every PR to `main`. Blocks merge on failure.
+Runs for code changes in admitted PRs to `main` or `release/**`. Blocks merge on failure.
 
 | Script (`npm run ...`)            | Validates                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Blocking                                 |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
@@ -151,7 +234,7 @@ Runs on every PR to `main`. Blocks merge on failure.
 | `check:model-lifecycle`           | The three hand-maintained routing tables stay consistent with the checked-in lifecycle snapshot (#11503): `FITNESS_TABLE` (`taskFitness.ts`) scores no retired id that `REGISTRY` can route; every `BUILT_IN_ALIASES` target is present in `REGISTRY` and absent from the retired-id snapshot; every retired id still in `REGISTRY` is forwarded or listed in `allowedRetiredInCatalog`; and no `DEFAULT_DEGRADATION_MAP` source or target appears retired in that snapshot. This does not prove that a model is currently served by a live upstream. Offline — compares against `config/quality/model-lifecycle.json`, refreshed by hand with `npm run quality:refresh-model-lifecycle` (network; not wired into CI). `allowedRetiredInCatalog` is a burn-down ratchet: add an entry only with a tracking issue.                                                                                  | Yes                                      |
 | `check:fetch-targets`             | Every `fetch("/api/...")` in client-side `src/` resolves to a real `route.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Yes                                      |
 | `check:deps`                      | All `npm install`-able deps across every `package.json` in the repo are in `dependency-allowlist.json`; new unpinned or slopsquatted packages flagged                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Yes                                      |
-| `audit:deps`                      | npm audit of all five independent lockfiles (root, Electron, OpenCode plugins v1/v2 and provider). Critical advisories block; high advisories remain visible warnings. Missing/failed audits are INCOMPLETE and block; per-scope lock hashes and reports are retained.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Yes                                      |
+| `audit:deps`                      | npm audit of all five independent lockfiles (root, Electron, OpenCode plugins v1/v2 and provider). High and critical advisories block a pull request that changes a `package.json` or `package-lock.json` of those roots, and every non-PR run (the nightly Release-Green opens base-red); other pull requests get a warning. Reviewed, expiring exceptions in `config/quality/dependency-audit-exceptions.json` (shared with `check:vuln-ratchet`) can cover listed, non-critical advisories of a dev-only package; see "Dependency advisory exceptions" below. Missing or failed audits are INCOMPLETE and block. Per-scope lock hashes and reports are retained.                                                                                                                                                                                                                                | Yes                                      |
 | `check:lockfile`                  | `package-lock.json` integrity — https registry, integrity hashes, no host overrides                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Yes                                      |
 | `check:licenses`                  | SPDX license allowlist for production dependencies                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Yes                                      |
 | `check:tracked-artifacts`         | No build artifacts / committed `node_modules` symlinks (also runs in husky pre-commit; pre-push is intentionally light — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Yes                                      |
@@ -159,14 +242,14 @@ Runs on every PR to `main`. Blocks merge on failure.
 | `check:vitest-exclusions`         | Every Vitest exclusion names a tracking issue and appears in `config/quality/vitest-exclusions.json` (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Yes                                      |
 | `check:file-size`                 | Source files (`.ts`/`.tsx` in `src/`, `open-sse/`, `electron/`, `bin/`) stay within `cap` and test files (`*.test.ts(x)`) within `testCap`; files frozen in `file-size-baseline.json` (`frozen` / `testFrozen`) must not grow past their recorded size                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Yes                                      |
 | `check:error-helper`              | Error responses in executors/handlers use `buildErrorBody()` / `sanitizeErrorMessage()` (Hard Rule #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Yes                                      |
-| `check:migration-numbering`       | Migration SQL files are sequentially numbered, no gaps or duplicates                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Yes                                      |
+| `check:migration-numbering`       | Migration file names: the old `001`–`241` series is frozen and new files are `YYYYMMDDHHMMSS_<description>.sql`. Against the PR base it rejects a removed migration, a renamed one without a compatibility entry, and an out-of-order or edited one whose final schema does not commute. Also runs in the husky pre-commit hook when the commit stages a file under `src/lib/db/migrations/` (names, duplicates and the frozen series only; the comparison with the base stays in CI — #20578)                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `check:public-creds`              | No literal OAuth `client_id`/`client_secret` or Firebase Web keys outside `publicCreds.ts` (Hard Rule #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Yes                                      |
 | `check:db-rules`                  | No raw SQL outside `src/lib/db/` modules; no barrel-imports from `localDb.ts` (Hard Rules #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Yes                                      |
 | `check:known-symbols`             | Provider executors, routing strategies, and translators registered in their dispatch tables match the files on disk — no orphaned or undeclared symbols                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Yes                                      |
 | `check:route-guard-membership`    | Every route that spawns a child process is classified by `isLocalOnlyPath()` (Hard Rules #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Yes                                      |
 | `check:test-discovery`            | Every `*.test.ts` / `*.spec.ts` file in the repo is collected by at least one test runner (ratchet: orphan list in `test-discovery-baseline.json` can only shrink)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Yes                                      |
 | `check:test-tla-order`            | No `node:test` file under `tests/unit` registers a test, hits a top-level `await`, then registers more (#18045; ratchet: `test-tla-order-allowlist.json` can only shrink)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Yes                                      |
-| `check:agent-skills-sync`         | Generated agent-skills artifacts match their source catalog (no drift)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `check:agent-skills-sync`         | Generated agent-skills artifacts match their source catalog (no drift). Release mode checks every skill; a feature PR (`pr` mode) checks only the skills whose generated text it edits — see [Generated files and derived baselines](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `check:provider-asset-provenance` | Provider logos/assets carry a recorded provenance entry                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `lint:json`                       | JSON config files parse and satisfy the repo lint rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `typecheck:core`                  | TypeScript compilation without errors (advisory warnings only)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Yes                                      |
@@ -191,12 +274,13 @@ files showed 23 of them clean in the build program; sixteen of those surfaced ab
 
 ### Job: `quality-gate`
 
-Runs after `test-coverage`. Blocks merge on failure.
+Runs after `lint` (it reads the lint job's ESLint report), in parallel with the unit shards and
+`test-coverage`: it does not wait for coverage. Blocks merge on failure.
 
 | Script                       | Validates                                                                                                                                                   | Blocking                  |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `quality:collect`            | Emits `quality-metrics.json` (ESLint warning count, coverage from merged shard report)                                                                      | Yes (upstream of ratchet) |
-| `quality:ratchet`            | Each metric in `quality-baseline.json` has not regressed (ESLint warnings ≤ baseline; coverage ≥ baseline)                                                  | Yes                       |
+| `quality:collect`            | Emits `quality-metrics.json` (ESLint warning/error counts from the lint job's report, OpenAPI and i18n UI coverage; no coverage report in this job)         | Yes (upstream of ratchet) |
+| `quality:ratchet`            | Each metric in `quality-baseline.json` except `coverage.*` has not regressed (`--allow-missing --except coverage.`; ESLint warnings ≤ baseline)             | Yes                       |
 | `check:duplication`          | Code duplication (jscpd@4) does not exceed baseline in `quality-baseline.json`                                                                              | Yes                       |
 | `check:complexity`           | File-level cyclomatic complexity does not exceed the cap (core ESLint `complexity` + `max-lines-per-function`)                                              | Yes                       |
 | `check:cognitive-complexity` | Cognitive complexity ratchet (`eslint-plugin-sonarjs`) — separate ESLint pass; CI runs both merged as the single `check:complexity-ratchets` step           | Yes                       |
@@ -204,65 +288,356 @@ Runs after `test-coverage`. Blocks merge on failure.
 | `check:compression-budget`   | Compression benchmark budget — per-engine token-savings floors must not regress                                                                             | Yes                       |
 | `check:type-coverage`        | Percent-typed ratchet (`type-coverage`) does not regress; largely subsumes `typecheck:noimplicit:core`                                                      | Yes                       |
 | `check:codeql-ratchet`       | Open CodeQL alert count does not regress (reads via `gh api`; graceful-skip without token) — refresh cadence and manual trigger: see "CodeQL ratchet" below | Yes                       |
+| `check:type-scale-ratchet`   | Kit type scale: sizes under 12 px and `font-bold` in `src/` only go down (`typeScaleSubFloorSizes`, `typeScaleFontBold`); also in the pre-commit hook       | Yes                       |
+
+#### The coverage ratchet runs in `test-coverage`
+
+The `coverage.*` metrics of `quality-baseline.json` are not judged in `quality-gate`. The
+`test-coverage` job ("Coverage") judges them itself, right after the step that builds the merged
+report (`coverage/coverage-summary.json`):
+
+```bash
+node scripts/quality/collect-metrics.mjs --only coverage.
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
+```
+
+- `--only <prefix>` keeps the metrics whose name starts with the prefix, `--except <prefix>`
+  keeps every other metric (`scripts/quality/lib/metric-filter.mjs`). With `--only coverage.`
+  the collector reads the coverage summary and nothing else: no ESLint walk and no lint
+  artifact, so `test-coverage` does not depend on `lint`.
+- The run in `test-coverage` is strict: it has no `--allow-missing`, so a `coverage.*` metric of
+  the baseline that the report does not carry fails the job. A filter that selects no baseline
+  metric (a typo in the prefix) exits 2 instead of passing with zero metrics.
+- Every metric of the baseline is judged by exactly one of the two jobs;
+  `tests/unit/build/quality-ratchet-coverage-split.test.mjs` reads the baseline and `ci.yml` and
+  fails when the two slices overlap or leave a metric out.
+
+Why the split: `quality-gate` used to wait for `test-coverage` only to read the coverage
+summary, which put the whole job at the end of the CI critical path, and its `--allow-missing`
+turned an absent coverage report into a skipped coverage ratchet. The deterministic ratchets
+now run whatever happens to the unit shards or to the coverage job. A coverage regression fails
+the `test-coverage` job (check "Coverage"), no longer "Quality Ratchet".
+
+#### Unit coverage: merged per shard
+
+Each `test-unit` shard folds its own raw V8 coverage, and `test-coverage` folds the 16
+results into the report that decides. On every event (a pull request, a push, an omni-queue
+candidate, `merge_group`, a dispatch):
+
+- each shard runs the suite with raw V8 coverage, seals it (`prepare-v8-coverage.mjs pack`),
+  folds the sealed artifact into one partial aggregate (`prepare-v8-coverage.mjs merge-shard`,
+  with the admission, the verification and the fold `prepare` uses) and uploads it as
+  `coverage-partial-<attempt>-<shard>`. The partial carries the sealed raw manifest it was folded
+  from (`pack-manifest.json`, byte for byte). A green shard uploads nothing else; a red shard
+  still uploads its raw files as `failed-unit-coverage-<attempt>-<shard>`;
+- `test-coverage` picks the producer of each shard with `select-v8-coverage.mjs <receipt> 16
+partial` (the latest attempt of the shard, successful, with its packaging, merge and upload
+  steps done: the rule the raw artifacts followed, under its own receipt policy
+  `v8-shard-partial-provenance-v1`), downloads those 16 partials by artifact id, folds them
+  (`prepare-v8-coverage.mjs combine`) and renders the c8 report with the thresholds and the
+  coverage ratchet above.
+
+It fails closed. `combine` stops the job before c8 runs when a partial is missing, is of another
+attempt, run or candidate, was altered (its packed or raw hash), is a raw artifact under a
+partial's name, is not one the receipt chose, was merged under another checkout root than the
+others, or states raw inputs, bytes or candidate sources other than the sealed manifest it
+carries. `prepare` and `merge-shard` refuse a partial under a raw artifact's name, and every
+expected shard must bring instrumented coverage. The check against the sealed manifest is
+declarative: it proves that the partial and the manifest it carries agree, not that the partial
+was folded from those raw files, so a partial forged and sealed again with a matching manifest
+passes, as a forged raw artifact passed before. `tests/unit/build/v8-shard-partials.test.mjs` and
+`tests/unit/build/v8-partial-selection.test.mjs` pin the refusals;
+`tests/unit/build/ci-coverage-per-shard.test.mjs` pins the workflow and runs its steps end to end.
+
+Measured on the real runs (46251359087 and 46277472990): a partial weighs 25–29 MB where the raw
+artifact of the shard weighed 2.6–2.8 GB. A shard runs 40–70 s longer: `merge-shard` takes
+55–90 s and the raw upload it replaces took 15–26 s. The slowest shard measured with the merge
+inside took 27.8 minutes, about 7 under the `test-unit` limit of 35 (on every event). The merge
+step has two ceilings, so a hung merge fails the step and the shard still keeps its raw files: the
+command runs under `timeout --kill-after=30s 300` inside the job's shell, and the step's 6-minute
+`timeout-minutes` stays as the runner agent's backstop. The agent's ceiling alone did not fire
+when shard 3 of candidate b156 hung (job 142010779551, cancelled at the job limit 30 minutes
+later). Its heap is 2048 MB per V8 isolate: the main thread and up to 4 verification threads stay
+inside the runner's 16 GB, where 8192 MB each allowed 40 GB. The time comes back in `test-coverage`: it no longer downloads the raw artifacts
+(126–259 s; 211 MB of partials instead of 21.8 GB), no longer frees runner disk first (52–147 s;
+a hosted runner had 87 GB free before that step ran), and no longer runs the raw fold, which made
+Merge + report + gate take 711–764 s; `combine` took 26–29 s.
+
+**One change in the numbers.** The per-shard fold agrees with the full fold of every raw input on
+the execution count at every offset of every function (87,079 functions compared on that run,
+none with a different count), and so on statements, lines and functions, which were identical.
+It does not agree on how adjacent ranges are nested: the merge library joins adjacent ranges of
+equal count at every step, so the nesting depends on the order in which samples meet, and c8
+counts one branch per range. On that run the per-shard fold counted 1,360 more covered branches
+and 1,359 more branches in total: 84.86% became 84.93% (+0.07 point). It is a one-time shift of
+the method, not noise: reordering the same inputs of the full fold moved its branch count by at
+most 5 in 10,838 on a sample of 159 raw files. The coverage ratchet does not move because of it:
+`coverage.branches` (baseline 65.08, direction up) only fails on a drop, and `--require-tighten`
+is advisory while `_policy.requireTighten` is `false` (the velocity phase). The baseline is
+re-measured by the release, never by this change.
+
+**How the switch was decided.** Until the switch the per-shard merge ran in shadow on pull
+requests, next to the full fold, and `scripts/ci/compare-v8-coverage-shadow.mjs` compared the two
+(artifact `coverage-shadow-compare`, kept 14 days). Its `acceptable` also required the branch
+totals to stay within the measured order noise (0.05% of the reference), which the nesting
+difference above exceeds by construction, so the criterion of the switch is `equivalent`: the
+same inputs, scripts, functions and source maps, the same count at every offset, and statements,
+lines and functions identical. The full fold
+(`prepare`, which `select-v8-coverage.mjs` still serves when no kind is named) and the comparison
+stay for local use: fold the same sealed raw artifacts both ways and compare.
+
+**Known limit.** A partial carries no transform evidence, so `combine` cannot project one
+shard's layout of a source onto another's: it refuses partials merged under different checkout
+roots up front (`partial-checkout-roots-differ`). Hosted runners check out under one path, so
+shards there never differ. The repository variable that sends the test shards of a pull request
+to the self-hosted slots (off since 2026-10-28) runs them under different paths: turned on, the
+Coverage job of every such pull request fails with that refusal until partials carry that
+evidence (`docs/ops/RUNNER_BOX.md`).
+
+One case is known to change execution counts: a function-level sample (no block detail) that
+carries a count. V8 reports functions without block detail only when they never ran, and none
+with a count appeared in 171 thousand real function samples; the incremental merge would keep
+the count of the first two such samples, so the result would depend on which samples meet first.
 
 ### Job: `quality-extended`
 
-Entire job is advisory (`continue-on-error: true`). The npm-based ratchets run for
-real; the external scanners install via `gh release download` and self-skip (exit 0)
-when a binary is still absent.
+Mixed job, with no job-level `continue-on-error`: a step that passes `--ratchet` fails the job
+on a measured regression vs `quality-baseline.json`. Only `check:circular-deps` and the scanner
+install step are advisory (step-level `continue-on-error: true`). The external scanners install
+via `gh release download`; `check:secrets` self-skips (exit 0) when gitleaks is absent, while
+`check:vuln-ratchet`, `check:workflows` and `check:openapi-breaking` fail closed when their
+measurement is missing.
 
 | Script                   | Validates                                                                                                                                                                                       | Blocking                                          |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | `check:circular-deps`    | No circular dependencies (dpdm)                                                                                                                                                                 | **Advisory**                                      |
-| `check:bundle-size`      | Bundle size does not exceed the cap                                                                                                                                                             | **Advisory**                                      |
-| `check:secrets`          | Secret scanning (gitleaks) — skips if binary absent                                                                                                                                             | **Advisory**                                      |
-| `check:vuln-ratchet`     | Dependency vulnerabilities (osv-scanner) do not regress — `--ratchet` fails as INCOMPLETE (exit 2) if unmeasured                                                                                | **Advisory**                                      |
+| `check:bundle-size`      | Bundle size does not exceed the cap; an unmeasurable size fails too                                                                                                                             | **Blocking with --ratchet**                       |
+| `check:secrets`          | Secret scanning (gitleaks) — skips if binary absent                                                                                                                                             | **Blocking with --ratchet**                       |
+| `check:vuln-ratchet`     | Dependency vulnerabilities (osv-scanner) do not regress — `--ratchet` fails as INCOMPLETE (exit 2) if unmeasured                                                                                | **Blocking with --ratchet**                       |
 | `check:workflows`        | Workflow lint (actionlint + zizmor); missing/broken scanners, invalid reports or missing ratchet baseline fail as INCOMPLETE. Valid findings follow the selected strict/advisory/ratchet policy | Execution required; zizmor ratchet blocking in CI |
 | `check:openapi-breaking` | Public API contract against pinned event commits (PR merge-base, push before, merge-group base; scheduled/manual checkout first parent); required measurement fails closed                      | **Blocking with --ratchet**                       |
 
 ### Job: `docs-sync-strict`
 
-Runs on every PR to `main`. Blocks merge on failure.
+Runs for docs or code changes in admitted PRs to `main` or `release/**`. Blocks merge on failure.
+The `docs-gates` job in `quality.yml` also runs `check:docs-all` for those changes.
 
 | Script                         | Validates                                                                                                                                         | Blocking                   |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | `check:docs-all`               | Meta-gate that runs the 6 sub-gates below sequentially                                                                                            | Yes                        |
-| ↳ `check:docs-sync`            | CHANGELOG / OpenAPI / llm.txt version consistency                                                                                                 | Yes                        |
-| ↳ `check:docs-counts`          | Counts in prose (provider count, migration count, etc.) are within the ratchet window of the real counts                                          | Yes                        |
+| ↳ `check:docs-sync`            | CHANGELOG and OpenAPI version consistency, strict `llm.txt` mirrors when the PR edits the root, and full mirror checks in release mode            | Yes                        |
+| ↳ `check:docs-counts`          | Counts in prose (provider count, migration count, etc.). Two modes: `pr` on feature PRs, `release` elsewhere — see "Derived values" below         | Yes                        |
 | ↳ `check:env-doc-sync`         | Every env var in `.env.example` is documented in a docs table, and vice versa                                                                     | Yes                        |
-| ↳ `check:deprecated-versions`  | No deprecated version strings in docs                                                                                                             | Yes                        |
+| ↳ `check:deprecated-versions`  | Flags versions explicitly attributed to OmniRoute (3.6.x and earlier). Ignores dates.                                                             | Only with `--strict`       |
 | ↳ `check:doc-links`            | Internal markdown links in docs resolve to real files (`[text]`/`(path)` form)                                                                    | Yes                        |
 | ↳ `check:fabricated-docs`      | Routes, env vars, CLI commands, hook names, and file paths cited in docs exist in the codebase. Hard gate via `--strict`; soft-fail without flag. | Yes (via `--strict` in CI) |
-| `check:cli-i18n`               | CLI command strings are present in all i18n locale files                                                                                          | Yes                        |
+| `check:cli-i18n`               | CLI `t()` keys exist in `bin/cli/locales/en.json` (both modes); pt-BR / zh-CN / zh-TW parity with `en.json` in release mode only                  | Yes                        |
 | `check:openapi-coverage`       | OpenAPI spec covers at least a ratcheted floor of real routes                                                                                     | Yes                        |
 | `check:openapi-security-tiers` | Security tier annotations in `openapi.yaml` are consistent with `routeGuard.ts` classifications                                                   | **Advisory**               |
 | `check:openapi-routes`         | Every path in `openapi.yaml` resolves to a real `route.ts` (anti-hallucination)                                                                   | Yes                        |
 | `check:docs-symbols`           | Every `/api/...` reference in `docs/**/*.md` resolves to a real `route.ts` (anti-hallucination)                                                   | Yes                        |
-| `i18n translation drift`       | Untranslated keys in i18n locale files — warn only                                                                                                | **Advisory**               |
+| `i18n translation drift`       | `docs/i18n/**` mirrors vs `.i18n-state.json` — advisory on PRs (mirrors are refreshed by the translation wave), strict on push and nightly        | **Advisory** on PRs        |
+
+#### Translation mirrors are derived files (PR mode vs release mode)
+
+The translation wave (`docs/i18n-*` / `chore/i18n-*`, including the scheduled
+`i18n-mirror-refresh.yml`) and the release refresh rewrite translated mirrors and `.i18n-state.json`.
+Feature PRs that change the root `llm.txt` also commit its mechanical copies. The mirror gates
+resolve their mode through `scripts/check/lib/gateMode.mjs` in this order, `--mode=pr|release`,
+`OMNIROUTE_GATE_MODE`, then the Actions event. Local runs default to `release`.
+
+- `check:docs-sync` runs every check in release mode. PR mode checks package.json/OpenAPI
+  versions, root CHANGELOG headings and superseded docs. A head branch declared as a translation
+  writer in `config/quality/derived-paths/*.json` runs both mirror checks strictly. A PR that edits
+  `llm.txt` or its copies runs the strict `llm.txt` check, and a PR that edits translated CHANGELOG
+  mirrors runs the strict CHANGELOG check. Both docs jobs use the first parent of the Actions PR
+  merge commit as the diff base. When a PR changes the root `llm.txt`, run
+  `node scripts/i18n/sync-llm-mirrors.mjs` and commit its output with the root change. For other
+  PRs the consistency check tolerates inherited `llm.txt` drift when every mirror exists,
+  keeps its `---` separator and carries either the root body or the body most mirrors share.
+- `check:pr-derived-paths` permits these mechanical copies alongside a root `llm.txt` change when
+  the committed copies match the copier output from the base versions, including their locale
+  headers. Other translations follow the existing derived-family rules.
+- The pre-commit hook runs `check-docs-sync.mjs --mode=pr` because a plain local run defaults to
+  release mode, where a stale mirror inherited from the base would block every subsequent commit
+  until the translation wave runs. The same rule applies to any mode-aware gate run by a Husky
+  hook, with the hook passing `--mode=pr` and release-mode runs providing the strict verdict.
+- Mirror-content unit tests (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
+  `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`,
+  `docs/*-locales`) — release mode asserts every locale. PR mode asserts only the mirrors that are
+  current with the English source according to `.i18n-state.json` (whole-file hash, or the recorded
+  section hash of the section the test pins) and skips the stale ones with a reason. The
+  `target_hash` provenance checks run for every locale in both modes. Freshness is per `## `
+  section, the unit `run-translation.mjs` hashes; a long section (the gate inventory of this file
+  is about half of it) means any edit in it leaves those mirrors stale, and their PR-mode
+  assertions skip until the next wave. An anchor the English source no longer contains falls back
+  to the whole-file comparison.
+- `i18n translation drift` — advisory on PRs, strict on push, nightly and the release cut, so a
+  stale mirror cannot ship in a release.
+
+`scripts/i18n/sync-llm-mirrors.mjs` (also exported as `syncLlmMirrors()`, with `--dry-run`)
+rewrites the `llm.txt` mirrors in the PR that changes their source. The release refresh, the
+translation wave and the scheduled `i18n-mirror-refresh.yml` also run it. The scheduled refresh
+detects inherited drift with a dry run and syncs copies before `check:docs-all`.
 
 The twelve README SVGs under `docs/diagrams/` are generated (`scripts/docs/gen-readme-<name>.mjs`;
 `npm run docs:readme-diagrams` regenerates all of them). Each has a byte-compare unit test
 (`tests/unit/docs/readme-*-svg.test.ts`, job `test-unit`) that fails when the committed file is
-stale, and `check:docs-counts` reads canonical numbers from their `<text>` nodes — which is why the
+stale in release mode; in a PR, `check:generated-artifacts` judges an SVG the PR edits and the base's
+drift is left to the release refresh (see [Generated files and derived baselines](#generated-files-and-derived-baselines-written-at-release)) — and `check:docs-counts` reads canonical numbers from their `<text>` nodes — which is why the
 outlining step keeps every outlined string in the file as invisible `<text>`. The SVG canonical-numbers check reads the files listed in
 `SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`,
 `free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`,
 `tier-cascade.svg`, plus `public/images/tier-flow-dark.svg` and `tier-flow-light.svg`; the
 free-forever, catalog-entry, recurring-pool and scoring-factors claims also read
-`promise-pillars.svg`, `free-tier-budget.svg` and `strategies-grid.svg`. `free-tier-budget.svg`
-draws its figures from the live catalog loader, so a change to `FREE_MODEL_BUDGETS` or to a
-provider display name reds CI until that file is regenerated.
+`promise-pillars.svg`, `free-tier-budget.svg` and `strategies-grid.svg`. The counts these
+generators draw (provider total, MCP tools, routing strategies, free-forever providers, …) come
+from the facts snapshot `docs/reference/derived-facts.json` through `scripts/docs/readmeFacts.mjs`,
+not from literals, so regenerating a diagram on any branch reproduces the committed file.
+`free-tier-budget.svg` draws its rows from the same snapshot (`code.freeTierBudget`, the catalog
+summary the facts probe records), so a change to `FREE_MODEL_BUDGETS` reaches the card at the
+next refresh instead of turning CI red.
+
+### Derived values: the `pr` and `release` gate modes
+
+A feature PR never writes a value that depends on the state of its base: provider, migration,
+MCP-tool and strategy counts, the README SVG numbers, the facts snapshot. One step recomputes all
+of them, `npm run release:refresh-derived`, run by the release and by the nightly
+derived-refresh PR. So **between releases the base is behind the live code by design**, and a
+gate or test that compared the tree with the live code would be red on every PR after a sibling
+added a provider. The gates that judge derived values therefore run in one of two modes,
+resolved by `scripts/check/lib/gateMode.mjs` (first match wins):
+
+1. `--mode=pr|release` on the command line;
+2. the `OMNIROUTE_GATE_MODE` environment variable (`pr` or `release`);
+3. automatic, from the GitHub Actions event: a `pull_request` whose head is not `release/v*`,
+   a `merge_group`, or a push to `omni-queue/**` → `pr`; everything else (push, schedule,
+   dispatch, the release PR `release/v* → main`, any local run) → `release`.
+
+What `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) fails in each mode:
+
+| Mode      | Fails                                                                                                                                                                                                                                                                                                                                                                                                 | Needs the live facts |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `release` | Every check, strict equality against the facts collected from the tree (the behaviour the gate always had): a stale count, version, coverage floor or SVG number is a STRICT drift                                                                                                                                                                                                                    | Yes                  |
+| `pr`      | Only what the change did, diffed against the PR base with the same claim extractors: (1) a managed value that did not exist in the base for that check and file ("PR edited a managed number — restore the line to the base text"); (2) a required claim the base carried and the head lost. Content invariants that need no facts run as in release mode; release-only checks are listed and skipped | No                   |
+
+The agent-instruction files carry **no** derived count at all: `AGENTS.md`, `llm.txt` (and its
+`docs/i18n/*/llm.txt` copies), the bs `AGENTS.md` fork, `open-sse/services/AGENTS.md`,
+`src/shared/constants/agentSkills.ts`, `skills/README.md` and every `skills/*/SKILL.md` point to the
+source (for example `ROUTING_STRATEGY_VALUES` in `src/shared/constants/routingStrategies.ts`) and to
+`npm run facts` instead. The invariant "No derived counts (agent-instruction file …)" fails a count
+there (providers, migrations, MCP tools and scopes, routing strategies, scoring factors, mode packs)
+in both modes, so the release refresh never has to rewrite an instruction file.
+
+In `pr` mode the writer branches may edit managed values: `chore/derived-*` (the nightly refresh
+PR), `release/v*`, and the translation waves `docs/i18n-*` and `chore/i18n-*`
+(`scripts/check/lib/derivedClaimsDiff.mjs`). Queue batches (`merge_group`, Mergify drafts,
+`omni-queue/**`) are not judged again: they sum PRs the gate already judged one by one.
+
+Exit codes: `0` clean · `1` STRICT drift (or soft drift with `--strict`) or a managed-value
+violation · `2` infrastructure — the code facts could not be collected (the tsx probe failed or
+timed out; the timeout is `OMNIROUTE_FACTS_TIMEOUT_MS`, default 600000 ms) or, in CI, the PR diff
+base could not be resolved. An exit 2 is never a documentation divergence: re-run the job or fix
+the environment.
+
+Where each mode runs:
+
+| Where                                                                                               | Mode                                                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Feature PR — `ci.yml` job `docs-sync-strict`, `quality.yml` step "Docs accuracy"                    | `pr` (automatic); the job passes the base as `BASE_SHA` and checks out with `fetch-depth: 2`                                                                                                   |
+| `merge_group`, `omni-queue/**` candidates, the merge train's full gate list                         | `pr`                                                                                                                                                                                           |
+| Release PR (`release/v* → main`), pushes, scheduled and manual runs                                 | `release`                                                                                                                                                                                      |
+| Release-Green (`scripts/quality/validate-release-green.mjs`)                                        | HARD items run with `OMNIROUTE_GATE_MODE=pr` ("did the base break?"); the DRIFT item `derived-refresh` runs `npm run release:refresh-derived -- --check` (strict view, never opens a base-red) |
+| Release (`/generate-release` phases 0a and 1; the skill wiring is a separate owner-approved change) | `npm run release:refresh-derived` writes the derived files; the release PR's own checks then run in `release` mode                                                                             |
+| `nightly-derived-refresh.yml` (daily, highest `release/vX.Y.Z`, skipped under release-freeze)       | `npm run release:refresh-derived -- --profile=nightly`; on a diff it keeps ONE PR open from `chore/derived-refresh`; never merges                                                              |
+
+The commands behind it:
+
+- `npm run facts` prints every derived number as JSON (`scripts/release/facts.mjs`).
+  `--key=code.mcpTools` prints one value, `--snapshot` reads the committed snapshot instead of
+  the live tree. Exit 2 when the facts cannot be collected.
+- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) recomputes the derived
+  files in one pass, in this order (step ids for `--only=`): `provider-reference`
+  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (the snapshot), `docker-pulls`, `numbers`
+  (the counts gate's rewrite plan applied to the docs, then carried to their `docs/i18n/` mirrors),
+  `readme-diagrams`, `skills` (generated `SKILL.md`), `e2e-timings` (skipped until the tree
+  ships `syncE2eTimings`), `ui-keys` (prunes keys `en.json` dropped and, with
+  `--rewritten-since=<ref>` — default `origin/main` — re-queues English values rewritten since
+  the last release; the values are translated in the same run by the backend configured in the
+  environment or in `.env` (`OMNIROUTE_TRANSLATION_*`, only those keys are read) or by the
+  Google engine. Without a backend it never writes `__MISSING__` markers: the release profile
+  fails, the nightly skips the keys, and `--allow-untranslated` writes them on purpose), `llm-mirrors` and `verify-generated` (after a write, `check:generated-artifacts`
+  and `check:agent-skills-sync` in release mode must pass; skipped in `--check` and when `--only`
+  leaves it out; a failure is exit 2). The
+  `changelog` step is opt-in (`--with-changelog`, release profile only). `--profile=nightly`
+  never touches a version claim. With `-- --check` it writes nothing and exits 1 when any file
+  would change or a managed value needs a manual edit (listing both); exit 2 on an
+  infrastructure failure. `--json` prints the result as JSON. The `docker-pulls` step sums the
+  pull counts of `diegosouzapw/omniroute` and `cheaperinference/omniroute` on Docker Hub and writes
+  the formatted badge to `docs/badges/docker-pulls.json`. The step is skipped in `--check`, and
+  the refresh continues with any existing badge file intact if a Docker Hub request fails.
+- `docs/reference/derived-facts.json` is the snapshot of the facts the last refresh used. Only
+  the refresh writes it. The README SVG generators read it, and PR-time unit tests compare the
+  committed docs and generated files with it — never with the live code. The suite's single
+  live comparison is "the release refresh closes the cycle" in
+  `tests/unit/check-docs-counts-sync.test.ts`: with the live facts, the refresh's rewrite plan
+  applied in memory leaves no STRICT drift it does not report, and re-planning changes nothing.
+
+To reproduce locally (a local run defaults to `release`):
+
+```bash
+npm run check:docs-counts                                       # release: strict, live facts
+node scripts/check/check-docs-counts-sync.mjs --mode=pr          # what a feature PR is judged on
+OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
+npm run release:refresh-derived -- --check                       # what the release would rewrite
+```
+
+Without a resolvable base (no `BASE_SHA`/`BASE_REF`, no local `origin/release/v<version>`) a local
+`pr` run prints a warning and skips the diff instead of failing.
 
 ### Job: `i18n-ui-coverage`
 
-| Script                            | Validates                                                                                                                                                                             | Blocking     |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `check-ui-keys-coverage` (inline) | UI i18n key coverage is ≥ 65%                                                                                                                                                         | Yes          |
-| `check-ui-value-drift` (inline)   | A rewritten English **value** leaves no stale translation behind                                                                                                                      | Yes          |
-| `check-new-key-coverage` (inline) | A **new** English key is translated in every locale — a `__MISSING__:` marker is rejected                                                                                             | Yes          |
-| `check-translation-ratio`         | Real-translation ratio per locale (identical-to-English / placeholder / missing leaves outside the allowlist) must not exceed `config/quality/i18n-translation-baseline.json` + slack | **Advisory** |
+| Script                            | Validates                                                                                                                                                                                | Blocking                |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `check-ui-keys-coverage` (inline) | UI i18n key coverage is ≥ 65%                                                                                                                                                            | Yes (both modes)        |
+| `check:ui-icu`                    | Every message of every UI catalog compiles with `IntlMessageFormat`                                                                                                                      | Yes (both modes)        |
+| `check-ui-value-drift` (inline)   | A rewritten English **value** leaves no stale translation behind                                                                                                                         | Yes (release mode only) |
+| `check-new-key-coverage` (inline) | A **new** English key is translated in every locale — a `__MISSING__:` marker is rejected                                                                                                | Yes (release mode only) |
+| `check-key-completeness` (inline) | Every UI catalog (and, with `--catalog=cli`, every CLI catalog) carries exactly the key set of its `en.json`; in `pr` mode, each catalog the PR changed against itself at the merge base | Yes (both modes)        |
+| `check-translation-ratio`         | Real-translation ratio per locale (identical-to-English / placeholder / missing leaves outside the allowlist) must not exceed `config/quality/i18n-translation-baseline.json` + slack    | Yes (release mode only) |
 
 Needs `fetch-depth: 0` — the value-drift gate diffs `en.json` against the merge base.
+
+**Two modes (since 2026-11-13).** A feature PR adds or rewrites keys in `en.json` (and
+`bin/cli/locales/en.json`) and touches no other locale; `check:pr-derived-paths` (job
+`pr-test-policy`, family `config/quality/derived-paths/translation.json`) fails a feature PR that
+does. The other locales are completed once per release by `release:refresh-derived`, which calls
+`syncUiKeys()` in `scripts/i18n/sync-ui-keys.mjs` (add missing keys, prune dropped ones, mark
+translations of rewritten English with `rewrittenSinceRef`, translate), or by a translation wave.
+The gates read the mode from `scripts/check/lib/gateMode.mjs`: in `pr` mode (feature PRs,
+`merge_group`, `omni-queue/**`) the release-mode gates above print `SKIP reason=pr-mode` and exit
+0; in `release` mode (the release PR, pushes to `main`, `workflow_dispatch`, local runs) they are
+strict as before, and on the release PR the diff-aware ones get `BASE_REF=origin/main`, so they
+judge every key the cycle added or rewrote. Preview the feature-PR verdict locally with
+`--mode=pr`.
+
+A PR that still changes locale catalogs in `pr` mode (a translation wave, the release refresh, a
+translation-only fix) is not skipped: `check-key-completeness` judges each catalog it changed
+against the same catalog at the merge base (`scripts/i18n/lib/touched-catalogs.mjs`) and fails on
+a key the catalog lost, a key `en.json` lacks, a real translation turned into a `__MISSING__:`
+marker or into the English text, or a value that no longer interpolates the placeholders/tags of
+an English string the PR did not touch. A catalog new in the PR must carry the whole `en.json` key
+set. That covers, for the catalogs a PR touches, what the ratio and CLI-parity gates would see.
+
+The locale-parity unit tests (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`,
+`i18n-placeholder-parity`) follow the same modes through `tests/_helpers/localeParityMode.ts`: in
+`pr` mode they skip key-parity assertions and leave to the release refresh the placeholder parity
+of keys whose English changed since the merge base (every key when the unit-test job's shallow
+checkout cannot read it). That helper is the **only** sanctioned mode-conditional skip:
+`check:test-masking` counts `.skip(` and `{ skip: true }` but not the computed
+`{ skip: "<reason>" }` it returns, so `tests/unit/locale-parity-mode.test.ts` pins the list of
+tests allowed to use it — adding one is a reviewed edit to that list.
 
 #### `check-ui-value-drift` — stale-translation gate
 
@@ -278,8 +653,8 @@ unnoticed until #8463 because:
 - `sync-ui-keys` only backfills keys that are **absent**, never ones that are **stale**;
 - `check-ui-keys-coverage` counts key _presence_, so a stale translation scores as covered;
 - `check-translation-drift` tracks the `docs/i18n/<locale>/**.md` documentation mirrors —
-  it never reads `src/i18n/messages/*.json`. Blocking in job `docs-sync-strict` since the
-  2026-09 re-sync: edit a core doc → `npm run i18n:run -- --files=<doc>` (section-level, cheap).
+  it never reads `src/i18n/messages/*.json`. It runs in job `docs-sync-strict`: advisory on PRs,
+  strict on push and nightly; the translation wave refreshes the mirrors, not the feature PR.
 
 **Diff-aware, not baseline-backed.** It compares `en.json` at the merge base against the
 working tree; for every key whose English value changed, any locale still holding an
@@ -304,7 +679,9 @@ BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
 Exits 0 with `SKIP reason=base-unresolved` when the base catalog cannot be read (shallow
-clone without the base ref), mirroring `check-openapi-breaking`.
+clone without the base ref), mirroring `check-openapi-breaking`. Release mode only: a feature PR
+rewrites the English and stops there; the release refresh marks the translations it left behind
+(`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, same `findStaleTranslations`).
 
 ### Job: `i18n`
 
@@ -332,6 +709,44 @@ Runs after `build`. Blocks merge on failure.
 | ---------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `test:vitest`    | MCP server (110 tools), autoCombo, cache — vitest runner | Yes                                                                                                           |
 | `test:vitest:ui` | UI component tests — vitest runner                       | **Blocking** — pre-existing failures are explicitly excluded in `vitest.config.ts`; new failures fail the job |
+
+### Job: `test-doc-pinned`
+
+Runs on a pull request without code that changes documents or message catalogs
+(`code != 'true'` and `docs == 'true'` or `i18n == 'true'`). Blocks merge on failure
+(admission condition `pr-without-code`, which mirrors the job's `if`).
+
+Such a PR skips the unit, Vitest and integration jobs, but some tests read a document or a
+catalog as a file (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
+`src/i18n/messages/en.json`). Until 2026-11-28 they ran only in the omni-queue batch, where a
+docs PR that broke one turned the whole batch red.
+
+| Script                                        | Does                                                                                                                                          |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | Lists the tracked test files that name a changed document or catalog, or a directory that contains it                                         |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | Runs that list with the commands of `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` and `test:vitest:ui`, read from `package.json` |
+
+The changed files are read from the pull request's merge commit, first parent against the
+merge (`git diff --name-only --no-renames HEAD^1 HEAD`): what the PR changes on top of the base
+tip, with both paths of a rename. The job names no event SHA and fetches nothing, and it fails
+if the checkout is not a two-parent merge.
+
+A test names a file by a path literal, by an import (relative, or through the `@/` and
+`@omniroute/open-sse/` aliases), or by a template with interpolation, whose static directory
+counts (`docs/i18n/${locale}/...` names `docs/i18n`). One level of helpers is followed: a
+non-test module under `tests/` or `scripts/` that names the changed file pins every test that
+imports it or names its path. The selection errs on the side of running a test. A file no
+suite of this job collects (an e2e spec, a test of a sub-package) is listed in the job summary
+and not run.
+
+An empty selection ends the job before any install. With code in the diff the job skips: the
+unit, Vitest and integration jobs run every test.
+
+What the selection still cannot see, and so still runs only in the batch:
+
+- a document reached through two or more helper modules (a helper of a helper);
+- a document read by a script the test spawns without naming the script's path as a literal,
+  or by a module under `src/` or `open-sse/` that the test imports.
 
 ### Nightly workflows (scheduled, advisory)
 
@@ -415,6 +830,16 @@ measured from a `git archive` export, and the PR fails only when its `open-sse �
 count exceeds the larger of `metrics.boundaryOpenSseToSrc` and the count on the base. Base drift
 above the ceiling is reported (`base drift herdado`) but never reds an innocent PR; push → main
 keeps the absolute ceiling, and an unresolvable base SHA falls back to it with a warning.
+On a relative failure, the gate lists up to ten import edges that are absent from the base as
+`[boundary] new edge: <from> → <to>` before the verdict and reports how many it omitted. In
+GitHub Actions, each listed edge also produces an error annotation, linked to the importing
+file when its path fits within the 200-character display limit and contains no legacy `##[` workflow-command marker.
+
+An omni-queue candidate (a push to `omni-queue/**`, see [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md))
+gets the same treatment as a pull request: both workflows pass the candidate base
+(`needs.changes.outputs.candidateBase`) as `--base-ref`, and `check:ts7-diagnostics-ratchet` runs
+against it too. For the two new-code gates the comparison base is that SHA itself, not the first
+parent of the top merge commit, so every pull request of the batch is judged.
 
 `workflow_dispatch` runs, the release-green sweep and the nightly headroom job have no PR base
 and keep the absolute (global) comparison. Coverage, duplication and type-coverage stay global
@@ -435,7 +860,9 @@ for now (their tools do not produce a per-file diff cheaply) — candidates for 
 
 The ratchet engine (`scripts/quality/check-quality-ratchet.mjs`) reads `quality-baseline.json`
 and compares it against the freshly collected `quality-metrics.json`. Any metric that regresses
-beyond its epsilon fails the build.
+beyond its epsilon fails the build. In `ci.yml` the engine runs twice, on disjoint slices of the
+baseline: `--only coverage.` in `test-coverage` and `--except coverage.` in `quality-gate` (see
+[The coverage ratchet runs in `test-coverage`](#the-coverage-ratchet-runs-in-test-coverage)).
 
 Current tracked metrics:
 
@@ -455,18 +882,45 @@ git add quality-baseline.json
 ```
 
 The `--update` flag writes the current measured values into `quality-baseline.json`.
-Commit this file alongside the change that improved the metric. A PR that improves a
-metric without updating the baseline will be caught by `--require-tighten` (Fase 6A.5,
-pending implementation).
+Banking an improvement is release/nightly work, not a feature PR's: `--require-tighten`
+(Fase 6A.5) fails an un-banked improvement only in release mode (push, schedule, the release PR,
+local runs). In a feature PR (`pr` gate mode) it prints the improvement as information and
+passes; a regression fails in both modes. During the velocity phase it is advisory everywhere
+(`_policy.requireTighten: false`). See
+[Generated files and derived baselines](#generated-files-and-derived-baselines-written-at-release).
 
 ### CodeQL ratchet: refresh cadence and manual trigger
 
-`check:codeql-ratchet` reads **repo state, refreshed on a schedule — not per PR.**
-`gh api repos/diegosouzapw/OmniRoute/code-scanning/default-setup` reports
+**Scope.** On a pull request (`CODEQL_RATCHET_SCOPE: auto` in `ci.yml` → `quality-gate` and
+`quality.yml` → `lint-guard`) the gate judges what the PR introduces: the open CodeQL alerts of the
+PR's own analysis (`refs/pull/N/head`, at the head commit) whose alert number is not open on the
+base branch. It fails only when the PR introduces at least one alert and the base count plus the
+introduced ones passes `metrics.codeqlAlerts.value`. It waits up to
+`CODEQL_RATCHET_WAIT_SECONDS` (900 in both workflows; `--wait` wins over it), polling every 60 s,
+for the head's analysis. A 5xx is retried once. With no analysis, or another API error, it falls
+back to the release scope below and says so in the log. When the base is already over the
+ceiling, the PR scope prints a `::warning` annotation ("release over the CodeQL ceiling: N > M")
+on the PR check without failing the PR. Reproduce a PR verdict locally with
+`node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`.
+
+**Where the release scope blocks.** The release scope counts the open alerts of the default branch
+against the ceiling. It blocks on pushes to `main` only: `ci.yml` and `quality.yml` run on push
+only for `main` and `omni-queue/**`, the step is `continue-on-error` on an omni-queue candidate,
+and Release-Green records it as a DRIFT item, which never opens a base-red. So before `main`, a
+release over the ceiling blocks nothing: two PRs that each add one alert to a base at 5 both pass,
+and the release reaches 7 with no red check, only the `::warning` on later PRs. The opt-in
+`validate-release-green.mjs --codeql-hard` (off by default; the owner's call) makes a measured count
+over the ceiling HARD, so it opens the base-red issue that holds merges. A skipped measurement stays
+DRIFT. Turning it on in `nightly-release-green.yml` also needs `security-events: read` and
+`GH_TOKEN` on the validation step. Without them the ratchet skips and the item reports "not
+measured".
+
+The release scope reads **repo state, refreshed on a schedule — not per PR.**
+`gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` reports
 `state: configured`, `schedule: weekly`: GitHub's default-setup scan, not a per-push
-analysis. Consequence: after a PR that FIXES alerts merges, the ratchet keeps reading
-the old, higher count until the next scheduled scan runs — so it reports a regression
-on every open PR, including the fixing PR's own follow-ups, until the scan catches up.
+analysis. Consequence: after a PR that FIXES alerts merges, the release scope keeps reading
+the old, higher count until the next scheduled scan runs. Open PRs are judged in the PR
+scope, so the stale release count no longer reds them.
 
 **Manual refresh**: `gh workflow run codeql.yml --ref release/vX.Y.Z` re-runs the
 analysis and republishes alerts within minutes. Read `.github/workflows/codeql.yml`
@@ -498,7 +952,7 @@ into invisible flakes:
 
 | Runner           | Policy                                                                                                     | Why                                                                                                                    |
 | ---------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e) | `retries: 1` in CI only, with `trace: on-first-retry`                                                      | Browser/network timing is genuinely nondeterministic; one retry with a trace turns a flake into a diagnosable artifact |
+| Playwright (e2e) | `retries: 2` in CI only, with `trace: on-first-retry`                                                      | Browser/network timing is genuinely nondeterministic; any retry with a trace turns a flake into a diagnosable artifact |
 | Vitest           | NO global retry. A proven-flaky test gets an explicit per-test retry (visible in the diff, reviewed in PR) | Keeps the quarantine list in the repo, never opaque                                                                    |
 | node:test (unit) | NO retry, ever                                                                                             | A flaky unit test is a bug in the test — fix it, don't re-roll it                                                      |
 
@@ -515,6 +969,66 @@ release branch**: prefer extraction/refactor; rebaseline only with the documente
 justification entry. Never push combination drift onto a contributor PR, and never
 rebaseline per-PR (that hides real regressions). Discriminate first: reproduce the
 red against the pure tip in a probe worktree before assuming your PR caused it.
+
+## Generated files and derived baselines (written at release)
+
+Plan 2026-11-13 ("derived numbers and texts resolved only at release"): a feature PR changes the
+**source** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, the skill catalog, the
+free-tier catalog, a new e2e spec. It does not regenerate the files computed from that source, and
+it does not bank a measured improvement into a baseline. Those files are rewritten once, by the
+release refresh (`release:refresh-derived`) or by a nightly refresh PR. Before this, every sibling
+PR carried its own regenerated copy and conflicted with the next merge (2026-11-13: 30 of 321 open
+PRs rewrote `PROVIDER_REFERENCE.md`, 26–28 rewrote the README diagrams).
+
+**The guard.** `check:pr-derived-paths` (job `pr-test-policy`) fails a feature PR that touches a
+file of a family in `config/quality/derived-paths/`:
+
+| Family      | Files                                                                                                                                                                                                                                                       | Rewritten by                                                                                                                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generated` | `docs/reference/derived-facts.json`; `docs/reference/reach-facts.json`; `docs/badges/docker-pulls.json`; `docs/reference/PROVIDER_REFERENCE.md`; the twelve generated README SVGs; `skills/*/references/**`; the `SKILL.md` files that have no custom block | `release:refresh-derived` (facts, docker-pulls), `node scripts/release/reach-facts.mjs` (nightly), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
+| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                                                                           | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                                                                                     |
+
+Writers (`release/v*`, `chore/derived-*`, and `chore/bank-ratchet-*` for baselines) are exempt; so is
+a PR that changes only one family plus its companions (for `generated`: the generator scripts, their
+tests, the agent-skill inputs — `src/shared/constants/agentSkills.ts`, the hand-written `skills/**`
+docs, `docs/openapi.yaml` — and `changelog.d/**`), e.g. a hero layout change with its regenerated SVG,
+or a skills fix whose test reads the regenerated `SKILL.md` files. A `SKILL.md` with a
+hand-written `<!-- skill:custom-start -->` block is not in the family: its custom block stays
+editable next to a feature.
+
+Orphan cleanup is not judged by the families either: a PR may delete `docs/i18n/<locale>/<doc>`
+when the merge base had that mirror and `<doc>` no longer exists in the PR's head, and may edit
+`.i18n-state.json` only to drop such documents from `sources`. The guard lists those files under
+`orphan-cleanup`. Deleting the mirror of a document that still exists stays a violation: no other
+pipeline tracks that state, and the `llm.txt` and `CHANGELOG.md` mirrors have their own writers.
+
+**The checks, per gate mode** (`scripts/check/lib/gateMode.mjs`; helper
+`scripts/check/lib/derivedArtifactScope.mjs`):
+
+| Check                                                                       | `release` (push, schedule, release PR, local)                  | `pr` (feature PR, queue batch)                                                                                                                                                                                  |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check:agent-skills-sync`                                                   | every skill must equal the generator output                    | only the skills whose generated text (outside the custom block) or `references/` the PR edits; otherwise `SKIP reason=pr-mode`                                                                                  |
+| `check:generated-artifacts` (README SVGs + e2e timings; needs full history) | every SVG equals its generator; every spec has a timings entry | only the artifacts the PR edits; the rest `SKIP reason=pr-mode`; no diff base → every artifact judged (fail-closed)                                                                                             |
+| README SVG byte-compare tests (`tests/unit/docs/readme-*-svg.test.ts`)      | every SVG                                                      | only an SVG the PR edits, when the base resolves; `test-unit`'s shallow PR checkout has no base, so there the test skips with `SKIP reason=base-unresolved` and `check:generated-artifacts` owns the comparison |
+| e2e timings completeness (`tests/unit/balance-e2e-shards.test.ts`)          | every spec has an entry                                        | same rule as the SVG tests (a new spec runs with the median weight)                                                                                                                                             |
+| `check-quality-ratchet.mjs --require-tighten`                               | un-banked improvement fails (unless `_policy`)                 | improvement reported, never a failure; a regression still fails                                                                                                                                                 |
+
+Release mode keeps the verdicts, exit codes and messages these checks had before the split; at most
+one line is added, naming the resolved mode (`[agent-skills-sync] mode=release (auto: local run)`).
+The tests skip through node:test's `{ skip: releaseOnlyUnlessTouched(...) }` option, which
+`check:test-masking` lists in a report-only block (it is neither `.skip(` nor `{ skip: true }`, so it
+does not count as a hard skip). `check:generated-artifacts` runs where the base is resolvable: job
+`lint` (`fetch-depth: 0`), right after `check:agent-skills-sync`. Locally,
+`npm run check:generated-artifacts -- --mode=pr` shows what that step judges on a PR. The provider-total
+cross-check of `check:docs-counts` ("Provider reference total (doc vs live modules)") is part of the
+counts gate and follows that gate's own modes.
+
+Not in a family, on purpose: policy files decided by people (`gate-manifest.json`, the allowlists,
+`admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) and ceilings a
+feature PR may have to edit together with code (`quality-baseline.json` metric entries, the
+typecheck/file-size/complexity baselines, `eslint-suppressions.json` — pruned by the pre-commit
+ESLint run when a PR fixes a frozen violation). `src/i18n/routeNamespaces.generated.json` is also
+generated but stays in feature PRs: the app imports it at run time, so it cannot wait for a refresh.
 
 ## Banking Ratchet Shrinks — the downward direction (#8584)
 
@@ -647,7 +1161,23 @@ Each candidate was validated against the live gate state on 2026-06-17 (trust-bu
 several "obvious" merges turned out to hide debt and are **not** clean drop-ins.
 
 - **`check:docs-sync` runs twice** — standalone in the `lint` job and again inside `check:docs-all` (`docs-sync-strict`) and the husky pre-commit hook. ✅ **DONE** — standalone `lint` invocation removed.
-- **CVE scanning** — ❌ **NOT a clean merge.** `audit:deps` blocks critical advisories and incomplete audits across all five lockfiles, while reporting high advisories as warnings under the current policy; `check:vuln-ratchet` (osv) only fails on a _regression_ vs the checked-in baseline and rejects missing measurements when required. Different semantics — dropping `audit:deps` would lose the absolute critical gate and the independent package audit receipts. Keep both.
+- **CVE scanning** — ❌ **NOT a clean merge.** `audit:deps` blocks high and critical advisories (on non-PR runs and on pull requests that change a dependency manifest) and incomplete audits across all five lockfiles. `check:vuln-ratchet` (osv) fails on a _regression_ vs the checked-in baseline and rejects missing measurements when required. Keep both to retain the fixed npm severity threshold, independent package audit receipts, and the OSV baseline check.
+
+### Dependency advisory exceptions
+
+`config/quality/dependency-audit-exceptions.json` holds the advisories that `audit:deps` and
+`check:vuln-ratchet` set aside while a fix cannot land (`scripts/lib/dependency-audit-exceptions.mjs`).
+An entry names one package below one version, the GHSA ids it covers, the dev parents allowed
+to require it, an `expiresAt`, a tracking issue and the reason. An entry applies only while:
+
+- every copy of the package below the fix in that lockfile is `dev: true` and required only by
+  the listed dev parents (a production path makes the gate fail);
+- the advisory is listed and not critical (a new or critical advisory still blocks);
+- it has not expired, and the latest releases in `retireWhenLatest` do not yet depend on the
+  fixed major.
+
+Adding or extending an entry is the owner's decision. Current entry: `tar` below 8.0.0 (#21921).
+
 - **Cycle detection** — ✅ **DONE** (#15159 G-01/G-02). The old text here called `check:cycles` "the green, curated" gate and justified keeping it blocking because `check:circular-deps` (dpdm) reported 91 cycles. That green was a **false green**: `check:cycles` scanned 5 subdirectories (450 files), matched only static `import|export … from`, and dropped every `@/` and `@omniroute/open-sse/` specifier, so it could not see the dynamic-import + alias cycles that dominated the repo. Fixed: the gate now walks `src` + `open-sse` (5023 files), collects specifiers from the TypeScript AST (so `import("…")` counts and type-position `typeof import("…")` does not), and resolves tsconfig `paths`. It finds **14** cycles, not 0. Because 14 pre-existing cycles cannot be fixed in a gate PR, `check:cycles` is now a **ratchet** (`--ratchet`, ceiling `metrics.cycles.value = 14` in `quality-baseline.json`, `direction: down`) — it blocks any _regression_ and the count can only fall. CI runs `npm run check:cycles:ratchet`. Burn-down rides with **A-01**. `check:circular-deps` (dpdm) stays advisory as the broader second opinion.
 - **Complexity** — ✅ **DONE** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): one ESLint walk, counts by ruleId so cyclomatic+max-lines and cognitive baselines stay independent; individual `check:complexity` / `check:cognitive-complexity` remain for local `--update`.
 - **`/api` anti-hallucination** — ✅ **DONE** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): one FS inventory of `src/app/api`, openapi-routes + docs-symbols still report independently; individuals remain for local runs.
@@ -682,9 +1212,13 @@ its branch is cut and translates for days while the base keeps adding keys; the 
 key itself, so both siblings stayed silent when batch 1 (#13044) landed 43 keys short in nine
 locales and batch 2 (#13660) 10 keys short in eight (2026-09-15). Fix a red with
 `node scripts/i18n/sync-ui-keys.mjs --locale=<codes> --translate-markers`; an `extra` leaf
-means the source dropped it — delete it from the locale. `--warn` reports without failing.
+means the source dropped it — `sync-ui-keys` drops it (`--prune-extra`, the default). `--warn`
+reports without failing.
 `--catalog=cli` runs the same comparison over `bin/cli/locales` (`npm run i18n:check-keys:cli`);
-both steps live in job `i18n-ui-coverage`.
+both steps live in job `i18n-ui-coverage`. The absolute check is release mode only: a feature PR
+sees `SKIP reason=pr-mode` and the fix runs in the release refresh or a translation wave, never in
+a feature PR; a PR that changes locale catalogs has each of them judged against the merge base
+instead (see "Two modes" under job `i18n-ui-coverage`).
 
 #### `check-new-key-coverage` — new-key i18n gate
 
@@ -711,7 +1245,9 @@ documented deferral — the runtime falls back to correct English — until eigh
 2026-09-16 added 61 keys and stamped the marker into all 65 locales instead of translating: this
 gate accepted every one, nothing blocked the PRs, and the blocking real-translation ratio gate
 then failed on the release tip for everybody (pt-BR 3.2 % > 2.5 % + 0.5). A marker is now judged
-as an absent translation. Fix a red with
+as an absent translation. Release mode only since 2026-11-13: a feature PR sees
+`SKIP reason=pr-mode`, and on the release PR (`BASE_REF=origin/main`) the gate judges every key
+the cycle added. Fix a red in the release refresh or a translation wave with
 `node scripts/i18n/sync-ui-keys.mjs --locale=<codes> --translate-markers --batch-size=40`, or
 all locales in parallel with `npm run i18n:translate-new-keys` (`scripts/i18n/translate-new-keys.sh`,
 detached-safe, refuses to start without the `OMNIROUTE_TRANSLATION_*` env). A key that must stay

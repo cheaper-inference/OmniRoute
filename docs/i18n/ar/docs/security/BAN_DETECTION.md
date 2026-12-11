@@ -21,9 +21,9 @@
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) ولتفرّع
 403 الذي يستخدمها.
 
-## الكلمات المفتاحية المضمّنة
+## الكلمات الرئيسية المضمنة
 
-تنطبق هذه السلاسل النصية الفرعية السبعة دائمًا (دون حساسية لحالة الأحرف)، بغض النظر عن أي قائمة مخصّصة:
+تنطبق هذه السلاسل الفرعية السبعة دائمًا (غير حساسة لحالة الأحرف)، بغض النظر عن أي قائمة مخصصة:
 
 ```
 account_deactivated
@@ -35,73 +35,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> تتطور هذه القائمة مع تغيير موفّري الخدمة لصياغة رسائل الحظر. والنسخة المرجعية
-> هي `ACCOUNT_DEACTIVATED_SIGNALS` في `open-sse/services/accountFallback.ts`؛
-> لذا تعامل مع الكتلة أعلاه على أنها لقطة مؤقتة.
+> تتطور هذه القائمة مع تغيير مقدمي الخدمة لصيغة الحظر الخاصة بهم. النسخة المعتمدة هي `ACCOUNT_DEACTIVATED_SIGNALS` في `open-sse/services/accountFallback.ts`; تعامل مع الكتلة أعلاه كلقطة.
 
-### ليست حظرًا: مطالبات التحقق التي يمكن للمشغّل التعامل معها
+### ليس حظرًا: مطالبات التحقق القابلة للتنفيذ من قبل المشغل
 
-كانت العبارة `verify your account to continue` **مدرجة سابقًا** في القائمة أعلاه. لكنها ليست
-إشارة حظر، وأصبحت الآن ضمن `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`، التي تصنّفها على أنها
-`PROJECT_ROUTE_ERROR` قابلة للاسترداد بدلًا من إنهاء الاتصال نهائيًا.
+`verify your account to continue`** اعتاد أن يكون** في القائمة أعلاه. إنها ليست إشارة حظر وهي موجودة الآن في `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`، والتي تُصنف على أنها `PROJECT_ROUTE_ERROR` قابلة للاسترداد بدلاً من إنهاء الاتصال.
 
-تعيدها Google Cloud Code / Antigravity بصيغة `403 VALIDATION_REQUIRED`. وهي
-**مؤقتة وتظهر على حسابات سليمة ذات حصص كاملة** — وفق قياسات على نشر فعلي
-(2026-09-25، `proxy_logs`): أعاد اتصال واحد عبر Antigravity عدد 33 من أخطاء 403 هذه
-خلال 10 دقائق وظل `active`، بينما حُظر نهائيًا اتصال مماثل يحتفظ بنسبة 100 % من
-حصته في جميع النوافذ الـ17 بسبب ظهور **واحد فقط** منها. وكان الاختلاف الوحيد
-هو المحاولة التي صادف أن تمت خدمتها.
+Google Cloud Code / Antigravity يعيده كـ `403 VALIDATION_REQUIRED`. إنها** عابرة وتنطلق على حسابات صحية كاملة الحصص** تم قياس — عند النشر المباشر (2026-09-25، `proxy_logs`): أعاد اتصال Antigravity واحد 33 من هذه الـ 403 في غضون 10 دقائق وبقي `active`، في حين تم حظر اتصال شقيق يحمل 100% من حصته على جميع النوافذ الـ 17 بشكل دائم بواسطة** أعزب** واحد. كان الاختلاف الوحيد هو المحاولة التي تم تقديمها.
 
-هذا التمييز مهم لأن التطابق النهائي يكون `permanent: true` (فترة تهدئة لمدة عام،
-ولا يسترد الاتصال عافيته تلقائيًا أبدًا)، في حين يمكن للمشغّل معالجة مطالبة التحقق عبر المتصفح.
-كما أن إبقاء العبارة في قائمة الحظر جعل فرع الخطأ 403 القابل للاسترداد الخاص بـ cloud-code في
-`classifyProviderError` غير قابل للوصول لهذه الصياغة، لأن `accountDeactivated`
-يُقيَّم أولًا — ولذلك لم يكن من الممكن مطلقًا تشغيل استرداد مسار المشروع المضاف لـ Gemini Code Assist في
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) و
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452).
+التمييز مهم لأن المطابقة الطرفية هي `permanent: true` (فترة تهدئة لمدة عام واحد، ولا يتم الاسترداد تلقائيًا أبدًا)، بينما يقوم المشغل بمسح مطالبة التحقق في المتصفح. يؤدي الاحتفاظ بالعبارة في قائمة الحظر أيضًا إلى جعل فرع الكود السحابي 403 القابل للاسترداد في `classifyProviderError` غير قابل للوصول لهذه الصياغة، لأنه يتم تقييم `accountDeactivated` أولاً — لذلك لا يمكن تشغيل استرداد مسار المشروع المضاف لـ Gemini Code Assist في [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) و [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452).
 
-جداول الإشارات الثلاثة المتجاورة و**المنفصلة** التالية ليست جزءًا من اكتشاف الكلمات المفتاحية للحظر:
+ثلاث مجاورة،** متفرق** لا تعد جداول الإشارة جزءًا من عملية اكتشاف الكلمات الرئيسية المحظورة:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — نفاد الرصيد/الحصة (`insufficient_quota`،
-  `credit_balance_too_low`، `payment required`، …) ← حالة نهائية `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **غير نهائية**؛ يمكن الاسترداد من خلال تحديث الرمز المميز.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **غير نهائية**؛ يجب على المشغّل
-  إعادة التحقق من الحساب لدى الجهة الموفّرة. توجد في `open-sse/services/errorClassifier.ts`
-  (بينما توجد القائمتان الأخريان في `accountFallback.ts`). راجع القسم أعلاه.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota المنضب (`insufficient_quota`, `credit_balance_too_low`, `payment required`, ...) → محطة `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** غير محطة** ; يمكن استرداد تحديث الرمز المميز.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** غير محطة** ; يجب على المشغل إعادة التحقق من الحساب في البداية. يعيش في `open-sse/services/errorClassifier.ts` (الاثنان الآخران يعيشان في `accountFallback.ts`). انظر القسم أعلاه.
 
-ملاحظة: تتولى آلية تحديد المعدّل / فترة تهدئة الاتصال معالجة العبارات المؤقتة الشائعة مثل
-**`rate limit`** / `429`، وهي **ليست** إشارات حظر.
+ملاحظة: العبارات العابرة الشائعة مثل**`rate limit`** / `429` يتم التعامل معها من خلال مسار تباطؤ معدل الحد / الاتصال وهي** لا** إشارات الحظر.
 
-## تدفق الاكتشاف
+## تدفق الكشف
 
 ```
-استجابة خطأ من الجهة المزوّدة
-  ← تحويل النص الأساسي إلى سلسلة نصية ثم إلى أحرف صغيرة
-  ← isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [مطابقة سلسلة فرعية]
-  ← هل يوجد تطابق؟
-      ← connection testStatus = "banned"      (دائم — فترة تهدئة لمدة سنة، ولا يُستعاد تلقائيًا مطلقًا)
-      ← إذا كان الإعداد `autoDisableBannedAccounts` مفعّلًا وكان `autoDisableBannedScope`
-        يشمل هذا الاتصال (`all`، أو `subscription` لاتصالات OAuth/ملفات تعريف الارتباط/الجلسات)
-        ← تُضبط أيضًا isActive = false. تظل مفاتيح API مسبقة الدفع نشطة عندما يكون النطاق
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      ← يُتخطى الاتصال أثناء اختيار الحساب (حالات QUOTA_BLOCKING المجمّعة)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- المطابقة هي بحث **غير حساس لحالة الأحرف عن سلسلة فرعية** في **النص الأساسي**
-  للاستجابة (`isAccountDeactivated`، و`accountFallback.ts`).
-- يحدث الانتقال النهائي الدائم إلى `banned` عند وجود إشارة حظر في النص الأساسي عند **أي
-  حالة HTTP** (عبر `markAccountUnavailable` ← `checkFallbackError`). أما تسمية
-  **`deactivated`** الأضيق نطاقًا (`isActive=false` عندما لا يحتوي الاتصال على
-  مفاتيح API احتياطية)، فتُكتب بواسطة مسار `chatCore.ts` المضمّن عند **HTTP 401 / 403**
-  (مصنّفة عبر `classifyProviderError` ← `ACCOUNT_DEACTIVATED`). لاحظ أن مسار
-  `markAccountUnavailable()` يكتب حالة نهائية _مختلفة_ —
-  **`expired`** — لإشارة `ACCOUNT_DEACTIVATED` نفسها (عبر
-  `resolveTerminalConnectionStatus`)، ولذلك قد يظهر الحظر نفسه إما على هيئة
-  `deactivated` أو `expired` بحسب المسار الذي عالج الاستجابة. (ينص تعليق
-  الشيفرة الأقدم على "عندما يحتوي النص الأساسي لاستجابة 401 على هذه السلاسل" — وهذا
-  يقلّل من نطاق السلوك الحالي.)
-- يُستبعد اتصال `banned` من الاختيار في كل موضع تُرشَّح فيه الحالات النهائية
-  (`isTerminalConnectionStatus`، وحالات `QUOTA_BLOCKING_CONNECTION_STATUSES` المجمّعة).
+- المباراة عبارة عن** سلسلة فرعية غير حساسة لحالة الأحرف** بحث في الرد** جسم** (`isAccountDeactivated`، `accountFallback.ts`).
+- يتم إطلاق إنهاء `banned` الدائم على جسم الإشارة المحظورة في أي حالة HTTP** باستثناء 408 و429 و5xx** (الحالة المؤقتة التي تقتبس عبارة الحظر فقط ليست حظرًا)، عبر `markAccountUnavailable` → `checkFallbackError`. الأضيق**`deactivated`** تتم كتابة التسمية (`isActive=false` عندما لا يحتوي الاتصال على مفاتيح API احتياطية) بواسطة مسار `chatCore.ts` المضمن**HTTP 401 / 403** (مصنف عبر `classifyProviderError` → `ACCOUNT_DEACTIVATED`). لاحظ أن مسار `markAccountUnavailable()` يكتب حالة طرفية _ مختلفة —**`expired`** — لنفس إشارة `ACCOUNT_DEACTIVATED` (عبر `resolveTerminalConnectionStatus`) ، لذلك يمكن أن يظهر الحظر نفسه إما على شكل `deactivated` أو `expired` اعتمادًا على المسار الذي يتعامل مع الاستجابة. (يقول تعليق الكود الأقدم "عندما يحتوي نص 401 على هذه السلاسل" — الذي يقلل من السلوك الحالي.)
+- يتم استبعاد اتصال `banned` من التحديد في كل مكان تتم فيه تصفية الحالات الطرفية (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## النطاق — موفّرو الخدمة الذين يتم فحصهم
 

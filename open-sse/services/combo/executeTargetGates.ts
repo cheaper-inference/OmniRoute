@@ -27,7 +27,7 @@ import { evaluateCliproxyPreflightGate } from "../../../src/lib/services/cliprox
 import { lookupPositiveCap } from "./concurrencyCaps.ts";
 import { recordComboDecision } from "./decisionTrace.ts";
 import { recordPersistedSkipBypass } from "../comboMetrics.ts";
-import { getExhaustedTargetSkipReason } from "./comboPredicates.ts";
+import { getRepeatAwareExhaustedSkipReason } from "./comboPredicates.ts";
 import { resolveAndRecordPersistedCooldown } from "./persistedConnectionCooldown.ts";
 import { resolveQuotaExhaustionCutoffForTarget } from "./quotaExhaustionCutoff.ts";
 import type { ProtectedPriorityStopCause } from "./protectedPriorityStopStatus.ts";
@@ -97,6 +97,26 @@ export async function readConnectionForCooldownGate(
   if (!fresh) return getCachedProviderConnectionById(connectionId);
   const { getProviderConnectionById } = await import("@/lib/db/providers");
   return (await getProviderConnectionById(connectionId)) as Record<string, unknown> | null;
+}
+
+/**
+ * An agent guard refusal is a policy refusal of this request. The target is skipped without a
+ * provider failure, without a protected-priority stop, and the last known good stays.
+ */
+function skipAgentGuardRefusal(
+  deps: AttemptLoopDeps,
+  target: ResolvedComboTarget,
+  bumpFallback: () => void
+): GateDecision {
+  deps.log.debug?.("COMBO", `Skipping ${target.modelStr}: refused by the agent guard`);
+  recordComboDecision(deps.traceInvocationId, {
+    step: target.executionKey,
+    target: target.modelStr,
+    decision: "skipped_before_dispatch",
+    reason: "agent_guard_refused",
+  });
+  bumpFallback();
+  return { kind: "skip", result: null };
 }
 
 export async function evaluateExecuteTargetGates(opts: {
@@ -239,8 +259,10 @@ export async function evaluateExecuteTargetGates(opts: {
     }
   }
 
-  const exhaustedSkip = getExhaustedTargetSkipReason(
+  const exhaustedSkip = getRepeatAwareExhaustedSkipReason(
     target,
+    i,
+    state.orderedTargets,
     state.exhaustedProviders,
     state.exhaustedConnections
   );
@@ -350,6 +372,8 @@ export async function evaluateExecuteTargetGates(opts: {
 
   if (deps.isModelAvailable) {
     const available = await deps.isModelAvailable(modelStr, targetForAttempt);
+    if (available === "agent_guard_refused")
+      return skipAgentGuardRefusal(deps, target, bumpFallback);
     const skipReason = modelAvailabilitySkipReason(available);
     if (skipReason) {
       recordSkippedConnectionCooldown(state, available);

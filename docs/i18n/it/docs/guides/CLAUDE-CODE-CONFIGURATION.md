@@ -49,6 +49,57 @@ Ecco come funziona Entra ID SSO : `scripts/cli/omniroute-sso.mjs token` stampa u
 
 ---
 
+## Attribuzione d'uso: sessioni e progetti
+
+OmniRoute raggruppa le richieste di ciascuna chiave API in** sessioni dell'agente** e registra quali** progetto** su ogni sessione si è lavorato (tabella `agent_sessions` ), quindi è possibile riportare l'utilizzo e i costi per membro del team, per progetto e per sessione.
+
+Cosa viene registrato senza alcuna configurazione del client:
+
+| Campo    | Fonte                                                                                                                                                                                |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Sessione | Intestazione `x-claude-code-session-id` (stesso valore di `metadata.user_id.session_id`), stabile per sessione                                                                       |
+| Progetto | La linea `Primary working directory:` Claude Code invia nel suo messaggio d'ambiente; le cartelle dell'albero di lavoro in `.claude/worktrees/` si risolvono nel nome del repository |
+| Ramo     | `Current branch:` dallo stato git Claude Codice inviato con il primo messaggio                                                                                                       |
+| Cliente  | `user-agent` (`claude-cli/<version>`)                                                                                                                                                |
+
+Codex (`<environment_context><cwd>`) e OpenCode (`x-opencode-session`) vengono riconosciuti allo stesso modo. Chiavi con** no-log** abilitato mantenere solo l'ID di sessione e i campi del progetto forniti dall'intestazione; non viene memorizzato nulla di letto dal prompt (percorso, ramo).
+
+### Assegnare un nome esplicito al progetto (consigliato)
+
+La directory di lavoro differisce tra le macchine, quindi lo stesso repository può essere visualizzato in percorsi diversi. Invia invece il progetto in modo esplicito: Claude Code aggiunge tutte le intestazioni elencate in `ANTHROPIC_CUSTOM_HEADERS` a ogni richiesta del modello e OmniRoute ne legge due:
+
+| Intestazione               | Valore                                                                        |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| `x-omniroute-project`      | Nome del progetto, ad esempio `omniroute`                                     |
+| `x-omniroute-project-repo` | Telecomando normalizzato, ad esempio `github.com/cheaper-inference/OmniRoute` |
+
+Entrambi vengono letti solo per l'attribuzione; non vengono mai inoltrati al fornitore a monte.
+
+`ANTHROPIC_CUSTOM_HEADERS` viene letto una volta all'avvio e i file di impostazioni memorizzano valori letterali, quindi calcolalo all'avvio Claude Code. Aggiungilo a `~/.zshrc` o `~/.bashrc` e continua ad avviare `claude` dalla cartella del progetto:
+
+```bash
+claude() {
+  local common name repo
+  if common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    case $common in
+      */.git) name=$(basename "$(dirname "$common")") ;;  # repository name, also in worktrees
+      *) name=$(basename "$common" .git) ;;                # bare repository (/srv/foo.git)
+    esac
+    repo=$(git remote get-url origin 2>/dev/null \
+      | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://([^@/]*@)?##; s#^[^@/]+@([^:]+):#\1/#; s|[?#].*$||; s#\.git$##')
+  else
+    name=$(basename "$PWD")                                # not a git repository: folder name
+  fi
+  ANTHROPIC_CUSTOM_HEADERS="${ANTHROPIC_CUSTOM_HEADERS:+${ANTHROPIC_CUSTOM_HEADERS}
+}x-omniroute-project: ${name}${repo:+
+x-omniroute-project-repo: ${repo}}" command claude "$@"
+}
+```
+
+L'espressione `sed` rimuove tutte le credenziali, la stringa di query e il frammento incorporati nel remoto URL e le intestazioni già presenti in `ANTHROPIC_CUSTOM_HEADERS` vengono mantenute. Le estensioni IDE avviano Claude Code senza la tua shell, quindi le loro sessioni ricadono nella directory di lavoro.
+
+---
+
 ## Alias di discovery — mostrare i modelli non-Claude nel selettore `/model`
 
 Il gateway model discovery di Claude Code elenca solo gli id che iniziano con `claude`
@@ -236,28 +287,20 @@ richiedere flag aggiuntivi. Puoi sovrascrivere questa configurazione per una sin
 
 ## Risoluzione dei problemi
 
-**Claude Code ignora il gateway** — verifica che `ANTHROPIC_BASE_URL` **non
-contenga `/v1`** e riavvia `claude` (le variabili di ambiente vengono lette una sola volta all'avvio). `omniroute launch`
-gestisce automaticamente questo aspetto.
+**Claude Code ignora il gateway** — conferma `ANTHROPIC_BASE_URL` ha** no `/v1`** e riavviare `claude` (env viene letto una volta all'avvio). `omniroute launch` se ne occupa per te.
 
-**Il selettore `/model` è vuoto / non mostra i modelli del gateway** — sono necessari Claude Code
-v2.1.219+ e `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Nel selettore vengono visualizzati solo gli ID modello `claude*` /
-`anthropic*`; per forzare qualsiasi altro modello, utilizza
-`ANTHROPIC_MODEL=<id>` (è ciò che fanno i profili).
+**Il selettore `/model` è vuoto/modelli gateway mancanti** — necessita del codice Claude v2.1.219 + e `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Nel selettore vengono visualizzati solo i modelli `claude*` / `anthropic*` IDs ; forzare qualsiasi altro modello con `ANTHROPIC_MODEL=<id>` (questo è ciò che fanno i profili).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code invia sempre ID modello **senza prefisso**
-(ad esempio `claude-opus-4-8`), quindi, quando sono connessi sia i provider Claude Code (`cc/…`) sia
-Claude (`claude/…`), l'ID senza prefisso corrisponde a due route e
-OmniRoute si rifiuta di fare una scelta arbitraria. Puoi risolvere in uno dei due modi: imposta un ID con prefisso tramite
-`ANTHROPIC_MODEL=cc/claude-opus-4-8`, oppure abilita **Preferisci Claude Code per i
-modelli Claude senza prefisso** — l'opzione nella pagina del provider Claude, oppure
-`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (disattivata per impostazione predefinita;
-vedi [Ambiente](../reference/ENVIRONMENT.md)) — che instrada invece gli ID `claude-*`
-senza prefisso verso Claude Code. I prefissi espliciti dei provider hanno sempre la precedenza.
+**`400 Ambiguous model 'claude-…'`** — Claude Il codice invia sempre** senza prefisso** modello IDs (ad esempio `claude-opus-4-8`), quindi quando entrambi i provider Claude Code (`cc/…`) e Claude (`claude/…`) sono collegati, il bare id corrisponde a due percorsi e OmniRoute si rifiuta di indovinare. Risolvi il problema in entrambi i modi: aggiungi un ID con prefisso `ANTHROPIC_MODEL=cc/claude-opus-4-8` o abilita** Preferisci il codice Claude per i modelli Claude senza prefisso** — l'interruttore sulla pagina del provider Claude o `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (disattivato per impostazione predefinita; vedere [Ambiente](../reference/ENVIRONMENT.md) ) — che instrada invece il semplice `claude-*` IDs al codice Claude. I prefissi espliciti del provider vincono sempre.
 
-**Errori di autenticazione** — il profilo non contiene alcun token. Utilizza `omniroute launch --profile`
-(che lo inserisce) oppure esporta `ANTHROPIC_AUTH_TOKEN`.
+**"modalità automatica... questa sessione non è idonea" (richieste di classificazione fatturate)** — in modalità automatica Claude Code chiede al server di rivedere le azioni all'interno delle proprie richieste di modello ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Ciò richiede che il valore `anthropic-beta` `dangerous-tool-use-2026-09-03` e il campo corpo `safeguards` raggiungano Anthropic come coppia e `safeguard_results` più lo strumento upstream-usa IDs per tornare invariato. OmniRoute fa questo quando la richiesta viene instradata al provider `claude` nativo o a un nodo `anthropic-compatible-*`, trasmesso in streaming o meno (guardia di regressione: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Altri target non possono restituire la recensione, quindi Claude Code ricorre alle proprie richieste di classificazione e mostra l'avviso:
 
-**I profili non sono isolati** — ogni profilo utilizza una directory `CLAUDE_CONFIG_DIR` distinta;
-verifica che `echo $CLAUDE_CONFIG_DIR` all'interno della sessione punti a
-`~/.claude/profiles/<name>`.
+- un modello su un fornitore non antropico o una combo che arriva su uno;
+- un nodo di inoltro compatibile con il codice Claude (`anthropic-compatible-cc-*`), che ricostruisce il corpo della richiesta e non trasporta `safeguards`;
+- uno OmniRoute precedente che precede le beta consentite o una versione del codice Claude inferiore a quella elencata nella pagina Anthropic per le sessioni gateway.
+
+Esegui `/status` nel codice Claude : the** Server in modalità automatica** la riga legge `Enabled` mentre la revisione del server è attiva. Se tali richieste vengono fatturate viene deciso da Anthropic, non da OmniRoute.
+
+**Errori di autenticazione** — il profilo non contiene token. Usa `omniroute launch --profile` (lo inietta) o esporta `ANTHROPIC_AUTH_TOKEN`.
+
+**I profili non isolano** — ogni profilo è un `CLAUDE_CONFIG_DIR` distinto; verificare `echo $CLAUDE_CONFIG_DIR` all'interno dei punti della sessione su `~/.claude/profiles/<name>`.

@@ -4,73 +4,62 @@
 
 ---
 
-> **Tõeallikas:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Viimati uuendatud:** 2026-06-28 — v3.8.40
+> **Tõe allikas:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute saab platvormisündmuste korral käivitada HTTP-veebihaake. Kasutage neid lõimimiseks
-Slacki, PagerDuty, Datadogi, sisemiste teavitusteenuste või mis tahes HTTP-vastuvõtjaga.
+OmniRoute saab käivitada platvormi sündmustel HTTP veebihaake. Kasutage neid Slack, PagerDuty, Datadogi, sisemiste hoiatusteenuste või mis tahes HTTP vastuvõtjaga integreerimiseks.
 
-Dispetšer allkirjastab iga edastuse HMAC-SHA256 abil, proovib ajutiste
-tõrgete korral uuesti, jälgib iga veebihaagi edastuste töökindlust ja keelab automaatselt lõpp-punktid,
-mille tõrked jätkuvad.
+Dispetšer allkirjastab iga tarne tähisega HMAC-SHA256, proovib mööduvate tõrgete korral uuesti, jälgib kohaletoimetamise seisukorda veebihaagi kaupa ja keelab automaatselt lõpp-punktid, mis pidevalt ebaõnnestuvad.
 
 ## Toetatud sündmused
 
-Tüüp `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, mida kasutab `src/lib/webhookDispatcher.ts`) modelleerib praegu täpselt nelja sündmust:
+Tüüp `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) määratleb toetatud sündmused:
 
-| Sündmus             | Käivitub, kui                                               |
-| ------------------- | ----------------------------------------------------------- |
-| `request.completed` | Proksitud päring lõpetatakse edukalt                        |
-| `request.failed`    | Proksitud päring nurjub pärast kõiki korduskatseid/varuteid |
-| `quota.exceeded`    | API-võti ületab eelarve-/kvoodipiiri                        |
-| `test.ping`         | Testimise lõpp-punkti kasutatav sünteetiline sündmus        |
+| Sündmus                   | Põleb, kui                                                                                                            |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `request.completed`       | Puhverserveri taotlus on edukalt lõpule viidud                                                                        |
+| `request.failed`          | Puhverserveri taotlus nurjub pärast retries/fallback lõppu                                                            |
+| `quota.exceeded`          | API klahv ületab budget/quota läve                                                                                    |
+| `proxy.set_aside`         | Puhverserveri koguli liige jäetakse pärast korduvaid keeldumisi kõrvale (ainult üleminek)                             |
+| `proxy.pool.exhausted`    | Iga puhverserveri kogumi liige on kõrvale jäetud                                                                      |
+| `provider.reset_redeemed` | Panga lähtestamise automaatne rakendamine, mis on lunastatud lähtestamiskrediidi või Claude nädalaseansi lähtestamine |
+| `provider.exhausted`      | Iga teenusepakkuja konto jahtub (maksimaalselt üks kord iga 10 minuti järel)                                          |
+| `token.refresh_failed`    | OAuth märgi värskendamine teenusepakkuja ühenduse puhul ebaõnnestub (vajalik on selgesõnaline tellimus)               |
+| `test.ping`               | Testi lõpp-punktis kasutatav sünteetiline sündmus                                                                     |
 
-Tellimused aktsepteerivad literaali `"*"`, et võtta vastu kõik sündmused. Tundmatuid sündmuste
-nimesid väljal `events` eiratakse dispetšimise ajal.
+Tellimused aktsepteerivad tavaürituste jaoks `"*"`. Lisage `"token.refresh_failed"` selgesõnaliselt, et saada OAuth värskendusmärguandeid, sealhulgas `"*"` ga tellimisel. Värskendamismärguannetel on teenusepakkuja, ühenduse ID ja fikseeritud `refresh_failed` klassifikatsioon. Mandaadid ja ülesvoolu vea üksikasjad on välistatud.
 
-> Märkus: dispetšeri API on ühendatud, kuid mõne muu sündmuse kui
-> `test.ping` tootmiskeskkonna väljakutsekohad on endiselt lisamisel. Kontrollige käsuga `grep dispatchEvent`,
-> millised teed teie väljalaskes praegu dispetšeri välja kutsuvad.
+> Märkus: dispetšeri API on juhtmega, kuid mõnede mitte-`test.ping` -sündmuste tootmiskõnekohad maanduvad endiselt. Kontrollige `grep dispatchEvent` et näha, millised teed teie versioonis praegu dispetšerit kutsuvad.
 
 ## Arhitektuur
 
 ```
-Väljakutsuja (töötleja, teenus, seire)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> filtreeri webhook.events järgi
-    -> iga vaste jaoks (paralleelselt):
-       deliverWebhook(url, payload, secret)
-         koosta last { event, timestamp, data }
-         allkirjasta sisu HMAC-SHA256 abil (kui secret on olemas)
-         POST 10 s ajalõpuga
-         proovi 5xx / võrgutõrke korral kuni 3 korda uuesti
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Dispetšimine toimub väljakutsuja jaoks käivita-ja-unusta-põhimõttel: `Promise.allSettled` neelab
-iga veebihaagi vead, et üks vigane vastuvõtja ei saaks teisi blokeerida.
+Töötaja alustab Node.js serveriga ja jätkab ootel tarneid pärast taaskäivitamist. Iga järjekorras oleva tarne puhul on kõigil katsetel sama `X-Webhook-Id`. Taaskäivitamine pärast seda, kui vastuvõtja on taotluse vastu võtnud ja enne SQLite salvestamist, võib põhjustada duplikaadi. Vastuvõtjad saavad dubleerimiseks kasutada ID.
 
-## HMAC-allkirjastamine
+## HMAC allkirjastamine
 
-Kui veebihaagil on `secret`, allkirjastab OmniRoute JSON-sisu ja saadab:
+Kui veebihaagil on `secret`, allkirjastab OmniRoute JSON keha ja saadab:
 
 ```
 Content-Type: application/json
 User-Agent: OmniRoute-Webhook/1.0
-X-Webhook-Event: <sündmus>
+X-Webhook-Event: <event>
 X-Webhook-Timestamp: <ISO-8601>
-X-Webhook-Signature: sha256=<kuueteistkümnendkujul HMAC-SHA256(secret, sisu)>
+X-Webhook-Signature: sha256=<hex HMAC-SHA256(secret, body)>
 ```
 
-> Päisenimed kasutavad prefiksit `X-Webhook-*` (mitte `X-OmniRoute-*`). Allkirja
-> väärtus on `sha256=<kuueteistkümnendkujul väärtus>` — kontrollige kogu prefiksit.
+> Päise nimed kasutavad `X-Webhook-*` eesliidet (mitte `X-OmniRoute-*`). Allkirja väärtus on `sha256=<hex>` — kontrollige täielikku eesliidet.
 
-Kui `createWebhook` kutsutakse välja ilma saladuseta, genereerib andmebaasimoodul selle
-(`whsec_<48 kuueteistkümnendmärki>`), mistõttu allkirjastatakse vaikimisi kõik veebihaagid.
+Kui `createWebhook` kutsutakse ilma saladuseta, genereerib DB moodul ühe (`whsec_<48 hex>`), nii et kõik veebihaagid allkirjastatakse vaikimisi.
 
-### Kontrollimine vastuvõtjas
+### Vastuvõtja kontrollimine
 
 ```typescript
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -83,64 +72,57 @@ function verify(rawBody: string, signature: string, secret: string) {
 }
 ```
 
-Kontrollige alati **töötlemata** päringusisu enne JSON-i sõelumist.
+Kontrollige alati vastu** toores** päringu sisu enne JSON sõelumist.
 
-## Korduskatsete ja tõrgete reeglistik
+## Uuesti proovimise ja ebaõnnestumise eeskirjad
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Järjekorras olevad tarned kasutavad järgmist poliitikat:
 
-- Iga katse ajalõpp on 10 sekundit (`AbortController`).
-- HTTP 2xx loetakse õnnestumiseks.
-- HTTP 3xx/4xx loetakse lõplikuks olekuks, mille korral korduskatset ei tehta — tarne registreeritakse väärtusega `success = res.ok`.
-- HTTP 5xx vastuste ja võrgutõrgete korral tehakse eksponentsiaalse viivitusega korduskatsed:
-  `2^attempt * 1000 ms` (1 s, 2 s, 4 s).
-- Pärast `maxRetries` korduskatset registreeritakse tarne nurjununa.
-- Iga tarne uuendab välju `last_triggered_at`, `last_status` ning kas lähtestab või suurendab välja `failure_count`.
-- Jaotur kutsub pärast iga levitamist välja `disableWebhooksWithHighFailures(10)`, seega keelatakse automaatselt kõik webhook'id, mille `failure_count >= 10`.
+- 10-sekundiline ajalõpp katse kohta (`AbortController`).
+- HTTP 2xx loetakse õnnestunuks.
+- HTTP 4xx ja blokeeritud sihtkohad ebaõnnestuvad ilma uuesti proovimata. Ümbersuunamisi kontrollib väljaminev URL valvur igal hüppel.
+- HTTP 5xx ja võrguvigu proovitakse uuesti eksponentsiaalse tagasilöögiga: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Pärast nelja katset registreeritakse tarne ebaõnnestunuks.
+- Iga tarne värskendab `last_triggered_at`, `last_status` ja kas lähtestab või suurendab `failure_count`.
+- `failure_count >= 10` -ga veebihaak on automaatselt keelatud.
 
 ## Andmebaas
 
 Tabel `webhooks` (migratsioon `011_webhooks.sql`):
 
-| Veerg               | Tüüp    | Märkused                                                        |
-| ------------------- | ------- | --------------------------------------------------------------- |
-| `id`                | TEXT PK | UUID                                                            |
-| `url`               | TEXT    | Sihtkoha URL                                                    |
-| `events`            | TEXT    | JSON-massiiv; vaikeväärtus `["*"]`                              |
-| `secret`            | TEXT    | HMAC-saladus (genereeritakse automaatselt, kui seda pole antud) |
-| `enabled`           | INT     | 0/1; vaikeväärtus on 1                                          |
-| `description`       | TEXT    | Valikuline inimloetav silt                                      |
-| `created_at`        | TEXT    | `datetime('now')`                                               |
-| `last_triggered_at` | TEXT    | Uuendatakse iga tarnekatse korral                               |
-| `last_status`       | INT     | Viimase katse HTTP-olek (0 = võrk)                              |
-| `failure_count`     | INT     | Õnnestumisel lähtestatakse 0-le, tõrke korral +1                |
+| Veerg               | Tüüp    | Märkmed                                                        |
+| ------------------- | ------- | -------------------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                           |
+| `url`               | TEXT    | Sihtkoht URL                                                   |
+| `events`            | TEXT    | JSON massiiv; vaikimisi `["*"]`                                |
+| `secret`            | TEXT    | HMAC secret (genereeritakse automaatselt, kui seda pole antud) |
+| `enabled`           | INT     | 0/1; vaikimisi 1                                               |
+| `description`       | TEXT    | Valikuline inimese silt                                        |
+| `created_at`        | TEXT    | `datetime('now')`                                              |
+| `last_triggered_at` | TEXT    | Uuendatakse igal tarnekatsel                                   |
+| `last_status`       | INT     | viimase katse HTTP olek (0 = võrk)                             |
+| `failure_count`     | INT     | Lähtestab 0 edu korral, + 1 ebaõnnestumise korral              |
 
-Tarnete ajalugu säilitatakse spetsiaalses tabelis `webhook_deliveries`
-(migratsioon `069_webhook_deliveries.sql`, kuhu iga katse korral kirjutatakse
-funktsiooniga `src/lib/db/webhookDeliveries.ts::insertDelivery`) lisaks rea
-`webhooks` koondloenduritele. Liigi metaandmed (Slack / Discord /
-Telegram / kohandatud lasti teisendajad) lisati migratsiooniga `070_webhooks_kind_metadata.sql`.
+Kui tarne jõuab lõpptulemuseni, säilitatakse kohaletoimetamise ajalugu lisaks `webhooks` rea koondloenduritele ka spetsiaalses `webhook_deliveries` tabelis (migratsiooni `069_webhook_deliveries.sql`). Tabel `webhook_delivery_queue` salvestab ootel olevad kasulikud koormused, katsete loendused ja uuesti proovimise ajakavad kuni lõpetamiseni. Kind metaandmed (Slack / Discord / Telegram / custom payload transformers) lisas `070_webhooks_kind_metadata.sql`.
 
 ## REST API
 
-Kõik lõpp-punktid nõuavad haldusautentimist (`requireManagementAuth`).
+Kõik lõpp-punktid nõuavad haldamise autentimist (`requireManagementAuth`).
 
-| Lõpp-punkt                      | Meetod | Kirjeldus                                 |
+| Lõpp-punkt                      | meetod | Kirjeldus                                 |
 | ------------------------------- | ------ | ----------------------------------------- |
-| `/api/webhooks`                 | GET    | Webhook'ide loend (saladused maskitud)    |
-| `/api/webhooks`                 | POST   | Webhook'i loomine                         |
-| `/api/webhooks/[id]`            | GET    | Webhook'i üksikasjad (täielik saladus)    |
-| `/api/webhooks/[id]`            | PUT    | Väljade uuendamine                        |
-| `/api/webhooks/[id]`            | DELETE | Eemaldamine                               |
-| `/api/webhooks/[id]/test`       | POST   | `test.ping` käivitamine (korduskatseteta) |
-| `/api/webhooks/[id]/deliveries` | GET    | Ühe webhook'i hiljutised tarnekatsed      |
-| `/api/webhooks/validate-url`    | POST   | URL-i eelkontroll (SSRF-i kaitse)         |
+| `/api/webhooks`                 | GET    | Veebihaagide loend (saladused varjatud)   |
+| `/api/webhooks`                 | POST   | Loo veebihaak                             |
+| `/api/webhooks/[id]`            | GET    | Veebihaagi üksikasjad (täielik saladus)   |
+| `/api/webhooks/[id]`            | PUT    | Värskenda väljad                          |
+| `/api/webhooks/[id]`            | DELETE | Eemalda                                   |
+| `/api/webhooks/[id]/test`       | POST   | Käivitage `test.ping` (ei proovi uuesti)  |
+| `/api/webhooks/[id]/deliveries` | GET    | Ühe veebihaagi hiljutised edastamiskatsed |
+| `/api/webhooks/validate-url`    | POST   | Lennueelne URL valideerimine (SSRF valve) |
 
-`GET /api/webhooks` maskeerib saladuse kujule `<esimesed 10 märki>...`, et vältida
-selle lekkimist loendilehtedel. Kasutage `[id]` GET-päringut siis, kui vajate
-tegelikult saladust.
+`GET /api/webhooks` varjab `<first 10 chars>...` saladust, et vältida loendilehtedele lekkimist. Kasutage `[id]` GET kui teil on tegelikult saladust vaja.
 
-### Webhook'i loomine
+### Loo veebihaak
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks \
@@ -154,18 +136,16 @@ curl -X POST http://localhost:20128/api/webhooks \
   }'
 ```
 
-Kui `secret` puudub, genereerib server saladuse kujul `whsec_<hex>` ja tagastab
-selle vastuses.
+Kui `secret` jäetakse välja, genereerib server `whsec_<hex>` saladuse ja tagastab selle vastuses.
 
-### Webhook'i testimine
+### Testige veebihaagi
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks/<id>/test \
   -H "Cookie: auth_token=..."
 ```
 
-Tagastab `{ delivered, status, error }`. Korduskatseid ei tehta — see on kasulik,
-et kiiresti kontrollida, kas vastuvõtja aktsepteerib lasti ja allkirja.
+Tagastab `{ delivered, status, error }`. Korduskatseid ei üritata. — on kasulik kiireks kinnitamiseks, et vastuvõtja aktsepteerib kasulikku lasti ja allkirja.
 
 ## Juhtpaneel
 

@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **زبانها:** 🇺🇸 [انگلیسی](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-راهنمای تصویری تمام بخشهای داشبورد OmniRoute.
-
-> 📅 **آخرین بهروزرسانی:** 2026-06-28 — **v3.8.40**
+راهنمای بصری برای هر بخش از داشبورد OmniRoute.
 
 ---
 
@@ -57,29 +55,19 @@
 
 ---
 
-## 🎨 ترکیبها
+## 🎨 Combos
 
-ترکیبهای مسیریابی مدل را با ۱۹ راهبرد عمومی ایجاد کنید: priority، weighted، round-robin، context-relay، fill-first، p2c (انتخاب از میان دو گزینه)، random، least-used، cost-optimized، reset-aware، reset-window، headroom، strict-random، auto، lkgp (آخرین ارائهدهنده سالم شناختهشده)، context-optimized، cache-optimized، **fusion** (ارسال همزمان درخواست به مجموعهای از مدلها و سپس ترکیب نتایج در قالب یک پاسخ توسط یک داور) و **pipeline**. هر ترکیب چندین مدل را همراه با جایگزینی خودکار بهصورت زنجیرهای متصل میکند و شامل الگوهای آماده و بررسیهای آمادگی است.
+ایجاد ترکیبهای مسیریابی مدل با 22 استراتژی عمومی: اولویت، وزن، دور برگشت، رله زمینه، پر کردن اول، p2c (قدرت دو انتخاب)، تصادفی، کم استفاده، بهینهسازی هزینه، بازنشانی آگاه، بازنشانی پنجره، انقضا-اول، headroom، سهمیه-راندوم وزنی، سهمیه-راندوم وزنی (آخرین-خوب-ارائه دهنده) شناخته شده-بهینه سازی شده-بهینه سازی شده-بهینه سازی حافظه پنهان،** همجوشی** (به صورت موازی به پانلی از مدل ها بروید، سپس یک پاسخ را از طریق داور ترکیب کنید)،** خط لوله** ، و** jev** (یک پذیرش TypeSafe Jev در لیست رتبه بندی شما). هر ترکیبی چند مدل را با بازگشت خودکار زنجیرهای میکند و شامل الگوهای سریع و بررسیهای آمادگی است.
 
-بهبودهای اخیر ترکیبها:
+بهبودهای اخیر ترکیبی:
 
-- **سازنده ساختاریافته ترکیب** — هر مرحله را با انتخاب ارائهدهنده، مدل و حساب/اتصال دقیق ایجاد کنید
-- **پشتیبانی از ارائهدهنده تکراری** — تا زمانی که سهتایی `(provider, model, connection)` یکتا باشد، میتوانید از یک ارائهدهنده چندین بار در یک ترکیب استفاده کنید
-- **سلامت مقصدهای ترکیب** — بخشهای تحلیل و سلامت اکنون بهجای ادغام همهچیز در رشتههای مدل، مقصدها/مراحل مجزای ترکیب را از یکدیگر تفکیک میکنند
-- **ترتیب لایههای مرکب** — اکنون `defaultTier -> fallbackTier` بر ترتیب اجرا/جایگزینی در زمان اجرا برای مراحل سطحبالای ترکیب تأثیر میگذارد
-- **الگوهای پیام سیستم** — `system_message` ترکیب از جایبانهای سمت سرور
-  `{{MODEL_ID}}`، `{{PROVIDER_ID}}`، `{{ACCOUNT}}` و `{{FINGERPRINT}}`
-  پشتیبانی میکند که درست پیش از ارسال، بر اساس مقصدی که عملاً به آن مسیریابی شده است، بسط داده میشوند.
-  این جایبانها در فهرست مجاز قرار دارند و بازگشتی نیستند؛ جایبانهای ناشناخته بهصورت تحتاللفظی باقی میمانند؛ مقادیر خالی
-  به مقدار خالی بسط داده میشوند؛ پیامهای سیستم کلاینت هرگز بازنویسی نمیشوند. `{{FINGERPRINT}}`
-  فقط برای ارائهدهندگان رایگان مبتنی بر اثر انگشت که دارای اثر انگشت ثابتشده یا
-  چرخشیافته خودکار هستند، مقداردهی میشود — در سایر موارد به مقدار خالی بسط داده میشود (برای مثال،
-  اتصالهای تکاثر انگشتی و ارائهدهندگان غیر fp). بسط جایبانها حلقه استاندارد
-  ارسال، round-robin و نشستهای ثابتشده کش زمینه را پوشش میدهد؛
-  راهبردهای fusion، chaos، pipeline و nested-execute هنوز جایبانها را
-  بسط نمیدهند.
+- **سازنده ترکیبی ساختاری** — هر مرحله را با انتخاب ارائه دهنده، مدل و account/connection دقیق ایجاد می کند
+- **پشتیبانی مکرر ارائه دهنده** تا زمانی که `(provider, model, connection)` tuple منحصربهفرد باشد، از یک ارائهدهنده یکسان بارها و بارها در یک ترکیب ترکیبی استفاده مجدد —
+- **سلامت هدف ترکیبی** تجزیه و تحلیل — و سطوح سلامت اکنون به جای جمع کردن همه چیز در رشته های مدل، targets/steps ترکیبی فردی را متمایز می کند.
+- **سفارش ردیف مرکب** — `defaultTier -> fallbackTier` اکنون بر ترتیب execution/fallback زمان اجرا برای مراحل ترکیبی سطح بالا تأثیر می گذارد
+- **الگوهای درخواست سیستم** — combo `system_message` از متغیرهای `{{MODEL_ID}}`، `{{PROVIDER_ID}}`، `{{ACCOUNT}}` و `{{FINGERPRINT}}` سمت سرور پشتیبانی میکند که درست قبل از ارسال، از هدف واقعی مسیریابی شده گسترش یافته است. فهرست مجاز و غیر بازگشتی. متغیرهای ناشناخته به معنای واقعی کلمه باقی می مانند. مقادیر خالی به خالی گسترش می یابند. درخواست های سیستم مشتری هرگز بازنویسی نمی شوند. `{{FINGERPRINT}}` فقط برای ارائه دهندگان رایگان مبتنی بر اثر انگشت با اثر انگشت پین شده یا چرخش خودکار — حل می شود و برای خالی شدن در جاهای دیگر گسترش می یابد (مثلاً اتصالات اثر انگشتی، ارائه دهندگان غیرfp). Expansion شامل حلقههای توزیع استاندارد، دوره گرد، و جلسات ذخیرهسازی متنی پینشده است. استراتژیهای ترکیب، آشوب، خط لوله و اجرای تودرتو هنوز جایگاهبانها را گسترش نمیدهند.
 
-![داشبورد ترکیبها](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -210,12 +198,12 @@
 
 ---
 
-## 🔧 تعمیر متغیرهای محیطی OAuth _(v3.6.1+)_
+## 🔧 OAuth Env Repair _(v3.6.1 +)_
 
-عملیات یککلیکی «تعمیر متغیرهای محیطی» برای ارائهدهندگان OAuth که متغیرهای محیطی مفقود را بازیابی و وضعیت خراب احراز هویت را اصلاح میکند. از مسیر `داشبورد → ارائهدهندگان → [ارائهدهنده OAuth] → تعمیر متغیرهای محیطی` قابل دسترسی است. موارد زیر را بهطور خودکار شناسایی و تعمیر میکند:
+یک کلیک "Repair env" برای ارائه دهندگان OAuth که متغیرهای محیط از دست رفته را بازیابی می کند و وضعیت احراز هویت خراب را برطرف می کند. قابل دسترسی از `Dashboard → Providers → [OAuth Provider] → Repair env`. به طور خودکار شناسایی و تعمیر می کند:
 
-- اطلاعات هویتی مفقود کلاینت OAuth
-- ورودیهای خراب فایل متغیرهای محیطی
+- اعتبارنامه مشتری OAuth وجود ندارد
+- ورودی های فایل env خراب شده است
 - پاکسازی مسیر پشتیبان
 
 ---
@@ -316,14 +304,14 @@ OmniRoute اکنون از طریق نقطه پایانی ارتقای `/v1/ws` �
 
 ---
 
-## 🛡️ واکشی خروجی امن و محافظ SSRF _(v3.6.6+)_
+## 🛡️ Safe Outbound Fetch & SSRF Guard _(v3.6.6 +)_
 
-تمام فراخوانیهای اعتبارسنجی ارائهدهندگان و کشف مدل اکنون از یک محافظ خروجی دولایه عبور میکنند:
+همه تماسهای تأیید اعتبار ارائهدهنده و کشف مدل اکنون از طریق یک محافظ خروجی دو لایه انجام میشوند:
 
-1. **محافظ URL** (`src/shared/network/outboundUrlGuard.ts`) — محدودههای IP خصوصی/لوپبک/محلیِ پیوند را پیش از باز شدن سوکت مسدود میکند.
-2. **پوشش واکشی امن** (`src/shared/network/safeOutboundFetch.ts`) — محافظ URL را اعمال میکند، زمانهای انتظار را یکسانسازی میکند و خطاهای گذرا را با عقبنشینی نمایی دوباره امتحان میکند.
+1. **نگهبان URL** (`src/shared/network/outboundUrlGuard.ts`) — نام میزبان هدف یا IP تحت اللفظی را همانطور که ابتدا نوشته شده است بررسی می کند. در حالت فقط عمومی، پوشش امن واکشی نام را نیز حل می کند و از پاسخ های خصوصی خودداری می کند. بهطور پیشفرض، نقاط پایانی ابردادههای ابری — همه 169.254.0.0/16 بهعلاوه نامهای میزبان فراداده شناختهشده را مسدود میکند. `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` هاست های خصوصی و حلقه بک را نیز مسدود می کند. `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (یا `OUTBOUND_SSRF_GUARD_ENABLED=false` میراث) چک ها را خاموش می کند. یک مقدار ذخیره شده از جابجایی داشبورد پرچم بر متغیر آن اولویت دارد، و ارائه دهندگان داخلی داخلی در حین اعتبارسنجی کلید، محافظ را نادیده می گیرند. `docs/reference/ENVIRONMENT.md` ببینید.
+2. **لفاف واکشی ایمن** (`src/shared/network/safeOutboundFetch.ts`) — محافظ URL را اعمال می کند، وقفه های زمانی را عادی می کند، و خطاهای گذرا را با عقب نشینی نمایی دوباره امتحان می کند.
 
-نقضهای محافظ بهصورت HTTP 422 (`URL_GUARD_BLOCKED`) نمایش داده میشوند و از طریق `providerAudit.ts` در گزارش ممیزی انطباق ثبت میشوند.
+سطح تخلفات گارد به عنوان `URL_GUARD_BLOCKED` — HTTP 503 از طریق `getSafeOutboundFetchErrorStatus` (400 در مسیر کشف مدل) — و بلوکهای SSRF واقعی در طول اعتبارسنجی در گزارش حسابرسی به عنوان رویدادهای `provider.validation.ssrf_blocked` نوشته میشوند.
 
 ---
 

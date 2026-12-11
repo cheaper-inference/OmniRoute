@@ -48,6 +48,7 @@ export type CompressionEngineId =
   | "headroom"
   | "ccr"
   | "llmlingua"
+  | "lean-ctx"
   | "relevance"
   | "omniglyph"
   | "codex-responses";
@@ -135,6 +136,7 @@ export interface CodexResponsesConfig {
 
 export interface RelevanceConfig {
   enabled: boolean;
+  compressToolResults: boolean;
   overlapThreshold: number;
   budgetPercent: number;
   boilerplateWeight: number;

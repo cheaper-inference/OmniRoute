@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **Լեզուներ:** 🇺🇸 [English](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-OmniRoute կառավարման վահանակի յուրաքանչյուր բաժնի տեսողական ուղեցույց։
-
-> 📅 **Վերջին թարմացումը՝** 2026-06-28 — **v3.8.40**
+OmniRoute-ի վահանակի յուրաքանչյուր բաժնի տեսողական ուղեցույց։
 
 ---
 
@@ -57,29 +55,19 @@ OpenRouter միացումները կարող են Advanced Settings բաժնու
 
 ---
 
-## 🎨 Համակցություններ
+## 🎨 Combos
 
-Ստեղծեք մոդելների երթուղավորման համակցություններ՝ 19 հանրային ռազմավարությամբ՝ առաջնահերթություն, կշռված, շրջանաձև հերթափոխ, համատեքստի փոխանցում, առաջինի լրացում, p2c (երկուսից ընտրության մեթոդ), պատահական, ամենաքիչ օգտագործված, ծախսերի համար օպտիմալացված, վերակայումը հաշվի առնող, վերակայման պատուհան, պահուստային կարողություն, խիստ պատահական, ավտոմատ, lkgp (վերջին հայտնի լավ մատակարար), համատեքստի համար օպտիմալացված, քեշի համար օպտիմալացված, **միաձուլում** (զուգահեռ հարցում է ուղարկում մոդելների խմբին, ապա գնահատող մոդելի միջոցով համադրում է մեկ պատասխան) և **խողովակաշար**։ Յուրաքանչյուր համակցություն շղթայում է մի քանի մոդել՝ ավտոմատ պահուստային անցումով, և ներառում է արագ ձևանմուշներ ու պատրաստվածության ստուգումներ։
+Ստեղծեք մոդելային երթուղային կոմբինացիաներ 22 հանրային ռազմավարություններով՝ առաջնահերթություն, կշռված, շրջանաձև, համատեքստային ռելե, լրացնել առաջինը, p2c (երկու ընտրության հզորություն), պատահական, ամենաքիչ օգտագործված, ծախսերի օպտիմիզացված, զրոյացնել-գիտակցված, վերակայել-պատուհան, ժամկետը լրանալուց առաջ, գլխամասային տարածք, խստիվ-պատահական կշռված (վերջին-հայտնի-լավ-մատակարար), համատեքստով օպտիմիզացված, քեշի օպտիմիզացված,** միաձուլում** (զուգահեռաբար դուրս եկեք մոդելների վահանակին, այնուհետև դատավորի միջոցով սինթեզեք մեկ պատասխան),** խողովակաշար** , և** jev** (ձեր վարկանիշային ցուցակում ընտրված TypeSafe Jev ընդունելություն): Յուրաքանչյուր համակցված շղթա է մի քանի մոդելների ավտոմատ հետադարձ կապով և ներառում է արագ ձևանմուշներ և պատրաստվածության ստուգումներ:
 
-Համակցությունների վերջին բարելավումները՝
+Համակցման վերջին բարելավումները.
 
-- **Համակցությունների կառուցվածքային կառուցիչ** — ստեղծեք յուրաքանչյուր քայլ՝ ընտրելով մատակարարը, մոդելը և ճշգրիտ հաշիվը/միացումը
-- **Կրկնվող մատակարարների աջակցություն** — նույն համակցությունում բազմիցս օգտագործեք նույն մատակարարին, քանի դեռ `(provider, model, connection)` կորտեժը եզակի է
-- **Համակցման թիրախների առողջական վիճակ** — վերլուծության և առողջական վիճակի բաժիններն այժմ տարբերակում են համակցման առանձին թիրախները/քայլերը՝ ամեն ինչ մոդելների տողերի մեջ միավորելու փոխարեն
-- **Համակցված մակարդակների հերթականություն** — `defaultTier -> fallbackTier`-ն այժմ ազդում է վերին մակարդակի համակցման քայլերի կատարման/պահուստային անցման հերթականության վրա
-- **Համակարգային հուշումների ձևանմուշներ** — համակցման `system_message`-ն աջակցում է սերվերի կողմից մշակվող
-  `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` և `{{FINGERPRINT}}`
-  տեղապահներին, որոնք ընդլայնվում են փաստացի երթուղավորված թիրախից՝ ուղարկելուց անմիջապես առաջ։
-  Դրանք թույլատրված ցանկով են և ոչ ռեկուրսիվ․ անհայտ տեղապահները մնում են բառացի, դատարկ արժեքներն
-  ընդլայնվում են դատարկի, իսկ հաճախորդի համակարգային հուշումները երբեք չեն վերագրվում։ `{{FINGERPRINT}}`-ը
-  լուծվում է միայն մատնահետքի վրա հիմնված անվճար մատակարարների համար՝ ամրակցված կամ
-  ավտոմատ հերթափոխվող մատնահետքով․ այլ դեպքերում այն ընդլայնվում է դատարկի (օրինակ՝
-  մեկ մատնահետք ունեցող միացումների, մատնահետք չօգտագործող մատակարարների դեպքում)։ Ընդլայնումն ընդգրկում է
-  ուղարկման ստանդարտ ցիկլը, շրջանաձև հերթափոխը և ամրակցված համատեքստային քեշի աշխատաշրջանները․
-  միաձուլման, քաոսի, խողովակաշարի և ներդրված կատարման ռազմավարությունները դեռ չեն ընդլայնում
-  տեղապահները։
+- **Structured Combo Builder** — ստեղծում է յուրաքանչյուր քայլ՝ ընտրելով մատակարար, մոդել և ճշգրիտ account/connection
+- **Կրկնվող մատակարարի աջակցություն** — միևնույն պրովայդերին բազմիցս վերօգտագործել մեկ կոմբոյում, քանի դեռ `(provider, model, connection)` tuple-ը եզակի է
+- **Համակցված նպատակային առողջություն** — վերլուծությունը և առողջապահական մակերեսները այժմ առանձնացնում են անհատական կոմբինատ targets/steps ամեն ինչ մոդելային տողերի մեջ փլուզելու փոխարեն
+- **Կոմպոզիտային մակարդակի պատվիրում** — `defaultTier -> fallbackTier` այժմ ազդում է գործարկման execution/fallback կարգի վրա՝ վերին մակարդակի համակցված քայլերի համար
+- **Համակարգի հուշման ձևանմուշներ** — combo `system_message` աջակցում է սերվերի կողմից `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` և `{{FINGERPRINT}}` տեղապահներին, որոնք ընդլայնվել են իրականում ուղղորդված թիրախից անմիջապես առաքումից առաջ: Թույլատրված և ոչ ռեկուրսիվ; անհայտ տեղապահները մնում են բառացի; դատարկ արժեքները ընդլայնվում են դատարկի; հաճախորդի համակարգի հուշումները երբեք չեն վերագրվում: `{{FINGERPRINT}}` լուծվում է միայն մատնահետքի վրա հիմնված անվճար մատակարարների համար՝ ամրացված կամ ավտոմատ կերպով պտտվող մատնահետքով — այն ընդլայնվում է՝ դատարկվելու այլուր (օրինակ՝ մեկ մատնահետքի միացումներ, ոչ fp մատակարարներ): Ընդլայնումը ընդգրկում է ստանդարտ դիսպետչերական հանգույց, շրջանաձև և ամրացված համատեքստի քեշի նիստերը; fusion-ը, քաոսը, խողովակաշարը և nested-execute ռազմավարությունները դեռ չեն ընդլայնում տեղապահները:
 
-![Համակցությունների կառավարման վահանակ](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -200,23 +188,23 @@ OAuth հաշիվների էլփոստի հասցեները լռելյայն քո
 
 ---
 
-## 👁️ Մոդելի տեսանելիության փոխարկիչ _(v3.5.6+)_
+## 👁️ մոդելի տեսանելիության անջատում _(v3.5.6 +)_
 
-Մատակարարի էջի մոդելների ցանկն այժմ ներառում է․
+Մատակարարի էջի մոդելների ցանկն այժմ ներառում է.
 
-- **Իրական ժամանակում որոնման/զտման տող** — Արագ գտեք որոշակի մոդելներ
-- **Յուրաքանչյուր մոդելի տեսանելիության փոխարկիչ** (👁 պատկերակ) — Թաքցված մոդելները ցուցադրվում են խամրած և բացառվում են `/v1/models` կատալոգից
-- **Ակտիվ քանակի կրծքանշան** (`N/M ակտիվ`) — Մի հայացքով ցույց է տալիս, թե ընդհանուր թվից քանի մոդել է միացված
+- **Իրական ժամանակի search/filter բար** — Արագ գտեք կոնկրետ մոդելներ
+- **Մեկ մոդելի տեսանելիության անջատում** (👁 պատկերակ) — Թաքնված մոդելները մոխրագույն են և բացառվում են `/v1/models` կատալոգից
+- **Ակտիվ հաշվարկի նշան** (`N/M active`) — Մի հայացքով ցույց է տալիս, թե քանի մոդել է միացված ընդդեմ ընդհանուր
 
 ---
 
-## 🔧 OAuth միջավայրի վերականգնում _(v3.6.1+)_
+## 🔧 OAuth Env Repair _(v3.6.1 +)_
 
-OAuth մատակարարների համար մեկ սեղմումով «Վերականգնել միջավայրը» գործողություն, որը վերականգնում է բացակայող միջավայրի փոփոխականները և շտկում նույնականացման խափանված վիճակը։ Հասանելի է `Կառավարման վահանակ → Մատակարարներ → [OAuth մատակարար] → Վերականգնել միջավայրը` ուղով։ Ավտոմատ հայտնաբերում և վերականգնում է՝
+Մեկ սեղմումով «Repair env» գործողություն OAuth պրովայդերների համար, որը վերականգնում է բացակայող միջավայրի փոփոխականները և շտկում խախտված վավերականությունը: Հասանելի է `Dashboard → Providers → [OAuth Provider] → Repair env` ից: Ավտոմատ կերպով հայտնաբերում և վերանորոգում է.
 
-- Բացակայող OAuth հաճախորդի հավատարմագրերը
-- Միջավայրի ֆայլի վնասված գրառումները
-- Պահուստային պատճենի ուղու մաքրումը
+- OAuth հաճախորդի հավատարմագրերը բացակայում են
+- Կոռումպացված env ֆայլի գրառումները
+- Պահուստային ուղու ախտահանում
 
 ---
 

@@ -6,34 +6,31 @@
 
 > Referencia completa para el despliegue con Docker. Para comenzar rápidamente, consulta la [sección de Docker del README](../README.md#-docker).
 
-## Tabla de contenidos
+## Tabla de contenido
 
 - [Ejecución rápida](#quick-run)
 - [Con archivo de entorno](#with-environment-file)
-- [Docker Compose](#docker-compose)
+- [Docker componer](#docker-compose)
 - [Perfiles disponibles](#available-profiles)
-- [Configuración de herramientas CLI del host cuando OmniRoute se ejecuta en Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
-- [Contenedor auxiliar de Redis](#redis-sidecar)
-- [Compose para producción](#production-compose)
-- [Etapas del Dockerfile](#dockerfile-stages)
-- [Variables de entorno críticas](#critical-environment-variables)
-- [Docker Compose con Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
-- [Túnel rápido de Cloudflare](#cloudflare-quick-tunnel)
+- [Endurecimiento del contenedor](#container-hardening)
+- [Configuración de herramientas host CLI cuando OmniRoute se ejecuta en Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [sidecar Redis](#redis-sidecar)
+- [Producción componer](#production-compose)
+- [Etapas del archivo Docker](#dockerfile-stages)
+- [Variables ambientales críticas](#critical-environment-variables)
+- [Docker Componer con Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Túnel rápido Cloudflare](#cloudflare-quick-tunnel)
 - [Etiquetas de imagen](#image-tags)
 - [Actualizaciones del panel en Docker](#dashboard-updates-in-docker)
-- [Disponibilidad: SQLite predeterminado admite una sola réplica](#availability-default-sqlite-is-single-replica)
-- [Errores regionales de Gemini dentro de Docker](#gemini-regional-errors-inside-docker)
+- [Disponibilidad: SQLite predeterminado es una réplica única](#availability-default-sqlite-is-single-replica)
+- [errores regionales Gemini dentro de Docker](#gemini-regional-errors-inside-docker)
 - [Notas importantes](#important-notes)
 
 ---
 
 ## Ejecución rápida
 
-> **¿Alojamiento propio con un solo comando?** Consulta la
-> [Guía de alojamiento propio](../getting-started/SELF_HOST_GUIDE.md) —
-> `docker compose -f docker-compose.selfhost.yml up -d` (imagen publicada +
-> Redis, acceso solo mediante loopback, sin elección de perfil). La ejecución rápida que aparece a continuación es la
-> opción de un único contenedor para usuarios que ya ejecutan Redis en otro lugar.
+> **¿Autohospedaje en un solo comando?** Consulte la [Guía de autohospedaje](../getting-started/SELF_HOST_GUIDE.md) — `docker compose -f docker-compose.selfhost.yml up -d` (imagen publicada + Redis, solo bucle invertido, sin opción de perfil). La ejecución rápida a continuación es la ruta de contenedor único para los usuarios que ya ejecutan Redis en otro lugar.
 
 ```bash
 docker run -d \
@@ -42,13 +39,13 @@ docker run -d \
   --stop-timeout 40 \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Con archivo de entorno
 
 ```bash
-# Primero, copia y edita .env
+# Copy and edit .env first
 cp .env.example .env
 
 docker run -d \
@@ -58,7 +55,7 @@ docker run -d \
   --env-file .env \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Docker Compose
@@ -93,6 +90,30 @@ OmniRoute incluye perfiles de Compose para las principales modalidades de despli
 | `web`                   | `omniroute-web`  | Proveedores de sesiones web que necesitan un navegador: `gemini-web`, `claude-web`, `claude-turnstile` (compila `runner-web`, con Chromium incluido)           | `docker compose --profile web up -d`         |
 
 > Se pueden combinar varios perfiles: `docker compose --profile cli --profile cliproxyapi up -d`.
+
+## Endurecimiento del contenedor
+
+Los servicios de aplicaciones `base`, `web`, `cli` y `host` en `docker-compose.yml` usan `cap_drop: [ALL]` y la opción de seguridad `no-new-privileges:true`. La imagen se ejecuta como usuario no root `node` y escucha en puertos altos, por lo que no necesita capacidades Linux. La opción de seguridad evita que los procesos obtengan privilegios a través de binarios setuid.
+
+Sólo el perfil `cli` monta el zócalo Docker para el actualizador automático. Consulte [Trampilla de escape: configure el propio CLIs del contenedor](#escape-hatch-configure-the-containers-own-clis-use-sparingly) para conocer las implicaciones de seguridad.
+
+El sistema de archivos raíz sigue siendo escribible de forma predeterminada. El perfil `cli` escribe la configuración CLI y los cachés en el directorio de inicio del contenedor, el perfil `web` almacena el estado de la sesión de Chromium y el tiempo de ejecución Next.js puede escribir cachés fuera de `/app/data`.
+
+Para probar un sistema de archivos raíz de solo lectura con el perfil `base`, guárdelo como `docker-compose.override.yml` junto a `docker-compose.yml`. Redactar lee la anulación automáticamente.
+
+```yaml
+services:
+  omniroute-base:
+    read_only: true
+    tmpfs:
+      - /tmp
+```
+
+```bash
+docker compose --profile base up -d
+```
+
+El montaje `/app/data` existente sigue siendo escribible. Pruebe su carga de trabajo antes de usar esta anulación en producción, ya que es posible que deba escribir en otras rutas.
 
 ## Configuración de herramientas CLI del host cuando OmniRoute se ejecuta en Docker
 
@@ -237,18 +258,18 @@ docker compose -f docker-compose.prod.yml down
 
 La pila de producción se ejecuta en paralelo con el Compose de desarrollo (con nombres de contenedores, puertos y volúmenes diferentes), por lo que puede seguir realizando iteraciones localmente mientras producción permanece en ejecución.
 
-## Etapas del Dockerfile
+## Etapas del archivo Docker
 
-El repositorio incluye un Dockerfile multietapa (`Dockerfile`). Se exponen cuatro etapas; elija el `target` adecuado para su caso de uso.
+El repositorio incluye un Dockerfile de varias etapas (`Dockerfile`). Se exponen cuatro etapas; Elija el `target` adecuado para su caso de uso.
 
-| Etapa         | Imagen base           | Propósito                                                                                                                                                                                                                                                                                                       |
+| Escenario     | Imagen base           | Objetivo                                                                                                                                                                                                                                                                                                        |
 | ------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`     | `node:26-trixie-slim` | Instala las dependencias (`npm ci --legacy-peer-deps`) y ejecuta `npm run build` (Turbopack de forma predeterminada; consulte Recursos durante la compilación más abajo)                                                                                                                                        |
-| `runner-base` | `node:26-trixie-slim` | Entorno de ejecución de producción con la salida independiente de Next.js. **No incluye las CLI de los proveedores.**                                                                                                                                                                                           |
-| `runner-cli`  | `runner-base`         | Añade `git`, `docker.io`, `docker-compose` y las CLI globales: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`. **Elija esta etapa para flujos de trabajo con agentes.**                                                                                                                      |
-| `runner-web`  | `runner-base`         | Añade Playwright y un navegador Chromium (`--with-deps`) para proveedores de sesiones web: `gemini-web`, `claude-web`, `claude-turnstile`. **Elija esta etapa cuando use esos proveedores**: la imagen básica falla al procesar solicitudes sin ella (consulte la nota sobre `-web` en Canales de lanzamiento). |
+| `builder`     | `node:26-trixie-slim` | Instala deps (`npm ci --legacy-peer-deps`) y ejecuta `npm run build` (Turbopack de forma predeterminada — consulte Recursos de tiempo de compilación a continuación)                                                                                                                                            |
+| `runner-base` | `node:26-trixie-slim` | Tiempo de ejecución de producción con la salida independiente Next.js.** No se incluye ningún proveedor CLIs.**                                                                                                                                                                                                 |
+| `runner-cli`  | `runner-base`         | Agrega `git`, `docker.io`, `docker-compose` y CLIs global: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`.** Elija esto para flujos de trabajo agentes.**                                                                                                                                    |
+| `runner-web`  | `runner-base`         | Agrega Playwright + un navegador Chromium (`--with-deps`) para proveedores de sesiones web: `gemini-web`, `claude-web`, `claude-turnstile`.** Elija esto cuando utilice esos proveedores** — la imagen simple falla en el momento de la solicitud sin ella (consulte la nota `-web` en Canales de lanzamiento). |
 
-Compile manualmente un `target` específico:
+Cree un objetivo específico manualmente:
 
 ```bash
 docker build --target runner-base -t omniroute:base .
@@ -256,42 +277,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
-### Recursos durante la compilación
+### Recursos en tiempo de construcción
 
-Tres argumentos de compilación controlan el coste de la etapa `builder`. Solo se aplican durante la compilación;
-`OMNIROUTE_MEMORY_MB` (más abajo) es un parámetro de ejecución independiente.
+Tres argumentos de compilación controlan el costo de la etapa `builder`. Son solo en tiempo de compilación — `OMNIROUTE_MEMORY_MB` (abajo) es una perilla de tiempo de ejecución separada.
 
-| Argumento de compilación    | Valor predeterminado | Efecto                                                                                                      |
-| --------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`                  | `0` compila con webpack: menor pico de memoria, pero más lento. `1` habilita Turbopack.                     |
-| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`               | Límite del heap de V8 (`--max-old-space-size`) para el proceso `next build` iniciado.                       |
-| `OMNIROUTE_BUILD_WORKERS`   | `2`                  | Proporciona el valor de `CIRCLE_NODE_TOTAL`; Next deriva `workers = N - 1` para recopilar datos de páginas. |
+| Construir argumento         | Por defecto | Efecto                                                                                                               |
+| --------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`         | `0` compila con webpack: memoria máxima más baja, más lenta. `1` opta por Turbopack.                                 |
+| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`      | Techo de montón V8 (`--max-old-space-size`) para el `next build` generado.                                           |
+| `OMNIROUTE_BUILD_WORKERS`   | `2`         | Alimenta `CIRCLE_NODE_TOTAL`; A continuación se deriva `workers = N - 1` para la recopilación de datos de la página. |
 
-`OMNIROUTE_BUILD_WORKERS` es el parámetro que debe aumentar en un compilador potente y el que debe
-considerar como posible causa cuando una compilación con recursos limitados falla **después de**
-`✓ Compiled successfully`. Cada proceso de trabajo de datos de páginas es un proceso independiente,
-al igual que el propio proceso principal `next build`; una reproducción en un VPS real (incidencia
-#7518) midió un RSS máximo de ~4,5 GB para cada proceso, independientemente de la opción de heap
-`NODE_OPTIONS` (Turbopack compila en memoria nativa/Rust fuera del heap de V8). El valor predeterminado
-de `2` (→ 1 proceso de trabajo, 2 procesos en total) está dimensionado para los ejecutores alojados
-en GitHub de 16 GB/4 vCPU que utiliza el flujo de publicación. Con `8` (→ 7 procesos de trabajo), ese
-ejecutor se quedó sin memoria y buildkit hizo fallar el paso con
-`ResourceExhausted: ... cannot allocate memory`; `3` (→ 2 procesos de trabajo) tampoco cabía una vez
-que se midió directamente el RSS por proceso en lugar de inferirlo.
-`tests/unit/docker-build-memory-budget.test.ts` realiza los cálculos con la cifra medida y falla si
-cualquiera de los dos parámetros supera la capacidad del ejecutor.
+`OMNIROUTE_BUILD_WORKERS` es el que debe aumentar en un gran constructor y el que sospecha cuando una construcción restringida muere** después** `✓ Compiled successfully`. Cada trabajador de datos de página es su propio proceso, al igual que el `next build` principal; una reproducción VPS en vivo (edición #7518) midió RSS máximo de cada proceso en ~ 4.5 GB independientemente del indicador del montón `NODE_OPTIONS` (Turbopack se compila en la memoria native/Rust fuera del montón V8). El valor predeterminado de `2` (→ 1 trabajador, 2 procesos en total) tiene un tamaño para los 16 GB /4 vCPU ejecutores alojados en GitHub que utiliza la canalización de publicación. En `8` (→ 7 trabajadores), ese corredor se quedó sin memoria y buildkit falló en el paso con `ResourceExhausted: ... cannot allocate memory`; `3` (→ 2 trabajadores) todavía no encajaba una vez que el RSS por proceso se midió directamente en lugar de inferirse. `tests/unit/docker-build-memory-budget.test.ts` hace la aritmética con la cifra medida y falla si cualquiera de las perillas supera al corredor.
 
-Turbopack compila en memoria nativa de Rust que reside **fuera** del heap de V8, por lo que
-`OMNIROUTE_BUILD_MEMORY_MB` no la limita. En un host con un límite de memoria, el OOM killer
-finaliza entonces la compilación mediante SIGKILL sin mostrar ningún texto de error: simplemente
-se detiene en mitad de `Creating an optimized production build`, lo que parece un bloqueo en lugar
-de un error por falta de memoria. Por eso el `Dockerfile` usa webpack de forma predeterminada
-(`OMNIROUTE_USE_TURBOPACK=0`), a diferencia de `npm run dev` / `npm run build`, donde Turbopack
-es el valor predeterminado del código: una ejecución directa de `docker build .` sin argumentos
-de compilación (lo que ejecutan Railway y otros servicios de implementación con un clic) no debe
-fallar silenciosamente en un entorno de compilación con memoria limitada. Las imágenes publicadas
-ya pasan explícitamente `OMNIROUTE_USE_TURBOPACK=0` en `docker-publish.yml`. En un entorno de
-compilación con suficiente RAM, habilite Turbopack para acelerar la compilación:
+Turbopack compila en la memoria nativa de Rust que vive** afuera** el montón V8, por lo que `OMNIROUTE_BUILD_MEMORY_MB` no lo vincula. En un host con un límite de memoria, la compilación es SIGKILLed por parte del OOM killer sin ningún texto de error — simplemente se detiene a mitad de `Creating an optimized production build`, lo que se lee como un bloqueo en lugar de falta de memoria. Es por eso que `Dockerfile` tiene como valor predeterminado webpack (`OMNIROUTE_USE_TURBOPACK=0`), a diferencia de `npm run dev` / `npm run build`, donde Turbopack es el código predeterminado: un `docker build .` simple sin argumentos de compilación (lo que ejecutan Railway y otros hosts de un solo clic) no debe morir silenciosamente en un constructor con memoria limitada. Las imágenes publicadas ya pasan `OMNIROUTE_USE_TURBOPACK=0` explícitamente en `docker-publish.yml`. En un constructor con mucho RAM, opte por Turbopack para una compilación más rápida:
 
 ```bash
 docker build --target runner-base \
@@ -299,48 +297,46 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker` está habilitado, por lo que `next build` ejecuta un proceso principal **y** un
-proceso de trabajo, y cada uno respeta `OMNIROUTE_BUILD_MEMORY_MB` por separado. Dimensione el límite
-del contenedor por encima de aproximadamente el doble de ese valor, no una sola vez.
+`webpackBuildWorker` está habilitado, por lo que `next build` ejecuta un padre** y** un proceso de trabajo y cada uno respeta `OMNIROUTE_BUILD_MEMORY_MB` por separado. Dimensione el techo del contenedor por encima de aproximadamente el doble de ese valor, no una vez.
 
-Mediciones en este árbol (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
+Medido en este árbol (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
-| Empaquetador | Límite del contenedor | Resultado                                 |
-| ------------ | --------------------- | ----------------------------------------- |
-| Turbopack    | 8 GiB / 16 GiB        | Finalizado por OOM en ambos, sin mensajes |
-| webpack      | 8 GiB                 | Proceso de trabajo finalizado por SIGKILL |
-| webpack      | 12 GiB                | Correcto, con un pico de 11,1 GiB         |
+| empaquetador | Techo de contenedor | Resultado                                 |
+| ------------ | ------------------- | ----------------------------------------- |
+| Turbopack    | 8 GiB / 16 GiB      | OOM-mató a ambos, en silencio.            |
+| paquete web  | 8 GiB               | construir trabajador SIGKILLed            |
+| paquete web  | 12 GiB              | tuvo éxito, alcanzó un máximo de 11,1 GiB |
 
-### Valores predeterminados en tiempo de ejecución
+### Valores predeterminados de tiempo de ejecución
 
 Valores predeterminados exportados por `runner-base`: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
 
 Comportamiento de la memoria en Docker:
 
-- La imagen establece `OMNIROUTE_MEMORY_MB=1024` y deriva `NODE_OPTIONS=--max-old-space-size=1024` a partir de esta variable.
-- El proceso real del servidor se inicia mediante el lanzador independiente, que lee `OMNIROUTE_MEMORY_MB` y añade `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
-- Node utiliza el último valor repetido de `--max-old-space-size`, por lo que establecer `OMNIROUTE_MEMORY_MB` controla el límite efectivo del heap en Docker.
-- Debido a que la imagen siempre establece esta variable, el valor de reserva del propio lanzador, calibrado según la RAM, nunca se aplica en Docker. Auméntelo explícitamente según la carga de trabajo (tabla siguiente). `2048` sigue siendo demasiado pequeño para `/v1/responses` de agentes de programación.
+- La imagen establece `OMNIROUTE_MEMORY_MB=1024` y deriva `NODE_OPTIONS=--max-old-space-size=1024` de ella.
+- El proceso del servidor real lo inicia el iniciador independiente, que lee `OMNIROUTE_MEMORY_MB` y agrega `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
+- Node utiliza el último valor `--max-old-space-size` repetido, por lo que configurar `OMNIROUTE_MEMORY_MB` controla el límite efectivo de montón Docker.
+- Debido a que la imagen siempre lo establece, el respaldo calibrado por RAM del propio iniciador nunca se aplica bajo Docker. Auméntelo explícitamente para la carga de trabajo (tabla a continuación). `2048` todavía es demasiado pequeño para el agente de codificación `/v1/responses`.
 
-### RAM en tiempo de ejecución para agentes de programación
+### Runtime RAM para agentes de codificación
 
-El valor predeterminado de Docker de 1 GiB es un mínimo para el panel y chats ligeros, no un tamaño para producción. Los cuerpos extensos de `POST /v1/responses` (cientos de mensajes y decenas de herramientas) conservan varios grafos en memoria durante la compresión. Dos solicitudes simultáneas de ~3 MiB / ~750 000 tokens han provocado la interrupción de V8 con un old-space de **12 GiB** (`FATAL ERROR: Reached heap limit`) y también han alcanzado el límite OOM de un cgroup de 16 GiB. Consulte [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849).
+El valor predeterminado de 1 GiB Docker es un piso dashboard/light-chat, no un tamaño de producción. Los cuerpos `POST /v1/responses` largos (cientos de mensajes, decenas de herramientas) retienen múltiples gráficos en memoria durante la compresión. Dos solicitudes superpuestas de token ~ 3 MiB / ~ 750k han abortado V8 en un** 12 GiB** old-space (`FATAL ERROR: Reached heap limit`) y también alcanzó un cgroup OOM de 16 GiB. Ver [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
 
-Dimensione **el valor de cgroup `--memory` por encima del heap**: los búferes nativos, SQLite y los datos intermedios de compresión se encuentran fuera de V8.
+Tamaño** cgroup `--memory` encima del montón** Los buffers nativos —, SQLite y los intermedios de compresión se encuentran fuera de V8.
 
-| Carga de trabajo                                       | `OMNIROUTE_MEMORY_MB`                | Contenedor / cgroup  | Notas                                                                                                               |
-| ------------------------------------------------------ | ------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Panel, un chat ligero                                  | `1024` (predeterminado de la imagen) | ≥2 GiB               |                                                                                                                     |
-| Un agente de programación (Claude/Codex/Grok)          | `8192`                               | ≥10 GiB              | Sesión única típica de `/v1/responses`                                                                              |
-| Dos solicitudes extensas simultáneas a `/v1/responses` | `10240`–`12288`                      | ≥12–16 GiB           | Interrupción de V8 medida con un heap de ~12 GiB                                                                    |
-| Tres o más contextos extensos simultáneos              | no ejecutar en un solo proceso       | serializar / más RAM | La admisión predeterminada de cargas pesadas es de 1 en curso; aumentarla sin RAM vuelve a provocar la interrupción |
+| Carga de trabajo                          | `OMNIROUTE_MEMORY_MB`          | Contenedor / grupo c | Notas                                                                                                   |
+| ----------------------------------------- | ------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------- |
+| Panel de control, una charla ligera       | `1024` (imagen predeterminada) | ≥2 GiB               |                                                                                                         |
+| Un agente codificador (Claude/Codex/Grok) | `8192`                         | ≥10 GiB              | `/v1/responses` típico de sesión única                                                                  |
+| Dos `/v1/responses` largos concurrentes   | `10240`–`12288`                | ≥12–16 GiB           | Aborto de V8 medido en el ~ 12 GiB                                                                      |
+| Tres contextos largos simultáneos +       | no en un proceso               | serializar / más RAM | La admisión de peso pesado predeterminada es 1 durante el vuelo; elevarlo sin RAM reintroduce el aborto |
 
-`omniroute serve` en un sistema sin virtualización calibra aproximadamente el 35 % de la RAM (limitado a `[512, 4096]`) cuando `OMNIROUTE_MEMORY_MB` **no está establecida**. Docker siempre establece `1024`, por lo que esa calibración nunca se ejecuta en la imagen oficial.
+`omniroute serve` sobre metal desnudo calibra ~ al 35% de RAM ( `[512, 4096]` sujeto) cuando `OMNIROUTE_MEMORY_MB` está** desarmado** . Docker siempre configura `1024`, de modo que la calibración nunca se ejecuta en la imagen oficial.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 ## Variables de entorno críticas
@@ -364,23 +360,13 @@ Además de los valores predeterminados documentados en [ENVIRONMENT.md](../refer
 | `PROD_DASHBOARD_PORT`         | Puerto del panel en el host para `docker-compose.prod.yml`                                                                                                                                                                                                                                         | `20130`                           |
 | `CLIPROXYAPI_PORT`            | Puerto del host para el contenedor auxiliar `cliproxyapi`                                                                                                                                                                                                                                          | `8317`                            |
 
-## Proxy inverso en una subruta (Traefik / nginx)
+## Proxy inverso en una subruta (Traefik/nginx)
 
-El `basePath` de Next.js se compila en el paquete autónomo. OmniRoute registra el valor
-incorporado en un archivo centinela en la raíz de la aplicación (se escribe durante
-`npm run build`; lo lee `scripts/docker/ensure-docker-base-path.mjs`) y lo compara con
-`OMNIROUTE_BASE_PATH` cuando se inicia el contenedor. Cuando difieren y la imagen se
-compiló para la raíz del dominio, el punto de entrada reescribe los manifiestos
-autónomos, los literales `basePath`/`assetPrefix` integrados (Next 16 genera las URL de
-recursos SSR únicamente a partir de `assetPrefix`; el parcheador replica la subruta en
-este), las URL de recursos `/_next/static` integradas (manifiestos de referencias del
-cliente, importaciones multimedia, páginas de error prerenderizadas) y el shim de
-`process.env` del cliente antes de que se ejecute `node dev/run-standalone.mjs`.
+Next.js `basePath` se compila en el paquete independiente. OmniRoute registra el valor horneado en un archivo centinela en la raíz de la aplicación (escrito durante `npm run build`; leído por `scripts/docker/ensure-docker-base-path.mjs`) y lo compara con `OMNIROUTE_BASE_PATH` cuando se inicia el contenedor. Cuando difieren y la imagen se creó para la raíz del dominio, el punto de entrada reescribe los manifiestos independientes, los literales `basePath`/`assetPrefix` incrustados (el siguiente 16 representa el activo SSR URLs solo desde `assetPrefix` — el parche refleja la subruta en él), el recurso `/_next/static` integrado URLs (manifiestos de referencia del cliente, importaciones de medios, páginas de error prerenderizadas) y el cliente `process.env` shim antes de que se ejecute `node dev/run-standalone.mjs`.
 
-### Compilación con Compose (recomendado)
+### Componer compilación (recomendado)
 
-Establezca ambas variables en `.env` y, a continuación, vuelva a compilar para que la
-imagen y el entorno de ejecución coincidan:
+Configure ambas variables en `.env` y luego reconstruya para que la imagen y el tiempo de ejecución coincidan:
 
 ```bash
 # .env
@@ -392,73 +378,52 @@ NEXT_PUBLIC_BASE_URL=https://myhostname.example.com/omniroute
 docker compose --profile base up -d --build
 ```
 
-`docker-compose.yml` reenvía `OMNIROUTE_BASE_PATH` como argumento de compilación de
-Docker y como variable de entorno en tiempo de ejecución.
+`docker-compose.yml` reenvía `OMNIROUTE_BASE_PATH` como Docker build-arg y como variable de entorno de ejecución.
 
-### Imagen raíz precompilada + subruta en tiempo de ejecución
+### Subruta de tiempo de ejecución + de imagen raíz prediseñada
 
-Las imágenes publicadas `diegosouzapw/omniroute:*` se compilan para la raíz del dominio.
-Aun así, puede establecer `OMNIROUTE_BASE_PATH` en tiempo de ejecución; el contenedor
-parchea el paquete una vez al iniciarse. Combínelo con el origen público correspondiente:
+Las imágenes `cheaperinference/omniroute:*` publicadas se crean para la raíz del dominio. Aún puedes configurar `OMNIROUTE_BASE_PATH` en tiempo de ejecución; el contenedor parchea el paquete una vez al inicio. Combínalo con el origen público correspondiente:
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     environment:
       OMNIROUTE_BASE_PATH: /omniroute
       NEXT_PUBLIC_BASE_URL: https://myhostname.example.com/omniroute
 ```
 
-Configure el proxy inverso para reenviar la ruta externa **completa** (no elimine el
-prefijo). Traefik debe enrutar `PathPrefix(`/omniroute`)` al contenedor sin
-`StripPrefix`, para que Next.js reciba `/omniroute/...` y sirva los recursos desde
-`/omniroute/_next/...`.
+Configure el proxy inverso para reenviar el** lleno** ruta externa (no quite el prefijo). Traefik debe enrutar `PathPrefix(`/omniroute `)` al contenedor sin `StripPrefix`, de modo que Next.js reciba `/omniroute/...` y proporcione activos desde `/omniroute/_next/...`.
 
-La comprobación de estado de Docker sondea el endpoint ligero de ciclo de vida
-`/healthz`, precedido por el valor activo de `OMNIROUTE_BASE_PATH`.
-`/api/monitoring/health` sigue estando disponible para diagnósticos humanos o de paneles;
-para hacer que el HEALTHCHECK del contenedor vuelva a apuntar a este endpoint (por
-ejemplo, para aplicar una comprobación de estado exhaustiva), establezca
-`OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`. Esa ruta es una comprobación
-**exhaustiva** (base de datos + resumen de monitorización), adecuada para el
-`HEALTHCHECK` poco frecuente de Docker si decide volver a activarla, pero **no** para
-los intervalos de `livenessProbe` de Kubernetes.
+Docker healthcheck sondea el punto final ligero del ciclo de vida `/healthz` con el `OMNIROUTE_BASE_PATH` activo. `/api/monitoring/health` permanece disponible para diagnósticos human/dashboard ; para apuntar el contenedor HEALTHCHECK hacia él (por ejemplo, para una aplicación profunda de la salud), configure `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`. Ese camino es un** profundo** check (resumen de monitoreo de DB + ) — apropiado para `HEALTHCHECK` poco frecuente de Docker si vuelve a participar, pero** no** para intervalos `livenessProbe` de Kubernetes.
 
 Para orquestadores (Kubernetes, Nomad, etc.):
 
-| Sonda                   | Preferir                                                                         | Evitar                                                                                |
-| ----------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Actividad               | HTTP `GET /livez`, o TCP en el puerto principal (`PORT`, predeterminado `20128`) | `/api/monitoring/health` como sonda de actividad                                      |
-| Disponibilidad          | HTTP `GET /healthz`                                                              | Tiempos de espera estrictos que interpreten un bucle de eventos ocupado como inactivo |
-| Exhaustiva / caja negra | `/api/monitoring/health`                                                         | —                                                                                     |
+| Sonda                 | Preferir                                                                         | Evitar                                                                         |
+| --------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| vivacidad             | HTTP `GET /livez`, o TCP en el puerto principal (`PORT`, `20128` predeterminado) | `/api/monitoring/health` como vida                                             |
+| Preparación           | HTTP `GET /healthz`                                                              | Tiempos de espera ajustados que tratan el bucle de eventos ocupado como muerto |
+| Profundo / caja negra | `/api/monitoring/health`                                                         | —                                                                              |
 
-`/healthz` informa del ciclo de vida del proceso (`ok` / `starting` / `stopping`).
-`/livez` solo indica si el proceso está activo (devuelve 200 siempre que el manejador
-pueda ejecutarse; no espera a que esté disponible). Ambos siguen ejecutándose en el
-mismo bucle de eventos de Node que gestiona las solicitudes, por lo que las tareas de
-catálogo o compresión que consumen mucha CPU pueden retrasarlos: ocupado ≠ inactivo.
-Prefiera una sonda de actividad TCP si las sondas HTTP agotan su tiempo de espera.
-Guía completa sobre sondas:
-[Guía de monitorización — recomendaciones de sondas de Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+`/healthz` informa el ciclo de vida del proceso (`ok` / `starting` / `stopping`). `/livez` solo tiene procesos activos (200 siempre que el controlador pueda ejecutarse; no espera a que esté listo). Ambos aún se ejecutan en el mismo bucle de eventos de Nodo como manejo de solicitudes, por lo que el catálogo vinculado a la CPU o el trabajo de compresión pueden retrasarlos — ocupado ≠ muerto. Prefiera TCP liveness si las sondas HTTP se agotan. Guía de sonda completa: [Guía de monitoreo — Recomendaciones de sonda de Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
 
-## Docker Compose con Caddy (HTTPS Auto-TLS)
+## Docker Componer con Caddy (HTTPS Auto-TLS)
 
-OmniRoute puede exponerse de forma segura mediante el aprovisionamiento automático de SSL de Caddy. Asegúrese de que el registro A de DNS de su dominio apunte a la IP de su servidor.
+OmniRoute se puede exponer de forma segura utilizando el aprovisionamiento automático SSL de Caddy. Asegúrese de que el registro DNS A de su dominio apunte al IP de su servidor.
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     container_name: omniroute
     restart: unless-stopped
     volumes:
       - omniroute-data:/app/data
     environment:
       - PORT=20128
-      # Origen visible para el navegador usado en callbacks de OAuth, enlaces del panel y URLs públicas generadas.
+      # Browser-facing origin for OAuth callbacks, dashboard links, and generated public URLs.
       - NEXT_PUBLIC_BASE_URL=https://your-domain.com
-      # URL interna de servidor a servidor para tareas programadas y solicitudes a sí mismo.
+      # Internal server-to-server URL for scheduled jobs / self-fetches.
       - BASE_URL=http://omniroute:20128
       - AUTH_COOKIE_SECURE=true
 
@@ -475,71 +440,68 @@ volumes:
   omniroute-data:
 ```
 
-Caddy establece los encabezados de reenvío estándar para el contenedor ascendente. OmniRoute utiliza
-`NEXT_PUBLIC_BASE_URL` como origen público canónico para los callbacks de OAuth y los enlaces públicos
-generados; las escrituras autenticadas del panel utilizan solicitudes del mismo origen junto con protección
-CSRF vinculada a la sesión. Habilite `OMNIROUTE_TRUST_PROXY` únicamente en implementaciones avanzadas en las que desee
-intencionadamente que OmniRoute derive el origen público de encabezados de reenvío de confianza, en lugar de una
-configuración explícita.
+Caddy establece los encabezados de reenvío estándar para el contenedor ascendente. OmniRoute utiliza `NEXT_PUBLIC_BASE_URL` como origen público canónico para las devoluciones de llamada OAuth y los enlaces públicos generados; Las escrituras autenticadas del panel utilizan solicitudes del mismo origen más protección CSRF vinculada a la sesión. Habilite `OMNIROUTE_TRUST_PROXY` solo para implementaciones avanzadas en las que intencionalmente desee que OmniRoute derive el origen público de encabezados reenviados confiables en lugar de una configuración explícita.
 
-## Túnel rápido de Cloudflare
+## Túnel rápido Cloudflare
 
-La compatibilidad del panel con las implementaciones de Docker incluye un **túnel rápido de Cloudflare** con un solo clic en `Panel → Endpoints`. La primera activación descarga `cloudflared` solo cuando es necesario, inicia un túnel temporal hacia su endpoint `/v1` actual y muestra la URL `https://*.trycloudflare.com/v1` generada directamente debajo de su URL pública habitual.
+El soporte del panel para implementaciones Docker incluye un solo clic** Túnel rápido Cloudflare** en `Dashboard → Endpoints`. La primera habilitación descarga `cloudflared` solo cuando es necesario, inicia un túnel temporal hacia su punto final `/v1` actual y muestra el `https://*.trycloudflare.com/v1` URL generado directamente debajo de su URL público normal.
 
-Los paneles de túneles de endpoints (Cloudflare, Tailscale, ngrok) pueden mostrarse u ocultarse desde `Ajustes → Apariencia` sin cambiar el estado del túnel activo.
+Los paneles del túnel de punto final (Cloudflare, Tailscale, ngrok) se pueden mostrar u ocultar de `Settings → Appearance` sin cambiar el estado del túnel activo.
 
-### Notas sobre los túneles
+### Notas del túnel
 
-- Las URLs de los túneles rápidos son temporales y cambian después de cada reinicio.
-- Los túneles rápidos no se restauran automáticamente después de reiniciar OmniRoute o el contenedor. Vuelva a habilitarlos desde el panel cuando sea necesario.
-- Actualmente, la instalación administrada es compatible con Linux, macOS y Windows en `x64` / `arm64`.
-- Los túneles rápidos administrados utilizan de forma predeterminada el transporte HTTP/2 para evitar avisos molestos sobre el búfer UDP de QUIC en entornos de contenedores con recursos limitados. Establezca `CLOUDFLARED_PROTOCOL=quic` o `auto` si desea un transporte diferente.
-- Las imágenes de Docker incluyen las autoridades certificadoras raíz del sistema y se las proporcionan al proceso `cloudflared` administrado, lo que evita fallos de confianza TLS cuando el túnel se inicializa dentro del contenedor.
-- Establezca `CLOUDFLARED_BIN=/absolute/path/to/cloudflared` si desea que OmniRoute utilice un binario existente en lugar de descargar uno.
+- Quick Tunnel URLs es temporal y cambia después de cada reinicio.
+- Los túneles rápidos no se restauran automáticamente después de reiniciar un OmniRoute o un contenedor. Vuelva a habilitarlos desde el panel cuando sea necesario.
+- La instalación administrada actualmente admite Linux, macOS y Windows en `x64` / `arm64`.
+- Los túneles rápidos administrados utilizan de forma predeterminada el transporte HTTP/2 para evitar advertencias ruidosas del búfer QUIC UDP en entornos de contenedores restringidos. Configure `CLOUDFLARED_PROTOCOL=quic` o `auto` si desea un transporte diferente.
+- Las imágenes Docker agrupan las raíces CA del sistema y las pasan a `cloudflared` administrado, lo que evita fallas de confianza TLS cuando el túnel se inicia dentro del contenedor.
+- Configure `CLOUDFLARED_BIN=/absolute/path/to/cloudflared` si desea que OmniRoute use un binario existente en lugar de descargar uno.
 
 ## Etiquetas de imagen
 
-| Imagen                   | Etiqueta | Tamaño | Descripción                                                   |
-| ------------------------ | -------- | ------ | ------------------------------------------------------------- |
-| `diegosouzapw/omniroute` | `latest` | ~250MB | Versión SemVer estable **publicada** más alta (no git `main`) |
-| `diegosouzapw/omniroute` | `3.8.0`  | ~250MB | Fije esta clase de etiqueta para GitOps                       |
+| Imagen                       | Etiqueta | Tamaño  | Descripción                                           |
+| ---------------------------- | -------- | ------- | ----------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 250MB | más alto** publicado** SemVer estable (no git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | Fijar esta clase de etiqueta para GitOps              |
 
-Manifiesto multiplataforma: `linux/amd64` + `linux/arm64` nativo (Apple Silicon, AWS Graviton, Raspberry Pi). Docker selecciona automáticamente la arquitectura correspondiente; pase `--platform linux/amd64` si necesita forzar la emulación de AMD64 en hosts ARM.
+Las mismas imágenes se publican en tres repositorios, con los mismos resúmenes por arquitectura: `cheaperinference/omniroute` (Docker Hub, la organización Cheaper Inference, desde 3.8.53 en adelante), `ghcr.io/cheaper-inference/omniroute` y el `diegosouzapw/omniroute` heredado, que mantiene su historial de extracción y aún recibe cada lanzamiento. Las implementaciones `diegosouzapw/omniroute` existentes se siguen actualizando; cambiar el nombre de la imagen es opcional. El canal de prelanzamiento `:next` / `:next-web` que aparece a continuación se publica únicamente en `diegosouzapw/omniroute` y GHCR.
 
-### Canales de publicación
+Manifiesto multiplataforma: `linux/amd64` + `linux/arm64` nativo (Apple Silicon, AWS Graviton, Raspberry Pi). Docker selecciona automáticamente la arquitectura coincidente; pase `--platform linux/amd64` si necesita forzar la emulación AMD64 en los hosts ARM.
 
-OmniRoute publica canales de Docker independientes para versiones estables, pruebas de la rama de publicación activa y compilaciones de desarrollo.
+### Canales de lanzamiento
 
-| Canal                           | Origen                                  | Mutabilidad                       | Uso recomendado                                                                                                                               |
-| ------------------------------- | --------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | Versión firmada/con número de versión   | Inmutable                         | Implementaciones de producción que fijan una versión exacta                                                                                   |
-| `:latest` / `:latest-web`       | SemVer estable **publicada** más alta   | Puntero estable mutable           | Sigue las versiones estables **después** de una tarea de publicación SemVer; **no** sigue `main` ni los commits no publicados de `release/v*` |
-| `:next` / `:next-web`           | Rama `release/v*` predeterminada actual | Puntero de prelanzamiento mutable | Pruebas de correcciones incorporadas a la rama de publicación activa, pero que aún no están en una versión estable                            |
-| `:main` / `:main-web`           | Rama `main`                             | Puntero de desarrollo mutable     | Solo para desarrollo y pruebas de integración                                                                                                 |
+OmniRoute publica canales Docker separados para versiones estables, pruebas de rama de versión activa y compilaciones de desarrollo.
+
+| Canal                           | Fuente                                  | Mutabilidad                           | Uso recomendado                                                                                                                                                  |
+| ------------------------------- | --------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `:<version>` / `:<version>-web` | lanzamiento Signed/versioned            | Inmutable                             | Implementaciones de producción que fijan una versión exacta                                                                                                      |
+| `:latest` / `:latest-web`       | más alto** publicado** SemVer estable   | Puntero estable mutable               | Sigue lanzamientos estables** después** un trabajo de publicación SemVer que hace —** no** realizar un seguimiento `main` o confirmaciones `release/v*` inéditas |
+| `:next` / `:next-web`           | Rama `release/v*` predeterminada actual | Puntero mutable previo al lanzamiento | Probando correcciones que llegaron a la rama de versión activa pero que aún no están en una versión estable                                                      |
+| `:main` / `:main-web`           | sucursal `main`                         | Puntero de desarrollo mutable         | Solo pruebas de desarrollo e integración                                                                                                                         |
 
 #### Proveedores de sesiones web: las imágenes `-web`
 
-Cada canal anterior también está disponible como etiqueta `-web` (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), compilada a partir de la etapa `runner-web`: la misma imagen, además de Playwright y un navegador Chromium. La imagen básica se distribuye **sin** Chromium; `gemini-web`, `claude-web` y `claude-turnstile` lo necesitan.
+Cada canal anterior funciona como una etiqueta `-web` (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), creada a partir de la etapa `runner-web` — la misma imagen más Playwright y un navegador Chromium. Los barcos de imagen simple** sin** Cromo; `gemini-web`, `claude-web` y `claude-turnstile` lo necesitan.
 
-El fallo se pospone; no se produce durante el inicio: esos proveedores enumeran sus modelos y aparecen como conectados en el panel, y solo falla la primera solicitud con
+La falla se difiere, no en el momento de inicio: esos proveedores enumeran sus modelos y se muestran como conectados en el panel, y solo falla la primera solicitud con
 
 ```
 [500]: Failed to load external module playwright: Error: Cannot find module
 '/app/node_modules/playwright/node_modules/playwright-core/browsers.json'
 ```
 
-Si utiliza esos proveedores, descargue la etiqueta `-web` del canal que ya está usando; no cambia nada más. En una instalación mediante npm/CLI (sin imagen de Docker), la pieza equivalente que falta es el binario del navegador: ejecute `npx playwright install chromium` en el host.
+Si utiliza esos proveedores, extraiga la etiqueta `-web` del canal en el que ya se encuentra — nada más cambia. En una instalación npm/CLI (sin imagen Docker ), la pieza equivalente que falta es el binario del navegador: ejecute `npx playwright install chromium` en el host.
 
-#### Uso del canal de prelanzamiento
+#### Usando el canal de prelanzamiento
 
-El canal `next` se reconstruye con cada push a la rama predeterminada actual `release/v*` y se publica tanto para AMD64 como para ARM64. Las ramas de mantenimiento anteriores no pueden sobrescribirlo. El canal proporciona una imagen descargable con las correcciones que se han fusionado en la rama de lanzamiento activa antes de que se cree la siguiente etiqueta estable.
+El canal `next` se reconstruye cada vez que se envía a la rama `release/v*` predeterminada actual y se publica tanto para AMD64 como ARM64. Las ramas de mantenimiento más antiguas no pueden sobrescribirlo. El canal proporciona una imagen extraíble para las correcciones que se han fusionado en la rama de versión activa antes de que se corte la siguiente etiqueta estable.
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-Para Docker Compose, sobrescriba la etiqueta de imagen utilizada por el perfil seleccionado y, a continuación, descargue y vuelva a crear el servicio:
+Para Docker Compose, anule la etiqueta de imagen utilizada por el perfil seleccionado, luego extraiga y vuelva a crear el servicio:
 
 ```yaml
 services:
@@ -552,32 +514,32 @@ docker compose pull
 docker compose up -d
 ```
 
-#### Seguridad y reversión
+#### Seguridad y retroceso
 
-`next` es un canal flotante de prelanzamiento. Puede cambiar con cualquier push a la rama de lanzamiento activa y **no es compatible con el uso en producción**. Fije el digest de la imagen mientras evalúa una compilación específica:
+`next` es un canal flotante de prelanzamiento. Puede cambiar en cualquier impulso a la rama de versión activa y es** no soportado para uso en producción** . Fije el resumen de la imagen mientras evalúa una compilación específica:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Antes de realizar pruebas, haga una copia de seguridad del volumen de datos de OmniRoute o del directorio de datos montado mediante bind mount. Para revertir, restaure la versión estable o el digest utilizados anteriormente y vuelva a crear el contenedor:
+Antes de realizar la prueba, haga una copia de seguridad del volumen de datos OmniRoute o del directorio de datos montado en enlace. Para revertir, restaure la versión estable utilizada anteriormente o resuma y vuelva a crear el contenedor:
 
 ```bash
-docker pull diegosouzapw/omniroute:<stable-version>
+docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-Una compilación de una rama de lanzamiento nunca puede mover `latest`; solo una versión semántica estable elegible puede actualizar el puntero estable. Las imágenes `next` conservan la inspección de imágenes de lanzamiento y el bloqueo ante vulnerabilidades CRITICAL.
+Una compilación de rama de lanzamiento nunca puede mover `latest`; sólo una versión semántica estable elegible puede promover el puntero estable. Las imágenes `next` conservan la inspección de la imagen publicada y bloquean la puerta de vulnerabilidad CRÍTICA.
 
-**`latest` no garantiza que Git esté actualizado.** Las correcciones fusionadas en `main` o en la rama activa `release/v*` **no** están en `:latest` hasta que se publique una imagen SemVer estable y el trabajo de publicación actualice `:latest` (con el mismo digest que esa versión SemVer). Si `latest` parece no actualizarse mientras GitHub ya muestra la corrección, descargue `:next` para probar la rama de lanzamiento o espere a la etiqueta SemVer.
+**`latest` no es una garantía de moneda para git.** Las correcciones fusionadas en `main` o en la rama `release/v*` activa son** no** en `:latest` hasta que se publique una imagen SemVer estable y el trabajo de publicación promueva `:latest` (el mismo resumen que SemVer). Si `latest` parece congelado mientras GitHub ya muestra la solución, extraiga `:next` para probar la rama de lanzamiento o espere la etiqueta SemVer.
 
-| Objetivo                                                                              | Uso                                   |
-| ------------------------------------------------------------------------------------- | ------------------------------------- |
-| GitOps / producción que no debe desviarse                                             | Fije `:X.Y.Z` (o el digest de imagen) |
-| Seguir las versiones estables publicadas y aceptar una recreación en cada lanzamiento | `:latest`                             |
-| Probar commits no publicados de `release/v*`                                          | `:next` (no para producción)          |
-| Probar `main`                                                                         | `:main` (no para producción)          |
+| Quieres                                                                   | Usar                                     |
+| ------------------------------------------------------------------------- | ---------------------------------------- |
+| GitOps / producción que no debe derivar                                   | Pin `:X.Y.Z` (o el resumen de la imagen) |
+| Siga los establos publicados y acepte una recreación en cada lanzamiento. | `:latest`                                |
+| Probar confirmaciones `release/v*` inéditas                               | `:next` (no producción)                  |
+| Prueba `main`                                                             | `:main` (no producción)                  |
 
 ## Actualizaciones del panel en Docker
 
@@ -642,11 +604,11 @@ El servicio elimina la solicitud antes de descargar la imagen para que una ejecu
 
 Stock Docker / Kubernetes OmniRoute es** un proceso de nodo + un escritor SQLite** . La alta disponibilidad es** no soportado** en esa topología.
 
-| Restricción                           | Consecuencia                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| escritor único                        | Hacer** no** ejecute varias réplicas en el mismo archivo SQLite. Eso corrompe el DB.                                                                                                                                                                                                                                                |
-| Recrear/reiniciar/ HEALTHCHECK matar  | **Apagón total** de SSE en vuelo, sesiones de panel y estado en memoria. Cada cliente conectado cae. Las nuevas solicitudes durante la ventana de punto final vacío obtienen un proxy inverso**`502 Bad Gateway: Unknown error`** , no OmniRoute JSON : los clientes no pueden distinguir esto de una falla del proveedor (#11015). |
-| Mismo bucle de eventos que `/healthz` | Un catálogo ocupado o un tick de compresión pueden retrasar las exploraciones; un breve tiempo de espera y luego reinicia el** solo** réplica.                                                                                                                                                                                      |
+| Restricción                           | Consecuencia                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| escritor único                        | Hacer** no** ejecute varias réplicas en el mismo archivo SQLite. Eso corrompe el DB.                                                                                                                                                                                                                                                 |
+| Recrear/reiniciar/ HEALTHCHECK matar  | **Apagón total** de SSE en vuelo, sesiones de panel y estado en memoria. Cada cliente conectado cae. Las nuevas solicitudes durante la ventana de punto final vacío obtienen un proxy inverso**`502 Bad Gateway: Unknown error`** , not OmniRoute JSON — los clientes no pueden distinguir esto de una falla del proveedor (#11015). |
+| Mismo bucle de eventos que `/healthz` | Un catálogo ocupado o un tick de compresión pueden retrasar las exploraciones; un breve tiempo de espera y luego reinicia el** solo** réplica.                                                                                                                                                                                       |
 
 **Matriz de sonda** (consulte también [las recomendaciones de la sonda Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
@@ -656,9 +618,9 @@ Stock Docker / Kubernetes OmniRoute es** un proceso de nodo + un escritor SQLite
 | Preparación        | HTTP `GET /healthz`                                              | Tiempos de espera ajustados que tratan el bucle de eventos ocupado como muerto |
 | Profundo / humanos | `/api/monitoring/health`                                         | Vida de kubelet automatizada                                                   |
 
-**Actualizaciones:** espere que cada sesión caiga. Drene a los clientes si puede; no hay ninguna actualización continua en SQLite predeterminado. Compose `restart: unless-stopped` plus Docker `HEALTHCHECK` también reemplazará el único proceso cuando el contenedor no esté en buen estado: el mismo radio de explosión.
+**Actualizaciones:** espere que cada sesión caiga. Drene a los clientes si puede; no hay ninguna actualización continua en SQLite predeterminado. Compose `restart: unless-stopped` plus Docker `HEALTHCHECK` también reemplazará el único proceso cuando el contenedor no esté en buen estado — el mismo radio de explosión.
 
-Los manifiestos listos para usar y un gráfico de Helm se encuentran en `deploy/kubernetes/` y `deploy/helm/omniroute/` ; consulte la [guía de implementación de Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+Los manifiestos listos para usar y un gráfico de Helm se encuentran en `deploy/kubernetes/` y `deploy/helm/omniroute/` — Consulte la [guía de implementación de Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 
 Fragmento de Kubernetes para un** réplica única** (Es necesario recrear; no eleve `replicas` contra un archivo SQLite ):
 
@@ -687,9 +649,9 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop` sleep permite que kube elimine los puntos finales de servicio antes que SIGTERM por lo que** nuevo** el tráfico deja de afectar el proceso de muerte. `/v1/responses` SSE a bordo se agota hasta `SHUTDOWN_TIMEOUT_MS` (30 segundos por defecto) a través de arrendamientos de admisión pesados (#11015). Las nuevas solicitudes que aún llegan al proceso obtienen `503` + `Retry-After: 5`. La brecha Recrear punto final vacío hasta que el reemplazo esté listo sigue siendo una interrupción brusca: esa es la topología SQLite, no un error de configuración de la sonda.
+`preStop` sleep permite que kube elimine los puntos finales de servicio antes que SIGTERM por lo que** nuevo** el tráfico deja de afectar el proceso de muerte. `/v1/responses` SSE en vuelo se agota hasta `SHUTDOWN_TIMEOUT_MS` (30 segundos por defecto) mediante arrendamientos de admisión pesados (#11015). Las nuevas solicitudes que aún llegan al proceso obtienen `503` + `Retry-After: 5`. La brecha Recrear punto final vacío hasta que el reemplazo esté listo sigue siendo una interrupción brusca — que es la topología SQLite, no un error de configuración de la sonda.
 
-Postgres externo/ HA multiescritor es** no** una ruta de stock documentada. Si necesita HA, mantenga una única réplica o ejecute una topología que el proyecto haya probado y documentado por separado. La obra Postgres/MySQL vive en [el número 8075](https://github.com/diegosouzapw/OmniRoute/issues/8075). Hasta que se envíe, la única forma admitida de multiplicar** grande** La capacidad `/v1/responses` es N procesos independientes (siguiente sección), no `replicas > 1` en un volumen.
+Postgres externo/ HA multiescritor es** no** una ruta de stock documentada. Si necesita HA, mantenga una única réplica o ejecute una topología que el proyecto haya probado y documentado por separado. La obra Postgres/MySQL vive en [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). Hasta que se envíe, la única forma admitida de multiplicar** grande** La capacidad `/v1/responses` son N procesos independientes (siguiente sección), no `replicas > 1` en un volumen.
 
 ## Escalamiento horizontal: N procesos independientes
 
@@ -699,25 +661,25 @@ Las copias de una cuenta Codex no deben consumir de forma independiente su token
 
 La instancia pasiva vuelve a leer la conexión cuando se necesita una actualización y adopta solo un token de acceso diferente y vigente. De lo contrario, la actualización se desactiva sin caducar ni desactivar la conexión ni contar una falla en el interruptor de actualización. Las fallas reales de autenticación ascendente todavía utilizan la contabilidad de fallas normal, el tiempo de reutilización exponencial y el error normal del cliente; La desactivación de la cuenta sigue siendo permanente. Sincronice los tokens rotados del propietario antes de que caduquen los tokens de acceso (el tiempo de actualización proactiva predeterminado es de cinco minutos) o vuelva a importar el archivo de autenticación Codex. Las importaciones pasivas almacenan los tokens proporcionados sin validarlos en el punto final del token. La actualización manual dashboard/API devuelve `409 refresh_disabled`; Los nuevos inicios de sesión OAuth no cambian. Ver [referencia ambiental](../reference/ENVIRONMENT.md#passive-codex-token-refresh).
 
-El proceso de un nodo es** un montón V8** . Dos agentes de codificación de tokens ~ 3 MiB / ~ 750k superpuestos `POST /v1/responses` (RTK + Caveman) abortan ese montón en ~ 12 Gi (`FATAL ERROR: Reached heap limit`) y pueden OOM un cgrupo de 16 Gi. Consulte [el n.° #7849](https://github.com/diegosouzapw/OmniRoute/issues/7849). Esa medida es una** presupuesto de memoria** Advertencia, no es un producto hard-max de dos `/v1/responses` largos simultáneos. La admisión de chat pesado está controlada por un presupuesto de bytes de ingesta derivado automáticamente (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) dimensionado desde ese mismo límite V8/cgroup — anulándolo hacia arriba (o estableciendo el límite de recuento de solicitudes `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` heredado) en un proceso ya dimensionado se reintroduce el aborto. Los chats pequeños, `/healthz`, `/v1/models` y MCP son** no** en esa gorra.
+El proceso de un nodo es** un montón V8** . Dos agentes de codificación de tokens ~ 3 MiB / ~ 750k superpuestos `POST /v1/responses` (RTK + Caveman) abortan ese montón en ~ 12 Gi (`FATAL ERROR: Reached heap limit`) y pueden OOM un cgrupo de 16 Gi. Ver [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849). Esa medida es una** presupuesto de memoria** Advertencia, no es un producto hard-max de dos `/v1/responses` largos simultáneos. La admisión de chat pesado está controlada por un presupuesto de bytes de ingesta derivado automáticamente (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) dimensionado desde ese mismo límite V8/cgroup — Al anularlo hacia arriba (o establecer el límite de recuento de solicitudes `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` heredado) en un proceso ya dimensionado, se reintroduce el aborto. Los chats pequeños, `/healthz`, `/v1/models` y MCP son** no** en esa gorra.
 
 ### Un proceso: más de dos `/v1/responses` largos
 
-A** saludable** proceso (montón debajo de `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, `0.75` predeterminado)** puede** Ejecute más de dos `POST /v1/responses` largos simultáneos cuando el presupuesto de bytes en curso de todo el proceso (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) todavía tenga espacio. Los cuerpos en `OMNIROUTE_CHAT_LARGE_BODY_BYTES` o superior (predeterminado 256 KiB) toman la misma concesión de peso pesado que las solicitudes de estructura pesada y usan el mismo escape [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Decenas de clientes SSE largos simultáneos (los operadores suelen necesitar entre 40 y 50) es una** presupuesto de memoria** pregunta — tamaño montón + primary/headroom ranuras + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — no es un límite estricto de productos “máximo 2”. Un montón presionado todavía se desprende con `503` reintentable, por lo que el número #7849 no regresa.
+A** saludable** proceso (montón debajo de `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, `0.75` predeterminado)** puede** ejecute más de dos `POST /v1/responses` largos simultáneos cuando el presupuesto de bytes en curso de todo el proceso (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) todavía tenga espacio. Los cuerpos en `OMNIROUTE_CHAT_LARGE_BODY_BYTES` o superior (predeterminado 256 KiB) toman la misma concesión de peso pesado que las solicitudes de estructura pesada y usan el mismo escape [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Decenas de clientes SSE largos simultáneos (los operadores suelen necesitar entre 40 y 50) es una** presupuesto de memoria** pregunta — tamaño montón + primary/headroom ranuras + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — no es un límite estricto de productos “máximo 2”. Un montón presionado todavía se desprende de `503` reintentable, por lo que #7849 no regresa.
 
 A** multiplicar montones** (espacios antiguos V8 independientes)** hoy** :
 
 | Hacer                                                                                                                                                                         | No                                                                            |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | Correr** n containers/pods** , cada uno con su** propio** `DATA_DIR` / volumen                                                                                                | Establecer `replicas > 1` contra un archivo SQLite                            |
-| Tamaño pesado en vuelo + espacio libre saludable del presupuesto de bytes en vuelo / montón; 1–2 es el valor predeterminado conservador #7849, no un producto máximo estricto | Dé a un proceso 8 × RAM y un límite de recuento ilimitado                     |
+| Tamaño pesado en vuelo + espacio libre saludable del presupuesto de bytes en vuelo / montón; 1-2 es el valor predeterminado conservador #7849, no un producto máximo estricto | Dé a un proceso 8 × RAM y un límite de recuento ilimitado                     |
 | Opcional: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` para** contadores de cuotas compartidas**                                                                      | Trate Redis como SQLite compartido, — no lo es                                |
 | Duplicar secretos de proveedores en cada instancia (o aceptar paneles particionados)                                                                                          | Espere un panel/un registro de llamadas en todas las instancias               |
 | Frente con cualquier balanceador de carga; pegajoso por clave API o sesión es suficiente                                                                                      | Requerir un middleware específico del proveedor que tenga en cuenta el tamaño |
 
 La afinidad de sesión a cuenta también se puede compartir a través de Redis: establezca `OMNIROUTE_SESSION_AFFINITY_STORE=redis` y `REDIS_URL` en cada proceso, con el mismo `REDIS_KEY_PREFIX` y una configuración `sessionAffinityTtlMs` positiva. Los pines resuelven identidades de cuentas de uso con hash para la conexión local elegible de cada proceso, por lo que las cuentas OAuth con metadatos de identidad coincidentes no necesitan tener una conexión IDs coincidente. Las identidades de cuentas conocidas tienen prioridad sobre IDs locales contradictorios en la resolución de PIN y el desalojo vigilado; Los registros sin identidad (o las personas que llaman de desalojo sin identidad) conservan la guardia ID heredada. Las cuentas sin una identidad de uso estable aún requieren IDs coincidente. Los errores Redis o las llamadas que superan los 100 ms recurren al SQLite local. Cada tienda de afinidad Redis limita las operaciones pendientes a 8, omite Redis inmediatamente cuando está llena y libera espacios solo cuando el trabajo subyacente se estabiliza, no en la fecha límite de la persona que llama. Durante una interrupción Redis no hay una verdad compartida: cada instancia recurre a su propia afinidad local, las sesiones pueden volver a fijarse una vez por instancia y las instancias pueden divergir. La adherencia vuelve a converger a través de Redis cuando se recupera. El tiempo de espera limita la espera, no un EVAL enviado, que puede aterrizar después del respaldo. Las escrituras de enrutamiento comparan el valor exacto observado por la decisión de enrutamiento, no una nueva lectura en tiempo de mutación; un error observado o una observación alternativa SQLite se compara como una clave Redis ausente. Los pines obsoletos se reemplazan en un CAS, por lo que un comando tardío no puede reemplazar ni eliminar un pin más nuevo y diferente. Redis lee atómicamente devuelve el valor y el servidor restante TTL; PTTL positivo (o sin vencimiento) determina la vida, no la marca de tiempo JSON del escritor o el reloj del lector. Las instantáneas locales asignan el TTL restante a una fecha límite local; Las claves JSON existentes siguen siendo legibles y sus bytes sin procesar se conservan para CAS. Redis es la única fuente de verdad mientras responde. Las inserciones, toques y eliminaciones compartidos confirmados eliminan la entrada local, nunca la instalen ni la actualicen. SQLite en la ruta Redis contiene solo las decisiones alternativas de esta instancia frente a errores Redis, tiempos de espera o saturación de admisión, limitadas por TTL como antes. Un pin local faltante en una interrupción posterior cuesta una nueva selección (un error de caché), no una cuenta incorrecta o desalojada. Los upserts rechazados devuelven el ganador compartido y su TTL restante de forma atómica: la selección ordinaria vuelve a verificar la fecha límite local asignada y utiliza un ganador elegible aún activo, tocando el uso y el inicio de sesión para esa cuenta sin otra escritura compartida. Si no está disponible, la selección mantiene el candidato local, deja el pin compartido sin cambios y emite un mensaje de depuración. Rechazado CAS no escribe SQLite; Los errores Redis, los tiempos de espera o la saturación de admisión aplican la operación local existente en su lugar. Si la respuesta de una mutación enviada llega después del tiempo de espera (aceptado, rechazado o error), una comparación y eliminación de valores serializados exactos sincrónicos elimina solo la fila alternativa de tiempo de espera de bytes idénticos. No hay espera entre esa comparación y la eliminación; se conserva una escritura de interrupción más reciente. El desalojo vigilado elimina el pin local de la cuenta fallida incluso con Redis inactivo y lo limpia nuevamente después de confirmar el desalojo compartido. Las respuestas compartidas anteriores pendientes no pueden restaurar un pin local desalojado porque los éxitos compartidos nunca escriben SQLite. Una interrupción posterior puede restablecer una cuenta; una escritura compartida aceptada posteriormente existe solo en Redis. Los errores Redis no consultan el estado de reserva local. Con el controlador apagado, los pines recién seleccionados conservan la forma heredada SQLite JSON de cuatro campos; sólo el enrutamiento Redis agrega la identidad de la cuenta con hash. Los pines captados previamente se vuelven a verificar en su límite de vencimiento. La selección sin arrendamiento Redis vuelve a leer la tienda, pero la planificación de arrendamiento sincrónica aún puede usar un pin desalojado entre la captación previa y la planificación (una ventana de mejor esfuerzo aceptada). Un compromiso de arrendamiento no puede cambiar de cuenta después de un reclamo duradero: en caso de rechazo, mantiene al candidato reclamado solo para esa solicitud y deja intacto al ganador compartido, por lo que el acuerdo entre instancias está limitado a ese camino. El resto de la tabla aún se aplica: esto no comparte la permanencia de la sesión combinada, los pines de giro nativos Codex, los semáforos de cuentas, los bloqueos, los límites de gasto, la configuración o los registros de llamadas.
 
-Hardware: `/v1/responses` largo concurrente por instancia es un** presupuesto de memoria** pregunta (montón + byte en vuelo / #10110). `DATA_DIR` s independientes `N` aún multiplican montones: el host RAM debe cubrir `N × cgroup`, no “un pod de 16 Gi con N = 8”. Nunca `replicas > 1` en un archivo SQLite.
+Hardware: `/v1/responses` largo concurrente por instancia es un** presupuesto de memoria** pregunta (montón + byte en vuelo / #10110). `N` `DATA_DIR` s independientes aún multiplican montones: el host RAM debe cubrir `N × cgroup`, no “un pod de 16 Gi con N = 8”. Nunca `replicas > 1` en un archivo SQLite.
 
 Redactar boceto (dos montones, dos volúmenes — no `deploy.replicas: 2`):
 
@@ -746,56 +708,32 @@ volumes:
   omniroute-b-data:
 ```
 
-La densidad en proceso (compresión del aislado HTTP ) es [#11023](https://github.com/diegosouzapw/OmniRoute/issues/11023). Un clúster lógico en estado duradero compartido es [el #8075](https://github.com/diegosouzapw/OmniRoute/issues/8075).
+La densidad en proceso (compresión del aislado HTTP ) es [#11023](https://github.com/cheaper-inference/OmniRoute/issues/11023). Un clúster lógico en estado duradero compartido es [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075).
 
-## Errores regionales de Gemini dentro de Docker
+## errores regionales Gemini dentro de Docker
 
-Google AI Studio / API de Gemini puede devolver un error HTTP 400 con FAILED_PRECONDITION y
-`User location is not supported for the API use.` Una solicitud correcta en el host
-no demuestra que el contenedor utilice la misma ruta de salida. El orden de DNS,
-la conectividad IPv4/IPv6, el enrutamiento de la VPN y los proxies configurados pueden diferir. Consulte
-[las regiones admitidas por Google](https://ai.google.dev/gemini-api/docs/available-regions),
-así como la ruta de conexión real; este error por sí solo no indica que la clave de API sea incorrecta.
+Google AI Studio / Gemini API puede devolver HTTP 400 con FAILED_PRECONDITION y `User location is not supported for the API use.` Una solicitud exitosa en el host no prueba que el contenedor use la misma ruta de salida. El ordenamiento DNS, la conectividad IPv4/IPv6, el enrutamiento VPN y los proxies configurados pueden diferir. Verifique [las regiones admitidas por Google,](https://ai.google.dev/gemini-api/docs/available-regions) así como la ruta de conexión real; este error por sí solo no identifica una clave API incorrecta.
 
-### Prefiera un proxy específico para la conexión
+### Prefiere un proxy específico de conexión
 
-Utilice la [configuración de proxy por conexión](../ops/PROXY_GUIDE.md#4-level-proxy-system)
-de OmniRoute para la conexión de Gemini afectada y, a continuación, repita **Probar conexión** y una solicitud pequeña
-con el mismo modelo. Esto limita el cambio de enrutamiento a esa conexión. Compruebe
-que se pueda acceder al proxy desde el contenedor y que la conexión realmente lo seleccione.
-Cambiar la ruta no garantiza que se cumplan los requisitos regionales del servicio de origen.
+Utilice [la configuración de proxy por conexión](../ops/PROXY_GUIDE.md#4-level-proxy-system) de OmniRoute para la conexión Gemini afectada, luego repita** Conexión de prueba** y una pequeña petición con el mismo modelo. Esto mantiene el cambio de enrutamiento en el ámbito de esa conexión. Verifique que se pueda acceder al proxy desde el contenedor y que la conexión realmente lo seleccione. Cambiar la ruta no garantiza la elegibilidad regional aguas arriba.
 
-### Compare la red del host y del contenedor
+### Comparar redes de host y contenedores
 
-Mantenga idénticos la clave, el modelo y la solicitud al comparar resultados autenticados; nunca
-pegue credenciales, contraseñas de proxy ni encabezados de autorización completos en una incidencia.
-Primero, examine qué familias de direcciones ofrece el resolvedor del SO utilizando el mismo comando
-en el host y dentro del contenedor:
+Mantenga la clave, el modelo y la solicitud idénticos al comparar resultados autenticados; nunca pegue credenciales, contraseñas de proxy o encabezados de autorización completos en un problema. Primero inspeccione qué familias de direcciones ofrece el solucionador OS, usando el mismo comando en el host y dentro del contenedor:
 
 ```bash
 node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 docker compose exec omniroute node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 ```
 
-Sustituya `omniroute` por el servicio que ejecute (por ejemplo, `omniroute-web`). Estos
-comandos muestran las familias de direcciones sin credenciales ni direcciones IP. Un `6`
-devuelto solo indica un resultado DNS IPv6: **no** demuestra que exista una ruta IPv6 utilizable ni acceso a la API.
-Cuando `curl` esté instalado, compare `curl -4 -I https://generativelanguage.googleapis.com`
-con `curl -6 -I https://generativelanguage.googleapis.com` en ambos entornos.
-Una respuesta HTTP demuestra la conectividad para esa prueba, incluso si se trata de un error
-sin autenticar; únicamente la solicitud autenticada al modelo comprueba la disponibilidad de Gemini.
+Reemplace `omniroute` con el servicio que ejecuta (por ejemplo, `omniroute-web`). Estos comandos imprimen familias de direcciones sin credenciales ni direcciones IP. Un `6` devuelto solo muestra un resultado IPv6 DNS : lo hace** no** demostrar una ruta IPv6 utilizable o un acceso API. Cuando esté instalado `curl`, compare `curl -4 -I https://generativelanguage.googleapis.com` con `curl -6 -I https://generativelanguage.googleapis.com` en ambos entornos. Una respuesta HTTP demuestra la conectividad para esa sonda, incluso si se trata de un error no autenticado; sólo la solicitud de modelo autenticada prueba la elegibilidad Gemini.
 
-### Alternativa a nivel del host: IPv6 funcional y política del resolvedor
+### Alternativa a nivel de host: IPv6 funcional y política de resolución
 
-La persona que informó de [#12762](https://github.com/diegosouzapw/OmniRoute/issues/12762) restauró
-el acceso en su entorno habilitando IPv6 para los contenedores y modificando la selección de
-direcciones de glibc. Considere esto una alternativa específica del entorno. Confirme que IPv6
-funcione en el host y compruebe la salida y el enrutamiento del contenedor, así como las reglas del cortafuegos,
-antes de ajustar las preferencias del resolvedor. Una dirección ULA privada por sí sola no demuestra
-que exista conectividad IPv6 pública.
+El reportero de [#12762](https://github.com/cheaper-inference/OmniRoute/issues/12762) restauró el acceso en su entorno habilitando el contenedor IPv6 y cambiando la selección de dirección glibc. Trate esto como una alternativa específica del entorno. Confirme las reglas del host IPv6, del contenedor egress/routing y del firewall en funcionamiento antes de ajustar las preferencias del solucionador. Una dirección ULA privada por sí sola no establece conectividad IPv6 pública.
 
-Para los servicios que ya estén conectados a la red predeterminada de Compose, este fragmento habilita
-IPv6 en esa red; conserve el resto de la configuración del servicio, los puertos y los volúmenes:
+Para los servicios que ya están conectados a la red predeterminada de Compose, este fragmento habilita IPv6 en esa red; conserva el resto de tu servicio, puertos, volúmenes y configuración:
 
 ```yaml
 networks:
@@ -803,30 +741,13 @@ networks:
     enable_ipv6: true
 ```
 
-Para una red con nombre, habilítelo en la red a la que realmente se conecta el servicio. Docker puede
-asignar una subred ULA; seleccione una subred explícita que no se solape únicamente cuando su red
-lo requiera. Consulte [Redes IPv6 de Docker](https://docs.docker.com/engine/daemon/ipv6/)
-y [Opciones de red de Compose](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
+Para una red con nombre, habilítela en la red a la que realmente se une el servicio. Docker puede asignar una subred ULA ; seleccione una subred explícita y que no se superponga solo cuando su red lo requiera. Consulte [Redes Docker IPv6](https://docs.docker.com/engine/daemon/ipv6/) y [Opciones de red compuesta](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
 
-En una **imagen basada en glibc**, `/etc/gai.conf` puede modificar la selección de direcciones. El Dockerfile
-actual del repositorio utiliza Debian; las imágenes personalizadas basadas en musl no comparten este mecanismo.
-El ajuste informado cambia la etiqueta ULA de `label fc00::/7 6` a
-`label fc00::/7 1`. Parta de la tabla de políticas completa de la imagen y conserve las demás
-entradas: añadir una entrada `label` o `precedence` sustituye esa tabla predeterminada, por lo que un archivo
-que contenga únicamente la línea modificada no es suficiente. La
-[referencia de configuración de glibc](https://github.com/bminor/glibc/blob/master/posix/gai.conf)
-documenta esa semántica. Monte mediante enlace el archivo revisado en `/etc/gai.conf` en modo de solo lectura
-y vuelva a crear el servicio para aplicar el cambio.
+en un** imagen basada en glibc** , `/etc/gai.conf` puede cambiar la selección de dirección. El repositorio actual Dockerfile usa Debian; Las imágenes personalizadas basadas en musl no comparten este mecanismo. El ajuste informado cambia la etiqueta ULA de `label fc00::/7 6` a `label fc00::/7 1`. Comience desde la tabla de políticas completa de la imagen y conserve sus otras entradas: agregar una entrada `label` o `precedence` reemplaza esa tabla predeterminada, por lo que un archivo que contenga solo la línea modificada es insuficiente. La [referencia de configuración de glibc](https://github.com/bminor/glibc/blob/master/posix/gai.conf) documenta esa semántica. Monte en enlace el archivo revisado como de solo lectura en `/etc/gai.conf` y vuelva a crear el servicio para aplicarlo.
 
-Esto modifica la selección de direcciones del SO para **todo el tráfico saliente de ese contenedor**.
-No obliga a todas las aplicaciones a elegir IPv6: el orden de DNS y la selección de conexiones
-de Node también son relevantes. En particular, `--dns-result-order=ipv4first` da preferencia a IPv4 y
-no soluciona un fallo exclusivo de IPv4. Consulte [Orden de DNS de Node](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
+Esto cambia la selección de dirección OS para** todo el tráfico saliente en ese contenedor** . No obliga a todas las aplicaciones a elegir IPv6: el orden DNS del nodo y la selección de conexión también son importantes. En particular, `--dns-result-order=ipv4first` prefiere IPv4 y no es un remedio para una falla IPv4-only. Consulte [Ordenamiento de nodos DNS](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
 
-Vuelva a probar Gemini y los demás proveedores después de cualquier cambio a nivel del host. Para revertirlo,
-elimine el montaje personalizado de `gai.conf`, restaure la configuración de red anterior y
-vuelva a crear el servicio o la red afectados durante una ventana de mantenimiento. Volver a crear una red
-puede interrumpir otros contenedores conectados a ella; no elimine el volumen de datos persistente.
+Vuelva a probar Gemini y sus otros proveedores después de cualquier cambio a nivel de host. Para revertir, elimine el montaje `gai.conf` personalizado, restaure la configuración de red anterior y vuelva a crear el service/network afectado durante una ventana de mantenimiento. La recreación de una red puede interrumpir otros contenedores conectados a ella; no elimine el volumen de datos persistentes.
 
 ## Notas importantes
 

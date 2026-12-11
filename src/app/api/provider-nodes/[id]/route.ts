@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { syncCompatibleHeaders } from "@/lib/providers/compatibleNodeHeaders";
 import {
   deleteModelAliasesForProvider,
   deleteProviderConnectionsByProvider,
@@ -17,6 +18,10 @@ import {
 import { updateProviderNodeSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { validateProviderNodeBaseUrl } from "../urlGuard";
+import { resolveCustomJsonNodeConfig } from "../customJsonNode";
+import { SYSTEM_ONE_NODE_TYPE } from "@/shared/constants/systemOneProvider";
+import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { updateSystemOneNode } from "../systemOneNode";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -36,6 +41,188 @@ function sanitizeClaudeCodeCompatibleBaseUrl(baseUrl: string) {
     .trim()
     .replace(/\/$/, "")
     .replace(/\/(?:v\d+\/)?messages(?:\?[^#]*)?$/i, "");
+}
+
+function sanitizeNodeBaseUrl(nodeType: unknown, id: string, baseUrl: string): string {
+  if (nodeType !== "anthropic-compatible") return baseUrl;
+  return isClaudeCodeCompatibleProvider(id)
+    ? sanitizeClaudeCodeCompatibleBaseUrl(baseUrl)
+    : sanitizeAnthropicBaseUrl(baseUrl);
+}
+
+function isMissingRequiredApiType(nodeType: unknown, apiType: string | undefined): boolean {
+  return nodeType === "openai-compatible" && !apiType;
+}
+
+async function reregisterMoonshotFetcher(
+  updated: JsonRecord | null | undefined,
+  id: string,
+  prefix: string,
+  baseUrl: string
+) {
+  try {
+    const { registerMoonshotFetchersForNodes } =
+      await import("@omniroute/open-sse/services/moonshotQuotaFetcher.ts");
+    registerMoonshotFetchersForNodes([
+      { id: typeof updated?.id === "string" ? updated.id : id, prefix, baseUrl },
+    ]);
+  } catch (error) {
+    console.warn("Moonshot fetcher re-register after node update skipped:", error);
+  }
+}
+
+type StandardNodeUpdate = {
+  name: string;
+  prefix: string;
+  apiType?: string;
+  baseUrl: string;
+  chatPath?: string;
+  modelsPath?: string;
+  customHeaders?: Record<string, string> | null;
+  customJson?: unknown;
+  iconUrl?: string | null;
+  dailyQuotaResetTimezone?: string | null;
+  dailyQuotaResetHour?: number | null;
+  quotaCheck?: Parameters<typeof applyCompatibleQuotaCheck>[1]["setting"];
+};
+
+type StandardNodeRecord = {
+  type?: string;
+  customJsonConfig?: unknown;
+  customHeaders?: unknown;
+};
+
+/** OpenAI and Anthropic compatible nodes. System One updates never reach this helper. */
+async function updateStandardProviderNode(
+  id: string,
+  node: StandardNodeRecord,
+  data: StandardNodeUpdate
+): Promise<Response> {
+  const {
+    name,
+    prefix,
+    apiType,
+    baseUrl,
+    chatPath,
+    modelsPath,
+    customHeaders,
+    customJson,
+    iconUrl,
+    dailyQuotaResetTimezone,
+    dailyQuotaResetHour,
+    quotaCheck,
+  } = data;
+  if (isMissingRequiredApiType(node.type, apiType)) {
+    return NextResponse.json({ error: "Invalid OpenAI compatible API type" }, { status: 400 });
+  }
+
+  const sanitizedBaseUrl = sanitizeNodeBaseUrl(node.type, id, baseUrl.trim());
+  const baseUrlError = validateProviderNodeBaseUrl(sanitizedBaseUrl);
+  if (baseUrlError) return baseUrlError;
+  const customJsonNode = resolveCustomJsonNodeConfig(
+    node.type === "openai-compatible" ? apiType : null,
+    customJson,
+    sanitizedBaseUrl,
+    node.customJsonConfig
+  );
+  if (customJsonNode.error) return customJsonNode.error;
+
+  const updates: Record<string, unknown> = {
+    name: name.trim(),
+    prefix: prefix.trim(),
+    baseUrl: sanitizedBaseUrl,
+    chatPath: chatPath || null,
+    modelsPath: isClaudeCodeCompatibleProvider(id) ? null : modelsPath || null,
+    // #2166: explicit null (not omission) so an empty submission clears a
+    // previously stored custom icon.
+    iconUrl: iconUrl?.trim() || null,
+    // #21227: the Edit node modal has no header editor and omits the field; omission keeps
+    // the stored headers (updateProviderNode preserves them), only null or a value replaces them.
+    ...(customHeaders !== undefined ? { customHeaders } : {}),
+    dailyQuotaResetTimezone: dailyQuotaResetTimezone?.trim() || null,
+    dailyQuotaResetHour:
+      dailyQuotaResetHour === 0 || dailyQuotaResetHour != null ? dailyQuotaResetHour : null,
+  };
+
+  if (node.type === "openai-compatible") {
+    updates.apiType = apiType;
+    updates.customJsonConfig = customJsonNode.config;
+  }
+
+  const updated = await updateProviderNode(id, updates);
+  await reregisterMoonshotFetcher(updated, id, prefix.trim(), sanitizedBaseUrl);
+  await syncNodeConnections(id, updated, {
+    prefix: prefix.trim(),
+    baseUrl: sanitizedBaseUrl,
+    apiType: node.type === "openai-compatible" ? apiType : undefined,
+    customJsonConfig: customJsonNode.config,
+    quotaCheck,
+    headerUpdate:
+      customHeaders === undefined
+        ? undefined
+        : { previous: node.customHeaders, next: customHeaders },
+  });
+  return NextResponse.json({ node: updated });
+}
+
+/** Every existing connection follows the node's settings, custom JSON config included. */
+async function syncNodeConnections(
+  id: string,
+  updated: JsonRecord,
+  node: {
+    prefix: string;
+    baseUrl: string;
+    apiType?: string;
+    customJsonConfig: unknown;
+    quotaCheck?: Parameters<typeof applyCompatibleQuotaCheck>[1]["setting"];
+    headerUpdate?: { previous: unknown; next: Record<string, string> | null };
+  }
+) {
+  const connections = await getProviderConnections({ provider: id });
+  await Promise.all(
+    connections.flatMap((connectionRaw) => {
+      const connection = asRecord(connectionRaw);
+      const connectionId = typeof connection.id === "string" ? connection.id : "";
+      if (!connectionId) return [];
+
+      const providerSpecificData = {
+        ...asRecord(connection.providerSpecificData),
+        prefix: node.prefix,
+        baseUrl: node.baseUrl,
+        nodeName: updated.name,
+        chatPath: updated.chatPath || undefined,
+      } as JsonRecord;
+      if (node.headerUpdate) {
+        syncCompatibleHeaders(
+          providerSpecificData,
+          node.headerUpdate.previous,
+          node.headerUpdate.next
+        );
+      }
+      if (updated.modelsPath) {
+        providerSpecificData.modelsPath = updated.modelsPath;
+      } else {
+        delete providerSpecificData.modelsPath;
+      }
+      if (node.apiType !== undefined) {
+        providerSpecificData.apiType = node.apiType;
+        if (node.customJsonConfig) providerSpecificData.customJson = node.customJsonConfig;
+        else delete providerSpecificData.customJson;
+      }
+
+      return [
+        updateProviderConnection(connectionId, {
+          providerSpecificData: isCompatibleQuotaProvider(id)
+            ? applyCompatibleQuotaCheck(providerSpecificData, {
+                setting: node.quotaCheck,
+                baseUrl: node.baseUrl,
+                auth: compatibleQuotaAuthFor(id),
+              })
+            : providerSpecificData,
+        }),
+      ];
+    })
+  );
 }
 
 // PUT /api/provider-nodes/[id] - Update provider node
@@ -61,123 +248,17 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     if (isValidationFailure(validation)) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
-    const {
-      name,
-      prefix,
-      apiType,
-      baseUrl,
-      chatPath,
-      modelsPath,
-      customHeaders,
-      iconUrl,
-      dailyQuotaResetTimezone,
-      dailyQuotaResetHour,
-      quotaCheck,
-    } = validation.data;
-    const node: any = await getProviderNodeById(id);
+    const node = await getProviderNodeById(id);
 
     if (!node) {
       return NextResponse.json({ error: "Provider node not found" }, { status: 404 });
     }
 
-    // Only validate apiType for OpenAI Compatible nodes
-    const validApiTypes = [
-      "chat",
-      "responses",
-      "embeddings",
-      "audio-transcriptions",
-      "audio-speech",
-      "images-generations",
-    ];
-    if (node.type === "openai-compatible" && (!apiType || !validApiTypes.includes(apiType))) {
-      return NextResponse.json({ error: "Invalid OpenAI compatible API type" }, { status: 400 });
+    if (node.type === SYSTEM_ONE_NODE_TYPE) {
+      return await updateSystemOneNode(request, id, validation.data);
     }
 
-    let sanitizedBaseUrl = baseUrl.trim();
-
-    // Sanitize Base URL for Anthropic Compatible
-    if (node.type === "anthropic-compatible") {
-      sanitizedBaseUrl = isClaudeCodeCompatibleProvider(id)
-        ? sanitizeClaudeCodeCompatibleBaseUrl(sanitizedBaseUrl)
-        : sanitizeAnthropicBaseUrl(sanitizedBaseUrl);
-    }
-    const baseUrlError = validateProviderNodeBaseUrl(sanitizedBaseUrl);
-    if (baseUrlError) return baseUrlError;
-
-    const updates: Record<string, unknown> = {
-      name: name.trim(),
-      prefix: prefix.trim(),
-      baseUrl: sanitizedBaseUrl,
-      chatPath: chatPath || null,
-      modelsPath: isClaudeCodeCompatibleProvider(id) ? null : modelsPath || null,
-      // #2166: explicit null (not omission) so an empty submission clears a
-      // previously stored custom icon.
-      iconUrl: iconUrl?.trim() || null,
-      customHeaders: customHeaders || null,
-      dailyQuotaResetTimezone: dailyQuotaResetTimezone?.trim() || null,
-      dailyQuotaResetHour:
-        dailyQuotaResetHour === 0 || dailyQuotaResetHour != null ? dailyQuotaResetHour : null,
-    };
-
-    if (node.type === "openai-compatible") {
-      updates.apiType = apiType;
-    }
-
-    const updated = await updateProviderNode(id, updates);
-
-    try {
-      const { registerMoonshotFetchersForNodes } =
-        await import("@omniroute/open-sse/services/moonshotQuotaFetcher.ts");
-      registerMoonshotFetchersForNodes([
-        {
-          id: typeof updated?.id === "string" ? updated.id : id,
-          prefix: prefix.trim(),
-          baseUrl: sanitizedBaseUrl,
-        },
-      ]);
-    } catch (error) {
-      console.warn("Moonshot fetcher re-register after node update skipped:", error);
-    }
-
-    const connections = await getProviderConnections({ provider: id });
-    await Promise.all(
-      connections.flatMap((connectionRaw) => {
-        const connection = asRecord(connectionRaw);
-        const connectionId = typeof connection.id === "string" ? connection.id : "";
-        if (!connectionId) return [];
-
-        const providerSpecificData = {
-          ...asRecord(connection.providerSpecificData),
-          prefix: prefix.trim(),
-          baseUrl: sanitizedBaseUrl,
-          nodeName: updated.name,
-          chatPath: updated.chatPath || undefined,
-          customHeaders: updated.customHeaders || undefined,
-        } as JsonRecord;
-        if (updated.modelsPath) {
-          providerSpecificData.modelsPath = updated.modelsPath;
-        } else {
-          delete providerSpecificData.modelsPath;
-        }
-        if (node.type === "openai-compatible") {
-          providerSpecificData.apiType = apiType;
-        }
-
-        return [
-          updateProviderConnection(connectionId, {
-            providerSpecificData: isCompatibleQuotaProvider(id)
-              ? applyCompatibleQuotaCheck(providerSpecificData, {
-                  setting: quotaCheck,
-                  baseUrl: sanitizedBaseUrl,
-                  auth: compatibleQuotaAuthFor(id),
-                })
-              : providerSpecificData,
-          }),
-        ];
-      })
-    );
-
-    return NextResponse.json({ node: updated });
+    return await updateStandardProviderNode(id, node, validation.data);
   } catch (error) {
     console.log("Error updating provider node:", error);
     return NextResponse.json({ error: "Failed to update provider node" }, { status: 500 });
@@ -185,13 +266,18 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 }
 
 // DELETE /api/provider-nodes/[id] - Delete provider node and its connections
-export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
     const node = await getProviderNodeById(id);
 
     if (!node) {
       return NextResponse.json({ error: "Provider node not found" }, { status: 404 });
+    }
+
+    if (node.type === SYSTEM_ONE_NODE_TYPE) {
+      const authError = await requireManagementAuth(request, { requiredAccessTokenScope: "admin" });
+      if (authError) return authError;
     }
 
     await deleteProviderConnectionsByProvider(id);

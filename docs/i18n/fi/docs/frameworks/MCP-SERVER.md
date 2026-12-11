@@ -20,6 +20,8 @@ Tai open-sse-kuljetuksella:
 
 ```bash
 # Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
 # Client endpoint: http://localhost:20128/api/mcp/stream
 # stdio: omniroute --mcp
 ```
@@ -35,27 +37,29 @@ omniroute mcp restart                                 # resets active sse/stream
 
 `mcp enable`/`mcp disable` PATCH sama `mcpEnabled` (ja valinnaisesti `mcpTransport`) kojelaudan asetus vaihtuu `/api/settings` kautta. `mcp restart` kutsuu `POST /api/mcp/restart`:a: se purkaa aktiiviset `sse`/`streamable-http` -istunnot, jotta seuraava pyyntö alustetaan uudelleen puhtaasti, palauttaa `409` jos MCP on poistettu käytöstä, ja `501` `stdio` -siirrolle (stdio-asiakkaat omistavat oman aliprosessinsa — ei ole prosessin sisäistä kahvaa uudelleenkäynnistystä varten).
 
-## Siirtoprotokollat
+## Kuljetukset
 
-MCP-palvelin tarjoaa kolme siirtoprotokollaa, jotka kaikki perustuvat samaan `createMcpServer()`-tehtaaseen:
+MCP -palvelin paljastaa kolme siirtoa, jotka kaikki ovat saman `createMcpServer()` -tehtaan tukemia:
 
-| Siirtoprotokolla  | Missä                                          | Milloin käyttää                                             |
+| Kuljetus          | Jossa                                          | Milloin käyttää                                             |
 | :---------------- | :--------------------------------------------- | :---------------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`                | IDE-integraatiot (Claude Desktop, Cursor jne.)              |
-| `sse`             | `POST/GET /api/mcp/sse` `httpTransport`-kautta | Selain-/agenttiasiakkaat, jotka tarvitsevat tapahtumavirran |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`              | Moni-istuntoiset HTTP-asiakkaat (`mcp-session-id`-otsake)   |
+| `stdio`           | `open-sse/mcp-server/server.ts`                | IDE -integraatiot (Claude Desktop, Cursor jne.)             |
+| `sse`             | `POST/GET /api/mcp/sse` `httpTransport` kautta | Browser/agent -asiakkaat, jotka tarvitsevat tapahtumavirran |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`              | Usean istunnon HTTP asiakkaat (`mcp-session-id` otsikko)    |
 
-Aktiivinen HTTP-siirtoprotokolla (`sse` tai `streamable-http`) valitaan `mcpTransport`-asetuksella. Siirtoprotokollan vaihtaminen sulkee olemassa olevat istunnot toisessa siirtoprotokollassa.
+Aktiivinen HTTP -siirto (`sse` tai `streamable-http`) valitaan `mcpTransport` asetuksella. Kuljetusten vaihtaminen sulkee olemassa olevat istunnot toisessa siirrossa.
 
-### Etäkäyttö (manage-scope-ohitus)
+### Etäkäyttö (hallinnan laajuuden ohitus)
 
-`/api/mcp/*` kuuluu LOCAL_ONLY-tasoon (`src/server/authz/routeGuard.ts`) – oletuksena vain loopback-isännät (`localhost`, `127.0.0.1`, `::1`) voivat tavoittaa sen. Versiosta v3.8.2 alkaen muut kuin loopback-asiakkaat voivat muodostaa yhteyden, jos he esittävät `Authorization: Bearer <api-key>` -otsakkeen, jonka avaimella on `manage`-laajuus. Tämä on ainoa tapa tavoittaa etä-MCP-palvelin tunnelin, käänteisen välityspalvelimen tai julkisen isäntänimen kautta.
+`/api/mcp/*` on LOCAL_ONLY tasossa (`src/server/authz/routeGuard.ts`). Reitin vartija tunnistaa silmukan ja luotettavat yksityisen lähiverkon kumppanit. Muut asiakkaat voivat tavoittaa siirrot, kun määritetty `/api/mcp/` -ohitus on käytössä ja he esittävät `Authorization: Bearer <api-key>` `mcp:connect` llä, `manage` llä tai `admin`. Todennettu kojelautaistunto voi myös täyttää tämän ohituksen.
+
+MCP-etäasiakkaalle myönnä `mcp:connect` sekä sen tarvitsemien työkalujen laajuudet; esimerkiksi `mcp:connect` ja `read:health` sallivat yhteyden muodostamisen ja kutsumisen `omniroute_get_health`. Liitäntälaajuus yksinään ei valtuuta työkalutoimintoja. Työkalun laajuuden tarkistukset ovat pakollisia HTTP/SSE näppäimille ilman `manage` tai `admin` `OMNIROUTE_MCP_ENFORCE_SCOPES` sta riippumatta.
 
 ```bash
-# Myönnä manage-laajuus: avaa hallintapaneelin API-avainsivu ja kytke
-# "Management Access" päälle avaimelle, tai POST scopes:["manage"] luodessasi.
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# Yhdistä sitten etä-MCP-asiakkaasta:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -65,17 +69,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-Ei-manage-avain (tai ei Bearer-otsaketta) palauttaa `403 LOCAL_ONLY`. Sisarprefiksin `/api/cli-tools/runtime/*` ohitus ei ole tarkoituksellisesti mahdollista – katso [Route Guard Tiers — Manage-scope carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+Ulkoinen asiakas, joka ei voi täyttää sallittua ohitusta, palauttaa `403 LOCAL_ONLY`. `localOnlyManageScopeBypassEnabled` poistaminen käytöstä tai `/api/mcp/` -etuliitteen poistaminen estää ulkoisen reitin käytön jopa hallintaavaimelle. Sisaretuliite `/api/cli-tools/runtime/*` ei ole tarkoituksella ohitettavissa — katso [Route Guard Tiers — Hallitse laajuutta carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
 
-### Origin-tarkistus
+### Alkuperän vahvistus
 
-Todennuksen jälkeen jokaisen `/api/mcp/*`-pyynnön — transporttien ja hallintareittien, kuten `status`, `tools`, `audit`, `restart` — `Origin`-otsake tarkistetaan kutsujasta riippumatta (API-avain, CLI-tunniste, hallintapaneelin istunto tai anonyymi loopback kirjautumisen ollessa pois päältä). Tämä on MCP Streamable HTTP -määrityksen vaatima suojaus DNS rebindingia vastaan.
+Todennuksen jälkeen jokaisen pyynnön `/api/mcp/*` — kuljetukset ja hallintareitit, kuten `status`, `tools`, `audit` ja `restart` —, `Origin` otsikko vahvistetaan riippumatta soittajasta (API -näppäin, CLI tunnus, kojelautaistunto tai anonyymi takaisinkytkentä estetty kirjautumisen yhteydessä). Tämä on DNS-uudelleensidontasuojaus, jota MCP Streamable HTTP -spesifikaatio vaatii.
 
-- **Ei `Origin`-otsaketta** → sallittu. OmniRoute CLI, SDK ja IDE-asiakkaat eivät lähetä sitä.
-- **Sallittu `Origin`** → `localhost` / `127.0.0.1` / `[::1]` missä tahansa portissa tai OmniRouten oma julkinen origin: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, luotetun käänteisvälityspalvelimen välittämä origin (`OMNIROUTE_TRUST_PROXY`, vain kun base URL -osoitetta ei ole asetettu) tai suoraan käytetty loopback-/LAN-IP-isäntä. Pelkkä `Host`-otsake ei koskaan tee originista luotettua.
-- **Mikä tahansa muu `Origin`, myös `null`** → `403` ja JSON-RPC-virherunko: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Hallintapaneelin istunto, jolla on kelvollinen CSRF-tunniste, hyväksytään edelleen kuten muissakin hallintapaneelin kirjoituksissa.
+- **Ei `Origin` otsikkoa** → sallittu. OmniRoute CLI, SDK ja IDE -asiakkaat eivät lähetä yhtä.
+- **Sallittu `Origin`** → `localhost`, `127.0.0.1` tai `[::1]` missä tahansa portissa tai OmniRoute:n oma julkinen alkuperä: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, luotettavan käänteisen välityspalvelimen edelleenlähetetty alkuperä (`OMNIROUTE_TRUST_PROXY`, vain kun perus- URL ei ole asetettu) tai suora loopback/LAN IP -isäntä. Pelkästään `Host` otsikko ei koskaan tee alkuperästä luotettavaa.
+- **Mikä tahansa muu `Origin`, mukaan lukien `null`** → `403` jossa on JSON-RPC-virherunko: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Kojelaudan istunto, joka esittää kelvollisen CSRF tunnuksen, hyväksytään edelleen, kuten muutkin kojelautakirjoitukset.
 
-Käänteisvälityspalvelimen takana tarjoiltu selainpohjainen MCP-asiakas tarvitsee `OMNIROUTE_PUBLIC_BASE_URL`-asetuksen; muille origineille ei ole sallittujen luetteloa. CORS-esipyyntöä (`OPTIONS`) ei tarkisteta Originin osalta; sitä seuraava pyyntö tarkistetaan.
+Käänteisen välityspalvelimen takana palveleva selaimen MCP asiakas tarvitsee `OMNIROUTE_PUBLIC_BASE_URL`:n; ei ole sallittua luetteloa muille lähteille. CORS preflight (`OPTIONS`) ei ole alkuperätarkistettu; seuraava pyyntö on.
 
 ## IDE-kokoonpano
 
@@ -102,21 +106,21 @@ Katso [MCP-asiakaskokoonpano](../guides/SETUP_GUIDE.md#mcp-client-configuration)
 | `omniroute_x_search`            | `execute:search`      | Hae X:stä xAI/SuperGrokin kautta tai valitse `xquik-search` Xquik API -tuloksia varten. Vaatii tunnistetiedot valitulle taustaohjelmalle. |
 | `omniroute_web_fetch`           | `execute:search`      | Hae verkkosisältöä määritettyjen hakupalveluntarjoajien kautta                                                                            |
 
-## Edistyneet työkalut (11) — Vaihe 2
+## Lisätyökalut (11) — Vaihe 2
 
-| Työkalu                            | Laajuudet                            | Kuvaus                                                                                                                            |
-| :--------------------------------- | :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_simulate_route`         | `read:health`, `read:combos`         | Kuiva-ajo reitityssimulaatio varapuun kanssa                                                                                      |
-| `omniroute_set_budget_guard`       | `write:budget`                       | Istunnon budjetti heikennys-/esto-/hälytystoiminnolla                                                                             |
-| `omniroute_set_routing_strategy`   | `write:combos`                       | Päivitä yhdistelmästrategia ajon aikana (prioriteetti/painotettu/auto/jne.)                                                       |
-| `omniroute_set_resilience_profile` | `write:resilience`                   | Käytä `aggressiivista` / `tasapainoista` / `konservatiivista` joustavuuden esiasetusta                                            |
-| `omniroute_test_combo`             | `execute:completions`, `read:combos` | Jokaisen palveluntarjoajan reaaliaikainen testaus yhdistelmässä käyttäen todellista ylävirran kutsua                              |
-| `omniroute_get_provider_metrics`   | `read:health`                        | Palveluntarjoajakohtaiset mittarit p50/p95/p99 viiveellä ja katkaisijan tilalla                                                   |
-| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | Suosittele yhdistelmää tehtävätyypin mukaan budjetti-/viiverajoituksilla                                                          |
-| `omniroute_explain_route`          | `read:health`, `read:usage`          | Selitä, miksi pyyntö reititettiin palveluntarjoajalle (pisteytystekijät + vararatkaisut)                                          |
-| `omniroute_get_session_snapshot`   | `read:usage`                         | Täysi istunnon tilannekuva: kustannukset, tokenit, parhaat mallit/palveluntarjoajat, virheet, budjettisuoja                       |
-| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | Diagnosoi (ja valinnaisesti korjaa automaattisesti) tietokannan poikkeamat, kuten rikkinäiset yhdistelmäviittaukset / orvot rivit |
-| `omniroute_sync_pricing`           | `pricing:write`                      | Synkronoi hintatiedot ulkoisista lähteistä (LiteLLM); tukee `dryRun`-toimintoa                                                    |
+| Työkalu                            | Soveltamisalat                       | Kuvaus                                                                                                                        |
+| :--------------------------------- | :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_simulate_route`         | `read:health`, `read:combos`         | Kuivakäynnistetty reitityssimulaatio varapuulla                                                                               |
+| `omniroute_set_budget_guard`       | `write:budget`                       | Istuntobudjetti degrade/block/alert -toiminnolla                                                                              |
+| `omniroute_set_routing_strategy`   | `write:combos`                       | Päivitä yhdistelmästrategia suoritusaikana (priority/weighted/auto/etc.)                                                      |
+| `omniroute_set_resilience_profile` | `write:resilience`                   | Käytä `aggressive` / `balanced` / `conservative` joustavuuden esiasetusta                                                     |
+| `omniroute_test_combo`             | `execute:completions`, `read:combos` | Jokaisen palveluntarjoajan live-testi yhdistelmänä todellisen ylävirran puhelun avulla                                        |
+| `omniroute_get_provider_metrics`   | `read:health`                        | Palveluntarjoajakohtaiset tiedot p50/p95/p99 -viiveellä ja katkaisijan tilalla                                                |
+| `omniroute_best_combo_for_task`    | `read:combos`, `read:health`         | Suosittele yhdistelmää tehtävätyypin mukaan budget/latency rajoituksilla                                                      |
+| `omniroute_explain_route`          | `read:health`, `read:usage`          | Selitä, miksi pyyntö reititettiin palveluntarjoajalle (pisteytystekijät + varavarat)                                          |
+| `omniroute_get_session_snapshot`   | `read:usage`                         | Koko istunnon tilannekuva: kustannukset, rahakkeet, top models/providers, virheet, budjetin vartija                           |
+| `omniroute_db_health_check`        | `read:health`, `write:resilience`    | Diagnosoi (ja valinnaisesti korjaa automaattisesti) tietokannan ajautuminen, kuten rikkinäiset yhdistelmäviitteet / orporivit |
+| `omniroute_sync_pricing`           | `pricing:write`                      | Synkronoi hinnoittelutiedot ulkoisista lähteistä (LiteLLM); tukee `dryRun`                                                    |
 
 ## Välimuistityökalut (2)
 
@@ -143,7 +147,7 @@ Katso [MCP-asiakaskokoonpano](../guides/SETUP_GUIDE.md#mcp-client-configuration)
 | `omniroute_rtk_discover`            | `read:compression`  | Löydä toistuva kohina opt-in RTK -lähtönäytteissä                                                                                     |
 | `omniroute_rtk_learn`               | `read:compression`  | Luo tarkistettava RTK suodatinluonnos valinnaisista näytteistä                                                                        |
 
-CCR -merkinnät käyttävät kaksitasoista varastoa: kuumaa muistitasoa, jota tukee paikallisissa ei-pilvikäyttöajoissa kestävä SQLite -taso (`ccr_blocks`, oletuksena päällä), joten lohko selviää häätöstä tai uudelleenkäynnistyksestä, kunnes sen TTL loppuu —, paitsi lohkot, jotka ovat yli 512:n ajonaikaisen KB :n pilvimuistia. Jokainen lohko on rajoitettu 2 MiB, kukin pääasiallinen 16 MiB ja globaali myymälä 64 MiB. Merkintöjen oletusarvo on 24 tunnin TTL (enintään seitsemän päivää). Täysi MCP haku on rajoitettu 256 KiB:iin; Suuremmat lohkot ovat käytettävissä ranged- ja grep-tilojen kautta. Tallennus, haku, luettelointi, tarkastus, poistaminen ja tilastot erotetaan todennettujen API-avainpäämiesten avulla. Tarkastustietueet sisältävät tiiviste- ja kokometatietoja, eivät koskaan sisältöä. Käyttäjää koskevat tiedot (kaksi merkintää, asiakkaan edellytykset, `codemode:false`, työkalukohtaiset laajuudet, sivutus ja diagnostiikkamatriisi) ovat saatavilla [Compression Engines → Edellytykset / käyttäjän opas](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+CCR -merkinnät käyttävät kaksitasoista tallennustilaa: kuumaa muistitasoa, jota tukee paikallisissa ei-pilvikäyttöajoissa kestävä SQLite -taso (`ccr_blocks`, oletuksena päällä), joten lohko selviää häätöstä tai uudelleenkäynnistyksestä, kunnes sen TTL loppuu — paitsi lohkot, jotka ovat yli KB:n muistin ajoaika `COMPRESSION_CCR_DURABLE_STORE=false`. Kestävä kirjoitus on paras yritys: se hylätään, kun 1 000 kirjoitusta on jo odottamassa, ja epäonnistunut SQLite -kirjoitus kirjataan lokiin, ei yritetä uudelleen, joten lohko menetetään uudelleenkäynnistyksen yhteydessä. Jokainen lohko on rajoitettu 2 MiB, kukin pääasiallinen arvo on 16 MiB ja globaali myymälä 64 MiB. Merkintöjen oletusarvo on 24 tunnin TTL (enintään seitsemän päivää). Täysi MCP haku on rajoitettu 256 KiB:iin; Suuremmat lohkot ovat käytettävissä ranged- ja grep-tilojen kautta. Tallennus, haku, luettelointi, tarkastus, poistaminen ja tilastot erotetaan todennettujen API-avainpäämiesten avulla. Tarkastustietueet sisältävät tiiviste- ja kokometatietoja, eivät koskaan sisältöä. Käyttäjää koskevat tiedot (kaksi merkintää, asiakkaan edellytykset, `codemode:false`, työkalukohtaiset laajuudet, sivutus ja diagnostiikkamatriisi) ovat saatavilla [Compression Engines → -julkaisussa Edellytykset / käyttäjän opas](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
 `omniroute_compression_status` raportoi MCP -kuvauksen pakkauksen erikseen kohdassa `analytics.mcpDescriptionCompression`. Nämä arvot ovat metatietojen kokoarvioita MCP listattavissa oleville kuvauksille (`tools`, `prompts`, `resources` ja `resourceTemplates`); ne eivät ole palveluntarjoajan käyttökuitteja, ja ne on merkitty `source: "mcp_metadata_estimate"` llä.
 
@@ -301,7 +305,7 @@ Kunkin valtuuskirjan lyöminen on käsitelty [Management Authenticationissa](../
 
 Yksi `api_keys.scopes` -taulukko syöttää kaksi työtä. Ne käyttävät erilaisia toimintoja.
 
-**Hallinto REST.** `manage` ja `admin` ovat `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`) jäseniä. `hasManageScope` valtuuttaa hallintareitit tälle avaimelle. `admin` on hallintakykyinen näillä reiteillä. Sana `admin` ei tässä ole käyttöoikeustunnus, eikä se laajene MCP -työkaluihin.
+**Hallinto REST.** `manage` ja `admin` ovat `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`) jäseniä. `hasManageScope` valtuuttaa hallintareitit tälle avaimelle. `admin` on hallittavissa näillä reiteillä. Sana `admin` ei ole tässä käyttöoikeustunnuksen arvo, eikä se laajene MCP -työkaluihin.
 
 **Lisättävät jouset.** Jokainen niistä on tarkka jäsenyystesti, ja jokainen pysyy `MANAGEMENT_API_KEY_SCOPES` ulkopuolella.
 
@@ -322,11 +326,11 @@ Luettelo on taulukko kohdassa [MCP työkalut](#mcp-tool-scopes). Älä käsittel
 - Myönnetty skooppi, joka päättyy `*` vastaa vaadittua skooppia, joka alkaa etuliitteellä ennen tähteä. `read:*` vastaa `read:compression`.
 - Jokainen muu myönnetty laajuus vastaa vain identtistä vaadittua merkkijonoa.
 
-Avain, jonka laajuudet ovat `["manage"]` epäonnistuu `scopeMatches` :ssä `read:compression` lle. Sama kutsu epäonnistuu kohdille `admin`, `mcp:connect`, `read` ja `write` kun ne ovat ainoat myönnetyt merkkijonot. MCP -työkalujen välillä ei ole hierarkiaa perässä olevan `*` jälkeen.
+Avain, jonka laajuudet ovat `["manage"]` epäonnistuu `scopeMatches` :ssä `read:compression` lle. Sama kutsu epäonnistuu kohdille `admin`, `mcp:connect`, `read` ja `write` kun ne ovat ainoat myönnetyt merkkijonot. MCP -työkalujen välillä ei ole hierarkiaa `*` jälkeen.
 
-Täytäntöönpano on pois päältä, ellei `OMNIROUTE_MCP_ENFORCE_SCOPES=true` (oletus `false`). Kun se on pois päältä, `evaluateToolScopes` sallii puhelun ja ohittaa luettelon. Kun se on päällä, HTTP käyttää siirtotienäppäimen `api_keys.scopes` tä `authInfo` :nä (katso [näppäinkohtainen HTTP -skooppisidonta](#per-key-http-scope-binding-7895) ). Kun avainalueita ei ratkaista, myönnetty joukko kuuluu MCP `_meta` (kunnioitettu vain HTTP/SSE soittajille, HTTP -todennuskontekstissa; stdio-soittajan `_meta` jätetään huomiotta, koska asiakas hallitsee sitä eikä se sisällä soittajakohtaista identiteettiä), sitten `OMNIROUTE_MCP_SCOPES`.
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` mahdollistaa täytäntöönpanon maailmanlaajuisesti (oletus `false`). Täytäntöönpano on myös pakollinen aina, kun HTTP/SSE ratkaisee avaimen laajuudet `authInfo` stä ja avaimesta puuttuu `manage` tai `admin`, mukaan lukien takaisinsilmukan kautta tehdyt pyynnöt. Muissa virroissa yleinen lippu määrittää, tarkistaako `evaluateToolScopes` luettelon. HTTP/SSE sitoo siirtotieavaimen `api_keys.scopes` :n `authInfo` :hen kyseisestä lipusta riippumatta (katso [avainkohtaisen HTTP sitoumuksen sidonta](#per-key-http-scope-binding-7895) ). Kun avainalueita ei ratkaista, myönnetty joukko lasketaan MCP `_meta` ään (kunnioitettu vain HTTP/SSE -soittajille, HTTP -auth-kontekstin sisällä; stdio-soittajan `_meta` jätetään huomiotta, koska asiakas hallitsee sitä eikä se sisällä soittajakohtaista identiteettiä), sitten `OMNIROUTE_MCP_SCOPES`.
 
-#### Käyttöoikeustunnisteet
+#### Käyttöoikeusvaltuudet
 
 `oma_live_…` -merkit (`src/lib/accessTokens/scopes.ts`) sisältävät `read`, `write` tai `admin`. `scopeSatisfies` on rank: `admin` kattaa `write` ja `read` ja `write` kattaa `read`. Tuntemattomat kiikarit eivät kata mitään.
 
@@ -384,33 +388,33 @@ Soveltamisalan valvonta on keskitetty `open-sse/mcp-server/scopeEnforcement.ts`.
 
 Jokerimerkkialueita tuetaan: `read:*` myöntää kaikki lukualueet, `*` täyden käyttöoikeuden.
 
-### `mcp:connect` — kapea reitti -ominaisuus (#7895)
+### `mcp:connect` — kapea reittiominaisuus (#7895)
 
-HTTP/SSE MCP -kuljetuksen (`/api/mcp/*`) saavuttaminen ei-palautumisesta vaatii `/api/mcp/` LOCAL_ONLY carve-outin (katso `docs/security/ROUTE_GUARD_TIERS.md`). Historiallisesti tuo carve-out hyväksyi vain täyden `manage`/`admin` -scope API -näppäimen — liian leveä soittajalle, jonka tarvitsee vain puhua MCP. `src/shared/constants/managementScopes.ts` vie nyt `MCP_CONNECT_SCOPE = "mcp:connect"`: additiivinen, kapea laajuus (sama ennakkotapaus kuin `SELF_USAGE_SCOPE`), joka sallii ONLY n `/api/mcp/` -ohitus `src/server/authz/policies/management.ts` — ssä, se ei myönnä muuta hallintareittioikeutta ja pidetään tarkoituksella OUT ssa `MANAGEMENT_API_KEY_SCOPES`:sta. Avaintilalla `manage`/`admin` kulkee edelleen carve-out ennallaan; `mcp:connect` on alhaisempi etuoikeus vaihtoehto vain etä-MCP-soittajille, tarkistetaan `hasMcpConnectOrManageScope()` kautta.
+HTTP/SSE MCP -kuljetuksen (`/api/mcp/*`) saavuttaminen ulkopuolisesta silmukasta tai luotetusta LAN :stä vaatii `/api/mcp/` LOCAL_ONLY carve-outin (katso `docs/security/ROUTE_GUARD_TIERS.md`). Historiallisesti tuo carve-out hyväksyi vain täyden `manage`/`admin` -scope API -näppäimen — liian leveä soittajalle, jonka tarvitsee vain puhua MCP. `src/shared/constants/managementScopes.ts` vie nyt `MCP_CONNECT_SCOPE = "mcp:connect"`: additiivinen, kapea laajuus (sama ennakkotapaus kuin `SELF_USAGE_SCOPE`), joka sallii ONLY n `/api/mcp/` -ohituksen `src/server/authz/policies/management.ts` — ssä, se ei myönnä muuta hallintareittioikeutta ja pidetään tarkoituksella `MANAGEMENT_API_KEY_SCOPES`:n OUT. Avaintilalla `manage`/`admin` kulkee edelleen carve-out ennallaan; `mcp:connect` on alhaisempi etuoikeus vaihtoehto vain etä-MCP-soittajille, tarkistetaan `hasMcpConnectOrManageScope()` kautta.
 
 ### Näppäinkohtainen HTTP -kiikarisidonta (#7895)
 
-Yli HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` ratkaisee nyt soittajan todellisen `api_keys.scopes` `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) kautta ja välittää sen MCP SDK:n `transport.handleRequest(req, { authInfo })` lle, joten jokaisen työkalukutsun saavuttava `extra.authInfo.scopes` heijastaa siirtotienäppäimen omia ulottuvuuksia. `scopeEnforcement.ts`:n `resolveCallerScopeContext()` priorisoi jo `authInfo` `_meta` ja `OMNIROUTE_MCP_SCOPES` env:n varaosien sijaan — tämä vain täyttää ensimmäisen, korkeimman prioriteetin lähteen, jota ei aiemmin syötetty HTTP sijaan. Kun mikään API -avain ei ratkea (ei otsikkoa, virheellinen avain), `authInfo` pysyy `undefined` ja resoluutio putoaa olemassa olevaan `meta`/env-ketjuun muuttumattomana. stdiolla ei ole soittajakohtaista identiteettiä (katso `mcpCallerIdentity.ts`), eikä avainkohtainen sidonta vaikuta siihen. — se ohittaa `_meta` vaiheen (`_meta` on kunnioitettu vain HTTP -todennuskontekstissa, #15159) ja ratkaisee sen yksinomaan `OMNIROUTE_MCP_SCOPES` env -avaimella.
+Yli HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` ratkaisee nyt soittajan todellisen `api_keys.scopes` `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) kautta ja välittää sen MCP SDK:n `transport.handleRequest(req, { authInfo })` lle, joten jokaisen työkalukutsun saavuttava `extra.authInfo.scopes` heijastaa siirtotienäppäimen omia ulottuvuuksia. `scopeEnforcement.ts`:n `resolveCallerScopeContext()` priorisoi jo `authInfo` `_meta` ja `OMNIROUTE_MCP_SCOPES` env:n varaosien sijaan — tämä vain täyttää ensimmäisen, korkeimman prioriteetin lähteen, jota ei aiemmin syötetty HTTP sijaan. Kun mikään API -avain ei ratkea (ei otsikkoa, virheellinen avain), `authInfo` pysyy `undefined` ja resoluutio putoaa olemassa olevaan `meta`/env-ketjuun muuttumattomana. stdiolla ei ole soittajakohtaista identiteettiä (katso `mcpCallerIdentity.ts`), eikä näppäinkohtainen sidonta vaikuta siihen. — se ohittaa `_meta` vaiheen (`_meta` kunnioitetaan vain HTTP -todennuskontekstissa, #15159) ja ratkaisee sen pelkästään `OMNIROUTE_MCP_SCOPES` env -avaimella.
 
-**Täytäntöönpano on pakotettu päälle kapea-alaisille HTTP/SSE soittajille `OMNIROUTE_MCP_ENFORCE_SCOPES` stä riippumatta.** `OMNIROUTE_MCP_ENFORCE_SCOPES` jonka oletusarvo on `false` on turvallista vain yhden operaattorin local/stdio -virralle, jossa ei ole soittajakohtaista identiteettiä, jota vastaan voidaan kohdistaa. `open-sse/mcp-server/server.ts::withScopeEnforcement()` ottaa työkalukohtaisen laajuuden täytäntöönpanon käyttöön ehdoitta (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`), kun `resolveCallerScopeContext()` ratkaisi `source === "authInfo"` (eli näppäinkohtaisen HTTP -valtuutusotsikon, HTTP/SSE-only) AND että avaimella ei ole täyttä `manage`/`admin` laajuutta. Tämä sulkee aukon, jossa avain, jolla on ONLY kapea `mcp:connect` ohitusalue — jonka yllä dokumentoitiin valtuuttavan vain `/api/mcp/` LOCAL_ONLY carve-out — voisi muuten kutsua jokaista MCP työkalua, kun operaattori on sallinut remote/non-loopback MCP -käytön, yksinkertaisesti siksi, että `OMNIROUTE_MCP_ENFORCE_SCOPES` lähettää `false` oletuksena. Täysi `manage`/`admin` -näppäin HTTP päällä ja jokainen stdio/local -soittaja pitävät nykyisen `OMNIROUTE_MCP_ENFORCE_SCOPES` -gated -käyttäytymisen muuttumattomana.
+**Täytäntöönpano on pakotettu päälle kapea-alaisille HTTP/SSE soittajille `OMNIROUTE_MCP_ENFORCE_SCOPES` stä riippumatta.** `open-sse/mcp-server/server.ts::withScopeEnforcement()` ottaa työkalukohtaisen suojauksen käyttöön ehdoitta (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`), kun `resolveCallerScopeContext()` ratkaisi `source === "authInfo"` (eli todellinen avainkohtaisen HTTP -valtuutusotsikon, HTTP/SSE-only) AND että avaimella ei ole täyttä `manage`/`admin` -aluetta. Tämä sulkee aukon, jossa avain, jolla on ONLY kapea `mcp:connect` ohitusalue — jonka yllä dokumentoitiin valtuuttavan vain `/api/mcp/` LOCAL_ONLY carve-out — voisi muuten kutsua jokaista MCP työkalua, kun operaattori on sallinut remote/non-loopback MCP -käytön, yksinkertaisesti siksi, että `OMNIROUTE_MCP_ENFORCE_SCOPES` toimittaa `false` n oletuksena. Avain `manage`/`admin` yli HTTP, stdio-soittimet ja HTTP -virrat ilman avainta kohden `authInfo` säilyttävät globaalin lipun toiminnan. Localhost ei vapauta HTTP soittajaa, jolla on kapea näppäinalue, pakollisesta tarkistuksesta.
 
 ---
 
 ## Ympäristömuuttujat
 
-| Muuttuja                                | Oletusarvo                             | Tarkoitus                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| :-------------------------------------- | :------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`               | Perus-URL-osoite, jota MCP-palvelin käyttää kutsuessaan OmniRouten sisäisiä rajapintoja                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `OMNIROUTE_API_KEY`                     | (tyhjä)                                | API-avain, joka välitetään sisäisiin API-kutsuihin muodossa `Authorization: Bearer`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (vain `"true"` ottaa käyttöön) | Kun tämä on käytössä, puuttuvat käyttöoikeusalueet estävät työkalukutsut ja kirjaavat valvontalokiin merkinnän `scope_denied:<reason>`. Valvonta pakotetaan käyttöön tästä asetuksesta riippumatta myös kaikille HTTP/SSE-kutsujille, jotka tunnistetaan avainkohtaisesta Authorization-otsakkeesta (`source === "authInfo"`) ja joilta puuttuu täydellinen `manage`/`admin`-käyttöoikeusalue — esimerkiksi avaimelle, jolla on vain rajattu ohituskäyttöoikeusalue `mcp:connect` — joten tämä oletusarvo on turvallinen vain paikallisessa yhden operaattorin stdio-käytössä, ei koskaan etäkäytössä muun kuin loopback-osoitteen kautta |
-| `OMNIROUTE_MCP_SCOPES`                  | (tyhjä)                                | Pilkuilla eroteltu sallittujen käyttöoikeusalueiden luettelo, joiden katsotaan olevan oletusarvoisesti käytettävissä (käytetään, kun kutsuja ei anna omia käyttöoikeusalueitaan)                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (ei asetettu = käytössä)               | Kun arvoksi asetetaan `0/false/off/no`, MCP-kuvausten pakkaus rekisteröinnin yhteydessä poistetaan käytöstä                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (ei asetettu = käytössä)               | Vaihtoehtoinen alias yllä olevalle samalle asetukselle                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                | Keskeytyksen aikaraja sisäisille hallintalukupyynnöille (terveys, häiriönsietokyky, yhdistelmät, kiintiö, käyttö)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                | Keskeytyksen aikaraja vaiheille, jotka odottavat palveluntarjoajaa (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `MCP_TOOL_DENY`                         | (ei asetettu = ei suodatusta)          | Pilkuilla erotellut työkalujen nimet, jotka jätetään pois `tools/list`-luettelosta (työkalujen määrän vähentäminen — katso jäljempänä)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `MCP_TOOL_ALLOW`                        | (asettamatta = ei suodatusta)          | Pilkuilla eroteltu luettelo yksinomaan säilytettävistä työkalujen nimistä (sallittujen luettelon tila — katso alta)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `DATA_DIR`                              | `~/.omniroute`                         | Sydämenlyöntitiedosto kirjoitetaan polkuun `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Muuttuva                                | Oletus                                   | Tarkoitus                                                                                                                                                                                                                                                                                  |
+| :-------------------------------------- | :--------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                 | Perus URL jota MCP -palvelin käyttää kutsuessaan OmniRoute sisäistä APIs                                                                                                                                                                                                                   |
+| `OMNIROUTE_API_KEY`                     | (tyhjä)                                  | API -avain välitetty `Authorization: Bearer` :nä sisäisiin API -kutsuihin                                                                                                                                                                                                                  |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (vain `"true"` mahdollistaa sen) | Mahdollistaa maailmanlaajuiset työkalun laajuuden tarkistukset; kieltäytymiset log `scope_denied:<reason>`. Tarkistukset pakotetaan aina HTTP/SSE soittajille, joiden näppäinkohtaisesta `authInfo` puuttuu `manage`/`admin`, jopa silmukan kautta. Muut virtaukset käyttävät tätä lippua. |
+| `OMNIROUTE_MCP_SCOPES`                  | (tyhjä)                                  | Pilkuilla eroteltu sallittu luettelo laajuuksista, joita pidetään oletuksena "saatavilla" (käytetään, kun soittaja ei anna omia laajuuksiaan)                                                                                                                                              |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (poista = päällä)                        | Kun asetus on `0/false/off/no`, MCP -kuvauksen pakkaus poistetaan käytöstä rekisteröintihetkellä                                                                                                                                                                                           |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (poista = päällä)                        | Vaihtoehtoinen alias samalle kytkimelle kuin yllä                                                                                                                                                                                                                                          |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                  | Keskeytä budjetti sisäisen hallinnan lukemille (terveys, kestävyys, yhdistelmät, kiintiö, käyttö)                                                                                                                                                                                          |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                  | Keskeytä budjetti humalalle , joka odottaa palveluntarjoajaa (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                                  |
+| `MCP_TOOL_DENY`                         | (poista = ei suodatinta)                 | Pilkuilla erotetut työkalujen nimet, jotka pudotetaan `tools/list` sta (työkalun kardinaalisuuden vähennys — katso alla)                                                                                                                                                                   |
+| `MCP_TOOL_ALLOW`                        | (poista = ei suodatinta)                 | Pilkuilla erotetut työkalujen nimet, jotka säilytetään yksinomaan (sallittu luettelotila — katso alla)                                                                                                                                                                                     |
+| `DATA_DIR`                              | `~/.omniroute`                           | Heartbeat-tiedosto kirjoitetaan `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                                   |
 
 ---
 
@@ -488,32 +492,32 @@ Käytä kojelautaa tai `/api/mcp/audit` ja `/api/mcp/audit/stats` REST-päätepi
 
 ## Tiedostot
 
-| Tiedosto                                                                 | Tarkoitus                                                                      |
-| :----------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
-| `open-sse/mcp-server/server.ts`                                          | MCP-palvelimen tehdas, stdio-sisääntulopiste, rajatut työkalurekisteröinnit    |
-| `open-sse/mcp-server/httpTransport.ts`                                   | SSE + striimattava HTTP-siirto (istunnonhallinta)                              |
-| `open-sse/mcp-server/scopeEnforcement.ts`                                | Työkalun soveltamisalan arviointi ja kutsujan ratkaisu                         |
-| `open-sse/mcp-server/audit.ts`                                           | Työkalukutsujen auditointiloki (`mcp_tool_audit`)                              |
-| `open-sse/mcp-server/runtimeHeartbeat.ts`                                | stdio-sykkeen kirjoittaja (`mcp-heartbeat.json`)                               |
-| `open-sse/mcp-server/descriptionCompressor.ts`                           | Kuvausten pakkaus työkalu- / kehotus- / resurssirekistereille                  |
-| `open-sse/mcp-server/schemas/tools.ts`                                   | Zod-skeemat + työkalurekisteri (MCP_TOOLS, 45 merkintää)                       |
-| `open-sse/mcp-server/tools/advancedTools.ts`                             | Vaiheen 2 + välimuistin + 1proxy-työkalujen käsittelijät                       |
-| `open-sse/mcp-server/tools/compressionTools.ts`                          | Pakkaustyökalujen käsittelijät                                                 |
-| `open-sse/mcp-server/tools/memoryTools.ts`                               | Muistityökalujen määrittelyt (3 työkalua)                                      |
-| `open-sse/mcp-server/tools/skillTools.ts`                                | Taitotyökalujen määrittelyt (4 työkalua)                                       |
-| `open-sse/mcp-server/tools/notionTools.ts`                               | Notion-kontekstilähdetyökalujen määrittelyt (6 työkalua)                       |
-| `open-sse/mcp-server/tools/gamificationTools.ts`                         | Pelillistämistyökalujen määrittelyt (8 työkalua)                               |
-| `open-sse/mcp-server/tools/pluginTools.ts`                               | Liitännäisten rekisteröinti- ja hallintatyökalut (8 työkalua)                  |
-| `src/app/api/mcp/status/route.ts`                                        | `/api/mcp/status`-päätepiste                                                   |
-| `src/app/api/mcp/tools/route.ts`                                         | `/api/mcp/tools`-päätepiste                                                    |
-| `src/app/api/mcp/sse/route.ts`                                           | `/api/mcp/sse` SSE-siirtoreitti                                                |
-| `src/app/api/mcp/stream/route.ts`                                        | `/api/mcp/stream` striimattava HTTP-siirtoreitti                               |
-| `src/app/api/mcp/audit/route.ts`                                         | `/api/mcp/audit` auditointilokikysely                                          |
-| `src/app/api/mcp/audit/stats/route.ts`                                   | `/api/mcp/audit/stats` kootut auditointimittarit                               |
-| `src/lib/notion/api.ts`                                                  | Notion REST API -asiakas (uudelleenyritys, aikakatkaisu, virheiden luokittelu) |
-| `src/lib/db/notion.ts`                                                   | Notion-tunnuksen pysyvyys (`key_value`-taulu)                                  |
-| `src/app/api/settings/notion/route.ts`                                   | Notion-asetusten API (GET/POST/DELETE)                                         |
-| `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx` | Notion-tunnusten hallintakäyttöliittymä                                        |
-| `tests/unit/notion-api.test.ts`                                          | Notion API -asiakastestit (7)                                                  |
-| `tests/unit/notion-tools.test.ts`                                        | Notion-työkalujen soveltamisalan valvontatestit (10)                           |
-| `tests/unit/db/notion.test.mjs`                                          | Notion DB -moduulitestit (3)                                                   |
+| Tiedosto                                                                 | Tarkoitus                                                                            |
+| :----------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| `open-sse/mcp-server/server.ts`                                          | MCP -palvelintehdas, stdio-sisääntulopiste, laajennettujen työkalujen rekisteröinnit |
+| `open-sse/mcp-server/httpTransport.ts`                                   | SSE + Streamable HTTP -siirto (istunnonhallinta)                                     |
+| `open-sse/mcp-server/scopeEnforcement.ts`                                | Työkalun laajuuden arviointi ja soittajan ratkaisu                                   |
+| `open-sse/mcp-server/audit.ts`                                           | Työkalukutsun tarkastusloki (`mcp_tool_audit`)                                       |
+| `open-sse/mcp-server/runtimeHeartbeat.ts`                                | stdio heartbeat kirjoittaja (`mcp-heartbeat.json`)                                   |
+| `open-sse/mcp-server/descriptionCompressor.ts`                           | Kuvauspakkaus työkalu-/kehote-/resurssirekistereille                                 |
+| `open-sse/mcp-server/schemas/tools.ts`                                   | Zod schemas + -työkalurekisteri (`MCP_TOOLS`, 45 merkintää)                          |
+| `open-sse/mcp-server/tools/advancedTools.ts`                             | Vaihe 2 + -välimuisti + 1-välityspalvelintyökalut                                    |
+| `open-sse/mcp-server/tools/compressionTools.ts`                          | Puristustyökalujen käsittelijät                                                      |
+| `open-sse/mcp-server/tools/memoryTools.ts`                               | Muistityökalujen määritelmät (3 työkalua)                                            |
+| `open-sse/mcp-server/tools/skillTools.ts`                                | Taitotyökalujen määritelmät (4 työkalua)                                             |
+| `open-sse/mcp-server/tools/notionTools.ts`                               | Notion kontekstilähdetyökalun määritelmät (6 työkalua)                               |
+| `open-sse/mcp-server/tools/gamificationTools.ts`                         | Pelillistämistyökalujen määritelmät (8 työkalua)                                     |
+| `open-sse/mcp-server/tools/pluginTools.ts`                               | Lisäosien rekisteröinti- ja hallintatyökalut (8 työkalua)                            |
+| `src/app/api/mcp/status/route.ts`                                        | `/api/mcp/status` päätepiste                                                         |
+| `src/app/api/mcp/tools/route.ts`                                         | `/api/mcp/tools` päätepiste                                                          |
+| `src/app/api/mcp/sse/route.ts`                                           | `/api/mcp/sse` SSE kuljetusreitti                                                    |
+| `src/app/api/mcp/stream/route.ts`                                        | `/api/mcp/stream` Streamable HTTP -kuljetusreitti                                    |
+| `src/app/api/mcp/audit/route.ts`                                         | `/api/mcp/audit` -tarkastuslokikysely                                                |
+| `src/app/api/mcp/audit/stats/route.ts`                                   | `/api/mcp/audit/stats` aggregated audit metrics                                      |
+| `src/lib/notion/api.ts`                                                  | Notion REST API asiakas (yritä uudelleen, aikakatkaisu, virheluokitus)               |
+| `src/lib/db/notion.ts`                                                   | Notion tunnuksen pysyvyys (`key_value` taulukko)                                     |
+| `src/app/api/settings/notion/route.ts`                                   | Notion asetukset API (GET/POST/DELETE)                                               |
+| `src/app/(dashboard)/dashboard/endpoint/components/NotionSourceCard.tsx` | Notion tokenin hallinta UI                                                           |
+| `tests/unit/notion-api.test.ts`                                          | Notion API asiakastestit (7)                                                         |
+| `tests/unit/notion-tools.test.ts`                                        | Notion Tools Scope valvontatestit (10)                                               |
+| `tests/unit/db/notion.test.mjs`                                          | Notion DB -moduulitestit (3)                                                         |

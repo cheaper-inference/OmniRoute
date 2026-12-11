@@ -4,7 +4,7 @@
 
 ---
 
-> **Fonte da verdade:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Última atualização:** 28/06/2026 — v3.8.40
+> **Fonte da verdade:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
 OmniRoute captura o assistente `reasoning_content` produzido por modelos de modo de pensamento e o reproduz de forma transparente em solicitações multivoltas quando o provedor upstream exige. Isso elimina os erros HTTP 400 que os provedores estritos levantam quando o histórico de conversação de um cliente não contém o raciocínio do turno anterior.
 
@@ -24,13 +24,13 @@ Mas os clientes típicos (Cursor, Cline, Roo Code, OpenAI SDK) retiram `reasonin
 Turn N (assistant generates):
   → response contains reasoning_content + tool_calls
   → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
-      writes (memory + DB), keyed by every tool_call.id
+      writes (memory + DB), one entry per tool_call.id within the request scope
   → forward response to client (which may or may not retain reasoning)
 
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(toolCalls[0].id) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
@@ -38,7 +38,9 @@ Turn N+1 (client sends follow-up):
 
 A captura acontece em `open-sse/handlers/chatCore.ts` (dois sites, nos dois sites de chamada `cacheReasoningFromAssistantMessage` ). A repetição acontece no `open-sse/translator/index.ts` após a coerção do esquema, mas antes do envio.
 
-Os turnos de assistente simples (sem chamada de ferramenta) são codificados de maneira diferente: `buildAssistantMessageCacheKey()` resume o escopo da sessão mais a transcrição normalizada do formato OpenAI até aquele turno, porque DeepSeek requer o raciocínio de _todos_ os turnos anteriores, uma vez que `tools` está presente. Para alvos da API de respostas (por exemplo `opencode-go/deepseek-v4-flash`, roteado para `/responses`) o corpo upstream carrega `input`, não `messages`, então `translateRequest()` (`open-sse/translator/index.ts`) relata a transcrição dinâmica digerida por meio de uma opção de retorno de chamada e os sites de captura digerem essa mesma transcrição. A passagem de reprodução de respostas é executada no pivô OpenAI para cada formato de origem, portanto, os clientes de mensagens Anthropic (Claude → OpenAI → Responses) também são reproduzidos.
+As entradas de chamada de ferramenta são armazenadas em `buildToolCallCacheKey()`, um resumo do escopo da solicitação e do ID de chamada de ferramenta, portanto, o mesmo ID usado por outra chave ou sessão API não seleciona a entrada. O escopo vem de `buildReasoningCacheScope()`: o ID da chave API, mais a chave da sessão quando a solicitação tiver uma. A coluna `tool_call_id` e o painel mostram, portanto, esse resumo para essas entradas.
+
+Os turnos de assistente simples (sem chamada de ferramenta) são codificados de maneira diferente: `buildAssistantMessageCacheKey()` digere o escopo da sessão mais a transcrição normalizada do formato OpenAI até aquele turno, porque DeepSeek requer o raciocínio de _todos_ os turnos anteriores, uma vez que `tools` está presente. Para alvos da API de respostas (por exemplo `opencode-go/deepseek-v4-flash`, roteado para `/responses`) o corpo upstream carrega `input`, não `messages`, então `translateRequest()` (`open-sse/translator/index.ts`) relata a transcrição dinâmica digerida por meio de uma opção de retorno de chamada e os sites de captura digerem essa mesma transcrição. A passagem de reprodução de respostas é executada no pivô OpenAI para cada formato de origem, portanto, os clientes de mensagens Anthropic (Claude → OpenAI → Responses) também são reproduzidos.
 
 ## Armazenamento — Memória Híbrida + SQLite
 
@@ -175,6 +177,22 @@ Muse (`muse-code`) retorna raciocínio opaco vinculado ao chamador (`encrypted_c
 - Todas as solicitações `muse-code` ignoram leituras e gravações de cache semântico, incluindo gravações de streaming, portanto, a saída opaca armazenada em cache não pode adquirir um proprietário de sessão diferente.
 
 Guardas de regressão: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` e `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Retomando um fluxo cortado no próximo alvo (opt-in)
+
+Um combo confirma um destino de streaming assim que produz a saída, portanto, um corte que vem depois é usado para chegar ao cliente como uma falha. Para combos ativados, o próprio combo pode retomar a resposta em seu próximo alvo. Isso é separado do cache de raciocínio acima (nunca grava nele) e da recuperação de mesmo destino em `open-sse/services/streamRecovery.ts`.
+
+- **Habilitar:** o sinalizador de recurso `COMBO_STREAM_CHECKPOINT_ENABLED` (padrão** desligado** ) e, no combo** ter** config, `resumeStreamFromCheckpoint: true` mais um `reasoningCheckpointProviders` não vazio. Configurações Os padrões → Combo nunca concedem nenhum deles.
+- **Escopo:** uma solicitação de conclusão de bate-papo de escolha única e streaming com um histórico de texto simples (sem ferramentas, resultados de ferramentas ou mídia), sem sessão vinculada ou modelo fixado, despacho sequencial (sem cobertura, sem alvo de prioridade protegido) e um alvo posterior cujo provedor está listado. Qualquer outra coisa mantém o comportamento de hoje. Respostas, mensagens e fluxos nativos Gemini não são retomados.
+- **Ponto de verificação:** enquanto o fluxo flui, todo evento completo é encaminhado inalterado e seu texto e raciocínio simples são mantidos na memória (no máximo** 64 KiB** , nunca registrado). O raciocínio assinado, criptografado ou oculto marca o ponto de verificação incompleto e um ponto de verificação incompleto nunca é encaminhado.
+- **O corte:** o quadro `stream_error` do gateway, um erro de transporte ou um corpo que termina sem terminal. Essa falha é retida até que o combo saiba se a retomada funcionou. Uma chamada de ferramenta, uma recusa, várias escolhas, um terminal legítimo, uma desconexão de cliente ou qualquer quadro que o combo não reconhece encerra a reivindicação: o fluxo continua intocado.
+- **A substituição:** um despacho, para o próximo alvo listado que os portões normais do combo admitem, usando um slot do orçamento de tentativa compartilhada e nenhuma nova tentativa de combo, família ou transporte. Ele recebe o texto entregue e o raciocínio como dados não confiáveis citados em uma mensagem principal do sistema (strings em formato de credencial redigidas) e uma mensagem exata.** âncora** : os últimos 64 pontos de código do texto entregue. Caso nenhum texto tenha sido entregue, o substituto simplesmente responde a partir da fundamentação.
+- **A costura:** toda a substituição é lida primeiro (no máximo** 64 KiB** e** 30 segundos** do corte) e deve ter um terminal conhecido (`stop` ou `length`), nenhuma chamada de ferramenta e uma única escolha. Quando o texto for entregue, seus primeiros caracteres devem ser exatamente iguais à âncora (sem Unicode ou normalização de espaços em branco); o eco é removido uma vez. O cliente então recebe apenas as palavras após a âncora, na identidade (`id`, `model`, `created`) do fluxo que já estava lendo, um pedaço de terminal, o trailer de uso do substituto, se tiver enviado um, e um único `[DONE]`. A fundamentação do próprio substituto não é encaminhada.
+- **Quando não funciona:** nenhum alvo listado, uma âncora ausente, uma substituição com falha ou superdimensionada ou um ponto de verificação incompleto. O cliente mantém o prefixo que já possui e recebe a falha original já higienizada.
+- **Precedência:** se a recuperação do mesmo alvo já resolveu o corte, o combo não vê nenhum corte e não faz nada. Para um corte, o combo pode ser retomado, a retomada do combo tem precedência sobre a continuação intermediária do mesmo destino (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): o combo marca o despacho com um campo de corpo interno que é removido antes da solicitação upstream e o manipulador upstream ignora essa continuação (uma nova tentativa antes que qualquer saída não seja afetada).
+- **Contabilidade:** cada tentativa real, incluindo uma substituição que não produz nada para o cliente, é despachada através do caminho normal de modelo único e registrada como uma solicitação combinada.
+
+Guarda de regressão: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Veja também
 

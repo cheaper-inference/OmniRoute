@@ -4,7 +4,7 @@
 
 ---
 
-## ፈጣን አጀማመር
+## ፈጣን ጅምር
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -25,20 +25,20 @@ export default definePlugin({
 });
 ```
 
-## የAPI ማጣቀሻ
+## API ማጣቀሻ
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-ነባሪ ቅንብሮች ያሉት Plugin ነገርን የሚፈጥር የፋብሪካ ፈንክሽን።
+ከነባሪዎች ጋር ተሰኪ ነገርን የሚፈጥር የፋብሪካ ተግባር።
 
-**መለኪያዎች፦**
+**መለኪያዎች፡-**
 
-- `name` (string, አስፈላጊ) — በkebab-case የተጻፈ የPlugin ስም
-- `priority` (number, አማራጭ, ነባሪ፦ 100) — ዝቅተኛው ቀድሞ ይሰራል
-- `enabled` (boolean, አማራጭ, ነባሪ፦ true) — እንደነቃ ይጀምር?
-- `onRequest` (function, አማራጭ) — ከchat handler በፊት ይሰራል
-- `onResponse` (function, አማራጭ) — ከchat handler በኋላ ይሰራል
-- `onError` (function, አማራጭ) — የhandler ስህተት ሲኖር ይሰራል
+- `name` (ሕብረቁምፊ፣ ያስፈልጋል) — የተሰኪ ስም በ kebab-case
+- `priority` (ቁጥር፣ አማራጭ፣ ነባሪ፡ 100) — ዝቅተኛው መጀመሪያ ይሰራል
+- `enabled` (ቦሊያን፣ አማራጭ ያልሆነ፣ ነባሪ፡ እውነት) — ነቅቷል?
+- `onRequest` (ተግባር፣ አማራጭ) — ከቻት ተቆጣጣሪ በፊት ይሰራል
+- `onResponse` (ተግባር፣ አማራጭ) — ከቻት ተቆጣጣሪ በኋላ ይሰራል
+- `onError` (ተግባር፣ አማራጭ) — በተቆጣጣሪ ስህተት ላይ ይሰራል
 
 ### `blockRequest(response?): BlockingHookResult`
 
@@ -46,15 +46,15 @@ export default definePlugin({
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
 
 ### `modifyBody(body): PluginResult`
 
-ጥያቄው ወደ provider ከመድረሱ በፊት የጥያቄውን ይዘት ያሻሽሉ።
+የጥያቄውን አካል ወደ አቅራቢው ከመድረሱ በፊት ያሻሽሉ።
 
 ```ts
 onRequest: (ctx) => {
@@ -64,7 +64,7 @@ onRequest: (ctx) => {
 
 ### `addMetadata(metadata): PluginResult`
 
-metadataን ከጥያቄው context ጋር ያያይዙ።
+ከጥያቄው አውድ ጋር ሜታዳታን ያያይዙ።
 
 ```ts
 onRequest: (ctx) => {
@@ -72,17 +72,20 @@ onRequest: (ctx) => {
 };
 ```
 
-## የPlugin Context (`PluginContext`)
+## ተሰኪ አውድ (`PluginContext`)
 
-| መስክ         | ዓይነት                      | መግለጫ               |
-| ----------- | ------------------------- | ------------------ |
-| `requestId` | `string`                  | ልዩ የጥያቄ መለያ        |
-| `model`     | `string`                  | የተጠየቀው የmodel ስም   |
-| `provider`  | `string`                  | የዒላማ provider ID   |
-| `body`      | `Record<string, unknown>` | የጥያቄ ይዘት           |
-| `headers`   | `Record<string, string>`  | የጥያቄ headers       |
-| `metadata`  | `Record<string, unknown>` | ሊለወጥ የሚችል metadata |
-| `timestamp` | `number`                  | የጥያቄ timestamp     |
+| መስክ          | ዓይነት                      | መግለጫ                       |
+| ------------ | ------------------------- | -------------------------- |
+| `requestId`  | `string`                  | ልዩ የጥያቄ መለያ                |
+| `model`      | `string`                  | የተጠየቀው የሞዴል ስም             |
+| `provider`   | `string`                  | የዒላማ አቅራቢ ID               |
+| `body`       | `Record<string, unknown>` | አካል ይጠይቁ                   |
+| `headers`    | `Record<string, string>`  | ራስጌዎችን ይጠይቁ (ማስታወሻ ይመልከቱ)  |
+| `metadata`   | `Record<string, unknown>` | ተለዋዋጭ ዲበ ውሂብ               |
+| `timestamp`  | `number`                  | የጊዜ ማህተም ይጠይቁ              |
+| `apiKeyInfo` | `object` (አማራጭ)           | API ቁልፍ ዲበዳታ (ማስታወሻ ይመልከቱ) |
+
+ዐውደ-ጽሑፉ የደንበኛውን ምስክርነቶች በፍፁም አይይዝም `authorization`፣ `x-api-key`፣ `proxy-authorization` እና `cookie` ራስጌዎች ተወግደዋል (ማንኛውም መያዣ)፣ እና `apiKeyInfo` የቁልፉን ሜታዳታ (እንደ `id`፣ `name` እና `scopes` ያሉ) ያቆያል፣ ነገር ግን የቁልፍ እሴቱ ወይም የጣት አሻራው (`redactPluginContext()` in `src/lib/plugins/hooks.ts`) አይደለም። ይህ `onRequest`, `onResponse` እና `onError` ላይ ተፈጻሚ ይሆናል.
 
 ## Manifest (`plugin.json`)
 
@@ -140,17 +143,26 @@ Hooks በቅድሚያ ሊዋቀሩ ይችላሉ (ዝቅተኛ = ቀድሞ ይሰ
 
 ## የፈቃድ ስርዓት
 
-ፕለጊኖች በsandbox በተከለለ VM አውድ ውስጥ ይሰራሉ። ውጫዊ ሀብቶችን ለመድረስ ግልጽ ፈቃዶች ያስፈልጋሉ፦
+በነባሪ ተሰኪዎች ናቸው።** ማጠሪያ አይደለም** . እያንዳንዱ ንቁ ፕለጊን እንደ የተለየ፣ ተራ Node.js ልጅ ሂደት (`loadPlugin()` in `src/lib/plugins/loader.ts`) በተመሳሳይ ስርዓተ ክወና ተጠቃሚ እንደ OmniRoute ይሰራል፣ ያለ VM አውድ እና Node.js ፍቃድ ባንዲራዎች የሉትም። ተሰኪ ኮድ `node:fs`, `node:child_process`, `fetch` እና ሁሉም Node.js API መጠቀም ይችላል: OmniRoute ተጠቃሚው የሚችለውን ማንኛውንም ፋይል ማንበብ እና መፃፍ ይችላል (የውሂብ ማውጫን ጨምሮ) ፕሮግራሞችን ማስኬድ እና አውታረ መረቡ ላይ መድረስ ይችላል።
 
-| ፈቃድ          | የሚፈቅዳቸው                                                      |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | ለንባብ ብቻ የሆነ `process.env` proxy                              |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+አንጸባራቂው `requires.permissions` `network`, `file-read`, `file-write`, `env` እና `exec` ይቀበላል. በነባሪ ቅንጅቶች `env` ብቻ በሂደት ላይ ተጽእኖ ይኖረዋል።
 
-ፈቃድ ከሌለ፣ ተዛማጅ globals በsandbox ውስጥ አይገኙም።
+### የመርጦ የመግባት ፍቃድ ሞዴል (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+`PLUGIN_PERMISSION_MODEL_ENABLED` ባህሪ ባንዲራ (ምድብ `security`፣** በነባሪ ጠፍቷል** ) እያንዳንዱን ተሰኪ ሂደት በ [Node.js ፍቃድ ሞዴል](https://nodejs.org/api/permissions.html) ይጀምራል (`--permission`፣ በእያንዳንዱ የሚደገፍ Node.js መስመር ተቀባይነት ያለው፡ 22.22 +፣ 24 እና 26)። ባንዲራዎቹ ከመገለጫው በ `buildPermissionModelArgs()` በ `src/lib/plugins/permissionModel.ts` የተገነቡ ናቸው። ባንዲራ የሚነበበው ፕለጊን ሲነቃ ነው፣ ስለዚህ ከለውጡ በኋላ ለሚነቁ ተሰኪዎች ተፈጻሚ ይሆናል፤ እሱን ተግባራዊ ለማድረግ የሚሄድ ተሰኪን ያቦዝኑት እና ያግብሩት።
+
+የፕለጊን ዳታ ማውጫ `plugin-data/<plugin-name>` ከፕለጊን ስርወ ቀጥሎ ነው (`~/.omniroute/plugin-data/<plugin-name>` በነባሪ፣ `getPluginDataDir()`)። ባንዲራ በርቶ፣ መንገዱ ወደ ተሰኪው እንደ `PLUGIN_DATA_DIR` ይተላለፋል።
+
+| ፍቃድ          | ይጠቁሙ (ነባሪ)                                                                                                                                                                                           | ጠቁም።                                                                                                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (ምንም)        | የ OmniRoute ተጠቃሚ ሙሉ መብቶች።                                                                                                                                                                            | ፋይል የሚነበበው በተሰኪው ማውጫ ውስጥ ብቻ ነው። ምንም ፋይል አይጽፍም ፣ ምንም ልጅ ሂደቶች የሉም ፣ የሰራተኛ ክሮች የሉም ፣ ምንም ቤተኛ addons የለም ፣ ምንም WASI የለም።                                                                    |
+| `env`        | የፕለጊኑ ሂደት `PORT`፣ `HOSTNAME`፣ `TZ` እና `TMPDIR` ይቀበላል። ያለሱ, `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` እና `PLUGIN_NAME` (በተጨማሪም `SystemRoot` እና `windir` Windows ላይ) ይቀበላል. | ባንዲራ እንደጠፋው አይነት።                                                                                                                                                                       |
+| `file-read`  | የለም (መግለጫ ብቻ)።                                                                                                                                                                                       | የፕለጊን ዳታ ማውጫ እንዲሁ ሊነበብ ይችላል (ከጎደለ ነው የተፈጠረው)።                                                                                                                                           |
+| `file-write` | የለም (መግለጫ ብቻ)።                                                                                                                                                                                       | የተሰኪው መረጃ ማውጫ ሊነበብ እና ሊፃፍ የሚችል ይሆናል (`--allow-fs-write`)። ሌላ የሚጻፍ ነገር የለም።                                                                                                              |
+| `exec`       | የለም (መግለጫ ብቻ)።                                                                                                                                                                                       | የልጆች ሂደቶች ተፈቅደዋል (`--allow-child-process`). Node.js የፍቃድ ባንዲራዎችን ወደ ልጅ Node.js ሂደቶች በ `NODE_OPTIONS` ያስተላልፋል፣ ነገር ግን ማንኛውም ሌላ ፕሮግራም ያለ ገደብ ይሰራል፣ ስለዚህ `exec` የፋይል-ስርዓት ወሰኖችን በብቃት ያነሳል። |
+| `network`    | የለም (መግለጫ ብቻ)።                                                                                                                                                                                       | ምንም። የ Node.js ፍቃድ ሞዴል ወደ ውጭ የሚሄድ የአውታረ መረብ መዳረሻን አይገድበውም፣ ስለዚህ `network` መግለጫ ሆኖ ይቆያል እና በጭራሽ አይተገበርም።                                                                                 |
+
+ከራሳቸው ማውጫ ውጭ ፋይሎችን የሚያነቡ (ለምሳሌ ከወላጅ `node_modules` የተፈታ ሞጁል)፣ ከውሂባቸው ማውጫ በስተቀር የትኛውም ቦታ ይፃፉ፣ ወይም `exec` ሳያስታውቁ የሚፈልጓቸውን ፕለጊኖች ባንዲራውን በእረፍት ላይ ማብራት። በተሰኪው ላይ ባንዲራ ቢኖረውም የኔትወርክ መዳረሻን ያቆያል እና እንደ OmniRoute ተጠቃሚ ይሰራል፣ ስለዚህ ምንጫቸውን የሚያምኗቸውን ፕለጊኖች ብቻ ይጫኑ።
 
 ## የውቅረት Schema
 
@@ -194,7 +206,7 @@ Hooks በቅድሚያ ሊዋቀሩ ይችላሉ (ዝቅተኛ = ቀድሞ ይሰ
 
 ## ምሳሌዎች
 
-### የጥያቄ Logger
+### Loggerን ይጠይቁ
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -207,7 +219,7 @@ export default definePlugin({
 });
 ```
 
-### የRate Limiter
+### ደረጃ ወሰን
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -218,9 +230,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // 1 ደቂቃ
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +246,7 @@ export default definePlugin({
 });
 ```
 
-### የምላሽ Transformer
+### ምላሽ ትራንስፎርመር
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

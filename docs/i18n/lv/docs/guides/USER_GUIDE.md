@@ -247,34 +247,44 @@ Modeļi: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ---
 
-## 🎨 Kombinācijas
+## 🎨 Combos
 
-Jūs varat pārkārtot kombināciju kartes tieši **Informācijas panelis → Kombinācijas**, velkot rokturi uz katras kartes. Kārtība tiek saglabāta SQLite un atjaunota pārlādējot.
+Jūs varat pārkārtot kombinētās kartes tieši** Informācijas panelis → Combos** velkot katras kartes turi. Pasūtījums tiek saglabāts SQLite un atjaunots pēc atkārtotas ielādes.
 
-### Piemērs 1: Maksimālais abonements → Lēta rezerve
+### Atrodiet pakalpojumu sniedzēju, modeli vai kontu
 
-```
-Informācijas panelis → Kombinācijas → Izveidot jaunu
+Sadaļā Izveidot vai rediģēt kombināciju soli pa solim nodrošinātājs, modelis, konts un kombinētās atsauces atlasītāji ietver vietējās meklēšanas lauku. Meklējiet pēc parādītā nosaukuma, identifikatora, nodrošinātāja aizstājvārda vai modeļa avota, pēc tam noklikšķiniet uz rezultāta vai izmantojiet bulttaustiņus un Enter. Visiem vairākiem meklēšanas vienumiem ir jāatbilst. Notīrot meklēšanu vai nospiežot taustiņu Escape, atlasītā vērtība netiek mainīta.
 
-Nosaukums: premium-coding
-Modeļi:
-  1. cc/claude-opus-4-7 (Abonementa galvenais)
-  2. glm/glm-4.7 (Lēta rezerve, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (Lētākā rezerves opcija, $0.3/1M)
+Automātiskā konta izvēle paliek redzama meklēšanas laikā. Tā izvēles kontu ierobežojumu sarakstam ir atsevišķs filtrs: atlasītie konti, kas atrodas ārpus redzamajiem rezultātiem, paliek atlasīti, un tie tiek iekļauti skaitā. Ja ir ieslēgta e-pasta konfidencialitāte, slēptos e-pasta fragmentus nevar meklēt. Pievienojiet soli un saglabājiet kombināciju kā parasti; vaicājuma ierakstīšana neko nesaglabā un nepārbauda.
 
-Lietot CLI: premium-coding
-```
+Tāda pati vietējā meklēšana ir pieejama savienojuma pārbaudes modeļiem, pielāgotajiem CLI noklusējuma un aizstājvārdu modeļiem, kā arī saglabātā starpniekservera izvēlēm. Esošās saglabāšanas, lietošanas un pārbaudes darbības paliek atsevišķas.
 
-### Piemērs 2: Tikai bezmaksas (Nulle izmaksu)
+### 1. piemērs. Maksimizēt abonementu → Cheap Backup
 
 ```
-Nosaukums: free-combo
-Modeļi:
-  1. if/kimi-k2.7-code (uzskaitīta bezmaksas piekļuve; pakalpojumu sniedzēja ierobežojumi var būt piemērojami)
-  2. kr/qwen3-coder-next (Kiro bezmaksas rezerve)
+Dashboard → Combos → Create New
 
-Izmaksas: pašlaik uzskaitītas kā $0; nosacījumi un pieejamība var mainīties
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
 ```
+
+### 2. piemērs: tikai bezmaksas (nulles maksas)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
+```
+
+---
 
 ## 🔧 CLI integrācija
 
@@ -372,7 +382,7 @@ omniroute
 omniroute --port 3000
 ```
 
-CLI automātiski ielādē `.env` no `~/.omniroute/.env` vai `./.env`. `./.env` darba direktorijā var iestatīt tikai īsu atslēgu sarakstu (porti, `REQUIRE_API_KEY`, lokalizācijas un krāsu iestatījumi); visu pārējo ieliec `~/.omniroute/.env`. Skatiet [CLI palaišanas līgumus](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
+CLI automātiski ielādē `.env` no `~/.omniroute/.env` vai `./.env`. `./.env` darba direktorijā var iestatīt tikai īsu atslēgu sarakstu (`REQUIRE_API_KEY`, lokalizācija, laika joslas un krāsu iestatījumi, nevis porti); visu pārējo ieliec `~/.omniroute/.env`. Skatiet [CLI palaišanas līgumus](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
 
 ### Paplātes režīms
 
@@ -421,17 +431,17 @@ omniroute autostart disable
 
 Kad jums vairs nav nepieciešams OmniRoute, mēs piedāvājam divus ātrus skriptus tīrai noņemšanai:
 
-| Pavēli                   | Darbība                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------- |
-| `npm run uninstall`      | Noņem sistēmas lietotni, bet** saglabā jūsu DB un konfigurācijas** `~/.omniroute`.                |
-| `npm run uninstall:full` | Tiek neatgriezeniski noņemta lietotne AND** dzēš visas konfigurācijas, atslēgas un datu bāzes** . |
+| Pavēli                   | Darbība                                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `npm run uninstall`      | Noņem sistēmas lietotni, bet** saglabā jūsu DB un konfigurācijas** `~/.omniroute`.                 |
+| `npm run uninstall:full` | Programma AND tiek neatgriezeniski noņemta** dzēš visas konfigurācijas, atslēgas un datu bāzes** . |
 
 > Piezīme. Lai palaistu šīs komandas, dodieties uz OmniRoute projekta mapi (ja to klonējāt) un palaidiet tās. Alternatīvi, ja tā ir instalēta globāli, varat vienkārši palaist `npm uninstall -g omniroute`.
 
 ### VPS izvietošana
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -513,8 +523,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -625,60 +635,77 @@ Lai iegūtu pilnu atsauci uz vides mainīgo, skatiet [README](../README.md).
 
 ---
 
-## 📊 Pieejamie modeļi
+## 📊 pieejamie modeļi
 
 <details>
 <summary><b>Skatīt visus pieejamos modeļus</b></summary>
 
-> Tālāk redzamais saraksts ir veidots no `open-sse/config/providerRegistry.ts` versijai v3.8.0. Mākoņa katalogi (Gemini, OpenRouter u. c.) tiek dinamiski sinhronizēti — lai skatītu pilno aktuālo katalogu, atveriet **Informācijas panelis → Pakalpojumu sniedzēji → [pakalpojumu sniedzējs] → Pieejamie modeļi** vai izsauciet `GET /api/models/catalog`.
+> Tālāk esošais saraksts ir izveidots no `open-sse/config/providerRegistry.ts` versijai 3.8.0. Mākoņkatalogi (Gemini, OpenRouter u.c.) tiek dinamiski sinhronizēti —, lai atvērtu pilnu tiešraides katalogu** Dashboard → Providers → [provider] → Pieejamie modeļi** vai zvaniet uz `GET /api/models/catalog`.
 >
-> Ja pakalpojumu sniedzēja iebūvētais saraksts vairs neatbilst aktuālajam, izmantojiet **Importēt no /models** šajā lapā (vai iespējojiet **Automātiskā sinhronizācija**), lai ielādētu aktuālo augšupstraumes katalogu. Tas tika pārbaudīts v3.8.50 versijā LLM7.io (`gemini-3.1-flash-lite`) un UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Pollinations anonīmā piekļuve tās pašas pārbaudes laikā joprojām bija ierobežota augšupstraumes pusē.
+> Ja pakalpojumu sniedzēja iebūvētais saraksts ir novirzījies, izmantojiet** Importēt no /models** šajā lapā (vai iespējojiet** Automātiskā sinhronizācija** ), lai izvilktu tiešraides augšupvērsto katalogu. Tas tika pārbaudīts 3.8.50 versijā LLM7.io (`gemini-3.1-flash-lite`) un UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Apputeksnēšanas anonīmā piekļuve saglabājās ierobežota augštecē tās pašas pārbaudes laikā.
 
-**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude kods (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ piepūles līmeņi: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — BEZMAKSAS OAuth: izmantojiet aktuālo katalogu, kas redzams sadaļā **Informācijas panelis → Pakalpojumu sniedzēji → Kiro → Pieejamie modeļi**. Pieejamība ir atkarīga no konta un plāna.
+**Kiro (`kr/`)** — FREE OAuth: izmantojiet tiešsaistes katalogu, kas parādīts zemāk** Informācijas panelis → nodrošinātāji → Kiro → Pieejamie modeļi** . Pieejamība ir atkarīga no konta un plāna.
 
-**Qoder (`if/`)** — BEZMAKSAS OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9 mēnesī vai par lietojumu: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo dzīvoklis vai vienai lietošanai: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
 **DeepSeek (`ds/`)** — API atslēga: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — Īpaši ātrs: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — īpaši ātrs: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Vietējais Grok: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok dzimtā: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — Mitināts ES: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — ES mitināts: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral pārtrauc Codestral darbību 2026.12.31.; OmniRoute to noraida ar 410 no šī datuma)
 
-**Perplexity (`pplx/`)** — Papildināts ar meklēšanu: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**apjukums (`pplx/`)** — paplašinātā meklēšana: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — Atvērtā pirmkoda: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (bezmaksas), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — atvērtā koda: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (bezmaksas), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — Ātra secināšana: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — Ātrs secinājums: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — Vafeļu mēroga: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Vafeļu mērogs: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — Orientēts uz RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG fokusēts: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — Uzņēmumiem: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — Enterprise: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama Cloud (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Tiek sinhronizēts reāllaikā katrai API atslēgai no Google — statiska saraksta nav. Pievienojiet atslēgu sadaļā **Informācijas panelis → Pakalpojumu sniedzēji**, pēc tam izmantojiet **Pieejamie modeļi**, lai importētu aktuālo katalogu (piem., `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)** : sinhronizēts tiešraidē ar API taustiņu no Google — bez statiskā saraksta. Pievienojiet atslēgu** Informācijas paneļa → nodrošinātāji** tad izmantojiet** Pieejamie modeļi** lai importētu pašreizējo katalogu (piemēram, `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Citi saderīgi pakalpojumu sniedzēji** (atlasīti): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (izmantojot `aws-bedrock`), `azure-ai`, `openrouter` (caurlaides katalogs), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Katrs no tiem uztur savu modeļu sarakstu failā `providerRegistry.ts`, un to var automātiski sinhronizēt, ja pakalpojumu sniedzējs nodrošina `/models` galapunktu.
+#### Vertex AI ar lietojumprogrammas noklusējuma akreditācijas datiem
 
-**Piezīme par modeļu ID:** OmniRoute izmanto pakalpojumu sniedzēja vietējos ID (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Daži ID ietver versijas ar punktiem, jo augšupstraumes API tos sagaida tieši šādā formā. Ja kāds modelis iepriekš nav norādīts, palaidiet `omniroute models --search <term>` vai izsauciet `GET /api/models/catalog`, lai apstiprinātu tā pieejamību.
+ADC pēc noklusējuma ir izslēgts. Vispirms iestatiet `OMNIROUTE_VERTEX_ADC=true` serverī: tas ļauj bezatslēgas Vertex savienojumam izmantot paša OmniRoute saimniekdatora Google Cloud identitāti.
+
+Vietējam OmniRoute serverim palaidiet šīs komandas kā lietotājs, kurš vada serveri:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Sāciet OmniRoute ar šo vidi. In** Informācijas paneļa → pakalpojumu sniedzēji** , pievienojiet a** Virsotne AI** vai** Vertex AI partneri** savienojums. Atstājiet akreditācijas datu lauku tukšu, ievadiet Google Cloud project ID ja vēlaties ignorēt servera projektu, un izvēlieties reģionu. Noklusējuma reģions ir `us-central1`. Izmantot** Pārbaudiet** lai apstiprinātu, ka serveris var iegūt marķieri pirms saglabāšanas.
+
+Prioritāte ir piegādātajai API atslēgai vai pakalpojuma konta akreditācijas datiem. Ja lauks ir tukšs, OmniRoute pārbauda, vai `GOOGLE_APPLICATION_CREDENTIALS` nav pakalpojuma konta vai autorizēta lietotāja JSON faila, pēc tam vietējo ADC failu, ko izveidojis gcloud, un pēc tam Google Cloud pievienoto pakalpojuma kontu. Palaidiet gcloud, kur OmniRoute process var nolasīt savu ADC failu. Attālajam serverim vai konteineram norādiet akreditācijas datus šajā vidē.
+
+Savienojuma projektam ir prioritāte pār `GOOGLE_CLOUD_PROJECT` un `GCLOUD_PROJECT`. Ja neviens nav iestatīts, pakalpojuma konta fails vai Google Cloud izpildlaiks var nodrošināt savu projektu. Gcloud lietotāja ADC fails var iestatīt kvotas projektu atsevišķi no Vertex resursu projekta. Skatiet [Google Cloud ADC iestatīšanas rokasgrāmatu](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) un [REST kvotas projekta prasības](https://docs.cloud.google.com/docs/authentication/rest).
+
+**Citi saderīgi pakalpojumu sniedzēji** (atlasīts): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (izmantojot `aws-bedrock`), `azure-ai` `nous-research` `openrouter` (caurlaides katalogs), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `reka`, `volcengine`, `ai21` `gigachat` Katrs uztur savu modeļu sarakstu `providerRegistry.ts`, un to var automātiski sinhronizēt, kad pakalpojumu sniedzējs atklāj `/models` galapunktu.
+
+**Piezīme par modeli IDs:** OmniRoute izmanto nodrošinātāja vietējo IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Dažās IDs ir iekļautas punktētas versijas, jo tieši tā tās sagaida API. Ja modelis nav norādīts iepriekš, palaidiet `omniroute models --search <term>` vai nospiediet `GET /api/models/catalog`, lai apstiprinātu pieejamību.
 
 </details>
 
@@ -704,7 +731,7 @@ Vai izmantojiet informācijas paneli:** Providers → [Provider] → Custom Mode
 
 Piezīmes:
 
-- OpenRouter un OpenAI/Anthropic-compatible pakalpojumu sniedzēji tiek pārvaldīti no** Pieejamie modeļi** tikai. Manuāli pievienojiet, importējiet un sinhronizējiet visu, kas atrodas tajā pašā pieejamo modeļu sarakstā, tāpēc šiem pakalpojumu sniedzējiem nav atsevišķas pielāgoto modeļu sadaļas.
+- OpenRouter un OpenAI/Anthropic-compatible pakalpojumu sniedzēji tiek pārvaldīti no** Pieejamie modeļi** tikai. Manuāla pievienošana, importēšana un automātiska sinhronizēšana visu zemi vienā pieejamo modeļu sarakstā, tāpēc šiem pakalpojumu sniedzējiem nav atsevišķas pielāgoto modeļu sadaļas.
 - The** Pielāgoti modeļi** sadaļa ir paredzēta pakalpojumu sniedzējiem, kuri neatklāj pārvaldīto pieejamo modeļu importēšanu.
 
 ### Pielāgoti ar OpenAI saderīgi pakalpojumu sniedzēji
@@ -734,8 +761,8 @@ Izvēlieties atšķirīgu prefiksu (`mygw`, `acme-proxy`). Ja pieprasījumi piel
 
 Šie taustiņi tiek ievadīti savienojuma `providerSpecificData` (piemēram, izmantojot `PUT /api/providers/{id}`):
 
-- `toolNameMaxLength` (vesels skaitlis, 1–1024) — ar OpenAI tērzēšanas formātu saderīgiem savienojumiem, kuru vārteja noraida garus rīku nosaukumus. Garāki vārdi tiek nosūtīti kā īsi aizstājvārdi un atjaunoti atbildē.
-- `quotaEndpoint` — vārtejas quota/credits galapunkts, kas tiek lasīts informācijas paneļa kvotu joslai un kvotas zinošai maršrutēšanai. Darbojas gan ar OpenAI, gan ar Anthropic saderīgajiem savienojumiem; pilna forma ir dokumentēta `open-sse/services/usage/openaiCompatible.ts`.
+- `toolNameMaxLength` (vesels skaitlis, 1–1024) — ar OpenAI tērzēšanas formātu saderīgiem savienojumiem, kuru vārteja noraida garus rīku nosaukumus. Garāki vārdi tiek nosūtīti kā īsi aizstājvārdi un atjaunoti atbildē. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go un Muse Code jau ir aizstājvārdi, kas pārsniedz 64 rakstzīmes bez iestatījuma. Savienojuma vērtība aizstāj Azure OpenAI /Azure AI Foundry noklusējuma (Azure savienojums aiz stingrākas vārtejas) un nosaka ierobežojumu pielāgotam saderīgam mezglam; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go un Muse Code saglabā savu reģistra ierobežojumu un ignorē to.
+- `quotaEndpoint` — vārtejas quota/credits galapunkts, izlasiet informācijas paneļa kvotu joslu un kvotām atbilstošu maršrutēšanu. Darbojas gan ar OpenAI, gan ar Anthropic saderīgajiem savienojumiem; pilna forma ir dokumentēta `open-sse/services/usage/openaiCompatible.ts`.
 
 ```json
 {
@@ -832,8 +859,8 @@ Atgriež modeļus, kas sagrupēti pēc pakalpojumu sniedzēja ar veidiem (`chat`
 
 ### LLM Gateway Intelligence (9. fāze)
 
-- **Semantiskā kešatmiņa** — Automātiski saglabā kešatmiņu bez straumēšanas, temperatūras = 0 atbildes (apiet ar `X-OmniRoute-No-Cache: true`)
-- **Pieprasīt idempotenci** — Atceļ pieprasījumu dublikātus 5 s laikā, izmantojot `Idempotency-Key` vai `X-Request-Id` galveni
+- **Semantiskā kešatmiņa** — automātiski kešatmiņā nestraumē, temperatūras = 0 atbildes (apiet ar `X-OmniRoute-No-Cache: true`)
+- **Pieprasīt idempotenci** — atceļ pieprasījumu dublikātus 5 s laikā, izmantojot `Idempotency-Key` vai `X-Request-Id` galveni
 - **Progresa izsekošana** — Izvēlēties SSE `event: progress` notikumus, izmantojot `X-OmniRoute-Progress: true` galveni
 
 ---
@@ -865,29 +892,29 @@ Konfigurēt, izmantojot** Informācijas panelis → iestatījumi → maršrutē�
 
 | stratēģija                  | Apraksts                                                                                                  |
 | --------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Vispirms aizpildiet**     | Izmanto kontus prioritārā secībā — primārais konts apstrādā visus pieprasījumus, līdz tie nav pieejami    |
+| **Vispirms aizpildiet**     | Izmanto kontus prioritārā secībā. — primārais konts apstrādā visus pieprasījumus, līdz tie nav pieejami   |
 | **Round Robin**             | Pārvietojas cauri visiem kontiem ar konfigurējamu fiksēto ierobežojumu (noklusējums: 3 zvani vienā kontā) |
-| **P2C (divu izvēļu spēks)** | Izvēlas 2 gadījuma kontus un ceļus uz veselīgāko — līdzsvaro slodzi ar veselības apziņu                   |
+| **P2C (divu izvēļu spēks)** | Izvēlas 2 nejaušus kontus un maršrutus uz veselīgāko kontu — līdzsvaro slodzi ar veselības apziņu         |
 | **Nejauši**                 | Nejauši izvēlas kontu katram pieprasījumam, izmantojot Fisher-Yates shuffle                               |
 | **Vismazāk lietots**        | Maršruti uz kontu ar vecāko `lastUsedAt` laikspiedolu, vienmērīgi sadalot trafiku                         |
 | **Optimizētas izmaksas**    | Maršruti uz kontu ar zemāko prioritātes vērtību, optimizējot zemāko izmaksu pakalpojumu sniedzējiem       |
 
 **Uzlabotas kombinētās un automātiskās stratēģijas** (konfigurējams kombinācijā vai izmantojot `auto/*` prefiksus — skatiet [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
-- `priority` — stingra kārtība, nekad nerīkojas
-- `weighted` — proporcionāla satiksme, kas sadalīta pēc katra modeļa svara
-- `fill-first` — iztukšojiet pirmo modeli, līdz sasniedz ierobežojumus
+- `priority` — stingra kārtība, nekad nav apaļš
+- `weighted` — proporcionāla satiksme, kas sadalīta pēc katra modeļa svariem
+- `fill-first` — iztukšojiet pirmo modeli, līdz tiek sasniegti ierobežojumi
 - `round-robin` / `strict-random` / `random`
 - `p2c` (divu izvēļu spēks)
 - `least-used` un `cost-optimized`
-- `auto` — visu kandidātu rezultāts
-- `lkgp` (pēdējais zināmais labs pakalpojumu sniedzējs) — piesprauž pēdējam veiksmīgajam pakalpojumu sniedzējam, pēc tam atgriežas pie noteikumiem
-- `context-optimized` — izvēlas modeli ar lielāko brīvā konteksta logu
-- `context-relay` — ķēdes gara konteksta modeļus sekošanas pagriezieniem
+- `auto` —, pamatojoties uz visiem kandidātiem
+- `lkgp` (pēdējais zināmais labs pakalpojumu sniedzējs) — piesprauž pēdējam veiksmīgajam nodrošinātājam, pēc tam atgriežas pie noteikumiem
+- `context-optimized` — vispirms izmēģina modeli ar lielāko zināmo konteksta logu
+- `context-relay` — prioritātes secība, kā arī nodošanas kopsavilkums, kad saruna tiek pārvietota uz citu kontu
 
 #### Ārējā lipīgās sesijas galvene
 
-Lai iegūtu ārēju sesijas radniecību (piemēram, Claude Code/Codex aģenti aiz reversajiem starpniekserveriem), nosūtiet:
+Ārējās sesijas radniecībai (piemēram, Claude Code/Codex aģenti aiz reversajiem starpniekserveriem), nosūtiet:
 
 ```http
 X-Session-Id: your-session-key
@@ -992,21 +1019,21 @@ OmniRoute ievieš nodrošinātāja līmeņa noturību ar pieciem komponentiem:
 
 1. **Pieprasīt rindu un tempu** — Sistēmas līmeņa pieprasījuma veidošana:
    - **Pieprasījumi minūtē (RPM)** — Maksimālais pieprasījumu skaits minūtē vienā kontā
-   - **Minimālais laiks starp pieprasījumiem** — Minimālā starpība milisekundēs starp pieprasījumiem
-   - **Maksimālais vienlaicīgo pieprasījumu skaits** — Maksimālais vienlaicīgo pieprasījumu skaits vienam kontam
+   - **Minimālais laiks starp pieprasījumiem** — Minimālā atstarpe milisekundēs starp pieprasījumiem
+   - **Maksimālais vienlaicīgo pieprasījumu skaits** — Maksimālais vienlaicīgo pieprasījumu skaits vienā kontā
 
-2. **Savienojuma dzesēšana** — Auth-tipa konfigurācija vienam savienojumam pēc atkārtoti izmēģināmām kļūmēm:
-   - **Bāzes dzesēšana** — Noklusējuma atdzišanas logs atkārtoti izmēģināmām augšupejošām kļūmēm
-   - **Izmantojiet ieteikumus Augšupējā mēģinājuma atkārtot** — Tiek ievēroti autoritatīvie `Retry-After` vai atiestatīšanas padomi, ja tie tiek nodrošināti
+2. **Savienojuma dzesēšana** — Per-auth tipa konfigurācija vienam savienojumam pēc atkārtotām kļūmēm:
+   - **Bāzes dzesēšana** — Noklusējuma atdzišanas logs atkārtoti izmēģināmām augšupējām kļūmēm
+   - **Izmantojiet ieteikumus Augšupējā mēģinājuma atkārtot** — ievēro autoritatīvus `Retry-After` vai atiestatīšanas ieteikumus, ja tie tiek nodrošināti
    - **Maksimālie atkāpšanās soļi** — Maksimālais eksponenciālais atkāpšanās līmenis atkārtotām kļūmēm
 
-3. **Pakalpojumu sniedzēja ķēdes pārtraucējs** — Izseko pakalpojumu sniedzēja kļūmes, atzīmē pakalpojumu sniedzēju, kas ir degradēts līdz konfigurētajam brīdinājuma slieksnim, un atver slēdzi, kad tiek sasniegts konfigurētais kļūmju slieksnis:
-   - **Degradācijas slieksnis** — secīgas pakalpojumu sniedzēja kļūmes pirms `DEGRADED` ievadīšanas
-   - **Neveiksmes slieksnis** — secīgas pakalpojumu sniedzēja kļūmes pirms `OPEN` ievadīšanas
-   - **Atiestatīt taimautu** — Laika logs, pirms pakalpojumu sniedzējs tiek atkārtoti pārbaudīts
-   - **CLOSED** (Vesels) — Pieprasījumi notiek normāli
+3. **Pakalpojumu sniedzēja ķēdes pārtraucējs** — izseko pakalpojumu sniedzēja kļūmes no gala līdz galam, atzīmē pakalpojumu sniedzēju, kas ir degradēts pie konfigurētā brīdinājuma sliekšņa, un atver slēdzi, kad tiek sasniegts konfigurētais kļūmju slieksnis:
+   - **Degradācijas slieksnis** — Secīgas pakalpojumu sniedzēja kļūmes pirms `DEGRADED` ievadīšanas
+   - **Neveiksmes slieksnis** — Secīgas pakalpojumu sniedzēja kļūmes pirms `OPEN` ievadīšanas
+   - **Atiestatīt taimautu** — Laika logs pirms pakalpojumu sniedzēja atkārtotas pārbaudes
+   - **CLOSED** (Vesels) — Pieprasījumi plūst normāli
    - **DEGRADED** — Pieprasījumi joprojām plūst, kamēr tiek izsekotas paaugstinātas kļūmes
-   - **OPEN** — Pakalpojumu sniedzējs uz laiku tiek bloķēts pēc atkārtotām kļūmēm
+   - **OPEN** — Provider ir īslaicīgi bloķēts pēc atkārtotām kļūmēm
    - **HALF_OPEN** — Pārbaude, vai pakalpojumu sniedzējs ir atkopies
 
    Savienojuma tvēruma `429` likmes ierobežojumi paliek spēkā** Savienojuma dzesēšana** un netiek ieskaitīti pakalpojumu sniedzēja pārtraucējā.
@@ -1045,6 +1072,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Importa validācija:** Importētais fails ir pārbaudīts integritātei (SQLite pragma check), nepieciešamajām tabulām (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) un izmēram (maks. 100 MB).
 
+**Sistēmas API taustiņi:** abās lejupielādēs netiek atstāts sistēmai piederošo API atslēgu noslēpums (atslēgas, kuras servera līdzeklis izveido un izmanto tikai serverī). Tā vietā `.sqlite` failā un arhīvā ir neslepens marķieris, tāpēc pēc lejupielādētā faila importēšanas šīs atslēgas vairs nevar izmantot (`required_api_key_unavailable`), un funkcijai, kurai tās pieder, ir jāsaista jauna atslēga. Atjaunojot servera dublējumu pēc id (`POST /api/db-backups`), tie tiek saglabāti. Parastās API atslēgas tiek eksportētas tāpat kā iepriekš.
+
 **Lietošanas gadījumi:**
 
 - Migrēt OmniRoute starp mašīnām
@@ -1060,14 +1089,14 @@ Iestatījumu lapa ir sakārtota šādi** 7 cilnes** ērtai navigācijai:
 | Tab              | Saturs                                                                                                                                                                                                         |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Ģenerālis**    | Sistēmas krātuves rīki, noklusējuma darbība, galapunkta tuneļa redzamība                                                                                                                                       |
-| **Izskats**      | Motīvu vadīklas (light/dark/system), sānjoslas redzamība, paneļa pārslēgšanas slēdži Cloudflare/Tailscale/ngrok tuneļa kartēm                                                                                  |
-| **AI**           | Pārdomāts budžets (passthrough / auto-stripp / pielāgots / adaptīvs — skatiet [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), globāla sistēmas uzvedne, tūlītēja kešatmiņas statistika                           |
+| **Izskats**      | Motīvu vadīklas (light/dark/system), sānjoslas redzamība, paneļa pārslēgi Cloudflare/Tailscale/ngrok tuneļa kartēm                                                                                             |
+| **AI**           | Pārdomāts budžets (passthrough / auto-stripp / custom / adaptive — sk. [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), globāla sistēmas uzvedne, tūlītēja kešatmiņas statistika                                  |
 | **Drošība**      | Login/Password iestatījumi, IP piekļuves kontrole, API autentifikācija `/models`, pakalpojumu sniedzēja bloķēšana, tūlītējas iesmidzināšanas aizsargs                                                          |
 | **Maršrutēšana** | Globālā maršrutēšanas stratēģija (Fill First / Round Robin / P2C / Nejaušs / Vismazāk lietots / Optimizēts izmaksas), aizstājējzīmju modeļu aizstājvārdi, atkāpšanās ķēdes, kombinētie noklusējuma iestatījumi |
-| **Izturība**     | Pieprasīt rindu, savienojuma atdzišanu, pakalpojumu sniedzēja pārtraucēja konfigurāciju un darbības gaidīšanas atdzišanu                                                                                       |
+| **Izturība**     | Pieprasīt rindu, savienojuma atdzišanu, pakalpojumu sniedzēja pārtraucēja konfigurāciju un gaidīšanas darbību                                                                                                  |
 | **Papildu**      | Globālā starpniekservera konfigurācija (HTTP/SOCKS5), katra nodrošinātāja starpniekservera ignorēšana                                                                                                          |
 
-General vairs nedublē tikai lasāmas reģistrēšanas un kešatmiņas piezīmes. Datu bāzes saglabāšanas un optimizācijas iestatījumi tiek saglabāti, izmantojot `/api/settings/database`; manuāla kešatmiņas tīrīšana izmanto `DELETE /api/cache`. Pieprasījumu un starpniekservera žurnāla rindu vāciņus kontrolē `CALL_LOGS_TABLE_MAX_ROWS` un `PROXY_LOGS_TABLE_MAX_ROWS`.
+Vispārīgi vairs nedublē tikai lasāmas reģistrēšanas un kešatmiņas piezīmes. Datu bāzes saglabāšanas un optimizācijas iestatījumi tiek saglabāti, izmantojot `/api/settings/database`; manuāla kešatmiņas tīrīšana izmanto `DELETE /api/cache`. Pieprasījumu un starpniekservera žurnāla rindu vāciņus kontrolē `CALL_LOGS_TABLE_MAX_ROWS` un `PROXY_LOGS_TABLE_MAX_ROWS`.
 
 ---
 
@@ -1078,7 +1107,7 @@ Piekļuve, izmantojot** Informācijas paneļa → izmaksas** .
 | Tab                 | Mērķis                                                                                                                 |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | **Budžets**         | Iestatiet izdevumu ierobežojumus vienai API atslēgai, izmantojot daily/weekly/monthly budžetus un reāllaika izsekošanu |
-| **Cenu noteikšana** | Skatiet un rediģējiet modeļa cenu ierakstus — maksa par 1 000 input/output marķieriem vienam pakalpojumu sniedzējam    |
+| **Cenu noteikšana** | Skatiet un rediģējiet modeļu cenu noteikšanas ierakstus — maksa par 1000 input/output marķieru vienam nodrošinātājam   |
 
 ```bash
 # API: Set a budget
@@ -1160,7 +1189,7 @@ Var iestatīt globālos kombinētos noklusējuma iestatījumus** Informācijas p
 
 Nulles latentuma kombinēto optimizāciju var izvēlēties. Aiziet** Nulles latentuma optimizācija** atspējoti, lai novērstu šo latentuma funkciju sacīkšu ar atkāpšanās mērķiem, mērķu izlaišanu, pamatojoties uz TTFT vēsturi, vai atkāpšanās pieprasījumu saspiešanu; Iespējojot to, tiek nodrošināta konfigurēta riska ierobežošana, paredzamās TTFT izlaišanas un proaktīva atkāpšanās saspiešana, lai routing/request precizitāti mainītu uz mazāku aizture latentumu.
 
-Atspējot** Pamatojuma pilnvaras buferis** kad augšupējie pakalpojumu sniedzēji pieprasa stingrus `max_tokens` / `maxOutputTokens` ierobežojumus. Ja tas ir iespējots, kombinētā maršrutēšana tikai palielina argumentācijas modeļa brīvību modeļiem ar zināmu izvades ierobežojumu un atstāj klienta pilnvaras ierobežojumu nemainīgu, ja drošā bufera vērtība pārsniegtu šo ierobežojumu. Ja klienta ierobežojums jau pārsniedz zināmo ierobežojumu, OmniRoute piespiež to līdz šim ierobežojumam pirms augšupējā pieprasījuma nosūtīšanas.
+Atspējot** Pamatojuma pilnvaras buferis** kad augšupējie pakalpojumu sniedzēji pieprasa stingrus `max_tokens` / `maxOutputTokens` ierobežojumus. Ja tas ir iespējots, kombinētā maršrutēšana tikai palielina argumentācijas modeļa brīvību modeļiem ar zināmu izvades ierobežojumu un atstāj klienta pilnvaras ierobežojumu nemainīgu, ja drošā bufera vērtība pārsniegtu šo ierobežojumu. Ja klienta ierobežojums jau pārsniedz zināmo maksimālo robežu, OmniRoute piespiež to līdz šim ierobežojumam pirms augšupējā pieprasījuma nosūtīšanas.
 
 ---
 
@@ -1332,32 +1361,34 @@ Skatiet [API_REFERENCE.md](../reference/API_REFERENCE.md) pilnam galapunktu kata
 
 ## 💻 Iekšējais CLI
 
-OmniRoute piedāvā iekšējo CLI (`omniroute …`) iestatīšanai, diagnostikai un darbības kontrolei. Šis ir **atsevišķs no "CLI rīki" lapas informācijas panelī**, kas konfigurē trešās puses CLI (Claude Code, Cursor, Codex, Cline, …), lai tie varētu sazināties ar OmniRoute.
+OmniRoute piegādā iekšējo CLI (`omniroute …`) iestatīšanai, diagnostikai un izpildlaika kontrolei. Tas ir** atsevišķi no informācijas paneļa lapas "CLI Tools".** , kas konfigurē trešās puses CLIs (Claude Code, Cursor, Codex, Cline, …), lai viņi varētu runāt ar OmniRoute.
 
 ```bash
-omniroute setup                    # Interaktīvais vednis (parole, pakalpojumu sniedzēji, kombinācijas)
-omniroute setup --non-interactive  # Piemērots CI/CD
-omniroute doctor                   # Veselības diagnostika (datu direktorija, DB, pakalpojumu sniedzēji, porti)
-omniroute providers available      # Uzskaitīt atbalstītos pakalpojumu sniedzējus
-omniroute providers list           # Uzskaitīt konfigurētos savienojumus
-omniroute providers test <id>      # Tiešsaistes testēšana pakalpojumu sniedzēja savienojumam
-omniroute combos list              # Uzskaitīt kombinācijas
-omniroute combos switch <name>     # Iestatīt noklusējuma kombināciju
-omniroute models                   # Uzskaitīt pieejamos modeļus (--json, --search)
-omniroute keys add | list | remove # Pārvaldīt API atslēgas no termināļa
-omniroute backup                   # Konfigurācijas + DB momentuzņēmums
-omniroute restore [<timestamp>]    # Atjaunot no momentuzņēmuma
-omniroute health                   # Detalizēta veselības informācija (pārtraucēji, kešatmiņa, atmiņa)
-omniroute quota                    # Pakalpojumu sniedzēja kvotas lietojums
-omniroute mcp status               # MCP servera statuss
-omniroute a2a status               # A2A servera statuss
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tuneļi
-omniroute reset-password           # Atiestatīt administratora paroli
-omniroute --mcp                    # Sākt MCP serveri pār stdio
-omniroute --port 3000              # Sākt serveri pielāgoto portu
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-Padoms: savienojiet `omniroute doctor --json` ar savu monitorēšanas rīku, lai brīdinātu par neveselīgiem pakalpojumu sniedzēja savienojumiem.
+Padoms: savienojiet pārī `omniroute doctor --json` ar savu uzraudzības rīku, lai brīdinātu par bojātu vietējo instalēšanu. `doctor` nepārbauda pakalpojumu sniedzēja savienojumus; šim nolūkam izmantojiet `omniroute providers test <id>`.
 
 ---
 

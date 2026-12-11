@@ -4,45 +4,44 @@
 
 ---
 
-Comparáid oibiachtúil gnéithe le ródairí AI foinse oscailte coitianta.
+Comparáid oibiachtúil gné vs ródairí foinse oscailte AI coitianta.
 
-> **Modheolaíocht**: Stórtha poiblí iniúchta 2026-Q2. Leaganacha mar atá liostaithe.
-> Cuir ceartúcháin isteach trí PR — ba mhaith linn go mbeadh sé seo cruinn.
+> **Modheolaíocht** : Repos poiblí iniúchta 2026-R2. Leaganacha mar atá liostaithe. Cuir ceartúcháin isteach trí PR — ba mhaith linn é seo a bheith cruinn.
 
-| Gné                                                               |                 OmniRoute 3.8                 |      LiteLLM 1.x       |  OpenRouter (SaaS)   |  Portkey  |
-| ----------------------------------------------------------------- | :-------------------------------------------: | :--------------------: | :------------------: | :-------: |
-| **Soláthraithe**                                                  |                    **329**                    |          ~100          |         ~50          |    ~30    |
-| **Iontrálacha catalóige saor in aisce/gan údarú**                 |                    **155**                    |          n/a           |       dul tríd       |    n/a    |
-| **In-fhéinóstáilte**                                              |                      ✅                       |           ✅           |          ❌          | ⚠ íoctha  |
-| **Iontrálacha catalóige OAuth**                                   |                    **23**                     |       páirteach        |          ❌          |    ❌     |
-| **Teaglamaí uath-aisphillte**                                     |               **20 straitéis**                | bunaithe ar thosaíocht | bunaithe ar leibhéil | ualaithe  |
-| **Cumasc (painéal comhthreomhar + sintéis bhreithimh)**           |                      ✅                       |           ❌           |          ❌          |    ❌     |
-| **Aisphilleadh leibhéal 1/2/3 (síntiús→saor→saor in aisce)**      |                    ✅ + UI                    |         láimhe         |         n/a          |  láimhe   |
-| **Comhbhrú comharthaí**                                           | cruach 12-inneall (RTK + Caveman + LLMLingua) |          dada          |         dada         |   dada    |
-| **Giniúint ilmódach (urlabhra/ceol/físe)**                        |                      ✅                       |           ❌           |       dul tríd       |    ❌     |
-| **Freastalaí ionsuite MCP**                                       |        ✅ 110 uirlis, 33 raon feidhme         |           ❌           |          ❌          |    ❌     |
-| **Prótacal A2A**                                                  |                ✅ 6 scileanna                 |           ❌           |          ❌          |    ❌     |
-| **Cuimhne (FTS5 + veicteoir)**                                    |                      ✅                       |           ❌           |          ❌          |    ❌     |
-| **Railingí cosanta (PII, instealladh, fisic)**                    |                      ✅                       |       páirteach        |          ❌          | ✅ íoctha |
-| **Comhtháthuithe gníomhairí néil**                                |          Codex, Cursor, Devin, Jules          |           ❌           |          ❌          |    ❌     |
-| **Bristeoir ciorcaid in aghaidh an tsoláthraí**                   |       ✅ 3-stát, aisghabháil leisciúil        |        bunúsach        |          ❌          |    ✅     |
-| **Folachán méarlorga TLS (JA3/JA4)**                              |                  ✅ wreq-js                   |           ❌           |          ❌          |    ❌     |
-| **Creat measúnaithe**                                             |                  ✅ ionsuite                  |           ❌           |          ❌          | ⚠ íoctha  |
-| **Seachfhreastalaí MITM (idircheaptálann sé Cursor/Antigravity)** |                 ✅ tras-ardán                 |           ❌           |          ❌          |    ❌     |
-| **CLI le tráidire córais (gan Electron)**                         |                      ✅                       |           ❌           |         n/a          |    n/a    |
-| **Uathúdarú uathoibríoch ID meaisíne CLI**                        |                      ✅                       |           ❌           |         n/a          |    n/a    |
-| **Deais**                                                         |                  Next.js 16                   |        bunúsach        |       dílsithe       | dílsithe  |
-| **i18n**                                                          |               **67 áitiúlacht**               |           ❌           |          ❌          |     ⚠     |
-| **Scileanna poiblí gníomhaire (SKILL.md)**                        |                     ✅ 45                     |           ❌           |          ❌          |    ❌     |
-| **Tacaíocht tolláin (Cloudflared, Tailscale, Ngrok)**             |                      ✅                       |           ❌           |         n/a          |    n/a    |
-| **Ceadúnas**                                                      |                      MIT                      |          MIT           |       dílsithe       | dílsithe  |
+| Gné                                                         |                OmniRoute 3.8                 |      LiteLLM 1.x       | OpenRouter (SaaS) |   Portkey   |
+| ----------------------------------------------------------- | :------------------------------------------: | :--------------------: | :---------------: | :---------: |
+| **Soláthraithe**                                            |                   **329**                    |          ~100          |        ~50        |     ~30     |
+| **Soláthraithe le rochtain saor in aisce**                  |       **50 le rochtain saor in aisce**       |          n/a           |     pasfhocal     |     n/a     |
+| **Féin-óstach**                                             |                      ✅                      |           ✅           |        ❌         |  ⚠ íoctha   |
+| **iontrálacha catalóg OAuth**                               |                    **23**                    |       páirteach        |        ❌         |     ❌      |
+| **Comhcheangail uathoibríoch-fallback**                     |               **22 straitéis**               | bunaithe ar thosaíocht |  sraithbhunaithe  |  ualaithe   |
+| **Comhleá (sintéis breitheamh painéal comhthreomhar + )**   |                      ✅                      |           ❌           |        ❌         |     ❌      |
+| **Tier 1/2/3 fallback (síntiús → cheap → saor in aisce)**   |                   ✅ + UI                    |      lámhleabhar       |        n/a        | lámhleabhar |
+| **Comhbhrú comhartha**                                      | Stack 12-inneall (RTK + Caveman + LLMLingua) |       aon cheann       |    aon cheann     | aon cheann  |
+| **Giniúint ilmhódach (speech/music/video)**                 |                      ✅                      |           ❌           |     pasfhocal     |     ❌      |
+| **Freastalaí MCP ionsuite**                                 |           ✅ 110 uirlisí, 33 scóip           |           ❌           |        ❌         |     ❌      |
+| **prótacal A2A**                                            |                ✅ 6 scileanna                |           ❌           |        ❌         |     ❌      |
+| **Cuimhne (veicteora FTS5 + )**                             |                      ✅                      |           ❌           |        ❌         |     ❌      |
+| **Ráillí cosanta (PII, instealladh, fís)**                  |                      ✅                      |       páirteach        |        ❌         |  ✅ íoctha  |
+| **Comhtháthú gníomhaire scamall**                           |         Codex, Cursor, Devin, Jules          |           ❌           |        ❌         |     ❌      |
+| **Scoradán ciorcaid in aghaidh an tsoláthraí**              |       ✅ 3-stáit, a ghnóthú leisciúil        |        bunúsach        |        ❌         |     ✅      |
+| **stealth méarloirg TLS (JA3/JA4)**                         |                  ✅ wreq-js                  |           ❌           |        ❌         |     ❌      |
+| **Creat eval**                                              |                 ✅ ionsuite                  |           ❌           |        ❌         |  ⚠ íoctha   |
+| **seachfhreastalaí MITM (idircheapann Cursor/Antigravity)** |                ✅ tras-ardán                 |           ❌           |        ❌         |     ❌      |
+| **CLI le tráidire córais (gan Electron)**                   |                      ✅                      |           ❌           |        n/a        |     n/a     |
+| **CLI machine ID auto-auth**                                |                      ✅                      |           ❌           |        n/a        |     n/a     |
+| **Deais**                                                   |                  Next.js 16                  |        bunúsach        |    dílseánaigh    | dílseánaigh |
+| **i18n**                                                    |                  **67 áit**                  |           ❌           |        ❌         |      ⚠      |
+| **Scileanna gníomhaire poiblí (SKILL.md)**                  |                    ✅ 45                     |           ❌           |        ❌         |     ❌      |
+| **Tacaíocht tolláin (Cloudflared, Tailscale, Ngrok)**       |                      ✅                      |           ❌           |        n/a        |     n/a     |
+| **Ceadúnas**                                                |                     MIT                      |          MIT           |    dílseánaigh    | dílseánaigh |
 
 ## Nuair a roghnú OmniRoute
 
-- Tá tú féin-óstach agus ba mhaith leat** clúdach soláthraí uasta** (381 soláthraí, 155 iontráil free/no-auth )
+- Tá tú féin-óstach agus ba mhaith leat** clúdach soláthraí uasta** (477 soláthraí, 50 le rochtain saor in aisce)
 - Ní mór duit a** freastalaí MCP ionsuite** ( uirlisí LLM, cuimhne, scileanna nochta mar uirlisí)
 - Ní mór duit** prótacal A2A** le haghaidh sreafaí oibre gníomhaire-go-ghníomhaire
-- Ba mhaith leat** stealth méarloirg** (JA3/JA4) chun braite a sheachaint ag CAPTCHAs in aghaidh an tsrutha
+- Ba mhaith leat** stealth méarloirg** (JA3/JA4) chun braite trí CAPTCHAs in aghaidh an tsrutha a sheachaint
 - Ní mór duit** gnéithe fiontair** (ráillí cosanta, evals, rian iniúchta) gan bille SaaS
 
 ## Cathain LiteLLM a roghnú
@@ -57,12 +56,12 @@ Comparáid oibiachtúil gnéithe le ródairí AI foinse oscailte coitianta.
 - Níl aon fhadhb agat íoc de réir comhartha ar bhreisiú praghais SaaS
 - Teastaíonn **modh íocaíochta aonair** uait thar gach soláthraí
 
-## Cathain Portkey a roghnú
+## Nuair a roghnaíonn tú Portkey
 
-- Teastaíonn **SLA tráchtála** uait le ráthaíochtaí aga fónaimh
-- Is fearr leat **deais bhainistithe** gan forchostas oibríochtaí
-- Teastaíonn **gnéithe comhlíontachta fiontair** réamhshocraithe uait
+- Ní mór duit a** SLA tráchtála** le ráthaíochtaí Aga fónaimh
+- Is fearr leat a** painéal bainistíochta** gan comharchumainn lastuas
+- Ní mór duit** comhlíonadh fiontair** gnéithe amach as an mbosca
 
 ---
 
-_Nuashonrú deireanach: 2026-08-02. Cuir ceartúcháin isteach trí PR chun an tábla seo a choinneáil cruinn._
+_Cuir isteach ceartúcháin trí PR chun an tábla seo a choinneáil cruinn._

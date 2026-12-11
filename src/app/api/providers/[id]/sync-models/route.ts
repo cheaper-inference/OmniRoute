@@ -14,8 +14,9 @@ import {
 } from "@/lib/providerModels/managedModelImport";
 import { createModelSyncTimings } from "@/lib/providerModels/modelSyncTimings";
 import { saveCallLog } from "@/lib/usage/callLogs";
-import { isAuthenticated } from "@/shared/utils/apiAuth";
+import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
+import { getProcessStore } from "@/shared/utils/processSingleton";
 import {
   buildModelSyncInternalHeaders,
   fetchModelSyncInternal,
@@ -41,6 +42,7 @@ import {
   pruneStaleComboModelRefs,
 } from "@/lib/combos/staleModelPrune";
 import { logAuditEvent } from "@/lib/compliance/index";
+import { recordSyncedModelsForInbox } from "@/lib/newModelsInbox";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -424,6 +426,20 @@ async function fetchProviderModelsForSync(
   });
 }
 
+// Discovery itself can write a connection catalog, and managed imports also write
+// provider-wide custom models and aliases. Order both phases against scheduled syncs.
+async function acquireProviderSync(provider: string): Promise<() => void> {
+  const queue = getProcessStore("providerModelSync.queue", () => new Map<string, Promise<void>>());
+  const previous = queue.get(provider);
+  const { promise, resolve } = Promise.withResolvers<void>();
+  queue.set(provider, promise);
+  await previous;
+  return () => {
+    if (queue.get(provider) === promise) queue.delete(provider);
+    resolve();
+  };
+}
+
 /**
  * POST /api/providers/[id]/sync-models
  *
@@ -451,13 +467,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const quiet = requestUrl.searchParams.get("quiet") === "1";
   let logProvider = "unknown";
   let channelLabel: string | null = null;
+  let releaseSync: (() => void) | undefined;
 
   try {
-    if (!(await isAuthenticated(request)) && !isModelSyncInternalRequest(request)) {
-      return NextResponse.json(
-        { error: { message: "Authentication required", type: "invalid_api_key" } },
-        { status: 401 }
-      );
+    if (!isModelSyncInternalRequest(request)) {
+      const authError = await requireManagementAuth(request);
+      if (authError) return authError;
     }
 
     const connection = await getCachedProviderConnectionById(id);
@@ -467,6 +482,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     logProvider = toNonEmptyString(connection.provider) || "unknown";
     channelLabel = getModelSyncChannelLabel(connection);
+    releaseSync = await acquireProviderSync(logProvider);
 
     // Volcano Ark plan providers: discover models live from the console API
     // (cookie+csrf captured at bind time). The chat API has no /models
@@ -505,6 +521,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       }
       const previous = await getSyncedAvailableModelsForConnection(logProvider, id);
       const synced = await replaceSyncedAvailableModelsForConnection(logProvider, id, discovered);
+      recordSyncedModelsForInbox(logProvider, synced);
       const prevIds = new Set(previous.map((m) => String(m.id)));
       const added = synced.filter((m) => !prevIds.has(String(m.id))).length;
       const removed = previous.filter(
@@ -686,6 +703,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       })
     );
 
+    recordSyncedModelsForInbox(logProvider, allFetchedModels);
     if (freeFilterEmpty) {
       // A free-only connection whose listing holds no free model has nothing
       // callable. The report already cuts the stale snapshot
@@ -914,6 +932,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       { status: 500 }
     );
   } finally {
+    releaseSync?.();
     timings.finish();
   }
 }

@@ -244,33 +244,41 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ---
 
-## 🎨 Haɗe-haɗe
+## 🎨 Combos
 
-Za ka iya sake tsara katunan haɗe-haɗe kai tsaye a **Dashboard → Combos** ta hanyar jan abin riƙewa da ke kan kowane kati. Ana adana tsarin a SQLite kuma ana dawo da shi idan an sake loda shafin.
+Kuna iya sake yin odar katunan hada-hadar kai tsaye a ciki** Dashboard → Combos** ta hanyar jan hannun akan kowane kati. Ana adana odar a cikin SQLite kuma ana dawo da shi akan sake kunnawa.
 
-### Misali na 1: Ƙara Amfanin Biyan Kuɗi → Madadin Mai Arha
+### Nemo mai bayarwa, samfuri, ko asusu
+
+A cikin Ƙirƙiri ko Shirya Haɗuwa, Mai Bayar da Mataki-mataki, Model, Asusu, da masu zaɓen haɗin kai sun haɗa da filin bincike na gida. Bincika da sunan da aka nuna, mai ganowa, laƙabin mai bayarwa, ko tushen ƙira, sannan danna sakamako ko amfani da maɓallin kibiya da Shigar. Sharuɗɗan nema da yawa dole ne duka su dace. Share binciken ko danna Tserewa yana barin ƙimar da aka zaɓa ba ta canzawa.
+
+Zaɓin asusun atomatik yana kasancewa a bayyane yayin bincike. Jerin ƙuntatawa na asusun na zaɓi yana da keɓan tacewa: zaɓaɓɓun asusun da ke waje da sakamakon da ake iya gani sun tsaya zaɓi, kuma ƙidayar ta haɗa da su. Ba za a iya bincika gutsuwar imel ɗin ɓoye yayin da ke kunnen sirrin imel. Ƙara mataki kuma ajiye haɗin kamar yadda aka saba; Buga tambaya baya ajiyewa ko gwada komai.
+
+Neman gida iri ɗaya yana samuwa don ƙirar gwajin haɗin kai, Custom CLI tsoho da ƙirar laƙabi, da zaɓin wakili-ajiya. Ajiye data kasance, yi aiki, da ayyukan gwaji sun kasance daban.
+
+### Misali 1: Haɓaka Biyan kuɗi → Ajiyayyen Mai Rahusa
 
 ```
 Dashboard → Combos → Create New
 
-Suna: premium-coding
-Samfura:
-  1. cc/claude-opus-4-7 (Babban zaɓin biyan kuɗi)
-  2. glm/glm-4.7 (Madadin mai arha, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (Madadin ƙarshe mafi arha, $0.3/1M)
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
 
-Amfani a CLI: premium-coding
+Use in CLI: premium-coding
 ```
 
-### Misali na 2: Na Kyauta Kawai (Babu Kuɗi)
+### Misali 2: Kyauta-kawai (Farashin Sifili)
 
 ```
-Suna: free-combo
-Samfura:
-  1. if/kimi-k2.7-code (an jera damar kyauta; ƙayyadaddun mai samarwa na iya aiki)
-  2. kr/qwen3-coder-next (madadin kyauta na Kiro)
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
 
-Kuɗi: a halin yanzu an jera shi a matsayin $0; sharuɗɗa da samuwa na iya canzawa
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -371,7 +379,7 @@ omniroute
 omniroute --port 3000
 ```
 
-CLI loda `.env` ta atomatik daga `~/.omniroute/.env` ko `./.env`. `./.env` a cikin kundin aiki na iya saita ɗan gajeren jerin izini na maɓallai (mashigai, `REQUIRE_API_KEY`, saitunan gida da launi); sanya komai a `~/.omniroute/.env`. Duba [kwangilolin ƙaddamar da CLI](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
+CLI loda `.env` ta atomatik daga `~/.omniroute/.env` ko `./.env`. `./.env` a cikin kundin aiki yana iya saita ɗan gajeren jerin izini na maɓallai (`REQUIRE_API_KEY`, yanki, yankin lokaci da saitunan launi, ba tashar jiragen ruwa ba); sanya komai a `~/.omniroute/.env`. Duba [kwangilolin ƙaddamar da CLI](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
 
 ### Yanayin tire
 
@@ -422,7 +430,7 @@ Lokacin da ba ku buƙatar OmniRoute, muna samar da rubutun sauri guda biyu don c
 
 | Umurni                   | Aiki                                                                                      |
 | ------------------------ | ----------------------------------------------------------------------------------------- |
-| `npm run uninstall`      | Yana cire tsarin app amma** yana kiyaye DB da daidaitawa** a `~/.omniroute`.              |
+| `npm run uninstall`      | Yana cire tsarin app amma** yana kiyaye DB da daidaitawar ku** a `~/.omniroute`.          |
 | `npm run uninstall:full` | Yana cire AND app ɗin dindindin** yana goge duk saituna, maɓallai, da bayanan bayanai** . |
 
 > Lura: Don gudanar da waɗannan umarni, kewaya zuwa babban fayil ɗin aikin OmniRoute (idan kun rufe shi) kuma kunna su. A madadin, idan an shigar da shi a duniya, zaku iya gudanar da `npm uninstall -g omniroute` kawai.
@@ -430,7 +438,7 @@ Lokacin da ba ku buƙatar OmniRoute, muna samar da rubutun sauri guda biyu don c
 ### VPS turawa
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -512,8 +520,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -606,10 +614,10 @@ post_install() {
 | `HOSTNAME`                              | tsoho tsarin               | Daure mai watsa shiri (Docker tsoho zuwa `0.0.0.0`)                                                                                                       |
 | `NODE_ENV`                              | tsoho lokacin aiki         | Saita `production` don turawa                                                                                                                             |
 | `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`   | Tushen URL na jama'a ya fito zuwa gaban dashboard kuma an fallasa shi ga uwar garken (ya maye gurbin `BASE_URL` na gado)                                  |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`    | URL ƙarshen sync Cloud (yana maye gurbin `CLOUD_URL`)                                                                                                     |
+| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`    | Ƙarshen madaidaicin Cloud sync URL (mai maye gurbin `CLOUD_URL`)                                                                                          |
 | `API_KEY_SECRET`                        | _(an ƙirƙira ta atomatik)_ | sirrin HMAC don maɓallan API da aka ƙirƙira — ta atomatik a farkon gudu kuma ya dage zuwa `server.env`                                                    |
 | `REQUIRE_API_KEY`                       | `false`                    | Ƙaddamar da maɓallin API mai ɗaukar nauyi akan `/v1/*`                                                                                                    |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                    | Bada ingantattun masu amfani da dashboard don bayyana cikakkun ƙimar maɓalli API akan buƙata                                                              |
+| `ALLOW_API_KEY_REVEAL`                  | `false`                    | Bada ingantattun masu amfani da dashboard don bayyana cikakkun ƙimar maɓalli API da aka adana akan buƙata                                                 |
 | `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                       | Ƙaddamar da wartsakewar gefen uwar garken don bayanan iyakantaccen mai bayarwa; UI refresh buttons har yanzu yana haifar da aiki tare                     |
 | `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                    | Kashe hotunan SQLite ta atomatik kafin writes/import/restore; kayan aikin hannu har yanzu suna aiki                                                       |
 | `APP_LOG_TO_FILE`                       | `true`                     | Yana ba da damar aikace-aikace da fitar da bayanan rajista zuwa faifai                                                                                    |
@@ -624,60 +632,77 @@ Don cikakken bayani game da canjin yanayi, duba [README](../README.md).
 
 ---
 
-## 📊 Samfuran da ake da su
+## 📊 Samfuran Akwai
 
 <details>
 <summary><b>Duba duk samfuran da ake da su</b></summary>
 
-> An tsara jerin da ke ƙasa daga `open-sse/config/providerRegistry.ts` don v3.8.0. Ana daidaita kundin gajimare (Gemini, OpenRouter, da sauransu) kai tsaye — don cikakken kundin yanzu, buɗe **Dashboard → Providers → [provider] → Available Models** ko kira `GET /api/models/catalog`.
+> Jerin da ke ƙasa an tsara shi daga `open-sse/config/providerRegistry.ts` don v3.8.0. Katalogin gajimare (Gemini, OpenRouter, da sauransu) ana daidaita su da ƙarfi — don buɗe cikakken kundin kasida** Dashboard → Masu bayarwa → [mai bayarwa] → Samfuran Samfura** ko kira `GET /api/models/catalog`.
 >
-> Idan jerin da aka gina cikin mai bayarwa ya samu bambanci, yi amfani da **Import from /models** a wannan shafin (ko kunna **Auto-Sync**) don ɗauko kundin kai tsaye daga tushen sabis. An tabbatar da wannan a v3.8.50 don LLM7.io (`gemini-3.1-flash-lite`) da UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); samun damar Pollinations ba tare da tantancewa ba ya ci gaba da kasancewa mai iyaka daga tushen sabis yayin gwajin guda.
+> Idan lissafin ginannen mai bayarwa ya karkata, yi amfani** Shigo daga / samfuri** a kan wancan shafin (ko kunna** Auto-Sync** ) don jawo kundin kundin rafi kai tsaye. An tabbatar da wannan a v3.8.50 don LLM7.io (`gemini-3.1-flash-lite`) da UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); Shigar da ba a san sunansa ba ya kasance yana da iyakacin iyaka a lokacin wucewar gwajin.
 
-**Claude Code (`cc/`)** — OAuth na Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth na Plus/Pro: `cx/gpt-5.5` (+ matakan ƙoƙari: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ effort tiers: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — OAuth kyauta: yi amfani da kundin kai tsaye da ake nunawa ƙarƙashin **Dashboard → Providers → Kiro → Available Models**. Samuwar ya danganta da asusu da tsarin biyan kuɗi.
+**Kiro (`kr/`)** — FREE OAuth: yi amfani da kundin tarihin da aka nuna a ƙarƙashin** Dashboard → Masu bayarwa → Kiro → Samfuran Samfura** . Samuwar ya dogara da asusun da shirin.
 
-**Qoder (`if/`)** — OAuth kyauta: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/wata ko bisa amfani: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo lebur ko kowane amfani: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — Mabudin API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — API key: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — Mai saurin gaske: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — Ultra-sauri: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
 **xAI (`xai/`)** — Grok na asali: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — Ana karɓar bakunci a EU: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU mai masaukin baki: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral yayi murabus Codestral akan 2026-12-31; OmniRoute ya ƙi shi da 410 daga wannan ranar)
 
-**Perplexity (`pplx/`)** — An ƙarfafa shi da bincike: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Rikici (`pplx/`)** — Bincike-ƙara: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — Buɗaɗɗen tushe: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (kyauta), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — Buɗe tushen: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (kyauta), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — Ƙaddamarwa mai sauri: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — sauri inference: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — A ma’aunin wafer: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Wafer-ma'auni: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — An mayar da hankali kan RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG-mai da hankali: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — Na kamfanoni: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — Enterprise: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama Cloud (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Ana daidaita shi kai tsaye bisa ga kowane mabudin API daga Google — babu tsayayyen jeri. Haɗa mabudi a **Dashboard → Providers**, sannan yi amfani da **Available Models** don shigo da kundin yanzu (misali `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)** : An daidaita kai tsaye a kowane maɓalli API daga Google — babu a tsaye jeri. Haɗa maɓalli a ciki** Dashboard → Masu bayarwa** sannan amfani** Samfuran Akwai** don shigo da kasida na yanzu (misali `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Sauran masu bayarwa masu dacewa** (zaɓaɓɓu): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (ta `aws-bedrock`), `azure-ai`, `openrouter` (kundin wucewa kai tsaye), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Kowanne yana kula da jerin samfuransa a `providerRegistry.ts`, kuma ana iya daidaita shi ta atomatik idan mai bayarwar yana samar da hanyar `/models`.
+#### Vertex AI tare da Tsoffin Tabbatattun Tabbatattun Aikace-aikace
 
-**Bayani game da ID na samfura:** OmniRoute yana amfani da ID na asali na mai bayarwa (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Wasu ID suna ɗauke da sigogi masu ɗigo saboda haka ne API na tushen sabis ke buƙatarsu. Idan ba a jera wani samfuri a sama ba, gudanar da `omniroute models --search <term>` ko buɗe `GET /api/models/catalog` don tabbatar da samuwarsa.
+ADC ya kashe ta tsohuwa. Saita `OMNIROUTE_VERTEX_ADC=true` akan uwar garken farko: yana barin haɗin Vertex mara maɓalli yayi amfani da ainihin Google Cloud na mai masaukin OmniRoute.
+
+Don uwar garken OmniRoute na gida, gudanar da waɗannan umarni azaman mai amfani da ke gudanar da sabar:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Fara OmniRoute da wannan muhallin. A ciki** Dashboard → Masu bayarwa** , add a** Vertex AI** ko** Vertex AI Abokan Hulɗa** haɗi. Ka bar filin shaidar babu komai, shigar da Google Cloud project ID idan kana son soke aikin uwar garken, sannan ka zabi yanki. Yankin tsoho shine `us-central1`. Amfani** Duba** don tabbatar da uwar garken na iya samun alama kafin ajiyewa.
+
+Maɓallin API da aka kawo ko shaidar asusun sabis yana ɗaukar fifiko. Lokacin da filin babu kowa, OmniRoute yana bincika `GOOGLE_APPLICATION_CREDENTIALS` don asusun sabis ko fayil ɗin JSON mai izini, sannan fayil ɗin ADC na gida wanda gcloud ya ƙirƙira, sannan asusun sabis ɗin da aka haɗe akan Google Cloud. Gudu gcloud inda tsarin OmniRoute zai iya karanta fayil ɗin ADC ɗin sa. Don uwar garken nesa ko akwati, samar da takaddun shaida a wannan mahallin.
+
+Aikin haɗin kai yana ɗaukar fifiko akan `GOOGLE_CLOUD_PROJECT` da `GCLOUD_PROJECT`. Idan ba a saita ko ɗaya ba, fayil ɗin asusun sabis ko lokacin aikin Google Cloud na iya ba da aikin sa. Fayil ADC mai amfani da gcloud zai iya saita aikin keɓancewa daban daga aikin albarkatun Vertex. Dubi [jagorar saitin Google Cloud na ADC](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) da [buƙatun aikin keɓaɓɓun REST](https://docs.cloud.google.com/docs/authentication/rest).
+
+**Sauran masu samarwa masu jituwa** (zaɓi): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (via `aws-bedrock` `nous-research`, `azure-ai`, `openrouter` `reka` kasidar wucewa), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `friendliai` `vercel-ai-gateway`, `bazaarlink`, `volcengine`, `ai21` `gigachat` Kowannensu yana kiyaye lissafin samfurin sa a cikin `providerRegistry.ts` kuma ana iya daidaita shi ta atomatik lokacin da mai bayarwa ya fallasa ƙarshen `/models`.
+
+**Note on model IDs:** OmniRoute yana amfani da mai bayarwa-na asali IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Wasu IDs sun haɗa da nau'ikan dige-dige saboda haka API na sama ke tsammanin su. Idan ba a jera samfurin a sama ba, gudanar da `omniroute models --search <term>` ko buga `GET /api/models/catalog` don tabbatar da samuwa.
 
 </details>
 
@@ -699,7 +724,7 @@ curl -X POST http://localhost:20128/api/provider-models \
 # Remove: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
 ```
 
-Ko amfani da Dashboard:** Masu bayarwa → [Mai bayarwa] → Model Custom** .
+Ko amfani da Dashboard:** Masu ba da → [Mai bayarwa] → Model Custom** .
 
 Bayanan kula:
 
@@ -721,7 +746,7 @@ Kullin yana samun id na ciki na nau'in `openai-compatible-<apiType>-<uuid>`; ba 
 
 #### Abubuwan da aka tanada
 
-Prefix ba zai iya zama id ko laƙabi na ginannen mai bayarwa (misali `openai`, `cf`), ko kuma id na mai bayarwa mai ritaya. Mai warware ƙirar ƙirar yana bincika ids ɗin da aka gina a ciki da laƙabi kafin nodes na al'ada, don haka kumburin da ke amfani da ɗayan waɗannan prefixes ba zai taɓa karɓar zirga-zirga ba: `<prefix>/model` zai je wurin ginannen mai badawa a maimakon haka, ko ya kasa rufe idan mai bada ya yi ritaya. An ƙi ƙirƙira ko gyara kumburi tare da irin wannan prefix tare da:
+Prefix ba zai iya zama id ko laƙabin ginannen mai bayarwa ba (misali `openai`, `cf`), ko kuma id na mai bayarwa mai ritaya. Mai warware ƙirar ƙirar yana bincika ids ɗin da aka gina a ciki da laƙabi kafin nodes na al'ada, don haka kumburin da ke amfani da ɗayan waɗannan prefixes ba zai taɓa karɓar zirga-zirga ba: `<prefix>/model` zai je wurin ginannen mai badawa a maimakon haka, ko ya kasa rufe idan mai bada ya yi ritaya. An ƙi ƙirƙira ko gyara kumburi tare da irin wannan prefix tare da:
 
 ```text
 prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
@@ -733,8 +758,8 @@ Zaɓi takamaiman prefix (`mygw`, `acme-proxy`). Idan buƙatun kumbura na al'ada 
 
 Waɗannan maɓallan suna shiga cikin `providerSpecificData` na haɗin gwiwa (misali ta `PUT /api/providers/{id}`):
 
-- `toolNameMaxLength` (Integer, 1-1024) - don tsarin haɗin kai-tsarin taɗi OpenAI waɗanda ƙofarsu ta ƙi dogon sunayen kayan aiki. Ana aika dogayen sunaye a matsayin gajeriyar laƙabi kuma a mayar da su a cikin martani.
-- `quotaEndpoint` — wurin ƙarshen quota/credits na ƙofa, karanta don dashboard keɓaɓɓun tsiri da kuma hanyar keɓancewa. Yana aiki akan duka hanyoyin haɗin gwiwar OpenAI- da Anthropic; An rubuta cikakken siffar a cikin `open-sse/services/usage/openaiCompatible.ts`.
+- `toolNameMaxLength` (integer, 1-1024) — don haɗin haɗin haɗin kai-tsarin taɗi OpenAI waɗanda ƙofarsu ta ƙi dogayen sunayen kayan aiki. Ana aika dogayen sunaye a matsayin gajeriyar laƙabi kuma a mayar da su a cikin martani. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go and Muse Code already alias names over 64 characters with no settings. Ƙimar haɗi ta maye gurbin Azure OpenAI / Azure AI Foundry tsoho (haɗin Azure a bayan ƙofa mai tsauri) kuma yana saita iyaka don kumburin da ya dace da al'ada; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go da Muse Code suna kiyaye iyakar rajista kuma suyi watsi da shi.
+- `quotaEndpoint` — ƙarshen quota/credits na ƙofa, karanta don dashboard keɓaɓɓun tsiri da kuma hanyar keɓancewa. Yana aiki akan duka hanyoyin haɗin gwiwar OpenAI- da Anthropic; An rubuta cikakken siffar a cikin `open-sse/services/usage/openaiCompatible.ts`.
 
 ```json
 {
@@ -831,9 +856,9 @@ Yana dawo da ƙira wanda aka haɗa ta mai bayarwa tare da nau'ikan (`chat`, `emb
 
 ### Sirrin Ƙofar LLM (Mataki na 9)
 
-- **Cache na Semantic** - Caches ba yawo ta atomatik, martanin = 0 zazzabi (ketare da `X-OmniRoute-No-Cache: true`)
-- **Neman rashin ƙarfi** - Keɓance buƙatun tsakanin 5s ta hanyar `Idempotency-Key` ko taken `X-Request-Id`
-- **Bibiyar Ci gaba** - Ficewa abubuwan da suka faru SSE `event: progress` ta hanyar kai na `X-OmniRoute-Progress: true`
+- **Cache na Semantic** — Auto-caches mara yawo, zazzabi = 0 martani (ketare da `X-OmniRoute-No-Cache: true`)
+- **Neman rashin ƙarfi** — Yana ƙaddamar da buƙatun tsakanin 5s ta hanyar `Idempotency-Key` ko taken `X-Request-Id`
+- **Bibiyar Ci gaba** — Fita-in SSE `event: progress` abubuwan da suka faru ta hanyar jigon `X-OmniRoute-Progress: true`
 
 ---
 
@@ -862,27 +887,27 @@ Sanya ta hanyar** Dashboard → Saitunan →** . Dashboard ɗin yana fallasa dab
 
 **Dabarun gani-dashboard (tushen matakin-asusu):**
 
-| Dabarun                  | Bayani                                                                                                            |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| **Cika Farko**           | Yana amfani da asusu a tsarin fifiko - asusun farko yana sarrafa duk buƙatun har sai babu shi                     |
-| **Zagaye Robin**         | Kewaya ta duk asusu tare da iyakoki mai daidaitawa (tsoho: kira 3 kowane asusu)                                   |
-| **P2C (Ikon Zabi Biyu)** | Zaɓi asusun bazuwar 2 da hanyoyi zuwa mafi koshin lafiya - daidaita nauyi tare da wayar da kan lafiya             |
-| **Bazuwar**              | Ba da gangan ya zaɓi asusu don kowace buƙata ta amfani da shuffle Fisher-Yates                                    |
-| **Mafi Karancin Amfani** | Hanyoyi zuwa asusun tare da mafi tsohuwar tambarin lokaci `lastUsedAt`, yana rarraba zirga-zirga daidai gwargwado |
-| **Ƙididdiga Ƙididdiga**  | Hanyoyi zuwa asusun tare da mafi ƙarancin fifikon fifiko, ingantawa ga masu samar da mafi ƙarancin farashi        |
+| Dabarun                  | Bayani                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| **Cika Farko**           | Yana amfani da asusu a cikin fifikon asusun — na farko yana kula da duk buƙatun har sai babu shi                         |
+| **Zagaye Robin**         | Kewaya ta duk asusu tare da iyakoki mai daidaitawa (tsoho: kira 3 kowane asusu)                                          |
+| **P2C (Ikon Zabi Biyu)** | Zaɓan asusun ajiyar kuɗi guda 2 da hanyoyin zuwa mafi koshin lafiya — ɗaya ta daidaita nauyi tare da wayar da kan lafiya |
+| **Bazuwar**              | Ba da gangan ya zaɓi asusu don kowace buƙata ta amfani da shuffle Fisher-Yates                                           |
+| **Mafi Karancin Amfani** | Hanyoyi zuwa asusun tare da mafi tsohuwar tambarin lokaci `lastUsedAt`, yana rarraba zirga-zirga daidai gwargwado        |
+| **Ƙididdiga Ƙididdiga**  | Hanyoyi zuwa asusun tare da mafi ƙarancin fifikon fifiko, ingantawa ga masu samar da mafi ƙarancin farashi               |
 
-**Haɓaka haɓaka da dabarun atomatik** (wanda za'a iya daidaita shi ta kowace haduwa ko ta prefixes `auto/*` - duba [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
+**Haɓaka haɓaka da dabarun atomatik** (wanda za'a iya daidaita shi a kowace haduwa ko ta hanyar prefixes `auto/*` — duba [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
-- `priority` - m tsari, ba zagaye-robins
-- `weighted` - daidaitaccen zirga-zirgar zirga-zirgar da aka raba ta kowane ma'aunin ƙira
-- `fill-first` - magudana samfurin farko har sai iyaka ya buga
+- `priority` — tsauraran oda, ba zagaya ba
+- `weighted` — madaidaicin zirga-zirga da aka raba ta kowane ma'aunin ƙira
+- `fill-first` — magudana samfurin farko har sai an buge iyaka
 - `round-robin` / `strict-random` / `random`
 - `p2c` (Ikon Zabi Biyu)
 - `least-used` a `cost-optimized`
-- `auto` - ci gaba da ci gaba da duk 'yan takara
-- `lkgp` (Mai bayarwa na Ƙarshe da aka sani) - fil ga mai bayarwa na ƙarshe mai nasara, sannan ya koma ga ƙa'idodi
-- `context-optimized` - yana ɗaukar samfurin tare da mafi girman taga mahallin kyauta
-- `context-relay` - sarƙoƙi samfurin yanayi mai tsayi don bi da bi
+- `auto` — ci-kore a duk ƴan takara
+- `lkgp` (Mai Ba da Kyauta na Ƙarshe da Aka Sani) — fil zuwa ga mai bada nasara na ƙarshe, sannan ya koma ga ƙa'idodi
+- `context-optimized` — yana gwada samfurin tare da mafi girman sanannen taga mahallin farko
+- `context-relay` — odar fifiko tare da taƙaitaccen bayani lokacin da tattaunawar ta motsa zuwa wani asusu
 
 #### Shugaban Zama Mai Danko Na Waje
 
@@ -930,7 +955,7 @@ Ga misalan alamu don haɗa masu samarwa da yawa da kewayawa tsakanin su a cikin 
 
 #### 1. Agent Combo: Babban Mahimmancin Ƙarshe tare da faɗuwar Cost/Speed
 
-Mafi dacewa don masu yin coding (OpenCode, lambar Claude, Cursor, Cline). Hanyoyi da farko zuwa ƙirar tunani na kan iyaka, komawa zuwa ƙirar ƙididdigewa da sauri akan gajiyar ƙima ko kurakurai.
+Mafi dacewa don masu yin coding (OpenCode, lambar Claude, Cursor, Cline). Hanyoyi da farko zuwa ƙirar tunani na kan iyaka, komawa zuwa ƙirar ƙididdigewa da sauri akan ƙarancin ƙima ko kurakurai.
 
 - **Dashboard** : Combos → Sabon Haɗa → Suna: `agent-coding` → Dabarun: `Priority`
 - **Samfura** :
@@ -983,52 +1008,52 @@ Haɗa samfuran hangen nesa na musamman tare da tsararrun rubutu mai sauri don gu
 
 ---
 
-### Resilience & Masu Satar Zama
+### Resilience & Masu Satar Da'ira
 
 Sanya ta hanyar** Dashboard → Saitunan → Resilience** .
 
 OmniRoute yana aiwatar da juriya na matakin mai bayarwa tare da abubuwa biyar:
 
-1. **Neman layi & Taki** - Siffar buƙatun matakin tsari:
-   - **Bukatun Minti (RPM)** - Matsakaicin buƙatun minti ɗaya a kowace asusu
-   - **Min Lokaci Tsakanin Buƙatun** - Matsakaicin tazara a cikin millise seconds tsakanin buƙatun
-   - **Matsakaicin Buƙatun Haɗin Kai** - Matsakaicin buƙatun lokaci guda kowane asusu
+1. **Neman layi & Taki** — tsarin buƙatun matakin tsari:
+   - **Bukatun Minti (RPM)** — Matsakaicin buƙatun minti daya a kowane asusu
+   - **Min Lokaci Tsakanin Buƙatun** — Mafi ƙarancin tazara a cikin milli seconds tsakanin buƙatun
+   - **Matsakaicin Buƙatun Haɗin Kai** — Matsakaicin buƙatun lokaci guda kowane asusu
 
-2. **Haɗin Cooldown** - Tsarin-nau'in-auth don haɗin kai ɗaya bayan gazawar da za a iya sake gwadawa:
-   - **Tushen Cooldown** - Tsohuwar taga mai sanyi don sake gwada gazawar sama
-   - **Yi amfani da Nassosi Sake gwadawa** - Girmama `Retry-After` mai iko ko sake saita alamu lokacin da aka bayar
-   - **Max Backoff Matakan** - Matsakaicin matakin koma baya don maimaita gazawar
+2. **Haɗin Cooldown** — Tsarin-nau'in-auth don haɗin kai ɗaya bayan gazawar sake gwadawa:
+   - **Tushen Cooldown** — Default sanyi taga don sake gwada gazawar sama
+   - **Yi amfani da Nassosi Sake gwadawa** — Yana girmama `Retry-After` mai iko ko sake saita alamu lokacin da aka bayar
+   - **Max Backoff Matakan** — Matsakaicin matakin koma baya don maimaita gazawar
 
-3. **Mai Bayar da Wuta** - Yana bibiyar gazawar mai ba da sabis na ƙarshe zuwa ƙarshe, yana yiwa mai ba da alamar ƙasƙantar da shi a daidaitaccen madaidaicin faɗakarwa, kuma yana buɗe mai karyawa lokacin da aka saita iyakar gazawar:
-   - **Ƙarƙashin ƙazantawa** - gazawar mai bada a jere kafin shiga `DEGRADED`
-   - **Matsakaicin gazawa** - gazawar mai bada a jere kafin shiga `OPEN`
-   - **Sake saita Lokacin Karewa** - Tagar lokaci kafin a sake gwada mai badawa
-   - **CLOSED** (Lafiya) - Buƙatun suna gudana akai-akai
-   - **DEGRADED** - Har yanzu buƙatun suna gudana yayin da ake bin manyan gazawar
-   - **OPEN** - An toshe mai bayarwa na ɗan lokaci bayan an sami nasara akai-akai
-   - **HALF_OPEN** - Gwaji idan mai bada sabis ya murmure
+3. **Mai Bayar da Wuta** — Yana bin gazawar mai bayarwa daga ƙarshe zuwa ƙarshe, yana yiwa mai ba da alama ƙasƙantar da shi a daidaitaccen madaidaicin faɗakarwa, kuma yana buɗe mai karya lokacin da aka saita madaidaicin gazawar:
+   - **Ƙarƙashin ƙazantawa** — gazawar mai bada a jere kafin shigar da `DEGRADED`
+   - **Matsakaicin gazawa** — gazawar mai bada a jere kafin shigar da `OPEN`
+   - **Sake saita Lokacin Karewa** — Lokaci taga kafin a sake gwada mai badawa
+   - **CLOSED** (Lafiya) Buƙatun — suna gudana akai-akai
+   - **DEGRADED** — Buƙatun har yanzu suna gudana yayin da ake bin manyan gazawar
+   - **OPEN** An toshe mai bada — na ɗan lokaci bayan an sami nasara akai-akai
+   - **HALF_OPEN** — Gwaji idan mai bada sabis ya murmure
 
-   Ƙimar `429` mai iyakacin haɗin haɗi yana tsayawa** Haɗin Cooldown** kuma kar a lissafta zuwa mai karyawar mai bayarwa.
+   Ƙimar `429` mai iyakacin haɗi yana tsayawa** Haɗin Cooldown** kuma kar a lissafta zuwa ga mai ba da labari.
 
    Ana nuna yanayin lokacin gudu na mai bayarwa** Dashboard → Lafiya** kawai.
 
-4. **Jira sanyi** - Idan kowane haɗin ɗan takara ya riga ya yi sanyi, OmniRoute na iya jira farkon sanyi kuma ta sake gwada buƙatar abokin ciniki iri ɗaya ta atomatik.
+4. **Jira sanyi** — Idan kowane haɗin ɗan takara ya riga ya yi sanyi, OmniRoute na iya jira farkon sanyi kuma ya sake gwada buƙatar abokin ciniki iri ɗaya ta atomatik.
 
-5. **Ƙayyadadden Ƙimar Gano Kai** - Lokacin da masu samarwa na sama suka dawo fayyace tagogin jira, waɗancan alamun sun ƙetare sanyin haɗin gida lokacin da aka kunna saitin.
+5. **Ƙayyadadden Ƙimar Gano Kai** — Lokacin da masu samarwa na sama suka dawo fayyace tagogin jira, waɗancan alamun sun ƙetare sanyin haɗin gida lokacin da aka kunna saitin.
 
-**Pro Tukwici:** Yi amfani da** Lafiya** shafi don dubawa da sake saita masu watsewar mai ba da rai bayan an fita. Shafin Resilience yana canza tsari kawai.
+**Pro Tukwici:** Yi amfani da** Lafiya** shafi don dubawa da sake saita masu watsewar mai ba da rai bayan fita. Shafin Resilience yana canza tsari kawai.
 
 ---
 
-### Fitar da Database/Shigo
+### Export/Shigo Database
 
 Sarrafa madaidaitan bayanai a ciki** Dashboard → Saitunan → Tsarin & Ajiya** .
 
-| Aiki                    | Bayani                                                                                                                                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Aika Database**       | Zazzage bayanan SQLite na yanzu azaman fayil `.sqlite`                                                                                                                               |
-| **Fitar Duk (.tar.gz)** | Zazzage cikakken ma'ajiyar ajiya gami da: bayanan bayanai, saituna, haɗe-haɗe, haɗin mai bayarwa (babu takaddun shaida), metadata maɓalli na API                                     |
-| **Shigo Database**      | Loda fayil ɗin `.sqlite` don maye gurbin bayanan bayanai na yanzu. Ana ƙirƙira wariyar ajiya da aka riga aka shigo da ita ta atomatik sai dai idan `DISABLE_SQLITE_AUTO_BACKUP=true` |
+| Aiki                    | Bayani                                                                                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Aika Database**       | Zazzage bayanan SQLite na yanzu azaman fayil `.sqlite`                                                                                                                          |
+| **Fitar Duk (.tar.gz)** | Zazzage cikakken ma'ajiyar ajiya gami da: bayanan bayanai, saituna, haɗe-haɗe, haɗin kai (babu takaddun shaida), metadata maɓalli na API                                        |
+| **Shigo Database**      | Loda fayil ɗin `.sqlite` don maye gurbin bayanan bayanai na yanzu. Ana ƙirƙira maajiyar da aka riga aka shigo da ita ta atomatik sai dai idan `DISABLE_SQLITE_AUTO_BACKUP=true` |
 
 ```bash
 # API: Export database
@@ -1044,6 +1069,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **Tabbatar da Shigowa:** Fayil ɗin da aka shigo da shi an inganta shi don daidaito ( duba SQLite pragma ), tebur da ake buƙata (`provider_connections`, `provider_nodes`, `combos`, `api_keys`), da girman (max 100MB).
 
+**Maɓallan tsarin API :** Duk abubuwan zazzagewa suna barin sirrin maɓallan API mallakar tsarin (maɓallai waɗanda fasalin sabar ke ƙirƙira kuma suke amfani da su a cikin uwar garken kawai). Fayil ɗin `.sqlite` da ma'ajiyar tarihin suna riƙe alamar mara sirri a maimakon haka, don haka bayan shigo da fayil ɗin da aka sauke ba za a iya amfani da waɗannan makullin ba (`required_api_key_unavailable`) kuma fasalin da ya mallaki su dole ne ya ɗaure sabon maɓalli. Maido da madadin uwar garken ta id (`POST /api/db-backups`) yana kiyaye su. Ana fitar da maɓallan API na yau da kullun kamar da.
+
 **Amfani da Cases:**
 
 - Ƙaura OmniRoute tsakanin inji
@@ -1058,9 +1085,9 @@ An tsara shafin saituna zuwa ciki** 7 tabs** don kewayawa cikin sauƙi:
 
 | Tab              | Abubuwan da ke ciki                                                                                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Gabaɗaya**     | Kayan aikin ajiyar tsarin, dabi'un da aka saba, hangen nesa na ƙarshen ƙarshen                                                                                           |
-| **Bayyanar**     | Ikon jigo (light/dark/system), hangen nesa na gefen gefe, maɓallan panel don katunan rami Cloudflare/Tailscale/ngrok                                                     |
-| **AI**           | Kasafin kuɗi na tunani (wucewa / auto-strip / al'ada / daidaitawa - duba [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), saurin tsarin duniya, saurin cache ƙididdiga      |
+| **Gabaɗaya**     | Kayan aikin ajiyar tsarin, dabi'un tsoho, hangen nesa na ƙarshen ƙarshen                                                                                                 |
+| **Bayyanar**     | Gudanar da jigo (light/dark/system), hangen nesa na gefen gefe, madaidaicin panel don katunan rami Cloudflare/Tailscale/ngrok                                            |
+| **AI**           | Kasafin kuɗi na tunani (wucewa / auto-strip / custom / adaptive — see [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), tsarin tsarin duniya da sauri, saurin cache stats    |
 | **Tsaro**        | Saitunan Login/Password, Gudanarwar Samun damar IP, API auth don `/models`, Katange mai bayarwa, gadin allura da gaggawa                                                 |
 | **Hanyar hanya** | Dabarar kewayawa ta duniya (Cika Farko / Zagaye Robin / P2C / Random / Mafi ƙarancin Amfani / Ƙarfafa Kuɗi), laƙabi na ƙirar ƙira, sarƙoƙi na fadowa, rashin daidaituwa. |
 | **Juriya**       | Nemi jerin gwano, sanyin haɗin gwiwa, saitin mai ba da labari, da halin jira-sanyi                                                                                       |
@@ -1077,7 +1104,7 @@ Shiga ta hanyar** Dashboard → Farashin** .
 | Tab              | Manufar                                                                                                          |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
 | **Kasafin kudi** | Saita iyakacin kashe kuɗi akan kowane maɓallin API tare da kasafin kuɗi daily/weekly/monthly da sa ido na ainihi |
-| **Farashi**      | Duba ku shirya shigarwar farashin ƙirar ƙira - farashi a kowace alamar input/output 1k ga kowane mai bayarwa     |
+| **Farashi**      | Duba ku shirya shigarwar farashin samfurin — farashin kowane 1K input/output token kowane mai bayarwa            |
 
 ```bash
 # API: Set a budget
@@ -1150,14 +1177,14 @@ Sanya ma'auni na kowane-hadarin ciki** Dashboard → Combos → Create/Edit →*
 | ------------------------ | ---------------------------------------------------------------------------------------- |
 | **Zagaye-Robin**         | Yana jujjuya samfura a jere                                                              |
 | **fifiko**               | Koyaushe yana gwada samfurin farko; ya koma kan kuskure kawai                            |
-| **Bazuwar**              | Yana zaɓar samfurin bazuwar daga haɗakar don kowace buƙata                               |
+| **Bazuwar**              | Yana zaɓar samfurin bazuwar daga haɗakar ga kowace buƙata                                |
 | **An yi nauyi**          | Hanyoyi daidai gwargwado dangane da ma'aunin da aka sanya kowane samfurin                |
 | **Mafi Karancin Amfani** | Hanyoyi zuwa samfurin tare da ƴan buƙatun kwanan nan (yana amfani da ma'aunin haɗaɗɗiya) |
 | **Ƙididdiga-Ƙari**       | Hanyoyi zuwa samfurin mafi arha (yana amfani da tebur farashin)                          |
 
-Za'a iya saita abubuwan da suka dace na haɗin kai na duniya** Dashboard → Saitunan → Rarraba → Tsoffin Tsoffin** . Ƙaddamar da niyya ta haɗuwa ta gaji lokacin buƙatun na yanzu ta tsohuwa. Amfani** Lokaci ya ƙare (daƙiƙa)** akan abubuwan da suka dace na haɗin kai ko haɗin kai ɗaya kawai lokacin da gajeriyar iyakar kowane manufa ya kamata ya haifar da koma baya cikin sauri.
+Za a iya saita abubuwan da suka dace na haɗakarwa na duniya** Dashboard → Saitunan → Rarraba → Tsoffin Tsoffin** . Ƙaddamar da niyya ta haɗuwa ta gaji lokacin buƙatun na yanzu ta tsohuwa. Amfani** Lokaci ya ƙare (daƙiƙa)** akan abubuwan da suka dace na haɗin kai ko haɗin kai ɗaya kawai lokacin da gajeriyar iyakar kowane manufa ya kamata ya jawo koma baya cikin sauri.
 
-Haɓaka haɗin haɗin sifili-latency an shiga. Bar** Haɓakawa-latency** nakasassu don hana waɗannan fasalulluka na latency daga tseren maƙasudin koma baya, tsallake maƙasudi dangane da tarihin TTFT, ko matsawa buƙatun koma baya; kunna shi yana ba da damar saita shinge, tsinkaya TTFT tsallakewa, da matsawar faɗuwa mai ƙarfi don kasuwanci amincin routing/request don ƙarancin lat ɗin wutsiya.
+Haɓaka haɗin haɗin sifili-latency an shiga. Bar** Ingantawa-latency** nakasassu don hana waɗannan fasalulluka na latency daga tseren maƙasudin koma baya, tsallake maƙasudi dangane da tarihin TTFT, ko matsawa buƙatun koma baya; kunna shi yana ba da damar saita shinge, tsallaka TTFT mai tsinkaya, da matsawar faɗuwa mai ƙarfi don kasuwanci amincin routing/request don ƙarancin lat ɗin wutsiya.
 
 A kashe** Matsakaicin alamar alama** lokacin da masu samarwa na sama suna buƙatar tsauraran iyaka `max_tokens` / `maxOutputTokens`. Lokacin da aka kunna, hanyar haɗin haɗakarwa kawai tana ƙara ƙirar ƙira don ƙira tare da sanannen madaidaicin fitarwa kuma yana barin ƙayyadaddun alamar abokin ciniki baya canzawa lokacin da amintaccen ƙimar ƙimar za ta wuce wannan hular. Idan iyakar abokin ciniki ya riga ya sama da sanannen hula, OmniRoute ya matsa shi zuwa waccan hula kafin aika buƙatun sama.
 
@@ -1329,34 +1356,36 @@ Duba [API_REFERENCE.md](../reference/API_REFERENCE.md) don cikakken kundin endpo
 
 ---
 
-## 💻 CLI na Ciki
+## 💻 Internal CLI
 
-OmniRoute yana zuwa da CLI na ciki (`omniroute …`) don saiti, binciken matsaloli, da sarrafa lokacin aiki. Wannan **ya bambanta da shafin "CLI Tools" da ke cikin dashboard**, wanda yake saita CLI na wasu kamfanoni (Claude Code, Cursor, Codex, Cline, …) domin su iya sadarwa da OmniRoute.
+OmniRoute yana jigilar CLI na ciki (`omniroute …`) don saiti, bincike, da sarrafa lokacin aiki. Wannan shine** ware daga shafin "CLI Tools" a cikin dashboard** , wanda ke daidaita CLIs na ɓangare na uku (Claude Code, Cursor, Codex, Cline, …) don su iya magana da OmniRoute.
 
 ```bash
-omniroute setup                    # Jagorar saiti mai mu'amala (kalmar sirri, masu samarwa, haɗe-haɗe)
-omniroute setup --non-interactive  # Ya dace da CI
-omniroute doctor                   # Binciken lafiya (kundin bayanai, DB, masu samarwa, tashoshin jiragen ruwa)
-omniroute providers available      # Nuna masu samarwa da ake tallafawa
-omniroute providers list           # Nuna haɗin da aka saita
-omniroute providers test <id>      # Gwada haɗin mai samarwa kai tsaye
-omniroute combos list              # Nuna haɗe-haɗe
-omniroute combos switch <name>     # Saita haɗin tsoho
-omniroute models                   # Nuna samfuran da ake da su (--json, --search)
-omniroute keys add | list | remove # Sarrafa maɓallan API daga terminal
-omniroute backup                   # Ɗauki hoton config + DB
-omniroute restore [<timestamp>]    # Mayar da bayanai daga hoton ajiya
-omniroute health                   # Cikakken bayani kan lafiya (breakers, cache, memory)
-omniroute quota                    # Amfani da ƙayyadadden kaso na mai samarwa
-omniroute mcp status               # Matsayin uwar garken MCP
-omniroute a2a status               # Matsayin uwar garken A2A
-omniroute tunnel list|create|stop  # Tunnels na Cloudflare/Tailscale/ngrok
-omniroute reset-password           # Sake saita kalmar sirrin mai gudanarwa
-omniroute --mcp                    # Fara uwar garken MCP ta stdio
-omniroute --port 3000              # Fara uwar garken a tashar jirgin ruwa ta musamman
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-Shawara: haɗa `omniroute doctor --json` da kayan aikinka na sa ido domin samun faɗakarwa idan haɗin masu samarwa ba su da lafiya.
+Tukwici: haɗa `omniroute doctor --json` tare da kayan aikin sa ido don faɗakarwa akan karyewar shigar gida. `doctor` baya gwada haɗin mai badawa; amfani da `omniroute providers test <id>` don haka.
 
 ---
 

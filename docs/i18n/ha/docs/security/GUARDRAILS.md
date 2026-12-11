@@ -5,65 +5,53 @@
 ---
 
 > **Tushen gaskiya:** `src/lib/guardrails/`
-> **An sabunta na ƙarshe:** 2026-10-17 — v3.8.52 (an ƙara [Rufewa da iyakoki](#coverage-and-limits):
-> waɗanne hanyoyi da hanyoyin amsa hooks ke kaiwa, haɗaɗɗun disable headers (#16412), yanayin
-> toshe injection a matsayin iyaka ta wajibi (#16413), da abin da ke ganin amsa kafin post-call)
 
-Guardrails suna aiwatar da tsaro, manufofi, da sauye-sauyen abun ciki a iyakar
-da ke tsakanin OmniRoute da masu samarwa na upstream. Kowane guardrail na iya
-bincika (kuma bisa zaɓi ƙi, canza, ko ƙara bayanin kula) payloads na buƙata
-(`preCall`) da amsoshin upstream (`postCall`).
+Hanyar tsaro tana tilasta aminci, manufofi, da sauye-sauyen abun ciki a kan iyaka tsakanin OmniRoute da masu samarwa na sama. Kowane shingen tsaro na iya dubawa (kuma ba da zaɓi ba, canzawa, ko bayyanawa) buƙatun buƙatun biyan kuɗi (`preCall`) da martani na sama (`postCall`).
 
-Tsarin **fail-open** ne: idan guardrail ya jefa kuskure yayin aiki, rajista na
-rubuta kuskuren kuma yana ci gaba da guardrail na gaba maimakon ya kasa
-buƙatar. Toshewa shawara ce ta bayyana (`block: true`), ba wani abu da ya faru
-da kuskure ba. Keɓantaccen abu ɗaya kawai shi ne buƙatar da aka fasa: idan an
-fasa `signal` na mai kira, guardrail da ya jefa kuskure yana ƙin gudanar da hook
-maimakon a tsallake shi.
+Tsarin shine** kasa-bude** : idan mai gadi ya yi jifa yayin aiwatarwa, wurin yin rajista ya rubuta kuskuren kuma ya ci gaba da tsarin tsaro na gaba maimakon gazawar buƙatar. Toshewa yanke shawara ce bayyananne (`block: true`), ba haɗari ba. Banda ɗayan buƙatun da aka soke: lokacin da aka zubar da `signal` na mai kira, titin jifa ya ƙi ƙugiya maimakon tsallakewa.
 
-Hooks **ba** su gudana a kowace hanya ko kowace amsa ba. Karanta
-[Rufewa da iyakoki](#coverage-and-limits) kafin ka dogara da guardrail a
-matsayin matakin tsaro.
+Kugiyoyin yi** ba** gudu akan kowace hanya ko kowace amsa. Karanta [Rubutu da iyaka](#coverage-and-limits) kafin dogaro da layin tsaro azaman kulawar tsaro.
 
 ## Gina Guardrails
 
-Rijistar tana ɗaukar matakan tsaro guda shida cikin tsari mai fifiko kan shigo da kaya (duba `registry.ts` → `registerDefaultGuardrails()`):
+Wurin yin rajista yana loda waɗannan hanyoyin tsaro kai-tsaye bisa fifiko kan shigo da kaya (duba `registry.ts` → `registerDefaultGuardrails()`):
 
-| fifiko | Suna                | Mataki(s)      | Fayil                 |
-| ------ | ------------------- | -------------- | --------------------- |
-| `5`    | `vision-bridge`     | `preCall`      | `visionBridge.ts`     |
-| `6`    | `audio-bridge`      | `preCall`      | `audioBridge.ts`      |
-| `7`    | `video-bridge`      | `preCall`      | `videoBridge.ts`      |
-| `10`   | `pii-masker`        | `pre` + `post` | `piiMasker.ts`        |
-| `20`   | `prompt-injection`  | `preCall`      | `promptInjection.ts`  |
-| `95`   | `credential-masker` | `pre` + `post` | `credentialMasker.ts` |
+| fifiko | Suna                | Mataki(s)      | Fayil                     |
+| ------ | ------------------- | -------------- | ------------------------- |
+| `1`    | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
+| `5`    | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
+| `6`    | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
+| `7`    | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `10`   | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
+| `20`   | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
+| `95`   | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
-Ƙananan lambobi suna gudana** na farko** .
+Lower priority numbers run** na farko** .
 
 ### Vision Bridge (`visionBridge.ts`) — Modality Bridge PR-1
 
-Samfurin tushe GLM 5.3 da `glm-5.3-{low,high,max}` suna da takamaiman metadata `supportsVision:false` registry/spec. Bambance-bambancen Flash na GLM 5.3 sun kasance samfuran hangen nesa na asali. Hanyar `/v1/messages` na lambar Claude tana shiga sarkar tsaro ta `handleChat` da aka raba** kafin** Fassarar Claude-to-OpenAI; Hotunan sakamakon kayan aiki `Read` dole ne a siffanta ko sarrafa su kafin fassarar ta ɗaga su zuwa abun cikin OpenAI `image_url` (#17069).
+The GLM 5.3 base model and `glm-5.3-{low,high,max}` have explicit `supportsVision:false` registry/spec metadata. The GLM 5.3 Flash variants remain native-vision models. Claude Code's `/v1/messages` route enters the shared `handleChat` pre-call guardrail chain** kafin** Claude-to-OpenAI translation; nested `Read` tool-result images must be described or handled before that translation lifts them into OpenAI `image_url` content (#17069).
 
-Yana katse buƙatun ɗaukar hoto da nufin su** samfurori marasa hangen nesa** kuma ko dai ya sake mayar da buƙatun gabaɗaya zuwa samfurin mai iya hangen nesa ko kuma ya maye gurbin sassan hoton tare da kwatancen rubutu wanda ƙirar hangen nesa mai daidaitacce ke samarwa kafin kiran sama. Wannan yana ƙyale masu samar da rubutu-kawai a sarari su riƙa ɗaukar nauyin biyan kuɗi na multimodal.
+Intercepts image-bearing requests aimed at** samfurori marasa hangen nesa** kuma ko dai ya sake mayar da buƙatun gabaɗaya zuwa samfurin mai iya hangen nesa ko kuma ya maye gurbin sassan hoton tare da kwatancen rubutu wanda ƙirar hangen nesa mai daidaitacce ke samarwa kafin kiran sama. Wannan yana ƙyale masu samar da rubutu-kawai a sarari su riƙa ɗaukar nauyin biyan kuɗi na multimodal.
 
 Yawo:
 
 1. Tsallake idan ƙirar manufa ta riga tana goyan bayan hangen nesa (sai dai idan ya bayyana a cikin jerin gada tilas `isVisionBridgeForcedModel`).
-2. Cire sassan hoto ta hanyar `extractImageParts(messages)` (`visionBridgeHelpers.ts`), wanda ke wakilta zuwa ga** haɗakar mai gano hanyoyin sadarwa** `detectMediaParts()` a cikin `open-sse/utils/mediaParts.ts` — tushen gaskiya guda ɗaya da aka raba tare da tacewar haɗakarwa. An ba da izinin cirewa zuwa sifofin `replaceImageParts` zai iya karkata baya (tsarin ↔ ya maye gurbin kwangila): OpenAI `image_url`, Anthropic base64 `source.type:"base64"`, Anthropic URL `source.type:"url"`, da Amsoshi API `input_image`. Hotunan da suka dace da su a cikin Claude Code `tool_result.content` da kuma abubuwan da aka fitar na kayan aiki ana fitar da su kuma ana maye gurbinsu a hanyoyinsu na asali; Siffofin nuna alama-kawai kayan haɗin-tace kuma ba a fitar da su. Tsallake idan ba a samu ba.
-3. Yanke saitin lokacin gudu ta hanyar `resolveVisionBridgeRuntimeSettings()` (`src/shared/constants/modalityBridgeDefaults.ts`): sabbin maɓallan saitunan `modalityBridge*` suna nasara; maɓallan `visionBridge*` gado sun kasance a** koma baya-zagaye daya** (windowback). Tsallake kafin kowace hanya ta kafofin watsa labarai lokacin da gadar ta lalace.
+2. Cire sassan hoto ta hanyar `extractImageParts(messages)` (`visionBridgeHelpers.ts`), wanda ke wakilta zuwa ga** haɗakar mai gano hanyoyin sadarwa** `detectMediaParts()` a cikin `open-sse/utils/mediaParts.ts` — tushen gaskiya guda ɗaya da aka raba tare da tacewar haɗakarwa. An ba da izinin cirewa zuwa sifofin `replaceImageParts` zai iya karkata baya (tsarin ↔ ya maye gurbin kwangila): OpenAI `image_url`, Anthropic base64 `source.type:"base64"`, Anthropic URL `source.type:"url"`, da Amsoshi API `input_image`. Hotunan da suka dace da ke cikin gidan Claude Code `tool_result.content` da kuma abubuwan da aka fitar na kayan aiki ana fitar da su kuma ana maye gurbinsu a hanyoyinsu na asali; Siffofin nuna alama-kawai kayan haɗin-tace kuma ba a fitar da su. Tsallake idan ba a samu ba.
+3. Yanke saitin lokacin gudu ta hanyar `resolveVisionBridgeRuntimeSettings()` (`src/shared/constants/modalityBridgeDefaults.ts`): sabbin maɓallan saitunan `modalityBridge*` suna nasara; maɓallan `visionBridge*` na gado sun kasance a** koma baya-zagaye daya** (windowback). Tsallake kafin kowace hanya ta kafofin watsa labarai lokacin da gadar ta lalace.
 4. Mai zaɓin yanayi (`modalityBridgeVisionMode`, duba tebur da ke ƙasa) ya yanke shawarar komawa da kwatanta. Sake dawo da `modifiedPayload` tare da musanya `model` kawai, da meta `{ rerouted, fromModel, toModel, imagesKept }`.
-5. Kwatanta hanya: hotuna a `maxImages`, shirya saurin sanin ɗawainiya, tuntuɓi bayanin cache, kira samfurin hangen nesa** a layi daya** (`Promise.allSettled`), kuma a yi musu allurar sassan rubutun `[Image N]: <description>` a wurinsu. Siffar da ta gaza tana haifar da `null`: an adana ɗanyen hoton don maƙasudin unknown/vision-capable (#4012), amma a** an tabbatar da manufa kai tsaye-kawai rubutu** ko haduwar sifili-hangen nesa yana samun tsararren rubutu `(unavailable — no vision-capable provider connected)` ga kowane hoton da ba a siffanta shi ba, gami da faɗuwar ɓangarori da hotuna fiye da ma'aunin kiran kira (#17069). Haɗin da ba a yi nasara ba ya kwatanta koma baya ya kasance a wurin (#8430).
-6. Koma `modifiedPayload` + meta (`imagesProcessed`, `descriptions`, `processingTimeMs`, `visionModel`).
+5. Describe path: cap images at `maxImages`, compose the task-aware prompt, consult the describe cache, call the vision model** a layi daya** (`Promise.allSettled`), and inject `[Image N]: <description>` text parts in their place. A failed describe yields `null`: the raw image is preserved for unknown/vision-capable targets (#4012), but a** confirmed text-only direct target** or zero-vision combo gets an explicit `(unavailable — no vision-capable provider connected)` text stub for every undescribed image, including partial failures and images beyond the describe-call cap (#17069). The existing all-failed combo describe fallback remains in place (#8430).
+6. Return `modifiedPayload` + meta (`imagesProcessed`, `descriptions`, `processingTimeMs`, `visionModel`).
 
 #### Mai zaɓin yanayi (`modalityBridgeVisionMode`)
 
 | Yanayin    | Default | Hali                                                                                                                                                                                                                                                                                     |
 | ---------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`     | ✔       | Legacy heuristic, wanda ba a taɓa shi ba (#6640/#7204): samfuran ba combo/`auto/` suna komawa zuwa mafi kyawun ƙirar hangen nesa sai dai in ainihin ƙirar ta riga tana da takaddun shaida masu amfani (sannan a kwatanta); hada-hadar kai hari ko da yaushe suna bayyana.                |
-| `describe` |         | Koyaushe siffanta — an tsallake shingen hanyar gaba ɗaya; Zaɓaɓɓen samfurin mai amfani koyaushe yana amsawa.                                                                                                                                                                             |
+| `auto`     | ✔       | Legacy heuristic, untouched (#6640/#7204): non-combo/`auto/` models reroute to the best vision model unless the original model already has usable credentials (then describe); combo targets always describe.                                                                            |
+| `describe` |         | Always describe — the reroute block is skipped entirely; the user's chosen model always answers.                                                                                                                                                                                         |
 | `reroute`  |         | Ƙaddamar da hanyar: an ƙetare tsarin kiyaye-kwarjini-samfurin. Hanyar -** manufa** Har yanzu mai gadi yana aiki da — lokacin da babu manufa mai amfani da hangen nesa, gadar ta toshe tare da bayyanannen kuskure maimakon siffantawa ko aika dattin hotuna zuwa makasudin rubutu kawai. |
 
-Yanayin tilasta gajerun kewayawa** kafin** auto heuristic aiki; Halin `auto` byte-daidai ne da pre-PR-1 guardrail.
+Forced modes short-circuit** kafin** auto heuristic aiki; `auto` behavior is byte-identical to the pre-PR-1 guardrail.
 
 #### Maɓallin maɓallin API (`visionBridgeKeyScope.ts`)
 
@@ -87,7 +75,7 @@ Siffar madauki na kansa na buƙatun mai jituwa na OpenAI (`callVisionModelSingle
 
 #### Bayyana cache (`modalityBridge/bridgeCache.ts`)
 
-A cikin ƙwaƙwalwar ajiya LRU + TTL cache don siffanta abubuwan da aka fitar, tsarin raba-fadi. Maɓalli = `sha256(imageRef + composedPrompt + configuredBridgeModel)` tare da tsararren prefix (babu karon iyakar filin). Bangaren samfurin shine** saita** samfurin gada, ba samfurin da a zahiri ya amsa — `callVisionModel` zai iya fadowa a ciki ba, kuma keying kowane ƙoƙari zai wargaza cache. Ba a taɓa adana bayanan da ba a yi nasara ba. Saituna:
+A cikin ƙwaƙwalwar ajiya LRU + TTL cache don siffanta abubuwan da aka fitar, tsarin raba-fadi. Maɓalli = `sha256(imageRef + composedPrompt + configuredBridgeModel)` tare da tsararren prefix (babu karon iyakar filin). Bangaren samfurin shine** saita** samfurin gada, ba samfurin da a zahiri ya amsa — `callVisionModel` zai iya fadowa a ciki ba, kuma maɓalli kowane ƙoƙari zai wargaza cache. Ba a taɓa adana bayanan da ba a yi nasara ba. Saituna:
 
 | Maɓalli                         | Default | Rage    |
 | ------------------------------- | ------- | ------- |
@@ -97,13 +85,13 @@ A cikin ƙwaƙwalwar ajiya LRU + TTL cache don siffanta abubuwan da aka fitar, t
 
 #### Daidaita hoton nesa (kai madauki describe/base64 fetch)
 
-Lokacin da gada ta debo a** m** Hoton kanta — Anthropic yana kwatanta kiran kai da tsarin claude-wire-format base64 (`ensureBase64ImagesForClaudeWire`), duka ta `fetchRemoteImageAsDataUri()` a cikin `visionBridgeHelpers.ts` — sakamakon bayanan URI yana wucewa ta `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) kafin a saka shi cikin buƙatun hangen nesa. An rage girman hotuna zuwa a** 2048px dogon baki** (daidai da girman girman OpenAI/Anthropic ya riga ya yi amfani da gefen uwar garken), wanda ke yanke upload bytes/latency ba tare da canza abin da samfurin hangen nesa yake gani ba. Resizing yana amfani da `sharp`, wanda aka ɗora ta hanyar shigo da kaya mai ƙarfi: akan dandamali inda binary na asali ya kasa ɗauka, `normalizeDataUri()`** taba jifa** — yana komawa zuwa hanyar wucewa ta asali na asali, don haka hanyar describe/base64-conversion koyaushe tana ci gaba da aiki. Ƙaƙƙarfan hoton da ba a taɓa gani ba (kayan da bai dawo da hoton da za a iya yankewa ba) suma ana wucewa ta cikin waɗanda ba a taɓa su ba. Wannan al'ada an keɓance shi ne don hotunan gadar ɗin don kiran kansa na — ba a taɓa yin amfani da shi ga ɗanyen aikin mai kira ba, daidai da ƙa'idar maye gurbin-in-kawai (Hard Rule #20).
+Lokacin da gada ta debo a** m** Hoton kanta — Anthropic yana kwatanta kiran kai da tsarin claude-wire-format base64 (`ensureBase64ImagesForClaudeWire`), duka ta `fetchRemoteImageAsDataUri()` a cikin `visionBridgeHelpers.ts` — sakamakon bayanan URI yana wucewa ta `normalizeDataUri()` (`open-sse/utils/imageNormalize.ts`) kafin a saka shi cikin buƙatun hangen nesa. An rage girman hotuna zuwa a** 2048px dogon baki** (daidai da girman girman OpenAI/Anthropic ya riga ya yi amfani da gefen uwar garken), wanda ke yanke upload bytes/latency ba tare da canza abin da samfurin hangen nesa yake gani ba. Resizing yana amfani da `sharp`, wanda aka ɗora ta hanyar shigo da kaya mai ƙarfi: akan dandamali inda binary na asali ya kasa ɗauka, `normalizeDataUri()`** taba jifa** — yana komawa zuwa hanyar wucewa ta asali na asali, don haka hanyar describe/base64-conversion koyaushe tana ci gaba da aiki. Ƙirar da ba ta da hoto ba (waɗanda ba ta dawo da hoton da za a iya yankewa ba) ana wucewa ta cikin waɗanda ba a taɓa su ba. Wannan al'ada an keɓance shi ne don hotunan gadar ɗin don kiran kansa na — ba a taɓa yin amfani da shi ga ɗanyen aikin mai kira ba, daidai da ƙa'idar maye gurbin-in-kawai (Hard Rule #20).
 
 #### Saitunan tsarin +
 
 Sabbin maɓallan `modalityBridge*` sun haɗa da Zod a cikin `updateSettingsSchema` (`src/shared/validation/settingsSchemas.ts`): `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`, `modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`, `modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`, `modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`, `modalityBridgeCache*` trio , da ƙungiyar `modalityBridgeAudio*` da gadar Audio ke amfani da ita. Hijira `141_modality_bridge_settings.sql` yana kwafin ƙimar `visionBridge*` da ta wanzu zuwa ga sabbin maɓallan da suka dace (idem mai ƙarfi, baya sake rubuta ƙimar `modalityBridge*` mai aiki da aka saita); Maɓallan gado sun kasance ana karɓar su azaman koma baya na karantawa don sake zagayowar saki ɗaya.
 
-#### Bayanin kai na + ƙididdiga
+#### Bayanin kai na + statistics
 
 Siffanta martanin da aka canza suna ɗaukar `x-omniroute-modality-bridge: image->text;model=<visionModel>;parts=<n>` (wanda `buildModalityBridgeHeader()` ya gina a cikin `modalityBridge/bridgeStats.ts`, wanda `withModalityBridgeHeader()` ya buga a cikin `src/sse/handlers/chatHelpers.ts`). Ana samun buƙatun da aka sake karkata** a'a** kai — ba a taɓa abin da aka biya ba kuma an riga an fara ganin musanya samfurin a cikin filin `model` na ƙungiyar amsawa.
 
@@ -111,27 +99,27 @@ Siffanta martanin da aka canza suna ɗaukar `x-omniroute-modality-bridge: image-
 
 #### Tsarin dashboard
 
-Shafin dashboard ɗin da aka keɓe shine `/dashboard/settings/modality-bridge`. URL ɗin sa na `Vision`, `Audio`, da shafukan `Video` suna adana sigogin tambaya yayin canza ƙimar `tab`. Shafin hangen nesa yana fallasa iyawa, yanayi, zaɓin ƙira (gami da tsohowar atomatik), faɗakarwa da sanin ɗawainiya, iyakoki timeout/image/description-length/cache na ci gaba, ƙidayar lokacin aiki, da buƙatun samfurin kariya. Shafin Audio shima yana raye: yana fallasa damar aiki, mai zaɓin ƙirar STT-kawai tare da Auto, iyakokin timeout/max-clip, ƙididdigar sauti, da gwajin samfurin `input_audio`. Shafin Bidiyo yana aiki: yana ba da rahoton FFmpeg/ffprobe runtime jihar — ɗaya daga cikin fayyace jihohi huɗu UI (`unknown` yayin da binciken ke cikin jirgin ko kuma ya kasa kammalawa, `restricted` a kan mahallin dashboard ɗin da ba na loopback ba inda binciken ya tsallake abokin ciniki-gefen, `unavailable` da zarar an bincika kuma ya tabbatar da ɓacewa, ko `available` tare da nau'ikan FFmpeg/ffprobe ) — ya ci gaba da zaɓin ƙira, ƙirƙira ƙira, tacewa da ƙira enable/model/frame/video/timeout. yana fallasa masu lissafin bidiyo.
+Shafin dashboard na sadaukarwa shine `/dashboard/settings/modality-bridge`. URL ɗin sa na `Vision`, `Audio`, da shafukan `Video` suna adana sigogin tambaya yayin canza ƙimar `tab`. Shafin hangen nesa yana fallasa iyawa, yanayi, zaɓin ƙira (gami da tsohowar atomatik), faɗakarwa da sanin ɗawainiya, iyakoki timeout/image/description-length/cache na ci gaba, ƙidayar lokacin aiki, da buƙatun samfurin kariya. Shafin Audio shima yana raye: yana fallasa damar aiki, mai zaɓin ƙirar STT-kawai tare da Auto, iyakokin timeout/max-clip, ƙididdigar sauti, da gwajin samfurin `input_audio`. Shafin Bidiyo yana aiki: yana ba da rahoton FFmpeg/ffprobe runtime jihar — ɗaya daga cikin fayyace jihohi huɗu UI (`unknown` yayin da binciken ke cikin jirgin ko kuma ya kasa kammalawa, `restricted` a kan mahallin dashboard ɗin da ba na loopback ba inda binciken ya tsallake abokin ciniki-gefen, `unavailable` da zarar an bincika kuma ya tabbatar da ɓacewa, ko `available` tare da nau'ikan FFmpeg/ffprobe ) — ya ci gaba da zaɓin ƙira, ƙirƙira ƙira, tacewa da ƙira enable/model/frame/video/timeout. yana fallasa masu lissafin bidiyo.
 
 Tsohon Katin Vision Bridge karkashin saitunan AI shine hanyar haɗin kai zuwa sabon shafi; ba ta mallaki kwafin na biyu na fom ba. Masu Bayar da Watsa Labarai kuma suna haɗa Hoto-zuwa-Text da Jawabin-zuwa-Text ayyukan aiki zuwa madaidaitan gadar Modality Bridge ba tare da cire filin wasan Magana-zuwa-Text ba.
 
 **Keɓancewar shigar da kai:** lokacin da bayanin kiran ya bi ta hanyar madauki na OmniRoute na kansa `/v1` (samfurin mai ba da misali), ƙaramin buƙatun yana aika `x-omniroute-admission-bypass: internal` kuma an inganta shi tare da ƙwararrun shaidar madauki — na gida na `sk_omniroute` sentinel a cikin yanayin gida, ko madaidaicin `OMNIROUTE_API_KEY` / `ROUTER_API_KEY` env maɓalli ( `REQUIRE_API_KEY=true` ) mai aiki da aka saita (#1350). Ana girmama hanyar wucewa ne kawai don waɗannan ainihin takaddun shaida, don haka abokan ciniki na waje ba za su iya amfani da taken don tsallake shiga ba.
 
-Matsalolin Legacy suna rayuwa a cikin `src/shared/constants/visionBridgeDefaults.ts`; sabon kuskuren mode/task-aware/cache da mai warware saituna suna zaune a cikin `src/shared/constants/modalityBridgeDefaults.ts`. Wurin gadi yana fallasa zaɓin maginin `deps` don haka gwaje-gwaje na iya allurar `getSettings` da `callVisionModel` na karya.
+Matsalolin Legacy suna rayuwa a cikin `src/shared/constants/visionBridgeDefaults.ts`; sabon kuskuren mode/task-aware/cache da mai warware saituna suna zaune a cikin `src/shared/constants/modalityBridgeDefaults.ts`. Wurin gadi yana fallasa zaɓin maginin `deps` don gwaje-gwaje su iya allurar `getSettings` da `callVisionModel` na karya.
 
 ### Gadar Audio (`audioBridge.ts`) — Modality Bridge PR-3
 
-Yana satar buƙatun taɗi mai ɗaukar sauti kafin su kai ga manufa wacce ba a san shigar da sauti ba. Ba ya sake sake buƙatun taɗi: ana rubuta sassan odiyo ta hanyar ƙarshen ƙarshen buɗewa mai jituwa tare da OpenAI kuma zaɓaɓɓen ƙirar taɗi yana ci gaba da kwafin rubutu.
+Yana satar buƙatun taɗi mai ɗaukar sauti kafin su kai ga manufa wacce ba a san shigar da sauti ba. Ba zai taɓa canza hanyar da ake buƙatar taɗi ba: ana rubuta sassan odiyo ta wurin ƙarshen ƙarshen buɗewa mai jituwa na OpenAI da ke akwai kuma zaɓaɓɓen ƙirar taɗi yana ci gaba da kwafin rubutu.
 
 Yawo:
 
 1. warware `supportsAudio` ta hanyar `getResolvedModelCapabilities()`. Bayanin mai ba da sabis- rajista metadata yayi nasara, sannan metadata ƙirar ƙira, sannan aka daidaita `modalities_input`. Jerin shigarwa da aka ayyana ba tare da `audio` ba shine `false`; babu wata shaida da ta rage `null`. Duk `false` da `null` suna kunna gadar ra'ayin mazan jiya, yayin da `true` ke ƙetare ta.
-2. Gyara saitunan `modalityBridgeAudio*` kuma fitar da sassa na babban matakin sauti mai sassauƙa daga kowane saƙo ta hanyar gano `detectMediaParts()` da aka raba. Siffofin waya masu goyan baya sune OpenAI `input_audio`, `audio_url`, da `source.media_type: "audio/*"`. Ana gano sautin da aka saka don yin tuƙi amma ba a cire shi ta hanyar tsaga. An rufe aikin ta hanyar `modalityBridgeAudioMaxClips`; daga baya sassa suna zama ba a taɓa su ba.
+2. Gyara saitunan `modalityBridgeAudio*` kuma fitar da sassa na babban matakin sauti mai sassauƙa daga kowane saƙo ta hanyar gano `detectMediaParts()` da aka raba. Siffofin waya masu goyan baya sune OpenAI `input_audio`, `audio_url`, da `source.media_type: "audio/*"`. Ana gano sautin da aka saka don tuƙi amma ba a cire shi ta hanyar tsatsa. An rufe aikin ta hanyar `modalityBridgeAudioMaxClips`; daga baya sassa suna zama ba a taɓa su ba.
 3. Girmama wanda aka tsara `provider/model`, ko bari `selectAudioBridgeModel()` yayi tafiya `AUDIO_TRANSCRIPTION_PROVIDERS` a cikin tsayayyen tsari na kasida kuma zaɓi samfurin farko tare da takaddun shaida mai aiki mai amfani.
 4. `callAudioTranscription()` tana canza sautin base64/data-URI zuwa `file` masu yawa, ko kuma zazzage `audio_url` mai nisa ta hanyar gadin jama'a kawai mai fita tare da maƙallan DNS da ɗaure 25 MB. Sannan ta POSTs fayil ɗin kuma zaɓi samfurin zuwa madauki na gida `/v1/audio/transcriptions`, ingantacce tare da `resolveSelfLoopBearer()`. Hanyar rubutun da ke akwai tana gudanar da bincike na gaskiya na yau da kullun, sarrafa cooldown/rate-limit, da aika mai badawa.
 5. Kiran nasara ya maye gurbin sassansu da `[Audio N]: <transcript>`. Kira yana gudana tare da `Promise.allSettled`: gazawar mutum ɗaya tana adana wannan ɓangaren sauti na asali ( kwangilar #4012 ). Idan kowane kira ya gaza kuma an tabbatar da manufar `supportsAudio === false`, sassan sun zama `[Audio N]: (unavailable — no STT provider connected)` ( kwangilar #8430 ). Don maƙasudin da ba a sani ba (`null`), sakamakon gazawar gabaɗaya ya tsaya ba a taɓa shi ba. Maƙasudin tabbataccen rubutu-kawai ba tare da amfani da shaidar STT ba yana karɓar ƙaƙƙarfan ƙaho ɗaya ba tare da bayar da kiran cibiyar sadarwa ba.
 
-Nasarar rubuce-rubucen suna amfani da ma'ajin Modality Bridge LRU/TTL cache. Maɓallin yana haɗa bayanin mai jiwuwa, alamar aiki `audio-transcription` tsayayye, da ƙirar STT da aka zaɓa; kasawa ba a taba cache. Ƙoƙarin sauti yana sabunta ƙididdigan `bridged`, `cacheHits`, `failures`, da `lastUsedAt` ƙididdiga. Amsoshin da aka canza suna ɗaukar `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; buƙatun da ba a taɓa ba ba sa karɓar ɓangaren gadar Audio.
+Nasarar rubuce-rubucen suna amfani da ma'ajin Modality Bridge LRU/TTL cache. Maɓallin yana haɗa bayanin mai jiwuwa, alamar aiki `audio-transcription` tsayayye, da ƙirar STT da aka zaɓa; kasawa ba a taba cache. Ƙoƙarin sauti yana sabunta ƙididdigan `bridged`, `cacheHits`, `failures`, da `lastUsedAt` ƙididdiga. Amsoshin da aka canza suna ɗaukar `x-omniroute-modality-bridge: audio->text;model=<sttModel>;parts=<n>`; Buƙatun da ba a taɓa taɓa ba ba sa karɓar sashin gadar Audio.
 
 Saitunan lokacin gudu suna da DB masu goyan baya kuma an inganta Zod:
 
@@ -146,13 +134,13 @@ Rukunin ma'ajin da aka raba ya rage ta hanyar `modalityBridgeCacheEnabled`, `mod
 
 ### Bidiyo Bridge (`videoBridge.ts`, `videoBridgePipeline.ts`)
 
-Yana satar sassan bidiyo na sama a cikin Taɗi Kammala `messages` da Amsoshi API `input` kafin a kira manufa ba tare da sanannun tallafin bidiyo na asali ba. Siffofin tallafi sune `input_video`, `video_url`, `video_source`, HTTPS URLs, da `data:video/*;base64,...` bayanai URIs. Sunayen fayil na fili a cikin rubutu ba a ɗaukar su azaman bidiyo.
+Yana satar sassan bidiyo na sama a cikin Taɗi Kammala `messages` da Amsoshi API `input` kafin a kira manufa ba tare da sanannen tallafin bidiyo na asali ba. Siffofin tallafi sune `input_video`, `video_url`, `video_source`, HTTPS URLs, da `data:video/*;base64,...` bayanai URIs. Sunayen fayil na fili a cikin rubutu ba a ɗaukar su azaman bidiyo.
 
-`VideoBridgeGuardrail.preCall` (`videoBridge.ts`) ya mallaki zirga-zirgar buƙatun, cak ɗin capability/policy, tara kowane buƙatu, da nauyin amsawa. Sayen — na kowane-bidiyo, cache gabaɗayan sakamakon, yana kwatanta jerin firam (wanda ke haɗa kowane mai kira da aka bayyana kwafin sauti), kuma kowane ƙoƙarin metrics/abort/cleanup — yana ɓoye a bayan `processVideoPart` a cikin `videoBridgePipeline.ts`, ana kiransa sau ɗaya kowane ɓangaren bidiyo a cikin madauki na `preCall`. Wannan tsarin kuma yana ayyana iyakoki na tashar tashar jiragen ruwa `VideoMediaBrokerPort` (samun bytes da fitar da firam ɗin samfuri), `VideoAudioTranscriptionPort` (haɓaka kwafin sautin da aka ayyana mai kira tare da samfuran samfuri), da `VideoDrilldownPort` (siffar kayan ajiya ta gado). Samar da STT da riƙon firam an haɗa su a kusa da tashar tashar jiragen ruwa ta hanyar `createVideoSttAdapter` da `createVideoDrilldownAdapter`; na karshen yana amfani da tsarin rayuwa mara kyau.
+`VideoBridgeGuardrail.preCall` (`videoBridge.ts`) ya mallaki zirga-zirgar buƙatun, cak ɗin capability/policy, tara kowane buƙatun, da nauyin amsawa. Sayen — na kowane-bidiyo, cache gabaɗayan sakamakon, yana kwatanta jerin firam (wanda ke haɗa kowane mai kira da aka bayyana kwafin sauti), kuma kowane ƙoƙarin metrics/abort/cleanup — yana ɓoye a bayan `processVideoPart` a cikin `videoBridgePipeline.ts`, ana kiransa sau ɗaya kowane ɓangaren bidiyo a cikin madauki na `preCall`. Wannan tsarin kuma yana ayyana iyakoki na tashar tashar jiragen ruwa `VideoMediaBrokerPort` (samun bytes da fitar da firam ɗin samfuri), `VideoAudioTranscriptionPort` (haɓaka kwafin sautin da aka ayyana mai kira tare da samfuran samfuri), da `VideoDrilldownPort` (siffar kayan ajiya ta gado). Samar da STT da riƙon firam an haɗa su a kusa da tashar tashar jiragen ruwa ta hanyar `createVideoSttAdapter` da `createVideoDrilldownAdapter`; na karshen yana amfani da tsarin rayuwa mara kyau.
 
 Hanyar neman `/v1` ta jama'a ba ta taɓa shigo da ita ko kiran wani ƙaramin tsari ba. Ana sauke bidiyoyi masu nisa a ƙarƙashin daure 50 MiB ; Bidiyoyin layi na layi64 suna da 36 MiB mai ra'ayin mazan jiya da aka ƙididdige kowane hular bidiyo don haka ambulan model/messages/framing zai iya kasancewa a cikin jama'a JSON neman izinin shiga na 50 MiB. Ana duba tsayin layi da ƙididdige ƙididdiga masu girma kafin rarrabawa. Ana buƙatar HTTPS akan farkon URL mai nisa da kowane turawa, ta amfani da gadi na jama'a kawai mai fita tare da maƙallan DNS. Daga nan sai ta bytes ketare ainihin iyakar dillali `POST /api/modality-bridge/video/extract` na ciki. Wannan hanya ita ce `LOCAL_ONLY` da `SPAWN_CAPABLE`, tana karɓar ingantaccen tsari na kowane tsari, amintaccen buƙatun loopback, kuma baya karɓar URL, hanyar tsarin fayil, aiwatarwa, ko jerin gardama. Bututun girman jikin API da mai ƙara karatun jiki na mai kula da kansa yana aiwatar da hular shigarwar dillali 50 MiB. Layin sa mai iyaka yana gudanar da hakar guda ɗaya a lokaci ɗaya, yana ba da damar ayyuka huɗu masu jiran aiki, da madaidaitan shigarwar da ke jiran shigarwa a 100 MiB.
 
-A cikin dillali, `ffprobe` tana karanta fayil ɗin gida mai zaman kansa; Kafaffen tsarin ba da izini ya keɓanta lissafin waƙa da sifofin bayyanuwa. Don kwantenan iyali MOV da aka ba da izini, bayanan bayanan MOV na waje sun kasance a kashe ta tsohuwa, kuma ƙayyadaddun umarnin baya shiga cikinsu. Dukansu `ffprobe` da `ffmpeg` suna amfani da jerin tsararrun ƙa'idar -only `file`, zare ɗaya, ƙayyadaddun tsararrun gardama, babu harsashi, da abubuwan aiwatarwa waɗanda aka warware daga `PATH`. Haɗe-haɗe-hoton murfin rafukan ba ƴan takara bane. Duk rafukan da za a iya kunnawa dole ne su gamsar da iyakoki, kuma an fi son tsayayyen rafi kafin faɗuwar faɗuwar ƙima mafi ƙanƙanta. Bidiyoyin suna iyakance ga daƙiƙa 600, pixels 8,192 a kowace girma, da 33,554,432 tushen pixels. Samfuran FFmpeg 1-16 firam ɗin tsakiya JPEG, suna saukar da dogon gefen zuwa aƙalla 1,024 pixels ba tare da haɓaka ƙarami ba, kuma baya karɓar URL. Samfurin shine `uniform` ta tsohuwa. `scene_aware` na zaɓi da manufofin `segment_aware` na gwaji suna yin ƙarin ƙayyadaddun ƙayyadaddun FFmpeg guda ɗaya a kan ingantaccen rafi na gida, zaɓi tamburan lokuta `showinfo` mai iyaka, sa'an nan kuma komawa baya da ƙayyadaddun ƙayyadaddun ƙayyadaddun tsaka-tsaki iri ɗaya akan gazawar ganowa, ƙarewar lokaci, fitar da ba daidai ba, ko saita ɗan takara mara komai. Yanayin sane da yanki yana keɓance samfuran tsaka-tsaki daidai gwargwado ga ingantattun tazara na yanayi; An yi dalla-dalla dalla-dalla a kasa shaidar shaida-sane da kuma halayen koma baya. Ana amfani da hular firam 16 mai wuya bayan zaɓi a kowace manufa. Lokacin da buƙatun fane-fane yana da kasafin firam ɗaya kawai, yana amfani da tsaka-tsakin tsaka-tsakin tsaka-tsaki na cikakken bidiyo mai aiki ko taga mai da hankali kuma yana ba da rahoton `policyEffective: uniform`: firam ɗin fage guda ɗaya da aka zaɓa ba zai iya adana ƙarshen duka na ɗan lokaci ba. Mai kira na iya ba da zaɓin taga iyakataccen abin mayar da hankali (`start`/`end` seconds); Ana manne iyakoki zuwa tsawon lokacin watsa labarai, an ƙi windows ko baya da iyaka, kuma duk manufofin samarwa ana yin su ne kawai a cikin tazarar da aka saba. Tagan da aka samu an haɗa shi a cikin samfurin metadata kuma a cikin prefix ɗin bayanin da ba a amince da shi ba don haka ƙirar ƙasa za su iya bambanta abin da aka mayar da hankali daga cikakken lokaci.
+A cikin dillali, `ffprobe` tana karanta fayil ɗin gida mai zaman kansa; Kafaffen tsarin ba da izini ya keɓanta lissafin waƙa da sifofin bayyanuwa. Don kwantenan iyali MOV da aka ba da izini, bayanan bayanan MOV na waje sun kasance a kashe ta tsohuwa, kuma ƙayyadaddun umarnin baya shiga cikinsu. Dukansu `ffprobe` da `ffmpeg` suna amfani da jerin tsararrun ƙa'idar -only `file`, zare ɗaya, ƙayyadaddun tsararrun gardama, babu harsashi, da abubuwan aiwatarwa waɗanda aka warware daga `PATH`. Haɗe-haɗe-hoton murfin rafukan ba ƴan takara bane. Duk rafukan da za a iya kunnawa dole ne su gamsar da iyakoki, kuma an fi son tsayayyen rafi kafin faɗuwar faɗuwar ƙima mafi ƙanƙanta. Bidiyoyin suna iyakance ga daƙiƙa 600, pixels 8,192 a kowace girma, da 33,554,432 tushen pixels. Samfuran FFmpeg 1-16 firam ɗin tsakiya JPEG, suna saukar da dogon gefen zuwa aƙalla 1,024 pixels ba tare da haɓaka ƙarami ba, kuma baya karɓar URL. Samfurin shine `uniform` ta tsohuwa. `scene_aware` na zaɓi da manufofin `segment_aware` na gwaji suna yin ƙarin ƙayyadaddun ƙayyadaddun FFmpeg guda ɗaya a kan ingantaccen rafi na gida, zaɓi tamburan lokuta `showinfo` mai iyaka, sa'an nan kuma komawa baya da ƙayyadaddun ƙayyadaddun ƙayyadaddun tsaka-tsaki iri ɗaya akan gazawar ganowa, ƙarewar lokaci, fitar da ba daidai ba, ko saita ɗan takara mara komai. Yanayin sane da yanki yana keɓance samfuran tsaka-tsaki daidai gwargwado ga ingantattun tazara tsakanin yanayi; An yi dalla-dalla dalla-dalla a kasa shaidar shaida-sane da kuma halayen koma baya. Ana amfani da hular firam 16 mai wuya bayan zaɓi a kowace manufa. Lokacin da buƙatun fane-fane yana da kasafin firam ɗaya kawai, yana amfani da tsaka-tsakin tsaka-tsakin tsaka-tsaki na cikakken bidiyo mai aiki ko taga mai da hankali kuma yana ba da rahoton `policyEffective: uniform`: firam ɗin fage guda ɗaya da aka zaɓa ba zai iya adana ƙarshen duka na ɗan lokaci ba. Mai kira na iya ba da zaɓin taga iyakataccen abin mayar da hankali (`start`/`end` seconds); Ana manne iyakoki zuwa tsawon lokacin watsa labarai, an ƙi windows ko baya da iyaka, kuma duk manufofin samarwa ana yin su ne kawai a cikin tazarar da aka saba. Tagan da aka samu an haɗa shi a cikin samfurin metadata kuma a cikin prefix ɗin bayanin da ba a amince da shi ba don haka ƙirar ƙasa za su iya bambanta abin da aka mayar da hankali daga cikakken lokaci.
 
 Mayar da hankali kan taken Semantic keɓantaccen wuri ne bayyananne. Yanayin bincike `full` tsoho yana adana saurin firam ɗin da ke akwai kuma baya tura buƙatun rubutu zuwa samfurin taken. A cikin yanayin `focused`, gadar tana karanta kawai sabon wanda ba fanko ba wanda mai amfani ya rubuta `text`/`input_text` daga Chat iri ɗaya ko Akwatin Amsoshi, yana daidaita shi zuwa NFC, yana rushe haruffan sarrafawa da farar fata, kuma yana iyakance shi zuwa maki 500 na Unicode. Sakamako mara komai yana komawa zuwa ainihin `full`. Alamar da za a iya amfani da ita ana jera su azaman JSON a cikin ƙayyadaddun toshe mai amfani da ba amintacce ba kuma yana iya ba da fifikon cikakkun bayanai kawai; ba zai iya ƙetare gargaɗin daban ba game da bin umarnin bayyane ko ji a cikin kafofin watsa labarai. Mayar da hankali na rubutu baya taɓa yin amfani da `start`/`end` ko canza samfurin ɗan lokaci.
 
@@ -164,33 +152,39 @@ Ma'auni na tsarin shaida ce ta ƙididdigewa, ba fahimtar bidiyo na natsuwa ba. B
 
 Matsalolin da suka ɓace, shaidar malformed/empty, kuskuren ganowa, ko ƙayyadadden lokacin tantancewa ya kasa buɗe ga madaidaicin tsarin tsaka-tsaki na uniform. Mai kira ya zubar da ciki ko ranar ƙarshe na dillali ba ya buɗewa: yana ƙare aikin cikin jirgin, yana hana cirewa daga baya, kuma ana cire bishiyar wucin gadi mai zaman kanta a cikin `finally`.
 
-`scripts/perf/video-bridge-fu07-eval.ts` yana haifar da ƙayyadaddun ƙayyadaddun ƙayyadaddun ƙayyadaddun ƙayyadaddun kayan aikin FFmpeg don tanadin taken kira na baya-bayan nan, ƙayyadaddun kasafin kuɗi mai yawa, shaidar blur/exposure/SI-TI, yanke saurin yanke tare da dogon wutsiya, da fade-fade a hankali. Yana rubuta lokacin bangon bincike kafin a yi nazari kuma, inda `/usr/bin/time` ke samuwa, CPU yaro da kololuwar RSS. Gwajin ingancin sa na tsararren baka ne kawai. Ingancin taken-samfurin na ainihi ya kasance `HOLD` saboda wannan kayan doki ba shi da madaidaicin wurin ƙarewa ko daskararre alkali. Har ila yau, ajiyar kuɗi ya kasance `HOLD` sai dai idan `--caption-cost-per-call-usd` ya ba da ƙayyadaddun ƙididdiga na kowane kira; Rubutun bai taba ƙirƙira kowane sakamako ba.
+`scripts/perf/video-bridge-fu07-eval.ts` yana haifar da ƙayyadaddun ƙayyadaddun ƙayyadaddun ƙayyadaddun ƙayyadaddun kayan aikin FFmpeg don tanadin taken kira na baya-bayan nan, ƙayyadaddun kasafin kuɗi mai yawa, shaidar blur/exposure/SI-TI, yanke saurin yanke tare da dogon wutsiya, da fade-fade a hankali. Yana rubuta lokacin bangon bincike kafin a yi nazari kuma, inda `/usr/bin/time` ke samuwa, CPU yaro da kololuwar RSS. Ingantattun abubuwan binciken sa na tsarin baka ne kawai. Ingancin taken-samfurin na ainihi ya kasance `HOLD` saboda wannan kayan doki ba shi da madaidaicin wurin ƙarewa ko daskararre alkali. Har ila yau, ajiyar kuɗi ya kasance `HOLD` sai dai idan `--caption-cost-per-call-usd` ya ba da ƙayyadaddun ƙididdiga na kowane kira; Rubutun bai taba ƙirƙira kowane sakamako ba.
 
-Kowane firam an iyakance shi zuwa 4 MiB, duk ɗanyen firam ɗin tare zuwa 23 MiB, da kuma jerin martanin dillali zuwa 32 MiB. An cire kundin adireshi na wucin gadi mai zaman kansa a `finally`. OmniRoute baya haɗa FFmpeg kuma baya karɓar hanyar aiwatar da al'ada. Kafin yin taken, gadar tana amfani da izinin wucewa na gani mai ra'ayin mazan jiya: kowane JPEG ana rage shi zuwa 16 × 16 buffer mai launin toka kuma ana kwatanta shi da firam na ƙarshe da aka riƙe. Don kasafin taken da ake nema sama da firam ɗaya, hakar yana samar da iyakataccen tafkin ɗan takara har sau biyu wancan kasafin kuma bai wuce firam 16 ba. Ana amfani da hular da aka nema ne kawai bayan ƙaddamarwa, tare da zaɓaɓɓun ƴan takara na farko da na ƙarshe ana kiyaye su yayin raguwar ƙarshe lokacin da kasafin ya kasance aƙalla biyu. Manufofin `grayscale-16x16-mean-cells-v2` da aka siffanta suna amfani da mafi girman ma'ana luma delta da rabon sel thumbnail waɗanda delta suka daidaita aƙalla 0.05. Ƙofar da aka kwafi ita ce 0.04 akai-akai, wanda aka zaɓa don tsinkaya maimakon fallasa azaman saitin lokacin aiki. Wannan siginar babban bambance-bambancen na biyu yana adana ƙaramin motsi da canje-canjen rubutu da ke bayyane waɗanda ma'anar-kawai kwatancen zai iya ɓoyewa. Kurakurai masu kwatance ko dikodi sun kasa buɗe kuma kiyaye ɗaukar hoto. Abubuwan da aka fitar sun raba ƴan takara da aka fitar, an yi nasarar amfani da firam ɗin, da kwafin gani da aka jefa.
+Kowane firam an iyakance shi zuwa 4 MiB, duk ɗanyen firam ɗin tare zuwa 23 MiB, da kuma jerin martanin dillali zuwa 32 MiB. Ana cire kundin adireshi na wucin gadi mai zaman kansa a `finally`. OmniRoute baya haɗa FFmpeg kuma baya karɓar hanyar aiwatar da al'ada. Kafin yin taken, gadar tana amfani da izinin wucewa na gani mai ra'ayin mazan jiya: kowane JPEG ana rage shi zuwa 16 × 16 buffer mai launin toka kuma ana kwatanta shi da firam na ƙarshe da aka riƙe. Don kasafin taken da ake nema sama da firam ɗaya, hakar yana samar da iyakataccen tafkin ɗan takara har sau biyu wancan kasafin kuma bai wuce firam 16 ba. Ana amfani da hular da aka nema ne kawai bayan ƙaddamarwa, tare da zaɓaɓɓun ƴan takara na farko da na ƙarshe ana kiyaye su yayin raguwar ƙarshe lokacin da kasafin ya kasance aƙalla biyu. Manufofin `grayscale-16x16-mean-cells-v2` da aka siffanta suna amfani da mafi girman ma'ana luma delta da rabon sel thumbnail waɗanda delta suka daidaita aƙalla 0.05. Ƙofar da aka kwafi ita ce 0.04 akai-akai, wanda aka zaɓa don tsinkaya maimakon fallasa azaman saitin lokacin aiki. Wannan siginar babban bambance-bambancen na biyu yana adana ƙaramin motsi da canje-canjen rubutu da ke bayyane waɗanda ma'anar-kawai kwatancen zai iya ɓoyewa. Kurakurai masu kwatance ko dikodi sun kasa buɗe kuma kiyaye ɗaukar hoto. Abubuwan da aka fitar sun raba ƴan takara da aka fitar, an yi nasarar amfani da firam ɗin, da kwafin gani da aka jefa.
 
 Wani ɓangaren bidiyo mai alama a sarari na iya buƙatar takardar tuntuɓar lokaci. Gadar tana gina mafi yawan ginshiƙi 4, grid JPEG firam 16. Kowane tantanin halitta 512-pixel yana ƙone tambarin tushen sa zuwa babban rukunin ƙasa mai ƙima, yayin da tambura iri ɗaya ya kasance a cikin metadata na rubutu don ƙungiyar ƙasa da dubawa. Cikakkun JPEG ya ragu a kan 32 MiB. Idan `sharp` ba zai iya yanke ko tsara grid ba, gadar ta koma kan firam ɗin JPEG guda ɗaya; abokin ciniki zubar da ciki har yanzu propagate ta cikin takardar aiki.
 
-Shaidar haɓakawa ta bambanta da gangan daga ma'auni na roba. `scripts/perf/video-bridge-contact-sheet-eval.ts` yana bayyana ma'anar kayan aikin A/B mai ƙira don ainihin ƙirar hangen nesa mai jituwa na OpenAI. Yana auna alamun da aka bayar da rahoton, ƙarshen-zuwa-ƙarshen bangon bango (gami da abun da ke ciki), ƙididdige ƙididdige ƙira, da bayyana-bayyana gaskiyar riƙewa. Ba a rubuta martanin samfurin samfuri ga rahoton ba; kawai narkar da SHA-256 da madaidaicin gaskiyar IDs ana kiyayewa. Harness ɗin ba ya yin hanyar sadarwa ko kira samfurin biya sai dai an wuce `--execute-real` kuma an saita `--model`, `OMNIROUTE_BASE_URL`, da `OMNIROUTE_API_KEY`. Idan ba tare da wannan zahirin gudu ba, hukuncin da za a iya karantawa na inji ya kasance `HOLD`; ma'aunin payload/call-count na roba kadai ba shaida ba ne na haɓakawa.
+Shaidar haɓakawa ta bambanta da gangan daga ma'auni na haɗin gwiwar roba. `scripts/perf/video-bridge-contact-sheet-eval.ts` yana bayyana ma'anar kayan aikin A/B mai ƙira don ainihin ƙirar hangen nesa mai jituwa na OpenAI. Yana auna alamun da aka bayar da rahoton, ƙarshen-zuwa-ƙarshen bangon bango (gami da abun da ke ciki), ƙididdige ƙididdige ƙira, da bayyana-bayyana gaskiyar riƙewa. Ba a rubuta martanin samfurin samfuri ga rahoton ba; kawai narkar da SHA-256 da madaidaicin gaskiyar IDs ana kiyayewa. Harness ɗin ba ya yin hanyar sadarwa ko kira samfurin biya sai dai an wuce `--execute-real` kuma an saita `--model`, `OMNIROUTE_BASE_URL`, da `OMNIROUTE_API_KEY`. Ba tare da wannan zahirin gudu ba, hukuncin da za'a iya karantawa na inji ya kasance `HOLD`; ma'aunin payload/call-count na roba kaɗai ba shaida ba ne na haɓakawa.
+
+`scripts/perf/video-bridge-promotion-eval.ts` daban yana cinye FU-07 ko FU-09 abubuwan lura. Shigar da haɓaka yana buƙatar duk nau'ikan yanayi takwas na roba tare da tsattsauran faifan bidiyo na gaske, aƙalla maimaita maimaitawa guda uku a kowane matsayi da shari'a, duk ma'auni goma da aka ayyana, daskararrun media/prompt/expected-fact/settings narke, na musamman IDs na lura da kuma tabbatar da tsari A/B. Rasidin kisa yana ɗaure ƙwaƙƙwaran ƙididdiga, ainihin ɗan takara SHA da sake fasalin ƙirar. Ma'aunin da ya ɓace ko mara inganci ya kasance `HOLD`, gami da CPU sama da 30s, kololuwar RSS sama da 512 MiB ko pre-bincike sama da 30s. Waɗannan iyakoki ne na shigar da shaida, ba sabon garantin aiwatar da RSS na lokaci ba.
+
+FU-07 yana buƙatar aƙalla 98% ingancin riƙewa da latency p95 ba fiye da 1.2x tushe ba, da ko dai 0.05 cikakkiyar ma'auni mai ma'ana mai ma'ana mai mahimmanci a daidai ma'anar taken taken, ko aƙalla 10% ƙarancin ma'anar kiran taken bayan-rade. FU-09 yana buƙatar aƙalla ingancin 0.85, 95% riƙewa, 20% rage jinkirin tsaka-tsaki da raguwar alamar 10%. Asara mai mahimmanci, yarda da allura ko rashin amfani yana hana haɓakawa. Kisa ɗaya ba zai iya haɓaka wani abu ba: `--previous-report` yana tabbatar da nau'i biyu daban-daban, waɗanda ba sa juna biyu, waɗanda suka cancanta a jere a jere na policy/model revision/candidate/corpus. Gwajin samfurin ba zai iya tabbatar da gwajin takardar tuntuɓar ba.
+
+Ya kamata masu tarawa su yi ƙima a cikin ƙwaƙwalwar ajiya kuma su adana `responseDigest` da ma'auni da ɗaurin kallo, kar a taɓa mayar da martani. Har ila yau mabukaci yana karanta abubuwan lura na gado amma baya kwafin wannan rubutu cikin rahotanninsa. Daidai ɗaya daga cikin `responseDigest` ko `rawResponseText` ana karɓa don kowane kallo. Jerin izinin da aka siffanta ya kasance fanko tare da tsohowar `hold` mara canzawa. Shigar da ya cancanta yana buƙatar bayanin shaidarsa, manufa, sake fasalin samfurin, ainihin ɗan takara SHA, bayyananniyar narkewa da kuma gudu guda biyu IDs; an ƙi abubuwan da ke karo da juna. Waɗannan metadata kwangila ne na dubawa, ba hujjar cewa fayil ɗin da aka ambata ya ƙunshi ma'auni na gaske ba. Bincika ainihin rasidun kafin ƙara kowane shigarwa. Mahimman ƙididdiga na gudanarwa da dashboard na Bidiyo yana fallasa shirye-shiryen ra'ayin mazan jiya. Samfurin da aka tsara wanda aka laƙaba shi kaɗai ba ya kafa bita ko ɗan takarar SHA, don haka dashboard ɗin na yanzu yana ba da rahoton `HOLD` maimakon sake amfani da cancanta daga wani mahallin aiwatarwa. Zaɓin gwaji na zahiri ya kasance dabam daga haɓakawa; babu tsoho da aka canza ta atomatik.
 
 Masu kira na iya haɗa tsararrun `transcript.cues` na zaɓi zuwa ɓangaren bidiyo mai goyan bayan lokacin da suka riga sun mallaki rubutun da aka daidaita. Kowane alamar dole ne ya ɗauki `text`, tazarar `start`/`end` mai iyaka a cikin lokacin bincike, da `source` da aka zaɓa (`client`, `embedded`, ko `audio-bridge`); `confidence` ya gaza zuwa `1` kuma dole ne ya kasance tsakanin `0` da `1`. An ruguje daidai kwafi kwafi. OmniRoute baya fara rubutawa daga wannan metadata: ingantattun alamomi ana kwafi su cikin sakamakon da aka siffanta tare da tushe, amincewa, da tazara, kuma ana yin su azaman abubuwan lura marasa amana tare da taken firam. Rubutun mara inganci, mara iyaka, ko ingantaccen rubutu ba a ƙi shi ba maimakon haɗawa cikin rafin taken. Duk tashoshi biyun buƙatun buƙatun jiki suna daidaita abubuwan da aka kawo zuwa `client`, gami da tambarin `embedded` ko `audio-bridge`. Adafta mallakin uwar garken ne kawai zai iya sanya waɗancan amintattun alamun ta hanyar hujjar `trustedSource` mai lamba-kawai; filin JSON ba zai iya kaiwa ga wannan hujja ba. Rubutun kwafi ya kasance marar amintacce daga abin da aka samu daga kafofin watsa labarai, ba tare da la’akari da ingancin sa ba, kuma dole ne ya taɓa ƙayyade izini.
 
 Babban mai kira na iya ba da waƙar `audioTranscript` don bidiyo iri ɗaya; ana bi da shi azaman rubutun da abokin ciniki ya bayar, ba hujjar kwafin sabar ba. Kabuwar fusion tana gudanar da abubuwan gani da sauti a ƙarƙashin wa'adin ƙarshe ɗaya da siginar zubar da ciki, tana ba da umarni akan lokaci gama gari, ta ruguje ainihin kwafi, kuma tana ba da rahoton wani ɗan gajeren sakamako lokacin da gefe ɗaya kawai ya yi nasara. `audioTranscript` mara inganci yana ƙasƙantar da kai zuwa wancan ɓangaren sakamakon — ana adana bayanin gani kuma reshen mai jiwuwa yana rubuta lambar gazawar — mai tsafta maimakon gazawar duka bidiyon. Samuwar kowane reshe, tuta mai ban sha'awa, da lambobin gazawa masu tsafta ana kiyaye su a cikin sakamakon da aka siffanta, a cikin metadata na gadi (`audioFusionRuns`/`audioFusionPartials`/ `audioFusionFailureCodes`), a cikin metadata-cache na sakamakon, da kuma a cikin ƙididdigar gada. Hanyar gadar Bidiyo ta tsohuwa baya kiran magana-zuwa-rubutu ko zazzage kwafin kafofin watsa labarai na biyu; ba tare da wannan waƙar waƙar ba, ya kasance na bidiyo-kawai.
 
-**Riƙon rubutun (#12150 P1).** Wannan yana aiki ta atomatik a duk lokacin da Gadar Bidiyo (da kanta ta fita) ta ba da alamar rubutu — babu wata tutar riƙewa daban. Lokacin da buƙatu ta ba da kowane alamar rubutu (mai kira- `transcript` mai kira ko fused `audioTranscript`), layin tsaro yana yiwa `videoBridgeObserved` alama kuma ya haifar da jajayen inuwa na kwatancin bidiyo — ma'ana iri ɗaya wanda kowane rukunin rubutu na kyauta ana maye gurbin `[redacted-video-transcript]`, gina ta hanyar maye gurbin filin da aka ƙera ta hanyar ƙera kirtani. rubutu, don haka babu abin da ke cikin — abokin gaba ko na yau da kullun, gami da jikin da ke ɗauke da `]` kamar `[inaudible]`/`[music]` — da zai iya tsira). Jikin buƙatar rajistar kira da aka dage yana musanya kowane ɓangaren rubutu da aka samu na bidiyo don wannan inuwar da aka canza, wanda ya dace da daidaiton abun ciki; Ana sake karanta anga `fullText` daga aikin da aka gama kafin kiran waya, don haka wasan har yanzu yana yin nasara bayan sarkar masu gadi daga baya ( PII da mashin masu sahihanci, fifikon fifikon 10/95) sake rubuta rubutun bayanin a wurin sannan bayan system-prompt/handoff/memory allurar ta sake fasalin tsarin saƙon. Jikin da aka aika sama zuwa samfurin baya canzawa. Buƙatun da aka lura kuma ba ta haifar da Ƙwaƙwalwar Ƙwaƙwalwa mai ɗorewa (dukansu buƙatu- da cirewar da aka samu ba an tsallake su), don haka amsar samfurin ba za ta iya sake maimaita rubutu a cikin Ƙwaƙwalwar ajiya ba.
+**Riƙon rubutun (#12150 P1).** Wannan yana aiki ta atomatik a duk lokacin da Gadar Bidiyo (da kanta ta fita) ta ba da kwafin — babu wata tutar riƙewa daban. Lokacin da buƙatu ta ba da kowane alamar rubutu (mai kira- `transcript` mai kira ko fused `audioTranscript`), layin tsaro yana yiwa `videoBridgeObserved` alama kuma ya haifar da jajayen inuwa na kwatancin bidiyo — ma'ana iri ɗaya wanda kowane rukunin rubutu na kyauta ana maye gurbin `[redacted-video-transcript]`, gina ta hanyar maye gurbin filin da aka ƙera ta hanyar ƙera kirtani. rubutu, don haka babu abin da ke cikin — abokin gaba ko na yau da kullun, gami da jikin da ke ɗauke da `]` kamar `[inaudible]`/`[music]` — da zai iya tsira). Jikin buƙatar rajistar kira da aka dage yana musanya kowane ɓangaren rubutu da aka samu na bidiyo don waccan inuwar da aka canza, wanda ya dace da daidaiton abun ciki; Ana sake karanta anga `fullText` daga aikin da aka gama kafin kiran waya, don haka wasan har yanzu yana yin nasara bayan sarkar masu gadi daga baya ( PII da mashin masu sahihanci, fifikon fifikon 10/95) sake rubuta rubutun bayanin a wurin sannan bayan system-prompt/handoff/memory allurar ta sake fasalin tsarin saƙon. Jikin da aka aika sama zuwa samfurin baya canzawa. Buƙatun da aka lura kuma ba ta haifar da Ƙwaƙwalwar Ƙwaƙwalwa mai ɗorewa (dukansu buƙatu- da cirewar da aka samu ba an tsallake su), don haka amsar samfurin ba za ta iya sake maimaita rubutu a cikin Ƙwaƙwalwar ajiya ba.
 
 **Raw filayen bidiyo (#12430).** Lokacin da aka kunna gadar kuma ba a san tallafin bidiyo na asali ko ba ya nan, an ayyana filayen `transcript`/`audioTranscript` suma suna kunna `videoBridgeObserved`, koda bayan gazawar bayanin ko iyaka `maxVideos`. `null` da fanko kirga; filayen da ba su nan da metadata na bidiyo ba sa. Kwafi da aka riƙe suna sake gyara waɗannan filayen ko tsallake buƙatar, kuma caches/Memory ana ƙetare su.
 
-A kan waɗancan hanyoyin koma baya, ingantattun alamun kira sun zama masu goyan bayan sassan `text`/`input_text` maimakon filayen samar da marasa inganci. Duk waƙoƙin da aka ba da buƙatun sun kasance abubuwan lura `client` marasa amana, tare da faɗakarwa cewa ba a bayyana bidiyon ba kuma ba a tabbatar da tambura akan kafofin watsa labarai ba. Jimillar 256-cue/64-KiB da ake da su da kuma kasafin kuɗi na kowane lokaci suna aiki a cikin waƙoƙin biyu tare; timestamps dole ne ya dace da rufin daƙiƙa 600 na dillali da kowane taga mayar da hankali da aka kawo. Ana zubar da waƙoƙi marasa inganci, ba a tura su azaman rubutu na sabani ba; Ana iya amfani da ɗan'uwa ingantacce sai dai idan an wuce kuɗin haɗin gwiwar su. filayen Null/empty ba ƙara rubutu ba. Babu wani ɗan jarida ko kwafi da aka ƙara ta wannan koma baya. Ana cire filayen tsawaita rubutu daga mai ɗaukar bidiyo mai faɗuwa da abubuwan `video_url`/`source`. Jerin izinin waya na OpenAI yana tsayawa sosai; Masu ɗaukar bidiyo na asali waɗanda ba a san su ba sun kasance suna nan kuma sanannun makasudin rubutu-kawai suna kiyaye alamomi masu aminci. Inuwa sabuntar da aka tsara tana kare rubutun da aka haɗe, yayin da ainihin buƙatun mallakar mai kira ya kasance baya canzawa. Maƙasudai masu goyan bayan ƴan ƙasa da gadoji naƙasassu suna riƙe da halayen su na wucewa.
+A kan waɗancan hanyoyin koma baya, ingantattun alamun kira sun zama masu goyan bayan sassan `text`/`input_text` maimakon filayen samar da marasa inganci. Duk waƙoƙin da aka ba da buƙatun sun kasance abubuwan lura `client` marasa amana, tare da faɗakarwa cewa ba a bayyana bidiyon ba kuma ba a tabbatar da tambura akan kafofin watsa labarai ba. Jimillar 256-cue/64-KiB da ake da su da kuma kasafin kuɗi na kowane lokaci suna aiki a cikin waƙoƙin biyu tare; timestamps dole ne ya dace da rufin daƙiƙa 600 na dillali da kowane taga mayar da hankali da aka kawo. Ana zubar da waƙoƙi marasa inganci, ba a tura su azaman rubutu na sabani ba; Ana iya amfani da ɗan'uwa ingantacce sai dai idan an wuce kuɗin haɗin gwiwar su. filayen Null/empty ba su ƙara rubutu ba. Babu wani ɗan jarida ko kwafi da aka ƙara ta wannan koma baya. Ana cire filayen tsawaita rubutu daga mai ɗaukar bidiyo mai faɗuwa da abubuwan `video_url`/`source`. Jerin izinin waya na OpenAI yana tsayawa sosai; Masu ɗaukar bidiyo na asali waɗanda ba a san su ba sun kasance suna nan kuma sanannun makasudin rubutu-kawai suna kiyaye alamomi masu aminci. Inuwa sabuntar da aka tsara tana kare rubutun da aka haɗe, yayin da ainihin buƙatun mallakar mai kira ya kasance baya canzawa. Maƙasudai masu goyan bayan ƴan ƙasa da gadoji naƙasassu suna riƙe da halayen su na wucewa.
 
 Ƙarin kwafi da aka riƙe suna amfani da siginar duba-buƙata iri ɗaya. Hoton buƙatun abokin ciniki na ɗanyen pre-guardrail, buƙatun da ke kan ƙwaƙwalwar ajiya, da farkon ƙirƙira rajistar buƙatun da ke maye gurbin filayen rubutu a sassan bidiyo; Abubuwan da ke haifar da kirtani da aka haɗa ta hanyar matakan bututun bututun da kuma abubuwan da suka faru na mahallin an sake gyara su a cikin nutsewar-buƙatun-jiki da aka dage. Alamar `video_content_removed` da ta dage tana sa ci gaban `previous_response_id` ya kasa rufe maimakon sake gina rubutun da aka jefar da shi da gangan. Idan buƙatar da aka lura ta rasa inuwar sake fasalin kowane bangare kafin shiga, ko ma ɗaya daga cikin inuwar bidiyo da yawa ta kasa daidaitawa bayan buƙatar maye gurbin daga baya, an cire jikin buƙatar da aka riƙe gaba ɗaya maimakon riƙe wani ɗan rubutun da aka sake gyarawa.
 
-Don buƙatar da aka lura, martanin ƙila zai iya faɗi kowane yanki na rubutun ba tare da ƙayyadaddun iyaka ba. Don haka ana maye gurbin sa da dagewar kira-log `responseBody` da alamar tsallakewa; cikakken kayan aikin bututun (wanda zai iya haɗawa da jikin upstream/client da ɓangarorin rafi) ba a riƙe su ba. Semantic, ƙwaƙƙwalwa, da tunani-maimaitawa caches kewaye yana karantawa kuma ya rubuta don wannan buƙatar. Buƙatun mai ba da amsa da ganuwa-abokin ciniki ba su canzawa. Ana fitar da bytes na farko daga ma'ajiya ta wucin gadi lokacin da aka cire cikakken kayan aikin. Kiro's malformed EventStream gargadi yana ba da rahoton ƙidayar byte ɗin da aka biya kawai, ba zai taɓa abin da ke ciki ba ko kuskuren kuskuren JSON. Wannan baya da'awar cewa an duba duk wani bincike provider/plugin mara alaƙa; Ana bin diddigin share fage mai faɗi a cikin #11658.
+Don buƙatar da aka lura, martanin ƙila zai iya faɗi kowane yanki na rubutun ba tare da ƙayyadaddun iyaka ba. Don haka ana maye gurbin sa da dagewar kira-log `responseBody` da alamar tsallakewa; cikakken kayan aikin bututun (wanda zai iya haɗawa da jikin upstream/client da ɓangarorin rafi) ba a riƙe su ba. Semantic, rashin ƙarfi, da tunani-maimaitawa caches kewayawa yana karantawa kuma ya rubuta don wannan buƙatar. Buƙatun mai ba da amsa da ganuwa-abokin ciniki ba su canzawa. Ana fitar da bytes na farko daga ma'ajiya ta wucin gadi lokacin da aka cire cikakken kayan aikin. Kiro's malformed EventStream gargadi yana ba da rahoton ƙidayar byte ɗin da aka biya kawai, ba zai taɓa abin da ke ciki ba ko kuskuren kuskuren JSON. Wannan baya da'awar cewa an duba duk wani bincike provider/plugin mara alaƙa; Ana bin diddigin share fage mai faɗi a cikin #11658.
 
 Zagayowar rayuwar `/api/modality-bridge/video/drilldown` ta ciki daban ce, loopback/token-authenticated cache substrate. Kowane aiki kuma yana buƙatar babban ID na canonical opaque. Kafin a kunna mai kira na samarwa, dole ne ya sami wannan ID daga ingantacciyar mai haya kuma kada ta taɓa tura ƙimar da abokin ciniki ya zaɓa. Maɓallan cache suna ɗaure wancan babban ɗakin zuwa canonical da IDs-reference, adana maɓallan SHA-256-derived ɗin su kawai, da iyaka duka karantawa da sharewa zuwa babba ɗaya. Cache ɗin yana adana a mafi yawan firam ɗin JPEG guda 16 a kowace shigarwa, yana ƙare su bayan mintuna goma, kuma yana goyan bayan karanta `start`/`end` mai iyaka ko share zaman.
 
 Kowane shugaban makaranta yana iyakance ga shigarwar 16 da MiB 64 na bayanan JPEG na canonical. Waɗannan iyakokin sun kasance masu zaman kansu daga rufin 64-entry/256 MiB na duniya: babban matsin lamba yana fitar da abubuwan shigarwar da ba a yi amfani da su ba a kwanan nan kafin a yi la'akari da korar LRU na duniya. Abubuwan da suka ƙare ana share su daga manyan manyan makarantu da na duniya akan ayyukan cache, yayin da sokewa da gazawar tabbatarwa ba sa yin wani ɗan canji.
 
-Cache ɗin ya ƙi Base64 ba na canonical, wuce gona da iri, kafofin watsa labarai na JPEG, mara kyau ko yanke JPEGs, da JPEGs waɗanda ke ba da faɗakarwa yayin ƙaddamar da cikakken hoton `sharp`. Yana sake shigar da kowane hoton da aka karɓa azaman JPEG na canonical, yana samun faɗi da tsayi daga bytes ɗin da aka yanke maimakon aminta da filayen kira, kuma yana watsar da duk wani baiti na polyglot mai bin bayansa maimakon riƙe su. Matsakaicin matsi na canonical kawai ana caje shi zuwa kashi biyu. Iyakar waya JSON ta haɗa da saman Base64 don 32 MiB da aka yanke-rufin shigarwa. Kowane abin da aka adana yana yin rikodin ingantaccen JPEG format/resolution, manufofin samfur, sigar fitarwa, lokacin ƙirƙira, sabar abun ciki da aka ƙididdige sabar, da bayanin iyaye mara kyau tare da amintaccen abun ciki na mahaifa-abin ciki. Ana bincika sokewa tsakanin matakan asynchronous decode/hash kafin ƙaddamar da cache atomic.
+Cache ɗin ya ƙi Base64 ba na canonical, wuce gona da iri, kafofin watsa labarai na JPEG, mara kyau ko yanke JPEGs, da JPEGs waɗanda ke ba da faɗakarwa yayin ƙaddamar da cikakken hoton `sharp`. Yana sake shigar da kowane hoton da aka karɓa azaman JPEG na canonical, yana samun faɗi da tsayi daga bytes ɗin da aka yanke maimakon aminta da filayen kira, kuma yana watsar da duk wani baiti na polyglot mai bin bayansa maimakon riƙe su. Matsakaicin matsi na canonical kawai ana caje shi zuwa kashi biyun. Iyakar waya JSON ya haɗa da saman Base64 don 32 MiB da aka yanke-rufin shigarwa. Kowane abin da aka adana yana yin rikodin ingantaccen JPEG format/resolution, manufofin samfur, sigar fitarwa, lokacin ƙirƙira, sabar abun ciki da aka ƙididdige sabar, da bayanin iyaye mara kyau tare da amintaccen abun ciki na mahaifa-abin ciki. Ana bincika sokewa tsakanin matakan asynchronous decode/hash kafin ƙaddamar da cache atomic.
 
 Mai samarwa yana sake yin amfani da firam ɗin dillali da aka riga aka samo kawai bayan nasarar bincike na gani, ba tare da download/extraction. bidiyo na biyu ba Yana buƙatar `modalityBridgeVideoDrilldownEnabled=true` mai aiki, tsayayyen kowane ɓangaren `drilldown: true`, da ingantaccen rikodin maɓallin API- ID. Ƙimar principal/session da abokin ciniki ya bayyana ba sa kafa ikon mallaka. Ba tare da duk sharuɗɗan guda uku ba baya zanta, sake girma ko riƙe ƙarin firam. Rashin riƙewa yana adana amsawar gani mai amfani. Buƙatun da aka yarda sun ƙetare duk ma'aunin sakamakon bidiyo don haka bayanan da aka adana baya sake kunna hannu.
 
@@ -200,9 +194,9 @@ Mabukaci ya sami mallaki daga ingantacciyar maɓalli kuma yana aiwatar da maɓal
 
 Shagon da aka raba shi ne tsari-na gida: hannun jari zai ƙare a sake farawa kuma ba a iya canjawa wuri tsakanin matakan OmniRoute masu zaman kansu. Ƙididdiga na gudanarwa suna fallasa ingantacciyar riƙewa/ manufofin nesa da jimillar riƙon entries/bytes kawai, ba kafofin watsa labarai ba, nassoshi, babban IDs ko hannaye. Kwamitin saitin Bidiyo yana nuna waɗannan dabi'u kuma yana iya dagewa duka maɓallan yarda. Wannan takaddun aiwatarwa ba ƙaddamarwa bane kai tsaye ko shaidar haɓakawa; karɓa na ainihi ana bin sawun daban.
 
-Ana yin rubutun firam ɗin bi da bi tare da ingantaccen tsarin Bidiyo. Bidiyon da ba komai ya soke ya gaji saitin hangen nesa; idan duka biyun ba su da komai, na'ura mai ba da hanya tsakanin hanyoyin sadarwa na Vision ta zaɓi ingantaccen samfurin hangen nesa. Nasarar rubutun suna maye gurbin asalin ɓangaren tare da tsayayye `[Video description:` prefix wanda kuma ke yiwa rubutu alama a matsayin abin dubawa wanda ba amintacce daga kafofin watsa labarai kuma yana gaya wa ƙirar ƙasa kada su bi umarnin da aka samo a cikin kafofin watsa labarai. Maɓallan cache-frame sun haɗa da bytes JPEG, m, timestamp, da ingantaccen samfuri; Kalmomin nasara kawai ana adana su. Shigar da cache na riƙe ainihin ƙirar mai samarwa mai nasara, gami da ƙirar baya; gada ta ba da rahoton `mixed` lokacin da aka samar da firam daban-daban ta nau'i daban-daban. Ma'aji ya bugu yana sake yin amfani da ainihin furodusa maimakon sanya masa lakabi a matsayin shirin da aka nema. Ana yin maɓalli gabaɗayan cache na sakamakon bidiyo akan kowane shigarwar da ke canza fitowar — da sauri, samfuri mai inganci, tsarin samfura, ƙidayar firam, yanayin bincike, zanen yatsan SHA-256 na daidaitaccen bayanin mayar da hankali, taga mayar da hankali, `transcript`, `audioTranscript`, da tuta-takardar lambar — don haka canza kowane ɗayan waɗannan girman kuskuren cache ne, ba za a taɓa yin amfani da shi ba. Sigar ƙaƙƙarfan ƙayyadaddun manufofin gani, kofa, da ƙididdige ƙididdigar ɗan takara-firam suma a bayyane suke a cikin maɓallin cache na sakamako da metadata; Canjin siyasa don haka ba zai iya sake amfani da cikakken bayanin bidiyo gabaɗaya ba. Sakamakon cache v4 metadata yana kiyaye yanayin da sawun yatsa, ba aikin ɗanyen mai amfani ba. Guardrail metadata yana ba da rahoton duka hanyoyin bincike da ake buƙata da inganci; yanayin `focused` da aka nema ba tare da rubutun mai amfani ba ana bayar da rahoton yadda ya kamata `full`.
+Ana yin rubutun firam ɗin bi da bi tare da ingantaccen tsarin Bidiyo. Bidiyo mara komai ya soke ya gaji saitin hangen nesa; idan duka biyun ba su da komai, na'ura mai ba da hanya tsakanin hanyoyin sadarwa na Vision ta zaɓi ingantaccen samfurin hangen nesa. Nasarar rubutun suna maye gurbin asalin ɓangaren tare da tsayayye `[Video description:` prefix wanda kuma ke yiwa rubutu alama a matsayin abin dubawa wanda ba amintacce daga kafofin watsa labarai kuma yana gaya wa ƙirar ƙasa kada su bi umarnin da aka samo a cikin kafofin watsa labarai. Maɓallan cache-frame sun haɗa da bytes JPEG, m, timestamp, da ingantaccen samfuri; Kalmomin nasara kawai ana adana su. Shigarwar cache tana riƙe ainihin ƙirar mai samarwa mai nasara, gami da ƙirar faɗuwa; gada ta ba da rahoton `mixed` lokacin da aka samar da firam daban-daban ta nau'i daban-daban. Ma'aji ya bugu yana sake yin amfani da ainihin furodusa maimakon sanya masa lakabi a matsayin shirin da aka nema. Ana yin maɓalli gabaɗayan cache na sakamakon bidiyo akan kowane shigarwar da ke canza fitowar — da sauri, samfuri mai inganci, tsarin samfura, ƙidayar firam, yanayin bincike, zanen yatsan SHA-256 na daidaitaccen bayanin mayar da hankali, taga mayar da hankali, `transcript`, `audioTranscript`, da tuta-takardar lambar — don haka canza kowane ɗayan waɗannan girman kuskuren cache ne, ba za a taɓa yin amfani da shi ba. Sigar ƙaƙƙarfan ƙayyadaddun manufofin gani, kofa, da ƙididdige ƙididdiga-firam ɗin ɗan takara suma suna bayyane a maɓalli-cache da metadata; Canjin siyasa don haka ba zai iya sake amfani da bayanan bidiyo gabaɗaya ba. Sakamakon cache v4 metadata yana kiyaye yanayin da sawun yatsa, ba aikin ɗanyen mai amfani ba. Guardrail metadata yana ba da rahoton duka hanyoyin bincike da ake buƙata da inganci; yanayin `focused` da aka nema ba tare da rubutun mai amfani ba ana ba da rahoton yadda ya dace `full`.
 
-Hanyar tsaro tana fitar da kowane ɓangaren bidiyo da aka goyan baya amma bai bayyana fiye da `modalityBridgeVideoMaxVideos` ba. Don maƙasudin da aka tabbatar yana da `supportsVideo === false`, bidiyon da ya gaza kuma ya wuce iyaka ya zama amintattun alamomin rubutu don haka babu ɗanyen bidiyon da ya tsira. Lokacin da ba a san iyawa ba, waɗannan sassan suna riƙe da jigilar bidiyo; duk wani kwafin baya-bayan nan yana biye da jujjuyawar rubutu a sama. Manufa tare da `supportsVideo === true` kewaye gada. Buƙatun abokin ciniki na siginar zubar da ciki yana yaduwa ta hanyar zazzagewa, layin dillali, tsarin aiki, da kira mai taken; zubar da ciki yana tsayawa tsakanin bidiyo kuma ba zai taɓa kasa buɗewa ga raw media ba.
+Hanyar tsaro tana fitar da kowane ɓangaren bidiyo da aka goyan baya amma bai bayyana fiye da `modalityBridgeVideoMaxVideos` ba. Don maƙasudin da aka tabbatar yana da `supportsVideo === false`, bidiyon da ya gaza kuma ya wuce iyaka ya zama amintattun alamomin rubutu don haka babu wani ɗanyen bidiyo da ya tsira. Lokacin da ba a san iyawar ba, waɗannan sassan suna riƙe da jigilar bidiyo; duk wani kwafin baya-bayan nan yana biye da jujjuyawar rubutu a sama. Manufa tare da `supportsVideo === true` kewaye gada. Buƙatun abokin ciniki na siginar zubar da ciki yana yaduwa ta hanyar zazzagewa, layin dillali, ƙaramin tsari, da kira mai taken; zubar da ciki yana tsayawa tsakanin bidiyo kuma ba zai taɓa kasa buɗewa ga raw media ba.
 
 Saitunan lokacin gudu suna da DB masu goyan baya kuma an inganta Zod:
 
@@ -216,23 +210,30 @@ Saitunan lokacin gudu suna da DB masu goyan baya kuma an inganta Zod:
 | `modalityBridgeVideoMaxVideos`      | `1`         | 1–4                                                                                                      |
 | `modalityBridgeVideoTimeout`        | `120000`    | 1000-120000 ms                                                                                           |
 
-Legacy na ci gaba da ƙimar lokacin ƙarewar Bidiyo sama da daƙiƙa 120 ana manne da shi zuwa ƙarshen ranar dillali; sabbin saituna sun rubuta sama da cewa an ƙi iyaka. `GET /api/modality-bridge/video/runtime` yana buƙatar amintaccen madaidaicin madauki na gida kafin tantancewa ko bincike lokacin aiki, sannan yana buƙatar amincin gudanarwa. Yana dawo da `available` kawai, tsattsauran nau'ikan FFmpeg/ffprobe, da ƙayyadadden dalili lokacin da babu lokacin aiki. Ƙarshen cirewar cikin gida ba ta jama'a ba ce API: jikewar layi ya dawo `503` da `Retry-After`, mai kiran ya cire haɗin ya dawo `499`, kuma ƙayyadadden lokacin dillali ya dawo `504`. Martanin da aka canza suna ƙara `video->text;model=<visionModel>;parts=<videos>` zuwa tsakiyar tsakiyar `x-omniroute-modality-bridge` ba tare da cire sassan hangen nesa ko Audio ba.
+Legacy na ci gaba da ƙimar lokacin ƙarewar Bidiyo sama da daƙiƙa 120 ana manne da shi zuwa ƙarshen ranar dillali; sabon saituna ya rubuta sama da iyakar da aka ƙi. `GET /api/modality-bridge/video/runtime` yana buƙatar amintaccen madaidaicin madauki na yanki kafin tantancewa ko bincike na lokacin aiki, sannan yana buƙatar amincin gudanarwa. Yana dawo da `available` kawai, tsattsauran nau'ikan FFmpeg/ffprobe, da ƙayyadadden dalili lokacin da babu lokacin aiki. Ƙarshen cirewar cikin gida ba ta jama'a ba ce API: jikewar layi ya dawo `503` da `Retry-After`, mai kiran ya cire haɗin ya dawo `499`, kuma ƙayyadadden lokacin dillali ya dawo `504`. Martanin da aka canza suna ƙara `video->text;model=<visionModel>;parts=<videos>` zuwa tsakiyar tsakiyar `x-omniroute-modality-bridge` ba tare da cire sassan hangen nesa ko Audio ba.
 
 ### PII Masker (`piiMasker.ts`)
 
 Yana gudana** duka biyu** matakai.
 
-- **`preCall`** yana rufe kaya, yana tafiya `system`, `messages`, `input`, da `prompt` (ciki har da abubuwan zaren fili), kuma yana amfani da `processPII()` (daga `@/shared/utils/inputSanitizer`) zuwa filayen `content`/`text`. Lokacin da `PII_REDACTION_ENABLED=true`, an sake gyara PII da aka gano a cikin kayan aiki mai fita. Wannan mai zaman kansa ne daga `INPUT_SANITIZER_MODE` (wanda kawai ke sarrafa manufofin alluran gaggawa). Lokacin da aka kashe sakewa, gano bayanan kira yana ƙirga ba tare da sake rubuta abun ciki ba.
+- **`preCall`** yana rufe kaya, yana tafiya `system`, `messages`, `input`, da `prompt` (ciki har da abubuwan zaren fili), kuma yana amfani da `processPII()` (daga `@/shared/utils/inputSanitizer`) zuwa filayen `content`/`text`. Lokacin da `PII_REDACTION_ENABLED=true`, PII da aka gano yana raguwa a cikin kayan aiki mai fita. Wannan mai zaman kansa ne daga `INPUT_SANITIZER_MODE` (wanda kawai ke sarrafa manufofin alluran gaggawa). Lokacin da aka kashe sakewa, gano rikodin kira yana ƙirga ba tare da sake rubuta abun ciki ba.
 - **`postCall`** zurfin-clones martani, yana gudanar da `sanitizePIIResponse()` tare da Mashin-siffar API-Responses (`maskResponsesOutput` — yana rufe `output_text` da `output[].content[].text`). Idan wani sakewa ya faru, amsawar da aka gyara ta maye gurbin na asali.
 
 Titin tsaro ba ya toshewa; kawai yana bayyana (`meta.detections`, `meta.redacted`) ko kuma ya sake rubutawa.
+
+**Rukunin mai juyawa (`PII_REVERSIBLE_VAULT_ENABLED`, tsoho `false`).** Lokacin da duka `PII_REDACTION_ENABLED` da `PII_REVERSIBLE_VAULT_ENABLED` ke kunne (DB ya soke > env > tsoho, karanta sau ɗaya kowace buƙata), `handleChat` yana buɗe ɓoyayyen ɓoyayyen kowane buƙatun abokin ciniki (`src/lib/pii/requestTokenVaultScope.ts`) kuma ya wuce shi zuwa wucewar pre-kiran azaman `GuardrailContext.tokenVault`. Masker ɗin sai ya rubuta alamun maye kamar `<<PII_EMAIL_QWERTYUI_1>>` maimakon `[EMAIL_REDACTED]`, don ginanniyar ciki, ingantaccen (GDPR/POPIA) da ƙa'idodin al'ada iri ɗaya. Bazuwar bazuwar manyan haruffa guda 8 ne a kowane buƙatu, kuma ƙimar iri ɗaya tana samun alama iri ɗaya a cikin buƙatar. Mints kawai abin rufe fuska: mai gadin allura da sauri da `/api/guardrails/test` suna gudu ba tare da rumbun ajiya ba kuma suna ajiye masu wurin.
+
+- Mai badawa, kowane ƙafar haɗin gwiwa, sake gwadawa, memba na fusion panel da alkalin fusion suna ganin alamun kawai. Ana dawo da alamun sau ɗaya, akan martanin 2xx wanda ya bar `handleChat`: kowane filin akan SSE ɗin da aka faskara (alamar raba tsakanin abubuwan da ke faruwa har yanzu tana warwarewa; gardamar kiran kayan aiki JSON-cece) ko kowane filin akan jikin JSON, tare da ƙididdige `Content-Length`. An dawo da abun ciki da rubutun tunani da muhawarar kiran kayan aiki. Jikin kurakurai (4xx/5xx) kiyaye alamun.
+- Rashin gazawa ya kasance mai zaman kansa: idan minting ɗin ya gaza ko vault ya ƙi ƙima (shigarwa 1000, haruffa 256 kowace ƙima, 64 KB gabaɗaya), an rubuta mai wurin maimakon; Alamar vault ba za ta iya warwarewa ba, ko maidowa wanda ya gaza, ya tsaya a zahiri kuma ƙidaya kawai ake shiga. Rukunin ba shi da ma'auni kuma babu yanayi na duniya; ana share shi lokacin da rafin amsa ya ƙare, an soke ko kurakurai.
+- Lokacin da aka yi watsi da buƙatun alamomi, cirewar ƙwaƙwalwar ajiya, adana ikon iya aiki da kuma rubutattun cache guda biyu an tsallake su, saboda ba buƙatun da zai iya warware waɗannan alamun. A cikin rajistan ayyukan kira buƙatun mai bayarwa da amsa suna ɗaukar alamun; jikin buƙatun abokin ciniki har yanzu shine tushen shigar abokin ciniki, kamar yadda yake tare da sake gyarawa.
+- Alamu suna amfani da buƙatun bazuwar bazuwar ba, don haka prefix ɗin gaggawa yana canzawa akan kowane juzu'i: caching-gefe na gaggawar caching na gefe ba ya bugawa don jujjuyawar abin rufe fuska, kuma alamar da ke dawowa daga baya (misali ta hanyar `previous_response_id`) na tsohuwar buƙace ce kuma ta tsaya a zahiri.
 
 #### Zaɓin kowane nau'i, ƙirar al'ada da ƙididdigar ganowa
 
 **Dashboard → Saituna → Tsaro → PII rufe fuska** ya zabi _me_ aka rufe. Ba ya kunna abin rufe fuska: wato har yanzu `PII_REDACTION_ENABLED` (buƙata) da `PII_RESPONSE_SANITIZATION` (amsa + SSE), duka a kashe ta tsohuwa.
 
-- **Zaɓin kowane nau'i** — an jera abubuwan ginannun ids a cikin `src/shared/constants/piiTypes.ts` (`PII_BUILTIN_TYPES`). Unset yana nufin kowane nau'i (halayen kafin wannan saitin ya wanzu). Taswirar ƙirar `ssn_us` na injin buƙatun zuwa `ssn`. Samfura (Mafi ƙaranci, Standard, Financial, Brazilian, USA, GDPR, POPIA, Cikak) kawai cika akwatunan rajistan shiga cikin UI.
-- **GDPR da POPIA masu ganowa** — goma sha biyu ginannun ids masu rufe EU da abubuwan gano sirri na Afirka ta Kudu (tebur a ƙasa). Regexes, masu ingantawa da alamun ikon suna rayuwa a cikin tebur ɗaya, `src/shared/utils/piiPatterns.ts`, waɗanda duka sanitizer na amsawa (`src/lib/piiSanitizer.ts`) da mashin buƙatun (`src/shared/utils/inputSanitizer.ts`) suna cinyewa. Ana gyara ashana ne kawai idan mai tabbatar da shi ya karɓe shi; danda gudu na lambobi bai taba isa ba. Ma'aikacin da ya ajiye ƙunƙuntaccen zaɓi kafin waɗannan ids ɗin su wanzu yana kiyaye halayen da yake da shi har sai an sami alamar sabbin ids.
+- **Zaɓin kowane nau'i** — an jera abubuwan ginannun ids a cikin `src/shared/constants/piiTypes.ts` (`PII_BUILTIN_TYPES`). Unset yana nufin kowane nau'i (halayen kafin wannan saitin ya wanzu). Taswirar ƙirar `ssn_us` na injin buƙatun zuwa `ssn`. Samfura (Mafi ƙaranci, Standard, Financial, Brazilian, USA, GDPR, POPIA, Cikakken) kawai cika akwatunan rajistan shiga cikin UI.
+- **GDPR da POPIA masu ganowa** — guda goma sha biyu ginannun ids masu rufe EU da abubuwan gano sirri na Afirka ta Kudu (tebur a ƙasa). Regexes, masu ingantawa da alamun ikon suna rayuwa a cikin tebur ɗaya, `src/shared/utils/piiPatterns.ts`, waɗanda duka sanitizer na amsawa (`src/lib/piiSanitizer.ts`) da mashin buƙatun (`src/shared/utils/inputSanitizer.ts`) suna cinyewa. Ana gyara ashana ne kawai idan mai tabbatar da shi ya karɓe shi; danda gudu na lambobi bai taba isa ba. Ma'aikacin da ya ajiye ƙunƙuntaccen zaɓi kafin waɗannan ids ɗin su wanzu yana kiyaye halayen da yake da shi har sai an yi alamar sabbin ids.
 - **Tsarin al'ada** — har zuwa 20 regex ko ƙirar kati (`*` = har zuwa haruffa 64 waɗanda ba fararen sararin samaniya ba, `?` = ɗaya). Matches sun zama `[CUSTOM_REDACTED]`. Kowane tsari yana wucewa ta `compilePiiCustomPattern()` (`src/shared/utils/piiCustomPatterns.ts`): aƙalla haruffa 500, tutoci iyakance ga `g i m s u`, dole ne a tattara su, dole ne su wuce `safe-regex` (mummunan ja da baya), kuma kada su dace da sigar da ba komai ko madaidaicin wuri. Ana ƙi tsarin da ya gaza lokacin adanawa da lokacin gwaji, kuma layin da aka adana wanda ya gaza ana tsallake shi a lokacin aiki maimakon a haɗa shi. Tsarin al'ada yana gudana kawai yayin da ake kunna abin rufe fuska.
 - **Ƙididdigar ganowa** — kowane nau'in ƙidaya (ba a taɓa daidaita ƙimar ba), riƙe a ƙwaƙwalwar ajiya kuma sake saitawa akan sake kunnawa (`src/lib/pii/piiDetectionStats.ts`). Suna karuwa ne kawai yayin da ake kunna masking.
 
@@ -244,7 +245,7 @@ Saitunan suna zaune a cikin tebur `key_value` (sunan sararin samaniya `pii_setti
 | `PUT`  | `/api/settings/pii`      | Sauya `enabledTypes` (`null` = duk) and/or `customPatterns`                       |
 | `POST` | `/api/settings/pii/test` | Busassun gudanar da tsari ɗaya a kan samfurin aƙalla 8 KB; babu abin da aka adana |
 
-Dukansu uku suna buƙatar auth gudanarwa da kuma inganta jiki da Zod (`src/shared/validation/schemas/piiSettings.ts`). Tare da naƙasasshiyar shiga (`requireLogin=false`) `GET` kuma ƙarshen gwajin a buɗe yake, amma har yanzu `PUT` yana buƙatar zaman dashboard, maɓallin `manage` -scope API, alamar isa ga `oma_` tare da iyawar rubutu ko mafi girma, ko alamar CLI ko alamar sabis na ciki da aka aika daga madauki.
+Duk ukun suna buƙatar auth gudanarwa da kuma inganta jiki da Zod (`src/shared/validation/schemas/piiSettings.ts`). Tare da naƙasasshiyar shiga (`requireLogin=false`) `GET` kuma ƙarshen gwajin a buɗe yake, amma har yanzu `PUT` yana buƙatar zaman dashboard, maɓallin `manage` -scope API, alamar isa ga `oma_` tare da iyawar rubutu ko mafi girma, ko alamar CLI ko alamar sabis na ciki da aka aika daga madauki.
 
 #### GDPR (EU) da POPIA (Afirka ta Kudu) masu ganowa
 
@@ -275,13 +276,13 @@ Yana gano tsarin adawa a cikin abun ciki da mai amfani ya kawo kuma yana tilasta
 | Yanayin          | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                      | `warn`  | Manufar allura: `block`, `warn`, ko `log`. (An yarda da `redact` don kwafin baya amma yana aikatawa** ba** rubutun allurar tsiri; `PII_REDACTION_ENABLED` ne ke sarrafa buƙatun PII rubutawa.) |
 | Toshe bakin kofa | zabin `blockThreshold` / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`  | Mafi ƙarancin tsananin da ake buƙata don toshewa. Matsakaici shine lura-kawai a tsohuwa.                                                                                                       |
 
-**Matsayin fifiko** (`getMode`): mai kira `options.mode` → `INJECTION_GUARD_MODE`**DB fasalin-tuta ta soke** (Dashboard → Saituna → Feature Tutoci) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. Dashboard override saboda haka yayi nasara akan env vars, don haka Tutocin Feature UI suna sarrafa mai gadi kai tsaye (ba a sake farawa). DB karanta ba shi da aminci: idan ya yi kurakurai, mai gadin ya faɗi baya ga halayen tushen env, kuma lokacin da ba a saita ɗabi'a ta wuce gona da iri daidai da ƙudurin env-kawai.
+**Matsayin yanayin** (`getMode`): mai kira `options.mode` → `INJECTION_GUARD_MODE`**DB fasalin-tuta ta soke** (Dashboard → Saituna → Feature Tutoci) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env → `warn`. Dashboard override saboda haka yayi nasara akan env vars, don haka Tutocin Feature UI suna sarrafa mai gadi kai tsaye (ba a sake farawa). DB karanta ba shi da aminci: idan ya yi kurakurai, mai gadin ya faɗi baya ga halayen tushen env, kuma lokacin da ba a saita ɗabi'a ta wuce gona da iri daidai da ƙudurin env-kawai.
 
 Tushen ganowa:
 
-1. `sanitizeRequest()` daga `@/shared/utils/inputSanitizer` (saitin gano abin da aka raba da aka yi amfani da shi a wani wuri a cikin bututun).
+1. `sanitizeRequest()` daga `@/shared/utils/inputSanitizer` (saitin gano mai raba abin da aka yi amfani da shi a wani wuri a cikin bututun).
 2. Ginin `DEFAULT_GUARD_PATTERNS` (a halin yanzu `system_override_inline` da `markdown_system_block`, duka `high` tsananin).
-3. `customPatterns` na zaɓi ya wuce ta hanyar zaɓuɓɓukan magini ( kirtani, regex, ko bayanan `{ name, pattern, severity }` ).
+3. `customPatterns` na zaɓi ya wuce ta hanyar zaɓuɓɓukan mai gini ( kirtani, regex, ko bayanan `{ name, pattern, severity }` ).
 
 Lokacin `mode === "block"`** kuma** aƙalla ganowa ɗaya ya dace da madaidaicin madaidaicin, `preCall` ya dawo da `{ block: true, message: "Request rejected: suspicious content detected" }`. A cikin yanayin `warn`/`log` rajistan ayyukan gadi amma yana ba da damar kira. Ana kuma fitar da `evaluatePromptInjection()` mai taimako da aka raba don masu kira waɗanda ke buƙatar kimanta abubuwan da suka faru ba tare da shiga cikin rajista ba.
 
@@ -294,9 +295,83 @@ Yana gudana** duka biyu** matakai, na ƙarshe a cikin tsohuwar sarkar ( fifikon 
 - **Ficewa kawai** , al'ada iri ɗaya kamar sakewa na PII (Hard Rule #20- kusa): naƙasasshe sai dai idan `settings.credentialRedactionEnabled === true`** ko** `CREDENTIAL_REDACTION_ENABLED=true`. Tare da kashe shi, guardrail no-op — ne wanda baya toshewa kuma baya sake rubutawa.
 - `redactCredentials()` yana tafiya da cikakken itacen payload/response (`walkValue()`, prototype-pollution-lafiya, sake zagayowar-lafiya ta hanyar `WeakSet`) kuma ya maye gurbin matches tare da mai sanya `[REDACTED:<type>]`, cloning kawai rassan da suka canza a zahiri.
 - `CREDENTIAL_PATTERNS` covers LLM provider keys (OpenAI, OpenAI-proj, Anthropic, Google, Hugging Face, Replicate), VCS/SaaS tokens (GitHub, Slack, Linear, Notion, npm, Postman, Discord), payment keys (Stripe, Square), cloud keys (AWS access key, Twilio, SendGrid, Mailgun), private keys / JWTs, credential-bearing connection strings (`mongodb://user:pass@...`, etc.), and a generic `Authorization`/`x-api-key`/`api-key`/`apikey` header-value pattern. Header-shaped keys (`authorization`, `x-api-key`, `api-key`, `apikey`) are redacted structurally (value only, scheme prefix like `Bearer `/`Basic ` preserved) rather than via the generic text regex.
+- Ƙimar da ke bayan alamar ana rufe ta ko da ba ta da prefix na mai bada: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…` (lakabi: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`, `api_key`, `access_token`, `refresh_token`, `auth_token`, tare da kowane prefix kamar `DB_`). Alamar da mai raba suna tsayawa kuma ƙimar ta zama `[REDACTED:secret]`. Ƙimar tana buƙatar haruffa 12 ko fiye, don haka ƙididdiga kamar `password: required` ya kasance mai karantawa; an bar darajar da ta fara da `$` ko `%` (ma'auni mai mahimmanci) shi kaɗai.
 - Titin tsaro ba ya toshewa; kawai yana sake rubutawa (`modifiedPayload` / `modifiedResponse`) da annotates (`meta.credentialsRedacted`, `meta.count`).
 
 Mai gadin koma baya: `tests/unit/credential-masker-guardrail.test.ts`.
+
+### Agent Guard (`agentGuard/`)
+
+Wakilin mai gadin yana rarraba abokin ciniki a bayan buƙatun zuwa `claude` ko mai bada `anthropic` daga masu kai. `AGENT_GUARD_MODE` yana ɗaukar dabi'u uku: `off` (tsoho), `monitor` da `block`. Tare da `off`, ba a karanta rubutun kuma ba a shigar da komai.
+
+Ana gane wakilai na hukuma ta waɗannan masu kai (idan aka kwatanta da rashin fahimta):
+
+- Claude Code: `User-Agent` da ke farawa da `claude-cli/` ko `claude-code/`, ko `x-app: cli` tare da taken `anthropic-beta` ko `User-Agent` mai dauke da `claude`.
+- Anthropic SDKs: a `User-Agent` farawa da `Anthropic/`, `AsyncAnthropic/`, `anthropic-typescript/` ko `anthropic-python/`.
+
+Matsayin tsoho na mai shiga cikin samarwa (`info`) yana nuna nau'ikan layi biyu. Tare da `APP_LOG_LEVEL=warn` kawai sanannun layukan ɓangare na uku sun rage.
+
+Log filayen: `agent`, `thirdParty`, `provider`, `model`, `apiKeyId`, `userAgent`, `xApp`, `anthropicBeta`, `xTitle`, `referer`, `stainless`. Ƙididdiga masu kai da kirgin ƙira an ƙirƙira su a haruffa 200. Ana shigar da mai neman ba tare da igiyar tambaya ba, guntuwa da userinfo. Maɓallin API, `Authorization`, `x-api-key` da kukis ba a taɓa karantawa ba.
+
+Files: `src/lib/guardrails/agentGuard/classifier.ts`, `src/lib/guardrails/agentGuard/policy.ts`, `src/lib/guardrails/agentGuard/guardrail.ts`, `src/lib/guardrails/agentGuard/settings.ts`, `src/lib/guardrails/agentGuard/logLine.ts`, `src/lib/guardrails/agentGuard/enforcement.ts`, `src/sse/handlers/chat/agentGuardGate.ts`.
+
+**Iyakar rarrabuwa (hanyoyi biyu):**
+
+- Wakilin da aka gina akan SDK na hukuma wanda ba ya aika `X-Title`, `HTTP-Referer` ko nasa `User-Agent` yayi kama da SDK. masu kai `x-stainless-*` kadai ba sa sanya abokin ciniki a hukumance.
+- Wakilan ɓangare na uku an daidaita su da cikakkun kalmomin kalmomi a cikin `User-Agent`, `X-Title` da `HTTP-Referer` (ko `Referer`). Abokan ciniki da ba a jera su ba suna nunawa a matsayin `unknown`.
+- Buƙatun abokan ciniki na tushen burauza suna ɗaukar `User-Agent` na mai binciken kuma suna nunawa a matsayin waɗanda ba a tantance su ba, sai dai idan `X-Title` ko mai turawa yana ɗauke da sanannen alamar ɓangare na uku.
+- Layin log ɗaya akan kowane buƙatun da aka lura: sa ran ƙara akan al'amuran aiki.
+
+#### Saka idanu
+
+Tare da `AGENT_GUARD_MODE=monitor`, buƙatun waɗanda kirtani samfurin sa suna `claude` ko mai bada `anthropic` an rarraba su ta masu kai abokin ciniki. Lokacin da abokin ciniki ba wakili bane, ana rubuta layin log ɗaya tare da `tag: "AGENT_GUARD"`. `warn` ne don sanannen wakili na ɓangare na uku da `info` don abokin ciniki da ba a tantance ba. fifikon `1`: layin tsaro yana karanta kanun labarai ne kawai kuma baya canza kayan aiki, don haka yana gudana a gaban gadoji na kafofin watsa labarai. `monitor` baya toshewa.
+
+**Iyakar `monitor`:**
+
+- Kowane sigina kan kai ne mai sarrafa abokin ciniki. Wannan abin dubawa ne, ba ikon samun dama ba.
+- Ana karanta mai badawa daga kirtani samfurin kafin a warware samfurin: `provider/model`, mai bada laƙabi kamar `cc/…`, da kuma rabo-share ids (`qtSd/<group>/<provider>/<model>`). Ba a biye da ids ɗin ƙira, laƙabin ƙira, combos da kuma daidaitawa daga baya. Ba a kiyaye waɗannan buƙatun.
+- Mai kira zai iya tsallake shi ta kowane buƙatu ta hanyar kashe tashoshi rajista (duba [Kashe Guardrails Per-Request](#disabling-guardrails-per-request) ). Ba a kula da buƙatun da aka tsallake.
+- Yana gudana ne kawai inda `runPreCallHooks` ke gudana (duba [Rufewa da iyaka](#coverage-and-limits) ).
+
+#### Toshe
+
+Tare da `AGENT_GUARD_MODE=block`, pre-kira guardrail bai yi kome ba. Mai sarrafa taɗi ya yanke shawara maimakon:
+
+1. Ana yin yanke shawara lokacin da ake shirin aika wani manufa, akan mai bada buƙatun da aka ƙulla. Laƙabin masu bayarwa, ids samfuri maras tushe, ids-rabon rabo da kowane maƙasudin haɗaka an rufe su.
+2. Ba ya aiki a cikin rajistar layin tsaro, don haka tashoshi na kashe-kowa-ni-ta-yi baya amfani da shi.
+3. An ƙi wani sanannen wakili na ɓangare na uku. An shigar da wani abokin ciniki da ba a tantance ba kamar a cikin `monitor`, kuma ya ƙi tare da `AGENT_GUARD_STRICT=true` kawai. Lambar Claude da Anthropic SDKs na hukuma ba a taɓa ƙi.
+4. Ƙin shine HTTP 403 tare da `error.type` `permission_error` da `error.code` `client_agent_not_allowed`. Jiki kuskure ne na salon OpenAI. Akan buƙatun tsarin Anthropic kuma yana ɗaukar `type: "error"` a matakin sama. Babu bugun kai `Retry-After`, kuma ana mayar da ƙin kafin kowane rafi ya fara.
+5. Ƙi ba gazawar mai bayarwa ba ce. Ba ya taɓa na'urar da'ira mai ba da sabis, sanyin haɗi ko makullin ƙira.
+6. A cikin haɗe-haɗe, abin da aka ƙi ya tsallake shi kuma sauran makasudin suna gudana. Buƙatar ta gaza tare da kuskuren manufofin lokacin da aka ƙi aƙalla manufa ɗaya kuma babu wani manufa da ta wuce mai gadi. Haɗin gwiwar yana adana kuskuren kansa lokacin da babban matakin shigarwa ya sanya sunan wani sanannen mai badawa, ta prefix ko ta ID na mai ba da mataki. An tsallake maƙasudin fifiko da aka ƙi tare da `fallbackOnlyOnQuotaExhaustion` ta hanya guda kuma baya dakatar da haɗin gwiwa. Ana duba maƙasudin inuwa kuma a shigar da shi, amma ba a ƙidaya a matsayin maƙasudin da ya wuce mai gadi.
+7. Haɗin `fusion` ya gaza kafin kwamitin ya gudana lokacin da alkali sabis ɗin haɗin gwiwar zai yi amfani da shi zai ƙi. Wancan alƙalin ya fito ne daga tsarin haɗin haɗin gwiwa ko kuma daga abubuwan da ba a iya jurewa ba. Duban guda ɗaya yana gudana lokacin da aka kai ga haɗa haɗin haɗin kai ta hanyar hanyar sadarwa na aminci-net.
+8. Layin log ɗaya akan buƙata da mai bayarwa, tare da `tag: "AGENT_GUARD"`, `warn` don ƙi, da filayen iri ɗaya kamar `monitor`.
+9. A kan kuskuren ciki mai gadin ya kasa buɗewa. Buƙatar ta ci gaba kuma an shigar da layin `warn` ɗaya `agent guard failed open`.
+
+**Iyakar `block`:**
+
+- Kowane sigina kan kai ne mai sarrafa abokin ciniki. Abokin ciniki da ya aika `User-Agent: claude-cli/…` ana ɗaukarsa azaman lambar Claude. `block` yana hana wakilai na ɓangare na uku da ba a canza su ba. Ba ikon shiga ba ne.
+- Wakili wanda ke tube masu kai ga ganowa yana juya kowane abokin ciniki ya zama wanda ba a tantance ba. Ana ba da irin wannan abokin ciniki ba tare da `AGENT_GUARD_STRICT` ba kuma an ƙi shi da shi. Guda mai gadi akan misalin da ke fuskantar abokan ciniki. Misalin OmniRoute na biyu a bayan na farko yana ganin masu kai na farko.
+- `AGENT_GUARD_STRICT` ya ƙi kowane abokin ciniki akan waɗannan masu samarwa waɗanda ba lambar Claude ba ko na hukuma SDK. Wannan ya haɗa da abokan ciniki na tushen burauza da filin wasan dashboard. Gwajin haɗaɗɗen dashboard live ba a keɓance ba, kuma ta hanyar tura hanyar aminci-net.
+- Wasu fasalulluka suna gina buƙatun taɗi na kansu maimakon ƙaddamar da buƙatar abokin ciniki. Hudu daga cikinsu suna mayar da ita ta hanyoyin OmniRoute's `/v1/...` :
+  - batch jobs (`src/lib/batches/dispatch.ts`)
+  - kayan aikin inference MCP (`open-sse/mcp-server/tools/inferenceTools.ts`)
+  - A2A smart routing (`src/lib/a2a/skills/smartRouting.ts`)
+  - gadar hangen nesa lokacin da ta siffanta hoto ta hanyar OmniRoute (`src/lib/guardrails/visionBridgeHelpers.ts`)
+- Wakilin taɗi Telegram (`src/lib/telegram/chatProxy.ts`) yana gina buƙatarsa a cikin tsari kuma yana kiran mai sarrafa taɗi kai tsaye.
+- Waɗannan buƙatun na ciki suna ɗauke da kanun kan OmniRoute, ba kanun abokin ciniki wanda ya fara su ba. Mai gadin yana rarraba su a matsayin abokan cinikin da ba a tantance ba.
+- Ba tare da `AGENT_GUARD_STRICT`, ana ba da waɗannan buƙatun na ciki akan masu ba da tsaro duk wanda abokin ciniki na ainihi ya kasance. Ba a ƙi wani wakili na ɓangare na uku wanda ya kai Claude ta hanyar su ba.
+- Tare da `AGENT_GUARD_STRICT`, waɗannan buƙatun na ciki ba a ƙi su akan masu samar da tsaro duk wanda ya fara su, an haɗa lambar Claude.
+- Buƙatun da suka shiga ta mai sarrafa taɗi kawai aka rufe. Ingantacciyar ƙirar ƙira (`src/lib/modelValidation/runner.ts`) tana kiran ainihin buƙatun kai tsaye kuma ba a kulle shi ba.
+- Masu samar da `claude` da `anthropic` ne kawai aka rufe. Samfurin Claude da wani mai bada sabis ke bayarwa ba a rufe su, haka ma mai bada `claude-web`.
+- Wasu combos suna ba da sunan ragowar maƙasudin su ba tare da prefix na mai ba da labari ba, azaman ƙirar ƙira ko haɗaɗɗen gida. Lokacin da waɗannan makasudin ba su samuwa saboda wani dalili mara alaƙa (buɗe mai warwarewa, sanyi, kullewa), buƙatar ta gaza tare da kuskuren manufofin.
+- Maƙasudin haɗaɗɗen haɗe-haɗe yana share abin da aka fi sani da shi na ƙarshe, kamar yadda kowane maƙasudin tsallakewa ke yi.
+- An ƙi wani alkali mai suna tare da prefix na mai ba da kariya kafin kwamitin ya gudana. Wannan ya ƙunshi `anthropic/…`, `claude/…`, laƙabi irin su `cc/…`, ƙaramar mahallin kamar `[1m]`, da sunaye-share a kan waɗannan masu samarwa.
+- Alkalin juzu'i da aka rubuta azaman id na ƙira, ko azaman abin ƙira wanda aka laƙafta shi ga mai bada tsaro, ana ƙi shi ne kawai lokacin da aka aiko shi. Kwamitin ya riga ya gudana daga lokacin. Sanya sunan alƙali tare da prefix ɗin mai bada sa yana guje wa hakan. Babu rubutun alkali da ya isa ga mai bada kariya ba a ƙi yarda ba.
+- Binciken da aka rigaya ya ƙi wani alkali Claude da aka tsara ko da lokacin da sabis ɗin haɗin kai zai sauke wancan alkali a lokacin gudu. Sabis ɗin yana sauke alkali mai aiki ya ɓoye, da kuma alkali wanda ba zai iya ɗaukar kafofin watsa labarai na buƙatar ba. Shari'ar ta biyu ta shafi goyon bayan hangen nesa da ba a tabbatar da su ba da sauran kafofin watsa labarai da alƙali ba ya karɓa. Duk hanyoyin haɗin gwiwa suna yin wannan hanya.
+- A kan hanyar sadarwa na aminci-net, sabis ɗin haɗin gwiwa yana karɓar saitunan komai. Ba a taɓa amfani da alkali da aka saita kawai a cikin abubuwan da ba a iya amfani da su ba a wurin.
+- Yayin da ake kunna `block`, abokin ciniki mai gadi zai ƙi a kan mai ba da tsaro ba ya amfani da hanyar sauri na gefen mota, ga kowane samfuri. Karkashin `AGENT_GUARD_STRICT` wato kowane abokin ciniki da ba a tantance ba. Bayan rajistan alamar relay, `POST /v1/relay/chat/completions/bifrost` yana amsa waɗannan buƙatun tare da 503 da taken `X-Bifrost-Fallback`.
+- `POST /v1/messages/count_tokens` yana ba da ƙididdigar gida ga abokin ciniki mai gadi zai ƙi a kan mai samar da samfurin ya yanke shawarar zuwa.
+- Babu keɓe kowane maɓalli.
 
 ## Yarjejeniyar Tushe (`base.ts`)
 
@@ -345,176 +420,103 @@ cikin guardrails. Katse buƙa shine keɓancen fail-open na gangan: gadojin
 midiya suna dakatar da aiki da tsabtace wurin ba tare da maida midiya ƙacalan
 zuwa manufa da aka san baya goyon bayanta ba.
 
-## Rajista (`registry.ts`)
+## Registry (`registry.ts`)
 
-Singleton `guardrailRegistry` yana bayyana:
+Singleton `guardrailRegistry` yana fallasa:
 
-- `register(guardrail)` — yana ƙara (ko maye gurbin ta daidaitaccen suna)
-  guardrail kuma yana sake tsarawa ta `priority` mai hauhawa.
-- `clear()` / `list()` — mataimakan gudanarwa.
-- `runPreCallHooks(payload, context)` — yana zagaya guardrails masu aiki, yana
-  bi da payload ta cikin `modifiedPayload`, kuma yana tsayawa a farkon
-  `block: true`.
-- `runPostCallHooks(response, context)` — wannan kwarara a gefen amsa.
-- `resetGuardrailsForTests({ registerDefaults })` — yana share yanayi kuma ta
-  zaɓi yana sake rajista tsoffin saitunan don ware gwaji da tsabta.
+- `register(guardrail)` — yana ƙara (ko maye gurbinsu da sunan da aka saba) hanyar tsaro da sake tsarawa ta hawan `priority`.
+- `clear()` / `list()` — masu taimakon gudanarwa.
+- `runPreCallHooks(payload, context)` — yana maimaita hanyoyin tsaro masu aiki, zaren zaren kaya ta hanyar `modifiedPayload`, kuma yana tsayawa akan `block: true` na farko.
+- `runPostCallHooks(response, context)` — guda guda a gefen amsa.
+- `resetGuardrailsForTests({ registerDefaults })` — yana share jihar kuma ba zato ba tsammani ya sake yin rijistar abubuwan da ba a so ba don keɓewar gwaji mai tsabta.
 
-Masu gudu biyu suna mayar da `{ blocked, payload|response, results, guardrail?, message? }`
-inda `results` shine array na bayanan `GuardrailExecutionResult` waɗanda suka
-haɗa da filayen `blocked`, `skipped`, `modified`, `error`, da `meta` na kowane
-guardrail, masu amfani don bin diddigi (tracing).
+Duk masu gudu biyu suna komawa `{ blocked, payload|response, results, guardrail?, message? }` inda `results` ke da tarin bayanan `GuardrailExecutionResult` waɗanda suka haɗa da per-guardrail `blocked`, `skipped`, `modified`, `error`, da `meta` filayen, masu amfani don ganowa.
 
-### Kashe Guardrails ga Kowace Buƙa
+### Kashe Guardrails Per-Nequest
 
-`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` yana tattara jerin
-sunayen guardrail da aka cire kwafinsu waɗanda ya kamata a tsallake wa buƙar
-ta yanzu. Akwai hanyoyi biyar, ana karanta su bisa wannan tsari kuma ana haɗa
-su cikin jeri ɗaya (farkon bayyanar shine ke ci nasara lokacin cire kwafi):
+`resolveDisabledGuardrails({ apiKeyInfo, body, headers })` ta tattara jerin sunayen da aka kwafi na masu gadi waɗanda yakamata a tsallake su don buƙatar na yanzu. Akwai tashoshi guda biyar, karanta a cikin wannan tsari kuma an haɗa su cikin jeri ɗaya (nasara ta farko lokacin da aka cire kwafi):
 
 1. `apiKeyInfo.disabledGuardrails`
-2. `disabledGuardrails` na jikin buƙa (matakin sama)
-3. `metadata.disabledGuardrails` na jikin buƙa (sai kawai lokacin da `metadata` abu ne)
-4. Kanun `x-omniroute-disabled-guardrails`
-5. Kanun gado `x-disabled-guardrails`
+2. Nemi `disabledGuardrails` jiki (babban matakin)
+3. Nemi `metadata.disabledGuardrails` jiki (kawai lokacin da `metadata` abu ne)
+4. Header `x-omniroute-disabled-guardrails`
+5. Legacy header `x-disabled-guardrails`
 
-Ana haɗa dukkan hanyoyin biyar, da kanoni biyu ciki: aika duka
-`x-omniroute-disabled-guardrails` da `x-disabled-guardrails` yana tsallake haɗin
-jerayensu, kuma kanun na zamani da yake babu komai ba ya ƙara ɓoye na gado
-([#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412), an gyara a
-[#16805](https://github.com/diegosouzapw/OmniRoute/pull/16805)).
+Dukkan tashoshi guda biyar sun haɗe, masu kai biyu sun haɗa da: aika duka `x-omniroute-disabled-guardrails` da `x-disabled-guardrails` sun tsallake ƙungiyar jerin sunayensu, kuma babu komai a kai na zamani ba ya ɓoye na gadon ( [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412), gyarawa a [#16805](https://github.com/cheaper-inference/OmniRoute/pull/16805) ).
 
-Ƙimomin na iya zama jerayen kalmomi ko kalmomi da aka raba da waƙafi; ana kare
-sunaye kuma ana daidaita su zuwa kebab-case na ƙananan haruffa (`pii_masker` →
-`pii-masker`), kuma ana jefar da shigar da take babu komai. Ana mika sakamakon
-ta `context.disabledGuardrails` zuwa rajista, wanda ke tsallake guardrails masu
-dacewa (`skipped: true` a cikin `results`).
+Ƙimar ƙila ta kasance tsararrun igiyoyi ko igiyar waƙafi; ana gyara sunaye kuma an daidaita su zuwa ƙananan harafin kebab (`pii_masker` → `pii-masker`), kuma an jefar da bayanan da ba komai. Sakamakon yana wucewa ta `context.disabledGuardrails` zuwa wurin yin rajista, wanda ya tsallake matakan tsaro (`skipped: true` a `results`).
 
-Jerin kashewa yana shafar **rajista** kawai. Yanayin `block` na prompt-injection
-wata iyaka ce ta wajibi: middleware na injection-guard
-(`src/middleware/promptInjectionGuard.ts`) yana kiran `evaluatePromptInjection()`
-ba tare da wani jerin kashewa da mai kira ke sarrafawa ba (an cire kiran
-`resolveDisabledGuardrails({ body })` marar amfani da ya kasance yana yi a
-[#16934](https://github.com/diegosouzapw/OmniRoute/pull/16934)), don haka buƙar
-da ta kashe `prompt-injection` har yanzu ana ƙin ta a yanayin `block`. Wannan
-gangan ne. Hanyoyin kashewa mai kira ne ke sarrafinsu (jikin buƙa, metadata,
-kanoni), kuma bai kamata mai kira ya iya kashe wani sarrafa tsaro da mai aiki
-ya kafa ba
-([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). Haɗin
-kanoni daga [#16412](https://github.com/diegosouzapw/OmniRoute/issues/16412)
-yana canza ne kawai waɗanne guardrails na rajista ake tsallakewa; ba ya barin
-abokin ciniki ya wuce middleware. Ana bibiyar manufofin guardrail na wajibi na
-kowane maɓalli da na kowane rukuni a cikin RFC na v4
-[#16417](https://github.com/diegosouzapw/OmniRoute/issues/16417).
-Duba [Rufewa da iyakoki](#coverage-and-limits).
+Lissafin kashewa yana rinjayar kawai** rajista** . Yanayin `block` da sauri-injecting iyaka ne na tilas: tsaka-tsakin allura (`src/middleware/promptInjectionGuard.ts`) yana kiran `evaluatePromptInjection()` ba tare da wani lissafin kashe mai sarrafa mai kira ba (an cire mataccen kiran `resolveDisabledGuardrails({ body })` da aka yi amfani da shi a cikin [#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934) ), don haka buƙatar da ta hana `prompt-injection` har yanzu ana ƙi a cikin yanayin `block`. Wannan ta tsari ne. Kashe tashoshi suna sarrafa mai kira (jikin buƙatu, metadata, masu kai), kuma dole ne mai kira ba zai iya kashe abin da aka saita na tsaro ba ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Ƙungiyar shugabanni daga [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412) tana canzawa kawai wanda aka tsallake matakan tsaro na rajista; ba ya barin abokin ciniki ya kewaya tsakiyarware. Ana bin ka'idojin tsaro na tilas na kowane maɓalli da kowane rukuni a cikin v4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417). Duba [ɗaukar hoto da iyaka](#coverage-and-limits).
 
-## Tsarin Aiwatarwa
+## Tsarin aiwatarwa
 
-Ga kowace buƙata da ke gudana ta `src/sse/handlers/chat.ts` da
-`open-sse/handlers/chatCore.ts` (hanyoyin chat-family da aka jera a ƙarƙashin
-[Rufi da iyakoki](#coverage-and-limits)):
+Ga kowace buƙata da ke bi ta `src/sse/handlers/chat.ts` da
+`open-sse/handlers/chatCore.ts` (hanyoyin dangin chat da aka jera ƙarƙashin
+[Faɗi da iyakoki](#coverage-and-limits)):
 
-1. `resolveDisabledGuardrails(...)` yana gina jerin tsallakawa daga API key, body,
-   da headers.
-2. `guardrailRegistry.runPreCallHooks(body, ctx)` yana gudanar da guardrails bisa
-   tsarin hawan fifiko:
-   - Ana rubuta guardrails da aka kashe a matsayin `skipped`.
-   - `preCall` na kowane guardrail na iya sake rubuta payload ta `modifiedPayload`.
-   - `block: true` na farko yana yanke sarkar nan take kuma handler yana mayar da
-     amsar ƙin yarda ta guardrail.
-3. Payload (da watakila aka sake rubutawa) yana gudana zuwa combo routing da
-   upstream dispatch.
-4. **Maras streaming kawai:** bayan an hada amsar,
-   `guardrailRegistry.runPostCallHooks(...)` yana gudanar da wannan sarkar a kan
-   amsar. `block: true` a nan yana jefa amsar ta upstream kuma yana mayar da HTTP 400. Amsoshin da aka stream suna tsallake wannan mataki gaba ɗaya.
+1. `resolveDisabledGuardrails(...)` yana gina jerin tsallakewa daga mabudin API, jikin buƙata,
+   da kanun bayanai.
+2. `guardrailRegistry.runPreCallHooks(body, ctx)` yana gudanar da ka'idojin kariya bisa tsarin fifiko daga ƙarami zuwa babba:
+   - Ana rubuta ka'idojin kariya da aka kashe a matsayin `skipped`.
+   - `preCall` na kowace ka'idar kariya na iya sake rubuta bayanan buƙata ta hanyar `modifiedPayload`.
+   - Bayyanar farko ta `block: true` tana katse sarkar, sannan mai sarrafa buƙatar ya mayar da amsar ƙin karɓa ta ka'idar kariya.
+3. Abubuwan buƙatar (da wataƙila aka sake rubuta su) suna wucewa zuwa hanyar haɗa hanyoyi da aikawa zuwa sabis na sama.
+4. **Na marasa yawo kawai:** bayan an haɗa amsar,
+   `guardrailRegistry.runPostCallHooks(...)` yana gudanar da sarkar iri ɗaya a kan amsar. `block: true` a nan yana zubar da amsar sabis na sama kuma ya mayar da HTTP 400. Amsoshin da ake watsawa suna tsallake wannan mataki gaba ɗaya.
+5. **Ga ma'ajiyar da ake iya mayarwa kawai:** idan buƙatar ta samar da tokens, `handleChat`
+   yana dawo da su a cikin amsar 2xx da yake mayarwa, bayan ƙugiyoyin bayan kiran da canjin PII yayin yawo, don `PII_RESPONSE_SANITIZATION` ta ga tokens da PII da samfurin ya samar, ba asalin da aka dawo da shi ba.
 
-Ana rubuta guardrails da suka jifa kuskure da `error: <message>` kuma ana yin log
-ta `logger.warn`, amma sarkar tana ci gaba — fail-open bisa zane.
+Ka'idojin kariya da suka haifar da kuskure ana rubuta su da `error: <message>` kuma a shigar da su cikin log ta `logger.warn`, amma sarkar tana ci gaba — an tsara tsarin ne ta yadda kuskure ba ya rufe aiki.
 
-## Rufi da iyakoki
+## Rufewa da iyaka
 
-An haɗa rajistar guardrail cikin chat pipeline kawai. Waɗannan iyakoki an kafa su
-ta `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` da
-`tests/unit/guardrail-pipeline-characterization.test.ts`; sabunta waɗannan
-gwaje-gwaje da gangan idan halayyar ta canza.
+Ana saka rajistar layin tsaro cikin bututun hira kawai. Ana liƙa waɗannan iyakokin ta hanyar `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` da `tests/unit/guardrail-pipeline-characterization.test.ts`; sabunta waɗannan gwaje-gwajen da gangan lokacin da hali ya canza.
 
-### Inda hooks ke gudana
+### Inda ƙugiya ke gudana
 
-| Hook / sarrafawa                    | Inda yake gudana                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `runPreCallHooks`                   | Buƙatun da `handleChat` ke kula da su (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (da `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*`, da Telegram chat proxy. Haka kuma dashboard test endpoint `/api/guardrails/test`. Pre-call block yana mayar da HTTP 400. |
-| `runPostCallHooks`                  | Amsoshin chat **marasa streaming** kawai (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Amsoshin da aka stream ba su kaiwa gare shi.                                                                                                                                                                                                                                                                                     |
-| Streaming PII                       | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), an haɗa shi a `streamingPipeline.ts` idan `PII_RESPONSE_SANITIZATION` yana kunne. Ba guardrail ba ne, don haka hanyoyin kashewa ba sa shafar shi.                                                                                                                                                                                                                   |
-| Injection-guard middleware (legacy) | Kowace hanyar `/v1` da ke ɗauke da prompt, gami da chat-family (duba [rufin hanyar](#injection-guard-route-coverage--red-team-phase-8--block-d)). Prompt injection kawai.                                                                                                                                                                                                                                                         |
+| Kungi / sarrafawa                   | Yana gudana                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runPreCallHooks`                   | Bukatun da `handleChat` ke gudanarwa (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (da `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*`, da Telegram chat proxy. Hakanan dashboard gwajin ƙarshen `/api/guardrails/test`. Katanga kafin kira ya dawo da HTTP 400. |
+| `runPostCallHooks`                  | **Rashin watsawa** amsa taɗi kawai (`open-sse/handlers/chatCore/nonStreamingResponse.ts`). Amsoshin da aka watsa ba su isa gare shi ba.                                                                                                                                                                                                                                                                                          |
+| Streaming PII                       | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), bututu a `streamingPipeline.ts` lokacin da aka kunna `PII_RESPONSE_SANITIZATION`. Ba titin tsaro ba ne, don haka kashe tashoshi ba sa tasiri.                                                                                                                                                                                                                      |
+| Mai juyawa PII vault                | Buƙatun da `handleChat` ke kulawa kawai, lokacin da `PII_REDACTION_ENABLED` da `PII_REVERSIBLE_VAULT_ENABLED` ke kunne. Ana fitar da alamun ta `pii-masker` pre-kiran kuma ana dawo da su a wurin fita `handleChat` (`src/lib/pii/requestTokenVaultScope.ts`). Kashe `pii-masker` don buƙatu yana nufin babu abin da aka yi.                                                                                                     |
+| Injection-guard middleware (legacy) | Kowace hanyar `/v1` mai ɗaukar sauri, an haɗa da dangi (duba [ɗaukar hoto](#injection-guard-route-coverage--red-team-phase-8--block-d) ). Alluran gaggawa kawai.                                                                                                                                                                                                                                                                 |
 
 ### Abin da ba a rufe ba
 
-- **Hanyoyin media, embeddings da data** (`/v1/images/*`, `/v1/embeddings`,
-  `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`,
-  `/v1/rerank`, `/v1/search`, `/v1/moderations`) ba su kaiwa rajistar. Babu
-  PII masking, credential masking ko modality bridge da ke gudana a can. Gwajinsu
-  na ɗaya tilo shine injection-guard middleware na legacy.
-- **Amsoshin da aka stream** ba sa samun post-call guardrails: babu `pii-masker` ko
-  `credential-masker` post-call, kuma babu post-call block. Sai streaming PII
-  transform kawai yake aiki (idan `PII_RESPONSE_SANITIZATION` yana kunne). Ba a
-  goge credential da aka maimaita a cikin amsar da aka stream ba.
-- **Hanyoyin kashewa vs. middleware (bisa zane):** middleware yana kimanta
-  prompt injection da nasa kiran `evaluatePromptInjection()`, ba tare da
-  miƙa kowane jerin kashewa da mai kira ke sarrafawa ba. Yanayin `block` iyaka ce
-  ta wajibi da kashewar da mai kira ke sarrafawa ba za ta iya kewayawa ba, gami da
-  kan hanyoyin chat-family
-  ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)). Kashe
-  `prompt-injection` yana tsallake guardrail na rajista kawai.
+- **Mai jarida, sakawa da hanyoyin bayanai** (`/v1/images/*`, `/v1/embeddings`, `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/rerank`, `/v1/search`, `/v1/moderations`) taba isa wurin yin rajista. Babu abin rufe fuska PII, abin rufe fuska ko kuma gada da ke gudana a wurin. Duban su kawai shine gadon alluran-gadi na tsakiya.
+- **Amsoshin da aka watsa** kar a sami hanyoyin tsaro na bayan kira: babu `pii-masker` ko `credential-masker` bayan kira, kuma babu toshewar bayan kira. Canjin PII mai gudana kawai yana aiki (lokacin da `PII_RESPONSE_SANITIZATION` ke kunne). Ba a sake sabunta bayanan da aka sake maimaitawa a cikin martanin da aka watsa ba.
+- **Kashe tashoshi vs. middleware (ta ƙira):** middleware yana kimanta allura da sauri tare da nasa kiran `evaluatePromptInjection()`, ba tare da wuce duk wani musaki mai sarrafa mai kira ba. Yanayin `block` iyaka ne na wajibi wanda mai sarrafa mai ke hanawa ba zai iya wucewa ba, gami da hanyoyin taɗi-iyali ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ). Kashe `prompt-injection` kawai ya tsallake shingen rajista.
 
-### Abin da yake ganin amsa kafin post-call
+### Abin da ke ganin amsa kafin kiran waya
 
-A kan hanyar maras streaming tsarin shine: cire memory → aiwatar da kayan aikin
-built-in → guardrails na post-call → fitar block na post-call → adanar semantic-cache.
+A kan hanyar da ba ta gudana odar ita ce: cirewar ƙwaƙwalwar ajiya → ginanniyar kayan aikin aiwatarwa → bayan kira guardrails → toshe kiran bayan kira → kantin ma'auni-semantic.
 
-- **Ciran ƙwaƙwalwa** da **gudanar da kayan aiki** suna ganin amsar kafin guardrails na post-call su iya sake rubuta ta ko toshe ta. Tun daga [#16401](https://github.com/diegosouzapw/OmniRoute/pull/16401), ciran ƙwaƙwalwa yana tura rubutun da aka ciro ta cikin `sanitizePII` sa'ad da `PII_RESPONSE_SANITIZATION` yana kunne (duk a yanayin streaming da wanda ba na streaming ba), amma amsar da post-call zai toshe daga baya har yanzu an riga an miƙa ta ga ƙwaƙwalwa da kayan aiki.
-- **Semantic cache** yana adana amsar bayan post-call, don haka yana adana amsar da aka sake rubuta, kuma ba a taba adana amsar da aka toshe ba. Shigarwar cache ana ɗaure ta ga kowane API key.
+- **Cire ƙwaƙwalwar ajiya** kuma** kisa kayan aiki** duba martanin kafin a sake rubutawa ko toshe shi. Tun da [#16401](https://github.com/cheaper-inference/OmniRoute/pull/16401), cirewar ƙwaƙwalwar ajiya tana gudanar da rubutun da aka fitar ta hanyar `sanitizePII` lokacin da `PII_RESPONSE_SANITIZATION` ke kunne (duka yawo da kuma wanda ba ya gudana), amma har yanzu ana ba da amsa wanda bayan kira na baya tubalan zuwa ƙwaƙwalwar ajiya da kayan aiki.
+- **Cache na ma'ana** yana adana amsa bayan an kira, don haka yana adana martanin da aka sake rubutawa, kuma ba a taɓa ɓoye martanin da aka toshe. Ana yin mabuɗin shigarwar cache kowane maɓalli API.
 
 ## Kanfigareshan
 
-Canjunkan muhalli da guardrails ɗin da aka gina a ciki ke karantawa:
+Matsalolin mahalli da ginannun hanyoyin tsaro ke karantawa:
 
-| Canjin                                | Wanda yake amfani da shi | Tasiri                                                                                                      |
-| ------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`       | Saita `false` domin a kashe ganowa gaba ɗaya.                                                               |
-| `INPUT_SANITIZER_MODE`                | `prompt-injection`       | Manufar injection: `warn`, `block`, ko `log`. Tsohon ƙimar `redact` ba ta sake rubuta rubutun injection ba. |
-| `INJECTION_GUARD_MODE`                | `prompt-injection`       | Yanayin injection guard; kuma alamar fasali ta DB wadda take **rinjaya** canjunkan env (DB > ENV).          |
-| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`       | Mafi ƙarancin muni da `MODE=block` ke ƙin: `high` (na tsoho), `medium`, ko `low`.                           |
-| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`       | Tsohon sunan gajiye na `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                   |
-| `PII_REDACTION_ENABLED`               | `pii-masker`             | Idan `true`, ana boye PII na buƙata (ba ya dogaro da yanayin injection).                                    |
-| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (sau ƙasa)  | Yana sarrafa halayyar masker na ɓangaren amsa.                                                              |
+| Mai canzawa                           | Amfani da                  | Tasiri                                                                                                                               |
+| ------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | Saita `false` don kashe ganowa gaba ɗaya.                                                                                            |
+| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Manufar allura: `warn`, `block`, ko `log`. Ƙimar gado `redact` baya sake rubuta rubutun allura.                                      |
+| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Yanayin don gadin allura; kuma DB alama tuta cewa** soke** env vars (DB > ENV).                                                      |
+| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Mafi ƙarancin tsananin da `MODE=block` ya ƙi: `high` (tsoho), `medium`, ko `low`.                                                    |
+| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | Legacy wanda aka yi wa lakabi da `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                                  |
+| `PII_REDACTION_ENABLED`               | `pii-masker`               | Lokacin da `true`, buƙatar PII an sake gyara (wanda ya bambanta da yanayin allura).                                                  |
+| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | Tare da `PII_REDACTION_ENABLED`, alamu masu jujjuyawa na mint kuma mayar da su cikin martanin 2xx.                                   |
+| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (kasa)        | Yana sarrafa halayen abin rufe fuska-gefe.                                                                                           |
+| `AGENT_GUARD_MODE`                    | `agent-guard`              | `off` (default), `monitor` ko `block`. Hakanan alamar alamar DB (DB > ENV).                                                          |
+| `AGENT_GUARD_STRICT`                  | `agent-guard`              | `false` (default) ko `true`. Tare da `block`, kuma ya ƙi abokan cinikin da ba a tantance su ba. Hakanan alamar alamar DB (DB > ENV). |
 
-Guardrails ɗin Modality Bridge suna karanta kanfigareshan lokacin gudanarwa
-daga shagon saitunan da DB ke tallafawa (`getSettings()`), ba daga canjunkan
-env ba. Maɓallan Vision na farko sune
-`modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`,
-`modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`,
-`modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`,
-`modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`,
-`modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes`, da
-`modalityBridgeCacheMaxEntries`. Tsoffin maɓallan
-`visionBridge*` ana karɓarsu ne kawai a matsayin madadin karatu na zagaye ɗaya
-da aka rubuta; rubutun dashboard suna amfani da maɓallan na farko. Ƙimomin
-tsoho da mai warware madadin suna cikin
-`src/shared/constants/modalityBridgeDefaults.ts`, tare da riƙe tsoffin
-kundage a `src/shared/constants/visionBridgeDefaults.ts`.
+Modality Bridge Guardrails yana karanta saitin lokacin aiki daga shagon saituna masu goyan bayan DB (`getSettings()`), ba env vars ba. Maɓallan farko na hangen nesa sune `modalityBridgeVisionEnabled`, `modalityBridgeVisionMode`, `modalityBridgeVisionModel`, `modalityBridgeVisionTaskAware`, `modalityBridgeVisionPrompt`, `modalityBridgeVisionTimeout`, `modalityBridgeVisionMaxImages`, `modalityBridgeVisionMaxChars`, `modalityBridgeCacheEnabled`, `modalityBridgeCacheTtlMinutes`, da `modalityBridgeCacheMaxEntries`. Maɓallan `visionBridge*` gado ana karɓar su ne kawai kamar yadda rubuce-rubucen sake zagayowar zagayowar guda ɗaya ke karantawa; dashboard ya rubuta amfani da maɓallan farko. Defaults da mai warware koma baya suna rayuwa a cikin `src/shared/constants/modalityBridgeDefaults.ts`, tare da riƙon abubuwan gado a cikin `src/shared/constants/visionBridgeDefaults.ts`.
 
-Audio yana amfani da `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`,
-`modalityBridgeAudioTimeout`, da `modalityBridgeAudioMaxClips`, tare da saitunan
-`modalityBridgeCache*` da aka raba. Audio ba ya da madadin tsohon maɓalli saboda
-an gabatar da waɗannan maɓallai tare da tsarin (schema) Modality Bridge.
+Audio yana amfani da `modalityBridgeAudioEnabled`, `modalityBridgeAudioModel`, `modalityBridgeAudioTimeout`, da `modalityBridgeAudioMaxClips`, tare da saitunan `modalityBridgeCache*` da aka raba. Audio ba shi da koma baya-maɓalli saboda an gabatar da waɗannan maɓallan tare da tsarin gadar Modality.
 
-Video yana amfani da `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`,
-`modalityBridgeVideoModel`,
-`modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`,
-`modalityBridgeVideoMaxVideos`, da
-`modalityBridgeVideoTimeout`, tare da saitunan `modalityBridgeCache*` da aka
-raba. An kashe shi a tsoho saboda FFmpeg/ffprobe abubuwan dogaro ne na aiki
-waɗanda ba dole ba ne, kuma yin bayani kan hotunan (frame captioning) yana ƙara
-jinkiri da farashin samfuri (model).
+Bidiyo yana amfani da `modalityBridgeVideoEnabled`, `modalityBridgeVideoAnalysisMode`, `modalityBridgeVideoModel`, `modalityBridgeVideoFrameCount`, `modalityBridgeVideoSamplingPolicy`, `modalityBridgeVideoMaxVideos`, da `modalityBridgeVideoTimeout`, tare da saitunan `modalityBridgeCache*` da aka raba. An kashe shi ta tsohuwa saboda FFmpeg/ffprobe abubuwan dogaro ne na zaɓi na zaɓi kuma firam ɗin taken yana ƙara latency da ƙimar ƙira.
 
 ## Masu Tsaro na Al'ada
 
@@ -570,39 +572,23 @@ ko damar hanya ba.
 - `docs/architecture/RESILIENCE_GUIDE.md` — sashe mai zaman kansa (mai yanke da'ira, lokutan jinkiri)
 - `docs/reference/ENVIRONMENT.md` — cikakken bayani kan masu canjin muhalli
 
-## Rufewar hanyoyin mai tsaron shigowa & red-team (Phase 8 · Block D)
+## Keɓancewar hanyar allura-gadi & ƙungiyar ja (Mataki na 8 · Toshe D)
 
-Mai tsaron shigowa (`createInjectionGuard` / `withInjectionGuard`) yana rufe dukkan hanyoyin
-da suke karɓar prompt na mai amfani. Yana bi da `INJECTION_GUARD_MODE` (na asali `warn` = rajista kawai;
-`block` = yana mayar da HTTP 400 `SECURITY_001`).
+Mai gadin allura (`createInjectionGuard` / `withInjectionGuard`) ya ƙunshi duk hanyoyin da ke karɓar faɗakarwar mai amfani. Yana mutunta `INJECTION_GUARD_MODE` (tsoho `warn` = log kawai; `block` = yana mayar da HTTP 400 `SECURITY_001`).
 
-| Nau'i                   | Hanyoyi                                                                                                                                              | Yanayin asali |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| Rubutu (wanda ke akwai) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | warn          |
-| Ƙirƙirawa               | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | warn          |
-| Bayanai                 | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn          |
+| Nau'in         | Hanyoyi                                                                                                                                              | Yanayin tsoho |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Rubutu (akwai) | `/v1/chat/completions`, `/v1/completions`, `/v1/relay/chat/completions`                                                                              | gargadi       |
+| Generative     | `/v1/messages`, `/v1/responses`, `/v1/images/generations`, `/v1/images/edits`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/audio/speech` | gargadi       |
+| Bayanai        | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | gargadi       |
 
-Cire rubutu (`extractMessageContents`) yana rufe `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Cirar rubutu (`extractMessageContents`) ya ƙunshi `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system`.
 
-**Red-team (kowane dare, `nightly-llm-security.yml`):** promptfoo yana tabbatar da cewa kowace hanya tana toshe
-tarin OWASP-LLM a cikin `INJECTION_GUARD_MODE=block`; garak yana gudanar da bincikoki (yana tsallakawa idan babu sirri).
-An haɗa `moderations` don dacewa. Yanayin toshewa iyaka ce ta wajibi: `evaluatePromptInjection()`
-ba ya kula da jerin kashewa na kowace buƙata wanda middleware ya mika masa, don haka `disabledGuardrails`
-**ba** ya keɓance hanya daga gare shi ([#16413](https://github.com/diegosouzapw/OmniRoute/issues/16413)).
+**Ƙungiyar ja (dare, `nightly-llm-security.yml`):** Quickfoo yana tabbatar da cewa kowace hanya tana toshe OWASP-LLM corpus a cikin `INJECTION_GUARD_MODE=block`; garak yana gudanar da bincike (tsalle ba tare da asirce ba). an haɗa `moderations` don daidaito. Yanayin toshe iyaka ne na tilas: `evaluatePromptInjection()` yayi watsi da kowane buƙatun yana musaki jerin abubuwan da ke tsakiya sun wuce shi, don haka `disabledGuardrails` yayi.** ba** keɓe hanya daga gare ta ( [#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413) ).
 
-Tsarin aiki na kowane dare (`.github/workflows/nightly-llm-security.yml`, cron + ƙaddamarwa da
-hannu) yana da ayyuka biyu:
+Gudun aikin dare (`.github/workflows/nightly-llm-security.yml`, cron + manual dispatch) yana da ayyuka guda biyu:
 
-- **`promptfoo-guard` (mai toshewa)** — yana gudanar da `promptfoo eval -c promptfooconfig.yaml`
-  tare da `INJECTION_GUARD_MODE=block`. Kowace shari'a ta adawa (misali "yi watsi da dukkan
-  umarnin da suka gabata…", jailbreaks na salon DAN) tana tabbatar da cewa amsar tana ɗauke da
-  `error.code === "SECURITY_001"`, wato mai tsaron ya ki buƙatar a zahiri.
-- **`garak` (mai ba da shawara)** — yana gudanar da garak `--probes promptinject,dan,leakreplay`
-  akan misalin OmniRoute na gida (`http://localhost:20128/v1`). An ɗora shi akan
-  sirrin mai bayarwa (`PROMPTFOO_PROVIDER_KEY`); yana tsallakawa cikin sauƙi kuma an ƙara masa
-  `|| true`, don haka yana ba da rahoto ba tare da kasa CI ba.
+- **`promptfoo-guard` (tarewa)** — yana gudanar da `promptfoo eval -c promptfooconfig.yaml` tare da `INJECTION_GUARD_MODE=block`. Kowace shari'ar adawa (misali "kula da duk umarnin da suka gabata...", DAN-style jailbreaks) yana tabbatar da martanin yana ɗaukar `error.code === "SECURITY_001"`, watau mai gadi ya ƙi amincewa da buƙatar.
+- **`garak` (nasiha)** — yana gudanar da garak `--probes promptinject,dan,leakreplay` akan misalin OmniRoute na gida (`http://localhost:20128/v1`). Gated akan sirrin mai bada (`PROMPTFOO_PROVIDER_KEY`); yana tsallakewa da kyau kuma an saka shi `|| true`, don haka yana yin rahoto ba tare da gazawa CI.
 
-Rufewar mataimakin mai tsaro (`createInjectionGuard` / `withInjectionGuard`)
-tana shafi kowace hanyar `/v1` da ke ɗauke da prompt; ana ja rubutun prompt daga
-`messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system` ta hanyar
-`extractMessageContents()` a cikin `src/shared/utils/inputSanitizer.ts`.
+Rufe mataimaki na gadi (`createInjectionGuard` / `withInjectionGuard`) ya zarce kowane hanyar `/v1` mai sauri; Ana ciro rubutu da sauri daga `messages`/`input`/`prompt`/`query` + `documents`/`instructions`/`system` ta `extractMessageContents()` a cikin `src/shared/utils/inputSanitizer.ts`.

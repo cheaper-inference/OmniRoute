@@ -233,33 +233,41 @@ Claude 和 Claude Code 兼容路由会为 Opus 和 Sonnet
 
 ---
 
-## 🎨 组合
+## 🎨组合
 
-你可以在 **仪表盘 → 组合** 中通过拖动每张卡片上的手柄直接重新排列组合卡片。顺序会存储在 SQLite 中，并在重新加载时恢复。
+您可以直接重新排序组合卡**仪表板→组合**拖动每张卡上的手柄。该订单存储在SQLite中并在重新加载时恢复。
 
-### 示例 1：最大化利用订阅 → 低成本备用
+### 查找提供者、型号或帐户
 
-```
-仪表盘 → 组合 → 新建
+在创建或编辑组合中，分步提供者、模型、帐户和组合引用选取器包括本地搜索字段。按显示的名称、标识符、提供程序别名或模型源进行搜索，然后单击结果或使用箭头键和 Enter。多个搜索词必须全部匹配。清除搜索或按 Esc 键会使所选值保持不变。
 
-名称：premium-coding
-模型：
-  1. cc/claude-opus-4-7（订阅主模型）
-  2. glm/glm-4.7（低成本备用，$0.6/1M）
-  3. minimax/MiniMax-M2.7（最便宜的后备模型，$0.3/1M）
+搜索时自动帐户选择保持可见。其可选帐户限制列表有一个单独的过滤器：可见结果之外的选定帐户保持选中状态，并且计数包括它们。当电子邮件隐私处于启用状态时，隐藏的电子邮件片段不可搜索。像往常一样添加步骤并保存组合；输入查询不会保存或测试任何内容。
 
-在 CLI 中使用：premium-coding
-```
+相同的本地搜索可用于连接测试模型、自定义CLI默认和别名模型以及保存的代理选择。现有的保存、应用和测试操作保持独立。
 
-### 示例 2：仅使用免费模型（零成本）
+### 示例 1：最大化订阅→廉价备份
 
 ```
-名称：free-combo
-模型：
-  1. if/kimi-k2.7-code（标注为可免费使用；可能受提供者限制）
-  2. kr/qwen3-coder-next（Kiro 免费后备模型）
+Dashboard → Combos → Create New
 
-成本：当前标注为 $0；条款和可用性可能发生变化
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### 示例 2：仅免费（零成本）
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -360,7 +368,7 @@ omniroute
 omniroute --port 3000
 ```
 
-CLI自动从`~/.omniroute/.env`或`./.env`加载`.env` 。工作目录中的`./.env`只能设置一个简短的键允许列表（端口、 `REQUIRE_API_KEY`、区域设置和颜色设置）；将其他所有内容放入`~/.omniroute/.env`中。参见[CLI启动合约](CLI-LAUNCH-CONTRACTS.md#working-directory-env)。
+CLI自动从`~/.omniroute/.env`或`./.env`加载`.env` 。工作目录中的`./.env`只能设置一个简短的键允许列表（`REQUIRE_API_KEY`、区域设置、时区和颜色设置，而不是端口）；将其他所有内容放入`~/.omniroute/.env`中。参见[CLI启动合约](CLI-LAUNCH-CONTRACTS.md#working-directory-env)。
 
 ### 托盘模式
 
@@ -419,7 +427,7 @@ omniroute autostart disable
 ### VPS部署
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -501,8 +509,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -613,60 +621,77 @@ post_install() {
 
 ---
 
-## 📊 可用模型
+## 📊可用型号
 
 <details>
-<summary><b>查看所有可用模型</b></summary>
+<summary><b>查看所有可用型号</b></summary>
 
-> 以下列表整理自 v3.8.0 的 `open-sse/config/providerRegistry.ts`。云端目录（Gemini、OpenRouter 等）会动态同步 — 如需查看完整的实时目录，请打开 **仪表板 → 提供者 → [提供者] → 可用模型**，或调用 `GET /api/models/catalog`。
+> 下面的列表是从`open-sse/config/providerRegistry.ts` v3.8.0 中精选的。云目录（Gemini、 OpenRouter等）动态同步—以打开完整的实时目录**仪表板→提供者→ [provider] →可用型号**或致电`GET /api/models/catalog`。
 >
-> 如果某个提供者的内置列表已发生偏差，请在该页面使用 **从 /models 导入**（或启用 **自动同步**）以获取上游实时目录。此功能已在 v3.8.50 中针对 LLM7.io (`gemini-3.1-flash-lite`) 和 UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) 验证；在同一轮测试期间，Pollinations 的匿名访问仍受上游限制。
+> 如果提供者的内置列表发生了变化，请使用**从 /models 导入**在该页面上（或启用**自动同步**) 来拉取实时上游目录。这在 v3.8.50 中针对LLM7.io (`gemini-3.1-flash-lite`) 和UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) 进行了验证；在同一测试过程中，授粉匿名访问仍然受到上游限制。
 
-**Claude Code (`cc/`)** — Pro/Max OAuth：`cc/claude-opus-4-8`、`cc/claude-opus-4-7`、`cc/claude-opus-4-6`、`cc/claude-opus-4-5-20251101`、`cc/claude-sonnet-4-6`、`cc/claude-sonnet-4-5-20250929`、`cc/claude-haiku-4-5-20251001`
+**Claude代码 (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`、 `cc/claude-opus-4-7`、 `cc/claude-opus-4-6`、 `cc/claude-opus-4-5-20251101`、 `cc/claude-sonnet-4-6`、 `cc/claude-sonnet-4-5-20250929`、 `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — Plus/Pro OAuth：`cx/gpt-5.5`（+ 推理强度层级：`gpt-5.5-xhigh`、`gpt-5.5-high`、`gpt-5.5-medium`、`gpt-5.5-low`）、`cx/gpt-5.4`、`cx/gpt-5.4-mini`、`cx/gpt-5.3-codex`、`cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+努力等级: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
-**GitHub Copilot (`gh/`)** — OAuth：`gh/gpt-5.5`、`gh/gpt-5.4`、`gh/gpt-5.4-mini`、`gh/gpt-5-mini`、`gh/gpt-5.3-codex`、`gh/claude-opus-4.7`、`gh/claude-opus-4.6`、`gh/claude-opus-4-5-20251101`、`gh/claude-sonnet-4.6`、`gh/claude-sonnet-4.5`、`gh/claude-haiku-4.5`、`gh/gemini-3.1-pro-preview`、`gh/gemini-3-flash-preview`、`gh/oswe-vscode-prime`
+**GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — 免费 OAuth：请使用 **仪表板 → 提供者 → Kiro → 可用模型** 下显示的实时目录。可用性取决于账户和套餐。
+**Kiro (`kr/`)** — FREE OAuth：使用下面显示的实时目录**仪表板→提供者→ Kiro →可用型号**。可用性取决于帐户和计划。
 
-**Qoder (`if/`)** — 免费 OAuth：`if/qwen3.8-max-preview`、`if/qwen3.7-max`、`if/qwen3.7-plus`、`if/kimi-k3`、`if/kimi-k2.7-code`、`if/glm-5.2`、`if/deepseek-v4-pro`、`if/deepseek-v4-flash`、`if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
-**GLM (`glm/`、`glm-cn/`、`zai/`、`glmt/`)** — $0.2–0.6/1M：`glm/glm-5.1`、`glm/glm-5`、`glm/glm-5-turbo`、`glm/glm-4.7`、`glm/glm-4.7-flash`、`glm/glm-4.6`、`glm/glm-4.6v`、`glm/glm-4.5`、`glm/glm-4.5v`、`glm/glm-4.5-air`
+**GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
-**MiniMax (`minimax/`、`minimax-cn/`)** — $0.2/1M：`minimax/MiniMax-M2.7`、`minimax/MiniMax-M2.7-highspeed`、`minimax/MiniMax-M2.5`、`minimax/MiniMax-M2.5-highspeed`
+**MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`、`kimi-coding/`、`kimi-coding-apikey/`)** — $9/月固定费用或按使用量计费：`kimi/kimi-k2.6`、`kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo固定或每次使用： `kimi/kimi-k2.6`、 `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — API 密钥：`ds/deepseek-v4-pro`、`ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — API键： `ds/deepseek-v4-pro`、 `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — 超快速：`groq/llama-3.3-70b-versatile`、`groq/meta-llama/llama-4-maverick-17b-128e-instruct`、`groq/qwen/qwen3-32b`、`groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** —超快： `groq/llama-3.3-70b-versatile`、 `groq/meta-llama/llama-4-maverick-17b-128e-instruct`、 `groq/qwen/qwen3-32b`、 `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — 原生 Grok：`xai/grok-4.3`、`xai/grok-4.20-multi-agent-0309`、`xai/grok-4.20-0309-reasoning`、`xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok本机： `xai/grok-4.3`、 `xai/grok-4.20-multi-agent-0309`、 `xai/grok-4.20-0309-reasoning`、 `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — 在欧盟托管：`mistral/mistral-large-latest`、`mistral/mistral-medium-3-5`、`mistral/mistral-small-latest`、`mistral/codestral-latest`
+**Mistral (`mistral/`)** —欧盟托管： `mistral/mistral-large-latest`、 `mistral/mistral-medium-3-5`、 `mistral/mistral-small-latest`、 `mistral/codestral-latest` （Mistral于 2026 年 12 月 31 日退役 Codestral； OmniRoute从该日期起以 410 拒绝它）
 
-**Perplexity (`pplx/`)** — 增强搜索：`pplx/sonar-deep-research`、`pplx/sonar-reasoning-pro`、`pplx/sonar-pro`、`pplx/sonar`
+**困惑（`pplx/`）** —搜索增强： `pplx/sonar-deep-research`、 `pplx/sonar-reasoning-pro`、 `pplx/sonar-pro`、 `pplx/sonar`
 
-**Together AI (`together/`)** — 开源：`together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free`（免费）、`together/meta-llama/Llama-Vision-Free`、`together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`、`together/deepseek-ai/DeepSeek-R1`、`together/Qwen/Qwen3-235B-A22B`、`together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** —开源： `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` （免费）、 `together/meta-llama/Llama-Vision-Free`、 `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`、 `together/deepseek-ai/DeepSeek-R1`、 `together/Qwen/Qwen3-235B-A22B`、 `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — 快速推理：`fireworks/accounts/fireworks/models/kimi-k2p6`、`fireworks/accounts/fireworks/models/minimax-m2p7`、`fireworks/accounts/fireworks/models/qwen3p6-plus`、`fireworks/accounts/fireworks/models/glm-5p1`、`fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** —快速推理： `fireworks/accounts/fireworks/models/kimi-k2p6`、 `fireworks/accounts/fireworks/models/minimax-m2p7`、 `fireworks/accounts/fireworks/models/qwen3p6-plus`、 `fireworks/accounts/fireworks/models/glm-5p1`、 `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — 晶圆级：`cerebras/zai-glm-4.7`、`cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** —晶圆级： `cerebras/zai-glm-4.7`、 `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — 专注于 RAG：`cohere/command-a-reasoning-08-2025`、`cohere/command-a-vision-07-2025`、`cohere/command-a-03-2025`、`cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG 为中心： `cohere/command-a-reasoning-08-2025`、 `cohere/command-a-vision-07-2025`、 `cohere/command-a-03-2025`、 `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — 企业级：`nvidia/google/gemma-4-31b-it`、`nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`、`nvidia/nvidia/nemotron-3-ultra-550b-a55b`、`nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** —企业： `nvidia/google/gemma-4-31b-it`、 `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`、 `nvidia/nvidia/nemotron-3-ultra-550b-a55b`、 `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
-**Baidu Qianfan (`qianfan/`)** — ERNIE：`qianfan/ernie-5.1`、`qianfan/ernie-5.0-thinking-latest`、`qianfan/ernie-x1.1`
+**Baidu千帆 (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**：`ollama-cloud/deepseek-v4-pro`、`ollama-cloud/deepseek-v4-flash`、`ollama-cloud/kimi-k2.6`、`ollama-cloud/glm-5.1`、`ollama-cloud/minimax-m2.7`、`ollama-cloud/gemma4:31b`、`ollama-cloud/qwen3.5:397b`
+**Ollama云 (`ollama-cloud/`)** ： `ollama-cloud/deepseek-v4-pro`、 `ollama-cloud/deepseek-v4-flash`、 `ollama-cloud/kimi-k2.6`、 `ollama-cloud/glm-5.1`、 `ollama-cloud/minimax-m2.7`、 `ollama-cloud/gemma4:31b`、 `ollama-cloud/qwen3.5:397b`
 
-**Gemini（Google Cloud `gemini/`）**：根据 API 密钥从 Google 实时同步 — 没有静态列表。在 **仪表板 → 提供者** 中连接密钥，然后使用 **可用模型** 导入当前目录（例如 `gemini/gemini-3-pro`、`gemini/gemini-3-flash`）。
+**Gemini (Google云`gemini/`)** ：从Google —没有静态列表实时同步每个API密钥。连接钥匙**仪表板→提供者**然后使用**可用型号**导入当前目录（例如`gemini/gemini-3-pro`、 `gemini/gemini-3-flash`）。
 
-**其他兼容的提供者**（部分）：`cohere`、`databricks`、`snowflake`、`together`、`vertex`、`alibaba`、`alibaba-cn`、`bedrock`（通过 `aws-bedrock`）、`azure-ai`、`openrouter`（直通目录）、`siliconflow`、`hyperbolic`、`huggingface`、`featherless-ai`、`cloudflare-ai`、`scaleway`、`deepinfra`、`vercel-ai-gateway`、`bazaarlink`、`friendliai`、`nous-research`、`reka`、`volcengine`、`ai21`、`gigachat`。每个提供者都在 `providerRegistry.ts` 中维护自己的模型列表，并且在提供者公开 `/models` 端点时可以自动同步。
+#### 具有应用程序默认凭证的 Vertex AI
 
-**关于模型 ID 的说明：** OmniRoute 使用提供者原生 ID（`claude-opus-4-8`、`gpt-5.5`、`glm-5.1`、`MiniMax-M2.7`、`kimi-k2.5`、`grok-4.20-0309-reasoning`）。某些 ID 包含点号版本号，因为上游 API 要求使用这种格式。如果上方未列出某个模型，请运行 `omniroute models --search <term>`，或访问 `GET /api/models/catalog` 以确认其可用性。
+ADC默认关闭。首先在服务器上设置`OMNIROUTE_VERTEX_ADC=true` ：它允许无密钥 Vertex 连接使用OmniRoute主机自己的Google Cloud 身份。
+
+对于本地OmniRoute服务器，请以运行服务器的用户身份运行以下命令：
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+在该环境下启动OmniRoute 。在**仪表板→提供者**，添加一个**顶点AI**或者**顶点AI合作伙伴**联系。将凭据字段留空，如果要覆盖服务器的项目，请输入Google Cloud 项目ID ，然后选择一个区域。默认区域是`us-central1`。使用**查看**确认服务器可以在保存之前获取令牌。
+
+提供的API密钥或服务帐户凭据优先。当该字段为空时， OmniRoute检查`GOOGLE_APPLICATION_CREDENTIALS`中的服务帐户或授权用户JSON文件，然后检查 gcloud 创建的本地ADC文件，然后检查Google Cloud 上附加的服务帐户。运行 gcloud，其中OmniRoute进程可以读取其ADC文件。对于远程服务器或容器，提供该环境中的凭据。
+
+连接项目优先于`GOOGLE_CLOUD_PROJECT`和`GCLOUD_PROJECT`。如果未设置，则服务帐户文件或Google Cloud 运行时可以提供其项目。 gcloud 用户ADC文件可以与 Vertex 资源项目分开设置配额项目。请参阅[Google Cloud的ADC设置指南](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc)和[REST配额项目要求](https://docs.cloud.google.com/docs/authentication/rest)。
+
+**其他兼容的提供者**（选定）： `cohere`、 `databricks`、 `snowflake`、 `together`、 `vertex`、 `alibaba`、 `alibaba-cn`、 `bedrock` （通过`aws-bedrock`）、 `azure-ai`、 `openrouter` （直通目录）、 `siliconflow`、 `hyperbolic`、 `huggingface`、 `featherless-ai`、 `cloudflare-ai`、 `scaleway`、 `deepinfra`、 `vercel-ai-gateway`、 `bazaarlink`、 `friendliai`、 `nous-research`、 `reka`、 `volcengine`、 `ai21`、 `gigachat`。每个模型都在`providerRegistry.ts`中维护自己的模型列表，并且当提供者公开`/models`端点时可以自动同步。
+
+**IDs型号注意事项：** OmniRoute使用提供者本机IDs （`claude-opus-4-8`、 `gpt-5.5`、 `glm-5.1`、 `MiniMax-M2.7`、 `kimi-k2.5`、 `grok-4.20-0309-reasoning`）。一些IDs包含点版本，因为这是上游API所期望的。如果上面未列出型号，请运行`omniroute models --search <term>`或点击`GET /api/models/catalog`来确认可用性。
 
 </details>
 
@@ -697,7 +722,7 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 ### 定制 OpenAI 兼容提供者
 
-任何使用OpenAI API （自托管代理、vLLM、第三方聚合器）的网关都可以添加为其自己的提供者节点：
+任何使用OpenAI API （自托管代理、 vLLM、第三方聚合器）的网关都可以添加为其自己的提供者节点：
 
 1. **提供者→添加OpenAI兼容**。
 2. **姓名**：节点的显示标签。
@@ -722,8 +747,8 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 这些密钥位于连接的`providerSpecificData`中（例如通过`PUT /api/providers/{id}`）：
 
-- `toolNameMaxLength` （整数，1-1024）— 用于OpenAI聊天格式兼容的连接，其网关拒绝长工具名称。较长的名称作为短别名发送并在响应中恢复。
-- `quotaEndpoint` — 网关的quota/credits端点，读取仪表板配额条和配额感知路由。适用于 OpenAI 和 Anthropic 兼容连接；完整的形状记录在`open-sse/services/usage/openaiCompatible.ts`中。
+- `toolNameMaxLength` （整数，1–1024） —用于OpenAI聊天格式兼容的连接，其网关拒绝长工具名称。较长的名称作为短别名发送并在响应中恢复。 OpenAI、 Azure OpenAI、 Azure AI Foundry、 Mistral、 NVIDIA、 OpenCode Zen/Go和 Muse Code 的别名已超过 64 个字符，无需设置。连接值替换 Azure OpenAI / Azure AI Foundry 默认值（更严格网关后面的 Azure 连接）并设置自定义兼容节点的限制； OpenAI、 Mistral、 NVIDIA、 OpenCode Zen/Go和 Muse Code 保留其注册表限制并忽略它。
+- `quotaEndpoint` —网关的quota/credits端点，读取仪表板配额条和配额感知路由。适用于 OpenAI 和 Anthropic 兼容连接；完整的形状记录在`open-sse/services/usage/openaiCompatible.ts`中。
 
 ```json
 {
@@ -760,7 +785,7 @@ OMNIROUTE_PEER_MAX_HOPS=4
 
 只有发送到明确列入白名单的对等点URL的请求才会收到`X-OmniRoute-Peer-Trace`标头。网关拒绝重复实例ID或使用HTTP `508 Loop Detected`耗尽跳预算；普通上游提供者不接收对等元数据。
 
-对等链接不是数据库复制或主机故障转移。每个网关都保留独立的SQLite状态、缓存、速率计数器和会话。使用运行状况检查的反向代理或客户端故障转移来确保active/passive或active/active可用性，并且切勿将一个SQLite数据库挂载到多个正在运行的OmniRoute实例中。
+对等链接不是数据库复制或主机故障转移。每个网关都保留独立的SQLite状态、缓存、速率计数器和会话。使用运行状况检查的反向代理或客户端故障转移来实现active/passive或active/active可用性，并且切勿将一个SQLite数据库挂载到多个正在运行的OmniRoute实例中。
 
 ### 专用提供者路线
 
@@ -820,9 +845,9 @@ curl http://localhost:20128/api/models/catalog
 
 ### LLM网关智能（第9阶段）
 
-- **语义缓存**— 自动缓存非流、温度= 0 响应（使用`X-OmniRoute-No-Cache: true`绕过）
-- **请求幂等性**— 通过`Idempotency-Key`或`X-Request-Id`标头在 5 秒内删除重复请求
-- **进度追踪**— 通过`X-OmniRoute-Progress: true`标头选择加入SSE `event: progress`事件
+- **语义缓存**—自动缓存非流、温度= 0 响应（使用`X-OmniRoute-No-Cache: true`绕过）
+- **请求幂等性**—通过`Idempotency-Key`或`X-Request-Id` header 在 5 秒内对请求进行重复数据删除
+- **进度追踪**—通过`X-OmniRoute-Progress: true`标头选择加入SSE `event: progress`事件
 
 ---
 
@@ -853,25 +878,25 @@ curl http://localhost:20128/api/models/catalog
 
 | 战略                       | 描述                                                              |
 | -------------------------- | ----------------------------------------------------------------- |
-| **先填写**                 | 按优先级顺序使用帐户 - 主帐户处理所有请求，直到不可用             |
+| **先填写**                 | 按优先级顺序使用帐户—主帐户处理所有请求，直到不可用               |
 | **循环赛**                 | 循环浏览具有可配置粘性限制的所有帐户（默认值：每个帐户 3 次调用） |
-| **P2C （两种选择的力量）** | 随机选择 2 个账户并转至更健康的账户 — 平衡负载与健康意识          |
+| **P2C （两种选择的力量）** | 随机选择 2 个账户并路由至更健康的账户—平衡负载与健康意识          |
 | **随机的**                 | 使用 Fisher-Yates shuffle 为每个请求随机选择一个帐户              |
 | **最少使用**               | 路由到具有最旧`lastUsedAt`时间戳的帐户，均匀分配流量              |
 | **成本优化**               | 路由至具有最低优先级值的帐户，针对成本最低的提供者进行优化        |
 
-**高级组合和自动策略**（可按组合或通过`auto/*`前缀进行配置 - 请参阅[AUTO-COMBO.md](../routing/AUTO-COMBO.md) ）：
+**高级组合和自动策略**（可按组合配置或通过`auto/*`前缀—参见[AUTO-COMBO.md](../routing/AUTO-COMBO.md) ）：
 
-- `priority`严格的顺序，绝不循环赛
-- `weighted` — 按模型权重划分的比例流量
-- `fill-first` — 耗尽第一个模型直到达到限制
+- `priority` —严格顺序，绝不循环赛
+- `weighted` —按模型权重划分的比例流量
+- `fill-first` —耗尽第一个模型，直到达到限制
 - `round-robin` / `strict-random` / `random`
 - `p2c` （两种选择的力量）
 - `least-used`和`cost-optimized`
-- `auto`所有考生的分数驱动
-- `lkgp` （最后一个已知的良好提供者）- 固定到最后一个成功的提供者，然后退回到规则
-- `context-optimized` — 选择具有最大自由上下文窗口的模型
-- `context-relay` — 链接长上下文模型以进行后续轮次
+- `auto` —对所有考生进行分数驱动
+- `lkgp` （最后一个已知的良好提供者） —固定到最后一个成功的提供者，然后退回到规则
+- `context-optimized` —首先尝试具有最大已知上下文窗口的模型
+- `context-relay` —优先顺序加上对话转移到另一个帐户时的移交摘要
 
 #### 外部粘性会话标头
 
@@ -922,7 +947,7 @@ Chain: production-fallback
 非常适合编码代理（OpenCode、 Claude Code、 Cursor、 Cline）。最初路由到前沿推理模型，在配额耗尽或错误时回退到快速编码模型。
 
 - **仪表板**：组合→新组合→名称： `agent-coding` →策略： `Priority`
-- **型号**:
+- **型号**：
   1. `claude/claude-sonnet-4-6` （主要编码代理）
   2. `openai/gpt-4o` （二次高容量后备）
   3. `deepseek/deepseek-v4-flash` （高效率、高性价比的后备）
@@ -948,7 +973,7 @@ curl -X POST http://localhost:20128/api/combos \
 链接多个免费层和无密钥提供者，以最大限度地延长正常运行时间，而无需API成本。
 
 - **战略**： `Least Used`或`Round Robin` （跨配额分配负载）
-- **型号**:
+- **型号**：
   1. `groq/llama-3.3-70b-versatile`
   2. `gemini/gemini-2.5-flash`
   3. `cerebras/gpt-oss-120b`
@@ -965,7 +990,7 @@ omniroute combo create free-stack \
 将专门的视觉模型与高速文本生成配对，以实现涉及图像理解和代码生成的工作流程。
 
 - **图案**：一个`Priority`组合，首先列出具有视觉功能的模型，最后列出高吞吐量text/code模型。
-- **型号**:
+- **型号**：
   1. `gemini/gemini-2.5-pro` （强image/multimodal理解）
   2. `openai/gpt-4o` （平衡愿景和工具使用）
   3. `deepseek/deepseek-v4-flash` （Text/code一代）
@@ -978,32 +1003,32 @@ omniroute combo create free-stack \
 
 OmniRoute通过五个组件实现提供者级弹性：
 
-1. **请求队列和节奏**— 系统级请求整形：
-   - **每分钟请求数 (RPM)** — 每个帐户每分钟的最大请求数
-   - **请求之间的最短时间**— 请求之间的最小间隔（以毫秒为单位）
-   - **最大并发请求数**— 每个帐户的最大同时请求数
+1. **请求队列和节奏**—系统级请求整形：
+   - **每分钟请求数 (RPM)** —每个账户每分钟最大请求数
+   - **请求之间的最短时间**—请求之间的最小间隔（以毫秒为单位）
+   - **最大并发请求数**—每个帐户的最大同时请求数
 
-2. **连接冷却**— 可重试失败后单个连接的按身份验证类型配置：
-   - **基础冷却时间**— 可重试上游故障的默认冷却窗口
-   - **使用上游重试提示**— 尊重权威的`Retry-After`或在提供时重置提示
-   - **最大退避步数**— 重复失败的最大指数退避级别
+2. **连接冷却**可重试失败后单个连接的— Per-auth-type 配置：
+   - **基础冷却时间**—可重试上游故障的默认冷却窗口
+   - **使用上游重试提示**—尊重权威`Retry-After`或在提供时重置提示
+   - **最大退避步数**—重复失败的最大指数退避级别
 
-3. **供应商断路器**— 跟踪端到端提供程序故障，将提供程序标记为在配置的警告阈值处降级，并在达到配置的故障阈值时打开断路器：
-   - **退化阈值**— 进入`DEGRADED`之前连续提供者失败
-   - **失败阈值**— 进入`OPEN`之前连续提供者失败
-   - **重置超时**— 再次测试提供者之前的时间窗口
-   - **CLOSED** (Healthy) — 请求正常流动
-   - **DEGRADED** — 在跟踪增加的故障时请求仍然流动
-   - **OPEN** — 多次失败后提供者被暂时阻止
-   - **HALF_OPEN** — 测试提供者是否已恢复
+3. **供应商断路器**—跟踪端到端提供程序故障，将提供程序标记为在配置的警告阈值处降级，并在达到配置的故障阈值时打开断路器：
+   - **退化阈值**—进入`DEGRADED`之前连续提供者失败
+   - **失败阈值**—进入`OPEN`之前连续提供者失败
+   - **重置超时**—再次测试提供者之前的时间窗口
+   - **CLOSED** （健康） —请求正常流动
+   - **DEGRADED** —请求仍在流动，同时跟踪增加的故障
+   - **OPEN** — Provider 多次失败后被暂时屏蔽
+   - **HALF_OPEN** —测试提供者是否已恢复
 
    连接范围的`429`速率限制保持不变**连接冷却**并且不计入提供者破坏者。
 
    提供者断路器运行时状态显示在**仪表板→健康**仅有的。
 
-4. **等待冷却**— 如果每个候选连接已经冷却， OmniRoute可以等待最早的冷却并自动重试相同的客户端请求。
+4. **等待冷却**—如果每个候选连接已经冷却， OmniRoute可以等待最早的冷却并自动重试相同的客户端请求。
 
-5. **速率限制自动检测**— 当上游提供程序返回显式等待窗口时，这些提示会在启用该设置时覆盖本地连接冷却时间。
+5. **速率限制自动检测**—当上游提供程序返回显式等待窗口时，这些提示会在启用该设置时覆盖本地连接冷却时间。
 
 **专业提示：**使用**健康**页面用于在中断后检查并重置实时提供者断路器。 “弹性”页面仅更改配置。
 
@@ -1033,6 +1058,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **导入验证：**导入的文件经过完整性验证（SQLite pragma 检查）、所需表（`provider_connections`、 `provider_nodes`、 `combos`、 `api_keys`）和大小（最大 100MB）。
 
+**系统API密钥：**这两个下载都遗漏了系统拥有的API密钥（服务器功能仅在服务器内部创建和使用的密钥）的秘密。 `.sqlite`文件和存档包含一个非秘密标记，因此导入下载的文件后，这些密钥将无法再使用 (`required_api_key_unavailable`)，并且拥有它们的功能必须绑定一个新密钥。通过 id (`POST /api/db-backups`) 恢复服务器备份会保留它们。普通API密钥像以前一样导出。
+
 **使用案例：**
 
 - 在机器之间迁移OmniRoute
@@ -1045,15 +1072,15 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 设置页面分为**7 个标签**为了方便导航：
 
-| 选项卡     | 内容                                                                                                                      |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **一般的** | 系统存储工具、默认行为、端点隧道可见性                                                                                    |
-| **外貌**   | 主题控件 (light/dark/system)、侧边栏可见性、 Cloudflare/Tailscale/ngrok隧道卡的面板切换                                   |
-| **AI**     | 思考预算（直通/自动剥离/自定义/自适应 - 参见[THINKING_BUDGET.md](./THINKING_BUDGET.md) ）、全局系统提示、提示缓存统计信息 |
-| **安全**   | Login/Password设置、 IP访问控制、 `/models`的API身份验证、提供者阻止、提示注入防护                                        |
-| **路由**   | 全局路由策略（首先填充/循环/ P2C /随机/最少使用/成本优化）、通配符模型别名、后备链、组合默认值                            |
-| **弹力**   | 请求队列、连接冷却、提供者断路器配置和等待冷却行为                                                                        |
-| **先进的** | 全局代理配置（HTTP/SOCKS5），每个提供者代理覆盖                                                                           |
+| 选项卡     | 内容                                                                                                             |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| **一般的** | 系统存储工具、默认行为、端点隧道可见性                                                                           |
+| **外貌**   | 主题控件 (light/dark/system)、侧边栏可见性、 Cloudflare/Tailscale/ngrok隧道卡的面板切换                          |
+| **AI**     | 思考预算（直通/自动条带/自定义/自适应—参见[THINKING_BUDGET](./THINKING_BUDGET.md) ）、全局系统提示、提示缓存统计 |
+| **安全**   | Login/Password设置、 IP访问控制、 `/models`的API身份验证、提供者阻止、提示注入防护                               |
+| **路由**   | 全局路由策略（首先填充/循环/ P2C /随机/最少使用/成本优化）、通配符模型别名、后备链、组合默认值                   |
+| **弹力**   | 请求队列、连接冷却、提供程序断路器配置和等待冷却行为                                                             |
+| **先进的** | 全局代理配置（HTTP/SOCKS5），每个提供者代理覆盖                                                                  |
 
 一般不再重复只读日志记录和缓存注释。数据库保留和优化设置通过`/api/settings/database`持久化；手动缓存清除使用`DELETE /api/cache`。请求和代理日志行上限由`CALL_LOGS_TABLE_MAX_ROWS`和`PROXY_LOGS_TABLE_MAX_ROWS`控制。
 
@@ -1066,7 +1093,7 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 | 选项卡   | 目的                                                            |
 | -------- | --------------------------------------------------------------- |
 | **预算** | 通过daily/weekly/monthly预算和实时跟踪设置每个API密钥的支出限制 |
-| **定价** | 查看和编辑模型定价条目 - 每个提供者每 1K input/output代币的成本 |
+| **定价** | 查看和编辑模型定价条目 每个提供者每 1K input/output代币的—成本  |
 
 ```bash
 # API: Set a budget
@@ -1112,7 +1139,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **文本转语音 (`POST /v1/audio/speech`)**提供者：
 
-- `openai/` （tts-1、tts-1-hd）
+- `openai/` (tts-1, tts-1-hd)
 - `hyperbolic/`
 - `deepgram/` （光环）
 - `nvidia/` (喜鹊TTS)
@@ -1146,7 +1173,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 全局组合默认值可以在**仪表板→设置→路由→组合默认值**。默认情况下，组合目标超时继承当前请求超时。使用**目标超时（秒）**仅当较短的每个目标限制应触发更快的回退时，才在组合默认值或单个组合上。
 
-零延迟组合优化是可选的。离开**零延迟优化**禁用以防止这些延迟功能与回退目标竞争、根据TTFT历史跳过目标或压缩回退请求；启用它允许配置对冲、预测TTFT跳过和主动回退压缩，以牺牲routing/request保真度来降低尾部延迟。
+零延迟组合优化是可选的。离开**零延迟优化**禁用以防止这些延迟功能与后备目标竞争、根据TTFT历史跳过目标或压缩后备请求；启用它允许配置对冲、预测TTFT跳过和主动回退压缩，以牺牲routing/request保真度来降低尾部延迟。
 
 禁用**推理令牌缓冲区**当上游提供者需要严格的`max_tokens` / `maxOutputTokens`限制时。启用后，组合路由只会为具有已知输出上限的模型添加推理模型余量，并在安全缓冲值超过该上限时保持客户端令牌限制不变。如果客户端限制已经高于已知上限， OmniRoute在发送上游请求之前将其限制到该上限。
 
@@ -1318,34 +1345,36 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ---
 
-## 💻 内部 CLI
+## 💻内部CLI
 
-OmniRoute 提供了一个内部 CLI（`omniroute …`），用于设置、诊断和运行时控制。它与仪表板中的“CLI 工具”页面**相互独立**；该页面用于配置第三方 CLI（Claude Code、Cursor、Codex、Cline 等），使其能够与 OmniRoute 通信。
+OmniRoute附带一个内部CLI (`omniroute …`)，用于设置、诊断和运行时控制。这是**与仪表板中的“CLI Tools”页面分开**，它配置第三方CLIs （Claude代码、 Cursor、 Codex、 Cline，...），以便他们可以与OmniRoute对话。
 
 ```bash
-omniroute setup                    # 交互式向导（密码、提供者、组合）
-omniroute setup --non-interactive  # 适用于 CI
-omniroute doctor                   # 健康诊断（数据目录、数据库、提供者、端口）
-omniroute providers available      # 列出支持的提供者
-omniroute providers list           # 列出已配置的连接
-omniroute providers test <id>      # 实时测试提供者连接
-omniroute combos list              # 列出组合
-omniroute combos switch <name>     # 设置默认组合
-omniroute models                   # 列出可用模型（--json、--search）
-omniroute keys add | list | remove # 从终端管理 API 密钥
-omniroute backup                   # 创建配置和数据库快照
-omniroute restore [<timestamp>]    # 从快照恢复
-omniroute health                   # 详细健康状态（断路器、缓存、内存）
-omniroute quota                    # 提供者配额使用情况
-omniroute mcp status               # MCP 服务器状态
-omniroute a2a status               # A2A 服务器状态
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok 隧道
-omniroute reset-password           # 重置管理员密码
-omniroute --mcp                    # 通过 stdio 启动 MCP 服务器
-omniroute --port 3000              # 在自定义端口上启动服务器
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-提示：将 `omniroute doctor --json` 与监控工具配合使用，以便在提供者连接不健康时发出警报。
+提示：将`omniroute doctor --json`与您的监控工具配对，以针对损坏的本地安装发出警报。 `doctor`不测试提供者连接；使用`omniroute providers test <id>`来实现这一点。
 
 ---
 

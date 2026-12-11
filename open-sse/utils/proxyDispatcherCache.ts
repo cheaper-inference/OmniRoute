@@ -10,18 +10,39 @@ const RETRY_DISPATCHER_KEY = Symbol.for("omniroute.proxyDispatcher.retry");
 // for cloud upstreams cannot pull the .internal sockets down with it.
 const LOCAL_DEFAULT_DISPATCHER_KEY = Symbol.for("omniroute.proxyDispatcher.localDefault");
 const LOCAL_RETRY_DISPATCHER_KEY = Symbol.for("omniroute.proxyDispatcher.localRetry");
+const HTTP1_DIRECT_DISPATCHERS_KEY = Symbol.for("omniroute.proxyDispatcher.http1Direct");
+
+export type DispatcherPoolScope = "local" | "cloud";
+type DirectDispatcherPurpose = "default" | "retry";
+const DIRECT_DISPATCHER_KEYS = {
+  cloud: { default: DEFAULT_DISPATCHER_KEY, retry: RETRY_DISPATCHER_KEY },
+  local: { default: LOCAL_DEFAULT_DISPATCHER_KEY, retry: LOCAL_RETRY_DISPATCHER_KEY },
+} as const;
 
 /** Upper bound on cached per-URL proxy dispatchers; oldest entries are evicted first. */
 const MAX_DISPATCHER_CACHE_ENTRIES = 512;
 
 type DispatcherCache = Map<string, Dispatcher>;
-type GlobalWithDispatcherCache = typeof globalThis & {
-  [DISPATCHER_CACHE_KEY]?: DispatcherCache;
+type DirectDispatcherSlots = {
   [DEFAULT_DISPATCHER_KEY]?: Dispatcher;
   [RETRY_DISPATCHER_KEY]?: Dispatcher;
   [LOCAL_DEFAULT_DISPATCHER_KEY]?: Dispatcher;
   [LOCAL_RETRY_DISPATCHER_KEY]?: Dispatcher;
 };
+type GlobalWithDispatcherCache = typeof globalThis &
+  DirectDispatcherSlots & {
+    [DISPATCHER_CACHE_KEY]?: DispatcherCache;
+    [HTTP1_DIRECT_DISPATCHERS_KEY]?: DirectDispatcherSlots;
+  };
+
+/** undici keys `Agent.stats` by `URL.origin`; a dispatch may pass a URL or a string with a path. */
+function statsOriginKey(origin: Dispatcher.DispatchOptions["origin"]): string {
+  try {
+    return new URL(String(origin)).origin;
+  } catch {
+    return String(origin);
+  }
+}
 
 /**
  * Direct upstream fan-out dispatcher.
@@ -41,10 +62,37 @@ class RoundRobinDispatcher {
     this.dispatchers = dispatchers;
   }
 
+  /**
+   * Requests an agent holds right now for `origin`: running plus queued, from undici's public
+   * `stats`, which keeps one entry per origin. Each origin has its own client in the agent, so a
+   * stream to another origin does not queue this request. An agent without `stats` counts as
+   * idle, which keeps plain rotation for it.
+   */
+  private load(dispatcher: Dispatcher, origin: string): number {
+    const stats = (dispatcher as { stats?: Record<string, { running?: number; pending?: number }> })
+      .stats;
+    const entry = stats?.[origin];
+    return (entry?.running ?? 0) + (entry?.pending ?? 0);
+  }
+
   dispatch(options: Dispatcher.DispatchOptions, handler: Dispatcher.DispatchHandler): boolean {
-    const dispatcher = this.dispatchers[this.nextIndex % this.dispatchers.length];
-    this.nextIndex = (this.nextIndex + 1) % this.dispatchers.length;
-    return dispatcher.dispatch(options, handler);
+    // Least loaded agent, scanning from the one after the previous pick so equal loads still
+    // rotate. A blind rotation could send a request to the agent that holds a long SSE stream
+    // while the other agents were idle.
+    const count = this.dispatchers.length;
+    const origin = statsOriginKey(options.origin);
+    let pick = this.nextIndex % count;
+    let pickLoad = this.load(this.dispatchers[pick], origin);
+    for (let step = 1; step < count && pickLoad > 0; step++) {
+      const index = (this.nextIndex + step) % count;
+      const load = this.load(this.dispatchers[index], origin);
+      if (load < pickLoad) {
+        pick = index;
+        pickLoad = load;
+      }
+    }
+    this.nextIndex = (pick + 1) % count;
+    return this.dispatchers[pick].dispatch(options, handler);
   }
 
   close(callback?: () => void): Promise<void> | void {
@@ -91,32 +139,27 @@ export function getDefaultCachedDispatcher(): Dispatcher | undefined {
   return (globalThis as GlobalWithDispatcherCache)[DEFAULT_DISPATCHER_KEY];
 }
 
-export function setDefaultCachedDispatcher(dispatcher: Dispatcher): void {
-  (globalThis as GlobalWithDispatcherCache)[DEFAULT_DISPATCHER_KEY] = dispatcher;
-}
-
 export function getRetryCachedDispatcher(): Dispatcher | undefined {
   return (globalThis as GlobalWithDispatcherCache)[RETRY_DISPATCHER_KEY];
-}
-
-export function setRetryCachedDispatcher(dispatcher: Dispatcher): void {
-  (globalThis as GlobalWithDispatcherCache)[RETRY_DISPATCHER_KEY] = dispatcher;
 }
 
 export function getLocalDefaultCachedDispatcher(): Dispatcher | undefined {
   return (globalThis as GlobalWithDispatcherCache)[LOCAL_DEFAULT_DISPATCHER_KEY];
 }
 
-export function setLocalDefaultCachedDispatcher(dispatcher: Dispatcher): void {
-  (globalThis as GlobalWithDispatcherCache)[LOCAL_DEFAULT_DISPATCHER_KEY] = dispatcher;
-}
-
 export function getLocalRetryCachedDispatcher(): Dispatcher | undefined {
   return (globalThis as GlobalWithDispatcherCache)[LOCAL_RETRY_DISPATCHER_KEY];
 }
 
-export function setLocalRetryCachedDispatcher(dispatcher: Dispatcher): void {
-  (globalThis as GlobalWithDispatcherCache)[LOCAL_RETRY_DISPATCHER_KEY] = dispatcher;
+export function getOrCreateDirectDispatcher(
+  scope: DispatcherPoolScope,
+  purpose: DirectDispatcherPurpose,
+  http1Only: boolean,
+  create: () => Dispatcher
+): Dispatcher {
+  const cache = globalThis as GlobalWithDispatcherCache;
+  const slots = http1Only ? (cache[HTTP1_DIRECT_DISPATCHERS_KEY] ??= {}) : cache;
+  return (slots[DIRECT_DISPATCHER_KEYS[scope][purpose]] ??= create());
 }
 
 function closeDispatcher(dispatcher: Dispatcher | undefined): void {
@@ -139,22 +182,9 @@ export function clearDispatcherCache(): void {
     closeDispatcher(dispatcher);
   }
   cache.clear();
-
-  const globalWithCache = globalThis as GlobalWithDispatcherCache;
-  closeDispatcher(globalWithCache[DEFAULT_DISPATCHER_KEY]);
-  closeDispatcher(globalWithCache[RETRY_DISPATCHER_KEY]);
-  closeDispatcher(globalWithCache[LOCAL_DEFAULT_DISPATCHER_KEY]);
-  closeDispatcher(globalWithCache[LOCAL_RETRY_DISPATCHER_KEY]);
-  delete globalWithCache[DEFAULT_DISPATCHER_KEY];
-  delete globalWithCache[RETRY_DISPATCHER_KEY];
-  delete globalWithCache[LOCAL_DEFAULT_DISPATCHER_KEY];
-  delete globalWithCache[LOCAL_RETRY_DISPATCHER_KEY];
+  evictDispatcherPool("cloud");
+  evictDispatcherPool("local");
 }
-
-/**
- * Pool scope for a selective dispatcher eviction.
- */
-export type DispatcherPoolScope = "local" | "cloud";
 
 /**
  * Close and drop the slots of one pool, leaving the other pool untouched.
@@ -163,16 +193,15 @@ export type DispatcherPoolScope = "local" | "cloud";
  * closing fails, so a broken dispatcher is never served again.
  */
 export function evictDispatcherPool(scope: DispatcherPoolScope): void {
-  const globalWithCache = globalThis as GlobalWithDispatcherCache;
-  const keys =
-    scope === "local"
-      ? ([LOCAL_DEFAULT_DISPATCHER_KEY, LOCAL_RETRY_DISPATCHER_KEY] as const)
-      : ([DEFAULT_DISPATCHER_KEY, RETRY_DISPATCHER_KEY] as const);
-  for (const key of keys) {
-    try {
-      closeDispatcher(globalWithCache[key]);
-    } finally {
-      delete globalWithCache[key];
+  const cache = globalThis as GlobalWithDispatcherCache;
+  for (const slots of [cache, cache[HTTP1_DIRECT_DISPATCHERS_KEY]]) {
+    if (!slots) continue;
+    for (const key of Object.values(DIRECT_DISPATCHER_KEYS[scope])) {
+      try {
+        closeDispatcher(slots[key]);
+      } finally {
+        delete slots[key];
+      }
     }
   }
 }

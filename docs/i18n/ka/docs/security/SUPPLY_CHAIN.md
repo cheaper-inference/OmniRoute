@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute აქვეყნებს npm + Docker არტიფაქტებს. ეს კარიბჭეები უზრუნველყოფენ წარმომავლობას, ინვენტარიზაციას (SBOM) და CVE სკანირებას, ყველა OSS, ინტეგრირებულია გამოშვების სამუშაო პროცესებში. **რეკომენდაციებზე დაფუძნებული** მიდგომა — ისინი ახლა აცნობებენ, ხოლო ბლოკირებაზე გადადიან 1-ლი წარმატებული გამოშვების შემდეგ.
+OmniRoute აქვეყნებს npm + Docker არტეფაქტებს. ეს კარიბჭეები უზრუნველყოფს წარმოშობის, ინვენტარის (SBOM) და CVE სკანირებას, ყველა OSS, ჩართულია გამოშვების სამუშაო პროცესებში.** საკონსულტაციო-პირველი** პოზა — ისინი აცხადებენ ახლა, ხელს უწყობენ დაბლოკვას პირველი მწვანე გამოშვების შემდეგ.
 
-| კარიბჭე               | ინსტრუმენტი                                    | სად                           | ბლოკავს?                                            | გამომავალი                                    |
-| --------------------- | ---------------------------------------------- | ----------------------------- | --------------------------------------------------- | --------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | მხოლოდ იმ შემთხვევაში, თუ გამოქვეყნება ვერ მოხერხდა | badge npmjs / `npm audit signatures`          |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | მხოლოდ იმ შემთხვევაში, თუ გენერაცია ვერ მოხერხდა    | Release asset + artifact                      |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | რეკომენდაცია                                        | CycloneDX artifact                            |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | რეკომენდაცია                                        | SARIF (HIGH+CRITICAL) → Security tab          |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **ბლოკირება**                                       | `exit-code: '1'` on fixable CRITICAL          |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **ბლოკირება**                                       | ratchets `metrics.vulnCount` (direction:down) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | რეკომენდაცია                                        | SARIF → Security + badge                      |
+| კარიბჭე                            | ხელსაწყო                                                                               | სად                                              | ბლოკები?                                            | გამომავალი                                             |
+| ---------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------ |
+| SLSA წარმოშობა (npm)               | `npm --provenance` (OIDC)                                                              | `npm-publish.yml`                                | მხოლოდ იმ შემთხვევაში, თუ გამოქვეყნება ვერ მოხერხდა | სამკერდე ნიშანი npmjs / `npm audit signatures`         |
+| SBOM npm                           | `@cyclonedx/cyclonedx-npm`                                                             | `npm-publish.yml`                                | მხოლოდ იმ შემთხვევაში, თუ თაობა ვერ მოხერხდება      | აქტივის + არტეფაქტის გამოშვება                         |
+| SBOM სურათი                        | `anchore/sbom-action` (syft)                                                           | `docker-publish.yml` (შერწყმა)                   | საკონსულტაციო                                       | CycloneDX არტეფაქტი                                    |
+| SBOM გამოსახულების ატესტაცია       | BuildKit `docker/build-push-action` ით (`sbom: generator=…`, ჩამაგრებული syft სკანერი) | `docker-publish.yml` (ნაგებობა, ოთხივე ვარიანტი) | მხოლოდ იმ შემთხვევაში, თუ მშენებლობა ვერ მოხერხდა   | SPDX SBOM მიმაგრებულია რეესტრში გამოსახულების ინდექსზე |
+| წარმოშობის გამოსახულების ატესტაცია | BuildKit via `docker/build-push-action` (`provenance: mode=max`)                       | `docker-publish.yml` (ნაგებობა, ოთხივე ვარიანტი) | მხოლოდ იმ შემთხვევაში, თუ მშენებლობა ვერ მოხერხდა   | SLSA წარმოშობის ერთვის სურათის ინდექსს რეესტრში        |
+| ტრივი CVE (SARIF)                  | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (შერწყმა)                   | საკონსულტაციო                                       | SARIF (HIGH+CRITICAL) → უსაფრთხოების ჩანართი           |
+| წვრილმანი CRITICAL კარი            | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (შერწყმა)                   | **ბლოკირება**                                       | `exit-code: '1'` შესწორებადი CRITICAL ზე               |
+| osv vulnCount                      | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                         | `ci.yml` (`quality-extended`)                    | **ბლოკირება**                                       | ratchets `metrics.vulnCount` (მიმართულება:ქვემოთ)      |
+| OpenSSF ანგარიშის ბარათი           | `ossf/scorecard-action`                                                                | `scorecard.yml` (cron)                           | საკონსულტაციო                                       | SARIF → უსაფრთხოების + სამკერდე ნიშანი                 |
 
-გამოსახულების CVE რეტჩეტი იყენებს **ორ ნაბიჯს** `docker-publish.yml`-ში: SARIF ნაბიჯი (`HIGH,CRITICAL`, `exit-code: 0`) ინარჩუნებს HIGH+CRITICAL ხილვადობას უსაფრთხოების ჩანართში ბლოკირების გარეშე; _CRITICAL კარიბჭის_ ნაბიჯი (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) აჩერებს გამოშვებას CRITICAL CVE-ზე, **რომლისთვისაც ხელმისაწვდომია გამოსწორება**. `ignore-unfixed` ხელს უშლის გამოშვების ბლოკირებას საბაზისო გამოსახულების CVE-სთვის ზედა დინების პატჩის გარეშე.
+ორივე `audit:deps` და `check:vuln-ratchet` გამოტოვებენ რჩევებს, რომლებიც დაფარულია განხილული, ვადაგასული ჩანაწერით `config/quality/dependency-audit-exceptions.json` ში (მხოლოდ dev-ის ბილიკები, ჩამოთვლილი და არაკრიტიკული რჩევები). იხილეთ `docs/architecture/QUALITY_GATES.md` → "დამოკიდებულების საკონსულტაციო გამონაკლისები".
+
+გამოსახულება CVE ratchet იყენებს** ორი ნაბიჯი** `docker-publish.yml` ში: SARIF ნაბიჯი (`HIGH,CRITICAL`, `exit-code: 0`) ინახავს HIGH+CRITICAL ხილულს უსაფრთხოების ჩანართში დაბლოკვის გარეშე; საფეხური _კრიტიკული კარიბჭე (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ვერ გათავისუფლდება CRITICAL CVE ზე** ხელმისაწვდომი შესწორებით** . `ignore-unfixed` ხელს უშლის საბაზისო გამოსახულების CVE ს გამოშვების დაბლოკვას ზემო დინების პაჩის გარეშე.
+
+## სურათის ატესტაციის გადამოწმება
+
+დამოწმებული SPDX SBOM მოიცავს გამოსახულების საბოლოო ეტაპს, რომელიც არის BuildKit ნაგულისხმევი. `merge` სამუშაო კვლავ იყენებს `anchore/sbom-action` დამატებითი CycloneDX SBOM გამოსაქვეყნებლად, როგორც სამუშაო პროცესის გაშვებული არტეფაქტი `main` გარდა სხვა ვერსიებისთვის.
+
+შეცვალეთ `<version>` გამოქვეყნებული ვერსიით, რომელიც შეიცავს ატესტებს და გაუშვით ეს ბრძანებები.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+იგივე ბრძანებები მუშაობს `-web`, `-bun` და `-web-bun` ტეგის სუფიქსებთან და `diegosouzapw/omniroute` სურათთან Docker Hub-ზე.
 
 ## ⚠️ CVE ვარიაცია (osv/Trivy კარიბჭეების ბლოკირება)
 

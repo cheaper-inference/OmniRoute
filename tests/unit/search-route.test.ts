@@ -52,7 +52,7 @@ test("v1 search GET lists all search providers", async () => {
 
   assert.equal(response.status, 200);
   assert.equal(body.object, "list");
-  assert.equal(body.data.length, 23);
+  assert.equal(body.data.length, 25);
   assert.deepEqual(ids, [
     "serper-search",
     "brave-search",
@@ -76,8 +76,38 @@ test("v1 search GET lists all search providers", async () => {
     "xquik-search",
     "anysearch-search",
     "parallel-search",
+    "keenable-search",
+    "aimlapi-search",
     "codex-search",
   ]);
+});
+
+test("v1 search uses the existing AI/ML API connection and rejects caller endpoint overrides", async (t) => {
+  await seedConnection("aimlapi", { apiKey: "aimlapi-test-key" });
+  const fetch = t.mock.method(globalThis, "fetch", async (input: string, init: RequestInit) => {
+    assert.equal(input, "https://tools.aimlapi.com/v1/tools/run");
+    assert.equal(new Headers(init.headers).get("authorization"), "Bearer aimlapi-test-key");
+    return Response.json({ status: "completed", output: { results: [] } });
+  });
+  const request = (providerOptions?: Record<string, string>) =>
+    new Request("http://localhost/api/v1/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: "AI/ML API Toolbox test",
+        provider: "aimlapi",
+        provider_options: providerOptions,
+      }),
+    });
+
+  const response = await searchRoute.POST(request());
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).provider, "aimlapi-search");
+  assert.equal(fetch.mock.callCount(), 1);
+
+  const blocked = await searchRoute.POST(request({ baseUrl: "https://override.example" }));
+  assert.equal(blocked.status, 400);
+  assert.equal(fetch.mock.callCount(), 1);
 });
 
 test("v1 search POST uses stored Linkup credentials and returns normalized results", async () => {

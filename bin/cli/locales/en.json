@@ -12,7 +12,9 @@
     "dryRun": "[dry-run] would {action}",
     "cancelled": "Cancelled.",
     "jsonOpt": "Output as JSON",
-    "yesOpt": "Skip confirmation prompt"
+    "yesOpt": "Skip confirmation prompt",
+    "positiveIntegerRequired": "Limit must be a positive integer.",
+    "starHint": "★ OmniRoute is free. If it helped, a star helps others find it: {url}"
   },
   "setup": {
     "title": "OmniRoute Setup",
@@ -184,6 +186,18 @@
       "provider": "Filter by provider ID",
       "check": "Show whether quota is available for a new request"
     },
+    "agy": {
+      "description": "Show quota for the locally signed-in Antigravity CLI account",
+      "json": "Write the native quota response as JSON",
+      "error": {
+        "output": "Antigravity usage supports text and JSON. Use --output json for JSON.",
+        "timeout_value": "Antigravity usage requires a positive --timeout in milliseconds.",
+        "not_found": "Antigravity CLI (agy) was not found on PATH. Install it at https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Antigravity quota lookup timed out.",
+        "execution": "Could not run agy usage. {message}",
+        "signal": "agy usage was interrupted by {signal}."
+      }
+    },
     "logs": {
       "description": "Show request call logs",
       "limit": "Number of log entries to return (default: 100)",
@@ -286,6 +300,7 @@
     "retentionOpt": "Keep only the last N backups",
     "passphrasePrompt": "Encryption passphrase: ",
     "noPassphrase": "Passphrase is required for encrypted backup.",
+    "restoreDecryptFailed": "Backup {name} could not be decrypted (wrong passphrase or damaged file); nothing was changed.",
     "cloudFailed": "Warning: cloud upload failed. Local backup was saved.",
     "cloudUploaded": "Cloud backup uploaded: {url}",
     "auto": {
@@ -938,7 +953,31 @@
   "radar": {
     "description": "Inspect and synchronize the local Radar catalog feeds",
     "status": "Show local Radar settings and feed cache status",
-    "sync": "Synchronize catalog, referrals, offers, and Intel through the local server"
+    "sync": "Synchronize catalog, referrals, offers, and Intel through the local server",
+    "star": {
+      "description": "Unlock with GitHub",
+      "statusOption": "Show local Radar star status",
+      "forgetOption": "Clear saved Radar star authorization",
+      "recheckOption": "Check for the star using the saved GitHub login",
+      "jsonOption": "Print the result as JSON",
+      "prompt": "Unlock with GitHub. Enter {userCode} at {verificationUri}.",
+      "unlocked": "Unlocked as @{login}. Thank you for the star.",
+      "unlockedStatus": "Radar is unlocked.",
+      "locked": "Radar is locked. Run omniroute radar star to unlock it.",
+      "announced": "Radar will require a GitHub star from {enforceAfter}.",
+      "notRequired": "Radar currently does not require a GitHub star.",
+      "forgotten": "Radar star authorization cleared.",
+      "not_starred": "We could not find your star yet. Star the repository, then check again.",
+      "recheckHint": "Visit https://github.com/cheaper-inference/OmniRoute, then run omniroute radar star --recheck.",
+      "expired": "GitHub authorization expired. Run the command again.",
+      "denied": "GitHub authorization was denied.",
+      "tryLater": "Radar star verification is temporarily unavailable. Try again later.",
+      "tokenInvalid": "Authorize GitHub again with omniroute radar star.",
+      "notConfigured": "GitHub login is not configured on the local server.",
+      "loginRequired": "Run omniroute radar star to authorize GitHub.",
+      "conflictingOptions": "Choose only one of --status, --forget, or --recheck.",
+      "error": "Could not complete Radar star unlock."
+    }
   },
   "resilience": {
     "description": "Inspect and manage resilience mechanisms",
@@ -972,7 +1011,8 @@
       "description": "Manage resilience config",
       "threshold": "Failure threshold",
       "resetTimeout": "Reset timeout in ms",
-      "baseCooldown": "Base cooldown in ms"
+      "baseCooldown": "Base cooldown in ms",
+      "p2cLatencyWeight": "p2c latency weight, 0 (off) to 20"
     }
   },
   "nodes": {
@@ -1197,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Write the config even when OmniRoute runs in a container and the target is not mounted from the host",
+      "unknownTool": "Unknown tool: {tool}. Supported: {tools}.",
+      "unreadable": "Could not read {path}: {reason}. Nothing was changed. Fix the file or edit it by hand.",
+      "failed": "Could not update the client configuration: {reason}"
+    },
     "contexts": {
       "description": "Manage server contexts/profiles (add, use, list, show, remove, rename, export, import)"
+    },
+    "disconnect": {
+      "description": "Point a client back to its own provider without OmniRoute running (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} is not connected to OmniRoute. Nothing to change.",
+      "done": "Disconnected {tool} from OmniRoute. Updated: {files}",
+      "noBaseline": "No backup from before OmniRoute was found, so the OmniRoute settings were removed rather than restored.",
+      "direct": "{tool} now uses your own sign-in or provider key directly. Its requests skip OmniRoute's budgets, key policies and request logs, and are billed to your provider account.",
+      "reconnectHint": "To switch back, run: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Manage CLI display language",
@@ -1212,6 +1266,14 @@
       "unknown": "Unknown language code: {code}. Run 'omniroute config lang list' to see available codes.",
       "alreadySet": "Language is already set to {code}.",
       "envHint": "Tip: you can also set OMNIROUTE_LANG={code} in your environment."
+    },
+    "reconnect": {
+      "description": "Point a client back to OmniRoute with the settings saved while it was connected (works with OmniRoute stopped)",
+      "alreadyConnected": "{tool} is already connected to OmniRoute. Nothing to change.",
+      "noSnapshot": "No backup of {tool} connected to OmniRoute was found. Connect it again from the dashboard (CLI Code) or with: omniroute config set {toolId}",
+      "done": "Reconnected {tool} to OmniRoute with the settings saved on {createdAt}. Updated: {files}",
+      "missingKey": "No saved OmniRoute key was found for {tool}. Set OPENAI_API_KEY to your OmniRoute API key before using it.",
+      "startHint": "Start OmniRoute before using the client: its requests fail until the gateway is reachable."
     }
   },
   "completion": {
@@ -1259,7 +1321,15 @@
     "repair": "Reinstall native deps in runtime directory",
     "repair_force": "Force reinstall even if valid",
     "clean": "Remove runtime directory (frees disk space)",
-    "clean_yes": "Skip confirmation"
+    "clean_yes": "Skip confirmation",
+    "agy": {
+      "description": "Update the installed Antigravity CLI using its official updater",
+      "error": {
+        "not_found": "Antigravity CLI (agy) was not found on PATH. Install it first: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Could not run agy update: {message}",
+        "signal": "agy update was interrupted by {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interactive multi-turn REPL with LLM",
@@ -1279,10 +1349,12 @@
     "scaffold": "Scaffold a new plugin boilerplate"
   },
   "launch": {
-    "description": "Launch Claude Code pointed at OmniRoute (local or remote, with --profile)",
+    "description": "Launch an AI coding tool pointed at OmniRoute: omniroute launch <tool> (Claude Code when no tool is named)",
     "token": "Token the Claude client should send (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute is not reachable at {port}. Start it with 'omniroute serve'.",
-    "notFound": "The 'claude' CLI was not found in PATH."
+    "notFound": "The 'claude' CLI was not found in PATH.",
+    "toolsHelp": "Launch a coding tool (auto-starts the gateway, model list from your connected providers):\n  omniroute launch <tool> [options] [-- toolArgs...]\n  omniroute launch --list           list launchable tools\n  omniroute launch <tool> --help    options for a tool launch (--model, --all-models, ...)\n\nWithout a tool name, launch starts Claude Code with the options above (deprecated).",
+    "gatewayDescription": "Inspect or control the gateway that omniroute launch started"
   },
   "run": {
     "description": "Launch a supported CLI target through OmniRoute"

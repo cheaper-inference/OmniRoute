@@ -47,10 +47,10 @@ Combo（優先順序／循環）和 fusion 會在一個父請求下扇出至 N �
 
 位元組層級的通道會限制記憶體使用量較高的剖析/壓縮路徑；自適應通道則會限制每個租戶的分派成本。#9654 的準則 1（「單一工作階段的突發流量不會導致另一個工作階段收到 503」）會由系統 1 無條件強制執行，並在選擇啟用後由系統 2 強制執行。
 
-## 4. 單一處理程序中的長時間 `/v1/responses`（健康餘裕）
+## 4.單一進程長`/v1/responses` （healthy-headroom）
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) 新增了 `tryAcquireHealthyHeadroom`，使堆積記憶體低於 `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO` 時，能夠接受第二個結構複雜度較高的請求。`admitChatRequest` 所使用的 BYTE 路徑（主體大小 ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`，預設為 256 KiB，包括 `POST /v1/responses`）會使用**相同的**例外機制。
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437)添加了`tryAcquireHealthyHeadroom`因此當堆低於`OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`時，會允許第二個結構繁重的請求。 `admitChatRequest`使用的BYTE路徑（主體≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`，預設 256 KiB，包括`POST /v1/responses`）使用**相同的**逃脫。
 
-這是讓單一處理程序支援兩個以上並行長時間 SSE `/v1/responses` 的建議作法：僅在堆積記憶體與處理程序範圍內的傳輸中位元組預算（`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110）所允許的範圍內，提高主要容量與健康餘裕。數十個長時間 SSE 用戶端（40–50 個）屬於記憶體預算問題，而不是產品設有「最多 2 個」的硬性限制。堆積記憶體承受壓力時，仍會以可重試的 `503` 拒絕請求，以免 #7849 的問題再次出現。
+這是支持的**單一過程**兩個以上並發長SSE `/v1/responses`的秘訣：僅在堆和進程範圍內的飛行位元組預算 (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) 允許的範圍內提高主+健康空間。數十個長SSE客戶端 (40-50) 是記憶體預算問題，而不是嚴格的「最大 2」產品限制。受壓堆仍然會因可重試的`503`而脫落，因此#7849不會返回。
 
-若要**增加多份獨立堆積記憶體**，請執行 N 個使用各自獨立 `DATA_DIR` 的執行個體（#11024）。切勿在單一 SQLite 檔案上設定 `replicas > 1`（#10350）。本節並不是要重新討論 DATA_DIR 的橫向擴充方案。
+到**乘法堆疊**，運行N個獨立的`DATA_DIR`（#11024）。切勿對一個SQLite檔 (#10350) `replicas > 1` 。本節並不是DATA_DIR橫向擴展配方的重新闡述。

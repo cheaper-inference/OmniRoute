@@ -4,53 +4,44 @@
 
 ---
 
-> **Sumber rujukan utama:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Kemas kini terakhir:** 2026-06-28 — v3.8.40
+> **Sumber kebenaran:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute boleh mencetuskan webhook HTTP apabila peristiwa platform berlaku. Gunakannya untuk berintegrasi dengan
-Slack, PagerDuty, Datadog, perkhidmatan pemberitahuan dalaman, atau mana-mana penerima HTTP.
+OmniRoute boleh menembak HTTP webhooks pada acara platform. Gunakannya untuk menyepadukan dengan Slack, PagerDuty, Datadog, perkhidmatan amaran dalaman atau mana-mana penerima HTTP.
 
-Penghantar menandatangani setiap penghantaran dengan HMAC-SHA256, mencuba semula apabila berlaku
-kegagalan sementara, menjejaki keadaan penghantaran bagi setiap webhook, dan menyahdayakan secara automatik titik akhir yang
-terus mengalami kegagalan.
+Penghantar menandatangani setiap penghantaran dengan HMAC-SHA256, mencuba semula kegagalan sementara, menjejaki kesihatan penghantaran setiap webhook dan menyahdayakan titik akhir secara automatik yang terus gagal.
 
-## Peristiwa yang Disokong
+## Acara yang Disokong
 
-Jenis `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, digunakan oleh `src/lib/webhookDispatcher.ts`) pada masa ini memodelkan tepat empat peristiwa:
+Jenis `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) mentakrifkan peristiwa yang disokong:
 
-| Peristiwa           | Dicetuskan apabila                                                        |
-| ------------------- | ------------------------------------------------------------------------- |
-| `request.completed` | Permintaan yang diproksikan berjaya diselesaikan                          |
-| `request.failed`    | Permintaan yang diproksikan gagal selepas semua percubaan semula/sandaran |
-| `quota.exceeded`    | Kunci API melepasi ambang belanjawan/kuota                                |
-| `test.ping`         | Peristiwa sintetik yang digunakan oleh titik akhir ujian                  |
+| Peristiwa                 | Kebakaran apabila                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `request.completed`       | Permintaan proksi berjaya diselesaikan                                                                                    |
+| `request.failed`          | Permintaan proksi gagal selepas semua retries/fallback                                                                    |
+| `quota.exceeded`          | Kunci API melepasi ambang budget/quota                                                                                    |
+| `proxy.set_aside`         | Ahli kumpulan proksi diketepikan selepas penolakan berulang kali (peralihan sahaja)                                       |
+| `proxy.pool.exhausted`    | Setiap ahli skop kumpulan proksi diketepikan                                                                              |
+| `provider.reset_redeemed` | Gunakan tetapan semula bank secara automatik telah menebus kredit tetapan semula atau tetapan semula sesi mingguan Claude |
+| `provider.exhausted`      | Setiap akaun penyedia sedang menyejukkan diri (paling banyak sekali bagi setiap pembekal setiap 10 minit)                 |
+| `token.refresh_failed`    | Muat semula token OAuth gagal untuk sambungan pembekal (langganan eksplisit diperlukan)                                   |
+| `test.ping`               | Peristiwa sintetik yang digunakan oleh titik akhir ujian                                                                  |
 
-Langganan menerima nilai literal `"*"` untuk menerima setiap peristiwa. Nama peristiwa
-yang tidak diketahui dalam `events` akan diabaikan semasa penghantaran.
+Langganan menerima `"*"` untuk acara standard. Tambahkan `"token.refresh_failed"` secara eksplisit untuk menerima makluman muat semula OAuth, termasuk semasa melanggan `"*"`. Makluman segar semula membawa pembekal, sambungan ID dan klasifikasi `refresh_failed` tetap. Bukti kelayakan dan butiran ralat huluan dikecualikan.
 
-> Nota: API penghantar telah disambungkan, tetapi tapak panggilan pengeluaran bagi sesetengah
-> peristiwa selain `test.ping` masih sedang dilaksanakan. Semak `grep dispatchEvent` untuk melihat
-> laluan yang sedang memanggil penghantar dalam keluaran anda.
+> Nota: API penghantar berwayar, tetapi tapak panggilan pengeluaran untuk beberapa acara bukan `test.ping` masih mendarat. Semak `grep dispatchEvent` untuk melihat laluan yang sedang menggunakan penghantar dalam keluaran anda.
 
-## Seni Bina
+## Seni bina
 
 ```
-Pemanggil (pengendali, perkhidmatan, pemantau)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> tapis mengikut webhook.events
-    -> bagi setiap padanan (secara selari):
-       deliverWebhook(url, payload, secret)
-         bina muatan { event, timestamp, data }
-         tandatangani isi dengan HMAC-SHA256 (jika rahsia tersedia)
-         POST dengan tamat masa 10s
-         cuba semula sehingga 3 kali untuk ralat 5xx / rangkaian
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Penghantaran adalah jenis hantar-dan-lupakan bagi pemanggil: `Promise.allSettled` mengabaikan
-ralat setiap webhook supaya satu penerima yang bermasalah tidak boleh menyekat penerima lain.
+Pekerja bermula dengan pelayan Node.js dan menyambung semula penghantaran yang belum selesai selepas dimulakan semula. Setiap penghantaran beratur membawa `X-Webhook-Id` yang sama pada semua percubaan. Mulakan semula selepas penerima menerima permintaan dan sebelum SQLite merekodkan hasilnya boleh menyebabkan pendua. Penerima boleh menggunakan ID untuk menyahduplikasi.
 
 ## Penandatanganan HMAC
 
@@ -85,64 +76,55 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Sentiasa sahkan terhadap isi permintaan **mentah**, sebelum sebarang penghuraian JSON.
 
-## Dasar Percubaan Semula & Kegagalan
+## Polisi Cuba Semula & Kegagalan
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Penghantaran beratur menggunakan dasar berikut:
 
-- Tamat masa 10 saat bagi setiap percubaan (`AbortController`).
-- HTTP 2xx dikira sebagai berjaya.
-- HTTP 3xx/4xx dikira sebagai status akhir yang tidak boleh dicuba semula — direkodkan sebagai telah dihantar
-  dengan `success = res.ok`.
-- HTTP 5xx dan ralat rangkaian dicuba semula dengan sela masa eksponen:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- Selepas `maxRetries`, penghantaran direkodkan sebagai gagal.
-- Setiap penghantaran mengemas kini `last_triggered_at`, `last_status`, dan sama ada menetapkan semula
-  atau menambah `failure_count`.
-- Pengagih memanggil `disableWebhooksWithHighFailures(10)` selepas setiap pengagihan,
-  maka sebarang webhook dengan `failure_count >= 10` dilumpuhkan secara automatik.
+- Tamat masa 10 saat setiap percubaan (`AbortController`).
+- HTTP 2xx dikira sebagai kejayaan.
+- HTTP 4xx dan destinasi yang disekat gagal tanpa mencuba semula. Ubah hala disemak oleh pengawal URL keluar pada setiap lompatan.
+- HTTP 5xx dan ralat rangkaian dicuba semula dengan pengunduran eksponen: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Selepas empat percubaan, penghantaran direkodkan sebagai gagal.
+- Setiap penghantaran mengemas kini `last_triggered_at`, `last_status` dan sama ada menetapkan semula atau menambah `failure_count`.
+- Webhook dengan `failure_count >= 10` dilumpuhkan secara automatik.
 
-## Pangkalan Data
+## Pangkalan data
 
-Jadual `webhooks` (migrasi `011_webhooks.sql`):
+Jadual `webhooks` (penghijrahan `011_webhooks.sql`):
 
-| Lajur               | Jenis   | Catatan                                                      |
-| ------------------- | ------- | ------------------------------------------------------------ |
-| `id`                | TEXT PK | UUID                                                         |
-| `url`               | TEXT    | URL destinasi                                                |
-| `events`            | TEXT    | Tatasusunan JSON; lalai `["*"]`                              |
-| `secret`            | TEXT    | Rahsia HMAC (dijana secara automatik jika tidak diberikan)   |
-| `enabled`           | INT     | 0/1; lalai kepada 1                                          |
-| `description`       | TEXT    | Label pilihan yang mudah difahami                            |
-| `created_at`        | TEXT    | `datetime('now')`                                            |
-| `last_triggered_at` | TEXT    | Dikemas kini pada setiap percubaan penghantaran              |
-| `last_status`       | INT     | Status HTTP percubaan terakhir (0 = rangkaian)               |
-| `failure_count`     | INT     | Ditetapkan semula kepada 0 apabila berjaya, +1 apabila gagal |
+| Lajur               | taip    | Nota                                                           |
+| ------------------- | ------- | -------------------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                           |
+| `url`               | TEXT    | URL destinasi                                                  |
+| `events`            | TEXT    | susunan JSON ; `["*"]` lalai                                   |
+| `secret`            | TEXT    | rahsia HMAC (dijana secara automatik jika tidak diberikan)     |
+| `enabled`           | INT     | 0/1; lalai kepada 1                                            |
+| `description`       | TEXT    | Label manusia pilihan                                          |
+| `created_at`        | TEXT    | `datetime('now')`                                              |
+| `last_triggered_at` | TEXT    | Dikemas kini pada setiap percubaan penghantaran                |
+| `last_status`       | INT     | status HTTP percubaan terakhir (0 rangkaian = )                |
+| `failure_count`     | INT     | Ditetapkan semula kepada 0 apabila berjaya, + 1 pada kegagalan |
 
-Sejarah penghantaran disimpan dalam jadual khusus `webhook_deliveries`
-(migrasi `069_webhook_deliveries.sql`, ditulis melalui
-`src/lib/db/webhookDeliveries.ts::insertDelivery` pada setiap percubaan), sebagai tambahan
-kepada pembilang agregat pada baris `webhooks`. Metadata jenis (Slack / Discord /
-Telegram / pengubah muatan tersuai) telah ditambahkan oleh `070_webhooks_kind_metadata.sql`.
+Sejarah penghantaran dikekalkan dalam jadual `webhook_deliveries` khusus (penghijrahan `069_webhook_deliveries.sql`) apabila penghantaran mencapai hasil akhir, sebagai tambahan kepada pembilang agregat pada baris `webhooks`. Jadual `webhook_delivery_queue` menyimpan muatan yang belum selesai, kiraan percubaan dan jadual percubaan semula sehingga selesai. Metadata jenis (Slack / Discord / Telegram / pengubah muatan tersuai) telah ditambahkan oleh `070_webhooks_kind_metadata.sql`.
 
-## API REST
+## REST API
 
 Semua titik akhir memerlukan pengesahan pengurusan (`requireManagementAuth`).
 
-| Titik akhir                     | Kaedah | Penerangan                                        |
-| ------------------------------- | ------ | ------------------------------------------------- |
-| `/api/webhooks`                 | GET    | Senaraikan webhook (rahsia disamarkan)            |
-| `/api/webhooks`                 | POST   | Cipta webhook                                     |
-| `/api/webhooks/[id]`            | GET    | Butiran webhook (rahsia penuh)                    |
-| `/api/webhooks/[id]`            | PUT    | Kemas kini medan                                  |
-| `/api/webhooks/[id]`            | DELETE | Alih keluar                                       |
-| `/api/webhooks/[id]/test`       | POST   | Cetuskan `test.ping` (tanpa percubaan semula)     |
-| `/api/webhooks/[id]/deliveries` | GET    | Percubaan penghantaran terkini untuk satu webhook |
-| `/api/webhooks/validate-url`    | POST   | Pengesahan URL prapenerbangan (perlindungan SSRF) |
+| Titik akhir                     | Kaedah | Penerangan                                          |
+| ------------------------------- | ------ | --------------------------------------------------- |
+| `/api/webhooks`                 | GET    | Senaraikan webhooks (rahsia bertopeng)              |
+| `/api/webhooks`                 | POST   | Buat webhook                                        |
+| `/api/webhooks/[id]`            | GET    | Butiran webhook (rahsia penuh)                      |
+| `/api/webhooks/[id]`            | PUT    | Kemas kini medan                                    |
+| `/api/webhooks/[id]`            | DELETE | Alih keluar                                         |
+| `/api/webhooks/[id]/test`       | POST   | Nyalakan `test.ping` (tidak cuba semula)            |
+| `/api/webhooks/[id]/deliveries` | GET    | Percubaan penghantaran terbaharu untuk satu webhook |
+| `/api/webhooks/validate-url`    | POST   | Pengesahan URL pra-penerbangan ( pengawal SSRF )    |
 
-`GET /api/webhooks` menyamarkan rahsia kepada `<10 aksara pertama>...` untuk mengelakkan kebocoran
-pada halaman penyenaraian. Gunakan GET `[id]` apabila anda benar-benar memerlukan rahsia tersebut.
+`GET /api/webhooks` menyembunyikan rahsia kepada `<first 10 chars>...` untuk mengelakkan kebocoran pada halaman penyenaraian. Gunakan `[id]` GET apabila anda benar-benar memerlukan rahsia itu.
 
-### Cipta webhook
+### Buat webhook
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks \
@@ -156,8 +138,7 @@ curl -X POST http://localhost:20128/api/webhooks \
   }'
 ```
 
-Jika `secret` ditinggalkan, pelayan menjana rahsia `whsec_<hex>` dan mengembalikannya
-dalam respons.
+Jika `secret` ditinggalkan, pelayan menjana rahsia `whsec_<hex>` dan mengembalikannya dalam respons.
 
 ### Uji webhook
 
@@ -166,8 +147,7 @@ curl -X POST http://localhost:20128/api/webhooks/<id>/test \
   -H "Cookie: auth_token=..."
 ```
 
-Mengembalikan `{ delivered, status, error }`. Tiada percubaan semula dilakukan — berguna untuk
-mengesahkan dengan cepat bahawa penerima menerima muatan dan tandatangan.
+Mengembalikan `{ delivered, status, error }`. Tiada percubaan semula — yang berguna untuk mengesahkan dengan cepat bahawa penerima menerima muatan dan tandatangan.
 
 ## Papan Pemuka
 

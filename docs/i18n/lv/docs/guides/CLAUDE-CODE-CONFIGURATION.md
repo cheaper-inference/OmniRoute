@@ -49,6 +49,57 @@ Akreditācijas datiem, kas rotē fiksētas virknes vietā, iestatiet `apiKeyHelp
 
 ---
 
+## Lietošanas attiecinājums: sesijas un projekti
+
+OmniRoute grupē katra API atslēgas pieprasījumus** aģentu sesijas** un ieraksti, kas** projektu** katrā sesijā tika strādāts (`agent_sessions` tabula), tāpēc lietojumu un izmaksas var ziņot katram komandas dalībniekam, vienam projektam un sesijai.
+
+Kas tiek ierakstīts bez klienta iestatīšanas:
+
+| Lauks    | Avots                                                                                                                                               |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sesija   | `x-claude-code-session-id` galvene (tā pati vērtība kā `metadata.user_id.session_id`), stabila katrā sesijā                                         |
+| Projekts | `Primary working directory:` līnijas Claude kods savā vidē nosūta ziņojumu; darbkoka mapes zem `.claude/worktrees/` atrisina repozitorija nosaukumu |
+| Filiāle  | `Current branch:` no git statusa Claude Kods tiek nosūtīts ar pirmo ziņojumu                                                                        |
+| Klients  | `user-agent` (`claude-cli/<version>`)                                                                                                               |
+
+Codex (`<environment_context><cwd>`) un OpenCode (`x-opencode-session`) tiek atpazīti vienādi. Atslēgas ar** bez žurnāla** iespējots saglabāt tikai sesijas ID un galvenes nodrošinātos projekta laukus; nekas no uzvednes lasītais (ceļš, atzars) netiek saglabāts.
+
+### Skaidri nosaukt projektu (ieteicams)
+
+Darba direktorijs dažādās mašīnās atšķiras, tāpēc viena un tā pati krātuve var tikt parādīta dažādos ceļos. Tā vietā skaidri nosūtiet projektu: Claude kods katram modeļa pieprasījumam pievieno visas `ANTHROPIC_CUSTOM_HEADERS` norādītās galvenes, un OmniRoute nolasa divas no tām:
+
+| Virsraksts                 | Vērtība                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| `x-omniroute-project`      | Projekta nosaukums, piemēram `omniroute`                                        |
+| `x-omniroute-project-repo` | Normalizēta tālvadības pults, piemēram `github.com/cheaper-inference/OmniRoute` |
+
+Abi tiek lasīti tikai attiecinājumam; tie nekad netiek pārsūtīti augšupējam pakalpojumu sniedzējam.
+
+`ANTHROPIC_CUSTOM_HEADERS` tiek nolasīts vienreiz startēšanas laikā, un iestatījumu faili saglabā burtiskās vērtības, tāpēc aprēķiniet to, kad tiek palaists Claude kods. Pievienojiet to `~/.zshrc` vai `~/.bashrc` un turpiniet sākt `claude` no projekta mapes:
+
+```bash
+claude() {
+  local common name repo
+  if common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    case $common in
+      */.git) name=$(basename "$(dirname "$common")") ;;  # repository name, also in worktrees
+      *) name=$(basename "$common" .git) ;;                # bare repository (/srv/foo.git)
+    esac
+    repo=$(git remote get-url origin 2>/dev/null \
+      | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://([^@/]*@)?##; s#^[^@/]+@([^:]+):#\1/#; s|[?#].*$||; s#\.git$##')
+  else
+    name=$(basename "$PWD")                                # not a git repository: folder name
+  fi
+  ANTHROPIC_CUSTOM_HEADERS="${ANTHROPIC_CUSTOM_HEADERS:+${ANTHROPIC_CUSTOM_HEADERS}
+}x-omniroute-project: ${name}${repo:+
+x-omniroute-project-repo: ${repo}}" command claude "$@"
+}
+```
+
+Izteiksme `sed` noņem visus akreditācijas datus, vaicājuma virkni un fragmentu, kas iegulti attālajā URL, un galvenes, kas jau atrodas `ANTHROPIC_CUSTOM_HEADERS` tiek saglabātas. IDE paplašinājumi palaiž Claude kodu bez čaulas, tāpēc to sesijas tiek atgrieztas darba direktorijā.
+
+---
+
 ## Atklāšanas aizstājējvārdi — modeļu, kas nav Claude, parādīšana `/model` atlasītājā
 
 Claude Code vārtejas modeļu atklāšana parāda tikai id, kas sākas ar `claude`
@@ -236,28 +287,20 @@ papildu karodziņi nav nepieciešami. Atsevišķā izsaukumā to var pārrakstī
 
 ## Problēmu novēršana
 
-**Claude Code ignorē vārteju** — pārliecinieties, ka `ANTHROPIC_BASE_URL` **nesatur
-`/v1`**, un restartējiet `claude` (vide tiek nolasīta vienreiz palaišanas laikā). `omniroute launch`
-to izdara jūsu vietā.
+**Claude kods ignorē vārteju** — apstiprina, `ANTHROPIC_BASE_URL` ir** nav `/v1`** un restartējiet `claude` (env tiek nolasīts vienreiz startēšanas laikā). `omniroute launch` to nokārto jūsu vietā.
 
-**`/model` atlasītājs ir tukšs / tajā trūkst vārtejas modeļu** — nepieciešams Claude Code
-v2.1.219+ un `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Atlasītājā tiek rādīti tikai `claude*` /
-`anthropic*` modeļu ID; jebkuru citu modeli norādiet piespiedu kārtā ar
-`ANTHROPIC_MODEL=<id>` (tieši tā darbojas profili).
+**`/model` picker ir tukšs / trūkst vārtejas modeļu** — ir nepieciešams Claude kods v2.1.219 + un `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. atlasītājā parādās tikai `claude*` / `anthropic*` modelis IDs ; piespiediet jebkuru citu modeli ar `ANTHROPIC_MODEL=<id>` (tā dara profili).
 
-**`400 Ambiguous model 'claude-…'`** — Claude Code vienmēr nosūta modeļu ID **bez prefiksa**
-(piemēram, `claude-opus-4-8`), tādēļ, ja ir savienoti gan Claude Code (`cc/…`), gan
-Claude (`claude/…`) nodrošinātāji, ID bez prefiksa atbilst diviem maršrutiem un
-OmniRoute atsakās minēt. To var novērst divējādi: fiksējiet ID ar prefiksu, izmantojot
-`ANTHROPIC_MODEL=cc/claude-opus-4-8`, vai iespējojiet **Dot priekšroku Claude Code
-Claude modeļiem bez prefiksa** — ar slēdzi Claude nodrošinātāja lapā vai
-`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (pēc noklusējuma izslēgts;
-skatiet [Vide](../reference/ENVIRONMENT.md)) — tādējādi `claude-*` ID bez prefiksa
-tiks novirzīti uz Claude Code. Skaidri norādītiem nodrošinātāju prefiksiem vienmēr ir priekšroka.
+**`400 Ambiguous model 'claude-…'`** — Claude Kods vienmēr tiek nosūtīts** bez prefiksa** modelis IDs (piemēram, `claude-opus-4-8`), tāpēc, kad ir savienoti gan Claude Code (`cc/…`), gan Claude (`claude/…`) nodrošinātāji, tukšais id atbilst diviem maršrutiem, un OmniRoute atsakās uzminēt. Labojiet to jebkurā veidā: piespraudiet id ar prefiksu ar `ANTHROPIC_MODEL=cc/claude-opus-4-8` vai iespējojiet** Dodiet priekšroku Claude kodam Claude modeļiem bez prefiksa** — slēdzi Claude nodrošinātāja lapā vai `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (noklusējums izslēgts; skatiet [Vide](../reference/ENVIRONMENT.md) ) — kas maršrutē tukšo `claude-*` IDs uz Claude kodu. Vienmēr uzvar skaidri norādīti pakalpojumu sniedzēja prefiksi.
 
-**Autentifikācijas kļūdas** — profilā nav pilnvaras. Izmantojiet `omniroute launch --profile`
-(tā tiek ievadīta automātiski) vai eksportējiet `ANTHROPIC_AUTH_TOKEN`.
+**"automātiskais režīms … šī sesija nav piemērota" (maksājums par klasifikatora pieprasījumiem)** — automātiskajā režīmā Claude kods pieprasa serverim pārskatīt darbības tā modeļa pieprasījumos ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Tam ir nepieciešama `anthropic-beta` vērtība `dangerous-tool-use-2026-09-03` un `safeguards` korpusa lauks, lai sasniegtu Anthropic kā pāri, un `safeguard_results` plus augšpuses rīku lietošanas IDs lai atgrieztos nemainītā veidā. OmniRoute to dara, ja pieprasījums tiek maršrutēts uz vietējo `claude` nodrošinātāju vai `anthropic-compatible-*` mezglu, straumēts vai ne (regresijas aizsargs: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Citi mērķi nevar atgriezt pārskatīšanu, tāpēc Claude Code atgriežas pie saviem klasifikatora pieprasījumiem un parāda paziņojumu:
 
-**Profili netiek izolēti** — katram profilam ir atsevišķs `CLAUDE_CONFIG_DIR`;
-pārbaudiet, vai sesijā `echo $CLAUDE_CONFIG_DIR` norāda uz
-`~/.claude/profiles/<name>`.
+- modelis uz pakalpojumu sniedzēja, kas nav antropisks, vai kombinācija, kas tiek izmantota vienā;
+- ar Kloda kodu saderīgs releja mezgls (`anthropic-compatible-cc-*`), kas atjauno pieprasījuma pamattekstu un nenes `safeguards`;
+- vecāka OmniRoute, kas ir vecāka par atļauto beta versiju, vai Claude koda versija, kas ir zemāka par Anthropic lapā norādīto vārtejas sesijām.
+
+Palaidiet `/status` programmā Claude Code: the** Automātiskā režīma serveris** rinda skan `Enabled` kamēr servera pārskatīšana ir aktīva. To, vai šie pieprasījumi tiek iekasēti, izlemj Anthropic, nevis OmniRoute.
+
+**Autentifikācijas kļūdas** — profilam nav marķiera. Izmantojiet `omniroute launch --profile` (injicē to) vai eksportējiet `ANTHROPIC_AUTH_TOKEN`.
+
+**Profili neizolē** — katrs profils ir atšķirīgs `CLAUDE_CONFIG_DIR`; pārbaudiet `echo $CLAUDE_CONFIG_DIR` sesijas punktos `~/.claude/profiles/<name>`.

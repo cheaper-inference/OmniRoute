@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **Sprachen:** 🇺🇸 [English](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-Visueller Leitfaden zu allen Bereichen des OmniRoute-Dashboards.
-
-> 📅 **Zuletzt aktualisiert:** 2026-06-28 — **v3.8.40**
+Visueller Leitfaden zu jedem Abschnitt des OmniRoute-Dashboards.
 
 ---
 
@@ -57,29 +55,19 @@ OpenRouter-Verbindungen können in den erweiterten Einstellungen pro Verbindung 
 
 ---
 
-## 🎨 Kombinationen
+## 🎨 Combos
 
-Erstelle Modell-Routing-Kombinationen mit 19 öffentlichen Strategien: priority, weighted, round-robin, context-relay, fill-first, p2c (Auswahl aus zwei Optionen), random, least-used, cost-optimized, reset-aware, reset-window, headroom, strict-random, auto, lkgp (zuletzt funktionierender Anbieter), context-optimized, cache-optimized, **fusion** (Anfragen werden parallel an eine Gruppe von Modellen verteilt und anschließend wird über ein Bewertungsmodell eine einzelne Antwort synthetisiert) und **pipeline**. Jede Kombination verkettet mehrere Modelle mit automatischem Fallback und umfasst Schnellvorlagen sowie Bereitschaftsprüfungen.
+Erstellen Sie Modell-Routing-Kombinationen mit 22 öffentlichen Strategien: Priorität, gewichtet, Round-Robin, Kontext-Relay, Fill-First, P2C (Power-of-Two-Choice), Random, Least-Used, Kostenoptimiert, Reset-Aware, Reset-Window, Expiry-First, Headroom, Quotengewichtet, Strict-Random, Auto, Lkgp (Last-known-good-Provider), Kontextoptimiert, Cache-optimiert,** Fusion** (verteilt sich parallel zu einer Gruppe von Modellen und synthetisiert dann über einen Juror eine Antwort),** Pipeline** , Und** jev** (eine Opt-in- TypeSafe Jev-Zulassung über Ihre Rangliste). Jede Kombination verkettet mehrere Modelle mit automatischem Fallback und umfasst schnelle Vorlagen und Bereitschaftsprüfungen.
 
-Aktuelle Verbesserungen bei Kombinationen:
+Aktuelle Combo-Verbesserungen:
 
-- **Strukturierter Kombinations-Builder** — erstelle jeden Schritt durch Auswahl von Anbieter, Modell und genauem Konto bzw. genauer Verbindung
-- **Unterstützung wiederholter Anbieter** — verwende denselben Anbieter mehrfach innerhalb einer Kombination, solange das Tupel `(provider, model, connection)` eindeutig ist
-- **Zustand von Kombinationszielen** — Analyse- und Zustandsansichten unterscheiden jetzt einzelne Kombinationsziele bzw. -schritte, anstatt alles zu Modellzeichenfolgen zusammenzufassen
-- **Zusammengesetzte Ebenenreihenfolge** — `defaultTier -> fallbackTier` beeinflusst jetzt die Ausführungs- und Fallback-Reihenfolge zur Laufzeit für Kombinationsschritte der obersten Ebene
-- **System-Prompt-Vorlagen** — `system_message` einer Kombination unterstützt serverseitige
-  Platzhalter vom Typ `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` und `{{FINGERPRINT}}`,
-  die unmittelbar vor dem Versand anhand des tatsächlich ausgewählten Ziels ersetzt werden.
-  Sie sind auf einer Zulassungsliste definiert und nicht rekursiv; unbekannte Platzhalter bleiben unverändert; leere Werte
-  werden durch leere Inhalte ersetzt; System-Prompts des Clients werden niemals umgeschrieben. `{{FINGERPRINT}}`
-  wird nur bei Fingerprint-basierten kostenlosen Anbietern mit einem angehefteten oder
-  automatisch rotierenden Fingerprint aufgelöst — andernfalls wird es durch einen leeren Inhalt ersetzt (z. B.
-  bei Verbindungen mit einem einzelnen Fingerprint oder Anbietern ohne Fingerprint-Unterstützung). Die Ersetzung wird in der
-  standardmäßigen Versand-Schleife, bei round-robin und in angehefteten Kontext-Cache-Sitzungen durchgeführt;
-  die Strategien fusion, chaos, pipeline und nested-execute ersetzen
-  Platzhalter derzeit noch nicht.
+- **Strukturierter Combo-Builder** — erstellt jeden Schritt, indem Sie Anbieter, Modell und genaue account/connection auswählen
+- **Wiederholter Provider-Support** — verwendet denselben Anbieter viele Male in einer Kombination, solange das `(provider, model, connection)` Tupel eindeutig ist
+- **Kombinierte Zielgesundheit** — -Analyse- und Gesundheitsoberflächen unterscheiden jetzt einzelne Combo- targets/steps, anstatt alles in Modellzeichenfolgen zusammenzufassen
+- **Reihenfolge der zusammengesetzten Ebenen** — `defaultTier -> fallbackTier` beeinflusst jetzt die Laufzeit execution/fallback Reihenfolge für Kombinationsschritte der obersten Ebene
+- **Vorlagen für Systemaufforderungen** — Combo `system_message` unterstützt serverseitige Platzhalter `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` und `{{FINGERPRINT}}`, erweitert vom tatsächlich weitergeleiteten Ziel direkt vor dem Versand. Auf der Zulassungsliste und nicht rekursiv; unbekannte Platzhalter bleiben wörtlich; leere Werte werden zu leer erweitert; Client-Systemaufforderungen werden nie neu geschrieben. `{{FINGERPRINT}}` wird nur für fingerabdruckbasierte kostenlose Anbieter mit einem angehefteten oder automatisch gedrehten Fingerabdruck aufgelöst. — wird an anderer Stelle erweitert (z. B. Single-Fingerprint-Verbindungen, Nicht-FP-Anbieter). Die Erweiterung umfasst die Standard-Dispatch-Loop-, Round-Robin- und angehefteten Kontext-Cache-Sitzungen. Fusions-, Chaos-, Pipeline- und Nested-Execute-Strategien erweitern Platzhalter noch nicht.
 
-![Kombinations-Dashboard](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -200,23 +188,23 @@ E-Mail-Adressen von OAuth-Konten werden standardmäßig maskiert (z. B. `di*****
 
 ---
 
-## 👁️ Umschalter für die Modellsichtbarkeit _(v3.5.6+)_
+## Sichtbarkeit 👁️ Modells umschalten _(v3.5.6 +)_
 
-Die Modellliste auf der Anbieterseite enthält jetzt:
+Die Liste der Anbieterseitenmodelle umfasst jetzt:
 
-- **Such-/Filterleiste in Echtzeit** — Bestimmte Modelle schnell finden
-- **Sichtbarkeitsumschalter pro Modell** (👁-Symbol) — Ausgeblendete Modelle werden ausgegraut und aus dem `/v1/models`-Katalog ausgeschlossen
-- **Badge für die Anzahl aktiver Modelle** (`N/M aktiv`) — Zeigt auf einen Blick, wie viele Modelle im Verhältnis zur Gesamtzahl aktiviert sind
+- **Echtzeit- search/filter Leiste** — Finden Sie schnell bestimmte Modelle
+- **Umschalten der Sichtbarkeit pro Modell** (👁 Symbol) — Ausgeblendete Modelle sind ausgegraut und aus dem `/v1/models` Katalog ausgeschlossen
+- **Abzeichen für aktive Zählung** (`N/M active`) — Zeigt auf einen Blick, wie viele Modelle im Vergleich zur Gesamtzahl aktiviert sind
 
 ---
 
-## 🔧 OAuth-Umgebungsreparatur _(v3.6.1+)_
+## 🔧 OAuth Env Repair _(v3.6.1 +)_
 
-Ein-Klick-Aktion „Umgebung reparieren“ für OAuth-Anbieter, die fehlende Umgebungsvariablen wiederherstellt und einen fehlerhaften Authentifizierungsstatus behebt. Erreichbar über `Dashboard → Anbieter → [OAuth-Anbieter] → Umgebung reparieren`. Erkennt und repariert automatisch:
+Ein-Klick-Aktion „Umgebung reparieren“ für OAuth -Anbieter, die fehlende Umgebungsvariablen wiederherstellt und einen fehlerhaften Authentifizierungsstatus behebt. Zugänglich über `Dashboard → Providers → [OAuth Provider] → Repair env`. Erkennt und repariert automatisch:
 
-- Fehlende OAuth-Client-Anmeldedaten
-- Beschädigte Einträge in der Umgebungsdatei
-- Bereinigung des Sicherungspfads
+- Es fehlen die Anmeldeinformationen OAuth Clients
+- Beschädigte Env-Dateieinträge
+- Bereinigung des Backup-Pfads
 
 ---
 

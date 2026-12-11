@@ -138,89 +138,50 @@ Ekspluatācijas informācija par pielāgotiem filtriem, uzticamību, pārbaudi u
 RTK pirmavots ziņo par `60-90%` ietaupījumu komandu izvades saspiešanā. Tā README piemērā 30 minūšu
 Claude Code sesija tiek samazināta no `~118,000` tokeniem līdz `~23,900`, ietaupot `79.7%`.
 
-## LLMLingua-2 (semantiskā retināšana)
+## LLMLingua-2 (semantiskā atzarošana)
 
-LLMLingua-2 režīms veic **semantisku tokenu retināšanu** tekstā, izmantojot nelielu ONNX tokenu
-klasifikatoru, papildinot uz kārtulām balstītos Caveman un RTK dzinējus:
+LLMLingua-2 režīms darbojas** semantiskā marķiera apgriešana** par prozu, izmantojot nelielu ONNX marķieru klasifikatoru, kas papildina uz noteikumiem balstītos Caveman un RTK dzinējus:
 
-- saspiež tekstu tikai ziņojumos, kas nav sistēmas ziņojumi; norobežoti koda bloki un citas saglabājamas
-  konstrukcijas nekad netiek mainītas
-- palaiž `@atjsh/llmlingua-2` aizmugursistēmu (ONNX, izmantojot `@huggingface/transformers`)
-  darbinātāja pavedienā, tādēļ modeļa secināšana nekad nebloķē pieprasījumu notikumu cilpu
-- ir **kombinējams** (`stackPriority` 35): kombinētā konveijerā tas tiek izpildīts pēc
-  strukturālajiem dzinējiem (CCR, session-dedup, headroom, Caveman), bet pirms `ultra`, jo
-  semantiskā retināšana ir visefektīvākā jau strukturāli saspiestam tekstam, piemēram,
-  `rtk -> caveman -> llmlingua`
-- **jebkuras kļūdas gadījumā turpina darbu bez saspiešanas** (trūkstošas izvēles atkarības, darbinātāja izveide, modeļa ielāde, secināšana
-  vai taimauts) → sākotnējais teksts tiek atgriezts nemainīts, nekad netiek atgriezta kļūda
+- saspiež prozu tikai nesistēmas ziņojumos; iežogotie kodu bloki un citas saglabātās konstrukcijas nekad netiek mainītas
+- palaiž `@atjsh/llmlingua-2` aizmugursistēmu (ONNX caur `@huggingface/transformers`) darbinieka pavedienā, tāpēc modeļa secinājumi nekad nebloķē pieprasījuma notikuma cilpu
+- ir** sakraujami** (`stackPriority` 35): stacked konveijerā tas darbojas pēc strukturālajiem dzinējiem (CCR, session-dedup, headroom, Caveman), bet pirms `ultra`, jo semantiskā atzarošana ir visefektīvākā jau strukturāli saspiestam tekstam — piemēram, `rtk -> caveman -> llmlingua`
+- **kļūmju atvēršana jebkuras kļūdas gadījumā** (trūkst izvēles deps, darbinieka nāves, modeļa ielādes, secinājumi vai taimauta) → oriģinālais teksts tiek atgriezts nemainīts, nekad nav kļūda
 
-Dzinēja atrašanās vieta: `open-sse/services/compression/engines/llmlingua/`. Informācijas paneļa sadaļa
-ir `Dashboard -> Context & Cache -> LLMLingua`.
+Dzinēja atrašanās vieta: `open-sse/services/compression/engines/llmlingua/`. Informācijas paneļa virsma ir `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modeļi
 
-Noklusējuma modelis ir **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-ātrs). Augstākas precizitātes **BERT-base** modelis (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) ir pieejams, izmantojot dzinēja konfigurācijas lauku `model`. `@huggingface/transformers`
-pirmajā izsaukumā laiski lejupielādē atlasīto modeli no HuggingFace Hub mapē
-`${DATA_DIR}/models/llmlingua` (`modelStore.ts`); konfigurācijas pārrakstīšana ar `modelPath`
-tā vietā norāda uz lokālu kopiju (bezsaistes / no tīkla izolētām instalācijām).
+Noklusējuma modelis ir**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, ātrs). Augstāka precizitāte** BERT bāze** modelis (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) ir pieejams, izmantojot motora konfigurācijas lauku `model`. `@huggingface/transformers` laiski lejupielādē atlasīto modeli no HuggingFace Hub uz `${DATA_DIR}/models/llmlingua` pirmajā zvanā (`modelStore.ts`); `modelPath` konfigurācijas ignorēšana norāda uz lokālo kopiju (bezsaistes / instalācijas ar gaisa pārtraukumu).
 
 ### Izvēles atkarības un instalēšana pēc pieprasījuma
 
-Atmetamais LLMLingua izpildlaika vienādranga atkarību steks ir **neobligāts**. Divas pakotnes failā
-`package.json` ir deklarētas kā `optionalDependencies`, un produkcijas būvējumā tās tiek paturētas kā **ārējas**
-(`scripts/build/prepublish.ts` tās neiekļauj komplektā):
+Atzarojamā LLMLingua izpildlaika vienādranga steks ir** pēc izvēles** . Divi iepakojumi tiek deklarēti kā `optionalDependencies` `package.json` un tiek glabāti** ārējā** pēc ražošanas būvējuma (`scripts/build/prepublish.ts` tos neapvieno):
 
-| Pakotne              | Versija (fiksēta) | Piezīmes                                                 |
-| -------------------- | ----------------- | -------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`           | Ieejas pakotne; pārējās deklarē kā vienādranga atkarības |
-| `js-tiktoken`        | `^1.0.20`         | Tokenizētājs                                             |
+| Iepakojums           | Versija (pin) | Piezīmes                                         |
+| -------------------- | ------------- | ------------------------------------------------ |
+| `@atjsh/llmlingua-2` | `2.0.5`       | Ieejas pakete; pasludina pārējos par vienaudžiem |
+| `js-tiktoken`        | `^1.0.20`     | Tokenizators                                     |
 
-`@huggingface/transformers` ir fiksēta versija `^4.2.0` (koplietota ar lokālo iegulumu ceļu un
-iekļauta arī savrupajā komplektā); `@atjsh/llmlingua-2@2.0.5` izmanto to kā vienādranga atkarību ar
-`"^3.5.2 || ^4.0.0"`, tādēļ tiek atbalstītas gan Transformers.js v3, gan v4. Kopš 2.0.4
-`@atjsh/llmlingua-2` vairs nav nepieciešams `@tensorflow/tfjs`, tādējādi no SLM steka tika noņemts lielākais
-atsevišķais komponents (TensorFlow.js). Tikai abas iepriekš minētās pakotnes ir atmetamas SLM
-vienādranga atkarības. Standarta `npm install` (izstrādes vidē) automātiski instalē izvēles steku, ja vien izvēles
-atkarības netiek izlaistas.
+`@huggingface/transformers` ir piesprausts pie `^4.2.0` (kopīgots ar vietējo iegulšanas ceļu un arī izsekots atsevišķajā komplektā); `@atjsh/llmlingua-2@2.0.5` sadarbojas ar `"^3.5.2 || ^4.0.0"`, tāpēc tiek atbalstīti gan Transformers.js v3, gan v4. Kopš versijas 2.0.4 `@atjsh/llmlingua-2` vairs neprasa `@tensorflow/tfjs`, kas no SLM steka noņēma lielāko vienu līdzautoru (TensorFlow.js). Tikai divas iepriekš minētās pakotnes ir atzarojamas SLM līdzīgas paketes. Standarta `npm install` (dev) automātiski instalē izvēles steku, ja vien netiek izlaistas izvēles atkarības.
 
-**Kāpēc pēc pieprasījuma:** npm publicētā pakotne, savrupais komplekts un Docker attēls
-tiek piegādāti **bez** šīm atkarībām, lai saglabātu mazu apjomu. Ja to nav, darbinātāja atkarību
-pārbaude (`@atjsh/llmlingua-2` atrisināšanas zonde failā `worker.ts`) neizdodas, un dzinējs
-**klusi turpina darbu bez saspiešanas** — LLMLingua atlasīšana neko nedara (teksts tiek atgriezts nemainīts, un
-kļūda netiek reģistrēta). Lai to aktivizētu retinātā vidē, instalējiet izvēles steku:
+**Kāpēc pēc pieprasījuma:** npm publicētā pakotne, savrupais komplekts un Docker attēla sūtījums** bez** šie deps, lai paliktu slaidi. Ja to nav, darbinieka atkarības vārti ( `@atjsh/llmlingua-2` atrisināšanas zonde `worker.ts`) nedarbojas un dzinējs** klusi atveras** — atlasot LLMLingua kļūst par no-op (teksts tiek atgriezts nemainīgs, kļūda netiek reģistrēta). Lai to aktivizētu apgrieztā vidē, instalējiet izvēles kaudzīti:
 
 ```bash
-# fiksējiet package.json optionalDependencies deklarētās versijas
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs` noņemšana (2.0.4+) likvidē iepriekš dominējošo ~800 MB
-komponentu — atlikušo apjomu veido transformers.js + onnxruntime-node izpildlaiki,
-kā arī TinyBERT modelis (~57 MB), kas tiek lejupielādēts pirmajā lietošanas reizē (nevis ar npm).
+`@tensorflow/tfjs` noņemšana (2.0.4 +) novērš iepriekš dominējošo ~ 800 MB veicinātāju — atlikušais nospiedums ir transformers.js + onnxruntime-node izpildlaiki, kā arī TinyBERT modelis (~ 57 MB), kas lejupielādēts pirmajā lietošanas reizē (nevis caur npm).
 
-Katrai videi:
+Videi:
 
-- **Izstrāde / `npm install`** — tiek instalēts automātiski, ja vien nenorādījāt `--omit=optional`
-  (vai `--no-optional`). Nekādas darbības nav nepieciešamas.
-- **Globālais npm (`npm i -g omniroute`) / savrupa instalācija** — izpildiet iepriekš norādīto instalēšanas komandu
-  instalētās pakotnes direktorijā vai instalējiet atkārtoti, neizlaižot izvēles atkarības.
-- **Docker** — pievienojiet instalēšanas komandu atvasinātā attēla slānī; publicētais attēls
-  pēc konstrukcijas ir minimāls.
-- **VPS (PM2)** — instalējiet lietotnes `node_modules`, pēc tam restartējiet procesu, lai
-  darbplūsma atkārtoti pārbaudītu vārteju.
-- **Neapstrādāts savrupais Next (`npm run build` → `.build/next/standalone/server.js`)** — savrupajā
-  trasē NAV iekļauta ne darbplūsma, ne izvēles atkarības, tāpēc dzinis nemanāmi pāriet atvērtā režīmā kļūmes gadījumā.
-  `scripts/build/colocate-standalone.mjs` atkārtoti pievieno abus (darbplūsmas esbuild +
-  izvēles atkarību noslēgumu savrupajā kokā); pēc katras būvēšanas tas tiek automātiski palaists,
-  izmantojot npm `postbuild` āķi. Idempotents; ja atkarību nav, kļūme neaptur darbību.
+- **Izstrādātājs / `npm install`** — tiek instalēts automātiski, ja vien neesat nokārtojis `--omit=optional` (vai `--no-optional`). Nav nepieciešama nekāda darbība.
+- **Globālais npm (`npm i -g omniroute`) / savrups** — palaidiet instalēšanas komandu iepriekš instalētās pakotnes direktorijā vai pārinstalējiet, neizlaižot papildu deps.
+- **Docker** — pievienot instalēšanas komandu atvasinātajā attēla slānī; publicētais attēls ir slaids pēc dizaina.
+- **VPS (PM2)** — instalējiet lietotnes `node_modules`, pēc tam restartējiet procesu, lai darbinieks atkārtoti pārbaudītu vārtus.
+- **Next.js standalone (`npm run build` → `.build/next/standalone/server.js`)** . Komanda pārbauda vietējās atkarības, izveido Next.js un pēc tam palaiž `scripts/build/colocate-standalone.mjs` pēc veiksmīgas veidošanas. Kolokācijas skripts sagrupē darbinieku ar esbuild un kopē tā izvēles atkarības savrupajā kokā, jo Next.js izsekošana tās izlaiž. Izvietošana ir idempotena, un dzinējs neizdodas atvērties, ja nav tā atkarību.
 
-**Pārbaudiet, vai tas ir aktīvs:** ja ir atlasīts LLMLingua, reāls prozas teksts patiešām tiek saīsināts (dzinis
-vairs nepāriet atvērtā režīmā kļūmes gadījumā), un pirmais pieprasījums izraisa modeļa lejupielādi uz
-`${DATA_DIR}/models/llmlingua`. Vārteja apzināti pārbauda tikai `@atjsh/llmlingua-2` —
-pārējās līdzvērtīgās atkarības ir paredzētas tikai ESM, un `require.resolve` tām izraisa kļūdu pat tad, ja tās ir instalētas, —
-tāpēc darbplūsma joprojām pāriet atvērtā režīmā kļūmes gadījumā, ja `import()` izpildes laikā patiešām trūkst kādas līdzvērtīgās atkarības.
+**Pārbaudiet, vai tas ir aktīvs:** ja ir atlasīts LLMLingua, reālā proza faktiski sarūk (dzinējs aptur kļūmes atvēršanu), un pirmais pieprasījums aktivizē modeļa lejupielādi `${DATA_DIR}/models/llmlingua`. Vārti apzināti pārbauda tikai `@atjsh/llmlingua-2` — citi līdzīgie ir tikai ESM, un `require.resolve` met uz tiem pat tad, ja ir — tāpēc darbinieks joprojām tiek atvērts, ja `import()` laikā patiešām trūkst kāda līdzinieka.
 
 ## Secīgi konveijeri
 
@@ -332,7 +293,7 @@ Trīs aizsargi notur izturīgu līmeņu robežu — bloks paliek tikai atmiņā,
 2. izpildlaiks ir mākoņa izpildlaiks (nav lokālā diska);
 3. `COMPRESSION_CCR_DURABLE_STORE=false`.
 
-Tātad "bloks pazuda" nav vispārējs restartēšanas stāsts: sub-512 KB bloks lokālā, ne mākoņa izpildlaikā iztur restartēšanu, izmantojot izturīgo līmeni, līdz izbeidzas tā TTL. Skatiet mainīgo [vides atsauci](../reference/ENVIRONMENT.md).
+Tātad "bloks pazuda" nav vispārējs restartēšanas stāsts: sub-512 KB bloks lokālā, ne mākoņa izpildes vidē pārdzīvo restartēšanu, izmantojot izturīgo līmeni, līdz izbeidzas tā TTL, ja ir izdevies tā noturīgā rakstīšana. Šī rakstīšana ir labākais mēģinājums un tiek izpildīts no pieprasījuma ceļa: tā tiek atmesta, kamēr 1000 noturīgu ierakstu jau tiek gaidīti, SQLite rakstīšanas kļūda tiek reģistrēta (`[ccr] durable persist failed`) un netiek mēģināta atkārtoti, un avārija pirms atliktās rakstīšanas palaišanas arī to zaudē. Šāds bloks paliek tikai atmiņai un pazūd pēc restartēšanas. Skatiet mainīgo [vides atsauci](../reference/ENVIRONMENT.md).
 
 ### Divi marķieri
 
@@ -347,7 +308,7 @@ Tātad "bloks pazuda" nav vispārējs restartēšanas stāsts: sub-512 KB bloks 
 
 - **Atslēga (stdio):** stdio zvanītājam nav pieprasījuma identitātes, tāpēc tas tiek autentificēts ar `OMNIROUTE_API_KEY` (iestatīts MCP servera `env`). Bez tā zvanītājs ir anonīms, un rīki, kuriem nepieciešams galvenais, var pasliktināties.
 - **`tools[]` ir injekcijas priekšnosacījums.** Tiek ievadīta CCR izguves protokola instrukcija (#8033).** tikai** kad pieprasījuma reklamētais `tools[]` pierāda, ka klients patiešām var sasniegt `omniroute_ccr_retrieve`. Atbilstība ir beigu segmenta atbilstība, ko ierobežo atdalītājs (`__`, `.`, `/`, `:`) — nekad nav tukša apakšvirkne — tāpēc nosaukums ar nosaukumiem, piemēram, `mcp__gateway__omniroute_ccr_retrieve` joprojām tiek ņemts vērā. Trūkstošs vai neatbilstošs `tools[]` nozīmē, ka instrukcija pēc konstrukcijas _nav_ ievadīta.
-- **`codemode:false` (OpenCode klienti).** OpenCode noklusējuma iestatījums ir koda režīms, kas modelim reklamē tikai savus vietējos rīkus** nav** ievietojiet MCP rīkus vietējā `tools[]` sarakstā. Iestatiet `codemode: false` MCP servera ierakstā, lai tiktu reklamēti `omniroute_ccr_*` rīki. Šis ir a** klients** iestatījums, nevis OmniRoute. Tas vēl nesaņem CCR instrukciju: OpenCode nosauc rīku `<server>_<tool>`, tāpēc serveris ar nosaukumu `omniroute` atklāj `omniroute_omniroute_ccr_retrieve`, un `_` nav viens no saskaņotajiem atdalītājiem.
+- **`codemode:false` (OpenCode klienti).** OpenCode noklusējuma iestatījums ir koda režīms, kas modelim reklamē tikai savus vietējos rīkus** nav** ievietojiet MCP rīkus vietējā `tools[]` sarakstā. Iestatiet `codemode: false` MCP servera ierakstā, lai tiktu reklamēti `omniroute_ccr_*` rīki. Šis ir a** klients** iestatījums, nevis OmniRoute. OpenCode nosauc rīku `<server>_<tool>`, tāpēc serveris ar nosaukumu `omniroute` atklāj `omniroute_omniroute_ccr_retrieve`; `_` ir viens no saskaņotajiem atdalītājiem, tāpēc CCR instrukcija tiek ievadīta ar šo nosaukumu, ja pieprasījums satur CCR marķieri.
 - **Direktori.** Uzglabāšana un izguve ir izolēti katram autentificētam principālam (katrai API atslēgai). Atslēga redz tikai savus blokus.
 
 ### Darbības apjoms katram instrumentam
@@ -367,12 +328,12 @@ Trūkstošais tvērums atgriež an**MCP instrumenta kļūdas rezultāts** (`isEr
 
 ### Klientu matrica
 
-| Klients            | Transports                                      | Lietošanas konfigurācija                                                                                                                                                                                                                                  | `tools[]` reklamēja? (injicēta → CCR instrukcija)                                                                                                                                             |
-| ------------------ | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude kods        | straumējams-http                                | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                         | Jā — MCP spējīgs; injicēts.                                                                                                                                                                   |
-| Cursor / Cline     | `stdio`** vai** `streamable-http`               | stdio: `omniroute --mcp` ar `OMNIROUTE_API_KEY` `env`; vai attālā MCP ievade, kas norāda uz `http://localhost:20128/api/mcp/stream` (skatiet [iestatīšanas rokasgrāmatu → MCP klienta konfigurācija](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Jā — reklamē `omniroute_ccr_*` rīkus.                                                                                                                                                         |
-| OpenCode           | straumējams-http                                | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, plus `codemode: false`                                                                                                                                                          | Rīki, kas reklamēti tikai ar `codemode: false`; instrukcija joprojām nav ievadīta, jo `omniroute_omniroute_ccr_retrieve` nesakrīt (skat. [Klienta priekšnosacījumi](#client-prerequisites) ). |
-| Saderīgs ar OpenAI | Ar OpenAI saderīga HTTP (tērzēšanas pabeigšana) | standarta tērzēšanas pabeigšanas klients ar OpenAI saderīgu galapunktu                                                                                                                                                                                    | **Nekad** — vienkāršam ar OpenAI saderīgam zvanītājam nekad netiek likts izsaukt rīku, un instrukcija netiek ievadīta.                                                                        |
+| Klients            | Transports                                      | Lietošanas konfigurācija                                                                                                                                                                                                                                  | `tools[]` reklamēja? (injicēta → CCR instrukcija)                                                                                                                         |
+| ------------------ | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude kods        | straumējams-http                                | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                         | Jā — MCP spējīgs; injicēts.                                                                                                                                               |
+| Cursor / Cline     | `stdio`** vai** `streamable-http`               | stdio: `omniroute --mcp` ar `OMNIROUTE_API_KEY` `env`; vai attālā MCP ievade, kas norāda uz `http://localhost:20128/api/mcp/stream` (skatiet [iestatīšanas rokasgrāmatu → MCP klienta konfigurācija](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Jā — reklamē `omniroute_ccr_*` rīkus.                                                                                                                                     |
+| OpenCode           | straumējams-http                                | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, plus `codemode: false`                                                                                                                                                          | Rīki, kas reklamēti tikai ar `codemode: false`; pēc tam ievada, nosaucot `omniroute_omniroute_ccr_retrieve` (skatiet [Klienta priekšnoteikumus](#client-prerequisites) ). |
+| Saderīgs ar OpenAI | Ar OpenAI saderīga HTTP (tērzēšanas pabeigšana) | standarta tērzēšanas pabeigšanas klients ar OpenAI saderīgu galapunktu                                                                                                                                                                                    | **Nekad** — vienkāršam ar OpenAI saderīgam zvanītājam nekad netiek likts izsaukt rīku, un instrukcija netiek ievadīta.                                                    |
 
 ### Izguves ierobežojumi un lappušu skaits
 

@@ -5,45 +5,43 @@
 ---
 
 > **Vir resnice:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Zadnja posodobitev:** 2026-06-28 — v3.8.40
 
-OmniRoute lahko ob dogodkih platforme sproži spletne kavlje HTTP. Uporabite jih za integracijo s storitvami Slack, PagerDuty, Datadog, internimi storitvami za opozarjanje ali katerim koli prejemnikom HTTP.
+OmniRoute lahko sproži HTTP webhooks na dogodkih platforme. Uporabite jih za integracijo z Slack, PagerDuty, Datadog, notranjimi storitvami opozarjanja ali katerim koli sprejemnikom HTTP.
 
-Razpošiljevalnik vsakokratno dostavo podpiše s HMAC-SHA256, jo ob prehodnih napakah poskusi znova, spremlja uspešnost dostave za vsak spletni kavelj in samodejno onemogoči končne točke, pri katerih se napake ponavljajo.
+Dispečer podpiše vsako dostavo z HMAC-SHA256, znova poskusi ob prehodnih napakah, sledi zdravju dostave na webhook in samodejno onemogoči končne točke, ki nenehno odpovedujejo.
 
 ## Podprti dogodki
 
-Tip `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, ki ga uporablja `src/lib/webhookDispatcher.ts`) trenutno opredeljuje natanko štiri dogodke:
+Vrsta `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) definira podprte dogodke:
 
-| Dogodek             | Kdaj se sproži                                                               |
-| ------------------- | ---------------------------------------------------------------------------- |
-| `request.completed` | Posredovana zahteva se uspešno zaključi                                      |
-| `request.failed`    | Posredovana zahteva po vseh ponovnih poskusih/nadomestnih možnostih spodleti |
-| `quota.exceeded`    | Ključ API preseže prag proračuna/kvote                                       |
-| `test.ping`         | Sintetični dogodek, ki ga uporablja preskusna končna točka                   |
+| Dogodek                   | Požari, ko                                                                                                           |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `request.completed`       | Posredovana zahteva se uspešno zaključi                                                                              |
+| `request.failed`          | Proksi zahteva ne uspe po vseh retries/fallback                                                                      |
+| `quota.exceeded`          | Ključ API preseže prag budget/quota                                                                                  |
+| `proxy.set_aside`         | Član skupine proxy je po večkratnih zavrnitvah izločen (samo prehod)                                                 |
+| `proxy.pool.exhausted`    | Vsak član obsega bazena proxy je postavljen na stran                                                                 |
+| `provider.reset_redeemed` | Samodejna uporaba bančnih ponastavitev je unovčila dobroimetje za ponastavitev ali ponastavitev tedenske seje Claude |
+| `provider.exhausted`      | Vsak račun ponudnika se ohladi (največ enkrat na ponudnika vsakih 10 minut)                                          |
+| `token.refresh_failed`    | Osvežitev žetona OAuth ne uspe za povezavo ponudnika (potrebna je izrecna naročnina)                                 |
+| `test.ping`               | Sintetični dogodek, ki ga uporablja preskusna končna točka                                                           |
 
-Naročnine sprejemajo dobesedno vrednost `"*"` za prejemanje vseh dogodkov. Neznana imena dogodkov v `events` so med razpošiljanjem prezrta.
+Naročnine sprejemajo `"*"` za standardne dogodke. Izrecno dodajte `"token.refresh_failed"`, če želite prejemati opozorila o osvežitvi OAuth, tudi pri naročanju z `"*"`. Opozorila o osvežitvi vsebujejo ponudnika, povezavo ID in fiksno klasifikacijo `refresh_failed`. Poverilnice in podrobnosti o napakah navzgor so izključene.
 
-> Opomba: API razpošiljevalnika je povezan, vendar se produkcijska mesta klicev za nekatere dogodke, ki niso `test.ping`, še vedno uvajajo. Z ukazom `grep dispatchEvent` preverite, katere poti v vaši izdaji trenutno prikličejo razpošiljevalnik.
+> Opomba: dispečerska API je povezana, vendar produkcijska klicna mesta za nekatere dogodke, ki niso `test.ping` še vedno pristajajo. Preverite `grep dispatchEvent`, da vidite, katere poti trenutno kličejo dispečer v vaši izdaji.
 
 ## Arhitektura
 
 ```
-Klicatelj (obravnavalnik, storitev, nadzornik)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> filtriranje po webhook.events
-    -> za vsako ujemanje (vzporedno):
-       deliverWebhook(url, payload, secret)
-         sestavi koristno vsebino { event, timestamp, data }
-         podpiši telo s HMAC-SHA256 (če je skrivnost prisotna)
-         POST z 10-sekundno časovno omejitvijo
-         ob napaki 5xx / omrežni napaki poskusi znova največ 3-krat
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Razpošiljanje je za klicatelja izvedeno po načelu »sproži in pozabi«: `Promise.allSettled` prestreže napake posameznih spletnih kavljev, zato en nedelujoč prejemnik ne more blokirati drugih.
+Delavec se zažene s strežnikom Node.js in po ponovnem zagonu nadaljuje s čakajočimi dostavami. Vsaka dostava v čakalni vrsti nosi isti `X-Webhook-Id` pri vseh poskusih. Ponovni zagon po tem, ko prejemnik sprejme zahtevo in preden SQLite zabeleži rezultat, lahko povzroči dvojnik. Prejemniki lahko uporabijo ID za odstranitev dvojnikov.
 
 ## Podpisovanje HMAC
 
@@ -76,65 +74,55 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Vedno preverjajte glede na **neobdelano** telo zahteve, preden se izvede kakršno koli razčlenjevanje JSON.
 
-## Pravilnik ponovnih poskusov in napak
+## Pravilnik o ponovnem poskusu in neuspehu
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Dostave v čakalni vrsti uporabljajo ta pravilnik:
 
-- Časovna omejitev 10 sekund za vsak poskus (`AbortController`).
-- Odziv HTTP 2xx šteje kot uspeh.
-- Odziv HTTP 3xx/4xx šteje kot končno stanje brez ponovnega poskusa — zabeleži se kot dostavljeno
-  z `success = res.ok`.
-- Pri odzivih HTTP 5xx in omrežnih napakah se poskus ponovi z eksponentnim zakasnjevanjem:
-  `2^attempt * 1000 ms` (1 s, 2 s, 4 s).
-- Po `maxRetries` se dostava zabeleži kot neuspešna.
-- Vsaka dostava posodobi `last_triggered_at`, `last_status` in bodisi ponastavi
-  bodisi poveča `failure_count`.
-- Razpošiljevalnik po vsakem razpošiljanju pokliče `disableWebhooksWithHighFailures(10)`,
-  zato je vsak webhook z `failure_count >= 10` samodejno onemogočen.
+- 10-sekundna časovna omejitev na poskus (`AbortController`).
+- HTTP 2xx šteje za uspeh.
+- HTTP 4xx in blokirani cilji ne uspejo brez ponovnega poskusa. Preusmeritve preveri izhodni URL stražar pri vsakem skoku.
+- HTTP 5xx in omrežne napake se znova poskusijo z eksponentnim odmikom: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Po štirih poskusih je dostava zabeležena kot neuspešna.
+- Vsaka dostava posodobi `last_triggered_at`, `last_status` in ponastavi ali poveča `failure_count`.
+- Webhook z `failure_count >= 10` je samodejno onemogočen.
 
-## Podatkovna zbirka
+## Baza podatkov
 
 Tabela `webhooks` (migracija `011_webhooks.sql`):
 
-| Stolpec             | Vrsta   | Opombe                                              |
-| ------------------- | ------- | --------------------------------------------------- |
-| `id`                | TEXT PK | UUID                                                |
-| `url`               | TEXT    | Ciljni URL                                          |
-| `events`            | TEXT    | Polje JSON; privzeto `["*"]`                        |
-| `secret`            | TEXT    | Skrivnost HMAC (samodejno ustvarjena, če ni podana) |
-| `enabled`           | INT     | 0/1; privzeto 1                                     |
-| `description`       | TEXT    | Neobvezna človeku berljiva oznaka                   |
-| `created_at`        | TEXT    | `datetime('now')`                                   |
-| `last_triggered_at` | TEXT    | Posodobljeno ob vsakem poskusu dostave              |
-| `last_status`       | INT     | Stanje HTTP zadnjega poskusa (0 = omrežje)          |
-| `failure_count`     | INT     | Ob uspehu se ponastavi na 0, ob napaki +1           |
+| Stolpec             | Vrsta   | Opombe                                            |
+| ------------------- | ------- | ------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                              |
+| `url`               | TEXT    | Destinacija URL                                   |
+| `events`            | TEXT    | JSON ; privzeto `["*"]`                           |
+| `secret`            | TEXT    | skrivnost HMAC (samodejno ustvarjena, če ni dana) |
+| `enabled`           | INT     | 0/1; privzeto je 1                                |
+| `description`       | TEXT    | Izbirna človeška oznaka                           |
+| `created_at`        | TEXT    | `datetime('now')`                                 |
+| `last_triggered_at` | TEXT    | Posodobljeno ob vsakem poskusu dostave            |
+| `last_status`       | INT     | stanje HTTP zadnjega poskusa (0 omrežje = )       |
+| `failure_count`     | INT     | Ponastavi se na 0 ob uspehu, + 1 ob neuspehu      |
 
-Zgodovina dostav se hrani v namenski tabeli `webhook_deliveries`
-(migracija `069_webhook_deliveries.sql`, ob vsakem poskusu se zapiše prek
-`src/lib/db/webhookDeliveries.ts::insertDelivery`) poleg zbirnih števcev v vrstici
-`webhooks`. Metapodatki vrste (Slack / Discord / Telegram / pretvorniki koristne
-vsebine po meri) so bili dodani z `070_webhooks_kind_metadata.sql`.
+Zgodovina dostave se obdrži v namenski tabeli `webhook_deliveries` (migracija `069_webhook_deliveries.sql`), ko dostava doseže končni izid, poleg skupnih števcev v vrstici `webhooks`. Tabela `webhook_delivery_queue` shranjuje čakajoče koristne obremenitve, število poskusov in urnike ponovnih poskusov do zaključka. Vrste metapodatkov (Slack / Discord / Telegram / transformatorji tovora po meri) je dodal `070_webhooks_kind_metadata.sql`.
 
 ## REST API
 
-Vse končne točke zahtevajo skrbniško avtentikacijo (`requireManagementAuth`).
+Vse končne točke zahtevajo avtorizacijo upravljanja (`requireManagementAuth`).
 
-| Končna točka                    | Metoda | Opis                                             |
-| ------------------------------- | ------ | ------------------------------------------------ |
-| `/api/webhooks`                 | GET    | Seznam webhookov (skrivnosti so prikrite)        |
-| `/api/webhooks`                 | POST   | Ustvari webhook                                  |
-| `/api/webhooks/[id]`            | GET    | Podrobnosti webhooka (celotna skrivnost)         |
-| `/api/webhooks/[id]`            | PUT    | Posodobi polja                                   |
-| `/api/webhooks/[id]`            | DELETE | Odstrani                                         |
-| `/api/webhooks/[id]/test`       | POST   | Sproži `test.ping` (brez ponovnih poskusov)      |
-| `/api/webhooks/[id]/deliveries` | GET    | Nedavni poskusi dostave za en webhook            |
-| `/api/webhooks/validate-url`    | POST   | Predhodno preverjanje URL-ja (zaščita pred SSRF) |
+| Končna točka                    | Metoda | Opis                                            |
+| ------------------------------- | ------ | ----------------------------------------------- |
+| `/api/webhooks`                 | GET    | Seznam webhookov (zamaskirane skrivnosti)       |
+| `/api/webhooks`                 | POST   | Ustvari webhook                                 |
+| `/api/webhooks/[id]`            | GET    | Podrobnosti spletnega trnka (popolna skrivnost) |
+| `/api/webhooks/[id]`            | PUT    | Posodobi polja                                  |
+| `/api/webhooks/[id]`            | DELETE | Odstrani                                        |
+| `/api/webhooks/[id]/test`       | POST   | Sproži `test.ping` (brez ponovnih poskusov)     |
+| `/api/webhooks/[id]/deliveries` | GET    | Nedavni poskusi dostave za en webhook           |
+| `/api/webhooks/validate-url`    | POST   | Validacija URL pred letom (SSRF guard)          |
 
-`GET /api/webhooks` prikrije skrivnost v obliki `<prvih 10 znakov>...`, da prepreči
-njeno razkritje na straneh s seznami. Ko dejansko potrebujete skrivnost, uporabite
-zahtevo GET za `[id]`.
+`GET /api/webhooks` prikrije skrivnost za `<first 10 chars>...`, da prepreči uhajanje na strani s seznami. Uporabite `[id]` GET, ko res potrebujete skrivnost.
 
-### Ustvarjanje webhooka
+### Ustvari webhook
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks \
@@ -148,18 +136,16 @@ curl -X POST http://localhost:20128/api/webhooks \
   }'
 ```
 
-Če je `secret` izpuščen, strežnik ustvari skrivnost `whsec_<hex>` in jo vrne
-v odgovoru.
+Če je `secret` izpuščen, strežnik ustvari skrivnost `whsec_<hex>` in jo vrne v odgovoru.
 
-### Preizkus webhooka
+### Test webhook
 
 ```bash
 curl -X POST http://localhost:20128/api/webhooks/<id>/test \
   -H "Cookie: auth_token=..."
 ```
 
-Vrne `{ delivered, status, error }`. Ponovni poskusi se ne izvedejo — uporabno za
-hitro preverjanje, ali prejemnik sprejema koristno vsebino in podpis.
+Vrne `{ delivered, status, error }`. Ponovnih poskusov ni. — je uporabno za hitro preverjanje, ali sprejemnik sprejema tovor in podpis.
 
 ## Nadzorna plošča
 

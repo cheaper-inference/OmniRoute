@@ -13,6 +13,8 @@ import {
   type AdaptiveAdmissionRuntime,
 } from "@omniroute/open-sse/services/admission/runtime.ts";
 import type { PerTargetAdmissionHook } from "@omniroute/open-sse/services/admission/types.ts";
+import type { RequestPriorityClass } from "@omniroute/open-sse/utils/requestPriority.ts";
+import { capClientRetryAfter } from "@/shared/middleware/clientRetryAfterCap";
 
 /** Single fairness bucket for unauthenticated / keyless traffic. Opaque; never a raw key. */
 export const ANONYMOUS_ADMISSION_TENANT_KEY = "anonymous";
@@ -24,7 +26,11 @@ export type ChatAdmissionContext = {
    */
   acquire(
     apiKeyId: string | null | undefined,
-    request: { signal?: AbortSignal | null },
+    request: {
+      signal?: AbortSignal | null;
+      internalSelfHop?: boolean;
+      requestPriority?: RequestPriorityClass;
+    },
     body: unknown
   ): Promise<Response | null>;
   /**
@@ -35,7 +41,7 @@ export type ChatAdmissionContext = {
    */
   createPerTargetAdmissionHook(
     apiKeyId: string | null | undefined,
-    request: { signal?: AbortSignal | null }
+    request: { signal?: AbortSignal | null; internalSelfHop?: boolean }
   ): PerTargetAdmissionHook;
 };
 
@@ -59,7 +65,8 @@ export type ChatAdmissionContext = {
 function createPerTargetAdmissionHookImpl(
   runtime: AdaptiveAdmissionRuntime,
   tenantKey: string,
-  signal?: AbortSignal | null
+  signal?: AbortSignal | null,
+  internalSelfHop = false
 ): PerTargetAdmissionHook {
   // Lanes-off no-op: never probe the shared queue for fan-out targets (the
   // parent request already holds the one lease that matters there). The flag
@@ -80,6 +87,7 @@ function createPerTargetAdmissionHookImpl(
         tenantKey,
         body: target.body,
         signal: signal ?? undefined,
+        internalSelfHop,
         // Price the class of the request the target will actually dispatch: fusion
         // panel bodies carry stream:false (non-streaming class), priority/RR carry
         // the user's flag. Without this the probe would under-estimate cost and
@@ -113,12 +121,13 @@ export const createPerTargetAdmissionHook = createPerTargetAdmissionHookImpl;
  */
 export function createPerTargetAdmissionHookForRequest(
   apiKeyId: string | null | undefined,
-  request: { signal?: AbortSignal | null }
+  request: { signal?: AbortSignal | null; internalSelfHop?: boolean }
 ): PerTargetAdmissionHook {
   return createPerTargetAdmissionHookImpl(
     getAdaptiveAdmissionRuntime(),
     resolveAdmissionTenantKey(apiKeyId),
-    request?.signal ?? null
+    request?.signal ?? null,
+    request?.internalSelfHop === true
   );
 }
 
@@ -263,6 +272,8 @@ export function createChatAdmissionContext(
         // deadline reaches the admission wait without rebuilding a Request.
         signal: request?.signal ?? undefined,
         streaming,
+        internalSelfHop: request?.internalSelfHop === true,
+        requestPriority: request?.requestPriority,
       });
 
       if (result.status === "rejected") {
@@ -276,7 +287,8 @@ export function createChatAdmissionContext(
       return createPerTargetAdmissionHookImpl(
         getRuntime(),
         resolveAdmissionTenantKey(apiKeyId),
-        request?.signal ?? null
+        request?.signal ?? null,
+        request?.internalSelfHop === true
       );
     },
   };
@@ -315,13 +327,15 @@ export function withChatAdmission(
     );
     const effectiveSignal = lifecycleSignal ?? request?.signal ?? undefined;
     try {
-      const response = await implementation(
-        request,
-        clientRawRequest,
-        preParsedBody,
-        correlationId,
-        admissionContext,
-        effectiveSignal
+      const response = capClientRetryAfter(
+        await implementation(
+          request,
+          clientRawRequest,
+          preParsedBody,
+          correlationId,
+          admissionContext,
+          effectiveSignal
+        )
       );
       const admittedState = admissionContext.getAdmittedState();
       if (!admittedState) return response;

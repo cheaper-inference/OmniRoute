@@ -245,33 +245,41 @@ Mô hình: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ---
 
-## 🎨 Tổ hợp
+## 🎨 Combo
 
-Bạn có thể sắp xếp lại các thẻ tổ hợp trực tiếp trong **Bảng điều khiển → Tổ hợp** bằng cách kéo tay cầm trên mỗi thẻ. Thứ tự được lưu trong SQLite và khôi phục khi tải lại.
+Bạn có thể sắp xếp lại các thẻ combo trực tiếp trong **Bảng điều khiển → Combo** bằng cách kéo tay cầm trên mỗi thẻ. Thứ tự được lưu trong SQLite và khôi phục khi tải lại.
 
-### Ví dụ 1: Tối đa hóa gói đăng ký → Phương án dự phòng giá rẻ
+### Tìm nhà cung cấp, mô hình hoặc tài khoản
+
+Trong Tạo hoặc Chỉnh sửa Combo, các bộ chọn từng bước Nhà cung cấp, Mô hình, Tài khoản và tham chiếu combo có một trường tìm kiếm cục bộ. Tìm kiếm theo tên hiển thị, mã định danh, bí danh nhà cung cấp hoặc nguồn mô hình, sau đó nhấp vào một kết quả hoặc sử dụng các phím mũi tên và Enter. Tất cả các cụm từ tìm kiếm phải khớp. Xóa nội dung tìm kiếm hoặc nhấn Escape sẽ giữ nguyên giá trị đã chọn.
+
+Lựa chọn tài khoản tự động vẫn hiển thị trong khi tìm kiếm. Danh sách giới hạn tài khoản tùy chọn của lựa chọn này có một bộ lọc riêng: các tài khoản đã chọn nằm ngoài kết quả hiển thị vẫn được chọn và số lượng vẫn bao gồm chúng. Các phần email bị ẩn không thể tìm kiếm khi chế độ riêng tư email đang bật. Thêm bước và lưu combo như bình thường; việc nhập truy vấn không lưu hoặc kiểm thử bất kỳ điều gì.
+
+Tính năng tìm kiếm cục bộ tương tự cũng có sẵn cho các mô hình kiểm tra kết nối, mô hình mặc định và bí danh của CLI tùy chỉnh, cũng như các lựa chọn proxy đã lưu. Các thao tác lưu, áp dụng và kiểm thử hiện tại vẫn tách biệt.
+
+### Ví dụ 1: Tối đa hóa gói đăng ký → Bản sao lưu giá rẻ
 
 ```
-Bảng điều khiển → Tổ hợp → Tạo mới
+Bảng điều khiển → Combo → Tạo mới
 
 Tên: premium-coding
 Mô hình:
-  1. cc/claude-opus-4-7 (Gói đăng ký chính)
-  2. glm/glm-4.7 (Phương án dự phòng giá rẻ, $0.6/1M)
+  1. cc/claude-opus-4-7 (Mô hình chính theo gói đăng ký)
+  2. glm/glm-4.7 (Bản sao lưu giá rẻ, $0.6/1M)
   3. minimax/MiniMax-M2.7 (Phương án dự phòng rẻ nhất, $0.3/1M)
 
 Sử dụng trong CLI: premium-coding
 ```
 
-### Ví dụ 2: Chỉ miễn phí (Không tốn chi phí)
+### Ví dụ 2: Chỉ miễn phí (Chi phí bằng không)
 
 ```
 Tên: free-combo
 Mô hình:
-  1. if/kimi-k2.7-code (được liệt kê là có quyền truy cập miễn phí; có thể áp dụng giới hạn của nhà cung cấp)
-  2. kr/qwen3-coder-next (phương án dự phòng Kiro miễn phí)
+  1. if/kimi-k2.7-code (quyền truy cập miễn phí được công bố; có thể áp dụng giới hạn của nhà cung cấp)
+  2. kr/qwen3-coder-next (phương án dự phòng miễn phí của Kiro)
 
-Chi phí: hiện được liệt kê là $0; các điều khoản và tính khả dụng có thể thay đổi
+Chi phí: hiện được liệt kê là $0; điều khoản và khả năng cung cấp có thể thay đổi
 ```
 
 ---
@@ -353,46 +361,49 @@ Mô hình: cc/claude-opus-4-7
 
 ---
 
-## 🚀
+## 🚀 Triển khai
 
-### Cài đặt npm toàn cầu (Được khuyến nghị)
+### Cài đặt npm toàn cục (Khuyến nghị)
 
 ```bash
 npm install -g omniroute
 
-# Create config directory
+# Tạo thư mục cấu hình
 mkdir -p ~/.omniroute
 
-# Create .env file (see .env.example)
+# Tạo tệp .env (xem .env.example)
 cp .env.example ~/.omniroute/.env
 
-# Start server
+# Khởi động máy chủ
 omniroute
-# Or with custom port:
+# Hoặc với cổng tùy chỉnh:
 omniroute --port 3000
 ```
 
-CLI tự động tải `.env` từ `~/.omniroute/.env` hoặc `./.env`. Một `./.env` trong thư mục làm việc chỉ có thể đặt một danh sách ngắn các khóa được phép (cài đặt cổng, `REQUIRE_API_KEY`, ngôn ngữ và màu sắc); đặt mọi thứ khác vào `~/.omniroute/.env`. Xem [hợp đồng ra mắt CLI](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
+CLI tự động tải `.env` từ `~/.omniroute/.env` hoặc `./.env`. Tệp `./.env` trong
+thư mục làm việc chỉ có thể thiết lập một danh sách giới hạn các khóa (`REQUIRE_API_KEY`), ngôn ngữ,
+múi giờ và các cài đặt màu sắc, không bao gồm cổng; hãy đặt mọi thứ khác trong
+`~/.omniroute/.env`. Xem [các quy ước khởi chạy CLI](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
 
-### Chế độ khay
+### Chế độ khay hệ thống
 
-Bắt đầu OmniRoute trong khay hệ thống:
+Khởi động OmniRoute trong khay hệ thống:
 
 ```bash
 omniroute serve --tray
 ```
 
-Lệnh trả về sau khi máy chủ và khay đã sẵn sàng.
+Lệnh sẽ trả về sau khi máy chủ và khay hệ thống đã sẵn sàng.
 
-Máy chủ tiếp tục mà không cần thiết bị đầu cuối.
+Máy chủ tiếp tục chạy mà không cần cửa sổ dòng lệnh.
 
-Chế độ khay hỗ trợ các phiên macOS, Windows và Linux đồ họa. Chế độ khay không tự động mở bảng điều khiển.
+Chế độ khay hệ thống hỗ trợ macOS, Windows và các phiên Linux có giao diện đồ họa. Chế độ khay hệ thống không tự động mở bảng điều khiển.
 
-Sử dụng menu khay cho những hành động sau:
+Sử dụng menu khay hệ thống cho các thao tác sau:
 
 - Mở bảng điều khiển.
 - Mở `/dashboard/logs`.
-- Thay đổi tự động khởi động.
+- Thay đổi chế độ tự động khởi động.
 - Dừng OmniRoute.
 
 Không kết hợp `--tray` với các tùy chọn sau:
@@ -401,17 +412,17 @@ Không kết hợp `--tray` với các tùy chọn sau:
 - `--log`
 - `--no-recovery`
 
-Các chế độ này yêu cầu quyền sở hữu quy trình khác nhau.
+Các chế độ này yêu cầu cơ chế quản lý tiến trình khác nhau.
 
-Cho phép khởi động ở lần đăng nhập máy tiếp theo:
+Bật khởi động khi đăng nhập máy lần tiếp theo:
 
 ```bash
 omniroute autostart enable
 ```
 
-Tự động khởi động sử dụng chế độ khay trên các phiên macOS, Windows và Linux đồ họa. Linux không đầu sử dụng dịch vụ người dùng systemd hiện có.
+Tự động khởi động sử dụng chế độ khay hệ thống trên macOS, Windows và các phiên Linux có giao diện đồ họa. Linux không có giao diện sử dụng dịch vụ người dùng systemd hiện có.
 
-Vô hiệu hóa khởi động khi đăng nhập:
+Tắt khởi động khi đăng nhập:
 
 ```bash
 omniroute autostart disable
@@ -419,19 +430,19 @@ omniroute autostart disable
 
 ### Gỡ cài đặt
 
-Khi bạn không cần OmniRoute nữa, chúng tôi cung cấp hai tập lệnh nhanh để xóa sạch:
+Khi không còn cần OmniRoute, chúng tôi cung cấp hai tập lệnh nhanh để gỡ bỏ hoàn toàn:
 
-| Yêu cầu                  | Hoạt động                                                                        |
-| ------------------------ | -------------------------------------------------------------------------------- |
-| `npm run uninstall`      | Xóa ứng dụng hệ thống nhưng** giữ DB và cấu hình của bạn** trong `~/.omniroute`. |
-| `npm run uninstall:full` | Xóa ứng dụng AND vĩnh viễn** xóa tất cả cấu hình, khóa và cơ sở dữ liệu** .      |
+| Lệnh                     | Thao tác                                                                                |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| `npm run uninstall`      | Gỡ ứng dụng hệ thống nhưng **giữ lại DB và các cấu hình của bạn** trong `~/.omniroute`. |
+| `npm run uninstall:full` | Gỡ ứng dụng VÀ **xóa vĩnh viễn mọi cấu hình, khóa và cơ sở dữ liệu**.                   |
 
-> Lưu ý: Để chạy các lệnh này, hãy điều hướng đến thư mục dự án OmniRoute (nếu bạn đã sao chép nó) và chạy chúng. Ngoài ra, nếu được cài đặt trên toàn cầu, bạn chỉ cần chạy `npm uninstall -g omniroute`.
+> Lưu ý: Để chạy các lệnh này, hãy chuyển đến thư mục dự án OmniRoute (nếu bạn đã sao chép dự án) rồi chạy chúng. Ngoài ra, nếu đã cài đặt toàn cục, bạn chỉ cần chạy `npm uninstall -g omniroute`.
 
-### VPS
+### Triển khai VPS
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -444,21 +455,21 @@ export NEXT_PUBLIC_BASE_URL="http://localhost:20128"
 export API_KEY_SECRET="endpoint-proxy-api-key-secret"
 
 npm run start
-# Or: pm2 start npm --name omniroute -- start
+# Hoặc: pm2 start npm --name omniroute -- start
 ```
 
 ### Triển khai PM2 (Bộ nhớ thấp)
 
-Đối với các máy chủ có giới hạn RAM, hãy sử dụng tùy chọn giới hạn bộ nhớ:
+Đối với các máy chủ có RAM hạn chế, hãy sử dụng tùy chọn giới hạn bộ nhớ:
 
 ```bash
-# With 512MB limit (default)
+# Với giới hạn 512MB (mặc định)
 pm2 start npm --name omniroute -- start
 
-# Or with custom memory limit
+# Hoặc với giới hạn bộ nhớ tùy chỉnh
 OMNIROUTE_MEMORY_MB=512 pm2 start npm --name omniroute -- start
 
-# Or using ecosystem.config.js
+# Hoặc sử dụng ecosystem.config.js
 pm2 start ecosystem.config.js
 ```
 
@@ -487,24 +498,24 @@ module.exports = {
 ### Docker
 
 ```bash
-# Build image (default = runner-cli with codex/claude/droid preinstalled)
+# Xây dựng image (mặc định = runner-cli với codex/claude/droid được cài đặt sẵn)
 docker build -t omniroute:cli .
 
-# Portable mode (recommended)
+# Chế độ portable (khuyến nghị)
 docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-data:/app/data omniroute:cli
 ```
 
-Để biết chế độ tích hợp máy chủ với các tệp nhị phân CLI, hãy xem phần Docker trong tài liệu chính.
+Để sử dụng chế độ tích hợp với máy chủ cùng các tệp nhị phân CLI, hãy xem phần Docker trong tài liệu chính.
 
-### Linux vô hiệu (xbps-src)
+### Void Linux (xbps-src)
 
-Người dùng Void Linux có thể đóng gói và cài đặt OmniRoute nguyên bản bằng cách sử dụng khung biên dịch chéo `xbps-src`. Điều này tự động hóa bản dựng độc lập Node.js cùng với các ràng buộc gốc `better-sqlite3` cần thiết.
+Người dùng Void Linux có thể đóng gói và cài đặt OmniRoute nguyên bản bằng framework biên dịch chéo `xbps-src`. Framework này tự động hóa quá trình xây dựng độc lập của Node.js cùng với các liên kết native cần thiết của `better-sqlite3`.
 
 <details>
-<summary><b>Xem mẫu xbps-src</b></summary>
+<summary><b>Xem template xbps-src</b></summary>
 
 ```bash
-# Template file for 'omniroute'
+# Tệp mẫu cho 'omniroute'
 pkgname=omniroute
 version=3.8.0
 revision=1
@@ -513,8 +524,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -525,7 +536,7 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# Determine target CPU arch for node-gyp
+	# Xác định kiến trúc CPU đích cho node-gyp
 	local _gyp_arch
 	case "$XBPS_TARGET_MACHINE" in
 		aarch64*) _gyp_arch=arm64 ;;
@@ -534,29 +545,29 @@ do_build() {
 		*) _gyp_arch=x64 ;;
 	esac
 
-	# 1) Install all deps – skip scripts
+	# 1) Cài đặt tất cả các phụ thuộc – bỏ qua các tập lệnh
 	NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) Build the Next.js standalone bundle
+	# 2) Xây dựng gói độc lập Next.js
 	npm run build
 
-	# 3) Copy static assets into standalone
+	# 3) Sao chép tài nguyên tĩnh vào gói độc lập
 	cp -r .next/static .next/standalone/.next/static
 	[ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) Compile better-sqlite3 native binding
+	# 4) Biên dịch liên kết gốc better-sqlite3
 	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
 	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) Place the compiled binding into the standalone bundle
+	# 5) Đặt liên kết đã biên dịch vào gói độc lập
 	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
 	mkdir -p "$_bs3_release"
 	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) Remove arch-specific sharp bundles
+	# 6) Xóa các gói sharp dành riêng cho kiến trúc
 	rm -rf .next/standalone/node_modules/@img
 
-	# 7) Copy pino runtime deps omitted by Next.js static analysis:
+	# 7) Sao chép các phụ thuộc thời gian chạy của pino bị phân tích tĩnh của Next.js bỏ qua:
 	for _mod in pino-abstract-transport split2 process-warning; do
 		cp -r "node_modules/$_mod" .next/standalone/node_modules/
 	done
@@ -570,7 +581,7 @@ do_install() {
 	vmkdir usr/lib/omniroute/.next
 	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# Prevent removal of empty Next.js app router dirs by the post-install hook
+	# Ngăn hook sau cài đặt xóa các thư mục app router trống của Next.js
 	for _d in \
 		.next/standalone/.next/server/app/dashboard \
 		.next/standalone/.next/server/app/dashboard/settings \
@@ -598,30 +609,30 @@ post_install() {
 
 ### Biến môi trường
 
-| Biến                                    | Mặc định                 | Sự miêu tả                                                                                                                                      |
-| --------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(được tạo tự động)_     | bí mật ký tên JWT — được tạo tự động trong lần chạy đầu tiên và tồn tại ở `server.env`; đặt nó một cách rõ ràng khi thư mục dữ liệu là tạm thời |
-| `INITIAL_PASSWORD`                      | _(chưa đặt)_             | Mật khẩu đăng nhập đầu tiên. cài đặt npm/source bắt đầu bằng `CHANGEME`: thay thế nó. Chưa đặt: trình hướng dẫn giới thiệu                      |
-| `DATA_DIR`                              | `~/.omniroute`           | Thư mục dữ liệu (db, cách sử dụng, nhật ký)                                                                                                     |
-| `PORT`                                  | mặc định khung           | Cổng dịch vụ (`20128` trong ví dụ)                                                                                                              |
-| `HOSTNAME`                              | mặc định khung           | Liên kết máy chủ (Docker mặc định là `0.0.0.0`)                                                                                                 |
-| `NODE_ENV`                              | mặc định thời gian chạy  | Đặt `production` để triển khai                                                                                                                  |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | Cơ sở công khai URL hiển thị trên bảng điều khiển và hiển thị với máy chủ (thay thế `BASE_URL` cũ)                                              |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | Cơ sở điểm cuối đồng bộ hóa đám mây URL (thay thế `CLOUD_URL` cũ)                                                                               |
-| `API_KEY_SECRET`                        | _(được tạo tự động)_     | bí mật HMAC cho các khóa API được tạo — được tạo tự động trong lần chạy đầu tiên và tồn tại đến `server.env`                                    |
-| `REQUIRE_API_KEY`                       | `false`                  | Thực thi khóa API Bearer trên `/v1/*`                                                                                                           |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                  | Cho phép người dùng bảng điều khiển được xác thực tiết lộ đầy đủ các giá trị khóa API được lưu trữ theo yêu cầu                                 |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | Nhịp làm mới phía máy chủ cho dữ liệu Giới hạn nhà cung cấp được lưu trong bộ nhớ đệm; nút làm mới UI vẫn kích hoạt đồng bộ hóa thủ công        |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | Vô hiệu hóa ảnh chụp nhanh SQLite tự động trước writes/import/restore; sao lưu thủ công vẫn hoạt động                                           |
-| `APP_LOG_TO_FILE`                       | `true`                   | Cho phép xuất nhật ký ứng dụng và kiểm tra vào đĩa                                                                                              |
-| `AUTH_COOKIE_SECURE`                    | `false`                  | Buộc cookie xác thực `Secure` (đằng sau proxy ngược HTTPS )                                                                                     |
-| `CLOUDFLARED_BIN`                       | bỏ đặt                   | Sử dụng tệp nhị phân `cloudflared` hiện có thay vì tải xuống được quản lý                                                                       |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | Vận chuyển cho Đường hầm nhanh được quản lý (`http2`, `quic` hoặc `auto`)                                                                       |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                    | giới hạn đống Node.js trong MB                                                                                                                  |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | Mục nhập bộ nhớ đệm nhắc nhở tối đa                                                                                                             |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | Các mục bộ nhớ đệm ngữ nghĩa tối đa                                                                                                             |
+| Biến                                    | Mặc định                 | Mô tả                                                                                                                                                |
+| --------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                            | _(auto-generated)_       | Secret dùng để ký JWT — được tự động tạo trong lần chạy đầu tiên và lưu vào `server.env`; đặt giá trị rõ ràng khi thư mục dữ liệu là tạm thời        |
+| `INITIAL_PASSWORD`                      | _(unset)_                | Mật khẩu đăng nhập đầu tiên. Các bản cài đặt npm/từ mã nguồn bắt đầu với `CHANGEME`: hãy thay thế giá trị này. Không đặt: trình hướng dẫn onboarding |
+| `DATA_DIR`                              | `~/.omniroute`           | Thư mục dữ liệu (db, mức sử dụng, nhật ký)                                                                                                           |
+| `PORT`                                  | mặc định của framework   | Cổng dịch vụ (`20128` trong các ví dụ)                                                                                                               |
+| `HOSTNAME`                              | mặc định của framework   | Host liên kết (Docker mặc định là `0.0.0.0`)                                                                                                         |
+| `NODE_ENV`                              | mặc định của runtime     | Đặt thành `production` để triển khai                                                                                                                 |
+| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | URL cơ sở công khai được hiển thị trên bảng điều khiển và cung cấp cho máy chủ (thay thế `BASE_URL` cũ)                                              |
+| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | URL cơ sở của endpoint đồng bộ đám mây (thay thế `CLOUD_URL` cũ)                                                                                     |
+| `API_KEY_SECRET`                        | _(auto-generated)_       | Secret HMAC cho các API key được tạo — được tự động tạo trong lần chạy đầu tiên và lưu vào `server.env`                                              |
+| `REQUIRE_API_KEY`                       | `false`                  | Bắt buộc API key Bearer trên `/v1/*`                                                                                                                 |
+| `ALLOW_API_KEY_REVEAL`                  | `false`                  | Cho phép người dùng bảng điều khiển đã xác thực hiển thị toàn bộ giá trị API key được lưu trữ theo yêu cầu                                           |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | Chu kỳ làm mới phía máy chủ cho dữ liệu Provider Limits được lưu trong bộ nhớ đệm; các nút làm mới trên giao diện vẫn kích hoạt đồng bộ thủ công     |
+| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | Tắt các snapshot SQLite tự động trước khi ghi/nhập/khôi phục; tính năng sao lưu thủ công vẫn hoạt động                                               |
+| `APP_LOG_TO_FILE`                       | `true`                   | Bật việc ghi nhật ký ứng dụng và nhật ký kiểm tra ra đĩa                                                                                             |
+| `AUTH_COOKIE_SECURE`                    | `false`                  | Buộc cookie xác thực `Secure` (phía sau reverse proxy HTTPS)                                                                                         |
+| `CLOUDFLARED_BIN`                       | unset                    | Sử dụng tệp nhị phân `cloudflared` hiện có thay vì tải xuống do hệ thống quản lý                                                                     |
+| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | Giao thức truyền tải cho Quick Tunnel được quản lý (`http2`, `quic` hoặc `auto`)                                                                     |
+| `OMNIROUTE_MEMORY_MB`                   | `512`                    | Giới hạn heap của Node.js tính bằng MB                                                                                                               |
+| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | Số mục tối đa trong bộ nhớ đệm prompt                                                                                                                |
+| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | Số mục tối đa trong bộ nhớ đệm ngữ nghĩa                                                                                                             |
 
-Để biết tham chiếu đầy đủ về biến môi trường, hãy xem [README](../README.md).
+Để xem đầy đủ tài liệu tham khảo về các biến môi trường, hãy xem [README](../README.md).
 
 ---
 
@@ -630,17 +641,17 @@ post_install() {
 <details>
 <summary><b>Xem tất cả các mô hình khả dụng</b></summary>
 
-> Danh sách dưới đây được tuyển chọn từ `open-sse/config/providerRegistry.ts` cho v3.8.0. Danh mục đám mây (Gemini, OpenRouter, v.v.) được đồng bộ động — để xem toàn bộ danh mục trực tiếp, hãy mở **Bảng điều khiển → Nhà cung cấp → [nhà cung cấp] → Mô hình khả dụng** hoặc gọi `GET /api/models/catalog`.
+> Danh sách dưới đây được biên soạn từ `open-sse/config/providerRegistry.ts` cho v3.8.0. Danh mục đám mây (Gemini, OpenRouter, v.v.) được đồng bộ động — để xem toàn bộ danh mục trực tiếp, hãy mở **Dashboard → Providers → [provider] → Available Models** hoặc gọi `GET /api/models/catalog`.
 >
-> Nếu danh sách tích hợp sẵn của một nhà cung cấp không còn đồng bộ, hãy sử dụng **Nhập từ /models** trên trang đó (hoặc bật **Tự động đồng bộ**) để tải danh mục trực tiếp từ nguồn thượng nguồn. Điều này đã được xác minh trong v3.8.50 đối với LLM7.io (`gemini-3.1-flash-lite`) và UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); quyền truy cập ẩn danh Pollinations vẫn bị giới hạn bởi nguồn thượng nguồn trong cùng đợt kiểm thử.
+> Nếu danh sách tích hợp sẵn của một nhà cung cấp đã thay đổi, hãy sử dụng **Import from /models** trên trang đó (hoặc bật **Auto-Sync**) để lấy danh mục trực tiếp từ nguồn upstream. Điều này đã được xác minh trong v3.8.50 đối với LLM7.io (`gemini-3.1-flash-lite`) và UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); quyền truy cập ẩn danh Pollinations vẫn bị giới hạn ở upstream trong cùng đợt kiểm thử.
 
 **Claude Code (`cc/`)** — OAuth Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth Plus/Pro: `cx/gpt-5.5` (+ các cấp độ effort: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — OAuth Plus/Pro: `cx/gpt-5.5` (+ các mức effort: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — OAuth MIỄN PHÍ: sử dụng danh mục trực tiếp được hiển thị trong **Bảng điều khiển → Nhà cung cấp → Kiro → Mô hình khả dụng**. Tính khả dụng phụ thuộc vào tài khoản và gói dịch vụ.
+**Kiro (`kr/`)** — OAuth MIỄN PHÍ: sử dụng danh mục trực tiếp được hiển thị trong **Dashboard → Providers → Kiro → Available Models**. Tính khả dụng phụ thuộc vào tài khoản và gói dịch vụ.
 
 **Qoder (`if/`)** — OAuth MIỄN PHÍ: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
@@ -652,11 +663,11 @@ post_install() {
 
 **DeepSeek (`ds/`)** — Khóa API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — Tốc độ cực nhanh: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — Siêu nhanh: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok gốc: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok nguyên bản: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — Được lưu trữ tại EU: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — Được lưu trữ tại EU: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral ngừng cung cấp Codestral vào 2026-12-31; OmniRoute sẽ từ chối mô hình này với lỗi 410 kể từ ngày đó)
 
 **Perplexity (`pplx/`)** — Tăng cường bằng tìm kiếm: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
@@ -674,68 +685,113 @@ post_install() {
 
 **Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Được đồng bộ trực tiếp theo khóa API từ Google — không có danh sách tĩnh. Kết nối khóa trong **Bảng điều khiển → Nhà cung cấp**, sau đó sử dụng **Mô hình khả dụng** để nhập danh mục hiện tại (ví dụ: `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)**: Được đồng bộ trực tiếp theo từng khóa API từ Google — không có danh sách tĩnh. Kết nối khóa trong **Dashboard → Providers**, sau đó sử dụng **Available Models** để nhập danh mục hiện tại (ví dụ: `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Các nhà cung cấp tương thích khác** (được chọn): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (thông qua `aws-bedrock`), `azure-ai`, `openrouter` (danh mục chuyển tiếp), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Mỗi nhà cung cấp duy trì danh sách mô hình riêng trong `providerRegistry.ts` và có thể được tự động đồng bộ khi nhà cung cấp cung cấp điểm cuối `/models`.
+#### Vertex AI với Application Default Credentials
 
-**Lưu ý về ID mô hình:** OmniRoute sử dụng ID gốc của nhà cung cấp (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Một số ID có phiên bản dạng dấu chấm vì đó là định dạng mà API thượng nguồn yêu cầu. Nếu một mô hình không được liệt kê ở trên, hãy chạy `omniroute models --search <term>` hoặc gọi `GET /api/models/catalog` để xác nhận tính khả dụng.
+ADC bị tắt theo mặc định. Trước tiên, hãy đặt `OMNIROUTE_VERTEX_ADC=true` trên máy chủ: tùy chọn này cho phép kết nối Vertex không cần khóa sử dụng danh tính Google Cloud của chính máy chủ OmniRoute.
+
+Đối với máy chủ OmniRoute cục bộ, hãy chạy các lệnh sau với tư cách người dùng chạy máy chủ:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+Khởi động OmniRoute với môi trường đó. Trong **Dashboard → Providers**, thêm kết nối **Vertex AI** hoặc **Vertex AI Partners**. Để trống trường thông tin xác thực, nhập mã dự án Google Cloud nếu bạn muốn ghi đè dự án của máy chủ, rồi chọn một khu vực. Khu vực mặc định là
+`us-central1`. Sử dụng **Check** để xác nhận máy chủ có thể nhận token trước khi lưu.
+
+Một API key hoặc thông tin xác thực tài khoản dịch vụ được cung cấp sẽ được ưu tiên. Khi trường này để trống,
+OmniRoute sẽ kiểm tra `GOOGLE_APPLICATION_CREDENTIALS` để tìm tệp JSON của tài khoản dịch vụ hoặc người dùng
+được ủy quyền, sau đó là tệp ADC cục bộ do gcloud tạo, rồi đến tài khoản dịch vụ được đính kèm trên Google Cloud.
+Hãy chạy gcloud tại nơi tiến trình OmniRoute có thể đọc tệp ADC của nó. Đối với máy chủ từ xa hoặc container,
+hãy cung cấp thông tin xác thực trong môi trường đó.
+
+Dự án kết nối được ưu tiên hơn `GOOGLE_CLOUD_PROJECT` và `GCLOUD_PROJECT`. Nếu không có giá trị nào được thiết lập,
+tệp tài khoản dịch vụ hoặc môi trường chạy Google Cloud có thể cung cấp dự án của nó. Tệp ADC của người dùng gcloud
+có thể thiết lập riêng dự án hạn ngạch với dự án tài nguyên Vertex. Xem
+[hướng dẫn thiết lập ADC của Google Cloud](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc)
+và [các yêu cầu về dự án hạn ngạch REST](https://docs.cloud.google.com/docs/authentication/rest).
+
+**Các nhà cung cấp tương thích khác** (được chọn): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (thông qua `aws-bedrock`), `azure-ai`, `openrouter` (danh mục chuyển tiếp), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Mỗi nhà cung cấp duy trì danh sách model riêng trong `providerRegistry.ts` và có thể được tự động đồng bộ khi nhà cung cấp cung cấp endpoint `/models`.
+
+**Lưu ý về ID model:** OmniRoute sử dụng ID gốc của nhà cung cấp (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Một số ID bao gồm phiên bản có dấu chấm vì đó là định dạng mà API nguồn yêu cầu. Nếu model không được liệt kê ở trên, hãy chạy `omniroute models --search <term>` hoặc gọi `GET /api/models/catalog` để xác nhận khả dụng.
 
 </details>
 
 ---
 
-## Tính năng nâng cao 🧩
+## 🧩 Tính năng nâng cao
 
 ### Mô hình tùy chỉnh
 
-Thêm bất kỳ mô hình ID vào bất kỳ nhà cung cấp nào mà không cần chờ cập nhật ứng dụng:
+Thêm bất kỳ ID mô hình nào vào bất kỳ nhà cung cấp nào mà không cần chờ bản cập nhật ứng dụng:
 
 ```bash
-# Via API
+# Qua API
 curl -X POST http://localhost:20128/api/provider-models \
   -H "Content-Type: application/json" \
   -d '{"provider": "openai", "modelId": "gpt-5.2", "modelName": "GPT-5.2"}'
 
-# List: curl http://localhost:20128/api/provider-models?provider=openai
-# Remove: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
+# Liệt kê: curl http://localhost:20128/api/provider-models?provider=openai
+# Xóa: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
 ```
 
-Hoặc sử dụng Bảng điều khiển:** Nhà cung cấp → [Nhà cung cấp] → Mô hình tùy chỉnh** .
+Hoặc sử dụng Bảng điều khiển: **Providers → [Provider] → Custom Models**.
 
-Ghi chú:
+Lưu ý:
 
-- nhà cung cấp OpenRouter và OpenAI/Anthropic-compatible được quản lý từ** Các mẫu có sẵn** chỉ một. Thêm, nhập và tự động đồng bộ hóa thủ công tất cả các vùng trong cùng một danh sách mô hình có sẵn, do đó không có phần Mô hình tùy chỉnh riêng cho các nhà cung cấp đó.
-- các** Mô hình tùy chỉnh** phần này dành cho các nhà cung cấp không hiển thị các mục nhập mô hình có sẵn được quản lý.
+- OpenRouter và các nhà cung cấp tương thích với OpenAI/Anthropic chỉ được quản lý từ **Available Models**. Việc thêm thủ công, nhập và tự động đồng bộ đều được đưa vào cùng một danh sách mô hình khả dụng, vì vậy không có mục Custom Models riêng cho các nhà cung cấp này.
+- Mục **Custom Models** dành cho các nhà cung cấp không cung cấp chức năng nhập mô hình khả dụng được quản lý.
 
-### Nhà cung cấp tương thích với OpenAI tùy chỉnh
+### Nhà cung cấp tương thích tùy chỉnh với OpenAI
 
-Bất kỳ cổng nào nói OpenAI API (proxy tự lưu trữ, vLLM, trình tổng hợp của bên thứ ba) đều có thể được thêm làm nút nhà cung cấp của riêng nó:
+Bất kỳ gateway nào sử dụng API OpenAI (proxy tự lưu trữ, vLLM, bộ tổng hợp bên thứ ba)
+đều có thể được thêm dưới dạng một nút nhà cung cấp riêng:
 
-1. **Nhà cung cấp → Thêm OpenAI Tương thích** .
-2. **Tên** : nhãn hiển thị cho nút.
-3. **Tiền tố** : tên định tuyến. Khách hàng gọi các mô hình là `<prefix>/<model>`, do đó, một nút có tiền tố `mygw` sẽ phục vụ `mygw/gpt-4o-mini`. Yêu cầu; không có hạn chế về ký tự.
-4. **loại API** : họ điểm cuối mà cổng phục vụ (Hoàn thành trò chuyện, Phản hồi, Nội dung nhúng, âm thanh, hình ảnh).
-5. **cơ sở URL** : gốc API, tối đa và bao gồm `/v1` (ví dụ `https://gateway.example.com/v1`), không phải đường dẫn `/chat/completions` đầy đủ. Các cổng có đường dẫn không chuẩn được đặt dưới** Cài đặt nâng cao** (đường dẫn trò chuyện, đường dẫn mô hình).
-6. các** Khóa API (để kiểm tra)** trường chỉ kiểm tra kết nối. Sau khi tạo nút, hãy mở nó và sử dụng** Thêm kết nối** để lưu trữ khóa mà các yêu cầu sẽ sử dụng.
+1. **Providers → Add OpenAI Compatible**.
+2. **Name**: nhãn hiển thị cho nút.
+3. **Prefix**: tên định tuyến. Client gọi các mô hình bằng `<prefix>/<model>`, vì vậy một nút có
+   prefix `mygw` sẽ cung cấp `mygw/gpt-4o-mini`. Bắt buộc; không giới hạn ký tự.
+4. **API Type**: nhóm endpoint mà gateway cung cấp (Chat Completions, Responses,
+   Embeddings, audio, images).
+5. **Base URL**: gốc API, bao gồm tối đa `/v1` (ví dụ:
+   `https://gateway.example.com/v1`), không phải đường dẫn `/chat/completions` đầy đủ. Các gateway có đường dẫn
+   không theo tiêu chuẩn có thể thiết lập chúng trong **Advanced Settings** (đường dẫn chat, đường dẫn models).
+6. Trường **API Key (for Check)** chỉ dùng để kiểm tra kết nối. Sau khi tạo nút,
+   hãy mở nút đó và sử dụng **Add Connection** để lưu khóa mà các yêu cầu sẽ sử dụng.
 
-Nút nhận được id nội bộ có dạng `openai-compatible-<apiType>-<uuid>`; bạn không bao giờ cần phải gõ nó, tiền tố là tên công khai.
+Nút nhận một id nội bộ có dạng `openai-compatible-<apiType>-<uuid>`; bạn không bao giờ
+cần nhập id này, prefix mới là tên công khai.
 
-#### Tiền tố dành riêng
+#### Các prefix dành riêng
 
-Tiền tố không thể là id hoặc bí danh của nhà cung cấp tích hợp (ví dụ `openai`, `cf`) cũng như id của nhà cung cấp đã ngừng hoạt động. Trình phân giải mô hình sẽ kiểm tra các id và bí danh tích hợp trước các nút tùy chỉnh, do đó, nút sử dụng một trong các tiền tố đó sẽ không bao giờ nhận được lưu lượng truy cập: thay vào đó, `<prefix>/model` sẽ chuyển đến nhà cung cấp tích hợp sẵn hoặc không đóng được nếu nhà cung cấp đó đã ngừng hoạt động. Việc tạo hoặc chỉnh sửa nút có tiền tố như vậy bị từ chối với:
+Prefix không được là id hoặc alias của nhà cung cấp tích hợp sẵn (ví dụ `openai`, `cf`), cũng không được
+là id của nhà cung cấp đã ngừng hoạt động. Bộ phân giải mô hình kiểm tra id và alias tích hợp sẵn trước
+các nút tùy chỉnh, vì vậy một nút sử dụng một trong các prefix đó sẽ không bao giờ nhận được lưu lượng:
+`<prefix>/model` sẽ chuyển đến nhà cung cấp tích hợp sẵn hoặc bị từ chối an toàn nếu nhà cung cấp đó
+đã ngừng hoạt động. Việc tạo hoặc chỉnh sửa một nút với prefix như vậy sẽ bị từ chối với:
 
 ```text
 prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
 ```
 
-Chọn một tiền tố riêng biệt (`mygw`, `acme-proxy`). Nếu yêu cầu tới nút tùy chỉnh không thành công kèm theo lỗi đặt tên nhà cung cấp tích hợp hoặc thông tin đăng nhập của nó, hãy kiểm tra xem tiền tố của nút có được bảo lưu hay không: các nút được lưu trước khi tồn tại quy tắc này vẫn được lưu trữ, nhưng tiền tố của chúng sẽ định tuyến đến nhà cung cấp tích hợp sẵn. Chỉnh sửa nút và đặt cho nó một tiền tố mới.
+Hãy chọn một prefix riêng biệt (`mygw`, `acme-proxy`). Nếu các yêu cầu đến một nút tùy chỉnh thất bại với
+lỗi đề cập đến nhà cung cấp tích hợp sẵn hoặc thông tin xác thực của nhà cung cấp đó, hãy kiểm tra xem prefix
+của nút có bị dành riêng hay không: các nút được lưu trước khi quy tắc này tồn tại vẫn được lưu trữ, nhưng prefix
+của chúng sẽ định tuyến đến nhà cung cấp tích hợp sẵn. Hãy chỉnh sửa nút và đặt cho nó một prefix mới.
 
-#### Tùy chọn cổng cho mỗi kết nối
+#### Tùy chọn gateway theo từng kết nối
 
-Các khóa này nằm trong `providerSpecificData` của kết nối (ví dụ: qua `PUT /api/providers/{id}`):
+Các khóa này được đặt trong `providerSpecificData` của một kết nối (ví dụ qua
+`PUT /api/providers/{id}`):
 
-- `toolNameMaxLength` (số nguyên, 1–1024) - dành cho các kết nối tương thích với định dạng trò chuyện OpenAI có cổng từ chối tên công cụ dài. Tên dài hơn được gửi dưới dạng bí danh ngắn và được khôi phục trong phản hồi.
-- `quotaEndpoint` — điểm cuối quota/credits của cổng, đọc dải hạn ngạch trang tổng quan và định tuyến nhận biết hạn ngạch. Hoạt động trên cả kết nối tương thích với OpenAI và Anthropic; hình dạng đầy đủ được ghi lại trong `open-sse/services/usage/openaiCompatible.ts`.
+- `toolNameMaxLength` (số nguyên, 1–1024) — dành cho các kết nối tương thích với định dạng chat của OpenAI mà gateway
+  từ chối tên công cụ dài. Các tên dài hơn được gửi dưới dạng alias ngắn và được khôi phục trong phản hồi. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go và Muse
+  Code đã tự động tạo alias cho các tên dài hơn 64 ký tự mà không cần thiết lập. Giá trị kết nối sẽ thay thế giá trị mặc định
+  của Azure OpenAI / Azure AI Foundry (một kết nối Azure phía sau gateway nghiêm ngặt hơn) và đặt giới hạn cho một nút tương thích tùy chỉnh; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go và Muse
+  Code vẫn giữ giới hạn trong registry và bỏ qua giá trị này.
+- `quotaEndpoint` — endpoint hạn ngạch/tín dụng của gateway, được đọc để hiển thị dải hạn ngạch trên bảng điều khiển và định tuyến theo hạn ngạch. Hoạt động trên cả các kết nối tương thích với OpenAI và Anthropic; cấu trúc đầy đủ được tài liệu hóa trong `open-sse/services/usage/openaiCompatible.ts`.
 
 ```json
 {
@@ -750,11 +806,12 @@ Các khóa này nằm trong `providerSpecificData` của kết nối (ví dụ: 
 }
 ```
 
-### Xâu chuỗi OmniRoute ngang hàng
+### Liên kết các peer OmniRoute
 
-Một cổng OmniRoute khác có thể được thêm vào dưới dạng** Tương thích với OpenAI tùy chỉnh** nhà cung cấp. Sử dụng URL cơ sở `/v1` của đối tác ngang hàng và khóa API chuyên dụng, có ít đặc quyền nhất do đối tác đó cấp.
+Có thể thêm một gateway OmniRoute khác dưới dạng nhà cung cấp **Custom OpenAI-compatible**. Sử dụng
+URL cơ sở `/v1` của peer và một API key riêng với quyền tối thiểu do peer đó cấp.
 
-Đối với chuỗi đối ứng hoặc nhiều bước nhảy, hãy bật tính năng bảo vệ vòng lặp chọn tham gia trên mỗi cổng:
+Đối với các chuỗi kết nối hai chiều hoặc nhiều bước, hãy bật bộ bảo vệ vòng lặp tùy chọn trên mọi gateway:
 
 ```bash
 # gateway-a
@@ -770,13 +827,18 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-Chỉ những yêu cầu được gửi đến một URL ngang hàng được liệt kê rõ ràng trong danh sách cho phép mới nhận được tiêu đề `X-OmniRoute-Peer-Trace`. Cổng từ chối một trường hợp lặp lại ID hoặc ngân sách chặng đã cạn kiệt với HTTP `508 Loop Detected`; các nhà cung cấp ngược dòng thông thường không nhận được siêu dữ liệu ngang hàng.
+Chỉ các yêu cầu được gửi đến URL peer nằm trong danh sách cho phép rõ ràng mới nhận được
+header `X-OmniRoute-Peer-Trace`. Gateway sẽ từ chối ID instance lặp lại hoặc ngân sách bước nhảy
+đã cạn bằng HTTP `508 Loop Detected`; các nhà cung cấp upstream thông thường không nhận được siêu dữ liệu peer.
 
-Chuỗi ngang hàng không phải là sao chép cơ sở dữ liệu hoặc chuyển đổi dự phòng máy chủ. Mỗi cổng giữ trạng thái SQLite, bộ đệm, bộ đếm tốc độ và phiên độc lập. Sử dụng proxy ngược hoặc chuyển đổi dự phòng máy khách đã được kiểm tra tình trạng để đảm bảo tính khả dụng của active/passive hoặc active/active và không bao giờ gắn một cơ sở dữ liệu SQLite vào nhiều phiên bản OmniRoute đang chạy.
+Liên kết peer không phải là sao chép cơ sở dữ liệu hay chuyển đổi dự phòng máy chủ. Mỗi gateway duy trì độc lập
+trạng thái SQLite, bộ nhớ đệm, bộ đếm tốc độ và phiên. Hãy sử dụng reverse proxy được kiểm tra tình trạng hoặc cơ chế
+chuyển đổi dự phòng phía client cho khả dụng active/passive hoặc active/active, và không bao giờ gắn một cơ sở dữ liệu SQLite
+vào nhiều instance OmniRoute đang chạy.
 
-### Tuyến đường cung cấp chuyên dụng
+### Định tuyến trực tiếp đến nhà cung cấp
 
-Định tuyến các yêu cầu trực tiếp đến một nhà cung cấp cụ thể với xác thực mô hình:
+Định tuyến yêu cầu trực tiếp đến một nhà cung cấp cụ thể kèm xác thực mô hình:
 
 ```bash
 POST http://localhost:20128/v1/providers/openai/chat/completions
@@ -784,27 +846,27 @@ POST http://localhost:20128/v1/providers/openai/embeddings
 POST http://localhost:20128/v1/providers/fireworks/images/generations
 ```
 
-Tiền tố nhà cung cấp được tự động thêm vào nếu thiếu. Các mô hình không khớp trả về `400`.
+Prefix của nhà cung cấp sẽ được tự động thêm vào nếu bị thiếu. Mô hình không khớp sẽ trả về `400`.
 
 ### Cấu hình proxy mạng
 
 ```bash
-# Set global proxy
+# Đặt proxy toàn cục
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"global": {"type":"http","host":"proxy.example.com","port":"8080"}}'
 
-# Per-provider proxy
+# Proxy theo từng nhà cung cấp
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"providers": {"openai": {"type":"socks5","host":"proxy.example.com","port":"1080"}}}'
 
-# Test proxy
+# Kiểm tra proxy
 curl -X POST http://localhost:20128/api/settings/proxy/test \
   -d '{"proxy":{"type":"socks5","host":"proxy.example.com","port":"1080"}}'
 ```
 
-**Ưu tiên:** → dành riêng cho khóa zqb dành riêng cho tổ hợp → dành riêng → nhà cung cấp Môi trường → toàn cầu.
+**Thứ tự ưu tiên:** Cụ thể theo khóa → Cụ thể theo combo → Cụ thể theo nhà cung cấp → Toàn cục → Môi trường.
 
-### Danh mục mẫu API
+### API Danh mục mô hình
 
 ```bash
 curl http://localhost:20128/api/models/catalog
@@ -814,88 +876,88 @@ Trả về các mô hình được nhóm theo nhà cung cấp với các loại 
 
 ### Đồng bộ đám mây
 
-- Đồng bộ hóa nhà cung cấp, combo và cài đặt trên các thiết bị
-- Đồng bộ hóa nền tự động với thời gian chờ + không nhanh
-- Ưu tiên `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` phía máy chủ trong sản xuất
+- Đồng bộ các nhà cung cấp, combo và cài đặt trên nhiều thiết bị
+- Tự động đồng bộ trong nền với thời gian chờ + fail-fast
+- Ưu tiên `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` phía máy chủ trong môi trường production
 
-### Đường hầm nhanh Cloudflare
+### Cloudflare Quick Tunnel
 
-- Có sẵn ở** Điểm cuối → của bảng điều khiển** dành cho Docker và các hoạt động triển khai tự lưu trữ khác
-- Tạo một `https://*.trycloudflare.com` URL tạm thời chuyển tiếp đến điểm cuối `/v1` tương thích với OpenAI hiện tại của bạn
-- Đầu tiên chỉ kích hoạt cài đặt `cloudflared` khi cần thiết; sau đó khởi động lại, sử dụng lại cùng một tệp nhị phân được quản lý
-- Đường hầm nhanh không được tự động khôi phục sau khi khởi động lại OmniRoute hoặc container; kích hoạt lại chúng từ bảng điều khiển khi cần
-- Đường hầm URLs là phù du và thay đổi mỗi khi bạn stop/start đường hầm
-- Đường hầm nhanh được quản lý mặc định vận chuyển HTTP/2 để tránh cảnh báo bộ đệm QUIC UDP ồn ào trong các vùng chứa bị hạn chế
-- Đặt `CLOUDFLARED_PROTOCOL=quic` hoặc `auto` nếu bạn muốn ghi đè lựa chọn vận chuyển được quản lý
-- Đặt `CLOUDFLARED_BIN` nếu bạn thích sử dụng tệp nhị phân `cloudflared` được cài đặt sẵn thay vì tải xuống được quản lý
-- Các bảng điều khiển Đường hầm nhanh Cloudflare, Kênh Tailscale và Đường hầm ngrok có thể được hiển thị hoặc ẩn trong** Cài đặt → Giao diện** . Việc ẩn bảng điều khiển không làm dừng đường hầm đang chạy.
+- Có sẵn trong **Bảng điều khiển → Endpoints** cho Docker và các kiểu triển khai tự lưu trữ khác
+- Tạo URL tạm thời `https://*.trycloudflare.com` chuyển tiếp đến endpoint `/v1` tương thích với OpenAI hiện tại của bạn
+- Lần đầu bật sẽ chỉ cài đặt `cloudflared` khi cần; các lần khởi động lại sau đó sẽ sử dụng lại binary được quản lý tương tự
+- Quick Tunnel không được tự động khôi phục sau khi OmniRoute hoặc container khởi động lại; hãy bật lại từ bảng điều khiển khi cần
+- URL tunnel là tạm thời và thay đổi mỗi lần bạn dừng/khởi động tunnel
+- Quick Tunnel được quản lý mặc định sử dụng giao thức truyền tải HTTP/2 để tránh các cảnh báo bộ đệm UDP QUIC gây nhiễu trong các container bị giới hạn
+- Đặt `CLOUDFLARED_PROTOCOL=quic` hoặc `auto` nếu bạn muốn ghi đè lựa chọn giao thức truyền tải được quản lý
+- Đặt `CLOUDFLARED_BIN` nếu bạn muốn sử dụng binary `cloudflared` được cài đặt sẵn thay vì tải xuống bản được quản lý
+- Có thể hiển thị hoặc ẩn các bảng Cloudflare Quick Tunnel, Tailscale Funnel và ngrok Tunnel trong **Cài đặt → Giao diện**. Việc ẩn một bảng không dừng tunnel đang chạy.
 
-### LLM Gateway Intelligence (Giai đoạn 9)
+### Trí tuệ Cổng LLM (Giai đoạn 9)
 
-- **Bộ đệm ngữ nghĩa** — Tự động lưu vào bộ đệm không phát trực tuyến, phản hồi nhiệt độ = 0 (bỏ qua bằng `X-OmniRoute-No-Cache: true`)
-- **Yêu cầu bình đẳng** - Loại bỏ các yêu cầu trùng lặp trong vòng 5 giây thông qua tiêu đề `Idempotency-Key` hoặc `X-Request-Id`
-- **Theo dõi tiến độ** - Chọn tham gia các sự kiện SSE `event: progress` qua tiêu đề `X-OmniRoute-Progress: true`
+- **Bộ nhớ đệm ngữ nghĩa** — Tự động lưu vào bộ nhớ đệm các phản hồi không streaming, có temperature=0 (bỏ qua bằng `X-OmniRoute-No-Cache: true`)
+- **Tính bất biến của yêu cầu** — Loại bỏ các yêu cầu trùng lặp trong vòng 5 giây thông qua tiêu đề `Idempotency-Key` hoặc `X-Request-Id`
+- **Theo dõi tiến trình** — Tùy chọn các sự kiện SSE `event: progress` thông qua tiêu đề `X-OmniRoute-Progress: true`
 
 ---
 
-### Sân chơi phiên dịch
+### Trình thử nghiệm Translator
 
-Truy cập qua** Bảng điều khiển → Translator** . Gỡ lỗi và trực quan hóa cách OmniRoute dịch các yêu cầu API giữa các nhà cung cấp.
+Truy cập qua **Bảng điều khiển → Translator**. Gỡ lỗi và trực quan hóa cách OmniRoute chuyển đổi các yêu cầu API giữa các nhà cung cấp.
 
-| Cách thức                     | Mục đích                                                                                       |
-| ----------------------------- | ---------------------------------------------------------------------------------------------- |
-| **Sân chơi**                  | Chọn định dạng source/target, dán yêu cầu và xem kết quả dịch ngay lập tức                     |
-| **Trình kiểm tra trò chuyện** | Gửi tin nhắn trò chuyện trực tiếp qua proxy và kiểm tra toàn bộ chu trình request/response     |
-| **Ghế thử nghiệm**            | Chạy thử nghiệm hàng loạt trên nhiều kết hợp định dạng để xác minh tính chính xác của bản dịch |
-| **Màn hình trực tiếp**        | Xem bản dịch theo thời gian thực khi các yêu cầu chuyển qua proxy                              |
+| Chế độ           | Mục đích                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------ |
+| **Playground**   | Chọn định dạng nguồn/đích, dán một yêu cầu và xem ngay đầu ra đã được dịch                 |
+| **Chat Tester**  | Gửi tin nhắn trò chuyện trực tiếp qua proxy và kiểm tra toàn bộ chu trình yêu cầu/phản hồi |
+| **Test Bench**   | Chạy các bài kiểm thử hàng loạt trên nhiều tổ hợp định dạng để xác minh tính chính xác     |
+| **Live Monitor** | Theo dõi các bản dịch theo thời gian thực khi các yêu cầu đi qua proxy                     |
 
-**Các trường hợp sử dụng:**
+**Trường hợp sử dụng:**
 
-- Gỡ lỗi tại sao một kết hợp client/provider cụ thể không thành công
-- Xác minh rằng thẻ suy nghĩ, lệnh gọi công cụ và lời nhắc hệ thống được dịch chính xác
-- So sánh sự khác biệt về định dạng giữa các định dạng OpenAI, Claude, Gemini và Phản hồi API
+- Gỡ lỗi lý do một tổ hợp máy khách/nhà cung cấp cụ thể không hoạt động
+- Xác minh rằng các thẻ suy luận, lệnh gọi công cụ và lời nhắc hệ thống được dịch chính xác
+- So sánh sự khác biệt về định dạng giữa các định dạng OpenAI, Claude, Gemini và Responses API
 
 ---
 
 ### Chiến lược định tuyến
 
-Cấu hình qua** Bảng điều khiển → Cài đặt →** . Bảng điều khiển hiển thị sáu chiến lược được sử dụng nhiều nhất; combo và bộ định tuyến tự động hỗ trợ nội bộ một bộ rộng hơn.
+Cấu hình qua **Bảng điều khiển → Cài đặt → Định tuyến**. Bảng điều khiển hiển thị sáu chiến lược được sử dụng nhiều nhất; các combo và bộ định tuyến tự động hỗ trợ nội bộ nhiều chiến lược hơn.
 
-**Chiến lược hiển thị trên trang tổng quan (định tuyến cấp tài khoản):**
+**Các chiến lược hiển thị trên bảng điều khiển (định tuyến cấp tài khoản):**
 
-| Chiến lược                          | Sự miêu tả                                                                                                            |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **điền đầu tiên**                   | Sử dụng các tài khoản theo thứ tự ưu tiên - tài khoản chính xử lý tất cả các yêu cầu cho đến khi không có sẵn         |
-| **Vòng Robin**                      | Xoay vòng qua tất cả các tài khoản với giới hạn cố định có thể định cấu hình (mặc định: 3 cuộc gọi cho mỗi tài khoản) |
-| **P2C (Sức mạnh của hai lựa chọn)** | Chọn 2 tài khoản ngẫu nhiên và định tuyến đến tài khoản lành mạnh hơn — cân bằng tải với nhận thức về sức khỏe        |
-| **Ngẫu nhiên**                      | Chọn ngẫu nhiên một tài khoản cho mỗi yêu cầu bằng cách sử dụng tính năng ngẫu nhiên Fisher-Yates                     |
-| **Ít được sử dụng nhất**            | Định tuyến đến tài khoản có dấu thời gian `lastUsedAt` cũ nhất, phân bổ lưu lượng truy cập đồng đều                   |
-| **Tối ưu hóa chi phí**              | Định tuyến đến tài khoản có giá trị ưu tiên thấp nhất, tối ưu hóa cho nhà cung cấp có chi phí thấp nhất               |
+| Chiến lược                     | Mô tả                                                                                                                               |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Fill First**                 | Sử dụng các tài khoản theo thứ tự ưu tiên — tài khoản chính xử lý mọi yêu cầu cho đến khi không khả dụng                            |
+| **Round Robin**                | Luân phiên qua tất cả tài khoản với giới hạn sticky có thể cấu hình (mặc định: 3 lần gọi mỗi tài khoản)                             |
+| **P2C (Power of Two Choices)** | Chọn 2 tài khoản ngẫu nhiên và định tuyến đến tài khoản có trạng thái tốt hơn — cân bằng tải đồng thời xét đến tình trạng hoạt động |
+| **Random**                     | Chọn ngẫu nhiên một tài khoản cho mỗi yêu cầu bằng cách xáo trộn Fisher-Yates                                                       |
+| **Least Used**                 | Định tuyến đến tài khoản có dấu thời gian `lastUsedAt` cũ nhất, phân phối lưu lượng đồng đều                                        |
+| **Cost Optimized**             | Định tuyến đến tài khoản có giá trị ưu tiên thấp nhất, tối ưu hóa cho các nhà cung cấp có chi phí thấp nhất                         |
 
-**Chiến lược kết hợp và tự động nâng cao** (có thể định cấu hình trên mỗi kết hợp hoặc thông qua tiền tố `auto/*` - xem [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
+**Các chiến lược combo và tự động nâng cao** (có thể cấu hình theo từng combo hoặc thông qua tiền tố `auto/*` — xem [AUTO-COMBO.md](../routing/AUTO-COMBO.md)):
 
-- `priority` - trật tự nghiêm ngặt, không bao giờ quay vòng
-- `weighted` - lưu lượng truy cập được chia theo tỷ lệ theo trọng số trên mỗi mô hình
-- `fill-first` - xả mô hình đầu tiên cho đến khi đạt đến giới hạn
+- `priority` — thứ tự nghiêm ngặt, không bao giờ luân phiên
+- `weighted` — phân chia lưu lượng theo tỷ lệ dựa trên trọng số của từng mô hình
+- `fill-first` — sử dụng hết mô hình đầu tiên cho đến khi đạt giới hạn
 - `round-robin` / `strict-random` / `random`
-- `p2c` (Sức mạnh của hai lựa chọn)
+- `p2c` (Power of Two Choices)
 - `least-used` và `cost-optimized`
-- `auto` — dựa trên điểm số của tất cả các ứng viên
-- `lkgp` (Nhà cung cấp tốt được biết đến lần cuối) - ghim vào nhà cung cấp thành công cuối cùng, sau đó quay lại quy tắc
-- `context-optimized` - chọn mô hình có cửa sổ ngữ cảnh miễn phí lớn nhất
-- `context-relay` - xâu chuỗi các mô hình ngữ cảnh dài cho các lượt tiếp theo
+- `auto` — chấm điểm dựa trên tất cả ứng viên
+- `lkgp` (Last Known Good Provider) — ghim vào nhà cung cấp thành công gần nhất, sau đó chuyển về các quy tắc dự phòng
+- `context-optimized` — thử mô hình có cửa sổ ngữ cảnh đã biết lớn nhất trước
+- `context-relay` — thứ tự ưu tiên cộng với bản tóm tắt bàn giao khi cuộc hội thoại chuyển sang tài khoản khác
 
-#### Tiêu đề phiên chú ý bên ngoài
+#### Tiêu đề phiên sticky bên ngoài
 
-Đối với mối quan hệ phiên bên ngoài (ví dụ: các tác nhân Claude Code/Codex đằng sau proxy ngược), hãy gửi:
+Để duy trì phiên bên ngoài (ví dụ: các tác nhân Claude Code/Codex phía sau proxy ngược), hãy gửi:
 
 ```http
 X-Session-Id: your-session-key
 ```
 
-OmniRoute cũng chấp nhận `x_session_id` và trả về khóa phiên hiệu quả trong `X-OmniRoute-Session-Id`.
+OmniRoute cũng chấp nhận `x_session_id` và trả về khóa phiên hiệu lực trong `X-OmniRoute-Session-Id`.
 
-Nếu bạn sử dụng Nginx và gửi tiêu đề dạng gạch dưới, hãy bật:
+Nếu bạn sử dụng Nginx và gửi các tiêu đề dạng dấu gạch dưới, hãy bật:
 
 ```nginx
 underscores_in_headers on;
@@ -910,11 +972,11 @@ Pattern: claude-sonnet-*     →  Target: cc/claude-sonnet-4-6
 Pattern: gpt-*               →  Target: gh/gpt-5.3-codex
 ```
 
-Ký tự đại diện hỗ trợ `*` (bất kỳ ký tự nào) và `?` (ký tự đơn).
+Các ký tự đại diện hỗ trợ `*` (bất kỳ ký tự nào) và `?` (một ký tự).
 
 #### Chuỗi dự phòng
 
-Xác định chuỗi dự phòng toàn cầu áp dụng cho tất cả các yêu cầu:
+Định nghĩa các chuỗi dự phòng toàn cục áp dụng cho tất cả yêu cầu:
 
 ```
 Chain: production-fallback
@@ -925,22 +987,22 @@ Chain: production-fallback
 
 ---
 
-### Sự kết hợp và mô hình định tuyến của nhà cung cấp phổ biến
+### Các tổ hợp nhà cung cấp & mẫu định tuyến phổ biến
 
-Dưới đây là các mẫu ví dụ để kết hợp nhiều nhà cung cấp và định tuyến giữa chúng trong OmniRoute:
+Sau đây là các mẫu ví dụ để kết hợp nhiều nhà cung cấp và định tuyến giữa chúng trong OmniRoute:
 
-#### 1. Combo tác nhân mã hóa: Lý luận cao cấp với dự phòng Cost/Speed
+#### 1. Tổ hợp tác nhân lập trình: Suy luận cao cấp với dự phòng theo chi phí/tốc độ
 
-Lý tưởng cho các tác nhân mã hóa (OpenCode, Claude Code, Cursor, Cline). Ban đầu hướng đến các mô hình suy luận biên giới, sau đó quay trở lại các mô hình mã hóa nhanh khi cạn kiệt hạn mức hoặc có lỗi.
+Lý tưởng cho các tác nhân lập trình (OpenCode, Claude Code, Cursor, Cline). Ban đầu định tuyến đến các mô hình suy luận tiên tiến, sau đó chuyển sang các mô hình lập trình nhanh khi hết hạn ngạch hoặc xảy ra lỗi.
 
-- **Trang tổng quan** : Combos → Combo mới → Tên: `agent-coding` → lược: `Priority`
-- **Người mẫu** :
-  1. `claude/claude-sonnet-4-6` (Tác nhân mã hóa chính)
-  2. `openai/gpt-4o` (Dự phòng dung lượng cao thứ cấp)
-  3. `deepseek/deepseek-v4-flash` (Dự phòng hiệu quả cao, tiết kiệm chi phí)
+- **Bảng điều khiển**: Combos → New Combo → Name: `agent-coding` → Strategy: `Priority`
+- **Các mô hình**:
+  1. `claude/claude-sonnet-4-6` (Tác nhân lập trình chính)
+  2. `openai/gpt-4o` (Dự phòng thứ cấp có năng lực cao)
+  3. `deepseek/deepseek-v4-flash` (Dự phòng hiệu suất cao, tiết kiệm chi phí)
 
 ```bash
-# Example via API
+# Ví dụ qua API
 curl -X POST http://localhost:20128/api/combos \
   -H "Authorization: Bearer $OMNIROUTE_MANAGE_KEY" \
   -H "Content-Type: application/json" \
@@ -955,178 +1017,184 @@ curl -X POST http://localhost:20128/api/combos \
   }'
 ```
 
-#### 2. Combo tự động chuyển đổi dự phòng miễn phí
+#### 2. Tổ hợp tự động chuyển đổi dự phòng theo gói miễn phí
 
-Liên kết nhiều nhà cung cấp cấp miễn phí và không cần chìa khóa để tối đa hóa thời gian hoạt động mà không phải trả chi phí API.
+Kết nối nhiều nhà cung cấp theo gói miễn phí và không yêu cầu khóa để tối đa hóa thời gian hoạt động mà không phát sinh chi phí API.
 
-- **Chiến lược** : `Least Used` hoặc `Round Robin` (phân bổ tải theo hạn ngạch)
-- **Người mẫu** :
+- **Chiến lược**: `Least Used` hoặc `Round Robin` (phân phối tải trên các hạn ngạch)
+- **Các mô hình**:
   1. `groq/llama-3.3-70b-versatile`
   2. `gemini/gemini-2.5-flash`
   3. `cerebras/gpt-oss-120b`
 
 ```bash
-# Example via CLI
+# Ví dụ qua CLI
 omniroute combo create free-stack \
   --models "groq/llama-3.3-70b-versatile,gemini/gemini-2.5-flash,cerebras/gpt-oss-120b" \
   --strategy round-robin
 ```
 
-#### 3. Đường dẫn đa phương thức / Tầm nhìn & Văn bản
+#### 3. Quy trình đa phương thức / hình ảnh & văn bản
 
-Ghép nối các mô hình thị giác chuyên dụng với khả năng tạo văn bản tốc độ cao cho các quy trình làm việc liên quan đến hiểu hình ảnh và tạo mã.
+Kết hợp các mô hình thị giác chuyên dụng với khả năng tạo văn bản tốc độ cao cho các quy trình liên quan đến việc hiểu hình ảnh và tạo mã.
 
-- **Mẫu** : Tổ hợp `Priority` liệt kê các mô hình có khả năng nhìn trước tiên và mô hình text/code thông lượng cao cuối cùng.
-- **Người mẫu** :
-  1. `gemini/gemini-2.5-pro` (Hiểu image/multimodal mạnh)
-  2. `openai/gpt-4o` (Cân bằng tầm nhìn và sử dụng công cụ)
-  3. `deepseek/deepseek-v4-flash` (thế hệ Text/code )
+- **Mẫu**: Một tổ hợp `Priority` liệt kê các mô hình hỗ trợ thị giác trước, và một mô hình văn bản/mã có thông lượng cao ở cuối.
+- **Các mô hình**:
+  1. `gemini/gemini-2.5-pro` (Khả năng hiểu hình ảnh/đa phương thức mạnh)
+  2. `openai/gpt-4o` (Cân bằng giữa thị giác và việc sử dụng công cụ)
+  3. `deepseek/deepseek-v4-flash` (Tạo văn bản/mã)
 
 ---
 
 ### Khả năng phục hồi & Bộ ngắt mạch
 
-Cấu hình qua** Bảng điều khiển → đặt → Khả năng phục hồi** .
+Cấu hình tại **Bảng điều khiển → Settings → Resilience**.
 
 OmniRoute triển khai khả năng phục hồi cấp nhà cung cấp với năm thành phần:
 
-1. **Yêu cầu xếp hàng & nhịp độ** - Định hình yêu cầu cấp hệ thống:
-   - **Số yêu cầu mỗi phút (RPM)** - Yêu cầu tối đa mỗi phút cho mỗi tài khoản
-   - **Thời gian tối thiểu giữa các yêu cầu** - Khoảng cách tối thiểu tính bằng mili giây giữa các yêu cầu
-   - **Số yêu cầu đồng thời tối đa** — Số yêu cầu đồng thời tối đa cho mỗi tài khoản
+1. **Hàng đợi & Điều tiết yêu cầu** — Định hình yêu cầu ở cấp hệ thống:
+   - **Requests Per Minute (RPM)** — Số yêu cầu tối đa mỗi phút trên mỗi tài khoản
+   - **Min Time Between Requests** — Khoảng thời gian tối thiểu tính bằng mili giây giữa các yêu cầu
+   - **Max Concurrent Requests** — Số yêu cầu đồng thời tối đa trên mỗi tài khoản
 
-2. **Thời gian hồi chiêu kết nối** — Cấu hình mỗi loại xác thực cho một kết nối sau các lỗi có thể thử lại:
-   - **Thời gian hồi chiêu cơ bản** — Khoảng thời gian hồi chiêu mặc định cho các lỗi ngược dòng có thể thử lại
-   - **Sử dụng gợi ý thử lại ngược dòng** - Tôn vinh `Retry-After` có thẩm quyền hoặc đặt lại gợi ý khi được cung cấp
-   - **Các bước lùi tối đa** - Mức độ lùi theo cấp số nhân tối đa cho các lỗi lặp lại
+2. **Thời gian chờ kết nối** — Cấu hình theo từng loại xác thực cho một kết nối đơn lẻ sau các lỗi có thể thử lại:
+   - **Base Cooldown** — Khoảng thời gian chờ mặc định cho các lỗi từ upstream có thể thử lại
+   - **Use Upstream Retry Hints** — Tôn trọng các gợi ý `Retry-After` hoặc đặt lại có thẩm quyền khi được cung cấp
+   - **Max Backoff Steps** — Mức tăng dần tối đa khi chờ lại theo cấp số nhân cho các lỗi lặp lại
 
-3. **Bộ ngắt mạch của nhà cung cấp** — Theo dõi lỗi của nhà cung cấp đầu cuối, đánh dấu nhà cung cấp đã xuống cấp ở ngưỡng cảnh báo đã định cấu hình và mở bộ ngắt khi đạt đến ngưỡng lỗi đã định cấu hình:
-   - **Ngưỡng xuống cấp** — Lỗi nhà cung cấp liên tiếp trước khi vào `DEGRADED`
-   - **Ngưỡng thất bại** — Lỗi nhà cung cấp liên tiếp trước khi vào `OPEN`
-   - **Đặt lại thời gian chờ** — Khoảng thời gian trước khi nhà cung cấp được kiểm tra lại
-   - **CLOSED** (Khỏe mạnh) — Yêu cầu diễn ra bình thường
-   - **DEGRADED** — Các yêu cầu vẫn được thực hiện trong khi các lỗi tăng cao được theo dõi
-   - **OPEN** — Nhà cung cấp bị chặn tạm thời sau nhiều lần thất bại
-   - **HALF_OPEN** - Kiểm tra xem nhà cung cấp đã phục hồi chưa
+3. **Bộ ngắt mạch nhà cung cấp** — Theo dõi các lỗi đầu cuối của nhà cung cấp, đánh dấu nhà cung cấp là suy giảm ở ngưỡng cảnh báo đã cấu hình và mở bộ ngắt mạch khi đạt đến ngưỡng lỗi đã cấu hình:
+   - **Degradation Threshold** — Số lỗi liên tiếp của nhà cung cấp trước khi chuyển sang `DEGRADED`
+   - **Failure Threshold** — Số lỗi liên tiếp của nhà cung cấp trước khi chuyển sang `OPEN`
+   - **Reset Timeout** — Khoảng thời gian trước khi kiểm tra lại nhà cung cấp
+   - **CLOSED** (Khỏe mạnh) — Các yêu cầu được xử lý bình thường
+   - **DEGRADED** — Các yêu cầu vẫn được xử lý trong khi các lỗi gia tăng được theo dõi
+   - **OPEN** — Nhà cung cấp tạm thời bị chặn sau các lỗi lặp lại
+   - **HALF_OPEN** — Kiểm tra xem nhà cung cấp đã khôi phục hay chưa
 
-   Giới hạn tốc độ `429` trong phạm vi kết nối vẫn duy trì** Thời gian hồi chiêu kết nối** và không được tính vào bộ ngắt của nhà cung cấp.
+   Các giới hạn tốc độ `429` ở phạm vi kết nối vẫn thuộc **Connection Cooldown** và không được tính vào bộ ngắt mạch nhà cung cấp.
 
-   Trạng thái thời gian chạy của trình ngắt nhà cung cấp được hiển thị trên** Bảng điều khiển → Sức khỏe** chỉ một.
+   Trạng thái runtime của bộ ngắt mạch nhà cung cấp chỉ được hiển thị tại **Dashboard → Health**.
 
-4. **Chờ thời gian hồi chiêu** — Nếu mọi kết nối ứng viên đều đã hạ nhiệt, OmniRoute có thể đợi thời gian hồi chiêu sớm nhất và tự động thử lại cùng một yêu cầu của khách hàng.
+4. **Chờ thời gian chờ** — Nếu mọi kết nối ứng viên đều đang trong thời gian chờ, OmniRoute có thể đợi đến thời điểm kết thúc thời gian chờ sớm nhất rồi tự động thử lại cùng yêu cầu của máy khách.
 
-5. **Tự động phát hiện giới hạn tỷ lệ** — Khi các nhà cung cấp ngược dòng trả về khoảng thời gian chờ rõ ràng, những gợi ý đó sẽ ghi đè thời gian chờ kết nối cục bộ khi cài đặt được bật.
+5. **Tự động phát hiện giới hạn tốc độ** — Khi các nhà cung cấp upstream trả về khoảng thời gian chờ rõ ràng, các gợi ý đó sẽ ghi đè thời gian chờ kết nối cục bộ khi cài đặt này được bật.
 
-**Mẹo chuyên nghiệp:** Sử dụng** Sức khỏe** trang để kiểm tra và đặt lại bộ ngắt của nhà cung cấp trực tiếp sau khi ngừng hoạt động. Trang Khả năng phục hồi chỉ thay đổi cấu hình.
+**Mẹo chuyên nghiệp:** Sử dụng trang **Health** để kiểm tra và đặt lại các bộ ngắt mạch nhà cung cấp đang hoạt động sau sự cố. Trang Resilience chỉ thay đổi cấu hình.
 
 ---
 
-### Xuất/Nhập cơ sở dữ liệu
+### Xuất / Nhập cơ sở dữ liệu
 
-Quản lý sao lưu cơ sở dữ liệu trong** Bảng điều khiển → Cài đặt hệ thống và lưu trữ →** .
+Quản lý các bản sao lưu cơ sở dữ liệu tại **Dashboard → Settings → System & Storage**.
 
-| Hoạt động                 | Sự miêu tả                                                                                                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Xuất cơ sở dữ liệu**    | Tải xuống cơ sở dữ liệu SQLite hiện tại dưới dạng tệp `.sqlite`                                                                                         |
-| **Xuất tất cả (.tar.gz)** | Tải xuống kho lưu trữ sao lưu đầy đủ bao gồm: cơ sở dữ liệu, cài đặt, tổ hợp, kết nối nhà cung cấp (không có thông tin xác thực), siêu dữ liệu khóa API |
-| **Nhập cơ sở dữ liệu**    | Tải lên tệp `.sqlite` để thay thế cơ sở dữ liệu hiện tại. Bản sao lưu trước khi nhập được tự động tạo trừ khi `DISABLE_SQLITE_AUTO_BACKUP=true`         |
+| Hành động                | Mô tả                                                                                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Export Database**      | Tải xuống cơ sở dữ liệu SQLite hiện tại dưới dạng tệp `.sqlite`                                                                                          |
+| **Export All (.tar.gz)** | Tải xuống kho lưu trữ sao lưu đầy đủ, bao gồm: cơ sở dữ liệu, cài đặt, tổ hợp, kết nối nhà cung cấp (không có thông tin xác thực), siêu dữ liệu khóa API |
+| **Import Database**      | Tải lên tệp `.sqlite` để thay thế cơ sở dữ liệu hiện tại. Bản sao lưu trước khi nhập sẽ được tự động tạo trừ khi `DISABLE_SQLITE_AUTO_BACKUP=true`       |
 
 ```bash
-# API: Export database
+# API: Xuất cơ sở dữ liệu
 curl -o backup.sqlite http://localhost:20128/api/db-backups/export
 
-# API: Export all (full archive)
+# API: Xuất tất cả (kho lưu trữ đầy đủ)
 curl -o backup.tar.gz http://localhost:20128/api/db-backups/exportAll
 
-# API: Import database
+# API: Nhập cơ sở dữ liệu
 curl -X POST http://localhost:20128/api/db-backups/import \
   -F "file=@backup.sqlite"
 ```
 
-**Xác thực nhập khẩu:** Tệp đã nhập được xác thực về tính toàn vẹn ( kiểm tra SQLite pragma), các bảng bắt buộc (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) và kích thước (tối đa 100MB).
+**Xác thực tệp nhập:** Tệp được nhập sẽ được xác thực về tính toàn vẹn (kiểm tra pragma của SQLite), các bảng bắt buộc (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) và kích thước (tối đa 100MB).
+
+**API key hệ thống:** cả hai bản tải xuống đều không bao gồm bí mật của các API key do hệ thống sở hữu (các key được một tính năng của máy chủ tạo và chỉ sử dụng bên trong máy chủ). Tệp `.sqlite` và gói lưu trữ thay vào đó chứa một dấu đánh dấu không bí mật, vì vậy sau khi nhập tệp đã tải xuống, các key đó không còn có thể được sử dụng (`required_api_key_unavailable`) và tính năng sở hữu chúng phải liên kết với một key mới. Việc khôi phục bản sao lưu máy chủ theo id (`POST /api/db-backups`) sẽ giữ lại chúng. Các API key thông thường vẫn được xuất như trước.
 
 **Trường hợp sử dụng:**
 
 - Di chuyển OmniRoute giữa các máy
-- Tạo bản sao lưu bên ngoài để khắc phục thảm họa
-- Chia sẻ cấu hình giữa các thành viên trong nhóm (xuất tất cả kho lưu trữ chia sẻ → )
+- Tạo bản sao lưu bên ngoài để khôi phục sau thảm họa
+- Chia sẻ cấu hình giữa các thành viên trong nhóm (xuất tất cả → chia sẻ gói lưu trữ)
 
 ---
 
-### Trang tổng quan cài đặt
+### Bảng điều khiển Cài đặt
 
-Trang cài đặt được tổ chức thành** 7 tab** để điều hướng dễ dàng:
+Trang cài đặt được tổ chức thành **7 tab** để dễ điều hướng:
 
-| Thẻ                   | Nội dung                                                                                                                                                                                 |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tổng quan**         | Công cụ lưu trữ hệ thống, hành vi mặc định, khả năng hiển thị đường hầm điểm cuối                                                                                                        |
-| **Vẻ bề ngoài**       | Điều khiển chủ đề (light/dark/system), khả năng hiển thị thanh bên, chuyển đổi bảng điều khiển cho thẻ đường hầm Cloudflare/Tailscale/ngrok                                              |
-| **AI**                | Suy nghĩ về ngân sách (chuyển qua / tự động dải / tùy chỉnh / thích ứng - xem [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), lời nhắc hệ thống toàn cầu, số liệu thống kê bộ đệm nhắc nhở |
-| **Bảo vệ**            | cài đặt Login/Password, Kiểm soát truy cập IP, xác thực API cho `/models`, Chặn nhà cung cấp, bảo vệ nhắc nhở                                                                            |
-| **Lộ trình**          | Chiến lược định tuyến toàn cầu (Điền đầu tiên / Round Robin / P2C / Ngẫu nhiên / Ít sử dụng nhất / Tối ưu hóa chi phí), bí danh mô hình ký tự đại diện, chuỗi dự phòng, mặc định kết hợp |
-| **khả năng phục hồi** | Hàng đợi yêu cầu, thời gian hồi chiêu kết nối, cấu hình ngắt nhà cung cấp và hành vi chờ thời gian hồi chiêu                                                                             |
-| **Trình độ cao**      | Cấu hình proxy toàn cầu (HTTP/SOCKS5), ghi đè proxy của mỗi nhà cung cấp                                                                                                                 |
+| Tab                   | Nội dung                                                                                                                                                                         |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Chung**             | Công cụ lưu trữ hệ thống, hành vi mặc định, khả năng hiển thị đường hầm Endpoint                                                                                                 |
+| **Giao diện**         | Điều khiển chủ đề (sáng/tối/hệ thống), khả năng hiển thị thanh bên, các nút chuyển đổi bảng điều khiển cho thẻ đường hầm Cloudflare/Tailscale/ngrok                              |
+| **AI**                | Ngân sách suy luận (passthrough / auto-strip / custom / adaptive — xem [THINKING_BUDGET.md](./THINKING_BUDGET.md)), system prompt toàn cục, số liệu thống kê bộ nhớ đệm prompt   |
+| **Bảo mật**           | Cài đặt Đăng nhập/Mật khẩu, Kiểm soát quyền truy cập IP, xác thực API cho `/models`, Chặn Provider, trình bảo vệ chống prompt injection                                          |
+| **Định tuyến**        | Chiến lược định tuyến toàn cục (Fill First / Round Robin / P2C / Random / Least Used / Cost Optimized), bí danh model ký tự đại diện, chuỗi dự phòng, giá trị mặc định của combo |
+| **Khả năng phục hồi** | Hàng đợi yêu cầu, thời gian hạ nhiệt kết nối, cấu hình bộ ngắt provider và hành vi chờ thời gian hạ nhiệt                                                                        |
+| **Nâng cao**          | Cấu hình proxy toàn cục (HTTP/SOCKS5), ghi đè proxy theo từng provider                                                                                                           |
 
-Chung không còn trùng lặp các ghi chú ghi nhật ký và bộ nhớ đệm chỉ đọc. Cài đặt tối ưu hóa và lưu giữ cơ sở dữ liệu được duy trì thông qua `/api/settings/database`; xóa bộ nhớ cache thủ công sử dụng `DELETE /api/cache`. Giới hạn hàng nhật ký yêu cầu và proxy được kiểm soát bởi `CALL_LOGS_TABLE_MAX_ROWS` và `PROXY_LOGS_TABLE_MAX_ROWS`.
+Mục Chung không còn lặp lại các ghi chú chỉ đọc về nhật ký và bộ nhớ đệm. Cài đặt lưu giữ và
+tối ưu hóa cơ sở dữ liệu được lưu qua `/api/settings/database`; việc xóa bộ nhớ đệm thủ công sử dụng
+`DELETE /api/cache`. Giới hạn số hàng của nhật ký yêu cầu và proxy được kiểm soát bởi
+`CALL_LOGS_TABLE_MAX_ROWS` và `PROXY_LOGS_TABLE_MAX_ROWS`.
 
 ---
 
-### Quản lý chi phí & ngân sách
+### Quản lý Chi phí & Ngân sách
 
-Truy cập qua** Bảng điều khiển → Chi phí** .
+Truy cập qua **Bảng điều khiển → Chi phí**.
 
-| Thẻ           | Mục đích                                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Ngân sách** | Đặt giới hạn chi tiêu cho mỗi khóa API với ngân sách daily/weekly/monthly và theo dõi thời gian thực          |
-| **Định giá**  | Xem và chỉnh sửa các mục định giá mô hình — chi phí cho mỗi 1K mã thông báo input/output cho mỗi nhà cung cấp |
+| Tab           | Mục đích                                                                                                  |
+| ------------- | --------------------------------------------------------------------------------------------------------- |
+| **Ngân sách** | Đặt giới hạn chi tiêu cho từng API key với ngân sách theo ngày/tuần/tháng và theo dõi theo thời gian thực |
+| **Giá**       | Xem và chỉnh sửa các mục giá model — chi phí cho mỗi 1K token đầu vào/đầu ra theo từng provider           |
 
 ```bash
-# API: Set a budget
+# API: Đặt ngân sách
 curl -X POST http://localhost:20128/api/usage/budget \
   -H "Content-Type: application/json" \
   -d '{"keyId": "key-123", "limit": 50.00, "period": "monthly"}'
 
-# API: Get current budget status
+# API: Lấy trạng thái ngân sách hiện tại
 curl http://localhost:20128/api/usage/budget
 ```
 
-**Theo dõi chi phí:** Mọi yêu cầu đều ghi lại mức sử dụng mã thông báo và tính toán chi phí bằng bảng giá. Xem bảng phân tích trong** Bảng điều khiển → Cách sử dụng** theo nhà cung cấp, kiểu máy và khóa API.
+**Theo dõi chi phí:** Mỗi yêu cầu đều ghi lại mức sử dụng token và tính chi phí bằng bảng giá. Xem thông tin phân tích trong **Bảng điều khiển → Mức sử dụng** theo provider, model và API key.
 
 ---
 
-### Phiên âm âm thanh
+### Chuyển giọng nói thành văn bản
 
-OmniRoute hỗ trợ sao chép âm thanh thông qua điểm cuối tương thích với OpenAI:
+OmniRoute hỗ trợ chuyển giọng nói thành văn bản thông qua endpoint tương thích với OpenAI:
 
 ```bash
 POST /v1/audio/transcriptions
 Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 
-# Example with curl
+# Ví dụ với curl
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
   -F "model=openai/whisper-1"
 ```
 
-`deepgram/nova-3` là tuyến Deepgram gốc và cần có khóa API Deepgram. Nếu chỉ cấu hình OpenRouter, hãy sử dụng `openrouter/deepgram/nova-3`.
+`deepgram/nova-3` là route Deepgram gốc và cần một API key Deepgram.
+Nếu chỉ cấu hình OpenRouter, hãy sử dụng `openrouter/deepgram/nova-3`.
 
-**Chuyển giọng nói thành văn bản (phiên âm)** nhà cung cấp:
+Các provider **Chuyển giọng nói thành văn bản (transcription)**:
 
-- `openai/` (tương thích với lời thì thầm)
+- `openai/` (tương thích với whisper)
 - `groq/` (Groq Whisper Turbo)
-- `deepgram/` (gia đình Nova)
+- `deepgram/` (dòng Nova)
 - `assemblyai/`
-- `nvidia/` (Vẹt đuôi dài, Canary)
-- `huggingface/` (các biến thể thì thầm)
+- `nvidia/` (Parakeet, Canary)
+- `huggingface/` (các biến thể whisper)
 - `qwen/`
 
-**Chuyển văn bản thành giọng nói (`POST /v1/audio/speech`)** nhà cung cấp:
+Các provider **Chuyển văn bản thành giọng nói (`POST /v1/audio/speech`)**:
 
 - `openai/` (tts-1, tts-1-hd)
 - `hyperbolic/`
-- `deepgram/` (Hào quang)
+- `deepgram/` (Aura)
 - `nvidia/` (Magpie TTS)
 - `elevenlabs/`
 - `huggingface/`
@@ -1139,45 +1207,56 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `coqui/`, `tortoise/`
 - `qwen/`
 
-Các định dạng âm thanh được hỗ trợ để phiên âm: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. Các định dạng đầu ra TTS tùy thuộc vào nhà cung cấp (mp3, wav, opus, pcm, mulaw).
+Các định dạng âm thanh được hỗ trợ cho transcription: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. Định dạng đầu ra của TTS phụ thuộc vào provider (mp3, wav, opus, pcm, mulaw).
 
 ---
 
-### Chiến lược cân bằng kết hợp
+### Chiến lược Cân bằng Combo
 
-Định cấu hình cân bằng trên mỗi kết hợp trong** Bảng điều khiển → Combos → Create/Edit → Chiến lược** .
+Cấu hình cân bằng theo từng combo trong **Bảng điều khiển → Combos → Tạo/Chỉnh sửa → Chiến lược**.
 
-| Chiến lược               | Sự miêu tả                                                                  |
-| ------------------------ | --------------------------------------------------------------------------- |
-| **Vòng tròn**            | Xoay qua các mô hình một cách tuần tự                                       |
-| **Sự ưu tiên**           | Luôn thử mẫu đầu tiên; chỉ quay lại khi có lỗi                              |
-| **Ngẫu nhiên**           | Chọn một mô hình ngẫu nhiên từ combo cho mỗi yêu cầu                        |
-| **Có trọng số**          | Các tuyến đường tương ứng dựa trên trọng số được chỉ định cho mỗi mô hình   |
-| **Ít được sử dụng nhất** | Định tuyến đến mô hình có ít yêu cầu gần đây nhất (sử dụng số liệu kết hợp) |
-| **Tối ưu hóa chi phí**   | Lộ trình đến mô hình có sẵn rẻ nhất (sử dụng bảng giá)                      |
+| Chiến lược               | Mô tả                                                                   |
+| ------------------------ | ----------------------------------------------------------------------- |
+| **Luân phiên**           | Lần lượt chuyển qua các model theo thứ tự                               |
+| **Ưu tiên**              | Luôn thử model đầu tiên; chỉ chuyển sang model dự phòng khi có lỗi      |
+| **Ngẫu nhiên**           | Chọn một model ngẫu nhiên từ combo cho mỗi yêu cầu                      |
+| **Có trọng số**          | Định tuyến theo tỷ lệ dựa trên trọng số được gán cho từng model         |
+| **Ít được sử dụng nhất** | Định tuyến đến model có ít yêu cầu gần đây nhất (sử dụng số liệu combo) |
+| **Tối ưu chi phí**       | Định tuyến đến model khả dụng có chi phí thấp nhất (sử dụng bảng giá)   |
 
-Mặc định kết hợp chung có thể được đặt trong** Bảng điều khiển → Cài đặt → Định tuyến → Mặc định kết hợp** . Thời gian chờ của mục tiêu kết hợp kế thừa thời gian chờ của yêu cầu hiện tại theo mặc định. Sử dụng** Thời gian chờ mục tiêu (giây)** trên các mặc định kết hợp hoặc một kết hợp riêng lẻ chỉ khi giới hạn cho mỗi mục tiêu ngắn hơn sẽ kích hoạt dự phòng nhanh hơn.
+Có thể thiết lập các giá trị mặc định combo toàn cục trong **Bảng điều khiển → Cài đặt → Định tuyến → Giá trị mặc định combo**.
+Thời gian chờ mục tiêu của combo mặc định kế thừa thời gian chờ của yêu cầu hiện tại. Chỉ sử dụng **Thời gian chờ mục tiêu
+(giây)** trong phần giá trị mặc định combo hoặc trên một combo riêng lẻ khi cần một giới hạn cho từng mục tiêu ngắn hơn
+để kích hoạt chuyển hướng dự phòng nhanh hơn.
 
-Tối ưu hóa kết hợp không có độ trễ được chọn tham gia. Rời khỏi** Tối ưu hóa không có độ trễ** bị vô hiệu hóa để ngăn các tính năng có độ trễ này chạy đua với các mục tiêu dự phòng, bỏ qua các mục tiêu dựa trên lịch sử TTFT hoặc nén các yêu cầu dự phòng; cho phép nó cho phép phòng ngừa rủi ro được định cấu hình, bỏ qua TTFT dự đoán và nén dự phòng chủ động để đánh đổi độ trung thực routing/request để có độ trễ đuôi thấp hơn.
+Các tối ưu hóa combo không độ trễ là tùy chọn. Để **Tối ưu hóa không độ trễ** bị tắt nhằm
+ngăn các tính năng độ trễ này chạy đua với các mục tiêu dự phòng, bỏ qua mục tiêu dựa trên lịch sử
+TTFT hoặc nén các yêu cầu dự phòng; bật tùy chọn này cho phép cơ chế hedging, bỏ qua TTFT dự đoán
+và nén dự phòng chủ động đã cấu hình đánh đổi độ trung thực của định tuyến/yêu cầu để giảm
+độ trễ đuôi.
 
-Vô hiệu hóa** Bộ đệm mã thông báo lý luận** khi các nhà cung cấp thượng nguồn yêu cầu giới hạn `max_tokens` / `maxOutputTokens` nghiêm ngặt. Khi được bật, định tuyến kết hợp chỉ bổ sung khoảng trống mô hình lý luận cho các mô hình có giới hạn đầu ra đã biết và giữ nguyên giới hạn mã thông báo máy khách khi giá trị được lưu vào bộ đệm an toàn vượt quá giới hạn đó. Nếu giới hạn máy khách đã vượt quá giới hạn đã biết, OmniRoute sẽ giới hạn giới hạn đó ở mức giới hạn đó trước khi gửi yêu cầu ngược dòng.
+Tắt **Bộ đệm token suy luận** khi các nhà cung cấp upstream yêu cầu giới hạn
+`max_tokens` / `maxOutputTokens` nghiêm ngặt. Khi được bật, định tuyến combo chỉ bổ sung khoảng dự phòng
+cho các mô hình suy luận có giới hạn đầu ra đã biết và giữ nguyên giới hạn token của máy khách khi giá trị
+được đệm an toàn sẽ vượt quá giới hạn đó. Nếu giới hạn của máy khách đã cao hơn giới hạn đã biết,
+OmniRoute sẽ hạ giới hạn này xuống giới hạn đó trước khi gửi yêu cầu upstream.
 
 ---
 
-### Trang tổng quan về sức khỏe
+### Bảng điều khiển tình trạng
 
-Truy cập qua** Bảng điều khiển → Sức khỏe** . Tổng quan về tình trạng hệ thống theo thời gian thực với 6 thẻ:
+Truy cập qua **Bảng điều khiển → Tình trạng**. Tổng quan tình trạng hệ thống theo thời gian thực với 6 thẻ:
 
-| Thẻ                       | Những gì nó hiển thị                                                                |
-| ------------------------- | ----------------------------------------------------------------------------------- |
-| **Trạng thái hệ thống**   | Thời gian hoạt động, phiên bản, mức sử dụng bộ nhớ, thư mục dữ liệu                 |
-| **Sức khỏe nhà cung cấp** | Trạng thái thời gian chạy của bộ ngắt mạch của nhà cung cấp toàn cầu                |
-| **Giới hạn tỷ lệ**        | Thời gian hồi chiêu kết nối đang hoạt động trên mỗi tài khoản với thời gian còn lại |
-| **Khóa hoạt động**        | Khóa và loại trừ tạm thời ở phạm vi mô hình đang hoạt động                          |
-| **Bộ đệm chữ ký**         | Số liệu thống kê về bộ đệm chống trùng lặp (khóa hoạt động, tỷ lệ truy cập)         |
-| **Độ trễ từ xa**          | tổng hợp độ trễ p50/p95/p99 cho mỗi nhà cung cấp                                    |
+| Thẻ                         | Nội dung hiển thị                                                    |
+| --------------------------- | -------------------------------------------------------------------- |
+| **Trạng thái hệ thống**     | Thời gian hoạt động, phiên bản, mức sử dụng bộ nhớ, thư mục dữ liệu  |
+| **Tình trạng nhà cung cấp** | Trạng thái runtime của circuit breaker nhà cung cấp toàn cục         |
+| **Giới hạn tốc độ**         | Thời gian chờ kết nối đang hoạt động theo từng tài khoản             |
+| **Khóa đang hoạt động**     | Các khóa theo phạm vi mô hình và loại trừ tạm thời đang hoạt động    |
+| **Bộ nhớ đệm chữ ký**       | Thống kê bộ nhớ đệm khử trùng lặp (khóa đang hoạt động, tỷ lệ trúng) |
+| **Telemetry độ trễ**        | Tổng hợp độ trễ p50/p95/p99 theo từng nhà cung cấp                   |
 
-**Mẹo chuyên nghiệp:** Trang Sức khỏe tự động làm mới sau mỗi 10 giây. Sử dụng thẻ ngắt mạch để xác định nhà cung cấp nào đang gặp sự cố.
+**Mẹo chuyên nghiệp:** Trang Tình trạng tự động làm mới sau mỗi 10 giây. Sử dụng thẻ circuit breaker để xác định những nhà cung cấp đang gặp sự cố.
 
 ---
 
@@ -1332,32 +1411,34 @@ Xem [API_REFERENCE.md](../reference/API_REFERENCE.md) để biết danh mục en
 
 ## 💻 CLI nội bộ
 
-OmniRoute cung cấp một CLI nội bộ (`omniroute …`) để thiết lập, chẩn đoán và kiểm soát thời gian chạy. CLI này **tách biệt với trang "Công cụ CLI" trong bảng điều khiển**, nơi cấu hình các CLI của bên thứ ba (Claude Code, Cursor, Codex, Cline, …) để chúng có thể giao tiếp với OmniRoute.
+OmniRoute cung cấp một CLI nội bộ (`omniroute …`) để thiết lập, chẩn đoán và kiểm soát thời gian chạy. Đây là **tính năng riêng biệt với trang "CLI Tools" trong trang tổng quan**, nơi cấu hình các CLI của bên thứ ba (Claude Code, Cursor, Codex, Cline, …) để chúng có thể giao tiếp với OmniRoute.
 
 ```bash
-omniroute setup                    # Trình hướng dẫn tương tác (mật khẩu, nhà cung cấp, tổ hợp)
+omniroute setup                    # Trình hướng dẫn tương tác (mật khẩu, nhà cung cấp, combo)
 omniroute setup --non-interactive  # Phù hợp với CI
-omniroute doctor                   # Chẩn đoán tình trạng (thư mục dữ liệu, DB, nhà cung cấp, cổng)
+omniroute doctor                   # Chẩn đoán cục bộ (cấu hình, DB, cổng, runtime Node, phần phụ thuộc native)
+omniroute chat "<prompt>"          # Prompt trò chuyện một lần (cũng hỗ trợ --file / --stdin)
+omniroute repl                     # Trò chuyện tương tác trong terminal (/model, /combo, /skill, /memory)
 omniroute providers available      # Liệt kê các nhà cung cấp được hỗ trợ
 omniroute providers list           # Liệt kê các kết nối đã cấu hình
-omniroute providers test <id>      # Kiểm tra trực tiếp kết nối với nhà cung cấp
-omniroute combos list              # Liệt kê các tổ hợp
-omniroute combos switch <name>     # Đặt tổ hợp mặc định
-omniroute models                   # Liệt kê các mô hình khả dụng (--json, --search)
-omniroute keys add | list | remove # Quản lý khóa API từ terminal
-omniroute backup                   # Tạo bản chụp nhanh cấu hình + DB
-omniroute restore [<timestamp>]    # Khôi phục từ bản chụp nhanh
-omniroute health                   # Tình trạng chi tiết (bộ ngắt mạch, bộ nhớ đệm, bộ nhớ)
+omniroute providers test <id>      # Kiểm tra trực tiếp một kết nối nhà cung cấp
+omniroute combos list              # Liệt kê các combo
+omniroute combos switch <name>     # Đặt combo mặc định
+omniroute models                   # Liệt kê các model hiện có (--json, --search)
+omniroute keys add | list | remove # Quản lý API key từ terminal
+omniroute backup                   # Tạo snapshot của cấu hình + DB
+omniroute restore [<timestamp>]    # Khôi phục từ một snapshot
+omniroute health                   # Tình trạng chi tiết (breaker, bộ nhớ đệm, bộ nhớ)
 omniroute quota                    # Mức sử dụng hạn ngạch của nhà cung cấp
 omniroute mcp status               # Trạng thái máy chủ MCP
 omniroute a2a status               # Trạng thái máy chủ A2A
-omniroute tunnel list|create|stop  # Đường hầm Cloudflare/Tailscale/ngrok
+omniroute tunnel list|create|stop  # Tunnel Cloudflare/Tailscale/ngrok
 omniroute reset-password           # Đặt lại mật khẩu quản trị viên
 omniroute --mcp                    # Khởi động máy chủ MCP qua stdio
 omniroute --port 3000              # Khởi động máy chủ trên một cổng tùy chỉnh
 ```
 
-Mẹo: kết hợp `omniroute doctor --json` với công cụ giám sát của bạn để cảnh báo khi kết nối với nhà cung cấp gặp sự cố.
+Mẹo: kết hợp `omniroute doctor --json` với công cụ giám sát của bạn để cảnh báo khi bản cài đặt cục bộ gặp lỗi. `doctor` không kiểm tra các kết nối đến nhà cung cấp; hãy sử dụng `omniroute providers test <id>` cho việc đó.
 
 ---
 

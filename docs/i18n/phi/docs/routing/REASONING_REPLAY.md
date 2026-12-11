@@ -4,9 +4,9 @@
 
 ---
 
-> **Pinagmulan ng katotohanan:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Huling na-update:** 2026-06-28 — v3.8.40
+> **Pinagmulan ng katotohanan:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
-Kinukuha ng OmniRoute ang assistant `reasoning_content` na ginawa ng mga modelo ng thinking-mode at malinaw na ipinapalabas ito sa mga kahilingang multi-turn kapag kailangan ito ng upstream provider. Inaalis nito ang HTTP 400 na mga error na itinataas ng mga mahigpit na provider kapag ang kasaysayan ng pag-uusap ng isang kliyente ay nawawala ang pangangatwiran ng naunang pagliko.
+Kinukuha ng OmniRoute ang assistant `reasoning_content` na ginawa ng mga modelo ng thinking-mode at malinaw na ipinapalabas ito sa mga kahilingang multi-turn kapag kailangan ito ng upstream provider. Inaalis nito ang HTTP 400 na mga error na itinataas ng mga mahigpit na provider kapag ang kasaysayan ng pag-uusap ng isang kliyente ay nawawala ang pangangatwiran ng naunang turn.
 
 ## Bakit Ito Umiiral
 
@@ -24,19 +24,21 @@ Ngunit ang mga tipikal na kliyente (Cursor, Cline, Roo Code, OpenAI SDK) ay nag-
 Turn N (assistant generates):
   → response contains reasoning_content + tool_calls
   → if requiresReasoningReplay(provider, model): cacheReasoningFromAssistantMessage()
-      writes (memory + DB), keyed by every tool_call.id
+      writes (memory + DB), one entry per tool_call.id within the request scope
   → forward response to client (which may or may not retain reasoning)
 
 Turn N+1 (client sends follow-up):
   → translator detects: requiresReasoningReplay(provider, model) === true
   → for each assistant message with tool_calls and no reasoning_content:
-      lookupReasoning(toolCalls[0].id) → memory → DB
+      lookupReasoning(buildToolCallCacheKey(scope, toolCalls[0].id)) → memory → DB
       hit  → msg.reasoning_content = cached; recordReplay()
       miss → msg.reasoning_content = "" (legacy fallback for older DeepSeek)
   → upstream sees consistent history → no 400
 ```
 
 Nangyayari ang pagkuha sa `open-sse/handlers/chatCore.ts` (dalawang site, sa dalawang site ng tawag sa `cacheReasoningFromAssistantMessage` ). Nangyayari ang replay sa `open-sse/translator/index.ts` pagkatapos ng pamimilit ng schema ngunit bago ipadala.
+
+Ang mga entry sa tool-call ay iniimbak sa ilalim ng `buildToolCallCacheKey()`, isang digest ng saklaw ng kahilingan at ang tool call id, kaya hindi pinipili ng parehong id na ginamit ng isa pang API key o session ang entry. Ang saklaw ay nagmula sa `buildReasoningCacheScope()`: ang API key id, kasama ang session key kapag ang kahilingan ay mayroon nito. Ang haligi `tool_call_id` at ang dashboard samakatuwid ay nagpapakita ng digest na ito para sa mga entry na iyon.
 
 Ang mga simpleng (non-tool-call) na pagliko ng assistant ay naiiba sa pagkaka-key: digest `buildAssistantMessageCacheKey()` ang saklaw ng session kasama ang na-normalize na OpenAI-format na transcript hanggang sa pagliko na iyon, dahil nangangailangan ang DeepSeek ng pangangatwiran ng _every_ prior turn kapag naroroon na `tools`. Para sa mga target na Responses-API (halimbawa `opencode-go/deepseek-v4-flash`, idinala sa `/responses`) ang upstream na body ay nagdadala ng `input`, hindi `messages`, kaya iniuulat ng `translateRequest()` (`open-sse/translator/index.ts`) ang pivot transcript na na-digest nito sa pamamagitan ng isang callback na opsyon at ang mga capture site ay nagdigest ng parehong transcript na iyon. Gumagana ang Responses replay pass sa OpenAI pivot para sa bawat source format, kaya Anthropic Messages clients (Claude → OpenAI → Responses) ay nire-replay din.
 
@@ -175,6 +177,22 @@ Ang Muse (`muse-code`) ay nagbabalik ng caller-bound opaque reasoning (`encrypte
 - Lahat ng hiling `muse-code` ay lampasan ang mga semantic-cache na nagbabasa at nagsusulat, kasama ang streaming na pagsusulat, kaya ang naka-cache na opaque na output ay hindi makakakuha ng ibang may-ari ng session.
 
 Mga bantay ng regression: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts`, at `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Pagpapatuloy ng Cut Stream sa Susunod na Target (opt-in)
+
+Ang isang combo ay gumagawa ng isang streaming na target sa sandaling ito ay makagawa ng output, kaya ang isang cut na darating sa ibang pagkakataon ay ginagamit upang maabot ang kliyente bilang isang pagkabigo. Para sa mga combo na nag-opt in, ang combo mismo ay maaaring ipagpatuloy ang sagot sa susunod nitong target. Ito ay hiwalay sa cache ng pangangatwiran sa itaas (hindi ito kailanman nagsusulat dito) at mula sa parehong target na pagbawi sa `open-sse/services/streamRecovery.ts`.
+
+- **Paganahin:** ang tampok na flag `COMBO_STREAM_CHECKPOINT_ENABLED` (default** off** ) at, sa mga combo's** sariling** config, `resumeStreamFromCheckpoint: true` kasama ang isang walang laman `reasoningCheckpointProviders`. Ang mga setting → Combo default ay hindi kailanman nagbibigay ng alinman sa isa.
+- **Saklaw:** isang streaming, single-choice na kahilingan sa Mga Pagkumpleto ng Chat na may plain-text na kasaysayan (walang mga tool, resulta ng tool o media), walang naka-bound na session o naka-pin na modelo, sequential dispatch (walang hedging, walang pinoprotektahang priority target), at isang target sa ibang pagkakataon na ang provider ay nakalista. Anumang bagay ang nagpapanatili ng pag-uugali ngayon. Ang mga tugon, Mensahe at Gemini native stream ay hindi naipagpatuloy.
+- **Checkpoint:** habang dumadaloy ang stream, ang bawat kumpletong kaganapan ay ipinapasa nang hindi nagbabago at ang teksto at payak na pangangatwiran nito ay pinananatili sa memorya (sa karamihan** 64 KiB** , hindi kailanman naka-log). Ang pinirmahan, naka-encrypt o nakatagong pangangatwiran ay minarkahan ang checkpoint na hindi kumpleto at ang isang hindi kumpletong checkpoint ay hindi kailanman ipapasa.
+- **Ang hiwa:** `stream_error` frame ng gateway, isang error sa transportasyon, o isang katawan na nagtatapos nang walang terminal. Pinipigilan ang kabiguan na iyon hanggang sa malaman ng combo kung gumana ang pagpapatuloy. Ang isang tool call, isang pagtanggi, maraming mga pagpipilian, isang lehitimong terminal, isang client disconnect o anumang frame na hindi nakikilala ng combo ay nagtatapos sa claim: ang stream ay nagpapatuloy nang hindi nagalaw.
+- **Ang kapalit:** isang dispatch, sa susunod na nakalistang target na inaamin ng mga normal na gate ng combo, gamit ang isang slot ng shared attempt na badyet at walang combo, family o transport retry. Natatanggap nito ang inihatid na text at ang pangangatwiran bilang naka-quote na hindi pinagkakatiwalaang data sa isang nangungunang mensahe ng system (mga string na may hugis ng kredensyal na na-redact) at isang eksaktong** anchor** : ang huling 64 na code point ng naihatid na text. Kung walang text na naihatid, ang kapalit ay sumasagot lamang mula sa pangangatwiran.
+- **Ang tahi:** ang buong kapalit ay binabasa muna (sa karamihan** 64 KiB** at** 30 s** mula sa hiwa) at dapat ay may kilalang terminal (`stop` o `length`), walang tool na tawag at isang solong pagpipilian. Kapag naihatid na ang text, ang mga unang character nito ay dapat na eksaktong katumbas ng anchor (walang Unicode o whitespace normalization); ang echo ay tinanggal nang isang beses. Ang mga salita lang pagkatapos ng anchor ang natatanggap ng kliyente, sa pagkakakilanlan (`id`, `model`, `created`) ng stream na binabasa na nito, isang terminal chunk, trailer ng paggamit ng kapalit kung nagpadala ito ng isa, at isang solong `[DONE]`. Ang sariling pangangatwiran ng kapalit ay hindi ipinapasa.
+- **Kapag hindi ito gumana:** walang nakalistang target, isang nawawalang anchor, isang nabigo o napakalaking kapalit, o isang hindi kumpletong checkpoint. Pinapanatili ng kliyente ang prefix na mayroon na ito at natatanggap ang orihinal, na-sanitize na kabiguan.
+- **Pangunahin:** kung nalutas na ng parehong target na pagbawi ang hiwa, ang combo ay walang nakikitang hiwa at walang ginagawa. Para sa isang cut, maaaring ipagpatuloy ang combo, ang pagpapatuloy ng combo ay mauuna kaysa sa parehong target na mid-stream continuation (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): minarkahan ng combo ang dispatch ng isang panloob na field ng katawan na tinanggal bago ang upstream na kahilingan, at ang upstream handler ay nilaktawan ang pagpapatuloy na iyon (isang muling pagsubok bago ang anumang output ay hindi maapektuhan).
+- **Accounting:** bawat tunay na pagtatangka, kabilang ang isang kapalit na walang ibinubunga para sa kliyente, ay ipinapadala sa pamamagitan ng normal na solong-modelo na landas at naitala bilang isang kahilingan sa combo.
+
+Regression guard: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Tingnan din
 

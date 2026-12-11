@@ -8,125 +8,114 @@
 
 > Slabhraí samhlacha fé bhainistiú féin le scóráil oiriúnaitheach + uathródú gan chumraíocht
 
-## Uathródú Gan Chumraíocht (réimír `auto/`)
+## Uathródú Zero-Config ( réimír `auto/` )
 
-> **NUA:** Ní gá teaglama a chruthú. Úsáid an réimír `auto/` go díreach in aon chliant.
+Níl aon cruthú teaglama ag teastáil. Úsáid `auto` nó leagan `auto/` go díreach i do chliant.
 
 ### Samplaí Tapa
 
-| Aitheantas Samhla | Malairt     | Iompar                                                                                             |
-| ----------------- | ----------- | -------------------------------------------------------------------------------------------------- |
-| `auto`            | réamhshocrú | Gach soláthraí nasctha, straitéis LKGP, meáchain chothromaithe                                     |
-| `auto/coding`     | códú        | Meáchain a thugann tús áite don cháilíocht, oiriúnach do ghiniúint cóid                            |
-| `auto/fast`       | tapa        | Roghnú ualaithe ar aga folaigh íseal                                                               |
-| `auto/cheap`      | saor        | Ródú optamaithe de réir costais (an costas is ísle ar dtús)                                        |
-| `auto/offline`    | as líne     | Tugtar tús áite do sholáthraithe leis an infhaighteacht cuóta is airde                             |
-| `auto/smart`      | cliste      | Tús áite don cháilíocht + ráta taiscéalaíochta níos airde (10%) chun samhlacha a aimsiú níos fearr |
-| `auto/lkgp`       | lkgp        | LKGP follasach (mar an gcéanna leis an `auto` réamhshocraithe)                                     |
-| `auto/chaos`      | anord       | Leathnú amach comhthreomhar, samhail amháin in aghaidh an tsoláthraí (ní instealladh lochta é)     |
+| Múnla ID            | Iompar                                                                                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | Samhlacha soláthraithe incháilithe, straitéis LKGP agus meáchain chothromaithe                                                                                   |
+| `auto/coding`       | Cáilíocht-an chéad meáchain le haghaidh tascanna códaithe                                                                                                        |
+| `auto/fast`         | Is fearr le soláthraithe latency níos ísle agus sláintiúil                                                                                                       |
+| `auto/cheap`        | Meáchain chosanta: bíonn sé i bhfabhar praghsanna catalóige níos ísle; coinníonn greamaitheacht LKGP, ní cineál docht is saoire den chéad uair                   |
+| `auto/subscription` | Cuóta san áireamh sa phlean amháin, fíoraithe beo; filleann linn snámha folamh HTTP 503, gan aisíocaíocht bille riamh                                            |
+| `auto/thrifty`      | síntiús → keyless → saor in aisce → saor → préimh, runga amháin ag an am; is féidir bille                                                                        |
+| `auto/offline`      | Is fearr leis infhaighteacht cuóta agus sláinte an tsoláthraí ( pacáiste `offline-friendly` ); ní tátal as líne téann iarratais — go dtí soláthraithe cianda fós |
+| `auto/smart`        | Cáilíocht-an chéad meáchain le ráta taiscéalaíochta 10%.                                                                                                         |
+| `auto/lkgp`         | LKGP follasach , leis na meáchain chéanna leis `auto` réamhshocraithe                                                                                            |
+| `auto/chaos`        | Painéal comhthreomhar le múnla amháin in aghaidh an tsoláthraí, suas le cúig cinn de réir réamhshocraithe, ag tabhairt freagra amháin ar ais                     |
 
-### Comhdhéanamh Catagóire × Sraithe (`auto/<category>:<tier>`)
+Coinníonn na malairtí meáchain greamaitheacht LKGP, mar sin cuireann `fast` agus `cheap` sainroghanna in iúl seachas an latency nó an praghas is ísle a ráthú ar gach iarratas. Déanann `auto/chaos` glaonna in aghaidh an tsrutha iolracha. féadfaidh `auto/thrifty` acmhainn íoctha a úsáid; braitheann filleadh ar an gcuóta plean ar incháilitheacht athnuaite agus ar fhuarú an naisc, ní hamháin ar an am athshocraithe. Féach [Síntiús-an chéad ródú](./SUBSCRIPTION_LADDER.md).
 
-Scarann iarmhíreanna ar nós OpenRouter **cén cineál róid** (catagóir) ó **conas é a bharrfheabhsú** (sraith), ionas gur féidir leat iad a chomhdhéanamh gan srian (#4235 Céim B, `open-sse/services/autoCombo/suffixComposition.ts`):
+### Catagóir × Comhdhéanamh Sraithe (`auto/<category>:<tier>`)
 
-- **Catagóirí** (scag comhthiomsú na n-iarrthóirí de réir cumais): `coding` · `reasoning` · `vision` · `chat` · `multimodal`. Coinníonn `vision`/`multimodal` samhlacha atá ábalta ar fhís; coinníonn `reasoning` samhlacha réasúnaíochta/smaointeoireachta.
-- **Sraitheanna** (roghnaigh na meáchain scórála / scagaire an chomhthiomsaithe): `fast` (seoladh tapa) · `cheap` (ailias `floor`, coigilteas costais) · `reliable` (sláinte scoradáin chiorcaid + cobhsaíocht aga folaigh) · `free` / `pro` (scag an comhthiomsú de réir shraith na samhla trí `classifyTier` — sraith saor in aisce seachas sraith phréimhe).
+Iarmhíreanna ar stíl OpenRouter ar leithligh** cén sórt bealach** (catagóir) ó** conas é a bharrfheabhsú** (sraith), ionas gur féidir leat iad a chumadh go saor (#4235 Céim B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-| Sampla                 | Réitítear mar                                                                 |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| `auto/coding:fast`     | comhthiomsú códaithe, meáchain ar aga folaigh íseal                           |
-| `auto/coding:cheap`    | comhthiomsú códaithe, optamaithe de réir costais (ailias `auto/coding:floor`) |
-| `auto/reasoning:pro`   | samhlacha réasúnaíochta/smaointeoireachta amháin, sraith phréimhe             |
-| `auto/vision`          | samhlacha atá ábalta ar fhís (gan sraith → meáchain chothromaithe)            |
-| `auto/multimodal:free` | samhlacha ilmhódacha amháin, sraith saor in aisce amháin                      |
+- **Catagóirí** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` a choinneáil samhlacha in ann fís; Coinníonn `reasoning` samhlacha reasoning/thinking. ní chuireann `coding` agus `chat` scagaire cumais leis. Roghnaíonn catagóirí neamhchomhrá meáchain cáilíochta den chéad uair sula sáraítear sraith ar bith.
+- **Sraitheanna** (roghnaigh na meáchain scórála / scagaire linne): `fast` (long-tapa) · `cheap` (alias `floor`, cost-saver) · `reliable` (sláinte circuit-breaker + cobhsaíocht latency) · `free` / `pro` (scag an linn snámha de réir sraithe samhail trí `classifyTier` — saor-chiseal vs. préimhe). Cuireann `subscription` agus `thrifty` an [dréimire síntiúis](./SUBSCRIPTION_LADDER.md) nascbhunaithe i bhfeidhm .
 
-Réitítear aon `auto/<category>[:<tier>]` bailí ar éileamh; fógraítear fothacar coimeádaithe in `/v1/models` agus ar an deais (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). Tá an scagadh **oscailte i gcás teipe** — mura meaitseálann srian aon samhail nasctha, úsáidtear an comhthiomsú iomlán ionas nach gcliseann an ródú choíche. Níl aon athrú ar an gcroí-scóróir (`combo.ts`); cuirtear an scagaire catagóire/sraithe i bhfeidhm in `buildAutoCandidates`.
+| Sampla                 | Réitíonn                                                                  |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `auto/coding:fast`     | linn snámha incháilithe, meáchain íseal-latency                           |
+| `auto/coding:cheap`    | linn incháilithe, meáchain chosanta costais ( ailias `auto/coding:floor`) |
+| `auto/reasoning:pro`   | samhlacha reasoning/thinking amháin, sraith préimhe                       |
+| `auto/vision`          | samhlacha fís-in ann le meáchain cáilíochta-an chéad                      |
+| `auto/multimodal:free` | samhlacha ilmhódacha in ann, sraith saor in aisce amháin                  |
 
-> **Faisnéis bheo faoi shamhlacha:** treoraítear oiriúnacht an uathródaithe ag ranguithe beo **Arena ELO** + sonraí sraithe **models.dev** nuair atá an bhratach `ARENA_ELO_SYNC_ENABLED` ar siúl (úsáidtear an léarscáil statach oiriúnachta mar chúltaca mura bhfuil).
+Réitíonn aon `auto/<category>[:<tier>]` bailí ar éileamh; fógraítear fothacar coimeádta in `/v1/models` agus ar an deais (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). Tá scagadh Category/tier** teip-dúnta de réir réamhshocraithe** : mura n-oireann samhlacha incháilithe ar bith, tá linn snámha folamh ag an teaglama fíorúil agus filleann an réiteach comhrá HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Tá an scagaire `narrowPoolByCategoryTier` i `open-sse/services/autoCombo/virtualFactory.ts`.
 
-**Conas é a úsáid:**
+déanann `OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` an t-aischur category/tier oidhreachta a athbhunú go dtí an linn iomlán nuair nach meaitseálann an scagaire rud ar bith; is féidir leis seo an tsraith iarrtha nó srian cumais a chaitheamh ar shiúl. Ní úsáideann scagairí múnla-teaghlaigh an t-aischur sin riamh, agus teastaíonn acmhainn fhíoraithe atá san áireamh sa phlean chun ródú síntiús amháin a dhéanamh.
+
+> **Faisnéis mhúnla bheo:** cuirtear folláine uathródaithe ar an eolas le beo** Tá réimse ELO** rátálacha +** samhlacha.dev** sonraí sraithe nuair a bhíonn an bhratach `ARENA_ELO_SYNC_ENABLED` ar siúl (titeann sé ar ais go dtí an léarscáil folláine statach ar shlí eile).
+
+**Conas a úsáid:**
 
 ```bash
-# Aon uirlis IDE nó CLI a thacaíonn le formáid OpenAI
-URL Bonn: http://localhost:20128/v1
-Eochair API:  <your-endpoint-key>
+# Any IDE or CLI tool that supports OpenAI format
+Base URL: http://localhost:20128/v1
+API Key:  <your-endpoint-key>
 
-# I do chód/chumraíocht, socraigh an tsamhail mar:
-model: "auto"                 # réamhshocrú cothromaithe
-model: "auto/coding"          # is fearr do thascanna códaithe
-model: "auto/fast"            # an ceann is tapúla atá ar fáil
-model: "auto/cheap"           # an ceann is saoire in aghaidh an chomhartha
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
 **Cad a tharlaíonn:**
 
-1. Aimsíonn OmniRoute an réimír `auto/` in `src/sse/handlers/chat.ts`
-2. Iarrann sé gach **nasc gníomhach soláthraí** ón mbunachar sonraí
-3. Scagann sé iad siúd a bhfuil dintiúir bhailí acu (eochair API nó comhartha OAuth)
-4. Cinneann sé an tsamhail in aghaidh an naisc (`connection.defaultModel` nó céad samhail an tsoláthraí)
-5. Tógann sé **teaglama fíorúil** sa chuimhne (ní stóráiltear sa bhunachar sonraí é)
-6. Déanann sé ródú ag úsáid phróifíl mheáchain na malairte roghnaithe + straitéis LKGP
+1. aimsíonn OmniRoute réimír `auto/` in `src/sse/handlers/chat.ts`
+2. Ceisteanna go léir** naisc soláthraithe gníomhacha** ón mbunachar sonraí
+3. Cuirtear scagairí creidiúnachta, samhail-infheictheachta agus incháilitheachta i bhfeidhm
+4. Tógann sé iarrthóirí loighciúla provider/model ó mhúnlaí atá ar fáil, ag coimeád liostaí incháilithe cuntais lena seolta
+5. Tógann a** teaglama fíorúil** i gcuimhne (gan stóráil i DB)
+6. Bealaí ag baint úsáide as straitéis próifíl meáchain + LKGP an mhalairte roghnaithe
 
 **Príomh-airíonna:**
 
-- ✅ **Ar siúl i gcónaí:** Ní theastaíonn scorán, cruthú teaglama ná cumraíocht ar bith
-- ✅ **Dinimiciúil:** Léiríonn sé na soláthraithe atá nasctha faoi láthair go huathoibríoch
-- ✅ **Greamaitheacht seisiúin:** Cinntíonn LKGP go dtugtar tús áite don soláthraí deireanach ar éirigh leis
-- ✅ **Feasach ar ilchuntais:** Déantar iarrthóir ar leith de gach nasc soláthraí
-- ✅ **Gan scríobh sa bhunachar sonraí:** Ní bhíonn an teaglama fíorúil ann ach don iarratas, gan aon fhorchostas marthanachta
+- ✅** I gcónaí:** Gan scoránaigh, gan cruthú teaglama, níl gá le cumraíocht
+- ✅** Dinimiciúla:** Léiríonn sé go huathoibríoch soláthraithe reatha nasctha
+- ✅** Greamacht an tseisiúin:** Cinntíonn LKGP go dtugtar tosaíocht don soláthraí rathúil deiridh
+- ✅** Feasach ar ilchuntas:** Coinníonn iarrthóirí loighciúla provider/model liostaí incháilithe cuntais
+- ✅** Níl teaglama sábháilte ag teastáil:** Fanann an chumraíocht fhíorúil sa chuimhne; is féidir go seasfaidh gnáthmhéadracht ródaithe agus staid an ama rite fós
 
-### Rialú iarrthóirí de réir eochrach (#7819, Leibhéal 1+2)
+### Rialú iarrthóra in aghaidh na heochrach (#7819, Leibhéal 1 + 2)
 
-Is críochphointe **inléite amháin** é `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = an iarmhír tar éis `auto/`, nó
-an litriúil `auto` don bhunchainéal) a liostaíonn comhthiomsú reatha iarrthóirí cainéil
-`auto/*`, maisithe le hinrochtaineacht bheo, agus a athúsáideann
-na léamha athléimneachta atá ann cheana (ní úsáidtear `state` amh an scoradáin choíche):
+Is é `GET /v1/auto-combo/{channel}/candidates` (`{channel}` = an iarmhír tar éis `auto/`, nó an `auto` litriúil don bhunchainéal) a** inléite amháin** críochphointe a liostaíonn comhthiomsú iarrthóra chainéil `auto/*` atá maisithe le hinrochtaineacht beo, ag athúsáid na léamha athléimneachta atá ann cheana féin (riamh breaker amh `state`):
 
-- scoradán ciorcaid an tsoláthraí — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- tréimhse shuaimhnithe an naisc — `rateLimitedUntil` / `testStatus` ar an ró réitithe
-  `provider_connections`
-- frithdhúnadh samhla — `isModelLocked(provider, connectionId, model)`
+- soláthróir breaker ciorcad — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- nasc cooldown — `rateLimitedUntil` / `testStatus` ar an tsraith réitithe `provider_connections`
+- frithdhúnadh samhail — `isModelLocked(provider, connectionId, model)`
 
-Bíonn bratach `excluded` na heochrach API seo ag gach iarrthóir freisin. Stóráiltear eisiamh
-de réir eochair API (tábla `auto_candidate_overrides`, ascnaimh `128`) — tá OmniRoute
-aonthionónta agus níl aon tábla `users` ann, mar sin is é `apiKeyId` an fhéiniúlacht
-fhíor is gaire in aghaidh an ghlaoiteora — agus cuirtear i bhfeidhm iad ag scrogall chomhthiomsú
-na n-iarrthóirí in `open-sse/services/autoCombo/virtualFactory.ts` tríd an bhfeidhm íon,
-aonadthástáilte `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`).
-Tá an scagaire **oscailte i gcás teipe**: fágann `apiKeyId`/cainéal neamhshocraithe nó teip
-chuardaigh sa bhunachar sonraí an comhthiomsú gan scagadh, agus mar sin feiceann oibreoir nach
-bhfuil aon sáruithe cumraithe aige ródú atá comhionann beart ar bheart leis an méid a bhí ann
-roimh an ngné seo.
+Tá bratach `excluded` an eochair API seo ag gach iarrthóir freisin. Stóráiltear eisiaimh in aghaidh an API-eochair ( tábla `auto_candidate_overrides`, imirce `128`) tá — OmniRoute ina thionónta singil gan tábla `users`, mar sin is é `apiKeyId` an fíor-aitheantas in aghaidh an ghlaoiteora — agus cuirtear i bhfeidhm é ag an chokepoint linn iarrthóra i `open-sse/services/autoCombo/virtualFactory.ts` tríd an `filterExcludedCandidates()` íon, aonad-thástáil (`open-sse/services/autoCombo/candidateOverrides.ts`). Tá an scagaire** teip-oscailte** : fágtar an linn gan scagadh mar gheall ar apiKeyId/channel neamhshuite nó teip chuardaigh DB, mar sin feiceann oibreoir nach bhfuil aon sáruithe cumraithe ag ródú beart atá comhionann leis an ngné seo roimhe seo.
 
-**Curtha siar go dtí saincheist leantach:** ualuithe in aghaidh an iarrthóra + ordú sainráite (Leibhéal 3
-— cuirtear é seo isteach sna conairí straitéise ualaithe/tosaíochta atá ann cheana) agus straitéis shonrach
-`combo.ts` a phionnáil do gach cainéal `auto/*` (Leibhéal 4). Féach plean #7819 don cheist oscailte
-faoi cé acu ar cheart do sháruithe fanacht de réir eochair API nó éirí domhanda i bhfianaise na samhla
-aontionónta.
+**Curtha siar chuig ceist leantach:** meáchain in aghaidh an iarrthóra + ordú sainráite (Fothaí Leibhéal 3 — isteach na cosáin straitéise weighted/priority atá ann cheana féin) agus feannadh straitéis `combo.ts` ar leith in aghaidh an cainéal `auto/*` (Leibhéal 4). Féach an plean #7819 le haghaidh na ceiste oscailte ar cheart go bhfanfadh sáruithe in aghaidh an API-eochair nó go n-éireoidh siad domhanda i bhfianaise na samhla aon-thionónta.
 
-**Taobh thiar den ardán:**
+**Taobh thiar de na radhairc:**
 
 ```txt
-Iarratas: { model: "auto/coding" }
+Request: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts aimsíonn sé an réimír
+src/sse/handlers/chat.ts detects prefix
    ↓
-createVirtualAutoCombo('coding') → candidatePool ó naisc ghníomhacha
+createVirtualAutoCombo('coding') → candidatePool from active connections
    ↓
-handleComboChat (an t-inneall céanna le teaglamaí marthanacha)
+handleComboChat (same engine as persisted combos)
    ↓
-Roghnaíonn uathscóráil an soláthraí/tsamhail is fearr do gach iarratas
+Auto-scoring selects best provider/model per request
 ```
 
-**Comhaid chur chun feidhme:**
+**Comhaid feidhmithe:**
 
-| Comhad                                                    | Cuspóir                                                     |
-| --------------------------------------------------------- | ----------------------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Parsálaí réimíre (`parseAutoPrefix`)                        |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Cruthaíonn sé oibiachtaí fíorúla `AutoComboConfig`          |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Crúca tástála chun clárlann na soláthraithe a bhréagshamhlú |
-| `src/sse/handlers/chat.ts`                                | Comhtháthú: gearrchiorcad don réimír auto                   |
-| `src/shared/constants/providers.ts`                       | Iontráil chórais `SYSTEM_PROVIDERS.auto`                    |
+| Comhad                                                    | Cuspóir                                               |
+| --------------------------------------------------------- | ----------------------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Parsálaí réimír (`parseAutoPrefix`)                   |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Cruthaíonn réada fíorúil `AutoComboConfig`            |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Hook tástála le haghaidh clárlann soláthraithe magadh |
+| `src/sse/handlers/chat.ts`                                | Comhtháthú: gearrchiorcad réimír uathoibríoch         |
+| `src/shared/constants/providers.ts`                       | iontráil córas `SYSTEM_PROVIDERS.auto`                |
 
 ## Sainroghanna cuntais le haghaidh combos uathoibríoch sábháilte
 
@@ -149,31 +138,25 @@ Coinníonn léarscáil fágtha ar lár nó léarscáil folamh an ródú atá ann
 
 Úsáideann sainroghanna cumraithe an chonair Uathoibríoch atá feasach ar an gcuntas: ní sheoltar aicearraí comhthéacs-thaisce, píblíne chliste, caos agus scáthanna neamhcheangailte. Tá fálú amhantrach díchumasaithe le haghaidh na n-iarratas seo agus mar sin ní féidir leis na cuntais chúlchiste na cinn is fearr a leanúint. Ní léirmhíníonn straitéisí teaglama eile an socrú seo. Má dhéantar teaglama a athrú ó Auto coinnítear na sainroghanna sábháilte le haghaidh athrú ar ais níos déanaí.
 
-## Ainmneacha Combo a Mheaitseálann le Fíor-Aitheantas Múnla
+## Ainmneacha Teaglama a Meaitseálann le Fíor-Aitheantas Múnla
 
-Is **phatrún intentional, tacaíochta** é combo a bhfuil a `name` mar an gcéanna le bare aitheantas múnla (m.sh. combo dar ainm `gpt-5.5`), ní fabht: is é an meicníocht é le haghaidh tacaíocht soláthraí in aghaidh an aitheantas múnla, mar atá cur síos air in [#6940](https://github.com/diegosouzapw/OmniRoute/issues/6940). Toisc go ndéantar seiceáil ar réiteach combo roimh réiteach bare aitheantas múnla (`getComboForModel()` in `src/sse/services/model.ts`), tá iarratas ar an bare aitheantas `gpt-5.5` á ródú trí spriocanna an combo (m.sh. `acme-responses/gpt-5.5`, `backup-responses/gpt-5.5)` in ionad dul díreach chuig soláthraí amháin — athúsáidtear an tosaíocht combo-roimh-athscríobh a tógadh le haghaidh [#3227/#3233](https://github.com/diegosouzapw/OmniRoute/issues/3227) agus tá sé á thástáil aisghníomhaíochta ag `tests/unit/responses-combo-resolution-3227.test.ts` agus `tests/unit/combo-name-codex-responses-rewrite.test.ts`.
+Is teaglama a bhfuil `name` comhionann le haitheantas múnla lom (m.sh. teaglama darb ainm `gpt-5.5`) ina** patrún tacaithe d'aon ghnó** , ní fabht: is é an mheicníocht le haghaidh aisíocaíocht in aghaidh an tsoláthraí id samhail atá doiciméadaithe in [#6940](https://github.com/cheaper-inference/OmniRoute/issues/6940). Toisc go ndéantar taifeach teaglama a sheiceáil roimh thaifeach lom-mhúnla-id (`getComboForModel()` in `src/sse/services/model.ts`), cuirtear iarratas ar an id lom `gpt-5.5` trí spriocanna an teaglama (m.sh. `acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) in ionad díreach chuig soláthraí amháin — athúsáideann sé seo an tosaíocht teaglama-roimh-athscríobh a tógadh le haghaidh [#3227/#3233](https://github.com/cheaper-inference/OmniRoute/issues/3227) -rewrite agus `tests/unit/responses-combo-resolution-3227.test.ts` -test agus é `tests/unit/combo-name-codex-responses-rewrite.test.ts`.
 
-Nuair a chruthaítear nó a athainmnítear combo go hainm a chlúdaíonn fíor-aitheantas múnla, **ní dhéantar é a dhiúltú riamh** — bhrisfeadh sin an sreabhadh oibre seo atá cur síos air. Ina áit sin (#8530), cuireann `POST /api/combos` agus `PUT /api/combos/[id]` réimse `warning` neamh-bhlocála leis an bhfreagra nuair a thagann an t-ainm (nua) salach ar fíor-aitheantas múnla:
+Is éard atá i gceist le teaglama a chruthú nó a athainmniú go hainm a scáthaíonn fíoraitheantas eiseamláireach** riamh diúltaithe** bhrisfeadh — an sreabhadh oibre doiciméadaithe seo. Ina áit sin (#8530) , ceanglaíonn `POST /api/combos` agus `PUT /api/combos/[id]` réimse `warning` neamh-blocála leis an bhfreagra nuair a imbhuaileann an t-ainm (nua) le fíoraitheantas samhail:
 
 ```json
-{
-  "warning": {
-    "code": "COMBO_NAME_SHADOWS_MODEL",
-    "modelId": "gpt-5.5",
-    "providerId": "openai"
-  }
-}
+{ "warning": { "code": "COMBO_NAME_SHADOWS_MODEL", "modelId": "gpt-5.5", "providerId": "openai" } }
 ```
 
-Ag am tosaithe, logáiltear freisin monatóireacht `[STARTUP]` aonlíne ag `scanComboModelNameCollisionsAtBoot()` (`src/instrumentation-node.ts`) a liostaíonn gach combo atá ann cheana a chlúdaíonn aitheantas múnla, ionas go mbeidh comhartha ag oibreoirí a shroichfidh seo de thaisme (seachas go heolasach, de réir #6940). Tá an cúntóir braite suiteáilte in `src/lib/combos/modelNameCollision.ts`.
+Ag tosaithe, logálann `scanComboModelNameCollisionsAtBoot()` (`src/instrumentation-node.ts`) rabhadh `[STARTUP]` aon-líne freisin ina n-áirithítear gach teaglama atá ann cheana féin a scáthaíonn samhail id, ionas go mbeidh comhartha ag oibreoirí a bhuaileann é seo trí thimpiste (seachas d'aon ghnó, per #6940). Cónaíonn an cúntóir braite i `src/lib/combos/modelNameCollision.ts`.
 
-## Glaoch ar Combo Saincheaptha ó Chliant
+## Ag Glaoch ar Teaglama Chustaim Ó Chliaint
 
-Ní úsáidtear combos atá curtha ar ais (Socruithe → Combo) ach amháin nuair a sheolann an cliant **ainm beacht** an combo sa réimse `model` — níl aon mheaitseáil doiléir nó páirteach ar ainm an combo, agus níl aon réimse `auto/` i gceist. Ord réiteach (`getComboForModel()` in `src/sse/services/model.ts`):
+Ní úsáidtear teaglama marthanacha (Socruithe → combos) ach amháin nuair a sheolann an cliant na teaglama** ainm cruinn** sa réimse `model` — níl aon mheaitseáil doiléir nó páirteach den ainm teaglama, agus níl aon réimír `auto/` i gceist. Ordú réitigh (`getComboForModel()` in `src/sse/services/model.ts`):
 
-1. meaitseáil ainm combo beacht (`model: "my-combo"`),
-2. réimse `combo/<name>` (`model: "combo/my-combo"`),
-3. léarscáileanna glob múnla→combo (`/api/model-combo-mappings`).
+1. meaitseáil beacht teaglama (`model: "my-combo"`),
+2. réimír `combo/<name>` (`model: "combo/my-combo"`),
+3. samhail mapálacha glob teaglama →(`/api/model-combo-mappings`).
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -182,43 +165,45 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -d '{"model":"my-combo","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-Dá pholl coitianta:
+Dhá ghort coitianta:
 
-- **Ní úsáideann `auto` do combos.** Tógann `auto`/`auto/*` a líonra iarrthóirí féin gan chumraíocht agus ní thagann sé ar combos curtha ar ais ach amháin má tá combo dar ainm `auto` go litriúil (nach molta). Chun ródú a dhéanamh trí combo, seol a ainm beacht — ní `auto`.
-- **Is táirge íoctha fíor é `openrouter/auto`** ("Auto Best Available") ag OpenRouter, ní ailias OmniRoute. Is é an iontráil múnla statach aonair é de chlárúchán OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`) agus tá billiú á dhéanamh air go dhíreach. Úsáid Socruithe → Ródú → Folaigh móideanna íoctha chun é a dhíliostáil ó phoolanna `auto`.
+- **Ní úsáideann `auto` do combos.** Tógann `auto`/`auto/*` a chomhthiomsú iarrthóirí náid-config féin agus ní théann sé i gcomhairle le combos marthanacha ach amháin má tá teaglama ainmnithe go litriúil mar `auto` (ní mholtar). Chun bealach trí teaglama, seol a ainm beacht — not `auto`.
+- **Is táirge OpenRouter fíor-íoctha `openrouter/auto`** ("Auto Best Available"), ní ailias OmniRoute. Is é an tsamhail iontráil aonair statach den chlár OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`) agus déantar é a bhilleáil ar leithligh. Úsáid Socruithe → Routing → Folaigh samhlacha íoctha chun é a eisiamh ó linnte `auto`.
 
-Féach [#7992](https://github.com/diegosouzapw/OmniRoute/issues/7992) agus [#7111](https://github.com/diegosouzapw/OmniRoute/issues/7111) le haghaidh an mearbhail bhunúsháite a ndéanann an doiciméad seo cur síos air.
+Féach [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) agus [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) le haghaidh bunmhearbhall na gcáipéisí seo.
 
-## Conas a Oibríonn Sé (Uath-Theaglamaí Marthanacha)
+## Conas a Oibríonn sé (Combanna Auto Leanúnacha)
 
-Roghnaíonn an tInneall Uath-Theaglama go dinimiciúil an soláthraí/samhail is fearr do gach iarratas trí úsáid a bhaint as **feidhm scórála 16 fhachtóir** (sainmhínithe in `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Is é `1.0` suim na n-ualuithe réamhshocraithe; déantar ualuithe saincheaptha a athnormalú le `normalizeScoringWeights()`. Tá ualú réamhshocraithe `0` ag dhá cheann den sé cinn déag — `cacheAffinity` agus `resetWindowAffinity`; tá `0` ag `reliability` in `DEFAULT_WEIGHTS` ach `0.03` i bpacáistí ginearálta agus `0.04` in `reliability-first`, agus tá `0.02` ag `quality` i bpacáistí (`0.03` in `quality-first`): ríomhtar iad fós do gach iarrthóir, agus rialaíonn `cacheAffinity` dí-dhúbláil thaisce na leid lasmuigh den scór, mar sin ní chaitheann na fachtóirí a bhfuil luach réamhshocraithe nialais acu vóta de réir réamhshocraithe, cé go gcaitheann pacáistí vóta.
+Déanann an Inneall Auto-Teaglaim scóir dhinimiciúil d'iarrthóirí provider/model ag baint úsáide as** 16 fachtóir dearbhaithe** (arna shainmhíniú i `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Suim na meáchain réamhshocraithe go `1.0`; déantar meáchain saincheaptha a athnormalú le `normalizeScoringWeights()`. Tá meáchan nialasach ag trí fhachtóir de réir réamhshocraithe: `cacheAffinity`, `resetWindowAffinity` agus `reliability`. Tugann pacáistí mód `reliability` meáchan de `0.03`, nó `0.04` i `reliability-first`; Iompraíonn `quality` `0.03` de réir réamhshocraithe agus i `quality-first`, agus `0.02` sna pacáistí eile. geataíonn `cacheAffinity` freisin dídúblú pras-taisce lasmuigh den scór ualaithe.
 
-![Scóráil 16 fhachtóir Uath-Theaglama](../diagrams/exported/auto-combo-scoring.svg)
+![Auto-Combo 16-factor scoring](../diagrams/exported/auto-combo-scoring.svg)
 
-> Foinse: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (athghin trí `npm run docs:render-diagrams`). Is ainm stairiúil é ainm an chomhaid; taispeánann an fhoinse agus an léaráid rindreáilte na 16 fhachtóir uile a dhearbhaítear in `DEFAULT_WEIGHTS`.
+> Foinse: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (athghin trí `npm run docs:render-diagrams`). Tá ainm an chomhaid stairiúil; Taispeánann an fhoinse agus an léaráid rindreáilte na 16 thoisc go léir a dearbhaíodh in `DEFAULT_WEIGHTS`.
 
-| Fachtóir              | Ualú Réamhshocraithe | Cur Síos                                                                                                                                                                                                                                    |
-| :-------------------- | :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `quota`               | 0.1429               | Cuóta atá fágtha / spás saor ó thaobh teorann ráta de [0..1]                                                                                                                                                                                |
-| `health`              | 0.1605               | Scór sláinte ón scoradán ciorcaid (CLOSED=1.0, HALF_OPEN=0.5, OPEN=0.0)                                                                                                                                                                     |
-| `costInv`             | 0.1429               | Costas **cumaiscthe** inbhéartach (60% praghas comharthaí ionchuir + 40% praghas comharthaí aschuir, normalaithe) — níos saoire = scór níos airde                                                                                           |
-| `latencyInv`          | 0.1143               | Aga folaigh p95 inbhéartach, normalaithe de réir na linne — níos tapa = scór níos airde                                                                                                                                                     |
-| `taskFit`             | 0.0762               | Oiriúnacht don chineál taisc (códú, athbhreithniú, pleanáil, anailís, dífhabhtú, doiciméadú)                                                                                                                                                |
-| `stability`           | 0.0476               | Cobhsaíocht bunaithe ar athraitheas ó dhiall caighdeánach na haga folaigh — faigheann iarrthóir a mbíonn a aga freagartha luaineach scór níos ísle                                                                                          |
-| `tierPriority`        | 0.0476               | Tosaíocht shraith an chuntais — Ultra=1.0, Pro=0.67, Standard=0.33, Free=0.0                                                                                                                                                                |
-| `tierAffinity`        | 0.0476               | Cleamhnas idir sraith an iarrthóra agus an tsraith atá molta ag an léiriúchán                                                                                                                                                               |
-| `specificityMatch`    | 0.0476               | Meaitseáil idir sainiúlacht an iarratais (leid ón léiriúchán) agus sraith na samhla                                                                                                                                                         |
-| `contextAffinity`     | 0.0476               | Cleamhnas idir riachtanas fuinneoige comhthéacs an iarratais agus fuinneog chomhthéacs na samhla                                                                                                                                            |
-| `sessionAvailability` | 0.0476               | Infhaighteacht sheisiún OAuth nasc an iarrthóra don seisiún seo (`getOAuthSessionAvailability()`; faigheann naisc neamh-OAuth scór 1.0)                                                                                                     |
-| `connectionDensity`   | 0.0476               | Scaipeann sé ualach thar naisc leis an soláthraí céanna (frith-chomhchruinniú)                                                                                                                                                              |
-| `cacheAffinity`       | 0.00                 | Cleamhnas haise rendezvous i dtreo an naisc is dóichí a bhfuil réimír thaisce leide an iarratais seo ina sheilbh cheana féin (`open-sse/services/combo/promptCacheAffinity.ts`); díchumasaithe de réir réamhshocraithe (#8008)              |
-| `resetWindowAffinity` | 0.00                 | Claonadh i dtreo nasc a bhfuil a fhuinneog athshocraithe cuóta fabhrach (díchumasaithe de réir réamhshocraithe)                                                                                                                             |
-| `quality`             | 0.03                 | Comhartha cáilíochta aschuir atá bunaithe ar aiseolas ó rianaire cáilíochta na dteagmhas ródúcháin; faigheann iarrthóirí nach bhfuil aon bhreathnuithe acu luach neodrach 0.5                                                               |
-| `reliability`         | 0.00                 | Cion na n-éachtaí breathnaithe, `1 - failureRate`, ó 24 uair an chloig de stair úsáide faoi réir íosmhéid deich sampla (méadrachtaí fíor-ama murach sin); léitear 1.0 d'iarrthóirí gan bhreathnuithe. Díchumasaithe de réir réamhshocraithe |
+| Fachtóir              | Meáchan Réamhshocraithe | Cur síos                                                                                                                                                                                                                                    |
+| :-------------------- | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `quota`               | 0.1429                  | An cuóta / seomra cloiginn ráta atá fágtha [0..1]                                                                                                                                                                                           |
+| `health`              | 0.1605                  | Scór sláinte ón scoradán ciorcaid (CLOSED= 1.0, HALF_OPEN= 0.5, OPEN= 0.0)                                                                                                                                                                  |
+| `costInv`             | 0.1429                  | Inbhéartach** chumasc** costas (60% ionchur + 40% praghas comhartha aschur, normalaithe) — níos saoire = scór níos airde                                                                                                                    |
+| `latencyInv`          | 0.1143                  | latency inbhéartach p95 normalaithe chun comhthiomsú — níos tapúla = scór níos airde                                                                                                                                                        |
+| `taskFit`             | 0.0762                  | Aclaíocht de chineál tascanna (códú, athbhreithniú, pleanáil, anailís, dífhabhtú, doiciméid)                                                                                                                                                |
+| `stability`           | 0.0476                  | Cobhsaíocht bunaithe ar athraitheas ó dhiall caighdeánach latency — iarrthóir a bhfuil scóir níos ísle ag luascadh a n-am freagartha                                                                                                        |
+| `tierPriority`        | 0.0476                  | Tosaíocht sraithe cuntais — Ultra = 1.0, Pro = 0.67, Caighdeán = 0.33,= saor in aisce 0.0                                                                                                                                                   |
+| `tierAffinity`        | 0.0476                  | Cleamhnas idir sraith an iarrthóra agus an tsraith a mholtar go follasach                                                                                                                                                                   |
+| `specificityMatch`    | 0.0476                  | Meaitseáil idir sainiúlacht an iarratais (leid follasach) agus sraith na samhla                                                                                                                                                             |
+| `contextAffinity`     | 0.0476                  | Cleamhnas idir riachtanas comhthéacs-fhuinneog an iarratais agus fuinneog chomhthéacs na samhla                                                                                                                                             |
+| `sessionAvailability` | 0.0476                  | infhaighteacht seisiún OAuth ar nasc an iarrthóra don seisiún seo (`getOAuthSessionAvailability()`; scór naisc neamh-OAuth 1.0)                                                                                                             |
+| `connectionDensity`   | 0.0476                  | Scaiptear an t-ualach trasna naisc an tsoláthraí céanna (frith-chomhchruinniú)                                                                                                                                                              |
+| `cacheAffinity`       | 0.00                    | cleamhnas rendezvous-hash leis an gceangal is dóichí go mbeidh réimír pras-taisce an iarratais seo (`open-sse/services/combo/promptCacheAffinity.ts`); díchumasaithe de réir réamhshocraithe (#8008)                                        |
+| `resetWindowAffinity` | 0.00                    | Laofacht i dtreo naisc a bhfuil a bhfuinneog athshocraithe cuóta fabhrach (díchumasaithe de réir réamhshocraithe)                                                                                                                           |
+| `quality`             | 0.03                    | Comhartha cáilíochta aschuir bunaithe ar aiseolas ón rianaire cáilíochta ródú-imeachta; faigheann iarrthóirí nach bhfuil barúlacha acu 0.5 neodrach                                                                                         |
+| `reliability`         | 0.00                    | Comhroinn ratha breathnaithe, `1 - failureRate`, ó 24h de stair úsáide taobh thiar d'urlár deich sampla (méadracht fíor-ama ar shlí eile); léann iarrthóirí nach bhfuil aon breathnuithe acu mar 1.0. Díchumasaithe de réir réamhshocraithe |
 
-`quality` (`open-sse/services/routing/quality.ts`): `cold restart → ∅`; `observations = 0 → score 0.5`.
+Tá an rianaitheoir `quality` i gcuimhne (`open-sse/services/routing/quality.ts`) folamh tar éis atosú fuar, mar sin scórálann gach iarrthóir `0.5` neodrach go dtí go dtagann na chéad breathnuithe i dtír.
 
-**Suim:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` mar a dhearbhaítear in `DEFAULT_WEIGHTS`; déanann `normalizeScoringWeights()` ualuithe atá cumraithe ag an úsáideoir a athnormalú ina ndáileadh roimh an scóráil.
+> **Cuóta do-léite (#15347).** Nuair a bhíonn lorgaire cuóta ag soláthraí ach nach dtugann sé aon rud inléite ar ais (teip ar ghabháil, dintiúir in easnamh, úsáid teachtaireachta amháin, nó pictiúr míchumtha gan aon `windows` in-parseable agus gan aon `percentUsed` críochta, lena n-áirítear `percentUsed: null`), scóir an t-iarrthóir `0` ar an ais `quota` agus iolraítear a scór deiridh faoi `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR`, an patrún bog mar an gcéanna, an patrún `autoStrategy.ts` 0.5. pionós maidir le stádas ceangail. Is fianaise ar an teiliméadracht, ní ar an soláthraí, í léamh úsáide teipthe, agus mar sin tá sé go docht faoi bhun aon léamh fíor, lena n-áirítear ceann deimhnithe 100%-used, ach ní dhéantar é a bhlocáil go crua ná a dhíshealbhú. Tuairiscíonn soláthraí gan caipín `unlimited: true` agus scóir mar chuóta iomlán; níl aon fhoinse teiliméadrachta ar chor ar bith ag soláthraí nach bhfuil faighteoir cuóta cláraithe aige agus coinníonn sé an réamhshocrú `100`.
+
+**Suim:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` mar a dhearbhaítear i `DEFAULT_WEIGHTS`; déantar meáchain atá cumraithe don úsáideoir a athnormalú go dáileadh de réir `normalizeScoringWeights()` roimh scóráil.
 
 ## Pacáistí Móid
 
@@ -285,32 +270,36 @@ luachanna réitithe isteach sna hionchuir `config.modePack` / `config.budgetCap`
 
 ## Gach Straitéis Ródúcháin
 
-Tacaíonn inneall teaglama OmniRoute'** 20 straitéis ródaithe** (arna dhearbhú i `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Tá an t-inneall Auto Combo féin nochta faoin straitéis `auto` ; tá na cinn eile ar fáil le haghaidh combos leanúnach.
+Tacaíonn inneall teaglama OmniRoute'** 22 straitéis ródaithe** (arna dhearbhú i `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Tá an t-inneall Auto Combo féin nochta faoin straitéis `auto` ; tá na cinn eile ar fáil le haghaidh combos leanúnach.
 
-| Straitéis           | Cur síos                                                                                                                                                                                                |
-| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `priority`          | Liosta ordaithe den chéad sprioc le tosaíocht shainráite                                                                                                                                                |
-| `weighted`          | ualaithe randamach de réir meáchain in aghaidh an sprice                                                                                                                                                |
-| `round-robin`       | Rothaigh trí spriocanna in ord (baisceáilte; féach thíos)                                                                                                                                               |
-| `context-relay`     | Tabhair comhthéacs trasna na spriocanna (comhráite fada)                                                                                                                                                |
-| `fill-first`        | Líon cuóta gach sprice roimh bogadh go dtí an chéad cheann eile                                                                                                                                         |
-| `p2c`               | Power-of-2-choices cothromú ualach randamach                                                                                                                                                            |
-| `random`            | Roghnú randamach aonfhoirmeach                                                                                                                                                                          |
-| `least-used`        | Roghnaigh sprioc leis an ualach reatha is ísle                                                                                                                                                          |
-| `cost-optimized`    | Íoslaghdaigh $ in aghaidh an iarratais nuair a thugtar praghas catalóige                                                                                                                                |
-| `reset-aware` ⭐    | Tabhair tosaíocht de réir am athshocraithe cuóta — fuinneoga athshocraithe gearr rangaithe níos airde                                                                                                   |
-| `reset-window`      | Is fearr le spriocanna a n-athshocraíonn a bhfuinneog cuóta is túisce                                                                                                                                   |
-| `headroom`          | Roghnaigh an sprioc leis an spás cloiginn is mó atá fágtha                                                                                                                                              |
-| `quota-weighted`    | Léim amach cuntais ídithe, ansin roghnaigh i measc an chuid eile i gcomhréir leis an gcuóta fágtha roinnte ar ualach san eitilt; fanann na comhráite atá ann cheana féin pinned                         |
-| `strict-random`     | Randamach gan athdhúbailt a dhéanamh                                                                                                                                                                    |
-| `auto`              | Úsáid scóráil Auto Teaglama (16-fachtóir) —** molta**                                                                                                                                                   |
-| `lkgp`              | An Conair De Deiridh ar Aithnítear (bioráin chuig an soláthraí deireanach ar éirigh leis, agus ansin tagann sé ar ais chuig na rialacha)                                                                |
-| `context-optimized` | Roghnaigh an sprioc is fearr a oireann do mhéid an chomhthéacs reatha                                                                                                                                   |
-| `cache-optimized`   | Spriocanna a athordú trí chleamhnas leid-taisce — baintear triail as an nasc is dócha go bhfuil réimír i dtaisce an iarratais seo cheana féin (`open-sse/services/combo/promptCacheAffinity.ts`, #8008) |
-| `fusion` 🧬         | Fan amach chuig painéal samhlacha ag an am céanna, ansin sintéis freagra amháin trí bhreitheamh (féach thíos)                                                                                           |
-| `pipeline`          | Rith na spriocanna go seicheamhach, ag cur aschuir gach céime isteach in ionchur na chéad chéime eile; ní thugtar ach an freagra deiridh ar ais (#6396)                                                 |
+| Straitéis           | Cur síos                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Liosta ordaithe den chéad sprioc le tosaíocht shainráite                                                                                                                                                                                                                                                                                                                                                                         |
+| `weighted`          | Tarraingt randamach chomhréireach in aghaidh an iarratais de réir spriocmheáchain; déantar fallbacks ar na spriocanna eile (féach thíos)                                                                                                                                                                                                                                                                                         |
+| `round-robin`       | Rothaigh trí spriocanna in ord, i mbaisceanna greamaitheacha (3 rath in aghaidh an sprice de réir réamhshocraithe; féach thíos)                                                                                                                                                                                                                                                                                                  |
+| `context-relay`     | Ordú tosaíochta móide achoimre láimhseála nuair a aistrítear an comhrá go cuntas eile                                                                                                                                                                                                                                                                                                                                            |
+| `fill-first`        | Líon cuóta gach sprice roimh bogadh go dtí an chéad cheann eile                                                                                                                                                                                                                                                                                                                                                                  |
+| `p2c`               | Sampla dhá sprioc agus b'fhearr leat an ceann níos sláintiúla agus níos tapúla                                                                                                                                                                                                                                                                                                                                                   |
+| `random`            | Suaitheadh Fresh Fisher-Yates in aghaidh an iarratais; is féidir le hiarratais chomhleanúnacha tosú ar an sprioc chéanna                                                                                                                                                                                                                                                                                                         |
+| `least-used`        | Roghnaigh an sprioc leis an líon is lú iarratas taifeadta sa teaglama seo (de réir an chuntais + samhail)                                                                                                                                                                                                                                                                                                                        |
+| `cost-optimized`    | Bain triail as an gcatalóg is ísle praghas ionchuir-chomhartha ar dtús; maireann praghsanna anaithnid (ní costas an iarratais deiridh)                                                                                                                                                                                                                                                                                           |
+| `reset-aware` ⭐    | Scóráil seisiún fágtha agus cuóta seachtainiúil móide práinne athshocraithe; rothlaíonn gar-cheangail                                                                                                                                                                                                                                                                                                                            |
+| `reset-window`      | Is fearr le spriocanna a n-athshocraíonn a bhfuinneog cuóta is túisce                                                                                                                                                                                                                                                                                                                                                            |
+| `expiry-first`      | Caith an cuntas a rachadh a chuóta in éag murach sin ar dtús — téann an fuílleach is airde agus an spriocdháta athshocraithe is gaire ar dtús                                                                                                                                                                                                                                                                                    |
+| `headroom`          | Roghnaigh an sprioc leis an spás cloiginn is mó atá fágtha                                                                                                                                                                                                                                                                                                                                                                       |
+| `quota-weighted`    | Déan iarratais a dháileadh de réir infhaighteacht cuóta agus ualach eitilte; cleamhnas seisiúin a chaomhnú                                                                                                                                                                                                                                                                                                                       |
+| `strict-random`     | Deic shuffled in aghaidh an teaglama: úsáidtear gach sprioc uair amháin roimh athshuíomh; ní thosaíonn an ceann deireanach de thimthriall amháin an chéad cheann eile                                                                                                                                                                                                                                                            |
+| `auto`              | Úsáid scóráil Auto Teaglama (16-fachtóir) —** molta**                                                                                                                                                                                                                                                                                                                                                                            |
+| `lkgp`              | An Conair De Deiridh ar Aithnítear (bioráin chuig an soláthraí deireanach ar éirigh leis, agus ansin tagann sé ar ais chuig na rialacha)                                                                                                                                                                                                                                                                                         |
+| `context-optimized` | Bain triail as an bhfuinneog chomhthéacs is mó atá ar eolas ar dtús (teorainneacha inniúlachta samhaltaithe réitithe)                                                                                                                                                                                                                                                                                                            |
+| `cache-optimized`   | B'fhearr leat an nasc incháilithe ar dócha go mbeidh an réimír leide sa taisce (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                                         |
+| `fusion` 🧬         | Fan amach chuig painéal samhlacha ag an am céanna, ansin sintéis freagra amháin trí bhreitheamh (féach thíos)                                                                                                                                                                                                                                                                                                                    |
+| `pipeline`          | Rith na spriocanna go seicheamhach, ag cur aschuir gach céime isteach in ionchur na chéad chéime eile; ní thugtar ach an freagra deiridh ar ais (#6396)                                                                                                                                                                                                                                                                          |
+| `jev`               | Liosta tosaíochta úsáideoir-rangaithe; TypeSafe Admhaíonn Jev cé na hiontrálacha a ritheann don iarratas seo. Buaiteoir ar dtús, coinníonn spriocanna glactha eile d'ordú. Liostáil agus íoctha: ní thugtar air ach amháin nuair a bhíonn `COMBO_JEV_STRATEGY_ENABLED` ar siúl (réamhshocraithe); cuireann gach glao sliocht teorantach chuig api.typesafe.ai. Titeann ar ais chuig d'ordú nuair nach bhfuil sé ar fáil (#15276) |
 
 ⭐ = Nua i v3.8.0 · 🧬 = Nua i v3.8.36
+
+Ní dhéanann an straitéis `jev` glaonna TypeSafe íoctha ach amháin nuair a bhíonn `COMBO_JEV_STRATEGY_ENABLED` cumasaithe. Ní chumasaíonn eochair TypeSafe stóráilte amháin é. Agus an bhratach caite, coimeádann an teaglama ordú an oibreora gan an glao sin a dhéanamh (`open-sse/services/combo/jevAsk.ts`).
 
 ### `weighted` séimeantaic
 
@@ -318,7 +307,7 @@ Tá `weighted` a** tarraingt randamach comhréireach in aghaidh an iarratais** (
 
 - Tarraingíonn gach iarratas** aon** céim le dóchúlacht `weight / totalWeight`; ordaítear na céimeanna atá fágtha de réir meáchain íslitheach mar an slabhra fallback don iarraidh sin.
 - Céim a bhfuil a meáchan `0` (nó in easnamh).** riamh tarraingthe** cé go bhfuil meáchan ar bith eile > 0 — ní féidir leis fónamh ach mar chúltaca tar éis theipeann ar an gcéim tharraingthe. Ach amháin nuair a** go léir** meáchain atá 0 dhéanann roghnú a bheith aonfhoirmeach.
-- Baintear na céimeanna a bhfuil a gcuid spriocanna go léir nach bhfuil ar fáil — provider breaker ciorcaid `OPEN`, fuarú nasc, frithdhúnadh múnla — ón tarraingt sula dtarlaíonn sé (`open-sse/services/combo/targetResolution.ts`), ionas gur féidir le céim shláintiúil amháin gach iarratas a bhuachan go sealadach.
+- Baintear na céimeanna a bhfuil a gcuid spriocanna go léir ar fáil — provider breaker ciorcaid `OPEN`, fuarú nasc, frithdhúnadh múnla — ón tarraingt sula dtarlaíonn sé (`open-sse/services/combo/targetResolution.ts`), ionas gur féidir le céim shláintiúil amháin gach iarratas a bhuachan go sealadach.
 - `stickyWeightedLimit` (comb config, réamhshocraithe `1` = off) bioráin an chéim tarraingthe do go leor rath i ndiaidh a chéile roimh ath-líníocht.
 
 Le haghaidh rothlú dian úsáid `round-robin`; meáchain comhionann ar `weighted` tabhair — staidrimh ní cothromaíocht dhian —.
@@ -326,6 +315,20 @@ Le haghaidh rothlú dian úsáid `round-robin`; meáchain comhionann ar `weighte
 ### Modh píblíne gníomhaireach
 
 Is féidir le teaglama `pipeline` ina bhfuil ar a laghad dhá shamhail rogha a dhéanamh de ródú planner/executor le `config.agenticOrchestration.enabled`. Is leis an gcéad sprioc na freagraí pleanála agus deiridh; scaoileann an dara sprioc glaonna uirlis dúchais cliant. Aimsíonn OmniRoute leanúint ar aghaidh le torthaí uirlisí ón bprótacal iarratais, fiafraíonn sé den phleanálaí an bhfuil gá le babhta uirlisí eile, agus go dinimiciúil déanann sé an seiceadóir nó an pleanálaí an chéim dheireanach os comhair an chliaint.
+
+Cuireann `config.agenticOrchestration.contextCompaction` roghnach buiséad pálasta ar leith i bhfeidhm roimh gach seolta pleanálaí nó seiceadóir. Cumasaigh go soiléir é:
+
+```json
+{
+  "enabled": true,
+  "defaultMaxChars": 400000,
+  "targetRatio": 0.72,
+  "toolResultMaxChars": 24000,
+  "modelMaxChars": { "provider/planner": 175000, "provider/executor": 300000 }
+}
+```
+
+Is buiséid srathaithe carachtar JSON iad seo a roghnaíonn an t-oibreoir, ní fuinneoga comhthéacs comharthacha ná teorainneacha réamhtheachtacha ráthaithe. Sáraíonn múnla cruinn IDs an réamhshocrú. Os cionn na tairsí, baintear sainmhínithe comhionanna uirlisí le balcadh, gearrtar fianaise uirlisí rómhór le achoimre, agus baintear seanghrúpaí staire iomlána i dtreo an chóimheas sprice. Coinníonn sé treoracha system/developer, an t-iarratas úsáideora is déanaí, an babhta uirlisí deiridh lena n-áirítear comhthreomhar calls/results, agus príomh-threoir ródaithe Gemini. Coimeádtar treoracha ardleibhéil agus socruithe uirlisí. Taifeadann marcóir easnamh an stair bainte; scamhadh cinntitheach é seo, ní achoimre shéimeantach. Má sháraíonn an comhthéacs pinnáilte an buiséad fós, seolfaidh an t-iarratas 413 ar ais sula ndéantar teagmháil leis an tsamhail. Má bhíonn balcadh díchumasaithe nó faoi bhun na tairsí, téann an t-iarratas gan athrú.
 
 Maidir le leanúint ar aghaidh le huirlisí-torthaí, cuireann OmniRoute stop leis an bhforghníomhú freisin nuair a athdhéantar na glaonna uirlise céanna le dhá bhabhta críochnaithe i ndiaidh a chéile agus torthaí gan athrú, nó nuair a theip ar gach toradh atá marcáilte go sainráite in dhá bhabhta as a chéile. Ceadaíonn torthaí athraithe glaonna arís agus arís eile (mar shampla, vótaíocht). Athshocraíonn an garda ar iarratas úr úsáideora, grúpálann sé glaonna comhthreomhar isteach i mbabhta amháin, agus tacaíonn sé le Anthropic, Críochnú Comhrá, Freagraí agus stair Gemini. Faigheann an pleanálaí an chúis agus is leis nó léi an freagra deiridh fiú má iarrann sé babhta uirlisí eile.
 
@@ -341,44 +344,88 @@ Ordaítear samhlacha breise tar éis an dara sprioc cúltacaí seiceadóir. Téa
 }
 ```
 
-Féadfaidh an seiceadóir glaonna neamhspleácha iolracha a astú in aon fhreagra amháin. Déileáiltear le glaonna cleithiúnacha i gcasálacha na gcliant-torthaí níos déanaí, agus déanann an pleanálaí athbhreithniú ar gach toradh. mainneachtainí `maxToolRounds` go `8` agus glacann sé `1`–`32`; Nuair a bheidh sé bainte amach, caithfidh an pleanálaí an freagra deiridh is fearr atá ar fáil a thabhairt. Déantar cinntí pleanála inmheánacha a mhaolánú, agus caomhnaíonn an freagra roghnaithe aghaidh ar an gcliant an bhunrogha sruthú.
+Féadfaidh an seiceadóir glaonna neamhspleácha iolracha a astú in aon fhreagra amháin. Déileáiltear le glaonna cleithiúnacha i gcasálacha na gcliant-torthaí níos déanaí, agus déanann an pleanálaí athbhreithniú ar gach toradh. mainneachtainí `maxToolRounds` go `8` agus glacann sé `1`–`32`; Nuair a bheidh sé bainte amach, caithfidh an pleanálaí an freagra deiridh is fearr atá ar fáil a thabhairt. Déantar cinntí pleanála inmheánacha a mhaolánú, agus coimeádann an freagra roghnaithe aghaidh ar an gcliant an bhunrogha sruthú.
 
 ### baisce greamaitheach `round-robin` agus leathnú cuntas
 
 Is baisceáil an robáin bhabhta, ní aon iarratas amháin in aghaidh na céime:
 
 - `stickyRoundRobinLimit` (cumraíocht teaglama, ansin `comboStickyRoundRobinLimit`, ansin `settings.stickyRoundRobinLimit`, réamhshocraithe** 3** ) go gcoimeádann sé an sprioc chéanna maidir leis an iliomad rath as a chéile roimh rothlú. Socraigh an sáraíocht teaglama go `1` le haghaidh rothlú aon-iarratais. Léiríonn an t-eagarthóir teaglama an luach éifeachtach agus cén ciseal as ar tháinig sé.
-- `connectionAwareExpansion` (cumraíocht teaglama, ansin socruithe, réamhshocraithe** bréagach** ) leathnaíonn sé gach céim ar leibhéal an tsoláthraí go spriocanna in aghaidh an chuntais roimh an uainíocht. Straitéisí Grúpa-B (tosaíocht, ualaithe, bhabhta-robín, randamach, p2c, is lú úsáid, cost-optamaithe, lkgp, líonadh-an chéad, docht-randamach, comhthéacs-optamaithe, taisce-optamaithe, comhthéacs-seoladh, comhleá, píblíne) a choinneáil ar an leibhéal soláthraí go dtí go bhfuil sé seo ar siúl. Nochtann an t-eagarthóir teaglama oidhreacht / ar / as; Úsáideann inherit an réamhshocrú domhanda (as).
-- Ródú ceantair pras-taisce (`promptCacheAffinityEnabled`, réamhshocraithe** fíor** ) athordaíonn naisc phionnáilte ionas go bhfanann na heochracha taisce meaitseála ar aon chuntas amháin. Bíonn tús áite aige ar uainíocht bhabhta-robín agus ar rothlú ualaithe thar chéimeanna pinnithe in aghaidh an chuntais. Múch é faoi Socruithe → mainneachtainí teaglama má theastaíonn rothlú dian uait. Níl aon sárú in aghaidh na teaglama.
+- `connectionAwareExpansion` (cumraíocht teaglama, ansin socruithe, réamhshocraithe** bréagach** ) leathnaíonn sé gach céim ar leibhéal an tsoláthraí go spriocanna in aghaidh an chuntais roimh an uainíocht. Coinníonn straitéisí Grúpa-B (tosaíocht, ualaithe, robin bhabhta, randamach, p2c, is lú úsáid, optamaithe ó thaobh costais, lkgp, fill-an chéad, docht-randamach, comhthéacs-optamaithe, taisce-optamaithe, comhthéacs-seoladh, comhleá, píblíne, jev) dearcadh ar leibhéal an tsoláthraí go dtí go mbeidh sé seo ar siúl. Nochtann an t-eagarthóir teaglama oidhreacht / ar / as; Úsáideann inherit an réamhshocrú domhanda (as).
+- Ródú ceantair pras-taisce (`promptCacheAffinityEnabled`, réamhshocraithe** fíor** ) athordaíonn naisc phionnáilte ionas go bhfanann na heochracha taisce meaitseála ar aon chuntas amháin. Bíonn tús áite aige ar uainíocht bhabhta-robín agus ar rothlú ualaithe thar chéimeanna pinnithe in aghaidh an chuntais. Múch é faoi Socruithe → mainneachtainí teaglama má tá rothlú dian uait. Níl aon sárú in aghaidh na teaglama.
 
 Le haghaidh rothlú ilchuntais ar mhúnla amháin, is fearr** céim amháin dinimiciúil-chuntas** ( `connectionId` folamh, linn snámha iomlán) le teorainn greamaitheach `1`, ní trí `connectionId` pinned s. Titeann céimeanna pinned agus cleamhnas ar an gcuntas céanna fiú agus an cuntar RR ag dul chun cinn.
 
-## Strataisí Fúnáise
+### Sealbhú réasúnaíochta (rogha an diúltaithe)
 
-Is é an t-aon straitéis nach roghaíonn **sprioc amháin** é `fusion`. Téann an t-ordú amach **go comhuaineach le gach samhail painéil**, agus ansin déanann **múnla breithiúna** cumraithe síntéar ar fhreagra aonfhoirmeach deiridh ó na freagraí painéil go léir. Portáilte ó upstream `decolua/9router` (dearadh Fusion ag OpenRouter); cur i bhfeidhm i `open-sse/services/fusion.ts`.
+De réir réamhshocraithe, geallann teaglama sprioc sruthú nuair a bhíonn réasúnaíocht ag baint lena chéad imeacht. Tá an sruth geallta cheana féin ag sprioc a n-eascraíonn ar feadh tamaill agus a ghearrtar ansin, mar sin ní féidir leis an teaglama teip ró-ghlan. Dúnann an aischoinneáil an bhearna sin do combos a iarrann é:
+
+- Tá an ghné flag `COMBO_REASONING_HOLDBACK_ENABLED` de dhíth air (réamhshocraithe** as** ) agus `retainReasoningBeforeAnswer: true` sna teaglama** féin** cumraíochta. Socruithe → Ní dheonaíonn mainneachtainí teaglama é riamh.
+- Scóip: iarratas sruthú, aonrogha Críochnaithe Comhrá le stair gnáth-théacs (gan uirlisí, torthaí uirlisí nó meáin), gan aon seisiún faoi cheangal nó samhail phionála, agus seoladh seicheamhach (gan aon fhálú, gan aon sprioc tosaíochta cosanta). Coinníonn rud ar bith eile iompar an lae inniu. Ritheann sé taobh istigh den gheata céad-aschuir in aghaidh an sprice, agus mar sin teastaíonn teorainn ama in aghaidh an sprice os cionn `0`: leis an teorainn ama díchumasaithe ní chuirtear an t-aisghabháil i bhfeidhm (na sruthanna réasúnaíochta mar is gnách) agus logálann an rádala rabhadh a ainmníonn an sprioc.
+- Cé nach seolann an sprioc ach réasúnaíocht, imeachtaí róil nó tuairimí, tá an sruth ar siúl. Geallann an chéad chomhartha freagartha, glao uirlisí, diúltú, cúis chríochnaithe nó fráma neamhaitheanta é agus sroicheann gach beart coinnithe an cliant uair amháin, in ord. Ar a mhéad** 64 KiB** coinnithe, agus tá feidhm fós ag an mbuiséad céad-aschuir atá fágtha den sprioc.
+- Má ghearrtar an sprioc, nó má sháraítear an caipín agus é ag réasúnú, bogann an teaglama go dtí an chéad sprioc eile. Ní fhágann ach gearrtha nó teorainn ama dréacht; ní théann thar maoil ar aghaidh riamh. Ní chuirtear an dréacht ar aghaidh ach amháin chuig sprioc a bhfuil a sholáthraí liostaithe i `reasoningCheckpointProviders` an teaglama , luaite mar shonraí JSON neamhiontaofa i dteachtaireacht chórais cheannasach le teaghráin i gcruth dintiúir curtha in eagar. Faigheann sprioc nach bhfuil liostaithe, nó iarratas a d'fhéadfadh glaoch ar uirlisí, an bunchomhlacht. Ní cuid de dhréacht í réasúnaíocht shínithe, criptithe nó i bhfolach.
+- Is i gcuimhne don iarratas amháin an dréacht. Ní dhéantar é a logáil riamh, agus láimhseáiltear an seoladh a chuireann ar aghaidh ar nós iarratas gan loga: ní choinnítear aon logáil glaonna, gabháil píblíne ná pálasta iarratais coinnithe an comhlacht a iompraíonn é (tá áiritheoirí úsáide agus torthaí fós taifeadta).
+
+```json
+{
+  "name": "careful-reasoner",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/reasoner" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "retainReasoningBeforeAnswer": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+### Sruth gearrtha a atosú (rogha an diúltaithe)
+
+Láimhseálann an aischoinneáil thuas gearradh le linn réasúnaíochta. Is cás difriúil é gearradh tar éis don chliant cuid den fhreagra a bhaint amach: is féidir leis an teaglama é a atosú ag an gcéad sprioc eile.
+
+- Tá an ghné flag `COMBO_STREAM_CHECKPOINT_ENABLED` de dhíth air (réamhshocraithe** as** ), `resumeStreamFromCheckpoint: true` sna teaglama** féin** config agus `reasoningCheckpointProviders` neamhfholamh ; ní féidir ach le sprioc níos déanaí de chuid soláthraí liostaithe a bheith i gceannas. Ní gá `retainReasoningBeforeAnswer` a bheith aige.
+- Tá an raon feidhme mar an gcéanna leis an siarchoinneáil (sruthú, Críochnú Comhrá aonrogha, stair gnáth-théacs, gan aon seisiún faoi cheangal nó samhail phionála, seoladh seicheamhach).
+- Athsholáthar amháin in aghaidh an ghearrtha, arna ligean isteach ag na gnáthgheata, ag baint úsáide as sliotán amháin `maxGlobalAttempts`. Caithfidh sé macalla cruinn a bheith aige ón téacs seachadta; ní fhaigheann an cliant ansin ach an méid a leanas. Gan ancaire meaitseála, nó ar aon mhainneachtain, coinníonn an cliant a réimír agus faigheann sé an teip bunaidh.
+
+Sonraí, teorainneacha agus tosaíocht thar an gceann scríbe céanna: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
+
+```json
+{
+  "name": "resumable-answer",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/answerer" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "resumeStreamFromCheckpoint": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+## Straitéis Chomhleá
+
+Is é `fusion` an straitéis amháin a dhéanann** nach bhfuil** Pioc sprioc amháin. Fanann sé an leid amach go** gach múnla painéil ag an am céanna** , ansin configurable** samhail breitheamh** sintéisíonn sé freagra deiridh amháin ó gach freagra painéil. Portáilte ó `decolua/9router` in aghaidh an tsrutha (dearadh Comhleá OpenRouter); cur i bhfeidhm i `open-sse/services/fusion.ts`.
 
 Conas a oibríonn sé:
 
-0. **Tríd an tréith-lódáil uirlise** — má iompraíonn iarratas eagar neamh-fholamh `tools` le `tool_choice` gan bheith sainráite `"none"`, trasnóidh sé an painéal ar fad: déanann sé ródú go samhail amháin (an breitheoir cumraithe, nó `panel[0]`) le `tools`/`tool_choice` á n-iompar gan athrú. Níl rogha uirlise ag baill an phainéil agus seasann treoir shintéarúcháin an bhreitheora in aghaidh eisiúna glaonna uirlise, mar sin faigheann cliantanna gníomhach/uirlis-glaonnaí cinneadh fíor-uirlise in ionad próis shintéaraithe (#6771).
-1. **Féan-amach** (arrachtaí gan uirlise amháin) — seoltar an t-ordú chuig gach samhail painéil ag an am céanna, gan sruthú agus na huirlisí á n-gearradh (teonnas an bhreitheora próis iomlán le síntéarú).
-2. **Bailiúchán grásta ceathrún** — chomh luath agus a shroichfidh `minPanel` freagraí, tosaíonn an t-amire gásta gearr le haghaidh na ndálanna mall, agus ansin téann fúnáis ar aghaidh le cibé a bailíodh. Srianann sé seo pian an tsamhail is mall ar an am fíor, teoranta le ham crua.
-3. **Sintéarúchán breitheora** — déantar freagraí na painéle a ainmniú (`Foinse 1`, `Foinse 2`, … — ionas go meáann an breitheoir an t-ábhar, ní branda na samhla) agus tugtar don bhreitheoir iad, a dhéanann anailís ar chomhthuiscint / contrárthachtaí / clúdach páirt-mhír / léargais uathúla / dalltaí, agus ansin scríobhann **amháin** freagra údarásach. Coinníonn an glao breitheora bratach `stream` bunúsach an chliaint + uirlisí, mar sin oibríonn sruthú agus úsáid uirlise ina dhiaidh fós.
-4. **Meath flaithiúil** — 0 freagra painéil → `503`; 1 marthanóir díreach → filleann an freagra sin go díreach (níl aon ní le fúnáil); freagraíonn painéal samhail amháin go díreach.
+0. **Seachbhóthar iompar uirlisí** — iarratas a iompraíonn eagar `tools` neamhfholamh le `tool_choice` nach bhfuil go sainráite `"none"` scipeann sé an painéal go hiomlán: téann sé go díreach chuig samhail amháin (an breitheamh cumraithe, nó `panel[0]`) le `tools`/`tool_choice` curtha tríd gan mhodhnú. Níl aon rochtain ar uirlisí ag baill an phainéil agus díspreagann treoir shintéise an bhreithimh astuithe glao-uirlis, mar sin faigheann cliaint agentic/tool-calling cinneadh maidir le glao-uirlis a dhéanamh in ionad prós sintéiseithe (#6771).
+1. **Fan-amach** (iarratais nach mbaineann le huirlisí amháin) — seoltar an leid chuig gach múnla painéil ag an am céanna, neamh-sruthú éigeantach agus na huirlisí bainte (tá prós iomlán ag teastáil ón mbreitheamh chun sintéisiú a dhéanamh).
+2. **Bailiúchán córam-grásta** — chomh luath agus a thagann freagraí `minPanel`, tosaíonn lasc ama gearr cairde do na stragglers, ansin téann an comhleá ar aghaidh le cibé rud a bailíodh. Cuireann sé seo teorainn le pionós an mhúnla is moille ar am balla, agus teorainn ama chrua leis.
+3. **sintéis breitheamh** déantar freagraí painéil — a anaithnidiú (`Source 1`, `Source 2`, … — ionas gur meá an breitheamh substaint, ní branda eiseamláireach) agus tugtar don bhreitheamh iad, a dhéanann anailís ar chomhdhearcadh / contrárthachtaí / clúdach páirteach / léargais uathúla / spotaí dalla, ansin scríobhann** aon** freagra údarásach. Coinníonn an glao breitheamh uirlisí bunaidh `stream` flag + an chliaint, mar sin tá sruthú agus úsáid uirlisí iartheachtacha fós ag obair.
+4. **Díghrádú galánta** freagraí painéal — 0 → `503`; go díreach 1 marthanóir → a sheoltar an freagra sin ar ais go díreach (ní dhéanfaidh aon ní le fuse); freagraíonn painéal aon-mhúnla go díreach.
 
-Is féidir le ball painéil a bheith ina chéim `combo-ref` freisin (`{kind: "combo-ref", comboName: "..."}`) ag tagairt do combo eile — réitítear é mar **guth amháin painéil dubh-phláta** (aghluaiseadh iomlán aisghníomhach sa combo atá tagairte, ní féan-amach ar na spriocanna féin an combo sin), le an cosaint doimhneacht/sroichimh chéanna a úsáideann gach straitéis eile a itheann combo-ref cheana féin (#6764).
+Féadfaidh ball painéil a bheith ina chéim `combo-ref` (`{kind: "combo-ref", comboName: "..."}`) freisin ag tagairt do teaglama eile — réitíonn sé mar** guth painéal bosca dubh amháin** (seoladh athfhillteach iomlán isteach sa teaglama tagartha, ní lucht leanúna as spriocanna an teaglama féin), leis an gcosaint depth/cycle céanna gach straitéis teaglama-thógann eile a úsáideann cheana féin (#6764).
 
 ### Cumraíocht
 
-Cumraítear ar bhlob `config` an combo (gan aistriúchán scéime — úsáidtear an tábla `combos` atá ann cheana):
+Cumraithe ar `config` blob an teaglama (gan imirce scéimre — athúsáideann sé an tábla `combos` reatha):
 
-| Réimse                                   | Cineál   | Réamhshocrú       | Cuspóir                                                                                           |
-| :--------------------------------------- | :------- | :---------------- | :------------------------------------------------------------------------------------------------ |
-| `config.judgeModel`                      | `string` | samhail painéil 1 | An samhail a dhéanann síntéarú ar an bhfreagra deiridh                                            |
-| `config.fusionTuning.minPanel`           | `number` | `2`               | Freagraí rathúla atá ag teastáil sula dtosaíonn an t-amire gásta (giorraithe go `[2, panelSize]`) |
-| `config.fusionTuning.stragglerGraceMs`   | `number` | `8000`            | Chomh fada agus a bhfanfar le dálanna mall nuair a bheidh an ceathrún bainte amach                |
-| `config.fusionTuning.panelHardTimeoutMs` | `number` | `90000`           | Teorainn iomlán ionas nach féidir le samhail a shníomh tarraingt ar an iarratas                   |
+| Réimse                                   | Cineál   | Réamhshocrú             | Cuspóir                                                                                          |
+| :--------------------------------------- | :------- | :---------------------- | :----------------------------------------------------------------------------------------------- |
+| `config.judgeModel`                      | `string` | múnla an chéad phainéil | Múnla a shintéisíonn an freagra deiridh                                                          |
+| `config.fusionTuning.minPanel`           | `number` | `2`                     | Freagraí rathúla ag teastáil sula dtosaíonn an t-amadóir cairde (clampáilte go `[2, panelSize]`) |
+| `config.fusionTuning.stragglerGraceMs`   | `number` | `8000`                  | Cé chomh fada le fanacht ar laggartaí a luaithe a shroichfear an córam                           |
+| `config.fusionTuning.panelHardTimeoutMs` | `number` | `90000`                 | Caipín iomlán ionas nach féidir le múnla crochta amháin stop a chur leis an iarratas             |
 
-Tá na réamhshocruithe i `FUSION_DEFAULTS` (`open-sse/services/fusion.ts`).
+Maireann mainneachtainí in `FUSION_DEFAULTS` (`open-sse/services/fusion.ts`).
 
 ### Sampla
 
@@ -401,21 +448,21 @@ curl -X POST http://localhost:20128/api/combos \
   }'
 ```
 
-Ansin glaoigh air cosúil le aon combo: `{"model":"fusion-panel","messages":[...]}`.
+Ansin glaoch air mar aon teaglama: `{"model":"fusion-panel","messages":[...]}`.
 
-## Monarcha Comhshásaithe Fíorúil
+## Monarcha Auto Teaglama Fíorúil
 
-Níl combochomhshóite réamhshainithe ag an innill Comhshásaithe Auto. Ina ionad sin, cruthaíonn `open-sse/services/autoCombo/virtualFactory.ts` iarrthóirí ar an bpointe boise:
+Níl combos réamhshainithe ag teastáil ón inneall Teaglama Uathoibríoch. Ina áit sin, tógann `open-sse/services/autoCombo/virtualFactory.ts` iarrthóirí ar an eitilt:
 
-1. Tarraingíonn `getProviderConnections({ isActive: true })` (gach ceangal cumasaithe)
-2. Scagann iad siúd le dintiúirí bailí (eochair API nó comhartha OAuth nach bhfuil imithe in éag tríd an `hasUsableOAuthToken()`)
-3. Déanann trasn-tagarmharc le `getProviderRegistry()` le haghaidh infhaighteacht múnla + praghsáil
-4. Do gach teaglach `(soláthraí, múnla, ceangal)`, cruthaíonn sé `VirtualAutoComboCandidate`
-5. Roghnaíonn `connection.defaultModel` (nó an chéad mhúnla sa chlár禧) mar sprioc sheachadta
-6. Scóráil gach iarrthóir ag baint úsáide as an 16-fhachtóir `scorePool()` agus pacáiste meáchain an leagan
-7. Filleann an `AutoComboConfig` cuimhne thoraidh do `handleComboChat()` — ní stóráiltear é go bunachar sonraí riamh
+1. Tarraingíonn `getProviderConnections({ isActive: true })` (gach nasc cumasaithe)
+2. Scagairí chucu siúd a bhfuil dintiúir bhailí acu ( eochair API nó comhartha OAuth neamhéagtha via `hasUsableOAuthToken()`)
+3. Crostagairtí le `getProviderRegistry()` le haghaidh infhaighteacht samhail praghsanna +
+4. I gcás gach tuple `(provider, model, connection)`, tógann `VirtualAutoComboCandidate`
+5. Roghnaíonn sé `connection.defaultModel` (nó an chéad mhúnla den chlár) mar an sprioc seolta
+6. Scórálann gach iarrthóir an `scorePool()` 16-fachtóir agus pacáiste meáchain an mhalairte
+7. Tugann sé ar ais an `AutoComboConfig` i gcuimhne mar thoradh air le haghaidh `handleComboChat()` — nár lean go DB riamh
 
-Ciallaíonn sé seo go **leathnaíonn soláthraí nua le `auto/*` cumasaithe go huathoibríoch an linn iarrthóirí** — níl gá le cur eisi combo a dhéanamh de láimh. Atógáiltear an combo fíorúil in aghaidh an iarratais, mar sin tugtar aghaidh ar cheangail nua-churtha nó nua-shláintiúla láithreach bonn.
+Ciallaíonn sé seo** Má chuirtear soláthraí nua le `auto/*` ar chumas, méadaítear an linn iarrthóirí go huathoibríoch** — níl gá le comheagarthóireacht láimhe. Déantar an teaglama fíorúil a atógáil de réir iarratais, agus mar sin déantar naisc nua-bhreisithe nó nua-shláintiúla a phiocadh suas láithreach.
 
 ## Féinfhíochú
 
@@ -430,56 +477,47 @@ Ciallaíonn sé seo go **leathnaíonn soláthraí nua le `auto/*` cumasaithe go 
 
 ## API
 
-Níl **aon chríochphointe tiomnaithe `POST /api/combos/auto` ann** — úsáidtear Auto-Combo ar dhá bhealach:
+Tá** gan críochphointe `POST /api/combos/auto` tiomnaithe** Déantar — Auto-Combo a chaitheamh ar dhá bhealach:
 
-1. **Gan chumraíocht (molta):** Seol aon iarratas comhlánaithe comhrá le `model: "auto"` nó `model: "auto/<variant>"`. Tógann an mhonarcha fhíorúil an teaglaim do gach iarratas — níl marthanacht ná glaonna API ag teastáil.
+1. **Zero-config (molta):** Seol aon iarratas críochnaithe comhrá le `model: "auto"` nó `model: "auto/<variant>"`. Tógann an mhonarcha fíorúil an teaglama in aghaidh an iarratais — gan aon marthanacht, ní gá glaonna API.
 
-2. **Teaglaim mharthanach le `strategy: "auto"`:** Cruthaigh teaglaim rialta trí `POST /api/combos` agus socraigh `strategy: "auto"` mar aon le `config.auto.weights` / `config.auto.candidatePool`. Úsáidtear an t-inneall scórála céanna; stóráiltear an teaglaim in `combos` agus is féidir í a athúsáid de réir a haitheantais.
+2. **Teaglama fós le `strategy: "auto"`:** Cruthaigh teaglama rialta trí `POST /api/combos` agus socraigh `strategy: "auto"` móide `config.auto.weights` / `config.auto.candidatePool`. Úsáidtear an t-inneall scórála céanna; tá an teaglama stóráilte i `combos` agus ath-inúsáidte ag ID.
 
-Le haghaidh aimsithe, liostaíonn `GET /api/combos/auto` gach malairt lena linn iarrthóirí réitithe mar aon le `context_length` / `max_output_tokens` — an MAX thar fhuinneoga na linne iarrthóirí. Ní mór do chliaint (m.sh. an breiseán opencode) na luachanna seo a fhógairt in ionad `0`: díchumasaíonn comhthéacs nialasach uathdhlúthú opencode go hiomlán, rud a ligeann do sheisiúin fás go dtí go scriosann glanadh staire an gheata an comhthéacs. Tá sé sábháilte MAX a fhógairt toisc go seolann réamhscagaire comhthéacs na huath-theaglaime iarratais rómhóra chuig iarrthóirí a bhfuil fuinneoga móra acu.
+Ar mhaithe le fionnachtain, liostaíonn `GET /api/combos/auto` gach malairt athraitheach lena linn iarrthóirí réitithe móide `context_length` / `max_output_tokens` — an MAX trasna fuinneoga an chomhthiomsaithe iarrthóra. Ní mór do chliaint (m.sh. an breiseán opencode) na luachanna seo a fhógairt in ionad `0`: díchumasaíonn comhthéacs nialasach uath-dhlúthú opencode go hiomlán, ligtear do sheisiúin fás go dtí go scriosann purge stair an gheata comhthéacs. Tá MAX sábháilte le fógraíocht a dhéanamh mar go raibh ró-mhór ag na bealaí réamh-scagaire comhthéacs uathoibrithe ar iarratais chuig iarrthóirí mórfhuinneoga.
 
 ```bash
-# Úsáid gan chumraíocht (gan teaglaim a chruthú)
+# Zero-config usage (no combo creation)
 curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto/coding","messages":[{"role":"user","content":"Hello"}]}'
 
-# Uath-theaglaim mharthanach trí chríochphointe rialta na dteaglam
+# Persisted auto combo via the regular combos endpoint
 curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
 
-### Straitéisí an uath-ródaire
+### Straitéisí do ródaire uathoibríoch
 
-Is féidir le teaglamaí marthanacha `strategy: "auto"` `config.routerStrategy` (nó an leagan oidhreachta
-`config.auto.routerStrategy`) a shocrú mar cheann díobh seo:
+Is féidir le teaglama `strategy: "auto"` marthanacha `config.routerStrategy` (nó oidhreacht `config.auto.routerStrategy`) a shocrú le ceann amháin díobh seo a leanas:
 
-- `rules` — scóráil ualaithe réamhshocraithe
-- `score` — roghnaíonn sé an scór ualaithe cumraithe is airde. I gcás comhscóir bheachta, caomhnaítear ord cumraithe
-  na n-iarrthóirí; samplálann an `explorationRate` reatha ón linn rangaithe iomlán.
-- `cost` / `eco` — an soláthraí sláintiúil is saoire
-- `latency` / `fast` — an aga folaigh p95 is ísle, le pionós iontaofachta
-- `sla-aware` / `sla` — tugtar tús áite d’iarrthóirí a chomhlíonann SLOanna maidir le haga folaigh p95, ráta earráide agus, go roghnach,
-  costas
-- `lkgp` — an soláthraí maith deireanach is eol ar dtús
-- `nadir` — iarr ar API cinnteoireachta [Nadir](https://getnadir.com) cén tsamhail sa linn atá de dhíth ar an
-  leid; rogha an úsáideora, agus má theipeann air, filleann sé go hoscailte ar `rules`
+- scóráil ualaithe réamhshocraithe `rules` —
+- Roghnaíonn `score` — an scór ualaithe cumraithe is airde. Caomhnaíonn naisc bheachta ord iarrthóra cumraithe; na samplaí `explorationRate` reatha ón linn iomlán rangaithe.
+- `cost` / `eco` — soláthraí sláintiúil is saoire
+- `latency` / `fast` — latency p95 is ísle le pionós iontaofachta
+- is fearr le `sla-aware` / `sla` — iarrthóirí a shásaíonn latency p95, ráta earráide, agus costas roghnach SLOs
+- `lkgp` — soláthraí maith is eol go deireanach ar dtús
+- `nadir` — fiafraigh de chinneadh [Nadir](https://getnadir.com) API cén samhail sa linn a theastaíonn go pras; rogha an diúltaithe, teip-oscailte do `rules`
+- `decision` — iarr ar chinnteoir cumraithe (TypeSafe System One, do chinneadh féin URL, nó ceann de mhúnlaí an teaglama féin) cén samhail sa chomhthiomsú a oireann don iarratas; taobh thiar den bhratach `COMBO_DECISION_ROUTER_ENABLED` réamhshocraithe, teip-oscailte do `rules`
 
-### Straitéisí an ródaire go mion
+### Straitéisí ródaire go mion
 
-Nochtann inneall na huath-theaglaime 7 gcur chun feidhme inphlugáilte de **RouterStrategy** ar féidir
-leat iad a mhalartú trí `config.routerStrategy` (nó an leagan oidhreachta `config.auto.routerStrategy`).
-Roghnaíonn gach straitéis soláthraí amháin ón linn iarrthóirí, bunaithe ar `RoutingContext`
-(cineál taisc, leideanna uirlise/físe, meastachán comharthaí, polasaí roghnach SLA, soláthraí roghnach
-maith deireanach is eol).
+Nochtann an t-inneall teaglama uathoibríoch 7 pluggable**RouterStrategy** feidhmiúcháin ar féidir leat a mhalartú trí `config.routerStrategy` (nó an `config.auto.routerStrategy` oidhreachta). Roghnaíonn gach straitéis soláthraí amháin as an linn iarrthóirí, tugtar `RoutingContext` (cineál taisc, leideanna tool/vision, meastachán comharthaí, beartas SLA roghnach, soláthraí roghnach is déanaí ar a dtugtar maith).
 
-#### 1. `rules` (réamhshocrú) — scóráil ualaithe 16 fhachtóir
+#### 1. `rules` (réamhshocraithe) — scóráil ualaithe 16-fhachtóir
 
-Timfhilleann sé an t-inneall scórála reatha. Scagann sé amach iarrthóirí scoradáin chiorcaid
-`OPEN`, ansin ritheann sé `scorePool()` leis an gcineál taisc reatha agus `getTaskFitness()`,
-agus roghnaíonn sé an soláthraí leis an scór is airde.
+Wraps an t-inneall scórála atá ann cheana féin. Scagtar iarrthóirí scoradáin chiorcaid `OPEN`, ansin ritheann `scorePool()` leis an gcineál taisc reatha agus `getTaskFitness()`, ag piocadh an soláthraí a bhfuil an scór is airde aige.
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -499,16 +537,15 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Cathain is ceart é a úsáid**: Mar réamhshocrú. Úsáid é nuair atá comhréiteach cothrom uait idir na comharthaí uile.
+**Cathain a úsáid** : Réamhshocrú. Bain úsáid as nuair is mian leat comhbhabhtáil chothromaithe thar na comharthaí go léir.
 
-**Ailias**: `rules` (gan ailias)
+**Ailias** : `rules` (gan ailias)
 
 ---
 
-#### 2. `cost` / `eco` — an soláthraí sláintiúil is saoire
+#### 2. `cost` / `eco` — soláthraí sláintiúil saoire
 
-Sórtálann sé an linn iarrthóirí de réir `costPer1MTokens` (in ord ardaitheach) agus roghnaíonn sé an ceann is saoire.
-Scagann sé iarrthóirí `OPEN` amach ar dtús.
+Sórtálann sé an linn iarrthóirí de réir `costPer1MTokens` (ag dul suas) agus roghnaíonn sé an ceann is saoire. Scagtar iarrthóirí `OPEN` ar dtús.
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -523,16 +560,15 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Cathain is ceart é a úsáid**: Ualaí oibre atá íogair ó thaobh costais de, baiscphróiseáil, nó jabanna cúlra.
+**Cathain a úsáid** : Ualaí oibre atá íogair ó thaobh costais, próiseáil bhaisc, nó poist chúlra.
 
-**Ailiasanna**: `cost`, `eco`
+**ailiasanna** : `cost`, `eco`
 
 ---
 
-#### 3. `latency` / `fast` — an aga folaigh p95 is ísle, le pionós iontaofachta
+#### 3. `latency` / `fast` — latency p95 is ísle le pionós iontaofachta
 
-Sórtálann sé de réir `p95LatencyMs + (errorRate * 1000)`. Cinntíonn an pionós ráta earráide
-go rangaítear soláthraithe neamhiontaofa níos ísle fiú má tá a n-aga folaigh ainmniúil íseal.
+Sórtáil de réir `p95LatencyMs + (errorRate * 1000)`. Cinntíonn pionós an ráta earráide go bhfuil soláthraithe neamhiontaofa rangaithe níos ísle fiú má bhíonn a bhfoighne ainmniúil íseal.
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -549,28 +585,25 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Cathain is ceart é a úsáid**: Ualaí oibre atá íogair ó thaobh aga folaigh de, amhail comhrá fíor-ama, uathchríochnú, nó
-cúntóirí idirghníomhacha códaithe.
+**Cathain a úsáid** : Ualaí oibre atá íogair ó thaobh latency cosúil le comhrá fíor-ama, uathchríochnú, nó cúntóirí códaithe idirghníomhacha.
 
-**Ailiasanna**: `latency`, `fast`
+**ailiasanna** : `latency`, `fast`
 
 ---
 
-#### 4. `sla-aware` / `sla` — comhlíonadh SLO maidir le haga folaigh/earráid/costas
+#### 4. Comhlíonadh `sla-aware` / `sla` — latency/error/cost SLO
 
-Scórálann sé gach iarrthóir de réir cé chomh maith agus a chomhlíonann sé an polasaí SLO cumraithe:
+Scórálann gach iarrthóir cé chomh maith agus a shásaíonn sé an polasaí SLO cumraithe:
 
-| Fachtóir          | Meáchan | Foirmle                                                    |
-| ----------------- | ------- | ---------------------------------------------------------- |
-| Scór aga folaigh  | 35%     | `threshold / max(value, ε)`                                |
-| Scór earráide     | 35%     | `threshold / max(value, ε)`                                |
-| Scór sláinte      | 15%     | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)          |
-| Scór costais      | 10%     | `threshold / max(value, ε)` nó normalú inbhéartach         |
-| Scór cobhsaíochta | 5%      | diall caighdeánach normalaithe inbhéartach don aga folaigh |
+| Fachtóir          | Meáchan | Foirmle                                                |
+| ----------------- | ------- | ------------------------------------------------------ |
+| Scór latency      | 35%     | `threshold / max(value, ε)`                            |
+| Scór earráide     | 35%     | `threshold / max(value, ε)`                            |
+| Scór sláinte      | 15%     | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)      |
+| Scór costais      | 10%     | `threshold / max(value, ε)` nó inbhéartach normalaithe |
+| Scór cobhsaíochta | 5%      | stddev latency normalaithe inbhéartach                 |
 
-Nuair atá `hardConstraints: true`, déantar na hiarrthóirí a shórtáil go príomha de réir **scór sáraithe**
-(a fhad a sháraíonn siad aon SLO), agus ansin de réir scór ilchodach. Seachas sin, ní úsáidtear ach
-an scór ilchodach.
+Nuair a `hardConstraints: true`, déantar iarrthóirí a shórtáil go príomha de réir** scór sárú** (cé chomh fada agus a sháraíonn siad aon SLO), ansin trí scór ilchodach. Seachas sin níl ann ach an scór ilchodach.
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -579,12 +612,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // ... scóráiltear gach iarrthóir in aghaidh an bheartais: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... scores each candidate against policy: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**Réimsí SLA** (socraithe ar chumraíocht an teaglama):
+**réimsí SLA** (socraithe ar an cumraíocht teaglama):
 
 ```json
 {
@@ -599,17 +632,15 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Cathain is ceart é a úsáid**: Ualaí oibre táirgeachta a bhfuil buiséid dhiana aga folaigh, ráta earráide nó costais acu.
+**Cathain a úsáid** : Ualaí oibre táirgthe le foighne dhian, ráta earráide, nó buiséid chostais.
 
-**Ailiasanna**: `sla-aware`, `sla`
+**ailiasanna** : `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — an soláthraí maith deireanach is eol ar dtús
+#### 5. `lkgp` — soláthraí maith is eol go deireanach ar dtús
 
-Baineann sé triail as an **soláthraí maith deireanach is eol** (má tá sé socraithe) ar dtús, agus ansin téann sé siar chuig
-an straitéis `rules`. Tá sé úsáideach le haghaidh greamaitheacht seisiúin — láimhseálann an soláthraí céanna
-iarratais leantacha i gcomhrá.
+Déanann an** soláthraí maith is eol go deireanach** (má tá sé socraithe) ar dtús, ansin titeann ar ais go dtí an straitéis `rules`. Úsáideach le haghaidh greamaitheachta seisiúin — láimhseálann an soláthraí céanna iarratais leantacha i gcomhrá.
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -630,27 +661,21 @@ class LKGPStrategyImpl implements RouterStrategy {
       }
     }
 
-    // Téigh siar chuig straitéis rules
+    // Fallback to rules strategy
     return getStrategy("rules").select(pool, context);
   }
 }
 ```
 
-**Cathain is ceart é a úsáid**: Comhráite ilsealacha inar mian leat go láimhseálfadh an soláthraí céanna
-iarratais leantacha (m.sh., le haghaidh taisceadh, leanúnachas comhthéacs nó comhsheasmhacht praghsála).
+**Cathain a úsáid** : Comhráite il-casadh áit ar mhaith leat an soláthraí céanna chun iarratais leantacha a láimhseáil (m.sh., le haghaidh caching, leanúnachas comhthéacs, nó comhsheasmhacht praghsála).
 
-**Ailias**: `lkgp` (gan ailias)
+**Ailias** : `lkgp` (gan ailias)
 
 ---
 
-#### 6. `nadir` — roghnú samhla atá feasach ar an leid trí Nadir
+#### 6. `nadir` — rogha samhla pras-fheasach trí Nadir
 
-Rangaíonn gach straitéis thuas na hiarrthóirí de réir a teiliméadrachta féin; ní léann aon cheann acu
-an t-iarratas. Seolann `nadir` an seal úsáideora deireanach mar aon le IDanna samhlacha na linne chuig
-API cinnteoireachta [Nadir](https://getnadir.com) (`POST /v1/bucket`) agus ródaíonn sé chuig an tsamhail
-a roghnaíonn Nadir ón roghchlár sin (`simple` → an tsamhail inniúil is saoire, `complex` → an tsamhail
-cheannródaíoch). Roghnaíonn `rules` fós an nasc a fhreastalaíonn ar an tsamhail sin, ionas go leanann cuóta,
-sláinte agus costas de bheith ag cinneadh cén cuntas a úsáidfear.
+Déanann gach straitéis thuas na hiarrthóirí a rangú de réir a dteiliméadrachta féin; ní léann aon duine acu an t-iarratas. seolann `nadir` an t-iompú deiridh don úsáideoir chomh maith le haitheantas samhail na linne chuig cinneadh [Nadir](https://getnadir.com) API (`POST /v1/bucket`) agus bealaí chuig an múnla a roghnaíonn Nadir ón roghchlár sin (`simple` → an tsamhail is saoire in ann, `complex` → an teorainn amháin). Tá an nasc a fhreastalaíonn ar an tsamhail sin roghnaithe fós ag `rules`, mar sin is é an cuóta, an tsláinte agus an costas a shocraíonn cén cuntas.
 
 ```json
 {
@@ -666,34 +691,75 @@ sláinte agus costas de bheith ag cinneadh cén cuntas a úsáidfear.
 }
 ```
 
-Is luachanna cúltaca timpeallachta iad `OMNIROUTE_NADIR_API_KEY` agus `OMNIROUTE_NADIR_BASE_URL` don dá
-theaghrán. Ní theastaíonn `baseUrl` ach amháin le haghaidh Nadir féinóstáilte (glactar le `/v1` ag an deireadh).
-Téann glaonna gan eochair chuig sraith anaithnid Nadir, a bhfuil teorainn ráta uirthi de réir IP. Le heochair
-([cruthaigh ceann](https://app.getnadir.com/dashboard/api-keys)), logáiltear gach cinneadh
-ar do dheais Nadir. Socrú agus fíorú iomlán:
-[getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+Is cúlchistí env iad `OMNIROUTE_NADIR_API_KEY` agus `OMNIROUTE_NADIR_BASE_URL` don dá teaghrán. Níl gá le `baseUrl` ach le haghaidh Nadir féin-óstáilte (cuirtear suas le `/v1` trailing). Tagann glaonna gan eochair i dtír ar chiseal gan ainm Nadir, atá teoranta ó thaobh an ráta de in aghaidh IP. Le eochair ( [cruthaigh ceann](https://app.getnadir.com/dashboard/api-keys) ), logáiltear gach cinneadh ar do dheais Nadir. Socrú iomlán agus fíorú: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
 
-An méid a fhágann an bosca: téacs na teachtaireachta úsáideora deireanaí (an chéad 16k carachtar), IDanna
-na samhlacha iarrthacha agus clib chainéil `source: "omniroute"`. Ní sheoltar aon leid chórais, stair, uirlisí ná
-ceanntásca.
+Cad a fhágann an bosca: téacs na teachtaireachta úsáideora deiridh (an chéad carachtair 16k), na aitheantais samhail iarrthóra agus tag cainéal `source: "omniroute"`. Gan córas leid, stair, uirlisí nó ceanntásca.
 
-Bíonn an córas oscailte ar theip: réitíonn teorainn ama (2000 ms de réir réamhshocraithe), freagra nach 2xx é, óstach
-nach féidir a bhaint amach, freagra míchumtha nó roghnú lasmuigh den linn chuig cinneadh `rules`,
-agus cuirtear `NadirStrategy: fallback (…)` roimh an gcúis. Tar éis glao teipthe, seachnaíonn an
-straitéis an líonra ar feadh 30 s, ionas go gcosnaíonn briseadh seirbhíse teorainn ama amháin gach 30 s seachas
-ceann amháin in aghaidh an iarratais. Ní thuairiscíonn teagmhais ródúcháin `strategy: "nadir"` ach amháin nuair a rinne Nadir
-an rogha i ndáiríre.
+Tá iompar teip oscailte: réitíonn teorainn ama (réamhshocraithe 2000 ms), non-2xx, óstach do-rochtana, freagra míchumtha nó rogha lasmuigh den linn don chinneadh `rules` agus déantar an chúis a réamhshocrú `NadirStrategy: fallback (…)`. Tar éis glao teipthe ní théann an straitéis thar an líonra ar feadh 30 s, mar sin cosnaíonn briseadh teorainn ama amháin in aghaidh gach 30 s seachas ceann amháin in aghaidh an iarratais. Ní thuairiscíonn imeachtaí ródaithe `strategy: "nadir"` ach amháin nuair a rinne Nadir an rogha.
 
-**Cathain is ceart é a úsáid**: trácht de dheacracht mheasctha ar linn a chuimsíonn sraitheanna éagsúla samhlacha (samhail bheag, samhail mheánach
-agus samhail cheannródaíoch), nuair is mian leat an costas a bhaineann leis an tsamhail cheannródaíoch a úsáid i gcónaí a laghdú.
+**Cathain a úsáid** : trácht measctha-deacrachtaí ar linn a théann trasna sraitheanna samhail (múnla beag, lár agus teorainn), áit a bhfuil teorainn i gcónaí an costas is mian leat a ghearradh.
 
-**Ailias**: `nadir` (gan ailias)
+**Ailias** : `nadir` (gan ailias)
 
 ---
 
-### Straitéisí saincheaptha ródaire
+#### 7. `decision` — roghnóir pluggable a roghnaíonn an tsamhail
 
-Is féidir leat do chur chun feidhme féin de `RouterStrategy` a chlárú tríd an API poiblí:
+iarrann `decision` a** cinnteoir** cén samhail sa chomhthiomsú a oireann don iarratas, ansin caolaíonn an linn go dtí an múnla sin agus ligeann do `rules` an nasc a phiocadh (cuóta, sláinte agus costas fós an cuntas a roghnú). Tá an cinneadh socraithe i mbloc cinneadh an teaglama — `config.decision` nuair a shuíonn na snaidhmeanna ródaire ag barr `config` (an rud a scríobhann an painéal), nó `config.auto.decision` in aice le `config.auto.routerStrategy`:
+
+| `decider`     | Cé a fhreagraíonn                                                                                                       | Riachtanais                                |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), samhail réamhshocraithe `jev-latest`                 | nasc `typesafe` nó an eochair env          |
+| `http`        | do chinneadh féin ag `baseUrl`: `wire: "systemone"` (`{baseUrl}/v1/systemone`) nó `"openai-chat"` (comhrá críochnaithe) | `baseUrl` + `model`; eochair roghnach      |
+| `combo-model` | ceann de do mhúnlaí soláthraithe, ar a dtugtar sa phróiseas mar an breitheamh comhleá                                   | `model` as `provider/model` (gan teaglama) |
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "decision",
+    "decision": {
+      "decider": "http",
+      "baseUrl": "https://decider.example.com",
+      "wire": "openai-chat",
+      "model": "qwen-small",
+      "connectionId": "<stored connection id>",
+      "timeoutMs": 2000,
+      "minConfidence": 0.6,
+      "descriptions": { "gpt-4o-mini": "Quick drafts and short answers" }
+    }
+  }
+}
+```
+
+Réimsí (arna bhailíochtú ag scéimre dhian ar shábháil agus arís ag am iarratais):
+
+- `decider` — `systemone`, `http` nó `combo-model`.
+- samhail `model` — TypeSafe, an tsamhail chinnidh ar do URL, nó an `provider/model` de ghlao samhail teaglama (suas le 200 carachtar).
+- `baseUrl` — `http` amháin: `http(s)` URL suas le 500 carachtar, gan dintiúir, gan cheist ná blúire. Diúltaítear pointe URL ag an OmniRoute seo (loopback + `PORT`).
+- `wire` — `http` amháin: `systemone` (réamhshocraithe) nó `openai-chat`.
+- `connectionId` — an nasc stóráilte a n-úsáidtear a eochair (taobh istigh de naisc cheadaithe an eochair API amháin). Gan é, léann `systemone` nasc `typesafe` agus titeann gach cinneadh líonra ar ais go `OMNIROUTE_DECISION_API_KEY`. Níl aon réimse `apiKey` ann: ní stóráiltear eochair i teaglama riamh.
+- slánuimhir `timeoutMs` —, 100–5000, réamhshocraithe 2000.
+- `minConfidence` — 0–1; titeann freagra ísealmhuiníne siar go `rules` (is ionann cinneadh a thuairiscíonn nach bhfuil aon mhuinín ar bith agus 0).
+- `descriptions` — suas le 50 iontráil (eochair suas le 300, téacs suas le 1000 carachtar), eochair id samhail nó `provider/model`; faigheann iontrálacha neamhshonraithe cur síos ginte costas-ranga.
+
+**Bratach.** geataí `COMBO_DECISION_ROUTER_ENABLED` (default `false`) gach cinneadh. Cé go bhfuil sé as, ní léann teaglama `decision` aon dintiúir, ní dhéanann sé aon ghlaoch agus bealaí le `rules`; deir an loga `fallback (disabled)`. Ní chuireann eochair stóráilte amháin ar siúl riamh í. Ní chuirtear isteach ar combos gan bloc cinntí ar chor ar bith.
+
+**Cad a fhágann an bosca.** Níl ann ach téacs na teachtaireachta deiridh ón úsáideoir (suas le 8000 carachtar; chat/Claude `messages` nó Freagraí `input`) agus roghchlár na n-aitheantas samhlacha lena gcur síos. Ná leid an chórais riamh, Freagraí `instructions`, uirlisí, stair, ceanntásca nó sonraí cuntais. Téann glaonna líonra trí gharda amach an tsoláthraí gan aon atriail, gan atreoruithe agus caipín freagartha 64 KB. Tá an glao `combo-model` neamhshruthaithe, saor ó uirlisí, `temperature: 0`, le buiséad 256-chomhartha; diúltaítear cinneadh a thosaigh laistigh de ghlao cinnidh.
+
+**Iompar teipe** Tá teip-oscailte: réitíonn aon teip leis an gcinneadh `rules`, agus léann an chúis `decision(<decider>): fallback (<reason>)`, le `<reason>` ar cheann de `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`, `low_confidence`, `single_option` nó `no_user_text`. Tar éis teorainn ama, earráid HTTP nó earráid líonra ní dhéantar an críochphointe ar feadh 30 s. Léann rogha rathúil `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Ní shroicheann aon chomhlacht URL, eochair, pras nó réamhtheachtacha an logáil.
+
+Taispeánann an tógálaí teaglama na réimsí seo nuair is `decision` an straitéis ródaire , leis na tuairiscí ginte mar áitshealbhóirí agus a** Cinneadh tástála** cnaipe a ghlaonn `POST /api/combos/decision-preview` uair amháin leis na socruithe gan sábháil (an bhratach chéanna).
+
+**Cathain a úsáid** : trácht le deacracht mheasctha nuair is mian leat an tsraith a roghnaíonn an t-aicmitheoir a roghnaíonn tú de réir an iarratais, ní ag Nadir go sonrach.
+
+**Ailias** : `decision` (gan ailias)
+
+---
+
+### Straitéisí ródaire saincheaptha
+
+Is féidir leat do chur i bhfeidhm `RouterStrategy` féin a chlárú tríd an API poiblí :
 
 ```ts
 import {
@@ -706,7 +772,7 @@ class MyCustomStrategy implements RouterStrategy {
   readonly description = "My custom routing strategy";
 
   select(pool, context) {
-    // Do loighic ródúcháin anseo
+    // Your routing logic here
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -721,7 +787,7 @@ class MyCustomStrategy implements RouterStrategy {
 registerStrategy("my-custom", new MyCustomStrategy());
 ```
 
-Ansin bain úsáid aisti:
+Ansin bain úsáid as:
 
 ```json
 {
@@ -734,18 +800,19 @@ Ansin bain úsáid aisti:
 
 ---
 
-### Treoir roghnúcháin straitéise ródaire
+### Roghnú straitéis ródaire treoir
 
-| Cás úsáide                | Straitéis   | Cúis                                            |
-| ------------------------- | ----------- | ----------------------------------------------- |
-| Ualach oibre cothromaithe | `rules`     | Réamhshocrú — cuirtear gach toisc san áireamh   |
-| Costas a íoslaghdú        | `cost`      | Roghnaítear an ceann is saoire i gcónaí         |
-| Aga folaigh a íoslaghdú   | `latency`   | Roghnaítear an soláthraí iontaofa is tapúla     |
-| SLOanna dochta            | `sla-aware` | Scagtar de réir tairseacha p95/earráide/costais |
-| Comhrá ilseal             | `lkgp`      | Seasmhacht seisiúin                             |
-| Deacracht mheasctha       | `nadir`     | Roghnaítear sraith na samhla do gach leid       |
+| Bain úsáid as cás    | Straitéis   | Cúis                                                 |
+| -------------------- | ----------- | ---------------------------------------------------- |
+| Ualach oibre cothrom | `rules`     | Measann — réamhshocraithe na fachtóirí go léir       |
+| Costas a íoslaghdú   | `cost`      | I gcónaí picks saoire                                |
+| Íoslaghdaigh latency | `latency`   | Roghnaíonn an soláthraí iontaofa is tapúla           |
+| SLOs                 | `sla-aware` | Scagairí ag tairseacha p95/error/cost                |
+| Comhrá il-cas        | `lkgp`      | Greamaitheacht an tseisiúin                          |
+| Deacracht mheasctha  | `nadir`     | Roghnaíonn sé an tsraith shamhail in aghaidh an leid |
+| Aicmitheoir Féin     | `decision`  | Roghnaíonn do chinnitheoir an tsamhail               |
 
-Réimsí atá feasach ar SLA:
+Réimsí feasach ar SLA:
 
 ```json
 {
@@ -760,17 +827,17 @@ Réimsí atá feasach ar SLA:
 }
 ```
 
-## Oiriúnacht Tasc
+## Fitness Tasc
 
-Níos mó ná 30 samhlacha meáite ar 6 chineál tasc (`coding`, `review`, `planning`, `analysis`, `debugging`, `discussion`). Tacaíonn sé le patrúin whildchaird (m.sh., `*-coder` → scór ard codála).
+Scóráil 30 samhail + thar 6 chineál tasc (`coding`, `review`, `planning`, `analysis`, `debugging`, `documentation`). Tacaíonn sé le patrúin saoróg (m.sh., scór ardchódaithe `*-coder` → ).
 
-## Achoimre ar Athróganna Auto
+## Auto Variants Recap
 
-Ag cur san áireamh an `auto` lom (réamhshocrú) chomh maith leis na luachanna 6 `AutoVariant` deimhnithe in `autoPrefix.ts`, tá **7 aitheantas samhlacha inmhuinchomhtháthaithe** ann:
+dearbhaíonn `AutoVariant` in `autoPrefix.ts`** 7 luach** (`coding`, `fast`, `cheap`, `offline`, `smart`, `lkgp`, `chaos`). Together le `auto` lom ( arna láimhseáil ag `parseAutoPrefix()` mar `variant: undefined`) agus an dá fhorleagan sraithe comhréidh `auto/subscription` agus `auto/thrifty` (`FLAT_TIER_OVERLAY_IDS` in `builtinCatalog.ts`), tá** 10 múnla árasán IDs** :
 
-`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-(`AutoVariant` féin liostann 6 luach; an 7ú rogha é "gan athróg" — `auto` lom — a láimhseálann `parseAutoPrefix()` mar `variant: undefined`.)
+Thairis sin, réitíonn cumadóireacht `auto/<category>[:<tier>]`, IDs samhail-theaghlaigh (mar shampla `auto/claude-opus`) agus na hailiasanna `auto/best-*` / `auto/pro-*` i `builtinCatalog.ts` freisin.
 
 ## Conas a oireann sraitheanna do Auto-Combo
 
@@ -795,45 +862,41 @@ Chun tús áite láidir a thabhairt do Shraith 1 (síntiús), méadaigh meáchan
 
 Féach ar [`docs/guides/TIERS.md`](../guides/TIERS.md) le haghaidh sainmhínithe ar na sraitheanna agus aicmiú na soláthraithe.
 
-## Tástáil agus Clúdach
+## Tástáil & Clúdach
 
-### Maitrícs chinntí ríochtála (`npm run test:combo:matrix`)
+### Maitrís ródú cinntitheach cinntitheach (`npm run test:combo:matrix`)
 
-Déanann `tests/integration/combo-matrix/*.test.ts` deimhniú go bhfuil an cinneadh **riochtála** de gach ceann de na 19
-straitéis phoiblí críochnaithe go hiomlán tríd an tseicheamh chomhcheangail fíor le huaschóras meaitseáilte.
-Tá an clúdach san áireamh:
+`tests/integration/combo-matrix/*.test.ts` go gcruthóidh an ródú** cinneadh** de na straitéisí poiblí a chlúdaíonn sé ceann go ceann tríd an bpíblíne teaglama fíor le magadh in aghaidh an tsrutha. Áirítear le clúdach:
 
-- Na 19 straitéis `ROUTING_STRATEGY_VALUES` uile (ordaithe, meáite, costas, comhthéacs, leá, …).
-- `quota-share` (inmheánach) críochnaithe go hiomlán: cothromas DRR + tosaíocht sa chomhshó áitiúil trí
-  seac `selectQuotaShareTarget` fíor (`registerQuotaFetcher` / `setLKGP` /
-  `__setHeadroomSaturationFetcherForTests`).
-- Clúdach handoff uilíoch `context-relay` trasna gach cuntas spriocdhírithe.
+- 18 de na 22 straitéis `ROUTING_STRATEGY_VALUES` poiblí (ord, ualaithe, costas, comhthéacs, comhleá, ...); ní fheidhmíonn an mhaitrís `quota-weighted`, `cache-optimized`, `pipeline` agus `jev` agus braitheann siad ar a gcuid tástálacha aonaid féin.
+- `quota-share` (inmheánach) deireadh go deireadh: cothroime DRR díréimniú sáithiúcháin + tríd an seam `selectQuotaShareTarget` fíor (`registerQuotaFetcher` / `setLKGP` / `__setHeadroomSaturationFetcherForTests`).
+- `context-relay` clúdach uilíoch-handoff ar fud gach comhaireamh sprice.
 
-Ritheann an tsraith seo in CI (`test:integration` post) le `--test-concurrency=1` agus
-`--test-force-exit` ionas go bhfuil sé cinntitheach agus nach gá diarbharrantaí beo a bheith ann.
+Ritheann an tsraith seo i CI ( post `test:integration` ) le `--test-concurrency=1` agus `--test-force-exit` mar sin tá sé cinntitheach agus ní gá dintiúir bheo.
 
-### Smotháiste beo faoi ghlas (NÍL i CI — soláthraithe fíora)
+### Deatach beo gated (NOT i soláthraithe CI — )
 
-| Ordú                                   | Cad a dhéanann sé                                                                                     |
-| :------------------------------------- | :---------------------------------------------------------------------------------------------------- |
-| `npm run test:combo:live`              | Ríochtáil fíor in-phróiseas le `RUN.ImageLayoutLIVE=1`; snapshootann sé bunachar sonraí OmniRoute beo |
-| `npm run test:combo:live:vps`          | Glaonna HTTP i gcoinne freastalaí OmniRoute beo (socraigh `COMBO_LIVE_BASE_URL`)                      |
-| `npm run test:combo:live:vps:failover` | Amhlaidh, le cásanna teip éignithe                                                                    |
+| Ordú                                   | Cad a dhéanann sé                                                                |
+| :------------------------------------- | :------------------------------------------------------------------------------- |
+| `npm run test:combo:live`              | Fíorródú in-phróiseas le `RUN_COMBO_LIVE=1`; snapshots a OmniRoute DB            |
+| `npm run test:combo:live:vps`          | glaonna HTTP i gcoinne freastalaí OmniRoute beo (socraigh `COMBO_LIVE_BASE_URL`) |
+| `npm run test:combo:live:vps:failover` | Mar an gcéanna, le cásanna teipe d'aon ghnó                                      |
 
-Cothaíonn na tástálacha smotháiste seo an cosán fíor sreafa (comhcheangal → soláthraí → críochnú). Tá siad
-dílis faoin dearmad ó CI toisc go dteastaíonn diarbharrantaí beo agus rochtain VPS uathu.
+Feidhmíonn na tástálacha deataigh seo an cosán sreinge fíor (comhlánú soláthraí → soláthraí → ). Déantar iad a eisiamh ó CI d'aon ghnó mar go dteastaíonn dintiúirí beo agus rochtain VPS uathu.
+
+---
 
 ## Comhaid
 
-| Comhad                                                    | Cuspóir                                                                                                                             |
-| :-------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
-| `open-sse/services/autoCombo/scoring.ts`                  | Feidhm scórála 16 fhachtóir, `DEFAULT_WEIGHTS`, norm na linne                                                                       |
-| `open-sse/services/autoCombo/taskFitness.ts`              | Cuardach oiriúnachta samhla × taisc                                                                                                 |
-| `open-sse/services/autoCombo/engine.ts`                   | Loighic roghnúcháin, bandit, teorainn bhuiséid                                                                                      |
-| `open-sse/services/autoCombo/selfHealing.ts`              | Eisiamh, tóireadóirí, mód teagmhais                                                                                                 |
-| `open-sse/services/autoCombo/modePacks.ts`                | 6 phróifíl meáchain (seol-go-tapa, coigilteoir-costais, cáilíocht-ar-dtús, fabhrach don as líne, iontaofacht-ar-dtús, mód anordúil) |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Parsálaí réimíre `auto/` + 6 leagan                                                                                                 |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Tógann `AutoComboConfig` sa chuimhne ó naisc bheo                                                                                   |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Duán tástála chun bréagchlár soláthraithe a chruthú                                                                                 |
-| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES` (20 straitéis)                                                                                            |
-| `src/sse/handlers/chat.ts`                                | Comhtháthú: gearrchiorcad réimíre uathoibríche                                                                                      |
+| Comhad                                                    | Cuspóir                                                                                                                      |
+| :-------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| `open-sse/services/autoCombo/scoring.ts`                  | Feidhm scórála 16-fachtóir, `DEFAULT_WEIGHTS`, norm linn snámha                                                              |
+| `open-sse/services/autoCombo/taskFitness.ts`              | Samhail × tasc aclaíochta cuardaigh                                                                                          |
+| `open-sse/services/autoCombo/engine.ts`                   | Loighic roghnúcháin, meirleach, caipín buiséid                                                                               |
+| `open-sse/services/autoCombo/selfHealing.ts`              | Eisiamh, tóireadóirí, modh teagmhais                                                                                         |
+| `open-sse/services/autoCombo/modePacks.ts`                | 6 phróifíl meáchain (long-tapa, coigilteas costais, cáilíocht-an chéad, cairdiúil as líne, iontaofacht-an chéad, modh chaos) |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | parsálaí réimír `auto/` + 6 leagan                                                                                           |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Tógann sé `AutoComboConfig` i gcuimhne ó naisc bheo                                                                          |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Hook tástála le haghaidh clárlann soláthraithe magadh                                                                        |
+| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES` (22 straitéis)                                                                                     |
+| `src/sse/handlers/chat.ts`                                | Comhtháthú: uathréimír gearrchiorcad                                                                                         |

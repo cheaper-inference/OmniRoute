@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OmniRoute API
-  version: 3.8.54
+  version: 3.8.56
   description: |
     OmniRoute is a local-first AI API proxy router. It provides an OpenAI-compatible
     endpoint that routes requests to multiple AI providers with load balancing,
@@ -1395,6 +1395,9 @@ paths:
         `xquik_search` resolve to the same provider.
         AnySearch (`anysearch-search`, aliases `anysearch` / `anysearch_search`)
         provides free fallback-only web search.
+        Alternatively, set `model` to a saved priority/fill-first combo name.
+        Only search-capable targets are attempted, in configured order.
+        `model` and `provider` are mutually exclusive.
         Codex Web Search (`codex-search`, alias `codex_search`) reuses connected
         Codex (ChatGPT) accounts. Name it explicitly to use it; automatic selection
         (a credentialed last resort before keyless search) needs the
@@ -1416,6 +1419,12 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 500
+                model:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+                  description: Saved priority/fill-first combo name; mutually exclusive with provider.
+                  examples: [shared-free]
                 provider:
                   type: string
                   minLength: 1
@@ -1641,6 +1650,12 @@ paths:
                 type: string
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: The requested model was not found (`error.code` is `model_not_found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "502":
           description: All upstream providers failed
 
@@ -1786,6 +1801,84 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /api/v1/decisions:
+    post:
+      tags: [Decisions]
+      summary: Native OpenAI Decisions
+      description: >-
+        Forwards one request in the OpenAI Decisions wire format (`input` plus an
+        ordered `questions` array of `predicate` / `choice` / `score`) to the
+        Decisions endpoint of an `openai` connection and returns its ordered
+        `answers` untouched. Model: `openai/gpt-6-luna` (or bare `gpt-6-luna`).
+        Never translated to or from chat or System One. The API key's model
+        allowlist, `decisions` endpoint category, budget and connection scope are
+        checked before any credential is read. The upstream call uses the guarded
+        decision transport: provider outbound guard, no retries, no redirects, a
+        5 s timeout and a 64 KB answer cap. Request bodies are limited to 4 MiB.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [model, input, questions]
+              additionalProperties: false
+              properties:
+                model:
+                  type: string
+                  example: openai/gpt-6-luna
+                input:
+                  description: A string or an array of message / tool items.
+                questions:
+                  type: array
+                  minItems: 1
+                  maxItems: 400
+                  items:
+                    type: object
+                    required: [type, instructions]
+                    properties:
+                      type:
+                        type: string
+                        enum: [predicate, choice, score]
+                      name:
+                        type: string
+                      instructions:
+                        description: A string or an array of input parts.
+                prompt_cache_key:
+                  type: string
+                  maxLength: 64
+                prompt_cache_options:
+                  type: object
+                  nullable: true
+                safety_identifier:
+                  type: string
+                  maxLength: 128
+                  nullable: true
+      responses:
+        "200":
+          description: >-
+            Upstream `{ model, answers[], usage }`. Carries the `X-OmniRoute-*`
+            telemetry headers.
+        "400":
+          description: Invalid body, unknown Decisions model or unusable connection base URL.
+        "401":
+          description: Missing or invalid gateway API key / provider credentials.
+        "403":
+          description: Model, endpoint category or connection scope not allowed for the API key.
+        "413":
+          description: Request body over 4 MiB.
+        "502":
+          description: Upstream error, oversized or malformed answer.
+        "504":
+          description: Upstream timeout.
+    options:
+      tags: [Decisions]
+      summary: CORS preflight for native Decisions
+      responses:
+        "200":
+          description: CORS headers.
   /api/v1/embeddings:
     post:
       tags: [Embeddings]
@@ -2403,7 +2496,7 @@ paths:
           description: Invalid `withLimits` value
 
   /api/models/alias:
-    post:
+    put:
       tags: [Models]
       summary: Create or update a model alias
       requestBody:
@@ -2445,6 +2538,12 @@ paths:
     post:
       tags: [Providers]
       summary: Create provider connection
+      description: >-
+        A request that reuses a stored connection's name, or an API key value that is already stored for
+        the provider, updates that connection in place. Send `allowOverwrite: false` to refuse instead:
+        the call answers 409 `PROVIDER_NAME_CONFLICT` with the `existingId`, and nothing is changed.
+        A script that sends `allowOverwrite: false` and re-posts the same key under the same name gets the
+        409 too, not an idempotent success. Omitting the field keeps the update-in-place behaviour.
       requestBody:
         required: true
         content:
@@ -2454,6 +2553,8 @@ paths:
       responses:
         "201":
           description: Created provider connection
+        "409":
+          description: allowOverwrite was false and the name or key matches a stored connection (PROVIDER_NAME_CONFLICT)
 
   /api/providers/{id}:
     get:
@@ -2658,7 +2759,10 @@ paths:
         Optional `providerIdSuffix` (letters, digits, `-`, `_`, `.`; max 64; must start with a
         letter or digit) replaces the random UUID in the generated node id
         (`openai-compatible-<apiType>-<suffix>`, `anthropic-compatible-<suffix>`,
-        `anthropic-compatible-cc-<suffix>`). Blank keeps the UUID.
+        `anthropic-compatible-cc-<suffix>`). Blank keeps the UUID. For an openai-compatible
+        node, `apiType: "custom-json"` with a `customJson` object (request template, response
+        path, method, auth mode) calls an arbitrary JSON endpoint; see
+        `docs/guides/CUSTOM_JSON_API.md`.
       responses:
         "201":
           description: Created node
@@ -2668,9 +2772,10 @@ paths:
           description: A provider node with the resulting id already exists
 
   /api/provider-nodes/{id}:
-    patch:
+    put:
       tags: [Provider Nodes]
       summary: Update provider node
+      description: Accepts `apiType` and `customJson` for custom JSON API nodes (see POST).
       parameters:
         - $ref: "#/components/parameters/ResourceId"
       responses:
@@ -2689,6 +2794,9 @@ paths:
     post:
       tags: [Provider Nodes]
       summary: Validate a provider node
+      description: >-
+        With `apiType: "custom-json"` and `customJson`, sends exactly one real request to the
+        business endpoint and answers with its status only, never the upstream body.
       responses:
         "200":
           description: Validation result
@@ -3503,6 +3611,86 @@ paths:
         "404":
           description: Combo not found
 
+  /api/combos/decision-preview:
+    post:
+      tags: [Combos]
+      summary: Preview the decision router menu and optionally test one decision
+      description: >-
+        Builds the menu (unique model ids of the given steps, in order) and the generated
+        cost-rank descriptions that the `decision` auto-router sends at request time. With
+        `prompt`, also runs one decision with the unsaved `decision` block; that call only
+        happens while the `COMBO_DECISION_ROUTER_ENABLED` feature flag is on (otherwise
+        `test.status` is `skipped` with reason `disabled`) and may bill the decider. A
+        `combo-model` decider is skipped (`live_request_only`). Requires management auth.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [models]
+              properties:
+                models:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 300
+                  description: Combo step model strings (`provider/model`).
+                prompt:
+                  type: string
+                  minLength: 1
+                  maxLength: 8000
+                decision:
+                  type: object
+                  additionalProperties: false
+                  required: [decider]
+                  properties:
+                    decider:
+                      type: string
+                      enum: [systemone, http, combo-model]
+                    model:
+                      type: string
+                      maxLength: 200
+                    baseUrl:
+                      type: string
+                      maxLength: 500
+                      description: http(s) URL without credentials, query or fragment.
+                    connectionId:
+                      type: string
+                      maxLength: 200
+                    wire:
+                      type: string
+                      enum: [systemone, openai-chat]
+                    timeoutMs:
+                      type: integer
+                      minimum: 100
+                      maximum: 5000
+                    minConfidence:
+                      type: number
+                      minimum: 0
+                      maximum: 1
+                    descriptions:
+                      type: object
+                      maxProperties: 50
+                      additionalProperties:
+                        type: string
+                        maxLength: 1000
+      responses:
+        "200":
+          description: >-
+            `menu` and `generated`; with a prompt also `test` (`status`: `selected`, `skipped`
+            or `failed`, plus a log-safe `reason`, or `choice`, `confidence`, `probabilities`,
+            `backendModel` and `latencyMs`).
+        "400":
+          description: Invalid JSON or body (an `apiKey` field is rejected)
+        "401":
+          description: Management authentication required
+        "500":
+          description: Sanitized error
+
   /api/settings:
     get:
       tags: [Settings]
@@ -3950,7 +4138,7 @@ paths:
       responses:
         "200":
           description: Current proxy settings
-    patch:
+    put:
       tags: [Settings]
       summary: Update proxy settings
       responses:
@@ -4799,6 +4987,55 @@ paths:
       responses:
         "200":
           description: Request log entries
+
+  /api/usage/reprice:
+    get:
+      tags: [Usage]
+      summary: Get the repricing job cursor
+      description: |
+        Returns the stored cursor `(lastTimestamp, lastId)` and the running totals of the
+        resumable cost-ledger repricing job. Opt-in: answers 404 unless
+        `OMNIROUTE_USAGE_REPRICE_JOB_ENABLED` is on.
+      responses:
+        "200":
+          description: Repricing job state
+        "404":
+          description: The job is not enabled
+    post:
+      tags: [Usage]
+      summary: Run the repricing job
+      description: |
+        Prices never-priced `request_cost_ledger` rows (stored with no cost and no unit prices)
+        from the stored cursor, in batches. Each row's timestamp is passed to the price lookup,
+        but the default lookup keeps no dated price history and uses today's pricing row, so
+        after a price change older rows are estimated at the current rate. Rows whose stored
+        usage evidence is missing or has unknown input, output or cached-token counts are
+        refused. The body is optional; every option has a default. Call again while `done` is
+        false. Opt-in: answers 404 unless `OMNIROUTE_USAGE_REPRICE_JOB_ENABLED` is on.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                batchSize:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000
+                maxBatches:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                restart:
+                  type: boolean
+      responses:
+        "200":
+          description: Counts for this call, `done`, and the cursor state
+        "400":
+          description: Invalid request
+        "404":
+          description: The job is not enabled
 
   /api/usage/budget:
     get:
@@ -7745,6 +7982,7 @@ paths:
         "200":
           description: Backup list
     post:
+      x-agent-skill-excluded: true
       tags: [System]
       summary: Restore a database backup by id
       description: >-
@@ -8120,9 +8358,11 @@ paths:
       tags: [System]
       summary: Inspect connection resilience state
       description: >-
-        Local-only operational view of per-connection cooldowns, provider circuit
-        breakers, model lockouts, and recent breaker transitions. Credential columns
-        are excluded by an explicit database whitelist.
+        Operational view of per-connection cooldowns, provider circuit breakers,
+        model lockouts, and recent breaker transitions. Local-only for anonymous
+        callers; a remote caller needs an authenticated dashboard session or a
+        manage-scope key (default manage-scope bypass). Credential columns are
+        excluded by an explicit database whitelist.
       x-internal: true
       parameters:
         - name: windowMs
@@ -10803,6 +11043,12 @@ paths:
   # are parsed from each route.ts's exports; summaries are path-derived.
   # Regenerate with: node scripts/ad-hoc/gen-openapi-missing-paths.mjs --apply
   /api/{omnirouteApiCatchAll}:
+    parameters:
+      - name: omnirouteApiCatchAll
+        in: path
+        required: true
+        schema:
+          type: string
     delete:
       tags:
         - OmnirouteApiCatchAll
@@ -10862,6 +11108,8 @@ paths:
         "200":
           description: OK
   /api/a2a/tasks/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - A2a
@@ -10870,6 +11118,8 @@ paths:
         "200":
           description: OK
   /api/a2a/tasks/{id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - A2a
@@ -10981,6 +11231,8 @@ paths:
         "200":
           description: OK
   /api/batches/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Batches
@@ -11392,6 +11644,12 @@ paths:
         "200":
           description: OK
   /api/codex/connect/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - Codex
@@ -11495,6 +11753,8 @@ paths:
         "201":
           description: Created
   /api/conductor/tasks/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Conductor
@@ -11503,6 +11763,8 @@ paths:
         "200":
           description: OK
   /api/conductor/tasks/{id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - Conductor
@@ -11557,6 +11819,8 @@ paths:
         "200":
           description: OK
   /api/context/combos/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - Context
@@ -11579,6 +11843,8 @@ paths:
         "200":
           description: OK
   /api/context/combos/{id}/assignments:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Context
@@ -11640,6 +11906,8 @@ paths:
         "200":
           description: OK
   /api/conversations/{id}/tree:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Conversations
@@ -11657,6 +11925,12 @@ paths:
         "200":
           description: OK
   /api/cursor-cli/{path}:
+    parameters:
+      - name: path
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - Cursor cli
@@ -11708,6 +11982,7 @@ paths:
             and `oma_` access tokens get 403.
   /api/db-backups/import:
     post:
+      x-agent-skill-excluded: true
       tags:
         - Db backups
       summary: "POST db backups › import"
@@ -11773,6 +12048,13 @@ paths:
         "200":
           description: OK
   /api/discovery/results/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
     delete:
       tags:
         - Discovery
@@ -11799,6 +12081,13 @@ paths:
         "200":
           description: OK
   /api/discovery/verify/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
     post:
       tags:
         - Discovery
@@ -11832,6 +12121,12 @@ paths:
         "200":
           description: OK
   /api/evals/suites/{suiteId}:
+    parameters:
+      - name: suiteId
+        in: path
+        required: true
+        schema:
+          type: string
     delete:
       tags:
         - Evals
@@ -11862,6 +12157,8 @@ paths:
         "200":
           description: OK
   /api/files/{id}/content:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Files
@@ -12223,6 +12520,8 @@ paths:
         "200":
           description: OK
   /api/keys/{id}/regenerate:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - Keys
@@ -12230,7 +12529,11 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
   /api/keys/{id}/reveal:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Keys
@@ -12238,7 +12541,11 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
   /api/keys/{id}/usage-limits:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Keys
@@ -12246,6 +12553,8 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
   /api/keys/{id}/self-service:
     get:
       tags:
@@ -12341,14 +12650,37 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
     post:
       tags:
         - Keys
       summary: "POST keys › groups"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  pattern: '\S'
+                description:
+                  type: string
+                  default: ""
       responses:
-        "200":
-          description: OK
+        "201":
+          description: Group created
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
   /api/keys/groups/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - Keys
@@ -12356,6 +12688,8 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
     get:
       tags:
         - Keys
@@ -12363,6 +12697,8 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
     put:
       tags:
         - Keys
@@ -12376,7 +12712,11 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
   /api/keys/groups/{id}/keys:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - Keys
@@ -12384,6 +12724,8 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
     get:
       tags:
         - Keys
@@ -12391,6 +12733,8 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
     post:
       tags:
         - Keys
@@ -12398,7 +12742,11 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
   /api/keys/groups/{id}/permissions:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - Keys
@@ -12406,6 +12754,8 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
     get:
       tags:
         - Keys
@@ -12413,6 +12763,8 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
     post:
       tags:
         - Keys
@@ -12420,6 +12772,8 @@ paths:
       responses:
         "200":
           description: OK
+        "401":
+          $ref: "#/components/responses/ManagementAuthenticationRequired"
   /api/local/redis/start:
     post:
       tags:
@@ -12448,6 +12802,8 @@ paths:
         "200":
           description: OK
   /api/logs/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Logs
@@ -12653,6 +13009,12 @@ paths:
         "200":
           description: OK
   /api/middleware/hooks/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
     delete:
       tags:
         - Middleware
@@ -12715,6 +13077,8 @@ paths:
         "200":
           description: OK
   /api/model-combo-mappings/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - Model combo mappings
@@ -12769,6 +13133,12 @@ paths:
         "200":
           description: OK
   /api/oauth/{provider}/paste-credentials:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - Oauth
@@ -13013,6 +13383,12 @@ paths:
         "200":
           description: OK
   /api/plugins/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
     delete:
       tags:
         - Plugins
@@ -13030,6 +13406,12 @@ paths:
         "200":
           description: OK
   /api/plugins/{name}/activate:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - Plugins
@@ -13039,6 +13421,12 @@ paths:
         "200":
           description: OK
   /api/plugins/{name}/config:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - Plugins
@@ -13056,6 +13444,12 @@ paths:
         "200":
           description: OK
   /api/plugins/{name}/deactivate:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - Plugins
@@ -13130,6 +13524,8 @@ paths:
         "200":
           description: OK
   /api/providers/{id}/cc-alias:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Providers
@@ -13145,6 +13541,8 @@ paths:
         "200":
           description: OK
   /api/providers/{id}/chatgpt-web-codex-doctor:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Providers
@@ -13154,6 +13552,8 @@ paths:
         "200":
           description: OK
   /api/providers/{id}/claude-auth/apply-local:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - Providers
@@ -13163,6 +13563,8 @@ paths:
         "200":
           description: OK
   /api/providers/{id}/claude-auth/export:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - Providers
@@ -13172,6 +13574,8 @@ paths:
         "200":
           description: OK
   /api/providers/{id}/codex-auth/apply-local:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - Providers
@@ -13181,6 +13585,8 @@ paths:
         "200":
           description: OK
   /api/providers/{id}/codex-auth/export:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - Providers
@@ -13190,6 +13596,8 @@ paths:
         "200":
           description: OK
   /api/providers/{id}/interception-rules:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - Providers
@@ -13212,6 +13620,8 @@ paths:
         "200":
           description: OK
   /api/providers/{id}/login:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - Providers
@@ -13221,6 +13631,8 @@ paths:
         "200":
           description: OK
   /api/providers/{id}/param-filters:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - Providers
@@ -13243,6 +13655,8 @@ paths:
         "200":
           description: OK
   /api/providers/{id}/refresh:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - Providers
@@ -13251,6 +13665,8 @@ paths:
         "200":
           description: OK
   /api/providers/{id}/refresh-cursor:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - Providers
@@ -13260,6 +13676,8 @@ paths:
         "200":
           description: OK
   /api/providers/{id}/refresh-token:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - Providers
@@ -13268,6 +13686,8 @@ paths:
         "200":
           description: OK
   /api/providers/{id}/sync-models:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - Providers
@@ -13462,6 +13882,12 @@ paths:
         "200":
           description: OK
   /api/providers/volcengine-plan/connect/{sessionId}/cancel:
+    parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - Providers
@@ -13471,6 +13897,12 @@ paths:
         "200":
           description: OK
   /api/providers/volcengine-plan/connect/{sessionId}/code:
+    parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - Providers
@@ -13480,6 +13912,12 @@ paths:
         "200":
           description: OK
   /api/providers/volcengine-plan/connect/{sessionId}/identity:
+    parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - Providers
@@ -13489,6 +13927,12 @@ paths:
         "200":
           description: OK
   /api/providers/volcengine-plan/connect/{sessionId}/resend:
+    parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - Providers
@@ -13498,6 +13942,12 @@ paths:
         "200":
           description: OK
   /api/providers/volcengine-plan/connect/{sessionId}/status:
+    parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - Providers
@@ -13562,6 +14012,8 @@ paths:
         "200":
           description: OK
   /api/quota/groups/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - Quota
@@ -13577,6 +14029,8 @@ paths:
         "200":
           description: OK
   /api/quota/keys/{id}/models:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Quota
@@ -13585,6 +14039,8 @@ paths:
         "200":
           description: OK
   /api/quota/pools/{id}/log:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Quota
@@ -13661,6 +14117,79 @@ paths:
       responses:
         "200":
           description: OK
+  /api/radar/promotions:
+    get:
+      tags:
+        - Radar
+      summary: "GET radar › promotions"
+      responses:
+        "200":
+          description: OK
+  /api/radar/promotions/sync:
+    post:
+      tags:
+        - Radar
+      summary: "POST radar › promotions › sync"
+      responses:
+        "200":
+          description: OK
+  /api/radar/promotions/{id}/feedback:
+    post:
+      tags:
+        - Radar
+      summary: Submit anonymous feedback on a promotion
+      description: Requires management authentication, Radar enabled, and opt-in to Radar sync.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Promotion ID from the Radar feed.
+          schema:
+            type: string
+            pattern: "^[a-z0-9][a-z0-9._-]{0,119}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kind]
+              properties:
+                kind:
+                  type: string
+                  enum: [works, ended]
+      responses:
+        "200":
+          description: Vote accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, kind]
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+                  kind:
+                    type: string
+                    enum: [works, ended]
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Radar is disabled or the promotion does not exist
+        "409":
+          description: Radar sync opt-in is required (radar_sync_opt_in_required)
+        "413":
+          description: Request body exceeds the size limit
+        "429":
+          description: Radar is rate limiting promotion feedback
+        "500":
+          description: Local error while submitting feedback
+        "503":
+          description: Radar feedback is temporarily unavailable
   /api/radar/referrals:
     get:
       tags:
@@ -13684,6 +14213,109 @@ paths:
       responses:
         "200":
           description: OK
+  /api/radar/star:
+    delete:
+      tags:
+        - Radar
+      summary: Disconnect GitHub from Radar
+      operationId: deleteRadarStar
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: The stored Radar pass and GitHub token were cleared.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { const: true }
+        "400": { description: Invalid request body }
+        "401": { description: Management authentication required }
+        "404": { description: Radar is disabled }
+        "413": { description: Request body too large }
+  /api/radar/star/start:
+    post:
+      tags:
+        - Radar
+      summary: Start GitHub device authorization for Radar
+      operationId: startRadarStar
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Instructions for the user to authorize the device.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [flowId, userCode, verificationUri, expiresInSeconds, intervalSeconds]
+                properties:
+                  flowId: { type: string, format: uuid }
+                  userCode: { type: string }
+                  verificationUri: { type: string, format: uri }
+                  expiresInSeconds: { type: integer, minimum: 1 }
+                  intervalSeconds: { type: integer, minimum: 1 }
+        "400": { description: Invalid request body }
+        "401": { description: Management authentication required }
+        "404": { description: Radar is disabled }
+        "413": { description: Request body too large }
+        "502": { description: GitHub device authorization is temporarily unavailable }
+        "503": { description: GitHub device authorization is unconfigured (star_not_configured) }
+  /api/radar/star/poll:
+    post:
+      tags:
+        - Radar
+      summary: Poll GitHub device authorization and check the repository star
+      operationId: pollRadarStar
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [flowId]
+              additionalProperties: false
+              properties:
+                flowId: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Current status of device authorization or the star check.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadarStarCheck"
+        "400": { description: Invalid request body }
+        "401": { description: Management authentication required }
+        "404": { description: Radar is disabled or the flow ID is unknown or no longer active }
+        "413": { description: Request body too large }
+  /api/radar/star/recheck:
+    post:
+      tags:
+        - Radar
+      summary: Recheck the repository star with the stored GitHub authorization
+      operationId: recheckRadarStar
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Result of the star check.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadarStarCheck"
+        "400": { description: Invalid request body }
+        "401": { description: Management authentication required }
+        "404": { description: Radar is disabled }
+        "409": { description: GitHub device authorization is required (star_login_required) }
+        "413": { description: Request body too large }
   /api/radar/status:
     get:
       tags:
@@ -13691,7 +14323,23 @@ paths:
       summary: "GET radar › status"
       responses:
         "200":
-          description: OK
+          description: Local Radar settings, feed caches, and star access status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [settings, feeds, star]
+                properties:
+                  settings: { type: object }
+                  feeds: { type: object }
+                  star:
+                    type: object
+                    required: [state, login, expiresAt, enforceAfter]
+                    properties:
+                      state: { enum: [unlocked, locked, announced, not_required] }
+                      login: { type: [string, "null"] }
+                      expiresAt: { type: [string, "null"], format: date-time }
+                      enforceAfter: { type: [string, "null"], format: date-time }
   /api/radar/sync:
     post:
       tags:
@@ -13726,6 +14374,8 @@ paths:
         "200":
           description: OK
   /api/relay/tokens/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - Relay
@@ -13790,6 +14440,12 @@ paths:
         "400":
           description: Neither connectionIds nor all was provided
   /api/routing/decisions/{requestId}:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - Routing
@@ -13858,6 +14514,12 @@ paths:
         "200":
           description: OK
   /api/session-pools/{provider}:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - Session pools
@@ -14100,6 +14762,8 @@ paths:
         "200":
           description: OK
   /api/settings/free-proxies/{id}/add-to-pool:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - Settings
@@ -14376,6 +15040,13 @@ paths:
         "200":
           description: OK
   /api/settings/proxies/{id}/repair-relay:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
     post:
       tags:
         - Settings
@@ -14652,6 +15323,8 @@ paths:
         "200":
           description: OK
   /api/settings/reasoning-routing-rules/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - Settings
@@ -14854,6 +15527,8 @@ paths:
         "200":
           description: OK
   /api/skills/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - Skills
@@ -14981,6 +15656,8 @@ paths:
         "200":
           description: OK
   /api/sync/tokens/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - Sync
@@ -15087,6 +15764,15 @@ paths:
         `releaseChannel` and `channels` are additive (rail 3.8.54); `channel` keeps meaning the
         deployment mode used by the dashboard updater.
       x-loopback-only: true
+      parameters:
+        - name: operationId
+          in: query
+          required: false
+          description: >-
+            With MANAGED_UPDATE_ROLLBACK_ENABLED on, returns the durable verdict of a managed update
+            (`status` running, updated, rolled-back, manual-recovery or unsupported) instead of the
+            version payload. Ignored while the flag is off.
+          schema: { type: string, format: uuid }
       responses:
         "200":
           description: OK
@@ -15134,17 +15820,46 @@ paths:
                       lts: { type: string }
         "304":
           description: Not modified (If-None-Match matched the ETag).
+        "400":
+          description: Malformed operationId (managed update verdict).
         "401":
           description: Unauthorized
+        "404":
+          description: Unknown update operation (managed update verdict).
     post:
       tags:
         - System
       summary: "POST system › version"
+      description: >-
+        Starts a deployment-aware update. With MANAGED_UPDATE_ROLLBACK_ENABLED on and a global npm
+        install on Linux under the CLI-managed service, the update is handed to a detached
+        coordinator that restores the previous version and data if the new one cannot be proven
+        ready: the answer is 202 with an `operationId` to follow through
+        `GET /api/system/version?operationId=`. Every other case keeps the previous contract.
       x-loopback-only: true
       responses:
         "200":
           description: OK
+        "202":
+          description: Managed update accepted; follow it by operationId.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, operationId, status]
+                properties:
+                  success: { type: boolean }
+                  operationId: { type: string, format: uuid }
+                  status: { type: string, enum: [accepted] }
+                  message: { type: string }
+                  from: { type: string }
+                  to: { type: string }
+                  channel: { type: string, enum: [npm-managed] }
+        "409":
+          description: Managed update refused before any change (another update is running, or not enough disk space).
   /api/tools/agent-bridge/agents/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Tools
@@ -15162,6 +15877,8 @@ paths:
         "200":
           description: OK
   /api/tools/agent-bridge/agents/{id}/detect:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Tools
@@ -15171,6 +15888,8 @@ paths:
         "200":
           description: OK
   /api/tools/agent-bridge/agents/{id}/detected-models:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Tools
@@ -15267,6 +15986,8 @@ paths:
         "200":
           description: OK
   /api/tools/traffic-inspector/sessions/{id}/requests:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - Tools
@@ -15377,6 +16098,12 @@ paths:
         "200":
           description: OK
   /api/upstream-proxy/{providerId}:
+    parameters:
+      - name: providerId
+        in: path
+        required: true
+        schema:
+          type: string
     delete:
       tags:
         - Upstream proxy
@@ -15462,6 +16189,13 @@ paths:
         "200":
           description: OK
   /api/usage/combo-trace/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "^combo-"
     get:
       tags:
         - Usage
@@ -15484,7 +16218,10 @@ paths:
       summary: "GET usage › provider limits"
       responses:
         "200":
-          description: OK
+          description: >-
+            Codex cache entries can include optional `bankedResetExpirations` as ISO 8601 strings,
+            earliest first, populated only during an on-demand per-connection refresh when
+            `bankedResetCredits` is greater than zero.
     post:
       tags:
         - Usage
@@ -15517,6 +16254,8 @@ paths:
         "200":
           description: OK
   /api/usage/route-explain/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Usage
@@ -15563,6 +16302,12 @@ paths:
         "200":
           description: OK
   /api/v1/{omnirouteCatchAll}:
+    parameters:
+      - name: omnirouteCatchAll
+        in: path
+        required: true
+        schema:
+          type: string
     delete:
       tags:
         - V1 OmnirouteCatchAll
@@ -15599,6 +16344,8 @@ paths:
         "200":
           description: OK
   /api/v1/accounts/{id}/limits:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - V1 Accounts
@@ -15679,6 +16426,8 @@ paths:
         "200":
           description: OK
   /api/v1/agents/tasks/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - V1 Agents
@@ -15709,6 +16458,15 @@ paths:
         "200":
           description: OK
   /api/v1/auto-combo/{channel}/candidates:
+    parameters:
+      - name: channel
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[a-zA-Z0-9:_-]+$"
     get:
       tags:
         - V1 Auto-combo
@@ -15732,6 +16490,8 @@ paths:
         "200":
           description: OK
   /api/v1/batches/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - V1 Batches
@@ -15747,6 +16507,8 @@ paths:
         "200":
           description: OK
   /api/v1/batches/{id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - V1 Batches
@@ -15805,6 +16567,8 @@ paths:
         "200":
           description: OK
   /api/v1/files/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - V1 Files
@@ -15820,6 +16584,8 @@ paths:
         "200":
           description: OK
   /api/v1/files/{id}/content:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - V1 Files
@@ -15981,6 +16747,197 @@ paths:
           description: The key lacks the self:usage scope
         "500":
           description: Status could not be built
+  /api/v1/me/quota/{provider}:
+    get:
+      tags:
+        - V1 Me
+      summary: "GET me › quota"
+      description: >-
+        Self-service quota view for the calling API key (also served at /v1/me/quota/{provider}):
+        the key's position in the Quota Share pools of one provider, plus the schedule windows
+        and per-model caps it is under. Off unless the `QUOTA_SELF_PANEL` feature flag is on
+        (a request that reaches the route gets 404 otherwise). Authenticate with `Authorization: Bearer <key>` or `x-api-key: <key>`;
+        the key is never read from the query string or a cookie. Requires scope `self:usage`.
+        Account-level readings (`total`, `accounts[].dimensions[].account`, `modelWindows`) are
+        included only with scope `self:account-quota` and only for providers in the key's
+        `sharedQuotaProviders` setting. Member usage slices (`members`) also need the pool's
+        `memberBreakdown` option. Account bars and model windows are further limited to
+        the connections the key may use when it has a list of allowed connections. Pools are
+        identified by an opaque per-key `ref`. The pool's display name and schedule labels are
+        returned as the administrator wrote them. No pool id, connection id or account identity
+        is returned. A key outside every pool of the provider gets 200 with `pools: []`. Every
+        response of this route carries `Cache-Control: no-store`; a refusal before the route runs,
+        for example by the client API policy or the IP filter, does not.
+      security:
+        - BearerAuth: []
+        - XApiKeyAuth: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          description: >-
+            Provider id or registry alias (for example `claude`, `anthropic`, `cc`, `codex`).
+            Trimmed and lower-cased; must then match `^[a-z0-9][a-z0-9._-]{0,63}$`.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Quota view for the calling key
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SelfQuotaView"
+        "400":
+          description: Invalid provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid API key, or the server's environment key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: The key lacks the self:usage scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: The QUOTA_SELF_PANEL feature flag is off
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: The quota view could not be built (fixed message, no detail)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      tags:
+        - V1 Me
+      summary: "PATCH me › quota"
+      description: >-
+        Records the calling API key's own lending consent for one Quota Share pool of the
+        provider (also served at /v1/me/quota/{provider}). The pool is named by the `ref` the GET
+        returns. A consent above 0 needs a pool in `consent` borrow mode, and 0 withdraws the
+        consent in either mode. Same feature flag, headers and provider
+        rules as the GET. The `self:usage` scope authorizes this write. Checks run in this order:
+        flag (404), key (401), scope (403), provider (400), per-key limit (429), body (400),
+        deadline (400), pool reference (404), borrow mode (403). A refusal by a check writes
+        nothing. A change of the stored consent is audited as `quota.pool.lending.updated`. The
+        same body twice writes and audits once. Limit: 20 requests per 60 seconds per key, counted
+        apart from the key's request rate limit.
+      security:
+        - BearerAuth: []
+        - XApiKeyAuth: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          description: >-
+            Provider id or registry alias (for example `claude`, `anthropic`, `cc`, `codex`).
+            Trimmed and lower-cased; must then match `^[a-z0-9][a-z0-9._-]{0,63}$`.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SelfLendingPatch"
+      responses:
+        "200":
+          description: The consent is stored. The body is the full quota view, built after the write.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SelfQuotaView"
+        "400":
+          description: Invalid provider, a body that is not JSON, too long (over 4096 bytes) or outside the schema, or a deadline in seconds or not in the future
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid API key, or the server's environment key
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: The key lacks the self:usage scope, or the pool is not in consent mode and lendingPercent is above 0
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: The QUOTA_SELF_PANEL feature flag is off, or the ref names no pool of this key for this provider
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: The key passed its limit of lending changes
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+            Retry-After:
+              description: Seconds until the limit window ends (60 when that time is not known)
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: The request failed (fixed message, no detail)
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/me/sessions:
     get:
       tags:
@@ -16076,7 +17033,11 @@ paths:
       tags:
         - V1 Me
       summary: "GET me › sessions › <id>"
-      description: Get details and recent requests of a session owned by the calling API key.
+      description: >-
+        Get details and recent requests of a session owned by the calling API key.
+        Authenticate with `Authorization: Bearer <key>`; requires scope `self:usage`.
+      security:
+        - BearerAuth: []
       parameters:
         - $ref: "#/components/parameters/ResourceId"
       responses:
@@ -16104,9 +17065,177 @@ paths:
                         latencyMs: { type: integer }
                         status: { type: [string, "null"] }
                         success: { type: boolean }
+        "400":
+          description: Missing session id
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: The key lacks the self:usage scope
         "404":
           description: Session not found
+        "500":
+          description: The session could not be read
+  /api/v1/me/usage:
+    get:
+      tags:
+        - V1 Me
+      summary: "GET me › usage"
+      description: >-
+        Usage and cost series of the calling API key's own requests (also served at
+        /v1/me/usage): totals, one entry per UTC day, per day and model, per model and per
+        provider. Rows are selected by the calling key's id. The key name is never matched and
+        rows without a key id are never counted. Off unless the `QUOTA_SELF_PANEL` feature flag
+        is on (a request that reaches the route gets 404 otherwise). Authenticate with
+        `Authorization: Bearer <key>` or `x-api-key: <key>`; the key is never read from the query
+        string or a cookie. Requires scope `self:usage`. The key is checked before `range`.
+        Provider is returned as recorded. Model is the recorded name after its last `/`, and
+        rows are grouped by it. A combo request whose every target was
+        refused is recorded with the routing label as provider (the combo name, `auto` or
+        `combo`) and the model string the client sent. `costUsd` is the billed cost, where
+        flat-rate subscription providers count $0. `listPriceUsd` prices the same usage at list
+        price, subscriptions included. A request whose model has no price row counts its stored
+        cost (reported by the provider or calculated when recorded); only a request with neither
+        counts 0, with no marker, so a total can be partial. A built series is reused for 60
+        seconds per key and range; `generatedAt` gives its age. Every response
+        of this route carries `Cache-Control: no-store`; a refusal before the route runs, for
+        example by the client API policy or the IP filter, does not.
+      security:
+        - BearerAuth: []
+        - XApiKeyAuth: []
+      parameters:
+        - name: range
+          in: query
+          required: false
+          description: >-
+            Window ending when the series is built. The set stops at `90d` to bound the cost of
+            a call. The view reads raw usage history only, never the daily summaries. Any other
+            value, an empty value or a repeated parameter is a 400.
+          schema:
+            type: string
+            enum: [1d, 7d, 30d, 90d]
+            default: 30d
+      responses:
+        "200":
+          description: Usage series of the calling key
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SelfUsageSeries"
+        "400":
+          description: Invalid range
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid API key, or the server's environment key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: The key lacks the self:usage scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: The QUOTA_SELF_PANEL feature flag is off
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: The usage series could not be built (fixed message, no detail)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/me/sessions/{id}/messages:
+    get:
+      tags:
+        - V1 Me
+      summary: "GET me › sessions › <id> › messages"
+      description: >-
+        Simplified conversation turns (user prompt, assistant reply, tool names) of a session
+        owned by the calling API key (also served at /v1/me/sessions/{id}/messages). Turns are
+        stored only while the AGENT_SESSION_MESSAGES_ENABLED feature flag is on, and never for
+        `noLog` keys. Authenticate with `Authorization: Bearer <key>`; requires scope
+        `self:usage`.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          description: Message id to continue after, taken from `nextCursor`.
+          schema:
+            type: integer
+            minimum: 1
+        - name: order
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessionId: { type: string }
+                  capturing:
+                    type: boolean
+                    description: Whether turn capture is currently enabled.
+                  messages:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        timestamp: { type: string, format: date-time }
+                        provider: { type: [string, "null"] }
+                        model: { type: [string, "null"] }
+                        success: { type: boolean }
+                        user: { type: [string, "null"] }
+                        assistant: { type: [string, "null"] }
+                        tools: { type: array, items: { type: string } }
+                        truncated:
+                          type: boolean
+                          description: The prompt or reply was cut to the stored length.
+                  nextCursor: { type: [integer, "null"] }
+        "400":
+          description: Invalid query parameters or missing session id
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: The key lacks the self:usage scope
+        "404":
+          description: Session not found
+        "500":
+          description: Session messages could not be read
   /api/v1/models/{model}:
+    parameters:
+      - name: model
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - V1 Models
@@ -16138,6 +17267,12 @@ paths:
         "200":
           description: OK
   /api/v1/providers/{provider}/limits:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - V1 Providers
@@ -16265,6 +17400,8 @@ paths:
         "403":
           $ref: "#/components/responses/ManagementInvalidToken"
   /api/v1/registered-keys/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - V1 Registered-keys
@@ -16300,6 +17437,8 @@ paths:
         "403":
           $ref: "#/components/responses/ManagementInvalidToken"
   /api/v1/registered-keys/{id}/revoke:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - V1 Registered-keys
@@ -16334,6 +17473,12 @@ paths:
         "200":
           description: OK
   /api/v1/responses/{path}:
+    parameters:
+      - name: path
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - V1 Responses
@@ -16349,6 +17494,23 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [freeTier]
+                properties:
+                  freeTier:
+                    type: object
+                    required: [list, total]
+                    properties:
+                      list:
+                        type: string
+                        description: Formatted provider names and their recurring monthly search quotas.
+                      total:
+                        type: integer
+                        minimum: 0
+                        description: Combined recurring monthly search quota, excluding unmetered providers.
   /api/v1/segment:
     post:
       tags:
@@ -16365,8 +17527,12 @@ paths:
         One `state` plus typed `questions` (`noul` / `choice` / `score`); the
         backend is selected by the model id — `typesafe/jev-*` or a bare
         `jev-*` alias routes natively to api.typesafe.ai, `openrouter/<vendor>/
-        <model>` routes to OpenRouter's alpha decisions endpoint. Answers,
-        probabilities and usage (tokens, cost) pass through untouched.
+        <model>` routes to OpenRouter's alpha decisions endpoint, and
+        `cloudflare-ai/<jev|clef|clef-flash>` (alias `cf/`) runs on Cloudflare
+        Workers AI through the existing `cloudflare-ai` connection (Jev draws AI
+        Gateway credits, Clef draws Workers AI neurons; opt-in through the
+        `SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED` feature flag, default off).
+        Answers, probabilities and usage (tokens, cost) pass through untouched.
       security:
         - BearerAuth: []
       requestBody:
@@ -16401,6 +17567,35 @@ paths:
       responses:
         "200":
           description: Model list (same shape as GET /api/v1/models).
+  /api/v1/systemone/models:
+    get:
+      tags: [Decisions]
+      summary: Decision-model catalog (System One and native Decisions)
+      description: >-
+        The decision models of the caller's authorized model catalog, one list for
+        both wire formats. Each row carries `api_format`: `systemone` rows are
+        served by POST /api/v1/systemone, `decisions` rows (`openai/gpt-6-luna`)
+        by POST /api/v1/decisions. `limit` and `after` page the final list
+        (`has_more`, `last_id`). Reads no credential and calls no upstream. The
+        `X-OmniRoute-Catalog-Status` header is `complete`, `partial` (stale or
+        degraded catalog) or `unavailable` (HTTP 503, nothing survived).
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: after
+          schema: { type: string }
+          description: Id of the last row of the previous page.
+      responses:
+        "200":
+          description: Model list with `api_format` per row.
+        "403":
+          description: The API key's endpoint allowlist does not include `decisions`.
+        "503":
+          description: Decision model catalog unavailable.
   /api/v1/video-bridge/drilldown:
     get:
       tags: [System]
@@ -16514,6 +17709,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - V1 Vscode
@@ -16522,6 +17723,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/{token}/api/chat:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - V1 Vscode
@@ -16530,6 +17737,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/{token}/api/show:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - V1 Vscode
@@ -16538,6 +17751,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/{token}/api/tags:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - V1 Vscode
@@ -16546,6 +17765,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/{token}/api/version:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - V1 Vscode
@@ -16554,6 +17779,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/{token}/chat/completions:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - V1 Vscode
@@ -16562,6 +17793,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/{token}/combos:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - V1 Vscode
@@ -16570,6 +17807,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/{token}/models:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - V1 Vscode
@@ -16578,6 +17821,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/{token}/responses:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - V1 Vscode
@@ -16586,6 +17835,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/{token}/v1/chat/completions:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - V1 Vscode
@@ -16594,6 +17849,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/{token}/v1/models:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - V1 Vscode
@@ -16601,22 +17862,94 @@ paths:
       responses:
         "200":
           description: OK
-  /api/v1/vscode/combos/{token}/{{slug}}:
+  /api/v1/vscode/combos/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - V1 Vscode
-      summary: "GET vscode › combos › <token> › <{slug>}"
+      summary: List the VS Code combo catalog
       responses:
         "200":
-          description: OK
+          description: Combo metadata for the authenticated request
+  /api/v1/vscode/combos/{token}/api/version:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags:
+        - V1 Vscode
+      summary: Read the Ollama compatibility version for the combo endpoint
+      responses:
+        "200":
+          description: Compatibility version
+  /api/v1/vscode/combos/{token}/api/tags:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags:
+        - V1 Vscode
+      summary: List the combo catalog in Ollama format
+      responses:
+        "200":
+          description: Combo models in Ollama format
+  /api/v1/vscode/combos/{token}/api/show:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - V1 Vscode
-      summary: "POST vscode › combos › <token> › <{slug>}"
+      summary: Describe one combo in Ollama format
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              oneOf:
+                - required: [name]
+                  properties:
+                    name:
+                      type: string
+                      minLength: 1
+                      pattern: '\S'
+                - required: [model]
+                  properties:
+                    name:
+                      type: "null"
+                    model:
+                      type: string
+                      minLength: 1
+                      pattern: '\S'
       responses:
         "200":
-          description: OK
+          description: Combo model details
+        "400":
+          description: A nonempty model name is required
+        "404":
+          description: Model not found in the combo catalog
   /api/v1/vscode/raw/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - V1 Vscode
@@ -16625,6 +17958,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/raw/{token}/api/chat:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - V1 Vscode
@@ -16633,6 +17972,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/raw/{token}/api/show:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - V1 Vscode
@@ -16641,6 +17986,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/raw/{token}/api/tags:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - V1 Vscode
@@ -16649,6 +18000,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/raw/{token}/api/version:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - V1 Vscode
@@ -16657,6 +18014,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/raw/{token}/chat/completions:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - V1 Vscode
@@ -16665,6 +18028,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/raw/{token}/combos:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - V1 Vscode
@@ -16673,6 +18042,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/raw/{token}/models:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - V1 Vscode
@@ -16681,6 +18056,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/raw/{token}/responses:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - V1 Vscode
@@ -16689,6 +18070,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/raw/{token}/v1/chat/completions:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     post:
       tags:
         - V1 Vscode
@@ -16697,6 +18084,12 @@ paths:
         "200":
           description: OK
   /api/v1/vscode/raw/{token}/v1/models:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       tags:
         - V1 Vscode
@@ -16709,6 +18102,56 @@ paths:
       tags:
         - V1 Web
       summary: "POST web › fetch"
+      description: >-
+        Fetch a URL with an explicit provider, native automatic selection, or a saved
+        priority/fill-first combo in `model`. Mixed combos skip targets without a
+        fetch executor. `model` and `provider` are mutually exclusive.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url:
+                  type: string
+                  format: uri
+                model:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+                  description: Saved priority/fill-first combo name; mutually exclusive with provider.
+                  examples: [shared-free]
+                provider:
+                  type: string
+                  enum:
+                    [
+                      firecrawl,
+                      jina-reader,
+                      tavily-search,
+                      tinyfish,
+                      context7,
+                      nimble-search,
+                      anysearch-search,
+                      parallel-search,
+                    ]
+                format:
+                  type: string
+                  enum: [markdown, html, links, screenshot]
+                  default: markdown
+                depth:
+                  type: integer
+                  enum: [0, 1, 2]
+                  default: 0
+                wait_for_selector:
+                  type: string
+                  maxLength: 256
+                include_metadata:
+                  type: boolean
+                  default: false
       responses:
         "200":
           description: OK
@@ -16774,6 +18217,12 @@ paths:
         "200":
           description: OK
   /api/vnc-session/{params}:
+    parameters:
+      - name: params
+        in: path
+        required: true
+        schema:
+          type: string
     delete:
       tags:
         - Vnc session
@@ -16814,6 +18263,8 @@ paths:
         "200":
           description: OK
   /api/webhooks/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     delete:
       tags:
         - Webhooks
@@ -16836,6 +18287,8 @@ paths:
         "200":
           description: OK
   /api/webhooks/{id}/deliveries:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     get:
       tags:
         - Webhooks
@@ -16844,6 +18297,8 @@ paths:
         "200":
           description: OK
   /api/webhooks/{id}/test:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
     post:
       tags:
         - Webhooks
@@ -17221,7 +18676,7 @@ components:
       type: apiKey
       in: header
       name: x-api-key
-      description: Inference API key sent in the x-api-key header (accepted by /v1/me/status).
+      description: Inference API key sent in the x-api-key header (accepted by /v1/me/status, /v1/me/quota/{provider} and /v1/me/usage).
     ManagementSessionAuth:
       type: apiKey
       in: cookie
@@ -17338,6 +18793,38 @@ components:
             requestId: 0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d
 
   schemas:
+    RadarStarCheck:
+      type: object
+      required: [state]
+      properties:
+        state:
+          enum:
+            [
+              pending,
+              slow_down,
+              expired,
+              denied,
+              not_starred,
+              unlocked,
+              token_invalid,
+              rate_limited,
+              unavailable,
+            ]
+        login:
+          type: string
+          description: GitHub login when unlocked.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Expiration of access when unlocked.
+        retryAfterSeconds:
+          type: integer
+          minimum: 0
+          description: Delay before trying the rate-limited star check again.
+        intervalSeconds:
+          type: integer
+          minimum: 1
+          description: Updated polling interval when the state is slow_down.
     AgentSessionTokens:
       type: object
       description: >-
@@ -17491,12 +18978,30 @@ components:
         windowStartIso: { type: string, format: date-time }
         resetAtIso: { type: string, format: date-time }
         estimatedListCostUsd: { type: number }
+        accountedCostUsd:
+          type: number
+          description: Known successful-use amount used for enforcement. Each request uses its recorded provider USD cost, otherwise its stored calculated USD cost, otherwise a catalog estimate; never their sum.
         hasUnpricedUsage: { type: boolean }
+        hasUnpricedListUsage: { type: boolean }
+        hasPricingFailure: { type: boolean }
+        unpricedModels:
+          type: array
+          items: { type: string }
+        unpricedUsagePolicy:
+          type: string
+          enum: [fail_closed, count_as_zero]
+        blockReason:
+          type: string
+          nullable: true
+          enum: [cap_exceeded, unpriced_usage, pricing_unavailable, null]
         hasPartialRetainedUsage:
           type: boolean
           description: Retained daily buckets overlap a rolling-window boundary. Displayed spend is incomplete; the existing soft-budget enforcement policy is unchanged.
         exceeded: { type: boolean }
-        actualProviderCostUsd: { nullable: true }
+        actualProviderCostUsd:
+          type: number
+          nullable: true
+          description: Sum of recorded provider USD charges, including explicit zero; null if none were recorded. May cover only part of the usage and is not an invoice.
         subscriptionQuotaUsed: { nullable: true }
         compressionSavingsUsd: { nullable: true }
 
@@ -17922,12 +19427,12 @@ components:
           type: string
           format: uri
           description: GitHub raw URL of the SKILL.md file
-          example: "https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/omni-providers/SKILL.md"
+          example: "https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/omni-providers/SKILL.md"
         githubUrl:
           type: string
           format: uri
           description: GitHub blob URL for viewing the SKILL.md in the browser
-          example: "https://github.com/diegosouzapw/OmniRoute/blob/main/skills/omni-providers/SKILL.md"
+          example: "https://github.com/cheaper-inference/OmniRoute/blob/main/skills/omni-providers/SKILL.md"
 
     SkillCoverage:
       type: object
@@ -18387,9 +19892,20 @@ components:
           type: string
         name:
           type: string
+        memberBreakdown:
+          type: boolean
+          description: >-
+            Whether key holders see member usage bars on the self-service page. Off by default.
+            Reported by the list, read and update routes.
         createdAt:
           type: string
           format: date-time
+        borrowMode:
+          type: string
+          enum: [saturation, consent]
+          description: >-
+            How a key may pass its share: on account headroom (saturation, the default) or only
+            within capacity other keys agreed to lend (consent).
         allocations:
           type: array
           items:
@@ -18417,6 +19933,20 @@ components:
         policy:
           type: string
           enum: [hard, soft, burst]
+        lendingPercent:
+          type: integer
+          minimum: 1
+          maximum: 100
+          readOnly: true
+          description: >-
+            Present only when the key holder lends. Set by the key holder through
+            PATCH /api/v1/me/quota/{provider}. Admin writes ignore it.
+        lendingUntil:
+          type: integer
+          readOnly: true
+          description: >-
+            Present only when a lending deadline is stored (epoch milliseconds). Admin writes
+            ignore it.
 
     PoolCreate:
       type: object
@@ -18427,6 +19957,10 @@ components:
         name:
           type: string
           maxLength: 120
+        borrowMode:
+          type: string
+          enum: [saturation, consent]
+          default: saturation
         allocations:
           type: array
           items:
@@ -18439,10 +19973,19 @@ components:
         name:
           type: string
           maxLength: 120
+        borrowMode:
+          type: string
+          enum: [saturation, consent]
+          description: Changes the pool's borrow mode. Stored lending consents are kept.
         allocations:
           type: array
           items:
             $ref: "#/components/schemas/PoolAllocation"
+        memberBreakdown:
+          type: boolean
+          description: >-
+            Turns the member usage bars of the self-service page on or off for this pool. Left
+            unchanged when omitted.
 
     PoolUsageSnapshot:
       type: object
@@ -18484,6 +20027,43 @@ components:
                       description: "Negative = surplus; positive = over-allocation"
                     borrowing:
                       type: boolean
+              accounts:
+                type: array
+                description: "Present for percent dimensions: one entry per pool connection, from that account's attribution book. globalUsedPercent is 0..1. The other amounts are in the dimension's units. internal + external can differ from consumedTotal when there is no usable plan-window reading or a lower figure is not applied."
+                items:
+                  type: object
+                  properties:
+                    connectionId:
+                      type: string
+                    globalUsedPercent:
+                      type: number
+                    consumedTotal:
+                      type: number
+                    internal:
+                      type: number
+                      description: "Sum of the parts attributed to keys. They split the growth of the account figure since the book's baseline, as far as the keys' tokens since then explain it."
+                    external:
+                      type: number
+                      description: "Part of the account figure not attributed to any key. It is the baseline (the figure when the book opened or the window last turned), plus the growth the keys' tokens do not explain."
+                    externalCharged:
+                      type: number
+                      description: "External part charged to the keys by weight, after the capacity no allocation claims."
+                    perKey:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          apiKeyId:
+                            type: string
+                          consumed:
+                            type: number
+                          fairShare:
+                            type: number
+                          deficit:
+                            type: number
+                            description: "Negative = surplus; positive = over-allocation"
+                          borrowing:
+                            type: boolean
         burnRate:
           type: object
           nullable: true
@@ -18636,6 +20216,23 @@ components:
           type: string
           minLength: 1
 
+    PayloadRuleCondition:
+      type: object
+      additionalProperties: false
+      required: [path, op]
+      description: |
+        One guard on a payload rule, read from the request body at the point the rule is reached.
+        `eq`, `neq` and `in` need `value` (`in` needs a list); `exists` and `missing` take none.
+        A missing path never equals anything, and always satisfies `neq` and `missing`.
+      properties:
+        path:
+          type: string
+          minLength: 1
+        op:
+          type: string
+          enum: [eq, neq, in, exists, missing]
+        value: {}
+
     PayloadMutationRule:
       type: object
       additionalProperties: false
@@ -18650,6 +20247,12 @@ components:
           type: object
           minProperties: 1
           additionalProperties: true
+        when:
+          type: array
+          minItems: 1
+          description: Optional. The rule applies only when every condition holds.
+          items:
+            $ref: "#/components/schemas/PayloadRuleCondition"
 
     PayloadFilterRule:
       type: object
@@ -18667,6 +20270,12 @@ components:
           items:
             type: string
             minLength: 1
+        when:
+          type: array
+          minItems: 1
+          description: Optional. The rule applies only when every condition holds.
+          items:
+            $ref: "#/components/schemas/PayloadRuleCondition"
 
     PayloadRulesConfig:
       type: object
@@ -19371,6 +20980,548 @@ components:
             $ref: "#/components/schemas/ApiKeySelfServiceAccountQuota"
         accountQuota:
           $ref: "#/components/schemas/ApiKeySelfServiceAccountQuota"
+    SelfQuotaStatus:
+      type: string
+      enum: [ok, stale, unavailable]
+    SelfQuotaWindow:
+      type: string
+      enum: ["5h", hourly, daily, weekly, monthly]
+    SelfQuotaBar:
+      type: object
+      additionalProperties: false
+      required: [used, status]
+      properties:
+        used:
+          type: [number, "null"]
+        status:
+          $ref: "#/components/schemas/SelfQuotaStatus"
+        reason:
+          type: string
+        resetAt:
+          type: [string, "null"]
+    SelfQuotaShare:
+      type: object
+      additionalProperties: false
+      required: [fairShare, consumed, remaining, status]
+      properties:
+        fairShare:
+          type: number
+        consumed:
+          type: [number, "null"]
+        remaining:
+          type: [number, "null"]
+          description: >-
+            The part of `fairShare` the key has not used, floored at 0. Not a guarantee: the
+            pool can be exhausted first, and the allocation's `cap` is not taken into account.
+        status:
+          $ref: "#/components/schemas/SelfQuotaStatus"
+        reason:
+          type: string
+          description: >-
+            Set when `status` is `unavailable`. On a `percent` window it is one of
+            `percent_attribution_unavailable`, `percent_window_ended`, `account_not_used_by_key`
+            or `store_unavailable`.
+        attributed:
+          type: number
+          description: >-
+            `percent` windows with status `ok` or `stale` only, sent only with the account scope
+            (`self:account-quota`, the pool's `accountVisible`). The part of the attribution book
+            given to the key for the tokens it routed. `attributed + external` equals `consumed`.
+        external:
+          type: number
+          description: >-
+            `percent` windows with status `ok` or `stale` only, sent only with the account scope
+            (`self:account-quota`, the pool's `accountVisible`). The key's part of the account's use
+            that the pool's keys do not account for.
+        borrowAvailable:
+          type: [number, "null"]
+          description: >-
+            Countable dimensions of a pool in consent mode only: what the key may use above its
+            share now, lent by the other keys, as one figure for all of them. In a pool of two
+            keys it is the other key's own figure. Null for a soft or burst key, and null when a
+            read fails. Not reported for percent windows or in accounts[].
+    SelfQuotaMemberSlice:
+      type: object
+      description: >-
+        One member's use of a window, with no name, id or weight. Slot 1 is the asking key. The
+        other slots are ranks of a keyed hash per asking key, so they do not line up between
+        holders.
+      additionalProperties: false
+      required: [slot, consumed, isYou]
+      properties:
+        slot:
+          type: integer
+          minimum: 1
+        consumed:
+          type: number
+          minimum: 0
+          description: >-
+            The member's counter in a countable window, or its attributed part in a `percent`
+            window.
+        isYou:
+          type: boolean
+    SelfQuotaSharedDimension:
+      type: object
+      description: Pool bucket of a countable unit; `limit` is the plan limit times the pool's accounts.
+      additionalProperties: false
+      required: [unit, window, limit, yourShare]
+      properties:
+        unit:
+          type: string
+          enum: [requests, tokens, usd]
+        window:
+          $ref: "#/components/schemas/SelfQuotaWindow"
+        limit:
+          type: number
+        total:
+          $ref: "#/components/schemas/SelfQuotaBar"
+        yourShare:
+          $ref: "#/components/schemas/SelfQuotaShare"
+        members:
+          type: array
+          minItems: 3
+          maxItems: 20
+          description: >-
+            Present only when the pool's `memberBreakdown` option is on, the pool has from 3 to 20
+            allocated keys with at least 3 that can make requests, `accountVisible` is true and the
+            key's own share was read. Never an empty list.
+          items:
+            $ref: "#/components/schemas/SelfQuotaMemberSlice"
+    SelfQuotaAccountDimension:
+      type: object
+      description: A `percent` window of one account; `limit` is the plan limit.
+      additionalProperties: false
+      required: [unit, window, limit, yourShare]
+      properties:
+        unit:
+          type: string
+          enum: [percent]
+        window:
+          $ref: "#/components/schemas/SelfQuotaWindow"
+        limit:
+          type: number
+        account:
+          $ref: "#/components/schemas/SelfQuotaBar"
+        yourShare:
+          $ref: "#/components/schemas/SelfQuotaShare"
+        members:
+          type: array
+          minItems: 3
+          maxItems: 20
+          description: >-
+            Present only when the pool's `memberBreakdown` option is on, the pool has from 3 to 20
+            allocated keys with at least 3 that can make requests, `accountVisible` is true, the
+            account's connection is one the key may use and the key's own share was read. Never an
+            empty list.
+          items:
+            $ref: "#/components/schemas/SelfQuotaMemberSlice"
+    SelfQuotaAccount:
+      type: object
+      additionalProperties: false
+      required: [slot, label, dimensions]
+      properties:
+        slot:
+          type: integer
+          minimum: 1
+        label:
+          type: string
+          description: Neutral label by pool order ("Account 1", ...).
+        dimensions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SelfQuotaAccountDimension"
+        modelWindows:
+          type: object
+          additionalProperties: false
+          required: [status, windows]
+          properties:
+            status:
+              $ref: "#/components/schemas/SelfQuotaStatus"
+            reason:
+              type: string
+            windows:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [label, usedPercent, resetAt]
+                properties:
+                  label:
+                    type: string
+                  usedPercent:
+                    type: number
+                  resetAt:
+                    type: [string, "null"]
+    SelfQuotaPool:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          ref,
+          name,
+          provider,
+          borrowMode,
+          lendingPercent,
+          lendingUntil,
+          lendingActive,
+          policy,
+          weight,
+          cap,
+          accountVisible,
+          dimensions,
+          accounts,
+        ]
+      properties:
+        ref:
+          type: string
+          description: >-
+            Opaque reference to the pool, bound to the calling key and derived with the server's
+            API-key secret. Do not persist it: it changes if that secret is rotated.
+        name:
+          type: string
+          description: The pool's display name, as the administrator wrote it.
+        provider:
+          type: string
+        borrowMode:
+          type: string
+          enum: [saturation, consent]
+        lendingPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          default: 0
+          description: The key's own stored lending percentage.
+        lendingUntil:
+          type: [integer, "null"]
+          default: null
+          description: The key's own lending deadline in epoch milliseconds, or null for none.
+        lendingActive:
+          type: boolean
+          default: false
+          description: >-
+            True only in a consent pool, with a percentage above 0 and the deadline not reached.
+        policy:
+          type: string
+          enum: [hard, soft, burst]
+        weight:
+          type: number
+          description: The weight the quota gate applies (equal split when every weight is 0).
+        cap:
+          type: [object, "null"]
+          additionalProperties: false
+          required: [unit, value]
+          properties:
+            unit:
+              type: string
+              enum: [percent, requests, tokens, usd]
+            value:
+              type: number
+        accountVisible:
+          type: boolean
+        dimensions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SelfQuotaSharedDimension"
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/SelfQuotaAccount"
+    SelfLendingPatch:
+      type: object
+      additionalProperties: false
+      required: [pool, lendingPercent]
+      properties:
+        pool:
+          type: string
+          pattern: "^qpr_[0-9a-f]{32}$"
+          description: The pool's `ref`, as the GET returns it.
+        lendingPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Share of the key's idle capacity it lends. 0 clears the consent and its deadline.
+        lendingUntil:
+          type: [integer, "null"]
+          maximum: 8640000000000000
+          description: >-
+            Epoch milliseconds, in the future, or null (or absent) for no deadline. A value below
+            100000000000 reads as seconds and is refused. Not checked when lendingPercent is 0.
+    SelfQuotaBlocks:
+      type: object
+      additionalProperties: false
+      required: [schedules, modelCaps]
+      properties:
+        schedules:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [pool, state, reason, label, retryAfterSeconds, reserves, budget]
+            properties:
+              pool:
+                type: string
+                description: The pool's `ref`.
+              state:
+                type: string
+                enum: [open, closed]
+              reason:
+                type: [string, "null"]
+                enum: [blackout, outside-window, null]
+              label:
+                type: [string, "null"]
+                description: The schedule's label, as the administrator wrote it.
+              retryAfterSeconds:
+                type: [number, "null"]
+              reserves:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [window, percent]
+                  properties:
+                    window:
+                      type: string
+                      enum: ["5h", hourly, daily, weekly, monthly, any]
+                    percent:
+                      type: number
+              budget:
+                type: [object, "null"]
+                additionalProperties: false
+                required: [unit, window, exhausted]
+                properties:
+                  unit:
+                    type: string
+                    enum: [requests, tokens, usd]
+                  window:
+                    $ref: "#/components/schemas/SelfQuotaWindow"
+                  exhausted:
+                    type: [boolean, "null"]
+        modelCaps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [pool, model, unit, window, cap, consumed, reached]
+            properties:
+              pool:
+                type: string
+                description: The pool's `ref`.
+              model:
+                type: string
+              unit:
+                type: string
+                enum: [percent, requests, tokens, usd]
+              window:
+                type: string
+                enum: [hourly]
+              cap:
+                type: number
+              consumed:
+                type: [number, "null"]
+              reached:
+                type: [boolean, "null"]
+    SelfQuotaView:
+      type: object
+      description: >-
+        Self-service quota view of one API key for one provider. Optional fields are omitted
+        when absent, never sent as null unless the field is nullable.
+      additionalProperties: false
+      required: [provider, generatedAt, pools, availableModels, expiresAt, apiBaseUrl, blocks]
+      properties:
+        provider:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+        pools:
+          type: array
+          items:
+            $ref: "#/components/schemas/SelfQuotaPool"
+        availableModels:
+          type: array
+          description: The `qtSd/` model ids the key sees in /v1/models.
+          items:
+            type: string
+        expiresAt:
+          type: [string, "null"]
+        apiBaseUrl:
+          type: [string, "null"]
+          description: Configured public API origin, never the request's origin.
+        blocks:
+          $ref: "#/components/schemas/SelfQuotaBlocks"
+    SelfUsageSeries:
+      type: object
+      description: >-
+        Usage and cost series of one API key. Days are UTC days. Every cost is summed row by row
+        and rounded to 6 decimals. `costUsd` is the billed cost, where flat-rate subscription
+        providers count $0. `listPriceUsd` is the same usage priced at list price,
+        subscriptions included. A request whose model has no price row counts its stored cost,
+        and only a request with neither counts 0, with no marker.
+      additionalProperties: false
+      required:
+        [
+          range,
+          generatedAt,
+          coverage,
+          summary,
+          daily,
+          dailyByModel,
+          byModel,
+          byModelTruncated,
+          byProvider,
+        ]
+      properties:
+        range:
+          type: string
+          enum: [1d, 7d, 30d, 90d]
+        generatedAt:
+          type: string
+          format: date-time
+        coverage:
+          type: object
+          additionalProperties: false
+          required: [from, to, retentionDays, truncatedByRetention]
+          properties:
+            from:
+              type: string
+              format: date-time
+            to:
+              type: string
+              format: date-time
+            retentionDays:
+              type: number
+              description: The operator's raw usage-history retention setting, in days.
+            truncatedByRetention:
+              type: boolean
+              description: >-
+                True when the requested range is longer than the retention setting. It compares
+                the two numbers and does not check whether rows are actually missing.
+        summary:
+          type: object
+          additionalProperties: false
+          required:
+            [
+              requests,
+              promptTokens,
+              completionTokens,
+              totalTokens,
+              costUsd,
+              listPriceUsd,
+              successfulRequests,
+              successRatePct,
+              uniqueModels,
+              avgLatencyMs,
+              firstRequest,
+              lastRequest,
+            ]
+          properties:
+            requests: { type: number }
+            promptTokens: { type: number }
+            completionTokens: { type: number }
+            totalTokens: { type: number }
+            costUsd: { type: number }
+            listPriceUsd: { type: number }
+            successfulRequests: { type: number }
+            successRatePct: { type: number }
+            uniqueModels:
+              type: number
+              description: Distinct model names as recorded, every spelling counted.
+            avgLatencyMs: { type: number }
+            firstRequest: { type: [string, "null"], format: date-time }
+            lastRequest: { type: [string, "null"], format: date-time }
+        daily:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [date, requests, promptTokens, completionTokens, totalTokens, costUsd, listPriceUsd]
+            properties:
+              date: { type: string, format: date }
+              requests: { type: number }
+              promptTokens: { type: number }
+              completionTokens: { type: number }
+              totalTokens: { type: number }
+              costUsd: { type: number }
+              listPriceUsd: { type: number }
+        dailyByModel:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [date, model, totalTokens, costUsd, listPriceUsd]
+            properties:
+              date: { type: string, format: date }
+              model: { type: string }
+              totalTokens: { type: number }
+              costUsd: { type: number }
+              listPriceUsd: { type: number }
+        byModel:
+          type: array
+          description: >-
+            The 50 provider-and-model pairs with the most requests. With more pairs the entries
+            do not add up to `summary`.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [
+                model,
+                provider,
+                requests,
+                promptTokens,
+                completionTokens,
+                totalTokens,
+                costUsd,
+                listPriceUsd,
+                avgLatencyMs,
+                successRatePct,
+                lastUsed,
+              ]
+            properties:
+              model: { type: string }
+              provider: { type: string }
+              requests: { type: number }
+              promptTokens: { type: number }
+              completionTokens: { type: number }
+              totalTokens: { type: number }
+              costUsd: { type: number }
+              listPriceUsd: { type: number }
+              avgLatencyMs: { type: number }
+              successRatePct: { type: number }
+              lastUsed: { type: [string, "null"], format: date-time }
+        byModelTruncated:
+          type: boolean
+          description: >-
+            True when more provider-and-model pairs existed than `byModel` keeps, so a model's
+            totals there may be partial.
+        byProvider:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [
+                provider,
+                requests,
+                promptTokens,
+                completionTokens,
+                totalTokens,
+                costUsd,
+                listPriceUsd,
+                avgLatencyMs,
+                successRatePct,
+              ]
+            properties:
+              provider: { type: string }
+              requests: { type: number }
+              promptTokens: { type: number }
+              completionTokens: { type: number }
+              totalTokens: { type: number }
+              costUsd: { type: number }
+              listPriceUsd: { type: number }
+              avgLatencyMs: { type: number }
+              successRatePct: { type: number }
     ApiKey:
       type: object
       properties:
@@ -19425,6 +21576,27 @@ components:
             - context-optimized
             - fusion
           default: priority
+        routes:
+          type: object
+          description: >-
+            Optional endpoint-specific routing plans. The legacy top-level models, strategy and
+            config remain the Chat plan. A named route overrides them only for its capability.
+          additionalProperties: false
+          properties:
+            chat: { $ref: "#/components/schemas/ComboCapabilityRoute" }
+            search: { $ref: "#/components/schemas/ComboCapabilityRoute" }
+            web-fetch: { $ref: "#/components/schemas/ComboCapabilityRoute" }
+            embeddings: { $ref: "#/components/schemas/ComboCapabilityRoute" }
+            rerank: { $ref: "#/components/schemas/ComboCapabilityRoute" }
+            images: { $ref: "#/components/schemas/ComboCapabilityRoute" }
+            image-edits: { $ref: "#/components/schemas/ComboCapabilityRoute" }
+            videos: { $ref: "#/components/schemas/ComboCapabilityRoute" }
+            music: { $ref: "#/components/schemas/ComboCapabilityRoute" }
+            ocr: { $ref: "#/components/schemas/ComboCapabilityRoute" }
+            audio-speech: { $ref: "#/components/schemas/ComboCapabilityRoute" }
+            audio-transcriptions: { $ref: "#/components/schemas/ComboCapabilityRoute" }
+            audio-translations: { $ref: "#/components/schemas/ComboCapabilityRoute" }
+            audio-generation: { $ref: "#/components/schemas/ComboCapabilityRoute" }
         universal_handoff:
           type: object
           nullable: true
@@ -19442,3 +21614,26 @@ components:
             ttlMinutes: { type: integer, minimum: 1, maximum: 10080 }
             preserveSystemPrompt: { type: boolean }
             relayMode: { type: string, enum: [schema-locked, standard] }
+
+    ComboCapabilityRoute:
+      type: object
+      required: [models]
+      additionalProperties: false
+      properties:
+        models:
+          type: array
+          minItems: 1
+          items:
+            oneOf:
+              - type: string
+                description: "provider/model reference"
+              - type: object
+                additionalProperties: true
+        strategy:
+          type: string
+          enum:
+            [priority, fill-first, round-robin, weighted, random, strict-random, least-used, p2c]
+          default: priority
+        config:
+          type: object
+          additionalProperties: true

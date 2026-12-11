@@ -7,15 +7,23 @@ import {
   handleSystemOneProxy,
   type SystemOneCredentials,
 } from "@omniroute/open-sse/handlers/systemOne.ts";
-import { resolveSystemOneTarget } from "@omniroute/open-sse/config/systemOneRegistry.ts";
+import {
+  resolveSystemOneTarget,
+  type SystemOneTarget,
+} from "@omniroute/open-sse/config/systemOneRegistry.ts";
 import {
   getProviderCredentialsWithQuotaPreflight,
   clearRecoveredProviderState,
 } from "@/sse/services/auth";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
-import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
+import { errorResponse, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import {
+  runWithCallLogApiKeyContext,
+  toCallLogApiKeyContext,
+} from "@/lib/usage/callLogApiKeyContext";
+import { recordSpecialtyRequestUsage } from "@/lib/usage/specialtyRequestAccounting";
 import {
   isKeyScopeBlockedCredentials,
   keyScopeBlockedResponse,
@@ -28,6 +36,17 @@ import {
   rateLimitedProviderResponse,
 } from "@/app/api/v1/_shared/rateLimit";
 import { getSpecialtyModelsResponse } from "@/app/api/v1/_shared/specialtyCatalog";
+import { buildOllamaSystemOneUrl } from "@/app/api/v1/_shared/systemOneOllamaUrl";
+import {
+  isSystemOneCloudflareBackendEnabled,
+  isSystemOneOllamaLocalBackendEnabled,
+} from "@/shared/utils/featureFlags";
+import { getCachedProviderNodes } from "@/lib/db/readCache";
+import {
+  SYSTEM_ONE_NODE_ID_PREFIX,
+  SYSTEM_ONE_NODE_TYPE,
+} from "@/shared/constants/systemOneProvider";
+import { systemOneNodePrefixSchema } from "@/shared/validation/schemas/provider";
 
 function optionsResponse() {
   return new Response(null, {
@@ -38,14 +57,126 @@ function optionsResponse() {
   });
 }
 
+/** A unified-catalog row served by /v1/systemone (type "decisions"). */
+export function isSystemOneCatalogModel(model: Record<string, unknown>): boolean {
+  if (model.type === "decisions") return true;
+  const endpoints = model.supported_endpoints;
+  return Array.isArray(endpoints) && endpoints.includes("decisions");
+}
+
 /** Decisions models advertised by the unified catalog (type "decisions"). */
 export function systemOneModelsGet(pathname: string) {
   return (request?: Request) =>
-    getSpecialtyModelsResponse(request, pathname, (model) => {
-      if (model.type === "decisions") return true;
-      const endpoints = model.supported_endpoints;
-      return Array.isArray(endpoints) && endpoints.includes("decisions");
-    });
+    getSpecialtyModelsResponse(request, pathname, isSystemOneCatalogModel);
+}
+
+/** Model id travels only in the JSON body. Reject path-like or oversized ids anyway. */
+const CUSTOM_SYSTEM_ONE_MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/;
+
+function readCustomUpstreamModel(model: string): { prefix: string; upstreamModel: string } | null {
+  const separator = model.indexOf("/");
+  if (separator < 0) return null;
+  const prefix = model.slice(0, separator);
+  const upstreamModel = model.slice(separator + 1).trim();
+  if (
+    !upstreamModel ||
+    upstreamModel.includes("..") ||
+    !CUSTOM_SYSTEM_ONE_MODEL.test(upstreamModel) ||
+    !systemOneNodePrefixSchema.safeParse(prefix).success
+  ) {
+    return null;
+  }
+  return { prefix, upstreamModel };
+}
+
+async function resolveCustomTarget(model: string): Promise<SystemOneTarget | null> {
+  const parsed = readCustomUpstreamModel(model);
+  if (!parsed) return null;
+
+  const nodes = await getCachedProviderNodes();
+  const normalizedPrefix = parsed.prefix.toLowerCase();
+  const matches = nodes.filter(
+    (node) => String(node?.prefix ?? "").toLowerCase() === normalizedPrefix
+  );
+  if (matches.length !== 1) return null;
+  const node = matches[0];
+  if (node?.type !== SYSTEM_ONE_NODE_TYPE) return null;
+  if (typeof node.id !== "string" || !node.id.startsWith(SYSTEM_ONE_NODE_ID_PREFIX)) return null;
+  if (typeof node.baseUrl !== "string" || !node.baseUrl) return null;
+  return {
+    backend: "custom",
+    provider: node.id,
+    upstreamModel: parsed.upstreamModel,
+    upstreamUrl: node.baseUrl,
+  };
+}
+
+/**
+ * Decisions backend for the request model, or the 400 to return: unknown model,
+ * or a Cloudflare (#16676) / local Ollama (#14667) model while that backend's
+ * default-off flag is off.
+ */
+async function resolveEnabledTarget(
+  model: string | undefined
+): Promise<{ target: SystemOneTarget } | { rejection: Response }> {
+  const target = resolveSystemOneTarget(model) ?? (await resolveCustomTarget(model ?? ""));
+  if (!target) {
+    return {
+      rejection: errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `Unknown decisions model: ${model ?? "(missing)"}. Use "typesafe/<model>", ` +
+          `a bare jev-* alias, "openrouter/<vendor>/<model>" for OpenRouter-hosted decisions models, ` +
+          `"subq/subq-snap-preview" for SubQ Decisions, ` +
+          `"cloudflare-ai/<jev|clef|clef-flash>" for Cloudflare Workers AI ` +
+          `(needs the SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED feature flag), ` +
+          `or "ollama-local/<model>" for a local Ollama ` +
+          `(needs the SYSTEMONE_OLLAMA_LOCAL_BACKEND_ENABLED feature flag), ` +
+          `or "<prefix>/<model>" for a configured System One node.`
+      ),
+    };
+  }
+  if (target.backend === "cloudflare" && !isSystemOneCloudflareBackendEnabled()) {
+    return {
+      rejection: errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `Decisions model ${model} needs the Cloudflare Workers AI backend, which is off. ` +
+          `Enable the SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED feature flag to use it.`
+      ),
+    };
+  }
+  if (target.backend === "ollama-local" && !isSystemOneOllamaLocalBackendEnabled()) {
+    return {
+      rejection: errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `Decisions model ${model} needs the local Ollama backend, which is off. ` +
+          `Enable the SYSTEMONE_OLLAMA_LOCAL_BACKEND_ENABLED feature flag to use it.`
+      ),
+    };
+  }
+  return { target };
+}
+
+/**
+ * Backends whose URL depends on the selected connection: `ollama-local` (#14667) posts
+ * to that connection's base URL, never to a request field.
+ */
+function bindConnectionUrl(
+  target: SystemOneTarget,
+  credentials: SystemOneCredentials
+): { target: SystemOneTarget } | { rejection: Response } {
+  if (target.backend !== "ollama-local") return { target };
+  try {
+    const upstreamUrl = buildOllamaSystemOneUrl(credentials.providerSpecificData?.baseUrl);
+    return { target: { ...target, upstreamUrl } };
+  } catch (err) {
+    const raw = err instanceof Error ? err.message : String(err);
+    return {
+      rejection: errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `Invalid ollama-local base URL: ${sanitizeErrorMessage(raw)}`
+      ),
+    };
+  }
 }
 
 async function postHandler(request: Request): Promise<Response> {
@@ -63,14 +194,9 @@ async function postHandler(request: Request): Promise<Response> {
   const body = validation.data;
   const model = typeof body.model === "string" ? body.model.trim() : undefined;
 
-  const target = resolveSystemOneTarget(model);
-  if (!target) {
-    return errorResponse(
-      HTTP_STATUS.BAD_REQUEST,
-      `Unknown decisions model: ${model ?? "(missing)"}. Use "typesafe/<model>", ` +
-        `a bare jev-* alias, or "openrouter/<vendor>/<model>" for OpenRouter-hosted decisions models.`
-    );
-  }
+  const resolved = await resolveEnabledTarget(model);
+  if ("rejection" in resolved) return resolved.rejection;
+  const { target } = resolved;
 
   const policy = await enforceApiKeyPolicy(request, model ?? target.upstreamModel);
   if (policy.rejection) return policy.rejection;
@@ -98,15 +224,23 @@ async function postHandler(request: Request): Promise<Response> {
     return rateLimitedProviderResponse(target.provider, credentials);
   }
 
-  const response = await handleSystemOneProxy({
-    path: new URL(request.url).pathname,
-    target,
-    body,
-    // The key-scope-blocked and all-rate-limited sentinels were refused above;
-    // what is left is a real credential record.
-    credentials: credentials as SystemOneCredentials,
-    requestedModel: model ?? null,
-  });
+  // The key-scope-blocked and all-rate-limited sentinels were refused above;
+  // what is left is a real credential record.
+  const bound = bindConnectionUrl(target, credentials as SystemOneCredentials);
+  if ("rejection" in bound) return bound.rejection;
+
+  const identity = toCallLogApiKeyContext(policy.apiKeyInfo);
+  const response = await runWithCallLogApiKeyContext(identity, () =>
+    handleSystemOneProxy({
+      path: new URL(request.url).pathname,
+      target: bound.target,
+      body,
+      credentials: credentials as SystemOneCredentials,
+      requestedModel: model ?? null,
+      recordUsage: (usage) =>
+        recordSpecialtyRequestUsage({ ...identity, ...usage, endpoint: "/v1/systemone" }),
+    })
+  );
   if (response.ok) {
     await clearRecoveredProviderState(credentials);
   }

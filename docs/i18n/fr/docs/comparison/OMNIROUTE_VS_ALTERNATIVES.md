@@ -4,42 +4,41 @@
 
 ---
 
-Comparaison objective des fonctionnalités avec les routeurs IA open source populaires.
+Comparaison objective des fonctionnalités par rapport aux routeurs AI open source populaires.
 
-> **Méthodologie** : Dépôts publics audités au T2 2026. Versions telles qu'indiquées.
-> Soumettez vos corrections via une PR — nous voulons que ces informations soient exactes.
+> **Méthodologie** : Reprises publiques auditées 2026-T2. Versions telles qu'indiquées. Soumettez les corrections via PR — nous voulons que cela soit précis.
 
-| Fonctionnalité                                                  |                 OmniRoute 3.8                  |    LiteLLM 1.x    | OpenRouter (SaaS) |   Portkey    |
-| --------------------------------------------------------------- | :--------------------------------------------: | :---------------: | :---------------: | :----------: |
-| **Fournisseurs**                                                |                    **329**                     |       ~100        |        ~50        |     ~30      |
-| **Entrées de catalogue gratuites/sans authentification**        |                    **155**                     |        n/a        |    passthrough    |     n/a      |
-| **Auto-hébergeable**                                            |                       ✅                       |        ✅         |        ❌         |   ⚠ payant   |
-| **Entrées de catalogue OAuth**                                  |                     **23**                     |      partiel      |        ❌         |      ❌      |
-| **Combinaisons de basculement automatique**                     |               **20 stratégies**                | basé sur priorité | basé sur niveaux  |   pondéré    |
-| **Fusion (panel parallèle + synthèse par juge)**                |                       ✅                       |        ❌         |        ❌         |      ❌      |
-| **Basculement niveau 1/2/3 (abonnement→économique→gratuit)**    |                    ✅ + UI                     |      manuel       |        n/a        |    manuel    |
-| **Compression de tokens**                                       | Pile de 12 moteurs (RTK + Caveman + LLMLingua) |      aucune       |      aucune       |    aucune    |
-| **Génération multimodale (parole/musique/vidéo)**               |                       ✅                       |        ❌         |    passthrough    |      ❌      |
-| **Serveur MCP intégré**                                         |           ✅ 110 outils, 33 portées            |        ❌         |        ❌         |      ❌      |
-| **Protocole A2A**                                               |                ✅ 6 compétences                |        ❌         |        ❌         |      ❌      |
-| **Mémoire (FTS5 + vectorielle)**                                |                       ✅                       |        ❌         |        ❌         |      ❌      |
-| **Garde-fous (PII, injection, vision)**                         |                       ✅                       |      partiel      |        ❌         |  ✅ payant   |
-| **Intégrations d'agents cloud**                                 |          Codex, Cursor, Devin, Jules           |        ❌         |        ❌         |      ❌      |
-| **Disjoncteur par fournisseur**                                 |          ✅ 3 états, reprise différée          |      basique      |        ❌         |      ✅      |
-| **Furtivité des empreintes TLS (JA3/JA4)**                      |                   ✅ wreq-js                   |        ❌         |        ❌         |      ❌      |
-| **Framework d'évaluation**                                      |                   ✅ intégré                   |        ❌         |        ❌         |   ⚠ payant   |
-| **Proxy MITM (intercepte Cursor/Antigravity)**                  |               ✅ multiplateforme               |        ❌         |        ❌         |      ❌      |
-| **CLI avec zone de notification système (sans Electron)**       |                       ✅                       |        ❌         |        n/a        |     n/a      |
-| **Auto-authentification CLI par ID de machine**                 |                       ✅                       |        ❌         |        n/a        |     n/a      |
-| **Tableau de bord**                                             |                   Next.js 16                   |      basique      |   propriétaire    | propriétaire |
-| **i18n**                                                        |                 **67 locales**                 |        ❌         |        ❌         |      ⚠       |
-| **Compétences d'agent publiques (SKILL.md)**                    |                     ✅ 45                      |        ❌         |        ❌         |      ❌      |
-| **Prise en charge des tunnels (Cloudflared, Tailscale, Ngrok)** |                       ✅                       |        ❌         |        n/a        |     n/a      |
-| **Licence**                                                     |                      MIT                       |        MIT        |   propriétaire    | propriétaire |
+| Fonctionnalité                                                  |                 OmniRoute 3.8                  |        LiteLLM         |  OpenRouter (SaaS)   |  Portoloin   |
+| --------------------------------------------------------------- | :--------------------------------------------: | :--------------------: | :------------------: | :----------: |
+| **Fournisseurs**                                                |                    **329**                     |          ~100          |         ~50          |     ~30      |
+| **Fournisseurs avec accès gratuit**                             |             **50 en accès libre**              |          n/a           |       passage        |     n/a      |
+| **Auto-hébergable**                                             |                       ✅                       |           ✅           |          ❌          |    ⚠ payé    |
+| **entrées du catalogue OAuth**                                  |                     **23**                     |        partiel         |          ❌          |      ❌      |
+| **Combos de repli automatique**                                 |               **22 stratégies**                | basé sur les priorités | basé sur les niveaux |   pondéré    |
+| **Fusion (synthèse de juge + à panneau parallèle)**             |                       ✅                       |           ❌           |          ❌          |      ❌      |
+| **Niveau de repli 1/2/3 (abonnement → pas cher → gratuit)**     |                    ✅ + UI                     |         manuel         |         n/a          |    manuel    |
+| **Compression des jetons**                                      | Pile de 12 moteurs (RTK + Caveman + LLMLingua) |         aucun          |        aucun         |    aucun     |
+| **Génération multimodale (speech/music/video)**                 |                       ✅                       |           ❌           |       passage        |      ❌      |
+| **Serveur MCP intégré**                                         |           ✅ 110 outils, 33 lunettes           |           ❌           |          ❌          |      ❌      |
+| **protocole A2A**                                               |                compétences ✅ 6                |           ❌           |          ❌          |      ❌      |
+| **Mémoire (vecteur FTS5 + )**                                   |                       ✅                       |           ❌           |          ❌          |      ❌      |
+| **Garde-corps (PII, injection, vision)**                        |                       ✅                       |        partiel         |          ❌          |   ✅ payé    |
+| **Intégrations d'agents cloud**                                 |          Codex, Cursor, Devin, Jules           |           ❌           |          ❌          |      ❌      |
+| **Disjoncteur par fournisseur**                                 |      ✅ 3 états, récupération paresseuse       |        basique         |          ❌          |      ✅      |
+| **furtivité des empreintes digitales TLS (JA3/JA4)**            |                   ✅ wreq-js                   |           ❌           |          ❌          |      ❌      |
+| **Cadre d'évaluation**                                          |                   ✅ intégré                   |           ❌           |          ❌          |    ⚠ payé    |
+| **proxy MITM (intercepte Cursor/Antigravity)**                  |               ✅ multiplateforme               |           ❌           |          ❌          |      ❌      |
+| **CLI avec barre d'état système (pas Electron)**                |                       ✅                       |           ❌           |         n/a          |     n/a      |
+| **authentification automatique de l'ID machine CLI**            |                       ✅                       |           ❌           |         n/a          |     n/a      |
+| **Tableau de bord**                                             |                   Next.js 16                   |        basique         |     propriétaire     | propriétaire |
+| **i18n**                                                        |                  **67 lieux**                  |           ❌           |          ❌          |      ⚠       |
+| **Compétences d'agent public (SKILL.md)**                       |                     ✅ 45                      |           ❌           |          ❌          |      ❌      |
+| **Prise en charge des tunnels (Cloudflared, Tailscale, Ngrok)** |                       ✅                       |           ❌           |         n/a          |     n/a      |
+| **Licence**                                                     |                      MIT                       |          MIT           |     propriétaire     | propriétaire |
 
 ## Quand choisir OmniRoute
 
-- Vous vous auto-hébergez et souhaitez** couverture maximale du fournisseur** (381 fournisseurs, 155 entrées catalogue free/no-auth )
+- Vous vous auto-hébergez et souhaitez** couverture maximale du fournisseur** (477 prestataires dont 50 en accès gratuit)
 - Vous avez besoin d'un** serveur MCP intégré** (outils LLM, mémoire, compétences exposées comme outils)
 - Vous avez besoin** protocole A2A** pour les flux de travail d'agent à agent
 - Tu veux** furtivité des empreintes digitales** (JA3/JA4) pour éviter la détection par CAPTCHAs en amont
@@ -57,12 +56,12 @@ Comparaison objective des fonctionnalités avec les routeurs IA open source popu
 - Vous acceptez de payer par token avec la marge d’un SaaS
 - Vous avez besoin d’un **mode de paiement unique** pour tous les fournisseurs
 
-## Quand choisir Portkey
+## Quand choisir un portoloin
 
-- Vous avez besoin d’un **SLA commercial** avec des garanties de disponibilité
-- Vous préférez un **tableau de bord géré** sans surcharge opérationnelle
-- Vous avez besoin de **fonctionnalités de conformité pour les entreprises** prêtes à l’emploi
+- Vous avez besoin d'un** SLA commerciale** avec des garanties de disponibilité
+- Vous préférez un** tableau de bord géré** sans frais généraux d'exploitation
+- Vous avez besoin** conformité de l'entreprise** fonctionnalités prêtes à l'emploi
 
 ---
 
-_Dernière mise à jour : 2026-08-02. Soumettez les corrections via une PR afin que ce tableau reste exact._
+_Soumettez les corrections via PR pour que ce tableau reste précis._

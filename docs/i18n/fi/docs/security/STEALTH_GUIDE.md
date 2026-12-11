@@ -4,11 +4,9 @@
 
 ---
 
-> **Totuuden lähde:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Viimeksi päivitetty:** 2026-09-02 — v3.8.51
-> **Kohderyhmä:** Palveluntarjoajakohtaisia häivetoteutuksia ylläpitävät insinöörit.
+> **Totuuden lähde:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Yleisö:** Insinöörit, jotka ylläpitävät palveluntarjoajakohtaisia piilointegraatioita.
 
-OmniRoute integroituu palveluntarjoajiin, joiden reunapalvelut tunnistavat aktiivisesti epävirallisia asiakasohjelmia sormenjälkien perusteella (TLS JA3/JA4, otsakkeiden järjestys, JSON-pyynnön rungon rakenne, eheystunnisteet). Tällä sivulla kuvataan OmniRouten tarjoamat häiveominaisuudet ja niiden toteutussijainnit.
+OmniRoute integroituu palveluntarjoajien kanssa, joiden reunat ottavat aktiivisesti sormenjälkiä ei-virallisista asiakkaista (TLS JA3/JA4, otsikkojärjestys, JSON kehon muoto, eheystunnukset). Tällä sivulla dokumentoidaan OmniRoute paljastaa piilopinnat ja missä ne on toteutettu.
 
 ## Oikeudellinen ja eettinen huomautus
 
@@ -89,103 +87,128 @@ tilillä, ennen kuin väität niiden vastaavan taustapalvelun selainta.
 
 ---
 
-## Claude Code -häivepaketti
+## Claude Code Stealth Bundle
 
-Kun `cliCompatMode` on käytössä, OmniRoute muotoilee lähtevät Claude-pyynnöt uudelleen niin, ettei niitä voi erottaa `claude-cli`-liikenteestä. Kolme moduulia toimii yhdessä:
+Kun `cliCompatMode` on päällä, OmniRoute muotoilee lähtevät Claude -pyynnöt uudelleen siten, että niitä ei voi erottaa `claude-cli` -liikenteestä. Kolme moduulia toimii yhteistyössä:
 
 ### `claudeCodeFingerprint.ts`
 
-Laskee laskutusotsakkeeseen upotetun 3-merkkisen `cc_version`-sormenjäljen:
+Laskee laskutusotsikkoon upotetun 3-merkin `cc_version` sormenjäljen:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (kovakoodattu; vastaa virallista asiakasohjelmaa)
-- Syötteet: ensimmäisen käyttäjäviestin tekstin indeksien 4, 7 ja 20 merkit + versiojono
-- Tulos: 3-merkkinen heksadesimaalietuliite
+- `FINGERPRINT_SALT = "59cf53e54c78"` (kovakoodattu; vastaa virallista asiakasta)
+- Syötteet: merkit indeksissä 4, 7, 20 ensimmäisen käyttäjäviestin tekstissä + version merkkijono
+- Lähtö: 3-merkkinen hex-etuliite
 
-### `claudeCodeCCH.ts` (asiakassisällön tiiviste)
+### `claudeCodeCCH.ts` (Client Content Hash)
 
-Palvelinpuolen eheystarkistus, jonka virallinen Claude Code CLI laskee Bun/Zigillä. OmniRoute toteuttaa sen uudelleen `xxhash-wasm`-paketilla:
+Palvelinpuolen eheystarkista virallinen Claude koodi CLI laskee Bun/Zig. OmniRoute reimplementtien kautta `xxhash-wasm` llä:
 
-1. Serialisoi runko käyttäen `cch=00000;`-paikkamerkkiä
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Nollilla täytetty 5-merkkinen heksadesimaaliarvo pienillä kirjaimilla
-4. Korvaa `cch=00000;` lasketulla tunnisteella
+1. Sarjaa runko `cch=00000;` -paikkamerkillä
+2. Rakenna hash-näkymä kahdella tavallisella tekstikorvauksella tässä järjestyksessä (`hashView()`):
+   - jokaisesta `/"model":"[^"]*"/g` -osumasta tulee `"model":""` — vastaavuus pysähtyy ensimmäiseen `"`, joten arvo, jossa on pakotettu lainausmerkki (`"model":"a\"b"`), tyhjennetään vain tähän lainausmerkkiin asti, kuten asiakas tekee.
+   - jokainen `/"max_tokens":\d+,|,?"max_tokens":\d+/g` -osuma poistetaan — vain numeeriset arvot missä tahansa syvyydessä
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Nollapehmustettu 5-merkkinen pieni kuusio
+5. Korvaa `cch=00000;` lasketulla tunnuksella
 
 Vakiot:
 
-- Siemen: `0x6e52736ac806831e`
-- Lauseke: `/\bcch=([0-9a-f]{5});/`
+- Siemen: `0x4d659218e32a3268` (vastaa Claude -koodien 2.1.252 ja 2.1.322 silmukkakaappauksia)
+- Kuvio: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Lisää Unicode-**nollaleveyksisen yhdistäjän** (`U+200D`) arkaluonteisten asiakasohjelmien nimien ensimmäisen merkin jälkeen, jotta ylävirran suodattimet eivät voi löytää niitä grep-haulla. Oletussanaluettelo:
+Lisää Unicoden** nollaleveä puuseppä** (`U+200D`) "herkkien" asiakasnimien ensimmäisen merkin jälkeen, joten ylävirran suodattimet eivät voi grepiä niitä. Oletussanaluettelo:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Kohteet: `system`-lohkot, kaikki `messages[].content`-sisällöt sekä `tools[].description` / `tools[].function.description`. Operaattori voi korvata asetuksen `setSensitiveWords()`-toiminnolla.
+Sovelletaan: `system` -lohkot, kaikki `messages[].content` ja `tools[].description` / `tools[].function.description`. Operaattori ohitettava `setSensitiveWords()` kautta.
 
-### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`-palveluntarjoajat
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` palveluntarjoajat
 
-Kolmannen osapuolen Anthropic-välityspalveluille, jotka hyväksyvät vain ”aidon Claude Code” -liikenteen:
+Kolmannen osapuolen Anthropic -releet, jotka hyväksyvät vain "todellisen Claude -koodin" liikenteen:
 
 - `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
 - `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
 - `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` oletuksena
-- Yhteyskohtainen ”Enable redact-thinking beta” -valitsin lisää arvon `redact-thinking-2026-02-12`, kun CC Compatible -ylävirta edellyttää nimenomaisesti peitettyjä päättelyvirtoja
-- Yhteyskohtainen ”Enable summarized thinking display” -valitsin tallentaa arvon `providerSpecificData.requestDefaults.summarizeThinking` ja lisää asetuksen `display: "summarized"` CC Compatible -päättelypyyntöihin, joissa näyttötilaa ei ole jo määritetty
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x -tuoteperhe)
+- Yhteyskohtainen "Ota redact-thinking beta" -kytkin lisää `redact-thinking-2026-02-12`, kun CC -yhteensopiva ylävirtaan vaatii erityisesti redaktoituja ajatteluvirtoja
+- Yhteyskohtainen "Salli yhteenveto ajattelun näyttö" -kytkin tallentaa `providerSpecificData.requestDefaults.summarizeThinking` ja lisää `display: "summarized"` n CC hen Yhteensopivia ajattelupyyntöjä, jotka eivät jo ole määrittäneet näyttötilaa
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x -perhe)
 - Oletuspolku: `/v1/messages?beta=true`
 
-Saman paketin rinnakkaismoduulit:
+Sisarmoduulit samassa paketissa:
 
-- `claudeCodeConstraints.ts` — lämpötila- ja välimuistinhallintasäännöt
-- `claudeCodeToolRemapper.ts` — työkalunimien uudelleenkartoitus
-- `claudeCodeExtraRemap.ts` — hyötykuorman lisänormalisointi
+- `claudeCodeConstraints.ts` — lämpötila + välimuistin hallintasäännöt
+- `claudeCodeToolRemapper.ts` — työkalun nimen uudelleenkuvaus
+- `claudeCodeExtraRemap.ts` — ylimääräinen hyötykuorman normalisointi
 
 ---
 
-## Antigravity-häive
+## Antigravity Stealth
 
-Antigravity-pyynnöt säilyttävät kutsujan tekstin tavu tavulta. OmniRoute ei lisää kehotteisiin nollaleveyksisiä merkkejä eikä nimeä työkaluja uudelleen tai lisää niitä jäljitelläkseen IDE-asiakasohjelmaa.
+Antigravity pyynnöt säilyttävät soittajan tekstin tavuittain. OmniRoute ei lisää nollaleveyksiä merkkejä kehotteisiin tai rename/inject työkaluihin jäljitelläkseen IDE asiakasta.
 
 ### `antigravityHeaderScrub.ts`
 
-Poistaa Stainless SDK -merkinnät (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) ennen välittämistä.
+Nauhat ruostumattomat SDK -merkit (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) ennen edelleenlähetystä.
 
-### ⚠️ Riski: `ANTIGRAVITY_CREDITS=always` (suuri tilikiellon riski)
+### ⚠️ Risk: `ANTIGRAVITY_CREDITS=always` (tilikiellon hot spot)
 
-`ANTIGRAVITY_CREDITS=always` (käytössä tiedostossa `open-sse/executors/antigravity.ts`) reitittää **jokaisen** pyynnön Antigravity AI Credit Overages -ylityslaskutuksen kautta (maksulliset Google-krediitit) sen sijaan, että Googlen maksuttoman tason kiintiön annettaisiin rajoittaa käyttöä. Tämä on dokumentoitu ominaisuutena, mutta se on **yleisin näkemämme ilmoitettu käyttöehtorikkomus** — useita Google Ultra -tilejä on estetty muutaman tunnin käytön jälkeen vastauksella `403 / "service disabled for ToS violation" / insufficient_quota`, kun käytössä on ollut `=always`.
+`ANTIGRAVITY_CREDITS=always` (kuluttaa `open-sse/executors/antigravity.ts`) -reitit** joka** pyydä Antigravity kautta AI Credit Overages (maksettu Google krediitti) sen sijaan, että antaisit Google:n vapaan tason kiintiöportin asioita. Tämä on dokumentoitu ominaisuutena, mutta se on** yleisin yksittäinen käyttöehtojen rikkomusraportti, jonka näemme** — useita Google Ultra -tilejä on estetty `403 / "service disabled for ToS violation" / insufficient_quota` kanssa muutaman tunnin käytön jälkeen `=always` kanssa.
 
-Ylävirran valvonta tapahtuu **Googlen puolella**, eikä OmniRoute voi estää sitä. Ympäristömuuttujan nimi ja nykyinen dokumentaatio saavat asetuksen vaikuttamaan turvalliselta ottaa käyttöön, mutta sitä se ei ole.
+Ylävirran valvonta on päällä**Google puolella** , mitään OmniRoute ei voi estää. env var -nimi ja olemassa olevat asiakirjat saavat sen kuulostamaan turvalliselta käänteeltä; se ei ole.
 
-**Miksi tämä käynnistää väärinkäytön tunnistuksen herkemmin kuin pelkkä maksuttoman tason käyttö:**
+**Miksi tämä tekee väärinkäytösten havaitsemisesta aggressiivisemmin kuin vain vapaan tason käyttö:**
 
-- Jatkuva automatisoitu rahankäyttö yhdellä Google-tilillä merkitään eri tavalla kuin maksuttoman tason käyttö, joka saavuttaa kiintiön ja pysähtyy.
-- Krediittien ylityskäytöllä ei ole nopeusrajoitusta, joten väärin määritetty asiakasohjelma voi kuluttaa satoja Yhdysvaltain dollareita minuuteissa ja näyttää API-avainten jälleenmyynniltä tai bottiliikenteeltä.
-- Useiden OmniRoute-käyttäjien rinnakkainen ylityskrediittien käyttö samasta ulkoisesta IP-osoitteesta voimistaa signaalia.
+- Jatkuva automaattinen kulutus yhdelle Google -tilille merkitsee eri tavalla kuin vapaan tason osumat-kiintiö-ja-pysähdykset.
+- Luoton ylityksellä ei ole korkokattoa, joten väärin määritetty asiakas voi polttaa useita satoja USD minuuteissa ja näyttää API-avaimen jälleenmyynniltä tai robottiliikenteeltä.
+- Useita OmniRoute käyttäjiä, jotka osuvat ylimääräisiin hyvityksiin rinnakkain samasta ulkoisesta IP yhdistävät signaalin.
 
-**Suositeltu toimintatapa:**
+**Suositeltu asento:**
 
-1. Säilytä oletusarvo `ANTIGRAVITY_CREDITS=off`, ellei operaattori nimenomaisesti hyväksy maksullisiin krediitteihin ja tilin valvontatoimiin liittyvää riskiä. `retry` lähettää ensin tavallisen pyynnön ja lisää krediitit enintään kerran ehdot täyttävän kiintiöön liittyvän 429-virheen jälkeen; `always` lisää krediitit jo ensimmäiseen pyyntöön.
-2. **Jaa kuorma palveluntarjoajien kesken Auto-Combolla** (`model: "auto"` tai `kr/glm/etc`-combo) sen sijaan, että kuormittaisit yhden Antigravity-tilin äärimmilleen.
-3. **Aseta yhteyskohtaiset RPM-rajat** Antigravity-palveluntarjoajan muokkaussivulla (Dashboard → Providers → Antigravity → yhteys → nopeusrajoitus). 30–60 RPM on perusteltavissa oleva yläraja jatkuvalle käytölle.
-4. **Käytä vakaata, operaattorin hallitsemaa ylävirran verkkoyhteyttä** ja vältä yhden tilin jakamista toisistaan riippumattomien käyttäjien tai työkuormien kesken.
-5. **Jos tili estetään**: tee valitus osoitteessa `support.google.com` → ”Restore Workspace/Account access” ja liitä mukaan Googlen lähettämä täsmällinen `quota_exceeded` / `service disabled` -vastausrunko. Tilin palauttamista ei taata.
+1. Säilytä oletusarvoinen `ANTIGRAVITY_CREDITS=off`, ellei operaattori nimenomaisesti hyväksy maksettujen luottojen ja tilien täytäntöönpanoriskiä. `retry` lähettää ensin normaalin pyynnön ja lisää hyvitykset enintään kerran hyväksyttävän kiintiön 429 jälkeen; `always` lisää krediittejä ensimmäisestä pyynnöstä.
+2. **Jaa kuorma palveluntarjoajille Auto-Combon avulla** (`model: "auto"` tai `kr/glm/etc` -combo) yksittäisen Antigravity -tilin kyllästämisen sijaan.
+3. **Aseta liitäntäkohtaiset RPM -rajat** Antigravity palveluntarjoajan muokkaussivulla (Dashboard → Providers → Antigravity → connection → rate limit). 30–60 RPM on puolustettava yläraja jatkuvassa käytössä.
+4. **Käytä vakaata, operaattorin ohjaamaa alkupään verkkoa** ja vältä yhden tilin jakamista asiaankuulumattomien käyttäjien tai työkuormien kesken.
+5. **Jos kielletään** : valitus `support.google.com` → kautta "Palauta Workspace/Account käyttöoikeus" ja lähetä tarkka `quota_exceeded` / `service disabled` vastausteksti Google. Palauttamista ei taata.
 
-Ympäristömuuttujien viitedokumentaatiossa kuvataan kunkin krediittitilan vaikutukset tiliin ja kuluihin.
+Ympäristöviite dokumentoi kunkin hyvitystilan tili- ja kulutusvaikutukset.
 
-Liittyvät kohdat:
+#### Ei vain `=always`: Antigravity OAuth -reititys yleensä
 
-- `open-sse/executors/antigravity.ts` — lukee arvon `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — tunnistetietojen välitys
-- Alkuperäinen tapahtumaraportti: keskustelu [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+Jäädytykset eivät rajoitu luottojen ylittymiseen. Marraskuussa 2026 julkaistut raportit (#19223, #19266) kuvaavat useita Google tilejä, jotka on jäädytetty reititettäessä `antigravity` ja `agy` (Antigravity CLI) -palveluntarjoajien kautta:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Molemmat palveluntarjoajat todentavat Antigravity tuotteen OAuth istunnon avulla, josta kojelaudan riskiilmoitus ("Tämä tarjoaja käyttää virallista tuotettasi session/OAuth, jota ei ole valtuutettu proxy/router käyttöön") varoittaa ennen yhteyden lisäämistä. Mikään yllä olevista suosituksista ei salli tätä käyttöä; ne vain vähentävät yhden tilin liikennettä.
+
+**Valtuutetut API -liitännät Gemini -malleille.** Google tarjoaa ohjelmallisen pääsyn Gemini hen APIs kautta, jota OmniRoute tukee tavallisina API-avaimen tarjoajina:
+
+| Palveluntarjoajan tunnus | Kojelaudan nimi           | Valtuustiedot                                                                    |
+| ------------------------ | ------------------------- | -------------------------------------------------------------------------------- |
+| `gemini`                 | Gemini (Google AI Studio) | Gemini API -avain Google AI Studiosta (ilmainen taso saatavilla)                 |
+| `vertex`                 | Vertex AI                 | Palvelutili JSON, OAuth käyttöoikeustunnus tai Vertex Express API avain (Gemini) |
+
+Nämä palveluntarjoajat käyttävät tunnistetietojen Google ongelmia API käyttöön, toisin kuin Antigravity -tuoteistunto. Ne eivät tee jokaisesta käytöstä yhteensopivaa tai poista täytäntöönpanon riskiä: kutakin säätelevät omat ehdot, jotka operaattorin on tarkistettava niiden käyttöönottoa varten. Esimerkiksi [Gemini API -lisäpalveluehdot](https://ai.google.dev/gemini-api/terms) sallivat vain maksulliset palvelut, kun API asiakkaat asetetaan käyttäjien saataville Euroopan talousalueella, Sveitsissä tai Isossa-Britanniassa, ja Maksuttomiin palveluihin lähetettyä sisältöä voidaan käyttää Google:n tuotteiden parantamiseen. Vertex AI kuuluu sen sijaan Google Cloud -ehtojen alle ( [palvelukohtaiset ehdot](https://cloud.google.com/terms/service-terms) ). Hinnoittelu ja kiintiöt noudattavat näitä API ehtoja Antigravity tilauksen sijaan.
+
+Operaattoreiden, jotka haluavat välttää yllä kuvatut Antigravity jäädytykset, tulee reitittää Gemini -liikenne jonkin näistä palveluntarjoajista `antigravity` / `agy` sijaan tarkistettuaan, että niiden käyttö vastaa palveluntarjoajan ehtoja.
+
+Kosketuspisteet:
+
+- `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS`
+- `src/lib/oauth/providers/antigravity.ts` — valtuutettu putkisto
+- Alkuperäinen tapausraportti: Discussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
 
 ---
 

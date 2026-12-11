@@ -47,9 +47,9 @@ import { fetchCodexQuota } from "../codexQuotaFetcher.ts";
 import { emit } from "../../../src/lib/events/eventBus";
 import { notifyWebhookEvent } from "../../../src/lib/webhookDispatcher";
 import { getSessionConnection } from "../sessionManager.ts";
-import { recordStickyBinding } from "./sessionStickiness.ts";
+import { recordSuccessfulComboStickyBinding } from "./sessionStickiness.ts";
 import { recordStickyWeightedSuccess } from "./rrState.ts";
-import { resolveReasoningBufferedMaxTokens, toPositiveInteger } from "../reasoningTokenBuffer.ts";
+import { applyReasoningBufferToBody } from "../reasoningTokenBuffer.ts";
 import { parseModel } from "../model.ts";
 import { getNextComboFamilyFallback } from "../modelFamilyFallbackPolicy.ts";
 import type { ProviderProfile } from "../accountFallback.ts";
@@ -118,6 +118,8 @@ import { resolveComboDailyReset } from "./comboDailyResetClock.ts";
 import type { ProtectedPriorityStopCause } from "./protectedPriorityStopStatus.ts";
 import { isProviderProbeResponse } from "../../../src/shared/utils/providerProbeResult.ts";
 import { recordLocalCircuitRefusal } from "./localCircuitRefusal.ts";
+import { dispatchHeldReasoning } from "./reasoningHoldbackAttempt.ts";
+import { markCheckpointResumeBody } from "./streamCheckpointAttempt.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
 import {
   handleEmptyContentRetry,
@@ -327,18 +329,14 @@ export async function executeTargetAttempt(
     // model's known output cap; otherwise preserve the client's explicit limit.
     {
       const bodyRecord = attemptBody as Record<string, unknown>;
-      const currentMaxTokens = toPositiveInteger(bodyRecord.max_tokens);
-      const bufferedMaxTokens = resolveReasoningBufferedMaxTokens(modelStr, bodyRecord.max_tokens, {
+      const buffered = applyReasoningBufferToBody(bodyRecord, modelStr, {
         enabled: deps.reasoningTokenBufferEnabled !== false,
       });
-      if (currentMaxTokens !== null && bufferedMaxTokens !== null) {
-        bodyRecord.max_tokens = bufferedMaxTokens;
-        if (bufferedMaxTokens !== currentMaxTokens) {
-          deps.log.info(
-            "COMBO",
-            `Reasoning model ${modelStr}: adjusted max_tokens ${currentMaxTokens} -> ${bufferedMaxTokens}`
-          );
-        }
+      if (buffered && buffered.buffered !== buffered.current) {
+        deps.log.info(
+          "COMBO",
+          `Reasoning model ${modelStr}: adjusted ${buffered.field} ${buffered.current} -> ${buffered.buffered}`
+        );
       }
     }
     // #5501: server-side template expansion for the combo system_message —
@@ -372,12 +370,18 @@ export async function executeTargetAttempt(
       }
       if (state.comboExpired || targetSignal?.aborted) return null;
     }
-    const result = await deps.handleSingleModelWithTimeout(attemptBody, modelStr, {
+    const dispatchTarget = {
       ...targetForAttempt,
       emptyTurnConnectionId,
       effectiveComboStrategy: deps.strategy,
       failoverBeforeRetry: deps.config.failoverBeforeRetry,
-    });
+    };
+    const result = await dispatchHeldReasoning(
+      opts,
+      markCheckpointResumeBody(opts, attemptBody, dispatchTarget),
+      modelStr,
+      dispatchTarget
+    );
 
     if (preContentTransportRecovery && deps.signal?.aborted) {
       releaseRejectedQualityResponse(result, result);
@@ -686,11 +690,13 @@ export async function executeTargetAttempt(
       // (independent of universal handoff — always fires when context_cache_protection is on)
       // #3825: write under the SAME effectiveSessionId used by the read site so a
       // sessionless conversation re-pins to this model on its next turn.
+      let recordedHistoryKey: string | null = null;
       if (
         deps.combo.context_cache_protection &&
         deps.effectiveSessionId &&
         !(deps.body as Record<string, unknown>)?.[SKIP_UNIVERSAL_HANDOFF_FLAG]
       ) {
+        recordedHistoryKey = deps.effectiveSessionId;
         recordSessionModelUsage(
           deps.effectiveSessionId,
           deps.combo.name,
@@ -707,16 +713,20 @@ export async function executeTargetAttempt(
         !(deps.body as Record<string, unknown>)?.[SKIP_UNIVERSAL_HANDOFF_FLAG]
       ) {
         const prevModel = getLastSessionModel(handoffSessionId, deps.combo.name);
-        recordSessionModelUsage(
-          handoffSessionId,
-          deps.combo.name,
-          modelStr,
-          provider,
-          target.connectionId ?? undefined
-        );
+        // One row per successful target. The context-cache block above already wrote this exact
+        // row when both features share the session key.
+        if (handoffSessionId !== recordedHistoryKey) {
+          recordSessionModelUsage(
+            handoffSessionId,
+            deps.combo.name,
+            modelStr,
+            provider,
+            target.connectionId ?? undefined
+          );
+        }
         // i === 0 only: a same-request fallback target (i > 0) never
         // needs a summary generated for it -- see the injection-site
-        // comment above. recordSessionModelUsage above stays
+        // comment above. The row recorded above stays
         // unconditional regardless of i: it must reflect whichever
         // model actually served THIS response, since the next
         // request's i === 0 comparison depends on that being
@@ -739,14 +749,6 @@ export async function executeTargetAttempt(
             handleSingleModel: deps.handleSingleModelWithTimeout,
           });
         }
-
-        recordSessionModelUsage(
-          handoffSessionId,
-          deps.combo.name,
-          modelStr,
-          provider,
-          target.connectionId ?? undefined
-        );
       }
       // Context-relay intentionally splits responsibilities:
       // combo.ts decides whether a successful turn should generate a handoff,
@@ -791,8 +793,13 @@ export async function executeTargetAttempt(
           }
         }
       }
-      if (deps.sticky.messageHash && target.connectionId)
-        recordStickyBinding(deps.sticky.messageHash, target.connectionId); // LKGP (#919):
+      recordSuccessfulComboStickyBinding(
+        deps,
+        target.connectionId,
+        effectiveConnectionId,
+        modelStr
+      );
+      // LKGP (#919):
       if (provider) {
         const connId = effectiveConnectionId || undefined;
         recordLkgpPin({
@@ -988,6 +995,7 @@ export async function executeTargetAttempt(
       tag: "COMBO",
       exhaustedLogLevel: "info",
       structuredError,
+      upstreamErrorBody: errorBody,
     });
     const {
       target: targetWithConnection,

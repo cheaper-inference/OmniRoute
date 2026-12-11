@@ -4,7 +4,7 @@
 
 ---
 
-## Bidu Rapidu
+## Quick Start
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -25,29 +25,29 @@ export default definePlugin({
 });
 ```
 
-## Referenza tal-API
+## API Referenza
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-Funzjoni factory li toħloq oġġett Plugin bil-valuri predefiniti.
+Funzjoni tal-fabbrika li toħloq oġġett Plugin b'inadempjenzi.
 
 **Parametri:**
 
 - `name` (string, meħtieġ) — Isem tal-plugin f'kebab-case
-- `priority` (number, fakultattiv, valur predefinit: 100) — Valur aktar baxx jitħaddem l-ewwel
-- `enabled` (boolean, fakultattiv, valur predefinit: true) — Għandu jibda attivat?
-- `onRequest` (function, fakultattiva) — Titħaddem qabel il-maniġġatur taċ-chat
-- `onResponse` (function, fakultattiva) — Titħaddem wara l-maniġġatur taċ-chat
-- `onError` (function, fakultattiva) — Titħaddem meta jseħħ żball fil-maniġġatur
+- `priority` (numru, fakultattiv, default: 100) — Lower runs first
+- `enabled` (boolean, fakultattiv, default: veru) — Start attivat?
+- `onRequest` (funzjoni, fakultattiva) — Tiġi qabel iċ-chat handler
+- `onResponse` (funzjoni, mhux obbligatorja) — Tiġri wara l-immaniġġjar taċ-chat
+- `onError` (funzjoni, mhux obbligatorja) — Tiġi fuq żball tal-handler
 
 ### `blockRequest(response?): BlockingHookResult`
 
-Imblokka t-talba u, b'mod fakultattiv, irritorna tweġiba personalizzata.
+Imblokka t-talba u b'għażla rritorna tweġiba personalizzata.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
@@ -72,17 +72,20 @@ onRequest: (ctx) => {
 };
 ```
 
-## Kuntest tal-Plugin (`PluginContext`)
+## Plugin Context (`PluginContext`)
 
-| Kamp        | Tip                       | Deskrizzjoni                    |
-| ----------- | ------------------------- | ------------------------------- |
-| `requestId` | `string`                  | Identifikatur uniku tat-talba   |
-| `model`     | `string`                  | Isem tal-mudell mitlub          |
-| `provider`  | `string`                  | ID tal-fornitur fil-mira        |
-| `body`      | `Record<string, unknown>` | Korp tat-talba                  |
-| `headers`   | `Record<string, string>`  | Headers tat-talba               |
-| `metadata`  | `Record<string, unknown>` | Metadata li tista' tiġi mibdula |
-| `timestamp` | `number`                  | Timestamp tat-talba             |
+| Qasam        | Tip                          | Deskrizzjoni                          |
+| ------------ | ---------------------------- | ------------------------------------- |
+| `requestId`  | `string`                     | Identifikatur uniku tat-talba         |
+| `model`      | `string`                     | Isem tal-mudell mitlub                |
+| `provider`   | `string`                     | Target provider ID                    |
+| `body`       | `Record<string, unknown>`    | Korp talba                            |
+| `headers`    | `Record<string, string>`     | Intestaturi tat-talba (ara n-nota)    |
+| `metadata`   | `Record<string, unknown>`    | Metadata mutevoli                     |
+| `timestamp`  | `number`                     | Itlob it-timbru taż-żmien             |
+| `apiKeyInfo` | `object` (mhux obbligatorju) | metadata taċ-ċavetta API (ara n-nota) |
+
+Il-kuntest qatt ma jġorr il-kredenzjali tal-klijent: l-intestaturi `authorization`, `x-api-key`, `proxy-authorization` u `cookie` jitneħħew (kwalunkwe casing), u `apiKeyInfo` iżomm il-metadejta taċ-ċavetta (bħal `id`, `name` u `scopes`) iżda mhux il-valur taċ-ċavetta jew il-marki tas-swaba tagħha (`redactPluginContext()` in `src/lib/plugins/hooks.ts`). Dan japplika għal `onRequest`, `onResponse` u `onError`.
 
 ## Manifest (`plugin.json`)
 
@@ -138,19 +141,28 @@ Jew bħala valuri boolean sempliċi (prijorità predefinita 100):
 }
 ```
 
-## Sistema tal-Permessi
+## Sistema ta' Permess
 
-Il-plugins jaħdmu f’kuntest ta’ VM iżolat. L-aċċess għal riżorsi esterni jeħtieġ permessi espliċiti:
+B'mod awtomatiku plugins huma** mhux sandboxed** . Kull plugin attiv jaħdem bħala proċess Node.js child separat u ordinarju (`loadPlugin()` `src/lib/plugins/loader.ts`) taħt l-istess utent tas-sistema operattiva bħal OmniRoute, mingħajr l-ebda kuntest VM u l-ebda bnadar ta 'permess Node.js. Il-kodiċi tal-plugin jista 'juża `node:fs`, `node:child_process`, `fetch` u kull Node.js API ieħor : jista' jaqra u jikteb kwalunkwe fajl li l-utent OmniRoute jista '(inkluż id-direttorju tad-dejta), iħaddem programmi u jilħaq in-netwerk.
 
-| Permess      | Jagħti aċċess għal                                           |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | Proxy ta’ `process.env` li jinqara biss                      |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+`requires.permissions` tal-manifest jaċċetta `network`, `file-read`, `file-write`, `env` u `exec`. Bl-issettjar default `env` biss għandu effett waqt ir-runtime.
 
-Mingħajr permess, il-globals korrispondenti sempliċement ma jkunux disponibbli fis-sandbox.
+### Mudell ta' permess ta' Opt-in (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+Il-bandiera tal-karatteristika `PLUGIN_PERMISSION_MODEL_ENABLED` (kategorija `security`,** mitfi awtomatikament** ) jibda kull proċess ta 'plugin bil [-mudell ta' permess Node.js](https://nodejs.org/api/permissions.html) (`--permission`, aċċettat minn kull linja Node.js appoġġjata: 22.22 +, 24 u 26). Il-bnadar huma mibnija mill-manifest minn `buildPermissionModelArgs()` `src/lib/plugins/permissionModel.ts`. Il-bandiera tinqara meta plugin jiġi attivat, għalhekk japplika għal plugins attivati wara l-bidla; iddiżattiva u attiva plugin li jaħdem biex tapplikah.
+
+Id-direttorju tad-dejta tal-plugin huwa `plugin-data/<plugin-name>` ħdejn l-għerq tal-plugin (`~/.omniroute/plugin-data/<plugin-name>` awtomatikament, `getPluginDataDir()`). Bil-bandiera mixgħula, it-triq tagħha tiġi mgħoddija lill-plugin bħala `PLUGIN_DATA_DIR`.
+
+| Permess      | Bandiera mitfija (default)                                                                                                                                                                                                                    | Bandiera mixgħula                                                                                                                                                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (xejn)       | Privileġġi sħaħ tal-utent OmniRoute.                                                                                                                                                                                                          | Il-fajl jaqra biss ġewwa d-direttorju tal-plugin. L-ebda fajl jikteb, l-ebda proċessi tfal, l-ebda ħajt tal-ħaddiema, l-ebda addons indiġeni, l-ebda WASI.                                                                                                                                    |
+| `env`        | Il-proċess tal-plugin jirċievi wkoll `PORT`, `HOSTNAME`, `TZ` u `TMPDIR`. Mingħajrha, tirċievi biss `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` and `PLUGIN_NAME` (flimkien ma `SystemRoot` u `windir` fuq Windows). | L-istess bħall-bandiera mitfija.                                                                                                                                                                                                                                                              |
+| `file-read`  | Xejn (dikjarazzjoni biss).                                                                                                                                                                                                                    | Id-direttorju tad-dejta tal-plugin isir ukoll jinqara (jinħoloq jekk nieqes).                                                                                                                                                                                                                 |
+| `file-write` | Xejn (dikjarazzjoni biss).                                                                                                                                                                                                                    | Id-direttorju tad-dejta tal-plugin isir jinqara u jinkiteb (`--allow-fs-write`). Xejn aktar ma jista 'jinkiteb.                                                                                                                                                                               |
+| `exec`       | Xejn (dikjarazzjoni biss).                                                                                                                                                                                                                    | Il-proċessi tat-tfal huma permessi (`--allow-child-process`). Node.js jgħaddi l-bnadar tal-permess lil proċessi Node.js tfal permezz ta' `NODE_OPTIONS`, iżda kwalunkwe programm ieħor jaħdem mingħajr restrizzjonijiet, għalhekk `exec` effettivament ineħħi l-limiti tas-sistema tal-fajls. |
+| `network`    | Xejn (dikjarazzjoni biss).                                                                                                                                                                                                                    | Xejn. Il-mudell tal-permess Node.js ma jirrestrinġix l-aċċess għan-netwerk 'il barra, għalhekk `network` jibqa' dikjarazzjoni u qatt ma jiġi infurzat.                                                                                                                                        |
+
+Li tixgħel il-bandiera tkisser plugins li jaqraw fajls barra mid-direttorju tagħhom stess (pereżempju modulu solvut minn ġenitur `node_modules`), jiktbu kullimkien ħlief id-direttorju tad-dejta tagħhom, jew ibid proċessi mingħajr ma jiddikjaraw `exec`. Anke bil-bandiera fuq il-plugin iżomm aċċess għan-netwerk u jaħdem bħala l-utent OmniRoute, għalhekk installa biss plugins li s-sors tagħhom tafda.
 
 ## Skema tal-Konfigurazzjoni
 
@@ -194,7 +206,7 @@ Il-valuri tal-konfigurazzjoni jinħażnu fid-database u jkunu aċċessibbli perm
 
 ## Eżempji
 
-### Reġistratur tat-Talbiet
+### Talba Logger
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -218,9 +230,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // Minuta
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -228,13 +240,13 @@ export default definePlugin({
     requests.set(key, timestamps);
 
     if (timestamps.length > maxRequests) {
-      return blockRequest({ error: "Inqabeż il-limitu tar-rata", status: 429 });
+      return blockRequest({ error: "Rate limit exceeded", status: 429 });
     }
   },
 });
 ```
 
-### Trasformatur tar-Rispons
+### Transformer ta' Rispons
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

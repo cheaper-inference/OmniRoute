@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Èdè:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_Ìgbà ìkẹyìn tí a ṣe àfikún: 2026-06-28_
+## Àkótán Alákóso
 
-## Isọniṣoki ti Alaṣẹ
+OmniRoute jẹ ẹnu-ọ̀nà ìdarí AI àti dashboard agbegbe tí a kọ́ lórí Next.js.  
+Ó pèsè endpoint kan ṣoṣo tí ó bá OpenAI mu (`/v1/*`) ó sì ń darí ọkọ̀ọ̀kan tràfíkì kọjá àwọn olupese upstream púpọ̀ pẹ̀lú ìtumọ̀, fallback, ìtúnṣe token, àti títọ́pa lílo.
 
-OmniRoute jẹ ẹnu-ọna afisona AI agbegbe ati dasibodu ti a ṣe lori Next.js. O pese aaye ipari-ibaramu OpenAI kan ṣoṣo (`/v1/*`) ati awọn ọna ipa-ọna kọja ọpọlọpọ awọn olupese oke pẹlu itumọ, ipadabọ, isọdọtun ami, ati ipasẹ lilo.
+Àwọn agbára pàtàkì:
 
-Awọn agbara koko:
+- Ojú API tí ó bá OpenAI mu fún CLI/àwọn irinṣẹ́ (olupese 477, modules executor 159)
+- Ìtumọ̀ ìbéèrè/ìdáhùn láàárín àwọn ọna kika olupese
+- Fallback combo model (ọ̀wọ́ àwọn model púpọ̀)
+- Àwọn ìgbésẹ̀ combo tí a ṣètò (`provider + model + connection`) pẹ̀lú títò lẹ́sẹẹsẹ ní àsìkò ṣiṣe nípasẹ̀ `compositeTiers`
+- Fallback ní ipele àkọọ́lẹ̀ (àwọn àkọọ́lẹ̀ púpọ̀ fún olupese kọ̀ọ̀kan)
+- Àyẹ̀wò quota ṣáájú àti yíyan àkọọ́lẹ̀ P2C tí ó mọ̀ quota nínú ọ̀nà ìwire chat pàtàkì
+- Ìṣàkóso ìsopọ̀ olupese OAuth + API-key (modules olupese OAuth 27)
+- Ìṣẹ̀dá embedding nípasẹ̀ `/v1/embeddings` (olupese 18)
+- Ìṣẹ̀dá àwòrán nípasẹ̀ `/v1/images/generations` (olupese 10+, model 20+)
+- Yíyan ọ̀rọ̀ sí ohun nípasẹ̀ `/v1/audio/transcriptions` (olupese 18)
+- Ọ̀rọ̀ sí ohùn nípasẹ̀ `/v1/audio/speech` (olupese tí a kọ́ sínú 24)
+- Ìṣẹ̀dá fídíò nípasẹ̀ `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Ìṣẹ̀dá orin nípasẹ̀ `/v1/music/generations` (ComfyUI)
+- Ìwádìí wẹ́ẹ̀bù nípasẹ̀ `/v1/search` (olupese 20)
+- Àwọn moderation nípasẹ̀ `/v1/moderations`
+- Àtò lẹ́sẹẹsẹ (reranking) nípasẹ̀ `/v1/rerank`
+- Ìtúpalẹ̀ tag ironu (`<think>...</think>`) fún àwọn model ìrònú
+- Ìmótótó ìdáhùn fún ìbámu pípé pẹ̀lú OpenAI SDK
+- Ìṣọ̀kan ipa (developer→system, system→user) fún ìbámu láàárín àwọn olupese
+- Ìyípadà àbájáde tí a ṣètò (json_schema → Gemini responseSchema)
+- Ìpamọ́ agbegbe fún àwọn olupese, kọ́kọ́rọ́, aliases, combos, settings, pricing (modules DB 122)
+- Títọ́pa lílo/ìnáwó àti ìkọ̀wé àwọn ìbéèrè
+- Àmíṣiṣẹ́ cloud yíyan fún ìmúṣiṣẹ́pọ̀ ẹ̀rọ púpọ̀/ìpínlẹ̀
+- Àtòjọ IP tí a fàyè gba/tí a dí fún ìṣàkóso ìwọlé API
+- Ìṣàkóso budget ìrònú (passthrough/auto/custom/adaptive)
+- Àbẹrẹ system prompt agbaye
+- Títọ́pa session àti fingerprinting
+- Rate limiting tí a mú síwájú fún àkọọ́lẹ̀ kọ̀ọ̀kan pẹ̀lú àwọn profaili pàtó sí olupese
+- Àpẹrẹ circuit breaker fún ìfaradà olupese
+- Ìdáàbòbò lòdì sí thundering herd pẹ̀lú mutex locking
+- Cache ìdápadà ìbéèrè tí ó dá lórí signature
+- Layer domain: àwọn ìlànà ìnáwó, ìlànà fallback, àti ìlànà lockout
+- Context Relay: àwọn àkótán fífi session lé ẹlòmíràn lọ fún ìtẹ̀síwájú yíyí àkọọ́lẹ̀
+- Ìpamọ́ ipò domain (cache SQLite write-through fún fallbacks, budgets, lockouts, circuit breakers)
+- Ẹ́ńjìnì policy fún ìdánwò ìbéèrè ní àárín gbùngbùn (lockout → budget → fallback)
+- Telemetry ìbéèrè pẹ̀lú àkójọpọ̀ latency p50/p95/p99
+- Telemetry ibi-afẹ́ combo àti ìlera ibi-afẹ́ combo ìtàn nípasẹ̀ `combo_execution_key` / `combo_step_id`
+- ID ìbáṣepọ̀ (X-Request-Id) fún títọ́pa láti ìbẹ̀rẹ̀ dé òpin
+- Ìkọ̀wé audit ìbámu pẹ̀lú aṣayan opt-out fún API key kọ̀ọ̀kan
+- Framework eval fún ìdánilójú dídára LLM
+- Dashboard ìlera pẹ̀lú ipò circuit breaker olupese ní àkókò gidi
+- MCP Server (irinṣẹ́ 110) pẹ̀lú transports 3 (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) pẹ̀lú skills àti ìgbésí-ayé task
+- Ètò memory (yíyọ jáde, fífi sínú, ríra, ṣókí-sí)
+- Ètò skills (registry, executor, sandbox, àti skills tí a kọ́ sínú)
+- MITM proxy pẹ̀lú ìṣàkóso certificate àti mímú DNS
+- Middleware ìṣọ́ prompt injection
+- Pipeline fífi prompt kúrú pẹ̀lú Caveman, RTK, stacked pipelines, compression combos, language packs, àti analytics
+- ACP (Agent Communication Protocol) registry
+- Àwọn olupese OAuth modular (modules kọ̀ọ̀kan 22 lábẹ́ `src/lib/oauth/providers/`)
+- Àwọn script uninstall/full-uninstall
+- Ìṣe àtúnṣe ayíká OAuth
+- Afárá WebSocket fún àwọn oníbàárà WS tí ó bá OpenAI mu (`/v1/ws`)
+- Ìṣàkóso sync token (issue/revoke, ìgbàsílẹ̀ config bundle tí ETag ṣe àgbékalẹ̀ ẹ̀yà)
+- GLM Thinking (`glmt`) preset olupese tí ó jẹ́ first-class
+- Ìkà token arabara (olupese-ẹ̀gbẹ́ `/messages/count_tokens` pẹ̀lú fallback ìṣirò)
+- Àgbáyé àkọ́kọ́ fífi model alias sílẹ̀ (ìṣọ̀kan dialect cross-proxy 30+ nígbà ìbẹ̀rẹ̀)
+- Fetch tó ní ààbò fún ìjáde síta pẹ̀lú SSRF guard, dídènà URL aládàáni, àti retry tí a lè ṣètò
+- Àwọn retry chat tí ó mọ̀ cooldown pẹ̀lú `requestRetry` àti `maxRetryIntervalSec` tí a lè ṣètò
+- Ìmúdájú ayíká runtime pẹ̀lú Zod nígbà ìbẹ̀rẹ̀
+- Compliance audit v2 pẹ̀lú pagination, àwọn ìṣẹ̀lẹ̀ CRUD olupese, àti ìkọ̀wé ìmúdájú tí SSRF dí
 
-- Ṣii-ibaramu API dada fun CLI/tools (awọn olupese 381, awọn modulu alaṣẹ 159)
-- Request/response itumọ kọja awọn ọna kika olupese
-- Awoṣe konbo fallback (ọkọọkan awoṣe pupọ)
-- Awọn igbesẹ konbo ti a ṣeto (`provider + model + connection`) pẹlu pipaṣẹ akoko ṣiṣe nipasẹ `compositeTiers`
-- Ipadabọ ipele akọọlẹ (iroyin-ọpọlọpọ fun olupese)
-- Quota preflight ati kiota-mọ P2C iroyin yiyan ni ọna iwiregbe akọkọ
-- OAuth + API-bọtini iṣakoso asopọ olupese (awọn modulu olupese OAuth 27)
-- Iṣabọ iran nipasẹ `/v1/embeddings` (awọn olupese 18)
-- Iran aworan nipasẹ `/v1/images/generations` (awọn olupese 10 +, awọn awoṣe 20 + )
-- Igbasilẹ ohun nipasẹ `/v1/audio/transcriptions` (awọn olupese 18)
-- Ọrọ-si-ọrọ nipasẹ `/v1/audio/speech` (awọn olupese ti a ṣe sinu 24)
-- Awọn iran fidio nipasẹ `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Iran orin nipasẹ `/v1/music/generations` (ComfyUI)
-- Wiwa wẹẹbu nipasẹ `/v1/search` (awọn olupese 20)
-- Awọn iwọntunwọnsi nipasẹ `/v1/moderations`
-- Atunṣe nipasẹ `/v1/rerank`
-- Ronu tag parsing (`<think>...</think>`) fun ero awọn awoṣe
-- Idahun imototo fun ibamu OpenAI SDK ti o muna
-- Iṣe deede ipa (eto → olupilẹṣẹ, olumulo → eto) fun ibaramu olupese
-- Iyipada igbejade ti a ṣeto (json_schema → Gemini responseSchema)
-- Iduroṣinṣin agbegbe fun awọn olupese, awọn bọtini, awọn inagijẹ, awọn akojọpọ, awọn eto, idiyele (awọn modulu DB 122)
-- Usage/cost titele ati ìbéèrè gedu
-- Imuṣiṣẹpọ awọsanma iyan fun ìsiṣẹpọ multi-device/state
-- IP allowlist/blocklist fun iṣakoso wiwọle API
-- Isakoso isuna ero (passthrough/auto/custom/adaptive)
-- Agbaye eto abẹrẹ kiakia
-- Ipasẹ igba ati itẹka
-- Idiwọn oṣuwọn imudara iwe-iroyin pẹlu awọn profaili kan pato ti olupese
-- Awoṣe fifọ Circuit fun resilience olupese
-- Idaabobo agbo egboogi-ãra pẹlu titiipa mutex
-- Kaṣe yiyọkuro ibeere ti o da lori Ibuwọlu
-- Layer ase: awọn ofin iye owo, eto imupadabọ, eto imulo titiipa
-- Yiyi ọrọ-ọrọ: awọn akopọ imudani igba fun lilọsiwaju yiyi akọọlẹ
-- Itẹramọṣẹ ipinlẹ agbegbe (SQLite kikọ-nipasẹ kaṣe fun awọn ipadasẹhin, awọn inawo, awọn titiipa, awọn fifọ iyika)
-- Ẹrọ eto imulo fun igbelewọn ibeere aarin (lockout → budget → fallback)
-- Beere telemetry pẹlu akopọ lairi p50/p95/p99
-- Telemetry ibi-afẹde Konbo ati ilera ibi-afẹde itan-akọọlẹ nipasẹ `combo_execution_key` / `combo_step_id`
-- Ibaṣepọ ID (X-Ibeere-Id) fun wiwa kakiri opin-si-opin
-- Ṣiṣayẹwo iṣayẹwo ibamu pẹlu ijade kuro fun bọtini API
-- Ilana Eval fun idaniloju didara LLM
-- Dasibodu ilera pẹlu ipo fifọ iyika olupese akoko gidi
-- olupin MCP (awọn irinṣẹ 110) pẹlu awọn gbigbe 3 (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) pẹlu awọn ọgbọn ati igbesi aye iṣẹ-ṣiṣe
-- Eto iranti (isediwon, abẹrẹ, igbapada, akopọ)
-- Eto ogbon (iforukọsilẹ, alaṣẹ, apoti iyanrin, awọn ọgbọn ti a ṣe sinu)
-- MITM aṣoju pẹlu iṣakoso ijẹrisi ati mimu DNS
-- Tọ abẹrẹ oluso middleware
-- Opopona funmorawon kiakia pẹlu Caveman, RTK, awọn opo gigun ti tolera, awọn akojọpọ funmorawon, awọn idii ede, ati awọn atupale
-- ACP (Agent Communication Protocol) iforukọsilẹ
-- Awọn olupese OAuth apọjuwọn (awọn modulu kọọkan 22 labẹ `src/lib/oauth/providers/`)
-- Uninstall/full-uninstall awọn iwe afọwọkọ
-- OAuth ayika titunṣe igbese
-- afara WebSocket fun OpenAI-ibaramu WS ibara (`/v1/ws`)
-- Ìṣàkóso àmi ìsiṣẹpọ (issue/revoke, ETag-versioned konfigi edidi gbigba lati ayelujara)
-- GLM Thinking (`glmt`) tito olupese olupese kilasi akọkọ
-- Kika àmi arabara (olupese-ẹgbẹ `/messages/count_tokens` pẹlu ifẹhinti ifoju)
-- Awoṣe inagijẹ inagijẹ aladaaṣe (30 + awọn dialect-aṣoju agbekọja awọn aṣaaju ni ibẹrẹ)
-- Ailewu ti njade lode pẹlu ẹṣọ SSRF, ìdènà URL ikọkọ, ati atunto atunto
-- Cooldown-mọ iwiregbe tun gbiyanju pẹlu atunto `requestRetry` ati `maxRetryIntervalSec`
-- Ifọwọsi agbegbe asiko asiko pẹlu Zod ni ibẹrẹ
-- Ayẹwo ifaramọ v2 pẹlu pagination, awọn iṣẹlẹ CRUD olupese, ati SSRF dina mọ iwe afọwọsi
+Àwòṣe runtime pàtàkì:
 
-Awoṣe asiko asiko akọkọ:
-
-- awọn ipa ọna app Next.js labẹ `src/app/api/*` ṣe imuse mejeeji dashboard APIs ati APIs ibamu
-- Kokoro SSE/routing ti o pin ni `src/sse/*` + `open-sse/*` n ṣe itọju ipaniyan olupese, itumọ, ṣiṣanwọle, ipadabọ, ati lilo
+- Àwọn app routes Next.js lábẹ́ `src/app/api/*` ń mú àwọn API dashboard àti àwọn API ìbámu ṣiṣẹ́
+- Core SSE/routing tí a pín ní `src/sse/*` + `open-sse/*` ń bójú tó ìṣiṣẹ́ olupese, ìtumọ̀, streaming, fallback, àti lílo
 
 ## Àwọn Àwòrán Ìtọ́kasí
 
@@ -264,73 +263,72 @@ flowchart LR
 - Àkójọpọ̀ ìṣètò: `src/app/api/sync/bundle` (GET, àwòrán ìpamọ́ àwọn ààtò/olùpèsè/combo/kọ́kọ́rọ́ tí ETag ń ṣàkóso ẹ̀yà rẹ̀)
 - WebSocket: `src/app/api/v1/ws/route.ts` — olùṣàkóso Upgrade fún àwọn client WS tó bá OpenAI mu
 
-## 2) SSE + Kókó Ìtumọ̀
+## 2) SSE + Translation Core
 
-Àwọn módùlù ìṣàn àkọ́kọ́:
+Awọn modulu ṣiṣan akọkọ:
 
-- Ibi ìwọlé: `src/sse/handlers/chat.ts`
-- Ìṣètò kókó: `open-sse/handlers/chatCore.ts`
-- Àwọn ohun èlò ìmúṣẹ olùpèsè: `open-sse/executors/*`
-- Ìṣàwárí fọ́ọ̀mù/ètò olùpèsè: `open-sse/services/provider.ts`
-- Ìtúpalẹ̀/ìyanjú àwòṣe: `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- Ìlànà ìyípadà sí àkọọ́lẹ̀ mìíràn: `open-sse/services/accountFallback.ts`
-- Ìforúkọsílẹ̀ ìtumọ̀: `open-sse/translator/index.ts`
-- Àwọn ìyípadà ìṣàn: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- Ìyọjáde/ìṣọ̀kan lílò: `open-sse/utils/usageTracking.ts`
-- Olùtúpalẹ̀ táàgì ìrònú: `open-sse/utils/thinkTagParser.ts`
-- Olùṣàkóso ìfisínú: `open-sse/handlers/embeddings.ts`
-- Ìforúkọsílẹ̀ olùpèsè ìfisínú: `open-sse/config/embeddingRegistry.ts`
-- Olùṣàkóso ìṣẹ̀dá àwòrán: `open-sse/handlers/imageGeneration.ts`
-- Ìforúkọsílẹ̀ olùpèsè àwòrán: `open-sse/config/imageRegistry.ts`
-- Ìmọ́tótó ìdáhùn: `open-sse/handlers/responseSanitizer.ts`
-- Ìṣọ̀kan ipa: `open-sse/services/roleNormalizer.ts`
+- Iwọle: `src/sse/handlers/chat.ts`
+- mojuto orchestration: `open-sse/handlers/chatCore.ts`
+- Awọn oluyipada ipaniyan olupese: `open-sse/executors/*`
+- Ṣe atunto detection/provider : `open-sse/services/provider.ts`
+- Awoṣe parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- Àkọọlẹ fallback kannaa: `open-sse/services/accountFallback.ts`
+- Iforukọsilẹ itumọ: `open-sse/translator/index.ts`
+- Awọn iyipada ṣiṣan: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
+- Lilo extraction/normalization: `open-sse/utils/usageTracking.ts`
+- Ro tag parser: `open-sse/utils/thinkTagParser.ts`
+- Olutọju ifibọ: `open-sse/handlers/embeddings.ts`
+- Ifisinu olupese iforukọsilẹ: `open-sse/config/embeddingRegistry.ts`
+- Olutọju iran aworan: `open-sse/handlers/imageGeneration.ts`
+- Iforukọsilẹ olupese aworan: `open-sse/config/imageRegistry.ts`
+- Idahun imototo: `open-sse/handlers/responseSanitizer.ts`
+- Iṣe deede ipa: `open-sse/services/roleNormalizer.ts`
 
-Àwọn iṣẹ́ (ìlànà iṣẹ́-òwò):
+Awọn iṣẹ (erona iṣowo):
 
-- Yíyan/ìṣírò àmì àkọọ́lẹ̀: `open-sse/services/accountSelector.ts`
-- Ìṣàkóso ìgbésí-ayé ọ̀rọ̀-àyíká: `open-sse/services/contextManager.ts`
-- Ìfipámú àlẹ́mọ́ IP: `open-sse/services/ipFilter.ts`
-- Ìtọ́pa sáẹ́ṣọ̀nù: `open-sse/services/sessionManager.ts`
-- Yíyọ àwọn ìbéèrè àdáwòkọ kúrò: `open-sse/services/signatureCache.ts`
-- Ìfibọ̀ àṣẹ ètò: `open-sse/services/systemPrompt.ts`
-- Ìṣàkóso ìpín ìrònú: `open-sse/services/thinkingBudget.ts`
-- Ìdarí àwòṣe àmì-àgbáyé: `open-sse/services/wildcardRouter.ts`
-- Ìṣàkóso ààlà ìwọ̀n: `open-sse/services/rateLimitManager.ts`
-- Olùdádúró sákítì: `src/shared/utils/circuitBreaker.ts`
-- Fífi ọ̀rọ̀-àyíká lé lọ́wọ́: `open-sse/services/contextHandoff.ts` — ìṣẹ̀dá àti ìfibọ̀ àkótán fífi-lé-lọ́wọ́ fún ọgbọ́n context-relay
-- Ìfúnpọ̀: `open-sse/services/compression/*` — ìfúnpọ̀ ṣáájú ìtumọ̀ olùpèsè;
-  ó ní àwọn òfin Caveman, àwọn àlẹ́mọ́ RTK, àwọn ìlànà tí a tò lé ara wọn, àwọn àkójọpọ̀ ìfúnpọ̀, àwọn ìṣirò, àti ìfọwọ́sí
-- Olùgbà ìpín Codex: `open-sse/services/codexQuotaFetcher.ts` — ń gba ìpín Codex fún àwọn ìpinnu fífi-lé-lọ́wọ́ context-relay
-- Ìgbìyànjú-pada tó mọ nípa àkókò ìtutù: `src/sse/services/cooldownAwareRetry.ts` — àwọn ìgbìyànjú-pada àkókò ìtutù fún àwòṣe kọ̀ọ̀kan pẹ̀lú `requestRetry` / `maxRetryIntervalSec` tí a lè ṣètò
-- Ìgbàjáde ààbò síta: `src/shared/network/safeOutboundFetch.ts` — ìgbàjáde olùpèsè/àwòṣe tí a dáàbò bò pẹ̀lú ààbò SSRF, dídènà URL aládàáni, ìgbìyànjú-pada, àti àkókò-ipari
-- Ààbò URL àbájáde: `src/shared/network/outboundUrlGuard.ts` — àwọn àyẹ̀wò olùgbàlejò lórí àwọn URL olùpèsè; `src/shared/network/outboundUrlGuardPolicy.ts` ń yan ipò láti inú `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`, àti àwọn ìyípadà wọn lórí pánẹ́ẹ̀lì ìṣàkóso (wo `docs/reference/ENVIRONMENT.md`)
-- Àwọn iye àkọ́kọ́ ìbéèrè olùpèsè: `open-sse/services/providerRequestDefaults.ts` — àwọn iye àkọ́kọ́ ipele-olùpèsè `maxTokens`, `temperature`, `thinkingBudgetTokens`
-- Àwọn iye àìyípadà olùpèsè GLM: `open-sse/config/glmProvider.ts` — àwọn àwòṣe GLM tí a pín, àwọn URL ìpín, àkókò-ipari/àwọn iye àkọ́kọ́ GLMT
-- Orísun òkè Antigravity: `open-sse/config/antigravityUpstream.ts` — URL ìpìlẹ̀ àti àwọn iye àìyípadà ipa-ọ̀nà ìṣàwárí
-- Àwọn iye àìyípadà oníbàárà Codex: `open-sse/config/codexClient.ts` — àwọn iye aṣojú-olùlò àti ẹ̀yà-oníbàárà tí a fi ẹ̀yà mọ́
-- Ìpilẹ̀ orúkọ-àpèjẹ àwòṣe: `src/lib/modelAliasSeed.ts` — ń dá àwọn orúkọ-àpèjẹ èdè àgbélébùú-prọ́ọ̀ksì 30+ sílẹ̀ nígbà ìbẹ̀rẹ̀
+- iroyin selection/scoring: `open-sse/services/accountSelector.ts`
+- Ilana igbesi aye ọrọ: `open-sse/services/contextManager.ts`
+- IP àlẹmọ imuse: `open-sse/services/ipFilter.ts`
+- Ipasẹ igba: `open-sse/services/sessionManager.ts`
+- Beere iyokuro: `open-sse/services/signatureCache.ts`
+- Eto abẹrẹ kiakia: `open-sse/services/systemPrompt.ts`
+- Lerongba isuna isakoso: `open-sse/services/thinkingBudget.ts`
+- Wildcard awoṣe afisona: `open-sse/services/wildcardRouter.ts`
+- Isakoso iye to oṣuwọn: `open-sse/services/rateLimitManager.ts`
+- Olupin Circuit: `src/shared/utils/circuitBreaker.ts`
+- Afikun ọrọ ọrọ: `open-sse/services/contextHandoff.ts` — handoff iran akojọpọ ati abẹrẹ fun ilana-yiyi ọrọ-ọrọ
+- Funmorawon: `open-sse/services/compression/*` — funmorawon ṣaaju itumọ olupese; pẹlu awọn ofin Caveman, awọn asẹ RTK, awọn paipu tolera, awọn akojọpọ funmorawon, awọn iṣiro, ati afọwọsi
+- Codex quota fatcher: `open-sse/services/codexQuotaFetcher.ts` — mu awọn ipin Codex fun awọn ipinnu afọwọyi-ọrọ
+- Itutu-mọ tun gbiyanju: `src/sse/services/cooldownAwareRetry.ts` — fun awoṣe itutu agbaiye awọn atunwo pẹlu `requestRetry` / `maxRetryIntervalSec` atunto
+- Gbigbe ti njade lailewu: `src/shared/network/safeOutboundFetch.ts` — iṣọ provider/model bu pẹlu ẹṣọ SSRF, idinamọ URL-ikọkọ, tun gbiyanju, ati akoko ipari
+- Ti njade URL oluso: `src/shared/network/outboundUrlGuard.ts` — ogun sọwedowo lori olupese URLs; `src/shared/network/outboundUrlGuardPolicy.ts` yan ipo lati `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`, ati awọn iyipada dasibodu wọn (wo `docs/reference/ENVIRONMENT.md`)
+- Awọn aiyipada ibeere olupese: `open-sse/services/providerRequestDefaults.ts` — olupese-ipele `maxTokens`, `temperature`, `thinkingBudgetTokens` aiyipada
+- awọn iduro olupese GLM : `open-sse/config/glmProvider.ts` — pin awọn awoṣe GLM, ipin URLs, GLMT timeout/defaults
+- Antigravity ni oke: `open-sse/config/antigravityUpstream.ts` — ipilẹ URL ati awọn iduro ọna wiwa
+- Codex ibaramu ibakan: `open-sse/config/codexClient.ts` — ti ikede olumulo-oluranlowo ati onibara-ẹya iye
+- Irugbin inagijẹ awoṣe: awọn irugbin `src/lib/modelAliasSeed.ts` — 30 + agbelebu-aṣoju aliases ni ibẹrẹ
 
-Àwọn módùlù ipele àgbègbè iṣẹ́:
+Awọn modulu Layer ase:
 
-- Àwọn òfin iye owó/ìpín: `src/domain/costRules.ts`
-- Ìlànà ìyípadà sí omi-in: `src/domain/fallbackPolicy.ts`
-- Olùyanjú àkójọpọ̀: `src/domain/comboResolver.ts`
-- Ìlànà ìdènà: `src/domain/lockoutPolicy.ts`
-- Ẹ́ńjìnnì ìlànà: `src/domain/policyEngine.ts` — àyẹ̀wò àárín gbùngbùn fún ìdènà → ìpín → ìyípadà sí omi-in
-- Àkójọ àwọn kóòdù àṣìṣe: `src/shared/constants/errorCodes.ts`
-- ID ìbéèrè: `src/shared/utils/requestId.ts`
-- Àkókò-ipari ìgbàjáde: `src/shared/utils/fetchTimeout.ts`
-- Tẹlimẹ́tírì ìbéèrè: `src/shared/utils/requestTelemetry.ts`
-- Ìbámu/àyẹ̀wò: `src/lib/compliance/index.ts`
-- Olùṣiṣẹ́ àyẹ̀wò: `src/lib/evals/evalRunner.ts`
-- Ìtọ́jú ipò àgbègbè iṣẹ́: `src/lib/db/domainState.ts` — SQLite CRUD fún àwọn ẹ̀wọ̀n ìyípadà sí omi-in, àwọn ìpín, ìtàn iye owó, ipò ìdènà, àti àwọn olùdádúró sákítì
+- Iye owo rules/budgets: `src/domain/costRules.ts`
+- Fallback imulo: `src/domain/fallbackPolicy.ts`
+- Adehun idawọle konbo ni ipamọ: `src/domain/comboResolver.ts`; ifiwe afisona nlo `open-sse/services/combo.ts`
+- Ilana titiipa: `src/domain/lockoutPolicy.ts`
+- Adehun igbelewọn eto imulo: `src/domain/policyEngine.ts`; Ọ̀nà ìbéèrè ń fipá mú ìlànà API-bọ́tìnnì nípasẹ̀ `src/shared/utils/apiKeyPolicy.ts` àti ìyọrísí ìfojúsùn-ìpinnu nípasẹ̀ `src/sse/handlers/chat/resolvedModelPolicy.ts`
+- Katalogi awọn koodu aṣiṣe: `src/shared/constants/errorCodes.ts`
+- Beere ID: `src/shared/utils/requestId.ts`
+- Iwa akoko asiko: `src/shared/utils/fetchTimeout.ts`
+- Beere telemetry: `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- Eval olusare: `src/lib/evals/evalRunner.ts`
+- Iduroṣinṣin ipinlẹ: `src/lib/db/domainState.ts` — SQLite CRUD fun awọn ẹwọn ipadabọ, awọn isunawo, itan-iye owo, ipo titiipa, awọn fifọ iyika
 
-Àwọn módùlù olùpèsè OAuth (fáìlì kọ̀ọ̀kan 27 lábẹ́ `src/lib/oauth/providers/`):
+awọn modulu olupese OAuth (awọn faili kọọkan 27 labẹ `src/lib/oauth/providers/`):
 
-- Àtòjọ ìforúkọsílẹ̀: `src/lib/oauth/providers/index.ts`
-- Àwọn olùpèsè kọ̀ọ̀kan: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `muse-code.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `workbuddy.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- Àwọn olùrànlọ́wọ́ tí a pín: `codebuddyDeviceAuth.ts` (ìṣàn ẹ̀rọ CodeBuddy CN/intl), `museCodeDeviceResponse.ts`
-- Àpò ìbora kékeré: `src/lib/oauth/providers.ts` — ń tún àwọn ohun tí a kó jáde láti inú àwọn módùlù kọ̀ọ̀kan kó jáde
+- Atọka iforukọsilẹ: `src/lib/oauth/providers/index.ts`
+- Olukuluku awọn olupese `muse-code.ts` `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts` `trae.ts` `codex.ts` `zed-hosted.ts` `devin-desktop.ts` `gitlab-duo.ts` `github.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kiro.ts`, `openference.ts`, `qoder.ts` `zed.ts` `xai-oauth.ts` `kimi-coding.ts` `cursor.ts` `ghe-copilot.ts` `workbuddy.ts`
+- Awọn oluranlọwọ ti a pin: `codebuddyDeviceAuth.ts` (sisan ẹrọ CN/intl CodeBuddy ), `museCodeDeviceResponse.ts`
+- Tinrin wrapper: `src/lib/oauth/providers.ts` — tun-okeere lati olukuluku modulu
 
 ## 5) Àwọn Iṣẹ́ Tí A Fi Sínú Ètò (v3.8.4)
 
@@ -361,13 +359,13 @@ OmniRoute lè fi àwọn ìlànà iṣẹ́ irinṣẹ́ AI tí ń ṣiṣẹ́ 
 Combo Aifọwọyi ṣe iṣiro ni agbara ati yan awọn ibi-afẹde ipa-ọna ni akoko ibeere, dipo gbigbekele itumọ konbo aimi kan. O n ṣe agbara idile apẹẹrẹ ìpele `auto/*`.
 
 - Ẹnjini titẹsi: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Olupinnu: `src/domain/comboResolver.ts` (iṣawari-laifọwọyi ti ìpele `auto/` )
+- Akọsilẹ konbo Live: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), ti a pe nipasẹ `src/sse/handlers/chat.ts`
 - Dasibodu: `/dashboard/auto-combo`
 - Telemetry: tabili `auto_combo_decisions` SQLite
 
 Awọn agbara bọtini:
 
-- **20 afisona ogbon** ( ayo, iwon, kikun-akọkọ, yika-robin, P2C, ID, o kere-lo, iye owo-iṣapeye, atunto-mọ, atunto-window, headroom, kota-oṣuwọn, muna-ID,** auto** , lkgp, iṣapeye ọrọ-ọrọ, iṣapeye kaṣe-iṣapeye, yiyi ọrọ-ọrọ,** idapo** , opo gigun ti epo) — auto ni afikun akọle ni v3.8.0; `fusion` (panel fan-out + adajo kolaginni, `open-sse/services/fusion.ts`) jẹ titun ni v3.8.36.
+- **22 afisona ogbon** ( ayo, iwon, kikun-akọkọ, yika-robin, P2C, ID, o kere-lo, iye owo-iṣapeye, atunto-mọ, tun-window, expiry-akọkọ, headroom, ipin-ipin, ti o muna-ID,** auto** , lkgp, iṣapeye ọrọ-ọrọ, iṣapeye kaṣe-iṣapeye, yiyi ọrọ-ọrọ,** idapo** , opo gigun ti epo, jev) — auto ni afikun akọle ni v3.8.0; `fusion` (panel fan-out + adajo kolaginni, `open-sse/services/fusion.ts`) jẹ titun ni v3.8.36.
 - **16-ifosiwewe igbelewọn** : ipin, ilera, iye owo onidakeji, lairi onidakeji, iṣẹ ṣiṣe ati mẹwa diẹ sii. Tabili canonical ti awọn okunfa ati awọn iwuwo aiyipada wọn n gbe ni [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — ti o tun ṣe nibi yoo fun ni aaye keji lati lọ si stale.
 - **Foju factory** materializes ephemeral combos nigba ti ko si ibaramu ti a npè ni konbo wa, Alagbase oludije lati ni ilera lọwọ olupese awọn isopọ.
 - **Awọn ami-iṣaaju aifọwọyi** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — kọọkan ti o ṣe atilẹyin nipasẹ profaili iwuwo ti a tunṣe.
@@ -397,18 +395,22 @@ module guardrails jẹ agbedemeji agbedemeji agbedemeji ti o gbona ti o ṣayẹ
 - Awọn aaye wiwa waya: titẹsi oluṣakoso iwiregbe, oluṣakoso iran aworan, aimọkan idahun
 - HTTP guide: ṣẹ dada bi `503` pẹlu `error.code = "GUARDRAIL_VIOLATION"`
 
-Fun akọwe ilana ofin ati ṣiṣatunṣe ala, wo [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
+Fun akọwe ofin ati iṣatunṣe ala, wo [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
 
 ### D. Layer ase
 
-Aaye orukọ `src/domain/` ṣe agbedemeji awọn ipinnu eto imulo nitorinaa awọn olutọju ipa-ọna ko ni lati ṣajọ ọgbọn lockout/budget/fallback funrararẹ.
+Aaye orukọ `src/domain/` ni awọn iṣẹ agbegbe ati awọn iwe adehun igbelewọn ipamọ. Kii ṣe aaye titẹsi eto imulo ti o jẹ dandan fun gbogbo ibeere.
 
-- Ẹrọ eto imulo: `src/domain/policyEngine.ts` — aaye titẹsi ẹyọkan fun igbelewọn iṣaaju-ipaniyan (titiipa → isuna → pipaṣẹ fallback)
+Ọna iwiregbe ifiwe n pe `enforceApiKeyPolicy()` lati `src/shared/utils/apiKeyPolicy.ts`; aṣẹ ti awọn awoṣe ipinnu ati awọn ọmọ ẹgbẹ konbo ti wa ni imuse ni `src/sse/handlers/chat/resolvedModelPolicy.ts`. Titẹsi ti ara ẹni ti gbalejo ni `src/app/api/v1/chat/completions/route.ts` tun fi agbara mu ilana-bọtini API ṣaaju fifiranṣẹ. Ipinnu Konbo nṣiṣẹ nipasẹ `open-sse/services/combo.ts`.
+
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` ati `src/lib/container.ts` wa awọn iwe adehun idanwo, kii ṣe onirin ti ọna ibeere yẹn. Eiyan naa forukọsilẹ ẹrọ eto imulo, ṣugbọn ọna ibeere iṣelọpọ ti ayewo ko yanju rẹ. Yiyipada awọn adehun yẹn nikan ko yi eto imulo iwiregbe laaye tabi ipa ọna konbo; sisopọ tabi yiyọ wọn nilo ipinnu apẹrẹ lọtọ.
+
+- Ẹrọ eto imulo ipamọ: `src/domain/policyEngine.ts` — lockout → isuna → fallback igbelewọn
 - Awọn ofin idiyele: `src/domain/costRules.ts`
 - Fallback imulo: `src/domain/fallbackPolicy.ts`
 - Ilana titiipa: `src/domain/lockoutPolicy.ts`
 - Itọnisọna orisun-Tag: `src/domain/tagRouter.ts`
-- Ipinnu Combo: `src/domain/comboResolver.ts` — ṣe ipinnu awọn orukọ konbo, auto/\* awọn ami-iṣaaju, ati awọn ibi-afẹde awoṣe kaadi si awọn ero ipaniyan gidi
+- Olupin konbo ti o wa ni ipamọ: `src/domain/comboResolver.ts` — adehun yiyan imurasilẹ; afisona konbo ifiwe ti wa ni imuse ni `open-sse/services/combo.ts`
 - Connection/model ofin joiner: `src/domain/connectionModelRules.ts`
 - Awoṣe wiwa snapshots: `src/domain/modelAvailability.ts`
 - Titele ipari ti olupese: `src/domain/providerExpiration.ts`
@@ -507,12 +509,13 @@ DB Ipò Domain (SQLite):
 - Ìfàṣẹsí ìkíni WebSocket: `src/lib/ws/handshake.ts` — ń fìdí àwọn ìbéèrè ìgbéga WS múlẹ̀ nípasẹ̀ kọ́kọ́rọ́ API tàbí kúkì session
 - Ìfàṣẹsí WebSocket dashboard alààyè: `src/server/ws/liveServer.ts` — sidecar náà (port `LIVE_WS_PORT`) ń gba kúkì session dashboard tàbí kọ́kọ́rọ́ API Bearer tí ó ní scope ìṣàkóso (`manage`/`admin`); a kọ àwọn kọ́kọ́rọ́ tí ó jẹ́ fún inference nìkan. Endpoint atẹ̀jáde inú rẹ̀ `POST /__omniroute_event` ń gba àwọn peer loopback nìkan nígbà tí kò bá sí header proxy-hop (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
-## 5) Ìmúdọ́gba Cloud
+## 5) Amuṣiṣẹpọ Awọsanma
 
-- Ìbẹ̀rẹ̀ scheduler: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
-- Iṣẹ́ àkókò-dé-àkókò: `src/shared/services/cloudSyncScheduler.ts`
-- Iṣẹ́ àkókò-dé-àkókò: `src/shared/services/modelSyncScheduler.ts`
-- Route ìṣàkóso: `src/app/api/sync/cloud/route.ts`
+- Ìpilẹ̀ṣẹ́ scheduler: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- Iṣẹ́ àkókò: `src/shared/services/cloudSyncScheduler.ts`
+- Iṣẹ́ àkókò: `src/shared/services/modelSyncScheduler.ts`
+- Iṣẹ́ àkókò (yíyan fún asopọ̀ kọ̀ọ̀kan): `src/shared/services/modelHealthCheckScheduler.ts` — ń dán àwọn model asopọ̀ kan wò, ó máa ń fi àwọn tí ó kuna pamọ́ fúnra rẹ̀, ó sì máa ń mú àwọn tí òun fúnra rẹ̀ fi pamọ́ padà wá nìkan (`src/lib/db/modelHealthAutoHidden.ts`)
+- Ọ̀nà ìṣàkóso: `src/app/api/sync/cloud/route.ts`
 
 ## Ìgbésí-ayé Ìbéèrè (`/v1/chat/completions`)
 
@@ -856,41 +859,47 @@ flowchart LR
 - `src/lib/db/*`: ṣàgbéwọlé àwọn módù pàtó ní tààrà — kò sí barrel (a ti yọ ipele àtúnṣàgbéjáde `localDb.ts` àtijọ́ kúrò)
 - `src/lib/usageDb.ts`: ojú-ọ̀nà sí ìtàn lílò/àwọn àkọsílẹ̀ ìpè lórí àwọn tábìlì SQLite
 
-## Ìbòrí Executor Olùpèsè (Àpẹẹrẹ Strategy)
+## Ibori Olupese Olupese (Àpẹẹrẹ Ilana)
 
-Olùpèsè kọ̀ọ̀kan ní executor àkànṣe kan tí ó jogún láti inú `BaseExecutor` (nínú `open-sse/executors/base.ts`), èyí tí ó pèsè ṣíṣe URL, ìkọ́ àwọn header, àtúnṣe ìgbìyànjú pẹ̀lú ìdádúró tí ń pọ̀ sí i lọ́nà exponential, àwọn hook fún ìtúnṣe credential, àti method ìṣètò `execute()`.
+Olupese kọọkan ni olupilẹṣẹ amọja ti o gbooro `BaseExecutor` (ni `open-sse/executors/base.ts`), eyiti o pese ile URL, ikole akọsori, tun gbiyanju pẹlu ẹhin ipari, awọn iwọmu isọdọtun ijẹrisi, ati ọna orchestration `execute()`.
 
-| Olùṣe                     | Olùpèsè                                                                                                                                                            | Ìṣàkóso Pàtàkì                                                        |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA, àti bẹ́ẹ̀ lọ. | Àtúnṣe URL/header aláyípadà fún olùpèsè kọ̀ọ̀kan                        |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                                 | Àwọn ID project/session àkànṣe, ṣíṣàyẹ̀wò Retry-After, ìfipamọ́ 429     |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                       | Ìdarí tó dá lórí deployment, fífi òfin query api-version múlẹ̀         |
-| `BlackboxWebExecutor`     | Blackbox AI (ipò wẹ́ẹ̀bù)                                                                                                                                            | Ìyípadà session wẹ́ẹ̀bù pẹ̀lú àfarawé fingerprint TLS                    |
-| `ClaudeIdentityExecutor`  | Claude.ai (ọ̀nà CCH)                                                                                                                                                | Àwọn pipeline constraint + tool-remap, ṣíṣe àtúnṣe fingerprint        |
-| `CliProxyApiExecutor`     | Àwọn olùpèsè tó bá CLIProxyAPI mu                                                                                                                                  | Ìṣàkóso auth àti protocol àkànṣe                                      |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                              | Ìfikún Account ID, ìtọ́pa lílò tó dá lórí Neurons                      |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                       | Ó ń fi àwọn ìtọ́nisọ́nà system kún un, ó sì ń fipá mú ìsapá reasoning   |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                                | Afárá Responses API session browser pẹ̀lú fífi thread/turn dúró        |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                                       | OAuth + yíyí header padà fún session kọ̀ọ̀kan                           |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                         | Protocol ConnectRPC, encoding Protobuf, fífi checksum fọwọ́ sí request |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                          | Sísopọ̀ ìgbésí-ayé task Devin nípasẹ̀ module agent cloud                |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                                     | Ìsọdọ̀tun token Copilot, àwọn header tó ń fara wé VSCode               |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                         | GitLab OAuth + ìdarí tó ní ààlà project                               |
-| `GlmExecutor`             | Z.AI GLM (pẹ̀lú preset `glmt`)                                                                                                                                      | Ó mọ thinking-budget, àwọn constant preset GLMT                       |
-| `GrokWebExecutor`         | xAI Grok web                                                                                                                                                       | Ìyípadà session wẹ́ẹ̀bù, yíyan ipò (ìrònú/boṣewa)                       |
-| `KieExecutor`             | KIE                                                                                                                                                                | Ìfúnni token àkànṣe pẹ̀lú àwọn anchor session tó ń yí padà             |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                             | Ọ̀nà kika binary AWS EventStream → ìyípadà SSE                         |
-| `MuseSparkWebExecutor`    | Muse Spark (wẹ́ẹ̀bù)                                                                                                                                                 | Ìyípadà session wẹ́ẹ̀bù pẹ̀lú afárá ifiranṣẹ-àwòrán                      |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                          | Ìrísí body request tó jẹ́ ti olùpèsè pàtó                              |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                           | Ìṣètò olùpèsè tó bá AI SDK mu                                         |
-| `PerplexityWebExecutor`   | Perplexity web                                                                                                                                                     | Ìyípadà session wẹ́ẹ̀bù fún ìtẹ̀síwájú ìfọ̀rọ̀wérọ̀                         |
-| `PetalsExecutor`          | Ìṣírò inference alápín Petals                                                                                                                                      | Ìdarí swarm aláìlákóso-àárín                                          |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                                    | Kò nílò API key, àwọn request tó ní ààlà oṣùwọ̀n                       |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                           | Àtìlẹ́yìn PAT àti OAuth, ipele ọ̀fẹ́ onírúurú model                      |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                                   | Auth service account, àwọn endpoint tó dá lórí region                 |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                                      | API key tí a ṣàgbéwọlé + streaming chat Connect-protobuf              |
+| Apaniyan                  | Olupese (awọn)                                                                                                                                          | Pataki mimu                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Idamu, Together, Fireworks, Cerebras, Cohere, NVIDIA, abbl. | Ìmúdàgba URL/header atunto fun olupese                                 |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                      | Aṣa project/session IDs, Tun gbiyanju-Lẹyin atuntu, 429 obfuscation    |
+| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                            | Itọnisọna ti o da lori imuṣiṣẹ, imuṣẹ ibeere ti ẹya api                |
+| `BlackboxWebExecutor`     | Blackbox AI (ipo wẹẹbu)                                                                                                                                 | Yiyipada igba oju-iwe ayelujara pẹlu apẹẹrẹ ika ika TLS                |
+| `ClaudeIdentityExecutor`  | Claude.ai ( ọna CCH )                                                                                                                                   | Ihamọ + ọpa-atunṣe pipelines, tito itẹka                               |
+| `CliProxyApiExecutor`     | CLIProxyAPI-ibaramu olupese                                                                                                                             | Aṣa auth ati ilana mimu                                                |
+| `CloudflareAiExecutor`    | Cloudflare Osise AI                                                                                                                                     | Abẹrẹ ID akọọlẹ, ipasẹ lilo orisun Neurons                             |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                            | Injects awọn ilana eto, ipa ero ero                                    |
+| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                     | Awọn idahun-aṣawakiri-akoko afara API pẹlu pinni thread/turn           |
+| `CommandCodeExecutor`     | Òfin koodu                                                                                                                                              | OAuth + fun-igba akọsori iyipo                                         |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                              | ConnectRPC ilana, Protobuf fifi koodu, ìbéèrè wíwọlé nipasẹ checksum   |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                               | Devin iṣẹ-ṣiṣe igbesi aye igbesi aye nipasẹ module oluranlowo awọsanma |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                          | sọdọtun ami Copilot, awọn akọle alafarawe VSCode                       |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                              | GitLab OAuth + agbese-dopin afisona                                    |
+| `GlmExecutor`             | Z.AI GLM (pẹlu tito tẹlẹ `glmt` )                                                                                                                       | Ero-isuna mọ, GLMT tito awọn alakan                                    |
+| `GrokWebExecutor`         | xAI Grok ayelujara                                                                                                                                      | Yiyipada igba-ayelujara, ipo yiyan (think/standard)                    |
+| `KieExecutor`             | KIE                                                                                                                                                     | Ipinfunni àmi aṣa pẹlu awọn ìdákọró igba yiyipo                        |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                  | AWS EventStream ọna kika alakomeji → SSE iyipada                       |
+| `MuseSparkWebExecutor`    | Muse Spark (ayelujara)                                                                                                                                  | Ikoni oju opo wẹẹbu yiyipada pẹlu asopọ-ifiranṣẹ aworan                |
+| `NlpCloudExecutor`        | NLP Awọsanma                                                                                                                                            | Apẹrẹ ara ti olupese ni pato                                           |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                | AI SDK iṣeto olupese olupese                                           |
+| `PerplexityWebExecutor`   | Wẹẹbu idamu                                                                                                                                             | Oju opo wẹẹbu yiyipada fun lilọsiwaju iwiregbe                         |
+| `PetalsExecutor`          | Petals pin inference                                                                                                                                    | Atopin swarm afisona                                                   |
+| `PollinationsExecutor`    | Pollinations AI                                                                                                                                         | Ko si bọtini API ti o beere, awọn ibeere ti o ni opin oṣuwọn           |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                | PAT ati OAuth support, olona-awoṣe ipele free                          |
+| `VertexExecutor`          | Google fatesi AI                                                                                                                                        | Ijeri iwe ipamọ iṣẹ, awọn aaye ipari ti agbegbe                        |
+| `DevinDesktopExecutor`    | Devin Ojú-iṣẹ                                                                                                                                           | Ti kowọle API bọtini + Sopọ-protobuf iwiregbe sisanwọle                |
 
-Gbogbo àwọn olupèsè yòókù (pẹ̀lú àwọn node àdáni tó bá ara wọn mu) ń lo `DefaultExecutor`.
+Gbogbo awọn olupese miiran (pẹlu awọn apa ibaramu aṣa) lo `DefaultExecutor`.
+
+### Awọn iwadii adaṣe adaṣe ati awọn akọọlẹ igba wẹẹbu
+
+Awọn idanwo awoṣe, Gbogbo Idanwo, awọn idanwo konbo ati awọn igbelewọn firanṣẹ awọn ibeere iwiregbe gidi. Olupese aaye ayelujara n ṣiṣẹ bi olumulo ti o wọle, nitorinaa ọkọọkan awọn ibeere wọnyẹn yoo wa ni fipamọ bi ibaraẹnisọrọ lori akọọlẹ yẹn; Awọn iwadii adaṣe adaṣe ti o fi iru awọn ibaraẹnisọrọ silẹ ni akọọlẹ kan ti daduro (#14780). Nitori naa opo gigun kẹkẹ iwiregbe kọ gbogbo ibi-afẹde kan iwadii adaṣe ti de ọdọ ẹniti olupese gba iwe-ẹri igba-ayelujara, ni kete ti olupese ti ibi-afẹde ti yanju ati ṣaaju yiyan iwe-ẹri (`src/lib/providers/chatProbePolicy.ts`). Awọn refusal jẹ `422` pẹlu `error.code` `chat_probe_not_isolated`, ati awọn asare iwadi jabo o bi a foo, ko kan ikuna.
+
+Apaniyan ti o nṣiṣẹ gbogbo iwiregbe ni ipo ti kii ṣe itan-akọọlẹ olupese ti sọ pẹlu `ChatProbeIsolatingExecutor` (`open-sse/executors/chatProbeIsolation.ts`); Awọn iwadii si olupese yẹn lẹhinna gba laaye. ChatGPT Ayelujara n kede `temporary-chat`. Pin ikede kan si ẹrọ rẹ pẹlu idanwo kan, nitorinaa ẹtọ naa ko le kọja koodu ti o jẹ ki o jẹ otitọ.
 
 ## Mátríìsì Ìbámu Olùpèsè
 
@@ -1054,11 +1063,11 @@ A pa olùkọ̀sílẹ̀ ìbéèrè onífáìlì ti àtijọ́ (`open-sse/utils/
 - àwọn ìṣílọ schema SQLite àti àwọn hook ìmúdójúìwọ̀n aládàáṣiṣẹ́ nígbà ìbẹ̀rẹ̀
 - ipa ọ̀nà ìbámu ìṣílọ JSON àtijọ́ → SQLite
 
-## 6) Ààbò SSRF / URL Tí Ń Jáde
+## 6) SSRF / Ti njade URL Oluso
 
-- `src/shared/network/outboundUrlGuard.ts` ń dí gbogbo URL ibi-àfojúsùn private/loopback/link-local kí wọ́n tó dé ọ̀dọ̀ àwọn olùṣe olùpèsè
-- Àwọn ipa ọ̀nà ìṣàwárí àti ìfìdímúlẹ̀ awoṣe olùpèsè ń lo `src/shared/network/safeOutboundFetch.ts`, èyí tí ń lo ààbò náà ṣáájú gbogbo ìbéèrè tó ń jáde
-- Àwọn àṣìṣe ààbò máa ń farahàn gẹ́gẹ́ bí `URL_GUARD_BLOCKED` pẹ̀lú HTTP 422, a sì máa ń kọ wọ́n sínú àkọsílẹ̀ àyẹ̀wò ìbámu nípasẹ̀ `providerAudit.ts`
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) kan `src/shared/network/outboundUrlGuard.ts` si awọn ibeere iwiregbe ti a firanṣẹ nipasẹ `BaseExecutor.execute()`. Ni ipo gbangba-nikan (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` pẹlu asia ikọkọ ni pipa) o ṣe idiwọ ikọkọ ati awọn ogun loopback ati 169.254.0.0/16; ni gbogbo ipo miiran o ṣe idiwọ awọn ogun-metadata awọsanma. O ṣayẹwo orukọ olupin tabi IP gangan bi a ti kọ, ṣaaju wiwa DNS eyikeyi. Awọn olupese agbegbe ti a ṣe sinu foju rẹ.
+- Awari awoṣe olupese ati awọn ipa ọna afọwọsi lo `src/shared/network/safeOutboundFetch.ts` eyiti o kan ẹṣọ ṣaaju gbogbo ibeere ti njade
+- Awọn aṣiṣe oluso dada bi `URL_GUARD_BLOCKED` pẹlu HTTP 503 (`getSafeOutboundFetchErrorStatus`; ọna awoṣe-awari pada 400), ati awọn bulọọki SSRF gidi lakoko afọwọsi jẹ ibuwolu wọle si itọpa iṣayẹwo bi awọn iṣẹlẹ `provider.validation.ssrf_blocked`
 
 ## Àkíyèsí àti Àwọn Àmì Ìṣiṣẹ́
 

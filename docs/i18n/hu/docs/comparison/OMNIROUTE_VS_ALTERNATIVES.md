@@ -4,42 +4,41 @@
 
 ---
 
-Objektív funkcióösszehasonlítás népszerű nyílt forráskódú AI-routerekkel szemben.
+Objektív funkciók összehasonlítása a népszerű nyílt forráskódú AI útválasztókkal.
 
-> **Módszertan**: A nyilvános repókat 2026 Q2-ben auditáltuk. A verziók a felsoroltak szerint értendők.
-> Javításokat PR útján várunk — szeretnénk, ha ez a táblázat pontos lenne.
+> **Módszertan** : Nyilvános repók auditált 2026-2. A felsorolt verziók. A javításokat PR — keresztül küldje be, azt szeretnénk, hogy ez pontos legyen.
 
-| Funkció                                                |                OmniRoute 3.8                 |  LiteLLM 1.x   | OpenRouter (SaaS) |  Portkey   |
-| ------------------------------------------------------ | :------------------------------------------: | :------------: | :---------------: | :--------: |
-| **Szolgáltatók**                                       |                   **329**                    |      ~100      |        ~50        |    ~30     |
-| **Ingyenes/hitelesítés nélküli katalógusbejegyzések**  |                   **155**                    |      n/a       |    áteresztés     |    n/a     |
-| **Önhosztolható**                                      |                      ✅                      |       ✅       |        ❌         | ⚠ fizetős  |
-| **OAuth katalógusbejegyzések**                         |                    **23**                    |   részleges    |        ❌         |     ❌     |
-| **Automatikus fallback-kombinációk**                   |               **20 stratégia**               | prioritásalapú |    szintalapú     | súlyozott  |
-| **Fúzió (párhuzamos panel + bírálószintézis)**         |                      ✅                      |       ❌       |        ❌         |     ❌     |
-| **1/2/3. szintű fallback (előfizetés→olcsó→ingyenes)** |                   ✅ + UI                    |      kézi      |        n/a        |    kézi    |
-| **Token-tömörítés**                                    | 12 motoros stack (RTK + Caveman + LLMLingua) |     nincs      |       nincs       |   nincs    |
-| **Multimodális generálás (beszéd/zene/videó)**         |                      ✅                      |       ❌       |    áteresztés     |     ❌     |
-| **Beépített MCP-kiszolgáló**                           |          ✅ 110 eszköz, 33 hatókör           |       ❌       |        ❌         |     ❌     |
-| **A2A protokoll**                                      |                 ✅ 6 készség                 |       ❌       |        ❌         |     ❌     |
-| **Memória (FTS5 + vektor)**                            |                      ✅                      |       ❌       |        ❌         |     ❌     |
-| **Védőkorlátok (PII, injekció, gépi látás)**           |                      ✅                      |   részleges    |        ❌         | ✅ fizetős |
-| **Felhős ügynökintegrációk**                           |         Codex, Cursor, Devin, Jules          |       ❌       |        ❌         |     ❌     |
-| **Szolgáltatónkénti megszakító (circuit breaker)**     |      ✅ 3 állapotú, lusta helyreállítás      |      alap      |        ❌         |     ✅     |
-| **TLS-ujjlenyomat-rejtőzés (JA3/JA4)**                 |                  ✅ wreq-js                  |       ❌       |        ❌         |     ❌     |
-| **Értékelési keretrendszer**                           |                 ✅ beépített                 |       ❌       |        ❌         | ⚠ fizetős  |
-| **MITM-proxy (Cursor/Antigravity elfogásával)**        |              ✅ többplatformos               |       ❌       |        ❌         |     ❌     |
-| **CLI rendszertálcával (Electron nélkül)**             |                      ✅                      |       ❌       |        n/a        |    n/a     |
-| **CLI gépazonosító-alapú automatikus hitelesítés**     |                      ✅                      |       ❌       |        n/a        |    n/a     |
-| **Vezérlőpult**                                        |                  Next.js 16                  |      alap      |       zárt        |    zárt    |
-| **i18n**                                               |          **67 területi beállítás**           |       ❌       |        ❌         |     ⚠      |
-| **Nyilvános ügynökkészségek (SKILL.md)**               |                    ✅ 45                     |       ❌       |        ❌         |     ❌     |
-| **Alagúttámogatás (Cloudflared, Tailscale, Ngrok)**    |                      ✅                      |       ❌       |        n/a        |    n/a     |
-| **Licenc**                                             |                     MIT                      |      MIT       |       zárt        |    zárt    |
+| Funkció                                                   |                OmniRoute 3.8                 |   LiteLLM 1.x   | OpenRouter (SaaS) |    Portkey     |
+| --------------------------------------------------------- | :------------------------------------------: | :-------------: | :---------------: | :------------: |
+| **Szolgáltatók**                                          |                   **329**                    |      ~100       |        ~50        |      ~30       |
+| **Ingyenes hozzáféréssel rendelkező szolgáltatók**        |        **50 ingyenes hozzáféréssel**         |       n/a       |     áthaladás     |      n/a       |
+| **Önálló**                                                |                      ✅                      |       ✅        |        ❌         |   ⚠ fizetett   |
+| **OAuth katalógus bejegyzései**                           |                    **23**                    |    részleges    |        ❌         |       ❌       |
+| **Automatikus tartalék kombók**                           |               **22 stratégia**               | prioritás alapú |    szint alapú    |   súlyozott    |
+| **Fúzió (párhuzamos panel + bíró szintézis)**             |                      ✅                      |       ❌        |        ❌         |       ❌       |
+| **Tier 1/2/3 tartalék (előfizetéses → olcsó → ingyenes)** |                   ✅ + UI                    |    kézikönyv    |        n/a        |   kézikönyv    |
+| **Token tömörítés**                                       | 12 motoros verem (RTK + Caveman + LLMLingua) |    egyik sem    |     egyik sem     |   egyik sem    |
+| **Multimodális generáció (speech/music/video)**           |                      ✅                      |       ❌        |     áthaladás     |       ❌       |
+| **Beépített MCP szerver**                                 |         ✅ 110 szerszámok, 33 távcső         |       ❌        |        ❌         |       ❌       |
+| **A2A protokoll**                                         |               ✅ 6 képességek                |       ❌        |        ❌         |       ❌       |
+| **Memória (FTS5 + vektor)**                               |                      ✅                      |       ❌        |        ❌         |       ❌       |
+| **Védőkorlátok (PII, injekció, látás)**                   |                      ✅                      |    részleges    |        ❌         |  ✅ fizetett   |
+| **Felhőügynök integrációk**                               |         Codex, Cursor, Devin, Jules          |       ❌        |        ❌         |       ❌       |
+| **Megszakító szolgáltatónként**                           |        ✅ 3 állapotú, lusta felépülés        |    alapvető     |        ❌         |       ✅       |
+| **TLS ujjlenyomat-lopás (JA3/JA4)**                       |                  ✅ wreq-js                  |       ❌        |        ❌         |       ❌       |
+| **Eval keret**                                            |                 ✅ beépített                 |       ❌        |        ❌         |   ⚠ fizetett   |
+| **MITM proxy (elfogja a Cursor/Antigravity)**             |              ✅ cross-platform               |       ❌        |        ❌         |       ❌       |
+| **CLI rendszertálcával (nincs Electron)**                 |                      ✅                      |       ❌        |        n/a        |      n/a       |
+| **CLI gépazonosító automatikus hitelesítés**              |                      ✅                      |       ❌        |        n/a        |      n/a       |
+| **Műszerfal**                                             |                  Next.js 16                  |    alapvető     |  szabadalmazott   | szabadalmazott |
+| **i18n**                                                  |                 **67 hely**                  |       ❌        |        ❌         |       ⚠        |
+| **Közügynöki készségek (SKILL.md)**                       |                    ✅ 45                     |       ❌        |        ❌         |       ❌       |
+| **Alagút támogatás (Cloudflared, Tailscale, Ngrok)**      |                      ✅                      |       ❌        |        n/a        |      n/a       |
+| **Engedély**                                              |                     MIT                      |       MIT       |  szabadalmazott   | szabadalmazott |
 
 ## Mikor válasszuk OmniRoute
 
-- Ön házigazda és akar** maximális szolgáltatói lefedettség** (381 szolgáltató, 155 free/no-auth katalógusbejegyzés)
+- Ön házigazda és akar** maximális szolgáltatói lefedettség** (477 szolgáltató, 50 ingyenes hozzáféréssel)
 - Szükséged van a** beépített MCP szerver** (LLM eszközök, memória, eszközként feltárt készségek)
 - Neked kell**A2A protokoll** ügynök-ügynök munkafolyamatokhoz
 - Azt akarod** ujjlenyomat-lopás** (JA3/JA4), hogy elkerülje az upstream CAPTCHAs észlelését
@@ -57,12 +56,12 @@ Objektív funkcióösszehasonlítás népszerű nyílt forráskódú AI-routerek
 - Elfogadható számodra a tokenenkénti fizetés SaaS-felárral
 - **Egyetlen fizetési módot** szeretnél használni az összes szolgáltatónál
 
-## Mikor válaszd a Portkeyt?
+## Mikor válasszuk a Portkey-t?
 
-- Rendelkezésre állási garanciákat tartalmazó **kereskedelmi SLA-ra** van szükséged
-- **Menedzselt irányítópultot** részesítesz előnyben üzemeltetési többletteher nélkül
-- Azonnal használható **nagyvállalati megfelelőségi** funkciókra van szükséged
+- Szükséged van a** kereskedelmi SLA** üzemidő garanciával
+- Inkább a** kezelt irányítópult** fej feletti műveletek nélkül
+- Neked kell** vállalati megfelelés** funkciók a dobozból
 
 ---
 
-_Utoljára frissítve: 2026-08-02. Küldd be a javításokat PR formájában, hogy a táblázat pontos maradjon._
+_A táblázat pontosságának megőrzése érdekében nyújtson be javításokat PR keresztül._

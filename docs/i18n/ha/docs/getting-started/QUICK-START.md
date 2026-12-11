@@ -8,28 +8,28 @@
 
 ---
 
-## Mataki na 1: Shigar da OmniRoute
+## Mataki 1: Sanya OmniRoute
 
-Zaɓi hanyar da ka fi so:
+Zaɓi hanyar da kuka fi so:
 
-### Zaɓi na A: npm (An Shawarta)
+### Zaɓin A: npm (An shawarta)
 
 ```bash
 npm install -g omniroute
 ```
 
-### Zaɓi na B: Docker
+### Zabin B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` shi ne ingantaccen SemVer mafi girma da aka **wallafa**. Ba ya bin git `main`. Ƙayyade `diegosouzapw/omniroute:X.Y.Z` don GitOps. Duba [Alamomin Image / Tashoshin Fitarwa](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` shine mafi girma** aka buga** tsayayye SemVer. Yana yi** ba** track git `main`. Pin `cheaperinference/omniroute:X.Y.Z` don GitOps. Duba [Tags Hoto / Tashoshi na Saki](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Zaɓi na C: Daga Source
+### Zabin C: Daga Tushen
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ Ya kamata ka ga jerin models ɗin da ka haɗa.
 
 ---
 
-## Mataki na 5: Nuna wa IDE ko CLI ɗinka OmniRoute
+## Mataki na 5: Nuna IDE ko CLI zuwa OmniRoute
 
-A cikin IDE ko kayan aikin CLI ɗinka, saita:
+A cikin kayan aikin IDE ko CLI, saita:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [kwafa daga Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-Shi ke nan! Yanzu IDE ɗinka yana amfani da OmniRoute tare da zaɓen mai samarwa ta atomatik.
+Shi ke nan! IDE ɗinku yanzu yana amfani da OmniRoute tare da zaɓin mai badawa ta atomatik.
 
-### Misalin IDE: VSCode/Continue.dev
+### IDE Misali: VSCode/Continue.dev
 
-1. A cikin VSCode, shigar da extension na [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
-2. Sabunta `~/.continue/config.yaml` ɗinka don ƙara layuka masu zuwa:
+1. A cikin VSCode, shigar da [ci gaba.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) tsawo.
+2. Sabunta `~/.continue/config.yaml` ɗinku don ƙara layukan masu zuwa:
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ Shi ke nan! Yanzu IDE ɗinka yana amfani da OmniRoute tare da zaɓen mai samarwa
     apiKey: <YOUR_KEY>
 ```
 
-3. A cikin sashen hira na Continue.dev, zaɓi `OmniRoute - Auto` kuma za ka aika buƙatu zuwa OmniRoute.
-4. (Na zaɓi) Aikin gwaji ga mai karatu — sa IDE ɗinka ya sabunta `config.yaml` da duk sauran tsarukan da aka riga aka gina 😊
+3. A cikin ci gaban taɗi na Continue.dev, zaɓi `OmniRoute - Auto` kuma za ku yi buƙatun zuwa OmniRoute.
+4. (Na zaɓi) Motsa jiki don mai karatu - sa IDE ta sabunta `config.yaml` tare da duk sauran saitunan da aka riga aka gina 😊
 
-### Misalin CLI: Codex CLI
+### CLI Misali: Codex CLI
 
-1. A cikin operating system ɗinka, saita environment variable ɗin dindindin.
-   Don macOS/Linux (ƙara shi zuwa `~/.bashrc` ko `~/.zshrc` ɗinka):
+1. A cikin tsarin aikin ku, saita canjin yanayi har abada. Don macOS/Linux (ƙara zuwa `~/.bashrc` ko `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Don Windows (Command Prompt):
+Domin Windows (Sakamakon Umurni):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Yanzu mu ƙaddamar da Codex, amma an tsara shi don OmniRoute. Gudanar da:
+2. Yanzu bari mu ƙaddamar da Codex, amma an saita shi don OmniRoute. Gudu:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Za ka iya yin wannan da hannu ta hanyar `codex` da command line parameters don ƙayyade endpoint da api key, amma da umarnin da ke sama, OmniRoute zai kula da komai a madadinka.
+Kuna iya yin wannan da hannu ta hanyar `codex` da sigogin layin umarni don ƙayyade ƙarshen ƙarshen da maɓallin api, amma tare da umarnin da ke sama, OmniRoute yana kula da ku komai.
 
-Irin wannan ƙaddamarwa da umarni guda ɗaya yana aiki ga sauran CLIs ta hanyar generic launcher — `omniroute run <target>` yana goyon bayan `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, da `gemini` (duba [Haɗin CLI](../guides/CLI-INTEGRATIONS.md)).
+Ƙaddamar da umarni ɗaya ɗaya yana aiki ga sauran CLIs ta hanyar ƙaddamar da jigon — `omniroute run <target>` yana tallafawa `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, da `gemini` (duba [CLI Haɗin kai](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Ya kamata CLI ya fara aika buƙatu zuwa OmniRoute yanzu.
+3. Ya kamata CLI ta kasance tana aika buƙatun zuwa OmniRoute yanzu.
 
-### Tabbatar cewa kayan aikinka yana tura buƙatu zuwa OmniRoute
+### Tabbatar cewa kayan aikinku na tafiya zuwa OmniRoute
 
-Za ka iya ganin bayanan buƙatar ta hanyar danna [Sa-ido/Logs](http://localhost:20128/dashboard/logs) daga sidebar na hagu. Danna cikinsa zai nuna maka ƙarin bayani. A matsayin ƙarin bayani, za ka iya ganin irin bayanan da harness ɗin da ka fi so yake aikawa. Wannan yana da amfani ta fuskar koyo da gyaran matsaloli.
+Kuna iya ganin cikakkun bayanai game da buƙatar ta danna [Monitoring/Logs](http://localhost:20128/dashboard/logs) daga mashigin hagu. Dannawa yana nuna muku ƙarin cikakkun bayanai. A matsayin bayanin kula, zaku iya ganin bayanin da aka aiko daga kayan aikin da kuka fi so. Wannan yana taimakawa ta fuskar ilmantarwa da gyara kuskure.
 
 ---
 
@@ -161,8 +160,8 @@ OmniRoute yana tsallake masu samarwar da suka gaza ta atomatik sannan ya gwada n
 
 ---
 
-## Kana Buƙatar Taimako?
+## Bukatar Taimako?
 
-- **[Gyaran Matsaloli](../guides/TROUBLESHOOTING.md)** — Matsalolin da aka saba fuskanta da hanyoyin gyara su
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Tallafin al'umma
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Ba da rahoton bugs
+- **[Shirya matsala](../guides/TROUBLESHOOTING.md)** — Matsalolin gama gari da gyare-gyare
+- **[Discord](https://discord.gg/U47eFqAXCn)** — goyon bayan al'umma
+- **[GitHub Matsaloli](https://github.com/cheaper-inference/OmniRoute/issues)** — Rahoton kwari

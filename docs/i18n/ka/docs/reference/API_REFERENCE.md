@@ -49,7 +49,7 @@ OpenAI-თან თავსებადი პროტოკოლისა �
 
 ---
 
-## ჩატის დასრულებები
+## ჩატის კომპლეტები
 
 ```bash
 POST /v1/chat/completions
@@ -65,35 +65,40 @@ Content-Type: application/json
 }
 ```
 
+როდესაც მოდელის ამოხსნისას უცნობი მოდელი ფიქსირდება, OmniRoute აბრუნებს HTTP `404` პასუხს, რომლის დროსაც
+`error.code` მნიშვნელობა დაყენებულია `model_not_found`-ზე, მანამ, სანამ upstream პროვაიდერთან დაკავშირებას შეეცდება.
+ეს ასევე ვრცელდება `/v1/messages` და `/v1/responses` ენდპოინტებზე.
+
 ### მორგებული ჰედერები
 
-| Header                   | Direction | Description                                                                                                                                                                                                                                   |
-| ------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-No-Cache`   | მოთხოვნა  | დააყენეთ `true` მნიშვნელობა ქეშის გვერდის ასავლელად                                                                                                                                                                                           |
-| `x-omniroute-no-memory`  | მოთხოვნა  | დააყენეთ `true` მნიშვნელობა ამ მოთხოვნისთვის მეხსიერებისა და უნარების ინექციის გამოსატოვებლად (ასახავს no-cache-ს; თავიდან იცილებს თითოეულ გამოძახებაზე ტოკენებისა და ხარჯების ზედნადებს)                                                     |
-| `X-OmniRoute-Progress`   | მოთხოვნა  | პროგრესის მოვლენებისთვის დააყენეთ `true`                                                                                                                                                                                                      |
-| `X-Session-Id`           | მოთხოვნა  | გარე სესიის აფინიტეტისთვის განკუთვნილი წებოვანი სესიის გასაღები                                                                                                                                                                               |
-| `x_session_id`           | მოთხოვნა  | ქვედა ტირის შემცველი ვარიანტიც მიიღება (პირდაპირი HTTP)                                                                                                                                                                                       |
-| `X-OmniRoute-Session-Id` | მოთხოვნა  | გამომძახებლის მიერ მიწოდებული სესიის/საუბრის ტეგი (ასევე მიეწოდება მეხსიერებას). არსებობის შემთხვევაში პირდაპირ უცვლელად ინახება `call_logs.session_tag`-ში სესიების მიხედვით ხარჯების ატრიბუციისთვის (#8249) — არ სინთეზდება, თუ არ არსებობს |
-| `Idempotency-Key`        | მოთხოვნა  | დუბლირების აღმოსაფხვრელი გასაღები (5-წამიანი ფანჯარა)                                                                                                                                                                                         |
-| `X-Request-Id`           | მოთხოვნა  | დუბლირების აღმოსაფხვრელი ალტერნატიული გასაღები                                                                                                                                                                                                |
-| `x-omniroute-connection` | მოთხოვნა  | ერთმოდელიანი მოთხოვნის ერთ პროვაიდერის კავშირზე (ანგარიშზე) მიბმა მისი ID-ის მიხედვით — იხილეთ [მოთხოვნის მიხედვით ანგარიშზე მიბმა](#account-pinning-per-request)                                                                             |
-| `X-OmniRoute-Cache`      | პასუხი    | `HIT` ან `MISS` (არასტრიმინგული)                                                                                                                                                                                                              |
-| `X-OmniRoute-Idempotent` | პასუხი    | `true`, თუ დუბლირება აღმოიფხვრა                                                                                                                                                                                                               |
-| `X-OmniRoute-Progress`   | პასუხი    | `enabled`, თუ პროგრესის თვალყურის დევნება ჩართულია                                                                                                                                                                                            |
-| `X-OmniRoute-Session-Id` | პასუხი    | OmniRoute-ის მიერ გამოყენებული ეფექტური სესიის ID                                                                                                                                                                                             |
-| `X-OmniRoute-Request-Id` | პასუხი    | მოთხოვნის კორელაციის ID (თუ ცნობილია)                                                                                                                                                                                                         |
-| `X-OmniRoute-Version`    | პასუხი    | OmniRoute-ის ბილდის ვერსია (ყოველთვის წარმოდგენილია)                                                                                                                                                                                          |
-| `X-OmniRoute-Cost-Saved` | პასუხი    | აშშ დოლარში გამოხატული თანხა, რომელიც ქეშმა დაზოგა HIT-ის შემთხვევაში (მხოლოდ ქეშის HIT-ებისთვის)                                                                                                                                             |
-| `X-OmniRoute-Decision`   | პასუხი    | მარშრუტიზაციის კვალი: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` არის კომბინირებული სტრატეგია, ან `single` არაკომბინირებული მოთხოვნისთვის) — დასრულების პასუხებზე ყოველთვის წარმოდგენილია                                  |
+| სათაური                  | მიმართულება | აღწერა                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | მოთხოვნა    | დააყენეთ `true` მნიშვნელობა ქეშის გვერდის ასავლელად                                                                                                                                                                                                                                                                                                                                                              |
+| `x-omniroute-no-memory`  | მოთხოვნა    | დააყენეთ `true` მნიშვნელობა ამ მოთხოვნისთვის მეხსიერებისა და უნარების ინექციის გამოტოვებისთვის (იმეორებს no-cache-ს; თავიდან იცილებს თითოეული გამოძახებისთვის ტოკენებისა და ხარჯის ზედნადებს)                                                                                                                                                                                                                    |
+| `x-omniroute-no-log`     | მოთხოვნა    | დააყენეთ `true` მნიშვნელობა, რათა ამ inference მოთხოვნისთვის მოთხოვნის/პასუხის payload-ები არ დაემატოს გამოძახებების ჟურნალებს (ყველა chat-family მარშრუტი: Chat Completions, Responses, Messages, Completions, Gemini). დროის ნიშნული, მოდელი, სტატუსი, ხანგრძლივობა და ტოკენების რაოდენობა მაინც ჩაიწერება. შეუთავსეთ `x-omniroute-no-memory`-სა და `x-omniroute-no-cache`-ს, რათა სრულად უარი თქვათ კონტენტზე |
+| `X-OmniRoute-Progress`   | მოთხოვნა    | პროგრესის მოვლენებისთვის დააყენეთ `true`                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-Session-Id`           | მოთხოვნა    | გარე სესიის აფინითისთვის განკუთვნილი წებოვანი სესიის გასაღები                                                                                                                                                                                                                                                                                                                                                    |
+| `x_session_id`           | მოთხოვნა    | ქვედატირეს შემცველი ვარიანტიც მიღებულია (პირდაპირი HTTP)                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Session-Id` | მოთხოვნა    | გამომძახებლის მიერ მოწოდებული სესიის/საუბრის ტეგი (ასევე მიეწოდება მეხსიერებას). არსებობისას უცვლელად ინახება `call_logs.session_tag`-ში სესიების მიხედვით ხარჯების მიკუთვნებისთვის (#8249) — არარსებობისას არასოდეს სინთეზირდება                                                                                                                                                                                |
+| `Idempotency-Key`        | მოთხოვნა    | დუბლირების აღმოფხვრის გასაღები (5-წამიანი ფანჯარა)                                                                                                                                                                                                                                                                                                                                                               |
+| `X-Request-Id`           | მოთხოვნა    | დუბლირების აღმოფხვრის ალტერნატიული გასაღები                                                                                                                                                                                                                                                                                                                                                                      |
+| `x-omniroute-connection` | მოთხოვნა    | ერთმოდელიანი მოთხოვნის დასაფიქსირებლად ერთი პროვაიდერის კავშირზე (ანგარიშზე) მისი ID-ის მიხედვით — იხილეთ [ანგარიშის მიბმა თითოეულ მოთხოვნაზე](#account-pinning-per-request)                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Cache`      | პასუხი      | `HIT` ან `MISS` (სტრიმინგის გარეშე)                                                                                                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Idempotent` | პასუხი      | `true`, თუ დუბლირება აღმოიფხვრა                                                                                                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Progress`   | პასუხი      | `enabled`, თუ პროგრესის თვალყურის დევნება ჩართულია                                                                                                                                                                                                                                                                                                                                                               |
+| `X-OmniRoute-Session-Id` | პასუხი      | OmniRoute-ის მიერ გამოყენებული ეფექტური სესიის ID                                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Request-Id` | პასუხი      | მოთხოვნის კორელაციის ID (როდესაც ცნობილია)                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Version`    | პასუხი      | OmniRoute-ის build-ის ვერსია (ყოველთვის არსებობს)                                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Cost-Saved` | პასუხი      | USD-ში გამოხატული თანხა, რომელიც ქეშმა დაზოგა HIT-ის დროს (მხოლოდ ქეშის hit-ებისთვის)                                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Decision`   | პასუხი      | მარშრუტიზაციის კვალი: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` არის კომბინირებული სტრატეგია, ან `single` არაკომბინირებული მოთხოვნისთვის) — დასრულების პასუხებში ყოველთვის არსებობს                                                                                                                                                                                                          |
 
-> Nginx-ის შენიშვნა: თუ ეყრდნობით ქვედა ტირის შემცველ სათაურებს (მაგალითად, `x_session_id`), ჩართეთ `underscores_in_headers on;`.
+> Nginx-ის შენიშვნა: თუ ეყრდნობით ქვედახაზიან ჰედერებს (მაგალითად, `x_session_id`), ჩართეთ `underscores_in_headers on;`.
 
-#### მოთხოვნის მიხედვით ანგარიშზე მიბმა
+#### ანგარიშის მიბმა თითოეულ მოთხოვნაზე
 
-როდესაც პროვაიდერს რამდენიმე კავშირი აქვს (ანგარიში ან გასაღები), OmniRoute ჩვეულებრივ ერთ-ერთს ანგარიშების არჩევის სტრატეგიის
-მეშვეობით ირჩევს. ამის ნაცვლად, მოთხოვნას შეუძლია ერთი კონკრეტული კავშირი მიამაგროს `x-omniroute-connection` სათაურის
-გამოყენებით:
+როდესაც პროვაიდერს რამდენიმე კავშირი (ანგარიში ან გასაღები) აქვს, OmniRoute ჩვეულებრივ ერთ-ერთს
+ანგარიშის არჩევის სტრატეგიის მეშვეობით ირჩევს. ამის ნაცვლად, მოთხოვნას შეუძლია კონკრეტული კავშირის
+მიბმა `x-omniroute-connection` ჰედერის გამოყენებით:
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -104,24 +109,26 @@ curl http://localhost:20128/v1/chat/completions \
 ```
 
 - **სად ვიპოვოთ ID.** გახსენით პროვაიდერის გვერდი dashboard-ში
-  (**Dashboard → Providers → <provider>**) და კავშირის მწკრივში დააწკაპუნეთ `xxxxxxxx…` ID-ის ჩიპზე —
-  ეს კავშირის სრულ ID-ს დააკოპირებს.
-- **რომელი მოთხოვნები ითვალისწინებს მას.** ერთმოდელიანი მოთხოვნები (`provider/model`)
-  `/v1/chat/completions`, `/v1/messages` და `/v1/responses` მისამართებზე. კომბინაციები ჰედერს
-  უგულებელყოფს: თითოეული კომბინაციის ნაბიჯისთვის ანგარიში დაამაგრეთ უშუალოდ ამ ნაბიჯის კავშირის მეშვეობით.
-- **დამაგრება მკაცრია და არა უბრალოდ პრეფერენცია.** დამაგრებული კავშირი გამოიყენება მხოლოდ.
-  მოთხოვნის შიგნით წარმოქმნილი შეცდომა ანგარიშის cooldown-ს აფიქსირებს, მაგრამ იმავე პროვაიდერის
-  მეზობელ ანგარიშზე გადართვას **არ** იწვევს.
-- **Cooldown და კვოტა ხსნის დამაგრებას.** სანამ დამაგრებული კავშირი cooldown-ის მდგომარეობაშია,
-  კვოტა ამოწურულია ან კვოტის პოლიტიკით დაბლოკილია, შემდგომი მოთხოვნები გადაერთვება პროვაიდერის
-  სხვა კავშირებზე, ზუსტად ისე, როგორც დაუმაგრებელი ტრაფიკი.
+  (**Dashboard → Providers → <provider>**) და კავშირის მწკრივზე დააწკაპუნეთ `xxxxxxxx…` ID-ის ჩიპზე —
+  ამით კავშირის სრული ID დაკოპირდება.
+- **რომელი მოთხოვნები ითვალისწინებს მას.** ერთმოდელიანი მოთხოვნები (`provider/model`) შემდეგ
+  endpoint-ებზე: `/v1/chat/completions`, `/v1/messages` და `/v1/responses`. კომბინაციები ჰედერს
+  უგულებელყოფს: თითოეული კომბინაციის ნაბიჯისთვის ანგარიში თავად ამ ნაბიჯის კავშირის მეშვეობით
+  მიამაგრეთ.
+- **მიბმა მკაცრია და არა უბრალოდ პრეფერენცია.** მიბმული კავშირი გამოიყენება მხოლოდ. მოთხოვნის
+  შიგნით წარმოქმნილი შეცდომა ანგარიშისთვის აფიქსირებს cooldown-ს, თუმცა იმავე პროვაიდერის
+  სხვა ანგარიშზე გადართვა არ ხდება.
+- **Cooldown და კვოტა ათავისუფლებს მიბმას.** სანამ მიბმული კავშირი cooldown-ის რეჟიმშია,
+  კვოტის ამოწურვისას ან კვოტის პოლიტიკით დაბლოკვისას შემდგომი მოთხოვნები პროვაიდერის სხვა
+  კავშირებზე გადაერთვება, ზუსტად ისე, როგორც მიუბმელი ტრაფიკის შემთხვევაში.
 - **უცნობი ან გამორთული ID-ები შეცდომას იწვევს.** ID, რომელიც პროვაიდერის აქტიურ პულში არ
-  არის (წაშლილია, დეაქტივირებულია ან სხვა პროვაიდერს ეკუთვნის), ხელმისაწვდომ ანგარიშს აღარ ტოვებს,
-  ამიტომ მოთხოვნა ჩავარდება და სხვა მიმართულებით ჩუმად არ გადაიგზავნება.
+  არსებობს (წაშლილია, დეაქტივირებულია ან სხვა პროვაიდერს ეკუთვნის), ხელმისაწვდომ ანგარიშს
+  არ ტოვებს, ამიტომ მოთხოვნა ვერ სრულდება, ნაცვლად იმისა, რომ ჩუმად სხვა მიმართულებით
+  გადაიგზავნოს.
 
-Claude Code მორგებულ ჰედერებს `ANTHROPIC_CUSTOM_HEADERS`-ის მეშვეობით აგზავნის. დაამატეთ ის
+Claude Code მორგებულ ჰედერებს `ANTHROPIC_CUSTOM_HEADERS`-ის მეშვეობით აგზავნის. დაამატეთ იგი
 `~/.claude/settings.json`-ის `env` ბლოკში, ან პროექტის დონის `.claude/settings.json`-ში, რათა
-თითოეული პროექტისთვის განსხვავებული ანგარიში დაამაგროთ:
+თითოეულ პროექტს განსხვავებული ანგარიში მიამაგროთ:
 
 ```jsonc
 {
@@ -134,11 +141,11 @@ Claude Code მორგებულ ჰედერებს `ANTHROPIC_CUSTOM_
 ```
 
 წყარო: `src/sse/handlers/chat.ts` (ჰედერის წაკითხვა), `src/sse/services/auth.ts` და
-`src/sse/services/sessionAffinityPin.ts` (დამაგრების გათავისუფლება და პულში არყოფნის შემოწმება).
+`src/sse/services/sessionAffinityPin.ts` (მიბმის გათავისუფლება და პულში არყოფნის შემოწმება).
 
-> **ღირებულების ტელემეტრიის ჰედერები:** არასტრმინგული წარმატებული პასუხები ასევე შეიცავს `X-OmniRoute-*` ღირებულების ტელემეტრიის ნაკრებს — `X-OmniRoute-Response-Cost` (USD, ფიქსირებული 10 ათობითი ნიშნით; `0.0000000000` უფასო/დაუფასებელი შემთხვევებისთვის), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` და `X-OmniRoute-Fallback-Attempts` (მხოლოდ მაშინ, როცა > 0), ასევე `X-OmniRoute-Request-Id` და `X-OmniRoute-Version`. ისინი გამოიცემა chat completions-ის, `/v1/responses`, `/v1/messages` **და მედიის endpoint-ების** მიერ — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` და `/v1/moderations` (ღირებულება ყოველთვის `0`). მედიის ღირებულება გამოითვლება თითოეული მოდალობის მიხედვით (თითოეულ გამოსახულებაზე, წამზე, სიმბოლოზე, საძიებო ერთეულზე), როცა ფასები ხელმისაწვდომია; წინააღმდეგ შემთხვევაში არის `0` (fail-open).
+> **ღირებულების ტელემეტრიის ჰედერები:** არასტრუიმინგული წარმატებული პასუხები ასევე შეიცავს `X-OmniRoute-*` ღირებულების ტელემეტრიის ნაკრებს — `X-OmniRoute-Response-Cost` (USD, ფიქსირებული 10 ათწილადი; `0.0000000000` უფასო/დაუფასებელი შემთხვევებისთვის), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit` და `X-OmniRoute-Fallback-Attempts` (მხოლოდ მაშინ, როდესაც მნიშვნელობა > 0-ზე მეტია), ასევე `X-OmniRoute-Request-Id` და `X-OmniRoute-Version`. ეს ჰედერები გამოიცემა chat completions-ის, `/v1/responses`, `/v1/messages` **და მედიის endpoint-ების** მიერ — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` და `/v1/moderations` (ღირებულება ყოველთვის `0`). მედიის ღირებულება გამოითვლება თითოეული მოდალობის მიხედვით (თითოეულ სურათზე, წამზე, სიმბოლოზე, საძიებო ერთეულზე), როდესაც ფასები ხელმისაწვდომია; წინააღმდეგ შემთხვევაში მნიშვნელობაა `0` (fail-open).
 
-> **Cache-hit-ის ღირებულების სემანტიკა:** semantic-cache HIT-ის დროს (`X-OmniRoute-Cache-Hit: true`) upstream გამოძახება არ ხდება, ამიტომ `X-OmniRoute-Response-Cost` არის `0.0000000000` (HIT-ის მოწოდების **ინკრემენტული** ღირებულება). თავდაპირველი/სავარაუდო ღირებულება ცალკე აისახება `X-OmniRoute-Cost-Saved`-ში. ბილინგის მომხმარებლებმა უნდა დააჯამონ `X-OmniRoute-Response-Cost` (HIT-ები არაფერს ღირს); cache-ის ანალიტიკას კი შეუძლია `X-OmniRoute-Cost-Saved`-ის აგრეგირება.
+> **ქეშის hit-ის ღირებულების სემანტიკა:** სემანტიკური ქეშის HIT-ის დროს (`X-OmniRoute-Cache-Hit: true`) upstream-ზე გამოძახება არ ხორციელდება, ამიტომ `X-OmniRoute-Response-Cost` არის `0.0000000000` (hit-ის მომსახურების **ინკრემენტული** ღირებულება). თავდაპირველი/სავარაუდო ღირებულება ცალკე იტყობინება `X-OmniRoute-Cost-Saved`-ში. ბილინგის მომხმარებლებმა უნდა შეაჯამონ `X-OmniRoute-Response-Cost` (hit-ებს ღირებულება არ აქვთ); ქეშის ანალიტიკას კი შეუძლია `X-OmniRoute-Cost-Saved`-ის აგრეგირება.
 
 ## ექსკლუზიური მართული სესიის ლიზინგი
 
@@ -315,7 +322,7 @@ GET /v1/embeddings
 
 ---
 
-## გამოსახულების გენერაცია
+## სურათების გენერაცია
 
 ```bash
 POST /v1/images/generations
@@ -329,28 +336,52 @@ Content-Type: application/json
 }
 ```
 
-ხელმისაწვდომი პროვაიდერები მოიცავს OpenAI (GPT სურათი 2), xAI (Grok სურათი), Together AI (FLUX), Fireworks AI, ნებიუსი (FLUX), ჰიპერბოლური, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (ადგილობრივი), ComfyUI (ადგილობრივი).
+ხელმისაწვდომ პროვაიდერებს შორისაა OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI (ლოკალური), ComfyUI (ლოკალური).
 
-`n` აბრუნებს `n` სურათებს `data[]` ში. პროვაიდერები, რომელთა ზემოთ API აბრუნებს ერთ სურათს თითო ზარზე (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) იღებენ `n` ცალკეულ ზედა დინების ზარებს, მაქსიმუმ 4 ფრენის დროს. ფიქსირებული `seed` ოფსეტურია ზარის ინდექსით (`seed`, `seed + 1`,…), ასე რომ, სურათები განსხვავდება, მაგრამ რჩება რეპროდუცირებადი. `n` დახურულია 10-ზე. მოთხოვნა მთლიანად ვერ ხერხდება, თუ რომელიმე ზარი ვერ მოხერხდა. fan-out ფორმატების სია არის `SINGLE_IMAGE_FANOUT_FORMATS` in `open-sse/handlers/imageGeneration/fanOut.ts`.
+`n` აბრუნებს `n` სურათს `data[]`-ში. პროვაიდერებისთვის, რომელთა ზემოთ მდგომი API თითო გამოძახებაზე ერთ სურათს აბრუნებს
+(Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
+NVIDIA NIM, Cloudflare Workers AI), სრულდება `n` ცალკე ზემოთ მდგომი გამოძახება, რომელთაგან ერთდროულად
+მაქსიმუმ 4 მიმდინარეობს. ფიქსირებული `seed` იცვლება გამოძახების ინდექსის მიხედვით (`seed`, `seed + 1`, …), ამიტომ სურათები განსხვავებულია, თუმცა რეპროდუცირებადი რჩება. `n` იზღუდება 10-ით. მოთხოვნა მთლიანად წარუმატებლად ითვლება, თუ რომელიმე გამოძახება ვერ შესრულდა. fan-out ფორმატების სია მოცემულია
+`open-sse/handlers/imageGeneration/fanOut.ts`-ში, როგორც `SINGLE_IMAGE_FANOUT_FORMATS`.
 
-ZenMux ხელახლა იყენებს არსებულ API-გასაღების კავშირს და იღებს `zenmux/` ან `zm/` პრეფიქსებს:
+Codex GPT Image მოდელები (`codex/gpt-image-*`) აბრუნებენ მხოლოდ PNG-ს: ზემოთ მდგომი სერვისი `200` პასუხს აბრუნებს
+PNG ბაიტებით მაშინაც კი, როცა მოთხოვნილია `jpeg` ან `webp`. მოთხოვნა ნებისმიერი სხვა `output_format`-ით
+(`webp`, `jpeg`, ...) უარყოფილია HTTP 400-ით და მისი უგულებელყოფა ჩუმად არ ხდება; გამოტოვეთ ეს პარამეტრი ან
+გაგზავნეთ `png`. `output_compression` წინ არ გადაეცემა.
 
-- `zenmux/openai/gpt-image-2` იყენებს ZenMux- ის OpenAI სურათებს API. ვარიანტები მოიცავს `size`, `quality`, `n`, `output_format`, `output_compression`, `background` და `response_format`.
-- სხვა გამომცემლები, როგორიცაა `zm/meta/muse-image-1.0`, იყენებენ ZenMux ის Vertex AI `:predict` ბოლო წერტილს. `n` რუკები `sampleCount`, `aspect_ratio` `aspectRatio` ზე და `image_size` (`1K`, `2K`, `4K`) `sampleImageSize` ზე. პიქსელი `size` აწვდის მხოლოდ ასპექტის თანაფარდობას და არ არის გარანტირებული პიქსელის ზომები. მხარდაჭერილი კოეფიციენტები, გარჩევადობა და რაოდენობა განსხვავდება მოდელის მიხედვით.
-- `zm/inclusionai/ming-image-0.1-design` ირჩევს საკუთარ ზომებს. გამოტოვეთ `size`, `aspect_ratio` და `image_size`; გამოკვეთილი მნიშვნელობები აბრუნებს HTTP 400-ს. PNG, JPEG და WebP შეიძლება მოითხოვოს `output_format` ით.
+ZenMux ხელახლა იყენებს არსებულ API-key კავშირს და იღებს `zenmux/` ან `zm/` პრეფიქსებს:
 
-ეს ინტეგრაცია მხარს უჭერს ტექსტის გამოსახულების გენერირებას და არა მიმართვის გამოსახულების რედაქტირებას. Vertex გამომავალი ნორმალიზებულია `data[].b64_json` მდე; `response_format: "url"` აბრუნებს ზედა დინების HTTPS URL ან base64 მონაცემთა URL როდესაც ხელმისაწვდომია მხოლოდ სურათის ბაიტი. Empty/filtered გამომავალი აბრუნებს შეცდომას და არა ცარიელ წარმატებას. მოდელის წვდომა დამოკიდებულია ZenMux ანგარიშზე. იხილეთ [ZenMux- ს Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) და [OpenAI სურათები API](https://docs.zenmux.ai/api/openai/generate-an-image).
+- `zenmux/openai/gpt-image-2` იყენებს ZenMux-ის OpenAI Images API-ს. პარამეტრებს შორისაა `size`,
+  `quality`, `n`, `output_format`, `output_compression`, `background` და `response_format`.
+- სხვა გამომცემლები, მაგალითად `zm/meta/muse-image-1.0`, იყენებენ ZenMux-ის Vertex AI-ის `:predict`
+  endpoint-ს. `n` გარდაიქმნება `sampleCount`-ად, `aspect_ratio` — `aspectRatio`-ად, ხოლო `image_size`
+  (`1K`, `2K`, `4K`) — `sampleImageSize`-ად. პიქსელებში მითითებული `size` განსაზღვრავს მხოლოდ ასპექტის თანაფარდობას
+  და არა გარანტირებულ პიქსელურ ზომებს. მხარდაჭერილი თანაფარდობები, რეზოლუციები და რაოდენობები მოდელის მიხედვით განსხვავდება.
+- `zm/inclusionai/ming-image-0.1-design` თავად ირჩევს ზომებს. გამოტოვეთ `size`,
+  `aspect_ratio` და `image_size`; აშკარა მნიშვნელობების მითითება აბრუნებს HTTP 400-ს. `output_format`-ის მეშვეობით
+  შესაძლებელია PNG, JPEG და WebP ფორმატების მოთხოვნა.
 
-Microsoft 365 Copilot შესვლის კავშირი ემსახურება `copilot-m365-web/m365-copilot-image` Copilot ის ჩაშენებული გამოსახულების ხელსაწყოს მეშვეობით: თითო Copilot შემობრუნება თითო სურათზე (`n` 1–4), `size` მართავს მხოლოდ ორიენტაციას და სურათები დაბრუნებული inline (`b64_json`, ან მონაცემები URL `response_format: "url"` სთვის). იხილეთ [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+ეს ინტეგრაცია მხარს უჭერს ტექსტიდან სურათის გენერაციას და არა საცნობარო სურათის რედაქტირებას. Vertex-ის
+გამომავალი ნორმალიზდება `data[].b64_json`-ად; `response_format: "url"` აბრუნებს ზემოთ მდგომ HTTPS URL-ს ან
+base64 data URL-ს, როცა ხელმისაწვდომია მხოლოდ სურათის ბაიტები. ცარიელი ან გაფილტრული შედეგები
+აბრუნებს შეცდომას და არა ცარიელ წარმატებულ პასუხს. მოდელზე წვდომა დამოკიდებულია ZenMux-ის ანგარიშზე.
+იხილეთ [ZenMux-ის Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) და
+[OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image).
+
+Microsoft 365 Copilot-ის შესვლის კავშირის მეშვეობით `copilot-m365-web/m365-copilot-image` ხელმისაწვდომია Copilot-ის ჩაშენებული სურათების ხელსაწყოს საშუალებით: თითო სურათზე Copilot-ის ერთი turn (`n` 1–4), `size` მხოლოდ ორიენტაციას განსაზღვრავს, ხოლო სურათები inline ბრუნდება (`b64_json` ან data URL
+`response_format: "url"`-ისთვის). იხილეთ [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+
+Qoder PAT კავშირის მეშვეობით `qoder/imagegen` (`if/imagegen`) ხელმისაწვდომია Qoder-ის cloud agent-ის საშუალებით და
+მხარს უჭერს მაქსიმუმ 3 საცნობარო სურათს, თითოეული 5 MiB ზომის. გამომძახებლის prompt ამ agent-ს ინსტრუქციის სახით გადაეცემა, ხოლო agent მუშაობს ოპერატორის Qoder PAT-ით. შესაბამისად, ნებისმიერ ადამიანს, რომლის API key-საც ამ მოდელთან წვდომა აქვს, შეუძლია მართოს agent ოპერატორის Qoder ანგარიშზე (prompt injection). ის მხოლოდ სანდო key-ებისთვის გახადეთ ხელმისაწვდომი: შეზღუდეთ სხვა key-ები `allowedConnections`-ით, რათა მათ Qoder კავშირთან წვდომა არ ჰქონდეთ.
 
 ```bash
-# List all image models
+# ყველა სურათის მოდელის სია
 GET /v1/images/generations
 ```
 
 ---
 
-## დოკუმენტების OCR
+## დოკუმენტის OCR
 
 ```bash
 POST /v1/ocr
@@ -366,18 +397,17 @@ Content-Type: application/json
 }
 ```
 
-`model` ირჩევს OCR პროვაიდერს `provider/model` პრეფიქსის მეშვეობით; მხოლოდ მოდელის ID
-(მაგალითად, `mistral-ocr-latest`) წყდება მის რეგისტრირებულ პროვაიდერამდე, ხოლო გამოტოვებული
-`model` ნაგულისხმევად იყენებს Mistral-ს (`mistral-ocr-latest`). რეგისტრირებული პროვაიდერები
-(`open-sse/config/ocrRegistry.ts`):
+`model` ირჩევს OCR-ის პროვაიდერს `provider/model` პრეფიქსის მეშვეობით; უბრალო მოდელის იდენტიფიკატორი (მაგალითად,
+`mistral-ocr-latest`) მიემართება მის რეგისტრირებულ პროვაიდერს, ხოლო `model`-ის გამოტოვებისას ნაგულისხმევად გამოიყენება
+Mistral (`mistral-ocr-latest`). რეგისტრირებული პროვაიდერები (`open-sse/config/ocrRegistry.ts`):
 
-| პროვაიდერის ID                | მოდელის ID           | `model` მნიშვნელობა                                           | შენიშვნები                                                                                                                           |
-| ----------------------------- | -------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (ან მხოლოდ `mistral-ocr-latest`) | სინქრონული — პასუხი პირდაპირ ერთი upstream გამოძახებიდან ბრუნდება.                                                                   |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                   | ასინქრონული upstream (`analyze` + poll) — იხილეთ ქვემოთ.                                                                             |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                       | სინქრონული, Vertex AI-ის `openapi/chat/completions` პარტნიორი endpoint-ის მეშვეობით — ავტორიზაციისა და URL-ის შესახებ იხილეთ ქვემოთ. |
+| Provider id                   | Model id                                        | `model` value                                               | Notes                                                                                                                                                                                                                 |
+| ----------------------------- | ----------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                            | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | სინქრონული — პასუხი ბრუნდება უშუალოდ upstream-ის ერთი გამოძახებიდან.                                                                                                                                                  |
+| `azure-document-intelligence` | `prebuilt-read`                                 | `azure-document-intelligence/prebuilt-read`                 | ასინქრონული upstream (`analyze` + poll) — იხილეთ ქვემოთ.                                                                                                                                                              |
+| `vertex-deepseek-ocr`         | თვითგანთავსებული (ჩაშენებული მოდელი არ გააჩნია) | `vertex-deepseek-ocr/<your-deployed-model-id>`              | სინქრონული, თქვენივე Vertex AI Model Garden DeepSeek-OCR endpoint-ის მეშვეობით (`openapi/chat/completions` ფორმა); Google-მა მართული `deepseek-ocr-maas` 2026-10-21-ში (#20423) გააუქმა, ამიტომ ეს id აბრუნებს 400-ს. |
 
-სამივე პროვაიდერი პასუხს აბრუნებს ერთი და იმავე Mistral-ის ფორმის სხეულში:
+სამივე პროვაიდერი პასუხს აბრუნებს ერთი და იმავე Mistral-ის ფორმის body-ში:
 
 ```json
 {
@@ -389,30 +419,26 @@ Content-Type: application/json
 
 ### Azure Document Intelligence-ის polling-ის ნაკადი
 
-Azure Document Intelligence-ის `analyze` API ასინქრონულია: საწყისი მოთხოვნა სხეულის ნაცვლად
-აბრუნებს `Operation-Location` header-ს და შედეგის მისაღებად საჭიროა polling. დამმუშავებელი
-(`open-sse/handlers/ocr.ts`) ამ URL-ს ყოველ წამს ამოწმებს, მაქსიმუმ 30 მცდელობის განმავლობაში;
-ის დაუყოვნებლივ წყვეტს მუშაობას (polling-ს აღარ აგრძელებს), თუ poll-ის პასუხს არ აქვს `ok`
-მნიშვნელობა ან სტატუსია `"failed"`, ხოლო `504`-ს აბრუნებს, თუ მცდელობებისთვის გამოყოფილი
-ლიმიტის ამოწურვის შემდეგ ოპერაცია კვლავ მიმდინარეობს. საბოლოო Azure პასუხი დაბრუნებამდე
-ნორმალიზდება იმავე `pages`/`markdown` ფორმატში, რომელსაც Mistral იყენებს, ამიტომ კლიენტის
-კოდს არ სჭირდება პროვაიდერის მიხედვით სპეციალური დამუშავება.
+Azure Document Intelligence-ის `analyze` API ასინქრონულია: საწყისი მოთხოვნა body-ის ნაცვლად აბრუნებს
+`Operation-Location` header-ს, რის შემდეგაც შედეგის polling-ით მიღებაა საჭირო. handler
+(`open-sse/handlers/ocr.ts`) ამ URL-ს ყოველ წამს ამოწმებს, მაქსიმუმ 30 მცდელობის განმავლობაში; ის დაუყოვნებლივ
+წყვეტს მუშაობას (polling-ს აღარ აგრძელებს), თუ poll-ის პასუხი არ არის `ok` ან სტატუსი არის `"failed"`, და აბრუნებს
+`504`-ს, თუ მცდელობებისთვის გამოყოფილი ლიმიტის ამოწურვის შემდეგ ოპერაცია ჯერ კიდევ მიმდინარეობს. Azure-ის საბოლოო პასუხი
+დაბრუნებამდე ნორმალიზდება იმავე `pages`/`markdown` ფორმაში, რომელსაც Mistral იყენებს, ამიტომ კლიენტის კოდს
+პროვაიდერის მიხედვით სპეციალური დამუშავება არ სჭირდება.
 
-### Vertex AI DeepSeek OCR-ის ავტორიზაცია და endpoint-ის განსაზღვრა
+### Vertex AI DeepSeek OCR-ის ავთენტიფიკაცია და endpoint-ის განსაზღვრა
 
-`vertex-deepseek-ocr` ხელახლა იყენებს იმავე Vertex AI-ის ავტორიზაციას, რომელსაც OmniRoute
-უკვე უჭერს მხარს ჩატისა და გამოსახულებების ტრაფიკისთვის
-(`open-sse/executors/vertex.ts`): კავშირის API-გასაღები ან Service Account JSON
-ავტორიზაციის მონაცემებია (რომლებიც JWT-bearer ნაკადის მეშვეობით მოკლევადიან OAuth წვდომის
-ტოკენად იცვლება), ან უკვე გაცემული OAuth წვდომის ტოკენია, რომელიც პირდაპირ გამოიყენება.
-Upstream endpoint URL არის Vertex-ის ზოგადი `openapi/chat/completions` პარტნიორი endpoint,
-რომელიც კავშირის პროექტისა და რეგიონის მიხედვით იგება — მკაფიოდ მითითებული
-`providerSpecificData.project`/`providerSpecificData.region` ყოველთვის უპირატესია;
-წინააღმდეგ შემთხვევაში პროექტი მიიღება Service Account JSON-ის `project_id`-დან, ხოლო
-რეგიონად ნაგულისხმევად გამოიყენება `us-central1`. ორივე განსაზღვრა ხდება
-`open-sse/handlers/ocr.ts`-ში
+`vertex-deepseek-ocr` ხელახლა იყენებს Vertex AI-ის ავთენტიფიკაციას, რომელსაც OmniRoute უკვე უჭერს მხარს
+chat/image ტრაფიკისთვის (`open-sse/executors/vertex.ts`): connection-ის API key არის ან Service Account JSON
+credential (რომელიც JWT-bearer ნაკადის მეშვეობით იცვლება ხანმოკლე მოქმედების OAuth access token-ად), ან უკვე შექმნილი
+OAuth access token, რომელიც უცვლელად გამოიყენება. upstream endpoint URL არის Vertex-ის ზოგადი
+`openapi/chat/completions` partner endpoint, რომელიც connection-ის project-ისა და region-ის მიხედვით იქმნება —
+მკაფიოდ მითითებულ `providerSpecificData.project`/`providerSpecificData.region` მნიშვნელობებს ყოველთვის ენიჭება უპირატესობა;
+სხვა შემთხვევაში project მიიღება Service Account JSON-ის `project_id`-დან, ხოლო region-ის ნაგულისხმევი მნიშვნელობაა
+`us-central1`. ორივე განსაზღვრა ხდება `open-sse/handlers/ocr.ts`-ში
 (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), ხოლო მათი გამოყენება ხდება
-`src/app/api/v1/ocr/route.ts`-ში, `handleOcr`-ზე გადაცემამდე.
+`src/app/api/v1/ocr/route.ts`-ში `handleOcr`-ზე გადამისამართებამდე.
 
 ---
 
@@ -663,52 +689,55 @@ Upstream კონტრაქტები: [ხმოვანი ეფექ�
 
 ---
 
-## თავსებადობის endpoint-ები
+## თავსებადობის ენდპოინტები
 
-| მეთოდი | გზა                                       | ფორმატი                             |
-| ------ | ----------------------------------------- | ----------------------------------- |
-| POST   | `/v1/chat/completions`                    | OpenAI                              |
-| POST   | `/v1/messages`                            | Anthropic                           |
-| POST   | `/v1/responses`                           | OpenAI Responses                    |
-| POST   | `/v1/embeddings`                          | OpenAI                              |
-| POST   | `/v1/images/generations`                  | OpenAI Images                       |
-| POST   | `/v1/images/edits`                        | OpenAI Images (რედაქტირება/inpaint) |
-| POST   | `/v1/videos/generations`                  | OpenAI-ს სტილის ვიდეოს გენერაცია    |
-| POST   | `/v1/music/generations`                   | OpenAI-ს სტილის მუსიკის გენერაცია   |
-| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                  |
-| POST   | `/v1/audio/speech`                        | OpenAI TTS (აბრუნებს აუდიოს სხეულს) |
-| POST   | `/v1/rerank`                              | Cohere/Voyage-ს სტილის rerank       |
-| POST   | `/v1/classify`                            | Jina classify (`api.jina.ai`)       |
-| POST   | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)  |
-| POST   | `/v1/moderations`                         | OpenAI Moderations                  |
-| GET    | `/v1/models`                              | OpenAI                              |
-| POST   | `/v1/models/query`                        | გაფილტრული მოდელების მოკლე სია      |
-| POST   | `/v1/messages/count_tokens`               | Anthropic                           |
-| GET    | `/v1beta/models`                          | Gemini                              |
-| POST   | `/v1beta/models/{...path}`                | Gemini generateContent              |
-| POST   | `/v1/api/chat`                            | Ollama                              |
-| GET    | `/api/v1/vscode/{token}/`                 | OpenAI-ის კატალოგის alias           |
-| GET    | `/api/v1/vscode/{token}/models`           | OpenAI-ის მოდელების alias           |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI-ის tokenized alias           |
-| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responses-ის tokenized alias |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama-ს tokenized alias            |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama-ს ტეგების tokenized alias    |
+| მეთოდი | გზა                                       | ფორმატი                                   |
+| ------ | ----------------------------------------- | ----------------------------------------- |
+| POST   | `/v1/chat/completions`                    | OpenAI                                    |
+| POST   | `/v1/messages`                            | Anthropic                                 |
+| POST   | `/v1/responses`                           | OpenAI Responses                          |
+| POST   | `/v1/embeddings`                          | OpenAI                                    |
+| POST   | `/v1/images/generations`                  | OpenAI Images                             |
+| POST   | `/v1/images/edits`                        | OpenAI Images (რედაქტირება/inpaint)       |
+| POST   | `/v1/videos/generations`                  | OpenAI-ს სტილის ვიდეოგენერაცია            |
+| POST   | `/v1/music/generations`                   | OpenAI-ს სტილის მუსიკის გენერაცია         |
+| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                        |
+| POST   | `/v1/audio/speech`                        | OpenAI TTS (აბრუნებს აუდიოს სხეულს)       |
+| POST   | `/v1/rerank`                              | Cohere/Voyage-ს სტილის ხელახალი რანჟირება |
+| POST   | `/v1/classify`                            | Jina classify (`api.jina.ai`)             |
+| POST   | `/v1/segment`                             | Jina segmenter (`segment.jina.ai`)        |
+| POST   | `/v1/moderations`                         | OpenAI Moderations                        |
+| POST   | `/v1/systemone`                           | System One-ის ტიპიზებული გადაწყვეტილებები |
+| POST   | `/v1/decisions`                           | OpenAI Decisions (ნატიური)                |
+| GET    | `/v1/systemone/models`                    | გადაწყვეტილების მოდელების კატალოგი        |
+| GET    | `/v1/models`                              | OpenAI                                    |
+| POST   | `/v1/models/query`                        | გაფილტრული მოდელების მოკლე სია            |
+| POST   | `/v1/messages/count_tokens`               | Anthropic                                 |
+| GET    | `/v1beta/models`                          | Gemini                                    |
+| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                    |
+| POST   | `/v1/api/chat`                            | Ollama                                    |
+| GET    | `/api/v1/vscode/{token}/`                 | OpenAI-ს კატალოგის ალიასი                 |
+| GET    | `/api/v1/vscode/{token}/models`           | OpenAI-ს მოდელების ალიასი                 |
+| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI-ს ტოკენიზებული ალიასი              |
+| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responses-ის ტოკენიზებული ალიასი   |
+| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama-ს ტოკენიზებული ალიასი              |
+| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama-ს ტოკენიზებული ტეგების ალიასი      |
 
-ყველა POST მარშრუტი ერთსა და იმავე სტრუქტურას მიჰყვება: `Bearer your-api-key` + Zod-ით ვალიდირებული JSON სხეული (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` და სხვ.; იხილეთ `src/shared/validation/schemas.ts`). სქემის ვალიდაციის წარუმატებლობისას ბრუნდება 4xx.
+ყველა POST მარშრუტი ერთსა და იმავე სტრუქტურას მიჰყვება: `Bearer your-api-key` + Zod-ით ვალიდირებული JSON სხეული (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` და სხვ.; იხილეთ `src/shared/validation/schemas.ts`). სქემის ჩავარდნის შემთხვევაში ბრუნდება 4xx.
 
-კლიენტებისთვის, რომლებსაც `Authorization: Bearer ...`-ის დამატება არ შეუძლიათ, OmniRoute ასევე იღებს API გასაღებებს URL-ში query string-ით თავსებადობის საშუალებით (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) ან ქვემოთ დოკუმენტირებული `/api/v1/vscode/{token}/...` endpoint-ების საშუალებით.
+კლიენტებისთვის, რომლებსაც `Authorization: Bearer ...`-ის დამატება არ შეუძლიათ, OmniRoute ასევე იღებს API გასაღებებს URL-ში შემდეგი ორი გზით: query-string-თან თავსებადი ფორმით (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) ან სპეციალური `/api/v1/vscode/{token}/...` ენდპოინტებით, რომლებიც ქვემოთ არის დოკუმენტირებული.
 
 ```bash
-# Rerank (ღრუბლოვანი რეესტრის პროვაიდერი ან OpenAI-სთან თავსებადი პროვაიდერის node "<prefix>/<model>" ფორმატით)
+# ხელახალი რანჟირება (ღრუბლოვანი რეესტრის პროვაიდერი ან OpenAI-სთან თავსებადი პროვაიდერის კვანძი, როგორც "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina classify (Foundation API-ის ავტორიზაციის მონაცემები)
+# Jina classify (Foundation API-ის სარწმუნო მონაცემები)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Jina-ს სეგმენტერი
+# Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina-ს ძიება (s.jina.ai; პროვაიდერის alias-ები: jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; პროვაიდერის ალიასები: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
 # მოდერაციები
@@ -717,42 +746,77 @@ POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 # TTS — აბრუნებს audio/mpeg (ან მოთხოვნილი ფორმატის) სხეულს
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS-ს სჭირდება ენა და ხმა: `language` ნაგულისხმევად არის "en"; თუ
-# ხმა არ არის მითითებული ან გამოყენებულია OpenAI-ს სტანდარტული ხმის სახელი (alloy, nova, …), ის ხდება "Adrian"
+# Soniox TTS-ს ესაჭიროება ენა და ხმა: `language` ნაგულისხმევად არის "en"; თუ
+# ხმა არ არის მითითებული ან გამოყენებულია OpenAI-ს სტანდარტული ხმის სახელი (alloy, nova, …), მნიშვნელობა ხდება "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# გამოსახულების რედაქტირება (multipart)
+# სურათის რედაქტირება (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# ვიდეოს / მუსიკის გენერაცია (პროვაიდერით პრეფიქსირებული მოდელის ID)
+# ვიდეოს / მუსიკის გენერაცია (პროვაიდერით პრეფიქსიანი მოდელის იდენტიფიკატორი)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **გადალაგების პროვაიდერის კვანძები:** `POST /v1/rerank` ასევე გადაამისამართებს OpenAI-სთან თავსებად პროვაიდერის კვანძებზე
-> (oMLX, vLLM, Infinity, TEI gateway-ის მიღმა, …), რომელთა მისამართია `<node-prefix>/<model>`. Loopback
-> კვანძები (`localhost`, `127.0.0.1`, `172.16.0.0/12`) ყოველთვის ხელმისაწვდომია, ისევე როგორც ის ჰოსტსახელები, რომლებიც
-> ოპერატორს ჩამოთვლილი აქვს `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`-ში (მაგ., Docker/Compose-ის სერვისის სახელი, როგორიცაა
-> `http://reranker:8080/v1`; მათ პირდაპირ იძახებენ და არასოდეს `HTTP(S)_PROXY`-ის ან
-> კავშირის მიერ დაფიქსირებული პროქსის მეშვეობით). სხვა
-> ჰოსტზე განთავსებული კვანძები — LAN-ის კომპიუტერი ან Tailscale-ის peer — ხელმისაწვდომია მხოლოდ მაშინ, როცა ოპერატორი ჩართავს
-> `RERANK_REMOTE_PROVIDER_NODES` ფუნქციის ალამს **და** კვანძის საბაზისო URL გაივლის პროვაიდერის
-> გამავალი URL-ების პოლიტიკას (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
-> მეხსიერების ძრავის გადალაგების ეტაპი ამ მარშრუტს loopback-ის მეშვეობით იძახებს, ამიტომ იგივე წესი არეგულირებს
+> **პროვაიდერის კვანძების რერანკინგი:** `POST /v1/rerank` ასევე მარშრუტდება OpenAI-სთან თავსებად პროვაიდერის კვანძებზე
+> (oMLX, vLLM, Infinity, TEI gateway-ის უკან, …), რომელთა მისამართიც არის `<node-prefix>/<model>`. Loopback
+> კვანძები (`localhost`, `127.0.0.1`, `172.16.0.0/12`) ყოველთვის დასაშვებია, ისევე როგორც ჰოსტსახელები,
+> რომლებიც ოპერატორს ჩამოთვლილი აქვს `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`-ში (მაგ., Docker/Compose-ის სერვისის სახელი,
+> როგორიცაა `http://reranker:8080/v1`; მათ პირდაპირ უკავშირდებიან და არასდროს `HTTP(S)_PROXY`-ის ან
+> კავშირის მიბმული პროქსის გავლით). ნებისმიერ სხვა ჰოსტზე არსებული კვანძები — LAN-ის კომპიუტერი ან Tailscale-ის
+> peer — დასაშვებია მხოლოდ მაშინ, როდესაც ოპერატორი ჩართავს `RERANK_REMOTE_PROVIDER_NODES` ფუნქციის ალამს **და** კვანძის საბაზისო URL გაივლის პროვაიდერის
+> გამავალი URL-ის პოლიტიკას (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`).
+> მეხსიერების ძრავის რერანკინგის ნაბიჯი ამ მარშრუტს loopback-ის გავლით იძახებს, ამიტომ იგივე წესი არეგულირებს
 > `rerankProviderModel`-ს Memory-ის პარამეტრებში.
 >
 > **ლოკალური სერვერის ფორმები:** კვანძს მიმართავენ `<base>/v1/rerank`-ზე და, 404-ის შემთხვევაში, `<base>/rerank`-ზე
-> (Infinity, TEI). upstream-ის სხეული შეიცავს როგორც Cohere/OpenAI-ის აღნიშვნებს (`documents`,
-> `return_documents`), ასევე TEI-ის აღნიშვნებს (`texts`, `return_text`), ხოლო upstream-ის პასუხი
-> ნორმალიზდება Cohere-ის კონვერტში: TEI-ის შიშველი `[{index, score, text}]`, თხელი gateway-ებიდან მიღებული `{results: [{index, score}]}`
-> და Voyage-ის სტილის `{data: [...]}` კლიენტს უბრუნდება როგორც
-> `{results: [{index, relevance_score, document?}]}`, ქულის მიხედვით დალაგებული და `top_n`-ით შეზღუდული.
+> (Infinity, TEI). upstream-ის body შეიცავს როგორც Cohere/OpenAI-ის აღნიშვნას (`documents`,
+> `return_documents`), ისე TEI-ის აღნიშვნას (`texts`, `return_text`), ხოლო upstream-ის პასუხი
+> ნორმალიზდება Cohere-ის envelope-მდე: TEI-ის შიშველი `[{index, score, text}]`, თხელი gateway-ებიდან მიღებული
+> `{results: [{index, score}]}` და Voyage-ის სტილის `{data: [...]}` კლიენტს უბრუნდება
+> `{results: [{index, relevance_score, document?}]}`-ის სახით, score-ის მიხედვით დალაგებული და `top_n`-ით შეზღუდული.
 
-> **პროვაიდერის კვანძების აღმოჩენა:** OpenAI-სთან თავსებად პროვაიდერის კვანძზე არსებული მოდელები `GET /v1/models`-ში ჩნდება
-> კვანძის პრეფიქსის ქვეშ. სტრიქონები, რომლებსაც endpoint-ის მეტამონაცემები არ ახლავს (რაც ტიპურია ლოკალური `/v1/models` ჩამონათვლებისთვის),
-> მემკვიდრეობით იღებენ კვანძის `apiType`-ს, ამიტომ `embeddings` კვანძის მოდელებს აქვთ `type: "embedding"`, ხოლო
-> `rerank` კვანძის მოდელებს — `type: "rerank"`, ნაცვლად იმისა, რომ ნაგულისხმევად chat ტიპი ჰქონდეთ; სინქრონიზებულ ან ხელით დამატებულ სტრიქონში
-> მითითებულ `supportedEndpoints`-ს კი კვლავ უპირატესობა ენიჭება.
+> **პროვაიდერის კვანძების აღმოჩენა:** OpenAI-სთან თავსებად პროვაიდერის კვანძზე არსებული მოდელები `GET /v1/models`-ში
+> ჩნდება კვანძის პრეფიქსის ქვეშ. სტრიქონები, რომლებსაც endpoint-ის მეტამონაცემები არ ახლავს (რაც ტიპურია ლოკალური
+> `/v1/models` ჩამონათვალისთვის), მემკვიდრეობით იღებენ კვანძის `apiType`-ს, ამიტომ `embeddings` კვანძის მოდელებს
+> აქვთ `type: "embedding"`, ხოლო `rerank` კვანძის მოდელებს — `type: "rerank"`, chat-ზე ნაგულისხმევად გადასვლის
+> ნაცვლად; სინქრონიზებულ ან ხელით დამატებულ სტრიქონზე მითითებულ `supportedEndpoints`-ს კვლავ პრიორიტეტი აქვს.
+
+### ტიპიზებული გადაწყვეტილებები
+
+გადაწყვეტილების მოდელები ტიპიზებულ კითხვებს პასუხობენ კალიბრირებული ალბათობებით ტექსტის გენერირების ნაცვლად.
+ისინი არასდროს არიან chat-მოდელები და ორი wire-ფორმატი არასდროს ითარგმნება ერთმანეთში:
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
+  OpenRouter-ის გადაწყვეტილებები, Cloudflare Workers AI, ლოკალური Ollama).
+- `POST /v1/decisions` — მშობლიური OpenAI Decisions `{ model, input, questions: [...] }`, რომელსაც
+  `openai` კავშირი ემსახურება. მოდელია `openai/gpt-6-luna` (მხოლოდ `gpt-6-luna`-ც მუშაობს).
+  პასუხები ბრუნდება კითხვების მიმდევრობის მიხედვით, უცვლელი სახით.
+- `GET /v1/systemone/models` — ორივე ტიპის ერთი კატალოგი; თითოეული სტრიქონი ასახელებს თავის `api_format`-ს
+  (`systemone` ან `decisions`). `limit` / `after` გვერდებად ყოფს საბოლოო სიას.
+  `X-OmniRoute-Catalog-Status` ჰედერის მნიშვნელობაა `complete`, `partial` ან `unavailable` (503).
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+`/v1/decisions`-ზე API key-ის მოდელების allowlist, `decisions` endpoint-ის კატეგორია, ბიუჯეტი და
+კავშირის scope მოწმდება ნებისმიერი credential-ის წაკითხვამდე. Credential არის key-ის scope-ში შენახული
+`openai` კავშირი (არასდროს გარემოს key); კავშირის base URL გამოიყენება მხოლოდ მაშინ, როდესაც ის არის
+`http(s)` URL credential-ების, query-ის ან fragment-ის გარეშე და არ მიუთითებს ამ OmniRoute-ზე. გამოძახება გადის
+იმავე დაცული ტრანსპორტით, რომელსაც `decision` auto-router იყენებს
+([AUTO-COMBO](../routing/AUTO-COMBO.md)): provider outbound guard, retry-ების გარეშე, redirect-ების გარეშე,
+5 წამიანი timeout-ით და პასუხის 64 KB-იანი ლიმიტით (უფრო დიდი პასუხი არის 502). Request body-ების ზომა
+შეზღუდულია 4 MiB-ით. ყოველი გამოძახება აგზავნის ახალ `Idempotency-Key`-ს. შეცდომები შეიცავს მხოლოდ upstream-ის
+status-ს, არასდროს მის body-ს, URL-ს, key-ს ან prompt-ს.
 
 ### გამოყოფილი პროვაიდერის მარშრუტები
 
@@ -762,7 +826,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-თუ პროვაიდერის პრეფიქსი აკლია, ის ავტომატურად ემატება. შეუსაბამო მოდელები აბრუნებს `400`-ს.
+პროვაიდერის პრეფიქსი ავტომატურად ემატება, თუ ის არ არის მითითებული. შეუსაბამო მოდელები აბრუნებს `400`-ს.
 
 ---
 
@@ -807,51 +871,169 @@ OpenAI-თან თავსებადი სერიული დამუ�
 
 ---
 
-## ძებნა API
+## Search API
 
-Web/search პროვაიდერის აბსტრაქცია (Tavily, Brave, Exa, Serper და ა.შ.).
+ვებსაძიებო/ძიების პროვაიდერების აბსტრაქცია (Tavily, Brave, Exa, Serper და სხვები).
 
-| მეთოდი | ბილიკი                 | აღწერა                                                                                            |
-| ------ | ---------------------- | ------------------------------------------------------------------------------------------------- |
-| GET    | `/v1/search`           | ჩამოთვალეთ კონფიგურირებული საძიებო პროვაიდერების + შესაძლებლობები                                 |
-| POST   | `/v1/search`           | გაუშვით საძიებო მოთხოვნა — ორგანო დამოწმებული `v1SearchSchema` ით, მხარს უჭერს caching/coalescing |
-| GET    | `/v1/search/analytics` | თითო პროვაიდერის hit/latency/cache სტატისტიკა                                                     |
+| Method | Path                   | Description                                                                                                   |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/search`           | კონფიგურირებული ძიების პროვაიდერებისა და შესაძლებლობების სია                                                  |
+| POST   | `/v1/search`           | საძიებო მოთხოვნის შესრულება — სხეულის ვალიდაცია ხდება `v1SearchSchema`-ით, მხარდაჭერილია ქეშირება/გაერთიანება |
+| GET    | `/v1/search/analytics` | პროვაიდერების მიხედვით სტატისტიკა: შედეგები/დაყოვნება/ქეში                                                    |
 
-**ავტორიზაცია:** მატარებელი API გასაღები (`extractApiKey` + `isValidApiKey`). ძიების პოლიტიკა განხორციელდა `enforceApiKeyPolicy` მეშვეობით.
+**ავტორიზაცია:** Bearer API გასაღები (`extractApiKey` + `isValidApiKey`). ძიების პოლიტიკა გამოიყენება `enforceApiKeyPolicy`-ის მეშვეობით.
 
-**ავტომატური არჩევა:** `provider` გარეშე, კონფიგურირებული კავშირის მქონე ყველაზე იაფი პროვაიდერი გადის ჯერ, ხოლო შემდეგი ყველაზე იაფი არის მარცხი. უფასო ბოლო კურორტის პროვაიდერები (`duckduckgo-free`) გამოიყენება მხოლოდ მაშინ, როცა სხვა არაფერია კონფიგურირებული. თვითმმართველობის მქონე SearXNG ითვლება კონფიგურირებულად, მას შემდეგ რაც მისი კავშირი ინახავს რეალურ `baseUrl` (არა კატალოგის ნაგულისხმევი `http://localhost:8888/search`): ის შემდეგ ფასდება როგორც $0 პროვაიდერი კლავიშებზე წინ, ხოლო ყველაზე იაფი კლავიშიანი პროვაიდერი, როგორც failover, მათ შორის, როდესაც SearXNG პასუხობს 400, 401, 403 ან `baseUrl` a არ არის მოქმედი `http(s)` ქულაზე, რომ URL 404. ღრუბლოვანი მეტამონაცემების მისამართი არ ითვლება. SearXNG კავშირი, რომელიც ინახავს ჟეტონს, ამ გზით მხოლოდ `https://` ზე ან loopback `http://` ზე ინახავს. დისტანციურ უბრალო `http://` ზე ის არასოდეს არ არის წარუმატებელი და რჩება უკანასკნელ კურორტად, გამოიყენება მხოლოდ მაშინ, როდესაც სხვა პროვაიდერი არ არის კონფიგურირებული ან როცა მოითხოვება სახელით, ასე რომ, ის აგზავნის ჟეტონს მკაფიო ტექსტში ამ ორ შემთხვევაში.
+### დასახელებული ძიების/მიღების კომბინაციები
 
-### ეგზა და ტავილი `provider_options`
+როგორც `POST /v1/search`, ისე `POST /v1/web/fetch` `model`-ს იღებს შენახული კომბინაციის სახელად.
+გამოიყენეთ ან `model`, ან მკაფიოდ მითითებული `provider`; ორივეს გაგზავნა აბრუნებს `400`-ს.
+ორივე ველის გარეშე არსებული ავტომატური პროვაიდერის არჩევა უცვლელი რჩება.
 
-Exa და Tavily კითხულობენ პროვაიდერის სპეციფიკურ ველებს სახელების სივრცის ჩანთიდან: `provider_options.exa` (ან `provider_options["exa-search"]`) და `provider_options.tavily` (ან `provider_options["tavily-search"]`). გადამისამართებულია მხოლოდ ქვემოთ მოცემული გასაღებები. თითოეული მოწმდება `open-sse/handlers/search/providerOptionsPassthrough.ts` ში საკუთარი Zod სქემის მიხედვით და არასწორი ტიპის გასაღები ამოვარდნილია. ნებისმიერი სხვა გასაღები იგნორირებულია, მათ შორის auth, base URL, `stream` და `outputSchema`. სხვა პროვაიდერების მიერ გამოყენებული ბრტყელი კლავიშები (`cx`, `depth`, ...) მუშაობს როგორც ადრე.
+როგორც Combo Builder, ისე მისი Add Model კატალოგი დაკავშირებული პროვაიდერებისთვის ამჟღავნებს ვებოპერაციის
+მშობლიურ ჩანაწერებს მაშინაც კი, როცა მათ LLM მოდელების სია არ აქვთ. Serper აჩვენებს **Web search**-ს;
+Tavily აჩვენებს **Web search / Page extraction**-ს, ხოლო მხოლოდ მიღების პროვაიდერები აჩვენებენ **Page extraction**-ს.
+აირჩიეთ ჩანაწერი და ანგარიში ჩვეულებრივი წესით. ერთი Tavily ჩანაწერი ემსახურება ორივე ვებენდფოინტს;
+ეს ოპერაციის ჩანაწერები არ ემატება მხოლოდ ჩატისთვის განკუთვნილ კლიენტის სელექტორებს ან ჩატის მოდელების შემოწმებებს.
 
-| პროვაიდერი | უმაღლესი დონის ველები                                                                                                                                                                                                                                                                                                                                                     | დაბუდებული                                                                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Exa        | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (ბრტყელი პრიმიტივები), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                          | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` გაერთიანდა ნაგულისხმევ `{ text: true, highlights: true }` ზე |
-| ტავილი     | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                          |
+მაგალითად, შექმენით **priority** კომბინაცია სახელად `shared-free` შემდეგი დალაგებული სამიზნეებით:
 
-ყოველთვის იმარჯვებს ზოგადი ველები: `query`, `max_results`, `filters` (დომენები), `country` და `search_type` დან მიღებული თემა. Exa-ზე, `search_type: "news"` ინახავს `category: "news"`. ტავილი ასევე იღებს `search_type: "finance"` (`topic: "finance"`).
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
 
-Firecrawl ძიების ღირებულება აღირიცხება 10 დაბრუნებული შედეგის დაწყებულ ბლოკზე, 0,002$ (2 კრედიტი) ბლოკი და მინიმუმ ერთი ბლოკი თითო ზარზე ( [Firecrawl billing](https://docs.firecrawl.dev/billing) ): 11 შედეგი ღირს 0,004$.
+შემდეგ გამოიყენეთ იგივე სახელი თითოეულ ზედაპირზე:
 
-ზოგადი `time_range` ახლა აღწევს ორივე პროვაიდერს: Exa იღებს `startPublishedDate` (ISO დროის ნიშანს) და Tavily იღებს `start_date` (`YYYY-MM-DD`). აშკარა თარიღი `provider_options` ში აჭარბებს შედგენილ თარიღს.
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
 
-Exa-ის შედეგები ინახავს `id`, `highlights` (ყოველი მონიშვნა, არა მხოლოდ პირველი გამოყენებული `snippet` ად), `highlight_scores`, `summary`, `subpages`, `entities` და `extras` `provider_raw` ში. შედეგები შენარჩუნებულია `images` და `favicon`.
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
 
-Linkup-ის ძიების ღირებულება აღირიცხება 0,005$ `depth` `fast` და `standard` და 0,05$ `deep` ( [Linkup pricing](https://docs.linkup.so/pages/documentation/development/pricing) ), მიუხედავად იმისა, `depth` მოდის `provider_options` დან თუ კავშირის პარამეტრებიდან.
+ძიება განიხილავს ჯერ Tavily-ს, შემდეგ Serper-ს; მიღება — ჯერ Tavily-ს, შემდეგ Jina Reader-ს;
+ჩატი გამოტოვებს მხოლოდ ძიებისა და მიღებისთვის განკუთვნილ პროვაიდერებს და განიხილავს OpenAI-ს. თავსებადობა
+მომდინარეობს ძიებისა და მიღების აღმასრულებლების რეესტრებიდან და არა მოდელის სახელში არსებული სიტყვებიდან.
+ფილტრაცია წინ უსწრებს ავტორიზაციის მონაცემების არჩევასა და დისპეტჩერიზაციას და არასოდეს ცვლის შენახულ
+კომბინაციას.
 
-Exa `type: "lite"` (Exa 3.0) იღებს ველების უფრო მცირე კომპლექტს და უარყოფს მთელ მოთხოვნას, როდესაც დაყენებულია ნებისმიერი სხვა ველი. Lite-ისთვის, `additionalQueries`, `systemPrompt` და ყველა `contents` კლავიატურა `text` და `highlights` გარდა იშლება ზარის წინ. მოძველებული `subpages`, `subpageTarget`, `highlights.numSentences` და `highlights.highlightsPerUrl` აღარ არის გადაგზავნილი.
+არაჩატის შესაძლებლობების მარშრუტები მხარს უჭერს `priority`, `fill-first`, `round-robin`, `weighted`,
+`random`, `strict-random`, `least-used` და `p2c` სტრატეგიებს. მხოლოდ ჩატისთვის განკუთვნილი სინთეზის
+სტრატეგიები, როგორიცაა `fusion`, `pipeline` და `context-relay`, არაჩატის მარშრუტებზე უარყოფილია და
+არ გამოიყენება ჩუმად ძიებაზე ან გენერირებულ მედიაზე.
+არსებული კომბინაციების ძრავა ამუშავებს დალაგებულ ფეილოვერს, მათ შორის ზემდგომი სისტემის კვოტის
+შეცდომებს, და ინარჩუნებს ნაბიჯების ID-ებს, ანგარიშების მიბმას, თითოეული ნაბიჯისთვის ანგარიშების
+დაშვებულ სიებს, ჩადგმულ მითითებებს, გამომძახებლის კავშირის/კვოტის ფარგლებსა და კომბინაციებზე
+წვდომის პოლიტიკას. შედეგები ინარჩუნებს ძიებისა და მიღების მშობლიურ სქემას, მათ შორის ფაქტობრივ
+პროვაიდერს; `X-OmniRoute-Combo-Trace` განსაზღვრავს მარშრუტიზაციის გადაწყვეტილებას. უცნობი
+კომბინაციები აბრუნებს `404`-ს; არააქტიური კომბინაციები და კომბინაციები, რომლებსაც თავსებადი სამიზნეები
+არ აქვთ, აბრუნებს `400`-ს.
 
-ხარჯების აღრიცხვა არის ბინა რეესტრი `costPerQuery`, გარდა Exa-ისა, რომელიც მიჰყვება Exa-ს საკუთარ ფასებს: $0,007 თითო ზარზე `auto` (და მემკვიდრეობითი `fast`) ან $0,004 `lite` (და მემკვიდრე `instant`), რომელიც მოიცავს 10 შედეგს; $0,001 ყოველი შემდგომი შედეგისთვის; და $0,001 თითო დაბრუნებულ შედეგზე, როდესაც `contents.summary` დაყენებულია. Tavily აღირიცხება 1 კრედიტით (0,008$) `search_depth` `basic`, `fast` და `ultra-fast`, და 2 კრედიტით (0,016$) `advanced` ( [Tavily API კრედიტები](https://docs.tavily.com/documentation/api-credits) ). ზარი `auto_parameters: true` ით, რომელსაც Tavily განაახლებს გაფართოებულზე, კვლავ ჩაწერილია 1 კრედიტით.
+კომბინაციის თითოეული მცდელობა იყენებს ერთ მკაფიოდ მითითებულ პროვაიდერს. მას არ შეუძლია კომბინაციის
+გვერდის ავლით გამოიყენოს პროვაიდერების მშობლიური ავტომატური პული. მკაფიოდ მითითებული პროვაიდერის
+მოთხოვნები ინარჩუნებს არსებულ ერთპროვაიდერიან ქცევას. ჩატის პირდაპირი მოთხოვნები, რომლებიც მხოლოდ
+ძიებისა და მიღებისთვის განკუთვნილ პროვაიდერებს მიემართება, აბრუნებს ქმედით JSON `400`-ს OpenAI-ს
+სტილის აღმასრულებელში გადასვლის ნაცვლად.
 
----
+### შესაძლებლობის მიხედვით განსაზღვრული კომბინაციის მარშრუტები
+
+შენახული კომბინაციები შეიძლება შეიცავდეს `routes` ობიექტს, რომლის გასაღებები API-ის შესაძლებლობებია. თითოეულ
+მარშრუტს აქვს საკუთარი სამიზნეების სია, სტრატეგია და გაშვების კონფიგურაცია. ზედა დონის `models`, `strategy`
+და `config` რჩება ჩატთან თავსებად ძველ გეგმად; ძველი კომბინაციები `routes`-ის გარეშე კვლავ უცვლელად მუშაობს.
+
+მხარდაჭერილი მარშრუტების გასაღებებია `chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`,
+`image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`,
+`audio-translations` და `audio-generation`. ენდფოინტზე პროექცია ხდება ავტორიზაციის მონაცემების არჩევამდე,
+შეფასებამდე ან დისპეტჩერიზაციამდე. ჩადგმული კომბინაციების მითითებები იმავე შესაძლებლობისთვის შვილობილი
+კომბინაციის მარშრუტს ირჩევს.
+
+`POST /v1/music/generations` და `POST /v1/ocr` `model`-ში იღებს კომბინაციის სახელს. ElevenLabs-თან
+თავსებადი მშობლიური `POST /v1/music` ასევე იღებს კომბინაციის სახელს `model_id`-ში, თუმცა ამ მშობლიურ
+ენდფოინტზე ყოველი გამოსაყენებელი სამიზნე უნდა იყოს ElevenLabs-ის მუსიკის მოდელი, რათა მისი ორობითი
+პასუხის კონტრაქტი შენარჩუნდეს. `POST /v1/sound-generation` `model_id`-ში იღებს `audio-generation`
+კომბინაციას იმავე მშობლიური ორობითი შეზღუდვის პირობებში. ჰეტეროგენული მუსიკის პროვაიდერებისთვის
+გამოიყენეთ `/v1/music/generations`.
+
+**ავტომატური არჩევა:** `provider`-ის გარეშე ჯერ მუშაობს ყველაზე იაფი პროვაიდერი, რომელსაც კონფიგურირებული
+კავშირი აქვს, ხოლო შემდეგი ყველაზე იაფი არის ფეილოვერი. უფასო ბოლო რესურსის პროვაიდერები
+(`duckduckgo-free`) გამოიყენება მხოლოდ მაშინ, როცა სხვა არაფერია კონფიგურირებული. თვითჰოსტინგის SearXNG
+კონფიგურირებულად ითვლება მას შემდეგ, რაც მისი კავშირი შეინახავს რეალურ `baseUrl`-ს (და არა კატალოგის
+ნაგულისხმევ `http://localhost:8888/search`-ს): ამ შემთხვევაში ის ფასიანი გასაღების მქონე პროვაიდერებზე
+წინ, $0-იან პროვაიდერად განლაგდება, ხოლო ფეილოვერად ყველაზე იაფი გასაღების მქონე პროვაიდერი გამოიყენება,
+მათ შორის მაშინაც, როცა SearXNG აბრუნებს 400, 401, 403 ან 404-ს. `baseUrl`, რომელიც არ არის მოქმედი
+`http(s)` URL ან მიუთითებს ღრუბლოვანი მეტამონაცემების მისამართზე, კონფიგურირებულად არ ითვლება. SearXNG-ის
+კავშირი, რომელიც ტოკენს ინახავს, ასე მხოლოდ `https://`-ზე ან loopback `http://`-ზე რანჟირდება. დისტანციურ
+უბრალო `http://`-ზე ის არასოდეს არის ფეილოვერი და ბოლო რესურსად რჩება — გამოიყენება მხოლოდ მაშინ, როცა
+სხვა პროვაიდერი არ არის კონფიგურირებული, ან სახელით არის მოთხოვნილი; შესაბამისად, ამ ორ შემთხვევაში
+ტოკენს ღია ტექსტით აგზავნის.
+
+### Exa და Tavily `provider_options`
+
+Exa და Tavily პროვაიდერისთვის სპეციფიკურ ველებს კითხულობენ namespace-იან ჩანთიდან:
+`provider_options.exa` (ან `provider_options["exa-search"]`) და `provider_options.tavily`
+(ან `provider_options["tavily-search"]`). მხოლოდ ქვემოთ მოცემული გასაღებები გადაეცემა. თითოეული
+მოწმდება საკუთარ Zod სქემასთან `open-sse/handlers/search/providerOptionsPassthrough.ts`-ში,
+ხოლო არასწორი ტიპის მქონე გასაღები იშლება. ნებისმიერი სხვა გასაღები იგნორირებულია, მათ შორის
+auth, base URL, `stream` და `outputSchema`. სხვა პროვაიდერების მიერ გამოყენებული ბრტყელი
+გასაღებები (`cx`, `depth`, ...) კვლავ ძველი წესით მუშაობს.
+
+| პროვაიდერი | ზედა დონის ველები                                                                                                                                                                                                                                                                                                                                                         | ჩადგმული                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Exa        | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (ბრტყელი პრიმიტივები), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                          | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` ერწყმის ნაგულისხმევს `{ text: true, highlights: true }` |
+| Tavily     | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                     |
+
+გენერიკული ველები ყოველთვის პრიორიტეტულია: `query`, `max_results`, `filters` (დომენები),
+`country` და `search_type`-დან მიღებული თემა. Exa-ზე `search_type: "news"` ინარჩუნებს
+`category: "news"`-ს. Tavily ასევე იღებს `search_type: "finance"`-ს (`topic: "finance"`).
+
+Firecrawl-ის ძიების ღირებულება აღირიცხება დაბრუნებული შედეგების ყოველი დაწყებული 10-ეულის
+მიხედვით, თითო ბლოკზე $0.002 (2 კრედიტი), ხოლო თითოეულ გამოძახებაზე მინიმუმ ერთი ბლოკი
+ირიცხება
+([Firecrawl-ის ბილინგი](https://docs.firecrawl.dev/billing)): 11 შედეგი ღირს $0.004.
+
+გენერიკული `time_range` ახლა ორივე პროვაიდერამდე მიდის: Exa იღებს `startPublishedDate`-ს
+(ISO timestamp), ხოლო Tavily — `start_date`-ს (`YYYY-MM-DD`). `provider_options`-ში
+მითითებული თარიღი ანაცვლებს შესაბამის mapped მნიშვნელობას.
+
+Exa-ს შედეგები `provider_raw`-ში ინარჩუნებს `id`, `highlights`-ს (ყველა highlight-ს და არა
+მხოლოდ პირველს, რომელიც `snippet`-ად გამოიყენება), `highlight_scores`, `summary`, `subpages`,
+`entities` და `extras`-ს. Tavily-ს შედეგები ინარჩუნებს `images`-სა და `favicon`-ს.
+
+Linkup-ის ძიების ღირებულება აღირიცხება $0.005-ად `depth`-ისთვის `fast` და `standard`, ხოლო
+$0.05-ად `deep`-ისთვის
+([Linkup-ის ფასები](https://docs.linkup.so/pages/documentation/development/pricing)),
+იმის მიუხედავად, `depth` `provider_options`-იდან მოდის თუ კავშირის პარამეტრებიდან.
+
+Exa-ს `type: "lite"` (Exa 3.0) იღებს ველების უფრო მცირე ნაკრებს და უარყოფს მთელ მოთხოვნას,
+თუ სხვა რომელიმე ველი დაყენებულია. lite-ისთვის `additionalQueries`, `systemPrompt` და ყველა
+`contents` გასაღები, `text`-ისა და `highlights`-ის გარდა, ზარამდე იშლება. მოძველებული
+`subpages`, `subpageTarget`, `highlights.numSentences` და `highlights.highlightsPerUrl` აღარ
+გადაეცემა.
+
+ღირებულების აღრიცხვა ეფუძნება ბრტყელ რეესტრს `costPerQuery`, გარდა Exa-სი, რომელიც Exa-ს
+საკუთარ ფასებს მიჰყვება: $0.007 თითო გამოძახებაზე `auto`-სთვის (და ძველი `fast`-ისთვის), ან
+$0.004 `lite`-სთვის (და ძველი `instant`-ისთვის), რაც 10 შედეგს მოიცავს; ყოველი დამატებითი
+შედეგისთვის $0.001; და თითო დაბრუნებული შედეგისთვის $0.001, როდესაც დაყენებულია
+`contents.summary`. Tavily აღირიცხება 1 კრედიტად ($0.008) `search_depth` მნიშვნელობებისთვის
+`basic`, `fast` და `ultra-fast`, ხოლო 2 კრედიტად ($0.016) `advanced`-ისთვის
+([Tavily API-ის კრედიტები](https://docs.tavily.com/documentation/api-credits)). გამოძახება
+`auto_parameters: true`-ით, რომლის დროსაც Tavily `advanced`-ზე გადადის, კვლავ 1 კრედიტად
+აღირიცხება.
 
 ## Web Fetch API
 
-URL-დან შიგთავსის ამოღება კონფიგურირებული web-fetch პროვაიდერის მეშვეობით (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract).
+ამოიღეთ კონტენტი URL-იდან კონფიგურირებული ვებ-ამოღების პროვაიდერის მეშვეობით (Firecrawl, Jina
+Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch).
 
-Parallel Extract (`parallel-search`, იგივე API გასაღები, რაც Parallel Search-ს) აბრუნებს მხოლოდ Markdown-ს — ნებისმიერი სხვა `format` იწვევს `400`-ს — და შიგთავსს ზღუდავს 100,000 სიმბოლომდე. როდესაც სამიზნე გვერდის ამოღება თავად ვერ ხერხდება, upstream ამას HTTP 200-ის შიგნით აბრუნებს; OmniRoute ამას `422`-ად ასახავს ფიქსირებული შეტყობინებით.
+Parallel Extract (`parallel-search`, იგივე API გასაღებით, რომლითაც Parallel Search) აბრუნებს მხოლოდ Markdown-ს — ნებისმიერი სხვა `format` იწვევს `400`-ს — და კონტენტს 100,000 სიმბოლომდე ზღუდავს. როდესაც სამიზნე გვერდის ამოღება თავად ვერ ხერხდება, upstream ამას HTTP 200-ის ფარგლებში აბრუნებს;
+OmniRoute ამას `422`-ად ასახავს ფიქსირებული შეტყობინებით.
+
+Keenable Fetch (`keenable-search`) ასევე აბრუნებს მხოლოდ Markdown-ს (ნებისმიერი სხვა `format` არის
+`400`) და კონტენტს 100,000 სიმბოლომდე ზღუდავს. ის მუშაობს გასაღების გარეშე: `provider: "keenable-search"`-ის
+ექსპლიციტური მოთხოვნა, კავშირის გარეშე, იყენებს Keenable-ის გასაღების არმქონე endpoint-ს
+(IP-ების მიხედვით დაწესებული ლიმიტებით). კონფიგურირებული გასაღები მხოლოდ ამ ლიმიტებს ხსნის;
+ავტომატური არჩევა Keenable-ს მხოლოდ მაშინ იყენებს, როდესაც გასაღები კონფიგურირებულია.
 
 | მეთოდი | გზა             | აღწერა                                                                   |
 | ------ | --------------- | ------------------------------------------------------------------------ |
@@ -859,17 +1041,18 @@ Parallel Extract (`parallel-search`, იგივე API გასაღებ�
 
 **ავთენტიფიკაცია:** Bearer API გასაღები (`extractApiKey` + `isValidApiKey`). პოლიტიკა აღსრულდება `enforceApiKeyPolicy`-ის მეშვეობით.
 
-**კვოტის გათვალისწინებით fallback (#8297):** როდესაც მკაფიო `provider` მითითებული არ არის, pool
+დასახელებული კომბინაციები იყენებს [`model` მარშრუტიზაციის კონტრაქტს](#named-searchfetch-combinations)
+ზემოთ, ამასთან ინარჩუნებს fetch-ისთვის სპეციფიკურ პარამეტრებსა და პასუხებს.
+
+**კვოტის გათვალისწინებით სარეზერვო გადართვა (#8297):** როდესაც არც `provider` და არც `model` არ არის მითითებული, pool
 (`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
-`parallel-search`) ივლება ფიქსირებული
-პრიორიტეტების
-თანმიმდევრობით (fill-first) — rate-limited, მაგრამ კონფიგურირებული პროვაიდერი გამოტოვებულია
-მოთხოვნის შეწყვეტის ნაცვლად, ხოლო განმეორებით საცდელი/კვოტასთან დაკავშირებული upstream შეცდომა
-(HTTP 429 ყოველთვის; 402/403 Firecrawl/Tavily/TinyFish-ის კვოტის ტიპის free tier-ებისთვის —
-არა Jina Reader-ისთვის და არასდროს უბრალო 400 არასწორი მოთხოვნისთვის) გადადის შემდეგ, ჯერ
-საცდელ, ავტორიზებულ პროვაიდერზე მოთხოვნის შესრულების მომენტში. როდესაც pool-ის ყველა პროვაიდერი ამოიწურება, endpoint აბრუნებს ერთ `429`-ს (`Retry-After`
-header-ით), წინა ზოგადი `400`-ის ნაცვლად. როდესაც მკაფიო `provider` არის მოთხოვნილი, ჩუმი fallback **არ არსებობს** — rate-limited ან
-შეცდომის მქონე მკაფიო პროვაიდერი აბრუნებს საკუთარ შეცდომას (`429` rate-limited შემთხვევისთვის, სხვა შემთხვევაში upstream-ის სტატუსს).
+`parallel-search` → `keenable-search`) ფიქსირებული
+პრიორიტეტული თანმიმდევრობით გადაივლის პროვაიდერებს (პირველი ხელმისაწვდომის გამოყენებით) — კონფიგურირებული, მაგრამ სიჩქარის ლიმიტში მოქცეული პროვაიდერი გამოტოვებულია
+მოთხოვნის შეწყვეტის ნაცვლად, ხოლო ხელახლა ცდადი/კვოტასთან დაკავშირებული upstream შეცდომა
+(HTTP 429 ყოველთვის; 402/403 Firecrawl/Tavily/TinyFish-ის კვოტის ტიპის უფასო ტარიფებისთვის —
+არა Jina Reader-ისთვის და არასდროს უბრალო 400 არასწორი მოთხოვნისთვის) გადადის
+მოთხოვნის მომენტში შემდეგ, ჯერ უცდელ, ავტორიზებულ პროვაიდერზე. როდესაც pool-ში ყველა პროვაიდერი ამოიწურება, endpoint აბრუნებს ერთ `429`-ს (`Retry-After`
+ჰედერით), წინა ზოგადი `400`-ის ნაცვლად. როდესაც მოთხოვნილია ექსპლიციტური `provider`, ჩუმი სარეზერვო გადართვა **არ ხდება** — სიჩქარის ლიმიტში მოქცეული ან მარცხით დასრულებული ექსპლიციტური პროვაიდერი აბრუნებს საკუთარ შეცდომას (`429`, თუ სიჩქარის ლიმიტია, წინააღმდეგ შემთხვევაში upstream-ის სტატუსს).
 
 ---
 
@@ -938,36 +1121,37 @@ CLI `base_url + /responses`-ს WebSocket-ზე გადაიყვანს,
 
 ---
 
-## კვოტებისა და პრობლემების შესახებ ანგარიშგება
+## კვოტებისა და საკითხების შესახებ ანგარიშგება
 
-| მეთოდი | გზა                 | აღწერა                                                                                                        |
-| ------ | ------------------- | ------------------------------------------------------------------------------------------------------------- |
-| GET    | `/v1/quotas/check`  | კვოტის წინასწარი ვალიდაცია `provider` + `accountId`-ისთვის, რეგისტრირებული გასაღების გაცემამდე                |
-| POST   | `/v1/issues/report` | კვოტის/გასაღების გაცემის წარუმატებლობის შესახებ GitHub-ში შეტყობინება (`GITHUB_ISSUES_REPO` + ტოკენი საჭიროა) |
+| Method | Path                | Description                                                                                                         |
+| ------ | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/quotas/check`  | კვოტის წინასწარი ვალიდაცია `provider` + `accountId` წყვილისთვის რეგისტრირებული გასაღების გაცემამდე                  |
+| POST   | `/v1/issues/report` | კვოტის/გასაღების გაცემის წარუმატებლობის შესახებ GitHub-ში შეტყობინება (საჭიროებს `GITHUB_ISSUES_REPO`-სა და ტოკენს) |
 
-**ავტორიზაცია:** Bearer API გასაღები (`isAuthenticated`).
+**ავტორიზაცია:** `/v1/quotas/check` იღებს Bearer API გასაღებს (`isAuthenticated`). `/v1/issues/report` მხოლოდ
+მართვისთვისაა ხელმისაწვდომი (`requireManagementAuth`), ისევე როგორც `/api/v1/registered-keys`: dashboard-ის სესია,
+ლოკალური CLI ტოკენი ან API გასაღები `manage`/`admin` scope-ით; მხოლოდ inference-ისთვის განკუთვნილი API გასაღებები იღებენ `403`-ს.
 
-### კვოტის სესიის აღდგენა (არასავალდებულო ჩართვა)
+### კვოტის სესიის აღდგენა (არჩევითი ჩართვა)
 
-არასტრიმინგული `POST /v1/chat/completions` ან `POST /v1/responses`, რომელიც
-ტერმინალური კვოტის შეცდომით (`402`/`429`/`503`, რომლის სხეულშიც მითითებულია, რომ კვოტა ან კრედიტები ამოიწურა)
-სრულდება, შეიძლება დროებით შეინახოს და მოგვიანებით ხელახლა შესრულდეს, შეცდომის დაბრუნების ნაცვლად. გამომძახებელი თითოეული
-მოთხოვნისთვის ჩართვას სამი ჰედერით ახორციელებს:
+არასტრიმინგული `POST /v1/chat/completions` ან `POST /v1/responses`, რომელიც სრულდება
+ტერმინალური კვოტის შეცდომით (`402`/`429`/`503`, რომლის body მიუთითებს, რომ კვოტა ან კრედიტები ამოწურულია),
+შეიძლება დროებით შეინახოს და მოგვიანებით ხელახლა შესრულდეს შეცდომის დაბრუნების ნაცვლად. გამომძახებელი თითოეული მოთხოვნისთვის
+ჩართვას ახორციელებს სამი ჰედერით:
 
-| ჰედერი                       | მნიშვნელობა                              |
-| ---------------------------- | ---------------------------------------- |
-| `x-omniroute-quota-recovery` | `auto`                                   |
-| `x-omniroute-session`        | სესიის ID, `[A-Za-z0-9._:-]{1,128}`      |
-| `x-omniroute-recovery-turn`  | სესიაში უნიკალური ბრუნის ID (იგივე წესი) |
+| Header                       | Value                                         |
+| ---------------------------- | --------------------------------------------- |
+| `x-omniroute-quota-recovery` | `auto`                                        |
+| `x-omniroute-session`        | session id, `[A-Za-z0-9._:-]{1,128}`          |
+| `x-omniroute-recovery-turn`  | turn id unique within the session (same rule) |
 
-დაშვებულია მხოლოდ `stream: false` ბრუნები, რომლებშიც არ არის ინსტრუმენტები, ინსტრუმენტების ისტორია ან
-`previous_response_id`, ასევე არ არის `x-omniroute-connection`-ის მიბმა; გარდა ამისა,
-`STORAGE_ENCRYPTION_KEY` უნდა იყოს მითითებული (მოთხოვნა დაშიფრული სახით ინახება მაქსიმუმ 24 საათის განმავლობაში). პასუხი
-ამ შემთხვევაში არის `202` და შეიცავს `recovery.poll`-ს; გამოკითხვა ხორციელდება
-`GET /v1/quota-recoveries/{id}`-ით (`202` — სანამ მოლოდინის მდგომარეობაშია, `200` — დასრულებისას აღდგენილი
-სხეულით), ან გაუქმება შესაძლებელია `DELETE`-ით. ბილეთები ხილულია მხოლოდ იმ API
-გასაღებისთვის, რომელმაც ისინი შექმნა. თუ ხელახლა შესრულების შედეგი გაურკვეველია, პროცესი მთავრდება მდგომარეობით
-`needs_confirmation`, რათა მოთხოვნა ორჯერ არ გაიგზავნოს. წყარო: `src/lib/quota/quotaSessionRecovery.ts`.
+დასაშვებია მხოლოდ `stream: false`-ის მქონე turn-ები, რომლებსაც არ აქვთ tools, tool history ან `previous_response_id`,
+და არ აქვთ `x-omniroute-connection` pin; ასევე, `STORAGE_ENCRYPTION_KEY` უნდა იყოს მითითებული (მოთხოვნა დაშიფრული სახით
+ინახება მაქსიმუმ 24 საათის განმავლობაში). ამის შემდეგ პასუხი არის `202` `recovery.poll`-ით; სტატუსის შემოწმება შესაძლებელია
+`GET /v1/quota-recoveries/{id}`-ით (`202` — სანამ მოლოდინის მდგომარეობაშია, `200` — დასრულებისას აღდგენილი body-ით), ან
+გაუქმება შესაძლებელია `DELETE`-ით. ბილეთები ხილულია მხოლოდ იმ API გასაღებისთვის, რომელმაც ისინი შექმნა. განმეორებითი შესრულება,
+რომლის შედეგიც გაურკვეველია, მთავრდება `needs_confirmation` მდგომარეობით, ნაცვლად იმისა, რომ მოთხოვნა ორჯერ გაიგზავნოს. წყარო:
+`src/lib/quota/quotaSessionRecovery.ts`.
 
 ---
 
@@ -1157,40 +1341,47 @@ https://api.anthropic.com/api/oauth/usage`-ს და Codex-ის `GET https://
 
 ---
 
-## დაფა და მენეჯმენტი
+## Dashboard და მართვა
 
-მართვის მარშრუტები (`/api/*` გარდა საჯარო auth/login) არის** არა** ავტორიზებული ჩვეულებრივი დასკვნის API კლავიშებით. სერთიფიკატების ოჯახები, ფარგლები და დახვევის მაგალითები: [მართვის ავთენტიფიკაცია](../guides/MANAGEMENT-AUTH.md).
+მართვის მარშრუტები (`/api/*`, გარდა საჯარო auth/login-ისა) **არ არის ავტორიზებული**
+ჩვეულებრივი inference API-გასაღებებით. ავტორიზაციის მონაცემების ოჯახები, ფარგლები და curl-ის მაგალითები:
+[მართვის ავთენტიფიკაცია](../guides/MANAGEMENT-AUTH.md).
 
 ### ავთენტიფიკაცია
 
-| ბოლო წერტილი                  | მეთოდი   | აღწერა                                                                                                                                                                                                                                                                          |
-| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | შესვლა                                                                                                                                                                                                                                                                          |
-| `/api/auth/logout`            | POST     | გამოსვლა                                                                                                                                                                                                                                                                        |
-| `/api/settings/require-login` | GET/POST | შესვლის სტატუსი (GET, საჯარო). POST აყენებს პაროლს / ცვლის შესვლას: ოპერატორი მხოლოდ პაროლის არსებობის შემდეგ (დაფის სესია, ადგილობრივი CLI, ან შესვლა გამორთულია — API კლავიშები და `oma_` ჟეტონები მიიღება `403`); დაფის სესია აგზავნის `currentPassword` პაროლის შესაცვლელად |
+| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                                                 |
+| ----------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | სისტემაში შესვლა                                                                                                                                                                                                                                                                                            |
+| `/api/auth/logout`            | POST     | სისტემიდან გამოსვლა                                                                                                                                                                                                                                                                                         |
+| `/api/settings/require-login` | GET/POST | შესვლის სტატუსი (GET, საჯარო). POST ადგენს პაროლს / რთავს ან თიშავს შესვლას: პაროლის არსებობის შემდეგ მხოლოდ ოპერატორისთვის (dashboard-ის სესია, ლოკალური CLI ან შესვლა გამორთულია — API-გასაღებები და `oma_` ტოკენები იღებენ `403`-ს); dashboard-ის სესია პაროლის შესაცვლელად აგზავნის `currentPassword`-ს |
 
-### პროვაიდერის მენეჯმენტი
+### პროვაიდერების მართვა
 
-| ბოლო წერტილი                            | მეთოდი                    | აღწერა                                                                                                                                                             |
-| --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/providers`                        | GET/POST                  | ჩამოთვალეთ / შექმენით პროვაიდერები                                                                                                                                 |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | მართეთ პროვაიდერი                                                                                                                                                  |
-| `/api/providers/[id]/test`              | POST                      | ტესტი პროვაიდერის კავშირი                                                                                                                                          |
-| `/api/providers/[id]/models`            | GET                       | ჩამოთვალეთ პროვაიდერის მოდელები                                                                                                                                    |
-| `/api/providers/validate`               | POST                      | პროვაიდერის კონფიგურაციის დადასტურება                                                                                                                              |
-| `/api/providers/bulk`                   | POST                      | დაუმატეთ API გასაღებები ONE პროვაიდერისთვის                                                                                                                        |
-| `/api/providers/import`                 | POST                      | ჰეტეროგენული პროვაიდერის LIST იმპორტი გაანალიზებული CSV/JSON ფაილიდან (#6836); თითო მწკრივი ნაწილობრივი წარუმატებლობის შედეგები                                    |
-| `/api/provider-nodes*`                  | სხვადასხვანაირი           | პროვაიდერის კვანძის მართვა                                                                                                                                         |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | მორგებული მოდელები და თითო მოდელის უგულებელყოფა (დამატება, განახლება, hide/show, წაშლა)                                                                            |
-| `/api/provider-models/validate-and-add` | POST                      | მენეჯმენტის მიერ ავთენტიფიცირებული, მკაცრი კავშირის დადასტურება და ატომური საბაჟო მოდელის რეგისტრაცია; იხილეთ [მოდელის დადასტურება](../guides/MODEL-VALIDATION.md) |
+| Endpoint                                | Method                    | Description                                                                                                                                                            |
+| --------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | პროვაიდერების სიის მიღება / შექმნა                                                                                                                                     |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | პროვაიდერის მართვა                                                                                                                                                     |
+| `/api/providers/[id]/test`              | POST                      | პროვაიდერთან კავშირის ტესტირება                                                                                                                                        |
+| `/api/providers/[id]/models`            | GET                       | პროვაიდერის მოდელების სიის მიღება                                                                                                                                      |
+| `/api/providers/validate`               | POST                      | პროვაიდერის კონფიგურაციის ვალიდაცია                                                                                                                                    |
+| `/api/providers/bulk`                   | POST                      | ერთი პროვაიდერისთვის API-გასაღებების ჯგუფურად დამატება                                                                                                                 |
+| `/api/providers/import`                 | POST                      | ჰეტეროგენული პროვაიდერების სიის იმპორტი დამუშავებული CSV/JSON ფაილიდან (#6836); თითოეული მწკრივის ნაწილობრივი წარუმატებლობის შედეგები                                  |
+| `/api/provider-nodes*`                  | Various                   | პროვაიდერის კვანძების მართვა                                                                                                                                           |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | მორგებული მოდელები და თითოეულ მოდელზე გადაფარვები (დამატება, განახლება, დამალვა/ჩვენება, წაშლა)                                                                        |
+| `/api/provider-models/validate-and-add` | POST                      | მართვის ავთენტიფიკაციით დაცული, არჩევითი მკაცრი კავშირის ვალიდაცია და მორგებული მოდელის ატომური რეგისტრაცია; იხილეთ [მოდელის ვალიდაცია](../guides/MODEL-VALIDATION.md) |
 
-synced/imported მოდელებისთვის `PUT /api/provider-models` იღებს `provider`, `modelId` და `maxOutputTokenOverride`: დადებითი მთელი რიცხვი აყენებს ხელით გამომავალი ნიშნის თავსახურს და `null` ასუფთავებს მას ნაგულისხმევის აღსადგენად. `GET /api/provider-models?provider=<provider>` აბრუნებს ამ მნიშვნელობებს `modelOutputOverrides` ში, მათ შორის მოდელებს მორგებული მოდელის მწკრივის გარეშე. Override იყენებს Runtime `max_output_tokens` შესაძლებლობებს და გადარჩება მოდელის ხელახლა სინქრონიზაციას. OpenAI-თან თავსებადი პროვაიდერის გვერდი გთავაზობთ იგივე edit/clear კონტროლს და მარკირებს მოდელებს აშკარა ხედვის მხარდაჭერით.
+Google AI Studio-სთვის (`gemini`) მორგებული მოდელის სახელის ხელით მითითება შესაბამისი მოდელის საჩვენებელ იარლიყს `GET /v1/models`-ში ცვლის მხოლოდ მაშინ, როდესაც აქტიური აღმოჩენის კატალოგი მას უკვე აცხადებს.
+იარლიყის დამატება არ აქვეყნებს არმყოფ მოდელს და არ ცვლის მის ხელმისაწვდომ endpoint-ებს ან ტოკენების ლიმიტებს.
 
-თავსებადი პროვაიდერის კვანძზე, ჩაწერის ბილიკები (`POST`, `PUT`, `PATCH`, `DELETE` და `/api/provider-models/validate-and-add`) ინახავს მოდელის id-ს, როგორც შიშველი ზემოთ ნაკადის id-ს: პრეფიქსირებული სიიდან ჩასმული id-ს აქვს კვანძის საკუთარი პრეფიქსის ნებისმიერი წამყვანი დასტა ჩამოშლილი და პასუხები ეხმიანება შენახულ ID-ს. კანონიკური პროვაიდერების დაჭრილი ID (მაგ. `nvidia/nemotron-…`) ინახება სიტყვასიტყვით. `/v1/models` არასოდეს ასხივებს დაწყობილ `<prefix>/<prefix>/<model>` id-ს.
+სინქრონიზებული/იმპორტირებული მოდელებისთვის `PUT /api/provider-models` იღებს `provider`, `modelId` და `maxOutputTokenOverride`-ს: დადებითი მთელი რიცხვი ადგენს გამომავალი ტოკენების ხელით მითითებულ ლიმიტს, ხოლო `null` მას ასუფთავებს ნაგულისხმევი მნიშვნელობის აღსადგენად. `GET /api/provider-models?provider=<provider>` ამ მნიშვნელობებს აბრუნებს `modelOutputOverrides`-ში, მათ შორის იმ მოდელებისთვისაც, რომლებსაც მორგებული მოდელის ჩანაწერი არ აქვთ. გადაფარვა იყენებს `max_output_tokens`-ის runtime შესაძლებლობას და მოდელის ხელახალი სინქრონიზაციის შემდეგაც ნარჩუნდება. OpenAI-სთან თავსებადი პროვაიდერის გვერდი იმავე რედაქტირებისა და გასუფთავების კონტროლებს გთავაზობთ და მოდელებს, რომლებსაც vision-ის აშკარა მხარდაჭერა აქვთ, შესაბამისი ნიშნით აღნიშნავს.
 
-ჩეთის დასრულებების მორგებული კვანძები ადაპტირებენ მკაფიო მსჯელობის გამორთვას ზემოთ დინებაში. წარმატებული კავშირის ტესტი ავტომატურად ირჩევს ჩატის შაბლონის კონტროლს თითოეული ID მოდელისთვის, რომლის `/models` ჩანაწერი ადასტურებს აღიარებულ `owned_by` მნიშვნელობას: `vllm`, `sglang` ან `llamacpp`. გამჭვირვალე OpenAI-თან თავსებადი სახვევებმა შეიძლება შეინარჩუნონ ორიგინალური მოდელის ჩანაწერი ჩადგმული `openai` ობიექტის შიგნით; აღმოჩენა მოჰყვება სამ ასეთ კონვერტს. დაკარგული, უცნობი ან კონფლიქტური საკუთრების მქონე მოდელები ინარჩუნებენ ჩვეულებრივ OpenAI ქცევას. Detection ხელახლა იყენებს კატალოგის არსებულ მოთხოვნას, არ წარმოქმნის დასრულების ჟეტონებს და გაუქმებულია კავშირის ბოლო წერტილის შეცვლისას.
+თავსებად პროვაიდერის კვანძზე ჩაწერის გზები (`POST`, `PUT`, `PATCH`, `DELETE` და
+`/api/provider-models/validate-and-add`) მოდელის id-ს ინახავს ზედა დონის პრეფიქსის გარეშე: კვანძის საკუთარი პრეფიქსის მქონე ჩამონათვალიდან ჩასმულ id-ს ყველა საწყისი, ზედიზედ გამეორებული პრეფიქსი ეცლება, ხოლო პასუხებში შენახული id ბრუნდება. კანონიკური პროვაიდერების დახრილი id-ები (მაგ., `nvidia/nemotron-…`) უცვლელად ინახება. `/v1/models` არასოდეს გასცემს ერთმანეთზე დალაგებულ `<prefix>/<prefix>/<model>` id-ს.
 
-ქცევის დასამაგრებლად, რომელიც არ ასახავს ამ მეტამონაცემებს, გამოიყენეთ არსებული ნაწილობრივი პროვაიდერის განახლება API:
+მორგებული Chat Completions კვანძები მსჯელობაზე მკაფიო უარის თქმას ადაპტირებს ზემდგომ ბექენდთან. კავშირის წარმატებული ტესტი ავტომატურად ირჩევს ჩატის შაბლონის მართვის პარამეტრებს თითოეული ზუსტი მოდელის ID-სთვის, რომლის `/models` ჩანაწერიც აღიარებულ `owned_by` მნიშვნელობას ადასტურებს: `vllm`, `sglang` ან `llamacpp`. გამჭვირვალე OpenAI-თავსებადი wrapper-ები შესაძლოა თავდაპირველ მოდელის ჩანაწერს ჩადგმულ
+`openai` ობიექტში ინარჩუნებდნენ; აღმოჩენა ასეთ სამ envelope-მდე მიჰყვება. მოდელები, რომლებსაც მფლობელობის ინფორმაცია აკლიათ, უცნობი ან ურთიერთსაწინააღმდეგო ინფორმაცია აქვთ, ჩვეულებრივ OpenAI ქცევას ინარჩუნებენ. აღმოჩენა ხელახლა იყენებს კატალოგის არსებულ მოთხოვნას, completion ტოკენებს არ წარმოქმნის და გაუქმდება, როდესაც კავშირის endpoint შეიცვლება.
+
+იმ ბექენდისთვის ქცევის დასაფიქსირებლად, რომელიც ამ მეტამონაცემებს არ ავრცელებს, გამოიყენეთ პროვაიდერის განახლების არსებული ნაწილობრივი API:
 
 ```json
 {
@@ -1200,91 +1391,92 @@ synced/imported მოდელებისთვის `PUT /api/provider-model
 }
 ```
 
-გაგზავნე ეს სხეული `PUT /api/providers/<connection-id>` ერთად. ამასთან დაკავშირებით, `none` ის აშკარა მსჯელობის ძალისხმევა იგზავნება როგორც `chat_template_kwargs.thinking=false` და `chat_template_kwargs.enable_thinking=false`. ექსპლიციტური მშობლიური შაბლონის მნიშვნელობები რჩება ავტორიტეტული, თუ სერვერის მხარის მსჯელობის წესი არ აიძულებს ძალისხმევას. პარამეტრი მოქმედებს მხოლოდ მაშინ, როდესაც მორგებული OpenAI-თან თავსებადი კავშირი აგზავნის ჩატის დასრულებების ორგანოს; პასუხების მოთხოვნები და ჩვეულებრივი პროვაიდერები ინარჩუნებენ მშობლიურ მოთხოვნის ფორმას. დააყენეთ `reasoningControl` `openai` ზე, რათა აიძულოთ ჩვეულებრივი OpenAI `reasoning_effort` გავლა, ან გამოტოვეთ it/set ზე `null` ავტომატური ამოცნობის გამოსაყენებლად.
+გაგზავნეთ ეს სხეული `PUT /api/providers/<connection-id>`-თან ერთად. ამ კავშირზე მსჯელობის მკაფიო ძალისხმევა `none` გადაიგზავნება როგორც `chat_template_kwargs.thinking=false` და `chat_template_kwargs.enable_thinking=false`. მკაფიო მშობლიური შაბლონის მნიშვნელობები ავტორიტეტული რჩება, გარდა იმ შემთხვევისა, როდესაც სერვერის მხარეს არსებული მსჯელობის წესი ძალისხმევის დონეს აიძულებს. პარამეტრი მოქმედებს მხოლოდ მაშინ, როდესაც მორგებული OpenAI-თავსებადი კავშირი Chat Completions სხეულს აგზავნის; Responses მოთხოვნები და ჩვეულებრივი პროვაიდერები ინარჩუნებენ მოთხოვნის მშობლიურ ფორმას. დააყენეთ `reasoningControl` მნიშვნელობაზე `openai`, რათა იძულებით გამოიყენოთ ჩვეულებრივი OpenAI `reasoning_effort` passthrough, ან გამოტოვეთ ის/დააყენეთ `null`, რათა ავტომატური აღმოჩენა გამოიყენოთ.
 
-Claude Code ავტომატური რეჟიმის კლასიფიკატორი ითხოვს ნაგულისხმევი მშობლიური აზროვნების გამორთვას, როდესაც ისინი არ შეიცავს აშკარა მსჯელობის კონტროლს. Detection იყენებს კლასიფიკატორის სისტემის მარკერს Claude-ის ფორმატის მოთხოვნებში და არა მოდელების სახელებს ან დასრულების ლიმიტებს. სხეულის აშკარა კონტროლი, მხარდაჭერილი effort/thinking სათაურები, მარშრუტიზაციის წესები და გადაწყვეტილი მოდელის ძალისხმევა ინარჩუნებს არსებულ პრიორიტეტს. კლასიფიკატორის ორივე სტადია ინარჩუნებს მოთხოვნებს, დასრულების ლიმიტებს, გაჩერების თანმიმდევრობებს და რეალურ ზემო დინებაში ნებართვის ვერდიქტებს; მეორე ეტაპს მაინც შეუძლია აწარმოოს მოთხოვნილი თვალსაჩინო მსჯელობა, როგორც ჩვეულებრივი ტექსტი.
+Claude Code-ის ავტომატური რეჟიმის classifier-ის მოთხოვნებში მშობლიური აზროვნება ნაგულისხმევად გამორთულია, როდესაც ისინი მსჯელობის მკაფიო მართვის პარამეტრებს არ შეიცავს. აღმოჩენა იყენებს classifier-ის სისტემურ მარკერს Claude-ის ფორმატის მოთხოვნებში და არა მოდელის სახელებს ან completion-ის ლიმიტებს. სხეულის მკაფიო მართვის პარამეტრები, მხარდაჭერილი effort/thinking ჰედერები, routing-ის წესები და მოდელის გადაწყვეტილი effort ინარჩუნებს არსებულ პრიორიტეტს. ორივე classifier-ის ეტაპი ინარჩუნებს საკუთარ prompt-ებს, completion-ის ლიმიტებს, stop sequence-ებსა და ზემდგომის რეალურ permission verdict-ებს; მეორე ეტაპს კვლავ შეუძლია მოთხოვნილი ხილული მსჯელობა ჩვეულებრივი ტექსტის სახით წარმოქმნას.
 
-### OAuth მიედინება
+### OAuth ნაკადები
 
-| ბოლო წერტილი                     | მეთოდი          | აღწერა                        |
-| -------------------------------- | --------------- | ----------------------------- |
-| `/api/oauth/[provider]/[action]` | სხვადასხვანაირი | პროვაიდერის სპეციფიკური OAuth |
+| Endpoint                         | Method  | Description                       |
+| -------------------------------- | ------- | --------------------------------- |
+| `/api/oauth/[provider]/[action]` | Various | პროვაიდერისთვის სპეციფიკური OAuth |
 
 ### მარშრუტიზაცია და კონფიგურაცია
 
-| ბოლო წერტილი          | მეთოდი          | აღწერა                                    |
-| --------------------- | --------------- | ----------------------------------------- |
-| `/api/models`         | GET/PUT         | მოდელების სია / მეტსახელის განახლება      |
-| `/api/models/alias`   | GET/POST        | მოდელის მეტსახელები                       |
-| `/api/models/catalog` | GET             | ყველა მოდელი პროვაიდერის + ტიპის მიხედვით |
-| `/api/combos*`        | სხვადასხვანაირი | კომბინირებული მენეჯმენტი                  |
-| `/api/keys*`          | სხვადასხვანაირი | API გასაღების მენეჯმენტი                  |
-| `/api/pricing`        | GET             | მოდელის ფასი                              |
+| Endpoint              | Method   | Description                                 |
+| --------------------- | -------- | ------------------------------------------- |
+| `/api/models`         | GET/PUT  | მოდელების სია / alias-ის განახლება          |
+| `/api/models/alias`   | GET/POST | მოდელის alias-ები                           |
+| `/api/models/catalog` | GET      | ყველა მოდელი პროვაიდერისა და ტიპის მიხედვით |
+| `/api/combos*`        | Various  | კომბინაციების მართვა                        |
+| `/api/keys*`          | Various  | API გასაღებების მართვა                      |
+| `/api/pricing`        | GET      | მოდელის ფასები                              |
 
-#### მოდელის ლიმიტის წარმოშობა
+#### მოდელის ლიმიტის წარმომავლობა
 
-`GET /api/models?withLimits=1` (ასევე `true`; `0`/`false` ან მისი გამოტოვება ინარჩუნებს ნაგულისხმევ დატვირთვას უცვლელად) ყველა მოდელის მწკრივს ამატებს `contextWindow`, `maxInputTokens`, `maxOutputTokens` და `capsSource` ობიექტს. `capsSource` ასახელებს წესს, რომელიც აწვდიდა თითოეულ ლიმიტს, ამიტომ გასაკვირი ლიმიტი (მაგალითად, 128k 1M მოდელზე) შეიძლება მივაკვლიოთ მის წარმოშობას. გადაწყვეტილი მნიშვნელობები იგივეა, რაც მარშრუტიზაციის გამოყენებას; დროშა მხოლოდ ამატებს ველებს და არასოდეს ცვლის მნიშვნელობას. ნებისმიერი სხვა `withLimits` მნიშვნელობა უარყოფილია `400` ით.
+`GET /api/models?withLimits=1` (ასევე `true`; `0`/`false` ან მისი გამოტოვება ნაგულისხმევ payload-ს უცვლელად ტოვებს) თითოეულ მოდელის მწკრივს უმატებს `contextWindow`, `maxInputTokens`, `maxOutputTokens` და `capsSource` ობიექტს. `capsSource` ასახელებს წესს, რომელმაც თითოეული ლიმიტი უზრუნველყო, ამიტომ მოულოდნელი ლიმიტის (მაგალითად, 1M-იან მოდელზე 128k-ის) წარმომავლობის დადგენა შესაძლებელია. გადაწყვეტილი მნიშვნელობები იგივეა, რომლებსაც მარშრუტიზაცია იყენებს; ეს flag მხოლოდ ველებს ამატებს და მნიშვნელობას არასოდეს ცვლის. ნებისმიერი სხვა `withLimits` მნიშვნელობა უარყოფილია `400`-ით.
 
-| `capsSource` ღირებულება                      | წარმოშობა                                                                     |
-| -------------------------------------------- | ----------------------------------------------------------------------------- |
-| `override:context`                           | შენარჩუნებული კონტექსტური ფანჯრის გადაფარვა (`model_context_overrides`)       |
-| `override:max_input` / `override:max_output` | მუდმივი `max_input_tokens` / `max_output_tokens` შესაძლებლობების უგულებელყოფა |
-| `static-authoritative:<provider>/<model>`    | სტატიკური ავტორიტეტული კონტექსტური ფანჯრის ცხრილი                             |
-| `synced:<provider>/<model>`                  | models.dev სინქრონიზებული შესაძლებლობების მწკრივი                             |
-| `registry:<provider>/<model>`                | პროვაიდერის რეესტრის ჩანაწერი                                                 |
-| `spec:<model>`                               | სტატიკური მოდელის სპეციფიკაცია                                                |
-| `effort-base:` პრეფიქსი                      | მწკრივი ნასესხები ძალისხმევით სუფიქსირებული ვარიანტის საბაზისო მოდელიდან      |
-| `none`                                       | არცერთი წყარო არ აცხადებს ლიმიტს (მნიშვნელობა არის `null`)                    |
+| `capsSource` value                           | Origin                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------- |
+| `override:context`                           | შენახული context-window-ის გადაფარვა (`model_context_overrides`)          |
+| `override:max_input` / `override:max_output` | შენახული `max_input_tokens` / `max_output_tokens` შესაძლებლობის გადაფარვა |
+| `static-authoritative:<provider>/<model>`    | context-window-ის სტატიკური ავტორიტეტული ცხრილი                           |
+| `synced:<provider>/<model>`                  | models.dev-დან სინქრონიზებული შესაძლებლობების მწკრივი                     |
+| `registry:<provider>/<model>`                | პროვაიდერის registry-ის ჩანაწერი                                          |
+| `spec:<model>`                               | მოდელის სტატიკური სპეციფიკაცია                                            |
+| `effort-base:` prefix                        | მწკრივი ნასესხებია effort-სუფიქსიანი ვარიანტის საბაზისო მოდელისგან        |
+| `none`                                       | არცერთი წყარო არ აცხადებს ლიმიტს (მნიშვნელობაა `null`)                    |
 
-განხორციელება: `getResolvedModelCapabilitiesWithLimitSources()` `src/lib/modelCapabilities.ts` ში და უპირატესობის ჯაჭვები `src/lib/modelCapabilityLimits.ts` ში.
+იმპლემენტაცია: `getResolvedModelCapabilitiesWithLimitSources()`-ში `src/lib/modelCapabilities.ts`
+და პრიორიტეტების ჯაჭვებში `src/lib/modelCapabilityLimits.ts`.
 
 ### გამოყენება და ანალიტიკა
 
-| ბოლო წერტილი                     | მეთოდი          | აღწერა                                                                                                                                                                                                                                                                                                                                 |
-| -------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | გამოყენების ისტორია                                                                                                                                                                                                                                                                                                                    |
-| `/api/usage/logs`                | GET             | გამოყენების ჟურნალები                                                                                                                                                                                                                                                                                                                  |
-| `/api/usage/request-logs`        | GET             | მოთხოვნის დონის ჟურნალები                                                                                                                                                                                                                                                                                                              |
-| `/api/usage/[connectionId]`      | GET             | თითო კავშირის გამოყენება                                                                                                                                                                                                                                                                                                               |
-| `/api/usage/token-limits`        | GET/POST/DELETE | თითო API-გასაღები სიმბოლოს ლიმიტის ბიუჯეტი                                                                                                                                                                                                                                                                                             |
-| `/api/usage/model-latency-stats` | GET             | Rolling per-provider/model ლატენტური აგრეგატი (avg/p50/p95/p99, წარმატების მაჩვენებელი); ფილტრები: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                     |
-| `/api/usage/cache-health`        | GET             | სწრაფი ქეშის ჯანმრთელობის შეჯამება `call_logs` — write/read თანაფარდობაზე, p50/p90/p99 ჩაწერის ზომის განაწილება, მძიმე ჩაწერის კონცენტრაცია, თითო მოდელის გაყოფა და `healthy`/`degraded`/`thrash`/`no-data` ვერდიქტი; შეკითხვის პარამეტრები `range` (`1h`\| `24h`\| `7d`\| `30d`, ნაგულისხმევი `24h`) და სურვილისამებრ `model` (#8827) |
+| Endpoint                         | მეთოდი          | აღწერა                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/usage/history`             | GET             | გამოყენების ისტორია                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/usage/logs`                | GET             | გამოყენების ჟურნალები                                                                                                                                                                                                                                                                                                                                                    |
+| `/api/usage/request-logs`        | GET             | მოთხოვნის დონის ჟურნალები                                                                                                                                                                                                                                                                                                                                                |
+| `/api/usage/[connectionId]`      | GET             | თითოეულ კავშირზე გამოყენება                                                                                                                                                                                                                                                                                                                                              |
+| `/api/usage/token-limits`        | GET/POST/DELETE | თითოეული API გასაღებისთვის ტოკენის ლიმიტის ბიუჯეტები                                                                                                                                                                                                                                                                                                                     |
+| `/api/usage/model-latency-stats` | GET             | პროვაიდერის/მოდელის მიხედვით მოძრავი დაყოვნების აგრეგატი (avg/p50/p95/p99, წარმატების მაჩვენებელი); ფილტრები: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                                            |
+| `/api/usage/cache-health`        | GET             | პრომპტების ქეშის მდგომარეობის შეჯამება `call_logs`-ის მიხედვით — ჩაწერის/წაკითხვის თანაფარდობა, ჩაწერის ზომის p50/p90/p99 განაწილება, ინტენსიური ჩაწერების კონცენტრაცია, მოდელების მიხედვით დაყოფა და `healthy`/`degraded`/`thrash`/`no-data` შეფასება; მოთხოვნის პარამეტრებია `range` (`1h`\|`24h`\|`7d`\|`30d`, ნაგულისხმევია `24h`) და არასავალდებულო `model` (#8827) |
 
-### API გასაღების ნებართვები
+### API გასაღების უფლებები
 
-`PATCH /api/keys/{id}` აახლებს არსებული გასაღების ნებართვებს. როგორც ყველა `/api/keys*` მარშრუტს, მას სჭირდება მართვის ავტორიზაცია (იხ. [მართვის ავტორიზაცია](../guides/MANAGEMENT-AUTH.md) ) და არა დასკვნის გასაღები. გაგზავნეთ მხოლოდ ის ველები, რომელთა შეცვლაც გსურთ; მოთხოვნა არცერთ მათგანთან არ არის უარყოფილი `No valid fields to update` ით. მიღებული ველები განისაზღვრება `updateKeyPermissionsSchema` ით `src/shared/validation/schemas/keys.ts` ში.
+`PATCH /api/keys/{id}` აახლებს არსებული გასაღების უფლებებს. `/api/keys*` მარშრუტების მსგავსად, მას სჭირდება მართვის ავტორიზაცია (იხილეთ [მართვის ავთენტიფიკაცია](../guides/MANAGEMENT-AUTH.md)), და არა inference გასაღები. გააგზავნეთ მხოლოდ ის ველები, რომელთა შეცვლაც გსურთ; მოთხოვნა, რომელიც არცერთ მათგანს არ შეიცავს, უარყოფილია შეტყობინებით `No valid fields to update`. მიღებული ველები განსაზღვრულია `src/shared/validation/schemas/keys.ts`-ში არსებული `updateKeyPermissionsSchema`-ით.
 
-| ველი                                        | ტიპი                                                                    | შენიშვნები                                                                                                                                                                                                                                                                                  |
-| ------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | სტრიქონი, 1-200 სიმბოლო                                                 |                                                                                                                                                                                                                                                                                             |
-| `isActive`                                  | ლოგიკური                                                                |                                                                                                                                                                                                                                                                                             |
-| `isBanned`                                  | ლოგიკური                                                                |                                                                                                                                                                                                                                                                                             |
-| `expiresAt`                                 | ISO 8601 თარიღის დრო ან `null`                                          | `null` ასუფთავებს ვადის გასვლას                                                                                                                                                                                                                                                             |
-| `modelAccessMode`                           | `all` \| `restricted`                                                   | `allowedModels` უნდა იყოს ცარიელი, როდესაც რეჟიმი `all` ა                                                                                                                                                                                                                                   |
-| `allowedModels`, `blockedModels`            | სტრიქონების მასივი, 1000-მდე                                            |                                                                                                                                                                                                                                                                                             |
-| `allowedCombos`                             | სიმების მასივი, 500-მდე                                                 | კარიბჭე, რომელიც აერთიანებს გასაღებს, შეიძლება დარეკოს; პირდაპირი მოდელები რეგულირდება `modelAccessMode` / `allowedModels` ით                                                                                                                                                               |
-| `connectionAccessMode`                      | `all` \| `restricted`                                                   | `allowedConnections` არ უნდა იყოს ცარიელი, როდესაც `restricted` და ცარიელი, როდესაც `all`                                                                                                                                                                                                   |
-| `allowedConnections`                        | UUIDs ს მასივი, 100-მდე                                                 |                                                                                                                                                                                                                                                                                             |
-| `allowAutoCombos`                           | ლოგიკური                                                                | `false` უარს ამბობს `auto/*` მოდელების მოთხოვნაზე ამ გასაღებით; ნებადართულია გასაღებები, რომლებიც არასოდეს დაყენებულია                                                                                                                                                                      |
-| `catalogScope`                              | `all` \| `combos` \| `models`                                           | რა ჩამოთვლილია `GET /v1/models` ამ გასაღებისთვის (მხოლოდ კომბინაციები, მხოლოდ მოდელები ან ორივე); ის არ ცვლის იმას, რასაც გასაღები შეიძლება დაურეკოს                                                                                                                                        |
-| `forcedModel`                               | სიმებიანი 300 სიმბოლომდე, ან `null`                                     | მარშრუტებს ჩეთის მოთხოვნები ამ model/combo ზე, `X-Route-Model` ზე და `body.model` ზე; გასაღების ლიმიტები კვლავ მოქმედებს                                                                                                                                                                    |
-| `noLog`, `autoResolve`                      | ლოგიკური                                                                |                                                                                                                                                                                                                                                                                             |
-| `throttleDelayMs`                           | მთელი რიცხვი, 0-300000                                                  |                                                                                                                                                                                                                                                                                             |
-| `maxSessions`                               | მთელი რიცხვი, 0-10000                                                   |                                                                                                                                                                                                                                                                                             |
-| `rateLimits`                                | `{ limit, window }` (პოზიტიური მთელი რიცხვები, 50-მდე) ან `null` მასივი | `null` ხსნის საზღვრებს                                                                                                                                                                                                                                                                      |
-| `accessSchedule`                            | განრიგის ობიექტი ან `null`                                              | `null` ასუფთავებს განრიგს                                                                                                                                                                                                                                                                   |
-| `scopes`                                    | სტრიქონების მასივი, 32-მდე                                              |                                                                                                                                                                                                                                                                                             |
-| `allowedEndpoints`                          | სტრიქონების მასივი, 20-მდე                                              |                                                                                                                                                                                                                                                                                             |
-| `streamDefaultMode`                         | `legacy` \| `json`                                                      |                                                                                                                                                                                                                                                                                             |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                    | იხილეთ [თითო გასაღების ქეში შემოვლითი](#per-key-cache-bypass)                                                                                                                                                                                                                               |
-| `compressionEnabled`                        | ლოგიკური                                                                |                                                                                                                                                                                                                                                                                             |
-| `codexServiceMode`                          | Codex სერვისის ერთ-ერთი რეჟიმი                                          |                                                                                                                                                                                                                                                                                             |
-| `disableNonPublicModels`                    | ლოგიკური                                                                |                                                                                                                                                                                                                                                                                             |
-| `allowUsageCommand`                         | ლოგიკური                                                                |                                                                                                                                                                                                                                                                                             |
-| `usageLimitEnabled`                         | ლოგიკური                                                                |                                                                                                                                                                                                                                                                                             |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | რიცხვი >= 0 ან `null`                                                   |                                                                                                                                                                                                                                                                                             |
-| `fiveHourUsageLimitUsd`                     | რიცხვი >= 0 ან `null`                                                   | მოძრავი 5-საათიანი USD ბიუჯეტი, რომელიც მოქმედებს ყოველდღიური და ყოველკვირეული ლიმიტების მსგავსად (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` არის ის, როდესაც ფანჯრიდან ყველაზე ძველი ხარჯი იწურება, რამაც შეიძლება დატოვოს გასაღები მის ლიმიტზე მეტად დაბლოკილი. |
-| `chaosModeEnabled`                          | ლოგიკური                                                                |                                                                                                                                                                                                                                                                                             |
+| ველი                                        | ტიპი                                                                           | შენიშვნები                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | სტრიქონი, 1-200 სიმბოლო                                                        |                                                                                                                                                                                                                                                                                                                                                       |
+| `isActive`                                  | ლოგიკური                                                                       |                                                                                                                                                                                                                                                                                                                                                       |
+| `isBanned`                                  | ლოგიკური                                                                       |                                                                                                                                                                                                                                                                                                                                                       |
+| `expiresAt`                                 | ISO 8601 თარიღი და დრო ან `null`                                               | `null` ვადის გასვლის თარიღს ასუფთავებს                                                                                                                                                                                                                                                                                                                |
+| `modelAccessMode`                           | `all` \| `restricted`                                                          | რეჟიმის `all` შემთხვევაში `allowedModels` ცარიელი უნდა იყოს                                                                                                                                                                                                                                                                                           |
+| `allowedModels`, `blockedModels`            | სტრიქონების მასივი, მაქსიმუმ 1000                                              |                                                                                                                                                                                                                                                                                                                                                       |
+| `allowedCombos`                             | სტრიქონების მასივი, მაქსიმუმ 500                                               | განსაზღვრავს, რომელ კომბინაციებს შეუძლია გასაღებს მიმართოს; პირდაპირი მოდელები იმართება `modelAccessMode` / `allowedModels`-ით                                                                                                                                                                                                                        |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                          | `restricted` რეჟიმში `allowedConnections` არ უნდა იყოს ცარიელი, ხოლო `all` რეჟიმში ცარიელი უნდა იყოს                                                                                                                                                                                                                                                  |
+| `allowedConnections`                        | UUID-ების მასივი, მაქსიმუმ 100                                                 |                                                                                                                                                                                                                                                                                                                                                       |
+| `allowAutoCombos`                           | ლოგიკური                                                                       | `false` ამ გასაღებით `auto/*` მოდელების მოთხოვნებს უარყოფს; გასაღებებს, რომლებშიც ეს პარამეტრი არასდროს დაყენებულა, დაშვება აქვთ                                                                                                                                                                                                                      |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                                  | რას ჩამოთვლის `GET /v1/models` ამ გასაღებისთვის (მხოლოდ კომბინაციებს, მხოლოდ მოდელებს ან ორივეს); ეს არ ცვლის, რაზე შეუძლია გასაღებს მიმართვა                                                                                                                                                                                                         |
+| `forcedModel`                               | მაქსიმუმ 300 სიმბოლოს სტრიქონი ან `null`                                       | ჩატის მოთხოვნებს ამის მოდელზე/კომბინაციაზე გადაამისამართებს `X-Route-Model`-სა და `body.model`-ზე პრიორიტეტით; გასაღების ლიმიტები კვლავ მოქმედებს                                                                                                                                                                                                     |
+| `noLog`, `autoResolve`                      | ლოგიკური                                                                       |                                                                                                                                                                                                                                                                                                                                                       |
+| `throttleDelayMs`                           | მთელი რიცხვი, 0-300000                                                         |                                                                                                                                                                                                                                                                                                                                                       |
+| `maxSessions`                               | მთელი რიცხვი, 0-10000                                                          |                                                                                                                                                                                                                                                                                                                                                       |
+| `rateLimits`                                | `{ limit, window }`-ის მასივი (დადებითი მთელი რიცხვები, მაქსიმუმ 50) ან `null` | `null` ზღუდვებს ასუფთავებს                                                                                                                                                                                                                                                                                                                            |
+| `accessSchedule`                            | განრიგის ობიექტი ან `null`                                                     | `null` განრიგს ასუფთავებს                                                                                                                                                                                                                                                                                                                             |
+| `scopes`                                    | სტრიქონების მასივი, მაქსიმუმ 32                                                |                                                                                                                                                                                                                                                                                                                                                       |
+| `allowedEndpoints`                          | სტრიქონების მასივი, მაქსიმუმ 20                                                |                                                                                                                                                                                                                                                                                                                                                       |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                             |                                                                                                                                                                                                                                                                                                                                                       |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                           | იხილეთ [გასაღების მიხედვით ქეშის გვერდის ავლა](#per-key-cache-bypass)                                                                                                                                                                                                                                                                                 |
+| `compressionEnabled`                        | ლოგიკური მნიშვნელობა                                                           |                                                                                                                                                                                                                                                                                                                                                       |
+| `codexServiceMode`                          | Codex-ის სერვისის რეჟიმებიდან ერთ-ერთი                                         |                                                                                                                                                                                                                                                                                                                                                       |
+| `disableNonPublicModels`                    | ლოგიკური მნიშვნელობა                                                           |                                                                                                                                                                                                                                                                                                                                                       |
+| `allowUsageCommand`                         | ლოგიკური მნიშვნელობა                                                           |                                                                                                                                                                                                                                                                                                                                                       |
+| `usageLimitEnabled`                         | ლოგიკური მნიშვნელობა                                                           |                                                                                                                                                                                                                                                                                                                                                       |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | რიცხვი >= 0 ან `null`                                                          |                                                                                                                                                                                                                                                                                                                                                       |
+| `fiveHourUsageLimitUsd`                     | რიცხვი >= 0 ან `null`                                                          | მოძრავი 5-საათიანი USD ბიუჯეტი, რომლის აღსრულებაც ყოველდღიური და ყოველკვირეული ლიმიტების მსგავსად ხდება (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`). `retry-after` მიუთითებს, როდის ამოიწურება ფანჯარაში ყველაზე ძველი ხარჯის ვადა, რის გამოც გასაღები, რომლის გამოყენებაც ლიმიტს მნიშვნელოვნად აღემატება, შესაძლოა კვლავ დაბლოკილი დარჩეს. |
+| `chaosModeEnabled`                          | ლოგიკური მნიშვნელობა                                                           |                                                                                                                                                                                                                                                                                                                                                       |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1295,163 +1487,200 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### პარამეტრები
 
-| ბოლო წერტილი                          | მეთოდი        | აღწერა                                                                                                                                                                                                                                                                                               |
-| ------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | ზოგადი პარამეტრები. უსაფრთხოების პოლიტიკის გასაღებებს (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) სჭირდება `currentPassword` და ოპერატორის რწმუნებათა სიგელები — API კლავიშები და `oma_` ჟეტონები მიიღებენ `403`; ყველა მუტაციას სჭირდება `admin` წვდომის ნიშანი |
-| `/api/settings/proxy`                 | GET/PUT       | ქსელის პროქსი კონფიგურაცია                                                                                                                                                                                                                                                                           |
-| `/api/settings/proxy/test`            | POST          | პროქსი კავშირის ტესტი                                                                                                                                                                                                                                                                                |
-| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                                                               |
-| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** მოთხოვნა** გადაწერის რეჟიმი (გამშვები / ავტომატური ზოლები / მორგებული / ადაპტური). შეკუმშვისგან დამოუკიდებელი. იხილეთ [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                       |
-| `/api/settings/system-prompt`         | GET/PUT       | გლობალური სისტემის მოთხოვნა                                                                                                                                                                                                                                                                          |
-| `/api/settings/compression`           | GET/PUT       | გლობალური შეკუმშვის კონფიგურაცია                                                                                                                                                                                                                                                                     |
-| `/api/settings/purge-request-history` | POST          | მოთხოვნის ჟურნალის რიგების და ადგილობრივი ზარების ჟურნალის არტეფაქტების გასუფთავება                                                                                                                                                                                                                  |
+| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                                                           |
+| ------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | ზოგადი პარამეტრები. უსაფრთხოების პოლიტიკის გასაღებებს (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) სჭირდება `currentPassword` და ოპერატორის ავტორიზაცია — API გასაღებები და `oma_` ტოკენები იღებენ `403`-ს; ყოველ ცვლილებას სჭირდება `admin` წვდომის-ტოკენის scope |
+| `/api/settings/proxy`                 | GET/PUT       | ქსელის პროქსის კონფიგურაცია                                                                                                                                                                                                                                                                           |
+| `/api/settings/proxy/test`            | POST          | პროქსის კავშირის შემოწმება                                                                                                                                                                                                                                                                            |
+| `/api/settings/ip-filter`             | GET/PUT       | IP-ების დაშვებისა და დაბლოკვის სია                                                                                                                                                                                                                                                                    |
+| `/api/settings/thinking-budget`       | GET/PUT       | აზროვნების/მსჯელობის **მოთხოვნის** გადაწერის რეჟიმი (passthrough / auto-strip / custom / adaptive). შეკუმშვისგან დამოუკიდებელია. იხილეთ [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md).                                                                                                           |
+| `/api/settings/system-prompt`         | GET/PUT       | გლობალური სისტემური prompt                                                                                                                                                                                                                                                                            |
+| `/api/settings/compression`           | GET/PUT       | შეკუმშვის გლობალური კონფიგურაცია                                                                                                                                                                                                                                                                      |
+| `/api/settings/purge-request-history` | POST          | მოთხოვნების ჟურნალის სტრიქონებისა და ლოკალური გამოძახებების ჟურნალის არტეფაქტების გასუფთავება                                                                                                                                                                                                         |
 
 ### კონტექსტი და შეკუმშვა
 
-| ბოლო წერტილი                           | მეთოდი         | აღწერა                                                                           |
-| -------------------------------------- | -------------- | -------------------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | გადახედეთ off/lite/standard/aggressive/ultra/RTK/stacked შეკუმშვას               |
-| `/api/compression/language-packs`      | GET            | ჩამოთვალეთ ხელმისაწვდომი Caveman ენის პაკეტები                                   |
-| `/api/compression/rules`               | GET            | ჩამოთვალეთ Caveman წესების მეტამონაცემები                                        |
-| `/api/context/caveman/config`          | GET/PUT        | Caveman-ის სპეციფიკური პარამეტრების მეტსახელი                                    |
-| `/api/context/rtk/config`              | GET/PUT        | RTK-ს სპეციფიკური პარამეტრები, მათ შორის მორგებული ფილტრები და ნედლეულის შენახვა |
-| `/api/context/rtk/filters`             | GET            | RTK ფილტრის კატალოგი და ინდივიდუალური ფილტრის დიაგნოსტიკა                        |
-| `/api/context/rtk/test`                | POST           | გაუშვით RTK preview/test ტექსტის დატვირთვის წინააღმდეგ                           |
-| `/api/context/rtk/raw-output/[id]`     | GET            | წაიკითხეთ შენახული რედაქტირებული ნედლეული გამომავალი მაჩვენებლის ID-ით           |
-| `/api/context/combos`                  | GET/POST       | შეკუმშვის კომბინაცია list/create                                                 |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | შეკუმშვის კომბინაცია detail/update/delete                                        |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | მიანიჭეთ შეკუმშვის კომბინაციები მარშრუტიზაციის კომბინაციებს                      |
-| `/api/context/analytics`               | GET            | შეკუმშვის ანალიტიკის მეტსახელი                                                   |
+| Endpoint                               | Method         | Description                                                                             |
+| -------------------------------------- | -------------- | --------------------------------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked შეკუმშვის წინასწარი ნახვა                |
+| `/api/compression/language-packs`      | GET            | Caveman-ის ხელმისაწვდომი ენობრივი პაკეტების სია                                         |
+| `/api/compression/rules`               | GET            | Caveman-ის წესების მეტამონაცემების სია                                                  |
+| `/api/context/caveman/config`          | GET/PUT        | Caveman-ის სპეციფიკური პარამეტრების ალტერნატიული მისამართი                              |
+| `/api/context/rtk/config`              | GET/PUT        | RTK-ის სპეციფიკური პარამეტრები, მათ შორის მორგებული ფილტრები და ნედლი გამოტანის შენახვა |
+| `/api/context/rtk/filters`             | GET            | RTK-ის ფილტრების კატალოგი და მორგებული ფილტრების დიაგნოსტიკა                            |
+| `/api/context/rtk/test`                | POST           | RTK-ის წინასწარი ნახვის/ტესტის გაშვება ტექსტურ payload-ზე                               |
+| `/api/context/rtk/raw-output/[id]`     | GET            | შენახული, რედაქტირებული ნედლი გამოტანის წაკითხვა pointer id-ის მიხედვით                 |
+| `/api/context/combos`                  | GET/POST       | შეკუმშვის კომბინაციების სიის მიღება/შექმნა                                              |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | შეკუმშვის კომბინაციის დეტალების მიღება/განახლება/წაშლა                                  |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | შეკუმშვის კომბინაციების მარშრუტიზაციის კომბინაციებზე მინიჭება                           |
+| `/api/context/analytics`               | GET            | შეკუმშვის ანალიტიკის ალტერნატიული მისამართი                                             |
 
 ### მონიტორინგი
 
-| ბოლო წერტილი                         | მეთოდი     | აღწერა                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | აქტიური სესიის თვალყურის დევნება                                                                                                                                                                                                                                                                                                                                                                                     |
-| `/api/rate-limits`                   | GET        | თითო ანგარიშის განაკვეთის ლიმიტები                                                                                                                                                                                                                                                                                                                                                                                   |
-| `/api/monitoring/health`             | GET        | ჯანმრთელობის შემოწმების + პროვაიდერის შეჯამება (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). მენეჯმენტის ხედი მოიცავს `credentialHealth`: probe-cache სკალარები, `failedConnections` როდესაც `failed>0` და `staleDbNonOkCount` (SQLite წებოვანი `test_status` და არა ლიანდაგი). იხილეთ [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
-| `/api/cache/stats`                   | GET/DELETE | ქეშის სტატისტიკა / გასუფთავება                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/modality-bridge/stats`         | GET        | მეხსიერებაში `attempts`, წარმატებები /`bridged`, წარუმატებლობები, ქეში დარტყმები, `totalLatencyMs`, `latencySamples`, ნიმუშში დენომინირებული `averageLatencyMs` და ბოლო გამოყენების დრო (გადატვირთვა გადატვირთვაზე; მართვის ავტორიზაცია)                                                                                                                                                                             |
-| `/api/modality-bridge/video/runtime` | GET        | მკაცრი სანდო მარყუჟის შემოწმება მენეჯმენტამდე auth/probe; გაწმენდილი FFmpeg/ffprobe ხელმისაწვდომობა და ვერსიები (მაღაზიის გარეშე)                                                                                                                                                                                                                                                                                    |
-| `/api/modality-bridge/video/extract` | POST       | შიდა ავთენტიფიცირებული სანდო მარყუჟის ბაიტი ბროკერი; 50 MiB შეყვანა, შემოსაზღვრული queue/32 MiB გამომავალი, `503` სიმძლავრე, `499` გათიშვა, `504` ვადა; არ არის საჯარო ატვირთვა API                                                                                                                                                                                                                                  |
+| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | აქტიური სესიების თვალყურის დევნება                                                                                                                                                                                                                                                                                                                                                                              |
+| `/api/rate-limits`                   | GET        | ანგარიშების მიხედვით სიჩქარის ლიმიტები                                                                                                                                                                                                                                                                                                                                                                          |
+| `/api/monitoring/health`             | GET        | სიჯანსაღის შემოწმება + პროვაიდერების შეჯამება (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). მართვის ხედში შედის `credentialHealth`: probe-cache-ის სკალარები, `failedConnections`, როდესაც `failed>0`, და `staleDbNonOkCount` (SQLite-ის sticky `test_status`, არა gauge). იხილეთ [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status). |
+| `/api/cache/stats`                   | GET/DELETE | ქეშის სტატისტიკა / გასუფთავება                                                                                                                                                                                                                                                                                                                                                                                  |
+| `/api/modality-bridge/stats`         | GET        | მეხსიერებაში არსებული `attempts`, წარმატებები/`bridged`, წარუმატებლობები, ქეშის გამოყენებები, `totalLatencyMs`, `latencySamples`, ნიმუშებით დათვლილი `averageLatencyMs` და ბოლო გამოყენების დრო (გადატვირთვისას ნულდება; მართვის ავტორიზაცია)                                                                                                                                                                   |
+| `/api/modality-bridge/video/runtime` | GET        | მართვის ავტორიზაციამდე/შემოწმებამდე loopback-ის მკაცრი სანდოობის შემოწმება; FFmpeg/ffprobe-ის ხელმისაწვდომობისა და ვერსიების გაწმენდილი მონაცემები (no-store)                                                                                                                                                                                                                                                   |
+| `/api/modality-bridge/video/extract` | POST       | შიდა, ავთენტიფიცირებული, სანდო loopback-ის ბაიტების ბროკერი; 50 MiB შესატანი მონაცემი, შეზღუდული რიგი/32 MiB გამოსატანი მონაცემი, `503` ტევადობა, `499` კავშირის გაწყვეტა, `504` ვადა; არ არის საჯარო ატვირთვის API                                                                                                                                                                                             |
 
-### ვიდეო ჩარჩოს საბურღი
+### ვიდეოკადრის დეტალური ნახვა
 
-`GET /api/v1/video-bridge/drilldown` კითხულობს დამქირავებლებთან დაკავშირებულ გაუმჭვირვალე სახელურს, რომელიც დაბრუნდა `x-omniroute-video-drilldown` ში ცალსახად დათანხმებული Video Bridge მოთხოვნის შემდეგ. წაკითხვისთვის და `DELETE` ყოველთვის სჭირდება მოქმედი API გასაღები და ოპერატორის დამოუკიდებელი `modalityBridgeVideoDrilldownRemoteEnabled` ნებართვა. წარმოების შეკავება დამატებით მოითხოვს `modalityBridgeVideoDrilldownEnabled` და მკაცრი თითო ნაწილი `drilldown: true`. თუ გასაღებს აქვს ცარიელი ბოლო წერტილის დასაშვები სია, ის უნდა შეიცავდეს `video` როგორც GET სთვის, ასევე DELETE, მიუხედავად იმისა, აბონენტი იყენებს `/v1` თუ `/api/v1`.
+`GET /api/v1/video-bridge/drilldown` კითხულობს მოიჯარეზე მიბმულ გაუმჭვირვალე ჰენდლს, რომელიც ბრუნდება
+`x-omniroute-video-drilldown`-ში, მკაფიოდ თანხმობით შესრულებული Video Bridge-ის მოთხოვნის შემდეგ.
+როგორც წაკითხვა, ისე `DELETE` ყოველთვის მოითხოვს მოქმედ API გასაღებს და ოპერატორის დამოუკიდებელ
+`modalityBridgeVideoDrilldownRemoteEnabled` ნებართვას. საწარმოო შენარჩუნებისთვის დამატებით საჭიროა
+`modalityBridgeVideoDrilldownEnabled` და თითოეული ნაწილის მკაცრი `drilldown: true`.
+თუ გასაღებს არაცარიელი endpoint-ების დაშვებული სია აქვს, ის უნდა მოიცავდეს `video`-ს როგორც
+GET-ისთვის, ისე DELETE-ისთვის, მიუხედავად იმისა, იყენებს თუ არა გამომძახებელი `/v1`-ს ან `/api/v1`-ს.
 
-GET შეკითხვა: საჭიროა `handle`; არასავალდებულო `variant` (`preview`, `standard`, `detail`), `limit` (1–8; მემკვიდრეობითი `frames` მიღებულია, მაგრამ შეუძლებელია `limit` სთან კომბინირება), ნულზე დაფუძნებული `page` და `start`/`end` წამი. როდესაც ორივე ფოკუსის საზღვრები მიწოდებულია, `end` უნდა იყოს `start` ზე მეტი. Duplicate/unknown მოთხოვნის გასაღებები უარყოფილია. წარმატებული პასუხები შეიცავს `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant` და არჩევით `focusWindow`; no-store JSON არის 32 MiB, Base64 ჩათვლით. დიდი გამომავალი აბრუნებს 413; მოითხოვეთ ნაკლები ჩარჩო.
+GET-ის მოთხოვნის პარამეტრები: აუცილებელია `handle`; არასავალდებულოა `variant` (`preview`, `standard`, `detail`),
+`limit` (1–8; legacy `frames` მიიღება, მაგრამ მისი გაერთიანება `limit`-თან შეუძლებელია),
+ნულიდან დაწყებული `page` და წამებში მოცემული `start`/`end`. როდესაც ფოკუსის ორივე ზღვარი
+მითითებულია, `end` უნდა იყოს `start`-ზე მეტი. დუბლირებული/უცნობი მოთხოვნის გასაღებები
+უარყოფილია. წარმატებული პასუხები შეიცავს `derivation`, `durationSeconds`, `frames`,
+`hasMore`, `page`, `variant`-ს და არასავალდებულო `focusWindow`-ს; no-store JSON-ის ზომა,
+Base64-ის ჩათვლით, შეზღუდულია 32 MiB-ით. ზომაზე დიდი გამოსატანი მონაცემი აბრუნებს 413-ს;
+მოითხოვეთ ნაკლები კადრი.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` აბრუნებს `{ "removed": 0|1 }`. უცნობი, ვადაგასული და ჯვარედინი კლავიშების GETs არ განარჩევენ 404 პასუხებს; cross-key DELETE ვერ წაშლის მფლობელის ჩანაწერს. გამორთული წვდომა აბრუნებს 403-ს, missing/invalid ავთენტიფიკაციას 401, არასწორი მოთხოვნების 400-ს, გაუქმების 499-ს და დროებით შეცდომებს 503-ს. სახელურები არის პროცესის ლოკალური, ვადა ეწურება ათი წუთის შემდეგ და არ გადარჩება გადატვირთვის შემდეგ. ახალი სახელურები იყენებენ `v1.` პლუს 32-ბაიტიანი შემთხვევითი Base64URL ჟეტონს; შენახულია მხოლოდ სიმბოლური ჰეშები. Legacy 64-hex ჟეტონები რჩება სინტაქსურად იკითხება თავსებადობისთვის. თანხმობის, კვოტებისა და ვარიანტების დერივაციის დეტალებისთვის იხილეთ [ვიდეო ხიდის დამცავი მოაჯირები](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets).
+`DELETE /api/v1/video-bridge/drilldown?handle=...` აბრუნებს `{ "removed": 0|1 }`.
+უცნობი, ვადაგასული და სხვა გასაღებთან დაკავშირებული GET-ები ერთმანეთისგან განურჩეველ 404 პასუხებს
+აბრუნებს; სხვა გასაღებთან დაკავშირებული DELETE მფლობელის ჩანაწერს ვერ წაშლის. გამორთული
+წვდომა აბრუნებს 403-ს, დაკარგული/არასწორი ავთენტიფიკაცია — 401-ს, არასწორი მოთხოვნები — 400-ს,
+გაუქმება — 499-ს, ხოლო დროებითი შეცდომები — 503-ს. ჰენდლები პროცესის ლოკალურია, ათი წუთის
+შემდეგ იწურება და გადატვირთვას ვერ უძლებს. ახალი ჰენდლები იყენებს `v1.`-ს და 32-ბაიტიან
+შემთხვევით Base64URL ტოკენს; ინახება მხოლოდ ტოკენების ჰეშები. ძველი 64-თექვსმეტობითი ტოკენები
+თავსებადობისთვის სინტაქსურად კვლავ იკითხება. თანხმობის, კვოტებისა და ვარიანტების წარმოების
+დეტალებისთვის იხილეთ [Video Bridge guardrails](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets).
 
-### სარეზერვო და Export/Import
+### სარეზერვო ასლი და ექსპორტი/იმპორტი
 
-| ბოლო წერტილი                | მეთოდი | აღწერა                                                                                 |
-| --------------------------- | ------ | -------------------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | ჩამოთვალეთ ხელმისაწვდომი სარეზერვო ასლები                                              |
-| `/api/db-backups`           | PUT    | შექმენით ხელით სარეზერვო საშუალება                                                     |
-| `/api/db-backups`           | POST   | აღდგენა კონკრეტული სარეზერვოდან                                                        |
-| `/api/db-backups`           | PATCH  | სარეზერვო შენახვის პარამეტრების შენახვა (მხოლოდ ოპერატორისთვის)                        |
-| `/api/db-backups`           | DELETE | შენახული სარეზერვო ასლების გაჭრა შენახვის პარამეტრებში (მხოლოდ ოპერატორისთვის)         |
-| `/api/db-backups/export`    | GET    | ჩამოტვირთეთ მონაცემთა ბაზა .sqlite ფაილის სახით                                        |
-| `/api/db-backups/import`    | POST   | ატვირთეთ .sqlite ფაილი მონაცემთა ბაზის ჩასანაცვლებლად (მხოლოდ `?dryRun=true` ამოწმებს) |
-| `/api/db-backups/exportAll` | GET    | ჩამოტვირთეთ სრული სარეზერვო ასლი, როგორც .tar.gz არქივი                                |
+| Endpoint                    | Method | Description                                                                                        |
+| --------------------------- | ------ | -------------------------------------------------------------------------------------------------- |
+| `/api/db-backups`           | GET    | ხელმისაწვდომი სარეზერვო ასლების სიის ჩვენება                                                       |
+| `/api/db-backups`           | PUT    | ხელით სარეზერვო ასლის შექმნა                                                                       |
+| `/api/db-backups`           | POST   | კონკრეტული სარეზერვო ასლიდან აღდგენა                                                               |
+| `/api/db-backups`           | PATCH  | სარეზერვო ასლების შენახვის პარამეტრების შენახვა (მხოლოდ ოპერატორისთვის)                            |
+| `/api/db-backups`           | DELETE | შენახული სარეზერვო ასლების გასუფთავება შენახვის პარამეტრების შესაბამისად (მხოლოდ ოპერატორისთვის)   |
+| `/api/db-backups/export`    | GET    | მონაცემთა ბაზის .sqlite ფაილის ჩამოტვირთვა                                                         |
+| `/api/db-backups/import`    | POST   | .sqlite ფაილის ატვირთვა მონაცემთა ბაზის ჩასანაცვლებლად (`?dryRun=true` მხოლოდ ვალიდაციას ასრულებს) |
+| `/api/db-backups/exportAll` | GET    | სრული სარეზერვო ასლის .tar.gz არქივის ჩამოტვირთვა                                                  |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` და `/api/settings/export-json` გადასცემენ ყველა შენახულ ავტორიზაციას, ამიტომ მათ სჭირდებათ დაფის სესია ან ადგილობრივი CLI (ან შესვლა გამორთულია). API ნებისმიერი მოცულობის კლავიშები და `oma_` წვდომის ნიშნები მიიღება `403`. რესტავრებს აქვთ იგივე საზღვარი: `POST /api/db-backups/import` (`dryRun=true` შედის), `POST /api/db-backups` (აღდგენა id-ით) და `POST /api/settings/import-json` ცვლის ცოცხალ მონაცემთა ბაზას ან პარამეტრებს, ასე რომ, მანქანის რწმუნებათა სიგელები იქაც მიიღებს `403` ; `omniroute sync import` აგზავნის ადგილობრივ CLI სერთიფიკატს. ასე მოიქეცით `DELETE /api/db-backups` (შენახული სარეზერვო ასლების გასხვლა) და `PATCH /api/db-backups` (შეკავების პარამეტრები: მუდმივი მნიშვნელობები განაპირობებს ავტომატურ გასხვლას ყოველი სარეზერვო ასლის შემდეგ). ჩამონათვალი (`GET`) და ხელით სარეზერვო ასლის შექმნა (`PUT`) შეინარჩუნეთ მენეჯმენტის ჩვეულებრივი ავტორიზაცია.
+`/api/db-backups/export`, `/api/db-backups/exportAll` და `/api/settings/export-json` გასცემს
+ყველა შენახულ credential-ს, ამიტომ მათ სჭირდებათ dashboard-ის სესია ან ლოკალური CLI (ან
+შესვლა უნდა იყოს გამორთული). ნებისმიერი scope-ის API key-ები და `oma_` access token-ები
+იღებს `403`-ს. აღდგენებს იგივე შეზღუდვა აქვთ: `POST /api/db-backups/import` (`dryRun=true`-ის
+ჩათვლით), `POST /api/db-backups` (id-ით აღდგენა) და `POST /api/settings/import-json` ცვლის
+აქტიურ მონაცემთა ბაზას ან პარამეტრებს, ამიტომ მანქანის credential-იც იქ იღებს `403`-ს;
+`omniroute sync import` აგზავნის ლოკალური CLI-ის credential-ს. იგივე ეხება
+`DELETE /api/db-backups`-ს (შენახული სარეზერვო ასლების გასუფთავება) და
+`PATCH /api/db-backups`-ს (შენახვის პარამეტრები: შენახული მნიშვნელობები განსაზღვრავს
+ყოველი სარეზერვო ასლის შემდეგ ავტომატურ გასუფთავებას). სიის ჩვენება (`GET`) და ხელით
+სარეზერვო ასლის შექმნა (`PUT`) ჩვეულებრივ მართვის ავტორიზაციას ინარჩუნებს.
 
-### ღრუბლოვანი სინქრონიზაცია
+„ყველა შენახული credential“-ის ერთადერთი გამონაკლისია სისტემის მფლობელობაში არსებული API key-ის
+საიდუმლო (`source = "system"`): მონაცემთა ბაზის ორი ჩამოტვირთვა მას ცვლის არასაიდუმლო
+მარკერით, ხოლო პარამეტრების JSON-ის ექსპორტი key-ს გამოტოვებს. შესაბამისად, ჩამოტვირთული
+ფაილის აღდგენის შემდეგ სისტემის key-ები გამოუყენებელი რჩება; სერვერის სარეზერვო ასლის
+id-ით აღდგენა (`POST /api/db-backups`) მათ ინარჩუნებს.
 
-| ბოლო წერტილი           | მეთოდი          | აღწერა                            |
-| ---------------------- | --------------- | --------------------------------- |
-| `/api/sync/cloud`      | სხვადასხვანაირი | ღრუბლის სინქრონიზაციის ოპერაციები |
-| `/api/sync/initialize` | POST            | სინქრონიზაციის ინიციალიზაცია      |
-| `/api/cloud/*`         | სხვადასხვანაირი | ღრუბლოვანი მენეჯმენტი             |
+### Cloud Sync
 
-### გვირაბები
+| Endpoint               | Method  | Description              |
+| ---------------------- | ------- | ------------------------ |
+| `/api/sync/cloud`      | Various | Cloud sync-ის ოპერაციები |
+| `/api/sync/initialize` | POST    | sync-ის ინიციალიზაცია    |
+| `/api/cloud/*`         | Various | Cloud-ის მართვა          |
 
-| ბოლო წერტილი               | მეთოდი | აღწერა                                                                 |
-| -------------------------- | ------ | ---------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET    | წაიკითხეთ Cloudflare Quick Tunnel install/runtime სტატუსი დაფისთვის    |
-| `/api/tunnels/cloudflared` | POST   | ჩართეთ ან გამორთეთ Cloudflare სწრაფი გვირაბი (`action=enable/disable`) |
-| `/api/tunnels/ngrok`       | GET    | წაიკითხეთ ngrok Tunnel-ის გაშვების სტატუსი დაფისთვის                   |
-| `/api/tunnels/ngrok`       | POST   | ჩართეთ ან გამორთეთ ngrok გვირაბი (`action=enable/disable`)             |
+### Tunnels
 
-### CLI ინსტრუმენტები
+| Endpoint                   | Method | Description                                                                        |
+| -------------------------- | ------ | ---------------------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET    | Cloudflare Quick Tunnel-ის ინსტალაციის/გაშვების სტატუსის წაკითხვა dashboard-ისთვის |
+| `/api/tunnels/cloudflared` | POST   | Cloudflare Quick Tunnel-ის ჩართვა ან გამორთვა (`action=enable/disable`)            |
+| `/api/tunnels/ngrok`       | GET    | ngrok Tunnel-ის გაშვების სტატუსის წაკითხვა dashboard-ისთვის                        |
+| `/api/tunnels/ngrok`       | POST   | ngrok Tunnel-ის ჩართვა ან გამორთვა (`action=enable/disable`)                       |
 
-| ბოლო წერტილი                       | მეთოდი | აღწერა                  |
-| ---------------------------------- | ------ | ----------------------- |
-| `/api/cli-tools/claude-settings`   | GET    | Claude CLI სტატუსი      |
-| `/api/cli-tools/codex-settings`    | GET    | Codex CLI სტატუსი       |
-| `/api/cli-tools/droid-settings`    | GET    | Droid CLI სტატუსი       |
-| `/api/cli-tools/openclaw-settings` | GET    | OpenClaw CLI სტატუსი    |
-| `/api/cli-tools/runtime/[toolId]`  | GET    | ზოგადი CLI გაშვების დრო |
+### CLI Tools
 
-CLI პასუხები მოიცავს: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
+| Endpoint                           | Method | Description                   |
+| ---------------------------------- | ------ | ----------------------------- |
+| `/api/cli-tools/claude-settings`   | GET    | Claude CLI-ის სტატუსი         |
+| `/api/cli-tools/codex-settings`    | GET    | Codex CLI-ის სტატუსი          |
+| `/api/cli-tools/droid-settings`    | GET    | Droid CLI-ის სტატუსი          |
+| `/api/cli-tools/openclaw-settings` | GET    | OpenClaw CLI-ის სტატუსი       |
+| `/api/cli-tools/runtime/[toolId]`  | GET    | CLI-ის ზოგადი გაშვების გარემო |
 
-### ACP აგენტები
+CLI-ის პასუხები მოიცავს: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
-| ბოლო წერტილი      | მეთოდი | აღწერა                                                            |
-| ----------------- | ------ | ----------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | ჩამოთვალეთ ყველა აღმოჩენილი აგენტი (ჩაშენებული + საბაჟო) სტატუსით |
-| `/api/acp/agents` | POST   | დაამატეთ მორგებული აგენტი ან განაახლეთ გამოვლენის ქეში            |
-| `/api/acp/agents` | DELETE | მორგებული აგენტის წაშლა `id` შეკითხვის პარამეტრით                 |
+### ACP Agents
 
-GET პასუხი მოიცავს `agents[]` (id, სახელი, ორობითი, ვერსია, დაინსტალირებული, პროტოკოლი, isCustom) და `summary` (სულ, დაინსტალირებული, notFound, builtIn, მორგებული).
+| Endpoint          | Method | Description                                                                     |
+| ----------------- | ------ | ------------------------------------------------------------------------------- |
+| `/api/acp/agents` | GET    | ყველა აღმოჩენილი agent-ის (ჩაშენებული + მორგებული) სიის ჩვენება სტატუსთან ერთად |
+| `/api/acp/agents` | POST   | მორგებული agent-ის დამატება ან აღმოჩენის ქეშის განახლება                        |
+| `/api/acp/agents` | DELETE | მორგებული agent-ის წაშლა `id` query პარამეტრის მიხედვით                         |
 
-### გამძლეობისა და შეფასების ლიმიტები
+GET-ის პასუხი მოიცავს `agents[]`-ს (id, name, binary, version, installed, protocol, isCustom) და `summary`-ს (total, installed, notFound, builtIn, custom).
 
-| ბოლო წერტილი                      | მეთოდი    | აღწერა                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| --------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | Get/update მოთხოვნის რიგი, კავშირის გაგრილება, პროვაიდერის ამომრთველი და ლოდინის პარამეტრები                                                                                                                                                                                                                                                                                                                                           |
-| `/api/resilience/reset`           | POST      | პროვაიდერის ამომრთველების გადატვირთვა                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/resilience/model-cooldowns` | GET       | ჩამოთვალეთ აქტიური ჩაკეტვა თითო (პროვაიდერი, კავშირი, მოდელი), დალაგებულია დარჩენილი დროის მიხედვით                                                                                                                                                                                                                                                                                                                                    |
-| `/api/resilience/model-cooldowns` | DELETE    | გაასუფთავეთ მოდელის დაბლოკვა — სხეულის `{provider, model}` ან `{all: true}`, რომ ყველაფერი წაშალოთ                                                                                                                                                                                                                                                                                                                                     |
-| `/api/rate-limits`                | GET/POST  | თითო ანგარიშის განაკვეთის ლიმიტის სტატუსი (GET) ან გადართეთ განაკვეთის ლიმიტის დაცვა კავშირისთვის (POST `{connectionId, enabled}`). მხარდაჭერილი ჩაწერის გზა `rateLimitProtection` ისთვის (არასოდეს შეცვლილა `PUT /api/providers/[id]` მეშვეობით). შენიშვნა: `enabled: false` გამორთავს აშკარა დაცვას, მაგრამ არ ირჩევს აქტიურ API-გასაღების კავშირს გლობალური ავტომატური ჩართვის უსაფრთხოების ქსელიდან (`autoEnableApiKeyProviders`). |
-| `/api/rate-limit`                 | GET       | გლობალური განაკვეთის ლიმიტის კონფიგურაცია (მოძველებულია; მეტსახელი `/api/rate-limits`)                                                                                                                                                                                                                                                                                                                                                 |
+### Resilience & Rate Limits
 
-> ოთხივე `/api/resilience/*` მარშრუტი მოითხოვს** მართვის ავტ** (`requireManagementAuth`). იხილეთ [მდგრადობა (გაფართოებული)](#resilience-extended) პროვაიდერის ამომრთველის სრული დაშლისთვის და კავშირის გაგრილების წინააღმდეგ მოდელის ჩაკეტვის წინააღმდეგ.
+| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/resilience`                 | GET/PATCH | მოთხოვნების რიგის, კავშირის გაგრილების პერიოდის, პროვაიდერის ამომრთველისა და ლოდინის პარამეტრების მიღება/განახლება                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/resilience/reset`           | POST      | პროვაიდერის წრედის ამომრთველების გადატვირთვა                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/resilience/model-cooldowns` | GET       | აქტიური, თითოეულ (პროვაიდერი, კავშირი, მოდელი) კომბინაციაზე მოქმედი დაბლოკვების ჩამონათვალი, დალაგებული დარჩენილი დროის მიხედვით                                                                                                                                                                                                                                                                                                                                         |
+| `/api/resilience/model-cooldowns` | DELETE    | მოდელის დაბლოკვის გაუქმება — სხეული `{provider, model}` ან `{all: true}` ყველაფრის გასასუფთავებლად                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/rate-limits`                | GET/POST  | ანგარიშების მიხედვით სიჩქარის ლიმიტის სტატუსი (GET) ან კავშირისთვის სიჩქარის ლიმიტის დაცვის ჩართვა/გამორთვა (POST `{connectionId, enabled}`). `rateLimitProtection`-ისთვის მხარდაჭერილი ჩაწერის გზა (`PUT /api/providers/[id]`-ის მეშვეობით არასოდეს იცვლება). შენიშვნა: `enabled: false` გამორთავს დაცვის პირდაპირ რეჟიმს, თუმცა აქტიურ API-გასაღების მქონე კავშირს არ გამოიყვანს გლობალური ავტომატური ჩართვის უსაფრთხოების მექანიზმიდან (`autoEnableApiKeyProviders`). |
+| `/api/rate-limit`                 | GET       | სიჩქარის ლიმიტის გლობალური კონფიგურაცია (მოძველებულია; წარმოადგენს `/api/rate-limits`-ის ფსევდონიმს)                                                                                                                                                                                                                                                                                                                                                                     |
 
-### ევალსი
+> ოთხივე `/api/resilience/*` მარშრუტისთვის საჭიროა **მართვის ავთენტიფიკაცია** (`requireManagementAuth`). პროვაიდერის ამომრთველის, კავშირის გაგრილების პერიოდისა და მოდელის დაბლოკვის სრულად გასაცნობად იხილეთ [Resilience (გაფართოებული)](#resilience-extended).
 
-| ბოლო წერტილი | მეთოდი   | აღწერა                                              |
-| ------------ | -------- | --------------------------------------------------- |
-| `/api/evals` | GET/POST | ჩამოთვალეთ შეფასების კომპლექტები / გაუშვით შეფასება |
+### შეფასებები
 
-### პოლიტიკა
+| Endpoint     | Method   | Description                                            |
+| ------------ | -------- | ------------------------------------------------------ |
+| `/api/evals` | GET/POST | შეფასებების ნაკრებების ჩამონათვალი / შეფასების გაშვება |
 
-| ბოლო წერტილი    | მეთოდი          | აღწერა                        |
-| --------------- | --------------- | ----------------------------- |
-| `/api/policies` | GET/POST/DELETE | მარშრუტიზაციის წესების მართვა |
+### პოლიტიკები
+
+| Endpoint        | Method          | Description                       |
+| --------------- | --------------- | --------------------------------- |
+| `/api/policies` | GET/POST/DELETE | მარშრუტიზაციის პოლიტიკების მართვა |
 
 ### შესაბამისობა
 
-| ბოლო წერტილი                | მეთოდი | აღწერა                                 |
-| --------------------------- | ------ | -------------------------------------- |
-| `/api/compliance/audit-log` | GET    | შესაბამისობის აუდიტის ჟურნალი (ბოლო N) |
+| Endpoint                    | Method | Description                                     |
+| --------------------------- | ------ | ----------------------------------------------- |
+| `/api/compliance/audit-log` | GET    | შესაბამისობის აუდიტის ჟურნალი (ბოლო N ჩანაწერი) |
 
 ### v1beta (Gemini-თან თავსებადი)
 
-| ბოლო წერტილი               | მეთოდი | აღწერა                                |
-| -------------------------- | ------ | ------------------------------------- |
-| `/v1beta/models`           | GET    | ჩამოთვალეთ მოდელები Gemini ფორმატში   |
-| `/v1beta/models/{...path}` | POST   | Gemini `generateContent` ბოლო წერტილი |
+| Endpoint                   | Method | Description                              |
+| -------------------------- | ------ | ---------------------------------------- |
+| `/v1beta/models`           | GET    | მოდელების ჩამონათვალი Gemini-ის ფორმატში |
+| `/v1beta/models/{...path}` | POST   | Gemini-ის `generateContent` endpoint     |
 
-ეს ბოლო წერტილები ასახავს Gemini ს API ფორმატს კლიენტებისთვის, რომლებიც ელიან მშობლიურ Gemini SDK თავსებადობას.
+ეს endpoint-ები ასახავს Gemini-ის API-ის ფორმატს იმ კლიენტებისთვის, რომლებიც Gemini-ის მშობლიურ SDK-თან თავსებადობას ელიან.
 
-### შიდა / სისტემა APIs
+### შიდა / სისტემური API-ები
 
-| ბოლო წერტილი             | მეთოდი | აღწერა                                                         |
-| ------------------------ | ------ | -------------------------------------------------------------- |
-| `/api/init`              | GET    | ფონური სინქრონიზაციის სერვისების დაწყება (მართვის ავტორიზაცია) |
-| `/api/tags`              | GET    | Ollama-თან თავსებადი მოდელის ტეგები ( Ollama კლიენტებისთვის)   |
-| `/api/restart`           | POST   | ჩართეთ სერვერის მოხდენილი გადატვირთვა                          |
-| `/api/shutdown`          | POST   | მოახდინეთ სერვერის მოხდენილი გამორთვა                          |
-| `/api/system/env/repair` | POST   | შეაკეთეთ OAuth პროვაიდერის გარემოს ცვლადები                    |
-| `/api/system/version`    | GET    | Current/latest ვერსია, განახლების სტატუსი, გამოშვების არხი     |
-| `/api/system/version`    | POST   | დაიწყეთ განლაგების შესახებ უახლესი ვერსიის განახლება           |
+| Endpoint                 | Method | Description                                                       |
+| ------------------------ | ------ | ----------------------------------------------------------------- |
+| `/api/init`              | GET    | ფონური სინქრონიზაციის სერვისების გაშვება (მართვის ავთენტიფიკაცია) |
+| `/api/tags`              | GET    | Ollama-თან თავსებადი მოდელის ტეგები (Ollama-ის კლიენტებისთვის)    |
+| `/api/restart`           | POST   | სერვერის კონტროლირებადი გადატვირთვის ინიცირება                    |
+| `/api/shutdown`          | POST   | სერვერის კონტროლირებადი გამორთვის ინიცირება                       |
+| `/api/system/env/repair` | POST   | OAuth პროვაიდერის გარემოს ცვლადების აღდგენა                       |
+| `/api/system/version`    | GET    | მიმდინარე/უახლესი ვერსია, განახლების სტატუსი, გამოშვების არხი     |
+| `/api/system/version`    | POST   | უახლეს ვერსიაზე განახლების, განთავსების გათვალისწინებით, დაწყება  |
 
-> **შენიშვნა:** ეს საბოლოო წერტილები გამოიყენება შიდა სისტემის მიერ ან Ollama კლიენტის თავსებადობისთვის. მათ, როგორც წესი, არ უწოდებენ საბოლოო მომხმარებლები.
+> **შენიშვნა:** ეს endpoint-ები სისტემის მიერ შიდა გამოყენებისთვის ან Ollama-ის კლიენტებთან თავსებადობისთვის გამოიყენება. საბოლოო მომხმარებლები მათ, როგორც წესი, არ იძახებენ.
 
-### OAuth გარემოს შეკეთება _(v3.6.1 +)_
+### OAuth გარემოს აღდგენა _(v3.6.1+)_
 
 ```bash
 POST /api/system/env/repair
@@ -1462,7 +1691,7 @@ Content-Type: application/json
 }
 ```
 
-შეაკეთებს დაკარგული ან დაზიანებული OAuth გარემოს ცვლადებს კონკრეტული პროვაიდერისთვის. აბრუნებს:
+აღადგენს კონკრეტული პროვაიდერისთვის დაკარგულ ან დაზიანებულ OAuth გარემოს ცვლადებს. აბრუნებს:
 
 ```json
 {
@@ -1472,13 +1701,16 @@ Content-Type: application/json
 }
 ```
 
-### ვერსიის და გამოშვების არხი
+### ვერსია და გამოშვების არხი
 
 ```bash
 GET /api/system/version
 ```
 
-Loopback-მხოლოდ მართვის მარშრუტი (admin auth). აბრუნებს გაშვებულ ვერსიას, უახლეს გამოქვეყნებულ ვერსიას და ავტომატური განახლების სტატუსს. `releaseChannel` და `channels` არის დანამატის ველები (რკინიგზა 3.8.54); `channel` ინარჩუნებს თავის მნიშვნელობას — განლაგების რეჟიმში, რომელსაც იყენებს დაფის განახლება (`npm`, `source` ან `docker-compose`).
+მხოლოდ loopback-ზე ხელმისაწვდომი მართვის მარშრუტი (ადმინისტრატორის ავტორიზაცია). აბრუნებს გაშვებულ ვერსიას, უახლეს
+გამოქვეყნებულ ვერსიას და ავტომატური განახლების სტატუსს. `releaseChannel` და `channels` დამატებითი
+ველებია (rail 3.8.54); `channel` ინარჩუნებს თავის მნიშვნელობას — განთავსების რეჟიმს, რომელსაც dashboard-ის განახლების მექანიზმი
+იყენებს (`npm`, `source` ან `docker-compose`).
 
 ```json
 {
@@ -1494,10 +1726,21 @@ Loopback-მხოლოდ მართვის მარშრუტი (admi
 }
 ```
 
-- `releaseChannel` — npm არხი გაშვებული build-ისთვის: `nightly` `-nightly.*` ვერსიებისთვის, `next` სხვა წინასწარი გამოშვებებისთვის (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` უფრო ძველი მაიორის სტაბილური ვერსიისთვის, ვიდრე `channels.latest`, წინააღმდეგ შემთხვევაში `latest`. იგივე წესები, როგორც `scripts/release/dist-tag.mjs`, რომელიც არჩევს npm dist-tag-ს გამოქვეყნების დროს.
-- `channels` — გამოქვეყნდა თითოეული დისტანციური ტეგის ხელმძღვანელი, `npm view omniroute dist-tags` დან (რეესტრი HTTP სარეზერვო), ქეშირებული იგივე 10 წუთიანი TTL როგორც `latest`. `latest` ყოველთვის იმყოფება (უბრუნდება `latest` ველს, შემდეგ `"unavailable"`); `next`, `nightly` და `lts` ჩნდება მხოლოდ მაშინ, როდესაც ეს dist-tag არსებობს. `Cache-Control: no-cache` მოთხოვნა განაახლებს ორივე ძიებას.
+- `releaseChannel` — გაშვებული build-ის npm არხი: `nightly` `-nightly.*` ვერსიებისთვის,
+  `next` სხვა წინასწარი გამოშვებებისთვის (`-rc.*`, `-beta.*`, `-alpha.*`), `lts` უფრო ძველი major-ის სტაბილური ვერსიისთვის, ვიდრე
+  `channels.latest`, წინააღმდეგ შემთხვევაში — `latest`. იგივე წესებია, რასაც
+  `scripts/release/dist-tag.mjs` იყენებს, რომელიც გამოქვეყნების მომენტში npm dist-tag-ს ირჩევს.
+- `channels` — თითოეული dist-tag-ის გამოქვეყნებული უახლესი ვერსია, `npm view omniroute dist-tags`-იდან (registry HTTP fallback), ქეშირებული `latest`-ის იდენტური 10-წუთიანი TTL-ით. `latest` ყოველთვის არსებობს
+  (`latest` ველზე დაბრუნებით, შემდეგ კი `"unavailable"` მნიშვნელობით); `next`, `nightly` და `lts` მხოლოდ მაშინ გამოჩნდება, თუ შესაბამისი dist-tag არსებობს. `Cache-Control: no-cache` მოთხოვნა ორივე მოძიების შედეგს განაახლებს.
 
-არხის მოდელი (`latest` = v3 4.0 GA მდე, `next` = rc, `nightly` = `develop` builds, `lts` = v3 პატჩები 4.0 GA ის შემდეგ) აღწერილია `docs/ops/RELEASE_STRATEGY.md` ში.
+როდესაც `MANAGED_UPDATE_ROLLBACK_ENABLED` ჩართულია, `GET /api/system/version?operationId=<uuid>` ამის ნაცვლად აბრუნებს
+მართვადი განახლების შენახულ შედეგს (მართვის ავტორიზაცია, `Cache-Control: no-store`; არასწორი id-სთვის 400, უცნობი id-სთვის 404). `status` არის `running`, `updated`, `rolled-back`,
+`manual-recovery` ან `unsupported`, `phase`-თან, ორ ვერსიასთან და `runningVersion`-თან ერთად, ხოლო `manual-recovery`-სთვის — `snapshotPath` და `recovery.steps`. შესაბამისი `POST` აბრუნებს `202`-ს ამ
+`operationId`-ით, როდესაც ჰოსტი შესაბამის არეალშია (გლობალური npm ინსტალაცია Linux-ზე, CLI-ის მიერ მართულ სერვისში);
+სხვა შემთხვევაში ის კვლავ ძველებურად იქცევა. პროცესისა და მისი შეზღუდვების შესახებ იხილეთ `docs/guides/CLI-INTEGRATIONS.md`.
+
+არხების მოდელი (`latest` = v3 4.0 GA-მდე, `next` = rc, `nightly` = `develop` build-ები,
+`lts` = v3-ის პატჩები 4.0 GA-ის შემდეგ) აღწერილია `docs/ops/RELEASE_STRATEGY.md`-ში.
 
 ---
 
@@ -1509,10 +1752,27 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-აუდიოფაილების ტრანსკრიფცია ნებისმიერი კონფიგურირებული STT პროვაიდერის გამოყენებით. გზის პირველი
-სეგმენტი ირჩევს ნატიურ პროვაიდერს (`openai/…`, `deepgram/…`). Gateway-ები, რომლებიც
-სხვა მომწოდებლის მოდელს ხელახლა აქვეყნებენ, იყენებენ კვალიფიციურ id-ს
+აუდიოფაილების ტრანსკრიფცია ნებისმიერი კონფიგურირებული STT პროვაიდერის გამოყენებით. ბილიკის პირველი
+სეგმენტი ირჩევს მშობლიურ პროვაიდერს (`openai/…`, `deepgram/…`). გეითვეიები, რომლებიც
+სხვა მომწოდებლის მოდელს ხელახლა ავრცელებენ, იყენებენ კვალიფიცირებულ id-ს
 (`openrouter/deepgram/nova-3`).
+
+აირჩიეთ **Codex Transcribe (OAuth)** **Speech to Text** ჩანართში, ან გაგზავნეთ
+`model=cx/transcribe` (`codex/transcribe` ასევე მუშაობს). OmniRoute ხელახლა იყენებს არსებულ Codex OAuth
+კავშირს და ჩანაწერს აგზავნის ChatGPT-ის შიდა ტრანსკრიფციის endpoint-ზე.
+
+> **არაოფიციალური endpoint.** ეს არ არის OpenAI API-ის დოკუმენტირებული endpoint. აუდიო იგზავნება
+> OpenAI-ში Codex OAuth ანგარიშის გამოყენებით (კავშირის მიერ კონფიგურირებული პროქსის მეშვეობით), ხოლო
+> endpoint შეიძლება შეიცვალოს ან შეწყვიტოს მუშაობა წინასწარი შეტყობინების გარეშე. მისი გამოყენება მხოლოდ მოდელის
+> მიხედვით არის ჩართული: `cx/transcribe` ავტომატურად არასოდეს აირჩევა. გამოიყენეთ მხოლოდ იმ აუდიოსთვის,
+> რომლის OpenAI-ში გაგზავნის უფლებაც გაქვთ.
+
+ეს მოდელი იღებს 25 MiB-მდე და 120 წამამდე ზომის multipart `file`-ს. არასავალდებულო
+`response_format` შეიძლება იყოს `json` (ნაგულისხმევი, `text` ველით) ან `text`. ენა,
+მინიშნებები, დროის ნიშნულები და სუბტიტრების ფორმატები მხარდაჭერილი არ არის. FFmpeg აუდიოს
+ადგილობრივად გარდაქმნის მონო 16 kHz PCM16 WAV ფორმატში. FFmpeg უნდა იყოს `PATH`-ზე: ნაგულისხმევი Docker
+image მას არ შეიცავს, ამიტომ ააგეთ `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`-ით.
+FFmpeg-ის გარეშე მოთხოვნა 503 შეცდომით სრულდება.
 
 **მოთხოვნა:**
 
@@ -1536,19 +1796,20 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **მოდელის id-ების მაგალითები:** `openai/whisper-1` (საჭიროებს OpenAI-ის გასაღებს),
 `openrouter/deepgram/nova-3` (საჭიროებს OpenRouter-ის გასაღებს),
-`deepgram/nova-3` (საჭიროებს ნატიურ Deepgram-ის გასაღებს). უბრალო
+`deepgram/nova-3` (საჭიროებს მშობლიურ Deepgram-ის გასაღებს). უბრალო
 `deepgram/nova-3` მოთხოვნა **არ** იყენებს OpenRouter-ს.
 
 **მხარდაჭერილი ფორმატები:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
 **Gemini Live (`gemini/gemini-3.5-transcribe-live`):** ფაილის რეჟიმში ტრანსკრიფცია Gemini Live-ის
 WebSocket-ის მეშვეობით (საჭიროებს Gemini API-ის გასაღებს). ატვირთული ფაილი გარდაიქმნება
-16 kHz mono PCM-ად `ffmpeg`-ის გამოყენებით
-(ის უნდა იყოს `PATH`-ში, გარდა იმ შემთხვევისა, როდესაც ფაილი უკვე 16 kHz mono PCM WAV-ია), გადაიცემა სესიაში და
-დასრულებული ტექსტი ბრუნდება `{ "text": "..." }` ფორმით. არასავალდებულო `language` და `prompt` ველების მნიშვნელობები
-გადაეცემა შემდგომ. შეზღუდვები: 25 MiB-ზე დიდი ატვირთვები ან 10 წუთზე ხანგრძლივი დეკოდირებული აუდიო აბრუნებს
-`413`-ს; თუ კონვერტაცია 60 წამზე მეტხანს გაგრძელდა, პროცესი წყდება და ბრუნდება `504`. API-ის გასაღები იგზავნება
-მხოლოდ `x-goog-api-key` სათაურში და არასდროს WebSocket-ის URL-ში.
+16 kHz მონო PCM-ად `ffmpeg`-ის გამოყენებით
+(`PATH`-ზე უნდა იყოს, გარდა იმ შემთხვევისა, როდესაც ფაილი უკვე 16 kHz მონო PCM WAV-ია), გადაიცემა
+სესიაში და საბოლოო ტექსტი ბრუნდება `{ "text": "..." }`-ის სახით. არასავალდებულო
+`language` და `prompt` ფორმის ველები გადაიგზავნება. შეზღუდვები: 25 MiB-ზე დიდი ატვირთვები ან 10 წუთზე
+ხანგრძლივი დეკოდირებული აუდიო პასუხად აბრუნებს
+`413`-ს; კონვერტაცია, რომელიც 60 წამზე მეტხანს გრძელდება, წყდება და პასუხად აბრუნებს
+`504`-ს. API-ის გასაღები იგზავნება მხოლოდ `x-goog-api-key` ჰედერში და არასოდეს WebSocket-ის URL-ში.
 
 ---
 
@@ -1722,17 +1983,21 @@ OmniRoute-ის მოვლენებისთვის განკუთ�
 
 ## რეგისტრირებული გასაღებები (ავტომატური მართვა)
 
-გამოიყენება გასაღებების ავტომატური მართვის ქვესისტემის მიერ API გასაღებების გამოსაცემად და როტაციისთვის დამხმარე პროვაიდერის/ანგარიშის მიმართ, დღიური/საათობრივი კვოტებით.
+გამოიყენება გასაღებების ავტომატური მართვის ქვესისტემის მიერ API-გასაღებების მხარდამჭერ პროვაიდერთან/ანგარიშთან მიმართებით გასაცემად და როტაციისთვის, დღიური/საათობრივი კვოტებით.
 
-| მეთოდი | გზა                                   | აღწერა                                                                                                                                                                                                                                    |
-| ------ | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/registered-keys`             | რეგისტრირებული გასაღებების სია (მხოლოდ ნიღბული პრეფიქსი)                                                                                                                                                                                  |
-| POST   | `/api/v1/registered-keys`             | ახალი რეგისტრირებული გასაღების გაცემა — სხეული: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. დაუმუშავებელი გასაღები ბრუნდება **მხოლოდ ერთხელ**. კვოტის უარყოფის შემთხვევაში ბრუნდება `429`. |
-| GET    | `/api/v1/registered-keys/[id]`        | რეგისტრირებული გასაღების მეტამონაცემების მიღება (დაუმუშავებელი მასალის გარეშე)                                                                                                                                                            |
-| DELETE | `/api/v1/registered-keys/[id]`        | რეგისტრირებული გასაღების გაუქმება                                                                                                                                                                                                         |
-| POST   | `/api/v1/registered-keys/[id]/revoke` | გაუქმების აშკარა endpoint (იგივე შედეგი, რაც DELETE-ს)                                                                                                                                                                                    |
+| მეთოდი | გზა                                   | აღწერა                                                                                                                                                                                                                           |
+| ------ | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/registered-keys`             | რეგისტრირებული გასაღებების სია (მხოლოდ ნიღბიანი პრეფიქსი)                                                                                                                                                                        |
+| POST   | `/api/v1/registered-keys`             | ახალი რეგისტრირებული გასაღების გაცემა — სხეული: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. დაუმუშავებელ გასაღებს **მხოლოდ ერთხელ** აბრუნებს. კვოტის უარყოფისას აბრუნებს `429`-ს. |
+| GET    | `/api/v1/registered-keys/[id]`        | რეგისტრირებული გასაღების მეტამონაცემების მიღება (დაუმუშავებელი მასალის გარეშე)                                                                                                                                                   |
+| DELETE | `/api/v1/registered-keys/[id]`        | რეგისტრირებული გასაღების გაუქმება                                                                                                                                                                                                |
+| POST   | `/api/v1/registered-keys/[id]/revoke` | გაუქმების ცალკე endpoint (იგივე შედეგი, რაც DELETE-ს)                                                                                                                                                                            |
+| GET    | `/api/v1/providers/[provider]/limits` | პროვაიდერის გაცემის ლიმიტების წაკითხვა                                                                                                                                                                                           |
+| PUT    | `/api/v1/providers/[provider]/limits` | პროვაიდერის გაცემის ლიმიტების დაყენება — სხეული: `{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                                                         |
+| GET    | `/api/v1/accounts/[id]/limits`        | ანგარიშის გაცემის ლიმიტების წაკითხვა                                                                                                                                                                                             |
+| PUT    | `/api/v1/accounts/[id]/limits`        | ანგარიშის გაცემის ლიმიტების დაყენება — იგივე სხეული, რაც პროვაიდერის მარშრუტზე                                                                                                                                                   |
 
-**ავტორიზაცია:** მართვის სესია/API გასაღები (`requireManagementAuth`) — იგივე დამცავი მექანიზმი, რაც `/api/keys`-ში: dashboard-ის სესია, ლოკალური CLI-ის ტოკენი ან `manage`/`admin` scope-ის მქონე API გასაღები; მხოლოდ inference-ისთვის განკუთვნილი API გასაღებები იღებენ `403`-ს. ასევე იხილეთ `/v1/quotas/check` და `/v1/issues/report`.
+**ავტორიზაცია:** მართვის სესია/API-გასაღები (`requireManagementAuth`) — იგივე დამცავი მექანიზმი, რაც `/api/keys`-ში: dashboard-ის სესია, ლოკალური CLI-ტოკენი ან `manage`/`admin` scope-ის მქონე API-გასაღები; მხოლოდ inference-ისთვის განკუთვნილი API-გასაღებები იღებენ `403`-ს. იხილეთ აგრეთვე `/v1/quotas/check` და `/v1/issues/report`.
 
 ---
 

@@ -4,491 +4,501 @@
 
 ---
 
-> **അവസാനം പുതുക്കിയത്:** 2026-08-28 — v3.8.51
-> ഓട്ടോമേഷനായി Claude Code നൈപുണ്യങ്ങൾ പ്രയോജനപ്പെടുത്തുന്ന ലളിതമാക്കിയ റിലീസ് പ്രവാഹം.
+> ഓട്ടോമേഷനായി Claude Code കഴിവുകൾ പ്രയോജനപ്പെടുത്തുന്ന ലളിതപ്പെടുത്തിയ റിലീസ് പ്രവാഹം.
 >
-> **റിലീസുകൾക്കിടയിൽ ക്യൂ/ബ്രാഞ്ച് ഗ്രീൻ ആയി നിലനിർത്തുക:** [RELEASE_GREEN.md](./RELEASE_GREEN.md) കാണുക
-> (`/green-prs` ഫാമിലി + `npm run check:release-green` + `/babysit` + രാത്രികാല റൺ). ഇത് ഇടയ്ക്കിടെ —
-> പ്രത്യേകിച്ച് ഈ ചെക്ക്ലിസ്റ്റിന് **മുമ്പ്** — പ്രവർത്തിപ്പിക്കുന്നത് റിലീസ് PR ഗ്രീൻ ആയി തുടങ്ങാൻ സഹായിക്കും.
+> **റിലീസുകൾക്കിടയിൽ queue/branch green ആയി നിലനിർത്തുക:** [RELEASE_GREEN.md](./RELEASE_GREEN.md) കാണുക
+> (`/green-prs` family + `npm run check:release-green` + `/babysit` + nightly).
+> ഇത് ഇടയ്ക്കിടെ — പ്രത്യേകിച്ച് ഈ ചെക്ക്ലിസ്റ്റിന് **മുമ്പ്** — പ്രവർത്തിപ്പിക്കുന്നത് റിലീസ് PR ആരംഭിക്കുമ്പോഴേ green ആണെന്ന് ഉറപ്പാക്കുന്നു.
 
 ## ചുരുക്കത്തിൽ
 
 ```bash
-# 1. പതിപ്പ് ഉയർത്തുക + CHANGELOG സൃഷ്ടിക്കുക (നൈപുണ്യം)
+# 1. പതിപ്പ് വർധിപ്പിച്ച് CHANGELOG സൃഷ്ടിക്കുക (skill)
 /version-bump-cc patch    # അല്ലെങ്കിൽ minor/major
 
-# 2. ലോക്കലായി ഗുണനിലവാര ഗേറ്റ് പ്രവർത്തിപ്പിക്കുക
-npm run check              # lint + പരിശോധനകൾ
-npm run test:coverage      # സമ്പൂർണ്ണ കവറേജ് ഗേറ്റ് (60/60/60/60)
+# 2. ഗുണനിലവാര പരിശോധന പ്രാദേശികമായി പ്രവർത്തിപ്പിക്കുക
+npm run check              # lint + tests
+npm run test:coverage      # പൂർണ്ണ coverage പരിശോധന (60/60/60/60)
 
-# 3. ബിൽഡ് ചെയ്യുകയും സ്മോക്ക് ടെസ്റ്റ് നടത്തുകയും ചെയ്യുക
+# 3. Build & smoke
 npm run build
-npm run test:e2e           # നിർബന്ധമല്ലെങ്കിലും ശുപാർശ ചെയ്യുന്നു
+npm run test:e2e           # ഐച്ഛികം, എന്നാൽ ശുപാർശ ചെയ്യുന്നു
 
-# 4. റിലീസ് സൃഷ്ടിക്കുക (നൈപുണ്യം)
+# 4. റിലീസ് സൃഷ്ടിക്കുക (skill)
 /generate-release-cc
 
-# 5. വിന്യസിക്കുക (നൈപുണ്യം)
+# 5. Deploy ചെയ്യുക (skill)
 /deploy-vps-both-cc        # അല്ലെങ്കിൽ akamai-cc / local-cc
 
-# 6. റിലീസ് തെളിവുകൾ ശേഖരിക്കുക (നൈപുണ്യം)
+# 6. റിലീസ് തെളിവുകൾ ശേഖരിക്കുക (skill)
 /capture-release-evidences-cc
 ```
 
-## npm Trusted Publishing (v3.8.51 മുതൽ ഡിഫോൾട്ട്) — അഭ്യർത്ഥനപ്രകാരം staged, പകരമായി direct
+## npm Trusted Publishing (v3.8.51 മുതൽ ഡിഫോൾട്ട്) — അഭ്യർത്ഥനപ്രകാരം staged, fallback ആയി direct
 
-ഡിഫോൾട്ടായി `npm-publish.yml` **npm Trusted Publishing (OIDC)** വഴിയാണ് പ്രസിദ്ധീകരിക്കുന്നത്:
-`stage-npm` job (github-hosted) GitHub-ന്റെ id-token ആ റണ്ണിനായുള്ള ഹ്രസ്വകാല npm
-credential ആയി കൈമാറ്റം ചെയ്യുന്നു — repository secrets-ൽ ദീർഘകാല npm token ഇല്ല, 2FA prompt ഇല്ല, provenance ചേർത്തിരിക്കുന്നു.
-2FA ഒഴിവാക്കുന്ന tokens പിൻവലിക്കപ്പെടുന്നതിനാൽ npm ഇപ്പോൾ അംഗീകരിക്കുന്ന bypass ഇതാണ്;
-WS1.3 ഉറപ്പ് നിലനിർത്തിക്കൊണ്ട്, v3.8.48 വരെ പ്രോജക്റ്റിലുണ്ടായിരുന്ന പൂർണ്ണമായും സ്വയമേവയുള്ള
-പ്രവാഹം ഇത് പുനഃസ്ഥാപിക്കുന്നു (ചോർന്ന token-ന് ഒറ്റയ്ക്ക് പ്രസിദ്ധീകരിക്കാൻ കഴിയില്ല — token തന്നെയില്ല).
+`npm-publish.yml` ഡിഫോൾട്ടായി **npm Trusted Publishing (OIDC)** വഴി പ്രസിദ്ധീകരിക്കുന്നു:  
+`stage-npm` job (github-hosted) ആ റണ്ണിനായി GitHub-ന്റെ id-token-നെ ഹ്രസ്വകാല npm
+credential-ലേക്ക് മാറ്റുന്നു — repository secrets-ൽ ദീർഘകാല npm token ഇല്ല, 2FA prompt ഇല്ല, provenance ഘടിപ്പിച്ചിരിക്കുന്നു.
+2FA ഒഴിവാക്കുന്ന token-ുകൾ പിൻവലിക്കപ്പെടുന്നതിനാൽ npm ഏർപ്പെടുത്തിയിരിക്കുന്ന നിയന്ത്രണങ്ങളെ മറികടക്കാനുള്ള മാർഗമാണിത്;
+v3.8.48 വരെ പ്രോജക്റ്റിനുണ്ടായിരുന്ന പൂർണ്ണമായും ഓട്ടോമാറ്റിക് പ്രവാഹം ഇത് പുനഃസ്ഥാപിക്കുന്നു, അതേസമയം
+WS1.3 ഉറപ്പും നിലനിർത്തുന്നു (ചോർന്ന token-ന് ഒറ്റയ്ക്ക് publish ചെയ്യാനാകില്ല — token തന്നെയില്ല).
 
 **ഒറ്റത്തവണ സജ്ജീകരണം (ഉടമ):** npmjs.com → package `omniroute` → Settings → _Trusted
 Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml`
-(environment: none). ഇത് നിലവിൽ വരുന്നതുവരെ, സ്വയമേവയുള്ള ഘട്ടം `ENEEDAUTH` സഹിതം പരാജയപ്പെടും:
+(environment: none). ഇത് നിലവിലില്ലാത്തിടത്തോളം, ഓട്ടോമാറ്റിക് ഘട്ടം `ENEEDAUTH` ഉപയോഗിച്ച് പരാജയപ്പെടും:
 `publish_mode=staged` (താഴെ) അല്ലെങ്കിൽ `direct` ഉപയോഗിച്ച് വീണ്ടും dispatch ചെയ്യുക.
 
-### ഘട്ടംഘട്ടമായ പ്രസിദ്ധീകരണം (അഭ്യർത്ഥനപ്രകാരം — `publish_mode=staged`)
+പ്രസിദ്ധീകരിക്കാതെ അതിന്റെ tarball-ും install matrix-വും സാധൂകരിക്കാൻ candidate ref-ൽ `dry_run=true` ഉപയോഗിച്ച്
+`npm-publish.yml` dispatch ചെയ്യുക. Run summary SHA-256 രേഖപ്പെടുത്തും.
 
-npm-publish workflow ഇനി നേരിട്ട് പ്രസിദ്ധീകരിക്കുന്നില്ല: അത് പാക്ക് ചെയ്ത tarball
-ബൂട്ട് ചെയ്യുകയും (`check:pack-boot`) തുടർന്ന് `npm stage publish` പ്രവർത്തിപ്പിക്കുകയും ചെയ്യുന്നു — കൃത്യമായ അതേ bytes
-registry-യിൽ സൂക്ഷിക്കപ്പെടുന്നു, ഉടമ അംഗീകരിക്കുന്നതുവരെ അവ **ഇൻസ്റ്റാൾ ചെയ്യാനാവില്ല**.
-മനുഷ്യ ഇടപെടലോടെയുള്ള 2FA gate, തെളിവിന് മുമ്പല്ല, അതിന് ശേഷത്തേക്കാണ് മാറ്റിയത്.
+### Staged publishing (അഭ്യർത്ഥനപ്രകാരം — `publish_mode=staged`)
 
-**workflow ഗ്രീൻ ആയതിന് ശേഷമുള്ള ഉടമയുടെ പ്രവാഹം:**
+npm-publish workflow ഇനി നേരിട്ട് publish ചെയ്യുന്നില്ല: ആദ്യം packed tarball
+(`check:pack-boot`) boot ചെയ്ത്, തുടർന്ന് `npm stage publish` പ്രവർത്തിപ്പിക്കുന്നു — കൃത്യമായ bytes registry-യിൽ
+park ചെയ്യും, **ഉടമ approve ചെയ്യുന്നതുവരെ install ചെയ്യാനാകില്ല**. Human 2FA gate proof-ന് മുമ്പല്ല,
+ശേഷത്തേക്കാണ് മാറ്റിയത്.
 
-1. `npm stage list omniroute` — stage id കണ്ടെത്തുക (workflow summary-യിലും ഇത് പ്രിന്റ് ചെയ്യപ്പെടും).
-2. staged bytes പരിശോധിക്കുക (ശുപാർശ ചെയ്യുന്നു): `npm stage download <id>`, തുടർന്ന് ഡൗൺലോഡ് ചെയ്ത
-   tarball ഒരു താൽക്കാലിക prefix-ൽ ഇൻസ്റ്റാൾ ചെയ്ത് അത് ബൂട്ട് ചെയ്യുക (`npm run check:pack-boot`, CI-യിൽ
-   ഇതേ pack→install→boot വിധി ഓട്ടോമേറ്റ് ചെയ്യുന്നു).
-3. `npm stage approve <id>` — 2FA prompt തന്നെയാണ് പ്രസിദ്ധീകരണം. `npm stage reject <id>` അത് ഉപേക്ഷിക്കുന്നു.
-4. പ്രസിദ്ധീകരണാനന്തര സുരക്ഷാവലയം: post-publish verifier (v3.8.49 പ്ലാനിലെ WS1.4), പ്രസിദ്ധീകരിച്ച
-   പതിപ്പ് public registry-യിൽ നിന്ന് ഒരു ശുദ്ധമായ container-ൽ ഇൻസ്റ്റാൾ ചെയ്ത് ബൂട്ട് ചെയ്യുന്നു.
+**Workflow വിജയകരമായി പൂർത്തിയായതിന് ശേഷമുള്ള ഉടമയുടെ പ്രവാഹം:**
 
-**അടിയന്തര പകരംമാർഗം:** `publish_mode=direct` ഉപയോഗിച്ചുള്ള `workflow_dispatch`, പഴയ
-ഉടനടിയുള്ള `npm publish` പുനഃസ്ഥാപിക്കുന്നു (staging തന്നെ തെറ്റായി പ്രവർത്തിച്ചാൽ മാത്രം ഉപയോഗിക്കുക; കാരണം രേഖപ്പെടുത്തുക).
+1. `npm stage list omniroute` — stage id കണ്ടെത്തുക (workflow summary-യിലും ഇത് പ്രിന്റ് ചെയ്യും).
+2. Staged bytes പരിശോധിക്കുക (ശുപാർശ ചെയ്യുന്നു): `npm stage download <id>` പ്രവർത്തിപ്പിക്കുക, തുടർന്ന്
+   ഡൗൺലോഡ് ചെയ്ത tarball ഒരു താൽക്കാലിക prefix-ലേക്ക് install ചെയ്ത് boot ചെയ്യുക
+   (`npm run check:pack-boot` CI-യിൽ ഇതേ pack→install→boot verdict ഓട്ടോമേറ്റ് ചെയ്യുന്നു).
+3. `npm stage approve <id>` — 2FA prompt തന്നെയാണ് publish. `npm stage reject <id>` അത് ഉപേക്ഷിക്കും.
+4. Publish-ന് ശേഷമുള്ള പ്രവർത്തനം: v3.8.49 plan-ലെ WS1.4 ആയ post-publish verifier, public registry-യിൽ നിന്ന്
+   പ്രസിദ്ധീകരിച്ച version ഒരു clean container-ലേക്ക് install ചെയ്ത് boot ചെയ്യും.
 
-**ഒറ്റത്തവണ ശക്തിപ്പെടുത്തൽ (ഉടമ, npmjs.com):** `omniroute`-നുള്ള Trusted Publisher
-stage-only മോഡിൽ ക്രമീകരിക്കുക; അങ്ങനെ ചോർന്ന ദീർഘകാല token-ന് എവിടെനിന്നും നേരിട്ട് `npm publish`
-ചെയ്യാൻ കഴിയില്ല — CI-ക്ക് stage ചെയ്യാൻ മാത്രമേ കഴിയൂ; ഉടമയുടെ 2FA മാത്രമാണ് റിലീസ് ചെയ്യുന്നത്.
+**അടിയന്തര fallback:** `publish_mode=direct` ഉപയോഗിച്ചുള്ള `workflow_dispatch` പഴയ immediate `npm publish`
+പുനഃസ്ഥാപിക്കും (staging തന്നെ തെറ്റായി പ്രവർത്തിക്കുന്ന സാഹചര്യത്തിൽ മാത്രം ഉപയോഗിക്കുക; കാരണം രേഖപ്പെടുത്തുക).
 
-**തകരാറുള്ള artifact-നുള്ള നടപടിക്രമം (മാറ്റമില്ല):** ഡിഫോൾട്ട് പ്രതികരണമായി
-`npm deprecate omniroute@<bad> "<reason> — use <fixed>"` ഉപയോഗിക്കുക (മിനിറ്റുകൾക്കുള്ളിൽ, തിരിച്ചെടുക്കാവുന്നത്);
-72h/no-dependents പരിധിക്കുള്ളിൽ മാത്രം `npm unpublish` ഉപയോഗിക്കുക, ഒരിക്കലും ആദ്യ നടപടിയായി ഉപയോഗിക്കരുത്.
-Docker: ഒരു version tag ഒരിക്കലും തിരുത്തിയെഴുതരുത് — rollback എന്നത് `latest`-നെ അവസാനം ശരിയായി
-പ്രവർത്തിച്ച digest-ലേക്ക് വീണ്ടും ചൂണ്ടുന്നതാണ്.
+**ഒറ്റത്തവണ hardening (ഉടമ, npmjs.com):** `omniroute`-നായി Trusted Publisher-നെ
+stage-only mode-ൽ configure ചെയ്യുക; അതുവഴി ചോർന്ന ദീർഘകാല token-ന് എവിടുനിന്നും നേരിട്ട് `npm publish`
+ചെയ്യാനാകില്ല — CI-ക്ക് stage ചെയ്യാൻ മാത്രമേ കഴിയൂ; ഉടമയുടെ 2FA മാത്രമാണ് release നടത്തുക.
 
-**Docker Hub `latest` (ഓരോ സ്ഥിരതയുള്ള SemVer പ്രസിദ്ധീകരണത്തിലും നിർബന്ധം):**
-`docker-publish` workflow **രണ്ടും** tag ചെയ്യണം: `X.Y.Z`; കൂടാതെ,
-ഇതാണ് ഏറ്റവും ഉയർന്ന സ്ഥിരതയുള്ള SemVer എന്ന് `should-promote-latest.sh` അംഗീകരിക്കുമ്പോൾ,
-അതേ **digest** ഉപയോഗിച്ച് `:latest`-ഉം. job-ന് ശേഷം: Hub `latest` digest പുതിയ
-SemVer digest-ന് തുല്യമായിരിക്കണം, കൂടാതെ `last_updated` മാറിയിരിക്കണം. git-ൽ മാത്രം
-നിലവിലുള്ള പരിഹാരങ്ങളെക്കുറിച്ച് release notes പറയുമ്പോൾ, `:latest`-നെ പഴയ
-build-ൽ നിലനിർത്തരുത്. Compose quickstarts `:latest` ഉപയോഗിക്കുന്നു; GitOps തുടർന്ന്
-`X.Y.Z` pin ചെയ്യണം. [Docker റിലീസ് ചാനലുകൾ](../guides/DOCKER_GUIDE.md#release-channels), #10317 എന്നിവ കാണുക.
+**Broken-artifact playbook (മാറ്റമില്ലാതെ):** default reflex ആയി
+`npm deprecate omniroute@<bad> "<reason> — use <fixed>"` ഉപയോഗിക്കുക
+(മിനിറ്റുകൾക്കുള്ളിൽ, തിരിച്ചെടുക്കാവുന്നത്); 72h/no-dependents
+window-ന്റെ ഉള്ളിൽ മാത്രമേ `npm unpublish` ഉപയോഗിക്കാവൂ, അതും ആദ്യ നടപടിയായി ഒരിക്കലും അല്ല. Docker: version tag ഒരിക്കലും
+വീണ്ടും എഴുതരുത് — അവസാനമായി ശരിയായ digest-ലേക്ക് `latest` repoint ചെയ്യുന്നതാണ് rollback.
 
-## ഹോട്ട്ഫിക്സ് ഫാസ്റ്റ്-ലെയ്ൻ (ലേബൽ `hotfix`)
+**Docker Hub `latest` (ഓരോ stable SemVer publish-ലും നിർബന്ധം):**  
+`docker-publish` workflow **both** `X.Y.Z`-യും, `should-promote-latest.sh` ഇത് ഏറ്റവും ഉയർന്ന stable SemVer ആണെന്ന്
+സമ്മതിക്കുന്നപ്പോൾ, `:latest`-ഉം അതേ digest ഉപയോഗിച്ച് tag ചെയ്യണം. Job കഴിഞ്ഞാൽ: Hub-ലെ
+`latest` digest പുതിയ SemVer digest-നോട് തുല്യമായിരിക്കണം, കൂടാതെ `last_updated` മാറിയിരിക്കണം. Git-ൽ മാത്രമുള്ള
+fix-ുകളെക്കുറിച്ച് release notes പറയുമ്പോൾ പഴയ build-ൽ `:latest` നിലനിർത്തരുത്.
+Compose quickstarts `:latest` ഉപയോഗിക്കുന്നു; GitOps `X.Y.Z` pin ചെയ്യുന്നത് തുടരുക.
+[Docker release channels](../guides/DOCKER_GUIDE.md#release-channels) കൂടാതെ #10317 കാണുക.
 
-`hotfix` ലേബൽ നൽകിയ ഒരു PR, ഭാരമേറിയ CI മാട്രിക്സ് (9-shard E2E, coverage ratchet,
-quality-gate, quality-extended) ഒഴിവാക്കുകയും വേഗമേറിയതും ഉയർന്ന സിഗ്നൽ നൽകുന്നതുമായ ഗേറ്റുകൾ നിലനിർത്തുകയും ചെയ്യുന്നു: build,
-unit shards, integration, vitest, lint/typecheck, docs-sync, `check:pack-artifact`,
-കൂടാതെ tarball boot-smoke (`check:pack-boot`). ലക്ഷ്യം: ~33min-ന് പകരം ≤15min-ൽ വിജയകരമാകുക.
+**Docker Hub organization repository (`cheaperinference/omniroute`):** Docker Hub-ന്
+ഒരു repository-യെ namespaces-ക്കിടയിൽ മാറ്റാൻ കഴിയില്ല, അതിനാൽ `diegosouzapw/omniroute` അതിന്റെ pull history-യും
+ഓരോ release-ഉം നിലനിർത്തുന്നു, കൂടാതെ `docker-publish`-ന്റെ `mirror-org-dockerhub` job പുറത്തിറക്കുന്ന ഓരോ version-ഉം
+(പ്രമോട്ട് ചെയ്യുമ്പോൾ `:latest`-ഉം) `ghcr.io/cheaper-inference/omniroute`-ൽ നിന്ന് organization repository-യിലേക്ക്
+copy ചെയ്യുന്നു. ഇതിന് `DOCKERHUB_ORG_USERNAME` /
+`DOCKERHUB_ORG_TOKEN` secrets ആവശ്യമാണ്; അവ ഇല്ലെങ്കിൽ job green ആയി തുടരും, "Docker Hub org
+mirror skipped" warning-ോടെ, മറ്റ് registries സാധാരണയായി publish ചെയ്യും. പിന്നീട് ഒരു released
+version പ്രസിദ്ധീകരിക്കാൻ **Actions → Mirror Docker image to the Docker Hub org → Run
+workflow** ഉപയോഗിച്ച് `version=X.Y.Z` (ഏറ്റവും ഉയർന്ന stable version ആണെങ്കിൽ `promote_latest`-ഉം) നൽകുക:
+ഇത് നിലവിലുള്ള images copy ചെയ്യുന്നതാണ്, rebuild അല്ല. ആ repository-യുടെ Docker Hub overview കൈകൊണ്ട് സജ്ജീകരിച്ചിരിക്കുന്നു:
+Organization Access Tokens തിരുത്തുന്ന API അത് നിരസിക്കുന്നു.
 
-**പ്രവേശന നയം — നാലും നിർബന്ധം (Chromium/VS Code/Node എമർജൻസി ലെയ്നുകളെ മാതൃകയാക്കിയത്):**
+2027-06-30 വരെ ഇതേ workflow ഓരോ release-ഉം legacy GHCR package
+`ghcr.io/diegosouzapw/omniroute`-ലേക്കും copy ചെയ്യും, അതിനാൽ അതിൽ ഇപ്പോഴും pin ചെയ്തിരിക്കുന്ന installs update ചെയ്യുന്നത് തുടരും;
+അതിന്റെ index-ൽ "moved to `ghcr.io/cheaper-inference/omniroute`" എന്ന description ഉണ്ട്. ഇതിന്
+`GHCR_LEGACY_TOKEN` secret ആവശ്യമാണ് (`diegosouzapw`-ന്റെ `write:packages` ഉള്ള
+classic personal access token); ഇത് ഇല്ലെങ്കിൽ ആ job "Legacy GHCR mirror skipped" warning-ോടെ skip ചെയ്യും.
 
-1. **തീവ്രത**: പ്രൊഡക്ഷൻ തകരാറിലാണ് — പ്രസിദ്ധീകരിച്ച ആർട്ടിഫാക്റ്റ് ബൂട്ട് ചെയ്യുമ്പോൾ ക്രാഷാകുന്നു / ഒരു
-   സുരക്ഷാ പരിഹാരം / റിലീസിന്റെ എല്ലാ ഉപയോക്താക്കളെയും ബാധിക്കുന്നു. "പ്രധാനപ്പെട്ടത്" എന്നത് "തകരാറിലായത്" എന്നല്ല.
-2. **അധികാരം**: repository ഉടമ മാത്രമേ `hotfix` ലേബൽ പ്രയോഗിക്കാവൂ. ലേബൽ തന്നെയാണ്
-   അംഗീകാരം — campaign PR-ൽ ഒരിക്കലും സ്വയം പ്രയോഗിക്കരുത്.
-3. **തെളിവ്**: PR ബോഡിയിൽ മുമ്പത്തെ പൂർണ്ണമായി വിജയിച്ച heavy run-ലേക്കുള്ള ലിങ്കും (ഒഴിവാക്കിയ jobs
-   വീണ്ടും സാധൂകരിക്കുമായിരുന്ന suite), പരിഹാരത്തിന്റെ സ്വന്തം ആദ്യം പരാജയപ്പെടുകയും പിന്നീട് വിജയിക്കുകയും ചെയ്ത test-ഉം ഉണ്ടായിരിക്കണം.
-4. **വ്യാപ്തി**: cherry-pick-only — ഏറ്റവും ചുരുങ്ങിയ പരിഹാരം മാത്രം; refactor-കളോ അനുബന്ധ മാറ്റങ്ങളോ പാടില്ല.
+## ഹോട്ട്ഫിക്സ് ഫാസ്റ്റ്-ലെയിൻ (ലേബൽ `hotfix`)
 
-ഒഴിവാക്കിയ coverage/ratchet ഉപരിതലം release branch-ലെ അടുത്ത full run വഴി
-വീണ്ടും സാധൂകരിക്കപ്പെടുന്നു (തുടർച്ചയായ release-green) — lane ഒഴിവാക്കുന്നത് കാത്തിരിപ്പാണ്, സാധൂകരണമല്ല.
-Tests-only diff-കൾ (`tests/`-ന് കീഴിലുള്ള എല്ലാ files-ഉം, `tests/e2e/`-ന് കീഴിൽ ഒന്നുമില്ലാത്തതും) യാതൊരു label-ഉം കൂടാതെ
+`hotfix` ലേബൽ നൽകിയ PR-കൾ ഹെവി CI മാട്രിക്സ് (9-ഷാർഡ് E2E, coverage ratchet,
+quality-gate, quality-extended) ഒഴിവാക്കി, വേഗതയേറിയതും ഉയർന്ന സിഗ്നൽ നൽകുന്നതുമായ ഗേറ്റുകൾ നിലനിർത്തുന്നു: build,
+unit shards, integration, vitest, lint/typecheck, docs-sync, `check:pack-artifact`
+എന്നിവയും tarball boot-smoke (`check:pack-boot`)യും. ലക്ഷ്യം: ഏകദേശം 33 മിനിറ്റിന് പകരം ≤15 മിനിറ്റിനുള്ളിൽ വിജയകരമായ നില.
+
+**പ്രവേശന നയം — നാല് ആവശ്യകതകളും നിർബന്ധം (Chromium/VS Code/Node emergency lanes മാതൃകയിൽ):**
+
+1. **തീവ്രത**: production തകരാറിലായിരിക്കണം — പ്രസിദ്ധീകരിച്ച artifact boot ചെയ്യുമ്പോൾ ക്രാഷ് ചെയ്യുന്നു / ഒരു security fix ആണ് / release ഉപയോഗിക്കുന്ന ഓരോ ഉപയോക്താവിനെയും ബാധിക്കുന്നു. "പ്രധാനപ്പെട്ടത്" എന്നത് "തകരാറിലായത്" എന്നല്ല.
+2. **അധികാരം**: repository owner മാത്രമേ `hotfix` ലേബൽ പ്രയോഗിക്കാവൂ. ലേബൽ തന്നെയാണ് അംഗീകാരം — campaign PR-ൽ ഒരിക്കലും സ്വയം പ്രയോഗിക്കരുത്.
+3. **തെളിവ്**: PR body-യിൽ മുമ്പത്തെ പൂർണ്ണമായി വിജയിച്ച heavy run-ലേക്കുള്ള ലിങ്ക് (ഒഴിവാക്കിയ jobs വീണ്ടും സാധൂകരിക്കേണ്ട suite) കൂടാതെ fix-ന്റെ സ്വന്തം പരാജയപ്പെട്ട് പിന്നീട് വിജയിച്ച test-ലേക്കുള്ള ലിങ്കും ഉണ്ടായിരിക്കണം.
+4. **പരിധി**: cherry-pick-only — ഏറ്റവും കുറഞ്ഞ പരിഹാരം മാത്രം, refactors ഇല്ല, ride-alongs ഇല്ല.
+
+ഒഴിവാക്കിയ coverage/ratchet surface release branch-ലെ അടുത്ത full run വഴി വീണ്ടും സാധൂകരിക്കും
+(continuous release-green) — ഈ lane WAITING മാത്രം ഒഴിവാക്കുന്നു, validation ഒരിക്കലും ഒഴിവാക്കുന്നില്ല.
+Tests-only diffs (`tests/`-ന് കീഴിലുള്ള എല്ലാ files-കളും, `tests/e2e/`-ന് കീഴിൽ ഒന്നുമില്ലാത്തത്) യാതൊരു ലേബലും ഇല്ലാതെ
 E2E matrix സ്വയമേവ ഒഴിവാക്കും.
 
-## വിശദമായ പരിശോധനപ്പട്ടിക
+## വിശദമായ ചെക്ക്ലിസ്റ്റ്
 
 ### റിലീസിന് മുമ്പ്
 
-- [ ] ഈ റിലീസിനായി ലക്ഷ്യമിട്ട എല്ലാ PR-കളും `release/vX.Y.0`-ലേക്ക് ലയിപ്പിച്ചിരിക്കുന്നു
-- [ ] ഈ പതിപ്പിനായുള്ള എല്ലാ തുറന്ന Linear/issue ഇനങ്ങളും അടച്ചിരിക്കുന്നു അല്ലെങ്കിൽ അടുത്ത milestone-ലേക്ക് മാറ്റിയിരിക്കുന്നു
-- [ ] `release/vX.Y.0` branch-ൽ CI വിജയകരമാണ്
-- [ ] കോഡിൽ `TODO(release)` marker-കൾ ഇല്ല: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker base image കാലികമാണ് (നിലവിൽ `node:24.15.0-trixie-slim`)
+- [ ] ഈ റിലീസിനായി ലക്ഷ്യമിട്ടിരിക്കുന്ന എല്ലാ PR-കളും `release/vX.Y.0`-ലേക്ക് ലയിപ്പിച്ചിരിക്കുന്നു
+- [ ] ഈ പതിപ്പിനായുള്ള തുറന്ന Linear/issue ഇനങ്ങളെല്ലാം അടച്ചിരിക്കുന്നു അല്ലെങ്കിൽ അടുത്ത മൈൽസ്റ്റോണിലേക്ക് മാറ്റിയിരിക്കുന്നു
+- [ ] `release/vX.Y.0` ബ്രാഞ്ചിൽ CI വിജയകരമാണ്
+- [ ] കോഡിൽ `TODO(release)` മാർക്കറുകളൊന്നുമില്ല: `grep -r "TODO(release)" src/ open-sse/`
+- [ ] Docker അടിസ്ഥാന ഇമേജ് ഏറ്റവും പുതിയതാണ് (നിലവിൽ `node:24.15.0-trixie-slim`)
 
-### പതിപ്പും Changelog-ഉം
+### പതിപ്പും മാറ്റപ്പട്ടികയും
 
 - [ ] `/version-bump-cc <patch|minor|major>` പ്രവർത്തിപ്പിക്കുക (Claude Code skill)
   - `package.json`, `electron/package.json` എന്നിവയുടെ പതിപ്പ് ഉയർത്തുന്നു
-  - അവസാന tag മുതലുള്ള git commit-ുകളിൽ നിന്ന് `CHANGELOG.md` വീണ്ടും സൃഷ്ടിക്കുന്നു
-  - README.md badge-ുകൾ പുതുക്കുന്നു
-- [ ] CHANGELOG.md സ്വമേധയാ അവലോകനം ചെയ്ത് ആവശ്യമെങ്കിൽ commit message-ുകൾ വൃത്തിയാക്കുക
-- [ ] `CHANGELOG.md`-ലെ ഏറ്റവും പുതിയ semver വിഭാഗം `package.json` പതിപ്പിന് തുല്യമാണെന്ന് ഉറപ്പാക്കുക
-- [ ] വരാനിരിക്കുന്ന പ്രവർത്തനങ്ങൾക്കായി `## [Unreleased]` ആദ്യ changelog വിഭാഗമായി നിലനിർത്തുക
-- [ ] `docs/openapi.yaml` പുതുക്കുക → `info.version`, `package.json` പതിപ്പിന് തുല്യമായിരിക്കണം
+  - അവസാന ടാഗ് മുതലുള്ള git commits-ൽ നിന്ന് `CHANGELOG.md` പുനഃസൃഷ്ടിക്കുന്നു
+  - README.md ബാഡ്ജുകൾ അപ്ഡേറ്റ് ചെയ്യുന്നു
+- [ ] `CHANGELOG.md` സ്വമേധയാ പരിശോധിച്ച് ആവശ്യമെങ്കിൽ commit സന്ദേശങ്ങൾ വൃത്തിയാക്കുക
+- [ ] `CHANGELOG.md`-യിലെ ഏറ്റവും പുതിയ semver വിഭാഗം `package.json` പതിപ്പിനോട് തുല്യമാണെന്ന് ഉറപ്പാക്കുക
+- [ ] വരാനിരിക്കുന്ന പ്രവർത്തനങ്ങൾക്കായി `## [Unreleased]` ആദ്യത്തെ changelog വിഭാഗമായി നിലനിർത്തുക
+- [ ] `docs/openapi.yaml` → `info.version` `package.json` പതിപ്പിനോട് തുല്യമായിരിക്കണം
 
 ### കോഡ് ഗുണനിലവാരം
 
-- [ ] `npm run lint` — 0 പിശകുകൾ (മുന്നറിയിപ്പുകൾ മുമ്പേ നിലവിലുള്ളവയാണ്)
-- [ ] `npm run typecheck:core` — പ്രശ്നങ്ങളില്ല
-- [ ] `npm run typecheck:noimplicit:core` — പ്രശ്നങ്ങളില്ല (കർശനം)
-- [ ] `npm run check:cycles:ratchet` — നിശ്ചലമാക്കിയ `metrics.cycles` പരിധിക്കുള്ളിലാണ് (ഏതെങ്കിലും cycle ഉണ്ടെങ്കിൽ സാധാരണ `check:cycles` 1-ൽ പുറത്തുകടക്കും, #15281)
-- [ ] `npm run check:any-budget:t11` — budget-നുള്ളിലാണ്
-- [ ] `npm run check:route-validation:t06` — പ്രശ്നങ്ങളില്ല
-- [ ] `npm run check:node-runtime` — പിന്തുണയ്ക്കുന്ന ഏറ്റവും കുറഞ്ഞ runtime പരിധി പാലിച്ചിരിക്കുന്നു (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts`-ലെ `SUPPORTED_NODE_RANGE` പ്രകാരം; `package.json`-ലെ `engines`-നോട് പൊരുത്തപ്പെടുത്തിയിരിക്കുന്നു)
+- [ ] `npm run lint` — 0 പിശകുകൾ (മുന്നോടിയായി ഉണ്ടായിരുന്ന മുന്നറിയിപ്പുകൾ അനുവദനീയമാണ്)
+- [ ] `npm run typecheck:core` — ശുദ്ധമാണ്
+- [ ] `npm run typecheck:noimplicit:core` — ശുദ്ധമാണ് (strict)
+- [ ] `npm run check:cycles:ratchet` — ഫ്രീസ് ചെയ്ത `metrics.cycles` പരിധിക്കുള്ളിൽ (സാധാരണ `check:cycles` ഏതെങ്കിലും cycle ഉണ്ടെങ്കിൽ 1-ൽ പുറത്തുകടക്കും, #15281)
+- [ ] `npm run check:any-budget:t11` — അനുവദിച്ച പരിധിക്കുള്ളിലാണ്
+- [ ] `npm run check:route-validation:t06` — ശുദ്ധമാണ്
+- [ ] `npm run check:node-runtime` — പിന്തുണയ്ക്കുന്ന runtime-ന്റെ കുറഞ്ഞ പതിപ്പ് പാലിക്കുന്നു (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts`-ലെ `SUPPORTED_NODE_RANGE` പ്രകാരം; `package.json`-ലെ `engines`-നോട് പൊരുത്തപ്പെടുന്നു)
 
-### പരിശോധന
+### ടെസ്റ്റിംഗ്
 
-- [ ] `npm run test:unit` — വിജയിക്കുന്നു
-- [ ] `npm run test:vitest` — വിജയിക്കുന്നു (MCP server, autoCombo, cache)
-- [ ] `npm run test:coverage` — 60/60/60/60 gate പാലിച്ചിരിക്കുന്നു (statements/lines/functions/branches)
-- [ ] `npm run test:integration` — വിജയിക്കുന്നു (മാറ്റങ്ങൾ DB / handler-ുകളെ ബാധിക്കുന്നുവെങ്കിൽ)
-- [ ] `npm run test:combo:matrix` — വിജയിക്കുന്നു (combo strategy matrix: പൊതുവായി ലഭ്യമായ 19 routing strategy-കളുടെയും തിരഞ്ഞെടുപ്പ് തീരുമാനങ്ങൾ നിർണ്ണായകമായി തെളിയിക്കുന്നു; combo routing, strategy resolution, അല്ലെങ്കിൽ fallback logic എന്നിവയിൽ മാറ്റം വരുത്തുമ്പോൾ പ്രവർത്തിപ്പിക്കുക)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **ഐച്ഛികം/സ്വമേധയാ** (gate ചെയ്ത യഥാർത്ഥ-upstream smoke പരിശോധന; VPS `root@192.168.0.15`-ൽ നിന്ന് വായിക്കാൻ മാത്രം കഴിയുന്ന DB snapshot ഉപയോഗിക്കുന്നു; യഥാർത്ഥ provider-ുകളെ സമീപിക്കുകയും credit-ുകൾ ചെലവാക്കുകയും ചെയ്യുന്നു; CI-യിൽ ഒരിക്കലും പ്രവർത്തിക്കില്ല; gate ഇല്ലെങ്കിൽ പ്രശ്നങ്ങളില്ലാതെ ഒഴിവാക്കപ്പെടുന്നു)
-- [ ] `npm run test:combo:live:vps` — **ഐച്ഛികം/സ്വമേധയാ** (Phase-3 VPS live smoke: plain Node ESM വഴി live `.15` server-നെതിരെ 7 HTTP scenario-കൾ; `ssh root@192.168.0.15` ആവശ്യമാണ്; `__live_test__*` combo-കൾ മാത്രം സൃഷ്ടിക്കുകയും ഇല്ലാതാക്കുകയും ചെയ്യുന്നു; യഥാർത്ഥ provider-ുകളെ സമീപിക്കുന്നു; CI-യിൽ ഒരിക്കലും പ്രവർത്തിക്കില്ല)
-- [ ] `npm run test:e2e` — വിജയിക്കുന്നു (UI മാറ്റങ്ങൾ)
-- [ ] `npm run test:protocols:e2e` — വിജയിക്കുന്നു (MCP/A2A മാറ്റങ്ങൾ)
-- [ ] `npm run test:ecosystem` — വിജയിക്കുന്നു
+- [ ] `npm run test:unit` — വിജയിച്ചു
+- [ ] `npm run test:vitest` — വിജയിച്ചു (MCP server, autoCombo, cache)
+- [ ] `npm run test:coverage` — 60/60/60/60 ഗേറ്റ് പാലിക്കുന്നു (statements/lines/functions/branches)
+- [ ] `npm run test:integration` — വിജയിച്ചു (മാറ്റങ്ങൾ DB / handlers-നെ ബാധിക്കുന്നുവെങ്കിൽ)
+- [ ] `npm run test:combo:matrix` — വിജയിച്ചു (combo strategy matrix: പൊതുവായി ലഭ്യമായ 22 routing strategies-ന്റെയും selection decisions നിർണ്ണായകമായി തെളിയിക്കുന്നു; combo routing, strategy resolution, അല്ലെങ്കിൽ fallback logic-ൽ മാറ്റം വരുത്തുമ്പോൾ പ്രവർത്തിപ്പിക്കുക)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **ഐച്ഛികം/സ്വമേധയാ** (ഗേറ്റുചെയ്ത യഥാർത്ഥ upstream smoke; VPS `root@192.168.0.15`-ൽ നിന്നുള്ള read-only DB snapshot ഉപയോഗിക്കുന്നു; യഥാർത്ഥ providers-നെ ബന്ധപ്പെടുന്നു, credits ചെലവാക്കുന്നു; CI-യിൽ ഒരിക്കലും പ്രവർത്തിക്കില്ല; ഗേറ്റ് ഇല്ലെങ്കിൽ ശുദ്ധമായി ഒഴിവാക്കും)
+- [ ] `npm run test:combo:live:vps` — **ഐച്ഛികം/സ്വമേധയാ** (Phase-3 VPS live smoke: plain Node ESM വഴി live `.15` server-നെതിരായ 7 HTTP scenarios; `ssh root@192.168.0.15` ആവശ്യമാണ്; `__live_test__*` combos മാത്രമേ സൃഷ്ടിക്കുകയും ഇല്ലാതാക്കുകയും ചെയ്യൂ; യഥാർത്ഥ providers-നെ ബന്ധപ്പെടുന്നു; CI-യിൽ ഒരിക്കലും പ്രവർത്തിക്കില്ല)
+- [ ] `npm run test:e2e` — വിജയിച്ചു (UI മാറ്റങ്ങൾ)
+- [ ] `npm run test:protocols:e2e` — വിജയിച്ചു (MCP/A2A മാറ്റങ്ങൾ)
+- [ ] `npm run test:ecosystem` — വിജയിച്ചു
 
-### Hook-ുകൾ (Husky സാധൂകരിച്ചത്)
+### Hooks (Husky സാധൂകരിച്ചത്)
 
-Husky hook-ുകൾ `.husky/`-ലാണ് ഉള്ളത്, കൂടാതെ git പ്രവർത്തനങ്ങളിൽ അവ സ്വയമേവ പ്രവർത്തിക്കുന്നു.
+Husky hooks `.husky/`-ൽ സ്ഥിതിചെയ്യുന്നു, git പ്രവർത്തനങ്ങളിൽ സ്വയമേവ പ്രവർത്തിക്കുന്നു.
 
 - **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** വേഗതയേറിയ നിർണ്ണായക gate-ുകൾ — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (2026-06-13-ന് സജീവമാക്കി). `test:unit` മനഃപൂർവം ഒഴിവാക്കുന്നു (വേഗത കുറവാണ്; CI `test-unit` job ഇത് ഉൾക്കൊള്ളുന്നു).
-  - release branch-ുകൾ push ചെയ്യുന്നതിന് മുമ്പ് `npm run test:unit` സ്വമേധയാ പ്രവർത്തിപ്പിക്കുക.
+- **pre-push:** വേഗത്തിലുള്ള നിർണ്ണായക ഗേറ്റുകൾ — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (2026-06-13-ൽ സജീവമാക്കി). `test:unit` മനഃപൂർവം ഒഴിവാക്കുന്നു (മന്ദഗതിയിലാണ്; CI-യിലെ `test-unit` job ഇത് ഉൾക്കൊള്ളുന്നു).
+  - റിലീസ് ബ്രാഞ്ചുകൾ push ചെയ്യുന്നതിന് മുമ്പ് `npm run test:unit` സ്വമേധയാ പ്രവർത്തിപ്പിക്കുക.
 
 ഒരു hook പരാജയപ്പെട്ടാൽ: അടിസ്ഥാന പ്രശ്നം പരിഹരിക്കുക, `--no-verify` ഉപയോഗിച്ച് മറികടക്കരുത്.
 
-### Conventional Commit-ുകൾ
+### Conventional Commits
 
-റിലീസിൽ ഉൾപ്പെടുന്ന എല്ലാ commit-ുകളും `type(scope): subject` format പിന്തുടരണം.
+റിലീസിനായി ഉൾപ്പെടുത്തുന്ന എല്ലാ commits-ുകളും `type(scope): subject` ഫോർമാറ്റ് പാലിക്കണം.
 
-**സാധുവായ type-ുകൾ:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
+**സാധുവായ തരങ്ങൾ:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
-**സാധുവായ scope-ുകൾ:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
+**സാധുവായ scopes:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
 
-പൊരുത്തം തകർക്കുന്ന മാറ്റങ്ങൾ: `BREAKING CHANGE:` footer അല്ലെങ്കിൽ scope-ന് ശേഷം `!` ചേർക്കുക (ഉദാ. `feat(api)!: drop /v0`).
+Breaking changes: `BREAKING CHANGE:` footer ചേർക്കുക അല്ലെങ്കിൽ scope-ന് ശേഷം `!` ചേർക്കുക (ഉദാ. `feat(api)!: drop /v0`).
 
 ### ഡോക്യുമെന്റേഷൻ
 
 - [ ] `npm run check:docs-sync` വിജയിക്കുന്നു (pre-commit സ്വയമേവ പ്രവർത്തിപ്പിക്കുന്നു)
-- [ ] `npm run check:docs-all` വിജയിക്കുന്നു (സമഗ്ര പരിശോധന: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
-- [ ] `npm run check:env-doc-sync` 0-ൽ പുറത്തുകടക്കുന്നു — കോഡ് ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env contract കേടുപാടില്ലാതെ നിലനിൽക്കുന്നു
-- [ ] `npm run check:doc-links` 0-ൽ പുറത്തുകടക്കുന്നു — പുനഃസംഘടനയ്ക്കുശേഷം തകർന്ന ആന്തരിക markdown reference-ുകൾ ഇല്ല
-- [ ] storage/runtime വ്യതിയാനങ്ങൾക്കായി `docs/architecture/ARCHITECTURE.md` അവലോകനം ചെയ്തിരിക്കുന്നു
-- [ ] env var-കളിലെയും പ്രവർത്തനരീതിയിലെയും വ്യതിയാനങ്ങൾക്കായി `docs/guides/TROUBLESHOOTING.md` അവലോകനം ചെയ്തിരിക്കുന്നു
-- [ ] `.env.example` മാറിയിട്ടുണ്ടെങ്കിൽ: `docs/reference/ENVIRONMENT.md` പുതുക്കിയിരിക്കുന്നു
-- [ ] പുതിയ feature-ന് UI ഉണ്ടെങ്കിൽ: `docs/guides/USER_GUIDE.md`-ൽ അത് പരാമർശിച്ചിരിക്കുന്നു
-- [ ] പുതിയ feature-ന് API ഉണ്ടെങ്കിൽ: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` പുതുക്കിയിരിക്കുന്നു
-- [ ] പുതിയ feature ഒരു module ആണെങ്കിൽ: അതിനായി പ്രത്യേക `docs/<MODULE>.md` നിലവിലുണ്ട്
-- [ ] പൊരുത്തം തകർക്കുന്ന മാറ്റമാണെങ്കിൽ: `docs/guides/TROUBLESHOOTING.md`-ൽ migration കുറിപ്പ് ഉണ്ട്
+- [ ] `npm run check:docs-all` വിജയിക്കുന്നു. ഇതിലെ advisory `check:deprecated-versions`, OmniRoute-ന് വ്യക്തമായി ആപാദിച്ചിരിക്കുന്ന പതിപ്പുകൾ (3.6.x-ഉം അതിന് മുമ്പുള്ളവയും) flag ചെയ്യുകയും തീയതികൾ അവഗണിക്കുകയും ചെയ്യുന്നു.
+- [ ] `npm run check:env-doc-sync` 0 നൽകി പുറത്തുകടക്കുന്നു — code ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env contract ശരിയായി നിലനിൽക്കുന്നു
+- [ ] `npm run check:doc-links` 0 നൽകി പുറത്തുകടക്കുന്നു — restructuring-ന് ശേഷം തകർന്ന ആന്തരിക markdown references ഒന്നുമില്ല
+- [ ] `docs/architecture/ARCHITECTURE.md` storage/runtime drift-നായി പരിശോധിച്ചു
+- [ ] `docs/guides/TROUBLESHOOTING.md` env var, operational drift എന്നിവയ്ക്കായി പരിശോധിച്ചു
+- [ ] `.env.example` മാറിയിട്ടുണ്ടെങ്കിൽ: `docs/reference/ENVIRONMENT.md` അപ്ഡേറ്റ് ചെയ്തു
+- [ ] പുതിയ feature-ന് UI ഉണ്ടെങ്കിൽ: `docs/guides/USER_GUIDE.md`-ൽ അത് പരാമർശിക്കുന്നു
+- [ ] പുതിയ feature-ന് API ഉണ്ടെങ്കിൽ: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` അപ്ഡേറ്റ് ചെയ്തു
+- [ ] പുതിയ feature ഒരു module ആണെങ്കിൽ: സമർപ്പിതമായ `docs/<MODULE>.md` നിലവിലുണ്ട്
+- [ ] breaking change ആണെങ്കിൽ: `docs/guides/TROUBLESHOOTING.md`-ൽ migration note ഉണ്ട്
 
 ### i18n
 
-- [ ] `npm run i18n:check` 0-ൽ പുറത്തുകടക്കുന്നു — വിവർത്തന നില (`.i18n-state.json`) source doc-ുകളുമായി സമന്വയത്തിലാണ് (strict mode-ൽ വ്യതിചലിച്ച source-ുകൾ ഇല്ല; അവസാന നിമിഷ doc തിരുത്തലുകൾക്ക് warn-mode നിർദേശം സ്വീകാര്യമാണ്, എന്നാൽ tag ചെയ്യുന്നതിന് മുമ്പ് ഇത് 0 ആയിരിക്കണം)
-- [ ] `npm run i18n:check-ui-coverage` 0-ൽ പുറത്തുകടക്കുന്നു — ഓരോ UI locale-ഉം 80% coverage പരിധിയിലോ അതിനുമുകളിലോ ആണ്
-- [ ] `npm run i18n:sync-ui:dry`, ലക്ഷ്യമിട്ട എല്ലാ 66 locale-ുകളിലും 0 missing key-കൾ റിപ്പോർട്ട് ചെയ്യുന്നു (`en` source ഒഴികെയുള്ള എല്ലാ locale-ുകളും)
-- [ ] source English doc-ുകൾ മാറിയിട്ടുണ്ടെങ്കിൽ, tag ചെയ്യുന്നതിന് മുമ്പ് `npm run i18n:run` പ്രവർത്തിപ്പിക്കുക (`.env`-ൽ `OMNIROUTE_TRANSLATION_API_KEY` ആവശ്യമാണ്)
+- [ ] `npm run i18n:check` 0 നൽകി പുറത്തുകടക്കുന്നു — translation state (`.i18n-state.json`) source docs-നോട് സമന്വയത്തിലാണ് (strict mode-ൽ drift ചെയ്ത sources ഒന്നുമില്ല; അവസാന നിമിഷത്തെ doc touch-ups-ന് warn-mode advisory അനുവദനീയമാണ്, എന്നാൽ tagging-ന് മുമ്പ് ഇത് 0 ആയിരിക്കണം)
+- [ ] `npm run i18n:check-ui-coverage` 0 നൽകി പുറത്തുകടക്കുന്നു — ഓരോ UI locale-വും 80% coverage floor-ലോ അതിലധികമോ ആണ്
+- [ ] `npm run i18n:sync-ui:dry` എല്ലാ 66 target locales-ലും 0 missing keys റിപ്പോർട്ട് ചെയ്യുന്നു (`en` source ഒഴികെയുള്ള എല്ലാ locales-ുകളും)
+- [ ] source English docs മാറിയിട്ടുണ്ടെങ്കിൽ, tagging-ന് മുമ്പ് `npm run i18n:run` പ്രവർത്തിപ്പിക്കുക (`.env`-ൽ `OMNIROUTE_TRANSLATION_API_KEY` ആവശ്യമാണ്)
 - [ ] വിവർത്തന സംഭാവനകൾ ചെറുതാണെങ്കിൽ അടുത്ത റിലീസിലേക്ക് മാറ്റിവയ്ക്കാം (CHANGELOG-ൽ രേഖപ്പെടുത്തുക)
 
-### Database Migration-ുകൾ
+### ഡാറ്റാബേസ് മൈഗ്രേഷനുകൾ
 
-- [ ] `src/lib/db/migrations/`-ൽ പുതിയ file-ുകൾ ഉണ്ടെങ്കിൽ:
-  - [ ] ഓരോ migration-ഉം idempotent ആണ് (`CREATE TABLE IF NOT EXISTS`, തുടങ്ങിയവ)
-  - [ ] Migration-ുകൾ transaction-ുകളിൽ പൊതിഞ്ഞിരിക്കുന്നു
-  - [ ] ശരിയായി നമ്പർ ചെയ്തിരിക്കുന്നു (ക്രമത്തിൽ വിടവുകളില്ല)
-- [ ] പുതിയ install-ൽ പരിശോധിക്കുക: `~/.omniroute/omniroute.db` ഇല്ലാതാക്കി `npm run dev` പ്രവർത്തിപ്പിക്കുക
-- [ ] നിലവിലുള്ള install-ൽ പരിശോധിക്കുക: DB backup എടുക്കുക, migration പ്രവർത്തിപ്പിക്കുക, schema പരിശോധിക്കുക
-- [ ] migration table-ുകൾ വീണ്ടും എഴുതുന്നുവെങ്കിൽ WAL file-ുകൾ (`-wal`, `-shm`) ശരിയായി കൈകാര്യം ചെയ്തിരിക്കുന്നു
+- [ ] `src/lib/db/migrations/`-ൽ പുതിയ ഫയലുകൾ ഉണ്ടെങ്കിൽ:
+  - [ ] ഓരോ മൈഗ്രേഷനും idempotent ആയിരിക്കണം (`CREATE TABLE IF NOT EXISTS` മുതലായവ)
+  - [ ] മൈഗ്രേഷനുകൾ transactions-ൽ പൊതിഞ്ഞിരിക്കണം
+  - [ ] ശരിയായ നമ്പറിംഗ് ഉണ്ടായിരിക്കണം (ക്രമത്തിൽ ഇടവിടുകളില്ലാതെ)
+- [ ] പുതിയ ഇൻസ്റ്റലേഷനിൽ പരീക്ഷിക്കുക: `~/.omniroute/omniroute.db` ഇല്ലാതാക്കി `npm run dev` പ്രവർത്തിപ്പിക്കുക
+- [ ] നിലവിലുള്ള ഇൻസ്റ്റലേഷനിൽ പരീക്ഷിക്കുക: DB ബാക്കപ്പ് എടുത്ത്, മൈഗ്രേഷൻ പ്രവർത്തിപ്പിച്ച്, schema പരിശോധിക്കുക
+- [ ] മൈഗ്രേഷൻ tables പുനഃരചിക്കുന്നുവെങ്കിൽ WAL ഫയലുകൾ (`-wal`, `-shm`) ശരിയായി കൈകാര്യം ചെയ്യണം
 
-### പ്രൊവൈഡർ കാറ്റലോഗ് (Zod-സാധൂകരിച്ചത്)
+### Provider Catalog (Zod-validated)
 
-- [ ] `src/shared/constants/providers.ts`-ലെ Zod സ്കീമ ലോഡ് സമയത്ത് സാധുവാണ്
-  - [ ] എല്ലാ പ്രൊവൈഡറുകൾക്കും ആവശ്യമായ ഫീൽഡുകൾ (`id`, `label`, `kind`, തുടങ്ങിയവ) ഉണ്ട്
-  - [ ] പുതിയ സൗജന്യ പ്രൊവൈഡറുകൾക്കായി `freeNote` നൽകിയിട്ടുണ്ട്
-  - [ ] OAuth പ്രൊവൈഡറുകളുടെ `oauthConfig`, `src/lib/oauth/constants/oauth.ts`-ൽ രജിസ്റ്റർ ചെയ്തിട്ടുണ്ട്
-- [ ] പുതിയ പ്രൊവൈഡർ ചേർത്തിട്ടുണ്ടെങ്കിൽ: അതിനനുസരിച്ചുള്ള എക്സിക്യൂട്ടർ `open-sse/executors/`-ൽ ഉണ്ട്
-- [ ] OpenAI ഇതര ഫോർമാറ്റാണെങ്കിൽ: ട്രാൻസ്ലേറ്റർ `open-sse/translator/`-ൽ ഉണ്ട്
-- [ ] മോഡലുകൾ `open-sse/config/providerRegistry.ts`-ൽ രജിസ്റ്റർ ചെയ്തിട്ടുണ്ട്
-- [ ] `tests/unit/`-ലെ യൂണിറ്റ് ടെസ്റ്റുകൾ പ്രൊവൈഡർ വർഗ്ഗീകരണവും റൂട്ടിംഗും ഉൾക്കൊള്ളുന്നു
+- [ ] ലോഡ് സമയത്ത് `src/shared/constants/providers.ts`-ലെ Zod schema സാധുവായിരിക്കണം
+  - [ ] എല്ലാ providers-നും ആവശ്യമായ fields (`id`, `label`, `kind`, etc.) ഉണ്ടായിരിക്കണം
+  - [ ] പുതിയ സൗജന്യ providers-നായി `freeNote` നൽകിയിരിക്കണം
+  - [ ] OAuth providers-ന് `src/lib/oauth/constants/oauth.ts`-ൽ `oauthConfig` രജിസ്റ്റർ ചെയ്തിരിക്കണം
+- [ ] പുതിയ provider ചേർത്തിട്ടുണ്ടെങ്കിൽ: `open-sse/executors/`-ൽ അനുബന്ധ executor ഉണ്ടായിരിക്കണം
+- [ ] OpenAI അല്ലാത്ത format ആണെങ്കിൽ: `open-sse/translator/`-ൽ translator ഉണ്ടായിരിക്കണം
+- [ ] Models `open-sse/config/providerRegistry.ts`-ൽ രജിസ്റ്റർ ചെയ്തിരിക്കണം
+- [ ] provider classification-നും routing-നും `tests/unit/`-ൽ unit tests ഉണ്ടായിരിക്കണം
 
-### ഡെസ്ക്ടോപ്പ് (Electron)
+### Desktop (Electron)
 
-`electron/` മാറിയിട്ടുണ്ടെങ്കിൽ:
+`electron/`-ൽ മാറ്റം വരുത്തിയിട്ടുണ്ടെങ്കിൽ:
 
-- [ ] `npm run electron:smoke:packaged` വിജയിക്കുന്നു
-- [ ] `:win`, `:mac`, `:linux` എന്നിവയിൽ കുറഞ്ഞത് ഒന്നിനെങ്കിലും ബിൽഡുകൾ പരീക്ഷിച്ചിട്ടുണ്ട്
-- [ ] കോഡ് സൈനിംഗ് സർട്ടിഫിക്കറ്റുകളുടെ കാലാവധി കഴിഞ്ഞിട്ടില്ല (സൈനിംഗ് ചെയ്യുന്നുവെങ്കിൽ)
-- [ ] `electron/package.json` പതിപ്പ് റൂട്ട് `package.json`-ലെ പതിപ്പുമായി പൊരുത്തപ്പെടുന്നു
-- [ ] `stable`-ലേക്ക് റിലീസ് ചെയ്യുന്നുവെങ്കിൽ ഓട്ടോ-അപ്ഡേറ്റ് ചാനൽ പോയിന്റർ അപ്ഡേറ്റ് ചെയ്തിട്ടുണ്ട്
+- [ ] `npm run electron:smoke:packaged` വിജയിക്കണം
+- [ ] കുറഞ്ഞത് ഇവയിൽ ഒന്നിനായി builds പരീക്ഷിച്ചിരിക്കണം: `:win`, `:mac`, `:linux`
+- [ ] Code signing certs കാലഹരണപ്പെട്ടിട്ടില്ലെന്ന് ഉറപ്പാക്കുക (signing ചെയ്യുന്നുവെങ്കിൽ)
+- [ ] `electron/package.json` version, root `package.json`-ലെ version-ുമായി പൊരുത്തപ്പെടണം
+- [ ] റിലീസ് ചെയ്യുമ്പോൾ auto-update channel pointer അപ്ഡേറ്റ് ചെയ്തിരിക്കണം `stable`-ലേക്ക്
 
-### ബിൽഡ് ലേഔട്ട്
+### Build Layout
 
-റെപ്പോസിറ്ററി മൂന്ന് വ്യത്യസ്ത ഔട്ട്പുട്ട് ഡയറക്ടറികൾ ഉപയോഗിക്കുന്നു — അവ ഒരിക്കലും പരസ്പരം കലർത്തരുത്:
+Repository മൂന്ന് വ്യത്യസ്ത output directories ഉപയോഗിക്കുന്നു — അവ ഒരിക്കലും തമ്മിൽ കലരരുത്:
 
-| ഡയറക്ടറി  | ഉദ്ദേശ്യം                                                                      | ട്രാക്ക് ചെയ്യുന്നുണ്ടോ? |
-| --------- | ------------------------------------------------------------------------------ | ------------------------ |
-| `src/`    | ആപ്ലിക്കേഷൻ സോഴ്സ് (TypeScript / TSX)                                          | ഉണ്ട്                    |
-| `.build/` | ബിൽഡ് ഇടനില ഫയലുകൾ — `next build` ഔട്ട്പുട്ട് (`distDir`)                      | ഇല്ല (gitignored)        |
-| `dist/`   | വിതരണം ചെയ്യാവുന്ന npm ബണ്ടിൽ — `assembleStandalone` ഉപയോഗിച്ച് അസംബിൾ ചെയ്തത് | ഇല്ല (gitignored)        |
+| Directory | Purpose                                                  | Tracked?        |
+| --------- | -------------------------------------------------------- | --------------- |
+| `src/`    | Application source (TypeScript / TSX)                    | Yes             |
+| `.build/` | Build intermediates — `next build` output (`distDir`)    | No (gitignored) |
+| `dist/`   | Shippable npm bundle — assembled by `assembleStandalone` | No (gitignored) |
 
-> **ഓപ്പറേറ്റർ കുറിപ്പ്:** റിമോട്ട് VPS ഇമേജ് ഡയറക്ടറി `/usr/lib/node_modules/omniroute/app/` ആയി തുടരുന്നു.
-> **റെപ്പോയ്ക്കുള്ളിലെ** ബിൽഡ് ഔട്ട്പുട്ട് മാത്രമാണ് മാറിയത് (`app/` → `dist/`). ഡിപ്ലോയ് സ്കില്ലുകൾ
-> `dist/`-ലെ ഉള്ളടക്കം റിമോട്ട് `app/` ഡയറക്ടറിയിലേക്ക് rsync ചെയ്യുന്നു — VPS പാതകളിൽ മാറ്റമൊന്നും ആവശ്യമില്ല.
+> **Operator note:** remote VPS image directory ഇപ്പോഴും `/usr/lib/node_modules/omniroute/app/` തന്നെയാണ്.
+> ഇൻ-റിപ്പോസിറ്ററിയിലെ build output മാത്രമാണ് മാറിയത് (`app/` → `dist/`). Deploy skills
+> `dist/`-ലെ contents remote `app/` dir-ലേക്ക് rsync ചെയ്യുന്നു — VPS path-ൽ മാറ്റങ്ങളൊന്നും ആവശ്യമില്ല.
 
-**ഒറ്റ-ബിൽഡ് പ്രവാഹം:**
+**Single-build flow:**
 
 ```
 npm run build:release
-  └─ rm -rf .build dist          (വൃത്തിയാക്കൽ)
-  └─ next build → .build/next/   (ഇടനില ഫയലുകൾ)
-  └─ assembleStandalone          (standalone + static + public + natives → dist/ എന്നതിലേക്ക് പകർത്തുന്നു)
-  └─ writes dist/BUILD_SHA       (HEAD സെന്റിനൽ)
+  └─ rm -rf .build dist          (clean)
+  └─ next build → .build/next/   (intermediates)
+  └─ assembleStandalone          (copies standalone + static + public + natives → dist/)
+  └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-ഡിപ്ലോയ് ചെയ്യുന്നതിനായി `npm run build` പ്രവർത്തിപ്പിച്ചതിന് ശേഷം പ്രത്യേകം `npm run build:cli` പ്രവർത്തിപ്പിക്കരുത് —
-ഒറ്റ കമാൻഡിൽ ക്ലീൻ റീബിൽഡും സെന്റിനലും നിർവഹിക്കുന്ന `npm run build:release` ഉപയോഗിക്കുക.
+Deploy ചെയ്യുന്നതിനായി `npm run build` പ്രവർത്തിപ്പിച്ചതിന് ശേഷം വേർതിരിച്ച് `npm run build:cli` പ്രവർത്തിപ്പിക്കരുത് — ഒരൊറ്റ command-ൽ clean rebuild + sentinel ചെയ്യുന്ന `npm run build:release` ഉപയോഗിക്കുക.
 
-### ആർട്ടിഫാക്റ്റ് സാധൂകരണം
+### Artifact Validation
 
-- [ ] `npm run build:release` വിജയിക്കുകയും `dist/BUILD_SHA` == `git rev-parse --short HEAD` ആയിരിക്കുകയും ചെയ്യുന്നു
-- [ ] `npm run check:pack-artifact` ക്ലീൻ ആണ് — `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, അല്ലെങ്കിൽ മറ്റ് ലോക്കൽ അവശിഷ്ടങ്ങൾ ഒന്നുമില്ല
-- [ ] ബിൽഡിന് ശേഷം `dist/server.js` നിലവിലുണ്ട്
-- [ ] ഐച്ഛികമായ ലോക്കൽ പാക്കേജ്ഡ്-റൺടൈം സ്മോക്ക് ടെസ്റ്റ്: `npm run dev:candidate -- build`-ന് ശേഷം `npm run dev:candidate -- validate` പ്രവർത്തിപ്പിക്കുന്നത് ഒറ്റപ്പെട്ട `DATA_DIR`-ൽ പാക്ക് ചെയ്ത tarball ബൂട്ട് ചെയ്യുകയും `/api/health` + `/v1/models` പരിശോധിക്കുകയും ചെയ്യുന്നു ([സംഭാവനയ്ക്കുള്ള ഗോൾഡൻ പാത](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) കാണുക)
+- [ ] `npm run build:release` വിജയിക്കുകയും `dist/BUILD_SHA` == `git rev-parse --short HEAD` ആയിരിക്കുകയും വേണം
+- [ ] `npm run check:pack-artifact` clean ആയിരിക്കണം — `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, അല്ലെങ്കിൽ മറ്റ് local residue ഒന്നും ഉണ്ടാകരുത്
+- [ ] build കഴിഞ്ഞാൽ `dist/server.js` ഉണ്ടായിരിക്കണം
+- [ ] ഐച്ഛികമായ local packaged-runtime smoke: `npm run dev:candidate -- build` കഴിഞ്ഞ് `npm run dev:candidate -- validate` പ്രവർത്തിപ്പിക്കുമ്പോൾ isolated `DATA_DIR`-ൽ packed tarball boot ചെയ്യുകയും `/api/health` + `/v1/models` പരിശോധിക്കുകയും ചെയ്യുന്നു (കാണുക [Contribution Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop))
 
-### ടാഗിംഗും റിലീസും
+### Tagging & Release
 
-- [ ] `/generate-release-cc` പ്രവർത്തിപ്പിക്കുക (Claude Code സ്കിൽ):
-  - `vX.Y.Z` ടാഗ് സൃഷ്ടിക്കുന്നു
-  - ടാഗും ബ്രാഞ്ചും പുഷ് ചെയ്യുന്നു
-  - ചേഞ്ച്ലോഗ് ബോഡിയോടെ GitHub Release തുറക്കുന്നു
-  - Electron ഇൻസ്റ്റാളറുകൾ അറ്റാച്ച് ചെയ്യുന്നു (ബിൽഡ് ചെയ്തിട്ടുണ്ടെങ്കിൽ)
-- [ ] അല്ലെങ്കിൽ മാനുവലായി:
+- [ ] `/generate-release-cc` (Claude Code skill) പ്രവർത്തിപ്പിക്കുക:
+  - `vX.Y.Z` tag സൃഷ്ടിക്കുന്നു
+  - tag-വും branch-വും push ചെയ്യുന്നു
+  - changelog body സഹിതം GitHub Release തുറക്കുന്നു
+  - Electron installers attach ചെയ്യുന്നു (build ചെയ്തിട്ടുണ്ടെങ്കിൽ)
+- [ ] അല്ലെങ്കിൽ manually:
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
   gh release create vX.Y.Z --notes-from-tag
   ```
 
-### ഡിപ്ലോയ്
+### Deploy
 
-ഡിപ്ലോയ് സ്കില്ലുകൾ ലഘുവായ rsync പ്രവാഹമാണ് ഉപയോഗിക്കുന്നത് — `npm pack` ഇല്ല, `npm i -g` ഇല്ല:
+Deploy skills light rsync flow ഉപയോഗിക്കുന്നു — `npm pack` ഇല്ല, `npm i -g` ഇല്ല:
 
-- [ ] ലക്ഷ്യവുമായി പൊരുത്തപ്പെടുന്ന ഡിപ്ലോയ് സ്കിൽ ഉപയോഗിക്കുക:
-  - `/deploy-vps-local-cc` — ലോക്കൽ VPS (192.168.0.15)
+- [ ] target-നനുസരിച്ചുള്ള deploy skill ഉപയോഗിക്കുക:
+  - `/deploy-vps-local-cc` — local VPS (192.168.0.15)
   - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
   - `/deploy-vps-both-cc` — രണ്ടും
-- [ ] ഡിപ്ലോയ് ചെയ്യുന്നതിന് മുമ്പ് `dist/BUILD_SHA` == `git rev-parse --short HEAD` എന്ന് സ്ഥിരീകരിക്കുക
-- [ ] `node_modules` യഥാർത്ഥമായിരിക്കുന്നിടത്ത് ബിൽഡ് പ്രവർത്തിപ്പിക്കണം (പ്രധാന checkout അല്ലെങ്കിൽ `npm ci` ചെയ്ത worktree — symlink ചെയ്ത worktree അല്ല)
-- [ ] ഡിപ്ലോയ് ചെയ്ത ഇൻസ്റ്റൻസിൽ സ്മോക്ക് ടെസ്റ്റ് നടത്തുക:
-  - `/dashboard/health` തുറക്കുക → പതിപ്പ് സ്ട്രിംഗ് റിലീസുമായി പൊരുത്തപ്പെടുന്നുവെന്ന് പരിശോധിക്കുക
-  - അറിയാവുന്ന ഒരു പ്രൊവൈഡറിനെതിരെ `/v1/chat/completions` അഭ്യർത്ഥന പ്രവർത്തിപ്പിക്കുക
-  - `/api/monitoring/health`, `CLOSED` സർക്യൂട്ട് ബ്രേക്കറുകൾ മടക്കിനൽകുന്നുവെന്ന് പരിശോധിക്കുക
-  - MCP ട്രാൻസ്പോർട്ടുകൾ പ്രതികരിക്കുന്നുവെന്ന് സ്ഥിരീകരിക്കുക (`/mcp` HTTP, `/mcp-sse` SSE)
+- [ ] Deploy ചെയ്യുന്നതിന് മുമ്പ് `dist/BUILD_SHA` == `git rev-parse --short HEAD` എന്ന് സ്ഥിരീകരിക്കുക
+- [ ] `node_modules` യഥാർത്ഥമായിരിക്കുന്നിടത്ത് build പ്രവർത്തിക്കണം (main checkout അല്ലെങ്കിൽ `npm ci` ചെയ്ത worktree — symlink ചെയ്ത worktree **അല്ല**)
+- [ ] deployed instance-ൽ smoke test നടത്തുക:
+  - `/dashboard/health` തുറന്ന് version string release-ുമായി പൊരുത്തപ്പെടുന്നുണ്ടോ പരിശോധിക്കുക
+  - അറിയപ്പെടുന്ന provider-നെതിരെ `/v1/chat/completions` request പ്രവർത്തിപ്പിക്കുക
+  - `/api/monitoring/health` `CLOSED` circuit breakers തിരികെ നൽകുന്നുണ്ടെന്ന് ഉറപ്പാക്കുക
+  - MCP transports പ്രതികരിക്കുന്നുണ്ടെന്ന് സ്ഥിരീകരിക്കുക (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### റിലീസിന് ശേഷം
+### Post-release
 
-- [ ] `/capture-release-evidences-cc` പ്രവർത്തിപ്പിക്കുക (Claude Code സ്കിൽ)
-  - പുതിയ ഫീച്ചറുകളുടെ WebP സ്ക്രീൻഷോട്ടുകൾ/റെക്കോർഡിംഗുകൾ പകർത്തുന്നു
-  - റിലീസ് കുറിപ്പുകളിലേക്കോ ബ്ലോഗ് പോസ്റ്റിലേക്കോ അറ്റാച്ച് ചെയ്യുന്നു
+- [ ] `/capture-release-evidences-cc` (Claude Code skill) പ്രവർത്തിപ്പിക്കുക
+  - പുതിയ features-ന്റെ WebP screenshots/recordings capture ചെയ്യുന്നു
+  - release notes / blog post-ലേക്ക് attach ചെയ്യുന്നു
 - [ ] റിലീസ് പ്രഖ്യാപനത്തോടെ GitHub Discussions / Discord അപ്ഡേറ്റ് ചെയ്യുക
-- [ ] അടുത്ത പതിപ്പിനായി മൈൽസ്റ്റോൺ തുറക്കുക
-- [ ] ഗുരുതരമാണെങ്കിൽ: ചർച്ച പിൻ ചെയ്യുക അല്ലെങ്കിൽ ആപ്പിനുള്ളിലെ ബാനറിനായി `news.json`-ൽ പോസ്റ്റ് ചെയ്യുക
+- [ ] അടുത്ത version-നായി milestone തുറക്കുക
+- [ ] critical ആണെങ്കിൽ: discussion pin ചെയ്യുക അല്ലെങ്കിൽ in-app banner-നായി `news.json`-ൽ post ചെയ്യുക
 
-### Radar പൊതു-ലോഞ്ച് ഗേറ്റ്
+### Radar public-launch gate
 
-Radar പ്രഖ്യാപനം ഉദ്ദേശ്യപൂർവം `active: false` സഹിതമാണ് കമ്മിറ്റ് ചെയ്തിരിക്കുന്നത്. താഴെയുള്ള ഓരോ ഇനത്തിനും തെളിവ് ലഭിച്ചശേഷം നടത്തുന്ന വേറിട്ട
-മാറ്റമാണ് ആക്റ്റിവേഷൻ:
+Radar announcement ഉദ്ദേശപൂർവ്വം `active: false` ആയി commit ചെയ്തതാണ്. താഴെ പറയുന്ന ഓരോ ഇനത്തിനും തെളിവ് ലഭിച്ചതിന് ശേഷം activation ഒരു വേർതിരിച്ച
+മാറ്റമായിരിക്കും:
 
-- [ ] സ്റ്റാക്ക് ചെയ്ത എല്ലാ Radar PR-കളും ലയിപ്പിച്ചിട്ടുണ്ട്, കൂടാതെ release-tip CI പച്ചയാണ്
-- [ ] `RADAR_ENABLED` ഡിഫോൾട്ടായി ഓഫ് നിലയിൽ തന്നെയാക്കി OSS Radar റൂട്ടുകൾ ഡിപ്ലോയ് ചെയ്ത് സ്മോക്ക് ടെസ്റ്റ് നടത്തുക
-- [ ] പേരിട്ട Radar ഹോസ്റ്റിൽ `GET /planos`, `/termos`, `/privacidade`, `/reembolso` എന്നിവ സ്മോക്ക് ടെസ്റ്റ് ചെയ്യുക
-- [ ] ഓപ്പറേറ്ററുടെ തിരിച്ചറിയൽ/ബന്ധപ്പെടാനുള്ള വിവരം/വിലാസം, ഉടമ അംഗീകരിച്ച നിയമപരമായ അവലോകനം എന്നിവ സ്വകാര്യ സർവീസിൽ രേഖപ്പെടുത്തുക
-- [ ] Stripe Checkout-ഉം സൈൻ ചെയ്ത webhook-ഉം ടെസ്റ്റ് മോഡിൽ മാത്രം പരീക്ഷിക്കുക
-- [ ] അംഗീകരിച്ച അയച്ചയാൾ/ഡൊമെയ്ൻ ഉപയോഗിച്ച് എൻക്രിപ്റ്റ് ചെയ്ത ഒരു ട്രാൻസാക്ഷണൽ-ഇമെയിൽ ഡെലിവറി പരീക്ഷിക്കുക
-- [ ] ബാക്കപ്പ് റീസ്റ്റോറും മേൽനോട്ടത്തിലുള്ള, ബജറ്റ് പരിധിയുള്ള ഒരു ഗവേഷണ റണ്ണും തെളിയിക്കുക
-- [ ] സംഭാവനാ തെളിവുകൾ സ്വീകരിക്കുന്നതിന് മുമ്പ് BRL/PIX അവലോകന നയം അംഗീകരിക്കുക
-- [ ] മുമ്പത്തെ ഗേറ്റുകൾ പൂർത്തിയാക്കിയശേഷം മാത്രം പൊതു Checkout പ്രവർത്തനക്ഷമമാക്കുക, തുടർന്ന് പുതിയ `news.json` ID സജീവമാക്കുക
-- [ ] Home ബാനർ പ്രാദേശികവൽക്കരിച്ച പകർപ്പ് ഉപയോഗിക്കുന്നുവെന്നും പഴയ ID നിരസിച്ചതിന് ശേഷം പുതിയ ID വീണ്ടും പ്രത്യക്ഷപ്പെടുന്നുവെന്നും പരിശോധിക്കുക
+- [ ] എല്ലാ stacked Radar PR-കളും merge ചെയ്തിട്ടുണ്ടെന്നും release-tip CI green ആണെന്നും ഉറപ്പാക്കുക
+- [ ] Deploy ചെയ്ത് Radar screens default ആയി ദൃശ്യമാണെന്നും opt-in വരെ feed sync idle ആയി തുടരുന്നുണ്ടെന്നും സ്ഥിരീകരിക്കുക
+- [ ] പേരിട്ടിരിക്കുന്ന Radar host-ൽ `GET /planos`, `/termos`, `/privacidade`, `/reembolso` smoke ചെയ്യുക
+- [ ] private service-ൽ operator identity/contact/address-വും owner-approved legal review-വും രേഖപ്പെടുത്തുക
+- [ ] test mode-ൽ മാത്രം Stripe Checkout-വും signed webhook-വും പ്രവർത്തിപ്പിക്കുക
+- [ ] approved sender/domain ഉപയോഗിച്ച് encrypted transactional-email delivery ഒന്ന് പരീക്ഷിക്കുക
+- [ ] backup restore-വും supervised, budget-capped research run ഒന്ന് നടത്തുകയും തെളിയിക്കുകയും ചെയ്യുക
+- [ ] donation evidence സ്വീകരിക്കുന്നതിന് മുമ്പ് BRL/PIX review policy അംഗീകരിക്കുക
+- [ ] മുകളിലെ gates പൂർത്തിയായതിന് ശേഷം മാത്രം public Checkout enable ചെയ്യുക, തുടർന്ന് പുതിയ `news.json` ID activate ചെയ്യുക
+- [ ] Home banner localized copy ഉപയോഗിക്കുന്നുണ്ടെന്നും പഴയ ID dismiss ചെയ്തതിന് ശേഷം പുതിയ ID വീണ്ടും പ്രത്യക്ഷപ്പെടുന്നുണ്ടെന്നും സ്ഥിരീകരിക്കുക
 
-## എംബെഡഡ് സർവീസുകളുടെ സ്മോക്ക് പരിശോധന (v3.8.4+)
+## Embedded Services സ്മോക്ക് (v3.8.4+)
 
-എംബെഡഡ് സർവീസുകളിലെ മാറ്റങ്ങൾ ഉൾപ്പെടുന്ന ഏതൊരു റിലീസും പുറത്തിറക്കുന്നതിന് മുമ്പ്, പരിശോധിക്കുക:
+Embedded services മാറ്റങ്ങൾ ഉൾപ്പെടുന്ന ഏതെങ്കിലും റിലീസ് ഷിപ്പ് ചെയ്യുന്നതിന് മുമ്പ് പരിശോധിക്കുക:
 
-### പുതിയ-DB ബൂട്ട് (മൈഗ്രേഷൻ കൂട്ടിയിടികൾ കണ്ടെത്തുന്നു — v3.8.4 ഹോട്ട്ഫിക്സിന് ശേഷം ചേർത്തത്)
+### പുതിയ DB ബൂട്ട് (മൈഗ്രേഷൻ കൂട്ടിയിടലുകൾ കണ്ടെത്തുന്നു — v3.8.4 hotfix-ന് ശേഷം ചേർത്തത്)
 
-- [ ] `DATA_DIR=$(mktemp -d) npm start &` — ബൂട്ടിനായി 10 സെക്കൻഡ് കാത്തിരിക്കുക
-- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` `"9router"` തിരികെ നൽകുന്നു (404 അല്ല, 500 അല്ല). മൈഗ്രേഷൻ `071_services.sql` പ്രയോഗിച്ചെന്നും + റോ സീഡ് ചെയ്തെന്നും സ്ഥിരീകരിക്കുന്നു.
-- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(version_manager);" | grep -E "provider_expose|logs_buffer_path|last_sync_at"` 3 റോ തിരികെ നൽകുന്നു.
-- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` 2 റോ തിരികെ നൽകുന്നു (`070_webhooks_kind_metadata.sql` പ്രയോഗിച്ചെന്ന് സാധൂകരിക്കുന്നു).
-- [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` വിജയിക്കുന്നു — ഭാവിയിലെ കൂട്ടിയിടികളിൽ നിന്ന് സംരക്ഷിക്കുന്നു.
+- [ ] `DATA_DIR=$(mktemp -d) npm start &` — ബൂട്ട് ചെയ്യാൻ 10 സെക്കൻഡ് കാത്തിരിക്കുക
+- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` `"9router"` നൽകുന്നു (404 അല്ല, 500 അല്ല). `071_services.sql` മൈഗ്രേഷൻ പ്രയോഗിക്കുകയും row seed ചെയ്യുകയും ചെയ്തതായി സ്ഥിരീകരിക്കുന്നു.
+- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(version_manager);" | grep -E "provider_expose|logs_buffer_path|last_sync_at"` 3 rows നൽകുന്നു.
+- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` 2 rows നൽകുന്നു (`070_webhooks_kind_metadata.sql` പ്രയോഗിച്ചതായി സാധൂകരിക്കുന്നു).
+- [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` വിജയിക്കുന്നു — ഭാവിയിലെ കൂട്ടിയിടലുകൾക്കെതിരെ സംരക്ഷണം നൽകുന്നു.
 
 ### 9Router
 
-- [ ] `POST /api/services/9router/install` 2 മിനിറ്റിൽ താഴെ സമയത്തിനുള്ളിൽ `installedVersion` സഹിതം 200 തിരികെ നൽകുന്നു
-- [ ] `POST /api/services/9router/start` 30 സെക്കൻഡിൽ താഴെ സമയത്തിനുള്ളിൽ 200-ഉം `state: "running"`-ഉം തിരികെ നൽകുന്നു
+- [ ] `POST /api/services/9router/install` 2 മിനിറ്റിനുള്ളിൽ `installedVersion` സഹിതം 200 നൽകുന്നു
+- [ ] `POST /api/services/9router/start` 30 സെക്കൻഡിനുള്ളിൽ 200 ഉം `state: "running"` ഉം നൽകുന്നു
 - [ ] `GET /api/services/9router/status` `health: "healthy"` റിപ്പോർട്ട് ചെയ്യുന്നു
-- [ ] `"model": "9router/auto/..."` സഹിതമുള്ള `POST /v1/chat/completions` 200 തിരികെ നൽകുന്നു (9Router വഴിയുള്ള എൻഡ്-ടു-എൻഡ് റൂട്ടിംഗ്)
-- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` പ്രോക്സിക്കുള്ളിൽ 9Router നേറ്റീവ് UI റെൻഡർ ചെയ്യുന്നു (നേരിട്ടുള്ള `127.0.0.1:port` iframe ഇല്ല)
-- [ ] `POST /api/services/9router/rotate-key` `{ keyRotated: true }` തിരികെ നൽകുകയും സർവീസ് പ്രശ്നങ്ങളില്ലാതെ പുനരാരംഭിക്കുകയും ചെയ്യുന്നു
-- [ ] `POST /api/services/9router/stop` 200-ഉം `state: "stopped"`-ഉം തിരികെ നൽകുന്നു
-- [ ] `GET /api/services/9router/logs?tail=50` സമീപകാല ലൈനുകൾ അടങ്ങിയ `snapshot` ഇവന്റോടുകൂടിയ SSE സ്ട്രീം തിരികെ നൽകുന്നു
-- [ ] PATH-ൽ `npm` ഇല്ലാത്ത പരിതസ്ഥിതിയിലെ ഇൻസ്റ്റാളേഷൻ, സൗഹൃദപരമായ (സ്റ്റാക്ക്-ട്രേസ് അല്ലാത്ത) പിശക് സന്ദേശത്തോടുകൂടി 500 തിരികെ നൽകുന്നു
+- [ ] `"model": "9router/auto/..."` ഉപയോഗിച്ചുള്ള `POST /v1/chat/completions` 200 നൽകുന്നു (9Router വഴിയുള്ള end-to-end routing)
+- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` proxy-യ്ക്കുള്ളിൽ 9Router native UI റെൻഡർ ചെയ്യുന്നു (നേരിട്ടുള്ള `127.0.0.1:port` iframe ഇല്ല)
+- [ ] `POST /api/services/9router/rotate-key` `{ keyRotated: true }` നൽകുകയും service ശരിയായി പുനരാരംഭിക്കുകയും ചെയ്യുന്നു
+- [ ] `POST /api/services/9router/stop` 200 ഉം `state: "stopped"` ഉം നൽകുന്നു
+- [ ] `GET /api/services/9router/logs?tail=50` അടുത്തകാലത്തെ വരികൾ അടങ്ങിയ `snapshot` event ഉള്ള SSE stream നൽകുന്നു
+- [ ] PATH-ൽ `npm` ഇല്ലാത്ത environment-ൽ install ചെയ്യുമ്പോൾ സൗഹൃദപരമായ (stack trace ഇല്ലാത്ത) error message സഹിതം 500 നൽകുന്നു
 
 ### CLIProxyAPI
 
-- [ ] `POST /api/services/cliproxy/install` 2 മിനിറ്റിൽ താഴെ സമയത്തിനുള്ളിൽ 200 തിരികെ നൽകുന്നു
-- [ ] `POST /api/services/cliproxy/start` 30 സെക്കൻഡിൽ താഴെ സമയത്തിനുള്ളിൽ 200-ഉം `state: "running"`-ഉം തിരികെ നൽകുന്നു
+- [ ] `POST /api/services/cliproxy/install` 2 മിനിറ്റിനുള്ളിൽ 200 നൽകുന്നു
+- [ ] `POST /api/services/cliproxy/start` 30 സെക്കൻഡിനുള്ളിൽ 200 ഉം `state: "running"` ഉം നൽകുന്നു
 - [ ] `GET /api/services/cliproxy/status` `health: "healthy"` റിപ്പോർട്ട് ചെയ്യുന്നു
-- [ ] `POST /api/services/cliproxy/stop` 200-ഉം `state: "stopped"`-ഉം തിരികെ നൽകുന്നു
-- [ ] `GET /api/services/cliproxy/logs?tail=50` SSE സ്ട്രീം തിരികെ നൽകുന്നു
+- [ ] `POST /api/services/cliproxy/stop` 200 ഉം `state: "stopped"` ഉം നൽകുന്നു
+- [ ] `GET /api/services/cliproxy/logs?tail=50` SSE stream നൽകുന്നു
 
-### സുരക്ഷാ റിഗ്രഷൻ
+### സുരക്ഷാ regression
 
-- [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/9router/start` `403 LOCAL_ONLY` തിരികെ നൽകുന്നു
-- [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` `403 LOCAL_ONLY` തിരികെ നൽകുന്നു
-- [ ] `/api/services/*`-ൽ നിന്നുള്ള പിശക് പ്രതികരണങ്ങളിൽ `err.stack` അല്ലെങ്കിൽ അബ്സല്യൂട്ട് ഫയൽ പാതകൾ അടങ്ങിയിട്ടില്ല
+- [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/9router/start` `403 LOCAL_ONLY` നൽകുന്നു
+- [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` `403 LOCAL_ONLY` നൽകുന്നു
+- [ ] `/api/services/*`-ൽ നിന്നുള്ള error responses-ൽ `err.stack` അല്ലെങ്കിൽ absolute file paths അടങ്ങിയിട്ടില്ല
 
 ## v3.8.0+ പരിശോധനകൾ
 
-ഏതൊരു v3.8.x റിലീസും പുറത്തിറക്കുന്നതിന് മുമ്പ്, ഈ അധിക ഇനങ്ങൾ പരിശോധിക്കുക:
+ഏതെങ്കിലും v3.8.x റിലീസ് ഷിപ്പ് ചെയ്യുന്നതിന് മുമ്പ്, താഴെപ്പറയുന്ന അധിക ഇനങ്ങൾ പരിശോധിക്കുക:
 
-- [ ] `omniroute --tray` macOS-ൽ ബൂട്ട് ചെയ്യുന്നു (`~/.omniroute/runtime/`-ലേക്ക് systray2 ഇൻസ്റ്റാൾ ചെയ്തിരിക്കുന്നു)
-- [ ] `omniroute --tray` Linux-ൽ ബൂട്ട് ചെയ്യുന്നു (DISPLAY ആവശ്യമാണ്; സജ്ജീകരിച്ചിട്ടില്ലെങ്കിൽ മാന്യമായ പിശക്)
-- [ ] `omniroute --tray` Windows-ൽ ബൂട്ട് ചെയ്യുന്നു (PowerShell NotifyIcon, അധിക ബൈനറികളില്ല)
-- [ ] `omniroute config tray enable` ഓട്ടോസ്റ്റാർട്ട് എൻട്രി സൃഷ്ടിക്കുന്നു; disable അത് നീക്കം ചെയ്യുന്നു
-- [ ] `npm install -g omniroute@<this-version>` ഗുരുതരമായ എക്സിറ്റ് ഇല്ലാതെ postinstall പ്രവർത്തിപ്പിക്കുന്നു
-- [ ] അപ്ഡേറ്റ് പാത ഓപ്ഷണൽ ഡിപ്പെൻഡൻസികൾ നിലനിർത്തുന്നു: `omniroute update --apply`-ഉം ഓട്ടോ-അപ്ഡേറ്ററും
-      `npm install -g … --include=optional` പ്രവർത്തിപ്പിക്കുന്നതിനാൽ `optionalDependencies` (better-sqlite3,
-      keytar, tls-client, കൂടാതെ llmlingua SLM സ്റ്റാക്ക്: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) ഒരു അപ്ഡേറ്റിനെ അതിജീവിക്കുന്നു. ultra `modelPath` SLM ടയറിന്
-      tinybert മോഡലും ആവശ്യമാണ്; ആദ്യ ഉപയോഗത്തിൽ അത് `${DATA_DIR}/models/llmlingua`-ലേക്ക് സ്വയമേവ ഡൗൺലോഡ് ചെയ്യപ്പെടുന്നു. തുടർന്ന് Postinstall
-      (`scripts/build/colocateOptionals.mjs`) SLM ഓപ്ഷണൽ ക്ലോഷറിനെ `dist/node_modules`-ലേക്ക് ഒരുമിച്ച് സ്ഥാപിക്കുന്നതിനാൽ
-      വർക്കർ ഒരൊറ്റ `@huggingface/transformers` ^4.2.0 ഇൻസ്റ്റൻസ് പരിഹരിക്കുന്നു —
-      സ്റ്റാൻഡ്എലോൺ ട്രേസ് transformers മാത്രം ബണ്ടിൽ ചെയ്യുന്നു, ഡൈനാമിക്കായി ഇമ്പോർട്ട് ചെയ്ത
-      ഓപ്ഷണലുകൾ അല്ല; അതിനാൽ ഇത് ഇല്ലെങ്കിൽ വർക്കർ റൂട്ടിലെ transformers-നെതിരെ llmlingua-2 ലോഡ് ചെയ്യുകയും
-      SLM ടയർ നിശ്ശബ്ദമായി fail-open ആകുകയും ചെയ്യും.
-- [ ] `.env` ഇല്ലാതെ `omniroute status` പ്രവർത്തിക്കുന്നു (CLI ടോക്കൺ പാത, ലൂപ്പ്ബാക്ക് മാത്രം)
-- [ ] `curl http://localhost:20128/api/shutdown` 401 തിരികെ നൽകുന്നു (എല്ലായ്പ്പോഴും സംരക്ഷിക്കപ്പെട്ട റൂട്ട്)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 401 തിരികെ നൽകുന്നു (ലൂപ്പ്ബാക്ക് ഗാർഡ്)
-- [ ] ആദ്യ പ്രവർത്തനത്തിൽ SQLite റൺടൈം `bundled` ആയി പരിഹരിക്കപ്പെടുന്നു (ബണ്ടിൽ ചെയ്ത ബൈനറി പ്ലാറ്റ്ഫോമിന് സാധുവാണ്)
-- [ ] `node_modules/better-sqlite3` ഇല്ലാതാക്കുമ്പോൾ SQLite റൺടൈം `runtime`-ലേക്ക് ഫാൾബാക്ക് ചെയ്യുന്നു
-- [ ] സ്മാർട്ട് MCP ഫിൽട്ടർ യഥാർത്ഥ `playwright-mcp browser_snapshot` ഔട്ട്പുട്ട് കംപ്രസ് ചെയ്യുന്നു (≥50% കുറവ്)
-- [ ] എല്ലാ 10 `skills/omniroute*/SKILL.md` ഫയലുകളും raw GitHub URL വഴി പൊതുവായി ലഭ്യമാകുന്നു
-- [ ] പുതിയ സജ്ജീകരണത്തിൽ ഓൺബോർഡിംഗ് വിസാർഡ് "ഇത് എങ്ങനെ പ്രവർത്തിക്കുന്നു" എന്ന ടയർ ടൂർ ഘട്ടം കാണിക്കുന്നു
-- [ ] ഹോം ഡാഷ്ബോർഡിലെ ടയർ കവറേജ് വിഡ്ജറ്റ് കോൺഫിഗർ ചെയ്ത/സജീവമായ എണ്ണങ്ങൾ കാണിക്കുന്നു
+- [ ] `omniroute --tray` macOS-ൽ ബൂട്ട് ചെയ്യുന്നു (systray2 `~/.omniroute/runtime/`-ൽ ഇൻസ്റ്റാൾ ചെയ്തിട്ടുണ്ട്)
+- [ ] `omniroute --tray` Linux-ൽ ബൂട്ട് ചെയ്യുന്നു (DISPLAY ആവശ്യമാണ്; സജ്ജീകരിച്ചിട്ടില്ലെങ്കിൽ graceful error)
+- [ ] `omniroute --tray` Windows-ൽ ബൂട്ട് ചെയ്യുന്നു (PowerShell NotifyIcon, അധിക binaries ഒന്നുമില്ല)
+- [ ] `omniroute config tray enable` autostart entry സൃഷ്ടിക്കുന്നു; disable അത് നീക്കം ചെയ്യുന്നു
+- [ ] `npm install -g omniroute@<this-version>` fatal exit ഇല്ലാതെ postinstall പ്രവർത്തിപ്പിക്കുന്നു
+- [ ] Update path optional deps നിലനിർത്തുന്നു: `omniroute update --apply`-യും auto-updater-ഉം
+      `npm install -g … --include=optional` പ്രവർത്തിപ്പിക്കുന്നു, അതുവഴി `optionalDependencies` (`better-sqlite3`,
+      `keytar`, `tls-client`, കൂടാതെ llmlingua SLM stack: `@atjsh/llmlingua-2@2.0.5`,
+      `js-tiktoken`) ഒരു update-ന് ശേഷവും നിലനിൽക്കുന്നു. ultra `modelPath` SLM tier-ന് tinybert model-ും
+      ആവശ്യമാണ്; ആദ്യ ഉപയോഗത്തിൽ അത് `${DATA_DIR}/models/llmlingua`-യിലേക്ക് auto-download ചെയ്യപ്പെടുന്നു.
+      തുടർന്ന് postinstall (`scripts/build/colocateOptionals.mjs`) SLM optional closure-നെ
+      `dist/node_modules`-ലേക്ക് co-locate ചെയ്യുന്നു, അതുവഴി worker ഒറ്റ
+      `@huggingface/transformers` ^4.2.0 instance resolve ചെയ്യുന്നു — standalone trace bundles
+      transformers മാത്രം bundle ചെയ്യുന്നു, dynamically-imported optionals bundle ചെയ്യുന്നില്ല;
+      അതിനാൽ ഇത് ഇല്ലെങ്കിൽ worker root-ന്റെ transformers ഉപയോഗിച്ച് llmlingua-2 ലോഡ് ചെയ്യുകയും
+      SLM tier നിശ്ശബ്ദമായി fail-open ആകുകയും ചെയ്യും.
+- [ ] `.env` ഇല്ലാതെയും `omniroute status` പ്രവർത്തിക്കുന്നു (CLI token path, loopback മാത്രം)
+- [ ] `curl http://localhost:20128/api/shutdown` 401 നൽകുന്നു (എപ്പോഴും സംരക്ഷിക്കപ്പെടുന്ന route)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 401 നൽകുന്നു (loopback guard)
+- [ ] SQLite runtime ആദ്യ റണ്ണിൽ `bundled` ആയി resolve ചെയ്യുന്നു (platform-നു സാധുവായ bundled binary)
+- [ ] `node_modules/better-sqlite3` ഇല്ലാതാക്കിയാൽ SQLite runtime `runtime`-ലേക്ക് fallback ചെയ്യുന്നു
+- [ ] Smart MCP filter യഥാർത്ഥ `playwright-mcp browser_snapshot` output compress ചെയ്യുന്നു (≥50% reduction)
+- [ ] എല്ലാ 10 `skills/omniroute*/SKILL.md` files-ഉം raw GitHub URL വഴി പൊതുവായി fetch ചെയ്യാവുന്നതാണ്
+- [ ] പുതിയ setup-ൽ onboarding wizard "How It Works" tier tour step കാണിക്കുന്നു
+- [ ] Home dashboard tier coverage widget configured/active counts കാണിക്കുന്നു
 
 ---
 
 ## 3.9.0 LTS കട്ട് (3.8.58-ൽ റിഹേഴ്സൽ ചെയ്തത്)
 
-v3.8.59-ന് ശേഷമുള്ള അടുത്ത പതിപ്പ് 3.9.0 ആണ്, അതിന്റെ ടിപ്പ് ദീർഘകാലം നിലനിൽക്കുന്ന രണ്ട് ബ്രാഞ്ചുകളായി മാറുന്നു:
-`stable/v3` (v3 LTS ലൈൻ, npm `latest`) കൂടാതെ `develop` (v4, 4.0.0-ലേക്ക് ഉയർത്തിയത്, npm
-`nightly`). ബ്രാഞ്ച്/ചാനൽ മോഡൽ, ഫോർവേഡ്-പോർട്ട്, ലേബലുകൾ എന്നിവ
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md)-ലുണ്ട്; പദ്ധതി [ROADMAP](../../ROADMAP.md)-ലാണ് (Phase 3). കട്ട് ഒരിക്കൽ മാത്രമാണ് പ്രവർത്തിക്കുന്നത്;
-3.8.58 ഒരു ഫോർക്കിൽ ഇത് തുടക്കം മുതൽ അവസാനം വരെ റിഹേഴ്സൽ ചെയ്യുന്നു, കൂടാതെ 3.8.59
-[GO/NO-GO ചെക്ക്ലിസ്റ്റ്](./LTS_GO_NO_GO.md) ഉപയോഗിച്ച് അവസാനിക്കുന്നു.
+v3.8.59-ന് ശേഷം അടുത്ത പതിപ്പ് 3.9.0 ആയിരിക്കും, അതിന്റെ ടിപ്പ് ദീർഘകാലം നിലനിൽക്കുന്ന രണ്ട് ബ്രാഞ്ചുകളായി മാറും:
+`stable/v3` (v3 LTS ലൈൻ, npm `latest`), `develop` (v4, 4.0.0 ആയി ഉയർത്തിയത്, npm
+`nightly`). ബ്രാഞ്ച്/ചാനൽ മാതൃകയും, ഫോർവേഡ്-പോർട്ടും ലേബലുകളും
+[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md)-ൽ കാണാം; പദ്ധതി [ROADMAP](../../ROADMAP.md)-ൽ
+(ഘട്ടം 3) ഉണ്ട്. കട്ട് ഒരിക്കൽ മാത്രം നടത്തും;
+3.8.58 ഇത് ഒരു ഫോർക്കിൽ ആരംഭം മുതൽ അവസാനം വരെ റിഹേഴ്സൽ ചെയ്യുന്നു, കൂടാതെ 3.8.59
+[GO/NO-GO checklist](./LTS_GO_NO_GO.md) ഉപയോഗിച്ച് അവസാനിപ്പിക്കുന്നു.
 
-### ഡ്രൈ-റൺ (റീഡ്-ഒൺലി, എപ്പോൾ വേണമെങ്കിലും സുരക്ഷിതം)
+### ഡ്രൈ-റൺ (വായിക്കാൻ മാത്രം, എപ്പോൾ വേണമെങ്കിലും സുരക്ഷിതം)
 
 ```bash
-npm run release:dry-run-lts-cut                       # യഥാർഥ കട്ട്: HEAD-ൽ നിന്ന് 3.9.0, മുൻ ടാഗ് v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # സോഴ്സ് കമ്മിറ്റ് പിൻ ചെയ്യുക
+npm run release:dry-run-lts-cut                       # യഥാർത്ഥ കട്ട്: HEAD-ൽ നിന്നുള്ള 3.9.0, മുമ്പത്തെ ടാഗ് v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # സോഴ്സ് commit നിശ്ചയിക്കുക
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` ഒന്നും പ്രവർത്തിപ്പിക്കുന്നില്ല: ഇത് git, `gh` എന്നിവ വായിച്ച്
-മുഴുവൻ ക്രമവും പ്രിന്റ് ചെയ്യുന്നു — മുൻവ്യവസ്ഥകൾ (സോഴ്സ് റിസോൾവ് ചെയ്യുന്നു, സോഴ്സ് റിപ്പോസിറ്ററിയിൽ പൂർണ്ണ ഹിസ്റ്ററിയുണ്ട് —
-ഒരു shallow clone-ന് `stable/v3` പുഷ് ചെയ്യാനാവില്ല, സ്വീകരിക്കുന്ന ഭാഗം ആദ്യം
-grafted parent-ൽ തന്നെ പാക്ക് നിരസിക്കും, അതിനാൽ ഒരു full clone-ൽ നിന്ന് കട്ട് ചെയ്യുക അല്ലെങ്കിൽ ആദ്യം
-`git fetch --unshallow origin` പ്രവർത്തിപ്പിക്കുക — മുൻ ടാഗ് നിലവിലുണ്ട്, `package.json` ലക്ഷ്യ പതിപ്പിലാണ്,
-ഒരു `release-freeze` issue തുറന്നിരിക്കുന്നു, നിലവിലുള്ള release branch-ൽ തുറന്ന
-`Release branch not green` issue ഇല്ല — നിലവിലില്ലാത്ത ഒരു ബ്രാഞ്ച് `?` unknown എന്ന് റിപ്പോർട്ട് ചെയ്യുന്നു,
-ഒരിക്കലും green അല്ല — Mergify `release` queue കോൺഫിഗർ ചെയ്തിരിക്കുന്നു (G11: `queue_rules`, `checks_timeout`,
-ലേബൽ `queue`), `release/*` ruleset ഇപ്പോഴും deletion-ഉം force-push-ഉം തടയുന്നു, കൂടാതെ
-`stable/v3`, `develop` എന്നിവ ഇതുവരെ നിലവിലില്ല), രണ്ട് branch ഘട്ടങ്ങൾ, ഏത് dormant-workflow
-ട്രിഗറുകളും `if:` നിബന്ധനകളും true ആകുന്നു (കൂടാതെ ഏതൊക്കെ ഒരു repository variable ഉപയോഗിച്ച് gated ആയി തുടരുന്നു അല്ലെങ്കിൽ
-canonical repository-ലേക്ക് pinned ആയി തുടരുന്നു), പ്രതീക്ഷിക്കുന്ന dist-tags (`latest` → 3.9.0, `next`, `nightly`
-എന്നിവ ശൂന്യം), rollback എന്നിവ. Exit `0` = `RESULT: READY`, `1` = തടസ്സപ്പെടുത്തുന്ന ഒരു മുൻവ്യവസ്ഥ
-പരാജയപ്പെട്ടു (`✗`), `2` = ഉപയോഗത്തിലെ പിശക്. `--advisory <id,...>` ഒരു പരിശോധനയെ മറച്ചുവയ്ക്കാതെ
-warning (`!`) ആയി താഴ്ത്തുന്നു.
+`scripts/release/dry-run-lts-cut.mjs` ഒന്നും എക്സിക്യൂട്ട് ചെയ്യുന്നില്ല: ഇത് git, `gh` എന്നിവ വായിച്ച്
+മുഴുവൻ ക്രമവും പ്രിന്റ് ചെയ്യുന്നു — മുൻവ്യവസ്ഥകൾ (സോഴ്സ് പരിഹരിക്കപ്പെടുന്നു, സോഴ്സ് റിപ്പോസിറ്ററിക്ക് പൂർണ്ണ ചരിത്രമുണ്ട് —
+ഒരു shallow clone-ന് `stable/v3` push ചെയ്യാൻ കഴിയില്ല, ആദ്യ grafted parent-ൽ സ്വീകരിക്കുന്ന വശം pack നിരസിക്കും,
+അതിനാൽ പൂർണ്ണ clone-ൽ നിന്ന് കട്ട് ചെയ്യുക അല്ലെങ്കിൽ ആദ്യം `git fetch --unshallow origin` നടത്തുക — മുമ്പത്തെ
+ടാഗ് നിലവിലുണ്ട്, `package.json` ലക്ഷ്യ പതിപ്പാണ്, ഒരു `release-freeze` issue തുറന്നിട്ടുണ്ട്, നിലവിലുള്ള release
+ബ്രാഞ്ചിൽ തുറന്ന `Release branch not green` issue ഇല്ല — നിലവിലില്ലാത്ത ഒരു ബ്രാഞ്ച് `?` unknown ആയി റിപ്പോർട്ട് ചെയ്യും,
+ഒരിക്കലും green ആയി കണക്കാക്കില്ല — omni-queue release PR-കൾ ലാൻഡ് ചെയ്യുന്നു (G11:
+`config/merge-queue/config.json` സാധുവാണ്, അതിലെ `bases` release ബ്രാഞ്ച് മാനേജ് ചെയ്യുന്നു,
+`mode` `live` ആണ്, അതിന്റെ label നിലവിലുണ്ട്), `release/*` ruleset ഇപ്പോഴും deletion-വും force-push-ും തടയുന്നു,
+`stable/v3`, `develop` എന്നിവ ഇതുവരെ നിലവിലില്ല), രണ്ട് ബ്രാഞ്ച് ഘട്ടങ്ങൾ, ഏത് dormant-workflow
+ട്രിഗറുകളും `if:` നിബന്ധനകളും true ആകുന്നു (ഏതൊക്കെയാണ് ഒരു repository variable വഴി gated ആയി തുടരുന്നതെന്നും
+canonical repository-ലേക്ക് pinned ആകുന്നതെന്നും), പ്രതീക്ഷിക്കുന്ന dist-tags (`latest` → 3.9.0, `next`, `nightly`
+ശൂന്യം) കൂടാതെ rollback. Exit `0` = `RESULT: READY`, `1` = ഒരു തടയുന്ന മുൻവ്യവസ്ഥ പരാജയപ്പെട്ടു (`✗`),
+`2` = usage error. `--advisory <id,...>` ഒരു check-നെ warning (`!`) ആയി തരംതാഴ്ത്തുന്നു, എന്നാൽ
+അത് മറയ്ക്കുന്നില്ല.
 
-3.9.0 release freeze ഇപ്പോഴും തുറന്നിരിക്കുമ്പോൾ യഥാർഥ കട്ടിന്റെ dry-run പ്രവർത്തിപ്പിക്കുക — ടാഗിന് ശേഷം,
-Phase 12c freeze നീക്കുന്നതിന് മുമ്പാണ് ബ്രാഞ്ചുകൾ സൃഷ്ടിക്കുന്നത്.
+3.9.0 release freeze ഇപ്പോഴും തുറന്നിരിക്കുമ്പോൾ യഥാർത്ഥ കട്ടിന്റെ dry-run നടത്തുക — ടാഗിന് ശേഷം, Phase 12c
+freeze ഉയർത്തുന്നതിന് മുമ്പാണ് ബ്രാഞ്ചുകൾ സൃഷ്ടിക്കുന്നത്.
 
-### 3.8.58 റിഹേഴ്സൽ (ഫോർക്കിൽ മാത്രം)
+### 3.8.58 റിഹേഴ്സൽ (ഫോർക്ക് മാത്രം)
 
 ```bash
-# 1. റിഹേഴ്സൽ പാരാമീറ്ററുകൾ ഉപയോഗിച്ച് നിലവിലെ ടിപ്പിൽ ഡ്രൈ-റൺ ചെയ്യുക
+# 1. റിഹേഴ്സൽ പാരാമീറ്ററുകൾ ഉപയോഗിച്ച് നിലവിലെ ടിപ്പിൽ ഡ്രൈ-റൺ നടത്തുക
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. ഒരു FORK റിമോട്ടിൽ പ്രവർത്തിപ്പിക്കുക (origin, അല്ലെങ്കിൽ canonical repository-യുടെ URL ഉള്ള
-#    ഏതെങ്കിലും റിമോട്ട് നിരസിക്കപ്പെടും; ഓരോ ഘട്ടവും ടെർമിനലിൽ സ്ഥിരീകരണം ചോദിക്കും)
+# 2. ഒരു FORK remote-നെതിരെ എക്സിക്യൂട്ട് ചെയ്യുക (origin, അല്ലെങ്കിൽ canonical
+#    repository ആയ URL ഉള്ള ഏതെങ്കിലും remote നിരസിക്കപ്പെടും; ഓരോ ഘട്ടവും terminal-ൽ സ്ഥിരീകരണം ചോദിക്കും)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. ഫോർക്കിലെ dormant workflows പ്രവർത്തിപ്പിക്കുക (ഡ്രൈ-റൺ ഒരു canonical-repository pin
-#    റിപ്പോർട്ട് ചെയ്യുന്നിടത്ത് workflow_dispatch), തുടർന്ന് rollback ചെയ്യുക
+# 3. ഫോർക്കിലെ dormant workflows പരീക്ഷിക്കുക (dry-run canonical-repository pin റിപ്പോർട്ട് ചെയ്യുന്നിടത്ത്
+#    workflow_dispatch ഉപയോഗിക്കുക), തുടർന്ന് rollback ചെയ്യുക
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-develop bump commit git plumbing ഉപയോഗിച്ചാണ് നിർമ്മിക്കുന്നത് (working tree സ്പർശിക്കില്ല), കൂടാതെ
-cycle-open commit-ലുള്ള അതേ അഞ്ച് ഫയലുകൾ bump ചെയ്യുന്നു: `package.json`, `open-sse/package.json`,
+develop bump commit git plumbing ഉപയോഗിച്ചാണ് നിർമ്മിക്കുന്നത് (working tree-നെ സ്പർശിക്കുന്നില്ല), കൂടാതെ
+cycle-open commit പോലെ അതേ അഞ്ച് ഫയലുകൾ bump ചെയ്യുന്നു: `package.json`, `open-sse/package.json`,
 `electron/package.json`, `package-lock.json`, `docs/openapi.yaml`. `[4.0.0]`
-CHANGELOG വിഭാഗവും അതിന്റെ i18n mirrors-ഉം പിന്നീട് `develop`-ൽ, അതിന്റെ ആദ്യ
-PR-ന് മുമ്പായി തുറക്കുന്നു. സ്ക്രിപ്റ്റ് ഒരിക്കലും npm dist-tags മാറ്റില്ല — അവ ഒരു scratch package-ൽ റിഹേഴ്സൽ ചെയ്യുക.
+CHANGELOG വിഭാഗവും അതിന്റെ i18n mirrors-ഉം പിന്നീട് `develop`-ൽ തുറക്കും, അതിന്റെ ആദ്യ
+PR-ന് മുമ്പ്. സ്ക്രിപ്റ്റ് ഒരിക്കലും npm dist-tags മാറ്റില്ല — അവ ഒരു scratch package-ൽ റിഹേഴ്സ് ചെയ്യുക.
 
-### PR preview artifact (ഒരിക്കൽ build ചെയ്യുക, അതേ bytes promote ചെയ്യുക)
+### PR പ്രിവ്യൂ artifact (ഒരിക്കൽ build ചെയ്ത് അതേ bytes promote ചെയ്യുക)
 
-`.github/workflows/preview-artifact.yml` ഒരു PR head-ൽ നിന്ന് ഒരു production tarball നിർമ്മിക്കുകയും
-അതേ build സാധൂകരിക്കുകയും ചെയ്യുന്നു (#8084 slice (a)). ഒരേ repository-യിലെ PR-കൾ മാത്രം; ഒന്നും publish ചെയ്യുന്നില്ല.
+`.github/workflows/preview-artifact.yml` ഒരു PR head-ൽ നിന്ന് ഒരു production tarball build ചെയ്യുകയും
+അതേ build സ്ഥിരീകരിക്കുകയും ചെയ്യുന്നു (#8084 slice (a)). ഒരേ റിപ്പോസിറ്ററിയിലെ PR-കൾ മാത്രം; ഒന്നും publish ചെയ്യില്ല.
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # അല്ലെങ്കിൽ `preview-artifact` ലേബൽ ചേർക്കുക
+gh workflow run preview-artifact.yml -f pr_number=<N>   # അല്ലെങ്കിൽ `preview-artifact` label ചേർക്കുക
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
-npm install -g ./omniroute-*.tgz                          # preview install
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # പ്രിവ്യൂ ഇൻസ്റ്റാൾ
 ```
 
-ഈ run `npm ci`, `npm run build:release`, `npm run check:pack-artifact` എന്നിവ പ്രവർത്തിപ്പിക്കുകയും
-tarball pack ചെയ്യുകയും `npm run check:pack-boot` (വ്യാജ secrets, താൽക്കാലിക data dir) പ്രവർത്തിപ്പിക്കുകയും
-വീണ്ടും pack ചെയ്യുകയും ചെയ്യുന്നു; digest സമാനമല്ലെങ്കിൽ ഇത് പരാജയപ്പെടും. തുടർന്ന് `artifact-identity.json`
-(head SHA, base SHA, lockfile hash, platform, arch, node ABI, bundler, build policy —
-`scripts/release/artifact-identity.mjs`) രേഖപ്പെടുത്തുകയും പ്രത്യേക job-ൽ tarball attest ചെയ്യുകയും ചെയ്യുന്നു. ഒരു
-preview promote ചെയ്യുക എന്നത് ആ tarball install ചെയ്യുക എന്നതാണ്: source-ൽ നിന്ന് ഒരിക്കലും വീണ്ടും build ചെയ്യരുത്.
+റൺ `npm ci`, `npm run build:release`, `npm run check:pack-artifact` എന്നിവ നടത്തുകയും, tarball pack ചെയ്യുകയും,
+`npm run check:pack-boot` (വ്യാജ secrets, താൽക്കാലിക data dir) നടത്തുകയും, വീണ്ടും re-pack ചെയ്യുകയും,
+digest ഒരേ അല്ലെങ്കിൽ പരാജയപ്പെടുകയും ചെയ്യുന്നു. തുടർന്ന് `artifact-identity.json` രേഖപ്പെടുത്തുന്നു (head SHA,
+base SHA, lockfile hash, platform, arch, node ABI, bundler, build policy —
+`scripts/release/artifact-identity.mjs`) കൂടാതെ വേറിട്ട job-ൽ tarball attest ചെയ്യുന്നു. ഒരു പ്രിവ്യൂ promote ചെയ്യുന്നത്
+ആ tarball ഇൻസ്റ്റാൾ ചെയ്യുന്നതാണ്: source-ൽ നിന്ന് ഒരിക്കലും വീണ്ടും build ചെയ്യരുത്.
 
 ### കട്ട് (3.9.0, GO-യ്ക്ക് ശേഷം)
 
-1. GO [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md)-ൽ രേഖപ്പെടുത്തി.
-2. `npm run release:dry-run-lts-cut -- --from v3.9.0` എന്നത് `RESULT: READY` പ്രിന്റ് ചെയ്യുന്നു.
-3. ഡ്രൈ-റൺ പ്രിന്റ് ചെയ്യുന്ന commands ഉപയോഗിച്ച് `origin`-ൽ ബ്രാഞ്ചുകൾ കൈകൊണ്ട് സൃഷ്ടിക്കുക —
-   സ്ക്രിപ്റ്റ് `origin`-ലേക്ക് push ചെയ്യാൻ വിസമ്മതിക്കും. റിവ്യൂ ചെയ്ത develop commit വീണ്ടും ഉപയോഗിക്കാൻ,
-   ആദ്യം നിങ്ങളുടെ fork-ൽ 3.9.0 tip-നെതിരെ `--execute` rehearsal പ്രവർത്തിപ്പിക്കുക; ഇത് രണ്ട് SHA-കളും പ്രിന്റ് ചെയ്യും,
+1. GO [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md)-ൽ രേഖപ്പെടുത്തിയിരിക്കുന്നു.
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` `RESULT: READY` പ്രിന്റ് ചെയ്യുന്നു.
+3. dry-run പ്രിന്റ് ചെയ്യുന്ന കമാൻഡുകൾ ഉപയോഗിച്ച് `origin`-ൽ ബ്രാഞ്ചുകൾ കൈകൊണ്ട് സൃഷ്ടിക്കുക —
+   സ്ക്രിപ്റ്റ് `origin`-ലേക്ക് push ചെയ്യുന്നത് നിരസിക്കുന്നു. പരിശോധിച്ച develop commit വീണ്ടും ഉപയോഗിക്കാൻ,
+   ആദ്യം നിങ്ങളുടെ ഫോർക്കിനെതിരെ 3.9.0 ടിപ്പിൽ `--execute` റിഹേഴ്സൽ നടത്തുക; അത് രണ്ട് SHA-കളും പ്രിന്റ് ചെയ്യും,
    അതേ commits push ചെയ്യാം:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. ആദ്യ PR എത്തുന്നതിന് മുമ്പ് `stable/v3`, `develop` എന്നിവ സംരക്ഷിക്കുക (rulesets + merge queue).
-5. പ്രവർത്തനരഹിതമായ workflows, branch നിലവിലുണ്ടാകുന്നതനുസരിച്ച് സജീവമാകും: `forward-port.yml` (`stable/v3`-ലേക്കുള്ള push),
-   `validate-stable-pr.yml` (`stable/v3`-ലേക്കുള്ള PR-കൾ), `nightly-v4-build.yml`
-   (`develop` build ചെയ്യുന്നു). പ്രവർത്തനമാരംഭിക്കുന്നതിന് മുമ്പ് `secrets.FORWARD_PORT_TOKEN` repository secret സജ്ജീകരിക്കുക (അതുവഴി
-   forward-port PR-കളിൽ CI പ്രവർത്തിക്കും); ഉടമ repository variable ആയ
-   `vars.NIGHTLY_PUBLISH`-നെ `true` ആയി സജ്ജീകരിക്കുകയും npm Trusted Publishing
-   `nightly-v4-build.yml` അംഗീകരിക്കുകയും ചെയ്യുന്നതുവരെ nightly publishing പ്രവർത്തനരഹിതമായി തുടരും. Channel resolution നിർവഹിക്കുന്നത് `scripts/release/dist-tag.mjs` ആണ്; `npm-publish.yml` ഉപയോഗിക്കുന്നതും ഇതേ
-   resolver തന്നെയാണ്.
-6. channels പരിശോധിക്കുക: `npm view omniroute dist-tags --json` എന്നത് `latest` = 3.9.0 എന്നും
-   v4 പ്രസിദ്ധീകരിക്കുന്നതുവരെ `next` / `nightly` ഇല്ലെന്നും കാണിക്കണം.
-7. ആവശ്യമെങ്കിൽ rollback ചെയ്യുക: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
+4. ആദ്യ PR എത്തുന്നതിന് മുമ്പ് `stable/v3`, `develop` എന്നിവ സംരക്ഷിക്കുക (റൂൾസെറ്റുകൾ + മെർജ് ക്യൂ).
+5. ബ്രാഞ്ചിന്റെ നിലനിൽപ്പനുസരിച്ചാണ് നിർജ്ജീവമായ വർക്ക്ഫ്ലോകൾ പ്രവർത്തനക്ഷമമാകുന്നത്: `forward-port.yml` (`stable/v3`-ലേക്കുള്ള push), `validate-stable-pr.yml` (`stable/v3`-ലേക്കുള്ള PR-കൾ), `nightly-v4-build.yml` (`develop` build ചെയ്യുന്നു). Go-live-ന് മുമ്പ്, റിപ്പോസിറ്ററി സീക്രട്ട് `secrets.FORWARD_PORT_TOKEN` സജ്ജീകരിക്കുക (അങ്ങനെ forward-port PR-കളിൽ CI പ്രവർത്തിക്കും); ഉടമ റിപ്പോസിറ്ററി വേരിയബിൾ `vars.NIGHTLY_PUBLISH` `true` ആയി സജ്ജീകരിക്കുന്നതുവരെ, കൂടാതെ npm Trusted Publishing `nightly-v4-build.yml` അംഗീകരിക്കുന്നതുവരെ, nightly പ്രസിദ്ധീകരണം ഓഫായിരിക്കും. ചാനൽ പരിഹാരം `scripts/release/dist-tag.mjs`-ലാണ്; `npm-publish.yml` ഉപയോഗിക്കുന്ന അതേ റിസോൾവറാണിത്.
+6. ചാനലുകൾ പരിശോധിക്കുക: `npm view omniroute dist-tags --json` എന്നത് `latest` = 3.9.0 എന്നും v4 പ്രസിദ്ധീകരിക്കുന്നതുവരെ `next` / `nightly` ഇല്ലെന്നും കാണിക്കുന്നു.
+7. ആവശ്യമെങ്കിൽ റോൾബാക്ക് ചെയ്യുക: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
    കൂടാതെ `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
@@ -497,26 +507,26 @@ preview promote ചെയ്യുക എന്നത് ആ tarball install ച
 
 റിലീസിൽ ഗുരുതരമായ പ്രശ്നമുണ്ടെങ്കിൽ:
 
-1. `gh release edit vX.Y.Z --prerelease` (ഏറ്റവും പുതിയതല്ലെന്ന് അടയാളപ്പെടുത്തുന്നു)
+1. `gh release edit vX.Y.Z --prerelease` (ഏറ്റവും പുതിയ റിലീസായി കണക്കാക്കാതിരിക്കാൻ അടയാളപ്പെടുത്തുന്നു)
 2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z` (ഉപയോക്താക്കൾ ഇതുവരെ സ്വീകരിച്ചിട്ടില്ലെങ്കിൽ മാത്രം)
 3. അല്ലെങ്കിൽ: `release/vX.Y.0`-ൽ ഹോട്ട്ഫിക്സ് → പാച്ച് റിലീസ് `vX.Y.(Z+1)`
 4. GitHub Discussions-ലും Discord-ലും ഉടൻ അറിയിക്കുക
 
 ## കർശന നിയമങ്ങൾ
 
-- ഒരിക്കലും നേരിട്ട് `main`-ലേക്ക് കമ്മിറ്റ് ചെയ്യരുത്
+- ഒരിക്കലും `main`-ലേക്ക് നേരിട്ട് commit ചെയ്യരുത്
 - `main` അല്ലെങ്കിൽ `release/*` ബ്രാഞ്ചുകളിലേക്ക് ഒരിക്കലും `git push --force` ഉപയോഗിക്കരുത്
-- Husky ഹുക്കുകൾ (`--no-verify`) ഒരിക്കലും ഒഴിവാക്കരുത്
-- രഹസ്യങ്ങൾ, ക്രെഡൻഷ്യലുകൾ, അല്ലെങ്കിൽ `.env` ഫയലുകൾ ഒരിക്കലും കമ്മിറ്റ് ചെയ്യരുത്
-- കവറേജ് ≥60/60/60/60 (സ്റ്റേറ്റ്മെന്റുകൾ/ലൈനുകൾ/ഫങ്ഷനുകൾ/ബ്രാഞ്ചുകൾ) ആയി നിലനിർത്തണം
-- `src/`, `open-sse/`, `electron/`, അല്ലെങ്കിൽ `bin/` എന്നിവയിലെ പ്രൊഡക്ഷൻ കോഡ് മാറ്റുമ്പോൾ എല്ലായ്പ്പോഴും ടെസ്റ്റുകൾ ഉൾപ്പെടുത്തുകയോ അപ്ഡേറ്റ് ചെയ്യുകയോ വേണം
+- ഒരിക്കലും Husky hooks ഒഴിവാക്കരുത് (`--no-verify`)
+- secrets, credentials, അല്ലെങ്കിൽ `.env` ഫയലുകൾ ഒരിക്കലും commit ചെയ്യരുത്
+- Coverage ≥60/60/60/60 (statements/lines/functions/branches) ആയി നിലനിർത്തണം
+- `src/`, `open-sse/`, `electron/`, അല്ലെങ്കിൽ `bin/`-ൽ production code മാറ്റുമ്പോൾ എല്ലായ്പ്പോഴും tests ഉൾപ്പെടുത്തുകയോ അപ്ഡേറ്റ് ചെയ്യുകയോ വേണം
 
 ## ഓട്ടോമേറ്റഡ് സിങ്ക് പരിശോധന
 
-ഒരു PR തുറക്കുന്നതിന് മുമ്പ് ഡോക്സ് സിങ്ക് ഗാർഡ് ലോക്കലായി പ്രവർത്തിപ്പിക്കുക:
+ഒരു PR തുറക്കുന്നതിന് മുമ്പ് docs sync guard ലോക്കലായി പ്രവർത്തിപ്പിക്കുക:
 
 ```bash
 npm run check:docs-sync
 ```
 
-CI-യും `.github/workflows/ci.yml`-ൽ (lint job) ഈ പരിശോധന പ്രവർത്തിപ്പിക്കുന്നു.
+CI-യും ഈ പരിശോധന `.github/workflows/ci.yml`-ലെ (lint job) പ്രവർത്തിപ്പിക്കുന്നു.

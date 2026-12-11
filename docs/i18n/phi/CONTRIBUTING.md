@@ -8,121 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## Setup sa Pag-develop
+## Setup ng Pag-unlad
 
-### Mga Kinakailangan
+### Mga kinakailangan
 
 - **Node.js** `>=22.22.2 <23`, o `>=24.0.0 <27` (inirerekomenda: 24 LTS)
-- **npm** 10+
+- **npm** 10 +
 
-> **Windows gamit ang Node 24:** gamitin ang kasalukuyang 24 LTS patch release (hindi bababa sa 24.20.0).
-> Maaaring mag-abort ang mga naunang release matapos ang matagumpay na mga test kapag isinasara ng `--test-force-exit` ang
-> proseso. Tinutugunan ng [Windows libuv fix](https://github.com/nodejs/node/pull/61999) ng Node
-> ang runtime crash na ito; panatilihing naka-enable ang mga assertion ng test at mga pagsusuri sa paglabas ng runner.
-
-> **Mga gumagamit ng npm v11+ (Node 24+):** Pagkatapos ng `npm install`, tiyaking na-install ang mga native module:
-> `node -e "require('better-sqlite3')"`. Kung mabigo ito dahil sa `MODULE_NOT_FOUND`,
-> patakbuhin ang `npm approve-scripts better-sqlite3 && npm install`. Tingnan ang
-> [Pag-troubleshoot](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows na may Node 24:** gamitin ang kasalukuyang 24 LTS patch release (hindi bababa sa 24.20.0). Maaaring i-abort ang mga naunang release pagkatapos ng matagumpay na mga pagsubok kapag isinara ng `--test-force-exit` ang proseso. [Windows libuv fix](https://github.com/nodejs/node/pull/61999) ng Node ay tumutugon sa runtime crash na ito; panatilihing naka-enable ang mga paninindigan sa pagsubok at paglabas ng runner.
 
 - **Git**
 
-### Pag-clone at Pag-install
+### I-clone at I-install
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
 ```
 
-### Mga Environment Variable
+Gumamit ng checkout na may sarili nitong dependency tree para sa pag-install. Upang tumugma sa npm na bersyon ng CI, gamitin ang pin sa [config/ci/toolchain.json](config/ci/toolchain.json).
+
+Inihahanda `setup:dev` ang naka-lock Bun executable, bini-verify ang naka-install na native runtime, sini-sync `.env`, at nag-i-install ng Husky hooks. Ihanda ang OpenCode executable bago patakbuhin ang integration suite nang lokal.
 
 ```bash
-# Gumawa ng iyong .env mula sa template
-cp .env.example .env
-
-# Bumuo ng mga kinakailangang secret
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
-Mga pangunahing variable para sa development:
+### Mga variable ng kapaligiran
 
-| Variable               | Default para sa Development | Paglalarawan                   |
-| ---------------------- | --------------------------- | ------------------------------ |
-| `PORT`                 | `20128`                     | Port ng server                 |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`    | Base URL para sa frontend      |
-| `JWT_SECRET`           | (bumuo sa itaas)            | Secret para sa pag-sign ng JWT |
-| `INITIAL_PASSWORD`     | `CHANGEME`                  | Password sa unang pag-login    |
-| `APP_LOG_LEVEL`        | `info`                      | Antas ng verbosity ng log      |
+Patakbuhin ang `npm run env:sync` upang lumikha ng `.env` mula sa template o magdagdag ng mga nawawalang entry. Binubuo nito ang machine ID salt para sa isang bagong kapaligiran at pinapanatili ang mga umiiral na halaga. Ang server ay nagbibigay ng JWT at API key secrets sa unang pagsisimula.
+
+Mga pangunahing variable para sa pag-unlad:
+
+| Variable               | Default ng Pag-unlad     | Paglalarawan                |
+| ---------------------- | ------------------------ | --------------------------- |
+| `PORT`                 | `20128`                  | Port ng server              |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL para sa frontend   |
+| `JWT_SECRET`           | (binuo sa startup)       | JWT signing secret          |
+| `INITIAL_PASSWORD`     | `CHANGEME`               | Unang password sa pag-login |
+| `APP_LOG_LEVEL`        | `info`                   | Mag-log verbosity level     |
 
 ### Mga Setting ng Dashboard
 
-Nagbibigay ang dashboard ng mga UI toggle para sa mga feature na maaari ring i-configure gamit ang mga environment variable:
+Nagbibigay ang dashboard ng UI toggle para sa mga feature na maaari ding i-configure sa pamamagitan ng mga variable ng kapaligiran:
 
-| Lokasyon ng Setting | Toggle             | Paglalarawan                             |
-| ------------------- | ------------------ | ---------------------------------------- |
-| Settings → Advanced | Debug Mode         | I-enable ang mga debug request log (UI)  |
-| Settings → General  | Sidebar Visibility | Ipakita/itago ang mga seksyon ng sidebar |
+| Pagtatakda ng Lokasyon | I-toggle           | Paglalarawan                                          |
+| ---------------------- | ------------------ | ----------------------------------------------------- |
+| Mga Setting → Advanced | Debug Mode         | Paganahin ang mga log ng kahilingan sa pag-debug (UI) |
+| → ang mga setting      | Sidebar Visibility | Show/hide sidebar na mga seksyon                      |
 
-Naka-store ang mga setting na ito sa database at nananatili kahit mag-restart, at ino-override ang mga default ng env var kapag itinakda.
+Ang mga setting na ito ay naka-store sa database at nagpapatuloy sa mga pag-restart, na na-override ang mga env var default kapag nakatakda.
 
-### Pagpapatakbo nang Lokal
+### Tumatakbo sa Lokal
 
 ```bash
 # Development mode (hot reload)
 npm run dev
 
 # Production build
-npm run build    # next build → .build/next/ at pagkatapos ay assembleStandalone → dist/
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Mabilis na backend/API-only compile para sa mga pagbabago ng contributor
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Release build (malinis na rebuild + HEAD sentinel — kinakailangan para sa deploy)
-npm run build:release   # rm -rf .build dist at build + nagsusulat ng dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Karaniwang configuration ng port
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Nagsasagawa ang contributor build ng compile-only validation: hindi nito ina-assemble ang standalone
-distribution o bina-build ang mga opsyonal na native packaging asset. Gamitin ang regular na production build kapag
-kailangan mong i-validate ang shippable bundle.
+Ang build ng contributor ay nagsasagawa ng compile-only validation: hindi nito binubuo ang standalone distribution o bumuo ng mga opsyonal na asset ng native packaging. Gamitin ang regular na production build kapag kailangan mong i-validate ang shippable bundle.
 
-### Layout ng Build Output
+### Bumuo ng Output Layout
 
-| Directory | Mga Nilalaman                                                                   | Naka-track |
-| --------- | ------------------------------------------------------------------------------- | ---------- |
-| `src/`    | Source ng application (TypeScript / TSX)                                        | Oo         |
-| `.build/` | Mga intermediate — output ng `next build` (gitignored, `distDir = .build/next`) | Hindi      |
-| `dist/`   | Shippable bundle — ina-assemble ng `assembleStandalone` (gitignored)            | Hindi      |
+| Direktoryo | Mga nilalaman                                                                 | Sinusubaybayan |
+| ---------- | ----------------------------------------------------------------------------- | -------------- |
+| `src/`     | Pinagmulan ng application (TypeScript / TSX)                                  | Oo             |
+| `.build/`  | Mga intermediate — `next build` na output (giignore, `distDir = .build/next`) | Hindi          |
+| `dist/`    | Naipapadalang bundle — na binuo ng `assembleStandalone` (giignore)            | Hindi          |
 
-Isang pass lamang ang build pipeline:
+Ang build pipeline ay isang solong pass:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (output ng Next.js)
-  └─ assembleStandalone()                 (kinokopya ang standalone + static + public + native assets)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-Nililinis din ng `npm run build:release` ang dalawang directory muna at nagsusulat ng
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) bilang deploy integrity sentinel.
+Bukod dito, nililinis muna `npm run build:release` ang parehong mga direktoryo at isinulat `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) bilang isang deploy na integrity sentinel.
 
-Ginagamit ng `npm run build:contributor` ang backend-only build profile. Pansamantala nitong hina-harangan ang
-mga dashboard UI file habang nagbu-build, pinananatili ang mga API route handler, at ibinabalik ang orihinal na mga file
-pagkatapos ng build. Gamitin ang `npm run build` para sa mga pagbabagong nakaaapekto sa dashboard UI o para sa buong
-release validation; hindi kapalit ng release build ang contributor profile.
+Ginagamit ng `npm run build:contributor` ang backend-only build profile. Pansamantala itong nag-stub ng mga file UI sa dashboard habang gumagawa, pinapanatili ang mga humahawak ng ruta API, at nire-restore ang mga orihinal na file pagkatapos ng build. Gamitin ang `npm run build` para sa mga pagbabagong nakakaapekto sa dashboard UI o para sa buong pagpapatunay ng release; ang profile ng contributor ay hindi isang kapalit para sa release build.
 
-> **Tala para sa VPS deploy:** hindi nagbabago ang remote image directory na `/usr/lib/node_modules/omniroute/app/`.
-> Sini-rsync ng mga deploy skill ang mga nilalaman ng `dist/` papunta rito.
-> Tanging ang build output path sa loob ng repository ang inilipat (`app/` → `dist/`).
+> **VPS deploy note:** ang malayuang direktoryo ng imahe `/usr/lib/node_modules/omniroute/app/` ay hindi nagbabago. Ang mga kasanayan sa pag-deploy ay nag-sync ng mga nilalaman ng `dist/` dito. Tanging ang in-repo build output path ang inilipat (`app/` → `dist/`).
 
-Mga default na URL:
+Default na URLs:
 
-- **Dashboard**: `http://localhost:20128/dashboard`
+- **Dashboard** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -172,89 +159,85 @@ Mga scope (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci
 
 ---
 
-## Pagpapatakbo ng mga Test
+## Pagpapatakbo ng mga Pagsusulit
 
 ```bash
-# Lahat ng test (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Isang test file (native test runner ng Node.js — ito ang ginagamit ng karamihan sa mga test)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Ang mga unit test lang na apektado ng iyong pagbabago (kaparehong TIA selector ng CI gate, #8084)
-npm run test:scoped            # mga pagbabago sa pinakabagong commit (o sa working tree)
-npm run test:scoped:staged     # mga staged na pagbabago lang — mahusay na ipares sa isang pre-commit run
-npm run test:scoped:full       # buuing muli muna ang import-graph map (pagkatapos magdagdag/maglipat ng mga file)
-# Ang Exit 1 + "run the full suite" ay nangangahulugang nagbago ang isang hub file (tsconfig, package.json, …) o
-# isang hindi naka-map na source — ligtas na nabibigo ang selector at hindi ito kailanman tahimik na lumalaktaw.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
 # Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# Mga E2E test (nangangailangan ng Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E ng mga protocol client (MCP transports, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Mga test sa compatibility ng ecosystem
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% ng statements/lines/functions/branches
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Pagsusuri ng lint + format
+# Lint + format check
 npm run lint
 npm run check
 
-# Gated na real-upstream combo smoke test (nangangailangan ng access sa VPS + tunay na provider credits)
-# Kumokonekta sa mga TUNAY na provider — may kaunting gastos. HINDI KAILANMAN tumatakbo sa CI. Maayos na nilalaktawan kapag wala ang gate.
-# Kailangan: access sa ssh root@192.168.0.15 (kumukuha ng read-only na DB snapshot mula sa VPS).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Phase-3 VPS live smoke test — mga plain Node ESM script na direktang kumokonekta sa live na .15 server.
-# Nangangailangan ng: access sa ssh root@192.168.0.15 (ginagawa/inaalis ang mga combo sa pamamagitan ng SSH sqlite).
-# Kumokonekta sa mga TUNAY na provider (maliit na gastos). Gumagawa/nagbubura lang ng mga __live_test__* combo. HINDI KAILANMAN tumatakbo sa CI.
-# REQUIRE_API_KEY=false sa .15 kaya hindi kailangan ng API key, ngunit sinusunod ang COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY kung nakatakda.
-npm run test:combo:live:vps              # 7 HTTP scenario (priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # nagdaragdag ng tunay na cross-provider failover scenario (8 sa kabuuan)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Mga tala sa coverage:
+Mga tala sa saklaw:
 
-- Sinusukat ng `npm run test:coverage` ang source coverage para sa pangunahing unit test suite, hindi isinasama ang `tests/**`, at isinasama ang `open-sse/**`
-- Dapat panatilihin ng mga pull request ang coverage gate sa **60%+** para sa statements/lines/functions/branches
-- Kung binabago ng isang PR ang production code sa `src/`, `open-sse/`, `electron/`, o `bin/`, dapat itong magdagdag o mag-update ng mga automated test sa parehong PR
-- Ipinapakita ng `npm run coverage:report` ang detalyadong ulat para sa bawat file mula sa pinakabagong coverage run
-- Pinapanatili ng `npm run test:coverage:legacy` ang mas lumang metric para sa makasaysayang paghahambing
-- Tingnan ang `docs/ops/COVERAGE_PLAN.md` para sa phased roadmap ng pagpapahusay sa coverage
+- nililinis ng `npm run test:coverage` `coverage/` bago patakbuhin `c8`. Sinusukat nito ang source coverage para sa pangunahing unit test suite, hindi kasama `tests/**`, at may kasamang `open-sse/**`.
+- Ang mga kahilingan sa paghila ay dapat panatilihin ang gate ng saklaw sa** 60%+** statements/lines/functions/branches
+- Kung binago ng isang PR ang production code sa `src/`, `open-sse/`, `electron/`, o `bin/`, dapat itong magdagdag o mag-update ng mga awtomatikong pagsubok sa parehong PR
+- Ini-print ng `npm run coverage:report` ang detalyadong ulat ng file-by-file mula sa pinakabagong coverage run
+- Pinapanatili ng `npm run test:coverage:legacy` ang mas lumang sukatan para sa makasaysayang paghahambing
+- Tingnan ang `docs/ops/COVERAGE_PLAN.md` para sa phased na roadmap ng pagpapabuti ng coverage
 
-### Mga Kinakailangan sa Pull Request
+### Pull Request Requirements
 
-Bago magbukas ng PR, gamitin ang
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) upang patakbuhin ang nakatuong loop para sa
-binago mo. Responsibilidad ng CI ang buong unit suite (4 na CI shard), Vitest, ang **60%+** coverage gate, at
-ang production build — walang naidaragdag na signal ang lokal na pagpapatakbo sa mga ito na hindi pa ibibigay ng mga
-pagsusuri sa PR, at sa mas maliliit na machine maaari nitong lubusang gamitin ang host (#8084):
+Bago magbukas ng PR, gamitin ang [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) para patakbuhin ang nakatutok na loop para sa binago mo. Ang buong unit suite (4 CI shards), Vitest, ang** 60%+** coverage gate, at ang production build ay responsibilidad ng CI— na patakbuhin ang mga ito nang lokal ay hindi nagdaragdag ng senyales na hindi na ibibigay sa iyo ng mga PR checks, at sa mas maliliit na makina maaari nitong mababad ang host (#8084):
 
 - Patakbuhin ang mga test file na sumasaklaw sa iyong pagbabago: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- Patakbuhin ang `npm run lint`
-- Isama o i-update ang mga automated test sa parehong PR tuwing nagbabago ang production code
-- Sa mga `node:test` file, ilagay ang bawat top-level na `await` (gaya ng `await import(...)`) bago ang unang `test()` / `describe()`: sa ilalim ng `--test-force-exit`, ang mga test na inirehistro pagkatapos nito ay maaaring tahimik na hindi tumakbo (#18045; ipinapatupad ng `npm run check:test-tla-order`)
-- Isama sa paglalarawan ng PR ang mga binago o idinagdag na test file kapag nagbago ang production code
-- Suriin ang resulta ng SonarQube sa PR kapag naka-configure ang mga project secret sa CI
+- tumakbo `npm run lint`
+- Isama o i-update ang mga automated na pagsubok sa parehong PR sa tuwing nagbabago ang production code
+- Sa `node:test` file, ilagay ang bawat top-level `await` (gaya ng `await import(...)`) bago ang unang `test()` / `describe()`: sa ilalim ng `--test-force-exit`, ang mga pagsubok na nakarehistro pagkatapos na ito ay hindi maaaring tumakbo nang tahimik (#18045; ipinapatupad ng `npm run check:test-tla-order`)
+- Isama ang binago o idinagdag na mga test file sa paglalarawan PR kapag nagbago ang production code
+- Suriin ang resulta ng SonarQube sa PR kapag ang mga lihim ng proyekto ay na-configure sa CI
 
-Kasalukuyang katayuan ng test: **122 unit test file** na sumasaklaw sa:
+Kasalukuyang katayuan ng pagsubok:** 122 unit test files** sumasaklaw:
 
-- Mga provider translator at conversion ng format
-- Rate limiting, circuit breaker, at resilience
-- Semantic cache, idempotency, at pagsubaybay sa progreso
-- Mga operasyon at schema ng database (21 DB module)
-- Mga OAuth flow at authentication
-- Pag-validate ng API endpoint (Zod v4)
-- Mga tool ng MCP server at pagpapatupad ng scope
-- Mga system ng Memory at Skills
+- Mga tagapagsalin ng provider at conversion ng format
+- Paglilimita sa rate, circuit breaker, at katatagan
+- Semantic cache, idempotency, pagsubaybay sa pag-unlad
+- Mga pagpapatakbo ng database at schema (21 DB modules)
+- OAuth daloy at pagpapatunay
+- API endpoint validation (Zod v4)
+- MCP server tool at pagpapatupad ng saklaw
+- Mga sistema ng Memorya at Kasanayan
 
 ---
 
@@ -294,72 +277,72 @@ Tingnan ang `open-sse/utils/stream.ts` at `open-sse/utils/streamHandler.ts` para
 
 ---
 
-## Estruktura ng Proyekto
+## Istruktura ng Proyekto
 
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # Mga pahina ng dashboard (23 seksyon)
-│   ├── api/                # Mga ruta ng API (51 direktoryo)
-│   └── login/              # Mga pahina ng pagpapatotoo (.tsx)
-├── domain/                 # Engine ng patakaran (policyEngine, comboResolver, costRules, atbp.)
-├── lib/                    # Pangunahing lohika ng negosyo (.ts)
-│   ├── a2a/                # Server ng Agent-to-Agent v0.3 protocol
-│   ├── acp/                # Registry ng Agent Communication Protocol
-│   ├── compliance/         # Engine ng patakaran sa pagsunod
-│   ├── db/                 # Mga domain module ng SQLite + 130 migrasyon
-│   ├── memory/             # Persistent na memorya ng pag-uusap
-│   ├── oauth/              # Mga provider, serbisyo, at utility ng OAuth
-│   ├── skills/             # Napapalawak na framework ng kasanayan
-│   ├── usage/              # Pagsubaybay sa paggamit at pagkalkula ng gastos
-│   └── localDb.ts          # Re-export layer lamang — huwag kailanman magdagdag ng lohika rito
-├── middleware/              # Middleware ng request (promptInjectionGuard)
-├── mitm/                   # MITM proxy (sertipiko, DNS, pagruruta ng target)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # Mga React component (.tsx)
-│   ├── constants/          # Mga depinisyon ng provider (329), MCP scope, 20 estratehiya sa pagruruta
-│   ├── utils/              # Circuit breaker, sanitizer, mga helper sa pagpapatotoo
-│   └── validation/         # Mga Zod v4 schema
-└── sse/                    # Pipeline ng SSE proxy
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
 open-sse/                   # @omniroute/open-sse workspace
-├── executors/              # 150 executor module (mga executor class + helper para sa bawat provider)
-├── handlers/               # 11 request handler (chat, responses, embeddings, images, atbp.)
-├── mcp-server/             # MCP server (110 natatanging tool, 3 transport, 33 scope)
-├── services/               # 178 nangungunang antas na serbisyo (combo, autoCombo, rateLimitManager, atbp.)
-├── translator/             # Mga tagasalin ng format (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Transformer ng Responses API
-└── utils/                  # 22 utility module (stream, TLS, proxy, logging)
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
 electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js test runner (1,574 test file)
-├── integration/            # Mga integration test
-├── e2e/                    # Mga Playwright test
-├── security/               # Mga security test
-├── translator/             # Mga test na partikular sa translator
-└── load/                   # Mga load test
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Mga Talaan ng Desisyon sa Arkitektura
-├── architecture/            # Arkitektura at katatagan ng system
-├── comparison/              # OmniRoute kumpara sa mga alternatibo
-├── compression/             # Mga gabay at panuntunan sa compression
-├── dev/                     # Mga gabay sa development
-├── diagrams/                # Mga diagram ng arkitektura
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
 ├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
-├── guides/                  # Gabay ng user, Docker, setup, troubleshooting
-├── i18n/                    # Mga internasyonal na salin ng README
-├── marketing/               # Mga materyal sa marketing
-├── ops/                     # Deployment, proxy, coverage, mga release
-├── providers/               # Dokumentasyong partikular sa provider
-├── reference/               # Sanggunian ng API, mga env var, CLI tool, mga libreng tier
-├── releases/                # Mga tala sa release
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
 ├── routing/                 # Auto-combo engine, reasoning replay
-├── screenshots/             # Mga screenshot ng dashboard
-├── security/                # Mga guardrail, pagsunod, stealth, mga token
-└── specs/                   # Mga espesipikasyon ng disenyo
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -400,6 +383,32 @@ Sumulat ng mga unit test sa `tests/unit/` na sumasaklaw, bilang minimum, sa:
 
 ---
 
+## Ayusin ang isang libreng plano sa loob ng 10 minuto
+
+1. Buksan ang opisyal na pahina ng provider. Kopyahin ang pangungusap o JSON field na nagpapakita ng pagbabago.
+2. Hanapin ang row sa `open-sse/config/freeModelCatalog.data.ts`. I-update `monthlyTokens`, `freeType`, o ang IDs kung kinakailangan. I-update ang `// evidence:` comment gamit ang URL, petsa, at quote. Itakda ang `FREE_CATALOG_CURATED_AT` sa petsa kung kailan mo tiningnan ang pinagmulan.
+3. Para sa isang row na nagbibigay pa rin ng libreng access, patakbuhin ang helper kasama ang na-update na provider at modelong IDs at ang opisyal na source URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Idagdag ang JSON sa `evidence` array sa `config/quality/free-catalog-evidence.json`, palitan ang anumang entry para sa row na iyon. Punan ang bawat `TODO` ng source excerpt kung hiniling, isang buod, mga limitasyon, at ang iyong pangalan o GitHub handle. Alisin ang lumang key ng row mula sa `debt` kung naroroon. Alisin ang mga lipas na record para sa modelong IDs na inalis, pinalitan ng pangalan, o minarkahang `discontinued`.
+
+4. Sa parehong PR, i-update ang probe ng provider sa `scripts/quality/catalog-drift/manifest.json`. I-update ang inaasahang parirala o JSON assertion, `excerpt.sha256_16`, at `backs` kung naaangkop. Magdagdag ng probe kung wala ang provider. Gumamit ng pampublikong GET sa isang page o API sa sariling domain ng provider. Kung ang source ngayon ay sumasalungat sa catalog at ang pag-aayos ay kailangang maghintay, huwag baguhin `backs` upang itago ito. Sabihin ito sa isyu at sa paglalarawan PR. Kung natukoy pa rin ng probe ang parehong pagbabago pagkatapos isara ang isang isyu bilang nakumpleto, komento ng detector na nakikita pa rin ng probe ang lumang baseline.
+5. Patakbuhin ang parehong mga tseke.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Buksan ang PR at idagdag `Closes #<issue>` sa paglalarawan nito.
+
+[Mag-ulat ng pagbabago sa isang libreng plano](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Kapag naka-enable ang pagsusulat ng isyu, magbubukas ang pang-araw-araw na detector ng mga `catalog-drift` na isyu na maaaring makuha ng sinuman.
+
+---
+
 ## Checklist ng Pull Request
 
 - [ ] Pumapasa ang mga test (`npm test`)
@@ -429,10 +438,10 @@ Pagkatapos, gamitin ang mga skill na `/deploy-vps-*-cc`, na gumagamit ng rsync u
 
 ---
 
-## Paghingi ng Tulong
+## Pagkuha ng Tulong
 
-- **Arkitektura**: Tingnan ang [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **Sanggunian ng API**: Tingnan ang [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Mga dokumento sa seguridad**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Mga dokumento sa operasyon**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Mga isyu**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Arkitektura** : Tingnan [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API Sanggunian** : Tingnan [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Mga doc ng seguridad** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Ops docs** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Mga isyu** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

@@ -6,6 +6,7 @@
  * at runtime (see: https://github.com/vercel/next.js/issues/12557).
  */
 import { z } from "zod";
+import { ANTIGRAVITY_CREDITS_MODES } from "@omniroute/open-sse/config/antigravityCreditsMode.ts";
 import { oidcAdmissionClaimSchema } from "@/shared/utils/oidcAdmissionClaim";
 import { CONNECTION_TEST_PROMPT_MAX_LENGTH } from "@/shared/constants/connectionTest";
 import { COMBO_CONFIG_MODES } from "@/shared/constants/comboConfigMode";
@@ -26,6 +27,7 @@ import {
 // this schema is reachable from client components (dashboard onboarding wizard), and
 // routeGuard drags in server runtime (→ ioredis) that breaks the client/CLI build.
 import { isSpawnCapableBypassPrefix } from "@/shared/constants/spawnCapablePrefixes";
+import { corsOriginsSchema } from "@/shared/validation/corsOrigins";
 import { isHttpUrl } from "@/shared/validation/schemas/misc";
 import {
   BANKED_RESET_ACCOUNT_SCOPES,
@@ -182,6 +184,8 @@ export const updateSettingsSchema = z.object({
   theme: z.string().max(50).optional(),
   language: z.string().max(10).optional(),
   requireLogin: z.boolean().optional(),
+  /** Dashboard passkeys. Default off: password login is unchanged until an operator opts in. */
+  passkeyMode: z.enum(["off", "on", "only"]).optional(),
   oidcEnabled: z.boolean().optional(),
   oidcDisablePasswordLogin: z.boolean().optional(),
   oidcIssuer: z.string().max(500).optional(),
@@ -222,7 +226,7 @@ export const updateSettingsSchema = z.object({
   customLogoBase64: z.string().max(100000).optional(),
   customFaviconUrl: z.string().max(2000).optional(),
   customFaviconBase64: z.string().max(50000).optional(),
-  corsOrigins: z.string().max(500).optional(),
+  corsOrigins: corsOriginsSchema.optional(),
   cloudUrl: z.string().max(500).optional(),
   baseUrl: z.string().max(500).optional(),
   setupComplete: z.boolean().optional(),
@@ -236,6 +240,8 @@ export const updateSettingsSchema = z.object({
   hideAutoCombos: z.boolean().optional(),
   hideNoThinkVariants: z.boolean().optional(),
   exposeCombosOnly: z.boolean().optional(),
+  leanCatalog: z.boolean().optional(),
+  catalogProviderInName: z.boolean().optional(),
   // STRICT_ZERO_COST (opt-in, default "off"): stricter than hidePaidModels — a
   // candidate must be keyless (no credential exists, so no request against it
   // can ever be billed) OR pass a live, fresh, hard-stop-guaranteed quota
@@ -390,6 +396,11 @@ export const updateSettingsSchema = z.object({
       connections: z.record(z.string().max(100), z.boolean()).optional(),
     })
     .optional(),
+  antigravityAutoPing: z
+    .object({
+      connections: z.record(z.string().max(100), z.boolean()).optional(),
+    })
+    .optional(),
   // Opt-in auto-apply of banked resets; off by default (see bankedResetAutoApplySchema).
   bankedResetAutoApply: bankedResetAutoApplySchema.optional(),
   // Opt-in auto-spend of Codex reset credits about to expire. `enabled` is the
@@ -435,6 +446,9 @@ export const updateSettingsSchema = z.object({
         planWeights: z
           .record(z.string().trim().min(1).max(40), z.number().finite().min(0.01).max(100))
           .optional(),
+        /** expiry-first: "rate" (default) or "deadline" (nearest reset first while quota lasts). */
+        expiryFirstOrder: z.enum(["rate", "deadline"]).optional(),
+        expiryFirstDeadlineTieMinutes: z.number().finite().min(0).max(1440).optional(),
       })
     )
     .optional(),
@@ -582,6 +596,7 @@ export const updateSettingsSchema = z.object({
   // Gemini through Antigravity only; default off and no explicit cache resources.
   geminiPromptCacheMode: z.enum(["off", "implicit"]).optional(),
   antigravitySignatureCacheMode: z.enum(signatureCacheModeValues).optional(),
+  antigravityCreditsMode: z.enum(ANTIGRAVITY_CREDITS_MODES).optional(),
   // Adaptive Volume Routing
   adaptiveVolumeRouting: z.boolean().optional(),
   // Usage token buffer — safety margin added to reported prompt/input token counts.

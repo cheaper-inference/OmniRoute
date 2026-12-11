@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇱🇰 [si](../../../si/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **Àwọn èdè:** 🇺🇸 [English](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-Ìtọ́sọ́nà àwòrán sí gbogbo abala ojú-iṣẹ́ OmniRoute.
-
-> 📅 **Ìgbà ìkẹyìn tí a ṣàfikún:** 2026-06-28 — **v3.8.40**
+Àwòrán àlàyé fún gbogbo apá dashboard OmniRoute.
 
 ---
 
@@ -57,29 +55,19 @@
 
 ---
 
-## 🎨 Àwọn Àkópọ̀
+## 🎨 Combos
 
-Ṣẹ̀dá àwọn àkópọ̀ ìdarí-ọ̀nà awoṣe pẹ̀lú ọgbọ́n gbogbogbò 19: priority, weighted, round-robin, context-relay, fill-first, p2c (yíyan agbára-méjì), random, least-used, cost-optimized, reset-aware, reset-window, headroom, strict-random, auto, lkgp (olùpèsè-tó-dára-tí-a-mọ̀-kẹ́yìn), context-optimized, cache-optimized, **fusion** (pín iṣẹ́ jáde sí ẹgbẹ́ àwọn awoṣe ní ìṣọ̀kan, lẹ́yìn náà kí adájọ́ ṣàkópọ̀ ìdáhùn kan), àti **pipeline**. Àkópọ̀ kọ̀ọ̀kan so ọ̀pọ̀ awoṣe pọ̀ pẹ̀lú ìpadà-sẹ́yìn aládàáṣe, ó sì ní àwọn àdàkọ ìbẹ̀rẹ̀ kíákíá àti àwọn àyẹ̀wò ìmúrasílẹ̀.
+Ṣẹda awọn akojọpọ afisona awoṣe pẹlu awọn ilana gbangba 22: ayo, iwuwo, iyipo-robin, yiyi ọrọ-ọrọ, kikun-akọkọ, p2c (awọn yiyan agbara-meji), laileto, ti o kere ju, iṣapeye iye owo, atunto-mọ, atunto-window, ipari-akọkọ, headroom, ipin-iwọn iwuwo, ti o muna-random-random, auto-prost iṣapeye ọrọ-ọrọ, kaṣe-iṣapeye,** idapo** (afẹfẹ jade si igbimọ ti awọn awoṣe ni afiwe, lẹhinna ṣajọpọ idahun kan nipasẹ adajọ kan),** opo gigun ti epo** , ati** jev** (ijade-in TypeSafe Jev gbigba wọle lori atokọ ipo rẹ). Awọn ẹwọn konbo kọọkan jẹ awọn awoṣe lọpọlọpọ pẹlu ipadasẹhin aifọwọyi ati pẹlu awọn awoṣe iyara ati awọn sọwedowo imurasilẹ.
 
-Àwọn ìlọsíwájú àkópọ̀ láìpẹ́:
+Awọn ilọsiwaju akojọpọ aipẹ:
 
-- **Olùkọ́ àkópọ̀ oníṣètò** — ṣẹ̀dá ìgbésẹ̀ kọ̀ọ̀kan nípa yíyan olùpèsè, awoṣe, àti àkọọ́lẹ̀/ìsopọ̀ pàtó
-- **Àtìlẹ́yìn fún olùpèsè tí a tún lò** — tún olùpèsè kan náà lò ní ọ̀pọ̀ ìgbà nínú àkópọ̀ kan, níwọ̀n ìgbà tí àkójọpọ̀ `(provider, model, connection)` jẹ́ aláìlẹ́gbẹ́
-- **Ìlera ibi-àfojúsùn àkópọ̀** — ìtúpalẹ̀ àti àwọn àfihàn ìlera ti ń ṣe ìyàtọ̀ báyìí láàárín ibi-àfojúsùn/ìgbésẹ̀ àkópọ̀ kọ̀ọ̀kan dípò kí wọ́n pa gbogbo rẹ̀ pọ̀ sínú àwọn ọ̀rọ̀ awoṣe
-- **Ìṣètò ìpele àpapọ̀** — `defaultTier -> fallbackTier` ti ń ní ipa báyìí lórí ìtòlẹ́sẹẹsẹ ìṣiṣẹ́/ìpadà-sẹ́yìn ní àkókò ìṣiṣẹ́ fún àwọn ìgbésẹ̀ àkópọ̀ ìpele-òkè
-- **Àwọn àdàkọ ìtọ́ni ètò** — `system_message` àkópọ̀ ṣe àtìlẹ́yìn ní ẹ̀gbẹ́ olupin fún
-  `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` àti `{{FINGERPRINT}}`
-  àwọn ààyè ìròyìn, tí a máa ń fẹ̀ síi láti inú ibi-àfojúsùn tí a darí sí ní ti gidi kíákíá ṣáájú fífi ránṣẹ́.
-  Wọ́n wà nínú àkójọ-ìyọ̀ǹda, wọn kì í sì í pe ara wọn padà; àwọn ààyè ìròyìn tí a kò mọ̀ dúró gẹ́gẹ́ bí wọ́n ṣe jẹ́; àwọn iye òfo
-  máa ń fẹ̀ sí òfo; a kì í tún àwọn ìtọ́ni ètò oníbàárà kọ. `{{FINGERPRINT}}`
-  ń yanjú fún àwọn olùpèsè ọ̀fẹ́ tó dá lórí fingerprint nìkan, tí wọ́n ní fingerprint tí a ti kàn mọ́lẹ̀ tàbí
-  tí a ń yí padà láìfọwọ́sí — ó máa ń fẹ̀ sí òfo ní ibòmíràn (fún àpẹẹrẹ
-  àwọn ìsopọ̀ fingerprint kan ṣoṣo, àwọn olùpèsè tí kì í ṣe fp). Ìfẹ̀síwájú yìí kan
-  iyípo fífi-ránṣẹ́ boṣewa, round-robin, àti àwọn sáẹ́ṣọ̀nù àfipamọ́ àyíká-ọ̀rọ̀ tí a kàn mọ́lẹ̀;
-  àwọn ọgbọ́n fusion, chaos, pipeline àti nested-execute kò tíì fẹ̀
-  àwọn ààyè ìròyìn síi.
+- **Ti eleto konbo Akole** — ṣẹda igbesẹ kọọkan nipa yiyan olupese, awoṣe, ati account/connection gangan
+- **Tun atilẹyin olupese** — tun lo olupese kanna ni ọpọlọpọ igba ni konbo kan niwọn igba ti `(provider, model, connection)` tuple jẹ alailẹgbẹ
+- **Konbo afojusun ilera** Awọn atupale — ati awọn ipele ilera ni bayi ṣe iyatọ konbo targets/steps kọọkan dipo kikojọ ohun gbogbo sinu awọn okun awoṣe
+- **Pipaṣẹ ipele akojọpọ** — `defaultTier -> fallbackTier` ni bayi ni ipa lori akoko asiko-ṣiṣe execution/fallback aṣẹ fun awọn igbesẹ akojọpọ ipele oke
+- **Awọn awoṣe kiakia eto** — combo `system_message` ṣe atilẹyin ẹgbẹ olupin `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` ati awọn aaye `{{FINGERPRINT}}`, ti fẹ lati ibi-afẹde ti o ni ipa-ọna gangan ṣaaju fifiranṣẹ. Akosile ati ti kii-recursive; aimọ placeholders duro gegebi; awọn iye ofo gbooro si ofo; Awọn eto eto alabara ko tun kọ rara. `{{FINGERPRINT}}` ṣe ipinnu nikan fun awọn olupese ọfẹ ti o da lori itẹka pẹlu pinni tabi afọwọyi-yiyi ikawe — o gbooro si ofo ni ibomiiran (fun apẹẹrẹ awọn asopọ itẹka ẹyọkan, awọn olupese ti kii ṣe fp). Imugboroosi ni wiwa lupu disipashi boṣewa, iyipo-robin, ati awọn akoko kaṣe ọrọ-ọrọ pinned; idarudapọ, rudurudu, opo gigun ti epo ati awọn ilana ṣiṣe itẹ-ẹiyẹ ko faagun awọn oniduro sibẹsibẹ.
 
-![Pátákó Àwọn Àkópọ̀](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -316,14 +304,14 @@ OmniRoute ti ń ṣe àtìlẹ́yìn fún **àwọn WebSocket client tó bá Ope
 
 ---
 
-## 🛡️ Ìgbàjáde Òde Tó Láàbò & Ìdènà SSRF _(v3.6.6+)_
+## 🛡️ Ailewu ti njade lo & oluso SSRF _(v3.6.6 +)_
 
-Gbogbo ìfọwọ́sí olupèsè àti àwọn ìpè ìṣàwárí módẹ́lì ń gba inú ìdènà ìjápọ̀ òde alápele méjì kọjá báyìí:
+Gbogbo afọwọsi olupese ati awọn ipe wiwa awoṣe ni bayi lọ nipasẹ ẹṣọ ti o njade lo Layer-meji:
 
-1. **Ìdènà URL** (`src/shared/network/outboundUrlGuard.ts`) — Ó dí àwọn ìpín IP àdáni/loopback/link-local kí socket tó ṣí.
-2. **Àpò ìgbàjáde tó láàbò** (`src/shared/network/safeOutboundFetch.ts`) — Ó lo ìdènà URL, ó ṣe àkókò ìdúró déédéé, ó sì tún àwọn àṣìṣe ìgbà díẹ̀ gbìyànjú pẹ̀lú ìdádúró tó ń pọ̀ sí i lọ́nà exponential.
+1. **URL oluso** (`src/shared/network/outboundUrlGuard.ts`) — Ṣiṣayẹwo orukọ agbalejo ibi-afẹde tabi IP gangan gẹgẹbi kikọ akọkọ; ni ipo gbangba-nikan ohun ipari-ailewu tun ṣe ipinnu orukọ ati kọ awọn idahun ikọkọ. Nipa aiyipada o ṣe idiwọ awọn aaye ipari-metadata awọsanma — gbogbo 169.254.0.0/16 pẹlu awọn orukọ olupin metadata ti a mọ; `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` awọn bulọọki ikọkọ ati awọn ogun loopback paapaa; `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (tabi ogún `OUTBOUND_SSRF_GUARD_ENABLED=false`) pa awọn sọwedowo kuro. Iye kan ti o fipamọ lati yiyi dasibodu asia kan gba iṣaaju lori oniyipada rẹ, ati awọn olupese agbegbe ti a ṣe sinu fo oluso lakoko afọwọsi bọtini. Wo `docs/reference/ENVIRONMENT.md`.
+2. **Ailewu murasilẹ** (`src/shared/network/safeOutboundFetch.ts`) — Waye ẹṣọ URL, ṣe deede awọn akoko asiko, ati tun ṣe awọn aṣiṣe igba diẹ pẹlu ifẹhinti ipari.
 
-Àwọn ìrúfin ìdènà máa ń fara hàn gẹ́gẹ́ bí HTTP 422 (`URL_GUARD_BLOCKED`), a sì máa ń kọ wọ́n sínú àkọsílẹ̀ àyẹ̀wò ìbámu nípasẹ̀ `providerAudit.ts`.
+Dada awọn irufin oluso bi `URL_GUARD_BLOCKED` — HTTP 503 nipasẹ `getSafeOutboundFetchErrorStatus` (400 lori ọna awoṣe-iwari) — ati awọn bulọọki SSRF gidi lakoko afọwọsi ni a kọ si akọọlẹ iṣayẹwo bi awọn iṣẹlẹ `provider.validation.ssrf_blocked`.
 
 ---
 

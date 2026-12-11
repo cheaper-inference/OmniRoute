@@ -4,52 +4,34 @@
 
 ---
 
-> **Orísun òtítọ́:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, àti
-> `src/app/(dashboard)/dashboard/plugins/`
-> **Ìgbà ìmúdójúìwọ̀n tó kẹ́yìn:** 2026-06-28 — v3.8.40
+> **Orisun otitọ:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, ati `src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute ní ètò plugin tó dà bí ti WordPress. Àwọn plugin jẹ́ àwọn àkójọpọ̀ fáìlì
-olóminira — ọ̀kọ̀ọ̀kan ní manifest `plugin.json` àti fáìlì ìbẹ̀rẹ̀ — tí wọ́n ń so
-ara wọn mọ́ ìṣàn ìbéèrè (`onRequest` / `onResponse` / `onError`) àti àwọn
-ìṣẹ̀lẹ̀ ìgbésí-ayé (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
+OmniRoute fi eto itanna ara wodupiresi ranṣẹ. Awọn afikun jẹ awọn ilana ti ara ẹni — kọọkan pẹlu ifihan `plugin.json` kan ati faili titẹsi — ti o kio sinu opo gigun ti epo (`onRequest` / `onResponse` / `onError`) ati sinu awọn iṣẹlẹ igbesi aye (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
 
-**Ọjà Plugin** ni ipele ìṣàwárí tó wà lórí ètò náà. Ó ń pèsè àkójọ àwọn plugin
-tí a lè ṣàwárí tí a sì lè fi sí ẹrọ. Nípa àìṣe, àkójọ náà jẹ́ registry ìpilẹ̀ṣẹ̀
-kékeré tó wà nínú ètò; olùṣàkóso lè darí rẹ̀ sí URL registry jíjìn àkànṣe, nígbà
-náà ni a ó fi ìdábòbò SSRF tó ń yanjú DNS mú ìgbàjáde náà le
-(wo [Ààbò](#security)).
+Awọn** Plugin Marketplace** ni Awari Layer lori oke ti ti eto. O ṣe afihan katalogi ti o le ṣawari ti awọn afikun fifi sori ẹrọ. Nipa aiyipada katalogi jẹ iforukọsilẹ irugbin kekere ti a ṣe sinu; oniṣẹ ẹrọ kan le tọka si ni aṣa iforukọsilẹ isakoṣo latọna jijin URL, ninu eyiti o jẹ ki a mu ki o le nipasẹ oluso SSRF ti o yanju DNS (wo [Aabo](#security) ).
 
-Gbogbo ipa-ọ̀nà plugin jẹ́ **fún loopback nìkan** (Ìpele 1 — `LOCAL_ONLY`):
-àwọn plugin ń ṣàkójọpọ̀ wọ́n sì ń ṣiṣẹ́ kóòdù nínú àwọn child process, nítorí náà
-a kò lè dé àwọn ipa-ọ̀nà náà láti orísun tí kì í ṣe loopback láìka ìfàṣẹsí sí. Wo
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
+Gbogbo ipa ọna itanna jẹ** loopback-nikan** (Ipele 1 — `LOCAL_ONLY`): awọn afikun ṣe fifuye ati ṣiṣẹ koodu ni awọn ilana ọmọde, nitorinaa awọn ipa-ọna ko le de ọdọ lati orisun ti kii ṣe loopback laibikita auth. Wo [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
-## Bí Gbogbo Rẹ̀ Ṣe Ṣiṣẹ́ Pọ̀
+## Bawo ni o ṣe baamu Together
 
 ```
-Dasibodu (/dashboard/plugins)
-  ├─ Taabu "Àwọn tí a ti fi sí ẹrọ" → GET /api/plugins            (listPlugins)
-  │                                   POST /api/plugins/scan      (pluginManager.scan)
-  │                                   POST /api/plugins/{name}/activate|deactivate
-  │                                   DELETE /api/plugins/{name}   (yọ kúrò)
-  └─ Taabu "Ọjà" → GET /api/plugins/marketplace
-                    → listMarketplacePlugins()
-                      ├─ kò sí URL àkànṣe → SEED_REGISTRY inú ètò
-                      └─ URL àkànṣe → isSafeMarketplaceUrl() ìdábòbò SSRF
-                                    → safeOutboundFetch(guard:"public-only")
+Dashboard (/dashboard/plugins)
+  ├─ "Installed" tab  → GET /api/plugins            (listPlugins)
+  │                     POST /api/plugins/scan      (pluginManager.scan)
+  │                     POST /api/plugins/{name}/activate|deactivate
+  │                     DELETE /api/plugins/{name}   (uninstall)
+  └─ "Marketplace" tab → GET /api/plugins/marketplace
+                          → listMarketplacePlugins()
+                            ├─ no custom URL → built-in SEED_REGISTRY
+                            └─ custom URL → isSafeMarketplaceUrl() SSRF guard
+                                          → safeOutboundFetch(guard:"public-only")
 ```
 
-- **Ipele registry** — `src/lib/plugins/marketplace.ts`: ń ṣàfihàn / ń ṣàwárí
-  àkójọ náà, ó sì ń padà sí registry ìpilẹ̀ṣẹ̀ bí ìkùnà èyíkéyìí bá ṣẹlẹ̀.
-- **Ipele ìgbésí-ayé** — `src/lib/plugins/manager.ts` (singleton `pluginManager`):
-  fí sí ẹrọ, ṣe ìgbésókè, mú ṣiṣẹ́, dá dúró, yọ kúrò, ṣàyẹ̀wò, kó jọ nígbà ìbẹ̀rẹ̀.
-- **Ipele manifest** — `src/lib/plugins/manifest.ts`: schema Zod + àwọn iye
-  àìṣe fún `plugin.json`.
-- **Ẹ̀rọ ìṣàyẹ̀wò** — `src/lib/plugins/scanner.ts`: ń ṣàwárí àwọn plugin lórí disk
-  lábẹ́ àkójọpọ̀ fáìlì plugin.
-- **Ẹ̀rọ ìkójọ** — `src/lib/plugins/loader.ts`: ń dá plugin kọ̀ọ̀kan ṣiṣẹ́ nínú
-  child process tó ya sọ́tọ̀, ó sì ń ṣàkóso àwọn ìpè hook lórí IPC.
+- **Layer iforukọsilẹ** — `src/lib/plugins/marketplace.ts`: awọn atokọ / ṣawari awọn katalogi, ti o pada sẹhin si iforukọsilẹ irugbin lori ikuna eyikeyi.
+- **Lifecycle Layer** — `src/lib/plugins/manager.ts` (`pluginManager` singleton): fi sori ẹrọ, igbesoke, mu ṣiṣẹ, mu maṣiṣẹ, aifi sipo, ọlọjẹ, fifuye ibẹrẹ.
+- **Layer afihan** — `src/lib/plugins/manifest.ts`: Zod schema + aiyipada fun `plugin.json`.
+- **Scanner** — `src/lib/plugins/scanner.ts`: ṣe awari awọn afikun lori disiki labẹ itọsọna itanna.
+- **Agberu** — `src/lib/plugins/loader.ts`: spawns kọọkan itanna ni lọtọ Node.js ọmọ ilana ati awọn alagbata kio ipe lori IPC. Ọmọ naa kii ṣe apoti iyanrin (wo “ipinya ipaniyan ohun itanna” ni isalẹ).
 
 ## Àkójọ Ọjà
 
@@ -87,34 +69,32 @@ padà sí àkójọ ìpilẹ̀ṣẹ̀.
 
 ## REST API
 
-Gbogbo endpoint nílò ìfàṣẹsí ìṣàkóso (`requireManagementAuth`) **àti pé** wọ́n
-wà fún loopback nìkan — `/api/plugins` àti `/api/plugins/` wà nínú àtòjọ
-`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
+Gbogbo awọn aaye ipari nilo ijẹrisi iṣakoso (`requireManagementAuth`)** ati** jẹ loopback-nikan — `/api/plugins` ati `/api/plugins/` ti wa ni akojọ si ni `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
 
-| Endpoint                         | Ọ̀nà    | Àpèjúwe                                                         |
-| -------------------------------- | ------ | --------------------------------------------------------------- |
-| `/api/plugins`                   | GET    | Ṣe àtòjọ àwọn plugin tí a ti fi sílẹ̀ (àsẹ̀ `?status=` jẹ́ àṣàyàn) |
-| `/api/plugins`                   | POST   | Fi plugin kan sílẹ̀ láti path agbègbè pípé                       |
-| `/api/plugins/scan`              | POST   | Ṣàyẹ̀wò àpò-ọ̀nà plugin kí o sì forúkọsílẹ̀ àwọn plugin tuntun     |
-| `/api/plugins/marketplace`       | GET    | Ṣe àtòjọ àwọn àkọsílẹ̀ katalogi ọjà                              |
-| `/api/plugins/[name]`            | GET    | Gba àwọn àlàyé plugin tí a ti fi sílẹ̀                           |
-| `/api/plugins/[name]`            | DELETE | Yọ plugin kan kúrò                                              |
-| `/api/plugins/[name]/activate`   | POST   | Mú ṣiṣẹ́ (kó wọlé + forúkọsílẹ̀ àwọn hook)                        |
-| `/api/plugins/[name]/deactivate` | POST   | Mú kúrò ní iṣẹ́ (ṣe `onDeactivate`, yọ ìforúkọsílẹ̀ àwọn hook)    |
-| `/api/plugins/[name]/config`     | GET    | Gba config plugin + schema config                               |
-| `/api/plugins/[name]/config`     | PUT    | Ṣe ìmúdójúìwọ̀n config plugin (tí a fìdí rẹ̀ múlẹ̀ pẹ̀lú schema)    |
+| Opin ojuami                        | Ọna    | Apejuwe                                                        |
+| ---------------------------------- | ------ | -------------------------------------------------------------- |
+| `/api/plugins`                     | GET    | Ṣe atokọ awọn afikun ti a fi sori ẹrọ (àlẹmọ `?status=` yiyan) |
+| `/api/plugins`                     | POST   | Fi ohun itanna sori ẹrọ lati itọsọna awọn orisun itanna        |
+| `/api/plugins/scan`                | POST   | Ṣe ayẹwo iwe ilana itanna ati forukọsilẹ awọn afikun tuntun    |
+| `/api/plugins/marketplace`         | GET    | Ṣe atokọ awọn titẹ sii katalogi ibi ọja                        |
+| `/api/plugins/marketplace/install` | POST   | Fi ohun itanna ibi-ọja sori ẹrọ nipasẹ orukọ (ẹya + )          |
+| `/api/plugins/[name]`              | GET    | Gba awọn alaye itanna ti a fi sori ẹrọ                         |
+| `/api/plugins/[name]`              | DELETE | Yọ ohun itanna kan kuro                                        |
+| `/api/plugins/[name]/activate`     | POST   | Mu ṣiṣẹ (firù awọn ìkọ iforukọsilẹ + )                         |
+| `/api/plugins/[name]/deactivate`   | POST   | Muu ma ṣiṣẹ ( `onDeactivate` ina, awọn ìkọ ti ko forukọsilẹ)   |
+| `/api/plugins/[name]/config`       | GET    | Gba eto itanna atunto + atunto atunto                          |
+| `/api/plugins/[name]/config`       | PUT    | Ṣe imudojuiwọn atunto ohun itanna (ti a fọwọsi lodi si ero)    |
 
-Àlẹ̀mọ́ `status` fún `GET /api/plugins` gba ọ̀kan lára
-`installed` / `active` / `inactive` / `error`. Iye tí kò tọ́ máa dá `400` padà.
+Ajọ `GET /api/plugins` `status` gba ọkan ninu `installed` / `active` / `inactive` / `error`. Iye aiṣedeede da `400` pada.
 
-### Ṣe àtòjọ àwọn plugin tí a ti fi sílẹ̀
+### Akojọ awọn afikun ti a fi sori ẹrọ
 
 ```bash
 curl http://localhost:20128/api/plugins \
   -H "Cookie: auth_token=..."
 ```
 
-### Fi sílẹ̀ láti path agbègbè kan
+### Fi sori ẹrọ lati ọna agbegbe kan
 
 ```bash
 curl -X POST http://localhost:20128/api/plugins \
@@ -123,19 +103,53 @@ curl -X POST http://localhost:20128/api/plugins \
   -d '{ "path": "/absolute/path/to/my-plugin" }'
 ```
 
-`path` gbọ́dọ̀ jẹ́ **pípé**, kò sì gbọdọ̀ ní àwọn apá ìrìnàjò `..` tàbí
-null bytes (Zod ló ń fipá mú èyí). Àpò-ọ̀nà orísun gbọ́dọ̀ ní
-`plugin.json` tó péye (tàbí kí ó jẹ́ àpò-ọ̀nà òbí rẹ̀). Nígbà àṣeyọrí, ìdáhùn náà jẹ́ `201` pẹ̀lú
-ìlà plugin tí a fi sílẹ̀.
+`path` gbọdọ jẹ ẹya** pipe** ona to a liana** inu awọn orisun itanna liana** : `plugin-sources` lẹgbẹẹ gbongbo itanna, nitorina `~/.omniroute/plugin-sources/` nipasẹ aiyipada, tabi `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` nigbati a ṣeto oniyipada naa (`getPluginSourcesDir()` ni `src/lib/plugins/installSource.ts`). Daakọ tabi oniye ohun itanna nibẹ akọkọ. A kọ fifi sori ẹrọ pẹlu `400` nigbati ọna naa ni `..` tabi baiti asan kan, wa ni ita itọsọna yẹn, pinnu ni ita rẹ nipasẹ ọna asopọ kan, ni aami ọna asopọ ti ibi-afẹde rẹ wa ni ita rẹ, tabi nigbati itọsọna naa ko si. Ilana orisun gbọdọ ni `plugin.json` to wulo (tabi jẹ obi ti ọkan). Lori aṣeyọri idahun jẹ `201` pẹlu ọna itanna ti a fi sii.
 
-### Ṣàwárí nínú ọjà
+Ko dabi awọn ipa-ọna itanna miiran, ọkan yii nilo ijẹrisi iṣakoso (akoko dasibodu kan tabi bọtini API ti iṣakoso-scoped) paapaa nigbati iwọle ba jẹ alaabo (`requireLogin=false`): fifi koodu kii ṣe iṣe iṣe ailorukọ rara. Kanna kan si `POST /api/plugins/marketplace/install` (ara `{ "name": "<plugin>" }`).
+
+### Lọ kiri lori ọja naa
 
 ```bash
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
 
-### Ṣe ìmúdójúìwọ̀n config plugin
+### Fi sori ẹrọ ti a forukọsilẹ (jade-wọle)
+
+Lẹhin asia ẹya `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` (pa nipasẹ aiyipada), `POST /api/plugins/marketplace/install` nfi sori ẹrọ nikan lati inu** osise wole atọka** . Pẹlu asia pa ohunkohun ni isalẹ waye ati atilẹba guide (pẹlu a aṣa iforukọsilẹ URL) ko yipada.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+`version` naa nilo ni ipo yii. Awọn igbesẹ, gbogbo ni `src/lib/plugins/`:
+
+1. Mu atọka ati ibuwọlu ti o ya sọtọ (`marketplace.ts`, nipasẹ `safeOutboundFetch` pẹlu ẹṣọ `public-only`, awọn akoko akoko ati awọn bọtini iwọn).
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) ṣayẹwo Ibuwọlu Ed25519 lori awọn** gangan baiti** ti gba, pẹlu bọtini eyikeyi ti o gbẹkẹle lọwọlọwọ, ati pe lẹhinna ṣe itupalẹ wọn pẹlu eto Zod pipade: HTTPS download URL, dandan SHA-256 fun package, orukọ iyasọtọ + ẹya, ati window `issuedAt` / `expiresAt` kan ti o gbọdọ ni akoko lọwọlọwọ ninu.
+3. Wa `name` + `version` gangan ninu itọka ti a rii daju.
+4. Ṣe igbasilẹ idii naa ati `verifyMarketplaceArchive()` ṣe afiwe SHA-256 rẹ pẹlu kikọ awọn atokọ atọka ti o fowo si.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) ṣajọpọ awọn baiti kanna sinu iwe ilana iṣeto ikọkọ. O kọ awọn faili deede ati awọn ilana nikan, o si kọ awọn ọna asopọ, pipe tabi awọn ọna `..`, awọn ifẹhinti ẹhin, awọn baiti NUL, awọn ọna ẹda-ẹda, diẹ sii ju awọn titẹ sii 2000 ati diẹ sii ju 50 MiB ti ko ni akopọ. Ile-ipamọ gbọdọ di deede `plugin.json` kan, ni gbongbo tabi iwe-itọsọna kan si isalẹ, eyiti `name` ati `version` ṣe deede titẹ sii ti a fowo si.
+6. Nikan lẹhinna ni a pe `pluginManager.install()`, pẹlu ilana ti o jade. Eyi pẹlu ọna igbesoke ti ohun itanna ti a ti fi sii tẹlẹ.
+
+Ikuna ni igbesẹ ijerisi kan gbe `MarketplaceIntegrityError` kan ṣaaju ki oluṣakoso naa ti de, nitorinaa ohun itanna ti a fi sori ẹrọ ati ẹya ti o forukọsilẹ ati duro bi wọn ti wa. Aṣiṣe ti o dide nipasẹ `pluginManager.install()` tẹle ihuwasi ti o wa tẹlẹ oluṣakoso ati pe o le fi ohun itanna silẹ ti a forukọsilẹ. Idahun fun ikuna ijẹrisi jẹ ifiranṣẹ ti o wa titi (ikuna ijẹrisi `400`, orukọ aimọ + ẹya `404`, atọka `502` tabi package ti a ko le de ọdọ, `503` ko tunto) pẹlu igbesẹ ti kuna ni `error.reason`; awọn ogun ti oke, awọn ọna ati awọn itọpa akopọ ko ni pada.** Ikuna ipo ibuwọlu ko jẹ ki fifi sori ẹrọ ti ko fowo si** : ipo yii ko ka eto `pluginMarketplaceUrl` rara.
+
+#### Ohun ti oniwun pese ṣaaju titan asia
+
+Idaduro igbẹkẹle jẹ `OFFICIAL_MARKETPLACE_TRUST` ni `src/lib/plugins/marketplaceIntegrity.ts`. O ọkọ oju omi** ofo** :
+
+- `keys`: awọn osise Ed25519 àkọsílẹ bọtini (s), base64 SPKI-DER tabi PEM. Fun yiyi, ṣafikun bọtini tuntun ki o fun atijọ ni `notAfter` fun window agbekọja; fẹyìntì ati malformed awọn bọtini ti wa ni skipped. Awọn bọtini ita gbangba nikan ni o wa ninu ibi ipamọ.
+- `indexUrl` ati `signatureUrl`: HTTPS URLs ti atọka JSON ati ti ibuwọlu ti o ya sọtọ (base64 Ed25519 lori awọn baiti atọka gangan).
+
+Lakoko ti eyikeyi ninu iwọnyi ti ṣofo, mimu asia mu ki gbogbo fifi sori kuna kuna pẹlu `503` (“ko tunto”): asia ko le ṣee lo lati fori ohunkohun.
+
+#### Awọn iforukọsilẹ aṣa (igbesẹ ọjọ iwaju)
+
+Ijerisi ti o fowo si ni wiwa atọka osise nikan. Iforukọsilẹ aṣa ti o fowo si pẹlu bọtini ti a yan oniṣẹ jẹ iyatọ, igbesẹ nigbamii: yoo ṣafikun `MarketplaceTrustSource` keji ( atọka URL, Ibuwọlu URL, awọn bọtini) ti a yan nipasẹ aaye ti o fojuhan ti ibeere fifi sori ẹrọ. Ojuami itẹsiwaju jẹ akọsilẹ ni `marketplaceIntegrity.ts`; ko ṣe imuse, ati pe eto `pluginMarketplaceUrl` ko ṣe itọju bi orisun igbẹkẹle.
+
+### Ṣe imudojuiwọn atunto itanna
 
 ```bash
 curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
@@ -144,10 +158,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` ń fìdí iye kọ̀ọ̀kan tí a pèsè múlẹ̀ pẹ̀lú
-`configSchema` plugin náà (tí a kéde nínú manifest): àwọn field `number` ń tẹ̀lé `min`/`max`,
-àwọn field `select` gbọ́dọ̀ bá `enum` tí a kéde mu. Àwọn key tí kò sí nínú schema
-ni a gba láàyè láti kọjá.
+`PUT .../config` ṣe ifọwọsi ara lodi si `configSchema` ohun itanna (ti a kede ni ifihan) pẹlu `validatePluginConfig()` lati `src/lib/plugins/manifest.ts`: gbogbo bọtini gbọdọ wa ni ikede ni ero, awọn iye gbọdọ baramu iru ikede, awọn aaye `number` ọlá `min`/`max`, ati awọn aaye `select` gbọdọ baramu `enum` ti a kede. Eyikeyi irufin da `400` pada ko si si ohun ti o wa ni ipamọ. Ohun itanna kan ti o sọ pe ko si `configSchema` ko ni awọn bọtini atunto, nitorinaa a kọ ibeere naa pẹlu `400` (“Afikun ko sọ awọn bọtini atunto eyikeyi”).
 
 ## Ìṣètò
 
@@ -202,84 +213,60 @@ Tab "Marketplace" lórí dashboard ń fi field kan hàn fún URL yìí (tí a t�
 > kí o tó gbára lé e — path **kíkà** (`getSettings()` →
 > `listMarketplacePlugins()`) máa ń tẹ̀lé key náà lẹ́yìn tí ó bá ti wà nínú ibi ìpamọ́ settings.
 
-## Ààbò
+## Aabo
 
-### Ìpele ipa-ọ̀nà — loopback nìkan
+### Ipa ọna — loopback nikan
 
-Àwọn plugin ń ṣiṣẹ́ kóòdù nínú àwọn child process tí a ṣẹ̀dá, nítorí náà gbogbo ojú-ìṣàmúlò `/api/plugins`
-ni a pín sí `LOCAL_ONLY` (Ìpele 1). Ìfipámú loopback máa ń ṣiṣẹ́
-láìsí àídájú **ṣáájú** àyẹ̀wò ìfàṣẹsí èyíkéyìí, nítorí náà, kódà bí token ìṣàkóso kan bá tú jáde tí ó sì dé
-ẹ̀rọ náà nípasẹ̀ tunnel, kò lè fi plugin sílẹ̀, mú un ṣiṣẹ́, tàbí yọ ọ́ kúrò.
-Wo [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) àti
-Àwọn Òfin Líle #15 / #17.
+Awọn afikun ṣiṣẹ koodu ni awọn ilana ọmọ ti o ni itọpa, nitorinaa gbogbo dada `/api/plugins` jẹ ipin `LOCAL_ONLY` (Ipele 1). Loopback imuse nṣiṣẹ lainidi** ṣaaju ki o to** ṣayẹwo eyikeyi auth, nitorinaa ami iṣakoso ti jo de apoti lori oju eefin kan ko le fi sii, mu ṣiṣẹ, tabi aifi si ẹrọ itanna kan. Wo [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) ati Awọn ofin Lile #15 / #17.
 
-### Olùṣọ́ SSRF fún ìforúkọsílẹ̀ marketplace
+### Oja iforukọsilẹ SSRF oluso
 
-URL ìforúkọsílẹ̀ àdáni jẹ́ àtúnṣe tí olùkọlù lè ní ipa lórí, nítorí náà ṣáájú
-kí `listMarketplacePlugins()` tó gba a wá, ó máa ń fi í kọjá àwọn ipele méjì:
+Iforukọsilẹ aṣa URL jẹ atunto ti o ni ipa ti ikọlu, nitorinaa ṣaaju gbigba `listMarketplacePlugins()` o ṣiṣẹ nipasẹ awọn ipele meji:
 
 1. **`isSafeMarketplaceUrl(url)`** (`src/lib/plugins/marketplace.ts`):
-   - Kọ ohunkóhun tí kì í ṣe `http:` / `https:`.
-   - Kọ àwọn host private/loopback/link-local/ULA tí a kọ ní tààrà (IPv4 **àti** IPv6,
-     pẹ̀lú IPv4-mapped) nípasẹ̀ `isPrivateHost` àṣẹ́ṣe
-     (`src/shared/network/outboundUrlGuard.ts`).
-   - Yanjú àwọn àkọsílẹ̀ `A` **àti** `AAAA` méjèèjì, ó sì kọ URL náà bí **èyíkéyìí** lára àwọn
-     àdírẹ́sì tí a yanjú bá jẹ́ private — èyí ń dí ọ̀nà àbáyọ public-hostname → private-IP.
-   - **Ó kọ̀ láìfàyè gba**: ìkùnà ìyànjú DNS máa ń jẹ́ kí a kọ URL náà.
-2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`**
-   (`src/shared/network/safeOutboundFetch.ts`): tún lo olùṣọ́ URL public-only
-   ní àkókò gbígbà, ó sì **dí àwọn àtúndarí lọ́nà** (kò sí ìyípadà public → private `30x`
-   ).
+   - Kọ ohunkohun ti kii ṣe `http:` / `https:`.
+   - Kọ awọn agbalejo private/loopback/link-local/ULA gangan (IPv4** ati** IPv6, pẹlu IPv4-mapped) nipasẹ canonical `isPrivateHost` (`src/shared/network/outboundUrlGuard.ts`).
+   - Awọn ipinnu** mejeeji** `A` ati `AAAA` igbasilẹ ati kọ ti o ba ti** eyikeyi** adirẹsi ti o yanju jẹ — ikọkọ tilekun orukọ-olugbalegbe gbogbogbo → ikọkọ-IP fori.
+   - **Ikuna ni pipade** : ikuna ipinnu DNS kan kọ URL.
+2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`** (`src/shared/network/safeOutboundFetch.ts`): tun-ṣiṣẹ ni gbangba-nikan URL oluso ni akoko bu ati** ohun amorindun àtúnjúwe** (ko si → ikọkọ `30x` pivot).
 
-URL tí ó kùnà ní èyíkéyìí lára àwọn ipele náà kò ní dá ìbéèrè náà dúró — marketplace
-máa ń padà sí ìforúkọsílẹ̀ seed tí a fi sínú rẹ̀, ó sì máa ń ṣe àkọsílẹ̀ ìkìlọ̀.
+A URL ti o kuna boya Layer ko ni fa fifalẹ ibeere — aaye ọja ni idakẹjẹ ṣubu pada si iforukọsilẹ irugbin ti a ṣe sinu ati ṣe igbasilẹ ikilọ kan.
 
-> A mú olùṣọ́ yìí le sí i nínú PR #3774 ní pàtó láti yanjú A + AAAA àti láti lo
-> `isPrivateHost` àṣẹ́ṣe dípò àyẹ̀wò IPv4-nìkan.
+> Ẹṣọ yii ni lile ni PR #3774 pataki lati yanju A + AAAA ati lo `isPrivateHost` canonical dipo ayẹwo IPv4-only.
 
-### Ìyàsọ́tọ̀ ìṣiṣẹ́ plugin
+### Pilogi ipinya ipaniyan
 
-- **Ìyàsọ́tọ̀ process** — `loadPlugin()` (`src/lib/plugins/loader.ts`) máa ń ṣẹ̀dá
-  plugin kọ̀ọ̀kan nínú child process Node.js ọ̀tọ̀, ó sì ń bá a sọ̀rọ̀ nípasẹ̀ IPC.
-  Àwọn ìpè hook ní àkókò ìdúró tó pọ̀jù pẹ̀lú ìmúlọ́kànle `SIGTERM` → `SIGKILL`.
-- **Àtòjọ ìyọ̀ǹda Env** — child náà gba àwọn environment variable tó wà nínú àtòjọ ìyọ̀ǹda
-  nìkan; a máa ń fún un ní àkójọpọ̀ tó gbòòrò sí i nígbà tí manifest bá béèrè àṣẹ
-  `env` nìkan.
-- **Ìdènà path** — ìfisílẹ̀/ìgbéga/ìyọkúrò máa ń jẹ́rìí pé directory plugin
-  àti `manifest.main` yanjú **láàárín** root plugin tí a ń ṣàkóso
-  ṣáájú ẹ̀dà èyíkéyìí tàbí ìparẹ́ onípele (èyí ń dáàbò bo lòdì sí àwọn path DB tí a ti fọwọ́ bà
-  àti ìrìn-àjò `../` nínú `manifest.main`). Ìmúṣiṣẹ́ máa ń yanjú àwọn symlink nípasẹ̀
-  `realpath`, ó sì kọ̀ láti kó entry point tí ó jáde kúrò nínú directory
-  plugin.
-- **Integrity pin àṣàyàn** — manifest kan lè kéde field `integrity`
-  (`sha256-<base64>`, fọ́ọ̀mù SRI). Nígbà tí ó bá wà, loader máa ń ṣàyẹ̀wò hash
-  fáìlì ìbẹ̀rẹ̀ ní àkókò ìkó, ó sì kọ̀ láti mú un ṣiṣẹ́ bí wọn kò bá bára mu. Ó jẹ́
-  ìṣàwárí ìfọwọ́bà àṣàyàn, **kì í ṣe** ààlà ààbò — ìtọ́sọ́nà loopback-nìkan
-  àti àwòṣe àṣẹ ni àwọn ààlà gidi.
+> **Awọn afikun kii ṣe apoti iyanrin nipasẹ aiyipada.** Ọmọ naa jẹ ilana Node.js lasan ti n ṣiṣẹ bi olumulo OmniRoute, laisi ipo VM ko si awọn asia igbanilaaye Node.js, nitorinaa koodu itanna le ka ati kọ faili eyikeyi ti olumulo le, ṣiṣe awọn eto ati de nẹtiwọki. `requires.permissions` nikan pinnu iru awọn oniyipada ayika ti ọmọ gba; awọn igbanilaaye miiran ko ni ipa. Ijade-in `PLUGIN_PERMISSION_MODEL_ENABLED` ẹya asia (pa nipasẹ aiyipada) nṣiṣẹ ohun itanna kọọkan labẹ awoṣe igbanilaaye Node.js ti a ṣe lati awọn igbanilaaye wọnyẹn, ayafi `network`, eyiti Node.js ko le ni ihamọ (wo [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) ). Fi sori ẹrọ awọn afikun nikan ti o gbẹkẹle. Aala ilana ni isalẹ ni awọn ipadanu ati awọn idorikodo; kì í ṣe ààlà ààbò.
 
-## Manifest (`plugin.json`)
+- **Iyapa ilana** — `loadPlugin()` (`src/lib/plugins/loader.ts`) fa ohun itanna kọọkan sinu ilana ọmọ Node.js lọtọ ati ibaraẹnisọrọ lori IPC. Awọn ipe kio ni akoko idaduro pẹlu `SIGTERM` → `SIGKILL` escalation.
+- **Env iyọọda akojọ** — ọmọ gba nikan ohun idasilẹ ṣeto ti ayika oniyipada; Eto ti o gbooro ni a funni nikan nigbati ifihan ba beere fun igbanilaaye `env`.
+- **Fi sori ẹrọ akoonu orisun** — `POST /api/plugins` nikan ka lati inu itọsọna awọn orisun itanna (wo "Fi sori ẹrọ lati ọna agbegbe kan"): ọna naa jẹ ilana ofin pẹlu `realpath`, gbọdọ duro ni muna inu itọsọna yẹn, ati pe igi orisun kan ti o gbe aami asopọ ti o salọ o ti kọ ṣaaju ki o to daakọ ohunkohun.
+- **Itọju ọna** — install/upgrade/uninstall sọ pe ilana itanna ati ipinnu `manifest.main`** laarin** gbongbo itanna ti a ṣakoso ṣaaju eyikeyi ẹda tabi paarẹ loorekoore (awọn olusona lodi si awọn ọna DB ti o bajẹ ati gbigbe `../` ni `manifest.main`). Imuṣiṣẹ ṣe ipinnu awọn ọna asopọ awọn aami nipasẹ `realpath` ati kọ lati gbe aaye titẹsi kan ti o salọ ilana itanna.
+- **PIN iṣotitọ iyan** — farahan le sọ aaye `integrity` (`sha256-<base64>`, ọna kika SRI ) kan. Nigbati o ba wa, agberu naa jẹri hash faili iwọle ni akoko fifuye ati kọ lati muu ṣiṣẹ lori aiṣedeede. O jẹ ṣiṣawari-iṣawari-ifọwọyi,** kii ṣe** aala aabo: ko ṣe idinwo ohun ti ohun itanna ti kojọpọ le ṣe.
+- **Ko si awọn iwe-ẹri alabara ni awọn kio** — ọrọ-ọrọ ti o kọja si `onRequest`, `onResponse` ati `onError` ti yọkuro `authorization`, `x-api-key`, `proxy-authorization` ati awọn akọle `cookie`, ati pe igbasilẹ bọtini API ko ni iye bọtini (`redactPluginContext()` ni `src/lib/plugins/hooks.ts`).
 
-`PluginManifestSchema` (`src/lib/plugins/manifest.ts`) ló ń fọwọ́sí i:
+## Ifihan (`plugin.json`)
 
-| Field              | Irú       | Àlàyé                                                        |
-| ------------------ | --------- | ------------------------------------------------------------ |
-| `name`             | string    | Dandan; kebab-case (`^[a-z0-9-]+$`), àmì 1–100               |
-| `version`          | string    | Dandan; semver (`MAJOR.MINOR.PATCH`)                         |
-| `description`      | string?   | ≤ àmì 500                                                    |
-| `author`           | string?   | ≤ àmì 200                                                    |
-| `license`          | string?   | Aiyipada rẹ̀ ni `MIT`                                         |
-| `main`             | string?   | Fáìlì ìbẹ̀rẹ̀; aiyipada rẹ̀ ni `index.js`                       |
-| `source`           | enum?     | `local` \| `marketplace` (aiyipada rẹ̀ ni `local`)            |
-| `tags`             | string[]? | Àwọn tag ìṣàwárí                                             |
-| `requires`         | object?   | `{ omniroute?, permissions[] }`                              |
-| `hooks`            | object?   | Àwọn Boolean tó ń kéde àwọn hook tí plugin náà ṣe            |
-| `skills`           | object[]? | Àwọn ìtumọ̀ skill àṣàyàn                                      |
-| `enabledByDefault` | boolean?  | Mú ṣiṣẹ́ fúnra rẹ̀ nígbà ìfisílẹ̀                               |
-| `configSchema`     | object?   | Map àwọn field config (`string`/`number`/`boolean`/`select`) |
-| `integrity`        | string?   | Pin fáìlì ìbẹ̀rẹ̀ `sha256-<base64>` àṣàyàn                     |
+Ti fọwọsi nipasẹ `PluginManifestSchema` (`src/lib/plugins/manifest.ts`):
 
-A máa ń mú àwọn àṣẹ láti inú enum
-`network` / `file-read` / `file-write` / `env` / `exec`.
+| Aaye               | Iru      | Awọn akọsilẹ                                                     |
+| ------------------ | -------- | ---------------------------------------------------------------- |
+| `name`             | okun     | Ti a beere; kebab-case (`^[a-z0-9-]+$`), 1-100 chars             |
+| `version`          | okun     | Ti a beere; semver (`MAJOR.MINOR.PATCH`)                         |
+| `description`      | okun?    | ≤ 500 chars                                                      |
+| `author`           | okun?    | ≤ 200 chars                                                      |
+| `license`          | okun?    | Awọn aiyipada si `MIT`                                           |
+| `main`             | okun?    | Faili wiwọle; awọn aṣiṣe si `index.js`                           |
+| `source`           | enum?    | `local` \| `marketplace` (aiyipada si `local`)                   |
+| `tags`             | okun[]?  | Wa afi                                                           |
+| `requires`         | ohun?    | `{ omniroute?, permissions[] }`                                  |
+| `hooks`            | ohun?    | Booleans ti n kede eyi ti o ṣe awọn imuse ohun itanna naa        |
+| `skills`           | nkan[]?  | Iyan olorijori itumo                                             |
+| `enabledByDefault` | boolian? | Muu ṣiṣẹ laifọwọyi lori fifi sori ẹrọ                            |
+| `configSchema`     | ohun?    | Maapu ti awọn aaye atunto (`string`/`number`/`boolean`/`select`) |
+| `integrity`        | okun?    | Iyan `sha256-<base64>` pin-faili titẹsi                          |
+
+Awọn igbanilaaye wa lati enum `network` / `file-read` / `file-write` / `env` / `exec`. `env` nikan ni o ni ipa asiko-ṣiṣe (agbegbe diẹ ti o tobi ju-ayipada akojọ iyọọda fun ọmọde); awọn miiran jẹ awọn ikede ati pe ko fi agbara mu.
 
 ## Ìṣàn Ìgbésí-ayé
 
@@ -337,19 +324,16 @@ Tábìlì `plugins` (migration `076_create_plugins.sql`):
 A ń tọpinpin àwọn ìwọ̀n/ìtúpalẹ̀ plugin nínú àwọn tábìlì míì
 (`090_plugin_metrics.sql`, `091_plugin_analytics.sql`).
 
-## Pátákó Ìṣàkóso
+## Dasibodu
 
-Ojú-ewé pátákó ìṣàkóso ní `/dashboard/plugins`
-(`src/app/(dashboard)/dashboard/plugins/page.tsx`) ní àwọn táàbù méjì:
+Oju-iwe dasibodu ni `/dashboard/plugins` (`src/app/(dashboard)/dashboard/plugins/page.tsx`) pese awọn taabu meji:
 
-- **Èyí tí a ti fi sori ẹrọ** — ó ṣe àtòjọ àwọn plugin tí a ti fi sori ẹrọ pẹ̀lú àwọn hook tí wọ́n kéde, bọ́tìnì
-  àyípadà láti mú ṣiṣẹ́/mú kúrò ní ṣíṣiṣẹ́, bọ́tìnì yíyọ kúrò, àti iṣẹ́ “Ṣàyẹ̀wò fún àwọn plugin”
-  (`POST /api/plugins/scan`).
-- **Ọjà** — ó ṣàfihàn àkójọ láti `GET /api/plugins/marketplace` pẹ̀lú
-  ààyè kan láti ṣètò URL registry àkànṣe.
+- **Ti fi sori ẹrọ** — ṣe atokọ awọn afikun ti a fi sori ẹrọ pẹlu awọn iwọ ti wọn kede, yiyi activate/deactivate kan, bọtini yiyọ kuro, ati iṣe “Ṣawari fun awọn afikun” (`POST /api/plugins/scan`).
+- **Ibi ọja** — ṣe afihan katalogi lati `GET /api/plugins/marketplace` pẹlu aaye kan lati ṣeto iforukọsilẹ aṣa URL.
 
-Ojú-ewé config fún plugin kọ̀ọ̀kan wà ní `/dashboard/plugins/[name]/config`
-(`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`).
+Oju-iwe nigbagbogbo nfihan ikilọ kan ti awọn afikun nṣiṣẹ pẹlu awọn anfani kikun ti ilana OmniRoute.
+
+Oju-iwe atunto ohun itanna kan n gbe ni `/dashboard/plugins/[name]/config` (`src/app/(dashboard)/dashboard/plugins/[name]/config/page.tsx`).
 
 ## Wo Pẹ̀lú
 

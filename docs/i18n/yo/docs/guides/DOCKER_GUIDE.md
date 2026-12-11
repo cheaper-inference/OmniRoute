@@ -6,34 +6,31 @@
 
 > Ìtọ́kasí pípé fún ìmúṣiṣẹ́ Docker. Fún ìbẹ̀rẹ̀ kíákíá, wo [abala Docker nínú README](../README.md#-docker).
 
-## Àtòjọ Àwọn Àkóónú
+## Atọka akoonu
 
-- [Ṣíṣe Kíákíá](#quick-run)
-- [Pẹ̀lú Fáìlì Àyíká](#with-environment-file)
-- [Docker Compose](#docker-compose)
-- [Àwọn Profile Tó Wà](#available-profiles)
-- [Ṣíṣètò àwọn irinṣẹ́ CLI ti host nígbà tí OmniRoute bá ń ṣiṣẹ́ nínú Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [Awọn ọna Ṣiṣe](#quick-run)
+- [Pẹlu Faili Ayika](#with-environment-file)
+- [Docker Kọ](#docker-compose)
+- [Awọn profaili to wa](#available-profiles)
+- [Apoti lile](#container-hardening)
+- [Ṣiṣeto awọn irinṣẹ CLI agbalejo nigbati OmniRoute nṣiṣẹ ni Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
-- [Compose Fún Production](#production-compose)
-- [Àwọn Ìpele Dockerfile](#dockerfile-stages)
-- [Àwọn Variable Àyíká Tó Ṣe Pàtàkì](#critical-environment-variables)
-- [Docker Compose pẹ̀lú Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
-- [Cloudflare Quick Tunnel](#cloudflare-quick-tunnel)
-- [Àwọn Tag Image](#image-tags)
-- [Àwọn ìmúdójúìwọ̀n Dashboard nínú Docker](#dashboard-updates-in-docker)
-- [Wíwà-lárọ̀ọ́wọ́tó: SQLite àìyípadà jẹ́ replica kan ṣoṣo](#availability-default-sqlite-is-single-replica)
-- [Àwọn àṣìṣe agbègbè Gemini nínú Docker](#gemini-regional-errors-inside-docker)
-- [Àwọn Àkíyèsí Pàtàkì](#important-notes)
+- [Ṣiṣejade Ṣiṣejade](#production-compose)
+- [Awọn ipele Dockerfile](#dockerfile-stages)
+- [Lominu ni Ayika oniyipada](#critical-environment-variables)
+- [Docker Kọ pẹlu Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Cloudflare Quick Eefin](#cloudflare-quick-tunnel)
+- [Aworan Tags](#image-tags)
+- [Awọn imudojuiwọn Dasibodu ni Docker](#dashboard-updates-in-docker)
+- [Wiwa: aiyipada SQLite jẹ ẹda-ẹyọkan](#availability-default-sqlite-is-single-replica)
+- [awọn aṣiṣe agbegbe Gemini inu Docker](#gemini-regional-errors-inside-docker)
+- [Awọn akọsilẹ pataki](#important-notes)
 
 ---
 
-## Ṣíṣe Kíákíá
+## Awọn ọna Ṣiṣe
 
-> **Ṣe o fẹ́ gbàlejò fúnra rẹ pẹ̀lú àṣẹ kan ṣoṣo?** Wo
-> [Ìtọ́sọ́nà Self-Host](../getting-started/SELF_HOST_GUIDE.md) —
-> `docker compose -f docker-compose.selfhost.yml up -d` (image tí a tẹ̀ jáde +
-> Redis, loopback nìkan, kò sí yíyan profile). Quick Run tó wà nísàlẹ̀ jẹ́ ọ̀nà
-> container kan ṣoṣo fún àwọn olumulo tí wọ́n ti ń ṣiṣẹ́ Redis níbòmíràn.
+> **Gbalejo ara-ẹni ni aṣẹ kan?** Wo [Itọsọna Olugbalejo ara-ẹni](../getting-started/SELF_HOST_GUIDE.md) — `docker compose -f docker-compose.selfhost.yml up -d` (aworan ti a tẹjade + Redis, loopback-nikan, ko si yiyan profaili). Ṣiṣe kiakia ni isalẹ ni ọna apo-ẹyọkan fun awọn olumulo ti o ti ṣiṣẹ Redis tẹlẹ ni ibomiiran.
 
 ```bash
 docker run -d \
@@ -42,13 +39,13 @@ docker run -d \
   --stop-timeout 40 \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
-## Pẹ̀lú Fáìlì Àyíká
+## Pẹlu Faili Ayika
 
 ```bash
-# Kọ́kọ́ ṣe ẹ̀dà .env kí o sì ṣàtúnṣe rẹ̀
+# Copy and edit .env first
 cp .env.example .env
 
 docker run -d \
@@ -58,7 +55,7 @@ docker run -d \
   --env-file .env \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Docker Compose
@@ -93,6 +90,30 @@ OmniRoute ní àwọn profile Compose fún àwọn ìrísí ìmúṣiṣẹ́ p�
 | `web`             | `omniroute-web`  | Àwọn provider session wẹ́ẹ̀bù tó nílò browser: `gemini-web`, `claude-web`, `claude-turnstile` (ó build `runner-web`, Chromium wà nínú rẹ̀)                       | `docker compose --profile web up -d`         |
 
 > A lè darapọ̀ ọ̀pọ̀ profile: `docker compose --profile cli --profile cliproxyapi up -d`.
+
+## Apoti lile
+
+Awọn iṣẹ `base`, `web`, `cli`, ati awọn iṣẹ app `host` ni `docker-compose.yml` lo `cap_drop: [ALL]` ati aṣayan aabo `no-new-privileges:true`. Aworan naa n ṣiṣẹ bi olumulo ti kii ṣe root `node` ati tẹtisi lori awọn ebute oko oju omi giga, nitorinaa ko nilo awọn agbara Linux. Aṣayan aabo ṣe idiwọ awọn ilana lati ni awọn anfani nipasẹ awọn alakomeji setuid.
+
+Profaili `cli` nikan gbe soke Docker soke fun imudojuiwọn adaṣe. Wo [Escape hatch: tunto CLIs tirẹ](#escape-hatch-configure-the-containers-own-clis-use-sparingly) fun awọn ilolu aabo.
+
+Eto faili gbongbo duro ni kikọ nipasẹ aiyipada. Profaili `cli` kọ iṣeto CLI ati awọn caches ninu iwe ilana ile ti eiyan, profaili `web` n tọju ipo igba Chromium, ati akoko asiko Next.js le kọ awọn caches ni ita `/app/data`.
+
+Lati gbiyanju eto faili gbongbo kika-nikan pẹlu profaili `base`, fi eyi pamọ bi `docker-compose.override.yml` lẹgbẹẹ `docker-compose.yml`. Ṣajọ kika ifasilẹ naa laifọwọyi.
+
+```yaml
+services:
+  omniroute-base:
+    read_only: true
+    tmpfs:
+      - /tmp
+```
+
+```bash
+docker compose --profile base up -d
+```
+
+Oke `/app/data` ti o wa tẹlẹ duro ni kikọ. Ṣe idanwo fifuye iṣẹ rẹ ṣaaju lilo ifasilẹ yii ni iṣelọpọ, nitori o le nilo lati kọ si awọn ọna miiran.
 
 ## Ṣíṣètò àwọn irinṣẹ́ CLI ti host nígbà tí OmniRoute bá ń ṣiṣẹ́ nínú Docker
 
@@ -237,18 +258,18 @@ docker compose -f docker-compose.prod.yml down
 
 Stack prod náà ń ṣiṣẹ́ ní ìṣọ̀kan pẹ̀lú compose dev (àwọn orúkọ container, port, àti volume wọn yàtọ̀), nítorí náà o lè máa bá ìmúdójúìwọ̀n agbègbè lọ nígbà tí production ṣì ń ṣiṣẹ́.
 
-## Àwọn Ìpele Dockerfile
+## Awọn ipele Dockerfile
 
-Ibi ìpamọ́ náà ní Dockerfile onípele-púpọ̀ (`Dockerfile`). Ìpele mẹ́rin ni a ṣí sílẹ̀; yan `target` tó tọ́ fún ọ̀nà ìlò rẹ.
+Ibi ipamọ naa n gbe Dockerfile ipele-pupọ (`Dockerfile`). Awọn ipele mẹrin ti farahan; mu `target` ọtun fun ọran lilo rẹ.
 
-| Ìpele         | Àwòrán ìpìlẹ̀          | Ète                                                                                                                                                                                                                                                                                    |
-| ------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`     | `node:26-trixie-slim` | Ó ń fi àwọn ìgbẹ́kẹ̀lé sílẹ̀ (`npm ci --legacy-peer-deps`) ó sì ń ṣiṣẹ́ `npm run build` (Turbopack ni àìyẹsẹ̀ — wo Àwọn ohun àmúlò àkókò ìkọ́ ni ìsàlẹ̀)                                                                                                                                      |
-| `runner-base` | `node:26-trixie-slim` | Àyíká ìṣiṣẹ́ ìmújáde pẹ̀lú àbájáde standalone Next.js. **Kò sí CLI olùpèsè kankan nínú rẹ̀.**                                                                                                                                                                                             |
-| `runner-cli`  | `runner-base`         | Ó ṣàfikún `git`, `docker.io`, `docker-compose` àti àwọn CLI àgbáyé: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`. **Yan èyí fún àwọn ìṣàn-iṣẹ́ aṣojú.**                                                                                                            |
-| `runner-web`  | `runner-base`         | Ó ṣàfikún Playwright + aṣàwákiri Chromium (`--with-deps`) fún àwọn olùpèsè sáà wẹ́ẹ̀bù: `gemini-web`, `claude-web`, `claude-turnstile`. **Yan èyí nígbà tí o bá ń lo àwọn olùpèsè wọ̀nyẹn** — àwòrán lásán yóò kùnà ní àkókò ìbéèrè láìsí i (wo àkọsílẹ̀ `-web` lábẹ́ Àwọn Ikanni Ìtújáde). |
+| Ipele         | Aworan mimọ           | Idi                                                                                                                                                                                                                                                                                 |
+| ------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `builder`     | `node:26-trixie-slim` | Ṣe fifi sori ẹrọ deps (`npm ci --legacy-peer-deps`) ati ṣiṣe `npm run build` (Turbopack nipasẹ aiyipada — wo awọn orisun akoko Kọ ni isalẹ)                                                                                                                                         |
+| `runner-base` | `node:26-trixie-slim` | Akoko ṣiṣe iṣelọpọ pẹlu iṣelọpọ imurasilẹ Next.js.** Ko si olupese CLIs dipọ.**                                                                                                                                                                                                     |
+| `runner-cli`  | `runner-base`         | Ṣe afikun `git`, `docker.io`, `docker-compose` ati CLIs agbaye: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`.** Yan eyi fun awọn ṣiṣan iṣẹ aṣoju.**                                                                                                            |
+| `runner-web`  | `runner-base`         | Ṣafikun Playwright + aṣawakiri Chromium kan (`--with-deps`) fun awọn olupese igba wẹẹbu: `gemini-web`, `claude-web`, `claude-turnstile`.** Mu eyi nigbati o ba lo awọn olupese naa** — aworan itele naa kuna ni akoko ibeere laisi rẹ (wo akọsilẹ `-web` labẹ Awọn ikanni Tu silẹ). |
 
-Kọ́ target kan pàtó lọ́wọ́:
+Kọ ibi-afẹde kan pato pẹlu ọwọ:
 
 ```bash
 docker build --target runner-base -t omniroute:base .
@@ -256,42 +277,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
-### Àwọn ohun àmúlò àkókò ìkọ́
+### Kọ-akoko oro
 
-Àwọn build arg mẹ́ta ló ń ṣàkóso iye ohun àmúlò tí ìpele `builder` ń ná. Wọ́n jẹ́ ti àkókò ìkọ́ nìkan —
-`OMNIROUTE_MEMORY_MB` (ní ìsàlẹ̀) jẹ́ ìṣètò míì tí ó yàtọ̀ fún àkókò ìṣiṣẹ́.
+Mẹta kọ awọn args ṣakoso kini awọn idiyele ipele `builder`. Wọn jẹ akoko-kikọ nikan — `OMNIROUTE_MEMORY_MB` (isalẹ) jẹ lọtọ, koko asiko.
 
-| Build arg                   | Àìyẹsẹ̀ | Ipa                                                                                                             |
-| --------------------------- | ------ | --------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`    | `0` ń kọ́ pẹ̀lú webpack: ìrántí gíga jù lọ kéré sí i, ṣùgbọ́n ó lọra. `1` ń mú Turbopack ṣiṣẹ́.                     |
-| `OMNIROUTE_BUILD_MEMORY_MB` | `6144` | Ààlà òkè heap V8 (`--max-old-space-size`) fún `next build` tí a dá sílẹ̀.                                        |
-| `OMNIROUTE_BUILD_WORKERS`   | `2`    | Ó ń fi iye ránṣẹ́ sí `CIRCLE_NODE_TOTAL`; Next ń yọ `workers = N - 1` jáde láti inú rẹ̀ fún ìkójọpọ̀ dátà ojú-ìwé. |
+| Kọ arg                      | Aiyipada | Ipa                                                                                           |
+| --------------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`      | `0` kọ pẹlu apo-iwe wẹẹbu: iranti tente oke kekere, o lọra. `1` jade sinu Turbopack.          |
+| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`   | V8 òkìtì òkìtì (`--max-old-space-size`) fún `next build` ti a ti fọ́.                          |
+| `OMNIROUTE_BUILD_WORKERS`   | `2`      | Awọn ifunni `CIRCLE_NODE_TOTAL`; Nigbamii ti n gba `workers = N - 1` fun gbigba data oju-iwe. |
 
-`OMNIROUTE_BUILD_WORKERS` ni ohun tí o yẹ kí o pọ̀ sí i lórí builder ńlá, ó sì tún jẹ́ ohun
-tí o yẹ kí o fura sí nígbà tí ìkọ́ tó ní ààlà bá dáwọ́ dúró **lẹ́yìn** `✓ Compiled successfully`. Olúkúlùkù
-worker dátà ojú-ìwé jẹ́ process tirẹ̀, bẹ́ẹ̀ náà sì ni `next build` àkọ́kọ́ fúnra rẹ̀;
-àtúnṣe ìṣẹ̀lẹ̀ lórí VPS gidi kan (issue #7518) wọ́n RSS gíga jù lọ ti process kọ̀ọ̀kan sí
-~4.5 GB láìka àmì heap `NODE_OPTIONS` sí (Turbopack ń ṣe ìṣàkójọ sínú
-ìrántí abinibi/Rust níta heap V8). Àìyẹsẹ̀ `2` (→ worker 1, process 2
-lápapọ̀) ni a ṣe ìwọ̀n rẹ̀ fún àwọn runner tí GitHub ń gbàlejò tó ní 16 GB / 4 vCPU, èyí tí
-ìlànà ìtẹ̀jáde ń lò. Ní `8` (→ worker 7), ìrántí runner náà tán,
-buildkit sì mú ìgbésẹ̀ náà kùnà pẹ̀lú `ResourceExhausted: ... cannot allocate memory`;
-`3` (→ worker 2) kò tíì bá àyè mu lẹ́yìn tí a wọ́n RSS fún process kọ̀ọ̀kan
-taara dípò ṣíṣe àfojúsùn rẹ̀. `tests/unit/docker-build-memory-budget.test.ts`
-ń ṣe ìṣírò náà pẹ̀lú iye tí a wọ́n, ó sì ń kùnà bí èyíkéyìí lára àwọn ìṣètò méjèèjì
-bá ju agbára runner náà lọ.
+`OMNIROUTE_BUILD_WORKERS` ni ẹni lati gbe soke lori akọle nla ati ọkan lati fura nigbati ile ti o ni ihamọ ba ku** lẹhin** `✓ Compiled successfully`. Oṣiṣẹ data oju-iwe kọọkan jẹ ilana tirẹ, ati bẹ naa obi `next build` funrararẹ; ẹda VPS laaye kan (ọrọ #7518) ṣe iwọn RSS ti ilana kọọkan ni ~ 4.5 GB ni ominira ti asia okiti `NODE_OPTIONS` (Turbopack ṣe akopọ ni iranti native/Rust ni ita òkiti V8). Aiyipada ti `2` (osise → 1, lapapọ awọn ilana 2) jẹ iwọn fun awọn asare 16 GB /4 vCPU GitHub ti o gbalejo ti nlo opo gigun ti epo. Ni `8` (awọn oṣiṣẹ → 7) ti olusare ti pari iranti ati buildkit kuna igbesẹ pẹlu `ResourceExhausted: ... cannot allocate memory`; `3` (awọn oṣiṣẹ → 2) ko ni ibamu ni kete ti a ti wọn RSS ilana fun-ila taara dipo ti oye. `tests/unit/docker-build-memory-budget.test.ts` ṣe isiro lodi si nọmba ti wọn wọn ko si kuna ti boya koko ba dagba ju olusare.
 
-Turbopack ń ṣe ìṣàkójọ sínú ìrántí Rust abinibi tí ó wà **níta** heap V8, nítorí náà
-`OMNIROUTE_BUILD_MEMORY_MB` kò fi ààlà sí i. Lórí host tó ní ààlà ìrántí,
-OOM killer yóò fi SIGKILL pa ìkọ́ náà láìsí ọ̀rọ̀ àṣìṣe kankan — ó kàn
-dáwọ́ dúró láàárín `Creating an optimized production build`, èyí tó dà bí ẹni pé ó dì
-dípò pé ìrántí ti tán. Ìdí nìyẹn tí `Dockerfile` fi ń lo webpack gẹ́gẹ́ bí àìyẹsẹ̀
-(`OMNIROUTE_USE_TURBOPACK=0`), kò dà bí `npm run dev` / `npm run build`, níbi tí
-Turbopack ti jẹ́ àìyẹsẹ̀ kóòdù: `docker build .` lásán láìsí build arg kankan (èyí tí
-Railway àti àwọn host onítẹ̀-kan míì ń ṣiṣẹ́) kò gbọdọ̀ dáwọ́ dúró ní ìdákẹ́jẹ lórí
-builder tó ní ààlà ìrántí. Àwọn àwòrán tí a tẹ̀jáde ti ń fi
-`OMNIROUTE_USE_TURBOPACK=0` ránṣẹ́ ní kedere nínú `docker-publish.yml`. Lórí builder
-tó ní RAM púpọ̀, mú Turbopack ṣiṣẹ́ fún ìkọ́ tó yára sí i:
+Turbopack ṣe akopọ ni iranti ipata abinibi ti o ngbe** ita** òkiti V8, nitorina `OMNIROUTE_BUILD_MEMORY_MB` ko ni dè e. Lori agbalejo kan pẹlu orule iranti itumọ naa jẹ SIGKILLed nipasẹ apaniyan OOM laisi ọrọ aṣiṣe ni gbogbo — o kan duro aarin-`Creating an optimized production build`, eyiti o ka bi idorikodo dipo iranti-jade. Ti o ni idi ti awọn aiyipada `Dockerfile` si webpack (`OMNIROUTE_USE_TURBOPACK=0`), ko dabi `npm run dev` / `npm run build`, nibiti Turbopack jẹ aiyipada koodu: `docker build .` igboro ti ko ni awọn args kọ (kini Railway ati awọn ọmọ-ogun titẹ-ọkan miiran nṣiṣẹ) ko gbọdọ ku ni ipalọlọ lori akọle ti o ni iranti. Awọn aworan ti a tẹjade tẹlẹ kọja `OMNIROUTE_USE_TURBOPACK=0` ni gbangba ni `docker-publish.yml`. Lori olupilẹṣẹ pẹlu ọpọlọpọ RAM, jade sinu Turbopack fun kikọ yiyara:
 
 ```bash
 docker build --target runner-base \
@@ -299,48 +297,46 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker` ti ṣiṣẹ́, nítorí náà `next build` ń ṣiṣẹ́ process àkọ́kọ́ **àti**
-process worker kan, ọ̀kọ̀ọ̀kan sì ń tẹ̀lé `OMNIROUTE_BUILD_MEMORY_MB` lọ́tọ̀ọ̀tọ̀. Ṣètò
-ààlà container sí ohun tó ju ìlọ́po méjì iye náà lọ ní àfojúsùn, kì í ṣe ìgbà kan ṣoṣo.
+`webpackBuildWorker` ti ṣiṣẹ, nitorina `next build` nṣiṣẹ obi kan** ati** ilana oṣiṣẹ ati ọkọọkan ọlá `OMNIROUTE_BUILD_MEMORY_MB` lọtọ. Ṣe iwọn aja eiyan loke aijọju lẹmeji iye yẹn, kii ṣe lẹẹkan.
 
-Àwọn ìwọ̀n lórí igi yìí (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
+Tiwọn lori igi yii (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
-| Bundler   | Ààlà container | Àbájáde                            |
-| --------- | -------------- | ---------------------------------- |
-| Turbopack | 8 GiB / 16 GiB | OOM pa á ní méjèèjì, láìsí ìkìlọ̀   |
-| webpack   | 8 GiB          | SIGKILL pa build worker náà        |
-| webpack   | 12 GiB         | ó ṣàṣeyọrí, ó ga jù lọ ní 11.1 GiB |
+| Bundler   | Eiyan orule    | Abajade                        |
+| --------- | -------------- | ------------------------------ |
+| Turbopack | 8 GiB / 16 GiB | OOM-pa ni mejeji, ipalọlọ      |
+| apo wẹẹbu | 8 GiB          | kọ osise SIGKILLed             |
+| apo wẹẹbu | 12 GiB         | ṣe aṣeyọri, peaked ni 11.1 GiB |
 
-### Àwọn àìyẹsẹ̀ àkókò ìṣiṣẹ́
+### Awọn aiyipada asiko-ṣiṣe
 
-Àwọn àìyẹsẹ̀ tí `runner-base` ń ṣe export: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
+Awọn aiyipada ti a gbejade nipasẹ `runner-base`: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
 
-Ìhùwàsí ìrántí nínú Docker:
+Iwa iranti ni Docker:
 
-- Àwòrán náà ṣètò `OMNIROUTE_MEMORY_MB=1024`, ó sì ṣe àgbéjáde `NODE_OPTIONS=--max-old-space-size=1024` láti inú rẹ̀.
-- Olùpilẹ̀ṣẹ̀ standalone ló ń bẹ̀rẹ̀ process server gangan; ó máa ń ka `OMNIROUTE_MEMORY_MB`, ó sì máa ń fi `--max-old-space-size=<OMNIROUTE_MEMORY_MB>` kún un.
-- Node máa ń lo iye `--max-old-space-size` tí ó kẹ́yìn nínú àwọn iye tí a tún sọ, nítorí náà ṣíṣètò `OMNIROUTE_MEMORY_MB` ló ń ṣàkóso ààlà heap Docker tó ń ṣiṣẹ́ gangan.
-- Nítorí pé àwòrán náà máa ń ṣètò rẹ̀ ní gbogbo ìgbà, fallback tí olùpilẹ̀ṣẹ̀ fúnra rẹ̀ ṣètúnṣe gẹ́gẹ́ bí RAM kò lè ṣiṣẹ́ lábẹ́ Docker. Gbé iye rẹ̀ sókè ní tààrà fún workload náà (tábìlì ní ìsàlẹ̀). `2048` ṣì kéré jù fún `/v1/responses` ti aṣojú kóòdù.
+- Aworan naa ṣeto `OMNIROUTE_MEMORY_MB=1024` o si gba `NODE_OPTIONS=--max-old-space-size=1024` lati ọdọ rẹ.
+- Ilana olupin gangan ti bẹrẹ nipasẹ olupilẹṣẹ imurasilẹ, eyiti o ka `OMNIROUTE_MEMORY_MB` ati fikun `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
+- Node nlo iye `--max-old-space-size` ti o kẹhin ti o kẹhin, nitorina eto `OMNIROUTE_MEMORY_MB` n ṣakoso opin okiti Docker ti o munadoko.
+- Nitoripe aworan nigbagbogbo ṣeto rẹ, ifilọlẹ ti ararẹ RAM-calibrated fallback ko kan labẹ Docker. Gbe soke ni gbangba fun fifuye iṣẹ (tabili ni isalẹ). `2048` tun kere ju fun aṣoju koodu `/v1/responses`.
 
-### RAM àsìkò-ṣiṣe fún àwọn aṣojú kóòdù
+### Akoko ṣiṣe RAM fun awọn aṣoju ifaminsi
 
-Àìpé Docker 1 GiB jẹ́ ìwọ̀n tó kéré jù fún dashboard/ìfọ̀rọ̀wérọ̀ fẹ́ẹ́rẹ́, kì í ṣe ìwọ̀n fún production. Àwọn body `POST /v1/responses` gígùn (ọgọ́rọ̀ọ̀rún messages, ọ̀pọ̀ mẹ́wàá tools) máa ń dá ọ̀pọ̀ graph inú-memory dúró nígbà compression. Àwọn request méjì tó ń ṣiṣẹ́ papọ̀, tí ọ̀kọ̀ọ̀kan jẹ́ ~3 MiB / ~750k-token, ti mú kí V8 dáwọ́ dúró ní old-space **12 GiB** (`FATAL ERROR: Reached heap limit`), wọ́n sì tún ti dé OOM cgroup 16 GiB. Wo [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849).
+1 GiB Docker aiyipada jẹ ilẹ dashboard/light-chat kan, kii ṣe iwọn iṣelọpọ kan. Awọn ara `POST /v1/responses` gigun (awọn ọgọọgọrun ti awọn ifiranṣẹ, awọn mewa ti awọn irinṣẹ) ṣe idaduro ọpọ awọn aworan inu-iranti lakoko funmorawon. Awọn ibeere ami-ami ~ 3 MiB / ~ 750k meji ti fagile V8 ni a** 12 GiB** aaye atijọ (`FATAL ERROR: Reached heap limit`) ati tun lu 16 GiB cgroup OOM. Wo [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
 
-Ṣètò **cgroup `--memory` sí iye tó ga ju heap lọ** — native buffers, SQLite, àti àwọn intermediate compression wà níta V8.
+Iwọn** cgroup `--memory` loke okiti** — awọn buffers abinibi, SQLite, ati awọn agbedemeji funmorawon joko ni ita V8.
 
-| Workload                               | `OMNIROUTE_MEMORY_MB`  | Container / cgroup          | Àwọn àkíyèsí                                                                                   |
-| -------------------------------------- | ---------------------- | --------------------------- | ---------------------------------------------------------------------------------------------- |
-| Dashboard, ìfọ̀rọ̀wérọ̀ fẹ́ẹ́rẹ́ kan         | `1024` (àìpé àwòrán)   | ≥2 GiB                      |                                                                                                |
-| Aṣojú kóòdù kan (Claude/Codex/Grok)    | `8192`                 | ≥10 GiB                     | `/v1/responses` session kan tí ó wọ́pọ̀                                                          |
-| `/v1/responses` gígùn méjì lẹ́ẹ̀kan náà  | `10240`–`12288`        | ≥12–16 GiB                  | A díwọ̀n ìdádúró V8 ní heap ~12 GiB                                                             |
-| Àwọn context gígùn mẹ́ta tàbí jù bẹ́ẹ̀ lọ | má ṣe lórí process kan | ṣe lọ́kọ̀ọ̀kan / RAM púpọ̀ sí i | Àìpé admission heavyweight jẹ́ 1 in-flight; gbígbé e sókè láìsí RAM yóò tún mú ìdádúró náà padà |
+| Agbara iṣẹ                             | `OMNIROUTE_MEMORY_MB`    | Apoti / akojọpọ     | Awọn akọsilẹ                                                                                |
+| -------------------------------------- | ------------------------ | ------------------- | ------------------------------------------------------------------------------------------- |
+| Dasibodu, ọkan ina iwiregbe            | `1024` (aiyipada aworan) | ≥2 GiB              |                                                                                             |
+| Aṣoju ifaminsi kan (Claude/Codex/Grok) | `8192`                   | ≥10 GiB             | Aṣoju igba ẹyọkan `/v1/responses`                                                           |
+| Meji nigbakanna gun `/v1/responses`    | `10240`–`12288`          | ≥12–16 GiB          | Tiwọn V8 abort ni ~ 12 GiB òkiti                                                            |
+| Meta + igbakanna gun àrà               | ma ṣe lori ilana kan     | serialize / diẹ RAM | Gbigba iwuwo iwuwo aiyipada jẹ 1 ninu ọkọ ofurufu; igbega o lai RAM reintroduces awọn abort |
 
-`omniroute serve` lórí bare metal máa ń ṣètúnṣe sí ~35% ti RAM (tí a fi ààlà `[512, 4096]` sí) nígbà tí a **kò bá ṣètò** `OMNIROUTE_MEMORY_MB`. Docker máa ń ṣètò `1024` ní gbogbo ìgbà, nítorí náà ìṣètúnṣe yẹn kì í ṣiṣẹ́ láélá nínú àwòrán official.
+`omniroute serve` lori awọn calibrates irin igboro ~ 35% ti RAM (clamped `[512, 4096]`) nigbati `OMNIROUTE_MEMORY_MB` jẹ** unset** . Docker nigbagbogbo ṣeto `1024`, ki isọdọtun ko ṣiṣẹ ni aworan osise.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 ## Àwọn Àyípadà Àyíká Pàtàkì
@@ -364,22 +360,13 @@ Ní àfikún sí àwọn iye àìyípadà tí a ṣàkọsílẹ̀ sínú [ENVIR
 | `PROD_DASHBOARD_PORT`         | Port dashboard ẹ̀gbẹ́ host fún `docker-compose.prod.yml`                                                                                                                                                                                                | `20130`                       |
 | `CLIPROXYAPI_PORT`            | Port ẹ̀gbẹ́ host fún sidecar `cliproxyapi`                                                                                                                                                                                                              | `8317`                        |
 
-## Aṣojú Ìyípadà lórí Ọ̀nà Abẹ́ (Traefik / nginx)
+## Aṣoju yiyipada lori ọna-ọna kan (Traefik / nginx)
 
-Next.js `basePath` jẹ́ ohun tí a kó sínú àkójọpọ̀ standalone. OmniRoute máa ń ṣàkọsílẹ̀ iye tí a ti kó sínú rẹ̀
-nínú fáìlì sentinel kan ní gbòǹgbò app náà (tí a kọ nígbà `npm run build`; tí
-`scripts/docker/ensure-docker-base-path.mjs` sì ń kà) ó sì máa ń fi wé
-`OMNIROUTE_BASE_PATH` nígbà tí container bá bẹ̀rẹ̀. Nígbà tí wọ́n bá yàtọ̀ tí image náà sì jẹ́
-èyí tí a kọ́ fún gbòǹgbò domain, entrypoint máa ń tún àwọn manifest standalone kọ,
-àwọn iye `basePath`/`assetPrefix` tí a fi sínú rẹ̀ (Next 16 máa ń ṣe àfihàn àwọn URL asset SSR láti inú
-`assetPrefix` nìkan — patcher náà máa ń da ọ̀nà abẹ́ náà sínú rẹ̀ pẹ̀lú), àwọn URL asset
-`/_next/static` tí a ti kó sínú rẹ̀ (àwọn manifest client-reference, àwọn import media, àwọn ojú-ìwé
-àṣìṣe tí a ti prerender) àti shim `process.env` ti client kí
-`node dev/run-standalone.mjs` tó ṣiṣẹ́.
+Next.js `basePath` is compiled into the standalone bundle. OmniRoute records the baked value in a sentinel file at the app root (written during `npm run build`; read by `scripts/docker/ensure-docker-base-path.mjs`) and compares it with `OMNIROUTE_BASE_PATH` when the container starts. When they differ and the image was built for the domain root, the entrypoint rewrites the standalone manifests, the embedded `basePath`/`assetPrefix` literals (Next 16 renders SSR asset URLs from `assetPrefix` alone — the patcher mirrors the subpath into it), the baked `/_next/static` asset URLs (client-reference manifests, media imports, prerendered error pages) and the client `process.env` shim before `node dev/run-standalone.mjs` runs.
 
-### Kíkọ́ pẹ̀lú Compose (a ṣe àbá rẹ̀)
+### Kọ kikọ (a ṣe iṣeduro)
 
-Ṣètò àwọn variable méjèèjì nínú `.env`, lẹ́yìn náà tún un kọ́ kí image àti runtime lè bára mu:
+Ṣeto awọn oniyipada mejeeji ni `.env`, lẹhinna tun ṣe ki aworan naa ati akoko asiko gba:
 
 ```bash
 # .env
@@ -391,69 +378,52 @@ NEXT_PUBLIC_BASE_URL=https://myhostname.example.com/omniroute
 docker compose --profile base up -d --build
 ```
 
-`docker-compose.yml` máa ń fi `OMNIROUTE_BASE_PATH` ránṣẹ́ gẹ́gẹ́ bí Docker build-arg àti gẹ́gẹ́ bí
-variable environment runtime.
+`docker-compose.yml` siwaju `OMNIROUTE_BASE_PATH` bi Docker Kọ-arg ati bi oniyipada ayika asiko.
 
-### Image gbòǹgbò tí a ti kọ́ tẹ́lẹ̀ + ọ̀nà abẹ́ runtime
+### Aworan root ti a ti kọ tẹlẹ + asiko ṣiṣe subpath
 
-Àwọn image `diegosouzapw/omniroute:*` tí a tẹ̀ jáde ni a kọ́ fún gbòǹgbò domain. O ṣì lè
-ṣètò `OMNIROUTE_BASE_PATH` ní runtime; container náà máa ń patch àkójọpọ̀ náà lẹ́ẹ̀kan nígbà ìbẹ̀rẹ̀.
-So ó pọ̀ mọ́ origin gbangba tó bá a mu:
+Awọn aworan `cheaperinference/omniroute:*` ti a tẹjade jẹ itumọ fun gbongbo agbegbe naa. O tun le ṣeto `OMNIROUTE_BASE_PATH` ni akoko asiko; eiyan abulẹ awọn lapapo lẹẹkan lori ibẹrẹ. Papọ pẹlu orisun ti gbogbo eniyan ti o baamu:
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     environment:
       OMNIROUTE_BASE_PATH: /omniroute
       NEXT_PUBLIC_BASE_URL: https://myhostname.example.com/omniroute
 ```
 
-Ṣètò aṣojú ìyípadà náà láti fi ọ̀nà ìta **kíkún** ránṣẹ́ síwájú (má ṣe yọ
-prefix náà kúrò). Traefik gbọ́dọ̀ darí `PathPrefix(`/omniroute`)` sí container náà láìsí
-`StripPrefix`, kí Next.js lè gba `/omniroute/...` kí ó sì pèsè àwọn asset láti
-`/omniroute/_next/...`.
+Tunto aṣoju yiyipada lati dari awọn** kun** ona ita (maṣe yọ ìpele). Traefik yẹ ki o dari `PathPrefix(`/ omniroute `)` si apoti laisi `StripPrefix`, nitorina Next.js gba `/omniroute/...` ati ṣiṣe awọn ohun-ini lati `/omniroute/_next/...`.
 
-Healthcheck Docker máa ń yẹ endpoint lifecycle `/healthz` tó fẹ́ẹ́rẹ́ wò, pẹ̀lú
-`OMNIROUTE_BASE_PATH` tó ń ṣiṣẹ́ gẹ́gẹ́ bí prefix. `/api/monitoring/health` ṣì wà fún
-àwọn àyẹ̀wò ìṣòro ènìyàn/dashboard; láti darí HEALTHCHECK container padà sí i (fún àpẹẹrẹ
-fún fífi ìlera jíjinlẹ̀ múlẹ̀), ṣètò `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`.
-Ọ̀nà yẹn jẹ́ àyẹ̀wò **jíjinlẹ̀** (DB + àkótán monitoring) — ó yẹ fún
-`HEALTHCHECK` Docker tí kì í sábà ṣẹlẹ̀ bí o bá yàn láti tún lo ó, ṣùgbọ́n **kò** yẹ fún àwọn
-àárín àsìkò `livenessProbe` Kubernetes.
+Ṣiṣayẹwo ilera Docker ṣe iwadii aaye ipari ipari igbesi aye `/healthz` iwuwo fẹẹrẹ pẹlu `OMNIROUTE_BASE_PATH` ti nṣiṣe lọwọ. `/api/monitoring/health` wa fun awọn iwadii human/dashboard ; lati tọka apoti HEALTHCHECK pada si (fun apẹẹrẹ fun imuse ilera ti o jinlẹ), ṣeto `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`. Ọna naa jẹ a** jin** ṣayẹwo (akojọ ibojuwo DB + ) — yẹ fun Docker `HEALTHCHECK` ti o ba jade pada, ṣugbọn** kii ṣe** fun Kubernetes `livenessProbe` awọn aaye arin.
 
-Fún àwọn orchestrator (Kubernetes, Nomad, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ):
+Fun awọn akọrin (Kubernetes, Nomad, ati bẹbẹ lọ):
 
-| Probe           | Ohun tí a fẹ́ràn jù                                                    | Ohun tí a yẹra fún                           |
-| --------------- | --------------------------------------------------------------------- | -------------------------------------------- |
-| Liveness        | HTTP `GET /livez`, tàbí TCP lórí port àkọ́kọ́ (`PORT`, àtẹ̀jáde `20128`) | `/api/monitoring/health` gẹ́gẹ́ bí liveness    |
-| Readiness       | HTTP `GET /healthz`                                                   | Timeout kúkúrú tó ka event-loop tó dí bí òkú |
-| Deep / blackbox | `/api/monitoring/health`                                              | —                                            |
+| Iwadi            | Fẹ                                                                      | Yẹra fun                                          |
+| ---------------- | ----------------------------------------------------------------------- | ------------------------------------------------- |
+| Igbesi aye       | HTTP `GET /livez`, tabi TCP lori ibudo akọkọ (`PORT`, aiyipada `20128`) | `/api/monitoring/health` bi liveness              |
+| Imurasilẹ        | HTTP `GET /healthz`                                                     | Awọn akoko wiwọ ti o tọju iṣẹlẹ-lupu nšišẹ bi okú |
+| Jin / apoti dudu | `/api/monitoring/health`                                                | —                                                 |
 
-`/healthz` máa ń ṣàlàyé lifecycle process (`ok` / `starting` / `stopping`). `/livez` jẹ́
-fún ṣíṣe àrídájú pé process wà láàyè nìkan (200 nígbà gbogbo tí handler bá lè ṣiṣẹ́; kò dúró de
-readiness). Àwọn méjèèjì ṣì ń ṣiṣẹ́ lórí event loop Node kan náà pẹ̀lú ìṣàkóso request, nítorí náà
-iṣẹ́ catalog tàbí compression tó di CPU mú lè mú wọn pẹ́ — dí ≠ kú. Yan TCP
-liveness bí àwọn probe HTTP bá ń timeout. Ìtọ́sọ́nà probe kíkún:
-[Ìtọ́sọ́nà monitoring — àwọn àbá probe Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+`/healthz` ṣe ijabọ ilana igbesi aye (`ok` / `starting` / `stopping`). `/livez` jẹ ilana-laaye nikan (200 nigbakugba ti olutọju le ṣiṣẹ; ko duro fun imurasilẹ). Awọn mejeeji tun ṣiṣẹ lori lupu iṣẹlẹ Node kanna bi mimu ibeere, nitorinaa katalogi ti o ni asopọ Sipiyu tabi iṣẹ funmorawon le ṣe idaduro wọn — nšišẹ ≠ ti ku. Fẹ igbesi aye TCP ti akoko ṣiṣewadii HTTP ba jade. Itọsọna iwadii ni kikun: [Itọsọna abojuto — Kubernetes awọn iṣeduro iwadii](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
 
-## Docker Compose pẹ̀lú Caddy (HTTPS Auto-TLS)
+## Docker Kọ pẹlu Caddy (HTTPS Auto-TLS)
 
-A lè ṣí OmniRoute síta láìléwu nípa lílo ìpèsè SSL aládàáṣiṣẹ́ ti Caddy. Rí i dájú pé àkọsílẹ̀ DNS A ti domain rẹ ń tọ́ka sí àdírẹ́sì IP olupèsè rẹ.
+OmniRoute le ṣe afihan ni aabo ni lilo ipese SSL laifọwọyi ti Caddy. Rii daju pe DNS ti agbegbe rẹ Awọn aaye igbasilẹ kan si IP olupin rẹ.
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     container_name: omniroute
     restart: unless-stopped
     volumes:
       - omniroute-data:/app/data
     environment:
       - PORT=20128
-      # Orísun tí aṣàwákiri ń rí fún àwọn ìpè-padà OAuth, àwọn ìjápọ̀ dashboard, àti àwọn URL gbogbogbò tí a ṣẹ̀dá.
+      # Browser-facing origin for OAuth callbacks, dashboard links, and generated public URLs.
       - NEXT_PUBLIC_BASE_URL=https://your-domain.com
-      # URL inú láti olupèsè kan sí òmíràn fún àwọn iṣẹ́ tí a ṣètò / ìgbàjáde-sí-ara-ẹni.
+      # Internal server-to-server URL for scheduled jobs / self-fetches.
       - BASE_URL=http://omniroute:20128
       - AUTH_COOKIE_SECURE=true
 
@@ -470,12 +440,7 @@ volumes:
   omniroute-data:
 ```
 
-Caddy ń ṣètò àwọn àkọlé ìfiranṣẹ́-àtẹ̀jáde boṣewa fún container òkè-odò náà. OmniRoute ń lo
-`NEXT_PUBLIC_BASE_URL` gẹ́gẹ́ bí orísun gbogbogbò àṣẹ fún àwọn ìpè-padà OAuth àti àwọn ìjápọ̀
-gbogbogbò tí a ṣẹ̀dá; àwọn ìkọ̀wé dashboard tí a ti fìdí ìdánimọ̀ múlẹ̀ ń lo àwọn ìbéèrè orísun-kan-náà pẹ̀lú ààbò CSRF
-tí a so mọ́ session. Ṣe `OMNIROUTE_TRUST_PROXY` ṣiṣẹ́ fún àwọn ìmúṣiṣẹ́ onípele-gíga nìkan, níbi tí o ti mọ̀ọ́mọ̀
-fẹ́ kí OmniRoute pinnu orísun gbogbogbò láti inú àwọn àkọlé ìfiranṣẹ́-àtẹ̀jáde tí a fọkàn tán dípò
-àtúnṣe tó ṣe kedere.
+Caddy ṣeto awọn akọle firanšẹ siwaju boṣewa fun eiyan ti oke. OmniRoute nlo `NEXT_PUBLIC_BASE_URL` gẹgẹbi ipilẹṣẹ gbangba ti canonical fun OAuth callbacks ati awọn ọna asopọ ti gbogbo eniyan ti ipilẹṣẹ; Dasibodu ti a fọwọsi kọwe lo awọn ibeere orisun-kanna pẹlu aabo CSRF igba-igba. Mu `OMNIROUTE_TRUST_PROXY` ṣiṣẹ nikan fun awọn imuṣiṣẹ ilọsiwaju nibiti o ti mọọmọ fẹ OmniRoute lati gba orisun ti gbogbo eniyan lati awọn akọle ti o gbẹkẹle dipo iṣeto ni gbangba.
 
 ## Cloudflare Quick Tunnel
 
@@ -492,49 +457,51 @@ A lè fi àwọn paneli tunnel endpoint (Cloudflare, Tailscale, ngrok) hàn tàb
 - Àwọn image Docker ní àwọn gbòǹgbò CA ètò nínú, wọ́n sì ń fi wọ́n ránṣẹ́ sí `cloudflared` tí a ń ṣàkóso, èyí tó ń dènà ìkùnà ìgbẹ́kẹ̀lé TLS nígbà tí tunnel bá ń bẹ̀rẹ̀ nínú container.
 - Ṣètò `CLOUDFLARED_BIN=/absolute/path/to/cloudflared` bí o bá fẹ́ kí OmniRoute lo binary tó ti wà tẹ́lẹ̀ dípò ṣíṣe ìgbàsílẹ̀ tuntun.
 
-## Àwọn Tag Image
+## Aworan Tags
 
-| Image                    | Tag      | Ìwọ̀n   | Àpèjúwe                                                             |
-| ------------------------ | -------- | ------ | ------------------------------------------------------------------- |
-| `diegosouzapw/omniroute` | `latest` | ~250MB | SemVer adúróṣinṣin tó ga jù tí a ti **tẹ̀jáde** (kì í ṣe git `main`) |
-| `diegosouzapw/omniroute` | `3.8.0`  | ~250MB | Di irú tag yìí mú fún GitOps                                        |
+| Aworan                       | Tag      | Iwọn    | Apejuwe                                                         |
+| ---------------------------- | -------- | ------- | --------------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 250MB | Ti o ga julọ** atejade** SemVer iduroṣinṣin (kii ṣe git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 250MB | Pin kilasi tag yii fun GitOps                                   |
 
-Manifest oní-platform-púpọ̀: `linux/amd64` + `linux/arm64` abínibí (Apple Silicon, AWS Graviton, Raspberry Pi). Docker máa ń yan architecture tó bá a mu láìfọwọ́yí; fi `--platform linux/amd64` ránṣẹ́ bí o bá nílò láti fipá mú ìfarawe AMD64 lórí àwọn host ARM.
+Awọn aworan kanna ni a tẹjade si awọn ibi-ipamọ mẹta, pẹlu awọn idawọle ti ile-iṣọkan kanna: `cheaperinference/omniroute` (Docker Hub, agbari Inference ti o din owo, lati 3.8.53 lori), `ghcr.io/cheaper-inference/omniroute` ati ogún `diegosouzapw/omniroute`, eyiti o tọju itan-akọọlẹ fa rẹ ati tun gba gbogbo idasilẹ. Awọn imuṣiṣẹ `diegosouzapw/omniroute` ti o wa tẹlẹ tọju imudojuiwọn; yiyipada orukọ aworan jẹ iyan. ikanni itusilẹ ṣaaju `:next` / `:next-web` ni isalẹ jẹ atẹjade si `diegosouzapw/omniroute` ati GHCR nikan.
 
-### Àwọn Channel Ìtẹ̀jáde
+Afihan ọpọlọpọ-Syeed: `linux/amd64` + `linux/arm64` abinibi (Apple Silicon, AWS Graviton, Rasipibẹri Pi). Docker yan faaji ti o baamu laifọwọyi; kọja `--platform linux/amd64` ti o ba nilo lati fi agbara mu apẹẹrẹ AMD64 lori awọn ogun ARM.
 
-OmniRoute ń tẹ̀jáde àwọn channel Docker ọ̀tọ̀ọ̀tọ̀ fún àwọn ìtẹ̀jáde adúróṣinṣin, ìdánwò ẹ̀ka-ìtẹ̀jáde tó ń ṣiṣẹ́, àti àwọn build ìdàgbàsókè.
+### Tu awọn ikanni
 
-| Channel                         | Orísun                                         | Ṣíṣeé-yípadà                       | Ìlò tí a dámọ̀ràn                                                                                                                     |
-| ------------------------------- | ---------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `:<version>` / `:<version>-web` | Ìtẹ̀jáde tí a fọwọ́sí/tí ó ní ẹ̀yà                | Kò ṣeé yí padà                     | Àwọn ìmúṣiṣẹ́ production tí ó di ìtẹ̀jáde pàtó mú                                                                                      |
-| `:latest` / `:latest-web`       | SemVer adúróṣinṣin tó ga jù tí a ti **tẹ̀jáde** | Atọ́ka adúróṣinṣin tó ṣeé yí padà   | Ń tẹ̀lé àwọn ìtẹ̀jáde adúróṣinṣin **lẹ́yìn** iṣẹ́ ìtẹ̀jáde SemVer — kì í tọpinpin `main` tàbí àwọn commit `release/v*` tí a kò tíì tẹ̀jáde |
-| `:next` / `:next-web`           | Ẹ̀ka `release/v*` àìyẹsẹ̀ lọ́wọ́lọ́wọ́               | Atọ́ka ṣáájú-ìtẹ̀jáde tó ṣeé yí padà | Ìdánwò àwọn àtúnṣe tí ó ti wọ ẹ̀ka ìtẹ̀jáde tó ń ṣiṣẹ́ ṣùgbọ́n tí kò tíì wà nínú ìtẹ̀jáde adúróṣinṣin                                     |
-| `:main` / `:main-web`           | Ẹ̀ka `main`                                     | Atọ́ka ìdàgbàsókè tó ṣeé yí padà    | Ìdàgbàsókè àti ìdánwò ìṣọ̀kan nìkan                                                                                                   |
+OmniRoute ṣe atẹjade awọn ikanni Docker lọtọ fun awọn idasilẹ iduroṣinṣin, idanwo-itusilẹ ti nṣiṣe lọwọ, ati awọn kikọ idagbasoke.
 
-#### Àwọn provider session-web: àwọn image `-web`
+| ikanni                          | Orisun                                      | Iyipada                     | Iṣeduro lilo                                                                                                                        |
+| ------------------------------- | ------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `:<version>` / `:<version>-web` | Signed/versioned silẹ                       | Aileyipada                  | Awọn imuṣiṣẹ iṣelọpọ ti o pin idasilẹ gangan                                                                                        |
+| `:latest` / `:latest-web`       | Ti o ga julọ** atejade** SemVer idurosinsin | Atọka iduroṣinṣin mutable   | Tẹle awọn idasilẹ iduroṣinṣin** lẹhin** a SemVer atejade ise — ṣe** kii ṣe** orin `main` tabi awọn iṣẹ `release/v*` ti a ko tu silẹ |
+| `:next` / `:next-web`           | Ẹka `release/v*` aiyipada lọwọlọwọ          | Atọka itusilẹ to ṣee yipada | Awọn atunṣe idanwo ti o ti de lori ẹka itusilẹ ti nṣiṣe lọwọ ṣugbọn ko tii wa ni idasilẹ iduroṣinṣin                                |
+| `:main` / `:main-web`           | ẹka `main`                                  | Atọka idagbasoke iyipada    | Idagbasoke ati idanwo iṣọpọ nikan                                                                                                   |
 
-Gbogbo channel tó wà lókè tún ní tag `-web` (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), tí a kọ́ láti stage `runner-web` — image kan náà pẹ̀lú Playwright àti aṣàwákiri Chromium. Image lasán wá **láìsí** Chromium; `gemini-web`, `claude-web` àti `claude-turnstile` nílò rẹ̀.
+#### Awọn olupese aaye ayelujara: awọn aworan `-web`
 
-Ìkùnà náà ni a sún síwájú, kì í ṣẹlẹ̀ nígbà ìbẹ̀rẹ̀: àwọn provider wọ̀nyẹn máa ń ṣe àkójọ àwọn model wọn, wọ́n sì máa ń hàn bí ẹni pé wọ́n sopọ̀ nínú dashboard, ìbéèrè àkọ́kọ́ nìkan ló sì máa kùnà pẹ̀lú
+Gbogbo ikanni ti o wa loke ni ilọpo meji bi tag `-web` (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), ti a ṣe lati ipele `runner-web` — aworan kanna pẹlu Playwright ati aṣawakiri Chromium kan. Awọn ọkọ oju-omi aworan itele** laisi** Chromium; `gemini-web`, `claude-web` ati `claude-turnstile` nilo rẹ.
+
+Ikuna naa ti da duro, kii ṣe akoko ibẹrẹ: awọn olupese wọnyẹn ṣe atokọ awọn awoṣe wọn ati ṣafihan bi a ti sopọ ninu dasibodu, ati pe ibeere akọkọ nikan kuna pẹlu
 
 ```
 [500]: Failed to load external module playwright: Error: Cannot find module
 '/app/node_modules/playwright/node_modules/playwright-core/browsers.json'
 ```
 
-Bí o bá ń lo àwọn provider wọ̀nyẹn, fa tag `-web` ti channel tí o ti ń lò — kò sí ohun mìíràn tó yí padà. Lórí ìfisórí npm/CLI (láìsí image Docker), apá tó sọnù tó bá a dọ́gba ni binary aṣàwákiri: ṣiṣẹ́ `npx playwright install chromium` lórí host náà.
+Ti o ba lo awọn olupese wọnyẹn, fa aami `-web` ti ikanni ti o ti wa tẹlẹ lori — ko si ohun miiran ti o yipada. Lori fifi sori npm/CLI (ko si aworan Docker ), nkan ti o padanu deede ni alakomeji aṣawakiri: ṣiṣe `npx playwright install chromium` lori agbalejo naa.
 
-#### Lílo channel ṣáájú-ìtẹ̀jáde
+#### Lilo ikanni iṣaaju-itusilẹ
 
-A máa tún ikanni `next` kọ́ ní gbogbo ìgbà tí a bá ṣe push sí ẹ̀ka `release/v*` àiyipada tó wà lọ́wọ́lọ́wọ́, a sì ń tẹ̀ ẹ́ jáde fún AMD64 àti ARM64. Àwọn ẹ̀ka ìtọ́jú àtijọ́ kò lè kọ lé e lórí. Ikanni náà ń pèsè image tí a lè pull fún àwọn àtúnṣe tí a ti merge sínú ẹ̀ka release tó ń ṣiṣẹ́, kí a tó dá tag stable tó kàn sílẹ̀.
+Ikanni `next` ti tun ṣe lori gbogbo titari si ẹka aiyipada `release/v*` lọwọlọwọ ati pe o jẹ atẹjade fun mejeeji AMD64 ati ARM64. Awọn ẹka itọju agbalagba ko le ṣe atunkọ rẹ. Ikanni naa n pese aworan ti o le fa fun awọn atunṣe ti o ti dapọ si ẹka idasilẹ ti nṣiṣe lọwọ ṣaaju ki o to ge aami iduro ti o tẹle.
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-Fún Docker Compose, rọ́pò tag image tí profile tí a yàn ń lò, lẹ́yìn náà pull kí o sì tún service náà ṣẹ̀dá:
+Fun Docker Ṣajọ, fagile aami aworan ti o lo nipasẹ profaili ti o yan, lẹhinna fa ati tun iṣẹ naa ṣe:
 
 ```yaml
 services:
@@ -547,32 +514,32 @@ docker compose pull
 docker compose up -d
 ```
 
-#### Ààbò àti ìpadà-sẹ́yìn
+#### Ailewu ati rollback
 
-`next` jẹ́ ikanni pre-release tí kò dúró lórí ẹ̀yà kan. Ó lè yí padà ní gbogbo push sí ẹ̀ka release tó ń ṣiṣẹ́, àti pé **a kò ṣe àtìlẹ́yìn fún lílò rẹ̀ ní production**. Pin digest image náà nígbà tí o bá ń ṣe àyẹ̀wò build kan pàtó:
+`next` jẹ ikanni itusilẹ lilefoofo loju omi. O le yipada lori eyikeyi titari si ẹka idasilẹ ti nṣiṣe lọwọ ati pe o jẹ** ko ṣe atilẹyin fun lilo iṣelọpọ** . Pin ohun kikọ silẹ aworan lakoko ti o n ṣe iṣiro kikọ kan pato:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Kí o tó bẹ̀rẹ̀ ìdánwò, ṣe àdàkọ afẹ́yinti volume data OmniRoute tàbí directory data tí a fi bind mount. Láti padà sẹ́yìn, dá stable version tàbí digest tí a lò tẹ́lẹ̀ padà, kí o sì tún container náà ṣẹ̀dá:
+Ṣaaju idanwo, ṣe afẹyinti iwọn didun data OmniRoute tabi ilana data ti a fi dipọ. Lati yi pada, mu pada ẹya iduro ti o ti lo tẹlẹ tabi daajẹ ki o tun ṣe eiyan naa:
 
 ```bash
-docker pull diegosouzapw/omniroute:<stable-version>
+docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-Build láti ẹ̀ka release kò lè yí `latest` padà láé; stable semantic version tó péye nìkan ló lè gbé pointer stable náà ga. Àwọn image `next` ṣì ń lo àyẹ̀wò image release àti ẹnubodè tó ń dí ìpalára CRITICAL dúró.
+Ẹka-itusilẹ ko le gbe `latest` lailai; Ẹya atunmọ iduro ti o yẹ nikan le ṣe igbega itọka iduroṣinṣin. Awọn aworan `next` ni idaduro ayewo aworan itusilẹ ati dinamọ ẹnu-ọna ailagbara-CIRITICAL.
 
-**`latest` kì í ṣe ìdánilójú pé git jẹ́ tuntun.** Àwọn àtúnṣe tí a merge sí `main` tàbí sí ẹ̀ka `release/v*` tó ń ṣiṣẹ́ kò sí nínú `:latest` títí di ìgbà tí a bá tẹ image SemVer stable kan jáde tí iṣẹ́ publish sì gbé `:latest` ga (digest kan náà pẹ̀lú SemVer yẹn). Bí `latest` bá dà bí ẹni pé kò yí padà nígbà tí GitHub ti ń fi àtúnṣe náà hàn, pull `:next` láti dán ẹ̀ka release náà wò tàbí dúró de tag SemVer.
+**`latest` kii ṣe iṣeduro owo fun git.** Awọn atunṣe ti a dapọ lori `main` tabi lori ẹka `release/v*` ti nṣiṣe lọwọ jẹ** kii ṣe** ni `:latest` titi aworan SemVer iduroṣinṣin yoo fi gbejade ati pe iṣẹ atẹjade n ṣe agbega `:latest` (idasilẹ kanna bii SemVer yẹn). Ti `latest` ba dabi didi nigba ti GitHub ti ṣe afihan atunṣe tẹlẹ, fa `:next` lati ṣe idanwo ẹka idasilẹ tabi duro de aami SemVer.
 
-| Ohun tí o fẹ́                                                          | Ohun tí o yẹ kí o lò                 |
-| --------------------------------------------------------------------- | ------------------------------------ |
-| GitOps / production tí kò gbọ́dọ̀ yí padà láìròtẹ́lẹ̀                     | Pin `:X.Y.Z` (tàbí digest image náà) |
-| Tẹ̀lé àwọn stable tí a tẹ̀ jáde, kí o sì gba àtúnṣẹ̀dá ní release kọ̀ọ̀kan | `:latest`                            |
-| Dán àwọn commit `release/v*` tí a kò tíì tẹ̀ jáde wò                   | `:next` (kì í ṣe fún production)     |
-| Dán `main` wò                                                         | `:main` (kì í ṣe fún production)     |
+| O fẹ                                                           | Lo                                  |
+| -------------------------------------------------------------- | ----------------------------------- |
+| GitOps / iṣelọpọ ti ko gbọdọ fiseete                           | Pin `:X.Y.Z` (tabi aworan daijesti) |
+| Tẹle awọn iduro ti a tẹjade ati gba atunda lori itusilẹ kọọkan | `:latest`                           |
+| Ṣe idanwo awọn iṣẹ `release/v*` ti a ko tu silẹ                | `:next` (kii ṣe iṣelọpọ)            |
+| `main`                                                         | `:main` (kii ṣe iṣelọpọ)            |
 
 ## Àwọn ìmúdójúìwọ̀n Dashboard nínú Docker
 
@@ -652,18 +619,18 @@ Iṣura Docker / Kubernetes OmniRoute jẹ** Ilana Node kan + ọkan SQLite onkq
 | Ihamọ                           | Abajade                                                                                                                                                                                                                                                                                     |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Onkọwe nikan                    | Ṣe** kii ṣe** ṣiṣe ọpọlọpọ awọn ẹda lodi si faili SQLite kanna. Iyẹn ba DB jẹ.                                                                                                                                                                                                              |
-| Tun / tun bẹrẹ / HEALTHCHECK pa | **Ilọkuro ni kikun** ti SSE in-flight, awọn akoko dasibodu, ati ipo iranti. Gbogbo ti sopọ ni ose silẹ. Awọn ibeere titun lakoko ferese opin-opin gba aṣoju-pada**`502 Bad Gateway: Unknown error`** , kii ṣe OmniRoute JSON — awọn alabara ko le ṣe iyatọ eyi lati ikuna olupese (#11015). |
+| Tun / tun bẹrẹ / HEALTHCHECK pa | **Ilọkuro ni kikun** ti SSE in-flight, awọn akoko dasibodu, ati ipo iranti. Gbogbo ti sopọ ni ose silẹ. Awọn ibeere titun lakoko ferese opin-opin gba aṣoju-pada**`502 Bad Gateway: Unknown error`** , kii ṣe awọn onibara OmniRoute JSON — ko le ṣe iyatọ eyi lati ikuna olupese (#11015). |
 | Lupu iṣẹlẹ kanna bi `/healthz`  | Katalogi ti o nšišẹ tabi ami titẹkuro le ṣe idaduro awọn iwadii; akoko kukuru kan lẹhinna tun bẹrẹ** nikan** ajọra.                                                                                                                                                                         |
 
 **Matrix ibere** (wo tun [Kubernetes awọn iṣeduro iwadii](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
 
-| Iwadii       | Àfojúsùn                                                     | Maṣe lo                                           |
-| ------------ | ------------------------------------------------------------ | ------------------------------------------------- |
-| Igbesi aye   | TCP lori `PORT` (aiyipada `20128`), tabi zqd HTTP `/healthz` | `/api/monitoring/health`                          |
-| Imurasilẹ    | HTTP `GET /healthz`                                          | Awọn akoko wiwọ ti o tọju iṣẹlẹ-lupu nšišẹ bi okú |
-| Jin / eniyan | `/api/monitoring/health`                                     | Aládàáṣiṣẹ kubelet liveness                       |
+| Iwadii       | Àfojúsùn                                                 | Maṣe lo                                           |
+| ------------ | -------------------------------------------------------- | ------------------------------------------------- |
+| Igbesi aye   | TCP on `PORT` (default `20128`), or soft HTTP `/healthz` | `/api/monitoring/health`                          |
+| Imurasilẹ    | HTTP `GET /healthz`                                      | Awọn akoko wiwọ ti o tọju iṣẹlẹ-lupu nšišẹ bi okú |
+| Jin / eniyan | `/api/monitoring/health`                                 | Aládàáṣiṣẹ kubelet liveness                       |
 
-**Awọn ilọsiwaju:** reti gbogbo igba lati ju silẹ. Sisan awọn onibara ti o ba le; ko si imudojuiwọn yiyi lori aiyipada SQLite. Ṣajọ `restart: unless-stopped` pẹlu Docker `HEALTHCHECK` yoo tun rọpo ilana nikan nigbati eiyan naa ko ni ilera — rediosi bugbamu kanna.
+**Awọn ilọsiwaju:** reti gbogbo igba lati ju silẹ. Sisan awọn onibara ti o ba le; ko si imudojuiwọn yiyi lori aiyipada SQLite. Ṣajọ `restart: unless-stopped` pẹlu Docker `HEALTHCHECK` yoo tun rọpo ilana nikan nigbati eiyan naa jẹ Aini ilera — radius bugbamu kanna.
 
 Awọn ifihan ti o ti ṣetan ati iwe aworan Helm kan n gbe ni `deploy/kubernetes/` ati `deploy/helm/omniroute/` — wo [itọsọna imuṣiṣẹ Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
 
@@ -694,9 +661,9 @@ spec:
             periodSeconds: 20
 ```
 
-`preStop` sun jẹ ki kube ju awọn aaye ipari Iṣẹ silẹ ṣaaju SIGTERM bẹ** titun** ijabọ duro kọlu ilana ti o ku. Ninu ọkọ ofurufu `/v1/responses` SSE ti wa ni imugbẹ to `SHUTDOWN_TIMEOUT_MS` (aiyipada 30s) nipasẹ awọn iyalo gbigba iwuwo iwuwo (#11015). Awọn ibeere titun ti o tun de ilana naa gba `503` + `Retry-After: 5`. Tun aafo opin-ofo ti o ṣofo titi di igba ti rirọpo yoo Ti ṣetan wa ni ijade lile kan - iyẹn ni SQLite topology, kii ṣe ṣiṣapẹrẹ aṣiṣe.
+`preStop` sun jẹ ki kube ju awọn aaye ipari Iṣẹ silẹ ṣaaju SIGTERM bẹ** titun** ijabọ duro kọlu ilana ti o ku. Ninu ọkọ ofurufu `/v1/responses` SSE ti wa ni imugbẹ to `SHUTDOWN_TIMEOUT_MS` (aiyipada 30s) nipasẹ awọn iyalo gbigba iwuwo iwuwo (#11015). Awọn ibeere tuntun ti o tun de ilana naa gba `503` + `Retry-After: 5`. Tun aafo opin-ofo ti o ṣofo titi di igba ti rirọpo yoo Ti ṣetan maa wa jade kuro ni lile — ti o jẹ SQLite topology, kii ṣe ṣiṣapẹrẹ aṣiṣe.
 
-Ita Postgres / olona-onkqwe HA ni** kii ṣe** ọna iṣura ti o ni akọsilẹ. Ti o ba nilo HA, tọju ajọra ẹyọkan tabi ṣiṣẹ topology ti iṣẹ akanṣe ti ni idanwo ati ti ṣe akọsilẹ lọtọ. Iṣẹ Postgres/MySQL n gbe ni [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075). Titi di awọn ọkọ oju omi yẹn, ọna atilẹyin nikan lati pọ si** nla** agbara `/v1/responses` jẹ awọn ilana ominira N (apakan atẹle), kii ṣe `replicas > 1` lori iwọn didun kan.
+Ita Postgres / olona-onkqwe HA ni** kii ṣe** ọna iṣura ti o ni akọsilẹ. Ti o ba nilo HA, tọju ajọra ẹyọkan tabi ṣiṣẹ topology ti iṣẹ akanṣe ti ni idanwo ati ti ṣe akọsilẹ lọtọ. Ise Postgres/MySQL n gbe ni [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). Titi di awọn ọkọ oju omi yẹn, ọna atilẹyin nikan lati pọ si** nla** agbara `/v1/responses` jẹ awọn ilana ominira N (apakan atẹle), kii ṣe `replicas > 1` lori iwọn didun kan.
 
 ## Asekale-jade: N ominira lakọkọ
 
@@ -706,25 +673,25 @@ Awọn ẹda ti akọọlẹ Codex kan ko gbọdọ jẹ ni ominira lilo aami is
 
 Apeere palolo naa tun ka asopọ naa nigbati o nilo isọdọtun ati gba iyatọ nikan, ami iwọle ti ko pari. Bibẹẹkọ isọdọtun jẹ alaabo laisi ipari tabi mu asopọ ṣiṣẹ tabi kika ikuna isọdọtun. Awọn ikuna ifitonileti oke gidi tun lo iṣiro ikuna deede, itutu agbaiye ati aṣiṣe alabara deede; deactivation iroyin si maa wa yẹ. Muṣiṣẹpọ awọn ami yiyi ti oniwun ṣaaju ki awọn ami iraye si pari (asiwaju isọdọtun alafaramo aiyipada jẹ iṣẹju marun), tabi tun gbe faili Codex auth wọle. Awọn agbewọle agbewọle palolo tọju awọn ami ti a pese laisi ifọwọsi wọn ni aaye ipari ami. Afọwọṣe dashboard/API sọtun pada `409 refresh_disabled`; titun OAuth wiwọle ko yipada. Wo [itọkasi ayika](../reference/ENVIRONMENT.md#passive-codex-token-refresh).
 
-Ilana Node kan jẹ** òkiti V8 kan** . Meji agbekọja ~ 3 MiB / ~ 750k-token ifaminsi-aṣoju `POST /v1/responses` (RTK + Caveman) abort ti okiti ni ~ 12 Gi (`FATAL ERROR: Reached heap limit`) ati ki o le OOM a 16 Gi akojọpọ. Wo [# #7849](https://github.com/diegosouzapw/OmniRoute/issues/7849). Wiwọn yẹn jẹ a** iranti-isuna** ikilọ, kii ṣe ọja lile-max ti meji ni igbakanna `/v1/responses`. Gbigbawọle iwiregbe iwuwo iwuwo jẹ titọ nipasẹ isuna-isuna ingest baiti ti a ṣe jade laifọwọyi (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) ti o ni iwọn lati oke V8/cgroup aja — ti o bori rẹ si oke (tabi ṣeto eto-ipamọ `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` ibeere-ka fila) lori ilana ti o ni iwọn tẹlẹ yoo tun bẹrẹ iṣẹyun naa. Awọn ibaraẹnisọrọ kekere, `/healthz`, `/v1/models`, ati MCP jẹ** kii ṣe** ninu fila yẹn.
+Ilana Node kan jẹ** òkiti V8 kan** . Meji agbekọja ~ 3 MiB / ~ 750k-token ifaminsi-aṣoju `POST /v1/responses` (RTK + Caveman) abort ti okiti ni ~ 12 Gi (`FATAL ERROR: Reached heap limit`) ati ki o le OOM a 16 Gi akojọpọ. Wo [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849). Wiwọn yẹn jẹ a** iranti-isuna** ikilọ, kii ṣe ọja lile-max ti awọn akoko gigun `/v1/responses` meji nigbakanna. Gbigbawọle iwiregbe iwuwo iwuwo jẹ titọ nipasẹ iṣuna baiti ingest ti a yọ jade laifọwọyi (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) ti o jẹ lati iru — aja V8/cgroup kanna ti o bori rẹ si oke (tabi ṣeto ohun-ini `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` ìbéèrè-ka fila) lori ilana ti o ni iwọn tẹlẹ yoo tun bẹrẹ iṣẹyun naa. Awọn ibaraẹnisọrọ kekere, `/healthz`, `/v1/models`, ati MCP jẹ** kii ṣe** ninu fila yẹn.
 
 ### Ọkan-ilana: diẹ ẹ sii ju meji gun `/v1/responses`
 
-A** ni ilera** ilana (òkiti ni isalẹ `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, aiyipada `0.75`)** le** ṣiṣe diẹ sii ju meji nigbakanna `POST /v1/responses` nigba ti ilana-jakejado inflight-baiti isuna (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) si tun ni yara. Awọn ara ni tabi loke `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (aiyipada 256 KiB) gba iyalo iwuwo iwuwo kanna gẹgẹbi awọn ibeere eto-eru ati lo ọna abayọ [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` kanna (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Awọn mewa ti awọn onibara SSE gigun nigbakanna (awọn oniṣẹ nigbagbogbo nilo 40-50) jẹ a** iranti-isuna** ibeere — iwọn òkiti + primary/headroom + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — ko kan lile "max 2" ọja iye to. Okiti titẹ si tun ta silẹ pẹlu `503` ti a tun gbiyanju ki #7849 ko pada.
+A** ni ilera** ilana (okiti ni isalẹ `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, aiyipada `0.75`)** le** ṣiṣe diẹ sii ju meji `POST /v1/responses` gigun nigbakanna nigbati ilana-jakejado inflight-baiti isuna (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) ṣi ni yara. Awọn ara ti o wa ni tabi loke `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (aiyipada 256 KiB) gba iyalo iwuwo iwuwo kanna gẹgẹbi awọn ibeere eto-eru ati lo ona abayo [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` kanna (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Awọn mewa ti awọn onibara SSE gigun nigbakanna (awọn oniṣẹ nigbagbogbo nilo 40-50) jẹ a** iranti-isuna** ibeere — iwọn òkiti + primary/headroom + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — ko kan lile "max 2" ọja iye to. Òkiti tí a tẹ̀ mọ́lẹ̀ ṣì ń ta sílẹ̀ pẹ̀lú `503` tí a tún lè gbìyànjú kí #7849 má bàa padà.
 
 Si** isodipupo òkiti** (awọn aye atijọ V8 ominira)** loni** :
 
-| Ṣe                                                                                                                                 | Maṣe ṣe                                           |
-| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Ṣiṣe** N containers/pods** , kọọkan pẹlu awọn oniwe-** ti ara** `DATA_DIR` / iwọn didun                                            | Ṣeto `replicas > 1` lodi si faili SQLite kan      |
-| Iwon eru ni-flight + ni ilera-headroom lati òkiti / inflight-baiti isuna; 1-2 jẹ aiyipada # #7849 Konsafetifu, kii ṣe max ọja lile | Fun ilana kan 8 × RAM ati fila kika ti ko ni opin |
-| Yiyan: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` fun** pín ipin ounka**                                                 | Toju Redis bi pín SQLite — kii ṣe                 |
-| Ṣe pidánpidán awọn aṣiri olupese sinu apẹẹrẹ kọọkan (tabi gba awọn dasibodu ti a pin)                                              | Reti dasibodu kan / ipe-ipe kan kọja awọn iṣẹlẹ   |
-| Iwaju pẹlu eyikeyi fifuye iwọntunwọnsi; alalepo nipasẹ bọtini API tabi igba ti to                                                  | Beere ẹrọ agbedemeji onijaja kan pato iwọn-mọ     |
+| Ṣe                                                                                                                             | Maṣe ṣe                                           |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| Ṣiṣe** N containers/pods** , kọọkan pẹlu awọn oniwe-** ti ara** `DATA_DIR` / iwọn didun                                        | Ṣeto `replicas > 1` lodi si faili SQLite kan      |
+| Iwọn wuwo ni-flight + ilera-headroom lati òkiti / inflight-baiti isuna; 1–2 jẹ aiyipada #7849 Konsafetifu, kii ṣe max ọja lile | Fun ilana kan 8 × RAM ati fila kika ti ko ni opin |
+| Iyan: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` fun** pín ipin ounka**                                              | Toju Redis bi pín SQLite — kii ṣe                 |
+| Ṣe pidánpidán awọn aṣiri olupese sinu apẹẹrẹ kọọkan (tabi gba awọn dasibodu ti a pin)                                          | Reti dasibodu kan / ipe-ipe kan kọja awọn iṣẹlẹ   |
+| Iwaju pẹlu eyikeyi fifuye iwọntunwọnsi; alalepo nipasẹ bọtini API tabi igba ti to                                              | Beere ẹrọ agbedemeji onijaja kan pato iwọn-mọ     |
 
-Ibaṣepọ-si-iroyin tun le pin nipasẹ Redis: ṣeto `OMNIROUTE_SESSION_AFFINITY_STORE=redis` ati `REDIS_URL` lori ilana kọọkan, pẹlu `REDIS_KEY_PREFIX` kanna ati eto `sessionAffinityTtlMs` rere kan. Awọn pinni yanju awọn idamọ lilo-iroyin hashed si asopọ agbegbe ti o yẹ fun ilana kọọkan, nitorinaa awọn akọọlẹ OAuth pẹlu metadata idanimo ti o baamu ko nilo asopọ IDs ti o baamu. Awọn idanimọ akọọlẹ ti a mọ ni iṣaaju lori ilodi si IDs agbegbe ni ipinnu pin ati itusilẹ idaabobo; awọn igbasilẹ laisi idanimọ (tabi awọn olupe ilekuro laisi idanimọ) ni idaduro ẹṣọ ID julọ. Awọn akọọlẹ laisi idanimọ lilo iduroṣinṣin tun nilo IDs ti o baamu. awọn aṣiṣe Redis tabi awọn ipe ti o ju 100 ms ṣubu pada si SQLite agbegbe. Ile-itaja ijora Redis kọọkan ni awọn iṣẹ ṣiṣe to dayato si ni 8, o kọja Redis lẹsẹkẹsẹ nigbati o ba kun, o si tu awọn iho silẹ nikan nigbati iṣẹ abẹlẹ ba yanju, kii ṣe ni akoko ipari olupe. Lakoko ijade Redis ko si otitọ pinpin: apẹẹrẹ kọọkan ṣubu si isunmọ agbegbe tirẹ, awọn akoko le tun pin lẹẹkan fun apẹẹrẹ, ati awọn iṣẹlẹ le yato. Lilepo tun-converges nipasẹ Redis nigbati o ba bọsipọ. Awọn aala akoko akoko idaduro, kii ṣe EVAL ti a firanṣẹ, eyiti o le de lẹhin isubu. Awọn kikọ ipa ọna ṣe afiwe iye deede ti a ṣe akiyesi nipasẹ ipinnu ipa-ọna, kii ṣe akoko iyipada-akoko tuntun ka; miss akiyesi tabi akiyesi fallback SQLite ṣe afiwe bi bọtini Redis ti ko si. Atijo pinni ti wa ni rọpo ninu ọkan CAS, ki a pẹ pipaṣẹ ko le ropo tabi pa a Opo, o yatọ si pin. Redis ka atomically da iye pada ati olupin ti o ku TTL; PTTL rere (tabi ko si ipari) pinnu igbesi aye, kii ṣe akoko JSON onkọwe tabi aago oluka. Awọn aworan aworan agbegbe ti o ku TTL si akoko ipari agbegbe; awọn bọtini JSON ti o wa tẹlẹ wa ni kika ati pe awọn baiti aise wọn wa ni idaduro fun CAS. Redis nikan ni orisun ti otitọ nigba ti o dahun. Awọn iṣagbega pinpin timo, awọn fọwọkan ati piparẹ kuro ni titẹsi agbegbe, ma fi sori ẹrọ tabi sọtun. SQLite lori ọna Redis nikan ni awọn ipinnu ifẹhinti ti ararẹ lati awọn aṣiṣe Redis, awọn akoko ipari tabi itẹlọrun gbigba, TTL-opin bi iṣaaju. Pinni agbegbe ti o nsọnu lori ijade nigbamii jẹ idiyele yiyan tuntun kan (apadanu kaṣe-kiakia kan), kii ṣe aṣiṣe tabi akọọlẹ jade kuro. Awọn iṣipopada ti a kọ silẹ da olubori ti o pin pada ati TTL to ku ni atomiki: yiyan lasan tun ṣayẹwo akoko ipari agbegbe ti o ya aworan ati lo olubori ti o yẹ laaye, lilo ifọwọkan ati wíwọlé fun akọọlẹ yẹn laisi kikọ pinpin miiran. Ti ko ba si, yiyan ntọju oludije agbegbe, fi PIN ti o pin silẹ ko yipada ati gbejade ifiranṣẹ yokokoro kan. CAS ti a kọ ko kọ SQLite; awọn aṣiṣe Redis, awọn akoko ipari tabi itẹlọrun gbigba wọle lo iṣẹ agbegbe ti o wa dipo. Ti idahun iyipada ti a fi ranṣẹ ba de lẹhin igbati akoko bati (gba, kọ tabi aṣiṣe), imuṣiṣẹpọ deede-iye serialized-afiwe-ati-paarẹ yọkuro nikan baiti-aami-ipin akoko isubu. Ko si idaduro laarin afiwe ati piparẹ naa; kikọ outage tuntun ti wa ni ipamọ. Iyọkuro ti o ni aabo yọkuro PIN ti agbegbe ti o kuna paapaa pẹlu Redis si isalẹ, o si sọ di mimọ lẹẹkansi lẹhin idasile pinpin pinpin. Ni isunmọtosi awọn idahun pinpin iṣaaju ko le mu pada pin agbegbe ti o jade kuro nitori awọn aṣeyọri pinpin ko kọ SQLite rara. A nigbamii outage fallback le repin ohun iroyin; kikọ pinpin ti o gba nigbamii wa nikan ni Redis. awọn padanu Redis ko ṣe kan si ipo idapada agbegbe. Pẹlu awakọ ti o wa ni pipa, awọn pinni tuntun ti a yan ni idaduro apẹrẹ aaye mẹrin SQLite JSON ; afisona Redis nikan ṣe afikun idanimọ hashed. Awọn pinni ti a ti ṣaju tẹlẹ jẹ ayẹwo ni opin opin ipari wọn. Redis yiyan ti kii ṣe iyalo tun ka ile itaja naa, ṣugbọn igbero yiyalo amuṣiṣẹpọ tun le lo PIN ti o jade laarin prefetch ati igbogun (winse igbiyanju ti o dara julọ ti o gba). Iwe adehun yiyalo ko le yi awọn akọọlẹ pada lẹhin ibeere ti o tọ: lori ifisilẹ ti a kọ silẹ o tọju oludije ti o beere fun ibeere yẹn nikan o fi olubori ti o pin silẹ laifọwọkan, nitorinaa adehun kọja awọn iṣẹlẹ jẹ opin si ọna yẹn. Awọn iyokù ti awọn tabili si tun kan: yi ko ni pin konbo igba stickiness, abinibi Codex tan pinni, semaphores iroyin, lockouts, na ifilelẹ, iṣeto ni tabi ipe àkọọlẹ.
+Ibaṣepọ-si-iroyin tun le pin nipasẹ Redis: ṣeto `OMNIROUTE_SESSION_AFFINITY_STORE=redis` ati `REDIS_URL` lori ilana kọọkan, pẹlu `REDIS_KEY_PREFIX` kanna ati eto `sessionAffinityTtlMs` rere kan. Awọn pinni yanju awọn idamọ lilo-iroyin hashed si asopọ agbegbe ti o yẹ fun ilana kọọkan, nitorinaa awọn akọọlẹ OAuth pẹlu metadata idanimo ti o baamu ko nilo asopọ IDs ti o baamu. Awọn idanimọ akọọlẹ ti a mọ ni iṣaaju lori ilodi si IDs agbegbe ni ipinnu pin ati itusilẹ idaabobo; awọn igbasilẹ laisi idanimọ (tabi awọn olupe ilekuro laisi idanimọ) ni idaduro ẹṣọ ID julọ. Awọn akọọlẹ laisi idanimọ lilo iduroṣinṣin tun nilo IDs ti o baamu. awọn aṣiṣe Redis tabi awọn ipe ti o ju 100 ms ṣubu pada si SQLite agbegbe. Ile-itaja ijora Redis kọọkan ni awọn iṣẹ ṣiṣe to dayato si ni 8, o kọja Redis lẹsẹkẹsẹ nigbati o ba kun, o si tu awọn iho silẹ nikan nigbati iṣẹ abẹlẹ ba yanju, kii ṣe ni akoko ipari olupe. Lakoko ijade Redis ko si otitọ pinpin: apẹẹrẹ kọọkan ṣubu si isunmọ agbegbe tirẹ, awọn akoko le tun pin lẹẹkan fun apẹẹrẹ, ati awọn iṣẹlẹ le yato. Lilepo tun-converges nipasẹ Redis nigbati o ba bọsipọ. Awọn aala akoko akoko idaduro, kii ṣe EVAL ti a firanṣẹ, eyiti o le de lẹhin isubu. Awọn kikọ ipa ọna ṣe afiwe iye deede ti a ṣe akiyesi nipasẹ ipinnu ipa-ọna, kii ṣe akoko iyipada-akoko tuntun ka; miss akiyesi tabi akiyesi fallback SQLite ṣe afiwe bi bọtini Redis ti ko si. Atijo pinni ti wa ni rọpo ninu ọkan CAS, ki a pẹ pipaṣẹ ko le ropo tabi pa a Opo, o yatọ si pin. Redis ka atomically da iye pada ati olupin ti o ku TTL; PTTL rere (tabi ko si ipari) pinnu igbesi aye, kii ṣe akoko JSON onkọwe tabi aago oluka. Awọn aworan aworan agbegbe ti o ku TTL si akoko ipari agbegbe; awọn bọtini JSON ti o wa tẹlẹ wa ni kika ati pe awọn baiti aise wọn wa ni idaduro fun CAS. Redis nikan ni orisun ti otitọ nigba ti o dahun. Awọn iṣagbega pinpin timo, awọn fọwọkan ati piparẹ kuro ni titẹsi agbegbe, ma fi sori ẹrọ tabi sọtun. SQLite lori ọna Redis nikan ni awọn ipinnu ifẹhinti ti ararẹ lati awọn aṣiṣe Redis, awọn akoko ipari tabi itẹlọrun gbigba, TTL-opin bi iṣaaju. Pinni agbegbe ti o nsọnu lori ijade nigbamii jẹ idiyele yiyan tuntun kan (apadanu kaṣe-kiakia kan), kii ṣe aṣiṣe tabi akọọlẹ jade kuro. Awọn iṣipopada ti a kọ silẹ da olubori ti o pin pada ati TTL to ku ni atomiki: yiyan lasan tun ṣayẹwo akoko ipari agbegbe ti o ya aworan ati lo olubori ti o yẹ laaye, lilo ifọwọkan ati wíwọlé fun akọọlẹ yẹn laisi kikọ pinpin miiran. Ti ko ba si, yiyan ntọju oludije agbegbe, fi PIN ti o pin silẹ ko yipada ati gbejade ifiranṣẹ yokokoro kan. CAS ti a kọ ko kọ SQLite; awọn aṣiṣe Redis, awọn akoko ipari tabi itẹlọrun gbigba wọle lo iṣẹ agbegbe ti o wa dipo. Ti idahun iyipada ti a fi ranṣẹ ba de lẹhin igbati akoko bati (gba, kọ tabi aṣiṣe), imuṣiṣẹpọ deede-iye serialized-afiwe-ati-paarẹ yọkuro nikan baiti-aami-ipin akoko isubu. Ko si idaduro laarin afiwe ati piparẹ naa; kikọ outage tuntun ti wa ni ipamọ. Iyọkuro ti o ni aabo yọkuro pinni agbegbe ti o kuna paapaa pẹlu Redis si isalẹ, o si sọ di mimọ lẹẹkansi lẹhin idasile pinpin pinpin. Ni isunmọtosi awọn idahun pinpin iṣaaju ko le mu pada pin agbegbe ti o jade kuro nitori awọn aṣeyọri pinpin ko kọ SQLite rara. A nigbamii outage fallback le repin ohun iroyin; kikọ pinpin ti o gba nigbamii wa nikan ni Redis. awọn padanu Redis ko ṣe kan si ipo idapada agbegbe. Pẹlu awakọ ti o wa ni pipa, awọn pinni tuntun ti a yan ni idaduro apẹrẹ aaye mẹrin SQLite JSON ; afisona Redis nikan ṣe afikun idanimọ hashed. Awọn pinni ti a ti ṣaju tẹlẹ jẹ ayẹwo ni opin opin ipari wọn. Redis yiyan ti kii ṣe iyalo tun ka ile itaja naa, ṣugbọn igbero yiyalo amuṣiṣẹpọ tun le lo PIN ti o jade laarin prefetch ati igbogun (winse igbiyanju ti o dara julọ ti o gba). Iwe adehun yiyalo ko le yi awọn akọọlẹ pada lẹhin ibeere ti o tọ: lori ifisilẹ ti a kọ silẹ o tọju oludije ti o beere fun ibeere yẹn nikan o fi olubori ti o pin silẹ laifọwọkan, nitorinaa adehun kọja awọn iṣẹlẹ jẹ opin si ọna yẹn. Awọn iyokù ti awọn tabili si tun kan: yi ko ni pin konbo igba stickiness, abinibi Codex tan pinni, semaphores iroyin, lockouts, na ifilelẹ, iṣeto ni tabi ipe àkọọlẹ.
 
-Hardware: fun apẹẹrẹ nigbakanna gun `/v1/responses` jẹ a** iranti-isuna** ibeere (òkiti + inflight-baiti / # #10110). `N` ominira `DATA_DIR` s tun n pọ si awọn òkiti: alejo RAM gbọdọ bo `N × cgroup`, kii ṣe “ọkan 16 Gi pod pẹlu N = 8.” Maṣe `replicas > 1` rara lori faili SQLite kan.
+Hardware: fun apẹẹrẹ nigbakanna gun `/v1/responses` jẹ a** iranti-isuna** ibeere (òkiti + inflight-baiti / #10110). `N` olominira `DATA_DIR` s tun n pọ si awọn òkiti: RAM agbalejo gbọdọ bo `N × cgroup`, kii ṣe “ọkan 16 Gi pod pẹlu N = 8.” Maṣe `replicas > 1` lori faili SQLite kan.
 
 Kọ apẹrẹ (òkiti meji, awọn ipele meji — kii ṣe `deploy.replicas: 2`):
 
@@ -753,55 +720,32 @@ volumes:
   omniroute-b-data:
 ```
 
-Ni-ilana iwuwo (funmorawon pa HTTP sọtọ) ni [# #11023](https://github.com/diegosouzapw/OmniRoute/issues/11023). Iṣupọ ọgbọn kan lori ipinlẹ ti o tọ pinpin jẹ [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075).
+iwuwo inu ilana (funmorawon kuro ni sọtọ HTTP ) jẹ [#11023](https://github.com/cheaper-inference/OmniRoute/issues/11023). Iṣupọ ọgbọn kan lori ipinlẹ ti o tọ pinpin ni [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075).
 
-## Àwọn àṣìṣe ẹkùn Gemini nínú Docker
+## awọn aṣiṣe agbegbe Gemini inu Docker
 
-Google AI Studio / Gemini API lè dá HTTP 400 padà pẹ̀lú FAILED_PRECONDITION àti
-`User location is not supported for the API use.` Ìbéèrè tó ṣàṣeyọrí lórí host
-kò fi hàn pé container náà ń lo ipa-ọ̀nà àbájáde kan náà. Bí DNS ṣe to àwọn àbájáde lẹ́sẹẹsẹ,
-àsopọ̀ IPv4/IPv6, ìtọ́sọ́nà VPN àti àwọn proxy tí a ti ṣètò lè yàtọ̀. Ṣàyẹ̀wò
-[àwọn ẹkùn tí Google ń ṣe àtìlẹ́yìn fún](https://ai.google.dev/gemini-api/docs/available-regions)
-pẹ̀lú ipa-ọ̀nà àsopọ̀ gangan; àṣìṣe yìí nìkan kò fi hàn pé API key náà kò dára.
+Google AI Studio / Gemini API le da HTTP 400 pada pẹlu FAILED_PRECONDITION ati `User location is not supported for the API use.` Ibeere aṣeyọri lori agbalejo ko jẹri pe eiyan naa nlo ipa ọna ijade kanna. pipaṣẹ DNS, asopọ IPv4/IPv6, ipa ọna VPN ati awọn aṣoju iṣeto le yatọ. Ṣayẹwo [awọn agbegbe ti o ni atilẹyin Google](https://ai.google.dev/gemini-api/docs/available-regions) gẹgẹbi ọna asopọ gangan; aṣiṣe yii nikan ko ṣe idanimọ bọtini API buburu kan.
 
-### Yan proxy kan pàtó fún àsopọ̀
+### Fẹ aṣoju-ọna asopọ kan pato
 
-Lo [ètò proxy fún àsopọ̀ kọ̀ọ̀kan](../ops/PROXY_GUIDE.md#4-level-proxy-system) ti OmniRoute
-fún àsopọ̀ Gemini tí ọ̀ràn náà kàn, lẹ́yìn náà tún **Test Connection** àti ìbéèrè kékeré kan ṣe
-pẹ̀lú model kan náà. Èyí ń mú kí àyípadà ìtọ́sọ́nà náà mọ sí àsopọ̀ yẹn nìkan. Ṣàrídájú
-pé container lè dé ọ̀dọ̀ proxy náà, àti pé àsopọ̀ náà yan án ní ti gidi.
-Yíyí ipa-ọ̀nà padà kò ṣe ìdánilójú pé ẹkùn náà yẹ gẹ́gẹ́ bí upstream ṣe pinnu.
+Lo [iṣeto aṣoju-asopọ](../ops/PROXY_GUIDE.md#4-level-proxy-system) OmniRoute's fun asopọ Gemini ti o kan, lẹhinna tun ṣe** Igbeyewo Asopọmọra** ati ibeere kekere kan pẹlu awoṣe kanna. Eyi jẹ ki iyipada ipa-ọna jẹ dopin si asopọ yẹn. Daju pe aṣoju le de ọdọ lati inu eiyan, ati pe asopọ naa yan gaan. Yiyipada ipa-ọna ko ṣe iṣeduro ipolowo yiyan agbegbe.
 
-### Ṣe àfiwé nẹ́tíwọ́ọ̀kì host àti container
+### Afiwe ogun ati eiyan Nẹtiwọki
 
-Jẹ́ kí key, model àti ìbéèrè jẹ́ ọ̀kan náà nígbà tí o bá ń fi àwọn àbájáde tí a ti fìdí ìdánimọ̀ múlẹ̀ wéra; má ṣe
-fi credentials, ọ̀rọ̀ aṣínà proxy tàbí authorization headers kíkún sínú issue láé.
-Kọ́kọ́ ṣàyẹ̀wò àwọn address families tí OS resolver ń pèsè, nípa lílo command kan náà
-lórí host àti nínú container:
+Jeki bọtini, awoṣe ati ibeere kanna nigbati o ba ṣe afiwe awọn abajade ti o jẹri; maṣe lẹẹmọ awọn iwe-ẹri, awọn ọrọ igbaniwọle aṣoju tabi awọn akọle aṣẹ pipe sinu ọran kan. Ṣayẹwo akọkọ eyiti o koju awọn idile ti olupinpin OS nfunni, ni lilo aṣẹ kanna lori agbalejo ati inu eiyan naa:
 
 ```bash
 node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 docker compose exec omniroute node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
 ```
 
-Rọ́pò `omniroute` pẹ̀lú service tí o ń ṣiṣẹ́ (fún àpẹẹrẹ, `omniroute-web`). Àwọn
-command wọ̀nyí máa ń tẹ address families jáde láìsí credentials tàbí IP addresses. `6`
-tí a dá padà fi àbájáde IPv6 DNS hàn nìkan: kò **fi ìdí rẹ̀ múlẹ̀** pé ipa-ọ̀nà IPv6 tó ṣeé lò tàbí ìráyè sí API wà.
-Níbi tí a ti fi `curl` sí, fi `curl -4 -I https://generativelanguage.googleapis.com`
-wé `curl -6 -I https://generativelanguage.googleapis.com` nínú àwọn àyíká méjèèjì.
-Ìdáhùn HTTP fi hàn pé àsopọ̀ wà fún ìdánwò yẹn, kódà bí ó bá jẹ́ àṣìṣe
-tí a kò fi ìdánimọ̀ múlẹ̀; ìbéèrè model tí a fi ìdánimọ̀ múlẹ̀ nìkan ló ń dán ìyẹ̀ Gemini wò.
+Rọpo `omniroute` pẹlu iṣẹ ti o nṣiṣẹ (fun apẹẹrẹ, `omniroute-web`). Awọn aṣẹ wọnyi tẹjade awọn idile adirẹsi laisi awọn iwe-ẹri tabi awọn adirẹsi IP. `6` ti o pada nikan fihan abajade IPv6 DNS kan: o ṣe** kii ṣe** jẹri ọna IPv6 ti o wulo tabi iraye API. Nibiti a ti fi `curl` sori ẹrọ, ṣe afiwe `curl -4 -I https://generativelanguage.googleapis.com` pẹlu `curl -6 -I https://generativelanguage.googleapis.com` ni awọn agbegbe mejeeji. Idahun HTTP ṣe afihan asopọmọra fun iwadii yẹn, paapaa ti o jẹ aṣiṣe ti ko ni ijẹrisi; nikan ibeere awoṣe ti o jẹri ṣe idanwo yiyẹyẹ Gemini.
 
-### Àṣàyàn ìpele host: IPv6 tó ń ṣiṣẹ́ àti ìlànà resolver
+### Yiyan ipele-ogun: IPv6 ṣiṣẹ ati eto imulo ipinnu
 
-Ẹni tó jabo [#12762](https://github.com/diegosouzapw/OmniRoute/issues/12762) mú
-ìráyè padà bọ̀ sípò nínú àyíká wọn nípa ṣíṣe IPv6 container ṣiṣẹ́ àti yíyí bí glibc
-ṣe ń yan address padà. Ka èyí sí àṣàyàn tó jẹ́ pàtó fún àyíká náà. Ṣàrídájú IPv6 host
-tó ń ṣiṣẹ́, àbájáde/ìtọ́sọ́nà container àti àwọn òfin firewall kí o tó ṣàtúnṣe àwọn ààyò resolver.
-Address ULA aládání kan nìkan kò fi ìdí àsopọ̀ IPv6 gbogbogbò múlẹ̀.
+Onirohin ti [#12762](https://github.com/cheaper-inference/OmniRoute/issues/12762) mu iwọle pada si agbegbe wọn nipa ṣiṣe IPv6 apoti ati yiyipada yiyan adirẹsi glibc. Toju eyi bi yiyan-pato ayika. Jẹrisi IPv6 agbalejo iṣẹ, egress/routing eiyan ati awọn ofin ogiriina ṣaaju ṣiṣe atunṣe awọn ayanfẹ ipinnu. Adirẹsi ULA ikọkọ funrararẹ ko ṣe agbekalẹ asopọ IPv6 ti gbogbo eniyan.
 
-Fún àwọn service tí a ti so mọ́ default network ti Compose tẹ́lẹ̀, àjákù yìí ń mú
-IPv6 ṣiṣẹ́ lórí network náà; pa ìyókù service, ports, volumes àti configuration rẹ mọ́:
+Fun awọn iṣẹ ti o ti somọ tẹlẹ nẹtiwọọki aiyipada Compose, ajẹkù yii jẹ ki IPv6 ṣiṣẹ lori nẹtiwọọki yẹn; idaduro iṣẹ iyokù rẹ, awọn ibudo, awọn iwọn ati iṣeto:
 
 ```yaml
 networks:
@@ -809,30 +753,13 @@ networks:
     enable_ipv6: true
 ```
 
-Fún named network, mú un ṣiṣẹ́ lórí network tí service náà darapọ̀ mọ́ ní ti gidi. Docker lè
-pín subnet ULA kan; yan subnet tó ṣe kedere, tí kò sì ní àgbélébùú pẹ̀lú òmíràn nígbà tí network rẹ
-bá nílò rẹ̀ nìkan. Wo [Docker IPv6 networking](https://docs.docker.com/engine/daemon/ipv6/)
-àti [Compose network options](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
+Fun nẹtiwọọki ti a npè ni, jẹ ki o ṣiṣẹ lori nẹtiwọọki iṣẹ naa n darapọ mọ. Docker le soto a ULA subnet; yan fojuhan, subnet ti kii ṣe agbekọja nikan nigbati nẹtiwọki rẹ ba nilo rẹ. Wo [Docker IPv6 nẹtiwọki](https://docs.docker.com/engine/daemon/ipv6/) ati [Kọ awọn aṣayan nẹtiwọki](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
 
-Lórí **image tó dá lórí glibc**, `/etc/gai.conf` lè yí bí a ṣe ń yan address padà. Dockerfile
-repository lọ́wọ́lọ́wọ́ ń lo Debian; àwọn image àkànṣe tó dá lórí musl kò lo ọ̀nà yìí.
-Àtúnṣe tí a jabo yí label ULA padà láti `label fc00::/7 6` sí
-`label fc00::/7 1`. Bẹ̀rẹ̀ láti policy table kíkún ti image náà, kí o sì pa àwọn entry rẹ̀ yòókù mọ́:
-fífi entry `label` tàbí `precedence` kún un máa rọ́pò default table yẹn, nítorí náà file
-tó ní ìlà tí a yí padà nìkan kò tó.
-[Àkọsílẹ̀ ìtọ́kasí configuration glibc](https://github.com/bminor/glibc/blob/master/posix/gai.conf)
-ṣàlàyé àwọn ìlànà wọ̀nyẹn. Ṣe bind-mount file tí a ti ṣàyẹ̀wò gẹ́gẹ́ bí read-only sí `/etc/gai.conf`
-kí o sì tún service náà dá láti fi àyípadà náà sílò.
+Lori a** glibc-orisun aworan** , `/etc/gai.conf` le yi yiyan adirẹsi pada. Dockerfile ti o wa lọwọlọwọ nlo Debian; awọn aworan orisun musl aṣa ko pin ilana yii. Atunse ti a royin yi aami ULA pada lati `label fc00::/7 6` si `label fc00::/7 1`. Bẹrẹ lati tabili eto imulo pipe ti aworan naa ki o tọju awọn titẹ sii miiran: fifi `label` kan tabi titẹsi `precedence` rọpo tabili aiyipada yẹn, nitorinaa faili ti o ni laini iyipada nikan ko to. [Itọkasi atunto glibc](https://github.com/bminor/glibc/blob/master/posix/gai.conf) ṣe awọn iwe atunmọ wọnyẹn. Di-fi faili ti a ṣe atunyẹwo kika-nikan ni `/etc/gai.conf` ki o tun iṣẹ naa ṣe lati lo.
 
-Èyí ń yí bí OS ṣe ń yan address padà fún **gbogbo outbound traffic nínú container yẹn**.
-Kò fipá mú gbogbo application láti yan IPv6: bí Node ṣe to DNS lẹ́sẹẹsẹ àti bí ó ṣe
-ń yan àsopọ̀ tún ṣe pàtàkì. Ní pàtàkì, `--dns-result-order=ipv4first` fẹ́ràn IPv4 jù
-kò sì jẹ́ ojútùú fún ìkùnà IPv4-nìkan. Wo [Node DNS ordering](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
+Eyi yipada yiyan adirẹsi OS fun** gbogbo ijabọ ti njade ni apoti yẹn** . Ko fi ipa mu gbogbo ohun elo lati yan IPv6: Node's DNS order ati yiyan asopọ tun ṣe pataki. Ni pataki, `--dns-result-order=ipv4first` fẹran IPv4 ati pe kii ṣe atunṣe fun ikuna IPv4-only. Wo [Node DNS pipaṣẹ](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
 
-Tún Gemini àti àwọn provider rẹ yòókù dán wò lẹ́yìn àyípadà èyíkéyìí ní ìpele host. Láti yí padà sí ti tẹ́lẹ̀,
-yọ mount `gai.conf` àkànṣe náà kúrò, dá network configuration ti tẹ́lẹ̀ padà, kí o sì
-tún service/network tí ọ̀ràn náà kàn dá ní àkókò maintenance window. Títún network kan dá
-lè dá iṣẹ́ àwọn container mìíràn tí a so mọ́ ọn dúró; má ṣe pa persistent data volume rẹ́.
+Tun idanwo Gemini ati awọn olupese rẹ miiran lẹhin iyipada ipele-ogun eyikeyi. Lati yi pada, yọ aṣa `gai.conf` òke, mu pada awọn ti tẹlẹ nẹtiwọki iṣeto ni ki o si tun awọn service/network fowo nigba kan window itọju. Nẹtiwọọki atunda le ṣe idiwọ awọn apoti miiran ti o somọ; maṣe pa iwọn didun data ti o duro.
 
 ## Àwọn Àkíyèsí Pàtàkì
 

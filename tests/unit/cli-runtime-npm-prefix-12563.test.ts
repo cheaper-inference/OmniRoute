@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 const childProcess = require("node:child_process");
 const modulePath = path.join(process.cwd(), "src/shared/services/cliRuntimeNpmPrefix.ts");
 
-const originalExecFileSync = childProcess.execFileSync;
+const originalExecFile = childProcess.execFile;
 const originalEnv = { ...process.env };
 
 async function importFresh(label: string) {
@@ -27,8 +27,23 @@ function restoreEnv() {
   Object.assign(process.env, originalEnv);
 }
 
+function mockNpm(run: () => string | Error) {
+  childProcess.execFile = (
+    _command: string,
+    _args: string[],
+    _options: unknown,
+    done: (error: Error | null, stdout: string) => void
+  ) => {
+    const result = run();
+    if (result instanceof Error) done(result, "");
+    else done(null, result);
+    return new childProcess.ChildProcess();
+  };
+  syncBuiltinESMExports();
+}
+
 afterEach(() => {
-  childProcess.execFileSync = originalExecFileSync;
+  childProcess.execFile = originalExecFile;
   syncBuiltinESMExports();
   restoreEnv();
 });
@@ -38,18 +53,18 @@ describe("#12563 — npm global prefix soft-fail cache", () => {
     delete process.env.npm_config_prefix;
 
     let calls = 0;
-    childProcess.execFileSync = () => {
+    mockNpm(() => {
       calls += 1;
-      throw new Error("npm missing from PATH");
-    };
-    syncBuiltinESMExports();
+      return new Error("npm missing from PATH");
+    });
 
     const mod = await importFresh("soft-fail");
-    assert.equal(mod.getNpmGlobalPrefix(), "");
+    assert.equal(await mod.ensureNpmGlobalPrefix(), "");
     assert.equal(calls, 1);
 
     // Still inside the retry window — do not re-spawn, but also do not lock "".
     assert.equal(mod.getNpmGlobalPrefix(), "");
+    assert.equal(await mod.ensureNpmGlobalPrefix(), "");
     assert.equal(calls, 1);
 
     // Env can recover without waiting for the retry window.
@@ -64,34 +79,53 @@ describe("#12563 — npm global prefix soft-fail cache", () => {
     const prefix = path.join(os.tmpdir(), "omniroute-12563-ok-prefix");
 
     let calls = 0;
-    childProcess.execFileSync = () => {
+    mockNpm(() => {
       calls += 1;
       return `${prefix}\n`;
-    };
-    syncBuiltinESMExports();
+    });
 
     const mod = await importFresh("success-cache");
+    assert.equal(mod.getNpmGlobalPrefix(), "");
+    assert.equal(await mod.ensureNpmGlobalPrefix(), prefix);
     assert.equal(mod.getNpmGlobalPrefix(), prefix);
-    assert.equal(mod.getNpmGlobalPrefix(), prefix);
+    assert.equal(await mod.ensureNpmGlobalPrefix(), prefix);
     assert.equal(calls, 1);
+  });
+
+  it("rejects invalid prefixes and retries npm after the 30-second cooldown", async (t) => {
+    const prefix = path.join(os.tmpdir(), "omniroute-12563-retry-prefix");
+    process.env.npm_config_prefix = `${prefix};invalid`;
+    let now = Date.now();
+    t.mock.method(Date, "now", () => now);
+    let calls = 0;
+    mockNpm(() => {
+      calls += 1;
+      return calls === 1 ? "relative/prefix\n" : `${prefix}\n`;
+    });
+
+    const mod = await importFresh("retry");
+    assert.equal(await mod.ensureNpmGlobalPrefix(), "");
+    assert.equal(calls, 1);
+    now += 29_999;
+    assert.equal(await mod.ensureNpmGlobalPrefix(), "");
+    assert.equal(calls, 1);
+    now += 1;
+    assert.equal(await mod.ensureNpmGlobalPrefix(), prefix);
+    assert.equal(calls, 2);
   });
 
   it("reset helper clears success so a later failure can soft-fail again", async () => {
     delete process.env.npm_config_prefix;
     const prefix = path.join(os.tmpdir(), "omniroute-12563-reset-prefix");
 
-    childProcess.execFileSync = () => `${prefix}\n`;
-    syncBuiltinESMExports();
+    mockNpm(() => `${prefix}\n`);
 
     const mod = await importFresh("reset");
-    assert.equal(mod.getNpmGlobalPrefix(), prefix);
+    assert.equal(await mod.ensureNpmGlobalPrefix(), prefix);
 
     mod.__resetNpmGlobalPrefixCacheForTests();
-    childProcess.execFileSync = () => {
-      throw new Error("boom");
-    };
-    syncBuiltinESMExports();
+    mockNpm(() => new Error("boom"));
 
-    assert.equal(mod.getNpmGlobalPrefix(), "");
+    assert.equal(await mod.ensureNpmGlobalPrefix(), "");
   });
 });

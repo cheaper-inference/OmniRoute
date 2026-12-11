@@ -24,11 +24,11 @@ Ambos aceitam até 500 entradas de até 200 caracteres cada (validado por Zod em
 
 Precedência: a lista de bloqueios é verificada primeiro (uma entrada negada fica sempre oculta, mesmo que também corresponda à lista de permissões); quando a lista de permissões não está vazia, apenas as entradas correspondentes sobrevivem.
 
-## Dois pontos de estrangulamento, não um
+## Dois gargalos, não um
 
-A lição de # #6512 (um filtro de catálogo `hidePaidModels` -only ainda permite que `auto/*` seja roteado para um modelo pago, já que o pool de candidatos combo foi construído de forma independente) se aplica de forma idêntica aqui. O predicado correspondente `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) é chamado de BOTH:
+A lição do #6512 (um filtro de catálogo `hidePaidModels` -only ainda permite que `auto/*` seja roteado para um modelo pago, já que o conjunto de candidatos combinados foi construído de forma independente) se aplica de forma idêntica aqui. O predicado correspondente `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) é chamado de BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — a própria listagem `/v1/models`, nos mesmos 5 pontos de estrangulamento por origem `shouldHidePaid()` já bloqueia ( `PROVIDER_MODELS` estático, linhas de provedor sincronizadas, linhas personalizadas, linhas apoiadas por alias, linhas de fallback gerenciadas).
+- `src/app/api/v1/models/catalog.ts` — a própria listagem `/v1/models`, nos mesmos 5 pontos de estrangulamento por origem `shouldHidePaid()` já bloqueia ( `PROVIDER_MODELS` estático, linhas de provedor sincronizadas, linhas personalizadas, linhas apoiadas por alias, linhas de fallback gerenciadas), além do loop bare-id nativo do Codex (`CODEX_NATIVE_UNPREFIXED_MODELS`) e as linhas de bate-papo do catálogo ao vivo OpenRouter (#20970).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — chamado de `virtualFactory.ts::buildPreparedPool`, imediatamente após a chamada `filterPaidOnlyCandidates()` equivalente, portanto, um modelo negado também nunca pode ser selecionado em um pool de candidatos `auto/*`.
 
 ## O que é filtrado NOT
@@ -48,3 +48,16 @@ Assim como as listas acima, apenas altera a propaganda:
 - um `provider/model` id explícito ainda é despachado e `GET /v1/models/{id}` ainda o resolve;
 - o catálogo do painel (`GET /api/models/catalog`, usado pelos selecionadores de modelos) não é restrito;
 - ele não é espelhado nos pools de candidatos `auto/*`, portanto, os combos `auto/*` mantêm seu pool completo.
+
+## Catálogo enxuto (`leanCatalog`)
+
+Um terceiro booleano opcional, `false` por padrão, para clientes que se engasgam com uma longa lista `/v1/models` cheia de variantes sintéticas (#9418, #13562). Uma opção se aplica apenas à listagem pública:
+
+- `hideAutoCombos` — os combos `auto/*` integrados não são anunciados;
+- `hideNoThinkVariants` — os espelhos `no-think/*` não são anunciados;
+- sem variantes de sufixo de esforço (`-low` / `-medium` / `-high`), o mesmo efeito que `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- prefixos canônicos apenas — cada modelo é listado uma vez sob seu ID de provedor real em vez de duas vezes (também conhecido como + canonical). Uma consulta `?prefix=alias|canonical|dual` explícita ainda vence.
+
+Seus próprios combos permanecem na lista. Ative** Configurações Roteamento → Modelos → listagem API** , ou com `PATCH /api/settings {"leanCatalog": true}`.
+
+Como as outras listas nesta página, ela apenas altera o anúncio: todo ID oculto ainda é roteado quando enviado explicitamente e o catálogo do painel (`GET /api/models/catalog`) não é restrito.

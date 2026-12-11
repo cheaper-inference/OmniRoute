@@ -8,123 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## הגדרת סביבת פיתוח
+## הגדרת פיתוח
 
 ### דרישות מוקדמות
 
 - **Node.js** `>=22.22.2 <23`, או `>=24.0.0 <27` (מומלץ: 24 LTS)
-- **npm** 10+
+- **npm** 10 +
 
-> **Windows עם Node 24:** השתמשו בגרסת התיקון הנוכחית של 24 LTS (לפחות 24.20.0).
-> גרסאות קודמות עלולות להפסיק לאחר בדיקות שהסתיימו בהצלחה, כאשר `--test-force-exit` סוגר את
-> התהליך. [התיקון של libuv ל-Windows](https://github.com/nodejs/node/pull/61999) של Node מטפל
-> בקריסת זמן הריצה הזו; השאירו את טענות הבדיקה ובדיקות היציאה של המריץ מופעלות.
-
-> **משתמשי npm v11+ (Node 24+):** לאחר `npm install`, ודאו שמודולים מקומיים הותקנו:
-> `node -e "require('better-sqlite3')"`. אם הפעולה נכשלת עם `MODULE_NOT_FOUND`,
-> הריצו `npm approve-scripts better-sqlite3 && npm install`. ראו
-> [פתרון בעיות](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows עם Node 24:** השתמש במהדורת התיקון הנוכחית של 24 LTS (לפחות 24.20.0). מהדורות מוקדמות יותר יכולות לבטל לאחר בדיקות מוצלחות כאשר `--test-force-exit` סוגרת את התהליך. [תיקון Windows libuv](https://github.com/nodejs/node/pull/61999) של Node נותן מענה לקריסת זמן ריצה זו; השאר את הצהרות הבדיקה ובדיקות היציאה מהרץ מופעלים.
 
 - **Git**
 
-### שכפול והתקנה
+### שכפול והתקן
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+השתמש בקופה עם עץ תלות משלו להתקנה. כדי להתאים את גרסת ה-npm של CI, השתמש בפין ב- [config/ci/toolchain.json](config/ci/toolchain.json).
+
+`setup:dev` מכין את קובץ ההפעלה Bun הנעול, מאמת את זמני הריצה המקוריים המותקנים, מסנכרן את `.env` ומתקין ה-Husky hooks. הכן את קובץ ההפעלה OpenCode לפני הפעלת חבילת האינטגרציה באופן מקומי.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### משתני סביבה
 
-```bash
-# צרו את .env שלכם מתבנית
-cp .env.example .env
+הפעל `npm run env:sync` כדי ליצור `.env` מהתבנית או הוסף ערכים חסרים. הוא מייצר את המכונה ID salt עבור סביבה חדשה ומשמר ערכים קיימים. השרת מספק את סודות מפתח JWT ו- API בהתחלה הראשונה.
 
-# צרו סודות נדרשים
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+משתני מפתח לפיתוח:
 
-משתנים מרכזיים לפיתוח:
-
-| משתנה                  | ברירת מחדל בפיתוח        | תיאור                  |
-| ---------------------- | ------------------------ | ---------------------- |
-| `PORT`                 | `20128`                  | יציאת השרת             |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | כתובת URL בסיסית לחזית |
-| `JWT_SECRET`           | (נוצר לעיל)              | סוד חתימת JWT          |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | סיסמת ההתחברות הראשונה |
-| `APP_LOG_LEVEL`        | `info`                   | רמת פירוט יומן         |
+| מִשְׁתַנֶה             | ברירת מחדל לפיתוח        | תֵאוּר             |
+| ---------------------- | ------------------------ | ------------------ |
+| `PORT`                 | `20128`                  | יציאת שרת          |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | בסיס URL לחזית     |
+| `JWT_SECRET`           | (נוצר בעת ההפעלה)        | סוד חתימת JWT      |
+| `INITIAL_PASSWORD`     | `CHANGEME`               | סיסמת כניסה ראשונה |
+| `APP_LOG_LEVEL`        | `info`                   | רמת מילוליות יומן  |
 
 ### הגדרות לוח המחוונים
 
-לוח המחוונים מספק מתגים בממשק המשתמש עבור תכונות שניתן להגדיר גם באמצעות משתני סביבה:
+לוח המחוונים מספק מתג UI עבור תכונות שניתן להגדיר גם באמצעות משתני סביבה:
 
-| מיקום ההגדרה        | מתג                | תיאור                               |
-| ------------------- | ------------------ | ----------------------------------- |
-| Settings → Advanced | Debug Mode         | הפעלת יומני בקשות לניפוי באגים (UI) |
-| Settings → General  | Sidebar Visibility | הצגה/הסתרה של מקטעי סרגל הצד        |
+| הגדרת מיקום       | לְמַתֵג          | תֵאוּר                            |
+| ----------------- | ---------------- | --------------------------------- |
+| הגדרות → Advanced | מצב ניפוי באגים  | אפשר יומני בקשות ניפוי באגים (UI) |
+| הגדרות → כללי     | נראות של סרגל צד | קטעי סרגל צד של Show/hide         |
 
-הגדרות אלה מאוחסנות במסד הנתונים ונשמרות לאחר הפעלות מחדש, תוך עקיפת ברירות המחדל של משתני הסביבה כאשר הן מוגדרות.
+הגדרות אלה מאוחסנות במסד הנתונים ונמשכות בכל הפעלה מחדש, תוך עקיפת ברירות מחדל של env var כאשר מוגדרות.
 
-### הפעלה מקומית
+### פועל באופן מקומי
 
 ```bash
-# מצב פיתוח (טעינה מחדש אוטומטית)
+# Development mode (hot reload)
 npm run dev
 
-# בניית ייצור
-npm run build    # next build → .build/next/ ולאחר מכן assembleStandalone → dist/
-
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# הידור מהיר של ה-backend/API בלבד לשינויים של תורמים
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# בניית גרסה (בנייה מחדש נקייה + סמן HEAD — נדרש לפריסה)
-npm run build:release   # rm -rf .build dist ולאחר מכן build + כתיבת dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# הגדרת יציאה נפוצה
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-בניית התורמים מבצעת אימות הכולל הידור בלבד: היא אינה מרכיבה את ההפצה העצמאית
-ואינה בונה נכסי אריזה מקומיים אופציונליים. השתמשו בבניית הייצור הרגילה כאשר
-עליכם לאמת את החבילה המוכנה להפצה.
+ה-Contributor build מבצע אימות קומפילציה בלבד: הוא לא מרכיב את ההפצה העצמאית או בונה נכסי אריזה מקוריים אופציונליים. השתמש במבנה הייצור הרגיל כאשר אתה צריך לאמת את החבילה הניתן למשלוח.
 
-### מבנה פלט הבנייה
+### בניית פריסת פלט
 
-| ספרייה    | תוכן                                                                     | במעקב |
-| --------- | ------------------------------------------------------------------------ | ----- |
-| `src/`    | קוד המקור של היישום (TypeScript / TSX)                                   | כן    |
-| `.build/` | קבצים זמניים — פלט `next build` (מתעלמים ב-git, `distDir = .build/next`) | לא    |
-| `dist/`   | חבילה מוכנה להפצה — מורכבת באמצעות `assembleStandalone` (מתעלמים ב-git)  | לא    |
+| מַדרִיך   | תוֹכֶן                                                               | במעקב |
+| --------- | -------------------------------------------------------------------- | ----- |
+| `src/`    | מקור יישום (TypeScript / TSX)                                        | כֵּן  |
+| `.build/` | פלט ביניים — `next build` (gitignored, `distDir = .build/next`)      | לֹא   |
+| `dist/`   | חבילת — הניתן למשלוח מורכבת על ידי `assembleStandalone` (gitignored) | לֹא   |
 
 צינור הבנייה הוא מעבר יחיד:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (פלט Next.js)
-  └─ assembleStandalone()                 (העתקת standalone + static + public + נכסים מקומיים)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` מנקה בנוסף את שתי הספריות תחילה וכותב
-את `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) כסמן לשלמות הפריסה.
+`npm run build:release` בנוסף מנקה תחילה את שתי הספריות וכותב את `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) כ-deploy integrity sentinel.
 
-`npm run build:contributor` משתמש בפרופיל בנייה של backend בלבד. הוא מחליף זמנית קובצי
-ממשק משתמש של לוח המחוונים בקבצי דמה במהלך הבנייה, שומר על מנהלי נתיבי API,
-ומשחזר את הקבצים המקוריים לאחר הבנייה. השתמשו ב-`npm run build` עבור שינויים
-המשפיעים על ממשק המשתמש של לוח המחוונים או לצורך אימות מלא של גרסה; פרופיל התורמים
-אינו תחליף לבניית הגרסה.
+`npm run build:contributor` משתמש בפרופיל הבנייה האחורי בלבד. הוא דוחק זמנית קבצי UI של לוח המחוונים בזמן הבנייה, שומר על מטפלי מסלולים של API ומשחזר את הקבצים המקוריים לאחר הבנייה. השתמש ב- `npm run build` עבור שינויים המשפיעים על UI לוח המחוונים או עבור אימות שחרור מלא; פרופיל התורם אינו תחליף לבניית הגרסה.
 
-> **הערת פריסה ל-VPS:** ספריית התמונות המרוחקת `/usr/lib/node_modules/omniroute/app/`
-> אינה משתנה. כישורי הפריסה מסנכרנים באמצעות rsync את התוכן של `dist/` לתוכה.
-> רק נתיב פלט הבנייה בתוך המאגר השתנה (`app/` → `dist/`).
+> **הערה לפריסת VPS :** ספריית התמונות המרוחקת `/usr/lib/node_modules/omniroute/app/` לא השתנתה. כישורי הפריסה מסנכרנים את התוכן של `dist/` לתוכו. רק נתיב הפלט של בנייה ב-repo זז (`app/` → `dist/`).
 
-כתובות URL ברירת מחדל:
+ברירת מחדל URLs:
 
-- **לוח המחוונים**: `http://localhost:20128/dashboard`
+- **לוּחַ מַחווָנִים** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -174,88 +159,84 @@ refactor(db): consolidate rate limit tables
 
 ---
 
-## הרצת בדיקות
+## הפעלת מבחנים
 
 ```bash
-# כל הבדיקות (יחידה + vitest + אקוסיסטם + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# קובץ בדיקה יחיד (מריץ הבדיקות המובנה של Node.js — רוב הבדיקות משתמשות בו)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# רק בדיקות היחידה המושפעות מהשינוי שלכם (אותו בורר TIA כמו בשער ה-CI, #8084)
-npm run test:scoped            # שינויים ב-commit האחרון (או בעץ העבודה)
-npm run test:scoped:staged     # שינויים שנוספו ל-staging בלבד — משתלב היטב בהרצה לפני commit
-npm run test:scoped:full       # בנייה מחדש של מפת גרף הייבוא תחילה (לאחר הוספה/העברה של קבצים)
-# קוד יציאה 1 + "הריצו את כל החבילה" פירושם שקובץ מרכזי (tsconfig, package.json, …) או קובץ מקור
-# שאינו ממופה השתנה — הבורר נכשל באופן בטוח ולעולם אינו מדלג ללא הודעה.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (שרת MCP,‏ autoCombo, מטמון)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# בדיקות E2E (דורשות Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# בדיקות E2E של לקוחות פרוטוקול (תעבורות MCP,‏ A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# בדיקות תאימות לאקוסיסטם
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# שער כיסוי: 60% מההצהרות/שורות/פונקציות/הסתעפויות
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# בדיקת lint + עיצוב
+# Lint + format check
 npm run lint
 npm run check
 
-# בדיקת smoke מוגנת של שילוב מול upstream אמיתי (דורשת גישה ל-VPS + קרדיטים אמיתיים אצל ספקים)
-# פונה לספקים אמיתיים — כרוך בעלות קטנה. לעולם אינה רצה ב-CI. מדולגת באופן תקין ללא השער.
-# דורש: גישת ssh root@192.168.0.15 (טוען תמונת מצב לקריאה בלבד של מסד הנתונים מה-VPS).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# בדיקת smoke חיה משלב 3 ב-VPS — סקריפטים רגילים של Node ESM, הפונים ישירות לשרת .15 החי.
-# דורש: גישת ssh root@192.168.0.15 (צירופים נוצרים ומפורקים באמצעות SSH sqlite).
-# פונה לספקים אמיתיים (עלות קטנה). יוצר/מוחק רק צירופי __live_test__*. לעולם אינו רץ ב-CI.
-# ב-.15 מוגדר REQUIRE_API_KEY=false, ולכן אין צורך במפתח API, אך נעשה שימוש ב-COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY אם הוגדרו.
-npm run test:combo:live:vps              # 7 תרחישי HTTP (עדיפות/סבב/משוקלל/עלות/מיזוג/אוטומטי + תקינות)
-npm run test:combo:live:vps:failover     # מוסיף תרחיש מעבר לגיבוי אמיתי בין ספקים (8 בסך הכול)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-הערות לגבי כיסוי:
+הערות כיסוי:
 
-- `npm run test:coverage` מודד את כיסוי קוד המקור עבור חבילת בדיקות היחידה הראשית, מחריג את `tests/**` וכולל את `open-sse/**`
-- בקשות משיכה חייבות לשמור על שער כיסוי של **60%+** מההצהרות/שורות/פונקציות/הסתעפויות
-- אם PR משנה קוד ייצור ב-`src/`,‏ `open-sse/`,‏ `electron/` או `bin/`, עליו להוסיף או לעדכן בדיקות אוטומטיות באותו PR
-- `npm run coverage:report` מדפיס דוח מפורט לפי קובץ מהרצת הכיסוי האחרונה
-- `npm run test:coverage:legacy` משמר את המדד הישן לצורך השוואה היסטורית
-- ראו `docs/ops/COVERAGE_PLAN.md` למפת הדרכים המדורגת לשיפור הכיסוי
+- `npm run test:coverage` מנקה את `coverage/` לפני הפעלת `c8`. הוא מודד כיסוי מקור עבור חבילת הבדיקות של היחידה הראשית, אינו כולל `tests/**` וכולל `open-sse/**`.
+- בקשות משיכה חייבות לשמור על שער הכיסוי** 60%+** statements/lines/functions/branches
+- אם PR משנה קוד ייצור ב- `src/`, `open-sse/`, `electron/` או `bin/`, עליו להוסיף או לעדכן בדיקות אוטומטיות באותו PR
+- `npm run coverage:report` מדפיס את הדוח המפורט של קובץ אחר קובץ מהרצת הסיקור האחרונה
+- `npm run test:coverage:legacy` משמר את המדד הישן יותר לצורך השוואה היסטורית
+- ראה `docs/ops/COVERAGE_PLAN.md` למפת הדרכים לשיפור הכיסוי ההדרגתי
 
-### דרישות לבקשת משיכה
+### Pull Request Requirements
 
-לפני פתיחת PR, השתמשו ב-
-[נתיב הזהב לתרומה](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) כדי להריץ את הלולאה הממוקדת עבור
-מה ששיניתם. חבילת בדיקות היחידה המלאה (4 פלחי CI),‏ Vitest, שער הכיסוי של **60%+**
-ובניית הייצור הם באחריות ה-CI — הרצתם באופן מקומי אינה מוסיפה מידע שבדיקות ה-PR
-לא יספקו ממילא, ובמחשבים חלשים יותר היא עלולה להעמיס על המארח (#8084):
+לפני פתיחת PR, השתמש ב- [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) כדי להפעיל את הלולאה הממוקדת עבור מה ששינית. חבילת היחידה המלאה (4 רסיסי CI ), Vitest, ה** 60%+** שער הכיסוי, ובניית הייצור הם באחריות CI— להריץ אותם מקומית לא מוסיף שום אות שבדיקות PR לא יתנו לך כבר, ובמכונות קטנות יותר זה יכול להרוות את המארח (#8084):
 
-- הריצו את קובצי הבדיקה המכסים את השינוי שלכם: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- הריצו את `npm run lint`
-- הוסיפו או עדכנו בדיקות אוטומטיות באותו PR בכל פעם שקוד הייצור משתנה
-- בקובצי `node:test`, מקמו כל `await` ברמה העליונה (כגון `await import(...)`) לפני ה-`test()` / `describe()` הראשון: תחת `--test-force-exit`, בדיקות שנרשמו אחריו עלולות לא לרוץ כלל ללא הודעה (#18045; נאכף באמצעות `npm run check:test-tla-order`)
-- כאשר קוד הייצור השתנה, כללו בתיאור ה-PR את קובצי הבדיקה ששונו או נוספו
-- בדקו את תוצאת SonarQube ב-PR כאשר סודות הפרויקט מוגדרים ב-CI
+- הפעל את קבצי הבדיקה המכסים את השינוי שלך: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- רץ `npm run lint`
+- כלול או עדכן בדיקות אוטומטיות באותו PR בכל פעם שקוד הייצור משתנה
+- בקבצי `node:test`, שים כל `await` ברמה העליונה (כגון `await import(...)`) לפני `test()` / `describe()` הראשון: תחת `--test-force-exit`, בדיקות שנרשמו לאחריו לעולם לא יוכלו לפעול בשקט (#18045; נאכף על ידי `npm run check:test-tla-order`)
+- כלול את קובצי הבדיקה שהשתנו או שנוספו בתיאור PR כאשר קוד הייצור השתנה
+- בדוק את תוצאת SonarQube ב- PR כאשר סודות הפרויקט מוגדרים ב- CI
 
-מצב הבדיקות הנוכחי: **122 קובצי בדיקות יחידה** המכסים:
+מצב הבדיקה הנוכחי:** 122 קבצי בדיקה של יחידות** מִכסֶה:
 
-- מתרגמי ספקים והמרת פורמטים
-- הגבלת קצב, מפסק זרם ועמידות
-- מטמון סמנטי, אידמפוטנטיות ומעקב אחר התקדמות
-- פעולות מסד נתונים וסכימה (21 מודולי DB)
-- תהליכי OAuth ואימות
-- אימות נקודות קצה של API ‏(Zod v4)
-- כלי שרת MCP ואכיפת תחום הרשאות
+- ספק מתרגמים והמרת פורמטים
+- הגבלת קצב, מפסק וגמישות
+- מטמון סמנטי, אימפוטנציה, מעקב אחר התקדמות
+- פעולות וסכימה של מסד נתונים (21 מודולי DB )
+- זרימת OAuth ואימות
+- אימות נקודת קצה API (Zod v4)
+- כלי שרת MCP ואכיפת היקף
 - מערכות זיכרון ומיומנויות
 
 ---
@@ -299,69 +280,69 @@ npm run test:combo:live:vps:failover     # מוסיף תרחיש מעבר לגי
 ## מבנה הפרויקט
 
 ```
-src/                        # TypeScript‏ (.ts / .tsx)
-├── app/                    # נתב האפליקציה של Next.js 16
-│   ├── (dashboard)/        # דפי לוח הבקרה (23 מקטעים)
-│   ├── api/                # נתיבי API‏ (51 תיקיות)
-│   └── login/              # דפי אימות (.tsx)
-├── domain/                 # מנגנון מדיניות (policyEngine, comboResolver, costRules וכו')
-├── lib/                    # לוגיקה עסקית מרכזית (.ts)
-│   ├── a2a/                # שרת פרוטוקול מסוכן-לסוכן v0.3
-│   ├── acp/                # מרשם Agent Communication Protocol
-│   ├── compliance/         # מנגנון מדיניות תאימות
-│   ├── db/                 # מודולי תחום של SQLite +‏ 130 מיגרציות
-│   ├── memory/             # זיכרון שיחה מתמשך
-│   ├── oauth/              # ספקי OAuth, שירותים וכלי עזר
-│   ├── skills/             # תשתית מיומנויות ניתנת להרחבה
-│   ├── usage/              # מעקב שימוש וחישוב עלויות
-│   └── localDb.ts          # שכבת ייצוא מחדש בלבד — לעולם אין להוסיף כאן לוגיקה
-├── middleware/              # תווכת בקשות (promptInjectionGuard)
-├── mitm/                   # פרוקסי MITM‏ (אישור, DNS, ניתוב יעד)
+src/                        # TypeScript (.ts / .tsx)
+├── app/                    # Next.js 16 App Router
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # רכיבי React‏ (.tsx)
-│   ├── constants/          # הגדרות ספקים (329), תחומי MCP,‏ 20 אסטרטגיות ניתוב
-│   ├── utils/              # מנתק מעגל, מנקה קלט, עזרי אימות
-│   └── validation/         # סכמות Zod v4
-└── sse/                    # צינור עיבוד פרוקסי SSE
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # סביבת העבודה @omniroute/open-sse
-├── executors/              # 150 מודולי ביצוע (מחלקות ביצוע + עזרים לכל ספק)
-├── handlers/               # 11 מטפלי בקשות (צ'אט, תגובות, הטמעות, תמונות וכו')
-├── mcp-server/             # שרת MCP‏ (110 כלים ייחודיים, 3 תעבורות, 33 תחומים)
-├── services/               # 178 שירותים ברמה העליונה (combo, autoCombo, rateLimitManager וכו')
-├── translator/             # ממירי פורמטים (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # ממיר API התגובות
-└── utils/                  # 22 מודולי עזר (הזרמה, TLS, פרוקסי, רישום)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # אפליקציית שולחן עבודה Electron‏ (חוצת פלטפורמות)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # מריץ הבדיקות של Node.js‏ (1,574 קובצי בדיקה)
-├── integration/            # בדיקות אינטגרציה
-├── e2e/                    # בדיקות Playwright
-├── security/               # בדיקות אבטחה
-├── translator/             # בדיקות ייעודיות לממיר
-└── load/                   # בדיקות עומס
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # רשומות החלטות ארכיטקטוניות
-├── architecture/            # ארכיטקטורת מערכת וחוסן
-├── comparison/              # OmniRoute לעומת חלופות
-├── compression/             # מדריכים וכללים לדחיסה
-├── dev/                     # מדריכי פיתוח
-├── diagrams/                # תרשימי ארכיטקטורה
-├── frameworks/              # MCP, A2A, OpenCode, זיכרון, מיומנויות
-├── guides/                  # מדריך למשתמש, Docker, הגדרה, פתרון בעיות
-├── i18n/                    # תרגומי README לשפות שונות
-├── marketing/               # חומרי שיווק
-├── ops/                     # פריסה, פרוקסי, כיסוי, מהדורות
-├── providers/               # תיעוד ייעודי לספקים
-├── reference/               # חומר עזר ל-API, משתני סביבה, כלי CLI, מסלולים חינמיים
-├── releases/                # הערות מהדורה
-├── routing/                 # מנגנון שילוב אוטומטי, הפעלה חוזרת של הסקה
-├── screenshots/             # צילומי מסך של לוח הבקרה
-├── security/                # אמצעי הגנה, תאימות, הסוואה, אסימונים
-└── specs/                   # מפרטי תכנון
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
+├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -402,22 +383,48 @@ docs/
 
 ---
 
-## רשימת תיוג לבקשת משיכה
+## תקן תוכנית בחינם תוך 10 דקות
 
-- [ ] הבדיקות עוברות (`npm test`)
-- [ ] בדיקת הסגנון עוברת (`npm run lint`)
-- [ ] הבנייה מצליחה (`npm run build`)
-- [ ] נוספו טיפוסי TypeScript עבור פונקציות וממשקים ציבוריים חדשים
-- [ ] אין סודות או ערכי ברירת מחדל מקודדים בקוד
-- [ ] פרטי גישה ציבוריים של upstream מוטמעים באמצעות `resolvePublicCred()` (ראו [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md)), ולעולם לא כערכים מילוליים
-- [ ] תגובות שגיאה עוברות דרך `buildErrorBody()` / `sanitizeErrorMessage()` — אין עקבות מחסנית גולמיים בגופי התגובות (ראו [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
-- [ ] פקודות מעטפת (`exec` / `spawn`) מעבירות ערכים בזמן ריצה באמצעות `env`, ולא באמצעות אינטרפולציית מחרוזות
-- [ ] כל הקלטים מאומתים באמצעות סכמות Zod
-- [ ] נוסף **מקטע** יומן שינויים תחת `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` עבור שינויים הנראים למשתמשים (ראו [`changelog.d/README.md`](./changelog.d/README.md)) — **אין** לערוך את `CHANGELOG.md` ישירות; המקטעים מאוגדים בעת ההפצה ולעולם אינם יוצרים התנגשויות בין בקשות משיכה
+1. פתח את הדף הרשמי של הספק. העתק את המשפט או שדה JSON המציג את השינוי.
+2. מצא את השורה ב- `open-sse/config/freeModelCatalog.data.ts`. עדכן `monthlyTokens`, `freeType` או IDs לפי הצורך. עדכן את ההערה `// evidence:` עם URL, תאריך וציטוט. הגדר `FREE_CATALOG_CURATED_AT` לתאריך שבו בדקתם את המקור.
+3. עבור שורה שעדיין מעניקה גישה חופשית, הפעל את העוזר עם הספק המעודכן והדגם IDs והמקור הרשמי URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   הוסף את ה- JSON למערך `evidence` ב- `config/quality/free-catalog-evidence.json`, תוך החלפת כל ערך עבור אותה שורה. מלא כל `TODO` עם קטע המקור אם תתבקש, תקציר, המגבלות והשם או הידית שלך GitHub. הסר את המפתח הישן של השורה מ- `debt` אם קיים. הסר רשומות מיושנות עבור דגם IDs שהוסרו, שונה שם או סומנו כ- `discontinued`.
+
+4. באותו PR, עדכן את הבדיקה של הספק ב- `scripts/quality/catalog-drift/manifest.json`. עדכן את הביטוי הצפוי או הצהרת JSON, `excerpt.sha256_16` ו- `backs` לפי העניין. הוסף בדיקה אם לספק אין כזה. השתמש ב- GET ציבורי לדף או API בדומיין של הספק עצמו. אם המקור של היום סותר את הקטלוג והתיקון צריך להמתין, אל תשנה `backs` כדי להסתיר אותו. אמור זאת בגיליון ובתיאור PR. אם הבדיקה עדיין מזהה את אותו השינוי לאחר סגירת בעיה כשהושלמה, הגלאי מעיר שהבדיקה עדיין רואה את קו הבסיס הישן.
+5. הפעל את שני הבדיקות.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. פתח את PR והוסף `Closes #<issue>` לתיאור שלו.
+
+[דווח על שינוי בתוכנית בחינם](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). כאשר כתיבת בעיות מופעלת, הגלאי היומי פותח בעיות `catalog-drift` שכל אחד יכול לקלוט.
+
+---
+
+## משוך את רשימת הבקשות
+
+- [ ] מבחנים עוברים (`npm test`)
+- [ ] מעברי מוך (`npm run lint`)
+- [ ] לבנות מצליח (`npm run build`)
+- [ ] סוגי TypeScript נוספו עבור פונקציות וממשקים ציבוריים חדשים
+- [ ] אין סודות מקודדים או ערכי נפילה
+- [ ] אישורים ציבוריים במעלה הזרם מוטמעים באמצעות `resolvePublicCred()` (ראה [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md) ), לעולם לא כפשוטם
+- [ ] תגובות שגיאה מנותבות דרך `buildErrorBody()` / `sanitizeErrorMessage()` — ללא עקבות מחסנית גולמית בגופי תגובה (ראה [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
+- [ ] פקודות מעטפת (`exec` / `spawn`) מעבירות ערכי זמן ריצה דרך `env`, לא באמצעות אינטרפולציה של מחרוזת
+- [ ] כל הקלטים מאומתים עם סכימות Zod
+- [ ] יומן שינויים** קֶטַע** נוסף תחת `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` לשינויים הפונים למשתמש (ראה [`changelog.d/README.md`](./changelog.d/README.md) ) — do** לֹא** ערוך את `CHANGELOG.md` ישירות; פרגמנטים מצטברים בזמן השחרור ולעולם אינם מתנגשים בין PRs
 - [ ] התיעוד עודכן (אם רלוונטי)
-- [ ] לא נפתחו התראות CodeQL / סריקת סודות חדשות, או שכל אחת מהן נדחתה בצירוף הצדקה טכנית המפנה למסמך הרלוונטי תחת `docs/security/`
-- [ ] נתיבים שמפעילים תהליכי-בן (`/api/mcp/`, `/api/cli-tools/runtime/`) מסווגים כ-`isLocalOnlyPath()` בתוך `src/server/authz/routeGuard.ts` — ראו [כלל מחייב מס' 15](docs/security/ROUTE_GUARD_TIERS.md)
-- [ ] אין סיומות `Co-authored-by` של AI/בוט בהודעות commit (כלל מחייב מס' 16) — שותפים אנושיים שעבודתם נעשה שימוש חוזר מקבלים קרדיט באמצעות סיומות `Co-authored-by: Name <email>` תקניות
+- [ ] לא נפתחו התראות חדשות CodeQL / סריקה סודית, או כל אחת מהן נדחתה עם הצדקה טכנית תוך הפניה למסמך `docs/security/` הרלוונטי
+- [ ] מסלולים שמולידים תהליכי צאצא (`/api/mcp/`, `/api/cli-tools/runtime/`) המסווגים כ- `isLocalOnlyPath()` ב- `src/server/authz/routeGuard.ts` — ראה [כלל קשה #15](docs/security/ROUTE_GUARD_TIERS.md)
+- [ ] אין קדימונים AI/bot `Co-authored-by` בהודעות commit (Hard Rule #16) משתפי פעולה אנושיים של — שהעבודה שלהם נמצאת בשימוש חוזר זוכים לקרדיטים סטנדרטיים `Co-authored-by: Name <email>`
 
 ---
 
@@ -433,8 +440,8 @@ docs/
 
 ## קבלת עזרה
 
-- **ארכיטקטורה**: ראו [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **תיעוד API**: ראו [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **מסמכי אבטחה**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **מסמכי תפעול**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **בעיות**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **אַדְרִיכָלוּת** : ראה [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API** : ראה [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **מסמכי אבטחה** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **אופס מסמכים** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **בעיות** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **ენები:** 🇺🇸 [ინგლისური](./ARCHITECTURE.md) | 🇪🇹 [ამჰარული](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [არაბული](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [აზერბაიჯანული](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [ბულგარული](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [ბენგალური](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [ბოსნიური](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [ჩეხური](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [დანიური](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [გერმანული](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [ბერძნული](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [ესპანური](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [ესტონური](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [სპარსული](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [ფინური](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [ფრანგული](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [ირლანდიური](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [გუჯარათული](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [ჰაუსა](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [ებრაული](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ჰინდი](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [ხორვატული](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [უნგრული](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [სომხური](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [ინდონეზიური](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [იგბო](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [იტალიური](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [იაპონური](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ქმერული](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [კანადა](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [კორეული](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [ლიტვური](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [ლატვიური](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [მალაიალამური](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [მარათჰი](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [მალაიური](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [მალტური](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [ბირმული](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [ნეპალური](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [ნიდერლანდური](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [ნორვეგიული](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ოდიიური](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [პენჯაბური](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [ფილიპინური](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [პოლონური](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [პორტუგალიური (პორტუგალია)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [პორტუგალიური (ბრაზილია)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [რუმინული](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [რუსული](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [სინჰალური](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [სლოვაკური](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [სლოვენური](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [სერბული](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [შვედური](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [სუაჰილი](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ტამილური](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ტელუგუ](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ტაილანდური](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [თურქული](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [უკრაინული](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [ურდუ](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [უზბეკური](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [ვიეტნამური](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [იორუბა](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [ჩინური (გამარტივებული)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [ჩინური (ტრადიციული)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)
 
-_ბოლოს განახლდა: 2026-06-28_
+## აღმასრულებელი შეჯამება
 
-## აღმასრულებელი რეზიუმე
-
-OmniRoute არის ადგილობრივი AI მარშრუტიზაციის კარიბჭე და დაფა, რომელიც აგებულია Next.js ზე. ის უზრუნველყოფს ერთ OpenAI-თან თავსებადი საბოლოო წერტილს (`/v1/*`) და მარშრუტებს ტრაფიკს რამდენიმე ზედა დინებაში პროვაიდერში თარგმანით, სარეზერვო, ტოკენის განახლებით და გამოყენების თვალთვალით.
+OmniRoute არის Next.js-ზე აგებული ლოკალური AI-რაუტინგის gateway და dashboard.
+ის უზრუნველყოფს OpenAI-სთან თავსებად ერთიან endpoint-ს (`/v1/*`) და ტრაფიკს ანაწილებს მრავალ upstream პროვაიდერს შორის თარგმნის, fallback-ის, ტოკენების განახლებისა და გამოყენების აღრიცხვის მეშვეობით.
 
 ძირითადი შესაძლებლობები:
 
-- OpenAI-თან თავსებადი API ზედაპირი CLI/tools სთვის (381 პროვაიდერი, 159 შემსრულებელი მოდული)
-- Request/response თარგმანი პროვაიდერის ფორმატებში
-- მოდელის კომბინირებული სარეზერვო (მრავალმოდელური თანმიმდევრობა)
-- სტრუქტურირებული კომბინირებული საფეხურები (`provider + model + connection`) გაშვების დროის შეკვეთით `compositeTiers` ით
-- ანგარიშის დონის სარეზერვო (მრავალი ანგარიში თითო პროვაიდერზე)
-- კვოტის წინასწარი ფრენა და კვოტირებადი P2C ანგარიშის შერჩევა ჩეთის მთავარ გზაზე
-- OAuth + API-გასაღების პროვაიდერის კავშირის მართვა (27 OAuth პროვაიდერის მოდული)
-- ჩაშენებული გენერაცია `/v1/embeddings` მეშვეობით (18 პროვაიდერი)
-- გამოსახულების გენერაცია `/v1/images/generations` მეშვეობით (10 + პროვაიდერი, 20 + მოდელი)
-- აუდიო ტრანსკრიფცია `/v1/audio/transcriptions` მეშვეობით (18 პროვაიდერი)
-- ტექსტის გამოსვლა `/v1/audio/speech` მეშვეობით (24 ჩაშენებული პროვაიდერი)
-- ვიდეო გენერაცია `/v1/videos/generations` მეშვეობით (ComfyUI + SD WebUI)
-- მუსიკის გენერაცია `/v1/music/generations` მეშვეობით (ComfyUI)
-- ვებ ძიება `/v1/search` მეშვეობით (20 პროვაიდერი)
-- მოდერაცია `/v1/moderations` მეშვეობით
-- გადაადგილება `/v1/rerank` მეშვეობით
-- იფიქრეთ თეგების ანალიზზე (`<think>...</think>`) მსჯელობის მოდელებისთვის
-- საპასუხო გაჯანსაღება მკაცრი OpenAI SDK თავსებადობისთვის
-- როლების ნორმალიზება (დეველოპერი → სისტემა, სისტემის → მომხმარებელი) ჯვარედინი პროვაიდერის თავსებადობისთვის
-- სტრუქტურირებული გამომავალი კონვერტაცია (json_schema → Gemini responseSchema)
-- ადგილობრივი მდგრადობა პროვაიდერებისთვის, გასაღებები, მეტსახელები, კომბინაციები, პარამეტრები, ფასები (122 DB მოდული)
-- Usage/cost თვალყურის დევნება და მოთხოვნის აღრიცხვა
-- სურვილისამებრ ღრუბლოვანი სინქრონიზაცია multi-device/state სინქრონიზაციისთვის
+- OpenAI-სთან თავსებადი API ზედაპირი CLI-სთვის/ინსტრუმენტებისთვის (477 პროვაიდერი, 159 executor მოდული)
+- მოთხოვნებისა და პასუხების თარგმნა პროვაიდერების ფორმატებს შორის
+- მოდელების combo fallback (მრავალმოდელური მიმდევრობა)
+- სტრუქტურირებული combo ნაბიჯები (`provider + model + connection`) runtime-ის დროს `compositeTiers`-ის მიხედვით დალაგებით
+- ანგარიშის დონის fallback (მრავალი ანგარიში თითოეული პროვაიდერისთვის)
+- Quota-ის preflight და quota-ზე დაფუძნებული P2C ანგარიშის არჩევა მთავარ chat გზაზე
+- OAuth და API-key პროვაიდერის connection-ების მართვა (27 OAuth პროვაიდერის მოდული)
+- Embedding-ების გენერაცია `/v1/embeddings`-ის მეშვეობით (18 პროვაიდერი)
+- სურათების გენერაცია `/v1/images/generations`-ის მეშვეობით (10+ პროვაიდერი, 20+ მოდელი)
+- აუდიოს ტრანსკრიფცია `/v1/audio/transcriptions`-ის მეშვეობით (18 პროვაიდერი)
+- ტექსტიდან მეტყველების გენერაცია `/v1/audio/speech`-ის მეშვეობით (24 ჩაშენებული პროვაიდერი)
+- ვიდეოს გენერაცია `/v1/videos/generations`-ის მეშვეობით (ComfyUI + SD WebUI)
+- მუსიკის გენერაცია `/v1/music/generations`-ის მეშვეობით (ComfyUI)
+- ვებში ძიება `/v1/search`-ის მეშვეობით (20 პროვაიდერი)
+- მოდერაციები `/v1/moderations`-ის მეშვეობით
+- რერენკინგი `/v1/rerank`-ის მეშვეობით
+- Think ტეგების გარჩევა (`<think>...</think>`) reasoning მოდელებისთვის
+- პასუხების გასუფთავება OpenAI SDK-თან მკაცრი თავსებადობისთვის
+- როლების ნორმალიზაცია (developer→system, system→user) სხვადასხვა პროვაიდერთან თავსებადობისთვის
+- სტრუქტურირებული output-ის კონვერტაცია (json_schema → Gemini responseSchema)
+- პროვაიდერების, გასაღებების, alias-ების, combo-ების, პარამეტრებისა და ფასების ლოკალური persistence (122 DB მოდული)
+- გამოყენებისა და ღირებულების აღრიცხვა და მოთხოვნების ლოგირება
+- cloud sync-ის არჩევითი მხარდაჭერა მრავალმოწყობილობიანი/state sync-ისთვის
 - IP allowlist/blocklist API წვდომის კონტროლისთვის
-- ბიუჯეტის აზროვნების მართვა (passthrough/auto/custom/adaptive)
-- გლობალური სისტემის სწრაფი ინექცია
-- სესიის თვალყურის დევნება და თითის ანაბეჭდი
-- თითო ანგარიშზე გაუმჯობესებული ტარიფის შეზღუდვა პროვაიდერის სპეციფიკური პროფილებით
-- ამომრთველის ნიმუში პროვაიდერის გამძლეობისთვის
-- ჭექა-ქუხილის საწინააღმდეგო ნახირის დაცვა mutex ჩაკეტვით
-- ხელმოწერებზე დაფუძნებული მოთხოვნის დედუპლიკაციის ქეში
-- დომენის ფენა: ხარჯების წესები, სარეზერვო პოლიტიკა, დაბლოკვის პოლიტიკა
-- კონტექსტური რელე: სესიის გადაცემის შეჯამებები ანგარიშის ბრუნვის უწყვეტობისთვის
-- დომენის მდგომარეობის მდგრადობა (SQLite ჩაწერის ქეში ჩანაცვლებისთვის, ბიუჯეტებისთვის, ჩამკეტებისთვის, ამომრთველებისთვის)
-- პოლიტიკის ძრავა მოთხოვნის ცენტრალიზებული შეფასებისთვის (ლოკაუტ → ბიუჯეტი → სარეზერვო)
-- მოითხოვეთ ტელემეტრია p50/p95/p99 ლატენტური აგრეგაციით
-- კომბინირებული სამიზნე ტელემეტრია და ისტორიული კომბინირებული სამიზნე ჯანმრთელობა `combo_execution_key` / `combo_step_id` საშუალებით
-- კორელაცია ID (X-Request-Id) ბოლოდან ბოლომდე მიკვლევისთვის
-- შესაბამისობის აუდიტის შესვლა თითო API კლავიშზე უარის თქმით
-- Eval ჩარჩო LLM ხარისხის უზრუნველყოფისთვის
-- ჯანმრთელობის დაფა რეალურ დროში პროვაიდერის ამომრთველის სტატუსით
-- MCP სერვერი (110 ინსტრუმენტი) 3 ტრანსპორტით (stdio/SSE/Streamable HTTP)
-- A2A სერვერი (JSON-RPC 2.0 + SSE) უნარებითა და დავალების სასიცოცხლო ციკლით
-- მეხსიერების სისტემა (ამოღება, ინექცია, მოძიება, შეჯამება)
-- უნარების სისტემა (რეგისტრი, შემსრულებელი, სავარჯიშო ყუთი, ჩაშენებული უნარები)
-- MITM პროქსი სერტიფიკატის მენეჯმენტით და DNS დამუშავებით
-- სწრაფი ინექციის მცველი შუა პროგრამა
-- სწრაფი შეკუმშვის მილსადენი Caveman-ით, RTK, დაწყობილი მილსადენებით, შეკუმშვის კომბინაციებით, ენის პაკეტებით და ანალიტიკით
-- ACP (აგენტის საკომუნიკაციო პროტოკოლი) რეესტრი
-- მოდულური OAuth პროვაიდერები (22 ინდივიდუალური მოდული `src/lib/oauth/providers/` ქვეშ)
+- Thinking budget-ის მართვა (passthrough/auto/custom/adaptive)
+- გლობალური system prompt-ის ინექცია
+- სესიების აღრიცხვა და fingerprinting
+- თითოეული ანგარიშისთვის გაუმჯობესებული rate limiting პროვაიდერზე მორგებული პროფილებით
+- Circuit breaker-ის პატერნი პროვაიდერების მდგრადობისთვის
+- Anti-thundering herd დაცვა mutex locking-ის მეშვეობით
+- ხელმოწერაზე დაფუძნებული მოთხოვნების deduplication cache
+- Domain layer: ღირებულების წესები, fallback-ის პოლიტიკა, lockout-ის პოლიტიკა
+- Context Relay: session handoff-ის შეჯამებები ანგარიშების როტაციის უწყვეტობისთვის
+- Domain state persistence (SQLite write-through cache fallback-ებისთვის, budget-ებისთვის, lockout-ებისთვის, circuit breaker-ებისთვის)
+- Policy engine მოთხოვნების ცენტრალიზებული შეფასებისთვის (lockout → budget → fallback)
+- მოთხოვნების telemetry p50/p95/p99 latency aggregation-ით
+- Combo target telemetry და ისტორიული combo target health `combo_execution_key` / `combo_step_id`-ის მეშვეობით
+- Correlation ID (X-Request-Id) end-to-end tracing-ისთვის
+- Compliance audit logging API key-ის მიხედვით opt-out შესაძლებლობით
+- Eval framework LLM-ის ხარისხის უზრუნველყოფისთვის
+- Health dashboard პროვაიდერის circuit breaker-ის რეალურ დროში სტატუსით
+- MCP Server (110 ინსტრუმენტი) 3 transport-ით (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) skills-ითა და task lifecycle-ით
+- Memory system (ამოღება, ინექცია, მოძიება, შეჯამება)
+- Skills system (registry, executor, sandbox, ჩაშენებული skills)
+- MITM proxy სერტიფიკატების მართვითა და DNS-ის დამუშავებით
+- Prompt injection guard middleware
+- Prompt compression pipeline Caveman-ით, RTK-ით, stacked pipeline-ებით, compression combo-ებით, language pack-ებითა და analytics-ით
+- ACP (Agent Communication Protocol) registry
+- მოდულური OAuth პროვაიდერები (22 ინდივიდუალური მოდული `src/lib/oauth/providers/`-ში)
 - Uninstall/full-uninstall სკრიპტები
-- OAuth გარემოს სარემონტო მოქმედება
-- WebSocket ხიდი OpenAI-თან თავსებადი WS კლიენტებისთვის (`/v1/ws`)
-- ტოკენის მართვის სინქრონიზაცია (issue/revoke, ETag-ვერსიის კონფიგურაციის პაკეტის ჩამოტვირთვა)
-- GLM Thinking (`glmt`) პირველი კლასის პროვაიდერის წინასწარ დაყენება
-- ჰიბრიდული ჟეტონების დათვლა (პროვაიდერის მხრიდან `/messages/count_tokens` შეფასებით)
-- მოდელის მეტსახელი auto-seeding (30 + ჯვარედინი პროქსი დიალექტის ნორმალიზება გაშვებისას)
-- უსაფრთხო გამავალი მიღება SSRF მცველით, პირადი URL დაბლოკვით და კონფიგურირებადი ხელახალი ცდით
-- Cooldown-ის შესახებ ჩატი ხელახლა ცდილობს კონფიგურირებადი `requestRetry` და `maxRetryIntervalSec`
-- გაშვების გარემოს ვალიდაცია Zod ით გაშვებისას
-- შესაბამისობის აუდიტი v2 პაგინაციასთან, პროვაიდერის CRUD მოვლენებთან და SSRF-ით დაბლოკილი ვალიდაციის აღრიცხვასთან
+- OAuth environment repair action
+- WebSocket bridge OpenAI-სთან თავსებადი WS კლიენტებისთვის (`/v1/ws`)
+- Sync token-ების მართვა (გაცემა/გაუქმება, ETag-ვერსიონირებული config bundle-ის ჩამოტვირთვა)
+- GLM Thinking (`glmt`) first-class provider preset
+- ჰიბრიდული token counting (პროვაიდერის მხარეს `/messages/count_tokens` შეფასებაზე დაფუძნებული fallback-ით)
+- Model alias-ების ავტომატური seed-ინგი (30+ cross-proxy dialect ნორმალიზაცია startup-ისას)
+- უსაფრთხო outbound fetch SSRF guard-ით, private URL-ების დაბლოკვითა და კონფიგურირებადი retry-ით
+- Cooldown-ზე მორგებული chat retry-ები კონფიგურირებადი `requestRetry`-ითა და `maxRetryIntervalSec`-ით
+- Runtime environment-ის ვალიდაცია Zod-ით startup-ისას
+- Compliance audit v2 pagination-ით, provider CRUD event-ებითა და SSRF-blocked validation logging-ით
 
-ძირითადი გაშვების მოდელი:
+ძირითადი runtime მოდელი:
 
-- Next.js აპლიკაციის მარშრუტები `src/app/api/*` ქვეშ ახორციელებს როგორც APIs დაფის, ასევე APIs თავსებადობას
-- `src/sse/*` + `open-sse/*` ში გაზიარებული SSE/routing ბირთვი ამუშავებს პროვაიდერის შესრულებას, თარგმნას, სტრიმინგს, სარეზერვო და გამოყენებას
+- Next.js app routes `src/app/api/*`-ში ახორციელებს როგორც dashboard API-ებს, ისე compatibility API-ებს
+- გაზიარებული SSE/routing core `src/sse/*` + `open-sse/*`-ში მართავს პროვაიდერის შესრულებას, თარგმნას, streaming-ს, fallback-სა და გამოყენებას
 
 ## საცნობარო დიაგრამები
 
@@ -267,71 +266,70 @@ flowchart LR
 
 ## 2) SSE + თარგმანის ბირთვი
 
-მთავარი ნაკადის მოდულები:
+ძირითადი ნაკადის მოდულები:
 
-- შესასვლელი წერტილი: `src/sse/handlers/chat.ts`
-- ძირითადი ორკესტრირება: `open-sse/handlers/chatCore.ts`
-- პროვაიდერის შესრულების ადაპტერები: `open-sse/executors/*`
-- ფორმატის ამოცნობა/პროვაიდერის კონფიგურაცია: `open-sse/services/provider.ts`
-- მოდელის დამუშავება/განსაზღვრა: `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- ანგარიშზე სარეზერვო გადართვის ლოგიკა: `open-sse/services/accountFallback.ts`
+- შესვლა: `src/sse/handlers/chat.ts`
+- ძირითადი ორკესტრი: `open-sse/handlers/chatCore.ts`
+- პროვაიდერის შესრულების გადამყვანები: `open-sse/executors/*`
+- detection/provider კონფიგურაციის ფორმატი: `open-sse/services/provider.ts`
+- მოდელი parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- ანგარიშის სარეზერვო ლოგიკა: `open-sse/services/accountFallback.ts`
 - თარგმანის რეესტრი: `open-sse/translator/index.ts`
 - ნაკადის გარდაქმნები: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- გამოყენების მონაცემების ამოღება/ნორმალიზაცია: `open-sse/utils/usageTracking.ts`
-- ფიქრის ტეგის პარსერი: `open-sse/utils/thinkTagParser.ts`
-- ემბედინგების დამმუშავებელი: `open-sse/handlers/embeddings.ts`
-- ემბედინგების პროვაიდერთა რეესტრი: `open-sse/config/embeddingRegistry.ts`
-- სურათების გენერირების დამმუშავებელი: `open-sse/handlers/imageGeneration.ts`
-- სურათების პროვაიდერთა რეესტრი: `open-sse/config/imageRegistry.ts`
-- პასუხის სანიტიზაცია: `open-sse/handlers/responseSanitizer.ts`
-- როლების ნორმალიზაცია: `open-sse/services/roleNormalizer.ts`
+- გამოყენება extraction/normalization: `open-sse/utils/usageTracking.ts`
+- იფიქრე ტეგების პარსერი: `open-sse/utils/thinkTagParser.ts`
+- ჩაშენების დამმუშავებელი: `open-sse/handlers/embeddings.ts`
+- ჩაშენებული პროვაიდერის რეესტრი: `open-sse/config/embeddingRegistry.ts`
+- გამოსახულების გენერირების დამმუშავებელი: `open-sse/handlers/imageGeneration.ts`
+- გამოსახულების პროვაიდერის რეესტრი: `open-sse/config/imageRegistry.ts`
+- საპასუხო სანიტარიზაცია: `open-sse/handlers/responseSanitizer.ts`
+- როლის ნორმალიზაცია: `open-sse/services/roleNormalizer.ts`
 
-სერვისები (ბიზნესლოგიკა):
+სერვისები (ბიზნეს ლოგიკა):
 
-- ანგარიშის შერჩევა/შეფასება: `open-sse/services/accountSelector.ts`
+- ანგარიში selection/scoring: `open-sse/services/accountSelector.ts`
 - კონტექსტის სასიცოცხლო ციკლის მართვა: `open-sse/services/contextManager.ts`
-- IP-ფილტრის წესების აღსრულება: `open-sse/services/ipFilter.ts`
-- სესიების თვალყურის დევნება: `open-sse/services/sessionManager.ts`
-- მოთხოვნების დუბლირების აღმოფხვრა: `open-sse/services/signatureCache.ts`
-- სისტემური მითითების ჩასმა: `open-sse/services/systemPrompt.ts`
-- მსჯელობის ბიუჯეტის მართვა: `open-sse/services/thinkingBudget.ts`
-- მოდელების wildcard-მარშრუტიზაცია: `open-sse/services/wildcardRouter.ts`
-- სიხშირის ლიმიტის მართვა: `open-sse/services/rateLimitManager.ts`
+- IP ფილტრის გაძლიერება: `open-sse/services/ipFilter.ts`
+- სესიის თვალყურის დევნება: `open-sse/services/sessionManager.ts`
+- დედუპლიკაციის მოთხოვნა: `open-sse/services/signatureCache.ts`
+- სისტემის სწრაფი ინექცია: `open-sse/services/systemPrompt.ts`
+- აზროვნების ბიუჯეტის მართვა: `open-sse/services/thinkingBudget.ts`
+- Wildcard მოდელის მარშრუტიზაცია: `open-sse/services/wildcardRouter.ts`
+- განაკვეთის ლიმიტის მართვა: `open-sse/services/rateLimitManager.ts`
 - ამომრთველი: `src/shared/utils/circuitBreaker.ts`
-- კონტექსტის გადაცემა: `open-sse/services/contextHandoff.ts` — გადაცემის შეჯამების გენერირება და ჩასმა context-relay სტრატეგიისთვის
-- შეკუმშვა: `open-sse/services/compression/*` — პროვაიდერთან თარგმნამდე პროაქტიული შეკუმშვა;
-  მოიცავს Caveman-ის წესებს, RTK-ფილტრებს, მრავალდონიან კონვეიერებს, შეკუმშვის კომბინაციებს, სტატისტიკასა და ვალიდაციას
-- Codex-ის კვოტის მიმღები: `open-sse/services/codexQuotaFetcher.ts` — იღებს Codex-ის კვოტას context-relay გადაცემის შესახებ გადაწყვეტილებებისთვის
-- გაცივების პერიოდის გათვალისწინებით განმეორებითი მცდელობა: `src/sse/services/cooldownAwareRetry.ts` — თითოეული მოდელისთვის გაცივების პერიოდის მქონე განმეორებითი მცდელობები, კონფიგურირებადი `requestRetry` / `maxRetryIntervalSec` პარამეტრებით
-- უსაფრთხო გამავალი fetch: `src/shared/network/safeOutboundFetch.ts` — დაცული პროვაიდერის/მოდელის fetch SSRF-ისგან დაცვით, კერძო URL-ების დაბლოკვით, განმეორებითი მცდელობითა და დროის ამოწურვით
-- გამავალი URL-ების დამცავი: `src/shared/network/outboundUrlGuard.ts` — პროვაიდერის URL-ების ჰოსტების შემოწმება; `src/shared/network/outboundUrlGuardPolicy.ts` რეჟიმს ირჩევს `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS` და მათი მართვის პანელის გადამრთველების მიხედვით (იხილეთ `docs/reference/ENVIRONMENT.md`)
-- პროვაიდერის მოთხოვნის ნაგულისხმევი პარამეტრები: `open-sse/services/providerRequestDefaults.ts` — პროვაიდერის დონის `maxTokens`, `temperature`, `thinkingBudgetTokens` ნაგულისხმევი მნიშვნელობები
-- GLM პროვაიდერის კონსტანტები: `open-sse/config/glmProvider.ts` — საზიარო GLM მოდელები, კვოტის URL-ები, GLMT დროის ამოწურვისა და ნაგულისხმევი მნიშვნელობები
-- Antigravity-ის ზედა დონის სერვისი: `open-sse/config/antigravityUpstream.ts` — საბაზისო URL-ისა და აღმოჩენის ბილიკის კონსტანტები
-- Codex კლიენტის კონსტანტები: `open-sse/config/codexClient.ts` — ვერსიონირებული user-agent-ისა და კლიენტის ვერსიის მნიშვნელობები
-- მოდელების ფსევდონიმების საწყისი მონაცემები: `src/lib/modelAliasSeed.ts` — გაშვებისას ამატებს 30-ზე მეტ სხვადასხვა პროქსი-დიალექტის ფსევდონიმს
+- კონტექსტური გადაცემა: `open-sse/services/contextHandoff.ts` — გადაცემის შემაჯამებელი გენერაცია და ინექცია კონტექსტური სარელეო სტრატეგიისთვის
+- შეკუმშვა: `open-sse/services/compression/*` — პროაქტიული შეკუმშვა პროვაიდერის თარგმნამდე; მოიცავს Caveman-ის წესებს, RTK ფილტრებს, დაწყობილ მილსადენებს, შეკუმშვის კომბინაციებს, სტატისტიკას და ვალიდაციას
+- Codex კვოტის მოზიდვა: `open-sse/services/codexQuotaFetcher.ts` — იღებს Codex კვოტას კონტექსტური სარელეო გადაცემის გადაწყვეტილებებისთვის
+- Cooldown-aware განმეორებითი ცდა: `src/sse/services/cooldownAwareRetry.ts` — თითო მოდელის გაგრილების ხელახლა ცდები კონფიგურირებადი `requestRetry` / `maxRetryIntervalSec` ით
+- უსაფრთხო გამავალი მიღება: `src/shared/network/safeOutboundFetch.ts` — დაცული provider/model მიღება SSRF მცველით, პირადი URL-ის დაბლოკვა, ხელახლა ცდა და დროის ამოწურვა
+- გამავალი URL მცველი: `src/shared/network/outboundUrlGuard.ts` — ჰოსტი ამოწმებს პროვაიდერს URLs; `src/shared/network/outboundUrlGuardPolicy.ts` ირჩევს რეჟიმს `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` დან, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS` და მათი დაფა გადართავს (იხ. `docs/reference/ENVIRONMENT.md`)
+- პროვაიდერის მოთხოვნა ნაგულისხმევი: `open-sse/services/providerRequestDefaults.ts` — პროვაიდერის დონის `maxTokens`, `temperature`, `thinkingBudgetTokens` ნაგულისხმევი
+- GLM პროვაიდერის მუდმივები: `open-sse/config/glmProvider.ts` — გაზიარებული GLM მოდელები, quota URLs, GLMT timeout/defaults
+- Antigravity ზემოთ: `open-sse/config/antigravityUpstream.ts` — ბაზა URL და აღმოჩენის ბილიკის მუდმივები
+- Codex კლიენტის მუდმივები: `open-sse/config/codexClient.ts` — ვერსიით მომხმარებლის აგენტი და კლიენტის ვერსიის მნიშვნელობები
+- მოდელის alias seed: `src/lib/modelAliasSeed.ts` — seeds 30 + ჯვარედინი პროქსი დიალექტის მეტსახელი გაშვებისას
 
-დომენური შრის მოდულები:
+დომენის ფენის მოდულები:
 
-- ღირებულების წესები/ბიუჯეტები: `src/domain/costRules.ts`
-- სარეზერვო გადართვის პოლიტიკა: `src/domain/fallbackPolicy.ts`
-- კომბინაციების განმსაზღვრელი: `src/domain/comboResolver.ts`
-- ბლოკირების პოლიტიკა: `src/domain/lockoutPolicy.ts`
-- პოლიტიკის ძრავა: `src/domain/policyEngine.ts` — ცენტრალიზებული ბლოკირების → ბიუჯეტის → სარეზერვო გადართვის შეფასება
+- ღირებულება rules/budgets: `src/domain/costRules.ts`
+- სარეზერვო პოლიტიკა: `src/domain/fallbackPolicy.ts`
+- რეზერვირებული კომბინირებული რეზოლუციის კონტრაქტი: `src/domain/comboResolver.ts`; ცოცხალი მარშრუტი იყენებს `open-sse/services/combo.ts`
+- ლოკაუტის პოლიტიკა: `src/domain/lockoutPolicy.ts`
+- რეზერვირებული პოლიტიკის შეფასების ხელშეკრულება: `src/domain/policyEngine.ts`; მოთხოვნის გზა ახორციელებს API გასაღების პოლიტიკას `src/shared/utils/apiKeyPolicy.ts` მეშვეობით და გადაწყვეტილი სამიზნე ავტორიზაციის მეშვეობით `src/sse/handlers/chat/resolvedModelPolicy.ts`
 - შეცდომის კოდების კატალოგი: `src/shared/constants/errorCodes.ts`
-- მოთხოვნის ID: `src/shared/utils/requestId.ts`
-- fetch-ის დროის ამოწურვა: `src/shared/utils/fetchTimeout.ts`
-- მოთხოვნის ტელემეტრია: `src/shared/utils/requestTelemetry.ts`
-- შესაბამისობა/აუდიტი: `src/lib/compliance/index.ts`
-- შეფასებების გამშვები: `src/lib/evals/evalRunner.ts`
-- დომენის მდგომარეობის მუდმივი შენახვა: `src/lib/db/domainState.ts` — SQLite CRUD სარეზერვო გადართვის ჯაჭვებისთვის, ბიუჯეტებისთვის, ღირებულების ისტორიისთვის, ბლოკირების მდგომარეობისა და ამომრთველებისთვის
+- მოთხოვნა ID: `src/shared/utils/requestId.ts`
+- დროის ამოწურვა: `src/shared/utils/fetchTimeout.ts`
+- მოითხოვეთ ტელემეტრია: `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- Eval მორბენალი: `src/lib/evals/evalRunner.ts`
+- დომენის მდგომარეობის მდგრადობა: `src/lib/db/domainState.ts` — SQLite CRUD სარეზერვო ჯაჭვებისთვის, ბიუჯეტი, ხარჯების ისტორია, ჩაკეტვის მდგომარეობა, ამომრთველები
 
-OAuth პროვაიდერის მოდულები (27 ცალკეული ფაილი `src/lib/oauth/providers/`-ში):
+OAuth პროვაიდერის მოდულები (27 ინდივიდუალური ფაილი `src/lib/oauth/providers/` ქვეშ):
 
 - რეესტრის ინდექსი: `src/lib/oauth/providers/index.ts`
-- ცალკეული პროვაიდერები: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `muse-code.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `workbuddy.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- საზიარო დამხმარეები: `codebuddyDeviceAuth.ts` (CodeBuddy CN/intl მოწყობილობის ნაკადი), `museCodeDeviceResponse.ts`
-- თხელი გარსი: `src/lib/oauth/providers.ts` — ცალკეული მოდულებიდან ხელახლა ახორციელებს ექსპორტს
+- ინდივიდუალური პროვაიდერები: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `muse-code.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `workbuddy.ts`, `xai-oauth.ts`, zq , `zed-hosted.ts`, `zed.ts`
+- საერთო დამხმარეები: `codebuddyDeviceAuth.ts` (CodeBuddy CN/intl მოწყობილობის ნაკადი), `museCodeDeviceResponse.ts`
+- თხელი შეფუთვა: `src/lib/oauth/providers.ts` — რეექსპორტი ხდება ცალკეული მოდულებიდან
 
 ## 5) ჩაშენებული სერვისები (v3.8.4)
 
@@ -363,13 +361,13 @@ OmniRoute-ს შეუძლია დააყენოს, ზედამხ
 Auto Combo დინამიურად აგროვებს და ირჩევს მარშრუტიზაციის სამიზნეებს მოთხოვნის დროს, ვიდრე დაეყრდნოს სტატიკური კომბინირებული განმარტებას. ის აძლიერებს `auto/*` მოდელის პრეფიქსის ოჯახს.
 
 - ძრავის შესვლა: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- გამხსნელი: `src/domain/comboResolver.ts` ( `auto/` პრეფიქსის ავტომატური ამოცნობა)
+- ცოცხალი კომბინირებული ჩანაწერი: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), მოუწოდა `src/sse/handlers/chat.ts`
 - დაფა: `/dashboard/auto-combo`
 - ტელემეტრია: `auto_combo_decisions` SQLite მაგიდა
 
 ძირითადი შესაძლებლობები:
 
-- **20 მარშრუტიზაციის სტრატეგია** (პრიორიტეტი, შეწონილი, პირველი შევსება, მრგვალი რგოლი, P2C, შემთხვევითი, ყველაზე ნაკლებად გამოყენებული, ხარჯების ოპტიმიზაცია, გადატვირთვის ცოდნა, გადატვირთვის ფანჯარა, headroom, კვოტით შეწონილი, მკაცრი შემთხვევითი,** ავტო** , lkgp, კონტექსტით ოპტიმიზებული, ქეშით ოპტიმიზებული, კონტექსტური რელე,** შერწყმა** , pipeline) — auto არის სათაურის დამატება v3.8.0-ში; `fusion` (პანელის fan-out + მოსამართლის სინთეზი, `open-sse/services/fusion.ts`) არის ახალი v3.8.36-ში.
+- **22 მარშრუტიზაციის სტრატეგია** (პრიორიტეტი, შეწონილი, შევსება-პირველი, მრგვალი რობინი, P2C, შემთხვევითი, ყველაზე ნაკლებად გამოყენებული, ხარჯების ოპტიმიზებული, გადატვირთვის ცოდნა, გადატვირთვის ფანჯარა, ვადის გასვლის პირველი, სათაური, კვოტით შეწონილი, მკაცრი შემთხვევითი,** ავტო** , lkgp, კონტექსტში ოპტიმიზებული, ქეში ოპტიმიზებული, კონტექსტური რელე,** შერწყმა** , pipeline, jev) — auto არის სათაურის დამატება v3.8.0-ში; `fusion` (პანელის fan-out + მოსამართლის სინთეზი, `open-sse/services/fusion.ts`) არის ახალი v3.8.36-ში.
 - **16-ფაქტორიანი ქულა** : კვოტა, ჯანმრთელობა, შებრუნებული ღირებულება, შებრუნებული შეყოვნება, დავალების მორგება და ათი სხვა. ფაქტორების კანონიკური ცხრილი და მათი ნაგულისხმევი წონები ცხოვრობს [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — ში, მისი ხელახალი გამეორება მას მეორე ადგილს მისცემდა დაძველებას.
 - **ვირტუალური ქარხანა** ახდენს ეფემერული კომბინაციების მატერიალიზებას, როდესაც არ არსებობს შესაბამისი დასახელებული კომბინაციით, კანდიდატების წყაროს ჯანსაღი აქტიური პროვაიდერის კავშირებიდან.
 - **ავტომატური პრეფიქსები** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — თითოეული მხარდაჭერილი წონის პროფილით.
@@ -403,14 +401,18 @@ Cloud Agents ახვევს მესამე მხარის მას�
 
 ### D. დომენის ფენა
 
-`src/domain/` სახელთა სივრცე ცენტრალიზებს პოლიტიკის გადაწყვეტილებებს, ამიტომ მარშრუტის დამმუშავებლებს არ უწევთ lockout/budget/fallback ლოგიკის შეკრება თავად.
+`src/domain/` სახელთა სივრცე შეიცავს დომენის სერვისებს და რეზერვებულ შეფასების კონტრაქტებს. ეს არ არის ერთი სავალდებულო პოლიტიკის შესვლის წერტილი ყველა მოთხოვნისთვის.
 
-- პოლიტიკის ძრავა: `src/domain/policyEngine.ts` — ერთჯერადი შესვლის წერტილი წინასწარი შეფასებისთვის (ლოკაუტ → ბიუჯეტის → სარეზერვო შეკვეთა)
+პირდაპირი ჩატის ბილიკი მოუწოდებს `enforceApiKeyPolicy()` `src/shared/utils/apiKeyPolicy.ts` დან; გადაწყვეტილი მოდელების და კომბინირებული წევრების ავტორიზაცია ხორციელდება `src/sse/handlers/chat/resolvedModelPolicy.ts` ში. `src/app/api/v1/chat/completions/route.ts` ში თვითმმართველობის ჩანაწერი ასევე ახორციელებს API გასაღების პოლიტიკას გაგზავნამდე. კომბინირებული გარჩევადობა გადის `open-sse/services/combo.ts`.
+
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` და `src/lib/container.ts` რჩება გამოცდილი კონტრაქტები და არა ამ მოთხოვნის ბილიკის გაყვანილობა. კონტეინერი არეგისტრირებს პოლიტიკის ძრავას, მაგრამ შემოწმებული წარმოების მოთხოვნის გზა არ წყვეტს მას. მხოლოდ ამ კონტრაქტების შეცვლა არ ცვლის პირდაპირი ჩეთის პოლიტიკას ან კომბინირებულ მარშრუტიზაციას; მათი დაკავშირება ან ამოღება მოითხოვს ცალკე დიზაინის გადაწყვეტილებას.
+
+- რეზერვირებული პოლიტიკის ძრავა: `src/domain/policyEngine.ts` — lockout → ბიუჯეტის → სარეზერვო შეფასება
 - ღირებულების წესები: `src/domain/costRules.ts`
 - სარეზერვო პოლიტიკა: `src/domain/fallbackPolicy.ts`
 - ლოკაუტის პოლიტიკა: `src/domain/lockoutPolicy.ts`
 - ტეგზე დაფუძნებული მარშრუტიზაცია: `src/domain/tagRouter.ts`
-- კომბინირებული გადამწყვეტი: `src/domain/comboResolver.ts` — წყვეტს კომბინირებულ სახელებს, ავტომატურ/\* პრეფიქსებს და ველური ნიშნების მოდელის მიზნებს კონკრეტული შესრულების გეგმებზე
+- რეზერვირებული კომბინირებული გადამწყვეტი: `src/domain/comboResolver.ts` — დამოუკიდებელი შერჩევის კონტრაქტი; ცოცხალი კომბინირებული მარშრუტიზაცია ხორციელდება `open-sse/services/combo.ts` ში
 - Connection/model წესის სადურგლო: `src/domain/connectionModelRules.ts`
 - მოდელის ხელმისაწვდომობის კადრები: `src/domain/modelAvailability.ts`
 - პროვაიდერის ვადის გასვლის თვალყურის დევნება: `src/domain/providerExpiration.ts`
@@ -512,9 +514,10 @@ FSM გადასვლები იკვებება Auto Combo-ის �
 ## 5) ღრუბლოვანი სინქრონიზაცია
 
 - დამგეგმავის ინიციალიზაცია: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
-- პერიოდული დავალება: `src/shared/services/cloudSyncScheduler.ts`
-- პერიოდული დავალება: `src/shared/services/modelSyncScheduler.ts`
-- მართვის მარშრუტი: `src/app/api/sync/cloud/route.ts`
+- პერიოდული ამოცანა: `src/shared/services/cloudSyncScheduler.ts`
+- პერიოდული ამოცანა: `src/shared/services/modelSyncScheduler.ts`
+- პერიოდული ამოცანა (თითოეული კავშირისთვის არჩევითად ჩასართავი): `src/shared/services/modelHealthCheckScheduler.ts` — ამოწმებს კავშირის მოდელებს, ავტომატურად მალავს ხარვეზებს და აღადგენს მხოლოდ იმას, რაც თავად დამალა (`src/lib/db/modelHealthAutoHidden.ts`)
+- საკონტროლო მარშრუტი: `src/app/api/sync/cloud/route.ts`
 
 ## მოთხოვნის სასიცოცხლო ციკლი (`/v1/chat/completions`)
 
@@ -858,41 +861,47 @@ flowchart LR
 - `src/lib/db/*`: კონკრეტული მოდულები პირდაპირ დააიმპორტეთ — საერთო საექსპორტო მოდულის გარეშე (ძველი `localDb.ts` რეექსპორტის შრე წაიშალა)
 - `src/lib/usageDb.ts`: SQLite-ის ცხრილებზე დაფუძნებული გამოყენების ისტორიისა და გამოძახებების ჟურნალების ფასადი
 
-## პროვაიდერის შემსრულებლების დაფარვა (სტრატეგიის პატერნი)
+## პროვაიდერის შემსრულებლის დაფარვა (სტრატეგიის ნიმუში)
 
-თითოეულ პროვაიდერს აქვს სპეციალიზებული შემსრულებელი, რომელიც აფართოებს `BaseExecutor`-ს (`open-sse/executors/base.ts`-ში) და უზრუნველყოფს URL-ის აგებას, სათაურების შექმნას, ექსპონენციალური დაყოვნებით განმეორებით მცდელობას, ავტორიზაციის მონაცემების განახლების ჰუკებსა და `execute()`-ის ორკესტრაციის მეთოდს.
+თითოეულ პროვაიდერს ჰყავს სპეციალიზებული შემსრულებელი, რომელიც აგრძელებს `BaseExecutor` ( `open-sse/executors/base.ts` ში), რომელიც უზრუნველყოფს URL შენობას, სათაურის კონსტრუქციას, ხელახლა ცდას ექსპონენციალური უკან დახევით, რწმუნებათა სიგელების განახლების კაუჭებით და `execute()` ორკესტრირების მეთოდს.
 
-| შემსრულებელი              | პროვაიდერ(ებ)ი                                                                                                                                                | სპეციალური დამუშავება                                                                           |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA და სხვ. | დინამიკური URL/სათაურების კონფიგურაცია თითოეული პროვაიდერისთვის                                 |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                            | პროექტის/სესიის მორგებული ID-ები, Retry-After-ის დამუშავება, 429-ის შენიღბვა                    |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                  | განთავსებაზე დაფუძნებული მარშრუტიზაცია, api-version მოთხოვნის პარამეტრის სავალდებულო გამოყენება |
-| `BlackboxWebExecutor`     | Blackbox AI (ვებ-რეჟიმი)                                                                                                                                      | ვებ-სესიის რევერსი TLS-ანაბეჭდის ემულაციით                                                      |
-| `ClaudeIdentityExecutor`  | Claude.ai (CCH გზა)                                                                                                                                           | შეზღუდვებისა და ხელსაწყოების ხელახალი ასახვის კონვეიერები, ანაბეჭდის ფორმირება                  |
-| `CliProxyApiExecutor`     | CLIProxyAPI-თან თავსებადი პროვაიდერები                                                                                                                        | ავტორიზაციისა და პროტოკოლის მორგებული დამუშავება                                                |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                         | ანგარიშის ID-ის ჩასმა, Neurons-ზე დაფუძნებული მოხმარების თვალყურის დევნება                      |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                  | სისტემური ინსტრუქციების ჩასმა, მსჯელობის ძალისხმევის იძულებით დაყენება                          |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                           | ბრაუზერის სესიის Responses API ხიდი ნაკადის/რეპლიკის ფიქსაციით                                  |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                                  | OAuth + სათაურების როტაცია თითოეული სესიისთვის                                                  |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                    | ConnectRPC პროტოკოლი, Protobuf კოდირება, მოთხოვნის ხელმოწერა საკონტროლო ჯამის მეშვეობით         |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                     | Devin-ის ამოცანის სასიცოცხლო ციკლის დაკავშირება ღრუბლოვანი აგენტის მოდულის მეშვეობით            |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                                | Copilot ტოკენის განახლება, VSCode-ის მიმბაძველი სათაურები                                       |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                    | GitLab OAuth + პროექტის ფარგლებით შეზღუდული მარშრუტიზაცია                                       |
-| `GlmExecutor`             | Z.AI GLM (`glmt` წინასწარი პარამეტრის ჩათვლით)                                                                                                                | აზროვნების ბიუჯეტის გათვალისწინება, GLMT წინასწარი პარამეტრის მუდმივები                         |
-| `GrokWebExecutor`         | xAI Grok ვები                                                                                                                                                 | ვებ-სესიის რევერსი, რეჟიმის არჩევა (აზროვნება/სტანდარტული)                                      |
-| `KieExecutor`             | KIE                                                                                                                                                           | ტოკენის მორგებული გაცემა სესიის მბრუნავი საყრდენებით                                            |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                        | AWS EventStream-ის ორობითი ფორმატი → SSE კონვერტაცია                                            |
-| `MuseSparkWebExecutor`    | Muse Spark (ვები)                                                                                                                                             | ვებ-სესიის რევერსი გამოსახულებიანი შეტყობინებების დაკავშირების მხარდაჭერით                      |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                     | პროვაიდერისთვის სპეციფიკური მოთხოვნის სხეულის სტრუქტურა                                         |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                      | AI SDK-თან თავსებადი პროვაიდერის კონფიგურაცია                                                   |
-| `PerplexityWebExecutor`   | Perplexity ვები                                                                                                                                               | ვებ-სესიის რევერსი ჩატის გასაგრძელებლად                                                         |
-| `PetalsExecutor`          | Petals განაწილებული ინფერენსი                                                                                                                                 | დეცენტრალიზებული ჯგუფური მარშრუტიზაცია                                                          |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                               | API გასაღები არ არის საჭირო, სიხშირით შეზღუდული მოთხოვნები                                      |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                      | PAT-ისა და OAuth-ის მხარდაჭერა, მრავალმოდელიანი უფასო დონე                                      |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                              | სერვისის ანგარიშით ავტორიზაცია, რეგიონზე დაფუძნებული საბოლოო წერტილები                          |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                                 | იმპორტირებული API გასაღები + Connect-protobuf ჩატის ნაკადური გადაცემა                           |
+| შემსრულებელი              | პროვაიდერები                                                                                                                                                  | სპეციალური დამუშავება                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA და ა.შ. | დინამიური URL/header კონფიგურაცია თითო პროვაიდერზე                                     |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                            | მორგებული project/session IDs, ხელახლა ცდა-გაანალიზების შემდეგ, 429 დაბნელება          |
+| `AzureOpenAIExecutor`     | ცისფერი OpenAI                                                                                                                                                | განლაგებაზე დაფუძნებული მარშრუტიზაცია, api-ვერსიის შეკითხვის აღსრულება                 |
+| `BlackboxWebExecutor`     | Blackbox AI (ვებ რეჟიმი)                                                                                                                                      | ვებ სესიის შებრუნება TLS თითის ანაბეჭდის ემულაციით                                     |
+| `ClaudeIdentityExecutor`  | Claude.ai (CCH გზა)                                                                                                                                           | შეზღუდოს + tool-remap მილსადენები, თითის ანაბეჭდის ფორმირება                           |
+| `CliProxyApiExecutor`     | CLIProxyAPI-თან თავსებადი პროვაიდერები                                                                                                                        | მორგებული ავტორიზაცია და პროტოკოლის დამუშავება                                         |
+| `CloudflareAiExecutor`    | Cloudflare მუშები AI                                                                                                                                          | ანგარიშის ID ინექცია, ნეირონებზე დაფუძნებული გამოყენების თვალყურის დევნება             |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                                  | ახდენს სისტემის ინსტრუქციებს, აიძულებს მსჯელობას                                       |
+| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                           | ბრაუზერის სესია პასუხობს API bridge-ს thread/turn დამაგრებით                           |
+| `CommandCodeExecutor`     | ბრძანების კოდი                                                                                                                                                | OAuth + თითო სესიაზე სათაურის როტაცია                                                  |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                    | ConnectRPC პროტოკოლი, Protobuf კოდირება, მოთხოვნის ხელმოწერა გამშვები ჯამის საშუალებით |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                     | Devin დავალების სასიცოცხლო ციკლის ხიდი ღრუბლის აგენტის მოდულის მეშვეობით               |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                                | Copilot ტოკენის განახლება, VSCode-ის იმიტირებული სათაურები                             |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                    | GitLab OAuth + პროექტის ფარგლებში მარშრუტიზაცია                                        |
+| `GlmExecutor`             | Z.AI GLM (მათ შორის, `glmt` წინასწარ დაყენებული)                                                                                                              | აზროვნება-ბიუჯეტის ცოდნა, GLMT წინასწარ დაყენებული მუდმივები                           |
+| `GrokWebExecutor`         | xAI Grok ვებ                                                                                                                                                  | ვებ სესიის შებრუნება, რეჟიმის შერჩევა (think/standard)                                 |
+| `KieExecutor`             | KIE                                                                                                                                                           | მორგებული ჟეტონის გაცემა მბრუნავი სესიის წამყვანებით                                   |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                        | AWS EventStream ორობითი ფორმატის → SSE კონვერტაცია                                     |
+| `MuseSparkWebExecutor`    | Muse Spark (ვებგვერდი)                                                                                                                                        | ვებ სესიის შებრუნება გამოსახულება-შეტყობინებების ხიდებით                               |
+| `NlpCloudExecutor`        | NLP ღრუბელი                                                                                                                                                   | პროვაიდერის სპეციფიკური მოთხოვნის სხეულის ფორმა                                        |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                      | AI SDK თავსებადი პროვაიდერის დაყენება                                                  |
+| `PerplexityWebExecutor`   | გაურკვევლობის ვებ                                                                                                                                             | ვებ სესიის შეცვლა ჩეთის გასაგრძელებლად                                                 |
+| `PetalsExecutor`          | ფურცლებმა გაავრცელეს დასკვნა                                                                                                                                  | დეცენტრალიზებული swarm მარშრუტი                                                        |
+| `PollinationsExecutor`    | დამტვერვა AI                                                                                                                                                  | არ არის საჭირო API გასაღები, მოთხოვნები შეზღუდულია                                     |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                      | PAT და OAuth მხარდაჭერა, მრავალ მოდელის უფასო დონე                                     |
+| `VertexExecutor`          | Google Vertex AI                                                                                                                                              | სერვისის ანგარიშის ავტორიზაცია, რეგიონზე დაფუძნებული საბოლოო წერტილები                 |
+| `DevinDesktopExecutor`    | Devin დესკტოპი                                                                                                                                                | იმპორტირებული API გასაღები + Connect-protobuf ჩატის ნაკადი                             |
 
-ყველა სხვა პროვაიდერი (მათ შორის, მორგებული თავსებადი კვანძები) იყენებს `DefaultExecutor`-ს.
+ყველა სხვა პროვაიდერი (მათ შორის საბაჟო თავსებადი კვანძები) იყენებს `DefaultExecutor`.
+
+### ავტომატური გამოკვლევები და ვებ სესიების ანგარიშები
+
+მოდელის ტესტები, ტესტი ყველა, კომბინირებული ტესტები და შეფასებები აგზავნის რეალურ ჩეთს მოთხოვნებს. ვებ სესიის პროვაიდერი მოქმედებს როგორც სისტემაში შესული მომხმარებელი, ამიტომ თითოეული ეს მოთხოვნა შეინახება როგორც საუბარი ამ ანგარიშზე; ავტომატურმა გამოკვლევებმა, რომლებმაც დატოვეს ასეთი საუბრები, შეაჩერეს ანგარიში (#14780). ამიტომ, ჩეთის მილსადენი უარს ამბობს ყველა სამიზნეზე, რომელსაც ავტომატური ზონდი მიაღწევს, რომლის პროვაიდერი იღებს ვებ სესიის რწმუნებას, როგორც კი სამიზნე პროვაიდერი გადაწყდება და რწმუნებათა სიგელის არჩევამდე (`src/lib/providers/chatProbePolicy.ts`). უარი არის `422` `error.code` `chat_probe_not_isolated` სთან ერთად და ზონდის მორბენალი აცნობებს მას როგორც გამოტოვებას და არა წარუმატებლობას.
+
+შემსრულებელი, რომელიც აწარმოებს ყველა ჩატს პროვაიდერის საკუთარი ისტორიის რეჟიმში, აცხადებს მას `ChatProbeIsolatingExecutor` ით (`open-sse/executors/chatProbeIsolation.ts`); ამ პროვაიდერთან გამოკვლევები დაშვებულია. ChatGPT ვებ აცხადებს `temporary-chat`. ჩაამაგრეთ დეკლარაცია მის მექანიზმში ტესტით, ასე რომ პრეტენზია არ შეუძლია გადააჭარბოს იმ კოდს, რომელიც მას ჭეშმარიტად აქცევს.
 
 ## პროვაიდერების თავსებადობის მატრიცა
 
@@ -1056,11 +1065,11 @@ flowchart LR
 - SQLite-ის სქემის მიგრაციები და ავტომატური განახლების ჰუკები გაშვებისას
 - მოძველებული JSON → SQLite მიგრაციის თავსებადობის გზა
 
-## 6) SSRF / გამავალი URL-ების დამცავი
+## 6) SSRF / გამავალი URL მცველი
 
-- `src/shared/network/outboundUrlGuard.ts` ბლოკავს ყველა პირად/უკუგანმარყუჟებელ/ლოკალური ბმულის სამიზნე URL-ს, სანამ ისინი პროვაიდერის შემსრულებლებამდე მიაღწევენ
-- პროვაიდერის მოდელების აღმოჩენისა და ვალიდაციის მარშრუტები იყენებს `src/shared/network/safeOutboundFetch.ts`-ს, რომელიც დამცავს ყოველი გამავალი მოთხოვნის წინ იყენებს
-- დამცავის შეცდომები ბრუნდება როგორც `URL_GUARD_BLOCKED`, HTTP 422-ით, და `providerAudit.ts`-ის მეშვეობით შესაბამისობის აუდიტის კვალში იწერება
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) იყენებს `src/shared/network/outboundUrlGuard.ts` ჩეთის მოთხოვნებზე, რომლებიც გაგზავნილია `BaseExecutor.execute()` მეშვეობით. მხოლოდ საჯარო რეჟიმში (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` გამორთული კერძო დროშით) ის ბლოკავს კერძო და loopback ჰოსტებს და 169.254.0.0/16; ყველა სხვა რეჟიმში ის ბლოკავს ღრუბლოვანი მეტამონაცემების მასპინძლებს. ის ამოწმებს ჰოსტის სახელს ან IP სიტყვასიტყვით, როგორც დაწერილია, ნებისმიერი DNS ძიებამდე. ჩაშენებული ადგილობრივი პროვაიდერები გამოტოვებენ მას.
+- პროვაიდერის მოდელის აღმოჩენისა და დადასტურების მარშრუტები იყენებს `src/shared/network/safeOutboundFetch.ts`, რომელიც მიმართავს მცველს ყოველი გამავალი მოთხოვნის წინ
+- დაცვის შეცდომები გამოჩნდება, როგორც `URL_GUARD_BLOCKED` HTTP 503-ით (`getSafeOutboundFetchErrorStatus`; მოდელის აღმოჩენის მარშრუტი აბრუნებს 400-ს) და ვალიდაციის დროს ნამდვილი SSRF ბლოკები აღირიცხება აუდიტის ბილიკზე, როგორც `provider.validation.ssrf_blocked` მოვლენები
 
 ## დაკვირვებადობა და საოპერაციო სიგნალები
 

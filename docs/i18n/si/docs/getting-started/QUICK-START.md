@@ -10,26 +10,26 @@
 
 ## පියවර 1: OmniRoute ස්ථාපනය කරන්න
 
-ඔබ කැමති ක්රමය තෝරන්න:
+ඔබ කැමති ක්‍රමය තෝරන්න:
 
-### විකල්පය A: npm (නිර්දේශිතයි)
+### විකල්ප A: npm (නිර්දේශිත)
 
 ```bash
 npm install -g omniroute
 ```
 
-### විකල්පය B: Docker
+### B විකල්පය: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` යනු **ප්රකාශයට පත් කළ** ඉහළම ස්ථාවර SemVer අනුවාදයයි. එය git `main` අනුගමනය **නොකරයි**. GitOps සඳහා `diegosouzapw/omniroute:X.Y.Z` නිශ්චිතව සකසන්න. [Image Tags / Release Channels](../guides/DOCKER_GUIDE.md#release-channels) බලන්න.
+`:latest` ඉහළම වේ** ප්රකාශයට පත් කරන ලදී** ස්ථාවර SemVer. ඒක කරනවා** නැත** git `main` ධාවන පථය. GitOps සඳහා `cheaperinference/omniroute:X.Y.Z` පින් කරන්න. [පින්තූර ටැග් / මුදා හැරීමේ නාලිකා](../guides/DOCKER_GUIDE.md#release-channels) බලන්න.
 
-### විකල්පය C: මූලාශ්රයෙන්
+### විකල්ප C: මූලාශ්‍රයෙන්
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
 
 ---
 
-## පියවර 5: ඔබේ IDE හෝ CLI එක OmniRoute වෙත යොමු කරන්න
+## පියවර 5: ඔබේ IDE හෝ CLI OmniRoute වෙත යොමු කරන්න
 
-ඔබේ IDE හෝ CLI මෙවලමෙහි පහත පරිදි සකසන්න:
+ඔබේ IDE හෝ CLI මෙවලම තුළ, සකසන්න:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-එපමණයි! දැන් ඔබේ IDE එක ස්වයංක්රීය සැපයුම්කරු තේරීම සමඟ OmniRoute භාවිත කරයි.
+ඒක තමයි! ඔබගේ IDE දැන් ස්වයංක්‍රීය සැපයුම්කරු තේරීම සමඟ OmniRoute භාවිතා කරයි.
 
 ### IDE උදාහරණය: VSCode/Continue.dev
 
-1. VSCode තුළ [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) දිගුව ස්ථාපනය කරන්න.
-2. පහත පේළි එක් කිරීමට ඔබේ `~/.continue/config.yaml` යාවත්කාලීන කරන්න:
+1. VSCode හි, [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) දිගුව ස්ථාපනය කරන්න.
+2. පහත රේඛා එක් කිරීමට ඔබේ `~/.continue/config.yaml` යාවත්කාලීන කරන්න:
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ Model:    auto
     apiKey: <YOUR_KEY>
 ```
 
-3. Continue.dev කතාබස් කවුළුව තුළ `OmniRoute - Auto` තෝරන්න; එවිට ඔබ OmniRoute වෙත ඉල්ලීම් යවනු ඇත.
-4. (විකල්ප) පාඨකයා සඳහා අභ්යාසයක් — අනෙකුත් සියලුම පෙර-සාදන ලද වින්යාස සමඟ `config.yaml` යාවත්කාලීන කිරීමට ඔබේ IDE එක යොදාගන්න 😊
+3. Continue.dev කතාබස් කවුළුවෙහි, `OmniRoute - Auto` තෝරන්න, එවිට ඔබ OmniRoute වෙත ඉල්ලීම් කරනු ඇත.
+4. (විකල්ප) පාඨකයා සඳහා අභ්‍යාස - ඔබගේ IDE අනෙකුත් සියලුම පෙරනිමි වින්‍යාස 😊 සමඟ `config.yaml` යාවත්කාලීන කරන්න
 
 ### CLI උදාහරණය: Codex CLI
 
-1. ඔබේ මෙහෙයුම් පද්ධතිය තුළ පරිසර විචල්යය ස්ථිරව සකසන්න.
-   macOS/Linux සඳහා (ඔබේ `~/.bashrc` හෝ `~/.zshrc` වෙත එක් කරන්න):
+1. ඔබගේ මෙහෙයුම් පද්ධතියේ පරිසර විචල්‍යය නොකඩවා සකසන්න. macOS/Linux සඳහා (ඔබේ `~/.bashrc` හෝ `~/.zshrc` වෙත එක් කරන්න):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Windows සඳහා (Command Prompt):
+Windows සඳහා (විධාන විමසුම):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. දැන් OmniRoute සඳහා වින්යාස කර ඇති ආකාරයෙන් Codex දියත් කරමු. ධාවනය කරන්න:
+2. දැන් අපි Codex දියත් කරමු, නමුත් OmniRoute සඳහා වින්‍යාස කර ඇත. ධාවනය:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-අන්ත ලක්ෂ්යය සහ API යතුර සඳහන් කිරීමට `codex` සහ විධාන රේඛා පරාමිති භාවිතයෙන් ඔබට මෙය අතින් කළ හැක. එහෙත් ඉහත විධානය සමඟ OmniRoute ඔබ වෙනුවෙන් සියල්ල සිදු කරයි.
+අවසාන ලක්ෂ්‍යය සහ api යතුර නියම කිරීමට ඔබට මෙය `codex` සහ විධාන රේඛා පරාමිති හරහා අතින් කළ හැක, නමුත් ඉහත විධානය සමඟින්, OmniRoute ඔබ වෙනුවෙන් සියල්ල බලා ගනී.
 
-එම තනි-විධාන දියත් කිරීම සාමාන්ය දියත්කරණය හරහා අනෙකුත් CLI සඳහාද ක්රියා කරයි — `omniroute run <target>` මඟින් `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, සහ `gemini` සඳහා සහාය ලැබේ ([CLI Integrations](../guides/CLI-INTEGRATIONS.md) බලන්න).
+එකම එක විධාන දියත් කිරීම අනෙකුත් CLIs සඳහා සාමාන්‍ය දියත් කිරීම හරහා ක්‍රියා කරයි — `omniroute run <target>` `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, සහ `gemini` සඳහා සහය දක්වයි ( [CLI ඒකාබද්ධ කිරීම්](../guides/CLI-INTEGRATIONS.md) බලන්න).
 
-3. දැන් CLI එක OmniRoute වෙත ඉල්ලීම් යවමින් තිබිය යුතුය.
+3. CLI දැන් OmniRoute වෙත ඉල්ලීම් එවිය යුතුය.
 
-### ඔබේ මෙවලම OmniRoute වෙත ඉල්ලීම් යොමු කරන බව තහවුරු කරන්න
+### ඔබගේ මෙවලම OmniRoute වෙත යොමු කරන බව තහවුරු කරන්න
 
-වම් පැති තීරුවෙන් [Monitoring/Logs](http://localhost:20128/dashboard/logs) ක්ලික් කිරීමෙන් ඔබට ඉල්ලීමේ විස්තර දැකිය හැක. ඒවා ක්ලික් කරමින් ඉදිරියට යාමෙන් වැඩි විස්තර පෙන්වයි. අමතර සටහනක් ලෙස, ඔබ කැමති හාර්නස් එකෙන් යවනු ලබන තොරතුරු මොනවාදැයිද ඔබට දැකිය හැක. මෙය අධ්යාපනික සහ දෝෂහරණ දෘෂ්ටිකෝණයකින් ප්රයෝජනවත් වේ.
+වම් පැති තීරුවෙන් [Monitoring/Logs](http://localhost:20128/dashboard/logs) ක්ලික් කිරීමෙන් ඔබට ඉල්ලීමේ විස්තර දැක ගත හැකිය. ක්ලික් කිරීමෙන් ඔබට වැඩි විස්තර පෙන්වයි. අතුරු සටහනක් ලෙස, ඔබේ ප්‍රියතම පටිවලින් කුමන තොරතුරු එවන්නේ දැයි ඔබට දැක ගත හැක. මෙය අධ්‍යාපනික සහ දෝශ නිරාකරණ ඉදිරිදර්ශනයකින් උපකාරී වේ.
 
 ---
 
@@ -161,8 +160,8 @@ OmniRoute ස්වයංක්රීයව අසාර්ථක වූ සැ�
 
 ---
 
-## උදව් අවශ්යද?
+## උදව් අවශ්‍යද?
 
-- **[දෝෂ නිරාකරණය](../guides/TROUBLESHOOTING.md)** — පොදු ගැටලු සහ විසඳුම්
-- **[Discord](https://discord.gg/U47eFqAXCn)** — ප්රජා සහාය
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — දෝෂ වාර්තා කරන්න
+- **[දෝෂගවේෂණය](../guides/TROUBLESHOOTING.md)** — පොදු ගැටළු සහ නිවැරදි කිරීම්
+- **[Discord](https://discord.gg/U47eFqAXCn)** — ප්‍රජා සහාය
+- **[GitHub ගැටළු](https://github.com/cheaper-inference/OmniRoute/issues)** — දෝෂ වාර්තා කරන්න

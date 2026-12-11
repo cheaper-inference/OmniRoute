@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { BYTEPLUS_ENDPOINT_MODES } from "@omniroute/open-sse/config/byteplus.ts";
+import { jamaiBaseProjectIdSchema } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
 import {
   MODEL_SUPPORTED_ENDPOINT_VALUES,
   normalizeModelSupportedEndpoints,
@@ -6,6 +8,7 @@ import {
 import { providerAllowsOptionalApiKey, resolveProviderId } from "@/shared/constants/providers";
 import {
   compatibleQuotaPathSchema,
+  connectionMediaKindSchema,
   validateProviderSpecificData,
 } from "@/shared/validation/providerSpecificData";
 import {
@@ -22,7 +25,11 @@ import {
   customHeadersSchema,
 } from "./misc.ts";
 import { isValidProviderIconUrl } from "@/shared/validation/iconUrl";
+import { customJsonConfigSchema } from "@omniroute/open-sse/utils/customJson.ts";
 import { THINKING_REPLAY_MODES } from "@/shared/constants/modelCompat";
+import { modelRequestDefaultsSchema } from "@omniroute/open-sse/config/modelRequestDefaults";
+import { SYSTEM_ONE_NODE_ALIAS, SYSTEM_ONE_NODE_TYPE } from "@/shared/constants/systemOneProvider";
+import { isSystemOneBuiltinPrefix } from "@omniroute/open-sse/config/systemOneRegistry.ts";
 import {
   MODEL_CONCURRENCY_MAX_CAP,
   MODEL_CONCURRENCY_MAX_KEY_LENGTH,
@@ -101,6 +108,8 @@ export const createProviderSchema = z
     defaultModel: z.string().max(200).nullable().optional(),
     testStatus: z.string().max(50).optional(),
     allowNoCredential: z.literal(true).optional(),
+    // Opt-in: only an explicit `false` turns a name or key match into a 409 instead of an upsert.
+    allowOverwrite: z.boolean().optional(),
     providerSpecificData: z
       .record(z.string(), z.unknown())
       .optional()
@@ -326,6 +335,7 @@ export const providerModelMutationSchema = z.object({
   // entry (see open-sse/translator/helpers/thinkingReplayMode.ts). `null` unsets it
   // back to the default provider-derived handling.
   thinkingReplay: z.enum(THINKING_REPLAY_MODES).nullable().optional(),
+  requestDefaults: modelRequestDefaultsSchema.nullable().optional(),
   dimensions: z.number().int().positive().nullable().optional(),
   supportedInputTypes: z.array(z.string()).optional(),
   modelType: z.enum(["chat", "embedding", "image", "rerank"]).optional(),
@@ -384,6 +394,76 @@ const providerIdSuffixSchema = z
   .optional()
   .nullable();
 
+/** A custom JSON API node is an openai-compatible node with its own config; never a preset. */
+function addCustomJsonNodeIssues(
+  value: { apiType?: string; preset?: string; type?: string },
+  ctx: z.RefinementCtx
+): void {
+  if (value.apiType !== "custom-json") return;
+  if (value.preset) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Presets cannot create custom JSON API nodes",
+      path: ["apiType"],
+    });
+    return;
+  }
+  if ((value.type || "openai-compatible") !== "openai-compatible") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Custom JSON API nodes must use the openai-compatible type",
+      path: ["apiType"],
+    });
+  }
+}
+
+export const systemOneNodePrefixSchema = z
+  .string()
+  .regex(SYSTEM_ONE_NODE_ALIAS, "Use 1–64 letters, numbers, dots, hyphens or underscores")
+  .refine(
+    (prefix) =>
+      !isSystemOneBuiltinPrefix(prefix) && !isReservedProviderPrefix(prefix.toLowerCase()),
+    "This prefix is reserved for a built-in provider"
+  );
+
+function addSystemOneNodeIssues(
+  value: {
+    name?: string;
+    prefix?: string;
+    baseUrl?: string;
+    apiType?: string;
+    compatMode?: string;
+    preset?: string;
+  },
+  ctx: z.RefinementCtx
+): void {
+  if (!value.name) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["name"], message: "Name is required" });
+  }
+  const prefix = systemOneNodePrefixSchema.safeParse(value.prefix || "");
+  if (!prefix.success) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["prefix"],
+      message: prefix.error.issues[0].message,
+    });
+  }
+  if (!value.baseUrl) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["baseUrl"],
+      message: "Base URL is required",
+    });
+  }
+  if (value.apiType || value.compatMode || value.preset) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["type"],
+      message: "System One nodes do not use chat API types or presets",
+    });
+  }
+}
+
 export const createProviderNodeSchema = z
   .object({
     // #6874: name/prefix are required in general, but a `preset` (e.g.
@@ -399,10 +479,11 @@ export const createProviderNodeSchema = z
         "audio-transcriptions",
         "audio-speech",
         "images-generations",
+        "custom-json",
       ])
       .optional(),
     baseUrl: z.string().trim().min(1).optional(),
-    type: z.enum(["openai-compatible", "anthropic-compatible"]).optional(),
+    type: z.enum(["openai-compatible", "anthropic-compatible", SYSTEM_ONE_NODE_TYPE]).optional(),
     compatMode: z.enum(["cc"]).optional(),
     // #6874: named presets fill in name/prefix/apiType for well-known
     // OpenAI-compatible local gateways so the operator only has to paste
@@ -416,6 +497,8 @@ export const createProviderNodeSchema = z
     // isValidProviderIconUrl (2000 chars for http(s), 256 KiB for data:image).
     iconUrl: providerNodeIconUrlSchema,
     customHeaders: customHeadersSchema,
+    // Custom JSON API node config (apiType "custom-json"): request template + response path.
+    customJson: customJsonConfigSchema.optional(),
     dailyQuotaResetTimezone: dailyQuotaResetTimezoneSchema,
     dailyQuotaResetHour: dailyQuotaResetHourSchema,
     providerIdSuffix: providerIdSuffixSchema,
@@ -446,6 +529,11 @@ export const createProviderNodeSchema = z
         path: ["prefix"],
       });
     }
+    if (nodeType === SYSTEM_ONE_NODE_TYPE) {
+      addSystemOneNodeIssues(value, ctx);
+      return;
+    }
+    addCustomJsonNodeIssues(value, ctx);
     if (value.preset === "vibeproxy-openai") {
       // Preset supplies name/prefix/apiType — but baseUrl is still mandatory
       // (a local proxy's host/port is operator-specific, unlike the generic
@@ -505,6 +593,7 @@ export const updateProviderNodeSchema = z
         "audio-transcriptions",
         "audio-speech",
         "images-generations",
+        "custom-json",
       ])
       .optional(),
     baseUrl: z.string().trim().min(1, "Base URL is required"),
@@ -514,6 +603,7 @@ export const updateProviderNodeSchema = z
     // clears a previously stored custom icon.
     iconUrl: providerNodeIconUrlSchema,
     customHeaders: customHeadersSchema,
+    customJson: customJsonConfigSchema.optional(),
     dailyQuotaResetTimezone: dailyQuotaResetTimezoneSchema,
     dailyQuotaResetHour: dailyQuotaResetHourSchema,
     // "Quota check" toggle for compatible nodes: written to the node's connections as a
@@ -549,11 +639,14 @@ export const providerNodeValidateSchema = z.object({
       "audio-transcriptions",
       "audio-speech",
       "images-generations",
+      "custom-json",
     ])
     .optional(),
   chatPath: z.string().trim().startsWith("/").max(500).optional().or(z.literal("")),
   modelsPath: z.string().trim().startsWith("/").max(500).optional().or(z.literal("")),
   modelId: z.string().trim().max(200).optional().or(z.literal("")),
+  customJson: customJsonConfigSchema.optional(),
+  customHeaders: customHeadersSchema,
 });
 
 // rate-limit override numeric fields must reject operator intent loss.
@@ -603,6 +696,9 @@ function rateLimitOverridePositiveInt(max: number) {
 
 export const updateProviderConnectionSchema = z
   .object({
+    mediaService: z
+      .strictObject({ kind: connectionMediaKindSchema, enabled: z.boolean() })
+      .optional(),
     name: z.string().max(200).optional(),
     // #6562: `priority` is auto-incremented on connection creation
     // (src/lib/db/providers.ts::createProviderConnection — `MAX(priority)+1` per
@@ -628,7 +724,7 @@ export const updateProviderConnectionSchema = z
     lastTested: z.union([z.string(), z.null()]).optional(),
     healthCheckInterval: z.union([z.null(), z.coerce.number().int().min(0).max(1440)]).optional(),
     group: z.union([z.string().max(100), z.null()]).optional(),
-    maxConcurrent: z.union([z.null(), z.coerce.number().int().min(0)]).optional(),
+    maxConcurrent: z.union([z.null(), z.coerce.number().int().min(-1)]).optional(),
     // Per-window quota cutoffs. Map keys are window names (e.g. "window5h",
     // "window7d"); values are 0-100 integers, or null to clear that window's
     // override (the API route merges this into the existing map and prunes
@@ -664,6 +760,7 @@ export const updateProviderConnectionSchema = z
         tpd: rateLimitOverrideNumber(10_000_000_000).optional(),
         minTime: rateLimitOverrideNumber(60_000).optional(),
         maxConcurrent: rateLimitOverrideNumber(10_000).optional(),
+        newSessionMaxConcurrent: rateLimitOverrideNumber(10_000).optional(),
         maxWaitMs: rateLimitOverrideNumber(120_000).optional(),
         executionMaxWaitMs: rateLimitOverrideNumber(600_000).optional(),
         modelConcurrency: modelConcurrencyMap(),
@@ -802,14 +899,20 @@ export const updateCcAliasSettingSchema = z.discriminatedUnion("scope", [
   }),
 ]);
 
+const googleCloudProjectIdSchema = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9-]{0,62}$/i, "Invalid Google Cloud project ID");
+
 export const validateProviderApiKeySchema = z
   .object({
     provider: z.string().trim().min(1, "Provider and API key required"),
     apiKey: z.string().trim().optional(),
     validationModelId: z.string().trim().optional(),
+    endpointMode: z.enum(BYTEPLUS_ENDPOINT_MODES).optional(),
     customUserAgent: z.string().trim().max(500).optional(),
     baseUrl: z.string().trim().url().optional(),
     region: z.string().trim().max(64).optional(),
+    projectId: z.string().trim().optional(),
     accessKeyId: z.string().trim().max(500).optional(),
     sessionToken: z.string().trim().max(5000).optional(),
     cx: z.string().trim().max(500).optional(),
@@ -821,6 +924,19 @@ export const validateProviderApiKeySchema = z
     accountId: z.string().trim().max(200).optional(),
   })
   .superRefine((data, ctx) => {
+    if (data.projectId !== undefined) {
+      const schema =
+        data.provider === "jamaibase" ? jamaiBaseProjectIdSchema : googleCloudProjectIdSchema;
+      const projectId = schema.safeParse(data.projectId);
+      if (!projectId.success) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: projectId.error.issues[0].message,
+          path: ["projectId"],
+        });
+      }
+    }
+
     if (data.provider === "google-pse-search" && !data.cx) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

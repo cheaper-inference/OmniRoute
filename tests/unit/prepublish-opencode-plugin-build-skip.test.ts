@@ -14,61 +14,55 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { resolveLocalBinEntry, isNativeExecutable } from "../../scripts/build/buildToolRunner.mjs";
+import { resolveLocalBinEntry } from "../../scripts/build/buildToolRunner.mjs";
 import { resolveBundledNpmEntry } from "../../scripts/build/resolveNpmEntry.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..", "..");
 const opencodePluginSrc = join(ROOT, "@omniroute", "opencode-plugin");
-const opencodePluginDist = join(opencodePluginSrc, "dist", "index.js");
-const opencodePluginCjs = join(opencodePluginSrc, "dist", "index.cjs");
 
-test("prepublish pluginAlreadyBuilt predicate recognizes a real ESM-only tsup build (#11787)", () => {
-  rmSync(join(opencodePluginSrc, "dist"), { recursive: true, force: true });
-  // The plugin is a standalone package, not an npm workspace member (see
-  // scripts/build/prepublish.ts's own comment above the equivalent build step) — a
-  // root `npm ci` never populates its node_modules, so a fresh checkout (CI, or any
-  // devbox that hasn't built the plugin before) needs its own install first. Mirror
-  // prepublish.ts's own install step instead of hardcoding a `.bin/tsup` path that
-  // only exists on a devbox someone happened to `npm install` in already.
-  if (!existsSync(join(opencodePluginSrc, "node_modules"))) {
-    const npmEntry = resolveBundledNpmEntry("npm-cli.js");
-    const installArgs = ["install", "--no-audit", "--no-fund"];
-    if (npmEntry) {
-      execFileSync(process.execPath, [npmEntry, ...installArgs], {
-        cwd: opencodePluginSrc,
-        stdio: "inherit",
-      });
-    } else {
-      execFileSync("npm", installArgs, { cwd: opencodePluginSrc, stdio: "inherit" });
-    }
-  }
-  // Resolve the real tsup binary the same way scripts/build/prepublish.ts's
-  // runBuildTool() does — never a hardcoded `.bin/tsup` path, since npm's hoisting can
-  // place the binary at the plugin's own node_modules/.bin OR the repo root's,
-  // depending on the install.
-  const localEntry = resolveLocalBinEntry("tsup", "tsup", opencodePluginSrc);
-  if (localEntry) {
-    if (isNativeExecutable(localEntry)) {
-      execFileSync(localEntry, [], { cwd: opencodePluginSrc, stdio: "inherit" });
-    } else {
-      execFileSync(process.execPath, [localEntry], { cwd: opencodePluginSrc, stdio: "inherit" });
-    }
-  } else {
-    const npxEntry = resolveBundledNpmEntry("npx-cli.js");
-    if (npxEntry) {
-      execFileSync(process.execPath, [npxEntry, "tsup"], {
-        cwd: opencodePluginSrc,
-        stdio: "inherit",
-      });
-    } else {
-      execFileSync("npx", ["tsup"], { cwd: opencodePluginSrc, stdio: "inherit" });
-    }
+test("prepublish bootstraps the OpenCode plugin from its lockfile without lifecycle scripts", () => {
+  const source = readFileSync(join(ROOT, "scripts/build/prepublish.ts"), "utf8");
+  const pluginStep = source.split("Step 8.8:")[1]?.split("Step 9:")[0];
+  assert.ok(pluginStep, "missing plugin build step");
+  assert.match(pluginStep, /const installArgs = \[\s*"ci",\s*"--ignore-scripts",/);
+});
+
+test("prepublish pluginAlreadyBuilt predicate recognizes a real ESM-only tsup build (#11787)", (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "omniroute-prepublish-plugin-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  for (const path of [
+    "package.json",
+    "package-lock.json",
+    ".npmrc",
+    "src",
+    "tsconfig.json",
+    "tsup.config.ts",
+  ]) {
+    cpSync(join(opencodePluginSrc, path), join(cwd, path), { recursive: true });
   }
 
+  const npmEntry = resolveBundledNpmEntry("npm-cli.js");
+  assert.ok(npmEntry || process.platform !== "win32", "npm-cli.js is required on Windows");
+  const installArgs = ["ci", "--ignore-scripts", "--include=dev", "--no-audit", "--no-fund"];
+  execFileSync(
+    npmEntry ? process.execPath : "npm",
+    npmEntry ? [npmEntry, ...installArgs] : installArgs,
+    {
+      cwd,
+      stdio: "inherit",
+    }
+  );
+  const tsup = resolveLocalBinEntry("tsup", "tsup", cwd);
+  assert.ok(tsup, "tsup must be installed from the plugin lockfile");
+  execFileSync(process.execPath, [tsup], { cwd, stdio: "inherit" });
+
+  const opencodePluginDist = join(cwd, "dist", "index.js");
+  const opencodePluginCjs = join(cwd, "dist", "index.cjs");
   assert.equal(existsSync(opencodePluginDist), true, "dist/index.js should exist after tsup");
   assert.equal(
     existsSync(opencodePluginCjs),
@@ -86,10 +80,10 @@ test("prepublish pluginAlreadyBuilt predicate recognizes a real ESM-only tsup bu
   );
 });
 
-test("prepublish pluginAlreadyBuilt predicate is false when dist/ is absent (#11787)", () => {
-  rmSync(join(opencodePluginSrc, "dist"), { recursive: true, force: true });
-
-  const pluginAlreadyBuilt = existsSync(opencodePluginDist);
+test("prepublish pluginAlreadyBuilt predicate is false when dist/ is absent (#11787)", (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "omniroute-prepublish-plugin-empty-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const pluginAlreadyBuilt = existsSync(join(cwd, "dist", "index.js"));
 
   assert.equal(pluginAlreadyBuilt, false, "expected a missing dist/ to require a rebuild");
 });

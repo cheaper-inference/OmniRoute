@@ -4,11 +4,9 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/FEATURES.md) · 🇪🇹 [am](../../../am/docs/guides/FEATURES.md) · 🇸🇦 [ar](../../../ar/docs/guides/FEATURES.md) · 🇦🇿 [az](../../../az/docs/guides/FEATURES.md) · 🇧🇬 [bg](../../../bg/docs/guides/FEATURES.md) · 🇧🇩 [bn](../../../bn/docs/guides/FEATURES.md) · 🇧🇦 [bs](../../../bs/docs/guides/FEATURES.md) · 🇨🇿 [cs](../../../cs/docs/guides/FEATURES.md) · 🇩🇰 [da](../../../da/docs/guides/FEATURES.md) · 🇩🇪 [de](../../../de/docs/guides/FEATURES.md) · 🇬🇷 [el](../../../el/docs/guides/FEATURES.md) · 🇪🇸 [es](../../../es/docs/guides/FEATURES.md) · 🇪🇪 [et](../../../et/docs/guides/FEATURES.md) · 🇮🇷 [fa](../../../fa/docs/guides/FEATURES.md) · 🇫🇮 [fi](../../../fi/docs/guides/FEATURES.md) · 🇫🇷 [fr](../../../fr/docs/guides/FEATURES.md) · 🇮🇪 [ga](../../../ga/docs/guides/FEATURES.md) · 🇮🇳 [gu](../../../gu/docs/guides/FEATURES.md) · 🇳🇬 [ha](../../../ha/docs/guides/FEATURES.md) · 🇮🇱 [he](../../../he/docs/guides/FEATURES.md) · 🇮🇳 [hi](../../../hi/docs/guides/FEATURES.md) · 🇭🇷 [hr](../../../hr/docs/guides/FEATURES.md) · 🇭🇺 [hu](../../../hu/docs/guides/FEATURES.md) · 🇦🇲 [hy](../../../hy/docs/guides/FEATURES.md) · 🇮🇩 [id](../../../id/docs/guides/FEATURES.md) · 🇳🇬 [ig](../../../ig/docs/guides/FEATURES.md) · 🇮🇹 [it](../../../it/docs/guides/FEATURES.md) · 🇯🇵 [ja](../../../ja/docs/guides/FEATURES.md) · 🇬🇪 [ka](../../../ka/docs/guides/FEATURES.md) · 🇰🇭 [km](../../../km/docs/guides/FEATURES.md) · 🇮🇳 [kn](../../../kn/docs/guides/FEATURES.md) · 🇰🇷 [ko](../../../ko/docs/guides/FEATURES.md) · 🇱🇹 [lt](../../../lt/docs/guides/FEATURES.md) · 🇱🇻 [lv](../../../lv/docs/guides/FEATURES.md) · 🇮🇳 [ml](../../../ml/docs/guides/FEATURES.md) · 🇮🇳 [mr](../../../mr/docs/guides/FEATURES.md) · 🇲🇾 [ms](../../../ms/docs/guides/FEATURES.md) · 🇲🇹 [mt](../../../mt/docs/guides/FEATURES.md) · 🇲🇲 [my](../../../my/docs/guides/FEATURES.md) · 🇳🇵 [ne](../../../ne/docs/guides/FEATURES.md) · 🇳🇱 [nl](../../../nl/docs/guides/FEATURES.md) · 🇳🇴 [no](../../../no/docs/guides/FEATURES.md) · 🇮🇳 [or](../../../or/docs/guides/FEATURES.md) · 🇮🇳 [pa](../../../pa/docs/guides/FEATURES.md) · 🇵🇭 [phi](../../../phi/docs/guides/FEATURES.md) · 🇵🇱 [pl](../../../pl/docs/guides/FEATURES.md) · 🇵🇹 [pt](../../../pt/docs/guides/FEATURES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/FEATURES.md) · 🇷🇴 [ro](../../../ro/docs/guides/FEATURES.md) · 🇷🇺 [ru](../../../ru/docs/guides/FEATURES.md) · 🇸🇰 [sk](../../../sk/docs/guides/FEATURES.md) · 🇸🇮 [sl](../../../sl/docs/guides/FEATURES.md) · 🇷🇸 [sr](../../../sr/docs/guides/FEATURES.md) · 🇸🇪 [sv](../../../sv/docs/guides/FEATURES.md) · 🇰🇪 [sw](../../../sw/docs/guides/FEATURES.md) · 🇮🇳 [ta](../../../ta/docs/guides/FEATURES.md) · 🇮🇳 [te](../../../te/docs/guides/FEATURES.md) · 🇹🇭 [th](../../../th/docs/guides/FEATURES.md) · 🇹🇷 [tr](../../../tr/docs/guides/FEATURES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/FEATURES.md) · 🇵🇰 [ur](../../../ur/docs/guides/FEATURES.md) · 🇺🇿 [uz](../../../uz/docs/guides/FEATURES.md) · 🇻🇳 [vi](../../../vi/docs/guides/FEATURES.md) · 🇳🇬 [yo](../../../yo/docs/guides/FEATURES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/FEATURES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/FEATURES.md)
+🌐 **භාෂා:** 🇺🇸 [ඉංග්රීසි](./FEATURES.md) | 🇪🇹 [අම්හාරික්](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [අරාබි](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [අසර්බයිජානි](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [බල්ගේරියානු](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [බෙංගාලි](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [බොස්නියානු](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [චෙක්](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [ඩැනිෂ්](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [ජර්මානු](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [ග්රීක](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [ස්පාඤ්ඤ](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [එස්තෝනියානු](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [පර්සියානු](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [ෆින්ලන්ත](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [ප්රංශ](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [අයර්ලන්ත](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ගුජරාටි](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [හවුසා](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [හීබ්රූ](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [හින්දි](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [ක්රොඒෂියානු](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [හංගේරියානු](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [ආර්මේනියානු](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [ඉන්දුනීසියානු](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [ඉග්බෝ](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [ඉතාලි](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [ජපන්](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ජෝර්ජියානු](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ඛමර්](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [කන්නඩ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [කොරියානු](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [ලිතුවේනියානු](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [ලැට්වියානු](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [මලයාලම්](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [මරාඨි](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [මැලේ](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [මෝල්ටිස්](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [බුරුම](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [නේපාලි](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [ලන්දේසි](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [නෝර්වීජියානු](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ඔඩියා](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [පන්ජාබි](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [පිලිපීන](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [පෝලන්ත](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [පෘතුගීසි (පෘතුගාලය)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [පෘතුගීසි (බ්රසීලය)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [රුමේනියානු](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [රුසියානු](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [ස්ලෝවැක්](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [ස්ලෝවේනියානු](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [සර්බියානු](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [ස්වීඩන්](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [ස්වහීලි](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [දෙමළ](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [තෙළිඟු](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [තායි](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [තුර්කි](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [යුක්රේනියානු](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [උර්දු](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [උස්බෙක්](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [වියට්නාම්](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [යොරූබා](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [චීන (සරල)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [චීන (සාම්ප්රදායික)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-OmniRoute උපකරණ පුවරුවේ සෑම කොටසක් සඳහාම දෘශ්ය මාර්ගෝපදේශයකි.
-
-> 📅 **අවසන් වරට යාවත්කාලීන කළේ:** 2026-06-28 — **v3.8.40**
+OmniRoute උපකරණ පුවරුවේ සෑම කොටසකටම දෘශ්ය මාර්ගෝපදේශයකි.
 
 ---
 
@@ -57,29 +55,19 @@ OpenRouter සම්බන්ධතාවලට Advanced Settings තුළ එ�
 
 ---
 
-## 🎨 සංයෝජන
+## 🎨 Combos
 
-පොදු ක්රමෝපායන් 19ක් සමඟ ආකෘති මාර්ගගත කිරීමේ සංයෝජන සාදන්න: ප්රමුඛතාව, බරිත, වට-මාරු, සන්දර්භ-ප්රේෂණය, පළමුව-පිරවීම, p2c (විකල්ප දෙකක බලය), අහඹු, අවම-භාවිත, පිරිවැය-ප්රශස්ත, යළි-සැකසීම-සැලකිල්ලට-ගන්නා, යළි-සැකසීමේ-කවුළුව, අතිරික්ත-ධාරිතාව, දැඩි-අහඹු, ස්වයංක්රීය, lkgp (අවසන් වරට හොඳ බව දන්නා සැපයුම්කරු), සන්දර්භ-ප්රශස්ත, හැඹිලි-ප්රශස්ත, **fusion** (ආකෘති සමූහයකට සමාන්තරව ඉල්ලීම් යවා, අනතුරුව විනිශ්චයකරුවෙකු හරහා එක් පිළිතුරක් සංශ්ලේෂණය කිරීම), සහ **pipeline**. සෑම සංයෝජනයක්ම ස්වයංක්රීය පසුබැසීම සමඟ ආකෘති කිහිපයක් දාමගත කරන අතර ඉක්මන් සැකිලි සහ සූදානම්භාව පරීක්ෂණද ඇතුළත් වේ.
+පොදු ක්‍රමෝපායන් 22ක් සමඟින් ආදර්ශ රවුටින් සංයෝජන සාදන්න: ප්‍රමුඛතාව, බර කළ, රවුම්-රොබින්, සන්දර්භය-රිලේ, පුරවන්න-පළමු, p2c (බලය-තේරීම් දෙක), අහඹු, අඩුවෙන් භාවිත, පිරිවැය-ප්‍රශස්ත, යළි පිහිටුවීම-දැනුවත් කිරීම, යළි පිහිටුවීම-කවුළුව, කල් ඉකුත්වන-පළමු, ස්වයංක්‍රීය-පළමු, ප්‍රධාන-වැරදි, ප්‍රධාන කාමරය, (අන්තිම දන්නා-හොඳ-සැපයුම්කරු), සන්දර්භය-ප්‍රශස්ත, හැඹිලි-ප්‍රශස්ත,** විලයනය** (සමාන්තරව ආකෘති මණ්ඩලයකට රසිකයෙක්, පසුව විනිසුරුවරයෙකු හරහා එක් පිළිතුරක් සංස්ලේෂණය කරන්න)** නල මාර්ගය** , සහ** jev** (ඔබේ ශ්‍රේණිගත ලැයිස්තුවට වඩා TypeSafe Jev ඇතුළත් වීම). සෑම සංයුක්තයක්ම ස්වයංක්‍රීය පසුබැසීමක් සහිත බහු මාදිලි දාමයක් වන අතර ඉක්මන් සැකිලි සහ සූදානම පරීක්ෂා කිරීම් ඇතුළත් වේ.
 
-මෑතකාලීන සංයෝජන වැඩිදියුණු කිරීම්:
+මෑත සංයෝජන වැඩිදියුණු කිරීම්:
 
-- **ව්යුහගත සංයෝජන සාදනය** — සැපයුම්කරු, ආකෘතිය, සහ නිශ්චිත ගිණුම/සම්බන්ධතාව තේරීමෙන් එක් එක් පියවර සාදන්න
-- **නැවත නැවත සැපයුම්කරුවන් භාවිතයට සහාය** — `(provider, model, connection)` ටියුපලය අනන්යව පවතින තාක්, එකම සංයෝජනයක් තුළ එකම සැපයුම්කරු කිහිප වරක් නැවත භාවිත කරන්න
-- **සංයෝජන ඉලක්ක සෞඛ්යය** — විශ්ලේෂණ සහ සෞඛ්ය අතුරුමුහුණත් දැන් සියල්ල ආකෘති තන්තු බවට ඒකාබද්ධ කිරීම වෙනුවට, එක් එක් සංයෝජන ඉලක්ක/පියවර වෙන්කර හඳුනා ගනී
-- **සංයුක්ත ස්තර අනුපිළිවෙළ** — `defaultTier -> fallbackTier` දැන් ඉහළ මට්ටමේ සංයෝජන පියවර සඳහා ධාවන-කාල ක්රියාත්මක කිරීමේ/පසුබැසීමේ අනුපිළිවෙළට බලපායි
-- **පද්ධති ප්රේරක සැකිලි** — සංයෝජන `system_message` සේවාදායක-පාර්ශ්වීය
-  `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` සහ `{{FINGERPRINT}}`
-  ස්ථානධාරක සඳහා සහාය දක්වයි; යැවීමට මොහොතකට පෙර සැබවින්ම මාර්ගගත කළ ඉලක්කයෙන් ඒවා විස්තාරණය කෙරේ.
-  අවසර ලැයිස්තුවකට සීමා වන අතර පුනරාවර්තන නොවේ; නොදන්නා ස්ථානධාරක වචනාර්ථයෙන්ම පවතී; හිස් අගයන්
-  හිස් ලෙස විස්තාරණය වේ; සේවාලාභී පද්ධති ප්රේරක කිසිවිටෙක නැවත ලියනු නොලැබේ. `{{FINGERPRINT}}`
-  විසඳනු ලබන්නේ ස්ථිර කළ හෝ
-  ස්වයංක්රීයව මාරු කළ ඇඟිලි සලකුණක් සහිත, ඇඟිලි සලකුණු-පාදක නොමිලේ සැපයුම්කරුවන් සඳහා පමණි — වෙනත් ස්ථානවලදී එය හිස් ලෙස විස්තාරණය වේ (උදා.
-  තනි-ඇඟිලි-සලකුණු සම්බන්ධතා, fp නොවන සැපයුම්කරුවන්). විස්තාරණය සම්මත
-  යැවීමේ ලූපය, වට-මාරුව, සහ ස්ථිර කළ සන්දර්භ-හැඹිලි සැසි ආවරණය කරයි;
-  fusion, chaos, pipeline සහ nested-execute ක්රමෝපායන් තවමත්
-  ස්ථානධාරක විස්තාරණය නොකරයි.
+- **ව්‍යුහගත සංයුක්ත සාදන්නා** — සපයන්නා, ආකෘතිය සහ නිශ්චිත account/connection තේරීමෙන් සෑම පියවරක්ම සාදන්න
+- **නැවත නැවතත් සපයන්නාගේ සහාය** — `(provider, model, connection)` tuple අද්විතීය වන තාක් එකම සැපයුම්කරුව එක් සංයෝජනයක් තුළ කිහිප වතාවක් නැවත භාවිතා කරයි
+- **Combo ඉලක්ක සෞඛ්යය** — විශ්ලේෂණ සහ සෞඛ්‍ය පෘෂ්ඨයන් දැන් සෑම දෙයක්ම ආදර්ශ තන්තු වලට කඩා වැටීම වෙනුවට තනි පුද්ගල සංයුක්ත targets/steps වෙන්කර හඳුනා ගනී
+- **සංයුක්ත ස්ථර ඇණවුම් කිරීම** — `defaultTier -> fallbackTier` දැන් ඉහළ මට්ටමේ සංයුක්ත පියවර සඳහා ධාවන කාල execution/fallback අනුපිළිවෙලට බලපෑම් කරයි
+- **පද්ධති ඉක්මන් සැකිලි** — combo `system_message` සේවාදායක පැත්තේ `{{MODEL_ID}}`, `{{PROVIDER_ID}}`, `{{ACCOUNT}}` සහ `{{FINGERPRINT}}` ස්ථාන දරන්නන් සඳහා සහය දක්වයි, යැවීමට පෙර සැබවින් ම-මාර්ගගත ඉලක්කයෙන් පුළුල් කරන ලදී. අවසර ලත් සහ පුනරාවර්තන නොවන; නොදන්නා ස්ථාන දරන්නන් වචනාර්ථයෙන් පවතී; හිස් අගයන් හිස් බවට විහිදේ; සේවාදායක පද්ධති විමසුම් කිසිවිටෙක නැවත ලියන්නේ නැත. `{{FINGERPRINT}}` නිරාකරණය වන්නේ ඇඟිලි සලකුණු මත පදනම් වූ නොමිලේ සපයන්නන් සඳහා පමණක් වන — එය වෙනත් තැනක හිස් කිරීමට පුළුල් කරයි (උදා. තනි ඇඟිලි සලකුණු සම්බන්ධතා, fp නොවන සපයන්නන්). ප්‍රසාරණය සම්මත ඩිස්පැච් ලූප්, රවුන්ඩ් රොබින් සහ පින් කරන ලද සන්දර්භය-හැඹිලි සැසි ආවරණය කරයි; විලයන, අවුල්, නල මාර්ගය සහ කැදලි-ක්‍රියාත්මක කිරීමේ උපාය මාර්ග තවමත් ස්ථාන දරන්නන් පුළුල් නොකරයි.
 
-![සංයෝජන උපකරණ පුවරුව](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -316,14 +304,14 @@ OmniRoute දැන් `/v1/ws` උත්ශ්රේණිගත කිරී�
 
 ---
 
-## 🛡️ ආරක්ෂිත පිටතට යන ලබාගැනීම් සහ SSRF ආරක්ෂකය _(v3.6.6+)_
+## 🛡️ Safe Outbound Fetch & SSRF Guard _(v3.6.6 +)_
 
-සියලු සැපයුම්කරු වලංගුකරණ සහ ආකෘති සොයාගැනීමේ ඇමතුම් දැන් ද්වි-ස්තර පිටතට යන ආරක්ෂකයක් හරහා යයි:
+සියලුම සපයන්නන්ගේ වලංගුකරණය සහ ආකෘති සොයාගැනීම් ඇමතුම් දැන් තට්ටු දෙකක පිටතට යන ආරක්ෂකයක් හරහා යයි:
 
-1. **URL ආරක්ෂකය** (`src/shared/network/outboundUrlGuard.ts`) — සොකට්ටුව විවෘත කිරීමට පෙර පුද්ගලික/ලූප්බැක්/සබැඳි-දේශීය IP පරාස අවහිර කරයි.
-2. **ආරක්ෂිත ලබාගැනීම් දවටනය** (`src/shared/network/safeOutboundFetch.ts`) — URL ආරක්ෂකය යොදයි, කල් ඉකුත්වීම් සාමාන්යකරණය කරයි, සහ තාවකාලික දෝෂ ඝාතීය ප්රමාද වැඩි කිරීමක් සමඟ නැවත උත්සාහ කරයි.
+1. **URL ආරක්ෂකයා** (`src/shared/network/outboundUrlGuard.ts`) — ඉලක්කයේ ධාරක නාමය හෝ මුලින් ලියා ඇති පරිදි IP අකුර පරීක්ෂා කරයි; පොදු-පමණක් මාදිලියේ ආරක්ෂිත-ගෙන එන දවටනය ද නම විසඳන අතර පුද්ගලික පිළිතුරු ප්‍රතික්ෂේප කරයි. පෙරනිමියෙන් එය cloud-metadata endpoints — සියලු 169.254.0.0/16 සහ දන්නා පාරදත්ත ධාරක නාම අවහිර කරයි; `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` පුද්ගලික සහ ලූප්බැක් ධාරක ද අවහිර කරයි; `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true` (හෝ ලෙගසි `OUTBOUND_SSRF_GUARD_ENABLED=false`) චෙක්පත් අක්‍රිය කරයි. ධජයේ උපකරණ පුවරුව ටොගලයෙන් සුරැකි අගයක් එහි විචල්‍යයට වඩා ප්‍රමුඛත්වය ගනී, සහ ගොඩනඟන ලද දේශීය සැපයුම්කරුවන් ප්‍රධාන වලංගුකරණයේදී ආරක්ෂකය මඟ හරියි. `docs/reference/ENVIRONMENT.md` බලන්න.
+2. **ආරක්ෂිත ගෙන ඒමේ දවටනය** (`src/shared/network/safeOutboundFetch.ts`) — URL ආරක්ෂකය යොදයි, කල් ඉකුත්වීම් සාමාන්‍යකරණය කරයි, සහ ඝාතීය පසුබෑම සමඟ තාවකාලික දෝෂ නැවත උත්සාහ කරයි.
 
-ආරක්ෂක උල්ලංඝන HTTP 422 (`URL_GUARD_BLOCKED`) ලෙස ඉදිරිපත් වන අතර `providerAudit.ts` හරහා අනුකූලතා විගණන ලොගයට ලියනු ලැබේ.
+`getSafeOutboundFetchErrorStatus` හරහා `URL_GUARD_BLOCKED` — HTTP 503 (ආකෘතිය-සොයාගැනීමේ මාර්ගයේ 400) — ලෙස ආරක්ෂක උල්ලංඝනය කිරීම් මතුපිටින් සහ වලංගු කිරීමේදී අව්‍යාජ SSRF කුට්ටි `provider.validation.ssrf_blocked` සිදුවීම් ලෙස විගණන ලොගයට ලියා ඇත.
 
 ---
 
