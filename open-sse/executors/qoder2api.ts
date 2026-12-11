@@ -78,6 +78,31 @@ function configErrorResponse(): Response {
   );
 }
 
+/** Legacy `function_call` → `tool_choice`: "none"/"auto" keep their value, `{name}` selects it. */
+function legacyToolChoice(functionCall: unknown): unknown {
+  if (typeof functionCall === "string") return functionCall;
+  const name = (functionCall as { name?: unknown } | null)?.name;
+  return typeof name === "string" ? { type: "function", function: { name } } : undefined;
+}
+
+/**
+ * qoder2api reads `tools` / `tool_choice` only. A legacy `functions` request is already
+ * admitted to an opted-in connection (hasQoderCallerTools counts it), so lift it into the
+ * equivalent `tools` form instead of sending fields the gateway ignores. When both are
+ * present, `tools` wins and the legacy fields are dropped.
+ */
+function liftLegacyFunctions(body: Record<string, unknown>): Record<string, unknown> {
+  const { functions, function_call: functionCall, ...rest } = body;
+  if (functions === undefined && functionCall === undefined) return body;
+  if (Array.isArray(rest.tools) && rest.tools.length > 0) return rest;
+  if (Array.isArray(functions) && functions.length > 0) {
+    rest.tools = functions.map((fn) => ({ type: "function", function: fn }));
+    const choice = legacyToolChoice(functionCall);
+    if (choice !== undefined && rest.tool_choice === undefined) rest.tool_choice = choice;
+  }
+  return rest;
+}
+
 export class Qoder2apiExecutor extends BaseExecutor {
   constructor() {
     super("qoder2api", {
@@ -103,7 +128,7 @@ export class Qoder2apiExecutor extends BaseExecutor {
 
   transformRequest(model: string, body: unknown): unknown {
     if (!body || typeof body !== "object") return body;
-    return { ...(body as Record<string, unknown>), model };
+    return liftLegacyFunctions({ ...(body as Record<string, unknown>), model });
   }
 
   async execute(input: {
