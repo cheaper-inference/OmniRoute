@@ -283,11 +283,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/translator/send/route.ts": 1,
     "src/app/api/translator/translate/route.ts": 1,
     "src/app/api/usage/call-logs/route.ts": 1,
-    // v3.8.51 #12805 (c042a5188): the reset-credit endpoint now serves codex and
-    // grok-cli, so it reads the connection once only to decide which handler runs
-    // (resolveResetCreditProvider). Read-only lookup behind requireManagementAuth;
-    // the handlers it delegates to carry the auxiliary-lease fence themselves. It
-    // never selects a connection to serve a request, so it stays class C.
+    // The reset-credit endpoint reads the requested connection to route the operation.
+    // It applies management auth and checks the auxiliary lease before App Server list
+    // or redeem. The other handlers enforce their own lease checks. The lookup never
+    // selects a connection for inference (class C).
     "src/app/api/usage/codex-reset-credit/route.ts": 1,
     // #15201: connection-local usage summary looks the row up by id behind management
     // auth to bound the result to a real ChatGPT connection — a state read (class C).
@@ -382,6 +381,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // isConnectionUnavailableToAuxiliaryActivity() gates the lookup, so an ACTIVE
     // exclusive lease defers list/redeem (409 exclusive_lease_active).
     "src/lib/usage/claudeResetCredits.ts": 1,
+    // #22278: re-read the same connection after the authenticated, lease-gated reset
+    // operation to check its daemon binding before publishing quota or clearing a local
+    // cooldown. This lookup neither selects credentials nor dispatches inference (class C).
+    "src/lib/usage/codexAppServerReset.ts": 1,
     "src/lib/usage/codexResetCredits.ts": 1,
     // #17974: the combo health report reads the active connections once to decide which
     // targets still have an eligible, model-advertising account — a read-only monitoring
@@ -577,6 +580,7 @@ test("managed request surfaces are fenced centrally or rejected before independe
   const internalKeys = fs.readFileSync(path.join(REPO_ROOT, "src/lib/db/apiKeys.ts"), "utf8");
   const auxiliaryIsolationSources = [
     "src/app/api/providers/[id]/models/route.ts",
+    "src/app/api/usage/codex-reset-credit/route.ts",
     "src/app/api/translator/send/route.ts",
     "src/app/api/translator/translate/route.ts",
     "src/lib/api/modelTestRunner.ts",
@@ -654,6 +658,16 @@ test("managed request surfaces are fenced centrally or rejected before independe
   // the exclusive-lease auxiliary fence that blocks model tests, translation, VNC,
   // reset-credits, and warmup.
   assert.doesNotMatch(unfencedUsageRefreshSource, /isConnectionUnavailableToAuxiliaryActivity/);
+
+  const appServerResetReadBack = fs.readFileSync(
+    path.join(REPO_ROOT, "src/lib/usage/codexAppServerReset.ts"),
+    "utf8"
+  );
+  assert.match(appServerResetReadBack, /getProviderConnectionById\(evidence\.connectionId\)/);
+  assert.match(
+    appServerResetReadBack,
+    /codexAppServerQuotaBinding\(connection\) === evidence\.binding/
+  );
 });
 
 test("SQLite claim-race retry removes only the lost candidate from the same policy-valid set", () => {

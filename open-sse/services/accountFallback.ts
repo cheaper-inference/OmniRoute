@@ -1120,6 +1120,23 @@ export function clearModelLock(
   );
 }
 
+/** Release only a previously observed quota-family lock without touching other model locks. */
+export function clearObservedQuotaFamilyLock(lock: ModelLockoutInfo): boolean {
+  if (lock.scope !== "quota_family") return false;
+  const key = getModelLockKey(lock.provider, lock.connectionId, lock.model);
+  const current = modelLockouts.get(key);
+  if (
+    !current ||
+    current.reason !== lock.reason ||
+    current.until !== lock.until ||
+    current.lockedAt !== Date.parse(lock.lockedAt) ||
+    current.failureCount !== lock.failureCount
+  ) {
+    return false;
+  }
+  return exactModelLock.clearMultiKeyLock(modelLockouts, modelFailureState, [key]);
+}
+
 function isPassthroughCreditScope(provider: string | null | undefined): boolean {
   const canonicalId = resolveProviderId(provider ?? "");
   return isCompatibleProvider(canonicalId) || isRegistryPassthroughProvider(canonicalId);

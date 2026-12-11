@@ -27,6 +27,7 @@ export const USAGE_FETCHER_PROVIDERS = [
   "claude",
   "anthropic",
   "codex",
+  "codex-app-server",
   "cursor",
   "kiro",
   "amazon-q",

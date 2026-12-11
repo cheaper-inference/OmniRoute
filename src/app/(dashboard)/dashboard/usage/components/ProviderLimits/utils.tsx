@@ -338,6 +338,7 @@ export function computeCanEditCutoff(quotas: any[]): boolean {
  */
 export const RESET_CREDIT_PROVIDERS = [
   "codex",
+  "codex-app-server",
   // grok-cli redeems through the same codex-reset-credit endpoint (tip of
   // release/v3.8.51); kept here so the generalized gate below covers it.
   "grok-cli",
@@ -350,7 +351,7 @@ export const RESET_CREDIT_PROVIDERS = [
 
 /** The redemption API backing a provider's reset credits, if supported. */
 export function getResetCreditEndpoint(provider: string): string | null {
-  if (provider === "codex" || provider === "grok-cli" || provider === "claude") {
+  if (["codex", "codex-app-server", "grok-cli", "claude"].includes(provider)) {
     return "/api/usage/codex-reset-credit";
   }
   if (["glm", "glm-cn", "glmt", "zai"].includes(provider)) {
@@ -392,10 +393,141 @@ export function computeCanRedeemResetCredit(
   context?: ResetCreditGateContext
 ): boolean {
   if (!canProviderRedeemResetCredit(provider)) return false;
+  const redemptionAvailable = (context?.raw as { resetCreditRedemptionAvailable?: unknown })
+    ?.resetCreditRedemptionAvailable;
+  if (provider === "codex-app-server" && redemptionAvailable !== true) return false;
+  if (provider === "codex" && redemptionAvailable === false) return false;
   if (quotas.some((q: any) => q?.isResetCredits && Number(q.creditCount ?? q.remaining ?? 0) > 0)) {
     return true;
   }
   return isClaudeResetCreditCountUnknown(provider, context);
+}
+
+type QuotaObservationTransport = "app-server" | "oauth";
+
+interface AppServerCacheFloor {
+  fetchedAt: number;
+  pending: boolean;
+  transport: QuotaObservationTransport;
+}
+
+export type AppServerCacheFloors = Map<string, AppServerCacheFloor>;
+
+interface QuotaObservation {
+  fetchedAt?: string | null;
+  source?: string | null;
+  resetCreditRedemptionAvailable?: boolean;
+  resetCreditRedemptionPending?: true;
+  oauthUsageFetchedAt?: string | null;
+}
+
+function recordAppServerCacheFloor(
+  floors: AppServerCacheFloors,
+  connectionId: string,
+  observedAt: string,
+  pending: boolean
+): boolean {
+  const fetchedAt = Date.parse(observedAt);
+  if (
+    !Number.isFinite(fetchedAt) ||
+    fetchedAt < (floors.get(connectionId)?.fetchedAt ?? -Infinity)
+  ) {
+    return false;
+  }
+  floors.set(connectionId, { fetchedAt, pending, transport: "app-server" });
+  return true;
+}
+
+export function beginAppServerResetObservation(floors: AppServerCacheFloors, connectionId: string) {
+  const dispatchFloor = floors.get(connectionId)?.fetchedAt ?? -Infinity;
+  return (observedAt: string, pending: boolean): boolean => {
+    const current = floors.get(connectionId);
+    // A real observation during the request may already include the redeemed credit.
+    const refreshedDuringReset = current && !current.pending && current.fetchedAt > dispatchFloor;
+    return (
+      recordAppServerCacheFloor(floors, connectionId, observedAt, pending) &&
+      !(pending && refreshedDuringReset)
+    );
+  };
+}
+
+export function pruneAppServerCacheFloors(
+  floors: AppServerCacheFloors,
+  connectionIds: ReadonlySet<unknown>
+): void {
+  for (const connectionId of floors.keys()) {
+    if (!connectionIds.has(connectionId)) floors.delete(connectionId);
+  }
+}
+
+function getQuotaObservationTransport(
+  provider: string,
+  usage: QuotaObservation,
+  previousTransport: QuotaObservationTransport
+): QuotaObservationTransport | null {
+  if (typeof usage.resetCreditRedemptionAvailable === "boolean") {
+    return usage.source === "upstream-response" ? null : "app-server";
+  }
+  if (provider !== "codex") return null;
+  if (previousTransport === "oauth") return "oauth";
+  const directRead = usage.source === "manual" || usage.source === "scheduled";
+  const projectedRead = usage.source === "upstream-response" && usage.oauthUsageFetchedAt;
+  return directRead || projectedRead ? "oauth" : null;
+}
+
+function getFreshQuotaObservationTime(
+  usage: QuotaObservation,
+  floor: AppServerCacheFloor,
+  transport: QuotaObservationTransport
+): number | null {
+  const fetchedAt = Date.parse(usage.fetchedAt ?? "");
+  const changedTransport = transport !== floor.transport;
+  const observedAt =
+    changedTransport && usage.source === "upstream-response"
+      ? Date.parse(usage.oauthUsageFetchedAt ?? "")
+      : fetchedAt;
+  if (!Number.isFinite(fetchedAt) || observedAt > fetchedAt) return null;
+  const mustBeNewer = floor.pending || changedTransport;
+  const stillPending =
+    floor.pending && usage.resetCreditRedemptionPending === true && !changedTransport;
+  const fresh =
+    mustBeNewer && !stillPending ? observedAt > floor.fetchedAt : fetchedAt >= floor.fetchedAt;
+  return fresh ? fetchedAt : null;
+}
+
+/** Use server observation time so an overlapping read cannot undo a redeemed credit. */
+export function acceptQuotaObservation(
+  floors: AppServerCacheFloors,
+  connectionId: string,
+  provider: string,
+  usage?: QuotaObservation | null
+): boolean {
+  const floor = floors.get(connectionId);
+  if (!floor) {
+    if (
+      typeof usage?.resetCreditRedemptionAvailable === "boolean" &&
+      usage.source !== "upstream-response"
+    ) {
+      recordAppServerCacheFloor(
+        floors,
+        connectionId,
+        usage.fetchedAt ?? "",
+        usage.resetCreditRedemptionPending === true
+      );
+    }
+    return true;
+  }
+  if (!usage) return false;
+  const transport = getQuotaObservationTransport(provider, usage, floor.transport);
+  if (!transport) return false;
+  const fetchedAt = getFreshQuotaObservationTime(usage, floor, transport);
+  if (fetchedAt === null) return false;
+  floors.set(connectionId, {
+    fetchedAt,
+    pending: usage.resetCreditRedemptionPending === true,
+    transport,
+  });
+  return true;
 }
 
 export function hasQuotaCutoffOverrides(connection: any): boolean {

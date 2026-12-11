@@ -18,6 +18,7 @@ function hasUsableCachedData(
   cache: ProviderLimitsCacheEntry | null | undefined
 ): boolean {
   return Boolean(
+    cache?.resetCreditRedemptionPending ||
     cache?.billing ||
     (cache?.quotas && Object.keys(cache.quotas).length > 0) ||
     (cache?.modelQuotas && Object.keys(cache.modelQuotas).length > 0) ||
@@ -50,6 +51,9 @@ export function toProviderLimitsCacheEntry(
       ? { rateLimitReachedType: usage.rateLimitReachedType }
       : {}),
     bankedResetCredits: Number.isFinite(bankedResetCredits) ? bankedResetCredits : undefined,
+    ...(typeof usage.resetCreditRedemptionAvailable === "boolean"
+      ? { resetCreditRedemptionAvailable: usage.resetCreditRedemptionAvailable }
+      : {}),
     paidCredits: parseCodexPaidCredits(usage.paidCredits),
     billing: sanitizeProviderBillingStatus(usage.billing),
     quotaGroups: Array.isArray(usage.quotaGroups)
