@@ -79,7 +79,7 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 270,
+    "batchSeq": 271,
     "ciRuns": 161,
     "landedPrs": 303,
     "landedBatches": 148,
@@ -2964,7 +2964,7 @@
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48853509029"
     }
   ],
-  "updatedAt": "2026-12-11T19:15:07.604Z",
+  "updatedAt": "2026-12-11T19:26:24.712Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
