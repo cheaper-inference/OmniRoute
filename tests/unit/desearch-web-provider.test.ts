@@ -113,7 +113,7 @@ test("the search route sends GET /web with pagination and normalizes ranked resu
   assert.equal(init?.body, undefined);
 });
 
-test("the search route applies strict Desearch domain filters before limiting results", async (t) => {
+test("the search route applies strict Desearch URL domain filters before limiting results", async (t) => {
   t.mock.method(globalThis, "fetch", async () =>
     Response.json({
       data: [
@@ -136,7 +136,10 @@ test("the search route applies strict Desearch domain filters before limiting re
         provider: "desearch",
         max_results: 2,
         strict_filters: true,
-        filters: { include_domains: ["example.com"], exclude_domains: ["ads.example.com"] },
+        filters: {
+          include_domains: ["https://example.com:443/path"],
+          exclude_domains: ["https://ads.example.com:8443/path"],
+        },
       }),
     })
   );
