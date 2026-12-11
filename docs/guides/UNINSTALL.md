@@ -14,8 +14,11 @@ This guide covers how to cleanly remove OmniRoute from your system.
 
 The uninstaller stops the OmniRoute process managed by PM2, if present, and leaves client
 configuration in place. Clients that still point to OmniRoute lose their connection once it
-stops. Full removal also deletes the data directory, `~/.omniroute` by default, along with
-its client configuration backups.
+stops. Full removal deletes the data directory OmniRoute uses (see [Data Directories](#data-directories)).
+It first copies the client configuration backups from `<DATA_DIR>/backups/<tool>/` to a folder
+next to it, such as `~/.omniroute-client-backups-<timestamp>`, and prints that path. It does not
+restore them. The copy can hold API keys and tokens and only your user can read it; delete it
+once you no longer need it.
 
 ### 1. Use the dashboard while OmniRoute is running
 
@@ -88,7 +91,7 @@ OmniRoute provides two built-in scripts for clean removal:
 npm run uninstall
 ```
 
-This removes the OmniRoute application but **preserves** your database, configurations, API keys, and provider settings in `~/.omniroute/`. Use this if you plan to reinstall later and want to keep your setup.
+This removes the OmniRoute application but **preserves** your database, configurations, API keys, and provider settings in the data directory, and prints where that directory is. Use this if you plan to reinstall later and want to keep your setup.
 
 ### Full Removal
 
@@ -100,9 +103,11 @@ This removes the application **and permanently erases** all data:
 
 - Database (`storage.sqlite`)
 - Provider configurations and API keys
-- Backup files
+- Database backups (client configuration backups are copied out first, as described in
+  [Revert client configuration](#revert-client-configuration))
 - Log files
-- All files in the `~/.omniroute/` directory
+- All other files in the data directory. The uninstaller finds it the same way the app does
+  (see [Data Directories](#data-directories)).
 
 > ⚠️ **Warning:** `npm run uninstall:full` is irreversible. All your provider connections, combos, API keys, and usage history will be permanently deleted.
 
@@ -204,7 +209,7 @@ OmniRoute stores data in the following locations by default:
 | `storage.sqlite-wal` | SQLite write-ahead log (temporary)                |
 | `storage.sqlite-shm` | SQLite shared memory (temporary)                  |
 | `call_logs/`         | Request payload archives                          |
-| `backups/`           | Automatic database backups                        |
+| `backups/`           | Database backups and client configuration backups |
 | `log.txt`            | Legacy request log (optional)                     |
 
 ---
