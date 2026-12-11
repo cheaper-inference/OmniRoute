@@ -2,7 +2,119 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b242",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b242-183a6494582c",
+    "candidateSha": "183a6494582c12310bca2627363abaebcf04de4f",
+    "baseSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
+    "treeSha": "10650dee521e6313c03e447a7f69e493c5c34759",
+    "prs": [
+      {
+        "n": 22658,
+        "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
+        "title": "test(routing): add a routing neutrality regression suite",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:36:15Z"
+      },
+      {
+        "n": 22660,
+        "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
+        "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:36:20Z"
+      }
+    ],
+    "stage": "landing",
+    "startedAt": "2026-12-11T15:02:00.984Z",
+    "attempts": 0,
+    "bisect": {
+      "rootBatchId": "b241",
+      "segments": [
+        [
+          {
+            "n": 22658,
+            "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
+            "title": "test(routing): add a routing neutrality regression suite",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:36:15Z"
+          },
+          {
+            "n": 22660,
+            "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
+            "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:36:20Z"
+          }
+        ],
+        [
+          {
+            "n": 22474,
+            "head": "8840c7a403268d0f72f9e6ce83654a4ee077a71c",
+            "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:39:08Z"
+          },
+          {
+            "n": 22452,
+            "head": "d12eaef2527a9949201a68c16d5ee5f3ba8e09a4",
+            "title": "fix(search): correct free search quotas, add native fetch quotas and derive the free-tier note",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:43:08Z"
+          }
+        ],
+        [
+          {
+            "n": 22601,
+            "head": "4d602185245cb7474f8315375034e8b3ba3a8db8",
+            "title": "fix(docker): retry apk in the Wolfi runtime-os stage",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:43:17Z"
+          },
+          {
+            "n": 22604,
+            "head": "92e3feec3152f45ce58e6dd9ae8f39bb4bc14736",
+            "title": "fix(dashboard): show a failed request log load as the kit alert, not above the empty state",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:43:22Z"
+          },
+          {
+            "n": 22646,
+            "head": "68b11bd0cc5b61c97e621f912a9343b640c71640",
+            "title": "chore(i18n): flag locale values that are leftovers, not translations (KEA-10562)",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:43:30Z"
+          },
+          {
+            "n": 22651,
+            "head": "c7e1904da0d9104b77424f34197d49bfd40f871c",
+            "title": "feat(usage): expose Codex banked reset credit expirations in Provider Limits (KEA-9159)",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:43:36Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 3,
+      "hang": false,
+      "rootHint": {
+        "named": [
+          22474
+        ],
+        "checks": [
+          "Candidate Pre-flight (static)",
+          "Lint"
+        ],
+        "applied": false
+      },
+      "knownRed": [
+        22474,
+        22452
+      ]
+    },
+    "landAttempts": 1
+  },
   "baseChecks": [
     {
       "baseSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
@@ -88,56 +200,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T20:11:44.342Z",
-      "type": "batch-started",
-      "batchId": "b106",
-      "prs": [
-        20328,
-        22021,
-        22074,
-        22089,
-        22119,
-        22128,
-        22149
-      ],
-      "sha": "6bd480b02cdf005430c0d1437dbbf6d28f2b4e8b",
-      "detail": "7 PR(s) on 420dd2c0ea66; window 7",
-      "labeledAt": {
-        "20328": "2026-12-08T20:09:48Z",
-        "22021": "2026-12-08T20:09:54Z",
-        "22074": "2026-12-08T20:10:00Z",
-        "22089": "2026-12-08T20:10:06Z",
-        "22119": "2026-12-08T20:10:12Z",
-        "22128": "2026-12-08T20:10:20Z",
-        "22149": "2026-12-08T20:10:26Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48150669998"
-    },
-    {
-      "at": "2026-12-08T20:11:53.421Z",
-      "type": "batch-started",
-      "batchId": "b107",
-      "prs": [
-        22240,
-        22243,
-        22248,
-        22298
-      ],
-      "sha": "6f2726052b7cd0d3643b71c35f04d9fcb92e57b7",
-      "detail": "4 PR(s) on 6bd480b02cdf; window 7; stacked on b106, compared with 420dd2c0ea66",
-      "labeledAt": {
-        "22240": "2026-12-08T20:10:33Z",
-        "22243": "2026-12-08T20:10:39Z",
-        "22248": "2026-12-08T20:10:45Z",
-        "22298": "2026-12-08T20:10:51Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48150669998"
-    },
     {
       "at": "2026-12-08T20:32:45.904Z",
       "type": "checks-red",
@@ -3079,9 +3141,39 @@
       "sha": "a8493f62af66ca2110cc1b83d542573d4047663d",
       "detail": "prefix 6 of 8 (parallel round); failed: Candidate Pre-flight (static)",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48809958656"
+    },
+    {
+      "at": "2026-12-11T15:24:06.532Z",
+      "type": "checks-green",
+      "batchId": "b242",
+      "prs": [
+        22658,
+        22660
+      ],
+      "sha": "183a6494582c12310bca2627363abaebcf04de4f",
+      "detail": "prefix 2 of 8 (parallel round)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48812934081"
+    },
+    {
+      "at": "2026-12-11T15:24:06.532Z",
+      "type": "bisect-split",
+      "batchId": "b242",
+      "prs": [
+        22658,
+        22660,
+        22474,
+        22452,
+        22601,
+        22604,
+        22646,
+        22651
+      ],
+      "sha": "183a6494582c12310bca2627363abaebcf04de4f",
+      "detail": "prefix of 2 green, lands first; the culprit is within #22474, #22452",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48812934081"
     }
   ],
-  "updatedAt": "2026-12-11T15:08:29.683Z",
+  "updatedAt": "2026-12-11T15:24:20.532Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3092,314 +3184,8 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "round": {
-    "rootBatchId": "b241",
-    "segment": [
-      {
-        "n": 22658,
-        "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
-        "title": "test(routing): add a routing neutrality regression suite",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:36:15Z"
-      },
-      {
-        "n": 22660,
-        "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
-        "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:36:20Z"
-      },
-      {
-        "n": 22474,
-        "head": "8840c7a403268d0f72f9e6ce83654a4ee077a71c",
-        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:39:08Z"
-      },
-      {
-        "n": 22452,
-        "head": "d12eaef2527a9949201a68c16d5ee5f3ba8e09a4",
-        "title": "fix(search): correct free search quotas, add native fetch quotas and derive the free-tier note",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:43:08Z"
-      },
-      {
-        "n": 22601,
-        "head": "4d602185245cb7474f8315375034e8b3ba3a8db8",
-        "title": "fix(docker): retry apk in the Wolfi runtime-os stage",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:43:17Z"
-      },
-      {
-        "n": 22604,
-        "head": "92e3feec3152f45ce58e6dd9ae8f39bb4bc14736",
-        "title": "fix(dashboard): show a failed request log load as the kit alert, not above the empty state",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:43:22Z"
-      },
-      {
-        "n": 22646,
-        "head": "68b11bd0cc5b61c97e621f912a9343b640c71640",
-        "title": "chore(i18n): flag locale values that are leftovers, not translations (KEA-10562)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:43:30Z"
-      },
-      {
-        "n": 22651,
-        "head": "c7e1904da0d9104b77424f34197d49bfd40f871c",
-        "title": "feat(usage): expose Codex banked reset credit expirations in Provider Limits (KEA-9159)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:43:36Z"
-      }
-    ],
-    "bisect": {
-      "rootBatchId": "b241",
-      "segments": [
-        [
-          {
-            "n": 22658,
-            "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
-            "title": "test(routing): add a routing neutrality regression suite",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:36:15Z"
-          },
-          {
-            "n": 22660,
-            "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
-            "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:36:20Z"
-          },
-          {
-            "n": 22474,
-            "head": "8840c7a403268d0f72f9e6ce83654a4ee077a71c",
-            "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:39:08Z"
-          },
-          {
-            "n": 22452,
-            "head": "d12eaef2527a9949201a68c16d5ee5f3ba8e09a4",
-            "title": "fix(search): correct free search quotas, add native fetch quotas and derive the free-tier note",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:43:08Z"
-          },
-          {
-            "n": 22601,
-            "head": "4d602185245cb7474f8315375034e8b3ba3a8db8",
-            "title": "fix(docker): retry apk in the Wolfi runtime-os stage",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:43:17Z"
-          },
-          {
-            "n": 22604,
-            "head": "92e3feec3152f45ce58e6dd9ae8f39bb4bc14736",
-            "title": "fix(dashboard): show a failed request log load as the kit alert, not above the empty state",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:43:22Z"
-          },
-          {
-            "n": 22646,
-            "head": "68b11bd0cc5b61c97e621f912a9343b640c71640",
-            "title": "chore(i18n): flag locale values that are leftovers, not translations (KEA-10562)",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:43:30Z"
-          },
-          {
-            "n": 22651,
-            "head": "c7e1904da0d9104b77424f34197d49bfd40f871c",
-            "title": "feat(usage): expose Codex banked reset credit expirations in Provider Limits (KEA-9159)",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:43:36Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [],
-      "steps": 0,
-      "hang": false,
-      "rootHint": {
-        "named": [
-          22474
-        ],
-        "checks": [
-          "Candidate Pre-flight (static)",
-          "Lint"
-        ],
-        "applied": false
-      },
-      "knownRed": [
-        22658,
-        22660,
-        22474,
-        22452,
-        22601,
-        22604,
-        22646,
-        22651
-      ]
-    },
-    "onto": null,
-    "startedAt": "2026-12-11T15:02:42.091Z",
-    "probes": [
-      {
-        "batchId": "b242",
-        "candidateRef": "omni-queue/release-v3.8.56/b242-183a6494582c",
-        "candidateSha": "183a6494582c12310bca2627363abaebcf04de4f",
-        "baseSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
-        "treeSha": "10650dee521e6313c03e447a7f69e493c5c34759",
-        "prs": [
-          {
-            "n": 22658,
-            "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
-            "title": "test(routing): add a routing neutrality regression suite",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:36:15Z"
-          },
-          {
-            "n": 22660,
-            "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
-            "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:36:20Z"
-          }
-        ],
-        "size": 2,
-        "startedAt": "2026-12-11T15:02:00.984Z",
-        "status": "testing"
-      },
-      {
-        "batchId": "b243",
-        "candidateRef": "omni-queue/release-v3.8.56/b243-a55feb982c23",
-        "candidateSha": "a55feb982c23e3e46add2c2287fb23527197b599",
-        "baseSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
-        "treeSha": "d804eda97f561ff01606982a1a3008f51fcf7492",
-        "prs": [
-          {
-            "n": 22658,
-            "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
-            "title": "test(routing): add a routing neutrality regression suite",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:36:15Z"
-          },
-          {
-            "n": 22660,
-            "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
-            "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:36:20Z"
-          },
-          {
-            "n": 22474,
-            "head": "8840c7a403268d0f72f9e6ce83654a4ee077a71c",
-            "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:39:08Z"
-          },
-          {
-            "n": 22452,
-            "head": "d12eaef2527a9949201a68c16d5ee5f3ba8e09a4",
-            "title": "fix(search): correct free search quotas, add native fetch quotas and derive the free-tier note",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:43:08Z"
-          }
-        ],
-        "size": 4,
-        "startedAt": "2026-12-11T15:02:19.293Z",
-        "status": "red",
-        "failedChecks": [
-          "Candidate Pre-flight (static)"
-        ],
-        "passedChecks": [
-          "Bun SQLite Compatibility (ubuntu-latest)",
-          "Bun SQLite Compatibility (windows-latest)",
-          "Change Classification",
-          "Docs Gates (fast-path)",
-          "Docs Lint (prose — advisory)",
-          "Docs Sync (Strict)",
-          "Ecosystem E2E (live server)",
-          "i18n Glossary (zh-CN, ko)",
-          "i18n Validation (all languages)",
-          "Install-scripts policy",
-          "Merge integrity (changelog + generated skills)",
-          "Protocol Clients E2E (live server, advisory)",
-          "Quality Gates (Extended)",
-          "Security Tests"
-        ]
-      },
-      {
-        "batchId": "b244",
-        "candidateRef": "omni-queue/release-v3.8.56/b244-a8493f62af66",
-        "candidateSha": "a8493f62af66ca2110cc1b83d542573d4047663d",
-        "baseSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
-        "treeSha": "b6f8419aeb02d31499894df6fdb722ee334cfbcf",
-        "prs": [
-          {
-            "n": 22658,
-            "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
-            "title": "test(routing): add a routing neutrality regression suite",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:36:15Z"
-          },
-          {
-            "n": 22660,
-            "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
-            "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:36:20Z"
-          },
-          {
-            "n": 22474,
-            "head": "8840c7a403268d0f72f9e6ce83654a4ee077a71c",
-            "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:39:08Z"
-          },
-          {
-            "n": 22452,
-            "head": "d12eaef2527a9949201a68c16d5ee5f3ba8e09a4",
-            "title": "fix(search): correct free search quotas, add native fetch quotas and derive the free-tier note",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:43:08Z"
-          },
-          {
-            "n": 22601,
-            "head": "4d602185245cb7474f8315375034e8b3ba3a8db8",
-            "title": "fix(docker): retry apk in the Wolfi runtime-os stage",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:43:17Z"
-          },
-          {
-            "n": 22604,
-            "head": "92e3feec3152f45ce58e6dd9ae8f39bb4bc14736",
-            "title": "fix(dashboard): show a failed request log load as the kit alert, not above the empty state",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:43:22Z"
-          }
-        ],
-        "size": 6,
-        "startedAt": "2026-12-11T15:02:37.493Z",
-        "status": "red",
-        "failedChecks": [
-          "Candidate Pre-flight (static)"
-        ],
-        "passedChecks": [
-          "Bun SQLite Compatibility (ubuntu-latest)",
-          "Bun SQLite Compatibility (windows-latest)",
-          "Change Classification",
-          "Docs Gates (fast-path)",
-          "Docs Lint (prose — advisory)",
-          "Docs Sync (Strict)",
-          "Ecosystem E2E (live server)",
-          "i18n Glossary (zh-CN, ko)",
-          "i18n Validation (all languages)",
-          "Install-scripts policy",
-          "Merge integrity (changelog + generated skills)",
-          "Protocol Clients E2E (live server, advisory)",
-          "Quality Gates (Extended)",
-          "Security Tests"
-        ]
-      }
-    ]
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-11T15:24:20.532Z"
   }
 }
