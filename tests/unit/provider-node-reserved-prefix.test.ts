@@ -251,7 +251,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Radar v2 plan 09 W02 adds eight distinct prefixes with matching IDs and aliases (504 → 512).
   // Plan 05 W17 adds nine prefixes with matching IDs and aliases (512 → 521).
   // Plan 05 W18 reserves five provider IDs as aliases (521 → 526).
-  assert.equal(RESERVED_PREFIX_COUNT, 526);
+  // Obscurify.ai (#18463) registers id "obscurify" with the same alias (+1: 526 -> 527).
+  assert.equal(RESERVED_PREFIX_COUNT, 527);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -274,7 +275,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mll"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ocs"), true);
-  for (const id of ["replicate", "cerebrium", "hetzner", "grokified"]) {
+  for (const id of ["replicate", "cerebrium", "hetzner", "grokified", "obscurify"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true);
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ainetcafe"), true);
@@ -287,6 +288,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("megabrain"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mb"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("chatgpt"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("obscurify"), true);
 });
 
 test("notrack-web registry id and alias stay reserved", () => {
