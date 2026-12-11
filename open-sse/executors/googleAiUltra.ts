@@ -20,6 +20,18 @@ const SKIP_SIGNATURE = "skip_thought_signature_validator";
 const DEFAULT_MAX_OUTPUT_TOKENS = 32_768;
 const EFFORT_SUFFIXES = ["xhigh", "high", "medium", "low", "minimal"] as const;
 const THINKING_LEVELS = new Set<string>(EFFORT_SUFFIXES);
+/**
+ * Levels each model accepts and the one an unspecified effort gets, as the
+ * Hermes client sends them: any other level is an HTTP 400, Gemini 4 rejects
+ * `minimal`, and Carbon/Flash-Lite reject `xhigh`.
+ */
+const THINKING_BY_MODEL: Record<string, { levels: readonly string[]; fallback: string }> = {
+  "gemini-4-hydrogen": { levels: ["low", "medium", "high", "xhigh"], fallback: "high" },
+  "gemini-4-neon": { levels: ["low", "medium", "high", "xhigh"], fallback: "high" },
+  "gemini-4-carbon": { levels: ["low", "medium", "high"], fallback: "medium" },
+  "gemini-3.5-flash-lite": { levels: ["minimal", "low", "medium", "high"], fallback: "low" },
+  "gemini-flash-lite-latest": { levels: ["minimal", "low", "medium", "high"], fallback: "low" },
+};
 const IMAGE_MIME = new Set([
   "image/png",
   "image/jpeg",
@@ -221,9 +233,17 @@ function buildRequest(input: ExecuteInput): Json {
   const { steps, system } = buildSteps(body.messages);
   const tools = toolsOf(body.tools);
   const requestedEffort = typeof body.reasoning_effort === "string" ? body.reasoning_effort : null;
-  const thinkingLevel = [effort, requestedEffort].find(
+  const requested = [effort, requestedEffort].find(
     (value): value is string => typeof value === "string" && THINKING_LEVELS.has(value)
   );
+  // A suffix pins the level; otherwise the caller decides and an unset effort
+  // takes the model's default rather than sending no thinking config at all.
+  const modelThinking = THINKING_BY_MODEL[model];
+  const thinkingLevel = modelThinking
+    ? requested && modelThinking.levels.includes(requested)
+      ? requested
+      : modelThinking.fallback
+    : requested;
   const maxTokens =
     Number(body.max_tokens) || Number(body.max_completion_tokens) || DEFAULT_MAX_OUTPUT_TOKENS;
   const generation: Json = { max_output_tokens: maxTokens };

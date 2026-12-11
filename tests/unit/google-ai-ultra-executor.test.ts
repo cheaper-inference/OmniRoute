@@ -258,3 +258,36 @@ test("an upstream error keeps its status and surfaces the message", async () => 
   const payload = await response.json();
   assert.match(JSON.stringify(payload), /slow down/);
 });
+
+test("an unset effort takes the model's own default level", async () => {
+  const calls = stubFetch(
+    () =>
+      new Response(JSON.stringify({ status: "completed", steps: [], usage: {} }), { status: 200 })
+  );
+  await execute({ model: "gemini-4-carbon", messages: [{ role: "user", content: "hi" }] });
+  const generation = calls[0].body.generation_config as Record<string, unknown>;
+  assert.equal(generation.thinking_level, "medium");
+});
+
+test("the caller's reasoning_effort wins on a bare model and is clamped to its levels", async () => {
+  const calls = stubFetch(
+    () =>
+      new Response(JSON.stringify({ status: "completed", steps: [], usage: {} }), { status: 200 })
+  );
+  await execute({
+    model: "gemini-flash-lite-latest",
+    messages: [{ role: "user", content: "hi" }],
+    reasoning_effort: "high",
+  });
+  const flash = calls[0].body.generation_config as Record<string, unknown>;
+  assert.equal(flash.thinking_level, "high");
+
+  // Flash-Lite rejects xhigh; the model's default stands in.
+  await execute({
+    model: "gemini-flash-lite-latest",
+    messages: [{ role: "user", content: "hi" }],
+    reasoning_effort: "xhigh",
+  });
+  const clamped = calls[1].body.generation_config as Record<string, unknown>;
+  assert.equal(clamped.thinking_level, "low");
+});
