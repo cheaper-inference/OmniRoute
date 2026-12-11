@@ -32,6 +32,9 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 const { DefaultExecutor } = await import("../../../open-sse/executors/default.ts");
 const { MISTRAL_SUBSCRIPTION_URL, getMistralUserPlanLabel, resetMistralSubscriptionPlanCache } =
   await import("../../../open-sse/services/mistralSubscriptionFetcher.ts");
+const { setParamFilterConfig, deleteParamFilterConfig } =
+  await import("../../../src/lib/db/paramFilters.ts");
+const { isParamBlockedByConfig } = await import("../../../open-sse/translator/paramSupport.ts");
 const core = await import("../../../src/lib/db/core.ts");
 
 const originalFetch = globalThis.fetch;
@@ -231,4 +234,33 @@ test("a throwing plan side-call never takes down the request path", async () => 
   );
   // The failure negative-caches: no plan data for the connection.
   assert.equal(getMistralUserPlanLabel("conn-sidecall-throw"), null);
+});
+
+test("isParamBlockedByConfig honors provider-level and model-level blocks", () => {
+  // The same store the executor's rejection seam reads: a blocklisted field
+  // must suppress the fingerprint's re-injection (applyConfigFilters deletes
+  // it, isParamBlockedByConfig reports it).
+  setParamFilterConfig("mistral", {
+    block: ["metadata"],
+    allow: [],
+    models: { "mistral-small-latest": { block: ["temperature"] } },
+  });
+  try {
+    // Provider-level block.
+    assert.equal(isParamBlockedByConfig("mistral", null, "metadata"), true);
+    assert.equal(isParamBlockedByConfig("mistral", "mistral-large-latest", "metadata"), true);
+    // Model-level block, stricter than the provider level.
+    assert.equal(isParamBlockedByConfig("mistral", "mistral-small-latest", "temperature"), true);
+    // The same field is not blocked for another model.
+    assert.equal(isParamBlockedByConfig("mistral", "mistral-large-latest", "temperature"), false);
+    // Unblocked fields, other providers, and missing inputs answer false.
+    assert.equal(isParamBlockedByConfig("mistral", null, "tools"), false);
+    assert.equal(isParamBlockedByConfig("openai", null, "metadata"), false);
+    assert.equal(isParamBlockedByConfig(null, null, "metadata"), false);
+    assert.equal(isParamBlockedByConfig("mistral", null, ""), false);
+  } finally {
+    deleteParamFilterConfig("mistral");
+  }
+  // After the delete the config answers false again.
+  assert.equal(isParamBlockedByConfig("mistral", null, "metadata"), false);
 });

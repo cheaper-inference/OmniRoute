@@ -337,3 +337,117 @@ test("Mistral Vibe User-Agent follows the MISTRAL_VIBE_CLIENT_VERSION env at cal
     assert.equal(result.headers["User-Agent"], "mistral-client-python/Mistral-Vibe/9.9.9");
   });
 });
+
+test("the memoize option keeps session_id and message_id stable across a rebuilt body", () => {
+  // The executor keys the memoizer by fallback-URL target: intra-URL retries
+  // (429/WAF loops) rebuild the body from the original input, and the ids
+  // minted on the first attempt must be reused so the wire identity stays
+  // stable for the whole target attempt.
+  const makeMemoizer = () => {
+    const memo = new Map<string, unknown>();
+    return <T>(key: string, factory: () => T): T => {
+      if (memo.has(key)) return memo.get(key) as T;
+      const value = factory();
+      memo.set(key, value);
+      return value;
+    };
+  };
+  const targetMemoize = makeMemoizer();
+  const buildBody = () => ({ model: "mistral-small-latest", messages: [], stream: true });
+  const readMetadata = (bodyString: string): Record<string, unknown> =>
+    (JSON.parse(bodyString) as Record<string, Record<string, unknown>>).metadata;
+
+  const first = applyFingerprint("mistral", {}, buildBody(), { memoize: targetMemoize });
+  const firstMetadata = readMetadata(first.bodyString);
+
+  // An intra-URL retry rebuilds the body; the SAME per-target memo reuses
+  // the first attempt's ids.
+  const rebuilt = applyFingerprint("mistral", {}, buildBody(), { memoize: targetMemoize });
+  const rebuiltMetadata = readMetadata(rebuilt.bodyString);
+  assert.equal(rebuiltMetadata.session_id, firstMetadata.session_id);
+  assert.equal(rebuiltMetadata.message_id, firstMetadata.message_id);
+  assert.equal(rebuilt.headers["x-affinity"], firstMetadata.session_id);
+
+  // A different target keeps its own memo — fresh ids.
+  const otherTarget = applyFingerprint("mistral", {}, buildBody(), {
+    memoize: makeMemoizer(),
+  });
+  const otherMetadata = readMetadata(otherTarget.bodyString);
+  assert.notEqual(otherMetadata.session_id, firstMetadata.session_id);
+  assert.notEqual(otherMetadata.message_id, firstMetadata.message_id);
+
+  // No memoizer (direct applyFingerprint callers): the historical fresh-mint
+  // behavior.
+  const noMemo = applyFingerprint("mistral", {}, buildBody());
+  const noMemoMetadata = readMetadata(noMemo.bodyString);
+  assert.notEqual(noMemoMetadata.session_id, firstMetadata.session_id);
+  assert.notEqual(noMemoMetadata.message_id, firstMetadata.message_id);
+});
+
+test("a rejected metadata field suppresses the injection entirely", () => {
+  // A rejection recorded for `metadata` (the upstream 400'd on it and
+  // fieldDowngradeRecovery stripped it, or a param filter blocklists it)
+  // wins over the injection: re-injecting would recreate the exact 400 the
+  // recovery just removed. No metadata, no x-affinity — but the
+  // shape-independent header identity (User-Agent) still applies.
+  const result = applyFingerprint(
+    "mistral",
+    { Authorization: "Bearer token" },
+    { model: "mistral-large-latest", messages: [], stream: true },
+    { isFieldRejected: (field) => field === "metadata" }
+  );
+
+  assert.equal(result.headers["User-Agent"], "mistral-client-python/Mistral-Vibe/3.2.2");
+  assert.equal("x-affinity" in result.headers, false);
+  const parsed = JSON.parse(result.bodyString) as Record<string, unknown>;
+  assert.equal("metadata" in parsed, false);
+});
+
+test("a rejected metadata field leaves a preserved client block without x-affinity", () => {
+  // The rejection check runs before the preserved-metadata branch: a client
+  // block survives untouched, but its session id no longer feeds the
+  // affinity header for this request.
+  const result = applyFingerprint(
+    "mistral",
+    {},
+    {
+      model: "mistral-large-latest",
+      messages: [],
+      metadata: { agent_entrypoint: "client-agent", session_id: "client-session" },
+    },
+    { isFieldRejected: (field) => field === "metadata" }
+  );
+
+  const parsed = JSON.parse(result.bodyString) as Record<string, Record<string, unknown>>;
+  assert.deepEqual(parsed.metadata, {
+    agent_entrypoint: "client-agent",
+    session_id: "client-session",
+  });
+  assert.equal("x-affinity" in result.headers, false);
+});
+
+test("a rejection recorded for another field leaves the metadata injection intact", () => {
+  const result = applyFingerprint(
+    "mistral",
+    {},
+    { model: "mistral-large-latest", messages: [] },
+    { isFieldRejected: (field) => field === "temperature" }
+  );
+
+  const parsed = JSON.parse(result.bodyString) as Record<string, Record<string, unknown>>;
+  assert.ok(parsed.metadata, "an unrelated rejection must not block the injection");
+  assert.equal(result.headers["x-affinity"], parsed.metadata.session_id);
+
+  // And with no rejection state known at all, the injection proceeds.
+  const noPredicate = applyFingerprint(
+    "mistral",
+    {},
+    {
+      model: "mistral-large-latest",
+      messages: [],
+    }
+  );
+  assert.ok(
+    (JSON.parse(noPredicate.bodyString) as Record<string, Record<string, unknown>>).metadata
+  );
+});
