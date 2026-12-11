@@ -1,9 +1,4 @@
-// Regression for #19882: a custom model on the direct single-model path with
-// no context metadata resolves only to the generic 128000 catch-all
-// (`resolveTokenLimit(provider, model)` -> `{ limit: 128000, specific: false }`).
-// That unsourced fallback must not hard-reject large prompts locally before
-// reaching the upstream provider, while sourced limits (manual overrides, env
-// overrides, cataloged windows, or explicit input caps) keep their guard teeth.
+// Regression for #19882, based on the test from PR #20175 by @zerafachris.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -11,186 +6,157 @@ import os from "node:os";
 import path from "node:path";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-unsourced-19882-"));
+const originalDataDir = process.env.DATA_DIR;
 process.env.DATA_DIR = TEST_DATA_DIR;
 
-const core = await import("../../src/lib/db/core.ts");
-const contexts = await import("../../src/lib/db/modelContextOverrides.ts");
-const { enforceFinalOutputTokenBudget } =
-  await import("../../open-sse/handlers/chatCore/finalOutputBudget.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { createCombo } = await import("../../src/lib/db/combos.ts");
+const { updateCompressionSettings } = await import("../../src/lib/db/compression.ts");
+const { removeModelContextOverride, setModelContextOverride } =
+  await import("../../src/lib/db/modelContextOverrides.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
-const { resolveTokenLimit } = await import("../../open-sse/services/contextManager.ts");
+const { estimateTokens, resolveTokenLimit } =
+  await import("../../open-sse/services/contextManager.ts");
 
 const CUSTOM_PROVIDER = "bailian-coding-plan-19882";
 const CUSTOM_MODEL = "qwen4-max-preview-19882";
+const SIBLING_MODEL = "qwen4-sibling-19882";
+const COMBO_NAME = "unsourced-context-19882";
+const BASE_URL = "https://bcp19882.example.test/v1";
+const ENV_KEYS = ["CONTEXT_LENGTH_BAILIAN_CODING_PLAN_19882", "CONTEXT_LENGTH_DEFAULT"];
+const savedEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 
 const originalFetch = globalThis.fetch;
-let fetchCalls: Array<{ url: string; body: Record<string, unknown> | null }> = [];
+let fetchCalls: Array<{ url: string; body: { model?: string; messages?: unknown } }> = [];
 
-async function resetStorage() {
-  core.resetDbInstance();
-  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-  fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+function oversizedHistory() {
+  // About 150k estimated tokens across turns that can be compacted.
+  const content = " word".repeat(5_000);
+  const messages = Array.from({ length: 12 }, (_, turn) => [
+    { role: "user", content: `Turn ${turn} user:${content}` },
+    { role: "assistant", content: `Turn ${turn} assistant:${content}` },
+  ]).flat();
+  messages.push({ role: "user", content: "Final question?" });
+  assert.ok(estimateTokens(messages) > 128_000);
+  return messages;
 }
 
-function buildDirectRequest(content: string) {
+function buildRequest(
+  messages: ReturnType<typeof oversizedHistory>,
+  comboName: string | null = null
+) {
+  const body = { model: CUSTOM_MODEL, messages, max_tokens: 16, stream: false };
   return {
-    body: {
-      model: CUSTOM_MODEL,
-      messages: [{ role: "user", content }],
-      max_tokens: 16,
-      stream: false,
-    },
-    modelInfo: {
-      provider: CUSTOM_PROVIDER,
-      model: CUSTOM_MODEL,
-      extendedContext: false,
-    },
-    credentials: {
-      apiKey: "sk-test",
-      providerSpecificData: { baseUrl: "https://bcp19882.example.test/v1" },
-    },
+    body: structuredClone(body),
+    modelInfo: { provider: CUSTOM_PROVIDER, model: CUSTOM_MODEL, extendedContext: false },
+    credentials: { apiKey: "test-key", providerSpecificData: { baseUrl: BASE_URL } },
     clientRawRequest: {
       endpoint: "/v1/chat/completions",
-      body: {
-        model: CUSTOM_MODEL,
-        messages: [{ role: "user", content }],
-        max_tokens: 16,
-        stream: false,
-      },
+      body: structuredClone(body),
       headers: new Headers({ accept: "application/json" }),
     },
     userAgent: "unit-test",
-    isCombo: false,
-    comboName: null,
-    log: {
-      debug() {},
-      info() {},
-      warn() {},
-      error() {},
-    },
+    isCombo: comboName !== null,
+    comboName,
+    log: { debug() {}, info() {}, warn() {}, error() {} },
   };
 }
 
-test.before(async () => {
-  await resetStorage();
+test.beforeEach(() => {
+  for (const key of ENV_KEYS) delete process.env[key];
+  fetchCalls = [];
   globalThis.fetch = async (input, init) => {
-    const url =
-      typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-    const rawBody = typeof init?.body === "string" ? init.body : null;
-    fetchCalls.push({
-      url,
-      body: rawBody ? (JSON.parse(rawBody) as Record<string, unknown>) : null,
+    const url = input instanceof Request ? input.url : String(input);
+    const body = JSON.parse(String(init?.body));
+    fetchCalls.push({ url, body });
+    return Response.json({
+      id: "chatcmpl-19882",
+      object: "chat.completion",
+      model: CUSTOM_MODEL,
+      choices: [
+        { index: 0, message: { role: "assistant", content: "stub ok" }, finish_reason: "stop" },
+      ],
+      usage: { prompt_tokens: 150_300, completion_tokens: 4, total_tokens: 150_304 },
     });
-    return new Response(
-      JSON.stringify({
-        id: "chatcmpl-19882",
-        object: "chat.completion",
-        choices: [{ index: 0, message: { role: "assistant", content: "stub ok" } }],
-        usage: { prompt_tokens: 150029, completion_tokens: 4, total_tokens: 150033 },
-      }),
-      {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      }
-    );
   };
 });
 
-test.after(() => {
+test.after(async () => {
   globalThis.fetch = originalFetch;
-  core.resetDbInstance();
+  for (const key of ENV_KEYS) {
+    if (savedEnv[key] === undefined) delete process.env[key];
+    else process.env[key] = savedEnv[key];
+  }
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  if (originalDataDir === undefined) delete process.env.DATA_DIR;
+  else process.env.DATA_DIR = originalDataDir;
 });
 
-test("#19882: enforceFinalOutputTokenBudget skips the context-window hard reject when contextLimitSpecific is false", () => {
-  const unsourcedResult = enforceFinalOutputTokenBudget({
-    body: { messages: [{ role: "user", content: "hi" }], max_tokens: 16 },
-    finalEstimatedInputTokens: 168_763,
-    finalContextLimit: 128_000,
-    contextLimitSpecific: false,
-    contextWindowChecksDisabled: false,
-    modelOutputCap: null,
-    effectiveInputCap: null,
-    provider: CUSTOM_PROVIDER,
-    effectiveModel: CUSTOM_MODEL,
-    sourceFormat: "openai",
-    targetFormat: "openai",
-  });
-  assert.equal(unsourcedResult.ok, true);
-  if (unsourcedResult.ok) {
-    assert.equal(unsourcedResult.body.max_tokens, 16);
-  }
-
-  const inputCappedResult = enforceFinalOutputTokenBudget({
-    body: { messages: [{ role: "user", content: "hi" }], max_tokens: 16 },
-    finalEstimatedInputTokens: 168_763,
-    finalContextLimit: 128_000,
-    contextLimitSpecific: false,
-    contextWindowChecksDisabled: false,
-    modelOutputCap: null,
-    effectiveInputCap: 100_000,
-    provider: CUSTOM_PROVIDER,
-    effectiveModel: CUSTOM_MODEL,
-    sourceFormat: "openai",
-    targetFormat: "openai",
-  });
-  assert.equal(inputCappedResult.ok, false);
-  if (!inputCappedResult.ok) {
-    assert.match(inputCappedResult.message, /max input 100000/);
-  }
-});
-
-test("#19882 A: direct single-model request with unsourced 128000 fallback is not hard-rejected locally", async () => {
-  fetchCalls = [];
-  contexts.removeModelContextOverride(CUSTOM_PROVIDER, CUSTOM_MODEL);
+test("#19882 A: the generic fallback forwards the original messages with compaction enabled", async () => {
+  await updateCompressionSettings({ enabled: true, defaultMode: "off" });
   assert.deepEqual(resolveTokenLimit(CUSTOM_PROVIDER, CUSTOM_MODEL), {
     limit: 128_000,
     specific: false,
   });
+  const messages = oversizedHistory();
 
-  // 600k chars -> ~150k estimated tokens: above the unsourced 128000 fallback.
-  const content = "x".repeat(600_000);
-  const result = await handleChatCore(buildDirectRequest(content));
-  assert.equal(
-    result.success,
-    true,
-    `direct custom model with specific=false must reach upstream and succeed; got: ${
-      result.success
-        ? ""
-        : ((result as { rawMessage?: string; error: string }).rawMessage ??
-          (result as { error: string }).error)
-    }`
-  );
-  assert.equal(fetchCalls.length, 1, "expected request to reach upstream fetch mock");
-  assert.match(fetchCalls[0].url, /bcp19882\.example\.test/);
-  assert.equal(fetchCalls[0].body?.model, CUSTOM_MODEL);
+  const result = await handleChatCore(buildRequest(messages));
+
+  assert.equal(result.success, true, "expected the direct request to succeed");
+  assert.equal(fetchCalls.length, 1);
+  assert.equal(fetchCalls[0].url, `${BASE_URL}/chat/completions`);
+  assert.equal(fetchCalls[0].body.model, CUSTOM_MODEL);
+  assert.deepEqual(fetchCalls[0].body.messages, messages);
 });
 
-test("#19882 B: direct single-model request with a sourced manual override still enforces the configured limit", async () => {
-  fetchCalls = [];
-  contexts.setModelContextOverride(CUSTOM_PROVIDER, CUSTOM_MODEL, 100_000, "manual");
+test("#19882 B: a manual context override still rejects an oversized request locally", async () => {
+  await updateCompressionSettings({ enabled: false, defaultMode: "off" });
+  setModelContextOverride(CUSTOM_PROVIDER, CUSTOM_MODEL, 100_000, "manual");
   try {
     assert.deepEqual(resolveTokenLimit(CUSTOM_PROVIDER, CUSTOM_MODEL), {
       limit: 100_000,
       specific: true,
     });
 
-    const content = "x".repeat(600_000);
-    const result = await handleChatCore(buildDirectRequest(content));
-    assert.equal(
-      result.success,
-      false,
-      "expected sourced manual override to reject oversized input"
-    );
-    assert.equal(fetchCalls.length, 0, "expected local guard to reject before upstream fetch");
-    const failure = result as { success: false; error: string; rawMessage?: string };
-    const message = failure.rawMessage ?? failure.error;
-    assert.match(
-      message,
-      /(limit|max input) 100000\b/,
-      `expected rejection at limit 100000; got: ${message}`
-    );
+    const result = await handleChatCore(buildRequest(oversizedHistory()));
+
+    assert.equal(result.success, false);
+    assert.equal(fetchCalls.length, 0);
+    assert.equal(result.response.status, 400);
+    const { error } = await result.response.json();
+    assert.equal(error.code, "context_length_exceeded");
+    assert.match(error.message, /(?:limit|max input) 100000\b/);
   } finally {
-    contexts.removeModelContextOverride(CUSTOM_PROVIDER, CUSTOM_MODEL);
+    removeModelContextOverride(CUSTOM_PROVIDER, CUSTOM_MODEL);
   }
+});
+
+test("#19882 C: a combo with only unsourced targets forwards the original messages", async () => {
+  await updateCompressionSettings({ enabled: true, defaultMode: "off" });
+  await createCombo({
+    name: COMBO_NAME,
+    models: [`${CUSTOM_PROVIDER}/${CUSTOM_MODEL}`, `${CUSTOM_PROVIDER}/${SIBLING_MODEL}`],
+  });
+  const messages = oversizedHistory();
+  const request = buildRequest(messages, COMBO_NAME);
+  const comboLimits: string[] = [];
+
+  const result = await handleChatCore({
+    ...request,
+    log: {
+      ...request.log,
+      info(tag: string, message: string) {
+        if (tag === "CONTEXT" && message.startsWith("Combo context limit:")) {
+          comboLimits.push(message);
+        }
+      },
+    },
+  });
+
+  assert.deepEqual(comboLimits, ["Combo context limit: 128000 (source=fallback)"]);
+  assert.equal(result.success, true, "expected the combo request to succeed");
+  assert.equal(fetchCalls.length, 1);
+  assert.deepEqual(fetchCalls[0].body.messages, messages);
 });
