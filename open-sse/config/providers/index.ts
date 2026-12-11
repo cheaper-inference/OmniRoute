@@ -340,6 +340,9 @@ import { ainetcafeProvider } from "./registry/ainetcafe/index.ts";
 import { onomeoProvider } from "./registry/onomeo/index.ts";
 import { eurouterProvider } from "./registry/eurouter/index.ts";
 import { unificallyProvider } from "./registry/unifically/index.ts";
+import { piapiProvider } from "./registry/piapi/index.ts";
+import { getgoapiProvider } from "./registry/getgoapi/index.ts";
+import { laozhangProvider } from "./registry/laozhang/index.ts";
 import { yApiProvider } from "./registry/y-api/index.ts";
 import { mnnAiProvider } from "./registry/mnn-ai/index.ts";
 import { meganovaAiProvider } from "./registry/meganova-ai/index.ts";
@@ -724,6 +727,9 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   onomeo: onomeoProvider,
   eurouter: eurouterProvider,
   unifically: unificallyProvider,
+  piapi: piapiProvider,
+  getgoapi: getgoapiProvider,
+  laozhang: laozhangProvider,
   "y-api": yApiProvider,
   "mnn-ai": mnnAiProvider,
   "meganova-ai": meganovaAiProvider,

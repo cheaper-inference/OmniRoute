@@ -11,9 +11,6 @@ import {
 
 const knownAliasGaps = {
   zd: "zed", // Zed's hosted chat has a separate provider id.
-  pi: "piapi", // Dashboard-only gateway entry with no chat registry entry.
-  ggo: "getgoapi", // Dashboard-only gateway entry with no chat registry entry.
-  lz: "laozhang", // Dashboard-only gateway entry with no chat registry entry.
   azure: "azure-openai", // Azure chat has deployment-specific routing.
   runway: "runwayml", // Video uses a dedicated registry.
   freepik: "magnific", // Image generation uses the legacy alias in its own registry.
