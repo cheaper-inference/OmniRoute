@@ -381,7 +381,7 @@ export async function connectionProxyEnv(connectionId?: string): Promise<Record<
  * next turn reuses it. Best-effort on the write-back; a failure only means the
  * next turn adopts again.
  */
-async function adoptOAuthTokenHome(
+export async function adoptOAuthTokenHome(
   credentials: AgyCliRequest["credentials"]
 ): Promise<string | null> {
   if (!credentials.accessToken && !credentials.refreshToken) return null;

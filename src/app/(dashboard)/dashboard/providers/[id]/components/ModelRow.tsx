@@ -29,6 +29,7 @@ import {
   useContextWindowOverrideEditor,
 } from "./ContextWindowOverrideEditor";
 import ModelEndpointTagsEditor, { type ModelEndpointEditorInfo } from "./ModelEndpointTagsEditor";
+import ModelVisionOverrideEditor from "./ModelVisionOverrideEditor";
 
 // ---------------------------------------------------------------------------
 // Shared prop types
@@ -285,6 +286,10 @@ export interface ModelRowProps {
   contextWindowOverride?: number | null;
   onSaveContextWindowOverride?: (modelId: string, value: number | null) => Promise<void>;
   savingContextOverride?: boolean;
+  supportsVision?: boolean;
+  visionOverride?: boolean | null;
+  onSaveVisionOverride?: (modelId: string, value: boolean | null) => Promise<boolean>;
+  savingVisionOverride?: boolean;
   endpointInfo?: ModelEndpointEditorInfo;
 }
 
@@ -313,6 +318,10 @@ export default function ModelRow({
   contextWindowOverride,
   onSaveContextWindowOverride,
   savingContextOverride,
+  supportsVision,
+  visionOverride,
+  onSaveVisionOverride,
+  savingVisionOverride,
   endpointInfo,
 }: ModelRowProps) {
   const isHidden = Boolean(model.isHidden);
@@ -389,6 +398,18 @@ export default function ModelRow({
           (the actions drop to their own row) instead of spilling into the next card (#19543). */}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pl-6">
         <ModelSourceBadge source={model.source} />
+        {supportsVision === true && (
+          <Badge variant="success" size="sm" className="shrink-0">
+            {t("visionCapableLabel")}
+          </Badge>
+        )}
+        <ModelVisionOverrideEditor
+          modelId={model.id}
+          value={visionOverride}
+          onSave={onSaveVisionOverride}
+          saving={savingVisionOverride}
+          t={t}
+        />
         {onSaveContextWindowOverride && (
           <ContextWindowOverrideField
             editor={contextEditor}

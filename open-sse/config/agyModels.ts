@@ -15,8 +15,31 @@ import {
 } from "./antigravityModelAliases.ts";
 import { ANTIGRAVITY_SHARED_MODELS, buildSurfaceCatalog } from "./antigravitySharedModels.ts";
 
+// Bare ids: the CLI lists only per-effort variants, but `session/set_model`
+// takes the base id and `--effort`/`thought_level` carries the level, so a
+// harness that sends `reasoning_effort` decides it instead of a pinned suffix.
+const AGY_BARE_MODELS: (typeof ANTIGRAVITY_SHARED_MODELS)[number][] = [
+  "gemini-4-hydrogen",
+  "gemini-4-carbon",
+  "gemini-4-neon",
+  "claude-opus-5-5",
+  "claude-sonnet-5-5",
+].map((id) => ({
+  id,
+  name:
+    ANTIGRAVITY_SHARED_MODELS.find((model) => model.id.startsWith(`${id}-`))?.name.replace(
+      / \(.*\)$/,
+      ""
+    ) ?? id,
+  contextLength: 1048576,
+  maxOutputTokens: 262144,
+  supportsReasoning: true,
+  supportsVision: true,
+  toolCalling: true,
+}));
+
 export const AGY_PUBLIC_MODELS = buildSurfaceCatalog(ANTIGRAVITY_SHARED_MODELS, {
-  add: [], // CLI-only models (currently none)
+  add: AGY_BARE_MODELS,
   remove: [], // Models hidden from CLI (currently none)
 });
 

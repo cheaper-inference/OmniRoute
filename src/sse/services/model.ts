@@ -542,8 +542,20 @@ async function lookupModelMeta(
     const liveBackedEffortVariant =
       effortBaseModelId !== null && syncedModels.some((model) => model.id === effortBaseModelId);
 
+    // The inverse: a registered base whose live catalog lists only per-effort
+    // variants (agy). The caller's own effort decides the level, so the bare id
+    // must resolve instead of failing against the authoritative variant rows.
+    const liveEffortBase =
+      !effort &&
+      syncedModels.some(
+        (model) =>
+          model.id !== resolvedModelId &&
+          getRegisteredProviderEffortBaseModelId(providerId, model.id) === resolvedModelId
+      );
+
     let available =
-      !liveCatalog.authoritative || Boolean(customMatch || syncedMatch || liveBackedEffortVariant);
+      !liveCatalog.authoritative ||
+      Boolean(customMatch || syncedMatch || liveBackedEffortVariant || liveEffortBase);
 
     // The catalog can generate Claude tiers even when the live row declares none.
     // Only try those tiers after the existing literal and declared tier lookups miss.

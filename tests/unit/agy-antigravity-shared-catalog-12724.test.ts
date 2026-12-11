@@ -25,16 +25,31 @@ test("#12724 — shared base is non-empty with unique ids", serial, () => {
   }
 });
 
-test("#12724 — agy catalog equals shared base (empty deltas)", serial, () => {
-  assert.deepEqual([...AGY_PUBLIC_MODELS], [...ANTIGRAVITY_SHARED_MODELS]);
+test("#12724 — agy catalog is the shared base plus the bare-effort ids", serial, () => {
+  const base = new Set(ANTIGRAVITY_SHARED_MODELS.map((m) => m.id));
+  assert.deepEqual(
+    AGY_PUBLIC_MODELS.filter((m) => !base.has(m.id)).map((m) => m.id),
+    [
+      "gemini-4-hydrogen",
+      "gemini-4-carbon",
+      "gemini-4-neon",
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
+    ]
+  );
+  assert.deepEqual(
+    AGY_PUBLIC_MODELS.filter((m) => base.has(m.id)),
+    [...ANTIGRAVITY_SHARED_MODELS]
+  );
 });
 
-test("#12724 — antigravity catalog equals shared base (empty deltas)", serial, () => {
+test("#12724 — antigravity catalog equals shared base (empty delta)", serial, () => {
   assert.deepEqual([...ANTIGRAVITY_PUBLIC_MODELS], [...ANTIGRAVITY_SHARED_MODELS]);
 });
 
-test("#12724 — agy and antigravity catalogs are byte-identical", serial, () => {
-  assert.deepEqual([...AGY_PUBLIC_MODELS], [...ANTIGRAVITY_PUBLIC_MODELS]);
+test("#12724 — agy adds bare-effort ids the IDE surface does not carry", serial, () => {
+  assert.ok(AGY_PUBLIC_MODELS.some((m) => m.id === "gemini-4-hydrogen"));
+  assert.ok(!ANTIGRAVITY_PUBLIC_MODELS.some((m) => m.id === "gemini-4-hydrogen"));
 });
 
 test("#12724 — buildSurfaceCatalog remove delta works", serial, () => {
