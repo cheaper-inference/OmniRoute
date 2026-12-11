@@ -27,6 +27,7 @@ import {
   estimateCalibratedFinalInputTokens,
   estimateFinalInputTokenBreakdown,
 } from "./chatCore/contextEstimation.ts";
+import { resolveLastResortMessageBudget } from "./chatCore/lastResortBudget.ts";
 import { buildClaudePassthroughBody } from "./chatCore/claudePassthroughBody.ts";
 export {
   extractSystemRoleMessages,
@@ -105,13 +106,22 @@ import {
   resolveRequestMemoryOwnerId,
   runMemoryExtractionGate,
 } from "./chatCore/memoryExtraction.ts";
-import { checkResourcePressureGuard } from "../utils/resourcePressure.ts";
+import { resolveRequestPriorityClass } from "../utils/requestPriority.ts";
+import {
+  checkResourcePressureGuard,
+  recordBackgroundPressureShed,
+} from "../utils/resourcePressure.ts";
 import { normalizeHeaders } from "../utils/headers.ts";
 import { resolveChatCoreRequestFormat } from "./chatCore/requestFormat.ts";
+import { getRegisteredDotHooshModelResolver } from "../utils/registeredDotHooshModelResolver.ts";
 import { resolveChatCoreTargetFormat } from "./chatCore/targetFormat.ts";
 import { resolveOmniGlyphTransport } from "../services/compression/imageTransportPolicy.ts";
 import { usesClaudeBridge } from "./chatCore/agentRouterProtocol.ts";
 import { normalizeUpstreamRequestParams } from "./chatCore/upstreamRequestParams.ts";
+import {
+  getComboFirstOutputHook,
+  shouldStreamUpstreamForFirstOutput,
+} from "../services/combo/nonStreamFirstOutput.ts";
 import { injectSystemPromptPreTranslation } from "../services/systemPrompt.ts";
 import { takeUpstreamOnlyMarker } from "../services/combo/requestPersistence.ts";
 import { applyCustomSystemPrompt } from "./chatCore/customSystemPrompt.ts";
@@ -126,7 +136,13 @@ import { resolveAgentGoalPolicy } from "../utils/agentGoalPolicy.ts";
 import { createChatStreamController } from "./chatCore/chatStreamController.ts";
 import * as streamFailure from "../utils/streamFailureFinalization.ts";
 import { normalizeUsage } from "../utils/usageTracking.ts";
-import { refreshWithRetry, runWithOnPersist, runWithCasGuard } from "../services/tokenRefresh.ts";
+import {
+  refreshWithRetry,
+  runWithOnPersist,
+  runWithCasGuard,
+  isUnrecoverableRefreshError,
+} from "../services/tokenRefresh.ts";
+import { wasRefreshTokenRotated } from "../services/refreshSerializer.ts";
 import { createRequestLogger } from "../utils/requestLogger.ts";
 import { createPreparedRequestLogger } from "../utils/providerRequestLogging.ts";
 import { summarizeToolSources } from "../utils/toolSources.ts";
@@ -283,6 +299,10 @@ import {
 import {
   normalizeGeminiPromptCacheMode,
   shouldPreserveCacheControl,
+  clientSentHonoredCacheControl,
+  claimCacheControlDropWarning,
+  countCacheControlMarkers,
+  providerHonorsOpenAIFormatCacheControl,
   resolveConnectionCacheOverride,
 } from "../utils/cacheControlPolicy.ts";
 import { getCachedSettings } from "@/lib/db/readCache";
@@ -326,9 +346,10 @@ import { computeRequestHash, shouldDeduplicate } from "../services/requestDedup.
 import {
   compressContext,
   estimateTokens,
-  getTokenLimit,
+  resolveTokenLimit,
   getComboTargetTokenLimit,
   resolveComboContextLimit,
+  type TokenLimitResolution,
 } from "../services/contextManager.ts";
 import { resolveBackgroundTaskRedirect } from "./chatCore/backgroundRedirect.ts";
 import { resolveCopilotAuto } from "./chatCore/copilotAutoModel.ts";
@@ -381,6 +402,17 @@ import { incrementTokenUsage, isTpmExhausted } from "../services/geminiRateLimit
  */
 type VideoBridgeLogParam = { observed: boolean; redaction: VideoBridgeLogRedactionEntry[] } | null;
 
+function checkDirectChatPressure() {
+  try {
+    const priority = resolveRequestPriorityClass();
+    const guard = checkResourcePressureGuard(priority);
+    if (guard && priority === "background") recordBackgroundPressureShed();
+    return guard;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Core chat handler - shared between SSE and Worker
  * Returns { success, response, status, error } for caller to handle fallback
@@ -431,9 +463,40 @@ export async function handleChatCore(args: Parameters<typeof handleChatCoreInner
   });
 }
 
+// Index of the first message whose content[] holds a null entry, or -1. The translators read
+// `part.type` off every entry, so a null one throws a TypeError that surfaces as a 500.
+function indexOfMessageWithNullContentPart(body: unknown): number {
+  const messages = (body as { messages?: unknown } | null)?.messages;
+  if (!Array.isArray(messages)) return -1;
+  return messages.findIndex(
+    (message) =>
+      Array.isArray(message?.content) &&
+      message.content.some((part: unknown) => part === null || part === undefined)
+  );
+}
+
 async function readLatestRefreshToken(connectionId: string): Promise<string | null> {
   const latest = await getProviderConnectionById(connectionId);
   return typeof latest?.refreshToken === "string" ? latest.refreshToken : null;
+}
+
+// Path of the first assistant tool_call whose function.name is present but not a string, or null.
+// The translators call string methods on the name, so a number or object throws a TypeError that
+// surfaces as a 500. A missing or null name keeps its old handling (the translators skip it).
+function findNonStringToolCallName(body: unknown): string | null {
+  const messages = (body as { messages?: unknown } | null)?.messages;
+  if (!Array.isArray(messages)) return null;
+  for (let m = 0; m < messages.length; m++) {
+    const toolCalls = messages[m]?.tool_calls;
+    if (!Array.isArray(toolCalls)) continue;
+    for (let t = 0; t < toolCalls.length; t++) {
+      const name = toolCalls[t]?.function?.name;
+      if (name != null && typeof name !== "string") {
+        return `messages[${m}].tool_calls[${t}].function.name`;
+      }
+    }
+  }
+  return null;
 }
 
 function adoptRefreshedCodexCredentials({
@@ -560,14 +623,8 @@ async function handleChatCoreInner({
     getCanonicalLockProvider(String(provider)),
     resilienceSettings
   );
-  if (!skipResourcePressureGuard) {
-    try {
-      const pressureGuard = checkResourcePressureGuard();
-      if (pressureGuard) return pressureGuard;
-    } catch {
-      /* fail open */
-    }
-  }
+  const pressureGuard = skipResourcePressureGuard ? null : checkDirectChatPressure();
+  if (pressureGuard) return pressureGuard;
   // Per-request model-routing metadata (first extracted slice of the request-setup phase).
   const { apiFormat, customModelTargetFormat, requestedModel } = resolveChatCoreRequestSetup(
     modelInfo,
@@ -782,8 +839,23 @@ async function handleChatCoreInner({
     responsesInputItems
   );
 
+  // A client error, not a server one: answer 400 as chat.ts does for a non-object message (#12643).
+  const nullPartMessage = indexOfMessageWithNullContentPart(body);
+  if (nullPartMessage !== -1) {
+    return createErrorResult(
+      HTTP_STATUS.BAD_REQUEST,
+      `messages[${nullPartMessage}].content: Expected an array of objects, received null`
+    );
+  }
+
   const requestedLifecycleError = checkLifecycle(provider, model, log);
   if (requestedLifecycleError) return requestedLifecycleError;
+
+  // A client error, not a server one: answer 400 instead of letting the translator throw a TypeError.
+  const badToolCallName = findNonStringToolCallName(body);
+  if (badToolCallName) {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, `${badToolCallName}: Expected a string`);
+  }
 
   // Check for bypass patterns (warmup, skip) - return fake response
   const bypassResponse = handleBypassRequest(body, model, userAgent);
@@ -896,12 +968,16 @@ async function handleChatCoreInner({
 
   // Wire target-format resolution extracted to chatCore/targetFormat.ts (#3501); `alias` is reused
   // downstream when stripping the alias/ prefix off the upstream model id.
+  const dotHooshModel = provider === "dothoosh"
+    ? await getRegisteredDotHooshModelResolver()?.(effectiveModel, connectionId || credentials?.connectionId || null)
+    : undefined;
   const { alias, targetFormat } = resolveChatCoreTargetFormat({
     provider,
     resolvedModel,
     apiFormat,
     sourceFormat,
     customModelTargetFormat,
+    supportedFormats: dotHooshModel?.supportedFormats,
     providerSpecificData: credentials?.providerSpecificData,
     nativeXaiResponsesPassthrough,
     nativeOpenAICompatibleResponsesPassthrough,
@@ -1439,15 +1515,27 @@ async function handleChatCoreInner({
   // combo-resolved override survives to the final enforceOutputTokenBudget() call
   // further down — see #8378 (context limit resolved by the combo was silently
   // discarded because it only existed inside this `if` block).
-  let contextLimit = getTokenLimit(provider, effectiveModel);
+  // DotHoosh reports each model's own window in its catalog: a sourced number, so it is enforced.
+  const ownTokenLimit: TokenLimitResolution =
+    typeof dotHooshModel?.contextWindow === "number"
+      ? { limit: dotHooshModel.contextWindow, specific: true }
+      : resolveTokenLimit(provider, effectiveModel);
+  let contextLimit = ownTokenLimit.limit;
+  // False when `contextLimit` is only a passthrough provider's unsourced default for a model it
+  // has no data for (resolveTokenLimit().placeholder): the upstream may serve a far larger window,
+  // so the number must neither reject the request nor trigger compaction. An explicit
+  // max_input_tokens cap (effectiveInputCap) and a combo's own context_length stay enforced.
+  let contextLimitEnforced = !ownTokenLimit.placeholder;
   const contextWindowChecksDisabled = areContextWindowChecksDisabled();
   const effectiveInputCap = contextWindowChecksDisabled
     ? null
     : toPositiveInteger(
         resolveInputTokenCapForGate({ provider, model: effectiveModel }, { isCombo })
       );
-  const getEffectiveCompactionCeiling = (limit: number) =>
-    effectiveInputCap != null ? Math.min(limit, effectiveInputCap) : limit;
+  const getEffectiveCompactionCeiling = (limit: number) => {
+    const windowCeiling = contextLimitEnforced ? limit : Number.POSITIVE_INFINITY;
+    return effectiveInputCap != null ? Math.min(windowCeiling, effectiveInputCap) : windowCeiling;
+  };
   // Strict model proofs cannot invoke auxiliary compression providers or prewarmers.
   // This trusted in-process fence is never accepted from a client header/body.
   if (!validationExecutorFence && body && Array.isArray(allMessages) && allMessages.length > 0) {
@@ -1759,9 +1847,10 @@ async function handleChatCoreInner({
       }
       const compressionInputBody = body as Record<string, unknown>;
       // Adaptive context-budget (Sub-project C): model context window + request max_tokens drive
-      // the budget target. getTokenLimit is already imported; provider/effectiveModel resolved above.
+      // the budget target. Reuse the same resolution that set contextLimitEnforced, so a
+      // CONTEXT_LENGTH_* env change mid-request cannot swap in the placeholder window.
       const adaptiveModelContextLimit =
-        provider && effectiveModel ? getTokenLimit(provider, effectiveModel) : null;
+        provider && effectiveModel && contextLimitEnforced ? ownTokenLimit.limit : null;
       const requestMaxTokens =
         typeof (compressionInputBody as Record<string, unknown>)?.max_tokens === "number"
           ? ((compressionInputBody as Record<string, unknown>).max_tokens as number)
@@ -1849,7 +1938,7 @@ async function handleChatCoreInner({
           // fragment list), and lite.ts's gate (`supportsVision !== false`) treated that
           // false as "strip every image_url block". Resolves to `null` for genuinely unknown
           // models, which is intentionally NOT `false` so the gate still preserves images.
-          supportsVision: getResolvedModelCapabilities({ provider, model: effectiveModel })
+          supportsVision: dotHooshModel?.supportsVision ?? getResolvedModelCapabilities({ provider, model: effectiveModel })
             .supportsVision,
           // OmniGlyph uses a measured provider/image-fidelity allowlist. Direct HTTP
           // alone is not proof that a route preserves PNG bytes and dimensions.
@@ -2104,6 +2193,7 @@ async function handleChatCoreInner({
           comboContextLength,
         });
         contextLimit = resolved.limit;
+        contextLimitEnforced = !resolved.placeholder;
         log?.info?.(
           "CONTEXT",
           `Combo context limit: ${resolved.limit} (source=${resolved.source})`
@@ -2226,61 +2316,100 @@ async function handleChatCoreInner({
   // getTokenLimit(provider, effectiveModel) re-fetch, which would silently
   // discard that combo-aware override and re-widen the last-resort budget.
   const finalContextLimit = contextLimit;
-  const toolsReserve = finalInputBreakdown.tools;
 
   const effectiveCompactionCeiling = getEffectiveCompactionCeiling(finalContextLimit);
 
   // Last-resort compaction against the concrete input budget (not the 70% threshold).
   // Covers cases where the proactive pass was skipped or still left the request oversized (#8560).
-  if (
+  // One compressContext pass sizes messages to `ceiling - tools` and stops. System,
+  // instructions, and the learned calibration factor sit outside that target, so the
+  // gate can still be over. Repeat from the gate's own numbers until the request fits
+  // or a pass stops making progress. The ceiling stays the target's live limit.
+  let lastResortPasses = 0;
+  let compressScale = 1;
+  while (
     reactiveContextCompactionEnabled &&
     !skipNativeCodexReactiveCompaction &&
     finalEstimatedInputTokens >= effectiveCompactionCeiling &&
-    body
+    body &&
+    lastResortPasses < 3
   ) {
-    const lastResortTarget = Math.max(1, effectiveCompactionCeiling - toolsReserve - 1);
+    const messageBudget = resolveLastResortMessageBudget({
+      ceiling: effectiveCompactionCeiling,
+      calibratedTokens: finalEstimatedInputTokens,
+      messages: finalInputBreakdown.messages,
+      tools: finalInputBreakdown.tools,
+      system: finalInputBreakdown.system,
+      instructions: finalInputBreakdown.instructions,
+      total: finalInputBreakdown.total,
+    });
+    if (messageBudget == null) break;
+
+    const beforeTokens = finalEstimatedInputTokens;
+    const beforeMessages = finalInputBreakdown.messages;
+    const maxTokens = Math.max(1, Math.floor(messageBudget * compressScale));
     const lastResortAdapter = adaptBodyForCompression(body as Record<string, unknown>);
     const lastResortResult = compressContext(lastResortAdapter.body, {
       provider,
       model: effectiveModel,
-      maxTokens: lastResortTarget,
+      maxTokens,
       reserveTokens: 0,
     });
-    if (lastResortResult.compressed && lastResortResult.body) {
-      body = lastResortAdapter.adapted
-        ? lastResortAdapter.restore(lastResortResult.body as Record<string, unknown>, {
-            dropMissingMappedItems: true,
-          })
-        : lastResortResult.body;
-      finalInputBreakdown = estimateFinalInputTokenBreakdown(
-        body as Record<string, unknown>
+    lastResortPasses += 1;
+    if (!(lastResortResult.compressed && lastResortResult.body)) {
+      const compressCount = Number(
+        lastResortResult.stats?.final ?? lastResortResult.stats?.original ?? 0
       );
-      finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
-        body,
-        provider,
-        effectiveModel,
-        finalInputBreakdown
-      );
-      log?.info?.(
-        "CONTEXT",
-        `Last-resort context compaction: ${lastResortResult.stats?.original} → ${lastResortResult.stats?.final} message tokens ` +
-          `(final input ${finalInputBreakdown.total}: messages=${finalInputBreakdown.messages}, ` +
-          `tools=${finalInputBreakdown.tools}, system=${finalInputBreakdown.system}, ` +
-          `instructions=${finalInputBreakdown.instructions}; limit ${finalContextLimit})`
-      );
+      // compressContext counts messages in its own units. When that count is lower
+      // than the gate, the gate budget looks "already fits" and the pass no-ops.
+      if (
+        compressScale === 1 &&
+        beforeMessages > compressCount &&
+        compressCount > 0 &&
+        maxTokens >= compressCount
+      ) {
+        compressScale = compressCount / beforeMessages;
+        continue;
+      }
+      break;
+    }
+    body = lastResortAdapter.adapted
+      ? lastResortAdapter.restore(lastResortResult.body as Record<string, unknown>, {
+          dropMissingMappedItems: true,
+        })
+      : lastResortResult.body;
+    finalInputBreakdown = estimateFinalInputTokenBreakdown(body as Record<string, unknown>);
+    finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
+      body,
+      provider,
+      effectiveModel,
+      finalInputBreakdown
+    );
+    log?.info?.(
+      "CONTEXT",
+      `Last-resort context compaction: ${lastResortResult.stats?.original} → ${lastResortResult.stats?.final} message tokens ` +
+        `(final input ${finalInputBreakdown.total}: messages=${finalInputBreakdown.messages}, ` +
+        `tools=${finalInputBreakdown.tools}, system=${finalInputBreakdown.system}, ` +
+        `instructions=${finalInputBreakdown.instructions}; limit ${finalContextLimit})`
+    );
+    if (
+      finalEstimatedInputTokens >= beforeTokens &&
+      finalInputBreakdown.messages >= beforeMessages
+    ) {
+      break;
     }
   }
 
   const calibrationEstimatedInputTokens = finalEstimatedInputTokens; // #14931 pairing
   const modelOutputCap = toPositiveInteger(
-    getExplicitModelOutputCap({ provider, model: effectiveModel })
+    dotHooshModel?.outputTokenLimit ?? getExplicitModelOutputCap({ provider, model: effectiveModel })
   );
   // enforceOutputTokenBudget against the concrete target + the reject / adjusted-fields logs:
   // extracted to chatCore/finalOutputBudget.ts (chatCore slice 2).
   const outputBudget = enforceFinalOutputTokenBudget({
     body: body as Record<string, unknown>,
     finalEstimatedInputTokens,
-    finalContextLimit,
+    finalContextLimit: contextLimitEnforced ? finalContextLimit : null,
     contextWindowChecksDisabled,
     modelOutputCap,
     effectiveInputCap,
@@ -2350,8 +2479,20 @@ async function handleChatCoreInner({
   // / an empty body. Force the upstream request to stream even when the client
   // wants JSON; the non-streaming branch below accumulates the SSE and converts
   // it back to JSON (same mechanism already used for Claude-Code-compatible
-  // providers via isClaudeCodeCompatible).
-  const upstreamStream = stream || isClaudeCodeCompatible || providerRequiresStreaming;
+  // providers via isClaudeCodeCompatible). A non-streamed combo target streams too, so its
+  // first output can stop the per-target timer (combo/nonStreamFirstOutput.ts).
+  const comboFirstOutput = getComboFirstOutputHook(clientRawRequest);
+  // Each account attempt of a combo target passes here: a replacement attempt after the previous
+  // account already produced output is held to the target budget again.
+  comboFirstOutput?.onAttemptStart?.();
+  const streamForFirstOutput = shouldStreamUpstreamForFirstOutput({
+    stream,
+    upstreamStream: stream || isClaudeCodeCompatible || providerRequiresStreaming,
+    targetFormat,
+    onFirstOutput: comboFirstOutput,
+  });
+  const upstreamStream =
+    stream || isClaudeCodeCompatible || providerRequiresStreaming || streamForFirstOutput;
   let ccSessionId: string | null = null;
   const stripTypes = getStripTypesForProviderModel(provider || "", model || "");
 
@@ -2382,6 +2523,7 @@ async function handleChatCoreInner({
     targetModel: effectiveModel,
     settings: { alwaysPreserveClientCache: cacheControlMode },
     connectionCacheOverride,
+    clientSentCacheControl: clientSentHonoredCacheControl(provider, body),
   });
 
   if (preserveCacheControl) {
@@ -2390,6 +2532,14 @@ async function handleChatCoreInner({
       `Preserving client cache_control (client=${userAgent?.substring(0, 20)}, combo=${isCombo}, strategy=${comboStrategy}, provider=${provider})`
     );
   }
+
+  const stripsOpenAIFormatCacheControl =
+    targetFormat === FORMATS.OPENAI &&
+    !providerHonorsOpenAIFormatCacheControl(provider, connectionCacheOverride, model);
+  const clientCacheControlCount =
+    log?.warn && (!preserveCacheControl || stripsOpenAIFormatCacheControl)
+      ? countCacheControlMarkers(body)
+      : 0;
 
   // extractSystemMessagesToBody + normalizeClaudeUpstreamMessages extracted to
   // chatCore/claudeUpstreamMessages.ts (#3501); bind `log` once so the call sites stay byte-identical.
@@ -2583,6 +2733,20 @@ async function handleChatCoreInner({
     return result;
   }
 
+  if (clientCacheControlCount > 0) {
+    // On the regular Claude translation path, managed breakpoints replace client markers.
+    const usesManagedClaudeMarkers =
+      targetFormat === FORMATS.CLAUDE && !isClaudePassthrough && !isClaudeCodeCompatible;
+    const preservedCount = usesManagedClaudeMarkers ? 0 : countCacheControlMarkers(translatedBody);
+    const droppedCount = clientCacheControlCount - preservedCount;
+    if (droppedCount > 0 && claimCacheControlDropWarning(`${provider}/${effectiveModel}`)) {
+      log?.warn?.(
+        "CACHE",
+        `Stripped ${droppedCount} client cache_control markers for ${provider}/${effectiveModel}. For upstreams that accept OpenAI-format markers, set providerSpecificData.cache.cacheControlPassthrough="openai-format" and enable client cache preservation.`
+      );
+    }
+  }
+
   // The latest OmniGlyph release has protocol-native OpenAI transforms. Run
   // the deferred stage only after translation so Chat/Responses receives the
   // exact provider wire shape (and so a source→target conversion never embeds
@@ -2693,6 +2857,8 @@ async function handleChatCoreInner({
       | undefined,
     log,
   });
+  // Anthropic picks streaming from the body, not the Accept header.
+  if (streamForFirstOutput) translatedBody.stream = true;
 
   // Resolve executor with optional upstream proxy routing. The native / cliproxyapi / dario /
   // fallback modes and the #6339 per-connection override live in chatCore/executorProxy.ts.
@@ -2718,7 +2884,9 @@ async function handleChatCoreInner({
   // === /Quota Share enforcement PRE-hook ===
   if (isFeatureFlagEnabled("CAPABILITY_FILTER_ENABLED")) {
     const fit = checkRequestCapabilityFit(
-      getResolvedModelCapabilities({ provider, model: effectiveModel }),
+      { ...getResolvedModelCapabilities({ provider, model: effectiveModel }),
+        ...(typeof dotHooshModel?.supportsVision === "boolean" ? { supportsVision: dotHooshModel.supportsVision } : {}),
+      },
       deriveRequestCapabilityRequirements(body as Record<string, unknown>),
       provider
     );
@@ -2811,7 +2979,9 @@ async function handleChatCoreInner({
     : null;
 
   const toolDisclosure = resolveToolDisclosureConfig(settings);
+  const cachePrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : null;
   const executeProviderRequestDeps = {
+    cachePrincipalId,
     agentGoalPolicy,
     assertManagedLeaseFence,
     buildUpstreamHeadersForExecute,
@@ -2857,6 +3027,7 @@ async function handleChatCoreInner({
     toolDisclosure,
     upstreamStream,
     userAgent,
+    onUpstreamFirstOutput: comboFirstOutput?.onFirstOutput ?? null,
   };
   // The pre-decomposition inline executeProviderRequest closed over the LIVE
   // `translatedBody` binding: every mid-flight rebinding (pipeline wire update,
@@ -3047,7 +3218,49 @@ async function handleChatCoreInner({
       }
       return newCredentials;
     }
+    await deactivateOnRevokedRefresh(newCredentials, casConnectionId, attemptedRefreshToken);
     return null;
+  };
+
+  // The pipeline path drops a non-token refresh result, so a revoked refresh token
+  // (refresh_token_invalidated / _reused / invalid_grant) never reached the legacy
+  // "park as expired" branch: the connection stayed active and every short cooldown
+  // re-selected it for another guaranteed 401. Park it here, unless a concurrent
+  // refresh or a re-login already replaced the token we presented.
+  // Codex only: for every other provider an unrecoverable refresh result (invalid_request,
+  // invalid_grant and the other config sentinels) keeps the connection active, as before.
+  const deactivateOnRevokedRefresh = async (
+    result: unknown,
+    targetConnectionId: string,
+    attemptedRefreshToken: string | null
+  ) => {
+    if (provider !== "codex") return;
+    if (!targetConnectionId || !isUnrecoverableRefreshError(result)) return;
+    if ((result as { error?: string }).error === "no_refresh_needed") return;
+    if (isPassiveCodex(provider)) return;
+    if (await shouldIsolateProbeFailures()) return;
+    try {
+      const latest = await readLatestRefreshToken(targetConnectionId);
+      if (wasRefreshTokenRotated(attemptedRefreshToken, latest)) return;
+      const code = String((result as { code?: unknown }).code ?? "unrecoverable_refresh_error");
+      await writeTerminalStatus(
+        targetConnectionId,
+        {
+          testStatus: "expired",
+          isActive: false,
+          lastError: `Refresh token rejected (${code}); re-authentication required`,
+          lastErrorType: "unauthorized",
+          errorCode: "401",
+        },
+        "production"
+      );
+      log?.warn?.(
+        "TOKEN",
+        `${provider?.toUpperCase()} | refresh token rejected (${code}) — connection ${targetConnectionId.slice(0, 8)} deactivated, re-authentication required`
+      );
+    } catch (error) {
+      log?.warn?.("TOKEN", `Revoked-refresh deactivation failed (non-fatal): ${error}`);
+    }
   };
 
   const handleCredentialsRefreshed = async (refreshed: Record<string, unknown>) => {
@@ -3210,7 +3423,7 @@ async function handleChatCoreInner({
             );
           } else {
             let kimiRateLimitResetAt: string | null = null;
-            if (provider === "kimi-coding") {
+            if (provider === "kimi-coding" || provider === "kimi-coding-apikey") {
               try {
                 const { fetchAndPersistProviderLimits } =
                   await import("@/lib/usage/providerLimits");
@@ -3465,6 +3678,7 @@ async function handleChatCoreInner({
   let pipelineRecovered = false;
   if (stream) {
     const streamingOutcome = await runStreamingResponse({
+      cachePrincipalId,
       reportSignatureFailure,
       apiKeyInfo,
       allowedConnections,

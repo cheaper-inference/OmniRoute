@@ -212,6 +212,9 @@ const nextConfig = {
     // macOS development only: avoid the EBADF spawn failures of Next's TypeScript
     // CLI and static-path worker (see scripts/build/macosDevWorkaround.mjs).
     ...macosDevExperimentalOverrides(),
+    // Load each route module on its first request instead of compiling all
+    // ~1,000 route entries on the main thread at server start (BOOT-CPU).
+    preloadEntriesOnStart: false,
     serverActions: {
       bodySizeLimit: process.env.OMNIROUTE_SERVER_ACTIONS_BODY_LIMIT || "50mb",
     },
@@ -354,6 +357,14 @@ const nextConfig = {
     // resolves the same circular graph via live bindings, so keep the SDK
     // out of the webpack server bundle.
     "@modelcontextprotocol/sdk",
+    // @simplewebauthn/server reaches tsyringe through its nested @peculiar/x509 2.x,
+    // which needs the reflect-metadata polyfill loaded first; the library's own
+    // certificate helpers import it right before @peculiar/x509. Turbopack's
+    // production scope hoisting merges tsyringe with @peculiar/asn1-schema into one
+    // module group, so an earlier asn1 import evaluates tsyringe before that
+    // polyfill import and page-data collection for /api/auth/passkey/* fails with
+    // "tsyringe requires a reflect polyfill". Node's loader keeps the import order.
+    "@simplewebauthn/server",
     "child_process",
     "fs",
     "path",
@@ -515,6 +526,12 @@ const nextConfig = {
   },
   images: {
     unoptimized: true,
+    // #20818: Next builds an ImageOptimizerCache for every /_next/image request, before it
+    // checks `unoptimized`, and that constructor starts a disk LRU that mkdirs
+    // <distDir>/cache/images. On a global npm install served by an account that cannot write
+    // the install tree (systemd ProtectSystem=full), that mkdir fails inside the package. With
+    // unoptimized images the disk cache is never read or written, so 0 turns it off.
+    maximumDiskCacheSize: 0,
   },
 
   async headers() {

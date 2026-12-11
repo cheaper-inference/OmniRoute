@@ -26,9 +26,9 @@ Forrang: afvisningslisten kontrolleres først (en afvist adgang er altid skjult,
 
 ## To chokepoints, ikke et
 
-Lektionen fra #6512 (et `hidePaidModels` -only -katalogfilter lod stadig `auto/*` lede til en betalt model, da kombinationskandidatpuljen blev bygget uafhængigt) gælder identisk her. Det matchende prædikat `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) kaldes fra BOTH:
+Lektionen fra #6512 (et `hidePaidModels` -only katalogfilter lod stadig `auto/*` lede til en betalt model, da kombinationskandidatpuljen blev bygget uafhængigt) gælder identisk her. Det matchende prædikat `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) kaldes fra BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — selve `/v1/models` listen, ved de samme 5 pr. kilde chokepoints `shouldHidePaid()` allerede porter (statisk `PROVIDER_MODELS`, synkroniserede udbyderrækker, brugerdefinerede rækker, alias-understøttede rækker, administrerede reserverækker).
+- `src/app/api/v1/models/catalog.ts` — selve `/v1/models` listen, ved de samme 5 pr. kilde chokepoints, `shouldHidePaid()` allerede gates (statisk `PROVIDER_MODELS`, synkroniserede udbyderrækker, brugerdefinerede rækker, alias-understøttede rækker, managed-fallback-rækker), plus Codex-native bare-id-løkke (`CODEX_NATIVE_UNPREFIXED_MODELS`) og OpenRouter -live-catalogue-chat-kataloget #20970.
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — kaldet fra `virtualFactory.ts::buildPreparedPool`, umiddelbart efter det tilsvarende `filterPaidOnlyCandidates()` kald, så en afvist model kan heller aldrig vælges til en `auto/*` kandidatpulje.
 
 ## Hvad er NOT filtreret
@@ -48,3 +48,16 @@ Ligesom listerne ovenfor ændrer det kun annoncen:
 - et eksplicit `provider/model` -id sendes stadig, og `GET /v1/models/{id}` løser det stadig;
 - dashboardkataloget (`GET /api/models/catalog`, brugt af modelvælgerne) er ikke indsnævret;
 - det spejles ikke i `auto/*` kandidatpuljerne, så `auto/*` kombinationer beholder deres fulde pulje.
+
+## Lean katalog (`leanCatalog`)
+
+En tredje opt-in boolean, `false` som standard, for klienter, der kvæler på en lang `/v1/models` liste fuld af syntetiske varianter (#9418, #13562). Ét skifte gælder kun for den offentlige notering:
+
+- `hideAutoCombos` — de indbyggede `auto/*` kombinationer annonceres ikke;
+- `hideNoThinkVariants` — `no-think/*` -spejlene er ikke annonceret;
+- ingen indsats-suffiks varianter (`-low` / `-medium` / `-high`), den samme effekt som `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- kun kanoniske præfikser — hver model er angivet én gang under sit rigtige udbyder-id i stedet for to gange (alias + canonical). En eksplicit `?prefix=alias|canonical|dual` -forespørgsel vinder stadig.
+
+Dine egne kombinationer bliver på listen. Slå det ind** Indstillinger → Routing → Modeller API liste** , eller med `PATCH /api/settings {"leanCatalog": true}`.
+
+Ligesom de andre lister på denne side ændrer den kun reklame: hvert skjult id dirigerer stadig, når det sendes eksplicit, og dashboardkataloget (`GET /api/models/catalog`) er ikke indsnævret.

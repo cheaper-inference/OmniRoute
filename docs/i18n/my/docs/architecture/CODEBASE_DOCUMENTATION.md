@@ -4,18 +4,11 @@
 
 ---
 
-> **ဗားရှင်း:** v3.8.51
-> **နောက်ဆုံးအပ်ဒိတ်:** 2026-06-28
-> **ရည်ရွယ်ဖတ်ရှုသူများ:** OmniRoute တွင် ပါဝင်ဖန်တီးနေသော သို့မဟုတ် ၎င်းအပေါ်တွင် ပေါင်းစည်းမှုများ တည်ဆောက်နေသော အင်ဂျင်နီယာများ။
+> **ဗားရှင်း-** v3.8.51** ပရိသတ်-** OmniRoute ကို ပံ့ပိုးပေးသော အင်ဂျင်နီယာများ သို့မဟုတ် ၎င်းအပေါ်တွင် ပေါင်းစပ်မှုများ တည်ဆောက်ခြင်း။
 >
-> အဆင့်မြင့် ဗိသုကာပုံကြမ်းများနှင့် subsystem တစ်ခုစီ၏ နောက်ကွယ်ရှိ အကြောင်းပြချက်များအတွက်
-> [ARCHITECTURE.md](./ARCHITECTURE.md) ကို ဖတ်ရှုပါ။ Subsystem တစ်ခုချင်းစီ
-> (Auto Combo၊ MCP server၊ A2A server၊ Skills၊ Memory၊ Cloud Agents၊ Resilience၊
-> Compression စသည်တို့) ကို အသေးစိတ်လေ့လာရန် ဤ `docs/` directory ရှိ ၎င်းတို့အတွက် သီးသန့်ဖိုင်များကို ကြည့်ပါ။
+> အဆင့်မြင့်ဗိသုကာပုံချပ်များနှင့် စနစ်ခွဲတစ်ခုစီ၏နောက်ကွယ်ရှိ ကျိုးကြောင်းဆင်ခြင်မှုအတွက် [ARCHITECTURE.md](./ARCHITECTURE.md) ဖတ်ပါ။ သီးခြားစနစ်ခွဲများ (Auto Combo၊ MCP server၊ A2A server၊ Skills၊ Memory၊ Cloud Agents၊ Resilience၊ Compression စသည်ဖြင့်) တွင် ၎င်းတို့၏ သီးခြားဖိုင်များကို ဤ `docs/` လမ်းညွှန်တွင် ကြည့်ပါ။
 
-ဤဖိုင်သည် **ယနေ့ repository ထဲတွင် အမှန်တကယ်ရှိနေသောအရာများ** ကို ဖော်ပြထားပြီး၊ အင်ဂျင်နီယာအသစ်တစ်ဦးအနေဖြင့်
-tree အတွင်း လမ်းညွှန်ရှာဖွေနိုင်ရန်၊ runtime layering ကို နားလည်နိုင်ရန်နှင့် module အသစ်များ
-မဖန်တီးဘဲ code ကို မည်သည့်နေရာတွင် ထည့်သွင်းရမည်ကို သိရှိနိုင်ရန် ရည်ရွယ်သည်။
+ဤဖိုင်တွင် ဖော်ပြထားပါသည်။** ယနေ့ repository မှာ ဘာတွေပါလဲ။** သို့မှသာ အင်ဂျင်နီယာအသစ်သည် သစ်ပင်ကို လမ်းညွှန်နိုင်သည်၊ runtime layering ကို နားလည်နိုင်ပြီး module အသစ်များကို မတီထွင်ဘဲ ကုဒ်ထည့်ရမည့်နေရာကို သိနိုင်စေရန်။
 
 ---
 
@@ -426,11 +419,11 @@ open-sse/
 
 ### 4.2 `open-sse/executors/`
 
-ထိပ်တန်းအဆင့် executor module 170 (`*.ts` အနှုတ် `base.ts`၊ `index.ts` နှင့် စမ်းသပ်မှုများ — အရေအတွက် `npm run check:docs-counts` အစီအမံများ)။ executor အတန်းတိုင်းသည် `BaseExecutor` (`base.ts`) ကို တိုက်ရိုက် သို့မဟုတ် `DefaultExecutor` သို့မဟုတ် အခြားသော executor မှတဆင့် တိုးချဲ့သည်။ ကျန်ရှိသော module များသည် per-provider helpers (tool schemas၊ fetch/TTS adapters၊ quirk handlers) များဖြစ်သည်။ စီမံဆောင်ရွက်သူများ ပါဝင်သည်-
+170 ထိပ်တန်းအဆင့် executor modules (`*.ts` အနှုတ် `base.ts`၊ `index.ts` နှင့် စမ်းသပ်မှုများ — အရေအတွက် `npm run check:docs-counts` အစီအမံများ)။ executor အတန်းတိုင်းသည် `BaseExecutor` (`base.ts`) ကို တိုက်ရိုက် သို့မဟုတ် `DefaultExecutor` သို့မဟုတ် အခြားသော executor မှတဆင့် တိုးချဲ့သည်။ ကျန်ရှိသော module များသည် per-provider helpers (tool schemas၊ fetch/TTS adapters၊ quirk handlers) များဖြစ်သည်။ စီမံဆောင်ရွက်သူများ ပါဝင်သည်-
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, `claudeIdentity.ts` (အကူအညီ) နှင့် `index.ts`
 
-> မှတ်ချက်- ဤနေရာတွင် စာရင်းမသွင်းထားသော ဝန်ဆောင်မှုပေးသူများကို ယေဘူယျ OpenAI-သဟဇာတဖြစ်သော executor ကို အသုံးပြု၍ `default.ts` မှ ဆောင်ရွက်ပေးပါသည်။ ဝန်ဆောင်မှုပေးသူ ကတ်တလောက် အပြည့်အစုံ (395 ဝန်ဆောင်မှုပေးသူ) သည် `src/shared/constants/providers.ts` တွင် နေထိုင်သည်။
+> မှတ်ချက်- ဤနေရာတွင် စာရင်းမသွင်းထားသော ဝန်ဆောင်မှုပေးသူများကို ယေဘူယျ OpenAI-သဟဇာတဖြစ်သော executor ကို အသုံးပြု၍ `default.ts` မှ ဆောင်ရွက်ပေးပါသည်။ ဝန်ဆောင်မှုပေးသူ ကတ်တလောက် အပြည့်အစုံ (ဝန်ဆောင်မှုပေးသူ 477) သည် `src/shared/constants/providers.ts` တွင် နေထိုင်သည်။
 
 ### 4.3 `open-sse/translator/`
 
@@ -439,7 +432,7 @@ Hub-and-spoke ဘာသာပြန်ဆိုချက် (OpenAI သည် �
 - **9 ဘာသာပြန်များတောင်းဆိုခြင်း။** (`translator/request/`) : `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`, `gemini-to-openai`, `openai-responses`, `openai-to-claude`, `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
 - **တုံ့ပြန်ဘာသာပြန်များ ၉** (`translator/response/`) : `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`, `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
 - **ကူညီသူ ၉** (`translator/helpers/`) : `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`, `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, plus helper tests။
-- **ရုပ်ပုံကူညီသူများ** (`translator/image/sizeMapper.ts`) ။
+- **ရုပ်ပုံအကူအညီပေးသူများ** (`translator/image/sizeMapper.ts`) ။
 - ထိပ်တန်းအဆင့်- `bootstrap.ts`၊ `formats.ts`၊ `registry.ts`၊ `index.ts`။
 
 ### 4.4 `open-sse/transformer/`
@@ -481,7 +474,7 @@ Hub-and-spoke ဘာသာပြန်ဆိုချက် (OpenAI သည် �
 
 ### 4.8 `open-sse/utils/`
 
-ထုတ်လွှ `thinkTagParser.ts`် `awsSigV4.ts` `tlsClient.ts` `stream.ts` `streamHandler.ts` `streamHelpers.ts` `streamPayloadCollector.ts` `streamReadiness.ts` `sseHeartbeat.ts` `proxyFetch.ts` `proxyDispatcher.ts` `networkProxy.ts` `cacheControlPolicy.ts` `cursorAgentProtobuf.ts` `cursorVersionDetector.ts` `comfyuiClient.ts` `kieTask.ts` `bypassHandler.ts` `aiSdkCompat.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
+ထုတ်လွှ `kieTask.ts` `tlsClient.ts` `stream.ts` `streamHandler.ts` `streamHelpers.ts` `streamPayloadCollector.ts` `streamReadiness.ts` `sseHeartbeat.ts` `proxyFetch.ts` `proxyDispatcher.ts` `networkProxy.ts` `awsSigV4.ts` `cacheControlPolicy.ts` `cursorAgentProtobuf.ts` `cursorVersionDetector.ts` `comfyuiClient.ts` `bypassHandler.ts` `aiSdkCompat.ts` `thinkTagParser.ts` `urlSanitize.ts` `requestLogger.ts` `usageTracking.ts` `progressTracker.ts` `cors.ts` `error.ts` `logger.ts` `sleep.ts`, `ollamaTransform.ts`.
 
 ---
 
@@ -566,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-ရည်ရွယ်ချက်အလိုက် ဖိုင်တွဲခွဲ 6 ခုဖြင့် စုစည်းထားသည်။
+ရည်ရွယ်ချက်ဖြင့် ဖိုင်တွဲခွဲ 6 ခုအဖြစ် စုစည်းထားသည်။
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`။
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`၊ ထို့အပြင် ဖတ်ရှုရန်သက်သက်ဖြစ်သော PR စောင့်ကြည့်ရေး အကူကိရိယာများဖြစ်သည့်
-  `ci-discriminate.sh` (PR တစ်ခု၏ မအောင်မြင်သော စစ်ဆေးမှု လက္ခဏာများကို ကိုယ်ပိုင် / အမွေဆက်ခံရရှိသော /
-  မသိရှိသော ဟူ၍ ရည်ညွှန်း PR သို့မဟုတ် base-red issue နှင့် နှိုင်းယှဉ်ကာ ခွဲခြားပေးသည်) နှင့် `audit-worktree.sh`
-  (worker တစ်ဦး၏ PR ကို လက်မခံမီ dirty ဖိုင်များ၊ ကာကွယ်ထားသော မျက်နှာပြင်များ၊ ဖယ်ရှားထားသော asserts များ၊ suppression အရေအတွက်များ၊ ကျန်ရှိနေသော
-  ယာယီ tsconfigs များ၊ PR head နှင့် local HEAD တို့ကို စစ်ဆေးသည်)။
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`။
-- **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`။
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`။
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`။
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, ပေါင်းဖတ်ရန်-သပ်သပ် PR ကလေးထိန်းအကူအညီပေးသူများ `ci-discriminate.sh` (အမည်မသိ PR၏ အမွေဆက်ခံခြင်း သို့မဟုတ် ပျက်ကွက်ခြင်းသို့ အမျိုးအစားခွဲထားသည် အခြေခံ-အနီရောင်ပြဿနာ) နှင့် PR (ညစ်ပတ်သောဖိုင်များ၊ ကာကွယ်ထားသောမျက်နှာပြင်များ၊ အခိုင်အမာပြောဆိုမှုများ၊ ဖိနှိပ်မှုအရေအတွက်များ၊ လက်ကျန် tmp tsconfigs၊ PR ဦးခေါင်းနှင့် ဒေသခံ HEAD — `audit-worktree.sh` အလုပ်သမားတစ်ဦး၏ PR လက်ခံခြင်းမပြုမီ)။
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` အလံများသည် OmniRoute (3.6.x နှင့် အထက်) နှင့် အတိအကျသတ်မှတ်ထားသော ဗားရှင်းများ။ စစ်ဆေးမှုသည် ရက်စွဲများကို လျစ်လျူရှုသည်။
+- **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

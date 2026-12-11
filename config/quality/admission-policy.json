@@ -211,6 +211,24 @@
             "workflow"
           ]
         },
+        "install-scripts-policy": {
+          "when": "code",
+          "disposition": "required",
+          "domains": [
+            "build",
+            "catalog",
+            "cli",
+            "core",
+            "db",
+            "docs",
+            "i18n",
+            "provider",
+            "routing",
+            "tests",
+            "ui",
+            "workflow"
+          ]
+        },
         "test-unit": {
           "when": "code",
           "disposition": "required",

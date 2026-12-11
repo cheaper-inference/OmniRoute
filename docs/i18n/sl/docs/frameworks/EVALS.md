@@ -5,18 +5,16 @@
 ---
 
 > **Vir resnice:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Nazadnje posodobljeno:** 2026-06-28 — v3.8.40
 
-OmniRoute vključuje splošno ogrodje za vrednotenje, ki ga lahko uporabite za primerjalno preizkušanje konfiguracij usmerjanja, posameznih ponudnikov/modelov ali priloženih zbirk »golden set«.
-Uporabite ga za preverjanje sprememb usmerjanja, potrjevanje novih ponudnikov in nadzor izdaj, preden jih uvedete v produkcijski promet.
+OmniRoute pošilja generično ocenjevalno ogrodje, ki ga lahko uporabite za primerjavo konfiguracij usmerjanja, posameznega providers/models ali paketov "zlatega nabora". Uporabite ga za preverjanje sprememb usmerjanja, validacijo novih ponudnikov in izdaje vrat, preden jih promovirate v produkcijski promet.
 
-Ogrodje sestavljajo:
+Okvir se izvaja kot:
 
-- Čisti izvajalnik (`src/lib/evals/evalRunner.ts`), ki registrira vgrajene zbirke v pomnilniku, vrednoti rezultate glede na pričakovana merila in združuje ocenjevalne kartice.
-- Plast za trajno shranjevanje (`src/lib/db/evals.ts`) za zbirke po meri (ki jih opredeli uporabnik) in zgodovinske izvedbe v SQLite.
-- Orkestracijska plast (`src/lib/evals/runtime.ts`), ki izvede vsak primer tako, da pošlje dejanske klice na `POST /v1/chat/completions`, zajame zakasnitev in rezultate ter trajno shrani izvedbo.
-- Končne točke REST pod `/api/evals/*` (samo z avtentikacijo za upravljanje).
-- Nadzorna plošča na `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Čisti tekalnik (`src/lib/evals/evalRunner.ts`), ki registrira v pomnilnik vgrajene pakete, ocenjuje rezultate glede na pričakovana merila in združuje kartice kazalnikov.
+- Plast vztrajnosti (`src/lib/db/evals.ts`) za (uporabniško definirane) pakete in zgodovinske izvedbe v SQLite.
+- Orkestracijski sloj (`src/lib/evals/runtime.ts`), ki izvede vsak primer z odpošiljanjem dejanskih klicev `POST /v1/chat/completions`, zajame zakasnitev in rezultate ter vztraja pri izvajanju.
+- končne točke REST pod `/api/evals/*` (samo pri upravljanju).
+- Površina armaturne plošče pri `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Koncepti
 
@@ -175,16 +173,13 @@ Primeri se izvajajo **zaporedno**. Trenutno ni zastavice za sočasno izvajanje.
 
 ## Nadzorna plošča
 
-Uporabniški vmesnik je na voljo na `Nadzorna plošča → Uporaba → Evalvacije`
-(`src/app/(dashboard)/dashboard/usage/components/EvalsTab.tsx`). Tam lahko:
+UI živi na `Dashboard → Usage → Evals` (`src/app/(dashboard)/dashboard/usage/components/EvalsTab.tsx`). Od tam lahko:
 
-- Brskate po vgrajenih in lastnih zbirkah s predogledom posameznih primerov.
-- Ustvarjate, urejate in brišete lastne zbirke z graditeljem primerov.
-- Izberete cilj (privzete nastavitve zbirke / model / kombinacijo), po želji drugi
-  `compareTarget` in ključ API ter nato ročno zaženete izvajanje.
-- Pregledujete zgodovino izvajanj, uspeh ali neuspeh posameznega primera, zakasnitev in zajete izhode.
-- Ogledate si tekoči pregled rezultatov, združen po najnovejšem izvajanju za vsak
-  obseg `(suite, target)`.
+- Brskajte po vgrajenih in prilagojenih paketih s predogledom od primera do primera.
+- paketi Create/edit/delete po meri z graditeljem primerov.
+- Izberite cilj (privzete nastavitve paketa/model/kombinacija), po želji drugi `compareTarget`, po želji ključ API, nato zaženite na zahtevo.
+- Preglejte zgodovino izvajanja, pass/fail za vsak primer, zakasnitev in zajete rezultate.
+- Oglejte si tekoči kazalnik, združen v zadnjem zagonu na obseg `(suite, target)`.
 
 ## Povezava z RFC-jem za samodejno ocenjevanje
 

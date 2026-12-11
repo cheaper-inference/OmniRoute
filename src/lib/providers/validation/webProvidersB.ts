@@ -12,6 +12,7 @@ import {
 } from "./transport";
 import { SafeOutboundFetchError } from "@/shared/network/safeOutboundFetch";
 import { normalizeSessionCookieHeader } from "@/lib/providers/webCookieAuth";
+import { parseInnerAiCredential } from "@omniroute/open-sse/utils/innerAiCredential.ts";
 import { parseM365PastedCredential } from "@omniroute/open-sse/utils/m365Credentials.ts";
 import {
   currentM365AccessToken,
@@ -720,19 +721,7 @@ export async function validateInnerAiProvider({ apiKey }: any) {
       };
     }
 
-    // Parse token and optional email (format: "TOKEN EMAIL")
-    const eqIdx = raw.indexOf("=");
-    const stripped = eqIdx > 0 && !raw.startsWith("eyJ") ? raw.slice(eqIdx + 1).trim() : raw;
-    const lastSpace = stripped.lastIndexOf(" ");
-    let token = stripped;
-    let credEmail = "";
-    if (lastSpace > 0) {
-      const possibleEmail = stripped.slice(lastSpace + 1).trim();
-      if (possibleEmail.includes("@")) {
-        token = stripped.slice(0, lastSpace).trim();
-        credEmail = possibleEmail;
-      }
-    }
+    const { token, credEmail } = parseInnerAiCredential(raw);
 
     if (!credEmail) {
       return {

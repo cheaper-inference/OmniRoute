@@ -4,8 +4,7 @@
 
 ---
 
-यो दस्तावेजले
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) का लागि गरिएको कार्यान्वयनसम्बन्धी निर्णय अभिलेख गर्छ। सार्वजनिक उत्पादनहरूलाई चार प्रदायक परिवारका रूपमा प्रस्तुत गरिएको छ। क्षेत्र जडानसम्बन्धी डेटा हो, छुट्टै उत्पादन होइन।
+यो कागजातले [मुद्दा #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) को लागी कार्यान्वयन निर्णय रेकर्ड गर्दछ। सार्वजनिक उत्पादनहरूलाई चार प्रदायक परिवारको रूपमा प्रतिनिधित्व गरिन्छ। क्षेत्र जडान डेटा हो, एक अलग उत्पादन होइन।
 
 ## निर्णय
 
@@ -20,16 +19,16 @@
 
 Qwen Cloud को प्रयोगअनुसार भुक्तानी सेवा र Alibaba Cloud Model Studio ले हाल DashScope-सङ्गत रनटाइम होस्टहरू साझा गर्छन्, तर प्रयोगकर्ताहरूले फरक उत्पादन इन्टरफेसहरूमार्फत कुञ्जीहरू प्राप्त गर्ने र खाताहरू व्यवस्थापन गर्ने भएकाले तिनीहरू छुट्टाछुट्टै प्रदायक पहिचानका रूपमा रहन्छन्। Alibaba र Qwen Cloud Token Plan उत्पादनहरूले फरक इन्डपोइन्ट परिवारहरू प्रयोग गर्छन्, त्यसैले चारै उत्पादनहरू छुट्टाछुट्टै प्रदायक ID का रूपमा रहन्छन्।
 
-## इन्डपोइन्ट म्याट्रिक्स
+## अन्तिम बिन्दु म्याट्रिक्स
 
-| प्रदायक परिवार          | `global-sg`                                                              | `china-beijing`                                                      | वायर ढाँचा |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic  |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI     |
+| सेवा प्रदायक परिवार     | `global-sg`                                                              | `china-beijing`                                                      | तार ढाँचा |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI    |
 
-API कुञ्जी र इन्डपोइन्ट एउटै उत्पादन र क्षेत्रसँग सम्बन्धित हुनुपर्छ। क्षेत्र चयन गर्दा प्रमाणीकरण र सामान्य अनुरोधहरूले प्रयोग गर्ने पूर्वनिर्धारित इन्डपोइन्ट परिवर्तन हुन्छ।
+API कुञ्जी र अन्तिम बिन्दु एउटै उत्पादन र क्षेत्रसँग सम्बन्धित हुनुपर्छ। क्षेत्र चयन गर्नाले प्रमाणीकरण र सामान्य अनुरोधहरूद्वारा प्रयोग गरिएको प्रिसेट एन्डपोइन्ट परिवर्तन हुन्छ।
 
 ## जडान सम्झौता
 

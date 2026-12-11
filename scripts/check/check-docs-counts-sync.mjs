@@ -188,7 +188,7 @@ export function tallyDrift(checks, getContent) {
       const content = getContent(f);
       if (c.validate) {
         if (content == null) continue;
-        const v = c.validate(content);
+        const v = c.validate(content, f);
         lines.push(`  ${v.ok ? "✓" : c.strict ? "✗" : "⚠"} ${f} — ${v.detail}`);
         if (!v.ok) {
           if (c.strict) strict++;
@@ -233,8 +233,7 @@ export function extractHeadlineClaims(content) {
   return locateHeadlineClaims(content).map(({ value, text }) => ({ value, text }));
 }
 
-// The eligibility-gated figure ("+~6M behind regional identity verification") is validated
-// with its own anchor so it can neither drift nor be silently dropped once it exists.
+// The eligibility-gated figure ("+~6M behind regional identity verification") has its own anchor.
 export function extractGatedClaims(content) {
   return locateGatedClaims(content).map(({ tokens, unit, text }) => ({ tokens, unit, text }));
 }
@@ -273,8 +272,9 @@ function isStaleFreeTokenClaim(claim, live) {
  * ended offers (tokens), r share from ended offers (0..1). A kind without a finite total is not
  * judged; a token claim passes when |claim − live| ≤ halfStep + 0.5% of live, a share claim when
  * |claim − live| ≤ half a printed unit + 0.1 point.
+ * A document can omit the gated figure when requireGated is false.
  */
-export function checkFreeTierHeadline(content, totals) {
+export function checkFreeTierHeadline(content, totals, { requireGated = true } = {}) {
   const claims = locateFreeTokenClaims(content);
   if (!claims.length) return { ok: true, detail: "no aggregate free-tier headline in this file" };
   const problems = [];
@@ -299,7 +299,7 @@ export function checkFreeTierHeadline(content, totals) {
     const gated = extractGatedClaims(content);
     const tol = (c) => (c.unit === "B" ? 0.05e9 : 0.5e6);
     const gatedStale = gated.filter((c) => Math.abs(c.tokens - totals.g) >= tol(c));
-    if (!gated.length) {
+    if (requireGated && !gated.length) {
       problems.push(
         `missing gated figure — live catalog computes ${Math.round(totals.g / 1e6)}M behind regional identity verification`
       );
@@ -632,7 +632,8 @@ export function makeInstructionCountFreeValidator(file) {
 // carry no token figure at all; MCP/A2A outputs carry the real figure only.
 // Owner decision (2026-11-26): a starred total can put its label and the real figure in an
 // asterisk footnote in the same section. The note links to the method outside the method page.
-// Alt text still carries the full pair inline, with no asterisk. These invariants run in both modes.
+// Alt text carries the full pair inline, with no asterisk. On 2026-12-07 the owner removed the
+// README's two footnotes and shortened its hero alt. These invariants run in both modes.
 
 /** Files that must carry the big figure: the two pages that print the D47 block (Radar v2, plan 02). */
 export const ROW_SUM_REQUIRED_FILES = ["README.md", "docs/reference/FREE_TIERS.md"];
@@ -791,15 +792,41 @@ function footnoteProblems(content, claim, steady, headings, methodPage) {
   return best.map((part) => `the asterisk footnote is missing ${part}`);
 }
 
+function isUnpairedReadmeTotal(content, claim, surface) {
+  const start = content.lastIndexOf("\n", claim.start - 1) + 1;
+  // The claim's editable span covers only the digits. The text includes the tilde and unit.
+  const end = claim.start - 1 + claim.text.length;
+  if (surface?.kind === "alt text") {
+    const image = content.slice(start, surface.start);
+    return (
+      claim.via === "label" &&
+      /^<img src="\.\/docs\/diagrams\/readme-hero\.svg" [^<>]*$/.test(image) &&
+      content
+        .slice(end, surface.end)
+        .startsWith(" free tokens a month adding up every catalog row, ended offers included")
+    );
+  }
+  if (claim.via !== "asterisk") return false;
+  const before = content.slice(start, claim.start - 1);
+  return (
+    (before === "**" && content.startsWith(String.raw`\* free tokens a month.`, end)) ||
+    (surface?.kind === "heading" &&
+      before === "## " &&
+      content.slice(end, surface.end) ===
+        String.raw`\* Free Tokens / Month Across Third-Party Free Tiers`)
+  );
+}
+
 /**
  * A starred rowSum:total needs a complete footnote in its section. An unstarred total still
  * needs its inline label outside the method page and a headline:steady within 600 characters
  * (same heading or alt text on a one-line surface). A rowSum:live needs the real figure within
  * 600 characters and stays off one-line surfaces. Quoted figures, nearby comparisons and
- * retired figures are checked regardless of placement.
+ * retired figures are checked regardless of placement. The README's hero and free-tokens
+ * title use the 2026-12-07 exceptions above.
  *
  * @param {string} content
- * @param {{ totalPublic?: boolean, methodPage?: boolean }} [opts]
+ * @param {{ totalPublic?: boolean, methodPage?: boolean, readme?: boolean }} [opts]
  */
 export function checkRowSumPlacement(content, opts = {}) {
   const totalPublic = opts.totalPublic ?? ROW_SUM_TOTAL_PUBLIC;
@@ -819,16 +846,17 @@ export function checkRowSumPlacement(content, opts = {}) {
         continue;
       }
       const surface = oneLineSurface(content, c.start, alts);
+      const unpairedReadmeTotal = opts.readme && isUnpairedReadmeTotal(content, c, surface);
       if (c.via === "asterisk") {
         if (surface?.kind === "alt text") {
           problems.push(`${at(c)}: an asterisk is not allowed in alt text; spell out the pair`);
-        } else {
+        } else if (!unpairedReadmeTotal) {
           for (const problem of footnoteProblems(content, c, steady, headings, methodPage)) {
             problems.push(`${at(c)}: ${problem}`);
           }
         }
       } else if (surface) {
-        if (!hasPairedSteady(c, steady, surface)) {
+        if (!unpairedReadmeTotal && !hasPairedSteady(c, steady, surface)) {
           problems.push(
             `${at(c)}: big figure on a one-line surface (${surface.kind}) without the real figure on the same line`
           );
@@ -871,7 +899,7 @@ export function checkRowSumPlacement(content, opts = {}) {
   return {
     ok: true,
     detail: rowSums
-      ? `${rowSums} row-sum figure(s) paired with the real figure`
+      ? `${rowSums} row-sum figure(s) follow placement rules`
       : "no row-sum figure in this file",
   };
 }
@@ -916,7 +944,7 @@ function rowSumPlacementChecks() {
     invariant(
       "Row-sum figure placement (free-tier docs)",
       ["README.md", "docs/getting-started/FREE-TIERS-GUIDE.md"],
-      (content) => checkRowSumPlacement(content, { methodPage: false })
+      (content, file) => checkRowSumPlacement(content, { readme: file === "README.md" })
     ),
     invariant(
       "Row-sum figure placement (method page)",
@@ -1429,9 +1457,9 @@ function locateFirstMonthSentence(alt) {
   return { start, end: start + match[0].length };
 }
 
-// The three documents that print the free-token figures. The README must state the real figure
-// and the gated one; the reference page must state the gated one; the guide carries no gated
-// line. Facts missing (pr mode builds with `code: {}`; the committed snapshot gains the
+// The README requires the real figure and validates the gated figure if present. The reference
+// page requires the gated figure, and the guide carries no gated line.
+// Facts missing (pr mode builds with `code: {}`; the committed snapshot gains the
 // headline/rowSum keys only at release) leave that kind unjudged instead of failing the build.
 function freeTierHeadlineChecks(f) {
   const actual = Number.isFinite(f.headlineSteady) ? formatTokenHeadline(f.headlineSteady) : "n/a";
@@ -1451,7 +1479,9 @@ function freeTierHeadlineChecks(f) {
       const sentence = readme ? locateFirstMonthSentence(locateReadmeBudgetAlt(content)) : null;
       const judged =
         sentence && !comparable ? applyEdits(content, [{ ...sentence, to: "" }]) : content;
-      let v = checkFreeTierHeadline(judged, totals);
+      let v = checkFreeTierHeadline(judged, totals, {
+        requireGated: requiredKeys.includes("gated"),
+      });
       if (sentence && comparable && !addsCredits) {
         const redundant =
           "redundant first-month sentence — the first-month figure does not exceed the real one";
@@ -1502,7 +1532,7 @@ function freeTierHeadlineChecks(f) {
     entry({
       file: "README.md",
       gated: true,
-      requiredKeys: ["gated", "headline:steady"],
+      requiredKeys: ["headline:steady"],
       requireSteady: true,
     }),
     entry({ file: "docs/reference/FREE_TIERS.md", gated: true, requiredKeys: ["gated"] }),
@@ -1534,7 +1564,12 @@ function freeCatalogDateChecks(expected) {
       readme,
       /^<img src="\.\/docs\/diagrams\/free-tier-budget\.svg" width="100%" alt="[^"\r\n]{0,1024}, catalog audited ([^."\r\n]{0,32})\./dgm,
     ],
-    ["readme", "README", readme, /^> <sub>Catalog last audited on ([^.\r\n]{0,32})\./dgm],
+    [
+      "readme",
+      "README",
+      readme,
+      /^> (?:<br\/> )?<sub>Catalog last audited on ([^.\r\n]{0,32})\./dgm,
+    ],
     [
       "reference-heading",
       "reference heading",

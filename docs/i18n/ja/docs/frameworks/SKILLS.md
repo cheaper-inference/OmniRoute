@@ -4,34 +4,33 @@
 
 ---
 
-> **信頼できる情報源:** `src/lib/skills/` および `src/app/api/skills/`
-> **最終更新:** 2026-06-28 — v3.8.40
+> **真実の情報源:** `src/lib/skills/`と`src/app/api/skills/`
 
-OmniRoute は、言語モデル（およびオペレーター）が再利用可能な機能を組み合わせられる、拡張可能な Skills フレームワークを提供します。ファイルシステムの読み取りや HTTP リクエストから、サンドボックス化されたコード実行、厳選されたマーケットプレイスのスキルまで対応します。
+OmniRoute 、言語モデル (および演算子) がファイル システムの読み取りやHTTPリクエストからサンドボックス コードの実行や厳選されたマーケットプレイス スキルまで、再利用可能な機能—を構成できるようにする拡張可能なスキル フレームワークを公開します。
 
-スキルは、バージョン管理され、スキーマによって定義された作業単位です。OmniRoute は、送信リクエストにスキルをツール定義として注入し、モデルから返されるツール呼び出しをインターセプトして、対応するハンドラーを実行し、その結果をモデルに返すことで会話を継続できます。モデルが実装を参照することはなく、参照できるのはツールインターフェースのみです。
+スキルは、バージョン管理され、スキーマ定義された作業単位です。 OmniRoute 、アウトバウンド リクエストにツール定義としてスキルを挿入し、モデルから返されるツール呼び出しをインターセプトし、一致するハンドラーを実行して、結果をモデルにフィードバックして、会話を続行できるようにします。モデルは実装—決して参照せず、ツール インターフェイスのみを参照します。
 
 ---
 
-## Agent Skills と Omni Skills
+## エージェント スキル vs オムニ スキル
 
-OmniRoute には、明確に異なりながら相互補完的な 2 つのスキルシステムがあります。
+OmniRouteは、2 つの異なる、しかし補完的なスキル システムがあります。
 
-| 観点             | **Omni Skills**（本ドキュメント）                        | **Agent Skills**                                                                             |
-| :--------------- | :------------------------------------------------------- | :------------------------------------------------------------------------------------------- |
-| 目的             | LLM ツールの注入 + サンドボックス化された実行            | 外部エージェントが検出して利用するための SKILL.md カタログ                                   |
-| 信頼できる情報源 | `src/lib/skills/` + マーケットプレイス                   | `src/lib/agentSkills/` + `skills/` ディレクトリ                                              |
-| ランタイムモード | 送信リクエストに注入され、ツール呼び出しイベント時に実行 | 静的 Markdown カタログ + REST/MCP/A2A 検出エンドポイント                                     |
-| 利用者           | OmniRoute 自体（コンボルーティング、受信 LLM 呼び出し）  | 外部エージェント、MCP クライアント、A2A オーケストレーター                                   |
-| 数               | 可変（マーケットプレイスに依存）                         | 45 件のカタログエントリ（API 23 件 + CLI 21 件 + 設定 1 件）                                 |
-| 形式             | ツールスキーマ + ハンドラーを持つ `SkillDefinition`      | `SKILL.md` フロントマター + Markdown 本文                                                    |
-| 検出             | `/api/skills/*` REST + `omniroute_skills_*` MCP ツール   | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP ツール + A2A `list-capabilities` |
+| 寸法             | **オムニスキル**(このドキュメント)                                       | **エージェントのスキル**                                                              |
+| :--------------- | :----------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| 目的             | LLMツール インジェクション+サンドボックス実行                            | 外部エージェントが検出して使用するためのSKILL.mdカタログ                              |
+| 真実の情報源     | `src/lib/skills/` +マーケットプレイス                                    | `src/lib/agentSkills/` + `skills/`ディレクトリ                                        |
+| ランタイムモード | アウトバウンドリクエストに挿入され、ツール呼び出しイベントで実行されます | 静的マークダウン カタログ+ REST/MCP/A2A検出エンドポイント                             |
+| 誰が使うのか     | OmniRoute自体 (コンボ ルーティング、受信LLMコール)                       | 外部エージェント、 MCPクライアント、 A2Aオーケストレーター                            |
+| カウント         | 変数 (市場主導型)                                                        | 45 カタログ エントリ (23 API + 21 CLI + 1 config)                                     |
+| 形式             | `SkillDefinition`とツールスキーマ+ハンドラー                             | `SKILL.md`フロントマター+マークダウン ボディ                                          |
+| 発見             | `/api/skills/*` REST + `omniroute_skills_*` MCP                          | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
-**Omni Skills** は実行エンジンです。LLM がツールを呼び出した際に OmniRoute が「何を実行できるか」を定義します。
+**オムニスキル**実行エンジン—は、 LLMツールを呼び出したときにOmniRoute 「できること」を定義します。
 
-**Agent Skills** はドキュメントカタログです。外部エージェントに対し、OmniRoute の REST API と CLI を「どのように使用するか」を説明します。構造化された SKILL.md ファイルは、エージェントのプロンプトに直接取り込めます。
+**エージェントのスキル**OmniRouteのREST APIおよびCLIの使用方法を外部エージェントに説明するドキュメント カタログ—です。エージェント プロンプトに直接入力できる構造化SKILL.mdファイルを使用します。
 
-Agent Skills のカタログ、ジェネレーター、MCP ツール、および A2A スキルについては、[docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) を参照してください。
+エージェント スキル カタログ、ジェネレーター、 MCPツール、およびA2Aスキルについては、 [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md)を参照してください。
 
 ---
 
@@ -203,24 +202,24 @@ enum SkillStatus {
 
 ## REST API
 
-すべてのエンドポイントは `src/app/api/skills/` 配下にあります。管理エンドポイント（`/api/skills`、`/api/skills/[id]`、`/api/skills/install`）には、`requireManagementAuth()` による**管理認証**が必要です。マーケットプレイス／インストールフローでは、より軽量な `isAuthenticated()`（セッションまたはAPIキー）を使用します。
+すべてのエンドポイントは`src/app/api/skills/`の下に存在します。管理エンドポイント (`/api/skills`、 `/api/skills/[id]`、 `/api/skills/install`) には以下が必要です**管理認証**`requireManagementAuth()`経由で。 marketplace/installフローは、より軽量な`isAuthenticated()` (セッションまたはAPIキー) を使用します。
 
-| エンドポイント | メソッド | 目的 |
+| 終点 | 方法 | 目的 |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | 登録済みスキルを一覧表示します。`?q=`、`?mode=on                        | off | auto`、`?source=skillsmp | skillssh | local`、ページネーションをサポートします |
-| `/api/skills/[id]` | PUT | `enabled` または `mode` を更新します |
-| `/api/skills/[id]` | DELETE | IDで登録を解除します |
-| `/api/skills/install` | POST | カスタムスキル（ハンドラーコード + スキーマ）をインストールします |
-| `/api/skills/marketplace` | GET | SkillsMPカタログを検索します（`q` が空の場合は人気のデフォルト項目を返します） |
-| `/api/skills/marketplace/install` | POST | SkillsMPスキルをインストールします（アクティブなプロバイダーが `skillsmp` である必要があります） |
-| `/api/skills/skillssh` | GET | skills.shカタログを検索します（`?q=&limit=`、上限100件） |
-| `/api/skills/skillssh/install` | POST | skills.shスキルをインストールします（アクティブなプロバイダーが `skillssh` である必要があります） |
-| `/api/skills/executions` | GET | ページネーション付きの実行履歴（`?apiKeyId=`） |
-| `/api/skills/executions` | POST | 登録済みスキルをアドホックに実行します |
+| `/api/skills` | GET | 登録されているスキルを一覧表示します。 `?q=`、 `?mode=on                        | off | auto`、 `?source=skillsmp | skillssh | local`、ページネーションをサポート |
+| `/api/skills/[id]` | PUT | `enabled`または`mode`を更新する |
+| `/api/skills/[id]` | DELETE | IDで登録を解除する |
+| `/api/skills/install` | POST | カスタム スキル (ハンドラー コード+スキーマ) をインストールする |
+| `/api/skills/marketplace` | GET | SkillsMPカタログを検索します ( `q`が空の場合、一般的なデフォルトを返します) |
+| `/api/skills/marketplace/install` | POST | SkillsMPスキルをインストールします (アクティブなプロバイダー= `skillsmp`が必要です) |
+| `/api/skills/skillssh` | GET | skills.shカタログを検索します (`?q=&limit=`、上限は 100) |
+| `/api/skills/skillssh/install` | POST | skills.shスキルをインストールします (アクティブなプロバイダー= `skillssh`が必要です) |
+| `/api/skills/executions` | GET | ページ分割された実行履歴 (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | 登録されたスキルをアドホックに実行する |
 
-`POST /api/skills/executions` エンドポイントは、`settings.skillsEnabled === false` の場合、HTTP `503` と `{ error: "Skills execution is disabled..." }` を返します（`executor.ts:42-45`）。オペレーターは、**Settings → AI** からマスタースイッチを切り替えられます。
+`POST /api/skills/executions`エンドポイントは、 `settings.skillsEnabled === false` (`executor.ts:42-45`) の場合、 `{ error: "Skills execution is disabled..." }`とともにHTTP `503`を返します。オペレータはマスター スイッチを次から切り替えることができます。**設定→ AI** 。
 
-### 例：カスタムスキルをインストールする
+### 例: カスタムスキルをインストールする
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` 文字列は、実行可能コードではなく、**ハンドラー名のルックアップ**です。エグゼキューターは、`skillExecutor.registerHandler(name, fn)`（`executor.ts:25`）を介してこれをマッピングします。マーケットプレイスからのインストールでは、SKILL.mdのテキストをドキュメントとしてこのフィールドに保存し、モデルが生成したツール呼び出しを通じて実行をルーティングします。ユーザーが任意に提供したソースがevalされることはありません。
+`handlerCode`文字列は**ハンドラー名の検索**—実行可能コードではありません。エグゼキューターは`skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) を介してそれをマップします。マーケットプレイス インストールでは、 SKILL.mdテキストがドキュメントとしてこのフィールドに保存され、モデルで生成されたツール呼び出しを通じて実行がルーティングされます。ユーザーが指定した任意のソースは評価されません。
 
 ---
 

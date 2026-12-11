@@ -184,9 +184,10 @@ interface FreeRegimeTraits {
    * says no credential exists at all, so no request against it can be billed.
    *
    * This is NOT "this provider needs no API key". `providerCredentialRequirement.ts`
-   * answers that other question and documents (`:1-16`) the cost of confusing the
-   * two: blackbox, friendliai, iflytek and sparkdesk are catalogued `keyless` yet
-   * answer 401 without a credential. Keep the two questions apart.
+   * answers that other question and documents the cost of confusing the two:
+   * on 2026-07-20, iflytek and sparkdesk answered 401 without a credential
+   * while catalogued `keyless`. On 2026-12-04 they moved to `recurring-uncapped`
+   * because Spark Lite requires APIPassword. Keep the two questions apart.
    */
   allowsNoAuthShortcut: boolean;
 }
@@ -503,9 +504,26 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   kenari: "requests",
   scaleway: "tokens",
   byteplus: "tokens",
+  alibaba: "tokens",
+  "alibaba-cn": "tokens",
+  logfare: "requests",
+  gigachat: "tokens",
   kiosapi: "requests",
   plugsky: "tokens",
   septor: "requests",
+  meldport: "tokens",
+  lucidity: "requests",
+  synap: "tokens",
+  "bee-heossi": "tokens",
+  miapi: "requests",
+  hanzo: "requests",
+  inferbase: "requests",
+  jamaibase: "tokens",
+  dahl: "tokens",
+  gonkarouter: "tokens",
+  regolo: "tokens",
+  dreamprompting: "tokens",
+  rewind: "tokens",
 };
 
 /** Per-pool override of `FREE_QUOTA_UNIT`, for a pool published in a different unit. */

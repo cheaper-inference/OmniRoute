@@ -37,7 +37,7 @@ import {
   isBucketSaturated,
   isModelWindowSaturated,
 } from "../../../src/lib/quota/accountBuckets.ts";
-import { incrementInflight, decrementInflight, getInflight } from "./quotaShareInflight.ts";
+import { reserveInflight, getInflight } from "./quotaShareInflight.ts";
 import type { ResolvedComboTarget } from "./types.ts";
 
 // ---------------------------------------------------------------------------
@@ -316,21 +316,11 @@ export function selectQuotaShareTarget(
 
   // Reserve the winner's in-flight slot immediately.
   const winnerConnectionId = winner.connectionId ?? "";
-  if (winnerConnectionId) incrementInflight(winnerConnectionId, undefined, nowMs);
+  const release = reserveInflight(winnerConnectionId, undefined, nowMs);
 
   // Fallback order: winner → remaining-with-room → at-cap → saturated. Both
   // deprioritized tiers stay dispatchable so the combo is never hard-blocked.
   const orderedTargets = [winner, ...rest, ...atCap, ...saturatedDeprioritized];
-
-  // Idempotent decrement callback for the caller's finally/abort path. Uses the
-  // selection-time clock so the slot (stamped nowMs + lease) is never treated as
-  // expired here — it decrements the live count deterministically.
-  let released = false;
-  const release = (): void => {
-    if (released) return;
-    released = true;
-    if (winnerConnectionId) decrementInflight(winnerConnectionId, nowMs);
-  };
 
   return { target: winner, orderedTargets, decrementInflight: release };
 }

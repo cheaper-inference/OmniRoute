@@ -1,1 +1,0 @@
-- **test(sse):** Guard native Claude streaming through Cheaper Inference: upstream-reported usage in message_start/message_delta is recorded as reported tokens with a price, and a stream without usage is recorded as estimated (KEA-9953).

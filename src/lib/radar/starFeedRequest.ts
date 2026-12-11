@@ -5,8 +5,8 @@ import { readResponseTextWithinCap } from "@omniroute/open-sse/utils/responseBod
 import { setRadarStarLastGateResult } from "@/lib/db/radar";
 
 import { ensureFreshStarPass, starAuthHeader } from "./starPass";
+import { getRadarFeedBaseUrl } from "./feedBaseUrl";
 
-const DEFAULT_FEED_BASE_URL = "https://radar.omniroute.online";
 const FEED_TIMEOUT_MS = 30_000;
 const MAX_GATE_ERROR_BYTES = 2 * 1024;
 const GateError = z.object({ error: z.enum(["star_required", "star_pass_expired"]) });
@@ -35,7 +35,7 @@ export async function fetchStarGatedFeed(
   feed: StarGatedFeed,
   { fetchImpl, now, headers = {} }: FeedRequestOptions
 ): Promise<FeedResult> {
-  const baseUrl = (process.env.RADAR_FEED_URL || DEFAULT_FEED_BASE_URL).replace(/\/+$/, "");
+  const baseUrl = getRadarFeedBaseUrl();
   const url = `${baseUrl}/v1/${feed}/latest`;
 
   async function request() {

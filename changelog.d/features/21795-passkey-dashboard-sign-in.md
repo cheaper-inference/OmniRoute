@@ -1,1 +1,0 @@
-- **feat(auth):** Opt-in passkey (WebAuthn) dashboard sign-in, off by default, with a passkey-only mode that keeps loopback password login for recovery. (thanks @dinhkarate)

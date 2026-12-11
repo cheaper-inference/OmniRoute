@@ -44,42 +44,37 @@ Twój laptop                              zdalny OmniRoute (VPS)
 
 ---
 
-## Łączenie
+## Złączony
 
-### Za pomocą hasła zarządzania (bootstrap)
+### Z hasłem zarządzającym (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Hasło zarządzania dla http://192.168.0.15:20128: ********
-# ✔ Połączono z http://192.168.0.15:20128 — kontekst „192.168.0.15” (zakres: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Przepływ z użyciem hasła domyślnie tworzy token **administratora** (masz hasło, więc
-masz już pełną kontrolę). Ogranicz zakres za pomocą `--scope`:
+Przepływ hasła jest miętowy** administrator** token domyślnie (posiadasz hasło, więc masz już pełną kontrolę). Downscope z `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opcje: `--port <p>` (gdy host nie ma portu), `--name <ctx>` (nazwa kontekstu),
-`--scope read|write|admin`. Pełny adres URL jest honorowany bez zmian:
-`omniroute connect https://omni.example.com`.
+Opcje: `--port <p>` (jeśli host nie ma żadnego), `--name <ctx>` (nazwa kontekstowa), `--scope read|write|admin`. Pełne URL jest honorowane w niezmienionej postaci: `omniroute connect https://omni.example.com`.
 
-Gdy na serwerze jest włączone uwierzytelnianie dwuskładnikowe pulpitu
-(Ustawienia → Bezpieczeństwo), samo hasło zostanie odrzucone: CLI poprosi wtedy
-o kod z aplikacji uwierzytelniającej (lub kod odzyskiwania). W przypadku użycia
-nieinteraktywnego przekaż go z wyprzedzeniem za pomocą `--totp <code>`.
+Gdy serwer ma włączone uwierzytelnianie dwuskładnikowe w panelu kontrolnym (Ustawienia → Security), samo hasło jest odrzucane: CLI następnie prosi o kod z aplikacji uwierzytelniającej (lub kod odzyskiwania). Podaj to z góry za pomocą `--totp <code>` do użytku nieinteraktywnego.
 
-### Za pomocą wstępnie wygenerowanego tokenu
+Przepływ haseł jest zgodny z zasadami logowania w panelu kontrolnym. Gdy OIDC jest jedyną ścieżką logowania lub włączone jest logowanie tylko za pomocą hasła, `omniroute connect` jest odrzucane za pomocą `403` w taki sam sposób, jak logowanie za pomocą hasła do panelu kontrolnego; w trybie tylko hasła nadal działa z poziomu samego hosta. Zamiast tego użyj wstępnie wygenerowanego tokena (następna sekcja).
 
-Wygeneruj token o określonym zakresie w pulpicie (lub za pomocą `omniroute tokens create`)
-i wklej go — hasło nie jest potrzebne:
+### Z wstępnie wygenerowanym tokenem
+
+Wygeneruj token o określonym zasięgu na pulpicie nawigacyjnym (lub za pomocą `omniroute tokens create`) i wklej go — bez konieczności podawania hasła:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI weryfikuje go za pomocą `GET /api/cli/whoami` i zapisuje jako aktywny kontekst.
+CLI sprawdza to poprzez `GET /api/cli/whoami` i zapisuje jako aktywny kontekst.
 
 ---
 
@@ -204,54 +199,36 @@ samego panelu, więc nie trzeba tunelować drugiego portu specyficznego dla dost
 
 ---
 
-## Łączenie Codex / Grok ze zdalną instalacją (dostawcy ze stałym adresem loopback)
+## Podłączanie Codex / Grok w przypadku instalacji zdalnej (dostawcy ze stałą pętlą zwrotną)
 
-Codex, xAI (`xai-oauth`) i Grok CLI (`grok-cli`) rejestrują **stały** adres loopback
-`redirect_uri` w swojej nadrzędnej aplikacji OAuth. OmniRoute nie może go zmienić —
-dostawca zawsze przekierowuje przeglądarkę z powrotem na ten sam, zakodowany na stałe adres:
+Codex, xAI (`xai-oauth`) i Grok CLI (`grok-cli`) zarejestruj się** naprawił** pętla zwrotna `redirect_uri` z ich nadrzędną aplikacją OAuth. OmniRoute nie może tego zmienić — dostawca zawsze odsyła przeglądarkę na ten sam zakodowany na stałe adres:
 
-| Dostawca    | Stały adres zwrotny, na który przekierowuje dostawca |
-| ----------- | ---------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`                |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                    |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                    |
+| Dostawca    | Naprawiono wywołanie zwrotne, do którego przekierowuje dostawca |
+| ----------- | --------------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                           |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                               |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                               |
 
-`localhost` oznacza tutaj **maszynę, na której działa przeglądarka**, natomiast serwer
-wywołania zwrotnego PKCE OmniRoute nasłuchuje na interfejsie loopback **serwera**.
-Gdy otworzysz panel pod adresem w sieci LAN, takim jak `http://192.168.0.15:20128`,
-te dwa punkty nigdy się nie połączą: kod autoryzacyjny zostanie dostarczony do
-`localhost:1455` Twojego laptopa, gdzie nic nie nasłuchuje, a dostawca przerwie
-logowanie bez wyświetlenia błędu.
+`localhost` oznacza** maszynę z przeglądarką** , podczas gdy serwer wywołań zwrotnych PKCE OmniRoute nasłuchuje na** serwer** pętla zwrotna. Otwórz pulpit nawigacyjny pod adresem LAN takim jak `http://192.168.0.15:20128`, a te dwa adresy nigdy się nie spotykają: kod autoryzacyjny jest dostarczany do `localhost:1455` twojego laptopa, gdzie nic nie nasłuchuje, a dostawca nie loguje się bez wykrycia błędu.
 
-Panel wykrywa to przed otwarciem wyskakującego okna i zamiast dopuszczać do
-bezgłośnego niepowodzenia logowania, wyświetla polecenie tunelowania (#8046).
+Panel kontrolny wykrywa to przed otwarciem wyskakującego okienka i wyświetla polecenie tunelu, zamiast pozwalać na ciche niepowodzenie logowania (#8046).
 
-### Rozwiązanie — przekieruj **oba** porty
+### Napraw — do przodu** Zarówno** porty
 
 ```bash
-# Na maszynie, na której działa PRZEGLĄDARKA:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# następnie przejdź do http://localhost:20128 i stamtąd połącz Codex
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Wymagane są dwa przekierowania, a przekierowanie tylko jednego portu nadal nie zadziała:
+Wymagane są dwa przekierowania, a przekierowanie tylko jednego nadal kończy się niepowodzeniem:
 
-- **`20128`** (port panelu) sprawia, że źródło jest rzeczywiście lokalnym hostem,
-  co jest warunkiem uruchomienia przez OmniRoute serwera wywołania zwrotnego PKCE —
-  źródło w sieci LAN nigdy nie dociera do tej gałęzi.
-- **`1455`** (stały port wywołania zwrotnego dostawcy) to miejsce, do którego
-  przekierowywana jest przeglądarka; musi on zostać przesłany przez tunel do
-  interfejsu loopback serwera.
+- **`20128`** (port panelu kontrolnego) powoduje, że Origin jest true-localhost, co powoduje, że OmniRoute uruchamia serwer wywołań zwrotnych PKCE w ogóle — a LAN Origin nigdy nie dociera do tej gałęzi.
+- **`1455`** (stały port wywołania zwrotnego dostawcy) to miejsce, do którego przeglądarka jest odsyłana; musi przejść tunelem do pętli zwrotnej serwera.
 
-Podczas łączenia z xAI lub Grok CLI zamień `1455` na `56121`/`56122`, a `20128`
-na rzeczywisty port panelu. Pozostaw tunel otwarty, dopóki połączenie nie zostanie
-wyświetlone jako aktywne.
+Zamień `1455` na `56121`/`56122` podczas podłączania xAI lub Grok CLI i `20128` na rzeczywisty port deski rozdzielczej. Pozostaw tunel otwarty, aż połączenie będzie widoczne jako aktywne.
 
-> **Brak dostępu SSH?** Codex i Grok CLI akceptują również wklejony token — służy
-> do tego karta **Wklej klucz API** / **Importuj auth.json** w oknie dialogowym
-> połączenia. Ta metoda nie korzysta z wywołania zwrotnego loopback, dlatego działa
-> z dowolnego źródła. Codex akceptuje dodatkowo sam token dostępu lub dane sesji
-> `~/.codex/auth.json`.
+> **Brak dostępu SSH ?** Codex i Grok CLI również akceptują wklejony token — the** Wklej klucz API** /** Importuj auth.json** w oknie dialogowym łączenia. Ta ścieżka nie ma wywołania zwrotnego pętli, więc działa z dowolnego źródła. Codex dodatkowo akceptuje token czystego dostępu lub obiekt blob sesji `~/.codex/auth.json`. Nieprzezroczysty osobisty token dostępu Codex (`at-...`) trafia do pliku** Token dostępu** patka. Konto jest sprawdzane przed zapisaniem tokena. Token ma ograniczony czas życia i należy go obracać, nawet jeśli wydawca nie oferuje możliwości wygaśnięcia. Usunięcie połączenia lokalnego nie unieważnia tokenu nadrzędnego. Odwołaj to w https://chatgpt.com/admin/access-tokens. Jest to zgodność z oficjalnym poświadczeniem zaufanego wdrożenia prywatnego, a nie potwierdzeniem. Dedykowana strona tokenu dostępu opisuje obecnie obszary robocze Business i Enterprise; ogólna dokumentacja uwierzytelniania Codex nadal opisuje Enterprise.
 
 ---
 

@@ -6,15 +6,24 @@
 
 Această pagină explică comportamentul local al fișierului `.env` din proiect și modul de gestionare a fișierelor de mediu și a secretelor în timpul dezvoltării OmniRoute.
 
-## Comportamentul postinstall pentru .env
+## Configurare checkout
 
-Proiectul poate genera un fișier local `.env` în timpul rulării `npm install` / `postinstall`, pentru confortul dezvoltatorilor. Acest fișier este destinat exclusiv dezvoltării și testării locale și nu trebuie niciodată inclus în sistemul de control al versiunilor.
+Rulați aceste comenzi într-o casă cu propriul arbore de dependență.
 
-Aspecte-cheie:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- Fișierul `.gitignore` al depozitului ignoră deja fișierele `.env*` (consultați intrarea din `.gitignore`). Nu eliminați și nu modificați această regulă decât dacă intenționați în mod deliberat să includeți un anumit fișier exemplu și aveți un proces documentat pentru acesta.
-- Dacă un secret real este inclus accidental în depozit, rotiți/revocați imediat acreditarea și eliminați-o din istoricul depozitului (de exemplu, utilizând `git filter-repo` sau un flux de remediere echivalent). Contactați persoana responsabilă pentru securitate/contact dacă aveți nevoie de ajutor.
-- Pentru CI și producție, utilizați secretele CI sau un manager de secrete (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault etc.), în loc să includeți secrete în fișiere.
+Scriptul de instalare pregătește profilul `root-dev`, verifică dependențele instalate, sincronizează `.env` cu `.env.example` și instalează Husky. Rulați `npm run env:sync` din nou după ce ați adus modificări la șablon. Valorile existente sunt păstrate.
+
+CI se instalează cu `npm ci --ignore-scripts` și utilizează [politica revizuită](../config/quality/npm-install-scripts.json) pentru joburile care necesită Bun sau OpenCode. Rulează verificările native de rulare și sincronizează `.env` atât pentru instalări noi, cât și pentru cache-urile de dependență restaurate. Pentru a vedea ce cârlig selectează un profil, rulați `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
+
+Puncte cheie:
+
+- `.gitignore` din depozit ignoră deja fișierele `.env*` (vezi intrarea `.gitignore` ). Nu eliminați sau modificați acea regulă decât dacă intenționați în mod deliberat să efectuați un anumit fișier exemplu și să aveți un proces documentat pentru acesta.
+- Dacă un secret real este trimis accidental în depozit, rotate/revoke acreditările imediat și eliminați-l din istoricul depozitului (de exemplu, folosind `git filter-repo` sau un flux de lucru de remediere echivalent). Contactați proprietarul security/contact dacă aveți nevoie de ajutor.
+- Pentru CI și producție, utilizați secretele CI sau un manager de secrete (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault etc.) în loc să trimiteți secrete în fișiere.
 
 ## Flux de lucru local recomandat
 

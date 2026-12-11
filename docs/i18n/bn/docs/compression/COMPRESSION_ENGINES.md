@@ -138,91 +138,50 @@ RTK upstream অনুযায়ী, command-output compression-এ `60-90%` �
 30 মিনিটের একটি Claude Code session-এ token সংখ্যা `~118,000` থেকে `~23,900`-এ নেমে আসে,
 অর্থাৎ `79.7%` সাশ্রয় হয়।
 
-## LLMLingua-2 (Semantic Pruning)
+## LLMLingua-2 (অর্থাৎ ছাঁটাই)
 
-LLMLingua-2 মোড একটি ছোট ONNX token classifier ব্যবহার করে গদ্যে **semantic token pruning**
-সম্পাদন করে, যা rule-based Caveman এবং RTK engine-এর পরিপূরক:
+LLMLingua-2 মোড সম্পাদন করে** শব্দার্থিক টোকেন ছাঁটাই** একটি ছোট ONNX টোকেন ক্লাসিফায়ার ব্যবহার করে গদ্যে, নিয়ম-ভিত্তিক গুহামান এবং RTK ইঞ্জিনের পরিপূরক:
 
-- শুধু non-system message-এর গদ্য compress করে; fenced code block এবং অন্যান্য সংরক্ষিত
-  construct কখনো পরিবর্তন করা হয় না
-- একটি worker thread-এ `@atjsh/llmlingua-2` backend (ONNX via `@huggingface/transformers`)
-  চালায়, ফলে model inference কখনো request event loop block করে না
-- এটি **stackable** (`stackPriority` 35): stacked pipeline-এ এটি structural engine
-  (CCR, session-dedup, headroom, Caveman)-এর পরে, কিন্তু `ultra`-এর আগে চলে; কারণ ইতিমধ্যে
-  structurally-compressed text-এ semantic pruning সবচেয়ে কার্যকর — যেমন
-  `rtk -> caveman -> llmlingua`
-- **যেকোনো error-এ fail-open করে** (optional dep অনুপস্থিত থাকা, worker spawn, model load,
-  inference অথবা timeout) → কোনো error নয়, মূল text অপরিবর্তিত অবস্থায় ফেরত দেওয়া হয়
+- শুধুমাত্র অ-সিস্টেম বার্তাগুলিতে গদ্য সংকুচিত করে; বেড়া কোড ব্লক এবং অন্যান্য সংরক্ষিত নির্মাণ পরিবর্তন করা হয় না
+- একটি কর্মী থ্রেডে `@atjsh/llmlingua-2` ব্যাকএন্ড (ONNX এর মাধ্যমে `@huggingface/transformers`) চালায়, তাই মডেল অনুমান কখনই অনুরোধ ইভেন্ট লুপকে ব্লক করে না
+- হয়** স্ট্যাকযোগ্য** (`stackPriority` 35): স্তুপীকৃত পাইপলাইনে এটি স্ট্রাকচারাল ইঞ্জিনের (CCR, সেশন-ডিডআপ, হেডরুম, ক্যাভম্যান) পরে চলে কিন্তু `ultra` আগে, যেহেতু শব্দার্থ ছাঁটাই ইতিমধ্যে-কাঠামোগত-সংকুচিত পাঠ্য — যেমন `rtk -> caveman -> llmlingua` তে সবচেয়ে কার্যকর
+- **fail-যেকোন ত্রুটিতে খোলে** (অপশনাল ডিপস, ওয়ার্কার স্পন, মডেল লোড, অনুমান, বা টাইমআউট) → মূল পাঠটি অপরিবর্তিত ফেরত দেওয়া হয়, কখনও কোনও ত্রুটি নয়
 
-Engine-এর অবস্থান: `open-sse/services/compression/engines/llmlingua/`। dashboard-এর অবস্থান
-হলো `Dashboard -> Context & Cache -> LLMLingua`।
+ইঞ্জিন অবস্থান: `open-sse/services/compression/engines/llmlingua/`। ড্যাশবোর্ড পৃষ্ঠ `Dashboard -> Context & Cache -> LLMLingua` হয়.
 
-### Model
+### মডেল
 
-default model হলো **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-দ্রুত)। আরও নির্ভুল **BERT-base** model (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) engine config-এর `model` field-এর মাধ্যমে উপলভ্য। প্রথম call-এ
-`@huggingface/transformers` নির্বাচিত model-টি HuggingFace Hub থেকে
-`${DATA_DIR}/models/llmlingua`-তে lazily download করে (`modelStore.ts`); এর পরিবর্তে
-`modelPath` config override এটিকে একটি local copy-এর দিকে নির্দেশ করে (offline / air-gapped
-installation)।
+ডিফল্ট মডেল হয়**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, দ্রুত)। একটি উচ্চ নির্ভুলতা** BERT-বেস** মডেল (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) ইঞ্জিন কনফিগার `model` ক্ষেত্রের মাধ্যমে উপলব্ধ। `@huggingface/transformers` প্রথম কলে (`modelStore.ts`) HuggingFace হাব থেকে `${DATA_DIR}/models/llmlingua` এ অলসভাবে নির্বাচিত মডেলটি ডাউনলোড করে; একটি `modelPath` কনফিগ ওভাররাইড এর পরিবর্তে এটিকে একটি স্থানীয় অনুলিপিতে পয়েন্ট করে (অফলাইন / এয়ার-গ্যাপড ইনস্টল)।
 
-### Optional dependency ও on-demand installation
+### ঐচ্ছিক নির্ভরতা এবং অন-ডিমান্ড ইনস্টল
 
-prunable LLMLingua runtime peer stack **optional**। দুটি package `package.json`-এ
-`optionalDependencies` হিসেবে ঘোষিত এবং production build-এ **external** রাখা হয়েছে
-(`scripts/build/prepublish.ts` এগুলো bundle করে না):
+prunable LLMLingua রানটাইম পিয়ার স্ট্যাক হয়** ঐচ্ছিক** . দুটি প্যাকেজ `package.json` এ `optionalDependencies` হিসাবে ঘোষণা করা হয় এবং রাখা হয়** বহিরাগত** উত্পাদন বিল্ড দ্বারা (`scripts/build/prepublish.ts` তাদের বান্ডিল করে না):
 
-| Package              | Version (pin) | বিবরণ                                           |
-| -------------------- | ------------- | ----------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Entry package; অন্যগুলোকে peer হিসেবে ঘোষণা করে |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                       |
+| প্যাকেজ              | সংস্করণ (পিন) | নোট                                              |
+| -------------------- | ------------- | ------------------------------------------------ |
+| `@atjsh/llmlingua-2` | `2.0.5`       | প্রবেশ প্যাকেজ; অন্যদের সহকর্মী হিসাবে ঘোষণা করে |
+| `js-tiktoken`        | `^1.0.20`     | টোকেনাইজার                                       |
 
-`@huggingface/transformers`-কে `^4.2.0`-এ pin করা হয়েছে (local embeddings path-এর সঙ্গে
-shared এবং standalone bundle-এও traced); `@atjsh/llmlingua-2@2.0.5` এর ওপর
-`"^3.5.2 || ^4.0.0"` দিয়ে peer করে, তাই Transformers.js v3 এবং v4 উভয়ই সমর্থিত। 2.0.4
-থেকে `@atjsh/llmlingua-2`-এর আর `@tensorflow/tfjs` প্রয়োজন হয় না, যার ফলে SLM stack থেকে
-সবচেয়ে বড় একক অবদানকারী (TensorFlow.js) বাদ গেছে। শুধু ওপরের দুটি package-ই prunable SLM
-peer। optional dependency বাদ না দিলে একটি standard `npm install` (dev) optional stack-টি
-স্বয়ংক্রিয়ভাবে install করে।
+`@huggingface/transformers` `^4.2.0` এ পিন করা হয়েছে (স্থানীয় এম্বেডিং পাথের সাথে শেয়ার করা হয়েছে এবং স্বতন্ত্র বান্ডেলের মধ্যেও চিহ্নিত করা হয়েছে); `@atjsh/llmlingua-2@2.0.5` এটিতে `"^3.5.2 || ^4.0.0"` দিয়ে পিয়ার করে, তাই Transformers.js v3 এবং v4 উভয়ই সমর্থিত। 2.0.4 থেকে, `@atjsh/llmlingua-2` আর `@tensorflow/tfjs` প্রয়োজন নেই, যা SLM স্ট্যাক থেকে সবচেয়ে বড় একক অবদানকারী (TensorFlow.js) সরিয়ে দিয়েছে। শুধুমাত্র উপরের দুটি প্যাকেজ প্রুনেবল SLM পিয়ার। একটি স্ট্যান্ডার্ড `npm install` (dev) ঐচ্ছিক স্ট্যাক স্বয়ংক্রিয়ভাবে ইনস্টল করে যদি না ঐচ্ছিক নির্ভরতা বাদ দেওয়া হয়।
 
-**কেন on-demand:** আকার ছোট রাখার জন্য npm-এ প্রকাশিত package, standalone bundle এবং Docker
-image এই dep-গুলো **ছাড়াই** সরবরাহ করা হয়। এগুলো অনুপস্থিত থাকলে worker-এর dependency
-gate (`worker.ts`-এ একটি `@atjsh/llmlingua-2` resolve probe) ব্যর্থ হয় এবং engine
-**নিঃশব্দে fail-open করে** — LLMLingua নির্বাচন no-op হয়ে যায় (text অপরিবর্তিত অবস্থায়
-ফেরত দেওয়া হয়, কোনো error log করা হয় না)। pruned environment-এ এটি সক্রিয় করতে optional
-stack install করুন:
+**কেন চাহিদা অনুযায়ী:** npm-প্রকাশিত প্যাকেজ, স্বতন্ত্র বান্ডিল এবং Docker ইমেজ শিপ** ছাড়া** স্লিম থাকার জন্য এই ডিপগুলি। যখন তারা অনুপস্থিত থাকে, তখন শ্রমিকের নির্ভরতা গেট ( `worker.ts` এ একটি `@atjsh/llmlingua-2` সমাধান প্রোব) ব্যর্থ হয় এবং ইঞ্জিন** ব্যর্থ-নিঃশব্দে খোলে** — নির্বাচন করা LLMLingua একটি নো-অপ হয়ে যায় (টেক্সট অপরিবর্তিত ফিরে আসে, কোনো ত্রুটি লগ করা হয়নি)। ছাঁটাই করা পরিবেশে এটি সক্রিয় করতে, ঐচ্ছিক স্ট্যাকটি ইনস্টল করুন:
 
 ```bash
-# package.json optionalDependencies-এ ঘোষিত version-গুলোতে pin করুন
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs` অপসারণের (2.0.4+) ফলে আগে প্রাধান্য পাওয়া ~800 MB অবদানকারীটি বাদ গেছে
-— অবশিষ্ট footprint হলো transformers.js + onnxruntime-node runtime, সঙ্গে প্রথম ব্যবহারে
-download হওয়া TinyBERT model (~57 MB) (npm-এর মাধ্যমে নয়)।
+`@tensorflow/tfjs` অপসারণ (2.0.4 +) পূর্বের প্রভাবশালী ~ 800 MB অবদানকারী — বাদ দেয় অবশিষ্ট ফুটপ্রিন্ট হল transformers.js + onnxruntime-নোড রানটাইম, প্লাস TinyBERT মডেল (~ 57 MB এ ডাউনলোড করুন)।
 
-প্রতিটি environment অনুযায়ী:
+পরিবেশ প্রতি:
 
-- **ডেভ / `npm install`** — আপনি `--omit=optional` (বা `--no-optional`) পাস না করলে
-  স্বয়ংক্রিয়ভাবে ইনস্টল হয়। কোনো পদক্ষেপের প্রয়োজন নেই।
-- **গ্লোবাল npm (`npm i -g omniroute`) / স্বতন্ত্র** — ইনস্টল করা প্যাকেজের ডিরেক্টরির ভিতরে
-  উপরের ইনস্টল কমান্ডটি চালান, অথবা ঐচ্ছিক ডিপেন্ডেন্সি বাদ না দিয়ে পুনরায় ইনস্টল করুন।
-- **Docker** — ডেরাইভড ইমেজের একটি লেয়ারে ইনস্টল কমান্ডটি যোগ করুন; প্রকাশিত ইমেজটি
-  ইচ্ছাকৃতভাবে স্লিম রাখা হয়েছে।
-- **VPS (PM2)** — অ্যাপের `node_modules`-এ ইনস্টল করুন, তারপর প্রসেসটি রিস্টার্ট করুন যাতে
-  ওয়ার্কার গেটটি পুনরায় যাচাই করে।
-- **কাঁচা Next স্বতন্ত্র (`npm run build` → `.build/next/standalone/server.js`)** — স্বতন্ত্র
-  ট্রেসে ওয়ার্কার বা ঐচ্ছিক ডিপেন্ডেন্সি—কোনোটিই থাকে না, তাই ইঞ্জিনটি নীরবে ফেইল-ওপেন
-  করে। `scripts/build/colocate-standalone.mjs` উভয়টিই পুনরায় প্রয়োগ করে (ওয়ার্কার esbuild +
-  স্বতন্ত্র ট্রির মধ্যে ঐচ্ছিক-ডিপেন্ডেন্সি ক্লোজার); প্রতিটি বিল্ডের পর এটি
-  `postbuild` npm হুকের মাধ্যমে স্বয়ংক্রিয়ভাবে চলে। এটি আইডেমপোটেন্ট এবং ডিপেন্ডেন্সি অনুপস্থিত থাকলে ফেইল-সফট করে।
+- **দেব / `npm install`** — স্বয়ংক্রিয়ভাবে ইনস্টল হয়ে যাবে যদি না আপনি `--omit=optional` (বা `--no-optional`) পাস করেন। কোন কর্মের প্রয়োজন নেই।
+- **গ্লোবাল npm (`npm i -g omniroute`) / স্বতন্ত্র** — ইনস্টল করা প্যাকেজ ডিরেক্টরির ভিতরে উপরে ইনস্টল কমান্ডটি চালান, অথবা ঐচ্ছিক ডিপগুলি বাদ না দিয়ে পুনরায় ইনস্টল করুন।
+- **Docker** — একটি প্রাপ্ত চিত্র স্তরে ইনস্টল কমান্ড যোগ করুন; প্রকাশিত চিত্র জাহাজ নকশা দ্বারা পাতলা.
+- **VPS (PM2)** — অ্যাপের `node_modules` এ ইনস্টল করুন, তারপর প্রক্রিয়াটি পুনরায় চালু করুন যাতে কর্মী গেটটি পুনরায় অনুসন্ধান করতে পারে।
+- **Next.js স্বতন্ত্র (`npm run build` → `.build/next/standalone/server.js`)** . কমান্ডটি নেটিভ নির্ভরতা পরীক্ষা করে, Next.js তৈরি করে, তারপর বিল্ড সফল হওয়ার পরে `scripts/build/colocate-standalone.mjs` চালায়। কোলোকেশন স্ক্রিপ্ট কর্মীকে esbuild এর সাথে বান্ডিল করে এবং এর ঐচ্ছিক নির্ভরতাকে স্বতন্ত্র ট্রিতে কপি করে কারণ Next.js ট্রেস তাদের বাদ দেয়। কোলোকেশন অদম্য, এবং ইঞ্জিনটি খুলতে ব্যর্থ হয় যখন এর নির্ভরতা অনুপস্থিত থাকে।
 
-**এটি সক্রিয় আছে কি না যাচাই করুন:** LLMLingua নির্বাচিত থাকলে বাস্তব গদ্য প্রকৃতপক্ষেই সংকুচিত হয় (ইঞ্জিনটি
-ফেইল-ওপেন করা বন্ধ করে), এবং প্রথম রিকোয়েস্টে মডেলটি
-`${DATA_DIR}/models/llmlingua`-তে ডাউনলোড হয়। গেটটি ইচ্ছাকৃতভাবে শুধু `@atjsh/llmlingua-2` যাচাই করে —
-অন্য পিয়ারগুলো শুধু ESM-সমর্থিত এবং উপস্থিত থাকলেও সেগুলোর ক্ষেত্রে `require.resolve` ত্রুটি দেয় — তাই
-`import()` করার সময় কোনো পিয়ার সত্যিই অনুপস্থিত থাকলে ওয়ার্কারটি তখনও ফেইল-ওপেন করে।
+**এটি সক্রিয় আছে যাচাই করুন:** LLMLingua নির্বাচিত হলে, প্রকৃত গদ্য আসলে সঙ্কুচিত হয় (ইঞ্জিনটি ব্যর্থ-খোলা বন্ধ করে দেয়), এবং প্রথম অনুরোধটি `${DATA_DIR}/models/llmlingua` এ মডেল ডাউনলোডকে ট্রিগার করে। গেটটি ইচ্ছাকৃতভাবে শুধুমাত্র `@atjsh/llmlingua-2` — অনুসন্ধান করে অন্যান্য সহকর্মীরা শুধুমাত্র ESM-এ এবং `require.resolve` তাদের উপর ছুড়ে দেয় এমনকি যখন — উপস্থিত থাকে তাই `import()` সময়ে কোনো পিয়ার প্রকৃতভাবে অনুপস্থিত থাকলে কর্মী এখনও ব্যর্থ-খোলে।
 
 ## স্ট্যাকড পাইপলাইন
 

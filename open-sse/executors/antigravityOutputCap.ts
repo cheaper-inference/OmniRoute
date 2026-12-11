@@ -31,10 +31,10 @@ export const MAX_ANTIGRAVITY_OUTPUT_TOKENS = 16384;
  * The output ceiling this specific model accepts, or the conservative
  * fallback above when the id is not in the catalogue.
  *
- * The declared limits are not uniform: most Antigravity models publish
- * 65535 or 65536, but gpt-oss-120b-medium publishes 32768. A single global
- * ceiling either starves the first group or lets an oversized request
- * through to the second, so the number has to come from the model.
+ * The declared limits are not uniform: the Gemini 4 tiers publish 262144 and the
+ * Claude 5.5 tiers 128000 (`:fetchAvailableModels` on a consumer account, 2026-12-05).
+ * A single global ceiling either starves Gemini 4 or lets an oversized request through
+ * to Claude, so the number has to come from the model.
  */
 export function resolveAntigravityOutputCap(modelId: string | null | undefined): number {
   const id = typeof modelId === "string" ? modelId.trim() : "";

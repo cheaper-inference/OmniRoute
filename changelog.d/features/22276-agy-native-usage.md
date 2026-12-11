@@ -1,0 +1,1 @@
+- Show the native Antigravity CLI account quota with `omniroute usage agy` in text or JSON.

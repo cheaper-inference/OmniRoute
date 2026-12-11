@@ -15,9 +15,9 @@ tare da `open-sse/services/errorClassifier.ts` don nau'in tabbatarwa marar ƙars
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) da kuma
 reshen 403 da ke amfani da shi.
 
-## Muhimman kalmomin da aka gina a ciki
+## Ginin kalmomin shiga
 
-Waɗannan ƙananan jimloli 7 suna aiki koyaushe (ba tare da la’akari da bambancin manyan ko ƙananan haruffa ba), ko da kuwa akwai jerin da aka keɓance:
+Waɗannan ƙananan igiyoyi 7 koyaushe suna aiki (masu rashin fahimta), ba tare da la'akari da kowane jerin al'ada ba:
 
 ```
 account_deactivated
@@ -29,73 +29,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Wannan jeri yana sauyawa yayin da masu samar da sabis ke canza kalmomin da suke amfani da su wajen dakatarwa. Tushen
-> da ake dogara da shi shi ne `ACCOUNT_DEACTIVATED_SIGNALS` a cikin `open-sse/services/accountFallback.ts`;
-> a ɗauki tubalin da ke sama a matsayin hoto na halin da yake ciki a wannan lokaci.
+> Wannan jeri yana tasowa yayin da masu samarwa ke canza kalmomin hana su. Kwafin iko shine `ACCOUNT_DEACTIVATED_SIGNALS` a cikin `open-sse/services/accountFallback.ts`; ɗauki katangar da ke sama azaman hoto.
 
-### Ba dakatarwa ba ce: buƙatun tabbatarwa da mai gudanarwa zai iya warwarewa
+### Ba haramci ba: saƙon tabbatarwa mai aiki da mai aiki
 
-`verify your account to continue` **a baya tana** cikin jerin da ke sama. Ba alamar dakatarwa ba ce,
-kuma yanzu tana cikin `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, wanda ke rarraba ta a matsayin
-`PROJECT_ROUTE_ERROR` mai yiwuwa a farfaɗo daga gare shi maimakon kawo ƙarshen haɗin.
+`verify your account to continue`** ya kasance** a cikin jerin da ke sama. Ba siginar hanawa bane kuma yanzu yana rayuwa a cikin `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, wanda ke rarraba azaman `PROJECT_ROUTE_ERROR` mai murmurewa maimakon ƙare haɗin.
 
-Google Cloud Code / Antigravity suna mayar da ita a matsayin `403 VALIDATION_REQUIRED`. Ita
-**ta ɗan lokaci ce kuma tana faruwa a kan asusun da suke lafiya kuma suke da cikakken kason amfani** — an auna hakan a kan
-aikin da ke gudana kai tsaye (2026-09-25, `proxy_logs`): haɗin Antigravity guda ɗaya ya mayar da irin waɗannan
-403 guda 33 cikin mintuna 10 kuma ya ci gaba da kasancewa `active`, yayin da wani haɗin makamancinsa da ke riƙe da 100 % na
-kasonsa a dukkan tagogi 17 aka dakatar da shi na dindindin ta hanyar **guda ɗaya** kacal. Bambanci kaɗai
-shi ne yunƙurin da aka samu aka yi wa hidima.
+Google Cloud Code / Antigravity mayar da shi azaman `403 VALIDATION_REQUIRED`. Yana da** na wucin gadi da gobara a kan lafiyayyun, cikakkun asusun da aka keɓe** — wanda aka auna akan turawa kai tsaye (2026-09-25, `proxy_logs`): haɗin Antigravity ɗaya ya dawo 33 daga cikin waɗannan 403s cikin mintuna 10 kuma ya tsaya `active`, yayin da haɗin ɗan uwan da ke riƙe da 100% na adadin sa akan duk windows 17 an dakatar da shi ta dindindin.** guda ɗaya** daya. Bambancin kawai shine wanda ƙoƙarin da aka yi.
 
-Wannan bambanci yana da muhimmanci domin dacewar da ke kawo ƙarshe tana da `permanent: true` (lokacin jira na shekara 1,
-ba ta taɓa farfaɗowa kai tsaye), alhali mai gudanarwa yana iya warware buƙatar tabbatarwa a cikin burauza.
-Barin jimlar a cikin jerin dakatarwa kuma ya sa reshen cloud-code 403 mai yiwuwa a farfaɗo daga gare shi a cikin
-`classifyProviderError` ya zama ba za a iya isa gare shi da wannan lafazi ba, domin ana tantance `accountDeactivated`
-da farko — saboda haka tsarin farfaɗo da hanyar aikin da aka ƙara wa Gemini Code Assist a cikin
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) da
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) ba zai taɓa iya aiki ba.
+Bambance-bambancen yana da mahimmanci saboda wasan tasha shine `permanent: true` (sanyiwar shekara 1, ba ta sake dawowa ta atomatik), yayin da mai aiki yana share saƙon tabbatarwa a cikin mai bincike. Ajiye jimlar a cikin jerin haramcin kuma ya sanya reshe na Cloud-code 403 da za a iya dawo da shi a cikin `classifyProviderError` ba zai iya isa ga wannan kalmar ba, saboda ana kimanta `accountDeactivated` a farkon — don haka an ƙara dawo da hanyar aikin don Gemini Code Assist a [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) kuma [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) ba zai taɓa gudana ba.
 
-Teburan sigina guda uku da ke kusa, amma **dabam-dabam**, _ba_ sa cikin gano muhimman kalmomin dakatarwa:
+Uku makota,** ware** Tables na sigina _not_ ɓangare ne na gano kalmar da aka haramta:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — kuɗin biyan sabis/kason amfani ya ƙare (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → `credits_exhausted` mai kawo ƙarshe.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **ba mai kawo ƙarshe ba**; sabunta token na iya dawo da aiki.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **ba mai kawo ƙarshe ba**; dole ne mai gudanarwa
-  ya sake tabbatar da asusun a wajen mai samar da sabis. Yana cikin `open-sse/services/errorClassifier.ts`
-  (sauran biyun suna cikin `accountFallback.ts`). Duba sashen da ke sama.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota depleted (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → m `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** mara tasha** ; Alamar wartsakewa na iya murmurewa.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** mara tasha** ; dole ne ma'aikaci ya sake tabbatar da asusun a sama. Yana zaune a cikin `open-sse/services/errorClassifier.ts` (sauran biyun suna zaune a `accountFallback.ts`). Duba sashin da ke sama.
 
-Lura: jimlolin matsala na ɗan lokaci da aka saba gani kamar **`rate limit`** / `429` ana sarrafa su ta hanyar
-iyakance saurin amfani / lokacin jiran haɗi, kuma **ba** alamomin dakatarwa ba ne.
+Lura: jimlar jimloli na yau da kullun kamar**`rate limit`** / `429` ana sarrafa su ta hanyar ƙimar-iyaka / haɗin-sanyi kuma suna** ba** ban sakonni.
 
-## Tsarin ganowa
+## Gudun ganowa
 
 ```
-amsar kuskuren upstream
-  → an mayar da body zuwa string + ƙananan haruffa
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [daidaita ƙaramin sashe]
-  → an sami daidaito?
-      → connection testStatus = "banned"      (na dindindin — lokacin sanyaya na shekara 1, ba ya taɓa dawowa ta atomatik)
-      → idan saitin `autoDisableBannedAccounts` yana kunne kuma `autoDisableBannedScope`
-        ya haɗa da wannan haɗin (`all`, ko `subscription` don OAuth/cookie/session)
-        → haka kuma isActive = false. Maɓallan API da aka riga aka biya suna ci gaba da aiki idan scope ya kasance
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → ana tsallake haɗin yayin zaɓen asusu (matsayin combo QUOTA_BLOCKING)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Daidaitawar ita ce binciken **ƙaramin sashe ba tare da la'akari da manyan ko ƙananan haruffa ba** a cikin **body**
-  na amsar (`isAccountDeactivated`, `accountFallback.ts`).
-- Mayarwa zuwa matsayin ƙarshe na dindindin `banned` yana faruwa idan body yana ɗauke da siginar haramci a **kowane
-  matsayin HTTP** (ta `markAccountUnavailable` → `checkFallbackError`). Alamar
-  **`deactivated`** mafi ƙuntatawa (`isActive=false` idan haɗin ba shi da
-  sauran maɓallan API) hanyar `chatCore.ts` ta cikin layi ce ke rubuta ta a **HTTP 401 / 403**
-  (an rarraba ta hanyar `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Lura cewa
-  hanyar `markAccountUnavailable()` tana rubuta matsayin ƙarshe _na daban_ —
-  **`expired`** — don siginar `ACCOUNT_DEACTIVATED` iri ɗaya (ta
-  `resolveTerminalConnectionStatus`), don haka haramci iri ɗaya zai iya bayyana a matsayin
-  `deactivated` ko `expired` gwargwadon hanyar da ta sarrafa amsar. (Tsohon
-  sharhin lamba yana cewa "lokacin da body na 401 ya ƙunshi waɗannan strings" — wannan
-  bai bayyana cikakken halin yanzu ba.)
-- Ana cire haɗin `banned` daga zaɓe a duk inda ake tace matsayin ƙarshe
-  (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Wasan shine a** ƙananan igiyoyi marasa hankali** bincika a kan amsa** jiki** (`isAccountDeactivated`, `accountFallback.ts`).
+- Ƙarshen `banned` na dindindin yana ƙone a kan haramtacciyar sigina a kowane matsayi HTTP** sai 408, 429 da 5xx** (Mataki na wucin gadi wanda kawai ke faɗin jumlar haram ba haram ba), ta hanyar `markAccountUnavailable` → `checkFallbackError`. Mafi kunkuntar**`deactivated`** alamar (`isActive=false` lokacin da haɗin ba shi da maɓallan API ) ta hanyar layin `chatCore.ts` a kan**HTTP 401/403** (an rarraba ta hanyar `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Lura hanyar `markAccountUnavailable()` tana rubuta matsayi na _different_ —**`expired`** — don siginar `ACCOUNT_DEACTIVATED` iri ɗaya (ta hanyar `resolveTerminalConnectionStatus`), don haka haramcin ɗaya zai iya fitowa kamar ko dai `deactivated` ko `expired` ya danganta da wace hanya ta karɓi amsa. (Sharhin lambar da ta gabata ta ce "lokacin da jiki na 401 ya ƙunshi waɗannan kirtani" — wanda ya rage halin yanzu.)
+- An cire haɗin `banned` daga zaɓin duk inda aka tace tasha (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Iyaka — waɗanne providers ake bincikawa
 

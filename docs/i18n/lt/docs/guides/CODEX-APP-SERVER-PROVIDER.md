@@ -4,41 +4,35 @@
 
 ---
 
-OmniRoute suteikia **du** būdus naudoti OpenAI Codex:
+OmniRoute atskleidžia** du** OpenAI Codex naudojimo būdai:
 
-| Teikėjas               | Kaip jis palaiko ryšį su OpenAI                                                                                                                                                                | Naudojimo išlyga                                                                                 |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| **`codex`**            | Tiesiogiai pakartotinai perduoda jūsų ChatGPT/OpenAI OAuth prieigos raktą Responses API                                                                                                        | **Taip** — oficialus seansas nėra autorizuotas naudoti per tarpinį serverį / maršruto parinktuvą |
-| **`codex-app-server`** | Valdo **Codex CLI nuosavą `codex app-server`** per JSON-RPC/WebSocket; CLI valdo ir automatiškai atnaujina savo OAuth (`~/.codex/auth.json`) lygiai taip pat kaip interaktyvus `codex` seansas | **Ne** — OmniRoute niekada pakartotinai neperduoda prieigos rakto API                            |
+| Teikėjas               | Kaip tai kalba su OpenAI                                                                                                                                                       | Naudojimo įspėjimas                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| **`codex`**            | Atkuria jūsų ChatGPT/OpenAI OAuth prieigos raktą tiesiai į atsakymų API                                                                                                        | **Taip** — oficiali sesija neleidžiama naudoti proxy/router |
+| **`codex-app-server`** | Varo**Codex CLI nuosavas `codex app-server`** per JSON-RPC/WebSocket; CLI valdo ir atnaujina savo OAuth (`~/.codex/auth.json`) lygiai taip pat kaip interaktyvi `codex` sesija | **Nr** — OmniRoute niekada neatkuria žetono į API           |
 
-Kadangi `codex-app-server` niekada pakartotinai neperduoda prieigos rakto, jam
-netaikoma seanso pakartotinio perdavimo naudojimo išlyga. Tačiau būtina, kad
-**Codex CLI būtų pasiekiama sukonfigūruotu app-server URL**, o ta CLI turi būti
-**prisijungusi**.
+Kadangi `codex-app-server` niekada neatkuria žetono, jai netaikomas seanso pakartojimo naudojimo įspėjimas. Tam reikia a**Codex CLI pasiekiamas sukonfigūruotame programos serveryje URL** , ir kad CLI turi buti** prisijungė** .
 
 ---
 
 ## 1. Architektūra
 
 ```
-┌─ OmniRoute programa ─────────────┐        ┌─ codex-app-server pagalbinis konteineris ┐
-│  CodexAppServerExecutor          │  WS    │  codex app-server                        │
-│  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456              │
-│  (+ galimybių prieigos raktas)   │  JSON  │  --ws-auth capability-token              │
-│                                  │  RPC   │  savarankiškai valdo OpenAI OAuth         │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, autom. atnaujinimas)│
-        │ bendrina (compose tomai)           └───────────────────────────────────────────┘
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
+│  CodexAppServerExecutor          │  WS    │  codex app-server                   │
+│  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → WS galimybių prieigos raktas (jį prijungia abu)
-  codex-appserver-home    → ~/.codex (auth.json įrašo valdymo skydelis,
-                             o skaito pagalbinio konteinerio codex app-server)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Pagalbinis konteineris klausosi **tik** vidiniame compose tinkle
-  (`ws://codex-app-server:1456`) ir yra apsaugotas galimybių prieigos raktu. Jis
-  **niekada** nepublikuojamas pagrindiniame kompiuteryje ar internete.
-- Codex CLI yra integruota į `omniroute:base`, todėl paleidžiant pagalbinį
-  konteinerį Codex nereikia diegti pagrindiniame ar naudotojo kompiuteryje.
+- Šoninė priekaba klauso** tik** vidiniame kūrimo tinkle (`ws://codex-app-server:1456`), esančiame už galimybių prieigos rakto. Tai yra** niekada** paskelbta pagrindiniame kompiuteryje arba internete.
+- Šoninėje priekaboje naudojama `omniroute:cli-no-docker`, pagaminta iš `runner-cli-no-docker` taikinio, į kurį įeina ir Codex CLI.
 
 ## 2. Paleidimas
 
@@ -53,25 +47,13 @@ prieigos raktą (bendrinamame `codex-appserver-token` tome), o programa tą pat�
 prieigos raktą nuskaito per `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE`. Nereikia
 rankiniu būdu konfigūruoti prieigos rakto.
 
-## 3. Prisijungimas + autentifikavimas
+## 3. Prisijunkite prie + prisijungimo
 
-1. Valdymo skydelyje pridėkite **OpenAI Codex (App-Server)** ryšį. API rakto ar
-   prieigos rakto nereikia (tai teikėjas be autentifikavimo — autentifikavimą
-   valdo pagalbinis konteineris).
-2. Jei pagalbinio konteinerio Codex CLI **dar neprisijungusi**, ryšio būklės
-   patikra praneša _„veikia, bet neprisijungta“_ (o ne rodo raudoną
-   autentifikavimo klaidą). Naudokite **Prisijungti naudojant ChatGPT**: tai
-   naršyklėje paleidžia standartinį Codex įrenginio OAuth procesą, o tada per
-   **Taikyti autentifikavimo duomenis** įrašo `~/.codex/auth.json` į bendrinamą
-   tomą (tas pats prisijungimas naudojamas ir `codex`, ir `codex-app-server`
-   teikėjams).
-3. Prisijungus būklės patikra tampa žalia (ji patikrina ir `/readyz`, **ir**
-   `account/read` — t. y. ar paslauga veikia _ir_ yra autentifikuota), tada
-   sistema pradeda veikti.
+1. Prietaisų skydelyje pridėkite ryšį, skirtą**OpenAI Codex (programų serveris)** . Nereikalaujama jokio API rakto ar prieigos rakto (tai be autentifikavimo teikėjas — turi šoninės priekabos autentifikavimą).
+2. Jei šoninės priekabos Codex CLI yra** dar neprisijungęs** , ryšio būklės patikrinimas praneša _"veikia, bet neprisijungta"_ (ne raudona autentifikavimo klaida). Naudokite** Prisijunkite naudodami ChatGPT** : tai paleidžia standartinį Codex device-OAuth jūsų naršyklėje ir įrašo `~/.codex/auth.json` į bendrinamą tomą per** Taikyti autentifikavimą** (tas pats prisijungimas aptarnauja ir `codex`, ir `codex-app-server` teikėjus).
+3. Kai prisijungiate, sveikatos patikrinimas užsidega žalia spalva (patvirtina abu `/readyz`** ir** `account/read` — ie up _ir_ autentifikuotas) ir posūkiai veikia.
 
-Valdymo skydelis niekada neperrašo tinkamo esamo `~/.codex/auth.json` — jis įrašo
-tik tada, kai failo nėra arba jo prieigos raktas yra pasenęs (visada sukuriama
-atsarginė kopija).
+Prietaisų skydelis niekada neuždengia sveiko esamo `~/.codex/auth.json` — jis rašo tik tada, kai failo nėra arba jo prieigos raktas pasenęs (visada daroma atsarginė kopija).
 
 ## 4. Diegimo scenarijai
 

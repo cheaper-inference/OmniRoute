@@ -12,6 +12,7 @@ import {
   readClaudeOutputSchema,
 } from "../helpers/claudeOutputFormat.ts";
 import { chatStrictFrom } from "../helpers/toolStrict.ts";
+import { createToolHistoryError } from "../helpers/toolArguments.ts";
 
 type JsonRecord = Record<string, unknown>;
 const TOOL_CHOICE_ANY = ["a", "n", "y"].join("");
@@ -172,6 +173,7 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
   // OpenRouter documents `cache_control` on tool objects and on a lone text part. The other
   // preserve providers (DashScope, Xiaomi) keep their existing shape: no change for them here.
   const openRouterMarkers = routedProvider === "openrouter";
+  const keepLoneMarkedPart = keepsLoneMarkedTextPart(routedProvider);
   // #2069 — when the routed provider honors OpenAI-format cache_control breakpoints
   // (DashScope/alibaba, etc.) and the upstream caller requested preservation, keep
   // the client's cache_control markers on system + message text blocks instead of
@@ -291,7 +293,7 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
         msg,
         preserveCacheControl,
         preserveDocumentUrls,
-        openRouterMarkers
+        keepLoneMarkedPart
       );
       if (converted) {
         // Claude Code hook contexts (SessionStart/PreToolUse) arrive as
@@ -344,6 +346,16 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
     (credentials as JsonRecord)._ensureUserTurn === true;
   if (ensureUserTurn && !result.messages.some((m) => m && m.role === "user")) {
     result.messages.push({ role: "user", content: "(continue)" });
+  }
+
+  // Nothing is left to send: the client sent no message, or translateRequest dropped them all
+  // (for example one lone tool_result whose tool_use is not in the request). An empty `messages`
+  // array only fails upstream, so refuse it here.
+  if (result.messages.length === 0 && Array.isArray(body.messages)) {
+    throw createToolHistoryError(
+      "No message of the request can be sent upstream: a tool_result needs the tool_use that it answers",
+      "invalid_request_error"
+    );
   }
 
   const nativeWebSearchTarget = nativeWebSearchTargetFormat(credentials);
@@ -601,6 +613,19 @@ function buildOmittedBlocksNotice(types: string[]): string {
   return [...safe].map((t) => `[${t} block omitted: not supported on this route]`).join("\n");
 }
 
+/**
+ * Whether a lone text part that carries a cache_control marker keeps its array form.
+ * OpenRouter documents that shape. A custom `openai-compatible-*` connection reaches the
+ * preserve path only when its operator set `cache.cacheControlPassthrough: "openai-format"`
+ * (#6880), so the marker it asked for must reach the wire too (KEA-10332).
+ */
+function keepsLoneMarkedTextPart(routedProvider: unknown): boolean {
+  return (
+    routedProvider === "openrouter" ||
+    (typeof routedProvider === "string" && routedProvider.startsWith("openai-compatible-"))
+  );
+}
+
 // One plain text part collapses to a string. With `keepMarked`, a part that carries a cache_control
 // marker keeps its array form, or the breakpoint is lost (the last user turn of a Claude Code
 // request is one).
@@ -615,7 +640,7 @@ function convertClaudeMessage(
   msg,
   preserveCacheControl = false,
   preserveDocumentUrls = false,
-  openRouterMarkers = false
+  keepLoneMarkedPart = false
 ) {
   // Preserve system role for mid-conversation system turns (#6954).
   // Previously any role that wasn't "user" or "tool" was mapped to "assistant",
@@ -626,6 +651,11 @@ function convertClaudeMessage(
       : msg.role === "system"
         ? "system"
         : "assistant";
+
+  // A content that is one bare block object (not an array) is that one block, as in openai-to-claude.
+  if (msg.content && typeof msg.content === "object" && !Array.isArray(msg.content)) {
+    msg = { ...msg, content: [msg.content] };
+  }
 
   // Simple string content
   if (typeof msg.content === "string") {
@@ -779,7 +809,7 @@ function convertClaudeMessage(
     // If has tool results, return array of tool messages
     if (toolResults.length > 0) {
       if (parts.length > 0) {
-        return [...toolResults, { role: "user", content: textOrParts(parts, openRouterMarkers) }];
+        return [...toolResults, { role: "user", content: textOrParts(parts, keepLoneMarkedPart) }];
       }
       return toolResults;
     }
@@ -788,7 +818,7 @@ function convertClaudeMessage(
     if (toolCalls.length > 0) {
       const result: JsonRecord = { role: "assistant" };
       if (parts.length > 0) {
-        result.content = textOrParts(parts, openRouterMarkers);
+        result.content = textOrParts(parts, keepLoneMarkedPart);
       }
       result.tool_calls = toolCalls;
       if (reasoningContent !== null) {
@@ -801,7 +831,7 @@ function convertClaudeMessage(
     if (parts.length > 0) {
       const result: JsonRecord = {
         role,
-        content: textOrParts(parts, openRouterMarkers),
+        content: textOrParts(parts, keepLoneMarkedPart),
       };
       if (reasoningContent !== null && role === "assistant") {
         result.reasoning_content = reasoningContent;

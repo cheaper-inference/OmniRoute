@@ -4,34 +4,33 @@
 
 ---
 
-> **事实来源：** `src/lib/skills/` 和 `src/app/api/skills/`
-> **最后更新：** 2026-06-28 — v3.8.40
+> **事实来源：** `src/lib/skills/`和`src/app/api/skills/`
 
-OmniRoute 提供了一个可扩展的 Skills 框架，使语言模型（以及操作员）能够组合可复用的能力——从读取文件系统和发送 HTTP 请求，到沙箱化代码执行和精选的市场技能。
+OmniRoute公开了一个可扩展的技能框架，该框架允许语言模型（和运算符）组成可重用的功能—从文件系统读取和HTTP请求到沙盒代码执行和策划的市场技能。
 
-技能是一个有版本且由模式定义的工作单元。OmniRoute 可以将技能作为工具定义注入出站请求，拦截模型返回的工具调用，运行匹配的处理程序，并将结果反馈给模型，以便对话继续进行。模型永远不会看到具体实现，只会看到工具接口。
+技能是版本化的、模式定义的工作单元。 OmniRoute可以将技能作为工具定义注入到出站请求中，拦截从模型返回的工具调用，运行匹配的处理程序，并将结果反馈给模型，以便对话可以继续。该模型永远看不到实现—只看到工具接口。
 
 ---
 
-## Agent Skills 与 Omni Skills
+## 特工技能与全能技能
 
-OmniRoute 提供两套不同但互补的技能系统：
+OmniRoute有两个不同但互补的技能系统：
 
-| 维度       | **Omni Skills**（本文档）                            | **Agent Skills**                                                                           |
-| :--------- | :--------------------------------------------------- | :----------------------------------------------------------------------------------------- |
-| 用途       | LLM 工具注入 + 沙箱化执行                            | 供外部智能体发现和使用的 SKILL.md 目录                                                     |
-| 事实来源   | `src/lib/skills/` + 市场                             | `src/lib/agentSkills/` + `skills/` 目录                                                    |
-| 运行时模式 | 注入出站请求，并在工具调用事件发生时执行             | 静态 Markdown 目录 + REST/MCP/A2A 发现端点                                                 |
-| 使用者     | OmniRoute 本身（组合路由、入站 LLM 调用）            | 外部智能体、MCP 客户端、A2A 编排器                                                         |
-| 数量       | 可变（由市场驱动）                                   | 45 个目录条目（23 个 API + 21 个 CLI + 1 个配置）                                          |
-| 格式       | 包含工具模式和处理程序的 `SkillDefinition`           | `SKILL.md` 前置元数据 + Markdown 正文                                                      |
-| 发现方式   | `/api/skills/*` REST + `omniroute_skills_*` MCP 工具 | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP 工具 + A2A `list-capabilities` |
+| 方面       | **全能技能**（本文档）                              | **代理技巧**                                                                             |
+| :--------- | :-------------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| 目的       | LLM工具注入+沙盒执行                                | SKILL.md目录供外部代理发现和使用                                                         |
+| 真相来源   | `src/lib/skills/` +市场                             | `src/lib/agentSkills/` + `skills/`目录                                                   |
+| 运行时模式 | 注入出站请求，在工具调用事件上执行                  | 静态 Markdown 目录+ REST/MCP/A2A发现端点                                                 |
+| 谁使用它   | OmniRoute本身（组合路由、入站LLM呼叫）              | 外部代理、 MCP客户端、 A2A协调器                                                         |
+| 数数       | 变量（市场驱动）                                    | 45 个目录条目（23 API + 21 CLI + 1 配置）                                                |
+| 格式       | `SkillDefinition`与工具架构+处理程序                | `SKILL.md` frontmatter + markdown body                                                   |
+| 发现       | `/api/skills/*` REST + `omniroute_skills_*` MCP工具 | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP工具+ A2A `list-capabilities` |
 
-**Omni Skills** 是执行引擎——它们定义了当 LLM 调用工具时 OmniRoute _能够执行的操作_。
+**全能技能**—是执行引擎，它们定义OmniRoute在LLM调用工具时可以做什么。
 
-**Agent Skills** 是文档目录——它们通过结构化的 SKILL.md 文件向外部智能体说明 _如何使用_ OmniRoute 的 REST API 和 CLI，这些文件可以直接添加到智能体提示词中。
+**代理技巧**是他们向外部代理解释_如何使用OmniRoute的REST API和CLI的文档目录— ，以及可以直接输入代理提示的结构化SKILL.md文件。
 
-有关 Agent Skills 目录、生成器、MCP 工具和 A2A 技能的信息，请参阅 [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md)。
+有关代理技能目录、生成器、 MCP工具和A2A技能，请参阅[docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) 。
 
 ---
 
@@ -203,22 +202,22 @@ enum SkillStatus {
 
 ## REST API
 
-所有端点均位于 `src/app/api/skills/` 下。管理端点（`/api/skills`、`/api/skills/[id]`、`/api/skills/install`）需要通过 `requireManagementAuth()` 进行**管理身份验证**。市场/安装流程使用更轻量的 `isAuthenticated()`（会话或 API 密钥）。
+所有端点都位于`src/app/api/skills/`下。管理端点（`/api/skills`、 `/api/skills/[id]`、 `/api/skills/install`）需要**管理授权**通过`requireManagementAuth()`。 marketplace/install流使用较轻的`isAuthenticated()` （会话或API密钥）。
 
-| 端点 | 方法 | 用途 |
+| 端点 | 方法 | 目的 |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | 列出已注册的技能。支持 `?q=`、`?mode=on                                 | off | auto`、`?source=skillsmp | skillssh | local`、分页 |
-| `/api/skills/[id]` | PUT | 更新 `enabled` 或 `mode` |
-| `/api/skills/[id]` | DELETE | 按 id 注销 |
-| `/api/skills/install` | POST | 安装自定义技能（处理程序代码 + 架构） |
-| `/api/skills/marketplace` | GET | 搜索 SkillsMP 目录（当 `q` 为空时返回默认热门项目） |
-| `/api/skills/marketplace/install` | POST | 安装 SkillsMP 技能（要求活动提供者 = `skillsmp`） |
-| `/api/skills/skillssh` | GET | 搜索 skills.sh 目录（`?q=&limit=`，上限为 100） |
-| `/api/skills/skillssh/install` | POST | 安装 skills.sh 技能（要求活动提供者 = `skillssh`） |
-| `/api/skills/executions` | GET | 分页执行历史记录（`?apiKeyId=`） |
+| `/api/skills` | GET | 列出已注册的技能。支持`?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, 分页 |
+| `/api/skills/[id]` | PUT | 更新`enabled`或`mode` |
+| `/api/skills/[id]` | DELETE | 通过id注销 |
+| `/api/skills/install` | POST | 安装自定义技能（处理程序代码+架构） |
+| `/api/skills/marketplace` | GET | 搜索SkillsMP目录（当`q`为空时返回流行的默认值） |
+| `/api/skills/marketplace/install` | POST | 安装SkillsMP技能（需要活跃的提供者= `skillsmp`） |
+| `/api/skills/skillssh` | GET | 搜索skills.sh目录（`?q=&limit=`，上限为 100） |
+| `/api/skills/skillssh/install` | POST | 安装skills.sh技能（需要活跃的提供者= `skillssh`） |
+| `/api/skills/executions` | GET | 分页执行历史记录 (`?apiKeyId=`) |
 | `/api/skills/executions` | POST | 临时执行已注册的技能 |
 
-当 `settings.skillsEnabled === false` 时，`POST /api/skills/executions` 端点会返回 HTTP `503` 和 `{ error: "Skills execution is disabled..." }`（`executor.ts:42-45`）。操作员可以在**设置 → AI** 中切换总开关。
+当`settings.skillsEnabled === false` (`executor.ts:42-45`) 时， `POST /api/skills/executions`端点返回HTTP `503`和`{ error: "Skills execution is disabled..." }` 。操作员可以将主开关从**设置→ AI** 。
 
 ### 示例：安装自定义技能
 
@@ -239,7 +238,9 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` 字符串是一个**处理程序名称查找值**，而不是可执行代码。执行器通过 `skillExecutor.registerHandler(name, fn)`（`executor.ts:25`）映射它。市场安装会将 SKILL.md 文本作为文档存储在此字段中，并通过模型生成的工具调用来路由执行。系统不会对用户任意提供的源代码执行 eval。
+`handlerCode`字符串是**处理程序名称查找**—不是可执行代码。执行器通过`skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) 映射它。 Marketplace 安装将SKILL.md文本存储在此字段中作为文档，并通过模型生成的工具调用路由执行。不评估任意用户提供的源。
+
+---
 
 ## MCP 工具
 

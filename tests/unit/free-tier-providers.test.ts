@@ -21,8 +21,9 @@ describe("freeTierProviders leaf", () => {
     assert.equal(hasFreeTierProvider(undefined), false);
     assert.equal(hasFreeTierProvider(null), false);
   });
-  it("keeps pollinations free despite discontinued entries", () => {
-    assert.equal(hasFreeTierProvider("pollinations"), true);
+  it("excludes Pollinations after the gateway ended keyless generation", () => {
+    // https://gen.pollinations.ai/docs (2026-12-02): generation requires a secret API key.
+    assert.equal(hasFreeTierProvider("pollinations"), false);
   });
   it("excludes a provider with no free models", () => {
     assert.equal(hasFreeTierProvider("definitely-not-a-provider-xyz"), false);

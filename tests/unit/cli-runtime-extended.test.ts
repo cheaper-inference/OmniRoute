@@ -11,7 +11,7 @@ const childProcess = require("node:child_process");
 const modulePath = path.join(process.cwd(), "src/shared/services/cliRuntime.ts");
 
 const originalSpawn = childProcess.spawn;
-const originalExecFileSync = childProcess.execFileSync;
+const originalExecFile = childProcess.execFile;
 const originalEnv = { ...process.env };
 
 const tempDirs = new Set<string>();
@@ -45,7 +45,7 @@ function writeScript(dir, name, content, executable = true) {
 
 test.afterEach(() => {
   childProcess.spawn = originalSpawn;
-  childProcess.execFileSync = originalExecFileSync;
+  childProcess.execFile = originalExecFile;
   syncBuiltinESMExports();
   restoreEnv();
 
@@ -294,10 +294,11 @@ test("getCliRuntimeStatus resolves known binaries from npm global prefix discove
 
   delete process.env.npm_config_prefix;
   process.env.PATH = process.platform === "win32" ? process.env.PATH || "" : "/bin:/usr/bin";
-  childProcess.execFileSync = (command, args) => {
+  childProcess.execFile = (command, args, _options, done) => {
     assert.equal(command, "npm");
     assert.deepEqual(args, ["config", "get", "prefix"]);
-    return `${prefixDir}\n`;
+    done(null, `${prefixDir}\n`, "");
+    return new childProcess.ChildProcess();
   };
   syncBuiltinESMExports();
 

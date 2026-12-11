@@ -5,774 +5,744 @@
 ---
 
 > **Totuuden lähde:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Päivitetty viimeksi:** 2026-09-01 — v3.8.51
-> **Isännöidyn palvelun todentamisen rajaus:** tässä kuvatut palvelinpuolen säännöt vahvistettiin
-> 2026-09-01 tarkoituksella yksityistä Radar-palvelinta vasten täsmällisessä revisiossa
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Tätä toteutusta ei jaella tässä
-> OSS-repositoriossa; saatavuus isännöitynä palveluna on edelleen erillinen operatiivinen tila.
+> **Isännöidyn palvelun näyttörajaus:** tässä kuvatut palvelinpuolen säännöt tarkistettiin
+> 2026-09-01 täsmälleen revisiossa
+> `main@dce70f004364912f3f144cdb69f4cbcde16093ed` sijaitsevaa tarkoituksella yksityistä Radar-palvelinta vasten. Tätä toteutusta ei jaeta
+> tässä OSS-repositoriossa; isännöity saatavuus on edelleen erillinen operatiivinen tila.
 
-Radar on **valinnainen lisäosa**, joka lisää julkaisuun sisältyvän perustason luettelon
-(`FREE_MODEL_BUDGETS` tiedostossa
-`open-sse/config/freeModelCatalog.data.ts`) päälle allekirjoitetun ja vastikään kuratoidun
-ilmaismalliluettelon. Se on olemassa, koska ilmaisten käyttöluokkien tarjonta muuttuu
-julkaisutahtia nopeammin — palveluntarjoajat lisäävät, pienentävät tai lopettavat ilmaisia
-kiintiöitä julkaisujen välillä, ja perustason luettelo voidaan päivittää vain uuden version
-julkaisun yhteydessä.
+Radar on **valinnainen lisäosa**, joka tuo allekirjoitetun ja äskettäin kuratoidun ilmaismalliluettelon
+julkaisun perustason päälle (`FREE_MODEL_BUDGETS` tiedostossa
+`open-sse/config/freeModelCatalog.data.ts`). Se on olemassa, koska ilmaistason tarjonta muuttuu
+julkaisutahtia nopeammin — palveluntarjoajat lisäävät, pienentävät tai lopettavat ilmaiskiintiöitä julkaisujen
+välillä, ja perustason luettelo voidaan päivittää vain uuden version julkaisemisen yhteydessä.
 
-**Mikään tänään ilmainen ei lakkaa olemasta ilmainen etäsyötteen vuoksi.** Radar ei koskaan
-aseta perustason merkintää maksumuurin taakse; se ainoastaan päivittää rajat ja tilakentät
-lukuhetkellä ja voi lisätä julkaisujen välillä uusia löydettyjä ilmaismalleja. Ylläpitäjä voi
-edelleen piilottaa mallin paikallisesti ja palauttaa sen samasta hallintapaneelista. Itse
-perustason luetteloa ei koskaan muuteta levyllä — katso alta
-[Lukuhetken päällekkäiskuvan yhdistämissäännöt](#read-time-overlay-merge-rules).
+Julkaisuluettelo on käytettävissä ilman GitHub-tähteä. Radar päivittää rajoitukset ja
+tilan lukuhetkellä ja voi lisätä uusia löydettyjä malleja julkaisujen välillä. Operaattorit
+voivat piilottaa ja palauttaa malleja paikallisesti. Katso [Lukuhetkellä tehtävän peittokerroksen yhdistämissäännöt](#read-time-overlay-merge-rules).
 
 ---
 
-## Toimitustila versiossa v3.8.51
+## Toimituksen tila
 
-Seuraava tila erottaa tämän OSS-julkaisun toteuttamat ominaisuudet myöhemmistä Radarin
-kehityskokonaisuuksista. Kyse on kooditason tilasta, ei lupauksesta siitä, että jokin tietty
-isännöity käyttöönotto tai ulkoinen integraatio olisi tällä hetkellä saatavilla.
-
-| Osa-alue                           | Tila tässä julkaisussa                                                                                                                                                                                                                                                                                             |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Allekirjoitetun luettelon asiakas  | Toteutettu `RADAR_ENABLED`-asetuksen taakse erillisellä käyttöönottovalinnalla, Ed25519-varmennuksella, paikallisilla salatuilla asetuksilla ja välimuistilla, pysyvillä näyttö- ja käyttöönottotilan ohituksilla, palautettavilla hautakivimerkinnöillä, ajoittimella ja hallintapaneelilla.                      |
-| Osallistujan aktivointi            | Hallintapaneeli linkittää palvelimella isännöityyn GitHub-lunastusprosessiin ja hyväksyy olemassa olevan `omr_…`-avaimen. Yksityinen palvelu ratkaisee osallistujan kelpoisuuden; OSS-asiakas ei sisällä GitHub-tunnusta eikä avainten myöntämislogiikkaa.                                                         |
-| Tukija-avaimella aktivointi        | Toteutettu. Raaka avain validoidaan, salataan levossa, peitetään lukutoiminnoissa ja lähetetään vain palvelinpuolen synkronoinnissa. Avaimen muuttaminen tai tyhjentäminen mitätöi kaikki neljä käyttöoikeuksista riippuvaa syötevälimuistia.                                                                      |
-| Suosittelulinkit                   | Toteutettu erikseen allekirjoitettuna, tunneittain päivitettävänä syötteenä. Kiinteät linkit ovat heti yhteisötason käytettävissä; rajoitetut kampanjat säilyvät reaaliaikaisen tason datana.                                                                                                                      |
-| Tukijatarjoukset                   | Toteutettu erillisenä allekirjoitettuna, vain reaaliaikaisena syötteenä ja hallintapaneelin sivuna. Asiakas validoi suljetun etuskeeman uudelleen, säilyttää viimeisen kelvollisen välimuistin, suodattaa vanhentuneet merkinnät ja merkitsee kumppanitarjoukset erikseen.                                         |
-| Tiedot ja tukijan tunnustaminen    | Toteutettu tiukkana allekirjoitettuna, vain reaaliaikaisena syötteenä, joka sisältää Radarin hallinnoiman ELO-luokituksen, tosiasioihin perustuvat luettelon ajantasaisuus- ja trenditiedot, vahvistetun paikallisen tukijamerkin, hallintapaneelin sivun sekä vain paikalliset CLI-tila- ja synkronointikomennot. |
-| Maksut ja tapahtumasähköpostit     | Ei toteutettu OSS-asiakkaassa. Ostot, lahjoitukset, kuittien tarkistus, palautus ja sähköpostien toimitus kuuluvat yksityiselle palvelulle; saatavuus isännöitynä palveluna riippuu edelleen sen valvotusta käyttöönotosta ja palveluntarjoajan määrityksistä.                                                     |
-| Tutkimusagentin kehityskokonaisuus | Ei kuulu tähän asiakasjulkaisuun. Kuratoitujen syötteiden sisältö säilyy palvelinpuolen datana; OmniRoute-asennuksessa ei suoriteta autonomista tutkimusagenttia.                                                                                                                                                  |
+| Alue                     | Asiakkaan toiminta                                                                                                                                                                              |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Allekirjoitettu luettelo | `RADAR_ENABLED` ottaa Radarin käyttöön. Käytön salliminen aloittaa palvelinpuolen lataukset Ed25519-varmennuksella, paikallisella välimuistilla ja lukuhetkellä tehtävillä mallien ohituksilla. |
+| Suosittelulinkit         | Erillinen allekirjoitettu syöte tarjoaa kiinteät linkit ja kampanjat oman päivitysaikataulunsa mukaisesti.                                                                                      |
+| Kampanjat                | Allekirjoitettu syöte tarjoaa Kampanjat-sivun. Korteissa näytetään määrä, ehdot, päivämäärät ja varmennuksen tila.                                                                              |
+| Intel                    | Erillinen allekirjoitettu syöte tarjoaa sijoitukset, luettelon ajantasaisuuden ja luettelon muutokset. Radar-sivu linkittää Inteliin, kun välimuisti on käytettävissä.                          |
+| CLI                      | Komennot `omniroute radar status` ja `omniroute radar sync` käyttävät paikallista APIa.                                                                                                         |
 
 ---
 
 ## Julkisten ilmoitusten lukija
 
-Yleinen ilmoitusten lukija on erillinen Radar-ominaisuuslipusta. Hallintapaneelin etusivu ja
-muutoslokin katselin hakevat repositorion julkisen `news.json`-tiedoston tavallisella `GET`-pyynnöllä
-osoitteesta `NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Ne eivät lähetä Radar-asetuksia, kehotteita, palveluntarjoajan
-määrityksiä, käyttötietueita tai paikallista sivuutustilaa.
+Yleinen ilmoitusten lukija on erillinen Radar-ominaisuuslipusta. Koontinäytön Home ja
+Changelog-näkymä hakevat repositorion julkisen `news.json`-tiedoston tavallisella `GET`-pyynnöllä
+osoitteessa `NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Ne eivät lähetä Radar-asetusta,
+kehotetta, palveluntarjoajan määrityksiä, käyttötietuetta tai paikallista piilotustilaa.
 
-`news.json` käyttää suljettua v2-skeemaa, jonka `parseNewsPayload()` toteuttaa:
+`news.json` käyttää `parseNewsPayload()`-funktion toteuttamaa suljettua v2-skeemaa:
 
-- `schemaVersion: 2` ja kooltaan rajoitettu `items[]`-kokoelma;
+- `schemaVersion: 2` ja rajattu `items[]`-kokoelma;
 - vakaat ja yksilölliset ilmoitusten `id`-arvot;
 - eksplisiittiset `active`- ja ISO-muotoiset `publishedAt`-kentät;
-- pakollinen englanninkielinen sisältö ja valinnainen lokalisoitu sisältö;
-- valinnaiset HTTPS-linkit, jotka eivät edellytä tunnistetietoja, sekä sallittujen luettelossa oleva kuvake;
-- uusimman aktiivisen ilmoituksen valinta ensin, varakielenä englanti ja paikallinen sivuuttaminen tunnuskohtaisesti.
+- vaadittu englanninkielinen teksti ja valinnainen lokalisoitu teksti;
+- valinnaiset tunnistetiedottomat HTTPS-linkit ja sallittujen luettelossa oleva kuvake;
+- uusimman aktiivisen ilmoituksen valinta ensin, kielikohtainen varautuminen englantiin ja tunnistekohtainen paikallinen piilotus.
 
-Jäsennin hyväksyy väliaikaisesti aiemman yksiköllisen `{ active, title, message, ... }`-muodon, jotta
-vanhemmat fork-versiot voidaan siirtää rikkomatta muutoslokinäkymää. Virheelliset syötteet eivät tee mitään. Radarin julkaisuilmoitus
-toimitetaan arvolla `active: false`; sen muuttaminen arvoon `true` on erillinen yhdistämisen ja käyttöönoton jälkeinen
-julkaisutoimenpide, eikä se muuta `RADAR_ENABLED`-asetusta tai erillistä syötteen synkronoinnin suostumusta.
+Jäsennin hyväksyy väliaikaisesti myös aiemman yksittäisen `{ active, title, message, ... }`-muodon,
+jotta vanhemmat fork-versiot voivat siirtyä uuteen muotoon ilman rikkoutunutta Changelog-näkymää.
+Virheelliset syötteet eivät aiheuta mitään toimia. Radarin julkaisutietue toimitetaan muodossa
+`active: false`; sen muuttaminen muotoon `true` on erillinen yhdistämisen ja käyttöönoton jälkeinen
+julkaisutoimi, eikä se muuta asetusta `RADAR_ENABLED` tai riippumatonta syötteen synkronoinnin
+käyttöönottoa.
+
+### Vakavuus ja vanheneminen (v3, valinnainen käyttöönotto)
+
+Kun `ANNOUNCEMENT_SEVERITY_ENABLED`-ominaisuuslippu on käytössä (oletuksena poissa käytöstä),
+lukija ymmärtää myös saman kanavan v3-esitysmuodon, joka julkaistaan osoitteessa
+`public/announcements/v3.json` (`NEWS_V3_JSON_URL` tiedostossa `src/shared/utils/releaseNotes.ts`).
+Kun lippu on poissa käytöstä, koontinäyttö lukee vain `news.json`-tiedoston täsmälleen edellä
+kuvatulla tavalla eikä koskaan pyydä v3-tiedostoa.
+
+`parseSeverityNewsPayload()` validoi suljetun v3-skeeman:
+
+- `schemaVersion: 3`, samat tietuekentät kuin v2:ssa sekä pakollinen `severity`-kenttä, jonka arvo on `info`, `warning` tai `critical`, ja valinnainen `expiresAt`-kenttä (ISO-muotoinen päivämäärä-aika, joka on `publishedAt`-arvoa myöhempi);
+- `critical`-tietueella on oltava `expiresAt`; estävää modaalista ikkunaa ei ole, vaan kriittinen tietue näkyy korostettuna ilmoituspalkkina, jonka voi piilottaa;
+- samat rajoitukset kuin v2:ssa: yksilölliset tunnisteet, tunnistetiedottomat HTTPS-linkit, sallittujen luettelossa oleva kuvake sekä pakollinen englanninkielinen teksti.
+
+Lukusäännöt (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
+
+- v3-pyyntö on tunnistetiedoton `GET`-pyyntö, jolla on tavuraja (64 KiB) ja aikaraja (5 s);
+- kelvollinen v3-syöte on määräävä, myös silloin kun se on tyhjä, joten v3:ssa julkaistu peruutus ei tuo v2-tietuetta takaisin; v3-tiedoston puuttuessa, ollessa liian suuri tai ollessa virheellinen käytetään varalla `news.json`-tiedostoa;
+- v2 ja aiempi yksittäinen muoto säilyttävät toimintansa, ja niiden vakavuutena luetaan `info`;
+- tietue on näkyvissä, kun `publishedAt <= now < expiresAt`; koontinäyttö arvioi tilanteen uudelleen seuraavana julkaisu- tai vanhenemishetkenä (`nextNewsTransitionMs()`), joten aikarajoitettu ilmoitus poistuu avoinna olevalta sivulta ilman uudelleenlatausta tai uutta pyyntöä;
+- Home näyttää yhden ilmoituksen vakavuuden ja sen jälkeen päivämäärän mukaisessa järjestyksessä ohittaen piilotettujen tunnisteet (piilotus säilyy tunnistekohtaisena); Changelogin uutisvälilehti säilyttää aikajärjestyksen ja ilmoittaa kunkin tietueen vakavuuden.
+
+V3-tiedoston on säilytettävä samat tunnisteet ja aktivointitila kuin `news.json`-tiedostossa
+(Radarin tietueet säilyvät muodossa `active: false`); `tests/unit/news-feed-contract.test.ts`
+varmistaa tämän.
 
 ---
 
-## Ominaisuuslippu: `RADAR_ENABLED` (oletuksena pois käytöstä)
+<a id="flag-radar_enabled-default-off"></a>
 
-Radar on suojattu päästä päähän `RADAR_ENABLED`-ominaisuuslipulla
-(`src/shared/constants/featureFlagDefinitions.ts`, luokka `policies`,
-`defaultValue: "false"`).
+## Lippu: `RADAR_ENABLED` (näytöt oletusarvoisesti käytössä; synkronointi otettava erikseen käyttöön)
 
-**Kun ominaisuuslippu on pois käytöstä, käyttöliittymäpintaa ei ole olemassa:**
+`RADAR_ENABLED`-ominaisuuslippu näyttää Radar-näytöt oletusarvoisesti
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, luokka `policies`,
+`defaultValue: "true"`). Syötteiden lataaminen edellyttää erillistä suostumusta.
 
-- Kaikki `/api/radar/*`-päätepisteet, mukaan lukien paikallisen mallitilan luku- ja kirjoitustoiminnot,
-  palauttavat `404` ennen minkään Radar-moduulin käsittelyä.
-- Hallintapaneelin näkymät (`/dashboard/radar`, `/dashboard/radar/setup`,
-  `/dashboard/radar/combos`, `/dashboard/radar/offers`, `/dashboard/radar/intel`) suorittavat
-  `notFound()`-kutsun.
-- `getRadarCatalog()` (`src/lib/radar/index.ts`) palauttaa muuttamattoman perustason —
-  sama tietuemäärä, samat arvot ja jokaisessa tietueessa tunniste `origin: "baseline"` — eikä koskaan
-  lue syötteen välimuistia.
-- Radar ei koskaan tee verkkokutsuja; jokainen synkronointimoduuli palauttaa `{ status: "disabled" }`
-  ennen `fetch`-funktion käsittelyä.
+**Kun lippu on nimenomaisesti poistettu käytöstä:**
 
-Tämä on tiukka kattava portti: ominaisuuslipun ottaminen käyttöön avaa vain _näkymät_, ei
-mitään muuta. Se ei lähetä tietoja palvelimelle, käynnistä taustasynkronointia eikä muuta
-reititystä tai mallin valintaa — katso erillinen suostumus alta.
+- Radar-rajapinnan luku- ja kirjoituspyynnöt palauttavat vastauksen `404` ennen todennusta, mukaan lukien paikallisen tilan mallin päätepisteet.
+- Radarin luettelo-, yhdistelmä-, tarjous- ja Intel-sivut hahmonnetaan kutsumalla `notFound()`. Ohjattu käyttöönotto näyttää lipun käytöstäpoistoviestin, kun se yrittää ladata palveluntarjoajaa.
+- `getRadarCatalog()` (`src/lib/radar/index.ts`) palauttaa muuttamattoman perustason — saman merkintämäärän, samat arvot ja jokaisen merkinnän tunnisteena `origin: "baseline"` — eikä koskaan lue syötevälimuistia.
+- Kukin synkronointimoduuli palauttaa arvon `{ status: "disabled" }` ennen yhteydenottoa syötepalveluun.
 
----
+## Tietojen synkronointi on ERILLINEN, erikseen hyväksyttävä toiminto — tietosuojalupaus
 
-## Tietojen synkronointi on ERILLINEN suostumus — tietosuojalupaus
-
-`RADAR_ENABLED`-asetuksen ottaminen käyttöön avaa vain käyttöliittymän. Syötteen synkronointi edellyttää toista,
-erillistä suostumusta, joka tallennetaan kenttään `radar_settings.opt_in` (`src/lib/db/radar.ts`,
-migraatio `136_radar_cache_settings.sql`). `syncRadar()` tarkistaa ominaisuuslipun _ja_ suostumuksen
-ennen minkään verkkokutsun tekemistä:
+Synkronoinnin käyttöönotto tallennetaan kohteeseen `radar_settings.opt_in` (`src/lib/db/radar.ts`,
+migraatio `136_radar_cache_settings.sql`). `syncRadar()` tarkistaa lipun
+ja suostumuksen ennen yhteyden ottamista syötepalveluun:
 
 ```
-Ominaisuuslippu pois käytöstä → { status: "disabled" }   — ei verkkokutsua
-Suostumusta ei annettu        → { status: "opt_out" }    — ei verkkokutsua
+Flag off      → { status: "disabled" }   — no network call
+Opt-in false  → { status: "opt_out" }    — no network call
 ```
 
-Kun molemmat ovat käytössä, synkronointipolku on seuraava:
+Ennen käyttöönottoa ajastin pysyy toimettomana, luettelo tarjoaa julkaisun perustason,
+ja syötteiden lukijat pidättävät välimuistissa olevat tiedot ja metatiedot.
 
-1. `GET <syötteen perus-URL>/v1/catalog/latest`, otsakkeena `x-omniroute-radar-schema: 2` ja valinnaisena
-   otsakkeena `Authorization: Bearer <tukija-avain>` (katso alta). Jos skeemaotsake puuttuu, palvelimet käyttävät oletuksena erikseen
-   allekirjoitettua v1-siirtymäartefaktia, jotta vanhemmat asennetut asiakasohjelmat saavat edelleen
-   päivityksiä.
-2. Tämä on vain tietoja lataava sovellusprosessi, mutta kyseessä on silti HTTPS-pyyntö. Isännöity
-   infrastruktuuri vastaanottaa tavanomaisia yhteyden metatietoja, kuten lähde-IP-osoitteen. Kun tukija-avain
-   on määritetty, synkronointi lähettää myös kyseisen avaimen Bearer-otsakkeessa, jotta palvelu voi selvittää
-   käyttöoikeuden. Yllä määritetyssä todisterajauksessa yksilöidyn yksityisen palvelimen täsmällisessä versiossa
-   syötepyyntöjen kirjanpito käyttää avainten tiivisteitä, koostettuja käyttötietoja ja IP-osoitteesta päivittäin vaihtuvalla avaimella laskettua katkaistua HMAC-arvoa
-   väärinkäytösten manuaalista tarkastelua varten; näihin tauluihin ei tallenneta avainta tai IP-osoitetta käsittelemättömässä muodossa.
-   Infrastruktuurin käyttölokit ja salattu toimituksen lähtevien viestien jono ovat erillisiä operatiivisia
-   rajoja.
-3. OmniRoute ei koskaan lähetä Radar-palveluun kehotteita, vastauksia, keskusteluja, palveluntarjoajien tunnistetietoja, malliliikennettä,
-   käytettävyysaikaa, viivettä tai paikallisia palveluntarjoajamäärityksiä.
-4. Vastaus todennetaan, validoidaan ja tallennetaan paikalliseen välimuistiin (katso
-   [Suojausmalli](#security-model)). Radarilla on täsmälleen neljä palvelinpuolen verkkopolkua:
-   `syncRadar()` luetteloa varten, `syncRadarReferrals()` suosituksia varten sekä
-   `syncRadarOffers()` / `syncRadarIntel()` vain tukijoille tarkoitettuja tarjouksia ja Intel-tietoja varten.
+Kun lippu ja käyttöönotto ovat käytössä, palvelinpuolen synkronointi lataa julkaistut Radar-syötteet
+HTTPS:n kautta. Luettelopyyntö käyttää otsaketta `x-omniroute-radar-schema: 2`. Omien palvelinten ylläpitäjät voivat
+julkaista erikseen allekirjoitetun v1-artefaktin asiakkaille, jotka jättävät skeemaotsakkeen pois.
 
-**Tukija-avain** on valinnainen Bearer-tunnus (`radar_settings.supporter_key`),
-jonka avulla syötepalvelu voi päättää tarjottavan tason (katso
-[Tasot](#tiers-community-and-live)). Se:
+Syötepalvelu näkee lähde-IP-osoitteen. Jos valtuutat [Star-lukituksen](#star-unlock),
+OmniRoute lähettää GitHub-tunnuksen Radarille vain tähden tarkistamista varten. Se lähettää
+tallennetun passin, joka sisältää GitHub-käyttäjätunnuksesi ja kirjautumistunnuksesi, jokaisen luettelo-,
+kampanja-, tarjous- tai Intel-synkronoinnin yhteydessä. Terveystila- ja suosittelupyynnöt eivät sisällä passia.
 
-- Tallennetaan **levossa salattuna** samoilla AES-256-GCM-`encrypt()`/`decrypt()`-apufunktioilla
-  (`src/lib/db/encryption.ts`), joita käytetään palveluntarjoajien tunnistetietoihin.
-- Asetetaan `POST /api/radar/settings` -pyynnöllä (`{ supporterKey: "omr_" + 40 hex chars }`), eikä sitä
-  **koskaan palauteta sellaisenaan** — vastaus palauttaa peitetyn muodon (`omr_****abcd`).
-- Sen muuttaminen tai poistaminen mitätöi atomisesti luettelon, suositusten, tarjousten ja Intel-tietojen välimuistit. Seuraava
-  synkronointi tai luku selvittää uuden käyttöoikeuden palvelinpuolella; avaimen tallentaminen ei itsessään tee
-  verkkopyyntöä eikä kuluta kertakäyttöistä aktivointiavainta.
-- Lähetetään syötepalvelulle Bearer-tunnuksena synkronoinnin GET-pyynnössä — mitään muuta avaimeen liittyvää
-  ei koskaan poistu asiakasohjelmasta.
+Radar-synkronointi ei koskaan lähetä kehotteita, vastauksia, keskusteluja, palveluntarjoajien tunnistetietoja,
+malliliikennettä, käytettävyysaikaa, viivettä tai paikallisen palveluntarjoajan määrityksiä. OmniRoute tarkistaa
+jokaisen syötevastauksen ennen sen hyötykuorman tallentamista välimuistiin. Katso [tietoturvamalli](#security-model).
+
+Ajastin tarkistaa luettelon, vanhat tarjoukset ja Intelin noin kerran päivässä. Näiden
+syötteiden kohdalla vastaava versio voi uusia kohteen `fetchedAt` korvaamatta välimuistissa olevaa hyötykuormaa.
+Suositteluilla ja kampanjoilla on kuuden tunnin tuoreusikkunat. Suosittelut voidaan myös päivittää lukemisen yhteydessä.
+Synkronoinnin poistaminen käytöstä tyhjentää allekirjoitetut syötevälimuistit, star-passin ja GitHub-tunnuksen.
+Paikalliset mallin ohitukset säilytetään.
 
 ---
 
-## Ennen suostumusta näytettävät käyttöoikeus- ja turvallisuussäännöt
+## Käyttöönottoa edeltävät käyttöoikeus- ja turvallisuussäännöt
 
-Passiivinen hallintapaneeli näyttää nämä säännöt tiedostosta
-`src/app/(dashboard)/dashboard/radar/RadarAccessExplainer.tsx` **ennen** kumpaakin aktivointitoimintoa.
-Virallinen käyttöoikeusasteikko on:
-
-| Taso                         | Kelpoisuus                                                                                                 | Käyttöoikeus                                                 | Toisto-/vanhenemissääntö                                                          |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| Yhteisö                      | Kuka tahansa; avainta ei tarvita                                                                           | Koko katalogi noin 30 päivän viiveellä                       | Aina käytettävissä; ei myöntämistä                                                |
-| Tähti + seuraaminen          | GitHub OAuth vahvistaa sekä tähden repositoriossa että omistajan seuraamisen                               | Yksi reaaliaikainen katalogin luku, sitten Yhteisö           | Yksi myöntökerta kirjautumista kohden; ei myönnetä uudelleen                      |
-| Osallistuja Top 10           | Sijat 1–10 viimeisimmässä täydellisessä viikoittaisessa sijoituksessa                                      | 365 reaaliaikaista päivää                                    | Lunastetaan pyynnöstä; sijoituksesta poistuminen ei lyhennä myönnettyä ajanjaksoa |
-| Osallistuja Top 100          | Sijat 11–100 kyseisessä sijoituksessa                                                                      | 90 reaaliaikaista päivää                                     | Sama pyynnöstä tehtävä/idempotentti lunastussääntö                                |
-| Tukijan ostos                | Kertaluonteinen 6 kuukauden, 1 vuoden tai elinikäinen ostos                                                | Reaaliaikainen katalogi, allekirjoitetut tarjoukset ja Intel | Ei automaattista uusimista                                                        |
-| Lahjoitus/manuaalinen myöntö | Omistajan tarkistama lahjoitus tai omistajan myöntämä nimenomainen määrä päiviä / elinikäinen käyttöoikeus | Sama reaaliaikainen käyttöoikeus myönnetyn ajanjakson ajan   | Auditoitu, idempotentti myöntö                                                    |
-
-Yhdistetyt PR:t, commitit ja muutetut rivit ovat **ainoastaan sijoituksen syötteitä**. Top 100:n
-ulkopuolelle jäävä kirjautuminen ei saa osallistujaetua PR:ien määrästä riippumatta. Määräaikaiset
-ostokset, lahjoitukset, osallistujajaksot ja manuaaliset myönnöt kertyvät nykyisen vanhenemisajan
-jatkoksi; elinikäinen käyttöoikeus on ensisijainen. Sijoituksen muutos ei koskaan peruuta
-takautuvasti tai lyhennä jo myönnettyä aikaa.
-
-Isännöity lisenssi on henkilökohtainen, ja käyttäjälle ilmoitettu sääntö sallii yhden aktiivisen
-asennuksen kerrallaan. Tämä julkaisu **ei** väitä käyttävänsä laitteistolukitusta: OSS-synkronointi
-ei muodosta laitteiston sormenjälkeä eikä ylläpidä kryptografista laitevuokraa. Edellä mainitussa
-vahvistetussa yksityisen palvelimen revisiossa toteutettu valvonta koostuu käyttöoikeuden
-vahvistamisesta sekä manuaalisen tarkistuksen signaalista, kun sama reaaliaikainen avain havaitaan
-neljännestä erillisestä IP-osoitteesta 24 tunnin sisällä. Tämä signaali ei koskaan estä tai peruuta
-avainta automaattisesti. Palautus peruuttaa ja korvaa kadonneen avaimen säilyttäen nykyisen
-vanhenemisajan; se ei käynnistä ostettua tai myönnettyä ajanjaksoa uudelleen.
-
-Reaaliaikaiset tarjoukset kuratoidaan manuaalisesti, ja ne voivat muuttua tai vanhentua.
-Suostumusnäytössä ilmoitetaan myös täsmällinen yksityisyyden raja: allekirjoitetut katalogi- ja
-viittausmetatiedot ladataan; kelvollinen avain avaa lisäksi allekirjoitetut tarjoukset ja Intelin;
-Bearer-avain ja tavanomaiset yhteyden metatiedot välitetään isännöidylle palvelulle; kehotteita,
-vastauksia, keskusteluja, palveluntarjoajan tunnistetietoja, malliliikennettä, käytettävyysaikaa,
-viivettä ja paikallisen palveluntarjoajan määrityksiä ei välitetä.
+Passiivinen koontinäyttö näyttää synkronoinnin käyttöoikeus- ja tietosuojasäännöt ennen käyttöönotto-painiketta. Katso [Tähden avaus](#star-unlock) syötepalvelimen käyttöoikeussäännöt. Päättymispäivän sisältävät tarjoukset vanhenevat syötteessä ilmoitettuna ajankohtana.
 
 ---
 
-## Tukija-avaimen hankkiminen
+## Aktivointi alusta loppuun ja ohjattu määritys
 
-Aktivointinäyttö (`/dashboard/radar`) sisältää linkit kahteen tapaan **hankkia**
-tukija-avain. Itse OSS-repositorio ei koskaan myönnä avaimia, suorita maksukoodia
-eikä **koskaan ilmoita hintaa** — hinnoittelu päätetään ja näytetään kokonaisuudessaan
-kohdesivuilla, ei tässä repositoriossa (määrittelypäätös D14).
+1. Avaa `/dashboard/radar` ja valitse **Pidä luettelo ajan tasalla** tai hyväksy
+   reaaliaikaiset päivitykset osoitteessa `/dashboard/free-tiers`. Molemmat toiminnot tallentavat suostumuksen kutsulla
+   `POST /api/radar/settings` ja arvolla `{ optIn: true }`.
+2. Anna sivun synkronoida luettelo tai valitse **Synkronoi nyt** ja vahvista näytetty
+   versio ja noutoaika. Todennettu `GET /api/radar/status` näyttää käyttöönottosuostumuksen
+   ja kunkin syötteen välimuistin tilan. `POST /api/radar/sync-all` voi päivittää kaikki syötteet.
+3. Avaa `/dashboard/radar/setup?provider=<provider>` ja noudata palveluntarjoajan
+   määritysopasta. Tallenna yhteytesi Providers-koontinäytössä, palaa Radariin ja valitse
+   **Testaa yhteys**.
+4. Avaa `/dashboard/radar/combos`, kun yhteensopivat palveluntarjoajayhteydet ovat aktiivisia.
+   Tarkista ehdotettu perhe ja luo yhdistelmä.
+5. Lataa Radar ja määrityssivu uudelleen varmistaaksesi, että käyttöönottosuostumus,
+   välimuistissa oleva luettelo ja palveluntarjoajan yhteys säilyvät.
 
-- **"Olen osallistuja"** — avaa osoitteen `RADAR_CONTRIBUTOR_CLAIM_URL` (oletuksena
-  `https://radar.omniroute.online/auth/github`), joka on yksityisellä Radar-palvelimella ylläpidetty
-  GitHub OAuth -lunastusprosessi. Se tarkistaa uusimman valmiin viikoittaisen sijoituksen: kymmenen
-  parasta saa 365 päivää ja sijoille 11–100 sijoittuneet saavat 90 päivää. Sadan parhaan
-  ulkopuolella PR-määrä ei koskaan anna käyttöoikeutta, vaan prosessi tarkistaa sen sijaan erillisen
-  tähteen + seuraamiseen perustuvan kertakäyttöisen tason.
-- **"Tue projektia"** — avaa osoitteen `RADAR_SUPPORTER_PLANS_URL` (oletuksena
-  `https://radar.omniroute.online/planos`), joka on kertamaksullisten 6 kuukauden, 1 vuoden ja
-  elinikäisten vaihtoehtojen ylläpidetty sivu. OSS-sivu ei edelleenkään näytä rahallista arvoa.
+## Yksityinen ylläpitopaneelin linkki
 
-Molemmat URL-osoitteet ratkaistaan palvelinpuolella (`src/lib/radar/links.ts`, sama
-ympäristömuuttujalla ohitettava malli kuin muuttujalla `RADAR_FEED_URL`) ja välitetään
-koontinäyttöön olemassa olevan `GET /api/radar/settings` -vastauksen kautta
-(`contributorClaimUrl`, `supporterPlansUrl`) — asiakaskomponentti ei koskaan lue itse
-`process.env`-arvoa.
+`RADAR_ADMIN_URL` lisää valinnaisesti **Radar Admin ↗** -linkin heti käyttäjälle näkyvän
+Radar-kohteen jälkeen Kustannukset-sivupalkkiosioon. Sillä ei ole tarkoituksella oletusarvoa:
+kun muuttujaa ei ole asetettu tai se on virheellinen, staattisessa sivupalkissa,
+komentovalikossa ja sivupalkin mukautusnäytössä ei ole ylläpitokohdetta eikä yksityistä URL-osoitetta.
 
-| Muuttuja                      | Tarkoitus                                                                                          |
-| ----------------------------- | -------------------------------------------------------------------------------------------------- |
-| `RADAR_CONTRIBUTOR_CLAIM_URL` | Ohittaa osallistujan lunastus-URL-osoitteen (oletus `https://radar.omniroute.online/auth/github`). |
-| `RADAR_SUPPORTER_PLANS_URL`   | Ohittaa tukijapakettien URL-osoitteen (oletus `https://radar.omniroute.online/planos`).            |
+Arvo ratkaistaan palvelinpuolella ja välitetään hallintotodennettua
+`GET /api/settings` -vastausta käyttäen vain todennetulle hallintapaneeli-istunnolle tai
+luotetulle loopback-omistajalle paikallisen kirjautumattoman käyttöönoton aikana. CLI-, sisäisen
+palvelun ja manage-scope-API-avaimen todennukset eivät saa sitä. Selain validoi vastauksen
+uudelleen ennen ulkoisen linkin luomista, joka avataan asetuksella `noopener noreferrer`.
 
-### Kadonneen tukija-avaimen palauttaminen
-
-Ylläpidetyn palvelun palautuksen aloituspiste on `https://radar.omniroute.online/recover`; siihen on
-linkki myös pakettisivulta. Palautus tapahtuu kokonaan OSS-asiakkaan ulkopuolella, koska paikallinen
-asennus ei koskaan vastaanota ostajan/osallistujan sähköpostiosoitetta eikä pysty muodostamaan
-raakamuotoista avainta uudelleen salatuista asetuksistaan.
-
-1. Lähetä avaimeen liitetty sähköpostiosoite. Palvelu palauttaa saman hyväksymissivun riippumatta
-   siitä, onko palautettavissa olevaa lisenssiä olemassa, joten lomake ei paljasta tilejä.
-2. Jos käyttäjä täyttää ehdot, toimitustyöntekijä lähettää lyhytikäisen kertakäyttölinkin. Sen
-   avaaminen siirtää tunnisteen välittömästi tilapäiseen salattuun `HttpOnly`/`Secure`-evästeeseen
-   ja uudelleenohjaa puhtaaseen `/recover`-URL-osoitteeseen; sivu ei sisällä tunnistetta,
-   sähköpostiosoitetta, vanhaa avainta eikä korvaavaa avainta.
-3. Vahvista mitätöinti. Yksityinen palvelu mitätöi aiemman avaimen, luo korvaavan avaimen samalla
-   paketilla/vanhenemisajalla ja lisää sen sähköpostijonoon yhdessä tapahtumassa. Korvaavaa avainta
-   ei koskaan palauteta selaimelle.
-4. Liitä korvaava avain näkymään `/dashboard/radar`. Vanhan avaimen on nyt alennuttava
-   `community`-tasolle ja korvaavan avaimen on tuotettava vahvistettu `live`-synkronointi. Saman
-   palautuslinkin avaamisen uudelleen on epäonnistuttava yleisluontoisella virheellinen/vanhentunut-vastauksella.
-
-Ylläpidetyn palautusreitin ja sähköpostityöntekijän koodi voi olla olemassa, vaikka ne eivät olisi
-käytettävissä tietyssä käyttöönotossa. Älä kutsu prosessia tuotantovalmiiksi, ennen kuin palvelin on
-otettu käyttöön, toimituspalveluntarjoaja on määritetty hallitulla vastaanottajalla ja koko
-kertakäyttölinkki on testattu.
-
-Kun kävijällä on avain (`omr_` + 40 heksadesimaalimerkkiä), aktivointinäytön
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) ensisijainen toimintatapa on avaimen
-liittämiseen tarkoitettu syöttökenttä: avaimen liittäminen ja lähettäminen lähettää pyynnön
-`POST /api/radar/settings` (`{ optIn: true, supporterKey }`) yhdellä kutsulla — avaimen
-liittäminen sekä asettaa sen että ottaa toiminnon käyttöön ja avaa näytön. Muoto (`omr_` +
-40 heksadesimaalimerkkiä) tarkistetaan ensin asiakaspuolella jaetulla
-`isValidSupporterKeyFormat()`-apufunktiolla (`src/lib/radar/supporterKey.ts`)
-käyttökokemuksen parantamiseksi; palvelimen Zod-skeema on joka tapauksessa määräävä
-tarkistus. Kun avain on asetettu, aktivointinäyttö näyttää peitetyn muodon
-(`supporterKeyMasked` vastauksesta `GET /api/radar/settings`) tyhjän syöttökentän sijaan
-sekä "vaihda avain" -säätimen uuden avaimen liittämistä varten — raakamuotoista avainta
-ei koskaan näytetä uudelleen. Yllä olevat kaksi lunastus-/pakettipainiketta ovat edelleen
-tapa _hankkia_ avain alun perin; tässä syöttökentässä avaimen jo omistava ylläpitäjä
-aktivoi sen.
-
-### Kokonaisvaltainen aktivointi ja ohjattu määritys
-
-Yksityisellä syötepalvelulla ja tällä OSS-asiakkaalla on tarkoituksellisesti tarkasti rajattu
-vastuunjako: palvelu myöntää ja vahvistaa tukija-avaimen, kun taas paikallinen OmniRoute-asennus
-salaa avaimen, synkronoi allekirjoitetut artefaktit palvelinpuolella ja opastaa palveluntarjoajan
-määrityksessä. Avustetun vahvistuksen järjestys on:
-
-1. Hanki uusi tai palautettu avain tukijan lunastuksesta, paketeista/kassalta, palautuspolusta tai valtuutetulta yksityisen palvelimen ylläpitäjältä. Älä liitä raakaa avainta lokeihin, kuvakaappauksiin, ongelmaraporttien kommentteihin tai komentoriviargumentteihin.
-2. Ota `RADAR_ENABLED`-ominaisuuslippu käyttöön paikallisessa OmniRoute-asennuksessa. Tämä tuo käyttöliittymän näkyviin, mutta verkkoyhteyksiä ei käytetä, ennen kuin erillinen suostumus on tallennettu.
-3. Avaa `/dashboard/radar`, liitä avain ja aktivoi. Selain lähettää paikallisesti yhden `POST /api/radar/settings` -pyynnön, jonka sisältö on `{ optIn: true, supporterKey }`; avain salataan paikallisesti, ja vastaus sisältää vain arvon `omr_****<last4>`.
-4. Anna aktivointinäytön suorittaa luettelon synkronointi tai valitse **Synkronoi nyt**. Varmista, että sivu näyttää tilan `live`, syötteen version ja noutoajan. Todennusta edellyttävää paikallista diagnostiikkaa varten `GET /api/radar/status` ilmoittaa suostumuksen ja avaimen olemassaolon sekä neljä välimuistin tilaa palauttamatta avainta. `POST /api/radar/sync-all` voi päivittää erikseen luettelon, suosittelut, tarjoukset ja Intel-tiedot.
-5. Avaa `/dashboard/radar/setup?provider=<provider>`. Siirry palveluntarjoajan ylläpitämään tunnistetietojen URL-osoitteeseen, valitse **Lisää API-avain**, tallenna oikealla palveluntarjoajan lomakkeella, palaa oppaaseen ja suorita **Testaa yhteys**. Opas käyttää tavallisia `/api/providers`- ja `/api/providers/<connection-id>/test`-reittejä; se ei luo erillistä Radar-tunnistetietoa.
-6. Avaa `/dashboard/radar/combos`, kun vähintään kaksi yhteensopivaa palveluntarjoajayhteyttä on aktiivisena. Tarkista ehdotettu perhe ja luo yhdistelmä olemassa olevan yhdistelmä-API:n kautta. Tarjoukset ja Intel-tiedot säilyvät erillisinä, vain live-tasolla käytettävinä allekirjoitettuina välimuisteina, ja ne voidaan tarkistaa omilla Radar-sivuillaan.
-7. Lataa `/dashboard/radar` ja määrityssivu uudelleen. Suostumuksen, peitetyn avaimen tilan, vahvistetun välimuistin, tallennetun palveluntarjoajayhteyden ja testaustoiminnon on säilyttävä uudelleenlatauksen jälkeen. Tallenna todisteet vasta, kun raaka avain ja palveluntarjoajan tunnistetieto eivät enää ole näkyvissä.
-
-Avaimen tallentaminen ei itsessään todista voimassa olevaa live-käyttöoikeutta. Todiste muodostuu yksityisen palvelun `GET /v1/license/check` -tuloksen, avoimen lähdekoodin luettelon tarjoaman `live`-tason, vahvistetun allekirjoitetun välimuistin sekä oikean palveluntarjoajayhteyden ja sen testausprosessin yhdistelmästä. Virheellinen, vanhentunut tai peruutettu avain palauttaa luettelon turvallisesti `community`-tasolle; sitä ei saa ilmoittaa onnistuneeksi live-avaimen vahvistukseksi.
-
-### Yksityisen hallintapaneelin linkki
-
-`RADAR_ADMIN_URL` lisää valinnaisesti **Radar Admin ↗** -kohdan välittömästi käyttäjälle näkyvän Radar-kohdan jälkeen sivupalkin Kustannukset-osioon. Sillä ei tarkoituksella ole oletusarvoa: kun muuttujaa ei ole asetettu tai se on virheellinen, staattinen sivupalkki, komentopaletti ja sivupalkin mukautusnäyttö eivät sisällä hallintakohdetta eivätkä yksityistä URL-osoitetta.
-
-Arvo selvitetään palvelinpuolella ja välitetään hallintatodennusta edellyttävän `GET /api/settings` -vastauksen kautta vain todennetulle hallintapaneeli-istunnolle tai luotetulle loopback-omistajalle paikallisen kirjautumattoman alkumäärityksen aikana. CLI-, sisäisen palvelun ja manage-scope API-avaintodennus eivät saa sitä. Selain tarkistaa vastauksen uudelleen ennen ulkoisen linkin luomista, ja linkki avataan määritteillä `noopener noreferrer`.
-
-Käytä tunnistetiedotonta HTTPS-tunneli- tai tailnet-URL-osoitetta. Salaamaton HTTP hyväksytään vain loopback-SSH-edelleenohjaukselle, kuten `http://127.0.0.1:9351`; muut skeemat, upotetut tunnistetiedot, virheellisesti muodostetut URL-osoitteet ja HTTP-etäkohteet hylätään turvallisesti, jolloin navigointi ei toimi.
+Käytä tunnistetiedotonta HTTPS-tunnelin tai tailnet-verkon URL-osoitetta. Pelkkä HTTP hyväksytään
+vain loopback-osoitteeseen muodostetulle SSH-välitykselle, kuten `http://127.0.0.1:9351`;
+muut skeemat, upotetut tunnistetiedot, virheelliset URL-osoitteet ja etäkäyttöön tarkoitetut HTTP-kohteet
+estetään turvallisesti, jolloin navigointi pysyy passiivisena.
 
 ---
 
-## Suojausmalli
+## Tietoturvamalli
 
-### Ed25519-allekirjoitus täsmällisille tavuille
+### Ed25519-allekirjoitus täsmällisistä tavuista
 
-Syötteen hyötykuorma on allekirjoitettu Ed25519:llä. `verifyFeedBytes()`
+Syötesisältö on allekirjoitettu Ed25519:llä. `verifyFeedBytes()`
 (`src/lib/radar/verify.ts`) tarkistaa allekirjoituksen verkon kautta vastaanotetuista
 **täsmällisistä vastaustavuista** — hyötykuormaa ei koskaan sarjoiteta uudelleen ennen
-tarkistusta, joten tavuntarkka uudelleenkoodaus ei voi huomaamatta mitätöidä tai
+tarkistusta, joten tavu tavulta uudelleenkoodaaminen ei voi huomaamatta mitätöidä tai
 ohittaa allekirjoituksen tarkistusta. Tarkistuksen epäonnistuminen
-(`invalid_signature`) keskeyttää synkronoinnin ennen kuin hyötykuormaa edes jäsennetään
-tai tallennetaan välimuistiin.
+(`invalid_signature`) keskeyttää synkronoinnin ennen kuin hyötykuormaa jäsennetään tai
+välimuistitetaan.
 
-### Kiinnitetty julkinen avain + avaimen vaihto
+### Kiinnitetty julkinen avain + kierto
 
-Tarkistuksessa käytettävä julkinen avain on kiinnitetty tiedostossa
-`src/lib/radar/pinnedKeys.ts` olevaan taulukkoon (`PINNED_FEED_PUBLIC_KEYS`), jotta uusi
-avain voidaan lisätä taulukon alkuun ennen avaimen vaihtoa ja edellisellä avaimella
-allekirjoitetut vanhat välimuistissa olevat syötteet pysyvät kelvollisina seuraavaan
-synkronointiin asti.
+Tarkistuksessa käytettävät julkiset avaimet on kiinnitetty tiedostoon
+`src/lib/radar/pinnedKeys.ts`
+(`PINNED_FEED_PUBLIC_KEYS`). Tällä hetkellä allekirjoittava avain on ensimmäisenä, ja
+sen jälkeen on jo kiinnitettynä offline-varavain, joten kierto ei odota asiakasjulkaisua.
+Syöte hyväksytään, kun mikä tahansa kiinnitetyistä avaimista hyväksyy sen allekirjoituksen.
+Kierrossa uusi allekirjoitusavain siirretään eteen ja vanha säilytetään, kunnes kaikki
+välimuistissa olevat syötteet on allekirjoitettu uudelleen. `RADAR_FEED_PUBKEY` korvaa
+koko taulukon, joten haarautuma ei peri vara-avainta.
 
-### Haarautuksia tukevat ympäristömuuttujien ohitukset
+### Haarautumille sopivat ympäristömuuttujien ohitukset
 
-Kahden ympäristömuuttujan avulla haarautusten ja itse ylläpidettyjen asennusten
-käyttäjät voivat ohjata asiakkaan oletusarvoisen OmniRoute-palvelun sijasta omaan
-syötteeseensä — katso alta
-[Syötteen ylläpitäminen itse](#how-to-self-host-a-feed):
+Kahden ympäristömuuttujan avulla haarautumat ja itse ylläpitäjät voivat osoittaa asiakkaan
+omaan syötteeseensä oletusarvoisen OmniRoute-palvelun sijaan — katso
+[Syötteen itse ylläpitäminen](#how-to-self-host-a-feed) alta:
 
-| Muuttuja            | Tarkoitus                                                                                                                        |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Ohittaa syötteen perus-URL-osoitteen (oletus `https://radar.omniroute.online`).                                                  |
-| `RADAR_FEED_PUBKEY` | Ohittaa kiinnitetyn julkisen avaimen (base64-DER SPKI tai PEM) korvaten sisäänrakennetun taulukon tällä yksittäisellä avaimella. |
+| Muuttuja            | Tarkoitus                                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Ohittaa syötteen perus-URL-osoitteen (oletus `https://radar.omniroute.online`).                                             |
+| `RADAR_FEED_PUBKEY` | Ohittaa kiinnitetyn julkisen avaimen (base64-DER SPKI tai PEM) ja korvaa sisäänrakennetun taulukon tällä yhdellä avaimella. |
 
 ### Version alaraja
 
-`syncRadar()` hylkää ladatun syötteen, jos sen `version` ei ole ehdottomasti nykyistä
-välimuistiin tallennettua versiota uudempi (`compareVersions()`, pisteillä eroteltujen
-`YYYY.MM.DD.n`-versioiden vertailu) — `{ status: "stale" }`. Tämä estää vaarantunutta
-tai virheellisesti määritettyä syötepäätepistettä palauttamasta asiakasta vanhempaan,
+`syncRadar()` hylkää ladatun syötteen, jonka `version` ei ole aidosti uudempi kuin
+välimuistissa tällä hetkellä oleva versio (`compareVersions()`, pisteillä eroteltu
+`YYYY.MM.DD.n`-vertailu) — `{ status: "stale" }`. Tämä estää vaarantunutta tai
+virheellisesti määritettyä syötepäätepistettä palauttamasta asiakasta vanhempaan,
 eri tavalla allekirjoitettuun hyötykuormaan.
 
 ### Kaksi päivämäärää ja miksi molemmat säilytetään
 
-Välimuistiin tallennetulla syötteellä on kaksi erillistä päivämäärää, ja niiden
-sekoittumisen estäminen on juuri syy molempien säilyttämiseen:
+Välimuistissa oleva syöte sisältää kaksi erillistä päivämäärää, ja niiden sekoittaminen
+on juuri syy siihen, että molemmat säilytetään:
 
-| Kenttä        | Alkuperä                       | Kertoo                              |
-| ------------- | ------------------------------ | ----------------------------------- |
-| `generatedAt` | allekirjoitettu syötteen runko | kuinka vanhaa **data** on           |
-| `fetchedAt`   | tämän asennuksen kello         | milloin tämä asennus **latasi** sen |
+| Kenttä        | Lähde                      | Mihin vastaa                                       |
+| ------------- | -------------------------- | -------------------------------------------------- |
+| `generatedAt` | allekirjoitettu syöterunko | kuinka vanhaa **data** on                          |
+| `fetchedAt`   | tämän asennuksen kello     | milloin tämä asennus vahvisti välimuistin viimeksi |
 
-Muutama minuutti sitten haettu syöte voi sisältää viikkoja vanhoja lukuja, joten
-pelkkä `fetchedAt` ei kerro ylläpitäjälle, ovatko päällekkäiskerroksen tiedot tuoreempia
-kuin niiden alla olevat perustiedot. Molemmat tallennetaan pysyvästi
-`radar_feed_cache`-välimuistiin, palautetaan `getRadarCatalog().meta`-arvossa ja
-raportoidaan erikseen päätepisteessä `GET /api/radar/status`. Ennen `generated_at`-sarakkeen
-lisäämistä (migraatio 163) välimuistiin tallennetun rivin arvoksi luetaan `null` —
-tuntematon pysyy tuntemattomana eikä sille käytetä hakuajankohtaa. Välimuisti
-`radar_referrals_cache` on säilyttänyt oman `generated_at`-arvonsa migraatiosta 142
-lähtien.
+Muutama minuutti sitten haettu syöte voi sisältää viikkoja vanhoja lukuja, joten pelkkä
+`fetchedAt` ei voi kertoa ylläpitäjälle, onko peite siinä olevan perustason tietoja
+tuoreempaa. Molemmat tallennetaan kohteeseen `radar_feed_cache`, palautetaan
+`getRadarCatalog().meta`-arvossa ja ilmoitetaan erikseen osoitteessa
+`GET /api/radar/status`. Rivi, joka on tallennettu ennen `generated_at`-sarakkeen
+olemassaoloa (migraatio 163), palautetaan arvolla `null` — tuntematon tieto pysyy
+tuntemattomana sen sijaan, että käytettäisiin hakuajankohtaa. `radar_referrals_cache`
+on säilyttänyt oman `generated_at`-kenttänsä migraatiosta 142 lähtien.
 
-Edellä kuvattu version alaraja vertaa `version`-arvoa, ei kumpaakaan päivämäärää.
+Yllä oleva version alaraja vertailee `version`-arvoa, ei kumpaakaan päivämäärää.
 
-Kaksi puutetta on edelleen jäljellä, molemmat tarkoituksellisesti: hallintapaneeli näyttää
-edelleen vain tekstin `Last fetched`, joten koontipäivämäärän näyttäminen siellä vaatii
-uuden selitteen (ja sen 41 lokalisointimerkintää); lisäksi tarjousten ja
-tiedustelutietojen välimuistit eivät säilytä koontipäivämäärää lainkaan, vaikka niiden
-syöteskeemat sisältävät sellaisen — siksi `GET /api/radar/status` jättää kentän pois
-näiden kahden osalta sen sijaan, että se raportoisi arvon `null`, joka tulkittaisiin
-"tuntemattomaksi".
+Kojelauta näyttää tekstin `Last fetched`. Offers- ja Intel-välimuistit tallentavat vain
+`fetchedAt`-arvon, joten niiden kohteista osoitteessa `GET /api/radar/status` puuttuu
+`generatedAt`.
 
 ### Skeeman validointi
 
 Ladatut tavut jäsennetään ja validoidaan `RadarFeedSchema`-skeemaa
-(`src/lib/radar/feedSchema.ts`, Zod-skeema) vasten **allekirjoituksen tarkistuksen jälkeen**.
-Skeeman vastaamattomuus palauttaa `{ status: "invalid_schema" }`, eikä välimuistiin
-tehdä muutoksia. Välimuistiin tallennettu hyötykuorma validoidaan varmuuden vuoksi
-uudelleen jokaisella lukukerralla (`getRadarCatalog()`) — vioittuneen tai käsin
-muokatun välimuistirivin tapauksessa käytetään perustietoja sen sijaan, että rivi
-palveltaisiin.
+(`src/lib/radar/feedSchema.ts`, Zod-skeema) vasten **allekirjoituksen tarkistamisen
+jälkeen**. Skeeman täsmäämättömyys palauttaa arvon `{ status: "invalid_schema" }`, ja
+välimuisti jätetään muuttamatta. Välimuistissa oleva hyötykuorma validoidaan varmuuden
+vuoksi uudelleen jokaisella lukukerralla (`getRadarCatalog()`) — vioittunut tai
+käsin muokattu välimuistirivi palautuu perustasolle sen sijaan, että se tarjottaisiin.
 
-### Vastauksen kokoraja (10 Mt)
+### Vastauksen kokorajoitus (10 Mt)
 
-`syncRadar()` asettaa syötteen vastausrungolle **10 Mt:n ehdottoman ylärajan** —
-allekirjoitettu syöte on kilotavujen kokoinen JSON-dokumentti, joten tämän ylittävä
-koko viittaa virheellisesti määritettyyn tai vihamieliseen `RADAR_FEED_URL`-osoitteeseen
-(tai roskaa tarjoavaan ylävirran palveluun), ei kelvolliseen luetteloon. Raja
-tarkistetaan kahdella tasolla:
+`syncRadar()` asettaa syötteen vastausrungolle **10 Mt:n ehdottoman rajan** — allekirjoitettu
+syöte on kilotavujen kokoinen JSON-asiakirja, joten kaikki tämän rajan ylittävä viittaa
+virheellisesti määritettyyn tai haitalliseen `RADAR_FEED_URL`-osoitteeseen (tai roskaa
+tarjoavaan ylempään palveluun), ei kelvolliseen luetteloon. Valvonta toteutetaan kahdella
+tasolla:
 
-1. `Content-Length`-otsakkeen ennakkotarkistus ohittaa rungon lukemisen kokonaan, kun
-   otsake ilmoittaa jo enimmäisrajan ylittävän arvon.
-2. Rungon lukemisen aikana tehtävä juoksevan kokonaissumman tarkistus valvoo rajaa
-   myös silloin, kun `Content-Length` puuttuu tai ilmoittaa todellista kokoa pienemmän
-   arvon — pelkkään otsakkeeseen ei koskaan luoteta. Kertyneiden osien yhdistäminen
-   säilyttää täsmälliset tavut, joita tarvitaan myöhemmin tehtävään
-   Ed25519-allekirjoituksen tarkistukseen.
+1. `Content-Length`-esitarkistus ohittaa rungon lukemisen kokonaan, kun otsake ilmoittaa
+   jo rajan ylittävän arvon.
+2. Lukemisen aikainen juoksevan kokonaismäärän tarkistus valvoo rajaa myös silloin, kun
+   `Content-Length` puuttuu tai ilmoittaa todellista kokoa pienemmän arvon — otsakkeeseen
+   ei koskaan luoteta yksin. Kerättyjen osien yhdistäminen säilyttää täsmälliset tavut,
+   joita tarvitaan myöhemmin Ed25519-allekirjoituksen tarkistamiseen.
 
-Rajan ylittäminen palauttaa `{ status: "too_large" }` eikä muuta välimuistia, mikä
-noudattaa samaa tietoja muuttamatonta toimintamallia kuin kaikki muutkin
-synkronointivirheet (`invalid_signature`, `invalid_schema`, `stale`).
+Rajan ylittäminen palauttaa arvon `{ status: "too_large" }` ja jättää välimuistin
+muuttamatta noudattaen samaa tuhoamatonta toimintatapaa kuin kaikki muutkin
+synkronoinnin epäonnistumiset (`invalid_signature`, `invalid_schema`, `stale`).
 
 ---
 
 ## Tasot: `community` ja `live`
 
-Syötteen skeema sisältää kentän `tier: "community" | "live"`, jonka syötepalvelu määrittää **palvelinpuolella**
-pyynnön perusteella (tukija-avaimen olemassaolo ja kelvollisuus)
-— asiakas ei koskaan määritä omaa tasoaan.
+Luettelon skeema hyväksyy arvot `community` ja `live`. Vanhemmat syötteet voivat edelleen tarjota
+`community`-tilannevedoksen. Kun tähtivaatimuksen valvonta on käytössä, live-syötteeseen
+tehty pyyntö edellyttää kelvollista passia. Jos palvelu hylkää pyynnön kelvollisen passin
+puuttumisen vuoksi, synkronointi voi palauttaa arvon `star_required` ja säilyttää nykyisen välimuistin.
 
-- **`community`** — maksuton luettelo, joka on noin 30 päivää tuoreimpia
-  tietoja jäljessä. Todentamaton pyyntö tai virheellisen avaimen sisältävä pyyntö saa tämän.
-- **`live`** — tuorein luettelo, joka toimitetaan kelvollisen tukija-avaimen
-  sisältäville pyynnöille.
+### Miten OmniRoute lukee tarjotun tason
 
-**Virheellinen tai vanhentunut tukija-avain alentaa tason tasolle `community` — se ei koskaan ole
-virhe.** Synkronointipolku erottaa vain allekirjoitus-, skeema- ja versiovirheet (kaikki
-palautuvia eivätkä vaikuta välimuistissa olevaan tilaan kohtalokkaasti) onnistuneesta tuloksesta `{ status:
-"updated", version, tier }`. Asiakkaan ei tarvitse käsitellä mitään tasokohtaista virhepolkua.
+`syncRadar()` hyväksyy arvon `community` tai `live` vastauksen `x-omniroute-feed-tier`
+-otsakkeesta. Jos otsake puuttuu tai on virheellinen, se käyttää allekirjoitetun rungon
+`tier`-kenttää. OmniRoute tallentaa ratkaistun arvon välimuistiin ja näyttää sen hallintapaneelissa.
 
-### Tarjottu taso tulee vastausotsakkeesta, ei allekirjoitetusta rungosta
+## Tähden avulla avaus
 
-Allekirjoitetun syötteen **rungon** `tier`-kenttä on aina `"live"` — syötepalvelu julkaisee
-**kaksi allekirjoitettua artefaktia versiota kohden**: live sisältää nykyiset kampanjat, kun taas community
-jättää ne pois. Kukin artefakti allekirjoitetaan omien täsmällisten tavujensa perusteella. Runko ei silti
-toimi käyttöoikeuspäätöksen lähteenä, vaan pyynnölle tosiasiallisesti valittu taso välitetään
-**`x-omniroute-feed-tier`-vastausotsakkeessa**, jonka palvelin määrittää pyynnön
-`Authorization`-avaimen perusteella.
+Syötteen `GET /health` ilmoittaa `starGate`-kohteen, jossa on `mode` (`off` tai `enforce`) ja
+`enforceAfter` (aikaleima tai `null`). Portti on tällä hetkellä tilassa `off`. Käyttöoikeus
+muuttuu vasta, kun syötepalvelin asettaa `mode`-arvoksi `enforce` ja mahdollinen
+`enforceAfter`-aikaleima on saavutettu. Kun `enforceAfter` on `null`, valvonta alkaa heti.
 
-`syncRadar()` (`src/lib/radar/sync.ts::parseServedTierHeader()`) on ainoa paikka,
-joka ratkaisee asiakkaan luottaman tason:
+Kun valvonta alkaa, reaaliaikaiset luettelopäivitykset, kampanjat, tarjoukset ja Intel
+edellyttävät tähteä [OmniRoute GitHub -repositoriossa](https://github.com/cheaper-inference/OmniRoute).
+Julkiset sivut, luettelon kokonaistiedot ja menetelmät, suosittelut sekä syötteen kunto ovat
+käytettävissä ilman tähteä. Julkaisuluettelo on myös edelleen käytettävissä. Reititys,
+`/v1/models` ja `auto` käyttävät julkaisuluetteloa.
 
-1. Jäsennä `x-omniroute-feed-tier` käyttäen `RadarTierSchema`-skeemaa (Zod) — puuttuva otsake tai
-   arvo, joka ei ole täsmälleen `"community"` tai `"live"`, käsitellään **puuttuvana
-   arvona** (sitä ei koskaan sellaisenaan hyväksytä välimuistiin tai käyttöliittymään; tämä kattaa myös vanhemmat syötepalvelimet,
-   jotka ovat otsaketta vanhempia).
-2. Käytä allekirjoitetun rungon `tier`-kenttää (aina `"live"`) varavaihtoehtona vain, jos vaihe 1
-   ei tuota arvoa.
-3. Ratkaistu taso tallennetaan välimuistiin ja palautetaan muodossa `{ status: "updated",
-version, tier }` — hallintapaneeli näyttää tämän arvon, ei koskaan rungon raakaa
-   kenttäarvoa.
+### Valtuuta ja vahvista
+
+1. Valitse **Unlock with GitHub** Radarin tai Free Tiersin hallintapaneelissa, kun
+   avauskortti tulee näkyviin. Suorita terminaalissa `omniroute radar star`.
+2. Syötä näytetty koodi osoitteessa [github.com/login/device](https://github.com/login/device)
+   ja valtuuta laite. GitHubin laitevaltuutuspyyntö ei pyydä OAuth-oikeusalueita.
+3. OmniRoute lähettää tunnuksen Radarin syötepalvelimelle. Radar tarkistaa tähtesi ja
+   palauttaa allekirjoitetun pääsylipun. Hallintapaneeli yrittää synkronointia uudelleen,
+   kun tarkistus onnistuu ja synkronointi on käytössä. Jos Radar ei löydä tähteä, lisää
+   repositorio tähdellä ja valitse **Check again** tai käytä komentoa `--recheck`
+   tallennetun tunnuksen uudelleenkäyttöön.
+
+OmniRoute kutsuu osoitetta `POST https://github.com/login/device/code` pyytääkseen koodin ja
+osoitetta `POST https://github.com/login/oauth/access_token` tunnuksen hakemista varten.
+Radar käsittelee repositorion tähden tarkistuksen syötepalvelimellaan. Synkronoinnin aikana
+OmniRoute yrittää uusia pääsylipun, kun sen vanheneminen on lähellä tai kun syöte ilmoittaa
+sen vanhentuneen.
+
+### Tallennus ja poistaminen
+
+OmniRoute tallentaa pääsylipun, GitHub-tunnuksen, kirjautumistunnuksen ja pääsylipun
+vanhenemisajan paikalliseen SQLite-tauluun `radar_settings`. Se salaa pääsylipun ja
+tunnuksen levossa, kun `STORAGE_ENCRYPTION_KEY` on määritetty. Ilman kyseistä avainta se
+tallentaa ne selväkielisinä. Syötepalvelin ei säilytä tunnusta tai pääsylippua.
+
+Voit poistaa valtuutuksen suorittamalla komennon `omniroute radar star --forget` tai
+lähettämällä todennetun `DELETE /api/radar/star` -pyynnön hallintapaneeliin. Molemmat
+tyhjentävät tallennetun pääsylipun ja tunnuksen sekä kirjautumistunnuksen ja pääsylipun
+vanhenemisajan. Myös Radarin synkronoinnin poistaminen käytöstä tyhjentää ne.
+
+### CLI-asetukset
+
+| Asetus      | Toiminta                                                                        |
+| ----------- | ------------------------------------------------------------------------------- |
+| `--status`  | Näyttää nykyisen avaustilan.                                                    |
+| `--forget`  | Tyhjentää paikallisen valtuutuksen.                                             |
+| `--recheck` | Vahvistaa tähden uudelleen tallennetulla tunnuksella.                           |
+| `--json`    | Kirjoittaa tuloksen JSON-muodossa. Lähettää laitekehotteen stderr-tulosteeseen. |
+
+Käytä yhtä asetuksista `--status`, `--forget` tai `--recheck` kussakin kutsussa.
+`--json` voidaan yhdistää mihin tahansa niistä.
+
+### Paikallisen hallintapaneelin reitit
+
+Nämä reitit edellyttävät todennusta ja käytössä olevaa `RADAR_ENABLED`-lippua.
+
+| Menetelmä | Reitti                    | Toiminta                                                    |
+| --------- | ------------------------- | ----------------------------------------------------------- |
+| `POST`    | `/api/radar/star/start`   | Aloittaa laitteen valtuutuksen ja palauttaa käyttäjäkoodin. |
+| `POST`    | `/api/radar/star/poll`    | Hakee valtuutuksen tilan ja vahvistaa tähden.               |
+| `POST`    | `/api/radar/star/recheck` | Vahvistaa tähden tallennetulla tunnuksella.                 |
+| `DELETE`  | `/api/radar/star`         | Tyhjentää tallennetun valtuutuksen.                         |
 
 ---
 
-## Lukuhetken yhdistämissäännöt
+## Lukuhetken peittokerroksen yhdistämissäännöt
 
-`applyFeed()` (`src/lib/radar/applyFeed.ts`) yhdistää välimuistissa olevan syötteen staattisen
-perustason **päälle** **lukuhetkellä** `getRadarCatalog()`-funktion sisällä. Perustasotaulukkoa
-(`FREE_MODEL_BUDGETS`) ei koskaan muokata — uusi `MergedEntry[]` lasketaan jokaisella
-kutsulla.
+`applyFeed()` (`src/lib/radar/applyFeed.ts`) yhdistää välimuistissa olevan syötteen
+**staattisen perustason päälle** lukuhetkellä `getRadarCatalog()`-funktion sisällä. Perustason taulukkoa
+(`FREE_MODEL_BUDGETS`) ei koskaan muuteta — jokaisella kutsulla lasketaan uusi `MergedEntry[]`.
 
-Neljä sääntöä tärkeysjärjestyksessä:
+Neljä sääntöä etuoikeusjärjestyksessä:
 
-1. **Syöte ei koskaan korvaa paikallista ohitusta.** Kenttäkohtaisesti: jos operaattori on
-   mukauttanut tietueen kenttää (`localOverrides`-kartta, jonka avaimena on `provider:modelId`),
-   syötteen arvo kyseiselle kentälle ohitetaan — operaattorin arvo voittaa.
-2. **`enabled: false` poistaa tietueen käytöstä ja tallentaa alkuperän.** Syötetietue, joka poistaa
-   tietueen käytöstä, asettaa yhdistettyyn tulokseen arvot `enabled: false` ja `disabledBy: "radar"`,
-   jotta käyttöliittymä voi selittää, _miksi_ tietue muuttui käytettävissä olevasta poistetuksi käytöstä.
-3. **Käyttäjän lisäämä tietue, jota ei ole syötteessä, säilyy muuttumattomana.** Tietueet, jotka
-   ovat olemassa vain perustasossa (tai jotka lisättiin paikallisesti) ja joilla ei ole vastaavaa syötetietuetta,
-   säilyvät muuttumattomina.
-4. **Poistomerkinnällä merkittyä tietuetta ei koskaan palauteta.** Jos operaattori on nimenomaisesti poistanut
-   tietueen (`tombstones`-joukko), syötteen myöhemmässä versiossa uudelleen lisäämä
-   `provider:modelId` ei palauta sitä.
+1. **Syöte ei koskaan korvaa paikallista ohitusta.** Kenttäkohtaisesti: jos ylläpitäjä on mukauttanut merkinnän kenttää (`localOverrides`-kartta, jonka avaimena on `provider:modelId`), syötteen kyseisen kentän arvo ohitetaan — ylläpitäjän arvo voittaa.
+2. **`enabled: false` poistaa merkinnän käytöstä alkuperätiedon kanssa.** Merkintä, joka poistaa merkinnän käytöstä, asettaa yhdistetyn tuloksen arvoiksi `enabled: false` ja `disabledBy: "radar"`, jotta käyttöliittymä voi selittää _miksi_ merkintä muuttui käytettävissä olevasta käytöstä poistetuksi.
+3. **Syötteessä olematon käyttäjän lisäämä merkintä säilyy muuttumattomana.** Merkinnät, jotka ovat olemassa vain perustasolla (tai jotka on lisätty paikallisesti) ja joilla ei ole vastaavaa syötemerkintää, välitetään eteenpäin muuttamattomina.
+4. **Poistomerkinnällä varustettua merkintää ei koskaan palauteta.** Jos ylläpitäjä on nimenomaisesti poistanut merkinnän (`tombstones`-joukko), syötteen kyseisen `provider:modelId`-tunnisteen lisääminen uudelleen myöhemmässä versiossa ei tuo sitä takaisin.
 
-Muokattavat kentät ja poistomerkinnät säilytetään
-`radar_local_model_state`-taulussa (migraatio `153_radar_local_model_state.sql`). Julkinen tietokanta-
-adapteri (`src/lib/db/radar.ts`) muuntaa nämä rivit `applyFeed()`-funktion käyttämäksi `localOverrides`-kartaksi ja
-`tombstones`-joukoksi; tuotantoympäristön `getRadarCatalog()` lataa tämän tilan,
-kun ominaisuuslipun, välimuistin ja skeeman tarkistukset on läpäisty. Operaattori voi muokata vain kenttiä `displayName` ja `enabled`.
-Palveluntarjoajan tai mallin identiteettiä, syötteen alkuperätietoja, kiintiötä, ominaisuuksia, käyttöehtoja
-ja määritystietoja ei voi kirjoittaa tämän rajapinnan kautta.
+Muokattavat kentät ja poistomerkinnät tallennetaan kohteeseen
+`radar_local_model_state` (migraatio `153_radar_local_model_state.sql`). Julkinen tietokantasovitin
+(`src/lib/db/radar.ts`) muuntaa nämä rivit `localOverrides`-kartaksi ja `tombstones`-joukoksi, joita `applyFeed()` käyttää; tuotannon `getRadarCatalog()` lataa kyseisen tilan, kun ominaisuuslippu-, välimuisti- ja skeemavartioinnit on läpäisty. Vain `displayName` ja `enabled` ovat ylläpitäjän muokattavissa. Palveluntarjoajan/mallin identiteettiä, syötteen alkuperätietoja, kiintiötä, ominaisuuksia, käyttöehtoja ja määritystietoja ei voi kirjoittaa tämän rajapinnan kautta.
 
-Hallintapaneeli tarjoaa neljä paikallista toimintoa:
+Koontinäyttö tarjoaa neljä paikallista toimintoa:
 
-- **Muokkaa** muuttaa paikallista näyttönimeä ja käyttöönottotilaa.
-- **Nollaa paikalliset muutokset** tyhjentää molemmat muokattavat kentät muuttamatta poistomerkintää.
-- **Piilota** luo poistomerkinnän, jotta myöhemmät syötepäivitykset eivät voi luoda riviä uudelleen.
+- **Muokkaa** muuttaa paikallista näyttönimeä ja käyttöön otettua tilaa.
+- **Palauta paikalliset muutokset** tyhjentää molemmat muokattavat kentät muuttamatta poistomerkintää.
+- **Piilota** luo poistomerkinnän, joten myöhemmät syötepäivitykset eivät voi luoda riviä uudelleen.
 - **Palauta** poistaa poistomerkinnän; erikseen tallennettu ohitus säilyy voimassa.
 
-Syötteen `enabled: false` säilyy turvallisuuspoikkeuksena: se ohittaa vanhentuneen paikallisen
-`enabled: true`-arvon, pitää yhdistetyn tietueen poissa käytöstä ja tallentaa arvon `disabledBy: "radar"`.
+Syötteen `enabled: false` on edelleen turvallisuuteen liittyvä poikkeus: se voittaa vanhentuneen paikallisen
+`enabled: true` -arvon, pitää yhdistetyn merkinnän poissa käytöstä ja tallentaa arvon `disabledBy: "radar"`.
 
-Luettelojulkaisut käyttävät arvoa `schemaVersion: 2`. `contextWindow` sekä kukin kentistä `tools`, `vision` ja
-`thinking` ovat toisistaan riippumatta tyyppiä `number | null` / `boolean | null`: `null` tarkoittaa tuntematonta, kun taas
-`false` tarkoittaa, että D16-vahvistettu palveluntarjoajan virallinen lähde ilmoittaa nimenomaisesti ominaisuuden puuttuvan.
-Sisäisiä OmniRoute-rekisterin tai mallimäärityksen lippuja ei koskaan ylennetä suoraan syötteen faktatiedoiksi. Asiakas
-hyväksyy edelleen v1-tilannekuvat; koska vanha muodostin käytti arvoa `false` puuttumisen paikkamerkkinä, v1-version `false`
-normalisoidaan tuntemattomaksi, kun taas v1-version `true` säilyy faktatietona. Tuntemattomat skeemaversiot hylätään turvallisesti, ja
-viimeisin kelvollinen välimuisti säilyy käytettävissä. Jokaisella v2-mallilla, jolla on muu kuin null-arvoinen konteksti tai ominaisuus, on oltava
-ilman tunnistetietoja käytettävä HTTPS-osoite `metadataEvidenceUrls[]`; muussa tapauksessa skeeman validointi epäonnistuu eikä välimuistia
-korvata. Luettelotaulukko esittää kaikki kolme tilaa merkinnöillä `✓`, `✕` ja `?`.
+Luettelon julkaisuissa käytetään arvoa `schemaVersion: 2`. `contextWindow` sekä kukin arvoista `tools`, `vision` ja
+`thinking` ovat toisistaan riippumattomasti tyyppiä `number | null` / `boolean | null`: `null` tarkoittaa tuntematonta, kun taas
+`false` tarkoittaa, että D16:n vahvistama virallinen palveluntarjoajan lähde ilmoittaa nimenomaisesti ominaisuuden puuttuvan.
+Sisäisiä OmniRoute-rekisterin/mallimäärityksen lippuja ei koskaan siirretä suoraan syötetiedoiksi. Asiakas hyväksyy edelleen v1-tilannevedokset; koska vanha muodostin käytti arvoa `false` puuttumisen paikanpitäjänä, v1:n `false` normalisoidaan tuntemattomaksi, kun taas v1:n `true` säilyy tosiasiatietona. Tuntemattomat skeemaversiot suljetaan turvallisesti, ja viimeisin kelvollinen välimuisti säilyy käytettävissä. Jokaisella v2-mallilla, jolla on muu kuin null-arvoinen konteksti tai ominaisuus, on oltava tunnistetiedot vaatimaton HTTPS-osoitteiden joukko `metadataEvidenceUrls[]`; muussa tapauksessa skeeman validointi epäonnistuu eikä välimuistia korvata. Luettelotaulukko näyttää kaikki kolme tilaa merkinnöillä `✓`, `✕` ja `?`.
 
-### Ohjatut yhdistelmät ja MCP-käyttö
+### Ohjatut yhdistelmät ja MCP-käyttöoikeus
 
-Vahvistetut `familyId`-arvot säilyvät lukuhetken yhdistämisessä ja ohjaavat puhdasta
+Vahvistetut `familyId`-arvot säilyvät lukuhetken peittokerroksessa ja ohjaavat puhdasta
 `buildRadarComboSuggestions()`-moduulia (`src/lib/radar/comboSuggestions.ts`). Perhettä ehdotetaan
-vain, kun vähintään kahdella eri palveluntarjoajalla on aktiiviset yhteydet ja ne tarjoavat täsmälleen kuratoidun malli-
-ID:n. Käytöstä poistetut mallit, passiiviset palveluntarjoajat, puuttuvat malli-ID:t, vain yhden jäsenen perheet ja monitulkintaiset
-alias- tai etuliiteosumat hylätään turvallisesti. Ehdotukset käyttävät olemassa olevaa `priority`-strategiaa ja järjestävät
-suurimman toistuvan kuukausibudjetin ensimmäiseksi; käyttöliittymä luo ne vain kutsulla `POST /api/combos`.
+vain, kun vähintään kahdella eri palveluntarjoajalla on aktiiviset yhteydet ja ne tarjoavat täsmälleen kuratoidun mallin
+tunnisteen. Käytöstä poistetut mallit, passiiviset palveluntarjoajat, puuttuvat mallitunnisteet, yksittäisen palveluntarjoajan perheet ja moniselitteiset aliaksen/etuliitteen vastaavuudet suljetaan turvallisesti. Ehdotuksissa käytetään nykyistä `priority`-strategiaa, jossa suurin toistuva kuukausibudjetti asetetaan ensin; käyttöliittymä luo ne vain osoitteen `POST /api/combos` kautta.
 
-Ohjattu käyttöliittymä sijaitsee polussa `/dashboard/radar/combos`. Se lukee vain paikallisia
+Ohjattu käyttöliittymä sijaitsee osoitteessa `/dashboard/radar/combos`. Se lukee vain paikallisia
 `GET /api/radar/catalog`- ja `GET /api/combos/builder/options`-päätepisteitä. Se ei koskaan käynnistä Radar-synkronointia,
-lue palveluntarjoajan tunnistetietoja tai kirjoita suoraan yhdistelmätietokantaan.
+lue palveluntarjoajien tunnistetietoja tai kirjoita suoraan yhdistelmätietokantaan.
 
-MCP-asiakkaat voivat lukea saman paikallisen projektion komennolla `omniroute_radar_catalog` (`read:radar`).
-Valinnaiset `provider`-, `familyId`- ja `enabledOnly`-suodattimet arvioidaan yhden paikallisen
-`GET /api/radar/catalog`-luvun jälkeen. Sen rajattu tuloste sisältää luettelon metatiedot sekä palveluntarjoajan/mallin,
-näyttönimen, `familyId`-arvon, kiintiön, ominaisuudet, käyttöönottotilan, alkuperän ja `disabledBy`-arvon. Määritys-URL-osoitteita,
-vaiheita, yhteyksiä, sähköpostiosoitteita, avaimia tai suosittelutietoja ei koskaan palauteta. Tämä työkalu on
-vain luku -tilassa eikä koskaan kutsu päätepistettä `/api/radar/sync`.
+MCP-asiakkaat voivat lukea saman paikallisen projektion työkalulla `omniroute_radar_catalog` (`read:radar`). Valinnaiset
+`provider`-, `familyId`- ja `enabledOnly`-suodattimet arvioidaan yhden paikallisen `GET /api/radar/catalog`-luvun jälkeen. Sen suljettu tuloste sisältää luettelon metatiedot sekä palveluntarjoajan/mallin,
+näyttönimen, `familyId`-arvon, kiintiön, ominaisuudet, käyttöönottotilan, alkuperän ja `disabledBy`-arvon; määritysosoitteita,
+ohjeita, yhteyksiä, sähköpostiosoitteita, avaimia ja suosittelutietoja ei koskaan palauteta. Tämä työkalu on
+vain luku -tilassa eikä koskaan kutsu osoitetta `/api/radar/sync`.
+Kun välimuistissa oleva syöte on asennetun luettelon julkaisua vanhempi, `meta.olderThanRelease` on `true` ja
+työkalu palauttaa asennetun luettelon mallit paikalliset ohitukset ja poistomerkinnät sovellettuina.
 
 ### Alkuperämerkinnät
 
-Jokaisessa yhdistetyssä merkinnässä on `origin`-kenttä, jonka käyttöliittymä näyttää tunnisteena:
+Jokaisella yhdistetyllä merkinnällä on `origin`-kenttä, jonka käyttöliittymä näyttää tunnisteena:
 
-- `"baseline"` — muuttumaton staattisesta julkaisuluettelosta.
-- `"radar"` — yksi tai useampi kenttä on päivitetty syötteestä.
-- `"local"` — operaattorilla on vähintään yksi paikallinen ohitus tässä merkinnässä (paikalliset
-  ohitukset ovat aina syötteen edellä säännön 1 mukaisesti riippumatta siitä, mitä syöte ilmoittaa).
+- `"baseline"` — muuttamaton staattisesta julkaistusta luettelosta.
+- `"radar"` — yksi tai useampi kenttä päivitettiin syötteestä.
+- `"local"` — ylläpitäjällä on vähintään yksi paikallinen ohitus tälle merkinnälle (paikalliset
+  ohitukset voittavat aina syötteen säännön 1 mukaisesti riippumatta siitä, mitä syöte ilmoittaa).
 
 ---
 
-## Paikalliset rajapinnat — eivät koskaan syöteproxya
+## Paikalliset rajapinnat — ei koskaan syöteproxya
 
-Alla olevat paikalliset Radar-reittiperheet palvelevat käyttöliittymää hakemistossa `src/app/api/radar/`:
+Alla olevat paikalliset Radar-reitit palvelevat käyttöliittymää hakemistossa `src/app/api/radar/`:
 
-| Reitti                         | Metodi | Tarkoitus                                                                                                                                                |
-| ------------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`           | GET    | Palauttaa yhdistetyn katalogin (`getRadarCatalog()`) paikallisesta välimuistista.                                                                        |
-| `/api/radar/sync`              | POST   | Käynnistää palvelinpuolella `syncRadar()`-toiminnon ja palauttaa tuloksena olevan tilan.                                                                 |
-| `/api/radar/settings`          | GET    | Palauttaa `{ optIn, hasSupporterKey, supporterKeyMasked }` — ei koskaan salaamatonta avainta.                                                            |
-| `/api/radar/settings`          | POST   | Määrittää suostumuksen ja/tai (salatun) tukija-avaimen.                                                                                                  |
-| `/api/radar/referrals`         | GET    | Palauttaa `{ fixed, campaigns, tier }` paikallisesta välimuistista — katso [Suosittelulinkit](#referral-links-free-credits) alta.                        |
-| `/api/radar/offers`            | GET    | Palauttaa aktiiviset tarjoukset vahvistetusta paikallisesta live-välimuistista; ei koskaan palauta tukija-avainta.                                       |
-| `/api/radar/offers/sync`       | POST   | Käynnistää palvelinpuolen vain live-avainta käyttävän `syncRadarOffers()`-putken.                                                                        |
-| `/api/radar/intel`             | GET    | Palauttaa vahvistetun paikallisen reaaliaikaisen Intel-datan sekä tukijan tunnistamisen ilmaisevan totuusarvon; ei koskaan henkilöllisyyttä tai avainta. |
-| `/api/radar/intel/sync`        | POST   | Käynnistää palvelinpuolen vain live-avainta käyttävän `syncRadarIntel()`-putken.                                                                         |
-| `/api/radar/status`            | GET    | Palauttaa vain luku -muotoisen paikallisten asetusten ja välimuistin tilan katalogille, suositteluille, tarjouksille ja Intelille ilman salaisuuksia.    |
-| `/api/radar/sync-all`          | POST   | Suorittaa kaikki neljä palvelinpuolen synkronointimoduulia ja palauttaa kullekin syötteelle erillisen tilan.                                             |
-| `/api/radar/local-model-state` | GET    | Listaa pysyvästi tallennetut ohitukset ja hautakivet muokkaus- ja palautussäätimiä varten.                                                               |
-| `/api/radar/local-model-state` | PATCH  | Asettaa tai tyhjentää validoidut `displayName`/`enabled`-ohituskentät.                                                                                   |
-| `/api/radar/local-model-state` | PUT    | Luo tai poistaa hautakiven arvolla `{ provider, modelId, tombstoned }`.                                                                                  |
-| `/api/radar/local-model-state` | DELETE | Tyhjentää muokattavat ohituskentät säilyttäen mahdollisen hautakiven.                                                                                    |
+| Reitti                                | Menetelmä | Tarkoitus                                                                                                                                         |
+| ------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET       | Palauttaa yhdistetyn luettelon (`getRadarCatalog()`) paikallisesta välimuistista.                                                                 |
+| `/api/radar/sync`                     | POST      | Käynnistää palvelimella toiminnon `syncRadar()` ja palauttaa tuloksena olevan tilan.                                                              |
+| `/api/radar/settings`                 | GET       | Palauttaa arvon `{ optIn }`.                                                                                                                      |
+| `/api/radar/settings`                 | POST      | Asettaa osallistumisen arvosta `{ optIn: boolean }`.                                                                                              |
+| `/api/radar/referrals`                | GET       | Palauttaa arvot `{ fixed, campaigns, tier }` paikallisesta välimuistista — katso alla oleva kohta [Viittauslinkit](#referral-links-free-credits). |
+| `/api/radar/promotions`               | GET       | Palauttaa arvot `{ promotions, meta }` paikallisesta kampanjoiden välimuistista.                                                                  |
+| `/api/radar/promotions/sync`          | POST      | Suorittaa palvelimella toiminnon `syncRadarPromotions()`, kun käyttäjä on ilmoittautunut mukaan.                                                  |
+| `/api/radar/promotions/{id}/feedback` | POST      | Lähettää anonyymin `works`- tai `ended`-äänestyksen, kun käyttäjä on ilmoittautunut Radar-synkronointiin.                                         |
+| `/api/radar/offers`                   | GET       | Palauttaa vanhasta tarjousten välimuistista aktiiviset merkinnät.                                                                                 |
+| `/api/radar/offers/sync`              | POST      | Suorittaa palvelimella toiminnon `syncRadarOffers()`, kun käyttäjä on ilmoittautunut mukaan.                                                      |
+| `/api/radar/intel`                    | GET       | Palauttaa varmennetut paikalliset tiedot ja niiden välimuistin metatiedot.                                                                        |
+| `/api/radar/intel/sync`               | POST      | Käynnistää palvelimella toiminnon `syncRadarIntel()`, kun käyttäjä on ilmoittautunut mukaan.                                                      |
+| `/api/radar/status`                   | GET       | Palauttaa luettelon, viittausten, tarjousten ja tietojen vain luku -muotoisen paikallisten asetusten/välimuistin tilan ilman salaisuuksia.        |
+| `/api/radar/sync-all`                 | POST      | Suorittaa palvelimella luettelon, viittausten, vanhojen tarjousten, kampanjoiden ja tietojen synkronoinnin. Palauttaa kunkin syötteen tilan.      |
+| `/api/radar/local-model-state`        | GET       | Luettelee muokkauksen/palautuksen ohjaimia varten tallennetut ohitukset ja poistomerkinnät.                                                       |
+| `/api/radar/local-model-state`        | PATCH     | Asettaa tai tyhjentää vahvistetut `displayName`/`enabled`-ohituskentät.                                                                           |
+| `/api/radar/local-model-state`        | PUT       | Luo tai poistaa poistomerkinnän arvolla `{ provider, modelId, tombstoned }`.                                                                      |
+| `/api/radar/local-model-state`        | DELETE    | Tyhjentää muokattavat ohituskentät ja säilyttää mahdollisen poistomerkinnän.                                                                      |
 
-**Ehdoton sääntö: nämä reitit eivät koskaan toimi syötepalvelun proxyna.** Selain kommunikoi vain
-paikallisen OmniRoute-palvelimen kanssa. Radar-palveluun yhteydessä olevat neljä moduulia ovat
-`src/lib/radar/sync.ts` (katalogi), `src/lib/radar/referralsSync.ts` (suosittelut) ja
-`src/lib/radar/offersSync.ts` (tarjoukset) sekä `src/lib/radar/intelSync.ts` (Intel); ne kaikki suoritetaan
-palvelinpuolella, ei koskaan asiakaspuolella. Näin syötteen URL-osoite ja mahdollinen tukija-avain
-pysyvät kokonaan poissa asiakkaalle näkyvästä verkkoliikenteestä.
+Selain keskustelee paikallisen OmniRoute-palvelimen kanssa. Syötteiden lataukset suoritetaan palvelimella tiedostoissa
+`src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` ja
+`intelSync.ts`.
 
-Kaikki Radar-päätepisteet palauttavat `404`, kun `RADAR_ENABLED` on pois käytöstä (katso
-[Ominaisuusvalitsin](#flag-radar_enabled-default-off) yllä), ja reittien virhevastaukset käsitellään
-`buildErrorBody()`/`sanitizeErrorMessage()`-toiminnoilla koko tietovaraston kattavan virheiden
-sanitointisäännön mukaisesti (`docs/security/ERROR_SANITIZATION.md`).
+Kaikki Radar-päätepisteet palauttavat arvon `404`, kun `RADAR_ENABLED` ei ole käytössä (katso
+yllä oleva kohta [Lippu](#flag-radar_enabled-default-off)), ja reitittävät virhevastausten käsittelyn
+funktioiden `buildErrorBody()`/`sanitizeErrorMessage()` kautta koko repositorion kattavan virheiden
+puhdistussäännön mukaisesti
+(`docs/security/ERROR_SANITIZATION.md`).
 
 ### Todennus
 
-Kaikki Radar-päätepisteet edellyttävät todennusta `isAuthenticated()`-toiminnolla
-(`src/shared/utils/apiAuth.ts`) — koontinäytön istuntoevästeellä tai hallintaoikeuksilla
-rajatulla API-avaimella eli samalla suojauksella, joka suojaa muut `/api/settings/*`-reitit.
-Ominaisuusvalitsimen ollessa pois käytöstä `404`-tarkistus suoritetaan aina **ennen**
-todennustarkistusta, joten asennus, jossa `RADAR_ENABLED` on pois käytöstä, pysyy tavutasolla
-identtisenä (ei todennuskehotetta vain sen selvittämiseksi, ettei rajapintaa ole olemassa).
-Kun ominaisuusvalitsin otetaan käyttöön, todentamaton pyyntö saa vastauksen `401` ennen
-tietokannan lukemista tai kirjoittamista. `GET /api/radar/settings` ei koskaan palauta
-salaamatonta tukija-avainta todennustilasta riippumatta — ainoastaan peitetyn muodon ja
-`hasSupporterKey`-totuusarvon.
+Kaikki Radar-päätepisteet edellyttävät todennusta funktion `isAuthenticated()`
+(`src/shared/utils/apiAuth.ts`) kautta — hallintapaneelin istuntoevästeen tai hallinnan laajuuteen rajatun
+API-avaimen avulla. Tämä on sama portti, joka suojaa muita `/api/settings/*`-reittejä. Lippu pois käytöstä
+-tilanteen `404`-tarkistus suoritetaan aina **ennen** todennustarkistusta, joten asennus, jossa
+`RADAR_ENABLED` ei ole käytössä, pysyy tavu tavulta identtisenä (todennuskehotetta ei näytetä vain siksi,
+että saataisiin selville, ettei rajapintaa ole olemassa); kun lippu on käytössä, todentamaton pyyntö saa
+vastauksen `401` ennen tietokannan lukemista tai siihen kirjoittamista.
 
----
+`GET /api/free-tier/summary` palvelee hallintapaneelin käyttämää ilmaistason luetteloa.
+Nykyinen Radar-peittokerros on kaikkien kutsujien käytettävissä. Julkaisuluettelo toimii
+varaluettelona, kun nykyinen peittokerros ei ole käytettävissä.
+Nykyiset kokonaismäärät ja `perModel` noudattavat parametrin `?excludeTosAvoid=1` asetusta. Instanssin
+käyttötiedot ja jäljellä olevat tunnukset ovat käytettävissä vain todennetuille käyttäjille.
 
-## Tukijatarjoukset
+- `source` antaa luettelon `kind`-arvon (`release` tai `radar`), `version`-arvon,
+  `generatedAt`-arvon ja `servedAt`-arvon UTC-aikana. Julkaisussa `version` on `null` ja
+  `generatedAt` on julkaisuluettelon kuratointipäivä.
+- `realTokens` laskee kelvolliset toistuvat tokenit siten, että kukin jaettu kiintiö lasketaan kerran
+  ja ToS-`avoid`-merkinnät jätetään pois. `socialGatedTokens` ilmoittaa erillisen
+  sosiaalisten ehtojen takana olevan kokonaismäärän. Molemmat käyttävät tarjottua luetteloa ja
+  soveltavat julkisia otsikkosääntöjä kyselysuodattimesta riippumatta.
+- `rowSum` sisältää `row-sum-v1`-menetelmän, `liveTokens`-arvon, `retiredTokens`-arvon,
+  `totalTokens`-arvon ja `retiredShare`-arvon. Se laskee toistuvat kiintiöt rivi riviltä,
+  mukaan lukien kelvolliset päättyneet tarjoukset. `rowSumSource` yksilöi syötteen tai julkaisun laskennan.
+  Puuttuva tai tukematon syötteen menetelmä käyttää julkaisulaskentaa. Asiakkaiden
+  tulisi näyttää rivisumma `realTokens`-arvon rinnalla vain, kun `rowSumSource`
+  vastaa `source.kind`-arvoa.
+- `priceReference` on `{ yearlyUsd, lifetimeUsd, checkedAt }`, kun tarjottu Radar-syöte sisältää kelvollisen viitteen.
+  Muussa tapauksessa se on `null`. `checkedAt` käyttää muotoa
+  `YYYY-MM-DD`.
+- Jokainen `perModel`-rivi sisältää `inRelease`-arvon, joka ilmaisee kuulumisen julkaistuun ilmaisten mallien
+  luetteloon, sekä `routable`-arvon, joka ilmaisee palveluntarjoajan kuulumisen paikalliseen rekisteriin.
+- `activePromotions` ilmoittaa paikallisesta promootioiden välimuistista saadut arvot `{ tokens, count, nextExpiry, asOf }`. Se on `null`, kun Radar on poistettu käytöstä tai välimuisti ei ole käytettävissä.
+  Kelpoisuussäännöt on lueteltu kohdassa [Promootiot](#promotions).
 
-Tarjoukset käyttävät omaa allekirjoitettua artefaktiaan, `GET /v1/offers/latest`, eivätkä koskaan jaa katalogin tai viittausten välimuistia. Palvelimen päätepiste edellyttää voimassa olevaa tukijan Bearer-avainta; yhteisöversioon ei palata vararatkaisuna. `syncRadarOffers()` pysähtyy siksi ennen verkkopyyntöä, kun ominaisuuslippu ei ole käytössä, operaattori ei ole antanut suostumustaan tai tukija-avainta ei ole määritetty.
+### Promootioehdotuksen lähettäminen
 
-Onnistuneen GET-pyynnön jälkeen asiakas tarkistaa täsmällisten vastaustavujen Ed25519-allekirjoituksen, validoi `RadarOffersFeedSchema`-skeeman, edellyttää sekä allekirjoitetun rungon että `x-omniroute-feed-tier`-otsakkeen arvoksi `live`, vaatii pisteillä erotellun version olevan ehdottomasti uudempi ja korvaa vasta sitten `radar_offers_cache`-välimuistin atomisesti (migraatio `144_radar_offers_cache.sql`). Myös tähän sovelletaan muiden syötteiden käyttämää 10 MB:n otsakkeet ja tietovirran kattavaa rajaa. Allekirjoitus-, skeema-, taso-, toisto-, koko-, HTTP- ja verkkovirheissä viimeisin varmennettu välimuisti säilytetään.
+Kerro meille palveluntarjoajan tarjouksesta käyttämällä [GitHubin Radar-promootioehdotuslomaketta](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml).
+Anna palveluntarjoajan nimi, tarjous sen omalla sivustolla olevana linkkinä sekä
+tarjouksen sisältö. Jos palveluntarjoajalla ei ole tarjoussivua, linkitä sen etusivulle ja kerro
+tiedoissa, missä näit tarjouksen.
 
-Suljettu tarjousrakenne tukee kolmea vertailukelpoista etutyyppiä: prosenttiosuutta peruspisteinä, hyvitystä valuutan pienimmissä yksiköissä tai kokeilupäiviä. Kumppanitarjouksen on sisällettävä samantyyppinen julkinen vertailutaso, ja sen edun on oltava ehdottomasti suurempi; virallisilla tarjouksilla ei ole kumppanin vertailutasoa. URL-osoitteiden on oltava tunnistetiedottomia HTTPS-osoitteita. `getRadarOffers()` validoi välimuistiin tallennetun hyötykuorman varmuuden vuoksi uudelleen ja suodattaa vanhentuneet merkinnät jokaisella paikallisella lukukerralla; `/dashboard/radar/offers` suodattaa vanhentuneet tarjoukset uudelleen ennen hahmonnusta, käyttää portugalinkielistä tekstiä sen ollessa saatavilla ja muutoin englanninkielistä tekstiä sekä merkitsee kumppanitarjoukset selvästi.
+Lisää päättymispäivä, jos tiedät sen, sekä tieto siitä, missä näit tarjouksen, ja erillinen lähdelinkki,
+jos sinulla on sellainen. Täytä molemmat vahvistukset. Palkintoa koskeva valintaruutu on valinnainen.
+Viittauslinkki- ja viittausohjelman ehtoja koskevat kentät ovat molemmat valinnaisia ja julkisia.
 
-Selain kutsuu vain paikallisia reittejä: se lukee peitetyn asetusten tilannevedoksen, pyytää palvelinpuolen päivitystä kutsulla `POST /api/radar/offers/sync` ja lukee sitten `GET /api/radar/offers`. Ilman avainta se näyttää olemassa olevat osallistumis- ja tukilinkit syötepyynnön yrittämisen sijaan. Ulkoiset tarjouslinkit avautuvat uudelle välilehdelle määritteillä `noopener noreferrer`. Tässä julkaisussa ei tarjota `radar_offers`-MCP-työkalua.
+Henkilö tarkistaa jokaisen ehdotuksen ennen minkään tarjouksen julkaisemista.
 
----
+### Tarjousklubin käytäntö
+
+1. Viesti on ehdotus, ei todiste. Tarkistamme jokaisen tarjouksen ennen sen lisäämistä luetteloon. Jos löydämme sen palveluntarjoajan omalta sivustolta, sille annetaan ”Vahvistettu”-merkki ja tarkistuspäivä. Jos emme löydä sitä sieltä, se voidaan silti lisätä luetteloon merkittynä vahvistamattomaksi.
+2. Mitä hyväksytään: rekisteröitymishyvitykset, toistuvat hyvitykset, määräaikaiset promootiot, rajoitetun ajan ilmaiset mallit, palveluntarjoajan virallisen viittausohjelman bonukset sekä itse neuvottelemamme tarjoukset.
+3. Mitä ei koskaan hyväksytä: kolmannen osapuolen koodit, jaetut avaimet, lyhennetyt linkit, palveluntarjoajan verkkotunnuksen ulkopuoliset linkit, usean tilin käyttöön perustuvat kiertotavat, laskutuksen porsaanreiät, ”yhdistä lompakkosi” -tarjoukset sekä kaikki, mikä edellyttää kolmannen osapuolen ohjelmistoa. Vain oikeita tarjouksia. Ei kiertotapoja.
+4. Jotkin linkit ovat viittauslinkkejä. Useimmat ovat meidän linkkejämme. Jos ehdotat tarjousta, jonka hyväksymme, ja lähetät sen mukana oman viittauslinkkisi, näytämme linkkisi kyseisen tarjouksen yhteydessä 7 päivän ajan, kunhan ohjelman ehdot sallivat julkisen julkaisemisen. Sen jälkeen tarjous palautuu meidän linkkiimme tai viralliselle sivulle. Jokaisen viittauslinkin vieressä lukee ”Viittauslinkki”, ja sen vieressä on virallinen linkki. Listaamme vain viittausohjelmia, joiden ehdot sallivat julkisen julkaisemisen.
+5. Promootiot eivät muuta ilmaisten tokenien määriämme. Kun promootio on aktiivinen, se näytetään virallisen määrän päällä erikseen merkittynä lisänä ja poistetaan promootion päättyessä. Tähän lisään lasketaan vain promootiot, joissa palveluntarjoaja ilmoittaa tokenimäärän. Dollarihyvitykset pysyvät dollareina.
+6. Botit löytävät vain tarjouksia. Henkilö hyväksyy jokaisen tarjouksen yksitellen. Botti poistaa tarjouksen vain, kun se vanhenee tai kun tarkistamamme sivu on peräkkäin kahdesti poissa käytöstä.
+7. Oletuksena emme säilytä ehdotuksen lähettäjän nimeä, käyttäjätunnusta tai tekstiä. Haluatko palkinnon? Valitse ehdotuslomakkeessa valintaruutu, lisää viittauslinkkisi tai tee molemmat. Ensimmäinen henkilö, joka lähettää kelvolliseksi osoittautuvan tarjouksen, saa palkinnon, kun tarjous julkaistaan. Lähettämäsi viittauslinkki pysyy tarjouksen yhteydessä 7 päivän ajan (katso kohta 4), ja saat itsellesi kaiken, mitä ohjelma maksaa sen kautta tehdyistä rekisteröitymisistä. Molemmat viittauskentät ovat julkisia muiden ongelmaraportin tietojen tavoin.
+8. Kuka tahansa voi merkitä tarjouksen toimivaksi (”Toimii”) tai päättyneeksi (”Päättynyt”). Määrät näkyvät kortissa ja nollautuvat aina, kun tarkistamme tarjouksen uudelleen. Kolme tai useampi ”Päättynyt”-ääni, joita on enemmän kuin ”Toimii”-ääniä, siirtävät tarjouksen tarkistustemme etualalle ja lisäävät siihen merkinnän ”Tarkistamme asiaa”. Äänet eivät koskaan poista tarjousta. Emme tallenna tietoa äänestäjistä. Äänestä säilytetään vain sekoitettu tunniste, ja väärinkäytön estävä rajoitus säilyttää IP-osoitteesi sekoitetun muodon 10 minuutin ajan.
+
+## Kampanjat
+
+Avaa **Kampanjat** Radarissa nähdäksesi allekirjoitetun `GET /v1/promotions/latest`
+-syötteen tarjoukset. Koontinäytön sivu on `/dashboard/radar/offers`. Se piilottaa merkinnät
+niiden päättymisajan koittaessa ja näyttää aloitus- ja päättymispäivät, jos syöte sisältää ne.
+
+Kukin kortti sisältää ehdot, mukaan lukien rajoitukset, kuten vaaditun kortin tai puhelinnumeron.
+Tarjouksissa, jotka ovat saatavilla vain palveluntarjoajan työkalussa, näkyy **Vain työkalussa** -merkki.
+Kortissa näkyy **Vahvistettu palveluntarjoajan sivulla** tai **Ei vahvistettu** `verified`-arvon perusteella.
+Tarkistuspäivä näkyy erikseen merkinnän **Tarkistettu palveluntarjoajan sivulla** tai
+**Tarkistettu manuaalisesti** jälkeen tarkistusmenetelmän mukaan.
+Dollareina ilmoitetut hyvitykset näytetään dollareina.
+Kun kortissa on suosittelulinkki, **Suosittelulinkki** näkyy kohdan **Rekisteröidy** vieressä.
+**Virallinen sivu (ei suosittelua)** -linkki on sen vieressä.
+
+Selain lukee `GET /api/radar/promotions` ladatakseen paikallisen välimuistin. Se voi pyytää
+päivitystä osoitteella `POST /api/radar/promotions/sync`. `syncRadarPromotions()` lataa syötteen
+käyttäjän suostumuksen jälkeen ja vahvistaa allekirjoituksen ennen hyötykuorman jäsentämistä ja
+välimuistiin tallentamista. Tuntikohtainen ajastin päivittää kampanjoiden välimuistin, kun se on
+vähintään kuusi tuntia vanha. Sama syöteversio päivittää noutoajan. Epäonnistunut päivitys jättää välimuistin käytettäväksi.
+
+`GET /api/free-tier/summary` laskee aktiiviset kampanjat erikseen kenttään `activePromotions`.
+Tarjous täyttää ehdot, jos se on alkanut, sillä on tuleva päättymispäivä, se tarjoaa API-tunnuksia
+eikä sillä ole rajoituksia. Summa ottaa huomioon päivittäiset, kuukausittaiset ja kertaluonteiset
+tunnusmäärät. Päivittäisissä määrissä käytetään 30 päivää. Kunkin palveluntarjoajan osalta summa
+käyttää suurinta kelvollista määrää. Molemmat vahvistustilat voivat täyttää ehdot. Toistuva arvo,
+`rowSum` ja `socialGatedTokens` lasketaan ilmaistason luettelosta.
 
 ## Radar Intel, tukijamerkki ja CLI
 
-Intel on allekirjoitettu artefakti osoitteessa `GET /v1/intel/latest`. Suljettu `RadarIntelFeedSchema` hyväksyy vain Radarin omistamat ELO-sijoitukset, jotka yksityinen kuraattori on johtanut vahvistetuista vertailuista, sekä allekirjoitettujen katalogitilannevedosten perusteella johdetut tosiasialliset katalogin ikä- ja lukumääräerot. Menetelmän kiinteät arvot ovat lähtöluokitus 1000 ja K=32. Tyhjä sijoituslista on kelvollinen, kun yhtäkään vertailua ei ole vahvistettu; asiakas ei koskaan muodosta sellaista synteettisesti.
+Intel on allekirjoitettu artefakti osoitteessa `GET /v1/intel/latest`. Suljettu `RadarIntelFeedSchema` hyväksyy
+vain Radarin omistamat ELO-sijoitukset, jotka yksityinen kuraattori on johtanut vahvistetuista vertailuista, sekä allekirjoitetuista katalogivedoksista johdetut tosiasialliset katalogin ikä- ja lukumäärämuutokset. Menetelmä käyttää kiinteästi alkuarvoa 1000 ja arvoa K=32. Tyhjä sijoitus on kelvollinen, kun yhtäkään vertailua ei ole vahvistettu; asiakas ei muodosta sellaista itse.
 
-`syncRadarIntel()` käyttää samoja tarjousten kanssa samoja vaatimuksia: palvelinpuolen Bearer-todennusta, 30 sekunnin aikakatkaisua, suoratoistettua 10 MiB:n rajaa, täsmällisten tavujen Ed25519-varmennusta, tiukkaa skeemaa, rungon ja otsakkeen `live`-vaatimusta, version alarajaa sekä viimeisimmän toimivan välimuistin säilyttämistä. Kun varmennettu aktiivinen tilannevedos on tallennettu pysyvästi, asiakas johtaa arvon `radar:<sha256(supporter key)>`, tallentaa vain tämän yksisuuntaisen tunnisteen ja lähettää erillisen `radar_supporter`-tunnustustapahtuman. Sen `radar-supporter`-merkki on idempotentti ja antaa nolla XP:tä; se ei koskaan päivitä tulostaulukoita eikä käytä `token_share`-toimintoa uudelleen. `/dashboard/radar/intel` hahmontaa merkin vain varmennetun paikallisen välimuistin metatiedoista.
+`syncRadarIntel()` lataa julkisen syötteen käytön hyväksymisen jälkeen ja varmistaa tarkan
+vastaustavun Ed25519:llä ennen skeeman validointia. Uudempi versio korvaa paikallisen vedoksen, ja samaa versiota käytettäessä päivitetään vain sen noutoaika. Ylävirran `404` palauttaa arvon `{ status: "unpublished" }` ja tyhjentää Intel-välimuistin. Muut HTTP-virheet säilyttävät välimuistin. Radarin pääsivu näyttää Intel-linkin, kun paikallinen tila ilmoittaa käytettävissä olevasta välimuistista. Kun `/dashboard/radar/intel` avataan suoraan, näytetään tyhjä tila, jos vedosta ei ole saatavilla.
 
-CLI tarjoaa komennot `omniroute radar status` ja `omniroute radar sync`. Molemmat viestivät vain paikallisen OmniRoute-API:n kanssa. `status` suorittaa vain luku -tyyppisen pyynnön `GET /api/radar/status`; `sync` lähettää yhden pyynnön `POST /api/radar/sync-all` ja tulostaa tuloksen syötekohtaisesti. Kumpikaan komento ei lue, hyväksy tai tulosta tukija-avainta, eikä kumpikaan ota suoraan yhteyttä Radar-palveluun.
+`radar-supporter`-merkki huomioi Radarin varhaiset tukijat. Aiemmin myönnetyt merkit säilyvät tallennettuina. Radarin synkronointi ei enää myönnä merkkiä.
+
+CLI tarjoaa komennot `omniroute radar status` ja `omniroute radar sync`. Molemmat kommunikoivat paikallisen OmniRoute-rajapinnan kanssa. `status` lukee osoitteen `GET /api/radar/status`. `sync` lähettää yhden pyynnön `POST /api/radar/sync-all` ja tulostaa kunkin syötteen tuloksen.
 
 ---
 
-## Suosittelulinkit (ilmaiset krediitit)
+## Suosituslinkit (ilmaiset krediitit)
 
-Suosittelulinkit toimitetaan **erillisestä, aina ajantasaisesta** syötteestä —
-`GET /v1/referrals/latest` — erillään katalogisyötteestä. Tämä on tarkoituksellista:
-yhteisötason katalogisyöte on tilannevedos, joka voi olla jopa 30 päivää vanha, joten
-siitä poimittu suosittelulinkki oli aiemmin yhtä paljon jäljessä palvelimen todellisesta
-linkkiluettelosta (uusi suosittelulinkki saattoi saavuttaa ilmaisen/yhteisötason käyttäjän
-vasta kuukauden kuluttua). Suosittelusyöte poistaa tämän viiveen synkronoitumalla omalla,
-huomattavasti tiheämmällä aikataulullaan.
+Radar synkronoi suosituslinkit itsenäisestä `GET /v1/referrals/latest` -syötteestä
+oman aikataulunsa mukaisesti. Syöte on avoin ilman GitHub-tähteä.
 
 ```ts
-// GET /v1/referrals/latest-vastauksen runko (Ed25519-allekirjoitettu, sama kiinnitetty avain kuin
-// katalogisyötteessä):
+// GET /v1/referrals/latest -vastauksen runko (Ed25519-allekirjoitettu, sama kiinnitetty avain kuin
+// luettelosyötteessä):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — deterministinen: suosittelulinkkien suurin max(updatedAt),
-                                  // joten kaksi identtistä pyyntöä tuottaa täsmälleen
+  generatedAt: string,           // ISO — deterministinen: referral-linkkien joukosta
+                                  // laskettu max(updatedAt), joten kaksi identtistä pyyntöä tuottaa täsmälleen
                                   // samat allekirjoitetut tavut/allekirjoituksen
   referrals: {
-    fixed: RadarReferral[],      // mukana KAIKILLA tasoilla, myös ilman tunnistautumista/yhteisötasolla
-    campaigns: RadarReferral[],  // täytetään vain kelvolliselle aktiiviselle (tukija-) Bearer-
-                                  // avaimelle; ilman tunnistautumista tai vanhentuneella avaimella tehdyt pyynnöt saavat arvon []
+    fixed: RadarReferralWithDisclosure[],
+    campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferral = { provider, url, kind: "fixo" | "campanha", validUntil,
-//                    requiredAction, isDefault }
+// RadarReferralWithDisclosure laajentaa RadarReferral-tyyppiä valinnaisilla disclosure-kentillä.
 ```
 
-Toisin kuin katalogisyötteessä, tässä rungossa ei ole lainkaan `tier`-kenttää —
-palvelin päättää pyynnön perusteella `Authorization`-avaimen avulla, mitä sisällytetään,
-joten `x-omniroute-feed-tier`-vastausotsake on AINOA lähde toimitetulle tasolle
-(`referralsSync.ts::syncRadarReferrals`); puuttuva tai tunnistamaton otsake alennetaan
-arvoon `"community"`, joka on vähiten oikeuksia sisältävä oletus. `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) validoi koko rungon käyttäen uudelleen samaa
-`feedSchema.ts`-tiedostosta vietyä suosittelukohtaista `RadarReferralSchema`-skeemaa,
-jotta molemmat syötteet validoivat yksittäiset suosittelut identtisesti. Jokaisen
-`RadarReferral.url`-arvon on käytettävä `https://`-protokollaa — `http://`-URL ei läpäise
-skeeman validointia.
+Runko ei sisällä `tier`-kenttää. Palvelun tarjoaman tason lähde on
+`x-omniroute-feed-tier`-vastausotsake
+(`referralsSync.ts::syncRadarReferrals`); puuttuva tai tunnistamaton otsake palautuu arvoon
+`"community"`, joka on vähiten oikeuksia myöntävä oletus. `RadarReferralsFeedSchema`
+(`src/lib/radar/referralsFeedSchema.ts`) validoi koko rungon. Molemmat luettelot käyttävät
+`RadarReferralWithDisclosureSchema`-skeemaa, joka laajentaa `RadarReferralSchema`-skeemaa
+valinnaisilla `officialUrl`-, `userBenefit`-, `projectBenefit`- ja `termsUrl`-kentillä. Jäsennin
+ohittaa virheellisen valinnaisen kentän ja säilyttää merkinnän muun sisällön. Jokaisen
+suosituslinkin on käytettävä HTTPS-protokollaa.
 
-VANHA katalogiin upotettu `RadarFeedSchema`-skeeman `referrals`-kenttä (`feedSchema.ts`)
-säilytetään taaksepäin yhteensopivana jo välimuistiin tallennettujen katalogisyötteiden
-kanssa, mutta `getRadarReferrals()` ei enää lue sitä — katso [Aksessori](#accessor) alta.
+Vanha luetteloon upotettu `referrals`-kenttä `RadarFeedSchema`-skeemassa (`feedSchema.ts`)
+säilytetään taaksepäin yhteensopivuutta varten jo välimuistiin tallennettujen luettelosyötteiden
+kanssa, mutta `getRadarReferrals()` ei enää lue sitä — katso alla oleva [Accessor](#accessor).
 
 ### Synkronointi
 
 `syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) on AINOA moduuli, joka
-käyttää verkkoa suositteluja varten, ja se vastaa täsmälleen `syncRadar()`-funktion
-sopimusta: ominaisuus pois käytöstä → `disabled`; suostumus epätosi → `opt_out`;
-lataa osoitteesta `${RADAR_FEED_URL}/v1/referrals/latest` (samat katalogin
-`RADAR_FEED_URL`/`RADAR_FEED_PUBKEY`-haarautuksen ohitukset), tarkistaa Ed25519-
-allekirjoituksen täsmällisten vastaustavujen perusteella (`verifyFeedBytes`), validoi
+käsittelee suositusten verkkoliikennettä, ja sen sopimus vastaa täsmälleen
+`syncRadar()`-funktion sopimusta: lippu pois käytöstä → `disabled`; käytön salliminen epätosi →
+`opt_out`; lataa `${RADAR_FEED_URL}/v1/referrals/latest`
+(samat `RADAR_FEED_URL`-/`RADAR_FEED_PUBKEY`-haarakohtaiset ohitukset kuin luettelossa),
+varmistaa Ed25519-allekirjoituksen täsmälleen vastaustavujen yli (`verifyFeedBytes`), validoi
 `RadarReferralsFeedSchema`-skeemaa vasten ja tallentaa välimuistiin
-`radar_referrals_cache`-tauluun (migraatio `142_radar_referrals_cache.sql`) — tauluun,
-joka on täysin erillinen katalogin `radar_feed_cache`-taulusta. 10 Mt:n vastausraja ja
-`generatedAt`-alaraja hylkäävät saapuvan syötteen, joka on välimuistissa olevaa vanhempi,
-mikä suojaa vanhemman allekirjoitetun artefaktin uudelleentoistolta. Sama aikaleima
-hyväksytään: palvelin antaa tarkoituksellisesti yhteisö- ja aktiiviselle suositteluversiolle
-saman deterministisen `generatedAt`-arvon, jotta allekirjoitettu hyötykuorma ja toimitettu
-taso voivat muuttua tukija-avaimen muutoksen jälkeen ilman, että taustalla oleva
-linkkijoukko muuttuu. Ei koskaan heitä poikkeusta — palauttaa aina tilaobjektin;
-`reason`-kentän virheet eivät koskaan sisällä pinojälkeä.
+`radar_referrals_cache`-tauluun (migraatio `142_radar_referrals_cache.sql`) — kyseessä on
+kokonaan erillinen taulu kuin luettelon `radar_feed_cache`. 10 Mt:n vastausrajoitus ja
+`generatedAt`-alaraja hylkäävät saapuvan syötteen, jos se on vanhempi kuin välimuistissa oleva,
+mikä estää vanhemman allekirjoitetun artefaktin uudelleentoiston. Sama aikaleima hyväksytään:
+palvelin antaa yhteisö- ja live-suositusversioille tarkoituksella saman deterministisen
+`generatedAt`-arvon, joten allekirjoitettu hyötykuorma ja tarjottu taso voivat muuttua ilman,
+että taustalla oleva linkkijoukko muuttuu. Ei koskaan heitä poikkeusta — palauttaa aina tilaobjektin;
+virheet eivät koskaan sisällä pinonjäljitystä
+`reason`-kentässä.
 
-Kaksi käynnistintä pitää suositteluvälimuistin lämpimänä, ja molemmat ovat riippumattomia
-katalogin omasta 24 tunnin aikataulusta:
+Kaksi laukaisinta pitää suositusten välimuistin ajan tasalla, riippumatta luettelon omasta
+24 tunnin jaksosta:
 
-- **Synkronointi luettaessa** — `GET /api/radar/referrals` kutsuu itse
-  `syncRadarReferrals()`-funktiota suoraan aina, kun välimuisti puuttuu tai on vanhempi
-  kuin `REFERRALS_STALE_MS` (1 tunti, `shouldSyncReferralsOnRead()`), ennen vastauksen
-  toimittamista. Tämän ansiosta kiinteät linkit ovat "aina ajantasaisia" heti seuraavalla
-  hallintapaneelin latauskerralla tarvitsematta odottaa tausta-ajastinta.
-- **Ajastimen sivusynkronointi** — `radarSchedulerTick()` (`scheduler.ts`) arvioi
-  suosittelujen vanhentuneisuuden itsenäisesti samalla tunnittaisella ajokerralla, jota
-  käytetään katalogille, ja kutsuu tarvittaessa `syncRadarReferrals()`-funktiota. Tämä
-  suoritetaan riippumatta siitä, oliko katalogin synkronointi ajankohtainen kyseisellä
-  ajokerralla, eikä se koskaan vaikuta `RadarTickResult`-rakenteeseen (vain
-  parhaansa yrittävä sivuvaikutus, jonka virheet ohitetaan).
+- **Synkronointi luettaessa** — käytön sallimisen jälkeen `GET /api/radar/referrals` kutsuu
+  `syncRadarReferrals()`-funktiota upotetusti aina, kun välimuisti puuttuu tai on vähintään
+  `REFERRALS_STALE_MS`-arvon verran vanha (6 h, `shouldSyncReferralsOnRead()`), ennen vastauksen
+  tarjoamista. Näin kiinteät linkit ovat "aina ajan tasalla" heti seuraavaa hallintapaneelin
+  latausta varten ilman, että tausta-ajastinta tarvitsee odottaa.
+- **Ajastimen sivusynkronointi** — `radarSchedulerTick()` (`scheduler.ts`) arvioi suositusten
+  vanhenemisen itsenäisesti samalla tunnittaisella ajokerralla, jota luettelo käyttää, ja kutsuu
+  `syncRadarReferrals()`-funktiota tarvittaessa. Tämä suoritetaan riippumatta siitä, oliko
+  luettelo kyseisellä ajokerralla päivitettävä, eikä se vaikuta `RadarTickResult`-tuloksen
+  rakenteeseen (vain parhaansa mukaan suoritettava sivuvaikutus, jonka virheet ohitetaan).
 
-### Aksessori
+### Käyttöliittymä
 
-`src/lib/radar/index.ts` vie kaksi vain lukuun tarkoitettua aksessoria, joista kumpikaan
-ei koskaan heitä poikkeusta (sama puolustava sopimus kuin `getRadarCatalog()`-funktiolla —
-ominaisuus pois käytöstä, välimuistin puuttuminen tai vioittunut välimuistiin tallennettu
-hyötykuorma palauttavat kaikki tyhjän rakenteen virheen sijaan):
+`src/lib/radar/index.ts` vie kaksi vain luku -käyttöliittymää. Ne palauttavat tyhjät tulokset,
+kun lippu on pois käytöstä, synkronoinnilla ei ole suostumusta tai välimuisti puuttuu tai on
+virheellinen.
 
-- `getRadarReferrals()` → `{ fixed: RadarReferral[], campaigns: RadarReferral[] }`,
-  lukee `radar_referrals_cache`-välimuistista (`getRadarReferralsCache()`-funktion
-  kautta) ja validoi `RadarReferralsFeedSchema`-skeeman avulla — **ei**
-  katalogivälimuistista.
-- `getDefaultReferralFor(provider)` → kyseisen palveluntarjoajan `fixed`-suosittelu,
-  jolla on `isDefault: true`, tai `null`. Tarkastelee vain `fixed`-suositteluja —
-  kampanjaa ei koskaan käytetä palveluntarjoajan "oletuslinkkinä".
+- `getRadarReferrals()` lukee kiinteät linkit ja kampanjat `radar_referrals_cache`-välimuistista
+  ja validoi ne `RadarReferralsFeedSchema`-skeemalla. `filterLiveCampaigns()` säilyttää
+  kampanjat, joilla ei ole päättymispäivää, sekä ne, joiden `validUntil` on tulevaisuudessa.
+  Kampanja poistuu vastauksesta päättymishetkellään.
+- `getDefaultReferralFor(provider)` → kyseisen palveluntarjoajan `fixed`-suositus, jolla on
+  `isDefault: true`, tai `null`. Tarkastelee vain `fixed`-luetteloa — kampanjaa ei koskaan
+  käytetä palveluntarjoajan "oletuslinkkinä".
 
-Varsinainen sääntö sille, "mikä suosittelu on palveluntarjoajan oletus", sijaitsee
+Varsinainen sääntö sille, "mikä suositus on palveluntarjoajan oletus", sijaitsee
 `findDefaultReferral()`-funktiossa (`src/lib/radar/referrals.ts`), joka on pieni puhdas
 funktio **ilman DB-tuontia** — sen voi turvallisesti tuoda `"use client"`-komponenttiin.
 `getRadarReferrals`/`getDefaultReferralFor` (`index.ts`-tiedostossa) tuovat
-`@/lib/db/radar`-moduulin ja pysyvät siksi vain palvelinpuolella; palveluntarjoajien
-hallintapaneeli tuo `referrals.ts`-tiedoston suoraan `index.ts`-tiedoston sijaan
-(katso alta), jotta `better-sqlite3` ei päädy selainpakettiin.
+`@/lib/db/radar`-moduulin ja pysyvät siksi vain palvelimella; palveluntarjoajien hallintapaneeli
+tuo `referrals.ts`-tiedoston suoraan `index.ts`-tiedoston sijaan (katso alta), jotta
+`better-sqlite3`-pakettia ei niputeta selaimeen.
 
 ### `GET /api/radar/referrals`
 
-Noudattaa täsmälleen samaa tarkistusten järjestystä kuin kaikki muut Radar-reitit: `RADAR_ENABLED` pois käytöstä →
-`404` (tarkistetaan ensin, tavutasolla identtinen toiminta); todentamaton → `401`; muussa tapauksessa
-käynnistää vanhentuneille tiedoille synkronoinnin luvun yhteydessä (katso edellä) ja palauttaa sitten `200` sekä
-`{ fixed, campaigns, tier }` — `tier` tulee suoraan (mahdollisesti juuri päivitetystä)
-välimuistirivistä ja on puhtaasti informatiivinen (ohjaa käyttöliittymän alla kuvattua hienovaraista lisämyyntitekstiä). Ei koskaan
-välitä syötepalvelimen vastauksia suoraan — reitin oma lähdekoodi ei sisällä `fetch(`-kutsua;
-verkkoyhteys muodostetaan aina vain `syncRadarReferrals()`-funktion sisällä, samalla vain paikallista välimuistia käyttävällä
-periaatteella kuin `/api/radar/catalog`.
+Noudattaa täsmälleen samaa porttijärjestystä kuin kaikki muutkin Radar-reitit:
+`RADAR_ENABLED` pois käytöstä → `404` (tarkistetaan ensin, tavuntarkasti identtinen aiemman
+toiminnan kanssa); todentamaton → `401`; muussa tapauksessa käynnistää tarvittaessa
+synkronoinnin luettaessa (katso yllä), jos välimuisti on vanhentunut, ja palauttaa sitten
+`200`-vastauksen muodossa `{ fixed, campaigns, tier }` — `tier` tulee suoraan (mahdollisesti juuri
+päivitetystä) välimuistirivistä ja on puhtaasti informatiivinen. Ei koskaan välitä syötettä
+suoraan syötepalvelimelta — reitin omassa lähdekoodissa ei ole `fetch(`-kutsua; verkkoliikenne
+tapahtuu aina vain `syncRadarReferrals()`-funktion sisällä, samalla paikalliseen välimuistiin
+rajoittuvalla periaatteella kuin `/api/radar/catalog`-reitissä.
 
-### Hallintapaneelin käyttöliittymä — "Ilmaiset krediitit" -välilehti sivulla `/dashboard/radar`
+### Hallintapaneelin käyttöliittymä — "Ilmaiset krediitit" -välilehti osoitteessa `/dashboard/radar`
 
-Käyttää olemassa olevaa Radar-sivua (`src/app/(dashboard)/dashboard/radar/page.tsx`) uutena
-välilehtenä uuden reitin sijaan — näin reititys- ja i18n-pinta-ala pysyy pienempänä ominaisuudelle, joka on
-muunnelma sivun jo hakemista tiedoista. Käyttöönoton jälkeen välilehtipalkissa näkyvät
-**Katalogi** (nykyinen taulukko) ja **Ilmaiset krediitit**:
+Käyttää uudelleen nykyistä Radar-sivua
+(`src/app/(dashboard)/dashboard/radar/page.tsx`) toisena välilehtenä uuden reitin sijaan —
+näin reitityksen ja i18n:n pinta-ala pienenee ominaisuudessa, joka on muunnelma sivun jo
+noutamista tiedoista. Kun käyttö on sallittu, välilehtipalkissa näkyvät
+**Luettelo** (nykyinen taulukko) ja **Ilmaiset krediitit**:
 
-- Kiinteät linkit ryhmitellään palveluntarjoajan mukaan. Jokaisessa näytetään `requiredAction` (kun se on määritetty)
-  sekä viittaus-URL-osoitteeseen johtava `target="_blank" rel="noopener noreferrer"`-painike.
-- Kampanjoissa näytetään samat tiedot sekä `validUntil`, kun se on määritetty.
-- Kun `campaigns` on tyhjä **ja** tarjottu taso on `community`, käyttöliittymä näyttää
-  lyhyen lisämyyntihuomautuksen ("määräaikaiset kampanjat ovat tukijoille tarkoitettu lisäetu") — tämä **ei koskaan**
-  piilota tai rajoita kiinteiden linkkien luetteloa, joka pysyy täysin täytettynä kaikilla tasoilla. Tämä
-  on vain hienovaraista lisämyyntiviestintää, ei koskaan este.
+- Kortit, joiden `requiredAction` alkaa tekstillä `Referral link · Prefer no referral?`, näyttävät
+  **Suosittelulinkki**-linkin **Rekisteröidy**-linkin vieressä sekä sen rinnalla
+  **Virallinen sivu (ei suosittelua)** -linkin.
+  Virallinen linkki on ensisijainen, kun `userBenefit` puuttuu tai on `null`. Ohjelman ehdoilla
+  on oma linkkinsä, jos sellainen on saatavilla.
+- Kortit, joiden toiminto alkaa tekstillä `No referral ·`, näyttävät vain virallisen linkin. Vanhat
+  kortit näyttävät aiemmat ohjeensa ja **Lunasta hyvitykset** -linkin.
+- Kampanjoissa näytetään päättymispäivä, jos se on saatavilla. Linkit avautuvat uudessa välilehdessä
+  määritteillä `noopener noreferrer`.
 
-### Viittauslinkki palveluntarjoajan nimessä (palveluntarjoajien hallintapaneeli)
+### Palveluntarjoajan otsake
 
-`ProviderPageHeader` (`src/app/(dashboard)/dashboard/providers/[id]/components/`)
-linkitti palveluntarjoajan nimen jo aiemmin kohteeseen `providerInfo.website`, kun se oli määritetty, ja sisälsi yhden
-ennakkotapauksen kaupallistetusta linkistä: Kimin (Moonshot AI) kumppanilinkkihuomautuksen
-(`providers.kimiPartnerLinkNote`-i18n-avain). D28 käyttää oletusarvoisille Radar-viittauksille täsmälleen samaa hienovaraista huomautusmallia
-uuden avaimen lisäämisen sijaan.
+Palveluntarjoajan nimi linkittää viralliselle verkkosivustolle. Kun suosittelu on saatavilla,
+`ReferralDisclosure` näyttää **Suosittelulinkki**-linkin **Rekisteröidy**-linkin vieressä. Virallinen sivu
+on ensisijainen toiminto. Ohjelman ehdoilla on oma linkkinsä, jos sellainen on saatavilla.
 
-Tarkoituksella löyhä kytkentä:
+`ProviderDetailPageClient` lukee kiinteän luettelon osoitteesta `GET /api/radar/referrals`.
+Radar-merkintä toimittaa otsakkeen linkit, kun sen tyyppi on `fixo`, `isDefault` on true,
+`referralDisclosureOf(requiredAction)` palauttaa arvon `"referral"` ja `officialUrl` on
+määritetty. Sen virallinen URL-osoite ja suosittelu ovat ensisijaisia luettelon linkkeihin nähden.
 
-- `resolveProviderHeaderLink()` (`src/app/(dashboard)/dashboard/providers/providerPageUtils.ts`)
-  on **puhdas** funktio — `(staticWebsite, referralUrl) => { website, isReferralLink }`
-  — ilman riippuvuutta kohteisiin `@/lib/radar` tai `@/lib/db/*`. `providerPageUtils.ts` pysyy
-  kokonaisuudessaan vapaana näistä tuonneista (tämän varmistaa
-  `tests/unit/provider-header-referral-link.test.ts`).
-- `ProviderDetailPageClient.tsx` (`"use client"`-komponentti) on ainoa paikka, jossa
-  Radar-tietoja saa hakea — kutsulla `fetch("/api/radar/referrals")`, käyttäen samaa paikallisen reitin
-  mallia kuin Radar-hallintapaneelisivu — ja se määrittää oletusviittauksen
-  asiakaspuolella DB-riippumattoman `src/lib/radar/referrals.ts`-tiedoston `findDefaultReferral()`-funktiolla.
-- Kun `RADAR_ENABLED` on pois käytöstä, haku palauttaa 404:n, `referralUrl` pysyy arvossa `null` ja
-  `resolveProviderHeaderLink()` palauttaa staattisen katalogin `website`-arvon muuttumattomana —
-  palveluntarjoajasivu on tavutasolla identtinen tämän ominaisuuden käyttöönottoa edeltäneen version kanssa. Lopputulos on sama, kun
-  välimuistia ei vielä ole tai kyseiselle palveluntarjoajalle ei ole oletusviittausta.
-- Kun oletusviittausta käytetään, `ProviderPageHeader` saa `isReferralLink`-arvon
-  ja näyttää saman hienovaraisen huomautuksen/työkaluvihjeen kuin Kimin kumppanilinkki (käyttäen uudelleen
-  `providers.kimiPartnerLinkNote`-avainta) — eikä koskaan uutta, erillistä visuaalista esitystapaa.
+Jos mikään Radar-merkintä ei täytä ehtoja, `resolveProviderHeaderLinks()` käyttää luettelon
+`website`-osoitetta ja valinnaista `referral`-kenttää. Tämä kattaa käytöstä poistetun Radarin,
+synkronoinnin ilman suostumusta, tyhjän välimuistin ja palveluntarjoajan, jolla ei ole oletusarvoista
+suosittelua. Vanhat sponsorilinkit käyttävät luettelon URL-osoitetta.
+
+`ProviderSchema` tarkistaa palveluntarjoajien vakioissa olevan valinnaisen `referral`-kentän:
+
+- `url` on HTTPS-muotoinen suosittelu-URL-osoite.
+- `userBenefitKey` on avain englanninkielisen käyttöliittymän viesteissä tai `null`.
+- `termsUrl` on ohjelman ehtojen pakollinen HTTPS-osoite.
 
 ---
 
-## Syötteen itseisännöinti
+## Syötteen itse ylläpitäminen
 
-Täyden hallinnan luetteloon haluava fork tai itseisännöijä voi suorittaa oman syötepalvelunsa
+Luetteloa täysin hallitseva fork tai itse ylläpidetty palvelu voi suorittaa oman syötepalvelunsa
 muuttamatta asiakaskoodia:
 
-1. Tarjoa `GET /v1/catalog/latest` -päätepiste, joka palauttaa
-   `RadarFeedSchema`-skeeman (`src/lib/radar/feedSchema.ts`) mukaisen JSON-rungon — ylätasolla `feed:
+1. Tarjoa `GET /v1/catalog/latest` -päätepiste, joka palauttaa JSON-rungon, joka täyttää
+   `RadarFeedSchema`-määrityksen (`src/lib/radar/feedSchema.ts`) — ylimmän tason `feed:
 "omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` ja `totals`. Kunnioita `x-omniroute-radar-schema: 2` -otsaketta; siirtymän kanssa yhteensopivan palvelimen
-   tulisi käyttää ilman sitä tehtyjen pyyntöjen oletuksena erikseen allekirjoitettua v1-artefaktia.
-2. Allekirjoita vastauksen täsmälliset tavut Ed25519-avainparilla ja palauta base64-muotoinen
-   allekirjoitus `x-omniroute-feed-signature`-vastausotsakkeessa.
-3. Aseta `RADAR_FEED_URL` uudeksi perus-URL-osoitteeksi ja `RADAR_FEED_PUBKEY` sitä vastaavaksi
+   `quirks` ja `totals`. Noudata otsaketta `x-omniroute-radar-schema: 2`; siirtymävaiheen kanssa
+   yhteensopivan palvelimen tulee oletusarvoisesti palauttaa ilman sitä tehdyille pyynnöille erikseen
+   allekirjoitettu v1-artefakti.
+2. Allekirjoita vastaustavujen täsmällinen sisältö Ed25519-avainparilla ja palauta base64-muotoinen
+   allekirjoitus vastauksen `x-omniroute-feed-signature`-otsakkeessa.
+3. Aseta `RADAR_FEED_URL` uudeksi perus-URL-osoitteeksi ja `RADAR_FEED_PUBKEY` vastaavaksi
    julkiseksi avaimeksi (base64-DER SPKI tai PEM) — katso
    [ympäristömuuttujien viite](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Ota `RADAR_ENABLED` käyttöön ja hyväksy osallistuminen kutsulla `POST /api/radar/settings`
-   (`{ optIn: true }`).
+4. Kun Radar-näkymät ovat käytössä, ota ominaisuus käyttöön lähettämällä
+   `POST /api/radar/settings` (`{ optIn: true }`).
 
-Muita koodimuutoksia ei tarvita — `verifyFeedBytes()` ottaa ohituksen käyttöön
-automaattisesti (`getFeedPublicKeys()` tiedostossa `src/lib/radar/pinnedKeys.ts`), ja versioiden
-vertailua, skeeman validointia sekä yhdistämissääntöjä sovelletaan itseisännöityyn
-syötteeseen samalla tavalla.
+Muita koodimuutoksia ei tarvita — `verifyFeedBytes()` ottaa ohituksen automaattisesti käyttöön
+(`getFeedPublicKeys()` tiedostossa `src/lib/radar/pinnedKeys.ts`), ja version vertailua,
+skeeman validointia sekä yhdistämissääntöjä sovelletaan itse ylläpidettyyn syötteeseen
+täsmälleen samalla tavalla.
 
-Suosittelulinkit (katso yllä oleva kohta [Suosittelulinkit (ilmaiset krediitit)](#referral-links-free-credits))
-ovat erillinen, valinnainen artefakti: fork, joka tarjoaa vain päätepisteen `/v1/catalog/latest`,
-toimii silti täysin — `syncRadarReferrals()` palauttaa hallitusti arvon `{ status: "error" }`, kun
-`/v1/referrals/latest` palauttaa vastauksen `404`, ja välimuisti pysyy yksinkertaisesti tyhjänä, joten
+Viittauslinkit (katso edellä [Viittauslinkit (ilmaiset krediitit)](#referral-links-free-credits))
+ovat erillinen, valinnainen artefakti: vain `/v1/catalog/latest`-päätepistettä tarjoava fork toimii
+edelleen täysin — `syncRadarReferrals()` palauttaa tilan `{ status: "error" }`, jos
+`/v1/referrals/latest` palauttaa arvon `404`, ja välimuisti pysyy yksinkertaisesti tyhjänä, joten
 `GET /api/radar/referrals` palauttaa edelleen arvon `{ fixed: [], campaigns: [], tier: null }`
-sen sijaan, että sivun muu osa lakkaisi toimimasta. Jos haluat tarjota myös suosittelulinkkejä, tarjoa
-`RadarReferralsFeedSchema`-skeeman (`src/lib/radar/referralsFeedSchema.ts`) mukainen
-`GET /v1/referrals/latest` ja allekirjoita se samalla Ed25519-avainparilla kuin
+sen sijaan, että sivun muu sisältö epäonnistuisi. Jos haluat tarjota myös viittauslinkkejä, tarjoa
+`GET /v1/referrals/latest`, joka täyttää `RadarReferralsFeedSchema`-määrityksen
+(`src/lib/radar/referralsFeedSchema.ts`), ja allekirjoita se samalla Ed25519-avainparilla kuin
 luettelosyöte.
 
-Tukijoiden tarjoukset ovat toinen valinnainen artefakti. Voit tarjota niitä toteuttamalla
-`GET /v1/offers/latest` suljetulla `RadarOffersFeedSchema`-skeemalla
-(`src/lib/radar/offersFeedSchema.ts`), vaatimalla voimassa olevan käyttöoikeuden, palauttamalla
-`x-omniroute-feed-tier: live` ja allekirjoittamalla täsmälliset tavut samalla avaimella. Jos fork jättää tämän
-päätepisteen pois, luettelon ja suosittelujen toiminta säilyy ennallaan; tarjousten päivitys epäonnistuu rikkomatta olemassa olevia tietoja, ja
-viimeisin vahvistettu paikallinen tarjousvälimuisti pysyy käytettävissä.
+Kampanjat käyttävät valinnaista `GET /v1/promotions/latest` -artefaktia. Tarjoa rakenne, jonka
+`parseRadarPromotionsFeed()` hyväksyy tiedostossa `src/lib/radar/promotionsSchema.ts`.
+Aseta vastauksen `x-omniroute-feed-tier`-otsakkeen arvoksi `live` ja allekirjoita tavujen
+täsmällinen sisältö samalla avaimella.
 
-Intel on samalla tavalla valinnainen. Itseisännöijä voi tarjota päätepisteen `GET /v1/intel/latest`
-käyttämällä `RadarIntelFeedSchema`-skeemaa (`src/lib/radar/intelFeedSchema.ts`), vaatia voimassa olevan käyttöoikeuden, palauttaa
-`x-omniroute-feed-tier: live` ja allekirjoittaa täsmälliset tavut jaetulla Ed25519-avaimella. Päätepisteen
-pois jättäminen ei vaikuta luetteloon, suositteluihin eikä tarjouksiin; Intel-päivitys säilyttää viimeisimmän vahvistetun
-paikallisen tilannevedoksen.
+Intel on valinnainen samalla tavalla. Itse ylläpidetty palvelu voi tarjota
+`GET /v1/intel/latest` -päätepisteen käyttäen `RadarIntelFeedSchema`-määritystä
+(`src/lib/radar/intelFeedSchema.ts`) ja allekirjoittaa tavujen täsmällisen sisällön jaetulla
+Ed25519-avaimella. Tämän päätepisteen palauttama `404` tyhjentää paikallisen Intel-välimuistin.
 
 ---
 

@@ -10,6 +10,15 @@ import {
 
 const SYSTEM_KEY_FIXTURE = `osk_${"Ab_0-".repeat(8)}XY8`;
 
+test("masks the full Google My Account URL in public errors and log text", () => {
+  const message = "Verify at https://myaccount.google.com/age-verification?ref=private then retry";
+  const expected = "Verify at [verification-url] then retry";
+  assert.equal(sanitizeErrorMessage(message), expected);
+  assert.equal(redactSensitiveErrorText(message), expected);
+  const lookalike = "https://myaccount.google.com.example.test/help";
+  assert.equal(sanitizeErrorMessage(lookalike), lookalike);
+});
+
 test("redacts an unlabeled system API key in an error message", () => {
   const message = `upstream rejected ${SYSTEM_KEY_FIXTURE}. Try again.`;
   const expected = "upstream rejected [REDACTED]. Try again.";

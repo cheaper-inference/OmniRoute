@@ -1,0 +1,1 @@
+- **chore(electron):** slim the Microsoft Store package, ship en-US and pt-BR Chromium locales, and serve documentation from bundled English and Brazilian Portuguese pages

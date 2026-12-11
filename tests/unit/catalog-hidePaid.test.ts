@@ -9,7 +9,9 @@ import { decideHidePaid } from "../../src/app/api/v1/models/catalogPaidFilter.ts
 
 describe("catalog decideHidePaid", () => {
   it("keeps a catalog-free model on a free-tier provider listed", () => {
-    assert.equal(decideHidePaid(true, "cerebras", "zai-glm-4.7"), false);
+    // https://developers.cloudflare.com/workers-ai/platform/pricing/ (2026-12-04)
+    // documents a daily free allocation that covers GLM 4.7 Flash.
+    assert.equal(decideHidePaid(true, "cloudflare-ai", "@cf/zai-org/glm-4.7-flash"), false);
   });
 
   it("hides a paid model even when the payload claims it is free", () => {

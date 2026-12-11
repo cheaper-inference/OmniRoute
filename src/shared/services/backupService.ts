@@ -145,6 +145,14 @@ export async function listBackups(toolId: string) {
 }
 
 /**
+ * Raw content of a backup, for callers that merge some keys back instead of restoring the
+ * whole file (bin/cli/commands/config-connection.mjs).
+ */
+export async function readBackupContent(toolId: string, backupId: string) {
+  return fs.readFile(safePath(toolId, backupId), "utf-8");
+}
+
+/**
  * Restore a backup by its id (filename).
  */
 export async function restoreBackup(toolId: string, backupId: string) {

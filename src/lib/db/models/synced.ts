@@ -1,4 +1,6 @@
+import { isAntigravityClientOnlyModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts";
+import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
 import { isUnverifiedCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 import type { VertexModelMetadataProvenance } from "@/lib/providerModels/vertexModelMetadata";
 
@@ -22,6 +24,7 @@ export interface SyncedAvailableModel {
   apiFormat?: string;
   targetFormat?: string;
   upstreamProtocol?: string;
+  supportedFormats?: string[];
   supportedEndpoints?: string[];
   endpointCapabilitySource?: "declared" | "inferred" | "defaulted" | "operator";
   supportedThinkingEfforts?: string[];
@@ -72,6 +75,8 @@ function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | n
       ).sort()
     : undefined;
 
+  const supportedFormats = readDotHooshFormats(record.supportedFormats);
+
   return {
     id,
     name,
@@ -98,6 +103,7 @@ function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | n
       ? { upstreamProtocol: toNonEmptyString(record.upstreamProtocol)! }
       : {}),
     ...(supportedEndpoints && supportedEndpoints.length > 0 ? { supportedEndpoints } : {}),
+    ...(supportedFormats.length > 0 ? { supportedFormats } : {}),
     ...(["declared", "inferred", "defaulted", "operator"].includes(
       String(record.endpointCapabilitySource)
     )
@@ -166,6 +172,7 @@ export function normalizeSyncedAvailableModels(
     if (
       normalized &&
       !isRetiredGitHubCopilotModelId(providerId, normalized.id) &&
+      !isAntigravityClientOnlyModelId(providerId, normalized.id) &&
       !isUnverifiedCheaperInferenceBatchVariant(providerId, normalized)
     ) {
       deduped.set(normalized.id, normalized);

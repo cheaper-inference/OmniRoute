@@ -1,0 +1,1 @@
+- **feat(dashboard):** in the Microsoft Store edition, the dashboard shows "Unavailable in the Microsoft Store edition." in place of the controls the edition blocks: the Antigravity MITM card, the Cloudflare tunnel actions, the Tailscale install, Agent Bridge, Traffic Inspector, the embedded services page and the skills sandbox
