@@ -25,31 +25,35 @@ function looksLikeCode(lines: string[]): boolean {
   );
 }
 
+function isProtectedText(text: string): boolean {
+  return (
+    !text.trim() ||
+    SENTENCE_PRESERVE_RE.test(text) ||
+    MARKDOWN_HEADING_RE.test(text) ||
+    INLINE_CODE_RE.test(text) ||
+    FILE_PATH_RE.test(text)
+  );
+}
+
+/** Length of the fence still open after this line; 0 means outside a fenced block. */
+function nextFenceLength(fence: RegExpExecArray | null, fenceLength: number): number {
+  if (!fence) return fenceLength;
+  if (fenceLength === 0) return fence[2].includes("`") ? 0 : fence[1].length;
+  return fence[1].length >= fenceLength && !fence[2].trim() ? 0 : fenceLength;
+}
+
 function splitToolResultLines(lines: string[]): ToolResultLine[] {
   let fenceLength = 0;
   return lines.map((line) => {
     const ending = line.match(/\r?\n$/)?.[0] ?? "";
     const text = line.slice(0, line.length - ending.length);
     const fence = FENCE_RE.exec(text);
-    const keep =
-      fenceLength > 0 ||
-      fence !== null ||
-      !text.trim() ||
-      SENTENCE_PRESERVE_RE.test(text) ||
-      MARKDOWN_HEADING_RE.test(text) ||
-      INLINE_CODE_RE.test(text) ||
-      FILE_PATH_RE.test(text);
-
-    if (fence) {
-      if (fenceLength === 0 && !fence[2].includes("`")) fenceLength = fence[1].length;
-      else if (fenceLength > 0 && fence[1].length >= fenceLength && !fence[2].trim()) {
-        fenceLength = 0;
-      }
-    }
+    const keep = fenceLength > 0 || fence !== null || isProtectedText(text);
+    fenceLength = nextFenceLength(fence, fenceLength);
 
     const units =
       keep || text.length <= MAX_UNSPLIT_LINE_CHARS ? [text] : text.split(SENTENCE_SPLIT_RE);
-    return { ending, units: units.map((text) => ({ text, keep })) };
+    return { ending, units: units.map((unit) => ({ text: unit, keep })) };
   });
 }
 
