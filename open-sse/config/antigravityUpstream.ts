@@ -12,7 +12,12 @@ export const ANTIGRAVITY_DISCOVERY_BASE_URLS = Object.freeze([
   "https://daily-cloudcode-pa.sandbox.googleapis.com",
 ]);
 
+// IMPORTANT: both official clients probe the `daily-` staging surface first;
+// if bootstrap only knew the production host, a token that is reachable there
+// (or that answers with a different tier) would silently fall through to the
+// wrong verdict. Keep `daily-` first.
 export const ANTIGRAVITY_BOOTSTRAP_BASE_URLS = Object.freeze([
+  "https://daily-cloudcode-pa.googleapis.com",
   "https://cloudcode-pa.googleapis.com",
 ]);
 

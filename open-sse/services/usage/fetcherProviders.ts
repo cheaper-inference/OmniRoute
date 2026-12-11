@@ -24,6 +24,7 @@ export const USAGE_FETCHER_PROVIDERS = [
   "github",
   "antigravity",
   "agy",
+  "agy-acp",
   "claude",
   "anthropic",
   "codex",

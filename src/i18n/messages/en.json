@@ -6827,6 +6827,7 @@
     "importClaudeAuth": "Import auth",
     "importAgyAuth": "Import auth",
     "agyImportTitle": "Connect Antigravity (Google Cloud Code)",
+    "agyImportTabAcp": "Add Account (CLI Sign-in)",
     "agyImportTabLocal": "1-Click Local CLI",
     "agyImportTabSingle": "File / Paste Token",
     "agyImportTabBulk": "Bulk Import",
@@ -6872,6 +6873,19 @@
     "agyImportResultsSummary": "Succeeded: {success} · Failed: {failed} · Total: {total}",
     "agyImportReplaceBulk": "Replace existing connections on email match",
     "agyImportSubmitBulk": "Import all",
+    "agyImportAcpHeading": "Sign in another Google account",
+    "agyImportAcpIntro": "The Antigravity CLI signs in itself and keeps the token in a directory of its own, one per account. OmniRoute stores no token for this account: it only records which directory to run the CLI in.",
+    "agyImportAcpOpen": "Open sign-in page",
+    "agyImportAcpLinkReady": "Approve access with the account you want to add, then paste the code Google shows.",
+    "agyImportAcpCopyLink": "Copy link",
+    "agyImportAcpCodeLabel": "Authorization code",
+    "agyImportAcpCodePlaceholder": "4/0A...",
+    "agyImportAcpFinish": "Finish sign-in",
+    "agyImportAcpRestart": "Start over",
+    "agyImportAcpCreated": "Account connected through the Antigravity CLI.",
+    "agyImportAcpStartFailed": "Could not open the Antigravity sign-in",
+    "agyImportAcpFinishFailed": "Could not finish the Antigravity sign-in",
+    "agyImportAcpExpired": "This sign-in expired. Start it again to get a new link.",
     "claudeApplyModalTitle": "Apply to Local Claude Code",
     "claudeApplyTargetLabel": "Target path",
     "claudeApplyBackupLabel": "Backups",
@@ -15855,6 +15869,14 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog Background Refresh",
         "description": "List AI Horde image models from the last successful snapshot while the catalog refreshes in the background. AI Horde image models are absent from the list until the first refresh succeeds. Off by default."
+      },
+      "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED": {
+        "label": "Antigravity CLI: Go crypto/tls HTTP/1.1 Transport",
+        "description": "Route Antigravity and agy cli profile outbound HTTPS requests through an optional Go net/http crypto/tls HTTP/1.1 sidecar bridge when the compiled helper binary is present. Preserves Go HTTP/1.1 TLS fingerprinting, gzip auto-negotiation, and cli-profile headers while silently falling back to standard fetch if the helper is unavailable or fails pre-response. Off by default."
+      },
+      "OMNIROUTE_BLOCK_BENCHMARK_RANGE": {
+        "label": "Antigravity sidecar: block benchmark IP range",
+        "description": "Let the Go crypto/tls sidecar refuse the Google benchmark address range in its connect guard. Off by default; only applies when the sidecar transport is enabled."
       }
     }
   },

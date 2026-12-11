@@ -60,6 +60,9 @@ import {
   ensureAntigravityProjectAssigned,
   isUsableAntigravityProjectId,
 } from "./antigravityProjectBootstrap.ts";
+import { isAgyAcpConnection } from "./agyTransport.ts";
+import { getAntigravityClientProfile } from "./antigravityClientProfile.ts";
+import { createAntigravityCliFetch } from "../utils/antigravityGoFetch.ts";
 import { persistDiscoveredAntigravityProjectId } from "./antigravityProjectPersist.ts";
 import { refreshCodexToken } from "./tokenRefresh/providers/codex.ts";
 import { refreshChatGptToken } from "./tokenRefresh/providers/chatgpt.ts";
@@ -380,6 +383,24 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
     case "gemini":
     case "antigravity":
     case "agy": {
+      // The ACP transport has no token of ours to refresh: the agy CLI signs
+      // its own calls. Refreshing here would both mint a credential the operator
+      // deliberately does not keep in OmniRoute and hit Google for an account
+      // that is being used through the CLI (see services/agyTransport.ts).
+      if (
+        isAgyAcpConnection({ provider, providerSpecificData: credentials.providerSpecificData })
+      ) {
+        log?.info?.(
+          "TOKEN_REFRESH",
+          `${provider} runs on the ACP transport — the agy CLI owns this account's sign-in`
+        );
+        return {
+          error: "unrecoverable_refresh_error",
+          code: "agy_acp_owns_sign_in",
+          reason: "this connection is served by the agy CLI; OmniRoute holds no token to refresh",
+        };
+      }
+
       // Google binds each refresh token to the client that issued it. When
       // the operator overrides the client via env, connections authorized by
       // the built-in desktop client must not be refreshed against the custom
@@ -389,12 +410,17 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
         credentials.providerSpecificData?.oauthClient,
         PROVIDERS[provider]
       );
+      const antigravityClientProfile =
+        provider === "antigravity" || provider === "agy"
+          ? getAntigravityClientProfile(credentials)
+          : undefined;
       const result = await refreshGoogleToken(
         credentials.refreshToken,
         refreshClient.clientId,
         refreshClient.clientSecret,
         log,
-        proxyConfig
+        proxyConfig,
+        antigravityClientProfile ? { provider, clientProfile: antigravityClientProfile } : undefined
       );
 
       // Google One AI accounts get no projectId at OAuth exchange time.
@@ -409,7 +435,12 @@ async function _getAccessTokenInternal(provider, credentials, log, proxyConfig: 
         )
       ) {
         try {
-          const discovered = await ensureAntigravityProjectAssigned(result.accessToken, fetch);
+          const clientProfile = antigravityClientProfile ?? "ide";
+          const discovered = await ensureAntigravityProjectAssigned(
+            result.accessToken,
+            createAntigravityCliFetch(clientProfile, { provider }),
+            clientProfile
+          );
           if (isUsableAntigravityProjectId(discovered)) {
             // The refresh result type declares only the token fields; the antigravity
             // recovery adds these two alongside them.

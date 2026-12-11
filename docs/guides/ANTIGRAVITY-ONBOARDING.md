@@ -133,20 +133,50 @@ OmniRoute handles this automatically. When you add a new Google account via Dash
 
 ### Method B: Manual via agy CLI
 
-If automatic discovery fails (see Section 5 for when this happens):
+If automatic discovery fails (see Section 5 for when this happens), let the CLI sign the account in
+itself — that is what triggers Cloud Code registration for it:
 
 ```bash
-# Install agy CLI (if not already)
-npm install -g @anthropic-ai/agy
+# The CLI ships with Antigravity; check that it is on PATH
+agy --version          # 1.5.19 or later for the sign-in below
 
-# Login with your Google account
-agy login
-
-# Select the account that needs onboarding
-# This triggers Cloud Code registration and assigns a projectId
+# Sign in the account that needs onboarding ("ACP terminal auth")
+agy acp --login
 ```
 
-After `agy login` succeeds, refresh the token in OmniRoute Dashboard. The projectId will be discovered automatically.
+`agy acp --login` prints a Google link; approve it with the account that needs onboarding and paste
+the code back. This is the same path the dashboard's **Add Account (CLI Sign-in)** tab runs — see
+[A second account](#a-second-account).
+
+> `agy login` does not exist: the CLI has no `login` subcommand, and `@anthropic-ai/agy` (the package
+> name older copies of this guide gave) is not the CLI's. Install Antigravity and use the `agy`
+> binary it ships.
+
+After the sign-in succeeds, refresh the token in the OmniRoute Dashboard. The projectId will be discovered automatically.
+
+### A second account
+
+One connection is one Google account. There are two ways to add another:
+
+- **Provider "Antigravity CLI (ACP)"** — the anti-ban path. Dashboard → Providers → Antigravity CLI
+  (ACP) → **Connect**. The modal runs only the official CLI sign-in.
+- **Provider agy (HTTP)** — Dashboard → agy → **Connect** → **Add Account (CLI Sign-in)**. The sign-in
+  is the same; the connection then replays an imported token over HTTP.
+
+Either way: **Open sign-in page**, approve with the second Google account, then **Finish sign-in**
+with the code Google shows. The CLI keeps the sign-in in a directory of its own — one per account —
+and the ACP connection records that directory (`providerSpecificData.agyHome`). Quota and the model
+list come from the same CLI (`agy usage`, `agy models`), which is why an ACP connection stores no
+credential: there is nothing to store and nothing to leak. Every account keeps its own home, proxy
+and concurrency, so rotating accounts does not share a sign-in or hop IPs. Two rows for the same
+account are refused, and so is an ACP row for an account whose existing connection holds an imported
+token.
+
+The sign-in runs on the OmniRoute host, so two things must hold:
+
+- the dashboard is opened from that host — the route that spawns the CLI is loopback-only, like the
+  other process-spawning routes;
+- the CLI is 1.5.19 or later on that host.
 
 ### How to verify
 
@@ -156,7 +186,7 @@ Check the database:
 # Inside OmniRoute container
 node -e "const db=require('better-sqlite3')('/app/data/storage.sqlite'); \
   console.log(JSON.stringify(db.prepare(\
-    'SELECT email,project_id FROM provider_connections WHERE provider=\"agy\"'\
+    'SELECT email,project_id FROM provider_connections WHERE provider IN (\"agy\",\"agy-acp\")'\
   ).all(), null, 2))"
 ```
 
@@ -198,7 +228,7 @@ Google rejects redirect URIs that:
 
 **Option C: Use agy CLI for initial login**
 
-- Run `agy login` on the machine that will access OmniRoute
+- Run `agy acp --login` on the machine that will access OmniRoute
 - The OAuth flow completes locally, tokens are stored
 - Import the connection into OmniRoute via Dashboard
 
@@ -215,7 +245,7 @@ OmniRoute handles projectId discovery and onboarding automatically for most acco
 
 ### Account region is blocked
 
-**Symptom**: `agy login` returns "Eligibility check failed: Your current account is not eligible for Antigravity, because it is not currently available in your location."
+**Symptom**: `agy acp --login` returns "Eligibility check failed: Your current account is not eligible for Antigravity, because it is not currently available in your location."
 
 **Root cause**: Google accounts have a backend "Country Association" field set at registration time. The agy CLI and Cloud Code API check this field strictly — unlike web Gemini which only checks your current IP.
 
@@ -231,7 +261,7 @@ OmniRoute handles projectId discovery and onboarding automatically for most acco
 1. Visit [Google Country Association Form](https://policies.google.com/country-association-form) while on a US IP
 2. Submit region change request (select "I live in a different country")
 3. Wait 1-24 hours for Google to process + email notification
-4. Then `agy login` should succeed
+4. Then `agy acp --login` should succeed
 
 ### Account has no Cloud Code project
 
@@ -239,7 +269,7 @@ OmniRoute handles projectId discovery and onboarding automatically for most acco
 
 **Root cause**: The account has never been registered with Google Cloud Code, and the automatic onboarding failed.
 
-**Fix**: Run `agy login` manually to trigger Cloud Code registration, then refresh the token in OmniRoute Dashboard.
+**Fix**: Run `agy acp --login` manually to trigger Cloud Code registration, then refresh the token in OmniRoute Dashboard.
 
 ### Token expired or revoked
 
@@ -272,7 +302,7 @@ Account not working?
 │  ├─ Works → Done
 │  └─ Still fails ↓
 │
-└─ Manual: Run `agy login` on the machine
+└─ Manual: Run `agy acp --login` on the machine
    ├─ Works → Refresh token in Dashboard, projectId discovered
    └─ Fails → Check error message, likely region or subscription issue
 ```
@@ -284,7 +314,7 @@ Account not working?
 | Task                  | Command / URL                                                                           |
 | --------------------- | --------------------------------------------------------------------------------------- |
 | Change account region | [Google Country Association Form](https://policies.google.com/country-association-form) |
-| agy CLI login         | `agy login`                                                                             |
+| agy CLI login         | `agy acp --login`                                                                       |
 | Check projectId in DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                |
 | Check logs            | `podman logs omniroute 2>&1 \| grep projectId`                                          |
 | Refresh token         | Dashboard → Providers → agy → Click refresh icon                                        |

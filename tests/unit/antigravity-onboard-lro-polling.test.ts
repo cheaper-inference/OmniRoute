@@ -34,6 +34,7 @@ import {
   clearAntigravityProjectCache,
   ANTIGRAVITY_REQUIRES_MANUAL_PROJECT,
 } from "../../open-sse/services/antigravityProjectBootstrap.ts";
+import { ANTIGRAVITY_BOOTSTRAP_BASE_URLS } from "../../open-sse/config/antigravityUpstream.ts";
 
 beforeEach(() => {
   clearAntigravityProjectCache();
@@ -125,7 +126,13 @@ describe("ensureAntigravityProjectAssigned — onboardUser LRO polling", () => {
 
     assert.ok(
       onboardCalls > 1 && onboardCalls <= 5,
-      `expected bounded polling, got ${onboardCalls} calls`
+      `expected bounded polling, got ${onboardCalls} calls per host`
+    );
+    // Bounded per host: a stuck LRO must not multiply the cap by the number
+    // of bootstrap hosts.
+    assert.ok(
+      onboardCalls <= 5 * ANTIGRAVITY_BOOTSTRAP_BASE_URLS.length,
+      `a stuck operation must stay bounded across hosts, got ${onboardCalls} calls`
     );
     assert.equal(result, undefined);
   });

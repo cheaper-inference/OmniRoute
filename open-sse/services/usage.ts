@@ -40,6 +40,8 @@ import {
   mapCodeAssistTierIdToLabel,
   mapSubscriptionTierStringToPlanLabel,
 } from "./usage/antigravity.ts";
+import { getAgyCliUsage } from "./usage/agyCli.ts";
+import { isAgyAcpConnection } from "./agyTransport.ts";
 import { getCursorUsage } from "./usage/cursor.ts";
 import { getKimiUsage } from "./usage/kimi.ts";
 import { getCodexUsage } from "./usage/codex.ts";
@@ -186,6 +188,14 @@ export async function getUsageForProvider(
       return await getGitHubUsage(accessToken, providerSpecificData, id || "");
     case "antigravity":
     case "agy":
+    case "agy-acp":
+      // The ACP transport holds no token for this account: the CLI owns the
+      // sign-in, so the quota has to be read through it. Falling through to
+      // `getAntigravityUsage` would spend a token this transport exists to
+      // avoid (see services/agyTransport.ts).
+      if (isAgyAcpConnection({ provider, providerSpecificData })) {
+        return await getAgyCliUsage({ id, provider, providerSpecificData });
+      }
       return await getAntigravityUsage(
         provider,
         accessToken,

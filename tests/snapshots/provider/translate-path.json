@@ -163,6 +163,35 @@
       "stream": "https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse"
     }
   },
+  "agy-acp": {
+    "format": "antigravity",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Accept-Encoding": "gzip",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json",
+        "User-Agent": "antigravity/cli/1.5.25 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1036773067; auth_method=consumer)"
+      },
+      "nonStream": {
+        "Accept-Encoding": "gzip",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json",
+        "User-Agent": "antigravity/cli/1.5.25 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1036773067; auth_method=consumer)"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Accept-Encoding": "gzip",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json",
+        "User-Agent": "antigravity/cli/1.5.25 (aidev_client; os_type=<OS>; arch=<ARCH>; cl=1036773067; auth_method=consumer)"
+      }
+    },
+    "url": {
+      "nonStream": "https://daily-cloudcode-pa.googleapis.com/v1internal:generateContent",
+      "stream": "https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse"
+    }
+  },
   "ai21": {
     "format": "openai",
     "headers": {

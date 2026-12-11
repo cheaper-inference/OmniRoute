@@ -195,7 +195,12 @@ test("the PR diff is read against origin/<base> and a git failure means unknown"
     },
   });
   assert.deepEqual(files, ["package.json", "src/a.ts"]);
-  assert.deepEqual(calls, [["git", "diff", "--name-only", "origin/release/v3.8.55...HEAD"]]);
+  // The package.json listed by the diff is checked for a dependency-section change; with no
+  // readable base copy the file stays counted as a manifest.
+  assert.deepEqual(calls, [
+    ["git", "diff", "--name-only", "origin/release/v3.8.55...HEAD"],
+    ["git", "show", "origin/release/v3.8.55:package.json"],
+  ]);
   assert.equal(
     listPullRequestChangedFiles({
       env: { GITHUB_BASE_REF: "release/v3.8.55" },
@@ -321,4 +326,42 @@ test("an invalid exceptions file makes the audit incomplete", () => {
   });
   assert.equal(report.complete, false);
   assert.equal(auditExitCode(report, { blocking: false }), 2);
+});
+
+test("a package.json edit outside the dependency sections is not a manifest change", () => {
+  const root = mkdtempSync(join(tmpdir(), "audit-deps-"));
+  writeFileSync(
+    join(root, "package.json"),
+    JSON.stringify({ scripts: { build: "b" }, files: ["a"], dependencies: { left: "1" } })
+  );
+  const run = (_cmd, args) =>
+    args[0] === "diff"
+      ? { status: 0, stdout: "package.json\nsrc/tool.ts\n" }
+      : {
+          status: 0,
+          stdout: JSON.stringify({
+            scripts: { build: "a" },
+            files: [],
+            dependencies: { left: "1" },
+          }),
+        };
+  assert.deepEqual(
+    listPullRequestChangedFiles({ env: { GITHUB_BASE_REF: "release/x" }, run, root }),
+    ["src/tool.ts"]
+  );
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("a package.json dependency change still counts as a manifest change", () => {
+  const root = mkdtempSync(join(tmpdir(), "audit-deps-"));
+  writeFileSync(join(root, "package.json"), JSON.stringify({ dependencies: { left: "2" } }));
+  const run = (_cmd, args) =>
+    args[0] === "diff"
+      ? { status: 0, stdout: "package.json\n" }
+      : { status: 0, stdout: JSON.stringify({ dependencies: { left: "1" } }) };
+  assert.deepEqual(
+    listPullRequestChangedFiles({ env: { GITHUB_BASE_REF: "release/x" }, run, root }),
+    ["package.json"]
+  );
+  rmSync(root, { recursive: true, force: true });
 });

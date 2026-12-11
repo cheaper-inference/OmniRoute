@@ -143,7 +143,7 @@ export function isGlmFamilyModel(modelId: string, displayName = ""): boolean {
   return glmFamilyPattern.test(modelId) || glmFamilyPattern.test(displayName);
 }
 
-const ANTIGRAVITY_PROVIDER_IDS = new Set(["antigravity", "agy"]);
+const ANTIGRAVITY_PROVIDER_IDS = new Set(["antigravity", "agy", "agy-acp"]);
 const ANTIGRAVITY_TIER_SUFFIX_PATTERN = /-(?:low|medium|high)$/i;
 
 export function isAntigravityTierSuffixedModel(

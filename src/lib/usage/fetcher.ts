@@ -21,10 +21,13 @@ import {
   updateAntigravityRemainingCredits,
 } from "@omniroute/open-sse/executors/antigravity.ts";
 import { getCreditsMode } from "@omniroute/open-sse/services/antigravityCredits.ts";
+import { isAgyAcpConnection } from "@omniroute/open-sse/services/agyTransport.ts";
+import { getAgyCliUsage } from "@omniroute/open-sse/services/usage/agyCli.ts";
 import {
   generateAntigravityRequestId,
   getAntigravitySessionId,
 } from "@omniroute/open-sse/services/antigravityIdentity.ts";
+import { createAntigravityCliFetch } from "@omniroute/open-sse/utils/antigravityGoFetch.ts";
 
 /**
  * Get usage data for a provider connection
@@ -39,6 +42,14 @@ export async function getUsageForProvider(connection) {
       return await getGitHubUsage(accessToken, providerSpecificData);
     case "antigravity":
     case "agy":
+    case "agy-acp":
+      if (isAgyAcpConnection({ provider, providerSpecificData })) {
+        return await getAgyCliUsage({
+          id: connection.id,
+          provider,
+          providerSpecificData,
+        });
+      }
       return await getAntigravityUsage(
         accessToken,
         providerSpecificData,
@@ -175,13 +186,17 @@ async function probeAntigravityCreditBalance(
       "Content-Type": "application/json",
       Authorization: `Bearer ${accessToken}`,
     };
-    applyAntigravityClientProfileHeaders(headers, {
-      connectionId: accountId,
-      projectId,
-      providerSpecificData,
-    });
+    const clientProfile = applyAntigravityClientProfileHeaders(
+      headers,
+      { connectionId: accountId, projectId, providerSpecificData },
+      body
+    );
+    if (clientProfile === "cli") {
+      delete headers.Accept;
+    }
+    const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
 
-    const res = await fetch(url, {
+    const res = await cliFetch(url, {
       method: "POST",
       headers,
       body: JSON.stringify(body),
@@ -264,9 +279,10 @@ async function getAntigravityUsage(
     let res: Response | null = null;
     let lastError: Error | null = null;
 
+    const cliFetch = createAntigravityCliFetch(clientProfile, { provider: "antigravity" });
     for (const endpoint of getAntigravityFetchAvailableModelsUrls()) {
       try {
-        res = await fetch(endpoint, {
+        res = await cliFetch(endpoint, {
           method: "POST",
           headers: getAntigravityContentHeaders(clientProfile, accessToken),
           body: JSON.stringify({}),

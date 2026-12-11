@@ -1,0 +1,1 @@
+- **feat(mcp):** list the official Antigravity CLI in the local ACP inventory and preserve native worker tool activity and prompt outcomes for internal ACP callers. ([#22250](https://github.com/cheaper-inference/OmniRoute/issues/22250))

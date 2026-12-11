@@ -24,6 +24,7 @@ import {
 } from "@omniroute/open-sse/services/antigravityProjectBootstrap.ts";
 import { persistDiscoveredAntigravityProjectId } from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
 import { collapseProviderPrefix } from "@/shared/utils/modelIdPrefix";
+import { createAntigravityCliFetch } from "@omniroute/open-sse/utils/antigravityGoFetch.ts";
 import { hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
 import { asRecord, toNonEmptyString } from "./helpers";
 import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
@@ -163,13 +164,13 @@ export function normalizeAntigravityModelsResponse(data: unknown): AntigravityDi
 
 export function filterUserCallableAntigravityModels(
   models: AntigravityDiscoveryModel[],
-  provider: "antigravity" | "agy" = "antigravity"
+  provider: "antigravity" | "agy" | "agy-acp" = "antigravity"
 ) {
   return sortByAntigravityCatalogOrder(
     models.filter(
       (model) =>
         model.isInternal !== true &&
-        (provider === "agy"
+        (provider === "agy" || provider === "agy-acp"
           ? isDiscoverableAgyModelId(model.id, model.offeredByAccount === true)
           : isDiscoverableAntigravityModelId(model.id, model.offeredByAccount === true))
     )
@@ -191,7 +192,7 @@ export function mapAntigravityModelForClient(
     outputTokenLimit?: number;
     offeredByAccount?: true;
   },
-  provider: "antigravity" | "agy" = "antigravity"
+  provider: "antigravity" | "agy" | "agy-acp" = "antigravity"
 ): {
   id: string;
   name: string;
@@ -207,7 +208,7 @@ export function mapAntigravityModelForClient(
       : {}),
     id: clientId,
     name:
-      provider === "agy"
+      provider === "agy" || provider === "agy-acp"
         ? getClientVisibleAgyModelName(clientId, model.name)
         : getClientVisibleAntigravityModelName(clientId, model.name),
     ...(typeof model.inputTokenLimit === "number"
@@ -226,7 +227,7 @@ export async function fetchAntigravityDiscoveryModelsCached(
   connectionId: string,
   proxy: unknown,
   providerSpecificData?: unknown,
-  provider: "antigravity" | "agy" = "antigravity"
+  provider: "antigravity" | "agy" | "agy-acp" = "antigravity"
 ): Promise<{
   models: Array<{
     id: string;
@@ -244,7 +245,8 @@ export async function fetchAntigravityDiscoveryModelsCached(
 
   const promise = (async () => {
     await resolveAntigravityClientVersion(profile);
-    const discovered = await ensureAntigravityProjectAssigned(accessToken, fetch, profile);
+    const cliFetch = createAntigravityCliFetch(profile, { provider });
+    const discovered = await ensureAntigravityProjectAssigned(accessToken, cliFetch, profile);
     if (isUsableAntigravityProjectId(discovered)) {
       // #8491: persist the recovered id so it survives the next token refresh
       // or process restart instead of being silently rediscovered every time.
@@ -270,6 +272,7 @@ export async function fetchAntigravityDiscoveryModelsCached(
           method: "POST",
           headers: getAntigravityContentHeaders(profile, accessToken),
           body: JSON.stringify({}),
+          ...(profile === "cli" ? { fetchFn: cliFetch } : {}),
         });
 
         if (!response.ok) {
