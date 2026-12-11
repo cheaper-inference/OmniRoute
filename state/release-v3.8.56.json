@@ -3,48 +3,34 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b242",
+    "batchId": "b245",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b242-183a6494582c",
-    "candidateSha": "183a6494582c12310bca2627363abaebcf04de4f",
-    "baseSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
-    "treeSha": "10650dee521e6313c03e447a7f69e493c5c34759",
+    "candidateRef": "omni-queue/release-v3.8.56/b245-9fe528b6d067",
+    "candidateSha": "9fe528b6d06794e849f4caef6fe041e3f9d9efbc",
+    "baseSha": "183a6494582c12310bca2627363abaebcf04de4f",
+    "treeSha": "14da6c8054196becaee8553e92a4591c225baad0",
     "prs": [
       {
-        "n": 22658,
-        "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
-        "title": "test(routing): add a routing neutrality regression suite",
+        "n": 22452,
+        "head": "d12eaef2527a9949201a68c16d5ee5f3ba8e09a4",
+        "title": "fix(search): correct free search quotas, add native fetch quotas and derive the free-tier note",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:36:15Z"
-      },
-      {
-        "n": 22660,
-        "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
-        "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:36:20Z"
+        "labeledAt": "2026-12-11T14:43:08Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-11T15:02:00.984Z",
+    "stage": "testing",
+    "startedAt": "2026-12-11T15:24:53.826Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b241",
       "segments": [
         [
           {
-            "n": 22658,
-            "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
-            "title": "test(routing): add a routing neutrality regression suite",
+            "n": 22452,
+            "head": "d12eaef2527a9949201a68c16d5ee5f3ba8e09a4",
+            "title": "fix(search): correct free search quotas, add native fetch quotas and derive the free-tier note",
             "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:36:15Z"
-          },
-          {
-            "n": 22660,
-            "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
-            "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:36:20Z"
+            "labeledAt": "2026-12-11T14:43:08Z"
           }
         ],
         [
@@ -54,13 +40,6 @@
             "title": "chore(docs): refresh derived numbers on release/v3.8.56",
             "author": "diegosouzapw",
             "labeledAt": "2026-12-11T14:39:08Z"
-          },
-          {
-            "n": 22452,
-            "head": "d12eaef2527a9949201a68c16d5ee5f3ba8e09a4",
-            "title": "fix(search): correct free search quotas, add native fetch quotas and derive the free-tier note",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:43:08Z"
           }
         ],
         [
@@ -95,8 +74,11 @@
         ]
       ],
       "culprits": [],
-      "landed": [],
-      "steps": 3,
+      "landed": [
+        22658,
+        22660
+      ],
+      "steps": 4,
       "hang": false,
       "rootHint": {
         "named": [
@@ -107,15 +89,17 @@
           "Lint"
         ],
         "applied": false
-      },
-      "knownRed": [
-        22474,
-        22452
-      ]
-    },
-    "landAttempts": 1
+      }
+    }
   },
   "baseChecks": [
+    {
+      "baseSha": "183a6494582c12310bca2627363abaebcf04de4f",
+      "ref": "omni-queue/release-v3.8.56/b242-183a6494582c",
+      "status": "green",
+      "startedAt": "2026-12-11T15:02:00.984Z",
+      "signatures": []
+    },
     {
       "baseSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
       "ref": "omni-queue/release-v3.8.56/b240-e0cf89714dbc",
@@ -178,107 +162,21 @@
       "status": "green",
       "startedAt": "2026-12-10T22:12:33.463Z",
       "signatures": []
-    },
-    {
-      "baseSha": "7348f0fa27ef74679d4d7e1dc96e1a9c3b5d41a0",
-      "ref": "omni-queue/release-v3.8.56/b142-7348f0fa27ef",
-      "status": "green",
-      "startedAt": "2026-12-10T21:37:27.055Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 244,
-    "ciRuns": 156,
-    "landedPrs": 290,
-    "landedBatches": 143,
+    "batchSeq": 245,
+    "ciRuns": 157,
+    "landedPrs": 292,
+    "landedBatches": 144,
     "redBatches": 15,
     "bisections": 3,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T20:32:45.904Z",
-      "type": "checks-red",
-      "batchId": "b106",
-      "prs": [
-        20328,
-        22021,
-        22074,
-        22089,
-        22119,
-        22128,
-        22149
-      ],
-      "sha": "6bd480b02cdf005430c0d1437dbbf6d28f2b4e8b",
-      "detail": "Unit Tests (8/16)",
-      "failedChecks": [
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48154868712"
-    },
-    {
-      "at": "2026-12-08T20:32:45.904Z",
-      "type": "flaky-rerun",
-      "batchId": "b106",
-      "prs": [
-        20328,
-        22021,
-        22074,
-        22089,
-        22119,
-        22128,
-        22149
-      ],
-      "sha": "6bd480b02cdf005430c0d1437dbbf6d28f2b4e8b",
-      "detail": "re-running the failed jobs of b106 once (Unit Tests (8/16)) before bisecting",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48154868712"
-    },
-    {
-      "at": "2026-12-08T20:50:23.029Z",
-      "type": "checks-green",
-      "batchId": "b106",
-      "prs": [
-        20328,
-        22021,
-        22074,
-        22089,
-        22119,
-        22128,
-        22149
-      ],
-      "sha": "6bd480b02cdf005430c0d1437dbbf6d28f2b4e8b",
-      "detail": "green after re-running Unit Tests (8/16) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48158234550"
-    },
-    {
-      "at": "2026-12-08T20:50:55.538Z",
-      "type": "land-blessed",
-      "batchId": "b106",
-      "prs": [
-        20328,
-        22021,
-        22074,
-        22089,
-        22119,
-        22128,
-        22149
-      ],
-      "sha": "6bd480b02cdf005430c0d1437dbbf6d28f2b4e8b",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48158234550"
-    },
     {
       "at": "2026-12-08T20:50:59.347Z",
       "type": "landed",
@@ -3171,9 +3069,59 @@
       "sha": "183a6494582c12310bca2627363abaebcf04de4f",
       "detail": "prefix of 2 green, lands first; the culprit is within #22474, #22452",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48812934081"
+    },
+    {
+      "at": "2026-12-11T15:24:23.093Z",
+      "type": "land-blessed",
+      "batchId": "b242",
+      "prs": [
+        22658,
+        22660
+      ],
+      "sha": "183a6494582c12310bca2627363abaebcf04de4f",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48812934081"
+    },
+    {
+      "at": "2026-12-11T15:24:27.556Z",
+      "type": "landed",
+      "batchId": "b242",
+      "prs": [
+        22658,
+        22660
+      ],
+      "sha": "183a6494582c12310bca2627363abaebcf04de4f",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48812934081"
+    },
+    {
+      "at": "2026-12-11T15:24:44.130Z",
+      "type": "bisect-split",
+      "batchId": "b241",
+      "prs": [
+        22474,
+        22452
+      ],
+      "detail": "known red range of 2: #22474 named by the suspects; testing #22452 first, #22474 last",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48812934081"
+    },
+    {
+      "at": "2026-12-11T15:24:58.515Z",
+      "type": "batch-started",
+      "batchId": "b245",
+      "prs": [
+        22452
+      ],
+      "sha": "9fe528b6d06794e849f4caef6fe041e3f9d9efbc",
+      "detail": "bisect of b241: 1 PR(s) on 183a6494582c",
+      "labeledAt": {
+        "22452": "2026-12-11T14:43:08Z"
+      },
+      "kind": "segment",
+      "root": "b241",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48812934081"
     }
   ],
-  "updatedAt": "2026-12-11T15:24:20.532Z",
+  "updatedAt": "2026-12-11T15:25:11.394Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3183,9 +3131,5 @@
     "culpritNamed": 0,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-11T15:24:20.532Z"
   }
 }
