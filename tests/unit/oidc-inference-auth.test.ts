@@ -370,6 +370,58 @@ describe("client API policy — Keycloak RS256 bearer", () => {
   });
 });
 
+async function evaluateMixedCredentials(bearer: string, apiKey: string, requestId: string) {
+  return clientApiPolicy.evaluate({
+    request: new Request("http://localhost/api/v1/models", {
+      headers: { Authorization: `Bearer ${bearer}`, "x-api-key": apiKey },
+    }),
+    classification: {
+      routeClass: "CLIENT_API",
+      reason: "client_api_v1",
+      normalizedPath: "/api/v1/models",
+    },
+    requestId,
+  });
+}
+
+async function withOidcOff(entraOn: boolean, run: () => Promise<void>): Promise<void> {
+  await enableSso({ oidcInferenceEnabled: false });
+  await updateSettings({
+    entraSsoEnabled: entraOn,
+    entraTenantId: "00000000-0000-4000-8000-000000000001",
+    entraApiAudience: "api://other-gateway",
+  });
+  invalidateDbCache("settings");
+  try {
+    await run();
+  } finally {
+    await updateSettings({ entraSsoEnabled: false });
+    await enableSso();
+  }
+}
+
+describe("client API policy — OIDC inference off keeps the Entra routing (#20296)", () => {
+  it("Entra on: a JWT from another issuer goes to Entra and does not fall back to x-api-key", async () => {
+    await withOidcOff(true, async () => {
+      const created = await createApiKey("oidc-off-entra-on", "oidc-off-entra-on-machine", []);
+      const foreign = await mintToken({ issuer: "https://foreign.example/realms/other" });
+      assert.equal(looksLikeEntraJwt(foreign), true);
+      const outcome = await evaluateMixedCredentials(foreign, created.key, "oidc-off-entra-on");
+      assert.equal(outcome.allow, false, JSON.stringify(outcome));
+    });
+  });
+
+  it("Entra off: the same JWT next to a valid x-api-key is accepted by the key", async () => {
+    await withOidcOff(false, async () => {
+      const created = await createApiKey("oidc-off-entra-off", "oidc-off-entra-off-machine", []);
+      const foreign = await mintToken({ issuer: "https://foreign.example/realms/other" });
+      const outcome = await evaluateMixedCredentials(foreign, created.key, "oidc-off-entra-off");
+      assert.equal(outcome.allow, true, JSON.stringify(outcome));
+      if (outcome.allow) assert.equal(outcome.subject.kind, "client_api_key");
+    });
+  });
+});
+
 describe("client API policy — mixed issuer credentials", () => {
   it("accepts a valid x-api-key alongside an unrelated asymmetric JWT", async () => {
     await enableSso();

@@ -6,7 +6,7 @@ import { isFeatureFlagEnabled, isRequireApiKeyEnabled } from "@/shared/utils/fea
 import { extractApiKeyCandidates } from "@/sse/services/clientApiKeyResolver.ts";
 import { decodeJwt } from "jose";
 import { getEntraConfig, isEntraSsoEnabled, entraIssuer } from "../entra/config";
-import { evaluateSsoAuth } from "../entra/evaluate";
+import { evaluateSsoAuth, looksLikeEntraJwt } from "../entra/evaluate";
 import { evaluateOidcInferenceAuth, looksLikeOidcJwt } from "../oidcInference/evaluate";
 import { getOidcInferenceConfig } from "../oidcInference/config";
 import type { AuthOutcome, PolicyContext, RoutePolicy } from "../context";
@@ -25,8 +25,17 @@ function claimedJwtIssuer(token: string): string | null {
   }
 }
 
+// With OIDC inference off, Entra routing stays as it was before issuer routing: every
+// Entra-shaped JWT (RS* + kid) goes to the Entra verifier and fails closed there, so a JWT
+// from another issuer never falls back to a static x-api-key.
+async function selectEntraWithoutIssuerRouting(token: string): Promise<"entra" | null> {
+  return looksLikeEntraJwt(token) && (await isEntraSsoEnabled()) ? "entra" : null;
+}
+
 async function selectSsoEvaluator(token: string): Promise<"entra" | "oidc" | null> {
   if (!looksLikeOidcJwt(token)) return null;
+  const oidc = await getOidcInferenceConfig();
+  if (!oidc.enabled) return selectEntraWithoutIssuerRouting(token);
   const claimedIssuer = claimedJwtIssuer(token);
   if (!claimedIssuer) return null;
 
@@ -35,10 +44,7 @@ async function selectSsoEvaluator(token: string): Promise<"entra" | "oidc" | nul
     if (claimedIssuer === entraIssuer(config.tenantId, config.authorityHost)) return "entra";
   }
 
-  const oidc = await getOidcInferenceConfig();
-  if (oidc.enabled && oidc.issuer && oidc.audience && claimedIssuer === oidc.issuer) {
-    return "oidc";
-  }
+  if (oidc.issuer && oidc.audience && claimedIssuer === oidc.issuer) return "oidc";
   return null;
 }
 
@@ -215,9 +221,10 @@ export const clientApiPolicy: RoutePolicy = {
     // into open access. The highest-precedence credential is the one SSO
     // inspects (Claude Code's apiKeyHelper sends the JWT as both Bearer and
     // x-api-key, so it is always first).
-    // A matching issuer claims the bearer: a bad signature/audience or IdP
-    // outage is final, never allowed to fall back to a secondary static key.
-    // Unrelated JWTs do not claim SSO and may coexist with x-api-key.
+    // With OIDC inference on, a matching issuer claims the bearer: a bad
+    // signature/audience or IdP outage is final, never allowed to fall back to a
+    // secondary static key, and unrelated JWTs may coexist with x-api-key. With it
+    // off, Entra claims every Entra-shaped JWT, as before issuer routing.
     const ssoOutcome = await evaluateSelectedSso(credentials[0]);
     if (ssoOutcome) return ssoOutcome;
 
