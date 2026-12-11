@@ -61,7 +61,9 @@ OmniRoute's sponsors are Kimi (Moonshot AI) and Cheaper Inference. Sponsorship c
 
 ## How this is enforced
 
-> **TODO (maintainers):** link the neutrality regression suite and the review rule for routing and pricing changes once they land.
+The neutrality regression suite in `tests/unit/services/neutrality/` runs with the unit tests on every pull request. Each test pairs a sponsor provider id with a peer that differs only in its id. A test fails if the sponsor gets a different score, rank, combo order, tier default, auto-pool membership, fallback decision or lockout. The provider-specific behavior listed above is allowlisted by file, so new sponsor-specific code in routing fails the suite until it is listed and reviewed. A canary test checks that the suite catches an injected sponsor bonus.
+
+> **TODO (maintainers):** decide whether changes to routing and pricing code also need a named reviewer.
 
 ## License
 
