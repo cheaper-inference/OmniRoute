@@ -3,13 +3,41 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b274",
+    "batchId": "b277",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b274-a95cbc980669",
-    "candidateSha": "a95cbc980669f0d40a782edb2e4fbe9bd72cd2f1",
-    "baseSha": "d84501477732413746a76c1af7f79a868723e9fd",
-    "treeSha": "2cba881feac8cab460fa04984c3c433463cfebae",
+    "candidateRef": "omni-queue/release-v3.8.56/b277-6dcd3beb4d73",
+    "candidateSha": "6dcd3beb4d73ac8373acd7434431c5175e2aa415",
+    "baseSha": "a95cbc980669f0d40a782edb2e4fbe9bd72cd2f1",
+    "treeSha": "eda75ff7db3bb83172b43dc26d2ec552ecf917ef",
     "prs": [
+      {
+        "n": 22683,
+        "head": "d8581d4dd8c5dff0b33d0679c0291458c737fa6a",
+        "title": "fix(executors): reject providers that have no upstream URL instead of falling back to the OpenAI config",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T20:06:34Z"
+      },
+      {
+        "n": 22685,
+        "head": "5aeee12725c724fe68b15cf831013155d13e113f",
+        "title": "perf(server): load route modules on first request instead of preloading all entries at start",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T20:06:38Z"
+      },
+      {
+        "n": 22679,
+        "head": "1ff2532f0ddfb76bf02276c0a45e743a98160a37",
+        "title": "feat(providers): add chat support for PiAPI, GoAPI and LaoZhang",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T20:06:42Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-11T20:07:28.953Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "d84501477732413746a76c1af7f79a868723e9fd",
+    "chainPrs": [
       {
         "n": 22686,
         "head": "422a40af1901b9753ffb7c0078536fdc35312eb8",
@@ -17,14 +45,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-11T19:46:00Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-11T19:47:03.308Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "a95cbc980669f0d40a782edb2e4fbe9bd72cd2f1",
+      "ref": "omni-queue/release-v3.8.56/b274-a95cbc980669",
+      "status": "green",
+      "startedAt": "2026-12-11T19:47:03.308Z",
+      "signatures": []
+    },
     {
       "baseSha": "d84501477732413746a76c1af7f79a868723e9fd",
       "ref": "omni-queue/release-v3.8.56/b261-d84501477732",
@@ -87,49 +117,21 @@
       "status": "green",
       "startedAt": "2026-12-11T04:02:22.582Z",
       "signatures": []
-    },
-    {
-      "baseSha": "35d6b4bc3ea9c8e96a850dcd1e211d48f74134c3",
-      "ref": "omni-queue/release-v3.8.56/b183-35d6b4bc3ea9",
-      "status": "green",
-      "startedAt": "2026-12-11T03:55:56.909Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 277,
+    "batchSeq": 278,
     "ciRuns": 163,
-    "landedPrs": 303,
-    "landedBatches": 148,
+    "landedPrs": 304,
+    "landedBatches": 149,
     "redBatches": 16,
     "bisections": 3,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-08T23:53:15.508Z",
-      "type": "checks-green",
-      "batchId": "b112",
-      "prs": [
-        22274
-      ],
-      "sha": "b9fcb8958fce5a29f30626061106a5755af7927e",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48190842146"
-    },
-    {
-      "at": "2026-12-08T23:53:32.353Z",
-      "type": "land-blessed",
-      "batchId": "b112",
-      "prs": [
-        22274
-      ],
-      "sha": "b9fcb8958fce5a29f30626061106a5755af7927e",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48190842146"
-    },
     {
       "at": "2026-12-08T23:53:35.863Z",
       "type": "landed",
@@ -2992,9 +2994,30 @@
       ],
       "sha": "a95cbc980669f0d40a782edb2e4fbe9bd72cd2f1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48865921522"
+    },
+    {
+      "at": "2026-12-11T20:10:45.060Z",
+      "type": "land-blessed",
+      "batchId": "b274",
+      "prs": [
+        22686
+      ],
+      "sha": "a95cbc980669f0d40a782edb2e4fbe9bd72cd2f1",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48865921522"
+    },
+    {
+      "at": "2026-12-11T20:10:48.768Z",
+      "type": "landed",
+      "batchId": "b274",
+      "prs": [
+        22686
+      ],
+      "sha": "a95cbc980669f0d40a782edb2e4fbe9bd72cd2f1",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48865921522"
     }
   ],
-  "updatedAt": "2026-12-11T20:10:42.462Z",
+  "updatedAt": "2026-12-11T20:11:22.723Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3005,53 +3028,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-11T20:07:01.887Z",
-  "stack": [
-    {
-      "batchId": "b277",
-      "candidateRef": "omni-queue/release-v3.8.56/b277-6dcd3beb4d73",
-      "candidateSha": "6dcd3beb4d73ac8373acd7434431c5175e2aa415",
-      "baseSha": "a95cbc980669f0d40a782edb2e4fbe9bd72cd2f1",
-      "compareSha": "d84501477732413746a76c1af7f79a868723e9fd",
-      "treeSha": "eda75ff7db3bb83172b43dc26d2ec552ecf917ef",
-      "prs": [
-        {
-          "n": 22683,
-          "head": "d8581d4dd8c5dff0b33d0679c0291458c737fa6a",
-          "title": "fix(executors): reject providers that have no upstream URL instead of falling back to the OpenAI config",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-11T20:06:34Z"
-        },
-        {
-          "n": 22685,
-          "head": "5aeee12725c724fe68b15cf831013155d13e113f",
-          "title": "perf(server): load route modules on first request instead of preloading all entries at start",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-11T20:06:38Z"
-        },
-        {
-          "n": 22679,
-          "head": "1ff2532f0ddfb76bf02276c0a45e743a98160a37",
-          "title": "feat(providers): add chat support for PiAPI, GoAPI and LaoZhang",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-11T20:06:42Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 22686,
-          "head": "422a40af1901b9753ffb7c0078536fdc35312eb8",
-          "title": "test(search): build the no-summary locale instead of relying on pt-BR lacking it",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-11T19:46:00Z"
-        }
-      ],
-      "startedAt": "2026-12-11T20:07:28.953Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-11T20:10:42.461Z"
-  }
+  "lastFullReadAt": "2026-12-11T20:10:57.896Z"
 }
