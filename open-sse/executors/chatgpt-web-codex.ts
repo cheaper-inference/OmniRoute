@@ -115,7 +115,7 @@ function configuredString(data: Record<string, unknown>, ...keys: string[]): str
 // browser (a headless shell lacks the features it drives), so a shell-only install reads as
 // "no browser" exactly as before.
 //
-// Paths follow playwright-core 1.66's EXECUTABLE_PATHS. The legacy `chrome-linux`,
+// Paths follow playwright-core 1.65's EXECUTABLE_PATHS. The legacy `chrome-linux`,
 // `chrome-mac/Chromium.app` and `chrome-win` layouts stay for caches installed by older
 // Playwright releases.
 const PLAYWRIGHT_CHROMIUM_LAYOUTS: readonly (readonly string[])[] = [
