@@ -68,16 +68,17 @@ type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
 /**
  * True only for the genuine Mistral API origin (`https://api.mistral.ai`).
- * The executor's billing side-call is gated on this: a connection whose
- * effective upstream is anything else — a relay via a custom baseUrl, a
- * mirror, any other host — must never have its credential sent to the real
- * api.mistral.ai, so the lookup is skipped entirely (no plan data,
- * user_plan omitted).
+ * Compared on the URL-normalized origin, so a non-default port
+ * (`https://api.mistral.ai:8443`) is rejected while the explicit default port
+ * (`https://api.mistral.ai:443`) stays valid. The executor's billing side-call
+ * is gated on this: a connection whose effective upstream is anything else —
+ * a relay via a custom baseUrl, a mirror, any other host — must never have its
+ * credential sent to the real api.mistral.ai, so the lookup is skipped
+ * entirely (no plan data, user_plan omitted).
  */
 export function isOfficialMistralApiUrl(url: string): boolean {
   try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" && parsed.hostname === "api.mistral.ai";
+    return new URL(url).origin === "https://api.mistral.ai";
   } catch {
     return false;
   }
@@ -205,6 +206,15 @@ export async function refreshMistralSubscriptionPlan(
   if (existing) return existing;
 
   const inFlight = (async (): Promise<string | null> => {
+    // Yield once before doing anything: planInFlight.set(...) below runs in
+    // the caller's synchronous frame, and without this yield a fetchImpl that
+    // throws synchronously settles the promise BEFORE the registration — the
+    // finally's delete would then miss the entry and leave the settled promise
+    // in the map forever, blocking every later lookup for this connection.
+    // With the yield, registration always precedes any settle, so both
+    // synchronous throws and async failures stay retryable after the
+    // negative TTL.
+    await Promise.resolve();
     // Everything up to and including the transport call sits inside the try, so
     // this async function can never reject (the caller fire-and-forgets it).
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -224,8 +234,10 @@ export async function refreshMistralSubscriptionPlan(
         // Any non-2xx (e.g. a 401/403 permission denial) means no plan data: the
         // response body is never read and never logged — status + reason tag
         // only. Mirrors Vibe's own NO_PLAN_DATA omission semantics. The unread
-        // body is canceled so the socket returns to the pool.
-        void response.body?.cancel();
+        // body is canceled so the socket returns to the pool; a failed
+        // cancellation (e.g. the body already errored) is swallowed so the
+        // never-reject contract holds.
+        void response.body?.cancel().catch(() => undefined);
         log.debug("subscription lookup unavailable", {
           connectionId,
           status: response.status,
@@ -252,9 +264,7 @@ export async function refreshMistralSubscriptionPlan(
           .catch((error: unknown) => {
             log.debug("persisting the mistral plan label failed", {
               connectionId,
-              reason: sanitizeErrorMessage(
-                error instanceof Error ? error.message : String(error)
-              ),
+              reason: sanitizeErrorMessage(error instanceof Error ? error.message : String(error)),
             });
           });
       }
