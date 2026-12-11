@@ -2,149 +2,7 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b241",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b241-1293063ef86f",
-    "candidateSha": "1293063ef86fc48408dfb15f6d97bb0c87f211e5",
-    "baseSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
-    "treeSha": "e1bc6ec22daaa5e235fa5468eacaaa8fde40f90d",
-    "prs": [
-      {
-        "n": 22658,
-        "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
-        "title": "test(routing): add a routing neutrality regression suite",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:36:15Z"
-      },
-      {
-        "n": 22660,
-        "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
-        "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:36:20Z"
-      },
-      {
-        "n": 22474,
-        "head": "8840c7a403268d0f72f9e6ce83654a4ee077a71c",
-        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:39:08Z"
-      },
-      {
-        "n": 22452,
-        "head": "d12eaef2527a9949201a68c16d5ee5f3ba8e09a4",
-        "title": "fix(search): correct free search quotas, add native fetch quotas and derive the free-tier note",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:43:08Z"
-      },
-      {
-        "n": 22601,
-        "head": "4d602185245cb7474f8315375034e8b3ba3a8db8",
-        "title": "fix(docker): retry apk in the Wolfi runtime-os stage",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:43:17Z"
-      },
-      {
-        "n": 22604,
-        "head": "92e3feec3152f45ce58e6dd9ae8f39bb4bc14736",
-        "title": "fix(dashboard): show a failed request log load as the kit alert, not above the empty state",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:43:22Z"
-      },
-      {
-        "n": 22646,
-        "head": "68b11bd0cc5b61c97e621f912a9343b640c71640",
-        "title": "chore(i18n): flag locale values that are leftovers, not translations (KEA-10562)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:43:30Z"
-      },
-      {
-        "n": 22651,
-        "head": "c7e1904da0d9104b77424f34197d49bfd40f871c",
-        "title": "feat(usage): expose Codex banked reset credit expirations in Provider Limits (KEA-9159)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:43:36Z"
-      }
-    ],
-    "stage": "testing",
-    "startedAt": "2026-12-11T14:47:04.720Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "ea47f46ad0e10c293c9591e38a2f614bfff81af2",
-    "chainPrs": [
-      {
-        "n": 22648,
-        "head": "16f79ffb737b0ea9b00009bcd9e2b7da85e2def6",
-        "title": "fix(security): allowlist the affinity-eviction test key in the staged secret scan",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:22:36Z"
-      },
-      {
-        "n": 22654,
-        "head": "a98debd840a1dcfd9f1b45979a45c65ea1eeb5e6",
-        "title": "docs(readme): correct the Radar and encryption-at-rest claims",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:31:07Z"
-      },
-      {
-        "n": 22442,
-        "head": "32832ffa868d7c6ed20d35838d74b11e1d60e941",
-        "title": "feat(providers): add nine OpenAI-compatible providers to the registry (plan 05 W19)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:35:34Z"
-      },
-      {
-        "n": 22602,
-        "head": "26ff185fb75c2e78c301956c91326962af0c2359",
-        "title": "fix(dashboard): use the em dash for every empty value in the request totals strip",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:35:39Z"
-      },
-      {
-        "n": 22606,
-        "head": "780684ecb0d54a8ef41d9d37082535b2ede45692",
-        "title": "fix(dashboard): show the local-only notice on Discovery and Local agents",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:35:44Z"
-      },
-      {
-        "n": 22608,
-        "head": "db55c984487aa0a1c393e179276152ec16edcd7f",
-        "title": "fix(dashboard): start the Translator in preview without a connection",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:35:49Z"
-      },
-      {
-        "n": 22618,
-        "head": "9cb660e74f4820f4c6111a68259b07150aedbbb8",
-        "title": "docs(readme): show the community channel counts in the distribution snapshot",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:35:55Z"
-      },
-      {
-        "n": 22639,
-        "head": "cafd265d6d28ca1ac1271f8a70b069520406d258",
-        "title": "docs(digitalocean): add an operations guide for the Marketplace Droplet",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:36:00Z"
-      },
-      {
-        "n": 22653,
-        "head": "cc1f3992385bb2ba0c94c80b90126fa2b14e3431",
-        "title": "feat(compression): opt-in relevance trimming of tool results (KEA-10561)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:36:05Z"
-      },
-      {
-        "n": 22656,
-        "head": "c9e7fd688cb6bc834bc25300d61816e17a405a9b",
-        "title": "fix(cli): keep client config backups when uninstall --full erases the data directory",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:36:10Z"
-      }
-    ]
-  },
+  "inFlight": null,
   "baseChecks": [
     {
       "baseSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
@@ -221,97 +79,15 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 241,
-    "ciRuns": 153,
+    "batchSeq": 244,
+    "ciRuns": 156,
     "landedPrs": 290,
     "landedBatches": 143,
-    "redBatches": 14,
-    "bisections": 2,
+    "redBatches": 15,
+    "bisections": 3,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T19:31:36.217Z",
-      "type": "land-blessed",
-      "batchId": "b103",
-      "prs": [
-        22244,
-        22275,
-        22289
-      ],
-      "sha": "5bfc476994d392ba57b951a814db0f2c50479921",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48142917015"
-    },
-    {
-      "at": "2026-12-08T19:31:40.866Z",
-      "type": "landed",
-      "batchId": "b103",
-      "prs": [
-        22244,
-        22275,
-        22289
-      ],
-      "sha": "5bfc476994d392ba57b951a814db0f2c50479921",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48142917015"
-    },
-    {
-      "at": "2026-12-08T19:32:32.501Z",
-      "type": "batch-started",
-      "batchId": "b105",
-      "prs": [
-        21872
-      ],
-      "sha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
-      "detail": "1 PR(s) on fc518f6cbe9e; window 7; stacked on b104, compared with 409bc8463796",
-      "labeledAt": {
-        "21872": "2026-12-08T19:26:27Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48142917015"
-    },
-    {
-      "at": "2026-12-08T19:43:17.165Z",
-      "type": "checks-green",
-      "batchId": "b104",
-      "prs": [
-        20484
-      ],
-      "sha": "fc518f6cbe9e58f6ba89546cc1c530b838692037",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48145302335"
-    },
-    {
-      "at": "2026-12-08T19:43:36.486Z",
-      "type": "land-blessed",
-      "batchId": "b104",
-      "prs": [
-        20484
-      ],
-      "sha": "fc518f6cbe9e58f6ba89546cc1c530b838692037",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48145302335"
-    },
-    {
-      "at": "2026-12-08T19:43:40.937Z",
-      "type": "landed",
-      "batchId": "b104",
-      "prs": [
-        20484
-      ],
-      "sha": "fc518f6cbe9e58f6ba89546cc1c530b838692037",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48145302335"
-    },
-    {
-      "at": "2026-12-08T19:53:30.174Z",
-      "type": "checks-green",
-      "batchId": "b105",
-      "prs": [
-        21872
-      ],
-      "sha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48147309790"
-    },
     {
       "at": "2026-12-08T19:53:46.997Z",
       "type": "land-blessed",
@@ -3118,9 +2894,465 @@
       ],
       "sha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48808337253"
+    },
+    {
+      "at": "2026-12-11T15:01:27.191Z",
+      "type": "checks-red",
+      "batchId": "b241",
+      "prs": [
+        22658,
+        22660,
+        22474,
+        22452,
+        22601,
+        22604,
+        22646,
+        22651
+      ],
+      "sha": "1293063ef86fc48408dfb15f6d97bb0c87f211e5",
+      "detail": "Candidate Pre-flight (static), Lint; re-run skipped: deterministic failure in Candidate Pre-flight (static), Lint",
+      "failedChecks": [
+        {
+          "name": "Candidate Pre-flight (static)",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Lint",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "skipped-deterministic",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48808614910",
+      "suspects": [
+        {
+          "job": "Candidate Pre-flight (static)",
+          "rule": "R1",
+          "prs": [
+            22474
+          ],
+          "evidence": "cited: docs/diagrams/cli-terminal.svg"
+        },
+        {
+          "job": "Lint",
+          "rule": "R1",
+          "prs": [
+            22474
+          ],
+          "evidence": "cited: docs/diagrams/cli-terminal.svg"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-11T15:01:48.823Z",
+      "type": "root-hint",
+      "batchId": "b241",
+      "prs": [
+        22658,
+        22660,
+        22474,
+        22452,
+        22601,
+        22604,
+        22646,
+        22651
+      ],
+      "named": [
+        22474
+      ],
+      "checks": [
+        "Candidate Pre-flight (static)",
+        "Lint"
+      ],
+      "paths": [
+        "docs/diagrams/provider-numbers.svg"
+      ],
+      "detail": "shadow, order unchanged: #22474 named by Candidate Pre-flight (static),Lint",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48808614910"
+    },
+    {
+      "at": "2026-12-11T15:01:48.823Z",
+      "type": "bisect-split",
+      "batchId": "b241",
+      "prs": [
+        22658,
+        22660,
+        22474,
+        22452,
+        22601,
+        22604,
+        22646,
+        22651
+      ],
+      "sha": "1293063ef86fc48408dfb15f6d97bb0c87f211e5",
+      "detail": "batch of 8 red: a round of its prefixes next",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48808614910"
+    },
+    {
+      "at": "2026-12-11T15:02:04.510Z",
+      "type": "batch-started",
+      "batchId": "b242",
+      "prs": [
+        22658,
+        22660
+      ],
+      "sha": "183a6494582c12310bca2627363abaebcf04de4f",
+      "detail": "bisect of b241: 2 PR(s) on e0cf89714dbc; prefix 2 of 8 (parallel round)",
+      "labeledAt": {
+        "22658": "2026-12-11T14:36:15Z",
+        "22660": "2026-12-11T14:36:20Z"
+      },
+      "kind": "segment",
+      "root": "b241",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48808614910"
+    },
+    {
+      "at": "2026-12-11T15:02:23.332Z",
+      "type": "batch-started",
+      "batchId": "b243",
+      "prs": [
+        22658,
+        22660,
+        22474,
+        22452
+      ],
+      "sha": "a55feb982c23e3e46add2c2287fb23527197b599",
+      "detail": "bisect of b241: 4 PR(s) on e0cf89714dbc; prefix 4 of 8 (parallel round)",
+      "labeledAt": {
+        "22452": "2026-12-11T14:43:08Z",
+        "22474": "2026-12-11T14:39:08Z",
+        "22658": "2026-12-11T14:36:15Z",
+        "22660": "2026-12-11T14:36:20Z"
+      },
+      "kind": "segment",
+      "root": "b241",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48808614910"
+    },
+    {
+      "at": "2026-12-11T15:02:42.091Z",
+      "type": "batch-started",
+      "batchId": "b244",
+      "prs": [
+        22658,
+        22660,
+        22474,
+        22452,
+        22601,
+        22604
+      ],
+      "sha": "a8493f62af66ca2110cc1b83d542573d4047663d",
+      "detail": "bisect of b241: 6 PR(s) on e0cf89714dbc; prefix 6 of 8 (parallel round)",
+      "labeledAt": {
+        "22452": "2026-12-11T14:43:08Z",
+        "22474": "2026-12-11T14:39:08Z",
+        "22601": "2026-12-11T14:43:17Z",
+        "22604": "2026-12-11T14:43:22Z",
+        "22658": "2026-12-11T14:36:15Z",
+        "22660": "2026-12-11T14:36:20Z"
+      },
+      "kind": "segment",
+      "root": "b241",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48808614910"
+    },
+    {
+      "at": "2026-12-11T15:02:42.091Z",
+      "type": "bisect-split",
+      "batchId": "b242",
+      "prs": [
+        22658,
+        22660,
+        22474,
+        22452,
+        22601,
+        22604,
+        22646,
+        22651
+      ],
+      "sha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
+      "detail": "round of 3 prefixes of 8 PRs (2, 4, 6), all on e0cf89714dbc",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48808614910"
     }
   ],
-  "updatedAt": "2026-12-11T15:00:58.004Z",
-  "batchWindow": 10,
-  "lastFullReadAt": "2026-12-11T14:46:24.994Z"
+  "updatedAt": "2026-12-11T15:03:11.831Z",
+  "batchWindow": 9,
+  "rootHintStats": {
+    "since": "2026-12-11T15:01:48.823Z",
+    "mode": "shadow",
+    "reds": 1,
+    "hinted": 1,
+    "culpritNamed": 0,
+    "culpritUnnamed": 0,
+    "namedLanded": 0
+  },
+  "round": {
+    "rootBatchId": "b241",
+    "segment": [
+      {
+        "n": 22658,
+        "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
+        "title": "test(routing): add a routing neutrality regression suite",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:36:15Z"
+      },
+      {
+        "n": 22660,
+        "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
+        "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:36:20Z"
+      },
+      {
+        "n": 22474,
+        "head": "8840c7a403268d0f72f9e6ce83654a4ee077a71c",
+        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:39:08Z"
+      },
+      {
+        "n": 22452,
+        "head": "d12eaef2527a9949201a68c16d5ee5f3ba8e09a4",
+        "title": "fix(search): correct free search quotas, add native fetch quotas and derive the free-tier note",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:43:08Z"
+      },
+      {
+        "n": 22601,
+        "head": "4d602185245cb7474f8315375034e8b3ba3a8db8",
+        "title": "fix(docker): retry apk in the Wolfi runtime-os stage",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:43:17Z"
+      },
+      {
+        "n": 22604,
+        "head": "92e3feec3152f45ce58e6dd9ae8f39bb4bc14736",
+        "title": "fix(dashboard): show a failed request log load as the kit alert, not above the empty state",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:43:22Z"
+      },
+      {
+        "n": 22646,
+        "head": "68b11bd0cc5b61c97e621f912a9343b640c71640",
+        "title": "chore(i18n): flag locale values that are leftovers, not translations (KEA-10562)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:43:30Z"
+      },
+      {
+        "n": 22651,
+        "head": "c7e1904da0d9104b77424f34197d49bfd40f871c",
+        "title": "feat(usage): expose Codex banked reset credit expirations in Provider Limits (KEA-9159)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:43:36Z"
+      }
+    ],
+    "bisect": {
+      "rootBatchId": "b241",
+      "segments": [
+        [
+          {
+            "n": 22658,
+            "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
+            "title": "test(routing): add a routing neutrality regression suite",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:36:15Z"
+          },
+          {
+            "n": 22660,
+            "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
+            "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:36:20Z"
+          },
+          {
+            "n": 22474,
+            "head": "8840c7a403268d0f72f9e6ce83654a4ee077a71c",
+            "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:39:08Z"
+          },
+          {
+            "n": 22452,
+            "head": "d12eaef2527a9949201a68c16d5ee5f3ba8e09a4",
+            "title": "fix(search): correct free search quotas, add native fetch quotas and derive the free-tier note",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:43:08Z"
+          },
+          {
+            "n": 22601,
+            "head": "4d602185245cb7474f8315375034e8b3ba3a8db8",
+            "title": "fix(docker): retry apk in the Wolfi runtime-os stage",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:43:17Z"
+          },
+          {
+            "n": 22604,
+            "head": "92e3feec3152f45ce58e6dd9ae8f39bb4bc14736",
+            "title": "fix(dashboard): show a failed request log load as the kit alert, not above the empty state",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:43:22Z"
+          },
+          {
+            "n": 22646,
+            "head": "68b11bd0cc5b61c97e621f912a9343b640c71640",
+            "title": "chore(i18n): flag locale values that are leftovers, not translations (KEA-10562)",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:43:30Z"
+          },
+          {
+            "n": 22651,
+            "head": "c7e1904da0d9104b77424f34197d49bfd40f871c",
+            "title": "feat(usage): expose Codex banked reset credit expirations in Provider Limits (KEA-9159)",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:43:36Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 0,
+      "hang": false,
+      "rootHint": {
+        "named": [
+          22474
+        ],
+        "checks": [
+          "Candidate Pre-flight (static)",
+          "Lint"
+        ],
+        "applied": false
+      },
+      "knownRed": [
+        22658,
+        22660,
+        22474,
+        22452,
+        22601,
+        22604,
+        22646,
+        22651
+      ]
+    },
+    "onto": null,
+    "startedAt": "2026-12-11T15:02:42.091Z",
+    "probes": [
+      {
+        "batchId": "b242",
+        "candidateRef": "omni-queue/release-v3.8.56/b242-183a6494582c",
+        "candidateSha": "183a6494582c12310bca2627363abaebcf04de4f",
+        "baseSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
+        "treeSha": "10650dee521e6313c03e447a7f69e493c5c34759",
+        "prs": [
+          {
+            "n": 22658,
+            "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
+            "title": "test(routing): add a routing neutrality regression suite",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:36:15Z"
+          },
+          {
+            "n": 22660,
+            "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
+            "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:36:20Z"
+          }
+        ],
+        "size": 2,
+        "startedAt": "2026-12-11T15:02:00.984Z",
+        "status": "testing"
+      },
+      {
+        "batchId": "b243",
+        "candidateRef": "omni-queue/release-v3.8.56/b243-a55feb982c23",
+        "candidateSha": "a55feb982c23e3e46add2c2287fb23527197b599",
+        "baseSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
+        "treeSha": "d804eda97f561ff01606982a1a3008f51fcf7492",
+        "prs": [
+          {
+            "n": 22658,
+            "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
+            "title": "test(routing): add a routing neutrality regression suite",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:36:15Z"
+          },
+          {
+            "n": 22660,
+            "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
+            "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:36:20Z"
+          },
+          {
+            "n": 22474,
+            "head": "8840c7a403268d0f72f9e6ce83654a4ee077a71c",
+            "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:39:08Z"
+          },
+          {
+            "n": 22452,
+            "head": "d12eaef2527a9949201a68c16d5ee5f3ba8e09a4",
+            "title": "fix(search): correct free search quotas, add native fetch quotas and derive the free-tier note",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:43:08Z"
+          }
+        ],
+        "size": 4,
+        "startedAt": "2026-12-11T15:02:19.293Z",
+        "status": "testing"
+      },
+      {
+        "batchId": "b244",
+        "candidateRef": "omni-queue/release-v3.8.56/b244-a8493f62af66",
+        "candidateSha": "a8493f62af66ca2110cc1b83d542573d4047663d",
+        "baseSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
+        "treeSha": "b6f8419aeb02d31499894df6fdb722ee334cfbcf",
+        "prs": [
+          {
+            "n": 22658,
+            "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
+            "title": "test(routing): add a routing neutrality regression suite",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:36:15Z"
+          },
+          {
+            "n": 22660,
+            "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
+            "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:36:20Z"
+          },
+          {
+            "n": 22474,
+            "head": "8840c7a403268d0f72f9e6ce83654a4ee077a71c",
+            "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:39:08Z"
+          },
+          {
+            "n": 22452,
+            "head": "d12eaef2527a9949201a68c16d5ee5f3ba8e09a4",
+            "title": "fix(search): correct free search quotas, add native fetch quotas and derive the free-tier note",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:43:08Z"
+          },
+          {
+            "n": 22601,
+            "head": "4d602185245cb7474f8315375034e8b3ba3a8db8",
+            "title": "fix(docker): retry apk in the Wolfi runtime-os stage",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:43:17Z"
+          },
+          {
+            "n": 22604,
+            "head": "92e3feec3152f45ce58e6dd9ae8f39bb4bc14736",
+            "title": "fix(dashboard): show a failed request log load as the kit alert, not above the empty state",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-11T14:43:22Z"
+          }
+        ],
+        "size": 6,
+        "startedAt": "2026-12-11T15:02:37.493Z",
+        "status": "testing"
+      }
+    ]
+  }
 }
