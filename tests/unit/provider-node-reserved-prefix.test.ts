@@ -252,8 +252,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Plan 05 W17 adds nine prefixes with matching IDs and aliases (512 → 521).
   // Plan 05 W18 reserves five provider IDs as aliases (521 → 526).
   // Plan 05 W19 adds nine providers whose aliases match their IDs (526 → 535).
-  // Atlara reserves its id "atlara" and alias "atl" (535 → 537).
-  assert.equal(RESERVED_PREFIX_COUNT, 537);
+  // PiAPI, GoAPI and LaoZhang reserve their IDs and the pi/ggo/lz aliases (+6: 535 → 541).
+  // Atlara reserves its id "atlara" and alias "atl" (541 → 543).
+  assert.equal(RESERVED_PREFIX_COUNT, 543);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlara"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atl"), true);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
