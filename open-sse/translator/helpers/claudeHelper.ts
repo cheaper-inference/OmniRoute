@@ -657,7 +657,11 @@ export function prepareClaudeRequest(
   provider: string | null = null,
   preserveCacheControl = false,
   model: string | null = null,
-  opts: { fallbackToHeuristicWhenNoMarkers?: boolean; reasoningCacheScope?: string | null } = {}
+  opts: {
+    fallbackToHeuristicWhenNoMarkers?: boolean;
+    reasoningCacheScope?: string | null;
+    preserveThinkingSignatures?: boolean;
+  } = {}
 ): ClaudeRequestBody {
   // 0. Strip Anthropic `output_config` for providers that reject it on their
   // Claude-compatible endpoints (MiniMax). Must run before any downstream
@@ -701,7 +705,9 @@ export function prepareClaudeRequest(
   // endpoint that validates signatures — so it needs redacted_thinking too.
   const modelTargetsClaude =
     !!provider && !!model && getModelTargetFormat(provider, model) === "claude";
-  const supportsRedactedThinking = !isKimiCoding && (supportsPromptCaching || modelTargetsClaude);
+  const supportsRedactedThinking =
+    !isKimiCoding &&
+    (supportsPromptCaching || modelTargetsClaude || opts.preserveThinkingSignatures === true);
 
   // Per-node thinking-replay declaration (modelCompatOverrides entry field
   // `thinkingReplay`) overrides the provider-prefix assumption:

@@ -31,7 +31,11 @@ import { getRequestTranslator, getResponseTranslator } from "./registry.ts";
 import { bootstrapTranslatorRegistry } from "./bootstrap.ts";
 import { scopeGeminiThoughtSignatureNamespace } from "../services/geminiThoughtSignatureStore.ts";
 import { extractResponsesWebSearchEvidence } from "./response/openai-responses/pureHelpers.ts";
-import { hasThinkingConfig, normalizeThinkingConfig } from "../services/provider.ts";
+import {
+  hasThinkingConfig,
+  normalizeThinkingConfig,
+  shouldPreserveClaudeThinkingSignatures,
+} from "../services/provider.ts";
 import { applyThinkingBudget } from "../services/thinkingBudget.ts";
 import { applyReasoningRuleDirective } from "@/lib/reasoningRouting/policy";
 import { getModelPreserveVideoUrl } from "@/lib/db/models/modelPreserveVideoUrl";
@@ -785,9 +789,14 @@ export function translateRequest(
   if (targetFormat === FORMATS.CLAUDE) {
     const isClaudePassthrough = sourceFormat === FORMATS.CLAUDE;
     const preserveCache = isClaudePassthrough || options?.preserveCacheControl === true;
+    const preserveThinkingSignatures = shouldPreserveClaudeThinkingSignatures(
+      provider,
+      (credentials as { providerSpecificData?: unknown } | null)?.providerSpecificData ?? null
+    );
     result = prepareClaudeRequest(result, provider, preserveCache, model, {
       fallbackToHeuristicWhenNoMarkers: true,
       reasoningCacheScope: options?.reasoningCacheScope,
+      preserveThinkingSignatures,
     });
   }
 

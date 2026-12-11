@@ -125,6 +125,7 @@ export const FREE_TIER_TOS: Record<string, TosVerdict> = {
   cortecs: "ok",
   tensormesh: "caution",
   runanywhere: "caution",
+  bf16: "ok",
 };
 
 export interface FreeTierTotals {

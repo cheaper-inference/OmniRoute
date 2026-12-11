@@ -518,6 +518,16 @@ export function getTargetFormat(provider, providerSpecificData: unknown = null) 
   return config.format || "openai";
 }
 
+export function shouldPreserveClaudeThinkingSignatures(
+  provider,
+  providerSpecificData: unknown = null
+): boolean {
+  const entry = getRegistryEntry(provider);
+  if (!entry) return false;
+  const alternate = resolveAlternateFormat(entry, providerSpecificData);
+  return alternate?.format === "claude" && alternate.preserveThinkingSignatures === true;
+}
+
 // Check if last message is from user
 export function isLastMessageFromUser(body) {
   const messages = body.messages || body.contents;

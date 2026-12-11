@@ -251,10 +251,12 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Radar v2 plan 09 W02 adds eight distinct prefixes with matching IDs and aliases (504 → 512).
   // Plan 05 W17 adds nine prefixes with matching IDs and aliases (512 → 521).
   // Plan 05 W18 reserves five provider IDs as aliases (521 → 526).
-  assert.equal(RESERVED_PREFIX_COUNT, 526);
+  // bf16.ai registers id and alias "bf16" (+1: 526 → 527).
+  assert.equal(RESERVED_PREFIX_COUNT, 527);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("bf16"), true);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }

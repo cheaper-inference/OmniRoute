@@ -6,6 +6,7 @@
  */
 import { APIKEY_PROVIDERS_GATEWAYS } from "./gateways";
 import { APIKEY_PROVIDERS_BEATAPI } from "./beatapi";
+import { APIKEY_PROVIDERS_BF16 } from "./bf16";
 import { APIKEY_PROVIDERS_EMPIRIOLABS } from "./empiriolabs";
 import { APIKEY_PROVIDERS_FRONTIER } from "./frontier-labs";
 import { APIKEY_PROVIDERS_INFERENCE } from "./inference-hosts";
@@ -26,6 +27,7 @@ import { APIKEY_PROVIDERS_RADAR_V2_09_W02 } from "./radar-v2-09-w02";
 export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_GATEWAYS,
   ...APIKEY_PROVIDERS_BEATAPI,
+  ...APIKEY_PROVIDERS_BF16,
   ...APIKEY_PROVIDERS_EMPIRIOLABS,
   ...APIKEY_PROVIDERS_FRONTIER,
   ...APIKEY_PROVIDERS_INFERENCE,
