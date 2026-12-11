@@ -320,7 +320,12 @@ gateway that holds its own Qoder accounts and exposes an OpenAI-compatible
 connection can route to it instead of `qodercli`:
 
 1. Run qoder2api and add your Qoder account to it (see its README). By default it listens
-   on `http://127.0.0.1:8790`.
+   on `http://127.0.0.1:8790`. This integration was verified against qoder2api
+   [v1.10.7](https://github.com/shuishuipingan/qoder2api-hub/releases/tag/v1.10.7); pin
+   that release rather than `latest`, for example
+   `ghcr.io/shuishuipingan/qoder2api-hub:1.10.7@sha256:38a7b7a43c6088285c51062277e3d707831f3e4a26c985f058fe9ed2d555b008`,
+   and set `QD_UPDATE_DISABLE=1` so the gateway does not update itself. Re-check this
+   route before moving to a newer qoder2api release.
 2. Point OmniRoute at it with `QODER2API_URL`, and set `QODER2API_KEY` when the gateway
    requires a key. `QODER2API_REALM` (`cn` or `intl`) is optional.
 3. Set `providerSpecificData.qoder2apiMode` to `"passthrough"` on the Qoder connection,
