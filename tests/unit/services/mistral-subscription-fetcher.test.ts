@@ -28,9 +28,8 @@ const {
   refreshMistralSubscriptionPlan,
   resetMistralSubscriptionPlanCache,
 } = await import("../../../open-sse/services/mistralSubscriptionFetcher.ts");
-const { registerConnectionStore } = await import(
-  "../../../open-sse/utils/registeredConnectionStore.ts"
-);
+const { registerConnectionStore } =
+  await import("../../../open-sse/utils/registeredConnectionStore.ts");
 
 /** Recorded mergeConnectionProviderSpecificData calls of the fake store. */
 const persistedPatches: Array<{ id: string; patch: Record<string, unknown> }> = [];
@@ -124,6 +123,10 @@ test("isOfficialMistralApiUrl accepts only the genuine https://api.mistral.ai or
   assert.equal(isOfficialMistralApiUrl("https://api.mistral.ai.evil.com/v1"), false);
   // Plain http fails.
   assert.equal(isOfficialMistralApiUrl("http://api.mistral.ai/v1"), false);
+  // Port sensitivity (URL origin normalization): the explicit default port
+  // stays official; a non-default port is a different origin.
+  assert.equal(isOfficialMistralApiUrl("https://api.mistral.ai:443/v1/chat/completions"), true);
+  assert.equal(isOfficialMistralApiUrl("https://api.mistral.ai:8443/v1/chat/completions"), false);
   // Unparsable input fails closed.
   assert.equal(isOfficialMistralApiUrl("not a url"), false);
   assert.equal(isOfficialMistralApiUrl(""), false);
@@ -334,9 +337,7 @@ test("a network failure resolves to null and negative-caches briefly", async () 
   assert.equal(failingCalls, 1);
 
   // Within the negative TTL no new fetch happens.
-  const { fetchImpl: probeFetch, calls: probeCalls } = countingFetch([
-    CAPTURE_SUBSCRIPTION_BODY,
-  ]);
+  const { fetchImpl: probeFetch, calls: probeCalls } = countingFetch([CAPTURE_SUBSCRIPTION_BODY]);
   const stillNegative = await refreshMistralSubscriptionPlan({
     connectionId: "conn-net-error",
     apiKey: "test-key",
@@ -375,6 +376,84 @@ test("the lookup never rejects — a transport throwing at any stage resolves nu
   });
   assert.equal(invalidJsonLabel, null);
   assert.equal(getMistralUserPlanLabel("conn-bad-json"), null);
+});
+
+test("a synchronously throwing transport stays retryable — the in-flight registration precedes any settle", async () => {
+  // The settled-promise-stuck case CodeRabbit described: without the
+  // registration-before-settle ordering, a sync-throwing fetchImpl settled
+  // the in-flight promise before planInFlight.set registered it, so the
+  // finally's delete missed the entry and every later lookup for this
+  // connection returned the same settled null forever — no retry, ever.
+  let calls = 0;
+  const syncThrowingFetch = (_url: string, _init: RequestInit): Promise<Response> => {
+    calls++;
+    throw new Error("transport construction failed");
+  };
+
+  const first = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-inflight-sync",
+    apiKey: "test-key",
+    fetchImpl: syncThrowingFetch,
+    now: () => 0,
+  });
+  assert.equal(first, null);
+  assert.equal(calls, 1);
+
+  // Within the 5-minute negative TTL the negative cache answers — no fetch.
+  const withinTtl = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-inflight-sync",
+    apiKey: "test-key",
+    fetchImpl: syncThrowingFetch,
+    now: () => 60 * 1000,
+  });
+  assert.equal(withinTtl, null);
+  assert.equal(calls, 1, "the negative TTL must serve the cached no-data answer");
+
+  // Past the TTL the lookup must fetch again — the settled promise must NOT
+  // be stuck in the in-flight map.
+  const pastTtl = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-inflight-sync",
+    apiKey: "test-key",
+    fetchImpl: syncThrowingFetch,
+    now: () => 5 * 60 * 1000 + 1,
+  });
+  assert.equal(pastTtl, null);
+  assert.equal(calls, 2, "after the negative TTL the lookup must be retryable");
+});
+
+test("an async-rejecting transport follows the same retryable lifecycle", async () => {
+  let calls = 0;
+  const rejectingFetch = (_url: string, _init: RequestInit): Promise<Response> => {
+    calls++;
+    return Promise.reject(new Error("connection reset"));
+  };
+
+  const first = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-inflight-async",
+    apiKey: "test-key",
+    fetchImpl: rejectingFetch,
+    now: () => 0,
+  });
+  assert.equal(first, null);
+  assert.equal(calls, 1);
+
+  const withinTtl = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-inflight-async",
+    apiKey: "test-key",
+    fetchImpl: rejectingFetch,
+    now: () => 60 * 1000,
+  });
+  assert.equal(withinTtl, null);
+  assert.equal(calls, 1);
+
+  const pastTtl = await refreshMistralSubscriptionPlan({
+    connectionId: "conn-inflight-async",
+    apiKey: "test-key",
+    fetchImpl: rejectingFetch,
+    now: () => 5 * 60 * 1000 + 1,
+  });
+  assert.equal(pastTtl, null);
+  assert.equal(calls, 2);
 });
 
 test("refresh without a connection id or usable key never fetches", async () => {
@@ -497,8 +576,12 @@ test("warmMistralUserPlanFromConnectionData serves a persisted label immediately
 });
 
 test("warm skips unusable persisted values without seeding the cache", () => {
-  warmMistralUserPlanFromConnectionData("conn-warm-bad", { [MISTRAL_VIBE_USER_PLAN_PERSIST_KEY]: 42 });
-  warmMistralUserPlanFromConnectionData("conn-warm-bad", { [MISTRAL_VIBE_USER_PLAN_PERSIST_KEY]: "   " });
+  warmMistralUserPlanFromConnectionData("conn-warm-bad", {
+    [MISTRAL_VIBE_USER_PLAN_PERSIST_KEY]: 42,
+  });
+  warmMistralUserPlanFromConnectionData("conn-warm-bad", {
+    [MISTRAL_VIBE_USER_PLAN_PERSIST_KEY]: "   ",
+  });
   warmMistralUserPlanFromConnectionData("conn-warm-bad", null);
   warmMistralUserPlanFromConnectionData("conn-warm-bad", undefined);
   warmMistralUserPlanFromConnectionData(null, { [MISTRAL_VIBE_USER_PLAN_PERSIST_KEY]: "Team" });
