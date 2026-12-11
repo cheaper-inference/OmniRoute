@@ -1030,6 +1030,12 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "dahl", modelId: "deepseek-ai/DeepSeek-V4-Flash-0731", displayName: "DeepSeek V4 Flash", monthlyTokens: 0, creditTokens: 100_000_000, freeType: "one-time-initial", poolKey: "dahl", tos: "caution", gates: ["new-accounts-only"] },
   { provider: "dahl", modelId: "zai-org/GLM-5.3-Flash", displayName: "GLM 5.3 Flash", monthlyTokens: 0, creditTokens: 100_000_000, freeType: "one-time-initial", poolKey: "dahl", tos: "caution", gates: ["new-accounts-only"] },
 
+  // evidence: public-page https://gonkarouter.io/pricing (2026-12-07).
+  // New accounts share one 1M-token signup balance across the models listed at https://gonkarouter.io/models.
+  { provider: "gonkarouter", modelId: "zai-org/GLM-5.3-Flash", displayName: "GLM 5.3 Flash", monthlyTokens: 0, creditTokens: 1_000_000, freeType: "one-time-initial", poolKey: "gonkarouter-signup", tos: "caution", gates: ["new-accounts-only"] },
+  { provider: "gonkarouter", modelId: "deepseek-ai/DeepSeek-V4-Flash-0731", displayName: "DeepSeek V4 Flash", monthlyTokens: 0, creditTokens: 1_000_000, freeType: "one-time-initial", poolKey: "gonkarouter-signup", tos: "caution", gates: ["new-accounts-only"] },
+  { provider: "gonkarouter", modelId: "MiniMaxAI/MiniMax-M2.7", displayName: "MiniMax M2.7", monthlyTokens: 0, creditTokens: 1_000_000, freeType: "one-time-initial", poolKey: "gonkarouter-signup", tos: "caution", gates: ["new-accounts-only"] },
+
   // evidence: public-page https://regolo.ai/pricing/ (2026-12-04).
   // The card-free trial lasts 30 days at 1M weighted tokens a day. GPT OSS 120B uses a 1× multiplier.
   { provider: "regolo", modelId: "gpt-oss-120b", displayName: "GPT OSS 120B", monthlyTokens: 0, creditTokens: 30_000_000, freeType: "one-time-initial", poolKey: "regolo-trial", tos: "ok", gates: ["new-accounts-only"] },
@@ -1118,6 +1124,9 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: public-page https://www.siliconflow.cn/news/aa52fbe4-3577-4929-8934-b4f3d4981e91 (2026-12-04)
   // Identity gate: https://api-docs.siliconflow.cn/docs/userguide/faqs/rate-limit-and-upgradation
   { provider: "siliconflow-cn", modelId: "Qwen/Qwen3.5-9B", displayName: "Qwen3.5-9B (signup credit)", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "siliconflow-cn-signup", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  // evidence: public-page https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  // Personal Free account, no card. 50 requests/day × 800 estimated tokens/request × 30 days.
+  { provider: "hanzo", modelId: "enso-auto", displayName: "Enso Auto", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "hanzo-free", tos: "caution" },
 
   // evidence: public-page https://nabh.cloud/pricing/ and https://nabh.cloud/docs/quickstart/ (2026-12-07).
   // The Free plan for gpt-oss-20b has account-wide limits of 500 requests/day and 5 requests/min.

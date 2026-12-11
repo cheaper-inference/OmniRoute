@@ -13,8 +13,10 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "TG",
     website: "https://www.together.ai",
     hasFree: false,
+    freeNote:
+      "Prepaid API access requires a $15 first credit purchase and $5 minimum top-ups thereafter.",
     notice: {
-      text: "No free tier — Together AI is fully prepaid and requires a minimum $5 credit purchase (valid payment method) before API calls work. The former $25 signup credit was retired.",
+      text: "No free tier — Together AI is fully prepaid and requires a $15 first credit purchase (valid payment method) before API calls work, with $5 minimum top-ups thereafter. The former $25 signup credit was retired.",
       apiKeyUrl: "https://api.together.ai/settings/api-keys",
     },
   },
@@ -318,7 +320,7 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     subscriptionRisk: true,
     riskNoticeVariant: "unofficial-service",
     hasFree: false,
-    freeNote: "Free tier available — no credit card required",
+    freeNote: "API usage is prepaid, with top-ups starting at $5.",
   },
   friendliai: {
     id: "friendliai",

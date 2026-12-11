@@ -148,7 +148,10 @@ test("the live rewrite plan refreshes the legacy provider table and satisfies th
   // W11 adds the JamAI Base pool: 74 → 75.
   // Plan 09 W01 adds the DreamPrompting and Rewind pools and the Crazyrouter and SiliconFlow CN
   // offers: 75 → 79. W12 adds five gated offers and retires two providers' old offers: 79 → 82.
-  assert.equal(providerLines.length, 83);
+  // W16 adds the GonkaRouter signup offer: 82 → 83.
+  // W18 adds Hanzo's daily request quota: 83 → 84. https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  // W15 adds the Nabh Cloud row: 84 → 85.
+  assert.equal(providerLines.length, 85);
   assert.ok(providerLines.length > pools.length);
   for (const line of providerLines.filter((row: string) => row.includes("~"))) {
     const id = line.split("`")[1];

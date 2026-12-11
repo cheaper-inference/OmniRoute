@@ -314,10 +314,12 @@ test("public free-token figures after the re-audit", () => {
   // W10 adds an estimated 1.2M from Inferbase's daily request quota.
   // W11 adds the shared 3M monthly ELLM chat pool.
   // Radar v2 plan 09 W01 adds DreamPrompting (15M) and Rewind (150K).
-  assert.equal(pub.steadyRecurringTokens, 134_186_000);
+  // W18 adds Hanzo's estimated 1.2M to both headlines: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  assert.equal(pub.steadyRecurringTokens, 135_386_000);
   // E2 removes 63.5M from first-month signup pools; Scaleway moves behind a payment method.
   // W08 adds 100M for Dahl and up to 30M for Regolo.
-  assert.equal(pub.firstMonthRealisticTokens, 264_186_000);
+  // W16 adds GonkaRouter's 1M-token signup pool.
+  assert.equal(pub.firstMonthRealisticTokens, 266_386_000);
   // W12 adds the monthly equivalents of the GigaChat Pro and Max annual allowances.
   assert.equal(pub.gatedRecurringTokens, 12_016_666);
   // Nara and the Telegram boost total 225M. Navy adds a Discord-gated 4.5M.
@@ -346,7 +348,8 @@ test("row-sum reading and retired ledger after the re-audit", () => {
   assert.equal(m.liveTokens, 677_166_666);
   assert.equal(m.retiredTokens, 11_099_000_000);
   assert.equal(m.totalTokens, 11_776_166_666);
-  assert.equal(m.realSteadyTokens, 134_186_000);
+  // Hanzo meters requests, which contribute only to the real figure here: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  assert.equal(m.realSteadyTokens, 135_386_000);
   assert.equal(formatTokenHeadline(m.totalTokens), "~11.8B");
   assert.equal(m.retiredShare, 11_099_000_000 / 11_776_166_666);
   assert.equal(Math.round(m.retiredShare * 1000) / 10, 94.2);
@@ -373,7 +376,8 @@ test("catalog counts after the re-audit", () => {
   // W10 adds one numeric pool from Inferbase.
   // W11 adds the JamAI Base monthly pool.
   // Radar v2 plan 09 W01 adds two ungated quota pools.
-  assert.equal(c.publishedQuotaPools, 33);
+  // W18 adds one Hanzo quota pool: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  assert.equal(c.publishedQuotaPools, 34);
   // E2 removes eight API-key offers after rechecking their routes or eligibility.
   // E1c adds two API-key offers. W03c adds Navy and removes api-airforce.
   // W04 adds four API-key offers: Plugsky, Kiosapi, Septor and Gizmo.
@@ -389,9 +393,12 @@ test("catalog counts after the re-audit", () => {
   // W11 adds the JamAI Base API-key offer.
   // Radar v2 plan 09 W01 adds four API-key providers with catalog offers.
   // W12 adds five providers with gated catalog rows; glm and Baichuan leave the count.
-  assert.equal(c.providersWithFreeOffer.total, 75);
+  // W16 adds one API-key catalog offer from GonkaRouter.
+  // W18 adds one API-key offer for Hanzo: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  // W15 adds one API-key offer for Nabh Cloud.
+  assert.equal(c.providersWithFreeOffer.total, 77);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 72,
+    "api-key": 74,
     keyless: 2,
     "tool-account": 1,
     "web-chat": 0,
@@ -411,8 +418,11 @@ test("catalog counts after the re-audit", () => {
   // W11 adds one access row and one model ID.
   // Radar v2 plan 09 W01 adds five access rows across four new model IDs.
   // W12 adds 17 gated rows and retires three; 11 new distinct active model IDs on net.
-  assert.equal(c.accessRows, 344);
-  assert.equal(c.freeModels, 300);
+  // W16 adds three GonkaRouter rows for model IDs already counted under Dahl.
+  // W18 adds enso-auto at Hanzo: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  // W15 adds one row for the gpt-oss-20b model ID already counted at OVH.
+  assert.equal(c.accessRows, 348);
+  assert.equal(c.freeModels, 301);
 });
 
 test("Z.AI lists three uncapped Flash models in one pool without a token allowance", () => {
@@ -599,6 +609,8 @@ test("every free row with a quota carries dated evidence that matches its econom
         "W11",
         "Radar v2 09 W01",
         "E5",
+        "N3",
+        "N5",
       ].includes(lastWave)
         ? live.map(({ modelId }) => key({ provider, modelId }))
         : []
@@ -628,7 +640,8 @@ test("every free row with a quota carries dated evidence that matches its econom
   // W11 adds one quota record for JamAI Base.
   // Radar v2 plan 09 W01 adds two recurring token-quota records.
   // W12 adds four Logfare request-quota rows and two GigaChat token-quota rows.
-  assert.equal(quota.length, 235);
+  // W18 adds the enso-auto evidence record: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  assert.equal(quota.length, 236);
   assert.ok(!quota.some((e: { provider: string }) => e.provider === "api-airforce"));
   const dateByWave: Record<string, string> = {
     E1a: "2026-11-27",
@@ -641,6 +654,7 @@ test("every free row with a quota carries dated evidence that matches its econom
     W10: "2026-12-06",
     W11: "2026-12-06",
     "Radar v2 09 W01": "2026-12-04",
+    N5: "2026-12-07", // https://docs.hanzo.ai/docs/agents/ (2026-12-07).
     E5: "2026-12-07",
   };
   for (const e of quota) {

@@ -48,17 +48,42 @@ in its `artifact_id`. With the template defaults, the snapshot contains whatever
 ## Update the listing
 
 The listing owner edits the image and listing text in the DigitalOcean Vendor
-Portal. The listing description lives in the portal. To submit a new image for
-review, the owner can also manually dispatch the
+Portal. Once the workflow reaches the default branch, the
 [DigitalOcean Marketplace image workflow](../../.github/workflows/digitalocean-marketplace.yml)
-with a stable release version and `submit=true`. The workflow checks the
-published Docker tags, builds the snapshot and checks `https://<droplet-ip>/api/health`
-on a temporary Droplet. With the default `submit=false`, the workflow rehearses
-the build and smoke test without submitting the snapshot.
+can run after each successful **Publish to Docker Hub** run from a stable tag
+push or release in this repository. Set `DO_MARKETPLACE_AUTO` as a GitHub
+repository variable so the job can read it before entering the
+`digitalocean-marketplace` environment.
+
+| `DO_MARKETPLACE_AUTO` | Behavior                                                               |
+| --------------------- | ---------------------------------------------------------------------- |
+| Unset or `off`        | Manual dispatch only (default).                                        |
+| `build`               | Build the snapshot and run the HTTPS smoke test without submitting it. |
+| `submit`              | Build, smoke-test and submit the snapshot for review.                  |
+
+The workflow checks that the release tag and `cheaperinference/omniroute:latest`
+have the same digest. Automatic runs skip the build if an
+`omniroute-<version>-*` snapshot already exists. To rebuild a version, manually
+dispatch the workflow with the stable version. The default `submit=false`
+builds the snapshot and checks `https://<droplet-ip>/api/health` on a temporary
+Droplet. Set `submit=true` to also submit the tested snapshot.
+
+The run summary lists the `omniroute-*` snapshots older than the three newest.
+The workflow never deletes snapshots. The owner can delete old snapshots in the
+DigitalOcean console after confirming which snapshot the listing uses.
+
+DigitalOcean reviews new submissions before the public version changes. A
+submission already in review blocks the next submission, which the workflow
+reports as `blocked-by-review`. To read the public listing version, run this
+command from the repository root.
+
+```sh
+VERSION=X.Y.Z node scripts/ci/digitalocean-marketplace.mjs verify
+```
 
 Set `DO_MARKETPLACE_TOKEN` and `DO_MARKETPLACE_APP_ID` as a secret and a variable,
 respectively, in the `digitalocean-marketplace` GitHub environment. The token also
-needs permission to tag the smoke Droplet.
+needs permission to list team snapshots and tag the smoke Droplet.
 
 Droplets created from earlier images keep the `OMNIROUTE_IMAGE` setting in
 `/opt/omniroute/.env` pointed at the `omniroute:latest` image in Docker Hub's

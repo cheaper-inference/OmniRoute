@@ -274,6 +274,9 @@ function buildClaudeExtraUsageQuota(extraUsage: any) {
   const scale = claudeExtraUsageScale(extraUsage);
   const monthlyLimit = Number(extraUsage?.monthly_limit ?? 0) / scale;
   const usedCredits = Number(extraUsage?.used_credits ?? 0) / scale;
+  const monthlySpendReported = [extraUsage?.monthly_limit, extraUsage?.used_credits].every(
+    (value) => typeof value === "number" && Number.isFinite(value) && value >= 0
+  );
   const utilization = Number(extraUsage?.utilization ?? 0);
   const remainingPercentage = Number.isFinite(utilization)
     ? Math.max(0, 100 - utilization)
@@ -284,6 +287,7 @@ function buildClaudeExtraUsageQuota(extraUsage: any) {
     used: Number.isFinite(usedCredits) ? usedCredits : 0,
     total: Number.isFinite(monthlyLimit) ? monthlyLimit : 0,
     currency: extraUsage?.currency,
+    monthlySpendReported,
   });
 }
 

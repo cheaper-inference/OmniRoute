@@ -316,8 +316,27 @@ requests to embedded service handlers under `/api/services`, skips embedded serv
 and marks their stored models unavailable. It also blocks mutations under `/api/local`
 (local service launchers), `/api/vnc-session`, and `/api/system/version`.
 
+The Store edition blocks plugin marketplace installs via `POST /api/plugins/marketplace/install`
+and blocks the CLIProxyAPI update lookup at `/api/version-manager/check-update` for every HTTP
+method handled by the management policy, including `GET`. Installed plugins and plugins from
+local folders remain available. Local status reads for cloudflared and AgentBridge remain
+available. The built-in skills `eval_code` and `execute_command` reject requests before
+starting a sandbox container.
+
 The Microsoft Store delivers app updates. The dashboard skips release lookups and hides
 its update banner and download link. [Microsoft Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+#### Building the .msix
+
+Once the workflow is on the repository's default branch, open **Actions → Build Microsoft Store MSIX → Run workflow**.
+Copy the values from your app's **Product management → Product identity** page in Partner Center.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+After the run succeeds, download `omniroute-store-msix` from **Artifacts**. It contains the unsigned
+x64 `.msix` and is retained for three days.
 
 ## Smoke Testing Packaged Build
 

@@ -71,17 +71,21 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // W11 adds the JamAI Base model and monthly pool: 683 → 684.
     // Radar v2 plan 09 W01 adds five rows and two ungated recurring pools: 684 → 689.
     // W12 adds 17 gated identities: 689 → 706. Retirements keep their catalog identities.
+    // W16 adds three GonkaRouter signup identities: 706 → 709.
+    // W18 adds one Hanzo identity and one recurring pool: 709 → 710. https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+    // W15 adds the Nabh Cloud identity and recurring pool: 710 → 711 identities.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 707);
+    assert.equal(new Set(identities).size, 711);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "0e06286e11baa55ccd0eea636b6d3eeb8c529c30168cf156c1e80ea10aabfa43"
+      "f62570dbd93e68ae4b021af10d259a29f998a66bd0c090e1d3276df5b2957f85"
     );
-    assert.equal(totals.modelCount, 707);
+    assert.equal(totals.modelCount, 711);
     // Ungated recurring pools: 33 → 32. The agy rows are rate-limited without a token cap
     // now, so the agy pool no longer counts as a steady monthly pool. W11 and W01 add three pools.
-    assert.equal(totals.poolCount, 36);
+    // W15 adds the Nabh Cloud pool with zero monthly tokens: 36 → 37.
+    assert.equal(totals.poolCount, 37);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 

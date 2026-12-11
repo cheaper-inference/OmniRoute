@@ -9,6 +9,8 @@
         "scripts/build/betterSqlitePrebuildTarget.mjs",
         "scripts/build/build-next-isolated.mjs",
         "scripts/build/build-tproxy-native.mjs",
+        "scripts/build/buildToolRunner.mjs",
+        "scripts/build/colocate-standalone.mjs",
         "scripts/build/colocateOptionals.mjs",
         "scripts/build/fixPlaywrightAndroid.mjs",
         "scripts/build/native-binary-compat.mjs",

@@ -27,6 +27,29 @@ import { simplellmProvider } from "./registry/simplellm/index.ts";
 import { aihubmixProvider } from "./registry/aihubmix/index.ts";
 import { infronProvider } from "./registry/infron/index.ts";
 import { zroProvider } from "./registry/zro/index.ts";
+import { wallabyProvider } from "./registry/wallaby/index.ts";
+import { impossiblProvider } from "./registry/impossibl/index.ts";
+import { gonkarouterProvider } from "./registry/gonkarouter/index.ts";
+import { vectoreeProvider } from "./registry/vectoree/index.ts";
+import { routerplexProvider } from "./registry/routerplex/index.ts";
+import { standardcomputeProvider } from "./registry/standardcompute/index.ts";
+import { hpcAiProvider } from "./registry/hpc-ai/index.ts";
+import { theGridProvider } from "./registry/the-grid/index.ts";
+import { reflectionAiProvider } from "./registry/reflection-ai/index.ts";
+import { cometapiProvider } from "./registry/cometapi/index.ts";
+import { edenaiRunProvider } from "./registry/edenai-run/index.ts";
+import { crusoecloudProvider } from "./registry/crusoecloud/index.ts";
+import { gmiServingProvider } from "./registry/gmi-serving/index.ts";
+import { aiandProvider } from "./registry/aiand/index.ts";
+import { coralbricksProvider } from "./registry/coralbricks/index.ts";
+import { cortecsProvider } from "./registry/cortecs/index.ts";
+import { tensormeshProvider } from "./registry/tensormesh/index.ts";
+import { runanywhereProvider } from "./registry/runanywhere/index.ts";
+import { bilibiliIndexTranslateProvider } from "./registry/bilibili-index-translate/index.ts";
+import { hanzoProvider } from "./registry/hanzo/index.ts";
+import { unisoundProvider } from "./registry/unisound/index.ts";
+import { infiniAiProvider } from "./registry/infini-ai/index.ts";
+import { router9Provider } from "./registry/router9/index.ts";
 import { inferbaseProvider } from "./registry/inferbase/index.ts";
 import { jamaibaseProvider } from "./registry/jamaibase/index.ts";
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
@@ -36,6 +59,14 @@ import { siliconflowCnProvider } from "./registry/siliconflow-cn/index.ts";
 import { netwrckProvider } from "./registry/netwrck/index.ts";
 import { amuxProvider } from "./registry/amux/index.ts";
 import { apimartProvider } from "./registry/apimart/index.ts";
+import { ifmProvider } from "./registry/ifm/index.ts";
+import { ospreyaiProvider } from "./registry/ospreyai/index.ts";
+import { refuselessProvider } from "./registry/refuseless/index.ts";
+import { cubenceProvider } from "./registry/cubence/index.ts";
+import { fennoProvider } from "./registry/fenno/index.ts";
+import { packycodeProvider } from "./registry/packycode/index.ts";
+import { closeaiProxyProvider } from "./registry/closeai-proxy/index.ts";
+import { dmxapiProvider } from "./registry/dmxapi/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -603,6 +634,29 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   aihubmix: aihubmixProvider,
   infron: infronProvider,
   zro: zroProvider,
+  wallaby: wallabyProvider,
+  impossibl: impossiblProvider,
+  gonkarouter: gonkarouterProvider,
+  vectoree: vectoreeProvider,
+  routerplex: routerplexProvider,
+  standardcompute: standardcomputeProvider,
+  "hpc-ai": hpcAiProvider,
+  "the-grid": theGridProvider,
+  "reflection-ai": reflectionAiProvider,
+  cometapi: cometapiProvider,
+  "edenai-run": edenaiRunProvider,
+  crusoecloud: crusoecloudProvider,
+  "gmi-serving": gmiServingProvider,
+  aiand: aiandProvider,
+  coralbricks: coralbricksProvider,
+  cortecs: cortecsProvider,
+  tensormesh: tensormeshProvider,
+  runanywhere: runanywhereProvider,
+  "bilibili-index-translate": bilibiliIndexTranslateProvider,
+  hanzo: hanzoProvider,
+  unisound: unisoundProvider,
+  "infini-ai": infiniAiProvider,
+  router9: router9Provider,
   inferbase: inferbaseProvider,
   jamaibase: jamaibaseProvider,
   crazyrouter: crazyrouterProvider,
@@ -612,6 +666,14 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   netwrck: netwrckProvider,
   amux: amuxProvider,
   apimart: apimartProvider,
+  ifm: ifmProvider,
+  ospreyai: ospreyaiProvider,
+  refuseless: refuselessProvider,
+  cubence: cubenceProvider,
+  fenno: fennoProvider,
+  packycode: packycodeProvider,
+  "closeai-proxy": closeaiProxyProvider,
+  dmxapi: dmxapiProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,
