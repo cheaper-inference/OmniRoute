@@ -4,28 +4,24 @@
 
 ---
 
-> **Maßgebliche Quelle:** `open-sse/utils/publicCreds.ts`
-> **Tests:** `tests/unit/publicCreds.test.ts`
-> **Zuletzt aktualisiert:** 2026-08-07 — v3.8.50
-> **Zielgruppe:** Entwickler, die Anbieter integrieren, deren öffentliche CLIs OAuth client_id / client_secret / Firebase Web API-Schlüssel enthalten.
-> **Status:** **VERPFLICHTEND** für sämtlichen neuen Code, der Identifikatoren von Upstream-Anbietern einbettet.
+> **Quelle der Wahrheit:** `open-sse/utils/publicCreds.ts`** Tests:** `tests/unit/publicCreds.test.ts`** Publikum:** Ingenieure integrieren Anbieter, die öffentliche OAuth Client-ID/Client_Geheimnis/Firebase-Web API Schlüssel in ihrem öffentlichen CLIs bereitstellen.** Status:****MANDATORY** für alle neuen Codes, die Upstream-Identifikatoren einbetten.
 
-## Warum dies existiert
+## Warum es das gibt
 
-- [OAuth 2.0 für native Apps (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret für installierte Apps sind öffentlich; PKCE stellt die eigentliche Sicherheit bereit.
-- [Firebase-API-Schlüssel](https://firebase.google.com/docs/projects/api-keys) — Webclient-Identifikatoren sind grundsätzlich öffentlich.
+- [OAuth 2.0 für native Apps (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id/client_secret für installierte Apps sind öffentlich; PKCE sorgt für die eigentliche Sicherheit.
+- [Firebase- API Schlüssel und](https://firebase.google.com/docs/projects/api-keys) — Webclient-IDs sind von Natur aus öffentlich.
 
-OmniRoute muss diese Werte einbetten, damit Benutzer, die keine `.env` konfigurieren, dennoch standardmäßig einen funktionierenden OAuth-Ablauf erhalten. Ohne eingebetteten Fallback funktionieren die Gemini- / Antigravity-Anbieter nicht mehr für Benutzer, die nach dem Prinzip „einfach klonen und ausführen“ vorgehen.
+OmniRoute muss diese Werte einbetten, damit Benutzer, die `.env` nicht konfigurieren, trotzdem sofort einen funktionierenden OAuth Flow erhalten. Ohne einen eingebetteten Fallback funktionieren die Gemini / Antigravity -Anbieter nicht mehr für jeden Benutzer, der dem „Einfach klonen und ausführen“-Pfad folgt.
 
-Literale Werte wie `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` werden jedoch von **GitHub Secret Scanning**, **Semgrep** und ähnlichen Muster-Scannern erkannt. Jede Veröffentlichung führt zu einer Flut störender Fehlalarme, der Push-Schutz blockiert legitime Commits und Betreiber verlieren das Vertrauen in den Warnungs-Feed.
+Literale Werte wie `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` werden jedoch abgeglichen**GitHub Geheimes Scannen** ,** Semgrep** und ähnliche Musterscanner. Jede Veröffentlichung wird zu einem lauten Strom falsch positiver Ergebnisse, der Push-Schutz blockiert legitime Commits und die Betreiber vertrauen dem Alarm-Feed nicht mehr.
 
-Der Helper `open-sse/utils/publicCreds.ts` erfüllt beide Anforderungen gleichzeitig:
+Der `open-sse/utils/publicCreds.ts` Helfer löst beide Einschränkungen gleichzeitig:
 
-- Bettet den öffentlichen Identifikator als **XOR-maskierte Bytefolge** ein (kein Scanner-Muster im Quellcode).
-- Dekodiert ihn zur Laufzeit über `decodePublicCred` / `resolvePublicCred`.
-- Erkennt Rohwerte, die bereits bekannten Präfixen folgen (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`), und reicht sie unverändert durch, sodass Benutzer mit Rohwerten in ihrer bestehenden `.env` **ohne jegliche Migration** weiterarbeiten können.
+- Bettet die öffentliche Kennung als ein** XOR-maskierte Bytefolge** (kein Scannermuster in der Quelle).
+- Dekodiert zur Laufzeit über `decodePublicCred` / `resolvePublicCred`.
+- Erkennt Rohwerte, die bereits bekannten Präfixen (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) folgen, und leitet sie unverändert weiter, sodass Benutzer mit Rohwerten in ihrem vorhandenen `.env` weiterhin damit arbeiten können** Nullmigration** .
 
-Dies ist **Verschleierung, keine Verschlüsselung.** Jeder, der den Quellcode liest, kann den Wert wiederherstellen — was unproblematisch ist, da der Wert grundsätzlich öffentlich ist. Das einzige Ziel besteht darin, Treffer durch Scanner-RegEx zu vermeiden.
+Das ist** Verschleierung, keine Verschlüsselung.** Jeder, der die Quelle liest, kann den Wert — wiederherstellen, was in Ordnung ist, da der Wert von Natur aus öffentlich ist. Das einzige Ziel besteht darin, Scanner-Regex-Übereinstimmungen zu vermeiden.
 
 ## Das verbindliche Muster
 

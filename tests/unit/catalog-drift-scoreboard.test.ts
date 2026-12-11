@@ -307,7 +307,7 @@ test("CLI reads the report files and promotes the explicitly requested monthly o
   const report = join(dir, "report.json");
   const probes = driftReport.probes.map((probe, i) => ({
     ...probe,
-    provider: config.modelListProviders[i],
+    provider: config.modelListProviders[i] ?? probe.provider,
   }));
   writeFileSync(report, JSON.stringify({ ...driftReport, probes }));
   const args = [
@@ -340,7 +340,14 @@ test("CLI reads the report files and promotes the explicitly requested monthly o
   assert.equal(monthly.method, "catalog-scoreboard-v1");
   assert.equal(monthly.month, month);
   assert.equal(monthly.labels.correctPct, 0.811);
-  assert.equal(monthly.modelLists.alivePct, 0.139);
+  assert.deepEqual(monthly.modelLists, {
+    providers: config.modelListProviders,
+    catalogIds: 71,
+    aliveCatalogIds: 10,
+    alivePct: 0.141,
+    target: 0.95,
+    meetsTarget: false,
+  });
   assert.equal(monthly.evidence.freshPct, 0.9);
   assert.equal(monthly.providers.length, 40);
 

@@ -50,7 +50,7 @@ test.after(() => {
 });
 
 test("flag-off gate runs before authentication", async () => {
-  delete process.env.RADAR_ENABLED;
+  process.env.RADAR_ENABLED = "false";
   const response = await route.GET(request("GET"));
   const text = await response.text();
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { comboTargetScheduleSchema } from "@omniroute/open-sse/services/combo/targetSchedule";
 import { isReservedComboName } from "@/shared/constants/autoComboNames";
 import {
   ACCOUNT_FALLBACK_STRATEGY_VALUES,
@@ -19,6 +20,7 @@ import {
   COMBO_NON_CHAT_STRATEGIES,
 } from "@omniroute/open-sse/config/comboEndpoints.ts";
 import { OPENAI_SERVICE_TIER_VALUES } from "@omniroute/open-sse/config/serviceTier.ts";
+import { jevInstructionsSchema } from "@omniroute/open-sse/services/combo/jevInstructions.ts";
 import { decisionRoutingConfigSchema } from "@omniroute/open-sse/services/decision/schema.ts";
 
 // ──── Combo Schemas ────
@@ -28,6 +30,7 @@ export const comboStepMetaSchema = {
   weight: z.number().min(0).max(100).optional().default(0),
   label: z.string().trim().min(1).max(200).optional(),
   fallbackOnlyOnQuotaExhaustion: z.boolean().optional(),
+  schedule: comboTargetScheduleSchema.optional(),
 };
 
 export const comboModelStepInputSchema = z.object({
@@ -184,6 +187,7 @@ export const comboRuntimeConfigSchema = z
   .object({
     responseValidation: responseValidationSchema.optional(),
     strategy: comboStrategySchema.optional(),
+    jevInstructions: jevInstructionsSchema.optional(),
     maxRetries: z.coerce.number().int().min(0).max(10).optional(),
     retryDelayMs: z.coerce.number().int().min(0).max(60000).optional(),
     fallbackDelayMs: z.coerce.number().int().min(0).max(60000).optional(),
@@ -221,6 +225,13 @@ export const comboRuntimeConfigSchema = z
     nestedComboMode: z.enum(["flatten", "execute"]).optional(),
     trackMetrics: z.boolean().optional(),
     reasoningTokenBufferEnabled: z.boolean().optional(),
+    // COMBO_REASONING_HOLDBACK_ENABLED: hold a streaming target back until its first answer, and
+    // list the providers that may receive the reasoning draft of a target that was cut.
+    retainReasoningBeforeAnswer: z.boolean().optional(),
+    reasoningCheckpointProviders: z.array(z.string().trim().min(1).max(100)).max(20).optional(),
+    // COMBO_STREAM_CHECKPOINT_ENABLED: resume a stream cut after output at the next target,
+    // among the providers listed in `reasoningCheckpointProviders`.
+    resumeStreamFromCheckpoint: z.boolean().optional(),
     // Keep (not drop) targets whose known output ceiling is below max_tokens.
     outputLimitAdvisory: z.boolean().optional(),
     reasoningTransportFallback: z.enum(["skip", "drop"]).optional(),

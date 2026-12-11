@@ -22,9 +22,9 @@ OmniRoute ამოწმებს upstream შეცდომების პ�
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) და
 403-ის განშტოებისთვის, რომელიც მას იყენებს.
 
-## ჩაშენებული საკვანძო სიტყვები
+## ჩამონტაჟებული საკვანძო სიტყვები
 
-ეს 7 ქვეცნობარი ყოველთვის გამოიყენება (რეგისტრის გაუთვალისწინებლად), ნებისმიერი მორგებული სიისგან დამოუკიდებლად:
+ეს 7 ქვესტრიქონი ყოველთვის გამოიყენება (გადაწყვეტილების გარეშე), ნებისმიერი მორგებული სიის მიუხედავად:
 
 ```
 account_deactivated
@@ -36,72 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> პროვაიდერების მიერ დაბლოკვის ფორმულირების ცვლილებასთან ერთად ეს სიაც ვითარდება. ავტორიტეტული
-> ასლია `ACCOUNT_DEACTIVATED_SIGNALS` ფაილში `open-sse/services/accountFallback.ts`;
-> ზემოთ მოცემული ბლოკი განიხილეთ, როგორც კონკრეტული მომენტის ანაბეჭდი.
+> ეს სია ვითარდება, როდესაც პროვაიდერები ცვლიან აკრძალვის ფორმულირებას. ავტორიტეტული ასლი არის `ACCOUNT_DEACTIVATED_SIGNALS` `open-sse/services/accountFallback.ts` ში; ზემოთ მოცემულ ბლოკს სნეპშოტად მოეპყარით.
 
-### დაბლოკვა არ არის: ოპერატორის მიერ გადასაჭრელი ვერიფიკაციის მოთხოვნები
+### არ არის აკრძალვა: ოპერატორის მიერ მოქმედი გადამოწმების მოთხოვნა
 
-`verify your account to continue` **ადრე შედიოდა** ზემოთ მოცემულ სიაში. ის დაბლოკვის
-სიგნალი არ არის და ახლა განთავსებულია `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`-ში, რომელიც
-მას კლასიფიცირებს, როგორც აღდგენად `PROJECT_ROUTE_ERROR`-ს, კავშირის ტერმინალურ მდგომარეობაში გადაყვანის ნაცვლად.
+`verify your account to continue`** ადრე იყო** ზემოთ ჩამოთვლილ სიაში. ეს არ არის აკრძალვის სიგნალი და ახლა ცხოვრობს `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` ში, რომელიც კლასიფიცირდება როგორც აღდგენილი `PROJECT_ROUTE_ERROR` ვიდრე კავშირის ტერმინალიზაცია.
 
-Google Cloud Code / Antigravity მას აბრუნებს, როგორც `403 VALIDATION_REQUIRED`-ს. ის
-**დროებითია და ჩნდება ჯანმრთელ, სრულად ხელმისაწვდომი კვოტის მქონე ანგარიშებზე** — ეს გაზომილია მოქმედ
-განთავსებაზე (2026-09-25, `proxy_logs`): Antigravity-ის ერთმა კავშირმა 10 წუთის
-განმავლობაში მიიღო 33 ასეთი 403 და დარჩა `active` მდგომარეობაში, მაშინ როცა დაკავშირებული კავშირი, რომელსაც
-17-ვე ფანჯარაში თავისი კვოტის 100 % ჰქონდა დარჩენილი, **ერთმა** ასეთმა პასუხმა სამუდამოდ დაბლოკა. ერთადერთი
-განსხვავება ის იყო, თუ რომელ მოთხოვნას მოემსახურა სისტემა.
+Google Cloud Code / Antigravity დააბრუნეთ როგორც `403 VALIDATION_REQUIRED`. ეს არის** გარდამავალი და მუშაობს ჯანსაღ, სრულად კვოტირებულ ანგარიშებზე** — გაზომილი პირდაპირი განლაგებისას (2026-09-25, `proxy_logs`): ერთმა Antigravity კავშირმა დააბრუნა 33 ამ 403-დან 10 წუთში და დარჩა `active`, ხოლო ძმა და ძმა, რომელიც ფლობდა კვოტის 100%-ს 17-ვე ფანჯარაზე, სამუდამოდ აიკრძალა** მარტოხელა** ერთი. განსხვავება მხოლოდ ის იყო, თუ რომელი მცდელობა მოხდა.
 
-ეს განსხვავება მნიშვნელოვანია, რადგან ტერმინალური დამთხვევა არის `permanent: true` (1-წლიანი შეჩერების პერიოდი,
-ავტომატურად არასდროს აღდგება), მაშინ როცა ოპერატორს შეუძლია ვერიფიკაციის მოთხოვნა ბრაუზერში დაადასტუროს.
-ფრაზის დაბლოკვის სიაში დატოვება ასევე მიუწვდომელს ხდიდა cloud-code-ის აღდგენადი 403-ის განშტოებას
-`classifyProviderError`-ში ამ ფორმულირებისთვის, რადგან `accountDeactivated` პირველად
-ფასდება — ამიტომ Gemini Code Assist-ისთვის დამატებული პროექტის მარშრუტის აღდგენა
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868)-სა და
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452)-ში ვერასდროს გაეშვებოდა.
+განსხვავება მნიშვნელოვანია, რადგან ტერმინალის მატჩი არის `permanent: true` (1 წლიანი გაგრილება, არასოდეს აღდგება ავტომატურად), მაშინ როცა ოპერატორი ასუფთავებს დადასტურების მოთხოვნას ბრაუზერში. აკრძალვის სიაში ფრაზის შენახვამ ასევე გახადა ღრუბლოვანი კოდის 403 განშტოება `classifyProviderError` ში მიუწვდომელი ამ ფორმულირებისთვის, რადგან `accountDeactivated` ფასდება ჯერ —, ამიტომ Gemini Code Assist-ისთვის დამატებული პროექტის მარშრუტის აღდგენა [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) და [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) ში ვერასოდეს გაშვებული იქნება.
 
-სამი მომიჯნავე, **ცალკეული** სიგნალების ცხრილი აკრძალული საკვანძო სიტყვების აღმოჩენის ნაწილი _არ არის_:
+სამი მიმდებარე,** ცალკე** სიგნალის ცხრილები _ არ არის აკრძალული საკვანძო სიტყვების ამოცნობის ნაწილი:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — ბილინგი/კვოტა ამოწურულია (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → ტერმინალური `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **არატერმინალური**; ტოკენის განახლებას აღდგენა შეუძლია.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **არატერმინალური**; ოპერატორმა ანგარიში
-  ზედა დონის პროვაიდერთან ხელახლა უნდა დაადასტუროს. განთავსებულია `open-sse/services/errorClassifier.ts`-ში
-  (დანარჩენი ორი განთავსებულია `accountFallback.ts`-ში). იხილეთ ზემოთ მოცემული სექცია.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota ამოწურულია (`insufficient_quota`, `credit_balance_too_low`, `payment required`,…) → ტერმინალი `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** არატერმინალური** ; სიმბოლური განახლება შეიძლება აღდგეს.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** არატერმინალური** ; ოპერატორმა ხელახლა უნდა გადაამოწმოს ანგარიში ზემოთ. ცხოვრობს `open-sse/services/errorClassifier.ts` ში (დანარჩენი ორი ცხოვრობს `accountFallback.ts` ში). იხილეთ განყოფილება ზემოთ.
 
-შენიშვნა: გავრცელებული დროებითი ფრაზები, როგორიცაა **`rate limit`** / `429`, მუშავდება
-სიხშირის შეზღუდვის / კავშირის შეჩერების გზით და დაბლოკვის სიგნალები **არ არის**.
+შენიშვნა: ჩვეულებრივი გარდამავალი ფრაზები, როგორიცაა**`rate limit`** / `429` დამუშავებულია სიჩქარის ლიმიტის / კავშირის გაგრილების ბილიკით და არიან** არა** აკრძალვის სიგნალები.
 
-## აღმოჩენის პროცესი
+## გამოვლენის ნაკადი
 
 ```
-ზედა დონის პროვაიდერის შეცდომის პასუხი
-  → სხეული გარდაიქმნება სტრიქონად + გადადის ქვედა რეგისტრში
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [ქვესტრიქონის დამთხვევა]
-  → დამთხვევა?
-      → კავშირის testStatus = "banned"      (მუდმივი — 1-წლიანი დაყოვნება, ავტომატურად არასდროს აღდგება)
-      → თუ პარამეტრი `autoDisableBannedAccounts` ჩართულია და `autoDisableBannedScope`
-        მოიცავს ამ კავშირს (`all`, ან `subscription` OAuth/cookie/session-ისთვის)
-        → ასევე isActive = false. წინასწარ გადახდილი API გასაღებები აქტიური რჩება, როდესაც მოქმედების არეალია
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → ანგარიში გამოტოვებულია ანგარიშის შერჩევისას (კომბინირებული QUOTA_BLOCKING მდგომარეობები)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- დამთხვევა არის რეგისტრის გაუთვალისწინებელი **ქვესტრიქონის** ძიება პასუხის **სხეულში**
-  (`isAccountDeactivated`, `accountFallback.ts`).
-- მუდმივი `banned` ტერმინალიზაცია აკრძალვის სიგნალის შემცველი სხეულის შემთხვევაში ხდება **ნებისმიერი
-  HTTP სტატუსისას** (`markAccountUnavailable` → `checkFallbackError`-ის მეშვეობით). უფრო
-  ვიწრო **`deactivated`** ჭდე (`isActive=false`, როდესაც კავშირს სათადარიგო API
-  გასაღებები არ აქვს) იწერება `chatCore.ts`-ის შიდა გზის მიერ **HTTP 401 / 403**-ზე
-  (`classifyProviderError` → `ACCOUNT_DEACTIVATED`-ის მეშვეობით კლასიფიცირებული). გაითვალისწინეთ, რომ
-  `markAccountUnavailable()` გზა იმავე `ACCOUNT_DEACTIVATED` სიგნალისთვის წერს _განსხვავებულ_
-  ტერმინალურ სტატუსს — **`expired`** — (`resolveTerminalConnectionStatus`-ის მეშვეობით), ამიტომ
-  ერთი და იგივე აკრძალვა შეიძლება გამოჩნდეს როგორც `deactivated`, ისე `expired`, იმის მიხედვით,
-  თუ რომელმა გზამ დაამუშავა პასუხი. (კოდის ძველ კომენტარში ნათქვამია „როდესაც 401 პასუხის სხეული ამ
-  სტრიქონებს შეიცავს“ — ეს მიმდინარე ქცევას სრულად არ ასახავს.)
-- `banned` კავშირი გამორიცხულია შერჩევიდან ყველგან, სადაც ტერმინალური სტატუსები
-  იფილტრება (`isTerminalConnectionStatus`, კომბინირებული `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- მატჩი არის ა** რეგისტრის მგრძნობიარე ქვესტრიქონი** მოძებნეთ პასუხზე** სხეული** (`isAccountDeactivated`, `accountFallback.ts`).
+- მუდმივი `banned` ტერმინალიზაცია მუშაობს აკრძალული სიგნალის სხეულზე ნებისმიერ HTTP სტატუსზე** გარდა 408, 429 და 5xx** (გარდამავალი სტატუსი, რომელიც მხოლოდ აკრძალვის ფრაზას ციტირებს, არ არის აკრძალვა), via `markAccountUnavailable` → `checkFallbackError`. რაც უფრო ვიწრო**`deactivated`** ლეიბლი (`isActive=false` როდესაც კავშირს არ აქვს სათადარიგო API კლავიშები) იწერება inline `chatCore.ts` ბილიკით.**HTTP 401 / 403** (კლასიფიცირებული `classifyProviderError` → `ACCOUNT_DEACTIVATED` მეშვეობით). გაითვალისწინეთ, რომ `markAccountUnavailable()` გზა წერს _different_ ტერმინალის სტატუსს —**`expired`** — იგივე `ACCOUNT_DEACTIVATED` სიგნალისთვის ( `resolveTerminalConnectionStatus`), ასე რომ, იგივე აკრძალვა შეიძლება გამოჩნდეს როგორც `deactivated` ან `expired` იმისდა მიხედვით, თუ რომელ გზას ამუშავებს პასუხი. (ძველი კოდის კომენტარი ამბობს "როდესაც 401 სხეული შეიცავს ამ სტრიქონებს" —, რაც ასახავს მიმდინარე ქცევას.)
+- `banned` კავშირი გამორიცხულია შერჩევიდან ყველგან, სადაც ტერმინალის სტატუსები გაფილტრულია (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## მოქმედების არეალი — რომელი პროვაიდერები სკანირდება
 

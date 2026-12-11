@@ -4,9 +4,9 @@
 
 ---
 
-> **Hvad bor hvor: hver sporet mappe på øverste niveau og rodfil med et enkelt-linje formål.** Sidst opdateret: 2026-11-13 (OmniRoute v3.8.54)
+> **Hvad bor hvor: hver sporet mappe på øverste niveau og rodfil med et enkelt-linje formål.**
 >
-> Brug dette kort til at finde rundt i kodebasen, og følg derefter linkene til de dedikerede dokumenter. Filantal blev målt med `git ls-files` på ovenstående dato. De ændrer sig med næsten hver udgivelse, så behandl dem som størrelsesordener.
+> Brug dette kort til at finde rundt i kodebasen, og følg derefter linkene til de dedikerede dokumenter. Filantal kommer fra `git ls-files` og ændres med næsten hver udgivelse. Behandl dem som størrelsesordener.
 
 ## Træ på øverste niveau
 
@@ -225,6 +225,8 @@ src/
 
 API -ruter følger `Route → CORS → Zod validation → optional auth → policy → handler`; se [ARCHITECTURE.md](ARCHITECTURE.md) og [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Radarskærmene er som standard synlige. Synkronisering af feed starter efter samtykke fra skærmen Radar eller Free Tiers. Se [Radaraktivering](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### `src/lib/` — serverbiblioteker
 
 Omtrent 90 undermapper plus omkring 90 moduler på øverste niveau. Hovedgrupper:
@@ -256,7 +258,7 @@ Top-niveau moduler værd at vide:
 | `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Sundhedstjek af baggrundslegitimationsoplysninger og opdateringskredsløb |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Streaming af desinfektionsmidler                                         |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Proces livscyklus                                                        |
-| `*.stub.ts`                                                    | Build-profil stubbe byttet ind med aliaser i `next.config.mjs`           |
+| `*.stub.ts`                                                    | Build-profil stubber byttet ind med aliaser i `next.config.mjs`          |
 
 ### `src/lib/db/` — database
 
@@ -275,7 +277,7 @@ Top-niveau moduler værd at vide:
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `domain/policyEngine.ts`                                       | Politik motor                                                                                                                                       |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Fallback-beslutninger, lockoutpolitik, omkostningsregler                                                                                            |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvotecache og øjebliksbilledepersistens                                                                                                             |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kvote-cache og øjebliksbillede persistens                                                                                                           |
 | `domain/assessment/`                                           | Modelvurdering (bedømmer, kategoriserer, selvhelbredende)                                                                                           |
 | `server/authz/`                                                | Autorisationspipeline og rutevagt (`routeGuard.ts`) — se [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS oprindelse opløsning og CORS — se [CORS.md](../security/CORS.md)                                                                      |
@@ -284,7 +286,7 @@ Top-niveau moduler værd at vide:
 | `shared/constants/`                                            | Udbyderkatalog (`providers.ts`), routingstrategier, CLI værktøjer, ikonkort, upstream-header-afvisningsliste, …                                     |
 | `shared/validation/`                                           | Zod -skemaer og valideringshjælpere                                                                                                                 |
 | `shared/utils/`                                                | Circuit breaker, API-nøglegodkendelse, hente timeouts, feature flag, …                                                                              |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Chatadgangsmiddleware, netværkshjælpere, klienttjenester, React hooks                                                                               |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Chatadgangs-middleware, netværkshjælpere, klienttjenester, React hooks                                                                              |
 
 ---
 
@@ -454,12 +456,13 @@ Ofte brugte indgangspunkter:
 | Manuskript                                                          | Formål                                                                                               |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` løber                                                                    |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js selvstændig build)                                                          |
+| `build/build-next-isolated.mjs`                                     | Bygger Next.js efter den oprindelige afhængighedskontrol i `npm run build` og `npm run build:fast`   |
+| `build/colocate-standalone.mjs`                                     | Samler selvstændige arbejdere, efter at Next.js har succes med `npm run build`                       |
 | `build/prepublish.ts`                                               | `npm run build:cli`: samler npm `dist/`                                                              |
 | `build/postinstall.mjs`                                             | npm `postinstall` krog                                                                               |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                         |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (genskaber PROVIDER_REFERENCE.md)                                   |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (genererer `src/app/docs/lib/openapi.generated.ts`)                                  |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (genererer `src/app/docs/lib/openapi.generated.ts`)                             |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (dokumenter spejle)                                                               |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                            |
 | `release/aggregate-changelog.mjs`                                   | Folder `changelog.d/` -fragmenter til `CHANGELOG.md`                                                 |

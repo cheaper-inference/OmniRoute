@@ -5,6 +5,7 @@ import { MUSE_SPARK_PATTERN } from "./base/reasoningEffort.ts";
 import { ANTHROPIC_VERSION_HEADER } from "../config/anthropicHeaders.ts";
 import { REGISTRY } from "../config/providerRegistry.ts";
 import { getModelTargetFormat } from "../config/providerModels.ts";
+import { COMMAND_CODE_MAX_OUTPUT_TOKENS } from "../config/providers/registry/command-code/index.ts";
 import {
   isResponsesShapedBody,
   projectResponsesForCli,
@@ -47,20 +48,6 @@ export function buildCommandCodeCliHeaders(
   };
 }
 
-// Defensive server-side ceiling for a CLIENT-SUPPLIED max_tokens:
-// any request with params.max_tokens > 200_000 is rejected with a 400
-// "Too big: expected number to be <=200000 at params.max_tokens". We only clamp
-// a client-supplied value down; we never fabricate this number for requests
-// that omit the field.
-//
-// The quoted error names `params.max_tokens`, which is the /alpha/generate shape.
-// The flat Chat surface uses top-level `max_tokens` and the Responses surface
-// uses `max_output_tokens`; Command Code documents the 200_000 limit only for
-// the first. The same gateway fronts all three, so this constant is applied to
-// every output-cap field on the assumption the ceiling is endpoint-wide. If a
-// live request ever 400s on max_output_tokens at a different bound, split the
-// constant per surface rather than loosening this one.
-const MAX_COMMAND_CODE_TOKENS = 200_000;
 const encoder = new TextEncoder();
 
 function isRecord(value: unknown): value is JsonRecord {
@@ -98,7 +85,7 @@ function recordOrEmpty(value: unknown): JsonRecord {
 function clampMaxTokens(value: unknown): number | undefined {
   const numeric = numberValue(value);
   if (numeric === undefined || numeric <= 0) return undefined;
-  return Math.min(Math.floor(numeric), MAX_COMMAND_CODE_TOKENS);
+  return Math.min(Math.floor(numeric), COMMAND_CODE_MAX_OUTPUT_TOKENS);
 }
 
 /**
@@ -515,9 +502,12 @@ function parseStreamLine(line: string): unknown | undefined {
   }
 }
 
-function mapFinishReason(reason: unknown): "stop" | "length" | "tool_calls" {
+type FinishReason = "stop" | "length" | "tool_calls" | "content_filter";
+
+function mapFinishReason(reason: unknown): FinishReason {
   if (reason === "tool-calls" || reason === "tool_calls" || reason === "toolUse")
     return "tool_calls";
+  if (reason === "content-filter" || reason === "content_filter") return "content_filter";
   if (
     reason === "length" ||
     reason === "max_tokens" ||
@@ -552,7 +542,8 @@ type AggregateState = {
   content: string;
   reasoning: string;
   toolCalls: JsonRecord[];
-  finishReason: "stop" | "length" | "tool_calls";
+  // null until the upstream sends its `finish` event.
+  finishReason: FinishReason | null;
   usage: JsonRecord | null;
 };
 
@@ -657,6 +648,14 @@ function applyEventToAggregateOrThrow(
   applyEventToAggregate(event, state, toolNameMap);
 }
 
+const STREAM_CUT_MESSAGE = "Command Code stream ended before a finish event";
+
+// A stream that ends with no finish event after sending output was cut. One that never sent
+// output (only start frames) keeps its legacy empty `stop` reply.
+function isCutAfterOutput(state: AggregateState): boolean {
+  return !state.finishReason && Boolean(state.content || state.reasoning || state.toolCalls.length);
+}
+
 function usageFromCommandCode(usage: JsonRecord | null) {
   if (!usage) return undefined;
   const inputDetails = firstRecord(usage, [
@@ -759,7 +758,7 @@ function createStreamResponse(
     content: "",
     reasoning: "",
     toolCalls: [],
-    finishReason: "stop",
+    finishReason: null,
     usage: null,
   };
 
@@ -873,12 +872,15 @@ function createStreamResponse(
           }
           if (buffer.trim()) emitEvent(parseStreamLine(buffer));
           if (!closed) {
+            if (isCutAfterOutput(state)) throw new Error(STREAM_CUT_MESSAGE);
             if (!sentRole)
               controller.enqueue(sse(chatCompletionChunk(id, model, { role: "assistant" })));
             if (!sentContent && state.reasoning && state.toolCalls.length === 0) {
               controller.enqueue(sse(chatCompletionChunk(id, model, { content: state.reasoning })));
             }
-            controller.enqueue(sse(chatCompletionChunk(id, model, {}, state.finishReason)));
+            controller.enqueue(
+              sse(chatCompletionChunk(id, model, {}, state.finishReason ?? "stop"))
+            );
             controller.enqueue(encoder.encode("data: [DONE]\n\n"));
             controller.close();
           }
@@ -926,7 +928,7 @@ async function createJsonResponse(
     content: "",
     reasoning: "",
     toolCalls: [],
-    finishReason: "stop",
+    finishReason: null,
     usage: null,
   };
 
@@ -948,6 +950,7 @@ async function createJsonResponse(
       const event = parseStreamLine(buffer);
       if (isRecord(event)) applyEventToAggregateOrThrow(event, state, toolNameMap);
     }
+    if (isCutAfterOutput(state)) throw new Error(STREAM_CUT_MESSAGE);
   } finally {
     try {
       await reader.cancel();
@@ -979,7 +982,7 @@ async function createJsonResponse(
     object: "chat.completion",
     created: Math.floor(Date.now() / 1000),
     model,
-    choices: [{ index: 0, message, finish_reason: state.finishReason }],
+    choices: [{ index: 0, message, finish_reason: state.finishReason ?? "stop" }],
   };
   const usage = usageFromCommandCode(state.usage);
   if (usage) payload.usage = usage;

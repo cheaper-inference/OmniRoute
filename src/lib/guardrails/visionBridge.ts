@@ -706,6 +706,7 @@ export class VisionBridgeGuardrail extends BaseGuardrail {
     const describeConfig = {
       ...config,
       model: describeModel,
+      signal: context.signal,
       prompt: composedPrompt,
       fetchImpl: undiciFetch as unknown as typeof fetch,
       ...(keyScope ? { keyScope } : {}),

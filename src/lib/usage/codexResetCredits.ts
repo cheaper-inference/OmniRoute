@@ -16,6 +16,11 @@ import { releaseCodexCooldownAfterResetCredit } from "@/lib/usage/resetCreditCoo
 import { invalidateCodexQuotaCache } from "@omniroute/open-sse/services/codexQuotaFetcher.ts";
 import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 import { getCodexBackendIdentityHeaders } from "@omniroute/open-sse/config/codexClient.ts";
+import {
+  applyCodexAccountHeaders,
+  CODEX_PAT_REPLACEMENT_MESSAGE,
+  isCodexPatCredentials,
+} from "@omniroute/open-sse/services/codexAccountHeaders.ts";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 
@@ -319,12 +324,14 @@ async function readResponsePayload(response: Response): Promise<unknown> {
   }
 }
 
-function getWorkspaceId(connection: CodexConnectionLike): string | null {
-  const providerSpecificData = toRecord(connection.providerSpecificData);
-  const workspaceId = providerSpecificData.workspaceId;
-  return typeof workspaceId === "string" && workspaceId.trim().length > 0
-    ? workspaceId.trim()
-    : null;
+function rejectRevokedPat(connection: CodexConnectionLike, status: number): void {
+  if (status !== 401 && status !== 403) return;
+  if (!isCodexPatCredentials(connection)) return;
+  throw new CodexResetCreditError(
+    status,
+    "codex_pat_reimport_required",
+    CODEX_PAT_REPLACEMENT_MESSAGE
+  );
 }
 
 function buildCodexResetCreditHeaders(connection: CodexConnectionLike): Record<string, string> {
@@ -345,8 +352,7 @@ function buildCodexResetCreditHeaders(connection: CodexConnectionLike): Record<s
     ...getCodexBackendIdentityHeaders(),
   };
 
-  const workspaceId = getWorkspaceId(connection);
-  if (workspaceId) headers["chatgpt-account-id"] = workspaceId;
+  applyCodexAccountHeaders(headers, connection.providerSpecificData);
 
   return headers;
 }
@@ -375,7 +381,7 @@ async function loadCodexConnection(connectionId: string): Promise<CodexConnectio
     );
   }
 
-  if (connection.authType !== "oauth") {
+  if (connection.authType !== "oauth" && connection.authType !== "access_token") {
     throw new CodexResetCreditError(
       400,
       "codex_oauth_required",
@@ -390,6 +396,7 @@ async function refreshCodexConnectionIfNeeded(
   connection: CodexConnectionLike,
   force = false
 ): Promise<CodexConnectionLike> {
+  if (isCodexPatCredentials(connection)) return connection;
   const refreshed = await refreshAndUpdateCredentials(connection, {
     allowRotatingRefresh: true,
     force,
@@ -435,6 +442,7 @@ async function consumeWithAuthRetry(
   let creditsResponse = await fetchResetCredits(refreshedConnection);
 
   if (creditsResponse.status === 401 || creditsResponse.status === 403) {
+    rejectRevokedPat(refreshedConnection, creditsResponse.status);
     refreshedConnection = await refreshCodexConnectionIfNeeded(refreshedConnection, true);
     creditsResponse = await fetchResetCredits(refreshedConnection);
   }
@@ -453,6 +461,7 @@ async function consumeWithAuthRetry(
   let response = await postConsumeResetCredit(refreshedConnection, idempotencyKey, credit.id);
 
   if (response.status === 401 || response.status === 403) {
+    rejectRevokedPat(refreshedConnection, response.status);
     refreshedConnection = await refreshCodexConnectionIfNeeded(refreshedConnection, true);
     const refreshedCreditsResponse = await fetchResetCredits(refreshedConnection);
     const refreshedCreditsPayload = await readResponsePayload(refreshedCreditsResponse);
@@ -486,6 +495,7 @@ export async function listCodexResetCredits(connectionId: string): Promise<Codex
     let response = await fetchResetCredits(connection);
 
     if (response.status === 401 || response.status === 403) {
+      rejectRevokedPat(connection, response.status);
       connection = await refreshCodexConnectionIfNeeded(connection, true);
       response = await fetchResetCredits(connection);
     }
@@ -739,6 +749,7 @@ async function listExpiringAutospendCandidates(
   const refreshedConnection = await refreshCodexConnectionIfNeeded(connection);
   let response = await fetchResetCredits(refreshedConnection);
   if (response.status === 401 || response.status === 403) {
+    rejectRevokedPat(refreshedConnection, response.status);
     const retried = await refreshCodexConnectionIfNeeded(refreshedConnection, true);
     response = await fetchResetCredits(retried);
   }

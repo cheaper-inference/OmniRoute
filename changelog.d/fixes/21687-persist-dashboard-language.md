@@ -1,1 +1,0 @@
-- **fix(i18n):** The dashboard keeps the chosen language when the locale cookie is missing or stale. (thanks @mj10612)

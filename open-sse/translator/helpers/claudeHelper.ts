@@ -9,7 +9,7 @@ import { getModelTargetFormat } from "../../config/providerModels.ts";
 import { NON_ANTHROPIC_THINKING_PLACEHOLDER } from "../../utils/reasoningPlaceholder.ts";
 import { sanitizeToolId } from "./schemaCoercion.ts";
 import { isRestoredClaudeThinkingBlock } from "../../services/claudeThinkingStore.ts";
-import { getThinkingReplayOverride } from "./thinkingReplayMode.ts";
+import { getThinkingReplayOverride, type ThinkingReplayMode } from "./thinkingReplayMode.ts";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { unpairedClaudeToolResultText } from "./claudeToolResultText.ts";
 
@@ -73,21 +73,57 @@ export function disableManualThinkingWithoutFinalBlock(body: ClaudeRequestBody):
   dropClearThinkingEdits(body);
 }
 
-function dropUnsignedAnthropicThinking(body: ClaudeRequestBody): void {
+function dropAssistantThinking(
+  body: ClaudeRequestBody,
+  shouldDrop: (block: ClaudeContentBlock, historical: boolean) => boolean
+): boolean {
   const messages = body.messages;
-  if (!Array.isArray(messages)) return;
+  if (!Array.isArray(messages)) return false;
   const latest = lastAssistantIndex(messages);
+  let changed = false;
   for (let k = messages.length - 1; k >= 0; k--) {
     const msg = messages[k];
     if (!msg || msg.role !== "assistant" || !Array.isArray(msg.content)) continue;
-    const historical = k !== latest;
-    const unsigned = (b: ClaudeContentBlock) => isUnsignedAnthropicThinking(b, historical);
-    if (!msg.content.some(unsigned)) continue;
-    const kept = msg.content.filter((b) => !unsigned(b));
+    const drop = (block: ClaudeContentBlock) => shouldDrop(block, k !== latest);
+    if (!msg.content.some(drop)) continue;
+    changed = true;
+    const kept = msg.content.filter((block) => !drop(block));
     if (kept.length) msg.content = kept;
     else messages.splice(k, 1);
   }
+  return changed;
+}
+
+function dropUnsignedAnthropicThinking(body: ClaudeRequestBody): void {
+  dropAssistantThinking(body, isUnsignedAnthropicThinking);
   disableManualThinkingWithoutFinalBlock(body);
+}
+
+function hasOpaqueThinking(block: ClaudeContentBlock): boolean {
+  return (
+    block?.type === "redacted_thinking" ||
+    (block?.type === "thinking" &&
+      typeof block.signature === "string" &&
+      block.signature.length > 0)
+  );
+}
+
+/** A compatible node can expose another model family using the Messages API. */
+export function dropIncompatibleClaudeThinking(
+  body: ClaudeRequestBody,
+  provider: string | null,
+  model: string | null,
+  replayOverride?: ThinkingReplayMode | null
+): void {
+  if (!provider?.startsWith("anthropic-compatible-") || !model) return;
+  const modelId = model.slice(model.lastIndexOf("/") + 1).trim();
+  if (/(?:^|\.)claude-/i.test(modelId)) return;
+
+  const override =
+    replayOverride === undefined ? getThinkingReplayOverride(provider, model) : replayOverride;
+  if (override !== null) return;
+
+  if (dropAssistantThinking(body, hasOpaqueThinking)) disableManualThinkingWithoutFinalBlock(body);
 }
 
 export { NON_ANTHROPIC_THINKING_PLACEHOLDER } from "../../utils/reasoningPlaceholder.ts";
@@ -469,12 +505,11 @@ function markFinalToolResults(body: ClaudeRequestBody, ttl?: string): void {
 }
 
 function markMessageCacheControl(msg: ClaudeMessage, ttl?: string): boolean {
-  const content = ensureMessageContentArray(msg);
-  if (content.length === 0) return false;
-  const lastIndex = content.length - 1;
-  content[lastIndex].cache_control =
-    ttl !== undefined ? { type: "ephemeral", ttl } : { type: "ephemeral" };
-  return true;
+  // Anthropic rejects a breakpoint on a thinking block, so mark the last block it accepts.
+  return markLastCacheableBlock(
+    ensureMessageContentArray(msg),
+    ttl !== undefined ? { type: "ephemeral", ttl } : { type: "ephemeral" }
+  );
 }
 
 /**
@@ -599,6 +634,19 @@ export function ensurePassthroughCacheBreakpoints(
   return body;
 }
 
+/** Providers whose Claude Messages upstream takes OmniRoute-managed cache breakpoints. */
+function acceptsClaudeCacheBreakpoints(provider: string | null): boolean {
+  return (
+    provider === "claude" ||
+    provider === "anthropic" ||
+    provider === "vertex" ||
+    provider === "vertex-partner" ||
+    // KEA-6323: DigitalOcean's native /v1/messages documents cache_control (5m / 1h).
+    provider === "digitalocean" ||
+    !!provider?.startsWith?.("anthropic-compatible-")
+  );
+}
+
 // Prepare request for Claude format endpoints
 // - Cleanup cache_control (unless preserveCacheControl=true for passthrough)
 // - Filter empty messages
@@ -635,14 +683,7 @@ export function prepareClaudeRequest(
 
   // 1. System: remove all cache_control, add only to the last block with the provider TTL
   // In passthrough mode, preserve existing cache_control markers
-  const isVertexClaudeProvider = provider === "vertex" || provider === "vertex-partner";
-  const supportsPromptCaching =
-    provider === "claude" ||
-    provider === "anthropic" ||
-    isVertexClaudeProvider ||
-    provider?.startsWith?.("anthropic-compatible-");
-  // Vertex's documented default is a five-minute ephemeral cache. Omitting ttl is
-  // both cheaper and compatible with Claude models that reject the optional 1h TTL.
+  const supportsPromptCaching = acceptsClaudeCacheBreakpoints(provider);
   const isKimiCoding = provider === "kimi-coding" || provider === "kimi-coding-apikey";
 
   // Non-Anthropic Claude-shape providers (kimi-coding, glmt, zai, …) cannot
@@ -781,6 +822,7 @@ export function prepareClaudeRequest(
     filtered = fixToolUseOrdering(filtered);
 
     body.messages = filtered;
+    dropIncompatibleClaudeThinking(body, provider, model, thinkingReplayOverride);
 
     // Check if thinking is enabled AND last message is from user
     const lastMessage = filtered[filtered.length - 1];

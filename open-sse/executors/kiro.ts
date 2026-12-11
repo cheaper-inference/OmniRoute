@@ -40,6 +40,7 @@ import {
   type PendingKiroWrapperToolCall,
 } from "./kiroToolCallValidation.ts";
 import { addKiroCredits } from "./kiroCredits.ts";
+import { buildKiroIdentityHeaders } from "../shared/kiroIdentity.ts";
 import {
   createKiroToolCallRepairStream,
   isKiroToolCallRepairEnabled,
@@ -375,22 +376,20 @@ export class KiroExecutor extends BaseExecutor {
 
   buildHeaders(credentials: ProviderCredentials, stream = true) {
     void stream;
+    const providerSpecificData = credentials.providerSpecificData;
+    const authMethod = providerSpecificData?.authMethod;
+    const isApiKey = authMethod === "api_key";
+    const token = isApiKey
+      ? credentials.apiKey || credentials.accessToken
+      : credentials.accessToken;
     const headers = {
       ...this.config.headers,
+      ...buildKiroIdentityHeaders({ accessToken: token, providerSpecificData }, "streaming"),
       "Amz-Sdk-Request": "attempt=1; max=3",
       "Amz-Sdk-Invocation-Id": uuidv4(),
       "x-amzn-bedrock-cache-control": "enable",
       "anthropic-beta": "prompt-caching-2024-07-31",
     };
-
-    const authMethod =
-      typeof credentials.providerSpecificData?.authMethod === "string"
-        ? credentials.providerSpecificData.authMethod
-        : undefined;
-    const isApiKey = authMethod === "api_key";
-    const token = isApiKey
-      ? credentials.apiKey || credentials.accessToken
-      : credentials.accessToken;
 
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;

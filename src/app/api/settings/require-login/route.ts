@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { getSettings, updateSettings } from "@/lib/db/settings";
+import { isOidcPasswordLoginDisabled } from "@/lib/auth/oidcPasswordGate";
+import { getPasskeyLoginState } from "@/lib/auth/passkeyMode";
+import { isHostOperatorRequest } from "@/server/auth/loginPeer";
 import {
   ensurePersistentManagementPasswordHash,
   getStoredManagementPassword,
@@ -67,7 +69,7 @@ function isBootstrapSecurityWindow(settings: Record<string, unknown>) {
  *
  * @returns the login-settings JSON response
  */
-export async function GET() {
+export async function GET(request?: Request) {
   const nodeInfo = getNodeCompatibility();
   try {
     const settings = await getSettings();
@@ -76,12 +78,22 @@ export async function GET() {
     const hasPassword = hasManagementPasswordConfigured(settings);
     const setupComplete = !!settings.setupComplete;
     const oidcEnabled = !!settings.oidcEnabled;
-    const oidcDisablePasswordLogin =
-      oidcEnabled &&
-      (settings.oidcDisablePasswordLogin === true ||
-        isFeatureFlagEnabled("OMNIROUTE_OIDC_DISABLE_PASSWORD_LOGIN") ||
-        process.env.OMNIROUTE_OIDC_DISABLE_PASSWORD_LOGIN === "true" ||
-        process.env.OIDC_DISABLE_PASSWORD_LOGIN === "true");
+    const oidcDisablePasswordLogin = isOidcPasswordLoginDisabled(settings);
+    // Booleans only. No passkey count and no credential id. A missing request
+    // cannot be proved loopback, so passkey-only hides the password form.
+    let passkeyAvailable = false;
+    let passwordLoginAllowed = true;
+    try {
+      const passkeyState = await getPasskeyLoginState();
+      passkeyAvailable = passkeyState.available;
+      const hostRecovery = Boolean(request && isHostOperatorRequest(request));
+      passwordLoginAllowed = !(passkeyState.effectiveMode === "only" && !hostRecovery);
+    } catch (error) {
+      console.error(
+        "[API] Passkey login state unavailable:",
+        error instanceof Error ? error.name : "unknown"
+      );
+    }
     return NextResponse.json({
       authenticated,
       requireLogin,
@@ -89,6 +101,8 @@ export async function GET() {
       setupComplete,
       oidcEnabled,
       oidcDisablePasswordLogin,
+      passkeyAvailable,
+      passwordLoginAllowed,
       ...nodeInfo,
     });
   } catch (error) {
@@ -104,6 +118,8 @@ export async function GET() {
         setupComplete: true,
         oidcEnabled: false,
         oidcDisablePasswordLogin: false,
+        passkeyAvailable: false,
+        passwordLoginAllowed: true,
         ...nodeInfo,
       },
       { status: 200 }

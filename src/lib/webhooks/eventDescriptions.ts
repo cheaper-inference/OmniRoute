@@ -6,6 +6,7 @@ export type WebhookEvent =
   | "proxy.pool.exhausted"
   | "provider.reset_redeemed"
   | "provider.exhausted"
+  | "token.refresh_failed"
   | "test.ping";
 
 export const WEBHOOK_EVENT_VALUES = [
@@ -16,6 +17,7 @@ export const WEBHOOK_EVENT_VALUES = [
   "proxy.pool.exhausted",
   "provider.reset_redeemed",
   "provider.exhausted",
+  "token.refresh_failed",
   "test.ping",
 ] as const;
 
@@ -103,6 +105,13 @@ export const EVENT_DESCRIPTIONS: Record<WebhookEvent, EventDescription> = {
       connectionsCount: 3,
       retryAfter: "2026-11-08T12:40:00.000Z",
     },
+  },
+  "token.refresh_failed": {
+    label: "Token Refresh Failed",
+    emoji: "🔐",
+    description:
+      "An OAuth token refresh failed for a provider connection. Requires explicit subscription.",
+    exampleData: { provider: "claude", connectionId: "conn-a", errorClass: "refresh_failed" },
   },
   "test.ping": {
     label: "Test Ping",

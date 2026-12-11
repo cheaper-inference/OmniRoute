@@ -40,6 +40,9 @@ test(
     assert.equal((cleanup.run!.match(/df -h/g) || []).length, 2);
     assert.equal(action.runs.steps[1].uses, "./.github/actions/npm-ci-retry");
     assert.equal(action.runs.steps[1].with?.cache, "${{ inputs.cache }}");
+    // The unit suite spawns the lockfile-pinned Bun (tests/unit/repo-checks-isolate-datadir.test.ts),
+    // and npm ci --ignore-scripts leaves its binary unprepared without this profile.
+    assert.equal(action.runs.steps[1].with?.["install-scripts-profile"], "ci-bun-gates");
     assert.equal(action.runs.steps[2].run, "npm run check:node-runtime");
   }
 );

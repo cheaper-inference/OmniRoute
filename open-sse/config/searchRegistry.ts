@@ -12,6 +12,11 @@
 
 import { parseAndValidateNonMetadataUrl } from "@/shared/network/outboundUrlGuard";
 import { isProviderBlockedByIdOrAlias } from "@/shared/utils/noAuthProviders";
+import {
+  AIMLAPI_SEARCH_PROVIDER_ID,
+  AIMLAPI_TOOLBOX_MAX_COST_USD,
+  AIMLAPI_TOOLBOX_URL,
+} from "./aimlapiToolbox.ts";
 
 export interface SearchProviderConfig {
   id: string;
@@ -33,6 +38,10 @@ export interface SearchProviderConfig {
    * credentialed provider is available, or when requested explicitly by id.
    */
   fallbackOnly?: boolean;
+  /** Requires explicit selection, including when a related chat key is configured. */
+  explicitOnly?: boolean;
+  /** The upstream URL is fixed even when the stored connection has a base URL override. */
+  fixedBaseUrl?: boolean;
   /**
    * A fallbackOnly provider that becomes an ordinary cost-ranked auto-select candidate once
    * the operator stores a connection with a real base URL (see isOperatorConfiguredPrimary).
@@ -524,6 +533,25 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     fallbackOnly: true,
   },
 
+  [AIMLAPI_SEARCH_PROVIDER_ID]: {
+    id: AIMLAPI_SEARCH_PROVIDER_ID,
+    name: "AI/ML API Toolbox",
+    baseUrl: AIMLAPI_TOOLBOX_URL,
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    // Conservative estimate: the provider enforces this per-run ceiling.
+    costPerQuery: AIMLAPI_TOOLBOX_MAX_COST_USD,
+    freeMonthlyQuota: 0,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 30_000,
+    cacheTTLMs: 5 * 60 * 1000,
+    explicitOnly: true,
+    fixedBaseUrl: true,
+  },
+
   // Subscription-backed, not free: auto-selected as a credentialed last resort only when
   // CODEX_SEARCH_AUTO_FALLBACK_ENABLED is on (src/lib/search/codexSearchAutoFallback.ts).
   "codex-search": {
@@ -555,6 +583,7 @@ export const SEARCH_CREDENTIAL_FALLBACKS: Record<string, string | string[]> = {
   "jina-search": "jina-ai",
   "x-search": ["xai-oauth", "xao", "xai"],
   "codex-search": ["codex"],
+  [AIMLAPI_SEARCH_PROVIDER_ID]: "aimlapi",
 };
 
 export function getSearchCredentialFallbacks(providerId: string): string[] {
@@ -599,6 +628,8 @@ export const SEARCH_PROVIDER_ALIASES: Record<string, string> = {
   parallel: "parallel-search",
   keenable: "keenable-search",
   codex_search: "codex-search",
+  aimlapi: AIMLAPI_SEARCH_PROVIDER_ID,
+  aiml: AIMLAPI_SEARCH_PROVIDER_ID,
 };
 
 export function resolveSearchProviderId(providerId: string): string {
@@ -695,6 +726,7 @@ export function autoSearchCandidates(searchType: string): SearchProviderConfig[]
   return Object.values(SEARCH_PROVIDERS)
     .filter(
       (provider) =>
+        !provider.explicitOnly &&
         (!provider.fallbackOnly || provider.primaryWhenConfigured === true) &&
         supportsSearchType(provider, searchType)
     )
@@ -765,7 +797,10 @@ export function selectProvider(
   // (`web`) so X-only providers are never cheapest-wins for generic queries.
   const effectiveType = searchType || "web";
   const providers = Object.values(SEARCH_PROVIDERS).filter(
-    (provider) => !provider.fallbackOnly && supportsSearchType(provider, effectiveType)
+    (provider) =>
+      !provider.explicitOnly &&
+      !provider.fallbackOnly &&
+      supportsSearchType(provider, effectiveType)
   );
   if (providers.length === 0) return null;
 

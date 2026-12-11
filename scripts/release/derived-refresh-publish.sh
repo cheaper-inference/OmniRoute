@@ -6,6 +6,7 @@ BRANCH="$1"
 TITLE="$2"
 BODY_FILE="$3"
 FILES_FILE="$4"
+QUEUE_LABEL="omni-queue"
 
 # The bot must be both author and committer. A maintainer's amend can keep the bot as author.
 robot_tip() {
@@ -13,10 +14,10 @@ robot_tip() {
 }
 
 OPEN_PR=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open \
-  --json number,baseRefName,isCrossRepository \
-  --jq 'map(select(.isCrossRepository == false)) | .[0] | select(.) | "\(.number) \(.baseRefName)"')
-NUM="${OPEN_PR%% *}"
-OLD_BASE="${OPEN_PR#* }"
+  --json number,baseRefName,isCrossRepository,headRefOid,mergeable,labels \
+  --jq 'map(select(.isCrossRepository == false)) | .[0] | select(.) |
+    ([.number, .baseRefName, .headRefOid, .mergeable] + [.labels[].name | ascii_downcase]) | @tsv')
+IFS=$'\t' read -r NUM OLD_BASE PR_HEAD PR_MERGEABLE PR_LABELS <<< "$OPEN_PR"
 REF="refs/heads/$BRANCH"
 REMOTE_SHA=$(git ls-remote --heads origin "$REF" | cut -f1)
 
@@ -45,6 +46,18 @@ if [ ! -s "$FILES_FILE" ]; then
     echo "Closed the stale refresh PR #$NUM." >> "$GITHUB_STEP_SUMMARY"
   fi
   exit 0
+fi
+
+# The last read field contains the tab-separated, lowercased label names.
+if [[ -n "$NUM" && "$OLD_BASE" == "$BASE" && -n "$REMOTE_SHA" &&
+  "$PR_HEAD" == "$REMOTE_SHA" && "$PR_MERGEABLE" != "CONFLICTING" &&
+  $'\t'"$PR_LABELS"$'\t' == *$'\t'"$QUEUE_LABEL"$'\t'* ]]; then
+  TIP_EPOCH=$(git log -1 --format=%ct "$REMOTE_SHA")
+  NOW_EPOCH="${DERIVED_REFRESH_NOW_EPOCH:-$(date +%s)}"
+  if [[ "$NOW_EPOCH" -le "$((TIP_EPOCH + 72 * 60 * 60))" ]]; then
+    echo "PR #$NUM from \`$BRANCH\` is in the merge queue. Left its head as is. The next run after it lands opens a fresh one." >> "$GITHUB_STEP_SUMMARY"
+    exit 0
+  fi
 fi
 
 mapfile -d '' -t FILES < "$FILES_FILE"

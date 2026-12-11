@@ -77,7 +77,9 @@ test("Atlas Cloud discovers models with Bearer auth and dispatches a discovered 
   assert.ok(entry?.models.length, "Atlas Cloud must have a seed catalog");
   assert.ok(!entry.models.some(({ id }) => id === modelId));
   assert.equal(isValidModel("ac", modelId), true);
-  const resolved = await getModelInfo(`ac/${catalog.models[0].id}`);
+  // The id comes from the constant the catalog was just checked against (lines above), not from the
+  // route response: that keeps the discovery result out of the executor input in this test.
+  const resolved = await getModelInfo(`ac/${modelId}`);
   assert.equal(resolved.provider, "atlascloud");
   assert.equal(resolved.model, modelId);
 

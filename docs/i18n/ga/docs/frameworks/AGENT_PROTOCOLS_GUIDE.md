@@ -5,9 +5,8 @@
 ---
 
 > **Foinse:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Nuashonraithe go deireanach:** 2026-06-28 — v3.8.40
 
-Cuireann OmniRoute trí chomhéadan éagsúla a bhaineann le gníomhairí ar fáil. Tá cuma chomhchosúil orthu ar an gcéad amharc, ach réitíonn siad fadhbanna éagsúla. Úsáid an leathanach seo chun an ceann ceart a roghnú.
+nochtar OmniRoute trí dhromchla éagsúla a bhaineann le gníomhairí. Breathnaíonn siad cosúil ar an gcéad amharc ach réitíonn siad fadhbanna éagsúla. Bain úsáid as an leathanach seo chun an ceann ceart a phiocadh.
 
 ## Go hachomair
 

@@ -28,11 +28,14 @@ import { HomeProviderTopologySection } from "./HomeProviderTopologySection";
 import { shouldShowProviderTopologyOnHome } from "./homeAppearance";
 import ManualUpdateCommand from "./ManualUpdateCommand";
 import UpdateProgressDialog, { type UpdatePhase, type UpdateStep } from "./UpdateProgressDialog";
+import { runManagedUpdateFlow } from "./managedUpdateTracker";
 import HomeRecentRequests from "../home/HomeRecentRequests";
 import { isEnabledNoAuthProvider } from "../home/topologyUtils";
 
 type VersionInfo = {
   current: string;
+  installedVersion?: string | null;
+  restartRequired?: boolean;
   latest: string;
   updateAvailable: boolean;
   channel: string;
@@ -156,7 +159,7 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
     typeof globalThis.window === "undefined" ? undefined : globalThis.window.electronAPI?.platform;
   // Destructured to locals: `versionInfo?.current` in a dependency array trips
   // the lint heuristic that treats any `.current` access as a mutable ref read.
-  const installedVersion = versionInfo?.current || "";
+  const runningVersion = versionInfo?.current || "";
   const latestVersion = versionInfo?.latest || "";
   const electronDownload = useMemo(() => {
     const cleanLatest = latestVersion.replace(/^v/, "");
@@ -164,29 +167,29 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
       return {
         label: t("downloadDmg"),
         url: `https://github.com/cheaper-inference/OmniRoute/releases/download/v${cleanLatest}/OmniRoute-${cleanLatest}.dmg`,
-        desc: t("downloadDmgDescription", { version: installedVersion }),
+        desc: t("downloadDmgDescription", { version: runningVersion }),
       };
     }
     if (platform === "win32") {
       return {
         label: t("downloadExe"),
         url: `https://github.com/cheaper-inference/OmniRoute/releases/download/v${cleanLatest}/OmniRoute.Setup.${cleanLatest}.exe`,
-        desc: t("downloadExeDescription", { version: installedVersion }),
+        desc: t("downloadExeDescription", { version: runningVersion }),
       };
     }
     if (platform === "linux") {
       return {
         label: t("downloadAppImage"),
         url: `https://github.com/cheaper-inference/OmniRoute/releases/download/v${cleanLatest}/OmniRoute-${cleanLatest}.AppImage`,
-        desc: t("downloadAppImageDescription", { version: installedVersion }),
+        desc: t("downloadAppImageDescription", { version: runningVersion }),
       };
     }
     return {
       label: t("downloadUpdate"),
       url: `https://github.com/cheaper-inference/OmniRoute/releases/tag/v${cleanLatest}`,
-      desc: t("downloadUpdateDescription", { version: installedVersion }),
+      desc: t("downloadUpdateDescription", { version: runningVersion }),
     };
-  }, [platform, t, latestVersion, installedVersion]);
+  }, [platform, t, latestVersion, runningVersion]);
 
   // Electron internal auto-updater state and listeners
   const [electronUpdateStatus, setElectronUpdateStatus] = useState<{
@@ -701,6 +704,19 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
     [fetchData, t]
   );
 
+  // Managed update: the server stops during the swap, so follow the durable verdict.
+  const followManaged = (data: { operationId: string; to: string; from: string }) =>
+    runManagedUpdateFlow({
+      operationId: data.operationId,
+      targetVersion: data.to,
+      currentVersion: data.from,
+      t,
+      setSteps: setUpdateSteps,
+      setPhase: setUpdatePhase,
+      setUpdating,
+      notify: useNotificationStore.getState(),
+    });
+
   const handleUpdate = async () => {
     const notify = useNotificationStore.getState();
     setUpdating(true);
@@ -722,6 +738,10 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
           notify.error(extractApiErrorMessage(data, t("updateStartFailed")));
           setUpdating(false);
           setUpdatePhase("idle");
+          return;
+        }
+        if (data.operationId) {
+          await followManaged(data);
           return;
         }
         notify.success(data.message || t("updateStarted"));
@@ -825,6 +845,18 @@ export default function HomePageClient({ machineId }: HomePageClientProps) {
         }}
         onRetry={handleUpdate}
       />
+
+      {versionInfo?.restartRequired && versionInfo.installedVersion && !showUpdateOverlay && (
+        <p
+          role="status"
+          className="rounded-lg border border-warning/30 bg-warning/10 px-5 py-4 text-sm"
+        >
+          {t("npmRestartRequired", {
+            running: runningVersion,
+            installed: versionInfo.installedVersion,
+          })}
+        </p>
+      )}
 
       {/* Update Notification Banner */}
       {versionInfo?.updateAvailable && !showUpdateOverlay && (

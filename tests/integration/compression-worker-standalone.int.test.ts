@@ -61,7 +61,10 @@ test(
   },
   async () => {
     assert.ok(existsSync(join(standalone, "server.js")), "build the real standalone server first");
-    assert.ok(existsSync(workerFile), "postbuild must colocate the compression worker");
+    assert.ok(
+      existsSync(workerFile),
+      "the standalone colocation step must bundle the compression worker"
+    );
     assert.equal(JSON.parse(readFileSync(workerScope, "utf8")).type, "module");
     assert.ok(readFileSync(workerFile, "utf8").length > 1024, "placeholder was not replaced");
 

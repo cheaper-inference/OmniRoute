@@ -62,17 +62,35 @@ test("the retired `queue` label is not omni-queue's label", () => {
   assert.notEqual(omniQueue.label, "queue", "a leftover `queue` label must not enter omni-queue");
 });
 
-// p95 wall-clock (createdAt -> updatedAt) of the last 100 successful quality.yml runs, measured
-// 2026-10-09 over 2026-09-28..2026-10-08: 119.75 min. It sized Mergify's checks_timeout (240 min);
-// the replacement queue must keep at least 2x this so a slow-but-healthy run is not dequeued.
-const MEASURED_QUALITY_P95_MINUTES = 119.75;
+// p95 wall-clock (createdAt -> updatedAt) of successful quality.yml runs, measured 2026-12-02 over
+// 2026-11-28 14:44Z..2026-12-02 11:00Z: omni-queue candidates 17.3 min (n=72, every attempt; max
+// 61.4 with a re-run), pull requests 22.6 min (n=532, first attempt). The larger is kept; the
+// queue must keep at least 2x it so a slow-but-healthy run is not dequeued.
+// The window starts when #20844 landed: from then on a candidate no longer ran a broad TIA
+// selection in fast-gates, and C4 removes that step from fast-gates on every event. The runs
+// before it measured that step: 119.75 min (2026-10-09, over 2026-09-28..10-08, which sized
+// Mergify's 240-minute checks_timeout) and two 103-minute candidate runs on 2026-11-27 (46028298604
+// and 46062088059, 87 min of each in the TIA step).
+const MEASURED_QUALITY_P95_MINUTES = 22.6;
 
-test("omni-queue keeps the retired queue's timeout floor and both aggregate verdicts", () => {
+// Longest COMPLETED ci.yml run on an omni-queue candidate, green or red (a red run must conclude
+// before the timeout too, or its failure is retried as infrastructure instead of classified),
+// measured 2026-12-02 over 2026-11-30 12:00Z..2026-12-02 11:00Z, with the 16 unit shards (#21734)
+// and the quality-gate dedupe (C7) on the release: 40.9 min (run 46464802227; n=20, p95 40.3).
+// Before them a successful candidate run took up to 81.2 min.
+const MEASURED_CI_CANDIDATE_MAX_MINUTES = 40.9;
+
+test("omni-queue's timeout stays 2x the Quality Gates p95, with both aggregate verdicts", () => {
   assert.ok(
     omniQueue.checksTimeoutMinutes >= 2 * MEASURED_QUALITY_P95_MINUTES,
     `checksTimeoutMinutes ${omniQueue.checksTimeoutMinutes} < 2 x p95 (${2 * MEASURED_QUALITY_P95_MINUTES})`
   );
   assert.ok(omniQueue.checksTimeoutMinutes <= 8 * 60, "above 8 h the timeout no longer protects");
+  assert.ok(
+    omniQueue.checksTimeoutMinutes >= 1.5 * MEASURED_CI_CANDIDATE_MAX_MINUTES,
+    `checksTimeoutMinutes ${omniQueue.checksTimeoutMinutes} < 1.5 x the slowest candidate ci.yml ` +
+      `run (${1.5 * MEASURED_CI_CANDIDATE_MAX_MINUTES})`
+  );
   for (const check of [
     "Gate / CI",
     "Gate / Quality",

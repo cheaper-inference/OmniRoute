@@ -13,7 +13,8 @@
     "cancelled": "Cancelled.",
     "jsonOpt": "Output as JSON",
     "yesOpt": "Skip confirmation prompt",
-    "positiveIntegerRequired": "Limit must be a positive integer."
+    "positiveIntegerRequired": "Limit must be a positive integer.",
+    "starHint": "★ OmniRoute is free. If it helped, a star helps others find it: {url}"
   },
   "setup": {
     "title": "OmniRoute Setup",
@@ -184,6 +185,18 @@
       "description": "Show provider quota usage",
       "provider": "Filter by provider ID",
       "check": "Show whether quota is available for a new request"
+    },
+    "agy": {
+      "description": "Show quota for the locally signed-in Antigravity CLI account",
+      "json": "Write the native quota response as JSON",
+      "error": {
+        "output": "Antigravity usage supports text and JSON. Use --output json for JSON.",
+        "timeout_value": "Antigravity usage requires a positive --timeout in milliseconds.",
+        "not_found": "Antigravity CLI (agy) was not found on PATH. Install it at https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Antigravity quota lookup timed out.",
+        "execution": "Could not run agy usage. {message}",
+        "signal": "agy usage was interrupted by {signal}."
+      }
     },
     "logs": {
       "description": "Show request call logs",
@@ -940,7 +953,31 @@
   "radar": {
     "description": "Inspect and synchronize the local Radar catalog feeds",
     "status": "Show local Radar settings and feed cache status",
-    "sync": "Synchronize catalog, referrals, offers, and Intel through the local server"
+    "sync": "Synchronize catalog, referrals, offers, and Intel through the local server",
+    "star": {
+      "description": "Unlock with GitHub",
+      "statusOption": "Show local Radar star status",
+      "forgetOption": "Clear saved Radar star authorization",
+      "recheckOption": "Check for the star using the saved GitHub login",
+      "jsonOption": "Print the result as JSON",
+      "prompt": "Unlock with GitHub. Enter {userCode} at {verificationUri}.",
+      "unlocked": "Unlocked as @{login}. Thank you for the star.",
+      "unlockedStatus": "Radar is unlocked.",
+      "locked": "Radar is locked. Run omniroute radar star to unlock it.",
+      "announced": "Radar will require a GitHub star from {enforceAfter}.",
+      "notRequired": "Radar currently does not require a GitHub star.",
+      "forgotten": "Radar star authorization cleared.",
+      "not_starred": "We could not find your star yet. Star the repository, then check again.",
+      "recheckHint": "Visit https://github.com/cheaper-inference/OmniRoute, then run omniroute radar star --recheck.",
+      "expired": "GitHub authorization expired. Run the command again.",
+      "denied": "GitHub authorization was denied.",
+      "tryLater": "Radar star verification is temporarily unavailable. Try again later.",
+      "tokenInvalid": "Authorize GitHub again with omniroute radar star.",
+      "notConfigured": "GitHub login is not configured on the local server.",
+      "loginRequired": "Run omniroute radar star to authorize GitHub.",
+      "conflictingOptions": "Choose only one of --status, --forget, or --recheck.",
+      "error": "Could not complete Radar star unlock."
+    }
   },
   "resilience": {
     "description": "Inspect and manage resilience mechanisms",
@@ -1262,7 +1299,15 @@
     "repair": "Reinstall native deps in runtime directory",
     "repair_force": "Force reinstall even if valid",
     "clean": "Remove runtime directory (frees disk space)",
-    "clean_yes": "Skip confirmation"
+    "clean_yes": "Skip confirmation",
+    "agy": {
+      "description": "Update the installed Antigravity CLI using its official updater",
+      "error": {
+        "not_found": "Antigravity CLI (agy) was not found on PATH. Install it first: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Could not run agy update: {message}",
+        "signal": "agy update was interrupted by {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interactive multi-turn REPL with LLM",

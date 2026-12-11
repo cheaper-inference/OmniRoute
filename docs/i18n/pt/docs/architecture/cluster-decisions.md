@@ -4,9 +4,7 @@
 
 ---
 
-**Estado:** proposta (a aguardar a revisão de @diegosouzapw)
-**Data:** 2026-06-20
-**Refs:** [#3932](https://github.com/diegosouzapw/OmniRoute/issues/3932), PR #4381
+**Estatuto:** proposta (a aguardar análise de @diegosouzapw)** Data:** 20/06/2026** Referências:** [#3932](https://github.com/cheaper-inference/OmniRoute/issues/3932), PR #4381
 
 ## TL;DR
 

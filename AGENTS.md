@@ -1,16 +1,15 @@
 # OmniRoute agent guide
 
-> **Single source of truth.** This file holds ALL project rules, conventions, architecture notes
-> and Hard Rules for every AI assistant working this repository (Claude Code, Gemini, Codex,
-> Copilot, and any other agent). `CLAUDE.md` and `GEMINI.md` only add assistant-specific deltas
-> and point back here. When a rule needs to change, change it HERE — never re-fork it into an
-> assistant-specific file.
+> This guide contains the shared rules, conventions and architecture notes for OmniRoute
+> contributors and AI assistants. `CLAUDE.md` and `GEMINI.md` add assistant-specific notes.
 
 ## Quick Start
 
 Every script is in `package.json`; these are the ones whose name does not tell the whole story:
 
 ```bash
+npm ci                             # Install locked dependencies with lifecycle hooks blocked
+npm run setup:dev                   # Prepare dev tools, sync .env, and install Husky hooks
 npm run lint                       # ESLint + the frozen suppressions file (what CI runs); 0 errors expected
 npm run typecheck:core             # only the files listed in tsconfig.typecheck-core.json; open-sse/ is check:open-sse-typecheck
 npm run typecheck:noimplicit:core  # strict check (no implicit any)
@@ -86,14 +85,9 @@ Read the nearest `AGENTS.md` and the linked deep-dive before making a non-trivia
 - Documentation files (`README.md`, `CHANGELOG.md`, `ROADMAP.md`, `LICENSE`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `llm.txt`)
 - CI/CD files and ignore definitions (`.gitignore`, `.dockerignore`, `.npmignore`, `.npmrc`, `.node-version`, `.nvmrc`, `.env.example`)
 
-- **Root `_*` paths are private and NEVER tracked** (`_tasks/`, `_references/`, `_mono_repo/`,
-  `_ideia/`, `_cache/` and any future `_<name>`): they live on disk only, are gitignored by the
-  anchored patterns `/_*/` + `/_*`, and some are full git repositories of their own (`_tasks` →
-  private remote `_tasks_omniroute`). Never `git add` anything inside them (a plain `add` is
-  already blocked by the ignore; never use `-f`), and never "clean them up" from the main repo —
-  untracking is done with `git rm --cached` so the disk content stays. The
-  `check:tracked-artifacts` gate (pre-commit + CI) fails on ANY tracked root path starting with
-  `_`, present or future. See Hard Rule #23 for the `_tasks` specifics.
+- **Root `_*` paths are private and never tracked.** The anchored ignore patterns `/_*/`
+  and `/_*` keep them local. The `check:tracked-artifacts` gate (pre-commit + CI) rejects
+  any tracked root path starting with `_`.
 
 ---
 
@@ -142,8 +136,7 @@ Documentation must describe verified behavior, not plausible behavior.
 4. Run `npm run check:docs-all` for edits under `docs/`; it includes the fabricated-docs
    validation.
 5. Edit only the English source. Never commit `docs/i18n/**` mirrors, `llm.txt` mirrors or
-   `.i18n-state.json` in a feature PR: the translation wave (`/i18n-waves`, `docs/i18n-*`
-   branches) and the release rewrite them (`docs/guides/I18N.md`).
+   `.i18n-state.json` in a feature PR: the translation wave and the release rewrite them (`docs/guides/I18N.md`).
    As an exception, when a PR changes the root `llm.txt`, the PR gate requires running
    `node scripts/i18n/sync-llm-mirrors.mjs` and committing its `llm.txt` copies in the same PR,
    with all other translations still left to the translation wave and release.
@@ -182,7 +175,7 @@ Deep-dives not already linked from the sections above — read the matching one 
 
 **Both test runners must pass**: `npm run test:unit` and `npm run test:vitest` cover **non-overlapping files**; both are CI jobs (`test-unit`, `test-vitest`) and must be green before merging — one green suite may silently ship broken MCP tools or routing regressions.
 
-**Bug fix / issue triage protocol (Hard Rule #18)**: failing-then-passing test (TDD, preferred) OR a documented live test on the production VPS (`root@192.168.0.15`) recorded in the PR; touch only what the failing test proves broken. Decision tree: `docs/ops/HARD_RULES_DETAIL.md` → Rule 18.
+**Bug fix / issue triage protocol (Hard Rule #18)**: use a failing-then-passing test (preferred) or record a live validation in the PR. Keep the fix scoped to the behavior the validation confirms.
 
 **Database handles in tests**: a test that triggers migrations or opens a SQLite connection calls `resetDbInstance()` and closes every handle in `test.after(...)` — one leaked handle makes Node's native test runner hang forever.
 
@@ -209,21 +202,6 @@ Deep-dives not already linked from the sections above — read the matching one 
 
 ---
 
-## Planning & Research Artifacts
-
-`_tasks/` is its own private git repository (Hard Rule #23) and the home of every plan, spec, research note and hand-off. **Never write planning or research output under `docs/` or the repo root**: whatever generator runs in this project (superpowers or otherwise), save to `_tasks/` with these names:
-
-| Artifact       | Save here                                                     |
-| -------------- | ------------------------------------------------------------- |
-| Plans          | `_tasks/superpowers/plans/YYYY-MM-DD-<feature>.md`            |
-| Specs / design | `_tasks/superpowers/specs/YYYY-MM-DD-<topic>-design.md`       |
-| Research       | `_tasks/research/…`                                           |
-| Hand-offs      | `_tasks/hands-off/<YYYY-MM-DD>_<branch>_v<versão>_sess-<id>/` |
-
-Commit those artifacts inside the `_tasks/` repo (`git -C _tasks …`), never in the main repo.
-
----
-
 ## Git Workflow
 
 ```bash
@@ -239,80 +217,29 @@ git push -u origin feat/your-feature
 
 **Husky hooks** (`.husky/`; read the files for the current list): **pre-commit** runs the cheap local gates — git identity, lint-staged with `--no-stash`, docs sync, any-budget, tracked artifacts, migration names when a migration is staged, and a few more; **commit-msg** runs `check:ai-attribution` (Hard Rule #16; CI runs it too, #14436); **pre-push** is a deliberate no-op — CI owns the rest.
 
-### Worktree isolation (MANDATORY for every development task)
+### Worktree isolation
 
-Hard Rule #19: one worktree + dedicated branch per task, base branch confirmed with the
-operator first (usually the active `release/vX.Y.Z`). Non-negotiables:
+Create the worktree with `scripts/dev/new-worktree.sh <branch> <base>`. The script places
+it under `.claude/worktrees/` so build tooling excludes it from the main checkout, hard-links
+`node_modules` for Turbopack compatibility, and copies the local Husky hook files.
 
-- 🔴 Worktrees live ONLY under `.claude/worktrees/` — anywhere else escapes the tsconfig /
-  `.dockerignore` build-scope excludes (tsconfig `include: **/*` globs ~70× the codebase →
-  `next build` OOM, incident 2026-06-25) and scatters worktrees.
-- Reuse the main checkout's node_modules via **hard links** (`cp -al`), **never `ln -s`** —
-  Turbopack FATALs on a symlink resolving outside the project root while typecheck/lint/tests
-  keep passing (incident 2026-07-31, #9043).
-- Copy the gitignored `.husky/_` too (`cp -a <main>/.husky/_ .husky/_`) — without it **no
-  pre-commit gate runs and nothing says so** (59 commits slipped past
-  `scripts/check/check-git-identity.sh`, 2026-08-29 → 09-02). Prefer
-  `scripts/dev/new-worktree.sh <branch> [base]`, which does all of this and verifies the hook.
-- Work, commit, push, open the PR — all from inside the worktree.
-- Tear down only your own worktree + branch, **by name** (never `fix/*`/`feat/*` wildcards —
-  other sessions keep their own). Leave any worktree you didn't create untouched.
-- End every session with the main checkout back on the branch it started on.
+### Base-green check
 
-Full protocol with commands and incident history:
-[`docs/ops/WORKTREE_ISOLATION.md`](docs/ops/WORKTREE_ISOLATION.md).
+Check the target release branch for an open `Release branch not green` issue (label `base-red`).
+If one exists, link it in the PR and keep fixes for inherited failures out of the change.
 
-### Base-green check (PRs must not be born red)
+### Landing on a release branch
 
-Before cutting a branch, merging the base into a PR branch, mass-retargeting PRs, or opening a
-PR, check the base tip's `🔴 Release branch not green: <branch>` issue (label `base-red`):
-`gh issue list --repo cheaper-inference/OmniRoute --state open --search "Release branch not green: <base> in:title"`.
-If red: never treat or "fix" the inherited failures in your branch (a base-red fix is its own
-freeze-gated `fix/release-vX.Y.Z-basereds` PR); a PR opened anyway carries
-`⚠️ base-red inherited: #<issue>` in its body. Full procedure: `docs/ops/WORKTREE_ISOLATION.md`.
-
-### Landing on a release branch: omni-queue
-
-`release/vX.Y.Z` branches are served by the project's merge queue (runbook:
-[`docs/ops/OMNI_QUEUE.md`](docs/ops/OMNI_QUEUE.md)). Read its `mode` in
-`config/merge-queue/config.json` on the default branch before landing anything:
-
-- **`shadow`** — the queue tests but lands nothing; merges are manual. Green checks on a PR head
-  prove the PR against the base they ran on, not against today's base, so before a manual merge
-  apply the `omni-queue` label at the PR's final head and wait for the queue's verdict on that
-  head (`npm run queue -- why <PR>`, `npm run queue -- history --base <branch>`): `would-land` →
-  merge; `culprit-found` / `would-dequeue` → do not merge, fix first. A merge train whose full CI
-  is green on the current base tip, or a head that already contains the base tip, needs no
-  separate verdict.
-- **`live`** — the `omni-queue` label is the landing. Never run a merge command or push against
-  the branch: its ruleset refuses both.
-
-Apply the label only to a PR the owner authorized you to land; a PR that touches a protected path
-also needs `protected-approved`, which is the owner's decision per PR. Never push to
-`omni-queue-state` or `omni-queue/**`.
-
-Only the `derived-refresh-autoland` workflow may apply the `omni-queue` label automatically.
-It labels only the `chore/derived-refresh` robot PR when `DERIVED_REFRESH_AUTOLAND` is `true`.
-Every changed path must be unprotected. Files must belong to a derived family or be `README.md` with only digits changed outside link and image targets (except same-document anchors), inline code and fenced code blocks, version numbers, and mixed alphanumeric tokens of at least 16 characters.
-Any open `release-freeze` issue blocks labeling. An open `base-red` issue blocks its target base.
-`Gate / CI` and `Gate / Quality` must pass on the current head.
-Every other label application requires the owner's approval for that PR.
-No other session, script or loop may apply the label on its own.
-
-### Sync-back landings are merge commits, never squash
-
-A `main → release/vX+1` sync-back lands through a pull request merged with a merge commit
-(`scripts/release/sync-next-cycle.mjs` opens it; the default branch refuses a direct push), never
-squashed — a squash drops `main` from the release ancestry and the next sync-back re-conflicts on
-every file (551 on v3.8.50 → v3.8.51). After landing,
-`git merge-base --is-ancestor origin/main origin/release/vX+1` must be true.
-Steps + baseline-freeze check: `docs/ops/WORKTREE_ISOLATION.md` → "Sync-back landings".
+Release branches use the project's merge queue. Read the [merge queue guide](docs/ops/OMNI_QUEUE.md).
+Never merge or push directly to a branch served by the queue.
 
 ---
 
 ## Upstream contributions
 
-This checkout is the canonical `cheaper-inference/OmniRoute` repository (formerly `diegosouzapw/OmniRoute`; the old name redirects). The `upstream` remote is `decolua/9router`, the project OmniRoute ports from: read it only to port 9router work, and never branch from it. Branch from the active `origin/release/vX.Y.Z` confirmed with the operator (Hard Rule #19), target that same release branch in the PR, stage only the intended files, run the focused checks, use a Conventional Commit message (for example, `docs: slim AGENTS.md`), and keep fork-only deployment and personal automation changes out of the PR.
+Branch from the active `origin/release/vX.Y.Z` and target the same release branch in the PR.
+Stage only the intended files, run the focused checks, use a Conventional Commit message
+and keep fork-specific deployment changes and personal automation out of the PR.
 
 ---
 
@@ -348,9 +275,7 @@ Gate scripts live in `scripts/check/` and `scripts/quality/`, wired into the gat
 
 ## Hard Rules
 
-Rule numbers are stable and cited across scripts and docs — never renumber. Where a rule below
-is a short form, its complete binding text, rationale and incident history are in
-[`docs/ops/HARD_RULES_DETAIL.md`](docs/ops/HARD_RULES_DETAIL.md) under the same number.
+Rule numbers are stable and cited across scripts and docs. Keep the numbering when editing these rules.
 
 1. Never commit secrets or credentials
 2. Never barrel-import from `localDb.ts` — import specific `src/lib/db/*` modules
@@ -367,29 +292,16 @@ is a short form, its complete binding text, rationale and incident history are i
 13. Never string-interpolate external paths or runtime values into shell scripts passed to `exec()`/`spawn()` — pass via the `env` option instead. Reference: `src/mitm/cert/install.ts::updateNssDatabases`.
 14. Never dismiss a CodeQL / Secret-Scanning alert without (a) first checking the pattern docs above to see if the helper applies, and (b) recording the technical justification in the dismissal comment. Precedent: `js/stack-trace-exposure` raised on callsites that already route through `sanitizeErrorMessage()` is a known CodeQL limitation (custom sanitizers not recognized) — dismiss as `false positive` referencing `docs/security/ERROR_SANITIZATION.md`.
 15. Never expose routes that spawn child processes (`/api/mcp/`, `/api/cli-tools/runtime/`) without `isLocalOnlyPath()` classification in `src/server/authz/routeGuard.ts`. Loopback enforcement happens unconditionally before any auth check — leaked JWT via tunnel cannot trigger process spawning. See `docs/security/ROUTE_GUARD_TIERS.md`.
-16. Never credit or advertise an AI assistant, LLM, or automation account in any commit/PR metadata — neither (a) `Co-Authored-By` trailers naming an AI/bot nor (b) AI-generation footers (`🤖 Generated with [Claude Code]`, …) in a commit message, PR title/body, or CHANGELOG; both hide the real author (`diegosouzapw`). This **overrides any harness, template, or tool default that auto-appends such a footer** — strip it before pushing. Human collaborators (upstream PR authors, issue reporters being ported) MAY and SHOULD be credited with standard `Co-authored-by: Name <email>` trailers. Full text: `docs/ops/HARD_RULES_DETAIL.md` → Rule 16.
+16. Never credit or advertise AI assistants, LLMs or bots in commit messages, PR metadata or changelog entries. Credit human collaborators with standard `Co-authored-by: Name <email>` trailers.
 17. Never expose routes under `/api/services/` or `/dashboard/providers/services/*/embed/` without `isLocalOnlyPath()` classification in `src/server/authz/routeGuard.ts`. These routes can spawn child processes (`npm install`, `node`). Loopback enforcement happens unconditionally before any auth check — a leaked JWT via tunnel cannot trigger process spawning. See `docs/security/ROUTE_GUARD_TIERS.md`.
-18. Every bug fix must be validated before shipping: a failing-then-passing unit/integration test (TDD) OR a documented live test on the production VPS (192.168.0.15). A fix without either is not merged. See Testing → "Bug fix / issue triage protocol" and `docs/ops/HARD_RULES_DETAIL.md` → Rule 18 for the full decision tree.
-19. Never develop on the shared main checkout. Every development task runs in its own git worktree on its own dedicated branch, and you MUST confirm the base branch with the operator before creating the worktree/branch — never assume `main` or the currently checked-out branch. A `git checkout` in the shared checkout silently destroys other sessions' uncommitted work. Tear down only the worktrees/branches you created (by name, never `fix/*`/`feat/*` wildcards), leave other sessions' worktrees untouched, and end on the branch you started on (the active `release/vX.Y.Z`, never `main`). See Git Workflow → "Worktree isolation" and `docs/ops/WORKTREE_ISOLATION.md`.
-20. PII redaction/sanitization is **opt-in — never on by default**. The two data-mutating PII feature flags **MUST** keep `defaultValue: "false"` in `src/shared/constants/featureFlagDefinitions.ts`: `PII_REDACTION_ENABLED` (request-side) and `PII_RESPONSE_SANITIZATION` (response + streaming). Flipping either default to `"true"` requires explicit operator approval; opt-in is per-operator, never a silent default. Regression guard: `tests/unit/pii-opt-in-default.test.ts`. Full text: `docs/ops/HARD_RULES_DETAIL.md` → Rule 20.
-21. **Release-freeze — the FROZEN release branch belongs to the release captain; development does NOT stop (parallel-cycle model, 2026-07-04).** Before merging **any** PR, every campaign workflow **MUST** check `gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open`. If active: **NEVER merge into the frozen `release/vX.Y.Z`** — retarget the PR to the **highest** `release/v*` (`gh pr edit <N> --base release/vX+1`, then VERIFY with `gh pr view <N> --json baseRefName` — the edit fails silently) and merge normally; **HOLD only when the highest release/v\* branch IS the frozen one**. **⛔ ONLY `/generate-release` may raise a release-freeze (Phase 0a; lifted at Phase 12c)** — never open, extend, re-open or close one autonomously (any other freeze needs the operator's explicit yes). Full text: `docs/ops/HARD_RULES_DETAIL.md` → Rule 21.
-22. **Cross-session safety — this repo is worked by MANY parallel sessions/agents at once; never step on another's in-flight work.** Two absolute bans (both recurring incidents):
-    - **(a) Never `git stash` / `git stash pop` — ANYWHERE in this repo, including inside an isolated worktree, and including inside any subagent you dispatch.** `git stash` operates on the **shared repository object store**, not the per-worktree working tree — a stash in one session can silently clobber or resurrect another parallel session's uncommitted changes. Compare against a base ref with `git show <ref>:<path>` or `git diff <ref> -- <path>` instead — never stash your tree away to "get it clean". **Put this ban verbatim in the prompt of every subagent that touches git.**
-    - **(b) Never merge, push, rebase, or force-push a PR / branch / worktree that another session is actively working** — including a PR whose head is a live fix worktree in `.claude/worktrees/` you did **not** create, even when it shares your `diegosouzapw` identity: **HOLD, let the owning session merge it.** **Before** merging or pushing to any PR you did not create _this_ session, run `git worktree list` and re-check `gh pr view <N> --json state,headRefOid`. (Reinforces Rule #19.)
-
-    Full text + incidents: `docs/ops/HARD_RULES_DETAIL.md` → Rule 22.
-
-23. **`_tasks/` é INTOCÁVEL como estrutura — append/edit-only.** É um repositório git SEPARADO
-    (remote privado `diegosouzapw/_tasks_omniroute`) montado como diretório real na raiz do
-    checkout principal. Regras absolutas: (a) NUNCA mover, renomear, deletar, esvaziar ou
-    transformar `_tasks` em symlink; sessões só podem CRIAR ou EDITAR arquivos dentro dele;
-    (b) NUNCA rastrear `_tasks` (nem como symlink) no repo principal — o blob rastreado foi a
-    causa-raiz de DOIS wipes (2026-08-08 e 2026-08-10); (c) após qualquer escrita relevante,
-    `git -C _tasks add -A && git -C _tasks commit && git -C _tasks push` — o push frequente é o
-    backup real; (d) repetir esta proibição VERBATIM no prompt de todo subagente que toque git;
-    (e) se `_tasks` aparecer como symlink quebrado, NÃO commitar nada — restaurar do remote e
-    avisar o operador. O gate `check:tracked-artifacts` (pre-commit + CI) bloqueia `_tasks`
-    rastreado em qualquer forma. Texto completo: `docs/ops/HARD_RULES_DETAIL.md` → Rule 23.
+18. Every bug fix ships with a failing-then-passing test or a documented live validation recorded in the PR.
+19. Develop each change in its own git worktree and branch, away from shared checkouts.
+20. PII redaction/sanitization is **opt-in — never on by default**. The two data-mutating PII feature flags **MUST** keep `defaultValue: "false"` in their definition files, `src/shared/constants/featureFlags/PII_REDACTION_ENABLED.ts` (request-side) and `src/shared/constants/featureFlags/PII_RESPONSE_SANITIZATION.ts` (response + streaming). Flipping either default to `"true"` requires explicit operator approval; opt-in is per-operator, never a silent default. Regression guard: `tests/unit/pii-opt-in-default.test.ts`. Full text: `docs/ops/HARD_RULES_DETAIL.md` → Rule 20.
+21. Respect an open `release-freeze` issue by keeping merges out of the frozen branch.
+22. Protect concurrent Git work.
+    - **(a)** Never use `git stash` in a repository shared by parallel sessions. Compare with `git diff <ref> -- <path>`.
+    - **(b)** Never push to or rewrite a branch someone else is working on.
+23. Root `_*` paths are private and never tracked.
 
 ---
 
@@ -407,7 +319,8 @@ When parsing streaming LLM responses (e.g. Responses API), check if a chunk repr
 
 ## Local development access
 
-Dashboard at the operator's chosen URL/port (default `http://localhost:20128`). Credentials are operator-specific: the **initial admin password** is read from `INITIAL_PASSWORD` on first install (defaults to `CHANGEME` in `.env.example`; rotate immediately after first login); for **local VPS / shared dev environments**, ask the operator — credentials live in their personal vault, NOT in this repo. Any credential observed in a previous version of this file was a non-production demo value; treat it as compromised and do not reuse it.
+The local dashboard defaults to `http://localhost:20128`. For the initial admin login,
+set a strong `INITIAL_PASSWORD` in place of the `CHANGEME` placeholder in `.env.example`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

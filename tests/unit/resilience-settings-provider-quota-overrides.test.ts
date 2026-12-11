@@ -153,3 +153,54 @@ test("syncRuntimeSettings re-applies provider quota overrides on the hot path", 
     "PATCH should hot-reload overrides without a process restart"
   );
 });
+
+// --- B12: retryAfterHeaderMaxSeconds (internal Retry-After cap per provider) ---
+
+test("updateResilienceSchema accepts and preserves retryAfterHeaderMaxSeconds within 1..2592000", () => {
+  for (const seconds of [1, 1800, 2_592_000]) {
+    const parsed = updateResilienceSchema.safeParse({
+      providerQuotaOverrides: { openai: { retryAfterHeaderMaxSeconds: seconds } },
+    });
+    assert.equal(parsed.success, true, `${seconds}s should be accepted`);
+    if (parsed.success) {
+      assert.equal(parsed.data.providerQuotaOverrides?.openai?.retryAfterHeaderMaxSeconds, seconds);
+    }
+  }
+});
+
+test("updateResilienceSchema rejects retryAfterHeaderMaxSeconds outside 1..2592000 or non-integer", () => {
+  for (const seconds of [0, -1, 1.5, 2_592_001]) {
+    assert.equal(
+      updateResilienceSchema.safeParse({
+        providerQuotaOverrides: { openai: { retryAfterHeaderMaxSeconds: seconds } },
+      }).success,
+      false,
+      `${seconds}s must be rejected`
+    );
+  }
+});
+
+test("retryAfterHeaderMaxSeconds survives merge and resolve, and is empty by default", () => {
+  assert.deepEqual(DEFAULT_RESILIENCE_SETTINGS.providerQuotaOverrides, {});
+  const merged = mergeResilienceSettings(cloneDefaults(), {
+    providerQuotaOverrides: { openai: { retryAfterHeaderMaxSeconds: 1800, rpm: 30 } },
+  });
+  assert.deepEqual(merged.providerQuotaOverrides, {
+    openai: { retryAfterHeaderMaxSeconds: 1800, rpm: 30 },
+  });
+  const resolved = resolveResilienceSettings({
+    resilienceSettings: {
+      providerQuotaOverrides: { openai: { retryAfterHeaderMaxSeconds: 1800 } },
+    },
+  });
+  assert.equal(resolved.providerQuotaOverrides.openai.retryAfterHeaderMaxSeconds, 1800);
+});
+
+test("normalization drops an out-of-range retryAfterHeaderMaxSeconds instead of clamping it", () => {
+  for (const seconds of [0, -5, 2_592_001, Number.NaN]) {
+    const next = mergeResilienceSettings(cloneDefaults(), {
+      providerQuotaOverrides: { openai: { retryAfterHeaderMaxSeconds: seconds } } as never,
+    });
+    assert.deepEqual(next.providerQuotaOverrides, {}, `${seconds}`);
+  }
+});

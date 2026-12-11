@@ -12,6 +12,7 @@ import {
   getPromptCacheReadTokensOrNull,
 } from "@/lib/usage/tokenAccounting";
 import { FORMATS } from "../translator/formats.ts";
+import { positiveReportedTotal } from "./reportedCounter.ts";
 import { pickCacheCreationTokens } from "./pickCacheCreationTokens.ts";
 import { sharedSymbol } from "@/shared/utils/processSingleton";
 
@@ -59,6 +60,8 @@ export interface UsageLike {
   cost_usd?: number;
   cache_read_input_tokens?: number;
   cache_creation_input_tokens?: number;
+  /** DigitalOcean Chat Completions alias for cache creation. */
+  cache_created_input_tokens?: number;
   /** OpenRouter / Devin Desktop / codex-chatgpt-web alias for cache creation. */
   cache_write_tokens?: number;
   prompt_cache_hit_tokens?: number;
@@ -287,6 +290,9 @@ export function filterUsageForFormat(usage: UsageLike | null | undefined, target
   // Cross-map between Claude-style and OpenAI-style field names before filtering.
   // Some providers return input_tokens/output_tokens even when using OpenAI format.
   const convertedUsage = { ...usage };
+  if (usage.cache_created_input_tokens !== undefined) {
+    convertedUsage.cache_creation_input_tokens ??= readCacheWriteUsage(usage).total ?? undefined;
+  }
   if (targetFormat === FORMATS.CLAUDE || targetFormat === FORMATS.OPENAI_RESPONSES) {
     // OpenAI → Claude: prompt_tokens → input_tokens
     if (convertedUsage.prompt_tokens !== undefined && convertedUsage.input_tokens === undefined) {
@@ -638,6 +644,7 @@ export function sanitizeProviderUsageForRequest(
     "cached_tokens",
     "cache_read_input_tokens",
     "cache_creation_input_tokens",
+    "cache_created_input_tokens",
     "cache_write_tokens",
     "cachedContentTokenCount",
   ]) {
@@ -975,6 +982,7 @@ export function extractUsage(chunk: UsagePayloadLike | null | undefined) {
         ...cacheCreationFields(usage),
         provider_credits: usage.provider_credits,
         cost_in_usd_ticks: usage.cost_in_usd_ticks,
+        total_tokens: positiveReportedTotal(usage.total_tokens),
         prompt_tokens: usage.input_tokens || usage.prompt_tokens || 0,
         completion_tokens: usage.output_tokens || usage.completion_tokens || 0,
         cached_tokens:

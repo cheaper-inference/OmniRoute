@@ -134,10 +134,9 @@ for (const profile of ["ci", "quality"]) {
     assert.equal(run(needs, queueContext, profile).verdict, "PASS");
     for (const [id, rule] of Object.entries(policy.profiles[profile].jobs)) {
       if (rule.disposition !== "required") continue;
-      // The merge queue's base-check shards never apply to a pull request (a Mergify draft
-      // included): there a skip passes, and a failure, a cancel or a missing result still fail.
-      // The doc-pinned tests apply to a pull request without code, and this one carries code.
-      const applicable = !["omni-queue-base-check", "pr-without-code"].includes(rule.when);
+      // The doc-pinned tests apply to a pull request without code, and this one carries code:
+      // there a skip passes, and a failure, a cancel or a missing result still fail.
+      const applicable = rule.when !== "pr-without-code";
       for (const status of ["failure", "cancelled", "skipped", "pending"]) {
         const changed = structuredClone(needs);
         changed[id].result = status;
@@ -362,6 +361,48 @@ test("invalid or weakened policy shape is rejected", () => {
   assert.notEqual(run(needsFor("ci"), context, "absent").verdict, "PASS");
 });
 
+test("CI admission can finish while the SonarQube advisory is running", () => {
+  const { jobs } = loadYaml(
+    readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8")
+  );
+  assert.equal(jobs.sonarqube.needs, "test-coverage");
+  const sonarDependents = Object.keys(jobs).filter((id) =>
+    [jobs[id].needs].flat().includes("sonarqube")
+  );
+  assert.deepEqual(sonarDependents, ["ci-summary"]);
+
+  const needs = needsFor("ci");
+  const receipt = run(needs);
+  assert.equal(receipt.verdict, "PASS");
+  assert.equal(
+    receipt.jobs.some(({ id }) => id === "sonarqube"),
+    false
+  );
+  assert.equal(run({ ...needs, sonarqube: { result: "success" } }).verdict, "FAIL");
+  delete needs["test-coverage"];
+  assert.equal(run(needs).verdict, "FAIL");
+});
+
+test("CI admission can finish while the PR coverage comment is still posting (C4)", () => {
+  const { jobs } = loadYaml(
+    readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8")
+  );
+  assert.ok([jobs["coverage-pr-comment"].needs].flat().includes("test-coverage"));
+  const dependents = Object.keys(jobs).filter((id) =>
+    [jobs[id].needs].flat().includes("coverage-pr-comment")
+  );
+  assert.deepEqual(dependents, ["ci-summary"]);
+  const needs = needsFor("ci");
+  const receipt = run(needs);
+  assert.equal(receipt.verdict, "PASS");
+  assert.equal(
+    receipt.jobs.some(({ id }) => id === "coverage-pr-comment"),
+    false
+  );
+  // Handing the gate its result is an unmapped job, never a silent pass.
+  assert.equal(run({ ...needs, "coverage-pr-comment": { result: "success" } }).verdict, "FAIL");
+});
+
 // A self-hosted runner must never execute fork code. A runs-on expression satisfies that either by
 // admitting a pull request only from this repository, or by keeping every pull_request off the
 // self-hosted branch altogether — a pure conjunction (no `||`) that includes the exclusion, so no
@@ -380,22 +421,38 @@ for (const profile of ["ci", "quality"]) {
       readFileSync(new URL(`../../.github/workflows/${profile}.yml`, import.meta.url), "utf8")
     );
     const verdict = workflow.jobs["admission-verdict"];
-    const ids = Object.keys(policy.profiles[profile].jobs).sort();
+    const profilePolicy = policy.profiles[profile];
+    const ids = Object.keys(profilePolicy.jobs).sort();
+    const independentAdvisories = profilePolicy.independentAdvisories ?? {};
+    const independentIds = Object.keys(independentAdvisories);
+    assert.deepEqual(
+      independentIds,
+      profile === "ci" ? ["sonarqube", "coverage-pr-comment"] : ["tia-shadow"]
+    );
+    for (const id of independentIds) {
+      assert.ok(independentAdvisories[id].trim(), `${id}: independent advisory needs a reason`);
+      assert.ok(!ids.includes(id), `${id}: independent advisory cannot also be an admission job`);
+    }
     assert.deepEqual([...verdict.needs].sort(), ids);
     assert.deepEqual(
       Object.keys(workflow.jobs)
         .filter((id) => !["ci-summary", "admission-verdict"].includes(id))
         .sort(),
-      ids
+      [...ids, ...independentIds].sort()
     );
     // Requested candidates keep the required name; unrequested drafts get no PASS receipt.
     const checkName = policy.profiles[profile].checkName;
     const unrequestedName = `Admission not requested / ${profile === "ci" ? "CI" : "Quality"}`;
     assert.ok(verdict.name.endsWith(`&& '${checkName}' || '${unrequestedName}' }}`), verdict.name);
     // Classification failure still reaches always(); PR title/body edits remain excluded.
-    assert.match(
-      verdict.if,
-      /^\$\{\{ always\(\) && !\(github\.event_name == 'pull_request' && github\.event\.action == 'edited' && !github\.event\.changes\.base && \(github\.event\.changes\.body \|\| github\.event\.changes\.title\)\) && /
+    // Gate / CI also stays off an omni-queue preflight ref. The term is true when `changes` gives
+    // no output, so a failed classification still reaches the gate.
+    const preflight = profile === "ci" ? "needs.changes.outputs.preflight != 'true' && " : "";
+    const metadataEdit =
+      "!(github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title))";
+    assert.ok(
+      verdict.if.startsWith(`\${{ always() && ${preflight}${metadataEdit} && `),
+      verdict.if
     );
     assert.deepEqual(workflow.on.pull_request.branches, ["main", "release/**"]);
     // Push runs only for main since 2026-10-18: each change already ran the matrix on its
@@ -404,7 +461,11 @@ for (const profile of ["ci", "quality"]) {
     // 30 hosted slots). See tests/unit/build/push-storm-diet.test.ts.
     // omni-queue/** (2026-11-13): the omni-queue merge-queue candidates run the full profile
     // on push (tests/unit/merge-queue/workflows.test.mjs).
-    assert.deepEqual(workflow.on.push.branches, ["main", "omni-queue/**"]);
+    // quality.yml leaves out the preflight refs (a negative pattern starts no run).
+    assert.deepEqual(
+      workflow.on.push.branches,
+      profile === "ci" ? ["main", "omni-queue/**"] : ["main", "omni-queue/**", "!omni-queue/*/pf*"]
+    );
     assert.ok(workflow.on.merge_group.types.includes("checks_requested"));
     for (const [id, job] of Object.entries(workflow.jobs)) {
       assert.ok(!String(job.if).includes("'hotfix'"), "a label cannot waive candidate evidence");
@@ -424,7 +485,8 @@ for (const profile of ["ci", "quality"]) {
         }
       }
     }
-    for (const id of ["lint-guard", "merge-integrity"]) {
+    // "lint" carries the no-new-warnings ESLint verdict since C7 (it was quality.yml lint-guard).
+    for (const id of ["lint", "merge-integrity"]) {
       if (workflow.jobs[id]) assert.equal(workflow.jobs[id]["continue-on-error"], undefined);
     }
     const evaluator = verdict.steps.find((step) =>
@@ -612,12 +674,20 @@ test("only a profile with the e2e-surface condition needs the E2E-surface flag",
   }
   const quality = needsFor("quality");
   delete quality.changes.outputs.e2eSurface;
-  quality["base-check-unit"].result = "skipped";
   assert.equal(run(quality, context, "quality").verdict, "PASS");
   // A quality-profile job that adopted the condition would need the flag too.
   const adopted = structuredClone(policy);
   adopted.profiles.quality.jobs["fast-gates"].when = "e2e-surface";
   assert.equal(run(quality, context, "quality", adopted).verdict, "FAIL");
+});
+
+test("the retired omni-queue-base-check condition is rejected, not silently accepted", () => {
+  // quality.yml's base-check-unit shards were its only user and left with the TIA step (C4).
+  const candidatePolicy = structuredClone(policy);
+  candidatePolicy.profiles.quality.jobs["fast-gates"].when = "omni-queue-base-check";
+  const result = run(needsFor("quality"), context, "quality", candidatePolicy);
+  assert.equal(result.verdict, "FAIL");
+  assert.ok(result.errors.includes("invalid job policy: fast-gates"));
 });
 
 test("the retired full-code-e2e condition is rejected, not silently accepted", () => {
