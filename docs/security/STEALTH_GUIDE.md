@@ -222,7 +222,7 @@ Touch points:
 
 ## CLI Fingerprint Registry — `open-sse/config/cliFingerprints.ts`
 
-Per-provider table that pins **exact** header ordering and JSON body field ordering captured from mitmproxy traces of the official CLIs. Currently registered: `codex`, `claude`, plus runtime-derived profiles in `providerHeaderProfiles.ts` for `antigravity` and `github`.
+Per-provider table that pins **exact** header ordering and JSON body field ordering captured from mitmproxy traces of the official CLIs. Currently registered: `codex`, `claude`, `mistral` (Vibe CLI), plus runtime-derived profiles in `providerHeaderProfiles.ts` for `antigravity` and `github`.
 
 ```ts
 interface CliFingerprint {
@@ -230,10 +230,31 @@ interface CliFingerprint {
   bodyFieldOrder: string[]; // top-level JSON keys
   userAgent?: string | (() => string);
   extraHeaders?: Record<string, string>;
+  // Idempotent per-request body-field injection (e.g. CLI identity metadata),
+  // run before the body-field reorder.
+  injectBodyFields?: (ctx: { headers; body; connectionId? }) => Record<string, unknown> | void;
+  // Optional shape gate for the body treatment (injection + reorder). Headers
+  // (UA override, extraHeaders, header order) still apply when it returns false.
+  appliesToBody?: (body: Record<string, unknown>) => boolean;
 }
 ```
 
 Toggle per provider via env (see below). When disabled, headers/body keys appear in whatever order Node/JSON gave them — easy to fingerprint.
+
+### Mistral Vibe fingerprint (`mistral`)
+
+Masks outbound `mistral` chat-completions requests as the official **Mistral Vibe CLI** (captured wire pin `3.2.2`, a Rust client). Toggle: Settings → Routing **"Mistral Vibe"** (`cliCompatProviders`), or `CLI_COMPAT_MISTRAL=1` (swept by `CLI_COMPAT_ALL`). What it applies:
+
+- `User-Agent: mistral-client-python/Mistral-Vibe/<version>` — pin `3.2.2`, overridable via `MISTRAL_VIBE_CLIENT_VERSION` (`open-sse/config/mistralVibeClient.ts`).
+- `x-affinity` header mirroring the injected `metadata.session_id` (capture behavior).
+- A top-level `metadata` body block (`open-sse/config/mistralVibeIdentity.ts`): per-request `session_id` (UUID) and `message_id` (`rs-<16 hex>`), stable across retries, plus platform fields (`os`, `arch`, `os_version`, `terminal_emulator`) and the per-connection `user_plan`.
+- The captured Vibe body-field order.
+
+`user_plan` is resolved from `GET https://api.mistral.ai/v1/billing/subscription` with the connection's own Bearer key (`open-sse/services/mistralSubscriptionFetcher.ts`): fire-and-forget, refreshed at most hourly, negative-cached on failure, persisted in `provider_specific_data.mistralUserPlan`. The side-call runs **only** when the fingerprint is enabled AND the connection's effective upstream is the genuine `https://api.mistral.ai` — a relay connection (custom `baseUrl`) never sees the call, so its key is never disclosed to the real Mistral API — and it goes through the same dispatcher-aware transport as the main dispatch. Any non-2xx (e.g. a permission denial) means no plan data; `user_plan` stays omitted.
+
+**Responses-format exemption:** Mistral's native `/v1/responses` passthrough bodies (`input`, no `messages`) skip the metadata injection and the body reorder (`appliesToBody` shape gate) — Mistral 422s on unknown top-level fields. The `User-Agent` header still applies (shape-independent client identity).
+
+There is also a `mistral-vibe` client identity profile in the compatible-provider dropdown (`src/shared/constants/clientIdentityProfiles.ts`) that sets the same User-Agent for custom provider nodes.
 
 ---
 
@@ -311,6 +332,7 @@ Consumed by `open-sse/executors/base.ts::buildHeaders()` via dynamic lookup. **B
 | `CLI_COMPAT_KIMI_CODING=1` | Kimi Coding                     |
 | `CLI_COMPAT_KILOCODE=1`    | KiloCode                        |
 | `CLI_COMPAT_CLINE=1`       | Cline                           |
+| `CLI_COMPAT_MISTRAL=1`     | Mistral Vibe fingerprint        |
 | `CLI_COMPAT_ALL=1`         | Enable all of the above         |
 
 The provider IP is **always preserved** — the toggle only reshapes the request wire image, it does not switch IP egress.
