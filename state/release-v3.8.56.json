@@ -127,8 +127,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 184,
-    "ciRuns": 148,
+    "batchSeq": 185,
+    "ciRuns": 149,
     "landedPrs": 272,
     "landedBatches": 138,
     "redBatches": 14,
@@ -136,16 +136,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T09:19:18.078Z",
-      "type": "landed",
-      "batchId": "b98",
-      "prs": [
-        21006
-      ],
-      "sha": "8b3e0bc85af24dec837a3be07afb36ede529ff87",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48028071724"
-    },
     {
       "at": "2026-12-08T10:26:13.232Z",
       "type": "batch-started",
@@ -3009,8 +2999,92 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48709327042"
+    },
+    {
+      "at": "2026-12-11T04:02:26.024Z",
+      "type": "batch-started",
+      "batchId": "b185",
+      "prs": [
+        22663,
+        22638
+      ],
+      "sha": "3cccdc46f355cf16c697aed74275b373dd8504f2",
+      "detail": "2 PR(s) on 35d6b4bc3ea9; window 9; stacked on b183, compared with f2aaba7c948f; excluded #22625 head-moved",
+      "labeledAt": {
+        "22638": "2026-12-11T04:01:43Z",
+        "22663": "2026-12-11T03:55:19Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48710132778"
     }
   ],
-  "updatedAt": "2026-12-11T03:56:02.695Z",
-  "batchWindow": 9
+  "updatedAt": "2026-12-11T04:02:27.496Z",
+  "batchWindow": 9,
+  "lastFullReadAt": "2026-12-11T04:01:54.511Z",
+  "stack": [
+    {
+      "batchId": "b185",
+      "candidateRef": "omni-queue/release-v3.8.56/b185-3cccdc46f355",
+      "candidateSha": "3cccdc46f355cf16c697aed74275b373dd8504f2",
+      "baseSha": "35d6b4bc3ea9c8e96a850dcd1e211d48f74134c3",
+      "compareSha": "f2aaba7c948fd0bbbb0b5fbfe3fab0559c60ced3",
+      "treeSha": "d17be3926433b94a770f6cf432bf1b79bfe549bf",
+      "prs": [
+        {
+          "n": 22663,
+          "head": "70fded0765e71d44dcb9a6a02eec48fa05346dd5",
+          "title": "fix(routing): resolve the mdl and copilot dashboard aliases and give Poe Web its own prefix",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T03:55:19Z"
+        },
+        {
+          "n": 22638,
+          "head": "fcedf93784aaad46c4dba5c6d3f8c5259cc59d6a",
+          "title": "docs(radar): link the public Radar page from the README and RADAR.md",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T04:01:43Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22643,
+          "head": "007c4c317548edd7bd1f0f919c8b5f2c5f69198a",
+          "title": "feat(resilience): expose raw resource-pressure signals in the monitoring health",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T03:54:54Z"
+        },
+        {
+          "n": 22644,
+          "head": "e411eb3b6ebdcda450a027355cea80bc52856729",
+          "title": "feat(dashboard): let custom OpenAI-compatible connections keep client cache_control markers",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T03:54:59Z"
+        },
+        {
+          "n": 22652,
+          "head": "c7d75db37b4a932b11248bec21e9dd5b52361afc",
+          "title": "fix(dashboard): treat no-auth providers as available in the combo simulator",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T03:55:04Z"
+        },
+        {
+          "n": 22661,
+          "head": "290f65dba16ef2797eafe529b11331ab2c4784db",
+          "title": "fix(cli): probe the npm prefix and login-shell PATH without blocking the event loop",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T03:55:09Z"
+        },
+        {
+          "n": 22662,
+          "head": "a562136048aef8401432ce1dcb336651460369d5",
+          "title": "fix(routing): resolve the horde alias to the AI Horde provider",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T03:55:13Z"
+        }
+      ],
+      "startedAt": "2026-12-11T04:02:22.582Z",
+      "status": "testing"
+    }
+  ]
 }
