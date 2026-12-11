@@ -496,7 +496,7 @@ RUN apk add --no-cache git openssh-client \
 # Install the platform optionals with lifecycle scripts disabled. Claude needs
 # its launcher materialized and OpenClaw finalizes its packaged dist offline.
 RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-npm-cache,target=/root/.npm \
-  npm install -g --ignore-scripts --include=optional --no-audit --no-fund @openai/codex@0.165.0 \
+  npm install -g --ignore-scripts --include=optional --no-audit --no-fund @openai/codex@0.177.1 \
   && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @anthropic-ai/claude-code@2.1.260 \
   && npm install -g --ignore-scripts --include=optional --no-audit --no-fund droid@0.212.0 \
   && npm install -g --ignore-scripts --include=optional --no-audit --no-fund openclaw@2026.9.1 \
