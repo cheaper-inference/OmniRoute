@@ -372,6 +372,7 @@ import { daoxeProvider } from "./registry/daoxe/index.ts";
 import { gisooProvider } from "./registry/gisoo/index.ts";
 import { atlascloudProvider } from "./registry/atlascloud/index.ts";
 import { demonrouteProvider } from "./registry/demonroute/index.ts";
+import { atlaraProvider } from "./registry/atlara/index.ts";
 import { megabrainProvider } from "./registry/megabrain/index.ts";
 import { paraloncloudProvider } from "./registry/paraloncloud/index.ts";
 import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
@@ -763,6 +764,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   subq: subqProvider,
   llmtr: llmtrProvider,
   martllm: martllmProvider,
+  atlara: atlaraProvider,
   // Last, so its bare upstream ids (anthropic/…, z-ai/…) never shadow another
   // provider's; address them as megabrain/<model>.
   megabrain: megabrainProvider,

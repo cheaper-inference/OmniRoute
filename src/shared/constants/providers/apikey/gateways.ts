@@ -1797,4 +1797,18 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     website: "https://llmtr.com",
   },
+  atlara: {
+    id: "atlara",
+    alias: "atl",
+    name: "Atlara",
+    icon: "cloud_queue",
+    color: "#2563EB",
+    textIcon: "AT",
+    website: "https://atlara.ai",
+    apiKeyUrl: "https://cloud.atlara.ai",
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    apiHint:
+      "Create an API key at cloud.atlara.ai, then paste it here as a Bearer token. Local-first, OpenAI-compatible API; base URL: https://api.atlara.ai/v1. API docs: https://cloud.atlara.ai/docs.",
+  },
 };
