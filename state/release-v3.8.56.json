@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 276,
-    "ciRuns": 162,
+    "batchSeq": 277,
+    "ciRuns": 163,
     "landedPrs": 303,
     "landedBatches": 148,
     "redBatches": 16,
@@ -108,17 +108,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-08T23:52:35.593Z",
-      "type": "land-blessed",
-      "batchId": "b111",
-      "prs": [
-        22073
-      ],
-      "sha": "2e603d954b14623508294d4518e11094cb8725ff",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48190699125"
-    },
     {
       "at": "2026-12-08T23:52:38.268Z",
       "type": "landed",
@@ -2982,9 +2971,29 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48861680608"
+    },
+    {
+      "at": "2026-12-11T20:07:31.630Z",
+      "type": "batch-started",
+      "batchId": "b277",
+      "prs": [
+        22683,
+        22685,
+        22679
+      ],
+      "sha": "6dcd3beb4d73ac8373acd7434431c5175e2aa415",
+      "detail": "3 PR(s) on a95cbc980669; window 9; stacked on b274, compared with d84501477732; excluded #22625 head-moved",
+      "labeledAt": {
+        "22679": "2026-12-11T20:06:42Z",
+        "22683": "2026-12-11T20:06:34Z",
+        "22685": "2026-12-11T20:06:38Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48865286375"
     }
   ],
-  "updatedAt": "2026-12-11T19:53:03.163Z",
+  "updatedAt": "2026-12-11T20:07:33.344Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2995,5 +3004,49 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-11T19:52:38.051Z"
+  "lastFullReadAt": "2026-12-11T20:07:01.887Z",
+  "stack": [
+    {
+      "batchId": "b277",
+      "candidateRef": "omni-queue/release-v3.8.56/b277-6dcd3beb4d73",
+      "candidateSha": "6dcd3beb4d73ac8373acd7434431c5175e2aa415",
+      "baseSha": "a95cbc980669f0d40a782edb2e4fbe9bd72cd2f1",
+      "compareSha": "d84501477732413746a76c1af7f79a868723e9fd",
+      "treeSha": "eda75ff7db3bb83172b43dc26d2ec552ecf917ef",
+      "prs": [
+        {
+          "n": 22683,
+          "head": "d8581d4dd8c5dff0b33d0679c0291458c737fa6a",
+          "title": "fix(executors): reject providers that have no upstream URL instead of falling back to the OpenAI config",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T20:06:34Z"
+        },
+        {
+          "n": 22685,
+          "head": "5aeee12725c724fe68b15cf831013155d13e113f",
+          "title": "perf(server): load route modules on first request instead of preloading all entries at start",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T20:06:38Z"
+        },
+        {
+          "n": 22679,
+          "head": "1ff2532f0ddfb76bf02276c0a45e743a98160a37",
+          "title": "feat(providers): add chat support for PiAPI, GoAPI and LaoZhang",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T20:06:42Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22686,
+          "head": "422a40af1901b9753ffb7c0078536fdc35312eb8",
+          "title": "test(search): build the no-summary locale instead of relying on pt-BR lacking it",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T19:46:00Z"
+        }
+      ],
+      "startedAt": "2026-12-11T20:07:28.953Z",
+      "status": "testing"
+    }
+  ]
 }
