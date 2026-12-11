@@ -230,14 +230,17 @@ export async function POST(request: Request) {
     for (let i = 0; i < comboInfo.targets.length; i++) {
       const t = comboInfo.targets[i];
       const providerId = resolveProviderId(t.provider);
-      const conn = connections.find(
-        (c) =>
-          c.provider === t.provider ||
-          c.provider === providerId ||
-          c.id === t.provider ||
-          c.name === t.provider ||
-          c.displayName === t.provider
-      );
+      let conn = connections.find((c) => c.id === t.provider);
+      if (!conn) {
+        const matchingConnections = connections.filter(
+          (c) =>
+            c.provider === t.provider ||
+            c.provider === providerId ||
+            c.name === t.provider ||
+            c.displayName === t.provider
+        );
+        conn = matchingConnections.find((c) => c.isActive) ?? matchingConnections[0];
+      }
       const cost = estimateCost(t.model, promptTokens);
       const latency = estimateLatency(t.model);
       totalCost += cost;
