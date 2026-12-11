@@ -1,0 +1,1 @@
+- **fix(usage):** per-key daily, weekly and 5 h USD limits price each request on its own, so a request that is itself over a model's long-context threshold is charged the long-context rate again (since #20255 the window total skipped that tier entirely), and cache-read clipping applies per request ([#20153](https://github.com/cheaper-inference/OmniRoute/issues/20153))
