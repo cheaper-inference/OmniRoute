@@ -1,3 +1,4 @@
+import { getResourcePressureSignalsSnapshot } from "@omniroute/open-sse/utils/resourcePressure.ts";
 import {
   createCodexAccountPool,
   getCodexParentAccountDiagnostic,
@@ -596,6 +597,7 @@ export function buildHealthPayload({
     },
     sessions: buildSessionsSummary({ activeSessions, activeSessionsByKey }),
     credentialHealth: projectCredentialHealth(credentialHealth, connections),
+    resourcePressure: getResourcePressureSignalsSnapshot(),
     adaptiveAdmission: projectAdaptiveAdmissionSummary(adaptiveAdmission),
     // #11244: the STRUCTURAL gate (chatBodyAdmission.ts) next to the adaptive one —
     // distinct key so clients reading `adaptiveAdmission` are untouched.

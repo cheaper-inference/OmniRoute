@@ -13,7 +13,8 @@
     "cancelled": "Geannuleerd.",
     "jsonOpt": "Uitvoer als JSON",
     "yesOpt": "Bevestiging overslaan",
-    "positiveIntegerRequired": "Limiet moet een positief geheel getal zijn."
+    "positiveIntegerRequired": "Limiet moet een positief geheel getal zijn.",
+    "starHint": "★ OmniRoute is gratis. Als het hielp, helpt een ster anderen het te vinden: {url}"
   },
   "setup": {
     "title": "OmniRoute-installatie",
@@ -940,7 +941,31 @@
   "radar": {
     "description": "Lokale Radar-catalogusfeeds inspecteren en synchroniseren",
     "status": "Lokale Radar-instellingen en cachestatus van feeds tonen",
-    "sync": "Catalogus, verwijzingen, aanbiedingen en Intel synchroniseren via de lokale server"
+    "sync": "Catalogus, verwijzingen, aanbiedingen en Intel synchroniseren via de lokale server",
+    "star": {
+      "description": "Ontgrendel met GitHub",
+      "statusOption": "Toon lokale radarsterstatus",
+      "forgetOption": "Wis opgeslagen radarsterautorisatie",
+      "recheckOption": "Controleer de ster met behulp van de opgeslagen GitHub login",
+      "jsonOption": "Druk het resultaat af als JSON",
+      "prompt": "Ontgrendel met GitHub. Voer {userCode} in bij {verificationUri}.",
+      "unlocked": "Ontgrendeld als @{login}. Bedankt voor de ster.",
+      "unlockedStatus": "Radar is ontgrendeld.",
+      "locked": "Radar is vergrendeld. Voer een omniroute-radarster uit om deze te ontgrendelen.",
+      "announced": "Voor radar is een GitHub ster van {enforceAfter} vereist.",
+      "notRequired": "Radar vereist momenteel geen GitHub ster.",
+      "forgotten": "Radarster-autorisatie gewist.",
+      "not_starred": "We konden je ster nog niet vinden. Geef de repository een ster en controleer het opnieuw.",
+      "recheckHint": "Bezoek https://github.com/cheaper-inference/OmniRoute, en voer vervolgens omniroute radarster --recheck uit.",
+      "expired": "GitHub -machtiging verlopen. Voer de opdracht opnieuw uit.",
+      "denied": "GitHub toestemming werd geweigerd.",
+      "tryLater": "Radarsterverificatie is tijdelijk niet beschikbaar. Probeer het later opnieuw.",
+      "tokenInvalid": "Autoriseer GitHub opnieuw met omniroute radarster.",
+      "notConfigured": "GitHub login is niet geconfigureerd op de lokale server.",
+      "loginRequired": "Voer een omniroute-radarster uit om GitHub te autoriseren.",
+      "conflictingOptions": "Kies slechts één van --status, --forget of --recheck.",
+      "error": "Kon het ontgrendelen van de radarster niet voltooien."
+    }
   },
   "resilience": {
     "description": "Veerkrachtmechanismen inspecteren en beheren",
@@ -1282,7 +1307,7 @@
     "scaffold": "Genereer de basisstructuur voor een nieuwe plug-in"
   },
   "launch": {
-    "description": "Start Claude Code, gericht op OmniRoute (lokaal of extern, met --profile)",
+    "description": "Start een AI-codeertool die op OmniRoute is gericht: omniroute launch <tool> (Claude Code als er geen tool is opgegeven)",
     "token": "Token die de Claude-client moet verzenden (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute is niet bereikbaar op {port}. Start het met 'omniroute serve'.",
     "notFound": "De 'claude'-CLI is niet gevonden in PATH.",

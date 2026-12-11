@@ -43,42 +43,37 @@ dizüstü bilgisayarınız                   uzak OmniRoute (VPS)
 
 ---
 
-## Bağlanma
+## Bağlanıyor
 
-### Yönetim parolasıyla (bootstrap)
+### Yönetim şifresi ile (önyükleme)
 
 ```bash
 omniroute connect 192.168.0.15
-# http://192.168.0.15:20128 için yönetim parolası: ********
-# ✔ http://192.168.0.15:20128 adresine bağlanıldı — '192.168.0.15' bağlamı (kapsam: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Parola akışı varsayılan olarak bir **admin** token'ı üretir (parolaya sahip
-olduğunuz için zaten tam denetime sahipsiniz). `--scope` ile kapsamı daraltın:
+Parola akışı bir** yönetici** token varsayılan olarak (şifre sizde olduğundan tam kontrole sahipsiniz). `--scope` ile aşağı kapsam:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Seçenekler: `--port <p>` (ana bilgisayarın bağlantı noktası yoksa), `--name <ctx>`
-(bağlam adı), `--scope read|write|admin`. Tam URL olduğu gibi kabul edilir:
-`omniroute connect https://omni.example.com`.
+Seçenekler: `--port <p>` (ana makinede hiçbiri bulunmadığında), `--name <ctx>` (bağlam adı), `--scope read|write|admin`. Tam bir URL olduğu gibi kabul edilir: `omniroute connect https://omni.example.com`.
 
-Sunucuda pano iki faktörlü kimlik doğrulaması etkinleştirildiğinde (Ayarlar →
-Güvenlik), yalnızca parola kabul edilmez: CLI bu durumda kimlik doğrulayıcı
-uygulamasındaki kodu (veya kurtarma kodunu) ister. Etkileşimsiz kullanım için
-`--totp <code>` ile kodu önceden iletin.
+Sunucuda kontrol panelinde iki faktörlü kimlik doğrulama etkinleştirildiğinde (Ayarlar → Güvenliği), yalnızca şifre reddedilir: CLI daha sonra kimlik doğrulayıcı uygulamasından kodu (veya bir kurtarma kodunu) ister. Etkileşimli olmayan kullanım için bunu `--totp <code>` ile önceden iletin.
 
-### Önceden oluşturulmuş token ile
+Şifre akışı, kontrol panelinin oturum açma politikasını takip eder. OIDC tek oturum açma yolu olduğunda veya yalnızca parolayla oturum açma açık olduğunda, `omniroute connect` kontrol paneli parolasıyla oturum açmayla aynı şekilde `403` ile reddedilir; yalnızca geçiş anahtarı modunda hala ana bilgisayarın kendisinden çalışır. Bunun yerine önceden oluşturulmuş bir jeton kullanın (sonraki bölüm).
 
-Panoda (veya `omniroute tokens create` ile) kapsamı belirlenmiş bir token oluşturun
-ve yapıştırın — parola gerekmez:
+### Önceden oluşturulmuş bir jetonla
+
+Kontrol panelinde (veya `omniroute tokens create` ile) kapsamlı bir belirteç oluşturun ve bunu şifreye gerek kalmadan — yapıştırın:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI, token'ı `GET /api/cli/whoami` üzerinden doğrular ve etkin bağlam olarak kaydeder.
+CLI bunu `GET /api/cli/whoami` aracılığıyla doğrular ve aktif bağlam olarak kaydeder.
 
 ---
 
@@ -201,51 +196,36 @@ kullandığından tünellenecek, sağlayıcıya özgü ikinci bir bağlantı nok
 
 ---
 
-## Uzak bir kurulumda Codex / Grok bağlantısı kurma (sabit geri döngü sağlayıcıları)
+## Uzak kurulumda Codex / Grok bağlama (sabit geri döngü sağlayıcıları)
 
-Codex, xAI (`xai-oauth`) ve Grok CLI (`grok-cli`), üst OAuth uygulamalarında **sabit** bir geri döngü
-`redirect_uri` kaydeder. OmniRoute bunu değiştiremez — sağlayıcı, tarayıcıyı her zaman
-aynı sabit kodlanmış adrese geri gönderir:
+Codex, xAI (`xai-oauth`) ve Grok CLI (`grok-cli`) kaydı** sabit** yukarı akış OAuth uygulamasıyla geri döngü `redirect_uri`. OmniRoute bunu değiştiremez — sağlayıcı, tarayıcıyı her zaman aynı kodlanmış adrese geri gönderir:
 
-| Sağlayıcı   | Sağlayıcının yönlendirdiği sabit geri çağırma adresi |
-| ----------- | ---------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`                |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                    |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                    |
+| sağlayıcı   | Sağlayıcının yönlendirdiği geri arama düzeltildi |
+| ----------- | ------------------------------------------------ |
+| `codex`     | `http://localhost:1455/auth/callback`            |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                |
 
-Buradaki `localhost`, **tarayıcının çalıştığı makine** anlamına gelirken OmniRoute'un PKCE
-geri çağırma sunucusu **sunucunun** geri döngü arayüzünde dinler. Panoyu
-`http://192.168.0.15:20128` gibi bir LAN adresinden açtığınızda ikisi asla buluşmaz: yetkilendirme
-kodu kendi dizüstü bilgisayarınızın `localhost:1455` adresine teslim edilir; burada hiçbir şey dinlemediği
-için sağlayıcı, herhangi bir hata göstermeden oturum açma işlemini başarısız kılar.
+`localhost` anlamı var** tarayıcıyı çalıştıran makine** OmniRoutePKCE geri çağırma sunucusu ise** sunucunun** geri döngü. Kontrol panelini `http://192.168.0.15:20128` gibi bir LAN adresinde açın ve ikisi asla buluşmaz: Yetkilendirme kodu, hiçbir şeyin dinlemediği kendi dizüstü bilgisayarınızın `localhost:1455` iletilir ve sağlayıcı, herhangi bir hata ortaya çıkarmadan oturum açmayı başaramaz.
 
-Pano, açılır pencereyi açmadan önce bunu algılar ve oturum açma işleminin sessizce başarısız olmasına
-izin vermek yerine tünel komutunu gösterir (#8046).
+Kontrol paneli, açılır pencereyi açmadan önce bunu algılar ve oturum açma işleminin sessizce başarısız olmasına (#8046) izin vermek yerine tünel komutunu gösterir.
 
-### Çözüm — **her iki** portu da yönlendirin
+### — ileriye doğru düzeltin** ikisi birden** limanlar
 
 ```bash
-# TARAYICININ çalıştığı makinede:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# ardından http://localhost:20128 adresine gidin ve Codex'i buradan bağlayın
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-İki yönlendirme gereklidir ve yalnızca birini yönlendirmek yine başarısız olur:
+İki iletme gereklidir ve yalnızca birinin iletilmesi hala başarısız olur:
 
-- **`20128`** (pano portu), kaynağı gerçekten localhost yapar; OmniRoute'un PKCE
-  geri çağırma sunucusunu başlatmasını sağlayan budur — bir LAN kaynağı bu
-  dala hiçbir zaman ulaşmaz.
-- **`1455`** (sağlayıcının sabit geri çağırma portu), tarayıcının geri gönderildiği
-  yerdir; buradan sunucunun geri döngü arayüzüne tünellenmesi gerekir.
+- **`20128`** (gösterge paneli bağlantı noktası) kökeni gerçek-localhost yapar; bu, OmniRoute PKCE geri çağırma sunucusunu başlatmasını sağlayan şeydir — ve LAN kökeni asla o şubeye ulaşmaz.
+- **`1455`** (sağlayıcının sabit geri arama bağlantı noktası) tarayıcının geri gönderildiği yerdir; sunucunun geri döngüsüne tünel açması gerekir.
 
-xAI veya Grok CLI bağlarken `1455` yerine `56121`/`56122`, `20128` yerine de
-gerçek pano portunuzu kullanın. Bağlantı etkin olarak görünene kadar tüneli açık
-tutun.
+xAI veya Grok CLI bağlarken `1455` `56121`/`56122` ile değiştirin ve gerçek kontrol paneli bağlantı noktanız için `20128` değiştirin. Bağlantı etkin olarak görünene kadar tüneli açık tutun.
 
-> **SSH erişiminiz yok mu?** Codex ve Grok CLI, yapıştırılan bir belirteci de kabul eder — bağlantı iletişim
-> kutusundaki **API Anahtarını Yapıştır** / **auth.json İçe Aktar** sekmesi. Bu yolda geri döngü
-> geri çağırması bulunmadığından herhangi bir kaynaktan çalışır. Codex ayrıca yalın bir erişim
-> belirtecini veya `~/.codex/auth.json` oturum verisini de kabul eder.
+> **SSH erişimi yok mu?** Codex ve Grok CLI ayrıca yapıştırılmış bir belirteci kabul eder —** API Anahtarını Yapıştır** /** auth.json içe aktar** bağlantı iletişim kutusundaki sekme. Bu yolun geridönüşümü yoktur, dolayısıyla herhangi bir kaynaktan çalışır. Codex ayrıca çıplak erişim belirtecini veya `~/.codex/auth.json` oturum blobunu kabul eder. Opak bir Codex kişisel erişim belirteci (`at-...`)** Erişim jetonu** sekmesi. Belirteç kaydedilmeden önce hesap kontrol edilir. Tokenın sınırlı bir ömrü vardır ve ihraççı son kullanma tarihi belirtmese bile döndürülmelidir. Yerel bağlantının silinmesi yukarı akış belirtecini iptal etmez. https://chatgpt.com/admin/access-tokens. iptal edin Bu, bir onay değil, güvenilir bir özel dağıtım için resmi bir kimlik bilgisi ile uyumluluktur. Özel erişim belirteci sayfası şu anda İşletme ve Kurumsal çalışma alanlarını açıklamaktadır; genel Codex kimlik doğrulama belgeleri hala Enterprise'ı tanımlamaktadır.
 
 ---
 

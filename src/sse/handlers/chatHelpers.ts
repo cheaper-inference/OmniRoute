@@ -31,8 +31,14 @@ import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCo
 import { handleChatCore } from "@omniroute/open-sse/handlers/chatCore.ts";
 import {
   checkResourcePressureGuard,
+  recordBackgroundPressureShed,
   type ResourcePressureGuardResult,
 } from "@omniroute/open-sse/utils/resourcePressure.ts";
+import {
+  resolveRequestPriorityClass,
+  type RequestPriorityClass,
+} from "@omniroute/open-sse/utils/requestPriority.ts";
+import { isInternalAdmissionBypass } from "@/shared/middleware/chatAdmissionIdentity.ts";
 import {
   errorResponse,
   providerCircuitOpenResponse,
@@ -40,7 +46,9 @@ import {
 } from "@omniroute/open-sse/utils/error.ts";
 import { inheritTrustedLocalRateLimitResponse } from "@omniroute/open-sse/services/rateLimitManager/errors.ts";
 import { isRequestScopedUpstreamFailure } from "./comboFailureLogging";
+import { evictAffinityAfterStreamFailure } from "./chat/streamFailureAffinity";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
+import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
@@ -108,6 +116,8 @@ const CODEX_NATIVE_RESPONSES_MODELS = new Set(["gpt-5.5"]);
 type TrafficType = "production" | "shadow";
 
 type ExecuteChatWithBreakerOptions = {
+  request?: Request | null;
+  requestPriority?: RequestPriorityClass;
   trafficType?: TrafficType;
   [key: string]: any;
 };
@@ -147,6 +157,10 @@ export async function resolveModelOrError(
   }
   if (isReservedModel) modelStr = modelStr.toLowerCase();
   if (modelStr === "auto") {
+    const claudeCodeCombo = await resolveClaudeCodeAutoCombo(requestHeaders);
+    if (claudeCodeCombo) {
+      return { combo: claudeCodeCombo, provider: "auto", model: "", isVirtualAutoCombo: true };
+    }
     const state = await resolveAutoRoutingState(modelStr);
     if (state.response) return { error: state.response };
     const combo = await createVirtualAutoCombo(state, null);
@@ -447,9 +461,16 @@ export async function checkPipelineGates(
   return null;
 }
 
-export function checkResourcePressureBeforeProviderWork(): ResourcePressureGuardResult | null {
+export function checkResourcePressureBeforeProviderWork(
+  request?: Request | null,
+  requestPriority?: RequestPriorityClass
+): ResourcePressureGuardResult | null {
+  if (request && isInternalAdmissionBypass(request)) return null;
   try {
-    return checkResourcePressureGuard();
+    const priority = requestPriority ?? resolveRequestPriorityClass(request);
+    const guard = checkResourcePressureGuard(priority);
+    if (guard && priority === "background") recordBackgroundPressureShed();
+    return guard;
   } catch {
     return null;
   }
@@ -468,6 +489,8 @@ export async function executeChatWithBreaker({
   appliedProxySink,
   log: handlerLog,
   clientRawRequest,
+  request,
+  requestPriority,
   credentials,
   apiKeyInfo,
   userAgent,
@@ -532,7 +555,10 @@ export async function executeChatWithBreaker({
     return runWithAppliedProxyCapture(appliedProxySink, fn);
   };
 
-  const pressureGuard = checkResourcePressureBeforeProviderWork();
+  const pressureGuard = checkResourcePressureBeforeProviderWork(
+    request,
+    requestPriority ?? resolveRequestPriorityClass(request, { trafficType: normalizedTrafficType })
+  );
   if (pressureGuard) {
     return { localResourcePressureResult: pressureGuard, tlsFingerprintUsed: false };
   }
@@ -632,12 +658,26 @@ export async function executeChatWithBreaker({
                 Number(failure?.status) === 499 ||
                 failure?.code === "client_disconnected" ||
                 failure?.type === "client_disconnected" ||
-                // A 200 stream cut without an upstream status is a transport event, not an
-                // account refusal: a real refusal carries its own status/code and keeps cooling.
-                (failure?.code === "stream_terminated" &&
-                  Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY) ||
                 isRequestScopedUpstreamFailure(failure) ||
                 isLocalStreamLifecycleError(failure?.message ?? failure) // client abort, #4602
+              ) {
+                return;
+              }
+              // Like onRequestSuccess: after an in-pipeline rotation, the account that
+              // served (and failed) is in refreshedCredentials.
+              await evictAffinityAfterStreamFailure(
+                sessionAffinityKey,
+                provider,
+                refreshedCredentials?.connectionId || credentials.connectionId
+              );
+              // A 200 stream cut without an upstream status is a transport event, not an
+              // account refusal: a real refusal carries its own status/code and keeps cooling.
+              // A missing terminal found after the stream was recorded as served (#22014) is
+              // the same kind of upstream drop, so it only moves the session pin.
+              if (
+                failure?.afterCompletion === true ||
+                (failure?.code === "stream_terminated" &&
+                  Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY)
               ) {
                 return;
               }

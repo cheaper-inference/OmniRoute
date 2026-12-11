@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import {
   Table,
   TableBody,
@@ -103,7 +104,13 @@ function getLogTotalTokens(log) {
 
 // #13130: generation-time TPS (duration - TTFT, reasoning-aware); see logTps.ts.
 function getLogTps(log): number {
-  return computeLogTps(log?.tokens?.out, log?.tokens?.reasoning, log?.duration, log?.ttft);
+  return computeLogTps(
+    log?.tokens?.out,
+    log?.tokens?.reasoning,
+    log?.duration,
+    log?.ttft,
+    log?.generationMs
+  );
 }
 
 function getCacheSourceMeta(cacheSource: unknown) {
@@ -138,6 +145,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
     const tEvidence = useTranslations("common.usageEvidence");
     const tCommon = useTranslations("common");
     const locale = useLocale();
+    const timeZone = useDisplayTimeZone();
     const { emailsVisible } = useEmailPrivacyStore();
 
     // Get translated status filters
@@ -1709,9 +1717,9 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
                       {visibleColumns.time && (
                         <TableCell
                           className="px-3 py-2 text-right text-text-muted"
-                          title={formatLogTimestampTitle(log.timestamp, locale)}
+                          title={formatLogTimestampTitle(log.timestamp, locale, timeZone)}
                         >
-                          {formatLogTimestamp(log.timestamp, new Date(), locale)}
+                          {formatLogTimestamp(log.timestamp, new Date(), locale, timeZone)}
                         </TableCell>
                       )}
                       {visibleColumns.conversation && (

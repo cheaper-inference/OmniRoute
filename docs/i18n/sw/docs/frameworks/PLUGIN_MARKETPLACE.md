@@ -4,26 +4,13 @@
 
 ---
 
-> **Chanzo rasmi:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, na
-> `src/app/(dashboard)/dashboard/plugins/`
-> **Ilisasishwa mwisho:** 2026-06-28 — v3.8.40
+> **Chanzo cha ukweli:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/` na `src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute huja na mfumo wa programu-jalizi unaofanana na wa WordPress. Programu-jalizi ni saraka
-zinazojitegemea — kila moja ikiwa na faili ya maelezo ya `plugin.json` na faili ya kuingilia — ambazo huunganishwa
-kwenye mfululizo wa kushughulikia maombi (`onRequest` / `onResponse` / `onError`) na kwenye
-matukio ya mzunguko wa maisha (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
+OmniRoute husafirisha mfumo wa programu-jalizi wa mtindo wa WordPress. Programu-jalizi ni saraka zinazojitosheleza — kila moja ikiwa na faili ya maelezo ya `plugin.json` na faili ya ingizo — inayoingia kwenye bomba la ombi (`onRequest` / `onResponse` / `onError`) na katika matukio ya mzunguko wa maisha (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
 
-**Soko la Programu-jalizi** ni safu ya ugunduzi iliyo juu ya mfumo huo. Linaweka wazi
-katalogi inayoweza kuvinjariwa ya programu-jalizi zinazoweza kusakinishwa. Kwa chaguomsingi katalogi ni
-rejista ndogo ya awali iliyojengewa ndani; mwendeshaji anaweza kuielekeza kwenye URL maalum ya
-rejista ya mbali, ambapo uletaji hulindwa dhidi ya SSRF kwa kutumia kinga inayotatua DNS
-(tazama [Usalama](#security)).
+The** Soko la programu-jalizi** ni safu ya ugunduzi juu ya mfumo huo. Inafichua katalogi inayoweza kuvinjari ya programu-jalizi zinazoweza kusakinishwa. Kwa chaguo-msingi katalogi ni sajili ndogo iliyojengwa ndani ya mbegu; opereta anaweza kuielekeza kwenye sajili maalum ya mbali URL, katika hali ambayo uletaji unafanywa kuwa mgumu na mlinzi SSRF anayesuluhisha DNS (angalia [Usalama](#security) ).
 
-Kila njia ya programu-jalizi **inaruhusiwa kwenye loopback pekee** (Kiwango cha 1 — `LOCAL_ONLY`): programu-jalizi hupakia
-na kutekeleza msimbo katika michakato-toto, kwa hivyo njia hizo haziwezi kufikiwa kutoka
-chanzo kisicho cha loopback bila kujali uthibitishaji. Tazama
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
+Kila njia ya programu-jalizi ni** loopback-pekee** (Tier 1 — `LOCAL_ONLY`): programu-jalizi hupakia na kutekeleza msimbo katika michakato ya watoto, kwa hivyo njia haziwezi kufikiwa kutoka kwa asili isiyo ya nyuma bila kujali auth. Angalia [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
 ## Jinsi Inafaa Together
 
@@ -82,18 +69,19 @@ yasiyotambulika, `listMarketplacePlugins()` hurekodi onyo na kurudi kwenye orodh
 
 Miisho yote inahitaji idhini ya usimamizi (`requireManagementAuth`)** na** ni `/api/plugins` — kitanzi pekee na `/api/plugins/` zimeorodheshwa katika `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
 
-| Mwisho                           | Mbinu  | Maelezo                                                                    |
-| -------------------------------- | ------ | -------------------------------------------------------------------------- |
-| `/api/plugins`                   | GET    | Orodhesha programu-jalizi zilizosakinishwa (kichujio `?status=` cha hiari) |
-| `/api/plugins`                   | POST   | Sakinisha programu-jalizi kutoka kwa saraka ya vyanzo vya programu-jalizi  |
-| `/api/plugins/scan`              | POST   | Changanua saraka ya programu-jalizi na usajili programu-jalizi mpya        |
-| `/api/plugins/marketplace`       | GET    | Orodhesha maingizo ya katalogi ya soko                                     |
-| `/api/plugins/[name]`            | GET    | Pata maelezo ya programu-jalizi iliyosakinishwa                            |
-| `/api/plugins/[name]`            | DELETE | Sanidua programu-jalizi                                                    |
-| `/api/plugins/[name]/activate`   | POST   | Washa (pakia ndoano za rejista + )                                         |
-| `/api/plugins/[name]/deactivate` | POST   | Zima (moto `onDeactivate`, ondoa ndoano)                                   |
-| `/api/plugins/[name]/config`     | GET    | Pata schema ya usanidi wa programu-jalizi +                                |
-| `/api/plugins/[name]/config`     | PUT    | Sasisha usanidi wa programu-jalizi (imeidhinishwa dhidi ya schema)         |
+| Mwisho                             | Mbinu  | Maelezo                                                                    |
+| ---------------------------------- | ------ | -------------------------------------------------------------------------- |
+| `/api/plugins`                     | GET    | Orodhesha programu-jalizi zilizosakinishwa (kichujio `?status=` cha hiari) |
+| `/api/plugins`                     | POST   | Sakinisha programu-jalizi kutoka kwa saraka ya vyanzo vya programu-jalizi  |
+| `/api/plugins/scan`                | POST   | Changanua saraka ya programu-jalizi na usajili programu-jalizi mpya        |
+| `/api/plugins/marketplace`         | GET    | Orodhesha maingizo ya katalogi ya soko                                     |
+| `/api/plugins/marketplace/install` | POST   | Sakinisha programu-jalizi ya soko kwa jina ( toleo la + )                  |
+| `/api/plugins/[name]`              | GET    | Pata maelezo ya programu-jalizi iliyosakinishwa                            |
+| `/api/plugins/[name]`              | DELETE | Sanidua programu-jalizi                                                    |
+| `/api/plugins/[name]/activate`     | POST   | Washa (pakia ndoano za rejista + )                                         |
+| `/api/plugins/[name]/deactivate`   | POST   | Zima (moto `onDeactivate`, ondoa ndoano)                                   |
+| `/api/plugins/[name]/config`       | GET    | Pata schema ya usanidi wa programu-jalizi +                                |
+| `/api/plugins/[name]/config`       | PUT    | Sasisha usanidi wa programu-jalizi (imeidhinishwa dhidi ya schema)         |
 
 Kichujio cha `GET /api/plugins` `status` kinakubali mojawapo ya `installed` / `active` / `inactive` / `error`. Thamani batili inarudisha `400`.
 
@@ -113,9 +101,9 @@ curl -X POST http://localhost:20128/api/plugins \
   -d '{ "path": "/absolute/path/to/my-plugin" }'
 ```
 
-`path` lazima iwe ni** kabisa** njia ya saraka** ndani ya saraka ya vyanzo vya programu-jalizi** : `plugin-sources` karibu na mzizi wa programu-jalizi, kwa hivyo `~/.omniroute/plugin-sources/` kwa chaguo-msingi, au `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` wakati utofauti huo umewekwa (`getPluginSourcesDir()` in `src/lib/plugins/installSource.ts`). Nakili au utengeneze programu-jalizi hapo kwanza. Usakinishaji unakataliwa na `400` wakati njia ina `..` au null byte, iko nje ya saraka hiyo, hutatuliwa nje yake kupitia ulinganifu, ina ulinganifu ambao lengo lake liko nje yake, au wakati saraka haipo. Saraka chanzo lazima iwe na `plugin.json` halali (au uwe mzazi wa mtoto mmoja). Kwa mafanikio jibu ni `201` na safu ya programu-jalizi iliyosakinishwa.
+`path` lazima iwe ni** kabisa** njia ya saraka** ndani ya saraka ya vyanzo vya programu-jalizi** : `plugin-sources` karibu na mzizi wa programu-jalizi, kwa hivyo `~/.omniroute/plugin-sources/` kwa chaguo-msingi, au `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` wakati utofauti huo umewekwa (`getPluginSourcesDir()` in `src/lib/plugins/installSource.ts`). Nakili au utengeneze programu-jalizi hapo kwanza. Usakinishaji unakataliwa na `400` wakati njia ina `..` au null byte, iko nje ya saraka hiyo, hutatuliwa nje yake kupitia ulinganifu, ina ulinganifu ambao lengo lake liko nje yake, au wakati saraka haipo. Saraka chanzo lazima iwe na `plugin.json` halali (au uwe mzazi wa mtoto mmoja). Juu ya mafanikio jibu ni `201` na safu ya programu-jalizi iliyosakinishwa.
 
-Tofauti na njia zingine za programu-jalizi, hii inahitaji kitambulisho cha usimamizi (kipindi cha dashibodi au kitufe API kilichodhibitiwa) hata wakati kuingia kumezimwa (`requireLogin=false`): kusakinisha msimbo kamwe si kitendo kisichojulikana.
+Tofauti na njia zingine za programu-jalizi, hii inahitaji kitambulisho cha usimamizi (kipindi cha dashibodi au kitufe API kilichodhibitiwa) hata wakati kuingia kumezimwa (`requireLogin=false`): kusakinisha msimbo kamwe si kitendo kisichojulikana. Hali hiyo hiyo inatumika kwa `POST /api/plugins/marketplace/install` (mwili `{ "name": "<plugin>" }`).
 
 ### Vinjari soko
 
@@ -123,6 +111,41 @@ Tofauti na njia zingine za programu-jalizi, hii inahitaji kitambulisho cha usima
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
+
+### Usakinishaji uliotiwa saini (chagua kuingia)
+
+Nyuma ya bendera ya kipengele cha `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` (zimezimwa kwa chaguo-msingi), `POST /api/plugins/marketplace/install` husakinisha tu kutoka kwa** faharisi iliyosainiwa rasmi** . Bendera ikiwa imezimwa hakuna kitu hapa chini kitakachotumika na mkataba asilia (pamoja na sajili maalum URL) haujabadilika.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+`version` inahitajika katika hali hii. Hatua, zote katika `src/lib/plugins/`:
+
+1. Leta faharasa na saini yake iliyojitenga (`marketplace.ts`, kupitia `safeOutboundFetch` na ulinzi wa `public-only`, muda wa kuisha na vifuniko vya ukubwa).
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) huangalia saini ya Ed25519 juu ya** kaiti halisi** kupokea, kwa ufunguo wowote unaoaminika kwa sasa, na kisha tu kuzichanganua kwa schema Zod iliyofungwa: HTTPS pakua URL, SHA-256 ya lazima kwa kila kifurushi, toleo la kipekee la +, na dirisha la `issuedAt` / `expiresAt` ambalo lazima liwe na wakati wa sasa.
+3. Angalia `name` + `version` halisi katika faharasa iliyothibitishwa.
+4. Pakua kifurushi na `verifyMarketplaceArchive()` inalinganisha SHA-256 yake na muhtasari wa orodha za faharasa zilizotiwa saini.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) hufungua baiti sawa kwenye saraka ya uwekaji wa kibinafsi. Inaandika faili za kawaida na saraka pekee, na inakataa viungo, njia kamili au `..`, kurudi nyuma, NUL byte, njia za nakala, maingizo zaidi ya 2000 na zaidi ya MiB 50 bila kupakiwa. Kumbukumbu lazima ishike `plugin.json` moja haswa, kwenye mzizi au saraka moja chini, ambayo `name` na `version` ni sawa na ingizo lililotiwa sahihi.
+6. Hapo ndipo `pluginManager.install()` inaitwa, na saraka iliyotolewa. Hii inajumuisha njia ya kuboresha ya programu-jalizi iliyosakinishwa tayari.
+
+Kushindwa katika hatua ya uthibitishaji huongeza `MarketplaceIntegrityError` kabla ya msimamizi kufikiwa, kwa hivyo programu-jalizi iliyosakinishwa na toleo lake lililosajiliwa hukaa jinsi zilivyokuwa. Hitilafu iliyotolewa na `pluginManager.install()` inafuata tabia iliyopo ya msimamizi na inaweza kuacha programu-jalizi ikiwa imesajiliwa. Jibu la kushindwa kwa uthibitishaji ni ujumbe usiobadilika (`400` kushindwa kwa uthibitishaji, `404` jina lisilojulikana toleo la +, faharasa `502` au kifurushi kisichoweza kufikiwa, `503` hakijasanidiwa) na hatua ya kushindwa katika `error.reason`; wapangishi wa mkondo wa juu, njia na ufuatiliaji wa rafu haurudishwi.** Kutofaulu kwa modi iliyotiwa sahihi kamwe huwasha usakinishaji ambao haujatiwa saini** : hali hii haisomi mpangilio wa `pluginMarketplaceUrl` hata kidogo.
+
+#### Anachotoa mmiliki kabla ya kuwasha bendera
+
+Nanga ya uaminifu ni `OFFICIAL_MARKETPLACE_TRUST` katika `src/lib/plugins/marketplaceIntegrity.ts`. Inasafirisha** tupu** :
+
+- `keys`: ufunguo rasmi wa umma wa Ed25519, base64 SPKI-DER au PEM. Kwa mzunguko, ongeza ufunguo mpya na upe wa zamani `notAfter` kwa dirisha linaloingiliana; funguo zilizostaafu na zilizoharibika zimerukwa. Funguo za umma pekee ndizo zilizo kwenye hazina.
+- `indexUrl` na `signatureUrl`: HTTPS URLs ya faharasa JSON na sahihi yake iliyojitenga (msingi64 Ed25519 juu ya baiti kamili za faharasa).
+
+Ingawa yoyote kati ya hizi ni tupu, kuwezesha bendera hufanya kila usakinishaji kushindwa na `503` ("haijasanidiwa"): bendera haiwezi kutumiwa kukwepa chochote.
+
+#### Sajili maalum (hatua ya baadaye)
+
+Uthibitishaji uliotiwa sahihi unashughulikia faharasa rasmi pekee. Sajili maalum ambayo imetiwa saini na ufunguo uliochaguliwa na mwendeshaji ni hatua tofauti, ya baadaye: itaongeza `MarketplaceTrustSource` ya pili (index URL, sahihi URL, funguo) iliyochaguliwa na sehemu dhahiri ya ombi la kusakinisha. Sehemu ya ugani imeandikwa `marketplaceIntegrity.ts`; haijatekelezwa, na mpangilio wa `pluginMarketplaceUrl` hauchukuliwi kamwe kama chanzo cha uaminifu.
 
 ### Sasisha usanidi wa programu-jalizi
 
@@ -133,7 +156,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` huthibitisha kila thamani iliyotolewa dhidi ya `configSchema` ya programu-jalizi (iliyotangazwa kwenye faili ya maelezo): sehemu za `number` heshima `min`/`max`, sehemu za `select` lazima zilingane na `enum` iliyotangazwa. Vifunguo ambavyo havipo kwenye schema vinaruhusiwa kupitia.
+`PUT .../config` huthibitisha mwili dhidi ya `configSchema` ya programu-jalizi (iliyotangazwa kwenye faili ya maelezo) na `validatePluginConfig()` kutoka `src/lib/plugins/manifest.ts`: kila ufunguo lazima utangazwe kwenye taratibu, thamani lazima zilingane na aina iliyotangazwa, sehemu za `number` huheshimu `min`/`max`, na sehemu za `select` lazima zilingane na `enum` iliyotangazwa. Ukiukaji wowote unarudisha `400` na hakuna chochote kinachohifadhiwa. Programu-jalizi inayotangaza hakuna `configSchema` haina funguo zinazoweza kusanidiwa, kwa hivyo ombi limekataliwa na `400` ("Plugin haitangazi funguo zozote zinazoweza kusanidiwa").
 
 ## Usanidi
 
@@ -213,7 +236,7 @@ URL ambayo haifaulu safu yoyote haibatilishi ombi — soko huanguka kimya kimya 
 
 ### Kutengwa kwa utekelezaji wa programu-jalizi
 
-> **Plugins si sandboxed.** Mtoto ni mchakato wa kawaida Node.js unaoendeshwa kama mtumiaji wa OmniRoute, bila muktadha VM na hakuna bendera za ruhusa Node.js, kwa hivyo msimbo wa programu-jalizi unaweza kusoma na kuandika faili yoyote ambayo mtumiaji anaweza, kuendesha programu na kufikia mtandao. `requires.permissions` huamua tu ni mazingira gani mtoto hupokea; ruhusa zingine hazitekelezwi. Sakinisha programu-jalizi unazoziamini pekee. Mpaka wa mchakato hapa chini una ajali na hutegemea; sio mpaka wa usalama.
+> **Plugins si sandboxed kwa default.** Mtoto ni mchakato wa kawaida Node.js unaoendeshwa kama mtumiaji wa OmniRoute, bila muktadha VM na hakuna bendera za ruhusa Node.js, kwa hivyo msimbo wa programu-jalizi unaweza kusoma na kuandika faili yoyote ambayo mtumiaji anaweza, kuendesha programu na kufikia mtandao. `requires.permissions` huamua tu ni mazingira gani mtoto hupokea; ruhusa zingine hazitekelezwi. Alama ya kipengele cha `PLUGIN_PERMISSION_MODEL_ENABLED` ya kuchagua (kuzimwa kwa chaguo-msingi) huendesha kila programu-jalizi chini ya modeli ya ruhusa ya Node.js iliyojengwa kutoka kwa ruhusa hizo, isipokuwa `network`, ambayo Node.js haiwezi kuwekea vikwazo (tazama [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) ). Sakinisha programu-jalizi unazoziamini pekee. Mpaka wa mchakato hapa chini una ajali na hutegemea; sio mpaka wa usalama.
 
 - **Kutengwa kwa mchakato** — `loadPlugin()` (`src/lib/plugins/loader.ts`) huzalisha kila programu-jalizi katika mchakato tofauti wa mtoto Node.js na kuwasiliana kupitia IPC. Simu za ndoano zina muda wa kuisha na ongezeko la `SIGTERM` → `SIGKILL`.
 - **Orodha ya ruhusa ya Env** — mtoto hupokea tu seti iliyoruhusiwa ya vigezo vya mazingira; seti pana zaidi hutolewa tu wakati faili ya maelezo inapoomba ruhusa ya `env`.

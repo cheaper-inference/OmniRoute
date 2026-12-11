@@ -4,34 +4,33 @@
 
 ---
 
-> **ប្រភពយោងផ្លូវការ:** `src/lib/skills/` និង `src/app/api/skills/`
-> **បានធ្វើបច្ចុប្បន្នភាពចុងក្រោយ:** 2026-06-28 — v3.8.40
+> **ប្រភពនៃការពិត៖** `src/lib/skills/` និង `src/app/api/skills/`
 
-OmniRoute ផ្តល់នូវក្របខណ្ឌ Skills ដែលអាចពង្រីកបាន ហើយអនុញ្ញាតឱ្យម៉ូដែលភាសា (និងប្រតិបត្តិករ) ផ្សំសមត្ថភាពដែលអាចប្រើឡើងវិញបាន — ចាប់ពីការអានប្រព័ន្ធឯកសារ និងសំណើ HTTP រហូតដល់ការប្រតិបត្តិកូដក្នុងបរិស្ថានដាច់ដោយឡែក និងជំនាញដែលត្រូវបានជ្រើសរើសពីទីផ្សារ។
+OmniRoute លាតត្រដាងក្របខ័ណ្ឌជំនាញដែលអាចពង្រីកបានដែលអនុញ្ញាតឱ្យគំរូភាសា (និងប្រតិបត្តិករ) បង្កើតសមត្ថភាពដែលអាចប្រើឡើងវិញបាន — ពីការអានប្រព័ន្ធឯកសារ និងសំណើ HTTP ទៅនឹងការប្រតិបត្តិកូដ sandboxed និងជំនាញទីផ្សារដែលបានរៀបចំ។
 
-Skill គឺជាឯកតាការងារដែលមានកំណែ និងកំណត់ដោយ schema។ OmniRoute អាចបញ្ចូល skills ជានិយមន័យឧបករណ៍ទៅក្នុងសំណើចេញ ស្ទាក់ចាប់ការហៅឧបករណ៍ដែលត្រឡប់មកពីម៉ូដែល ដំណើរការ handler ដែលត្រូវគ្នា និងបញ្ជូនលទ្ធផលត្រឡប់ទៅម៉ូដែលវិញ ដើម្បីឱ្យការសន្ទនាអាចបន្តបាន។ ម៉ូដែលមិនដែលឃើញការអនុវត្តជាក់ស្តែងទេ — វាឃើញតែចំណុចប្រទាក់ឧបករណ៍ប៉ុណ្ណោះ។
+ជំនាញគឺជាឯកតាការងារដែលបានកំណត់ដោយកំណែទម្រង់។ OmniRoute អាចបញ្ចូលជំនាញជាការកំណត់ឧបករណ៍ទៅក្នុងសំណើចេញក្រៅ ស្ទាក់ចាប់ការហៅឧបករណ៍ត្រឡប់មកពីគំរូ ដំណើរការកម្មវិធីដោះស្រាយដែលត្រូវគ្នា និងផ្តល់លទ្ធផលត្រឡប់ទៅគំរូ ដូច្នេះការសន្ទនាអាចបន្ត។ គំរូមិនដែលឃើញការអនុវត្ត — តែចំណុចប្រទាក់ឧបករណ៍ទេ។
 
 ---
 
-## Agent Skills និង Omni Skills
+## ជំនាញភ្នាក់ងារទល់នឹងជំនាញ Omni
 
-OmniRoute មានប្រព័ន្ធ skill ពីរដាច់ដោយឡែកពីគ្នា ប៉ុន្តែបំពេញបន្ថែមគ្នា៖
+OmniRoute មានប្រព័ន្ធជំនាញពីរផ្សេងគ្នាប៉ុន្តែបំពេញបន្ថែម:
 
-| ទិដ្ឋភាព         | **Omni Skills** (ឯកសារនេះ)                                      | **Agent Skills**                                                                             |
-| :--------------- | :-------------------------------------------------------------- | :------------------------------------------------------------------------------------------- |
-| គោលបំណង          | ការបញ្ចូលឧបករណ៍ LLM + ការប្រតិបត្តិក្នុងបរិស្ថានដាច់ដោយឡែក      | កាតាឡុក SKILL.md សម្រាប់ឱ្យ agent ខាងក្រៅស្វែងរក និងប្រើប្រាស់                               |
-| ប្រភពយោងផ្លូវការ | `src/lib/skills/` + ទីផ្សារ                                     | `src/lib/agentSkills/` + ថត `skills/`                                                        |
-| របៀបដំណើរការ     | បញ្ចូលទៅក្នុងសំណើចេញ និងប្រតិបត្តិនៅពេលមានព្រឹត្តិការណ៍ហៅឧបករណ៍ | កាតាឡុក markdown ឋិតិវន្ត + endpoint សម្រាប់ការស្វែងរកតាម REST/MCP/A2A                       |
-| អ្នកប្រើប្រាស់   | OmniRoute ខ្លួនឯង (ការកំណត់ផ្លូវបញ្ចូលគ្នា និងការហៅ LLM ចូល)    | agent ខាងក្រៅ កម្មវិធីភ្ញៀវ MCP និងកម្មវិធីសម្របសម្រួល A2A                                   |
-| ចំនួន            | អថេរ (កំណត់ដោយទីផ្សារ)                                          | ធាតុកាតាឡុក 45 (23 API + 21 CLI + 1 ការកំណត់រចនាសម្ព័ន្ធ)                                    |
-| ទម្រង់           | `SkillDefinition` ដែលមាន schema ឧបករណ៍ + handler                | frontmatter របស់ `SKILL.md` + ខ្លឹមសារ markdown                                              |
-| ការស្វែងរក       | REST `/api/skills/*` + ឧបករណ៍ MCP `omniroute_skills_*`          | REST `/api/agent-skills/*` + ឧបករណ៍ MCP `omniroute_agent_skills_*` + A2A `list-capabilities` |
+| វិមាត្រ           | **ជំនាញ Omni** (ឯកសារនេះ)                                  | **ជំនាញភ្នាក់ងារ**                                                                    |
+| :---------------- | :--------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| គោលបំណង           | LLM ឧបករណ៍ចាក់ + ការប្រតិបត្តិប្រអប់ខ្សាច់                 | កាតាឡុក SKILL.md សម្រាប់ភ្នាក់ងារខាងក្រៅដើម្បីស្វែងរក និងប្រើប្រាស់                   |
+| ប្រភពនៃសេចក្តីពិត | ទីផ្សារ `src/lib/skills/` +                                | `src/lib/agentSkills/` + `skills/` ថត                                                 |
+| របៀបពេលដំណើរការ   | បញ្ចូលទៅក្នុងសំណើចេញក្រៅ ប្រតិបត្តិលើព្រឹត្តិការណ៍ហៅឧបករណ៍ | កាតាឡុក markdown ឋិតិវន្ត + REST/MCP/A2A រកឃើញចំណុចបញ្ចប់                             |
+| អ្នកណាប្រើវា។     | OmniRoute ខ្លួនវា (ការបញ្ជូនបន្ត ការហៅចូល LLM )            | ភ្នាក់ងារខាងក្រៅ អតិថិជន MCP, A2A orchestrator                                        |
+| រាប់              | អថេរ (ដើរដោយទីផ្សារ)                                       | 45 ធាតុកាតាឡុក (23 API + 21 CLI + 1 config)                                           |
+| ទម្រង់            | `SkillDefinition` ជាមួយឧបករណ៍ schema + handler             | `SKILL.md` frontmatter + markdown body                                                |
+| ការរកឃើញ          | `/api/skills/*` REST + `omniroute_skills_*` MCP ឧបករណ៍     | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
-**Omni Skills** គឺជាម៉ាស៊ីនប្រតិបត្តិ — វាកំណត់អ្វីដែល OmniRoute _អាចធ្វើបាន_ នៅពេល LLM ហៅឧបករណ៍មួយ។
+**ជំនាញ Omni** គឺជាម៉ាស៊ីនប្រតិបត្តិ — ពួកគេកំណត់នូវអ្វីដែល OmniRoute _can do_ នៅពេលដែល LLM ហៅឧបករណ៍។
 
-**Agent Skills** គឺជាកាតាឡុកឯកសារ — វាពន្យល់ដល់ agent ខាងក្រៅអំពី _របៀបប្រើ_ REST API និង CLI របស់ OmniRoute ដោយប្រើឯកសារ SKILL.md ដែលមានរចនាសម្ព័ន្ធ និងអាចបញ្ចូលដោយផ្ទាល់ទៅក្នុង prompt របស់ agent។
+**ជំនាញភ្នាក់ងារ** គឺជាកាតាឡុកឯកសារ — ពួកគេពន្យល់ទៅភ្នាក់ងារខាងក្រៅ _how to use_ OmniRouteREST និង CLIAPI ឯកសារ SKILL.md ដែលមានរចនាសម្ព័ន្ធដែលអាចបញ្ចូលដោយផ្ទាល់ទៅក្នុងប្រអប់បញ្ចូលភ្នាក់ងារ។
 
-សម្រាប់កាតាឡុក Agent Skills កម្មវិធីបង្កើត ឧបករណ៍ MCP និង skill A2A សូមមើល [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md)។
+សម្រាប់កាតាឡុកជំនាញភ្នាក់ងារ ម៉ាស៊ីនភ្លើង ឧបករណ៍ MCP និងជំនាញ A2A សូមមើល [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) ។
 
 ---
 
@@ -203,24 +202,24 @@ Schema ស្ថិតនៅក្នុង migration ចំនួនពីរ�
 
 ## REST API
 
-Endpoint ទាំងអស់ស្ថិតក្រោម `src/app/api/skills/`។ Endpoint សម្រាប់គ្រប់គ្រង (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) ទាមទារ **ការផ្ទៀងផ្ទាត់សម្រាប់ការគ្រប់គ្រង** តាមរយៈ `requireManagementAuth()`។ លំហូរ marketplace/install ប្រើ `isAuthenticated()` ដែលស្រាលជាង (session ឬ API key)។
+ចំណុចបញ្ចប់ទាំងអស់រស់នៅក្រោម `src/app/api/skills/`។ ចំណុចបញ្ចប់នៃការគ្រប់គ្រង (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) ទាមទារ** សិទ្ធិគ្រប់គ្រង** តាមរយៈ `requireManagementAuth()`។ លំហូរ marketplace/install ប្រើ `isAuthenticated()` ស្រាលជាងមុន (គ្រាប់ចុច វគ្គ ឬ API ) ។
 
-| Endpoint | Method | គោលបំណង |
+| ចំណុចបញ្ចប់ | វិធីសាស្រ្ត | គោលបំណង |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | រាយបញ្ជី skill ដែលបានចុះឈ្មោះ។ គាំទ្រ `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, ការបែងចែកជាទំព័រ |
+| `/api/skills` | GET | រាយបញ្ជីជំនាញ។ គាំទ្រ `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination |
 | `/api/skills/[id]` | PUT | ធ្វើបច្ចុប្បន្នភាព `enabled` ឬ `mode` |
-| `/api/skills/[id]` | DELETE | លុបការចុះឈ្មោះតាម id |
-| `/api/skills/install` | POST | ដំឡើង skill ផ្ទាល់ខ្លួន (កូដ handler + schema) |
-| `/api/skills/marketplace` | GET | ស្វែងរកកាតាឡុក SkillsMP (ត្រឡប់ជម្រើសពេញនិយមលំនាំដើម នៅពេល `q` ទទេ) |
-| `/api/skills/marketplace/install` | POST | ដំឡើង skill ពី SkillsMP (ទាមទារ provider សកម្ម = `skillsmp`) |
-| `/api/skills/skillssh` | GET | ស្វែងរកកាតាឡុក skills.sh (`?q=&limit=`, កំណត់អតិបរមាត្រឹម 100) |
-| `/api/skills/skillssh/install` | POST | ដំឡើង skill ពី skills.sh (ទាមទារ provider សកម្ម = `skillssh`) |
-| `/api/skills/executions` | GET | ប្រវត្តិការប្រតិបត្តិដែលបានបែងចែកជាទំព័រ (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | ប្រតិបត្តិ skill ដែលបានចុះឈ្មោះជាលក្ខណៈ ad-hoc |
+| `/api/skills/[id]` | DELETE | ឈប់ចុះឈ្មោះតាមលេខសម្គាល់ |
+| `/api/skills/install` | POST | ដំឡើងជំនាញផ្ទាល់ខ្លួន (កូដអ្នកដោះស្រាយ + គ្រោងការណ៍) |
+| `/api/skills/marketplace` | GET | ស្វែងរកកាតាឡុក SkillsMP (ត្រឡប់លំនាំដើមពេញនិយមនៅពេលដែល `q` ទទេ) |
+| `/api/skills/marketplace/install` | POST | ដំឡើងជំនាញ SkillsMP (ទាមទារអ្នកផ្តល់សេវាសកម្ម = `skillsmp`) |
+| `/api/skills/skillssh` | GET | ស្វែងរកកាតាឡុក skills.sh (`?q=&limit=`, capped at 100) |
+| `/api/skills/skillssh/install` | POST | ដំឡើងជំនាញ skills.sh (ទាមទារអ្នកផ្តល់សេវាសកម្ម = `skillssh`) |
+| `/api/skills/executions` | GET | ប្រវត្តិការប្រតិបត្តិតាមទំព័រ (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | អនុវត្តការផ្សព្វផ្សាយជំនាញដែលបានចុះឈ្មោះ |
 
-Endpoint `POST /api/skills/executions` ត្រឡប់ HTTP `503` ជាមួយ `{ error: "Skills execution is disabled..." }` នៅពេល `settings.skillsEnabled === false` (`executor.ts:42-45`)។ ប្រតិបត្តិករអាចបើក ឬបិទកុងតាក់មេពី **ការកំណត់ → AI**។
+ចំណុចបញ្ចប់ `POST /api/skills/executions` ត្រឡប់ `503` HTTP `{ error: "Skills execution is disabled..." }` នៅពេល `settings.skillsEnabled === false` (`executor.ts:42-45`) ។ ប្រតិបត្តិករអាចត្រឡប់ការផ្លាស់ប្តូរមេពី** ការកំណត់ → AI** .
 
-### ឧទាហរណ៍៖ ដំឡើង skill ផ្ទាល់ខ្លួន
+### ឧទាហរណ៍៖ ដំឡើងជំនាញផ្ទាល់ខ្លួន
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-ខ្សែអក្សរ `handlerCode` គឺជា **ការស្វែងរកតាមឈ្មោះ handler** — មិនមែនជាកូដដែលអាចប្រតិបត្តិបានទេ។ កម្មវិធីប្រតិបត្តិផ្គូផ្គងវាតាមរយៈ `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`)។ ការដំឡើងពី Marketplace រក្សាទុកអត្ថបទ SKILL.md នៅក្នុងវាលនេះជាឯកសារពន្យល់ ហើយបញ្ជូនការប្រតិបត្តិតាមរយៈការហៅ tool ដែលបង្កើតដោយម៉ូដែល។ ប្រភពដែលផ្ដល់ដោយអ្នកប្រើប្រាស់តាមអំពើចិត្ត មិនត្រូវបាន eval ទេ។
+ខ្សែអក្សរ `handlerCode` គឺ a** រកមើលឈ្មោះអ្នកដោះស្រាយ** — មិនអាចប្រតិបត្តិកូដបានទេ។ អ្នកប្រតិបត្តិផែនទីវាតាមរយៈ `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) ។ Marketplace ដំឡើងទុកអត្ថបទ SKILL.md ក្នុងវាលនេះជាឯកសារ និងការប្រតិបត្តិផ្លូវតាមរយៈការហៅឧបករណ៍ដែលបង្កើតជាគំរូ។ ប្រភពដែលផ្គត់ផ្គង់ដោយអ្នកប្រើប្រាស់បំពានគឺមិនត្រូវបានវាយតម្លៃទេ។
 
 ---
 

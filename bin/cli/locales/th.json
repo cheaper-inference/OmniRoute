@@ -13,7 +13,8 @@
     "cancelled": "ยกเลิกแล้ว",
     "jsonOpt": "ส่งออกเป็น JSON",
     "yesOpt": "ข้ามการยืนยัน",
-    "positiveIntegerRequired": "ขีดจำกัดต้องเป็นจำนวนเต็มบวก"
+    "positiveIntegerRequired": "ขีดจำกัดต้องเป็นจำนวนเต็มบวก",
+    "starHint": "★ OmniRoute ฟรี ถ้ามันช่วยได้ ดาวก็จะช่วยให้คนอื่นค้นพบมัน: {url}"
   },
   "setup": {
     "title": "ตั้งค่า OmniRoute",
@@ -940,7 +941,31 @@
   "radar": {
     "description": "ตรวจสอบและซิงค์ฟีดแค็ตตาล็อก Radar ภายในเครื่อง",
     "status": "แสดงการตั้งค่า Radar ภายในเครื่องและสถานะแคชของฟีด",
-    "sync": "ซิงค์แค็ตตาล็อก การแนะนำ ข้อเสนอ และ Intel ผ่านเซิร์ฟเวอร์ภายในเครื่อง"
+    "sync": "ซิงค์แค็ตตาล็อก การแนะนำ ข้อเสนอ และ Intel ผ่านเซิร์ฟเวอร์ภายในเครื่อง",
+    "star": {
+      "description": "ปลดล็อคด้วย GitHub",
+      "statusOption": "แสดงสถานะดาวเรดาร์ในพื้นที่",
+      "forgetOption": "ล้างการอนุญาตดาวเรดาร์ที่บันทึกไว้",
+      "recheckOption": "ตรวจสอบดาวโดยใช้การเข้าสู่ระบบ GitHub ที่บันทึกไว้",
+      "jsonOption": "พิมพ์ผลลัพธ์เป็น JSON",
+      "prompt": "ปลดล็อคด้วย GitHub. ป้อน {userCode} ที่ {verificationUri}",
+      "unlocked": "ปลดล็อคเป็น @{login} ขอบคุณสำหรับดาวนะ",
+      "unlockedStatus": "เรดาร์ถูกปลดล็อค",
+      "locked": "เรดาร์ถูกล็อค เรียกใช้ดาวเรดาร์รอบทิศทางเพื่อปลดล็อค",
+      "announced": "เรดาร์จะต้องใช้ดาว GitHub จาก {enforceAfter}",
+      "notRequired": "ขณะนี้เรดาร์ไม่ต้องการดาว GitHub",
+      "forgotten": "ผ่านการอนุมัติดาวเรดาร์แล้ว",
+      "not_starred": "เรายังไม่พบดาวของคุณ ติดดาวพื้นที่เก็บข้อมูล จากนั้นตรวจสอบอีกครั้ง",
+      "recheckHint": "ไปที่ https://github.com/cheaper-inference/OmniRoute, จากนั้นเรียกใช้ omniroute Radar Star --recheck",
+      "expired": "การอนุญาต GitHub หมดอายุแล้ว รันคำสั่งอีกครั้ง",
+      "denied": "การอนุญาต GitHub ถูกปฏิเสธ",
+      "tryLater": "การตรวจสอบดาวเรดาร์ไม่สามารถใช้งานได้ชั่วคราว ลองอีกครั้งในภายหลัง",
+      "tokenInvalid": "อนุญาต GitHub อีกครั้งด้วยดาวเรดาร์รอบทิศทาง",
+      "notConfigured": "ไม่ได้กำหนดค่าการเข้าสู่ระบบ GitHub บนเซิร์ฟเวอร์ภายในเครื่อง",
+      "loginRequired": "เรียกใช้เรดาร์สตาร์รอบทิศทางเพื่ออนุญาต GitHub",
+      "conflictingOptions": "เลือกเพียงหนึ่งรายการจาก --status, --forget หรือ --recheck",
+      "error": "ไม่สามารถปลดล็อคดาวเรดาร์ได้"
+    }
   },
   "resilience": {
     "description": "ตรวจสอบและจัดการกลไกความยืดหยุ่น",
@@ -1282,7 +1307,7 @@
     "scaffold": "สร้างโครงเริ่มต้นสำหรับปลั๊กอินใหม่"
   },
   "launch": {
-    "description": "เปิด Claude Code ที่เชื่อมต่อกับ OmniRoute (ภายในเครื่องหรือระยะไกล พร้อม --profile)",
+    "description": "เปิดเครื่องมือเขียนโค้ดด้วย AI ที่ชี้ไปยัง OmniRoute: omniroute launch <tool> (ใช้ Claude Code เมื่อไม่ได้ระบุชื่อเครื่องมือ)",
     "token": "โทเค็นที่ไคลเอนต์ Claude ควรส่ง (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "ไม่สามารถเข้าถึง OmniRoute ที่ {port} ได้ เริ่มต้นด้วย 'omniroute serve'",
     "notFound": "ไม่พบ CLI 'claude' ใน PATH",

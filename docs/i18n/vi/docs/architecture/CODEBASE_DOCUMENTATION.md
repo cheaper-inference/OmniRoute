@@ -5,19 +5,16 @@
 ---
 
 > **Phiên bản:** v3.8.51
-> **Cập nhật lần cuối:** 2026-06-28
-> **Đối tượng:** Các kỹ sư đóng góp cho OmniRoute hoặc xây dựng tích hợp trên nền tảng này.
+> **Đối tượng:** Các kỹ sư đóng góp cho OmniRoute hoặc xây dựng các tích hợp dựa trên nền tảng này.
 >
-> Để xem các sơ đồ kiến trúc tổng quan và lý do thiết kế của từng hệ thống con, hãy đọc
+> Để xem các sơ đồ kiến trúc cấp cao và lý do đằng sau từng hệ thống con, hãy đọc
 > [ARCHITECTURE.md](./ARCHITECTURE.md). Để tìm hiểu chuyên sâu về từng hệ thống con
 > (Auto Combo, máy chủ MCP, máy chủ A2A, Skills, Memory, Cloud Agents, Resilience,
-> Compression, v.v.), hãy xem các tệp chuyên biệt tương ứng trong thư mục `docs/` này.
+> Compression, v.v.), hãy xem các tệp chuyên dụng trong thư mục `docs/` này.
 
-Tệp này mô tả **những gì hiện có trong kho mã nguồn** để một kỹ sư mới
-có thể tìm hiểu cây thư mục, hiểu cách phân tầng runtime và biết vị trí cần thêm mã
-mà không phải tạo ra các mô-đun mới.
-
----
+Tệp này mô tả **những gì hiện đang tồn tại trong kho lưu trữ** để một kỹ sư mới
+có thể điều hướng cây thư mục, hiểu các lớp runtime và biết nên thêm mã vào đâu
+mà không cần tạo ra các mô-đun mới.
 
 ## 1. Ngăn xếp công nghệ
 
@@ -453,7 +450,7 @@ Chia thành các thư mục con tập trung theo chức năng:
 
 ---
 
-## 4. `open-sse/` — workspace engine streaming
+## 4. `open-sse/` — workspace cho công cụ streaming
 
 Workspace npm riêng được phát hành dưới tên `@omniroute/open-sse`. Phụ trách xử lý
 request, executor, translator, service, transformer và máy chủ MCP.
@@ -461,12 +458,12 @@ request, executor, translator, service, transformer và máy chủ MCP.
 ```
 open-sse/
 ├── index.ts                Các export công khai
-├── package.json            Manifest workspace
+├── package.json            Manifest của workspace
 ├── tsconfig.json
 ├── types.d.ts
 ├── config/                 Registry provider, profile header, identity, …
-├── handlers/               Handler request (chat, embedding, audio, image, …)
-├── executors/              170 module executor của provider (class executor + helper riêng cho từng provider)
+├── handlers/               Handler request (chat, embeddings, audio, image, …)
+├── executors/              170 module executor cho provider (class executor + helper riêng cho từng provider)
 ├── translator/             Chuyển đổi định dạng (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
 ├── transformer/            Transformer luồng Responses API ↔ Chat Completions
 ├── services/               Hơn 80 module service (combo, fallback, quota, identity, …)
@@ -478,9 +475,9 @@ open-sse/
 
 | Handler                 | Mục đích                                                                           |
 | ----------------------- | ---------------------------------------------------------------------------------- |
-| `chatCore.ts`           | Pipeline chat chính (cache, giới hạn tốc độ, định tuyến combo, phân phối executor) |
+| `chatCore.ts`           | Pipeline chat chính (cache, giới hạn tốc độ, định tuyến combo, điều phối executor) |
 | `responsesHandler.ts`   | Điểm vào OpenAI Responses API                                                      |
-| `embeddings.ts`         | Embedding                                                                          |
+| `embeddings.ts`         | Embeddings                                                                         |
 | `imageGeneration.ts`    | Tạo hình ảnh                                                                       |
 | `audioSpeech.ts`        | Chuyển văn bản thành giọng nói                                                     |
 | `audioTranscription.ts` | Chuyển giọng nói thành văn bản                                                     |
@@ -488,33 +485,32 @@ open-sse/
 | `musicGeneration.ts`    | Tạo nhạc                                                                           |
 | `rerank.ts`             | Xếp hạng lại                                                                       |
 | `moderations.ts`        | Kiểm duyệt                                                                         |
-| `search.ts`             | Tìm kiếm trên web                                                                  |
-| `sseParser.ts`          | Trình phân tích sự kiện SSE                                                        |
-| `usageExtractor.ts`     | Trích xuất số lượng token từ các luồng upstream                                    |
-| `responseSanitizer.ts`  | Loại bỏ nhiễu riêng của từng provider                                              |
+| `search.ts`             | Tìm kiếm web                                                                       |
+| `sseParser.ts`          | Parser sự kiện SSE                                                                 |
+| `usageExtractor.ts`     | Trích xuất số lượng token từ các stream upstream                                   |
+| `responseSanitizer.ts`  | Loại bỏ dữ liệu thừa riêng của provider                                            |
 | `responseTranslator.ts` | Kết nối giữa response của provider và lớp translator                               |
 
 ### 4.2 `open-sse/executors/`
 
-170 module executor cấp cao nhất (`*.ts`, không tính `base.ts`, `index.ts` và các
-test — số lượng được đo bằng `npm run check:docs-counts`). Mọi class executor đều
-mở rộng `BaseExecutor` (`base.ts`), trực tiếp hoặc thông qua `DefaultExecutor` hay
-một executor khác; các module còn lại là helper riêng của từng provider (schema tool,
-adapter fetch/TTS, handler cho các điểm khác biệt). Các executor bao gồm:
+170 module executor cấp cao nhất (`*.ts` trừ `base.ts`, `index.ts` và các bài kiểm thử — số lượng này
+được đo bởi `npm run check:docs-counts`). Mỗi class executor đều mở rộng `BaseExecutor` (`base.ts`),
+trực tiếp hoặc thông qua `DefaultExecutor` hay một executor khác; các module còn lại là helper riêng cho từng provider
+(schema tool, adapter fetch/TTS, handler khác biệt). Các executor bao gồm:
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`,
 `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`,
 `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`,
-`pollinations`, `qoder`, `vertex`, `devin-desktop`, cùng với
-`claudeIdentity.ts` (helper identity dùng chung) và `index.ts` (registry).
+`pollinations`, `qoder`, `vertex`, `devin-desktop`, cùng với `claudeIdentity.ts`
+(helper identity dùng chung) và `index.ts` (registry).
 
-> Lưu ý: các provider không được liệt kê ở đây được phục vụ bởi `default.ts` bằng executor
-> tương thích OpenAI chung. Catalog provider đầy đủ (395 provider) nằm tại
+> Lưu ý: các provider không được liệt kê ở đây được phục vụ bởi `default.ts` sử dụng executor
+> tương thích OpenAI chung. Danh mục provider đầy đủ (423 provider) nằm trong
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
-Mô hình chuyển đổi hub-and-spoke (OpenAI là hub).
+Mô hình dịch hub-and-spoke (OpenAI là hub).
 
 - **9 translator request** (`translator/request/`):
   `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`,
@@ -526,67 +522,66 @@ Mô hình chuyển đổi hub-and-spoke (OpenAI là hub).
 - **9 helper** (`translator/helpers/`):
   `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`,
   `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, cùng với
-  các test helper.
+  các bài kiểm thử helper.
 - **Helper hình ảnh** (`translator/image/sizeMapper.ts`).
 - Cấp cao nhất: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — Bộ chuyển đổi Responses API ↔ Chat
-  Completions dựa trên `TransformStream` (được sử dụng bởi catch-all của route
-  `responses/`).
+- `responsesTransformer.ts` — Bộ chuyển đổi dựa trên `TransformStream` giữa Responses API và Chat
+  Completions (được sử dụng bởi route catch-all `responses/`).
 
 ### 4.5 `open-sse/services/`
 
-Các điểm nổi bật (danh sách đầy đủ nằm dưới `open-sse/services/`):
+Các điểm nổi bật (danh sách đầy đủ nằm trong `open-sse/services/`):
 
-| Mối quan tâm        | Tệp                                                                                                                                                                                                                                                      |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Định tuyến Combo    | `combo.ts` (22 chiến lược), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                    |
-| Công cụ Auto Combo  | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Khả năng chống chịu | `accountFallback.ts` (thời gian hạ nhiệt + khóa), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                  |
-| Hạn ngạch           | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Bộ nhớ đệm          | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Trí tuệ định tuyến  | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Xử lý mô hình       | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Nén                 | `compression/` — kết nối đầy đủ của công cụ nén                                                                                                                                                                                                          |
-| Token + phiên       | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Cấp / manifest      | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / mạng           | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| Lô                  | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| Mức sử dụng         | `usage.ts`                                                                                                                                                                                                                                               |
+| Mối quan tâm       | Tệp                                                                                                                                                                                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Định tuyến combo   | `combo.ts` (22 chiến lược), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                    |
+| Công cụ Auto Combo | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
+| Khả năng phục hồi  | `accountFallback.ts` (thời gian cooldown + khóa), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                  |
+| Hạn ngạch          | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
+| Bộ nhớ đệm         | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
+| Trí tuệ định tuyến | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
+| Xử lý model        | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
+| Nén                | `compression/` — toàn bộ kết nối của công cụ nén                                                                                                                                                                                                         |
+| Token + phiên      | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
+| Tầng / manifest    | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| IP / mạng          | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
+| Lô                 | `batchProcessor.ts`                                                                                                                                                                                                                                      |
+| Mức sử dụng        | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
 - **110 công cụ duy nhất** được kết nối trong `server.ts` (45 công cụ chuẩn trong `schemas/tools.ts` +
-  các mô-đun memory, skills, GitHub-skills, pool, gamification, plugin, Notion, Obsidian,
-  local-corpus và compression — hợp nhất được tính bằng `countUniqueMcpTools`).
-- **3 phương thức truyền tải**: stdio, HTTP Streamable, SSE.
-- **33 phạm vi** được thực thi khi chạy — danh sách cơ sở nằm trong `src/shared/constants/mcpScopes.ts`, toàn bộ tập hợp là hợp của các phạm vi được khai báo bởi từng mô-đun công cụ.
+  các module memory, skills, GitHub-skills, pool, gamification, plugin, Notion, Obsidian,
+  local-corpus và compression — hợp nhất và được đếm bởi `countUniqueMcpTools`).
+- **3 giao thức truyền tải**: stdio, HTTP Streamable, SSE.
+- **33 phạm vi** được thực thi trong thời gian chạy — danh sách cơ sở trong `src/shared/constants/mcpScopes.ts`, toàn bộ tập hợp là hợp của các phạm vi được khai báo bởi từng module công cụ.
 - Bảng kiểm tra: `mcp_tool_audit` (được điền bởi `audit.ts`).
 - Tệp: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
   `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,
   `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`,
-  cùng với các bài kiểm thử trong `__tests__/`.
-- Xem [MCP-SERVER.md](../frameworks/MCP-SERVER.md) để biết danh mục công cụ đầy đủ.
+  cùng các bài kiểm thử trong `__tests__/`.
+- Xem [MCP-SERVER.md](../frameworks/MCP-SERVER.md) để biết toàn bộ danh mục công cụ.
 
 ### 4.7 `open-sse/config/`
 
-Các registry của nhà cung cấp (`providerRegistry.ts`, `providerModels.ts`,
-`providerHeaderProfiles.ts`), các registry mô hình theo từng định dạng (`audioRegistry.ts`,
+Các registry của provider (`providerRegistry.ts`, `providerModels.ts`,
+`providerHeaderProfiles.ts`), các registry model theo từng định dạng (`audioRegistry.ts`,
 `embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`,
 `musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`),
 các trình trợ giúp nhận dạng (`codexIdentity.ts`, `codexInstructions.ts`,
 `anthropicHeaders.ts`, `antigravityUpstream.ts`, `antigravityModelAliases.ts`,
 `cliFingerprints.ts`, `toolCloaking.ts`, `defaultThinkingSignature.ts`),
-các trình trợ giúp thông tin xác thực (`credentialLoader.ts`, `codexClient.ts`), và các bộ
-chuyển đổi đám mây (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`,
+các trình trợ giúp thông tin xác thực (`credentialLoader.ts`, `codexClient.ts`), và các
+bộ điều hợp cloud (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`,
 `maritalk.ts`, `oci.ts`, `petals.ts`, `runway.ts`, `sap.ts`, `watsonx.ts`,
 `ollamaModels.ts`, `errorConfig.ts`, `constants.ts`, `registryUtils.ts`).
 
 ### 4.8 `open-sse/utils/`
 
-Các thành phần nguyên thủy để truyền dữ liệu và các tiện ích hỗ trợ nhà cung cấp: `stream.ts`, `streamHandler.ts`,
+Các primitive streaming và trình trợ giúp cho provider: `stream.ts`, `streamHandler.ts`,
 `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`,
 `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`,
 `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`,
@@ -691,18 +686,18 @@ Các lệnh thường dùng:
   `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
   `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
   `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, cùng với các công cụ hỗ trợ chỉ đọc để giám sát PR:
-  `ci-discriminate.sh` (phân loại các dấu hiệu kiểm tra thất bại của một PR thành
-  do chính PR gây ra / kế thừa / chưa xác định bằng cách đối chiếu với một PR tham chiếu
-  hoặc issue về trạng thái lỗi của nhánh cơ sở) và `audit-worktree.sh`
-  (các tệp chưa được commit, các bề mặt được bảo vệ, các assert đã bị xóa, số lượng
-  chỉ thị bỏ qua, các tsconfig tạm còn sót lại, HEAD của PR so với HEAD cục bộ —
-  trước khi PR của một worker được chấp nhận).
+  `system-info.mjs`, cùng các trình hỗ trợ chỉ đọc để theo dõi PR
+  `ci-discriminate.sh` (sắp xếp chữ ký của các kiểm tra thất bại trong một PR thành
+  các nhóm riêng / kế thừa / không xác định dựa trên một PR tham chiếu hoặc sự cố base-red) và `audit-worktree.sh`
+  (các tệp bị thay đổi, các bề mặt được bảo vệ, các assert đã bị xóa, số lượng suppression, các
+  tsconfig tạm còn sót lại, HEAD của PR so với HEAD cục bộ — trước khi chấp nhận PR của worker).
 - **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
   `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
   `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
   `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
   `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+  `check-deprecated-versions.mjs` đánh dấu các phiên bản được quy cho OmniRoute (3.6.x và
+  cũ hơn). Kiểm tra này bỏ qua ngày tháng.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
 - **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
   `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,

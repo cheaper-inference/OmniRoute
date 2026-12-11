@@ -4,7 +4,7 @@
 
 ---
 
-이 문서는 [Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854)에 대한 구현 결정을 기록합니다. 공개 제품은 네 가지 공급자 제품군으로 표시됩니다. 리전은 연결 데이터이며 별도의 제품이 아닙니다.
+이 문서는 [Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) 에 대한 구현 결정을 기록합니다. 공용 제품은 4개의 공급자 제품군으로 표시됩니다. 지역은 별도의 상품이 아닌 연결 데이터입니다.
 
 ## 결정
 
@@ -19,16 +19,16 @@
 
 Qwen Cloud 종량제와 Alibaba Cloud Model Studio는 현재 DashScope 호환 런타임 호스트를 공유하지만, 사용자가 서로 다른 제품 인터페이스를 통해 키를 발급받고 계정을 관리하므로 별도의 공급자 ID로 유지됩니다. Alibaba 및 Qwen Cloud Token Plan 제품은 서로 다른 엔드포인트 제품군을 사용하므로 네 제품 모두 별도의 공급자 ID로 유지됩니다.
 
-## 엔드포인트 매트릭스
+## 끝점 매트릭스
 
-| 공급자 제품군           | `global-sg`                                                              | `china-beijing`                                                      | 통신 형식 |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI    |
+| 제공자 가족             | `global-sg`                                                              | `china-beijing`                                                      | 와이어 형식 |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
 
-API 키와 엔드포인트는 동일한 제품 및 리전에 속해야 합니다. 리전을 선택하면 검증 및 일반 요청에서 사용하는 사전 설정 엔드포인트가 변경됩니다.
+API 키와 엔드포인트는 동일한 제품 및 지역에 속해야 합니다. 지역을 선택하면 검증 및 일반 요청에 사용되는 사전 설정된 엔드포인트가 변경됩니다.
 
 ## 연결 계약
 

@@ -1,0 +1,1 @@
+- **fix(docker):** Give OmniRoute 180 seconds to start in Docker and Compose so slow first-boot database migrations have more time before failed health checks count.

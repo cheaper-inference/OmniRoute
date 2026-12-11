@@ -8,6 +8,7 @@
  * @module shared/utils/apiKeyPolicy
  */
 
+import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { extractApiKey } from "@/sse/services/auth";
 import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
 import { getApiKeyMetadata, isModelAllowedForKey, getApiKeyById } from "@/lib/db/apiKeys";
@@ -125,6 +126,7 @@ export interface ApiKeyMetadata {
   weeklyUsageLimitUsd?: number | null;
   fiveHourUsageLimitUsd?: number | null;
   compressionEnabled?: boolean;
+  compressionEngines?: CompressionEngineId[] | null;
   allowAutoCombos?: boolean;
   catalogScope?: "all" | "combos" | "models";
   forcedModel?: string | null;
@@ -831,14 +833,16 @@ function validateBudget(context: PolicyContext): Response | null {
   try {
     const budgetOk = checkBudget(apiKeyInfo.id);
     if (budgetOk.allowed) return null;
-    const resetSuffix = formatResetDurationSuffix(budgetOk.budgetResetAt);
+    // The reset of the limit that refuses the key, not always the resetInterval one.
+    const resetAt = budgetOk.blockedUntil ?? budgetOk.budgetResetAt;
+    const resetSuffix = formatResetDurationSuffix(resetAt);
     const reason = budgetOk.reason || "Budget limit exceeded";
     return errorResponse(
       HTTP_STATUS.RATE_LIMITED,
       resetSuffix ? `${reason} ${resetSuffix}` : reason,
       {
         code: "budget_exceeded",
-        retryAfter: budgetOk.budgetResetAt,
+        retryAfter: resetAt,
       }
     );
   } catch (error) {
@@ -850,6 +854,7 @@ function validateBudget(context: PolicyContext): Response | null {
 function validateTokenLimit(context: PolicyContext): Response | null {
   const { apiKeyInfo, modelStr } = context;
   if (!apiKeyInfo.id) return null;
+  if (["GET", "HEAD", "OPTIONS"].includes(context.request.method)) return null;
   try {
     const breach = checkTokenLimits(apiKeyInfo.id, undefined, modelStr ?? undefined);
     if (!breach) return null;
@@ -858,7 +863,7 @@ function validateTokenLimit(context: PolicyContext): Response | null {
     const resetSuffix = formatResetDurationSuffix(breach.nextResetAt) || "Please try again later.";
     return errorResponse(
       HTTP_STATUS.RATE_LIMITED,
-      `Token limit exceeded for ${scopeLabel}: ${breach.tokensUsed}/${breach.limitValue} tokens used in the current window. ${resetSuffix}`,
+      `Token limit exceeded for ${scopeLabel}: ${breach.tokensUsed}/${breach.limitValue} ${breach.metric ? `${breach.metric} ` : ""}tokens used in the current window. ${resetSuffix}`,
       { code: "token_limit_exceeded", retryAfter: breach.nextResetAt }
     );
   } catch (error) {

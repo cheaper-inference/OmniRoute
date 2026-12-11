@@ -13,7 +13,8 @@
     "cancelled": "रद्द गरियो।",
     "jsonOpt": "JSON का रूपमा आउटपुट गर्नुहोस्",
     "yesOpt": "पुष्टि प्रम्प्ट छोड्नुहोस्",
-    "positiveIntegerRequired": "सीमा सकारात्मक पूर्णांक हुनुपर्छ।"
+    "positiveIntegerRequired": "सीमा सकारात्मक पूर्णांक हुनुपर्छ।",
+    "starHint": "★ OmniRoute : शुल्क छ। यदि यसले मद्दत गर्यो भने, ताराले अरूलाई यो फेला पार्न मद्दत गर्दछ: {url}"
   },
   "setup": {
     "title": "OmniRoute सेटअप",
@@ -940,7 +941,31 @@
   "radar": {
     "description": "स्थानीय Radar क्याटलग फिडहरू निरीक्षण र सिंक्रोनाइज गर्नुहोस्",
     "status": "स्थानीय Radar सेटिङहरू र फिड क्यासको स्थिति देखाउनुहोस्",
-    "sync": "स्थानीय सर्भरमार्फत क्याटलग, रेफरलहरू, अफरहरू र Intel सिंक्रोनाइज गर्नुहोस्"
+    "sync": "स्थानीय सर्भरमार्फत क्याटलग, रेफरलहरू, अफरहरू र Intel सिंक्रोनाइज गर्नुहोस्",
+    "star": {
+      "description": "GitHub सँग अनलक गर्नुहोस्",
+      "statusOption": "स्थानीय राडार तारा स्थिति देखाउनुहोस्",
+      "forgetOption": "सुरक्षित रडार तारा प्राधिकरण खाली गर्नुहोस्",
+      "recheckOption": "बचत गरिएको GitHub लगइन प्रयोग गरेर ताराको लागि जाँच गर्नुहोस्",
+      "jsonOption": "JSON को रूपमा परिणाम छाप्नुहोस्",
+      "prompt": "GitHub सँग अनलक गर्नुहोस्। {verificationUri} मा {userCode} प्रविष्ट गर्नुहोस्।",
+      "unlocked": "@{login} को रूपमा अनलक गरियो। ताराको लागि धन्यवाद।",
+      "unlockedStatus": "राडार अनलक छ।",
+      "locked": "राडार बन्द छ। यसलाई अनलक गर्न omniroute रडार तारा चलाउनुहोस्।",
+      "announced": "रडारलाई {enforceAfter} बाट GitHub तारा चाहिन्छ।",
+      "notRequired": "राडारलाई हाल GitHub ताराको आवश्यकता पर्दैन।",
+      "forgotten": "राडार तारा प्राधिकरण खाली गरियो।",
+      "not_starred": "हामीले तपाईंको तारा अझै फेला पार्न सकेनौं। भण्डार तारा गर्नुहोस्, त्यसपछि फेरि जाँच गर्नुहोस्।",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, मा जानुहोस् त्यसपछि omniroute रडार स्टार --recheck चलाउनुहोस्।",
+      "expired": "GitHub प्राधिकरणको म्याद सकियो। फेरि आदेश चलाउनुहोस्।",
+      "denied": "GitHub प्राधिकरण अस्वीकार गरियो।",
+      "tryLater": "राडार तारा प्रमाणिकरण अस्थायी रूपमा अनुपलब्ध छ। पछि फेरि प्रयास गर्नुहोस्।",
+      "tokenInvalid": "omniroute रडार तारा संग फेरि GitHub अधिकृत गर्नुहोस्।",
+      "notConfigured": "GitHub लगइन स्थानीय सर्भरमा कन्फिगर गरिएको छैन।",
+      "loginRequired": "GitHub लाई अधिकृत गर्न ओम्निराउट रडार तारा चलाउनुहोस्।",
+      "conflictingOptions": "--status, --forget, वा --recheck मध्ये एउटा मात्र छान्नुहोस्।",
+      "error": "राडार तारा अनलक पूरा गर्न सकिएन।"
+    }
   },
   "resilience": {
     "description": "लचिलोपन संयन्त्रहरू निरीक्षण र व्यवस्थापन गर्नुहोस्",
@@ -1282,7 +1307,7 @@
     "scaffold": "नयाँ प्लगइनको आधारभूत ढाँचा सिर्जना गर्नुहोस्"
   },
   "launch": {
-    "description": "OmniRoute तर्फ निर्देशित Claude Code सुरु गर्नुहोस् (स्थानीय वा रिमोट, --profile सहित)",
+    "description": "OmniRoute तर्फ लक्षित AI कोडिङ उपकरण सुरु गर्नुहोस्: omniroute launch <tool> (कुनै उपकरणको नाम नदिँदा Claude Code)",
     "token": "Claude क्लाइन्टले पठाउनुपर्ने टोकन (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute {port} मा पहुँचयोग्य छैन। यसलाई 'omniroute serve' प्रयोग गरेर सुरु गर्नुहोस्।",
     "notFound": "'claude' CLI PATH मा फेला परेन।",

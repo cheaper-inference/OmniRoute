@@ -13,7 +13,8 @@
     "cancelled": "בוטל.",
     "jsonOpt": "פלט בפורמט JSON",
     "yesOpt": "דילוג על בקשת האישור",
-    "positiveIntegerRequired": "הגבלה חייבת להיות מספר שלם חיובי."
+    "positiveIntegerRequired": "הגבלה חייבת להיות מספר שלם חיובי.",
+    "starHint": "★ OmniRoute הוא בחינם. אם זה עזר, כוכב עוזר לאחרים למצוא אותו: {url}"
   },
   "setup": {
     "title": "הגדרת OmniRoute",
@@ -940,7 +941,31 @@
   "radar": {
     "description": "בדיקה וסנכרון של הזנות קטלוג Radar המקומיות",
     "status": "הצגת הגדרות Radar המקומיות ומצב מטמון ההזנות",
-    "sync": "סנכרון קטלוג, הפניות, הצעות ו-Intel דרך השרת המקומי"
+    "sync": "סנכרון קטלוג, הפניות, הצעות ו-Intel דרך השרת המקומי",
+    "star": {
+      "description": "פתח את הנעילה עם GitHub",
+      "statusOption": "הצג סטטוס כוכב רדאר מקומי",
+      "forgetOption": "נקה את הרשאת כוכבי הרדאר השמורה",
+      "recheckOption": "בדוק את הכוכב באמצעות התחברות השמור GitHub",
+      "jsonOption": "הדפס את התוצאה בתור JSON",
+      "prompt": "פתח את הנעילה עם GitHub. הזן {userCode} ב- {verificationUri}.",
+      "unlocked": "ננעל כ-@{login}. תודה על הכוכב.",
+      "unlockedStatus": "הרדאר לא נעול.",
+      "locked": "הרדאר נעול. הפעל את כוכב הרדאר על מנת לפתוח אותו.",
+      "announced": "רדאר ידרוש כוכב GitHub מ- {enforceAfter}.",
+      "notRequired": "מכ\"ם כרגע אינו דורש כוכב GitHub.",
+      "forgotten": "אישור כוכבי הרדאר נוקה.",
+      "not_starred": "עדיין לא הצלחנו למצוא את הכוכב שלך. סמן את המאגר בכוכב ולאחר מכן בדוק שוב.",
+      "recheckHint": "בקר https://github.com/cheaper-inference/OmniRoute, ואז הפעל את omniroute radar star --recheck.",
+      "expired": "פג תוקף הרשאת GitHub. הפעל שוב את הפקודה.",
+      "denied": "אישור GitHub נדחה.",
+      "tryLater": "אימות כוכבי רדאר אינו זמין באופן זמני. נסה שוב מאוחר יותר.",
+      "tokenInvalid": "אישור GitHub שוב עם כוכב מכ\"ם omnirroute.",
+      "notConfigured": "התחברות GitHub אינה מוגדרת בשרת המקומי.",
+      "loginRequired": "הפעל את כוכב הרדאר על מנת לאשר GitHub.",
+      "conflictingOptions": "בחר רק אחד מבין --status, --forget או --recheck.",
+      "error": "לא ניתן להשלים את ביטול הנעילה של כוכב רדאר."
+    }
   },
   "resilience": {
     "description": "בדיקה וניהול של מנגנוני עמידות",
@@ -1282,7 +1307,7 @@
     "scaffold": "יצירת שלד בסיסי לתוסף חדש"
   },
   "launch": {
-    "description": "הפעלת Claude Code כשהוא מופנה אל OmniRoute (מקומי או מרוחק, עם --profile)",
+    "description": "הפעילו כלי תכנות מבוסס AI שמופנה אל OmniRoute: omniroute launch <tool> (Claude Code כאשר לא מצוין כלי)",
     "token": "האסימון שעל לקוח Claude לשלוח (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute אינו נגיש ביציאה {port}. הפעילו אותו באמצעות 'omniroute serve'.",
     "notFound": "כלי שורת הפקודה 'claude' לא נמצא ב-PATH.",

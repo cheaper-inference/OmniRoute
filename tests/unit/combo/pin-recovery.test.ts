@@ -200,6 +200,34 @@ test("buildRecoveryHint: authentication_rejected maps to switch-combo with a rec
 
 const AUTH_ERROR = "[502]: Upstream rejected token: Authorization Failed (invalid token)";
 
+test("all 404 model_not_found outcomes tell the caller to switch models or combos", () => {
+  const missing = { kind: "model", status: 404, code: "model_not_found" };
+  const state = {
+    observedFailure: true,
+    allObservedFailuresQuota: false,
+    comboErrors: [missing, missing],
+    lastError: "The requested model is unavailable",
+  };
+  const reason = resolveAllFailedTerminalReason(state);
+  const hint = buildRecoveryHint(reason);
+
+  assert.equal(hint.action, "switch-combo");
+  assert.equal(reason, "model_not_found");
+  assert.match(hint.next_step, /different model or combo/i);
+  assert.ok(hint.next_step.length <= 128);
+  assert.equal(hint.retry_after_seconds, undefined);
+
+  for (const other of [
+    { ...missing, code: "not_found" },
+    { ...missing, status: 503 },
+  ]) {
+    assert.equal(
+      resolveAllFailedTerminalReason({ ...state, comboErrors: [missing, other] }),
+      state.lastError
+    );
+  }
+});
+
 test("resolveAllFailedTerminalReason: every outcome auth promotes to authentication_rejected (#18360)", () => {
   const reason = resolveAllFailedTerminalReason({
     observedFailure: true,

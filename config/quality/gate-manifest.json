@@ -4,11 +4,6 @@
   "scope": "Validation-related npm aliases, not workflow jobs or matrix instances. Profiles list static scans only; no profile here proves release acceptance.",
   "aliases": [
     {
-      "name": "check:quality-skill-contract",
-      "command": "node scripts/quality/check-skill-contract.mjs",
-      "disposition": "separately-invoked"
-    },
-    {
       "name": "check",
       "command": "npm run lint && npm run test",
       "disposition": "separately-invoked"
@@ -171,6 +166,11 @@
     {
       "name": "check:generated-artifacts",
       "command": "node --import tsx/esm scripts/check/check-generated-artifacts.mjs",
+      "disposition": "separately-invoked"
+    },
+    {
+      "name": "check:feature-flags-index",
+      "command": "node scripts/dev/gen-feature-flags.mjs --check",
       "disposition": "separately-invoked"
     },
     {
@@ -575,7 +575,7 @@
     },
     {
       "name": "test:bun:db",
-      "command": "bun test tests/unit/db-adapters/bunSqliteAdapter.test.ts tests/unit/db-adapters/driverFactory.test.ts tests/unit/db-adapters/cliSqlite.test.mjs",
+      "command": "bun test tests/unit/db-adapters/bunSqliteAdapter.test.ts tests/unit/db-adapters/driverFactory.test.ts tests/unit/db-adapters/cliSqlite.test.mjs tests/unit/db-adapters/usageAnalyticsDisplayDate.test.ts",
       "disposition": "separately-invoked"
     },
     {

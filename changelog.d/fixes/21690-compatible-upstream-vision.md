@@ -1,1 +1,0 @@
-- **fix(models):** Vision support declared by compatible upstreams is now honoured. (thanks @mj10612)

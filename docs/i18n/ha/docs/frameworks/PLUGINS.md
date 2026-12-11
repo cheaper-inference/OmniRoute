@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Tsarin plugin
+## Plugin anatomy
 
-Plugin kunshin npm ne mai suna `omniroute-cmd-<name>` (ko `@scope/omniroute-cmd-<name>`).
+Plugin shine fakitin npm mai suna `omniroute-cmd-<name>` (ko `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # dole ne ya kasance da "type": "module" da "main": "index.mjs"
-├── index.mjs        # yana fitar da register(program, ctx) + meta na zaɓi
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -55,7 +55,7 @@ export const meta = {
   name: "myplugin",
   version: "0.1.0",
   description: "My plugin for OmniRoute",
-  omnirouteApi: ">=4.0.0",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -92,16 +92,15 @@ Abun `ctx` da ake miƙawa zuwa `register(program, ctx)`:
 
 Ana gano plugins daga:
 
-1. `~/.omniroute/plugins/<name>/` — shigarwa na gida ga mai amfani
-2. Canjin env na `OMNIROUTE_PLUGIN_PATH` — kundin adireshi na musamman
+1. `~/.omniroute/plugins/node_modules/<name>/` — inda `omniroute plugin install` ke sanya fakiti (npm `--prefix`, ba `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — kundin adireshi na plugin ɗin da aka kwafi da hannu
+3. directory na al'ada `OMNIROUTE_PLUGIN_PATH` env var —
 
-Dukansu na **CLI kawai** ne. Tsarin gudanar da plugin na gefen saba (plugins na marketplace/`plugin.json`
-waɗanda ke gudana a cikin proxy) yana da nasa na'urar bincike tare da nasa sauyin saitin,
-`OMNIROUTE_PLUGINS_DIR` — duba
-[PLUGIN_MARKETPLACE.md → Kundin adireshin plugin](./PLUGIN_MARKETPLACE.md#plugin-directory).
-Saita ɗaya ba ya shafar ɗayan.
+Ana bin kundayen adireshi masu alaƙa (abin da npm ke ƙirƙira don `plugin install ./dir`).
 
-Ana kama kurakuran lodawa kuma a buga su a matsayin gargaɗi — plugin mai matsala ba zai taɓa sa CLI ya daina aiki ba.
+Duka su ne** CLI-kawai** . Wurin aiki na gefen uwar garken (farin kasuwa/`plugin.json` plugins da ke gudana a cikin wakili) yana da nasa na'urar daukar hotan takardu tare da nasa override, `OMNIROUTE_PLUGINS_DIR` — duba [PLUGIN_MARKETPLACE.md → Plugin directory](./PLUGIN_MARKETPLACE.md#plugin-directory). Saita ɗaya baya shafar ɗayan.
+
+Ana kama kurakurai na lodawa kuma ana buga su azaman faɗakarwa — ɓoyayyen plugin ɗin bai taɓa rushewa da CLI ba.
 
 ## Tsaro
 

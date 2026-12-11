@@ -1,0 +1,1 @@
+- **fix(compression):** the RTK outcome-line, `exit code 0` and per-file header patterns run in linear time, so a tool-result line with a long run of tabs or blanks no longer holds the process for seconds (CodeQL `js/polynomial-redos`); they accept the same lines as before

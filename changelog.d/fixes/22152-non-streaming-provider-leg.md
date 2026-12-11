@@ -1,0 +1,1 @@
+- **fix(chat):** A non-streaming request now keeps the HTTP status of an error thrown by a provider executor (for example 401 for a revoked login, 402, 429) instead of turning it into a retryable 502, as streaming requests already did. ([#22152](https://github.com/cheaper-inference/OmniRoute/pull/22152))

@@ -44,41 +44,37 @@ laptọọpụ gị                              OmniRoute dịpụrụ adịp�
 
 ---
 
-## Ịjikọta
+## Na-ejikọta
 
-### Site na paswọọdụ njikwa (bootstrap)
+### Na paswọọdụ njikwa (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Paswọọdụ njikwa maka http://192.168.0.15:20128: ********
-# ✔ Ejikọtala na http://192.168.0.15:20128 — ọnọdụ '192.168.0.15' (oke: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Usoro paswọọdụ na-emepụta token **admin** na ndabara (ị nwere paswọọdụ ahụ, yabụ
-ị nweelarị njikwa zuru ezu). Jiri `--scope` belata oke ikike:
+Okwuntughe na-erugharị mits an** admin** token site na ndabara (ị na-ejide paswọọdụ, yabụ ị nweburu njikwa zuru oke). Downscope na `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Nhọrọ: `--port <p>` (mgbe host enweghị ya), `--name <ctx>` (aha ọnọdụ),
-`--scope read|write|admin`. A ga-asọpụrụ URL zuru ezu dịka ọ dị:
-`omniroute connect https://omni.example.com`.
+Nhọrọ: `--port <p>` (mgbe onye ọbịa enweghị nke ọ bụla), `--name <ctx>` (aha ọnọdụ), `--scope read|write|admin`. A na-asọpụrụ URL zuru oke dịka-bụ: `omniroute connect https://omni.example.com`.
 
-Mgbe agbanyere nkwenye ihe abụọ maka dashboard (Settings →
-Security), paswọọdụ naanị agaghị anabata: CLI ga-ajụzi koodu sitere na ngwa
-onye na-akwado nkwenye (ma ọ bụ koodu mgbake). Nye ya tupu oge eruo site na `--totp <code>` maka ojiji na-enweghị mmekọrịta onye ọrụ.
+Mgbe ihe nkesa nwere dashboard nwere njirimara ihe abụọ (Ntọala → ), a na-ajụ naanị paswọọdụ: CLI wee jụọ maka koodu site na ngwa nyocha (ma ọ bụ koodu mgbake). Nyefee ya n'ihu na `--totp <code>` maka ojiji anaghị emekọrịta ihe.
 
-### Site na token emepụtara tupu oge eruo
+Usoro okwuntughe na-esote amụma nbanye dashboard. Mgbe OIDC bụ naanị ụzọ nbanye, ma ọ bụ nbanye naanị passkey, a na-ajụ `omniroute connect` na `403` otu ụzọ nbanye dashboard bụ; n'ụdị naanị passkey ọ ka na-arụ ọrụ site na onye ọbịa n'onwe ya. Jiri akara emepụtara mbụ kama (ngalaba na-esote).
 
-Mepụta token nwere oke ikike na dashboard (ma ọ bụ jiri `omniroute tokens create`) ma
-tinye ya — ọ dịghị paswọọdụ achọrọ:
+### Site na akara emepụtara mbụ
+
+Mepụta akara ngosi scoped na dashboard (ma ọ bụ jiri `omniroute tokens create`) wee mado ya — enweghị paswọọdụ achọrọ:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI na-enyocha ya site na `GET /api/cli/whoami` ma chekwaa ya dịka ọnọdụ na-arụ ọrụ.
+CLI na-akwado ya site na `GET /api/cli/whoami` wee chekwaa ya dị ka ihe na-arụ ọrụ.
 
 ---
 
@@ -195,51 +191,36 @@ enweghị provider-specific port nke abụọ a ga-etinye na tunnel.
 
 ---
 
-## Ijikọta Codex / Grok na nrụnye dịpụrụ adịpụ (ndị na-eweta nwere loopback a kapịrị ọnụ)
+## Ijikọ Codex / Grok na nrụnye dịpụrụ adịpụ (ndị na-eweta loopback edobere)
 
-Codex, xAI (`xai-oauth`) na Grok CLI (`grok-cli`) na-edebanye **adreesị loopback a kapịrị ọnụ**
-`redirect_uri` n’ngwa OAuth ha dị n’elu. OmniRoute enweghị ike ịgbanwe ya — onye
-na-eweta na-ezighachi ihe nchọgharị mgbe niile n’otu adreesị ahụ e tinyere kpọmkwem:
+Codex, xAI (`xai-oauth`) na Grok CLI (`grok-cli`) debanye aha a** edoziri** loopback `redirect_uri` jiri ngwa OAuth ha dị elu. OmniRoute enweghị ike ịgbanwe ya — onye na-eweta ya na-ezigaghachi ihe nchọgharị ahụ mgbe niile na otu adreesị ahụ etinyere koodu:
 
-| Onye na-eweta | Callback a kapịrị ọnụ onye na-eweta na-ezigara ya |
-| ------------- | ------------------------------------------------- |
-| `codex`       | `http://localhost:1455/auth/callback`             |
-| `xai-oauth`   | `http://127.0.0.1:56121/callback`                 |
-| `grok-cli`    | `http://127.0.0.1:56122/callback`                 |
+| Onye na-enye | Ọkpụkpọ oku akpọchiri akpọgharị onye na-eweta na-atụgharị na ya |
+| ------------ | --------------------------------------------------------------- |
+| `codex`      | `http://localhost:1455/auth/callback`                           |
+| `xai-oauth`  | `http://127.0.0.1:56121/callback`                               |
+| `grok-cli`   | `http://127.0.0.1:56122/callback`                               |
 
-`localhost` dị ebe ahụ pụtara **igwe na-agba ihe nchọgharị**, ebe sava callback PKCE nke
-OmniRoute na-ege ntị na loopback nke **sava ahụ**. Mepee ogwe njikwa na adreesị LAN
-dị ka `http://192.168.0.15:20128`, ha abụọ agaghị ezute: a na-ebuga koodu ikike
-na `localhost:1455` nke laptọọpụ gị, ebe ọ dịghị ihe na-ege ntị,
-onye na-ewetakwa agaghị enwe ike ịbanye n’egosighị njehie.
+`localhost` ebe ahu putara** igwe na-agba ọsọ nchọgharị** , mgbe OmniRoute's PKCE sava callback na-ege ntị na** nkesa** loopback. Mepee dashboard na adreesị LAN dị ka `http://192.168.0.15:20128` na ha abụọ anaghị ezute: a na-enyefe koodu ikike na `localhost:1455` nke laptọọpụ gị, ebe ọ nweghị ihe na-ege ntị, onye na-eweta na-adaba nbanye na-enweghị njehie.
 
-Ogwe njikwa na-achọpụta nke a tupu o mepee windo popup ma gosipụta iwu tunnel
-kama ikwe ka nbanye daa nwayọ n’egosighị ihe ọ bụla (#8046).
+Dashboard ahụ na-achọpụta nke a tupu imepe popup wee gosi iwu ọwara kama ikwe ka nbanye ahụ daa n'ime nkịtị (#8046).
 
-### Ndozi — zipụ **ọdụ ụgbọ mmiri abụọ ahụ** n’ihu
+### Dozie — n'ihu** ha abụọ** ọdụ ụgbọ mmiri
 
 ```bash
-# N’igwe na-agba IHE NCHỌGHARỊ:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# emesịa gaa na http://localhost:20128 ma jikọọ Codex site n’ebe ahụ
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-A chọrọ ntụgharị abụọ, ma ntụgharị naanị otu ka ga-ada:
+A chọrọ ụzọ abụọ n'ihu, na mbugharị naanị otu ka na-ada:
 
-- **`20128`** (ọdụ ụgbọ mmiri ogwe njikwa) na-eme ka origin bụrụ localhost n’ezie, nke bụ ihe
-  na-eme ka OmniRoute malite sava callback PKCE ma ọlị — origin LAN anaghị
-  eru ngalaba ahụ.
-- **`1455`** (ọdụ ụgbọ mmiri callback a kapịrị ọnụ nke onye na-eweta) bụ ebe a na-ezighachi ihe nchọgharị
-  na ya; ọ ga-agafe n’ime tunnel ruo loopback nke sava ahụ.
+- **`20128`** (ọdụ ụgbọ mmiri dashboard) na-eme ka mmalite ya bụrụ eziokwu-localhost, nke bụ ihe na-eme ka OmniRoute malite ihe nkesa azụghachi PKCE na — niile LAN sitere na ya eruteghị alaka ahụ.
+- **`1455`** (ọdụ ụgbọ mmiri a kapịrị ọnụ nke onye na-eweta ya) bụ ebe ezigara ihe nchọgharị ahụ azụ na; ọ ga-agafe na loopback nke nkesa.
 
-Dochie `1455` na `56121`/`56122` mgbe ị na-ejikọta xAI ma ọ bụ Grok CLI, ma dochie `20128` na
-ọdụ ụgbọ mmiri ogwe njikwa gị n’ezie. Hapụ tunnel ahụ ka ọ ghe oghe ruo mgbe njikọ ahụ gosiri na ọ
-na-arụ ọrụ.
+Gbanwee `1455` maka `56121`/`56122` mgbe ị na-ejikọ xAI ma ọ bụ Grok CLI, yana `20128` maka ọdụ ụgbọ mmiri dashboard gị n'ezie. Debe ọwara ghe oghe ruo mgbe njikọ gosiri na ọ na-arụ ọrụ.
 
-> **Ị nweghị ohere SSH?** Codex na Grok CLI na-anabatakwa token e madooro — taabụ **Mado Igodo API
-> ** / **Bubata auth.json** dị na dialog njikọ ahụ. Ụzọ ahụ enweghị callback loopback,
-> ya mere ọ na-arụ ọrụ site na origin ọ bụla. Codex na-anabatakwa access token nkịtị
-> ma ọ bụ data nnọkọ `~/.codex/auth.json`.
+> **Enweghị SSH ị nweta?** Codex na Grok CLI na-anabatakwa akara ngosi mado — ahụ** Tapawa igodo API** /** Bubata auth.json** taabụ na njikọ njikọ. Ụzọ ahụ enweghị nlọghachi azụ azụ, ya mere ọ na-arụ ọrụ site na mmalite ọ bụla. Codex na-anabatakwa akara ohere efu ma ọ bụ blọgụ nnọkọ `~/.codex/auth.json`. Ihe nrịbama ohere Codex na-adịghị anya (`at-...`) na-abanye na** Nweta akara** tab. A na-enyocha akaụntụ ahụ tupu echekwaa akara ahụ. Ihe nrịbama ahụ nwere oge ndụ zuru oke ma ekwesịrị ịtụgharị ya, ọbụlagodi mgbe onye na-enye ya enyeghị ngafe. Ihichapụ njikọ mpaghara anaghị akagbu akara ngosi elu. Kagbuo ya na https://chatgpt.com/admin/access-tokens. Nke a bụ ndakọrịta na nzere gọọmentị maka mbugharị nzuzo nke ntụkwasị obi, ọ bụghị nkwado. Ibe ohere-token raara onwe ya nye ugbu a na-akọwa ebe ọrụ azụmahịa na ụlọ ọrụ; akwụkwọ nyocha Codex jeneriki ka na-akọwa Enterprise.
 
 ---
 

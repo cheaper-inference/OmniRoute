@@ -21,10 +21,11 @@ const L1 = [
   "grok-cli",
   // Sign in with ChatGPT (#15201): models are discovered live for each registration.
   "chatgpt",
+  "dothoosh",
 ] as const;
 
 test("test 1: L1 ids are account-live", () => {
-  assert.equal(ACCOUNT_LIVE_PROVIDER_IDS.length, 11);
+  assert.equal(ACCOUNT_LIVE_PROVIDER_IDS.length, 12);
   for (const id of L1) {
     assert.equal(getDiscoveryClass(id), "account-live", id);
   }

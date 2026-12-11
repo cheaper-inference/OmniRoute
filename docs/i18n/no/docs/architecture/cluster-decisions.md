@@ -4,9 +4,7 @@
 
 ---
 
-**Status:** forslag (avventer gjennomgang av @diegosouzapw)
-**Dato:** 2026-06-20
-**Referanser:** [#3932](https://github.com/diegosouzapw/OmniRoute/issues/3932), PR #4381
+**Status:** forslag (venter på anmeldelse av @diegosouzapw)** Dato:** 2026-06-20** Refs:** [#3932](https://github.com/cheaper-inference/OmniRoute/issues/3932), PR #4381
 
 ## Kort fortalt
 

@@ -3,21 +3,14 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { CalendarHeatmap } from "@omniroute/ui-kit/calendar-heatmap";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
+import { dateKeyInTimeZone, shiftDateKey } from "@/shared/utils/displayTimeZone";
 
 const DAYS_SHOWN = 365;
 
-function localDateKey(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-function lastYearOfActivity(activityMap: Record<string, number> | undefined) {
-  const today = new Date();
+function lastYearOfActivity(activityMap: Record<string, number> | undefined, today: string) {
   return Array.from({ length: DAYS_SHOWN }, (_, index) => {
-    const date = new Date(today);
-    date.setDate(date.getDate() - (DAYS_SHOWN - 1 - index));
-    const key = localDateKey(date);
+    const key = shiftDateKey(today, index - (DAYS_SHOWN - 1));
     // A day with no entry had no activity: 0, which the kit draws apart from "unavailable".
     return { date: key, value: activityMap?.[key] || 0 };
   });
@@ -44,7 +37,9 @@ export function ActivityCalendar({
 }: ActivityCalendarProps) {
   const tc = useTranslations("common");
   const figureRef = useRef<HTMLElement>(null);
-  const data = useMemo(() => lastYearOfActivity(activityMap), [activityMap]);
+  const timeZone = useDisplayTimeZone();
+  const today = dateKeyInTimeZone(new Date(), timeZone);
+  const data = useMemo(() => lastYearOfActivity(activityMap, today), [activityMap, today]);
 
   useEffect(() => {
     const scroller = figureRef.current?.querySelector(".ci-calendar-heatmap__scroll");

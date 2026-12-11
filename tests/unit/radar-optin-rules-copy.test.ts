@@ -29,11 +29,13 @@ test("English Radar opt-in copy explains public access and the privacy boundary"
   }
 });
 
-test("English offers copy describes the reviewed public feed", () => {
-  assert.equal(en.radarOffersPage.title, "Offers");
+// The offers screen became "Promotions" (owner decision P2, 2026-11-27): it reads the reviewed
+// promotions feed, and a person still checks each offer before it shows up.
+test("English promotions copy describes the reviewed public feed", () => {
+  assert.equal(en.radarOffersPage.title, "Promotions");
   assert.equal(
     en.radarOffersPage.subtitle,
-    "Official discounts, credits and trials, checked by a person before they appear."
+    "Limited-time offers from AI providers. A person checks each one before it shows up here."
   );
 });
 

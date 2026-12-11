@@ -13,7 +13,8 @@
     "cancelled": "Ακυρώθηκε.",
     "jsonOpt": "Έξοδος ως JSON",
     "yesOpt": "Παράλειψη προτροπής επιβεβαίωσης",
-    "positiveIntegerRequired": "Το όριο πρέπει να είναι θετικός ακέραιος."
+    "positiveIntegerRequired": "Το όριο πρέπει να είναι θετικός ακέραιος.",
+    "starHint": "★ OmniRoute είναι δωρεάν. Αν βοήθησε, ένα αστέρι βοηθά τους άλλους να το βρουν: {url}"
   },
   "setup": {
     "title": "Εγκατάσταση OmniRoute",
@@ -940,7 +941,31 @@
   "radar": {
     "description": "Επιθεώρηση και συγχρονισμός των τοπικών feeds καταλόγου Radar",
     "status": "Εμφάνιση τοπικών ρυθμίσεων Radar και κατάστασης cache feeds",
-    "sync": "Συγχρονισμός καταλόγου, παραπομπών, προσφορών και Intel μέσω του τοπικού διακομιστή"
+    "sync": "Συγχρονισμός καταλόγου, παραπομπών, προσφορών και Intel μέσω του τοπικού διακομιστή",
+    "star": {
+      "description": "Ξεκλείδωμα με GitHub",
+      "statusOption": "Εμφάνιση κατάστασης τοπικού αστεριού ραντάρ",
+      "forgetOption": "Διαγράψτε την αποθηκευμένη εξουσιοδότηση αστεριού ραντάρ",
+      "recheckOption": "Ελέγξτε για το αστέρι χρησιμοποιώντας την αποθηκευμένη σύνδεση GitHub",
+      "jsonOption": "Εκτυπώστε το αποτέλεσμα ως JSON",
+      "prompt": "Ξεκλείδωμα με GitHub. Εισαγάγετε {userCode} στο {verificationUri}.",
+      "unlocked": "Ξεκλείδωτο ως @{login}. Ευχαριστώ για το αστέρι.",
+      "unlockedStatus": "Το ραντάρ είναι ξεκλείδωτο.",
+      "locked": "Το ραντάρ είναι κλειδωμένο. Εκτελέστε omniroute ραντάρ αστέρι για να το ξεκλειδώσετε.",
+      "announced": "Το ραντάρ θα απαιτήσει ένα αστέρι GitHub από {enforceAfter}.",
+      "notRequired": "Το ραντάρ προς το παρόν δεν απαιτεί αστέρι GitHub.",
+      "forgotten": "Η εξουσιοδότηση αστεριού ραντάρ διαγράφηκε.",
+      "not_starred": "Δεν μπορέσαμε να βρούμε ακόμα το αστέρι σας. αστέρι στο αποθετήριο και, στη συνέχεια, ελέγξτε ξανά.",
+      "recheckHint": "Επισκεφτείτε https://github.com/cheaper-inference/OmniRoute, και, στη συνέχεια, εκτελέστε το omniroute radar star --recheck.",
+      "expired": "Η εξουσιοδότηση GitHub έληξε. Εκτελέστε ξανά την εντολή.",
+      "denied": "Η εξουσιοδότηση GitHub απορρίφθηκε.",
+      "tryLater": "Η επαλήθευση με αστέρι ραντάρ δεν είναι προσωρινά διαθέσιμη. Δοκιμάστε ξανά αργότερα.",
+      "tokenInvalid": "Εξουσιοδοτήστε ξανά GitHub με το omniroute radar star.",
+      "notConfigured": "Η σύνδεση GitHub δεν έχει ρυθμιστεί στον τοπικό διακομιστή.",
+      "loginRequired": "Εκτελέστε omniroute radar star για να εξουσιοδοτήσετε GitHub.",
+      "conflictingOptions": "Επιλέξτε μόνο ένα από τα --status, --forget ή --recheck.",
+      "error": "Δεν ήταν δυνατή η ολοκλήρωση του ξεκλειδώματος με αστέρι ραντάρ."
+    }
   },
   "resilience": {
     "description": "Επιθεώρηση και διαχείριση μηχανισμών ανθεκτικότητας",
@@ -1282,7 +1307,7 @@
     "scaffold": "Δημιουργία βασικής δομής νέου πρόσθετου"
   },
   "launch": {
-    "description": "Εκκίνηση του Claude Code που δείχνει στο OmniRoute (τοπικά ή απομακρυσμένα, με --profile)",
+    "description": "Εκκινήστε ένα εργαλείο προγραμματισμού AI που στοχεύει στο OmniRoute: omniroute launch <tool> (Claude Code όταν δεν έχει καθοριστεί εργαλείο)",
     "token": "Διακριτικό που θα αποστέλλει ο Claude client (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Το OmniRoute δεν είναι προσβάσιμο στη θύρα {port}. Εκκινήστε το με 'omniroute serve'.",
     "notFound": "Το CLI 'claude' δεν βρέθηκε στο PATH.",

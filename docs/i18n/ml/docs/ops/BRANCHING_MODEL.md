@@ -53,7 +53,7 @@ flowchart LR
 നിങ്ങൾ ആഗ്രഹിക്കുന്ന ബ്രാഞ്ച് ലയിപ്പിക്കാൻ കഴിയുമെന്ന് അനുമാനിക്കുന്നതിന് മുമ്പ് തുറന്ന ഫ്രീസ് പരിശോധിക്കുക:
 
 ```bash
-gh issue list --repo diegosouzapw/OmniRoute --label release-freeze --state open
+gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
 ```
 
 മെർജ് മെക്കാനിക്സ് (ഉടമയുടെ `queue` ലേബൽ → Mergify) [MERGE_TRAIN.md](./MERGE_TRAIN.md) യിൽ രേഖപ്പെടുത്തിയിട്ടുണ്ട്.

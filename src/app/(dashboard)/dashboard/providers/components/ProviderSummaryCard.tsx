@@ -1,7 +1,11 @@
 "use client";
 
-import { Button, Card, Input } from "@/shared/components";
+import { Button, Card, Input, Select } from "@/shared/components";
 import type { ProviderDisplayMode } from "../providerPageStorage";
+import {
+  parseProviderConnectionStatus,
+  type ProviderConnectionStatusFilter,
+} from "../providerPageUtils";
 import { CategoryDot } from "./CategoryDot";
 import ProviderDisplayModeControl from "./ProviderDisplayModeControl";
 import ProviderBulkModelSync, { type ProviderBulkModelSyncProps } from "./ProviderBulkModelSync";
@@ -36,6 +40,8 @@ export interface ProviderSummaryStats {
 interface ProviderSummaryCardProps {
   activeCategory: string | null;
   activeServiceKind: string | null;
+  connectionStatus: ProviderConnectionStatusFilter;
+  onConnectionStatusChange(status: ProviderConnectionStatusFilter): void;
   onServiceKindChange(kind: string | null): void;
   catalogSync: ProviderBulkModelSyncProps;
   displayMode: ProviderDisplayMode;
@@ -92,6 +98,8 @@ const SERVICE_KIND_CHIPS: Array<{ key: string; icon: string; labelKey: string; f
 export default function ProviderSummaryCard({
   activeCategory,
   activeServiceKind,
+  connectionStatus,
+  onConnectionStatusChange,
   onServiceKindChange,
   catalogSync,
   displayMode,
@@ -216,6 +224,20 @@ export default function ProviderSummaryCard({
               />
             )}
           </div>
+          <Select
+            className="w-full sm:w-auto"
+            aria-label={t("connectionStatusFilter")}
+            value={connectionStatus}
+            onChange={(event) =>
+              onConnectionStatusChange(parseProviderConnectionStatus(event.target.value))
+            }
+            nativeSize="sm"
+          >
+            <option value="all">{t("connectionStatusAll")}</option>
+            <option value="active">{tc("active")}</option>
+            <option value="inactive">{tc("inactive")}</option>
+            <option value="no-connection">{t("noConnections")}</option>
+          </Select>
           <ProviderDisplayModeControl
             disabledConfigured={catalogSync.connections.length === 0}
             mode={displayMode}
