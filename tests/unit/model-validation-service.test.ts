@@ -353,6 +353,15 @@ test("a qoder2api-routed connection is refused before dispatch, like CLIProxyAPI
   assert.equal(executor.calls.length, 0);
 });
 
+test("qoder2apiMode on a non-qoder connection does not block validation", async () => {
+  const input = await fixture("qoder2api-other-provider-proof");
+  await updateProviderConnection(input.connectionId, {
+    providerSpecificData: { qoder2apiMode: "passthrough" },
+  });
+  const result = await validateAndAddModel(input, new AbortController().signal);
+  assert.equal(result.persistenceVerified, true);
+});
+
 test("FREE lease-capable connection remains eligible for auxiliary validation", async () => {
   const input = await fixture("free-managed-proof");
   const previousSecret = process.env.API_KEY_SECRET;

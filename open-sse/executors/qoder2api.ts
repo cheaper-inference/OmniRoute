@@ -117,10 +117,15 @@ function liftLegacyHistory(messages: unknown): unknown {
       delete rest.function_call;
       const id = `call_legacy_${counter++}`;
       pending.set(call.name, [...(pending.get(call.name) ?? []), id]);
-      const args = typeof call.arguments === "string" ? call.arguments : "{}";
+      const args =
+        typeof call.arguments === "string" ? call.arguments : JSON.stringify(call.arguments ?? {});
+      const existing = Array.isArray(rest.tool_calls) ? rest.tool_calls : [];
       return {
         ...rest,
-        tool_calls: [{ id, type: "function", function: { name: call.name, arguments: args } }],
+        tool_calls: [
+          ...existing,
+          { id, type: "function", function: { name: call.name, arguments: args } },
+        ],
       };
     }
     if (message.role === "function") {
@@ -224,7 +229,8 @@ export class Qoder2apiExecutor extends BaseExecutor {
     const timeoutSignal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
     const signal = input.signal ? mergeAbortSignals(input.signal, timeoutSignal) : timeoutSignal;
 
-    input.log?.info?.("QODER2API", `qoder2api → ${url} (model: ${input.model})`);
+    const wireModel = (transformedBody as { model?: unknown } | null)?.model ?? input.model;
+    input.log?.info?.("QODER2API", `qoder2api → ${url} (model: ${String(wireModel)})`);
 
     const response = await this.dispatchRequest(
       url,

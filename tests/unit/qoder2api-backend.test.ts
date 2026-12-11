@@ -426,3 +426,33 @@ test("base URL keeps only origin + path: query dropped, /V1 case-insensitive, em
   assert.equal(resolveQoder2apiBaseUrl("https://gw.example/qoder/v1"), "https://gw.example/qoder");
   assert.throws(() => resolveQoder2apiBaseUrl("http://user:pw@gw.local:8790"), /credentials/);
 });
+
+test("legacy history keeps existing tool_calls and serialises object arguments", async () => {
+  process.env.QODER2API_URL = origin;
+  await new Qoder2apiExecutor().execute({
+    model: "kimi-k3",
+    body: {
+      tools: toolBody.tools,
+      messages: [
+        {
+          role: "assistant",
+          content: null,
+          tool_calls: [
+            { id: "c1", type: "function", function: { name: "other", arguments: "{}" } },
+          ],
+          function_call: { name: "lookup", arguments: { q: 1 } },
+        },
+      ],
+    },
+    stream: false,
+    credentials: { apiKey: PAT, providerSpecificData: ON },
+  });
+  const [message] = captured[0].body.messages as Array<{
+    tool_calls: Array<{ function: { name: string; arguments: string } }>;
+  }>;
+  assert.deepEqual(
+    message.tool_calls.map((call) => call.function.name),
+    ["other", "lookup"]
+  );
+  assert.equal(message.tool_calls[1].function.arguments, '{"q":1}');
+});
