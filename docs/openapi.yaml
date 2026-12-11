@@ -17491,6 +17491,23 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [freeTier]
+                properties:
+                  freeTier:
+                    type: object
+                    required: [list, total]
+                    properties:
+                      list:
+                        type: string
+                        description: Formatted provider names and their recurring monthly search quotas.
+                      total:
+                        type: integer
+                        minimum: 0
+                        description: Combined recurring monthly search quota, excluding unmetered providers.
   /api/v1/segment:
     post:
       tags:

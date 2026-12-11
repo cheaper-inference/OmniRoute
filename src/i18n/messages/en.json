@@ -2583,9 +2583,9 @@
     "searchAnalyticsQueries": "queries",
     "searchAnalyticsEmptyDescription": "Use <code>POST /v1/search</code> to start routing web searches.",
     "searchAnalyticsFreeTier": "<strong>Free tier available:</strong> Serper (2,500/mo), Brave (2,000/mo), Exa (1,000/mo), Tavily (1,000/mo) — total 6,500+ free searches/month with automatic failover.",
+    "searchAnalyticsFreeTierSummary": "These providers offer up to {total} free searches per month combined. {list}.",
     "autoRoutingNoDataAvailable": "No auto-routing analytics available. Make requests using the auto/ prefix to see metrics.",
-    "defaultVariantLabel": "Default",
-    "freeTierAvailable": "Free tier available"
+    "defaultVariantLabel": "Default"
   },
   "apiManager": {
     "tabGeneral": "General",
