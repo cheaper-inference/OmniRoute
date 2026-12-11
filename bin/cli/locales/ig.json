@@ -186,6 +186,18 @@
       "provider": "Jiri NJ provider nyochaa",
       "check": "Gosi ma oke dị maka arịrịọ ọhụrụ"
     },
+    "agy": {
+      "description": "Gosi oke maka akaụntụ Antigravity CLI abanyela na mpaghara",
+      "json": "Dee nzaghachi oke ala dịka JSON",
+      "error": {
+        "output": "Ojiji antigravity na-akwado ederede na JSON. Jiri --output json maka JSON.",
+        "timeout_value": "Ojiji antigravity chọrọ --timeout dị mma na milliseconds.",
+        "not_found": "Achọghị CLI Antigravity (agy) na PATH. Wụnye ya na https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Nleba anya oke antigravity agwụla.",
+        "execution": "Enweghị ike iji ike eme ihe. {message}",
+        "signal": "{signal} kwụsịrị ojiji agy."
+      }
+    },
     "logs": {
       "description": "Gosi ndekọ oku arịrịọ",
       "limit": "Ọnụọgụ ndenye ndekọ a ga-eweghachi (ndabara: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Dee nhazi ahụ ọbụlagodi mgbe OmniRoute na-agba ọsọ n'ime akpa ma etinyeghị ebumnuche ya site na onye ọbịa",
+      "unknownTool": "Ngwá ọrụ amaghi ama: {tool}. Akwadoro: {tools}.",
+      "unreadable": "Enweghị ike ịgụ {path}: {reason}. Ọ dịghị ihe gbanwere. Dezie faịlụ ma ọ bụ jiri aka dezie ya.",
+      "failed": "Enweghị ike imelite nhazi onye ahịa: {reason}"
+    },
     "contexts": {
       "description": "Jikwaa ọnọdụ/profaịlụ sava (tinye, jiri, depụta, gosi, wepụ, nyegharịa aha, bupụ, bubata)"
+    },
+    "disconnect": {
+      "description": "Tụghachi onye ahịa azụ na onye na-eweta ya na-enweghị OmniRoute na-agba ọsọ (Claude Code, Codex)",
+      "alreadyDisconnected": "ejikọtaghị {tool} na OmniRoute. Ọ nweghị ihe ga-agbanwe.",
+      "done": "Akwụpụrụ {tool} na OmniRoute. emelitere: {files}",
+      "noBaseline": "Enweghị nkwado ndabere na mpaghara tupu achọta OmniRoute, yabụ wepụrụ ntọala OmniRoute kama iweghachite ya.",
+      "direct": "{tool} na-eji igodo nbanye ma ọ bụ onye na-eweta gị ugbu a. Arịrịọ ya mafere mmefu ego OmniRoute, atumatu isi na ndekọ arịrịọ, a na-akwụkwa ya na akaụntụ onye na-eweta gị.",
+      "reconnectHint": "Ka ịgbanwee azụ, gbaa ọsọ: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Jikwaa asụsụ ngosipụta CLI",
@@ -1240,6 +1266,14 @@
       "unknown": "Koodu asụsụ a maghị: {code}. Gbaa 'omniroute config lang list' iji hụ koodu ndị dị.",
       "alreadySet": "Atọọlarị asụsụ ka ọ bụrụ {code}.",
       "envHint": "Ndụmọdụ: ị nwekwara ike ịtọ OMNIROUTE_LANG={code} na gburugburu gị."
+    },
+    "reconnect": {
+      "description": "Tụghachi onye ahịa azụ na OmniRoute yana ntọala echekwara mgbe ejikọrọ ya (na-arụ ọrụ na OmniRoute kwụsịrị)",
+      "alreadyConnected": "ejikọtala {tool} na OmniRoute. Ọ nweghị ihe ga-agbanwe.",
+      "noSnapshot": "Enweghị nkwado ndabere na {tool} ejikọrọ na OmniRoute ahụrụ. Jikọọ ya ọzọ na dashboard ( koodu CLI ) ma ọ bụ jiri: omniroute config set {toolId}",
+      "done": "Jikọọkwa {tool} na OmniRoute site na iji ntọala echekwara na {createdAt}. emelitere: {files}",
+      "missingKey": "Ọ nweghị igodo OmniRoute echekwara maka {tool}. Tọọ OPENAI_API_KEY na igodo API OmniRoute gị tupu iji ya.",
+      "startHint": "Malite OmniRoute tupu iji onye ahịa: arịrịọ ya daa ruo mgbe enwere ike iru ọnụ ụzọ ámá."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "Wụnyegharị ihe ndabere sistemụ dị na ndekọ runtime",
     "repair_force": "Manye nrụnyegharị ọbụna ma ọ bụrụ na ha ziri ezi",
     "clean": "Wepụ ndekọ runtime (na-eme ka ohere dị na diski pụta)",
-    "clean_yes": "Mafere nkwenye"
+    "clean_yes": "Mafere nkwenye",
+    "agy": {
+      "description": "Melite CLI Antigravity arụnyere na iji onye nwelite ya",
+      "error": {
+        "not_found": "Achọghị CLI Antigravity (agy) na PATH. Wụnye ya mbụ: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Enweghị ike ịmelite agy: {message}",
+        "signal": "{signal} kwụsịrị mmelite agy."
+      }
+    }
   },
   "repl": {
     "description": "REPL mkparịta ụka nwere ọtụtụ ntụgharị ya na LLM",

@@ -13,7 +13,7 @@ Den leverer et enkelt OpenAI-kompatibelt endpoint (`/v1/*`) og dirigerer trafik 
 
 Kernek funktioner:
 
-- OpenAI-kompatibel API-overflade til CLI/værktøjer (423 udbydere, 159 eksekveringsmoduler)
+- OpenAI-kompatibel API-overflade til CLI/værktøjer (477 udbydere, 159 eksekveringsmoduler)
 - Oversættelse af anmodninger/svar på tværs af udbyderformater
 - Fallback for modelkombinationer (sekvens med flere modeller)
 - Strukturerede kombinationstrin (`provider + model + connection`) med runtime-rækkefølge via `compositeTiers`

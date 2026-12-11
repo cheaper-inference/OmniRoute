@@ -31,6 +31,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "authentication_error",
   "authentication_required",
   "authz_insufficient_balance",
+  "background_shed",
   "bad_gateway",
   "bad_request",
   "bedrock_stream_error",

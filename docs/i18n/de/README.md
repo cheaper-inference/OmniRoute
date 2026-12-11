@@ -1409,7 +1409,7 @@ Womit OmniRoute erstellt wurde, wie in [`package.json`](package.json) auf `relea
   <tr><td nowrap><b>Laufzeit</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ab 22.22.2 und 24.x bis 26.x). Bun 1.4.2 ist ausschließlich für die Ausführung einiger Build-Skripte und einen Best-Effort-Kompatibilitätspfad festgelegt; es ist keine unterstützte Laufzeit</td></tr>
   <tr><td nowrap><b>Sprache</b></td><td>TypeScript 6 für die App und die Streaming-Engine (<code>src/</code> und <code>open-sse/</code>); die <code>omniroute</code>-CLI in <code>bin/</code> ist ES-Modul-JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 mit dem vendorten Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Datenbank</b></td><td>SQLite mit WAL-Journaling über better-sqlite3 und einer Fallback-Kette für Treiber — 178 Module in <code>src/lib/db/</code>, 269 Migrationen</td></tr>
+  <tr><td nowrap><b>Datenbank</b></td><td>SQLite mit WAL-Journaling über better-sqlite3 und einer Fallback-Kette für Treiber — 178 Module in <code>src/lib/db/</code>, 271 Migrationen</td></tr>
   <tr><td nowrap><b>Speicher</b></td><td>SQLite-FTS5-Volltextsuche + int8-quantisierte Vektor-Embeddings mit typisiertem Zerfall; optional Qdrant</td></tr>
   <tr><td nowrap><b>Schema</b></td><td>Zod 4 — API-Verträge sowie Validierung der Ein- und Ausgaben von MCP-Tools</td></tr>
   <tr><td nowrap><b>Protokolle</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 Tools) + A2A v0.3 (JSON-RPC 2.0 + SSE) mit A2A-v1.0-Client-Kompatibilität</td></tr>

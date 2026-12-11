@@ -38,7 +38,7 @@ So sánh tính năng khách quan với các bộ định tuyến AI nguồn mở
 
 ## Khi nào nên chọn OmniRoute
 
-- Bạn tự chủ và muốn** phạm vi bảo hiểm tối đa của nhà cung cấp** (423 nhà cung cấp, 50 có quyền truy cập miễn phí)
+- Bạn tự chủ và muốn** phạm vi bảo hiểm tối đa của nhà cung cấp** (477 nhà cung cấp, 50 có quyền truy cập miễn phí)
 - Bạn cần một** máy chủ MCP tích hợp** (công cụ LLM, bộ nhớ, kỹ năng được hiển thị dưới dạng công cụ)
 - Bạn cần** giao thức A2A** dành cho quy trình làm việc giữa các đại lý
 - Bạn muốn** dấu vân tay tàng hình** (JA3/JA4) để tránh bị CAPTCHAs ngược dòng phát hiện
