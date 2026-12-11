@@ -2,36 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b261",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b261-d84501477732",
-    "candidateSha": "d84501477732413746a76c1af7f79a868723e9fd",
-    "baseSha": "b1a96d89a262e26691a724c9571604da0d44c566",
-    "treeSha": "13982804f7f1aff370812e2f50c1e74d37e3e0f5",
-    "prs": [
-      {
-        "n": 22675,
-        "head": "6607b2301a92930c24cd01c42b1d8ab3bb406790",
-        "title": "feat(dashboard): hide partner cards in the Microsoft Store edition",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T17:59:34Z"
-      },
-      {
-        "n": 22676,
-        "head": "39b9a2e32d33c61b9392ef31b9985481be3adfcd",
-        "title": "fix(routing): route the remaining dashboard chat aliases end to end",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T17:59:42Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-11T18:00:33.465Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "d84501477732413746a76c1af7f79a868723e9fd",
+      "ref": "omni-queue/release-v3.8.56/b261-d84501477732",
+      "status": "green",
+      "startedAt": "2026-12-11T18:00:33.465Z",
+      "signatures": []
+    },
     {
       "baseSha": "b1a96d89a262e26691a724c9571604da0d44c566",
       "ref": "omni-queue/release-v3.8.56/b248-b1a96d89a262",
@@ -94,66 +73,21 @@
       "status": "green",
       "startedAt": "2026-12-11T03:55:56.909Z",
       "signatures": []
-    },
-    {
-      "baseSha": "f2aaba7c948fd0bbbb0b5fbfe3fab0559c60ced3",
-      "ref": "omni-queue/release-v3.8.56/b167-f2aaba7c948f",
-      "status": "green",
-      "startedAt": "2026-12-11T00:31:12.596Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 264,
+    "batchSeq": 265,
     "ciRuns": 161,
-    "landedPrs": 301,
-    "landedBatches": 147,
+    "landedPrs": 303,
+    "landedBatches": 148,
     "redBatches": 16,
     "bisections": 3,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-08T23:24:28.129Z",
-      "type": "batch-started",
-      "batchId": "b112",
-      "prs": [
-        22274
-      ],
-      "sha": "b9fcb8958fce5a29f30626061106a5755af7927e",
-      "detail": "1 PR(s) on 2e603d954b14; window 9; stacked on b111, compared with 32a231387387",
-      "labeledAt": {
-        "22274": "2026-12-08T23:19:03Z"
-      },
-      "kind": "root",
-      "window": 9,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48186223978"
-    },
-    {
-      "at": "2026-12-08T23:35:24.376Z",
-      "type": "checks-red",
-      "batchId": "b111",
-      "prs": [
-        22073
-      ],
-      "sha": "2e603d954b14623508294d4518e11094cb8725ff",
-      "detail": "Gate / CI, Unit Tests (14/16)",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Unit Tests",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "requested",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48188075733"
-    },
     {
       "at": "2026-12-08T23:35:24.376Z",
       "type": "flaky-rerun",
@@ -3010,9 +2944,32 @@
       ],
       "sha": "d84501477732413746a76c1af7f79a868723e9fd",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48846540097"
+    },
+    {
+      "at": "2026-12-11T18:23:00.456Z",
+      "type": "land-blessed",
+      "batchId": "b261",
+      "prs": [
+        22675,
+        22676
+      ],
+      "sha": "d84501477732413746a76c1af7f79a868723e9fd",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48846540097"
+    },
+    {
+      "at": "2026-12-11T18:23:03.483Z",
+      "type": "landed",
+      "batchId": "b261",
+      "prs": [
+        22675,
+        22676
+      ],
+      "sha": "d84501477732413746a76c1af7f79a868723e9fd",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48846540097"
     }
   ],
-  "updatedAt": "2026-12-11T18:22:58.155Z",
+  "updatedAt": "2026-12-11T18:23:33.024Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3022,10 +2979,5 @@
     "culpritNamed": 1,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-11T18:17:57.294Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-11T18:22:58.155Z"
   }
 }
