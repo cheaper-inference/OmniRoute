@@ -808,6 +808,9 @@ Collected on 2026-12-06.
 | npm downloads, last 30 days        |   300,000+ | `omniroute`, the 30 days before the collection date                                                  |
 | Docker pulls, both images          | 2,320,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
 | All GitHub release asset downloads |   677,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
+| Discord members                    |      2,576 | Members of the project's Discord server                                                              |
+| Telegram members                   |      2,396 | Members of the project's Telegram group                                                              |
+| WhatsApp followers                 |        372 | Followers of the project's WhatsApp channel                                                          |
 | npm downloads since first publish  | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                          |
 | Docker pulls, historical image     |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                |
 | Docker pulls, organization image   |      7,906 | `cheaperinference/omniroute`, the official image, 16 – 29 November 2026                              |
@@ -816,7 +819,7 @@ Collected on 2026-12-06.
 | OmniCopilot, Open VSX              |    23,800+ | Open VSX `downloadCount`, as of 2 December 2026                                                      |
 | OmniRouteTray DMG downloads        |     1,600+ | All `zoispag/omniroute-tray` releases, as of 16 November 2026                                        |
 
-<sub>The collector updates the first three rows daily, and each remaining row is a manual survey dated in its Scope cell. Downloads, installs and pulls are not unique users, and each row keeps its own scope, so the rows are not added together. Sources: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. The badges above update live.</sub>
+<sub>The collector updates the first six rows daily, and each remaining row is a manual survey dated in its Scope cell. Downloads, installs and pulls are not unique users, and members and followers are counted per channel. Each row keeps its own scope, so the rows are not added together. Sources: npm downloads API, Docker Hub API, GitHub Releases API, member counts from Discord, Telegram and WhatsApp, Visual Studio Marketplace gallery API, Open VSX API. The badges above update live.</sub>
 
 <sub>Guides: [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless mode](docs/guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Menu-bar tray](https://github.com/zoispag/omniroute-tray)</sub>
 
