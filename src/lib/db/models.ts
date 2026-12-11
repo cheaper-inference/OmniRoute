@@ -17,6 +17,7 @@ import { isSyncedAtFresh } from "./models/syncedCatalogFreshness";
 import { getProviderConnectionsCount, touchConnectionSyncedModelsAt } from "./providers";
 import { getModelAliases } from "./models/aliases";
 import { type JsonRecord, getKeyValue } from "./models/shared";
+import { createCatalogRowMemo } from "./models/catalogRowMemo";
 import {
   normalizeSyncedAvailableModels,
   type SyncedAvailableModel,
@@ -116,16 +117,17 @@ function parseCustomModels(providerId: string, value: string) {
   );
 }
 
+function readCustomModelValue(db: ReturnType<typeof getDbInstance>, providerId: string) {
+  const row = db
+    .prepare("SELECT value FROM key_value WHERE namespace = 'customModels' AND key = ?")
+    .get(providerId);
+  return getKeyValue(row).value;
+}
+
 export async function getCustomModels(providerId?: string) {
-  const db = getDbInstance();
-  if (providerId) {
-    const row = db
-      .prepare("SELECT value FROM key_value WHERE namespace = 'customModels' AND key = ?")
-      .get(providerId);
-    const value = getKeyValue(row).value;
-    return value ? parseCustomModels(providerId, value) : [];
-  }
-  return getAllCustomModels();
+  if (!providerId) return getAllCustomModels();
+  const value = readCustomModelValue(getDbInstance(), providerId);
+  return value ? parseCustomModels(providerId, value) : [];
 }
 
 export async function getAllCustomModels() {
@@ -548,20 +550,48 @@ export type SyncedAvailableModelsByConnection = Record<string, SyncedAvailableMo
 export async function getSyncedAvailableModelsByConnection(
   providerId: string
 ): Promise<SyncedAvailableModelsByConnection> {
+  return readSyncedModelsByConnection(getDbInstance(), providerId);
+}
+
+const memoSyncedAutoRow = createCatalogRowMemo<SyncedAvailableModel[]>();
+const memoCustomAutoRow = createCatalogRowMemo<unknown>();
+
+/** Catalog input for the virtual auto-combo factory. Consumers must not mutate the rows. */
+export function readAutoComboModelCatalog(providerId: string) {
   const db = getDbInstance();
+  const storedByConnection = readSyncedModelsByConnection(db, providerId, true);
+  const customValue = readCustomModelValue(db, providerId);
+  const rawCustomModels = customValue
+    ? memoCustomAutoRow(db, providerId, customValue, () =>
+        parseCustomModels(providerId, customValue)
+      )
+    : [];
+  return { storedByConnection, rawCustomModels };
+}
+
+function readSyncedModelsByConnection(
+  db: ReturnType<typeof getDbInstance>,
+  providerId: string,
+  reuseDecodedRows = false
+): SyncedAvailableModelsByConnection {
   const prefix = `${providerId}:`;
+  // The default BINARY collation orders ':' immediately before ';'. A bound key
+  // range uses both columns of the primary key without LIKE's wildcard planning.
   const rows = db
     .prepare(
-      "SELECT key, value FROM key_value WHERE namespace = 'syncedAvailableModels' AND key LIKE ?"
+      "SELECT key, value FROM key_value WHERE namespace = 'syncedAvailableModels' AND key >= ? AND key < ? ORDER BY key"
     )
-    .all(`${prefix}%`);
+    .all(prefix, `${providerId};`);
   const result: SyncedAvailableModelsByConnection = {};
   for (const row of rows) {
     const { key, value } = getKeyValue(row);
     if (!key || value === null || !key.startsWith(prefix)) continue;
     try {
       const connectionId = key.slice(prefix.length);
-      result[connectionId] = normalizeSyncedAvailableModels(JSON.parse(value), providerId);
+      const decode = () => normalizeSyncedAvailableModels(JSON.parse(value), providerId);
+      result[connectionId] = reuseDecodedRows
+        ? memoSyncedAutoRow(db, key, value, decode)
+        : decode();
     } catch {
       Object.defineProperty(result, SYNCED_AVAILABLE_MODELS_MALFORMED, {
         value: true,

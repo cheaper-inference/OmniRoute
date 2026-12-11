@@ -4679,6 +4679,20 @@
       "verifiedBy": "OmniRoute maintainers",
       "summary": "GonkaRouter publishes a one-time signup credit of 1 million tokens. The public catalog at https://gonkarouter.io/models lists the eligible model IDs.",
       "limitations": "New accounts only. The signup balance is shared across models. Credit expiration is unpublished."
+    },
+    {
+      "provider": "hanzo",
+      "modelId": "enso-auto",
+      "catalogHash": "1ae0cc664a94de72e8984dab41bc1b67915d82907f75b66d0bd0ca52b4b0c02a",
+      "sourceType": "public-page",
+      "sourceUrl": "https://docs.hanzo.ai/docs/agents/",
+      "checkedAt": "2026-12-07",
+      "claim": "recurring-quota",
+      "quotaUnit": "requests",
+      "excerpt": "50 requests a day through `enso-auto`",
+      "verifiedBy": "OmniRoute maintainers",
+      "summary": "The card-free personal plan allows 50 chat requests a day through enso-auto.",
+      "limitations": "Requires one personal Free account and an API key. Resale requires written permission. The provider meters requests. The catalog uses 800 estimated tokens per request and a 30-day month."
     }
   ]
 }

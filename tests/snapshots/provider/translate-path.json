@@ -940,6 +940,29 @@
       "stream": "https://open.bigmodel.cn/api/paas/v4/chat/completions"
     }
   },
+  "bilibili-index-translate": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://index-translate.bilibili.com/v1/chat/completions",
+      "stream": "https://index-translate.bilibili.com/v1/chat/completions"
+    }
+  },
   "blackbox": {
     "format": "openai",
     "headers": {
@@ -3792,6 +3815,29 @@
       "stream": "https://api.haiper.ai/v1"
     }
   },
+  "hanzo": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.hanzo.ai/v1/chat/completions",
+      "stream": "https://api.hanzo.ai/v1/chat/completions"
+    }
+  },
   "hcnsec": {
     "format": "openai",
     "headers": {
@@ -4181,6 +4227,29 @@
     "url": {
       "nonStream": "https://api.inference.net/v1/chat/completions",
       "stream": "https://api.inference.net/v1/chat/completions"
+    }
+  },
+  "infini-ai": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://cloud.infini-ai.com/maas/v1/chat/completions",
+      "stream": "https://cloud.infini-ai.com/maas/v1/chat/completions"
     }
   },
   "infron": {
@@ -6883,6 +6952,29 @@
       "stream": "https://api.rewind.ai/v1/chat/completions/"
     }
   },
+  "router9": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.router9.com/v1/chat/completions",
+      "stream": "https://api.router9.com/v1/chat/completions"
+    }
+  },
   "routerplex": {
     "format": "openai",
     "headers": {
@@ -7968,6 +8060,29 @@
     "url": {
       "nonStream": "https://api.unifically.com/v1/chat/completions",
       "stream": "https://api.unifically.com/v1/chat/completions"
+    }
+  },
+  "unisound": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "nonStream": {
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Authorization": "Bearer <TOK>",
+        "Content-Type": "application/json"
+      }
+    },
+    "url": {
+      "nonStream": "https://maas-api.unisound.com/v1/chat/completions",
+      "stream": "https://maas-api.unisound.com/v1/chat/completions"
     }
   },
   "unorouter": {

@@ -21,8 +21,9 @@
 // the local repository.
 //
 // SCOPE. By default only our own PRs: author in config.approvers, or a head branch in this
-// repository (not a fork). --external lists the others, and only those whose review plan in
-// _tasks/pipeline/prs/1-analyzed/<N>-*.plan.md (read-only) says `verdict: merge-ready`
+// repository (not a fork). --external fetches refs/heads/main from origin in _tasks and reads
+// the plans in pipeline/prs/1-analyzed/ from origin/main. --plans reads an explicit directory on disk.
+// Only an external PR whose <N>-*.plan.md says `verdict: merge-ready` enters the ready list
 // (LANDING_REVIEW_VERDICTS). A plan with any other verdict puts the PR under "not ready"
 // (review-verdict), and so does a merge-ready plan written for an older head (review-older-head:
 // reviewHeadState), both before any REST request. A plan that records no head keeps the PR in,
@@ -62,6 +63,7 @@ import { dirname, join, resolve } from "node:path";
 import { classifyPull, TIERS } from "./approval-shadow.mjs";
 import { isManagedBase, validateConfig } from "./config.mjs";
 import { readLandingFiles } from "./github.mjs";
+import { createGit } from "./gitexec.mjs";
 import {
   BASE_RED_LABEL,
   CLASS_TOKEN_LABEL,
@@ -620,11 +622,18 @@ class ReviewPlanReadError extends Error {}
 
 const TIED_HEADS = new WeakMap();
 
-/** A reader of the front matter fields of review plan `name` in `dir` (null when absent). */
-function planFields(dir, name) {
+function diskReviewPlans(dir) {
+  return {
+    list: () => (existsSync(dir) ? readdirSync(dir) : []),
+    read: (name) => readFileSync(join(dir, name), "utf8"),
+  };
+}
+
+/** A reader of the front matter fields of a review plan (null when absent). */
+function planFields(source, name) {
   let text;
   try {
-    text = readFileSync(join(dir, name), "utf8");
+    text = source.read(name);
   } catch (error) {
     throw new ReviewPlanReadError(
       `could not read review plan ${JSON.stringify(name)} (${error.code ?? "read failed"})`,
@@ -643,20 +652,22 @@ function planFields(dir, name) {
 }
 
 /**
- * Review plan of PR `n` in `dir` (`<n>-*.plan.md`, front matter only): {verdict, stars,
+ * Review plan of PR `n` from a directory or a {list, read} source (`<n>-*.plan.md`): {verdict, stars,
  * reviewedHead, file}, or null. Only the date of `analyzed_at` counts, with unreadable dates
  * sorting oldest. In a tie, a real blocking verdict wins, followed by an unanalyzed plan.
  * Every head recorded on the latest date is checked against the PR's current head.
  * `reviewedHead` is the first of REVIEWED_HEAD_FIELDS whose value is a commit sha (PLAN_SHA),
  * lowercased, or null when none is. Read-only.
  */
-export function reviewOf(dir, n) {
-  if (!dir || !existsSync(dir)) return null;
-  const plans = readdirSync(dir)
+export function reviewOf(source, n) {
+  if (!source) return null;
+  const reader = typeof source === "string" ? diskReviewPlans(source) : source;
+  const plans = reader
+    .list()
     .filter((f) => f.startsWith(`${n}-`) && f.endsWith(".plan.md"))
     .sort((a, b) => a.localeCompare(b))
     .map((name) => {
-      const field = planFields(dir, name);
+      const field = planFields(reader, name);
       const date = field("analyzed_at")
         ?.replace(/^'(.*)'$/, "$1")
         .slice(0, 10);
@@ -1197,6 +1208,7 @@ function prepareChain(ctx, env, base, prs) {
  */
 function triage(ctx, env) {
   const { config, flags } = ctx;
+  const plans = flags.external ? ctx.loadPlans() : null;
   const out = {
     survivors: [],
     pending: [],
@@ -1210,7 +1222,7 @@ function triage(ctx, env) {
     if (flags.external) {
       let review;
       try {
-        review = reviewOf(ctx.plansDir, lite.number);
+        review = reviewOf(plans, lite.number);
       } catch (error) {
         if (!(error instanceof ReviewPlanReadError)) throw error;
         ctx.err(`warning: #${lite.number}: ${error.message}`);
@@ -2209,8 +2221,110 @@ export function defaultReadyDir(home) {
   return join(home, "_artifacts", "omni-queue", "ready");
 }
 
-/** Default directory of the review plans: _tasks/ next to the git common dir (main checkout). */
-export function defaultPlansDir(gitCommonDir) {
-  if (!gitCommonDir) return null;
-  return join(dirname(resolve(gitCommonDir)), "_tasks", "pipeline", "prs", "1-analyzed");
+const REVIEW_PLAN_PREFIX = "pipeline/prs/1-analyzed/";
+const REVIEW_PLAN_REF = "refs/remotes/origin/main";
+const REVIEW_GIT_TIMEOUT_MS = 60_000;
+
+/** Fetch _tasks next to the git common dir, then read plans from one pinned commit. */
+export function remoteReviewPlans(gitCommonDir, err) {
+  const unavailable = (reason) => {
+    err(`warning: _tasks ${reason}; no review plans read`);
+    return null;
+  };
+  if (!gitCommonDir) return unavailable("could not be located");
+  const tasks = join(dirname(resolve(gitCommonDir)), "_tasks");
+  let git;
+  try {
+    // This rev-parse mode needs no repository. Ask the installed Git which variables
+    // belong to the caller's repository before opening the separate _tasks repository.
+    // Keep the caller's command-line config, which can include authentication for origin.
+    const localEnv = createGit({ cwd: tasks }).out(["rev-parse", "--local-env-vars"]);
+    const repositoryEnv = localEnv
+      .split("\n")
+      .filter((key) => !/^GIT_CONFIG_(?:COUNT|PARAMETERS|(?:KEY|VALUE)_\d+)$/.test(key));
+    git = createGit({
+      cwd: tasks,
+      env: {
+        ...Object.fromEntries(repositoryEnv.map((key) => [key, undefined])),
+        // Fetch and read the objects published by origin even when local replacements exist.
+        GIT_NO_REPLACE_OBJECTS: "1",
+      },
+    });
+    // Git can discover the enclosing OmniRoute repository when _tasks has no .git of its own.
+    if (git.out(["rev-parse", "--show-prefix"])) return unavailable("is not a Git repository");
+  } catch {
+    return unavailable("is missing or is not a Git repository");
+  }
+
+  let refCode;
+  try {
+    refCode = git.run(["symbolic-ref", "-q", "--no-recurse", REVIEW_PLAN_REF], {
+      allowFail: true,
+      timeoutMs: REVIEW_GIT_TIMEOUT_MS,
+    }).code;
+  } catch {
+    refCode = null;
+  }
+  if (refCode === 0) return unavailable("origin/main is a symbolic ref");
+  if (refCode !== 1) return unavailable("could not inspect origin/main");
+
+  let fetchFailed = false;
+  try {
+    // Keep the ref update limited to origin/main even if the clone's fetch settings differ.
+    git.run(
+      [
+        // Pass this empty, non-secret value via -c to override inherited GIT_CONFIG_PARAMETERS.
+        "-c",
+        "fetch.bundleURI=",
+        "fetch",
+        "--quiet",
+        "--no-tags",
+        "--no-prune",
+        "--no-recurse-submodules",
+        "--no-write-fetch-head",
+        "--no-auto-maintenance",
+        "--no-write-commit-graph",
+        `--refmap=+refs/heads/main:${REVIEW_PLAN_REF}`,
+        "origin",
+        "refs/heads/main",
+      ],
+      { timeoutMs: REVIEW_GIT_TIMEOUT_MS }
+    );
+  } catch {
+    fetchFailed = true;
+  }
+  const readOptions = { env: { GIT_NO_LAZY_FETCH: "1" }, timeoutMs: REVIEW_GIT_TIMEOUT_MS };
+  let commit;
+  try {
+    commit = git.out(
+      ["log", "-1", "--no-show-signature", "--format=%H%x09%cs", REVIEW_PLAN_REF, "--"],
+      readOptions
+    );
+  } catch {
+    return unavailable("has no readable origin/main");
+  }
+  const [sha, date] = commit.split("\t");
+  if (!sha) return unavailable("has no readable origin/main");
+  let tree;
+  try {
+    tree = git.run(["ls-tree", "-z", sha, "--", REVIEW_PLAN_PREFIX], readOptions).stdout;
+  } catch {
+    return unavailable("has an unreadable origin/main plan tree");
+  }
+  if (fetchFailed) {
+    err(
+      `warning: could not fetch _tasks origin main; reading plans from origin/main ${sha.slice(0, 12)} (${date})`
+    );
+  }
+
+  const blobs = new Map();
+  for (const entry of tree.split("\0").filter(Boolean)) {
+    const tab = entry.indexOf("\t");
+    const [, type, oid] = entry.slice(0, tab).split(" ");
+    if (type === "blob") blobs.set(entry.slice(tab + 1 + REVIEW_PLAN_PREFIX.length), oid);
+  }
+  return {
+    list: () => [...blobs.keys()],
+    read: (name) => git.run(["cat-file", "blob", blobs.get(name)], readOptions).stdout,
+  };
 }

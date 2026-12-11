@@ -47,6 +47,7 @@ export const FREE_TIER_BUDGETS: Record<string, number> = {
   synap: 1_500_000,
   "bee-heossi": 2_000_000,
   miapi: 80_000,
+  hanzo: 1_200_000,
   inferbase: 1_200_000,
   jamaibase: 3_000_000,
   dreamprompting: 15_000_000,
@@ -69,6 +70,9 @@ export const FREE_TIER_TOS: Record<string, TosVerdict> = {
   // https://doc.dmxapi.cn/jichu.html (2026-12-07): model accounts are shared across all users.
   dmxapi: "avoid",
   "duckduckgo-web": "avoid",
+  // https://github.com/bilibili/Index-Translate#option-1-free-online-api-zero-gpu-setup (2026-12-07)
+  // Bilibili documents free public access without publishing API-specific terms.
+  "bilibili-index-translate": "caution",
   // Section 8.2 authorizes training with client data unless the user opts out (2026-12-02).
   // https://wiki.agnes-ai.com/en/docs/terms-of-service.md
   // https://wiki.agnes-ai.cn/zh-Hans/docs/terms-of-service.md

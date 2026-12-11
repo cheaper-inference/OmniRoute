@@ -2166,9 +2166,13 @@ const publishDefaultPolicy = (fake, cfg) =>
 const differsLine = (classes, maxPerRun) =>
   `approval by class: using the default branch policy (classes ${classes.join(", ")}; maxPerRun ${maxPerRun}); the local file differs`;
 
-test("approve --class: shipped and absent policy are off, and dry-run previews without writes", async (t) => {
-  const { approvalClasses: _, ...oldConfig } = config;
-  for (const cfg of [config, oldConfig]) {
+test("approve --class: disabled and absent policy refuse writes, and dry-run previews without writes", async (t) => {
+  const { approvalClasses, ...oldConfig } = config;
+  const offConfig = { ...oldConfig, approvalClasses: { ...approvalClasses, enabled: false } };
+  for (const [cfg, expectedL1] of [
+    [offConfig, /#11: left for the owner.*L1 \(low-risk\)/],
+    [oldConfig, /#11 .*would apply omni-queue.*L1/],
+  ]) {
     const ctx = await setup(t, { config: cfg });
     readyPull(ctx.fake, 10, { files: ["README.md"] });
     readyPull(ctx.fake, 11);
@@ -2179,7 +2183,7 @@ test("approve --class: shipped and absent policy are off, and dry-run previews w
     const out = ctx.lines.out.join("\n");
     assert.match(out, /if class approval were on/);
     assert.match(out, /#10 .*would apply omni-queue.*L0/);
-    assert.match(out, /#11 .*would apply omni-queue.*L1/);
+    assert.match(out, expectedL1);
     assert.deepEqual(classWrites(ctx.fake), []);
     assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
   }
@@ -2339,8 +2343,10 @@ test("approve --class: fresh readiness, class and ownership decide, with a per-r
   }
 });
 
-test("approve --class honors configured classes and --only on a list without class metadata", async (t) => {
-  const ctx = await setup(t, { config: classConfig(10, ["L0"]) });
+test("approve --class honors shipped classes and --only on a list without class metadata", async (t) => {
+  const ctx = await setup(t, {
+    config: { ...landingConfig, approvalClasses: config.approvalClasses },
+  });
   readyPull(ctx.fake, 10);
   readyPull(ctx.fake, 11, { files: ["README.md"] });
   readyPull(ctx.fake, 12, { files: ["README.md"] });

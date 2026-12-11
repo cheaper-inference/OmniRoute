@@ -16,13 +16,10 @@ import { fileURLToPath } from "node:url";
 
 import { load } from "js-yaml";
 
-import {
-  guard,
-  smoke,
-  snapshotIdFromManifest,
-  submissionBody,
-  submit,
-} from "../../../scripts/ci/digitalocean-marketplace.mjs";
+import * as marketplace from "../../../scripts/ci/digitalocean-marketplace.mjs";
+
+const { guard, smoke, snapshotIdFromManifest, snapshots, submissionBody, submit, verify } =
+  marketplace;
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const scriptPath = join(root, "scripts/ci/digitalocean-marketplace.mjs");
@@ -34,6 +31,9 @@ const imageId = "257826876";
 const token = "test-credential";
 const smokeEnv = { IMAGE_ID: imageId, DIGITALOCEAN_API_TOKEN: token, TIMEOUT_SECONDS: "20" };
 const submitEnv = { ...smokeEnv, DO_MARKETPLACE_APP_ID: "marketplace-app_1", VERSION: "v3.8.55" };
+const snapshotsEnv = { VERSION: submitEnv.VERSION, DIGITALOCEAN_API_TOKEN: token };
+const snapshotsUrl = "https://api.digitalocean.com/v2/snapshots?resource_type=droplet&per_page=200";
+const listingUrl = "https://marketplace.digitalocean.com/apps/omniroute";
 const dropletsUrl = "https://api.digitalocean.com/v2/droplets";
 const dropletUrl = `${dropletsUrl}/123`;
 const healthUrl = "https://203.0.113.42/api/health";
@@ -178,6 +178,181 @@ test("CLI writes GitHub outputs and rejects missing or malformed manifests", (t)
   writeFileSync(manifestPath, JSON.stringify({ builds: [{ artifact_id: `nyc3:${imageId}` }] }));
   assert.equal(run("manifest", { MANIFEST_PATH: manifestPath }).status, 0);
   assert.match(readFileSync(output, "utf8"), new RegExp(`^image_id=${imageId}$`, "m"));
+});
+
+test("CLI lists all six commands when invoked without a command", () => {
+  const result = spawnSync(process.execPath, [scriptPath], { env: {}, encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.match(
+    result.stdout,
+    /Expected a command: guard, manifest, smoke, submit, snapshots or verify\./
+  );
+});
+
+function teamSnapshot(id, name, day) {
+  return { id, name, created_at: `2026-12-${day}T12:00:00Z` };
+}
+
+test("snapshots use only GET, follow trusted pages and list the older OmniRoute images by date", async () => {
+  const next = `${snapshotsUrl}&page=2`;
+  const net = fakeNetwork(
+    response(200, {
+      snapshots: [
+        teamSnapshot("10", "omniroute-3.8.50-100", "01"),
+        teamSnapshot("40", "omniroute-3.8.55-102", "04"),
+        teamSnapshot("60", "other-project", "06"),
+      ],
+      links: { pages: { next } },
+    }),
+    response(200, {
+      snapshots: [
+        teamSnapshot("50", "omniroute-3.8.55-104", "05"),
+        teamSnapshot("20", "omniroute-3.8.51-101\nolder", "02"),
+        teamSnapshot("30", "omniroute-3.8.52-103", "03"),
+      ],
+      links: { pages: { next: "https://other.example/v2/snapshots?page=3" } },
+    })
+  );
+  const result = await snapshots(snapshotsEnv, { ...net, ...captureLog() });
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(result.outputs, {
+    proceed: true,
+    existing: "omniroute-3.8.55-104",
+    older_count: 2,
+  });
+  assert.match(result.summary[0], /5 .*snapshots.*3.*manual review.*never deletes/i);
+  assert.deepEqual(result.summary.slice(1), [
+    "- omniroute-3.8.51-101 older (ID 20, created 2026-12-02T12:00:00Z)",
+    "- omniroute-3.8.50-100 (ID 10, created 2026-12-01T12:00:00Z)",
+  ]);
+  assert.deepEqual(routes(net.calls), [
+    ["GET", snapshotsUrl],
+    ["GET", next],
+  ]);
+  for (const { headers } of net.calls) assert.equal(headers.Authorization, `Bearer ${token}`);
+  assertRequestTimeouts(net.calls);
+});
+
+test("snapshots skip an existing exact version only when requested and honor KEEP", async () => {
+  const found = teamSnapshot("50", "omniroute-3.8.55-104", "05");
+  for (const [VERSION, proceed, existing] of [
+    ["v3.8.55", false, found.name],
+    ["3.8.5", true, ""],
+  ]) {
+    const net = fakeNetwork(
+      response(200, { snapshots: [found, teamSnapshot("20", "omniroute-3.8.51-101", "02")] })
+    );
+    const logger = captureLog();
+    const result = await snapshots(
+      { ...snapshotsEnv, VERSION, SKIP_EXISTING: "true", KEEP: "1" },
+      { ...net, ...logger }
+    );
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(result.outputs, { proceed, existing, older_count: 1 });
+    if (!proceed) assert.match(logger.lines[0], /^::notice::.*omniroute-3\.8\.55-104.*skip/i);
+  }
+});
+
+test("snapshots stop after ten pages", async () => {
+  const net = fakeNetwork(
+    ...Array.from({ length: 11 }, (_, index) =>
+      response(200, {
+        snapshots: [],
+        links: { pages: { next: `${snapshotsUrl}&page=${index + 2}` } },
+      })
+    )
+  );
+  const result = await snapshots(snapshotsEnv, { ...net, ...captureLog() });
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(
+    routes(net.calls),
+    Array.from({ length: 10 }, (_, index) => [
+      "GET",
+      index === 0 ? snapshotsUrl : `${snapshotsUrl}&page=${index + 1}`,
+    ])
+  );
+});
+
+test("snapshots fail on HTTP errors and redact echoed credentials", async () => {
+  const net = fakeNetwork(response(403, `denied ${token}`));
+  const logger = captureLog();
+  const result = await snapshots(snapshotsEnv, { ...net, ...logger });
+  assert.equal(result.exitCode, 1);
+  assert.match(logger.lines[0], /^::error::.*HTTP 403.*\[redacted\]/);
+  assert.ok(![...logger.lines, ...result.summary].join("\n").includes(token));
+  assert.deepEqual(routes(net.calls), [["GET", snapshotsUrl]]);
+});
+
+test("snapshots reject a missing token, invalid VERSION or invalid KEEP before making requests", async () => {
+  const net = fakeNetwork();
+  for (const [name, value] of [
+    ["DIGITALOCEAN_API_TOKEN", ""],
+    ["VERSION", "3.8.55-rc.1"],
+    ["KEEP", "0"],
+    ["KEEP", "1.5"],
+    ["KEEP", "abc"],
+  ]) {
+    const logger = captureLog();
+    const result = await snapshots({ ...snapshotsEnv, [name]: value }, { ...net, ...logger });
+    assert.equal(result.exitCode, 1);
+    assert.match(logger.lines[0], new RegExp(`^::error::.*${name}`));
+  }
+  assert.deepEqual(net.calls, []);
+});
+
+test("verify reads the public listing from custom_data or the visible Version label", async () => {
+  for (const html of [
+    '<script>{"custom_data":{"version":"3.8.55"}}</script><strong>Version</strong> 3.8.54',
+    "<strong>Version</strong> <!-- -->3.8.55",
+  ]) {
+    const net = fakeNetwork(response(200, html));
+    const logger = captureLog();
+    const result = await verify(snapshotsEnv, { ...net, ...logger });
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(result.outputs, { listed_version: "3.8.55", current: true });
+    assert.deepEqual(logger.lines, ["Marketplace listing shows OmniRoute 3.8.55."]);
+    assert.deepEqual(routes(net.calls), [["GET", listingUrl]]);
+    assert.equal(net.calls[0].headers, undefined);
+    assertRequestTimeouts(net.calls);
+  }
+});
+
+test("verify warns without failing when the listing is older", async () => {
+  const net = fakeNetwork(response(200, "<strong>Version</strong> 3.8.53"));
+  const logger = captureLog();
+  const result = await verify(snapshotsEnv, { ...net, ...logger });
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(result.outputs, { listed_version: "3.8.53", current: false });
+  assert.deepEqual(logger.lines, [
+    "::warning::Marketplace listing shows OmniRoute 3.8.53, expected 3.8.55.",
+  ]);
+});
+
+test("verify warns with a short detail when the listing cannot be read", async () => {
+  for (const [reply, detail] of [
+    [response(500, `Unavailable ${token} ${"x".repeat(500)}`), /HTTP 500.*\[redacted\]/],
+    [new Error(`Network unavailable ${token}`), /Network unavailable \[redacted\]/],
+    [response(200, "<strong>OmniRoute</strong>"), /version not found/i],
+  ]) {
+    const net = fakeNetwork(reply);
+    const logger = captureLog();
+    const result = await verify(snapshotsEnv, { ...net, ...logger });
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(result.outputs, { listed_version: "", current: false });
+    assert.match(logger.lines[0], /^::warning::/);
+    assert.match(logger.lines[0], detail);
+    assert.ok(logger.lines[0].length < 430);
+    assert.ok(![...logger.lines, ...result.summary].join("\n").includes(token));
+  }
+});
+
+test("verify rejects an invalid VERSION before making a request", async () => {
+  const net = fakeNetwork();
+  const logger = captureLog();
+  const result = await verify({ VERSION: "v3.8.55-rc.1" }, { ...net, ...logger });
+  assert.equal(result.exitCode, 1);
+  assert.match(logger.lines[0], /^::error::.*VERSION/);
+  assert.deepEqual(net.calls, []);
 });
 
 test("smoke waits for an active public IP and trusted HTTPS before deleting the Droplet", async () => {
@@ -409,15 +584,32 @@ test("smoke and submit reject invalid inputs before sending requests", async () 
   assert.deepEqual(net.calls, []);
 });
 
-test("workflow uses a manual dispatch with read-only permissions and pinned actions", () => {
+test("workflow supports an opt-in successful Docker publish and manual dispatch with read-only permissions and pinned actions", () => {
   const workflow = load(readFileSync(workflowPath, "utf8"));
-  assert.deepEqual(Object.keys(workflow.on), ["workflow_dispatch"]);
+  const upstream = load(readFileSync(join(root, ".github/workflows/docker-publish.yml"), "utf8"));
+  assert.deepEqual(Object.keys(workflow.on), ["workflow_run", "workflow_dispatch"]);
+  assert.deepEqual(workflow.on.workflow_run, {
+    workflows: ["Publish to Docker Hub"],
+    types: ["completed"],
+  });
+  assert.equal(workflow.on.workflow_run.workflows[0], upstream.name);
   assert.equal(workflow.on.workflow_dispatch.inputs.submit.default, false);
   assert.deepEqual(workflow.permissions, { contents: "read" });
   assert.deepEqual(Object.keys(workflow.jobs), ["marketplace"]);
   const job = workflow.jobs.marketplace;
   assert.equal(job.environment, "digitalocean-marketplace");
-  assert.equal(job.if, "github.repository == 'cheaper-inference/OmniRoute'");
+  assert.match(job.if, /github\.repository == 'cheaper-inference\/OmniRoute' &&/);
+  assert.match(job.if, /github\.event_name == 'workflow_dispatch' \|\|/);
+  assert.ok(job.if.includes(`contains(fromJSON('["build","submit"]'), vars.DO_MARKETPLACE_AUTO)`));
+  assert.match(job.if, /github\.event\.workflow_run\.conclusion == 'success'/);
+  assert.match(
+    job.if,
+    /github\.event\.workflow_run\.head_repository\.id == github\.event\.repository\.id/
+  );
+  assert.ok(
+    job.if.includes(`contains(fromJSON('["push","release"]'), github.event.workflow_run.event)`)
+  );
+  assert.match(job.if, /startsWith\(github\.event\.workflow_run\.head_branch, 'v'\)/);
   assert.deepEqual(job.concurrency, {
     group: "digitalocean-marketplace",
     "cancel-in-progress": false,
@@ -427,7 +619,52 @@ test("workflow uses a manual dispatch with read-only permissions and pinned acti
     if (step.run) assert.ok(!step.run.includes("${{"));
   }
   const ids = job.steps.map((step) => step.id).filter(Boolean);
-  assert.deepEqual(ids, ["guard", "build", "manifest", "smoke", "submit"]);
+  assert.deepEqual(ids, ["guard", "snapshots", "build", "manifest", "smoke", "submit", "verify"]);
+  const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+  assert.equal(checkout.with["persist-credentials"], false);
+  assert.equal(checkout.with.ref, undefined);
+});
+
+test("workflow skips duplicate snapshots only for automatic runs and submits only when opted in", () => {
+  const { steps } = load(readFileSync(workflowPath, "utf8")).jobs.marketplace;
+  const byId = (id) => steps.find((step) => step.id === id);
+  assert.equal(
+    byId("guard").env.VERSION,
+    "${{ inputs.version || github.event.workflow_run.head_branch }}"
+  );
+  const listing = byId("snapshots");
+  assert.equal(listing.env.SKIP_EXISTING, "${{ github.event_name == 'workflow_run' }}");
+  assert.equal(listing.env.DIGITALOCEAN_API_TOKEN, "${{ secrets.DO_MARKETPLACE_TOKEN }}");
+  assert.equal(listing.env.VERSION, "${{ steps.guard.outputs.version }}");
+  assert.equal(listing.if, "steps.guard.outputs.proceed == 'true'");
+  assert.equal(listing.run, "node scripts/ci/digitalocean-marketplace.mjs snapshots");
+  assert.equal(
+    byId("submit").env.DRY_RUN,
+    "${{ ((github.event_name == 'workflow_dispatch' && inputs.submit) || (github.event_name == 'workflow_run' && vars.DO_MARKETPLACE_AUTO == 'submit')) && 'false' || 'true' }}"
+  );
+  for (const name of [
+    "Set up Packer",
+    "Install the DigitalOcean Packer plugin",
+    "Validate the Packer template",
+    "Build the snapshot",
+    "Read the snapshot ID",
+    "Smoke test the snapshot over HTTPS",
+    "Submit the snapshot or preview the request",
+  ]) {
+    const step = steps.find((step) => step.name === name);
+    assert.ok(steps.indexOf(step) > steps.indexOf(listing), name);
+    assert.equal(step?.if, "steps.snapshots.outputs.proceed == 'true'", name);
+  }
+  const verification = byId("verify");
+  assert.equal(verification.if, "${{ !cancelled() && steps.guard.outputs.proceed == 'true' }}");
+  assert.deepEqual(verification.env, { VERSION: "${{ steps.guard.outputs.version }}" });
+  assert.equal(verification.run, "node scripts/ci/digitalocean-marketplace.mjs verify");
+  const summary = steps.at(-1);
+  assert.equal(steps.at(-2), verification);
+  assert.equal(summary.env.TRIGGER, "${{ github.event_name }}");
+  assert.equal(summary.env.SNAPSHOT_SKIP, "${{ steps.snapshots.outputs.existing }}");
+  assert.equal(summary.env.LISTING, "${{ steps.verify.outputs.listed_version }}");
+  assert.match(summary.run, /- Trigger:.*- Listing version:/);
 });
 
 test("workflow keeps the token out of validation and stops when Packer leaves resources behind", () => {
@@ -439,6 +676,7 @@ test("workflow keeps the token out of validation and stops when Packer leaves re
   assert.equal(credential.env.DIGITALOCEAN_API_TOKEN, secret);
   assert.match(credential.run, /::error::.*DO_MARKETPLACE_TOKEN/);
   assert.ok(steps.indexOf(credential) < steps.indexOf(named(/Set up Packer/)));
+  assert.equal(steps[steps.indexOf(credential) + 1]?.id, "snapshots");
 
   // packer validate needs a non-empty token but never calls the API.
   assert.notEqual(named(/Validate the Packer template/).env.DIGITALOCEAN_API_TOKEN, secret);

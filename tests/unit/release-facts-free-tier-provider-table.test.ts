@@ -261,9 +261,10 @@ test("the live catalog publishes the expected provider rows, public pools and si
   // Radar v2 plan 09 W01 adds four provider rows and two public pools.
   // W12 adds five gated providers and retires the glm and Baichuan offers: 79 → 82.
   // W16 adds the GonkaRouter signup credit.
-  assert.equal(rows.length, 83);
-  assert.equal(budget.pools.length, 30);
-  assert.equal(tildeRows.length, 30);
+  // W18 adds one row and one public pool for Hanzo: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  assert.equal(rows.length, 84);
+  assert.equal(budget.pools.length, 31);
+  assert.equal(tildeRows.length, 31);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
   }
@@ -320,8 +321,10 @@ test("the live table differs from the hand-maintained table only in the recorded
       return JSON.stringify(before) === JSON.stringify(after) ? [] : [[id, { before, after }]];
     })
   );
-  // W11, Radar v2 plan 09 W01, W12 and W16 account for the differences from the refreshed table.
+  // W11, Radar v2 plan 09 W01, W12, W16 and W18 account for the differences from the refreshed table.
   assert.deepEqual(differences, {
+    // W18: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+    hanzo: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "1"] },
     jamaibase: { before: undefined, after: ["recurring", "~3M", "—", "ambiguous", "1"] },
     crazyrouter: { before: undefined, after: ["signup credit", "—", "—", "caution", "1"] },
     dreamprompting: { before: undefined, after: ["recurring", "~15M", "—", "caution", "1"] },
