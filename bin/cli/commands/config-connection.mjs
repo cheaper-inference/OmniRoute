@@ -284,7 +284,10 @@ async function prepare(rawTool, opts, verb) {
     fail(opts, guard.message);
     return { exitCode: CONTAINER_WRITE_EXIT_CODE };
   }
-  const backups = await import("../../../src/shared/services/backupService.ts");
+  // Named, not a namespace object: knip (check:dead-code) only sees exports used this way.
+  const { createBackup, listBackups, readBackupContent } =
+    await import("../../../src/shared/services/backupService.ts");
+  const backups = { createBackup, listBackups, readBackupContent };
   const current = {};
   for (const file of profile.files) current[file.name] = readFileDoc(file);
   const docs = Object.fromEntries(
