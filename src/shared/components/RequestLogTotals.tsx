@@ -3,9 +3,18 @@ import { useLocale, useTranslations } from "next-intl";
 import type { CallLogTotals } from "@/lib/usage/callLogQuery";
 import { formatDuration } from "@/shared/utils/formatting";
 
+// The strip marks a value it has no data for with the same em dash as the cost and the
+// list cells; formatDuration's own "-" would show beside it (KEA-10368).
+const EMPTY_VALUE = "—";
+
+function durationText(ms: number | null | undefined) {
+  const rounded = Math.round(ms ?? 0);
+  return rounded ? formatDuration(rounded) : EMPTY_VALUE;
+}
+
 function formatTotalDuration(ms: number, locale: string) {
   const minutes = Math.floor(ms / 60_000);
-  if (minutes === 0) return formatDuration(Math.round(ms));
+  if (minutes === 0) return durationText(ms);
   const unit = (value: number, unit: "hour" | "minute") =>
     new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "narrow" }).format(value);
   const hours = Math.floor(minutes / 60);
@@ -27,8 +36,8 @@ export default function RequestLogTotals({ totals }: { totals: CallLogTotals }) 
     [t("cacheRead"), count.format(totals.cacheReadTokens)],
     [t("cacheWrite"), count.format(totals.cacheWriteTokens)],
     [t("duration"), formatTotalDuration(totals.durationMs, locale)],
-    [t("averageDuration"), formatDuration(Math.round(totals.averageDurationMs ?? 0))],
-    [t("averageTtft"), formatDuration(Math.round(totals.averageTtftMs ?? 0))],
+    [t("averageDuration"), durationText(totals.averageDurationMs)],
+    [t("averageTtft"), durationText(totals.averageTtftMs)],
     [
       t("providerCost"),
       totals.buyerCostCount
@@ -37,7 +46,7 @@ export default function RequestLogTotals({ totals }: { totals: CallLogTotals }) 
             priced: totals.buyerCostCount,
             count: totals.count,
           })
-        : "—",
+        : EMPTY_VALUE,
     ],
   ];
 
