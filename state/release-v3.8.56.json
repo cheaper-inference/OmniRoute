@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 290,
-    "ciRuns": 166,
+    "batchSeq": 291,
+    "ciRuns": 167,
     "landedPrs": 309,
     "landedBatches": 152,
     "redBatches": 16,
@@ -108,19 +108,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T05:37:26.495Z",
-      "type": "land-blessed",
-      "batchId": "b115",
-      "prs": [
-        20335,
-        20684,
-        20691
-      ],
-      "sha": "ef0ab64530f5c2c87bd914da25287e97fc47430c",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48237326795"
-    },
     {
       "at": "2026-12-09T05:37:30.094Z",
       "type": "landed",
@@ -2974,9 +2961,27 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48883333645"
+    },
+    {
+      "at": "2026-12-11T21:57:46.845Z",
+      "type": "batch-started",
+      "batchId": "b291",
+      "prs": [
+        22625,
+        22677
+      ],
+      "sha": "590c5dd0a59680276e3f90fe48fc08a4c5514b2e",
+      "detail": "2 PR(s) on 89eb563d39fd; window 9; stacked on b290, compared with a9956a40695e",
+      "labeledAt": {
+        "22625": "2026-12-11T21:54:07Z",
+        "22677": "2026-12-11T21:56:37Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48884129883"
     }
   ],
-  "updatedAt": "2026-12-11T21:51:58.858Z",
+  "updatedAt": "2026-12-11T21:57:48.648Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2986,5 +2991,43 @@
     "culpritNamed": 1,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-11T21:57:10.180Z",
+  "stack": [
+    {
+      "batchId": "b291",
+      "candidateRef": "omni-queue/release-v3.8.56/b291-590c5dd0a596",
+      "candidateSha": "590c5dd0a59680276e3f90fe48fc08a4c5514b2e",
+      "baseSha": "89eb563d39fd6fd3005905da7ea134de9c984746",
+      "compareSha": "a9956a40695e34aff9b0d5125362a42cbc3b41a4",
+      "treeSha": "f5b4af377026e99c7acb4bb9b30db8a84fc9ea8c",
+      "prs": [
+        {
+          "n": 22625,
+          "head": "b46af9279d999239eef1ca119ebf8635beae9e8c",
+          "title": "feat(monitoring): count empty turns per model in /api/monitoring/health",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T21:54:07Z"
+        },
+        {
+          "n": 22677,
+          "head": "731ee84a217d852c6c4be99e1c863cfbc76352a4",
+          "title": "docs: say OmniCopilot 1.5.4 is the current release on both stores",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T21:56:37Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22616,
+          "head": "523b507d4cf6eee6ca564ade6170bae51e02deff",
+          "title": "chore(deps): bump electron to 45.7.0",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T21:46:25Z"
+        }
+      ],
+      "startedAt": "2026-12-11T21:57:42.055Z",
+      "status": "testing"
+    }
+  ]
 }
