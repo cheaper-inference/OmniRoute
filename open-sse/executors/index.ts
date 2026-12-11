@@ -209,6 +209,7 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   chatplayground: () => import("./chatplayground.ts").then((m) => new m.ChatPlaygroundExecutor()),
   cpl: () =>
     import("./chatplayground.ts").then((m) => new m.ChatPlaygroundExecutor("chatplayground")), // Alias
+  "google-ai-ultra": () => import("./googleAiUltra.ts").then((m) => new m.GoogleAiUltraExecutor()),
 };
 
 // Bootstrap: declare every built-in alias in the ExecutorRegistry. Duplicate
