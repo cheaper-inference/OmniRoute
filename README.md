@@ -480,7 +480,7 @@ Found a bug or have feedback? Open a [Discussion](https://github.com/cheaper-inf
 
 ## OmniRoute Radar
 
-Radar is the live, signed copy of the free-tier catalog above, and it is free for everyone. There is no paywall and no waiting period. It is opt-in and GET-only. The OmniRoute client sends nothing to Radar: no prompts, traffic, provider configuration or usage telemetry.
+Radar is the live, signed copy of the free-tier catalog above, and it is free for everyone. There is no paywall and no waiting period. Sync is opt-in. Once it is on, OmniRoute downloads the signed feeds and the feed service sees your IP address. If you unlock Radar with a GitHub star, OmniRoute sends your GitHub token once to verify the star, then a pass with your GitHub user ID and login on each sync. Voting on a promotion sends a random installation ID. Radar never receives prompts, responses, model traffic, provider credentials or provider configuration ([what Radar receives](docs/frameworks/RADAR.md#data-sync-is-a-separate-opt-in--the-privacy-promise)).
 
 The numbers above come from the catalog shipped with this release. Radar can show newer data between releases. New free offers and promotions are added every week. Watch the real number grow on the Radar.
 
@@ -808,6 +808,9 @@ Collected on 2026-12-06.
 | npm downloads, last 30 days        |   300,000+ | `omniroute`, the 30 days before the collection date                                                  |
 | Docker pulls, both images          | 2,320,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
 | All GitHub release asset downloads |   677,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
+| Discord members                    |      2,576 | Members of the project's Discord server                                                              |
+| Telegram members                   |      2,396 | Members of the project's Telegram group                                                              |
+| WhatsApp followers                 |        372 | Followers of the project's WhatsApp channel                                                          |
 | npm downloads since first publish  | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                          |
 | Docker pulls, historical image     |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                |
 | Docker pulls, organization image   |      7,906 | `cheaperinference/omniroute`, the official image, 16 – 29 November 2026                              |
@@ -816,7 +819,7 @@ Collected on 2026-12-06.
 | OmniCopilot, Open VSX              |    23,800+ | Open VSX `downloadCount`, as of 2 December 2026                                                      |
 | OmniRouteTray DMG downloads        |     1,600+ | All `zoispag/omniroute-tray` releases, as of 16 November 2026                                        |
 
-<sub>The collector updates the first three rows daily, and each remaining row is a manual survey dated in its Scope cell. Downloads, installs and pulls are not unique users, and each row keeps its own scope, so the rows are not added together. Sources: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. The badges above update live.</sub>
+<sub>The collector updates the first six rows daily, and each remaining row is a manual survey dated in its Scope cell. Downloads, installs and pulls are not unique users, and members and followers are counted per channel. Each row keeps its own scope, so the rows are not added together. Sources: npm downloads API, Docker Hub API, GitHub Releases API, member counts from Discord, Telegram and WhatsApp, Visual Studio Marketplace gallery API, Open VSX API. The badges above update live.</sub>
 
 <sub>Guides: [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless mode](docs/guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Menu-bar tray](https://github.com/zoispag/omniroute-tray)</sub>
 
@@ -885,7 +888,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## Private & Local-First
 
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Private and local-first — OmniRoute's gateway and control plane run on your machine. Prompts are sent to the upstream provider selected for each request; OmniRoute adds no hosted prompt-processing hop and telemetry is disabled by default. Credentials are encrypted at rest with AES-256-GCM; controls include API-key scoping, IP filtering, rate limits, prompt-injection guards, upstream-header scrubbing, opt-in PII redaction, sanitized errors and a local SQLite audit trail. OmniRoute is MIT-licensed and self-hostable."/>
+<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Private and local-first — OmniRoute's gateway and control plane run on your machine. Prompts are sent to the upstream provider selected for each request; OmniRoute adds no hosted prompt-processing hop and telemetry is disabled by default. Credentials are encrypted at rest with AES-256-GCM when STORAGE_ENCRYPTION_KEY is set (the CLI, the start scripts, the Docker image and the desktop app generate it on first run); without the key they are stored in plaintext; controls include API-key scoping, IP filtering, rate limits, prompt-injection guards, upstream-header scrubbing, opt-in PII redaction, sanitized errors and a local SQLite audit trail. OmniRoute is MIT-licensed and self-hostable."/>
 
 <sub>📖 [Authorization](docs/architecture/AUTHZ_GUIDE.md) · [Guardrails](docs/security/GUARDRAILS.md) · [Compliance](docs/security/COMPLIANCE.md)</sub>
 

@@ -28,6 +28,14 @@ ALIAS_TO_PROVIDER_ID["llamacpp"] = "llama-cpp";
 // These short prefixes are published by the dashboard for chat models.
 ALIAS_TO_PROVIDER_ID["mdl"] = "modal";
 ALIAS_TO_PROVIDER_ID["copilot"] = "copilot-web";
+ALIAS_TO_PROVIDER_ID["azure"] = "azure-openai";
+ALIAS_TO_PROVIDER_ID["ven"] = "venice-web";
+ALIAS_TO_PROVIDER_ID["ollama"] = "ollama-local";
+ALIAS_TO_PROVIDER_ID["lmstudio"] = "lm-studio";
+ALIAS_TO_PROVIDER_ID["dmr"] = "docker-model-runner";
+ALIAS_TO_PROVIDER_ID["ooba"] = "oobabooga";
+ALIAS_TO_PROVIDER_ID["cpa"] = "cliproxyapi";
+ALIAS_TO_PROVIDER_ID["nr"] = "9router";
 // Rapid-MLX discovers its models at runtime and has no static registry entry.
 ALIAS_TO_PROVIDER_ID["rapidmlx"] = "rapid-mlx";
 // agy/ is the short alias for antigravity provider.
