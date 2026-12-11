@@ -148,6 +148,7 @@ test("search analytics uses English when the locale has no free-tier summary", (
   // refresh translates every new en.json key, so the real catalog gains it.
   const locale = structuredClone(ptBR);
   delete (locale.analytics as Record<string, unknown>).searchAnalyticsFreeTierSummary;
+  assert.equal(Object.hasOwn(locale.analytics, "searchAnalyticsFreeTierSummary"), false);
   const { searchAnalyticsFreeTier: legacy, searchAnalyticsTotalSearches } = ptBR.analytics;
   const messages = deepMergeFallback({ ...getNormalizedLocaleMessages(locale) }, en);
   assert.partialDeepStrictEqual(messages.analytics, {
