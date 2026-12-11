@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b274",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b274-a95cbc980669",
+    "candidateSha": "a95cbc980669f0d40a782edb2e4fbe9bd72cd2f1",
+    "baseSha": "d84501477732413746a76c1af7f79a868723e9fd",
+    "treeSha": "2cba881feac8cab460fa04984c3c433463cfebae",
+    "prs": [
+      {
+        "n": 22686,
+        "head": "422a40af1901b9753ffb7c0078536fdc35312eb8",
+        "title": "test(search): build the no-summary locale instead of relying on pt-BR lacking it",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T19:46:00Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-11T19:47:03.308Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "d84501477732413746a76c1af7f79a868723e9fd",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 273,
-    "ciRuns": 161,
+    "batchSeq": 275,
+    "ciRuns": 162,
     "landedPrs": 303,
     "landedBatches": 148,
     "redBatches": 16,
@@ -88,22 +108,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-08T23:52:16.182Z",
-      "type": "checks-green",
-      "batchId": "b111",
-      "prs": [
-        22073
-      ],
-      "sha": "2e603d954b14623508294d4518e11094cb8725ff",
-      "detail": "green after re-running Gate / CI, Unit Tests (14/16) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48190699125"
-    },
     {
       "at": "2026-12-08T23:52:35.593Z",
       "type": "land-blessed",
@@ -2962,9 +2966,25 @@
       "type": "queue-stalled",
       "detail": "eligible PRs waiting with nothing in flight since 2026-12-11 18:23Z, for more than 33 min (batch.maxWaitMinutes + 30)",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48853509029"
+    },
+    {
+      "at": "2026-12-11T19:47:08.008Z",
+      "type": "batch-started",
+      "batchId": "b274",
+      "prs": [
+        22686
+      ],
+      "sha": "a95cbc980669f0d40a782edb2e4fbe9bd72cd2f1",
+      "detail": "1 PR(s) on d84501477732; window 9; excluded #22625 head-moved",
+      "labeledAt": {
+        "22686": "2026-12-11T19:46:00Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48861680608"
     }
   ],
-  "updatedAt": "2026-12-11T19:46:06.711Z",
+  "updatedAt": "2026-12-11T19:47:10.119Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2974,16 +2994,5 @@
     "culpritNamed": 1,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "stalled": {
-    "since": "2026-12-11T18:23:03.483Z",
-    "reasons": [
-      "eligible PRs waiting with nothing in flight since 2026-12-11 18:23Z, for more than 33 min (batch.maxWaitMinutes + 30)"
-    ],
-    "openedAt": "2026-12-11T19:01:09.883Z",
-    "kinds": [
-      "waiting"
-    ],
-    "notified": true
   }
 }
