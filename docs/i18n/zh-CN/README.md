@@ -1403,7 +1403,7 @@ Linux/systemd Quadlet 设置。
   <tr><td nowrap><b>运行时</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code>（22.x 从 22.22.2 开始，24.x 至 26.x）。Bun 1.4.2 仅固定用于运行少量构建脚本和尽力而为的兼容路径；它不是受支持的运行时</td></tr>
   <tr><td nowrap><b>语言</b></td><td>用于应用和流式引擎的 TypeScript 6（<code>src/</code> 和 <code>open-sse/</code>）；<code>omniroute</code> CLI 位于 <code>bin/</code> 中，使用 ES 模块 JavaScript</td></tr>
   <tr><td nowrap><b>框架</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4，以及随附的 Keak CI UI Kit（<code>packages/ui-kit</code>）</td></tr>
-  <tr><td nowrap><b>数据库</b></td><td>通过 better-sqlite3 使用 WAL 日志记录的 SQLite，并带有驱动回退链——<code>src/lib/db/</code> 中有 178 个模块、269 个迁移</td></tr>
+  <tr><td nowrap><b>数据库</b></td><td>通过 better-sqlite3 使用 WAL 日志记录的 SQLite，并带有驱动回退链——<code>src/lib/db/</code> 中有 178 个模块、271 个迁移</td></tr>
   <tr><td nowrap><b>内存</b></td><td>SQLite FTS5 全文搜索 + 带类型衰减的 int8 量化向量嵌入；可选 Qdrant</td></tr>
   <tr><td nowrap><b>模式</b></td><td>Zod 4——用于 API 契约以及 MCP 工具输入/输出验证</td></tr>
   <tr><td nowrap><b>协议</b></td><td>MCP（stdio / SSE / Streamable HTTP，110 个工具）+ A2A v0.3（JSON-RPC 2.0 + SSE），并兼容 A2A v1.0 客户端</td></tr>

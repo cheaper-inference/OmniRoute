@@ -38,7 +38,7 @@ Objektiver Funktionsvergleich mit beliebten Open-Source AI Routern.
 
 ## Wann sollte man OmniRoute wählen?
 
-- Sie sind selbst Gastgeber und möchten** maximale Anbieterabdeckung** (423 Anbieter, 50 mit freiem Zugang)
+- Sie sind selbst Gastgeber und möchten** maximale Anbieterabdeckung** (477 Anbieter, 50 mit freiem Zugang)
 - Du brauchst ein** Integrierter MCP -Server** (LLM Werkzeuge, Gedächtnis, Fähigkeiten, die als Werkzeuge offengelegt werden)
 - Du brauchst**A2A -Protokoll** für Agent-zu-Agent-Workflows
 - Du willst** Fingerabdruck-Stealth** (JA3/JA4), um eine Erkennung durch vorgeschaltetes CAPTCHAs zu vermeiden
