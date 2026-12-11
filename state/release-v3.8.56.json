@@ -2,74 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b185",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b185-3cccdc46f355",
-    "candidateSha": "3cccdc46f355cf16c697aed74275b373dd8504f2",
-    "baseSha": "35d6b4bc3ea9c8e96a850dcd1e211d48f74134c3",
-    "treeSha": "d17be3926433b94a770f6cf432bf1b79bfe549bf",
-    "prs": [
-      {
-        "n": 22663,
-        "head": "70fded0765e71d44dcb9a6a02eec48fa05346dd5",
-        "title": "fix(routing): resolve the mdl and copilot dashboard aliases and give Poe Web its own prefix",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T03:55:19Z"
-      },
-      {
-        "n": 22638,
-        "head": "fcedf93784aaad46c4dba5c6d3f8c5259cc59d6a",
-        "title": "docs(radar): link the public Radar page from the README and RADAR.md",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T04:01:43Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-11T04:02:22.582Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "f2aaba7c948fd0bbbb0b5fbfe3fab0559c60ced3",
-    "chainPrs": [
-      {
-        "n": 22643,
-        "head": "007c4c317548edd7bd1f0f919c8b5f2c5f69198a",
-        "title": "feat(resilience): expose raw resource-pressure signals in the monitoring health",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T03:54:54Z"
-      },
-      {
-        "n": 22644,
-        "head": "e411eb3b6ebdcda450a027355cea80bc52856729",
-        "title": "feat(dashboard): let custom OpenAI-compatible connections keep client cache_control markers",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T03:54:59Z"
-      },
-      {
-        "n": 22652,
-        "head": "c7d75db37b4a932b11248bec21e9dd5b52361afc",
-        "title": "fix(dashboard): treat no-auth providers as available in the combo simulator",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T03:55:04Z"
-      },
-      {
-        "n": 22661,
-        "head": "290f65dba16ef2797eafe529b11331ab2c4784db",
-        "title": "fix(cli): probe the npm prefix and login-shell PATH without blocking the event loop",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T03:55:09Z"
-      },
-      {
-        "n": 22662,
-        "head": "a562136048aef8401432ce1dcb336651460369d5",
-        "title": "fix(routing): resolve the horde alias to the AI Horde provider",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T03:55:13Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "3cccdc46f355cf16c697aed74275b373dd8504f2",
+      "ref": "omni-queue/release-v3.8.56/b185-3cccdc46f355",
+      "status": "green",
+      "startedAt": "2026-12-11T04:02:22.582Z",
+      "signatures": []
+    },
     {
       "baseSha": "35d6b4bc3ea9c8e96a850dcd1e211d48f74134c3",
       "ref": "omni-queue/release-v3.8.56/b183-35d6b4bc3ea9",
@@ -132,54 +73,21 @@
       "status": "green",
       "startedAt": "2026-12-10T14:33:04.129Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d881e0fca467eb21eac6c6208f2fc5f98bea9fbf",
-      "ref": "omni-queue/release-v3.8.56/b138-d881e0fca467",
-      "status": "green",
-      "startedAt": "2026-12-10T08:14:49.959Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 186,
+    "batchSeq": 187,
     "ciRuns": 149,
-    "landedPrs": 277,
-    "landedBatches": 139,
+    "landedPrs": 279,
+    "landedBatches": 140,
     "redBatches": 14,
     "bisections": 2,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T14:39:34.751Z",
-      "type": "batch-started",
-      "batchId": "b100",
-      "prs": [
-        22509
-      ],
-      "sha": "2ab0ef3bdeae90f4f21a180e3f3230ef27198394",
-      "detail": "1 PR(s) on a7bd957367d9; lane base-repair",
-      "labeledAt": {
-        "22509": "2026-12-08T14:38:48Z"
-      },
-      "kind": "root",
-      "lane": "base-repair",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48083896871"
-    },
-    {
-      "at": "2026-12-08T15:01:23.856Z",
-      "type": "checks-green",
-      "batchId": "b100",
-      "prs": [
-        22509
-      ],
-      "sha": "2ab0ef3bdeae90f4f21a180e3f3230ef27198394",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48088315797"
-    },
     {
       "at": "2026-12-08T15:01:44.490Z",
       "type": "land-blessed",
@@ -3032,13 +2940,31 @@
       ],
       "sha": "3cccdc46f355cf16c697aed74275b373dd8504f2",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48713056768"
+    },
+    {
+      "at": "2026-12-11T04:25:43.374Z",
+      "type": "land-blessed",
+      "batchId": "b185",
+      "prs": [
+        22663,
+        22638
+      ],
+      "sha": "3cccdc46f355cf16c697aed74275b373dd8504f2",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48713056768"
+    },
+    {
+      "at": "2026-12-11T04:25:45.847Z",
+      "type": "landed",
+      "batchId": "b185",
+      "prs": [
+        22663,
+        22638
+      ],
+      "sha": "3cccdc46f355cf16c697aed74275b373dd8504f2",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48713056768"
     }
   ],
-  "updatedAt": "2026-12-11T04:25:40.949Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-11T04:18:28.219Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-11T04:25:40.948Z"
-  }
+  "updatedAt": "2026-12-11T04:26:14.172Z",
+  "batchWindow": 9
 }
