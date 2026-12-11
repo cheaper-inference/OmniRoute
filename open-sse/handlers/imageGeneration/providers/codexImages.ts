@@ -302,8 +302,10 @@ export async function handleCodexImagesApi({
       !failure.ambiguous &&
       (failure.retryable || failure.status === 401 || (failure.quotaResetAtMs ?? 0) > 0);
     const safeToReplay = !ambiguousBatch && failures.every(isAccountRejection);
-    const failure = failures.find((f) => f.ambiguous) ||
-      failures.find((f) => !isAccountRejection(f)) || failures[0];
+    const failure =
+      failures.find((f) => f.ambiguous) ||
+      failures.find((f) => !isAccountRejection(f)) ||
+      failures[0];
     return saveImageErrorResult({
       provider,
       model,

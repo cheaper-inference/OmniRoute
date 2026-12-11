@@ -183,6 +183,7 @@ test("Codex GPT Image generation fans out n>1, sums usage, and honors response_f
   ]);
   assert.equal(result.data.usage.output_tokens, 858);
   assert.equal(result.data.usage.total_tokens, 896);
+  assert.equal(Object.hasOwn(result.data, "partial_completion"), false);
 });
 
 test("Codex Images errors keep the free-plan guard, retryable access errors, and sanitization", async () => {
@@ -663,20 +664,25 @@ test("Codex image routes preserve each successful slot in a partially failed bat
       const response = await route.POST(
         new Request(`http://localhost/api/v1/images/${edit ? "edits" : "generations"}`, {
           method: "POST",
-          ...(edit ? { body: form } : {
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify(payload),
-          }),
+          ...(edit
+            ? { body: form }
+            : {
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify(payload),
+              }),
         })
       );
       const result = await response.json();
       const slots = [0, 1, 2].filter((index) => index !== failedIndex);
       assert.equal(response.status, 200);
       assert.equal(calls.length, 3, "never replay the entire batch");
-      assert.ok(calls.every((call) => call.url === `${IMAGES_BASE}/${edit ? "edits" : "generations"}`));
-      assert.deepEqual(result.data, slots.map((index) => ({
-        b64_json: Buffer.from(`image-${index}`).toString("base64"),
-      })));
+      assert.ok(
+        calls.every((call) => call.url === `${IMAGES_BASE}/${edit ? "edits" : "generations"}`)
+      );
+      assert.deepEqual(
+        result.data,
+        slots.map((index) => ({ b64_json: Buffer.from(`image-${index}`).toString("base64") }))
+      );
       assert.equal(result.usage.output_tokens, slots.reduce((sum, index) => sum + 100 + index, 0));
       assert.equal(result.partial_completion.requested_count, 3);
       assert.deepEqual(result.partial_completion.successful_slots, slots);
@@ -715,4 +721,26 @@ test("Codex all-failed batch does not replay an ambiguous submission after a 401
   );
   assert.equal(response.status, 502);
   assert.equal(calls.length, 2);
+});
+
+test("Codex image fan-out reports HTTP 500 failures without discarding successful images (#22696)", async () => {
+  const calls: Captured[] = [];
+  captureFetch(calls, () =>
+    calls.length === 2
+      ? Response.json({ error: "upstream failed" }, { status: 500 })
+      : imagesResponse("aW1hZ2U=")
+  );
+  const result = await handleImageGeneration({
+    body: { model: "codex/gpt-image-2", prompt: "kitten", n: 3 },
+    credentials: { accessToken: "codex-token" },
+    log: null,
+  });
+  assert.equal(result.success, true);
+  assert.equal(calls.length, 3);
+  assert.deepEqual(result.data.data, [{ b64_json: "aW1hZ2U=" }, { b64_json: "aW1hZ2U=" }]);
+  assert.deepEqual((result.data as Record<string, unknown>).partial_completion, {
+    requested_count: 3,
+    successful_slots: [0, 2],
+    failures: [{ index: 1, status: 500, submission_ambiguous: true }],
+  });
 });
