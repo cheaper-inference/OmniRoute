@@ -550,6 +550,58 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     ...e2({ live: [], hasFree: false, freeNote: /available account balance/i }),
     lastWave: "C1",
   },
+  compactif: {
+    ...e2({ live: [], hasFree: false, freeNote: /\$10 bonus after their first \$10 top-up/i }),
+    lastWave: "C4",
+  },
+  helicone: {
+    ...e2({ live: [], hasFree: false, freeNote: /sign-ups are closed.*Existing keys still work/i }),
+    lastWave: "C4",
+  },
+  therouter: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /waives the routing fee.*\$1,000 a month of BYOK spend/i,
+    }),
+    lastWave: "C4",
+  },
+  hostinger: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /250 to 1,000 Hostinger Credits.*Trial credits cannot be spent/i,
+    }),
+    lastWave: "C4",
+  },
+  inferenceapis: {
+    ...e2({ live: [], hasFree: false, freeNote: /prepaid credits.*no free usage is published/i }),
+    lastWave: "C4",
+  },
+  parasail: {
+    ...e2({ live: [], hasFree: false, freeNote: /prepay \$25 by card.*Approved AI startups/i }),
+    lastWave: "C4",
+  },
+  prisminference: {
+    ...e2({ live: [], hasFree: false, freeNote: /billed per token.*no free usage is published/i }),
+    lastWave: "C4",
+  },
+  openinfer: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /free private beta by invitation, with no published cap/i,
+    }),
+    lastWave: "C4",
+  },
+  scx: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /Billed per token by model and volume.*no free usage is published/i,
+    }),
+    lastWave: "C4",
+  },
   synap: daily(
     1_500_000,
     "tokens",

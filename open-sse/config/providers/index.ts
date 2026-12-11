@@ -46,6 +46,15 @@ import { infiniAiProvider } from "./registry/infini-ai/index.ts";
 import { router9Provider } from "./registry/router9/index.ts";
 import { inferbaseProvider } from "./registry/inferbase/index.ts";
 import { jamaibaseProvider } from "./registry/jamaibase/index.ts";
+import { compactifProvider } from "./registry/compactif/index.ts";
+import { heliconeProvider } from "./registry/helicone/index.ts";
+import { theRouterProvider } from "./registry/therouter/index.ts";
+import { hostingerProvider } from "./registry/hostinger/index.ts";
+import { inferenceApisProvider } from "./registry/inferenceapis/index.ts";
+import { parasailProvider } from "./registry/parasail/index.ts";
+import { prismInferenceProvider } from "./registry/prisminference/index.ts";
+import { openInferProvider } from "./registry/openinfer/index.ts";
+import { scxProvider } from "./registry/scx/index.ts";
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
 import { dreampromptingProvider } from "./registry/dreamprompting/index.ts";
 import { rewindProvider } from "./registry/rewind/index.ts";
@@ -647,6 +656,15 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   router9: router9Provider,
   inferbase: inferbaseProvider,
   jamaibase: jamaibaseProvider,
+  compactif: compactifProvider,
+  helicone: heliconeProvider,
+  therouter: theRouterProvider,
+  hostinger: hostingerProvider,
+  inferenceapis: inferenceApisProvider,
+  parasail: parasailProvider,
+  prisminference: prismInferenceProvider,
+  openinfer: openInferProvider,
+  scx: scxProvider,
   crazyrouter: crazyrouterProvider,
   dreamprompting: dreampromptingProvider,
   rewind: rewindProvider,
