@@ -25,6 +25,9 @@ ALIAS_TO_PROVIDER_ID["xiaomi"] = "xiaomi-mimo";
 // prefix is "llamacpp". Register it so parseModel("llamacpp/<model>") resolves
 // provider = "llama-cpp" instead of the identity fallback ("llamacpp").
 ALIAS_TO_PROVIDER_ID["llamacpp"] = "llama-cpp";
+// These short prefixes are published by the dashboard for chat models.
+ALIAS_TO_PROVIDER_ID["mdl"] = "modal";
+ALIAS_TO_PROVIDER_ID["copilot"] = "copilot-web";
 // agy/ is the short alias for antigravity provider.
 ALIAS_TO_PROVIDER_ID["agy"] = "antigravity";
 // aq/ is the user-visible prefix for the Amazon Q (AWS Builder ID) provider.
