@@ -3,36 +3,48 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b246",
+    "batchId": "b247",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b246-85876bea4120",
-    "candidateSha": "85876bea41205d8ace18e6114e7b09d652e3af0d",
+    "candidateRef": "omni-queue/release-v3.8.56/b247-b5170e5484d5",
+    "candidateSha": "b5170e5484d5a07522b51d60ccbb8e01d6903fae",
     "baseSha": "9fe528b6d06794e849f4caef6fe041e3f9d9efbc",
-    "treeSha": "d804eda97f561ff01606982a1a3008f51fcf7492",
+    "treeSha": "66c72c1024c5efe026e6ebd75a53751201386f67",
     "prs": [
       {
-        "n": 22474,
-        "head": "8840c7a403268d0f72f9e6ce83654a4ee077a71c",
-        "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+        "n": 22601,
+        "head": "4d602185245cb7474f8315375034e8b3ba3a8db8",
+        "title": "fix(docker): retry apk in the Wolfi runtime-os stage",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:39:08Z"
+        "labeledAt": "2026-12-11T14:43:17Z"
+      },
+      {
+        "n": 22604,
+        "head": "92e3feec3152f45ce58e6dd9ae8f39bb4bc14736",
+        "title": "fix(dashboard): show a failed request log load as the kit alert, not above the empty state",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:43:22Z"
+      },
+      {
+        "n": 22646,
+        "head": "68b11bd0cc5b61c97e621f912a9343b640c71640",
+        "title": "chore(i18n): flag locale values that are leftovers, not translations (KEA-10562)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:43:30Z"
+      },
+      {
+        "n": 22651,
+        "head": "c7e1904da0d9104b77424f34197d49bfd40f871c",
+        "title": "feat(usage): expose Codex banked reset credit expirations in Provider Limits (KEA-9159)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:43:36Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-12-11T15:55:27.665Z",
+    "startedAt": "2026-12-11T15:59:56.033Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b241",
       "segments": [
-        [
-          {
-            "n": 22474,
-            "head": "8840c7a403268d0f72f9e6ce83654a4ee077a71c",
-            "title": "chore(docs): refresh derived numbers on release/v3.8.56",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-11T14:39:08Z"
-          }
-        ],
         [
           {
             "n": 22601,
@@ -64,13 +76,21 @@
           }
         ]
       ],
-      "culprits": [],
+      "culprits": [
+        {
+          "n": 22474,
+          "head": "8840c7a403268d0f72f9e6ce83654a4ee077a71c",
+          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:39:08Z"
+        }
+      ],
       "landed": [
         22658,
         22660,
         22452
       ],
-      "steps": 5,
+      "steps": 6,
       "hang": false,
       "rootHint": {
         "named": [
@@ -160,75 +180,15 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 246,
-    "ciRuns": 158,
+    "batchSeq": 247,
+    "ciRuns": 159,
     "landedPrs": 293,
     "landedBatches": 145,
-    "redBatches": 15,
+    "redBatches": 16,
     "bisections": 3,
-    "culprits": 2
+    "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-08T20:53:05.095Z",
-      "type": "landed",
-      "batchId": "b107",
-      "prs": [
-        22240,
-        22243,
-        22248,
-        22298
-      ],
-      "sha": "6f2726052b7cd0d3643b71c35f04d9fcb92e57b7",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48158662271"
-    },
-    {
-      "at": "2026-12-08T20:54:06.643Z",
-      "type": "batch-started",
-      "batchId": "b109",
-      "prs": [
-        21469,
-        21471,
-        22008,
-        22039,
-        22236,
-        22239,
-        22268,
-        22276
-      ],
-      "sha": "08bcf37cef44d5b1e6e6600e572cfa866ed89a1a",
-      "detail": "8 PR(s) on 1c2571e75c4a; window 8; stacked on b108, compared with 420dd2c0ea66",
-      "labeledAt": {
-        "21469": "2026-12-08T20:32:05Z",
-        "21471": "2026-12-08T20:32:10Z",
-        "22008": "2026-12-08T20:43:04Z",
-        "22039": "2026-12-08T20:43:11Z",
-        "22236": "2026-12-08T20:43:17Z",
-        "22239": "2026-12-08T20:43:22Z",
-        "22268": "2026-12-08T20:43:27Z",
-        "22276": "2026-12-08T20:43:32Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48158662271"
-    },
-    {
-      "at": "2026-12-08T21:17:23.138Z",
-      "type": "checks-green",
-      "batchId": "b108",
-      "prs": [
-        20064,
-        20353,
-        20682,
-        21023,
-        21043,
-        21241,
-        21275,
-        21468
-      ],
-      "sha": "1c2571e75c4a912105d242228cf546b082a89615",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48163404663"
-    },
     {
       "at": "2026-12-08T21:18:04.049Z",
       "type": "land-blessed",
@@ -3085,16 +3045,67 @@
       "kind": "segment",
       "root": "b241",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48818891240"
+    },
+    {
+      "at": "2026-12-11T15:59:35.757Z",
+      "type": "checks-red",
+      "batchId": "b246",
+      "prs": [
+        22474
+      ],
+      "sha": "85876bea41205d8ace18e6114e7b09d652e3af0d",
+      "detail": "Candidate Pre-flight (static); re-run skipped: deterministic failure in Candidate Pre-flight (static)",
+      "failedChecks": [
+        {
+          "name": "Candidate Pre-flight (static)",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "skipped-deterministic",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48819773715"
+    },
+    {
+      "at": "2026-12-11T15:59:38.957Z",
+      "type": "culprit-found",
+      "batchId": "b246",
+      "prs": [
+        22474
+      ],
+      "sha": "85876bea41205d8ace18e6114e7b09d652e3af0d",
+      "detail": "Candidate Pre-flight (static)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48819773715"
+    },
+    {
+      "at": "2026-12-11T15:59:59.867Z",
+      "type": "batch-started",
+      "batchId": "b247",
+      "prs": [
+        22601,
+        22604,
+        22646,
+        22651
+      ],
+      "sha": "b5170e5484d5a07522b51d60ccbb8e01d6903fae",
+      "detail": "bisect of b241: 4 PR(s) on 9fe528b6d067",
+      "labeledAt": {
+        "22601": "2026-12-11T14:43:17Z",
+        "22604": "2026-12-11T14:43:22Z",
+        "22646": "2026-12-11T14:43:30Z",
+        "22651": "2026-12-11T14:43:36Z"
+      },
+      "kind": "segment",
+      "root": "b241",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48819773715"
     }
   ],
-  "updatedAt": "2026-12-11T15:55:45.983Z",
+  "updatedAt": "2026-12-11T16:00:11.962Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
     "mode": "shadow",
     "reds": 1,
     "hinted": 1,
-    "culpritNamed": 0,
+    "culpritNamed": 1,
     "culpritUnnamed": 0,
     "namedLanded": 0
   }
