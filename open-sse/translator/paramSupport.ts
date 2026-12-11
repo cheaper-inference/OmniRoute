@@ -417,6 +417,18 @@ export function applyConfigFilters(
  * delete it from the outbound body. Lets emitters of identity fields (CLI
  * fingerprint metadata injection) honor the operator's filter instead of
  * re-adding a field the filter just stripped.
+ *
+ * Two deliberate divergences from applyConfigFilters, both safe for this
+ * caller:
+ * - `block` is authoritative over `allow`: a field listed in both reports as
+ *   blocked here even though the allowlist restore would keep a client-sent
+ *   copy on the wire. Under-blocking costs one 400 that the recovery loop
+ *   handles; over-blocking only skips the injection — the safe direction.
+ * - The `model` key is the request-level routing-resolved model, while the
+ *   executor applies the filter with the outbound body's model (after
+ *   translation). They diverge only when translation renames the model id —
+ *   unreachable on the normal mistral path, and the miss degrades to the
+ *   provider-level blocklist check.
  */
 export function isParamBlockedByConfig(
   provider: string | null | undefined,
