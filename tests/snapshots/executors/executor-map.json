@@ -575,6 +575,11 @@
       "configSource": "qoder",
       "provider": "qoder"
     },
+    "qoder2api": {
+      "className": "Qoder2apiExecutor",
+      "configSource": "<custom-config>",
+      "provider": "qoder2api"
+    },
     "qwenwork": {
       "className": "QwenworkExecutor",
       "configSource": "qwenwork",
@@ -751,6 +756,6 @@
       "provider": "zai-web"
     }
   },
-  "keyCount": 150,
+  "keyCount": 151,
   "sharedInstances": []
 }
