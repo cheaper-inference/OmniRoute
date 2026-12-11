@@ -2,46 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b291",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b291-590c5dd0a596",
-    "candidateSha": "590c5dd0a59680276e3f90fe48fc08a4c5514b2e",
-    "baseSha": "89eb563d39fd6fd3005905da7ea134de9c984746",
-    "treeSha": "f5b4af377026e99c7acb4bb9b30db8a84fc9ea8c",
-    "prs": [
-      {
-        "n": 22625,
-        "head": "b46af9279d999239eef1ca119ebf8635beae9e8c",
-        "title": "feat(monitoring): count empty turns per model in /api/monitoring/health",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T21:54:07Z"
-      },
-      {
-        "n": 22677,
-        "head": "731ee84a217d852c6c4be99e1c863cfbc76352a4",
-        "title": "docs: say OmniCopilot 1.5.4 is the current release on both stores",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T21:56:37Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-11T21:57:42.055Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "a9956a40695e34aff9b0d5125362a42cbc3b41a4",
-    "chainPrs": [
-      {
-        "n": 22616,
-        "head": "523b507d4cf6eee6ca564ade6170bae51e02deff",
-        "title": "chore(deps): bump electron to 45.7.0",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T21:46:25Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "590c5dd0a59680276e3f90fe48fc08a4c5514b2e",
+      "ref": "omni-queue/release-v3.8.56/b291-590c5dd0a596",
+      "status": "green",
+      "startedAt": "2026-12-11T21:57:42.055Z",
+      "signatures": []
+    },
     {
       "baseSha": "89eb563d39fd6fd3005905da7ea134de9c984746",
       "ref": "omni-queue/release-v3.8.56/b290-89eb563d39fd",
@@ -104,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-11T15:24:53.826Z",
       "signatures": []
-    },
-    {
-      "baseSha": "183a6494582c12310bca2627363abaebcf04de4f",
-      "ref": "omni-queue/release-v3.8.56/b242-183a6494582c",
-      "status": "green",
-      "startedAt": "2026-12-11T15:02:00.984Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,34 +81,13 @@
   "counters": {
     "batchSeq": 291,
     "ciRuns": 167,
-    "landedPrs": 310,
-    "landedBatches": 153,
+    "landedPrs": 312,
+    "landedBatches": 154,
     "redBatches": 16,
     "bisections": 3,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T05:54:21.003Z",
-      "type": "landed",
-      "batchId": "b116",
-      "prs": [
-        21504,
-        21317
-      ],
-      "sha": "55cf509574a2c8862955e95b8c839da658da76cc",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48239467325"
-    },
-    {
-      "at": "2026-12-09T06:06:28.843Z",
-      "type": "checks-green",
-      "batchId": "b117",
-      "prs": [
-        21945
-      ],
-      "sha": "594db8e0e77c2481f89d958e8f3d049cdc94d855",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48241038124"
-    },
     {
       "at": "2026-12-09T06:06:52.195Z",
       "type": "land-blessed",
@@ -2988,9 +2929,32 @@
       ],
       "sha": "590c5dd0a59680276e3f90fe48fc08a4c5514b2e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48887910257"
+    },
+    {
+      "at": "2026-12-11T22:20:23.118Z",
+      "type": "land-blessed",
+      "batchId": "b291",
+      "prs": [
+        22625,
+        22677
+      ],
+      "sha": "590c5dd0a59680276e3f90fe48fc08a4c5514b2e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48887910257"
+    },
+    {
+      "at": "2026-12-11T22:20:26.525Z",
+      "type": "landed",
+      "batchId": "b291",
+      "prs": [
+        22625,
+        22677
+      ],
+      "sha": "590c5dd0a59680276e3f90fe48fc08a4c5514b2e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48887910257"
     }
   ],
-  "updatedAt": "2026-12-11T22:20:20.786Z",
+  "updatedAt": "2026-12-11T22:20:39.478Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3000,10 +2964,5 @@
     "culpritNamed": 1,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-11T22:13:32.536Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-11T22:20:20.786Z"
   }
 }
