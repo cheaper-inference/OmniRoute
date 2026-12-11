@@ -11,18 +11,27 @@ import path from "node:path";
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-client-identity-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
 
+// The mistral-vibe preset freezes its User-Agent at MODULE LOAD. A stray
+// MISTRAL_VIBE_CLIENT_VERSION export must not leak into that capture: clear
+// it before the catalog import and restore it right after (the frozen preset
+// then matches the pin constant the assertions compare against).
+const PREVIOUS_MISTRAL_VIBE_VERSION = process.env.MISTRAL_VIBE_CLIENT_VERSION;
+if (PREVIOUS_MISTRAL_VIBE_VERSION !== undefined) {
+  delete process.env.MISTRAL_VIBE_CLIENT_VERSION;
+}
 const {
   CLIENT_IDENTITY_PROFILES,
   CLIENT_IDENTITY_PROFILE_OPTIONS,
   getClientIdentityProfileHeaders,
   isClientIdentityProfileId,
 } = await import("../../src/shared/constants/clientIdentityProfiles.ts");
+if (PREVIOUS_MISTRAL_VIBE_VERSION !== undefined) {
+  process.env.MISTRAL_VIBE_CLIENT_VERSION = PREVIOUS_MISTRAL_VIBE_VERSION;
+}
 const { isForbiddenCustomHeaderName } =
   await import("../../src/shared/constants/upstreamHeaders.ts");
 const { DEFAULT_CODEX_CLIENT_VERSION } = await import("../../src/shared/constants/codexClient.ts");
-const { MISTRAL_VIBE_CLIENT_VERSION } = await import(
-  "../../open-sse/config/mistralVibeClient.ts"
-);
+const { MISTRAL_VIBE_CLIENT_VERSION } = await import("../../open-sse/config/mistralVibeClient.ts");
 const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
 const core = await import("../../src/lib/db/core.ts");
 
