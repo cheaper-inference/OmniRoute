@@ -2,29 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b218",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b218-ea47f46ad0e1",
-    "candidateSha": "ea47f46ad0e10c293c9591e38a2f614bfff81af2",
-    "baseSha": "3cccdc46f355cf16c697aed74275b373dd8504f2",
-    "treeSha": "510cdcf5ca7d7ec0506e4b15c74c2e51ad0b2725",
-    "prs": [
-      {
-        "n": 22671,
-        "head": "d5ec878fb0843243356f757ccdc2ad51a42e6cd7",
-        "title": "fix(i18n): keep \"Batch\" in German machine translations",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T11:01:17Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-11T11:02:07.845Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "ea47f46ad0e10c293c9591e38a2f614bfff81af2",
+      "ref": "omni-queue/release-v3.8.56/b218-ea47f46ad0e1",
+      "status": "green",
+      "startedAt": "2026-12-11T11:02:07.845Z",
+      "signatures": []
+    },
     {
       "baseSha": "3cccdc46f355cf16c697aed74275b373dd8504f2",
       "ref": "omni-queue/release-v3.8.56/b185-3cccdc46f355",
@@ -87,65 +73,21 @@
       "status": "green",
       "startedAt": "2026-12-10T14:39:28.219Z",
       "signatures": []
-    },
-    {
-      "baseSha": "9c82268417e6c95a25bad9c3ea3068ea6e13bb31",
-      "ref": "omni-queue/release-v3.8.56/b139-9c82268417e6",
-      "status": "green",
-      "startedAt": "2026-12-10T14:33:04.129Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 221,
+    "batchSeq": 222,
     "ciRuns": 150,
-    "landedPrs": 279,
-    "landedBatches": 140,
+    "landedPrs": 280,
+    "landedBatches": 141,
     "redBatches": 14,
     "bisections": 2,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T16:36:29.712Z",
-      "type": "checks-red",
-      "batchId": "b101",
-      "prs": [
-        21018,
-        21336,
-        22113
-      ],
-      "sha": "ce9f56313e9b701f88a002fde807206629355fd9",
-      "detail": "Gate / CI, Coverage",
-      "failedChecks": [
-        {
-          "name": "Gate / CI",
-          "conclusion": "failure"
-        },
-        {
-          "name": "Coverage",
-          "conclusion": "failure"
-        }
-      ],
-      "rerun": "none",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48107938438"
-    },
-    {
-      "at": "2026-12-08T16:36:43.196Z",
-      "type": "infra-retry",
-      "batchId": "b101-r1",
-      "prs": [
-        21018,
-        21336,
-        22113
-      ],
-      "sha": "ce9f56313e9b701f88a002fde807206629355fd9",
-      "detail": "retry 1/1: all 1 failure(s) are infrastructure (1 aggregate gate failure(s) ignored)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48107938438"
-    },
     {
       "at": "2026-12-08T17:04:00.629Z",
       "type": "checks-green",
@@ -2975,13 +2917,29 @@
       ],
       "sha": "ea47f46ad0e10c293c9591e38a2f614bfff81af2",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48772774745"
+    },
+    {
+      "at": "2026-12-11T11:25:08.075Z",
+      "type": "land-blessed",
+      "batchId": "b218",
+      "prs": [
+        22671
+      ],
+      "sha": "ea47f46ad0e10c293c9591e38a2f614bfff81af2",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48772774745"
+    },
+    {
+      "at": "2026-12-11T11:25:11.821Z",
+      "type": "landed",
+      "batchId": "b218",
+      "prs": [
+        22671
+      ],
+      "sha": "ea47f46ad0e10c293c9591e38a2f614bfff81af2",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48772774745"
     }
   ],
-  "updatedAt": "2026-12-11T11:25:05.258Z",
-  "batchWindow": 9,
-  "lastFullReadAt": "2026-12-11T11:15:29.548Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-11T11:25:05.258Z"
-  }
+  "updatedAt": "2026-12-11T11:25:39.147Z",
+  "batchWindow": 9
 }
