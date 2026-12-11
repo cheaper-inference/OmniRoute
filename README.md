@@ -839,7 +839,7 @@ Install **OmniCopilot**, start your OmniRoute server (the extension defaults to 
   <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ downloads</td></tr>
 </table>
 
-<sub>Current release on both stores: <b>1.5.3</b> (published on 29 November 2026). Marketplace installs and Open VSX downloads are different metrics and are not added together. A fork must implement VS Code's chat-provider API for the models to appear.</sub>
+<sub>Current release on both stores: <b>1.5.4</b> (published on 8 December 2026). Marketplace installs and Open VSX downloads are different metrics and are not added together. A fork must implement VS Code's chat-provider API for the models to appear.</sub>
 
 <table>
   <tr><th align="left">Capability</th><th align="left">What you get</th></tr>
