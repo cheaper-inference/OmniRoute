@@ -1838,6 +1838,21 @@ export class BaseExecutor {
         }
 
         const serializeRetryBody = async (b: unknown) => {
+          // Stealth fidelity: when the metadata field is rejected for this
+          // request (fieldDowngradeRecovery stripped it after an upstream 400,
+          // or a configured filter blocklists it), the retry must carry neither
+          // the metadata block NOR its `x-affinity` header — no real Vibe
+          // client ever sends x-affinity without a metadata block (capture:
+          // x-affinity always mirrors metadata.session_id). The recovery retries
+          // below reuse this attempt's fetchOptions.headers (=== finalHeaders),
+          // where the first injection left the header, so drop it here. Only
+          // retry paths call this serializer; the config-filter rejection path
+          // no-ops (the injection never ran, the header was never set), and the
+          // 429/WAF intra-URL loops build fresh headers per attempt, so they
+          // have no orphan to begin with.
+          if (shouldFingerprint && isFingerprintFieldRejected("metadata")) {
+            delete finalHeaders["x-affinity"];
+          }
           // A retry goes out with the same body-field order as the first send: the order is part of
           // the CLI fingerprint (see above), and the live body keeps the client's order.
           let retryBody = shouldFingerprint
