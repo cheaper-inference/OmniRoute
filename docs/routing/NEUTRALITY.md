@@ -1,0 +1,68 @@
+---
+title: "Routing neutrality"
+version: 3.8.56
+lastUpdated: 2026-12-10
+---
+
+# Routing neutrality
+
+> **Draft.** This page is under maintainer review and is not final.
+
+This page covers OmniRoute Community Edition at `release/v3.8.56`. Each statement names the file that implements it.
+
+## What sponsorship changes
+
+OmniRoute's sponsors are Kimi (Moonshot AI) and Cheaper Inference. Sponsorship changes what the dashboard shows. It gives a sponsor no extra score, rank or default in routing.
+
+- Provider grids pin Kimi first and Cheaper Inference second, with a brand accent and an "Open Source Friend" highlight (`src/app/(dashboard)/dashboard/providers/featuredProviders.ts`).
+- The home page shows a banner for each sponsor. Dismissing a banner hides it in that browser (`src/app/(dashboard)/dashboard/CheaperInferenceSponsorBanner.tsx`, `src/app/(dashboard)/dashboard/KimiSponsorBanner.tsx`).
+- Links to sponsor sites carry a campaign or affiliate parameter. Cheaper Inference links use `utm_source=omniroute` (`src/shared/constants/providers/apikey/gateways.ts`), and Kimi links use `aff=omniroute` (`src/shared/constants/providers/apikey/regional.ts`).
+- The Combos page has a Kimi Coding preset card. It creates a combo only when you click it (`src/app/(dashboard)/dashboard/combos/KimiComboPresetCard.tsx`).
+
+## What sponsorship does not change
+
+- Auto-Combo scoring weighs attributes of each candidate, such as quota, health, cost, latency, task fit and stability (`DEFAULT_WEIGHTS` in `open-sse/services/autoCombo/scoring.ts`). It has no sponsor term.
+- Tier classification reads provider names from `open-sse/services/tierDefaults.json`. No sponsor is listed there.
+- Only dashboard files import the featured-provider module. No routing, fallback or scoring code imports it.
+- Cheaper Inference is an API-key provider (`authType: "apikey"` in `open-sse/config/providers/registry/cheaperinference/index.ts`). It is not a keyless provider, and no seeded combo or alias points to it. It takes part in routing only after you add a key.
+- When Cheaper Inference and an existing provider offer the same bare image model id, the existing provider keeps it. Bare `nano-banana-pro` and `nano-banana-2` stay with Adobe Firefly, and the Cheaper Inference versions need the `cheaperinference/` prefix (`open-sse/config/providers/registry/cheaperinference/imageModels.ts`).
+
+## Provider-specific behavior
+
+- Endpoint URLs, request formats, media transport and model discovery differ per provider, so each provider has its own adapter.
+- A model id without a `provider/` prefix follows fixed rules that prefer Codex, OpenAI, OpenCode Zen, Claude Code (when you turn on that preference), Anthropic or Gemini in specific cases (`resolveModelByProviderInference` in `open-sse/services/model.ts`). When no rule applies, the first active provider in catalog order serves the id, and the other active providers that serve it become failover targets. A `provider/model` prefix always wins.
+- Cheaper Inference requests in Claude format get a default thinking configuration when the request makes no reasoning choice (`open-sse/handlers/chatCore/upstreamBody.ts`).
+- A Cheaper Inference `429` with code `payload_upload_quota` goes back to the client with no cooldown and no fallback. The code reports upload admission for that request, not the health of the account (`src/sse/services/ciPayloadQuotaFailure.ts`).
+- PDF and file inputs are not sent to Cheaper Inference when the model's file support is unknown (`open-sse/services/combo/mediaCompatibility.ts`).
+
+## Cost ranking
+
+- The cost factor uses prices stored in the repository. The Cheaper Inference tables state their source and capture date in a comment (`src/shared/constants/pricing/inference-hosts.ts`).
+- Stored prices update automatically only when you set `PRICING_SYNC_ENABLED=true` (`src/lib/pricingSync.ts`).
+- Stored prices can be out of date, and capture dates differ between providers.
+- OmniRoute compares only the providers you connected. Routing inside the Cheaper Inference marketplace happens in that service, outside OmniRoute.
+
+## Data that leaves a local install
+
+- Prompts and responses go to the upstream provider chosen for each request.
+- Three read-only requests, with no request body, are on by default:
+  - The update check queries npm, GitHub, Docker Hub and GHCR. `OMNIROUTE_NO_UPDATE_NOTIFIER` turns it off (`src/lib/system/versionCheck.ts`).
+  - The Arena leaderboard sync. `ARENA_ELO_SYNC_ENABLED=false` turns it off (`src/lib/arenaEloSync.ts`).
+  - The OpenRouter provider statistics fetch. `OPENROUTER_PROVIDER_STATS_ENABLED=false` turns it off (`src/lib/catalog/openrouterProviderStats.ts`).
+- The dashboard reads public announcements and the changelog from GitHub (`src/shared/utils/releaseNotes.ts`).
+- Radar feed sync, models.dev sync, pricing sync and cloud sync are opt-in. Cloud sync also needs `CLOUD_URL` (`src/lib/cloudSync.ts`).
+- Once you opt in to Radar, OmniRoute downloads signed feeds, and the feed service sees your IP address. If you unlock Radar with a GitHub star, OmniRoute sends your GitHub token once to verify the star, then a pass with your GitHub user ID and login on each sync. Voting on a promotion sends a random installation ID. See [Radar](../frameworks/RADAR.md).
+- The Community Edition ships no analytics SDK.
+- Credentials are encrypted at rest with AES-256-GCM when `STORAGE_ENCRYPTION_KEY` is set (`src/lib/db/encryption.ts`). The CLI, the start scripts, the Docker image and the desktop app generate the key on first run. Without it, credentials are stored in plaintext.
+
+## Managed service
+
+> **TODO (maintainers):** the managed (Enterprise) build has its own defaults. This section is held back until the maintainers review it.
+
+## How this is enforced
+
+> **TODO (maintainers):** link the neutrality regression suite and the review rule for routing and pricing changes once they land.
+
+## License
+
+OmniRoute is MIT-licensed (`LICENSE`).
