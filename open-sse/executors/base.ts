@@ -168,6 +168,7 @@ import {
   clampTopLevelMaxTokens,
   getLearnedMaxTokensCap,
 } from "../services/learnedMaxTokensCaps.ts";
+import { isParamBlockedByConfig } from "../translator/paramSupport.ts";
 import {
   isOfficialMistralApiUrl,
   refreshMistralSubscriptionPlan,
@@ -915,6 +916,14 @@ export class BaseExecutor {
     // Fields already stripped by the generic 400 field-downgrade below (once each,
     // across all fallback URLs — bounded retry loop).
     const strippedFields = new Set<string>();
+    // Rejection state for the CLI fingerprint's body-field injection: a field is
+    // rejected when this request's fieldDowngradeRecovery stripped it, or when a
+    // configured provider/model param filter blocklists it. Threaded into
+    // applyFingerprint so an injected identity field (Vibe `metadata`) is not
+    // re-added on a retry after the upstream rejected it — re-injecting would
+    // recreate the exact 400 the recovery just removed.
+    const isFingerprintFieldRejected = (field: string): boolean =>
+      strippedFields.has(field) || isParamBlockedByConfig(this.provider, model, field);
     // Explicit per-key tiers are policy, not optional compatibility hints.
     const forcedCodexTier = this.provider === "codex" && getApiKeyCodexServiceTier(credentials);
     // thinking_budget 400 clamp-and-retry below: upstream's learned max applied to
@@ -1636,6 +1645,7 @@ export class BaseExecutor {
           // eager stringify here would be a full multi-MB allocation, read never.
           const fingerprinted = applyFingerprint(fingerprintProvider, headers, transformedBody, {
             connectionId: activeCredentials?.connectionId ?? null,
+            isFieldRejected: isFingerprintFieldRejected,
           });
           finalHeaders = fingerprinted.headers;
           bodyString = fingerprinted.bodyString;
@@ -1805,6 +1815,7 @@ export class BaseExecutor {
           let retryBody = shouldFingerprint
             ? applyFingerprint(fingerprintProvider, {}, b as Record<string, unknown>, {
                 connectionId: activeCredentials?.connectionId ?? null,
+                isFieldRejected: isFingerprintFieldRejected,
               }).bodyString
             : JSON.stringify(b);
           if (usesClaudeCodeProtocol || this.provider === "claude") {

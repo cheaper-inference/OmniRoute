@@ -62,6 +62,14 @@ export interface CliFingerprintBodyInjectionContext {
    * caches (e.g. the mistral Vibe user_plan label).
    */
   connectionId?: string | null;
+  /**
+   * Request-scoped field rejection: true when `field` must NOT be injected —
+   * because the upstream rejected it earlier in this request (the executor's
+   * fieldDowngradeRecovery records stripped fields) or because a configured
+   * provider/model param filter blocklists it. Absent = no rejection state
+   * known; an injection may proceed.
+   */
+  isFieldRejected?: (field: string) => boolean;
 }
 
 /**
@@ -408,6 +416,13 @@ export interface ApplyFingerprintOptions {
    * connection. Never a secret.
    */
   connectionId?: string | null;
+  /**
+   * Request-scoped field rejection (stripped by fieldDowngradeRecovery, or
+   * blocklisted by a configured provider/model param filter). Threaded through
+   * to injectBodyFields so a rejected field is not re-injected on the retry —
+   * re-adding it would recreate the exact 400 the recovery just removed.
+   */
+  isFieldRejected?: (field: string) => boolean;
 }
 
 export function applyFingerprint(
@@ -458,6 +473,7 @@ export function applyFingerprint(
       headers,
       body: body as Record<string, unknown>,
       connectionId: options.connectionId,
+      isFieldRejected: options.isFieldRejected,
     });
     if (injected) {
       Object.assign(body as Record<string, unknown>, injected);

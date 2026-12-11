@@ -240,6 +240,12 @@ export function generateMistralVibeMessageId(): string {
 export function injectMistralVibeBodyFields(
   ctx: CliFingerprintBodyInjectionContext
 ): Record<string, unknown> | void {
+  // A rejection recorded for `metadata` wins over the injection: either the
+  // upstream 400'd on it and fieldDowngradeRecovery stripped it (re-injecting
+  // would recreate the exact 400 the recovery just removed), or a configured
+  // provider/model param filter blocklists it (the filter deleted it before
+  // the fingerprint ran). No metadata, no x-affinity re-set.
+  if (ctx.isFieldRejected?.("metadata")) return;
   const existing = ctx.body.metadata;
   if (
     existing !== null &&

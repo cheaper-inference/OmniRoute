@@ -410,5 +410,26 @@ export function applyConfigFilters(
   }
 }
 
+/**
+ * True when the provider- or model-level config filter (the DB-backed
+ * ProviderParamFilter store, incl. auto-learned "Unsupported parameter" entries)
+ * blocklists `field` for this provider/model — i.e. applyConfigFilters would
+ * delete it from the outbound body. Lets emitters of identity fields (CLI
+ * fingerprint metadata injection) honor the operator's filter instead of
+ * re-adding a field the filter just stripped.
+ */
+export function isParamBlockedByConfig(
+  provider: string | null | undefined,
+  model: string | null | undefined,
+  field: string
+): boolean {
+  if (!provider || !field) return false;
+  const config = getParamFilterConfig(provider);
+  if (!config) return false;
+  if (config.block.includes(field)) return true;
+  const modelCfg = config.models?.[model ?? ""];
+  return modelCfg?.block?.includes(field) === true;
+}
+
 // Exported for unit tests only — do not import from production code.
 export const __STRIP_RULES_FOR_TEST: ReadonlyArray<StripRule> = STRIP_RULES;
