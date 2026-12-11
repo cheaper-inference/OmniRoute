@@ -64,6 +64,7 @@ export interface ImageComboDispatchResult {
   data?: unknown;
   status?: number;
   error?: unknown;
+  submissionState?: "ambiguous" | "definitive-failure";
 }
 
 /**
@@ -189,6 +190,7 @@ export async function runImageComboTargets<T extends ImageComboTarget>(
     // the attempt. A genuinely different provider/account may still succeed;
     // retrying the same unpinned account would only duplicate the failure.
     if (
+      result.submissionState === "ambiguous" ||
       isTerminalMediaFailure({
         status,
         provider,
