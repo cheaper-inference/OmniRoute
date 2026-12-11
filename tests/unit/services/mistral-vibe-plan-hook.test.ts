@@ -30,11 +30,8 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-vibe-plan
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const { DefaultExecutor } = await import("../../../open-sse/executors/default.ts");
-const {
-  MISTRAL_SUBSCRIPTION_URL,
-  getMistralUserPlanLabel,
-  resetMistralSubscriptionPlanCache,
-} = await import("../../../open-sse/services/mistralSubscriptionFetcher.ts");
+const { MISTRAL_SUBSCRIPTION_URL, getMistralUserPlanLabel, resetMistralSubscriptionPlanCache } =
+  await import("../../../open-sse/services/mistralSubscriptionFetcher.ts");
 const core = await import("../../../src/lib/db/core.ts");
 
 const originalFetch = globalThis.fetch;
@@ -52,9 +49,7 @@ function chatCompletionResponse(): Response {
     JSON.stringify({
       id: "cmpl-test",
       object: "chat.completion",
-      choices: [
-        { index: 0, message: { role: "assistant", content: "ok" }, finish_reason: "stop" },
-      ],
+      choices: [{ index: 0, message: { role: "assistant", content: "ok" }, finish_reason: "stop" }],
       usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
     }),
     { status: 200, headers: { "Content-Type": "application/json" } }
@@ -175,11 +170,13 @@ test("a relay baseUrl never triggers the plan side-call — the relay key stays 
 
 test("an official baseUrl triggers the plan side-call through the dispatcher transport", async () => {
   const requests: RecordedRequest[] = [];
-  stubAmbientFetch(requests, () =>
-    new Response(JSON.stringify(CAPTURE_SUBSCRIPTION_BODY), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    })
+  stubAmbientFetch(
+    requests,
+    () =>
+      new Response(JSON.stringify(CAPTURE_SUBSCRIPTION_BODY), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
   );
 
   await withMistralCompat(() =>
@@ -210,16 +207,23 @@ test("a throwing plan side-call never takes down the request path", async () => 
   });
 
   // The main request must complete normally despite the failing side-call.
-  const response = await withMistralCompat(() =>
+  const result = (await withMistralCompat(() =>
     executeMistralChat({
       connectionId: "conn-sidecall-throw",
       apiKey: "official-key",
       baseUrl: "https://api.mistral.ai/v1",
     })
-  );
+  )) as { response: Response };
   await settleSideCall();
 
-  assert.ok(response, "the main chat request must still complete");
+  // The wrapped upstream response must be the SUCCESSFUL main chat dispatch —
+  // a truthy result object alone would also pass for an HTTP error response.
+  assert.equal(result.response.status, 200, "the main chat dispatch must have succeeded");
+  assert.equal(result.response.ok, true);
+  assert.ok(
+    requests.some((request) => request.url !== MISTRAL_SUBSCRIPTION_URL),
+    "a non-subscription (main chat) request must have been recorded"
+  );
   assert.equal(
     requests.some((request) => request.url === MISTRAL_SUBSCRIPTION_URL),
     true,
