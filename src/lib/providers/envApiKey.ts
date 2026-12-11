@@ -11,6 +11,7 @@
  * over the environment. The secret is never written to SQLite or logs.
  */
 
+import { isTerminalConnectionStatus } from "@/lib/providerAvailability";
 import { buildGeminiEnvCredentials } from "@/lib/providers/gemini";
 import { buildJinaEnvCredentials } from "@/lib/providers/jina";
 import {
@@ -49,6 +50,7 @@ export interface InferenceEnvCredentials {
 
 interface ProviderRef {
   provider?: string | null;
+  testStatus?: string | null;
 }
 
 interface ApiKeyProviderRef {
@@ -214,7 +216,7 @@ function activeProviderKeys(connections: readonly ProviderRef[]): Set<string> {
   return keys;
 }
 
-function providerAlreadyActive(keys: ReadonlySet<string>, provider: ApiKeyProviderRef): boolean {
+function hasProviderKey(keys: ReadonlySet<string>, provider: ApiKeyProviderRef): boolean {
   if (keys.has(provider.id)) return true;
   return typeof provider.alias === "string" && keys.has(provider.alias);
 }
@@ -252,19 +254,31 @@ function envCatalogStub(providerId: string, connectionId: string) {
   };
 }
 
-/**
- * Append secret-free connection stubs for API-key providers that are configured
- * only through the environment. An active dashboard row for that provider wins.
- */
 type EnvCatalogConnection = ReturnType<typeof envCatalogStub>;
 
+/**
+ * Append secret-free stubs for environment keys. An active dashboard row or a
+ * terminal-only dashboard pool takes precedence over an environment key.
+ */
 export function withEnvApiKeyCatalogConnections<T extends ProviderRef>(
-  connections: readonly T[]
+  connections: readonly T[],
+  dashboardConnections: readonly ProviderRef[]
 ): Array<T | EnvCatalogConnection> {
-  const active = activeProviderKeys(connections);
+  const blocked = activeProviderKeys(connections);
+  const terminal = new Set<string>();
+  const nonTerminal = new Set<string>();
+  for (const connection of dashboardConnections) {
+    const provider = connection.provider?.trim();
+    if (!provider) continue;
+    rememberProviderKey(isTerminalConnectionStatus(connection) ? terminal : nonTerminal, provider);
+  }
+  for (const key of terminal) {
+    if (!nonTerminal.has(key)) blocked.add(key);
+  }
+
   const stubs: EnvCatalogConnection[] = [];
   for (const provider of Object.values(APIKEY_PROVIDERS) as ApiKeyProviderRef[]) {
-    if (providerAlreadyActive(active, provider)) continue;
+    if (hasProviderKey(blocked, provider)) continue;
     const credentials = buildInferenceEnvCredentials(provider.id);
     if (!credentials) continue;
     stubs.push(envCatalogStub(provider.id, credentials.connectionId));

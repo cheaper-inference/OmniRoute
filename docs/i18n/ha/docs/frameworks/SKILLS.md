@@ -4,34 +4,33 @@
 
 ---
 
-> **Tushen gaskiya:** `src/lib/skills/` da `src/app/api/skills/`
-> **Sabuntawa ta ƙarshe:** 2026-06-28 — v3.8.40
+> **Tushen gaskiya:** `src/lib/skills/` a `src/app/api/skills/`
 
-OmniRoute yana samar da tsarin Skills mai faɗaɗawa wanda ke bai wa samfurin harshe (da masu gudanarwa) damar haɗa ƙwarewa masu sake amfani — daga karanta tsarin fayil da buƙatun HTTP zuwa aiwatar da lamba a cikin sandbox da ƙwarewar kasuwa da aka zaɓa.
+OmniRoute yana fallasa ƙwararrun ƙwararrun ƙwararrun ƙwararrun ƙirar harshe waɗanda ke ba da damar ƙirar harshe (da masu aiki) tsara damar sake amfani da — daga tsarin karantawa da buƙatun HTTP zuwa aiwatar da lambar yashi da ƙwarewar kasuwa.
 
-Skill wani sashe ne na aiki mai sigar da aka ayyana ta schema. OmniRoute na iya saka skills a matsayin ma’anar kayan aiki cikin buƙatun da ake fitarwa, tare kiran kayan aiki da ke dawowa daga samfurin, gudanar da handler da ya dace, sannan ya mayar da sakamakon ga samfurin domin tattaunawar ta ci gaba. Samfurin ba ya taɓa ganin yadda aka aiwatar — yana ganin hanyar mu’amala da kayan aikin kawai.
+Ƙwarewa siga ce, ƙayyadaddun tsari na naúrar aiki. OmniRoute na iya allurar ƙwarewa azaman ma'anar kayan aiki cikin buƙatun waje, sata kiran kayan aiki da ke dawowa daga samfurin, gudanar da mai sarrafa madaidaicin, da ciyar da sakamakon baya ga ƙirar don haka za a ci gaba da tattaunawa. Samfurin bai taɓa ganin aiwatar da — kawai kayan aikin kayan aiki ba.
 
 ---
 
-## Agent Skills da Omni Skills
+## Kwarewar Agent vs Skills na Omni
 
-OmniRoute yana da tsarukan skill guda biyu masu bambanci amma masu taimaka wa juna:
+OmniRoute tana da tsarin fasaha daban-daban guda biyu daban-daban:
 
-| Girma               | **Omni Skills** (wannan takarda)                                               | **Agent Skills**                                                                                     |
-| :------------------ | :----------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| Manufa              | Saka kayan aikin LLM + aiwatarwa cikin sandbox                                 | Kundin SKILL.md domin external agents su gano kuma su yi amfani da shi                               |
-| Tushen gaskiya      | `src/lib/skills/` + marketplace                                                | `src/lib/agentSkills/` + kundin adireshin `skills/`                                                  |
-| Yanayin runtime     | Ana sakawa cikin buƙatun da ake fitarwa, ana aiwatarwa yayin aukuwar tool-call | Kundin markdown tsayayye + wuraren gano REST/MCP/A2A                                                 |
-| Wa ke amfani da shi | OmniRoute da kansa (combo routing, kiran LLM masu shigowa)                     | External agents, MCP clients, A2A orchestrators                                                      |
-| Adadi               | Mai canzawa (marketplace ne ke ƙayyade shi)                                    | Shigarwar kundi 45 (API 23 + CLI 21 + config 1)                                                      |
-| Tsari               | `SkillDefinition` mai tool schema + handler                                    | `SKILL.md` frontmatter + jikin markdown                                                              |
-| Ganowa              | `/api/skills/*` REST + kayan aikin MCP na `omniroute_skills_*`                 | `/api/agent-skills/*` REST + kayan aikin MCP na `omniroute_agent_skills_*` + A2A `list-capabilities` |
+| Girma                     | **Kwarewar Omni** (wannan doka)                                                                    | **Ƙwararrun Wakili**                                                                        |
+| :------------------------ | :------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| Manufar                   | LLM kayan aiki allura + sandboxed kisa                                                             | SKILL.md catalog don wakilai na waje don ganowa da cinyewa                                  |
+| Tushen gaskiya            | `src/lib/skills/` + kasuwa                                                                         | `skills/` `src/lib/agentSkills/` +                                                          |
+| Yanayin aiki              | An yi allurar cikin buƙatun waje, wanda aka aiwatar akan abubuwan da suka faru na kiran kayan aiki | A tsaye catalog + REST/MCP/A2A gano ƙarshen maki                                            |
+| Wanene yake amfani da shi | OmniRoute kanta (gudun haɗawa, kiran LLM mai shigowa)                                              | Wakilai na waje, abokan cinikin MCP, mawaƙan A2A                                            |
+| Kidaya                    | Mai canzawa (kasuwa-kore)                                                                          | 45 katalogi shigarwar (23 API + 21 CLI + 1 config)                                          |
+| Tsarin                    | `SkillDefinition` tare da tsarin kayan aiki + mai sarrafa                                          | `SKILL.md` frontmatter + markdown jiki                                                      |
+| Ganowa                    | `/api/skills/*` REST + `omniroute_skills_*` MCP kayan aikin                                        | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP aikin + A2A `list-capabilities` |
 
-**Omni Skills** su ne injin aiwatarwa — suna ayyana abin da OmniRoute _zai iya yi_ lokacin da LLM ya kira kayan aiki.
+**Kwarewar Omni** Injin kisa ne — suna ayyana abin da OmniRoute _iya yi_ lokacin da LLM ya kira kayan aiki.
 
-**Agent Skills** su ne kundin takardu — suna bayyana wa external agents _yadda ake amfani da_ REST API da CLI na OmniRoute, tare da fayilolin SKILL.md masu tsari waɗanda za a iya saka kai tsaye cikin prompts na agent.
+**Ƙwararrun Wakili** sune katalogin takardun — suna bayyanawa ma'aikatan waje _yadda ake amfani da_ OmniRoute's REST API da CLI, tare da tsararrun fayilolin SKILL.md waɗanda za'a iya ciyar dasu kai tsaye cikin saƙon wakili.
 
-Don kundin Agent Skills, generator, kayan aikin MCP, da skill na A2A, duba [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Don katalojin Ƙwararrun Agent, janareta, kayan aikin MCP, da ƙwarewar A2A, duba [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -203,24 +202,24 @@ An ƙayyade `skill_executions.status` a matakin database: `CHECK(status IN ('pen
 
 ## REST API
 
-Dukkan endpoints suna ƙarƙashin `src/app/api/skills/`. Endpoints na gudanarwa (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) suna buƙatar **tabbatar da izinin gudanarwa** ta hanyar `requireManagementAuth()`. Hanyoyin marketplace/shigarwa suna amfani da `isAuthenticated()` mafi sauƙi (session ko API key).
+Duk wuraren ƙarewa suna rayuwa ƙarƙashin `src/app/api/skills/`. Maƙasudin ƙarshen gudanarwa (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) na buƙata** sarrafa kansa** via `requireManagementAuth()`. Gudun marketplace/install suna amfani da `isAuthenticated()` mai sauƙi (zama ko maɓallin API ).
 
-| Endpoint | Hanya | Manufa |
+| Ƙarshen Ƙarshe | Hanya | Manufar |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Jera ƙwarewar da aka yi wa rajista. Yana goyon bayan `?q=`, `?mode=on    | off | auto`, `?source=skillsmp | skillssh | local`, rarraba shafuka |
+| `/api/skills` | GET | Lissafin basirar rajista. Yana goyan bayan `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination |
 | `/api/skills/[id]` | PUT | Sabunta `enabled` ko `mode` |
 | `/api/skills/[id]` | DELETE | Cire rajista ta id |
-| `/api/skills/install` | POST | Shigar da ƙwarewa ta musamman (lambar handler + schema) |
-| `/api/skills/marketplace` | GET | Bincika kundin SkillsMP (yana mayar da fitattun tsoffin zaɓuɓɓuka idan `q` babu komai) |
-| `/api/skills/marketplace/install` | POST | Shigar da ƙwarewar SkillsMP (yana buƙatar provider mai aiki = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Bincika kundin skills.sh (`?q=&limit=`, iyaka mafi yawa 100) |
-| `/api/skills/skillssh/install` | POST | Shigar da ƙwarewar skills.sh (yana buƙatar provider mai aiki = `skillssh`) |
-| `/api/skills/executions` | GET | Tarihin aiwatarwa mai rarraba shafuka (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Aiwatar da ƙwarewar da aka yi wa rajista kai tsaye |
+| `/api/skills/install` | POST | Shigar da fasaha ta al'ada (ƙirƙirar lambar mai sarrafa + ) |
+| `/api/skills/marketplace` | GET | Bincika kundin SkillsMP (yana mayar da sanannen abubuwan da ba a so ba lokacin da `q` ba shi da komai) |
+| `/api/skills/marketplace/install` | POST | Shigar da fasaha SkillsMP (yana buƙatar mai bada aiki = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Bincika kundin kundin skills.sh (`?q=&limit=`, wanda aka caje a 100) |
+| `/api/skills/skillssh/install` | POST | Shigar da fasaha skills.sh (yana buƙatar mai bada aiki = `skillssh`) |
+| `/api/skills/executions` | GET | Paginated tarihin kisa (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Yi aikin ad-hoc mai rijista |
 
-Endpoint na `POST /api/skills/executions` yana mayar da HTTP `503` tare da `{ error: "Skills execution is disabled..." }` idan `settings.skillsEnabled === false` (`executor.ts:42-45`). Masu gudanarwa za su iya kunna ko kashe babban maɓallin daga **Saituna → AI**.
+Ƙarshen `POST /api/skills/executions` yana dawo da HTTP `503` tare da `{ error: "Skills execution is disabled..." }` lokacin `settings.skillsEnabled === false` (`executor.ts:42-45`). Masu aiki za su iya jujjuya babban canji daga** Saitunan → AI** .
 
-### Misali: shigar da ƙwarewa ta musamman
+### Misali: shigar da fasaha na al'ada
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-String ɗin `handlerCode` **binciken sunan handler** ne — ba lambar da za a iya aiwatarwa ba. Mai aiwatarwa yana danganta shi ta hanyar `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Shigarwa daga marketplace suna adana rubutun SKILL.md a wannan field a matsayin takaddun bayani, sannan su bi da aiwatarwa ta hanyar kiraye-kirayen kayan aiki da model ya samar. Ba a yin eval ga source da mai amfani ya bayar yadda ya ga dama.
+Zaren `handlerCode` a** duba sunan mai sarrafa** — ba za a iya aiwatar da code ba. Mai aiwatar da taswirar ta ta hanyar `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Wurin shigar da kasuwa yana adana rubutun SKILL.md a cikin wannan filin azaman takardu da aiwatar da hanya ta hanyar kiran kayan aiki da aka samar. Tushen da aka ba mai amfani na sabani ba a ɓata ba.
 
 ---
 

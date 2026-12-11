@@ -4,7 +4,7 @@
 
 ---
 
-> **진실의 출처:** `electron/` 작업 공간** 마지막 업데이트:** 2026-06-28 — v3.8.40
+> **진실의 출처:** `electron/` 작업 공간
 
 OmniRoute 는 다음을 기반으로 하는 크로스 플랫폼 데스크탑 앱(Windows / macOS / Linux)을 제공합니다.**Electron** +** 전자 빌더 26.10** . 데스크탑 앱은 Next.js 독립형 서버를 하위 프로세스로 생성하고 `BrowserWindow` 를 가리키며 시스템 트레이, 자동 업데이트, IPC 브리지 및 제로 구성 비밀 부트스트랩을 추가합니다.
 
@@ -149,6 +149,16 @@ spawn(process.execPath, [serverScript], {
 - `before-quit` 우아한 SIGTERM (WAL 체크포인트)를 위해 최대 5초를 기다린 다음 SIGKILL 보냅니다.
 - 트레이의 포트 전환기(`20128`, `3000`, `8080`)는 서버를 중지하고 다시 시작한 다음 BrowserWindow 를 다시 로드합니다.
 
+### 다음 무료 포트(선택)
+
+기본적으로 임베디드 서버는 포트 `20128` 요청하고 거기서 중지합니다. `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (다시 시작해야 하는 기능 플래그, 기본값은 꺼짐)를 사용하면 사용 중인 `20128` 앱이 한 번에 하나씩 `20133` 에서 `20129` 로 시도하고 바인딩할 수 있는 첫 번째 항목을 사용하도록 합니다.
+
+- **깃발을 읽는 곳.** Electron 기본 프로세스는 CommonJS 이며 데이터베이스나 대시보드가 존재하기 전에 서버를 시작하므로 해당 환경(프로세스 환경, `<DATA_DIR>/.env` 또는 `<DATA_DIR>/server.env` 에서 플래그를 읽습니다. 플래그의 대시보드 재정의는 기본 프로세스에서 읽혀지지 않습니다. 환경 변수를 설정하고 앱을 다시 시작하세요. 패키지된 앱에는 zod 종속성이 없으므로 플래그 값과 IPC 이벤트는 `electron/lib/localServerStartup.js` (엄격한 유형, 포트 범위, 제한된 코드, 일치하는 토큰)에서 직접 검증됩니다.
+- **확인된 바인드만 계산됩니다.** 서버 래퍼(`server-ws.mjs`)는 쉘이 환경(`OMNIROUTE_EMBEDDED_BIND_TOKEN`)을 통과하는 시도별 토큰이 태그된 개인 IPC 채널을 통해 쉘에 `listening` 또는 수신 오류를 보고합니다. 쉘은 활성 하위 항목이 보고한 `EADDRINUSE` 와 해당 하위 항목이 종료된 후에만 다음 포트로 이동합니다. `20128` 에서 `200` 에 응답하는 또 다른 프로그램은 아무것도 승인하지 않습니다. 창 URL, 트레이, `port-changed`, `server-status`, `get-app-info` 및 서버의 `PORT`/`OMNIROUTE_PORT` 은 모두 활성 하위 항목이 확인한(그리고 상태 확인을 통과한) 포트를 따릅니다.
+- **범위.** 기본 포트만 있는 로컬 그래픽 모드입니다. 명시적인 `PORT` 또는 `OMNIROUTE_PORT`, 분할 `API_PORT`/`DASHBOARD_PORT`, 원격 서버, 개발 모드 및 헤드리스 모드는 단일 포트 시작을 유지합니다. 다시 시작하면 트레이 포트 전환기가 확인된 포트를 계속 사용하고 다시는 검색하지 않습니다. 임의 포트 대체는 없습니다.
+- **모든 포트가 사용 중일 때** (또는 `EACCES` 와 같은 다른 이유로 바인딩이 실패함) 앱이 오류 상자를 표시하고 창을 여는 대신 종료됩니다.
+- **레거시 번들.** `server-ws.mjs` 가 바인드를 보고하지 않는 번들(이전 빌드 또는 기본 `server.js`)은 포트를 확인할 수 없으므로 검색이 중단되고 시작은 레거시입니다.
+
 ## 구성이 필요 없는 비밀 부트스트랩
 
 처음 실행 시 기본 프로세스는 누락된 비밀을 자동 생성하고 유지합니다.
@@ -198,7 +208,7 @@ spawn(process.execPath, [serverScript], {
 
 ## 자동 업데이트
 
-GitHub 공급자(`diegosouzapw/OmniRoute`)와 함께 `electron-updater` 사용합니다.
+GitHub 공급자(`cheaper-inference/OmniRoute`)와 함께 `electron-updater` 사용합니다.
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - `update-status` IPC 통해 렌더러로 전달되는 이벤트: `checking`, `available`, `not-available`, `downloading` ( `percent` 사용 ), `downloaded`, `error`
@@ -210,6 +220,12 @@ GitHub 공급자(`diegosouzapw/OmniRoute`)와 함께 `electron-updater` 사용�
 1. `npm run build` → Next.js `.next/standalone` 에서 독립형입니다.
 2. `prepare-electron-standalone.mjs` → 는 `.next/electron-standalone` 로 다시 준비하고 `server.js` + `required-server-files.json` 내부의 절대 경로를 다시 작성하여 번들이 재배치 가능하도록 합니다.
 3. `electron-builder` 패키지 `main.js`, `preload.js`, `node_modules` 및 `extraResources: { ../.next/electron-standalone → app }`.
+
+### 수명주기 스크립트를 비활성화한 상태로 설치
+
+`electron/` 에서 `npm ci --ignore-scripts` 실행합니다. 데스크탑 잠금 파일에는 승인된 설치 후크가 없습니다. 릴리스 워크플로는 공유 독립 실행형 및 실행자별 폴백에 대해 동일한 스크립트 없는 루트 설치를 사용한 다음 패키징하기 전에 플랫폼 옵션을 수화합니다.
+
+`prepare:bundle` 단계적 `better-sqlite3` 패키지와 호스트용 Node-API 사전 빌드가 필요합니다. 교차 패키징의 경우 설치 프로그램 대상과 일치하도록 `ELECTRON_TARGET_PLATFORM` 및 `ELECTRON_TARGET_ARCHS` 설정하십시오. Linux 릴리스에서는 `linux` 및 `x64,arm64` 사용하여 두 glibc 사전 빌드를 모두 확인합니다.
 
 ### 빌드 타겟
 
@@ -273,7 +289,7 @@ AppImage 서명은 선택 사항입니다. — 서명하는 경우 `LINUX_GPG_KE
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-릴리스는 GitHub 릴리스(`diegosouzapw/OmniRoute`)에 게시되며 `electron-updater` 새 버전을 확인하는 곳이기도 합니다.
+릴리스는 GitHub 릴리스(`cheaper-inference/OmniRoute`)에 게시되며, 여기서도 `electron-updater` 는 새 버전을 확인합니다.
 
 ## 문제 해결
 

@@ -4,21 +4,20 @@
 
 ---
 
-> **Hiteles forrás:** `src/lib/agentSkills/` (katalógus, generátor, elemzők) + `skills/` könyvtár (SKILL.md fájlok)
-> **Utolsó frissítés:** 2026-08-02 — v3.8.50
+> **Az igazság forrása:** `src/lib/agentSkills/` (katalógus, generátor, elemző) + `skills/` könyvtár (SKILL.md fájlok)
 
-Az Agent Skills strukturált SKILL.md fájlok, amelyek megtanítják a külső ügynököknek, MCP-klienseknek és A2A-orkesztrátoroknak, hogyan használják az OmniRoute REST API-ját és CLI-jét. Az [Omni Skills](./SKILLS.md) funkciótól eltérően (amely az OmniRoute-on belül végrehajtott LLM-eszközdefiníciókat tartalmazza) az Agent Skills egy _dokumentációs katalógus_ — statikus markdown-tartalom, amely közvetlenül beilleszthető az ügynök kontextusába.
+Az Agent Skills strukturált SKILL.md fájlok, amelyek megtanítják a külső ügynököket, MCP klienseket és A2A hangszerelőket OmniRouteREST API és CLI használatára. [Az Omni Skills-](./SKILLS.md) től eltérően (amelyek OmniRoute belül végrehajtott LLM eszközdefiníciók), az ügynökkészségek egy _dokumentációs katalógus_ — statikus leértékelés, amely közvetlenül az ügynök környezetébe betáplálható.
 
 ---
 
 ## Áttekintés
 
-A katalógus **45 Agent Skillt** tartalmaz (23 REST API + 21 CLI + 1 konfigurációs munkafolyamat). Minden skill a következőkkel rendelkezik:
+A katalógus tartalmazza** 45 Ügynöki készségek** (23 REST API + 21 CLI + 1 konfigurációs munkafolyamat). Mindegyik készség rendelkezik:
 
-- Egy **kanonikus azonosító** (`omni-auth`, `cli-serve` stb.)
-- Egy **SKILL.md** fájl a `skills/{id}/SKILL.md` helyen, YAML frontmatterrel (`name`, `description`) és részletes markdown-törzzsel
-- Az OpenAPI-specifikációból és a CLI-nyilvántartásból származtatott **REST-végpontok** (API-skillek) vagy **CLI-alparancsok** (CLI-skillek)
-- Egy **nyers GitHub-URL** az élő lekéréshez: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** kanonikus ID** (`omni-auth`, `cli-serve` stb.)
+- A**SKILL.md** fájl `skills/{id}/SKILL.md` ben YAML frontmatter (`name`, `description`) + rich markdown szöveggel
+- **REST végpontok** (API készségek) ill**CLI alparancsok** (CLI skill ) a OpenAPI spec és CLI nyilvántartásból származik
+- A**GitHub nyers URL** élő letöltéshez: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ A protokoll részleteit lásd az [A2A-SERVER.md](./A2A-SERVER.md) dokumentumban.
 
 ---
 
-## Hogyan használják a külső ügynökök a készségeket
+## Hogyan használnak fel készségeket a külső ügynökök
 
-### 1. Felderítés REST-en keresztül
+### 1. Felfedezés REST segítségével
 
 ```bash
-# A teljes katalógus lekérése
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# A SKILL.md lekérése kontextusinjektáláshoz
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Felderítés MCP-n keresztül
+### 2. Felfedezés MCP segítségével
 
 ```typescript
-// Egy Claude Desktop / Cursor MCP-kliensben:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → AgentSkill-elemek tömbje, mindegyikhez tartozó rawUrl mezővel
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Felderítés A2A-n keresztül
+### 3. Felfedezés A2A segítségével
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# A table egy markdown-tábla mind a 45 készségazonosítóval és a rawUrl oszlopokkal
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Közvetlen nyers GitHub-lekérés (nincs szükség szerverre)
+### 4. Közvetlen GitHub nyers lekérés (nincs szükség szerverre)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ A generátor válasza egy `GeneratorReport`:
 
 ---
 
-## Lefedettségi API
+## Lefedettség API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

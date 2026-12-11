@@ -66,16 +66,17 @@ function environment(dir, retry, extra = {}) {
   delete env.NODE_TEST_CONTEXT;
   delete env.OMNI_TEST_RETRY;
   delete env.OMNI_TEST_RETRY_BUDGET_SECONDS;
+  delete env.OMNI_TEST_SILENCE_LIMIT_SECONDS;
   if (retry) env.OMNI_TEST_RETRY = "1";
   return { ...env, ...extra };
 }
 
-function run(dir, command, { retry = true, env = {} } = {}) {
+function run(dir, command, { retry = true, env = {}, encoding = "utf8", timeout = 120_000 } = {}) {
   const result = spawnSync(process.execPath, [SCRIPT, ...command], {
     cwd: dir,
     env: environment(dir, retry, env),
-    encoding: "utf8",
-    timeout: 120_000,
+    encoding,
+    timeout,
   });
   assert.ifError(result.error);
   return result;
@@ -378,6 +379,165 @@ test("a second run that outlives its budget is killed and settles nothing", asyn
   };
   for (let i = 0; i < 50 && alive(); i++) await sleep(100);
   assert.equal(alive(), false, "the test process of the second run is gone");
+});
+
+const HAS_PROC = process.platform === "linux" && existsSync("/proc/self/task");
+const FAKE_RUNNER = `
+  import { spawn } from "node:child_process";
+  const child = spawn(process.execPath, [process.argv[2]], {
+    env: { ...process.env, NODE_TEST_CONTEXT: "child-v8" },
+    stdio: "inherit",
+  });
+  // Let a broken watchdog fail the test without leaving a test process behind.
+  const cleanup = setTimeout(() => child.kill("SIGTERM"), Number(process.argv[3]));
+  child.once("exit", (code, signal) => {
+    clearTimeout(cleanup);
+    if (code === 0) return;
+    console.log(JSON.stringify({ runner: process.pid, child: child.pid, code, signal }));
+    process.exitCode = 1;
+  });`;
+
+test(
+  "the silence watchdog kills the stuck test file and leaves its runner and wrapper alive",
+  { skip: !HAS_PROC, timeout: 20_000 },
+  (t) => {
+    const dir = toys(t, {
+      "stuck file.test.mjs": "setInterval(() => {}, 1000);",
+      "runner.mjs": FAKE_RUNNER,
+    });
+    const started = performance.now();
+    const result = run(
+      dir,
+      [
+        "node",
+        join(ROOT, "scripts/dev/with-env.mjs"),
+        "node",
+        "runner.mjs",
+        "stuck file.test.mjs",
+        "12000",
+      ],
+      { retry: false, env: { OMNI_TEST_SILENCE_LIMIT_SECONDS: "2" }, timeout: 18_000 }
+    );
+    const elapsed = performance.now() - started;
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    const { runner, child, code, signal } = JSON.parse(result.stdout.trimEnd().split("\n").at(-1));
+    assert.deepEqual({ code, signal }, { code: null, signal: "SIGKILL" });
+    assert.ok(elapsed < 10_000, `took ${elapsed} ms`);
+    assert.deepEqual(annotations(result), ["::error title=Test file stuck::stuck file.test.mjs"]);
+    assert.match(result.stderr, /\[test-retry\].*process tree/);
+    assert.match(result.stderr, /pid=\d+ ppid=\d+ state=\w age=[\d.]+s cmdline=.*with-env\.mjs/);
+    assert.match(
+      result.stderr,
+      new RegExp(`pid=${runner} ppid=\\d+ state=\\w age=[\\d.]+s cmdline=.*runner\\.mjs`)
+    );
+    assert.match(
+      result.stderr,
+      new RegExp(
+        `pid=${child} ppid=${runner} state=\\w age=[\\d.]+s cmdline=.*stuck file\\.test\\.mjs`
+      )
+    );
+    for (const section of ["status", "wchan", "stack"]) {
+      assert.match(result.stderr, new RegExp(`\\[test-retry\\] /proc/${child}/${section}:\\n.+`));
+    }
+    assert.match(result.stderr, /\n(?:Name:\s+node|unreadable: [A-Z]+)\n/);
+  }
+);
+
+test(
+  "the default silence limit allows 60 quiet seconds and forwards every byte",
+  { timeout: 100_000 },
+  (t) => {
+    const dir = toys(t, {
+      "slow.test.mjs": `
+      setTimeout(() => {
+        process.stdout.write(Buffer.from([0x00, 0xe2]));
+        process.stdout.write(Buffer.from([0x82, 0xac, 0xff]));
+        process.stderr.write(Buffer.from([0x00, 0xff, 0x0a]));
+      }, 60_000);`,
+      "runner.mjs": FAKE_RUNNER,
+    });
+    const started = performance.now();
+    const result = run(dir, ["node", "runner.mjs", "slow.test.mjs", "85000"], {
+      retry: false,
+      encoding: "buffer",
+      timeout: 95_000,
+    });
+    assert.equal(result.status, 0, result.stdout.toString() + result.stderr.toString());
+    assert.equal(result.signal, null);
+    assert.ok(performance.now() - started >= 60_000);
+    assert.deepEqual(result.stdout, Buffer.from([0x00, 0xe2, 0x82, 0xac, 0xff]));
+    assert.deepEqual(result.stderr, Buffer.from([0x00, 0xff, 0x0a]));
+  }
+);
+
+test("a silent command with no test-file children is never killed", { timeout: 30_000 }, (t) => {
+  const dir = toys(t, {
+    "runner.mjs":
+      'setTimeout(() => { console.log("runner finished"); process.exitCode = 27; }, 2500);',
+  });
+  const result = run(dir, ["node", "runner.mjs"], {
+    retry: false,
+    env: { OMNI_TEST_SILENCE_LIMIT_SECONDS: "1", NODE_TEST_CONTEXT: "child-v8" },
+    timeout: 25_000,
+  });
+  assert.equal(result.status, 27, result.stderr);
+  assert.equal(result.signal, null);
+  assert.equal(result.stdout, "runner finished\n");
+  assert.match(
+    result.stderr,
+    HAS_PROC ? /\[test-retry\] no stuck test file found/ : /\[test-retry\].*\/proc is unavailable/
+  );
+  assert.doesNotMatch(result.stderr, /sent SIGKILL/);
+});
+
+test(
+  "a grandchild that keeps the output open cannot hold the script after the command exits",
+  { timeout: 60_000 },
+  (t) => {
+    const dir = toys(t, {
+      "runner.mjs": `
+      import { spawn } from "node:child_process";
+      const keeper = spawn(process.execPath, ["-e", "setTimeout(() => {}, 40_000)"], {
+        detached: true,
+        stdio: "inherit",
+      });
+      keeper.unref();
+      console.log(JSON.stringify({ keeper: keeper.pid }));`,
+    });
+    const started = performance.now();
+    const result = run(dir, ["node", "runner.mjs"], { retry: false, timeout: 55_000 });
+    const elapsed = performance.now() - started;
+    const { keeper } = JSON.parse(result.stdout.trim().split("\n")[0]);
+    t.after(() => {
+      try {
+        process.kill(keeper, "SIGKILL");
+      } catch {
+        // Gone already.
+      }
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(elapsed < 30_000, `took ${elapsed} ms`);
+    assert.match(result.stderr, /\[test-retry\] stdout or stderr still open/);
+  }
+);
+
+test("the silence limit is 600 s by default and rejects values outside the timer range", async (t) => {
+  const { silenceLimitSeconds } = await helpers();
+  const env = (value) => ({ OMNI_TEST_SILENCE_LIMIT_SECONDS: value });
+  assert.equal(silenceLimitSeconds({}), 600);
+  assert.equal(silenceLimitSeconds(env("")), 600);
+  for (const value of ["1", "2", "600", "2147483"]) {
+    assert.equal(silenceLimitSeconds(env(value)), Number(value));
+  }
+  const error = /OMNI_TEST_SILENCE_LIMIT_SECONDS must be a whole number of seconds/;
+  for (const value of ["0", "-1", "1.5", "no", " 2", "1e2", "2147484", "999999999999999999999"]) {
+    assert.throws(() => silenceLimitSeconds(env(value)), error, value);
+  }
+  const dir = toys(t, { "runner.mjs": 'console.log("unexpected run");' });
+  const result = run(dir, ["node", "runner.mjs"], { retry: false, env: env("0") });
+  assert.equal(result.status, 2);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, error);
 });
 
 test("the retry budget is 180 s by default and a whole number from 1 to 900", async (t) => {

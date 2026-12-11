@@ -68,6 +68,7 @@ import {
 } from "../../config/constants.ts";
 import { applyStatusRestatement } from "../../config/upstreamStatusRestatement.ts";
 import { appendGoogleDailyQuotaViolation } from "../../services/googleDailyQuota.ts";
+import { captureQuotaFailureForCallLog } from "./quotaFailureLogging.ts";
 
 import { updateProviderConnection, getProviderConnectionById } from "@/lib/db/providers";
 import { wasRefreshTokenRotated } from "@omniroute/open-sse/services/refreshSerializer.ts";
@@ -153,7 +154,7 @@ import {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- deps bag mirrors the barrel closure
 type Loose = any;
 
-export type StreamingDeps = Record<string, Loose>;
+export type StreamingDeps = Record<string, Loose> & { cachePrincipalId?: string | null };
 
 export async function runStreamingResponse(deps: StreamingDeps) {
   const result = await runStreamingResponseInner(deps);
@@ -216,6 +217,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     syncExecuteTranslatedBody,
     targetFormat,
     triedModels,
+    cachePrincipalId,
     trustedEffortContext,
     toolDisclosure,
     upstreamStream,
@@ -821,6 +823,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
           translatedBody,
           modelToCall: retryModelId,
           ...trustedEffortContext,
+          cachePrincipalId,
           provider,
           targetFormat,
           credentials: getExecutionCredentials(),
@@ -1156,7 +1159,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
       (upstreamDiagnostic = relogFallbackDiagnostic(reqLogger, provider, diagnostic));
     // Rate limiter updated in applyProviderFailureClassification
 
-    const finishHttpFailure = (errorCode: string) => {
+    const finishHttpFailure = async (errorCode: string) => {
+      await captureQuotaFailureForCallLog(provider, statusCode, upstreamErrorBody);
       persistAttemptLogs({
         upstreamHttpSelection,
         status: statusCode,

@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **ભાષાઓ:** 🇺🇸 [અંગ્રેજી](./ARCHITECTURE.md) | 🇪🇹 [અમ્હારિક](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [અરબી](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [અઝરબૈજાની](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [બલ્ગેરિયન](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [બંગાળી](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [બોસ્નિયન](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [ચેક](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [ડેનિશ](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [જર્મન](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [ગ્રીક](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [સ્પેનિશ](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [એસ્ટોનિયન](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [ફારસી](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [ફિનિશ](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [ફ્રેન્ચ](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [આઇરિશ](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [હૌસા](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [હીબ્રુ](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [હિન્દી](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [ક્રોએશિયન](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [હંગેરિયન](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [આર્મેનિયન](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [ઇન્ડોનેશિયન](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [ઇગ્બો](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [ઇટાલિયન](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [જાપાનીઝ](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [જ્યોર્જિયન](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ખ્મેર](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [કન્નડ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [કોરિયન](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [લિથુઆનિયન](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [લાતવિયન](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [મલયાલમ](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [મરાઠી](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [મલય](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [માલ્ટિઝ](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [બર્મીઝ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [નેપાળી](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [ડચ](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [નોર્વેજિયન](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ઓડિયા](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [પંજાબી](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [ફિલિપિનો](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [પોલિશ](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [પોર્ટુગીઝ (પોર્ટુગલ)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [પોર્ટુગીઝ (બ્રાઝિલ)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [રોમાનિયન](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [રશિયન](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [સિંહાલી](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [સ્લોવાક](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [સ્લોવેનિયન](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [સર્બિયન](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [સ્વીડિશ](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [સ્વાહિલી](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [તમિલ](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [તેલુગુ](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [થાઈ](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [ટર્કિશ](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [યુક્રેનિયન](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [ઉર્દૂ](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [ઉઝ્બેક](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [વિયેતનામીસ](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [યોરૂબા](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [ચીની (સરળીકૃત)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [ચીની (પરંપરાગત)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_છેલ્લે અપડેટ કરાયું: 2026-06-28_
+## કાર્યકારી સારાંશ
 
-## એક્ઝિક્યુટિવ સારાંશ
-
-OmniRoute એ Next.js પર બનેલ સ્થાનિક AI રૂટીંગ ગેટવે અને ડેશબોર્ડ છે. તે એકલ OpenAI- સુસંગત એન્ડપોઇન્ટ (`/v1/*`) પ્રદાન કરે છે અને અનુવાદ, ફોલબેક, ટોકન રિફ્રેશ અને વપરાશ ટ્રેકિંગ સાથે બહુવિધ અપસ્ટ્રીમ પ્રદાતાઓ પર ટ્રાફિકને રૂટ કરે છે.
+OmniRoute એ Next.js પર નિર્મિત સ્થાનિક AI રૂટિંગ ગેટવે અને ડેશબોર્ડ છે.
+તે એકલ OpenAI-સુસંગત એન્ડપૉઇન્ટ (`/v1/*`) પ્રદાન કરે છે અને અનુવાદ, ફૉલબૅક, ટોકન રિફ્રેશ તથા ઉપયોગ ટ્રૅકિંગ સાથે ટ્રાફિકને બહુવિધ અપસ્ટ્રીમ પ્રદાતાઓમાં રૂટ કરે છે.
 
 મુખ્ય ક્ષમતાઓ:
 
-- CLI/tools માટે OpenAI- સુસંગત API સપાટી (395 પ્રદાતાઓ, 159 એક્ઝિક્યુટર મોડ્યુલ્સ)
-- પ્રદાતા ફોર્મેટમાંRequest/response અનુવાદ
-- મૉડલ કૉમ્બો ફૉલબૅક (મલ્ટિ-મોડલ સિક્વન્સ)
-- `compositeTiers` દ્વારા રનટાઈમ ઓર્ડર સાથે સંરચિત કોમ્બો સ્ટેપ્સ (`provider + model + connection`)
-- એકાઉન્ટ-લેવલ ફૉલબેક (પ્રદાતા દીઠ મલ્ટિ-એકાઉન્ટ)
-- મુખ્ય ચેટ પાથમાં ક્વોટા પ્રીફ્લાઇટ અને ક્વોટા-અવેર P2C એકાઉન્ટ પસંદગી
-- OAuth + API-કી પ્રદાતા કનેક્શન મેનેજમેન્ટ (27 OAuth પ્રદાતા મોડ્યુલ્સ)
-- `/v1/embeddings` (18 પ્રદાતાઓ) દ્વારા જનરેશન એમ્બેડ કરવું
-- `/v1/images/generations` દ્વારા છબી બનાવવી (10 + પ્રદાતાઓ, 20 + મોડલ)
-- `/v1/audio/transcriptions` દ્વારા ઓડિયો ટ્રાન્સક્રિપ્શન (18 પ્રદાતાઓ)
+- CLI/ટૂલ્સ માટે OpenAI-સુસંગત API સપાટી (477 પ્રદાતાઓ, 159 એક્ઝિક્યુટર મોડ્યુલો)
+- પ્રદાતા ફોર્મેટ્સ વચ્ચે વિનંતી/પ્રતિસાદ અનુવાદ
+- મોડેલ કોમ્બો ફૉલબૅક (બહુ-મોડેલ ક્રમ)
+- સંરચિત કોમ્બો પગલાં (`provider + model + connection`) સાથે `compositeTiers` દ્વારા રનટાઇમ ક્રમબદ્ધતા
+- એકાઉન્ટ-સ્તરીય ફૉલબૅક (પ્રતિ પ્રદાતા બહુ-એકાઉન્ટ)
+- મુખ્ય ચેટ પાથમાં ક્વોટા પ્રીફ્લાઇટ અને ક્વોટા-જાગૃત P2C એકાઉન્ટ પસંદગી
+- OAuth + API-કી પ્રદાતા કનેક્શન વ્યવસ્થાપન (27 OAuth પ્રદાતા મોડ્યુલો)
+- `/v1/embeddings` દ્વારા એમ્બેડિંગ જનરેશન (18 પ્રદાતાઓ)
+- `/v1/images/generations` દ્વારા ઇમેજ જનરેશન (10+ પ્રદાતાઓ, 20+ મોડેલો)
+- `/v1/audio/transcriptions` દ્વારા ઑડિયો ટ્રાન્સક્રિપ્શન (18 પ્રદાતાઓ)
 - `/v1/audio/speech` દ્વારા ટેક્સ્ટ-ટુ-સ્પીચ (24 બિલ્ટ-ઇન પ્રદાતાઓ)
 - `/v1/videos/generations` દ્વારા વિડિયો જનરેશન (ComfyUI + SD WebUI)
-- `/v1/music/generations` (ComfyUI) દ્વારા સંગીત જનરેશન
-- `/v1/search` (20 પ્રદાતાઓ) દ્વારા વેબ શોધ
-- `/v1/moderations` દ્વારા મધ્યસ્થતા
-- `/v1/rerank` દ્વારા પુનઃક્રમાંકન
-- તર્કના નમૂનાઓ માટે ટેગ પાર્સિંગ (`<think>...</think>`) વિશે વિચારો
-- કડક OpenAI SDK સુસંગતતા માટે પ્રતિભાવ સેનિટાઇઝેશન
-- ક્રોસ-પ્રોવાઇડર સુસંગતતા માટે રોલ નોર્મલાઇઝેશન (ડેવલપર → સિસ્ટમ, સિસ્ટમ → વપરાશકર્તા)
-- સ્ટ્રક્ચર્ડ આઉટપુટ કન્વર્ઝન (json_schema → Gemini responseSchema)
-- પ્રદાતાઓ, કી, ઉપનામો, કોમ્બોઝ, સેટિંગ્સ, કિંમતો (122 DB મોડ્યુલ્સ) માટે સ્થાનિક દ્રઢતા
-- Usage/cost ટ્રેકિંગ અને વિનંતી લોગીંગ
-- multi-device/state સમન્વયન માટે વૈકલ્પિક ક્લાઉડ સિંક
-- API એક્સેસ કંટ્રોલ માટેIP allowlist/blocklist
-- થિંકિંગ બજેટ મેનેજમેન્ટ (passthrough/auto/custom/adaptive)
-- વૈશ્વિક સિસ્ટમ પ્રોમ્પ્ટ ઈન્જેક્શન
-- સત્ર ટ્રેકિંગ અને ફિંગરપ્રિંટિંગ
-- પ્રદાતા-વિશિષ્ટ પ્રોફાઇલ્સ સાથે મર્યાદિત પ્રતિ-એકાઉન્ટ ઉન્નત દર
-- પ્રદાતાની સ્થિતિસ્થાપકતા માટે સર્કિટ બ્રેકર પેટર્ન
-- મ્યુટેક્સ લોકીંગ સાથે એન્ટી થન્ડરીંગ હર્ડ પ્રોટેક્શન
-- હસ્તાક્ષર-આધારિત વિનંતી ડિડુપ્લિકેશન કેશ
-- ડોમેન સ્તર: ખર્ચ નિયમો, ફોલબેક નીતિ, લોકઆઉટ નીતિ
-- સંદર્ભ રિલે: એકાઉન્ટ રોટેશન સાતત્ય માટે સત્ર હેન્ડઓફ સારાંશ
-- ડોમેન સ્ટેટ પર્સિસ્ટન્સ (ફોલબેક, બજેટ, લોકઆઉટ, સર્કિટ બ્રેકર્સ માટેSQLite રાઈટ-થ્રુ કેશ)
-- કેન્દ્રિય વિનંતી મૂલ્યાંકન માટે નીતિ એન્જિન (લોકઆઉટ → બજેટ → ફોલબેક)
-- p50/p95/p99 લેટન્સી એકત્રીકરણ સાથે ટેલિમેટ્રીની વિનંતી કરો
+- `/v1/music/generations` દ્વારા સંગીત જનરેશન (ComfyUI)
+- `/v1/search` દ્વારા વેબ શોધ (20 પ્રદાતાઓ)
+- `/v1/moderations` દ્વારા મોડરેશન્સ
+- `/v1/rerank` દ્વારા રિરૅન્કિંગ
+- વિચાર ટૅગ પાર્સિંગ (`<think>...</think>`) રીઝનિંગ મોડેલો માટે
+- કડક OpenAI SDK સુસંગતતા માટે પ્રતિસાદ સૅનિટાઇઝેશન
+- ક્રોસ-પ્રદાતા સુસંગતતા માટે ભૂમિકા નૉર્મલાઇઝેશન (developer→system, system→user)
+- સંરચિત આઉટપુટ રૂપાંતરણ (json_schema → Gemini responseSchema)
+- પ્રદાતાઓ, કી, ઉપનામો, કોમ્બોઝ, સેટિંગ્સ અને કિંમતો માટે સ્થાનિક પર્સિસ્ટન્સ (122 DB મોડ્યુલો)
+- ઉપયોગ/કિંમત ટ્રૅકિંગ અને વિનંતી લૉગિંગ
+- બહુ-ડિવાઇસ/સ્ટેટ સિંક માટે વૈકલ્પિક ક્લાઉડ સિંક
+- API ઍક્સેસ નિયંત્રણ માટે IP મંજૂરસૂચિ/પ્રતિબંધસૂચિ
+- થિંકિંગ બજેટ વ્યવસ્થાપન (passthrough/auto/custom/adaptive)
+- વૈશ્વિક સિસ્ટમ પ્રોમ્પ્ટ ઇન્જેક્શન
+- સત્ર ટ્રૅકિંગ અને ફિંગરપ્રિન્ટિંગ
+- પ્રદાતા-વિશિષ્ટ પ્રોફાઇલ્સ સાથે પ્રતિ-એકાઉન્ટ ઉન્નત રેટ લિમિટિંગ
+- પ્રદાતા સ્થિતિસ્થાપકતા માટે સર્કિટ બ્રેકર પેટર્ન
+- મ્યુટેક્સ લૉકિંગ સાથે એન્ટિ-થન્ડરિંગ હર્ડ સુરક્ષા
+- સિગ્નેચર-આધારિત વિનંતી ડિડુપ્લિકેશન કૅશ
+- ડોમેન સ્તર: કિંમત નિયમો, ફૉલબૅક નીતિ, લૉકઆઉટ નીતિ
+- Context Relay: એકાઉન્ટ રોટેશનની સતતતા માટે સત્ર હસ્તાંતરણ સારાંશો
+- ડોમેન સ્ટેટ પર્સિસ્ટન્સ (ફૉલબૅક્સ, બજેટ્સ, લૉકઆઉટ્સ અને સર્કિટ બ્રેકર્સ માટે SQLite write-through કૅશ)
+- કેન્દ્રિય વિનંતી મૂલ્યાંકન માટે નીતિ એન્જિન (લૉકઆઉટ → બજેટ → ફૉલબૅક)
+- p50/p95/p99 લેટન્સ એકત્રીકરણ સાથે વિનંતી ટેલિમેટ્રી
 - `combo_execution_key` / `combo_step_id` દ્વારા કોમ્બો લક્ષ્ય ટેલિમેટ્રી અને ઐતિહાસિક કોમ્બો લક્ષ્ય આરોગ્ય
-- એન્ડ-ટુ-એન્ડ ટ્રેસિંગ માટે સહસંબંધ ID (X-Request-Id).
-- API કી દીઠ નાપસંદ સાથે અનુપાલન ઓડિટ લોગીંગ
-- LLM ગુણવત્તા ખાતરી માટે Eval માળખું
-- રીઅલ-ટાઇમ પ્રદાતા સર્કિટ બ્રેકર સ્થિતિ સાથે આરોગ્ય ડેશબોર્ડ
-- MCP સર્વર (110 સાધનો) 3 પરિવહન સાથે (stdio/SSE/Streamable HTTP)
-- A2A સર્વર (JSON-RPC 2.0 + SSE) કુશળતા અને કાર્ય જીવનચક્ર સાથે
-- મેમરી સિસ્ટમ (નિષ્કર્ષણ, ઇન્જેક્શન, પુનઃપ્રાપ્તિ, સારાંશ)
-- સ્કિલ્સ સિસ્ટમ (રજિસ્ટ્રી, એક્ઝિક્યુટર, સેન્ડબોક્સ, બિલ્ટ-ઇન સ્કીલ્સ)
-- પ્રમાણપત્ર વ્યવસ્થાપન અને DNS હેન્ડલિંગ સાથેMITM પ્રોક્સી
-- પ્રોમ્પ્ટ ઈન્જેક્શન ગાર્ડ મિડલવેર
-- કેવમેન, RTK, સ્ટેક્ડ પાઇપલાઇન્સ, કમ્પ્રેશન કોમ્બોઝ, લેંગ્વેજ પેક અને એનાલિટિક્સ સાથે પ્રોમ્પ્ટ કમ્પ્રેશન પાઇપલાઇન
-- ACP (એજન્ટ કોમ્યુનિકેશન પ્રોટોકોલ) રજિસ્ટ્રી
-- મોડ્યુલર OAuth પ્રદાતાઓ ( `src/lib/oauth/providers/` હેઠળ 22 વ્યક્તિગત મોડ્યુલો)
-- Uninstall/full-uninstall સ્ક્રિપ્ટો
-- OAuth પર્યાવરણ સમારકામ ક્રિયા
-- ઓપનએઆઈ-સુસંગત WS ક્લાયન્ટ્સ માટેWebSocket બ્રિજ (`/v1/ws`)
-- સમન્વયન ટોકન મેનેજમેન્ટ (issue/revoke, ETag-સંસ્કરણવાળા રૂપરેખા બંડલ ડાઉનલોડ)
-- GLM થિંકિંગ (`glmt`) પ્રથમ-વર્ગ પ્રદાતા પ્રીસેટ
-- હાઇબ્રિડ ટોકન ગણતરી (અંદાજ ફોલબેક સાથે પ્રદાતા-બાજુ `/messages/count_tokens` )
-- મોડલ ઉર્ફે ઓટો-સીડીંગ (સ્ટાર્ટઅપ સમયે 30 + ક્રોસ-પ્રોક્સી બોલી નોર્મલાઇઝેશન)
-- SSRF ગાર્ડ, ખાનગી URL બ્લોકિંગ અને રૂપરેખાંકિત પુનઃપ્રયાસ સાથે સુરક્ષિત આઉટબાઉન્ડ મેળવો
-- કૂલડાઉન-જાગૃત ચેટ રૂપરેખાંકિત `requestRetry` અને `maxRetryIntervalSec` સાથે ફરીથી પ્રયાસ કરે છે
-- સ્ટાર્ટઅપ પર Zod સાથે રનટાઇમ પર્યાવરણ માન્યતા
-- પૃષ્ઠ ક્રમાંકન, પ્રદાતા CRUD ઇવેન્ટ્સ અને SSRF- અવરોધિત માન્યતા લોગિંગ સાથે અનુપાલન ઓડિટ v2
+- એન્ડ-ટુ-એન્ડ ટ્રેસિંગ માટે Correlation ID (X-Request-Id)
+- API કી દીઠ ઑપ્ટ-આઉટ સાથે અનુપાલન ઑડિટ લૉગિંગ
+- LLM ગુણવત્તા ખાતરી માટે Eval ફ્રેમવર્ક
+- રિયલ-ટાઇમ પ્રદાતા સર્કિટ બ્રેકર સ્ટેટસ સાથે હેલ્થ ડેશબોર્ડ
+- MCP Server (110 ટૂલ્સ) સાથે 3 ટ્રાન્સપોર્ટ્સ (stdio/SSE/Streamable HTTP)
+- કુશળતાઓ અને ટાસ્ક લાઇફસાયકલ સાથે A2A Server (JSON-RPC 2.0 + SSE)
+- મેમરી સિસ્ટમ (એક્સ્ટ્રૅક્શન, ઇન્જેક્શન, રિટ્રીવલ, સારાંશીકરણ)
+- Skills સિસ્ટમ (રજિસ્ટ્રી, એક્ઝિક્યુટર, સેન્ડબૉક્સ, બિલ્ટ-ઇન સ્કિલ્સ)
+- સર્ટિફિકેટ વ્યવસ્થાપન અને DNS હૅન્ડલિંગ સાથે MITM પ્રોક્સી
+- Prompt injection guard મિડલવેર
+- Caveman, RTK, સ્ટૅક્ડ પાઇપલાઇન્સ, કમ્પ્રેશન કોમ્બોઝ, ભાષા પૅક્સ અને એનાલિટિક્સ સાથે પ્રોમ્પ્ટ કમ્પ્રેશન પાઇપલાઇન
+- ACP (Agent Communication Protocol) રજિસ્ટ્રી
+- મોડ્યુલર OAuth પ્રદાતાઓ (`src/lib/oauth/providers/` હેઠળ 22 વ્યક્તિગત મોડ્યુલો)
+- અનઇન્સ્ટૉલ/સંપૂર્ણ-અનઇન્સ્ટૉલ સ્ક્રિપ્ટ્સ
+- OAuth પર્યાવરણ રિપેર ઍક્શન
+- OpenAI-સુસંગત WS ક્લાયન્ટ્સ માટે WebSocket બ્રિજ (`/v1/ws`)
+- સિંક ટોકન વ્યવસ્થાપન (ઇશ્યૂ/રદબાતલ, ETag-વર્ઝનવાળા કન્ફિગ બંડલ ડાઉનલોડ)
+- GLM Thinking (`glmt`) ફર્સ્ટ-ક્લાસ પ્રદાતા પ્રીસેટ
+- હાઇબ્રિડ ટોકન કાઉન્ટિંગ (અંદાજ આધારિત ફૉલબૅક સાથે પ્રદાતા-બાજુનું `/messages/count_tokens`)
+- મોડેલ ઉપનામ ઑટો-સીડિંગ (સ્ટાર્ટઅપ સમયે 30+ ક્રોસ-પ્રોક્સી ડાયલેક્ટ નૉર્મલાઇઝેશન)
+- SSRF ગાર્ડ, ખાનગી URL બ્લૉકિંગ અને કન્ફિગર કરી શકાય તેવા રિટ્રાય સાથે સુરક્ષિત આઉટબાઉન્ડ ફેચ
+- કન્ફિગર કરી શકાય તેવા `requestRetry` અને `maxRetryIntervalSec` સાથે કૂલડાઉન-જાગૃત ચેટ રિટ્રાય
+- સ્ટાર્ટઅપ સમયે Zod સાથે રનટાઇમ પર્યાવરણ માન્યતા
+- પેજિનેશન, પ્રદાતા CRUD ઇવેન્ટ્સ અને SSRF-બ્લૉક કરેલા માન્યતા લૉગિંગ સાથે અનુપાલન ઑડિટ v2
 
-પ્રાથમિક રનટાઇમ મોડલ:
+પ્રાથમિક રનટાઇમ મોડેલ:
 
-- `src/app/api/*` હેઠળ Next.js એપ રૂટ ડેશબોર્ડ APIs અને સુસંગતતા APIs બંનેનો અમલ કરે છે
-- `src/sse/*` + `open-sse/*` માં વહેંચાયેલ SSE/routing કોર પ્રદાતા અમલીકરણ, અનુવાદ, સ્ટ્રીમિંગ, ફોલબેક અને ઉપયોગને સંભાળે છે
+- `src/app/api/*` હેઠળના Next.js એપ રૂટ્સ ડેશબોર્ડ API અને સુસંગતતા API બંને અમલમાં મૂકે છે
+- `src/sse/*` + `open-sse/*` માં આવેલું શેર કરાયેલ SSE/રૂટિંગ કોર પ્રદાતા એક્ઝિક્યુશન, અનુવાદ, સ્ટ્રીમિંગ, ફૉલબૅક અને ઉપયોગ સંભાળે છે
 
 ## સંદર્ભ આકૃતિઓ
 
@@ -513,10 +512,11 @@ FSM સંક્રમણો ઓટો કોમ્બોના સ્કોર�
 
 ## 5) ક્લાઉડ સિંક
 
-- શેડ્યુલર ઇનિશિયલાઇઝેશન: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
-- સમયાંતરે ચાલતું કાર્ય: `src/shared/services/cloudSyncScheduler.ts`
-- સમયાંતરે ચાલતું કાર્ય: `src/shared/services/modelSyncScheduler.ts`
-- કંટ્રોલ રૂટ: `src/app/api/sync/cloud/route.ts`
+- શેડ્યૂલર આરંભ: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- આવર્તક કાર્ય: `src/shared/services/cloudSyncScheduler.ts`
+- આવર્તક કાર્ય: `src/shared/services/modelSyncScheduler.ts`
+- આવર્તક કાર્ય (દરેક કનેક્શન માટે વૈકલ્પિક): `src/shared/services/modelHealthCheckScheduler.ts` — કનેક્શનના મોડેલ્સનું પરીક્ષણ કરે છે, નિષ્ફળતાઓને આપમેળે છુપાવે છે અને ફક્ત તેણે પોતે છુપાવેલી વસ્તુઓને જ પુનઃસ્થાપિત કરે છે (`src/lib/db/modelHealthAutoHidden.ts`)
+- નિયંત્રણ રૂટ: `src/app/api/sync/cloud/route.ts`
 
 ## વિનંતી જીવનચક્ર (`/v1/chat/completions`)
 

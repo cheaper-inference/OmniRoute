@@ -412,6 +412,25 @@ export function ensureCallLogsColumns(db: SqliteDatabase) {
       db.exec("ALTER TABLE call_logs ADD COLUMN resilience_actions TEXT DEFAULT NULL");
       console.log("[DB] Added call_logs.resilience_actions column");
     }
+    // added by 20261130222148_call_logs_quota_metadata; back-filled here for
+    // lineages that skipped the migration file — the call-log write path
+    // references these columns on every insert (guarded by hasCallLogsColumn).
+    if (!columnNames.has("quota_id")) {
+      db.exec("ALTER TABLE call_logs ADD COLUMN quota_id TEXT DEFAULT NULL");
+      console.log("[DB] Added call_logs.quota_id column");
+    }
+    if (!columnNames.has("quota_window")) {
+      db.exec("ALTER TABLE call_logs ADD COLUMN quota_window TEXT DEFAULT NULL");
+      console.log("[DB] Added call_logs.quota_window column");
+    }
+    if (!columnNames.has("retry_delay_ms")) {
+      db.exec("ALTER TABLE call_logs ADD COLUMN retry_delay_ms INTEGER DEFAULT NULL");
+      console.log("[DB] Added call_logs.retry_delay_ms column");
+    }
+    if (!columnNames.has("reset_at")) {
+      db.exec("ALTER TABLE call_logs ADD COLUMN reset_at INTEGER DEFAULT NULL");
+      console.log("[DB] Added call_logs.reset_at column");
+    }
 
     db.exec(
       "CREATE INDEX IF NOT EXISTS idx_call_logs_requested_model ON call_logs(requested_model)"

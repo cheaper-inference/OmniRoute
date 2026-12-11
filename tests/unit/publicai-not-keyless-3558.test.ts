@@ -15,10 +15,14 @@ test("#3558 PublicAI has no freeType:keyless catalog entries", () => {
   assert.equal(keyless.length, 0, `publicai must not be keyless; found ${keyless.length}`);
 });
 
-test("#3558 PublicAI catalog entries are classified one-time-initial", () => {
+test("#3558 PublicAI active catalog entries are classified one-time-initial", () => {
+  // https://platform.publicai.co/models (2026-12-04) no longer lists this Olmo model.
+  const retiredModelId = "allenai/Olmo-3-32B-Think";
   const entries = FREE_MODEL_BUDGETS.filter((b) => b.provider === "publicai");
-  assert.ok(entries.length > 0, "publicai still has catalog entries");
-  for (const e of entries) {
+  assert.equal(entries.find((entry) => entry.modelId === retiredModelId)?.freeType, "discontinued");
+  const activeEntries = entries.filter((entry) => entry.modelId !== retiredModelId);
+  assert.ok(activeEntries.length > 0, "publicai still has active entries");
+  for (const e of activeEntries) {
     assert.equal(e.freeType, "one-time-initial", `${e.modelId} should be one-time-initial`);
   }
 });

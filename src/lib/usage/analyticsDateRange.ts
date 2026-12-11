@@ -15,7 +15,7 @@ const ROLLING_DAYS: Readonly<Record<string, number>> = {
 
 export function getRangeStartIso(range: string, viewerTimeZone: string | null): string | null {
   if (range !== "ytd" && !Object.hasOwn(ROLLING_DAYS, range)) return null;
-  const timeZone = viewerTimeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const timeZone = viewerTimeZone ?? "UTC";
   const now = toDisplayDateTime(new Date(), timeZone);
   const start =
     range === "ytd"

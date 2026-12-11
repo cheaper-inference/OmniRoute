@@ -24,11 +24,11 @@ Her ikisi de her biri en fazla 200 karakterden oluşan 500'e kadar girişi kabul
 
 Öncelik: Önce reddedilenler listesi kontrol edilir (reddedilen bir giriş, izin verilenler listesiyle eşleşse bile her zaman gizlenir); İzin verilenler listesi boş olmadığında yalnızca eşleştiği girişler hayatta kalır.
 
-## Bir değil iki dar geçit
+## Bir değil iki nokta
 
-# #6512'den alınan ders (bir `hidePaidModels` -only katalog filtresi, birleşik aday havuzu bağımsız olarak oluşturulduğundan `auto/*` ücretli bir modele yönlendirilmesine hâlâ izin veriyor) burada da aynı şekilde geçerlidir. Eşleşen yüklem `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`), BOTH çağrılır:
+#6512 alınan ders (bir `hidePaidModels` -only katalog filtresi, birleşik aday havuzu bağımsız olarak oluşturulduğundan `auto/*` ücretli bir modele yönlendirilmesine hâlâ izin veriyor) burada da aynı şekilde geçerlidir. Eşleşen yüklem `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`), BOTH çağrılır:
 
-- `src/app/api/v1/models/catalog.ts` — `/v1/models` kendisi, kaynak başına aynı 5 geçiş noktasında listeleniyor `shouldHidePaid()` zaten kapılar (statik `PROVIDER_MODELS`, senkronize sağlayıcı satırları, özel satırlar, takma ad destekli satırlar, yönetilen geri dönüş satırları).
+- `src/app/api/v1/models/catalog.ts` — `/v1/models` kendisi, kaynak başına aynı 5 geçiş noktasında `shouldHidePaid()` zaten kapılar (statik `PROVIDER_MODELS`, senkronize sağlayıcı satırları, özel satırlar, takma ad destekli satırlar, yönetilen geri dönüş satırları), artı Kodeks yerel çıplak kimlik döngüsü (`CODEX_NATIVE_UNPREFIXED_MODELS`) ve OpenRouter canlı katalog sohbet satırları (#20970).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` —, eşdeğer `filterPaidOnlyCandidates()` çağrısından hemen sonra `virtualFactory.ts::buildPreparedPool` çağrılır, dolayısıyla reddedilen bir model hiçbir zaman `auto/*` aday havuzuna seçilemez.
 
 ## NOT filtresi nedir?
@@ -48,3 +48,16 @@ Yukarıdaki listeler gibi, yalnızca reklamı değiştirir:
 - açık bir `provider/model` kimliği yine de gönderilir ve `GET /v1/models/{id}` yine de bunu çözer;
 - gösterge tablosu kataloğu (model seçiciler tarafından kullanılan `GET /api/models/catalog`) daraltılmamış;
 - `auto/*` aday havuzlarına yansıtılmadığından `auto/*` kombinasyonları havuzlarının tamamını korur.
+
+## Yalın katalog (`leanCatalog`)
+
+Sentetik değişkenlerle (#9418, #13562) dolu uzun bir `/v1/models` listesinde boğulan istemciler için üçüncü bir katılım boole değeri, varsayılan olarak `false`. Yalnızca herkese açık listeleme için bir anahtar geçerlidir:
+
+- `hideAutoCombos` — yerleşik `auto/*` kombinasyonlarının reklamı yapılmaz;
+- `hideNoThinkVariants` — `no-think/*` aynalarının reklamı yapılmaz;
+- çaba son eki varyantları yoktur (`-low` / `-medium` / `-high`), `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` ile aynı etkiye sahiptir;
+- kanonik önekler yalnızca — her model, gerçek sağlayıcı kimliği altında iki kez yerine bir kez listelenir ( + canonical takma adı). Açık bir `?prefix=alias|canonical|dual` sorgusu hala kazanıyor.
+
+Kendi kombinasyonlarınız listede kalır. Aç/kapat** Ayarlar → Yönlendirme → Modeller API listesi** veya `PATCH /api/settings {"leanCatalog": true}` ile.
+
+Bu sayfadaki diğer listeler gibi yalnızca reklamı değiştirir: her gizli kimlik açıkça gönderildiğinde yine yönlendirilir ve kontrol paneli kataloğu (`GET /api/models/catalog`) daraltılmaz.

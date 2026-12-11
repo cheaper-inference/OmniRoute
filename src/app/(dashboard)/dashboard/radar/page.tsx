@@ -11,6 +11,11 @@ import Icon from "@/shared/components/Icon";
 import { Card } from "@/shared/components";
 import Button from "@/shared/components/Button";
 import StarInviteCard from "@/shared/components/StarInviteCard";
+import {
+  showStarUnlockCard,
+  StarUnlockCard,
+  type RadarStarStatus,
+} from "@/shared/components/StarUnlockCard";
 import { ReferralDisclosure } from "@/shared/components/referral/ReferralDisclosure";
 import { shouldAutoSyncOnOpen } from "@/lib/radar/autoSync";
 import {
@@ -32,6 +37,7 @@ interface RadarMeta {
 
 interface RadarStatusResponse {
   feeds?: { intel?: { available?: boolean } };
+  star?: RadarStarStatus;
 }
 
 type PageState = "flag_off" | "optin_pending" | "empty" | "populated";
@@ -78,11 +84,9 @@ function relativeTime(isoDate: string): string {
 // Page Component
 // ---------------------------------------------------------------------------
 
-async function fetchIntelAvailability(): Promise<boolean> {
+async function fetchRadarStatus(): Promise<RadarStatusResponse | null> {
   const response = await fetch("/api/radar/status", { cache: "no-store" });
-  if (response.status !== 200) return false;
-  const status = (await response.json()) as RadarStatusResponse;
-  return status.feeds?.intel?.available === true;
+  return response.ok ? response.json() : null;
 }
 
 function ReferralCard({
@@ -146,6 +150,8 @@ export default function RadarPage() {
   const [featureAvailable, setFeatureAvailable] = useState<boolean | null>(null);
   const [optIn, setOptIn] = useState<boolean | null>(null);
   const [intelAvailable, setIntelAvailable] = useState(false);
+  const [star, setStar] = useState<RadarStarStatus | null>(null);
+  const [justUnlocked, setJustUnlocked] = useState(false);
   const [activating, setActivating] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [activeTab, setActiveTab] = useState<RadarTabId>("catalog");
@@ -200,13 +206,18 @@ export default function RadarPage() {
     }
   }, []);
 
+  const refreshRadarStatus = useCallback(() => {
+    return fetchRadarStatus()
+      .catch(() => null)
+      .then((status) => {
+        setIntelAvailable(status?.feeds?.intel?.available === true);
+        if (status) setStar(status.star ?? null);
+      });
+  }, []);
+
   const fetchSettings = useCallback(() => {
-    void Promise.all([
-      fetch("/api/radar/settings", { cache: "no-store" }),
-      fetchIntelAvailability().catch(() => false),
-    ])
-      .then(async ([settingsRes, available]) => {
-        setIntelAvailable(available);
+    void Promise.all([fetch("/api/radar/settings", { cache: "no-store" }), refreshRadarStatus()])
+      .then(async ([settingsRes]) => {
         if (settingsRes.status === 404) {
           setFeatureAvailable(false);
           setOptIn(null);
@@ -223,7 +234,7 @@ export default function RadarPage() {
       })
       .catch(() => setOptIn(null))
       .finally(() => setLoading(false));
-  }, [fetchCatalog, fetchReferrals]);
+  }, [fetchCatalog, fetchReferrals, refreshRadarStatus]);
 
   useEffect(() => {
     fetchSettings();
@@ -237,8 +248,9 @@ export default function RadarPage() {
       const res = await fetch("/api/radar/sync", { method: "POST" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      await refreshRadarStatus();
       if (data.status === "updated" || data.status === "stale") {
-        await fetchCatalog();
+        await refreshCatalogSilently();
         void fetchReferrals();
       } else if (data.status === "error" || data.status === "too_large") {
         // "too_large" reuses the generic sync-failed copy — the feed exceeded the
@@ -255,7 +267,13 @@ export default function RadarPage() {
     } finally {
       setSyncing(false);
     }
-  }, [t, fetchCatalog, fetchReferrals]);
+  }, [t, refreshCatalogSilently, fetchReferrals, refreshRadarStatus]);
+
+  function handleUnlocked() {
+    setJustUnlocked(true);
+    if (optIn) void handleSync();
+    else void refreshRadarStatus();
+  }
 
   // Auto-sync on open: when the operator is already opted in and the cached
   // feed is stale (or absent), refresh it automatically once per mount so the
@@ -466,7 +484,17 @@ export default function RadarPage() {
             />
           )}
 
-          {pageState === "populated" && <StarInviteCard />}
+          {showStarUnlockCard(star, justUnlocked) ? (
+            <StarUnlockCard
+              key={star.login ?? "authorization"}
+              state={star.state}
+              enforceAfter={star.enforceAfter}
+              login={star.login}
+              onUnlocked={handleUnlocked}
+            />
+          ) : (
+            pageState === "populated" && <StarInviteCard />
+          )}
         </>
       )}
     </div>

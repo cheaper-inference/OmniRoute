@@ -4,9 +4,7 @@
 
 ---
 
-Dette dokument beskriver implementeringsbeslutningen for
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). De offentlige produkter er
-repræsenteret som fire udbyderfamilier. Regionen er forbindelsesdata, ikke et separat produkt.
+Dette dokument registrerer implementeringsbeslutningen for [Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). De offentlige produkter er repræsenteret som fire udbyderfamilier. Region er forbindelsesdata, ikke et separat produkt.
 
 ## Beslutning
 
@@ -26,17 +24,16 @@ runtime-værter, men de forbliver separate udbyderidentiteter, fordi brugerne he
 konti via forskellige produktgrænseflader. Produkterne Alibaba og Qwen Cloud Token Plan bruger
 forskellige endpointfamilier, så alle fire produkter forbliver separate udbyder-ID'er.
 
-## Endpointmatrix
+## Endepunktsmatrix
 
-| Udbyderfamilie          | `global-sg`                                                              | `china-beijing`                                                      | Dataformat |
+| Forsørger familie       | `global-sg`                                                              | `china-beijing`                                                      | Trådformat |
 | ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------- |
 | `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
 | `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic  |
 | `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI     |
 | `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI     |
 
-API-nøglen og endpointet skal tilhøre det samme produkt og den samme region. Når en region vælges,
-ændres det forudindstillede endpoint, som bruges til validering og normale anmodninger.
+API nøglen og slutpunktet skal tilhøre det samme produkt og område. Valg af en region ændrer det forudindstillede slutpunkt, der bruges af validering og normale anmodninger.
 
 ## Forbindelseskontrakt
 

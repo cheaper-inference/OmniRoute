@@ -9,7 +9,7 @@ import { LEGACY_FREE_PROVIDERS } from "../../open-sse/services/tierConfig.ts";
 import { classifyTier, clearTierCache } from "../../open-sse/services/tierResolver.ts";
 import { PROVIDER_TIER } from "../../open-sse/services/tierTypes.ts";
 
-const CEREBRAS_MODELS = ["zai-glm-4.7", "gpt-oss-120b"] as const;
+const CEREBRAS_SIGNUP_MODEL = "gpt-oss-120b";
 
 test("#11773 cerebras stays catalogued, but not as a recurring zero-cost tier", () => {
   const entry = APIKEY_PROVIDERS.cerebras;
@@ -27,20 +27,28 @@ test("#11773 cerebras freeNote describes the $5 card-gated signup credit", () =>
   assert.equal(/1M tokens\/day|30K TPM/.test(note), false);
 });
 
-test("#11773 cerebras catalog rows are one-time signup credits, not a hard-stop free trial", () => {
+test("#11773 cerebras catalog keeps a one-time signup credit with a documented hard stop", () => {
   const rows = FREE_MODEL_BUDGETS.filter((row) => row.provider === "cerebras");
-  assert.ok(rows.length >= CEREBRAS_MODELS.length, "catalog must keep the live Cerebras models");
-  for (const modelId of CEREBRAS_MODELS) {
-    const row = rows.find((entry) => entry.modelId === modelId);
-    assert.ok(row, `missing catalog row for ${modelId}`);
-    assert.equal(row.freeType, "one-time-initial");
-    assert.equal(row.monthlyTokens, 0);
-    assert.notEqual(row.hardStopGuaranteed, true);
-  }
+  // https://inference-docs.cerebras.ai/support/deprecation (2026-12-04) lists GLM 4.7 as retired.
+  const retired = rows.find((row) => row.modelId === "zai-glm-4.7");
+  assert.ok(retired, "catalog must keep the retired GLM 4.7 row");
+  assert.equal(retired.freeType, "discontinued");
+  assert.equal(retired.monthlyTokens, 0);
+  assert.equal(retired.creditTokens, 0);
+
+  const signup = rows.find((row) => row.modelId === CEREBRAS_SIGNUP_MODEL);
+  assert.ok(signup, `missing catalog row for ${CEREBRAS_SIGNUP_MODEL}`);
+  assert.equal(signup.freeType, "one-time-initial");
+  assert.equal(signup.monthlyTokens, 0);
+  assert.equal(signup.creditTokens, 0);
+  assert.deepEqual(signup.gates, ["card"]);
+  // https://www.cerebras.ai/pricing (2026-12-04) says access pauses when the credit expires
+  // or runs out. Continued paid access requires a separate purchase.
+  assert.equal(signup.hardStopGuaranteed, true);
 });
 
 test("#11773 cerebras is not classified as the free routing tier", () => {
   clearTierCache();
-  const result = classifyTier("cerebras", "zai-glm-4.7");
+  const result = classifyTier("cerebras", CEREBRAS_SIGNUP_MODEL);
   assert.notEqual(result.tier, PROVIDER_TIER.FREE);
 });

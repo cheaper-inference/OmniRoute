@@ -4,28 +4,27 @@
 
 ---
 
-> **Fonte autorevole:** `open-sse/utils/publicCreds.ts`
+> **Fonte di verità:** `open-sse/utils/publicCreds.ts`
 > **Test:** `tests/unit/publicCreds.test.ts`
-> **Ultimo aggiornamento:** 2026-08-07 — v3.8.50
-> **Destinatari:** Ingegneri che integrano provider i cui CLI pubblici distribuiscono OAuth client_id / client_secret / chiavi Firebase Web API pubblici.
+> **Destinatari:** Ingegneri che integrano provider che distribuiscono client_id / client_secret OAuth pubblici / chiavi API Web Firebase nelle loro CLI pubbliche.
 > **Stato:** **OBBLIGATORIO** per tutto il nuovo codice che incorpora identificatori upstream.
 
 ## Perché esiste
 
-- [OAuth 2.0 per app native (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret per le applicazioni installate sono pubblici; PKCE fornisce la sicurezza effettiva.
-- [Chiavi API Firebase](https://firebase.google.com/docs/projects/api-keys) — Gli identificatori dei client Web sono pubblici per progettazione.
+- [OAuth 2.0 per app native (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — `client_id` / `client_secret` dei client OAuth per le app installate sono pubblici; PKCE fornisce la sicurezza effettiva.
+- [Chiavi API Firebase](https://firebase.google.com/docs/projects/api-keys) — gli identificatori client Web sono pubblici per progettazione.
 
-OmniRoute deve incorporare questi valori affinché gli utenti che non configurano `.env` possano comunque usufruire immediatamente di un flusso OAuth funzionante. Senza un fallback incorporato, i provider Gemini / Antigravity smettono di funzionare per qualsiasi utente che segua il percorso "clona ed esegui".
+OmniRoute deve incorporare questi valori affinché gli utenti che non configurano `.env` possano comunque usufruire di un flusso OAuth funzionante immediatamente. Senza un fallback incorporato, i provider Gemini / Antigravity smettono di funzionare per qualsiasi utente che segua il percorso "clona ed esegui".
 
-Tuttavia, valori letterali come `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` vengono rilevati da **GitHub Secret Scanning**, **Semgrep** e scanner di pattern simili. Ogni release genera un flusso rumoroso di falsi positivi, la protezione dei push blocca commit legittimi e gli operatori smettono di fidarsi del flusso degli avvisi.
+Tuttavia, valori letterali come `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` vengono rilevati da **GitHub Secret Scanning**, **Semgrep** e scanner di pattern simili. Ogni release diventa un flusso rumoroso di falsi positivi, la protezione dei push blocca commit legittimi e gli operatori smettono di fidarsi del flusso degli avvisi.
 
-L'helper `open-sse/utils/publicCreds.ts` soddisfa entrambi i vincoli contemporaneamente:
+L'helper `open-sse/utils/publicCreds.ts` risolve entrambi i vincoli contemporaneamente:
 
-- Incorpora l'identificatore pubblico come **sequenza di byte mascherata tramite XOR** (nessun pattern rilevabile dagli scanner nel sorgente).
-- Lo decodifica in fase di esecuzione tramite `decodePublicCred` / `resolvePublicCred`.
-- Rileva i valori non elaborati che seguono già prefissi noti (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) e li restituisce invariati, così gli utenti che dispongono di valori non elaborati nel proprio `.env` continuano a poterli utilizzare con **zero migrazioni**.
+- Incorpora l'identificatore pubblico come **sequenza di byte mascherata con XOR** (nel codice sorgente non è presente alcun pattern rilevabile dallo scanner).
+- Decodifica a runtime tramite `decodePublicCred` / `resolvePublicCred`.
+- Rileva i valori non elaborati che presentano già prefissi noti (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) e li lascia invariati, così gli utenti che hanno valori non elaborati nel proprio `.env` esistente possono continuare a funzionare con **zero migrazione**.
 
-Questa è **offuscazione, non crittografia.** Chiunque legga il sorgente può recuperare il valore, il che è accettabile perché il valore è pubblico per progettazione. L'unico obiettivo è evitare le corrispondenze con le espressioni regolari degli scanner.
+Questa è **offuscazione, non crittografia**. Chiunque legga il codice sorgente può recuperare il valore — il che va bene, perché il valore è pubblico per progettazione. L'unico obiettivo è evitare che le espressioni regolari degli scanner lo rilevino.
 
 ## Il pattern obbligatorio
 

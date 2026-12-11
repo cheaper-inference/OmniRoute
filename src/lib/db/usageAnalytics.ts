@@ -11,7 +11,7 @@
 
 import { getDbInstance } from "./core";
 import { rawCostSums } from "./usageAnalytics/billing";
-import { displayDateQuery } from "./usageAnalytics/displayDate";
+import { queryByDisplayDate } from "./usageAnalytics/displayDate";
 import type { AnalyticsParams } from "./usageAnalytics/sources";
 
 export { buildUnifiedSource, buildPresetUnifiedSource } from "./usageAnalytics/sources";
@@ -131,22 +131,24 @@ export function getDailyUsage(
 ): DailyUsageRow[] {
   const db = getDbInstance();
   const from = `FROM ${unifiedSource} AS _u`;
-  const bucket = displayDateQuery(db, from, params, timeZone);
-  return db
-    .prepare(
+  return queryByDisplayDate<DailyUsageRow>(
+    db,
+    from,
+    params,
+    timeZone,
+    (date) =>
       `
       SELECT
-        ${bucket.date} as date,
+        ${date} as date,
         COALESCE(SUM(requests), 0) as requests,
         COALESCE(SUM(tokens_input), 0) as promptTokens,
         COALESCE(SUM(tokens_output), 0) as completionTokens,
         COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens
       ${from}
-      GROUP BY ${bucket.date}
+      GROUP BY ${date}
       ORDER BY date ASC
     `
-    )
-    .all(bucket.params) as DailyUsageRow[];
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -182,12 +184,15 @@ export function getDailyCostRows(
 ): DailyCostRow[] {
   const db = getDbInstance();
   const from = `FROM ${unifiedSource} AS _u`;
-  const bucket = displayDateQuery(db, from, params, timeZone);
-  return db
-    .prepare(
+  return queryByDisplayDate<DailyCostRow>(
+    db,
+    from,
+    params,
+    timeZone,
+    (date) =>
       `
       SELECT
-        ${bucket.date} as date,
+        ${date} as date,
         LOWER(provider) as provider,
         LOWER(model) as model,
         COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
@@ -205,11 +210,10 @@ export function getDailyCostRows(
         MAX(is_aggregated) as isAggregated,
         ${UNIFIED_COST_TOKEN_SUMS}
       ${from}
-      GROUP BY ${bucket.date}, LOWER(provider), LOWER(model), serviceTier, is_aggregated
+      GROUP BY ${date}, LOWER(provider), LOWER(model), serviceTier, is_aggregated
       ORDER BY date ASC
     `
-    )
-    .all(bucket.params) as DailyCostRow[];
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -234,19 +238,22 @@ export function getHeatmapRows(
 ): HeatmapRow[] {
   const db = getDbInstance();
   const from = `FROM usage_history WHERE ${heatmapConditions.join(" AND ")}`;
-  const bucket = displayDateQuery(db, from, params, timeZone, false);
-  return db
-    .prepare(
+  return queryByDisplayDate<HeatmapRow>(
+    db,
+    from,
+    params,
+    timeZone,
+    (date) =>
       `
       SELECT
-        ${bucket.date} as date,
+        ${date} as date,
         COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens
       ${from}
-      GROUP BY ${bucket.date}
+      GROUP BY ${date}
       ORDER BY date ASC
-    `
-    )
-    .all(bucket.params) as HeatmapRow[];
+    `,
+    false
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -620,9 +627,12 @@ export function getWeeklyPatternRows(
 ): WeeklyPatternRow[] {
   const db = getDbInstance();
   const from = `FROM ${unifiedSource} AS _u`;
-  const bucket = displayDateQuery(db, from, params, timeZone);
-  return db
-    .prepare(
+  return queryByDisplayDate<WeeklyPatternRow>(
+    db,
+    from,
+    params,
+    timeZone,
+    (date) =>
       `
       SELECT
         dayOfWeek,
@@ -631,18 +641,17 @@ export function getWeeklyPatternRows(
         COALESCE(SUM(totalTokens), 0) as totalTokens
       FROM (
         SELECT
-          ${bucket.date} as date,
-          strftime('%w', ${bucket.date}) as dayOfWeek,
+          ${date} as date,
+          strftime('%w', ${date}) as dayOfWeek,
           COALESCE(SUM(requests), 0) as requests,
           COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens
         ${from}
-        GROUP BY ${bucket.date}
+        GROUP BY ${date}
       )
       GROUP BY dayOfWeek
       ORDER BY dayOfWeek ASC
     `
-    )
-    .all(bucket.params) as WeeklyPatternRow[];
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -791,23 +800,25 @@ export function getProviderDailyUsageRows(
 ): ProviderDailyUsageRow[] {
   const db = getDbInstance();
   const from = `FROM ${unifiedSource} AS _u`;
-  const bucket = displayDateQuery(db, from, params, timeZone);
-  return db
-    .prepare(
+  return queryByDisplayDate<ProviderDailyUsageRow>(
+    db,
+    from,
+    params,
+    timeZone,
+    (date) =>
       `
       SELECT
-        ${bucket.date} as date,
+        ${date} as date,
         LOWER(provider) as provider,
         COALESCE(SUM(requests), 0) as requests,
         COALESCE(SUM(tokens_input), 0) as promptTokens,
         COALESCE(SUM(tokens_output), 0) as completionTokens,
         COALESCE(SUM(tokens_input + tokens_output), 0) as totalTokens
       ${from}
-      GROUP BY ${bucket.date}, LOWER(provider)
+      GROUP BY ${date}, LOWER(provider)
       ORDER BY date DESC, requests DESC
     `
-    )
-    .all(bucket.params) as ProviderDailyUsageRow[];
+  );
 }
 
 // ---------------------------------------------------------------------------

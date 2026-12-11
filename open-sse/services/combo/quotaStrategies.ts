@@ -54,7 +54,7 @@ import { rankByHeadroom, type HeadroomSaturation } from "./headroomRanking.ts";
 import { resolveQuotaWeightedScoring, scoreQuotaPace } from "./quotaPaceScoring.ts";
 import { resolvePlanCapacity } from "./quotaPlanCapacity.ts";
 import { isRecord } from "./comboData.ts";
-import { getInflight, incrementInflight } from "./quotaShareInflight.ts";
+import { getInflight, reserveInflight } from "./quotaShareInflight.ts";
 import { preferAntigravityConnectionsWithStoredProject } from "../antigravityProjectPersist.ts";
 import { getQuotaFetchScope, quotaWindowNamesForScope } from "../antigravityQuotaFamily.ts";
 import { getCodexQuotaWindowFilterForModel } from "../../config/codexQuotaScopes.ts";
@@ -66,9 +66,7 @@ import {
   isQuotaRefusalMarked,
 } from "../../../src/domain/quotaCache.ts";
 
-export type SyncedAvailableModelEntry =
-  | string
-  | { id?: unknown; name?: unknown; model?: unknown };
+export type SyncedAvailableModelEntry = string | { id?: unknown; name?: unknown; model?: unknown };
 
 export type SyncedAvailableModelsReader = (
   providerId: string
@@ -1219,6 +1217,17 @@ function overlayQuotaSnapshot<
   });
 }
 
+// The draw reserves an in-flight slot; its release travels beside the returned
+// list so the signature stays a plain target list.
+const quotaWeightedReleases = new WeakMap<ResolvedComboTarget[], () => void>();
+
+/** The release for the slot reserved by the draw that produced `orderedTargets`, or null. */
+export function getQuotaWeightedInflightRelease(
+  orderedTargets: ResolvedComboTarget[]
+): (() => void) | null {
+  return quotaWeightedReleases.get(orderedTargets) ?? null;
+}
+
 export async function orderTargetsByQuotaWeighted(
   targets: ResolvedComboTarget[],
   comboName: string,
@@ -1300,7 +1309,7 @@ export async function orderTargetsByQuotaWeighted(
   // cannot observe inflight=0 on the same account. JS is single-threaded;
   // yielding between pick and increment is what lets two pipelines collide.
   const winnerId = winner.target.connectionId ?? "";
-  if (winnerId) incrementInflight(winnerId);
+  const release = reserveInflight(winnerId);
   const unusedSelected = selected
     .filter((_, i) => i !== pickIndex)
     .slice()
@@ -1309,5 +1318,9 @@ export async function orderTargetsByQuotaWeighted(
   const unusedB = fromA ? poolB.slice().sort(sortByScoreThenIndex) : [];
   const unusedCredits = fromCredits ? [] : creditsOnly.slice().sort(sortByDrawWeightThenIndex);
 
-  return [winner, ...unusedSelected, ...unusedB, ...unusedCredits].map((entry) => entry.target);
+  const ordered = [winner, ...unusedSelected, ...unusedB, ...unusedCredits].map(
+    (entry) => entry.target
+  );
+  if (winnerId) quotaWeightedReleases.set(ordered, release);
+  return ordered;
 }

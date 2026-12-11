@@ -37,11 +37,14 @@ export async function GET(request, { params }) {
 
     // Mask the key value
     const keyValue = typeof key.key === "string" ? key.key : null;
-    return NextResponse.json({
-      ...key,
-      ...getApiKeySelfServiceSettings(id),
-      key: keyValue ? keyValue.slice(0, 8) + "****" + keyValue.slice(-4) : null,
-    });
+    return NextResponse.json(
+      {
+        ...key,
+        ...getApiKeySelfServiceSettings(id),
+        key: keyValue ? keyValue.slice(0, 8) + "****" + keyValue.slice(-4) : null,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     log.error("keys", "Error fetching key", error);
     return NextResponse.json({ error: "Failed to fetch key" }, { status: 500 });

@@ -4,26 +4,13 @@
 
 ---
 
-> **Fonte fidedigna:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/` e
-> `src/app/(dashboard)/dashboard/plugins/`
-> **Última atualização:** 2026-06-28 — v3.8.40
+> **Fonte da verdade:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/` e `src/app/(dashboard)/dashboard/plugins/`
 
-O OmniRoute inclui um sistema de plugins semelhante ao do WordPress. Os plugins são
-diretórios autónomos — cada um com um manifesto `plugin.json` e um ficheiro de entrada — que se
-ligam ao pipeline de pedidos (`onRequest` / `onResponse` / `onError`) e a
-eventos do ciclo de vida (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
+OmniRoute fornece um sistema de plugins estilo WordPress. Os plugins são diretórios independentes — cada um com um manifesto `plugin.json` e um ficheiro de entrada — que se liga ao pipeline de pedidos (`onRequest` / `onResponse` / `onError`) e aos eventos do ciclo de vida (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
 
-O **Marketplace de Plugins** é a camada de descoberta sobre esse sistema.
-Disponibiliza um catálogo navegável de plugins instaláveis. Por predefinição, o catálogo é um
-pequeno registo inicial incorporado; um operador pode configurá-lo para usar um URL de registo
-remoto personalizado, caso em que a obtenção é protegida por uma salvaguarda contra SSRF
-com resolução de DNS (consulte [Segurança](#security)).
+O** Mercado de plug-ins** é a camada de descoberta no topo desse sistema. Expõe um catálogo navegável de plug-ins instaláveis. Por defeito, o catálogo é um pequeno registo de sementes integrado; um operador pode apontá-lo para um registo remoto personalizado URL; neste caso, a pesquisa é reforçada por um SSRF guard de resolução DNS (consulte [Segurança](#security) ).
 
-Todas as rotas de plugins são **exclusivas de loopback** (Nível 1 — `LOCAL_ONLY`): os plugins carregam
-e executam código em processos-filho, pelo que as rotas estão inacessíveis a partir de uma
-origem que não seja loopback, independentemente da autenticação. Consulte
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
+Cada rota de plugin é** somente loopback** (Nível 1 — `LOCAL_ONLY`): os plug-ins carregam e executam código em processos filhos, pelo que as rotas são inacessíveis a partir de uma origem sem loopback, independentemente da autenticação. Ver [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
 ## Como se encaixa Together
 
@@ -82,18 +69,19 @@ não reconhecido, `listMarketplacePlugins()` regista um aviso e recorre à lista
 
 Todos os endpoints requerem autenticação de gestão (`requireManagementAuth`)** e** são apenas loopback — `/api/plugins` e `/api/plugins/` estão listados em `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
 
-| Ponto final                      | Método | Descrição                                                         |
-| -------------------------------- | ------ | ----------------------------------------------------------------- |
-| `/api/plugins`                   | GET    | Listar plugins instalados (filtro `?status=` opcional)            |
-| `/api/plugins`                   | POST   | Instale um plugin a partir do diretório de fontes do plugin       |
-| `/api/plugins/scan`              | POST   | Digitalize o diretório de plugins e registe novos plugins         |
-| `/api/plugins/marketplace`       | GET    | Listar entradas do catálogo do marketplace                        |
-| `/api/plugins/[name]`            | GET    | Obter detalhes do plugin instalado                                |
-| `/api/plugins/[name]`            | DELETE | Desinstalar um plugin                                             |
-| `/api/plugins/[name]/activate`   | POST   | Activar (carregar ganchos de registo + )                          |
-| `/api/plugins/[name]/deactivate` | POST   | Desativar (disparar `onDeactivate`, cancelar registo de ganchos)  |
-| `/api/plugins/[name]/config`     | GET    | Obtenha o esquema de configuração + da configuração do plugin     |
-| `/api/plugins/[name]/config`     | PUT    | Atualizar configuração do plugin (validado em relação ao esquema) |
+| Ponto final                        | Método | Descrição                                                         |
+| ---------------------------------- | ------ | ----------------------------------------------------------------- |
+| `/api/plugins`                     | GET    | Listar plugins instalados (filtro `?status=` opcional)            |
+| `/api/plugins`                     | POST   | Instale um plugin a partir do diretório de fontes do plugin       |
+| `/api/plugins/scan`                | POST   | Digitalize o diretório de plugins e registe novos plugins         |
+| `/api/plugins/marketplace`         | GET    | Listar entradas do catálogo do marketplace                        |
+| `/api/plugins/marketplace/install` | POST   | Instale um plugin do Marketplace por nome (versão + )             |
+| `/api/plugins/[name]`              | GET    | Obter detalhes do plugin instalado                                |
+| `/api/plugins/[name]`              | DELETE | Desinstalar um plugin                                             |
+| `/api/plugins/[name]/activate`     | POST   | Activar (carregar ganchos de registo + )                          |
+| `/api/plugins/[name]/deactivate`   | POST   | Desativar (disparar `onDeactivate`, cancelar registo de ganchos)  |
+| `/api/plugins/[name]/config`       | GET    | Obtenha o esquema de configuração + da configuração do plugin     |
+| `/api/plugins/[name]/config`       | PUT    | Atualizar configuração do plugin (validado em relação ao esquema) |
 
 O filtro `GET /api/plugins` `status` aceita um dos `installed` / `active` / `inactive` / `error`. Um valor inválido retorna `400`.
 
@@ -115,7 +103,7 @@ curl -X POST http://localhost:20128/api/plugins \
 
 O `path` deve ser um** absoluto** caminho para um diretório** dentro do diretório de fontes do plugin** : `plugin-sources` junto à raiz do plugin, depois `~/.omniroute/plugin-sources/` por defeito, ou `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` quando esta variável estiver definida (`getPluginSourcesDir()` em `src/lib/plugins/installSource.ts`). Copie ou clone o plugin primeiro. A instalação é recusada com `400` quando o caminho contém `..` ou um byte nulo, está fora desse directório, é resolvido fora dele através de um link simbólico, contém um link simbólico cujo destino está fora dele ou quando o directório não existe. O diretório de origem deve conter um `plugin.json` válido (ou ser pai de um). Em caso de sucesso, a resposta é `201` com a linha do plugin instalada.
 
-Ao contrário de outras rotas de plug-in, esta requer a credencial de gestão (uma sessão de painel ou uma chave API com âmbito de gestão) mesmo quando o login está desativado (`requireLogin=false`): a instalação do código nunca é uma ação anónima.
+Ao contrário de outras rotas de plug-in, esta requer a credencial de gestão (uma sessão de painel ou uma chave API com âmbito de gestão) mesmo quando o login está desativado (`requireLogin=false`): a instalação do código nunca é uma ação anónima. O mesmo se aplica ao `POST /api/plugins/marketplace/install` (corpo `{ "name": "<plugin>" }`).
 
 ### Navegue pelo mercado
 
@@ -123,6 +111,41 @@ Ao contrário de outras rotas de plug-in, esta requer a credencial de gestão (u
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
+
+### Instalação assinada (opt-in)
+
+Atrás do sinalizador de recurso `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` (desativado por defeito), `POST /api/plugins/marketplace/install` é instalado apenas a partir do** índice assinado oficial** . Com o sinalizador desativado, nada abaixo se aplica e o contrato original (incluindo um registo personalizado URL) permanece inalterado.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+O `version` é necessário neste modo. Passos, todos em `src/lib/plugins/`:
+
+1. Procure o índice e a sua assinatura desanexada (`marketplace.ts`, através de `safeOutboundFetch` com `public-only` guard, timeouts e size caps).
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) verifica a assinatura Ed25519 no** bytes exatos** recebido, com qualquer chave atualmente fidedigna, e só depois os analisa com um esquema Zod fechado: HTTPS download URL, SHA-256 obrigatório por pacote, nome único da versão + e uma janela `issuedAt` / `expiresAt` que deve conter a hora atual.
+3. Procure o `name` + `version` exato no índice verificado.
+4. Descarregue o pacote e `verifyMarketplaceArchive()` compara o seu SHA-256 com o resumo das listas de índices assinadas.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) descomprime os mesmos bytes para um directório temporário privado. Apenas grava ficheiros e diretórios normais e recusa links, caminhos absolutos ou `..`, barras invertidas, bytes NUL, caminhos duplicados, mais de 2000 entradas e mais de 50 MiB descomprimidos. O ficheiro deve conter exactamente um `plugin.json`, na raiz ou um directório abaixo, cujos `name` e `version` sejam iguais à entrada assinada.
+6. Só depois é chamado `pluginManager.install()`, com o diretório extraído. Isto inclui o caminho de atualização de um plugin já instalado.
+
+Uma falha numa etapa de verificação gera um `MarketplaceIntegrityError` antes de o gestor ser alcançado, pelo que um plugin instalado e a sua versão registada permanecem como estavam. Um erro gerado pelo `pluginManager.install()` segue o comportamento existente do gestor e pode deixar o plugin registado. A resposta a uma falha de verificação é uma mensagem fixa (falha de verificação `400`, `404` nome desconhecido versão +, índice `502` ou pacote inacessível, `503` não configurado) com o passo de falha em `error.reason`; hosts upstream, caminhos e rastreios de pilha nunca são devolvidos.** Uma falha no modo assinado nunca permite uma instalação não assinada** : este modo não lê a configuração `pluginMarketplaceUrl`.
+
+#### O que o proprietário fornece antes de ligar a bandeira
+
+A âncora de confiança é `OFFICIAL_MARKETPLACE_TRUST` em `src/lib/plugins/marketplaceIntegrity.ts`. Ele envia** vazio** :
+
+- `keys`: a(s) chave(s) pública(s) oficial(ais) Ed25519, base64 SPKI-DER ou PEM. Para uma rotação, adicione a nova chave e dê à antiga um `notAfter` para a janela de sobreposição; chaves obsoletas e malformadas são ignoradas. Apenas as chaves públicas pertencem ao repositório.
+- `indexUrl` e `signatureUrl`: HTTPS URLs do índice JSON e da sua assinatura desanexada (base64 Ed25519 sobre os bytes exactos do índice).
+
+Embora qualquer um deles esteja vazio, a ativação do sinalizador faz com que cada instalação falhe com `503` ("não configurado"): o sinalizador não pode ser utilizado para ignorar nada.
+
+#### Registos personalizados (etapa futura)
+
+A verificação assinada cobre apenas o índice oficial. Um registo personalizado assinado com uma chave escolhida pelo operador é um passo separado e posterior: adicionaria um segundo `MarketplaceTrustSource` (índice URL, assinatura URL, chaves) selecionado por um campo explícito do pedido de instalação. O ponto de extensão está documentado em `marketplaceIntegrity.ts`; não é implementada e a configuração `pluginMarketplaceUrl` nunca é tratada como uma fonte fidedigna.
 
 ### Atualizar configuração do plugin
 
@@ -133,7 +156,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` valida cada valor fornecido em relação ao `configSchema` do plugin (declarado no manifesto): os campos `number` honram `min`/`max`, os campos `select` devem corresponder ao `enum` declarado. Chaves não presentes no esquema são permitidas.
+`PUT .../config` valida o corpo em relação ao `configSchema` do plugin (declarado no manifesto) com `validatePluginConfig()` de `src/lib/plugins/manifest.ts`: cada chave deve ser declarada no esquema, os valores devem corresponder ao tipo declarado, os campos `number` honram `min`/`max` e os campos `select` devem corresponder ao `enum` declarado. Qualquer violação retorna `400` e nada é armazenado. Um plugin que não declara nenhum `configSchema` não tem chaves configuráveis, pelo que o pedido é recusado com `400` ("O plugin não declara nenhuma chave configurável").
 
 ## Configuração
 
@@ -211,7 +234,7 @@ Um registo personalizado URL é uma configuração influenciável pelo atacante,
    - Rejeita hosts private/loopback/link-local/ULA literais (IPv4** e** IPv6, incluindo IPv4-mapped) através do `isPrivateHost` canónico (`src/shared/network/outboundUrlGuard.ts`).
    - Resolve** ambos** registos `A` e `AAAA` e rejeita se** qualquer** o endereço resolvido é privado — fechando o bypass de IP privado → nome de host público.
    - **Falha fechada** : uma falha na resolução DNS rejeita o URL.
-2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`** (`src/shared/network/safeOutboundFetch.ts`): reaplica o guarda URL apenas público no momento da busca e** bloqueia redireccionamentos** (sem pivot → privado `30x` público).
+2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`** (`src/shared/network/safeOutboundFetch.ts`): reaplica o URL guard apenas público no momento da pesquisa e** bloqueia redireccionamentos** (sem pivot → privado `30x` público).
 
 Um URL que falhe em qualquer uma das camadas não anula o pedido. — o mercado volta silenciosamente ao registo integrado de sementes e regista um aviso.
 
@@ -219,7 +242,7 @@ Um URL que falhe em qualquer uma das camadas não anula o pedido. — o mercado 
 
 ### Isolamento de execução de plugins
 
-> **Os plug-ins não estão em sandbox.** O filho é um processo Node.js comum executado como utilizador OmniRoute, sem contexto VM e sem sinalizadores de permissão Node.js, pelo que o código do plugin pode ler e escrever qualquer ficheiro que o utilizador possa, executar programas e aceder à rede. `requires.permissions` apenas decide quais as variáveis de ambiente que o filho recebe; as outras permissões não são aplicadas. Instale apenas plug-ins em que confie. O limite do processo abaixo contém falhas e bloqueios; não é um limite de segurança.
+> **Os plug-ins não são colocados em sandbox por defeito.** O filho é um processo Node.js comum executado como utilizador OmniRoute, sem contexto VM e sem sinalizadores de permissão Node.js, pelo que o código do plugin pode ler e escrever qualquer ficheiro que o utilizador possa, executar programas e aceder à rede. `requires.permissions` apenas decide quais as variáveis de ambiente que o filho recebe; as outras permissões não são aplicadas. O sinalizador de recurso `PLUGIN_PERMISSION_MODEL_ENABLED` opt-in (desativado por predefinição) executa cada plug-in sob o modelo de permissões Node.js criado a partir destas permissões, exceto `network`, que Node.js não pode restringir (consulte [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) ). Instale apenas plug-ins em que confie. O limite do processo abaixo contém falhas e bloqueios; não é um limite de segurança.
 
 - **Isolamento de processo** — `loadPlugin()` (`src/lib/plugins/loader.ts`) gera cada plugin num processo filho Node.js separado e comunica através de IPC. As chamadas de gancho têm um tempo limite com a escalação `SIGTERM` → `SIGKILL`.
 - **Lista de permissões de ambiente** — o filho apenas recebe um conjunto de variáveis de ambiente permitidas; o conjunto mais alargado só é concedido quando o manifesto solicita a permissão `env`.

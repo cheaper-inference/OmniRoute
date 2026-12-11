@@ -8,28 +8,28 @@
 
 ---
 
-## 1-qadam: OmniRoute’ni oʻrnatish
+## 1-qadam: OmniRoute o'rnating
 
-Oʻzingizga maʼqul usulni tanlang:
+O'zingiz yoqtirgan usulni tanlang:
 
-### A variant: npm (Tavsiya etiladi)
+### Variant A: npm (Tavsiya etiladi)
 
 ```bash
 npm install -g omniroute
 ```
 
-### B variant: Docker
+### Variant B: Docker
 
 ```bash
 docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` — **eʼlon qilingan** eng yuqori barqaror SemVer versiyasi. U git’dagi `main` tarmogʻini kuzatmaydi. GitOps uchun `cheaperinference/omniroute:X.Y.Z` versiyasini aniq belgilang. [Tasvir teglari / Reliz kanallari](../guides/DOCKER_GUIDE.md#release-channels) boʻlimiga qarang.
+`:latest` eng yuqori hisoblanadi** nashr etilgan** barqaror SemVer. Bu qiladi** emas** git `main` ni kuzatib boring. GitOps uchun `cheaperinference/omniroute:X.Y.Z` belgilang. [Rasm teglari / Chiqarish kanallariga](../guides/DOCKER_GUIDE.md#release-channels) qarang.
 
-### C variant: Manba kodidan
+### Variant C: Manbadan
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ Ulangan modellaringiz roʻyxatini koʻrishingiz kerak.
 
 ---
 
-## 5-qadam: IDE yoki CLI vositangizni OmniRoute’ga yoʻnaltirish
+## 5-qadam: IDE yoki CLI OmniRoute ga qarating
 
-IDE yoki CLI vositangizda quyidagilarni sozlang:
+IDE yoki CLI asbobingizda quyidagilarni o'rnating:
 
 ```
-Asosiy URL: http://localhost:20128/v1
-API kaliti: [Boshqaruv paneli → Endpointlar bo‘limidan nusxalang]
-Model:      auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-Shu bilan tamom! Endi IDE’ingiz provayderni avtomatik tanlash imkoniyati bilan OmniRoute’dan foydalanadi.
+Bo'ldi shu! Sizning IDE endi avtomatik provayder tanlash bilan OmniRoute foydalanadi.
 
-### IDE misoli: VSCode/Continue.dev
+### IDE Misol: VSCode/Continue.dev
 
-1. VSCode’da [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) kengaytmasini oʻrnating.
-2. Quyidagi qatorlarni qoʻshish uchun `~/.continue/config.yaml` faylini yangilang:
+1. VSCode da [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) kengaytmasini o'rnating.
+2. Quyidagi qatorlarni qo'shish uchun `~/.continue/config.yaml` yangilang:
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ Shu bilan tamom! Endi IDE’ingiz provayderni avtomatik tanlash imkoniyati bilan
     apiKey: <YOUR_KEY>
 ```
 
-3. Continue.dev chat panelida `OmniRoute - Auto` variantini tanlang, shundan soʻng soʻrovlaringiz OmniRoute’ga yuboriladi.
-4. (Ixtiyoriy) Oʻquvchi uchun mashq — IDE’ingiz yordamida `config.yaml` fayliga boshqa barcha tayyor konfiguratsiyalarni ham qoʻshing 😊
+3. Continue.dev chat panelida `OmniRoute - Auto` tanlang va siz OmniRoute ga so'rov yuborasiz.
+4. (Ixtiyoriy) O'quvchi uchun mashq - IDE ni `config.yaml` boshqa barcha oldindan tuzilgan konfiguratsiyalar bilan yangilang 😊
 
-### CLI misoli: Codex CLI
+### CLI Misol: Codex CLI
 
-1. Operatsion tizimingizda muhit oʻzgaruvchisini doimiy qilib sozlang.
-   macOS/Linux uchun (`~/.bashrc` yoki `~/.zshrc` fayliga qoʻshing):
+1. Operatsion tizimingizda muhit o'zgaruvchisini doimiy ravishda o'rnating. macOS/Linux uchun ( `~/.bashrc` yoki `~/.zshrc` ga qo'shing):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Windows uchun (Command Prompt):
+Windows uchun (Buyruqning satri):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Endi Codex’ni OmniRoute uchun sozlangan holda ishga tushiramiz. Quyidagini bajaring:
+2. Endi Codex ishga tushiramiz, lekin OmniRoute uchun tuzilgan. Yugurish:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Endpoint va API kalitini koʻrsatish uchun buni `codex` hamda buyruq qatori parametrlari orqali qoʻlda bajarishingiz mumkin, ammo yuqoridagi buyruq yordamida OmniRoute hammasini siz uchun hal qiladi.
+Buni so'nggi nuqta va api kalitini belgilash uchun `codex` va buyruq qatori parametrlari orqali qo'lda qilishingiz mumkin, ammo yuqoridagi buyruq bilan OmniRoute siz uchun hamma narsani hal qiladi.
 
-Xuddi shu bitta buyruqli ishga tushirish usuli umumiy ishga tushirgich orqali boshqa CLI vositalari uchun ham ishlaydi — `omniroute run <target>` buyrugʻi `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` va `gemini` vositalarini qoʻllab-quvvatlaydi ([CLI integratsiyalari](../guides/CLI-INTEGRATIONS.md) boʻlimiga qarang).
+Xuddi shu bitta buyruqli ishga tushirish — `omniroute run <target>` umumiy ishga tushirgich orqali boshqa CLIs uchun ishlaydi `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` va `gemini` ni qo‘llab-quvvatlaydi (qarang [CLI Integratsiyalari](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Endi CLI soʻrovlarni OmniRoute’ga yuborishi kerak.
+3. CLI hozir OmniRoute ga so'rov yuborishi kerak.
 
-### Vosita soʻrovlarni OmniRoute orqali yoʻnaltirayotganini tasdiqlash
+### Asbobingiz OmniRoute yo'naltirilayotganligini tasdiqlang
 
-Chap yon paneldagi [Monitoring/Jurnallar](http://localhost:20128/dashboard/logs) havolasini bosish orqali soʻrov tafsilotlarini koʻrishingiz mumkin. Keyingi boʻlimlarga oʻtib, qoʻshimcha tafsilotlarni koʻrishingiz mumkin. Qoʻshimcha sifatida, sevimli boshqaruv vositangizdan qanday maʼlumotlar yuborilayotganini ham koʻrishingiz mumkin. Bu oʻrganish va nosozliklarni tuzatish nuqtayi nazaridan foydalidir.
+Chap yon paneldagi [Monitoring/Logs](http://localhost:20128/dashboard/logs) tugmasini bosish orqali so'rov tafsilotlarini ko'rishingiz mumkin. Bosish sizga batafsil ma'lumotlarni ko'rsatadi. Yon eslatma sifatida siz sevimli jabduqlaringizdan qanday ma'lumotlar yuborilishini ko'rishingiz mumkin. Bu ta'lim va nosozliklarni tuzatish nuqtai nazaridan foydalidir.
 
 ---
 
@@ -163,6 +162,6 @@ OmniRoute ishlamay qolgan provayderlarni avtomatik ravishda oʻtkazib yuboradi v
 
 ## Yordam kerakmi?
 
-- **[Nosozliklarni bartaraf etish](../guides/TROUBLESHOOTING.md)** — Keng tarqalgan muammolar va ularning yechimlari
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Hamjamiyat yordami
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Xatolar haqida xabar berish
+- **[Muammolarni bartaraf qilish; nosozliklarni TUZATISH](../guides/TROUBLESHOOTING.md)** — Umumiy muammolar va tuzatishlar
+- **[Discord](https://discord.gg/U47eFqAXCn)** — hamjamiyat yordami
+- **[GitHub muammolari](https://github.com/cheaper-inference/OmniRoute/issues)** — Xatolar haqida xabar bering

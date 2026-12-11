@@ -4,9 +4,7 @@
 
 ---
 
-**Estado:** propuesta (a la espera de la revisión de @diegosouzapw)
-**Fecha:** 2026-06-20
-**Referencias:** [#3932](https://github.com/diegosouzapw/OmniRoute/issues/3932), PR #4381
+**Estado:** propuesta (en espera de revisión de @diegosouzapw)** Fecha:** 2026-06-20** Árbitros:** [#3932](https://github.com/cheaper-inference/OmniRoute/issues/3932), PR #4381
 
 ## Resumen
 

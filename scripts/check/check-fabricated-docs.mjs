@@ -129,6 +129,7 @@ const ENV_VAR_ALLOWLIST = new Set([
   "LINUX_GPG_KEY", // electron AppImage signing key, CI/build only (ELECTRON_GUIDE.md)
   "BRANCH_LOCK_TOKEN", // release branch-protection ops token (QUALITY_GATE_PLAYBOOK.md)
   "GHCR_LEGACY_TOKEN", // repository secret, not an env var: docker-org-mirror.yml passes it to the script as MIRROR_TOKEN (RELEASE_CHECKLIST.md)
+  "DO_MARKETPLACE_AUTO", // repository variable, not an env var: only the job-level if and DRY_RUN of digitalocean-marketplace.yml read it (RELEASE_CHECKLIST.md)
   "NEXT_LOCALE", // next-intl locale cookie name (I18N.md)
   // Telegram Mini App integration (proposal TELEGRAM-MINIAPP.md, not yet implemented): env vars named in the feasibility analysis but no code reads them yet.
   "TELEGRAM_WEBHOOK_URL", // proposal-only: Telegram webhook public endpoint (TELEGRAM-MINIAPP.md, future feature)

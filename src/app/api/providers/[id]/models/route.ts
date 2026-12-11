@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { isQwenworkProvider } from "@omniroute/open-sse/services/qwenwork.ts";
+import { getQwenworkCatalog } from "@omniroute/open-sse/services/qwenworkCatalog.ts";
 import { getByteplusBaseUrl } from "@omniroute/open-sse/config/byteplus.ts";
 import { FalClient } from "@omniroute/open-sse/handlers/fal/client";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch";
@@ -11,6 +13,7 @@ import {
 } from "@/lib/db/codexConnectionFences";
 import {
   getProviderConnectionFamilyIds,
+  resolveProviderId,
   isClaudeCodeCompatibleProvider,
   isAnthropicCompatibleProvider,
   isOpenAICompatibleProvider,
@@ -39,6 +42,7 @@ import {
   getProviderValidationGuard,
 } from "@/shared/network/outboundUrlGuardPolicy";
 import { errorResponse, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { parseInnerAiCredential } from "@omniroute/open-sse/utils/innerAiCredential.ts";
 import {
   applyDiscoveryDegradation,
   fromCopilotDiscoveryFailure,
@@ -48,6 +52,10 @@ import {
 import { getStaticQoderModels } from "@omniroute/open-sse/services/qoderCli.ts";
 import { getCodexDiscoveryMode } from "@/shared/services/codexDiscoveryPolicy";
 import { deriveConfigFromRegistryModelsUrl } from "./discoveryConfig";
+import {
+  buildDotHooshConnectionModelsResponse,
+  buildDotHooshPublicModelsResponse,
+} from "./discovery/dothoosh";
 import { recordDiscoveryOutcome } from "./discovery/discoveryOutcome";
 import {
   buildTokenPlanCatalogRequest,
@@ -253,6 +261,9 @@ export async function GET(
     }
 
     if (!connection) {
+      if (resolveProviderId(id) === "dothoosh") {
+        return await buildDotHooshPublicModelsResponse(refresh, excludeHidden);
+      }
       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
     }
 
@@ -272,6 +283,7 @@ export async function GET(
       return NextResponse.json({ error: "Invalid connection provider" }, { status: 400 });
     }
     const usesCuratedModelsOnly = providerUsesCuratedModelsOnly(provider);
+    const isDotHoosh = provider === "dothoosh";
     if (provider === "chatgpt") return buildChatGptModelsResponse(connection, excludeHidden);
 
     // Resolve proxy for this provider (provider-level → global → direct)
@@ -292,7 +304,10 @@ export async function GET(
             model &&
             typeof model === "object" &&
             typeof model.id === "string" &&
-            !(usesCuratedModelsOnly && isDiscoveryImportedCustomSource(model.source))
+            !(
+              (usesCuratedModelsOnly || isDotHoosh || provider === "qwenwork-enterprise") &&
+              isDiscoveryImportedCustomSource(model.source)
+            )
               ? [model]
               : []
           );
@@ -393,7 +408,8 @@ export async function GET(
     // use the synced list as the authoritative source instead of static models.
     let providerSyncedModels: ReturnType<typeof toDiscoveryCatalogModel>[] | null = null;
     try {
-      const allSynced = usesCuratedModelsOnly ? [] : await getSyncedAvailableModels(provider);
+      const allSynced =
+        usesCuratedModelsOnly || isDotHoosh ? [] : await getSyncedAvailableModels(provider);
       const selectableSynced = filterModelsForRoute(provider, allSynced, chatOnly);
       if (selectableSynced.length > 0) {
         providerSyncedModels = selectableSynced.map((model) => toDiscoveryCatalogModel(model));
@@ -583,6 +599,45 @@ export async function GET(
         })
       );
     };
+
+    if (isQwenworkProvider(provider)) {
+      const catalog = await getQwenworkCatalog(
+        provider,
+        {
+          accessToken,
+          connectionId,
+          email: typeof connection.email === "string" ? connection.email : undefined,
+          providerSpecificData: connection.providerSpecificData as Record<string, unknown>,
+        },
+        { signal: request.signal, force: refresh, proxy }
+      ).catch(() => null);
+      if (!catalog) return errorResponse(502, "QwenWork model discovery failed.");
+      const models = catalog.configs.map((model) => ({
+        id: model.key,
+        name: model.display_name || model.key,
+        context_length: model.max_input_tokens,
+        max_output_tokens: model.max_output_tokens,
+        supportsReasoning: model.is_reasoning,
+      }));
+      return catalog.source === "api" && models.length > 0
+        ? buildApiDiscoveryResponse(models)
+        : buildResponse({ provider, connectionId, models, source: catalog.source });
+    }
+
+    if (isDotHoosh) {
+      return (
+        maybeReturnCachedDiscovery() ??
+        maybeReturnAutoFetchDisabled() ??
+        (await buildDotHooshConnectionModelsResponse({
+          apiKey,
+          connectionId,
+          cached: cachedDiscoveryModels,
+          signal: request.signal,
+          respond: buildResponse,
+          persistAndRespond: buildApiDiscoveryResponse,
+        }))
+      );
+    }
 
     if (provider === "reka") {
       // reka has no remote model-discovery endpoint — the local catalog is the
@@ -1672,20 +1727,7 @@ export async function GET(
       if (autoFetchDisabledResponse) return autoFetchDisabledResponse;
 
       try {
-        // Parse "TOKEN EMAIL" credential format
-        const raw = apiKey.trim();
-        const eqIdx = raw.indexOf("=");
-        const stripped = eqIdx > 0 && !raw.startsWith("eyJ") ? raw.slice(eqIdx + 1).trim() : raw;
-        const lastSpace = stripped.lastIndexOf(" ");
-        let innerAiToken = stripped;
-        let innerAiEmail = "";
-        if (lastSpace > 0) {
-          const possibleEmail = stripped.slice(lastSpace + 1).trim();
-          if (possibleEmail.includes("@")) {
-            innerAiToken = stripped.slice(0, lastSpace).trim();
-            innerAiEmail = possibleEmail;
-          }
-        }
+        const { token: innerAiToken, credEmail: innerAiEmail } = parseInnerAiCredential(apiKey);
 
         // Decode device_id from JWT payload
         let innerAiDeviceId = "";
@@ -1707,6 +1749,7 @@ export async function GET(
         }
 
         const innerAiHeaders: Record<string, string> = {
+          Cookie: `token=${innerAiToken}`,
           "USER-TOKEN": innerAiToken,
           "User-Agent":
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
@@ -1759,7 +1802,7 @@ export async function GET(
 
         return buildApiDiscoveryResponse(models);
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: `Inner.ai models unavailable (${message}) — using cached catalog`,
           localWarning: `Inner.ai models unavailable (${message}) — using local catalog`,

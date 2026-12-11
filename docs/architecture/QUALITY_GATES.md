@@ -830,6 +830,10 @@ measured from a `git archive` export, and the PR fails only when its `open-sse �
 count exceeds the larger of `metrics.boundaryOpenSseToSrc` and the count on the base. Base drift
 above the ceiling is reported (`base drift herdado`) but never reds an innocent PR; push → main
 keeps the absolute ceiling, and an unresolvable base SHA falls back to it with a warning.
+On a relative failure, the gate lists up to ten import edges that are absent from the base as
+`[boundary] new edge: <from> → <to>` before the verdict and reports how many it omitted. In
+GitHub Actions, each listed edge also produces an error annotation, linked to the importing
+file when its path fits within the 200-character display limit and contains no legacy `##[` workflow-command marker.
 
 An omni-queue candidate (a push to `omni-queue/**`, see [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md))
 gets the same treatment as a pull request: both workflows pass the candidate base
