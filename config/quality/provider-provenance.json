@@ -1229,6 +1229,14 @@
         "url": "https://www.router9.com/terms",
         "checkedAt": "2026-12-07"
       }
+    },
+    {
+      "providerId": "flexai",
+      "addedOn": "2026-12-09",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://docs.flex.ai/inference-api/quickstart",
+      "checkedAt": "2026-12-09",
+      "checkedExcerpt": "Pick a text model from the catalog. The examples below use Llama-3.3-70B-Instruct-FP8, and call the US endpoint, https://api.flex.ai/v1."
     }
   ],
   "contributorPending": [
@@ -7470,6 +7478,668 @@
           "source": "official-doc",
           "sourceUrl": "https://www.router9.com/docs",
           "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "flexai": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.flex.ai/inference-api/quickstart",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.flex.ai/inference-api/guides/model-discovery",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.flex.ai/inference-api/quickstart",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "DeepSeek-V4.1-Flash-1017",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "DeepSeek-V4.1-Flash-1017",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "DeepSeek-V4.1-Flash-1017",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "DeepSeek-V4-Flash-0731",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "DeepSeek-V4-Flash-0731",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "DeepSeek-V4-Flash-0731",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Ergo",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Ergo",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Ergo",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemma-4-26B-A4B-it",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemma-4-26B-A4B-it",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemma-4-26B-A4B-it",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "GLM-5.2",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "GLM-5.2",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "GLM-5.2",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "GLM-5.3-Flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "GLM-5.3-Flash",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "GLM-5.3-Flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-oss-120b",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-oss-120b",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-oss-120b",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Meta-Llama-3.1-8B-Instruct-FP8",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Meta-Llama-3.1-8B-Instruct-FP8",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Meta-Llama-3.1-8B-Instruct-FP8",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Llama-3.3-70B-Instruct-FP8",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Llama-3.3-70B-Instruct-FP8",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Llama-3.3-70B-Instruct-FP8",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiMo-V2.6-Flash-RL",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiMo-V2.6-Flash-RL",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiMo-V2.6-Flash-RL",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiniMax-M3.1-Flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiniMax-M3.1-Flash",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "MiniMax-M3.1-Flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Mistral-Nemo-Instruct-2407-FP8",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Mistral-Nemo-Instruct-2407-FP8",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Mistral-Nemo-Instruct-2407-FP8",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Muse-Glimmer-30B",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Muse-Glimmer-30B",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Muse-Glimmer-30B",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.5-9B",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.5-9B",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.5-9B",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.6-27B-FP8",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.6-27B-FP8",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.6-27B-FP8",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.8-27B",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.8-27B",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.8-27B",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen4-35B-A3B",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen4-35B-A3B",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen4-35B-A3B",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemma-4-31b-it",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemma-4-31b-it",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemma-4-31b-it",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3-Coder-30B-A3B-Instruct-FP8",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3-Coder-30B-A3B-Instruct-FP8",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3-Coder-30B-A3B-Instruct-FP8",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.6-35B-A3B-FP8",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.6-35B-A3B-FP8",
+            "field": "contextWindow"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Qwen3.6-35B-A3B-FP8",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.flex.ai/v1/models",
+          "checkedAt": "2026-12-09"
         }
       ],
       "historicalGaps": []
