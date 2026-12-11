@@ -16218,7 +16218,10 @@ paths:
       summary: "GET usage › provider limits"
       responses:
         "200":
-          description: OK
+          description: >-
+            Codex cache entries can include optional `bankedResetExpirations` as ISO 8601 strings,
+            earliest first, populated only during an on-demand per-connection refresh when
+            `bankedResetCredits` is greater than zero.
     post:
       tags:
         - Usage
