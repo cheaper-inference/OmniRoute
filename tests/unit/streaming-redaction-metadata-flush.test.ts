@@ -857,6 +857,80 @@ test("a one-letter prefix fragment ('s') is held until the next frame resolves i
   assert.equal(contentOf(out), "SMOKE");
 });
 
+for (const nested of [false, true]) {
+  test(`short labelled metadata keeps its complete credential match (${nested ? "nested" : "root"})`, async () => {
+    const { createCredentialSseTransform } =
+      await import("../../src/lib/streamingCredentialTransform.ts");
+    const body = "abcdefghijk" + "s";
+    const value = "password=" + body;
+    const metadata = nested
+      ? { usage: { usage_evidence: { note: value } } }
+      : { usage_evidence: value };
+    const out = await runTransform(createCredentialSseTransform() as TransformStream, [
+      frame({ choices: [{ index: 0, delta: { content: "SMOKE" } }], ...metadata }),
+      frame({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] }),
+      "data: [DONE]\n\n",
+    ]);
+    const events = sseEvents(out);
+    assert.ok(!out.includes(body.slice(0, -1)), "a credential fragment reached the wire");
+    assert.deepEqual(
+      events.flatMap((event) => evidenceValues(event.json)),
+      ["password=[REDACTED:secret]"]
+    );
+    assert.equal(contentOf(out), "SMOKE");
+    assert.equal(events.at(-1)?.data, "[DONE]");
+    assertNoBarePathMap(events);
+  });
+}
+
+for (const { firstBody, expected } of [
+  { firstBody: "abcdef", expected: "password=abcdefs more" },
+  { firstBody: "abcdefghijk", expected: "password=[REDACTED:secret] more" },
+  { firstBody: "abcdefghijkl", expected: "password=[REDACTED:secret] more" },
+]) {
+  test(`labelled metadata retains context across frames (${firstBody.length} characters)`, async () => {
+    const out = await splitEvidence("password=" + firstBody, "s" + " more");
+    const events = sseEvents(out);
+    const values = events.flatMap((event) => evidenceValues(event.json));
+    assert.equal(values.join(""), expected);
+    assert.equal(contentOf(out), "SMOKE");
+    assert.equal(events.at(-1)?.data, "[DONE]");
+    assertNoBarePathMap(events);
+  });
+}
+
+for (const label of [
+  "password=",
+  "authorization=",
+  "x-api-key=",
+  "api-key=",
+  'DB_REFRESH_TOKEN" : "',
+]) {
+  test(`metadata preserves a split label before its separator (${label})`, async () => {
+    const body = "aBcDefghijk" + "s";
+    const value = label + body;
+    const expected =
+      label +
+      (label === "authorization=" || label === "x-api-key=" || label === "api-key="
+        ? "[REDACTED:auth_header]"
+        : "[REDACTED:secret]");
+    for (let split = 1; split < value.length; split++) {
+      const out = await splitEvidence(value.slice(0, split), value.slice(split));
+      const events = sseEvents(out);
+      const values = events.flatMap((event) => evidenceValues(event.json));
+      assert.equal(values.join(""), expected, `split ${split}`);
+      assert.ok(
+        !values.some((value) => value === "x" || value === "x-"),
+        `split ${split} emitted a label fragment early`
+      );
+      assert.ok(!out.includes(body), "a credential value reached the wire");
+      assert.equal(contentOf(out), "SMOKE");
+      assert.equal(events.at(-1)?.data, "[DONE]");
+      assertNoBarePathMap(events);
+    }
+  });
+}
+
 test("a fragment still held at the end of the stream is released whole in its own chunk", async () => {
   const { createCredentialSseTransform } =
     await import("../../src/lib/streamingCredentialTransform.ts");

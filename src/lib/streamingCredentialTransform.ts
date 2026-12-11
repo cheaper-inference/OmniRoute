@@ -15,7 +15,11 @@ import {
   type TextBuffers,
 } from "./sseTextBuffers";
 import { CredentialOverflow } from "./credentialOverflow";
-import { credentialSafeCut } from "./credentialStreamBoundary";
+import {
+  credentialMatchSafeCut,
+  credentialSafeCut,
+  credentialSensitiveTailStart,
+} from "./credentialStreamBoundary";
 import { redactCredentials } from "./guardrails/credentialMasker";
 
 export interface CredentialTransformOptions {
@@ -706,6 +710,7 @@ function metadataEmitLength(raw: string, windowSize: number): number {
   const looksLikeCredential =
     PARTIAL_PREFIXES.some(({ prefix }) => raw.includes(prefix)) ||
     findCredentialPartialTailIndex(raw) !== undefined;
+  const sensitiveTail = credentialSensitiveTailStart(raw);
   let emitLength =
     !looksLikeCredential && raw.length <= windowSize
       ? raw.length
@@ -714,9 +719,12 @@ function metadataEmitLength(raw: string, windowSize: number): number {
     findCredentialPartialTailIndex(raw),
     findUnclosedBeginIndex(raw),
     findPrefixFragmentIndex(raw),
+    sensitiveTail,
   ]) {
     if (limit !== undefined && emitLength > limit) emitLength = limit;
   }
+  // Prefix retention must not split a complete catalogue match below its minimum length.
+  if (emitLength < raw.length) emitLength = credentialMatchSafeCut(raw, emitLength);
   return backOffSurrogate(raw, emitLength);
 }
 
@@ -732,6 +740,7 @@ function createMetadataWindow(
   limits: MetadataWindowLimits
 ): MetadataWindow {
   const { windowSize, maxBufferedBytes, bufferedBytes, track } = limits;
+  const encoder = new TextEncoder();
   const release = (path: string): string => {
     const raw = store.get(path);
     track(raw, "");
@@ -761,7 +770,7 @@ function createMetadataWindow(
     process,
     holds: (path) => store.get(path).length > 0,
     release,
-    heldBytes: (path: string) => store.get(path).length,
+    heldBytes: (path: string) => encoder.encode(store.get(path)).length,
   };
 }
 

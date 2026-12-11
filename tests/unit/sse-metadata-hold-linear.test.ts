@@ -1,0 +1,353 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { createMetadataHold, type MetadataWindow } from "../../src/lib/sseMetadataHold.ts";
+import { createCredentialSseTransform } from "../../src/lib/streamingCredentialTransform.ts";
+import {
+  credentialMatchSafeCut,
+  credentialSensitiveTailStart,
+} from "../../src/lib/credentialStreamBoundary.ts";
+
+import { flushOpenAiTextBuffers, type TextBufferStore } from "../../src/lib/sseTextBuffers.ts";
+import { IN_PLACE_METADATA_KEYS } from "../../src/lib/sseMetadataKeys.ts";
+
+const bytes = (text: string) => new TextEncoder().encode(text).length;
+
+// Fixed-tail accounting double; production accumulation is tested through the SSE transform.
+function windowWithTail(tail: string): MetadataWindow {
+  const held = new Map<string, string>();
+  return {
+    process: (text, path, final) => {
+      if (final) {
+        const previous = held.get(path) ?? "";
+        held.delete(path);
+        return previous + text;
+      }
+      held.set(path, tail);
+      return text;
+    },
+    holds: (path) => held.has(path),
+    heldBytes: (path) => bytes(held.get(path) ?? ""),
+    release: (path) => {
+      const value = held.get(path) ?? "";
+      held.delete(path);
+      return value;
+    },
+  };
+}
+
+test("sensitive label indices are stable across repeated calls", () => {
+  for (const [text, index] of [
+    ["", 0],
+    ["ordinary", 8],
+    ["note password=abcdef", 5],
+    ["note api-key=abcdef", 5],
+    ["password=abcdef", 0],
+    ["authorization=api-key=x", 0],
+    ["password=api-key=x", 0],
+  ] satisfies Array<[string, number]>) {
+    assert.equal(credentialSensitiveTailStart(text), index);
+    assert.equal(credentialSensitiveTailStart(text), index);
+  }
+});
+
+test("complete matches are never split and unrelated cuts stay unchanged", () => {
+  const prefix = "note ";
+  const secret = "sk-proj-" + "a".repeat(24);
+  const suffix = " end";
+  const text = prefix + secret + suffix;
+  const start = prefix.length;
+  const end = start + secret.length;
+  for (const [cut, expected] of [
+    [0, 0],
+    [start - 1, start - 1],
+    [start, start],
+    [start + 1, start],
+    [end - 1, start],
+    [end, end],
+    [text.length, text.length],
+  ]) {
+    assert.equal(credentialMatchSafeCut(text, cut), expected, `cut ${cut}`);
+  }
+  assert.equal(credentialMatchSafeCut("", 0), 0);
+  assert.equal(credentialMatchSafeCut("ordinary suffix", 8), 8);
+
+  const second = "password=" + "b".repeat(12);
+  const paired = text + " " + second;
+  const secondStart = text.length + 1;
+  assert.equal(credentialMatchSafeCut(paired, end + 1), end + 1);
+  assert.equal(credentialMatchSafeCut(paired, secondStart + 10), secondStart);
+
+  const image = "data:image/png;base64,YWJjZA==";
+  assert.equal(credentialMatchSafeCut(prefix + image + suffix, start + 4), start);
+});
+
+test("ordinary prefix suffixes do not retain their whole metadata values", async () => {
+  const values = Array.from({ length: 3 }, () => "a".repeat(400) + "s");
+  const chunks = values.map(
+    (value, index) =>
+      `data: ${JSON.stringify({ choices: [], usage_evidence: { ["lane" + index]: value } })}\n\n`
+  );
+  chunks.push("data: [DONE]\n\n");
+  const source = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(new TextEncoder().encode(chunk));
+      controller.close();
+    },
+  });
+  const output = await new Response(
+    source.pipeThrough(createCredentialSseTransform({ maxBufferedBytes: 1024 }))
+  ).text();
+  for (const value of values) assert.ok(output.includes(value));
+  assert.ok(output.endsWith("data: [DONE]\n\n"));
+});
+
+test("a text-tail flush does not replay metadata from its envelope template", () => {
+  const buffers = {
+    content: "tail",
+    reasoning: "",
+    reasoning_content: "",
+    toolArgs: "",
+    partialJson: "",
+  };
+  const store: TextBufferStore = { get: () => buffers, takeAll: () => [["0_0", buffers]] };
+  const original = {
+    id: "reply",
+    object: "chat.completion.chunk",
+    model: "sample",
+    choices: [{ index: 0 }],
+    usage_evidence: { source: "kept in its own frame" },
+    tokens_per_second: 1,
+    cost_in_usd_ticks: 2,
+  };
+  const output = flushOpenAiTextBuffers(store, original);
+  for (const key of IN_PLACE_METADATA_KEYS) assert.equal(Object.hasOwn(output, key), false);
+  assert.deepEqual(output, {
+    id: "reply",
+    object: "chat.completion.chunk",
+    model: "sample",
+    choices: [{ index: 0, delta: { content: "tail" } }],
+  });
+  assert.deepEqual(original.usage_evidence, { source: "kept in its own frame" });
+});
+
+test("clear discards queued ownership and allows fresh passthrough", () => {
+  const hold = createMetadataHold(windowWithTail("t"), 4096);
+  const first = { note: "" };
+  const written: string[] = [];
+  const sink = (text: string) => written.push(text);
+  hold.redact(first, "note", "p", first, { stop: false, snapshot: false });
+  hold.writeFrame(first, () => JSON.stringify(first), sink);
+  hold.clear();
+  hold.writeFrame(first, () => JSON.stringify(first), sink);
+  hold.releaseAll(sink);
+  assert.deepEqual(written, [JSON.stringify(first)]);
+  hold.redact(first, "note", "p", first, { stop: false, snapshot: false });
+  hold.writeFrame(first, () => JSON.stringify(first), sink);
+  hold.releaseAll(sink);
+  assert.deepEqual(written, ['{"note":""}', '{"note":"t"}']);
+});
+
+test("deferred text is limited by UTF-8 bytes, not code units", () => {
+  const first = { note: "" };
+  const render = () => JSON.stringify(first);
+  const text = "\u20ac".repeat(12);
+  const limit = bytes(render()) + 1 + bytes(text) - 1;
+  const hold = createMetadataHold(windowWithTail("t"), limit);
+  const written: string[] = [];
+  const sink = (value: string) => written.push(value);
+  hold.redact(first, "note", "hold", first, { stop: false, snapshot: false });
+  hold.writeFrame(first, render, sink);
+  assert.throws(() => hold.write(text, sink), /buffer limit exceeded/);
+  assert.deepEqual(written, []);
+});
+
+test("deferred text accepts the exact UTF-8 ceiling and refuses the next byte", () => {
+  const first = { note: "" };
+  const text = "\u20ac".repeat(12);
+  const hold = createMetadataHold(
+    windowWithTail("t"),
+    bytes(JSON.stringify(first)) + 1 + bytes(text)
+  );
+  const written: string[] = [];
+  const sink = (value: string) => written.push(value);
+  hold.redact(first, "note", "hold", first, { stop: false, snapshot: false });
+  hold.writeFrame(first, () => JSON.stringify(first), sink);
+  assert.doesNotThrow(() => hold.write(text, sink));
+  assert.deepEqual(written, [], "the exact-size write stays behind the unresolved frame");
+  assert.throws(() => hold.write("x", sink), /buffer limit exceeded/);
+  assert.deepEqual(written, [], "overflow does not flush unresolved metadata");
+  hold.clear();
+  hold.write("fresh", sink);
+  assert.deepEqual(written, ["fresh"]);
+});
+
+test("a shrinking frame refresh frees bytes while another tail blocks draining", () => {
+  // Joining a surrogate pair replaces six JSON escape bytes with four UTF-8 bytes.
+  const first = { blocker: "\ud800", moving: "\ud800" };
+  const second = { moving: "" };
+  const expectedFirst = { blocker: "\ud800", moving: "\ud800\udc00" };
+  const padding = "padding";
+  const tail = "\udc00";
+  assert.equal(bytes(JSON.stringify(first)) - bytes(JSON.stringify(expectedFirst)), 2);
+  const limit =
+    bytes(JSON.stringify(expectedFirst)) +
+    bytes(tail) +
+    bytes(JSON.stringify(second)) +
+    bytes(padding);
+  const hold = createMetadataHold(windowWithTail(tail), limit);
+  const written: string[] = [];
+  const sink = (value: string) => written.push(value);
+  hold.redact(first, "blocker", "blocker", first, { stop: false, snapshot: false });
+  hold.redact(first, "moving", "moving", first, { stop: false, snapshot: false });
+  hold.writeFrame(first, () => JSON.stringify(first), sink);
+  hold.redact(second, "moving", "moving", second, { stop: false, snapshot: true });
+  assert.deepEqual(first, expectedFirst);
+  hold.writeFrame(second, () => JSON.stringify(second), sink);
+  assert.doesNotThrow(() => hold.write(padding, sink));
+  assert.deepEqual(written, []);
+  hold.releaseAll(sink);
+  assert.deepEqual(written, [
+    JSON.stringify({ ...expectedFirst, blocker: "\ud800\udc00" }),
+    JSON.stringify(second),
+    padding,
+  ]);
+});
+
+test("deferred frames count non-ASCII payloads as UTF-8", () => {
+  const first = { note: "" };
+  const second = { text: "\u20ac".repeat(12) };
+  const limit = bytes(JSON.stringify(first)) + 1 + bytes(JSON.stringify(second)) - 1;
+  const hold = createMetadataHold(windowWithTail("t"), limit);
+  const written: string[] = [];
+  const sink = (value: string) => written.push(value);
+  hold.redact(first, "note", "hold", first, { stop: false, snapshot: false });
+  hold.writeFrame(first, () => JSON.stringify(first), sink);
+  assert.throws(
+    () => hold.writeFrame(second, () => JSON.stringify(second), sink),
+    /buffer limit exceeded/
+  );
+  assert.deepEqual(written, [], "an oversized frame must not bypass the blocked head");
+});
+
+test("the production window charges non-ASCII held tails as UTF-8", async () => {
+  const transform = createCredentialSseTransform({ maxDeferredBytes: 1500 });
+  const writer = transform.writable.getWriter();
+  const consumed = (async () => {
+    const reader = transform.readable.getReader();
+    for (;;) {
+      if ((await reader.read()).done) return;
+    }
+  })();
+  const rejected = assert.rejects(consumed, /buffer limit exceeded/);
+  const payload = { choices: [], usage_evidence: "\u20ac".repeat(600) + "sk-proj-" };
+  const serialized = JSON.stringify(payload);
+  assert.ok(serialized.length < 1500, "the complete envelope fits if charged as code units");
+  assert.ok(bytes(payload.usage_evidence) > 1500);
+  try {
+    await writer.write(new TextEncoder().encode(`data: ${JSON.stringify(payload)}\n\n`));
+    // controller.error rejects subsequent writes, not the write that invoked transform.
+    await assert.rejects(writer.write(new Uint8Array()), /buffer limit exceeded/);
+    await rejected;
+  } finally {
+    await writer.abort(new Error("buffer limit exceeded: test cleanup"));
+  }
+});
+
+test("queued frames are rendered a linear number of times", () => {
+  const hold = createMetadataHold(windowWithTail("t"), 1_000_000);
+  let renders = 0;
+  const written: string[] = [];
+  const first = { note: "" };
+  hold.redact(first, "note", "hold", first, { stop: false, snapshot: false });
+  const frameCount = 128;
+  for (let index = 0; index < frameCount; index++) {
+    const value = index === 0 ? first : { index };
+    hold.writeFrame(
+      value,
+      () => {
+        renders++;
+        return JSON.stringify(value);
+      },
+      (text) => written.push(text)
+    );
+  }
+  assert.deepEqual(written, [], "the first frame still owns an unresolved tail");
+  hold.releaseAll((text) => written.push(text));
+  assert.deepEqual(
+    written.map((text) => JSON.parse(text)),
+    [{ note: "t" }, ...Array.from({ length: frameCount - 1 }, (_, index) => ({ index: index + 1 }))]
+  );
+  // One initial render per frame, plus the owning frame after its tail is released.
+  assert.equal(renders, frameCount + 1);
+});
+
+test("a queued tail transfer releases its charge while another path blocks draining", () => {
+  const first = { blocker: "", moving: "" };
+  const second = { moving: "" };
+  const limit = bytes(JSON.stringify(first)) + bytes(JSON.stringify(second)) + 2;
+  const hold = createMetadataHold(windowWithTail("t"), limit);
+  hold.redact(first, "blocker", "blocker", first, { stop: false, snapshot: false });
+  hold.redact(first, "moving", "moving", first, { stop: false, snapshot: false });
+  const written: string[] = [];
+  hold.writeFrame(
+    first,
+    () => JSON.stringify(first),
+    (value) => written.push(value)
+  );
+  hold.redact(second, "moving", "moving", second, { stop: false, snapshot: false });
+  assert.doesNotThrow(() =>
+    hold.writeFrame(
+      second,
+      () => JSON.stringify(second),
+      (value) => written.push(value)
+    )
+  );
+  assert.equal(written.length, 0, "the unrelated blocker keeps both frames queued");
+  hold.releaseAll((value) => written.push(value));
+  assert.deepEqual(
+    written.map((value) => JSON.parse(value)),
+    [{ blocker: "t", moving: "" }, { moving: "t" }]
+  );
+});
+
+test("rolling blocked heads preserve frame identity and wire order", () => {
+  const hold = createMetadataHold(windowWithTail("t"), 4096);
+  const written: string[] = [];
+  const sink = (text: string) => {
+    if (text) written.push(text);
+  };
+  let previous = { index: 0, note: "" };
+  hold.redact(previous, "note", "p0", previous, { stop: false, snapshot: false });
+  hold.writeFrame(previous, () => JSON.stringify(previous), sink);
+  for (let index = 1; index < 256; index++) {
+    const current = { index, note: "" };
+    hold.redact(current, "note", `p${index}`, current, { stop: false, snapshot: false });
+    hold.writeFrame(current, () => JSON.stringify(current), sink);
+    hold.redact(previous, "note", `p${index - 1}`, previous, { stop: true, snapshot: false });
+    hold.write("", sink);
+    assert.equal(written.length, index);
+    previous = current;
+  }
+  hold.releaseAll(sink);
+  assert.deepEqual(
+    written.map((text) => JSON.parse(text)),
+    Array.from({ length: 256 }, (_, index) => ({ index, note: "t" }))
+  );
+});
+
+test("JSON escaping of a released tail cannot overrun the queue limit", () => {
+  const first = { note: "" };
+  const tail = "\n".repeat(16);
+  const limit = bytes(JSON.stringify(first)) + bytes(tail);
+  const hold = createMetadataHold(windowWithTail(tail), limit);
+  hold.redact(first, "note", "hold", first, { stop: false, snapshot: false });
+  const written: string[] = [];
+  hold.writeFrame(
+    first,
+    () => JSON.stringify(first),
+    (value) => written.push(value)
+  );
+  assert.throws(() => hold.releaseAll((value) => written.push(value)), /buffer limit exceeded/);
+  assert.equal(written.length, 0, "an oversized deferred frame must not be emitted");
+});

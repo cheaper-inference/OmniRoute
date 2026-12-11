@@ -1,4 +1,5 @@
 import type { FieldCategory } from "./sseTextTransform";
+import { IN_PLACE_METADATA_KEYS } from "./sseMetadataKeys";
 
 // A semantic category is not a wire identity: these two fields may coexist.
 export type BufferedField = FieldCategory | "reasoning_content";
@@ -39,8 +40,10 @@ export function flushOpenAiTextBuffers(
   const finalJson = JSON.parse(JSON.stringify(lastJson)) as {
     choices: Array<{ index?: number }>;
     usage?: unknown;
+    [key: string]: unknown;
   };
   delete finalJson.usage;
+  for (const key of IN_PLACE_METADATA_KEYS) delete finalJson[key];
   const choices: Choice[] = finalJson.choices.map((c) =>
     typeof c.index === "number" ? { index: c.index, delta: {} } : { delta: {} }
   );

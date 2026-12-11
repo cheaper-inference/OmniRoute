@@ -24,8 +24,16 @@ export interface MetadataWindow {
 }
 
 type Frame = object;
-type Owner = { holder: Record<string, unknown>; key: string; frame: Frame };
-type Entry = { kind: "text"; text: string } | { kind: "frame"; frame: Frame; render: () => string };
+type Owner = { holder: Record<string, unknown>; key: string; frame: Frame; bytes: number };
+type FrameEntry = {
+  kind: "frame";
+  frame: Frame;
+  render: () => string;
+  text: string;
+  bytes: number;
+  tails: number;
+};
+type Entry = { kind: "text"; text: string; bytes: number } | FrameEntry;
 type Sink = (text: string) => void;
 
 export interface MetadataHold {
@@ -47,92 +55,171 @@ export interface MetadataHold {
   clear: () => void;
 }
 
+class DeferredFrames {
+  private readonly queue: Entry[] = [];
+  private readonly queuedFrames = new Map<Frame, FrameEntry>();
+  private readonly tailSizes = new Map<Frame, number>();
+  private readonly tailCounts = new Map<Frame, number>();
+  private readonly encoder = new TextEncoder();
+  private headIndex = 0;
+  private queuedBytes = 0;
+
+  constructor(private readonly maxDeferredBytes: number) {}
+
+  private byteLength(text: string): number {
+    return this.encoder.encode(text).length;
+  }
+
+  private owned(frame: Frame): boolean {
+    return (this.tailCounts.get(frame) ?? 0) > 0;
+  }
+
+  assertBound(): void {
+    if (this.queuedBytes > this.maxDeferredBytes)
+      throw new Error("[PII] Credential stream buffer limit exceeded");
+  }
+
+  removeTail(owner: Owner): void {
+    const count = (this.tailCounts.get(owner.frame) ?? 1) - 1;
+    const size = (this.tailSizes.get(owner.frame) ?? owner.bytes) - owner.bytes;
+    if (count) {
+      this.tailCounts.set(owner.frame, count);
+      this.tailSizes.set(owner.frame, size);
+    } else {
+      this.tailCounts.delete(owner.frame);
+      this.tailSizes.delete(owner.frame);
+    }
+    const entry = this.queuedFrames.get(owner.frame);
+    if (entry) {
+      entry.tails -= owner.bytes;
+      this.queuedBytes -= owner.bytes;
+    }
+  }
+
+  addTail(owner: Owner): void {
+    this.tailCounts.set(owner.frame, (this.tailCounts.get(owner.frame) ?? 0) + 1);
+    this.tailSizes.set(owner.frame, (this.tailSizes.get(owner.frame) ?? 0) + owner.bytes);
+    const entry = this.queuedFrames.get(owner.frame);
+    if (entry) {
+      entry.tails += owner.bytes;
+      this.queuedBytes += owner.bytes;
+    }
+  }
+
+  // A tail release changes one JSON envelope, not every waiting frame.
+  refresh(frame: Frame): void {
+    const entry = this.queuedFrames.get(frame);
+    if (!entry) return;
+    entry.text = entry.render();
+    const size = this.byteLength(entry.text);
+    this.queuedBytes += size - entry.bytes;
+    entry.bytes = size;
+    this.assertBound();
+  }
+
+  drain(sink: Sink): void {
+    while (this.headIndex < this.queue.length) {
+      const head = this.queue[this.headIndex];
+      if (head.kind === "frame" && this.owned(head.frame)) {
+        if (this.headIndex > 0 && this.headIndex * 2 >= this.queue.length) {
+          this.queue.splice(0, this.headIndex);
+          this.headIndex = 0;
+        }
+        return;
+      }
+      this.headIndex++;
+      this.queuedBytes -= head.bytes + (head.kind === "frame" ? head.tails : 0);
+      if (head.kind === "frame") this.queuedFrames.delete(head.frame);
+      sink(head.text);
+    }
+    this.queue.length = 0;
+    this.headIndex = 0;
+    this.queuedBytes = 0;
+  }
+
+  private push(entry: Entry): void {
+    this.queue.push(entry);
+    if (entry.kind === "frame") this.queuedFrames.set(entry.frame, entry);
+    this.queuedBytes += entry.bytes + (entry.kind === "frame" ? entry.tails : 0);
+    // Unresolved fragments must never be emitted early to make room.
+    this.assertBound();
+  }
+
+  write(text: string, sink: Sink): void {
+    this.drain(sink);
+    if (this.queue.length === 0) sink(text);
+    else this.push({ kind: "text", text, bytes: this.byteLength(text) });
+  }
+
+  writeFrame(frame: Frame, render: () => string, sink: Sink): void {
+    this.drain(sink);
+    if (this.queue.length === 0 && !this.owned(frame)) {
+      sink(render());
+      return;
+    }
+    const text = render();
+    this.push({
+      kind: "frame",
+      frame,
+      render,
+      text,
+      bytes: this.byteLength(text),
+      tails: this.tailSizes.get(frame) ?? 0,
+    });
+  }
+
+  clear(): void {
+    this.queuedFrames.clear();
+    this.tailSizes.clear();
+    this.tailCounts.clear();
+    this.queue.length = 0;
+    this.headIndex = 0;
+    this.queuedBytes = 0;
+  }
+}
+
 export function createMetadataHold(window: MetadataWindow, maxDeferredBytes: number): MetadataHold {
   const owners = new Map<string, Owner>();
-  const queue: Entry[] = [];
-  let queuedBytes = 0;
-
-  const owned = (frame: Frame) => {
-    for (const owner of owners.values()) if (owner.frame === frame) return true;
-    return false;
-  };
-
-  // Size is measured, never accumulated: a tail migrates from the frame that held it to the
-  // frame that takes the path over, and a running total would charge it twice (or keep it
-  // charged after it moved). Recomputing from the queue plus the tails each frame owns is
-  // the only version that stays right across both moves.
-  const sizeOf = (entry: Entry): number => {
-    if (entry.kind === "text") return entry.text.length;
-    let tails = 0;
-    for (const [path, owner] of owners) {
-      if (owner.frame === entry.frame) tails += window.heldBytes?.(path) ?? 0;
-    }
-    return entry.render().length + tails;
-  };
-
-  const recount = () => {
-    queuedBytes = queue.reduce((total, entry) => total + sizeOf(entry), 0);
-    return queuedBytes;
-  };
-
-  const drain = (sink: Sink) => {
-    while (queue.length > 0) {
-      const head = queue[0];
-      if (head.kind === "frame" && owned(head.frame)) return;
-      queue.shift();
-      sink(head.kind === "text" ? head.text : head.render());
-      recount();
-    }
-    queuedBytes = 0;
-  };
-
-  const push = (entry: Entry) => {
-    queue.push(entry);
-    // Fail closed like every other buffer of the credential transform: writing the frames
-    // out early would release a fragment that the next frame could still complete.
-    if (recount() > maxDeferredBytes)
-      throw new Error("[PII] Credential stream buffer limit exceeded");
-  };
-
-  const releasePath = (path: string) => {
+  const frames = new DeferredFrames(maxDeferredBytes);
+  const removeOwner = (path: string) => {
     const owner = owners.get(path);
     if (!owner) return;
     owners.delete(path);
+    frames.removeTail(owner);
+  };
+  const releasePath = (path: string) => {
+    const owner = owners.get(path);
+    if (!owner) return;
+    removeOwner(path);
     const emitted = owner.holder[owner.key];
     owner.holder[owner.key] = (typeof emitted === "string" ? emitted : "") + window.release(path);
+    frames.refresh(owner.frame);
   };
-
   return {
     redact(holder, key, path, frame, { stop, snapshot }) {
       // A snapshot is sanitized as a standalone value: an earlier tail on the same path goes
       // back to its own frame instead of being prepended to the snapshot (no duplication).
       if (snapshot) releasePath(path);
       holder[key] = window.process(holder[key] as string, path, stop || snapshot);
-      // A later value on the path took the earlier tail over, so the earlier frame is free.
-      if (window.holds(path)) owners.set(path, { holder, key, frame });
-      else owners.delete(path);
-    },
-    write(text, sink) {
-      drain(sink);
-      if (queue.length === 0) sink(text);
-      else push({ kind: "text", text });
-    },
-    writeFrame(frame, render, sink) {
-      drain(sink);
-      if (queue.length === 0 && !owned(frame)) {
-        sink(render());
-        return;
+      removeOwner(path);
+      frames.refresh(frame);
+      // Transfer the old tail's charge before assigning its successor.
+      if (window.holds(path)) {
+        const owner = { holder, key, frame, bytes: window.heldBytes?.(path) ?? 0 };
+        owners.set(path, owner);
+        frames.addTail(owner);
       }
-      push({ kind: "frame", frame, render });
+      frames.assertBound();
     },
+    write: (text, sink) => frames.write(text, sink),
+    writeFrame: (frame, render, sink) => frames.writeFrame(frame, render, sink),
     releaseAll(sink) {
       for (const path of Array.from(owners.keys())) releasePath(path);
-      drain(sink);
+      frames.drain(sink);
     },
     clear() {
       owners.clear();
-      queue.length = 0;
-      queuedBytes = 0;
+      frames.clear();
     },
   };
 }
