@@ -453,7 +453,9 @@ function sseResponse(upstream: Response, model: string): Response {
             entry.name = typeof step.name === "string" ? step.name : "";
             toolCalls += 1;
             const args =
-              step.arguments && typeof step.arguments === "object"
+              step.arguments &&
+              typeof step.arguments === "object" &&
+              Object.keys(step.arguments).length > 0
                 ? JSON.stringify(step.arguments)
                 : "";
             entry.sent = Boolean(args);
