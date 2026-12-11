@@ -33,6 +33,8 @@ ALIAS_TO_PROVIDER_ID["agy"] = "antigravity";
 ALIAS_TO_PROVIDER_ID["aq"] = "amazon-q";
 // wbai/ is the user-visible prefix for WorkBuddy AI (Issue #16978).
 ALIAS_TO_PROVIDER_ID["wbai"] = "workbuddy";
+// horde/ is the AI Horde prefix used by the dashboard and combo builder.
+ALIAS_TO_PROVIDER_ID["horde"] = "aihorde";
 
 /**
  * Resolve provider alias to provider ID
