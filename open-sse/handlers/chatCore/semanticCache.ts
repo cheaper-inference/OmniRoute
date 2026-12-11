@@ -9,6 +9,7 @@ import { calculateCost } from "@/lib/usage/costCalculator";
 import { isSemanticCacheDbEnabled } from "@/lib/db/databaseSettings";
 import { finalizePendingScope, type PendingRequestScope } from "@/lib/usage/pendingRequestScope";
 import { synthesizeOpenAiSseFromJson } from "../../utils/jsonToSse.ts";
+import { resolveSemanticCacheConfig } from "../../config/semanticCacheConfig.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { extractUsageFromResponse } from "../usageExtractor.ts";
 import { OMNIROUTE_RESPONSE_HEADERS } from "@/shared/constants/headers";
@@ -118,7 +119,14 @@ export async function checkSemanticCache({
         body.temperature,
         body.top_p,
         apiKeyId ?? undefined,
-        outputContractOf(body)
+        outputContractOf(body),
+        // #22632: the manager's direct hash is provider-scoped (cacheByProvider
+        // defaults to true); without the same scoping here the legacy fallback
+        // served another provider's temperature-0 response for the same model id.
+        {
+          provider,
+          cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
+        }
       );
       const legacyEntry = getCachedResponseEntry(signature);
       if (legacyEntry) {
@@ -197,7 +205,13 @@ export async function checkSemanticCache({
         body.temperature,
         body.top_p,
         apiKeyId ?? undefined,
-        outputContractOf(body)
+        outputContractOf(body),
+        // Same scoping as the fallback read above: on a legacy exact hit the
+        // recorded hit key must be the key the entry is actually stored under.
+        {
+          provider,
+          cacheByProvider: resolveSemanticCacheConfig().cacheByProvider,
+        }
       );
 
       const targetSignature =
