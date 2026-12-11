@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 239,
-    "ciRuns": 151,
+    "batchSeq": 240,
+    "ciRuns": 152,
     "landedPrs": 280,
     "landedBatches": 141,
     "redBatches": 14,
@@ -108,18 +108,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T17:04:28.363Z",
-      "type": "landed",
-      "batchId": "b101-r1",
-      "prs": [
-        21018,
-        21336,
-        22113
-      ],
-      "sha": "ce9f56313e9b701f88a002fde807206629355fd9",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48113607202"
-    },
     {
       "at": "2026-12-08T18:18:30.016Z",
       "type": "batch-started",
@@ -2955,9 +2943,127 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48801674995"
+    },
+    {
+      "at": "2026-12-11T14:37:10.473Z",
+      "type": "batch-started",
+      "batchId": "b240",
+      "prs": [
+        22654,
+        22442,
+        22602,
+        22606,
+        22608,
+        22618,
+        22639,
+        22653,
+        22656
+      ],
+      "sha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
+      "detail": "9 PR(s) on 7dbe135d7a5b; window 9; stacked on b237, compared with ea47f46ad0e1",
+      "labeledAt": {
+        "22442": "2026-12-11T14:35:34Z",
+        "22602": "2026-12-11T14:35:39Z",
+        "22606": "2026-12-11T14:35:44Z",
+        "22608": "2026-12-11T14:35:49Z",
+        "22618": "2026-12-11T14:35:55Z",
+        "22639": "2026-12-11T14:36:00Z",
+        "22653": "2026-12-11T14:36:05Z",
+        "22654": "2026-12-11T14:31:07Z",
+        "22656": "2026-12-11T14:36:10Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48804037918"
     }
   ],
-  "updatedAt": "2026-12-11T14:29:24.631Z",
+  "updatedAt": "2026-12-11T14:37:12.124Z",
   "batchWindow": 9,
-  "lastFullReadAt": "2026-12-11T14:29:02.493Z"
+  "lastFullReadAt": "2026-12-11T14:36:27.693Z",
+  "stack": [
+    {
+      "batchId": "b240",
+      "candidateRef": "omni-queue/release-v3.8.56/b240-e0cf89714dbc",
+      "candidateSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
+      "baseSha": "7dbe135d7a5ba102f3741a4c488196e559ce5e1d",
+      "compareSha": "ea47f46ad0e10c293c9591e38a2f614bfff81af2",
+      "treeSha": "d2461f613122717bb9a8e42b825941093341a4ac",
+      "prs": [
+        {
+          "n": 22654,
+          "head": "a98debd840a1dcfd9f1b45979a45c65ea1eeb5e6",
+          "title": "docs(readme): correct the Radar and encryption-at-rest claims",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:31:07Z"
+        },
+        {
+          "n": 22442,
+          "head": "32832ffa868d7c6ed20d35838d74b11e1d60e941",
+          "title": "feat(providers): add nine OpenAI-compatible providers to the registry (plan 05 W19)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:35:34Z"
+        },
+        {
+          "n": 22602,
+          "head": "26ff185fb75c2e78c301956c91326962af0c2359",
+          "title": "fix(dashboard): use the em dash for every empty value in the request totals strip",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:35:39Z"
+        },
+        {
+          "n": 22606,
+          "head": "780684ecb0d54a8ef41d9d37082535b2ede45692",
+          "title": "fix(dashboard): show the local-only notice on Discovery and Local agents",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:35:44Z"
+        },
+        {
+          "n": 22608,
+          "head": "db55c984487aa0a1c393e179276152ec16edcd7f",
+          "title": "fix(dashboard): start the Translator in preview without a connection",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:35:49Z"
+        },
+        {
+          "n": 22618,
+          "head": "9cb660e74f4820f4c6111a68259b07150aedbbb8",
+          "title": "docs(readme): show the community channel counts in the distribution snapshot",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:35:55Z"
+        },
+        {
+          "n": 22639,
+          "head": "cafd265d6d28ca1ac1271f8a70b069520406d258",
+          "title": "docs(digitalocean): add an operations guide for the Marketplace Droplet",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:36:00Z"
+        },
+        {
+          "n": 22653,
+          "head": "cc1f3992385bb2ba0c94c80b90126fa2b14e3431",
+          "title": "feat(compression): opt-in relevance trimming of tool results (KEA-10561)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:36:05Z"
+        },
+        {
+          "n": 22656,
+          "head": "c9e7fd688cb6bc834bc25300d61816e17a405a9b",
+          "title": "fix(cli): keep client config backups when uninstall --full erases the data directory",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:36:10Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22648,
+          "head": "16f79ffb737b0ea9b00009bcd9e2b7da85e2def6",
+          "title": "fix(security): allowlist the affinity-eviction test key in the staged secret scan",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:22:36Z"
+        }
+      ],
+      "startedAt": "2026-12-11T14:37:06.180Z",
+      "status": "testing"
+    }
+  ]
 }
