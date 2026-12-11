@@ -11,7 +11,6 @@ import {
 
 const knownAliasGaps = {
   zd: "zed", // Zed's hosted chat has a separate provider id.
-  azure: "azure-openai", // Azure chat has deployment-specific routing.
   runway: "runwayml", // Video uses a dedicated registry.
   freepik: "magnific", // Image generation uses the legacy alias in its own registry.
   voyage: "voyage-ai", // Resolved by the embedding registry.
@@ -22,12 +21,7 @@ const knownAliasGaps = {
   mxbai: "mixedbread", // Embeddings use the canonical id in their own registry.
   jr: "jina-reader", // Registered as a scrape provider.
   tf: "tinyfish", // Registered as a scrape provider.
-  ven: "venice-web", // The executor accepts this alias independently of chat model parsing.
   firefly: "adobe-firefly", // Image and video resolve this alias independently.
-  ollama: "ollama-local", // TTS accepts this alias; search maps it to ollama-search.
-  lmstudio: "lm-studio", // Local chat uses the connection id; embeddings use their own registry.
-  dmr: "docker-model-runner", // Local chat is backed by a configured connection.
-  ooba: "oobabooga", // Local chat is backed by a configured connection.
   codex_search: "codex-search", // Resolved by the search registry.
   "pplx-search": "perplexity-search", // Search is registered under its canonical id.
   anysearch: "anysearch-search", // Resolved by the search registry.
@@ -48,8 +42,6 @@ const knownAliasGaps = {
   polly: "aws-polly", // Resolved by the audio registry.
   revai: "rev-ai", // Resolved by the audio registry.
   sm: "speechmatics", // Resolved by the audio registry.
-  cpa: "cliproxyapi", // The embedded service exposes its models with the canonical id.
-  nr: "9router", // Upstream proxy chat uses the 9Router executor.
 };
 
 // Covered by its own test in #22662 (tests/unit/aihorde-horde-alias.test.ts). Kept out of the

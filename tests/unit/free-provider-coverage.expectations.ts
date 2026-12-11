@@ -1925,11 +1925,8 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     ],
     {
       hasFree: true,
-      live: [
-        "koboldcpp/Apertus-v1.5-8B",
-        "koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M",
-        "Qwen/Qwen3.8-Flash-Next",
-      ].map((modelId) => ({
+      absent: ["koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M"],
+      live: ["koboldcpp/Apertus-v1.5-8B", "koboldcpp/Llama-3.2-3B-Instruct"].map((modelId) => ({
         modelId,
         monthlyTokens: 0,
         poolKey: "aihorde-anon",
