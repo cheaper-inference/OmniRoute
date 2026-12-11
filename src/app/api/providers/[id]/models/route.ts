@@ -68,6 +68,8 @@ import {
   fetchGheCopilotModels,
 } from "@omniroute/open-sse/services/githubCopilotModels.ts";
 import { fetchKiroAvailableModels } from "@omniroute/open-sse/services/kiroModels.ts";
+import { readAgyCliModels, toDiscoveryModels } from "@omniroute/open-sse/services/agyCliModels.ts";
+import { isAgyAcpConnection } from "@omniroute/open-sse/services/agyTransport.ts";
 import { resolveClineModels } from "@omniroute/open-sse/services/clinepassModels.ts";
 import {
   buildGlmCodingHeaders,
@@ -193,6 +195,13 @@ import {
   resolveNoAuthProviderId,
 } from "./modelRouteProjection";
 import { isCustomJsonProviderData } from "@omniroute/open-sse/utils/customJson.ts";
+
+/** Narrow the agy CLI failure text to the closed discovery vocabulary. */
+function agyCliFailureCode(failure: string | undefined): string {
+  if (/not eligible|location/i.test(failure ?? "")) return "AGY_ACP_CLI_INELIGIBLE";
+  if (/sign[ -]?in|signed out/i.test(failure ?? "")) return "AGY_ACP_CLI_SIGNED_OUT";
+  return "AGY_ACP_CLI_UNAVAILABLE";
+}
 
 function supportsModelDiscoveryPreview(provider: string): boolean {
   return (
@@ -1894,7 +1903,7 @@ export async function GET(
       return buildApiDiscoveryResponse(models);
     }
 
-    if (provider === "antigravity" || provider === "agy") {
+    if (provider === "antigravity" || provider === "agy" || provider === "agy-acp") {
       const cachedResponse = maybeReturnCachedDiscovery();
       if (cachedResponse) return cachedResponse;
 
@@ -1902,6 +1911,41 @@ export async function GET(
       if (autoFetchDisabledResponse) return autoFetchDisabledResponse;
 
       const staticModels = getStaticModelsForProvider(provider) || [];
+
+      // The ACP transport holds no token, so neither `fetchAvailableModels` nor
+      // a bootstrap can run: the catalog is what the CLI offers, read through
+      // the CLI and cached per connection (never in the provider-wide live-model
+      // cache, which HTTP users share).
+      if (isAgyAcpConnection(connection)) {
+        if (
+          request.headers.get(AUTHZ_HEADER_PEER_LOCALITY) !== "loopback" ||
+          isModelSyncLocalSpawnDenied(request)
+        ) {
+          const fallback = buildDiscoveryFallbackResponse({
+            cacheWarning: "agy model discovery requires a local request — using cached catalog",
+            localWarning: "agy model discovery requires a local request — using local catalog",
+            failure: { code: "LOCALITY_REFUSED" },
+          });
+          return fallback ?? errorResponse(403, "agy model discovery requires a local request");
+        }
+        const cliModels = await readAgyCliModels({
+          connectionId,
+          provider,
+          providerSpecificData: connection.providerSpecificData,
+          forceRefresh: refresh,
+        });
+        if (cliModels.models.length > 0) {
+          return buildApiDiscoveryResponse(toDiscoveryModels(cliModels.models));
+        }
+        return buildResponse({
+          provider,
+          connectionId,
+          models: staticModels,
+          source: "local_catalog",
+          warning: "agy models unavailable — using local catalog",
+          failure: { code: agyCliFailureCode(cliModels.failure) },
+        });
+      }
 
       if (!accessToken) {
         const fallback = buildDiscoveryFallbackResponse({
@@ -2529,7 +2573,9 @@ export async function GET(
         // #5460/#5465 — providers with no discovery config (embedding/rerank/
         // web-cookie providers like voyage-ai, jina-ai, t3-web) are
         // intentionally local-catalog-only; model-sync imports rather than 502s.
-        intentional: true,
+        // `google-ai-ultra` also has no list endpoint, but its catalog IS the
+        // import: reporting it as "no listing" told the dialog nothing landed.
+        ...(provider === "google-ai-ultra" ? {} : { intentional: true }),
         warning: "Model discovery is not configured for this provider — using local catalog",
       });
     }

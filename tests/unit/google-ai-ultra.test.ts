@@ -182,6 +182,12 @@ test("the provider is registered on the Interactions executor", async () => {
   assert.equal(entry?.authHeader, "bearer");
   assert.deepEqual(
     entry?.models.map((model) => model.id),
-    ["gemini-4-hydrogen", "gemini-4-carbon", "gemini-4-neon"]
+    [
+      "gemini-4-hydrogen",
+      "gemini-4-carbon",
+      "gemini-4-neon",
+      "gemini-3.5-flash-lite",
+      "gemini-flash-lite-latest",
+    ]
   );
 });
