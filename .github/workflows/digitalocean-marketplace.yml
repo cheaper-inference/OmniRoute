@@ -3,9 +3,9 @@ name: DigitalOcean Marketplace image
 # The Packer kit pulls cheaperinference/omniroute:latest during the build. Check its digest
 # against the requested release first so a stale tag does not start a build for the wrong version.
 # A successful Docker publish for a stable tag can trigger the build and HTTPS smoke test.
-# workflow_run uses the workflow file and code on the default branch, so automatic runs apply
-# once the release reaches main. DO_MARKETPLACE_AUTO is off by default; set it to build to
-# build and test or submit to also send the snapshot for review.
+# workflow_run uses the workflow file and code on the default branch, which is the active
+# release/vX.Y.Z branch here, not main. DO_MARKETPLACE_AUTO is off by default; set it to build
+# to build and test or submit to also send the snapshot for review.
 
 on:
   workflow_run:

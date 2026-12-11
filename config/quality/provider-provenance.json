@@ -1307,6 +1307,123 @@
         "url": "https://www.router9.com/terms",
         "checkedAt": "2026-12-07"
       }
+    },
+    {
+      "providerId": "compactif",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://multiversecomputing.com/compactifai/api",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Get $10 free credit with your first $10 top-up",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://docs.compactif.ai/data-processing-agreement/",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "helicone",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://us.helicone.ai/signup",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Sign ups are disabled",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.helicone.ai/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "therouter",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://therouter.ai/pricing/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "$1,000/mo free BYOK allowance (0% fee, works at $0 balance)",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://therouter.ai/legal/terms-v1.txt",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "hostinger",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.hostinger.com/support/what-is-hostinger-ai-router-and-how-to-get-started/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "You buy credits once and spend them as you make requests, with no subscription and no monthly commitment.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.hostinger.com/legal/universal-terms-of-service-agreement",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "inferenceapis",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://inferenceapis.com/pricing",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Pay as you go from prepaid credits. No subscription, no minimums, no daily request or token caps",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://inferenceapis.com/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "parasail",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.parasail.io/parasail-docs/billing/pricing",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "When you add a card, Parasail charges $25 and adds it to your balance as starting credit.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.parasail.io/legal/terms-of-service",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "prisminference",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://prisminference.com/pricing",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Serverless endpoints are billed per token with no minimum commitment.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://prisminference.com/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "openinfer",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://openinfer.ai/beta-terms/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "The Beta is provided at no charge.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://openinfer.ai/terms/",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "scx",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://scx.ai/pricing",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "US$0.30 / 1M",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://scx.ai/terms",
+        "checkedAt": "2026-12-07"
+      }
     }
   ],
   "contributorPending": [
@@ -7821,6 +7938,366 @@
         }
       ],
       "historicalGaps": []
+    },
+    "compactif": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.compactif.ai/data-processing-agreement/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.compactif.ai/api_reference/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.compactif.ai/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.compactif.ai/api_reference/",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "helicone": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.helicone.ai/terms",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.helicone.ai/getting-started/quick-start",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://ai-gateway.helicone.ai/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.helicone.ai/getting-started/quick-start",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "therouter": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://therouter.ai/legal/terms-v1.txt",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://therouter.ai/docs/quickstart/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.therouter.ai/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://therouter.ai/docs/quickstart/",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "hostinger": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.hostinger.com/legal/universal-terms-of-service-agreement",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.hostinger.com/support/what-is-hostinger-ai-router-and-how-to-get-started/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://router.hostinger.com/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.hostinger.com/support/what-is-hostinger-ai-router-and-how-to-get-started/",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "inferenceapis": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://inferenceapis.com/terms",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://inferenceapis.com/docs",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.inferenceapis.com/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://inferenceapis.com/docs",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "parasail": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.parasail.io/legal/terms-of-service",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.parasail.io/parasail-docs",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.parasail.io/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.parasail.io/parasail-docs",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "prisminference": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://prisminference.com/terms",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://prisminference.com/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.prisminference.com/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://prisminference.com/",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "openinfer": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://openinfer.ai/terms/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://platform.openinfer.io/docs",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://platform.openinfer.io/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://platform.openinfer.io/docs",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "scx": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://scx.ai/terms",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://platform.scx.ai/docs/guides/endpoints-and-limits",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.scx.ai/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://platform.scx.ai/docs/guides/endpoints-and-limits",
+          "checkedAt": "2026-12-07"
+        }
+      ]
     }
   }
 }

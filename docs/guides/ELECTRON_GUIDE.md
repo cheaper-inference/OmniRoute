@@ -40,7 +40,7 @@ Confirmed from `electron/package.json`:
 
 | Package            | Version                                                   |
 | ------------------ | --------------------------------------------------------- |
-| `electron`         | `^45.2.2`                                                 |
+| `electron`         | `^45.7.0`                                                 |
 | `electron-builder` | `^26.18.0`                                                |
 | `electron-updater` | `^6.8.11`                                                 |
 | `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
@@ -325,6 +325,9 @@ starting a sandbox container.
 
 The Microsoft Store delivers app updates. The dashboard skips release lookups and hides
 its update banner and download link. [Microsoft Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+The dashboard also hides the partner cards on the home page (Kimi, Cheaper Inference and
+OmniCopilot) and the Kimi Coding preset on the Combos page.
 
 #### Building the .msix
 

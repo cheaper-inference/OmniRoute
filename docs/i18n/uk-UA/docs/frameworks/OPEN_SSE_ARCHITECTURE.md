@@ -490,7 +490,7 @@ createResponsesApiTransformStream(): TransformStream
 
 | Файл                          | призначення                                      |
 | ----------------------------- | ------------------------------------------------ |
-| `providerRegistry.ts`         | Реєстр моделі чату в каталозі 423 постачальників |
+| `providerRegistry.ts`         | Реєстр моделі чату в каталозі 477 постачальників |
 | `providerModels.ts`           | Псевдоніми моделей, відображення форматів        |
 | `constants.ts`                | Тайм-аути, ліміти, коди стану                    |
 | `defaultThinkingSignature.ts` | Підпис мислення Claude за замовчуванням          |

@@ -357,7 +357,8 @@ test("row-sum reading and retired ledger after the re-audit", () => {
   // 210 → 215: W05b records five free rows that had no published monthly quota.
   // 215 → 218: Gemini 3.1 Pro (High, Low) and Gemini 3.1 Flash Lite left the Antigravity roster.
   // W12 records Baichuan4 and two GLM Coding retirements with zero published quota.
-  assert.equal(RETIRED_FREE_ROWS.length, 221);
+  // The five OVHcloud rows and the AI Horde Qwen row retire with zero historical quota.
+  assert.equal(RETIRED_FREE_ROWS.length, 227);
   assert.deepEqual(
     m.byProvider.filter((row) => row.provider === "llm7"),
     [{ provider: "llm7", liveRows: 0, retiredRows: 1, tokens: 3_000_000 }]
@@ -395,11 +396,12 @@ test("catalog counts after the re-audit", () => {
   // W12 adds five providers with gated catalog rows; glm and Baichuan leave the count.
   // W16 adds one API-key catalog offer from GonkaRouter.
   // W18 adds one API-key offer for Hanzo: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  // The annual anonymous limit removes OVHcloud's keyless offer from the catalog.
   // W15 adds one API-key offer for Nabh Cloud.
-  assert.equal(c.providersWithFreeOffer.total, 77);
+  assert.equal(c.providersWithFreeOffer.total, 76);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
     "api-key": 74,
-    keyless: 2,
+    keyless: 1,
     "tool-account": 1,
     "web-chat": 0,
   });
@@ -420,9 +422,11 @@ test("catalog counts after the re-audit", () => {
   // W12 adds 17 gated rows and retires three; 11 new distinct active model IDs on net.
   // W16 adds three GonkaRouter rows for model IDs already counted under Dahl.
   // W18 adds enso-auto at Hanzo: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
-  // W15 adds one row for the gpt-oss-20b model ID already counted at OVH.
-  assert.equal(c.accessRows, 348);
-  assert.equal(c.freeModels, 301);
+  // OVHcloud removes five access rows, including GPT-OSS 120B, which other providers still offer.
+  // AI Horde removes one access row and swaps one unique model ID for another.
+  // W15 adds one row and restores gpt-oss-20b to the distinct count after OVHcloud retires it.
+  assert.equal(c.accessRows, 342);
+  assert.equal(c.freeModels, 297);
 });
 
 test("Z.AI lists three uncapped Flash models in one pool without a token allowance", () => {
@@ -711,7 +715,7 @@ test("the catalog is curated as of the re-audit day and states where retired quo
   // W07 and W08 verify their offers on the same day.
   // W09 verifies its offers on December 6. The agy rows were reread against the Antigravity
   // model selector on December 5.
-  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-07");
+  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-10");
   const src = readFileSync(
     new URL("../../open-sse/config/freeModelCatalog.data.ts", import.meta.url),
     "utf8"

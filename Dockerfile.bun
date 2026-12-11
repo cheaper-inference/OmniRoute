@@ -93,10 +93,16 @@ RUN sh scripts/docker/bun-build-retry.sh bun run --quiet build
 FROM cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709 AS runtime-os
 WORKDIR /app
 # Same as Dockerfile's runtime-os: drop the exact-version pins apko writes into /etc/apk/world and
-# bring the pinned base's own packages to the build-time index.
+# bring the pinned base's own packages to the build-time index, retrying apk like Dockerfile does.
 RUN sed -i 's/[=<>~].*$//' /etc/apk/world \
-  && apk upgrade --no-cache \
-  && apk add --no-cache libsecret libstdc++ ca-certificates-bundle tzdata \
+  && for attempt in 1 2 3; do \
+       apk upgrade --no-cache \
+         && apk add --no-cache libsecret libstdc++ ca-certificates-bundle tzdata \
+         && break; \
+       if [ "$attempt" = 3 ]; then exit 1; fi; \
+       echo "apk could not fetch packages (attempt $attempt of 3); retrying in 45 s" >&2; \
+       sleep 45; \
+     done \
   && addgroup -g 1000 bun \
   && adduser -u 1000 -G bun -h /home/bun -s /bin/sh -D bun
 COPY --from=base /usr/local/bin/bun /usr/local/bin/bun

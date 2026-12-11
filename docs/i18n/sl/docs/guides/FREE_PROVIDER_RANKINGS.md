@@ -13,7 +13,7 @@
 
 ## Kaj je
 
-OmniRoute registrira 423 ponudnikov, 50 od njih z brezplačnim dostopom (no-auth, free-tier OAuth ali free-tier API ključ — glejte [Free Tiers Guide](../getting-started/FREE-TIERS-GUIDE.md) in celoten [imenik Free Tiers](../reference/FREE_TIERS.md) ). Ulov: brezplačni ponudniki se zelo razlikujejo glede kakovosti modelov. Ponudnik brez avtorizacije, ki služi mejnemu modelu, je veliko bolj uporaben kot tisti, ki služi majhnemu podedovanemu modelu.
+OmniRoute registrira 477 ponudnikov, 50 od njih z brezplačnim dostopom (no-auth, free-tier OAuth ali free-tier API ključ — glejte [Free Tiers Guide](../getting-started/FREE-TIERS-GUIDE.md) in celoten [imenik Free Tiers](../reference/FREE_TIERS.md) ). Ulov: brezplačni ponudniki se zelo razlikujejo glede kakovosti modelov. Ponudnik brez avtorizacije, ki služi mejnemu modelu, je veliko bolj uporaben kot tisti, ki služi majhnemu podedovanemu modelu.
 
 **Brezplačne lestvice ponudnikov** odgovori "** kateri brezplačni ponudnik mi ponudi najboljši model?** " z včlanitvijo v katalog vsakega brezplačnega ponudnika s** ocene kakovosti, pridobljene iz množice** od** Arena AI lestvica najboljših** (human-preference ELO, ista ideja za LMArena chatbot areno). Ponudniki so nato razvrščeni glede na moč svojih** najboljši brezplačni model** .
 

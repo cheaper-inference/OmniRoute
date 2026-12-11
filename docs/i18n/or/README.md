@@ -1404,7 +1404,7 @@ Dashboard-ବିହୀନ, headless runtime ପାଇଁ Docker `base` profile (
   <tr><td nowrap><b>ରନଟାଇମ୍</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, 22.22.2 ଠାରୁ, ଏବଂ 24.x ଠାରୁ 26.x ପର୍ଯ୍ୟନ୍ତ)। Bun 1.4.2 କେବଳ କିଛି ବିଲ୍ଡ୍ ସ୍କ୍ରିପ୍ଟ ଚଲାଇବା ଏବଂ ସର୍ବୋତ୍ତମ-ପ୍ରୟାସ ଅନୁକୂଳତା ପଥ ପାଇଁ ପିନ୍ କରାଯାଇଛି; ଏହା ଏକ ସମର୍ଥିତ ରନଟାଇମ୍ ନୁହେଁ</td></tr>
   <tr><td nowrap><b>ଭାଷା</b></td><td>ଆପ୍ ଏବଂ ଷ୍ଟ୍ରିମିଂ ଇଞ୍ଜିନ୍ ପାଇଁ TypeScript 6 (<code>src/</code> ଏବଂ <code>open-sse/</code>); <code>bin/</code> ରେ ଥିବା <code>omniroute</code> CLI ହେଉଛି ES-module JavaScript</td></tr>
   <tr><td nowrap><b>ଫ୍ରେମୱର୍କ</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>) ସହିତ</td></tr>
-  <tr><td nowrap><b>ଡାଟାବେସ୍</b></td><td>better-sqlite3 ମାଧ୍ୟମରେ WAL ଜର୍ନାଲିଂ ସହିତ SQLite, ଏବଂ ଏକ ଡ୍ରାଇଭର୍ ଫଲବ୍ୟାକ୍ ଚେନ୍ — <code>src/lib/db/</code> ରେ 178ଟି ମଡ୍ୟୁଲ୍, 269ଟି ମାଇଗ୍ରେସନ୍</td></tr>
+  <tr><td nowrap><b>ଡାଟାବେସ୍</b></td><td>better-sqlite3 ମାଧ୍ୟମରେ WAL ଜର୍ନାଲିଂ ସହିତ SQLite, ଏବଂ ଏକ ଡ୍ରାଇଭର୍ ଫଲବ୍ୟାକ୍ ଚେନ୍ — <code>src/lib/db/</code> ରେ 178ଟି ମଡ୍ୟୁଲ୍, 271ଟି ମାଇଗ୍ରେସନ୍</td></tr>
   <tr><td nowrap><b>ମେମୋରି</b></td><td>SQLite FTS5 ଫୁଲ୍-ଟେକ୍ସଟ୍ ସର୍ଚ୍ଚ + ଟାଇପ୍ଡ୍ ଡିକେ ସହିତ int8-କ୍ୱାଣ୍ଟାଇଜ୍ଡ୍ ଭେକ୍ଟର୍ ଏମ୍ବେଡିଂ; ବୈକଳ୍ପିକ Qdrant</td></tr>
   <tr><td nowrap><b>ସ୍କିମା</b></td><td>Zod 4 — API କନ୍ଟ୍ରାକ୍ଟ ଏବଂ MCP ଟୁଲ୍ ଇନ୍ପୁଟ୍/ଆଉଟପୁଟ୍ ଭ୍ୟାଲିଡେସନ୍</td></tr>
   <tr><td nowrap><b>ପ୍ରୋଟୋକଲ୍</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110ଟି ଟୁଲ୍) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 କ୍ଲାଏଣ୍ଟ୍ ଅନୁକୂଳତା ସହିତ</td></tr>

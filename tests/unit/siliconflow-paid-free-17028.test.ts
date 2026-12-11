@@ -73,19 +73,22 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // W12 adds 17 gated identities: 689 → 706. Retirements keep their catalog identities.
     // W16 adds three GonkaRouter signup identities: 706 → 709.
     // W18 adds one Hanzo identity and one recurring pool: 709 → 710. https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+    // 2026-12-10: AI Horde swaps koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M for koboldcpp/Llama-3.2-3B-Instruct
+    // (7 workers against 2 at https://aihorde.net/api/v2/status/models?type=text): 710 → 710.
     // W15 adds the Nabh Cloud identity and recurring pool: 710 → 711 identities.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
     assert.equal(new Set(identities).size, 711);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "f62570dbd93e68ae4b021af10d259a29f998a66bd0c090e1d3276df5b2957f85"
+      "657e41e453782c488a2493d671bb2670777087431aca405e7f8f880beb71e9ab"
     );
     assert.equal(totals.modelCount, 711);
     // Ungated recurring pools: 33 → 32. The agy rows are rate-limited without a token cap
     // now, so the agy pool no longer counts as a steady monthly pool. W11 and W01 add three pools.
-    // W15 adds the Nabh Cloud pool with zero monthly tokens: 36 → 37.
-    assert.equal(totals.poolCount, 37);
+    // 2026-12-10: every ovhcloud-anon row is discontinued, so that pool leaves: 36 → 35.
+    // W15 adds the Nabh Cloud pool with zero monthly tokens: 35 → 36.
+    assert.equal(totals.poolCount, 36);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 

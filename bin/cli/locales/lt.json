@@ -186,6 +186,18 @@
       "provider": "Filtruoti pagal teikėjo ID",
       "check": "Rodyti, ar yra pakankama kvota naujai užklausai"
     },
+    "agy": {
+      "description": "Rodyti vietoje prisijungusios „Antigravity CLI paskyros kvotą",
+      "json": "Parašykite savosios kvotos atsakymą kaip JSON",
+      "error": {
+        "output": "Antigravitacijos naudojimas palaiko tekstą ir JSON. Naudokite --output json JSON.",
+        "timeout_value": "Norint naudoti antigravitaciją, reikalingas teigiamas --timeout milisekundėmis.",
+        "not_found": "Antigravitacijos CLI (agy) PATH nerasta. Įdiekite jį https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Baigėsi antigravitacinės kvotos paieškos laikas.",
+        "execution": "Nepavyko paleisti agy naudojimo. {message}",
+        "signal": "agy naudojimą nutraukė {signal}."
+      }
+    },
     "logs": {
       "description": "Rodyti užklausų iškvietimų žurnalus",
       "limit": "Grąžinamų žurnalo įrašų skaičius (numatytoji reikšmė: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Rašykite konfigūraciją net kai OmniRoute veikia konteineryje ir taikinys nėra prijungtas iš pagrindinio kompiuterio",
+      "unknownTool": "Nežinomas įrankis: {tool}. Palaikoma: {tools}.",
+      "unreadable": "Nepavyko perskaityti {path}: {reason}. Niekas nepasikeitė. Pataisykite failą arba redaguokite jį ranka.",
+      "failed": "Nepavyko atnaujinti kliento konfigūracijos: {reason}"
+    },
     "contexts": {
       "description": "Tvarkyti serverio kontekstus / profilius (pridėti, naudoti, išvardyti, rodyti, pašalinti, pervardyti, eksportuoti, importuoti)"
+    },
+    "disconnect": {
+      "description": "Nukreipkite klientą atgal į savo paslaugų teikėją be OmniRoute (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} nėra prijungtas prie OmniRoute. Nieko keisti.",
+      "done": "Atjungtas {tool} nuo OmniRoute. Atnaujinta: {files}",
+      "noBaseline": "Atsarginė kopija iš prieš OmniRoute nebuvo rasta, todėl OmniRoute nustatymai buvo pašalinti, o ne atkurti.",
+      "direct": "{tool} dabar tiesiogiai naudoja jūsų prisijungimo arba teikėjo raktą. Jos užklausos praleidžia OmniRoute biudžetus, pagrindines strategijas ir užklausų žurnalus, o apmokestinamos jūsų teikėjo paskyra.",
+      "reconnectHint": "Norėdami perjungti atgal, paleiskite: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Tvarkyti CLI rodymo kalbą",
@@ -1240,6 +1266,13 @@
       "unknown": "Nežinomas kalbos kodas: {code}. Paleiskite „omniroute config lang list“, kad pamatytumėte galimus kodus.",
       "alreadySet": "Kalba jau nustatyta į {code}.",
       "envHint": "Patarimas: savo aplinkoje taip pat galite nustatyti OMNIROUTE_LANG={code}."
+    },
+    "reconnect": {
+      "description": "Nukreipkite klientą atgal į OmniRoute su nustatymais, kurie buvo išsaugoti, kai jis buvo prijungtas (veikia, kai OmniRoute sustabdytas)",
+      "alreadyConnected": "{tool} jau prijungtas prie OmniRoute. Nieko keisti.",
+      "noSnapshot": "Nerasta su OmniRoute prijungto {tool} atsarginės kopijos. Dar kartą prijunkite jį iš prietaisų skydelio (CLI kodas) arba naudodami: omniroute config set {toolId}",
+      "done": "Iš naujo prijungtas {tool} prie OmniRoute su {createdAt} išsaugotais nustatymais. Atnaujinta: {files}",
+      "startHint": "Paleiskite OmniRoute prieš naudodami klientą: jo užklausos nepavyksta, kol pasiekiamas šliuzas."
     }
   },
   "completion": {
@@ -1287,7 +1320,15 @@
     "repair": "Iš naujo įdiegti savąsias priklausomybes vykdymo aplinkos kataloge",
     "repair_force": "Priverstinai įdiegti iš naujo, net jei jos tinkamos",
     "clean": "Pašalinti vykdymo aplinkos katalogą (atlaisvina vietos diske)",
-    "clean_yes": "Praleisti patvirtinimą"
+    "clean_yes": "Praleisti patvirtinimą",
+    "agy": {
+      "description": "Atnaujinkite įdiegtą „Antigravity CLI naudodami oficialų naujintuvą",
+      "error": {
+        "not_found": "Antigravitacijos CLI (agy) PATH nerasta. Pirmiausia įdiekite: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Nepavyko paleisti agy naujinimo: {message}",
+        "signal": "agy atnaujinimą nutraukė {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interaktyvus kelių žingsnių REPL su LLM",

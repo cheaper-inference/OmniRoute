@@ -13,7 +13,7 @@ U yagona OpenAI bilan mos keluvchi (`/v1/*`) endpointni taqdim etadi hamda trafi
 
 Asosiy imkoniyatlar:
 
-- CLI vositalari uchun OpenAI bilan mos keluvchi API yuzasi (423 ta provayder, 159 ta executor moduli)
+- CLI vositalari uchun OpenAI bilan mos keluvchi API yuzasi (477 ta provayder, 159 ta executor moduli)
 - Provayder formatlari bo‘ylab so‘rov/javob tarjimasi
 - Modellar kombinatsiyasi bo‘yicha zaxira yo‘naltirish (ko‘p modelli ketma-ketlik)
 - Strukturaviy kombinatsiya bosqichlari (`provider + model + connection`), `compositeTiers` orqali bajarilish vaqtida tartiblash

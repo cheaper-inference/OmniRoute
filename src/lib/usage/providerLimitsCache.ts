@@ -1,4 +1,5 @@
 import type { ProviderLimitsCacheEntry } from "@/lib/db/providerLimits";
+import { normalizeBankedResetExpirations } from "@/shared/utils/bankedResetExpirations";
 import { projectClaudeExtraUsageDisplay } from "@/shared/utils/claudeExtraUsageDisplay";
 import { sanitizeProviderBillingStatus } from "@/shared/utils/providerBilling";
 import { GROK_BUILD_ADDITIONAL_CREDITS_URL } from "@/shared/utils/grokBilling";
@@ -6,6 +7,33 @@ import { parseCodexPaidCredits } from "@/lib/providers/codexPaidCredits";
 
 const GROK_CLI_PROVIDER = "grok-cli";
 const GLM_RESET_CARD_PROVIDERS = new Set(["glm", "glm-cn", "glmt", "zai"]);
+const CODEX_PROVIDER = "codex";
+
+/**
+ * A background Codex poll does not read the reset-credit list (KEA-9159), so its entry has no
+ * expirations. While the count is unchanged the credits are the same ones: keep the dates the
+ * last on-demand refresh read, minus those that have passed. A different count means a credit
+ * was spent or granted, so the old dates are dropped until the next on-demand refresh.
+ */
+function withCarriedCodexResetExpirations(
+  next: ProviderLimitsCacheEntry,
+  previous: ProviderLimitsCacheEntry,
+  now = Date.now()
+): ProviderLimitsCacheEntry {
+  const count = next.bankedResetCredits;
+  if (
+    next.bankedResetExpirations !== undefined ||
+    !previous.bankedResetExpirations ||
+    typeof count !== "number" ||
+    count <= 0 ||
+    count !== previous.bankedResetCredits
+  )
+    return next;
+  return {
+    ...next,
+    bankedResetExpirations: previous.bankedResetExpirations.filter((iso) => Date.parse(iso) > now),
+  };
+}
 
 type JsonRecord = Record<string, unknown>;
 
@@ -35,6 +63,7 @@ export function toProviderLimitsCacheEntry(
     : new Date().toISOString()
 ): ProviderLimitsCacheEntry {
   const bankedResetCredits = Number(usage.bankedResetCredits);
+  const bankedResetExpirations = normalizeBankedResetExpirations(usage.bankedResetExpirations);
   return {
     quotas: isRecord(usage.quotas) ? usage.quotas : null,
     ...(isRecord(usage.modelQuotas) ? { modelQuotas: usage.modelQuotas } : {}),
@@ -50,6 +79,7 @@ export function toProviderLimitsCacheEntry(
       ? { rateLimitReachedType: usage.rateLimitReachedType }
       : {}),
     bankedResetCredits: Number.isFinite(bankedResetCredits) ? bankedResetCredits : undefined,
+    ...(bankedResetExpirations ? { bankedResetExpirations } : {}),
     paidCredits: parseCodexPaidCredits(usage.paidCredits),
     billing: sanitizeProviderBillingStatus(usage.billing),
     quotaGroups: Array.isArray(usage.quotaGroups)
@@ -72,6 +102,8 @@ export function mergeProviderLimitsCacheEntry(
   if (!next.quotas && next.message && hasUsableCachedData(provider, previous)) {
     return previous;
   }
+
+  if (provider === CODEX_PROVIDER) return withCarriedCodexResetExpirations(next, previous);
 
   // A GLM quota refresh omits `bankedResetCredits` when the auxiliary reset-card
   // list request failed (fetchGlmResetCardCount → null). That "unknown" must not

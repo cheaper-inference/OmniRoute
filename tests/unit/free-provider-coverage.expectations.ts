@@ -561,7 +561,6 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
           tos: "caution",
         },
       ],
-      unit: "requests",
       hasFree: true,
       freeNote:
         /50 free credits at signup.*50 more each month.*500 requests per day.*5 requests per minute.*no card/i,
@@ -600,6 +599,58 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
       freeNote: /monthly free token allowance.*test period.*amount was not published/i,
     }),
     lastWave: "C2",
+  },
+  compactif: {
+    ...e2({ live: [], hasFree: false, freeNote: /\$10 bonus after their first \$10 top-up/i }),
+    lastWave: "C4",
+  },
+  helicone: {
+    ...e2({ live: [], hasFree: false, freeNote: /sign-ups are closed.*Existing keys still work/i }),
+    lastWave: "C4",
+  },
+  therouter: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /waives the routing fee.*\$1,000 a month of BYOK spend/i,
+    }),
+    lastWave: "C4",
+  },
+  hostinger: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /250 to 1,000 Hostinger Credits.*Trial credits cannot be spent/i,
+    }),
+    lastWave: "C4",
+  },
+  inferenceapis: {
+    ...e2({ live: [], hasFree: false, freeNote: /prepaid credits.*no free usage is published/i }),
+    lastWave: "C4",
+  },
+  parasail: {
+    ...e2({ live: [], hasFree: false, freeNote: /prepay \$25 by card.*Approved AI startups/i }),
+    lastWave: "C4",
+  },
+  prisminference: {
+    ...e2({ live: [], hasFree: false, freeNote: /billed per token.*no free usage is published/i }),
+    lastWave: "C4",
+  },
+  openinfer: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /free private beta by invitation, with no published cap/i,
+    }),
+    lastWave: "C4",
+  },
+  scx: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /Billed per token by model and volume.*no free usage is published/i,
+    }),
+    lastWave: "C4",
   },
   synap: daily(
     1_500_000,
@@ -1924,11 +1975,8 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     ],
     {
       hasFree: true,
-      live: [
-        "koboldcpp/Apertus-v1.5-8B",
-        "koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M",
-        "Qwen/Qwen3.8-Flash-Next",
-      ].map((modelId) => ({
+      absent: ["koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M"],
+      live: ["koboldcpp/Apertus-v1.5-8B", "koboldcpp/Llama-3.2-3B-Instruct"].map((modelId) => ({
         modelId,
         monthlyTokens: 0,
         poolKey: "aihorde-anon",
