@@ -254,6 +254,7 @@ function resolveCatalogCacheVisibility(settings: Record<string, unknown> | null 
     hideAutoCombos: settings?.hideAutoCombos === true || settings?.autoRoutingEnabled === false,
     hideNoThinkVariants: settings?.hideNoThinkVariants === true,
     leanCatalog: settings?.leanCatalog === true,
+    providerInName: settings?.catalogProviderInName === true,
   };
 }
 
@@ -2776,6 +2777,7 @@ async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBu
 
     const { apiKey, apiKeyPermissions, earlyKeyMeta, keyPostFilters } =
       await resolveCatalogKeyScope(request);
+    const responseOptions = { providerInName: settings.catalogProviderInName === true };
 
     // #8770: quota keys only list their pool's hidden qtSd/* combos. Resolve
     // their combo metadata without starting or waiting on the full catalog.
@@ -2787,7 +2789,14 @@ async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBu
         earlyKeyMeta.allowedQuotas,
         keyPostFilters
       );
-      return finalizeCatalogResponse(request, quotaFinal, () => undefined, diagnosticHeaders);
+      return finalizeCatalogResponse(
+        request,
+        quotaFinal,
+        () => undefined,
+        diagnosticHeaders,
+        undefined,
+        responseOptions
+      );
     }
 
     const base = await getCatalogBaseForRequest(
@@ -2823,7 +2832,8 @@ async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBu
       finalModels,
       getDefaultContextFallback,
       diagnosticHeaders,
-      enrichmentSnapshot
+      enrichmentSnapshot,
+      responseOptions
     );
   } catch (error) {
     console.log("Error fetching models:", error);
