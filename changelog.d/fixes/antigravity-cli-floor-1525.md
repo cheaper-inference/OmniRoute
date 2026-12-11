@@ -1,0 +1,1 @@
+- **fix(antigravity):** the Antigravity CLI fallback version moves from 1.5.9 to 1.5.25, the Google release on 2026-12-05, so a failed release lookup no longer advertises a CLI version 16 patches behind.

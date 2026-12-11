@@ -941,7 +941,31 @@
   "radar": {
     "description": "檢查並同步本機 Radar 目錄訂閱來源",
     "status": "顯示本機 Radar 設定和訂閱來源快取狀態",
-    "sync": "透過本機伺服器同步目錄、推薦、優惠和 Intel"
+    "sync": "透過本機伺服器同步目錄、推薦、優惠和 Intel",
+    "star": {
+      "description": "使用GitHub解鎖",
+      "statusOption": "顯示本地雷達星狀態",
+      "forgetOption": "清除已儲存的雷達星授權",
+      "recheckOption": "使用已儲存的GitHub登入名稱檢查星級",
+      "jsonOption": "將結果列印為JSON",
+      "prompt": "使用GitHub解鎖。在{verificationUri}處輸入{userCode} 。",
+      "unlocked": "解鎖為{login}。謝謝你的星星。",
+      "unlockedStatus": "雷達已解鎖。",
+      "locked": "雷達已鎖定。運行全路雷達星來解鎖它。",
+      "announced": "雷達需要{enforceAfter}的GitHub星。",
+      "notRequired": "雷達目前不需要GitHub星。",
+      "forgotten": "雷達星授權已清除。",
+      "not_starred": "我們尚未找到您的星星。為儲存庫加註星標，然後再次檢查。",
+      "recheckHint": "訪問https://github.com/cheaper-inference/OmniRoute,然後運行全向雷達 star --recheck。",
+      "expired": "GitHub授權已過期。再次運行命令。",
+      "denied": "GitHub授權被拒絕。",
+      "tryLater": "雷達星驗證暫時無法使用。稍後再試。",
+      "tokenInvalid": "再次用全路雷達星授權GitHub 。",
+      "notConfigured": "本機伺服器上未配置GitHub登入。",
+      "loginRequired": "運行全向雷達之星來授權GitHub。",
+      "conflictingOptions": "僅選擇--status、 --forget或--recheck之一。",
+      "error": "無法完成雷達星解鎖。"
+    }
   },
   "resilience": {
     "description": "檢查和管理彈性機制",
@@ -1283,7 +1307,7 @@
     "scaffold": "搭建新的外掛模板"
   },
   "launch": {
-    "description": "啟動指向 OmniRoute 的 Claude Code（本機或遠端，使用 --profile）",
+    "description": "啟動指向 OmniRoute 的 AI 程式設計工具：omniroute launch <tool>（未指定工具時使用 Claude Code）",
     "token": "Claude 用戶端應傳送的令牌（ANTHROPIC_AUTH_TOKEN）",
     "notRunning": "無法在 {port} 存取 OmniRoute。請使用「omniroute serve」啟動它。",
     "notFound": "在 PATH 中找不到「claude」CLI。",

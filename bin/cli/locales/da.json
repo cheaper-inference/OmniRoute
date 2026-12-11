@@ -941,7 +941,31 @@
   "radar": {
     "description": "Inspicér og synkroniser de lokale Radar-katalogfeeds",
     "status": "Vis lokale Radar-indstillinger og status for feedcachen",
-    "sync": "Synkroniser katalog, henvisninger, tilbud og Intel via den lokale server"
+    "sync": "Synkroniser katalog, henvisninger, tilbud og Intel via den lokale server",
+    "star": {
+      "description": "Lås op med GitHub",
+      "statusOption": "Vis lokal Radar-stjernestatus",
+      "forgetOption": "Ryd gemt radarstjernegodkendelse",
+      "recheckOption": "Tjek efter stjernen ved hjælp af det gemte GitHub login",
+      "jsonOption": "Udskriv resultatet som JSON",
+      "prompt": "Lås op med GitHub. Indtast {userCode} ved {verificationUri}.",
+      "unlocked": "Låst op som @{login}. Tak for stjernen.",
+      "unlockedStatus": "Radaren er låst op.",
+      "locked": "Radaren er låst. Kør omniroute radarstjerne for at låse den op.",
+      "announced": "Radar vil kræve en GitHub stjerne fra {enforceAfter}.",
+      "notRequired": "Radar kræver i øjeblikket ikke en GitHub stjerne.",
+      "forgotten": "Radarstjernegodkendelse ryddet.",
+      "not_starred": "Vi kunne ikke finde din stjerne endnu. Stjerne til lageret, og tjek derefter igen.",
+      "recheckHint": "Besøg https://github.com/cheaper-inference/OmniRoute, og kør derefter omniroute radar star --recheck.",
+      "expired": "GitHub autorisation er udløbet. Kør kommandoen igen.",
+      "denied": "GitHub -autorisation blev nægtet.",
+      "tryLater": "Radarstjernebekræftelse er midlertidigt utilgængelig. Prøv igen senere.",
+      "tokenInvalid": "Godkend GitHub igen med omniroute radarstjerne.",
+      "notConfigured": "GitHub login er ikke konfigureret på den lokale server.",
+      "loginRequired": "Kør omniroute radarstjerne for at godkende GitHub.",
+      "conflictingOptions": "Vælg kun én af --status, --forget eller --recheck.",
+      "error": "Kunne ikke fuldføre oplåsning af Radar-stjerne."
+    }
   },
   "resilience": {
     "description": "Inspicér og administrer robusthedsmekanismer",
@@ -1283,7 +1307,7 @@
     "scaffold": "Opret en skabelon til et nyt plugin"
   },
   "launch": {
-    "description": "Start Claude Code med forbindelse til OmniRoute (lokalt eller eksternt, med --profile)",
+    "description": "Start et AI-kodningsværktøj rettet mod OmniRoute: omniroute launch <tool> (Claude Code, når intet værktøj er angivet)",
     "token": "Token, som Claude-klienten skal sende (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute kan ikke nås på {port}. Start den med 'omniroute serve'.",
     "notFound": "'claude'-CLI'en blev ikke fundet i PATH.",

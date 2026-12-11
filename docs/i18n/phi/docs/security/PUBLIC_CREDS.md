@@ -4,28 +4,24 @@
 
 ---
 
-> **Pinagmumulan ng katotohanan:** `open-sse/utils/publicCreds.ts`
-> **Mga pagsubok:** `tests/unit/publicCreds.test.ts`
-> **Huling na-update:** 2026-08-07 — v3.8.50
-> **Para kanino:** Mga engineer na nag-i-integrate ng mga provider na namamahagi ng pampublikong OAuth client_id / client_secret / Firebase Web API key sa kanilang mga pampublikong CLI.
-> **Katayuan:** **SAPILITAN** para sa lahat ng bagong code na nag-e-embed ng mga upstream identifier.
+> **Pinagmulan ng katotohanan:** `open-sse/utils/publicCreds.ts`** Mga pagsubok:** `tests/unit/publicCreds.test.ts`** Madla:** Mga inhinyero na nagsasama ng mga provider na nagpapadala ng pampublikong OAuth client_id / client_secret / Firebase Web API key sa kanilang pampublikong CLIs.** Katayuan:****MANDATORY** para sa lahat ng bagong code na nag-embed ng mga upstream identifier.
 
 ## Bakit ito umiiral
 
-- [OAuth 2.0 para sa mga native app (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — Pampubliko ang OAuth client_id / client_secret para sa mga naka-install na app; ang PKCE ang nagbibigay ng aktuwal na seguridad.
-- [Mga Firebase API key](https://firebase.google.com/docs/projects/api-keys) — Dinisenyong maging pampubliko ang mga Web client identifier.
+- [OAuth 2.0 para sa mga katutubong app (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret para sa mga naka-install na app ay pampubliko; PKCE ay nagbibigay ng aktwal na seguridad.
+- [Ang mga firebase API key](https://firebase.google.com/docs/projects/api-keys) — Web client identifier ay pampubliko ayon sa disenyo.
 
-Kailangang i-embed ng OmniRoute ang mga halagang ito upang magkaroon pa rin ng gumaganang OAuth flow kaagad ang mga user na hindi nagko-configure ng `.env`. Kapag walang naka-embed na fallback, hihinto sa paggana ang mga Gemini / Antigravity provider para sa sinumang user na sumusunod sa paraang "i-clone lang at patakbuhin."
+Dapat i-embed ng OmniRoute ang mga value na ito upang ang mga user na hindi nag-configure `.env` ay makakuha pa rin ng gumaganang OAuth flow sa labas ng kahon. Nang walang naka-embed na fallback, ang mga provider ng Gemini / Antigravity ay hihinto sa pagtatrabaho para sa sinumang user na sumusunod sa "i-clone lang at patakbuhin" na landas.
 
-Gayunpaman, ang mga literal na value gaya ng `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` ay natutukoy ng **GitHub Secret Scanning**, **Semgrep**, at mga katulad na pattern scanner. Nagiging maingay na daloy ng mga false positive ang bawat release, hinaharangan ng push protection ang mga lehitimong commit, at nawawalan ng tiwala ang mga operator sa alert feed.
+Gayunpaman, ang mga literal na halaga tulad ng `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` ay tinutugma ng**GitHub Lihim na Pag-scan** ,** Semgrep** , at mga katulad na pattern scanner. Ang bawat release ay nagiging maingay na stream ng mga false positive, hinaharangan ng push protection ang mga lehitimong commit, at huminto ang mga operator sa pagtitiwala sa alert feed.
 
-Sabay na nilulutas ng helper na `open-sse/utils/publicCreds.ts` ang dalawang limitasyong ito:
+Ang `open-sse/utils/publicCreds.ts` helper ay malulutas ang parehong mga hadlang nang sabay-sabay:
 
-- Ini-embed ang pampublikong identifier bilang isang **XOR-masked byte sequence** (walang pattern na matutukoy ng scanner sa source).
-- Dine-decode habang tumatakbo gamit ang `decodePublicCred` / `resolvePublicCred`.
-- Tinutukoy ang mga raw value na sumusunod na sa mga kilalang prefix (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) at ipinapasa ang mga iyon nang walang pagbabago, kaya patuloy na gagana ang mga user na may mga raw value sa kanilang kasalukuyang `.env` nang **walang anumang migration**.
+- Ine-embed ang pampublikong identifier bilang a** XOR-masked byte sequence** (walang pattern ng scanner sa pinagmulan).
+- Nagde-decode sa runtime sa pamamagitan ng `decodePublicCred` / `resolvePublicCred`.
+- Nakikita ang mga raw value na sumusunod na sa mga kilalang prefix (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) at ipinapasa ang mga ito sa hindi nagbabago, kaya ang mga user na may mga raw value sa kanilang umiiral na `.env` ay patuloy na nagtatrabaho sa** zero migration** .
 
-Ito ay **obfuscation, hindi encryption.** Maaaring mabawi ng sinumang nagbabasa ng source ang value — ayos lang iyon dahil pampubliko talaga ang value ayon sa disenyo. Ang tanging layunin ay maiwasan ang mga pagtutugma ng scanner regex.
+Ito ay** obfuscation, hindi encryption.** Maaaring mabawi ng sinumang nagbabasa ng pinagmulan ang halagang — na ayos lang dahil pampubliko ang halaga ayon sa disenyo. Ang tanging layunin ay upang maiwasan ang mga tugma ng regex ng scanner.
 
 ## Ang sapilitang pattern
 

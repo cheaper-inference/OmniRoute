@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Jazyky:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_Naposledy aktualizováno: 2026-06-28_
+## Shrnutí pro vedení
 
-## Shrnutí
+OmniRoute je místní brána pro směrování AI a dashboard vytvořený v Next.js.
+Poskytuje jediný koncový bod kompatibilní s OpenAI (`/v1/*`) a směruje provoz mezi více upstream poskytovateli s překladem, záložním řešením, obnovováním tokenů a sledováním využití.
 
-OmniRoute je místní směrovací brána AI a řídicí panel postavený na Next.js. Poskytuje jeden koncový bod kompatibilní s OpenAI (`/v1/*`) a směruje provoz přes několik upstreamových poskytovatelů s překladem, záložním řešením, obnovením tokenu a sledováním využití.
+Hlavní možnosti:
 
-Základní schopnosti:
-
-- Povrch API kompatibilní s OpenAI pro CLI/tools (395 poskytovatelů, 159 spouštěcích modulů)
-- překlad Request/response napříč formáty poskytovatelů
-- Záložní kombinace modelu (sekvence více modelů)
-- Strukturované kombinované kroky (`provider + model + connection`) s řazením za běhu podle `compositeTiers`
-- Záloha na úrovni účtu (více účtů na poskytovatele)
-- Předběžná kontrola kvóty a výběr účtu P2C s ohledem na kvóty v hlavní cestě chatu
-- Správa připojení poskytovatele pomocí klíče API OAuth + (27 modulů poskytovatele OAuth )
-- Generování vkládání přes `/v1/embeddings` (18 poskytovatelů)
-- Generování obrázků prostřednictvím `/v1/images/generations` (poskytovatelé 10 +, modely 20 + )
-- Zvukový přepis přes `/v1/audio/transcriptions` (18 poskytovatelů)
-- Převod textu na řeč přes `/v1/audio/speech` (24 vestavěných poskytovatelů)
-- Generování videa přes `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Generování hudby přes `/v1/music/generations` (ComfyUI)
-- Vyhledávání na webu přes `/v1/search` (20 poskytovatelů)
-- Moderování přes `/v1/moderations`
-- Změna pořadí přes `/v1/rerank`
-- Myslete na analýzu značek (`<think>...</think>`) pro modely uvažování
-- Reakce sanitace pro přísnou kompatibilitu OpenAI SDK
-- Normalizace rolí (vývojářský systém →, systémový uživatel →) pro kompatibilitu mezi poskytovateli
-- Konverze strukturovaného výstupu (json_schema → Gemini responseSchema)
-- Místní persistence pro poskytovatele, klíče, aliasy, komba, nastavení, ceny (122 modulů DB )
-- sledování Usage/cost a protokolování požadavků
-- Volitelná cloudová synchronizace pro synchronizaci multi-device/state
-- IP allowlist/blocklist pro řízení přístupu API
-- Thinking budget management (passthrough/auto/custom/adaptive)
-- Okamžitá injekce globálního systému
-- Sledování relací a snímání otisků prstů
-- Rozšířené omezení sazeb na účet pomocí profilů specifických pro poskytovatele
-- Vzor jističe pro odolnost poskytovatele
-- Ochrana stáda proti hromu s mutexovým zamykáním
-- Mezipaměť deduplikace požadavků na základě podpisu
-- Vrstva domény: cenová pravidla, záložní politika, politika uzamčení
-- Context Relay: shrnutí předání relace pro kontinuitu rotace účtů
-- Trvalost stavu domény (SQLite zapisovací mezipaměť pro záložní, rozpočty, uzamčení, jističe)
-- Modul zásad pro centralizované vyhodnocování požadavků (uzamčení → budget → záložní)
-- Vyžádejte si telemetrii s agregací latence p50/p95/p99
-- Kombinovaná cílová telemetrie a historické kombinované cílové zdraví prostřednictvím `combo_execution_key` / `combo_step_id`
-- Korelace ID (X-Request-Id) pro end-to-end trasování
-- Protokolování auditu shody s odhlášením na klíč API
-- Eval rámec pro zajištění kvality LLM
-- Zdravotní panel se stavem jističe poskytovatele v reálném čase
-- MCP Server (110 nástrojů) se 3 transporty (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) s dovednostmi a životním cyklem úkolů
-- Paměťový systém (extrakce, injekce, načítání, sumarizace)
+- Rozhraní API kompatibilní s OpenAI pro CLI/nástroje (423 poskytovatelů, 159 modulů exekutorů)
+- Překlad požadavků/odpovědí mezi formáty poskytovatelů
+- Záložní řešení kombinací modelů (sekvence více modelů)
+- Strukturované kroky kombinací (`provider + model + connection`) s pořadím za běhu podle `compositeTiers`
+- Záložní řešení na úrovni účtu (více účtů pro jednoho poskytovatele)
+- Předběžná kontrola kvóty a výběr účtu P2C s ohledem na kvótu v hlavní cestě chatu
+- Správa připojení poskytovatelů OAuth a API klíčů (27 modulů poskytovatelů OAuth)
+- Generování embeddingů prostřednictvím `/v1/embeddings` (18 poskytovatelů)
+- Generování obrázků prostřednictvím `/v1/images/generations` (10+ poskytovatelů, 20+ modelů)
+- Přepis zvuku prostřednictvím `/v1/audio/transcriptions` (18 poskytovatelů)
+- Převod textu na řeč prostřednictvím `/v1/audio/speech` (24 vestavěných poskytovatelů)
+- Generování videa prostřednictvím `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Generování hudby prostřednictvím `/v1/music/generations` (ComfyUI)
+- Webové vyhledávání prostřednictvím `/v1/search` (20 poskytovatelů)
+- Moderování prostřednictvím `/v1/moderations`
+- Přerankování prostřednictvím `/v1/rerank`
+- Zpracování značek think (`<think>...</think>`) pro modely s uvažováním
+- Sanitizace odpovědí pro striktní kompatibilitu s OpenAI SDK
+- Normalizace rolí (developer→system, system→user) pro kompatibilitu napříč poskytovateli
+- Převod strukturovaného výstupu (json_schema → Gemini responseSchema)
+- Lokální perzistence poskytovatelů, klíčů, aliasů, kombinací, nastavení a cen (122 modulů DB)
+- Sledování využití/nákladů a protokolování požadavků
+- Volitelná cloudová synchronizace pro synchronizaci více zařízení/stavu
+- Seznam povolených/blokovaných IP adres pro řízení přístupu k API
+- Správa rozpočtu na uvažování (passthrough/auto/custom/adaptive)
+- Vkládání globální systémové výzvy
+- Sledování relací a vytváření fingerprintů
+- Rozšířené omezení rychlosti pro jednotlivé účty s profily specifickými pro poskytovatele
+- Vzor circuit breaker pro odolnost poskytovatelů
+- Ochrana před lavinou požadavků pomocí zámků mutex
+- Mezipaměť deduplikace požadavků založená na podpisech
+- Doménová vrstva: pravidla nákladů, zásady záložního řešení, zásady blokování
+- Context Relay: souhrny předávání relací pro zachování kontinuity při rotaci účtů
+- Perzistence doménového stavu (zapisovací mezipaměť SQLite pro záložní řešení, rozpočty, blokování a circuit breakery)
+- Modul zásad pro centralizované vyhodnocování požadavků (blokování → rozpočet → záložní řešení)
+- Telemetrie požadavků s agregací latence p50/p95/p99
+- Telemetrie cílů kombinací a historický stav cílů kombinací prostřednictvím `combo_execution_key` / `combo_step_id`
+- ID korelace (X-Request-Id) pro trasování od začátku do konce
+- Protokolování auditů souladu s možností deaktivace pro jednotlivé API klíče
+- Evaluační framework pro zajištění kvality LLM
+- Dashboard stavu sítě s informacemi o stavu circuit breakerů poskytovatelů v reálném čase
+- MCP Server (110 nástrojů) se 3 přenosy (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) s dovednostmi a životním cyklem úloh
+- Systém paměti (extrakce, vkládání, vyhledávání, sumarizace)
 - Systém dovedností (registr, exekutor, sandbox, vestavěné dovednosti)
 - MITM proxy se správou certifikátů a zpracováním DNS
-- Okamžitý middleware pro ochranu vstřikování
-- Okamžité kompresní potrubí s Caveman, RTK, skládaný potrubí, kompresní komba, jazykové balíčky a analýzy
-- registru ACP (Agent Communication Protocol).
-- Modulární poskytovatelé OAuth (22 jednotlivých modulů pod `src/lib/oauth/providers/`)
-- Uninstall/full-uninstall skripty
-- akce opravy prostředí OAuth
-- most WebSocket pro klienty WS kompatibilní s OpenAI (`/v1/ws`)
-- Správa synchronizačních tokenů (issue/revoke, stažení konfiguračního balíčku ve verzi ETag)
-- GLM Thinking (`glmt`) prvotřídní předvolba poskytovatele
-- Hybridní počítání tokenů ( `/messages/count_tokens` na straně poskytovatele se záložním odhadem)
-- Automatické nasazování modelu alias (30 + křížových proxy dialektových normalizací při spuštění)
-- Bezpečné odchozí načítání s ochranou SSRF, soukromým blokováním URL a konfigurovatelným opakováním
-- Opakuje pokusy o chat s konfigurovatelnými `requestRetry` a `maxRetryIntervalSec`
-- Ověření běhového prostředí pomocí Zod při spuštění
-- Audit souladu v2 se stránkováním, událostmi poskytovatele CRUD a protokolováním ověření blokovaným SSRF
+- Middleware ochrany před vkládáním výzev
+- Pipeline komprese výzev s Caveman, RTK, vrstvenými pipeline, kombinacemi komprese, jazykovými balíčky a analytikou
+- Registr ACP (Agent Communication Protocol)
+- Modulární poskytovatelé OAuth (22 samostatných modulů v `src/lib/oauth/providers/`)
+- Skripty pro odinstalaci/úplnou odinstalaci
+- Akce opravy prostředí OAuth
+- Most WebSocket pro klienty WS kompatibilní s OpenAI (`/v1/ws`)
+- Správa synchronizačních tokenů (vydání/zneplatnění, stahování konfiguračního balíčku s verzí ETag)
+- Nativní přednastavení poskytovatele GLM Thinking (`glmt`)
+- Hybridní počítání tokenů (poskytovatelem obsluhované `/messages/count_tokens` s náhradním odhadem)
+- Automatické naplnění aliasů modelů (30+ normalizací dialektů napříč proxy při spuštění)
+- Bezpečný odchozí fetch s ochranou SSRF, blokováním privátních URL a konfigurovatelným opakováním
+- Opakování chatových požadavků s ohledem na cooldown s konfigurovatelnými parametry `requestRetry` a `maxRetryIntervalSec`
+- Ověřování běhového prostředí pomocí Zod při spuštění
+- Audit souladu v2 s stránkováním, událostmi CRUD poskytovatelů a protokolováním validací blokovaných SSRF
 
-Primární runtime model:
+Primární model běhu:
 
-- Trasy aplikací Next.js pod `src/app/api/*` implementují jak řídicí panel APIs, tak kompatibilitu APIs
-- Sdílené jádro SSE/routing v `src/sse/*` + `open-sse/*` se stará o spouštění poskytovatele, překlad, streamování, záložní řešení a používání
+- Routy aplikace Next.js v `src/app/api/*` implementují API dashboardu i API kompatibility
+- Sdílené jádro SSE/směrování v `src/sse/*` + `open-sse/*` zajišťuje provádění poskytovatelů, překlad, streamování, záložní řešení a sledování využití
 
 ## Referenční diagramy
 
@@ -502,11 +501,12 @@ DB stavu domén (SQLite):
 - Autentizace při navazování spojení WebSocket: `src/lib/ws/handshake.ts` — ověřuje požadavky na upgrade WS pomocí API klíče nebo cookie relace
 - Autentizace živého WebSocketu řídicího panelu: `src/server/ws/liveServer.ts` — doprovodná služba (port `LIVE_WS_PORT`) přijímá cookie relace řídicího panelu nebo API klíč typu Bearer s rozsahem oprávnění pro správu (`manage`/`admin`); klíče určené pouze pro inferenci jsou odmítnuty. Její interní koncový bod publikování `POST /__omniroute_event` přijímá lokální protějšky pouze tehdy, pokud není přítomna žádná hlavička průchodu přes proxy (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
-## 5) Synchronizace s cloudem
+## 5) Synchronizace cloudu
 
 - Inicializace plánovače: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
-- Pravidelná úloha: `src/shared/services/cloudSyncScheduler.ts`
-- Pravidelná úloha: `src/shared/services/modelSyncScheduler.ts`
+- Periodická úloha: `src/shared/services/cloudSyncScheduler.ts`
+- Periodická úloha: `src/shared/services/modelSyncScheduler.ts`
+- Periodická úloha (volitelně pro každé připojení): `src/shared/services/modelHealthCheckScheduler.ts` — testuje modely připojení, automaticky skryje nefunkční modely a obnoví pouze ty, které skryla sama (`src/lib/db/modelHealthAutoHidden.ts`)
 - Řídicí trasa: `src/app/api/sync/cloud/route.ts`
 
 ## Životní cyklus požadavku (`/v1/chat/completions`)

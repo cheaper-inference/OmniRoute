@@ -12,12 +12,15 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#2196F3",
     textIcon: "NLPC",
     website: "https://docs.nlpcloud.com",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     authHint:
       "Use your NLP Cloud API key in Authorization: Token <key>. OmniRoute targets the chatbot endpoint on https://api.nlpcloud.io/v1/gpu/<model>/chatbot by default.",
     apiHint:
       "NLP Cloud uses a proprietary chatbot API instead of OpenAI chat/completions. OmniRoute adapts OpenAI messages to input/context/history and exposes a local catalog of supported chatbot models.",
     hasFree: true,
-    freeNote: "Trial credits for new accounts",
+    freeNote:
+      "The Free plan has limited throughput and new accounts are on a waitlist. Pay-as-you-go includes $15 in starter credit and requires a card.",
   },
   runwayml: {
     id: "runwayml",
@@ -42,6 +45,9 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#2563EB",
     textIcon: "KIE",
     website: "https://kie.ai",
+    hasFree: true,
+    freeNote:
+      "New users receive 80 free credits for testing models and workflows, once (https://kie.ai FAQ, checked 2026-12-07).",
   },
   pollinations: {
     id: "pollinations",
@@ -52,12 +58,11 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#4CAF50",
     textIcon: "PO",
     website: "https://pollinations.ai",
-    hasFree: true,
-    anonymousFallback: true,
-    authHint:
-      "Anonymous/keyless access to the documented free models is best-effort. Local v3.8.50 verification (2026-07-31) returned 401 via OmniRoute and Cloudflare 1010 on direct upstream probes from the same network. Premium models still require a Pollinations API key from enter.pollinations.ai.",
-    freeNote:
-      "Free keyless tier: openai, openai-fast, openai-large, qwen-coder, mistral, deepseek, grok, gemini-flash-lite-3.1, perplexity-fast, perplexity-reasoning. Premium models (claude, gemini, midijourney) require a Pollinations API key from enter.pollinations.ai.",
+    hasFree: false,
+    anonymousFallback: false,
+    authHint: "Create a secret API key at enter.pollinations.ai to generate content.",
+    freeNote: "Generation on the Pollinations gateway requires a secret API key.",
+    apiHint: "Create a secret API key at enter.pollinations.ai to generate content.",
   },
   haiper: {
     id: "haiper",
@@ -136,6 +141,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#FC6D26",
     textIcon: "GL",
     website: "https://docs.gitlab.com/user/duo_agent_platform/code_suggestions/",
+    freeNote:
+      "The 30-day GitLab Ultimate trial includes 16 GitLab Credits per user for GitLab Duo Agent Platform.",
     authHint:
       "GitLab personal access token for the public Code Suggestions API. Configure a self-hosted base URL when not using gitlab.com.",
   },
@@ -150,7 +157,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     website: "https://www.voyageai.com",
     authHint: "Bearer API key for Voyage AI embeddings and rerank APIs.",
     hasFree: true,
-    freeNote: "200M free tokens for embeddings and reranking",
+    freeNote:
+      "Eligible embedding and rerank models include up to 200M free tokens per account (50M on some specialized models), once (https://docs.voyageai.com/docs/pricing, checked 2026-12-07).",
   },
   "jina-ai": {
     id: "jina-ai",
@@ -164,7 +172,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     authHint:
       "Bearer API key for api.jina.ai — embeddings, rerank, classify, segment, and search. Dashboard keys take precedence over JINA_AI_API_KEY. This is not the Reader / r.jina.ai card and does not fetch URLs.",
     hasFree: true,
-    freeNote: "10M free tokens on signup (non-commercial), no credit card required",
+    freeNote:
+      "Each new API key includes 10M free tokens, once, for non-commercial use (https://jina.ai/reader/, checked 2026-12-07).",
   },
   // Decision / evaluation API (System One / Jev). Not a chat provider — no
   // chat models in the registry. Used by the jev combo strategy (#15276) and
@@ -182,6 +191,17 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
       "Bearer API key for api.typesafe.ai. OmniRoute uses it for System One evaluation (Jev) — not chat completions. Store the key here; the jev combo strategy reads it at request time.",
     apiHint:
       "TypeSafe System One answers typed questions (noul / choice / score) against a state. OmniRoute does not expose TypeSafe models in chat pickers or combos.",
+  },
+  subq: {
+    id: "subq",
+    serviceKinds: [],
+    alias: "subq",
+    name: "SubQ (Decisions API)",
+    icon: "psychology",
+    color: "#0834BC",
+    textIcon: "SQ",
+    website: "https://subq.ai",
+    notice: { apiKeyUrl: "https://console.subq.ai" },
   },
   "fal-ai": {
     id: "fal-ai",
@@ -202,6 +222,9 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#8B5CF6",
     textIcon: "SA",
     website: "https://stability.ai",
+    hasFree: true,
+    freeNote:
+      "New accounts receive 25 free credits for initial testing and evaluation, once (Stability AI help center, checked 2026-12-07).",
   },
   "black-forest-labs": {
     id: "black-forest-labs",
@@ -246,8 +269,9 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
       "Use your Segmind API key in the x-api-key header. OmniRoute targets https://api.segmind.com/v1/<model> and returns the generated image/video bytes directly.",
     apiHint:
       "Segmind exposes 200+ hosted image and video models (Flux, SDXL, SD3, Kandinsky, Wan, Hunyuan, LTX, Kling, ...) under a single POST /v1/<model> REST call per model. OmniRoute ships a curated starter subset for each modality; more models can be routed by using their Segmind slug as the model id.",
-    hasFree: true,
-    freeNote: "Free trial credits on signup, no credit card required (per Segmind's public docs).",
+    hasFree: false,
+    freeNote:
+      'No signup credit (Segmind blog, checked 2026-12-07: "There is no automatic signup credit on Segmind"); API calls need a $10 minimum top-up.',
   },
   dify: {
     id: "dify",
@@ -259,7 +283,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     textIcon: "DF",
     website: "https://dify.ai",
     hasFree: true,
-    freeNote: "Free open-source AI app builder + RAG platform.",
+    freeNote:
+      "Dify Cloud Sandbox includes 200 message credits, once, with no monthly reset (https://dify.ai/pricing/dify-cloud, checked 2026-12-07).",
     passthroughModels: true,
     authHint: "Get API key from your Dify instance.",
   },
@@ -287,7 +312,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     textIcon: "MB",
     website: "https://www.mixedbread.com",
     hasFree: true,
-    freeNote: "Free-tier API key via signup, no credit card required.",
+    freeNote:
+      "Starter includes $5 in one-time credits with no card required; the direct embedding and rerank APIs are legacy (https://www.mixedbread.com/pricing, checked 2026-12-07).",
     authHint: "Bearer API key for the Mixedbread embeddings API.",
   },
   "jina-reader": {
@@ -345,6 +371,7 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#18181B",
     textIcon: "DE",
     website: "https://deapi.ai",
+    freeNote: "New accounts receive $5 in API credits at sign-up with no credit card required.",
     authHint:
       "Use your deAPI API key (sk-dp-<id>-<secret>) from deapi.ai. OmniRoute sends it as Authorization: Bearer <key>.",
     apiHint:

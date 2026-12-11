@@ -5,9 +5,8 @@
 ---
 
 > **Allikas:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Viimati uuendatud:** 2026-06-28 — v3.8.40
 
-OmniRoute pakub kolme erinevat agentidega seotud liidest. Esmapilgul näivad need sarnased, kuid lahendavad erinevaid probleeme. Kasutage seda lehte sobiva liidese valimiseks.
+OmniRoute paljastab kolm erinevat ainega seotud pinda. Need tunduvad esmapilgul sarnased, kuid lahendavad erinevaid probleeme. Kasutage seda lehte, et valida õige.
 
 ## Lühidalt
 

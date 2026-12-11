@@ -941,7 +941,31 @@
   "radar": {
     "description": "Preglej in sinhroniziraj vire lokalnega kataloga Radar",
     "status": "Prikaži lokalne nastavitve Radar in stanje predpomnilnika virov",
-    "sync": "Sinhroniziraj katalog, napotitve, ponudbe in Intel prek lokalnega strežnika"
+    "sync": "Sinhroniziraj katalog, napotitve, ponudbe in Intel prek lokalnega strežnika",
+    "star": {
+      "description": "Odkleni z GitHub",
+      "statusOption": "Prikaži status lokalnega radarja",
+      "forgetOption": "Počisti shranjeno avtorizacijo Radar star",
+      "recheckOption": "Preverite zvezdico s shranjeno prijavo GitHub",
+      "jsonOption": "Natisnite rezultat kot JSON",
+      "prompt": "Odkleni z GitHub. Vnesite {userCode} pri {verificationUri}.",
+      "unlocked": "Odklenjeno kot @{login}. Hvala za zvezdico.",
+      "unlockedStatus": "Radar je odklenjen.",
+      "locked": "Radar je zaklenjen. Zaženite omniroute radar star, da ga odklenete.",
+      "announced": "Radar bo od {enforceAfter} zahteval zvezdico GitHub.",
+      "notRequired": "Radar trenutno ne potrebuje zvezdice GitHub.",
+      "forgotten": "Pooblastilo za radar star je očiščeno.",
+      "not_starred": "Vaše zvezdice še nismo našli. Označite skladišče z zvezdico in nato znova preverite.",
+      "recheckHint": "Obiščite https://github.com/cheaper-inference/OmniRoute, in zaženite omniroute radar star --recheck.",
+      "expired": "pooblastilo GitHub je poteklo. Ponovno zaženite ukaz.",
+      "denied": "avtorizacija GitHub je bila zavrnjena.",
+      "tryLater": "Preverjanje z radarsko zvezdico trenutno ni na voljo. Poskusite znova pozneje.",
+      "tokenInvalid": "Znova pooblastite GitHub z omniroute radar star.",
+      "notConfigured": "prijava GitHub ni konfigurirana na lokalnem strežniku.",
+      "loginRequired": "Zaženite omniroute radar star za avtorizacijo GitHub.",
+      "conflictingOptions": "Izberite samo enega izmed --status, --forget ali --recheck.",
+      "error": "Ni bilo mogoče dokončati odklepanja Radar Star."
+    }
   },
   "resilience": {
     "description": "Preglej in upravljaj mehanizme odpornosti",
@@ -1283,7 +1307,7 @@
     "scaffold": "Ustvari osnovno ogrodje novega vtičnika"
   },
   "launch": {
-    "description": "Zaženi Claude Code, usmerjen na OmniRoute (lokalno ali oddaljeno, z --profile)",
+    "description": "Zaženite orodje za programiranje z umetno inteligenco, usmerjeno v OmniRoute: omniroute launch <tool> (Claude Code, če ni navedeno nobeno orodje)",
     "token": "Žeton, ki naj ga pošlje odjemalec Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute ni dosegljiv na vratih {port}. Zaženite ga z ukazom 'omniroute serve'.",
     "notFound": "V PATH ni bilo mogoče najti CLI-ja 'claude'.",

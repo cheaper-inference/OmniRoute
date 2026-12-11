@@ -8,6 +8,7 @@
  * @module shared/utils/apiKeyPolicy
  */
 
+import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { extractApiKey } from "@/sse/services/auth";
 import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
 import { getApiKeyMetadata, isModelAllowedForKey, getApiKeyById } from "@/lib/db/apiKeys";
@@ -125,6 +126,7 @@ export interface ApiKeyMetadata {
   weeklyUsageLimitUsd?: number | null;
   fiveHourUsageLimitUsd?: number | null;
   compressionEnabled?: boolean;
+  compressionEngines?: CompressionEngineId[] | null;
   allowAutoCombos?: boolean;
   catalogScope?: "all" | "combos" | "models";
   forcedModel?: string | null;
@@ -831,14 +833,16 @@ function validateBudget(context: PolicyContext): Response | null {
   try {
     const budgetOk = checkBudget(apiKeyInfo.id);
     if (budgetOk.allowed) return null;
-    const resetSuffix = formatResetDurationSuffix(budgetOk.budgetResetAt);
+    // The reset of the limit that refuses the key, not always the resetInterval one.
+    const resetAt = budgetOk.blockedUntil ?? budgetOk.budgetResetAt;
+    const resetSuffix = formatResetDurationSuffix(resetAt);
     const reason = budgetOk.reason || "Budget limit exceeded";
     return errorResponse(
       HTTP_STATUS.RATE_LIMITED,
       resetSuffix ? `${reason} ${resetSuffix}` : reason,
       {
         code: "budget_exceeded",
-        retryAfter: budgetOk.budgetResetAt,
+        retryAfter: resetAt,
       }
     );
   } catch (error) {

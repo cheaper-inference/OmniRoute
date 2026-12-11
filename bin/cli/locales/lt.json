@@ -941,7 +941,31 @@
   "radar": {
     "description": "Tikrinti ir sinchronizuoti vietinius Radar katalogo kanalus",
     "status": "Rodyti vietinius Radar nustatymus ir kanalų podėlio būseną",
-    "sync": "Sinchronizuoti katalogą, rekomendacijas, pasiūlymus ir Intel per vietinį serverį"
+    "sync": "Sinchronizuoti katalogą, rekomendacijas, pasiūlymus ir Intel per vietinį serverį",
+    "star": {
+      "description": "Atrakinkite su GitHub",
+      "statusOption": "Rodyti vietinės radaro žvaigždės būseną",
+      "forgetOption": "Išvalyti išsaugotą radaro žvaigždės leidimą",
+      "recheckOption": "Patikrinkite žvaigždutę naudodami išsaugotą GitHub prisijungimą",
+      "jsonOption": "Išspausdinkite rezultatą kaip JSON",
+      "prompt": "Atrakinkite su GitHub. Įveskite {userCode} ties {verificationUri}.",
+      "unlocked": "Atrakinta kaip @{login}. Ačiū už žvaigždę.",
+      "unlockedStatus": "Radaras atrakintas.",
+      "locked": "Radaras užrakintas. Paleiskite „Omniroute“ radaro žvaigždę, kad ją atrakintumėte.",
+      "announced": "Radarui reikės GitHub žvaigždės iš {enforceAfter}.",
+      "notRequired": "Šiuo metu radarui GitHub žvaigždės nereikia.",
+      "forgotten": "Radaro žvaigždės leidimas išvalytas.",
+      "not_starred": "Kol kas nepavyko rasti jūsų žvaigždės. Pažymėkite saugyklą žvaigždute, tada patikrinkite dar kartą.",
+      "recheckHint": "Apsilankykite https://github.com/cheaper-inference/OmniRoute, tada paleiskite omniroute radar star --recheck.",
+      "expired": "GitHub įgaliojimas pasibaigė. Paleiskite komandą dar kartą.",
+      "denied": "GitHub leidimas buvo atmestas.",
+      "tryLater": "Radaro žvaigždės patvirtinimas laikinai nepasiekiamas. Vėliau bandykite dar kartą.",
+      "tokenInvalid": "Dar kartą autorizuoti GitHub su omniroute radaro žvaigžde.",
+      "notConfigured": "GitHub prisijungimas nesukonfigūruotas vietiniame serveryje.",
+      "loginRequired": "Paleiskite omniroute radar star, kad įgalintumėte GitHub.",
+      "conflictingOptions": "Pasirinkite tik vieną iš --status, --forget arba --recheck.",
+      "error": "Nepavyko užbaigti radaro atrakinimo žvaigždute."
+    }
   },
   "resilience": {
     "description": "Tikrinti ir valdyti atsparumo mechanizmus",
@@ -1283,7 +1307,7 @@
     "scaffold": "Sukurti naujo papildinio pradinį šabloną"
   },
   "launch": {
-    "description": "Paleisti Claude Code, nukreiptą į OmniRoute (vietinį arba nuotolinį, naudojant --profile)",
+    "description": "Paleiskite DI programavimo įrankį, nukreiptą į OmniRoute: omniroute launch <tool> (Claude Code, kai įrankis nenurodytas)",
     "token": "Atpažinimo ženklas, kurį turi siųsti Claude klientas (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nepasiekiamas per {port}. Paleiskite jį naudodami „omniroute serve“.",
     "notFound": "„claude“ CLI nerastas PATH.",

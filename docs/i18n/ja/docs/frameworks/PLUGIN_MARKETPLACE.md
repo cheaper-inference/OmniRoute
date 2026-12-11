@@ -4,27 +4,13 @@
 
 ---
 
-> **信頼できる情報源:** `src/lib/plugins/`（`marketplace.ts`、`manager.ts`、`manifest.ts`、
-> `scanner.ts`、`loader.ts`）、`src/app/api/plugins/`、および
-> `src/app/(dashboard)/dashboard/plugins/`
-> **最終更新:** 2026-06-28 — v3.8.40
+> **真実の情報源:** `src/lib/plugins/` (`marketplace.ts`、 `marketplaceIntegrity.ts`、 `marketplaceArchive.ts`、 `manager.ts`、 `manifest.ts`、 `scanner.ts`、 `loader.ts`)、 `src/app/api/plugins/`、および`src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute には、WordPress 形式のプラグインシステムが搭載されています。プラグインは自己完結型の
-ディレクトリであり、それぞれに `plugin.json` マニフェストとエントリーファイルが含まれます。プラグインは、
-リクエストパイプライン（`onRequest` / `onResponse` / `onError`）と、
-ライフサイクルイベント（`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`）に
-フックします。
+OmniRoute WordPress スタイルのプラグイン システムを同梱しています。プラグインは自己完結型のディレクトリ—で、それぞれに`plugin.json`マニフェストとエントリ ファイル—が含まれており、リクエスト パイプライン (`onRequest` / `onResponse` / `onError`) とライフサイクル イベント (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`) にフックされます。
 
-**プラグインマーケットプレイス**は、そのシステム上に構築された検出レイヤーです。
-インストール可能なプラグインを閲覧できるカタログを提供します。デフォルトでは、このカタログは
-小規模な組み込みシードレジストリです。オペレーターはカスタムリモート
-レジストリ URL を指定できます。その場合、DNS 解決を行う SSRF ガードによってフェッチが強化されます
-（[セキュリティ](#security)を参照）。
+の**プラグイン マーケットプレイス**は、そのシステム上の検出レイヤーです。インストール可能なプラグインの閲覧可能なカタログを公開します。デフォルトでは、カタログは小さな組み込みシード レジストリです。オペレーターは、カスタム リモート レジストリURLをポイントすることができます。この場合、取得は DNS 解決SSRFガードによって強化されます ( [「セキュリティ](#security)」を参照)。
 
-すべてのプラグインルートは**ループバック限定**（Tier 1 — `LOCAL_ONLY`）です。プラグインは
-子プロセス内でコードを読み込んで実行するため、認証の有無にかかわらず、
-ループバック以外のオリジンからルートへアクセスすることはできません。詳細については、
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md)を参照してください。
+すべてのプラグインのルートは**ループバックのみ**(Tier 1 — `LOCAL_ONLY`): プラグインは子プロセスにコードをロードして実行するため、認証に関係なく、非ループバックオリジンからルートに到達できません。 [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md)を参照してください。
 
 ## Together適合する方法
 
@@ -83,18 +69,19 @@ Dashboard (/dashboard/plugins)
 
 すべてのエンドポイントには管理認証 (`requireManagementAuth`) が必要です**そして**ループバック専用の— `/api/plugins`および`/api/plugins/`は`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) にリストされています。
 
-| 終点                             | 方法   | 説明                                                                                |
-| -------------------------------- | ------ | ----------------------------------------------------------------------------------- |
-| `/api/plugins`                   | GET    | インストールされているプラグインを一覧表示します (オプションの`?status=`フィルター) |
-| `/api/plugins`                   | POST   | プラグインのソース ディレクトリからプラグインをインストールする                     |
-| `/api/plugins/scan`              | POST   | プラグイン ディレクトリをスキャンし、新しいプラグインを登録します                   |
-| `/api/plugins/marketplace`       | GET    | マーケットプレイスのカタログ エントリを一覧表示する                                 |
-| `/api/plugins/[name]`            | GET    | インストールされているプラグインの詳細を取得する                                    |
-| `/api/plugins/[name]`            | DELETE | プラグインをアンインストールする                                                    |
-| `/api/plugins/[name]/activate`   | POST   | アクティブ化 ( +レジスターフックのロード)                                           |
-| `/api/plugins/[name]/deactivate` | POST   | 非アクティブ化 ( `onDeactivate`を起動、フックの登録を解除)                          |
-| `/api/plugins/[name]/config`     | GET    | プラグイン構成+構成スキーマを取得する                                               |
-| `/api/plugins/[name]/config`     | PUT    | プラグイン構成を更新します (スキーマに対して検証済み)                               |
+| 終点                               | 方法   | 説明                                                                                |
+| ---------------------------------- | ------ | ----------------------------------------------------------------------------------- |
+| `/api/plugins`                     | GET    | インストールされているプラグインを一覧表示します (オプションの`?status=`フィルター) |
+| `/api/plugins`                     | POST   | プラグインのソース ディレクトリからプラグインをインストールする                     |
+| `/api/plugins/scan`                | POST   | プラグイン ディレクトリをスキャンし、新しいプラグインを登録します                   |
+| `/api/plugins/marketplace`         | GET    | マーケットプレイスのカタログ エントリを一覧表示する                                 |
+| `/api/plugins/marketplace/install` | POST   | マーケットプレイスプラグインを名前でインストールします（+バージョン）               |
+| `/api/plugins/[name]`              | GET    | インストールされているプラグインの詳細を取得する                                    |
+| `/api/plugins/[name]`              | DELETE | プラグインをアンインストールする                                                    |
+| `/api/plugins/[name]/activate`     | POST   | アクティブ化 ( +レジスターフックのロード)                                           |
+| `/api/plugins/[name]/deactivate`   | POST   | 非アクティブ化 ( `onDeactivate`を起動、フックの登録を解除)                          |
+| `/api/plugins/[name]/config`       | GET    | プラグイン構成+構成スキーマを取得する                                               |
+| `/api/plugins/[name]/config`       | PUT    | プラグイン構成を更新します (スキーマに対して検証済み)                               |
 
 `GET /api/plugins` `status`フィルターは、 `installed` / `active` / `inactive` / `error`のいずれかを受け入れます。無効な値は`400`を返します。
 
@@ -116,7 +103,7 @@ curl -X POST http://localhost:20128/api/plugins \
 
 The `path` must be an **absolute** path to a directory **inside the plugin sources directory**: `plugin-sources` next to the plugin root, so `~/.omniroute/plugin-sources/` by default, or `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` when that variable is set (`getPluginSourcesDir()` in `src/lib/plugins/installSource.ts`). Copy or clone the plugin there first. The install is refused with `400` when the path contains `..` or a null byte, lies outside that directory, resolves outside it through a symlink, contains a symlink whose target is outside it, or when the directory does not exist. The source directory must contain a valid `plugin.json` (or be a parent of one). On success the response is `201` with the installed plugin row.
 
-他のプラグイン ルートとは異なり、このルートでは、ログインが無効になっている場合でも (`requireLogin=false`)、管理資格情報 (ダッシュボード セッションまたは管理スコープのAPIキー) が必要です。コードのインストールは決して匿名のアクションではありません。
+他のプラグイン ルートとは異なり、このルートでは、ログインが無効になっている場合でも (`requireLogin=false`)、管理資格情報 (ダッシュボード セッションまたは管理スコープのAPIキー) が必要です。コードのインストールは決して匿名のアクションではありません。 `POST /api/plugins/marketplace/install` (本体`{ "name": "<plugin>" }`) にも同じことが当てはまります。
 
 ### マーケットプレイスを閲覧する
 
@@ -124,6 +111,41 @@ The `path` must be an **absolute** path to a directory **inside the plugin sourc
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
+
+### 署名付きインストール (オプトイン)
+
+`PLUGIN_MARKETPLACE_INTEGRITY_ENABLED`機能フラグ (デフォルトではオフ) の背後では、 `POST /api/plugins/marketplace/install`は**公式署名付きインデックス**。フラグをオフにすると、以下は何も適用されず、元のコントラクト (カスタム レジストリURLを含む) は変更されません。
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+このモードでは`version`が必要です。手順はすべて`src/lib/plugins/`で行います。
+
+1. インデックスとその切り離された署名 (`marketplace.ts`、 `public-only`ガード、タイムアウト、サイズ キャップを備えた`safeOutboundFetch`経由) を取得します。
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) は、Ed25519 署名をチェックします。**正確なバイト数**現在信頼されているキーを使用して受信し、閉じたZodスキーマ、つまりHTTPSダウンロードURL、パッケージごとに必須のSHA-256 、一意の名前+バージョン、および現在時刻を含む必要がある`issuedAt` / `expiresAt`ウィンドウでのみそれらを解析します。
+3. 検証済みのインデックスで正確な`name` + `version`を検索します。
+4. パッケージをダウンロードすると、 `verifyMarketplaceArchive()`そのSHA-256署名付きインデックス リストのダイジェストと比較します。
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) は、同じバイトをプライベート ステージング ディレクトリに解凍します。通常のファイルとディレクトリのみを書き込み、リンク、絶対パスまたは`..`パス、バックスラッシュ、 NULバイト、重複パス、2000 を超えるエントリ、および 50 を超える解凍されたMiBを拒否します。アーカイブには、ルートまたは 1 つ下のディレクトリに、 `name`と`version`署名されたエントリに等しい`plugin.json` 1 つだけ保持する必要があります。
+6. その場合にのみ、抽出されたディレクトリを使用して`pluginManager.install()`が呼び出されます。これには、すでにインストールされているプラグインのアップグレード パスが含まれます。
+
+検証ステップで失敗すると、マネージャーに到達する前に`MarketplaceIntegrityError`発生するため、インストールされているプラグインとその登録バージョンはそのまま残ります。 `pluginManager.install()`によって発生したエラーはマネージャーの既存の動作に従い、プラグインが登録されたままになる可能性があります。検証失敗の応答は、 `error.reason`の失敗したステップを含む固定メッセージ (`400`検証失敗、 `404`不明な名前+バージョン、 `502`インデックスまたはパッケージ到達不能、 `503`構成されていません) です。上流のホスト、パス、スタック トレースは返されません。**署名付きモードが失敗しても、署名なしのインストールは有効になりません**: このモードは`pluginMarketplaceUrl`設定をまったく読み取りません。
+
+#### フラグをオンにする前に所有者が提供するもの
+
+トラストアンカーは`src/lib/plugins/marketplaceIntegrity.ts`の`OFFICIAL_MARKETPLACE_TRUST`です。発送します**空の**:
+
+- `keys`: 公式 Ed25519 公開キー、base64 SPKI-DER またはPEM。回転の場合は、新しいキーを追加し、古いキーにオーバーラップ ウィンドウの`notAfter`与えます。廃止されたキーと不正な形式のキーはスキップされます。リポジトリには公開キーのみが属します。
+- `indexUrl`および`signatureUrl`: インデックスJSONとその切り離された署名のHTTPS URLs (正確なインデックス バイトに対する Base64 Ed25519)。
+
+これらのいずれかが空の場合、フラグを有効にすると、すべてのインストールが`503` (「未構成」) で失敗します。このフラグを使用して何もバイパスすることはできません。
+
+#### カスタム レジストリ (将来のステップ)
+
+署名付き検証は公式インデックスのみを対象としています。オペレーターが選択したキーで署名されたカスタム レジストリは、後の別のステップです。インストール リクエストの明示的なフィールドによって選択された 2 番目の`MarketplaceTrustSource` (インデックスURL、署名URL、キー) を追加します。拡張ポイントは`marketplaceIntegrity.ts`に文書化されています。これは実装されておらず、 `pluginMarketplaceUrl`設定は信頼ソースとして扱われることはありません。
 
 ### プラグイン設定を更新する
 
@@ -134,7 +156,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` validates each provided value against the plugin's `configSchema` (declared in the manifest): `number` fields honor `min`/`max`, `select` fields must match the declared `enum`. Keys not present in the schema are allowed through.
+`PUT .../config` `src/lib/plugins/manifest.ts`の`validatePluginConfig()`を使用して、プラグインの`configSchema` (マニフェストで宣言されている) に対して本体を検証します。すべてのキーはスキーマで宣言する必要があり、値は宣言された型と一致する必要があり、 `number`フィールドは`min`/`max`を尊重し、 `select`フィールドは宣言された`enum`と一致する必要があります。違反があると`400`が返され、何も保存されません。 no `configSchema`を宣言するプラグインには構成可能なキーがないため、リクエストは`400`で拒否されます (「プラグインは構成可能なキーを宣言していません」)。
 
 ## 設定
 
@@ -213,7 +235,7 @@ SSRF ガードにより失敗した場合や、不正なレスポンスが返さ
 
 ### プラグイン実行の分離
 
-> **プラグインはサンドボックス化されていません。**子プロセスは、 OmniRouteユーザーとして実行される通常のNode.jsプロセスであり、 VMコンテキストやNode.js権限フラグはありません。そのため、プラグイン コードは、ユーザーが実行できる任意のファイルの読み取りと書き込み、プログラムの実行、ネットワークへのアクセスが可能です。 `requires.permissions` 、子がどの環境変数を受け取るかを決定するだけです。他の権限は強制されません。信頼できるプラグインのみをインストールしてください。以下のプロセス境界にはクラッシュとハングが含まれています。それはセキュリティ境界ではありません。
+> **プラグインはデフォルトではサンドボックス化されていません。**子プロセスは、 OmniRouteユーザーとして実行される通常のNode.jsプロセスであり、 VMコンテキストやNode.js権限フラグはありません。そのため、プラグイン コードは、ユーザーが実行できる任意のファイルの読み取りと書き込み、プログラムの実行、ネットワークへのアクセスが可能です。 `requires.permissions` 、子がどの環境変数を受け取るかを決定するだけです。他の権限は強制されません。オプトイン`PLUGIN_PERMISSION_MODEL_ENABLED`機能フラグ (デフォルトではオフ) は、 Node.js制限できない`network`除き、これらの権限から構築されたNode.js権限モデルの下で各プラグインを実行します ( [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system)を参照)。信頼できるプラグインのみをインストールしてください。以下のプロセス境界にはクラッシュとハングが含まれています。それはセキュリティ境界ではありません。
 
 - **プロセスの分離**— `loadPlugin()` (`src/lib/plugins/loader.ts`) は、個別のNode.js子プロセスで各プラグインを生成し、 IPC経由で通信します。フック呼び出しには、 `SIGTERM` → `SIGKILL`エスカレーションでタイムアウトが発生します。
 - **環境許可リスト**—子は、許可リストに登録された環境変数セットのみを受け取ります。より広範なセットは、マニフェストが`env`権限を要求した場合にのみ付与されます。

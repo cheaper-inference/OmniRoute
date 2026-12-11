@@ -26,9 +26,9 @@
 
 ## دو چوکی پوائنٹس، ایک نہیں۔
 
-#6512 کا سبق (ایک `hidePaidModels` -only کیٹلاگ فلٹر اب بھی `auto/*` کو ادا شدہ ماڈل تک جانے دیتا ہے، چونکہ کومبو امیدوار پول آزادانہ طور پر بنایا گیا تھا) یہاں یکساں طور پر لاگو ہوتا ہے۔ مماثل پیش گوئی `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) کو BOTH سے کہا جاتا ہے:
+#6512 سے سبق (ایک `hidePaidModels` -only کیٹلاگ فلٹر اب بھی `auto/*` کو ادا شدہ ماڈل تک جانے دیتا ہے، چونکہ کومبو امیدوار پول آزادانہ طور پر بنایا گیا تھا) یہاں یکساں طور پر لاگو ہوتا ہے۔ مماثل predicate `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) کو BOTH سے کہا جاتا ہے:
 
-- `src/app/api/v1/models/catalog.ts` — خود `/v1/models` کی فہرست سازی، اسی 5 فی سورس chokepoints `shouldHidePaid()` پر پہلے سے ہی گیٹس (static `PROVIDER_MODELS`، مطابقت پذیر فراہم کنندہ قطاریں، حسب ضرورت قطاریں، عرف کی حمایت یافتہ قطاریں، منظم فال بیک قطاریں)۔
+- `src/app/api/v1/models/catalog.ts` — خود `/v1/models` کی فہرست سازی، اسی 5 فی سورس chokepoints پر `shouldHidePaid()` پہلے سے ہی گیٹس (static `PROVIDER_MODELS`، مطابقت پذیر فراہم کنندہ قطاریں، حسب ضرورت قطاریں، عرف کی حمایت یافتہ قطاریں، منظم-فال بیک قطاریں)، علاوہ Codex-native bare-id loop (live- OpenRouter -`CODEX_NATIVE_UNPREFIXED_MODELS`) اور قطاریں (#20970)
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — `virtualFactory.ts::buildPreparedPool` سے کال کیا گیا، مساوی `filterPaidOnlyCandidates()` کال کے فوراً بعد، اس لیے انکار شدہ ماڈل کو کبھی بھی `auto/*` امیدوار پول میں منتخب نہیں کیا جا سکتا۔
 
 ## NOT فلٹر کیا ہے؟
@@ -48,3 +48,16 @@
 - ایک واضح `provider/model` id اب بھی بھیجتا ہے، اور `GET /v1/models/{id}` اب بھی اسے حل کرتا ہے۔
 - ڈیش بورڈ کیٹلاگ (`GET /api/models/catalog`, ماڈل چننے والوں کے ذریعہ استعمال کیا جاتا ہے) تنگ نہیں ہے؛
 - یہ `auto/*` امیدواروں کے تالابوں میں عکس بند نہیں ہوتا ہے، لہذا `auto/*` کمبوز اپنا پورا پول رکھتے ہیں۔
+
+## دبلی پتلی کیٹلاگ (`leanCatalog`)
+
+تیسرا آپٹ ان بولین، `false` بذریعہ ڈیفالٹ، ان کلائنٹس کے لیے جو مصنوعی متغیرات (#9418, #13562) سے بھری لمبی `/v1/models` فہرست میں دم گھٹتے ہیں۔ ایک سوئچ لاگو ہوتا ہے، صرف عوامی فہرست پر:
+
+- `hideAutoCombos` — بلٹ ان `auto/*` کومبوز کی تشہیر نہیں کی جاتی ہے۔
+- `hideNoThinkVariants` — `no-think/*` آئینے کی تشہیر نہیں کی جاتی ہے۔
+- کوئی کوشش نہیں لاحقہ متغیرات (`-low` / `-medium` / `-high`) , وہی اثر `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- کینونیکل سابقے صرف — ہر ماڈل کو اس کے حقیقی فراہم کنندہ id کے تحت دو بار کی بجائے ایک بار درج کیا جاتا ہے (عرف + کینونیکل)۔ ایک واضح `?prefix=alias|canonical|dual` استفسار اب بھی جیتتا ہے۔
+
+آپ کے اپنے کمبوز فہرست میں رہتے ہیں۔ اسے ٹوگل کریں۔** سیٹنگز → روٹنگ → ماڈلز API لسٹنگ** ، یا `PATCH /api/settings {"leanCatalog": true}` کے ساتھ۔
+
+اس صفحہ پر دیگر فہرستوں کی طرح یہ صرف اشتہار کو تبدیل کرتا ہے: واضح طور پر بھیجے جانے پر ہر چھپی ہوئی آئی ڈی پھر بھی روٹ کرتی ہے، اور ڈیش بورڈ کیٹلاگ (`GET /api/models/catalog`) کو تنگ نہیں کیا جاتا ہے۔

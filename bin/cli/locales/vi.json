@@ -941,7 +941,31 @@
   "radar": {
     "description": "Kiểm tra và đồng bộ hóa các nguồn cấp danh mục Radar cục bộ",
     "status": "Hiển thị cài đặt Radar cục bộ và trạng thái bộ nhớ đệm nguồn cấp",
-    "sync": "Đồng bộ hóa danh mục, giới thiệu, ưu đãi và Intel thông qua máy chủ cục bộ"
+    "sync": "Đồng bộ hóa danh mục, giới thiệu, ưu đãi và Intel thông qua máy chủ cục bộ",
+    "star": {
+      "description": "Mở khóa bằng GitHub",
+      "statusOption": "Hiển thị trạng thái sao Radar địa phương",
+      "forgetOption": "Xóa ủy quyền sao Radar đã lưu",
+      "recheckOption": "Kiểm tra ngôi sao bằng thông tin đăng nhập GitHub đã lưu",
+      "jsonOption": "In kết quả dưới dạng JSON",
+      "prompt": "Mở khóa bằng GitHub. Nhập {userCode} tại {verificationUri}.",
+      "unlocked": "Đã mở khóa dưới dạng @{login}. Cảm ơn bạn vì ngôi sao.",
+      "unlockedStatus": "Radar đã được mở khóa.",
+      "locked": "Radar đã bị khóa. Chạy ngôi sao radar đa tuyến để mở khóa nó.",
+      "announced": "Radar sẽ yêu cầu một ngôi sao GitHub từ {enforceAfter}.",
+      "notRequired": "Radar hiện không yêu cầu ngôi sao GitHub.",
+      "forgotten": "Đã xóa ủy quyền sao radar.",
+      "not_starred": "Chúng tôi chưa thể tìm thấy ngôi sao của bạn. Gắn dấu sao cho kho lưu trữ, sau đó kiểm tra lại.",
+      "recheckHint": "Truy cập https://github.com/cheaper-inference/OmniRoute, sau đó chạy radar star --recheck đa tuyến.",
+      "expired": "ủy quyền GitHub đã hết hạn. Chạy lại lệnh.",
+      "denied": "ủy quyền GitHub đã bị từ chối.",
+      "tryLater": "Xác minh sao radar tạm thời không khả dụng. Hãy thử lại sau.",
+      "tokenInvalid": "Cho phép GitHub một lần nữa với ngôi sao radar đa hướng.",
+      "notConfigured": "đăng nhập GitHub không được định cấu hình trên máy chủ cục bộ.",
+      "loginRequired": "Chạy ngôi sao radar đa tuyến để ủy quyền cho GitHub.",
+      "conflictingOptions": "Chỉ chọn một trong số --status, --forget hoặc --recheck.",
+      "error": "Không thể hoàn tất việc mở khóa ngôi sao Radar."
+    }
   },
   "resilience": {
     "description": "Kiểm tra và quản lý các cơ chế phục hồi",
@@ -1283,7 +1307,7 @@
     "scaffold": "Tạo khung mã mẫu cho plugin mới"
   },
   "launch": {
-    "description": "Khởi chạy Claude Code trỏ đến OmniRoute (cục bộ hoặc từ xa, với --profile)",
+    "description": "Khởi chạy một công cụ lập trình AI trỏ đến OmniRoute: omniroute launch <tool> (Claude Code khi không chỉ định công cụ)",
     "token": "Token mà ứng dụng Claude cần gửi (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Không thể truy cập OmniRoute tại {port}. Hãy khởi động bằng 'omniroute serve'.",
     "notFound": "Không tìm thấy CLI 'claude' trong PATH.",

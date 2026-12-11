@@ -941,7 +941,31 @@
   "radar": {
     "description": "Inspeccionar y sincronizar los feeds del catálogo local de Radar",
     "status": "Mostrar la configuración local de Radar y el estado de la caché de feeds",
-    "sync": "Sincronizar el catálogo, las referencias, las ofertas y Intel mediante el servidor local"
+    "sync": "Sincronizar el catálogo, las referencias, las ofertas y Intel mediante el servidor local",
+    "star": {
+      "description": "desbloquear con GitHub",
+      "statusOption": "Mostrar el estado de las estrellas del radar local",
+      "forgetOption": "Borrar autorización de estrella de radar guardada",
+      "recheckOption": "Busque la estrella utilizando el inicio de sesión GitHub guardado",
+      "jsonOption": "Imprime el resultado como JSON",
+      "prompt": "Desbloquear con GitHub. Introduzca {userCode} en {verificationUri}.",
+      "unlocked": "Desbloqueado como {login}. Gracias por la estrella.",
+      "unlockedStatus": "El radar está desbloqueado.",
+      "locked": "El radar está bloqueado. Ejecute la estrella del radar omniruta para desbloquearlo.",
+      "announced": "El radar requerirá una estrella GitHub de {enforceAfter}.",
+      "notRequired": "Actualmente, el radar no requiere una estrella GitHub.",
+      "forgotten": "Autorización de estrella de radar borrada.",
+      "not_starred": "Aún no hemos podido encontrar tu estrella. Destaca el repositorio y vuelve a comprobarlo.",
+      "recheckHint": "Visite https://github.com/cheaper-inference/OmniRoute, y luego ejecute el radar omniruta estrella --recheck.",
+      "expired": "La autorización GitHub expiró. Ejecute el comando nuevamente.",
+      "denied": "La autorización GitHub fue denegada.",
+      "tryLater": "La verificación de estrellas por radar no está disponible temporalmente. Vuelve a intentarlo más tarde.",
+      "tokenInvalid": "Autorizar GitHub nuevamente con estrella de radar omniruta.",
+      "notConfigured": "El inicio de sesión GitHub no está configurado en el servidor local.",
+      "loginRequired": "Ejecute la estrella del radar omniruta para autorizar GitHub.",
+      "conflictingOptions": "Elija solo uno de --status, --forget o --recheck.",
+      "error": "No se pudo completar el desbloqueo de la estrella del radar."
+    }
   },
   "resilience": {
     "description": "Inspeccionar y gestionar los mecanismos de resiliencia",
@@ -1283,7 +1307,7 @@
     "scaffold": "Generar la estructura inicial de un nuevo plugin"
   },
   "launch": {
-    "description": "Iniciar Claude Code conectado a OmniRoute (local o remoto, con --profile)",
+    "description": "Inicia una herramienta de programación con IA orientada a OmniRoute: omniroute launch <tool> (Claude Code cuando no se especifica ninguna herramienta)",
     "token": "Token que debe enviar el cliente de Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "No se puede acceder a OmniRoute en {port}. Inícialo con 'omniroute serve'.",
     "notFound": "No se encontró la CLI 'claude' en PATH.",

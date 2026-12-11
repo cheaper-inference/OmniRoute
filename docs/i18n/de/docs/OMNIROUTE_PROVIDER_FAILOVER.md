@@ -14,10 +14,12 @@ Die standardmäßige anbieterübergreifende Richtlinie erlaubt bis zu drei Provi
 
 - **Kombinationen** Failover zwischen ihren Zielen entsprechend der eigenen Strategie und Einstellungen der Combo.
 - **Eine nackte Modell-ID** (kein `provider/` Präfix), den mehrere aktive Anbieter bedienen, ohne Kombination dieses genauen Namens, wird zuerst an die Anbieter-Inferenzauswahlen gesendet. Wenn dieser Versuch auf eine Weise fehlschlägt, auf die die Richtlinie ein Failover vornimmt, wird dieselbe Anfrage an den nächsten aktiven Anbieter gesendet, der die ID bereitstellt. Die Antwort enthält `x-omniroute-fallback-attempts` mit der Anzahl der Anbieter, die vor dem Anbieter ausprobiert wurden, der geantwortet hat.
-  - Jeder Stellvertreter wird genau so autorisiert, als ob die Inferenz ihn ausgewählt hätte. Ein Ziel, das der API -Schlüssel blockiert oder nicht zulässt, wird ohne einen Upstream-Aufruf übersprungen, und der Client erhält den echten Upstream-Fehler, keine Richtlinienablehnung für ein Ziel, das er nie benannt hat.
+  - Jeder Stellvertreter wird genau so autorisiert, als ob die Inferenz ihn ausgewählt hätte. Ein Ziel, das der API -Schlüssel blockiert oder nicht zulässt, wird ohne einen Upstream-Aufruf übersprungen, und der Client erhält den echten Upstream-Fehler, keine Richtlinienablehnung für ein Ziel, das er nie genannt hat.
   - Nur eine fehlgeschlagene Antwort wird fortgesetzt: Nach dem ersten gestreamten Byte erfolgt kein Failover.
   - Der Notfall-Austausch des Fallback-Modells erfolgt erst, nachdem jeder Anbieter des angeforderten Modells ausgefallen ist.
   - Eine an eine Verbindung (`x-omniroute-connection`) gepinnte Anfrage bleibt dort.
   - Eine vorangestellte ID (`provider/model`) wird niemals an einen anderen Anbieter umgeleitet.
 
 Schaltkreiszustände sind `closed`, `open` und `half_open`. Eine Abklingzeit plant eine begrenzte Sonde; Eine erfolgreiche Sonde schließt den Stromkreis und eine fehlgeschlagene Sonde öffnet ihn wieder.
+
+Der Provider-Failover läuft innerhalb des Gateways. Siehe [Wenn OmniRoute selbst aufgrund des Clientverhaltens während eines Gateway-Ausfalls nicht erreichbar ist](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).

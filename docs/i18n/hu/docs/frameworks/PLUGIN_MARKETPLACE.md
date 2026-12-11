@@ -4,25 +4,28 @@
 
 ---
 
-> **Hiteles forrás:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/`, valamint
+> **Az igazság forrása:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`,
+> `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`),
+> `src/app/api/plugins/`, valamint
 > `src/app/(dashboard)/dashboard/plugins/`
-> **Utolsó frissítés:** 2026-06-28 — v3.8.40
 
-Az OmniRoute egy WordPress-stílusú bővítményrendszerrel érkezik. A bővítmények önálló
-könyvtárak — mindegyik egy `plugin.json` manifeszttel és egy belépési fájllal —, amelyek
-bekapcsolódnak a kérésfeldolgozási folyamatba (`onRequest` / `onResponse` / `onError`), valamint
-az életciklus-eseményekbe (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
+Az OmniRoute WordPress-stílusú bővítményrendszert biztosít. A bővítmények önálló
+könyvtárak — mindegyik egy `plugin.json` manifestfájlt és egy belépési fájlt
+tartalmaz —, amelyek csatlakoznak a kérésfeldolgozási folyamatba
+(`onRequest` / `onResponse` / `onError`), valamint az életciklus-eseményekhez
+(`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
 
-A **Bővítménypiactér** erre a rendszerre épülő felderítési réteg. Egy böngészhető
-katalógust biztosít a telepíthető bővítményekhez. Alapértelmezés szerint a katalógus egy
-kisméretű, beépített kezdeti regisztrációs adatbázis; az üzemeltető beállíthat egy egyéni távoli
-regisztrációs URL-t, amely esetben a lekérést egy DNS-feloldást végző SSRF-védelem erősíti meg
-(lásd: [Biztonság](#security)).
+A **Bővítménypiactér** ennek a rendszernek a felül található felfedezési rétege.
+Telepíthető bővítmények böngészhető katalógusát teszi elérhetővé. Alapértelmezés
+szerint a katalógus egy kis beépített kezdeti regisztrációs adatbázis; egy
+üzemeltető egyéni távoli regisztrációs URL-re is beállíthatja, amely esetben a
+lekérést egy DNS-feloldást végző SSRF-védelem erősíti meg (lásd:
+[Biztonság](#security)).
 
-Minden bővítményútvonal **csak visszacsatolási címről érhető el** (1. szint — `LOCAL_ONLY`): a bővítmények
-gyermekfolyamatokban töltenek be és futtatnak kódot, ezért az útvonalak a hitelesítéstől függetlenül
-nem érhetők el nem visszacsatolási eredetről. Lásd:
+Minden bővítményútvonal **csak loopbackről érhető el** (1. réteg — `LOCAL_ONLY`):
+a bővítmények gyermekfolyamatokban töltenek be és futtatnak kódot, ezért az
+útvonalak hitelesítéstől függetlenül nem érhetők el nem loopback eredetű
+kérésekkel. Lásd:
 [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
 ## Hogyan illik Together hoz
@@ -81,31 +84,35 @@ kezdeti listát használja.
 
 ## REST API
 
-Minden végponthoz kezelési hitelesítés szükséges (`requireManagementAuth`)** és** csak visszacsatolásúak. — `/api/plugins` és `/api/plugins/` `LOCAL_ONLY_API_PREFIXES` -ben (`src/server/authz/routeGuard.ts`) szerepel.
+Minden végpont kezelési hitelesítést igényel (`requireManagementAuth`), **és**
+kizárólag loopbackről érhető el — az `/api/plugins` és az `/api/plugins/`
+szerepel a `LOCAL_ONLY_API_PREFIXES` listában (`src/server/authz/routeGuard.ts`).
 
-| Végpont                          | Módszer | Leírás                                                                        |
-| -------------------------------- | ------- | ----------------------------------------------------------------------------- |
-| `/api/plugins`                   | GET     | A telepített bővítmények listája (opcionális `?status=` szűrő)                |
-| `/api/plugins`                   | POST    | Telepítsen egy beépülő modult a bővítményforrások könyvtárából                |
-| `/api/plugins/scan`              | POST    | Vizsgálja meg a beépülő modulok könyvtárát, és regisztráljon új bővítményeket |
-| `/api/plugins/marketplace`       | GET     | Listázza a piactér katalógus bejegyzéseit                                     |
-| `/api/plugins/[name]`            | GET     | A telepített bővítmény részleteinek megtekintése                              |
-| `/api/plugins/[name]`            | DELETE  | Távolítson el egy bővítményt                                                  |
-| `/api/plugins/[name]/activate`   | POST    | Aktiválás ( + regiszterhorgok betöltése)                                      |
-| `/api/plugins/[name]/deactivate` | POST    | Deaktiválás ( `onDeactivate` eltüzelése, horgok regisztrációjának törlése)    |
-| `/api/plugins/[name]/config`     | GET     | Beépülő modul konfigurálása + konfigurációs séma                              |
-| `/api/plugins/[name]/config`     | PUT     | Frissítse a beépülő modul konfigurációját (a séma alapján érvényesítve)       |
+| Végpont                            | Metódus | Leírás                                                                            |
+| ---------------------------------- | ------- | --------------------------------------------------------------------------------- |
+| `/api/plugins`                     | GET     | Telepített bővítmények listázása (opcionális `?status=` szűrővel)                 |
+| `/api/plugins`                     | POST    | Bővítmény telepítése a bővítményforrások könyvtárából                             |
+| `/api/plugins/scan`                | POST    | A bővítménykönyvtár átvizsgálása és az új bővítmények regisztrálása               |
+| `/api/plugins/marketplace`         | GET     | A piactér katalógusbejegyzéseinek listázása                                       |
+| `/api/plugins/marketplace/install` | POST    | Piactéri bővítmény telepítése név (+ verzió) alapján                              |
+| `/api/plugins/[name]`              | GET     | Telepített bővítmény részleteinek lekérése                                        |
+| `/api/plugins/[name]`              | DELETE  | Bővítmény eltávolítása                                                            |
+| `/api/plugins/[name]/activate`     | POST    | Aktiválás (betöltés + hookok regisztrálása)                                       |
+| `/api/plugins/[name]/deactivate`   | POST    | Deaktiválás (az `onDeactivate` meghívása, hookok regisztrációjának megszüntetése) |
+| `/api/plugins/[name]/config`       | GET     | A bővítmény konfigurációjának + konfigurációs sémájának lekérése                  |
+| `/api/plugins/[name]/config`       | PUT     | A bővítmény konfigurációjának frissítése (séma alapján ellenőrizve)               |
 
-A `GET /api/plugins` `status` szűrő `installed` / `active` / `inactive` / `error` egyikét fogadja el . Az érvénytelen érték `400` értéket adja vissza.
+A `GET /api/plugins` `status` szűrője az alábbi értékek egyikét fogadja el:
+`installed` / `active` / `inactive` / `error`. Érvénytelen érték esetén `400` a válasz.
 
-### A telepített bővítmények listája
+### Telepített bővítmények listázása
 
 ```bash
 curl http://localhost:20128/api/plugins \
   -H "Cookie: auth_token=..."
 ```
 
-### Telepítés helyi útvonalról
+### Telepítés helyi elérési útról
 
 ```bash
 curl -X POST http://localhost:20128/api/plugins \
@@ -114,18 +121,102 @@ curl -X POST http://localhost:20128/api/plugins \
   -d '{ "path": "/absolute/path/to/my-plugin" }'
 ```
 
-A `path` nak an** abszolút** egy könyvtár elérési útja** a plugin források könyvtárában** : `plugin-sources` a plugin gyökér mellett, tehát alapértelmezés szerint `~/.omniroute/plugin-sources/`, vagy `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` ha ez a változó be van állítva (`getPluginSourcesDir()` in `src/lib/plugins/installSource.ts`). Először másolja vagy klónozza oda a bővítményt. A telepítés visszautasításra kerül `400` vel, ha az elérési út `..` vagy null byte-ot tartalmaz, azon a könyvtáron kívül esik, szimbolikus hivatkozáson keresztül azon kívül oldódik fel, olyan szimbolikus hivatkozást tartalmaz, amelynek célpontja azon kívül van, vagy ha a könyvtár nem létezik. A forráskönyvtárnak érvényes `plugin.json` kell tartalmaznia (vagy szülőjének kell lennie). Siker esetén a válasz `201` a telepített bővítménysorral.
+A `path` értékének egy, a **bővítményforrások könyvtárán belüli** könyvtárra
+mutató **abszolút** elérési útnak kell lennie: ez a bővítmények gyökérkönyvtára
+melletti `plugin-sources`, tehát alapértelmezés szerint
+`~/.omniroute/plugin-sources/`, illetve a változó beállítása esetén
+`<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` (`getPluginSourcesDir()` a
+`src/lib/plugins/installSource.ts` fájlban). Először másolja vagy klónozza oda a
+bővítményt. A rendszer `400` válasszal megtagadja a telepítést, ha az elérési út
+`..` elemet vagy nullbájtot tartalmaz, a könyvtáron kívül található, szimbolikus
+linken keresztül a könyvtáron kívülre oldódik fel, olyan szimbolikus linket
+tartalmaz, amelynek célja azon kívül van, vagy ha a könyvtár nem létezik. A
+forráskönyvtárnak érvényes `plugin.json` fájlt kell tartalmaznia (vagy egy ilyen
+fájl szülőkönyvtárának kell lennie). Siker esetén a válasz `201`, benne a
+telepített bővítmény rekordjával.
 
-A többi beépülőútvonaltól eltérően ez megköveteli a felügyeleti hitelesítő adatokat (műszerfali munkamenetet vagy kezelési hatókörű API kulcsot), még akkor is, ha a bejelentkezés le van tiltva (`requireLogin=false`): a kód telepítése soha nem névtelen művelet.
+A többi bővítményútvonaltól eltérően ez akkor is megköveteli a kezelési
+hitelesítő adatot (egy vezérlőpulti munkamenetet vagy kezelési hatókörű API-kulcsot),
+ha a bejelentkezés le van tiltva (`requireLogin=false`): kód telepítése soha nem
+lehet névtelen művelet. Ugyanez vonatkozik a
+`POST /api/plugins/marketplace/install` végpontra is (törzs:
+`{ "name": "<plugin>" }`).
 
-### Böngésszen a piactéren
+### A piactér böngészése
 
 ```bash
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
 
-### Frissítse a bővítmény konfigurációját
+### Aláírt telepítés (külön engedélyezendő)
+
+A `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` funkciójelző mögött (alapértelmezés
+szerint kikapcsolva) a `POST /api/plugins/marketplace/install` kizárólag a
+**hivatalos, aláírt indexből** telepít. Kikapcsolt jelző esetén az alábbiak
+egyike sem érvényes, és az eredeti szerződés (beleértve az egyéni
+regisztrációs URL-t is) változatlan marad.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+Ebben a módban a `version` megadása kötelező. A lépések — mindegyik a
+`src/lib/plugins/` könyvtárban:
+
+1. Az index és a hozzá tartozó leválasztott aláírás lekérése (`marketplace.ts`, a
+   `safeOutboundFetch` használatával, a `public-only` védelemmel, időkorlátokkal
+   és méretkorlátokkal).
+2. A `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) ellenőrzi a fogadott
+   **pontos bájtsorozat** Ed25519-aláírását bármely jelenleg megbízhatónak tekintett
+   kulccsal, és csak ezután elemzi azt zárt Zod-sémával: HTTPS-letöltési URL,
+   csomagonként kötelező SHA-256, egyedi név+verzió, valamint olyan `issuedAt` /
+   `expiresAt` időablak, amelynek tartalmaznia kell az aktuális időpontot.
+3. A pontos `name` + `version` megkeresése az ellenőrzött indexben.
+4. A csomag letöltése, majd a `verifyMarketplaceArchive()` összehasonlítja annak
+   SHA-256 értékét az aláírt indexben szereplő kivonattal.
+5. Az `extractMarketplaceArchive()` (`marketplaceArchive.ts`) ugyanazokat a
+   bájtokat egy privát előkészítési könyvtárba csomagolja ki. Kizárólag normál
+   fájlokat és könyvtárakat ír, és elutasítja a linkeket, az abszolút vagy `..`
+   elemet tartalmazó elérési utakat, a fordított törtvonalakat, a NUL-bájtokat,
+   az ismétlődő elérési utakat, a 2000-nél több bejegyzést és az 50 MiB-nál
+   nagyobb kicsomagolt méretet. Az archívumnak pontosan egy `plugin.json` fájlt
+   kell tartalmaznia a gyökérben vagy egy könyvtárszinttel lejjebb, amelynek
+   `name` és `version` értéke megegyezik az aláírt bejegyzéssel.
+6. Csak ezután történik meg a `pluginManager.install()` meghívása a kicsomagolt
+   könyvtárral. Ez a már telepített bővítmények frissítési útvonalára is
+   vonatkozik.
+
+Ha egy ellenőrzési lépés sikertelen, a rendszer még a kezelő elérése előtt
+`MarketplaceIntegrityError` hibát vált ki, így a telepített bővítmény és annak
+regisztrált verziója változatlan marad. A `pluginManager.install()` által kiváltott
+hiba a kezelő meglévő viselkedését követi, és a bővítmény regisztrálva maradhat.
+Ellenőrzési hiba esetén a válasz rögzített üzenet (`400` ellenőrzési hiba, `404`
+ismeretlen név+verzió, `502` az index vagy a csomag nem érhető el, `503` nincs
+konfigurálva), a sikertelen lépéssel az `error.reason` mezőben; a felsőbb szintű
+gazdagépek, elérési utak és veremnyomkövetések soha nem kerülnek bele a válaszba.
+**Az aláírt mód hibája soha nem engedélyezi az aláírás nélküli telepítést**: ez
+a mód egyáltalán nem olvassa a `pluginMarketplaceUrl` beállítást.
+
+#### Amit a tulajdonosnak biztosítania kell a jelző bekapcsolása előtt
+
+A bizalmi horgony az `OFFICIAL_MARKETPLACE_TRUST` a
+`src/lib/plugins/marketplaceIntegrity.ts` fájlban. Alapértelmezés szerint
+**üres**:
+
+- `keys`: a hivatalos Ed25519 nyilvános kulcs(ok), base64 SPKI-DER vagy PEM formátumban. Rotáció esetén adja hozzá az új kulcsot, a réginek pedig adjon meg egy `notAfter` értéket az átfedési időablakhoz; a visszavont és hibás kulcsokat a rendszer kihagyja. A tárolóban csak nyilvános kulcsok szerepelhetnek.
+- `indexUrl` és `signatureUrl`: az index JSON, illetve a hozzá tartozó leválasztott aláírás HTTPS-URL-jei (base64 formátumú Ed25519-aláírás az index pontos bájtjai felett).
+
+Amíg ezek bármelyike üres, a jelző engedélyezése minden telepítést sikertelenné tesz `503` („nincs konfigurálva”) hibával: a jelző nem használható semmi megkerülésére.
+
+#### Egyéni regisztrációs adatbázisok (későbbi lépés)
+
+Az aláírással végzett ellenőrzés csak a hivatalos indexre terjed ki. Egy üzemeltető által kiválasztott kulccsal aláírt egyéni regisztrációs adatbázis különálló, későbbi lépés: ehhez egy második `MarketplaceTrustSource` (index URL, aláírási URL, kulcsok) kerülne hozzáadásra, amelyet a telepítési kérelem explicit mezője választana ki. A bővítési pont dokumentációja a `marketplaceIntegrity.ts` fájlban található; nincs implementálva, és a `pluginMarketplaceUrl` beállítást a rendszer soha nem kezeli megbízhatósági forrásként.
+
+### Bővítménykonfiguráció frissítése
 
 ```bash
 curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
@@ -134,7 +225,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` minden megadott értéket a beépülő modul `configSchema` szemben érvényesít (a jegyzékben deklarálva): `number` mezők tiszteletben tartják `min`/`max`, `select` mezőknek meg kell egyeznie a deklarált `enum`. A sémában nem szereplő kulcsok átengedhetők.
+A `PUT .../config` a törzset a bővítmény `configSchema` sémája alapján ellenőrzi (amely a manifestben van deklarálva) a `src/lib/plugins/manifest.ts` fájlból származó `validatePluginConfig()` használatával: minden kulcsot deklarálni kell a sémában, az értékeknek meg kell felelniük a deklarált típusnak, a `number` mezők figyelembe veszik a `min`/`max` értékeket, a `select` mezőknek pedig meg kell egyezniük a deklarált `enum` értékével. Bármely eltérés `400` választ eredményez, és semmi nem kerül tárolásra. Az a bővítmény, amely nem deklarál `configSchema` sémát, nem rendelkezik konfigurálható kulcsokkal, ezért a rendszer a kérelmet `400` válasszal („A bővítmény nem deklarál konfigurálható kulcsokat”) elutasítja.
 
 ## Konfiguráció
 
@@ -196,35 +287,76 @@ a `GET /api/settings` végpontról olvassa vissza).
 
 ## Biztonság
 
-### Csak — visszacsatolási szint
+### Útvonalszint — csak loopback
 
-A beépülő modulok kódot hajtanak végre a létrehozott gyermekfolyamatokban, így a teljes `/api/plugins` felület `LOCAL_ONLY` (Tier 1) besorolású. A visszahurkolt végrehajtás feltétel nélkül fut** előtt** bármilyen hitelesítési ellenőrzést, így a kiszivárgott felügyeleti token, amely egy alagúton keresztül éri el a dobozt, továbbra sem tudja telepíteni, aktiválni vagy eltávolítani a bővítményt. Lásd [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) és kemény szabályok #15 / #17.
+A bővítmények kódot futtatnak létrehozott gyermekfolyamatokban, ezért a teljes `/api/plugins`
+felület `LOCAL_ONLY` (1. szint) besorolású. A loopback-kényszerítés feltétel nélkül **minden**
+hitelesítési ellenőrzés **előtt** lefut, így egy alagúton keresztül a gépre eljuttatott
+kiszivárgott kezelési tokennel sem lehet bővítményt telepíteni, aktiválni vagy eltávolítani.
+Lásd: [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md) és
+a Hard Rules #15 / #17 szabályt.
 
-### Piactér regisztrációs SSRF őr
+### A Marketplace-regisztráció SSRF-védelme
 
-Az egyéni registry URL a támadók által befolyásolható konfiguráció, ezért a lekérés előtt `listMarketplacePlugins()` két rétegen futtatja át:
+Az egyéni regisztrációs URL támadó által befolyásolható konfiguráció, ezért a lekérése előtt
+a `listMarketplacePlugins()` két rétegen futtatja át:
 
 1. **`isSafeMarketplaceUrl(url)`** (`src/lib/plugins/marketplace.ts`):
-   - Mindent elutasít, ami nem `http:` / `https:`.
-   - Elutasítja a szó szerinti private/loopback/link-local/ULA gazdagépeket (IPv4** és** IPv6, beleértve IPv4-mapped a kanonikus `isPrivateHost` (`src/shared/network/outboundUrlGuard.ts`) segítségével.
-   - Megoldja** mindkét** `A` és `AAAA` rögzíti és elutasítja, ha** bármilyen** A megoldott cím privát —, amely bezárja a public-hostname → private-IP bypass-t.
-   - **Sikertelen lezárás** : a DNS felbontási hiba elutasítja a URL.
-2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`** (`src/shared/network/safeOutboundFetch.ts`): újra alkalmazza a csak nyilvános URL védelmet a lekérés időpontjában és** blokkolja az átirányításokat** (nincs nyilvános → privát `30x` pivot).
+   - Elutasít mindent, ami nem `http:` / `https:`.
+   - Elutasítja a szó szerinti privát/loopback/link-local/ULA-állomásokat (IPv4 **és** IPv6,
+     beleértve az IPv4-leképezésű címeket is) a kanonikus `isPrivateHost`
+     (`src/shared/network/outboundUrlGuard.ts`) használatával.
+   - Feloldja mind az `A`, mind az `AAAA` rekordokat, és elutasítja az URL-t, ha **bármelyik**
+     feloldott cím privát — ezzel megszünteti a nyilvános állomásnév → privát IP megkerülési lehetőséget.
+   - **Zárt hibamóddal működik**: a DNS-feloldás sikertelensége elutasítja az URL-t.
+2. **`safeOutboundFetch(url, { guard: "public-only", timeoutMs: 5000 })`**
+   (`src/shared/network/safeOutboundFetch.ts`): a lekérés időpontjában ismét alkalmazza a
+   csak nyilvános URL-ekre vonatkozó védelmet, és **blokkolja az átirányításokat**
+   (nincs nyilvános → privát `30x` átirányítási fordulat).
 
-A URL, amely egyik rétegben sem működik, nem szakítja meg a kérést. — a piactér csendben visszaesik a beépített magnyilvántartásba, és figyelmeztetést naplóz.
+Egyik rétegen sem átmenő URL nem szakítja meg a kérést — a Marketplace csendben visszatér
+a beépített seed-regisztrációhoz, és figyelmeztetést naplóz.
 
-> Ezt a védőt PR #3774 -ben kifejezetten az A + AAAA feloldására és a kanonikus `isPrivateHost` használatára erősítették a IPv4-only ellenőrzés helyett.
+> Ezt a védelmet a #3774 PR-ban erősítették meg kifejezetten az A + AAAA feloldására és a
+> kanonikus `isPrivateHost` használatára az IPv4-alapú ellenőrzés helyett.
 
-### Beépülő modul végrehajtásának elkülönítése
+### A bővítmények futtatásának elszigetelése
 
-> **A beépülő modulok nincsenek homokozóban.** A gyermek egy közönséges Node.js folyamat, amely OmniRoute felhasználóként fut, VM kontextus és Node.js engedélyjelzők nélkül, így a beépülő modul bármilyen fájlt képes olvasni és írni, futtathat programokat és elérheti a hálózatot. `requires.permissions` csak azt dönti el, hogy a gyermek mely környezeti változókat kapja meg; a többi engedély nem érvényesül. Csak olyan bővítményeket telepítsen, amelyekben megbízik. Az alábbi folyamathatár összeomlásokat és lefagyásokat tartalmaz; ez nem biztonsági határ.
+> **A bővítmények alapértelmezés szerint nincsenek sandboxban.** A gyermek egy közönséges Node.js
+> folyamatként fut az OmniRoute felhasználójaként, VM-környezet és Node.js jogosultságjelzők
+> nélkül, ezért a bővítménykód olvashat és írhat minden olyan fájlt, amelyhez az adott felhasználónak
+> hozzáférése van, programokat futtathat, és elérheti a hálózatot. A `requires.permissions` csak azt
+> határozza meg, hogy a gyermek mely környezeti változókat kapja meg; a többi jogosultság nincs
+> érvényesítve. Az opcionális `PLUGIN_PERMISSION_MODEL_ENABLED` funkciójelző (alapértelmezés szerint
+> kikapcsolva) minden bővítményt az adott jogosultságokból felépített Node.js jogosultsági modell alatt
+> futtat, kivéve a `network` jogosultságot, amelyet a Node.js nem tud korlátozni (lásd:
+> [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system)). Csak olyan bővítményeket telepítsen,
+> amelyekben megbízik. Az alábbi folyamat-határ kezeli az összeomlásokat és a lefagyásokat; ez nem
+> biztonsági határ.
 
-- **A folyamat leválasztása** — `loadPlugin()` (`src/lib/plugins/loader.ts`) minden beépülő modult külön Node.js gyermekfolyamatként hoz létre, és IPC keresztül kommunikál. A horoghívások időtúllépéssel rendelkeznek `SIGTERM` → `SIGKILL` eszkalációval.
-- **Env engedélyezési lista** — a gyermek csak a környezeti változók engedélyezett listás halmazát kapja meg; a szélesebb halmaz csak akkor engedélyezett, ha a jegyzék kéri a `env` engedélyt.
-- **Telepítse a forrás elszigetelését** — `POST /api/plugins` csak a beépülő modul forráskönyvtárából olvas (lásd: "Telepítés helyi elérési útról"): az elérési út kanonizálva van `realpath`-vel, szigorúan a könyvtáron belül kell maradnia, és a forrásfát, amely egy szimbolikus hivatkozást tartalmaz, amely kikerül, a rendszer visszautasítja, mielőtt bármit másolna.
-- **Út elzárása** — install/upgrade/uninstall azt állítja, hogy a plugin-könyvtár és `manifest.main` megoldódik** belül** a felügyelt beépülő modul gyökere minden másolás vagy rekurzív törlés előtt (védi a manipulált DB útvonalakat és `../` bejárást `manifest.main` ben). Az aktiválás a szimbolikus hivatkozásokat `realpath` keresztül oldja fel, és nem hajlandó betölteni egy olyan belépési pontot, amely kikerül a beépülő modulok könyvtárából.
-- **Opcionális integritástű** — a jegyzék deklarálhat egy `integrity` (`sha256-<base64>`, SRI formátum) mezőt. Ha jelen van, a betöltő ellenőrzi a belépési fájl kivonatát a betöltéskor, és megtagadja az aktiválást, ha nem egyezik. Opcionális szabotázsészlelés,** nem** biztonsági határ: nem korlátozza, mit tehet egy betöltött bővítmény.
-- **Nincsenek kliens hitelesítő adatok a hookban** — a `onRequest`, `onResponse` és `onError` átadott kontextusból a `authorization`, `x-api-key`, `proxy-authorization` és `cookie` fejlécek eltávolításra kerülnek, és a API kulcsrekord nem hordoz kulcsértéket (`redactPluginContext()` a `src/lib/plugins/hooks.ts`-ban).
+- **Folyamat-elszigetelés** — a `loadPlugin()` (`src/lib/plugins/loader.ts`) minden bővítményt
+  külön Node.js gyermekfolyamatban indít el, és IPC-n keresztül kommunikál vele.
+  A hook-hívások időkorláttal rendelkeznek, amely `SIGTERM` → `SIGKILL` fokozatos kényszerítést alkalmaz.
+- **Környezeti változók engedélyezési listája** — a gyermek csak a környezeti változók engedélyezett
+  készletét kapja meg; a bővebb készlet csak akkor jár, ha a manifest kéri az `env` jogosultságot.
+- **A telepítési forrás korlátozása** — a `POST /api/plugins` csak a bővítmények forráskönyvtárából
+  olvas (lásd: „Telepítés helyi elérési útról”): az útvonalat `realpath` segítségével kanonizálja,
+  szigorúan ezen a könyvtáron belül kell maradnia, és a rajta kívülre mutató szimbolikus hivatkozást
+  tartalmazó forrásfát a rendszer még a másolás előtt elutasítja.
+- **Elérési utak korlátozása** — a telepítés/frissítés/eltávolítás ellenőrzi, hogy a bővítmény
+  könyvtára és a `manifest.main` a kezelt bővítménygyökéren **belülre** oldódik-e fel, még bármilyen
+  másolás vagy rekurzív törlés előtt (védelmet nyújtva a módosított adatbázis-útvonalak és a
+  `manifest.main` értékében szereplő `../` bejárás ellen). Az aktiválás a szimbolikus hivatkozásokat
+  `realpath` segítségével oldja fel, és megtagadja a bővítménykönyvtáron kívülre mutató belépési pont
+  betöltését.
+- **Opcionális integritási rögzítés** — a manifest deklarálhat egy `integrity`
+  (`sha256-<base64>`, SRI-formátum) mezőt. Ha jelen van, a betöltő betöltéskor ellenőrzi a belépési
+  fájl hashét, és eltérés esetén megtagadja az aktiválást. Ez opcionális manipulációészlelés,
+  **nem** biztonsági határ: nem korlátozza, hogy egy betöltött bővítmény mire képes.
+- **Nincsenek ügyfél-hitelesítő adatok a hookokban** — az `onRequest`,
+  `onResponse` és `onError` számára átadott környezetből eltávolításra kerülnek az
+  `authorization`, `x-api-key`, `proxy-authorization` és `cookie` fejlécek, az API-kulcs rekordja
+  pedig nem tartalmaz kulcsértéket (`redactPluginContext()` a `src/lib/plugins/hooks.ts` fájlban).
 
 ## Manifest (`plugin.json`)
 

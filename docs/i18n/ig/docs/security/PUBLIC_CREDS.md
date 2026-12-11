@@ -4,28 +4,24 @@
 
 ---
 
-> **Isi iyi nke eziokwu:** `open-sse/utils/publicCreds.ts`
-> **Nnwale:** `tests/unit/publicCreds.test.ts`
-> **Emelitere ikpeazụ:** 2026-08-07 — v3.8.50
-> **Ndị e bu n’obi:** Ndị injinia na-ejikọta ndị na-eweta ọrụ nke na-etinye OAuth client_id / client_secret / Firebase Web API keys ọha n’ime CLI ọha ha.
-> **Ọnọdụ:** **Ọ BỤ IWU** maka koodu ọhụrụ niile na-etinye ihe njirimara sitere n’elu.
+> **Isi mmalite nke eziokwu:** `open-sse/utils/publicCreds.ts`** Nnwale:** `tests/unit/publicCreds.test.ts`** Ndị na-ege ntị:** Ndị injinia na-ejikọta ndị na-enye ndị na-ebuga ọha OAuth client_id / client_secret / Firebase Web API igodo na CLIs ọha ha.** Ọnọdụ:****MANDATORY** maka koodu ọhụrụ niile na-agbakwunye ihe nchọpụta elu.
 
-## Ihe mere nke a ji dị
+## Ihe kpatara nke a ji dịrị
 
-- [OAuth 2.0 maka ngwa native (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret maka ngwa arụnyere bụ nke ọha; PKCE na-enye nchekwa n’ezie.
-- [Firebase API keys](https://firebase.google.com/docs/projects/api-keys) — E mere ihe njirimara Web ka ha bụrụ nke ọha.
+- [OAuth 2.0 maka ngwa ala (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret maka ngwa arụnyere bụ ọha; PKCE na-enye ezigbo nchekwa.
+- [Firebase API igodo](https://firebase.google.com/docs/projects/api-keys) — ihe nchọpụta ndị ahịa webụ bụ ọha site na imewe.
 
-OmniRoute ga-etinyerịrị ụkpụrụ ndị a ka ndị ọrụ na-ahazighị `.env` ka nwee usoro OAuth na-arụ ọrụ ozugbo. Enweghị fallback e tinyere n’ime ya, ndị na-eweta Gemini / Antigravity ga-akwụsị ịrụ ọrụ maka onye ọrụ ọ bụla na-agbaso ụzọ “naanị clone ma mee ka ọ rụọ ọrụ”.
+OmniRoute ga-etinyerịrị ụkpụrụ ndị a ka ndị ọrụ na-ahazighị `.env` ka na-enweta OAuth na-arụ ọrụ na igbe ahụ. Na-enweghị ọdịda agbakwunyere, ndị na-enye Gemini / Antigravity kwụsịrị ịrụ ọrụ maka onye ọrụ ọ bụla na-agbaso ụzọ "naanị clone na ọsọ".
 
-Agbanyeghị, ụkpụrụ nkịtị dịka `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` na-adaba na ụkpụrụ ọchụchọ nke **GitHub Secret Scanning**, **Semgrep**, na ndị nyocha ụkpụrụ yiri ha. Release ọ bụla na-eweta ọtụtụ false positives na-enweghị isi, push protection na-egbochi commit ziri ezi, ndị na-ahụ maka sistemụ wee kwụsị ịtụkwasị alert feed obi.
+Agbanyeghị, ụkpụrụ nkịtị dị ka `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` jikọtara ya**GitHub nyocha nzuzo** ,** Semgrep** , na ihe nlegharị anya ụkpụrụ yiri ya. Ntọhapụ ọ bụla na-aghọ ụda mkpọtụ nke ihe dị mma, na-egbochi nchebe na-egbochi omume ziri ezi, na ndị ọrụ na-akwụsị ịtụkwasị obi na ndepụta njikere.
 
-Helper `open-sse/utils/publicCreds.ts` na-edozi ihe abụọ a chọrọ n’otu oge:
+Onye inyeaka `open-sse/utils/publicCreds.ts` na-edozi ihe mgbochi abụọ ahụ n'otu oge:
 
-- Na-etinye ihe njirimara ọha dịka **usoro byte e ji XOR kpuchie** (enweghị ụkpụrụ scanner n’ime source).
-- Na-eme decode n’oge runtime site na `decodePublicCred` / `resolvePublicCred`.
-- Na-achọpụta raw values ndị na-agbasolarị prefix ndị a ma ama (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) ma nyefee ha n’agbanweghị ha, ka ndị ọrụ nwere raw values n’ime `.env` ha dị ugbu a nọgide na-arụ ọrụ na **enweghị migration ọbụla**.
+- Na-etinye ihe nchọpụta ọha dị ka a** Usoro byte nwere mkpuchi XOR** (enweghị ụkpụrụ nyocha na isi mmalite).
+- Depụta koodu n'oge ojiri gaa site na `decodePublicCred` / `resolvePublicCred`.
+- Na-achọpụta ụkpụrụ arụrụ arụ nke sorolarị prefixes amaara ama (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) wee nyefee ha na-agbanweghị agbanwe, yabụ ndị ọrụ nwere ụkpụrụ arụrụ arụ na `.env` dị ugbu a na-arụ ọrụ na ya.** mbugharị efu** .
 
-Nke a bụ **obfuscation, ọ bụghị encryption.** Onye ọ bụla na-agụ source nwere ike iweghachite value ahụ — nke ahụ dị mma n’ihi na e mere value ahụ ka ọ bụrụ nke ọha. Naanị ebumnuche ya bụ izere ndakọrịta regex nke scanner.
+Nke a bụ** obfuscation, ọ bụghị izo ya ezo.** Onye ọ bụla na-agụ isi iyi nwere ike nwetaghachi uru — nke dị mma n'ihi na uru ahụ bụ ọha na eze site na imewe. Naanị ebumnuche bụ izere matches scanner regex.
 
 ## Ụkpụrụ a ga-agbasorịrị
 

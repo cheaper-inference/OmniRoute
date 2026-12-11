@@ -870,6 +870,7 @@ async function handleComboChatInner({
   perTargetAdmission = null,
   deferContextOverflowWhenCompressible = false,
   compressionExclusions,
+  disableFallbackCompression = false,
   sourceFormat = null,
   endpointPath = null,
   requestHeaders = null,
@@ -898,7 +899,10 @@ async function handleComboChatInner({
   body = comboCtx.body;
   const autoConfig = strategy === "auto" ? parseAutoConfig(combo, []) : null;
   const hasAccountPreferences = Object.keys(autoConfig?.accountPreferences ?? {}).length > 0;
-  const config = accountPreferenceAttemptConfig(setupConfig, hasAccountPreferences);
+  const config = accountPreferenceAttemptConfig(
+    disableFallbackCompression ? { ...setupConfig, fallbackCompressionMode: "off" } : setupConfig,
+    hasAccountPreferences
+  );
 
   // #10681: opaque per-invocation decision trace (safe routing metadata only).
   const traceInvocationId = invocationId ?? createInvocationId();
@@ -977,7 +981,10 @@ async function handleComboChatInner({
     endpointPath,
     requestHeaders,
     runCombo: (nestedOptions) =>
-      handleComboChat({ ...nestedOptions, endpointCapability }, scheduleTime),
+      handleComboChat(
+        { ...nestedOptions, endpointCapability, disableFallbackCompression },
+        scheduleTime
+      ),
   });
   if (fusionDispatch) return fusionDispatch;
 
@@ -1054,7 +1061,10 @@ async function handleComboChatInner({
     endpointPath,
     requestHeaders,
     runCombo: (nestedOptions) =>
-      handleComboChat({ ...nestedOptions, endpointCapability }, scheduleTime),
+      handleComboChat(
+        { ...nestedOptions, endpointCapability, disableFallbackCompression },
+        scheduleTime
+      ),
   });
   if (runtimeUnitDispatch) return runtimeUnitDispatch;
 

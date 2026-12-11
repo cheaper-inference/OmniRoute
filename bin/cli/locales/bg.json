@@ -941,7 +941,31 @@
   "radar": {
     "description": "Преглед и синхронизиране на локалните каталожни канали на Radar",
     "status": "Показване на локалните настройки на Radar и състоянието на кеша на каналите",
-    "sync": "Синхронизиране на каталога, препоръките, офертите и Intel чрез локалния сървър"
+    "sync": "Синхронизиране на каталога, препоръките, офертите и Intel чрез локалния сървър",
+    "star": {
+      "description": "Отключете с GitHub",
+      "statusOption": "Показване на звездно състояние на местния радар",
+      "forgetOption": "Изчистване на запазеното разрешение за радар звезда",
+      "recheckOption": "Проверете за звездата, като използвате запазеното влизане в GitHub",
+      "jsonOption": "Отпечатайте резултата като JSON",
+      "prompt": "Отключете с GitHub. Въведете {userCode} в {verificationUri}.",
+      "unlocked": "Отключен като @{login}. Благодаря ти за звездата.",
+      "unlockedStatus": "Радарът е отключен.",
+      "locked": "Радарът е заключен. Стартирайте omniroute radar star, за да го отключите.",
+      "announced": "Радарът ще изисква звезда GitHub от {enforceAfter}.",
+      "notRequired": "Понастоящем радарът не изисква GitHub звезда.",
+      "forgotten": "Упълномощаването на радарната звезда е изчистено.",
+      "not_starred": "Все още не можахме да намерим вашата звезда. Поставете звезда на хранилището, след което проверете отново.",
+      "recheckHint": "Посетете https://github.com/cheaper-inference/OmniRoute,, след което стартирайте omniroute radar star --recheck.",
+      "expired": "GitHub разрешението е изтекло. Изпълнете командата отново.",
+      "denied": "GitHub разрешението беше отказано.",
+      "tryLater": "Временно не е налице проверката с радарни звезди. Опитайте отново по-късно.",
+      "tokenInvalid": "Отново оторизирайте GitHub с omniroute radar star.",
+      "notConfigured": "GitHub login не е конфигуриран на локалния сървър.",
+      "loginRequired": "Стартирайте omniroute radar star, за да упълномощите GitHub.",
+      "conflictingOptions": "Изберете само едно от --status, --forget или --recheck.",
+      "error": "Не можа да завърши отключването на Radar Star."
+    }
   },
   "resilience": {
     "description": "Преглед и управление на механизмите за устойчивост",
@@ -1283,7 +1307,7 @@
     "scaffold": "Създаване на шаблон за нова приставка"
   },
   "launch": {
-    "description": "Стартиране на Claude Code, насочен към OmniRoute (локално или отдалечено, с --profile)",
+    "description": "Стартирайте инструмент за програмиране с ИИ, насочен към OmniRoute: omniroute launch <tool> (Claude Code, когато не е посочен инструмент)",
     "token": "Токенът, който клиентът Claude трябва да изпрати (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute не е достъпен на {port}. Стартирайте го с 'omniroute serve'.",
     "notFound": "CLI инструментът 'claude' не беше намерен в PATH.",

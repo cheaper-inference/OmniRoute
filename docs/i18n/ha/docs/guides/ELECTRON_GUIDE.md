@@ -4,9 +4,9 @@
 
 ---
 
-> **Tushen gaskiya:** `electron/` wurin aiki** An sabunta ta ƙarshe:** 2026-06-28 — v3.8.40
+> **Tushen gaskiya:** `electron/` wurin aiki
 
-OmniRoute tana jigilar ƙa'idar tebur ta giciye (Windows / macOS / Linux) wanda aka gina akansa**Electron 41** +** Mai ginin lantarki 26.10** . Aikace-aikacen tebur yana haifar da uwar garken Next.js na tsaye azaman tsari na yara, yana nuna `BrowserWindow` akansa, kuma yana ƙara tsarin tire, mai sabunta atomatik, gadar IPC, da sifili-config bootstrap.
+OmniRoute yana jigilar ƙa'idar tebur ta giciye (Windows / macOS / Linux) wanda aka gina akansa**Electron 41** +** Mai ginin lantarki 26.10** . Aikace-aikacen tebur yana haifar da uwar garken Next.js na tsaye azaman tsari na yara, yana nuna `BrowserWindow` akansa, kuma yana ƙara tsarin tire, mai sabunta atomatik, gadar IPC, da sifili-config bootstrap.
 
 ## Gine-gine
 
@@ -149,6 +149,16 @@ Bambance-bambance:
 - `before-quit` tana jira har zuwa 5 s don kyakkyawan SIGTERM (WAL checkpoint) sannan aika SIGKILL.
 - Port switcher a cikin tire (`20128`, `3000`, `8080`) yana tsayawa ya sake kunna uwar garken, sannan ya sake loda BrowserWindow.
 
+### Tashar tashar kyauta ta gaba (fita-shiga)
+
+Ta hanyar tsohuwa uwar garken da aka haɗa tana neman `20128` tashar jiragen ruwa kuma ta tsaya a can. Tare da `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (tutar fasalin da ake buƙata ta sake farawa, an kashe tsoho), `20128` mai aiki yana sa app ya gwada `20129` zuwa `20133`, ɗaya bayan ɗaya, kuma yayi amfani da na farko da zai iya ɗaure.
+
+- **Inda ake karanta tuta.** Babban tsarin Electron shine CommonJS kuma yana farawa uwar garken kafin kowane bayanan bayanai ko dashboard ya wanzu, don haka yana karanta tuta daga mahallinsa: yanayin tsari, `<DATA_DIR>/.env`, ko `<DATA_DIR>/server.env`. Babban tsari ba ya karanta dashboard da ke kan tuta; saita canjin yanayi kuma sake kunna app. Kunshin app ɗin ba shi da abin dogaro na zod, don haka ƙimar tuta da abubuwan IPC ana inganta su da hannu a cikin `electron/lib/localServerStartup.js` (nau'i mai tsauri, kewayon tashar jiragen ruwa, lambar iyaka, alamar da ta dace).
+- **Tabbatar daure kawai yana ƙididdigewa.** Rumbun uwar garken (`server-ws.mjs`) yana ba da rahoton `listening` ko kuskuren saurare zuwa harsashi a kan tashar IPC mai zaman kansa, wanda aka yiwa alama tare da alamar ƙoƙari-kowace cewa harsashi ya ratsa ta cikin muhalli (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Harsashi yana matsawa zuwa tashar jiragen ruwa na gaba kawai bayan `EADDRINUSE` da aka ruwaito daga yaron mai aiki da kuma fitowar yaron. Wani shirin amsa `200` akan `20128` baya bada izinin komai: taga URL, tray, `port-changed`, `server-status`, `get-app-info` da `PORT`/`OMNIROUTE_PORT` uwar garken duk suna bin tashar jiragen ruwa da yaron mai aiki ya tabbatar (kuma ya wuce duba lafiyarsa).
+- **Iyakar** Yanayin hoto na gida tare da tsohuwar tashar jiragen ruwa kawai. `PORT` ko `OMNIROUTE_PORT` bayyananne, tsaga `API_PORT`/`DASHBOARD_PORT`, uwar garken nesa, yanayin dev da yanayin mara kai suna kiyaye farawa mai tashar jiragen ruwa guda ɗaya. Sake kunnawa kuma mai sauya tashar tashar tire ta ci gaba da amfani da tashar da aka tabbatar kuma kar a sake bincikawa. Babu koma baya-bazuwar tashar jiragen ruwa.
+- **Lokacin da kowace tashar jiragen ruwa ke aiki** (ko daurin ya gaza saboda wani dalili kamar `EACCES`) app ɗin yana nuna akwatin kuskure kuma ya daina maimakon buɗe taga.
+- **Legacy daure.** Kundin da `server-ws.mjs` bai bayar da rahoton daurinsa ba (tsohuwar ginawa, ko `server.js` maras tushe) ba zai iya tabbatar da tashar jiragen ruwa ba, don haka binciken ya tsaya kuma farawa shine gadon gado.
+
 ## Sirrin Bootstrap na Sifili
 
 A lokacin ƙaddamarwa na farko, babban tsari yana haifar da atomatik kuma yana ci gaba da ɓacewar sirrin:
@@ -198,18 +208,24 @@ Saita ta hanyar `session.defaultSession.webRequest.onHeadersReceived`. Sanannen 
 
 ## Sabuntawa ta atomatik
 
-Yana amfani da `electron-updater` tare da mai bada GitHub (`diegosouzapw/OmniRoute`).
+Yana amfani da `electron-updater` tare da mai bada GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
-- Abubuwan da aka tura zuwa mai gabatarwa ta IPC `update-status` `checking` `available` `not-available`, `downloading` (tare da `percent`), `downloaded`, `error`
+- Abubuwan da aka tura zuwa mai gabatarwa ta hanyar `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (tare da `percent`), `downloaded`, `error`
 - `installUpdate()` ya kashe uwar garken sannan ya kira `autoUpdater.quitAndInstall()`
 - An tsallake shi cikin yanayin dev (`!app.isPackaged`)
 
 ## Gina Bututu
 
-1. `npm run build` → Next.js tsaye a cikin `.next/standalone`.
-2. `prepare-electron-standalone.mjs` → ya sake shiga cikin `.next/electron-standalone` kuma yana sake rubuta cikakkun hanyoyi a cikin `server.js` + `required-server-files.json` don haka za'a iya sake matsuguni.
-3. kunshin `electron-builder` `main.js`, `preload.js`, `node_modules`, da `extraResources: { ../.next/electron-standalone → app }`.
+1. `npm run build` → Next.js a tsaye a cikin `.next/standalone`.
+2. `prepare-electron-standalone.mjs` → ya sake shiga cikin `.next/electron-standalone` kuma ya sake rubuta cikakkun hanyoyi a cikin `server.js` + `required-server-files.json` don haka za'a iya sake matsuguni.
+3. `electron-builder` kunshin `main.js`, `preload.js`, `node_modules`, da `extraResources: { ../.next/electron-standalone → app }`.
+
+### An kashe shigarwa tare da rubutun rayuwa
+
+Run `npm ci --ignore-scripts` in `electron/`. Makullin tebur ɗin ba shi da madaidaitan shigar da ƙugiya. Gudun aikin sakin yana amfani da tushen tushen rubutun kyauta iri ɗaya don tsayayyen ra'ayi da kuma faɗuwar mai gudu, sannan hydrates zaɓin dandamali kafin marufi.
+
+`prepare:bundle` yana buƙatar fakitin `better-sqlite3` da aka tsara da kuma riga-kafin Node-API don mai masaukin baki. Don fakitin giciye, saita `ELECTRON_TARGET_PLATFORM` da `ELECTRON_TARGET_ARCHS` don dacewa da makasudin mai sakawa. Sakin Linux yana amfani da `linux` da `x64,arm64` don bincika duk abubuwan da aka riga aka gina glibc.
 
 ### Gina manufa
 
@@ -273,7 +289,7 @@ Kayan kayan tarihi na ƙasa a cikin `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Ana buga fitowar zuwa GitHub Releases (`diegosouzapw/OmniRoute`), wanda kuma shine inda `electron-updater` ke bincika sabbin nau'ikan.
+Ana buga fitowar zuwa GitHub Releases (`cheaper-inference/OmniRoute`), wanda kuma shine inda `electron-updater` ke bincika sabbin nau'ikan.
 
 ## Shirya matsala
 

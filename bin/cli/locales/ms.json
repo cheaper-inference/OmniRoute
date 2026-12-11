@@ -941,7 +941,31 @@
   "radar": {
     "description": "Periksa dan segerakkan suapan katalog Radar setempat",
     "status": "Tunjukkan tetapan Radar setempat dan status cache suapan",
-    "sync": "Segerakkan katalog, rujukan, tawaran dan Intel melalui pelayan setempat"
+    "sync": "Segerakkan katalog, rujukan, tawaran dan Intel melalui pelayan setempat",
+    "star": {
+      "description": "Buka kunci dengan GitHub",
+      "statusOption": "Tunjukkan status bintang Radar tempatan",
+      "forgetOption": "Kosongkan kebenaran bintang Radar yang disimpan",
+      "recheckOption": "Semak bintang menggunakan log masuk GitHub yang disimpan",
+      "jsonOption": "Cetak hasilnya sebagai JSON",
+      "prompt": "Buka kunci dengan GitHub. Masukkan {userCode} pada {verificationUri}.",
+      "unlocked": "Dibuka kunci sebagai @{login}. Terima kasih atas bintang itu.",
+      "unlockedStatus": "Radar tidak berkunci.",
+      "locked": "Radar dikunci. Jalankan bintang radar omniroute untuk membuka kuncinya.",
+      "announced": "Radar akan memerlukan bintang GitHub daripada {enforceAfter}.",
+      "notRequired": "Radar pada masa ini tidak memerlukan bintang GitHub.",
+      "forgotten": "Keizinan bintang radar dibersihkan.",
+      "not_starred": "Kami belum dapat mencari bintang anda. Bintangkan repositori, kemudian semak semula.",
+      "recheckHint": "Lawati https://github.com/cheaper-inference/OmniRoute, kemudian jalankan omniroute radar star --recheck.",
+      "expired": "kebenaran GitHub tamat tempoh. Jalankan arahan sekali lagi.",
+      "denied": "kebenaran GitHub telah dinafikan.",
+      "tryLater": "Pengesahan bintang radar tidak tersedia buat sementara waktu. Cuba lagi nanti.",
+      "tokenInvalid": "Benarkan GitHub sekali lagi dengan bintang radar omniroute.",
+      "notConfigured": "log masuk GitHub tidak dikonfigurasikan pada pelayan tempatan.",
+      "loginRequired": "Jalankan bintang radar omniroute untuk membenarkan GitHub.",
+      "conflictingOptions": "Pilih satu sahaja daripada --status, --forget atau --recheck.",
+      "error": "Tidak dapat menyelesaikan buka kunci bintang Radar."
+    }
   },
   "resilience": {
     "description": "Periksa dan urus mekanisme daya tahan",
@@ -1283,7 +1307,7 @@
     "scaffold": "Jana rangka asas pemalam baharu"
   },
   "launch": {
-    "description": "Lancarkan Claude Code yang diarahkan ke OmniRoute (setempat atau jauh, dengan --profile)",
+    "description": "Lancarkan alat pengekodan AI yang diarahkan kepada OmniRoute: omniroute launch <tool> (Claude Code apabila tiada alat dinyatakan)",
     "token": "Token yang perlu dihantar oleh klien Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute tidak dapat dicapai pada {port}. Mulakannya dengan 'omniroute serve'.",
     "notFound": "CLI 'claude' tidak ditemukan dalam PATH.",

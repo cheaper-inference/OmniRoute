@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_Cập nhật lần cuối: 2026-06-28_
+🌐 **Ngôn ngữ:** 🇺🇸 [Tiếng Anh](./ARCHITECTURE.md) | 🇪🇹 [Tiếng Amharic](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Tiếng Ả Rập](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Tiếng Azerbaijan](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Tiếng Bulgaria](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Tiếng Bengal](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Tiếng Bosnia](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Tiếng Séc](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Tiếng Đan Mạch](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Tiếng Đức](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Tiếng Hy Lạp](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Tiếng Tây Ban Nha](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Tiếng Estonia](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Tiếng Ba Tư](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Tiếng Phần Lan](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Tiếng Pháp](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Tiếng Ireland](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tiếng Gujarati](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Tiếng Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Tiếng Hebrew](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tiếng Hindi](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Tiếng Croatia](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Tiếng Hungary](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Tiếng Armenia](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Tiếng Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Tiếng Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Tiếng Ý](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Tiếng Nhật](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Tiếng Georgia](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Tiếng Khmer](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tiếng Kannada](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Tiếng Hàn](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Tiếng Litva](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Tiếng Latvia](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tiếng Malayalam](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tiếng Marathi](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Tiếng Mã Lai](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Tiếng Malta](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Tiếng Miến Điện](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Tiếng Nepal](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Tiếng Hà Lan](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Tiếng Na Uy](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tiếng Odia](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tiếng Punjab](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Tiếng Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Tiếng Ba Lan](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Tiếng Bồ Đào Nha (Bồ Đào Nha)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Tiếng Bồ Đào Nha (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Tiếng Romania](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Tiếng Nga](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Tiếng Sinhala](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Tiếng Slovak](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Tiếng Slovenia](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Tiếng Serbia](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Tiếng Thụy Điển](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Tiếng Swahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tiếng Tamil](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tiếng Telugu](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Tiếng Thái](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Tiếng Thổ Nhĩ Kỳ](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Tiếng Ukraina](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Tiếng Urdu](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Tiếng Uzbek](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Tiếng Yoruba](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Tiếng Trung (Giản thể)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Tiếng Trung (Phồn thể)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## Tóm tắt điều hành
 
-OmniRoute là cổng định tuyến và bảng điều khiển AI cục bộ được xây dựng trên Next.js. Nó cung cấp một điểm cuối tương thích với OpenAI (`/v1/*`) và định tuyến lưu lượng truy cập trên nhiều nhà cung cấp ngược dòng với tính năng dịch thuật, dự phòng, làm mới mã thông báo và theo dõi việc sử dụng.
+OmniRoute là một cổng định tuyến AI cục bộ và bảng điều khiển được xây dựng trên Next.js.  
+Nó cung cấp một endpoint tương thích với OpenAI duy nhất (`/v1/*`) và định tuyến lưu lượng qua nhiều nhà cung cấp upstream với khả năng dịch, chuyển hướng dự phòng, làm mới token và theo dõi mức sử dụng.
 
-Khả năng cốt lõi:
+Các khả năng chính:
 
-- Bề mặt API tương thích OpenAI cho CLI/tools (395 nhà cung cấp, 159 mô-đun thực thi)
-- dịch Request/response trên các định dạng của nhà cung cấp
-- Dự phòng kết hợp mô hình (trình tự nhiều mô hình)
-- Các bước kết hợp có cấu trúc (`provider + model + connection`) với thứ tự thời gian chạy theo `compositeTiers`
-- Dự phòng cấp tài khoản (nhiều tài khoản cho mỗi nhà cung cấp)
-- Lựa chọn tài khoản P2C nhận biết hạn ngạch và nhận biết hạn ngạch trong đường dẫn trò chuyện chính
-- OAuth + Quản lý kết nối nhà cung cấp khóa API (27 mô-đun nhà cung cấp OAuth )
-- Nhúng thế hệ qua `/v1/embeddings` (18 nhà cung cấp)
-- Tạo hình ảnh qua `/v1/images/generations` (10 nhà cung cấp +, 20 mô hình + )
+- Bề mặt API tương thích với OpenAI cho CLI/công cụ (423 nhà cung cấp, 159 mô-đun thực thi)
+- Dịch yêu cầu/phản hồi giữa các định dạng của nhà cung cấp
+- Chuyển hướng dự phòng theo tổ hợp mô hình (chuỗi nhiều mô hình)
+- Các bước tổ hợp có cấu trúc (`provider + model + connection`) với thứ tự chạy bằng `compositeTiers`
+- Chuyển hướng dự phòng cấp tài khoản (nhiều tài khoản cho mỗi nhà cung cấp)
+- Kiểm tra quota trước yêu cầu và lựa chọn tài khoản P2C có nhận biết quota trong luồng trò chuyện chính
+- Quản lý kết nối nhà cung cấp OAuth + API key (27 mô-đun nhà cung cấp OAuth)
+- Tạo embedding qua `/v1/embeddings` (18 nhà cung cấp)
+- Tạo hình ảnh qua `/v1/images/generations` (hơn 10 nhà cung cấp, hơn 20 mô hình)
 - Phiên âm âm thanh qua `/v1/audio/transcriptions` (18 nhà cung cấp)
-- Chuyển văn bản thành giọng nói qua `/v1/audio/speech` (24 nhà cung cấp tích hợp)
+- Chuyển văn bản thành giọng nói qua `/v1/audio/speech` (24 nhà cung cấp tích hợp sẵn)
 - Tạo video qua `/v1/videos/generations` (ComfyUI + SD WebUI)
 - Tạo nhạc qua `/v1/music/generations` (ComfyUI)
-- Tìm kiếm trên web qua `/v1/search` (20 nhà cung cấp)
-- Kiểm duyệt thông qua `/v1/moderations`
+- Tìm kiếm web qua `/v1/search` (20 nhà cung cấp)
+- Kiểm duyệt qua `/v1/moderations`
 - Xếp hạng lại qua `/v1/rerank`
-- Hãy suy nghĩ phân tích thẻ (`<think>...</think>`) cho các mô hình lý luận
-- Khử trùng phản hồi để tương thích OpenAI SDK nghiêm ngặt
-- Chuẩn hóa vai trò (hệ thống → của nhà phát triển, người dùng → hệ thống) để tương thích với nhiều nhà cung cấp
+- Phân tích thẻ suy luận (`<think>...</think>`) cho các mô hình suy luận
+- Làm sạch phản hồi để đảm bảo khả năng tương thích nghiêm ngặt với OpenAI SDK
+- Chuẩn hóa vai trò (developer→system, system→user) để tương thích giữa các nhà cung cấp
 - Chuyển đổi đầu ra có cấu trúc (json_schema → Gemini responseSchema)
-- Tính bền vững cục bộ cho nhà cung cấp, khóa, bí danh, tổ hợp, cài đặt, giá cả (122 mô-đun DB )
-- theo dõi Usage/cost và yêu cầu ghi nhật ký
-- Đồng bộ hóa đám mây tùy chọn để đồng bộ hóa multi-device/state
-- IP allowlist/blocklist để kiểm soát truy cập API
-- Tư duy quản lý ngân sách (passthrough/auto/custom/adaptive)
-- Tiêm nhắc nhở hệ thống toàn cầu
-- Theo dõi phiên và lấy dấu vân tay
-- Giới hạn tỷ lệ nâng cao cho mỗi tài khoản với hồ sơ dành riêng cho nhà cung cấp
-- Mô hình ngắt mạch cho khả năng phục hồi của nhà cung cấp
-- Bảo vệ đàn chống sét bằng khóa mutex
-- Bộ đệm chống trùng lặp yêu cầu dựa trên chữ ký
-- Lớp miền: quy tắc chi phí, chính sách dự phòng, chính sách khóa
-- Chuyển tiếp bối cảnh: tóm tắt chuyển giao phiên để liên tục xoay vòng tài khoản
-- Tính bền vững của trạng thái miền (bộ đệm ghi SQLite dành cho dự phòng, ngân sách, khóa, bộ ngắt mạch)
-- Công cụ chính sách để đánh giá yêu cầu tập trung (khóa ngân sách → dự phòng → )
-- Yêu cầu đo từ xa với tổng hợp độ trễ p50/p95/p99
-- Kết hợp đo từ xa mục tiêu và sức khỏe mục tiêu kết hợp lịch sử thông qua `combo_execution_key` / `combo_step_id`
-- Tương quan ID (X-Request-Id) để theo dõi từ đầu đến cuối
-- Ghi nhật ký kiểm tra tuân thủ với tính năng chọn không tham gia trên mỗi khóa API
-- Khung đánh giá để đảm bảo chất lượng LLM
-- Bảng thông tin tình trạng với trạng thái ngắt mạch của nhà cung cấp theo thời gian thực
-- Máy chủ MCP (110 công cụ) với 3 lần vận chuyển (stdio/SSE/Streamable HTTP)
-- Máy chủ A2A (JSON-RPC 2.0 + SSE) với các kỹ năng và vòng đời nhiệm vụ
+- Lưu trữ cục bộ cho nhà cung cấp, khóa, bí danh, tổ hợp, cài đặt và bảng giá (122 mô-đun DB)
+- Theo dõi mức sử dụng/chi phí và ghi nhật ký yêu cầu
+- Đồng bộ đám mây tùy chọn để đồng bộ nhiều thiết bị/trạng thái
+- Danh sách cho phép/chặn IP để kiểm soát quyền truy cập API
+- Quản lý ngân sách suy luận (passthrough/auto/custom/adaptive)
+- Chèn system prompt toàn cục
+- Theo dõi phiên và tạo dấu vân tay
+- Giới hạn tốc độ nâng cao theo từng tài khoản với các cấu hình riêng cho nhà cung cấp
+- Mẫu circuit breaker để tăng khả năng chống chịu của nhà cung cấp
+- Bảo vệ chống thundering herd bằng khóa mutex
+- Bộ nhớ đệm loại bỏ trùng lặp yêu cầu dựa trên chữ ký
+- Tầng domain: quy tắc chi phí, chính sách chuyển hướng dự phòng, chính sách khóa
+- Context Relay: các bản tóm tắt bàn giao phiên để duy trì tính liên tục khi luân phiên tài khoản
+- Lưu trữ trạng thái domain (bộ nhớ đệm ghi xuyên SQLite cho chuyển hướng dự phòng, ngân sách, trạng thái khóa và circuit breaker)
+- Công cụ chính sách để đánh giá yêu cầu tập trung (khóa → ngân sách → chuyển hướng dự phòng)
+- Telemetry yêu cầu với tổng hợp độ trễ p50/p95/p99
+- Telemetry mục tiêu tổ hợp và tình trạng mục tiêu tổ hợp trong lịch sử qua `combo_execution_key` / `combo_step_id`
+- Correlation ID (X-Request-Id) để theo dõi đầu cuối
+- Ghi nhật ký kiểm toán tuân thủ với tùy chọn tắt theo từng API key
+- Framework đánh giá để đảm bảo chất lượng LLM
+- Bảng điều khiển tình trạng với trạng thái circuit breaker của nhà cung cấp theo thời gian thực
+- Máy chủ MCP (110 công cụ) với 3 giao thức truyền tải (stdio/SSE/Streamable HTTP)
+- Máy chủ A2A (JSON-RPC 2.0 + SSE) với các kỹ năng và vòng đời tác vụ
 - Hệ thống bộ nhớ (trích xuất, chèn, truy xuất, tóm tắt)
-- Hệ thống kỹ năng (đăng ký, người thực thi, hộp cát, kỹ năng tích hợp)
-- proxy MITM với quản lý chứng chỉ và xử lý DNS
-- Phần mềm trung gian bảo vệ tiêm nhắc nhở
-- Quy trình nén nhanh chóng với Caveman, RTK, quy trình xếp chồng, tổ hợp nén, gói ngôn ngữ và phân tích
-- đăng ký ACP (Giao thức truyền thông đại lý)
-- Nhà cung cấp OAuth mô-đun (22 mô-đun riêng lẻ theo `src/lib/oauth/providers/`)
-- tập lệnh Uninstall/full-uninstall
-- hành động sửa chữa môi trường OAuth
-- cầu WebSocket dành cho máy khách WS tương thích với OpenAI (`/v1/ws`)
-- Đồng bộ hóa quản lý mã thông báo (issue/revoke, tải xuống gói cấu hình phiên bản ETag)
-- cài đặt sẵn của nhà cung cấp hạng nhất GLM Thought (`glmt`)
-- Đếm mã thông báo kết hợp ( `/messages/count_tokens` phía nhà cung cấp với dự phòng ước tính)
-- Tự động gieo hạt bí danh mô hình (30 chuẩn hóa phương ngữ proxy chéo + khi khởi động)
-- Tìm nạp ra ngoài an toàn với tính năng bảo vệ SSRF, chặn URL riêng tư và thử lại có thể định cấu hình
-- Thử lại trò chuyện có nhận biết thời gian hồi chiêu với `requestRetry` và `maxRetryIntervalSec` có thể định cấu hình
-- Xác thực môi trường thời gian chạy với Zod khi khởi động
-- Kiểm tra tuân thủ v2 với phân trang, sự kiện CRUD của nhà cung cấp và ghi nhật ký xác thực bị chặn SSRF
+- Hệ thống kỹ năng (registry, executor, sandbox, các kỹ năng tích hợp sẵn)
+- Proxy MITM với quản lý chứng chỉ và xử lý DNS
+- Middleware bảo vệ chống chèn prompt
+- Pipeline nén prompt với Caveman, RTK, pipeline xếp chồng, tổ hợp nén, gói ngôn ngữ và phân tích
+- Registry ACP (Agent Communication Protocol)
+- Các nhà cung cấp OAuth dạng mô-đun (22 mô-đun riêng lẻ trong `src/lib/oauth/providers/`)
+- Các script gỡ cài đặt/gỡ cài đặt hoàn toàn
+- Tác vụ sửa chữa môi trường OAuth
+- Cầu nối WebSocket cho các máy khách WS tương thích với OpenAI (`/v1/ws`)
+- Quản lý token đồng bộ (cấp/thu hồi, tải xuống gói cấu hình có phiên bản ETag)
+- GLM Thinking (`glmt`) dưới dạng preset nhà cung cấp hạng nhất
+- Đếm token lai (sử dụng `/messages/count_tokens` phía nhà cung cấp với phương án dự phòng ước tính)
+- Tự động khởi tạo bí danh mô hình (hơn 30 chuẩn hóa dialect xuyên proxy khi khởi động)
+- Tải đi an toàn ra bên ngoài với bảo vệ SSRF, chặn URL riêng tư và khả năng thử lại có thể cấu hình
+- Thử lại trò chuyện có nhận biết thời gian cooldown với `requestRetry` và `maxRetryIntervalSec` có thể cấu hình
+- Xác thực môi trường runtime bằng Zod khi khởi động
+- Kiểm toán tuân thủ v2 với phân trang, sự kiện CRUD của nhà cung cấp và ghi nhật ký xác thực bị chặn do SSRF
 
-Mô hình thời gian chạy chính:
+Mô hình runtime chính:
 
-- các tuyến ứng dụng Next.js trong `src/app/api/*` triển khai cả bảng điều khiển APIs và khả năng tương thích APIs
-- Lõi SSE/routing được chia sẻ trong `src/sse/*` + `open-sse/*` xử lý việc thực thi, dịch thuật, phát trực tuyến, dự phòng và sử dụng của nhà cung cấp
+- Các route ứng dụng Next.js dưới `src/app/api/*` triển khai cả API bảng điều khiển và API tương thích
+- Lõi SSE/định tuyến dùng chung trong `src/sse/*` + `open-sse/*` xử lý việc thực thi nhà cung cấp, dịch, streaming, chuyển hướng dự phòng và mức sử dụng
 
 ## Sơ đồ tham chiếu
 
@@ -517,6 +516,7 @@ CSDL trạng thái miền (SQLite):
 - Khởi tạo bộ lập lịch: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Tác vụ định kỳ: `src/shared/services/cloudSyncScheduler.ts`
 - Tác vụ định kỳ: `src/shared/services/modelSyncScheduler.ts`
+- Tác vụ định kỳ (bật tùy chọn theo từng kết nối): `src/shared/services/modelHealthCheckScheduler.ts` — kiểm tra các mô hình của một kết nối, tự động ẩn các mô hình không hoạt động và chỉ khôi phục những mô hình mà chính nó đã ẩn (`src/lib/db/modelHealthAutoHidden.ts`)
 - Route điều khiển: `src/app/api/sync/cloud/route.ts`
 
 ## Vòng đời yêu cầu (`/v1/chat/completions`)

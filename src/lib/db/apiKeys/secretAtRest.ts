@@ -22,7 +22,7 @@ interface SecretAtRestDb {
   };
 }
 
-interface LegacyKeyRow {
+export interface LegacyApiKeyRow {
   id?: unknown;
   key?: unknown;
   key_hash?: unknown;
@@ -39,10 +39,33 @@ function hasText(value: unknown): value is string {
   return typeof value === "string" && value.trim() !== "";
 }
 
-/** Value to write into `api_keys.key` for a raw secret (envelope, or passthrough). */
-export function encryptApiKeySecret(rawKey: string): string {
+/**
+ * Value to write into `api_keys.key` for a raw secret.
+ *
+ * With encryption enabled this fails closed: `encrypt()` itself falls back to the plaintext
+ * input when the key is missing or the cipher throws, so `encrypt()` returning a value is not
+ * proof that it is encrypted. Writing the plaintext secret into `api_keys.key` would silently
+ * downgrade a deployment that configured `STORAGE_ENCRYPTION_KEY`; abort the write instead.
+ * With encryption disabled the documented plaintext passthrough is unchanged.
+ *
+ * `encryptValue` is injectable so the fail-closed branch can be tested without breaking the
+ * real cipher or the process-wide key cache.
+ */
+export function encryptApiKeySecret(
+  rawKey: string,
+  encryptValue: (value: string) => string | null | undefined = encrypt
+): string {
   if (!isEncryptionEnabled()) return rawKey;
-  return encrypt(rawKey) ?? rawKey;
+  if (!rawKey) return rawKey;
+
+  const stored = encryptValue(rawKey);
+  if (typeof stored !== "string" || !looksEncrypted(stored)) {
+    throw new Error(
+      "Refusing to store an API key in plaintext: encryption is enabled but the value was " +
+        "not encrypted. Check STORAGE_ENCRYPTION_KEY and retry."
+    );
+  }
+  return stored;
 }
 
 /**
@@ -55,15 +78,53 @@ export function decryptApiKeySecret(stored: unknown): unknown {
   return decrypt(stored as string) ?? null;
 }
 
-function legacyRowUpdate(row: LegacyKeyRow, encryptAtRest: boolean) {
+export interface LegacyApiKeyUpdate {
+  key: string;
+  keyHash: string;
+  keyPrefix: string;
+  /** True when `key` carries an `enc:v1:` envelope (pre-existing or written by this pass). */
+  encrypted: boolean;
+}
+
+/**
+ * Compute the hash/prefix (and, when possible, the envelope) for one legacy row.
+ *
+ * Authentication matches `key_hash`, so a row without a hash is unusable. If encryption is
+ * enabled but the secret cannot be encrypted, keep the row's existing value and still write the
+ * hash/prefix: this never writes a NEW plaintext secret, and it keeps an already-plaintext legacy
+ * key authenticating while the operator fixes `STORAGE_ENCRYPTION_KEY`. New/updated keys still go
+ * through the fail-closed `encryptApiKeySecret()`.
+ *
+ * `encryptSecret` is injectable so the "encryption unavailable" branch has a unit test.
+ */
+export function buildLegacyApiKeyUpdate(
+  row: LegacyApiKeyRow,
+  encryptAtRest: boolean,
+  encryptSecret: (rawKey: string) => string = encryptApiKeySecret
+): LegacyApiKeyUpdate | null {
   if (!hasText(row.key)) return null;
   const rawKey = decryptApiKeySecret(row.key);
   if (!hasText(rawKey)) return null; // undecryptable envelope: leave the row alone
-  const alreadyEncrypted = looksEncrypted(row.key);
+
+  let key: string = row.key;
+  let encrypted = looksEncrypted(row.key);
+  if (encryptAtRest && !encrypted) {
+    try {
+      const candidate = encryptSecret(rawKey);
+      if (looksEncrypted(candidate)) {
+        key = candidate;
+        encrypted = true;
+      }
+    } catch {
+      // Keep the existing (already plaintext) value; the hash below still makes it usable.
+    }
+  }
+
   return {
-    key: encryptAtRest && !alreadyEncrypted ? encryptApiKeySecret(rawKey) : row.key,
+    key,
     keyHash: hasText(row.key_hash) ? row.key_hash : opaqueTokenFingerprint(rawKey),
     keyPrefix: hasText(row.key_prefix) ? row.key_prefix : rawKey.slice(0, 12),
+    encrypted,
   };
 }
 
@@ -79,21 +140,30 @@ export function backfillApiKeySecretsAtRest(db: SecretAtRestDb): number {
   const encryptAtRest = isEncryptionEnabled();
   const rows = db
     .prepare(encryptAtRest ? LEGACY_PLAINTEXT_ROWS_SQL : LEGACY_ROWS_SQL)
-    .all() as LegacyKeyRow[];
+    .all() as LegacyApiKeyRow[];
   if (rows.length === 0) return 0;
 
   const update = db.prepare(UPDATE_SECRET_SQL);
   let rewritten = 0;
+  let unsecured = 0;
   for (const row of rows) {
-    const next = legacyRowUpdate(row, encryptAtRest);
-    if (!next) continue;
     try {
+      const next = buildLegacyApiKeyUpdate(row, encryptAtRest);
+      if (!next) continue;
+      if (encryptAtRest && !next.encrypted) unsecured++;
       update.run(next.key, next.keyHash, next.keyPrefix, row.id);
       rewritten++;
     } catch (error) {
+      // Leave the row untouched on a DB write failure; never retry with a plaintext secret.
       const message = error instanceof Error ? error.message : String(error);
       console.warn(`[DB] Could not secure api_keys row ${String(row.id)}: ${message}`);
     }
+  }
+  if (unsecured > 0) {
+    console.warn(
+      `[DB] ${unsecured} legacy api_keys row(s) could not be encrypted at rest; they stay ` +
+        `usable by their hash. Check STORAGE_ENCRYPTION_KEY.`
+    );
   }
   return rewritten;
 }

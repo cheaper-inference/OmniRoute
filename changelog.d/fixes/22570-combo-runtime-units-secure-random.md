@@ -1,0 +1,1 @@
+- **combo:** The weighted and random combo strategies pick their runtime unit with the crypto-backed `secureRandom` helpers, like the target sorters, instead of `Math.random()`.

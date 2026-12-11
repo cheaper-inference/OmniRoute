@@ -26,9 +26,9 @@ Voorrang: de weigeringslijst wordt eerst gecontroleerd (een geweigerde invoer is
 
 ## Twee knelpunten, niet één
 
-De les uit #6512 (een `hidePaidModels` -only -catalogusfilter laat `auto/*` nog steeds naar een betaald model routeren, aangezien de combo-kandidaatpool onafhankelijk is gebouwd) is hier identiek van toepassing. Het overeenkomende predikaat `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) wordt aangeroepen vanuit BOTH:
+De les van #6512 (een `hidePaidModels` -only -catalogusfilter laat `auto/*` nog steeds doorsturen naar een betaald model, aangezien de combo-kandidaatpool onafhankelijk is gebouwd) is hier identiek van toepassing. Het overeenkomende predikaat `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) wordt aangeroepen vanuit BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — de `/v1/models` -lijst zelf, bij dezelfde 5 knelpunten per bron `shouldHidePaid()` al poorten (statische `PROVIDER_MODELS`, gesynchroniseerde providerrijen, aangepaste rijen, door alias ondersteunde rijen, beheerde fallback-rijen).
+- `src/app/api/v1/models/catalog.ts` — de `/v1/models` lijst zelf, bij dezelfde 5 knelpunten per bron `shouldHidePaid()` al poorten (statische `PROVIDER_MODELS`, gesynchroniseerde providerrijen, aangepaste rijen, door alias ondersteunde rijen, beheerde fallback-rijen), plus de Codex-native bare-id-lus (`CODEX_NATIVE_UNPREFIXED_MODELS`) en de OpenRouter live-cataloguschatrijen (#20970).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — aangeroepen vanuit `virtualFactory.ts::buildPreparedPool`, onmiddellijk na de equivalente `filterPaidOnlyCandidates()` aanroep, dus een geweigerd model kan ook nooit worden geselecteerd in een `auto/*` kandidaatpool.
 
 ## Wat is NOT gefilterd
@@ -48,3 +48,16 @@ Net als de bovenstaande lijsten verandert het alleen de advertentie:
 - een expliciete `provider/model` id verzendt nog steeds, en `GET /v1/models/{id}` lost het nog steeds op;
 - de dashboardcatalogus (`GET /api/models/catalog`, gebruikt door de modelkiezers) is niet beperkt;
 - het wordt niet gespiegeld in de `auto/*` kandidaatpools, dus `auto/*` combo's behouden hun volledige pool.
+
+## Lean catalogus (`leanCatalog`)
+
+Een derde opt-in boolean, standaard `false`, voor klanten die stikken in een lange `/v1/models` -lijst vol synthetische varianten (#9418, #13562). Er is één wijziging van toepassing, alleen op de openbare vermelding:
+
+- `hideAutoCombos` — de ingebouwde `auto/*` -combo's worden niet geadverteerd;
+- `hideNoThinkVariants` — Er wordt geen reclame gemaakt voor de `no-think/*` spiegels;
+- geen varianten met inspanningsachtervoegsel (`-low` / `-medium` / `-high`), hetzelfde effect als `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- alleen canonieke voorvoegsels — elk model wordt één keer vermeld onder zijn echte provider-ID in plaats van twee keer (alias + canonical). Een expliciete `?prefix=alias|canonical|dual` query wint nog steeds.
+
+Je eigen combo's blijven in de lijst staan. Schakel het in** Instellingen → Routing → Modellen API -lijst** , of met `PATCH /api/settings {"leanCatalog": true}`.
+
+Net als de andere lijsten op deze pagina verandert het alleen de advertentie: elke verborgen ID wordt nog steeds gerouteerd wanneer deze expliciet wordt verzonden, en de dashboardcatalogus (`GET /api/models/catalog`) is niet beperkt.

@@ -218,7 +218,6 @@ test("DefaultExecutor.buildUrl normalizes configurable chat-openai-compat base U
   const reka = new DefaultExecutor("reka");
   const maritalk = new DefaultExecutor("maritalk");
   const snowflake = new DefaultExecutor("snowflake");
-  const gigachat = new DefaultExecutor("gigachat");
   const siliconflow = new DefaultExecutor("siliconflow");
 
   assert.equal(
@@ -304,12 +303,6 @@ test("DefaultExecutor.buildUrl normalizes configurable chat-openai-compat base U
     "https://account.snowflakecomputing.com/api/v2/cortex/inference:complete"
   );
   assert.equal(
-    gigachat.buildUrl("GigaChat-2-Pro", true, 0, {
-      providerSpecificData: { baseUrl: "https://gigachat.devices.sberbank.ru/api/v1" },
-    }),
-    "https://gigachat.devices.sberbank.ru/api/v1/chat/completions"
-  );
-  assert.equal(
     siliconflow.buildUrl("deepseek-ai/DeepSeek-V3.2", true),
     "https://api.siliconflow.com/v1/chat/completions"
   );
@@ -318,6 +311,21 @@ test("DefaultExecutor.buildUrl normalizes configurable chat-openai-compat base U
       providerSpecificData: { baseUrl: "https://api.siliconflow.cn/v1" },
     }),
     "https://api.siliconflow.cn/v1/chat/completions"
+  );
+});
+
+test("DefaultExecutor.buildUrl uses the new GigaChat host and honors configured base URLs", () => {
+  const gigachat = new DefaultExecutor("gigachat");
+
+  assert.equal(
+    gigachat.buildUrl("GigaChat-2-Pro", true, 0, {
+      providerSpecificData: { baseUrl: "https://gigachat.devices.sberbank.ru/api/v1" },
+    }),
+    "https://gigachat.devices.sberbank.ru/api/v1/chat/completions"
+  );
+  assert.equal(
+    gigachat.buildUrl("GigaChat-2-Pro", true),
+    "https://api.giga.chat/v1/chat/completions"
   );
 });
 

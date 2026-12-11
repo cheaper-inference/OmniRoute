@@ -4,10 +4,10 @@
 
 ---
 
-Սեփականատիրոջ գործողություն։ Կիրառեք Կարգավորումներ → Ճյուղեր → Ավելացնել կանոն բաժնից կամ՝
+Սեփականատիրոջ գործողություն. Դիմեք Կարգավորումների միջոցով → Branches → Ավելացնել կանոն, կամ.
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Scorecard Branch-Protection-ի գնահատականը բարձրացնում է 0-ից։ `enforce_admins:false`-ը պահպանում է
-առկա առաջ միավորման հոսքի աշխատունակությունը․ կայունանալուց հետո խստացրեք՝ դարձնելով `true`։
+Բարձրացնում է Scorecard Branch-Protection-ը 0-ից `enforce_admins:false` խստացնել է `true` մեկ անգամ կայուն.

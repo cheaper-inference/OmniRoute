@@ -145,7 +145,7 @@ function attemptUpgrade(host: string, extraHeaders: Record<string, string> = {})
         "Connection: Upgrade",
         "Upgrade: websocket",
         "Sec-WebSocket-Version: 13",
-        "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
+        "Sec-WebSocket-Key: " + Buffer.from("the sample nonce").toString("base64"),
         ...Object.entries(extraHeaders).map(([k, v]) => `${k}: ${v}`),
       ];
       sock.write(`${lines.join("\r\n")}\r\n\r\n`);

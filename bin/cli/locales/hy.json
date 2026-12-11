@@ -941,7 +941,31 @@
   "radar": {
     "description": "Ստուգել և համաժամացնել տեղային Radar կատալոգի հոսքերը",
     "status": "Ցուցադրել տեղային Radar կարգավորումները և հոսքերի քեշի կարգավիճակը",
-    "sync": "Համաժամացնել կատալոգը, ուղղորդումները, առաջարկները և Intel-ը տեղային սերվերի միջոցով"
+    "sync": "Համաժամացնել կատալոգը, ուղղորդումները, առաջարկները և Intel-ը տեղային սերվերի միջոցով",
+    "star": {
+      "description": "Բացել GitHub ով",
+      "statusOption": "Ցույց տալ տեղական Ռադարի աստղի կարգավիճակը",
+      "forgetOption": "Մաքրել պահպանված Ռադարի աստղի թույլտվությունը",
+      "recheckOption": "Ստուգեք աստղի առկայությունը՝ օգտագործելով պահպանված GitHub մուտքը",
+      "jsonOption": "Արդյունքը տպեք որպես JSON",
+      "prompt": "Բացել GitHub ով: Մուտքագրեք {userCode} {verificationUri} ում:",
+      "unlocked": "Ապակողպված է որպես @{login}: Շնորհակալություն աստղի համար։",
+      "unlockedStatus": "Ռադարն ապակողպված է:",
+      "locked": "Ռադարն արգելափակված է։ Գործարկեք omniroute ռադարի աստղը՝ այն բացելու համար:",
+      "announced": "Ռադարը կպահանջի GitHub աստղ {enforceAfter} ից:",
+      "notRequired": "Ռադարը ներկայումս չի պահանջում GitHub աստղ:",
+      "forgotten": "Ռադարի աստղի թույլտվությունը ջնջվել է:",
+      "not_starred": "Մենք դեռ չկարողացանք գտնել ձեր աստղը: Աստղանշեք պահեստը, ապա նորից ստուգեք:",
+      "recheckHint": "Այցելեք https://github.com/cheaper-inference/OmniRoute, ապա գործարկեք omniroute ռադարային աստղ --recheck:",
+      "expired": "GitHub թույլտվության ժամկետը լրացել է: Կրկին գործարկեք հրամանը:",
+      "denied": "GitHub թույլտվությունը մերժվել է:",
+      "tryLater": "Ռադարային աստղի ստուգումը ժամանակավորապես անհասանելի է: Փորձեք ավելի ուշ:",
+      "tokenInvalid": "Կրկին լիազորեք GitHub omniroute ռադարային աստղով:",
+      "notConfigured": "GitHub մուտքը կազմաձևված չէ տեղական սերվերում:",
+      "loginRequired": "Գործարկեք omniroute ռադիոտեղորոշիչ աստղը GitHub թույլատրելու համար:",
+      "conflictingOptions": "Ընտրեք միայն մեկը --status, --forget կամ --recheck:",
+      "error": "Չհաջողվեց ավարտել Ռադարի աստղի ապակողպումը:"
+    }
   },
   "resilience": {
     "description": "Ստուգել և կառավարել դիմակայունության մեխանիզմները",
@@ -1283,7 +1307,7 @@
     "scaffold": "Ստեղծել նոր փլագինի սկզբնական ձևանմուշ"
   },
   "launch": {
-    "description": "Գործարկել Claude Code-ը՝ ուղղված OmniRoute-ին (տեղային կամ հեռակա՝ --profile-ով)",
+    "description": "Գործարկեք OmniRoute-ին միացված AI կոդավորման գործիք՝ omniroute launch <tool> (եթե գործիք նշված չէ՝ Claude Code)",
     "token": "Թոքենը, որը Claude հաճախորդը պետք է ուղարկի (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute-ը հասանելի չէ {port} պորտում։ Գործարկեք այն 'omniroute serve' հրամանով։",
     "notFound": "'claude' CLI-ն չի գտնվել PATH-ում։",

@@ -97,71 +97,69 @@ allinjament (ma kkopjajniex lista ta’ kontroll; ikkonverġejna lejn il-prattik
 
 ---
 
-## Parti 3 — Katalgu Sħiħ tal-Punti ta’ Kontroll tal-Kwalità (portabbli)
+## Parti 3 — Katalogu Sħiħ tal-Punti ta' Kontroll tal-Kwalità (portabbli)
 
-It-12-il kategorija hawn taħt huma s-"sistema tal-kwalità" f’forma li tista’ terġa’ tintuża. Kull waħda telenka l-
-**għan** (x’għandu jiġi protett), l-**għodod li nużaw** u l-**ekwivalenti indipendenti mill-għodda**
-biex jiġi replikat fuq kwalunkwe stack.
+It-12-il kategorija hawn taħt huma "sistema ta' kwalità" f'forma li tista' terġa' tintuża. Kull jelenka l-** għan** (dak li jipproteġi), il** għodod li nużaw** u l-** ekwivalenti agnostiku tal-għodda** biex tirreplika fuq kwalunkwe munzell.
 
-### 1. Stil u fformattjar (deterministiċi, veloċi)
+### 1. Stil u ifformattjar (deterministiku, veloċi)
 
-- **OmniRoute:** Prettier + ESLint permezz ta’ lint-staged (pre-commit), 2-spazji/virgoletti doppji/100col.
-- **Ġeneriku:** formatter wieħed li jista’ jirranġa awtomatikament + linter wieħed, li jaħdmu f’pre-commit fuq fajls staged.
+- **OmniRoute:** Prettier + ESLint permezz ta' lint-staged (pre-commit), 2-spaces/double-quotes/100col.
+- **Ġeneriċi:** one auto-fixable formatter + one linter, running in pre-commit on stage files.
 
 ### 2. Tipi
 
-- **OmniRoute:** `typecheck:core` (imblokkanti) + `typecheck:noimplicit:core` (konsultattiv) + ratchet ta’ `type-coverage` ta’ 92.17% + baġit ta’ any għal kull fajl.
-- **Ġeneriku:** typecheck strett fis-CI + metrika ta’ type-coverage b’ratchet + baġit ta’ `any`/escape-hatch għal kull fajl.
+- **OmniRoute:** `typecheck:core` (imblukkar) + `typecheck:noimplicit:core` (konsulenza) + `type-coverage` ratchet 92.17% + per-file any-budget.
+- **Ġeneriċi:** typecheck strett fil-metrika ta' kopertura tat-tip ratcheted CI + + per-file `any`/escape-hatch budget.
 
 ### 3. Testijiet (intensità)
 
-- **OmniRoute:** 2 runners mingħajr sovrappożizzjoni (Node nattiv + vitest), 8 shards, kopertura globali 60/60/60/60 + ratchet ta’ ~76% + **8 limiti minimi għal kull modulu għal moduli kritiċi** + testijiet tal-proprjetajiet kull lejl + **ittestjar tal-mutazzjonijiet** kull lejl.
-- **Ġeneriku:** runner(s) tat-testijiet + limitu minimu **assolut** tal-kopertura (kontra ż-żero) + **ratchet** tal-kopertura (kontra r-rigressjoni) + **limiti minimi għal kull modulu għal kodiċi ta’ riskju għoli** (kontra Goodhart) + ittestjar ibbażat fuq il-proprjetajiet għal-loġika pura + **ittestjar tal-mutazzjonijiet** kull lejl bħala l-kejl reali tal-kwalità tat-testijiet.
+- **OmniRoute:** 2 runners li ma jikkoinċidux (Node native + vitest), 16-il shards unit, kopertura globali 60/60/60/60 + ratchet ~ 76% +** 8 sulari għal kull modulu għal moduli kritiċi** + testijiet tal-proprjetà filgħaxija +** ittestjar tal-mutazzjoni** filgħaxija.
+- **Ġeneriċi:** test runner(s) +** assoluta** coverage floor (anti-zero) kopertura +** ratchet** (anti-rigressjoni) +** sulari għal kull modulu għal kodiċi ta' riskju għoli** (anti-Goodhart) + ibbażat fuq il-proprjetà għal + loġika pura** ittestjar tal-mutazzjoni** filgħaxija bħala l-kejl reali tal-kwalità tat-test.
 
-### 4. Politika tat-testijiet (kontra l-manipulazzjoni)
+### 4. Politika tat-test (kontra l-logħob)
 
-- **OmniRoute:** `pr-test-policy` (kodiċi tal-produzzjoni jeħtieġ test), `check-test-masking` (jimblokka asserts imdgħajfa), `pr-evidence` (pretensjoni ta’ suċċess teħtieġ blokka ta’ evidenza), `test-discovery` (kull test jinġabar minn runner).
-- **Ġeneriku:** gate ta’ "kodiċi ġdid ⇒ test ġdid" + rilevatur ta’ asserts imneħħija/tautoloġiji + rekwiżit ta’ evidenza (TDD jew test ħaj) + garanzija li l-ebda test ma jibqa’ orfni barra l-globs.
+- **OmniRoute:** `pr-test-policy` (il-kodiċi tal-prod jeħtieġ test), `check-test-masking` (imblokka l-affermazzjonijiet imdgħajfa), `pr-evidence` (talba ta 'suċċess teħtieġ blokk ta' evidenza), `test-discovery` (kull test miġbur minn runner).
+- **Ġeneriċi:** "kodiċi ġdid ⇒ test ġdid" gate + assert-removed/tautology detector + rekwiżit ta 'evidenza (TDD jew test ħaj) + garanzija li l-ebda test ma jkun orfni barra l-globs.
 
 ### 5. Kumplessità u saħħa tal-kodiċi (ratchets)
 
-- **OmniRoute:** twissijiet tal-ESLint (3769↓), duplikazzjoni ta’ jscpd (5.72%↓), kumplessità ċiklomatika+max-lines (1800↓), kumplessità konjittiva ta’ sonarjs (753↓), kodiċi mejjet/exports mhux użati ta’ knip (339↓), daqs tal-fajl għal kull fajl (iffriżat, jista’ jonqos biss), dipendenzi ċirkolari (Tarjan personalizzat, imblokkanti).
-- **Ġeneriku:** applika ratchet għal kull metrika tas-saħħa (twissijiet, duplikazzjoni, kumplessità ċiklomatika **u** konjittiva, kodiċi mejjet, daqs tal-fajl, ċikli tal-importazzjonijiet). Id-direzzjoni dejjem tkun "tirrigressax".
+- **OmniRoute:** ESLint-twissijiet (3769 ↓), duplikazzjoni jscpd (5.72%↓), kumplessità ċiklomatika + max-lines (1800 ↓), kumplessità konjittiva sonarjs (753 ↓), dead-code/unused-exports knip (339 ↓ file-,-syn ) circular-deps (Tarjan personalizzat, imblukkar).
+- **Ġeneriċi:** ratchet kull metrika tas-saħħa (twissijiet, duplikazzjoni, ċiklomatika** u** kumplessità konjittiva, kodiċi mejjet, daqs tal-fajl, ċikli ta 'importazzjoni). Direzzjoni dejjem "tirrigressx".
 
-### 6. Sigurtà statika (SAST + sigrieti)
+### 6. Sigurtà statika (sigrieti SAST + )
 
-- **OmniRoute:** CodeQL (ratchet tat-twissijiet = 0), gitleaks (`[extend] useDefault=true` — kruċjali!), SonarQube, regoli tas-sigurtà personalizzati (public-creds, error-helper, route-guard-membership, route-validation).
-- **Ġeneriku:** SAST (CodeQL/Sonar/semgrep) b’ratchet tat-twissijiet + skaner tas-sigrieti b’**sett ta’ regoli default li jintiret** (konfigurazzjoni personalizzata li tissostitwixxi d-default = għama) + gates tas-sigurtà speċifiċi għall-proġett ibbażati fuq Hard Rules.
+- **OmniRoute:** CodeQL (ratchet alerts = 0), gitleaks (`[extend] useDefault=true` — critical!), SonarQube, regoli tas-sigurtà tad-dwana (public-creds, error-helper, route-guard-membership, route-validation).
+- **Ġeneriċi:** SAST (CodeQL/Sonar/semgrep) with alert ratchet + secrets scanner with** sett ta' regoli default wiret** (konfigurazzjoni personalizzata li tegħleb il-default = blind) + xtiebi tas-sigurtà Hard Rule speċifiċi għall-proġett.
 
 ### 7. Katina tal-provvista (dipendenzi)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (allowlist SPDX), lockfile-lint (HTTPS+sha512+registry), `check-deps` kontra slopsquatting (allowlist + età ≥72h).
-- **Ġeneriku:** SCA minn diversi sorsi + allowlist tal-liċenzji + kontroll tal-integrità tal-lockfile + allowlist tad-dipendenzi b’kontroll tal-età/typosquatting + bot ta’ aġġornamenti raggruppati.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX allowlist), lockfile-lint (HTTPS+ sha512 + registry), `check-deps` anti-slopsquatting (allowlist + age ≥).
+- **Ġeneriċi:** multi-source SCA + license allowlist + lockfile integrità check + dipendenza allowlist ma age/typosquatting check + grouped update bot.
 
-### 8. Katina tal-provvista (build u release)
+### 8. Katina tal-provvista (bini u rilaxx)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), provenjenza SLSA (`--provenance`), OpenSSF Scorecard (kull ġimgħa), tisħiħ tal-workflows (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, permessi tat-token).
-- **Ġeneriku:** iġġenera SBOM mal-pubblikazzjoni + provenjenza ffirmata (SLSA L2+) + Scorecard skedat + saħħaħ il-workflows kollha (tokens bl-inqas privileġġi, ebda kredenzjali ppersistiti waqt checkout minn min mhux pusher, actions ippinjati permezz ta’ SHA).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF Scorecard (kull ġimgħa), workflow hardening (zizmor: artipacked → `persist-credentials:false`, cache-poisoning, token-permissions).
+- **Ġeneriċi:** jiġġeneraw SBOM fuq publish + signed provenance (SLSA L2 +) + skedat Scorecard + harden kollha workflows (minimu-privilege tokens, l-ebda kredenzjali persistenti fuq non-pusher checkout, azzjonijiet ippinjat minn SHA).
 
-### 9. Kuntratti u API
+### 9. Kuntratti & API
 
-- **OmniRoute:** oasdiff (bidla inkompatibbli fl-OpenAPI), schemathesis (fuzzing tal-kuntratti kull lejl), openapi-coverage (% ta’ routes dokumentati, ratchet ta’ 38.3%), openapi-security-tiers (spec kontra route-guard).
-- **Ġeneriku:** diff tal-kuntratt għal bidliet inkompatibbli (oasdiff/buf) + fuzzing ibbażat fuq il-proprjetajiet kontra l-ispeċifikazzjoni (schemathesis) + kopertura tad-dokumentazzjoni b’ratchet + konsistenza bejn l-ispeċifikazzjoni u l-kodiċi.
+- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (kuntratt fuzz bil-lejl), openapi-coverage (% rotot dokumentati, ratchet 38.3%), openapi-security-tiers (spec vs route-guard).
+- **Ġeneriċi:** breaking-change contract diff (oasdiff/buf) + fuzz ibbażat fuq il-proprjetà kontra l-spec (skemathesis) + ratcheted documentation coverage + spec ↔ code konsistenza.
 
-### 10. Dokumentazzjoni u i18n (kontra d-degradazzjoni)
+### 10. Docs & i18n (kontra t-taħsir)
 
-- **OmniRoute:** docs-sync (verżjonijiet riflessi), docs-counts-sync (numri fid-dokumentazzjoni kontra l-kodiċi), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet ta’ 80.1%).
-- **Ġeneriku:** issinkronizza verżjonijiet/għadd/varjabbli tal-ambjent bejn id-dokumentazzjoni u l-kodiċi (gate, mhux fiduċja) + ivvalida links interni + kopertura tal-i18n b’ratchet.
+- **OmniRoute:** docs-sync (verżjonijiet riflessi), docs-counts-sync (numri fid-docs vs code), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
+- **Ġeneriċi:** sync versions/counts/env-vars bejn docs u kodiċi (gate, not trust) + jivvalida links interni + ratcheted i18n kopertura.
 
-### 11. Kontra l-alluċinazzjonijiet / konsistenza (il-kategorija rari)
+### 11. Kontra l-alluċinazzjoni / konsistenza (il-kategorija rari)
 
-- **OmniRoute:** known-symbols (dispatch b’string ⇒ simbolu ħaj), provider-consistency, fetch-targets (fetch mill-client ⇒ route reali), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
-- **Ġeneriku:** għal kull "sors tal-verità duplikat" (reġistru, dispatch b’string, referenzi bejn saffi), gate li jipprova li ż-żewġ naħat jaqblu. Jinduna bid-degradazzjoni li typecheck/test ma jaqbdux.
+- **OmniRoute:** magħrufa-simboli (string dispatch ⇒ living symbol), fornitur-konsistenza, fetch-targets (client fetch ⇒ reali rotta), docs-simboli, db-regoli (Hard Rules #2/#5), migrazzjoni-numerazzjoni.
+- **Ġeneriċi:** għal kull "sors duplikat tal-verità" (reġistru, string dispatch, cross-layer references), gate li juri li ż-żewġ naħat jaqblu. Jaqbad it-taħsir li typecheck/test ma.
 
-### 12. Reżiljenza u dominju (speċifiċi għall-prodott)
+### 12. Reżiljenza u dominju (speċifiku għall-prodott)
 
-- **OmniRoute:** chaos (injezzjoni ta’ ħsarat), heap-growth (tnixxija), k6 (soak), promptfoo+garak (red-team tal-LLM skont OWASP LLM Top 10), it-3 liġijiet tar-reżiljenza (circuit-breaker/cooldown/lockout).
-- **Ġeneriku:** identifika l-modi ta’ ħsara tad-dominju **tiegħek** u jkollok gate (anke jekk kull lejl) għal kull wieħed. Għal apps tal-AI: red-team tal-injezzjoni. Għal sistemi distribwiti: chaos + leak + soak.
+- **OmniRoute:** chaos (fault-injection), heap-growth (tnixxija), k6 (soak), promptfoo + garak (LLM red-team OWASP LLM Top 10), it-3 liġijiet ta 'reżiljenza (circuit-breaker/cooldown/lockout).
+- **Ġeneriċi:** jidentifikaw il-modi ta 'falliment ta'** tiegħek** dominju u jkollhom gate (anke jekk bil-lejl) għal kull wieħed. Għall-apps AI : injezzjoni red-team. Għal sistemi distribwiti: chaos + leak + soak.
 
 ---
 

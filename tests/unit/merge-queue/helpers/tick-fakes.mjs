@@ -22,6 +22,7 @@ import {
   conflictReason,
   laneOf,
   parkedReason,
+  preflightReasonOrNone,
   prGatesReason,
   selectLane,
 } from "../../../../scripts/merge-queue/eligibility.mjs";
@@ -304,6 +305,18 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
     async getBranchSha(branch) {
       read("getBranchSha", [branch]);
       return gh.branches.get(branch) ?? null;
+    },
+    /** The one live elimination read: base tip and pull request, from the same in-memory state. */
+    async getEliminationSnapshot(branch, n) {
+      read("getEliminationSnapshot", [branch, n]);
+      const pull = gh.pulls.get(n);
+      if (!pull) throw new Error(`elimination snapshot: pull #${n} is absent`);
+      return {
+        tip: gh.branches.get(branch) ?? null,
+        headSha: pull.headSha,
+        state: pull.state === "open" ? "open" : "closed",
+        baseRef: pull.baseRef,
+      };
     },
     async getBranchRules(branch) {
       read("getBranchRules", [branch]);
@@ -766,11 +779,20 @@ export function createFakeModules(world) {
           : [];
       if (inFlight) reasons.push({ code: "in-flight", detail: "" });
       if (processed) reasons.push({ code: "shadow-processed", detail: "" });
+      const approvalOfLabel = { valid: !!labeledAt, actor: "owner", labeledAt, reason: null };
+      // The real pre-admission rule (eligibility.preflightReasonOrNone, as evaluateEligibility
+      // applies it): nothing unless config.preflight.enabled is true.
+      const preflight = preflightReasonOrNone(pr, ctx, approvalOfLabel);
+      if (preflight) reasons.push({ code: preflight.code, detail: preflight.detail });
       return {
         eligible: reasons.length === 0,
         reasons,
-        actions: [...(world.eligibilityActions(pr) ?? []), ...conflictActions],
-        approval: { valid: !!labeledAt, actor: "owner", labeledAt, reason: null },
+        actions: [
+          ...(world.eligibilityActions(pr) ?? []),
+          ...conflictActions,
+          ...(preflight?.actions ?? []),
+        ],
+        approval: approvalOfLabel,
         protectedSurface: false,
       };
     },

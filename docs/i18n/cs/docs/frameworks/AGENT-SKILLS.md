@@ -4,21 +4,20 @@
 
 ---
 
-> **Zdroj pravdy:** `src/lib/agentSkills/` (katalog, generátor, parsery) + adresář `skills/` (soubory SKILL.md)
-> **Poslední aktualizace:** 2026-08-02 — v3.8.50
+> **Zdroj pravdy:** `src/lib/agentSkills/` (katalog, generátor, analyzátory) adresář + `skills/` ( soubory SKILL.md )
 
-Agent Skills jsou strukturované soubory SKILL.md, které učí externí agenty, klienty MCP a orchestrátory A2A, jak používat REST API a CLI systému OmniRoute. Na rozdíl od [Omni Skills](./SKILLS.md) (což jsou definice nástrojů LLM spouštěné uvnitř OmniRoute) představují Agent Skills _katalog dokumentace_ — statický markdown, který lze vložit přímo do kontextu agenta.
+Dovednosti agentů jsou strukturované soubory SKILL.md, které učí externí agenty, klienty MCP a orchestrátory A2A používat OmniRouteREST API a CLI. Na rozdíl od [Omni Skills](./SKILLS.md) (což jsou definice nástrojů LLM prováděné uvnitř OmniRoute), dovednosti agenta jsou statickým označením — _dokumentačního katalogu_, které lze vložit přímo do kontextu agenta.
 
 ---
 
 ## Přehled
 
-Katalog obsahuje **45 Agent Skills** (23 pro REST API + 21 pro CLI + 1 konfigurační pracovní postup). Každá dovednost má:
+Katalog obsahuje** 45 Dovednosti agentů** (23 REST API + 21 CLI + 1 konfigurační pracovní postup). Každá dovednost má:
 
-- **Kanonické ID** (`omni-auth`, `cli-serve` atd.)
-- Soubor **SKILL.md** v `skills/{id}/SKILL.md` s YAML frontmatterem (`name`, `description`) + obsáhlým tělem ve formátu markdown
-- **Koncové body REST** (dovednosti API) nebo **dílčí příkazy CLI** (dovednosti CLI) odvozené ze specifikace OpenAPI a registru CLI
-- **Nezpracovanou adresu URL GitHubu** pro načtení aktuální verze: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** kanonická ID** (`omni-auth`, `cli-serve` atd.)
+- A**SKILL.md** soubor ve `skills/{id}/SKILL.md` se YAML frontmatter (`name`, `description`) + bohaté tělo markdown
+- **REST koncové body** (API dovednosti) nebo** dílčí příkazy CLI** (CLI skills) odvozené z registru OpenAPI spec a CLI
+- A**GitHub surový URL** pro živé aportování: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ Podrobnosti o protokolu najdete v souboru [A2A-SERVER.md](./A2A-SERVER.md).
 
 ---
 
-## Jak externí agenti využívají dovednosti
+## Jak externí agenti konzumují dovednosti
 
-### 1. Zjišťování prostřednictvím REST
+### 1. Discovery přes REST
 
 ```bash
-# Získání kompletního katalogu
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Získání SKILL.md pro vložení kontextu
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Zjišťování prostřednictvím MCP
+### 2. Discovery přes MCP
 
 ```typescript
-// V klientovi MCP pro Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → pole objektů AgentSkill, z nichž každý obsahuje rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Zjišťování prostřednictvím A2A
+### 3. Discovery přes A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table je markdownová tabulka se všemi 45 ID dovedností a sloupci rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Přímé načtení nezpracovaného souboru z GitHubu (bez nutnosti serveru)
+### 4. Přímé načtení GitHub raw (nevyžaduje se žádný server)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Odpovědí generátoru je objekt `GeneratorReport`:
 
 ---
 
-## API pokrytí
+## Pokrytí API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

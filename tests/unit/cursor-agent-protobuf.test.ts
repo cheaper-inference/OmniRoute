@@ -64,6 +64,40 @@ test("resolveRequestedModel maps cursor-agent's client-side aliases", () => {
     modelId: "claude-4.6-sonnet",
     parameters: [{ id: "effort", value: "medium" }],
   });
+  assert.deepEqual(resolveRequestedModel("grok-4.7-medium"), {
+    modelId: "grok-4.7",
+    parameters: [
+      { id: "effort", value: "medium" },
+      { id: "fast", value: "false" },
+    ],
+  });
+  assert.deepEqual(resolveRequestedModel("cursor-grok-4.7-medium"), {
+    modelId: "grok-4.7",
+    parameters: [
+      { id: "context", value: "256k" },
+      { id: "effort", value: "medium" },
+      { id: "fast", value: "false" },
+    ],
+  });
+  assert.deepEqual(resolveRequestedModel("cursor-grok-4.7-medium-500k"), {
+    modelId: "grok-4.7",
+    parameters: [
+      { id: "context", value: "500k" },
+      { id: "effort", value: "medium" },
+      { id: "fast", value: "false" },
+    ],
+  });
+  assert.deepEqual(resolveRequestedModel("grok-4.7-medium-fast"), {
+    modelId: "grok-4.7",
+    parameters: [
+      { id: "effort", value: "medium" },
+      { id: "fast", value: "true" },
+    ],
+  });
+  assert.deepEqual(resolveRequestedModel("grok-4.6-medium"), {
+    modelId: "grok-4.6",
+    parameters: [{ id: "effort", value: "medium" }],
+  });
   assert.deepEqual(resolveRequestedModel("composer-2"), { modelId: "composer-2", parameters: [] });
 });
 
@@ -309,6 +343,81 @@ test("encodeAgentRunRequest emits composer parameters", () => {
   assert.ok(text.includes("true"), "parameter value 'true' present");
 });
 
+test("encodeAgentRunRequest sends standard Grok 4.7 effort through RequestedModel only", () => {
+  const decodeRequestedModel = (modelId: string) => {
+    const request = encodeAgentRunRequest({ modelId, userText: "hi" });
+    const run = findField(decodeFields(request), 1);
+    assert.ok(run?.wireType === WT_LEN);
+    const fields = decodeFields(run.bytes);
+    // Grok 4.7 effort variants must omit ModelDetails; Cursor can otherwise
+    // classify the request as Fast even when RequestedModel says fast=false.
+    assert.equal(findField(fields, 3), undefined);
+    const requestedModel = findField(fields, 9);
+    assert.ok(requestedModel?.wireType === WT_LEN);
+    const modelFields = decodeFields(requestedModel.bytes);
+    const textField = (source: ReturnType<typeof decodeFields>, number: number) => {
+      const field = findField(source, number);
+      assert.ok(field?.wireType === WT_LEN);
+      return field.bytes.toString("utf8");
+    };
+    const parameters = modelFields
+      .filter((field) => field.fieldNumber === 3)
+      .map((field) => {
+        assert.ok(field.wireType === WT_LEN);
+        const pair = decodeFields(field.bytes);
+        return [textField(pair, 1), textField(pair, 2)];
+      });
+    return { modelId: textField(modelFields, 1), parameters };
+  };
+
+  assert.deepEqual(decodeRequestedModel("grok-4.7-medium"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["reasoning_effort", "medium"],
+      ["fast", "false"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("cursor-grok-4.7-medium"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["context", "256k"],
+      ["reasoning_effort", "medium"],
+      ["fast", "false"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("cursor-grok-4.7-medium-500k"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["context", "500k"],
+      ["reasoning_effort", "medium"],
+      ["fast", "false"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("grok-4.7-medium-fast"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["reasoning_effort", "medium"],
+      ["fast", "true"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("cursor-grok-4.7-medium-256k"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["context", "256k"],
+      ["reasoning_effort", "medium"],
+      ["fast", "false"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("cursor-grok-4.7-medium-fast-256k"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["context", "256k"],
+      ["reasoning_effort", "medium"],
+      ["fast", "true"],
+    ],
+  });
+});
+
 test("encodeAgentRunRequest sends ModelDetails for pinned thinking models (#3714)", () => {
   // #3714: pinned Claude/GPT thinking variants returned an empty turn when sent only via
   // RequestedModel (field 9, bare model_id). cursor-agent's working wire format also
@@ -411,6 +520,11 @@ test("Grok 4.7 Medium variants use standard speed and reasoning_effort (#20077)"
     assert.ok(
       parameters.some(([k, v]) => k === "reasoning_effort" && v === "medium"),
       `reasoning_effort must be medium for ${modelId}`
+    );
+    const expectedContext = modelId.endsWith("-500k") ? "500k" : "256k";
+    assert.ok(
+      parameters.some(([k, v]) => k === "context" && v === expectedContext),
+      `context must be ${expectedContext} for ${modelId}`
     );
   }
 });

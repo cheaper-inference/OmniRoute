@@ -7,7 +7,11 @@ on:
     # only ever queued hosted slots and was cancelled by the next merge.
     # omni-queue/** (2026-11-13): omni-queue merge-queue candidates run the full profile, like
     # merge_group (see ci.yml).
-    branches: [main, "omni-queue/**"]
+    # !omni-queue/*/pf*: a pre-admission ref (omni-queue/<base>/pf<PR>-<sha12>) runs only the static
+    # jobs of ci.yml, and nothing here. `*` stops at a slash and a sanitized base has none, so the
+    # pattern reads the segment after the base: a batch (b…) and a base check (basecheck-…) still
+    # start this workflow.
+    branches: [main, "omni-queue/**", "!omni-queue/*/pf*"]
   pull_request:
     branches: [main, "release/**"]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited]

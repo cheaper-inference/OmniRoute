@@ -941,7 +941,31 @@
   "radar": {
     "description": "የአካባቢያዊ Radar ካታሎግ ምግቦችን መርምርና አመሳስል",
     "status": "የአካባቢያዊ Radar ቅንብሮችን እና የምግብ መሸጎጫ ሁኔታን አሳይ",
-    "sync": "ካታሎግን፣ ሪፈራሎችን፣ ቅናሾችን እና Intelን በአካባቢያዊ አገልጋዩ በኩል አመሳስል"
+    "sync": "ካታሎግን፣ ሪፈራሎችን፣ ቅናሾችን እና Intelን በአካባቢያዊ አገልጋዩ በኩል አመሳስል",
+    "star": {
+      "description": "በ GitHub ይክፈቱ",
+      "statusOption": "የአካባቢያዊ ራዳር ኮከብ ሁኔታን አሳይ",
+      "forgetOption": "የተቀመጠ የራዳር ኮከብ ፍቃድ አጽዳ",
+      "recheckOption": "የተቀመጠውን GitHub መግቢያን በመጠቀም ኮከቡን ያረጋግጡ",
+      "jsonOption": "ውጤቱን እንደ JSON ያትሙ",
+      "prompt": "በ GitHub ይክፈቱ። {userCode} በ {verificationUri} ያስገቡ።",
+      "unlocked": "እንደ @{login} ተከፍቷል። ስለ ኮከቡ አመሰግናለሁ።",
+      "unlockedStatus": "ራዳር ተከፍቷል።",
+      "locked": "ራዳር ተቆልፏል። እሱን ለመክፈት ሁለንተናዊ የራዳር ኮከብን ያሂዱ።",
+      "announced": "ራዳር ከ {enforceAfter}GitHub ኮከብ ያስፈልገዋል።",
+      "notRequired": "ራዳር በአሁኑ ጊዜ GitHub ኮከብ አያስፈልገውም።",
+      "forgotten": "የራዳር ኮከብ ፍቃድ ጸድቷል።",
+      "not_starred": "ኮከብህን እስካሁን ማግኘት አልቻልንም። ማከማቻውን ኮከብ ያድርጉ፣ ከዚያ እንደገና ያረጋግጡ።",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, ን ይጎብኙ ከዚያ የ omniroute ራዳር ኮከብ --recheck ያሂዱ።",
+      "expired": "GitHub ፍቃድ ጊዜው አልፎበታል። ትዕዛዙን እንደገና ያሂዱ.",
+      "denied": "GitHub ፍቃድ ተከልክሏል።",
+      "tryLater": "የራዳር ኮከብ ማረጋገጫ ለጊዜው አይገኝም። ቆይተው እንደገና ይሞክሩ።",
+      "tokenInvalid": "በሁሉን አቀፍ ራዳር ኮከብ እንደገና GitHub ፍቀድ።",
+      "notConfigured": "GitHub መግቢያ በአካባቢው አገልጋይ ላይ አልተዋቀረም።",
+      "loginRequired": "GitHub ን ለመፍቀድ ሁለንተናዊ ራዳር ኮከብን ያሂዱ።",
+      "conflictingOptions": "ከ --status፣ --forget ወይም --recheck አንዱን ብቻ ይምረጡ።",
+      "error": "የራዳር ኮከብ መክፈቻን ማጠናቀቅ አልተቻለም።"
+    }
   },
   "resilience": {
     "description": "የጽናት ስልቶችን መርምርና አስተዳድር",
@@ -1283,7 +1307,7 @@
     "scaffold": "ለአዲስ ተሰኪ መነሻ መዋቅር ፍጠር"
   },
   "launch": {
-    "description": "ወደ OmniRoute የተጠቆመ Claude Codeን አስጀምር (አካባቢያዊ ወይም የርቀት፣ በ--profile)",
+    "description": "OmniRouteን እንዲጠቀም የተዋቀረ AI የኮድ መጻፊያ መሣሪያ ያስጀምሩ፦ omniroute launch <tool> (መሣሪያ ካልተጠቀሰ Claude Code)",
     "token": "የClaude ደንበኛው መላክ ያለበት ቶከን (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute በ{port} ላይ ሊደረስበት አልቻለም። በ'omniroute serve' ያስጀምሩት።",
     "notFound": "'claude' CLI በPATH ውስጥ አልተገኘም።",

@@ -25,8 +25,19 @@ const LocalizedTextSchema = z.object({
 
 export type LocalizedText = z.infer<typeof LocalizedTextSchema>;
 
-const PromotionIdSchema = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,119}$/);
+export const PromotionIdSchema = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,119}$/);
 const IsoDate = z.iso.datetime();
+const PromotionFeedbackSchema = z.object({
+  works: z.int().nonnegative(),
+  ended: z.int().nonnegative(),
+  since: IsoDate,
+  reviewPending: z.boolean(),
+});
+
+export type PromotionFeedback = z.infer<typeof PromotionFeedbackSchema>;
+export const PromotionFeedbackKindSchema = z.enum(["works", "ended"]);
+export type PromotionFeedbackKind = z.infer<typeof PromotionFeedbackKindSchema>;
+
 const HttpsUrl = z.url({ protocol: /^https$/ }).pipe(
   z.string().refine((value) => {
     const url = new URL(value);
@@ -97,9 +108,11 @@ const PromotionSchema = z
           url: HttpsUrl,
           userBenefit: LocalizedTextSchema.nullable(),
           termsUrl: HttpsUrl,
+          until: IsoDate.optional().catch(undefined),
         })
         .optional(),
     }),
+    feedback: PromotionFeedbackSchema.nullable().optional().catch(null),
     lastVerifiedAt: IsoDate,
     discovery: z
       .enum([
