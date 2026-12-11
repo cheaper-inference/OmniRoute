@@ -342,6 +342,17 @@ test("unavailable selected connection cannot fall back to a healthy sibling", as
   assert.equal(executor.calls.length, 0);
 });
 
+test("a qoder2api-routed connection is refused before dispatch, like CLIProxyAPI/Dario", async () => {
+  const input = await fixture("qoder2api-proof");
+  await updateProviderConnection(input.connectionId, {
+    providerSpecificData: { qoder2apiMode: "passthrough" },
+  });
+  await assert.rejects(() => validateAndAddModel(input, new AbortController().signal), {
+    code: "VALIDATION_CONNECTION_UNAVAILABLE",
+  });
+  assert.equal(executor.calls.length, 0);
+});
+
 test("FREE lease-capable connection remains eligible for auxiliary validation", async () => {
   const input = await fixture("free-managed-proof");
   const previousSecret = process.env.API_KEY_SECRET;
