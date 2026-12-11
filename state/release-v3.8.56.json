@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b167",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b167-f2aaba7c948f",
+    "candidateSha": "f2aaba7c948fd0bbbb0b5fbfe3fab0559c60ced3",
+    "baseSha": "474813d1f3ee9f2522674df7f8aa977655ccbb2f",
+    "treeSha": "2ee71848b271f228fe4aae618a153b4e47a3aee7",
+    "prs": [
+      {
+        "n": 22649,
+        "head": "a08abb4f484c15c693cf2ece2da15bd1e318393f",
+        "title": "test(providers): keep the allow-no-credential auto-test off the network",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T00:30:14Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-11T00:31:12.596Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "474813d1f3ee9f2522674df7f8aa977655ccbb2f",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 166,
-    "ciRuns": 146,
+    "batchSeq": 168,
+    "ciRuns": 147,
     "landedPrs": 271,
     "landedBatches": 137,
     "redBatches": 14,
@@ -88,22 +108,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T08:56:55.144Z",
-      "type": "batch-started",
-      "batchId": "b98",
-      "prs": [
-        21006
-      ],
-      "sha": "8b3e0bc85af24dec837a3be07afb36ede529ff87",
-      "detail": "1 PR(s) on 06d8149602b6; window 7; stacked on b97, compared with 794066758187",
-      "labeledAt": {
-        "21006": "2026-12-08T08:55:39Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48024243105"
-    },
     {
       "at": "2026-12-08T09:09:37.632Z",
       "type": "checks-green",
@@ -2958,19 +2962,24 @@
       "type": "queue-stalled",
       "detail": "eligible PRs waiting with nothing in flight since 2026-12-10 23:45Z, for more than 33 min (batch.maxWaitMinutes + 30)",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48680734450"
+    },
+    {
+      "at": "2026-12-11T00:31:16.748Z",
+      "type": "batch-started",
+      "batchId": "b167",
+      "prs": [
+        22649
+      ],
+      "sha": "f2aaba7c948fd0bbbb0b5fbfe3fab0559c60ced3",
+      "detail": "1 PR(s) on 474813d1f3ee; window 9; excluded #22625 head-moved",
+      "labeledAt": {
+        "22649": "2026-12-11T00:30:14Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48682136568"
     }
   ],
-  "updatedAt": "2026-12-11T00:21:22.088Z",
-  "batchWindow": 9,
-  "stalled": {
-    "since": "2026-12-10T23:45:52.232Z",
-    "reasons": [
-      "eligible PRs waiting with nothing in flight since 2026-12-10 23:45Z, for more than 33 min (batch.maxWaitMinutes + 30)"
-    ],
-    "openedAt": "2026-12-11T00:21:19.242Z",
-    "kinds": [
-      "waiting"
-    ],
-    "notified": true
-  }
+  "updatedAt": "2026-12-11T00:31:18.596Z",
+  "batchWindow": 9
 }
