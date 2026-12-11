@@ -86,7 +86,7 @@ Kowane ƙididdiga ana ƙididdige shi, ba a gwada kowane kira ba: yana faɗi abin
 Lambobi uku sun fito daga kasidar guda ɗaya, waɗanda aka duba akan 2026-11-23:
 
 - **Ainihin adadi, ~ 111M alamun kyauta a wata.** Ana ƙidaya kowace adadin da aka raba sau ɗaya, don haka samfura biyar a bayan alawus ɗaya na yau da kullun shine alawus ɗaya. Wannan shine abin da asusun ɗaya a kowane mai badawa zai iya amfani da shi. Ƙididdigar rajista ba ta ƙara komai a gare ta a yau.
-- **Babban adadi, ~ 11.7B an tattara shi a jere** , ƙare tayin hada. Wannan ita ce hanyar da sauran kasidu ke ƙidaya. Kusan duka tarihi ne: 94.4% daga tayin da ba ya wanzu. README yana yiwa wannan adadi alama da alamar alama. Bayanan sawun sa yana ba da lakabin jimlar jeri, ainihin adadi da hanyar haɗi zuwa wannan sashe.
+- **Babban adadi, ~ 11.7B an tattara shi a jere** , ƙare tayin hada. Wannan ita ce hanyar da sauran kasidu ke ƙidaya. Kusan duka tarihi ne: 94.3% daga tayin da ba ya wanzu. README yana yiwa wannan adadi alama da alamar alama. Bayanan sawun sa yana ba da lakabin jimlar jeri, ainihin adadi da hanyar haɗi zuwa wannan sashe.
 - **Katalogi mai rai, ~ 650M wanda aka tara akan kowane layi na kai tsaye** : jimlar jere-bi-jeri ɗaya ba tare da ƙarewar tayi ba.
 
 Hanyar jere-bi-jere (`row-sum-v1`) tana biye da dokoki huɗu:

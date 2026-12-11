@@ -186,6 +186,18 @@
       "provider": "التصفية حسب معرّف المزوّد",
       "check": "عرض ما إذا كانت الحصة متاحة لطلب جديد"
     },
+    "agy": {
+      "description": "عرض الحصة النسبية لحساب Antigravity CLI الذي تم تسجيل الدخول إليه محليًا",
+      "json": "اكتب استجابة الحصص الأصلية كـ JSON",
+      "error": {
+        "output": "يدعم استخدام مضاد الجاذبية النص و JSON. استخدم --output json لـ JSON.",
+        "timeout_value": "يتطلب استخدام مضاد الجاذبية وجود --timeout موجب بالمللي ثانية.",
+        "not_found": "لم يتم العثور على CLI (agy) المضاد للجاذبية في PATH. تثبيته في https://antigravity.google/docs/cli/tutorial",
+        "timeout": "انتهت مهلة البحث عن الحصص المضادة للجاذبية.",
+        "execution": "لا يمكن تشغيل استخدام agy. {message}",
+        "signal": "تمت مقاطعة استخدام agy بواسطة {signal}."
+      }
+    },
     "logs": {
       "description": "عرض سجلات استدعاءات الطلبات",
       "limit": "عدد إدخالات السجل المطلوب إرجاعها (الافتراضي: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "اكتب التكوين حتى عند تشغيل OmniRoute في حاوية ولم يتم تثبيت الهدف من المضيف",
+      "unknownTool": "أداة غير معروفة: {tool}. المدعومة: {tools}.",
+      "unreadable": "لا يمكن قراءة {path}: {reason}. لم يتغير شيء. قم بإصلاح الملف أو تحريره يدويًا.",
+      "failed": "تعذر تحديث تكوين العميل: {reason}"
+    },
     "contexts": {
       "description": "إدارة سياقات/ملفات تعريف الخادم (إضافة، استخدام، عرض القائمة، عرض التفاصيل، إزالة، إعادة تسمية، تصدير، استيراد)"
+    },
+    "disconnect": {
+      "description": "قم بتوجيه العميل مرة أخرى إلى مزود الخدمة الخاص به دون تشغيل OmniRoute (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} غير متصل بـ OmniRoute. لا شيء للتغيير.",
+      "done": "تم قطع اتصال {tool} عن OmniRoute. تم التحديث: {files}",
+      "noBaseline": "لم يتم العثور على نسخة احتياطية قبل العثور على OmniRoute ، لذا تمت إزالة إعدادات OmniRoute بدلاً من استعادتها.",
+      "direct": "يستخدم {tool} الآن تسجيل الدخول الخاص بك أو مفتاح الموفر مباشرةً. تتجاوز طلباتها ميزانيات OmniRoute والسياسات الرئيسية وسجلات الطلبات، ويتم إرسال فاتورة بها إلى حساب المزود الخاص بك.",
+      "reconnectHint": "للتبديل مرة أخرى، قم بتشغيل: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "إدارة لغة عرض CLI",
@@ -1240,6 +1266,14 @@
       "unknown": "رمز لغة غير معروف: {code}. شغّل 'omniroute config lang list' لعرض الرموز المتاحة.",
       "alreadySet": "اللغة معيّنة بالفعل إلى {code}.",
       "envHint": "تلميح: يمكنك أيضًا تعيين OMNIROUTE_LANG={code} في بيئتك."
+    },
+    "reconnect": {
+      "description": "قم بتوجيه العميل مرة أخرى إلى OmniRoute مع حفظ الإعدادات أثناء اتصاله (يعمل مع توقف OmniRoute )",
+      "alreadyConnected": "{tool} متصل بالفعل بـ OmniRoute. لا شيء للتغيير.",
+      "noSnapshot": "لم يتم العثور على نسخة احتياطية لـ {tool} المتصلة بـ OmniRoute. قم بتوصيله مرة أخرى من لوحة المعلومات (رمز CLI ) أو باستخدام: omniroute config set {toolId}",
+      "done": "تمت إعادة توصيل {tool} بـ OmniRoute مع الإعدادات المحفوظة على {createdAt}. تم التحديث: {files}",
+      "missingKey": "لم يتم العثور على مفتاح OmniRoute محفوظ لـ {tool}. اضبط OPENAI_API_KEY على مفتاح OmniRoute API الخاص بك قبل استخدامه.",
+      "startHint": "ابدأ OmniRoute قبل استخدام العميل: تفشل طلباته حتى يمكن الوصول إلى البوابة."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "إعادة تثبيت التبعيات الأصلية في دليل وقت التشغيل",
     "repair_force": "فرض إعادة التثبيت حتى إن كانت صالحة",
     "clean": "إزالة دليل وقت التشغيل (يحرر مساحة على القرص)",
-    "clean_yes": "تخطي التأكيد"
+    "clean_yes": "تخطي التأكيد",
+    "agy": {
+      "description": "قم بتحديث Antigravity CLI المثبت باستخدام المحدث الرسمي الخاص به",
+      "error": {
+        "not_found": "لم يتم العثور على CLI (agy) المضاد للجاذبية في PATH. قم بتثبيته أولاً: https://antigravity.google/docs/cli/tutorial",
+        "execution": "تعذر تشغيل تحديث agy: {message}",
+        "signal": "تمت مقاطعة التحديث agy بواسطة {signal}."
+      }
+    }
   },
   "repl": {
     "description": "بيئة REPL تفاعلية متعددة الجولات مع LLM",

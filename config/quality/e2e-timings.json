@@ -44,5 +44,6 @@
   "visual-resilience-smoke.spec.ts": 20,
   "rtl-font-loading.spec.ts": 114,
   "zai-web-current-browser-controls.spec.ts": 97,
-  "radar-star-unlock.spec.ts": 211
+  "radar-star-unlock.spec.ts": 211,
+  "i18n-locale-flows.spec.ts": 138
 }

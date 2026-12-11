@@ -86,7 +86,7 @@ Déantar gach comhaireamh a chatalógú, ní dhéantar é a thástáil in aghaid
 Tagann trí fhigiúr ón gcatalóg chéanna, arna hiniúchadh ar 2026-11-23:
 
 - **An figiúr fíor, ~ 111M comharthaí saor in aisce in aghaidh na míosa.** Déantar gach cuóta comhroinnte a chomhaireamh uair amháin, mar sin is liúntas amháin iad cúig mhúnla taobh thiar de liúntas laethúil amháin. Seo an méid is féidir le cuntas amháin ag gach soláthraí a úsáid i ndáiríre. Ní chuireann creidmheasanna sínithe rud ar bith leis inniu.
-- **Achoimriú an figiúr mór, ~ 11.7B as a chéile** , tairiscintí dar críoch san áireamh. Seo é an chaoi a n-áirítear catalóga eile. Is stair é beagnach ar fad: 94.4% ó thairiscintí nach ann dóibh a thuilleadh. Marcálann an README an figiúr seo le réiltín. Tugann a fonóta lipéad an ró-suime, an fhíorfhíor agus nasc leis an gcuid seo.
+- **Achoimriú an figiúr mór, ~ 11.7B as a chéile** , tairiscintí dar críoch san áireamh. Seo é an chaoi a n-áirítear catalóga eile. Is stair é beagnach ar fad: 94.3% ó thairiscintí nach ann dóibh a thuilleadh. Marcálann an README an figiúr seo le réiltín. Tugann a fonóta lipéad an ró-suime, an fhíorfhíor agus nasc leis an gcuid seo.
 - **An chatalóg bheo, ~ 650M arna achoimriú in aghaidh an tsraith bheo** : an tsuim chéanna as a chéile gan na tairiscintí dar críoch.
 
 Leanann an modh as a chéile (`row-sum-v1`) ceithre riail:

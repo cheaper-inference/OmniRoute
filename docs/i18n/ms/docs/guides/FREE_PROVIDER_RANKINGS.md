@@ -13,7 +13,7 @@
 
 ## Apa Itu
 
-OmniRoute mendaftarkan 423 pembekal, 50 daripadanya dengan akses percuma (tiada pengesahan, OAuth peringkat percuma atau kunci API peringkat percuma — lihat [Panduan Peringkat Percuma](../getting-started/FREE-TIERS-GUIDE.md) dan [direktori Peringkat Percuma](../reference/FREE_TIERS.md) penuh ). Tangkapan: pembekal percuma berbeza-beza dalam kualiti model. Pembekal tanpa pengesahan yang menyediakan model sempadan jauh lebih berguna daripada penyedia yang menyediakan model lama yang kecil.
+OmniRoute mendaftarkan 477 pembekal, 50 daripadanya dengan akses percuma (tiada pengesahan, OAuth peringkat percuma atau kunci API peringkat percuma — lihat [Panduan Peringkat Percuma](../getting-started/FREE-TIERS-GUIDE.md) dan [direktori Peringkat Percuma](../reference/FREE_TIERS.md) penuh ). Tangkapan: pembekal percuma berbeza-beza dalam kualiti model. Pembekal tanpa pengesahan yang menyediakan model sempadan jauh lebih berguna daripada penyedia yang menyediakan model lama yang kecil.
 
 **Kedudukan Pembekal Percuma** jawapan"** penyedia percuma manakah yang memberikan saya model terbaik?** " dengan menyertai setiap katalog pembekal percuma dengan** skor kualiti bersumberkan orang ramai** daripada** Arena AI papan pendahulu** (human-preference ELO, idea yang sama di sebalik arena chatbot LMArena ). Penyedia kemudian diberi kedudukan berdasarkan kekuatan mereka** model percuma terbaik** .
 

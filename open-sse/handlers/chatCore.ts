@@ -106,7 +106,11 @@ import {
   resolveRequestMemoryOwnerId,
   runMemoryExtractionGate,
 } from "./chatCore/memoryExtraction.ts";
-import { checkResourcePressureGuard } from "../utils/resourcePressure.ts";
+import { resolveRequestPriorityClass } from "../utils/requestPriority.ts";
+import {
+  checkResourcePressureGuard,
+  recordBackgroundPressureShed,
+} from "../utils/resourcePressure.ts";
 import { normalizeHeaders } from "../utils/headers.ts";
 import { resolveChatCoreRequestFormat } from "./chatCore/requestFormat.ts";
 import { getRegisteredDotHooshModelResolver } from "../utils/registeredDotHooshModelResolver.ts";
@@ -296,6 +300,9 @@ import {
   normalizeGeminiPromptCacheMode,
   shouldPreserveCacheControl,
   clientSentHonoredCacheControl,
+  claimCacheControlDropWarning,
+  countCacheControlMarkers,
+  providerHonorsOpenAIFormatCacheControl,
   resolveConnectionCacheOverride,
 } from "../utils/cacheControlPolicy.ts";
 import { getCachedSettings } from "@/lib/db/readCache";
@@ -394,6 +401,17 @@ import { incrementTokenUsage, isTpmExhausted } from "../services/geminiRateLimit
  * the whole destructure to a typed object.
  */
 type VideoBridgeLogParam = { observed: boolean; redaction: VideoBridgeLogRedactionEntry[] } | null;
+
+function checkDirectChatPressure() {
+  try {
+    const priority = resolveRequestPriorityClass();
+    const guard = checkResourcePressureGuard(priority);
+    if (guard && priority === "background") recordBackgroundPressureShed();
+    return guard;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Core chat handler - shared between SSE and Worker
@@ -605,14 +623,8 @@ async function handleChatCoreInner({
     getCanonicalLockProvider(String(provider)),
     resilienceSettings
   );
-  if (!skipResourcePressureGuard) {
-    try {
-      const pressureGuard = checkResourcePressureGuard();
-      if (pressureGuard) return pressureGuard;
-    } catch {
-      /* fail open */
-    }
-  }
+  const pressureGuard = skipResourcePressureGuard ? null : checkDirectChatPressure();
+  if (pressureGuard) return pressureGuard;
   // Per-request model-routing metadata (first extracted slice of the request-setup phase).
   const { apiFormat, customModelTargetFormat, requestedModel } = resolveChatCoreRequestSetup(
     modelInfo,
@@ -2521,6 +2533,14 @@ async function handleChatCoreInner({
     );
   }
 
+  const stripsOpenAIFormatCacheControl =
+    targetFormat === FORMATS.OPENAI &&
+    !providerHonorsOpenAIFormatCacheControl(provider, connectionCacheOverride, model);
+  const clientCacheControlCount =
+    log?.warn && (!preserveCacheControl || stripsOpenAIFormatCacheControl)
+      ? countCacheControlMarkers(body)
+      : 0;
+
   // extractSystemMessagesToBody + normalizeClaudeUpstreamMessages extracted to
   // chatCore/claudeUpstreamMessages.ts (#3501); bind `log` once so the call sites stay byte-identical.
   const normalizeClaudeUpstreamMessages = (
@@ -2711,6 +2731,20 @@ async function handleChatCoreInner({
     });
     trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
     return result;
+  }
+
+  if (clientCacheControlCount > 0) {
+    // On the regular Claude translation path, managed breakpoints replace client markers.
+    const usesManagedClaudeMarkers =
+      targetFormat === FORMATS.CLAUDE && !isClaudePassthrough && !isClaudeCodeCompatible;
+    const preservedCount = usesManagedClaudeMarkers ? 0 : countCacheControlMarkers(translatedBody);
+    const droppedCount = clientCacheControlCount - preservedCount;
+    if (droppedCount > 0 && claimCacheControlDropWarning(`${provider}/${effectiveModel}`)) {
+      log?.warn?.(
+        "CACHE",
+        `Stripped ${droppedCount} client cache_control markers for ${provider}/${effectiveModel}. For upstreams that accept OpenAI-format markers, set providerSpecificData.cache.cacheControlPassthrough="openai-format" and enable client cache preservation.`
+      );
+    }
   }
 
   // The latest OmniGlyph release has protocol-native OpenAI transforms. Run

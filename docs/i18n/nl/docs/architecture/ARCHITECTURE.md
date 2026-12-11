@@ -13,7 +13,7 @@ Het biedt één OpenAI-compatibel eindpunt (`/v1/*`) en routeert verkeer via mee
 
 Belangrijkste mogelijkheden:
 
-- OpenAI-compatibel API-oppervlak voor CLI's/tools (423 providers, 159 executormodules)
+- OpenAI-compatibel API-oppervlak voor CLI's/tools (477 providers, 159 executormodules)
 - Vertaling van aanvragen/reacties tussen providerindelingen
 - Fallback voor modelcombinaties (reeks met meerdere modellen)
 - Gestructureerde combinatiestappen (`provider + model + connection`) met runtimevolgorde via `compositeTiers`

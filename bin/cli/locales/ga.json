@@ -186,6 +186,18 @@
       "provider": "Scag de réir aitheantóra soláthraí",
       "check": "Taispeáin an bhfuil ceadúnas ar fáil d'iarratas nua"
     },
+    "agy": {
+      "description": "Taispeáin cuóta don chuntas Antigravity CLI atá sínithe isteach go háitiúil",
+      "json": "Scríobh an freagra cuóta dúchais mar JSON",
+      "error": {
+        "output": "Tacaíonn úsáid antigravity le téacs agus JSON. Úsáid --output json le haghaidh JSON.",
+        "timeout_value": "Teastaíonn --timeout dearfach i milleasoicindí le húsáid antagravity.",
+        "not_found": "Níor aimsíodh antigravity CLI (agy) ar PATH. Suiteáil é ag https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Tháinig an t-am istigh le cuardach cuóta antigravity.",
+        "execution": "Níorbh fhéidir úsáid agy a rith. {message}",
+        "signal": "chuir {signal} isteach ar úsáid agy ."
+      }
+    },
     "logs": {
       "description": "Taispeáin Loganna Glao Iarratais",
       "limit": "Líon na n-iontrálacha loga le filleadh (réamhshocrú: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Scríobh an cumraíocht fiú nuair a ritheann OmniRoute i gcoimeádán agus nach bhfuil an sprioc gléasta ón ósta",
+      "unknownTool": "Uirlis anaithnid: {tool}. Tacaithe: {tools}.",
+      "unreadable": "Níorbh fhéidir {path}: {reason} a léamh . Níor athraíodh aon rud. Deisigh an comhad nó cuir in eagar é de láimh.",
+      "failed": "Níorbh fhéidir cumraíocht an chliaint a nuashonrú: {reason}"
+    },
     "contexts": {
       "description": "Bainistigh comhthéacsanna/proifílí freastalaí (cuir le, úsáid, liostaigh, taispeáin, bain, athainmnigh, easpórtáil, iompórtáil)"
+    },
+    "disconnect": {
+      "description": "Cuir cliant ar ais chuig a sholáthraí féin gan OmniRoute ag rith (Cód Claude, Codex)",
+      "alreadyDisconnected": "Níl {tool} ceangailte le OmniRoute. Ní dhéanfaidh aon ní a athrú.",
+      "done": "{tool} dícheangailte ó OmniRoute. Nuashonraithe: {files}",
+      "noBaseline": "Níor aimsíodh aon chúltaca ó roimhe OmniRoute, mar sin baineadh na socruithe OmniRoute seachas iad a athchóiriú.",
+      "direct": "Úsáideann {tool} anois d'eochair síniú isteach nó soláthraí féin go díreach. Ní dhéanann a chuid iarratas buiséid, príomhbheartais agus logaí iarratas OmniRoute, agus gearrtar iad chuig do chuntas soláthraí.",
+      "reconnectHint": "Chun athrú ar ais, rith: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Bainistigh teanga taispeána CLI",
@@ -1240,6 +1266,14 @@
       "unknown": "Cód teanga anaithnid: {code}. Rith 'omniroute config lang list' chun códanna atá ar fáil a fheiceáil.",
       "alreadySet": "Tá an teanga socrtha cheana féin go {code}.",
       "envHint": "Leid: is féidir leat OMNIROUTE_LANG={code} a shocrú i do thimpeallacht."
+    },
+    "reconnect": {
+      "description": "Cuir cliant in iúl ar ais go OmniRoute leis na socruithe sábháilte agus é ceangailte (stopadh an obair le OmniRoute )",
+      "alreadyConnected": "Tá {tool} ceangailte le OmniRoute cheana féin. Ní dhéanfaidh aon ní a athrú.",
+      "noSnapshot": "Níor aimsíodh aon chúltaca de {tool} ceangailte le OmniRoute. Ceangail arís é ón deais ( Cód CLI ) nó le: omniroute config set {toolId}",
+      "done": "{tool} a athcheangal le OmniRoute leis na socruithe a shábháiltear ar {createdAt}. Nuashonraithe: {files}",
+      "missingKey": "Níor aimsíodh eochair OmniRoute sábháilte le haghaidh {tool}. Socraigh OPENAI_API_KEY ar d'eochair OmniRoute API sula n-úsáideann tú é.",
+      "startHint": "Tosaigh OmniRoute roimh úsáid a bhaint as an gcliant: teipeann ar a iarrataí go dtí go bhfuil an geata inrochtana."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "Athshuiteáil spleácháin phrimitive i comhadlann rith",
     "repair_force": "Forced athshuiteáil fiú má tá bailí",
     "clean": "Bain comhadlann rith (sábháil spás diosca)",
-    "clean_yes": "Scipeáil dearbhú"
+    "clean_yes": "Scipeáil dearbhú",
+    "agy": {
+      "description": "Nuashonraigh an Antigravity CLI suiteáilte ag baint úsáide as a nuashonrú oifigiúil",
+      "error": {
+        "not_found": "Níor aimsíodh antigravity CLI (agy) ar PATH. Suiteáil é ar dtús: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Níorbh fhéidir agy update a rith: {message}",
+        "signal": "chuir {signal} isteach ar an nuashonrú agy ."
+      }
+    }
   },
   "repl": {
     "description": "REPL idirghníomhach il-imeartha le LLM",

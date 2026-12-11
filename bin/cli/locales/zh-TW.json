@@ -186,6 +186,18 @@
       "provider": "按提供者 ID 篩選",
       "check": "顯示新請求是否有可用配額"
     },
+    "agy": {
+      "description": "顯示本機登入 Antigravity CLI帳戶的配額",
+      "json": "將本機配額回應寫入JSON",
+      "error": {
+        "output": "反重力使用支援 text 和JSON。使用--output json 作為JSON。",
+        "timeout_value": "反重力的使用需要以毫秒為單位的正--timeout 。",
+        "not_found": "在PATH上未發現反重力CLI (agy)。安裝在https://antigravity.google/docs/cli/tutorial",
+        "timeout": "反重力配額查找逾時。",
+        "execution": "無法運作 agy 使用。 {message}",
+        "signal": "agy 的使用被{signal}中斷。"
+      }
+    },
     "logs": {
       "description": "顯示請求呼叫日誌",
       "limit": "返回的日誌條目數（預設：100）",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "即使OmniRoute在容器中運作且目標未從主機掛載，也要寫入配置",
+      "unknownTool": "未知工具： {tool}。支援： {tools}。",
+      "unreadable": "無法讀取{path}: {reason}。一切都沒有改變。修復文件或手動編輯它。",
+      "failed": "無法更新客戶端設定： {reason}"
+    },
     "contexts": {
       "description": "管理伺服器上下文/配置檔案（新增、使用、列出、顯示、移除、重新命名、匯出、匯入）"
+    },
+    "disconnect": {
+      "description": "在不執行OmniRoute情況下將客戶端指向其自己的提供者（Claude Code、 Codex）",
+      "alreadyDisconnected": "{tool}未連接到OmniRoute。沒什麼好改變的。",
+      "done": "斷開{tool}與OmniRoute的連接。更新： {files}",
+      "noBaseline": "找不到OmniRoute之前的備份，因此OmniRoute設定被刪除而不是恢復。",
+      "direct": "{tool}現在直接使用您自己的登入或提供者金鑰。其請求會跳過OmniRoute的預算、關鍵策略和請求日誌，並記入您的提供者帳戶。",
+      "reconnectHint": "要切換回來，請執行：omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "管理 CLI 顯示語言",
@@ -1240,6 +1266,14 @@
       "unknown": "未知語言程式碼：{code}。執行 omniroute config lang list 檢視可用程式碼。",
       "alreadySet": "語言已設定為 {code}。",
       "envHint": "提示：您也可以在環境中設定 OMNIROUTE_LANG={code}。"
+    },
+    "reconnect": {
+      "description": "將客戶端指向OmniRoute ，並在連線時儲存設定（與OmniRoute停止一起使用）",
+      "alreadyConnected": "{tool}已連接到OmniRoute。沒什麼好改變的。",
+      "noSnapshot": "未找到連接到OmniRoute的{tool}的備份。從儀表板（CLI程式碼）或使用以下命令再次連接它：omniroute config set {toolId}",
+      "done": "使用{createdAt}上儲存的設定將{tool}重新連接到OmniRoute 。更新： {files}",
+      "missingKey": "未找到{tool}的已儲存OmniRoute密鑰。在使用之前將OPENAI_API_KEY設定為您的OmniRoute API密鑰。",
+      "startHint": "在使用客戶端之前啟動OmniRoute ：它的請求將會失敗，直到網關可達為止。"
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "重新安裝執行時目錄中的本地依賴",
     "repair_force": "即使有效也強制重新安裝",
     "clean": "刪除執行時目錄（釋放磁碟空間）",
-    "clean_yes": "跳過確認"
+    "clean_yes": "跳過確認",
+    "agy": {
+      "description": "使用官方更新程式更新已安裝的Antigravity CLI",
+      "error": {
+        "not_found": "在PATH上未發現反重力CLI (agy)。先安裝： https://antigravity.google/docs/cli/tutorial",
+        "execution": "無法運行 agy 更新： {message}",
+        "signal": "agy 更新被{signal}中斷。"
+      }
+    }
   },
   "repl": {
     "description": "與 LLM 互動式多輪 REPL",

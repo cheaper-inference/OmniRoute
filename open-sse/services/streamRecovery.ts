@@ -39,7 +39,7 @@ function isToolcallOrderFixEnabled(): boolean {
 export const EMPTY_STREAM_SIBLING_RECOVERY_FLAG = "EMPTY_STREAM_SIBLING_RECOVERY_ENABLED";
 
 /**
- * #16438 opt-in: Claude/Codex empty-stream content probe plus a bounded retry on a
+ * #16438 opt-in: empty-stream content probe plus a bounded retry on a
  * sibling connection. Fail-closed: any resolution failure keeps the release behavior.
  */
 export function isEmptyStreamSiblingRecoveryEnabled(): boolean {
@@ -48,6 +48,24 @@ export function isEmptyStreamSiblingRecoveryEnabled(): boolean {
   } catch {
     return false;
   }
+}
+
+// Providers covered by the #16438 probe, including OpenRouter's native chat stream (#20092).
+const EMPTY_STREAM_CONTENT_PROBE_PROVIDERS: ReadonlySet<string> = new Set([
+  "claude",
+  "codex",
+  "openrouter",
+]);
+
+export function shouldArmEmptyStreamContentProbe(
+  provider: string | null | undefined,
+  flagEnabled?: boolean
+): boolean {
+  return (
+    provider != null &&
+    EMPTY_STREAM_CONTENT_PROBE_PROVIDERS.has(provider) &&
+    (flagEnabled ?? isEmptyStreamSiblingRecoveryEnabled())
+  );
 }
 
 /** Raised internally when an upstream stream ends without a terminal SSE marker. */

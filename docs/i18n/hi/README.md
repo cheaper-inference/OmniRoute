@@ -1408,7 +1408,7 @@ Linux/systemd Quadlet सेटअप।
   <tr><td nowrap><b>रनटाइम</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, 22.22.2 से, और 24.x से 26.x तक)। Bun 1.4.2 को केवल कुछ बिल्ड स्क्रिप्ट चलाने और सर्वोत्तम-प्रयास संगतता पथ के लिए पिन किया गया है; यह समर्थित रनटाइम नहीं है</td></tr>
   <tr><td nowrap><b>भाषा</b></td><td>ऐप और स्ट्रीमिंग इंजन के लिए TypeScript 6 (<code>src/</code> और <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code> में ES-मॉड्यूल JavaScript है</td></tr>
   <tr><td nowrap><b>फ़्रेमवर्क</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, साथ में विक्रेता-समाविष्ट Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>डेटाबेस</b></td><td>better-sqlite3 के माध्यम से WAL जर्नलिंग वाला SQLite, ड्राइवर फ़ॉलबैक शृंखला के साथ — <code>src/lib/db/</code> में 178 मॉड्यूल, 269 माइग्रेशन</td></tr>
+  <tr><td nowrap><b>डेटाबेस</b></td><td>better-sqlite3 के माध्यम से WAL जर्नलिंग वाला SQLite, ड्राइवर फ़ॉलबैक शृंखला के साथ — <code>src/lib/db/</code> में 178 मॉड्यूल, 271 माइग्रेशन</td></tr>
   <tr><td nowrap><b>मेमोरी</b></td><td>SQLite FTS5 फुल-टेक्स्ट सर्च + टाइप्ड डीके के साथ int8-क्वांटाइज़्ड वेक्टर एम्बेडिंग; वैकल्पिक Qdrant</td></tr>
   <tr><td nowrap><b>स्कीमा</b></td><td>Zod 4 — API कॉन्ट्रैक्ट और MCP टूल इनपुट/आउटपुट सत्यापन</td></tr>
   <tr><td nowrap><b>प्रोटोकॉल</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 टूल) + A2A v0.3 (JSON-RPC 2.0 + SSE), साथ में A2A v1.0 क्लाइंट संगतता</td></tr>

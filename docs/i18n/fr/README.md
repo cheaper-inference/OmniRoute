@@ -1408,7 +1408,7 @@ Technologies utilisées pour construire OmniRoute, telles qu’elles sont décla
   <tr><td nowrap><b>Environnement d’exécution</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x à partir de 22.22.2, et 24.x à 26.x). Bun 1.4.2 est épinglé uniquement pour exécuter quelques scripts de build et un chemin de compatibilité avec fonctionnement optimal possible ; ce n’est pas un environnement d’exécution pris en charge</td></tr>
   <tr><td nowrap><b>Langage</b></td><td>TypeScript 6 pour l’application et le moteur de streaming (<code>src/</code> et <code>open-sse/</code>) ; la CLI <code>omniroute</code> dans <code>bin/</code> est en JavaScript ES module</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, avec le kit d’interface utilisateur Keak CI intégré au dépôt (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Base de données</b></td><td>SQLite avec journalisation WAL via better-sqlite3, avec une chaîne de repli des pilotes — 178 modules dans <code>src/lib/db/</code>, 269 migrations</td></tr>
+  <tr><td nowrap><b>Base de données</b></td><td>SQLite avec journalisation WAL via better-sqlite3, avec une chaîne de repli des pilotes — 178 modules dans <code>src/lib/db/</code>, 271 migrations</td></tr>
   <tr><td nowrap><b>Mémoire</b></td><td>Recherche en texte intégral SQLite FTS5 + plongements vectoriels quantifiés en int8 avec décroissance typée ; Qdrant en option</td></tr>
   <tr><td nowrap><b>Schémas</b></td><td>Zod 4 — contrats d’API et validation des entrées/sorties des outils MCP</td></tr>
   <tr><td nowrap><b>Protocoles</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 outils) + A2A v0.3 (JSON-RPC 2.0 + SSE), avec compatibilité client A2A v1.0</td></tr>
