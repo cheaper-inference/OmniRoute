@@ -70,6 +70,7 @@ const CODE = {
   rowSumLiveLabel: "~12.7B",
   rowSumTotalLabel: "~12.7B",
   publicFreeTierBudget: { steady: 1623200000, pools: [], oneTime: [] },
+  freeTierProviderRows: [],
 };
 
 const FREE_CATALOG_FACT_KEYS = [
@@ -93,6 +94,7 @@ const FREE_CATALOG_FACT_KEYS = [
   "rowSumLiveLabel",
   "rowSumTotalLabel",
   "publicFreeTierBudget",
+  "freeTierProviderRows",
 ];
 
 const calls: SpawnCall[] = [];
@@ -359,13 +361,15 @@ describe("snapshot serialization", () => {
 
   it("code fact keys end with the free-catalog keys in order", () => {
     assert.deepEqual(CODE_FACT_KEYS.slice(-FREE_CATALOG_FACT_KEYS.length), FREE_CATALOG_FACT_KEYS);
-    // The five the public surfaces print, last, so a consumer can slice them off.
-    assert.deepEqual(CODE_FACT_KEYS.slice(-5), [
+    // The six the public surfaces print, last, so a consumer can slice them off. The provider
+    // rows are the newest and stay last: a snapshot written before them is still a prefix.
+    assert.deepEqual(CODE_FACT_KEYS.slice(-6), [
       "headlineSteadyLabel",
       "headlineFirstLabel",
       "rowSumLiveLabel",
       "rowSumTotalLabel",
       "publicFreeTierBudget",
+      "freeTierProviderRows",
     ]);
   });
 });

@@ -8,6 +8,7 @@ import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { APP_CONFIG } from "@/shared/constants/appConfig";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import { shouldShowKimiSponsorBanner } from "./kimiSponsorBannerGate";
 import { KIMI_BRAND_COLOR } from "./providers/featuredProviders";
 
@@ -45,7 +46,7 @@ function subscribe(callback: () => void) {
   return () => window.removeEventListener(DISMISS_EVENT, callback);
 }
 
-// SSR has no localStorage, so the server always renders the banner visible;
+// SSR has no localStorage, so the server assumes the banner was not dismissed;
 // useSyncExternalStore reconciles that against the real client-side value
 // right after hydration (mirroring useTheme's systemPrefersDark pattern),
 // with no hydration mismatch and no setState-in-effect.
@@ -64,9 +65,10 @@ function getServerSnapshot() {
  */
 export default function KimiSponsorBanner() {
   const t = useTranslations("kimiSponsorBanner");
+  const storeEdition = useStoreEdition();
   const visible = useSyncExternalStore(subscribe, isNotDismissed, getServerSnapshot);
 
-  if (!visible || !shouldShowKimiSponsorBanner(APP_CONFIG.version)) {
+  if (storeEdition || !visible || !shouldShowKimiSponsorBanner(APP_CONFIG.version)) {
     return null;
   }
 

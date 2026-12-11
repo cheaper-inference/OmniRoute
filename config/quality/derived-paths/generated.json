@@ -25,6 +25,12 @@
       "refreshedBy": "npm run release:refresh-derived (or npm run facts)"
     },
     {
+      "id": "reach-facts",
+      "paths": ["docs/reference/reach-facts.json"],
+      "why": "Snapshot of the collector's reach metrics used to update the README distribution and video figures during the nightly derived refresh.",
+      "refreshedBy": "node scripts/release/reach-facts.mjs (nightly derived refresh)"
+    },
+    {
       "id": "docker-pulls-badge",
       "paths": ["docs/badges/docker-pulls.json"],
       "why": "shields.io endpoint payload for the README docker pulls badge: the pull counts of diegosouzapw/omniroute (legacy, keeps the history) and cheaperinference/omniroute (organization), which Docker Hub counts separately, summed by the docker-pulls step. It stores only the formatted message, so it changes only when the displayed number does.",

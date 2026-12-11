@@ -96,52 +96,47 @@ A figyelmeztetéseket olyan, külső féltől származó csomagok elavult peerf�
 
 ---
 
-## Blokkolt npm install-szkriptekre vonatkozó figyelmeztetés (globális telepítés)
+## npm install-scripts blokkolt figyelmeztetés (globális telepítés)
 
 <a name="npm-install-scripts-blocked-warning-global-install"></a>
 
-Az `npm install -g omniroute` futtatásakor az npm újabb verziói (v11+ és v12+) alapértelmezés szerint blokkolják a csomagok életciklus-szkriptjeit, és az install-szkriptekre vonatkozó figyelmeztetést jelenítenek meg:
-
-```
-npm warn install-scripts 7 packages had install scripts blocked because they are not covered by allowScripts:
-  omniroute@<version> (postinstall: node scripts/build/postinstall.mjs)
-  keytar, @parcel/watcher, @swc/core, protobufjs, esbuild, onnxruntime-node
-```
-
-### Figyelmen kívül hagyható ez a figyelmeztetés?
-
-**Részben igen, de a szkriptek nélküli futtatás nem ajánlott.** Az OmniRoute biztonságos tartalékmegoldásokat tartalmaz: ha a natív `better-sqlite3` kötések nem tölthetők be az önálló csomagból, az alkalmazás alternatív illesztőprogramokra, például a `node:sqlite` vagy a `sql.js` használatára áll át (lásd: [SQLite futtatókörnyezet feloldása](../ops/SQLITE_RUNTIME.md)). A kiszolgáló továbbra is elindul, de a WASM-alapú tartalékmegoldások, például a `sql.js` használata letiltja az SQLite WAL (Write-Ahead Logging, előreíró naplózás) módját, és növeli a memóriahasználatot, valamint a lemezszinkronizálás többletterhelését.
-
-### Mely szkriptek szükségesek ténylegesen?
-
-Nem minden blokkolt szkript elengedhetetlen az OmniRoute futtatásához:
-
-- **Elengedhetetlen (`omniroute`, `better-sqlite3`):** Az OmniRoute egy önálló Next.js-alkalmazáscsomagból (`dist/`) fut. A telepítés során az npm letölti vagy lefordítja a gazdarendszerhez tartozó natív SQLite-illesztőprogramot a legfelső szintű `node_modules/better-sqlite3/` könyvtárban. Az OmniRoute `postinstall` szkriptje (`scripts/build/postinstall.mjs`) ezután ellenőrzi és a `dist/node_modules/` könyvtárba másolja ezeket a gazdarendszer-specifikus bináris fájlokat, hogy az önálló kiszolgáló hozzáférhessen hozzájuk. Ha az `omniroute` postinstall szkriptje blokkolva van, ez a másolási lépés kimarad.
-- **Opcionális/tranzitív (`keytar`, `@parcel/watcher`, `@swc/core`, `protobufjs`, `esbuild`):** Ezek fordítási segédeszközök, fájlfigyelő eszközök vagy rendszerkulcstár-segédprogramok. Engedélyezésük megszünteti a fordítási figyelmeztetéseket, de az alapvető útválasztási funkciókhoz nem szükségesek.
-- **Kizárt (`onnxruntime-node`):** Ez a helyi MI-beágyazások opcionális függősége, és **nem** szükséges az OmniRoute futtatásához. A postinstall szkriptje körülbelül 300 MB-nyi CUDA-erőforrást tölt le a NuGet szolgáltatásból; ne vegye fel az engedélyezési listára, hacsak nem kíván kifejezetten helyi ONNX-gyorsítást használni támogatott hardveren.
-
-### Ajánlott megoldás
-
-A szükséges telepítési szkriptek globális telepítés közbeni engedélyezéséhez és a figyelmeztetések megszüntetéséhez adja meg a `--allow-scripts` kapcsolót az OmniRoute és natív függőségei számára:
+Az újabb npm-verziók figyelmeztethetnek a blokkolt függőségi horgokra. Telepítse úgy, hogy az opcionális platform engedélyezve van, és az életciklus-horgok le vannak tiltva.
 
 ```bash
-npm install -g omniroute --allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-Másik lehetőségként ezt tartósan is beállíthatja a felhasználói fiókja alatt végzett összes globális telepítéshez:
+A diagnosztikai kimenetben található `better-sqlite3.serverReady` jelzi, hogy a kiszolgáló képes-e betölteni `better-sqlite3` az npm-telepítésből, megnyitni `:memory:`, és végrehajtani egy lekérdezést. A közzétett csomag feloldja a függőségeket a fogyasztó `node_modules` fájljából. A megfelelő wreq-kötés opcionális platformként érkezik.
+
+### Meglévő hitelesítő adatok a rendszer kulcstartójában
+
+Ha már használja a kulcstartót CLI hitelesítő adatokhoz, akkor az alábbi kontextusok használata előtt készítse elő a telepített `keytar@7.9.0` összerendelést:
 
 ```bash
-npm config set allow-scripts=omniroute,better-sqlite3,keytar,@parcel/watcher,@swc/core,protobufjs,esbuild --location=user
-npm install -g omniroute
+omniroute runtime repair --keytar
 ```
 
-### A telepítés ellenőrzése
-
-A telepítés után futtassa a beépített diagnosztikai eszközt annak ellenőrzéséhez, hogy a natív kötések és a futtatókörnyezet megfelelően működnek-e:
+Ez az explicit kompatibilitási művelet lekérheti a keytar előfelépítését GitHub az npm csomagintegritás-ellenőrzésén kívül. Ha az előépítés nem elérhető, a Keytar hook használhat egy helyi eszközláncot. Az npm 12-n ehelyett csak a felülvizsgált verziót választhatja a globális telepítés során.
 
 ```bash
-omniroute doctor
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
 ```
+
+### Opcionális ONNX CPU futási idő
+
+A ONNX csomag tartalmazza CPU binárisokat. A régebbi, engedélyezett életciklusú npm-kiadásokon a Linux x64 ONNX hook megkísérelheti a CUDA letöltését NuGet webhelyről. Az npm megszakíthatja az opcionális függőségi láncot, ha a horog meghibásodik. Telepítse újra `--ignore-scripts --include=optional` vel a csomagolt CPU futtatókörnyezet használatához. Ha aktív örökölt életciklusokkal kell tesztelnie, állítsa be a `ONNXRUNTIME_NODE_INSTALL=skip` környezeti változót az npm futtatása előtt.
+
+ONNX Runtime 1.30.0 CPU kötéseket tartalmaz Linux glibc és Windows számára x64-en és arm64-en, valamint macOS az arm64-en. Az Intel macOS, Linux musl és Android/Termux kívül esnek ezen a CPU bináris készleten. LLMLingua tömörítés meghiúsul, ha az opcionális futási ideje nem érhető el. Az alapkiszolgáló és a wreq egymástól függetlenül működhet.
+
+### Forráspénztárból
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+A pénztár alapértelmezés szerint blokkolja az életciklus-horogokat. `setup:dev` előkészíti az áttekintett fejlesztői eszközöket, ellenőrzi a natív függőségeket, szinkronizálja `.env` `.env.example` ből, és telepíti a Git-horgokat.
 
 ---
 
@@ -185,177 +180,107 @@ nem tartalmazza ezeket.
 
 ---
 
-## Téves antivírus-riasztások
+## A víruskereső téves pozitívumok
 
 <a name="antivirus-false-positives"></a>
 
-### Az Avast/AVG karanténba helyezi a `README.md` fájlt `MD:HttpRequest-inf[Susp]` jelzéssel
+### Avast/AVG karantén `README.md` a `MD:HttpRequest-inf[Susp]`
 
-**Ez téves riasztás. Semmi sem fertőzött, és nincs szükség semmilyen beavatkozásra.**
+**Ez hamis pozitív eredmény. Semmi sem fertőzött, és nincs szükség intézkedésre.**
 
-Az Avast és az AVG olyan heurisztikát futtat, amely megjelöli a sok, HTTP-kérésnek tűnő
-hivatkozást tartalmazó egyszerű szöveges/Markdown-fájlokat. Az OmniRoute `README.md` fájlja
-az npm-csomag része (szerepel a `package.json` → `files` mezőben), ezért globális telepítéskor
-a `node_modules/omniroute/README.md` helyre kerül — és körülbelül 15
-`http://localhost:20128/...` példát tartalmaz (az MCP HTTP/SSE-végpontokat, az A2A
-`.well-known` URL-jét és `curl`-példákat). Ez a hivatkozássűrűség elegendő a heurisztika
-aktiválásához.
+Avast and AVG run a heuristic that flags plain-text/Markdown files containing many HTTP-request-looking links. OmniRoute's `README.md` ships inside the npm package (it is listed in `package.json` → `files`), so it lands at `node_modules/omniroute/README.md` on a global install — and it contains ~15 `http://localhost:20128/...` examples (the MCP HTTP/SSE endpoints, the A2A `.well-known` URL, and `curl` snippets). That link density is enough to trip the heuristic.
 
-Ha ez csak nemrég kezdődött: a fájl jellege nem változott. A README végponttáblázata
-kibővült (bekerült az MCP HTTP + SSE + A2A), és további `curl`-példák kerültek bele,
-ami átléptette a küszöbértéket.
+Ha ez csak nemrég kezdődött: a fájl természetben nem változott. A README megnövelte a végpontok tábláját (MCP HTTP + SSE + A2A hozzáadásra került) és további `curl` példák, amelyek túllépték a küszöböt.
 
-A fájl pusztán passzív dokumentáció, végrehajtható tartalom nélkül. Biztonságosan
-visszaállíthatja a karanténból.
+A fájl inert dokumentáció nulla végrehajtható tartalommal. Nyugodtan visszaállíthatja a karanténból.
 
-**Teendők:**
+**Mit kell tenni:**
 
-1. **Állítsa le az értesítéseket** — adja hozzá a telepítési könyvtárat az antivírus
-   kivételeihez (Avast: Beállítások → Kivételek), megadva a globális `node_modules`
-   elérési útját és/vagy az OmniRoute adatkönyvtárát (`~/.omniroute/`).
-2. **Jelentse a téves riasztást** — <https://www.avast.com/false-positive-file-form.php>,
-   és csatolja a karanténba helyezett `README.md` fájlt. Ez a megoldás mindenkinek segít,
-   mivel a gyártó heurisztikája reagál túl egy szövegfájlra.
+1. **Állítsa le az értesítéseket** — zárja ki a telepítési könyvtárat a víruskeresőben (Avast: Settings → Exceptions), és adja hozzá a globális `node_modules` elérési utat and/or a OmniRoute adatkönyvtárat (`~/.omniroute/`).
+2. **Jelentse a hamis pozitívat** — <https://www.avast.com/false-positive-file-form.php>, a karanténba helyezett `README.md` csatolása . Ez az a javítás, amely mindenkinek segít, mivel ez a szállító heurisztikus túlreagálása egy szöveges fájlra.
 
-**Miért nem „javítjuk ki” ezt a saját oldalunkon:** az összes példa
-`http://localhost` címet használ, a localhost pedig önaláírt tanúsítványokkal járó
-nehézségek nélkül nem használhat `https` protokollt. A dokumentáció eltorzítása azért,
-hogy elkerüljük egyetlen gyártó heurisztikáját, minden olvasónak hátrányt okozna egy
-ellenőrzőszoftver hibája miatt.
+**Miért nem "javítjuk" ezt a magunk oldaláról:** a példák mindegyike `http://localhost`, és a localhost nem lehet `https` önaláírt tanúsítvány súrlódása nélkül. Ha a dokumentumokat úgy kezelik, hogy elkerüljék az egyik szállító heurisztikáját, az minden olvasónak ártana, ha kielégítené a szkennerhibákat.
 
-### A Kaspersky `PDM:Trojan.Win32.Generic` jelzéssel látja el az asztali alkalmazást
+### A Kaspersky a Desktop alkalmazást `PDM:Trojan.Win32.Generic` ként jelöli meg
 
-**Ez egy viselkedésalapú heurisztika téves riasztása. Semmi sem fertőzött.** A Kaspersky
-`PDM:` előtagja azt jelenti, hogy az ítélet a Proactive Defense Module (System Watcher)
-moduljától származik, amely azt vizsgálja, hogy a telepítő mit _csinál_, ahelyett, hogy
-ismert kártevőkkel vetné össze. Aktiválódásakor a Kaspersky „visszagörgeti” a teljes
-telepítést — törölve a már kiírt fájlokat —, így az alkalmazás sérültté válik vagy eltűnik.
+**Ez hamis pozitív eredmény a viselkedési heurisztika alapján. Semmi sem fertőzött.** A Kaspersky `PDM:` előtagja azt jelenti, hogy az ítélet a proaktív védelmi modulból (Rendszerfigyelő) származik, amely a telepítő _tevékenységét_ ítéli meg, nem pedig az ismert rosszindulatú programokkal. Amikor elindul, a Kaspersky "visszagörgeti" a teljes telepítést — törli azokat a fájlokat, amelyeket már írt — így az alkalmazás tönkremegy vagy hiányzik.
 
-Az általa megjelölt fájlok az asztali alkalmazáshoz mellékelt, deklarált, nyílt forráskódú
-függőségek szabványos részei, például:
+Az általa megjelölt fájlok deklarált, nyílt forráskódú függőségek törzsrészei az asztali alkalmazással, például:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` és
-  `workerProcessEntry.js` — a [Playwright](https://playwright.dev), az alkalmazáson belüli
-  szolgáltatói bejelentkezéshez és a böngészőalapú csevegéshez használt
-  böngészőautomatizálási könyvtár.
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — a rögzített `wreq-js` natív kötés, amelyet böngésző-ujjlenyomattal ellátott HTTP-hez
-  használunk a webes sütiket alkalmazó szolgáltatóknál (`<arch>` értéke `x64` vagy
-  `arm64`).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` és `workerProcessEntry.js` — [Playwright](https://playwright.dev), az alkalmazáson belüli szolgáltatói bejelentkezéshez és a böngésző által támogatott csevegéshez használt böngésző-automatizálási könyvtár.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — a rögzített `wreq-js` natív kötés, amelyet a böngésző ujjlenyomattal ellátott HTTP használnak a web-cookie-szolgáltatóknál (`<arch>` a `x64` vagy `arm64`).
 
-**Miért aktiválódik:** a Windows-telepítő **még nincs kódaláírva**, ezért egy aláíratlan
-NSIS-telepítőnek nincs reputációja, és a viselkedésalapú heurisztikák maximális
-agresszivitással futnak. Egy mellékelt natív DLL-lel és a
-`%LOCALAPPDATA%\Programs\OmniRoute` alá írt több száz `.js` fájllal együtt (beleértve a
-Next.js önálló buildjéből származó, hash-utótaggal ellátott csomagkönyvtárakat) ez elegendő
-a heurisztika aktiválásához. A kódaláírás tervben van; annak bevezetéséig ez az új
-kiadásoknál ismét előfordulhat.
+**Miért tüzel:** a Windows telepítő az** még nincs kóddal aláírva** , tehát az előjel nélküli NSIS telepítőnek nulla a hírneve, és a viselkedési heurisztika maximális agresszió mellett fut. Egy kötegelt natív DLL vel és több száz `%LOCALAPPDATA%\Programs\OmniRoute` alatt írt `.js` fájllal kombinálva (beleértve a Next.js önálló buildjének hash-utótagú csomagkönyvtárait is), ez elegendő a heurisztika kioldásához. Tervezik a kód aláírását; amíg le nem érkezik, az új kiadások ezt megismételhetik.
 
-**Teendők:**
+**Mit kell tenni:**
 
-1. **Először ellenőrizze a letöltést** (ezzel kizárható, hogy a fájlt manipulálták).
-   Minden kiadáshoz tartozik egy `latest.yml`, amelynek `sha512` mezője (base64) az
-   `OmniRoute.Setup.<version>.exe` telepítőre vonatkozik. A PowerShellben, a telepítőt
-   tartalmazó mappából:
+1. **Először ellenőrizze a letöltést** (kizárja a manipulált fájlt). Minden kiadás közzéteszi `latest.yml`, amelynek `sha512` mezője (base64) lefedi a `OmniRoute.Setup.<version>.exe` telepítőjét. PowerShell ben a telepítőt tartalmazó mappából:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   A kimenetnek egyeznie kell a `latest.yml` → `sha512` értékével. Ha nem egyezik,
-   törölje a fájlt, és kizárólag a [GitHub kiadási oldaláról](https://github.com/diegosouzapw/OmniRoute/releases)
-   töltse le újra.
-2. **Állítsa vissza és adja hozzá a kivételekhez** — állítsa vissza a visszagörgetett
-   elemeket a karanténból, és adja hozzá a `%LOCALAPPDATA%\Programs\OmniRoute` helyet a
-   kivételekhez (Kaspersky → Beállítások → Fenyegetések és kivételek), majd telepítse újra.
-3. **Jelentse a téves riasztást** — <https://opentip.kaspersky.com/>. A felhasználók által
-   beküldött tévesriasztás-jelentések valóban felgyorsítják az engedélyezési listára
-   kerülést.
+   A kimenetnek meg kell egyeznie `latest.yml` → `sha512`. Ha nem, törölje a fájlt, és csak a [GitHub kiadások oldaláról](https://github.com/cheaper-inference/OmniRoute/releases) töltse le újra.
+2. **+ kizárásának visszaállítása** — állítsa vissza a visszavont elemeket a karanténból, és adjon hozzá egy kizárást `%LOCALAPPDATA%\Programs\OmniRoute` (Kaspersky → Settings → Threats and Exclusions), majd telepítse újra.
+3. **Jelentse a hamis pozitívat** — <https://opentip.kaspersky.com/>. A felhasználók által benyújtott FP jelentések valóban felgyorsítják az engedélyezési listát.
 
 ---
 
-## Node.js-kompatibilitás
+## Node.js kompatibilitás
 
 <a name="nodejs-compatibility"></a>
 
-### A bejelentkezési oldal összeomlik, vagy „Module self-registration” hibát jelenít meg
+### A bejelentkezési oldal összeomlik, vagy „Modul önregisztráció” hibaüzenet jelenik meg
 
-**Ok:** Az OmniRoute által jóváhagyott biztonságos futtatókörnyezeti minimumon kívüli Node.js-verziót használ. A leggyakoribb eset egy olyan régebbi Node 22- vagy 24-javítóverzió használata, amely nem éri el az OmniRoute által megkövetelt, biztonsági javításokat tartalmazó minimumot.
+**Ok:** Ön egy Node.js verziót futtat, amely kívül esik OmniRoute jóváhagyott biztonságos futásidejű padlóján. A leggyakoribb eset egy régebbi 22-es vagy 24-es csomóponti javítási szint futtatása, amely a OmniRoute által megkövetelt javított biztonsági szint alá esik.
 
 **Tünetek:**
 
-- A bejelentkezési oldal üres képernyőt vagy szerverhibát jelenít meg
-- A konzolon az `Error: Module did not self-register` üzenet vagy hasonló natív kötési hiba jelenik meg
-- Ha a futtatókörnyezet nem felel meg a támogatott biztonsági szabályzatnak, a bejelentkezési oldalon egy **narancssárga figyelmeztető sáv** jelenik meg a Node-verzióval
+- A bejelentkezési oldalon üres képernyő vagy szerverhiba jelenik meg
+- A konzol `Error: Module did not self-register` vagy hasonló natív kötési hibákat mutat
+- A bejelentkezési oldalon megjelenik egy** narancssárga figyelmeztető banner** a Node verziójával, ha a futási környezet kívül esik a támogatott biztonságos házirenden
 
-**Megoldás:**
+**Javítás:**
 
-1. Telepítsen egy támogatott Node.js LTS-kiadást (ajánlott: Node.js 24.x):
+1. Telepítsen egy támogatott Node.js LTS kiadást (ajánlott: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. Ellenőrizze a verziót: a `node --version` parancsnak `v24.0.0` vagy újabb verziót kell megjelenítenie a 24.x LTS-ágon
-3. Telepítse újra az OmniRoute-ot: `npm install -g omniroute`
-4. Indítsa újra: `omniroute`
+2. Ellenőrizze a verziót: `node --version` `v24.0.0` vagy újabbat kell mutatnia a 24.x LTS sorban
+3. Telepítse újra OmniRoute: `npm install -g omniroute`
+4. Újraindítás: `omniroute`
 
-> **Támogatott biztonságos verziók:** `>=22.22.2 <23` vagy `>=24.0.0 <27`. A Node.js 24.x LTS (Krypton) és a Node.js 26 teljes mértékben támogatott.
+> **Támogatott biztonságos verziók:** `>=22.22.2 <23` vagy `>=24.0.0 <27`. Node.js 24.x LTS (kripton) és Node.js 26 teljes mértékben támogatott.
 
-### npm v11+: a `better-sqlite3` nincs telepítve (Cannot find module)
+### npm v11 +: `better-sqlite3` nincs telepítve (nem található a modul)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**Ok:** Az npm v11 (amely a Node.js 24+ része) alapértelmezés szerint blokkolja az opcionális
-függőségek telepítési szkriptjeit. Mivel a `better-sqlite3` az `optionalDependencies`
-között szerepel, és natív fordítást igényel (`node-gyp rebuild`), az npm észrevétlenül kihagyja.
+Az opcionális csomag hiányozhat, ha a telepítés kihagyta az opcionális függőségeket. A `better-sqlite3` csomagban egy használható előépítés található a támogatott platformhoz és architektúrához.
 
-**Tünetek:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- A szerver induláskor összeomlik a `Cannot find module 'better-sqlite3'` hibával
-- Az `ls node_modules/better-sqlite3` parancs a „No such file or directory” üzenetet jeleníti meg
-- Az `npm ls better-sqlite3` parancs az `(empty)` eredményt jeleníti meg
+Ha a várt csomag telepítve van, és a natív lekérdezés sikertelen, állítsa le a kiszolgálót, és futtassa `omniroute runtime repair`. Ez lefuttatja az áttekintett forrásfelépítést a telepített SQLite csomagban, és ellenőrzi a kapott összerendelést. A forrásfelépítésnek írási hozzáférésre van szüksége ahhoz a csomaghoz, egy C ++ eszközlánchoz és Node.js fejlécekhez. Termuxon telepítse a helyi összeállítási eszközöket (`pkg install python clang make`), mielőtt javítást kérne.
 
-**Megoldás:**
+OmniRoute visszaeshet a többi elérhető SQLite illesztőprogramra. Lásd [SQLite Runtime Resolution részt](../ops/SQLITE_RUNTIME.md) a tartalék sorrendért.
 
-1. Engedélyezze a telepítési szkripteket, majd telepítse újra:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. Vagy telepítse manuálisan az előre lefordított csomagot:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. Ellenőrizze, hogy működik-e: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / „slice is not valid mach-o file”
+### macOS: `dlopen` / "a szelet nem érvényes mach-o fájl"
 
 <a name="macos-native-module-rebuild"></a>
 
-**Ok:** Egy globális `npm install -g omniroute` után előfordulhat, hogy a csomagban található natív `better-sqlite3` binárist a helyben futótól eltérő architektúrához vagy Node.js ABI-hoz fordították. Ez gyakori macOS rendszeren (Apple Silicon és Intel esetén egyaránt), ha az előre lefordított bináris nem egyezik a környezettel.
-
-**Tünetek:**
-
-- A szerver induláskor azonnal leáll egy `dlopen` hibával
-- A hiba tartalmazza a `slice is not valid mach-o file` szöveget
-- Teljes példa:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**Megoldás — fordítsa újra a helyi környezethez (nincs szükség régebbi Node.js-verzióra):**
+Egy másik CPU architektúrából származó összerendelés meghiúsulhat `slice is not valid mach-o file` segítségével. Ugyanazt a Node.js architektúrát használja a telepítéshez és a kiszolgáláshoz. Az Apple Silicon esetében ellenőrizze `process.arch` az újratelepítés előtt.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **Megjegyzés:** Ez újrafordítja a natív kötést a helyi Node.js-verzióhoz és CPU-architektúrához, megoldva ezzel a bináris inkompatibilitását. A hivatalosan támogatott futtatókörnyezeti tartomány **`>=22.22.2 <23` vagy `>=24.0.0 <27`** (`SUPPORTED_NODE_RANGE` a `src/shared/utils/nodeRuntimeSupport.ts` fájlban, összhangban a `package.json` `engines` mezőjével). A Node.js 24.x LTS (Krypton) és a Node.js 26 teljes mértékben támogatott a `better-sqlite3` v12.x verziójával.
+Ha a várt SQLite csomag jelen van, és az összerendelés továbbra is sikertelen a lekérdezésben, telepítse az Xcode Command Line Tools programot, és futtassa `omniroute runtime repair`.
 
 ---
 
@@ -886,10 +811,10 @@ További tünetek:
 
 ---
 
-## Továbbra is elakadt?
+## Még mindig elakadt?
 
-- **GitHub-problémák**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **Architektúra**: A belső működés részleteit lásd a [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) dokumentumban
-- **API-referencia**: Az összes végpontot lásd a [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) dokumentumban
-- **Állapot-irányítópult**: A rendszer valós idejű állapotát az **Irányítópult → Állapot** alatt ellenőrizheti
-- **Fordító**: A formázási problémák hibakereséséhez használja az **Irányítópult → Fordító** lehetőséget
+- **GitHub problémák** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **Építészet** : Lásd [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) a belső részletekért
+- **API Referencia** : Lásd [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) az összes végpontot
+- **Egészségügyi irányítópult** : Ellenőrizze** Irányítópult → Health** valós idejű rendszerállapotért
+- **Fordító** : Használd** Dashboard → Translator** formátumproblémák elhárításához

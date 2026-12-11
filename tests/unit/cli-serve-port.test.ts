@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { installedAppDir } from "../../bin/cli/runtime/nativeDeps.mjs";
 
 /**
  * Replicate the parsePort + port resolution logic from bin/cli/commands/serve.mjs
@@ -49,40 +53,29 @@ test("serve command: --port option has no Commander default", async () => {
   const path = await import("node:path");
   const serveSource = fs.readFileSync(
     path.resolve(import.meta.dirname, "../../bin/cli/commands/serve.mjs"),
-    "utf-8",
+    "utf-8"
   );
   // Ensure the option does NOT have a third argument (Commander default)
   assert.match(serveSource, /\.option\("--port <port>",\s*t\("serve\.port"\)\)/);
 });
 
-/**
- * Replicate the APP_DIR resolution from bin/cli/commands/serve.mjs to verify the
- * backward-compatibility fallback introduced by the build-output-isolation refactor:
- * the standalone bundle now ships in `dist/`, but an upgrade over a partially-replaced
- * install — or a package built before the rename — must still boot from legacy `app/`.
- */
-function resolveAppDir(root: string, distServerExists: boolean): string {
-  return distServerExists ? `${root}/dist` : `${root}/app`;
-}
-
-test("serve app dir: resolves to dist/ when dist/server.js exists (current layout)", () => {
-  assert.equal(resolveAppDir("/opt/omniroute", true), "/opt/omniroute/dist");
+test("serve resolves dist/server.js and falls back to the original app path", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "omniroute-serve-layout-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  assert.equal(installedAppDir(root), join(root, "app"));
+  mkdirSync(join(root, "app"));
+  writeFileSync(join(root, "app", "server.js"), "");
+  assert.equal(installedAppDir(root), join(root, "app"));
+  mkdirSync(join(root, "dist"));
+  writeFileSync(join(root, "dist", "server.js"), "");
+  assert.equal(installedAppDir(root), join(root, "dist"));
 });
 
-test("serve app dir: falls back to legacy app/ when dist/server.js is absent (upgrade safety)", () => {
-  assert.equal(resolveAppDir("/opt/omniroute", false), "/opt/omniroute/app");
-});
-
-test("serve command: APP_DIR keeps the dist/ -> app/ backward-compat fallback", async () => {
-  const fs = await import("node:fs");
-  const path = await import("node:path");
-  const serveSource = fs.readFileSync(
-    path.resolve(import.meta.dirname, "../../bin/cli/commands/serve.mjs"),
-    "utf-8",
+test("serve uses the same app resolution as the packaged native probe", () => {
+  const serveSource = readFileSync(
+    join(import.meta.dirname, "../../bin/cli/commands/serve.mjs"),
+    "utf8"
   );
-  // Must probe dist/server.js and fall back to app/ — never hard-code dist/ only.
-  assert.match(
-    serveSource,
-    /existsSync\(join\(ROOT, "dist", "server\.js"\)\)\s*\?\s*join\(ROOT, "dist"\)\s*:\s*join\(ROOT, "app"\)/,
-  );
+  assert.match(serveSource, /const APP_DIR = installedAppDir\(ROOT\)/);
+  assert.match(serveSource, /probeBetterSqlite\(APP_DIR\)/);
 });

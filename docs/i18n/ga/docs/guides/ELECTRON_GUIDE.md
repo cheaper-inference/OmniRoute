@@ -4,9 +4,9 @@
 
 ---
 
-> **Foinse na fírinne:** `electron/` spás oibre** Nuashonraithe is déanaí:** 2026-06-28 — v3.8.40
+> **Foinse na fírinne:** `electron/` spás oibre
 
-OmniRoute ships a cross-platform desktop app (Windows / macOS / Linux) built on **Electron 41** + **electron-builder 26.10**. The desktop app spawns the Next.js standalone server as a child process, points a `BrowserWindow` at it, and adds a system tray, auto-updater, IPC bridge, and zero-config secret bootstrap.
+cuireann OmniRoute feidhmchlár deisce tras-ardán ar fáil (Windows / macOS / Linux) tógtha ar**Electron** +** leictreon-thógálaí 26.10** . Scaipeann an aip deisce an freastalaí Next.js standalone mar phróiseas linbh, cuireann sé `BrowserWindow` in iúl air, agus cuireann sé tráidire córais, auto-updater, droichead IPC, agus bootstrap rúnda nialas-config leis.
 
 ## Ailtireacht
 
@@ -149,6 +149,16 @@ Buaicphointí:
 - fanann `before-quit` suas le 5 s le haghaidh SIGTERM galánta (seicphointe WAL ) ansin cuireann SIGKILL.
 - Stopann lascóir calafoirt sa tráidire (`20128`, `3000`, `8080`) agus atosaíonn sé an freastalaí, ansin athlódálann sé an BrowserWindow.
 
+### An chéad chalafort eile saor in aisce (rogha an diúltaithe)
+
+De réir réamhshocraithe iarrann an freastalaí leabaithe port `20128` agus stopann sé ann. Le `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (bratach gné atosú-riachtanach, réamhshocraithe as), déanann `20128` gnóthach an app iarracht `20129` a `20133`, ceann ag an am, agus úsáid a bhaint as an chéad cheann is féidir é a cheangal.
+
+- **An áit a léitear an bhratach.** Is é CommonJS príomhphróiseas Electron agus cuireann sé tús leis an bhfreastalaí sula mbíonn aon bhunachar sonraí nó deais ann, mar sin léann sé an bhratach óna timpeallacht: timpeallacht an phróisis, `<DATA_DIR>/.env`, nó `<DATA_DIR>/server.env`. Ní léann an príomhphróiseas sáruithe ar phainéal na brataí; socraigh an athróg timpeallachta agus atosaigh an app. Níl aon spleáchas ar zod ag an aip pacáistithe, mar sin déantar an luach bratach agus na himeachtaí IPC a bhailíochtú de láimh i `electron/lib/localServerStartup.js` (cineál dian, raon calafoirt, cód teorann, comhartha meaitseála).
+- **Ní áirítear ach ceangal deimhnithe.** Tuairiscíonn an fillteán freastalaí (`server-ws.mjs`) `listening` nó an earráid éiste leis an mblaosc thar chainéal IPC príobháideach, clibáilte le comhartha in aghaidh an iarracht a théann an bhlaosc tríd an timpeallacht (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Ní bhogann an bhlaosc go dtí an chéad phort eile ach amháin tar éis `EADDRINUSE` a thuairiscigh an leanbh gníomhach agus imeacht an linbh sin. Ní údaraíonn clár eile a fhreagraíonn `200` ar `20128` rud ar bith riamh: leanann an fhuinneog URL, tráidire, `port-changed`, `server-status`, `get-app-info` agus `PORT`/`OMNIROUTE_PORT` an fhreastalaí an calafort a dheimhnigh an leanbh gníomhach (agus a sheiceáil sláinte ar aghaidh).
+- **Raon feidhme.** Mód áitiúil grafach leis an bport réamhshocraithe amháin. Coinníonn `PORT` nó `OMNIROUTE_PORT` sainráite , scoilt `API_PORT`/`DASHBOARD_PORT`, cianfhreastalaí, modh dev agus modh gan cheann an tosaithe aon-phoirt. Atosaíonn sé agus coinníonn lascóir an phoirt tráidire ag baint úsáide as an gcalafort deimhnithe agus ná déan cuardach arís. Níl aon aisíocaíocht randamach-port ann.
+- **Nuair a bhíonn gach port gnóthach** (nó teipeann ar an gceangal ar chúis eile mar `EACCES`) taispeánann an aip bosca earráide agus scoireann sé seachas fuinneog a oscailt.
+- **Bundles oidhreachta.** Ní féidir le beart nach dtuairiscíonn a `server-ws.mjs` a cheangal (tógálacha níos sine, nó `server.js` lom) port a dhearbhú, mar sin fanann an cuardach as agus is é an tosaithe an ceann oidhreachta.
+
 ## Bootstrap Rúnda nialais-config
 
 Ar an gcéad seoladh, gineann an príomhphróiseas go huathoibríoch agus leanann sé de rún in easnamh:
@@ -198,10 +208,10 @@ Socraigh trí `session.defaultSession.webRequest.onHeadersReceived`. Treoracha s
 
 ## Nuashonrú uathoibríoch
 
-Úsáideann sé `electron-updater` leis an soláthraí GitHub (`diegosouzapw/OmniRoute`).
+Úsáideann sé `electron-updater` leis an soláthraí GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
-- Imeachtaí curtha ar aghaidh chuig rindreálaí trí `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (le `percent`), `downloaded`, `error`
+- Imeachtaí curtha ar aghaidh chuig rindreálaí trí `update-status` IPC: `checking`, `available`, `not-available`, `downloading` ( le `percent`), `downloaded`, `error`
 - Maraíonn `installUpdate()` an freastalaí ansin glaonna `autoUpdater.quitAndInstall()`
 - Léimeadh i mód dev (`!app.isPackaged`)
 
@@ -210,6 +220,12 @@ Socraigh trí `session.defaultSession.webRequest.onHeadersReceived`. Treoracha s
 1. `npm run build` → Next.js ina aonar i `.next/standalone`.
 2. déanann `prepare-electron-standalone.mjs` → athchéimniú isteach i `.next/electron-standalone` agus athscríobhann sé cosáin iomlána taobh istigh `server.js` + `required-server-files.json` ionas gur féidir an beart a athlonnú.
 3. pacáistí `electron-builder` `main.js`, `preload.js`, `node_modules`, agus `extraResources: { ../.next/electron-standalone → app }`.
+
+### Suiteáil le scripteanna saolré díchumasaithe
+
+Rith `npm ci --ignore-scripts` i `electron/`. Níl aon crúcaí suiteála ceadaithe ag an gcomhad glas deisce. Úsáideann an sreabhadh oibre scaoileadh an suiteáil fréimhe céanna saor ó script le haghaidh an neamhspleách roinnte agus an t-aischur in aghaidh an rádala, ansin hiodráitíonn roghanna ardáin roimh phacáistiú.
+
+Éilíonn `prepare:bundle` an pacáiste céimnithe `better-sqlite3` agus an réamhthógáil Node-API don óstach. Le haghaidh tras-phacáistithe, socraigh `ELECTRON_TARGET_PLATFORM` agus `ELECTRON_TARGET_ARCHS` chun na spriocanna suiteálaithe a mheaitseáil. Úsáideann an scaoileadh Linux `linux` agus `x64,arm64` chun an dá réamhthógáil glibc a sheiceáil.
 
 ### Tóg spriocanna
 
@@ -240,7 +256,7 @@ Sáraíonn Env: `ELECTRON_SMOKE_APP_EXECUTABLE`, `ELECTRON_SMOKE_URL`, `ELECTRON
 
 ## Síniú Cóid
 
-dhéanann `electron/package.json`** nach bhfuil** dintiúir síniú sreinge go díreach. Cuir ar aghaidh iad trí env vars go `electron-builder`:
+déanann `electron/package.json`** nach bhfuil** dintiúir síniú sreinge go díreach. Cuir ar aghaidh iad trí env vars go `electron-builder`:
 
 ### macOS
 
@@ -273,7 +289,7 @@ Artifacts i dtír i `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Foilsítear eisiúintí chuig GitHub Releases (`diegosouzapw/OmniRoute`), agus is é sin freisin an áit a seiceálann `electron-updater` le haghaidh leaganacha nua.
+Foilsítear eisiúintí chuig GitHub Releases (`cheaper-inference/OmniRoute`), agus is é sin freisin an áit a seiceálann `electron-updater` le haghaidh leaganacha nua.
 
 ## Fabhtcheartú
 

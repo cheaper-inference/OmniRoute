@@ -53,11 +53,13 @@ function seedFeed({
   priceReference,
   tier = "community",
   generatedAt = GEN_AT,
+  models = [feedModel, { ...feedModel, provider: "groq" }],
 }: {
   rowSum?: unknown;
   priceReference?: unknown;
   tier?: "live" | "community";
   generatedAt?: string;
+  models?: unknown[];
 } = {}) {
   process.env.RADAR_ENABLED = "true";
   setRadarOptIn(true);
@@ -72,12 +74,12 @@ function seedFeed({
       version: VERSION,
       generatedAt,
       tier,
-      counts: { providers: 2, models: 2 },
+      counts: { providers: 2, models: models.length },
       providers: [
         { id: feedModel.provider, name: "Feed-only provider" },
         { id: "groq", name: "Groq" },
       ],
-      models: [feedModel, { ...feedModel, provider: "groq" }],
+      models,
       quirks: [],
       totals: {
         dedupedTokensPerMonth: OVERLAY_TOKENS * 2,
@@ -166,6 +168,88 @@ test("a fresh Radar feed supplies its row-sum and the overlay contributes to rea
   }
 });
 
+test("the summary counts feed gates and falls back to release gates only when omitted", async () => {
+  const release = FREE_MODEL_BUDGETS.find(
+    (row) => row.freeType === "one-time-initial" && row.gates?.includes("card")
+  );
+  assert.ok(release);
+  const real = computePublicFreeHeadline();
+  const totals = computeFreeModelTotals();
+  const overlayRow = { ...feedModel, provider: release.provider, modelId: release.modelId };
+
+  seedFeed({ models: [overlayRow] });
+  const omitted = await getSummary();
+  assert.equal(omitted.catalogSource, "radar-overlay");
+  assert.equal(omitted.realTokens, real.steadyRecurringTokens);
+  assert.equal(omitted.gatedRecurringTokens, totals.gatedRecurringTokens + OVERLAY_TOKENS);
+
+  seedFeed({
+    models: [
+      {
+        ...overlayRow,
+        budget: { kind: "rate_only" },
+        gates: ["phone"],
+        gatedTokensPerMonth: OVERLAY_TOKENS,
+      },
+    ],
+  });
+  const social = await getSummary();
+  assert.equal(social.realTokens, real.steadyRecurringTokens);
+  assert.equal(social.socialGatedTokens, real.socialGatedRecurringTokens + OVERLAY_TOKENS);
+  assert.equal(social.gatedRecurringTokens, totals.gatedRecurringTokens);
+
+  seedFeed({ models: [{ ...overlayRow, gates: [] }] });
+  const cleared = await getSummary();
+  assert.equal(cleared.realTokens, real.steadyRecurringTokens + OVERLAY_TOKENS);
+  assert.equal(cleared.socialGatedTokens, real.socialGatedRecurringTokens);
+  assert.equal(cleared.gatedRecurringTokens, totals.gatedRecurringTokens);
+});
+
+test("the summary preserves other gates and counts shared gated quotas once", async () => {
+  const { steadyRecurringTokens, socialGatedRecurringTokens, gatedRecurringTokens } =
+    computePublicFreeHeadline();
+  const budget = {
+    kind: "shared_pool",
+    poolId: "unknown-gate-pool",
+    tokensPerMonth: OVERLAY_TOKENS,
+  };
+  seedFeed({
+    models: [
+      { ...feedModel, modelId: "unknown-gate", budget, gates: ["phone", "future-gate"] },
+      { ...feedModel, modelId: "known-gate", budget, gates: ["card"] },
+      { ...feedModel, modelId: "unknown-eligibility", eligibilityGate: "future-eligibility" },
+      { ...feedModel, modelId: "avoid-gate", gates: ["future-gate"], tosRisk: "avoid" },
+      { ...feedModel, modelId: "disabled-gate", gates: ["future-gate"], enabled: false },
+    ],
+  });
+
+  const summary = await getSummary("?excludeTosAvoid=1");
+  assert.equal(summary.catalogSource, "radar-overlay");
+  assert.equal(summary.realTokens, steadyRecurringTokens);
+  assert.equal(summary.steadyRecurringTokens, steadyRecurringTokens);
+  assert.equal(summary.socialGatedTokens, socialGatedRecurringTokens);
+  assert.equal(summary.socialGatedRecurringTokens, socialGatedRecurringTokens);
+  assert.equal(summary.gatedRecurringTokens, gatedRecurringTokens + 2 * OVERLAY_TOKENS);
+  assert.ok(summary.gatedProviders.includes(feedModel.provider));
+  assert.equal(summary.modelCount, summary.perModel.length);
+  assert.ok(
+    summary.perModel.every((row) => !["avoid-gate", "disabled-gate"].includes(row.modelId))
+  );
+  assert.deepEqual(summary.perModel.find((row) => row.modelId === "unknown-gate")?.gates, [
+    "phone",
+    "other",
+  ]);
+  assert.equal(
+    summary.perModel.find((row) => row.modelId === "unknown-eligibility")?.eligibilityGate,
+    "other"
+  );
+
+  const unfiltered = await getSummary();
+  assert.ok(unfiltered.perModel.some((row) => row.modelId === "avoid-gate"));
+  assert.ok(unfiltered.perModel.every((row) => row.modelId !== "disabled-gate"));
+  assert.equal(unfiltered.gatedRecurringTokens, summary.gatedRecurringTokens + OVERLAY_TOKENS);
+});
+
 test("price metadata is supplied only by the feed being served", async () => {
   seedFeed({ priceReference: PRICE });
   const valid = await getSummary();
@@ -179,10 +263,16 @@ test("price metadata is supplied only by the feed being served", async () => {
 
   seedFeed({ tier: "live", priceReference: PRICE, rowSum: ROW_SUM });
   const anonymous = await getSummary();
-  assert.equal(anonymous.source.kind, "release");
-  assert.equal(anonymous.priceReference, null);
-  assert.equal(anonymous.rowSumSource, "release");
-  assert.deepEqual(anonymous.rowSum, expectedMirror(anonymous.source.servedAt));
+  assert.equal(anonymous.source.kind, "radar");
+  assert.deepEqual(anonymous.priceReference, PRICE);
+  assert.equal(anonymous.rowSumSource, "radar");
+  assert.deepEqual(anonymous.rowSum, {
+    method: "row-sum-v1",
+    liveTokens: ROW_SUM.liveTokensPerMonth,
+    retiredTokens: ROW_SUM.retiredTokensPerMonth,
+    totalTokens: ROW_SUM.totalTokensPerMonth,
+    retiredShare: ROW_SUM.retiredTokensPerMonth / ROW_SUM.totalTokensPerMonth,
+  });
 });
 
 test("an unsupported or absent feed row-sum uses the release mirror", async () => {

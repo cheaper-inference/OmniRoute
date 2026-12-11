@@ -161,6 +161,10 @@ export function finalizeTranslatedRequest({
     }
   }
   translatedBody.model = finalModelToUpstream;
+  // Messages and Gemini translation can drop OpenRouter's routing preferences.
+  if (provider === "openrouter" && body.provider !== undefined) {
+    translatedBody.provider = body.provider;
+  }
 
   const previousResponseIdPolicy = applyResponsesPreviousResponseIdPolicy(translatedBody, {
     mode: previousResponseIdMode,

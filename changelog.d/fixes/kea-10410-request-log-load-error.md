@@ -1,0 +1,1 @@
+- **fix(dashboard):** The Requests tab shows a failed log load (an expired dashboard session, say) as the kit alert with a Retry button in place of the "No requests" empty state, instead of a bare line of text above it; rows already on screen stay under the alert when a refresh fails

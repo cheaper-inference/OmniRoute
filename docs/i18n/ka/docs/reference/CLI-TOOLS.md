@@ -4,8 +4,6 @@
 
 ---
 
-ბოლო განახლება: 2026-08-23
-
 OmniRoute ინტეგრირდება CLI ინსტრუმენტების სამ კატეგორიასთან, რომლებიც გავრცელებულია დაფის სამ სპეციალურ გვერდზე:
 
 | გვერდი           | მარშრუტი                | კონცეფცია                                                                                     | დათვალეთ       |
@@ -14,7 +12,7 @@ OmniRoute ინტეგრირდება CLI ინსტრუმენ�
 | **CLI აგენტები** | `/dashboard/cli-agents` | ავტონომიური აგენტები თქვენ მიუთითებთ OmniRoute ზე (იგივე ნაკადი, უფრო ფართო მასშტაბი)         | 11             |
 | **ACP აგენტები** | `/dashboard/acp-agents` | CLIs რომელიც OmniRoute ჩნდება როგორც backend stdio/ACP მეშვეობით (უკუ ნაკადი)                 | იხილეთ რეესტრი |
 
-ძველი მარშრუტების გადამისამართება 308-ით: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
+ძველი მარშრუტები გადამისამართება 308-ით: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
 
 ---
 

@@ -4,146 +4,121 @@
 
 ---
 
-**OmniCopilot** stavlja svaki model koji poslužuje vaš OmniRoute u _izvorni_ birač modela za GitHub Copilot Chat.
-Nema dodatne bočne trake ni zasebnog sučelja za razgovor — Copilotov agentski način rada, pozivanje alata,
-MCP poslužitelji i prilagođene upute nastavljaju raditi, samo na modelu koji odaberete.
+**OmniCopilot** dodaje vaše modele i kombinacije OmniRoute chata izvornom alatu za odabir modela Copilot chata. Upotrijebite uređivačke postojeće tijekove rada za chat i agente, s pozivanjem alata i vizijom ako to podržava odabrani model.
 
-|                            |                                                                                                                                                 |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Instalacija (VS Code)**  | [Marketplace → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                        |
-| **Instalacija (forkovi)**  | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro |
-| **Izvorni kod / problemi** | [github.com/diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot) (MIT)                                                        |
-| **Zahtijeva**              | VS Code 1.104+                                                                                                                                  |
+|                             |                                                                                                                                          |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **Instaliraj (VS kod)**     | [Tržnica → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                     |
+| **Instaliraj (otvori VSX)** | [Otvoreni VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — zahtijeva kompatibilnog pružatelja jezičnog modela i chat APIs |
+| **Izvor / problemi**        | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                       |
+| **Zahtijeva**               | VS kod 1.104 + (1.122 + za korištenje bez GitHub prijave ili Copilot plana)                                                              |
+| **Trenutno izdanje**        | OmniCopilot v1.5.3 na obje trgovine (objavljen 29.11.2026.)                                                                              |
 
-> **Pretplata na Copilot nije potrebna.** Od verzije VS Code 1.122 pružatelj jezičnih modela radi
-> bez prijave na GitHub i bez ikakvog Copilot plana. Dovršavanje koda u retku i
-> značajke temeljene na ugradnjama nisu dio API-ja pružatelja i još uvijek zahtijevaju Copilot.
+Spremi snimku na** 2026-12-02 (13:25 UTC)** , trenutno izdanje:** 54.469 instaliranja na Marketplaceu** i** 23,856 Otvorena VSX preuzimanja** . Ovo su različite metrike trgovine, a ne kombinirani broj korisnika. Izvori: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) i [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
+
+Otvorena dostupnost VSX sama po sebi ne uspostavlja kompatibilnost sa svakim uređivačem koji koristi taj registar. Provjerite urednikov chat i API podršku za jezični model.
+
+> **Za BYOK chat u VS kodu 1.122 + nije potrebna Copilot pretplata.** Microsoft podržava chat, alate i MCP bez GitHub prijave kada je pružatelj konfiguriran. Na VS kodu 1.104–1.121 proširenje i dalje radi, ali VS kod zahtijeva prijavljeni Copilot plan. Inline prijedlozi i značajke temeljene na ugrađivanju ostaju izvan pružatelja API i još uvijek zahtijevaju Copilot; Copilot Business/Enterprise administratori mogu onemogućiti pružatelje modela trećih strana prema pravilima; fork prikazuje modele samo ako implementira chat-provider API. Upotreba uzlaznog davatelja i dalje može izazvati troškove. Pogledajte [napomene o izdanju VS koda 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) i [vodič za jezični model](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
 ## Postavljanje
 
-1. **Pokrenite OmniRoute** — `npm install -g omniroute && omniroute` (nadzorna ploča na `http://localhost:20128`).
-2. **Instalirajte proširenje** — potražite "OmniRoute" u prikazu Proširenja.
-3. **Odaberite model** — Copilot Chat → birač modela → **Upravljanje modelima…** → **OmniRoute**, a zatim označite
-   modele koje želite.
+1. **Pokrenite OmniRoute** — `npm install -g omniroute && omniroute` (kontrolna ploča na `http://localhost:20128`).
+2. **Instalirajte proširenje** — potražite "OmniRoute" u prikazu proširenja.
+3. **Poveži se** — zadržite zadani `http://localhost:20128` ili postavite svoj poslužitelj URL i API ključ kroz**OmniRoute: Upravljanje vezom** .
+4. **Odaberite model** — Copilot Chat → odabir modela →** Upravljanje modelima…** →**OmniRoute** , zatim označite što želite.
 
-Nije potrebno ništa konfigurirati kada OmniRoute radi na zadanom priključku. Za udaljenu instancu otvorite
-**ikonu OmniRoute na traci aktivnosti** (ili pokrenite `OmniRoute: Manage Connection`) i postavite:
+Za postavke veze otvorite**OmniRoute ikonu na traci aktivnosti** (ili pokrenite `OmniRoute: Manage Connection`) i postavite:
 
-- **URL poslužitelja** — korijenska adresa poslužitelja, npr. `http://192.168.0.15:20128`. Proširenje
-  dodaje sufiks `/v1`; nemojte ga uključiti.
-- **API ključ** — samo kada poslužitelj postavi `REQUIRE_API_KEY`. Pohranjuje se u privjesku ključeva OS-a putem
-  VS Code SecretStorage, nikada u `settings.json`.
+- **Poslužitelj URL** — korijen poslužitelja, npr. `http://omniroute.example.com:20128`. Sufiksu `/v1` dodaje se ekstenzija; nemojte ga uključiti.
+- **ključ API** — potreban kada ga zahtijeva poslužiteljeva politika provjere autentičnosti zaključivanja. Pohranjeno kroz VS kod SecretStorage, nikad u `settings.json`; dostupni su ključevi specifični za radni prostor. Koristite ključ ovlašten za modele koje želite izložiti.
 
----
-
-## Što će birač prikazati
-
-Proširenje ne prikazuje sirovi sadržaj odgovora `GET /v1/models` — ono ga oblikuje, a broj koji
-vidite manji je od veličine kataloga iz dva namjerna razloga.
-
-### Za svaki model traži jedan ID
-
-`MODELS_CATALOG_PREFIX_MODE` zadano je postavljen na **`dual`**, što svaki model oglašava dvaput — jednom
-s prefiksom kratkog aliasa i jednom s kanonskim prefiksom pružatelja — kako bi starije konfiguracije
-klijenata mogle nastaviti razrješavati oba oblika:
-
-```
-cc/claude-sonnet-4-6        ← prefiks aliasa
-claude/claude-sonnet-4-6    ← kanonski prefiks, isti model
-```
-
-Proširenje šalje zahtjev **`GET /v1/models?prefix=alias`** kako bi za svaki model stigao jedan ID, bez
-promjene postavke za cijeli poslužitelj za vaše ostale klijente. Na referentnoj instanci time je broj
-smanjen s **2345 unosa na 1396 — 949 duplikata, bez gubitka modela.**
-
-Ako biste to radije ispravili na razini poslužitelja za _svakog_ klijenta, postavite zastavicu značajke
-`MODELS_CATALOG_PREFIX_MODE` na `alias` na nadzornoj ploči. Pogledajte
-[API_REFERENCE → prefix](../reference/API_REFERENCE.md#model-id-prefixes-prefix) za
-parametar upita i tablicu za svaki način rada.
-
-### Skriva modele koji ne podržavaju razgovor
-
-Katalog također navodi modele za slike, videozapise, zvuk, ponovno rangiranje, ugradnje i moderiranje. Oni se
-ionako odbijaju pri zahtjevu za razgovor:
-
-```
-HTTP 400 — Model '<id>' model je za generiranje slika i ne može se upotrebljavati na
-/v1/chat/completions. Umjesto toga upotrijebite POST /v1/images/generations.
-```
-
-stoga se filtriraju prema svojem polju `type` prije nego što dođu do birača. **Modeli Responses API-ja
-zadržavaju se** — svaki unos Codex / GPT-5.x oglašava `supported_endpoints: ["responses"]`,
-a OmniRoute ih prevodi za `/v1/chat/completions`, pa su potpuno upotrebljivi.
-
-### Pružatelji koje nikada niste konfigurirali
-
-Katalog navodi modele pružatelja s **aktivnom vezom** _te_ svakog pružatelja **noAuth** —
-onih bez ključa koji čine velik dio besplatne razine. To je namjerno. Da biste ih sakrili,
-dodajte ih u `blockedProviders` u postavkama nadzorne ploče; u proširenju se ništa ne mijenja.
+Proširenje također pruža indikator veze, osvježavanje modela, kontekst modela i metapodatke o cijenama (uključene kombinacije), strujanje obrazloženja s** Napor razmišljanja** izbornik na VS kodu 1.120 +, indikator dnevnog ograničenja na statusnoj traci i ploča za korištenje (OmniRoute 3.8.50 +), CLI konfiguracija i izborna kartica nadzorne ploče. Odabrani model i politika poslužitelja određuju mogućnosti koje možete koristiti.
 
 ---
 
-## Nadzorna ploča unutar kartice VS Codea
+## Što će berač pokazati
 
-`omnicopilot.dashboardOpen: "editor"` prikazuje nadzornu ploču OmniRoutea u kartici uređivača putem
-Simple Browsera umjesto u vanjskom pregledniku. Ugrađivanje se **mora izričito omogućiti na poslužitelju** putem
-`DASHBOARD_ALLOW_EMBED=vscode`, čime se HTML stranice poslužuju sa zaglavljem
-`frame-ancestors 'self' vscode-webview:` umjesto zadanog `frame-ancestors 'none'` +
-`X-Frame-Options: DENY`. API površina (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) u oba slučaja zadržava
-stroga zaglavlja.
+Proširenje ne prikazuje sirovi `GET /v1/models` korisni teret — ono ga oblikuje, a broj koji vidite manji je od veličine kataloga iz dva namjerna razloga.
 
-> ⚠️ **To je opcija za vrijeme izgradnje, a ne za vrijeme izvođenja.** Next.js ugrađuje `headers()` u manifest
-> ruta, pa `next.config.mjs` čita varijablu tijekom izgradnje paketa
-> (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`).
-> Izvoz varijable prije pokretanja već izgrađenog poslužitelja ne mijenja ništa — zaglavlja su već ugrađena.
+### Traži jedan ID po modelu
+
+`MODELS_CATALOG_PREFIX_MODE` prema zadanim postavkama**`dual`** , koji oglašava svaki model dva puta — jednom pod kratkim alias prefiksom i jednom pod kanonskim prefiksom pružatelja usluga — tako da starije klijentske konfiguracije nastavljaju rješavati bilo koji oblik:
+
+```
+cc/claude-sonnet-4-6        ← alias prefix
+claude/claude-sonnet-4-6    ← canonical prefix, same model
+```
+
+Zahtjevi za produženje**`GET /v1/models?prefix=alias`** tako da jedan ID stiže po modelu, bez mijenjanja postavki na cijelom poslužitelju za vaše druge klijente. Broj unosa ovisi o vašim konfiguriranim pružateljima usluga i ključnim dozvolama.
+
+Ako biste radije to popravili na razini poslužitelja za _svakog_ klijenta, postavite oznaku značajke `MODELS_CATALOG_PREFIX_MODE` na `alias` na nadzornoj ploči. Pogledajte [API_REFERENCE → prefiks](../reference/API_REFERENCE.md#model-id-prefixes-prefix) za parametar upita i tablicu po načinu rada.
+
+### Skriva modele koji ne mogu razgovarati
+
+Katalog također navodi modele slika, videa, zvuka, rerankiranja, ugrađivanja i moderiranja. Oni su ionako odbijeni na zahtjev za chat:
+
+```
+HTTP 400 — Model '<id>' is an image-generation model and cannot be used on
+/v1/chat/completions. Use POST /v1/images/generations instead.
+```
+
+tako da ih njihovo `type` polje filtrira prije nego što dođu do birača. Odgovori sposobni za chat API modeli mogu ostati u alatu za odabir: OmniRoute prevodi kompatibilne zahtjeve za krajnju točku za chat.
+
+### Davatelji koje nikada niste konfigurirali
+
+Vidljivi katalog prati konfigurirane veze vašeg poslužitelja, prihvatljive pružatelje usluga bez ključa i pravila API ključeva. Unos u katalog bez ključa ne jamči da je njegova uzvodna usluga trenutno dostupna. Upravljanje izloženošću na poslužitelju; proširenje koristi vraćeni katalog za svoju vezu. Pogledajte [vodič za ekspoziciju modela](../routing/MODEL_EXPOSURE_LIST.md) i [vodič za besplatne razine](../getting-started/FREE-TIERS-GUIDE.md).
+
+---
+
+## Nadzorna ploča unutar kartice VS koda
+
+`omnicopilot.dashboardOpen: "editor"` prikazuje OmniRoute nadzornu ploču u kartici uređivača putem jednostavnog preglednika umjesto vanjskog preglednika. Ugrađivanje je** uključite se na poslužitelj** kroz `DASHBOARD_ALLOW_EMBED=vscode`, koji služi HTML stranicama sa `frame-ancestors 'self' vscode-webview:` umjesto zadanog `frame-ancestors 'none'` + `X-Frame-Options: DENY`. API površina (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) čuva striktna zaglavlja u svakom smjeru.
+
+> **Ugradnja zahtijeva oznaku vremena izgradnje.** Next.js kompilira `headers()` u manifest rute, tako da `next.config.mjs` čita varijablu dok se paket gradi (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Njegov izvoz ispred već izgrađenog poslužitelja ne mijenja ništa — su zaglavlja pečena.
 
 ```bash
-# varijabla mora biti prisutna u naredbi za IZGRADNJU
-DASHBOARD_ALLOW_EMBED=vscode npm run build        # ili npm run build:release
+# the variable has to be present on the BUILD command
+DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Način instalacije          | Možete li omogućiti ugrađivanje?                                                                                                                   |
+| Kako ste instalirali       | Možete li omogućiti ugradnju?                                                                                                                      |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Iz izvornog koda           | ✅ postavite varijablu u naredbi za izgradnju, kao što je prikazano iznad                                                                          |
-| `npm install -g omniroute` | ❌ objavljeni paket sadrži unaprijed izgrađeni paket — umjesto toga izgradite iz izvornog koda                                                     |
-| Docker slika               | ✅ `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — unaprijed izgrađena slika na Docker Hubu ne podržava ugrađivanje |
+| Iz izvora                  | Postavite varijablu na naredbu za izgradnju, kao gore                                                                                              |
+| `npm install -g omniroute` | Objavljeni paket umjesto toga isporučuje unaprijed izgrađeni paket — build iz izvora                                                               |
+| Docker slika               | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — unaprijed izgrađena slika na Docker Hubu nije omogućena za ugradnju |
 
-Bez izgradnje koja podržava ugrađivanje stranica odbija prikazivanje u okviru, proširenje to otkriva iz
-zaglavlja odgovora i vraća se na vanjski preglednik — ništa se ne prekida, a o tome se prikazuje jednokratna obavijest.
-Pogledajte [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) i problem
-[#10273](https://github.com/diegosouzapw/OmniRoute/issues/10273).
+Bez međugradnje omogućene za ugradnju, stranica se odbija uokviriti, ekstenzija to otkriva iz zaglavlja odgovora i vraća se na vanjski preglednik — ništa se ne prekida, i to kaže jednom. Pogledajte [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) i izdajte [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 
 ---
 
-## Konfiguriranje drugih alata unutar VS Codea
+## Konfiguriranje drugih alata iz VS koda
 
-**`OmniRoute: Configure Coding CLI`** koristi `omniroute` CLI za zapisivanje profila spremnih za uporabu
-za Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code,
-Kilo i Roo — istih konfiguracija koje su opisane u
-[`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md). API ključ prosljeđuje se CLI-ju putem
-varijable okruženja `OMNIROUTE_API_KEY`, nikada putem naredbenog retka.
+**`OmniRoute: Configure Coding CLI`** pokreće `omniroute` CLI za pisanje profila spremnih za korištenje za 16 alata: Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code, Kilo, Roo, Gemini CLI, Zed, WhyCodes i 5dive. Proširenje poziva `setup-*` naredbe u integriranom terminalu; instalirajte verziju OmniRoute CLI koja uključuje odabranu naredbu. Pogledajte [vodič za integraciju CLI](CLI-INTEGRATIONS.md) za datoteke i oznake koje koristi svaki recept i [registar alata proširenja](https://github.com/cheaper-inference/OmniCopilot/blob/main/src/cliBridge.ts).
+
+Ključ API predaje se CLI putem `OMNIROUTE_API_KEY`, nikad u naredbenom retku. Recepti za postavljanje mogu zadržati vjerodajnice u konfiguraciji ciljnog alata. Kada dijelite ključ specifičan za radni prostor s konfiguracijom alata na korisničkoj razini, proširenje prvo traži potvrdu.
 
 ---
 
 ## Rješavanje problema
 
-| Simptom                                                       | Uzrok / rješenje                                                                                                                                                                                                                                                               |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| U biraču nema modela OmniRoutea                               | Poslužitelj nije dostupan. Točka na statusnoj traci postaje siva; pokrenite `OmniRoute: Check Connection`. Otkrivanje je namjerno neprimjetno i ne dodaje modele umjesto prikazivanja upita.                                                                                   |
-| Svaki se model pojavljuje dvaput                              | Upotrebljavate verziju OmniCopilota stariju od 1.0.1 — ažurirajte je. Proširenje sada šalje zahtjev s `?prefix=alias`.                                                                                                                                                         |
-| Model za slike/zvuk prije je bio naveden, ali više nije       | Namjerno od verzije 1.0.1 — takav model nikada nije mogao odgovoriti na zahtjev za razgovor.                                                                                                                                                                                   |
-| Ploča nedostaje na traci aktivnosti                           | VS Code premješta dodatne spremnike prikaza u izbornik viška **"…"** pri dnu trake aktivnosti, a spremnik skriven desnim klikom ostaje skriven. Desnom tipkom miša kliknite traku aktivnosti → označite **OmniRoute** ili ga otvorite naredbom `OmniRoute: Manage Connection`. |
-| Nadzorna ploča otvara se u pregledniku unatoč načinu `editor` | Poslužitelj nije **izgrađen** s `DASHBOARD_ALLOW_EMBED=vscode` (pogledajte iznad) — postavljanje te varijable pri pokretanju unaprijed izgrađene instalacije ne čini ništa. Povratak na preglednik namjeran je.                                                                |
-| Popis modela zastario je nakon promjene pružatelja            | `OmniRoute: Refresh Models` ili poveznica ↻ na ploči.                                                                                                                                                                                                                          |
+| Simptom                                                            | Uzrok / popravak                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nema OmniRoute modela u biraču                                     | Poslužitelj nedostupan. Točka statusne trake postaje siva; pokrenuti `OmniRoute: Check Connection`. Discovery je po dizajnu tih i ne daje nikakve modele nego daje upute.                                                                                                     |
+| Svaki se model pojavljuje dva puta                                 | Vi ste na OmniCopilot starijem od 1.0.1 — ažuriranja. Proširenje sada zahtijeva `?prefix=alias`.                                                                                                                                                                              |
+| image/audio model bio je na popisu i više ga nema                  | Namjerno od 1.0.1 — nikada nije mogao odgovoriti na zahtjev za chat.                                                                                                                                                                                                          |
+| Nedostaje ploča na traci aktivnosti                                | VS kod premješta dodatne spremnike pogleda u** "…"** overflow na dnu trake aktivnosti, a spremnik skriven desnim klikom ostaje skriven. Desnom tipkom miša kliknite kvačicu trake aktivnosti →**OmniRoute** , ili ga otvorite sa `OmniRoute: Manage Connection`.              |
+| Nadzorna ploča otvara se u pregledniku unatoč `editor` načinu rada | Poslužitelj nije bio** izgrađena** sa `DASHBOARD_ALLOW_EMBED=vscode` (vidi gore) — postavljanje pri pokretanju na unaprijed izgrađenoj instalaciji ne radi ništa. Zamjena je namjerna.                                                                                        |
+| Popis modela je zastario nakon promjene pružatelja usluga          | `OmniRoute: Refresh Models` ili vezu ↻ na ploči.                                                                                                                                                                                                                              |
+| Ploča kaže _Na mreži (modeli blokirani)_, alat za odabir prazan    | Poslužitelj odbija ključ. Spremite pravi ključ sa** Spremi i testiraj** . Ako je umjesto toga ključ fiksiran na poslužitelju (omogućen ili mu je dan pristup modelima), ekstenzija to ne primjećuje sama: pokrenite `OmniRoute: Refresh Models` ili otvorite OmniRoute ploču. |
 
 ---
 
 ## Vidi također
 
-- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — svi ostali alati za programiranje
-- [`REMOTE-MODE.md`](REMOTE-MODE.md) — upravljanje udaljenim OmniRouteom
-- [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — ugovor za `/v1/models`
-- [`docs/CATALOG.md`](https://github.com/diegosouzapw/OmniCopilot/blob/main/docs/CATALOG.md) — vlastite bilješke proširenja o katalogu
+- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — svaki drugi alat za kodiranje
+- [`REMOTE-MODE.md`](REMOTE-MODE.md) — vožnja daljinskim OmniRoute
+- [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — `/v1/models` ugovor
+- [`docs/CATALOG.md`](https://github.com/cheaper-inference/OmniCopilot/blob/main/docs/CATALOG.md) — vlastite kataloške bilješke proširenja

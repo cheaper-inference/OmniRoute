@@ -4,12 +4,14 @@
 
 import { v4 as uuidv4 } from "uuid";
 import type {
+  ComboDeleteOptions,
   ComboReorderResult,
   ComboRepository,
   ComboUpdateResult,
 } from "@/domain/persistence/comboRepositories";
-import { normalizeComboRecord } from "@/lib/combos/steps";
-import { validateComboInvariant } from "@/lib/combos/invariants";
+import { comboWithCapabilityRouteSteps } from "@/lib/combos/capabilityRoutes";
+import { normalizeComboModels, normalizeComboRecord } from "@/lib/combos/steps";
+import { ComboReferencedError, validateComboInvariant } from "@/lib/combos/invariants";
 import { getDbInstance } from "../core";
 import { deleteLKGPRowsByComboName } from "../settings/lkgp";
 import { clearRotationState } from "../proxies/rotation";
@@ -117,7 +119,7 @@ function getNextSortOrder() {
   return (sortOrder ?? 0) + 1;
 }
 
-export async function getCombos(limit?: number, offset?: number) {
+function readCombos(limit?: number, offset?: number) {
   const db = getDbInstance();
   let sql =
     "SELECT id, data, sort_order, context_cache_protection FROM combos ORDER BY sort_order ASC, name COLLATE NOCASE ASC";
@@ -141,6 +143,10 @@ export async function getCombos(limit?: number, offset?: number) {
       allCombos: comboNames,
     })
   );
+}
+
+export async function getCombos(limit?: number, offset?: number) {
+  return readCombos(limit, offset);
 }
 
 export function getCombosCount(): number {
@@ -378,9 +384,25 @@ function deleteComboRow(db: ReturnType<typeof getDbInstance>, id: string) {
   };
 }
 
-export async function deleteCombo(id: string) {
+function assertComboUnreferenced(id: string) {
+  const combos = readCombos();
+  const target = combos.find((combo) => combo.id === id);
+  if (!target) return;
+
+  const comboNames = new Set(combos.map(({ name }) => String(name)));
+  for (const combo of combos) {
+    if (combo.id === id) continue;
+    const steps = normalizeComboModels(comboWithCapabilityRouteSteps(combo).models, { comboNames });
+    if (steps.some((step) => step.kind === "combo-ref" && step.comboName === target.name)) {
+      throw new ComboReferencedError(`This combo is used by "${combo.name}".`);
+    }
+  }
+}
+
+export async function deleteCombo(id: string, options?: ComboDeleteOptions) {
   const db = getDbInstance();
   const deleteTransaction = db.transaction(() => {
+    if (options?.preserveReferences) assertComboUnreferenced(id);
     const outcome = deleteComboRow(db, id);
     // Grants are stored by name: revoke them with the row, or a combo recreated
     // under the same name would inherit every key's old grant.

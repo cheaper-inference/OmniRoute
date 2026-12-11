@@ -13,11 +13,16 @@ import { getFeedPublicKeys, toPublicKey } from "./pinnedKeys";
 
 /**
  * Verify that `signatureB64` is a valid Ed25519 signature over `bytes`
- * using at least one of the active feed public keys.
+ * using at least one of the active feed public keys (`keys`, by default the pinned set or the
+ * `RADAR_FEED_PUBKEY` override).
  *
  * @returns `true` if ANY key verifies the signature; `false` otherwise.
  */
-export function verifyFeedBytes(bytes: Buffer, signatureB64: string): boolean {
+export function verifyFeedBytes(
+  bytes: Buffer,
+  signatureB64: string,
+  keys: readonly string[] = getFeedPublicKeys()
+): boolean {
   if (!bytes || bytes.length === 0) return false;
   if (!signatureB64 || signatureB64.trim().length === 0) return false;
 
@@ -28,8 +33,6 @@ export function verifyFeedBytes(bytes: Buffer, signatureB64: string): boolean {
   } catch {
     return false;
   }
-
-  const keys = getFeedPublicKeys();
 
   for (const keyB64 of keys) {
     const keyObj = toPublicKey(keyB64);

@@ -102,7 +102,7 @@ export default function CodexToolCard({
   const t = useTranslations("cliTools");
   const [codexStatus, setCodexStatus] = useState(null);
   const [checkingCodex, setCheckingCodex] = useState(false);
-  const [applying, setApplying] = useState(false);
+  const [applying, setApplying] = useState<"cli" | "desktop" | null>(null);
   const [restoring, setRestoring] = useState(false);
   const [message, setMessage] = useState(null);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
@@ -237,8 +237,8 @@ export default function CodexToolCard({
 
   const getDisplayUrl = () => normalizeCodexBaseUrl(customBaseUrl || baseUrl, wireApi);
 
-  const handleApplySettings = async () => {
-    setApplying(true);
+  const handleApplySettings = async (mode: "cli" | "desktop") => {
+    setApplying(mode);
     setMessage(null);
     try {
       // Use sk_omniroute for localhost if no key, otherwise use selected key
@@ -249,25 +249,30 @@ export default function CodexToolCard({
             ? "sk_omniroute"
             : effectiveApiKey;
 
-      // Send both apiKey (as fallback) and keyId to look up the unmasked string natively
+      // The Desktop provider reads its own environment variable and sets its model in Codex.
+      const settings =
+        mode === "desktop"
+          ? { mode, baseUrl: normalizeCodexBaseUrl(customBaseUrl || baseUrl, "responses") }
+          : {
+              baseUrl: getEffectiveBaseUrl(),
+              apiKey: keyToUse,
+              keyId: effectiveApiKey,
+              model: selectedModel || CODEX_DEFAULT_MODELS[0],
+              reasoningEffort,
+              wireApi,
+              modelMappings,
+              modelCatalog: writeModelCatalog,
+              contextWindow,
+            };
       const res = await fetch("/api/cli-tools/codex-settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          baseUrl: getEffectiveBaseUrl(),
-          apiKey: keyToUse,
-          keyId: effectiveApiKey,
-          model: selectedModel || CODEX_DEFAULT_MODELS[0],
-          reasoningEffort,
-          wireApi,
-          modelMappings,
-          modelCatalog: writeModelCatalog,
-          contextWindow,
-        }),
+        body: JSON.stringify(settings),
       });
       const data = await res.json();
       if (res.ok) {
-        setMessage(codexConfigNotice(t, data, t("settingsApplied")));
+        const message = t(mode === "desktop" ? "codexDesktopRegistered" : "settingsApplied");
+        setMessage(codexConfigNotice(t, data, message));
         checkCodexStatus();
       } else {
         setMessage({
@@ -280,7 +285,7 @@ export default function CodexToolCard({
     } catch (error) {
       setMessage({ type: "error", text: error.message });
     } finally {
-      setApplying(false);
+      setApplying(null);
     }
   };
 
@@ -875,14 +880,17 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={handleApplySettings}
-                  disabled={isApplyDisabled({
-                    selectedModel,
-                    selectedApiKey: effectiveApiKey,
-                    cloudEnabled,
-                    apiKeys,
-                  })}
-                  loading={applying}
+                  onClick={() => handleApplySettings("cli")}
+                  disabled={
+                    applying === "desktop" ||
+                    isApplyDisabled({
+                      selectedModel,
+                      selectedApiKey: effectiveApiKey,
+                      cloudEnabled,
+                      apiKeys,
+                    })
+                  }
+                  loading={applying === "cli"}
                 >
                   <Icon name="save" size={14} className="mr-1" />
                   {t("apply")}
@@ -925,6 +933,19 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                   {t("backups")}
                   {backups.length > 0 && ` (${backups.length})`}
                 </Button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleApplySettings("desktop")}
+                  disabled={applying === "cli" || restoring}
+                  loading={applying === "desktop"}
+                >
+                  {t("codexDesktopRegister")}
+                </Button>
+                <p className="text-xs text-text-muted">{t("codexDesktopHint")}</p>
               </div>
 
               {/* Profiles Section */}

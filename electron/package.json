@@ -1,6 +1,6 @@
 {
   "name": "omniroute-desktop",
-  "version": "3.8.55",
+  "version": "3.8.56",
   "description": "OmniRoute Desktop Application",
   "main": "main.js",
   "author": {
@@ -19,6 +19,7 @@
     "prepare:bundle": "node ../scripts/build/prepare-electron-standalone.mjs",
     "build": "npm run prepare:bundle && electron-builder",
     "build:win": "npm run prepare:bundle && electron-builder --win",
+    "build:win-store": "node ../scripts/build/electron-store-build.mjs",
     "build:mac": "npm run prepare:bundle && electron-builder --mac",
     "build:mac-x64": "npm run prepare:bundle && electron-builder --mac --x64",
     "build:mac-arm64": "npm run prepare:bundle && electron-builder --mac --arm64",
@@ -39,7 +40,9 @@
     "form-data": "^4.0.6",
     "js-yaml": "^4.2.0",
     "undici": "^7.30.2",
-    "minimatch@>=9.0.0": "^11.0.9"
+    "minimatch@>=9.0.0": "^11.0.9",
+    "cross-spawn": "^7.1.0",
+    "tar": "7.5.21"
   },
   "build": {
     "appId": "online.omniroute.desktop",
@@ -73,6 +76,7 @@
       "lib/healthWatchdog.js",
       "lib/localServerStartup.js",
       "lib/windowClosePolicy.js",
+      "lib/storeEdition.js",
       "assets/remoteServerPrompt.html",
       "package.json",
       "node_modules/**/*"
@@ -83,7 +87,9 @@
         "to": "app",
         "filter": [
           "**/*",
-          "node_modules/**/*"
+          "node_modules/**/*",
+          "!.env",
+          "!.env.*"
         ]
       },
       {
@@ -118,6 +124,14 @@
         }
       ],
       "icon": "assets/icon.ico"
+    },
+    "appx": {
+      "applicationId": "OmniRoute",
+      "minVersion": "10.0.17763.0",
+      "maxVersionTested": "10.0.22621.0",
+      "artifactName": "${productName}-${version}-${arch}.msix",
+      "displayName": "OmniRoute",
+      "addAutoLaunchExtension": false
     },
     "mac": {
       "target": [

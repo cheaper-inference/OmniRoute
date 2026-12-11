@@ -4,10 +4,10 @@
 
 ---
 
-Action du propriétaire. Appliquez via Paramètres → Branches → Ajouter une règle, ou :
+Action du propriétaire. Appliquer via Paramètres → Branches → Ajouter une règle, ou :
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Fait passer le score « Branch-Protection » de Scorecard au-dessus de 0. `enforce_admins:false` permet de conserver le flux existant de fusion en aval ; passez à `true` une fois celui-ci stabilisé.
+Lève la protection des branches du tableau de bord de 0. `enforce_admins:false` maintient le flux de fusion avant existant fonctionnel ; serrer à `true` une fois stable.

@@ -1,0 +1,1 @@
+- **fix(executors):** A provider with no upstream URL from any source (its own config, the connection, a local default or a compatible node) now gets a 400 `No upstream URL configured` instead of being sent to the OpenAI endpoint ([#22683](https://github.com/cheaper-inference/OmniRoute/pull/22683))

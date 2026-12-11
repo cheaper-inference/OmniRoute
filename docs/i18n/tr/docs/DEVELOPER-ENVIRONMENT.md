@@ -6,15 +6,24 @@
 
 Bu sayfa, projenin yerel `.env` davranışını ve OmniRoute geliştirilirken ortam dosyaları ile gizli bilgilerin nasıl yönetileceğini açıklar.
 
-## .env postinstall davranışı
+## Ödeme kurulumu
 
-Proje, geliştiricilere kolaylık sağlamak amacıyla `npm install` / `postinstall` sırasında yerel bir `.env` dosyası oluşturabilir. Bu dosya yalnızca yerel geliştirme ve test amaçlıdır ve hiçbir zaman sürüm kontrolüne kaydedilmemelidir.
+Bu komutları kendi bağımlılık ağacına sahip bir ödemede çalıştırın.
 
-Önemli noktalar:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- Deponun `.gitignore` dosyası `.env*` dosyalarını zaten yok sayar (`.gitignore` girdisine bakın). Belirli bir örnek dosyayı bilinçli olarak kaydetmeyi amaçlamadığınız ve bunun için belgelenmiş bir süreciniz olmadığı sürece bu kuralı kaldırmayın veya değiştirmeyin.
-- Gerçek bir gizli bilgi yanlışlıkla depoya kaydedilirse kimlik bilgisini hemen yenileyin/iptal edin ve depo geçmişinden kaldırın (örneğin, `git filter-repo` veya eşdeğer bir düzeltme iş akışı kullanarak). Yardıma ihtiyacınız varsa güvenlik sorumlusu/iletişim yetkilisiyle irtibata geçin.
-- CI ve üretim ortamlarında gizli bilgileri dosyalara kaydetmek yerine CI gizli bilgilerini veya bir gizli bilgi yöneticisini (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault vb.) kullanın.
+Kurulum komut dosyası `root-dev` profilini hazırlar, kurulu bağımlılıkları doğrular, `.env` `.env.example` senkronize eder ve Husky'yi yükler. Şablondaki değişiklikleri çektikten sonra `npm run env:sync` tekrar çalıştırın. Mevcut değerler korunur.
+
+CI `npm ci --ignore-scripts` ile yüklenir ve Bun veya OpenCode gerektiren işler için [incelenen politikayı](../config/quality/npm-install-scripts.json) kullanır. Yerel çalışma zamanı kontrollerini çalıştırır ve hem yeni yüklemeler hem de geri yüklenen bağımlılık önbellekleri için `.env` senkronize eder. Bir profilin hangi kancayı seçtiğini görmek için `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run` komutunu çalıştırın.
+
+Anahtar noktalar:
+
+- Deponun `.gitignore` zaten `.env*` dosyalarını yok sayıyor ( `.gitignore` girişine bakın). Belirli bir örnek dosyayı kasıtlı olarak kaydetme niyetinde olmadığınız ve bunun için belgelenmiş bir süreciniz olmadığı sürece bu kuralı kaldırmayın veya değiştirmeyin.
+- Gerçek bir sır yanlışlıkla depoya aktarılırsa, kimlik bilgisini hemen rotate/revoke ve depo geçmişinden kaldırın (örneğin, `git filter-repo` veya eşdeğer bir düzeltme iş akışı kullanarak). Yardıma ihtiyacınız olursa security/contact sahibiyle iletişime geçin.
+- CI ve üretim için gizli dizileri dosyalara aktarmak yerine CI gizli dizilerini veya bir gizli dizi yöneticisini (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault vb.) kullanın.
 
 ## Önerilen yerel iş akışı
 

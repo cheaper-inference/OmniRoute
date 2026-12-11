@@ -22,6 +22,7 @@
 // introduces new keys and never throws on null/undefined bodies — call sites
 // can chain it without extra guards.
 
+import { hasOpenRouterRoutingConstraint } from "../config/openRouterRouting.ts";
 import { getParamFilterConfig, ModelParamFilter, ProviderParamFilter } from "@/lib/db/paramFilters";
 import { getProviderModel } from "../config/providerModels.ts";
 
@@ -404,6 +405,9 @@ export function applyConfigFilters(
 
   const modelCfg = config.models?.[model ?? ""];
   applyModelLevelFilters(body, snapshot, modelCfg);
+  if (provider === "openrouter" && hasOpenRouterRoutingConstraint(snapshot.provider)) {
+    body.provider = snapshot.provider;
+  }
 }
 
 // Exported for unit tests only — do not import from production code.

@@ -7,6 +7,7 @@ import {
   type ApiKeyCodexServiceMode,
 } from "../../shared/constants/codexServiceMode";
 import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
+import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { v4 as uuidv4 } from "uuid";
 import { getDbInstance } from "./core";
 import { backupDbFile } from "./backup";
@@ -25,7 +26,9 @@ import { setNoLog } from "../compliance/noLog";
 import { resolveModelAlias } from "@omniroute/open-sse/services/modelDeprecation.ts";
 import { stripNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { getProviderAlias, resolveProviderId } from "@/shared/constants/providers";
+import { isReservedProviderPrefix } from "@/shared/constants/reservedProviderPrefixes";
 import { evaluateModelAccess } from "@/domain/modelAccessPolicy";
+import { getProviderNodePrefixSync } from "./providers/nodePrefix";
 import { isSelfLoopBearer, selfLoopKeyOverrides } from "./apiKeys/selfLoopKey";
 import {
   isLaunchSessionToken,
@@ -96,6 +99,10 @@ import { getModelCatalogCacheVersion, invalidateModelCatalogCache } from "./read
 import { KeyTemplateError } from "./keyTemplates/errors.ts";
 import type { KeyTemplatePolicy } from "@/shared/types/keyTemplates";
 import type { AccessSchedule, RateLimitRule } from "./apiKeys/types";
+import {
+  appendCompressionEnginesUpdate,
+  parseCompressionEngines,
+} from "./apiKeys/compressionEngines";
 import { projectApiKey } from "./apiKeys/projection";
 import {
   SYSTEM_API_KEY_SOURCE,
@@ -166,6 +173,7 @@ interface ApiKeyMetadata {
   fiveHourUsageLimitUsd: number | null;
   chaosModeEnabled: boolean;
   compressionEnabled: boolean;
+  compressionEngines: CompressionEngineId[] | null;
   allowAutoCombos: boolean;
   allowCcDiscoveryAliases: boolean;
   catalogScope: "all" | "combos" | "models";
@@ -511,7 +519,7 @@ function getPreparedStatements(db: ApiKeysDbLike): ApiKeysStatements {
       "SELECT id, source, expires_at, revoked_at, is_active, is_banned FROM api_keys WHERE key_hash = ?"
     );
     _stmtGetKeyMetadata = db.prepare<ApiKeyRow>(
-      "SELECT id, source, name, machine_id, model_access_mode, allowed_models, blocked_models, allowed_combos, allowed_connections, preferred_connections, allowed_quotas, no_log, auto_resolve, is_active, access_schedule, max_requests_per_day, max_requests_per_minute, throttle_delay_ms, max_sessions, revoked_at, expires_at, ip_allowlist, scopes, rate_limits, is_banned, key_hash, allowed_endpoints, stream_default_mode, cache_default_mode, codex_service_mode, disable_non_public_models, allow_usage_command, usage_limit_enabled, daily_usage_limit_usd, weekly_usage_limit_usd, five_hour_usage_limit_usd, chaos_mode_enabled, compression_enabled, allow_auto_combos, allow_cc_discovery_aliases, catalog_scope, forced_model, proxy_id FROM api_keys WHERE key_hash = ?"
+      "SELECT id, source, name, machine_id, model_access_mode, allowed_models, blocked_models, allowed_combos, allowed_connections, preferred_connections, allowed_quotas, no_log, auto_resolve, is_active, access_schedule, max_requests_per_day, max_requests_per_minute, throttle_delay_ms, max_sessions, revoked_at, expires_at, ip_allowlist, scopes, rate_limits, is_banned, key_hash, allowed_endpoints, stream_default_mode, cache_default_mode, codex_service_mode, disable_non_public_models, allow_usage_command, usage_limit_enabled, daily_usage_limit_usd, weekly_usage_limit_usd, five_hour_usage_limit_usd, chaos_mode_enabled, compression_enabled, compression_engines, allow_auto_combos, allow_cc_discovery_aliases, catalog_scope, forced_model, proxy_id FROM api_keys WHERE key_hash = ?"
     );
     _stmtInsertKey = db.prepare(
       "INSERT INTO api_keys (id, name, key, machine_id, model_access_mode, allowed_models, allowed_combos, allowed_connections, preferred_connections, no_log, created_at, key_prefix, key_hash, scopes, expires_at, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
@@ -968,6 +976,7 @@ export async function updateApiKeyPermissions(
     normalized.allowUsageCommand === undefined &&
     normalized.chaosModeEnabled === undefined &&
     normalized.compressionEnabled === undefined &&
+    normalized.compressionEngines === undefined &&
     normalized.allowAutoCombos === undefined &&
     normalized.allowCcDiscoveryAliases === undefined &&
     normalized.catalogScope === undefined &&
@@ -1012,6 +1021,7 @@ export async function updateApiKeyPermissions(
     fiveHourUsageLimitUsd?: number | null;
     chaosModeEnabled?: number;
     compressionEnabled?: number;
+    compressionEngines?: string | null;
     allowAutoCombos?: number;
     allowCcDiscoveryAliases?: number;
     catalogScope?: string;
@@ -1159,6 +1169,7 @@ export async function updateApiKeyPermissions(
   }
 
   appendUsageLimitUpdates(normalized as Record<string, unknown>, updates, params);
+  appendCompressionEnginesUpdate(normalized.compressionEngines, updates, params);
 
   const maxSessionsUpdate = (normalized as Record<string, unknown>).maxSessions;
   if (maxSessionsUpdate !== undefined) {
@@ -1757,6 +1768,7 @@ function syntheticEnvKeyMetadata(): ApiKeyMetadata {
     fiveHourUsageLimitUsd: null,
     chaosModeEnabled: false,
     compressionEnabled: true,
+    compressionEngines: null,
     allowAutoCombos: true,
     allowCcDiscoveryAliases: true,
     catalogScope: "all",
@@ -1862,6 +1874,9 @@ async function getApiKeyMetadataByHash(
     compressionEnabled: parseCompressionEnabled(
       (record as JsonRecord).compression_enabled ?? (record as JsonRecord).compressionEnabled
     ),
+    compressionEngines: parseCompressionEngines(
+      record.compression_engines ?? record.compressionEngines
+    ),
     allowAutoCombos: parseAllowAutoCombos(
       (record as JsonRecord).allow_auto_combos ?? (record as JsonRecord).allowAutoCombos
     ),
@@ -1949,6 +1964,12 @@ export async function isModelAllowedForKey(
       findPublishedModel,
       isPublishedModelHidden,
       checkGroupAccess: checkKeyModelAccess,
+      // A node whose prefix shadows a built-in provider is routed to that provider,
+      // so its prefix form names a different model (cf. blockedModelForms, #12899).
+      getProviderNodePrefix: (providerId) => {
+        const prefix = getProviderNodePrefixSync(providerId);
+        return prefix && !isReservedProviderPrefix(prefix) ? prefix : null;
+      },
       isDeniedUnderCanonicalProvider,
     }
   );

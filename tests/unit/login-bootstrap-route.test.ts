@@ -61,6 +61,8 @@ test("public login bootstrap route exposes metadata login page consumes", async 
     setupComplete: true,
     oidcEnabled: false,
     oidcDisablePasswordLogin: false,
+    passkeyAvailable: false,
+    passwordLoginAllowed: true,
     nodeVersion: body.nodeVersion,
     nodeCompatible: body.nodeCompatible,
   });
@@ -86,6 +88,8 @@ test("public login bootstrap route reports env-provided bootstrap password metad
     setupComplete: true,
     oidcEnabled: false,
     oidcDisablePasswordLogin: false,
+    passkeyAvailable: false,
+    passwordLoginAllowed: true,
     nodeVersion: body.nodeVersion,
     nodeCompatible: body.nodeCompatible,
   });
@@ -110,6 +114,8 @@ test("public login bootstrap route reports stored password metadata in disabled 
     setupComplete: true,
     oidcEnabled: false,
     oidcDisablePasswordLogin: false,
+    passkeyAvailable: false,
+    passwordLoginAllowed: true,
     nodeVersion: body.nodeVersion,
     nodeCompatible: body.nodeCompatible,
   });

@@ -5,291 +5,165 @@
 ---
 
 > **Tushen gaskiya:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Sabuntawa na ƙarshe:** 2026-09-01 — v3.8.51
-> **Iyakar shaidar sabis ɗin da aka saukar:** an tabbatar da ƙa’idojin ɓangaren uwar garke da aka bayyana a nan a
-> 2026-09-01 bisa uwar garken Radar da aka keɓe da gangan a ainihin bita ta
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Ba a rarraba wannan aiwatarwar a cikin
-> wannan ma’ajiyar OSS ba; samuwar sabis ɗin da aka saukar har yanzu wani yanayin aiki ne na daban.
+> **Iyakar shaidar sabis mai karɓa:** an tabbatar da ƙa'idodin gefen sabar da aka bayyana a nan
+> a ranar 2026-09-01 a kan sabar Radar mai zaman kanta da aka keɓe da gangan, a takamaiman revishin
+> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Ba a rarraba wannan aiwatarwa a cikin
+> wannan ma'ajiyar OSS ba; samuwar sabis mai karɓa ta kasance wani yanayin aiki na daban.
 
-Radar wani **ƙarin zaɓi ne** wanda ke ɗora kasidar samfura kyauta da aka sanya wa hannu kuma aka sabunta tacewarta kwanan nan
-a saman tushen sakin (`FREE_MODEL_BUDGETS` a cikin
+Radar **ƙarin zaɓi ne** wanda ke shimfiɗa kundin samfuran kyauta da aka sa wa hannu, aka tsara shi kwanan nan,
+a saman ma'aunin asali na sakin siga (`FREE_MODEL_BUDGETS` a cikin
 `open-sse/config/freeModelCatalog.data.ts`). An samar da shi ne saboda yanayin matakin kyauta yana sauyawa
-fiye da saurin fitar da sabbin siga — masu samarwa suna ƙara, rage, ko dakatar da ƙason amfani kyauta a tsakanin
-sakin siga, kuma ba za a iya sabunta kasidar tushe ba sai lokacin da aka fitar da sabuwar siga.
+fiye da jadawalin sakin siga — masu samarwa suna ƙara, rage, ko dakatar da kaso na kyauta tsakanin
+sakewar sigogi, kuma kundin asali za a iya sabunta shi ne kawai idan an fitar da sabuwar siga.
 
-**Babu abin da yake kyauta a yau da zai daina zama kyauta saboda bayanan da ake karɓa daga nesa.** Radar ba ya taɓa
-sanya shigarwar tushe a bayan shingen biyan kuɗi; yana sabunta filayen iyaka/matsayi ne kawai a lokacin karantawa kuma yana iya
-ƙara sabbin samfuran kyauta da aka gano a tsakanin sakin siga. Har yanzu mai gudanarwa zai iya ɓoye wani
-samfuri a cikin gida, kuma zai iya dawo da shi daga wannan dashboard ɗin. Ba a taɓa sauya kasidar tushe
-a kan faifai — duba
-[Ƙa’idojin haɗa ɗorawa a lokacin karantawa](#read-time-overlay-merge-rules) a ƙasa.
+Ana iya amfani da kundin sakin siga ba tare da tauraron GitHub ba. Radar yana sabunta iyakoki da
+matsayi a lokacin karantawa, kuma yana iya ƙara sabbin samfuran da aka gano tsakanin sakin sigogi. Masu
+gudanarwa za su iya ɓoye da dawo da samfura a cikin gida. Duba [Ka'idojin haɗa shimfiɗar lokacin karantawa](#read-time-overlay-merge-rules).
 
 ---
 
-## Matsayin isarwa a v3.8.51
+## Matsayin isarwa
 
-Matsayi mai zuwa yana bambanta abin da wannan sakin OSS ya aiwatar da ayyukan Radar
-na gaba. Matsayi ne na matakin lamba, ba alkawarin cewa wani takamaiman tsarin da aka saukar
-ko haɗin waje yana samuwa a halin yanzu ba.
-
-| Fanni                                 | Matsayi a wannan sakin                                                                                                                                                                                                                                                                                                    |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Abokin hulɗar kasida mai sa hannu     | An aiwatar da shi a bayan `RADAR_ENABLED`, tare da amincewa ta daban, tabbatarwar Ed25519, saituna/ma’ajiyar wucin gadi na gida masu ɓoyewa, zaɓuɓɓukan nunawa/kunnawa masu ɗorewa, alamomin gogewa da za a iya juyawa, mai tsara lokaci, da dashboard.                                                                   |
-| Kunna gudummawar masu ba da gudummawa | Dashboard ɗin yana haɗawa da tsarin neman haƙƙin GitHub da uwar garke ke saukarwa kuma yana karɓar maɓallin `omr_…` da yake akwai. Sabis mai zaman kansa ne ke tantance cancantar mai ba da gudummawa; abokin hulɗar OSS ba ya ƙunsar token na GitHub ko dabarar bayarwa.                                                 |
-| Kunna maɓallin mai tallafawa          | An aiwatar. Ana tabbatar da ɗanyen maɓallin, a ɓoye shi yayin ajiya, a rufe wani ɓangarensa lokacin karantawa, kuma aiki tare na ɓangaren uwar garke ne kawai ke aika shi. Canzawa ko share maɓallin yana soke dukkan ma’ajiyoyin wucin gadi huɗu na bayanai masu dogaro da haƙƙin amfani.                                |
-| Mahaɗan turawa                        | An aiwatar da su a matsayin bayanai masu sa hannu na daban waɗanda ake sabuntawa duk sa’a. Kafaffen mahaɗa suna samuwa ga matakin al’umma nan take; kamfen masu iyaka suna ci gaba da kasancewa bayanan matakin kai-tsaye.                                                                                                |
-| Tayin masu tallafawa                  | An aiwatar da shi a matsayin bayanai masu sa hannu na daban, na kai-tsaye kawai, da kuma shafin dashboard. Abokin hulɗar yana sake tabbatar da rufaffen tsarin bayanan fa’ida, yana adana ingantacciyar ma’ajiya ta ƙarshe, yana tace shigarwar da wa’adinsu ya ƙare, kuma yana yi wa tayin abokan hulɗa lakabi a sarari. |
-| Bayanan nazari da gane masu tallafawa | An aiwatar da shi a matsayin tsauraran bayanai masu sa hannu na kai-tsaye kawai, tare da ELO mallakin Radar, sabuntar kasida/salon sauyi bisa hujjoji, tambarin mai tallafawa na gida da aka tabbatar, shafin dashboard, da umarnin matsayi/aiki tare na CLI na gida kawai.                                               |
-| Biyan kuɗi da imel na mu’amala        | Ba a aiwatar da su a cikin abokin hulɗar OSS ba. Saye, gudummawa, nazarin rasit, dawo da dama, da isar da saƙo suna ƙarƙashin sabis mai zaman kansa; samuwar sabis ɗin da aka saukar har yanzu tana dogaro da turawar sa da ake sa ido a kai da kuma saitunan mai samarwa.                                                |
-| Aikin wakilin bincike                 | Ba ya cikin wannan sakin abokin hulɗar. Abubuwan da aka tace na bayanai suna ci gaba da kasancewa bayanan ɓangaren uwar garke; babu wakilin bincike mai cin gashin kansa da ke aiki a cikin shigarwar OmniRoute.                                                                                                          |
+| Yanki                  | Halayyar abokin ciniki                                                                                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kundin da aka sa hannu | `RADAR_ENABLED` yana fallasa Radar. Zaɓin shiga yana fara sauke bayanai daga uwar garke tare da tantancewar Ed25519, adanawa a na’urar gida, da sauye-sauyen ƙira a lokacin karatu. |
+| Hanyoyin turawa        | Wani rafi da aka sa hannu daban yana samar da tsayayyun hanyoyi da kamfen a kan jadawalin sabunta kansa.                                                                            |
+| Tallace-tallace        | Wani rafi da aka sa hannu yana samar da shafin Tallace-tallace. Katuna suna nuna adadin, sharuɗɗa, ranaku, da matsayin tantancewa.                                                  |
+| Bayanai                | Wani rafi da aka sa hannu daban yana samar da matsayi, sabuntar kundin, da motsin kundin. Shafin Radar yana da hanyar zuwa Bayanai idan akwai ma’ajiyar bayanai.                    |
+| CLI                    | Umarnin `omniroute radar status` da `omniroute radar sync` suna amfani da API na gida.                                                                                              |
 
 ---
 
 ## Mai karanta sanarwar jama'a
 
-Mai karanta sanarwa na gaba ɗaya ya bambanta da tutar fasalin Radar. Shafin Home na dashboard da
-mai duba Changelog suna ɗauko `news.json` na jama'a na ma'ajiyar ta hanyar `GET` na kai tsaye zuwa
-`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Ba sa aika saitin Radar, prompt, tsarin
-provider, rikodin amfani, ko matsayin watsi na gida.
+Mai karanta sanarwa na gama-gari ya bambanta da tutar fasalin Radar. Shafin Gida na dashboard da mai duba Tarihin Canje-canje suna ɗauko `news.json` na jama'a daga ma'ajiyar lambar ta hanyar `GET` kawai zuwa `NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Ba sa aika saitin Radar, tambaya, saitin mai samarwa, bayanin amfani, ko yanayin korar gida.
 
-`news.json` yana amfani da rufaffen schema na v2 da `parseNewsPayload()` ya aiwatar:
+`news.json` yana amfani da tsarin v2 rufaffe wanda `parseNewsPayload()` ya aiwatar:
 
 - `schemaVersion: 2` da tarin `items[]` mai iyaka;
-- ƙimomin `id` na sanarwa masu dorewa kuma na musamman;
-- filayen `active` da ISO `publishedAt` da aka bayyana sarai;
-- rubutun Turanci da ake buƙata tare da rubutun wasu harsuna na zaɓi;
-- hanyoyin HTTPS na zaɓi waɗanda ba sa buƙatar bayanan shiga da kuma icon da ke cikin jerin waɗanda aka amince da su;
-- zaɓen sabo-mai-aiki-da-farko, komawa Turanci idan locale bai samu ba, da watsi na gida bisa kowane ID.
+- ƙimomin `id` na sanarwa masu ɗorewa kuma marasa maimaituwa;
+- filayen `active` da `publishedAt` na ISO a sarari;
+- rubutun Turanci da ake buƙata tare da rubutun fassarar yare na zaɓi;
+- hanyoyin HTTPS na zaɓi marasa buƙatar takardun shaida da alamar hoto da aka amince da ita;
+- zaɓin sanarwar da ke aiki mafi sabuwa da farko, komawar yare zuwa Turanci, da korar gida bisa kowane ID.
 
-Parser ɗin yana karɓar tsohon tsarin guda ɗaya na `{ active, title, message, ... }` na ɗan lokaci domin
-tsofaffin forks su iya ƙaura ba tare da lalata kallon Changelog ba. Feeds marasa inganci ba sa aiki. Shigarwar ƙaddamar da Radar
-tana zuwa da `active: false`; sauya shi zuwa `true` wani matakin fitarwa ne na daban bayan merge da bayan deploy
-kuma ba ya sauya `RADAR_ENABLED` ko zaɓin shiga na feed-sync mai zaman kansa.
+Mai tantancewa yana karɓar tsohon tsarin `{ active, title, message, ... }` na guda ɗaya na ɗan lokaci, domin tsoffin rassan su iya yin ƙaura ba tare da lalacewar kallon Tarihin Canje-canje ba. Ciyarwar da ba ta inganta ba ba ta yin komai. Shigar sanarwar ƙaddamar da Radar tana zuwa da `active: false`; canza shi zuwa `true` wani mataki ne na sakin bayan haɗa canje-canje da tura su, kuma ba ya canza `RADAR_ENABLED` ko zaɓin aiki mai zaman kansa na daidaita ciyarwar.
 
----
+### Muhimmanci da ƙarewar aiki (v3, na zaɓi)
 
-## Tuta: `RADAR_ENABLED` (a kashe ta tsohuwa)
+Lokacin da aka kunna tutar fasalin `ANNOUNCEMENT_SEVERITY_ENABLED` (kashe ta ta tsohuwa), mai karanta sanarwar yana kuma fahimtar wakilcin v3 na wannan tashar, wanda aka wallafa a `public/announcements/v3.json` (`NEWS_V3_JSON_URL` a cikin `src/shared/utils/releaseNotes.ts`). Idan an kashe tutar, dashboard yana karanta `news.json` kawai, daidai kamar yadda aka bayyana a sama, kuma ba ya taɓa neman fayil ɗin v3.
 
-Ana killace Radar daga farko har ƙarshe da tutar fasalin `RADAR_ENABLED`
-(`src/shared/constants/featureFlagDefinitions.ts`, rukunin `policies`,
-`defaultValue: "false"`).
+`parseSeverityNewsPayload()` yana tabbatar da tsarin v3 rufaffe:
 
-**Lokacin da tutar ke kashe, wannan ɓangaren ba ya wanzuwa:**
+- `schemaVersion: 3`, filayen abu iri ɗaya da na v2, tare da `severity` da ake buƙata wanda yake `info`, `warning` ko `critical`, da `expiresAt` na zaɓi (kwanan wata da lokaci na ISO, bayan `publishedAt`);
+- shigar `critical` dole ne ta ƙunshi `expiresAt`; babu modal mai toshewa, shigar critical banner ne da aka haskaka wanda za a iya korawa;
+- iyakoki iri ɗaya da v2: IDs marasa maimaituwa, hanyoyin HTTPS marasa buƙatar takardun shaida, alamar hoto da aka amince da ita, kuma ana buƙatar rubutun Turanci.
 
-- Duk endpoints na `/api/radar/*`, har da karatu da rubutun matsayin model na gida,
-  suna mayar da `404` kafin su taɓa kowane module na Radar.
-- Fuskokin dashboard (`/dashboard/radar`, `/dashboard/radar/setup`,
-  `/dashboard/radar/combos`, `/dashboard/radar/offers`, `/dashboard/radar/intel`) suna render
-  `notFound()`.
-- `getRadarCatalog()` (`src/lib/radar/index.ts`) yana mayar da baseline ɗin da ba a taɓa ba —
-  adadin entries iri ɗaya, ƙimomi iri ɗaya, kowace entry tana da alamar `origin: "baseline"` — kuma ba ya taɓa
-  karanta cache na feed.
-- Ba a taɓa yin kiran hanyar sadarwa na Radar ba; kowane module na sync yana mayar da `{ status: "disabled" }`
-  kafin ya taɓa `fetch`.
+Dokokin karantawa (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
 
-Wannan ƙofa ce mai tsananin faɗi: kunna tutar yana buɗe _fuskokin_ ne kawai,
-ba wani abu fiye da haka ba. Ba ya ɗora bayanai, ba ya fara sync a bango, kuma ba ya sauya
-routing ko zaɓin model — duba zaɓin shiga na daban a ƙasa.
+- buƙatar v3 `GET` ce marar buƙatar takardun shaida tare da iyakar bytes (64 KiB) da iyakar lokaci (5 s);
+- ingantacciyar ciyarwar v3 ita ce tushen hukunci, har ma idan babu komai a cikinta, don haka janye sanarwar da aka wallafa a v3 ba ya dawo da shigar v2; idan fayil ɗin v3 ba ya samuwa, ya wuce girma, ko bai inganta ba, ana komawa zuwa `news.json`;
+- v2 da tsohon tsarin guda ɗaya suna riƙe da halayensu kuma ana karanta su a matsayin `info`;
+- shigarwa tana bayyane yayin da `publishedAt <= now < expiresAt`; dashboard yana sake tantancewa a lokacin bugu ko ƙarewa na gaba (`nextNewsTransitionMs()`), don haka sanarwar mai iyakacin lokaci tana barin buɗaɗɗen shafi ba tare da sake lodawa ko sabuwar buƙata ba;
+- Gida yana nuna sanarwa guda ɗaya, ana jera ta bisa muhimmanci sannan bisa kwanan wata, tare da tsallake IDs da aka kora (korar tana nan bisa ID); shafin labaran Tarihin Canje-canje yana riƙe da tsarin lokaci kuma yana bayyana muhimmancin kowace shigarwa.
+
+Dole ne fayil ɗin v3 ya riƙe IDs da yanayin kunnawa iri ɗaya da `news.json` (shigarwar Radar su ci gaba da kasancewa `active: false`); `tests/unit/news-feed-contract.test.ts` yana tabbatar da hakan.
 
 ---
 
-## Sync na bayanai zaɓin shiga ne NA DABAN — alkawarin sirri
+<a id="flag-radar_enabled-default-off"></a>
 
-Kunna `RADAR_ENABLED` yana buɗe UI ne kawai. Yin sync na feed yana buƙatar zaɓin shiga na biyu,
-mai zaman kansa, wanda aka adana a `radar_settings.opt_in` (`src/lib/db/radar.ts`,
-migration `136_radar_cache_settings.sql`). `syncRadar()` yana duba tutar _da kuma_ zaɓin
-shiga kafin yin kowane kiran hanyar sadarwa:
+## Tuta: `RADAR_ENABLED` (fuskar allo a kunne ta tsohuwa; daidaitawa na buƙatar zaɓin kunnawa)
+
+Alamar fasalin `RADAR_ENABLED` tana nuna fuskokin Radar a tsohuwa
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, rukuni `policies`,
+`defaultValue: "true"`). Zazzagewar ciyarwa na buƙatar amincewa ta daban.
+
+**Lokacin da aka kashe alamar a sarari:**
+
+- Karatu da rubutawa na Radar API suna dawo da `404` kafin tantancewa, har da
+  ƙarshen hanyoyin yanayin samfurin na gida.
+- Kundin Radar, haɗe-haɗe, tayi, da shafukan Intel suna yin `notFound()`.
+  Saitin jagora yana nuna saƙon cewa an kashe alamar idan ya yi ƙoƙarin loda mai bayarwa.
+- `getRadarCatalog()` (`src/lib/radar/index.ts`) yana dawo da asalin da ba a canza ba —
+  adadin shigarwa iri ɗaya, ƙimomi iri ɗaya, kuma kowace shigarwa tana da alamar `origin: "baseline"` —
+  kuma ba ya taɓa karanta ma'ajiyar cache ta ciyarwa.
+- Kowace manhajar daidaitawa tana dawo da `{ status: "disabled" }` kafin tuntuɓar sabis ɗin ciyarwa.
+
+---
+
+## Daidaita bayanai zaɓi ne na musamman — alƙawarin sirri
+
+Ana adana zaɓin daidaitawa a cikin `radar_settings.opt_in` (`src/lib/db/radar.ts`,
+ƙaura `136_radar_cache_settings.sql`). `syncRadar()` yana duba alamar da kuma amincewa
+kafin ya tuntuɓi sabis ɗin ciyarwa:
 
 ```
-Tuta a kashe   → { status: "disabled" }   — babu kiran hanyar sadarwa
-Opt-in false   → { status: "opt_out" }    — babu kiran hanyar sadarwa
+Flag off      → { status: "disabled" }   — no network call
+Opt-in false  → { status: "opt_out" }    — no network call
 ```
 
-Lokacin da dukansu suke kunne, hanyar sync ita ce:
+Kafin zaɓin shiga, mai tsara ayyuka yana nan ba ya aiki, kundin yana samar da tushen sakin,
+kuma masu karanta ciyarwa suna hana bayanan da aka adana da metadata.
 
-1. `GET <feed base URL>/v1/catalog/latest` tare da `x-omniroute-radar-schema: 2` da header na zaɓi
-   `Authorization: Bearer <supporter key>` (duba ƙasa). Servers suna amfani da artifact na sauyin v1
-   da aka sanya wa hannu daban idan schema header ba ya nan, don haka tsofaffin clients da aka girka za su ci gaba da
-   karɓar sabuntawa.
-2. Wannan tsarin aikace-aikacen saukewa-kawai ne, amma har yanzu request ne na HTTPS. Ababen more rayuwa
-   da aka host suna karɓar metadata na haɗi na yau da kullum kamar source IP. Lokacin da aka saita supporter
-   key, sync yana kuma aika wannan key ɗin a cikin Bearer header domin service ɗin ya tantance
-   entitlement. A daidai revision na private-server da aka bayyana a iyakar shaidar da ke sama,
-   lissafin feed-request yana amfani da hashes na key, jimillar amfani, da truncated HMAC na IP
-   mai sauyawa kullum domin duba cin zarafi da hannu; waɗannan tables ba sa adana key ko IP a ɗanyen tsari.
-   Logs na samun damar ababen more rayuwa da encrypted delivery outbox iyakokin aiki ne
-   daban-daban.
-3. OmniRoute ba ya taɓa aika prompts, responses, conversations, provider credentials, model traffic,
-   uptime, latency, ko tsarin provider na gida zuwa service na Radar.
-4. Ana tabbatar da response, a duba ingancinsa, sannan a adana shi a cache na gida (duba
-   [Tsarin tsaro](#security-model)). Radar yana da hanyoyin hanyar sadarwa guda huɗu kacal a server-side:
-   `syncRadar()` don catalog, `syncRadarReferrals()` don referrals, da
-   `syncRadarOffers()` / `syncRadarIntel()` don offers da Intel na supporters kawai.
+Lokacin da alamar da zaɓin shiga suke kunne, daidaitawar gefen uwar garke tana sauke ciyarwar
+Radar da aka wallafa ta HTTPS. Buƙatar kundin tana amfani da `x-omniroute-radar-schema: 2`. Masu
+karɓar baƙi da kansu za su iya wallafa wani samfurin v1 da aka sa wa hannu daban don abokan
+ciniki da suka bar taken schema.
 
-**Supporter key** wani Bearer token ne na zaɓi (`radar_settings.supporter_key`)
-wanda ke ba feed service damar yanke shawarar tier ɗin da zai bayar (duba
-[Tiers](#tiers-community-and-live)). Ana:
+Sabis ɗin ciyarwa yana ganin IP ɗin tushen. Idan ka ba da izinin [buɗe Star](#star-unlock),
+OmniRoute yana aika alamar GitHub zuwa Radar ne kawai don tabbatar da star ɗin. Yana aika
+pass ɗin da aka adana, wanda ya ƙunshi ID ɗin mai amfani da sunan shiga na GitHub, tare da kowane
+daidaitawar kundin, tallace-tallace, tayi, ko Intel. Buƙatun lafiyar aiki da na turawa ba sa
+ɗauke da pass.
 
-- Adana shi **a rufaffen tsari lokacin da ba ya aiki** tare da helpers na AES-256-GCM `encrypt()`/`decrypt()`
-  (`src/lib/db/encryption.ts`) waɗanda ake amfani da su don provider credentials.
-- Saita shi ta `POST /api/radar/settings` (`{ supporterKey: "omr_" + 40 hex chars }`) kuma
-  **ba a taɓa maido da shi gaba ɗaya ba** — response ɗin yana mayar da masked form (`omr_****abcd`).
-- Sauyawa ko share shi yana invalidating caches na catalog, referrals, offers, da Intel a matsayin aiki guda marar yankewa. Sync/karatu
-  na gaba yana tantance sabon entitlement a server-side; adana key ba ya yin
-  request na hanyar sadarwa da kansa ko cin single-use activation key.
-- Aika shi zuwa feed service a matsayin Bearer token a sync GET — babu wani abu daban game da
-  key ɗin da ke barin client.
+Daidaitawar Radar ba ta taɓa aika prompts, amsoshi, tattaunawa, takardun shaidar mai samarwa,
+zirga-zirgar samfuri, lokacin aiki, jinkiri, ko saitin mai samarwa na gida ba. OmniRoute tana
+tabbatar da kowace amsa daga ciyarwa kafin ta adana abin da ke cikinta. Duba [samfurin tsaro](#security-model).
+
+Mai tsara ayyuka yana duba kundin, tsoffin tayi, da Intel kusan sau ɗaya a rana. Ga waɗannan
+ciyarwa, sigar da ta dace na iya sabunta `fetchedAt` ba tare da maye gurbin abin da aka adana ba.
+Turawa da tallace-tallace suna da wa'adin sabo na sa'o'i shida. Turawa na iya kuma sabuntawa
+lokacin karantawa. Kashe daidaitawa yana share ma'ajiyar ciyarwa da aka sa wa hannu, pass ɗin
+star, da alamar GitHub. Ana adana sauye-sauyen samfuran gida.
 
 ---
 
-## Dokokin shiga da tsaro da ake nunawa kafin amincewa
+## Dokokin samun dama da tsaro da ake nunawa kafin zaɓin shiga
 
-Dashboard ɗin da ba a kunna ba yana nuna waɗannan dokoki daga
-`src/app/(dashboard)/dashboard/radar/RadarAccessExplainer.tsx` **kafin** ɗayan matakan kunnawa.
-Ma'aunin shiga na asali shi ne:
-
-| Mataki                      | Cancanta                                                                                           | Izinin shiga                                                      | Dokar maimaitawa/ƙarewa                                                      |
-| --------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Al'umma                     | Kowa; babu maɓalli                                                                                 | Cikakken kundin bayanai da aka jinkirta da kusan kwanaki 30       | Kullum yana samuwa; ba a bayar da maɓalli                                    |
-| Tauraro + bi                | GitHub OAuth yana tabbatar da duka sanya wa ma'ajiyar tauraro da bin mai ita                       | Karanta kundin bayanai kai tsaye sau ɗaya, sannan Al'umma         | Bayarwa sau ɗaya ga kowane shiga; ba a sake bayarwa                          |
-| Mai ba da gudummawa Top 10  | Matsayi na 1–10 a cikin sabon cikakken jadawalin mako-mako                                         | Kwanaki 365 na shiga kai tsaye                                    | Ana nema idan an buƙata; fita daga jadawalin ba ya rage lokacin da aka bayar |
-| Mai ba da gudummawa Top 100 | Matsayi na 11–100 a cikin wannan jadawalin                                                         | Kwanaki 90 na shiga kai tsaye                                     | Dokar neman izini idan an buƙata/idempotent iri ɗaya                         |
-| Sayen mai tallafawa         | Sayen watanni 6, shekara 1, ko na har abada sau ɗaya                                               | Kundin bayanai kai tsaye, tayin kai tsaye masu sa hannu, da Intel | Babu sabuntawa ta atomatik                                                   |
-| Gudummawa/izinin hannu      | Gudummawar da mai shi ya duba ko izinin da mai shi ya bayar na takamaiman adadin kwanaki/har abada | Izinin kai tsaye iri ɗaya na tsawon lokacin da aka bayar          | Izini mai rajistar bincike kuma idempotent                                   |
-
-PRs da aka haɗa, commits, da layukan da aka canza **abubuwan shigar jadawalin matsayi ne kawai**. Shiga da ke wajen Top 100 ba ya samun
-izinin mai ba da gudummawa komai yawan PRs. Sayayya masu iyaka, gudummawa, lokutan masu ba da gudummawa, da
-izinin hannu suna taruwa daga ranar ƙarewa ta yanzu; izinin har abada ya fi rinjaye. Canjin matsayi ba ya taɓa
-soke ko rage lokacin da aka riga aka bayar a baya.
-
-Lasisi na sabis ɗin da aka shirya na mutum ne, kuma dokar da ake nuna wa mai amfani ita ce shigarwa guda ɗaya mai aiki a lokaci guda. Wannan
-sakin **ba ya** ikirarin kulle kayan aiki: daidaitawar OSS ba ta ɗaukar sawun kayan aiki ko kula da
-hayar na'ura ta cryptographic. A sigar uwar garken sirri da aka tabbatar da ke sama, tilastawar da aka aiwatar
-ita ce tantance izini tare da siginar duba ta hannu idan an ga maɓallin kai tsaye iri ɗaya daga
-IP na huɗu daban cikin awanni 24. Wannan siginar ba ta taɓa toshewa ko soke maɓalli ta atomatik. Farfadowa
-yana soke maɓallin da ya ɓace ya kuma maye gurbinsa tare da kiyaye ranar ƙarewar da ake da ita; ba ya sake fara
-lokacin da aka saya ko aka bayar.
-
-Ana tsara tayin kai tsaye da hannu kuma suna iya canzawa ko ƙarewa. Allon amincewa kuma yana bayyana ainihin
-iyakokin sirri: ana sauke metadata na kundin bayanai/referral masu sa hannu; ingantaccen maɓalli kuma yana buɗe
-tayi masu sa hannu da Intel; maɓallin Bearer da metadata na haɗin yau da kullum suna isa ga sabis ɗin da aka shirya;
-prompts, responses, conversations, bayanan shaidar provider, zirga-zirgar model, uptime, latency, da tsarin
-provider na gida ba sa isa gare shi.
+Dashboard ɗin da ba ya aiki yana nuna dokokin samun damar daidaitawa da sirri kafin
+maɓallin zaɓin shiga. Duba [Buɗe tauraruwar](#star-unlock) don dokokin samun damar uwar garken ciyarwar. Tallace-tallacen da ke da ranar ƙarewa suna ƙarewa a lokacin da aka ɗauko a cikin ciyarwar.
 
 ---
 
-## Samun maɓallin mai tallafawa
+## Kunna aiki daga farko zuwa ƙarshe da saitin jagora
 
-Allon kunnawa (`/dashboard/radar`) yana haɗawa zuwa hanyoyi biyu don **samun**
-maɓallin mai tallafawa. Ma'ajiyar OSS kanta ba ta taɓa bayar da maɓalli, ba ta taɓa gudanar da lambar biyan kuɗi, kuma
-**ba ta taɓa bayyana farashi ba** — ana yanke shawarar farashi kuma ana nuna shi gaba ɗaya a
-shafukan da ake nufi, ba a wannan ma'ajiyar ba (shawarar ƙayyadewa D14).
+1. Buɗe `/dashboard/radar` kuma zaɓi **Ci gaba da sabunta kundin**, ko ka karɓi
+   sabuntawa kai tsaye a `/dashboard/free-tiers`. Duk ayyukan suna adana amincewa ta
+   `POST /api/radar/settings` da `{ optIn: true }`.
+2. Bari shafin ya daidaita kundin ko zaɓi **Daidaita yanzu**, sannan ka tabbatar da
+   sigar da aka nuna da lokacin samo bayanai. `GET /api/radar/status` mai buƙatar
+   tantancewa yana nuna matsayin amincewa da yanayin ma'ajiyar bayanai ga kowane
+   ciyarwa. `POST /api/radar/sync-all` na iya sabunta duk ciyarwar.
+3. Buɗe `/dashboard/radar/setup?provider=<provider>` kuma bi jagorar saitin mai
+   samarwa. Ajiye haɗin ka ta dashboard ɗin Providers, koma Radar, sannan zaɓi
+   **Gwada haɗi**.
+4. Buɗe `/dashboard/radar/combos` da zarar haɗin masu samarwa masu jituwa sun
+   fara aiki. Duba dangin da aka ba da shawara kuma ƙirƙiri haɗi.
+5. Sake loda Radar da shafin saitin don tabbatar da cewa amincewa, kundin da aka
+   adana, da haɗin mai samarwa sun ci gaba da kasancewa.
 
-- **"Ni mai ba da gudummawa ne"** — yana buɗe `RADAR_CONTRIBUTOR_CLAIM_URL` (tsoho
-  `https://radar.omniroute.online/auth/github`), tsarin neman haƙƙi ta GitHub OAuth da ake masaukinsa a
-  sabar Radar mai zaman kanta. Yana duba cikakken jadawalin mako-mako na baya-bayan nan: Manyan 10 suna samun kwanaki 365,
-  yayin da matsayi na 11–100 suke samun kwanaki 90. A wajen Manyan 100, yawan PR ba ya taɓa ba da damar shiga; maimakon haka tsarin
-  yana duba matakin amfani-sau-ɗaya na tauraro + bi dabam.
-- **"Tallafa wa aikin"** — yana buɗe `RADAR_SUPPORTER_PLANS_URL` (tsoho
-  `https://radar.omniroute.online/planos`), shafin da aka ɗauki nauyinsa don zaɓuɓɓukan biyan sau ɗaya na watanni 6, shekara 1, da
-  na har abada. Har yanzu shafin OSS ba ya nuna wata ƙimar kuɗi.
+## Hanyar haɗin admin mai zaman kansa
 
-Ana warware duk URL biyun a ɓangaren saba (`src/lib/radar/links.ts`, tsarin maye-gurbin env iri ɗaya
-da `RADAR_FEED_URL`) sannan a isar da su zuwa dashboard ta hanyar amsar
-`GET /api/radar/settings` da ake da ita (`contributorClaimUrl`, `supporterPlansUrl`) — ɓangaren
-abokin ciniki ba ya karanta `process.env` da kansa.
+`RADAR_ADMIN_URL` yana ƙara **Gudanarwar Radar ↗** bisa zaɓi nan take bayan abin Radar da mai amfani ke gani a sashen Costs na mashigin gefe. Ba shi da tsohuwar ƙima da gangan: idan ba a saita canjin ba ko kuma bai inganta ba, mashigin gefe na tsaye, palette ɗin umarni, da allon keɓance mashigin gefe ba su ƙunshi abin admin ko URL mai zaman kansa ba.
 
-| Var                           | Manufa                                                                                                         |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `RADAR_CONTRIBUTOR_CLAIM_URL` | Yana maye gurbin URL na neman haƙƙin mai ba da gudummawa (tsoho `https://radar.omniroute.online/auth/github`). |
-| `RADAR_SUPPORTER_PLANS_URL`   | Yana maye gurbin URL na tsare-tsaren masu tallafawa (tsoho `https://radar.omniroute.online/planos`).           |
+Ana warware ƙimar a gefen uwar garke sannan a aika ta cikin amsar
+`GET /api/settings` da aka tabbatar da management-auth kawai zuwa zaman dashboard da aka tabbatar,
+ko kuma zuwa amintaccen mai madauwari yayin fara aiki na gida ba tare da shiga ba. Tabbatarwar CLI,
+sabis na ciki, da maɓallan API masu iyakar manage-scope ba sa karɓar ta. Mai bincike yana sake
+tantance amsar kafin ya ƙirƙiri hanyar haɗin waje, wadda ke buɗewa da `noopener noreferrer`.
 
-### Maido da maɓallin mai tallafawa da ya ɓace
-
-Mafarin dawo da bayanai na sabis ɗin da aka ɗauki nauyinsa shi ne `https://radar.omniroute.online/recover`; ana kuma
-haɗa shi daga shafin tsare-tsare. Dawo da bayanai yana ci gaba da kasancewa gaba ɗaya a wajen abokin cinikin OSS saboda
-girkin cikin gida ba ya taɓa karɓar imel ɗin mai saye/mai ba da gudummawa kuma ba zai iya sake gina ɗanyen maɓalli daga
-saitunansa da aka rufa ba.
-
-1. Miƙa imel ɗin da ke da alaƙa da maɓallin. Sabis ɗin yana mayar da shafin karɓa iri ɗaya ko da akwai
-   lasisin da za a iya dawo da shi ko babu, don haka fom ɗin ba ya lissafa asusu.
-2. Idan ya cancanta, ma'aikacin isarwa yana aika hanyar haɗi mai gajeren wa'adi da za a yi amfani da ita sau ɗaya. Buɗe ta nan take yana matsar da
-   token zuwa kuki na ɗan lokaci da aka rufa na `HttpOnly`/`Secure`, sannan ya tura zuwa tsabtataccen
-   URL na `/recover`; shafin ba ya ƙunshe da token, imel, tsohon maɓalli, ko maɓallin maye.
-3. Tabbatar da soke maɓallin. Sabis mai zaman kansa yana soke maɓallin da ya gabata, ya ƙirƙiri maɓallin maye mai
-   tsari/wa'adin ƙarewa iri ɗaya, sannan ya sanya shi cikin layin aika imel a ma'amala guda. Ba a taɓa
-   mayar da maɓallin maye zuwa burauza ba.
-4. Liƙa maɓallin maye cikin `/dashboard/radar`. Yanzu dole ne tsohon maɓallin ya koma `community`; dole ne
-   maɓallin maye ya samar da daidaitawar `live` da aka tabbatar. Sake buɗe hanyar haɗin dawo da bayanai ɗaya dole ne ya gaza tare da
-   amsar gama-gari ta rashin inganci/ƙarewar wa'adi.
-
-Hanyar dawo da bayanai da ma'aikacin imel na sabis ɗin da aka ɗauki nauyinsa na iya kasancewa a cikin lamba alhali har yanzu ba sa samuwa a wani
-turawa. Kada a kira tsarin a matsayin wanda ya shirya don amfani na ainihi har sai an tura sabar, an saita mai samar da
-isarwa tare da mai karɓa da ake sarrafawa, kuma an gwada cikakkiyar hanyar haɗin amfani-sau-ɗaya.
-
-Da zarar baƙo yana da maɓalli (`omr_` + haruffan hex 40), allon kunnawa
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) yana da filin liƙa-maɓalli a matsayin babbar
-hanya: liƙa maɓalli da miƙawa yana aika `POST /api/radar/settings`
-(`{ optIn: true, supporterKey }`) a kira guda — liƙa maɓalli yana saita shi tare da amincewa da shiga,
-yana buɗe allon. Ana fara duba tsarin (`omr_` + haruffan hex 40) a ɓangaren abokin ciniki
-ta amfani da mataimakin `isValidSupporterKeyFormat()` da aka raba (`src/lib/radar/supporterKey.ts`)
-don sauƙaƙa UX; tsarin Zod na sabar shi ne ingantaccen bincike a kowane hali. Da zarar an
-saita maɓalli, allon kunnawa yana nuna sigar da aka ɓoye (`supporterKeyMasked` daga
-`GET /api/radar/settings`) maimakon filin shigarwa mara komai, tare da abin sarrafa "canja maɓalli" don
-liƙa sabon maɓalli — ba a taɓa sake nuna ɗanyen maɓallin ba. Maɓallan neman haƙƙi/tsare-tsare biyu na sama
-sun ci gaba da kasancewa hanyar _samun_ maɓalli tun farko; wannan filin shigarwa shi ne wurin da ma'aikacin
-da ke da maɓalli tuni yake kunna shi.
-
-### Kunnawa daga farko zuwa ƙarshe da saitawa mai jagoranci
-
-Sabis ɗin feed mai zaman kansa da wannan abokin cinikin OSS suna da iyaka ƙunƙuntacciya da aka tsara da gangan: sabis ɗin
-yana bayarwa kuma yana tabbatar da maɓallin mai tallafawa, yayin da girkin OmniRoute na cikin gida yake rufe maɓallin,
-yana daidaita kayan aikin da aka sanya wa hannu a ɓangaren saba, kuma yana jagorantar saitin mai samarwa. Tsarin tabbatarwa mai taimako shi ne:
-
-1. Sami sabon maɓalli da aka bayar ko aka dawo da shi daga da'awar mai ba da gudummawa, plans/checkout, tsarin
-   dawo da maɓalli, ko daga mai gudanar da sabar sirri mai izini. Kada a liƙa maɓallin kai tsaye cikin rajistan ayyuka,
-   hotunan allo, sharhin matsala, ko hujjojin layin umarni.
-2. Kunna tutar fasalin `RADAR_ENABLED` a kan shigarwar OmniRoute ta gida. Wannan yana bayyana UI
-   amma ba ya yin hulɗa da hanyar sadarwa har sai an adana amincewar shiga ta daban.
-3. Buɗe `/dashboard/radar`, liƙa maɓallin, sannan a kunna. Burauzar za ta aika `POST /api/radar/settings`
-   guda ɗaya na gida mai `{ optIn: true, supporterKey }`; ana ɓoye maɓallin da sirri a gida kuma
-   martanin yana ƙunshe da `omr_****<last4>` kawai.
-4. Bari allon kunnawa ya gudanar da daidaita kundinsa, ko zaɓi **Daidaita yanzu**. Tabbatar cewa shafin
-   yana nuna `live`, sigar feed, da lokacin ɗaukowa. Don binciken matsala na gida da aka tantance,
-   `GET /api/radar/status` yana nuna amincewar shiga/kasancewar maɓalli da halayen cache huɗu ba tare da dawo da
-   maɓallin ba. `POST /api/radar/sync-all` na iya sabunta kundin, referrals, offers, da Intel kai tsaye.
-5. Buɗe `/dashboard/radar/setup?provider=<provider>`. Bi URL na bayanan shiga mallakar provider,
-   zaɓi **Ƙara maɓallin API**, adana ta hanyar ainihin fom ɗin provider, koma jagorar, sannan gudanar da
-   **Gwada haɗi**. Jagorar tana amfani da hanyoyin `/api/providers` da
-   `/api/providers/<connection-id>/test` na yau da kullum; ba ta ƙirƙirar wani bayanin shiga na Radar na daban.
-6. Buɗe `/dashboard/radar/combos` bayan an kunna aƙalla haɗukan provider biyu masu dacewa.
-   Duba dangin da aka ba da shawara sannan ƙirƙiri combo ta hanyar combo API da ake da shi. Offers da
-   Intel suna ci gaba da kasancewa cache masu sa hannu na live-only daban kuma ana iya duba su a shafukansu na Radar.
-7. Sake loda `/dashboard/radar` da shafin setup. Amincewar shiga, halin maɓalli da aka rufe, cache da aka
-   tabbatar, haɗin provider da aka adana, da aikin gwaji dole ne su ci gaba da kasancewa bayan sake lodawa. Ɗauki shaida ne kawai bayan
-   maɓallin kai tsaye da bayanan shaidar provider sun daina bayyana.
-
-Adana maɓalli kaɗai ba hujjar samun izinin live ba ne. Hujjar ita ce haɗuwar sakamakon
-`GET /v1/license/check` na sabis ɗin sirri, matakin `live` da kundin OSS yake bayarwa, cache mai sa hannu
-da aka tabbatar, da ainihin tsarin haɗawa/gwajin provider. Maɓalli marar inganci, wanda wa'adinsa ya ƙare, ko aka soke yana
-mayar da kundin zuwa `community` cikin aminci; kada a bayar da rahotonsa a matsayin ingantaccen tabbatar da maɓallin live.
-
-### Mahaɗin admin-panel na sirri
-
-`RADAR_ADMIN_URL` yana iya ƙara **Radar Admin ↗** nan take bayan abin Radar na masu amfani
-a sashen Costs na sidebar. Da gangan ba shi da ƙimar tsoho: idan ba a saita variable ɗin ba
-ko ba shi da inganci, sidebar na dindindin, command palette, da allon keɓance-sidebar ba za su ƙunshi
-abin admin ko URL na sirri ba.
-
-Ana tantance ƙimar a ɓangaren sabar sannan a isar da ita ta hanyar martanin
-`GET /api/settings` mai tantancewar gudanarwa ga zaman dashboard da aka tantance kawai, ko ga
-amintaccen mai loopback yayin fara tsarin no-login na gida. Tantancewar CLI, internal-service, da manage-scope API-key
-ba sa karɓarta. Burauzar tana sake tabbatar da martanin kafin samar da
-mahaɗin waje, wanda yake buɗewa da `noopener noreferrer`.
-
-Yi amfani da URL na HTTPS tunnel/tailnet marar bayanan shiga. Ana karɓar HTTP mara ɓoyewa ne kawai don loopback SSH
-forward kamar `http://127.0.0.1:9351`; sauran schemes, bayanan shiga da aka saka ciki, URLs marasa inganci, da
-wuraren HTTP na nesa suna ƙin aiki cikin aminci kuma suna barin kewayawa ba ta aiki.
+Yi amfani da URL na HTTPS na tunnel/tailnet wanda ba ya buƙatar takardun shaida. Ana karɓar HTTP mara tsari ne kawai don tura SSH na madauwari kamar `http://127.0.0.1:9351`; sauran tsare-tsare, takardun shaida da aka saka a ciki, URL marasa inganci, da wuraren HTTP na nesa suna rufe aiki cikin aminci, kuma kewayawa ta kasance mara aiki.
 
 ---
 
@@ -297,478 +171,602 @@ wuraren HTTP na nesa suna ƙin aiki cikin aminci kuma suna barin kewayawa ba ta 
 
 ### Sa hannun Ed25519 a kan ainihin bytes
 
-Ana sanya wa bayanan feed hannu da Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) yana tabbatar da sa hannun a kan **ainihin bytes na amsa**
-da aka karɓa ta hanyar sadarwa — ba a taɓa sake serializing bayanan kafin tabbatarwa ba, don haka
-sake encoding byte-da-byte ba zai iya ɓata ko ƙetare binciken sa hannu a ɓoye ba.
-Rashin nasarar tabbatarwa (`invalid_signature`) yana dakatar da sync kafin a taɓa
-parsing ko caching na bayanan.
+An sa hannu kan bayanan feed da Ed25519. `verifyFeedBytes()`
+(`src/lib/radar/verify.ts`) yana tabbatar da sa hannun a kan **ainihin bytes ɗin amsar**
+da aka karɓa ta hanyar sadarwa — ba a sake tsara bayanan zuwa wani tsari kafin
+tabbatarwa ba, saboda haka sake ƙirƙirar bayanan byte-da-byte ba zai iya ɓata ko
+ketare binciken sa hannu a ɓoye ba.
+Rashin nasarar tabbatarwa (`invalid_signature`) yana dakatar da daidaitawar kafin a
+taɓa fassara ko adana bayanan.
 
-### Maɓallin jama'a da aka kafe + juyawa
+### Maɓallin jama'a da aka kulle + juyawa
 
-An kafe maɓallin jama'a na tabbatarwa a `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`), wanda yake array ne domin a iya saka sabon maɓalli a gaba kafin
-juyawa, yayin da tsofaffin feeds da aka cache waɗanda aka sanya wa hannu da maɓallin da ya gabata za su ci gaba da aiki har sai
-an sake sync ɗinsu.
+An kulle maɓallan jama'a na tabbatarwa a cikin `src/lib/radar/pinnedKeys.ts`
+(`PINNED_FEED_PUBLIC_KEYS`). Maɓallin da ke sa hannu a yau yana zuwa na farko, kuma an
+riga an kulle wani maɓallin ajiya na offline bayansa, don haka juyawa ba ta jira
+sakin sabon client. Feed yana wucewa idan kowane maɓalli da aka kulle ya karɓi
+sa hannunsa. A lokacin juyawa, sabon maɓallin sa hannu yana komawa gaba, yayin da
+tsohon ke nan har sai an sake sa hannu kan dukkan feed ɗin da aka adana.
+`RADAR_FEED_PUBKEY` yana maye gurbin dukan jerin, don haka fork ba ya gādon maɓallin
+ajiya.
 
-### Sauye-sauyen env masu sauƙaƙa forks
+### Sauye-sauyen env masu dacewa da fork
 
-Env vars guda biyu suna bai wa forks da masu self-hosting damar sa client ya yi amfani da nasu feed maimakon
-tsohuwar sabis ɗin OmniRoute — duba
-[Yadda ake self-hosting na feed](#how-to-self-host-a-feed) a ƙasa:
+Env vars guda biyu suna ba forks da masu karɓar hosting kansu damar nuna client ɗin
+zuwa feed nasu maimakon tsohon sabis na OmniRoute — duba
+[How to self-host a feed](#how-to-self-host-a-feed) a ƙasa:
 
-| Var                 | Manufa                                                                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Yana maye gurbin asalin URL na feed (tsoho `https://radar.omniroute.online`).                                                         |
-| `RADAR_FEED_PUBKEY` | Yana maye gurbin maɓallin jama'a da aka kafe (base64-DER SPKI ko PEM), tare da maye gurbin array na ciki da wannan maɓalli guda ɗaya. |
+| Var                 | Manufa                                                                                                                                    |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Yana maye gurbin tushen URL na feed (tsoho `https://radar.omniroute.online`).                                                             |
+| `RADAR_FEED_PUBKEY` | Yana maye gurbin maɓallin jama'a da aka kulle (base64-DER SPKI ko PEM), yana maye gurbin jerin da aka gina a ciki da wannan maɓalli guda. |
 
-### Ƙaramin sigar da aka yarda da ita
+### Ƙaramin iyakar sigar
 
-`syncRadar()` yana ƙin feed da aka sauke idan `version` ɗinsa bai fi
-sigar da ke cikin cache a halin yanzu sabo sosai ba (`compareVersions()`, kwatancen `YYYY.MM.DD.n` mai ɗigo) —
-`{ status: "stale" }`. Wannan yana hana endpoint na feed da aka kutsa ko aka saita ba daidai ba
-mayar da client zuwa tsofaffin bayanai masu wani sa hannu daban.
+`syncRadar()` yana ƙin karɓar feed da aka sauke wanda `version` ɗinsa bai fi sigar da
+aka adana a yanzu sabuwa sosai ba (`compareVersions()`, kwatancen
+`YYYY.MM.DD.n` mai ɗigo) — `{ status: "stale" }`. Wannan yana hana wurin ƙarshen
+feed da aka lalata ko aka tsara ba daidai ba mayar da client zuwa wani tsohon payload
+mai sa hannu daban.
 
 ### Kwanaki biyu, da dalilin adana su duka
 
-Feed da aka cache yana ɗauke da kwanaki biyu mabambanta, kuma guje wa rikita su ne ainihin dalilin
-adana su duka:
+Feed da aka adana yana ɗauke da ranaku biyu mabambanta, kuma rikita su ne ainihin
+dalilin adana su duka:
 
-| Filin         | Inda ya fito                     | Abin da yake amsawa                       |
-| ------------- | -------------------------------- | ----------------------------------------- |
-| `generatedAt` | jikin feed da aka sanya wa hannu | tsawon zaman **bayanan**                  |
-| `fetchedAt`   | agogon wannan install            | lokacin da wannan install ya **sauke** su |
+| Field         | Ya fito daga                  | Abin da yake amsawa                                      |
+| ------------- | ----------------------------- | -------------------------------------------------------- |
+| `generatedAt` | jikin feed da aka sa wa hannu | shekarun **bayanan**                                     |
+| `fetchedAt`   | agogon wannan install         | lokacin da wannan install ya tabbatar da cache na ƙarshe |
 
-Feed da aka sauke mintuna kaɗan da suka wuce zai iya ɗauke da alƙaluman da suka kai makonni, don haka `fetchedAt` kaɗai ba zai iya
-gaya wa operator ko overlay ɗin ya fi baseline ɗin da yake kansa sabo ba. Ana
-adana su duka a `radar_feed_cache`, ana dawo da su ta `getRadarCatalog().meta`, kuma ana bayar da
-rahotonsu dabam-dabam ta `GET /api/radar/status`. Row da aka cache kafin samuwar column ɗin `generated_at`
-(migration 163) ana karanta shi a matsayin `null` — abin da ba a sani ba yana ci gaba da kasancewa ba a sani ba maimakon
-aro lokacin saukewa. `radar_referrals_cache` yana riƙe da nasa `generated_at` tun
-migration 142.
+Feed da aka sauke mintuna kaɗan da suka wuce na iya ɗauke da ƙididdigar da ta tsufa
+na makonni, saboda haka `fetchedAt` kaɗai ba zai iya gaya wa mai aiki ko overlay ɗin
+ya fi baseline ɗin da yake kansa sabo ba. Ana adana su duka a cikin
+`radar_feed_cache`, ana mayar da su ta `getRadarCatalog().meta`, kuma ana bayar da
+rahotonsu daban-daban ta `GET /api/radar/status`. Row da aka adana kafin a sami
+ginshiƙin `generated_at` (migration 163) yana dawowa a matsayin `null` — abin da
+ba a sani ba yana nan ba a sani ba maimakon a aro lokacin fetch.
+`radar_referrals_cache` kuwa yana riƙe da nasa `generated_at` tun daga migration 142.
 
-Ƙaramin sigar da ke sama yana kwatanta `version`, ba ɗaya daga cikin kwanakin ba.
+Ƙaramin iyakar sigar da ke sama yana kwatanta `version`, ba ɗaya daga cikin ranakun
+biyu ba.
 
-Akwai giɓi biyu da suka rage, kuma duka da gangan ne: dashboard har yanzu yana nuna `Lokacin saukewa na ƙarshe` kawai, don haka karanta
-ranar build a can yana buƙatar sabon label (da entries na locales guda 41); sannan caches na offers da intel
-ba sa adana ranar build kwata-kwata, ko da yake schemas na feed ɗinsu suna ɗauke da ita — saboda haka `GET
-/api/radar/status` yana barin filin ga waɗannan biyun maimakon bayar da rahoton `null`
-wanda za a karanta a matsayin "ba a sani ba".
+Dashboard yana nuna `Last fetched`. Offers da Intel caches suna adana `fetchedAt`
+kaɗai, saboda haka shigarwarsu a cikin `GET /api/radar/status` ba ta haɗa da
+`generatedAt` ba.
 
-### Tabbatar da schema
+### Tabbatar da tsari
 
-Ana yin parsing da validation na bytes da aka sauke da `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, Zod schema) **bayan** tabbatar da sa hannu. Rashin dacewar
-schema yana dawo da `{ status: "invalid_schema" }` kuma ba a taɓa
-cache ba. Ana sake validation na bayanan da ke cache a matsayin kariya duk lokacin da aka karanta su
-(`getRadarCatalog()`) — row na cache da ya lalace ko aka gyara da hannu yana komawa ga
-baseline maimakon a yi amfani da shi.
+Ana fassara bytes ɗin da aka sauke kuma a tabbatar da su da
+`RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, tsarin Zod) **bayan** tabbatar da
+sa hannu. Rashin dacewar tsari yana mayar da `{ status: "invalid_schema" }`, kuma
+ba a taɓa cache ɗin ba. Ana sake tabbatar da payload ɗin da aka adana ta hanyar kariya
+a duk lokacin karatu (`getRadarCatalog()`) — cache row da ta lalace ko aka gyara da
+hannu tana komawa baseline maimakon a bayar da ita.
 
 ### Iyakar girman amsa (10 MB)
 
-`syncRadar()` yana tilasta **ƙayyadadden iyakar 10 MB** a kan jikin amsar feed — feed ɗin da aka sanya wa
-hannu takardar JSON ce mai girman KB, don haka duk abin da ya wuce wannan yana nuna `RADAR_FEED_URL` da aka saita ba daidai ba ko
-mai cutarwa (ko upstream da ke bayar da shara), ba catalog na gaskiya ba.
-Ana aiwatar da wannan a matakai biyu:
+`syncRadar()` yana tilasta **ƙaƙƙarfan iyakar 10 MB** a jikin amsar feed — feed ɗin
+da aka sa wa hannu takardar JSON ce mai girman KB, don haka duk abin da ya wuce wannan
+yana nuna `RADAR_FEED_URL` da aka tsara ba daidai ba ko mai ƙiyayya (ko upstream da
+ke bayar da shara), ba catalog na halal ba.
+Ana aiwatar da wannan ta matakai biyu:
 
-1. Binciken farko na `Content-Length` yana tsallake karanta jikin gaba ɗaya idan
-   header ya riga ya bayyana ƙimar da ta wuce iyakar.
-2. Binciken jimillar da ke ƙaruwa yayin karanta jikin yana tilasta iyakar ko da
-   `Content-Length` ba ya nan ko ya rage ainihin girman — ba a taɓa
-   amincewa da header shi kaɗai ba. Haɗa chunks da aka tara yana kiyaye ainihin
-   bytes da ake buƙata domin binciken sa hannun Ed25519 daga baya.
+1. Binciken farko na `Content-Length` yana tsallake karanta jikin amsar gaba ɗaya idan
+   header ɗin ya riga ya bayyana ƙima da ta wuce iyakar.
+2. Binciken jimillar da ke gudana yayin karanta jikin amsar yana tilasta iyakar ko da
+   `Content-Length` ba ya nan ko ya faɗi girman da bai kai na ainihi ba — ba a taɓa
+   amincewa da header shi kaɗai ba. Haɗa chunks ɗin da aka tara yana adana ainihin
+   bytes ɗin da ake buƙata don binciken sa hannun Ed25519 daga baya.
 
-Wuce iyakar yana dawo da `{ status: "too_large" }` kuma ba ya taɓa cache,
-yana bin tsarin rashin lalata iri ɗaya da kowace sauran gazawar sync
+Wuce iyakar yana mayar da `{ status: "too_large" }` kuma ba ya taɓa cache ɗin,
+yana bin tsarin rashin lalata da ake amfani da shi ga duk sauran gazawar sync
 (`invalid_signature`, `invalid_schema`, `stale`).
-
----
 
 ## Matakai: `community` da `live`
 
-Tsarin feed yana ɗauke da filin `tier: "community" | "live"`, wanda sabis ɗin feed ke tantancewa **a ɓangaren sabar**
-bisa ga buƙatar (kasancewa da ingancin maɓallin mai tallafawa)
-— abokin hulɗa ba ya taɓa tantance matakinsa da kansa.
+Tsarin kasidar yana karɓar `community` da `live`. Tsoffin feeds har yanzu na iya
+isar da hoton `community`. Lokacin da tilasta tauraro ke aiki, buƙatar zuwa feed na live
+na buƙatar ingantaccen izini. Idan sabis ɗin ya ƙi buƙatar saboda rashin ingantaccen
+izini, daidaitawa na iya dawo da `star_required` kuma ya riƙe cache ɗin da ake da shi.
 
-- **`community`** — kundin kyauta wanda ake jinkirta shi da kusan kwanaki 30 daga sabbin
-  bayanai. Wannan shi ne abin da buƙatar da ba ta da tantancewa ko mai maɓalli mara inganci ke karɓa.
-- **`live`** — kundin mafi sabunta bayanai, wanda ake bayarwa ga buƙatun da ke ɗauke da ingantaccen
-  maɓallin mai tallafawa.
+### Yadda OmniRoute ke karanta matakin feed ɗin da aka isar
 
-**Maɓallin mai tallafawa da ba shi da inganci ko ya ƙare yana koma wa `community` — ba a taɓa ɗaukarsa a matsayin
-kuskure ba.** Hanyar aiki tare tana bambance gazawar sa hannu/tsari/siga kawai (duk
-ana iya murmurewa daga gare su, kuma babu wanda ke lalata halin da aka adana) daga nasarar `{ status:
-"updated", version, tier }`. Babu wata hanyar kuskure ta musamman ga wani mataki da abokin hulɗa yake buƙatar
-sarrafawa.
+`syncRadar()` yana karɓar `community` ko `live` daga taken amsa na
+`x-omniroute-feed-tier`. Idan taken ya ɓace ko bai inganta ba, yana amfani da filin
+`tier` na jikin da aka sa hannu. OmniRoute yana adana ƙimar da aka warware a cache kuma yana nuna ta a allon kulawa.
 
-### Matakin da aka bayar yana fitowa daga kanun amsa, ba daga jikin da aka sanya wa hannu ba
+## Buɗe da tauraro
 
-Filin `tier` na **jikin** feed da aka sanya wa hannu koyaushe `"live"` ne — sabis ɗin feed yana aika
-**kayan aiki biyu da aka sanya wa hannu ga kowace siga**: live yana haɗa kamfen na yanzu, yayin da community
-ba ya haɗa su. Ana sanya wa kowane kayan aiki hannu bisa ainihin bytes nasa. Har yanzu jikin ba ya
-aiki a matsayin shawarar haƙƙin samun dama; matakin da aka zaɓa a zahiri don buƙata yana cikin
-**kanun amsa na `x-omniroute-feed-tier`**, wanda ake tantancewa a ɓangaren sabar daga maɓallin
-`Authorization` na buƙatar.
+`GET /health` na feed yana bayar da rahoton `starGate` tare da `mode` (`off` ko `enforce`) da
+`enforceAfter` (lokacin da aka nuna da timestamp ko `null`). A halin yanzu gate ɗin yana
+`off`. Samun dama yana canzawa ne kawai lokacin da uwar garken feed ta sa `mode` zuwa
+`enforce` kuma aka kai kowane timestamp na `enforceAfter`. Idan an sa `enforceAfter` zuwa
+`null`, aiwatarwa yana farawa nan take.
 
-`syncRadar()` (`src/lib/radar/sync.ts::parseServedTierHeader()`) shi ne wuri guda
-da ke warware matakin da ya kamata abokin hulɗa ya amince da shi:
+Da zarar aiwatarwa ya fara, sabuntawar kasida kai tsaye, tallace-tallace, tayin, da Intel
+suna buƙatar tauraro a kan [ma'ajiyar GitHub ta OmniRoute](https://github.com/cheaper-inference/OmniRoute).
+Shafukan jama'a, jimillar kasida da tsarin hanyarta, turawa, da lafiyar feed suna buɗe ba tare da
+tauraro ba. Kasidar fitarwa ma tana ci gaba da kasancewa a buɗe. Routing,
+`/v1/models`, da `auto` suna amfani da kasidar fitarwa.
 
-1. Tantance `x-omniroute-feed-tier` da `RadarTierSchema` (Zod) — kanun da babu shi, ko
-   ƙimar da ba daidai take da `"community"` ko `"live"` ba, ana ɗaukarta a matsayin **ba ta
-   nan** (ba a taɓa amincewa da ita kai tsaye cikin cache/UI ba; wannan kuma ya shafi tsofaffin sabobin feed
-   da suka riga kanun).
-2. Koma ga filin `tier` na jikin da aka sanya wa hannu (koyaushe `"live"`) ne kawai idan mataki na 1
-   bai samar da komai ba.
-3. Matakin da aka warware shi ne ake adanawa a cache kuma a mayar a matsayin `{ status: "updated",
-version, tier }` — wannan shi ne ƙimar da dashboard ke nunawa, ba ɗanyen filin jikin ba.
+### Ba da izini da tabbatarwa
+
+1. Zaɓi **Unlock with GitHub** a kan dashboard ɗin Radar ko Free Tiers lokacin da katin
+   buɗewa ya bayyana. A cikin tashar umarni, gudanar da `omniroute radar star`.
+2. Shigar da lambar da aka nuna a [github.com/login/device](https://github.com/login/device)
+   sannan ka ba na'urar izini. Tsarin na'urar GitHub ba ya buƙatar OAuth scopes.
+3. OmniRoute yana aika token ɗin zuwa uwar garken feed ta Radar. Radar yana duba tauraronka
+   kuma ya dawo da pass da aka sa hannu. Dashboard ɗin yana sake gwada daidaitawa idan
+   binciken ya yi nasara kuma an kunna sync. Idan Radar ba zai iya samun tauraron ba, yi wa
+   ma'ajiyar tauraro sannan ka zaɓi **Check again** ko ka yi amfani da `--recheck` don sake
+   amfani da token ɗin da aka adana.
+
+OmniRoute yana kiran `POST https://github.com/login/device/code` don neman lambar, sannan
+`POST https://github.com/login/oauth/access_token` don duba token ɗin. Radar yana gudanar da
+binciken tauraron ma'ajiyar a kan uwar garken feed ɗinsa. A lokacin sync, OmniRoute yana
+ƙoƙarin sabunta pass idan lokacin ƙarewarsa ya kusa ko bayan feed ya bayar da rahoton cewa
+ya ƙare.
+
+### Adanawa da cirewa
+
+OmniRoute yana adana pass, token ɗin GitHub, login, da lokacin ƙarewar pass a cikin teburin
+SQLite na gida `radar_settings`. Yana ɓoye pass da token yayin adanawa idan an saita
+`STORAGE_ENCRYPTION_KEY`. Ba tare da wannan maɓalli ba, yana adana su a matsayin rubutu
+bayyane. Uwar garken feed ba ya adana token ko pass.
+
+Don cire izinin, gudanar da `omniroute radar star --forget`, ko aika
+`DELETE /api/radar/star` mai tantancewa zuwa dashboard. Dukansu suna share pass da token
+da aka adana, tare da login da lokacin ƙarewar pass. Kashe Radar sync ma yana share su.
+
+### Zaɓuɓɓukan CLI
+
+| Zaɓi        | Aiki                                                              |
+| ----------- | ----------------------------------------------------------------- |
+| `--status`  | Nuna halin buɗewar yanzu.                                         |
+| `--forget`  | Share izinin gida.                                                |
+| `--recheck` | Sake tabbatar da tauraron ta amfani da token ɗin da aka adana.    |
+| `--json`    | Rubuta sakamakon a matsayin JSON. Aika saƙon na'urar zuwa stderr. |
+
+Yi amfani da ɗaya daga cikin `--status`, `--forget`, ko `--recheck` a kowane kira. Ana iya
+haɗa `--json` da kowane ɗayansu.
+
+### Hanyoyin dashboard na gida
+
+Waɗannan hanyoyi suna buƙatar tantancewa da kunna tutar `RADAR_ENABLED`.
+
+| Hanya    | Route                     | Aiki                                                      |
+| -------- | ------------------------- | --------------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Fara ba da izinin na'ura kuma dawo da lambar mai amfani.  |
+| `POST`   | `/api/radar/star/poll`    | Duba izini kuma tabbatar da tauraron.                     |
+| `POST`   | `/api/radar/star/recheck` | Tabbatar da tauraron ta amfani da token ɗin da aka adana. |
+| `DELETE` | `/api/radar/star`         | Share izinin da aka adana.                                |
 
 ---
 
-## Dokokin haɗewar overlay a lokacin karantawa
+## Dokokin haɗa overlay a lokacin karatu
 
-`applyFeed()` (`src/lib/radar/applyFeed.ts`) yana haɗa feed da aka adana a cache **a saman**
-tushen tsaye a **lokacin karantawa**, a cikin `getRadarCatalog()`. Ba a taɓa canza jerin tushen
-(`FREE_MODEL_BUDGETS`) — ana lissafa sabon `MergedEntry[]` a kowane
-kira.
+`applyFeed()` (`src/lib/radar/applyFeed.ts`) yana haɗa ciyarwar da aka adana **a kan**
+baseline na tsaye **a lokacin karatu**, a cikin `getRadarCatalog()`. Ba a taɓa
+gyara jerin baseline (`FREE_MODEL_BUDGETS`) ba — ana ƙirƙirar `MergedEntry[]` sabo
+a kowace kira.
 
 Dokoki huɗu, bisa jerin fifiko:
 
-1. **Feed ba ya taɓa maye gurbin canjin gida.** Ga kowane fili: idan mai gudanarwa ya
-   keɓance wani fili na shigarwa (`localOverrides` map, mai maɓallin `provider:modelId`),
-   ana tsallake ƙimar feed na wannan takamaiman filin — ƙimar mai gudanarwa ce ke rinjaye.
-2. **`enabled: false` yana kashe shigarwar, tare da bayanin asalinsa.** Shigarwar feed da ke kashe
-   wata shigarwa tana saita `enabled: false` da `disabledBy: "radar"` a sakamakon da aka haɗa,
-   domin UI ya iya bayyana _dalilin_ da ya sa shigarwa ta sauya daga samuwa zuwa kashewa.
-3. **Shigarwar da mai amfani ya ƙara wadda ba ta cikin feed tana ci gaba da kasancewa ba tare da canji ba.** Shigarwar da
-   ke cikin tushen kawai (ko aka ƙara ta a gida) kuma ba ta da shigarwar feed da ta dace da ita
+1. **Feed ba ya taɓa sake rubuta override na gida.** A matakin kowane fage: idan mai aiki ya
+   keɓance wani fage a kan shigarwa (`localOverrides` map, wanda aka tsara da
+   `provider:modelId`), ana tsallake ƙimar feed na wannan fage na musamman — ƙimar mai aiki ce ke
+   rinjaye.
+2. **`enabled: false` yana kashe shigarwar, tare da bayanin asali.** Shigarwar feed da ta kashe
+   shigarwa tana sa `enabled: false` da `disabledBy: "radar"` a sakamakon da aka haɗa,
+   domin UI ya iya bayyana _dalilin_ da ya sa shigarwar ta koma daga samuwa zuwa kashe.
+3. **Shigarwar da mai amfani ya ƙara wadda ba ta cikin feed tana nan yadda take.** Shigarwar da
+   take cikin baseline kaɗai (ko aka ƙara a gida) kuma ba ta da shigarwar feed da ta dace da ita
    tana wucewa ba tare da canji ba.
-4. **Ba a taɓa dawo da shigarwar da aka sanya wa tombstone ba.** Idan mai gudanarwa ya share wata
-   shigarwa a sarari (`tombstones` set), sake ƙara wannan `provider:modelId` ɗin da feed ya yi a siga
-   ta gaba ba zai dawo da ita ba.
+4. **Ba a taɓa dawo da shigarwar da aka yi wa tombstone.** Idan mai aiki ya goge shigarwa a
+   sarari (`tombstones` set), sake ƙara wannan `provider:modelId` a cikin feed a wata sigar
+   daga baya ba zai dawo da ita ba.
 
-Ana adana filayen da za a iya gyarawa da tombstones a cikin
-`radar_local_model_state` (migration `153_radar_local_model_state.sql`). Adaftan DB na jama'a
-(`src/lib/db/radar.ts`) yana sauya waɗannan layukan zuwa `localOverrides` map da
-`tombstones` set da `applyFeed()` ke amfani da su; `getRadarCatalog()` na production yana loda wannan yanayin
-bayan an wuce shingayen flag, cache, da schema. `displayName` da `enabled` ne kawai
-mai gudanarwa zai iya gyarawa. Ba za a iya rubuta shaidar provider/model, asalin feed, quota, capabilities, ToS,
-da bayanan setup ta wannan hanyar ba.
+Ana adana fagagen da za a iya gyarawa da tombstones a cikin
+`radar_local_model_state` (ƙaurawar bayanai `153_radar_local_model_state.sql`). Adaftar DB
+na jama'a (`src/lib/db/radar.ts`) tana mayar da waɗannan layuka zuwa `localOverrides` map da
+`tombstones` set da `applyFeed()` ke amfani da su; `getRadarCatalog()` na samarwa yana loda
+wannan yanayin bayan an wuce matakan tantance flag, cache, da schema. `displayName` da
+`enabled` kaɗai ne mai aiki zai iya gyarawa. Ba za a iya rubuta asalin provider/model, bayanin
+asalin feed, quota, capabilities, ToS, da bayanan saitin komai ta wannan hanyar ba.
 
-Dashboard yana samar da ayyukan gida guda huɗu:
+Dashboard ɗin yana fallasa ayyukan gida huɗu:
 
-- **Gyara** yana canza sunan nuni na gida da yanayin enabled.
-- **Sake saita sauye-sauyen gida** yana share dukkan filayen da za a iya gyarawa ba tare da canza tombstone ba.
-- **Ɓoye** yana ƙirƙirar tombstone, don kada sabuntawar feed na gaba su sake ƙirƙirar layin.
-- **Dawo da shi** yana cire tombstone; duk wani override da aka adana dabam yana ci gaba da aiki.
+- **Edit** yana canza sunan nuni na gida da yanayin enabled.
+- **Reset local changes** yana share fagagen da za a iya gyarawa duka ba tare da canza tombstone ba.
+- **Hide** yana ƙirƙirar tombstone, don haka sabuntawar feed daga baya ba za su sake ƙirƙirar layin ba.
+- **Restore** yana cire tombstone; duk wani override da aka adana daban yana ci gaba da aiki.
 
-`enabled: false` na feed yana kasancewa keɓantacciyar kariya: yana rinjayar tsohon
-`enabled: true` na gida, yana barin shigarwar da aka haɗa a kashe, kuma yana rubuta `disabledBy: "radar"`.
+Feed `enabled: false` ya kasance keɓantaccen yanayin tsaro: yana rinjayar tsohon local
+`enabled: true`, yana barin shigarwar da aka haɗa a kashe, kuma yana rubuta
+`disabledBy: "radar"`.
 
-Wallafar kundin suna amfani da `schemaVersion: 2`. `contextWindow` da kowane ɗaya daga `tools`, `vision`, da
-`thinking` suna zaman kansu a matsayin `number | null` / `boolean | null`: `null` yana nufin ba a sani ba, yayin da
-`false` ke nufin wata majiyar provider ta hukuma da D16 ya tabbatar ta bayyana a sarari cewa babu wannan damar.
-Ba a taɓa ɗaga flags na registry/model-spec na cikin OmniRoute kai tsaye zuwa matsayin hujjojin feed ba. Har yanzu abokin hulɗa
-yana karɓar snapshots na v1; saboda tsohon builder ya yi amfani da `false` a matsayin madadin rashin ƙima, ana daidaita `false` na v1
-zuwa ba a sani ba, yayin da `true` na v1 ke ci gaba da zama tabbatacciyar hujja. Sigogin schema da ba a sani ba suna gaza cikin tsaro kuma
-cache na ƙarshe mai inganci yana ci gaba da samuwa. Kowane model na v2 mai context/capability da ba null ba dole ne ya ɗauki
-`metadataEvidenceUrls[]` na HTTPS da ba ya buƙatar credentials; in ba haka ba tantancewar schema za ta gaza kuma ba za a
-maye gurbin cache ba. Teburin kundin yana nuna dukkan yanayi ukun a matsayin `✓`, `✕`, da `?`.
+Wallafe-wallafen catalog suna amfani da `schemaVersion: 2`. `contextWindow` da kowanne daga
+`tools`, `vision`, da `thinking` suna da `number | null` / `boolean | null` daban-daban:
+`null` yana nufin ba a sani ba, yayin da `false` ke nufin wata majiyar provider ta hukuma da
+D16 ya tabbatar ta bayyana a sarari cewa capability ɗin ba ya nan. Ba a taɓa ɗaga flags na
+registry/model-spec na cikin OmniRoute kai tsaye zuwa gaskiyar feed ba. Har yanzu client yana
+karɓar snapshots na v1; saboda tsohon builder ya yi amfani da `false` a matsayin alamar rashin
+abu, ana daidaita `false` na v1 zuwa unknown, yayin da `true` na v1 ke nan a matsayin tabbataccen
+bayani. Sigar schema da ba a sani ba tana gaza cikin aminci, kuma cache na ƙarshe mai inganci
+yana nan. Kowane samfurin v2 mai `context/capability` da ba `null` ba dole ne ya ƙunshi
+`metadataEvidenceUrls[]` na HTTPS marar buƙatar bayanan sirri; in ba haka ba tantancewar schema
+za ta gaza kuma ba za a maye gurbin cache ba. Teburin catalog yana nuna dukkan jihohi uku da
+`✓`, `✕`, da `?`.
 
-### Haɗe-haɗen da ake jagoranta da samun damar MCP
+### Haɗaɗɗun jagorori da damar MCP
 
-Ƙimomin `familyId` da aka tabbatar suna ci gaba da kasancewa bayan overlay na lokacin karantawa kuma suna tafiyar da pure
-module na `buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). Ana ba da shawarar family
-ne kawai idan aƙalla providers biyu daban-daban suna da active connections kuma suna samar da ainihin curated model
-ID. Disabled models, inactive providers, missing model IDs, singleton families, da ambiguous
-alias/prefix matches duk suna gaza cikin tsaro. Shawarwarin suna amfani da dabarar `priority` da ake da ita, suna jera
-mafi girman recurring monthly budget da farko; UI yana ƙirƙirar su ne kawai ta hanyar `POST /api/combos`.
+Tabbatattun ƙimar `familyId` suna nan bayan overlay na lokacin karatu kuma suna tafiyar da
+tsarin `buildRadarComboSuggestions()` mai tsabta (`src/lib/radar/comboSuggestions.ts`). Ana
+ba da shawarar iyali ne kawai idan aƙalla providers biyu daban suna da haɗin kai masu aiki kuma
+suna fallasa ainihin ID ɗin samfurin da aka tsara. Samfuran da aka kashe, providers marasa aiki,
+ID ɗin samfurin da suka ɓace, iyalai masu memba ɗaya, da matches na alias/prefix marasa tabbas
+duk suna gaza cikin aminci. Shawarwari suna amfani da dabarar `priority` da ake da ita, suna
+jere mafi girman kasafin wata-wata da ke maimaituwa da farko; UI yana ƙirƙirar su ne kawai ta
+`POST /api/combos`.
 
-UI mai jagora yana a `/dashboard/radar/combos`. Yana karanta kawai maƙurar
-`GET /api/radar/catalog` da `GET /api/combos/builder/options` na cikin gida. Ba ya taɓa tayar da daidaitawar Radar,
-karanta bayanan shaidar mai samarwa, ko rubuta kai tsaye zuwa ma'ajiyar bayanan combo.
+UI ɗin jagorar yana a `/dashboard/radar/combos`. Yana karanta endpoints na gida
+`GET /api/radar/catalog` da `GET /api/combos/builder/options` kawai. Ba ya fara daidaitawar
+Radar, ba ya karanta bayanan sirrin provider, kuma ba ya rubuta kai tsaye zuwa database na
+combo.
 
-Abokan cinikin MCP za su iya karanta wannan tsinkayar ta cikin gida da `omniroute_radar_catalog` (`read:radar`). Ana
-tantance matatun `provider`, `familyId`, da `enabledOnly` na zaɓi bayan karatun
-`GET /api/radar/catalog` guda ɗaya na cikin gida. Fitowarsa mai iyaka ta ƙunshi metadata na kasida tare da mai samarwa/samfuri,
-sunan nuni, `familyId`, ƙayyadadden kaso, iyawa, halin kunnawa, asali, da `disabledBy`; ba a taɓa dawo da URL na saiti,
-matakai, haɗe-haɗe, adiresoshin imel, maɓallai, da bayanan tura abokan ciniki ba. Wannan kayan aiki
-na karantawa kawai ne kuma ba ya taɓa kiran `/api/radar/sync`.
+Abokan cinikin MCP za su iya karanta hasashen gida iri ɗaya da
+`omniroute_radar_catalog` (`read:radar`). Ana tantance matatun `provider`, `familyId`, da
+`enabledOnly` na zaɓi bayan karatun gida guda ɗaya na `GET /api/radar/catalog`. Sakamakonsa
+rufe yana ƙunshe da metadata na catalog tare da provider/model, sunan nuni, `familyId`, quota,
+capabilities, yanayin enabled, asali, da `disabledBy`; ba a taɓa mayar da URLs na saitin matakai,
+haɗe-haɗe, adiresoshin imel, maɓallai, ko bayanan referral ba. Wannan kayan aiki na karatu ne
+kawai kuma ba ya taɓa kiran `/api/radar/sync`.
+Lokacin da feed ɗin da aka adana ya girmi catalog ɗin da aka girka, `meta.olderThanRelease` yana
+zama `true`, kuma kayan aikin yana mayar da samfuran da ke cikin catalog ɗin da aka girka tare da
+an yi amfani da overrides na gida da tombstones.
 
 ### Alamomin asali
 
-Kowane shigarwar da aka haɗe yana ɗauke da filin `origin` wanda UI ke nunawa a matsayin lamba:
+Kowace shigarwar da aka haɗa tana ɗauke da fagen `origin` wanda UI ke nunawa a matsayin tambari:
 
-- `"baseline"` — bai canza daga tsayayyen kundin sakin ba.
-- `"radar"` — an sabunta fili ɗaya ko fiye ta hanyar ciyarwar bayanai.
-- `"local"` — mai gudanarwa yana da aƙalla sauyin cikin gida guda ɗaya a wannan shigarwar (sauye-sauyen
-  cikin gida koyaushe suna rinjayar ciyarwar bayanai bisa ƙa'ida ta 1, ko da menene ciyarwar ta ce).
+- `"baseline"` — ba a taɓa shi ba daga catalog ɗin sakin tsaye.
+- `"radar"` — feed ya sabunta fage ɗaya ko fiye.
+- `"local"` — mai aiki yana da aƙalla override na gida ɗaya a kan wannan shigarwa (overrides na gida
+  koyaushe suna rinjayar feed bisa doka ta 1, ba tare da la’akari da abin da feed ya faɗa ba).
 
 ---
 
-## Hanyoyin gida — ba su taɓa zama wakilin feed ba
+## Filayen gida — ba wakilin ciyarwa ba
 
-Rukunin hanyoyin Radar na gida da ke ƙasa suna tallafa wa UI da ke ƙarƙashin `src/app/api/radar/`:
+Rukunin hanyoyin Radar na gida da ke ƙasa suna tallafa wa UI a ƙarƙashin `src/app/api/radar/`:
 
-| Hanya                          | Metod  | Manufa                                                                                                                                             |
-| ------------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`           | GET    | Yana dawo da kundin da aka haɗe (`getRadarCatalog()`) daga ma'ajiyar wucin gadi ta gida.                                                           |
-| `/api/radar/sync`              | POST   | Yana kunna `syncRadar()` a gefen sabar; yana dawo da matsayin da aka samu.                                                                         |
-| `/api/radar/settings`          | GET    | Yana dawo da `{ optIn, hasSupporterKey, supporterKeyMasked }` — ba ya taɓa dawo da ainihin maɓallin.                                               |
-| `/api/radar/settings`          | POST   | Yana saita shiga da yardar mai amfani da/ko maɓallin mai tallafawa (wanda aka rufaffen).                                                           |
-| `/api/radar/referrals`         | GET    | Yana dawo da `{ fixed, campaigns, tier }` daga ma'ajiyar wucin gadi ta gida — duba [Hanyoyin turawa](#referral-links-free-credits) a ƙasa.         |
-| `/api/radar/offers`            | GET    | Yana dawo da tayin da ke aiki daga tabbatacciyar ma'ajiyar bayanai kai-tsaye ta gida; ba ya taɓa dawo da maɓallin mai tallafawa.                   |
-| `/api/radar/offers/sync`       | POST   | Yana kunna jerin ayyukan `syncRadarOffers()` a gefen sabar, wanda ke amfani da maɓallin kai-tsaye kawai.                                           |
-| `/api/radar/intel`             | GET    | Yana dawo da tabbatattun bayanan Intel kai-tsaye na gida tare da ƙimar boolean ta gane mai tallafawa; ba ya taɓa dawo da shaida ko maɓalli.        |
-| `/api/radar/intel/sync`        | POST   | Yana kunna jerin ayyukan `syncRadarIntel()` a gefen sabar, wanda ke amfani da maɓallin kai-tsaye kawai.                                            |
-| `/api/radar/status`            | GET    | Yana dawo da matsayin saituna/ma'ajiyar wucin gadi ta gida wanda na karantawa kawai ne, don kundin, turawa, tayi, da Intel, ba tare da sirrika ba. |
-| `/api/radar/sync-all`          | POST   | Yana gudanar da dukkan kayayyakin daidaitawa huɗu a gefen sabar sannan ya dawo da matsayi daban ga kowane feed.                                    |
-| `/api/radar/local-model-state` | GET    | Yana jera gyare-gyaren maye-gurbi da alamomin gogewa da aka adana domin sarrafa gyarawa/maidowa.                                                   |
-| `/api/radar/local-model-state` | PATCH  | Yana saita ko share ingantattun filayen maye-gurbi na `displayName`/`enabled`.                                                                     |
-| `/api/radar/local-model-state` | PUT    | Yana ƙirƙira ko cire alamar gogewa tare da `{ provider, modelId, tombstoned }`.                                                                    |
-| `/api/radar/local-model-state` | DELETE | Yana share filayen maye-gurbi da za a iya gyarawa yayin da yake adana duk wata alamar gogewa.                                                      |
+| Route                                 | Method | Purpose                                                                                                                                             |
+| ------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | Yana dawo da kundin da aka haɗa (`getRadarCatalog()`) daga ma’ajiyar gida.                                                                          |
+| `/api/radar/sync`                     | POST   | Yana kunna `syncRadar()` a gefen uwar garke; yana dawo da matsayin da aka samu.                                                                     |
+| `/api/radar/settings`                 | GET    | Yana dawo da `{ optIn }`.                                                                                                                           |
+| `/api/radar/settings`                 | POST   | Yana saita zaɓin shiga daga `{ optIn: boolean }`.                                                                                                   |
+| `/api/radar/referrals`                | GET    | Yana dawo da `{ fixed, campaigns, tier }` daga ma’ajiyar gida — duba [Hanyoyin referral](#referral-links-free-credits) a ƙasa.                      |
+| `/api/radar/promotions`               | GET    | Yana dawo da `{ promotions, meta }` daga ma’ajiyar gida ta promotions.                                                                              |
+| `/api/radar/promotions/sync`          | POST   | Yana gudanar da `syncRadarPromotions()` a gefen uwar garke idan an zaɓi shiga.                                                                      |
+| `/api/radar/promotions/{id}/feedback` | POST   | Yana aika ƙuri’ar `works` ko `ended` ba tare da bayyana suna ba idan an zaɓi shiga Radar sync.                                                      |
+| `/api/radar/offers`                   | GET    | Yana dawo da shigarwar da ke aiki daga tsohuwar ma’ajiyar offers.                                                                                   |
+| `/api/radar/offers/sync`              | POST   | Yana gudanar da `syncRadarOffers()` a gefen uwar garke idan an zaɓi shiga.                                                                          |
+| `/api/radar/intel`                    | GET    | Yana dawo da tabbataccen Intel na gida da bayanan metadata na ma’ajiyarsa.                                                                          |
+| `/api/radar/intel/sync`               | POST   | Yana kunna `syncRadarIntel()` a gefen uwar garke idan an zaɓi shiga.                                                                                |
+| `/api/radar/status`                   | GET    | Yana dawo da matsayin saituna/ma’ajiya na gida mai karatu-kawai don catalog, referrals, offers, da Intel, ba tare da sirrika ba.                    |
+| `/api/radar/sync-all`                 | POST   | Yana gudanar da daidaitawa a gefen uwar garke don catalog, referrals, tsoffin offers, promotions, da Intel. Yana dawo da matsayi ga kowace ciyarwa. |
+| `/api/radar/local-model-state`        | GET    | Yana jera overrides da tombstones da aka adana don sarrafa gyara/mayarwa.                                                                           |
+| `/api/radar/local-model-state`        | PATCH  | Yana saita ko share ingantattun filayen override na `displayName`/`enabled`.                                                                        |
+| `/api/radar/local-model-state`        | PUT    | Yana ƙirƙira ko cire tombstone tare da `{ provider, modelId, tombstoned }`.                                                                         |
+| `/api/radar/local-model-state`        | DELETE | Yana share filayen override da za a iya gyarawa yayin da yake kiyaye duk wani tombstone.                                                            |
 
-**Ƙa'ida mai tsauri: waɗannan hanyoyin ba su taɓa wakiltar sabis ɗin feed ba.** Burauzar tana magana ne kawai
-da sabar OmniRoute ta gida. Kayayyaki huɗu da ke mu'amala da sabis ɗin Radar su ne
-`src/lib/radar/sync.ts` (kundin), `src/lib/radar/referralsSync.ts` (turawa), da
-`src/lib/radar/offersSync.ts` (tayi) tare da `src/lib/radar/intelSync.ts` (Intel); dukkansu suna aiki
-a gefen sabar, ba a gefen abokin ciniki ba. Wannan yana hana
-URL na feed da duk wani maɓallin mai tallafawa bayyana gaba ɗaya a zirga-zirgar hanyar sadarwa da abokin ciniki ke gani.
+Mai bincike yana magana da uwar garken OmniRoute na gida. Ana gudanar da sauke ciyarwa a gefen uwar garke a cikin
+`src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts`, da
+`intelSync.ts`.
 
-Dukkan maƙarƙashiyar Radar suna dawo da `404` lokacin da aka kashe `RADAR_ENABLED` (duba
-[Tuta](#flag-radar_enabled-default-off) a sama), sannan suna sarrafa martanin kurakuran hanyoyi ta hanyar
-`buildErrorBody()`/`sanitizeErrorMessage()` bisa ga ƙa'idar tsabtace kurakurai ta dukkan rumbun
+Duk ƙarshen Radar suna dawo da `404` lokacin da `RADAR_ENABLED` yake a kashe (duba
+[Alama](#flag-radar_enabled-default-off) a sama), kuma suna tura martanin kuskure ta
+`buildErrorBody()`/`sanitizeErrorMessage()` bisa ƙa’idar tsabtace saƙon kuskure ta faɗin ma’ajiyar
 (`docs/security/ERROR_SANITIZATION.md`).
 
-### Tantancewa
+### Tabbatar da shaida
 
-Dukkan maƙarƙashiyar Radar suna buƙatar tantancewa ta hanyar `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) — kuki na zaman dashboard ko maɓallin API mai izinin gudanarwa,
-wato kariya iri ɗaya da ke kare sauran `/api/settings/*`. Gwajin `404` na tuta a kashe
-koyaushe yana gudana **kafin** gwajin tantancewa, don haka shigarwar da aka kashe `RADAR_ENABLED`
-za ta kasance daidai har zuwa matakin byte (ba za a nemi tantancewa kawai don gano cewa hanyar ba ta wanzu ba);
-da zarar an kunna tutar, buƙatar da ba a tantance ba za ta sami `401` kafin duk wani karatu ko
-rubutu a DB. `GET /api/radar/settings` ba ya taɓa dawo da ainihin maɓallin mai tallafawa ba tare da la'akari da
-yanayin tantancewa ba — yana dawo da sigar da aka ɓoye kawai da ƙimar boolean ta `hasSupporterKey`.
+Duk ƙarshen Radar suna buƙatar tabbatar da shaida ta `isAuthenticated()`
+(`src/shared/utils/apiAuth.ts`) — kuki na zaman dashboard ko maɓallin API mai iyakar
+management, wato ƙofa iri ɗaya da ke kare sauran `/api/settings/*`. Binciken `404` na lokacin da alama take a kashe
+koyaushe yana gudana **kafin** binciken shaida, don haka shigarwa mai `RADAR_ENABLED`
+a kashe tana kasancewa daidai da byte (ba a nemi tabbaci kawai don gano cewa filin ba ya wanzu ba);
+da zarar an kunna alamar, buƙatar da ba ta da tabbacin shaida tana samun `401` kafin a karanta ko
+a rubuta wani abu a DB.
+
+`GET /api/free-tier/summary` yana samar da kundin free-tier da dashboard ke amfani da shi.
+Ana samun overlay na Radar na yanzu ga kowane mai kira. Kundin sakin yana aiki a matsayin madadin
+lokacin da ba a samu overlay na yanzu ba.
+Jimillar da ke akwai da `perModel` suna mutunta `?excludeTosAvoid=1`. Amfanin instans ɗin
+da ragowar tokens ana samunsu ne kawai tare da tabbacin shaida.
+
+- `source` yana ba da `kind` na kundin (`release` ko `radar`), `version`,
+  `generatedAt`, da `servedAt` a UTC. Ga kundin sakin, `version` yana `null`, kuma
+  `generatedAt` ita ce ranar tsara kundin sakin.
+- `realTokens` yana ƙirga tokens masu maimaituwa da suka cancanta, inda ake ƙirga kowace
+  ƙa'idar rabon amfani sau ɗaya, tare da cire shigarwar ToS-`avoid`. `socialGatedTokens` yana
+  bayar da jimillar daban ta waɗanda ke bayan shingen kafofin sada zumunta. Dukansu suna amfani da
+  kundin da aka bayar kuma suna aiwatar da ƙa'idodin taken jama'a ba tare da la'akari da matatar tambaya ba.
+- `rowSum` yana ƙunshe da hanyar `row-sum-v1`, `liveTokens`, `retiredTokens`,
+  `totalTokens`, da `retiredShare`. Yana haɗa ƙa'idodin amfani masu maimaituwa jere bayan jere, har da tayin da
+  suka ƙare amma suka cancanta. `rowSumSource` yana gano tushen bayanai ko lissafin sakin.
+  Idan hanyar tushen bayanai ta ɓace ko ba ta da goyon baya, ana amfani da lissafin sakin.
+  Abokan ciniki su nuna jimillar jere tare da `realTokens` ne kawai idan `rowSumSource`
+  ya yi daidai da `source.kind`.
+- `priceReference` shi ne `{ yearlyUsd, lifetimeUsd, checkedAt }` lokacin da ciyarwar Radar da aka bayar
+  ta ƙunshi ingantaccen tunani. In ba haka ba, shi ne `null`. `checkedAt` yana amfani da
+  `YYYY-MM-DD`.
+- Kowace jeren `perModel` tana ƙunshe da `inRelease` don nuna kasancewa a cikin kundin
+  samfurori kyauta da aka fitar, da `routable` don kasancewar mai samarwa a cikin rajistar gida.
+- `activePromotions` yana bayar da `{ tokens, count, nextExpiry, asOf }` daga ma’ajiyar tallace-tallacen
+  gida. Yana zama `null` idan an kashe Radar ko kuma ba a iya samun ma’ajiyar ba.
+  An jera ƙa’idodin cancanta a ƙarƙashin [Tallace-tallace](#promotions).
+
+### Yadda ake aika bayanin tallace-tallace
+
+Yi amfani da [fom ɗin bayanin tallace-tallacen Radar a GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)
+don sanar da mu game da tayin mai samarwa. Shigar da sunan mai samarwar, hanyar haɗin tayin a shafinsa
+na kansa, da abin da tayin ya ƙunsa. Idan mai samarwar ba shi da shafin tayin, haɗa da shafinsa na farko
+kuma bayyana inda ka ga tayin a cikin bayanan.
+
+Ƙara ranar ƙarewa idan ka san ta, inda ka ga tayin, da wata hanyar haɗin tushe dabam idan kana
+da ita. Cika tabbaci biyun. Alamar akwatin lada zaɓi ce.
+Filayen hanyar haɗin tura mutane da sharuɗɗan shirin tura mutane duk zaɓi ne kuma na jama'a ne.
+
+Mutum yana duba kowane bayani kafin a wallafa kowane tayin.
+
+### Manufar kulob ɗin tayin
+
+1. Rubutu bayani ne, ba hujja ba. Muna bincika kowane tayin kafin ya shiga jerin. Idan muka same shi a shafin mai samarwar
+   na kansa, yana samun alamar "An tabbatar" da ranar da muka bincika shi. Idan ba mu same shi a wurin ba, har yanzu zai iya shiga jerin,
+   amma a yi masa alama cewa ba a tabbatar da shi ba.
+2. Abubuwan da suke shiga: ƙiredit ɗin rajista, ƙiredit mai maimaituwa, tallace-tallacen da ke da iyakacin lokaci, samfurorin da
+   suke kyauta na ɗan lokaci, kari daga shirin tura mutane na hukuma na mai samarwa, da yarjejeniyoyin da muka
+   tattauna da kanmu.
+3. Abubuwan da ba sa shiga ko kaɗan: lambobin ɓangare na uku, maɓallan da ake rabawa, gajerun hanyoyin haɗi, hanyoyin haɗin da
+   suke wajen yankin mai samarwa, dabarun amfani da asusu da yawa, gibi na biyan kuɗi, tayin "haɗa walat ɗinka", da duk wani abu da
+   ke buƙatar manhajar ɓangare na uku. Tayin gaske kawai. Babu dabaru.
+4. Wasu hanyoyin haɗi hanyoyin tura mutane ne. Mafi yawansu namu ne. Idan ka ba da shawarar tayin da muka amince da shi kuma ka aika
+   da hanyar tura mutane taka tare da shi, za mu nuna hanyar haɗinka a kan wannan tayin na tsawon kwanaki 7, muddin sharuɗɗan shirin
+   sun ba da damar wallafawa ga jama'a. Bayan haka, tayin zai koma hanyar haɗinmu ko shafin hukuma. Kowace hanyar tura mutane tana cewa
+   "Hanyar tura mutane" kusa da maɓallin, tare da hanyar haɗin hukuma a gefensa. Muna lissafa shirye-shiryen tura mutane kawai waɗanda
+   sharuɗɗansu suka ba da damar wallafawa ga jama'a.
+5. Tallace-tallace ba sa canza lambobin tokens ɗinmu na kyauta. Yayin da tallace-tallace ke aiki, yana bayyana a matsayin ƙari mai
+   lakabi a saman lambar hukuma, kuma yana ɓacewa idan tallan ya ƙare. Tallace-tallacen da mai samarwa ya bayyana da tokens ne kawai
+   suke ƙirga zuwa wannan ƙarin. Ƙiredit ɗin dala suna nan a matsayin dala.
+6. Bots suna gano tayin ne kawai. Mutum yana amincewa da kowane ɗaya, ɗaya bayan ɗaya. Bot yana cire tayin ne kawai idan ya ƙare
+   ko kuma idan shafin da muka bincika ya kasa buɗewa sau biyu a jere.
+7. Ta tsohuwa ba ma adana suna, sunan amfani ko rubutun wanda ya aika bayani. Kana son lada? Yi alamar akwatin a fom ɗin bayanin,
+   ƙara hanyar tura mutane taka, ko duka biyun. Mutum na farko da ya aika tayin da ya zama ingantacce yana samun lada da zarar tayin
+   ya fara bayyana. Hanyar tura mutane da ka aika tana kasancewa a kan tayin na tsawon kwanaki 7 (duba batu na 4), kuma duk abin da
+   shirin ya biya don rajistar da aka yi ta cikinta naka ne. Filayen tura mutane biyun na jama'a ne, kamar sauran batun.
+8. Kowa na iya yi wa tayin alamar "Yana aiki" ko "Ya ƙare". Ƙididdigar tana bayyana a kan katin kuma tana farawa daga farko duk lokacin
+   da muka sake bincika tayin. Ƙuri'u uku ko fiye na "Ya ƙare", waɗanda suka fi na "Yana aiki" yawa, suna matsar da tayin zuwa gaban
+   bincikenmu kuma su ƙara bayanin "Muna dubawa". Ƙuri'u ba sa taɓa cire tayin. Ba ma adana wanda ya zaɓa. Ƙuri'a tana riƙe da
+   ID da aka gauraya kawai, kuma iyakar hana cin zarafi tana riƙe da gaurayayyen sigar adireshin IP ɗinka na mintuna 10.
+
+## Tallace-tallace
+
+Buɗe **Tallace-tallace** a Radar don ganin tayin da aka samo daga ciyarwar
+`GET /v1/promotions/latest` da aka sa wa hannu. Shafin dashboard shi ne
+`/dashboard/radar/offers`. Yana ɓoye shigarwar idan lokacin ƙarewarsu ya yi,
+kuma yana nuna ranakun farawa da ƙarewa idan ciyarwar ta samar da su.
+
+Kowane kati yana jera sharuɗɗan, har da ƙuntatawa kamar katin da ake buƙata ko lambar waya.
+Tayin da ake samu a cikin kayan aikin mai bayarwa kawai yana ɗauke da alamar
+**A cikin kayan aikin kawai**. Katuna suna nuna **An tabbatar a shafin mai bayarwa** ko
+**Ba a tabbatar ba** bisa ga `verified`. Ranar dubawa tana bayyana dabam bayan
+**An duba a shafin mai bayarwa a** ko **An duba da hannu a**, gwargwadon hanyar dubawar.
+Ana nuna ƙiredit ɗin da aka bayyana da daloli a matsayin daloli.
+Idan kati yana da mahadar referral, **Mahadar referral** tana bayyana kusa da **Yi rajista**.
+Mahadar **Shafin hukuma (ba tare da referral ba)** tana kusa da ita.
+
+Mai bincike yana karanta `GET /api/radar/promotions` don loda ma'ajiyar gida. Zai iya neman
+sabuntawa ta hanyar `POST /api/radar/promotions/sync`. `syncRadarPromotions()` yana sauke
+ciyarwar bayan amincewa da shiga, sannan yana tabbatar da sa hannun kafin ya fassara da
+adana bayanan da aka kawo. Mai tsara ayyukan sa’a-sa’a yana sabunta ma’ajiyar tallace-tallace
+da zarar ta kai aƙalla sa’o’i shida da tsufa. Sigar ciyarwa iri ɗaya tana sabunta lokacin
+saukarwa. Sabuntawar da ta gaza tana barin ma’ajiyar tana nan a samu.
+
+`GET /api/free-tier/summary` yana ƙirga tallace-tallacen da suke aiki dabam a cikin
+`activePromotions`. Tayi ya cancanta idan ya fara, yana da ranar ƙarewa ta gaba, yana samar da
+alamun API, kuma ba shi da ƙuntatawa. Jimillar tana karɓar adadin alamun yau da kullum,
+na wata-wata, da na lokaci ɗaya. Ana ƙididdige adadin yau da kullum da kwanaki 30.
+Ga kowane mai bayarwa, jimillar tana ɗaukar mafi girman adadin da ya cancanta. Duk
+matsayen tabbatarwa biyu na iya cancanta. Ana ƙididdige adadi mai maimaituwa,
+`rowSum`, da `socialGatedTokens` daga kundin free-tier.
+
+## Intel na Radar, lambar yabo ta mai tallafawa, da CLI
+
+Intel wani samfurin bayanai ne da aka sa wa hannu a `GET /v1/intel/latest`. Rufe `RadarIntelFeedSchema` yana karɓar
+ƙididdigar ELO ta Radar kaɗai, waɗanda mai kula da bayanai na sirri ya samo daga kwatancen da aka tabbatar, da kuma
+bambance-bambancen shekarun/ƙididdigar kundin da aka samo daga hotunan kundin da aka sa wa hannu. An kafe tsarin ne da
+ƙimar farawa ta 1000 da K=32. Ƙididdiga marar komai tana aiki idan ba a tabbatar da wani kwatance ba; abokin ciniki
+ba ya ƙirƙirar irin wannan ƙididdiga da kansa.
+
+`syncRadarIntel()` yana sauke ciyarwar jama'a bayan amincewa, sannan yana tabbatar da ainihin
+bytes ɗin amsar ta amfani da Ed25519 kafin tabbatar da bin schema. Sabuwar siga tana maye gurbin
+hoton da ke na'ura, yayin da siga mai kama da ita ke sabunta lokacin saukewa kawai. `404` daga uwar garken sama
+yana mayar da `{ status: "unpublished" }` kuma yana share ma'ajin Intel. Sauran kurakuran HTTP
+suna kiyaye ma'ajin. Babban shafin Radar yana nuna mahaɗin Intel lokacin da matsayin na'ura ya
+nuna akwai ma'ajin da za a iya amfani da shi. Buɗe `/dashboard/radar/intel` kai tsaye yana nuna
+yanayin fanko idan babu hoton da ake da shi.
+
+Lambar yabo ta `radar-supporter` tana gane masu tallafawa Radar na farko. Ana ci gaba da adana lambobin yabo
+da aka bayar a baya. Daidaitawar Radar ba ta sake bayar da lambar yabon ba.
+
+CLI yana samar da `omniroute radar status` da `omniroute radar sync`. Dukansu suna sadarwa da API na OmniRoute na
+na'urar gida. `status` yana karanta `GET /api/radar/status`. `sync` yana aika
+`POST /api/radar/sync-all` guda ɗaya kuma yana buga sakamakon kowace ciyarwa.
 
 ---
 
-## Tayoyin masu tallafawa
+## Hanyoyin tura mutane (kyautar kiredit)
 
-Tayoyi suna amfani da nasu artifact mai sa hannu, `GET /v1/offers/latest`, kuma ba sa taɓa amfani da cache na kundin bayanai ko na turawa tare. Endpoint na uwar garken yana buƙatar ingantaccen maɓallin Bearer na mai tallafawa mai aiki; babu madadin al'umma. Saboda haka `syncRadarOffers()` yana tsayawa kafin haɗa hanyar sadarwa idan an kashe alamar fasalin, mai gudanarwa bai amince ya shiga ba, ko kuma ba a saita maɓallin mai tallafawa ba.
-
-Bayan GET mai nasara, abokin ciniki yana tantance sa hannun Ed25519 bisa ainihin bytes na amsar, yana inganta `RadarOffersFeedSchema`, yana buƙatar duka jikin da aka sanya wa hannu da header na `x-omniroute-feed-tier` su ce `live`, yana tilasta sabon siga mai ɗigo wanda ya fi na baya, sannan ne kawai yake maye gurbin `radar_offers_cache` gaba ɗaya ta atomatik (migration `144_radar_offers_cache.sql`). Iyakar 10 MB ta header-da-stream da sauran feeds suke amfani da ita ita ma tana aiki. Gazawar sa hannu, schema, tier, replay, girma, HTTP, da hanyar sadarwa duk suna kiyaye cache na ƙarshe da aka tabbatar.
-
-Tsarin tayi na rufaffen yana goyon bayan nau'ikan fa'ida uku da za a iya kwatantawa: kaso a basis points, credit a ƙananan raka'o'in kuɗi, ko kwanakin gwaji. Dole ne tayin abokin hulɗa ya ƙunshi ma'aunin jama'a na nau'i ɗaya, kuma fa'idarsa dole ne ta fi shi sosai; tayoyin hukuma ba su da ma'aunin abokin hulɗa. Dole ne URLs su kasance na HTTPS marasa bayanan shiga. `getRadarOffers()` yana sake inganta payload ɗin da ke cache don kariya kuma yana tace shigarwar da wa'adinsu ya ƙare a kowane karatun cikin gida; `/dashboard/radar/offers` yana sake tace wa'adin ƙarewa kafin nunawa, yana amfani da rubutun Fotigal idan yana samuwa tare da komawa ga Turanci idan babu, kuma yana yi wa tayoyin abokan hulɗa lakabi a sarari.
-
-Burauzar tana kiran routes na cikin gida kawai: tana karanta snapshot na saituna da aka ɓoye wani ɓangare, tana neman `POST /api/radar/offers/sync` don sabuntawa a ɓangaren uwar garken, sannan tana karanta `GET /api/radar/offers`. Idan babu maɓalli, tana nuna hanyoyin haɗin mai ba da gudummawa/tallafi da suke akwai maimakon ƙoƙarin neman feed. Hanyoyin haɗin tayi na waje suna buɗewa a sabon tab tare da `noopener noreferrer`. Ba a samar da wani MCP tool na `radar_offers` a wannan release ba.
-
----
-
-## Radar Intel, bajin mai tallafawa, da CLI
-
-Intel artifact ne mai sa hannu a `GET /v1/intel/latest`. Rufaffen `RadarIntelFeedSchema` yana karɓar matsayoyin ELO mallakar Radar kawai, waɗanda mai kula na sirri ya samo daga tabbatattun kwatance, da bambance-bambancen shekaru/adadi na kundin bayanai bisa gaskiya waɗanda aka samo daga snapshots na kundin bayanai masu sa hannu. An ƙayyade hanyar aiki da ƙimar farko ta 1000 da K=32. Matsayi mara komai yana da inganci idan ba a tabbatar da wani kwatance ba; abokin ciniki ba ya taɓa ƙirƙirar ɗaya da kansa.
-
-`syncRadarIntel()` yana amfani da Bearer na ɓangaren uwar garken iri ɗaya, timeout na daƙiƙa 30, iyakar streamed ta 10 MiB, tabbatar da Ed25519 kan ainihin bytes, tsauraran schema, buƙatar `live` a jiki/header, mafi ƙarancin siga, da kiyaye cache na ƙarshe mai kyau kamar tayoyi. Bayan an adana tabbataccen snapshot na live, abokin ciniki yana samar da `radar:<sha256(supporter key)>`, yana adana wannan ainihi na hanya-ɗaya kawai, kuma yana fitar da keɓaɓɓen taron ganewa na `radar_supporter`. Bajinsa na `radar-supporter` ba ya haifar da kwafi kuma yana bayar da sifilin XP; ba ya taɓa sabunta leaderboards ko sake amfani da `token_share`. `/dashboard/radar/intel` yana nuna bajin ne kawai daga tabbatattun metadata na cache na cikin gida.
-
-CLI yana samar da `omniroute radar status` da `omniroute radar sync`. Dukansu suna sadarwa ne kawai da OmniRoute API na cikin gida. `status` yana yin `GET /api/radar/status` na karatu kawai; `sync` yana aika `POST /api/radar/sync-all` guda ɗaya kuma yana buga sakamako ga kowane feed. Babu ɗayan commands ɗin da ke karantawa, karɓa, ko buga maɓallin mai tallafawa, kuma babu wanda ke tuntuɓar sabis na Radar kai tsaye.
-
----
-
-## Hanyoyin tura masu amfani (kiredit kyauta)
-
-Ana samar da hanyoyin tura masu amfani daga wani rafi mai **cin gashin kansa, kuma koyaushe na zamani** —
-`GET /v1/referrals/latest` — wanda ya bambanta da rafin kundin. An yi haka ne da gangan: rafin
-kundin a matakin al'umma hoto ne na wani lokaci da zai iya kai wa kwanaki 30 da tsufa, don haka
-hanyar tura masu amfani da aka ciro daga gare shi kan makara da adadin lokaci ɗaya idan aka kwatanta da
-ainihin jerin hanyoyin uwar garken (sabuwar hanyar tura masu amfani da aka ƙara ba za ta isa ga
-mai amfani na kyauta/al'umma ba har tsawon wata guda). Rafin hanyoyin tura masu amfani yana kawar da
-wannan jinkiri ta hanyar aiki tare da kansa a tazara mafi gajarta.
+Radar yana daidaita hanyoyin tura mutane daga keɓaɓɓen rumbun `GET /v1/referrals/latest` bisa jadawalinsa. Rumbun a buɗe yake ba tare da buƙatar alamar tauraron GitHub ba.
 
 ```ts
-// Jikin amsar GET /v1/referrals/latest (an sanya masa hannu da Ed25519, maɓallin da aka kafa ɗaya da na
-// rafin kundin):
+// Jikin amsar GET /v1/referrals/latest (Ed25519-signed, maɓalli iri ɗaya da aka
+// kulle kamar na rumbun kundin):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — mai tabbataccen sakamako: max(updatedAt) a duk hanyoyin
-                                  // tura masu amfani, don haka buƙatu biyu iri ɗaya su samar da ainihin
-                                  // bytes/sa hannu iri ɗaya
+  generatedAt: string,           // ISO — tabbatacce: max(updatedAt) a tsakanin hanyoyin
+                                  // tura mutane, don haka buƙatu guda biyu iri ɗaya suna samar da
+                                  // daidaitattun bytes/signature da aka sa hannu
   referrals: {
-    fixed: RadarReferral[],      // yana nan a KOWANE mataki, har da mara-tantancewa/al'umma
-    campaigns: RadarReferral[],  // ana cika shi ne kawai da ingantaccen maɓallin Bearer na kai-tsaye
-                                  // (mai tallafawa); buƙatun mara-tantancewa/maɓalli da ya ƙare suna samun []
+    fixed: RadarReferralWithDisclosure[],
+    campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferral = { provider, url, kind: "fixo" | "campanha", validUntil,
-//                    requiredAction, isDefault }
+// RadarReferralWithDisclosure yana faɗaɗa RadarReferral da filayen bayyanawa na zaɓi.
 ```
 
-Ba kamar rafin kundin ba, wannan jikin ba ya ɗauke da filin `tier` kwata-kwata — uwar garken ce ke
-yanke shawarar abin da za a haɗa a kowace buƙata bisa ga maɓallin `Authorization`, don haka kan amsar
-`x-omniroute-feed-tier` ne KAWAI tushen matakin da aka samar
-(`referralsSync.ts::syncRadarReferrals`); idan kan ba ya nan/ba a gane shi ba, ana saukar da shi zuwa
-`"community"`, wato zato mafi ƙarancin gata. `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) yana tantance dukkan jikin, yana sake amfani da
-`RadarReferralSchema` ɗaya na kowane hanyar tura masu amfani da aka fitar daga `feedSchema.ts` domin
-duka rafukan su tantance kowace hanyar tura masu amfani ta hanya iri ɗaya. Dole ne kowane
-`RadarReferral.url` ya kasance `https://` — url na `http://` ba zai wuce tantance tsarin ba.
+Jikin bayanan ba ya ɗauke da filin `tier`. Kanun amsar `x-omniroute-feed-tier` shi ne tushen matakin da aka bayar
+(`referralsSync.ts::syncRadarReferrals`); idan kanun ya ɓace ko ba a gane shi ba, ana komawa zuwa
+`"community"`, wanda shi ne zato mafi ƙarancin gata. `RadarReferralsFeedSchema`
+(`src/lib/radar/referralsFeedSchema.ts`) yana tantance cikakken jikin bayanan. Jerin biyun suna amfani da
+`RadarReferralWithDisclosureSchema`, wanda ke faɗaɗa `RadarReferralSchema` da filayen zaɓi na
+`officialUrl`, `userBenefit`, `projectBenefit`, da `termsUrl`. Mai fassara yana watsi da filin zaɓi
+da ya lalace, yana kuma riƙe sauran bayanan shigarwar. Kowace URL ta hanyar tura mutane dole ta yi amfani da HTTPS.
 
-An riƙe TSOHON filin `referrals` da ke cikin kundin a `RadarFeedSchema` (`feedSchema.ts`) don
-dacewa da tsofaffin nau'ikan rafukan kundin da aka riga aka adana a ma'ajiyar wucin gadi, amma
-`getRadarReferrals()` ba ya karanta shi yanzu — duba [Mai isa](#accessor) a ƙasa.
+An bar tsohon filin `referrals` da aka saka a cikin kundin a kan `RadarFeedSchema` (`feedSchema.ts`)
+domin dacewa da baya tare da kundin bayanan da aka riga aka adana, amma `getRadarReferrals()`
+ba ya sake karanta shi — duba [Mai samun bayanai](#accessor) a ƙasa.
 
-### Aiki tare
+### Daidaitawa
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) shi ne KAƊAI sashe da ke
-amfani da hanyar sadarwa don hanyoyin tura masu amfani, yana kwaikwayon ƙa'idar `syncRadar()` daidai:
-tuta a kashe → `disabled`; yarda da shiga ƙarya → `opt_out`; yana sauke
-`${RADAR_FEED_URL}/v1/referrals/latest` (tare da sauye-sauyen fork na `RADAR_FEED_URL`/
-`RADAR_FEED_PUBKEY` iri ɗaya da na kundin), yana tabbatar da sa hannun Ed25519 a kan ainihin bytes
-na amsar (`verifyFeedBytes`), yana tantancewa da `RadarReferralsFeedSchema`, sannan yana adanawa
-cikin teburin `radar_referrals_cache` (ƙaura `142_radar_referrals_cache.sql`) — tebur da ya
-keɓanta gaba ɗaya daga `radar_feed_cache` na kundin. Iyakar amsa ta 10 MB da mafi ƙarancin
-`generatedAt` suna ƙin rafin shigowa da ya girmi wanda ke ma'ajiyar wucin gadi, suna karewa daga
-sake kunna tsohon abin da aka sanya wa hannu. Ana karɓar hatimin lokaci daidai: uwar garken da gangan
-tana bai wa nau'ikan hanyoyin tura masu amfani na al'umma da na kai-tsaye `generatedAt` iri ɗaya mai
-tabbataccen sakamako, don haka payload da aka sanya wa hannu da matakin da aka samar za su iya
-canjawa bayan canjin maɓallin mai tallafawa ba tare da saitin hanyoyin asali ya canja ba. Ba ya taɓa
-jefa kuskure — koyaushe yana mayar da abin matsayin aiki; kurakurai ba sa ɗauke da stack trace a
-cikin `reason`.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) shi ne KAWAI tsarin da ke taɓa hanyar sadarwa don hanyoyin tura mutane, yana kwaikwayon kwangilar
+`syncRadar()` daidai: an kashe alama → `disabled`; zaɓin shiga ƙarya → `opt_out`; yana sauke
+`${RADAR_FEED_URL}/v1/referrals/latest`
+(tare da sauye-sauyen `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` na cokali mai yatsu iri ɗaya da kundin), yana tabbatar da
+sa hannun Ed25519 bisa ainihin bytes na amsar (`verifyFeedBytes`), yana tantancewa bisa
+`RadarReferralsFeedSchema`, sannan yana adanawa cikin teburin `radar_referrals_cache`
+(ƙaura `142_radar_referrals_cache.sql`) — tebur ne daban gaba ɗaya da `radar_feed_cache` na kundin. Iyakar amsa mai girman 10 MB da
+ƙaramin matakin `generatedAt` suna ƙin amsar rumbun da ta fi tsohuwar wadda aka adana, suna karewa daga sake kunnawa
+na tsohon kayan sa-hannu. Ana karɓar tambarin lokaci daidai: uwar garken da gangan tana ba nau’in hanyoyin tura mutane na al’umma da na aiki
+`generatedAt` mai ƙayyadaddun tsari iri ɗaya, don haka kayan da aka sa hannu da matakin da aka bayar za su iya canzawa ba tare da saitin hanyoyin ba ya canza. Ba ya taɓa jefa kuskure — kullum yana dawo da abu mai matsayin aiki; kurakurai ba sa ɗauke da tarihin kiran aiki
+a cikin `reason`.
 
-Abubuwa biyu ne ke sa ma'ajiyar wucin gadi ta hanyoyin tura masu amfani ta kasance a shirye, kuma
-dukansu sun keɓanta daga tazarar awa 24 ta kundin:
+Abubuwa biyu ne ke sa ma’ajiyar hanyoyin tura mutane ta kasance sabuwa, kuma dukkansu sun kasance masu zaman kansu da jadawalin kundin na sa’o’i 24:
 
-- **Aiki tare lokacin karantawa** — `GET /api/radar/referrals` da kansa yana kiran
-  `syncRadarReferrals()` kai tsaye duk lokacin da ma'ajiyar wucin gadi ba ta nan ko ta girmi
-  `REFERRALS_STALE_MS` (awa 1, `shouldSyncReferralsOnRead()`), kafin samar da amsar. Wannan ne ke
-  sa tabbatattun hanyoyin su kasance "koyaushe na zamani" a lodin dashboard na gaba nan take,
-  ba tare da jiran wani mai ƙidayar lokaci na baya ba.
-- **Aiki tare na gefe daga mai tsara lokaci** — `radarSchedulerTick()` (`scheduler.ts`) da kansa
-  yana tantance tsufar hanyoyin tura masu amfani a tick na awa-awa ɗaya da ake amfani da shi don
-  kundin, yana kiran `syncRadarReferrals()` idan lokaci ya yi. Wannan yana gudana ko da kuwa
-  lokacin sabunta kundin bai yi ba a wannan tick ɗin, kuma ba ya taɓa shafar tsarin
-  `RadarTickResult` (tasirin gefe na gwargwadon hali kawai, ana danne kuskure).
+- **Daidaitawa lokacin karantawa** — bayan an amince da shiga, `GET /api/radar/referrals` yana kiran `syncRadarReferrals()`
+  a cikin aikin duk lokacin da ma’ajiyar ta ɓace ko ta kai aƙalla shekarun `REFERRALS_STALE_MS` (sa’o’i 6,
+  `shouldSyncReferralsOnRead()`), kafin ya bayar da amsar. Wannan ne ke sa tsayayyun hanyoyin su kasance “kullum na yanzu” ga lodin dashboard na gaba nan take, ba tare da jiran kowane mai ƙidayar lokaci na baya ba.
+- **Daidaitawar gefe ta mai tsara jadawali** — `radarSchedulerTick()` (`scheduler.ts`) da kansa yana
+  tantance tsufar hanyoyin tura mutane a kowane bugun awa ɗaya da ake amfani da shi ga kundin, yana kiran
+  `syncRadarReferrals()` idan lokaci ya yi. Wannan yana gudana ko kundin kansa ya kamata a daidaita a wannan bugun ko a’a, kuma ba ya shafar tsarin `RadarTickResult` (tasirin gefe ne na ƙoƙari mafi kyau kawai, ana ɓoye kuskure idan ya faru).
 
-### Mai isa
+### Mai samun bayanai
 
-`src/lib/radar/index.ts` yana fitar da masu isa biyu na karantawa kawai, kuma dukansu ba sa taɓa
-jefa kuskure (ƙa'idar kariya iri ɗaya da `getRadarCatalog()` — tuta a kashe, babu ma'ajiyar wucin
-gadi, ko gurɓataccen payload da aka adana duk suna komawa ga tsari marar komai maimakon kuskure):
+`src/lib/radar/index.ts` yana fitar da masu samun bayanai guda biyu na karatu-kawai. Suna dawo da sakamako mara komai
+idan an kashe alamar, daidaitawa ba ta da izini, ko ma’ajiyar ta ɓace ko ba ta da inganci.
 
-- `getRadarReferrals()` → `{ fixed: RadarReferral[], campaigns: RadarReferral[] }`,
-  yana karantawa daga `radar_referrals_cache` (ta hanyar `getRadarReferralsCache()`) kuma yana
-  tantancewa ta `RadarReferralsFeedSchema` — **ba** ma'ajiyar wucin gadi ta kundin ba.
-- `getDefaultReferralFor(provider)` → hanyar tura masu amfani ta `fixed` mai `isDefault: true`
-  ga wannan mai samarwa, ko `null`. Yana duba `fixed` kawai — ba a taɓa amfani da kamfen a matsayin
-  hanyar "tsohuwa" ta mai samarwa.
+- `getRadarReferrals()` yana karanta tsayayyun hanyoyi da kamfen daga `radar_referrals_cache`
+  sannan yana tantance su da `RadarReferralsFeedSchema`. `filterLiveCampaigns()` yana riƙe kamfen
+  da ba su da ranar ƙarewa da waɗanda `validUntil` ɗinsu yake nan gaba. Kamfen yana fita daga amsar a lokacin ƙarewarsa.
+- `getDefaultReferralFor(provider)` → hanyar `fixed` mai `isDefault: true` ta wannan mai bayarwa,
+  ko `null`. Yana duba `fixed` kawai — ba a taɓa amfani da kamfen a matsayin hanyar “tsoho” ta mai bayarwa ba.
 
-Ainihin ƙa'idar "wace hanyar tura masu amfani ce tsohuwa ga mai samarwa" tana cikin
-`findDefaultReferral()` (`src/lib/radar/referrals.ts`), ƙaramin aiki tsantsa wanda ba shi da
-**shigo da DB** — yana da aminci a shigo da shi cikin wani sashe na `"use client"`.
-`getRadarReferrals`/`getDefaultReferralFor` (a cikin `index.ts`) suna shigo da `@/lib/db/radar`
-saboda haka suna kasancewa na uwar garke kawai; dashboard na masu samarwa yana shigo da
-`referrals.ts` kai tsaye maimakon `index.ts` (duba ƙasa) don kauce wa haɗa `better-sqlite3`
-cikin browser.
+Ainihin ƙa’idar “wace hanya ce tsohuwa ga mai bayarwa” tana cikin
+`findDefaultReferral()` (`src/lib/radar/referrals.ts`), ƙaramin aiki mai tsabta wanda ba shi da **shigo da DB**
+— yana da aminci a shigo da shi cikin ɓangaren `"use client"`. `getRadarReferrals`/
+`getDefaultReferralFor` (a cikin `index.ts`) suna shigo da `@/lib/db/radar`, saboda haka suna kasancewa na uwar garke kawai; dashboard na masu bayarwa yana shigo da `referrals.ts` kai tsaye maimakon
+`index.ts` (duba ƙasa) don guje wa saka `better-sqlite3` cikin burauza.
 
 ### `GET /api/radar/referrals`
 
-Yana bin ainihin jerin ƙofofin da kowace hanyar Radar ke bi: idan `RADAR_ENABLED` a kashe yake →
-`404` (ana fara dubawa, yanayin rashin sauyi mai daidaiton byte); wanda bai tabbatar da shaidarsa ba → `401`; in ba haka ba
-yana tayar da daidaitawa-lokacin-karantawa (duba sama) idan bayanan sun tsufa, sannan `200` tare da
-`{ fixed, campaigns, tier }` — `tier` yana zuwa kai tsaye daga layin cache (wanda mai yiwuwa an sabunta shi yanzu)
-kuma don bayar da bayani kawai yake (shi ne ke sarrafa saƙon tallatawar UI mai laushi da ke ƙasa). Ba ya taɓa
-wakiltar uwar garken feed kai tsaye — tushen hanyar kansa ba ya ƙunshe da kiran `fetch(`;
-cibiyar sadarwa tana faruwa ne kawai a cikin `syncRadarReferrals()`, daidai da ƙa'idar
-amfani da cache na gida kawai ta `/api/radar/catalog`.
+Yana bin daidai tsarin jerin shinge ɗaya da kowace hanya ta Radar: an kashe `RADAR_ENABLED` →
+`404` (ana dubawa da farko, rashin aiki mai bytes iri ɗaya); ba a tantance mai amfani ba → `401`; in ba haka ba
+yana fara daidaitawa lokacin karantawa (duba sama) idan bayanan sun tsufa, sannan ya dawo da `200` tare da
+`{ fixed, campaigns, tier }` — `tier` yana zuwa kai tsaye daga layin ma’ajiyar (wanda wataƙila yanzu aka sabunta)
+kuma bayanin ne kawai. Ba ya taɓa tura buƙata zuwa uwar garken rumbun kai tsaye — tushen hanyar kansa ba ya ɗauke da kiran
+`fetch(`; hanyar sadarwa tana faruwa ne kawai a cikin `syncRadarReferrals()`, bisa ƙa’idar ma’ajiyar gida-kawai iri ɗaya da `/api/radar/catalog`.
 
-### UI na Dashboard — shafin "Kiredit kyauta" a `/dashboard/radar`
+### Fuskar dashboard — shafin “Kyautar kiredit” a `/dashboard/radar`
 
-Yana sake amfani da shafin Radar da yake akwai (`src/app/(dashboard)/dashboard/radar/page.tsx`) a matsayin
-shafi na biyu maimakon sabuwar hanya — wannan yana rage faɗin routing/i18n ga wata siffa da take
-bambancin bayanan da shafin ya riga ya ɗebo. Da zarar an shiga, sandar shafuka tana bayar da
-**Katalog** (teburin da yake akwai) da **Kiredit kyauta**:
+Yana sake amfani da shafin Radar da ake da shi (`src/app/(dashboard)/dashboard/radar/page.tsx`) a matsayin
+shafi na biyu maimakon sabuwar hanya — hakan yana rage faɗin hanyoyi/i18n ga fasalin da ke sauye-sauye ne kawai
+na bayanan da shafin ya riga ya karɓa. Da zarar an amince da shiga, sandar shafuka tana bayar da
+**Kundin** (teburin da ake da shi) da **Kyautar kiredit**:
 
-- Ana haɗa tsayayyun hanyoyin haɗi bisa mai bayarwa, kowanne yana nuna `requiredAction` (idan yana nan)
-  da maɓallin `target="_blank" rel="noopener noreferrer"` zuwa URL na referral.
-- Kamfen-kamfen suna nuna iri ɗaya, tare da `validUntil` idan yana nan.
-- Lokacin da `campaigns` babu komai **kuma** matakin da aka bayar shi ne `community`, UI yana nuna
-  ɗan taƙaitaccen bayanin ƙarfafa saye ("kamfen na ɗan lokaci ƙarin fa'ida ne ga masu tallafawa") — wannan **ba ya taɓa**
-  ɓoye ko kulle jerin tsayayyun hanyoyin haɗi, wanda yake ci gaba da kasancewa cikakke ga kowane mataki. Wannan
-  saƙon ƙarfafa saye mai laushi ne kawai, ba wani shinge ba.
+- Katunan da `requiredAction` ɗinsu ya fara da `Referral link · Prefer no referral?` suna nuna
+  **Hanyar tura mutane** kusa da **Yi rajista**, tare da **Shafin hukuma (ba tare da tura mutane ba)** a gefensa.
+  Haɗin shafin hukuma shi ne babban zaɓi idan `userBenefit` ba ya nan ko kuma `null` ne. Sharuɗɗan shirin
+  suna da nasu haɗin idan akwai.
+- Katunan da aikinsu ya fara da `No referral ·` suna nuna haɗin shafin hukuma kawai. Katunan gado suna nuna tsoffin umarninsu da kuma haɗin **Karɓi ƙiredit**.
+- Kamfen suna nuna ranar ƙarewa idan tana nan. Haɗi suna buɗewa a sabon shafi tare da `noopener noreferrer`.
 
-### Hanyar haɗin referral a sunan mai bayarwa (dashboard na masu bayarwa)
+### Kanun mai bayarwa
 
-`ProviderPageHeader` (`src/app/(dashboard)/dashboard/providers/[id]/components/`)
-ya riga yana haɗa sunan mai bayarwa zuwa `providerInfo.website` idan yana nan, tare da misali guda
-na hanyar haɗi mai samar da kuɗi: bayanin hanyar haɗin abokin hulɗa na Kimi (Moonshot AI)
-(maɓallin i18n na `providers.kimiPartnerLinkNote`). D28 yana sake amfani da ainihin wannan tsarin
-bayani marar jan hankali don tsoffin referral na Radar maimakon ƙirƙirar sabon maɓalli.
+Sunan mai bayarwa yana haɗe da shafin yanar gizon hukuma. Idan akwai hanyar tura mutane,
+`ReferralDisclosure` yana nuna **Hanyar tura mutane** kusa da **Yi rajista**. Shafin hukuma
+shi ne babban aikin. Sharuɗɗan shirin suna da nasu haɗin idan akwai.
 
-Sassauƙan haɗin kai, da gangan:
+`ProviderDetailPageClient` yana karanta tsayayyen jerin daga `GET /api/radar/referrals`.
+Shigarwar Radar tana samar da haɗin kanun idan `kind` ɗinta `fixo` ne, `isDefault` gaskiya ne,
+`referralDisclosureOf(requiredAction)` ya dawo da `"referral"`, kuma `officialUrl` yana nan.
+URL ɗinta na hukuma da hanyar tura mutane suna da fifiko kan haɗin kundin.
 
-- `resolveProviderHeaderLink()` (`src/app/(dashboard)/dashboard/providers/providerPageUtils.ts`)
-  aikin **pure** ne — `(staticWebsite, referralUrl) => { website, isReferralLink }`
-  — ba tare da dogaro da `@/lib/radar` ko `@/lib/db/*` ba. `providerPageUtils.ts` gaba ɗaya
-  yana ci gaba da zama ba tare da waɗannan import ɗin ba (wanda
-  `tests/unit/provider-header-referral-link.test.ts` ya tabbatar).
-- `ProviderDetailPageClient.tsx` (wani bangaren `"use client"`) shi ne wuri guda da aka yarda
-  ya ɗebo bayanan Radar — ta hanyar `fetch("/api/radar/referrals")`, daidai da tsarin hanyar-gida
-  da shafin dashboard na Radar kansa yake amfani da shi — kuma yana ƙididdige tsohon referral
-  a ɓangaren client ta amfani da `findDefaultReferral()` daga `src/lib/radar/referrals.ts` wanda ba ya dogaro da DB.
-- Idan `RADAR_ENABLED` a kashe yake, ɗebowar tana dawo da 404, `referralUrl` yana ci gaba da zama `null`, sannan
-  `resolveProviderHeaderLink()` yana mayar da tsayayyen `website` na katalog ba tare da canji ba —
-  shafin mai bayarwa yana kasancewa daidai da na kafin samuwar wannan siffa har zuwa matakin byte. Haka sakamakon yake
-  idan har yanzu babu cache ko kuma babu tsohon referral ga wannan takamaiman mai bayarwa.
-- Idan tsohon referral ya dace, `ProviderPageHeader` yana karɓar `isReferralLink`
-  kuma yana nuna irin bayanin/tooltip marar jan hankali na hanyar haɗin abokin hulɗar Kimi (yana sake amfani da
-  maɓallin `providers.kimiPartnerLinkNote`) — ba ya taɓa ƙirƙirar sabon tsarin gani na daban.
+Idan babu shigarwar Radar da ta cika waɗannan sharuɗɗa, `resolveProviderHeaderLinks()` yana amfani da
+`website` na kundin da `referral` na zaɓi. Wannan yana rufe Radar da aka kashe, aiki tare ba tare da izini ba,
+ma’ajiyar da babu komai da mai bayarwa wanda ba shi da tsohuwar hanyar tura mutane.
+Hanyoyin masu tallafa wa gado suna amfani da URL ɗin kundin.
+
+`ProviderSchema` yana tantance filin `referral` na zaɓi a kan ƙayyadaddun masu bayarwa:
+
+- `url` URL ce ta HTTPS don tura mutane.
+- `userBenefitKey` maɓalli ne a cikin saƙonnin UI na Turanci ko `null`.
+- `termsUrl` URL ce ta HTTPS da ake buƙata don sharuɗɗan shirin.
 
 ---
 
 ## Yadda ake ɗaukar nauyin feed da kanka
 
-Wani reshe ko mai ɗaukar nauyin sabis da kansa wanda yake son cikakken iko a kan kundin zai iya gudanar da nasa sabis na feed ba tare da taɓa lambar abokin hulɗa ba:
+Fork ko mai ɗaukar nauyin kansa wanda ke son cikakken iko kan kundin bayanai na iya gudanar da nasa sabis ɗin feed ba tare da taɓa lambar abokin ciniki ba:
 
-1. Samar da endpoint na `GET /v1/catalog/latest` wanda yake mayar da jikin JSON da ya cika
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — a matakin sama akwai `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks`, da `totals`. Bi `x-omniroute-radar-schema: 2`; sabar da ta dace da lokacin sauyawa
-   ya kamata ta mayar da buƙatun da ba su ɗauke da shi zuwa wani kayan v1 da aka sanya wa hannu daban.
-2. Sanya wa ainihin bytes na amsar hannu da maɓallan Ed25519 guda biyu, sannan a mayar da
-   sa hannun base64 a cikin response header na `x-omniroute-feed-signature`.
-3. Saita `RADAR_FEED_URL` zuwa sabon URL na asali, sannan `RADAR_FEED_PUBKEY` zuwa
-   public key ɗin da ya dace (base64-DER SPKI ko PEM) — duba
-   [manunin env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Kunna `RADAR_ENABLED`, sannan ka amince ta hanyar `POST /api/radar/settings`
-   (`{ optIn: true }`).
+1. Samar da endpoint na `GET /v1/catalog/latest` wanda ke mayar da jikin JSON da ya cika buƙatun
+   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — yana da `feed:
+"omniroute-radar"` na matakin sama, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
+   `quirks`, da `totals`. A mutunta `x-omniroute-radar-schema: 2`; sabar da ta dace da lokacin
+   miƙa mulki ya kamata ta mayar da buƙatun da ba su ɗauke da shi ba zuwa wani kayan v1 da aka sa wa hannu
+   daban.
+2. Sa hannu kan ainihin bytes ɗin amsar ta amfani da maɓallan Ed25519 guda biyu, sannan a mayar da
+   sa hannun a tsarin base64 a cikin taken amsar `x-omniroute-feed-signature`.
+3. Saita `RADAR_FEED_URL` zuwa sabon URL na tushe, sannan `RADAR_FEED_PUBKEY` zuwa maɓallin
+   jama'a da ya dace (base64-DER SPKI ko PEM) — duba
+   [bayanan env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Yayin da allunan Radar ke kunne, shiga ta hanyar `POST /api/radar/settings` (`{ optIn: true }`).
 
-Ba a buƙatar wasu sauye-sauyen lamba — `verifyFeedBytes()` yana gano override ɗin
-ta atomatik (`getFeedPublicKeys()` a cikin `src/lib/radar/pinnedKeys.ts`), kuma kwatanta
-version, tabbatar da schema, da ƙa’idojin haɗawa suna aiki iri ɗaya ga feed da aka ɗauki
-nauyinsa da kai.
+Ba a buƙatar wani canjin lamba ba — `verifyFeedBytes()` yana ɗaukar canjin ta atomatik
+(`getFeedPublicKeys()` a cikin `src/lib/radar/pinnedKeys.ts`), kuma kwatanta sigogi, tantance tsarin,
+da ƙa'idodin haɗawa suna aiki iri ɗaya ga feed ɗin da aka ɗauki nauyinsa da kanka.
 
-Hanyoyin referral (duba [Hanyoyin referral (kuɗaɗen amfani na kyauta)](#referral-links-free-credits)
-a sama) wani kayan daban ne na zaɓi: reshen da yake samar da `/v1/catalog/latest` kawai
-har yanzu yana aiki cikakke — `syncRadarReferrals()` yana sauka zuwa `{ status: "error" }` idan ya sami `404`
-daga `/v1/referrals/latest`, kuma cache kawai yana ci gaba da zama babu komai, don haka
+Hanyoyin turawa (duba [Hanyoyin turawa (kyaututtukan kyauta)](#referral-links-free-credits)
+a sama) wani zaɓi ne na daban na kayan aiki: fork da ke samar da `/v1/catalog/latest` kaɗai
+har yanzu yana aiki cikakke — `syncRadarReferrals()` yana koma wa `{ status: "error" }` idan an samu `404`
+daga `/v1/referrals/latest`, kuma ma'ajiyar bayanai kawai ta kasance babu komai, saboda haka
 `GET /api/radar/referrals` yana ci gaba da mayar da `{ fixed: [], campaigns: [], tier: null }`
-maimakon hana sauran shafin aiki. Don kuma samar da hanyoyin referral, samar da
-`GET /v1/referrals/latest` wanda ya cika `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`), sannan a sanya masa hannu da maɓallan Ed25519 guda biyu
-da aka yi amfani da su wajen feed na kundin.
+maimakon ya gaza sauran shafin. Don kuma bayar da hanyoyin turawa, samar da
+`GET /v1/referrals/latest` wanda ya cika buƙatun `RadarReferralsFeedSchema`
+(`src/lib/radar/referralsFeedSchema.ts`) sannan a sa masa hannu da maɓallan Ed25519 guda biyu
+da aka yi amfani da su wajen feed ɗin kundin bayanai.
 
-Tayin masu goyon baya wani kayan zaɓi ne daban. Don samar da su, aiwatar da
-`GET /v1/offers/latest` tare da rufaffen `RadarOffersFeedSchema`
-(`src/lib/radar/offersFeedSchema.ts`), buƙaci live entitlement mai aiki, mayar da
-`x-omniroute-feed-tier: live`, sannan a sanya wa ainihin bytes hannu da wannan maɓalli. Reshen da bai samar da wannan
-endpoint ba zai bar halayen kundi/referrals yadda suke; sabunta tayi zai gaza ba tare da lalata komai ba, kuma
-cache na tayin gida na ƙarshe da aka tabbatar zai ci gaba da kasancewa.
+Tallace-tallace suna amfani da kayan zaɓi na `GET /v1/promotions/latest`. Samar da tsarin da
+`parseRadarPromotionsFeed()` ke karɓa a cikin `src/lib/radar/promotionsSchema.ts`.
+Saita taken amsar `x-omniroute-feed-tier` zuwa `live`, sannan a sa hannu kan ainihin bytes ɗin
+ta amfani da maɓalli ɗaya.
 
-Intel ma na zaɓi ne ta wannan hanya. Mai ɗaukar nauyin sabis da kansa zai iya samar da `GET /v1/intel/latest` ta amfani da
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`), ya buƙaci live entitlement mai aiki, ya mayar da
-`x-omniroute-feed-tier: live`, sannan ya sanya wa ainihin bytes hannu da shared Ed25519 key. Rashin samar da
-endpoint ɗin zai bar kundi, referrals, da tayi yadda suke; sabunta Intel zai adana duk wani local snapshot na ƙarshe
-da aka tabbatar.
+Intel ma zaɓi ne haka nan. Mai ɗaukar nauyin kansa zai iya samar da `GET /v1/intel/latest` ta amfani da
+`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) sannan ya sa hannu kan ainihin bytes ɗin da
+maɓallin Ed25519 ɗin da aka raba. `404` daga wannan endpoint yana share ma'ajiyar Intel ta gida.
 
 ---
 

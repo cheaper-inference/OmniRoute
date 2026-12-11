@@ -4,19 +4,36 @@
 
 ---
 
-OmniRoute ले npm + Docker आर्टिफ्याक्टहरू प्रकाशित गर्दछ। यी गेटहरूले प्रोभेनान्स, इन्भेन्टरी (SBOM) र CVE स्क्यानिङ प्रदान गर्दछ, सबै OSS हुन्, र रिलिज वर्कफ्लोहरूमा प्लग गरिएका छन्। **परामर्श-पहिलो** दृष्टिकोण — तिनीहरूले अहिले रिपोर्ट गर्छन्, पहिलो सफल रिलिज पछि ब्लक गर्न प्रमोट गर्छन्।
+OmniRoute npm + Docker कलाकृतिहरू प्रकाशित गर्दछ। यी गेटहरूले प्रोभेन्स, इन्भेन्टरी (SBOM) र CVE स्क्यानिङ, सबै OSS, रिलीज कार्यप्रवाहहरूमा प्लग इन प्रदान गर्दछ।** सल्लाह - पहिले** पोश्चर — तिनीहरूले अहिले रिपोर्ट गर्छन्, 1st हरियो रिलीज पछि अवरुद्ध गर्न प्रवर्द्धन गर्छन्।
 
-| गेट                   | उपकरण                                          | कहाँ                          | ब्लक गर्छ?              | आउटपुट                                          |
-| --------------------- | ---------------------------------------------- | ----------------------------- | ----------------------- | ----------------------------------------------- |
-| SLSA provenance (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | प्रकाशन असफल भएमा मात्र | badge npmjs / `npm audit signatures`            |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | उत्पादन असफल भएमा मात्र | Release asset + artifact                        |
-| SBOM image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | सल्लाहकार               | CycloneDX artifact                              |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | सल्लाहकार               | SARIF (HIGH+CRITICAL) → Security tab            |
-| Trivy CRITICAL gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **ब्लक गर्ने**          | `exit-code: '1'` on fixable CRITICAL            |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **ब्लक गर्ने**          | `metrics.vulnCount` लाई र्याचेट गर्छ (दिशा: तल) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | सल्लाहकार               | SARIF → Security + badge                        |
+| गेट                      | उपकरण                                                                                       | कहाँ                                             | ब्लकहरू?                      | आउटपुट                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------- | ---------------------------------------------------- |
+| SLSA उद्गम (npm)         | `npm --provenance` (OIDC)                                                                   | `npm-publish.yml`                                | प्रकाशित गर्न असफल भएमा मात्र | ब्याज npmjs / `npm audit signatures`                 |
+| SBOM npm                 | `@cyclonedx/cyclonedx-npm`                                                                  | `npm-publish.yml`                                | पुस्ता असफल भयो भने मात्र     | सम्पत्ति + कलाकृति जारी गर्नुहोस्                    |
+| SBOM छवि                 | `anchore/sbom-action` (syft)                                                                | `docker-publish.yml` (मर्ज)                      | सल्लाहकार                     | CycloneDX कलाकृति                                    |
+| SBOM छवि प्रमाणीकरण      | BuildKit मार्फत `docker/build-push-action` (`sbom: generator=…`, पिन गरिएको सिफ्ट स्क्यानर) | `docker-publish.yml` (निर्माण, सबै 4 संस्करणहरू) | निर्माण असफल भएमा मात्र       | SPDX SBOM रजिस्ट्रीमा छवि अनुक्रमणिकामा संलग्न       |
+| प्रोभेन्स छवि प्रमाणीकरण | BuildKit मार्फत `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (निर्माण, सबै 4 संस्करणहरू) | निर्माण असफल भएमा मात्र       | रजिस्ट्रीमा छवि अनुक्रमणिकासँग जोडिएकोSLSA प्रोभेन्स |
+| Trivy CVE (SARIF)        | `aquasecurity/trivy-action`                                                                 | `docker-publish.yml` (मर्ज)                      | सल्लाहकार                     | SARIF (HIGH+CRITICAL) → सुरक्षा ट्याब                |
+| Trivy CRITICAL गेट       | `aquasecurity/trivy-action`                                                                 | `docker-publish.yml` (मर्ज)                      | **अवरुद्ध**                   | फिक्स योग्य CRITICAL मा`exit-code: '1'`              |
+| osv vulnCount            | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                              | `ci.yml` (`quality-extended`)                    | **अवरुद्ध**                   | ratchets `metrics.vulnCount` (दिशा: तल)              |
+| OpenSSF स्कोरकार्ड       | `ossf/scorecard-action`                                                                     | `scorecard.yml` (क्रोन)                          | सल्लाहकार                     | SARIF → सुरक्षा + ब्याज                              |
 
-इमेज CVE र्याचेटले `docker-publish.yml` मा **दुई चरणहरू** प्रयोग गर्दछ: SARIF चरण (`HIGH,CRITICAL`, `exit-code: 0`) ले HIGH+CRITICAL लाई सुरक्षा ट्याबमा ब्लक नगरी देखिने राख्छ; _CRITICAL गेट_ चरण (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) ले **उपलब्ध समाधान सहितको** CRITICAL CVE मा रिलिज असफल बनाउँछ। `ignore-unfixed` ले अपस्ट्रिम प्याच नभएको बेस-इमेज CVE को लागि रिलिज ब्लक हुनबाट रोक्छ।
+`audit:deps` र `check:vuln-ratchet` दुबैले `config/quality/dependency-audit-exceptions.json` (देव-मात्र मार्गहरू, सूचीबद्ध र गैर-महत्वपूर्ण सल्लाहहरू मात्र) मा समीक्षा गरिएको, म्याद सकिने प्रविष्टिद्वारा कभर गरिएका सल्लाहहरू छोड्छन्। `docs/architecture/QUALITY_GATES.md` → "निर्भरता सल्लाह अपवादहरू" हेर्नुहोस्।
+
+छवि CVE ratchet प्रयोग गर्दछ** दुई कदम** `docker-publish.yml` मा: SARIF चरण (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL लाई ब्लक नगरी सुरक्षा ट्याबमा देखिने राख्छ; _CRITICAL गेट_ चरण (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) CRITICAL CVE मा रिलीज असफल हुन्छ** उपलब्ध फिक्स संग** । `ignore-unfixed` अपस्ट्रीम प्याच बिना आधार-छवि CVE को लागि रिलीज रोक्न रोक्छ।
+
+## छवि प्रमाणीकरणहरू प्रमाणित गर्दै
+
+प्रमाणित SPDX SBOM अन्तिम छवि चरणलाई समेट्छ, जुन BuildKit पूर्वनिर्धारित हो। `merge` कार्यले अझै पनि `main` बाहेक अन्य संस्करणहरूको लागि कार्यप्रवाह रन आर्टिफ्याक्टको रूपमा पूरक CycloneDX SBOM प्रकाशित गर्न `anchore/sbom-action` प्रयोग गर्दछ।
+
+`<version>` लाई प्रकाशित संस्करणसँग बदल्नुहोस् जसमा प्रमाणीकरणहरू समावेश छन् र यी आदेशहरू चलाउनुहोस्।
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+समान आदेशहरू `-web`, `-bun`, र `-web-bun` ट्याग प्रत्ययहरू र Docker हबमा `diegosouzapw/omniroute` छविसँग काम गर्दछ।
 
 ## ⚠️ CVE भिन्नता (osv/Trivy गेटहरू ब्लक गर्दै)
 

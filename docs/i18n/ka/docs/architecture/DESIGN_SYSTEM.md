@@ -16,170 +16,192 @@
 > Inter — კირილიცის, ბერძნულისა და ვიეტნამურისთვის, ხოლო Vazirmatn — არაბული დამწერლობისთვის, მხოლოდ `html[dir="rtl"]`-ის პირობებში.
 > ყველა ხატულა Lucide-ის გლიფია.
 
-## 1. სად მდებარეობს ყველაფერი
+## 1. სად არის განთავსებული ყველაფერი
 
-- **ნაკრები.** `packages/ui-kit/src` არის upstream `src/`-ის ბაიტ-ბაიტზე ზუსტი ასლი იმ commit-ზე, რომელიც მითითებულია
-  `packages/ui-kit/UPSTREAM.md`-ში (ეს ფაილი ასევე აფიქსირებს ლიცენზიის ავტორიზაციას); `PATCHES.md` ჩამოთვლის ლოკალურ
-  პატჩებს (არცერთი). ის გამოიყენება წყაროს სახით, build-ის გარეშე: `next.config.mjs` ახდენს მის transpile-ს, ხოლო
-  `tsconfig.json`-ში `@omniroute/ui-kit` → `packages/ui-kit/src` და `@omniroute/ui-kit/*` →
-  `packages/ui-kit/src/*`-ზეა მიბმული (`vitest.config.ts` და `vitest.mcp.config.ts` იმავე alias-ს იყენებს). Kit-ის
-  კომპონენტი შემოიტანეთ მისი ქვეგზით (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), არასოდეს
-  `@omniroute/ui-kit` barrel-იდან: barrel თითოეულ importer-ში ყველა კომპონენტს (date picker-ის ჩათვლით) შემოიტანს.
-  Kit-ის stylesheet შემოდის `src/app/globals.css`-იდან (`@import "../../packages/ui-kit/src/ci-styles.css"`, სრული
-  stylesheet: ძირითადი `ci-ui.css` და pattern-ების ყველა ოჯახი).
-- **ტოკენები.** `packages/ui-kit/src/ci-tokens.css` აცხადებს `--ci-*` ტოკენებს; `src/app/globals.css`
-  მათ აკავშირებს ძველ OmniRoute-ის სახელებთან (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`,
+- **Kit.** `packages/ui-kit/src` არის upstream `src/`-ის ბაიტ-ბაიტზე იდენტური ასლი იმ commit-ზე, რომელიც მითითებულია
+  `packages/ui-kit/UPSTREAM.md`-ში (ფაილში ასევე ჩაწერილია ლიცენზიის ავტორიზაცია); `PATCHES.md` ჩამოთვლის ლოკალურ
+  patch-ებს (არცერთი). ის გამოიყენება როგორც source, build-ის გარეშე: `next.config.mjs` ახდენს მის transpile-ს, ხოლო
+  `tsconfig.json` ასახავს `@omniroute/ui-kit` → `packages/ui-kit/src` და `@omniroute/ui-kit/*` →
+  `packages/ui-kit/src/*` (`vitest.config.ts` და `vitest.mcp.config.ts` იმავე alias-ს იყენებს). Kit-ის
+  კომპონენტი შემოიტანეთ მისი subpath-ით (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…), არასოდეს
+  `@omniroute/ui-kit` barrel-ის გავლით: barrel თითოეულ importer-ში ყველა კომპონენტს (მათ შორის date picker-ს)
+  შემოიტანს. Kit-ის stylesheet ერთვება `src/app/globals.css`-ის გავლით
+  (`@import "../../packages/ui-kit/src/ci-styles.css"`, სრული stylesheet: core `ci-ui.css` და თითოეული pattern family).
+- **Tokens.** `packages/ui-kit/src/ci-tokens.css` აცხადებს `--ci-*` tokens-ს; `src/app/globals.css`
+  მათ აკავშირებს legacy OmniRoute სახელებთან (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`,
   `--table-*`, `--orch-status-*`, `--color-fd-*`), რის შედეგადაც არსებული `var(--color-*)` წაკითხვები და Tailwind-ის
-  utility-ები კვლავ მუშაობს. ახალი კოდი იყენებს Tailwind-ის utility-ებს (`bg-surface`, `text-text-muted`,
+  utilities კვლავ მუშაობს. ახალი კოდი იყენებს Tailwind-ის utilities-ს (`bg-surface`, `text-text-muted`,
   `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) ან kit-ის კლასებს — არასოდეს hex მნიშვნელობას
-  (`tests/unit/design-kit-bridge.test.ts` ამ კავშირს ამოწმებს). `text-primary` `--text-color-primary`-ის გავლით
-  `--color-primary-ink`-ზე რეზოლვდება, ამიტომ primary ტექსტი იკითხება, ხოლო `bg-primary`/`border-primary` აქცენტის
-  ზედაპირს ინარჩუნებს: Editions-ში ეს არის kit-ის `--ci-color-accent-active` (ღია რეჟიმში ღრმა სპილენძისფერი
-  `#99562f`, მუქ რეჟიმში კი სპილენძისფერი აქცენტი); Classic-ში — ღია რეჟიმში lime-800, მუქ რეჟიმში კი lime-ის აქცენტი.
-  Chart-ის სერიები იყენებს `--color-chart-1` … `--color-chart-8`-ს, რომელთაგან თითოეულს აქვს ტექსტისთვის უსაფრთხო
-  `--color-chart-N-ink` და გაუმჭვირვალე `--color-chart-N-subtle` chip-ის შეფერილობა, რომლებიც kit-ის სერიების
-  მიმდევრობით (`ciChartSeriesOrder`) არის მინიჭებული.
-- **თემები.** `<html className="ci-theme">` (`src/app/layout.tsx`) დოკუმენტს kit-ის თემაში რთავს.
-  პრეფერენცია შეიძლება იყოს `light`, `dark` ან `system` (`THEME_CONFIG.defaultTheme = "system"` in
-  `src/shared/constants/appConfig.ts`; `system` მიჰყვება `prefers-color-scheme`-ს). `applyTheme()` in
-  `src/store/themeStore.ts` (`THEME_BOOT_SCRIPT`-ის მიერ გამეორებული, რომელიც `src/app/layout.tsx`-შია inline-ით
-  ჩასმული და hydration-მდე სრულდება) ერთად აყენებს `data-theme="dark"|"light"`-ს და `<html>`-ზე `.dark` კლასს
-  რთავს ან თიშავს. Kit-ის მუქი ტოკენების ნაკრები დაფუძნებულია `data-theme="dark"`-ზე
-  (`packages/ui-kit/src/ci-tokens.css`); OmniRoute-ის საკუთარი მუქი override-ები (`globals.css`-ის `.dark` ბლოკი)
-  და ძველი Tailwind-ის `dark:` utility-ები კი `.dark` კლასზეა დამოკიდებული. აქცენტის ფერის preset-ები არ არსებობს:
-  აქცენტი ყოველთვის kit-იდან მოდის, ხოლო ძველი build-იდან შენახული preset store-ის ჩატვირთვისას იშლება.
-- **პალიტრები.** ორი, ორივე kit-იდან (`src/shared/constants/appearancePalette.ts`): `editions`, ნაგულისხმევი, და
-  `classic`. Editions არის kit-ის `data-ci-appearance="editions"` ატრიბუტი `<html>`-ზე, რომელსაც `ci-editions.css`
-  (`ci-ui.css`-იდან იმპორტირებული) `data-theme`-თან აერთიანებს; Classic კი ამ ატრიბუტის არქონაა. Root layout
-  ატრიბუტს server-render-ით ამატებს, ამიტომ შენახული არჩევანის არმქონე (ან JS-ის გარეშე მყოფი) ვიზიტორი Editions-ს
-  მიიღებს ყველა ზედაპირზე — dashboard-ზე, login-ზე, `/status`-ზე, შეცდომის გვერდებზე, `/docs`-სა და PWA-ში. არჩევანი
-  `theme` store-ში თემის გვერდით ინახება (`palette`, `setPalette()`, `applyPalette()` in
-  `src/store/themeStore.ts`) და paint-მდე გამოიყენება `THEME_BOOT_SCRIPT`-ის მიერ
-  (`src/shared/utils/themeBootScript.ts`, layout-ის `<head>`-ში inline-ით ჩასმული), რომელიც ატრიბუტს მხოლოდ მაშინ
-  შლის, როცა შენახული palette `"classic"`-ის ტოლია; `src/app/global-error.tsx`, რომელიც root layout-ის გარეთაა,
+  (`tests/unit/design-kit-bridge.test.ts` ამოწმებს bridge-ს). `text-primary` `--text-color-primary`-ის გავლით
+  განისაზღვრება როგორც `--color-primary-ink`, ამიტომ primary text იკითხება, ხოლო `bg-primary`/`border-primary`
+  accent surface-ს ინარჩუნებს: Editions-ში ეს არის kit-ის `--ci-color-accent-active` (ღრმა copper `#99562f`
+  light რეჟიმში, copper accent dark რეჟიმში); Classic-ში — lime-800 light რეჟიმში და lime accent dark რეჟიმში.
+  Chart-ის series-ები იყენებს `--color-chart-1` … `--color-chart-8`-ს, თითოეულს აქვს text-safe
+  `--color-chart-N-ink` და opaque `--color-chart-N-subtle` chip tint, რომლებიც kit-ის series-ის
+  თანმიმდევრობით (`ciChartSeriesOrder`) არის მინიჭებული.
+- **Themes.** `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) დოკუმენტს kit theme-სა და kit-ის
+  scrollbars-ში (`--ci-scrollbar-*` tokens) რთავს (`globals.css`-ს საკუთარი scrollbar rule არ აქვს და ელემენტმა არ უნდა
+  დააყენოს `scrollbar-width` ან `scrollbar-color`, რადგან Chromium-სა და Safari-ში ეს kit-ის styling-ს მოხსნის;
+  ორივეს ამოწმებს `tests/unit/design-kit-bridge.test.ts`). Preference არის `light`, `dark` ან `system`
+  (`THEME_CONFIG.defaultTheme = "system"` `src/shared/constants/appConfig.ts`-ში; `system` მიჰყვება
+  `prefers-color-scheme`-ს). `src/store/themeStore.ts`-ში არსებული `applyTheme()` (მისი სარკისებრი ვერსიაა
+  `THEME_BOOT_SCRIPT`, რომელიც inline-ად არის ჩასმული `src/app/layout.tsx`-ში და hydration-მდე ეშვება) ერთდროულად
+  აყენებს `data-theme="dark"|"light"`-ს და `<html>`-ზე ცვლის `.dark` კლასს. Kit-ის dark token set ეფუძნება
+  `data-theme="dark"`-ს (`packages/ui-kit/src/ci-tokens.css`); OmniRoute-ის საკუთარი dark overrides
+  (`globals.css`-ში არსებული `.dark` block) და legacy Tailwind `dark:` utilities ეფუძნება `.dark` კლასს. Accent
+  color presets არ არსებობს: accent ყოველთვის kit-იდან მოდის, ხოლო ძველი build-იდან შენახული preset store-ის ჩატვირთვისას
+  იშლება.
+- **Palettes.** ორი palette, ორივე kit-იდან (`src/shared/constants/appearancePalette.ts`): `editions`, ნაგულისხმევი,
+  და `classic`. Editions არის kit-ის `data-ci-appearance="editions"` attribute `<html>`-ზე, რომელსაც
+  `ci-editions.css` (`ci-ui.css`-ის მიერ import-ებული) `data-theme`-თან აერთიანებს; Classic ნიშნავს attribute-ის
+  არარსებობას. Root layout attribute-ს server-render-ს ახდენს, ამიტომ visitor-ს, რომელსაც არაფერი აქვს შენახული
+  (ან JavaScript არ აქვს), ყველა surface-ზე — dashboard-ზე, login-ზე, `/status`-ზე, error pages-ზე, `/docs`-სა და
+  PWA-ში — Editions ეძლევა. არჩევანი theme-თან ერთად იმავე `theme` store-ში ინახება (`palette`, `setPalette()`,
+  `applyPalette()` `src/store/themeStore.ts`-ში) და paint-მდე გამოიყენება `THEME_BOOT_SCRIPT`-ის მიერ
+  (`src/shared/utils/themeBootScript.ts`, რომელიც layout-ის `<head>`-შია inline-ად ჩასმული); ის attribute-ს
+  მხოლოდ მაშინ შლის, როცა შენახული palette `"classic"`-ია; `src/app/global-error.tsx`, რომელიც root layout-ის გარეთაა,
   მას იმავე store-იდან იყენებს. `data-ci-appearance` სხვა ელემენტზე არ განათავსოთ: kit მას
-  `html:root:has([data-ci-appearance="editions"])`-ით ამოიცნობს, ამიტომ ერთი descendant-იც კი მთელ დოკუმენტს შეცვლის.
-  Editions-ის `data-ci-editions-variant="landing"` ვარიანტი განკუთვნილია marketing გვერდებისთვის და არა dashboard-ისთვის.
-  ბრაუზერის chrome: server ნაგულისხმევ, Editions-ის მნიშვნელობას რენდერავს `viewport.themeColor`-ში
-  (`prefers-color-scheme`-ზე თითო tag) და web manifest-ში — `PWA_THEME_COLORS`-ში
-  `src/shared/constants/pwaThemeColors.ts`, რომელიც Editions-ის `--ci-color-background`-ის
-  (`#f3f1e9` / `#11120f`) ერთადერთი mirror-ია და `ci-editions.css`-ზე `tests/unit/pwa-theme-colors.test.ts`-ით არის
-  მიბმული. აქტიური `<meta name="theme-color">` შემდეგ შენახულ palette-სა და mode-ს მიჰყვება:
-  `THEME_BOOT_SCRIPT` paint-მდე თავიდან წერს tag-ებს, ხოლო theme store-ის action-ები ამას ყოველ ცვლილებაზე აკეთებს
-  (`resolveThemeColor()` / `applyThemeColor()` in `src/shared/utils/themeColorMeta.ts`, `CLASSIC_PAGE_BACKGROUND` კი
-  kit-ის `ciTokens`-იდან იკითხება). მკაფიოდ მითითებული light/dark თემა ყველა tag-ს შესაბამის რეჟიმზე აყენებს;
-  `system` კი თითოეულ scheme-ზე თითო ფერს ინარჩუნებს. Manifest Editions-ად რჩება: ის თითო install-ზე ერთხელ
-  იტვირთება და პრეფერენციას არ შეიცავს. Monaco ფერებს probe-იდან იღებს (`monacoKitTheme.ts`); Editions-ის დროს
-  probe-ის წაკითხვა root-ის `data-theme`-ს ერთი synchronous pass-ის განმავლობაში აბრუნებს, რადგან kit Editions-ის
-  light/dark-ს root-იდან რეზოლვავს.
-- **კომპონენტები (ადაპტერები).** `src/shared/components/index.tsx` ინარჩუნებს OmniRoute-ის component API-ს
-  (იგივე სახელები, default exports და props), ხოლო მის უკან არსებული primitives kit-ზე აგებული ადაპტერებია:
-  ფორმები (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), overlay-ები და feedback
-  (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`), სტრუქტურა
-  (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) და ცხრილები
-  (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). ადაპტერს kit-ის კომპონენტი ქვეგზით
-  შემოაქვს და მასზე legacy props-ს ასახავს — მაგალითად, `Button variant="primary"` kit-ის `default` button-ია
-  (`--ci-button-primary-*`: ღია რეჟიმში inverse surface, მუქ რეჟიმში კი აქცენტი თავისი
-  `--ci-color-accent-foreground` ink-ით), `danger` არის `destructive`, ხოლო `warning` — kit-ის `warning` button.
-  `Badge`-ის status ვარიანტები kit-ის tone-ებია, ხოლო `<option>` შვილებიანი `Select` kit-ის
+  `html:root:has([data-ci-appearance="editions"])`-თან ადარებს, ამიტომ ერთი descendant-იც კი მთელ დოკუმენტს
+  შეცვლის. Editions-ის `data-ci-editions-variant="landing"` variant განკუთვნილია marketing pages-ისთვის და არა
+  dashboard-ისთვის. Browser chrome: server რენდერავს ნაგულისხმევ Editions-ს `viewport.themeColor`-ში
+  (`prefers-color-scheme`-ზე თითო tag) და web manifest-ში — `PWA_THEME_COLORS` `src/shared/constants/pwaThemeColors.ts`-ში,
+  რომელიც Editions-ის `--ci-color-background`-ის (`#f3f1e9` / `#11120f`) ერთადერთი mirror-ია და
+  `tests/unit/pwa-theme-colors.test.ts`-ის მიერ `ci-editions.css`-ზეა მიბმული. აქტიური
+  `<meta name="theme-color">` შემდეგ შენახულ palette-სა და mode-ს მიჰყვება: `THEME_BOOT_SCRIPT` paint-მდე ცვლის
+  tag-ებს, ხოლო theme store-ის actions ამას ყოველ ცვლილებაზე აკეთებს
+  (`resolveThemeColor()` / `applyThemeColor()` `src/shared/utils/themeColorMeta.ts`-ში,
+  `CLASSIC_PAGE_BACKGROUND`-ით, რომელიც kit-ის `ciTokens`-იდან იკითხება). მკაფიოდ მითითებული light/dark theme
+  ყოველ tag-ს შესაბამის mode-ზე აყენებს; `system` თითო scheme-ზე ერთ ფერს ინარჩუნებს. Manifest Editions-ად რჩება:
+  ის თითო install-ზე ერთხელ იტვირთება და preference-ს არ შეიცავს. Monaco ფერებს probe-იდან კითხულობს
+  (`monacoKitTheme.ts`); Editions-ის შემთხვევაში probe-ის წაკითხვა root-ის `data-theme`-ს ერთი synchronous pass-ისთვის
+  ცვლის, რადგან kit Editions light/dark-ს root-იდან განსაზღვრავს.
+- **Components (adapters).** `src/shared/components/index.tsx` ინარჩუნებს OmniRoute component API-ს (იგივე სახელები,
+  default exports და props), ხოლო მის უკან არსებული primitives kit-ზე აგებული adapters-ია: forms
+  (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), overlays და feedback
+  (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`),
+  structure (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) და tables
+  (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). Adapter kit-ის კომპონენტს subpath-ით
+  import-ს უკეთებს და legacy props-ს მასზე ასახავს — მაგალითად, `Button variant="primary"` kit-ის
+  `default` button-ია (`--ci-button-primary-*`: inverse surface light რეჟიმში, accent თავისი
+  `--ci-color-accent-foreground` ink-ით dark რეჟიმში), `danger` არის `destructive`, ხოლო `warning` — kit-ის
+  `warning` button. `Badge` status variants kit-ის tones-ია, ხოლო `Select` `<option>` children-ით kit-ის
   `NativeSelect`-ს რენდერავს.
-  ორი ადაპტერი index-იდან კი არა, path-ით იმპორტირდება: `InteractiveTableRow`
-  (`src/shared/components/InteractiveTableRow.tsx`) — kit-ის `TableRow`, რომელიც იღებს `onActivate`-სა და
-  `selected`-ს და პასუხობს Tab-ს, Enter-სა და Space-ს; და `CodePreview`
-  (`src/shared/components/CodePreview.tsx`) — kit-ის code block, რომლის copy label-ებიც ნათარგმნია.
-  `tests/unit/ui/adapters/*.test.tsx` თითოეულ ადაპტერს აფიქსირებს.
-- **შელი.** `src/app/(dashboard)/layout.tsx` არენდერებს `DashboardLayout`-ს, რომელიც არენდერებს
-  `src/shared/components/layouts/DashboardShell.tsx`-ს: კიტის `SidebarProvider` / `Sidebar` /
-  `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), ხოლო OmniRoute-ის ნავიგაციის ლოგიკა მოთავსებულია
-  `src/shared/components/Sidebar.tsx`-ში. `#main-content`-ზე „გადასვლა შინაარსზე“ ბმული პირველი
-  ფოკუსირებადი ელემენტია. `src/shared/components/Header.tsx` შეიცავს კიტის `SidebarTrigger`-ს
-  (შელის ერთადერთ sidebar-ის გადამრთველს), Keak-ის `ProductSwitcher`-სა და command palette-ის
-  გამხსნელს; მარშრუტის სათაურს აჩვენებს მხოლოდ მაშინ, როდესაც `#main-content`-ის შიგნით კიტის
-  `PageHeader` (`.ci-page-header`) არ არის დამაუნტებული, ამიტომ გვერდს, რომელსაც საკუთარი
-  `PageHeader` აქვს, მხოლოდ ერთი `h1` აქვს. `src/shared/components/CommandPalette.tsx` არის კიტის
+  ერთი adapter path-ით, და არა index-იდან, import-დება: `CodePreview`
+  (`src/shared/components/CodePreview.tsx`), kit-ის code block თავისი copy labels-ის თარგმანით.
+  Clickable table row-ს adapter არ აქვს: ეს არის kit-ის `TableRow`, რომელსაც აქვს `onActivate` და `selected`.
+  `tests/unit/ui/adapters/*.test.tsx` თითოეულ adapter-ს აფიქსირებს.
+- **გარსი.** `src/app/(dashboard)/layout.tsx` არენდერებს `DashboardLayout`-ს, რომელიც გარსს
+  `KitLabelsProvider`-ში ახვევს (kit-ის ტექსტები თითოეული ეკრანისთვის ერთხელ იწერება: თარგმნილი
+  წინადადება, რომელიც ცხრილის მუდმივ scrollbar-ს ასახელებს) და არენდერებს
+  `src/shared/components/layouts/DashboardShell.tsx`-ს: kit-ის `SidebarProvider` / `Sidebar` /
+  `SidebarInset`-ს (`packages/ui-kit/src/sidebar.tsx`), OmniRoute-ის ნავიგაციის ლოგიკით
+  `src/shared/components/Sidebar.tsx`-ში. `#main-content`-ზე „კონტენტზე გადასვლის“ ბმული პირველი
+  ფოკუსირებადი ელემენტია. `src/shared/components/Header.tsx` შეიცავს kit-ის `SidebarTrigger`-ს
+  (გარსის ერთადერთ sidebar-ის გადამრთველს), Keak-ის `ProductSwitcher`-სა და command-palette-ის
+  გამხსნელს; ის მარშრუტის სათაურს მხოლოდ მაშინ აჩვენებს, როცა `#main-content`-ში kit-ის
+  `PageHeader` (`.ci-page-header`) არ არის ჩამონტაჟებული, ამიტომ გვერდს, რომელსაც საკუთარი
+  `PageHeader` აქვს, მხოლოდ ერთი `h1` აქვს. `src/shared/components/CommandPalette.tsx` არის kit-ის
   `Dialog`.
-- **ხატულები.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) სახელის ამოხსნას
-  (Material Symbols-ის ლექსიკონს, რომელსაც ეკრანები იყენებენ) ახორციელებს `ICON_MAP`-ის
-  (`src/shared/constants/iconMap.ts`) მეშვეობით და მას Lucide-ის გლიფთან აკავშირებს. Material Symbols-ის
-  შრიფტი და პაკეტი წაშლილია: რუკაში არმყოფი სახელი არანეიტრალურ, შემცვლელ გლიფს
-  (`data-icon-missing="true"`) არენდერებს და production-ის ფარგლებს გარეთ კონსოლის გაფრთხილებას
-  წერს. `npm run gen:icon-map` ბეჭდავს გამოყენებულ სახელებს, რომლებიც რუკაში აკლია
-  (`tests/unit/icon-map-coverage.test.ts` ფეილდება ნებისმიერ სახელზე, რომელსაც Lucide-ის ხატულა არ აქვს;
-  `tests/unit/icon-map-object-values.test.ts` მოიცავს საძიებო ობიექტებში შენახულ სახელებს);
+- **ხატულები.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) სახელს
+  (`ICON_MAP`-ის (`src/shared/constants/iconMap.ts`) მეშვეობით) გარდაქმნის Lucide-ის გლიფად — ეს
+  არის Material Symbols-ის ლექსიკა, რომელსაც ეკრანები იყენებენ. Material Symbols-ის ფონტი და
+  პაკეტი ამოღებულია: რუკაში არმყოფი სახელი ნეიტრალურ ჩანაცვლების გლიფს
+  (`data-icon-missing="true"`) არენდერებს და production-ის გარეთ კონსოლის გაფრთხილებას წერს.
+  `npm run gen:icon-map` ბეჭდავს გამოყენებულ, მაგრამ რუკაში არმყოფ სახელებს
+  (`tests/unit/icon-map-coverage.test.ts` ჩავარდება ნებისმიერ სახელზე, რომელსაც Lucide-ის ხატულა
+  არ აქვს; `tests/unit/icon-map-object-values.test.ts` ფარავს lookup ობიექტებში შენახულ სახელებს);
   `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` ლიტერალურ
-  `<span className="material-symbols-outlined">` სპანებს `<Icon>`-ად გარდაქმნის.
-- **ბრენდი.** `src/shared/components/OmniRouteLogo.tsx` კიტს გარს აკრავს: ნაგულისხმევი ექსპორტი
-  `OmniRouteLogo` არენდერებს `ProductIcon product="omniroute" variant="glyph"`-ს (inline SVG,
-  `basePath`-თან თავსებადი), ხოლო `OmniRouteLockup` არენდერებს
-  `ProductLockup product="omniroute"`-ს (წვდომადი სახელი „Keak OmniRoute“) ან, white-label
-  ოპერატორებისთვის, მათ საკუთარ `name`/`logoSrc`-ს. პროდუქტების გადამრთველის დანიშნულებები
-  მოთავსებულია `src/shared/constants/keakProducts.ts`-ში (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`).
-  დამოუკიდებელი ეკრანები — `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
-  `src/app/offline/page.tsx`, `src/app/not-found.tsx` და `src/shared/components/ErrorPageScaffold.tsx`
-  — lockup-ს აჩვენებს; `tests/unit/brand-pages-static.test.ts` ამას უზრუნველყოფს.
+  `<span className="material-symbols-outlined">` span-ებს `<Icon>`-ზე გადააკეთებს.
+- **ბრენდი.** `src/shared/components/OmniRouteLogo.tsx` kit-ს ახვევს: ნაგულისხმევი ექსპორტი
+  `OmniRouteLogo` არენდერებს `ProductIcon product="omniroute" variant="glyph"`-ს (ჩაშენებულ SVG-ს,
+  რომელიც `basePath`-თან თავსებადია), ხოლო `OmniRouteLockup` არენდერებს
+  `ProductLockup product="omniroute"`-ს (ხელმისაწვდომი სახელით „Keak OmniRoute“) ან
+  white-label ოპერატორებისთვის — მათ საკუთარ `name`/`logoSrc`-ს. Product-switcher-ის
+  დანიშნულებები განთავსებულია `src/shared/constants/keakProducts.ts`-ში
+  (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`). დამოუკიდებელი ეკრანები —
+  `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
+  `src/app/offline/page.tsx`, `src/app/not-found.tsx` და
+  `src/shared/components/ErrorPageScaffold.tsx` — lockup-ს აჩვენებს; ამას
+  `tests/unit/brand-pages-static.test.ts` უზრუნველყოფს.
 
 ## 2. წესები
 
 1. მხოლოდ ტოკენები, არასოდეს ლიტერალები. განზრახ დატოვებული გამონაკლისებია: ყოველთვის მუქი კონსოლის ტერმინალი და
-   `STATUS_HEX` (`src/shared/constants/statusColors.ts`), kit-ის სტატუსების
-   პალიტრის resolved-hex სარკე იმ გამომძახებლებისთვის, რომლებსაც პირდაპირი hex სჭირდებათ. კატეგორიული პალიტრები
-   აღარ წარმოადგენს გამონაკლისს: ისინი ეყრდნობა kit-ის რვა chart-ტოკენს
-   (`--color-chart-1..8`, პლუს `-ink`/`-subtle`), kit-ის სერიების თანმიმდევრობით,
-   `src/shared/utils/categoricalPalette.ts`-ის გავლით და routing სტრატეგიებისთვის
-   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts`-ის გავლით; ReactFlow-ის წიბოები და orchestration-ის
-   canvas კითხულობს თემაზე დამოკიდებულ `--orch-status-*` ცვლადებს
-   (`src/shared/components/flow/edgeStyles.ts`).
-2. არასოდეს შეასწოროთ `packages/ui-kit/src` ხელით: სინქრონიზაცია მოახდინეთ
-   `scripts/dev/sync-ui-kit.sh <commit>`-ით; pre-commit-ის შემოწმება
-   `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) ჩავარდება, თუ რომელიმე ბაიტი
-   განსხვავდება pinned upstream commit-ისგან (გაფრთხილებით გამოტოვებს შემოწმებას, როდესაც upstream clone,
-   `UI_KIT_CLONE` ან `_references/cheaper-inference-ui-kit` არ არსებობს). როდესაც kit-ს რაღაც აკლია,
-   გვერდი აუარეთ მას adapter-ში ან screen-ში და მოითხოვეთ ეს upstream-ისგან.
-3. Kit-ის ტექსტური ნაგულისხმევი მნიშვნელობები ინგლისურია (`label = "Loading"`,
-   `loadingLabel = "Loading table"`…) — ყოველთვის გადასვით თარგმნილი
-   სტრიქონები `useTranslations(...)`-დან, როდესაც kit-ის კომპონენტი ტექსტს რენდერავს.
-4. Tailwind-ის utilities kit-ის კომპონენტების კლასებზე უპირატესია (kit აცხადებს
-   `@layer theme, base, components, utilities`-ს და მისი წესები `components`-შია) — გამოიყენეთ utilities
-   დაშორებისა და განლაგებისთვის და არა kit-ის კომპონენტების ხელახლა შეფერადებისთვის. ტიპოგრაფია გამონაკლისია:
-   `packages/ui-kit/src/ci-typography.css` იმპორტირებულია ნებისმიერი layer-ის გარეთ, ამიტომ მისი tag-ის წესები
-   utilities-ს სჯობნის. `h1`–`h6` ელემენტებზე weight, `tracking-*` და `leading-*` კლასებს ეფექტი არ აქვს,
-   ცხრილის უჯრედებზე weight-სა და `tracking-*`-ს ეფექტი არ აქვს, ხოლო ღილაკებზე weight-ს ეფექტი არ აქვს
-   (`tests/unit/dead-typography-classes.test.ts` მათ იქ უარყოფს); `font-mono`-ს ეფექტი არ აქვს
-   `th`, `td`, `button`, `input` და `textarea` ელემენტებზე. ზომის, ფერისა და `uppercase` utilities კვლავ მოქმედებს.
+   `STATUS_HEX` (`src/shared/constants/statusColors.ts`), კიტის სტატუსების პალიტრის რეზოლუცირებული ჰექს-მნიშვნელობების
+   ანარეკლი იმ გამომძახებელთათვის, რომლებსაც პირდაპირი ჰექს-მნიშვნელობა სჭირდებათ. კატეგორიული პალიტრები
+   უკვე აღარ წარმოადგენს გამონაკლისს: ისინი ეყრდნობა კიტის დიაგრამების რვა ტოკენს
+   (`--color-chart-1..8`, ასევე `-ink`/`-subtle`), კიტის სერიების თანმიმდევრობით,
+   `src/shared/utils/categoricalPalette.ts`-ის გავლით და, მარშრუტიზაციის სტრატეგიებისთვის,
+   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts`-ის გავლით; ReactFlow-ის წიბოები და ორკესტრირების
+   ტილო კითხულობს თემაზე დამოკიდებულ `--orch-status-*` ცვლადებს (`src/shared/components/flow/edgeStyles.ts`).
+2. არასოდეს შეცვალოთ `packages/ui-kit/src` ხელით: მოახდინეთ სინქრონიზაცია
+   `scripts/dev/sync-ui-kit.sh <commit>`-ის მეშვეობით; pre-commit შემოწმება
+   `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) ჩავარდება, თუ რომელიმე ბაიტი განსხვავდება
+   მიმაგრებული upstream commit-ისგან (შემოწმება გაფრთხილებით გამოტოვდება, როდესაც upstream-ის კლონი,
+   `UI_KIT_CLONE` ან `_references/cheaper-inference-ui-kit`, არ არსებობს). როდესაც კიტს რაიმე აკლია,
+   გვერდი აუარეთ პრობლემას ადაპტერში ან ეკრანზე და სთხოვეთ upstream-ს მისი დამატება.
+3. კიტის ტექსტური ნაგულისხმევი მნიშვნელობები ინგლისურია (`label = "Loading"`, `loadingLabel = "Loading table"`…) — კიტის კომპონენტის მიერ ტექსტის რენდერისას ყოველთვის გადაეცით ნათარგმნი სტრიქონები `useTranslations(...)`-იდან.
+4. Tailwind-ის უტილიტები უპირატესობას ანიჭებს კიტის კომპონენტების კლასებს (კიტი აცხადებს
+   `@layer theme, base, components, utilities`-ს და მისი წესები `components`-შია) — გამოიყენეთ უტილიტები
+   დაშორებისა და განლაგებისთვის და არა კიტის კომპონენტების ხელახლა შესაღებად. ტიპოგრაფია გამონაკლისია:
+   `packages/ui-kit/src/ci-typography.css` იმპორტირდება ნებისმიერი layer-ის გარეთ, ამიტომ მისი ტეგების
+   ნაგულისხმევი მნიშვნელობები უტილიტებზე ძლიერია. წონის, `tracking-*`-ისა და `leading-*`-ის კლასები
+   გავლენას არ ახდენს `h1`–`h6`-ზე, წონისა და `tracking-*`-ის კლასებს გავლენა არ აქვს ცხრილის უჯრედებზე,
+   ხოლო წონას — ღილაკებზე
+   (`tests/unit/dead-typography-classes.test.ts` მათ იქ უარყოფს); `font-mono` გავლენას არ ახდენს
+   `th`, `td`, `button`, `input` და `textarea` ელემენტებზე. ზომის, ფერისა და `uppercase`-ის
+   უტილიტები კვლავ მოქმედებს. ტეგების ნაგულისხმევ მნიშვნელობებს ორი გამოსავალი აქვს და არცერთი
+   არ აქცევს უტილიტას წონის ან tracking-ის დაყენების სწორ საშუალებად:
+   - კიტის ტიპის კლასის მქონე ელემენტი გამოტოვებულია ტეგების ნაგულისხმევი წესებიდან, ამიტომ კლასი
+     ყველა ტეგზე ერთნაირად იკითხება. როლის კლასებიც (`type-heading`, `type-body`, `type-reading`, `type-control`,
+     `type-data`, `type-caption`) layer-ის გარეთაა, ამიტომ მათთან შედარებით უტილიტები კვლავ აგებს.
+     `ci-eyebrow` არის `components`-ის წესი: `<h3 className="ci-eyebrow">` ახლა იღებს eyebrow-ის ტიპს,
+     და მასზე გამოყენებული უტილიტა მოქმედებს (შემმოწმებელი მას არ აფიქსირებს), თუმცა უპირატესობა მიანიჭეთ
+     eyebrow-ის საკუთარ `data-size`-სა და `data-weight`-ს. `ci-heading` გამოსავალი არ არის: სათაურის
+     ნაგულისხმევი მნიშვნელობა კვლავ მოქმედებს.
+   - კონტეინერზე `data-ci-type-roles="layered"` დაყენება მის ქვეშ არსებული ყველაფრის ტეგების ნაგულისხმევ
+     მნიშვნელობებს გადააქვს `@layer utilities.ci-type-roles`-ში, host-ის უტილიტების ქვემოთ. Dashboard
+     მას არ აყენებს: მისი დაყენება იწვევს, რომ მის ქვეშ არსებული წონის, tracking-ისა და leading-ის
+     ყველა უტილიტა ერთდროულად ამოქმედდეს, ამიტომ იგივე ცვლილებაში საჭიროა ამ წესისა და შემმოწმებლის
+     გადახედვა (შემმოწმებელი ჩავარდება, როდესაც ატრიბუტი `src/`-ში გამოჩნდება).
 5. სათაურები: გვერდისა და სექციის სათაურებისთვის გამოიყენეთ `.ci-heading`; `.ci-dashboard-display` — მხოლოდ
-   დიდი, იშვიათი display-ტექსტისთვის, მაგალითად error-page-ის სტატუსის კოდისთვის. ორივე Switzer-ს იყენებს.
-6. `tests/unit/dashboard-kit-sweep.test.ts` აკონტროლებს kit-ის დანერგვას: `src/app`-ში ან
-   `src/shared/components`-ში არ უნდა იყოს Material ligature span; dashboard-ის ხეში (`src/app/(dashboard)` და
-   `src/shared/components`) არ უნდა იყოს პირდაპირი `<select>`, `<textarea>` ან `<table>` და არც ხელით შექმნილი
-   `role="dialog"` ჩამოთვლილი გამონაკლისების გარეთ (`Select` adapter-ის native branch,
-   `RequestLoggerDetail`); იქ თითოეულ პირდაპირ `<button>`-სა და `<input>`-ს ზემოთ, მაქსიმუმ 3 ხაზის
-   დაშორებით, უნდა ჰქონდეს კომენტარი, რომელიც შეიცავს `kit-exception:`-ს (მიზეზთან ერთად); პალიტრის
-   ფერები და `dark:` ვარიანტები მხოლოდ იმ ფაილებში უნდა იყოს, რომლებსაც ტესტი ასახელებს.
-7. PR-მდე გადაამოწმეთ ორივე თემა და 390 px viewport (სქრინშოტები);
-   `tests/e2e/a11y.spec.ts` უშვებს axe-ს.
-8. ფერის utility-მ უნდა დაასახელოს `@theme` ბლოკის ტოკენი `src/app/globals.css`-ში: სახელი, რომელიც
-   იქ არ არის (`text-text`, `bg-bg-muted`, `text-danger`…), CSS-ს არ ქმნის და ელემენტი მემკვიდრეობით მიღებულ
-   ფერს ინარჩუნებს (`tests/unit/theme-color-classes.test.ts`). `card` კლასი არ არსებობს: გამოიყენეთ
-   `Card` adapter (`tests/unit/no-bare-card-class.test.ts`). chart-ის ფერში ტექსტისთვის გამოიყენეთ
-   `text-chart-N-ink`; `text-chart-N` განკუთვნილია აიკონებისა და stroke-ებისთვის
-   (`tests/unit/chart-ink-for-text.test.ts`). გამჭვირვალე ფერი ააგეთ `color-mix`-ით და არასოდეს
-   `var()`-ის შემცველ მნიშვნელობას hex alpha-ის დამატებით
+   დიდი, იშვიათი display-ტექსტისთვის, მაგალითად, შეცდომის გვერდზე სტატუსის კოდისთვის. ორივე Switzer-ს იყენებს.
+6. `tests/unit/dashboard-kit-sweep.test.ts` აკონტროლებს კიტის გამოყენებას: `src/app`-ის ან
+   `src/shared/components`-ის ქვეშ არ უნდა იყოს Material-ის ligature span; dashboard-ის ხეში
+   (`src/app/(dashboard)` და `src/shared/components`) არ უნდა იყოს დაუმუშავებელი `<select>`, `<textarea>` ან `<table>`
+   და არც ხელით შექმნილი `role="dialog"`, გარდა ჩამოთვლილი გამონაკლისებისა
+   (`Select` ადაპტერის native branch-ისა და `RequestLoggerDetail`-ისა); იქ ნებისმიერი დაუმუშავებელი
+   `<button>` ან `<input>` უნდა შეიცავდეს კომენტარს, რომელშიც წერია `kit-exception:` (მიზეზთან ერთად)
+   და რომელიც მისგან არაუმეტეს 3 ხაზით ზემოთ სრულდება; პალიტრის ტონები და `dark:` ვარიანტები დასაშვებია
+   მხოლოდ იმ ფაილებში, რომლებსაც ტესტი ჩამოთვლის.
+7. PR-მდე შეამოწმეთ ორივე თემა და 390 px-იანი viewport (სქრინშოტები); `tests/e2e/a11y.spec.ts` გაუშვებს
+   axe-ს.
+8. ფერის უტილიტამ უნდა დაასახელოს `@theme` ბლოკის ტოკენი `src/app/globals.css`-ში: სახელი, რომელიც იქ
+   არ არსებობს (`text-text`, `bg-bg-muted`, `text-danger`…), CSS-ს არ წარმოქმნის და ელემენტი მემკვიდრეობით
+   მიღებულ ფერს ინარჩუნებს (`tests/unit/theme-color-classes.test.ts`). `card` კლასი არ არსებობს:
+   გამოიყენეთ `Card` ადაპტერი (`tests/unit/no-bare-card-class.test.ts`). დიაგრამის ფერში მოცემული ტექსტისთვის
+   გამოიყენეთ `text-chart-N-ink`; `text-chart-N` განკუთვნილია ხატულებისა და stroke-ებისთვის
+   (`tests/unit/chart-ink-for-text.test.ts`). ნახევრადგამჭვირვალე ფერი ააგეთ `color-mix`-ით და არასოდეს
+   ჰექს-ალფა მიამატოთ ისეთ მნიშვნელობას, რომელიც შეიძლება `var()` იყოს
    (`tests/unit/color-alpha-concatenation.test.ts`).
-9. ცხრილები: თითოეულ kit `Table`-ს გადაეცით `scrollLabel`, მისი scroll region-ის სახელი, და
-   `scrollbarLabel`, როდესაც ის მუდმივ scrollbar-ს ხატავს
-   (`tests/unit/kit-tables-have-accessible-name.test.ts`). clickable row არის `InteractiveTableRow`-ს
-   `onActivate`-ით და არასოდეს `<TableRow onClick>`
-   (`tests/unit/table-row-click-needs-keyboard.test.ts`). card-ის შიგნით ან ნებისმიერ bordered box-ში
-   მოთავსებულმა ცხრილმა უნდა მოაშოროს საკუთარი ჩარჩო `containerClassName="rounded-none border-0"`-ით
+9. ცხრილები: კიტის ყველა `Table` გადასცემს `scrollLabel`-ს, თავისი scroll region-ის სახელს და
+   `scrollbarLabel`-ს, როდესაც მუდმივ scrollbar-ს ხატავს
+   (`tests/unit/kit-tables-have-accessible-name.test.ts`). დაწკაპუნებადი მწკრივი არის კიტის
+   `<TableRow onActivate>` (tab stop, click, Enter და Space; მწკრივის შიგნით არსებული კონტროლი, მისგან
+   გახსნილი პორტალი და ტექსტის მონიშვნის დამასრულებელი click მას არ ააქტიურებს), ხოლო არჩეული მწკრივისთვის
+   გამოიყენება `selected`; არასოდეს გამოიყენოთ მხოლოდ pointer-ზე დამოკიდებული `<TableRow onClick>`
+   (`tests/unit/table-row-click-needs-keyboard.test.ts`). card-ში ან ნებისმიერ შემოსაზღვრულ ბლოკში
+   მოთავსებული ცხრილი საკუთარ ჩარჩოს თმობს: კიტის `Table`-ზე ან `DataTableShell`-ზე გამოიყენეთ
+   `variant="plain"`, ხოლო `DataTable` ადაპტერზე — `framed={false}`
+   (`containerClassName="rounded-none border-0"` ძველი ჩანაწერია და კვლავ მიიღება)
    (`tests/unit/datatable-not-framed-inside-card.test.ts`).
-10. ზოლი, რომელიც რაოდენობას აჩვენებს, უნდა იყოს kit-ის `Progress`, ან ჰქონდეს
-    `role="progressbar"` სახელითა და მნიშვნელობით, როდესაც kit-ის bar-ს მისი დახატვა არ შეუძლია
-    (`tests/unit/progress-bars-have-semantics.test.ts`). მენიუები, popover-ები და tooltip-ები უნდა მოდიოდეს kit-იდან
-    (`Popover`, `SearchableSelect`, `Tooltip` adapter) და არა ადგილობრივი state-ით გახსნილი, აბსოლუტურად
-    პოზიციონირებული panel-იდან
+10. რაოდენობის აღმნიშვნელი ზოლი არის კიტის `Progress`, ან მას აქვს `role="progressbar"` სახელიანი და
+    მნიშვნელობის მქონე ატრიბუტებით, როდესაც კიტის ზოლს მათი დახატვა არ შეუძლია
+    (`tests/unit/progress-bars-have-semantics.test.ts`). მენიუები, popover-ები და tooltip-ები მოდის
+    კიტიდან (`Popover`, `SearchableSelect`, `Tooltip` ადაპტერი) და არა ადგილობრივი state-ით გახსნილი
+    აბსოლუტურად პოზიციონირებული პანელიდან
     (`tests/unit/hand-positioned-overlays.test.ts`).
-11. `Input` adapter-ზე `className` field wrapper-ს ასტილებს; control-ისთვის განკუთვნილი კლასი უნდა გადავიდეს
-    `inputClassName`-ში (`tests/unit/input-adapter-classname-destination.test.ts`).
+11. `Input` ადაპტერში `className` ველის wrapper-ის სტილს განსაზღვრავს; კონტროლისთვის განკუთვნილი კლასი უნდა განთავსდეს `inputClassName`-ში (`tests/unit/input-adapter-classname-destination.test.ts`).
 
 ## 3. ეკრანის დამატება
 

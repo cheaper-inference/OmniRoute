@@ -184,9 +184,10 @@ interface FreeRegimeTraits {
    * says no credential exists at all, so no request against it can be billed.
    *
    * This is NOT "this provider needs no API key". `providerCredentialRequirement.ts`
-   * answers that other question and documents (`:1-16`) the cost of confusing the
-   * two: blackbox, friendliai, iflytek and sparkdesk are catalogued `keyless` yet
-   * answer 401 without a credential. Keep the two questions apart.
+   * answers that other question and documents the cost of confusing the two:
+   * on 2026-07-20, iflytek and sparkdesk answered 401 without a credential
+   * while catalogued `keyless`. On 2026-12-04 they moved to `recurring-uncapped`
+   * because Spark Lite requires APIPassword. Keep the two questions apart.
    */
   allowsNoAuthShortcut: boolean;
 }
@@ -276,18 +277,36 @@ export const FREE_TIER_BOOSTS: Record<
     gate?: "deposit" | "telegram" | "discord" | "phone";
   }
 > = {
+  // evidence: https://openrouter.ai/docs/api_reference/limits.md (2026-11-27) — "| At least 10 | 20 | 1000 |".
   "openrouter-free": {
     provider: "openrouter",
     boostMonthlyTokens: 24_000_000,
-    note: "A one-time $10 lifetime top-up raises the free pool from 50 to 1000 requests/day (~24M tokens/month).",
+    gate: "deposit",
+    note: "After $10 in lifetime credit purchases, the documented higher tier raises the free pool from 50 to 1,000 requests per day (~24M tokens/month).",
   },
-  // evidence: public-page https://xkiro.com (2026-11-23) — "500K free-model tokens a day (1M after
+  // evidence: public-page https://docs.dgrid.ai/ai-gateway/free-models-router.md (2026-11-27)
+  // Qualifying top-ups of at least $5 raise the total to 1,000 requests/day × 800 × 30.
+  dgrid: {
+    provider: "dgrid",
+    boostMonthlyTokens: 24_000_000,
+    gate: "deposit",
+    note: "At least $5 in qualifying top-ups raises the allowance from 100 to 1,000 requests per day.",
+  },
+  // evidence: public-page https://xkiro.com/ (2026-11-27) — "500K free-model tokens a day (1M after
   // Telegram verification)" ⇒ +500K/day × 30 = +15M. A social gate: never in the real figure.
   "xkiro-free": {
     provider: "xkiro",
     boostMonthlyTokens: 15_000_000,
     gate: "telegram",
-    note: "Verifying the account on Telegram raises the free allowance from 500K to 1M tokens/day (+15M tokens/month; xkiro.com, 2026-11-23).",
+    note: "Verifying the account on Telegram raises the free allowance from 500K to 1M tokens/day (+15M tokens/month; xkiro.com, 2026-11-27).",
+  },
+  // evidence: public-page https://septorlabs.com/pricing.md (2026-11-27)
+  // "First **$10 purchased** (PAYG) raises free-model requests to **200/day**, even at $0 balance."
+  "septor-free": {
+    provider: "septor",
+    boostMonthlyTokens: 4_800_000,
+    gate: "deposit",
+    note: "A first $10 credit purchase raises the free-model allowance to 200 requests a day, even after the purchased balance runs out.",
   },
 };
 
@@ -472,6 +491,39 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   huggingchat: "credits",
   huggingface: "credits",
   kiro: "credits",
+  "zylo-api": "tokens",
+  requesty: "requests",
+  routeway: "requests",
+  gitlawb: "requests",
+  onomeo: "requests",
+  dgrid: "requests",
+  "naga-ac": "requests",
+  "meganova-ai": "requests",
+  "free-ai": "requests",
+  aion: "tokens",
+  kenari: "requests",
+  scaleway: "tokens",
+  byteplus: "tokens",
+  alibaba: "tokens",
+  "alibaba-cn": "tokens",
+  logfare: "requests",
+  gigachat: "tokens",
+  kiosapi: "requests",
+  plugsky: "tokens",
+  septor: "requests",
+  meldport: "tokens",
+  lucidity: "requests",
+  synap: "tokens",
+  "bee-heossi": "tokens",
+  miapi: "requests",
+  hanzo: "requests",
+  inferbase: "requests",
+  jamaibase: "tokens",
+  dahl: "tokens",
+  gonkarouter: "tokens",
+  regolo: "tokens",
+  dreamprompting: "tokens",
+  rewind: "tokens",
 };
 
 /** Per-pool override of `FREE_QUOTA_UNIT`, for a pool published in a different unit. */

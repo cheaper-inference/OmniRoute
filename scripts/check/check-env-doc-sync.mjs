@@ -55,6 +55,11 @@ const IGNORE_FROM_CODE = new Set([
   "GITHUB_REPOSITORY",
   "VERSION",
   "RUNNER_OS",
+  // Electron packaging targets set per release leg by electron-release.yml and read by
+  // scripts/build/prepare-electron-standalone.mjs to verify the SQLite prebuilds of the
+  // installer targets. Packaging-time knobs, never OmniRoute runtime config or user .env.
+  "ELECTRON_TARGET_PLATFORM",
+  "ELECTRON_TARGET_ARCHS",
   // Quality-gate harness knobs (optional cache/report paths for CI scripts — not product config).
   "ESLINT_RESULTS_JSON",
   "COMPLEXITY_ESLINT_REPORT",
@@ -81,6 +86,10 @@ const IGNORE_FROM_CODE = new Set([
   // Claude Code's own config-root variable: the CLI only SETS it for the child `claude`
   // process (bin/cli/commands/launch.mjs, setup-claude hint, #12161) — never product config.
   "CLAUDE_CONFIG_DIR",
+  // Sentinel values scripts/ci/platform-install-smoke.mjs passes through with-env.mjs to its
+  // child process to prove the assignments arrive; test-only, never OmniRoute config.
+  "SMOKE_A",
+  "SMOKE_B",
   // systemd-injected notify socket path (sd_notify protocol, see
   // scripts/dev/systemd-notify.mjs) — set by systemd only when running under
   // a unit, never user config.
@@ -146,6 +155,9 @@ const IGNORE_FROM_CODE = new Set([
   // Same class as BASE_REF: CI passes the PR base ref to the ts7 diagnostics ratchet
   // (scripts/check/check-ts7-diagnostics-ratchet.mjs) — a check signal, not runtime config (#9985).
   "TS7_BASE_REF",
+  // ci.yml / quality.yml set it on the CodeQL ratchet step: how long the PR scope waits for the
+  // head's CodeQL analysis (scripts/check/check-codeql-ratchet.mjs). A CI knob, not runtime config.
+  "CODEQL_RATCHET_WAIT_SECONDS",
   // CI passes BASE_REF=${{ github.base_ref }} to the OpenAPI breaking-change gate
   // (scripts/check/check-openapi-breaking.mjs) — a build/check signal, not OmniRoute runtime config.
   "BASE_REF",
@@ -289,7 +301,9 @@ const IGNORE_FROM_CODE = new Set([
 // Used for past-tense documentation (Audit / Dead vars section), legacy aliases
 // with no runtime hook, and section anchors that look like vars to the regex.
 const DOC_ONLY_ALLOWLIST = new Set([
-  // Audit history (Removed / Dead Variables section).
+  // Named in ENVIRONMENT.md §14 as examples of the generic {CANONICAL_ID}_API_KEY
+  // resolver. The runtime reads them through process.env[name], which this
+  // scanner does not see, and .env.example documents the pattern once.
   "CEREBRAS_API_KEY",
   "COHERE_API_KEY",
   "FIREWORKS_API_KEY",
@@ -390,8 +404,14 @@ export const CODE_SCAN_ROOTS = [
 
 const CODE_ENV_REF = /process\.env\.([A-Z][A-Z0-9_]+)/g;
 
-// CI inputs are scoped to the scripts that consume them.
-const CI_SCRIPT_INPUTS = new Map([
+// Environment references that are not product configuration are scoped by file.
+const SCOPED_NON_CONTRACT_ENV_REFS = new Map([
+  // Compatibility guard only: the selector belongs to #20342, not this branch.
+  // Its own references still require documentation if that feature is integrated.
+  [
+    path.join("open-sse", "config", "antigravityClientEffort.ts"),
+    new Set(["ANTIGRAVITY_EFFORT_TIER_SELECTION"]),
+  ],
   [
     path.join("scripts", "ci", "atomic-tsx-cache.mjs"),
     new Set(["OMNIROUTE_CI_SYNC_TSX_CACHE", "TMPDIR"]),
@@ -447,10 +467,10 @@ export function scanCodeVars({ cwd, roots = CODE_SCAN_ROOTS } = {}) {
       return;
     }
     if (text.includes("\0")) return;
-    const ciInputs = CI_SCRIPT_INPUTS.get(path.relative(repoRoot, file));
+    const nonContractRefs = SCOPED_NON_CONTRACT_ENV_REFS.get(path.relative(repoRoot, file));
     for (const match of text.matchAll(CODE_ENV_REF)) {
       const name = match[1];
-      if (!ciInputs?.has(name)) vars.add(name);
+      if (!nonContractRefs?.has(name)) vars.add(name);
     }
   };
   const walk = (dir) => {
