@@ -171,13 +171,17 @@ test("the authorize URL carries PKCE, offline consent and the state nonce", asyn
   assert.match(url.searchParams.get("scope") || "", /peruserquota/);
 });
 
-test("the provider is registered and routes Bearer through the gemini format", async () => {
+test("the provider is registered on the Interactions executor", async () => {
   const { PROVIDERS } = await import("../../src/lib/oauth/providers/index.ts");
   assert.ok(PROVIDERS["google-ai-ultra"]);
   const { getRegistryEntry } = await import("../../open-sse/config/providerRegistry.ts");
   const entry = getRegistryEntry("google-ai-ultra");
-  assert.equal(entry?.format, "gemini");
+  assert.equal(entry?.format, "openai");
+  assert.equal(entry?.executor, "google-ai-ultra");
   assert.equal(entry?.authType, "oauth");
   assert.equal(entry?.authHeader, "bearer");
-  assert.ok(entry?.models.length);
+  assert.deepEqual(
+    entry?.models.map((model) => model.id),
+    ["gemini-4-hydrogen", "gemini-4-carbon", "gemini-4-neon"]
+  );
 });
