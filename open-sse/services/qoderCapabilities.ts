@@ -2,6 +2,7 @@ type QoderCredentials = {
   apiKey?: unknown;
   accessToken?: unknown;
   refreshToken?: unknown;
+  providerSpecificData?: Record<string, unknown> | null;
 };
 
 export const QODER_IMAGE_PAT_REQUIRED =
@@ -30,7 +31,23 @@ export function resolveQoderAuthToken(credentials: QoderCredentials): string {
   return String(process.env.QODER_PERSONAL_ACCESS_TOKEN || "").trim();
 }
 
+export const QODER2API_MODE_FIELD = "qoder2apiMode";
+export const QODER2API_MODE_VALUE = "passthrough";
+
+/**
+ * True when a Qoder connection opted into the qoder2api gateway backend through
+ * `providerSpecificData.qoder2apiMode === "passthrough"` (executors/qoder2api.ts).
+ * Any other value, or none, keeps the connection on its native transport.
+ */
+export function isQoder2apiModeEnabled(
+  providerSpecificData?: Record<string, unknown> | null
+): boolean {
+  return providerSpecificData?.[QODER2API_MODE_FIELD] === QODER2API_MODE_VALUE;
+}
+
+/** A PAT connection routed to the qoder2api gateway serves tools and images like HTTP. */
 export function qoderSupportsCallerTools(credentials: QoderCredentials): boolean {
+  if (isQoder2apiModeEnabled(credentials.providerSpecificData)) return true;
   return !resolveQoderAuthToken(credentials).startsWith("pt-");
 }
 

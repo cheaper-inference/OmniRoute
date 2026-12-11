@@ -1,0 +1,149 @@
+/**
+ * qoder2api Executor — routes a Qoder PAT connection to a local qoder2api gateway.
+ *
+ * A Qoder Personal Access Token (`pt-…`) normally runs through the local `qodercli`
+ * binary (see executors/qoder.ts). That path cannot return caller tool calls, cannot
+ * take image input, buffers the whole reply before emitting SSE and is capped at 45 s.
+ * qoder2api (https://github.com/shuishuipingan/qoder2api-hub, MIT) is a separate,
+ * self-hosted gateway that holds its own Qoder accounts and exposes an OpenAI-compatible
+ * `/v1/chat/completions` with tools, images and incremental streaming.
+ *
+ * This executor is a deliberately MINIMAL passthrough, in the spirit of dario.ts:
+ *   - one endpoint: the qoder provider's target format is OpenAI, so chatCore has
+ *     already translated Anthropic / Responses clients into Chat Completions;
+ *   - the routed model id is sent as-is (qoder2api resolves OmniRoute's Qoder model
+ *     ids and display names itself);
+ *   - the connection's own PAT is never forwarded: qoder2api signs upstream calls
+ *     with the accounts it manages. Only the gateway key from `QODER2API_KEY` is sent.
+ *
+ * qoder2api is unofficial: it re-implements Qoder's request signing. It is never
+ * enabled by default. Activation is per connection, see isQoder2apiModeEnabled() in
+ * services/qoderCapabilities.ts.
+ */
+
+import {
+  BaseExecutor,
+  mergeUpstreamExtraHeaders,
+  mergeAbortSignals,
+  type ProviderCredentials,
+  type ExecutorLog,
+} from "./base.ts";
+import { stripInternalBodyFields } from "../config/cliFingerprints.ts";
+import { FETCH_TIMEOUT_MS } from "../config/constants.ts";
+import { isCloudMetadataHost } from "@/shared/network/outboundUrlGuard";
+
+const DEFAULT_BASE_URL = "http://127.0.0.1:8790";
+const REALMS = new Set(["cn", "intl"]);
+
+/**
+ * Resolve the gateway base URL from `QODER2API_URL` (default http://127.0.0.1:8790).
+ * Only http/https is accepted and cloud-metadata hosts are refused; the outbound
+ * dispatch guard still applies to the request itself. A trailing `/` or `/v1` is
+ * dropped so both spellings from the qoder2api docs work.
+ */
+export function resolveQoder2apiBaseUrl(raw = process.env.QODER2API_URL): string {
+  const value = String(raw || "").trim() || DEFAULT_BASE_URL;
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error("QODER2API_URL is not a valid URL");
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error("QODER2API_URL must use http or https");
+  }
+  if (isCloudMetadataHost(parsed.hostname)) {
+    throw new Error("QODER2API_URL cannot point to a cloud-metadata address");
+  }
+  return value.replace(/\/+$/, "").replace(/\/v1$/, "");
+}
+
+function resolveRealm(raw = process.env.QODER2API_REALM): string | null {
+  const realm = String(raw || "")
+    .trim()
+    .toLowerCase();
+  return REALMS.has(realm) ? realm : null;
+}
+
+function configErrorResponse(): Response {
+  return new Response(
+    JSON.stringify({
+      error: {
+        message: "qoder2api backend is misconfigured: check QODER2API_URL",
+        type: "provider_error",
+        code: "qoder2api_config_invalid",
+      },
+    }),
+    { status: 500, headers: { "Content-Type": "application/json" } }
+  );
+}
+
+export class Qoder2apiExecutor extends BaseExecutor {
+  constructor() {
+    super("qoder2api", {
+      id: "qoder2api",
+      baseUrl: `${DEFAULT_BASE_URL}/v1/chat/completions`,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  buildUrl(): string {
+    return `${resolveQoder2apiBaseUrl()}/v1/chat/completions`;
+  }
+
+  buildHeaders(_credentials: ProviderCredentials | null, stream = true): Record<string, string> {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    const key = String(process.env.QODER2API_KEY || "").trim();
+    if (key) headers["Authorization"] = `Bearer ${key}`;
+    const realm = resolveRealm();
+    if (realm) headers["X-Realm"] = realm;
+    if (stream) headers["Accept"] = "text/event-stream";
+    return headers;
+  }
+
+  transformRequest(model: string, body: unknown): unknown {
+    if (!body || typeof body !== "object") return body;
+    return { ...(body as Record<string, unknown>), model };
+  }
+
+  async execute(input: {
+    model: string;
+    body: unknown;
+    stream: boolean;
+    credentials: ProviderCredentials;
+    signal?: AbortSignal | null;
+    log?: ExecutorLog | null;
+    upstreamExtraHeaders?: Record<string, string> | null;
+  }) {
+    let url: string;
+    try {
+      url = this.buildUrl();
+    } catch (err) {
+      input.log?.warn?.("QODER2API", err instanceof Error ? err.message : String(err));
+      return {
+        response: configErrorResponse(),
+        url: "qoder2api://config",
+        headers: {},
+        transformedBody: input.body,
+      };
+    }
+    const headers = this.buildHeaders(input.credentials, input.stream);
+    const transformedBody = this.transformRequest(input.model, input.body);
+    mergeUpstreamExtraHeaders(headers, input.upstreamExtraHeaders);
+    stripInternalBodyFields(transformedBody);
+
+    const timeoutSignal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+    const signal = input.signal ? mergeAbortSignals(input.signal, timeoutSignal) : timeoutSignal;
+
+    input.log?.info?.("QODER2API", `qoder2api → ${url} (model: ${input.model})`);
+
+    const response = await this.dispatchRequest(
+      url,
+      { method: "POST", headers, body: JSON.stringify(transformedBody), signal },
+      input.credentials
+    );
+    return { response, url, headers, transformedBody };
+  }
+}
+
+export default Qoder2apiExecutor;

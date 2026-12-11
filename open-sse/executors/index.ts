@@ -96,6 +96,7 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   cpa: () => import("./cliproxyapi.ts").then((m) => new m.CliproxyapiExecutor()), // Alias
   dario: () => import("./dario.ts").then((m) => new m.DarioExecutor()),
   dr: () => import("./dario.ts").then((m) => new m.DarioExecutor()), // Alias
+  qoder2api: () => import("./qoder2api.ts").then((m) => new m.Qoder2apiExecutor()),
   "9router": () => import("./ninerouter.ts").then((m) => new m.NineRouterExecutor()),
   nr: () => import("./ninerouter.ts").then((m) => new m.NineRouterExecutor()), // Alias
   "perplexity-web": () => import("./perplexity-web.ts").then((m) => new m.PerplexityWebExecutor()),
