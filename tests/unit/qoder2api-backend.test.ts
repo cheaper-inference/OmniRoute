@@ -432,3 +432,10 @@ test("legacy history without top-level functions is still paired; a modern body 
   });
   assert.deepEqual(captured[1].body, modern);
 });
+
+test("base URL keeps only origin + path: query dropped, /V1 case-insensitive, embedded login refused", () => {
+  assert.equal(resolveQoder2apiBaseUrl("http://gw.local:8790/v1?x=1"), "http://gw.local:8790");
+  assert.equal(resolveQoder2apiBaseUrl("HTTP://GW.local:8790/V1/"), "http://gw.local:8790");
+  assert.equal(resolveQoder2apiBaseUrl("https://gw.example/qoder/v1"), "https://gw.example/qoder");
+  assert.throws(() => resolveQoder2apiBaseUrl("http://user:pw@gw.local:8790"), /credentials/);
+});

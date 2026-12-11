@@ -332,6 +332,11 @@ sends only the gateway key, never the connection's PAT; the gateway signs upstre
 with the accounts it manages. Connections without the field keep the `qodercli`
 transport described above.
 
+Errors from the gateway count against the Qoder connection like any upstream error, so a
+wrong `QODER2API_KEY` (401) or a gateway rate limit (429) can put that connection into
+cooldown. If a connection also sets `cliproxyapiMode` or `darioMode`, those routes take
+precedence.
+
 qoder2api is not an official Qoder client: it re-implements Qoder's request signing and
 client fingerprint. Check Qoder's terms for your account before enabling it. Model
 validation from the dashboard is skipped for opted-in connections, as it is for

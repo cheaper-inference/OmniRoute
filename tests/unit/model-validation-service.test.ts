@@ -343,7 +343,7 @@ test("unavailable selected connection cannot fall back to a healthy sibling", as
 });
 
 test("a qoder2api-routed connection is refused before dispatch, like CLIProxyAPI/Dario", async () => {
-  const input = await fixture("qoder2api-proof");
+  const input = await fixture("qoder2api-proof", "qoder");
   await updateProviderConnection(input.connectionId, {
     providerSpecificData: { qoder2apiMode: "passthrough" },
   });

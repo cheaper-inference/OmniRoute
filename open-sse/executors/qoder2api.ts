@@ -37,9 +37,9 @@ const REALMS = new Set(["cn", "intl"]);
 
 /**
  * Resolve the gateway base URL from `QODER2API_URL` (default http://127.0.0.1:8790).
- * Only http/https is accepted and cloud-metadata hosts are refused; the outbound
- * dispatch guard still applies to the request itself. A trailing `/` or `/v1` is
- * dropped so both spellings from the qoder2api docs work.
+ * Only http/https without embedded credentials is accepted and cloud-metadata hosts are
+ * refused; the outbound dispatch guard still applies to the request itself. A trailing `/`
+ * or `/v1` is dropped so both spellings from the qoder2api docs work.
  */
 export function resolveQoder2apiBaseUrl(raw = process.env.QODER2API_URL): string {
   const value = String(raw || "").trim() || DEFAULT_BASE_URL;
@@ -52,10 +52,15 @@ export function resolveQoder2apiBaseUrl(raw = process.env.QODER2API_URL): string
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     throw new Error("QODER2API_URL must use http or https");
   }
+  if (parsed.username || parsed.password) {
+    throw new Error("QODER2API_URL must not embed credentials; use QODER2API_KEY");
+  }
   if (isCloudMetadataHost(parsed.hostname)) {
     throw new Error("QODER2API_URL cannot point to a cloud-metadata address");
   }
-  return value.replace(/\/+$/, "").replace(/\/v1$/, "");
+  // Origin + path only (query/fragment dropped); a trailing /v1 in any case is removed.
+  const path = parsed.pathname.replace(/\/+$/, "").replace(/\/v1$/i, "");
+  return `${parsed.origin}${path}`;
 }
 
 function resolveRealm(raw = process.env.QODER2API_REALM): string | null {
