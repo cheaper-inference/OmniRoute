@@ -344,3 +344,91 @@ test("legacy function_call none/auto map to the same tool_choice strings; tools 
   assert.deepEqual(captured[1].body.tools, toolBody.tools);
   assert.equal("functions" in captured[1].body, false);
 });
+
+test("a legacy function_call / function-result history is sent as paired tool_calls / tool messages", async () => {
+  process.env.QODER2API_URL = origin;
+  await new Qoder2apiExecutor().execute({
+    model: "kimi-k3",
+    body: {
+      functions: [{ name: "lookup", parameters: { type: "object" } }],
+      messages: [
+        { role: "user", content: "Look it up" },
+        { role: "assistant", content: null, function_call: { name: "lookup", arguments: "{}" } },
+        { role: "function", name: "lookup", content: "42" },
+        { role: "user", content: "Thanks" },
+      ],
+    },
+    stream: false,
+    credentials: { apiKey: PAT, providerSpecificData: ON },
+  });
+  const messages = captured[0].body.messages as Array<Record<string, unknown>>;
+  const call = (messages[1].tool_calls as Array<Record<string, unknown>>)[0];
+  assert.equal("function_call" in messages[1], false);
+  assert.deepEqual(call.function, { name: "lookup", arguments: "{}" });
+  assert.equal(call.type, "function");
+  assert.equal(messages[2].role, "tool");
+  assert.equal(messages[2].tool_call_id, call.id);
+  assert.equal(messages[2].content, "42");
+  assert.deepEqual(messages[0], { role: "user", content: "Look it up" });
+  assert.deepEqual(messages[3], { role: "user", content: "Thanks" });
+});
+
+test("a payload-rule rewrite of body.model is kept; the routed model fills an empty one", async () => {
+  process.env.QODER2API_URL = origin;
+  const exec = new Qoder2apiExecutor();
+  await exec.execute({
+    model: "kimi-k3",
+    body: { model: "Kimi-K3.1-Pro", messages: [{ role: "user", content: "hi" }] },
+    stream: false,
+    credentials: { apiKey: PAT, providerSpecificData: ON },
+  });
+  assert.equal(captured[0].body.model, "Kimi-K3.1-Pro");
+  await exec.execute({
+    model: "kimi-k3",
+    body: { messages: [{ role: "user", content: "hi" }] },
+    stream: false,
+    credentials: { apiKey: PAT, providerSpecificData: ON },
+  });
+  assert.equal(captured[1].body.model, "kimi-k3");
+});
+
+test("legacy history without top-level functions is still paired; a modern body is sent unchanged", async () => {
+  process.env.QODER2API_URL = origin;
+  const exec = new Qoder2apiExecutor();
+  await exec.execute({
+    model: "kimi-k3",
+    body: {
+      tools: toolBody.tools,
+      messages: [
+        { role: "assistant", content: null, function_call: { name: "lookup", arguments: "{}" } },
+        { role: "function", name: "lookup", content: "42" },
+      ],
+    },
+    stream: false,
+    credentials: { apiKey: PAT, providerSpecificData: ON },
+  });
+  const legacy = captured[0].body.messages as Array<Record<string, unknown>>;
+  assert.equal(legacy[1].role, "tool");
+  assert.equal(legacy[1].tool_call_id, (legacy[0].tool_calls as Array<{ id: string }>)[0].id);
+  const modern = {
+    model: "kimi-k3",
+    stream: false,
+    tools: toolBody.tools,
+    tool_choice: "auto",
+    messages: [
+      {
+        role: "assistant",
+        content: null,
+        tool_calls: [{ id: "c1", type: "function", function: { name: "lookup", arguments: "{}" } }],
+      },
+      { role: "tool", tool_call_id: "c1", content: "42" },
+    ],
+  };
+  await exec.execute({
+    model: "kimi-k3",
+    body: structuredClone(modern),
+    stream: false,
+    credentials: { apiKey: PAT, providerSpecificData: ON },
+  });
+  assert.deepEqual(captured[1].body, modern);
+});

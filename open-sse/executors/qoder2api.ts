@@ -85,6 +85,42 @@ function legacyToolChoice(functionCall: unknown): unknown {
   return typeof name === "string" ? { type: "function", function: { name } } : undefined;
 }
 
+type ChatMessage = Record<string, unknown>;
+
+/**
+ * Legacy history → tool history: an assistant `function_call` becomes one `tool_calls` entry
+ * with a generated id, and the following `role: "function"` result becomes a `role: "tool"`
+ * message answering that id (matched by function name, oldest unanswered call first).
+ */
+function liftLegacyHistory(messages: unknown): unknown {
+  if (!Array.isArray(messages)) return messages;
+  const pending = new Map<string, string[]>();
+  let counter = 0;
+  return messages.map((raw) => {
+    const message = raw as ChatMessage | null;
+    if (!message || typeof message !== "object") return raw;
+    const call = message.function_call as { name?: unknown; arguments?: unknown } | undefined;
+    if (message.role === "assistant" && call && typeof call.name === "string") {
+      const rest = { ...message };
+      delete rest.function_call;
+      const id = `call_legacy_${counter++}`;
+      pending.set(call.name, [...(pending.get(call.name) ?? []), id]);
+      const args = typeof call.arguments === "string" ? call.arguments : "{}";
+      return {
+        ...rest,
+        tool_calls: [{ id, type: "function", function: { name: call.name, arguments: args } }],
+      };
+    }
+    if (message.role === "function") {
+      const { name, ...rest } = message;
+      const queue = typeof name === "string" ? pending.get(name) : undefined;
+      const id = queue?.shift() ?? `call_legacy_${counter++}`;
+      return { ...rest, role: "tool", tool_call_id: id };
+    }
+    return raw;
+  });
+}
+
 /**
  * qoder2api reads `tools` / `tool_choice` only. A legacy `functions` request is already
  * admitted to an opted-in connection (hasQoderCallerTools counts it), so lift it into the
@@ -93,7 +129,7 @@ function legacyToolChoice(functionCall: unknown): unknown {
  */
 function liftLegacyFunctions(body: Record<string, unknown>): Record<string, unknown> {
   const { functions, function_call: functionCall, ...rest } = body;
-  if (functions === undefined && functionCall === undefined) return body;
+  if (rest.messages !== undefined) rest.messages = liftLegacyHistory(rest.messages);
   if (Array.isArray(rest.tools) && rest.tools.length > 0) return rest;
   if (Array.isArray(functions) && functions.length > 0) {
     rest.tools = functions.map((fn) => ({ type: "function", function: fn }));
@@ -126,9 +162,15 @@ export class Qoder2apiExecutor extends BaseExecutor {
     return headers;
   }
 
+  /**
+   * Keep a non-empty body.model: an operator payload rule may have rewritten it (alias → real
+   * id) after routing, and the request must follow it. The routed model fills an empty one.
+   */
   transformRequest(model: string, body: unknown): unknown {
     if (!body || typeof body !== "object") return body;
-    return liftLegacyFunctions({ ...(body as Record<string, unknown>), model });
+    const record = body as Record<string, unknown>;
+    const bodyModel = typeof record.model === "string" && record.model ? record.model : model;
+    return liftLegacyFunctions({ ...record, model: bodyModel });
   }
 
   async execute(input: {
