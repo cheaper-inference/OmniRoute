@@ -264,6 +264,11 @@ export const OAUTH_TEST_CONFIG: Record<string, OAuthTestConfigEntry> = {
     inconclusiveStatuses: [400],
     refreshable: true,
   },
+  "agy-acp": {
+    buildProbe: buildAntigravityProbe,
+    inconclusiveStatuses: [400],
+    refreshable: true,
+  },
   xai: XAI_CHAT_OAUTH_TEST_CONFIG,
   "xai-oauth": XAI_CHAT_OAUTH_TEST_CONFIG,
   xao: XAI_CHAT_OAUTH_TEST_CONFIG,

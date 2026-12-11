@@ -3,6 +3,7 @@
  * Handles different provider response formats
  */
 import { carryEstimatedUsageMarker, pickReportedCostUsd } from "../utils/usageTracking.ts";
+import { readAgyPromptUsage } from "../utils/agyPromptUsage.ts";
 import { cacheCreationFields, readCacheWriteUsage } from "../utils/cacheWriteUsage.ts";
 
 /**
@@ -166,6 +167,9 @@ export function extractUsageFromResponse(responseBody, provider) {
         responsesUsage.reasoning_tokens,
     };
   }
+
+  const agyUsage = readAgyPromptUsage(responseBody);
+  if (agyUsage) return agyUsage;
 
   // Gemini format. Antigravity / gemini-cli wrap the payload in
   // { response: { ... } } — read the envelope so non-streaming requests do

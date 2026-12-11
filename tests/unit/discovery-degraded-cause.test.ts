@@ -72,6 +72,12 @@ test("an unknown code is ignored", () => {
   assert.equal(buildDegradedCause({ code: "ECONNREFUSED" }), "UPSTREAM_ERROR");
 });
 
+test("the ACP CLI local failures keep their own reason", () => {
+  assert.equal(buildDegradedCause({ code: "AGY_ACP_CLI_UNAVAILABLE" }), "AGY_ACP_CLI_UNAVAILABLE");
+  assert.equal(buildDegradedCause({ code: "AGY_ACP_CLI_SIGNED_OUT" }), "AGY_ACP_CLI_SIGNED_OUT");
+  assert.equal(buildDegradedCause({ code: "AGY_ACP_CLI_INELIGIBLE" }), "AGY_ACP_CLI_INELIGIBLE");
+});
+
 test("a status outside the HTTP range is ignored", () => {
   assert.equal(buildDegradedCause({ status: 0 }), "UPSTREAM_ERROR");
   assert.equal(buildDegradedCause({ status: 999 }), "UPSTREAM_ERROR");

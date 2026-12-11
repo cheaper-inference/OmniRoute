@@ -32,6 +32,7 @@ import {
 } from "../responseSanitizer.ts";
 import { isStripReasoningRequested } from "./headers.ts";
 import { applyClientUsageBuffer } from "./clientUsageBuffer.ts";
+import { readAgyPromptUsage } from "../../utils/agyPromptUsage.ts";
 import { storeClaudeThinkingFromResponse } from "../../services/claudeThinkingStore.ts";
 import { resolveRequestToolIdentity } from "../../translator/response/openai-responses/requestToolIdentity.ts";
 import { matchesCustomToolDeclaration } from "../../utils/toolCallName.ts";
@@ -372,7 +373,10 @@ export function translateNonStreamingClientResponse(
 
   // ── Client usage buffer (#8331) ───────────────────────────────────────────
   // Only apply for final phase; intermediate preserves raw usage for aggregation.
-  if (phase === "final") {
+  if (
+    phase === "final" &&
+    !(clientResponseFormat === FORMATS.CLAUDE && readAgyPromptUsage(responseBody))
+  ) {
     applyClientUsageBuffer(translatedResponse, finalBody || responseBody, clientResponseFormat, {
       preserveContextBudgetInVisibleUsage: isClaudeCodeCompatible,
     });

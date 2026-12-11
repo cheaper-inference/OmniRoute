@@ -21,6 +21,8 @@ import {
   updateAntigravityRemainingCredits,
 } from "@omniroute/open-sse/executors/antigravity.ts";
 import { getCreditsMode } from "@omniroute/open-sse/services/antigravityCredits.ts";
+import { isAgyAcpConnection } from "@omniroute/open-sse/services/agyTransport.ts";
+import { getAgyCliUsage } from "@omniroute/open-sse/services/usage/agyCli.ts";
 import {
   generateAntigravityRequestId,
   getAntigravitySessionId,
@@ -39,6 +41,14 @@ export async function getUsageForProvider(connection) {
       return await getGitHubUsage(accessToken, providerSpecificData);
     case "antigravity":
     case "agy":
+    case "agy-acp":
+      if (isAgyAcpConnection({ provider, providerSpecificData })) {
+        return await getAgyCliUsage({
+          id: connection.id,
+          provider,
+          providerSpecificData,
+        });
+      }
       return await getAntigravityUsage(
         accessToken,
         providerSpecificData,

@@ -1,0 +1,1 @@
+- **feat(antigravity):** add an "Antigravity CLI (ACP)" provider that answers through the official signed-in CLI over ACP — no harvested token, caller tools bridged over MCP, full prompt cloaking, per-account homes, proxy and quota read from the CLI. The existing HTTP provider is unchanged. ([#22250](https://github.com/cheaper-inference/OmniRoute/issues/22250))

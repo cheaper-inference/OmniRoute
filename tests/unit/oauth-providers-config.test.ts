@@ -73,6 +73,7 @@ const EXPECTED_PROVIDER_KEYS = [
   "codex",
   "antigravity",
   "agy",
+  "agy-acp",
   "qoder",
   "qwenwork",
   "qwenwork-enterprise",
@@ -117,6 +118,7 @@ const EXPECTED_CONFIG_BY_PROVIDER = {
   codex: CODEX_CONFIG,
   antigravity: ANTIGRAVITY_CONFIG,
   agy: AGY_CONFIG,
+  "agy-acp": AGY_CONFIG,
   qoder: QODER_CONFIG,
   qwenwork: QWENWORK_CONFIG,
   "qwenwork-enterprise": QWENWORK_ENTERPRISE_CONFIG,
@@ -159,11 +161,13 @@ const KIRO_REQUIRED_FIELDS = [
   "socialRefreshUrl",
   "authMethods",
 ];
+const AGY_REQUIRED_FIELDS = ["authorizeUrl", "tokenUrl", "userInfoUrl", "scopes", "clientId"];
 const REQUIRED_FIELDS_BY_PROVIDER = {
   claude: ["authorizeUrl", "tokenUrl", "redirectUri", "scopes", "clientId"],
   codex: ["authorizeUrl", "tokenUrl", "scope", "clientId"],
   antigravity: ["authorizeUrl", "tokenUrl", "userInfoUrl", "scopes", "clientId"],
-  agy: ["authorizeUrl", "tokenUrl", "userInfoUrl", "scopes", "clientId"],
+  agy: AGY_REQUIRED_FIELDS,
+  "agy-acp": AGY_REQUIRED_FIELDS,
   qoder: ["extraParams"],
   "kimi-coding": ["deviceCodeUrl", "tokenUrl", "clientId"],
   github: ["deviceCodeUrl", "tokenUrl", "userInfoUrl", "copilotTokenUrl", "clientId"],

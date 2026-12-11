@@ -134,6 +134,23 @@ export const OAUTH_PROVIDERS = {
     freeNote:
       "The official Antigravity client includes a weekly baseline quota. Antigravity restricts where you can use its credentials.",
   },
+  "agy-acp": {
+    id: "agy-acp",
+    serviceKinds: ["llm"],
+    alias: "agy-acp",
+    name: "Antigravity CLI (ACP)",
+    icon: "terminal",
+    color: "#D97706",
+    textIcon: "AGCP",
+    website: "https://antigravity.google",
+    subscriptionRisk: true,
+    riskNoticeVariant: "oauth",
+    hasFree: true,
+    authHint:
+      "Sign in through the official Antigravity CLI from the dashboard. The CLI owns the account; OmniRoute never replays its token.",
+    freeNote:
+      "The official Antigravity client includes a weekly baseline quota. This path runs the unmodified CLI over ACP.",
+  },
   kiro: {
     id: "kiro",
     serviceKinds: ["llm"],

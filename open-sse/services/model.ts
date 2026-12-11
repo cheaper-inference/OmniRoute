@@ -786,17 +786,24 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
     };
   }
 
-  // Canonicalize candidates (deduplicate alias providers pointing to the same provider ID)
+  // Canonicalize candidates (deduplicate alias providers pointing to the same provider ID).
+  // agy-acp is a distinct provider that serves the same family catalog, so it counts as
+  // antigravity for the ambiguity answer but stays its own id when it is the active one.
+  const canonicalCandidateId = (p: string) => {
+    const resolved = resolveProviderAlias(p);
+    return resolved === "agy-acp" ? "antigravity" : resolved;
+  };
+  const AGY_FAMILY_RANK: Record<string, number> = { antigravity: 0, agy: 1, "agy-acp": 2 };
   const canonicalCandidates = Array.from(
-    new Set(
-      candidatesToUse.map((p) => resolveProviderAlias(p)).filter((p): p is string => p !== null)
-    )
+    new Set(candidatesToUse.map(canonicalCandidateId).filter((p): p is string => p !== null))
   );
 
   // Filter candidates by active connections configured in the database
   let activeCandidates: string[] = [];
   if (activeProviders && activeProviders.size > 0) {
-    activeCandidates = canonicalCandidates.filter((p) => activeProviders.has(p));
+    activeCandidates = Array.from(new Set(candidatesToUse.map((p) => resolveProviderAlias(p) ?? p)))
+      .filter((p) => activeProviders.has(p))
+      .sort((a, b) => (AGY_FAMILY_RANK[a] ?? 9) - (AGY_FAMILY_RANK[b] ?? 9));
   }
 
   // An authoritative active live catalog excluded at least one static

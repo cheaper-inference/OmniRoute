@@ -608,6 +608,7 @@ export const PROVIDERS = {
   QWENWORK_ENTERPRISE: "qwenwork-enterprise",
   ANTIGRAVITY: "antigravity",
   AGY: "agy",
+  AGY_ACP: "agy-acp",
   KIMI_CODING: "kimi-coding",
   OPENAI: "openai",
   GITHUB: "github",

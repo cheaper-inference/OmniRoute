@@ -401,7 +401,7 @@ export default function QuotaCardExpanded({
   const [expanded, setExpanded] = useState(false);
   const resolvedAntigravityGroups = useMemo(
     () =>
-      providerId === "antigravity" || providerId === "agy"
+      providerId === "antigravity" || providerId === "agy" || providerId === "agy-acp"
         ? resolveAntigravityQuotaGroups(quotaGroups, quotas)
         : [],
     [providerId, quotaGroups, quotas]
@@ -441,7 +441,7 @@ export default function QuotaCardExpanded({
           <Icon name="error" size={13} />
           <span>{error}</span>
         </div>
-      ) : (providerId === "antigravity" || providerId === "agy") &&
+      ) : (providerId === "antigravity" || providerId === "agy" || providerId === "agy-acp") &&
         resolvedAntigravityGroups.length > 0 ? (
         <AntigravityQuotaGroups groups={resolvedAntigravityGroups} now={now} />
       ) : quotas.length === 0 && message ? (

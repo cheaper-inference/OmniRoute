@@ -232,6 +232,7 @@ export function OAuthExportImportModal({
           >
             <option value="antigravity">antigravity</option>
             <option value="agy">agy</option>
+            <option value="agy-acp">agy-acp</option>
           </Select>
           {/* A file the picker filter would hide is read too: the parser says what is wrong. */}
           <FileTrigger

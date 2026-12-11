@@ -33,6 +33,7 @@ import {
 import { providerAllowsOptionalApiKey } from "@/shared/constants/providers";
 import { shouldUseApiKeyConnectionTest } from "./webSessionTestDispatch";
 import { testCodexAppServerConnection, makeDiagnosis } from "./codexAppServerHealth";
+import { testAgyAcpConnection } from "./agyAcpHealth";
 import { persistConnectionTestHealth } from "./connectionTestHealth";
 import { lockModelIfPerModelQuota } from "@omniroute/open-sse/services/accountFallback.ts";
 import { clearTestedBreakers } from "@/lib/resilience/clearTestedBreakers";
@@ -1030,13 +1031,10 @@ export async function testSingleConnection(
   const startTime = Date.now();
   const runtime = await getProviderRuntimeStatus(connection, options);
 
-  // Codex app-server connections carry no validatable OpenAI token (the codex
-  // app-server process self-manages its own OAuth). Probe the app-server's
-  // /readyz liveness endpoint instead of the meaningless token check — otherwise
-  // every sweep reports a false "Token invalid or revoked" 401 and cools the
-  // connection down. Returns null for non-app-server connections (fall through).
-  const appServerResult = await testCodexAppServerConnection(connection);
-
+  // A runtime diagnosis already answers the test (no CLI installed, or the
+  // wrong auth mode for the provider). Probing upstream on top of it only adds
+  // the 401 cascade this early return exists to prevent — and on the ACP
+  // transport it would also spawn the CLI for a probe that cannot change.
   if ((runtime as any)?.diagnosis) {
     result = {
       valid: false,
@@ -1044,27 +1042,51 @@ export async function testSingleConnection(
       refreshed: false,
       diagnosis: (runtime as any).diagnosis,
     };
-  } else if (appServerResult) {
-    result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
-      Promise.resolve(appServerResult)
-    );
-  } else if (shouldUseApiKeyConnectionTest(connection.authType, provider)) {
-    const enrichedConnection = validationModelId
-      ? {
-          ...connection,
-          providerSpecificData: {
-            ...((connection.providerSpecificData as any) || {}),
-            validationModelId,
-          },
-        }
-      : connection;
-    result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
-      testApiKeyConnection(enrichedConnection, options.allowLocalSpawn ?? true)
-    );
   } else {
-    result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
-      testOAuthConnection(connection)
-    );
+    // Codex app-server connections carry no validatable OpenAI token (the codex
+    // app-server process self-manages its own OAuth). Probe the app-server's
+    // /readyz liveness endpoint instead of the meaningless token check —
+    // otherwise every sweep reports a false "Token invalid or revoked" 401 and
+    // cools the connection down. Returns null for non-app-server connections.
+    const appServerResult = await testCodexAppServerConnection(connection);
+
+    // An ACP connection carries no token of ours to validate (the agy CLI owns
+    // its sign-in), so the OAuth test below would refresh and probe Google on
+    // an identity the transport exists to keep out of OmniRoute. Ask the CLI
+    // instead. The probe spawns a local process, so it obeys the same spawn
+    // gate as the API-key path (S-01): a remote caller cannot make the host run
+    // the CLI.
+    // Deliberately outside runWithProxyContext: the probe is a local CLI
+    // process, and the connection's proxy belongs to OmniRoute's own egress —
+    // the CLI has its own.
+    const acpResult = await testAgyAcpConnection(connection, {
+      allowLocalSpawn: options.allowLocalSpawn ?? true,
+    });
+
+    if (acpResult) {
+      result = acpResult;
+    } else if (appServerResult) {
+      result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
+        Promise.resolve(appServerResult)
+      );
+    } else if (shouldUseApiKeyConnectionTest(connection.authType, provider)) {
+      const enrichedConnection = validationModelId
+        ? {
+            ...connection,
+            providerSpecificData: {
+              ...((connection.providerSpecificData as any) || {}),
+              validationModelId,
+            },
+          }
+        : connection;
+      result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
+        testApiKeyConnection(enrichedConnection, options.allowLocalSpawn ?? true)
+      );
+    } else {
+      result = await runWithProxyContext(proxyInfo?.proxy || null, () =>
+        testOAuthConnection(connection)
+      );
+    }
   }
 
   // Every runtime path converges here before any health-state write, diagnosis,

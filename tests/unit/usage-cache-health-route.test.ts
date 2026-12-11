@@ -78,6 +78,39 @@ test("filtra por modelo quando pedido", () => {
   assert.equal(r.byModel[0].model, "claude-opus-4-8");
 });
 
+test("SQL includes partial evidence without turning it into cold or uncached calls", () => {
+  const db = getDbInstance();
+  db.prepare("DELETE FROM call_logs").run();
+  const insert = db.prepare(
+    `INSERT INTO call_logs (id, timestamp, status, model, tokens_cache_read, tokens_cache_creation)
+     VALUES (?, ?, 200, ?, ?, ?)`
+  );
+  const timestamp = new Date(NOW - 60_000).toISOString();
+  insert.run("partial-read", timestamp, "read-only", 100, null);
+  insert.run("partial-write", timestamp, "write-only", null, 25);
+  insert.run("reported-zero", timestamp, "zero", 0, 0);
+  insert.run("not-reported", timestamp, "missing", null, null);
+
+  const r = buildCacheHealthResponse({ range: "1h", now: NOW });
+  assert.equal(r.totalCalls, 3, "ordinary all-null rows remain excluded by SQL");
+  assert.equal(r.cacheReadTotal, 100);
+  assert.equal(r.cacheWriteTotal, 25);
+  assert.equal(r.unclassifiedCalls, 2);
+  assert.equal(r.cacheReadUnreportedCalls, 1);
+  assert.equal(r.cacheWriteUnreportedCalls, 1);
+  assert.equal(r.uncachedCalls, 1);
+  assert.equal(r.warmCalls + r.coldCalls + r.rewriteCalls, 0);
+  assert.equal(
+    r.byModel.some((m) => m.model === "missing"),
+    false
+  );
+
+  const partial = buildCacheHealthResponse({ range: "1h", model: "read-only", now: NOW });
+  assert.equal(partial.totalCalls, 1);
+  assert.equal(partial.verdict, "no-data");
+  assert.equal(partial.byModel[0].cacheWriteUnreportedCalls, 1);
+});
+
 test("GET responde 200 com o resumo", async () => {
   seed();
   const res = await GET(new Request("http://localhost/api/usage/cache-health?range=1h"));
@@ -88,6 +121,39 @@ test("GET responde 200 com o resumo", async () => {
   assert.equal(typeof body.writeReadRatio, "number");
   assert.ok(Array.isArray(body.byModel));
   assert.ok(["healthy", "degraded", "thrash", "no-data"].includes(body.verdict));
+});
+
+test("GET returns null for incomplete ratios and orders measured models first", async () => {
+  const db = getDbInstance();
+  db.prepare("DELETE FROM call_logs").run();
+  const insert = db.prepare(
+    `INSERT INTO call_logs (id, timestamp, status, model, tokens_cache_read, tokens_cache_creation)
+     VALUES (?, ?, 200, ?, ?, ?)`
+  );
+  const timestamp = new Date(Date.now() - 60_000).toISOString();
+  insert.run("partial-read", timestamp, "partial-read", null, 100);
+  insert.run("measured", timestamp, "measured", 10, 20);
+  insert.run("partial-write", timestamp, "partial-write", 30, null);
+  insert.run("zero", timestamp, "zero", 0, 0);
+
+  const res = await GET(new Request("http://localhost/api/usage/cache-health?range=1h"));
+  assert.equal(res.status, 200);
+  const body: ReturnType<typeof buildCacheHealthResponse> = await res.json();
+  assert.equal(body.writeReadRatio, null);
+  assert.equal(body.cacheReadTotal, 40);
+  assert.equal(body.cacheWriteTotal, 120);
+  assert.equal(body.cacheReadUnreportedCalls, 1);
+  assert.equal(body.cacheWriteUnreportedCalls, 1);
+  assert.equal(body.uncachedCalls, 1);
+  assert.deepEqual(
+    body.byModel.map(({ model, writeReadRatio }) => [model, writeReadRatio]),
+    [
+      ["measured", 2],
+      ["zero", 0],
+      ["partial-read", null],
+      ["partial-write", null],
+    ]
+  );
 });
 
 test("GET rejeita range inválido com 400", async () => {

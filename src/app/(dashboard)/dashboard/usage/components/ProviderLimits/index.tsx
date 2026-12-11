@@ -112,7 +112,7 @@ function getSoonestResetMs(quotas: any[] | undefined): number {
 function shouldAutoRefreshQuota(provider: string, cached: any): boolean {
   const quotas = cached?.quotas;
   if (!Array.isArray(quotas) || quotas.length === 0) return true;
-  if (provider !== "antigravity" && provider !== "agy") return false;
+  if (provider !== "antigravity" && provider !== "agy" && provider !== "agy-acp") return false;
 
   return quotas.some(
     (q: any) =>
@@ -616,7 +616,9 @@ export default function ProviderLimits({
         (conn) =>
           isProviderQuotaVisible(conn) &&
           (conn.provider === "chatgpt" || supportsProviderQuota(conn.provider, conn)) &&
-          (conn.authType === "oauth" || conn.authType === "apikey")
+          (conn.provider === "agy-acp"
+            ? conn.authType === "none"
+            : conn.authType === "oauth" || conn.authType === "apikey")
       ),
     [connections]
   );

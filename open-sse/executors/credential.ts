@@ -9,6 +9,8 @@ type CredentialExecutorLoader = () => Promise<BaseExecutor>;
 const specializedCredentialExecutors: Record<string, CredentialExecutorLoader> = {
   antigravity: () => import("./antigravity.ts").then((m) => new m.AntigravityExecutor()),
   agy: () => import("./antigravity.ts").then((m) => new m.AntigravityExecutor()),
+  "agy-acp": () =>
+    import("./antigravity.ts").then((m) => new m.AntigravityExecutor({ provider: "agy-acp" })),
   github: () => import("./github.ts").then((m) => new m.GithubExecutor()),
   "ghe-copilot": () => import("./ghe-copilot.ts").then((m) => new m.GheCopilotExecutor()),
   kiro: () => import("./kiro.ts").then((m) => new m.KiroExecutor()),

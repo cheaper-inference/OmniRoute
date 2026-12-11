@@ -53,7 +53,10 @@ export function exhaustedBlockingWindows(
   const cached = getQuotaCache(id);
   if (!cached) return [];
   let names = Object.keys(cached.quotas);
-  if (requestedModel && (provider === "agy" || provider === "antigravity"))
+  if (
+    requestedModel &&
+    (provider === "agy" || provider === "antigravity" || provider === "agy-acp")
+  )
     names = selectAntigravityQuotaWindowNames(names, requestedModel);
   if (provider === "codex") {
     const filter = getCodexQuotaWindowFilterForModel(requestedModel);

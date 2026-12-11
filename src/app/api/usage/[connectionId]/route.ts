@@ -1,6 +1,7 @@
 import { withConnectionSpeedStats } from "@/lib/usage/connectionSpeedStats";
 import { fetchAndPersistProviderLimits } from "@/lib/usage/providerLimits";
 import { projectClaudeExtraUsageDisplay } from "@/shared/utils/claudeExtraUsageDisplay";
+import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
 
 /**
  * GET /api/usage/[connectionId] - Get live usage data for a specific connection
@@ -17,7 +18,7 @@ import { projectClaudeExtraUsageDisplay } from "@/shared/utils/claudeExtraUsageD
  * connection), computed at read time and fail-open; it is not persisted.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ connectionId: string }> }
 ) {
   try {
@@ -28,6 +29,7 @@ export async function GET(
       {
         allowRotatingRefresh: true,
         includeResetCredits: true,
+        allowAgyCli: request.headers.get(AUTHZ_HEADER_PEER_LOCALITY) === "loopback",
       }
     );
     const responseUsage =
