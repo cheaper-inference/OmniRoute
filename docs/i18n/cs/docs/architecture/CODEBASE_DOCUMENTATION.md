@@ -435,7 +435,7 @@ přímo nebo prostřednictvím `DefaultExecutor` či jiného executorů; zbývaj
 (sdílená pomocná funkce identity) a `index.ts` (registry).
 
 > Poznámka: poskytovatele, kteří zde nejsou uvedeni, obsluhuje `default.ts` pomocí obecného
-> executorů kompatibilního s OpenAI. Úplný katalog poskytovatelů (423 poskytovatelů) se nachází v
+> executorů kompatibilního s OpenAI. Úplný katalog poskytovatelů (477 poskytovatelů) se nachází v
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`

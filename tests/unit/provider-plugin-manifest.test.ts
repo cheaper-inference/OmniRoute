@@ -388,6 +388,24 @@ test("N5 advertises free-tier capability for Hanzo's catalog offer", () => {
   }
 });
 
+test("C4 registry-only providers do not advertise a free tier", () => {
+  for (const id of [
+    "compactif",
+    "helicone",
+    "therouter",
+    "hostinger",
+    "inferenceapis",
+    "parasail",
+    "prisminference",
+    "openinfer",
+    "scx",
+  ]) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), false, id);
+  }
+});
+
 test("free-tier capability keeps capabilities sorted", () => {
   const entry = getProviderPluginManifestEntryFromRegistry(
     {

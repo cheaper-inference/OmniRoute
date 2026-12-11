@@ -13,7 +13,7 @@ Oferă un singur endpoint compatibil cu OpenAI (`/v1/*`) și rutează traficul �
 
 Capabilități principale:
 
-- Suprafață API compatibilă cu OpenAI pentru CLI/instrumente (423 furnizori, 159 module de execuție)
+- Suprafață API compatibilă cu OpenAI pentru CLI/instrumente (477 furnizori, 159 module de execuție)
 - Traducerea cererilor/răspunsurilor între formatele furnizorilor
 - Fallback pentru combinații de modele (secvență cu mai multe modele)
 - Pași structurați ai combinațiilor (`provider + model + connection`) cu ordonare în timpul rulării prin `compositeTiers`

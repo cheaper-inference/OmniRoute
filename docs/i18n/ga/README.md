@@ -1408,7 +1408,7 @@ An méid a tógadh OmniRoute leis, mar atá dearbhaithe in [`package.json`](pack
   <tr><td nowrap><b>Amrite</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ó 22.22.2, agus 24.x go 26.x). Tá Bun 1.4.2 pionnáilte chun cúpla script tógála a rith agus cosán comhoiriúnachta ar an iarracht is fearr amháin; ní amrite tacaithe é</td></tr>
   <tr><td nowrap><b>Teanga</b></td><td>TypeScript 6 don aip agus don inneall sruthaithe (<code>src/</code> agus <code>open-sse/</code>); is JavaScript modúl ES é an CLI <code>omniroute</code> in <code>bin/</code></td></tr>
   <tr><td nowrap><b>Creat</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, le Keak CI UI Kit a cuireadh isteach sa stór (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Bunachar sonraí</b></td><td>SQLite le dialannú WAL trí better-sqlite3, le slabhra cúltaca tiománaithe — 178 modúl in <code>src/lib/db/</code>, 269 imirce</td></tr>
+  <tr><td nowrap><b>Bunachar sonraí</b></td><td>SQLite le dialannú WAL trí better-sqlite3, le slabhra cúltaca tiománaithe — 178 modúl in <code>src/lib/db/</code>, 271 imirce</td></tr>
   <tr><td nowrap><b>Cuimhne</b></td><td>Cuardach téacs iomlán SQLite FTS5 + leabuithe veicteora cainníochtaithe int8 le meath clóscríofa; Qdrant roghnach</td></tr>
   <tr><td nowrap><b>Scéimeanna</b></td><td>Zod 4 — conarthaí API agus bailíochtú ionchuir/aschuir uirlisí MCP</td></tr>
   <tr><td nowrap><b>Prótacail</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 uirlis) + A2A v0.3 (JSON-RPC 2.0 + SSE) le comhoiriúnacht cliaint A2A v1.0</td></tr>

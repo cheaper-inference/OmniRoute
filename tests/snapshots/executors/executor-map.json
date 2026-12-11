@@ -47,12 +47,12 @@
     },
     "azure-ai": {
       "className": "AzureAiExecutor",
-      "configSource": "openai",
+      "configSource": "<custom-config>",
       "provider": "azure-ai"
     },
     "azure-openai": {
       "className": "AzureOpenAIExecutor",
-      "configSource": "openai",
+      "configSource": "<custom-config>",
       "provider": "azure-openai"
     },
     "bb-web": {

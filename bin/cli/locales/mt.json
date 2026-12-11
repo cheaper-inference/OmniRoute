@@ -186,6 +186,18 @@
       "provider": "Filtru permezz tal-ID tal-provveditur",
       "check": "Uri jekk il-kwota hija disponibbli għal talba ġdida"
     },
+    "agy": {
+      "description": "Uri kwota għall-kont Antigravity CLI ffirmat lokalment",
+      "json": "Ikteb ir-rispons tal-kwota nattiva bħala JSON",
+      "error": {
+        "output": "L-użu tal-antigravità jappoġġja test u JSON. Uża --output json għal JSON.",
+        "timeout_value": "L-użu tal-antigravità jeħtieġ --timeout pożittiv f'millisekondi.",
+        "not_found": "Antigravity CLI (agy) ma nstabx fuq PATH. Installaha fuq https://antigravity.google/docs/cli/tutorial",
+        "timeout": "It-tiftix tal-kwota antigravità skada.",
+        "execution": "Ma setgħetx taħdem agy usage. {message}",
+        "signal": "agy usage kien interrott minn {signal}."
+      }
+    },
     "logs": {
       "description": "Uri logs tal-sejħiet tal-talbiet",
       "limit": "Numru ta' dħulijiet tal-log li għandhom jittellgħu (default: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Ikteb il-konfigurazzjoni anke meta OmniRoute jaħdem f'kontenitur u l-mira ma tkunx immuntata mill-host",
+      "unknownTool": "Għodda mhux magħrufa: {tool}. Appoġġjati: {tools}.",
+      "unreadable": "Ma setax jaqra {path}: {reason}. Xejn ma nbidel. Waħħal il-fajl jew editjah bl-idejn.",
+      "failed": "Ma setgħetx taġġorna l-konfigurazzjoni tal-klijent: {reason}"
+    },
     "contexts": {
       "description": "Immaniġġja l-kuntesti/profili tas-server (add, use, list, show, remove, rename, export, import)"
+    },
+    "disconnect": {
+      "description": "Ippunta klijent lura lejn il-fornitur tiegħu stess mingħajr ma OmniRoute jaħdem (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} mhix konnessa ma OmniRoute. Xejn x'jibdel.",
+      "done": "Skonnettjata {tool} minn OmniRoute. Aġġornat: {files}",
+      "noBaseline": "Ma nstab l-ebda backup minn qabel OmniRoute, għalhekk is-settings OmniRoute tneħħew aktar milli rrestawrati.",
+      "direct": "{tool} issa juża l-firma tiegħek stess jew iċ-ċavetta tal-fornitur direttament. It-talbiet tagħha jaqbżu l-baġits ta' OmniRoute, il-politiki ewlenin u r-reġistri tat-talbiet, u jiġu ċċarġjati lill-kont tal-fornitur tiegħek.",
+      "reconnectHint": "Biex taqleb lura, mexxi: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Immaniġġja l-lingwa tal-wiri tal-CLI",
@@ -1240,6 +1266,14 @@
       "unknown": "Kodiċi tal-lingwa mhux magħruf: {code}. Mexxi 'omniroute config lang list' biex tara l-kodiċijiet disponibbli.",
       "alreadySet": "Il-lingwa diġà hija ssettjata għal {code}.",
       "envHint": "Parir: tista' wkoll tissettja OMNIROUTE_LANG={code} fl-ambjent tiegħek."
+    },
+    "reconnect": {
+      "description": "Ippunta klijent lura lejn OmniRoute bis-settings ssejvjati waqt li kien konness (jaħdem OmniRoute waqaf)",
+      "alreadyConnected": "{tool} huwa diġà konness ma OmniRoute. Xejn x'jibdel.",
+      "noSnapshot": "Ma nstab l-ebda backup ta' {tool} konness ma' OmniRoute. Erġa' qabbad mid-dashboard (CLI Code ) jew ma': omniroute config set {toolId}",
+      "done": "Rekonnessi {tool} ma OmniRoute bis-settings salvati fuq {createdAt}. Aġġornat: {files}",
+      "missingKey": "Ma nstabet l-ebda ċavetta OmniRoute salvata għal {tool}. Issettja OPENAI_API_KEY fuq iċ-ċavetta API OmniRoute tiegħek qabel tużaha.",
+      "startHint": "Ibda OmniRoute qabel tuża l-klijent: it-talbiet tiegħu jfallu sakemm il-portal ikun jista' jintlaħaq."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "Erġa' installa d-deps nattivi fid-direttorju tar-runtime",
     "repair_force": "Ġiegħel installazzjoni mill-ġdid anki jekk valida",
     "clean": "Neħħi d-direttorju tar-runtime (jillibera spazju fuq id-disk)",
-    "clean_yes": "Aqbeż il-konferma"
+    "clean_yes": "Aqbeż il-konferma",
+    "agy": {
+      "description": "Aġġorna l-Antigravity CLI installat bl-użu tal-aġġornament uffiċjali tiegħu",
+      "error": {
+        "not_found": "Antigravity CLI (agy) ma nstabx fuq PATH. Installa l-ewwel: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Ma setgħetx taħdem agy update: {message}",
+        "signal": "agy update kien interrott minn {signal}."
+      }
+    }
   },
   "repl": {
     "description": "REPL interattiv multi-turn mal-LLM",

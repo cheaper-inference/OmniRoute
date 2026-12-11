@@ -38,7 +38,7 @@ Objektiivne funktsioonide võrdlus populaarsete avatud lähtekoodiga AI ruuterit
 
 ## Millal valida OmniRoute
 
-- Sa ise võõrustad ja tahad** maksimaalne pakkuja katvus** (423 pakkujat, 50 tasuta juurdepääsuga)
+- Sa ise võõrustad ja tahad** maksimaalne pakkuja katvus** (477 pakkujat, 50 tasuta juurdepääsuga)
 - Teil on vaja a** sisseehitatud MCP server** (LLM tööriistad, mälu, tööriistadena eksponeeritud oskused)
 - Teil on vaja**A2A protokoll** agentidevaheliste töövoogude jaoks
 - Sa tahad** sõrmejälgede vargus** (JA3/JA4), et vältida ülesvoolu CAPTCHAs tuvastamist

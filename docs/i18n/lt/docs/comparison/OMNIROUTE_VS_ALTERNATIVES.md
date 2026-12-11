@@ -38,7 +38,7 @@ Objektyvus funkcijų palyginimas su populiariais atvirojo kodo AI maršrutizator
 
 ## Kada rinktis OmniRoute
 
-- Savarankiškai priimate ir norite** maksimali teikėjo aprėptis** (423 teikėjų, 50 su nemokama prieiga)
+- Savarankiškai priimate ir norite** maksimali teikėjo aprėptis** (477 teikėjų, 50 su nemokama prieiga)
 - Jums reikia a** įmontuotas MCP serveris** (LLM įrankiai, atmintis, įgūdžiai rodomi kaip įrankiai)
 - Tau reikia**A2A protokolas** tarp agentų darbo eigoms
 - Tu nori** pirštų atspaudų slėpimas** (JA3/JA4), kad būtų išvengta aptikimo prieš srovę CAPTCHAs
