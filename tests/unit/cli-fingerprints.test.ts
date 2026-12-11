@@ -384,23 +384,26 @@ test("the memoize option keeps session_id and message_id stable across a rebuilt
   assert.notEqual(noMemoMetadata.message_id, firstMetadata.message_id);
 });
 
-test("a rejected metadata field suppresses the injection entirely", () => {
-  // A rejection recorded for `metadata` (the upstream 400'd on it and
-  // fieldDowngradeRecovery stripped it, or a param filter blocklists it)
-  // wins over the injection: re-injecting would recreate the exact 400 the
-  // recovery just removed. No metadata, no x-affinity — but the
-  // shape-independent header identity (User-Agent) still applies.
-  const result = applyFingerprint(
-    "mistral",
-    { Authorization: "Bearer token" },
-    { model: "mistral-large-latest", messages: [], stream: true },
-    { isFieldRejected: (field) => field === "metadata" }
-  );
+test("a rejected metadata field suppresses the injection entirely", async () => {
+  // The User-Agent is call-time env-sensitive: keep the default pin.
+  await withEnv({ MISTRAL_VIBE_CLIENT_VERSION: undefined }, () => {
+    // A rejection recorded for `metadata` (the upstream 400'd on it and
+    // fieldDowngradeRecovery stripped it, or a param filter blocklists it)
+    // wins over the injection: re-injecting would recreate the exact 400 the
+    // recovery just removed. No metadata, no x-affinity — but the
+    // shape-independent header identity (User-Agent) still applies.
+    const result = applyFingerprint(
+      "mistral",
+      { Authorization: "Bearer token" },
+      { model: "mistral-large-latest", messages: [], stream: true },
+      { isFieldRejected: (field) => field === "metadata" }
+    );
 
-  assert.equal(result.headers["User-Agent"], "mistral-client-python/Mistral-Vibe/3.2.2");
-  assert.equal("x-affinity" in result.headers, false);
-  const parsed = JSON.parse(result.bodyString) as Record<string, unknown>;
-  assert.equal("metadata" in parsed, false);
+    assert.equal(result.headers["User-Agent"], "mistral-client-python/Mistral-Vibe/3.2.2");
+    assert.equal("x-affinity" in result.headers, false);
+    const parsed = JSON.parse(result.bodyString) as Record<string, unknown>;
+    assert.equal("metadata" in parsed, false);
+  });
 });
 
 test("a rejected metadata field leaves a preserved client block without x-affinity", () => {

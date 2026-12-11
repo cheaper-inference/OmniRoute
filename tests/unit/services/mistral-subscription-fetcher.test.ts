@@ -187,13 +187,17 @@ test("a 403 permission denial resolves to no plan data and cancels the unread er
   let jsonCalls = 0;
   // Duck-typed error response: the fetcher must CANCEL the unread body (so
   // the undici socket returns to the pool) and never read it — only then can
-  // its content never reach the logger.
+  // its content never reach the logger. The cancel returns a REJECTED
+  // promise, the real shape of canceling an already-errored undici body —
+  // production swallows it via .catch, and the mock thereby takes the real
+  // non-2xx path instead of falling into the generic catch.
   const errorResponse = {
     ok: false,
     status: 403,
     body: {
       cancel: () => {
         bodyCancelCalls++;
+        return Promise.reject(new TypeError("terminated"));
       },
     },
     json: () => {
@@ -218,6 +222,7 @@ test("a 403 permission denial resolves to no plan data and cancels the unread er
   assert.equal(getMistralUserPlanLabel("conn-403"), null);
   assert.equal(bodyCancelCalls, 1, "the unread error body must be canceled exactly once");
   assert.equal(jsonCalls, 0, "the error body must never be read");
+  // The never-reject contract holds even though cancel() rejected.
 
   // Negative cache: within 5 minutes the denied endpoint is not re-fetched.
   await refreshMistralSubscriptionPlan({
