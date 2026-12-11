@@ -1,0 +1,1 @@
+- **fix(models):** List AI Horde chat fallback models alongside image models when no provider connection is saved.

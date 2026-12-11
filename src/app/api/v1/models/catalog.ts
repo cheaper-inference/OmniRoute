@@ -1314,7 +1314,13 @@ async function prepareCatalogBuild(
       blockedProviders.has(canonicalProviderId)
     )
       continue;
-    if (isNoAuthRawProviderPrefix(canonicalProviderId, alias)) continue;
+    // A no-auth display alias can differ from the routable chat registry prefix (AI Horde).
+    if (
+      isNoAuthRawProviderPrefix(canonicalProviderId, alias) &&
+      (PROVIDER_ID_TO_ALIAS[canonicalProviderId] !== alias ||
+        !prefixRoutesToProvider(alias, canonicalProviderId))
+    )
+      continue;
 
     if (!activeAliases.has(alias) && !activeAliases.has(canonicalProviderId)) {
       continue;
