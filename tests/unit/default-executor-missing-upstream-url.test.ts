@@ -167,3 +167,13 @@ describe("OpenAI", () => {
   test("openai uses its registered endpoint", (context) =>
     assertRequestUrl(context, "openai", "https://api.openai.com/v1/chat/completions"));
 });
+
+describe("provider aliases", () => {
+  test("getExecutor resolves a provider alias before the generic executor", async () => {
+    const { getExecutor } = await import("../../open-sse/executors/index.ts");
+    const viaAlias = await getExecutor("opencode");
+    const viaId = await getExecutor("opencode-zen");
+    assert.equal(viaAlias.constructor.name, viaId.constructor.name);
+    assert.notEqual(viaAlias.constructor.name, "DefaultExecutor");
+  });
+});
