@@ -15,7 +15,7 @@
  * ACP half), keeping this repository's error and lifecycle conventions.
  */
 import fs from "node:fs";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import os from "node:os";
 import path from "node:path";
 
@@ -346,9 +346,26 @@ export function turnFailure(detail: string, core: string, instructions: string):
 let shimDir: string | null = null;
 let shimDirPromise: Promise<string> | null = null;
 
+/**
+ * An asset emitted by the bundler beside the server chunks, from its public
+ * path (`/_next/static/media/…`). Bundled code receives a webpack public-path
+ * shim instead of a file URL — its protocol is empty and it fails
+ * `fileURLToPath`'s brand check.
+ */
+export function resolveBundledAsset(
+  publicPath: { protocol: string; pathname: string },
+  chunkDir: string
+): string {
+  const relative = publicPath.pathname.replace(/^\/_next\/?/, "");
+  return fileURLToPath(new URL(relative, pathToFileURL(`${chunkDir}${path.sep}`)));
+}
+
 /** The stdio MCP server agy is given as `nc`, resolved from this file. */
 export function mcpServerPath(): string {
-  return fileURLToPath(new URL("../lib/agy-mcp-server.mjs", import.meta.url));
+  const url = new URL("../lib/agy-mcp-server.mjs", import.meta.url);
+  if (url.protocol === "file:") return fileURLToPath(url);
+  const chunkDir = typeof __dirname === "string" ? __dirname : import.meta.dirname;
+  return resolveBundledAsset(url, chunkDir);
 }
 
 function shellQuote(value: string): string {
