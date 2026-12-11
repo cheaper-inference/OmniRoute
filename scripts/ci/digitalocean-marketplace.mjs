@@ -237,7 +237,7 @@ export async function verify(env, { fetch = globalThis.fetch, log = console.log 
     if (response.status !== 200) throw new Error(httpError(response, html, token));
     const listedVersion =
       /"custom_data":\{"version":"(\d+\.\d+\.\d+)"/.exec(html)?.[1] ??
-      /<strong>Version<\/strong>\s*(?:<!-- -->)?\s*(\d+\.\d+\.\d+)/.exec(html)?.[1];
+      /<strong>Version<\/strong>\s{0,20}(?:<!-- -->\s{0,20})?(\d+\.\d+\.\d+)/.exec(html)?.[1];
     if (!listedVersion) throw new Error("Version not found in the listing.");
 
     const current = listedVersion === version;
