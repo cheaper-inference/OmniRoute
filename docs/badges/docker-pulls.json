@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "label": "docker pulls",
-  "message": "2.4M",
+  "message": "2.5M",
   "color": "2496ED",
   "namedLogo": "docker",
   "cacheSeconds": 3600

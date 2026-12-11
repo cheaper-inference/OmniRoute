@@ -86,7 +86,7 @@ Kila hesabu imeorodheshwa, haijajaribiwa kwa kila simu: inasema orodha hiyo inao
 Takwimu tatu zinatoka kwa katalogi sawa, iliyokaguliwa mnamo 2026-11-23:
 
 - **Takwimu halisi, ~ 111M tokeni za bure kwa mwezi.** Kila sehemu iliyoshirikiwa huhesabiwa mara moja, kwa hivyo miundo mitano nyuma ya posho moja ya kila siku ni posho moja. Hivi ndivyo akaunti moja katika kila mtoa huduma inaweza kutumia. Salio za kujisajili haziongezi chochote kwake leo.
-- **Umbo kubwa, ~ 11.7B muhtasari wa safu kwa safu** , ofa zilizomalizika zimejumuishwa. Hivi ndivyo katalogi zingine zinavyohesabu. Takriban yote ni historia: 94.4% kutoka kwa matoleo ambayo hayapo tena. README inaashiria takwimu hii na nyota. Tanbihi yake inatoa lebo ya jumla ya safu mlalo, takwimu halisi na kiungo cha sehemu hii.
+- **Umbo kubwa, ~ 11.7B muhtasari wa safu kwa safu** , ofa zilizomalizika zimejumuishwa. Hivi ndivyo katalogi zingine zinavyohesabu. Takriban yote ni historia: 94.3% kutoka kwa matoleo ambayo hayapo tena. README inaashiria takwimu hii na nyota. Tanbihi yake inatoa lebo ya jumla ya safu mlalo, takwimu halisi na kiungo cha sehemu hii.
 - **Katalogi ya moja kwa moja, ~ 650M muhtasari kwa kila safu ya moja kwa moja** : jumla ya safu mlalo kwa safu bila matoleo yaliyokamilika.
 
 Njia ya safu kwa safu (`row-sum-v1`) inafuata sheria nne:

@@ -1409,7 +1409,7 @@ Ohun tí a fi kọ OmniRoute, gẹ́gẹ́ bí a ti ṣàlàyé nínú [`package
   <tr><td nowrap><b>Àkókò ìṣiṣẹ́</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x láti 22.22.2, àti 24.x sí 26.x). Bun 1.4.2 jẹ́ pinned nìkan láti ṣiṣẹ́ àwọn script ìkọ́lé díẹ̀ àti ọ̀nà ìbámu tí ó dá lórí ìsapá tó dára jù; kì í ṣe àkókò ìṣiṣẹ́ tí a ń ṣe àtìlẹ́yìn</td></tr>
   <tr><td nowrap><b>Èdè</b></td><td>TypeScript 6 fún app àti ẹ́ńjìnnì ṣiṣàn (<code>src/</code> àti <code>open-sse/</code>); CLI <code>omniroute</code> nínú <code>bin/</code> jẹ́ JavaScript ES-module</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, pẹ̀lú Keak CI UI Kit tí a ti kó sínú (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Àkójọpọ̀ dátà</b></td><td>SQLite pẹ̀lú ìkọ̀wé WAL nípasẹ̀ better-sqlite3, pẹ̀lú ẹ̀wọ̀n àfidípò driver — modulu 178 nínú <code>src/lib/db/</code>, migrations 269</td></tr>
+  <tr><td nowrap><b>Àkójọpọ̀ dátà</b></td><td>SQLite pẹ̀lú ìkọ̀wé WAL nípasẹ̀ better-sqlite3, pẹ̀lú ẹ̀wọ̀n àfidípò driver — modulu 178 nínú <code>src/lib/db/</code>, migrations 271</td></tr>
   <tr><td nowrap><b>Ìrántí</b></td><td>Ìṣàwárí ọ̀rọ̀-kíkún SQLite FTS5 + vector embeddings tí a ti quantize sí int8 pẹ̀lú ìdíwọ́n tí ó ní irú; Qdrant jẹ́ àṣàyàn</td></tr>
   <tr><td nowrap><b>Àwọn schema</b></td><td>Zod 4 — àwọn àdéhùn API àti ìmúdájú àbájáde/àkópọ̀ irinṣẹ́ MCP</td></tr>
   <tr><td nowrap><b>Àwọn protocol</b></td><td>MCP (stdio / SSE / Streamable HTTP, irinṣẹ́ 110) + A2A v0.3 (JSON-RPC 2.0 + SSE) pẹ̀lú ìbámu client A2A v1.0</td></tr>
