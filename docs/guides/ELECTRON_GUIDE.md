@@ -326,6 +326,9 @@ starting a sandbox container.
 The Microsoft Store delivers app updates. The dashboard skips release lookups and hides
 its update banner and download link. [Microsoft Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
+The dashboard also hides the partner cards on the home page (Kimi, Cheaper Inference and
+OmniCopilot) and the Kimi Coding preset on the Combos page.
+
 #### Building the .msix
 
 Once the workflow is on the repository's default branch, open **Actions → Build Microsoft Store MSIX → Run workflow**.
