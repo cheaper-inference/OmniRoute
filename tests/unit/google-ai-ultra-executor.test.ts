@@ -194,6 +194,58 @@ test("the stream translates steps to OpenAI chunks and finishes with usage", asy
   assert.ok(text.endsWith("data: [DONE]\n\n"));
 });
 
+test("a streamed tool call becomes OpenAI tool_call deltas with its signature", async () => {
+  const events = [
+    {
+      event_type: "step.start",
+      index: 0,
+      step: { type: "thought", signature: "skip_thought_signature_validator" },
+    },
+    {
+      event_type: "step.start",
+      index: 1,
+      step: { type: "function_call", id: "c1", name: "read", arguments: {} },
+    },
+    { event_type: "step.delta", index: 1, delta: { type: "arguments_delta", arguments: '{"p":' } },
+    { event_type: "step.delta", index: 1, delta: { type: "arguments_delta", arguments: '"a"}' } },
+    {
+      event_type: "interaction.completed",
+      interaction: {
+        status: "completed",
+        usage: { total_input_tokens: 1, total_output_tokens: 2 },
+      },
+    },
+  ];
+  stubFetch(
+    () =>
+      new Response(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""), {
+        status: 200,
+        headers: { "content-type": "text/event-stream" },
+      })
+  );
+  const response = await execute({ messages: [{ role: "user", content: "go" }] }, true);
+  const text = await response.text();
+  const chunks = text
+    .split("\n\n")
+    .filter((block) => block.startsWith("data: ") && block !== "data: [DONE]")
+    .map((block) => JSON.parse(block.slice(6)));
+  const calls = chunks.filter((chunk) => chunk.choices[0].delta.tool_calls);
+  assert.equal(
+    calls[0].choices[0].delta.tool_calls[0].extra_content.google.thought_signature,
+    "skip_thought_signature_validator"
+  );
+  assert.deepEqual(calls[0].choices[0].delta.tool_calls[0].function, {
+    name: "read",
+    arguments: "",
+  });
+  const args = calls
+    .slice(1)
+    .map((chunk) => chunk.choices[0].delta.tool_calls[0].function.arguments)
+    .join("");
+  assert.equal(args, '{"p":"a"}');
+  assert.equal(chunks.at(-1).choices[0].finish_reason, "tool_calls");
+});
+
 test("an upstream error keeps its status and surfaces the message", async () => {
   stubFetch(
     () =>
