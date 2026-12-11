@@ -79,7 +79,7 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 268,
+    "batchSeq": 269,
     "ciRuns": 161,
     "landedPrs": 303,
     "landedBatches": 148,
@@ -88,17 +88,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-08T23:35:24.376Z",
-      "type": "flaky-rerun",
-      "batchId": "b111",
-      "prs": [
-        22073
-      ],
-      "sha": "2e603d954b14623508294d4518e11094cb8725ff",
-      "detail": "re-running the failed jobs of b111 once (Gate / CI, Unit Tests (14/16)) before dequeuing #22073",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48188075733"
-    },
     {
       "at": "2026-12-08T23:52:16.182Z",
       "type": "checks-green",
@@ -2967,9 +2956,15 @@
       ],
       "sha": "d84501477732413746a76c1af7f79a868723e9fd",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48846540097"
+    },
+    {
+      "at": "2026-12-11T19:01:09.883Z",
+      "type": "queue-stalled",
+      "detail": "eligible PRs waiting with nothing in flight since 2026-12-11 18:23Z, for more than 33 min (batch.maxWaitMinutes + 30)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48853509029"
     }
   ],
-  "updatedAt": "2026-12-11T18:53:02.577Z",
+  "updatedAt": "2026-12-11T19:01:12.753Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2979,5 +2974,16 @@
     "culpritNamed": 1,
     "culpritUnnamed": 0,
     "namedLanded": 0
+  },
+  "stalled": {
+    "since": "2026-12-11T18:23:03.483Z",
+    "reasons": [
+      "eligible PRs waiting with nothing in flight since 2026-12-11 18:23Z, for more than 33 min (batch.maxWaitMinutes + 30)"
+    ],
+    "openedAt": "2026-12-11T19:01:09.883Z",
+    "kinds": [
+      "waiting"
+    ],
+    "notified": true
   }
 }
