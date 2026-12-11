@@ -4,21 +4,20 @@
 
 ---
 
-> **প্রামাণিক উৎস:** `src/lib/agentSkills/` (ক্যাটালগ, জেনারেটর, পার্সারসমূহ) + `skills/` ডিরেক্টরি (SKILL.md ফাইলসমূহ)
-> **সর্বশেষ হালনাগাদ:** 2026-08-02 — v3.8.50
+> **সত্যের উত্স:** `src/lib/agentSkills/` (ক্যাটালগ, জেনারেটর, পার্সার) + `skills/` ডিরেক্টরি (SKILL.md ফাইল)
 
-Agent Skills হলো কাঠামোবদ্ধ SKILL.md ফাইল, যা বহিরাগত এজেন্ট, MCP ক্লায়েন্ট এবং A2A অর্কেস্ট্রেটরকে OmniRoute-এর REST API ও CLI কীভাবে ব্যবহার করতে হয় তা শেখায়। [Omni Skills](./SKILLS.md)-এর বিপরীতে (যেগুলো OmniRoute-এর ভেতরে কার্যকর করা LLM টুলের সংজ্ঞা), Agent Skills হলো একটি _ডকুমেন্টেশন ক্যাটালগ_ — স্থির markdown, যা সরাসরি এজেন্টের কনটেক্সটে সরবরাহ করা যায়।
+এজেন্ট স্কিল হল স্ট্রাকচার্ড SKILL.md ফাইল যা বহিরাগত এজেন্ট, MCP ক্লায়েন্ট এবং A2A অর্কেস্ট্রেটরদের শেখায় কিভাবে OmniRoute's REST API এবং CLI ব্যবহার করতে হয়। [Omni Skills](./SKILLS.md) (যা OmniRoute ভিতরে নির্বাহিত LLM টুলের সংজ্ঞা) থেকে ভিন্ন, এজেন্ট স্কিল হল একটি _ডকুমেন্টেশন ক্যাটালগ_ — স্ট্যাটিক মার্কডাউন যা সরাসরি এজেন্ট প্রসঙ্গে খাওয়ানো যেতে পারে।
 
 ---
 
-## সংক্ষিপ্ত বিবরণ
+## ওভারভিউ
 
-ক্যাটালগটিতে **45টি Agent Skills** (23টি REST API + 21টি CLI + 1টি কনফিগারেশন ওয়ার্কফ্লো) রয়েছে। প্রতিটি স্কিলে রয়েছে:
+ক্যাটালগ রয়েছে** 45 এজেন্ট দক্ষতা** (23 REST API + 21 CLI + 1 কনফিগারেশন ওয়ার্কফ্লো)। প্রতিটি দক্ষতা আছে:
 
-- একটি **ক্যানোনিক্যাল ID** (`omni-auth`, `cli-serve` ইত্যাদি)
-- `skills/{id}/SKILL.md`-এ একটি **SKILL.md** ফাইল, যাতে YAML frontmatter (`name`, `description`) + সমৃদ্ধ markdown বডি রয়েছে
-- OpenAPI স্পেসিফিকেশন ও CLI রেজিস্ট্রি থেকে প্রাপ্ত **REST এন্ডপয়েন্টসমূহ** (API স্কিল) অথবা **CLI সাবকমান্ডসমূহ** (CLI স্কিল)
-- সরাসরি ফেচ করার জন্য একটি **GitHub raw URL**: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- ক** ক্যানোনিকাল ID** (`omni-auth`, `cli-serve`, ইত্যাদি)
+- ক**SKILL.md** `skills/{id}/SKILL.md` এ YAML ফ্রন্টম্যাটার (`name`, `description`) + সমৃদ্ধ মার্কডাউন বডি সহ ফাইল করুন
+- **REST শেষ পয়েন্ট** (API দক্ষতা) বা**CLI সাবকমান্ড** (CLI দক্ষতা) OpenAPI spec এবং CLI রেজিস্ট্রি থেকে প্রাপ্ত
+- ক**GitHub কাঁচা URL** লাইভ আনার জন্য: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ A2A স্কিল `list-capabilities` সম্পূর্ণ 45-স্কি
 
 ---
 
-## বহিরাগত এজেন্টগুলো যেভাবে স্কিল ব্যবহার করে
+## কিভাবে বহিরাগত এজেন্ট দক্ষতা গ্রাস
 
-### 1. REST-এর মাধ্যমে অনুসন্ধান
+### 1. REST এর মাধ্যমে আবিষ্কার
 
 ```bash
-# সম্পূর্ণ ক্যাটালগ সংগ্রহ করুন
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# কনটেক্সট ইনজেকশনের জন্য SKILL.md সংগ্রহ করুন
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. MCP-এর মাধ্যমে অনুসন্ধান
+### 2. MCP এর মাধ্যমে আবিষ্কার
 
 ```typescript
-// একটি Claude Desktop / Cursor MCP ক্লায়েন্টে:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → প্রতিটির rawUrl-সহ AgentSkill-এর অ্যারে
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. A2A-এর মাধ্যমে অনুসন্ধান
+### 3. A2A এর মাধ্যমে আবিষ্কার
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table হলো একটি markdown টেবিল, যাতে সব 45টি skill ID + rawUrl কলাম রয়েছে
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. সরাসরি GitHub raw ফেচ (সার্ভারের প্রয়োজন নেই)
+### 4. সরাসরি GitHub কাঁচা আনা (কোন সার্ভারের প্রয়োজন নেই)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 

@@ -4,19 +4,15 @@
 
 ---
 
-> **Həqiqət mənbəyi:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Son yenilənmə:** 2026-06-28 — v3.8.40
+> **Həqiqətin mənbəyi:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute platform hadisələri zamanı HTTP webhook-ları işə sala bilər. Onlardan
-Slack, PagerDuty, Datadog, daxili xəbərdarlıq xidmətləri və ya istənilən HTTP qəbuledicisi ilə inteqrasiya üçün istifadə edin.
+OmniRoute platforma hadisələri üzərində HTTP webhooks işə sala bilər. Slack, PagerDuty, Datadog, daxili xəbərdarlıq xidmətləri və ya hər hansı HTTP qəbuledicisi ilə inteqrasiya etmək üçün onlardan istifadə edin.
 
-Dispetçer hər çatdırılmanı HMAC-SHA256 ilə imzalayır, müvəqqəti
-xətalar zamanı yenidən cəhd edir, hər webhook üzrə çatdırılma vəziyyətini izləyir və
-davamlı olaraq uğursuz olan son nöqtələri avtomatik deaktiv edir.
+Dispetçer hər bir çatdırılmanı HMAC-SHA256 ilə imzalayır, keçici nasazlıqlara yenidən cəhd edir, hər veb-qanda çatdırılma sağlamlığını izləyir və uğursuzluğa davam edən son nöqtələri avtomatik söndürür.
 
 ## Dəstəklənən Hadisələr
 
-`WebhookEvent` növü (`src/lib/webhooks/eventDescriptions.ts`, `src/lib/webhookDispatcher.ts` tərəfindən istehlak olunur) hazırda səkkiz hadisəni modelləşdirir:
+`WebhookEvent` növü (`src/lib/webhooks/eventDescriptions.ts`) dəstəklənən hadisələri müəyyən edir:
 
 | Hadisə                    | Nə vaxt yanır                                                                                                     |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -26,32 +22,26 @@ davamlı olaraq uğursuz olan son nöqtələri avtomatik deaktiv edir.
 | `proxy.set_aside`         | Proksi hovuz üzvü təkrar imtinalardan sonra kənara qoyulur (yalnız keçid)                                         |
 | `proxy.pool.exhausted`    | Proksi hovuz dairəsinin hər bir üzvü bir kənara qoyulur                                                           |
 | `provider.reset_redeemed` | Banklaşdırılmış sıfırlamaları avtomatik tətbiq edin, sıfırlanmış kredit və ya Claude həftəlik sessiya sıfırlaması |
-| `provider.exhausted`      | Provayderin hər hesabı soyuyur (hər provayderə ən çoxu 10 dəqiqədə bir dəfə)                                      |
+| `provider.exhausted`      | Provayderin hər hesabı soyuyur (hər 10 dəqiqədə bir provayderə ən azı bir dəfə)                                   |
+| `token.refresh_failed`    | Provayder bağlantısı üçün OAuth nişanı yeniləməsi uğursuz oldu (açıq abunə tələb olunur)                          |
 | `test.ping`               | Testin son nöqtəsi tərəfindən istifadə edilən sintetik hadisə                                                     |
 
-Abunələr hər hadisəni almaq üçün hərfi `"*"` qəbul edir. `events` -də naməlum hadisə adları göndərilmə zamanı nəzərə alınmır.
+Abunəliklər standart hadisələr üçün `"*"` qəbul edir. `"*"` ilə abunə olan zaman da daxil olmaqla, OAuth yeniləmə xəbərdarlıqlarını almaq üçün açıq şəkildə `"token.refresh_failed"` əlavə edin. Yeniləmə siqnalları provayderi, əlaqə ID və sabit `refresh_failed` təsnifatını daşıyır. Etibarnamələr və yuxarı xəta təfərrüatları istisna edilir.
 
-> Qeyd: dispetçer API simlidir, lakin bəzi qeyri-`test.ping` hadisələri üçün istehsal zəng saytları hələ də eniş edir. Hazırda buraxılışınızda hansı yolların dispetçeri işə saldığını görmək üçün `grep dispatchEvent` yoxlayın.
+> Qeyd: dispetçer API simlidir, lakin bəzi qeyri-`test.ping` hadisələri üçün istehsal zəng saytları hələ də eniş edir. Hazırda buraxılışınızda dispetçeri hansı yolların işə saldığını görmək üçün `grep dispatchEvent` yoxlayın.
 
-## Arxitektura
+## Memarlıq
 
 ```
-Çağıran tərəf (işləyici, xidmət, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> webhook.events üzrə filtrlə
-    -> hər uyğunluq üçün (paralel olaraq):
-       deliverWebhook(url, payload, secret)
-         faydalı yükü yarat { event, timestamp, data }
-         gövdəni HMAC-SHA256 ilə imzala (secret varsa)
-         10 san. taymautla POST göndər
-         5xx / şəbəkə xətası zamanı 3 dəfəyədək yenidən cəhd et
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Göndərmə çağıran tərəf üçün başladılıb unudulan rejimdədir: `Promise.allSettled`
-hər webhook üzrə xətaları udur ki, nasaz bir qəbuledici digərlərini bloklamasın.
+İşçi Node.js serverindən başlayır və yenidən başladıqdan sonra gözlənilən çatdırılmalara davam edir. Hər növbəli çatdırılma bütün cəhdlərdə eyni `X-Webhook-Id` daşıyır. Qəbuledici sorğunu qəbul etdikdən sonra və SQLite qeyd etməzdən əvvəl yenidən başladın nəticə dublikata səbəb ola bilər. Qəbuledicilər təkmilləşdirmək üçün ID dən istifadə edə bilərlər.
 
 ## HMAC ilə imzalama
 
@@ -86,44 +76,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Həmişə hər hansı JSON emalından əvvəl **xam** sorğu gövdəsini yoxlayın.
 
-## Təkrar cəhd və xəta siyasəti
+## Yenidən cəhd və uğursuzluq siyasəti
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Növbəyə qoyulmuş çatdırılmalar aşağıdakı siyasətdən istifadə edir:
 
-- Hər cəhd üçün 10 saniyəlik vaxt limiti (`AbortController`).
-- HTTP 2xx uğurlu hesab olunur.
-- HTTP 3xx/4xx təkrar cəhd edilməyən yekun status hesab olunur — `success = res.ok`
-  ilə çatdırılmış kimi qeydə alınır.
-- HTTP 5xx və şəbəkə xətaları eksponensial gecikmə ilə təkrar sınanır:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- `maxRetries` sayda təkrar cəhddən sonra çatdırılma uğursuz kimi qeydə alınır.
-- Hər çatdırılma `last_triggered_at`, `last_status` sahələrini yeniləyir və
-  `failure_count` sahəsini ya sıfırlayır, ya da artırır.
-- Dispetçer hər çoxsaylı göndərişdən sonra `disableWebhooksWithHighFailures(10)` çağırır,
-  buna görə `failure_count >= 10` olan istənilən webhook avtomatik olaraq deaktiv edilir.
+- Hər cəhd üçün 10 saniyə fasilə (`AbortController`).
+- HTTP 2xx uğur sayılır.
+- HTTP 4xx və bloklanmış istiqamətlər təkrar cəhd etmədən uğursuz olur. İstiqamətləndirmələr hər atlamada gedən URL mühafizəçisi tərəfindən yoxlanılır.
+- HTTP 5xx və şəbəkə xətaları eksponensial geriləmə ilə yenidən yoxlanılır: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Dörd cəhddən sonra çatdırılma uğursuz kimi qeyd olunur.
+- Hər bir çatdırılma `last_triggered_at`, `last_status` yeniləyir və `failure_count` sıfırlayır və ya artırır.
+- `failure_count >= 10` ilə webhook avtomatik olaraq deaktiv edilir.
 
 ## Verilənlər bazası
 
-`webhooks` cədvəli (`011_webhooks.sql` miqrasiyası):
+Cədvəl `webhooks` (miqrasiya `011_webhooks.sql`):
 
-| Sütun               | Növ     | Qeydlər                                        |
-| ------------------- | ------- | ---------------------------------------------- |
-| `id`                | TEXT PK | UUID                                           |
-| `url`               | TEXT    | Təyinat URL-i                                  |
-| `events`            | TEXT    | JSON massivi; standart dəyər `["*"]`           |
-| `secret`            | TEXT    | HMAC sirri (verilmədikdə avtomatik yaradılır)  |
-| `enabled`           | INT     | 0/1; standart dəyər 1-dir                      |
-| `description`       | TEXT    | İstəyə bağlı istifadəçi etiketi                |
-| `created_at`        | TEXT    | `datetime('now')`                              |
-| `last_triggered_at` | TEXT    | Hər çatdırılma cəhdində yenilənir              |
-| `last_status`       | INT     | Son cəhdin HTTP statusu (0 = şəbəkə)           |
-| `failure_count`     | INT     | Uğurlu olduqda 0-a sıfırlanır, xətada +1 artır |
+| Sütun               | Növ     | Qeydlər                                       |
+| ------------------- | ------- | --------------------------------------------- |
+| `id`                | TEXT PK | UUID                                          |
+| `url`               | TEXT    | Təyinat URL                                   |
+| `events`            | TEXT    | JSON massivi; standart `["*"]`                |
+| `secret`            | TEXT    | HMAC sirri (verilmədikdə avtomatik yaradılır) |
+| `enabled`           | INT     | 0/1; default olaraq 1                         |
+| `description`       | TEXT    | İsteğe bağlı insan etiketi                    |
+| `created_at`        | TEXT    | `datetime('now')`                             |
+| `last_triggered_at` | TEXT    | Hər çatdırılma cəhdində yenilənir             |
+| `last_status`       | INT     | son cəhdin HTTP statusu (0 = şəbəkə)          |
+| `failure_count`     | INT     | Uğurda 0-a, uğursuzluqda + 1-ə sıfırlanır     |
 
-Çatdırılma tarixçəsi `webhooks` sətrindəki ümumi sayğaclara əlavə olaraq, ayrıca
-`webhook_deliveries` cədvəlində saxlanılır (`069_webhook_deliveries.sql` miqrasiyası,
-hər cəhddə `src/lib/db/webhookDeliveries.ts::insertDelivery` vasitəsilə yazılır).
-Növ metadatası (Slack / Discord / Telegram / fərdi faydalı yük çeviriciləri)
-`070_webhooks_kind_metadata.sql` tərəfindən əlavə edilib.
+Çatdırılma tarixçəsi `webhooks` cərgəsindəki ümumi sayğaclara əlavə olaraq, çatdırılma yekun nəticəyə çatdıqda, xüsusi `webhook_deliveries` cədvəlində (miqrasiya `069_webhook_deliveries.sql`) saxlanılır. `webhook_delivery_queue` cədvəli gözlənilən yükləri, cəhdlərin saylarını və tamamlanana qədər təkrar cəhd cədvəllərini saxlayır. Növ metadata (Slack / Discord / Telegram / xüsusi faydalı yük transformatorları) `070_webhooks_kind_metadata.sql` tərəfindən əlavə edildi.
 
 ## REST API
 

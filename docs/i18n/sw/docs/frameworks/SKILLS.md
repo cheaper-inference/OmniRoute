@@ -4,34 +4,33 @@
 
 ---
 
-> **Chanzo rasmi:** `src/lib/skills/` na `src/app/api/skills/`
-> **Ilisasishwa mara ya mwisho:** 2026-06-28 — v3.8.40
+> **Chanzo cha ukweli:** `src/lib/skills/` na `src/app/api/skills/`
 
-OmniRoute hutoa mfumo wa Skills unaoweza kupanuliwa ambao huruhusu modeli za lugha (na waendeshaji) kuunganisha uwezo unaoweza kutumika tena — kuanzia kusoma mfumo wa faili na kutuma maombi ya HTTP hadi utekelezaji wa msimbo uliotengwa na ujuzi ulioratibiwa kutoka sokoni.
+OmniRoute inafichua muundo wa Ujuzi unaopanuka ambao huruhusu miundo ya lugha (na waendeshaji) kutunga uwezo unaoweza kutumika tena — kutoka kwa usomaji wa mfumo wa faili na maombi ya HTTP ya utekelezaji wa msimbo wa sanduku la mchanga na ujuzi ulioratibiwa wa soko.
 
-Skill ni kitengo cha kazi chenye toleo na kilichofafanuliwa kwa schema. OmniRoute inaweza kuingiza skills kama ufafanuzi wa zana katika maombi yanayotumwa, kunasa miito ya zana inayorudi kutoka kwa modeli, kuendesha handler inayolingana, na kurudisha matokeo kwa modeli ili mazungumzo yaweze kuendelea. Modeli haioni kamwe utekelezaji — inaona kiolesura cha zana pekee.
+Ujuzi ni kitengo cha kazi kilichotolewa, kilichoainishwa na schema. OmniRoute inaweza kuingiza ujuzi kama ufafanuzi wa zana katika maombi yanayotoka nje, kunasa simu za zana zinazorudi kutoka kwa modeli, kuendesha kidhibiti kinacholingana, na kurudisha matokeo kwa modeli ili mazungumzo yaendelee. Mfano huoni kamwe utekelezaji — tu kiolesura cha zana.
 
 ---
 
-## Agent Skills dhidi ya Omni Skills
+## Ujuzi wa Wakala dhidi ya Ujuzi wa Omni
 
-OmniRoute ina mifumo miwili tofauti lakini inayokamilishana ya skill:
+OmniRoute ina mifumo miwili tofauti ya ujuzi lakini inayosaidiana:
 
-| Kipengele                     | **Omni Skills** (hati hii)                                                   | **Agent Skills**                                                                                       |
-| :---------------------------- | :--------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
-| Madhumuni                     | Uingizaji wa zana za LLM + utekelezaji uliotengwa                            | Katalogi ya SKILL.md kwa maajenti wa nje kugundua na kutumia                                           |
-| Chanzo rasmi                  | `src/lib/skills/` + soko                                                     | `src/lib/agentSkills/` + saraka ya `skills/`                                                           |
-| Hali ya wakati wa utekelezaji | Huingizwa katika maombi yanayotumwa, hutekelezwa kwenye matukio ya tool-call | Katalogi tuli ya markdown + endpoints za ugunduzi za REST/MCP/A2A                                      |
-| Anayeitumia                   | OmniRoute yenyewe (uelekezaji wa combo, miito ya LLM inayoingia)             | Maajenti wa nje, clients za MCP, orchestrators za A2A                                                  |
-| Idadi                         | Hubadilika (hutegemea soko)                                                  | Vipengee 45 vya katalogi (23 vya API + 21 vya CLI + 1 cha usanidi)                                     |
-| Muundo                        | `SkillDefinition` yenye schema ya zana + handler                             | Frontmatter ya `SKILL.md` + mwili wa markdown                                                          |
-| Ugunduzi                      | REST ya `/api/skills/*` + zana za MCP za `omniroute_skills_*`                | REST ya `/api/agent-skills/*` + zana za MCP za `omniroute_agent_skills_*` + `list-capabilities` ya A2A |
+| Dimension                  | **Ujuzi wa Omni** (daktari huyu)                                                | **Ujuzi wa Wakala**                                                                   |
+| :------------------------- | :------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------ |
+| Kusudi                     | LLM chombo sindano + sandboxed utekelezaji                                      | SKILL.md katalogi kwa mawakala wa nje kugundua na kutumia                             |
+| Chanzo cha ukweli          | soko la `src/lib/skills/` +                                                     | `src/lib/agentSkills/` + `skills/` saraka                                             |
+| Hali ya wakati wa kukimbia | Imeingizwa katika maombi ya nje, yanayotekelezwa kwenye matukio ya simu ya zana | Katalogi isiyobadilika ya ugunduzi + REST/MCP/A2A mwisho wa ugunduzi                  |
+| Nani anaitumia             | OmniRoute yenyewe (uelekezaji wa combo, simu za LLM zinazoingia)                | Mawakala wa nje, wateja MCP, waimbaji wa A2A                                          |
+| Hesabu                     | Kigeugeu (kinachoendeshwa na soko)                                              | Maingizo 45 ya katalogi (23 API + 21 CLI + 1 usanidi)                                 |
+| Umbizo                     | `SkillDefinition` iliyo na kidhibiti cha schema +                               | `SKILL.md` frontmatter + markdown mwili                                               |
+| Ugunduzi                   | `/api/skills/*` REST + `omniroute_skills_*` MCP                                 | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
-**Omni Skills** ni injini ya utekelezaji — zinafafanua kile ambacho OmniRoute _inaweza kufanya_ wakati LLM inapoitisha zana.
+**Ujuzi wa Omni** ni injini ya utekelezaji — wanafafanua kile OmniRoute _inaweza kufanya_ wakati LLM inapoomba zana.
 
-**Agent Skills** ni katalogi ya nyaraka — zinafafanua kwa maajenti wa nje _jinsi ya kutumia_ REST API na CLI ya OmniRoute, kupitia faili za SKILL.md zenye muundo ambazo zinaweza kuingizwa moja kwa moja katika prompts za ajenti.
+**Ujuzi wa Wakala** ni katalogi ya uhifadhi — wanayoelezea kwa mawakala wa nje _jinsi ya kutumia_ OmniRoute's REST API na CLI, na faili za SKILL.md zilizopangwa ambazo zinaweza kulishwa moja kwa moja kwenye vidokezo vya wakala.
 
-Kwa katalogi ya Agent Skills, generator, zana za MCP, na skill ya A2A, angalia [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Kwa katalogi ya Ujuzi wa Wakala, jenereta, zana za MCP na ujuzi wa A2A, angalia [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -201,24 +200,24 @@ Muundo wa hifadhidata unapatikana katika uhamishaji mbili:
 
 ---
 
-## API ya REST
+## REST API
 
-Ncha zote zinapatikana chini ya `src/app/api/skills/`. Ncha za usimamizi (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) zinahitaji **uthibitishaji wa usimamizi** kupitia `requireManagementAuth()`. Mitiririko ya soko/usakinishaji hutumia `isAuthenticated()` yenye masharti mepesi zaidi (kikao au ufunguo wa API).
+Miisho yote huishi chini ya `src/app/api/skills/`. Sehemu za mwisho za usimamizi (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) zinahitaji** hati ya usimamizi** kupitia `requireManagementAuth()`. Mitiririko marketplace/install hutumia `isAuthenticated()` nyepesi (kipindi au ufunguo wa API ).
 
-| Ncha | Mbinu | Madhumuni |
+| Mwisho | Mbinu | Kusudi |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Orodhesha ujuzi uliosajiliwa. Huaauni `?q=`, `?mode=on                   | off | auto`, `?source=skillsmp | skillssh | local`, upangaji kurasa |
+| `/api/skills` | GET | Orodhesha ujuzi uliosajiliwa. Inasaidia `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, pagination |
 | `/api/skills/[id]` | PUT | Sasisha `enabled` au `mode` |
-| `/api/skills/[id]` | DELETE | Ondoa usajili kwa id |
-| `/api/skills/install` | POST | Sakinisha ujuzi maalum (msimbo wa kishughulikiaji + muundo) |
-| `/api/skills/marketplace` | GET | Tafuta katika katalogi ya SkillsMP (hurejesha chaguo-msingi maarufu wakati `q` ni tupu) |
-| `/api/skills/marketplace/install` | POST | Sakinisha ujuzi wa SkillsMP (inahitaji mtoa huduma anayetumika = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Tafuta katika katalogi ya skills.sh (`?q=&limit=`, kiwango cha juu ni 100) |
-| `/api/skills/skillssh/install` | POST | Sakinisha ujuzi wa skills.sh (inahitaji mtoa huduma anayetumika = `skillssh`) |
-| `/api/skills/executions` | GET | Historia ya utekelezaji iliyopangwa kwa kurasa (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Tekeleza ujuzi uliosajiliwa papo hapo |
+| `/api/skills/[id]` | DELETE | Batilisha usajili kwa kitambulisho |
+| `/api/skills/install` | POST | Sakinisha ujuzi maalum (schema ya kidhibiti + ) |
+| `/api/skills/marketplace` | GET | Tafuta katalogi SkillsMP (hurejesha chaguo-msingi maarufu wakati `q` ni tupu) |
+| `/api/skills/marketplace/install` | POST | Sakinisha ujuzi SkillsMP (inahitaji mtoa huduma amilifu = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Tafuta katalogi ya skills.sh (`?q=&limit=`, iliyo na alama 100) |
+| `/api/skills/skillssh/install` | POST | Sakinisha ujuzi skills.sh (inahitaji mtoa huduma amilifu = `skillssh`) |
+| `/api/skills/executions` | GET | Historia ya utekelezaji iliyochorwa (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Tekeleza ad-hoc ya ujuzi iliyosajiliwa |
 
-Ncha ya `POST /api/skills/executions` hurejesha HTTP `503` pamoja na `{ error: "Skills execution is disabled..." }` wakati `settings.skillsEnabled === false` (`executor.ts:42-45`). Waendeshaji wanaweza kubadilisha swichi kuu kupitia **Mipangilio → AI**.
+Mwisho wa `POST /api/skills/executions` unarudisha HTTP `503` na `{ error: "Skills execution is disabled..." }` wakati `settings.skillsEnabled === false` (`executor.ts:42-45`). Waendeshaji wanaweza kugeuza swichi kuu kutoka** Mipangilio → AI** .
 
 ### Mfano: sakinisha ujuzi maalum
 
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Mfuatano wa `handlerCode` ni **utafutaji wa jina la kishughulikiaji** — si msimbo unaoweza kutekelezwa. Kitekelezaji huupanga kupitia `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Usakinishaji kutoka sokoni huhifadhi maandishi ya SKILL.md katika uga huu kama nyaraka na kuelekeza utekelezaji kupitia miito ya zana inayozalishwa na modeli. Chanzo chochote kinachotolewa na mtumiaji hakitathminiwi kwa `eval`.
+Kamba `handlerCode` ni** tafuta jina la mhudumu** — msimbo hauwezi kutekelezwa. Mtekelezaji anaiweka ramani kupitia `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Usakinishaji wa Soko huhifadhi maandishi SKILL.md katika sehemu hii kama hati na utekelezaji wa njia kupitia simu za zana zinazozalishwa na muundo. Chanzo kiholela kilichotolewa na mtumiaji hakijafanyiwa marekebisho.
 
 ---
 

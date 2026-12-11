@@ -1,0 +1,1 @@
+- **chore(quality):** renew the dev-only `tar-below-8-dev-tooling` and `glob-below-14-electron-packaging` audit exceptions to 2027-04-01; their upstream parents (pacote, app-builder-lib, @electron/asar via app-builder-lib, temp) still need tar 7 and glob 7

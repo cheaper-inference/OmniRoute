@@ -4,54 +4,44 @@
 
 ---
 
-> **Nguồn chính xác:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Cập nhật lần cuối:** 2026-06-28 — v3.8.40
+> **Nguồn của sự thật:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute có thể kích hoạt webhook HTTP khi xảy ra các sự kiện trên nền tảng. Hãy sử dụng chúng để tích hợp với
-Slack, PagerDuty, Datadog, các dịch vụ cảnh báo nội bộ hoặc bất kỳ trình nhận HTTP nào.
+OmniRoute có thể kích hoạt webhook HTTP trên các sự kiện nền tảng. Sử dụng chúng để tích hợp với Slack, PagerDuty, Datadog, dịch vụ cảnh báo nội bộ hoặc bất kỳ máy thu HTTP.
 
-Trình điều phối ký mỗi lần gửi bằng HMAC-SHA256, thử lại khi xảy ra
-lỗi tạm thời, theo dõi tình trạng gửi của từng webhook và tự động vô hiệu hóa các endpoint
-liên tục gặp lỗi.
+Người điều phối ký mỗi lần gửi bằng HMAC-SHA256, thử lại các lỗi tạm thời, theo dõi tình trạng phân phối trên mỗi webhook và tự động vô hiệu hóa các điểm cuối liên tục bị lỗi.
 
 ## Sự kiện được hỗ trợ
 
-Loại `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, được sử dụng bởi `src/lib/webhookDispatcher.ts`) hiện mô hình hóa tám sự kiện:
+Loại `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) xác định các sự kiện được hỗ trợ:
 
-| Sự kiện                   | Cháy khi                                                                                          |
-| ------------------------- | ------------------------------------------------------------------------------------------------- |
-| `request.completed`       | Yêu cầu proxy hoàn tất thành công                                                                 |
-| `request.failed`          | Sau tất cả, yêu cầu được ủy quyền không thành công retries/fallback                               |
-| `quota.exceeded`          | Khóa API vượt qua ngưỡng budget/quota                                                             |
-| `proxy.set_aside`         | Thành viên nhóm proxy bị loại sau nhiều lần bị từ chối (chỉ chuyển đổi)                           |
-| `proxy.pool.exhausted`    | Mọi thành viên của phạm vi nhóm proxy đều được đặt sang một bên                                   |
-| `provider.reset_redeemed` | Tự động áp dụng đặt lại ngân hàng đã đổi tín dụng đặt lại hoặc đặt lại phiên Claude hàng tuần     |
-| `provider.exhausted`      | Mọi tài khoản của nhà cung cấp đang hạ nhiệt (tối đa một lần cho mỗi nhà cung cấp cứ sau 10 phút) |
-| `test.ping`               | Sự kiện tổng hợp được điểm cuối thử nghiệm sử dụng                                                |
+| Sự kiện                   | Cháy khi                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `request.completed`       | Yêu cầu được ủy quyền hoàn tất thành công                                                              |
+| `request.failed`          | Sau tất cả, yêu cầu được ủy quyền không thành công retries/fallback                                    |
+| `quota.exceeded`          | Khóa API vượt qua ngưỡng budget/quota                                                                  |
+| `proxy.set_aside`         | Thành viên nhóm proxy bị loại sau nhiều lần bị từ chối (chỉ chuyển đổi)                                |
+| `proxy.pool.exhausted`    | Mọi thành viên của phạm vi nhóm proxy đều được đặt sang một bên                                        |
+| `provider.reset_redeemed` | Tự động áp dụng đặt lại ngân hàng đã đổi tín dụng đặt lại hoặc đặt lại phiên Claude hàng tuần          |
+| `provider.exhausted`      | Mọi tài khoản của nhà cung cấp đang hạ nhiệt (tối đa một lần cho mỗi nhà cung cấp cứ sau 10 phút)      |
+| `token.refresh_failed`    | Làm mới mã thông báo OAuth không thành công đối với kết nối của nhà cung cấp (yêu cầu đăng ký rõ ràng) |
+| `test.ping`               | Sự kiện tổng hợp được điểm cuối thử nghiệm sử dụng                                                     |
 
-Đăng ký chấp nhận `"*"` theo nghĩa đen để nhận mọi sự kiện. Tên sự kiện không xác định trong `events` sẽ bị bỏ qua tại thời điểm gửi.
+Đăng ký chấp nhận `"*"` cho các sự kiện tiêu chuẩn. Thêm `"token.refresh_failed"` một cách rõ ràng để nhận thông báo làm mới OAuth, kể cả khi đăng ký `"*"`. Cảnh báo làm mới mang theo nhà cung cấp, kết nối ID và phân loại `refresh_failed` cố định. Thông tin xác thực và chi tiết lỗi ngược dòng được loại trừ.
 
 > Lưu ý: bộ điều phối API có dây, nhưng các địa điểm gọi sản xuất cho một số sự kiện không phải `test.ping` vẫn đang cập bến. Kiểm tra `grep dispatchEvent` để xem đường dẫn nào hiện đang gọi bộ điều phối trong bản phát hành của bạn.
 
-## Kiến trúc
+## Ngành kiến trúc
 
 ```
-Bên gọi (trình xử lý, dịch vụ, trình giám sát)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> lọc theo webhook.events
-    -> với mỗi mục khớp (song song):
-       deliverWebhook(url, payload, secret)
-         tạo payload { event, timestamp, data }
-         ký nội dung bằng HMAC-SHA256 (nếu có secret)
-         POST với thời gian chờ 10 giây
-         thử lại tối đa 3 lần khi gặp lỗi 5xx / lỗi mạng
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Việc điều phối là kiểu gửi rồi không chờ kết quả đối với bên gọi: `Promise.allSettled` bỏ qua
-lỗi của từng webhook để một trình nhận bị lỗi không thể chặn các trình nhận khác.
+Nhân viên bắt đầu với máy chủ Node.js và tiếp tục việc giao hàng đang chờ xử lý sau khi khởi động lại. Mỗi lần phân phối được xếp hàng đều mang cùng một `X-Webhook-Id` trong tất cả các lần thử. Việc khởi động lại sau khi người nhận chấp nhận yêu cầu và trước khi SQLite ghi lại kết quả có thể gây ra sự trùng lặp. Người nhận có thể sử dụng ID để loại bỏ trùng lặp.
 
 ## Ký bằng HMAC
 
@@ -86,44 +76,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Luôn xác minh dựa trên nội dung yêu cầu **thô**, trước khi thực hiện bất kỳ thao tác phân tích cú pháp JSON nào.
 
-## Chính sách thử lại & lỗi
+## Chính sách thử lại và thất bại
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Việc giao hàng theo hàng đợi sử dụng chính sách sau:
 
 - Thời gian chờ 10 giây cho mỗi lần thử (`AbortController`).
-- HTTP 2xx được tính là thành công.
-- HTTP 3xx/4xx được tính là trạng thái cuối cùng không thể thử lại — được ghi nhận là đã gửi
-  với `success = res.ok`.
-- HTTP 5xx và lỗi mạng được thử lại với thời gian chờ tăng theo cấp số nhân:
-  `2^attempt * 1000 ms` (1 giây, 2 giây, 4 giây).
-- Sau `maxRetries`, lần gửi được ghi nhận là thất bại.
-- Mỗi lần gửi sẽ cập nhật `last_triggered_at`, `last_status`, đồng thời đặt lại
-  hoặc tăng `failure_count`.
-- Trình điều phối gọi `disableWebhooksWithHighFailures(10)` sau mỗi lần phân phối,
-  vì vậy mọi webhook có `failure_count >= 10` sẽ tự động bị vô hiệu hóa.
+- HTTP 2xx được coi là thành công.
+- HTTP 4xx và các đích đến bị chặn sẽ không thành công nếu không thử lại. Các chuyển hướng được kiểm tra bởi bộ phận bảo vệ URL gửi đi ở mỗi bước nhảy.
+- HTTP 5xx và các lỗi mạng được thử lại với thời gian chờ theo cấp số nhân: `2^attempt * 1000 ms` (1 giây, 2 giây, 4 giây).
+- Sau bốn lần thử, việc giao hàng được ghi nhận là không thành công.
+- Mỗi lần phân phối sẽ cập nhật `last_triggered_at`, `last_status` và đặt lại hoặc tăng `failure_count`.
+- Webhook có `failure_count >= 10` sẽ tự động bị tắt.
 
 ## Cơ sở dữ liệu
 
-Bảng `webhooks` (migration `011_webhooks.sql`):
+Bảng `webhooks` (di chuyển `011_webhooks.sql`):
 
-| Cột                 | Kiểu    | Ghi chú                                         |
-| ------------------- | ------- | ----------------------------------------------- |
-| `id`                | TEXT PK | UUID                                            |
-| `url`               | TEXT    | URL đích                                        |
-| `events`            | TEXT    | Mảng JSON; mặc định `["*"]`                     |
-| `secret`            | TEXT    | Bí mật HMAC (tự động tạo nếu không cung cấp)    |
-| `enabled`           | INT     | 0/1; mặc định là 1                              |
-| `description`       | TEXT    | Nhãn mô tả tùy chọn                             |
-| `created_at`        | TEXT    | `datetime('now')`                               |
-| `last_triggered_at` | TEXT    | Được cập nhật trong mỗi lần thử gửi             |
-| `last_status`       | INT     | Trạng thái HTTP của lần thử gần nhất (0 = mạng) |
-| `failure_count`     | INT     | Đặt lại thành 0 khi thành công, +1 khi thất bại |
+| Cột                 | Kiểu    | Ghi chú                                                |
+| ------------------- | ------- | ------------------------------------------------------ |
+| `id`                | TEXT PK | UUID                                                   |
+| `url`               | TEXT    | Điểm đến URL                                           |
+| `events`            | TEXT    | mảng JSON ; `["*"]` mặc định                           |
+| `secret`            | TEXT    | bí mật HMAC (được tạo tự động nếu không được cung cấp) |
+| `enabled`           | INT     | 0/1; mặc định là 1                                     |
+| `description`       | TEXT    | Nhãn người tùy chọn                                    |
+| `created_at`        | TEXT    | `datetime('now')`                                      |
+| `last_triggered_at` | TEXT    | Cập nhật mỗi lần thử giao hàng                         |
+| `last_status`       | INT     | trạng thái HTTP của lần thử cuối cùng (mạng 0 = )      |
+| `failure_count`     | INT     | Đặt lại về 0 nếu thành công, + 1 nếu thất bại          |
 
-Lịch sử gửi được lưu trữ trong bảng chuyên dụng `webhook_deliveries`
-(migration `069_webhook_deliveries.sql`, được ghi thông qua
-`src/lib/db/webhookDeliveries.ts::insertDelivery` trong mỗi lần thử), bên cạnh
-các bộ đếm tổng hợp trên hàng `webhooks`. Siêu dữ liệu loại (Slack / Discord /
-Telegram / các trình chuyển đổi payload tùy chỉnh) được thêm bởi `070_webhooks_kind_metadata.sql`.
+Lịch sử phân phối được lưu giữ trong bảng `webhook_deliveries` chuyên dụng (di chuyển `069_webhook_deliveries.sql`) khi quá trình phân phối đạt đến kết quả cuối cùng, ngoài các bộ đếm tổng hợp trên hàng `webhooks`. Bảng `webhook_delivery_queue` lưu trữ các tải trọng đang chờ xử lý, số lần thử và lịch trình thử lại cho đến khi hoàn thành. Siêu dữ liệu loại (Slack / Discord / Telegram / máy biến áp tải trọng tùy chỉnh) đã được thêm bởi `070_webhooks_kind_metadata.sql`.
 
 ## REST API
 

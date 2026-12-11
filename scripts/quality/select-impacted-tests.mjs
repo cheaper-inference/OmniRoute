@@ -3,6 +3,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { defaultTestImpactMapPath, readTestImpactMap } from "./build-test-impact-map.mjs";
+import { loadTreeReaders, treeReaderTestsFor } from "./lib/treeReaderEdges.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const HUB_RE =
@@ -20,10 +21,18 @@ const TEST_RE = new RegExp(
   `^tests/unit/([^/]+\\.test\\.(ts|mjs)$|(${UNIT_SUBDIRS})/.*\\.test\\.(ts|mjs)$|.*\\.test\\.mjs$)`
 );
 
-export function selectImpacted({ changed, map, ciUnitShards = 0, onCiDeferral = undefined }) {
+export function selectImpacted({
+  changed,
+  map,
+  ciUnitShards = 0,
+  onCiDeferral = undefined,
+  treeReaders = [],
+}) {
   const out = new Set();
   for (const f of changed) {
     if (HUB_RE.test(f)) return ["__RUN_ALL__"];
+    // Declared tree readers are ADDITIVE, including for new files and non-source paths.
+    treeReaderTestsFor(f, treeReaders).forEach((t) => out.add(t));
     if (TEST_RE.test(f)) {
       out.add(f);
       continue;
@@ -83,6 +92,7 @@ function changedFiles() {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+  const treeReaders = loadTreeReaders(ROOT);
   const mapPath = defaultTestImpactMapPath(ROOT);
   let map;
   try {
@@ -95,6 +105,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
   const sel = selectImpacted({
     changed: changedFiles(),
     map,
+    treeReaders,
     ciUnitShards: Number(shardArg?.slice("--ci-unit-shards=".length)),
     onCiDeferral: (selected, limit) =>
       console.error(

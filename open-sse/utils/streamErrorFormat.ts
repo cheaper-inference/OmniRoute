@@ -1,4 +1,4 @@
-import { CONTEXT_LENGTH_EXCEEDED_CODE } from "../config/errorConfig.ts";
+import { CONTEXT_LENGTH_EXCEEDED_CODE, ERROR_TYPES } from "../config/errorConfig.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { isContentPolicyRefusal } from "./contentPolicyError.ts";
 import { buildErrorBody, readErrorBodyText, sanitizeErrorMessage } from "./error.ts";
@@ -31,6 +31,8 @@ export type StreamFailurePayload = {
   type?: string;
   /** The stream had already forwarded text/reasoning/tool output to the client. */
   outputEmitted?: boolean;
+  /** Detected only after the stream had already been recorded as completed (#22014). */
+  afterCompletion?: boolean;
   streamSnapshot?: StreamFailureSnapshot;
 };
 
@@ -255,6 +257,27 @@ export function normalizeStreamFailurePayload(payload: unknown): StreamFailurePa
     ...(safety ? { type: "invalid_request_error" } : type ? { type } : {}),
     ...copyFailureSnapshot(record),
   };
+}
+
+// The public codes the stream pipeline writes into an in-band error frame (buildErrorBody's
+// ERROR_TYPES, plus streamHandler's "invalid_authentication"), mapped back to their status.
+const STREAM_ERROR_STATUS_BY_CODE: ReadonlyMap<string, number> = new Map([
+  ...Object.entries(ERROR_TYPES).map(([status, info]) => [info.code, Number(status)] as const),
+  ["invalid_authentication", 401],
+]);
+
+/**
+ * HTTP status of an in-band error frame the stream pipeline already wrote for an
+ * OpenAI-format client. Its `code` is usually textual ("rate_limit_exceeded"), so a
+ * reader that only accepts a numeric code turns a real 429 into a 502.
+ */
+export function resolveStreamErrorFrameStatus(error: unknown): number {
+  const record = asRecord(error);
+  const explicit = toStreamFailureStatus(record.code) ?? toStreamFailureStatus(record.status);
+  if (explicit !== null) return explicit;
+  const byCode =
+    typeof record.code === "string" ? STREAM_ERROR_STATUS_BY_CODE.get(record.code) : undefined;
+  return byCode ?? normalizeStreamFailurePayload({ error: record })?.status ?? 502;
 }
 
 export function prepareTranslatedStreamFailure(

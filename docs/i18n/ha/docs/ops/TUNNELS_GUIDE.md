@@ -5,18 +5,14 @@
 ---
 
 > **Tushen gaskiya:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Sabuntawa na ƙarshe:** 2026-06-28 — v3.8.40
 
-OmniRoute na iya buɗe sabar gida (`http://localhost:20128`) ga intanet na
-jama'a ta hanyoyin tunnel guda uku. Wannan yana da amfani wajen:
+OmniRoute na iya bijirar da uwar garken gida (`http://localhost:20128`) zuwa intanet na jama'a ta hanyoyin baya uku. Wannan yana da amfani ga:
 
-- Karɓar OAuth callbacks daga masu samar da cloud (Antigravity, Gemini, Cursor) waɗanda ke buƙatar
-  redirect URL da jama'a za su iya isa gare shi.
-- Raba instance ɗin gida tare da abokan aiki ba tare da tura VM ba.
-- Gwaji ta wayar hannu, daga nesa, ko tsakanin hanyoyin sadarwa daban-daban.
+- sake kiran kiran OAuth daga masu samar da gajimare (Antigravity, Gemini, Cursor) waɗanda ke buƙatar jujjuyawar da za a iya kaiwa ga jama'a URL.
+- Raba misali na gida tare da abokan aiki ba tare da tura VM.
+- Gwajin wayar hannu, nesa, ko giciye.
 
-Ana sarrafa dukkan backends ukun a cikin process ɗin — OmniRoute yana fara/tsayar da binary
-ko SDK daga dashboard ko REST API. Ba a buƙatar saitin reverse-proxy ko systemd.
+Ana sarrafa duk abubuwan baya guda uku a cikin tsari — OmniRoute starts/stops binary na asali ko SDK daga dashboard ko REST API. Babu wakili na baya ko saitin tsarin da ake buƙata.
 
 ## Taƙaitaccen bayani kan backends
 
@@ -275,39 +271,29 @@ Don sa ido ta hanyar shirye-shirye, yi polling na endpoints na `GET` na kowane
 backend. An yarda a tafiyar da backend fiye da ɗaya a lokaci guda; OmniRoute zai
 bibiyi kowannensu da kansa.
 
-## Warware matsaloli
+## Shirya matsala
 
-### "Ba a sami binary na cloudflared ba"
+### "Ba a sami binary Cloudflared"
 
-OmniRoute yana ƙoƙarin girka shi kai tsaye lokacin amfani na farko. Idan an hana
-girkawar (ƙuntatacciyar hanyar sadarwa, babu damar shiga GitHub), sauke
-`cloudflared` da hannu daga
-<https://github.com/cloudflare/cloudflared/releases> sannan saita
+OmniRoute yayi ƙoƙarin shigarwa ta atomatik akan amfani da farko. Idan an katange shigarwar (Ƙuntataccen cibiyar sadarwa, babu damar GitHub ), zazzage `cloudflared` da hannu daga
+<https://github.com/cloudflare/cloudflared/releases> and set
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: ana buƙatar authtoken"
+### "ngrok: authtoken bukata"
 
-`phase: "needs_auth"` yana nufin ba a sami authtoken ba. Saita `NGROK_AUTHTOKEN` a
-cikin `.env`, daidaita shi ta dashboard, ko aika `authToken` a cikin body na POST
-na enable.
+`phase: "needs_auth"` yana nufin ba a sami mahimmin tabbaci ba. Saita `NGROK_AUTHTOKEN` a cikin `.env`, saita ta ta dashboard, ko wuce `authToken` a cikin jikin POST mai kunnawa.
 
-### "tailscale: ba a kunna funnel ba"
+### "tailscale: mazurari ba a kunna"
 
-Lokacin da amsar enable ta ƙunshi `funnelNotEnabled: true`, an kashe Funnel
-ga tailnet ɗinka. Buɗe `enableUrl` da aka mayar (ko shafin fasalin admin console)
-sannan kunna Funnel.
+Lokacin da kunna amsa ya haɗa da `funnelNotEnabled: true`, Funnel ba a kashe don tailnet ɗin ku. Bude `enableUrl` da aka dawo (ko shafin fasalin wasan bidiyo) kuma kunna Funnel.
 
-### Canje-canjen URL na tunnel suna lalata OAuth
+### Tunnel URL yana canza karya OAuth
 
-Yi amfani da ngrok mai domain da aka tanada ko Tailscale Funnel (dukansu suna da
-kwanciyar hankali ga kowane node). Cloudflare Quick Tunnels na wucin gadi ne bisa
-ƙira kuma ba a ba da shawarar amfani da su don callbacks na OAuth na dogon lokaci
-ba.
+Yi amfani da ngrok tare da keɓaɓɓen yanki ko Tailscale Funnel (dukansu barga kowane kumburi). Tunnels na sauri Cloudflare suna da ƙima ta ƙira kuma ba a ba da shawarar don sake kiran OAuth na tsawon rai ba.
 
-### An hana izini a Linux/macOS don Tailscale
+### An hana izini akan Linux/macOS don Tailscale
 
-`talescaled` yana buƙatar root. Bayar da `sudoPassword` ga endpoint na POST da ya
-dace, ko ka gudanar da daemon da kanka (`sudo systemctl start tailscaled`).
+`tailscaled` na bukatar tushe. Bayar da `sudoPassword` zuwa ƙarshen POST mai dacewa, ko gudanar da daemon da kanku (`sudo systemctl start tailscaled`).
 
 ## Duba kuma
 

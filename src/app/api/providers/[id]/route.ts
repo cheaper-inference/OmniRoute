@@ -347,6 +347,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       }
       const mergedPsd = { ...existingPsd, ...incomingPsd };
       keepServerOwnedPsd(mergedPsd, existingPsd);
+      if (existing.provider === "qwenwork-enterprise") {
+        delete mergedPsd.enterpriseHost;
+        if (typeof existingPsd.enterpriseHost === "string") {
+          mergedPsd.enterpriseHost = existingPsd.enterpriseHost;
+        }
+      }
       if (m365Token.data.refreshToken) delete mergedPsd.refreshToken;
       delete mergedPsd.validationId;
       delete mergedPsd.runtimeKey;

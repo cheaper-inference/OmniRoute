@@ -1,0 +1,1 @@
+- **fix(services):** a fusion combo called through the Responses API with a plain string `input` now sends the judge turn after the original prompt. Before, the judge answered from the original prompt only and the panel answers were dropped. ([#22140](https://github.com/cheaper-inference/OmniRoute/pull/22140))

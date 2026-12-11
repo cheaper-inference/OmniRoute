@@ -35,7 +35,7 @@ import {
 import { ensureCompressionRunTelemetryTable } from "./compressionRunTelemetry";
 import { WINDOW_MS } from "@/lib/quota/dimensions";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
-import { getBudgetWindow } from "@/domain/costRules";
+import { getBudgetWindow, getOtherPeriodBudgetLimits } from "@/domain/costRules";
 import { loadAllBudgets } from "./domainState";
 import {
   pruneDbBackupsOutsideMigrationWindow,
@@ -425,6 +425,9 @@ export async function cleanupDomainCostHistory(): Promise<CleanupResult> {
     for (const budget of Object.values(loadAllBudgets())) {
       const { periodStartAt } = getBudgetWindow(budget.resetInterval, budget.resetTime);
       cutoffEpoch = Math.min(cutoffEpoch, periodStartAt);
+      for (const { window } of getOtherPeriodBudgetLimits(budget)) {
+        cutoffEpoch = Math.min(cutoffEpoch, window.periodStartAt);
+      }
     }
     await deleteFromTableBeforeInBatches(
       { table: "domain_cost_history", column: "timestamp", cutoff: "epochMs" },

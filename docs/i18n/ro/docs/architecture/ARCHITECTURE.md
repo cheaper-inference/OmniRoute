@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Limbi:** 🇺🇸 [Engleză](./ARCHITECTURE.md) | 🇪🇹 [Amharică](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Arabă](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azeră](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Bulgară](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Bengaleză](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosniacă](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Cehă](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Daneză](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Germană](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Greacă](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Spaniolă](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Estonă](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Persană](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Finlandeză](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Franceză](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Irlandeză](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Gujarati](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Ebraică](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Hindi](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Croată](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Maghiară](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Armeană](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Indoneziană](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiană](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Japoneză](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Georgiană](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Khmeră](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Kannada](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Coreeană](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lituaniană](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Letonă](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Malayalam](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Marathi](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Malaeză](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malteză](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Birmaneză](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Nepaleză](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Neerlandeză](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norvegiană](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Odia](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Punjabi](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipineză](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Poloneză](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Portugheză (Portugalia)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Portugheză (Brazilia)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Rusă](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Sinhaleză](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovacă](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenă](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Sârbă](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Suedeză](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Swahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tamilă](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Telugu](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Thailandeză](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Turcă](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Ucraineană](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Urdu](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Uzbecă](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Vietnameză](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yoruba](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Chineză (simplificată)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Chineză (tradițională)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_Ultima actualizare: 2026-06-28_
+## Rezumat executiv
 
-## Rezumat
+OmniRoute este un gateway local de rutare AI și un tablou de bord construit pe Next.js.
+Oferă un singur endpoint compatibil cu OpenAI (`/v1/*`) și rutează traficul între mai mulți furnizori upstream, cu traducere, fallback, reîmprospătarea tokenurilor și urmărirea utilizării.
 
-OmniRoute este un gateway local de rutare AI și un tablou de bord construit pe Next.js. Oferă un singur punct final compatibil cu OpenAI (`/v1/*`) și direcționează traficul către mai mulți furnizori din amonte cu traducere, alternativă, reîmprospătare token și urmărire a utilizării.
+Capabilități principale:
 
-Capacitățile de bază:
-
-- Suprafață API compatibilă cu OpenAI pentru CLI/tools (395 de furnizori, 159 de module de executare)
-- traducerea Request/response în diferite formate de furnizor
-- Combo de rezervă de model (secvență cu mai multe modele)
-- Pași combinați structurați (`provider + model + connection`) cu ordonarea timpului de execuție după `compositeTiers`
-- Alternativ la nivel de cont (cu mai multe conturi pentru fiecare furnizor)
-- Verificare prealabilă a cotei și selectare a contului P2C care ține cont de cotă în calea principală de chat
-- Gestionarea conexiunii furnizorului de cheie API OAuth + (27 module de furnizor OAuth )
-- Generare de încorporare prin `/v1/embeddings` (18 furnizori)
-- Generare de imagini prin `/v1/images/generations` (10 furnizori +, 20 modele + )
+- Suprafață API compatibilă cu OpenAI pentru CLI/instrumente (477 furnizori, 159 module de execuție)
+- Traducerea cererilor/răspunsurilor între formatele furnizorilor
+- Fallback pentru combinații de modele (secvență cu mai multe modele)
+- Pași structurați ai combinațiilor (`provider + model + connection`) cu ordonare în timpul rulării prin `compositeTiers`
+- Fallback la nivel de cont (mai multe conturi pentru fiecare furnizor)
+- Verificare prealabilă a cotei și selectarea contului P2C în funcție de cotă pe calea principală de chat
+- Gestionarea conexiunilor furnizorilor OAuth + cu cheie API (27 de module de furnizori OAuth)
+- Generarea de embeddinguri prin `/v1/embeddings` (18 furnizori)
+- Generarea de imagini prin `/v1/images/generations` (peste 10 furnizori, peste 20 de modele)
 - Transcriere audio prin `/v1/audio/transcriptions` (18 furnizori)
-- Text-to-speech prin `/v1/audio/speech` (24 de furnizori încorporați)
-- Generare video prin `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Generare de muzică prin `/v1/music/generations` (ComfyUI)
-- Căutare pe web prin `/v1/search` (20 de furnizori)
-- Moderări prin `/v1/moderations`
-- Reclasificare prin `/v1/rerank`
-- Gândiți-vă la analizarea etichetelor (`<think>...</think>`) pentru modele de raționament
-- Răspuns de igienizare pentru compatibilitate strictă OpenAI SDK
-- Normalizarea rolurilor (dezvoltator → system, system → user) pentru compatibilitate între furnizori
-- Conversie de ieșire structurată (json_schema → Gemini responseSchema)
-- Persistență locală pentru furnizori, chei, aliasuri, combinații, setări, prețuri (122 module DB )
-- urmărirea Usage/cost și înregistrarea cererilor
-- Sincronizare cloud opțională pentru sincronizarea multi-device/state
-- IP allowlist/blocklist pentru controlul accesului API
-- Gândire la managementul bugetului (passthrough/auto/custom/adaptive)
-- Sistem global de injectare promptă
-- Urmărirea sesiunii și amprentarea
-- Limitare îmbunătățită a ratei per cont cu profiluri specifice furnizorului
-- Model de întrerupător pentru rezistența furnizorului
-- Protecție anti-tunet cu blocare mutex
-- Cache de deduplicare a cererilor bazate pe semnătură
-- Stratul de domeniu: reguli de cost, politică de rezervă, politică de blocare
-- Context Relay: rezumate de transfer al sesiunii pentru continuitatea rotației contului
-- Persistența stării domeniului (cache-ul de scriere SQLite pentru rezervări, bugete, blocări, întrerupătoare de circuit)
-- Motor de politici pentru evaluarea centralizată a cererilor (lockout → budget → fallback)
-- Solicitați telemetrie cu agregarea latenței p50/p95/p99
-- Telemetrie țintă combinată și sănătate țintă combinată istorică prin `combo_execution_key` / `combo_step_id`
-- Corelație ID (X-Request-Id) pentru urmărirea de la capăt la capăt
-- Înregistrare de audit de conformitate cu renunțare pentru fiecare cheie API
-- Cadrul de evaluare pentru asigurarea calității LLM
-- Tabloul de bord pentru sănătate cu starea întrerupătorului furnizorului în timp real
+- Conversie text-în-vorbire prin `/v1/audio/speech` (24 de furnizori integrați)
+- Generarea de videoclipuri prin `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Generarea de muzică prin `/v1/music/generations` (ComfyUI)
+- Căutare web prin `/v1/search` (20 de furnizori)
+- Moderare prin `/v1/moderations`
+- Reordonare prin `/v1/rerank`
+- Analiza etichetelor Think (`<think>...</think>`) pentru modelele de raționament
+- Igienizarea răspunsurilor pentru compatibilitate strictă cu SDK-ul OpenAI
+- Normalizarea rolurilor (developer→system, system→user) pentru compatibilitate între furnizori
+- Conversia ieșirilor structurate (json_schema → Gemini responseSchema)
+- Persistență locală pentru furnizori, chei, aliasuri, combinații, setări și prețuri (122 de module DB)
+- Urmărirea utilizării/costurilor și jurnalizarea cererilor
+- Sincronizare opțională în cloud pentru sincronizarea între dispozitive/stări
+- Listă de permitere/blocare IP pentru controlul accesului la API
+- Gestionarea bugetului de raționament (passthrough/auto/custom/adaptive)
+- Injectarea globală a promptului de sistem
+- Urmărirea sesiunilor și amprentarea
+- Limitare îmbunătățită a ratei pentru fiecare cont, cu profiluri specifice furnizorilor
+- Model de circuit breaker pentru reziliența furnizorilor
+- Protecție împotriva efectului de turmă prin blocare mutex
+- Cache pentru deduplicarea cererilor pe bază de semnătură
+- Strat de domeniu: reguli de cost, politică de fallback, politică de blocare
+- Context Relay: rezumate pentru transferul sesiunii și continuitatea rotației conturilor
+- Persistența stării domeniului (cache SQLite write-through pentru fallbackuri, bugete, blocări și circuit breakere)
+- Motor de politici pentru evaluarea centralizată a cererilor (blocare → buget → fallback)
+- Telemetria cererilor cu agregarea latenței p50/p95/p99
+- Telemetria țintelor combinațiilor și starea istorică a sănătății țintelor combinațiilor prin `combo_execution_key` / `combo_step_id`
+- ID de corelare (X-Request-Id) pentru trasarea de la un capăt la altul
+- Jurnalizare de audit al conformității, cu opțiune de dezactivare pentru fiecare cheie API
+- Cadru de evaluare pentru asigurarea calității LLM
+- Tablou de bord pentru sănătate, cu starea în timp real a circuit breakerelor furnizorilor
 - Server MCP (110 instrumente) cu 3 transporturi (stdio/SSE/Streamable HTTP)
-- Server A2A (JSON-RPC 2.0 + SSE) cu aptitudini și ciclu de viață al sarcinilor
-- Sistem de memorie (extragere, injectare, extragere, rezumare)
-- Sistem de abilități (registru, executor, sandbox, abilități încorporate)
-- proxy MITM cu gestionarea certificatelor și gestionarea DNS
-- Middleware pentru protecția injecției prompte
-- Conductă de comprimare promptă cu Caveman, RTK, conducte stivuite, combo-uri de compresie, pachete de limbi și analize
-- registru ACP (Protocol de comunicare agent).
-- Furnizori OAuth modulari (22 de module individuale sub `src/lib/oauth/providers/`)
-- scripturi Uninstall/full-uninstall
-- acțiune de reparare a mediului OAuth
-- WebSocket bridge pentru clienți WS compatibili cu OpenAI (`/v1/ws`)
-- Gestionarea simbolurilor de sincronizare (issue/revoke, descărcare pachet de configurare cu versiunea ETag)
-- GLM Thinking (`glmt`) prestabilit de furnizor de primă clasă
-- Numărarea jetoanelor hibride ( `/messages/count_tokens` din partea furnizorului cu rezerva de estimare)
-- Însămânare automată a aliasului de model (30 de normalizări de dialecte inter-proxy + la pornire)
-- Preluare de ieșire sigură cu SSRF guard, blocare URL privată și reîncercare configurabilă
-- Reîncercări de chat care țin cont de cooldown cu `requestRetry` și `maxRetryIntervalSec` configurabile
-- Runtime environment validation with Zod at startup
-- Audit de conformitate v2 cu paginare, evenimente CRUD ale furnizorului și înregistrare în jurnal de validare blocată de SSRF
+- Server A2A (JSON-RPC 2.0 + SSE) cu capabilități și ciclu de viață al sarcinilor
+- Sistem de memorie (extragere, injectare, regăsire, rezumare)
+- Sistem de capabilități (registru, executor, sandbox, capabilități integrate)
+- Proxy MITM cu gestionarea certificatelor și tratarea DNS
+- Middleware de protecție împotriva injectării de prompturi
+- Pipeline de comprimare a prompturilor cu Caveman, RTK, pipeline-uri stivuite, combinații de comprimare, pachete lingvistice și analize
+- Registru ACP (Agent Communication Protocol)
+- Furnizori OAuth modulari (22 de module individuale în `src/lib/oauth/providers/`)
+- Scripturi de dezinstalare/dezinstalare completă
+- Acțiune de reparare a mediului OAuth
+- Punte WebSocket pentru clienți WS compatibili cu OpenAI (`/v1/ws`)
+- Gestionarea tokenurilor de sincronizare (emitere/revocare, descărcarea pachetului de configurare cu versiune ETag)
+- Preset de furnizor GLM Thinking (`glmt`) de primă clasă
+- Numărare hibridă a tokenurilor (`/messages/count_tokens` pe partea furnizorului, cu fallback la estimare)
+- Popularea automată a aliasurilor de modele (peste 30 de normalizări ale dialectelor între proxy-uri la pornire)
+- Fetch outbound sigur, cu protecție SSRF, blocarea URL-urilor private și reîncercări configurabile
+- Reîncercări de chat conștiente de perioadele de cooldown, cu `requestRetry` și `maxRetryIntervalSec` configurabile
+- Validarea mediului de rulare cu Zod la pornire
+- Audit de conformitate v2 cu paginare, evenimente CRUD pentru furnizori și jurnalizarea validărilor blocate de SSRF
 
-Model de rulare principal:
+Modelul principal de rulare:
 
-- Rutele aplicației Next.js sub `src/app/api/*` implementează atât tabloul de bord APIs, cât și compatibilitatea APIs
-- Un nucleu SSE/routing partajat în `src/sse/*` + `open-sse/*` se ocupă de execuția, traducerea, transmiterea în flux, de rezervă și utilizarea furnizorului
+- Rutele aplicației Next.js din `src/app/api/*` implementează atât API-urile tabloului de bord, cât și API-urile de compatibilitate
+- Un nucleu partajat SSE/rutare din `src/sse/*` + `open-sse/*` gestionează execuția furnizorilor, traducerea, transmiterea în flux, fallbackul și utilizarea
 
 ## Diagrame de referință
 
@@ -515,8 +514,9 @@ Baza de date pentru starea domeniului (SQLite):
 ## 5) Sincronizare în cloud
 
 - Inițializarea planificatorului: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
-- Sarcină periodică: `src/shared/services/cloudSyncScheduler.ts`
-- Sarcină periodică: `src/shared/services/modelSyncScheduler.ts`
+- Activitate periodică: `src/shared/services/cloudSyncScheduler.ts`
+- Activitate periodică: `src/shared/services/modelSyncScheduler.ts`
+- Activitate periodică (activată opțional pentru fiecare conexiune): `src/shared/services/modelHealthCheckScheduler.ts` — testează modelele unei conexiuni, ascunde automat erorile și restaurează doar ceea ce a ascuns el însuși (`src/lib/db/modelHealthAutoHidden.ts`)
 - Rută de control: `src/app/api/sync/cloud/route.ts`
 
 ## Ciclul de viață al cererii (`/v1/chat/completions`)

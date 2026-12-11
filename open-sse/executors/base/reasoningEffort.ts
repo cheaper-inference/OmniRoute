@@ -349,6 +349,20 @@ function stripEffortValue(b: Record<string, unknown>, c: EffortCarriers): Record
   return next;
 }
 
+function mapLlmtrReasoning(body: Record<string, unknown>, controls: EffortCarriers) {
+  const native = body.reasoning;
+  if (native == null && controls.effort == null) return body;
+
+  const effort = typeof controls.effort === "string" ? controls.effort.toLowerCase() : "";
+  const next = stripEffortValue(body, controls);
+  // LLMTR Chat Completions accepts a boolean switch for reasoning.
+  next.reasoning =
+    typeof native === "boolean"
+      ? native
+      : controls.reasoning?.enabled !== false && effort !== "none" && effort !== "off";
+  return next;
+}
+
 export function isHetznerQwen38Model(
   provider: string | null | undefined,
   model: string | undefined
@@ -474,6 +488,7 @@ export function sanitizeReasoningEffortForProvider(
   if (isHetznerQwen38Model(provider, model)) return normalizeHetznerQwen38Effort(working);
 
   const c = readEffortCarriers(working);
+  if (provider === "llmtr") return mapLlmtrReasoning(working, c);
   if (c.effort === undefined) return working;
   const effortStr = typeof c.effort === "string" ? c.effort.toLowerCase() : "";
   const modelStr = model || "";

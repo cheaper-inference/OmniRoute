@@ -8,6 +8,7 @@ import {
 import { FREE_MODEL_BUDGETS } from "@omniroute/open-sse/config/freeModelCatalog.data.ts";
 import type { MergedEntry } from "@/lib/radar/applyFeed";
 import type { FreeTierSummaryRow } from "@/shared/types/freeTierSummary";
+import { compareStringsByCodeUnit } from "@/shared/utils/compareStringsByCodeUnit";
 
 export type BudgetEntry = Omit<FreeTierSummaryRow, "inRelease" | "routable">;
 type KnownBudgetEntry = MergedEntry & Pick<FreeModelBudget, "freeType">;
@@ -69,7 +70,9 @@ export function computeBudgetTotals(
   return {
     ...totals,
     gatedRecurringTokens: gatedTotals.steadyRecurringTokens,
-    gatedProviders: [...new Set(gated.map((entry) => entry.provider))].sort(),
+    gatedProviders: [...new Set(gated.map((entry) => entry.provider))].sort(
+      compareStringsByCodeUnit
+    ),
     modelCount: perModel.length,
     perModel,
   };

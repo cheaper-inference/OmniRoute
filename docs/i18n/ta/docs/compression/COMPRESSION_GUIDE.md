@@ -316,36 +316,38 @@ RTK பயன்முறை, **[RTK AI](https://github.com/rtk-ai)** உரு�
 
 ## மேம்பட்ட சுருக்க அமைப்புகள்
 
-மேலே விவரிக்கப்பட்டுள்ள 7 முறைகளுக்கு அப்பால் (மூலக் குறியீடு `codex-responses` மற்றும்
-`omniglyph` முறைகளையும் ஏற்கிறது; இந்த வழிகாட்டி அவற்றை உள்ளடக்கவில்லை), கீழேயுள்ள பகுதிகள்
-அந்த முறைகளுக்குள் அல்லது அவற்றுடன் இணைந்து செயல்படும் அம்சங்களை விவரிக்கின்றன: கருவி முடிவு சுருக்கம் மற்றும் படிப்படியான பழமையாக்கம்
-ஆகியவை தீவிர இயந்திரத்தின் படிகள் 1 மற்றும் 2 ஆகும் (தீவிர முறை மற்றும் அடுக்கப்பட்ட
-செயலாக்கக் குழாயின் `aggressive` படி), அடுக்கப்பட்ட செயலாக்கக் குழாய் என்பது அடுக்கப்பட்ட முறை செயல்படும் விதமாகும், கேச்-விழிப்புணர்வு சுருக்கம்
-கேச்சிங் வழங்குநர்களுக்காக, சுருக்கம் இயக்கப்பட்டிருக்கும்போது `aggressive` மற்றும் `ultra` ஆகியவற்றை `standard` ஆகத்
-தரமிறக்குகிறது; மேலும் குகைமனித வெளியீட்டு முறை மற்றும் வெளியீட்டுப் பாணிகள் ஆகியவை விருப்பத்தேர்வாக இயக்கப்படும் கணினி-தூண்டல் அறிவுறுத்தல்கள் ஆகும்,
-இவை இயல்பாக முடக்கப்பட்டிருக்கும் மற்றும் கோரிக்கையைச் சுருக்குவதற்குப் பதிலாக மாதிரியின் வெளியீட்டை வடிவமைக்கின்றன.
+மேலே விவரிக்கப்பட்ட 7 முறைகளுக்கு அப்பால் (மூலம் `codex-responses` மற்றும்
+`omniglyph` முறைகளையும் ஏற்கிறது; இந்த வழிகாட்டி அவற்றை உள்ளடக்கவில்லை), கீழே உள்ள
+பிரிவுகள் அந்த முறைகளுக்குள் அல்லது அவற்றுடன் இணைந்து செயல்படும் அம்சங்களை
+விவரிக்கின்றன: Tool Result Compression மற்றும் Progressive Aging ஆகியவை aggressive
+engine-ன் 1 மற்றும் 2-ஆம் படிகள் (Aggressive mode மற்றும் stacked pipeline-ன்
+`aggressive` படி), Stacked Pipeline என்பது Stacked mode இயங்கும் முறை, Cache-Aware
+Compression இயக்கத்தில் இருக்கும்போது caching providers-க்காக `aggressive` மற்றும்
+`ultra` முறைகளை `standard` ஆகக் குறைக்கிறது, மேலும் Caveman Output Mode மற்றும் Output
+Styles ஆகியவை இயல்பாக முடக்கப்பட்டிருக்கும் opt-in system-prompt வழிமுறைகள்; இவை
+request-ஐச் சுருக்குவதற்குப் பதிலாக model-ன் output-ஐ வடிவமைக்கின்றன.
 
-### கேச்-விழிப்புணர்வு சுருக்கம்
+### Cache-Aware Compression
 
-சில வழங்குநர்கள் (தூண்டல் கேச்சிங்கைக் கொண்ட Anthropic போன்றவை) **தூண்டல் கேச்சிங்கை**
-ஆதரிக்கின்றனர்; இது செலவுகளையும் தாமதத்தையும் குறைப்பதற்காகத் தூண்டலின் சில பகுதிகளை கேச் செய்ய
-அவர்களுக்கு உதவுகிறது. கேச்சிங் இயக்கப்பட்டிருக்கும்போது, தீவிர சுருக்கம் உண்மையில் செயல்திறனைப்
-**பாதிக்கக்கூடும்**, ஏனெனில் அது கேச் செய்யப்பட்ட டோக்கன்களை மாற்றி, கேச்சைச் செல்லாததாக்குகிறது.
+சில providers (prompt caching உடன் Anthropic போன்றவை) **prompt caching**-ஐ ஆதரிக்கின்றன;
+இது prompt-ன் சில பகுதிகளை cache செய்து செலவையும் தாமதத்தையும் குறைக்க உதவுகிறது.
+caching இயக்கப்பட்டிருக்கும்போது, aggressive compression உண்மையில் செயல்திறனை
+**பாதிக்கக்கூடும்**, ஏனெனில் அது cached tokens-ஐ மாற்றி cache-ஐ செல்லாததாக்குகிறது.
 
-`cachingAware.ts` தொகுதி, **கேச்சிங் சூழலைக் கண்டறிந்து**, அதற்கேற்ப
-**சுருக்க உத்தியைச் சரிசெய்வதன்** மூலம் இதைத் தீர்க்கிறது.
+`cachingAware.ts` module இதைத் தீர்க்க **caching context-ஐக் கண்டறிந்து**,
+**compression strategy-ஐ அதற்கேற்ப மாற்றுகிறது**.
 
-#### இது செயல்படும் விதம்
+#### இது எவ்வாறு செயல்படுகிறது
 
-1. **கேச்சிங் சூழலைக் கண்டறிதல்** — கோரிக்கை உடலில் `cache_control` குறியீடுகள் உள்ளதா எனச் சோதிக்கிறது
-2. **கேச்சிங் வழங்குநர்களை அடையாளம் காணுதல்** — இலக்கு வழங்குநர் கேச்சிங்கை ஆதரிக்கிறாரா எனச் சரிபார்க்கிறது
-3. **உத்தியைச் சரிசெய்தல்** — கேச்சிங் வழங்குநர்களுக்காக `aggressive`/`ultra` ஆகியவற்றை `standard` ஆகத் தரமிறக்குகிறது
-4. **கணினித் தூண்டலைத் தவிர்த்தல்** — கணினித் தூண்டல்கள் வழக்கமாக கேச் செய்யப்படுவதால், அவற்றைச் சுருக்குவதில்லை
+1. **Caching context-ஐக் கண்டறிதல்** — `cache_control` markers-க்காக request body-ஐ scan செய்கிறது
+2. **Caching providers-ஐ அடையாளம் காணுதல்** — இலக்கு provider caching-ஐ ஆதரிக்கிறதா எனச் சரிபார்க்கிறது
+3. **Strategy-ஐ மாற்றுதல்** — caching providers-க்காக `aggressive`/`ultra` முறைகளை `standard` ஆகக் குறைக்கிறது
+4. **System prompt-ஐத் தவிர்த்தல்** — System prompts பொதுவாக cache செய்யப்படுவதால், அவற்றைச் சுருக்காது
 
-உத்தி உதவிச் செயல்பாடு ஒரு `deterministicOnly` கொடியையும் வழங்குகிறது; ஆனால் திட்ட உருவாக்கி
-உத்தியை மட்டுமே பயன்படுத்துகிறது — தற்போது அதன் பின்வரும் எந்தச் செயலாக்கமும் அந்தக் கொடியைப் படிப்பதில்லை.
+Strategy helper `deterministicOnly` flag-ஐயும் வழங்குகிறது, ஆனால் plan builder
+strategy-ஐ மட்டுமே பயன்படுத்துகிறது — இன்று downstream-ல் எதுவும் அந்த flag-ஐப் படிப்பதில்லை.
 
-#### குறியீட்டு எடுத்துக்காட்டு
+#### Code example
 
 ```ts
 import {
@@ -356,7 +358,7 @@ import {
 const body = {
   model: "anthropic/claude-sonnet-4.5",
   messages: [{ role: "user", content: "Hello" }],
-  cache_control: { type: "ephemeral" }, // ← கேச் குறியீடு
+  cache_control: { type: "ephemeral" }, // ← Cache marker
 };
 
 const ctx = detectCachingContext(body, { provider: "anthropic" });
@@ -368,28 +370,36 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 #### எப்போது பயன்படுத்த வேண்டும்
 
-கேச்-விழிப்புணர்வு சுருக்கம் **எப்போதும் இயக்கப்பட்டிருக்கும்** — எந்த உள்ளமைவும் தேவையில்லை. சுருக்கம்
-இயக்கப்பட்டு, இலக்கு வழங்குநர் தூண்டல் கேச்சிங்கை ஆதரிக்கும் போதெல்லாம் (Anthropic, OpenAI
-போன்றவை) இது செயல்படும்; வெளிப்படையான `cache_control` குறியீடுகள் தேவையில்லை — கேச்சிங் வழங்குநர்
-மட்டுமே இருந்தாலும் தரமிறக்கம் தூண்டப்படும், ஆனால் குறியீடுகள் மட்டும் அதை ஒருபோதும் தூண்டாது (குறியீடு கண்டறிதல் கேச்
-தொலைஅளவீட்டுக்கு உள்ளீடு அளிக்கிறது, உத்தி முடிவுக்கு அல்ல).
+Cache-aware compression **எப்போதும் இயக்கத்தில் இருக்கும்** — எந்த configuration-மும்
+தேவையில்லை. compression இயக்கத்தில் இருந்து இலக்கு provider prompt caching-ஐ
+ஆதரிக்கும்போது (Anthropic, OpenAI போன்றவை) இது செயல்படும்; வெளிப்படையான
+`cache_control` markers தேவையில்லை — caching provider மட்டும் downgrade-ஐத்
+தூண்டுகிறது, markers மட்டும் ஒருபோதும் தூண்டாது (marker detection, strategy முடிவுக்காக
+அல்ல, cache telemetry-க்காகப் பயன்படுத்தப்படுகிறது).
 
-### படிப்படியான பழமையாக்கம்
+OpenRouter, `anthropic/*` models-க்கு மட்டுமே caching provider ஆகக் கருதப்படுகிறது:
+Claude Code requests தங்களுடைய `cache_control` breakpoints-ஐ (அதிகபட்சம் 4)
+தக்கவைத்துக்கொள்கின்றன, மேலும் guard prefix-ஐப் பாதுகாக்கிறது; மற்ற ஒவ்வொரு
+OpenRouter family-யும் (`openai/`, `google/`, `qwen/`, …) stripped மற்றும் unguarded
+நிலையிலேயே இருக்கும்.
 
-நீண்ட உரையாடல்களில் பல செய்திச் சுற்றுகள் குவிகின்றன; ஆனால் பழைய சுற்றுகளின்
-பொருத்தம் படிப்படியாகக் குறைகிறது. `progressiveAging.ts` தொகுதி **சுற்று இடைவெளியின் அடிப்படையில் செய்திகளின் விவரத்தைக் குறைக்கிறது**
-(உரையாடலின் முடிவிலிருந்து இடைவெளி அளவிடப்படுகிறது). வழங்கப்படும் இயல்புநிலைகளுடன்
-(`verbatim: 2, light: 2, moderate: 3`):
+### Progressive Aging
 
-- **கடைசி 2 சுற்றுகள் (இடைவெளி ≤ 2)**: சொற்சொல்லாக வைத்திருக்கப்படும்
-- **இடைவெளி 3**: குகைமனித சுருக்கம் (நிரப்புச் சொற்களை அகற்றுதல்)
-- **இடைவெளி 4+**: உதவியாளர் செய்திகள் சுருக்கமாக்கப்படும்; பயனர் செய்திகள் அவற்றின் முதல்
-  வரியாகக் குறைக்கப்பட்டு, 120 எழுத்துகளுக்குள் வரம்பிடப்படும்; மற்ற பாத்திரங்கள் மாற்றப்படாது. கணினித் தூண்டல்கள், ஏற்கெனவே பழமையாக்கப்பட்ட
-  செய்திகள் மற்றும் சமீபத்திய பயனர் செய்தி ஆகியவை இடைவெளியைப் பொருட்படுத்தாமல் எப்போதும் சொற்சொல்லாக வைத்திருக்கப்படும்.
-  எதுவும் முழுமையாக நீக்கப்படாது; மேலும் வழங்கப்படும் இயல்புநிலைகளில் (`light` என்பது `verbatim`-க்குச் சமம்)
-  `light` வரம்பை அடைய முடியாது.
+நீண்ட உரையாடல்களில் பல message turns சேர்கின்றன, ஆனால் பழைய turns குறைவாகவே
+தொடர்புடையவையாகின்றன. `progressiveAging.ts` module **turn distance அடிப்படையில்
+messages-ஐக் குறைக்கிறது** (distance, உரையாடலின் முடிவிலிருந்து அளவிடப்படுகிறது).
+வழங்கப்பட்ட defaults-உடன் (`verbatim: 2, light: 2, moderate: 3`):
 
-#### குறியீட்டு எடுத்துக்காட்டு
+- **கடைசி 2 turns (distance ≤ 2)**: Verbatim ஆக வைத்திருக்கப்படும்
+- **Distance 3**: Caveman compression (filler removal)
+- **Distance 4+**: Assistant messages சுருக்கமாக்கப்படும்; user messages-ன் முதல்
+  வரிக்கு மட்டும் குறைக்கப்பட்டு, 120 characters-ல் வரையறுக்கப்படும்; பிற roles
+  மாற்றமின்றி வைக்கப்படும். System prompts, ஏற்கனவே aged messages மற்றும் சமீபத்திய
+  user message ஆகியவை distance எதுவாக இருந்தாலும் எப்போதும் verbatim ஆக வைக்கப்படும்.
+  எதுவும் முற்றிலும் நீக்கப்படாது, மேலும் வழங்கப்பட்ட defaults-உடன் `light`
+  band-ஐ அடைய முடியாது (`light` என்பது `verbatim`-க்கு சமம்).
+
+#### Code example
 
 ```ts
 import { applyAging } from "@omniroute/open-sse/services/compression/progressiveAging";
@@ -398,67 +408,70 @@ const messages = [
   { role: "system", content: "You are a helpful assistant" },
   { role: "user", content: "What is 2+2?" },
   { role: "assistant", content: "4" },
-  // ... மேலும் 50 சுற்றுகள் ...
+  // ... மேலும் 50 turns ...
 ];
 
 const { messages: aged, saved } = applyAging(messages, {
-  verbatim: 3, // கடைசி 3 சுற்றுகள்: சொற்சொல்லாக
-  light: 8, // இடைவெளி <= 8: இலகு சுருக்கம்
-  moderate: 20, // இடைவெளி <= 20: குகைமனித சுருக்கம்
-  fullSummary: 5, // வகைக்கு அவசியம்; வரம்பிடல் குறியீடு இதைப் படிப்பதில்லை
-  // இடைவெளி > 20: சுருக்கமாக்கப்படும் (உதவியாளர்) / முதல் வரி வைத்திருக்கப்படும் (பயனர்)
+  verbatim: 3, // கடைசி 3 turns: verbatim
+  light: 8, // distance <= 8: lite compression
+  moderate: 20, // distance <= 20: caveman compression
+  fullSummary: 5, // type-க்கு தேவை, banding code இதைப் படிப்பதில்லை
+  // distance > 20: summarized (assistant) / முதல் வரி வைக்கப்படும் (user)
 });
 
-// saved = சேமிக்கப்பட்ட டோக்கன்களின் எண்ணிக்கை
+// saved = சேமிக்கப்பட்ட token-களின் எண்ணிக்கை
 ```
 
 #### எப்போது பயன்படுத்த வேண்டும்
 
-`aggressive` முறைக்கு படிப்படியான பழமையாக்கம் **எப்போதும் இயக்கப்பட்டிருக்கும்** — இது
-`compressAggressive()`-இன் படி 2 ஆகும். Ultra முறை இதை இயக்குவதில்லை. இது குறிப்பாகப் பின்வருவனவற்றுக்கு
-பயனுள்ளதாக இருக்கும்:
+Progressive aging `aggressive` mode-க்கு **எப்போதும் இயக்கத்தில் இருக்கும்** — இது
+`compressAggressive()`-ன் 2-ஆம் படியாகும். Ultra mode இதை இயக்காது. இது குறிப்பாக
+பின்வருவனவற்றில் பயனுள்ளதாக இருக்கும்:
 
-- நீண்டகாலம் நீடிக்கும் குறியீட்டாக்க அமர்வுகள்
-- பல நாட்கள் நீடிக்கும் உரையாடல்கள்
-- பல கருவி அழைப்புகளைக் கொண்ட முகவர் சார்ந்த பணிப்பாய்வுகள்
+- நீண்ட நேரம் நடைபெறும் coding sessions
+- பல நாட்கள் நீளும் conversations
+- பல tool calls கொண்ட agentic workflows
 
-### குகைமனித வெளியீட்டு முறை
+### Caveman Output Mode
 
-குகைமனித வெளியீட்டு முறை, சுருக்கமான வெளியீட்டை வழங்குமாறு மாதிரியிடமே கேட்கும்
-**கணினித் தூண்டல் அறிவுறுத்தல்களைச்** சேர்க்கிறது — `lite` நிலை முழுமையான வாக்கியங்களைத் தக்கவைக்கும் சுருக்கமான பதில்களைக் கேட்கிறது; `full`
-நிலை "புத்திசாலி குகைமனிதனைப் போலச் சுருக்கமாகப் பதிலளி" எனக் கேட்கிறது; `ultra` நிலை தந்தி பாணியிலான வெளியீட்டைக் கேட்கிறது;
-அறிவுறுத்தல்கள் கேட்க மட்டுமே முடியும், அவற்றால் அதை உறுதிசெய்ய முடியாது. கோரிக்கைகள் அவற்றை
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) வழியாகப் பெறுகின்றன:
-`open-sse/handlers/chatCore.ts` முதலில் பின்னோக்கி இணக்கத்தன்மை இடைமாற்றியின் மூலம் தேர்வைத் தீர்மானிக்கிறது
-(`open-sse/services/compression/outputStyles/backCompat.ts`-இல் உள்ள `resolveOutputStyleSelection()`); `outputStyles`
-காலியாக இருக்கும்போது, இயக்கப்பட்ட `cavemanOutputMode`-ஐ
-`cavemanOutputMode.intensity` தீவிரத்திலுள்ள `terse-prose` வெளியீட்டுப் பாணிக்கு இது பொருத்துகிறது (கீழே பின்னோக்கி இணக்கத்தன்மையைப் பார்க்கவும்); காலியாக இல்லாத `outputStyles`
-தேர்வு அப்படியே பயன்படுத்தப்படும்; அதன் பின்னர் `cavemanOutputMode.enabled` மற்றும் `intensity` எந்த
-விளைவையும் ஏற்படுத்தாது, ஆனால் அதன் `autoClarity` மாற்று இன்னும் பொருந்தும். `outputMode.ts`-இல்
-அறிவுறுத்தல் உரைகள் (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), உள்ளடக்கத் தவிர்ப்பு மற்றும்
-உட்செலுத்தல் பயன்படுத்தும் இடமிடல் உதவிச் செயல்பாடு உள்ளன; அதன் சொந்த `applyCavemanOutputMode()` உட்செலுத்திக்குத்
-தயாரிப்புச் சூழலில் எந்த அழைப்பாளரும் இல்லை.
+Caveman output mode, model தானாகவே **சுருக்கமான output** வழங்குமாறு கேட்கும்
+**system prompt instructions**-ஐச் சேர்க்கிறது — `lite` level முழுமையான
+வாக்கியங்களை வைத்துக்கொண்டு concise answers வழங்குமாறு கேட்கிறது, `full` அது
+"respond terse like smart caveman" எனக் கேட்கிறது, மேலும் `ultra` telegraphic output-ஐக்
+கேட்கிறது; instructions கேட்பவை மட்டுமே, அவை இதற்கு உத்தரவாதம் அளிக்க முடியாது.
+Requests இவை அனைத்தையும் `applyOutputStyles()`
+(`open-sse/services/compression/outputStyles/apply.ts`) வழியாகப் பெறுகின்றன:
+`open-sse/handlers/chatCore.ts`, back-compat shim-ஐப் பயன்படுத்தி முதலில் selection-ஐ
+resolve செய்கிறது (`open-sse/services/compression/outputStyles/backCompat.ts`-ல் உள்ள
+`resolveOutputStyleSelection()`); `outputStyles` காலியாக இருக்கும் வரை, இது இயக்கத்தில்
+உள்ள `cavemanOutputMode`-ஐ `cavemanOutputMode.intensity`-ல் உள்ள `terse-prose`
+output style-க்கு map செய்கிறது (கீழே Back-compat-ஐப் பார்க்கவும்); காலியாக இல்லாத
+`outputStyles` selection அப்படியே பயன்படுத்தப்படும், மேலும் அதன் பின்னர்
+`cavemanOutputMode.enabled` மற்றும் `intensity` எந்த விளைவையும் ஏற்படுத்தாது, ஆனால்
+அதன் `autoClarity` toggle தொடர்ந்து செயல்படும். `outputMode.ts` instruction texts-ஐ
+(`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), content bypass-ஐ மற்றும் injection பயன்படுத்தும்
+placement helper-ஐக் கொண்டுள்ளது; அதன் சொந்த `applyCavemanOutputMode()` injector-க்கு
+production caller இல்லை.
 
-#### இது செயல்படும் விதம்
+#### இது எவ்வாறு செயல்படுகிறது
 
-இந்தப் பயன்முறை உள்ளீட்டைச் சுருக்காது. இது system prompt-இல் ஒரு அறிவுறுத்தல் தொகுதியைச் சேர்க்கிறது
-(கீழே உள்ள உட்செலுத்தல் எவ்வாறு செயல்படுகிறது என்பதைப் பார்க்கவும்), மேலும் கோரிக்கைக்காகத் தேர்ந்தெடுக்கப்பட்ட எந்த உள்ளீட்டுச் சுருக்கப் பயன்முறையும்
-அந்தத் தொகுதியை இப்போது கொண்டுள்ள body மீது பின்னர் தொடர்ந்து இயங்கும். ஒவ்வொரு நிலையும் இறுதியில் கொண்டிருக்கும் பகிரப்பட்ட
-வரம்புகள் பிரிவுக்கு முன், ஆங்கில `full` நிலை இவ்வாறு உள்ளது:
+இந்தப் பயன்முறை உள்ளீட்டைச் சுருக்காது. இது system prompt-க்கு ஒரு வழிமுறைத் தொகுதியைச் சேர்க்கிறது
+(கீழே உள்ள Injection எவ்வாறு செயல்படுகிறது என்பதைப் பார்க்கவும்); மேலும், கோரிக்கைக்காகத் தேர்ந்தெடுக்கப்பட்ட எந்த உள்ளீட்டுச் சுருக்கப் பயன்முறையும்
+பின்னர், தற்போது இந்தத் தொகுதியைத் தாங்கியுள்ள உடலில் இயங்கும். ஒவ்வொரு நிலையும் முடிக்கும் பகிரப்பட்ட எல்லைகள் விதிக்கு
+முன்பாக, ஆங்கில `full` நிலை இவ்வாறு உள்ளது:
 
-> "புத்திசாலியான குகைமனிதனைப் போலச் சுருக்கமாகப் பதிலளி. articles (a/an/the), நிரப்புச் சொற்கள் (just/really/basically/actually/simply), மரியாதைச் சொற்கள், தயக்கமான மொழி ஆகியவற்றைத் தவிர். சொற்றொடர்கள் மட்டும் இருந்தாலும் பரவாயில்லை. குறுகிய இணைச்சொற்களைப் பயன்படுத்து (extensive என்பதற்குப் பதில் big, implement என்பதற்குப் பதில் fix). அனைத்து தொழில்நுட்ப உள்ளடக்கம், code, errors, URLs, identifiers ஆகியவற்றையும் துல்லியமாக வைத்திரு."
+> "புத்திசாலி குகைமனிதரைப் போல சுருக்கமாகப் பதிலளி. Articles (a/an/the), நிரப்பு சொற்கள் (just/really/basically/actually/simply), மரியாதைச் சொற்கள், தயக்கச் சொற்களை நீக்கு. துண்டு வாக்கியங்கள் பரவாயில்லை. சுருக்கமான இணைச்சொற்களைப் பயன்படுத்து (extensive என்பதற்குப் பதில் big, implement என்பதற்குப் பதில் fix). அனைத்து தொழில்நுட்ப உள்ளடக்கம், code, errors, URLs, identifiers ஆகியவற்றைத் துல்லியமாக வைத்திரு."
 
-இது குறிப்பாகப் பின்வருவனவற்றுக்கு நன்றாகச் செயல்படுகிறது:
+இது பின்வருவனவற்றிற்கு குறிப்பாகச் சிறப்பாகச் செயல்படுகிறது:
 
-- Code உருவாக்கம் (சுருக்கமான output = குறைவான tokens)
-- விரைவான கேள்வி-பதில் (விரிவான விளக்கங்கள் தேவையில்லை)
-- தொகுதிச் செயலாக்கம் (செயல்திறனை அதிகப்படுத்துதல்)
+- Code generation (சுருக்கமான வெளியீடு = குறைவான tokens)
+- Quick Q&A (விரிவான விளக்கங்கள் தேவையில்லை)
+- Batch processing (செயலாக்க அளவை அதிகப்படுத்து)
 
-#### எப்போது பயன்படுத்துவது
+#### எப்போது பயன்படுத்த வேண்டும்
 
-Caveman output mode என்பது **opt-in**. சுருக்கம் இயக்கப்பட்டிருக்கும்போது (`enabled: true`, Compression Settings பக்கத்தில் உள்ள முதன்மை மாற்றி
-இயக்கப்பட்ட நிலையில்), `cavemanOutputMode.enabled` மூலம் இதை இயக்கவும்; `intensity`
-என்பது `lite`, `full` அல்லது `ultra` என்பதைத் தேர்ந்தெடுக்கிறது:
+Caveman output mode என்பது **opt-in** ஆகும். Compression இயக்கப்பட்ட நிலையில் (`enabled: true`, Compression Settings பக்கத்தில் உள்ள முதன்மை மாற்று),
+`cavemanOutputMode.enabled` மூலம் இதை இயக்கலாம்; `intensity` ஆனது `lite`, `full` அல்லது `ultra` என்பதைத் தேர்ந்தெடுக்கும்:
 
 ```json
 {
@@ -470,103 +483,58 @@ Caveman output mode என்பது **opt-in**. சுருக்கம் �
 }
 ```
 
-ஒரு compression combo-வின் **Output Mode** மாற்றி (`outputMode`, அதன் நிலை `outputModeIntensity`-இல்)
-அந்த combo பொருந்தும் கோரிக்கைகளுக்கு அதே மாற்றியை அமைக்கிறது; மேலும்
-`omniroute_set_compression_engine` MCP கருவி தனது boolean `outputMode`
-argument மூலம் அதை எழுதுகிறது. காலியாக இல்லாத `outputStyles` தேர்வு, இந்த மாற்றியைவிட முன்னுரிமை பெறுகிறது. Dashboard-இல், **Terse prose** output style-ஐ இயக்குவது அதே தொகுதியை உட்செலுத்துகிறது (கீழே உள்ள Output
-Styles பகுதியைப் பார்க்கவும்).
+Compression combo-வின் **Output Mode** மாற்று (`outputMode`, `outputModeIntensity`-இல் உள்ள level) அந்த combo பொருந்தும் கோரிக்கைகளுக்கு இதே switch-ஐ அமைக்கிறது; மேலும்
+`omniroute_set_compression_engine` MCP tool அதன் boolean `outputMode`
+argument மூலம் இதை எழுதுகிறது. காலியாக இல்லாத `outputStyles` தேர்வு இந்த switch-ஐ முன்னுரிமையுடன் மீறுகிறது. Dashboard-இல் **Terse prose** output style-ஐ இயக்குவது இதே தொகுதியைச் செலுத்துகிறது (கீழே உள்ள Output
+Styles-ஐப் பார்க்கவும்).
 
 ### Output Styles (பட்டியல்)
 
-மேலே உள்ள Caveman output mode என்பது **பழைய ஒற்றை-style பாதை**. Phase 4 இதை
-ஒன்றாகச் சேர்த்துப் பயன்படுத்தக்கூடிய output styles பட்டியலாகப் பொதுமைப்படுத்தியது: `open-sse/services/compression/outputStyles/catalog.ts`-இல் உள்ள
-`OUTPUT_STYLE_CATALOG`. ஒவ்வொரு style-உம் மலிவான output-ஐ வழங்குமாறு model-இடமே
-கேட்கும் ஒரு system-prompt அறிவுறுத்தலாகும்; styles-ஐ ஒன்றாக இயக்கலாம்,
-மேலும் அவை பட்டியல் வரிசையில் உட்செலுத்தப்படும்.
+மேலுள்ள Caveman output mode என்பது **legacy single-style path** ஆகும். Phase 4 இதை composable output styles கொண்ட பட்டியலாகப் பொதுமைப்படுத்தியது: `open-sse/services/compression/outputStyles/catalog.ts`-இல் உள்ள
+`OUTPUT_STYLE_CATALOG`. ஒவ்வொரு style-உம் குறைந்த செலவிலான வெளியீட்டைக் கோரும் system-prompt
+instruction ஆகும்; styles-ஐ ஒன்றாக இயக்கலாம், மேலும் அவை catalog வரிசையில் செலுத்தப்படும்.
 
-| Style                                  | `id`            | இது என்ன செய்கிறது                                                                                                                                                                                                                                                                           | அறிவுறுத்தல் மொழிகள்                                             |
-| -------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| சுருக்கமான உரை                         | `terse-prose`   | நிரப்புச் சொற்கள்/articles/தயக்கமான மொழியைத் தவிர்க்கிறது; தொழில்நுட்ப உள்ளடக்கத்தைத் துல்லியமாக வைத்திருக்கிறது. பழைய caveman output mode-இன் அதே உரை (மீண்டும் எழுதப்படாமல் மேற்கோள் காட்டப்படுகிறது).                                                                                     | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi                    |
-| குறைவான code                           | `less-code`     | YAGNI படிநிலை: செயல்படும் மிகச் சிறிய மாற்றம், கோரப்படாத abstractions இல்லை.                                                                                                                                                                                                                 | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi                    |
-| Ponytail (சோம்பேறி மூத்த developer)    | `ponytail`      | "எழுதப்படாத code-தான் சிறந்த code": மீண்டும் பயன்படுத்துதல் > மீண்டும் எழுதுதல், மூலக் காரணம் > அறிகுறி, செயல்படும் மிகக் குறுகிய diff.                                                                                                                                                      | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi                    |
-| எனக்கு ADHD உள்ளது (செயல்-முதலில்)     | `i-have-adhd`   | செயல் முதலில் (உரைக்கு முன் command/path/snippet), எண்ணிடப்பட்ட வரையறுக்கப்பட்ட படிகள், ஒரே ஒரு தெளிவான அடுத்த படி, முன்னுரை/மீள்பார்வை/முடிவுரைகள் இல்லை. [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT)-இலிருந்து தழுவப்பட்டது.                                         | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi                    |
-| Antislop UI வடிகட்டி                   | `antislop-ui`   | ஒவ்வொரு காட்சி நுட்பமும் நோக்கச் சோதனையில் (படிநிலை, அடையாளம், வாசிப்புத்தன்மை) தேர்ச்சி பெற வேண்டும்; இயல்புநிலை gradients/glass/glow இல்லை, வரையறுக்கப்பட்ட palette, template layouts இல்லை. இரு antislop styles-உம் செயல்படாத controls / புனையப்பட்ட claims இல்லாத வரம்பைச் சேர்க்கின்றன. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi                    |
-| Antislop எழுத்து மற்றும் மனித வடிகட்டி | `antislop-copy` | துல்லியமான எழுத்து (em dash, பொதுவான CTAs, buzzwords, chatbot முடிவுரைகள், புனையப்பட்ட உண்மைகள் இல்லை) மற்றும் மக்களுக்கான விதிகள்: WCAG AA contrast, தெளிவாகத் தெரியும் focus, keyboard அணுகல், empty/loading/error states, mobile reflow.                                                  | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi                    |
-| சுருக்கமான CJK (文言)                  | `terse-cjk`     | Classical Chinese (文言)-இல் `full`/`ultra` பதில்; `lite` என்பது function words, மரியாதைச் சொற்கள் அல்லது அலங்காரங்கள் இல்லாத சுருக்கமான பதில்களை மட்டும் கேட்கிறது.                                                                                                                         | zh (locale அடிப்படையில் கட்டுப்படுத்தப்பட்டது, கீழே பார்க்கவும்) |
+| Style                              | `id`            | அது செய்வது                                                                                                                                                                                                                                                                       | Instruction languages                         |
+| ---------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| சுருக்கமான உரை                     | `terse-prose`   | நிரப்பு சொற்கள்/articles/தயக்கச் சொற்களை நீக்கு; தொழில்நுட்ப உள்ளடக்கத்தைத் துல்லியமாக வைத்திரு. இது legacy caveman output mode-இன் அதே உரையாகும் (மீண்டும் எழுதாமல் குறிப்பிடப்படுகிறது).                                                                                        | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| குறைவான code                       | `less-code`     | YAGNI ladder: செயல்படும் மிகச்சிறிய மாற்றம், கோரப்படாத abstractions இல்லை.                                                                                                                                                                                                        | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Ponytail (சோம்பேறி senior dev)     | `ponytail`      | "எழுதப்படாத code-தான் சிறந்த code": rewrite-ஐ விட reuse, அறிகுறியை விட மூலக் காரணம், செயல்படும் மிகக் குறுகிய diff.                                                                                                                                                               | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| எனக்கு ADHD உள்ளது (செயல்-முதலில்) | `i-have-adhd`   | முதலில் செயல் (prose-க்கு முன் command/path/snippet), எண்ணிடப்பட்ட வரையறுக்கப்பட்ட படிகள், ONE concrete next step, preamble/recap/closers இல்லை. [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT)-இலிருந்து மாற்றியமைக்கப்பட்டது.                                | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop UI filter                 | `antislop-ui`   | ஒவ்வொரு visual technique-உம் purpose test-ஐ (hierarchy, identity, readability) கடக்க வேண்டும்; default gradients/glass/glow இல்லை, வரையறுக்கப்பட்ட palette, template layouts இல்லை. இரண்டு antislop styles-உம் no-dead-controls / no-fabricated-claims boundary-ஐச் சேர்க்கின்றன. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop copy மற்றும் மனித filter  | `antislop-copy` | குறிப்பிட்ட copy (em dash, generic CTAs, buzzwords, chatbot closers, invented facts இல்லை) மற்றும் people rules: WCAG AA contrast, visible focus, keyboard reach, empty/loading/error states, mobile reflow.                                                                      | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| சுருக்கமான CJK (文言)              | `terse-cjk`     | `full`/`ultra` பதிலை Classical Chinese (文言)-இல் வழங்கும்; `lite` ஆனது function words, மரியாதைச் சொற்கள் அல்லது embellishment இல்லாத சுருக்கமான பதில்களை மட்டுமே கோரும்.                                                                                                         | zh (locale-gated, கீழே பார்க்கவும்)           |
 
-ஒவ்வொரு style-உம் மூன்று intensity நிலைகளுடன் வருகிறது — `lite`, `full`, `ultra` — மேலும் ஒவ்வொரு நிலையும்
-பகிரப்பட்ட வரம்புகள் பிரிவுடன் (`outputMode.ts`-இல் உள்ள `SHARED_BOUNDARIES`) முடிவடைகிறது; இது
-code blocks, file paths, commands, errors மற்றும் URLs ஆகியவற்றைத் துல்லியமாக வைத்திருக்கிறது. `terse-prose` மற்றும்
-`terse-cjk` நிலை உரைகள் அந்தப் பட்டியலில் identifiers-ஐயும் சேர்க்கின்றன.
+ஒவ்வொரு style-உம் மூன்று intensity levels-ஐ வழங்குகிறது — `lite`, `full`, `ultra` — மேலும் ஒவ்வொரு level-உம்
+பகிரப்பட்ட boundaries clause-இல் (`outputMode.ts`-இல் உள்ள `SHARED_BOUNDARIES`) முடிவடைகிறது; இது
+code blocks, file paths, commands, errors மற்றும் URLs ஆகியவற்றைத் துல்லியமாக வைத்திருக்கும். `terse-prose` மற்றும்
+`terse-cjk` level texts அந்தப் பட்டியலில் identifiers-ஐயும் சேர்க்கின்றன.
 
-`terse-cjk` இரண்டு இடங்களில் `zh` locale-க்கு வரையறுக்கப்பட்டுள்ளது. Dashboard UI மொழி Chinese (`zh-CN` அல்லது `zh-TW`) ஆக இருக்கும்போது மட்டுமே Compression Settings பக்கம்
-அதன் வரிசையைக் காட்டுகிறது; மேலும் கோரிக்கையின் தீர்மானிக்கப்பட்ட மொழி (கீழே உள்ள Language
-தேர்வைப் பார்க்கவும்) `zh` ஆக இருக்கும்போது மட்டுமே `applyOutputStyles()` அதை உட்செலுத்துகிறது. வரிசையை மறைப்பது சேமிக்கப்பட்ட `terse-cjk` தேர்வை அழிக்காது:
-settings API எந்த style id-ஐயும் ஏற்கிறது; மேலும் பக்கத்தில் பிற styles-ஐச் சேமிக்கும்போது அது தொடர்ந்து வைக்கப்படுகிறது. கோரிக்கை
-நேரத்தில், `applyOutputStyles()` மொழிச் சரிபார்ப்பே ஒரே locale கட்டுப்பாடாகும்.
+`terse-cjk` இரண்டு இடங்களில் `zh` locale-க்கு மட்டும் வரையறுக்கப்பட்டுள்ளது. Compression Settings பக்கம்,
+dashboard UI language Chinese (`zh-CN` அல்லது `zh-TW`) ஆக இருக்கும்போது மட்டுமே அதன் row-ஐக் காட்டுகிறது; மேலும்
+`applyOutputStyles()` கோரிக்கையின் resolved language (கீழே உள்ள Language
+selection-ஐப் பார்க்கவும்) `zh` ஆக இருக்கும்போது மட்டுமே அதைச் செலுத்துகிறது. row-ஐ மறைப்பது சேமிக்கப்பட்ட `terse-cjk` selection-ஐ அழிக்காது:
+settings API எந்த style id-ஐயும் ஏற்கிறது; மேலும் பக்கத்தில் பிற styles-ஐச் சேமிப்பது இதை வைத்திருக்கும். கோரிக்கை நேரத்தில்,
+`applyOutputStyles()` language check மட்டுமே locale gate ஆகும்.
 
-#### உட்செலுத்தல் எவ்வாறு செயல்படுகிறது
+#### Injection எவ்வாறு செயல்படுகிறது
 
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) தேர்வைப்
-பட்டியலுடன் ஒப்பிட்டுத் தீர்மானிக்கிறது (அறியப்படாத id-களும் locale பொருந்தாத பாணிகளும்
-நீக்கப்படும்; அவை ஒருபோதும் பிழையாகாது; எந்தப் பாணியாகவும் தீர்மானிக்கப்படாத தேர்வு,
-உள்ளடக்கத்தை மாற்றாமல் `no_styles` எனத் தவிர்க்கப்படும்), தேர்ந்தெடுக்கப்பட்ட வழிமுறைகளைப்
-பட்டியல் வரிசையில் ஒன்றிணைக்கிறது,
-எல்லைகள் குறித்த உட்பிரிவை **ஒரே முறை** சேர்க்கிறது (மேலும் `less-code` அல்லது `ponytail`
-தேர்ந்தெடுக்கப்படும்போது பாதுகாப்பு உட்பிரிவு, `SAFETY_BOUNDARIES` அல்லது அதன் மொழிபெயர்ப்பு,
-சேர்க்கப்படும்), அத்துடன் தொகுதியை ஒற்றை idempotency குறியீட்டுடன்
-(`[OmniRoute Output Styles]`) தொடங்குகிறது; எனவே மீண்டும் பயன்படுத்துவது எந்த மாற்றத்தையும்
-ஏற்படுத்தாது. தீர்மானிக்கப்பட்ட மொழிக்கு (கீழே உள்ள மொழித் தேர்வைப் பார்க்கவும்) மொழிபெயர்ப்பு
-இருந்தால், ஆங்கிலத்திற்குப் பதிலாக உள்ளூர்மயமாக்கப்பட்ட வழிமுறை உட்செலுத்தப்படும்.
+`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) தேர்வை அட்டவணையுடன் பொருத்துகிறது (தெரியாத id-களும் locale-க்கு பொருந்தாத styles-உம் கைவிடப்படும்; இது ஒருபோதும் பிழையாகாது; எந்த style-க்கும் பொருந்தாத தேர்வு body-யை மாற்றமின்றி விட்டு, `no_styles` எனத் தவிர்க்கப்படும்), தேர்ந்தெடுக்கப்பட்ட instructions-ஐ அட்டவணை வரிசையில் இணைக்கிறது, boundaries clause-ஐ **ஒருமுறை மட்டும்** சேர்க்கிறது (`less-code` அல்லது `ponytail` தேர்ந்தெடுக்கப்பட்டால் safety clause, `SAFETY_BOUNDARIES` அல்லது அதன் மொழிபெயர்ப்பும் சேர்க்கப்படும்), மேலும் block-ஐ ஒரே idempotency marker-ஆன (`[OmniRoute Output Styles]`) உடன் தொடங்குகிறது; இதனால் மீண்டும் பயன்படுத்துவது no-op ஆகும். தீர்மானிக்கப்பட்ட மொழிக்கு (கீழே உள்ள Language selection-ஐப் பார்க்கவும்) மொழிபெயர்ப்பு இருந்தால், English-க்குப் பதிலாக உள்ளூர்மயமாக்கப்பட்ட instruction சேர்க்கப்படும்.
 
-காலியாக இல்லாத `messages` அணியைக் கொண்ட body-இல், உள்ளடக்க bypass-க்கு முன்பாக
-idempotency சரிபார்ப்பு இயங்கும்: `[OmniRoute Output Styles]` குறியீடு ஏற்கனவே மேல்நிலை
-`system` புலத்தில் (ஒரு string அல்லது content-block array) அல்லது string உள்ளடக்கமுள்ள
-system செய்தியில் இருந்தால், body `already_applied` என மாற்றமின்றி விடப்பட்டு, keyword
-சரிபார்ப்பு எதுவும் இயங்காது. இல்லையெனில், உள்ளடக்க bypass
-(`open-sse/services/compression/outputMode.ts`-இல் உள்ள
-`shouldBypassCavemanOutputMode()`) கடைசி மூன்று செய்திகளின் உரையை, அவற்றின் role எதுவாக
-இருந்தாலும், சரிபார்க்கிறது. அந்த உரை அதன் பாதுகாப்பு, மீளமுடியாத செயல் அல்லது
-தெளிவுபடுத்தல் keywords-உடன் பொருந்தினால், அல்லது வரிசையைச் சார்ந்த பின்வரும் தொடருடன்
-பொருந்தினால், முழு turn-க்கும் பாணிகள் தவிர்க்கப்படும்: `first`, `then`, `after that`,
-`before`, `rollback` அல்லது `backup` ஆகியவற்றில் ஒன்றைத் தொடர்ந்து 240 எழுத்துகளுக்குள்
-`delete`, `drop`, `migrate`, `deploy` அல்லது `release` வருவது. **Auto-Clarity Bypass**
-toggle (`cavemanOutputMode.autoClarity`, இயல்புநிலையில் இயக்கத்தில் இருக்கும்)
-இயக்கப்பட்டிருக்கும்போது bypass இயங்கும்; toggle-ஐ அணைத்தால் keyword சரிபார்ப்பு
-தவிர்க்கப்படும்.
+காலியாக இல்லாத `messages` array கொண்ட body-யில், content bypass-க்கு முன்பே idempotency check இயங்கும்: `[OmniRoute Output Styles]` marker ஏற்கனவே மேல்-நிலை `system` field-ல் (string அல்லது content-block array) அல்லது string content கொண்ட system message-ல் இருந்தால், body `already_applied` என மாற்றமின்றி விடப்படும்; keyword check இயங்காது. இல்லையெனில், ஒரு content bypass (`open-sse/services/compression/outputMode.ts`-இல் உள்ள `shouldBypassCavemanOutputMode()`) கடைசி மூன்று messages-ன் உரையை, அவற்றின் role எதுவாக இருந்தாலும், சரிபார்க்கும்; அந்த உரை security, irreversible-action அல்லது clarification keywords-களுடன் பொருந்தினால், அல்லது order-sensitive sequence-ஆன `first`, `then`, `after that`, `before`, `rollback` அல்லது `backup` ஆகியவற்றில் ஒன்றுக்குப் பிறகு 240 characters-க்குள் `delete`, `drop`, `migrate`, `deploy` அல்லது `release` வந்தால், முழு turn-க்குமான styles தவிர்க்கப்படும். **Auto-Clarity Bypass** toggle (`cavemanOutputMode.autoClarity`, இயல்பாக on) இயக்கத்தில் இருக்கும்போது bypass இயங்கும்; toggle-ஐ off செய்வது keyword check-ஐத் தவிர்க்கும்.
 
-bypass அந்த turn-ஐ அனுமதிக்கும்போது, புதிய `messages[0]`-ஐ ஒருபோதும் உருவாக்காத
-`placeSystemInstruction()` (அதே கோப்பு), பின்வருவனவற்றில் முதலில் கண்ட இடத்தில் தொகுதியை
-வைக்கிறது:
+bypass turn-ஐ அனுமதிக்கும்போது, `placeSystemInstruction()` (அதே file-ல் உள்ளது), ஒருபோதும் புதிய `messages[0]` உருவாக்காமல், கீழே முதலில் காணப்படும் இடத்தில் block-ஐ வைக்கும்:
 
-1. தொடக்கத்தில் string உள்ளடக்கமுள்ள system செய்தி: அதன் உரைக்குப் பிறகு தொகுதி
-   சேர்க்கப்படும்.
-2. மேல்நிலை `system` புலம்: string-இன் உரைக்குப் பிறகு தொகுதி சேர்க்கப்படும், அல்லது
-   content-block array-இல் புதிய text block ஆகச் சேர்க்கப்படும்.
-3. பின்னர் வரும் முதல் string உள்ளடக்கமுள்ள system செய்தி: அதன் உரைக்குப் பிறகு தொகுதி
-   சேர்க்கப்படும்.
-4. மேலே உள்ளவை எதுவும் இல்லையெனில்: `messages`-இன் இறுதியில் ஒரு புதிய system
-   செய்திக்குள் தொகுதி வைக்கப்படும்.
+1. String content கொண்ட தொடக்க system message: அதன் உரைக்குப் பிறகு block சேர்க்கப்படும்.
+2. மேல்-நிலை `system` field: string-ன் உரைக்குப் பிறகு block சேர்க்கப்படும், அல்லது content-block array-க்கு புதிய text block ஆகச் சேர்க்கப்படும்.
+3. String content கொண்ட பின்னர் வரும் முதல் system message: அதன் உரைக்குப் பிறகு block சேர்க்கப்படும்.
+4. மேற்கண்ட எதுவும் இல்லையெனில்: `messages`-ன் முடிவில் புதிய system message-ல் block வைக்கப்படும்.
 
-`messages` array இல்லாத body-இல் (அல்லது காலியான array உள்ள body-இல்), உள்ளடக்க bypass
-எதுவும் இயங்காது; மேல்நிலை `system` புலமும் பரிசீலிக்கப்படாது. string வகையிலான
-`instructions` புலத்தின் உரைக்குப் பிறகு தொகுதி சேர்க்கப்படும்; ஆனால் அந்தப் புலத்தில்
-ஏற்கனவே `[OmniRoute Output Styles]` குறியீடு இருந்தால், body `already_applied` என
-மாற்றமின்றி விடப்படும். body-இல் string வகையிலான `instructions` புலம் இல்லாமல்,
-`input` (ஒரு string அல்லது array) இருந்தால், அந்தப் புலத்தில் முன்பு இருந்த string அல்லாத
-மதிப்பை மாற்றி, தொகுதி `instructions` ஆகிறது. string வகையிலான `instructions` புலமும்,
-string அல்லது array வகையிலான `input`-உம் இல்லாத body மாற்றமின்றி விடப்பட்டு
-`no_messages` எனத் தவிர்க்கப்படும்.
+`messages` array இல்லாத body-யில் (அல்லது அது காலியாக இருந்தால்), content bypass இயங்காது; மேல்-நிலை `system` field கருத்தில் கொள்ளப்படாது. String `instructions` field-ன் உரைக்குப் பிறகு block சேர்க்கப்படும்; அந்த field-ல் ஏற்கனவே `[OmniRoute Output Styles]` marker இருந்தால், body `already_applied` என மாற்றமின்றி விடப்படும். Body-யில் string `instructions` field இல்லாமல் `input` (string அல்லது array) இருந்தால், block `instructions` ஆக மாறும்; அந்த field முன்பு வைத்திருந்த string அல்லாத மதிப்பு மாற்றப்படும். String `instructions` field-உம் string அல்லது array `input`-உம் இரண்டும் இல்லாத body மாற்றமின்றி விடப்பட்டு `no_messages` எனத் தவிர்க்கப்படும்.
 
 #### எவ்வாறு இயக்குவது
 
-dashboard-இல்: **Compression Context → Compression Settings**
-(`/dashboard/context/settings`), Output styles பிரிவு: ஒவ்வொரு பாணிக்கும் on/off toggle
-மற்றும் level selector கொண்ட ஒரு row இருக்கும். compression தானே இயக்கத்தில்
-இருக்கும்போது (பக்கத்தின் master toggle, `enabled`) பாணிகள் உட்செலுத்தப்படும்.
-**Auto-Clarity Bypass** toggle, **Caveman** பக்கத்தில்
-(`/dashboard/context/caveman`), அதன் **Output Mode** card-இல் உள்ளது. நிரல்முறையில்,
-compression config தேர்வை இவ்வாறு நிலையாகச் சேமிக்கிறது:
+Dashboard-ல்: **Compression Context → Compression Settings**
+(`/dashboard/context/settings`), Output styles பிரிவு: ஒவ்வொரு style-க்கும் on/off toggle மற்றும் level selector இருக்கும். Compression இயக்கத்தில் இருக்கும்போது (பக்கத்தின் master toggle, `enabled`) styles inject செய்யப்படும். **Auto-Clarity Bypass** toggle, **Caveman** பக்கத்தில் (`/dashboard/context/caveman`), அதன் **Output Mode** card-ல் உள்ளது. Programmatically, compression config தேர்வை இவ்வாறு நிலைத்திருக்கச் செய்கிறது:
 
 ```json
 {
@@ -577,140 +545,112 @@ compression config தேர்வை இவ்வாறு நிலையா�
 }
 ```
 
-பின்தங்கிய இணக்கத்தன்மை: `outputStyles` காலியாக இருக்கும் வரை, பழைய
-`cavemanOutputMode.enabled` அமைப்பு, `cavemanOutputMode.intensity` அளவில்
-`terse-prose`-க்கு வரைபடமாக்கப்படும். பழைய `applyCavemanOutputMode()` injector
-`[OmniRoute Caveman Output Mode]` என்பதை உட்செலுத்திய இடத்தில், தொகுதி இப்போது
-`[OmniRoute Output Styles]` குறியீட்டுடன் தொடங்கும். குறியீட்டிற்குக் கீழே உள்ள உரை en,
-pt-BR, es, de, fr, it, ru, id மற்றும் vi மொழிகளில் பழைய உட்செலுத்தலுடன் பொருந்தும்; ja
-மற்றும் zh மொழிகளில் எல்லைகள் குறித்த உட்பிரிவுக்கு முன் ஒரு கூடுதல் இடைவெளி இருக்கும்.
-`terse-prose`, pt-BR, es, de, fr, it, ru, zh, ja, id மற்றும் vi மொழிகளில்
-மொழிபெயர்க்கப்படுகிறது; எனவே தீர்மானிக்கப்பட்ட மொழி `hu` ஆக உள்ள request-க்கு, பழைய
-injector அதன் Hungarian உரையைப் பயன்படுத்திய இடத்தில், ஆங்கில உரை கிடைக்கும்.
+Back-compat: `outputStyles` காலியாக இருக்கும்போது, legacy `cavemanOutputMode.enabled` setting, `cavemanOutputMode.intensity`-ல் உள்ள `terse-prose`-க்கு map செய்யப்படும். பின்னர் block `[OmniRoute Output Styles]` marker-உடன் தொடங்கும்; legacy `applyCavemanOutputMode()` injector `[OmniRoute Caveman Output Mode]`-ஐ எழுதியது. Marker-க்குக் கீழே உள்ள உரை en, pt-BR, es, de, fr, it, ru, id மற்றும் vi ஆகியவற்றில் legacy injection-க்கு இணையாக இருக்கும்; ja மற்றும் zh-ல் boundaries clause-க்கு முன் ஒரு கூடுதல் space இருக்கும். `terse-prose` pt-BR, es, de, fr, it, ru, zh, ja, id மற்றும் vi ஆகிய மொழிகளில் மொழிபெயர்க்கப்படும்; ஆகவே resolved language `hu` ஆக இருக்கும் request-க்கு, legacy injector Hungarian உரையைப் பயன்படுத்திய இடத்தில் English உரை கிடைக்கும்.
 
-Output-style மொழித் தேர்வு (`outputStyles/apply.ts`-இல் உள்ள
-`resolveOutputStyleLanguage()`): `languageConfig.enabled` இயக்கப்பட்டிருக்கும்போது,
-`autoDetect`, request-இன் `messages` array-இல் உரையைக் கொண்டுள்ள மிகச் சமீபத்திய user
-செய்தியை மாதிரியாக எடுத்துக்கொண்டு (string content அல்லது அதன் content parts-இன்
-`text`), அதில் Caveman engine-இன் detector (`detectCompressionLanguage()`)ஐ
-இயக்குகிறது. kana இல்லாமல் Han எழுத்துகளைக் கொண்ட உரைக்கு detector `zh`-ஐத்
-திருப்பியனுப்பும்; இல்லையெனில் `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` மற்றும்
-`id` ஆகியவற்றில் எது அதிக hint பொருத்தங்களைக் கொண்டுள்ளதோ அதைத் திருப்பியனுப்பும்;
-எதுவும் பொருந்தாதபோது `en`-ஐத் திருப்பியனுப்பும் — வகைப்படுத்த முடியாத உரைக்கு
-`defaultLanguage` ஒருபோதும் பயன்படுத்தப்படாமல் ஆங்கிலமே கிடைக்கும்; மேலும் பாணிகளில்
-`vi` உரை வழங்கப்பட்டிருந்தாலும், `vi` ஒருபோதும் கண்டறியப்படாது. Responses API body
-அதன் turns-ஐ `input`-இல் வைத்திருக்கும்; அது மாதிரியாக எடுக்கப்படாததால்,
-`defaultLanguage`, பின்னர் ஆங்கிலம் பயன்படுத்தப்படும். `messages`-இல் உள்ள எந்த user
-செய்தியிலும் உரை இல்லாதபோது, அல்லது `autoDetect` அணைக்கப்பட்டிருக்கும்போது,
-`defaultLanguage`, பின்னர் ஆங்கிலம் பயன்படுத்தப்படும். `languageConfig.enabled`
-அணைக்கப்பட்டிருக்கும்போது, மொழி ஆங்கிலமாக இருக்கும் — request-க்கு compression combo
-ஒன்று பயன்படுத்தப்பட்டால் மட்டும் விதிவிலக்கு (request-இன் routing combo-க்கு
-ஒதுக்கப்பட்ட combo, அல்லது உள்ளமைக்கப்பட்ட stacked pipeline-க்காக chatCore பயன்படுத்தும்
-இயல்புநிலை compression combo): combo-ஐப் பயன்படுத்துவது அந்த request-க்கு
-`languageConfig.enabled`-ஐ இயக்கி, combo-இன் language packs-இலிருந்து
-`defaultLanguage`-ஐ அமைக்கும் (சேமிக்கப்பட்ட மதிப்பு combo-இன் packs-இல் ஒன்றாக இருந்தால்
-அந்த மதிப்பு; இல்லையெனில் combo-இன் முதல் pack, இது இயல்பாக `en` ஆகும்); அதே நேரத்தில்
-சேமிக்கப்பட்ட `autoDetect` (இயல்புநிலையில் இயக்கத்தில் இருக்கும்) தொடர்ந்து பொருந்தும்.
-Caveman input engine அதன் rule-pack மொழியை வேறுவிதமாகத் தேர்ந்தெடுக்கிறது — ஒவ்வொரு
-text part-க்கும் தனித்தனியாகவும், auto-detect அணைக்கப்பட்டிருக்கும்போது `enabledPacks`
-அடிப்படையில் கட்டுப்படுத்தப்பட்டும் தேர்ந்தெடுக்கிறது.
+Output-style language selection (`outputStyles/apply.ts`-இல் உள்ள `resolveOutputStyleLanguage()`): `languageConfig.enabled` on நிலையில் இருக்கும்போது, `autoDetect`, request-ன் `messages` array-ல் text கொண்ட சமீபத்திய user message-ஐ sample செய்கிறது (string content அல்லது அதன் content parts-ன் `text`), பின்னர் Caveman engine-ன் detector (`detectCompressionLanguage()`) மூலம் அதை இயக்குகிறது. Han characters கொண்டும் kana இல்லாமலும் உள்ள text-க்கு detector `zh`-ஐத் தரும்; இல்லையெனில் `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` மற்றும் `id` ஆகியவற்றில் hint matches அதிகம் உள்ள மொழியைத் தரும்; எதுவும் பொருந்தவில்லை என்றால் `en`-ஐத் தரும் — வகைப்படுத்த முடியாத text-க்கு English கிடைக்கும், `defaultLanguage` ஒருபோதும் கிடைக்காது; styles-ல் `vi` text இருந்தாலும் `vi` ஒருபோதும் detect செய்யப்படாது. Responses API body தனது turns-ஐ `input`-ல் வைத்திருப்பதால் அது sample செய்யப்படாது; ஆகவே அதற்கு `defaultLanguage`, பின்னர் English கிடைக்கும். `messages`-ல் எந்த user message-க்கும் text இல்லாதபோது, அல்லது `autoDetect` off நிலையில் இருக்கும்போது, `defaultLanguage` பொருந்தும்; பின்னர் English. `languageConfig.enabled` off நிலையில் இருக்கும்போது, request-க்கு compression combo பொருந்தினால் மட்டும் விதிவிலக்கு — request-ன் routing combo-க்கு ஒதுக்கப்பட்ட combo, அல்லது built-in stacked pipeline-க்கு `chatCore` fallback ஆகப் பயன்படுத்தும் default compression combo: combo-ஐப் பயன்படுத்துவது அந்த request-க்கான `languageConfig.enabled`-ஐ on செய்து, combo-ன் language packs-லிருந்து `defaultLanguage`-ஐ அமைக்கும் (சேமிக்கப்பட்ட value அந்த combo-ன் packs-ல் ஒன்றாக இருந்தால் அதுவே; இல்லையெனில் combo-ன் முதல் pack, இயல்பாக `en`); அதே நேரத்தில் சேமிக்கப்பட்ட `autoDetect` (இயல்பாக on) தொடர்ந்து பொருந்தும். Caveman input engine தனது rule-pack மொழியை வேறுவிதமாகத் தேர்ந்தெடுக்கிறது — ஒவ்வொரு text part-க்கும் தனித்தனியாகவும், auto-detect off நிலையில் `enabledPacks`-ஐ அடிப்படையாகக் கொண்டும்.
 
 பாணி × மொழி அணி
-`tests/unit/compression/output-styles-i18n-matrix.test.ts` மூலம் நிலைநிறுத்தப்படுகிறது: ஒவ்வொரு catalog பாணிக்கும்
-சோதனையின் `BASELINE_LANGUAGES`-இல் ஓர் உள்ளீடு தேவை; locale மூலம் கட்டுப்படுத்தப்படாத ஒரு பாணி
-pt-BR மொழிபெயர்ப்புடன் வெளியிடப்பட வேண்டும் (locale மூலம் கட்டுப்படுத்தப்படும் `terse-cjk`-க்கு இந்த விதியிலிருந்து விலக்கு உண்டு), அது
-`KNOWN_ENGLISH_ONLY`-இல் பட்டியலிடப்பட்டிருந்தால் மட்டும் விதிவிலக்கு; அதில் எந்த மொழிபெயர்ப்பும் இல்லாத பாணிகள் மட்டுமே இருக்கலாம் —
-பட்டியலிடப்பட்ட ஒரு பாணிக்கு ஏதேனும் மொழிபெயர்ப்பு இருந்தால் சோதனை தோல்வியடையும்; மேலும் ஒரு பாணி
-அதன் `BASELINE_LANGUAGES` உள்ளீட்டில் பட்டியலிடப்பட்ட மொழியை இழந்தால் சோதனை தோல்வியடையும். ஒரு பாணியைச் சேர்க்க,
-[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style)-ஐப் பார்க்கவும்.
+`tests/unit/compression/output-styles-i18n-matrix.test.ts` மூலம் நிர்ணயிக்கப்படுகிறது: ஒவ்வொரு
+catalog பாணிக்கும் test-இன் `BASELINE_LANGUAGES` இல் ஒரு பதிவு இருக்க வேண்டும்; locale-gated அல்லாத
+பாணி, இந்த விதியிலிருந்து விலக்கு பெறும் locale-gated `terse-cjk` ஆக இல்லாவிட்டால், pt-BR மொழிபெயர்ப்புடன்
+வெளியிடப்பட வேண்டும். அல்லது அது `KNOWN_ENGLISH_ONLY` இல் பட்டியலிடப்பட்டிருக்க வேண்டும்; இதில்
+மொழிபெயர்ப்புகள் எதுவும் இல்லாத பாணிகள் மட்டுமே இருக்கலாம் — பட்டியலிடப்பட்ட பாணிக்கு ஏதேனும்
+மொழிபெயர்ப்பு இருந்தால் test தோல்வியடையும்; மேலும், அதன் `BASELINE_LANGUAGES` பதிவில் குறிப்பிடப்பட்ட
+ஒரு மொழியை இழந்தால் அந்தப் பாணி test-இல் தோல்வியடையும். ஒரு பாணியைச் சேர்க்க,
+[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style) என்பதைப் பார்க்கவும்.
 
 ### கருவி முடிவு சுருக்கம்
 
-`open-sse/services/compression/toolResultCompressor.ts`-இல் உள்ள `compressToolResult()`
-கருவி முடிவு உரையை **5 உத்திகள்** மூலம் சுருக்குகிறது. அவற்றை இந்த வரிசையில் முயற்சித்து, உள்ளடக்கத்துடன்
-பொருந்தும் சரிபார்ப்பைக் கொண்ட முதல் இயக்கப்பட்ட உத்தியே முடிவைத் தீர்மானிக்கிறது:
+`open-sse/services/compression/toolResultCompressor.ts` இல் உள்ள
+`compressToolResult()`, கருவி-முடிவு உரையை **5 உத்திகள்** மூலம் சுருக்குகிறது. இவற்றை இந்த வரிசையில்
+முயற்சிக்கிறது; உள்ளடக்கத்துடன் பொருந்தும் முதல் இயக்கப்பட்ட உத்தியே முடிவைத் தீர்மானிக்கும்:
 
-1. **`fileContent`**: 3 அல்லது அதற்கு மேற்பட்ட வரிகளைக் கொண்ட உள்ளடக்கத்தில், முன்னணி
-   உள்தள்ளலைப் புறக்கணித்த பிறகு, குறைந்தது ஒரு வரி `import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` அல்லது `return ` (முக்கியச்சொல்லுடன் ஒரு இடைவெளி) ஆகியவற்றில் ஒன்றைக் கொண்டு தொடங்கினாலோ, அல்லது `if`,
-   `for` அல்லது `while`-ஐத் தொடர்ந்து `(` அல்லது ` (` வந்தாலோ, அதன் முதல் 20 மற்றும் கடைசி 5 வரிகளை வைத்துக்கொண்டு,
-   நீக்கப்பட்ட நடுப்பகுதியைக் குறிக்கும்.
-2. **`grepSearch`**: `<path>:<digits>:` வடிவிலான குறைந்தது ஒரு வரியைக் கொண்ட உள்ளடக்கத்தில்,
-   முதல் முக்காற்புள்ளிக்கு முந்தைய உரையில் வெற்றிடம் இல்லையெனில், அத்தகைய வரிகளை மட்டும் அதிகபட்சம்
-   30 வரை வைத்துக்கொண்டு, அதற்குப் பிறகுள்ள கூடுதல் பொருத்தங்களின் எண்ணிக்கையையும் பொருந்திய கோப்புகளின் பட்டியலையும் சேர்க்கிறது;
-   மற்ற எல்லா வரிகளும் நீக்கப்படுகின்றன. உத்தியைத் தூண்ட அத்தகைய ஒரு வரியே போதுமானது, எனவே
-   `12:30:45` போன்ற நேரமுத்திரையுடன் தொடங்கும் log வரியும் பொருத்தமாகக் கணக்கிடப்படும்.
-3. **`shellOutput`**: ANSI CSI தொடரைக் (`ESC[`-ஐத் தொடர்ந்து இலக்கங்கள் அல்லது
-   அரைப்புள்ளிகள், பின்னர் color code-களில் இருப்பதைப்போல் ஓர் எழுத்து) கொண்ட அல்லது உரையின் எந்த இடத்திலாவது
-   வெற்றிடத்தைத் தொடர்ந்து வரும் `$`-ஐக் கொண்ட output, அந்தத் தொடர்களை இழக்கும் (மற்ற escape-கள், உதாரணமாக `ESC[?25l` அல்லது
-   OSC window-title தொடர், வைத்துக்கொள்ளப்படும்); மேலும் தொடர்ச்சியாக மீண்டும் வரும் வரிகளை ஒன்றாகச் சுருக்கி,
-   அதன் கடைசி 50 வரிகளை வைத்துக்கொள்ளும். இந்தச் சரிபார்ப்பு `json` மற்றும் `errorMessage`-க்கு முன் இயங்குவதால்,
-   அத்தகைய `$`-ஐக் கொண்ட JSON அல்லது error output, `shellOutput` இயக்கத்தில் இருக்கும்போது அவற்றை ஒருபோதும் அடையாது.
-4. **`json`**: விருப்பத்திற்குரிய வெற்றிடத்திற்குப் பிறகு `{` அல்லது `[`-இல் தொடங்கி,
-   parse செய்யப்படும், 2,000 எழுத்துகளுக்கு மேலான JSON payload சுருக்கப்படுகிறது: 7-க்கும் மேற்பட்ட உருப்படிகளைக் கொண்ட array,
-   அதன் முதல் 5 மற்றும் கடைசி 2 உருப்படிகளையும் மொத்த எண்ணிக்கையையும் வைத்துக்கொள்ளும்; object அதன் முதல் 20
-   key-களை வைத்துக்கொள்ளும், மேலும் ஒவ்வொரு nested object அல்லது array மதிப்பும் `{…N keys}` placeholder-ஆல்
-   மாற்றப்படும் (array-க்கு N என்பது அதன் நீளம்); முதல் 20-ஐத் தாண்டி நீக்கப்பட்ட key-களின் எண்ணிக்கையைக் குறிக்கும்
-   `_remaining_<N>_keys` marker-மும் சேர்க்கப்படும். Scalar மதிப்புகள் முழுமையாக நகலெடுக்கப்படுவதால்,
-   nested மதிப்புகள் இல்லாத 20 அல்லது அதற்கும் குறைவான key-களைக் கொண்ட object மீண்டும் உள்தள்ளல் மட்டுமே செய்யப்படும் —
-   minify செய்யப்பட்ட ஒன்று கூடுதல் எழுத்துகளைப் பெறுவதால் மாற்றமின்றி இருக்கும்.
-5. **`errorMessage`**: எந்த இடத்திலும் எந்த எழுத்து வடிவிலும் `error:`,
-   `error ` (`no error found`-இல் இருப்பதைப் போல், சொல்லைத் தொடர்ந்து ஓர் இடைவெளி), `[error]`,
-   `exception:`, `exception `, `[exception]` அல்லது `traceback` ஆகியவற்றைக் கொண்ட output, அதன் முதல் வரியையும்,
-   அடுத்த 10 வரிகளையும் கடைசி 3 வரிகளையும் வைத்துக்கொண்டு, அவற்றுக்கிடையிலான வரிகளுக்குப் பதிலாக
-   `… [N frames elided] …` marker-ஐ வைக்கும். முதல் வரிக்குப் பிறகு 13-க்கும் அதிகமான வரிகள் இருந்தால் மட்டுமே
-   marker தோன்றும்; எனவே 14 அல்லது அதற்கும் குறைவான வரிகளைக் கொண்ட error output சுருக்கப்படாது
-   (12 அல்லது 13 வரிகளில், கடைசி 3 வரிகள் ஏற்கெனவே வைத்துக்கொள்ளப்பட்ட வரிகளை மீண்டும் காட்டும்).
+1. **`fileContent`**: குறைந்தது 3 வரிகளைக் கொண்ட உள்ளடக்கத்தில், முன்னணி உள்தள்ளலைப் புறக்கணித்தபின்,
+   குறைந்தது ஒரு வரி `import `, `export `, `function `, `class `,
+   `const `, `let `, `var ` அல்லது `return ` (முக்கியச்சொல்லைத் தொடர்ந்து ஒரு இடைவெளி) என்று
+   தொடங்கினால், அல்லது `if`, `for` அல்லது `while` என்பவற்றைத் தொடர்ந்து `(` அல்லது ` (` இருந்தால்,
+   அதன் முதல் 20 வரிகளையும் கடைசி 5 வரிகளையும் வைத்திருந்து, நீக்கப்பட்ட நடுப்பகுதியைக் குறிக்கும்.
+2. **`grepSearch`**: `<path>:<digits>:` வடிவில் குறைந்தது ஒரு வரி கொண்ட உள்ளடக்கமாக இருந்தால்,
+   முதல் இரட்டைப்புள்ளிக்கு முன் உள்ள உரையில் whitespace இல்லாத நிலையில், அந்த வரிகளை மட்டும்,
+   அதிகபட்சம் 30 வரிகள் வரை வைத்திருக்கும்; பின்னர் உள்ள கூடுதல் பொருத்தங்களின் எண்ணிக்கையையும்
+   பொருந்திய கோப்புகளின் பட்டியலையும் சேர்க்கும்; மற்ற ஒவ்வொரு வரியும் நீக்கப்படும். இத்தகைய ஒரு
+   வரி மட்டும் இந்த உத்தியைத் தூண்டப் போதுமானது; எனவே `12:30:45` போன்ற timestamp-இல் தொடங்கும்
+   log வரியும் கணக்கில் வரும்.
+3. **`shellOutput`**: ANSI CSI sequence (`ESC[` அதைத் தொடர்ந்து digits அல்லது semicolons, பின்னர்
+   color code-களில் இருப்பது போன்ற ஒரு letter) அல்லது உரையின் எங்காவது whitespace-ஐத் தொடர்ந்து வரும்
+   `$` கொண்ட output-இல், அந்த sequences நீக்கப்பட்டு (மற்ற escapes, `ESC[?25l` அல்லது OSC
+   window-title sequence போன்றவை, வைத்திருக்கப்படும்), அதன் கடைசி 50 வரிகள் வைக்கப்படும்; தொடர்ந்து
+   மீண்டும் வரும் வரிகள் ஒன்றாகச் சுருக்கப்படும். இந்தச் சரிபார்ப்பு `json` மற்றும் `errorMessage` க்கு
+   முன் இயங்குவதால், `shellOutput` இயக்கப்பட்டிருக்கும்போது, இத்தகைய `$` கொண்ட JSON அல்லது error
+   output அவற்றை ஒருபோதும் அடையாது.
+4. **`json`**: 2,000 எழுத்துகளுக்கு மேற்பட்டதும் (விருப்ப whitespace-க்குப் பிறகு) `{` அல்லது `[` என்று
+   தொடங்கி parse ஆகக்கூடியதுமான JSON payload சுருக்கமாக்கப்படும்: 7-ஐ விட அதிகமான உருப்படிகளைக்
+   கொண்ட array-க்கு முதல் 5 மற்றும் கடைசி 2 உருப்படிகளும் அதன் மொத்த எண்ணிக்கையும் வைக்கப்படும்;
+   object-க்கு முதல் 20 keys வைக்கப்படும்; ஒவ்வொரு nested object அல்லது array value-வும்
+   `{…N keys}` placeholder-ஆக மாற்றப்படும் (array-க்கு, N என்பது அதன் நீளம்); மேலும் முதல் 20-ஐத்
+   தாண்டி நீக்கப்பட்ட keys-ஐ எண்ணும் `_remaining_<N>_keys` marker சேர்க்கப்படும். Scalar values
+   முழுமையாக நகலெடுக்கப்படும்; ஆகவே nested values இல்லாத, 20 அல்லது அதற்குக் குறைவான keys கொண்ட
+   object மீண்டும் indent செய்யப்படுவது மட்டுமே — minified ஒன்று எழுத்துகளைப் பெறுவதால் மாறாமல்
+   இருக்கும்.
+5. **`errorMessage`**: எங்கு வேண்டுமானாலும், எந்த letter case-இலும், `error:`, `error ` (space-ஐத்
+   தொடர்ந்து வரும் சொல்; `no error found` போன்றது), `[error]`, `exception:`, `exception `,
+   `[exception]` அல்லது `traceback` ஆகியவற்றில் ஏதேனும் ஒன்றைக் கொண்ட output-இல், முதல் வரியும்,
+   அடுத்த 10 வரிகளும், கடைசி 3 வரிகளும் வைக்கப்படும்; அவற்றுக்கிடையிலான வரிகளின் இடத்தில்
+   `… [N frames elided] …` marker சேர்க்கப்படும். முதல் வரியைத் தொடர்ந்து 13-க்கும் மேற்பட்ட
+   வரிகள் இருக்கும்போது மட்டுமே marker தோன்றும்; எனவே 14 அல்லது அதற்குக் குறைவான வரிகளைக் கொண்ட
+   error output சுருக்கப்படாது (12 அல்லது 13 வரிகளில், ஏற்கனவே வைக்கப்பட்ட கடைசி 3 வரிகள் மீண்டும்
+   வரும்).
 
-ஒரு உத்தி பொருந்திய பிறகு, அது எதையும் சேமிக்காவிட்டாலும், பின்னர் வரும் உத்திகள்
-முயற்சிக்கப்படாது. பொருந்தும் உத்தி கணிக்கப்பட்ட token-களைச் சேமிக்காதபோது (நீளம் ÷ 4, மேல்நோக்கி வட்டமிடப்பட்டது) —
-உதாரணமாக 25 அல்லது அதற்கும் குறைவான வரிகளைக் கொண்ட code போன்ற file, அல்லது 7 அல்லது அதற்கும் குறைவான
-உருப்படிகளைக் கொண்ட 2,000 எழுத்துகளுக்கு மேலான JSON array — aggressive engine அசல் tool
-result-ஐ வைத்துக்கொள்ளும்: `saved` 0 அல்லது அதற்குக் குறைவாக இருக்கும்போது இரு caller-களும் (`compressAggressive()` மற்றும் `compressAnthropicToolResultBlock()`)
-அசலை வைத்துக்கொள்ளும்; ஆனால் `compressToolResult()` தானாகவே இன்னும் அந்த உத்தியின் output-ஐத்
-திருப்பித் தரும். tool-result படியே இறுதி முடிவு அல்ல:
-8,192 எழுத்துகளைவிட நீளமான `tool` அல்லது `function` message-ஐ engine-இன் fallback summarizer இன்னும் சுருக்கலாம்
-(`maxTokensPerMessage`, 2,048, பெருக்கல் 4).
+ஒரு உத்தி பொருந்தியதும், அது எந்தச் சேமிப்பையும் அளிக்காவிட்டாலும், பின்னர் வரும் உத்திகள் முயற்சிக்கப்படாது.
+பொருந்திய உத்தி மதிப்பிடப்பட்ட token-களை (நீளம் ÷ 4, மேல்நோக்கி round) சேமிக்கவில்லை என்றால் —
+உதாரணமாக, 25 அல்லது அதற்குக் குறைவான வரிகளைக் கொண்ட code-like file, அல்லது 2,000 எழுத்துகளுக்கு
+மேற்பட்டதும் 7 அல்லது அதற்குக் குறைவான உருப்படிகளைக் கொண்டதுமான JSON array — aggressive engine
+அசல் tool result-ஐ வைத்திருக்கும்: இரு callers-ஆகிய `compressAggressive()` மற்றும்
+`compressAnthropicToolResultBlock()` ஆகியவை `saved` 0 அல்லது அதற்குக் குறைவாக இருக்கும்போது
+அசலை வைத்திருக்கும்; அதேவேளை `compressToolResult()` தானாகவே அந்த உத்தியின் output-ஐத்
+திருப்பியளிக்கும். Tool-result படி இறுதி முடிவு அல்ல: `maxTokensPerMessage` 2,048-க்கு 4-ஆல்
+பெருக்கப்பட்ட 8,192 எழுத்துகளைவிட நீளமான `tool` அல்லது `function` message-ஐ engine-இன்
+fallback summarizer இன்னும் சுருக்கலாம்.
 
 #### எப்போது பயன்படுத்துவது
 
-Tool result compression என்பது aggressive engine-இன் படி 1 (`open-sse/services/compression/aggressive.ts`-இல் உள்ள `compressAggressive()`),
-எனவே இது Aggressive mode-இலும் stacked pipeline-இன்
-`aggressive` படியிலும் இயங்கும். இது OpenAI வடிவிலான `tool` மற்றும் `function`
-message-களையும் Anthropic `tool_result` block-களுக்குள் உள்ள உரையையும் சுருக்குகிறது. ஒவ்வொரு உத்திக்கும்
-`aggressive.toolStrategies`-இன் கீழ் தனித்தனி switch உள்ளது; இயல்பாக அனைத்தும் இயக்கத்தில் இருக்கும். dashboard-இல்,
-compression இயக்கப்பட்டு default mode Aggressive ஆக இருக்கும்போது, switch-கள் Caveman பக்கத்தின் **Advanced** view-இல் இருக்கும்.
+Tool result compression, aggressive engine-இன் படி 1 ஆகும் (`open-sse/services/compression/aggressive.ts`
+இல் உள்ள `compressAggressive()`); எனவே இது Aggressive mode-இலும், stacked pipeline-இன்
+`aggressive` படியிலும் இயங்கும். OpenAI-வடிவ `tool` மற்றும் `function` messages-ஐயும், Anthropic
+`tool_result` blocks-க்குள் உள்ள உரையையும் இது சுருக்குகிறது. ஒவ்வொரு உத்திக்கும்
+`aggressive.toolStrategies` இன் கீழ் தனித்தனி switch உள்ளது; அனைத்தும் இயல்பாக இயக்கப்பட்டிருக்கும்.
+Dashboard-இல், compression இயக்கப்பட்டு default mode Aggressive ஆக இருக்கும் போது, Caveman பக்கத்தின்
+**Advanced** view-இல் இந்த switches இருக்கும்.
 
-### அடுக்கப்பட்ட Pipeline
+### Stacked Pipeline
 
-Stacked mode **பல engine-களைத் தொடர்ச்சியாக** இயக்குகிறது — வழக்கமாக முதலில் RTK
-(tool output-இல் 60-90% சேமிப்பு), பின்னர் மீதமுள்ள உரையில் Caveman (~46% input
-சேமிப்பு). இணைக்கப்பட்டால், அது **தகுதியான 78-95% வரம்பு** ஆகும் (மேலே உள்ள Upstream Savings Math-ஐப் பார்க்கவும்):
-`1 - (1 - 0.60..0.90) × (1 - 0.46)`-இன் சராசரி ≈89%.
+Stacked mode, **பல engines-ஐ தொடர்ச்சியாக** இயக்குகிறது — பொதுவாக முதலில் RTK
+(tool output-இல் 60-90% சேமிப்பு), பின்னர் மீதமுள்ள உரையில் Caveman (~46% input சேமிப்பு).
+இணைந்து, இது **78-95% eligible range** ஆகும் (மேலுள்ள Upstream Savings Math-ஐப் பார்க்கவும்):
+`1 - (1 - 0.60..0.90) × (1 - 0.46)` சராசரியாக ≈89%.
 
 #### இது எவ்வாறு செயல்படுகிறது
 
 ```
-உள்ளீடு (1000 token-கள்)
-  → RTK (command-ஐ அறியும் filter) → 200 token-கள்
-    → Caveman (தேவையற்ற உரை நீக்கம்) → 108 token-கள்
-  → வெளியீடு (108 token-கள், ~89% சேமிப்பு)
+உள்ளீடு (1000 tokens)
+  → RTK (command-aware filter) → 200 tokens
+    → Caveman (filler removal) → 108 tokens
+  → வெளியீடு (108 tokens, ~89% சேமிப்பு)
 ```
 
 #### எப்போது பயன்படுத்துவது
 
-Stacked mode-ஐப் பின்வருவனவற்றுக்குப் பயன்படுத்தவும்:
+பின்வருவனவற்றுக்கு stacked mode-ஐப் பயன்படுத்தவும்:
 
-- கருவிகள் அதிகம் பயன்படுத்தப்படும் workflow-கள் (agentic coding, research)
-- செலவைக் கருத்தில் கொள்ளும் batch processing
-- உங்களுக்கு அதிகபட்ச token சேமிப்பு தேவைப்படும்போது
+- Tool-heavy workflows (agentic coding, research)
+- செலவு உணர்வுள்ள batch processing
+- அதிகபட்ச token சேமிப்பு தேவைப்படும் போது
 
-Stacked pipeline-கள் உலகளாவிய `stackedPipeline` compression
-setting மூலமாகவோ அல்லது routing combo-வுக்கு ஒதுக்கப்பட்ட பெயரிடப்பட்ட compression combo மூலமாகவோ அமைக்கப்படுகின்றன (மேலே உள்ள
-Per-Combo Override-ஐப் பார்க்கவும்) — auto-combo `modePack` மூலம் அல்ல (அந்த field
-auto-combo model தேர்வின் weight-ஐ மட்டுமே மாற்றும்; மேலும் `stacked` என்பது செல்லுபடியாகும் pack name அல்ல).
-
----
+Stacked pipelines, global `stackedPipeline` compression
+setting மூலமாகவோ, routing combo-க்கு ஒதுக்கப்பட்ட named compression combo மூலமாகவோ
+(மேலுள்ள Per-Combo Override-ஐப் பார்க்கவும்) கட்டமைக்கப்படுகின்றன — auto-combo `modePack` மூலம்
+அல்ல. (`modePack` field, auto-combo model selection-ஐ மட்டும் மீண்டும் weight செய்கிறது; மேலும்
+`stacked` என்பது செல்லுபடியாகும் pack name அல்ல.)
 
 ## சுருக்கச் சேர்க்கை மேலெழுதல்கள்
 

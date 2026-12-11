@@ -41,8 +41,10 @@ import {
   ensureAntigravityProjectAssigned,
   ANTIGRAVITY_REQUIRES_MANUAL_PROJECT,
 } from "../services/antigravityProjectBootstrap.ts";
-import { persistDiscoveredAntigravityProjectId } from "../services/antigravityProjectPersist.ts";
-import { markAntigravityMissingCloudCodeProject } from "../services/antigravityProjectPersistence.ts";
+import {
+  markAntigravityMissingCloudCodeProject,
+  persistDiscoveredAntigravityProjectId,
+} from "../services/antigravityProjectPersist.ts";
 import {
   getAntigravityModelFallbacks,
   selectAntigravityEffortTier,
@@ -95,6 +97,7 @@ import {
   isGeminiTrailingModelTurnRejectingModel,
   stripTrailingGeminiModelTurns,
 } from "../translator/helpers/geminiTrailingModelTurn.ts";
+import { scopeGeminiThoughtSignatureNamespace } from "../services/geminiThoughtSignatureStore.ts";
 
 const MAX_RETRY_AFTER_MS = 60_000;
 const LONG_RETRY_THRESHOLD_MS = 60_000;
@@ -776,14 +779,11 @@ export class AntigravityExecutor extends BaseExecutor {
 
   buildHeaders(credentials: AntigravityCredentials, _stream = true): Record<string, string> {
     const clientProfile = getAntigravityClientProfile(credentials);
+    // Both official clients are the same Go binary (the IDE runs it in hub mode): it requests
+    // SSE through `?alt=sse` alone and sends no Accept header.
     const raw: Record<string, string> = {
       ...getAntigravityContentHeaders(clientProfile, credentials.accessToken),
     };
-    // The native Go CLI requests SSE through `?alt=sse` alone and sends no Accept header;
-    // only the IDE/Electron profile advertises `text/event-stream`.
-    if (clientProfile !== "cli") {
-      raw.Accept = "text/event-stream";
-    }
     // Scrub proxy/fingerprint headers that reveal non-native traffic
     return scrubProxyAndFingerprintHeaders(raw);
   }
@@ -1277,7 +1277,8 @@ export class AntigravityExecutor extends BaseExecutor {
     headers: Record<string, string>,
     transformedBody: Record<string, unknown>,
     log?: ExecutorLog | null,
-    signal?: AbortSignal | null
+    signal?: AbortSignal | null,
+    accountId?: string | null
   ) {
     if (!response.body) {
       return Promise.resolve({ response, url, headers, transformedBody });
@@ -1294,12 +1295,17 @@ export class AntigravityExecutor extends BaseExecutor {
     const SSE_COLLECT_TIMEOUT_MS = FETCH_TIMEOUT_MS;
 
     const collect = async () => {
+      const rawNamespace = accountId && accountId !== "unknown" ? accountId : null;
       const collected: AntigravityCollectedStream = {
         textContent: "",
         finishReason: "stop",
         toolCalls: [],
         usage: null,
         remainingCredits: null,
+        pendingThoughtSignature: null,
+        signatureNamespace: rawNamespace
+          ? scopeGeminiThoughtSignatureNamespace(rawNamespace, model)
+          : null,
       };
       const partialLine = { value: "" };
       let timedOut = false;
@@ -1404,6 +1410,23 @@ export class AntigravityExecutor extends BaseExecutor {
    * exactly the same single call as before (zero extra upstream requests).
    */
   async execute(input: AntigravityExecuteInput) {
+    // The Cloud Code IDE catalog can omit Gemini 4 coding tiers even when the
+    // account offers them in the native app/CLI. Select the CLI transport for
+    // Hydrogen only, without mutating the stored account or probing another ID.
+    if (
+      /^(?:antigravity\/|agy\/)?gemini-4-hydrogen(?:-(?:low|medium|high|xhigh))?$/.test(input.model)
+    ) {
+      input = {
+        ...input,
+        credentials: {
+          ...input.credentials,
+          providerSpecificData: {
+            ...input.credentials.providerSpecificData,
+            clientProfile: "cli",
+          },
+        },
+      };
+    }
     const physicalSendCounter: AntigravityPhysicalSendCounter = { value: 0 };
     await resolveAntigravityClientVersion(getAntigravityClientProfile(input.credentials));
 
@@ -1784,7 +1807,8 @@ export class AntigravityExecutor extends BaseExecutor {
         finalHeaders,
         transformedBody,
         log,
-        signal
+        signal,
+        accountId
       );
     }
 

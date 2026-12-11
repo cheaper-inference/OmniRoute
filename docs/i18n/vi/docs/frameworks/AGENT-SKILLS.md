@@ -4,21 +4,20 @@
 
 ---
 
-> **Nguồn tham chiếu chính xác:** `src/lib/agentSkills/` (danh mục, trình tạo, trình phân tích cú pháp) + thư mục `skills/` (các tệp SKILL.md)
-> **Cập nhật lần cuối:** 2026-08-02 — v3.8.50
+> **Nguồn của sự thật:** `src/lib/agentSkills/` (danh mục, trình tạo, trình phân tích cú pháp) thư mục `skills/` + (tệp SKILL.md )
 
-Agent Skills là các tệp SKILL.md có cấu trúc, hướng dẫn các tác tử bên ngoài, ứng dụng khách MCP và trình điều phối A2A cách sử dụng REST API và CLI của OmniRoute. Không giống như [Omni Skills](./SKILLS.md) (là các định nghĩa công cụ LLM được thực thi bên trong OmniRoute), Agent Skills là một _danh mục tài liệu_ — markdown tĩnh có thể được đưa trực tiếp vào ngữ cảnh của tác tử.
+Kỹ năng của tác nhân là các tệp SKILL.md có cấu trúc nhằm dạy các tác nhân bên ngoài, máy khách MCP và người điều phối A2A cách sử dụng OmniRoute's REST API và CLI. Không giống như [Omni Skills](./SKILLS.md) (là các định nghĩa công cụ LLM được thực thi bên trong OmniRoute), Kỹ năng đặc vụ là một _danh mục tài liệu_ — đánh dấu tĩnh có thể được đưa trực tiếp vào ngữ cảnh của tác nhân.
 
 ---
 
 ## Tổng quan
 
-Danh mục chứa **45 Agent Skills** (23 REST API + 21 CLI + 1 quy trình cấu hình). Mỗi skill có:
+Danh mục chứa** 45 kỹ năng đặc vụ** (Quy trình cấu hình 23 REST API + 21 CLI + 1). Mỗi kỹ năng có:
 
-- Một **ID chuẩn** (`omni-auth`, `cli-serve`, v.v.)
-- Một tệp **SKILL.md** trong `skills/{id}/SKILL.md` với phần mở đầu YAML (`name`, `description`) + nội dung markdown phong phú
-- Các **endpoint REST** (skill API) hoặc **lệnh con CLI** (skill CLI) được lấy từ đặc tả OpenAPI và registry CLI
-- Một **URL raw trên GitHub** để truy xuất trực tiếp: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- MỘT** ID kinh điển** (`omni-auth`, `cli-serve`, v.v.)
+- MỘT**SKILL.md** tập tin trong `skills/{id}/SKILL.md` với YAML frontmatter (`name`, `description`) + nội dung đánh dấu phong phú
+- **điểm cuối REST** (kỹ năng API ) hoặc** lệnh con CLI** (kỹ năng CLI ) bắt nguồn từ thông số kỹ thuật OpenAPI và đăng ký CLI
+- MỘT**GitHub thô URL** để tìm nạp trực tiếp: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,26 +206,24 @@ Xem [A2A-SERVER.md](./A2A-SERVER.md) để biết chi tiết giao thức.
 
 ---
 
-## Cách các tác nhân bên ngoài sử dụng các kỹ năng
+## Cách các tác nhân bên ngoài sử dụng kỹ năng
 
 ### 1. Khám phá qua REST
 
 ```bash
-# Lấy toàn bộ danh mục
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Lấy SKILL.md để chèn ngữ cảnh
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. Khám phá qua MCP
 
 ```typescript
-// Trong ứng dụng khách MCP của Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → mảng AgentSkill, mỗi phần tử có rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. Khám phá qua A2A
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table là một bảng markdown chứa toàn bộ 45 ID kỹ năng cùng các cột rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Tải trực tiếp nội dung thô từ GitHub (không yêu cầu máy chủ)
+### 4. Tìm nạp thô GitHub trực tiếp (không cần máy chủ)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Phản hồi của trình tạo là một `GeneratorReport`:
 
 ---
 
-## API về độ bao phủ
+## Bảo hiểm API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

@@ -574,6 +574,59 @@ describe("refreshDerived with the real gate plan (README + mirrors + state)", ()
     }
   });
 
+  const firstMonthSentence = "Up to ~156M in your first month with one-time signup credits. ";
+  const readmeWithBudgetCard = (sentence: string, pools: number) =>
+    '<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="' +
+    "~11.4B free tokens a month adding up every catalog row, ended offers included; " +
+    `~90M a month counting each shared quota once. ${sentence}${pools} pools with a published quota."/>\n` +
+    "+~6M behind regional identity verification\n";
+
+  for (const { name, before, after, headlineFirst, freePublishedPools } of [
+    {
+      name: "removes the redundant first-month sentence from the README budget card",
+      before: readmeWithBudgetCard(firstMonthSentence, 19),
+      after: readmeWithBudgetCard("", 19),
+      headlineFirst: 89_780_000,
+      freePublishedPools: 19,
+    },
+    {
+      name: "restores the first-month sentence and rewrites the adjacent pool count",
+      before: readmeWithBudgetCard("", 19),
+      after: readmeWithBudgetCard(firstMonthSentence, 20),
+      headlineFirst: 156_000_000,
+      freePublishedPools: 20,
+    },
+  ]) {
+    it(name, async () => {
+      const root = tree({ "README.md": before });
+      const snapshot = loadFactsSnapshot();
+      assert.ok(snapshot);
+      const facts = {
+        ...snapshot,
+        code: {
+          ...snapshot.code,
+          headlineSteady: 89_780_000,
+          headlineFirst,
+          rowSumTotal: 11_352_500_000,
+          rowSumTotalLabel: "~11.4B",
+          rowSumRetiredShare: 0.9761,
+          freeGated: 6_000_000,
+          freePublishedPools,
+          freeTierProviderRows: undefined,
+        },
+      };
+
+      const result = await refreshDerived({ root, only: ["numbers"], facts });
+      assert.equal(result.infraError, null);
+      assert.deepEqual(result.changedFiles, ["README.md"]);
+      assert.equal(read(root, "README.md"), after);
+      assert.deepEqual(
+        result.manual.filter((m) => m.label === "Free-tier headline (live catalog)"),
+        []
+      );
+    });
+  }
+
   it("rewrites the per-provider table from its rows and reports a page that lost the section", async () => {
     const rows = [
       {

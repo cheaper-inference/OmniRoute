@@ -4,147 +4,121 @@
 
 ---
 
-**OmniCopilot** menampilkan setiap model yang disediakan OmniRoute Anda di pemilih model
-_native_ GitHub Copilot Chat. Tanpa sidebar kedua, tanpa antarmuka chat terpisah — mode agen Copilot, pemanggilan alat,
-server MCP, dan instruksi khusus semuanya tetap berfungsi, hanya saja dijalankan pada model yang Anda pilih.
+**OmniCopilot** menambahkan model obrolan OmniRoute dan kombo Anda ke pemilih model Obrolan Copilot asli. Gunakan alur kerja obrolan dan agen editor yang ada, dengan pemanggilan alat dan visi bila didukung oleh model yang dipilih.
 
-|                      |                                                                                                                                                 |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Instal (VS Code)** | [Marketplace → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                        |
-| **Instal (fork)**    | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro |
-| **Sumber / isu**     | [github.com/diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot) (MIT)                                                        |
-| **Persyaratan**      | VS Code 1.104+                                                                                                                                  |
+|                       |                                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Instal (Kode VS )** | [Pasar → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                         |
+| **Instal (Buka VSX)** | [Membuka VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — memerlukan penyedia model bahasa dan obrolan APIs yang kompatibel |
+| **Sumber / masalah**  | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                                         |
+| **Memerlukan**        | VS Kode 1.104 + (1.122 + untuk menggunakannya tanpa masuk GitHub atau paket Copilot )                                                      |
+| **Rilis saat ini**    | OmniCopilot v1.5.3 di kedua toko (dirilis 29-11-2026)                                                                                      |
 
-> **Tidak memerlukan langganan Copilot.** Sejak VS Code 1.122, penyedia model bahasa dapat berfungsi
-> tanpa perlu masuk ke GitHub dan tanpa paket Copilot apa pun. Pelengkapan inline dan
-> fitur berbasis embedding tetap berada di luar API penyedia dan masih memerlukan Copilot.
+Simpan snapshot aktif** 02-12-2026 (13:25 UTC)** , rilis saat ini:** 54.469 pemasangan di Marketplace** Dan** 23.856 Buka unduhan VSX** . Ini adalah metrik toko yang berbeda, bukan jumlah pengguna gabungan. Sumber: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) dan [Buka VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
+
+Ketersediaan VSX terbuka tidak dengan sendirinya menciptakan kompatibilitas dengan setiap editor yang menggunakan registri tersebut. Periksa obrolan editor dan dukungan API model bahasa.
+
+> **Tidak diperlukan langganan Copilot untuk obrolan BYOK di Kode VS 1.122 +.** Microsoft mendukung obrolan, alat, dan MCP tanpa masuk GitHub saat penyedia dikonfigurasi. Pada Kode VS 1.104–1.121 ekstensi masih berfungsi, tetapi Kode VS memerlukan paket Copilot yang masuk. Saran sebaris dan fitur berbasis penyematan tetap berada di luar penyedia API dan masih memerlukan Copilot; admin Copilot Business/Enterprise dapat menonaktifkan penyedia model pihak ketiga berdasarkan kebijakan; sebuah fork menampilkan model hanya jika ia mengimplementasikan penyedia obrolan API. Penggunaan penyedia hulu masih dapat dikenakan biaya. Lihat [catatan rilis Kode VS 1.122](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) dan [panduan model bahasa](https://code.visualstudio.com/docs/agent-customization/language-models).
 
 ---
 
-## Penyiapan
+## Pengaturan
 
 1. **Jalankan OmniRoute** — `npm install -g omniroute && omniroute` (dasbor di `http://localhost:20128`).
-2. **Instal ekstensi** — cari "OmniRoute" di tampilan Extensions.
-3. **Pilih model** — Copilot Chat → pemilih model → **Manage Models…** → **OmniRoute**, lalu centang
-   model yang Anda inginkan.
+2. **Instal ekstensi** — cari "OmniRoute" di tampilan Ekstensi.
+3. **Menghubungkan** — pertahankan `http://localhost:20128` default atau setel URL dan kunci API server Anda**OmniRoute: Kelola Koneksi** .
+4. **Pilih model** — Copilot Obrolan → pemilih model →** Kelola Model…** →**OmniRoute** , lalu centang yang Anda inginkan.
 
-Tidak ada yang perlu dikonfigurasi ketika OmniRoute berjalan pada port default. Untuk instans jarak jauh, buka
-**ikon OmniRoute di Activity Bar** (atau jalankan `OmniRoute: Manage Connection`) dan atur:
+Untuk pengaturan koneksi, buka** ikon OmniRoute di Bilah Aktivitas** (atau jalankan `OmniRoute: Manage Connection`) dan atur:
 
-- **URL server** — root server, misalnya `http://192.168.0.15:20128`. Sufiks `/v1`
-  ditambahkan oleh ekstensi; jangan sertakan sufiks tersebut.
-- **Kunci API** — hanya ketika server menetapkan `REQUIRE_API_KEY`. Disimpan di keychain OS melalui VS
-  Code SecretStorage, tidak pernah di `settings.json`.
+- **Server URL** — root server, misalnya `http://omniroute.example.com:20128`. Akhiran `/v1` ditambahkan dengan ekstensi; jangan sertakan itu.
+- **kunci API** — diperlukan ketika kebijakan otentikasi inferensi server memerlukannya. Disimpan melalui Kode VS SecretStorage, tidak pernah di `settings.json`; kunci khusus ruang kerja tersedia. Gunakan kunci resmi untuk model yang ingin Anda ekspos.
 
----
-
-## Yang akan ditampilkan oleh pemilih
-
-Ekstensi tidak menampilkan payload mentah `GET /v1/models` — ekstensi mengolahnya, dan jumlah yang
-Anda lihat lebih sedikit daripada ukuran katalog karena dua alasan yang disengaja.
-
-### Ekstensi meminta satu id per model
-
-`MODELS_CATALOG_PREFIX_MODE` secara default bernilai **`dual`**, yang mengiklankan setiap model dua kali — sekali
-dengan prefiks alias pendek dan sekali dengan prefiks penyedia kanonis — sehingga konfigurasi klien lama
-tetap dapat me-resolve kedua bentuk tersebut:
-
-```
-cc/claude-sonnet-4-6        ← prefiks alias
-claude/claude-sonnet-4-6    ← prefiks kanonis, model yang sama
-```
-
-Ekstensi meminta **`GET /v1/models?prefix=alias`** agar satu id diterima per model, tanpa
-mengubah pengaturan server secara keseluruhan untuk klien Anda yang lain. Pada instans referensi, ini mengurangi
-**2345 entri menjadi 1396 — 949 duplikat, tanpa kehilangan model.**
-
-Jika Anda lebih memilih untuk memperbaikinya di seluruh server bagi _setiap_ klien, atur feature flag
-`MODELS_CATALOG_PREFIX_MODE` menjadi `alias` di dasbor. Lihat
-[API_REFERENCE → prefix](../reference/API_REFERENCE.md#model-id-prefixes-prefix) untuk
-parameter kueri dan tabel per mode.
-
-### Ekstensi menyembunyikan model yang tidak dapat digunakan untuk chat
-
-Katalog juga mencantumkan model gambar, video, audio, rerank, embedding, dan moderasi. Model-model tersebut
-bagaimanapun juga akan ditolak pada permintaan chat:
-
-```
-HTTP 400 — Model '<id>' adalah model pembuatan gambar dan tidak dapat digunakan pada
-/v1/chat/completions. Gunakan POST /v1/images/generations sebagai gantinya.
-```
-
-sehingga model-model tersebut difilter berdasarkan kolom `type` sebelum mencapai pemilih. **Model Responses-API
-tetap disertakan** — setiap entri Codex / GPT-5.x mengiklankan `supported_endpoints: ["responses"]`,
-dan OmniRoute menerjemahkannya untuk `/v1/chat/completions`, sehingga semuanya dapat digunakan dengan sempurna.
-
-### Penyedia yang tidak pernah Anda konfigurasi
-
-Katalog mencantumkan model dari penyedia dengan **koneksi aktif** _serta_ setiap penyedia **noAuth**
-— penyedia tanpa kunci yang mencakup sebagian besar tingkat gratis. Ini disengaja. Untuk menyembunyikannya,
-tambahkan penyedia tersebut ke `blockedProviders` di pengaturan dasbor; tidak ada yang berubah di
-ekstensi.
+Ekstensi ini juga menyediakan indikator koneksi, penyegaran model, konteks model dan metadata harga (termasuk kombo), penalaran yang dialirkan dengan a** Upaya berpikir** menu pada Kode VS 1.120 +, indikator batas harian bilah status dan panel penggunaan (OmniRoute 3.8.50 +), konfigurasi CLI dan tab dasbor opsional. Model dan kebijakan server yang dipilih menentukan kemampuan yang dapat Anda gunakan.
 
 ---
 
-## Dasbor di dalam tab VS Code
+## Apa yang akan ditampilkan oleh pemilih
 
-`omnicopilot.dashboardOpen: "editor"` merender dasbor OmniRoute di tab editor melalui
-Simple Browser, bukan di browser eksternal. Penyematan harus **diaktifkan secara eksplisit di server** melalui
-`DASHBOARD_ALLOW_EMBED=vscode`, yang menyajikan halaman HTML dengan
-`frame-ancestors 'self' vscode-webview:`, bukan dengan nilai default `frame-ancestors 'none'` +
-`X-Frame-Options: DENY`. Permukaan API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) tetap
-menggunakan header yang ketat dalam kedua kondisi tersebut.
+Ekstensi tidak menampilkan muatan `GET /v1/models` mentah — yang dibentuknya, dan jumlah yang Anda lihat lebih rendah dari ukuran katalog karena dua alasan yang disengaja.
 
-> ⚠️ **Ini adalah flag waktu build, bukan waktu proses.** Next.js mengompilasi `headers()` ke dalam manifes
-> rute, sehingga `next.config.mjs` membaca variabel tersebut saat bundle dibuat
-> (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`).
-> Mengekspornya sebelum menjalankan server yang sudah dibuat tidak mengubah apa pun — header sudah tertanam.
+### Ia meminta satu id per model
+
+`MODELS_CATALOG_PREFIX_MODE` defaultnya adalah**`dual`** , yang mengiklankan setiap model dua kali — sekali di bawah awalan alias pendek dan sekali di bawah awalan penyedia kanonik — sehingga konfigurasi klien lama tetap menyelesaikan salah satu bentuk:
+
+```
+cc/claude-sonnet-4-6        ← alias prefix
+claude/claude-sonnet-4-6    ← canonical prefix, same model
+```
+
+Permintaan ekstensi**`GET /v1/models?prefix=alias`** jadi satu id muncul per model, tanpa mengubah pengaturan seluruh server untuk klien Anda yang lain. Jumlah entri bergantung pada penyedia konfigurasi dan izin kunci Anda.
+
+Jika Anda lebih suka memperbaikinya di seluruh server untuk klien _setiap_, setel tanda fitur `MODELS_CATALOG_PREFIX_MODE` ke `alias` di dasbor. Lihat [awalan API_REFERENCE →](../reference/API_REFERENCE.md#model-id-prefixes-prefix) untuk parameter kueri dan tabel per mode.
+
+### Itu menyembunyikan model yang tidak bisa ngobrol
+
+Katalog juga mencantumkan model gambar, video, audio, rerank, penyematan, dan moderasi. Itu tetap ditolak pada permintaan obrolan:
+
+```
+HTTP 400 — Model '<id>' is an image-generation model and cannot be used on
+/v1/chat/completions. Use POST /v1/images/generations instead.
+```
+
+jadi mereka disaring oleh bidang `type` mereka sebelum mencapai pemetik. Respons yang mendukung obrolan Model API dapat tetap berada di pemilih: OmniRoute menerjemahkan permintaan yang kompatibel untuk titik akhir obrolannya.
+
+### Penyedia yang tidak pernah Anda konfigurasikan
+
+Katalog yang terlihat mengikuti koneksi server Anda yang dikonfigurasi, penyedia tanpa kunci yang memenuhi syarat, dan kebijakan kunci API. Entri katalog tanpa kunci tidak menjamin bahwa layanan hulunya tersedia saat ini. Kelola eksposur di server; ekstensi menggunakan katalog yang dikembalikan untuk koneksinya. Lihat [panduan eksposur model](../routing/MODEL_EXPOSURE_LIST.md) dan [panduan tingkat gratis](../getting-started/FREE-TIERS-GUIDE.md).
+
+---
+
+## Dasbor di dalam tab Kode VS
+
+`omnicopilot.dashboardOpen: "editor"` merender dasbor OmniRoute di tab editor melalui Browser Sederhana, bukan browser eksternal. Penyematan adalah** ikut serta di server** melalui `DASHBOARD_ALLOW_EMBED=vscode`, yang menyajikan halaman HTML dengan `frame-ancestors 'self' vscode-webview:` alih-alih `frame-ancestors 'none'` + `X-Frame-Options: DENY` default. Permukaan API (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) mempertahankan header yang ketat.
+
+> **Penyematan memerlukan tanda waktu pembuatan.** Next.js mengkompilasi `headers()` ke dalam manifes rute, sehingga `next.config.mjs` membaca variabel saat bundel dibuat (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Mengekspornya di depan server yang sudah dibangun tidak mengubah apa pun — headernya sudah dipanggang.
 
 ```bash
-# variabel harus tersedia pada perintah BUILD
-DASHBOARD_ALLOW_EMBED=vscode npm run build        # atau npm run build:release
+# the variable has to be present on the BUILD command
+DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Cara Anda menginstal       | Dapatkah Anda mengaktifkan penyematan?                                                                                                      |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dari kode sumber           | ✅ atur variabel pada perintah build, seperti di atas                                                                                       |
-| `npm install -g omniroute` | ❌ paket yang dipublikasikan menyertakan bundle siap pakai — sebagai gantinya, lakukan build dari kode sumber                               |
-| Image Docker               | ✅ `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — image siap pakai di Docker Hub tidak mendukung penyematan |
+| Bagaimana Anda menginstal  | Bisakah Anda mengaktifkan penyematan?                                                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dari sumber                | Atur variabel pada perintah build, seperti di atas                                                                                           |
+| `npm install -g omniroute` | Paket yang diterbitkan mengirimkan bundel — yang dibuat sebelumnya dari sumber                                                               |
+| gambar Docker              | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — gambar bawaan di Docker Hub tidak diaktifkan untuk disematkan |
 
-Tanpa build yang mendukung penyematan, halaman akan menolak ditampilkan dalam frame. Ekstensi mendeteksi hal itu dari
-header respons dan beralih ke browser eksternal — tidak ada yang rusak, dan ekstensi akan memberitahukannya satu kali.
-Lihat [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) dan isu
-[#10273](https://github.com/diegosouzapw/OmniRoute/issues/10273).
+Tanpa build yang diaktifkan penyematan, halaman menolak untuk dibingkai, ekstensi mendeteksi bahwa dari header respons dan kembali ke browser eksternal — tidak ada yang rusak, dan dikatakan demikian sekali. Lihat [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) dan terbitkan [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273).
 
 ---
 
-## Mengonfigurasi alat lain dari dalam VS Code
+## Mengonfigurasi alat Anda yang lain dari dalam Kode VS
 
-**`OmniRoute: Configure Coding CLI`** menjalankan CLI `omniroute` untuk membuat profil siap pakai
-bagi Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code,
-Kilo, dan Roo — konfigurasi yang sama seperti yang dijelaskan dalam
-[`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md). Kunci API diteruskan ke CLI melalui variabel lingkungan
-`OMNIROUTE_API_KEY`, tidak pernah melalui baris perintah.
+**`OmniRoute: Configure Coding CLI`** menggerakkan `omniroute` CLI untuk menulis profil siap pakai untuk 16 alat: Codex CLI, Claude Code, Cline, Lanjutkan, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code, Kilo, Roo, Gemini CLI, Zed, WhyCodes dan 5dive. Ekstensi ini memanggil perintah `setup-*` di terminal terintegrasi; instal versi OmniRoute CLI yang menyertakan perintah yang dipilih. Lihat [panduan integrasi CLI](CLI-INTEGRATIONS.md) untuk file dan tandai yang digunakan setiap resep dan [registri alat ekstensi](https://github.com/cheaper-inference/OmniCopilot/blob/main/src/cliBridge.ts).
+
+Kunci API diserahkan ke CLI melalui `OMNIROUTE_API_KEY`, tidak pernah pada baris perintah. Resep pengaturan dapat mempertahankan kredensial dalam konfigurasi alat target. Saat berbagi kunci khusus ruang kerja dengan konfigurasi tingkat pengguna alat, ekstensi akan meminta konfirmasi terlebih dahulu.
 
 ---
 
 ## Pemecahan masalah
 
-| Gejala                                                   | Penyebab / perbaikan                                                                                                                                                                                                                                                                     |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tidak ada model OmniRoute di pemilih                     | Server tidak dapat dijangkau. Titik pada bilah status berubah menjadi abu-abu; jalankan `OmniRoute: Check Connection`. Penemuan model sengaja dilakukan tanpa notifikasi dan tidak menambahkan model apa pun alih-alih menampilkan perintah interaktif.                                  |
-| Setiap model muncul dua kali                             | Anda menggunakan OmniCopilot versi sebelum 1.0.1 — lakukan pembaruan. Ekstensi kini meminta `?prefix=alias`.                                                                                                                                                                             |
-| Model gambar/audio yang sebelumnya tercantum kini hilang | Disengaja sejak 1.0.1 — model tersebut memang tidak pernah dapat menjawab permintaan obrolan.                                                                                                                                                                                            |
-| Panel tidak ada di Bilah Aktivitas                       | VS Code memindahkan kontainer tampilan tambahan ke menu luapan **"…"** di bagian bawah Bilah Aktivitas, dan kontainer yang disembunyikan melalui klik kanan akan tetap tersembunyi. Klik kanan Bilah Aktivitas → centang **OmniRoute**, atau buka dengan `OmniRoute: Manage Connection`. |
-| Dasbor terbuka di browser meskipun dalam mode `editor`   | Server tidak **dibuat** dengan `DASHBOARD_ALLOW_EMBED=vscode` (lihat di atas) — mengaturnya saat startup pada instalasi siap pakai tidak berpengaruh. Peralihan ke browser eksternal memang disengaja.                                                                                   |
-| Daftar model tidak mutakhir setelah mengubah penyedia    | `OmniRoute: Refresh Models`, atau tautan ↻ di panel.                                                                                                                                                                                                                                     |
+| Gejala                                                      | Penyebab / perbaikan                                                                                                                                                                                                                                                        |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tidak ada model OmniRoute di pemilih                        | Server tidak dapat dijangkau. Titik pada bilah status berubah menjadi abu-abu; jalankan `OmniRoute: Check Connection`. Discovery tidak bersuara karena desainnya dan tidak memberikan kontribusi model apa pun, melainkan dorongan.                                         |
+| Setiap model muncul dua kali                                | Anda menggunakan pembaruan OmniCopilot yang lebih lama dari 1.0.1 —. Ekstensi sekarang meminta `?prefix=alias`.                                                                                                                                                             |
+| Model image/audio dulunya terdaftar dan hilang              | Disengaja sejak 1.0.1 — tidak pernah bisa menjawab permintaan chat.                                                                                                                                                                                                         |
+| Panel hilang dari Bilah Aktivitas                           | Kode VS memindahkan wadah tampilan tambahan ke dalam** "..."** meluap di bagian bawah Bilah Aktivitas, dan wadah yang disembunyikan melalui klik kanan tetap tersembunyi. Klik kanan centang Activity Bar →**OmniRoute** , atau buka dengan `OmniRoute: Manage Connection`. |
+| Dasbor terbuka di browser meskipun dalam mode `editor`      | Servernya tidak** dibuat** dengan `DASHBOARD_ALLOW_EMBED=vscode` (lihat di atas) — mengaturnya saat startup pada instalasi bawaan tidak menghasilkan apa-apa. Penggantian ini disengaja.                                                                                    |
+| Daftar model sudah basi setelah berganti penyedia           | `OmniRoute: Refresh Models`, atau tautan ↻ di panel.                                                                                                                                                                                                                        |
+| Panel bertuliskan _Online (model diblokir)_, pemilih kosong | Server menolak kunci tersebut. Simpan kunci kanan dengan** Simpan & Uji** . Jika kuncinya diperbaiki di server (diaktifkan, atau diberi akses ke model), ekstensi tidak menyadarinya dengan sendirinya: jalankan `OmniRoute: Refresh Models` atau buka panel OmniRoute.     |
 
 ---
 
 ## Lihat juga
 
-- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — semua alat pengodean lainnya
-- [`REMOTE-MODE.md`](REMOTE-MODE.md) — mengendalikan OmniRoute jarak jauh
+- [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — setiap alat pengkodean lainnya
+- [`REMOTE-MODE.md`](REMOTE-MODE.md) — mengendarai OmniRoute jarak jauh
 - [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — kontrak `/v1/models`
-- [`docs/CATALOG.md`](https://github.com/diegosouzapw/OmniCopilot/blob/main/docs/CATALOG.md) — catatan katalog milik ekstensi tersebut
+- [`docs/CATALOG.md`](https://github.com/cheaper-inference/OmniCopilot/blob/main/docs/CATALOG.md) — catatan katalog ekstensi itu sendiri

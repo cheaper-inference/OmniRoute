@@ -1,0 +1,1 @@
+- **fix(executors):** A `max_tokens` ceiling that one connection's plan taught the gateway no longer clamps the other connections of the same provider and model. Each connection learns its own ceiling. ([#22213](https://github.com/cheaper-inference/OmniRoute/pull/22213))

@@ -4,7 +4,8 @@
 // counted once), the row-sum reading of the live catalog, and the big figure (every row added
 // up, ended offers included — the way other catalogs count). The owner's decisions of
 // 2026-11-21 (D47 and D48) put the big figure first, always with its label and always next to
-// the real one. This file pins how the counts gate reads those figures (Task 9), how it judges
+// the real one. The owner's README revision of 2026-12-07 removed the hero pair and both
+// README footnotes. This file pins how the counts gate reads those figures (Task 9), how it judges
 // them against the live catalog (Task 10) and where the big figure may appear (Task 11).
 //
 // Fixture strings are copied literally from the tree on 2026-11-23 (README.md,
@@ -42,7 +43,7 @@ type Check = {
   scope: "derived" | "invariant" | "release-only";
   files: string[];
   requiredKeys?: string[];
-  validate?: (content: string) => Verdict;
+  validate?: (content: string, file?: string) => Verdict;
   extract?: (content: string) => { key?: string; value: unknown }[];
   plan?: (content: string) => { edits: Edit[]; manual: string[] };
 };
@@ -58,7 +59,7 @@ const gate = (await import("../../scripts/check/check-docs-counts-sync.mjs")) as
   checkFreeTierHeadline: (content: string, totals: Totals) => Verdict;
   checkRowSumPlacement: (
     content: string,
-    opts?: { totalPublic?: boolean; methodPage?: boolean }
+    opts?: { totalPublic?: boolean; methodPage?: boolean; readme?: boolean }
   ) => Verdict;
   buildChecks: (opts?: { facts?: Facts }) => Check[];
   PR_MODE_FACTS: Facts;
@@ -344,7 +345,7 @@ test("headline checks build with absent facts", () => {
   }
   assert.deepEqual(
     checks.map((c) => c.requiredKeys ?? []),
-    [["gated", "headline:steady"], ["gated"], []]
+    [["headline:steady"], ["gated"], []]
   );
 });
 
@@ -424,8 +425,7 @@ test("today's numbers keep today's docs and the #20421 README green", () => {
 
 // --- Task 11: the pair, files without figures, comparisons -------------------------------
 
-const place = (content: string, opts?: { totalPublic?: boolean; methodPage?: boolean }) =>
-  gate.checkRowSumPlacement(content, opts);
+const place = gate.checkRowSumPlacement;
 
 const D47_BLOCK =
   "~11.4B free tokens / month\n  counted the way other catalogs count: every row added up, ended offers included\n\n~93M real today\n  each shared quota counted once: what you can actually use";
@@ -547,6 +547,106 @@ test("the headline plan skips claims without a finite catalog value", () => {
   );
 });
 
+const FIRST_MONTH_ANCHOR = "counting each shared quota once. ";
+const firstMonthSentence = (label: string) =>
+  `Up to ${label} in your first month with one-time signup credits. `;
+const budgetCard = (sentence = "") =>
+  '<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="' +
+  `~11.4B free tokens a month adding up every catalog row, ended offers included; ~90M a month ${FIRST_MONTH_ANCHOR}${sentence}19 pools with a published quota."/>`;
+
+for (const [headlineFirst, printed, scenario] of [
+  [89_780_000, "~90M", "the totals are equal"],
+  [89_780_000, "~156M", "the totals are equal and the printed figure is stale"],
+  [80_000_000, "~80M", "the first-month total is lower"],
+] as const) {
+  test(`the README plan removes the first-month sentence when ${scenario}`, () => {
+    const { plan, validate } = headlineCheck("README.md", { ...UPDATED_TOTALS, headlineFirst });
+    const sentence = firstMonthSentence(printed);
+    const before = budgetCard(sentence);
+    const verdict = validate(before);
+    assert.equal(verdict.ok, false);
+    assert.match(verdict.detail, /redundant first-month sentence/);
+    const { edits, manual } = plan(before);
+    assert.deepEqual(manual, []);
+    const start = before.indexOf(sentence);
+    assert.deepEqual(edits, [{ start, end: start + sentence.length, to: "" }]);
+    const after = claimsLib.applyEdits(before, edits);
+    assert.equal(after, budgetCard());
+    assert.equal(validate(after).ok, true);
+    assert.deepEqual(plan(after), { edits: [], manual: [] });
+  });
+}
+
+test("the README plan updates the first-month figure when credits add to the real total", () => {
+  const { plan, validate } = headlineCheck("README.md", {
+    ...UPDATED_TOTALS,
+    headlineFirst: 153_280_000,
+  });
+  const before = budgetCard(firstMonthSentence("~156M"));
+  const { edits, manual } = plan(before);
+  assert.deepEqual(manual, []);
+  assert.deepEqual(
+    edits.map(({ start, end, to }) => [before.slice(start, end), to]),
+    [["~156M", "~153M"]]
+  );
+  const after = claimsLib.applyEdits(before, edits);
+  assert.equal(after, budgetCard(firstMonthSentence("~153M")));
+  assert.equal(validate(after).ok, true);
+  assert.deepEqual(plan(after), { edits: [], manual: [] });
+});
+
+test("the README plan inserts the first-month sentence when credits add to the real total", () => {
+  const { plan, validate } = headlineCheck("README.md", {
+    ...UPDATED_TOTALS,
+    headlineFirst: 1_153_280_000,
+  });
+  const before = budgetCard();
+  assert.equal(validate(before).ok, true);
+  const { edits, manual } = plan(before);
+  assert.deepEqual(manual, []);
+  const start = before.indexOf(FIRST_MONTH_ANCHOR) + FIRST_MONTH_ANCHOR.length;
+  const sentence = firstMonthSentence("~1.2B");
+  assert.deepEqual(edits, [{ start, end: start, to: sentence }]);
+  const after = claimsLib.applyEdits(before, edits);
+  assert.equal(after, budgetCard(sentence));
+  assert.equal(validate(after).ok, true);
+  assert.deepEqual(plan(after), { edits: [], manual: [] });
+});
+
+test("the README keeps the card sentence unjudged when either headline fact is unavailable", () => {
+  for (const code of [
+    {},
+    { headlineSteady: 89_780_000, headlineFirst: NaN },
+    { headlineSteady: Infinity, headlineFirst: 89_780_000 },
+  ]) {
+    const { plan, validate } = headlineCheck("README.md", code);
+    for (const content of [budgetCard(firstMonthSentence("~156M")), budgetCard()]) {
+      assert.equal(validate(content).ok, true);
+      assert.deepEqual(plan(content), { edits: [], manual: [] });
+    }
+  }
+});
+
+test("the first-month sentence rule applies only to the budget card alt in the README", () => {
+  const { plan, validate } = headlineCheck("README.md", {
+    ...UPDATED_TOTALS,
+    headlineFirst: 89_780_000,
+  });
+  const sentence = firstMonthSentence("~90M");
+  const otherImage = budgetCard(sentence).replace("free-tier-budget.svg", "provider-numbers.svg");
+  const otherElement = `${budgetCard()}\n<p>${sentence}</p>`;
+  for (const content of [otherImage, otherElement]) {
+    assert.equal(validate(content).ok, true);
+    assert.deepEqual(plan(content), { edits: [], manual: [] });
+  }
+  for (const file of ["docs/reference/FREE_TIERS.md", "docs/getting-started/FREE-TIERS-GUIDE.md"]) {
+    const other = headlineCheck(file, { ...UPDATED_TOTALS, headlineFirst: 89_780_000 });
+    const content = budgetCard(sentence);
+    assert.equal(other.validate(content).ok, true);
+    assert.deepEqual(other.plan(content), { edits: [], manual: [] });
+  }
+});
+
 test("the method page refreshes the other token kinds and retired share at their anchors", () => {
   const { plan, validate } = headlineCheck("docs/reference/FREE_TIERS.md", {
     headlineFirst: 153_280_000,
@@ -571,8 +671,8 @@ test("the headline plan keeps a missing steady figure and a hand-rounded gated f
   const { plan } = headlineCheck("README.md", { ...UPDATED_TOTALS, freeGated: 6_000_000 });
   const missing = plan("~12.0B as others count");
   assert.equal(missing.edits.length, 1);
-  assert.match(missing.manual.join(" "), /missing gated figure.*no headline:steady/);
-  assert.doesNotMatch(missing.manual.join(" "), /stale free-token figure/);
+  assert.match(missing.manual.join(" "), /no headline:steady/);
+  assert.doesNotMatch(missing.manual.join(" "), /stale free-token figure|missing gated figure/);
 
   // A precision the formatter never prints was chosen by hand: the plan leaves it to its author.
   const handRounded = plan(
@@ -583,6 +683,19 @@ test("the headline plan keeps a missing steady figure and a hand-rounded gated f
 });
 
 const GATED_SENTENCE = "+~6M behind regional identity verification";
+
+test("the gated figure is optional in the README and required in the reference", () => {
+  const facts = { ...UPDATED_TOTALS, freeGated: 6_600_000 };
+  const readme = headlineCheck("README.md", facts);
+  assert.equal(readme.validate(CURRENT_SHORT_PAIR).ok, true);
+  assert.deepEqual(readme.plan(CURRENT_SHORT_PAIR), { edits: [], manual: [] });
+
+  const reference = headlineCheck("docs/reference/FREE_TIERS.md", facts);
+  const verdict = reference.validate(CURRENT_SHORT_PAIR);
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.detail, /missing gated figure/);
+  assert.deepEqual(reference.plan(CURRENT_SHORT_PAIR), { edits: [], manual: [verdict.detail] });
+});
 
 test("the README plan refreshes a stale gated figure in place", () => {
   const { plan, validate } = headlineCheck("README.md", {
@@ -849,7 +962,7 @@ test("the row-sum invariants pass on today's tree", () => {
     assert.equal(c.strict, true, c.label);
     for (const file of c.files) {
       const content = readFileSync(path.join(ROOT, file), "utf8");
-      const v = c.validate?.(content);
+      const v = c.validate?.(content, file);
       assert.equal(v?.ok, true, `${c.label} — ${file}: ${v?.detail}`);
     }
   }
@@ -883,20 +996,32 @@ test("the README and FREE_TIERS must keep the row-sum figure", () => {
   const withoutBig = readme
     .replace(/~\d+(?:\.\d+)?[BM]\\\* /g, "")
     .replace(
-      /~\d+(?:\.\d+)?[BM] free tokens a month adding up every catalog row, ended offers included; /g,
+      /~\d+(?:\.\d+)?[BM] free tokens a month adding up every catalog row, ended offers included/g,
       ""
     );
   assert.equal(required.validate(withoutBig).ok, false);
-  assert.equal(place(readme, { methodPage: false }).ok, true);
   assert.equal(place(freeTiers, { methodPage: true }).ok, true);
-  // The hero alt that lost its real figure breaks the pair (D48).
-  const heroAt = readme.indexOf("readme-hero.svg");
-  const lineEnd = readme.indexOf("\n", heroAt);
-  const heroLine = readme.slice(readme.lastIndexOf("\n", heroAt) + 1, lineEnd);
-  const broken = readme.replace(
-    heroLine,
-    heroLine.replace(/; ~\d+(?:\.\d+)?[BM] a month counting each shared quota once/, "")
+});
+
+test("only the three README surfaces can omit their pairing under D48", () => {
+  const hero = `<img src="./docs/diagrams/readme-hero.svg" alt="${STARRED_BIG} free tokens a month adding up every catalog row, ended offers included"/>`;
+  const headline = `**${STARRED_BIG}\\* free tokens a month. More catalog details.**`;
+  const title = `${STARRED_HEADING} Across Third-Party Free Tiers`;
+  const placement = invariants().find(
+    (c) => c.label === "Row-sum figure placement (free-tier docs)"
   );
-  assert.notEqual(broken, readme);
-  assert.equal(place(broken, { methodPage: false }).ok, false);
+  assert.ok(placement?.validate);
+  for (const surface of [hero, headline, title]) {
+    assert.equal(placement.validate(surface, "README.md").ok, true, surface);
+    assert.equal(placement.validate(surface, "docs/getting-started/FREE-TIERS-GUIDE.md").ok, false);
+    assert.equal(place(surface, { methodPage: true }).ok, false);
+    assert.equal(place(surface, { readme: true, totalPublic: false }).ok, false);
+  }
+  for (const svg of ["free-tier-budget", "provider-numbers"]) {
+    const unpaired = hero.replace("readme-hero.svg", `${svg}.svg`);
+    const result = placement.validate(unpaired, "README.md");
+    assert.equal(result.ok, false);
+    assert.match(result.detail, /real figure on the same line/);
+  }
+  assert.equal(placement.validate(STARRED_HEADING, "README.md").ok, false);
 });

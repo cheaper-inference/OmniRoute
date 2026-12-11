@@ -284,7 +284,11 @@ test("config: localConflictCheck is an optional boolean that needs landing.mode 
   assert.deepEqual(validateConfig({ ...raw, localConflictCheck: "yes" }).errors, [
     "localConflictCheck: expected boolean",
   ]);
-  const squash = { ...raw, landing: { ...raw.landing, mode: "squash-api" } };
+  const squash = {
+    ...raw,
+    landing: { ...raw.landing, mode: "squash-api" },
+    parallel: { ...raw.parallel, elimination: false },
+  };
   assert.ok(
     validateConfig({ ...squash, localConflictCheck: true }).errors.includes(
       'localConflictCheck: needs landing.mode "merge-ff"'

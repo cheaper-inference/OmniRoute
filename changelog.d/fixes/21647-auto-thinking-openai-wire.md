@@ -1,1 +1,0 @@
-- **fix(translator):** Automatic thinking requests resolve to a valid reasoning effort on OpenAI-format upstreams. (thanks @xxntti3n)

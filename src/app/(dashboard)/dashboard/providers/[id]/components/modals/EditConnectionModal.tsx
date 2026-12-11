@@ -89,6 +89,11 @@ import { isM365TierCapableProvider, normalizeM365TierValue, type M365TierValue }
 import ProviderTierField from "./ProviderTierField";
 import AgentrouterConsoleFields from "./AgentrouterConsoleFields";
 import CommandCodeZdrToggle from "./CommandCodeZdrToggle";
+import CacheControlPassthroughField from "./CacheControlPassthroughField";
+import {
+  hasOpenAIFormatCacheControl,
+  withConnectionCacheControlPassthrough,
+} from "./connectionCacheControlPassthrough";
 import { buildProviderValidateRequestBody } from "./providerValidateRequestBody";
 import { getVertexCredentialCopy } from "./vertexCredentialCopy";
 import QuotaScrapingFields, {
@@ -153,6 +158,7 @@ export default function EditConnectionModal({
     name: "",
     priority: 1,
     maxConcurrent: "",
+    newSessionMaxConcurrent: "",
     rpm: "",
     rpd: "",
     tpm: "",
@@ -169,6 +175,7 @@ export default function EditConnectionModal({
     cx: "",
     region: "",
     vertexProjectId: "",
+    jamaibaseProjectId: "",
     awsAccessKeyId: "",
     awsSessionToken: "",
     apiRegion: "international",
@@ -208,6 +215,7 @@ export default function EditConnectionModal({
     keepMidConversationSystem: connectionProviderSpecificData?.keepMidConversationSystem === true,
     strictChatHistory: connectionProviderSpecificData?.strictChatHistory === true,
     importFreeModelsOnly: connectionProviderSpecificData?.importFreeModelsOnly === true,
+    cacheControlPassthroughEnabled: hasOpenAIFormatCacheControl(connectionProviderSpecificData),
     commandCodeZdrEnabled: connectionProviderSpecificData?.zdrEnabled === true,
     tunnelId: stringField(connectionProviderSpecificData?.tunnelId),
     runtimeKey: "",
@@ -252,6 +260,7 @@ export default function EditConnectionModal({
   const showProtocolSelector = alternateFormats.length > 0;
   const defaultBaseUrl = getProviderBaseUrlDefault(provider);
   const isVertex = provider === "vertex" || provider === "vertex-partner";
+  const isJamaiBase = provider === "jamaibase";
   const { defaultRegion, showsRegion } = getProviderRegionConfig(provider);
   const isGlm = isGlmProvider(provider);
   const isCloudflare = provider === "cloudflare-ai";
@@ -397,6 +406,10 @@ export default function EditConnectionModal({
             ? String(connection.rateLimitOverrides.maxConcurrent)
             : "",
         modelConcurrency: modelConcurrencyFormValue(connection.rateLimitOverrides),
+        newSessionMaxConcurrent:
+          connection.rateLimitOverrides?.newSessionMaxConcurrent != null
+            ? String(connection.rateLimitOverrides.newSessionMaxConcurrent)
+            : "",
         apiKey: "",
         // Unset per-connection override means "follow the global default" —
         // surface that as an empty field (0 renders as an explicit opt-out).
@@ -411,6 +424,7 @@ export default function EditConnectionModal({
           stringField(connection.projectId) ||
           stringField(connection.providerSpecificData?.projectId) ||
           stringField(connection.providerSpecificData?.project),
+        jamaibaseProjectId: stringField(connection.providerSpecificData?.projectId),
         awsAccessKeyId: existingAwsAccessKeyId,
         awsSessionToken: "",
         apiRegion: (connection.providerSpecificData?.apiRegion as string) || "international",
@@ -460,6 +474,9 @@ export default function EditConnectionModal({
           connection?.providerSpecificData?.keepMidConversationSystem === true,
         strictChatHistory: connection?.providerSpecificData?.strictChatHistory === true,
         importFreeModelsOnly: connection?.providerSpecificData?.importFreeModelsOnly === true,
+        cacheControlPassthroughEnabled: hasOpenAIFormatCacheControl(
+          connection.providerSpecificData
+        ),
         commandCodeZdrEnabled: connection.providerSpecificData?.zdrEnabled === true,
         tunnelId: stringField(connection.providerSpecificData?.tunnelId),
         runtimeKey: "",
@@ -630,6 +647,8 @@ export default function EditConnectionModal({
       const rateLimit = buildRateLimitOverridesFromForm(formData, connection?.rateLimitOverrides);
       const invalid = rateLimit.invalidModelConcurrency;
       if (invalid) return setSaveError(t("rateLimitOverridesModelConcurrencyInvalid", invalid));
+      const invalidFresh = rateLimit.invalidNewSessionMaxConcurrent;
+      if (invalidFresh) return setSaveError(t("newSessionMaxConcurrentInvalid", invalidFresh));
       updates.rateLimitOverrides = rateLimit.overrides;
       if (isAntigravityFamily) {
         updates.projectId = trimmedCloudCodeProjectId || null;
@@ -721,6 +740,9 @@ export default function EditConnectionModal({
           updates.projectId = projectId;
           updates.providerSpecificData.projectId = projectId;
           updates.providerSpecificData.project = null;
+        }
+        if (isJamaiBase) {
+          updates.providerSpecificData.projectId = formData.jamaibaseProjectId.trim() || null;
         }
         assignEditApiKeyProviderSpecificData({
           provider,
@@ -834,6 +856,12 @@ export default function EditConnectionModal({
       }
       testModel.applyTo(updates.providerSpecificData);
       if (!credits.applyTo(updates.providerSpecificData)) return setSaveError(credits.error);
+      updates.providerSpecificData = withConnectionCacheControlPassthrough(
+        provider,
+        updates.providerSpecificData,
+        formData.cacheControlPassthroughEnabled,
+        connectionProviderSpecificData?.cache
+      );
       const error = (await onSave(updates)) as void | unknown;
       if (error) {
         setSaveError(typeof error === "string" ? error : t("failedSaveConnection"));
@@ -997,6 +1025,13 @@ export default function EditConnectionModal({
           {requireUserLastMessageToggle}
           {keepMidConversationSystemToggle}
           {strictChatHistoryToggle}
+          <CacheControlPassthroughField
+            provider={provider}
+            enabled={formData.cacheControlPassthroughEnabled}
+            onChange={(enabled) =>
+              setFormData({ ...formData, cacheControlPassthroughEnabled: enabled })
+            }
+          />
           <CommandCodeZdrToggle
             provider={provider}
             checked={formData.commandCodeZdrEnabled}
@@ -1038,7 +1073,11 @@ export default function EditConnectionModal({
               onChange={(e) =>
                 setFormData({ ...formData, antigravityClientProfile: e.target.value })
               }
-              hint={t("antigravityClientProfileHint")}
+              hint={t(
+                formData.antigravityClientProfile === "ide"
+                  ? "antigravityIdeModelAvailabilityHint"
+                  : "antigravityClientProfileHint"
+              )}
             />
             <Input
               label={t("antigravityProjectIdLabel")}
@@ -1087,6 +1126,18 @@ export default function EditConnectionModal({
             }}
             placeholder="0"
             hint={t("adaptiveConnectionConcurrencyHint")}
+          />
+          <NumberInput
+            label={t("newSessionMaxConcurrentLabel")}
+            aria-label={t("newSessionMaxConcurrentLabel")}
+            min={0}
+            max={10000}
+            step={1}
+            value={textToNumber(formData.newSessionMaxConcurrent)}
+            onValueChange={(value) =>
+              setFormData({ ...formData, newSessionMaxConcurrent: numberToText(value) })
+            }
+            placeholder="0"
           />
         </div>
         {saveError && <Notice variant="critical">{saveError}</Notice>}
@@ -1546,6 +1597,21 @@ export default function EditConnectionModal({
               t,
               "apiProtocolHint",
               "Some providers publish the same models over more than one protocol. Leave the default unless you need the alternative."
+            )}
+          />
+        )}
+        {isJamaiBase && (
+          <Input
+            label={providerText(t, "jamaibaseProjectIdLabel", "JamAI Base project ID")}
+            value={formData.jamaibaseProjectId}
+            onChange={(e) => {
+              setFormData({ ...formData, jamaibaseProjectId: e.target.value });
+              setValidationResult(null);
+            }}
+            hint={providerText(
+              t,
+              "jamaibaseProjectIdHint",
+              "Leave blank if the PAT is linked to the project."
             )}
           />
         )}

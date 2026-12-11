@@ -34,8 +34,8 @@ const DISCONTINUED = [
   "claude-large",
 ];
 
-/** Same provider, still keyless — the guard against over-filtering. */
-const STILL_FREE = ["openai", "openai-fast", "qwen-coder", "mistral", "deepseek"];
+// https://aihorde.net/api/v2/status/models?type=text (2026-12-10) lists workers for these two routes.
+const STILL_FREE = ["koboldcpp/Apertus-v1.5-8B", "koboldcpp/Llama-3.2-3B-Instruct"];
 
 test("a model the catalog marks discontinued is not free", () => {
   for (const id of DISCONTINUED) {
@@ -45,29 +45,30 @@ test("a model the catalog marks discontinued is not free", () => {
       `pollinations/${id} is catalogued discontinued and must not qualify as free`
     );
   }
+  assert.equal(isFreeModel("aihorde", { id: "Qwen/Qwen3.8-Flash-Next" }), false);
+  assert.equal(isFreeModel("ovhcloud", { id: "Qwen3.6-27B" }), false);
 });
 
-test("the provider's still-free models are untouched", () => {
+test("models still offered without a key remain free", () => {
   for (const id of STILL_FREE) {
     assert.equal(
-      isFreeModel("pollinations", { id }),
+      isFreeModel("aihorde", { id }),
       true,
-      `pollinations/${id} is catalogued keyless and must stay free`
+      `aihorde/${id} is catalogued keyless and must stay free`
     );
   }
 });
 
-test("the provider itself still counts as having free models", () => {
-  assert.equal(
-    providerHasFreeModels("pollinations"),
-    true,
-    "pollinations keeps ten keyless entries; only the discontinued ones change"
-  );
+test("free-model provider status follows the remaining live offers", () => {
+  // https://gen.pollinations.ai/docs (2026-12-02): generation needs a secret key.
+  assert.equal(providerHasFreeModels("pollinations"), false);
+  assert.equal(providerHasFreeModels("ovhcloud"), false);
+  assert.equal(providerHasFreeModels("aihorde"), true);
 });
 
 test("hidePaidModels drops them from the auto/* candidate pool", () => {
   const discontinued = { provider: "pollinations", model: "claude" };
-  const stillFree = { provider: "pollinations", model: "openai" };
+  const stillFree = { provider: "aihorde", model: "koboldcpp/Apertus-v1.5-8B" };
 
   assert.deepEqual(
     filterPaidOnlyCandidates([discontinued, stillFree], true),
@@ -92,11 +93,21 @@ test("no provider loses its free status without a recorded decision", () => {
   // decisions of 2026-11-21 and 2026-11-23): these offers ended, went paid-only or lost every
   // evidence of a quota, so every row of each provider is discontinued. Any other provider losing
   // its free status must be decided deliberately too.
+  // Nara and Navy have live pools again, per the W03c audit.
   assert.deepEqual(
     lost.sort(),
     [
+      // W05, 2026-12-02: trial pricing and usage billing supersede these offers.
+      "agnes",
+      "agnes-cn",
       "ainative",
+      // On 2026-12-03, both advertised models returned 402 paid_model_required with a Free key.
+      "api-airforce",
       "arcee-ai",
+      // W12, 2026-12-07: the price list bills Baichuan4 and shows no current free credit.
+      "baichuan",
+      "baidu",
+      "blackbox",
       "bluesminds",
       // Current billing and API pricing (2026-11-27).
       // https://deepinfra.com/pricing and https://api-docs.deepseek.com/quick_start/pricing/
@@ -104,23 +115,29 @@ test("no provider loses its free status without a recorded decision", () => {
       "deepseek",
       // https://docs.fireworks.ai/faq-new/billing-pricing/how-does-billing-and-credit-usage-work (2026-11-27).
       "fireworks",
+      "friendliai",
       // https://docs.bigmodel.cn/cn/coding-plan/overview.md (2026-11-27).
+      // W12, 2026-12-07: the zero-priced Flash routes live on the BigModel standard API (bigmodel).
+      "glm",
       "glm-cn",
       "huggingchat",
       "huggingface",
       // https://www.hyperbolic.ai/docs/inference/overview (2026-11-27).
       "hyperbolic",
+      "inference-net",
       "llm7",
       // https://longcat.chat/platform/docs/change-log (2026-11-27).
       "longcat",
       "mistral",
-      // https://router.bynara.id/api/plans (2026-11-27): Nara again has a live Free route.
-      "navy",
       // https://docs.tokenfactory.nebius.com/other-capabilities/billing-new.md (2026-11-27).
       "nebius",
       // https://docs.nscale.com/docs/manage/credit.md (2026-11-27).
       "nscale",
+      // 2026-12-10: anonymous requests are capped at one per model, IP and year.
+      "ovhcloud",
+      "pollinations",
       "predibase",
+      "reka",
       // routeway left this list in the plan 05 E1a wave: https://api.routeway.ai/v1/models lists seven
       // current :free ids again and the rate-limit docs publish 200 requests/day (reopened 2026-11-27).
       "stepfun",

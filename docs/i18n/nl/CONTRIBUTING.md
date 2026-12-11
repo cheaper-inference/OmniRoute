@@ -8,118 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## Ontwikkelomgeving instellen
+## Ontwikkeling instellen
 
 ### Vereisten
 
-- **Node.js** `>=22.22.2 <23`, of `>=24.0.0 <27` (aanbevolen: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` of `>=24.0.0 <27` (aanbevolen: 24 LTS)
+- **npm** 10 +
 
-> **Windows met Node 24:** gebruik de huidige 24 LTS-patchrelease (minimaal 24.20.0).
-> Eerdere releases kunnen na geslaagde tests afbreken wanneer `--test-force-exit` het
-> proces sluit. Node's [Windows libuv-fix](https://github.com/nodejs/node/pull/61999) verhelpt
-> deze runtimecrash; laat de testasserties en controles van het runner-afsluiten ingeschakeld.
-
-> **Gebruikers van npm v11+ (Node 24+):** Controleer na `npm install` of native modules zijn geïnstalleerd:
-> `node -e "require('better-sqlite3')"`. Als dit mislukt met `MODULE_NOT_FOUND`,
-> voer je `npm approve-scripts better-sqlite3 && npm install` uit. Zie
-> [Probleemoplossing](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows met knooppunt 24:** gebruik de huidige 24 LTS -patchrelease (minstens 24.20.0). Eerdere releases kunnen na succesvolle tests worden afgebroken wanneer `--test-force-exit` het proces sluit. De [Windows libuv-fix](https://github.com/nodejs/node/pull/61999) van Node verhelpt deze runtime-crash; houd de testbeweringen en runner-exitcontroles ingeschakeld.
 
 - **Git**
 
 ### Klonen en installeren
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Gebruik een kassa met een eigen afhankelijkheidsboom voor installatie. Om de npm-versie van CI te matchen, gebruikt u de pin in [config/ci/toolchain.json](config/ci/toolchain.json).
+
+`setup:dev` bereidt het vergrendelde uitvoerbare Bun bestand voor, verifieert de geïnstalleerde native runtimes, synchroniseert `.env` en installeert Husky-hooks. Bereid het uitvoerbare bestand OpenCode voor voordat u de integratiesuite lokaal uitvoert.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Omgevingsvariabelen
 
-```bash
-# Maak je .env aan vanuit de template
-cp .env.example .env
+Voer `npm run env:sync` uit om `.env` te maken op basis van de sjabloon of om ontbrekende vermeldingen toe te voegen. Het genereert de machine ID zout voor een nieuwe omgeving en behoudt bestaande waarden. De server voorziet de JWT en API sleutelgeheimen bij de eerste start.
 
-# Genereer de vereiste geheimen
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Belangrijkste variabelen voor ontwikkeling:
 
-Belangrijke variabelen voor ontwikkeling:
-
-| Variabele              | Standaardwaarde voor ontwikkeling | Beschrijving                 |
-| ---------------------- | --------------------------------- | ---------------------------- |
-| `PORT`                 | `20128`                           | Serverpoort                  |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`          | Basis-URL voor frontend      |
-| `JWT_SECRET`           | (hierboven genereren)             | JWT-ondertekeningsgeheim     |
-| `INITIAL_PASSWORD`     | `CHANGEME`                        | Wachtwoord voor eerste login |
-| `APP_LOG_LEVEL`        | `info`                            | Niveau van loguitvoer        |
+| Variabel               | Ontwikkeling standaard      | Beschrijving                            |
+| ---------------------- | --------------------------- | --------------------------------------- |
+| `PORT`                 | `20128`                     | Serverpoort                             |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`    | Basis URL voor frontend                 |
+| `JWT_SECRET`           | (gegenereerd bij opstarten) | JWT ondertekeningsgeheim                |
+| `INITIAL_PASSWORD`     | `CHANGEME`                  | Eerste inlogwachtwoord                  |
+| `APP_LOG_LEVEL`        | `info`                      | Niveau van breedsprakigheid registreren |
 
 ### Dashboardinstellingen
 
-Het dashboard biedt UI-schakelaars voor functies die ook via omgevingsvariabelen kunnen worden geconfigureerd:
+Het dashboard biedt UI -schakelaars voor functies die ook kunnen worden geconfigureerd via omgevingsvariabelen:
 
-| Instellingslocatie  | Schakelaar         | Beschrijving                             |
-| ------------------- | ------------------ | ---------------------------------------- |
-| Settings → Advanced | Debug Mode         | Debug-aanvraaglogboeken inschakelen (UI) |
-| Settings → General  | Sidebar Visibility | Zijbalksecties tonen/verbergen           |
+| Locatie instellen          | Schakelaar                   | Beschrijving                                            |
+| -------------------------- | ---------------------------- | ------------------------------------------------------- |
+| Instellingen → Geavanceerd | Foutopsporingsmodus          | Logboeken voor foutopsporingsverzoeken inschakelen (UI) |
+| Instellingen → Algemeen    | Zichtbaarheid van de zijbalk | Show/hide zijbalksecties                                |
 
-Deze instellingen worden in de database opgeslagen en blijven na herstarts behouden. Wanneer ze zijn ingesteld, overschrijven ze de standaardwaarden van omgevingsvariabelen.
+Deze instellingen worden opgeslagen in de database en blijven behouden bij opnieuw opstarten, waarbij de standaardwaarden van env var worden overschreven wanneer deze zijn ingesteld.
 
-### Lokaal uitvoeren
+### Lokaal uitgevoerd
 
 ```bash
-# Ontwikkelingsmodus (hot reload)
+# Development mode (hot reload)
 npm run dev
 
-# Productiebuild
-npm run build    # next build → .build/next/ en vervolgens assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Snelle backend/API-only compilatie voor wijzigingen van bijdragers
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Releasebuild (schone rebuild + HEAD-sentinel — vereist voor deployment)
-npm run build:release   # rm -rf .build dist en build + schrijft dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Veelgebruikte poortconfiguratie
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-De contributor-build voert uitsluitend compilatievalidatie uit: de standalone-distributie wordt niet samengesteld en optionele native packaging-assets worden niet gebouwd. Gebruik de reguliere productiebuild wanneer je de distributie die kan worden uitgeleverd wilt valideren.
+De bijdrager-build voert alleen-compilatie-validatie uit: het stelt de zelfstandige distributie niet samen en bouwt geen optionele systeemeigen verpakkingsactiva. Gebruik de reguliere productiebuild wanneer u de verzendbare bundel moet valideren.
 
-### Indeling van de build-uitvoer
+### Bouw uitvoerlay-out
 
-| Map       | Inhoud                                                                           | Bijgehouden |
-| --------- | -------------------------------------------------------------------------------- | ----------- |
-| `src/`    | Broncode van de applicatie (TypeScript / TSX)                                    | Ja          |
-| `.build/` | Tussenbestanden — uitvoer van `next build` (gitignored, `distDir = .build/next`) | Nee         |
-| `dist/`   | Uitleverbare bundel — samengesteld door `assembleStandalone` (gitignored)        | Nee         |
+| Directory | Inhoud                                                                       | Bijgehouden |
+| --------- | ---------------------------------------------------------------------------- | ----------- |
+| `src/`    | Applicatiebron (TypeScript / TSX)                                            | Ja          |
+| `.build/` | Tussenproducten — `next build` uitvoer (gitignored, `distDir = .build/next`) | Nee         |
+| `dist/`   | Verzendbare bundel — samengesteld door `assembleStandalone` (gitignored)     | Nee         |
 
-De build-pipeline bestaat uit één doorgang:
+De build-pijplijn is een enkele doorgang:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js-uitvoer)
-  └─ assembleStandalone()                 (kopieert standalone + static + public + native assets)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` maakt bovendien eerst beide mappen leeg en schrijft
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) als sentinel voor de integriteit van de deployment.
+`npm run build:release` reinigt bovendien eerst beide mappen en schrijft `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) als een integriteitswachter.
 
-`npm run build:contributor` gebruikt het backend-only-buildprofiel. Tijdens het bouwen worden
-dashboard-UI-bestanden tijdelijk gestubd, blijven API-routehandlers behouden en worden de oorspronkelijke bestanden
-na de build teruggezet. Gebruik `npm run build` voor wijzigingen die gevolgen hebben voor de dashboard-UI of voor volledige releasevalidatie; het contributor-profiel is geen vervanging voor de releasebuild.
+`npm run build:contributor` gebruikt het buildprofiel dat alleen in de backend beschikbaar is. Het stopt tijdelijk UI bestanden op het dashboard tijdens het bouwen, houdt API routehandlers bij en herstelt de originele bestanden na de build. Gebruik `npm run build` voor wijzigingen die van invloed zijn op het dashboard UI of voor volledige releasevalidatie; het bijdragerprofiel is geen vervanging voor de releasebuild.
 
-> **Opmerking over VPS-deployment:** de externe imagemap `/usr/lib/node_modules/omniroute/app/`
-> blijft ongewijzigd. De deploy-skills rsync'en de inhoud van `dist/` hiernaartoe.
-> Alleen het build-uitvoerpad in de repository is gewijzigd (`app/` → `dist/`).
+> **VPS implementatie opmerking:** de externe afbeeldingsmap `/usr/lib/node_modules/omniroute/app/` is ongewijzigd. De implementatievaardigheden synchroniseren de inhoud van `dist/` erin. Alleen het build-uitvoerpad in de repository is verplaatst (`app/` → `dist/`).
 
-Standaard-URL's:
+Standaard URLs:
 
-- **Dashboard**: `http://localhost:20128/dashboard`
+- **Dashboard** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -172,86 +162,82 @@ Scopes (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 ## Tests uitvoeren
 
 ```bash
-# Alle tests (unit + vitest + ecosysteem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Eén testbestand (ingebouwde testrunner van Node.js — de meeste tests gebruiken deze)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Alleen de unit-tests die door je wijziging worden beïnvloed (dezelfde TIA-selector als de CI-gate, #8084)
-npm run test:scoped            # wijzigingen in de laatste commit (of de werkmap)
-npm run test:scoped:staged     # alleen gestagede wijzigingen — goed te combineren met een pre-commit-run
-npm run test:scoped:full       # bouw eerst de importgraaf opnieuw op (na het toevoegen/verplaatsen van bestanden)
-# Exit 1 + "run the full suite" betekent dat een centraal bestand (tsconfig, package.json, …) of een
-# niet-toegewezen bronbestand is gewijzigd — de selector faalt veilig en slaat nooit stilzwijgend iets over.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (MCP-server, autoCombo, cache)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E-tests (vereist Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E voor protocolclients (MCP-transports, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Compatibiliteitstests voor het ecosysteem
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Dekkingsgate: 60% statements/lines/functions/branches
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# Controle op linting en opmaak
+# Lint + format check
 npm run lint
 npm run check
 
-# Afgeschermde combo-smoketest met echte upstreams (vereist VPS-toegang + echt providertegoed)
-# Benadert ECHTE providers — kost een klein bedrag. Wordt NOOIT in CI uitgevoerd. Wordt netjes overgeslagen zonder de gate.
-# Vereist: toegang via ssh root@192.168.0.15 (haalt een alleen-lezen DB-snapshot op van de VPS).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Live-smoketest voor fase 3 op de VPS — gewone Node ESM-scripts die de live .15-server rechtstreeks benaderen.
-# Vereist: toegang via ssh root@192.168.0.15 (combo's worden via SSH sqlite aangemaakt/verwijderd).
-# Benadert ECHTE providers (lage kosten). Maakt/verwijdert alleen combo's met __live_test__*. Wordt NOOIT in CI uitgevoerd.
-# REQUIRE_API_KEY=false op .15, dus er is geen API-sleutel nodig, maar COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY worden gebruikt indien ingesteld.
-npm run test:combo:live:vps              # 7 HTTP-scenario's (prioriteit/round-robin/gewogen/kosten/fusie/auto + status)
-npm run test:combo:live:vps:failover     # voegt een echt provideroverschrijdend failoverscenario toe (8 in totaal)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Opmerkingen over dekking:
+Dekkingsopmerkingen:
 
-- `npm run test:coverage` meet de broncodedekking voor de belangrijkste unit-testsuite, sluit `tests/**` uit en neemt `open-sse/**` op
-- Pull requests moeten de dekkingsgate op **60%+** statements/lines/functions/branches houden
-- Als een PR productiecode in `src/`, `open-sse/`, `electron/` of `bin/` wijzigt, moeten in dezelfde PR geautomatiseerde tests worden toegevoegd of bijgewerkt
-- `npm run coverage:report` toont het gedetailleerde rapport per bestand van de meest recente dekkingsrun
+- `npm run test:coverage` wist `coverage/` voordat `c8` wordt uitgevoerd. Het meet de brondekking voor de testsuite van de hoofdeenheid, sluit `tests/**` uit en omvat `open-sse/**`.
+- Pull-verzoeken moeten de dekkingspoort openhouden** 60%+** statements/lines/functions/branches
+- Als een PR de productiecode in `src/`, `open-sse/`, `electron/` of `bin/` wijzigt, moet deze geautomatiseerde tests in dezelfde PR toevoegen of bijwerken
+- `npm run coverage:report` drukt het gedetailleerde rapport per bestand af van de laatste dekkingsrun
 - `npm run test:coverage:legacy` behoudt de oudere metriek voor historische vergelijking
-- Zie `docs/ops/COVERAGE_PLAN.md` voor de gefaseerde roadmap voor verbetering van de dekking
+- Zie `docs/ops/COVERAGE_PLAN.md` voor de routekaart voor gefaseerde verbetering van de dekking
 
-### Vereisten voor pull requests
+### Vereisten voor pull-aanvragen
 
-Gebruik voordat je een PR opent het
-[Gouden pad voor bijdragen](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) om de gerichte cyclus uit te voeren voor
-wat je hebt gewijzigd. De volledige unit-testsuite (4 CI-shards), Vitest, de dekkingsgate van **60%+** en
-de productiebuild vallen onder de verantwoordelijkheid van CI — ze lokaal uitvoeren levert geen extra
-informatie op die de PR-controles je niet al geven, en op kleinere machines kan dit de host overbelasten (#8084):
+Voordat u een PR opent, gebruikt u het [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) om de gerichte lus uit te voeren voor wat u hebt gewijzigd. De volledige unitsuite (4 CI scherven), Vitest, de** 60%+** dekkingspoort, en de productie-build zijn de verantwoordelijkheid van CI— het lokaal uitvoeren ervan voegt geen signaal toe dat de PR -controles je nog niet zullen geven, en op kleinere machines kan het de host (#8084) verzadigen:
 
-- Voer de testbestanden uit die je wijziging afdekken: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Voer de testbestanden uit die betrekking hebben op uw wijziging: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Voer `npm run lint` uit
-- Voeg geautomatiseerde tests toe of werk ze bij in dezelfde PR wanneer productiecode verandert
-- Plaats in `node:test`-bestanden elke `await` op het hoogste niveau (zoals `await import(...)`) vóór de eerste `test()` / `describe()`: onder `--test-force-exit` kunnen tests die daarna worden geregistreerd stilzwijgend nooit worden uitgevoerd (#18045; afgedwongen door `npm run check:test-tla-order`)
-- Vermeld de gewijzigde of toegevoegde testbestanden in de PR-beschrijving wanneer productiecode is gewijzigd
-- Controleer het SonarQube-resultaat voor de PR wanneer de projectgeheimen in CI zijn geconfigureerd
+- Voeg geautomatiseerde tests toe of update deze in dezelfde PR wanneer de productiecode verandert
+- Plaats in `node:test` bestanden elke `await` op het hoogste niveau (zoals `await import(...)`) vóór de eerste `test()` / `describe()`: onder `--test-force-exit` kunnen tests die daarna worden geregistreerd nooit stilletjes worden uitgevoerd (#18045; afgedwongen door `npm run check:test-tla-order`)
+- Neem bij wijziging van de productiecode de gewijzigde of toegevoegde testbestanden op in de PR -beschrijving
+- Controleer het SonarQube resultaat op de PR wanneer de projectgeheimen zijn geconfigureerd in CI
 
-Huidige teststatus: **122 unit-testbestanden** met dekking voor:
+Huidige teststatus:** 122 unit-testbestanden** bekleding:
 
-- Providertranslators en formaatconversie
-- Snelheidsbegrenzing, circuitbreaker en robuustheid
-- Semantische cache, idempotentie en voortgangsregistratie
-- Databasebewerkingen en schema (21 DB-modules)
-- OAuth-flows en authenticatie
-- Validatie van API-endpoints (Zod v4)
-- MCP-servertools en afdwinging van scopes
-- Memory- en Skills-systemen
+- Aanbiedervertalers en formaatconversie
+- Snelheidsbeperking, stroomonderbreker en veerkracht
+- Semantische cache, idempotentie, voortgangsregistratie
+- Databasebewerkingen en schema (21 DB modules)
+- OAuth -stromen en authenticatie
+- API eindpuntvalidatie (Zod v4)
+- MCP -servertools en scopehandhaving
+- Geheugen- en vaardighedensystemen
 
 ---
 
@@ -397,6 +383,32 @@ Schrijf unittests in `tests/unit/` die minimaal het volgende afdekken:
 
 ---
 
+## Bevestig een gratis abonnement in 10 minuten
+
+1. Open de officiële pagina van de provider. Kopieer de zin of JSON veld waarin de wijziging wordt weergegeven.
+2. Zoek de rij in `open-sse/config/freeModelCatalog.data.ts`. Update `monthlyTokens`, `freeType` of de IDs indien nodig. Werk de `// evidence:` -opmerking bij met de URL, date en quote. Stel `FREE_CATALOG_CURATED_AT` in op de datum waarop u de bron hebt gecontroleerd.
+3. Voor een rij die nog steeds gratis toegang verleent, voert u de helper uit met de bijgewerkte provider en model IDs en de officiële bron URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Voeg de JSON toe aan de `evidence` array in `config/quality/free-catalog-evidence.json` en vervang alle vermeldingen voor die rij. Vul elke `TODO` desgevraagd met het bronuittreksel, een samenvatting, de beperkingen en uw naam of GitHub handle. Verwijder de oude sleutel van de rij uit `debt` indien aanwezig. Verwijder verouderde records voor model IDs die zijn verwijderd, hernoemd of gemarkeerd `discontinued`.
+
+4. Werk in dezelfde PR de probe van de provider in `scripts/quality/catalog-drift/manifest.json` bij. Werk de verwachte zin of JSON -definitie, `excerpt.sha256_16` en `backs` indien van toepassing. Voeg een probe toe als de provider er geen heeft. Gebruik een publieke GET naar een pagina of API op het eigen domein van de provider. Als de bron van vandaag de catalogus tegenspreekt en de oplossing moet wachten, verander dan `backs` niet om deze te verbergen. Zeg dat in het nummer en in de PR -beschrijving. Als de probe nog steeds dezelfde verandering detecteert nadat een probleem als voltooid is gesloten, merkt de detector op dat de probe nog steeds de oude basislijn ziet.
+5. Voer beide controles uit.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Open de PR en voeg `Closes #<issue>` toe aan de beschrijving ervan.
+
+[Meld een wijziging in een gratis abonnement](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Wanneer het schrijven van problemen is ingeschakeld, opent de dagelijkse detector `catalog-drift` problemen die iedereen kan oppikken.
+
+---
+
 ## Checklist voor pull requests
 
 - [ ] Tests slagen (`npm test`)
@@ -428,8 +440,8 @@ Gebruik vervolgens de `/deploy-vps-*-cc`-skills, die `dist/` via rsync naar de e
 
 ## Hulp krijgen
 
-- **Architectuur**: Zie [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **API-referentie**: Zie [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Beveiligingsdocumentatie**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Beheerdocumentatie**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Problemen**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Architectuur** : Zie [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API Referentie** : Zie [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Beveiligingsdocumenten** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Ops-documenten** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Problemen** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
