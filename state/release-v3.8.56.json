@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b218",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b218-ea47f46ad0e1",
+    "candidateSha": "ea47f46ad0e10c293c9591e38a2f614bfff81af2",
+    "baseSha": "3cccdc46f355cf16c697aed74275b373dd8504f2",
+    "treeSha": "510cdcf5ca7d7ec0506e4b15c74c2e51ad0b2725",
+    "prs": [
+      {
+        "n": 22671,
+        "head": "d5ec878fb0843243356f757ccdc2ad51a42e6cd7",
+        "title": "fix(i18n): keep \"Batch\" in German machine translations",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T11:01:17Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-11T11:02:07.845Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "3cccdc46f355cf16c697aed74275b373dd8504f2",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 217,
-    "ciRuns": 149,
+    "batchSeq": 219,
+    "ciRuns": 150,
     "landedPrs": 279,
     "landedBatches": 140,
     "redBatches": 14,
@@ -88,16 +108,6 @@
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T15:01:47.735Z",
-      "type": "landed",
-      "batchId": "b100",
-      "prs": [
-        22509
-      ],
-      "sha": "2ab0ef3bdeae90f4f21a180e3f3230ef27198394",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48088315797"
-    },
     {
       "at": "2026-12-08T16:15:07.432Z",
       "type": "batch-started",
@@ -2958,19 +2968,24 @@
       "type": "queue-stalled",
       "detail": "eligible PRs waiting with nothing in flight since 2026-12-11 04:25Z, for more than 33 min (batch.maxWaitMinutes + 30)",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48718498027"
+    },
+    {
+      "at": "2026-12-11T11:02:12.470Z",
+      "type": "batch-started",
+      "batchId": "b218",
+      "prs": [
+        22671
+      ],
+      "sha": "ea47f46ad0e10c293c9591e38a2f614bfff81af2",
+      "detail": "1 PR(s) on 3cccdc46f355; window 9; excluded #22625 head-moved",
+      "labeledAt": {
+        "22671": "2026-12-11T11:01:17Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48769105833"
     }
   ],
-  "updatedAt": "2026-12-11T10:59:23.204Z",
-  "batchWindow": 9,
-  "stalled": {
-    "since": "2026-12-11T04:25:45.847Z",
-    "reasons": [
-      "eligible PRs waiting with nothing in flight since 2026-12-11 04:25Z, for more than 33 min (batch.maxWaitMinutes + 30)"
-    ],
-    "openedAt": "2026-12-11T05:09:49.319Z",
-    "kinds": [
-      "waiting"
-    ],
-    "notified": true
-  }
+  "updatedAt": "2026-12-11T11:02:14.653Z",
+  "batchWindow": 9
 }
