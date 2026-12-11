@@ -177,3 +177,53 @@ describe("9536 - usage misreporting OpenAI->Claude (non-streaming)", () => {
     assert.ok(usage.prompt_tokens_details, "prompt_tokens_details should be preserved");
   });
 });
+
+describe("OpenAI->Claude (non-streaming): Responses-style usage names", () => {
+  const body = (usage: Record<string, unknown>) => ({
+    id: "chatcmpl-responses-usage",
+    object: "chat.completion",
+    model: "gpt-4o",
+    choices: [
+      { index: 0, message: { role: "assistant", content: "Hello." }, finish_reason: "stop" },
+    ],
+    usage,
+  });
+  const usageOf = (usage: Record<string, unknown>) =>
+    (translateNonStreamingResponse(body(usage), FORMATS.OPENAI, FORMATS.CLAUDE) as Record<
+      string,
+      unknown
+    >).usage as Record<string, unknown>;
+
+  it("reads input_tokens and output_tokens when the Chat names are absent", () => {
+    const usage = usageOf({ input_tokens: 120, output_tokens: 45, total_tokens: 165 });
+    assert.equal(usage.input_tokens, 120);
+    assert.equal(usage.output_tokens, 45);
+  });
+
+  it("subtracts input_tokens_details.cached_tokens from input_tokens", () => {
+    const usage = usageOf({
+      input_tokens: 120,
+      input_tokens_details: { cached_tokens: 100 },
+      output_tokens: 45,
+    });
+    assert.equal(usage.input_tokens, 20);
+    assert.equal(usage.cache_read_input_tokens, 100);
+  });
+
+  it("prefers the Chat names when both are present", () => {
+    const usage = usageOf({
+      prompt_tokens: 50,
+      completion_tokens: 10,
+      input_tokens: 999,
+      output_tokens: 999,
+    });
+    assert.equal(usage.input_tokens, 50);
+    assert.equal(usage.output_tokens, 10);
+  });
+
+  it("counts zero when neither name is reported", () => {
+    const usage = usageOf({ input_tokens: null, output_tokens: undefined });
+    assert.equal(usage.input_tokens, 0);
+    assert.equal(usage.output_tokens, 0);
+  });
+});
