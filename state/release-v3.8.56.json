@@ -3,13 +3,83 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b237",
+    "batchId": "b240",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b237-7dbe135d7a5b",
-    "candidateSha": "7dbe135d7a5ba102f3741a4c488196e559ce5e1d",
-    "baseSha": "ea47f46ad0e10c293c9591e38a2f614bfff81af2",
-    "treeSha": "3b4a9c6054345a4cd6377b08e8d630f847372cb3",
+    "candidateRef": "omni-queue/release-v3.8.56/b240-e0cf89714dbc",
+    "candidateSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
+    "baseSha": "7dbe135d7a5ba102f3741a4c488196e559ce5e1d",
+    "treeSha": "d2461f613122717bb9a8e42b825941093341a4ac",
     "prs": [
+      {
+        "n": 22654,
+        "head": "a98debd840a1dcfd9f1b45979a45c65ea1eeb5e6",
+        "title": "docs(readme): correct the Radar and encryption-at-rest claims",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:31:07Z"
+      },
+      {
+        "n": 22442,
+        "head": "32832ffa868d7c6ed20d35838d74b11e1d60e941",
+        "title": "feat(providers): add nine OpenAI-compatible providers to the registry (plan 05 W19)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:35:34Z"
+      },
+      {
+        "n": 22602,
+        "head": "26ff185fb75c2e78c301956c91326962af0c2359",
+        "title": "fix(dashboard): use the em dash for every empty value in the request totals strip",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:35:39Z"
+      },
+      {
+        "n": 22606,
+        "head": "780684ecb0d54a8ef41d9d37082535b2ede45692",
+        "title": "fix(dashboard): show the local-only notice on Discovery and Local agents",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:35:44Z"
+      },
+      {
+        "n": 22608,
+        "head": "db55c984487aa0a1c393e179276152ec16edcd7f",
+        "title": "fix(dashboard): start the Translator in preview without a connection",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:35:49Z"
+      },
+      {
+        "n": 22618,
+        "head": "9cb660e74f4820f4c6111a68259b07150aedbbb8",
+        "title": "docs(readme): show the community channel counts in the distribution snapshot",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:35:55Z"
+      },
+      {
+        "n": 22639,
+        "head": "cafd265d6d28ca1ac1271f8a70b069520406d258",
+        "title": "docs(digitalocean): add an operations guide for the Marketplace Droplet",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:36:00Z"
+      },
+      {
+        "n": 22653,
+        "head": "cc1f3992385bb2ba0c94c80b90126fa2b14e3431",
+        "title": "feat(compression): opt-in relevance trimming of tool results (KEA-10561)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:36:05Z"
+      },
+      {
+        "n": 22656,
+        "head": "c9e7fd688cb6bc834bc25300d61816e17a405a9b",
+        "title": "fix(cli): keep client config backups when uninstall --full erases the data directory",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-11T14:36:10Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-11T14:37:06.180Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "ea47f46ad0e10c293c9591e38a2f614bfff81af2",
+    "chainPrs": [
       {
         "n": 22648,
         "head": "16f79ffb737b0ea9b00009bcd9e2b7da85e2def6",
@@ -17,14 +87,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-11T14:22:36Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-11T14:23:35.673Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "7dbe135d7a5ba102f3741a4c488196e559ce5e1d",
+      "ref": "omni-queue/release-v3.8.56/b237-7dbe135d7a5b",
+      "status": "green",
+      "startedAt": "2026-12-11T14:23:35.673Z",
+      "signatures": []
+    },
     {
       "baseSha": "ea47f46ad0e10c293c9591e38a2f614bfff81af2",
       "ref": "omni-queue/release-v3.8.56/b218-ea47f46ad0e1",
@@ -87,59 +159,21 @@
       "status": "green",
       "startedAt": "2026-12-10T15:51:07.372Z",
       "signatures": []
-    },
-    {
-      "baseSha": "bbaaa16f33be48d8693a8e01867804d5d15026f8",
-      "ref": "omni-queue/release-v3.8.56/b140-bbaaa16f33be",
-      "status": "green",
-      "startedAt": "2026-12-10T14:39:28.219Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 240,
-    "ciRuns": 152,
-    "landedPrs": 280,
-    "landedBatches": 141,
+    "batchSeq": 241,
+    "ciRuns": 153,
+    "landedPrs": 281,
+    "landedBatches": 142,
     "redBatches": 14,
     "bisections": 2,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-08T18:39:50.352Z",
-      "type": "checks-green",
-      "batchId": "b102",
-      "prs": [
-        21329
-      ],
-      "sha": "409bc84637968e07e986c5d3dd92de8b643e0835",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48132794796"
-    },
-    {
-      "at": "2026-12-08T18:40:09.518Z",
-      "type": "land-blessed",
-      "batchId": "b102",
-      "prs": [
-        21329
-      ],
-      "sha": "409bc84637968e07e986c5d3dd92de8b643e0835",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48132794796"
-    },
-    {
-      "at": "2026-12-08T18:40:13.602Z",
-      "type": "landed",
-      "batchId": "b102",
-      "prs": [
-        21329
-      ],
-      "sha": "409bc84637968e07e986c5d3dd92de8b643e0835",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48132794796"
-    },
     {
       "at": "2026-12-08T19:09:23.478Z",
       "type": "batch-started",
@@ -2970,20 +3004,136 @@
       ],
       "sha": "7dbe135d7a5ba102f3741a4c488196e559ce5e1d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48805824192"
+    },
+    {
+      "at": "2026-12-11T14:46:12.720Z",
+      "type": "land-blessed",
+      "batchId": "b237",
+      "prs": [
+        22648
+      ],
+      "sha": "7dbe135d7a5ba102f3741a4c488196e559ce5e1d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48805824192"
+    },
+    {
+      "at": "2026-12-11T14:46:16.362Z",
+      "type": "landed",
+      "batchId": "b237",
+      "prs": [
+        22648
+      ],
+      "sha": "7dbe135d7a5ba102f3741a4c488196e559ce5e1d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48805824192"
+    },
+    {
+      "at": "2026-12-11T14:47:08.975Z",
+      "type": "batch-started",
+      "batchId": "b241",
+      "prs": [
+        22658,
+        22660,
+        22474,
+        22452,
+        22601,
+        22604,
+        22646,
+        22651
+      ],
+      "sha": "1293063ef86fc48408dfb15f6d97bb0c87f211e5",
+      "detail": "8 PR(s) on e0cf89714dbc; window 9; stacked on b240, compared with ea47f46ad0e1; excluded #22625 head-moved",
+      "labeledAt": {
+        "22452": "2026-12-11T14:43:08Z",
+        "22474": "2026-12-11T14:39:08Z",
+        "22601": "2026-12-11T14:43:17Z",
+        "22604": "2026-12-11T14:43:22Z",
+        "22646": "2026-12-11T14:43:30Z",
+        "22651": "2026-12-11T14:43:36Z",
+        "22658": "2026-12-11T14:36:15Z",
+        "22660": "2026-12-11T14:36:20Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48805824192"
     }
   ],
-  "updatedAt": "2026-12-11T14:46:09.798Z",
+  "updatedAt": "2026-12-11T14:47:10.349Z",
   "batchWindow": 9,
-  "lastFullReadAt": "2026-12-11T14:36:27.693Z",
+  "lastFullReadAt": "2026-12-11T14:46:24.994Z",
   "stack": [
     {
-      "batchId": "b240",
-      "candidateRef": "omni-queue/release-v3.8.56/b240-e0cf89714dbc",
-      "candidateSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
-      "baseSha": "7dbe135d7a5ba102f3741a4c488196e559ce5e1d",
+      "batchId": "b241",
+      "candidateRef": "omni-queue/release-v3.8.56/b241-1293063ef86f",
+      "candidateSha": "1293063ef86fc48408dfb15f6d97bb0c87f211e5",
+      "baseSha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
       "compareSha": "ea47f46ad0e10c293c9591e38a2f614bfff81af2",
-      "treeSha": "d2461f613122717bb9a8e42b825941093341a4ac",
+      "treeSha": "e1bc6ec22daaa5e235fa5468eacaaa8fde40f90d",
       "prs": [
+        {
+          "n": 22658,
+          "head": "b4a324f0c81dcf9966971140dbf3eb73703e38a3",
+          "title": "test(routing): add a routing neutrality regression suite",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:36:15Z"
+        },
+        {
+          "n": 22660,
+          "head": "b1ee3f1cd8154c4968f33d6bc6c404ed8e1fc631",
+          "title": "fix(catalog): retire OVHcloud's keyless rows and refresh AI Horde's worker models",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:36:20Z"
+        },
+        {
+          "n": 22474,
+          "head": "8840c7a403268d0f72f9e6ce83654a4ee077a71c",
+          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:39:08Z"
+        },
+        {
+          "n": 22452,
+          "head": "d12eaef2527a9949201a68c16d5ee5f3ba8e09a4",
+          "title": "fix(search): correct free search quotas, add native fetch quotas and derive the free-tier note",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:43:08Z"
+        },
+        {
+          "n": 22601,
+          "head": "4d602185245cb7474f8315375034e8b3ba3a8db8",
+          "title": "fix(docker): retry apk in the Wolfi runtime-os stage",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:43:17Z"
+        },
+        {
+          "n": 22604,
+          "head": "92e3feec3152f45ce58e6dd9ae8f39bb4bc14736",
+          "title": "fix(dashboard): show a failed request log load as the kit alert, not above the empty state",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:43:22Z"
+        },
+        {
+          "n": 22646,
+          "head": "68b11bd0cc5b61c97e621f912a9343b640c71640",
+          "title": "chore(i18n): flag locale values that are leftovers, not translations (KEA-10562)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:43:30Z"
+        },
+        {
+          "n": 22651,
+          "head": "c7e1904da0d9104b77424f34197d49bfd40f871c",
+          "title": "feat(usage): expose Codex banked reset credit expirations in Provider Limits (KEA-9159)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:43:36Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22648,
+          "head": "16f79ffb737b0ea9b00009bcd9e2b7da85e2def6",
+          "title": "fix(security): allowlist the affinity-eviction test key in the staged secret scan",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T14:22:36Z"
+        },
         {
           "n": 22654,
           "head": "a98debd840a1dcfd9f1b45979a45c65ea1eeb5e6",
@@ -3048,21 +3198,8 @@
           "labeledAt": "2026-12-11T14:36:10Z"
         }
       ],
-      "chainPrs": [
-        {
-          "n": 22648,
-          "head": "16f79ffb737b0ea9b00009bcd9e2b7da85e2def6",
-          "title": "fix(security): allowlist the affinity-eviction test key in the staged secret scan",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-11T14:22:36Z"
-        }
-      ],
-      "startedAt": "2026-12-11T14:37:06.180Z",
+      "startedAt": "2026-12-11T14:47:04.720Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-11T14:46:09.798Z"
-  }
+  ]
 }
