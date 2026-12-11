@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 288,
-    "ciRuns": 164,
+    "batchSeq": 289,
+    "ciRuns": 165,
     "landedPrs": 307,
     "landedBatches": 150,
     "redBatches": 16,
@@ -108,18 +108,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T05:09:11.789Z",
-      "type": "landed",
-      "batchId": "b113",
-      "prs": [
-        22521,
-        22150,
-        22167
-      ],
-      "sha": "f9a265394c73aa440268966b12605b76b7587284",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48233706503"
-    },
     {
       "at": "2026-12-09T05:09:43.859Z",
       "type": "batch-started",
@@ -2989,9 +2977,25 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48876653536"
+    },
+    {
+      "at": "2026-12-11T21:25:29.617Z",
+      "type": "batch-started",
+      "batchId": "b289",
+      "prs": [
+        22645
+      ],
+      "sha": "a9956a40695e34aff9b0d5125362a42cbc3b41a4",
+      "detail": "1 PR(s) on d08a33b23c12; window 9; stacked on b286, compared with 6dcd3beb4d73",
+      "labeledAt": {
+        "22645": "2026-12-11T21:24:10Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48878826724"
     }
   ],
-  "updatedAt": "2026-12-11T21:18:53.655Z",
+  "updatedAt": "2026-12-11T21:25:30.959Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3002,5 +3006,35 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-11T21:18:20.151Z"
+  "lastFullReadAt": "2026-12-11T21:24:50.883Z",
+  "stack": [
+    {
+      "batchId": "b289",
+      "candidateRef": "omni-queue/release-v3.8.56/b289-a9956a40695e",
+      "candidateSha": "a9956a40695e34aff9b0d5125362a42cbc3b41a4",
+      "baseSha": "d08a33b23c12def02eda75f0e4486920094a523e",
+      "compareSha": "6dcd3beb4d73ac8373acd7434431c5175e2aa415",
+      "treeSha": "64f74156807485c9ae1c9bac87b66dcb1ba70aa2",
+      "prs": [
+        {
+          "n": 22645,
+          "head": "a241d5b3351a6c05a8f8423a778e82862004ed19",
+          "title": "fix(ci): bound the DigitalOcean listing version pattern in verify",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T21:24:10Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22474,
+          "head": "9c5139b84c5dc8a1756df1d1206073c6eeaeae57",
+          "title": "chore(docs): refresh derived numbers on release/v3.8.56",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-11T21:11:42Z"
+        }
+      ],
+      "startedAt": "2026-12-11T21:25:26.380Z",
+      "status": "testing"
+    }
+  ]
 }
