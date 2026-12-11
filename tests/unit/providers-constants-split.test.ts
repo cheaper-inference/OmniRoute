@@ -87,7 +87,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Plan 05 W17 adds nine API-key providers (315 → 324).
 // Plan 05 W18 adds four API-key providers; Bilibili uses the unauthenticated registry (324 → 328).
 // Plan 05 W19 adds nine registry-only API-key providers (328 → 337).
-const APIKEY_PROVIDER_COUNT = 337;
+// TrustedRouter adds one apikey entry in its own extract, apikey/trustedrouter.ts (337 → 338).
+const APIKEY_PROVIDER_COUNT = 338;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -122,6 +123,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["gateways", "APIKEY_PROVIDERS_GATEWAYS"],
     ["beatapi", "APIKEY_PROVIDERS_BEATAPI"],
     ["empiriolabs", "APIKEY_PROVIDERS_EMPIRIOLABS"],
+    ["trustedrouter", "APIKEY_PROVIDERS_TRUSTEDROUTER"],
     ["frontier-labs", "APIKEY_PROVIDERS_FRONTIER"],
     ["inference-hosts", "APIKEY_PROVIDERS_INFERENCE"],
     ["enterprise-cloud", "APIKEY_PROVIDERS_ENTERPRISE"],
