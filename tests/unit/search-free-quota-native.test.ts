@@ -144,9 +144,12 @@ test("search analytics interpolates the registry summary in the English message"
 });
 
 test("search analytics uses English when the locale has no free-tier summary", () => {
+  // Build the locale without the summary instead of relying on pt-BR.json lacking it: the release
+  // refresh translates every new en.json key, so the real catalog gains it.
   const locale = structuredClone(ptBR);
-  const { searchAnalyticsFreeTier: legacy, searchAnalyticsTotalSearches } = ptBR.analytics;
+  delete (locale.analytics as Record<string, unknown>).searchAnalyticsFreeTierSummary;
   assert.equal(Object.hasOwn(locale.analytics, "searchAnalyticsFreeTierSummary"), false);
+  const { searchAnalyticsFreeTier: legacy, searchAnalyticsTotalSearches } = ptBR.analytics;
   const messages = deepMergeFallback({ ...getNormalizedLocaleMessages(locale) }, en);
   assert.partialDeepStrictEqual(messages.analytics, {
     searchAnalyticsFreeTier: legacy,
