@@ -70,6 +70,20 @@ function resolveRealm(raw = process.env.QODER2API_REALM): string | null {
   return REALMS.has(realm) ? realm : null;
 }
 
+function legacyFunctionsResponse(): Response {
+  return new Response(
+    JSON.stringify({
+      error: {
+        message:
+          "The qoder2api backend supports tools, not legacy functions. Send the request with tools / tool_choice.",
+        type: "invalid_request_error",
+        code: "legacy_functions_unsupported",
+      },
+    }),
+    { status: 400, headers: { "Content-Type": "application/json" } }
+  );
+}
+
 function configErrorResponse(): Response {
   return new Response(
     JSON.stringify({
@@ -81,13 +95,6 @@ function configErrorResponse(): Response {
     }),
     { status: 500, headers: { "Content-Type": "application/json" } }
   );
-}
-
-/** Legacy `function_call` → `tool_choice`: "none"/"auto" keep their value, `{name}` selects it. */
-function legacyToolChoice(functionCall: unknown): unknown {
-  if (typeof functionCall === "string") return functionCall;
-  const name = (functionCall as { name?: unknown } | null)?.name;
-  return typeof name === "string" ? { type: "function", function: { name } } : undefined;
 }
 
 type ChatMessage = Record<string, unknown>;
@@ -127,20 +134,22 @@ function liftLegacyHistory(messages: unknown): unknown {
 }
 
 /**
- * qoder2api reads `tools` / `tool_choice` only. A legacy `functions` request is already
- * admitted to an opted-in connection (hasQoderCallerTools counts it), so lift it into the
- * equivalent `tools` form instead of sending fields the gateway ignores. When both are
- * present, `tools` wins and the legacy fields are dropped.
+ * A request that still declares legacy `functions` expects a legacy `function_call` reply.
+ * qoder2api answers only in the tool form, so such a request is refused up front instead of
+ * being rewritten into a response shape the client does not read.
  */
-function liftLegacyFunctions(body: Record<string, unknown>): Record<string, unknown> {
-  const { functions, function_call: functionCall, ...rest } = body;
+function hasLegacyFunctions(body: unknown): boolean {
+  const functions = (body as Record<string, unknown> | null)?.functions;
+  return Array.isArray(functions) && functions.length > 0;
+}
+
+/**
+ * Drop the legacy request fields (a stray `function_call` or an empty `functions`) and pair a
+ * legacy history, since qoder2api reads only `tools` / `tool_choice` and tool messages.
+ */
+function toToolForm(body: Record<string, unknown>): Record<string, unknown> {
+  const { functions: _functions, function_call: _functionCall, ...rest } = body;
   if (rest.messages !== undefined) rest.messages = liftLegacyHistory(rest.messages);
-  if (Array.isArray(rest.tools) && rest.tools.length > 0) return rest;
-  if (Array.isArray(functions) && functions.length > 0) {
-    rest.tools = functions.map((fn) => ({ type: "function", function: fn }));
-    const choice = legacyToolChoice(functionCall);
-    if (choice !== undefined && rest.tool_choice === undefined) rest.tool_choice = choice;
-  }
   return rest;
 }
 
@@ -175,7 +184,7 @@ export class Qoder2apiExecutor extends BaseExecutor {
     if (!body || typeof body !== "object") return body;
     const record = body as Record<string, unknown>;
     const bodyModel = typeof record.model === "string" && record.model ? record.model : model;
-    return liftLegacyFunctions({ ...record, model: bodyModel });
+    return toToolForm({ ...record, model: bodyModel });
   }
 
   async execute(input: {
@@ -187,6 +196,14 @@ export class Qoder2apiExecutor extends BaseExecutor {
     log?: ExecutorLog | null;
     upstreamExtraHeaders?: Record<string, string> | null;
   }) {
+    if (hasLegacyFunctions(input.body)) {
+      return {
+        response: legacyFunctionsResponse(),
+        url: "qoder2api://legacy-functions",
+        headers: {},
+        transformedBody: input.body,
+      };
+    }
     let url: string;
     try {
       url = this.buildUrl();

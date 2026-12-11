@@ -300,9 +300,9 @@ test("handleChat: Anthropic client with tools is translated and served by qoder2
   assert.equal(toolUse?.name, "lookup");
 });
 
-test("legacy functions / function_call are sent as tools / tool_choice (qoder2api reads only tools)", async () => {
+test("a legacy `functions` request is refused with a sanitized 400 before dispatch", async () => {
   process.env.QODER2API_URL = origin;
-  await new Qoder2apiExecutor().execute({
+  const { response } = await new Qoder2apiExecutor().execute({
     model: "kimi-k3",
     body: {
       messages: [{ role: "user", content: "Call lookup" }],
@@ -312,37 +312,24 @@ test("legacy functions / function_call are sent as tools / tool_choice (qoder2ap
     stream: false,
     credentials: { apiKey: PAT, providerSpecificData: ON },
   });
-  const [req] = captured;
-  assert.deepEqual(req.body.tools, [
-    {
-      type: "function",
-      function: { name: "lookup", parameters: { type: "object", properties: {} } },
-    },
-  ]);
-  assert.deepEqual(req.body.tool_choice, { type: "function", function: { name: "lookup" } });
-  assert.equal("functions" in req.body, false);
-  assert.equal("function_call" in req.body, false);
+  assert.equal(response.status, 400);
+  const payload = await response.json();
+  assert.equal(payload.error.code, "legacy_functions_unsupported");
+  assert.match(payload.error.message, /tools/);
+  assert.equal(captured.length, 0);
 });
 
-test("legacy function_call none/auto map to the same tool_choice strings; tools win when both are sent", async () => {
+test("a stray legacy function_call without functions is dropped; tools are sent unchanged", async () => {
   process.env.QODER2API_URL = origin;
-  const exec = new Qoder2apiExecutor();
-  const fn = { name: "lookup", parameters: { type: "object" } };
-  await exec.execute({
+  await new Qoder2apiExecutor().execute({
     model: "kimi-k3",
-    body: { messages: [], functions: [fn], function_call: "none" },
+    body: { messages: [], tools: toolBody.tools, function_call: "auto", functions: [] },
     stream: false,
     credentials: { apiKey: PAT, providerSpecificData: ON },
   });
-  assert.equal(captured[0].body.tool_choice, "none");
-  await exec.execute({
-    model: "kimi-k3",
-    body: { messages: [], tools: toolBody.tools, functions: [fn] },
-    stream: false,
-    credentials: { apiKey: PAT, providerSpecificData: ON },
-  });
-  assert.deepEqual(captured[1].body.tools, toolBody.tools);
-  assert.equal("functions" in captured[1].body, false);
+  assert.deepEqual(captured[0].body.tools, toolBody.tools);
+  assert.equal("function_call" in captured[0].body, false);
+  assert.equal("functions" in captured[0].body, false);
 });
 
 test("a legacy function_call / function-result history is sent as paired tool_calls / tool messages", async () => {
@@ -350,7 +337,7 @@ test("a legacy function_call / function-result history is sent as paired tool_ca
   await new Qoder2apiExecutor().execute({
     model: "kimi-k3",
     body: {
-      functions: [{ name: "lookup", parameters: { type: "object" } }],
+      tools: toolBody.tools,
       messages: [
         { role: "user", content: "Look it up" },
         { role: "assistant", content: null, function_call: { name: "lookup", arguments: "{}" } },
