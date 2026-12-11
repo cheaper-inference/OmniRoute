@@ -2,50 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b248",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b248-b1a96d89a262",
-    "candidateSha": "b1a96d89a262e26691a724c9571604da0d44c566",
-    "baseSha": "b5170e5484d5a07522b51d60ccbb8e01d6903fae",
-    "treeSha": "07daec96fdbd1028fea7343a42a25d1b85f30d10",
-    "prs": [
-      {
-        "n": 22657,
-        "head": "c59598e6c63b58d011d0438260df02fca50d7ffc",
-        "title": "feat(cli): disconnect and reconnect Claude Code and Codex with OmniRoute stopped",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:43:41Z"
-      },
-      {
-        "n": 22659,
-        "head": "b03bbbba35c43f16818aff0f6cc6fe7b7d903bd0",
-        "title": "fix(models): list AI Horde chat models when no connection is saved",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:43:46Z"
-      },
-      {
-        "n": 21064,
-        "head": "541c01ac4a2b088e0b012b2fdd0bcbb77749bc11",
-        "title": "feat(api): opt-in provider label in /v1/models model names",
-        "author": "Rahulsharma0810",
-        "labeledAt": "2026-12-11T14:44:03Z"
-      },
-      {
-        "n": 22673,
-        "head": "bd83599ee609291637e76618be3277d7d0c2fcfb",
-        "title": "chore(deps): bump Playwright to 1.66.0 (Chromium 160)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-11T14:48:47Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-11T16:24:35.228Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "b1a96d89a262e26691a724c9571604da0d44c566",
+      "ref": "omni-queue/release-v3.8.56/b248-b1a96d89a262",
+      "status": "green",
+      "startedAt": "2026-12-11T16:24:35.228Z",
+      "signatures": []
+    },
     {
       "baseSha": "b5170e5484d5a07522b51d60ccbb8e01d6903fae",
       "ref": "omni-queue/release-v3.8.56/b247-b5170e5484d5",
@@ -108,55 +73,21 @@
       "status": "green",
       "startedAt": "2026-12-11T00:31:12.596Z",
       "signatures": []
-    },
-    {
-      "baseSha": "474813d1f3ee9f2522674df7f8aa977655ccbb2f",
-      "ref": "omni-queue/release-v3.8.56/b160-474813d1f3ee",
-      "status": "green",
-      "startedAt": "2026-12-10T23:24:02.875Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 251,
+    "batchSeq": 252,
     "ciRuns": 160,
-    "landedPrs": 297,
-    "landedBatches": 146,
+    "landedPrs": 301,
+    "landedBatches": 147,
     "redBatches": 16,
     "bisections": 3,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-08T21:20:13.360Z",
-      "type": "landed",
-      "batchId": "b109",
-      "prs": [
-        21469,
-        21471,
-        22008,
-        22039,
-        22236,
-        22239,
-        22268,
-        22276
-      ],
-      "sha": "08bcf37cef44d5b1e6e6600e572cfa866ed89a1a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48163681020"
-    },
-    {
-      "at": "2026-12-08T21:41:04.464Z",
-      "type": "checks-green",
-      "batchId": "b110",
-      "prs": [
-        22304
-      ],
-      "sha": "32a2313873879e4a10d6913bc701f9e846ac2ace",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48167896307"
-    },
     {
       "at": "2026-12-08T21:41:31.528Z",
       "type": "land-blessed",
@@ -3026,9 +2957,36 @@
       ],
       "sha": "b1a96d89a262e26691a724c9571604da0d44c566",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48829509923"
+    },
+    {
+      "at": "2026-12-11T16:51:16.323Z",
+      "type": "land-blessed",
+      "batchId": "b248",
+      "prs": [
+        22657,
+        22659,
+        21064,
+        22673
+      ],
+      "sha": "b1a96d89a262e26691a724c9571604da0d44c566",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48829509923"
+    },
+    {
+      "at": "2026-12-11T16:51:20.435Z",
+      "type": "landed",
+      "batchId": "b248",
+      "prs": [
+        22657,
+        22659,
+        21064,
+        22673
+      ],
+      "sha": "b1a96d89a262e26691a724c9571604da0d44c566",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48829509923"
     }
   ],
-  "updatedAt": "2026-12-11T16:51:13.888Z",
+  "updatedAt": "2026-12-11T16:51:53.756Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3038,10 +2996,5 @@
     "culpritNamed": 1,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-11T16:44:41.912Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-11T16:51:13.888Z"
   }
 }
