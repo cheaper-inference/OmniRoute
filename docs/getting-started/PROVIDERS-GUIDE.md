@@ -336,7 +336,7 @@ Errors from the gateway count against the Qoder connection like any upstream err
 wrong `QODER2API_KEY` (401) or a gateway rate limit (429) can put that connection into
 cooldown. If a connection also sets `cliproxyapiMode` or `darioMode`, those routes take
 precedence. Requests that still use the legacy `functions` field are refused on this route
-with a 400 `legacy_functions_unsupported`; send `tools` instead.
+with a 400 that asks for `tools` instead.
 
 qoder2api is not an official Qoder client: it re-implements Qoder's request signing and
 client fingerprint. Check Qoder's terms for your account before enabling it. Model
