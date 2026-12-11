@@ -89,27 +89,6 @@
   },
   "history": [
     {
-      "at": "2026-12-08T19:53:46.997Z",
-      "type": "land-blessed",
-      "batchId": "b105",
-      "prs": [
-        21872
-      ],
-      "sha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48147309790"
-    },
-    {
-      "at": "2026-12-08T19:53:50.872Z",
-      "type": "landed",
-      "batchId": "b105",
-      "prs": [
-        21872
-      ],
-      "sha": "420dd2c0ea667d4af7dbeba0d02d4c4b124f4172",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48147309790"
-    },
-    {
       "at": "2026-12-08T20:11:44.342Z",
       "type": "batch-started",
       "batchId": "b106",
@@ -3070,9 +3049,39 @@
       "sha": "e0cf89714dbc433b47a2855c8e4d8459f6655bff",
       "detail": "round of 3 prefixes of 8 PRs (2, 4, 6), all on e0cf89714dbc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48808614910"
+    },
+    {
+      "at": "2026-12-11T15:08:04.493Z",
+      "type": "checks-red",
+      "batchId": "b243",
+      "prs": [
+        22658,
+        22660,
+        22474,
+        22452
+      ],
+      "sha": "a55feb982c23e3e46add2c2287fb23527197b599",
+      "detail": "prefix 4 of 8 (parallel round); failed: Candidate Pre-flight (static)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48809958656"
+    },
+    {
+      "at": "2026-12-11T15:08:06.838Z",
+      "type": "checks-red",
+      "batchId": "b244",
+      "prs": [
+        22658,
+        22660,
+        22474,
+        22452,
+        22601,
+        22604
+      ],
+      "sha": "a8493f62af66ca2110cc1b83d542573d4047663d",
+      "detail": "prefix 6 of 8 (parallel round); failed: Candidate Pre-flight (static)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48809958656"
     }
   ],
-  "updatedAt": "2026-12-11T15:03:11.831Z",
+  "updatedAt": "2026-12-11T15:08:29.683Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3297,7 +3306,26 @@
         ],
         "size": 4,
         "startedAt": "2026-12-11T15:02:19.293Z",
-        "status": "testing"
+        "status": "red",
+        "failedChecks": [
+          "Candidate Pre-flight (static)"
+        ],
+        "passedChecks": [
+          "Bun SQLite Compatibility (ubuntu-latest)",
+          "Bun SQLite Compatibility (windows-latest)",
+          "Change Classification",
+          "Docs Gates (fast-path)",
+          "Docs Lint (prose — advisory)",
+          "Docs Sync (Strict)",
+          "Ecosystem E2E (live server)",
+          "i18n Glossary (zh-CN, ko)",
+          "i18n Validation (all languages)",
+          "Install-scripts policy",
+          "Merge integrity (changelog + generated skills)",
+          "Protocol Clients E2E (live server, advisory)",
+          "Quality Gates (Extended)",
+          "Security Tests"
+        ]
       },
       {
         "batchId": "b244",
@@ -3351,7 +3379,26 @@
         ],
         "size": 6,
         "startedAt": "2026-12-11T15:02:37.493Z",
-        "status": "testing"
+        "status": "red",
+        "failedChecks": [
+          "Candidate Pre-flight (static)"
+        ],
+        "passedChecks": [
+          "Bun SQLite Compatibility (ubuntu-latest)",
+          "Bun SQLite Compatibility (windows-latest)",
+          "Change Classification",
+          "Docs Gates (fast-path)",
+          "Docs Lint (prose — advisory)",
+          "Docs Sync (Strict)",
+          "Ecosystem E2E (live server)",
+          "i18n Glossary (zh-CN, ko)",
+          "i18n Validation (all languages)",
+          "Install-scripts policy",
+          "Merge integrity (changelog + generated skills)",
+          "Protocol Clients E2E (live server, advisory)",
+          "Quality Gates (Extended)",
+          "Security Tests"
+        ]
       }
     ]
   }
