@@ -70,6 +70,7 @@ import {
   toRecordedTarget,
   resolveDelayMs,
   isModelScoped400,
+  isClientVersionModelRefusal,
   isContextOverflowFailure,
   requestScopedReplayKey,
   clampDeadlineFailureBudget,
@@ -1113,6 +1114,9 @@ export async function executeTargetAttempt(
     if (
       result.status === 400 &&
       isModelScoped400(errorText) &&
+      // #21868: an outdated Codex client's version refusal must not lock the model/account for
+      // every other caller — it is a property of that one request, not of the account.
+      !isClientVersionModelRefusal(errorText) &&
       provider &&
       rawModel &&
       state.orderedTargets.length > 1
@@ -1252,6 +1256,10 @@ export async function executeTargetAttempt(
         rawModel &&
         retry === 0 &&
         shouldRecordModelLockoutForComboFailure(scopedFailure, structuredError) &&
+        // #21871: a Codex client-version refusal is request-scoped. Even when the
+        // operator configured 400 in Model Lockout, it must not charge the model:
+        // a current client serves the same model on the next request.
+        !isClientVersionModelRefusal(errorText) &&
         !isConnectionScopedClaudeQuota &&
         !vertexSharedCapacity
       ) {
@@ -1372,6 +1380,10 @@ export async function executeTargetAttempt(
       provider &&
       rawModel &&
       shouldRecordModelLockoutForComboFailure(scopedFailure, structuredError) &&
+      // #21871: same carve-out as the one-hour writer above — a Codex
+      // client-version refusal is a property of the caller's client, never of
+      // the model, so a configured 400 lockout must not charge it.
+      !isClientVersionModelRefusal(errorText) &&
       !isConnectionScopedClaudeQuota &&
       !vertexSharedCapacity
     ) {
