@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { globSync } from "tinyglobby";
 
 import { extractPathLiteralEdges } from "./lib/pathLiteralEdges.mjs";
+import { realpathSync } from "node:fs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 // Where the generated map lives, relative to the repo root. It is gitignored and ~630 MB, so it
@@ -299,7 +300,7 @@ export function writeTestImpactMap(out, map) {
   }
 }
 
-if (fileURLToPath(import.meta.url) === path.resolve(process.argv[1] || "")) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   const map = buildTestImpactMap();
   const out = defaultTestImpactMapPath();
   fs.mkdirSync(path.dirname(out), { recursive: true });

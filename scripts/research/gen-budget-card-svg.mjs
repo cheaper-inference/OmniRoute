@@ -26,6 +26,7 @@ import { computeFreeCatalogCounts } from "../../open-sse/config/freeModelCatalog
 import { membershipFromProviderConstants } from "../../tests/unit/_helpers/providerAccessMembership.ts";
 import { svgOpen, gridDefs, esc } from "../docs/readme-diagram-theme.mjs";
 import { outlineSvg } from "../docs/readme-outline.mjs";
+import { realpathSync } from "node:fs";
 
 const W = 1200;
 const STEADY_TYPES = freeTypesInBucket("steady-monthly");
@@ -41,9 +42,6 @@ const cleanName = (r) =>
     .replace(/\s*\(.*$/, "")
     .replace(/ —.*$/, "")
     .slice(0, 24);
-
-// Gated rows (identity, payment or social) are absent from the real figure, so the card skips them.
-const isGatedRow = (r) => isCountingGated(r) || isSocialGated(r);
 
 /** @param {{ perModel?: Parameters<typeof computePublicFreeHeadline>[0]["entries"] }} [input] catalog rows to draw */
 export function buildBudgetCardModel({ perModel = FREE_MODEL_BUDGETS } = {}) {
@@ -258,7 +256,7 @@ export async function renderBudgetCard(input) {
   return outlineSvg(svg);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   const outIdx = process.argv.indexOf("--out");
   if (outIdx >= 0 && !process.argv[outIdx + 1]) throw new Error("--out requires a path");
   const out = outIdx >= 0 ? process.argv[outIdx + 1] : "docs/screenshots/free-tier-budget-card.svg";

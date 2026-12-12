@@ -29,6 +29,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runBuildTool } from "./buildToolRunner.mjs";
 import { computeDependencyClosure } from "./colocateOptionals.mjs";
+import { realpathSync } from "node:fs";
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 // STANDALONE defaults to the real build output; OMNIROUTE_STANDALONE_DIR or
@@ -297,8 +298,7 @@ export function bundleOptionalWorker(workerDest, build = runBuildTool) {
   }
 }
 
-// Run as a script, and expose helpers for unit tests.
-const entryScript = process.argv[1] ? pathToFileURL(process.argv[1]).href : null;
-if (entryScript === import.meta.url) {
+// Run as a script (npm `postbuild` hook), but stay importable for unit tests.
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   main();
 }
