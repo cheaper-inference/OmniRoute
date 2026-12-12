@@ -232,7 +232,7 @@ export interface ChatAdmissionLease {
 /** A parked waiter, grouped by fairness key for round-robin dispatch. */
 interface AdmissionWaiter {
   readonly key: string;
-  readonly resolve: () => void;
+  readonly resolve: (lease: ChatAdmissionLease) => void;
 }
 
 /**
@@ -611,9 +611,13 @@ export class ChatAdmissionController {
       }
       const lane = queue;
       let resolveParked: (() => void) | null = null;
+      const handoff: { lease: ChatAdmissionLease | null } = { lease: null };
       const waiter: AdmissionWaiter = {
         key: sessionKey,
-        resolve: () => resolveParked?.(),
+        resolve: (lease) => {
+          handoff.lease = lease;
+          resolveParked?.();
+        },
       };
       const parked = new Promise<void>((resolve) => {
         resolveParked = () => resolve();
@@ -645,13 +649,14 @@ export class ChatAdmissionController {
       // Cancel the deadline timer when abort/release wins; a fired timer is a no-op.
       if (deadlineTimer) clearTimeout(deadlineTimer);
       if (onAbort) signal?.removeEventListener("abort", onAbort);
-      if (timedOut) {
-        // The deadline timer won the race: a genuine shed. When the client ABORT
-        // won instead (signal aborted while parked), capacity was never denied —
-        // the 503 is dropped on the dead connection, so it is not counted (#11244).
+      if (timedOut || signal?.aborted) {
+        // A release can grant the slot while a timeout/abort is settling.
+        // Return that reservation before exiting so the next lane can progress.
+        handoff.lease?.release();
         if (!signal?.aborted) this.recordShed("queue_timeout", sessionKey);
         return null;
       }
+      if (handoff.lease) return handoff.lease;
     }
   }
 
@@ -677,8 +682,8 @@ export class ChatAdmissionController {
   /**
    * Round-robin dispatch across per-key queues (#9654 fairness, #10110 global
    * budget). Called on every release; wakes exactly ONE waiter — the head of
-   * the next key in rotation — so the freed slot is claimed atomically by the
-   * woken waiter's re-loop. A strict FIFO would let one client's burst consume
+   * the next key in rotation — reserve the freed slot synchronously before
+   * waking the waiter, so a new arrival cannot steal it. A strict FIFO would let one client's burst consume
    * every freed slot; rotating the cursor gives each contending key a turn.
    */
   #dispatchFair(): void {
@@ -688,9 +693,11 @@ export class ChatAdmissionController {
       this.#fairCursor += 1;
       const queue = this.#queues.get(key);
       if (!queue || queue.length === 0) continue;
+      const lease = this.tryAcquireHeavy();
+      if (!lease) return;
       const waiter = queue.shift() as AdmissionWaiter;
       if (queue.length === 0) this.#removeFairKey(key);
-      waiter.resolve();
+      waiter.resolve(lease);
       return;
     }
   }
