@@ -153,6 +153,28 @@ const OPENAI_FORMAT_CACHE_CONTROL_PROVIDERS = new Set([
  * CACHING_PROVIDERS, which also includes explicit-breakpoint providers. */
 const AUTOMATIC_PREFIX_CACHING_PROVIDERS = new Set(["openai", "codex", "azure", "mistral"]);
 
+/**
+ * Smallest prompt (in tokens) an automatic-prefix provider can hold in its prefix cache.
+ * Below it the provider creates no cache entry, so there is no cached prefix for the
+ * compression guard to protect and engines must stay free to rewrite history. OpenAI /
+ * Azure / Codex document 1024 tokens as the automatic prompt-cache minimum; Mistral
+ * caches in 64-token blocks. Providers without an entry (custom overrides, OpenCode,
+ * implicit Gemini) keep the conservative behavior: treat the request as cacheable.
+ */
+const AUTOMATIC_PREFIX_MIN_CACHE_TOKENS: Record<string, number> = {
+  openai: 1024,
+  codex: 1024,
+  azure: 1024,
+  mistral: 64,
+};
+
+/** Smallest prompt size (in tokens) at which the provider's automatic prefix cache can
+ * hold anything; `null` when unknown. */
+export function automaticPrefixMinCacheTokens(provider: string | null | undefined): number | null {
+  if (!provider) return null;
+  return AUTOMATIC_PREFIX_MIN_CACHE_TOKENS[provider.toLowerCase()] ?? null;
+}
+
 // #18787: these provider lanes contain both caching and non-caching upstream models.
 // Enable the implicit-cache guard only for a verified model, or a per-connection
 // explicit automatic-cache override; otherwise avoid suppressing useful compression.
