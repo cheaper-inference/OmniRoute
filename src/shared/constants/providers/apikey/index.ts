@@ -24,6 +24,7 @@ import { APIKEY_PROVIDERS_COVERAGE_JAMAIBASE } from "./coverage-jamaibase";
 import { APIKEY_PROVIDERS_COVERAGE_C4 } from "./coverage-c4";
 import { APIKEY_PROVIDERS_RADAR_V2_09_W01 } from "./radar-v2-09-w01";
 import { APIKEY_PROVIDERS_RADAR_V2_09_W02 } from "./radar-v2-09-w02";
+import { APIKEY_PROVIDERS_COVERAGE_W20C } from "./coverage-w20c";
 import { APIKEY_PROVIDERS_RADAR_V2_09_W05 } from "./radar-v2-09-w05";
 
 export const APIKEY_PROVIDERS = {
@@ -47,5 +48,6 @@ export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_COVERAGE_C4,
   ...APIKEY_PROVIDERS_RADAR_V2_09_W01,
   ...APIKEY_PROVIDERS_RADAR_V2_09_W02,
+  ...APIKEY_PROVIDERS_COVERAGE_W20C,
   ...APIKEY_PROVIDERS_RADAR_V2_09_W05,
 };

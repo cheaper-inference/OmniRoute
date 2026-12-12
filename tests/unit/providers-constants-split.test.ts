@@ -85,8 +85,13 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Plan 05 W16 adds nine API-key providers (298 → 307).
 // Radar v2 plan 09 W02 adds eight API-key providers (307 → 315).
 // Plan 05 W17 adds nine API-key providers (315 → 324).
-// Radar v2 plan 09 W05 adds six API-key providers (324 → 330).
-const APIKEY_PROVIDER_COUNT = 330;
+// Plan 05 W18 adds four API-key providers; Bilibili uses the unauthenticated registry (324 → 328).
+// Plan 05 W19 adds nine registry-only API-key providers (328 → 337).
+// Plan 05 W20b adds Nace (337 → 338).
+// Plan 05 W20c adds ScaleDown in apikey/coverage-w20c.ts (338 → 339).
+// W15 (C2) adds six API-key providers (339 → 345).
+// Radar v2 plan 09 W05 adds six API-key providers (345 → 351).
+const APIKEY_PROVIDER_COUNT = 351;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -138,6 +143,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["coverage-c4", "APIKEY_PROVIDERS_COVERAGE_C4"],
     ["radar-v2-09-w01", "APIKEY_PROVIDERS_RADAR_V2_09_W01"],
     ["radar-v2-09-w02", "APIKEY_PROVIDERS_RADAR_V2_09_W02"],
+    ["coverage-w20c", "APIKEY_PROVIDERS_COVERAGE_W20C"],
     ["radar-v2-09-w05", "APIKEY_PROVIDERS_RADAR_V2_09_W05"],
   ];
   let famTotal = 0;
