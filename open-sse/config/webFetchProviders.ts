@@ -10,6 +10,7 @@ export const WEB_FETCH_PROVIDERS = Object.freeze([
   "parallel-search",
   "keenable-search",
   "aimlapi",
+  "ollama-search",
 ] as const);
 
 export type WebFetchProviderId = (typeof WEB_FETCH_PROVIDERS)[number];

@@ -2,6 +2,7 @@ import { getCodeBuddyApiKey } from "@omniroute/open-sse/executors/codebuddy/cred
 import { probeCodeBuddyApiKey } from "@omniroute/open-sse/services/usage/codebuddyConfig.ts";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { probeMoonshotRegions } from "./validation/moonshotRegionProbe";
 import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
 import { MARTLLM_API_BASE_URL } from "@omniroute/open-sse/config/providers/registry/martllm/index.ts";
 import {
@@ -210,7 +211,21 @@ async function validateMartllmProvider({ apiKey }: { apiKey: string }) {
   return { valid: false, error: `Validation failed: ${response.status}` };
 }
 
-export async function validateProviderApiKey({
+export async function validateProviderApiKey(
+  args: any
+): ReturnType<typeof validateProviderApiKeyOnce> {
+  const first = await validateProviderApiKeyOnce(args);
+  // Opt-in (MOONSHOT_REGION_PROBE): a Moonshot key rejected on the default host may belong to
+  // the other region; the probe re-validates there and returns that base URL.
+  return probeMoonshotRegions(
+    typeof args?.provider === "string" ? resolveProviderId(args.provider) : args?.provider,
+    args?.providerSpecificData,
+    first,
+    (providerSpecificData) => validateProviderApiKeyOnce({ ...args, providerSpecificData })
+  );
+}
+
+async function validateProviderApiKeyOnce({
   provider,
   apiKey,
   providerSpecificData = {},
