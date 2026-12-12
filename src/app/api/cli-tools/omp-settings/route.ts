@@ -9,11 +9,12 @@ import fs from "fs/promises";
 import { dump as yamlDump } from "js-yaml";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { ompSettingsSchema } from "@/shared/validation/schemas/cli";
-import { getOmpCredentials, saveOmpCredentials, deleteOmpCredentials } from "@/lib/db/omp";
+import { getOmpCredentials, deleteOmpCredentials } from "@/lib/db/omp";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import { createBackup } from "@/shared/services/backupService";
 import { OMP_ROLE_IDS, type OmpRoleId } from "@/shared/constants/ompRoles";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { rewriteModelRolesBlock, writeFileAtomic } from "@/lib/cli-helper/ompConfigText";
 import {
   ConfigClobberRefusedError,
   configClobberRefusalResponse,
@@ -26,6 +27,8 @@ const execAsync = promisify(exec);
 const PROVIDER_ID = "omniroute";
 const ROLE_PREFIX = `${PROVIDER_ID}/`;
 const BACKUP_TOOL_ID = "omp";
+/** models.yml references the key by this env-var NAME; the secret never lands on disk. */
+const OMP_API_KEY_ENV = "OMNIROUTE_API_KEY";
 
 const getOmpDir = () => path.join(os.homedir(), ".omp", "agent");
 const getOmpDbPath = () => path.join(getOmpDir(), "agent.db");
@@ -87,8 +90,14 @@ const parseConfigYml = yamlMapWith("modelRoles");
 // (ConfigClobberRefusedError -> 409) so it is never overwritten.
 const readModelsYml = async (): Promise<YamlMap> =>
   (await readExistingConfig(getOmpModelsYmlPath(), parseModelsYml)) ?? {};
-const readConfigYml = async (): Promise<YamlMap> =>
-  (await readExistingConfig(getOmpConfigYmlPath(), parseConfigYml)) ?? {};
+/** config.yml keeps its raw text: role writes edit the `modelRoles` block in place, never re-dump the file. */
+type ConfigFile = { raw: string; doc: YamlMap };
+const readConfigFile = async (): Promise<ConfigFile> =>
+  (await readExistingConfig(getOmpConfigYmlPath(), (raw) => ({
+    raw,
+    doc: parseConfigYml(raw),
+  }))) ?? { raw: "", doc: {} };
+const readConfigYml = async (): Promise<YamlMap> => (await readConfigFile()).doc;
 
 // GET is a status read: tolerate a broken file instead of failing the page.
 const readForStatus = async (read: () => Promise<YamlMap>): Promise<YamlMap> => {
@@ -103,6 +112,17 @@ const readForStatus = async (read: () => Promise<YamlMap>): Promise<YamlMap> => 
 const writeYml = async (filePath: string, data: YamlMap) => {
   await createBackup(BACKUP_TOOL_ID, filePath);
   await fs.writeFile(filePath, yamlDump(data, { lineWidth: -1 }), "utf-8");
+};
+
+/**
+ * Persist the `modelRoles` of `file.doc`. Only that block of config.yml is
+ * rewritten (comments, key order and every other key stay byte-identical) and
+ * the write is atomic, backed up first.
+ */
+const writeConfigRoles = async (file: ConfigFile) => {
+  const text = rewriteModelRolesBlock(file.raw, file.doc.modelRoles ?? {});
+  await createBackup(BACKUP_TOOL_ID, getOmpConfigYmlPath());
+  await writeFileAtomic(getOmpConfigYmlPath(), text);
 };
 
 const routerModelId = (value: unknown): string | null =>
@@ -187,7 +207,8 @@ export async function GET(request: Request) {
         providers: {
           [PROVIDER_ID]: {
             baseUrl: ymlProvider?.baseUrl || creds.baseUrl,
-            apiKey: ymlProvider?.apiKey || creds.apiKey,
+            // Never echo a stored credential: the file holds the env-var NAME.
+            apiKey: ymlProvider?.apiKey === OMP_API_KEY_ENV ? OMP_API_KEY_ENV : null,
             discovery: ymlProvider?.discovery?.type || null,
           },
         },
@@ -216,44 +237,54 @@ export async function POST(request: Request) {
     if (isValidationFailure(validation)) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
-    const { baseUrl, apiKey, roles } = validation.data;
-
-    const normalizedBaseUrl = baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`;
-    const keyRef = apiKey || "sk_omniroute";
+    const { baseUrl, roles } = validation.data;
 
     await fs.mkdir(getOmpDir(), { recursive: true });
 
     // Read every file this request writes BEFORE writing any of them, so an
     // unparsable models.yml/config.yml aborts the whole apply (409) untouched.
     const modelsYml = await readModelsYml();
-    const configYml = roles ? await readConfigYml() : null;
+    const configFile = roles ? await readConfigFile() : null;
+    const configYml = configFile?.doc ?? null;
 
-    // 1. Write models.yml — provider config + auto-discovery
-    if (!modelsYml.providers) modelsYml.providers = {};
+    // 1. Write models.yml — provider config + auto-discovery. A role save
+    // (`roles` present) leaves an existing omniroute provider untouched, so it
+    // cannot reset the user's credentials or per-model metadata. A provider
+    // apply merges the managed fields over the entry, keeping `models` and any
+    // other keys the user added.
+    const existingProvider = modelsYml.providers?.[PROVIDER_ID];
+    if (!(roles && existingProvider)) {
+      const trimmedBaseUrl = baseUrl.replace(/\/+$/, "");
+      const normalizedBaseUrl = trimmedBaseUrl.endsWith("/v1")
+        ? trimmedBaseUrl
+        : `${trimmedBaseUrl}/v1`;
+      if (!modelsYml.providers) modelsYml.providers = {};
 
-    modelsYml.providers[PROVIDER_ID] = {
-      baseUrl: normalizedBaseUrl,
-      apiKey: keyRef,
-      api: "openai-completions",
-      authHeader: true,
-      disableStrictTools: true,
-      discovery: { type: "openai-models-list", injectV1: false },
-    };
+      // Secret policy (same as `omniroute setup-omp`): the file references the
+      // key by env-var NAME — a submitted key value is accepted for backwards
+      // compatibility with the dashboard form but is NEVER persisted.
+      modelsYml.providers[PROVIDER_ID] = {
+        ...existingProvider,
+        baseUrl: normalizedBaseUrl,
+        apiKey: OMP_API_KEY_ENV,
+        api: "openai-completions",
+        authHeader: true,
+        disableStrictTools: true,
+        discovery: { type: "openai-models-list", injectV1: false },
+      };
 
-    await writeYml(getOmpModelsYmlPath(), modelsYml);
-
-    // 2. Optional modelRoles assignments in config.yml (written only on change)
-    if (configYml && roles && applyRoleAssignments(configYml, roles)) {
-      await writeYml(getOmpConfigYmlPath(), configYml);
+      await writeYml(getOmpModelsYmlPath(), modelsYml);
     }
 
-    // 3. Write auth_credentials — so omp sees omniroute as "logged in"
-    saveOmpCredentials(PROVIDER_ID, keyRef, normalizedBaseUrl);
+    // 2. Optional modelRoles assignments in config.yml (written only on change)
+    if (configFile && roles && applyRoleAssignments(configFile.doc, roles)) {
+      await writeConfigRoles(configFile);
+    }
 
     return NextResponse.json({
       success: true,
       message:
-        "Oh My Pi settings applied! Run omp and all OmniRoute models appear under omniroute in /model.",
+        "Oh My Pi settings applied! Export OMNIROUTE_API_KEY, then run omp — all OmniRoute models appear under omniroute in /model.",
       configPath: getOmpModelsYmlPath(),
       ...(configYml ? { modelRoles: getRouterRoles(configYml) } : {}),
     });
@@ -270,7 +301,7 @@ export async function DELETE(request: Request) {
   try {
     // Read both files first: an unparsable one aborts the reset (409) untouched.
     const modelsYml = await readModelsYml();
-    const configYml = await readConfigYml();
+    const configFile = await readConfigFile();
 
     // 1. Remove from models.yml
     if (modelsYml?.providers?.[PROVIDER_ID]) {
@@ -286,8 +317,8 @@ export async function DELETE(request: Request) {
     }
 
     // 2. Drop modelRoles values that point at OmniRoute; keep everything else
-    if (removeRouterRoles(configYml)) {
-      await writeYml(getOmpConfigYmlPath(), configYml);
+    if (removeRouterRoles(configFile.doc)) {
+      await writeConfigRoles(configFile);
     }
 
     // 3. Remove from auth_credentials
