@@ -326,8 +326,17 @@ export function fallbackCatalogInputModalities(
   canonicalInput: readonly string[],
   knownVision: boolean | undefined
 ): string[] | undefined {
-  if (syncedInput.length > 0) return [...syncedInput];
-  if (canonicalInput.includes("pdf")) return [...canonicalInput];
+  if (syncedInput.length > 0) {
+    // A provider-authored registry/spec video flag wins over a synced list that
+    // predates it; other extra modalities (e.g. PDF) keep the synced list
+    // authoritative so a narrower provider declaration stays restrictive.
+    return !syncedInput.includes("video") && canonicalInput.includes("video")
+      ? [...syncedInput, "video"]
+      : [...syncedInput];
+  }
+  if (canonicalInput.includes("pdf") || canonicalInput.includes("video")) {
+    return [...canonicalInput];
+  }
   if (knownVision === true) return ["text", "image"];
   return undefined;
 }
