@@ -153,6 +153,40 @@ export function normalizeContentText(content: unknown): string {
     .join("\n");
 }
 
+/**
+ * Error raised when image content reaches the text-only `/alpha/generate`
+ * surface unconverted. The CLI endpoint has no image part, so silently
+ * dropping the image answered a question about a picture the model never saw.
+ * Vision Bridge is the only converter: when it ran, the image is already a
+ * text description by the time the executor sees the body.
+ */
+export class CommandCodeUnsupportedImageError extends Error {
+  constructor(model: string, imageCount: number) {
+    super(
+      `Command Code CLI endpoint does not support image input for model "${model}" ` +
+        `(${imageCount} image part(s)). Connect a vision-capable model, or enable ` +
+        `Vision Bridge to describe the images first.`
+    );
+    this.name = "CommandCodeUnsupportedImageError";
+  }
+}
+
+function countImageParts(content: unknown): number {
+  return asRecordArray(content).filter((part) => extractImageUrl(part) !== undefined).length;
+}
+
+/**
+ * Text projection for a non-vision request, with the CLI's one hard limit: an
+ * image this endpoint cannot carry must be rejected, never stripped. Ordinary
+ * text (plain strings and text parts) stays valid, and non-image attachments
+ * (audio, files) keep the previous filter behavior.
+ */
+export function normalizeCliTextContent(content: unknown, model = ""): string {
+  const imageCount = countImageParts(content);
+  if (imageCount > 0) throw new CommandCodeUnsupportedImageError(model, imageCount);
+  return normalizeContentText(content);
+}
+
 function extractAnthropicImageUrl(part: JsonRecord): string | undefined {
   const direct = stringValue(part.image);
   if (direct) return direct;
@@ -194,10 +228,11 @@ function toCliUserPart(part: JsonRecord): unknown | null {
 
 export function convertUserContentParts(
   content: unknown,
-  isVisionModel: boolean
+  isVisionModel: boolean,
+  model = ""
 ): string | unknown[] {
   if (!isVisionModel || typeof content === "string") {
-    return normalizeContentText(content);
+    return normalizeCliTextContent(content, model);
   }
 
   const parts = asRecordArray(content)

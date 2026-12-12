@@ -10,11 +10,14 @@ import {
   projectResponsesForCli,
 } from "./commandCode/responsesProjection.ts";
 import {
+  CommandCodeUnsupportedImageError,
   convertUserContentParts,
   isCommandCodeVisionModel,
+  normalizeCliTextContent,
   normalizeCommandCodeWireModel,
   normalizeContentText,
 } from "./commandCode/vision.ts";
+import { errorResponse } from "../utils/error.ts";
 import { applyCommandCodeZdrHeader } from "./commandCode/zdr.ts";
 import {
   BaseExecutor,
@@ -272,19 +275,22 @@ function convertMessages(
   for (const message of source) {
     const role = stringValue(message.role);
     if (role === "system" || role === "developer") {
-      const text = normalizeContentText(message.content);
+      const text = normalizeCliTextContent(message.content, model || "");
       if (text) system.push(text);
       continue;
     }
 
     if (role === "user") {
-      out.push({ role: "user", content: convertUserContentParts(message.content, isVision) });
+      out.push({
+        role: "user",
+        content: convertUserContentParts(message.content, isVision, model || ""),
+      });
       continue;
     }
 
     if (role === "assistant") {
       const parts: unknown[] = [];
-      const text = normalizeContentText(message.content);
+      const text = normalizeCliTextContent(message.content, model || "");
       if (text) parts.push({ type: "text", text });
 
       for (const call of asRecordArray(message.tool_calls)) {
@@ -977,11 +983,17 @@ export class CommandCodeExecutor extends BaseExecutor {
   }) {
     const { model, sanitizedBody, stream, apiKey, signal, upstreamExtraHeaders } = input;
     const cliUrl = this.buildCliUrl();
-    const { body: builtCliBody, toolNameMap } = buildCommandCodeCliBody(
-      model,
-      sanitizedBody,
-      stream
-    );
+    let builtCliBody: JsonRecord;
+    let toolNameMap: Map<string, string>;
+    try {
+      ({ body: builtCliBody, toolNameMap } = buildCommandCodeCliBody(model, sanitizedBody, stream));
+    } catch (error) {
+      // The CLI surface cannot carry image parts and Vision Bridge did not
+      // convert them: reject with a 400 instead of sending a stripped prompt.
+      if (!(error instanceof CommandCodeUnsupportedImageError)) throw error;
+      const response = errorResponse(400, error.message, { code: "image_input_unsupported" });
+      return { response, url: cliUrl, headers: {}, transformedBody: sanitizedBody };
+    }
     // Upstream keys its prompt cache on this id: one per conversation (and tenant), never
     // per request, carried identically in the header and the envelope `threadId`.
     const sessionId = commandCodeSessionId({

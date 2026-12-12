@@ -285,7 +285,7 @@ test("#22620: /alpha/generate preserves Responses API input_text + input_image p
   ]);
 });
 
-test("#22620: /alpha/generate strips image parts for confirmed text-only Command Code models", async () => {
+test("#22620: /alpha/generate rejects image parts for confirmed text-only Command Code models", async () => {
   const textOnlyCases = [
     "deepseek/deepseek-v4-pro",
     "deepseek/deepseek-v4-flash",
@@ -316,13 +316,45 @@ test("#22620: /alpha/generate strips image parts for confirmed text-only Command
       },
     });
 
-    assert.equal(response.status, 200, model);
+    assert.equal(response.status, 400, `${model} must reject images on /alpha/generate`);
+    assert.match(
+      String(((await response.json()) as { error?: { message?: string } }).error?.message),
+      /does not support image input/,
+      `${model} is text-only and must reject images on /alpha/generate`
+    );
     assert.equal(
-      getCliUserMessageContent(calls),
-      "Text only prompt",
-      `${model} is text-only and must strip images on /alpha/generate`
+      calls.filter((c) => c.url.includes("/alpha/generate")).length,
+      0,
+      `${model} must not send a stripped prompt to /alpha/generate`
     );
   }
+});
+
+test("#22620: /alpha/generate keeps ordinary text requests for text-only models valid", async () => {
+  const calls = installCliFallbackFetch();
+  const { response } = await (
+    await getExecutor("command-code")
+  ).execute({
+    model: "deepseek/deepseek-v4-pro",
+    stream: false,
+    credentials: { apiKey: "cc_go_plan_key" },
+    body: {
+      model: "deepseek/deepseek-v4-pro",
+      messages: [
+        { role: "system", content: "Be brief" },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "First line" },
+            { type: "text", text: "Second line" },
+          ],
+        },
+      ],
+    },
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(getCliUserMessageContent(calls), "First line\nSecond line");
 });
 
 test("#22620: double-prefixed Claude model still routes to /provider/v1/messages", async () => {
@@ -420,5 +452,8 @@ test("#22620: VisionBridgeGuardrail passes Command Code vision models through wi
   });
   assert.equal(textOnlyResult.block, false);
   assert.equal(visionCalls, 1, "text-only cmd/deepseek/deepseek-v4-flash should use Vision Bridge");
-  assert.ok(textOnlyResult.modifiedPayload, "text-only model payload should be rewritten by bridge");
+  assert.ok(
+    textOnlyResult.modifiedPayload,
+    "text-only model payload should be rewritten by bridge"
+  );
 });
