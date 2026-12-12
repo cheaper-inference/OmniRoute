@@ -43,6 +43,7 @@ import {
   SIDEBAR_SECTIONS,
   SIDEBAR_PRESETS,
   PROTECTED_SIDEBAR_ITEM_IDS,
+  buildSidebarPresetPatch,
   applySectionOrder,
   applyItemOrder,
   HIDDEN_SIDEBAR_SECTIONS_SETTING_KEY,
@@ -566,25 +567,17 @@ export default function SidebarTab() {
   };
 
   const applyPreset = (presetId: SidebarPresetId) => {
-    const preset = SIDEBAR_PRESETS.find((p) => p.id === presetId);
-    if (!preset) return;
-    // Ensure protected items are never hidden, even if a preset includes them
-    const safeHidden = preset.hiddenItems.filter((id) => !PROTECTED_SIDEBAR_ITEM_IDS.has(id));
-    setHiddenSidebarItems(safeHidden);
+    // Protected items are never hidden, even if a preset lists them (done by the helper).
+    const presetPatch = buildSidebarPresetPatch(presetId);
+    if (!presetPatch) return;
+    setHiddenSidebarItems(presetPatch[HIDDEN_SIDEBAR_ITEMS_SETTING_KEY] as HideableSidebarItemId[]);
     setHiddenSidebarSections([]);
     setHiddenSidebarGroupLabels([]);
     setSectionOrder([]);
     setItemOrder({});
     setActivePreset(presetId);
     setConfirmPreset(null);
-    patch({
-      [HIDDEN_SIDEBAR_ITEMS_SETTING_KEY]: safeHidden,
-      [HIDDEN_SIDEBAR_SECTIONS_SETTING_KEY]: [],
-      [HIDDEN_SIDEBAR_GROUP_LABELS_SETTING_KEY]: [],
-      [SIDEBAR_SECTION_ORDER_KEY]: [],
-      [SIDEBAR_ITEM_ORDER_KEY]: {},
-      [SIDEBAR_PRESET_KEY]: presetId,
-    });
+    patch(presetPatch);
   };
 
   const resetToDefault = () => applyPreset("all");
