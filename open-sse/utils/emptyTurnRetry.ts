@@ -50,6 +50,33 @@ export type EmptyTurnSummary = {
  * quantifiers, so it cannot backtrack on untrusted content.
  */
 const DRAFT_BLOCK_PATTERN = /<(summary|analysis|system-reminder)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi;
+const DRAFT_TAG_NAMES = ["summary", "analysis", "system-reminder"] as const;
+const DRAFT_OPEN_TAG_PATTERN = /^<(summary|analysis|system-reminder)\b[^>]*>([\s\S]*)$/i;
+const DRAFT_OPEN_PREFIX_PATTERN = /^<(summary|analysis|system-reminder)\b[^>]*$/i;
+
+function stripCompleteDraftBlocks(text: string): {
+  stripped: string;
+  hasSubstantialBlock: boolean;
+} {
+  let hasSubstantialBlock = false;
+  // `String.prototype.replace` with a global regex always starts at index 0 and
+  // leaves `lastIndex` reset, so no manual state handling is needed.
+  const stripped = text.replace(DRAFT_BLOCK_PATTERN, (_match, _tag, inner: string) => {
+    if (inner.length >= SYSTEM_ECHO_THRESHOLD) hasSubstantialBlock = true;
+    return "";
+  });
+  return { stripped, hasSubstantialBlock };
+}
+
+function hasUndecidedDraftPrefix(stripped: string): boolean {
+  const rem = stripped.trimStart();
+  if (!rem.startsWith("<")) return false;
+  const openMatch = DRAFT_OPEN_TAG_PATTERN.exec(rem);
+  if (openMatch) return openMatch[2].length < SYSTEM_ECHO_THRESHOLD;
+  if (DRAFT_OPEN_PREFIX_PATTERN.test(rem)) return true;
+  const lower = rem.toLowerCase();
+  return DRAFT_TAG_NAMES.some((tag) => `<${tag}`.startsWith(lower));
+}
 
 /**
  * True when the text carries something a client can use as an answer.
@@ -62,13 +89,7 @@ const DRAFT_BLOCK_PATTERN = /<(summary|analysis|system-reminder)\b[^>]*>([\s\S]*
 export function hasUsableContentText(contentText: string | null | undefined): boolean {
   const text = typeof contentText === "string" ? contentText : "";
   if (!text.trim()) return false;
-  let hasSubstantialBlock = false;
-  // `String.prototype.replace` with a global regex always starts at index 0 and
-  // leaves `lastIndex` reset, so no manual state handling is needed.
-  const stripped = text.replace(DRAFT_BLOCK_PATTERN, (_match, _tag, inner: string) => {
-    if (inner.length >= SYSTEM_ECHO_THRESHOLD) hasSubstantialBlock = true;
-    return "";
-  });
+  const { stripped, hasSubstantialBlock } = stripCompleteDraftBlocks(text);
   return hasSubstantialBlock || stripped.trim().length > 0;
 }
 
@@ -819,7 +840,12 @@ function buildProbeSummary(probe: ProbeAccum): EmptyTurnSummary {
  */
 export function isUsefulSummary(summary: EmptyTurnSummary | null): boolean {
   if (!summary) return false;
-  return hasUsableContentText(summary.contentText) || summary.toolCallsPresent;
+  if (summary.toolCallsPresent) return true;
+  const text = typeof summary.contentText === "string" ? summary.contentText : "";
+  if (!text.trim()) return false;
+  const { stripped, hasSubstantialBlock } = stripCompleteDraftBlocks(text);
+  if (hasSubstantialBlock) return true;
+  return stripped.trim().length > 0 && !hasUndecidedDraftPrefix(stripped);
 }
 
 /**
