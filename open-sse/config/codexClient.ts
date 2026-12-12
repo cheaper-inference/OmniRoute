@@ -33,6 +33,8 @@ type CodexClientVersionSource = "override" | "registry" | "pinned" | "fallback";
 let cachedCodexVersion: string | null = null;
 let codexVersionRefreshAt = 0;
 let codexVersionRefresh: Promise<string> | null = null;
+let codexVersionTransportPending = false;
+let codexVersionGeneration = 0;
 let codexVersionSource: CodexClientVersionSource = "fallback";
 const DEFAULT_CODEX_USER_AGENT_PLATFORM = "Windows 10.0.26200";
 const DEFAULT_CODEX_USER_AGENT_ARCH = "x64";
@@ -61,8 +63,8 @@ let versionLookupFailedAt = 0;
 export const CODEX_VERSION_RETRY_AFTER_FAILURE_MS = 15 * 60 * 1000;
 
 function describeError(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return String(error);
+  if (error instanceof SyntaxError) return "invalid registry JSON";
+  return "registry transport or body failure";
 }
 
 /**
@@ -91,6 +93,7 @@ function reportCodexVersionFallback(reason: string): void {
 export function getCodexClientVersionSource(): CodexClientVersionSource {
   if (getCliVersionOverride("codex")) return "override";
   if (getSafeEnvValue(CODEX_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN)) return "override";
+  if (codexVersionTransportPending && !codexVersionRefresh) return "fallback";
   return codexVersionSource;
 }
 
@@ -125,6 +128,13 @@ function pickCodexVersionAtLeastPin(candidate: string | null): string {
     return candidate;
   }
   return DEFAULT_CODEX_CLIENT_VERSION;
+}
+
+function newestKnownCodexVersion(): string {
+  const release = getCachedCodexClientVersion();
+  return cachedCodexVersion && compareDottedTriple(cachedCodexVersion, release) > 0
+    ? cachedCodexVersion
+    : release;
 }
 
 async function fetchCodexReleaseTag(fetchImpl: FetchLike): Promise<string | null> {
@@ -204,7 +214,7 @@ export function getCodexClientVersion(): string {
     cachedCodexVersion &&
     compareDottedTriple(cachedCodexVersion, DEFAULT_CODEX_CLIENT_VERSION) >= 0
   ) {
-    return cachedCodexVersion;
+    return newestKnownCodexVersion();
   }
   if (
     canStartBackgroundRefresh() &&
@@ -249,7 +259,46 @@ async function readCodexVersionMetadata(response: Response, signal: AbortSignal)
   }
 }
 
-/** Refresh only during model discovery. Inference reads the validated cache synchronously. */
+async function fetchCodexRegistryVersion(
+  fetchImpl: CodexClientVersionFetch,
+  signal: AbortSignal,
+  generation: number
+): Promise<number> {
+  const response = await fetchImpl(CODEX_VERSION_METADATA_URL, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    signal,
+    redirect: "error",
+    allowRedirect: false,
+    guard: "public-only",
+    pinDns: true,
+    retry: false,
+  });
+  signal.throwIfAborted();
+  if (generation !== codexVersionGeneration) return CODEX_VERSION_RETRY_MS;
+  if (!response.ok) {
+    void response.body?.cancel().catch(() => {});
+    reportCodexVersionFallback(`registry responded with HTTP ${response.status}`);
+    return CODEX_VERSION_RETRY_MS;
+  }
+  const parsed = codexVersionMetadataSchema.safeParse(
+    await readCodexVersionMetadata(response, signal)
+  );
+  signal.throwIfAborted();
+  if (generation !== codexVersionGeneration) return CODEX_VERSION_RETRY_MS;
+  if (!parsed.success) {
+    reportCodexVersionFallback("registry metadata did not match the expected shape");
+    return CODEX_VERSION_RETRY_MS;
+  }
+  const current = cachedCodexVersion || DEFAULT_CODEX_CLIENT_VERSION;
+  if (compareDottedTriple(parsed.data.version, current) >= 0) {
+    cachedCodexVersion = parsed.data.version;
+    codexVersionSource = "registry";
+  } else if (!cachedCodexVersion) codexVersionSource = "pinned";
+  return CODEX_VERSION_CACHE_TTL_MS;
+}
+
+/** Refresh the validated registry version, sharing one bounded request. */
 export function refreshCodexClientVersion(fetchImpl: CodexClientVersionFetch): Promise<string> {
   const override =
     getCliVersionOverride("codex") ||
@@ -258,55 +307,40 @@ export function refreshCodexClientVersion(fetchImpl: CodexClientVersionFetch): P
     return Promise.resolve(getCodexClientVersion());
   }
   if (codexVersionRefresh) return codexVersionRefresh;
+  // Quarantine an uncooperative transport rather than launching another one.
+  if (codexVersionTransportPending) return Promise.resolve(getCodexClientVersion());
+  codexVersionTransportPending = true;
+  const generation = ++codexVersionGeneration;
+  const controller = new AbortController();
   codexVersionRefresh = (async () => {
     let refreshAfter = CODEX_VERSION_RETRY_MS;
+    let deadline: ReturnType<typeof setTimeout> | undefined;
     try {
-      const signal = AbortSignal.timeout(5_000);
-      const response = await fetchImpl(CODEX_VERSION_METADATA_URL, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        signal,
-        redirect: "error",
-        allowRedirect: false,
-        guard: "public-only",
-        pinDns: true,
-        retry: false,
-      });
-      if (response.ok) {
-        const parsed = codexVersionMetadataSchema.safeParse(
-          await readCodexVersionMetadata(response, signal)
-        );
-        if (parsed.success) {
-          const current = (cachedCodexVersion || DEFAULT_CODEX_CLIENT_VERSION)
-            .split(".")
-            .map(Number);
-          const difference =
-            parsed.data.version
-              .split(".")
-              .map((part, index) => Number(part) - current[index])
-              .find((part) => part !== 0) ?? 0;
-          if (difference >= 0) {
-            cachedCodexVersion = parsed.data.version;
-            codexVersionSource = "registry";
-            refreshAfter = CODEX_VERSION_CACHE_TTL_MS;
-          } else {
-            // The pin is a floor, so a registry that lags behind it is healthy:
-            // nothing failed, there is nothing to warn about and no reason to
-            // retry sooner than a successful refresh would.
-            if (!cachedCodexVersion) codexVersionSource = "pinned";
-            refreshAfter = CODEX_VERSION_CACHE_TTL_MS;
-          }
-        } else {
-          reportCodexVersionFallback("registry metadata did not match the expected shape");
+      const work = fetchCodexRegistryVersion(fetchImpl, controller.signal, generation);
+      void work.then(
+        () => {
+          if (generation === codexVersionGeneration) codexVersionTransportPending = false;
+        },
+        () => {
+          if (generation === codexVersionGeneration) codexVersionTransportPending = false;
         }
-      } else {
-        await response.body?.cancel();
-        reportCodexVersionFallback(`registry responded with HTTP ${response.status}`);
-      }
+      );
+      refreshAfter = await Promise.race([
+        work,
+        new Promise<never>((_, reject) => {
+          deadline = setTimeout(() => {
+            controller.abort();
+            reject(new Error("Codex registry deadline exceeded"));
+          }, 5_000);
+        }),
+      ]);
     } catch (error) {
-      reportCodexVersionFallback(`registry request failed: ${describeError(error)}`);
+      if (generation === codexVersionGeneration)
+        reportCodexVersionFallback(`registry request failed: ${describeError(error)}`);
+    } finally {
+      if (deadline) clearTimeout(deadline);
     }
-    codexVersionRefreshAt = Date.now() + refreshAfter;
+    if (generation === codexVersionGeneration) codexVersionRefreshAt = Date.now() + refreshAfter;
     return getCodexClientVersion();
   })();
   const current = codexVersionRefresh;
@@ -316,7 +350,46 @@ export function refreshCodexClientVersion(fetchImpl: CodexClientVersionFetch): P
   return current;
 }
 
+// Prepare only inference that would otherwise use the discovered/default identity.
+// The registry lookup is shared; cancellation of one request must not cancel peers.
+export async function prepareCodexInferenceVersion(
+  clientHeaders?: Record<string, string> | null,
+  signal?: AbortSignal | null
+): Promise<void> {
+  signal?.throwIfAborted();
+  if (
+    getCliVersionOverride("codex") ||
+    getCodexClientVersionFromHeaders(clientHeaders) ||
+    getSafeEnvValue(CODEX_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN)
+  )
+    return;
+
+  const refresh = refreshCodexClientVersion(async (url, options) => {
+    const { safeOutboundFetch } = await import("@/shared/network/safeOutboundFetch");
+    return safeOutboundFetch(url, options);
+  });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
+  try {
+    await Promise.race([
+      refresh,
+      new Promise<void>((resolve, reject) => {
+        timer = setTimeout(resolve, 5_000);
+        onAbort = () => reject(signal?.reason);
+        if (signal?.aborted) onAbort();
+        else signal?.addEventListener("abort", onAbort, { once: true });
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+    if (onAbort) signal?.removeEventListener("abort", onAbort);
+  }
+  signal?.throwIfAborted();
+}
+
 export function resetCodexClientVersionCacheForTests(): void {
+  codexVersionGeneration++;
+  codexVersionTransportPending = false;
   cachedCodexVersion = null;
   codexVersionRefreshAt = 0;
   codexVersionRefresh = null;
@@ -334,10 +407,7 @@ export function resetCodexClientVersionCacheForTests(): void {
 export function getCodexAdvertisedVersionSource(): CliVersionSource {
   if (getCliVersionOverride("codex")) return "settings";
   if (getSafeEnvValue(CODEX_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN)) return "env";
-  const discovered =
-    cachedCodexVersion && compareDottedTriple(cachedCodexVersion, DEFAULT_CODEX_CLIENT_VERSION) >= 0
-      ? cachedCodexVersion
-      : getCachedCodexClientVersion();
+  const discovered = newestKnownCodexVersion();
   return discovered !== DEFAULT_CODEX_CLIENT_VERSION ? "discovered" : "default";
 }
 
