@@ -839,7 +839,7 @@ Install **OmniCopilot**, start your OmniRoute server (the extension defaults to 
   <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ downloads</td></tr>
 </table>
 
-<sub>Current release on both stores: <b>1.5.3</b> (published on 29 November 2026). Marketplace installs and Open VSX downloads are different metrics and are not added together. A fork must implement VS Code's chat-provider API for the models to appear.</sub>
+<sub>Current release on both stores: <b>1.5.4</b> (published on 8 December 2026). Marketplace installs and Open VSX downloads are different metrics and are not added together. A fork must implement VS Code's chat-provider API for the models to appear.</sub>
 
 <table>
   <tr><th align="left">Capability</th><th align="left">What you get</th></tr>
@@ -888,7 +888,7 @@ brew install --cask zoispag/tap/omniroute-tray
 
 ## Private & Local-First
 
-<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Private and local-first — OmniRoute's gateway and control plane run on your machine. Prompts are sent to the upstream provider selected for each request; OmniRoute adds no hosted prompt-processing hop and telemetry is disabled by default. Credentials are encrypted at rest with AES-256-GCM when STORAGE_ENCRYPTION_KEY is set (the CLI, the start scripts, the Docker image and the desktop app generate it on first run); without the key they are stored in plaintext; controls include API-key scoping, IP filtering, rate limits, prompt-injection guards, upstream-header scrubbing, opt-in PII redaction, sanitized errors and a local SQLite audit trail. OmniRoute is MIT-licensed and self-hostable."/>
+<img src="./docs/diagrams/privacy-local.svg" width="100%" alt="Private and local-first — OmniRoute's gateway and control plane run on your machine. Prompts are sent to the upstream provider selected for each request; OmniRoute adds no hosted prompt-processing hop and telemetry is disabled by default; the default update and catalog checks are read-only. Credentials are encrypted at rest with AES-256-GCM when STORAGE_ENCRYPTION_KEY is set (the CLI, the start scripts, the Docker image and the desktop app generate it on first run); without the key they are stored in plaintext; controls include API-key scoping, IP filtering, rate limits, prompt-injection guards, upstream-header scrubbing, opt-in PII redaction, sanitized errors and a local SQLite audit trail. OmniRoute is MIT-licensed and self-hostable."/>
 
 <sub>📖 [Authorization](docs/architecture/AUTHZ_GUIDE.md) · [Guardrails](docs/security/GUARDRAILS.md) · [Compliance](docs/security/COMPLIANCE.md)</sub>
 
