@@ -11,13 +11,19 @@
  *
  * Dependency-free leaf so it can be unit-tested without booting the DB/route.
  */
-export function isDegradedLocalCatalog(modelsData: {
-  source?: unknown;
-  intentional?: unknown;
-}): boolean {
+export function isDegradedLocalCatalog(
+  modelsData: {
+    source?: unknown;
+    intentional?: unknown;
+  },
+  provider?: string
+): boolean {
   const source =
     typeof modelsData?.source === "string" ? modelsData.source.trim().toLowerCase() : "";
-  return source === "local_catalog" && modelsData?.intentional !== true;
+  if (!(source === "local_catalog" && modelsData?.intentional !== true)) return false;
+  // google-ai-ultra has no list endpoint by design (Hermes hardcodes the same
+  // ids): its local catalog is the import, not a remote-fetch fallback.
+  return provider !== "google-ai-ultra";
 }
 
 /**
@@ -70,13 +76,16 @@ export function isDegradedGithubCatalog(modelsData: {
  * discovery: persisting them would silently pin a stale catalog and hide the
  * real failure from the operator.
  */
-export function isDegradedDiscovery(modelsData: {
-  source?: unknown;
-  intentional?: unknown;
-  warning?: unknown;
-}): boolean {
+export function isDegradedDiscovery(
+  modelsData: {
+    source?: unknown;
+    intentional?: unknown;
+    warning?: unknown;
+  },
+  provider?: string
+): boolean {
   return (
-    isDegradedLocalCatalog(modelsData) ||
+    isDegradedLocalCatalog(modelsData, provider) ||
     isDegradedCachedCatalog(modelsData) ||
     isDegradedGithubCatalog(modelsData)
   );
