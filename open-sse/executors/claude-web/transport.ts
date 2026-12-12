@@ -1,3 +1,5 @@
+import { gzipSync } from "node:zlib";
+
 import { FETCH_TIMEOUT_MS } from "../../config/constants.ts";
 import {
   tlsFetchClaude,
@@ -74,13 +76,15 @@ export async function sendClaudeWebDirect(
     throw new Error("Claude Web direct request endpoint does not match prepared state");
   }
 
+  // The web client gzips the completion body and says so in content-encoding.
   const response = await deps.tlsFetch(request.url, {
     method: "POST",
     headers: {
       ...request.headers,
+      "content-encoding": "gzip",
       Cookie: request.cookieString,
     },
-    body: JSON.stringify(request.payload),
+    body: gzipSync(JSON.stringify(request.payload)),
     timeoutMs: FETCH_TIMEOUT_MS,
     stream: true,
     signal: request.signal,

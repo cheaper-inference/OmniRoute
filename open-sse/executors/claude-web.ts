@@ -26,6 +26,12 @@ import {
   type ClaudeWebTransportRequest,
   type ClaudeWebTransportResult,
 } from "./claude-web/browserTransport.ts";
+import {
+  createClaudeWebClientBuildResolver,
+  UNKNOWN_CLAUDE_WEB_CLIENT_BUILD,
+  type ClaudeWebClientBuild,
+  type ResolveClaudeWebClientBuild,
+} from "./claude-web/clientBuild.ts";
 import type { ClaudeWebRequestPayload } from "./claude-web/payload.ts";
 import {
   commitClaudeWebTurn,
@@ -40,6 +46,10 @@ const CLAUDE_WEB_API_BASE = "https://claude.ai/api";
 const CLAUDE_WEB_ORGS_URL = `${CLAUDE_WEB_API_BASE}/organizations`;
 const CLAUDE_SESSION_COOKIE_NAME = "sessionKey";
 const MAX_ERROR_BODY_BYTES = 64 * 1024;
+const MAX_LOGGED_ERROR_BODY_CHARS = 500;
+// The capability list the claude.ai web client sends with a completion request.
+const CLAUDE_WEB_CLIENT_CAPABILITIES =
+  "mfa_sms_v1, mfa_email_v1, plugin_reach_v2, saved_notice_line_v1, greeting_timed_line_v1, tawny_sandpiper_v1";
 const MAX_FORWARDED_RETRY_AFTER_SECONDS = 24 * 60 * 60;
 const HTTP_DATE_PATTERN =
   /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/;
@@ -56,7 +66,12 @@ type OrganizationResolution = {
 export interface ClaudeWebExecutorDeps {
   sendDirect?: SendClaudeWebTransport;
   sendBrowser?: SendClaudeWebTransport;
+  /** Defaults to the web client's "unknown" fallback; the registered executor reads the page. */
+  resolveClientBuild?: ResolveClaudeWebClientBuild;
 }
+
+/** Reads the build stamp from the claude.ai page; shared by every registered executor. */
+const resolveClaudeWebClientBuildFromPage = createClaudeWebClientBuildResolver(tlsFetchClaude);
 
 function readCredentialString(credentials: unknown, key: string): string | undefined {
   if (!credentials || typeof credentials !== "object") return undefined;
@@ -99,10 +114,8 @@ function getBrowserHeaders(
     Accept: "text/event-stream",
     "Accept-Encoding": "gzip, deflate, br, zstd",
     "Accept-Language": `${locale},en;q=0.9`,
-    "Cache-Control": "no-cache",
     "Content-Type": "application/json",
     Origin: "https://claude.ai",
-    Pragma: "no-cache",
     Priority: "u=1, i",
     Referer: referer,
     "Sec-Ch-Ua": fingerprint.secChUa,
@@ -116,6 +129,34 @@ function getBrowserHeaders(
   };
   if (deviceId) headers["anthropic-device-id"] = deviceId;
   return headers;
+}
+
+/** Headers of a top-level page load, used to read the build stamp from the page. */
+function getDocumentHeaders(locale: string): Record<string, string> {
+  const fingerprint = claudeWebFingerprint();
+  return {
+    Accept:
+      "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+    "Accept-Encoding": "gzip, deflate, br, zstd",
+    "Accept-Language": `${locale},en;q=0.9`,
+    "Sec-Ch-Ua": fingerprint.secChUa,
+    "Sec-Ch-Ua-Mobile": "?0",
+    "Sec-Ch-Ua-Platform": fingerprint.secChUaPlatform,
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-User": "?1",
+    "Upgrade-Insecure-Requests": "1",
+    "User-Agent": fingerprint.userAgent,
+  };
+}
+
+function getClientHeaders(clientBuild: ClaudeWebClientBuild): Record<string, string> {
+  return {
+    "anthropic-client-sha": clientBuild.sha,
+    "anthropic-client-build": clientBuild.build,
+    "anthropic-client-capabilities": CLAUDE_WEB_CLIENT_CAPABILITIES,
+  };
 }
 
 function combineWithTimeout(signal?: AbortSignal | null): AbortSignal {
@@ -330,11 +371,19 @@ function normalizeForwardedRetryAfter(value: string | null): string | null {
 
 async function errorResponseForTransport(
   result: ClaudeWebTransportResult,
-  turn: PreparedClaudeWebTurn
+  turn: PreparedClaudeWebTurn,
+  log?: ExecutorLog | null
 ): Promise<Response> {
   const sink = currentAppliedProxySink();
   if (sink && result.status >= 400) sink.upstreamStatus = result.status;
   const bodyText = await readTransportErrorText(result);
+  if (result.status === 429) {
+    // Logged, never returned: the reason claude.ai gives is the only way to tell its limits apart.
+    log?.warn?.(
+      "CLAUDE-WEB",
+      `Rate limited (429): ${sanitizeErrorMessage(bodyText.slice(0, MAX_LOGGED_ERROR_BODY_CHARS))}`
+    );
+  }
   if (result.status === 401) {
     invalidateClaudeWebTurn(turn, "conversation");
     return makeErrorResponse(401, "Session expired or invalid");
@@ -362,11 +411,14 @@ async function errorResponseForTransport(
 export class ClaudeWebExecutor extends BaseExecutor {
   private readonly sendDirect: SendClaudeWebTransport;
   private readonly sendBrowser: SendClaudeWebTransport;
+  private readonly resolveClientBuild: ResolveClaudeWebClientBuild;
 
   constructor(deps: ClaudeWebExecutorDeps = {}) {
     super("claude-web", { baseUrl: CLAUDE_WEB_API_BASE });
     this.sendDirect = deps.sendDirect ?? sendClaudeWebDirect;
     this.sendBrowser = deps.sendBrowser ?? sendClaudeWebBrowser;
+    this.resolveClientBuild =
+      deps.resolveClientBuild ?? (async () => UNKNOWN_CLAUDE_WEB_CLIENT_BUILD);
   }
 
   async testConnection(
@@ -469,7 +521,15 @@ export class ClaudeWebExecutor extends BaseExecutor {
     }
 
     const url = makeCompletionUrl(turn, organizationId);
-    const headers = getBrowserHeaders(deviceId, turn.pageUrl, turn.payload.locale);
+    const clientBuild = await this.resolveClientBuild({
+      cookieHeader,
+      headers: getDocumentHeaders(turn.payload.locale),
+      signal,
+    });
+    const headers = {
+      ...getBrowserHeaders(deviceId, turn.pageUrl, turn.payload.locale),
+      ...getClientHeaders(clientBuild),
+    };
     const transportRequest: ClaudeWebTransportRequest = {
       scopeKey: turn.accountScope,
       organizationId,
@@ -502,7 +562,7 @@ export class ClaudeWebExecutor extends BaseExecutor {
 
       if (transportResult.status < 200 || transportResult.status >= 300) {
         return makeExecutionResult(
-          await errorResponseForTransport(transportResult, turn),
+          await errorResponseForTransport(transportResult, turn, log),
           auditBody,
           auditUrl,
           auditHeaders
@@ -538,4 +598,9 @@ export class ClaudeWebExecutor extends BaseExecutor {
       );
     }
   }
+}
+
+/** The executor the registry serves: it stamps requests with the build of the live claude.ai page. */
+export function createClaudeWebExecutor(): ClaudeWebExecutor {
+  return new ClaudeWebExecutor({ resolveClientBuild: resolveClaudeWebClientBuildFromPage });
 }

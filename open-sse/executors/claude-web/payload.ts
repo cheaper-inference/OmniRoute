@@ -1,10 +1,11 @@
-// Pure Claude-web payload construction (types + transforms + default tools/style).
+// Pure Claude-web payload construction (types + transforms).
 // Extracted verbatim from claude-web.ts. No host state, no fetch/auth.
+import { claude_webProvider } from "../../config/providers/registry/claude/web/index.ts";
 import { extractClaudeWebAttachments } from "./attachments.ts";
 import { randomUUID } from "crypto";
 
 // Default model when not specified
-export const DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-6";
+export const DEFAULT_CLAUDE_MODEL = "claude-haiku-5-5";
 
 export type ClaudeWebOperation = "completion" | "retry_completion";
 
@@ -24,16 +25,8 @@ export interface ClaudeWebRequestPayload {
   prompt: string;
   model: string;
   timezone: string;
-  personalized_styles: Array<{
-    type: string;
-    key: string;
-    name: string;
-    nameKey: string;
-    prompt: string;
-    summary: string;
-    summaryKey: string;
-    isDefault: boolean;
-  }>;
+  /** Copied from a captured UI payload by the browser transport; the web client no longer sends it. */
+  personalized_styles?: unknown[];
   locale: string;
   tools: Array<{
     name?: string;
@@ -52,6 +45,7 @@ export interface ClaudeWebRequestPayload {
   effort: string;
   files: unknown[];
   sync_sources: unknown[];
+  completion_request_id: string;
   rendering_mode: string;
   thinking_mode: string;
   tool_states?: unknown[];
@@ -141,24 +135,6 @@ export function transformOpenAiTools(tools: unknown): ClaudeWebRequestPayload["t
 }
 
 /**
- * Get default personalized style
- */
-export function getDefaultPersonalizedStyle(): ClaudeWebRequestPayload["personalized_styles"] {
-  return [
-    {
-      type: "default",
-      key: "Default",
-      name: "Normal",
-      nameKey: "normal_style_name",
-      prompt: "Normal\n",
-      summary: "Default responses from Claude",
-      summaryKey: "normal_style_summary",
-      isDefault: true,
-    },
-  ];
-}
-
-/**
  * Detect whether an OpenAI-shape request body signals a desire for
  * reasoning / extended thinking — a top-level `reasoning_effort` string,
  * a Responses-API-style `reasoning.effort`, or a native Claude
@@ -177,7 +153,8 @@ export function wantsExtendedThinking(body: Record<string, unknown>): boolean {
 }
 
 const CLAUDE_WEB_REASONING_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
-const CLAUDE_WEB_OPUS_5_MODEL = "claude-opus-5";
+// The effort the claude.ai picker preselects for an always-on thinking model.
+const CLAUDE_WEB_DEFAULT_EFFORT = "medium";
 
 /**
  * Resolve the caller's explicit reasoning level into the effort values
@@ -254,30 +231,36 @@ function defaultTurn(prompt: string): ClaudeWebTurnFields {
   };
 }
 
-function createConversationParams(model: string) {
+function createConversationParams(model: string, thinkingMode: string) {
   return {
     name: "",
     model,
     include_conversation_preferences: true,
-    paprika_mode: null,
+    paprika_mode: thinkingMode === "off" ? null : thinkingMode,
     compass_mode: null,
-    is_temporary: false,
-    enabled_imagine: true,
     tool_search_mode: "auto",
+    is_temporary: true,
+    enabled_imagine: true,
   };
 }
 
+/**
+ * Claude Web serves only the models its registry lists, and sends the thinking
+ * mode the claude.ai picker offers for each: an always-on model has no off
+ * switch, the others think only when an effort is asked for.
+ */
 function resolveClaudeWebThinkingMode(
   model: string,
   reasoningEffort: ReturnType<typeof resolveClaudeWebReasoningEffort>
 ): { effort: string; thinkingMode: string } {
-  if (model.trim().toLowerCase() === CLAUDE_WEB_OPUS_5_MODEL) {
-    return { effort: reasoningEffort ?? "high", thinkingMode: "auto" };
+  const id = model.trim().toLowerCase();
+  const listed = claude_webProvider.models.find((entry) => entry.id === id);
+  if (!listed) throw new Error("Claude Web does not offer this model");
+  if (listed.alwaysReasons) {
+    return { effort: reasoningEffort ?? CLAUDE_WEB_DEFAULT_EFFORT, thinkingMode: "auto" };
   }
-  if (reasoningEffort) {
-    return { effort: reasoningEffort, thinkingMode: "extended" };
-  }
-  return { effort: "low", thinkingMode: "off" };
+  if (!reasoningEffort || !listed.supportsReasoning) return { effort: "low", thinkingMode: "off" };
+  return { effort: reasoningEffort, thinkingMode: "auto" };
 }
 
 function buildClaudeWebPayload(
@@ -287,28 +270,29 @@ function buildClaudeWebPayload(
   turn: ClaudeWebTurnFields
 ): ClaudeWebRequestPayload {
   const thinking = resolveClaudeWebThinkingMode(model, reasoningEffort);
+  // Field order follows the request the claude.ai web client sends.
   return {
     prompt: turn.prompt,
-    model,
+    ...(turn.parentMessageUuid ? { parent_message_uuid: turn.parentMessageUuid } : {}),
     timezone: turn.timezone,
-    personalized_styles: getDefaultPersonalizedStyle(),
     locale: turn.locale,
-    tools: transformOpenAiTools(body.tools),
+    model,
+    effort: thinking.effort,
+    thinking_mode: thinking.thinkingMode,
     turn_message_uuids: {
       ...(turn.humanMessageUuid ? { human_message_uuid: turn.humanMessageUuid } : {}),
       assistant_message_uuid: turn.assistantMessageUuid,
     },
-    ...(turn.parentMessageUuid ? { parent_message_uuid: turn.parentMessageUuid } : {}),
     attachments: extractClaudeWebAttachments(Array.isArray(body.messages) ? body.messages : []),
-    effort: thinking.effort,
     files: [],
     sync_sources: [],
+    completion_request_id: randomUUID(),
     rendering_mode: "messages",
-    thinking_mode: thinking.thinkingMode,
-    ...(turn.toolStates ? { tool_states: turn.toolStates } : {}),
     ...(turn.isNewConversation
-      ? { create_conversation_params: createConversationParams(model) }
+      ? { create_conversation_params: createConversationParams(model, thinking.thinkingMode) }
       : {}),
+    tools: transformOpenAiTools(body.tools),
+    ...(turn.toolStates ? { tool_states: turn.toolStates } : {}),
   };
 }
 

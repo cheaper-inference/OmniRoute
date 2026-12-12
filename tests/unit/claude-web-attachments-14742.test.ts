@@ -25,7 +25,7 @@ describe("Claude Web attachment forwarding (#14742)", () => {
           },
         ],
       },
-      "claude-sonnet-4-6"
+      "claude-haiku-5-5"
     );
     assert.deepEqual(payload.attachments, [
       {
@@ -47,7 +47,7 @@ describe("Claude Web attachment forwarding (#14742)", () => {
           },
         ],
       },
-      "claude-sonnet-4-6",
+      "claude-haiku-5-5",
       {
         ...{
           operation: "completion",
@@ -69,7 +69,7 @@ describe("Claude Web attachment forwarding (#14742)", () => {
   it("keeps empty arrays for plain-text and binary-image turns", () => {
     const plain = transformToClaude(
       { messages: [{ role: "user", content: "hi" }] },
-      "claude-sonnet-4-6"
+      "claude-haiku-5-5"
     );
     assert.deepEqual(plain.attachments, []);
     assert.deepEqual(plain.files, []);
@@ -85,7 +85,7 @@ describe("Claude Web attachment forwarding (#14742)", () => {
           },
         ],
       },
-      "claude-sonnet-4-6"
+      "claude-haiku-5-5"
     );
     assert.deepEqual(img.attachments, []);
   });

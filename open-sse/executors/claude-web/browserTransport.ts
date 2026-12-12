@@ -18,7 +18,7 @@ type Page = import("playwright").Page;
 type BrowserTemplate = {
   tools: ClaudeWebRequestPayload["tools"];
   toolStates?: unknown[];
-  personalizedStyles: ClaudeWebRequestPayload["personalized_styles"];
+  personalizedStyles?: unknown[];
 };
 
 type CachedBrowserTemplate = {
@@ -109,9 +109,9 @@ function extractBrowserTemplate(uiPayload: Record<string, unknown>): BrowserTemp
     ...(Array.isArray(uiPayload.tool_states)
       ? { toolStates: cloneValue(uiPayload.tool_states) }
       : {}),
-    personalizedStyles: Array.isArray(uiPayload.personalized_styles)
-      ? cloneValue(uiPayload.personalized_styles as ClaudeWebRequestPayload["personalized_styles"])
-      : [],
+    ...(Array.isArray(uiPayload.personalized_styles)
+      ? { personalizedStyles: cloneValue(uiPayload.personalized_styles as unknown[]) }
+      : {}),
   };
 }
 
@@ -181,7 +181,7 @@ export function mergeClaudeWebBrowserPayload(
     ...uiPayload,
     ...preparedPayload,
     tools: template.tools,
-    personalized_styles: template.personalizedStyles,
+    ...(template.personalizedStyles ? { personalized_styles: template.personalizedStyles } : {}),
     ...(template.toolStates ? { tool_states: template.toolStates } : {}),
   } as unknown as ClaudeWebRequestPayload;
 
@@ -204,7 +204,9 @@ function mergeTemplateIntoPrepared(
   return {
     ...preparedPayload,
     tools: cloneValue(template.tools),
-    personalized_styles: cloneValue(template.personalizedStyles),
+    ...(template.personalizedStyles
+      ? { personalized_styles: cloneValue(template.personalizedStyles) }
+      : {}),
     ...(!("tool_states" in preparedPayload) && template.toolStates
       ? { tool_states: cloneValue(template.toolStates) }
       : {}),
