@@ -110,7 +110,7 @@ export function useApiKeySave({
             });
 
             try {
-              const syncRes = await fetch(`/api/providers/${newConnection.id}/sync-models`, {
+              const syncRes = await fetch(`/api/providers/${newConnection.id}/sync-models?mode=import`, {
                 method: "POST",
                 signal: AbortSignal.timeout(30_000), // 30s timeout — model sync shouldn't hang
               });
