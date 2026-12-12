@@ -207,10 +207,12 @@ test("handleSearch firecrawl maps search_type news to sources news", async () =>
   }
 });
 
-test("handleSearch firecrawl honors FIRECRAWL_BASE_URL self-host root", async () => {
+test("handleSearch firecrawl honors FIRECRAWL_BASE_URL self-host root with local opt-in", async () => {
   const originalFetch = globalThis.fetch;
   const prev = process.env.FIRECRAWL_BASE_URL;
+  const previousLocalOptIn = process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS;
   process.env.FIRECRAWL_BASE_URL = "http://127.0.0.1:3002";
+  process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS = "true";
   let capturedUrl = "";
 
   globalThis.fetch = async (url) => {
@@ -240,7 +242,99 @@ test("handleSearch firecrawl honors FIRECRAWL_BASE_URL self-host root", async ()
     globalThis.fetch = originalFetch;
     if (prev === undefined) delete process.env.FIRECRAWL_BASE_URL;
     else process.env.FIRECRAWL_BASE_URL = prev;
+    if (previousLocalOptIn === undefined) delete process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS;
+    else process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS = previousLocalOptIn;
   }
+});
+
+const blockedFirecrawlRedirects = [
+  {
+    name: "blocks a redirect from the default public endpoint to loopback with the private opt-in",
+    env: { OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS: "true" },
+    location: "http://127.0.0.1:3002",
+  },
+  {
+    name: "blocks a redirect to LAN with only the local opt-in",
+    env: { OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "true" },
+    baseUrl: "http://127.0.0.1:3002",
+    location: "http://10.0.0.5:3002",
+  },
+  {
+    name: "blocks a redirect to cloud metadata even with the private opt-in",
+    env: { OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS: "true" },
+    baseUrl: "http://10.0.0.5:3002",
+    location: "http://169.254.169.254",
+  },
+];
+
+for (const { name, env, baseUrl, location } of blockedFirecrawlRedirects) {
+  test("handleSearch firecrawl " + name, async (t) => {
+    t.mock.property(process, "env", {
+      ...process.env,
+      FIRECRAWL_BASE_URL: "",
+      OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "",
+      OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS: "",
+      OUTBOUND_SSRF_GUARD_ENABLED: "",
+      ...env,
+    });
+    const fetch = t.mock.method(
+      globalThis,
+      "fetch",
+      async () => new Response(null, { status: 307, headers: { location } })
+    );
+
+    const result = await handleSearch({
+      query: name,
+      provider: "firecrawl",
+      searchType: "web",
+      credentials: {
+        apiKey: "fc-test-key",
+        providerSpecificData: baseUrl ? { baseUrl } : undefined,
+      },
+      log: null,
+    });
+
+    assert.equal(result.success, false, JSON.stringify(result));
+    assert.match(result.error ?? "", /blocked (private|cloud-metadata)/i);
+    assert.equal(fetch.mock.callCount(), 1);
+  });
+}
+
+test("handleSearch firecrawl strips Authorization when a redirect changes origin", async (t) => {
+  t.mock.property(process, "env", { ...process.env, FIRECRAWL_BASE_URL: "" });
+  const requests: { url: string; authorization: string | null }[] = [];
+  t.mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
+    requests.push({
+      url: String(input),
+      authorization: new Headers(init?.headers).get("authorization"),
+    });
+    assert.equal(init?.redirect, "manual");
+    if (requests.length === 1) {
+      return new Response(null, { status: 307, headers: { location: "/same-origin" } });
+    }
+    if (requests.length === 2) {
+      return new Response(null, {
+        status: 307,
+        headers: { location: "https://search.example/results" },
+      });
+    }
+    return Response.json({ data: { web: [] } });
+  });
+
+  const result = await handleSearch({
+    query: "check redirect headers",
+    provider: "firecrawl",
+    searchType: "web",
+    credentials: { apiKey: "fc-test-key" },
+    log: null,
+  });
+
+  assert.equal(result.success, true, JSON.stringify(result));
+  assert.deepEqual(requests, [
+    { url: "https://api.firecrawl.dev/v2/search", authorization: "Bearer fc-test-key" },
+    { url: "https://api.firecrawl.dev/same-origin", authorization: "Bearer fc-test-key" },
+    { url: "https://search.example/results", authorization: null },
+  ]);
 });
 
 test("handleSearch firecrawl ignores legacy v1 envelopes", async () => {

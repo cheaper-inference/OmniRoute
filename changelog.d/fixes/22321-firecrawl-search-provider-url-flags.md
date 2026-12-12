@@ -1,0 +1,1 @@
+- **fix(api):** Firecrawl search accepts operator-configured loopback URLs with the local opt-in and private network URLs with an explicit private opt-in. The default endpoint stays public-only and every search policy blocks cloud metadata. ([#22321](https://github.com/cheaper-inference/OmniRoute/issues/22321))

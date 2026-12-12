@@ -10,6 +10,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const searchRoute = await import("../../src/app/api/v1/search/route.ts");
+const webFetchRoute = await import("../../src/app/api/v1/web/fetch/route.ts");
 
 async function resetStorage() {
   core.resetDbInstance();
@@ -235,6 +236,113 @@ test("v1 search POST uses firecrawl credentials for unified firecrawl search", a
     globalThis.fetch = originalFetch;
   }
 });
+
+const FIRECRAWL_URL_ENV_KEYS = [
+  "FIRECRAWL_BASE_URL",
+  "OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS",
+  "OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS",
+  "OUTBOUND_SSRF_GUARD_ENABLED",
+];
+
+const firecrawlPolicyCases = [
+  {
+    name: "blocks stored Firecrawl loopback with flags unset",
+    baseUrl: "http://localhost:3002",
+    env: {},
+    allowed: false,
+  },
+  {
+    name: "blocks a stored private Firecrawl URL with opt-ins off",
+    baseUrl: "http://10.0.0.5:3002",
+    env: {
+      OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS: "false",
+      OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "false",
+      OUTBOUND_SSRF_GUARD_ENABLED: "true",
+    },
+    allowed: false,
+  },
+  {
+    name: "honors the private URL opt-in",
+    baseUrl: "http://10.0.0.5:3002",
+    env: {
+      OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS: "true",
+      OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "false",
+    },
+    allowed: true,
+  },
+  {
+    name: "allows a stored Firecrawl loopback URL with only the local opt-in",
+    baseUrl: "http://127.0.0.1:3002",
+    env: { OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "true" },
+    allowed: true,
+  },
+  {
+    name: "blocks a stored Firecrawl LAN URL with only the local opt-in",
+    baseUrl: "http://firecrawl.test.internal:3002",
+    env: { OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "true" },
+    allowed: false,
+  },
+  {
+    name: "honors the legacy outbound guard opt-out",
+    baseUrl: "http://localhost:3002",
+    env: { OUTBOUND_SSRF_GUARD_ENABLED: "false", OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS: "false" },
+    allowed: true,
+  },
+];
+
+for (const { name, baseUrl, env, allowed } of firecrawlPolicyCases) {
+  test(`v1 search ${name}`, async (t) => {
+    const previousEnv = FIRECRAWL_URL_ENV_KEYS.map((key) => [key, process.env[key]] as const);
+    t.after(() => {
+      for (const [key, value] of previousEnv) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    });
+    for (const key of FIRECRAWL_URL_ENV_KEYS) delete process.env[key];
+    Object.assign(process.env, env);
+
+    await seedConnection("firecrawl", { providerSpecificData: { baseUrl } });
+    const fetch = t.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url === `${baseUrl}/v2/search`) {
+        return Response.json({ data: { web: [{ title: "Result", url: "https://example.com" }] } });
+      }
+      assert.equal(url, `${baseUrl}/v1/scrape`);
+      return Response.json({ data: { markdown: "Scraped content" } });
+    });
+
+    const searchResponse = await searchRoute.POST(
+      new Request("http://localhost/api/v1/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: name, provider: "firecrawl" }),
+      })
+    );
+    const searchBody = await searchResponse.json();
+    assert.equal(searchResponse.status, allowed ? 200 : 400, JSON.stringify(searchBody));
+
+    if (allowed) {
+      assert.equal(searchBody.results[0].title, "Result");
+      const fetchResponse = await webFetchRoute.POST(
+        new Request("http://localhost/api/v1/web/fetch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: "https://example.com", provider: "firecrawl" }),
+        })
+      );
+      assert.equal(fetchResponse.status, 200);
+      assert.equal((await fetchResponse.json()).content, "Scraped content");
+      assert.deepEqual(
+        fetch.mock.calls.map(({ arguments: [url] }) => String(url)),
+        [`${baseUrl}/v2/search`, `${baseUrl}/v1/scrape`]
+      );
+    } else {
+      assert.equal(searchBody.error.message, "Blocked private or local provider URL");
+      assert.equal(fetch.mock.callCount(), 0);
+    }
+  });
+}
 
 test("v1 search POST uses stored You.com credentials and returns unified news results", async () => {
   await seedConnection("youcom-search", { apiKey: "you-key" });
