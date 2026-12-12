@@ -1,6 +1,7 @@
 import path from "path";
 import os from "os";
 import { execFile } from "node:child_process";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 
 /**
  * npm global-prefix detection for cliRuntime.ts (#12563).
@@ -41,6 +42,9 @@ function probeNpmGlobalPrefix(): Promise<string> {
         timeout: 5000,
         encoding: "utf8",
         ...(isWindows() ? { shell: true } : {}),
+        ...(isStoreEdition()
+          ? { env: { ...process.env, npm_config_update_notifier: "false" } }
+          : {}),
       },
       (error, stdout) => {
         const prefix = error ? "" : stdout.trim();

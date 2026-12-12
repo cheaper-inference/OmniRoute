@@ -15,7 +15,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+const originalNodeEnv = process.env.NODE_ENV;
+const originalDataDir = process.env.DATA_DIR;
+const originalApiKeySecret = process.env.API_KEY_SECRET;
 process.env.NODE_ENV = "test";
+process.env.API_KEY_SECRET = "warm-catalog-test-api-key-secret";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-warm-catalog-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -25,8 +29,12 @@ const apiKeys = await import("../../src/lib/db/apiKeys.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
 const { warmModelCatalogCache, isBackgroundServicesDisabled, shouldStartE2EBatchProcessor } =
   await import("../../src/instrumentation-node.ts");
-const { getUnifiedModelsResponse, getCatalogBaseBuildCountForTests } =
-  await import("../../src/app/api/v1/models/catalog.ts");
+const {
+  getUnifiedModelsResponse,
+  getCatalogBaseBuildCountForTests,
+  __resetCatalogBuilderRunsForTest,
+} = await import("../../src/app/api/v1/models/catalog.ts");
+const { aiHordeImageCatalog } = await import("../../open-sse/services/aihordeImageCatalog.ts");
 
 async function resetStorage() {
   apiKeys.resetApiKeyState();
@@ -53,6 +61,12 @@ test.after(async () => {
   apiKeys.resetApiKeyState();
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+  else process.env.NODE_ENV = originalNodeEnv;
+  if (originalDataDir === undefined) delete process.env.DATA_DIR;
+  else process.env.DATA_DIR = originalDataDir;
+  if (originalApiKeySecret === undefined) delete process.env.API_KEY_SECRET;
+  else process.env.API_KEY_SECRET = originalApiKeySecret;
 });
 
 const REAL_FETCH = globalThis.fetch;
@@ -134,6 +148,70 @@ test("warmModelCatalogCache makes no OpenRouter network call when no OpenRouter 
     restoreRealFetch();
   }
 });
+
+for (const store of [true, false]) {
+  test(`warmModelCatalogCache ${store ? "skips" : "refreshes"} AI Horde in the ${store ? "Store" : "standard"} edition`, async (t) => {
+    await resetStorage();
+    __resetCatalogBuilderRunsForTest();
+    aiHordeImageCatalog.clear();
+    t.after(() => aiHordeImageCatalog.clear());
+    const env = {
+      OMNIROUTE_STORE_EDITION: store ? "1" : "0",
+      AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED: "false",
+    };
+    for (const [name, value] of Object.entries(env)) {
+      const original = process.env[name];
+      process.env[name] = value;
+      t.after(() => {
+        if (original === undefined) delete process.env[name];
+        else process.env[name] = original;
+      });
+    }
+    await providersDb.createProviderConnection({
+      provider: "aihorde",
+      authType: "apikey",
+      name: "test-horde",
+      apiKey: "test-horde-key",
+      isActive: true,
+    });
+    const key = await apiKeys.createApiKey("AI Horde warmup client", "warm-catalog-test");
+    const request = new Request("http://127.0.0.1/v1/models", {
+      headers: { authorization: `Bearer ${key.key}` },
+    });
+    const ensureFresh = t.mock.method(aiHordeImageCatalog, "ensureFresh");
+    const refresh = t.mock.method(aiHordeImageCatalog, "refresh", async () => {});
+    let now = Date.now();
+    t.mock.method(Date, "now", () => now);
+
+    await warmModelCatalogCache();
+
+    const expectedWarmupCalls = store ? 0 : 1;
+    assert.deepEqual(
+      [ensureFresh.mock.callCount(), refresh.mock.callCount()],
+      [expectedWarmupCalls, expectedWarmupCalls]
+    );
+    if (store) {
+      assert.equal((await getUnifiedModelsResponse(request)).status, 200);
+      assert.equal(ensureFresh.mock.callCount(), 0, "the request reuses the warm base");
+      now += 60_001;
+      let revalidate: (() => Promise<unknown>) | undefined;
+      const response = await getUnifiedModelsResponse(
+        request,
+        {},
+        {
+          scheduleBackgroundRefresh: (task) => {
+            revalidate = task;
+          },
+        }
+      );
+      assert.equal(response.status, 200);
+      assert.ok(revalidate, "the expired response schedules background revalidation");
+      await revalidate();
+      assert.equal(ensureFresh.mock.callCount(), 1, "an expired base refreshes Horde on demand");
+      assert.equal(refresh.mock.callCount(), 1);
+    }
+  });
+}
 
 test("warmModelCatalogCache never rejects, even when the OpenRouter fetch fails", async () => {
   await resetStorage();

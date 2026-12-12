@@ -329,6 +329,12 @@ its update banner and download link. [Microsoft Store policies](https://learn.mi
 The dashboard also hides the partner cards on the home page (Kimi, Cheaper Inference and
 OmniCopilot) and the Kimi Coding preset on the Combos page.
 
+In the Store edition, automatic version lookups for Claude Code, GitHub Copilot CLI, and Codex CLI
+require an active connection for the corresponding provider. OpenRouter provider statistics refresh
+on demand, and startup model-catalog warmup skips the live AI Horde refresh. The dashboard and
+documentation language selectors use packaged flags, and npm global-prefix detection disables npm's
+update notifier.
+
 #### Building the .msix
 
 Once the workflow is on the repository's default branch, open **Actions → Build Microsoft Store MSIX → Run workflow**.
