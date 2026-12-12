@@ -168,6 +168,18 @@
     }
   },
   "usage": {
+    "agy": {
+      "description": "显示本地已登录的 Antigravity CLI 账户的配额",
+      "json": "以 JSON 输出原生配额响应",
+      "error": {
+        "output": "Antigravity 用法支持文本和 JSON。使用 --output json 输出 JSON。",
+        "timeout_value": "Antigravity 用法需要一个正的 --timeout 值（毫秒）。",
+        "not_found": "在 PATH 中未找到 Antigravity CLI（agy）。请从 https://antigravity.google/docs/cli/tutorial 安装。",
+        "timeout": "Antigravity 配额查询超时。",
+        "execution": "无法运行 agy usage。{message}",
+        "signal": "agy usage 被 {signal} 中断。"
+      }
+    },
     "description": "使用分析、预算、配额和日志",
     "analytics": {
       "description": "显示汇总使用分析",
@@ -1316,6 +1328,14 @@
     "status": "显示自启状态"
   },
   "runtime": {
+    "agy": {
+      "description": "使用官方更新程序更新已安装的 Antigravity CLI",
+      "error": {
+        "not_found": "在 PATH 中未找到 Antigravity CLI（agy）。请先安装：https://antigravity.google/docs/cli/tutorial",
+        "execution": "无法运行 agy update：{message}",
+        "signal": "agy update 被 {signal} 中断。"
+      }
+    },
     "description": "管理本地运行时依赖",
     "check": "检查运行时目录中本地依赖的状态",
     "repair": "重新安装运行时目录中的本地依赖",

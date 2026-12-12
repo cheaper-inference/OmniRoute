@@ -2588,6 +2588,10 @@
     "defaultVariantLabel": "Padrão"
   },
   "apiManager": {
+    "mcpConnectEnabled": "Conectar ao MCP",
+    "mcpConnectEnabledDesc": "Apenas conexões MCP; sem acesso de gerenciamento.",
+    "compressionReadEnabled": "Ler conteúdo CCR",
+    "compressionReadEnabledDesc": "Ler o conteúdo CCR desta chave; habilite a conexão MCP separadamente.",
     "tabGeneral": "Geral",
     "tabModels": "Modelos",
     "tabCombos": "Combos",
@@ -11148,6 +11152,10 @@
     "streamTransformFailed": "Falha ao transformar o stream"
   },
   "usage": {
+    "claudeMonthlySpendRemaining": "Gasto mensal restante",
+    "claudeMonthlySpendUnavailable": "Não informado",
+    "claudeMonthlySpendUnavailableReason": "Requer um limite mensal e um valor usado informados.",
+    "openClaudeUsageSettings": "Abrir configurações de uso do Claude",
     "healthExtraUsageBypass": "Cota esgotada; o uso extra está permitido, então o serviço continua.",
     "healthPaidCreditsBypass": "Cota esgotada; os créditos pagos disponíveis permitem continuar o serviço.",
     "healthFilteringBypass": "Cota esgotada; a filtragem local de cotas está desativada, então o serviço continua.",

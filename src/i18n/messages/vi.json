@@ -2588,6 +2588,10 @@
     "defaultVariantLabel": "Mặc định"
   },
   "apiManager": {
+    "mcpConnectEnabled": "Kết nối với MCP",
+    "mcpConnectEnabledDesc": "Chỉ kết nối MCP; không có quyền quản trị.",
+    "compressionReadEnabled": "Đọc nội dung CCR",
+    "compressionReadEnabledDesc": "Đọc nội dung CCR của khóa này; bật kết nối MCP riêng.",
     "tabGeneral": "Chung",
     "tabModels": "Mô hình",
     "tabCombos": "Tổ hợp",
@@ -11148,6 +11152,10 @@
     "streamTransformFailed": "Không thể chuyển đổi luồng"
   },
   "usage": {
+    "claudeMonthlySpendRemaining": "Chi tiêu hàng tháng còn lại",
+    "claudeMonthlySpendUnavailable": "Không được báo cáo",
+    "claudeMonthlySpendUnavailableReason": "Cần có hạn mức hàng tháng và số tiền đã dùng được báo cáo.",
+    "openClaudeUsageSettings": "Mở cài đặt sử dụng Claude",
     "healthExtraUsageBypass": "Đã hết hạn mức; cho phép sử dụng thêm nên dịch vụ vẫn tiếp tục.",
     "healthPaidCreditsBypass": "Đã hết hạn mức; tín dụng trả phí khả dụng cho phép dịch vụ tiếp tục.",
     "healthFilteringBypass": "Đã hết hạn mức; bộ lọc hạn mức cục bộ đã tắt nên dịch vụ vẫn tiếp tục.",
