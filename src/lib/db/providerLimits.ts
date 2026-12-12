@@ -16,6 +16,7 @@ import {
   type CodexConnectionFence,
 } from "./codexConnectionFences";
 import { projectCodexQuotaDisplay } from "@/lib/providers/codexQuotaDisplay";
+import { bumpAvailabilityCacheVersion } from "./stateReset";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -187,6 +188,7 @@ export function setProviderLimitsCache(
       .run(PROVIDER_LIMITS_CACHE_NAMESPACE, connectionId, JSON.stringify(sanitized))
   );
   if (!applied) throw new StaleCodexOperationError();
+  bumpAvailabilityCacheVersion();
   return sanitized;
 }
 
@@ -215,6 +217,7 @@ export function setProviderLimitsCacheBatch(
     }
   });
   tx(entries);
+  bumpAvailabilityCacheVersion();
   return entries.length;
 }
 
@@ -225,4 +228,5 @@ export function deleteProviderLimitsCache(connectionId: string): void {
     PROVIDER_LIMITS_CACHE_NAMESPACE,
     connectionId
   );
+  bumpAvailabilityCacheVersion();
 }
