@@ -342,6 +342,14 @@ export async function importManagedModels({
           .map(normalizeImportedNonChatModel)
       : [];
 
+  // Ultra's tokens only answer the fixed Hermes list — anything else 400s
+  // ("not supported for per-user quota requests") — so a row the catalog no
+  // longer contains is stale even when it was added manually.
+  const discoveryIds = new Set([
+    ...importedIds,
+    ...nonChatImports.map((model) => String(model.id)),
+  ]);
+
   const nextModelsMap = new Map<string, JsonRecord>();
   const removedCustomModels: JsonRecord[] = [];
   const selfHosted = isSelfHostedChatProvider(providerId);
@@ -360,7 +368,9 @@ export async function importManagedModels({
     // next sync cycle. Rows stored with the synthetic ["chat"] default are still
     // replaced as before.
     const replacedBySync = selfHosted || !declaresOnlyNonChatEndpoints(model.supportedEndpoints);
-    if (isImportedSource(model.source) && replacedBySync) {
+    const staleUltraRow =
+      providerId === "google-ai-ultra" && discoveredModels.length > 0 && !discoveryIds.has(modelId);
+    if ((isImportedSource(model.source) && replacedBySync) || staleUltraRow) {
       removedCustomModels.push(model);
       continue;
     }
