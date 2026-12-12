@@ -64,6 +64,17 @@
   regexes = ['''^sk-invalid$''']
 
 [[allowlists]]
+  # The in-process fake GitHub server used a token-shaped fixture in these merge diffs.
+  description = "Historical mock installation token in two merge-queue unit test diffs"
+  targetRules = ["github-app-token"]
+  condition = "AND"
+  commits = [
+    "3adb13879f0b441166c898248317d3eb1ec01f47",
+    "a38d8d80317dec5de8c2f0df6c98454437f678fe",
+  ]
+  paths = ['''^tests[/\\]unit[/\\]merge-queue[/\\]github\.test\.mjs$''']
+
+[[allowlists]]
   description = "Deliberately fake key in the Perplexity stream error redaction fixture"
   targetRules = ["generic-api-key"]
   condition = "AND"

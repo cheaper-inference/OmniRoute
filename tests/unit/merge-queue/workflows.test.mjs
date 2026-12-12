@@ -571,8 +571,13 @@ test("branch-filter globs follow GitHub's cheat sheet", () => {
   assert.ok(!pushFires({ on: { push: { tags: ["v*"] } } }, CANDIDATE_BRANCH), "tags only");
 });
 
-test("a candidate push starts ci.yml, quality.yml and the queue's wake-up — nothing else", () => {
-  assert.deepEqual(workflowsFiredBy(CANDIDATE_BRANCH), ["ci.yml", "omni-queue.yml", "quality.yml"]);
+test("a candidate push starts CI, the secret scan, quality checks and the queue wake-up", () => {
+  assert.deepEqual(workflowsFiredBy(CANDIDATE_BRANCH), [
+    "ci.yml",
+    "gitleaks.yml",
+    "omni-queue.yml",
+    "quality.yml",
+  ]);
   // Positive control: the same machinery sees the deploy chain of a release push.
   const release = workflowsFiredBy("release/v3.8.54");
   for (const file of ["docker-publish.yml", "deploy-vps.yml", "lock-released-branch.yml"]) {
@@ -3838,7 +3843,7 @@ test("every shipped preflight.checks name is a job that runs on a preflight ref"
   }
 });
 
-test("quality.yml never starts on a preflight ref; ci.yml and the queue's wake-up do", () => {
+test("preflight refs start CI, the secret scan and the queue wake-up without quality.yml", () => {
   const ci = loadWorkflow("ci.yml");
   const quality = loadWorkflow("quality.yml");
   assert.deepEqual(triggers(ci).push.branches, ["main", "omni-queue/**"]);
@@ -3846,7 +3851,11 @@ test("quality.yml never starts on a preflight ref; ci.yml and the queue's wake-u
   for (const branch of [PREFLIGHT_BRANCH, PREFLIGHT_REPEAT_BRANCH]) {
     assert.equal(pushFires(ci, branch), true, branch);
     assert.equal(pushFires(quality, branch), false, branch);
-    assert.deepEqual(workflowsFiredBy(branch), ["ci.yml", "omni-queue.yml"], branch);
+    assert.deepEqual(
+      workflowsFiredBy(branch),
+      ["ci.yml", "gitleaks.yml", "omni-queue.yml"],
+      branch
+    );
   }
   // Every ref the queue pushes for a batch or a base check still starts both, also on a base
   // whose sanitized name starts with "pf": the pattern reads the segment after the base.

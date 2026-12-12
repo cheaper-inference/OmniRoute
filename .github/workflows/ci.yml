@@ -1303,6 +1303,57 @@ jobs:
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
       - run: npm run check:node-runtime
+      - name: Install the pinned Rust toolchain
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          export CARGO_HOME="$RUNNER_TEMP/native-context-cargo"
+          export RUSTUP_HOME="$RUNNER_TEMP/native-context-rustup"
+          toolchain=1.100.1-x86_64-unknown-linux-gnu
+          rustup set auto-install disable
+          rustup toolchain install "$toolchain" --profile minimal --no-self-update
+          rustup default "$toolchain"
+          test "$(rustup show active-toolchain | cut -d ' ' -f 1)" = "$toolchain"
+          printf 'CARGO_HOME=%s\nRUSTUP_HOME=%s\n' "$CARGO_HOME" "$RUSTUP_HOME" >> "$GITHUB_ENV"
+      - name: Verify the Fast Anything release asset
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          asset=fast-anything-x86_64-unknown-linux-gnu
+          install_dir="$RUNNER_TEMP/native-context-fast"
+          mkdir -m 700 "$install_dir"
+          archive="$install_dir/$asset.tar.gz"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error \
+            --location --retry 2 --max-time 120 --output "$archive" \
+            "https://github.com/EL4CTEO/fast-anything/releases/download/v1.7.0/$asset.tar.gz"
+          printf '%s  %s\n' '144f7534ad613d33bc21de52accb306f368f67a066104b91acffb0e6df6b1dc9' "$archive" \
+            | sha256sum --check --strict
+          binary="$install_dir/fast-anything"
+          tar -xOzf "$archive" "$asset/fast-anything" > "$binary"
+          chmod 700 "$binary"
+          test "$("$binary" --version)" = 'fast-anything 1.7.0'
+          printf 'FAST_ANYTHING_BIN=%s\n' "$binary" >> "$GITHUB_ENV"
+      - name: Replay and benchmark the native estimator
+        if: github.event_name == 'workflow_dispatch'
+        id: replay
+        shell: bash
+        timeout-minutes: 16
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          bash scripts/perf/verify-context-string-port.sh
+      - name: Upload native estimator evidence
+        if: ${{ !cancelled() && (steps.replay.outcome == 'success' || steps.replay.outcome == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-context-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/native-context-evidence/
+          if-no-files-found: error
+          retention-days: 7
       - name: Download Next.js build artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -1375,6 +1426,10 @@ jobs:
             done
           fi
           echo "ref=$STAMPED_SHA" >> "$GITHUB_OUTPUT"
+      - name: Pack the verified candidate once
+        if: github.event_name == 'workflow_dispatch'
+        timeout-minutes: 10
+        run: bash scripts/perf/package-context-estimator.sh
       - run: npm run check:pack-artifact
         env:
           OMNIROUTE_RELEASE_REF: ${{ steps.provenance-ref.outputs.ref }}
@@ -1382,7 +1437,20 @@ jobs:
       # BOOT it to a healthy /api/monitoring/health — the gate that structure checks
       # cannot provide (3 releases shipped boot-crashing tarballs with green lists).
       - name: Boot-smoke the packed tarball
-        run: npm run check:pack-boot
+        run: |
+          if [[ -n "${OMNIROUTE_PACKED_TARBALL:-}" ]]; then
+            npm run check:pack-boot -- --tarball-sha256 "$OMNIROUTE_PACKED_TARBALL_SHA256"
+          else
+            npm run check:pack-boot
+          fi
+      - name: Retain the verified candidate package and checksums
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: omniroute-package-${{ github.sha }}
+          path: ${{ runner.temp }}/verified-omniroute-package/
+          if-no-files-found: error
+          retention-days: 7
 
   electron-package-smoke:
     name: Electron Package Smoke (${{ matrix.os }})

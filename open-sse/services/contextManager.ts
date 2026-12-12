@@ -5,6 +5,8 @@
  * 3 layers: trim tool messages, compress structured thinking, aggressive purification.
  */
 
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
 import { REGISTRY } from "../config/providerRegistry.ts";
 import {
   getModelContextLimit,
@@ -104,6 +106,36 @@ function cjkExtraChars(value: string): number {
 /** Serialized length of a JSON string plus the CJK weight, in estimate chars. */
 function estimateStringChars(value: string): number {
   return encodedStringLength(value) + cjkExtraChars(value);
+}
+
+function loadNativeStringEstimator(): ((value: string) => number) | undefined {
+  if (process.platform !== "linux" || process.arch !== "x64") {
+    return undefined;
+  }
+  const addonPath = resolve(".build/next/native/context-string-estimate.linux-x64-gnu.node");
+  try {
+    const addon: unknown = Reflect.apply(createRequire(addonPath), undefined, [addonPath]);
+    if (
+      typeof addon === "object" &&
+      addon !== null &&
+      "estimateStringChars" in addon &&
+      typeof addon.estimateStringChars === "function"
+    ) {
+      return addon.estimateStringChars as (value: string) => number;
+    }
+  } catch {
+    // The verified addon is optional, including on systems with incompatible native libraries.
+  }
+  return undefined;
+}
+
+const nativeStringEstimator = loadNativeStringEstimator();
+
+function measureStringChars(value: string): number {
+  // Keep tiny object keys in JavaScript to avoid crossing the native boundary.
+  return nativeStringEstimator !== undefined && value.length >= 32
+    ? nativeStringEstimator(value)
+    : estimateStringChars(value);
 }
 
 // Bounded per-image token budget used in place of measuring the raw base64
@@ -381,7 +413,7 @@ function isOmittedValue(value: unknown): boolean {
 function measureVirtual(node: unknown, seen: Set<object>, flags?: MeasureFlags): VirtualMeasure {
   if (node === null) return { chars: 4, mediaTokens: 0 };
   const type = typeof node;
-  if (type === "string") return { chars: estimateStringChars(node as string), mediaTokens: 0 };
+  if (type === "string") return { chars: measureStringChars(node as string), mediaTokens: 0 };
   if (type === "boolean") return { chars: node ? 4 : 5, mediaTokens: 0 };
   if (type === "number") {
     return {
@@ -466,7 +498,7 @@ function measureVirtual(node: unknown, seen: Set<object>, flags?: MeasureFlags):
     if (!first) chars += 1;
     first = false;
     const result = measureVirtual(value, seen, flags);
-    chars += estimateStringChars(key) + 1 + result.chars;
+    chars += measureStringChars(key) + 1 + result.chars;
     mediaTokens += result.mediaTokens;
   }
   return { chars, mediaTokens };
