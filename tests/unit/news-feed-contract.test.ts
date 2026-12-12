@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const root = new URL("../../", import.meta.url);
 const RADAR_UNLOCK_TITLE = "Unlock the live catalog with a GitHub star";
 const RADAR_UNLOCK_MESSAGE =
-  "Radar keeps the free-tier catalog current between releases. The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Sync is opt-in. GitHub sign-in requests no permissions. Radar never receives your prompts, model traffic, provider settings or usage telemetry.";
+  "Radar keeps the free-tier catalog current between releases. The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Sync is opt-in. GitHub sign-in requests no permissions. Radar never receives your prompts, responses, model traffic or provider settings.";
 
 test("news.json ships Radar inactive in the localized v2 feed without commercial details", async () => {
   const source = await readFile(new URL("news.json", root), "utf8");
@@ -34,6 +34,16 @@ test("news.json ships the active Radar unlock announcement linking the Radar hom
     assert.equal(item.text[locale]?.title, RADAR_UNLOCK_TITLE, `${locale} title`);
     assert.equal(item.text[locale]?.message, RADAR_UNLOCK_MESSAGE, `${locale} message`);
   }
+
+  const en = item.text.en;
+  assert.match(en.message, /free/i);
+  assert.match(en.message, /opt-in/i);
+  assert.match(en.message, /never receives your prompts/i);
+  // A star unlock sends a pass with the GitHub login and a promotion vote is a POST, so the
+  // active copy must not promise GET-only or no telemetry (src/lib/radar/promotionsFeedback.ts).
+  assert.doesNotMatch(JSON.stringify(item.text), /GET-only|no telemetry|sem telemetria/i);
+  // The star copy names what Radar never receives; it must not reword the dropped promise either.
+  assert.doesNotMatch(JSON.stringify(item.text), /usage telemetry/i);
   // The feed is read from `main` by every client since 3.8.50: the copy must hold for versions
   // that do not have the in-app switch.
   assert.doesNotMatch(JSON.stringify(item.text), /one click|Free Tiers page|turn it on from/i);

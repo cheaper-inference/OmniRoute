@@ -9,12 +9,12 @@
       "text": {
         "en": {
           "title": "Unlock the live catalog with a GitHub star",
-          "message": "Radar keeps the free-tier catalog current between releases. The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Sync is opt-in. GitHub sign-in requests no permissions. Radar never receives your prompts, model traffic, provider settings or usage telemetry.",
+          "message": "Radar keeps the free-tier catalog current between releases. The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Sync is opt-in. GitHub sign-in requests no permissions. Radar never receives your prompts, responses, model traffic or provider settings.",
           "linkLabel": "Learn how to turn it on"
         },
         "pt-BR": {
           "title": "Unlock the live catalog with a GitHub star",
-          "message": "Radar keeps the free-tier catalog current between releases. The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Sync is opt-in. GitHub sign-in requests no permissions. Radar never receives your prompts, model traffic, provider settings or usage telemetry.",
+          "message": "Radar keeps the free-tier catalog current between releases. The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Sync is opt-in. GitHub sign-in requests no permissions. Radar never receives your prompts, responses, model traffic or provider settings.",
           "linkLabel": "Saiba como ativar"
         }
       },
