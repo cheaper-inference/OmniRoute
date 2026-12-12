@@ -2,29 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b293",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b293-d2c44510cac2",
-    "candidateSha": "d2c44510cac2ed7898cdbb4f96417cd80d45d5c0",
-    "baseSha": "439a7a5dc2d1271a8f279c0b2c5a838e4411a2ae",
-    "treeSha": "44544963791c8845332c3efd752760c1f6ecea91",
-    "prs": [
-      {
-        "n": 22703,
-        "head": "b99d3e83f36c027b2736d14e727cc552c7014864",
-        "title": "fix(sse): stop adding default thinking to Cheaper Inference Claude-format requests",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-12T03:01:36Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-12T03:05:18.208Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "d2c44510cac2ed7898cdbb4f96417cd80d45d5c0",
+      "ref": "omni-queue/release-v3.8.56/b293-d2c44510cac2",
+      "status": "green",
+      "startedAt": "2026-12-12T03:05:18.208Z",
+      "signatures": []
+    },
     {
       "baseSha": "439a7a5dc2d1271a8f279c0b2c5a838e4411a2ae",
       "ref": "omni-queue/release-v3.8.56/b292-439a7a5dc2d1",
@@ -87,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-11T16:24:35.228Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b5170e5484d5a07522b51d60ccbb8e01d6903fae",
-      "ref": "omni-queue/release-v3.8.56/b247-b5170e5484d5",
-      "status": "green",
-      "startedAt": "2026-12-11T15:59:56.033Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,34 +81,13 @@
   "counters": {
     "batchSeq": 293,
     "ciRuns": 169,
-    "landedPrs": 316,
-    "landedBatches": 155,
+    "landedPrs": 317,
+    "landedBatches": 156,
     "redBatches": 16,
     "bisections": 3,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T10:46:54.549Z",
-      "type": "landed",
-      "batchId": "b118",
-      "prs": [
-        22538,
-        22440
-      ],
-      "sha": "2d33e77f1e20a674d5e81fa1793ef7efd4adce96",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48284518103"
-    },
-    {
-      "at": "2026-12-09T10:53:33.660Z",
-      "type": "checks-green",
-      "batchId": "b119",
-      "prs": [
-        19688
-      ],
-      "sha": "d2aa30337e8c446b5bf821fd21ad982a92e0ab44",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48285699426"
-    },
     {
       "at": "2026-12-09T10:53:51.536Z",
       "type": "land-blessed",
@@ -2983,9 +2941,30 @@
       ],
       "sha": "d2c44510cac2ed7898cdbb4f96417cd80d45d5c0",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48925254646"
+    },
+    {
+      "at": "2026-12-12T03:28:40.434Z",
+      "type": "land-blessed",
+      "batchId": "b293",
+      "prs": [
+        22703
+      ],
+      "sha": "d2c44510cac2ed7898cdbb4f96417cd80d45d5c0",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48925254646"
+    },
+    {
+      "at": "2026-12-12T03:28:43.250Z",
+      "type": "landed",
+      "batchId": "b293",
+      "prs": [
+        22703
+      ],
+      "sha": "d2c44510cac2ed7898cdbb4f96417cd80d45d5c0",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48925254646"
     }
   ],
-  "updatedAt": "2026-12-12T03:28:38.383Z",
+  "updatedAt": "2026-12-12T03:28:52.873Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2995,10 +2974,5 @@
     "culpritNamed": 1,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-12T03:21:54.516Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-12T03:28:38.382Z"
   }
 }
