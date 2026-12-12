@@ -23,9 +23,9 @@ function isRecord(value: unknown): value is JsonRecord {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-/** GPT-5 Chat/Responses models are the only family that owns `verbosity`. */
+/** GPT-5 and GPT-6 Chat/Responses models own `verbosity` (`text.verbosity` on Responses). */
 export function targetSupportsVerbosity(model: string | null | undefined): boolean {
-  return typeof model === "string" && /(?:^|\/)gpt-5(?:[._-]|$)/i.test(model.trim());
+  return typeof model === "string" && /(?:^|\/)gpt-[56](?:[._-]|$)/i.test(model.trim());
 }
 
 function stripVerbosityForTarget(body: JsonRecord, model: string): string[] {

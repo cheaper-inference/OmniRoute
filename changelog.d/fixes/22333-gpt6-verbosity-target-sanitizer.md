@@ -1,0 +1,1 @@
+- **fix(sse):** Keep `verbosity` / Responses `text.verbosity` when the resolved target is a GPT-6 model (`gpt-6`, `gpt-6-sol`, `gpt-6.1-terra`, …); the target sanitizer previously treated only `gpt-5*` as verbosity-capable and silently dropped the client's verbosity for GPT-6 targets ([#22333](https://github.com/cheaper-inference/OmniRoute/pull/22333)) — thanks @msolnik
