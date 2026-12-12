@@ -263,7 +263,7 @@ test("#18787: an oversized transformed tool item fails closed without losing the
     body: {
       ...input,
       messages: (input.messages as Array<Record<string, unknown>>).map((item) =>
-        item.role === "tool" ? { ...item, content: "X".repeat(2 * 1024 * 1024 + 512) } : item
+        item.role === "tool" ? { ...item, content: "X".repeat(8 * 1024 * 1024 + 512) } : item
       ),
     },
     compressed: true,
