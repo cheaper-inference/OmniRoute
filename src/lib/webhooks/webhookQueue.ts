@@ -12,7 +12,7 @@ import {
 } from "../db/webhookDeliveries";
 import { getEnabledWebhooks, getWebhook, type Webhook } from "../db/webhooks";
 import { getServerLifecyclePhase } from "../serverLifecycle";
-import type { WebhookEvent } from "./eventDescriptions";
+import { isOptInWebhookEvent, type WebhookEvent } from "./eventDescriptions";
 import { buildDiscordPayload } from "./integrations/discord";
 import { buildSlackPayload } from "./integrations/slack";
 import { buildTelegramPayload, buildTelegramUrl } from "./integrations/telegram";
@@ -30,8 +30,7 @@ const DELIVERY_CONCURRENCY = 8;
 
 function isSubscribed(webhook: Webhook, event: WebhookEvent): boolean {
   return (
-    webhook.events.includes(event) ||
-    (event !== "token.refresh_failed" && webhook.events.includes("*"))
+    webhook.events.includes(event) || (!isOptInWebhookEvent(event) && webhook.events.includes("*"))
   );
 }
 
