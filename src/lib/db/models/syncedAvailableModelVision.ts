@@ -1,9 +1,14 @@
 /** Vision declarations from per-connection synced catalogs (#14081). */
 import type { SqliteAdapter } from "../adapters/types";
+import { isOpenAICompatibleProvider } from "@/shared/constants/providers";
+import { readActiveCatalogConnections } from "../providers";
+import { collectModelsForConnections, overlayCustomModels } from "./activeSyncedCatalog";
+import { readCustomModelsByProvider } from "./customVisionOverride";
+import { admitSyncedModelsByConnection, readConnectionAdmissionRef } from "./freeOnlyAdmission";
 import { getDbInstance } from "../core";
 import { getModelCatalogCacheVersion } from "../readCache";
 import { syncedAvailableModelRepositories } from "../repositories/syncedAvailableModelRepositories";
-import { normalizeSyncedAvailableModels } from "./synced";
+import { normalizeSyncedAvailableModels, type SyncedAvailableModel } from "./synced";
 
 // Reads the `syncedAvailableModels` rows through the SQLite-only legacy access of
 // SyncedAvailableModelRepository: capability resolution is synchronous, and an
@@ -19,10 +24,47 @@ export interface SyncedAvailableModelVisionReadOptions {
   getDatabase?: () => SyncedAvailableModelVisionDatabase;
 }
 
-function collectVisionDeclarations(
-  providerId: string,
-  rawValue: string | null
-): Array<readonly [string, boolean]> {
+type EffortRow = Pick<SyncedAvailableModel, "id" | "supportedThinkingEfforts" | "supportsVision">;
+
+// Keep exact IDs even when vision is undeclared. The boolean map alone cannot
+// distinguish a real suffixed SKU from a synthetic effort variant.
+class VisionIndex extends Map<string, Map<string, boolean>> {
+  readonly compatibleModels = new Map<string, Map<string, EffortRow>>();
+}
+
+type Catalogs = Record<string, SyncedAvailableModel[]>;
+
+// Use the same selection as getActiveSyncedCatalog: first admitted active
+// connection, node-wide discovery when none is synced, then picker overlays.
+function indexCompatibleNodes(index: VisionIndex, catalogs: Map<string, Catalogs>) {
+  if (!catalogs.size) return;
+  const connections = readActiveCatalogConnections();
+  const custom = readCustomModelsByProvider();
+  for (const [node, stored] of catalogs) {
+    const refs = connections
+      .filter((row) => row.provider === node)
+      .flatMap((row) => readConnectionAdmissionRef(row) ?? []);
+    const admitted = admitSyncedModelsByConnection(node, stored, refs);
+    const active = collectModelsForConnections(
+      admitted.byConnection,
+      refs.map((ref) => ref.id)
+    );
+    const rows =
+      active.length || admitted.freeOnlyExhausted ? active : Object.values(stored).flat();
+    const models = overlayCustomModels(node, rows, custom[node]);
+    index.compatibleModels.set(
+      node,
+      new Map(
+        models.map(({ id, supportedThinkingEfforts, supportsVision }) => [
+          id,
+          { id, supportedThinkingEfforts, supportsVision },
+        ])
+      )
+    );
+  }
+}
+
+function readCatalog(providerId: string, rawValue: string | null): SyncedAvailableModel[] {
   if (!rawValue) return [];
   let parsed: unknown;
   try {
@@ -30,9 +72,7 @@ function collectVisionDeclarations(
   } catch {
     return [];
   }
-  return normalizeSyncedAvailableModels(parsed, providerId).flatMap(({ id, supportsVision }) =>
-    typeof supportsVision === "boolean" ? [[id, supportsVision] as const] : []
-  );
+  return normalizeSyncedAvailableModels(parsed, providerId);
 }
 
 function readVerdictFromMap(
@@ -51,8 +91,10 @@ function readVerdictDirect(
   const values = legacy.listProviderCatalogValues(db, providerId);
   let verdict: boolean | null = null;
   for (const value of values) {
-    const declaration = collectVisionDeclarations(providerId, value).find(([id]) => id === modelId);
-    if (declaration?.[1] === true) return true;
+    const declaration = readCatalog(providerId, value).find(
+      (row) => row.id === modelId && typeof row.supportsVision === "boolean"
+    );
+    if (declaration?.supportsVision === true) return true;
     if (declaration) verdict = false;
   }
   return verdict;
@@ -61,26 +103,31 @@ function readVerdictDirect(
 // Throwing bulk read (no `catch → empty map` absorber): a failed read
 // reaches the caller's catch, so failures are never stored.
 function buildVisionVerdicts(
-  db: SyncedAvailableModelVisionDatabase
+  db: SyncedAvailableModelVisionDatabase,
+  includeRuntimeCatalog = true
 ): SyncedAvailableModelVisionMap {
   const rows = legacy.listAllCatalogs(db);
-  const verdicts = new Map<string, Map<string, boolean>>();
+  const verdicts = new VisionIndex();
+  const catalogs = new Map<string, Catalogs>();
   for (const { key, value } of rows) {
     if (!key || !value) continue;
     const rowProviderId = key.split(":")[0];
     if (!rowProviderId) continue;
-    const declarations = collectVisionDeclarations(rowProviderId, value);
-    if (declarations.length === 0) continue;
-    let byModel = verdicts.get(rowProviderId);
-    if (!byModel) {
-      byModel = new Map();
-      verdicts.set(rowProviderId, byModel);
+    const catalog = readCatalog(rowProviderId, value);
+    if (includeRuntimeCatalog && isOpenAICompatibleProvider(rowProviderId)) {
+      const byConnection = catalogs.get(rowProviderId) ?? Object.create(null);
+      byConnection[key.slice(rowProviderId.length + 1)] = catalog;
+      catalogs.set(rowProviderId, byConnection);
     }
-    for (const [id, vision] of declarations) {
+    const byModel = verdicts.get(rowProviderId) ?? new Map<string, boolean>();
+    for (const { id, supportsVision: vision } of catalog) {
+      if (typeof vision !== "boolean") continue;
       // A provider-level lookup may use any connection that confirms vision.
       byModel.set(id, vision || byModel.get(id) === true);
     }
+    if (byModel.size) verdicts.set(rowProviderId, byModel);
   }
+  indexCompatibleNodes(verdicts, catalogs);
   return verdicts;
 }
 
@@ -102,6 +149,26 @@ export function resetSyncedVisionVerdictMemoForTests(): void {
   cachedVisionVerdicts = null;
 }
 
+function currentVisionIndex(): SyncedAvailableModelVisionMap {
+  const version = getModelCatalogCacheVersion();
+  if (cachedVisionVerdicts?.version !== version) {
+    cachedVisionVerdicts = { version, verdicts: buildVisionVerdicts(getDbInstance()) };
+  }
+  return cachedVisionVerdicts.verdicts;
+}
+
+export function getCompatibleVisionCatalog(
+  providerId: string,
+  bulk?: SyncedAvailableModelVisionMap | null
+): ReadonlyMap<string, EffortRow> | undefined {
+  try {
+    const index = bulk ?? currentVisionIndex();
+    return index instanceof VisionIndex ? index.compatibleModels.get(providerId) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Bulk-load every provider's synced-available-model vision verdicts with one
  * SQLite query, unioned across all of a provider's connections. Mirrors
@@ -112,7 +179,7 @@ export function listSyncedAvailableModelVision(
   options: SyncedAvailableModelVisionReadOptions = {}
 ): SyncedAvailableModelVisionMap {
   try {
-    return buildVisionVerdicts(options.getDatabase?.() ?? getDbInstance());
+    return buildVisionVerdicts(options.getDatabase?.() ?? getDbInstance(), !options.getDatabase);
   } catch {
     return new Map();
   }
@@ -150,13 +217,7 @@ export function getSyncedAvailableModelVision(
     }
   }
   try {
-    const current = getModelCatalogCacheVersion();
-    if (cachedVisionVerdicts?.version === current) {
-      return readVerdictFromMap(cachedVisionVerdicts.verdicts, providerId, modelId);
-    }
-    const verdicts = buildVisionVerdicts(getDbInstance());
-    cachedVisionVerdicts = { version: current, verdicts };
-    return readVerdictFromMap(verdicts, providerId, modelId);
+    return readVerdictFromMap(currentVisionIndex(), providerId, modelId);
   } catch {
     return null;
   }

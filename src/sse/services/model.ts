@@ -9,6 +9,7 @@ import { getCachedProviderNodes, getCachedSettings } from "@/lib/db/readCache";
 
 import { getSyncedAutoAliases } from "@/lib/providerModels/syncedAutoAliases.ts";
 import { getActiveSyncedCatalog } from "@/lib/db/models/activeSyncedCatalog";
+import { matchSyncedEffort } from "@/lib/providerModels/syncedEffort";
 import { getModelCompatOverrides } from "@/lib/db/models/compat";
 import type { SyncedAvailableModel } from "@/lib/db/models/synced";
 import { getNoAuthHydrationProviderIds } from "./noAuthProviderSiblings";
@@ -244,19 +245,7 @@ export function resolveSyncedModelIdAndEffort(
   }
   if (findSyncedModelMeta(syncedModels, modelId)) return { modelId, effort: null };
 
-  for (const candidate of syncedModels as Array<{
-    id?: unknown;
-    supportedThinkingEfforts?: unknown;
-  }>) {
-    if (typeof candidate?.id !== "string" || !modelId.startsWith(candidate.id)) {
-      continue;
-    }
-    const attempt = splitSyncedEffortSuffix(modelId, effectiveKnownEfforts(candidate));
-    if (attempt.effort && attempt.baseModel === candidate.id) {
-      return { modelId: attempt.baseModel, effort: attempt.effort };
-    }
-  }
-  return { modelId, effort: null };
+  return matchSyncedEffort(providerId, modelId, syncedModels) ?? { modelId, effort: null };
 }
 
 function findCustomModelMeta(models: unknown, modelId: string): any {

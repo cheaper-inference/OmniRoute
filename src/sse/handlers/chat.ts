@@ -1,4 +1,4 @@
-import { getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
+import { comboModelAddress, getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
 import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
 import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
@@ -1197,7 +1197,9 @@ async function handleAdmittedChat(
       );
       if (effortPlan?.kind === "error") return false;
       const antigravityEffort = effortPlan?.kind === "route" ? effortPlan : null;
-      const modelInfo = await getComboPreflightModelInfo(antigravityEffort?.address ?? modelString);
+      const modelInfo = await getComboPreflightModelInfo(
+        antigravityEffort?.address ?? comboModelAddress(modelString, target?.providerId)
+      );
       if (!modelInfo) return false;
       if (modelInfo?.errorType === "model_not_found") return "model_not_in_catalog";
       const provider = comboCheckProvider(
@@ -1678,7 +1680,8 @@ async function handleSingleModelChat(
 
   // 1. Resolve model → provider/model
   const resolved = await resolveModelOrError(
-    antigravityEffort?.address ?? modelStr,
+    antigravityEffort?.address ??
+      (isCombo ? comboModelAddress(modelStr, runtimeOptions.providerId) : modelStr),
     body,
     clientRawRequest?.endpoint,
     clientRawRequest?.headers
