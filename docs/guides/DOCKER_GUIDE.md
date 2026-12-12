@@ -257,7 +257,7 @@ For an isolated production snapshot running alongside dev, use `docker-compose.p
 | Default dashboard port | `PROD_DASHBOARD_PORT=20130` (mapped to internal `${DASHBOARD_PORT:-20128}`)        |
 | Default API port       | `PROD_API_PORT=20131`                                                              |
 | Image                  | `omniroute:prod` (built from `runner-cli` target)                                  |
-| Redis container        | `omniroute-redis-prod` (`redis:8.6.2`, dedicated `redis-prod-data` volume)         |
+| Redis container        | `omniroute-redis-prod` (`redis:8.8.5`, dedicated `redis-prod-data` volume)         |
 | Data volume            | `omniroute-prod-data` (named, persisted across rebuilds)                           |
 | Healthchecks           | `node healthcheck.mjs` + `redis-cli ping`, with `depends_on` gated on Redis health |
 

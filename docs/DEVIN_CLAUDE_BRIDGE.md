@@ -9,22 +9,22 @@ Claude-format tool-capable provider. The legacy `devin-cli` (`dv`) ACP executor 
 text-only: it runs Devin's no-tools summarizer and cannot return tool calls. Its model
 metadata is marked accordingly so tool-required combo routing will avoid it.
 
-> **Current status: pinned Claude Code `2.1.258`; offline and live validation last recorded
-> on `2.1.220`.** The `2.1.220` pin completed three isolated scenarios through Devin CLI
-> `3000.2.17` and model `swe-1-7-lightning`; that final live run proved client-owned `Read`,
-> `Edit`, and `Bash` turns, successful `npm test` results, project command and skill
-> discovery, Devin-only routing, and zero Claude egress. The pin was then raised to `2.1.258`
-> (the CLI generation OmniRoute's Claude identity impersonates, and the first line that ships
-> the Fable 5.1 tier natively). On the new pin the install layer and `claude --version` were
-> verified on the pinned base image, and the bridge unit suite, `compose config` and the
-> static isolation proof pass — but the offline mock scenario and the live three-scenario
-> suite have not been re-run yet. Re-run them (see "Updating pinned tools") before relying on
-> the bridge with this pin.
+> **Current status: pinned Claude Code `2.1.337` and Devin CLI `3000.16.16`; offline and live
+> validation last recorded on `2.1.220`.** The `2.1.220` pin completed three isolated scenarios
+> through Devin CLI `3000.2.17` and model `swe-1-7-lightning`; that final live run proved
+> client-owned `Read`, `Edit`, and `Bash` turns, successful `npm test` results, project command
+> and skill discovery, Devin-only routing, and zero Claude egress. The pins were then raised
+> to `2.1.258` and later to `2.1.337` with Devin CLI `3000.16.16` and Node `26.14.0`. On the
+> current pins the tool-install layers were built on the pinned base image (linux/arm64), the
+> Devin archive checksum verified, and `claude --version` and `devin --version` ran;
+> `compose config` passes. The offline mock scenario and the live three-scenario suite have
+> not been re-run since `2.1.220`. Re-run them (see "Updating pinned tools") before relying on
+> the bridge with these pins.
 
 ## Architecture
 
 ```text
-Claude Code 2.1.258 (isolated non-root Linux container)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
   -> devin-cli-agentic (Claude-format, no-auth provider)
   -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
@@ -185,8 +185,8 @@ Remove the complete bridge-owned environment, including named volumes:
 
 ## Limits
 
-- The bridge relies on the fixed no-tools `summarizer` role because Devin CLI `3000.2.17`
-  does not expose a neutral no-tools ACP agent. The adapter compensates for summary-shaped
+- The bridge relies on the fixed no-tools `summarizer` role because Devin CLI (checked on
+  `3000.2.17`) does not expose a neutral no-tools ACP agent. The adapter compensates for summary-shaped
   intermediate responses, but one bounded repair can still fail explicitly.
 - Live ACP calls can return transient `502`/`504` responses. The harness spaces scenarios;
   persistent failure remains fail-closed and never selects another provider.

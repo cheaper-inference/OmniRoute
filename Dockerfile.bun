@@ -16,7 +16,7 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 # Install and verify the npm lockfile on the target platform before using Bun.
-FROM node:26.13.0-trixie-slim@sha256:5adad64f9a1fca2d51972caa65983634c8a774eb300d72b20f7f2a0f60368072 AS node-deps
+FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS node-deps
 WORKDIR /app
 
 RUN npm install -g --ignore-scripts --no-audit --no-fund npm@11.15.0 \
@@ -90,7 +90,7 @@ RUN sh scripts/docker/bun-build-retry.sh bun run --quiet build
 # Debian trixie accumulates CVEs awaiting fixes. Wolfi republishes patched packages.
 # Copy Bun from base to keep the builder's pinned version on Wolfi's newer glibc.
 # Keep oven/bun's bun UID/GID 1000 so existing data volumes remain writable.
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709 AS runtime-os
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd AS runtime-os
 WORKDIR /app
 # Same as Dockerfile's runtime-os: drop the exact-version pins apko writes into /etc/apk/world and
 # bring the pinned base's own packages to the build-time index, retrying apk like Dockerfile does.

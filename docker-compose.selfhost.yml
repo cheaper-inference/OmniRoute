@@ -18,7 +18,7 @@
 
 services:
   redis:
-    image: docker.io/library/redis:8.6.5-alpine
+    image: docker.io/library/redis:8.8.5-alpine
     container_name: omniroute-redis
     restart: unless-stopped
     # No port published to the host — the app reaches Redis over the compose
