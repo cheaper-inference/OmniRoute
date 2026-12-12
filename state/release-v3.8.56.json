@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b297",
+    "batchId": "b298",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b297-83815c236869",
-    "candidateSha": "83815c236869269c0cb7796ec1f5de0b2d668be0",
-    "baseSha": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
-    "treeSha": "ca72195f4ad74d551aebddc9224783f42a07e1ca",
+    "candidateRef": "omni-queue/release-v3.8.56/b298-d3983541c8ae",
+    "candidateSha": "d3983541c8aefc3681bbc36049ff8b1cc2c4114a",
+    "baseSha": "83815c236869269c0cb7796ec1f5de0b2d668be0",
+    "treeSha": "f2681d877bb7d5bd11a8bdb81b2b38039970307e",
     "prs": [
+      {
+        "n": 22715,
+        "head": "3cd17f75ebe451fa0055381927a9c794823288bb",
+        "title": "fix(auth): strip OIDC issuer trailing slashes without a backtracking regex",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-12T09:36:00Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-12T09:37:06.246Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
+    "chainPrs": [
       {
         "n": 22709,
         "head": "3e9bbfe798b877ded38b4ab433c615bd76890b73",
@@ -24,14 +38,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-12T09:22:35Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-12T09:23:28.515Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "83815c236869269c0cb7796ec1f5de0b2d668be0",
+      "ref": "omni-queue/release-v3.8.56/b297-83815c236869",
+      "status": "green",
+      "startedAt": "2026-12-12T09:23:28.515Z",
+      "signatures": []
+    },
     {
       "baseSha": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
       "ref": "omni-queue/release-v3.8.56/b296-25148cc8ec8e",
@@ -94,13 +110,6 @@
       "status": "green",
       "startedAt": "2026-12-11T21:12:39.620Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6dcd3beb4d73ac8373acd7434431c5175e2aa415",
-      "ref": "omni-queue/release-v3.8.56/b277-6dcd3beb4d73",
-      "status": "green",
-      "startedAt": "2026-12-11T20:07:28.953Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -109,45 +118,13 @@
   "counters": {
     "batchSeq": 298,
     "ciRuns": 174,
-    "landedPrs": 321,
-    "landedBatches": 159,
+    "landedPrs": 323,
+    "landedBatches": 160,
     "redBatches": 18,
     "bisections": 3,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T14:45:26.372Z",
-      "type": "checks-green",
-      "batchId": "b125",
-      "prs": [
-        19721,
-        20210,
-        20413,
-        20416,
-        20472
-      ],
-      "sha": "a49629c78035c5333ab7f2c3c7628e724c34e2fe",
-      "detail": "prefix 5 of 9 (parallel round)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48327661040"
-    },
-    {
-      "at": "2026-12-09T14:46:32.547Z",
-      "type": "checks-green",
-      "batchId": "b126",
-      "prs": [
-        19721,
-        20210,
-        20413,
-        20416,
-        20472,
-        21221,
-        21810
-      ],
-      "sha": "f9df40bb9f81b7f829b1ce5d3e7ae782925700fb",
-      "detail": "prefix 7 of 9 (parallel round)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48327807227"
-    },
     {
       "at": "2026-12-09T14:46:32.547Z",
       "type": "bisect-split",
@@ -2926,9 +2903,32 @@
       ],
       "sha": "83815c236869269c0cb7796ec1f5de0b2d668be0",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48959415485"
+    },
+    {
+      "at": "2026-12-12T09:46:01.242Z",
+      "type": "land-blessed",
+      "batchId": "b297",
+      "prs": [
+        22709,
+        22454
+      ],
+      "sha": "83815c236869269c0cb7796ec1f5de0b2d668be0",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48959415485"
+    },
+    {
+      "at": "2026-12-12T09:46:04.340Z",
+      "type": "landed",
+      "batchId": "b297",
+      "prs": [
+        22709,
+        22454
+      ],
+      "sha": "83815c236869269c0cb7796ec1f5de0b2d668be0",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48959415485"
     }
   ],
-  "updatedAt": "2026-12-12T09:45:59.124Z",
+  "updatedAt": "2026-12-12T09:46:19.144Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2939,46 +2939,5 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-12T09:36:42.517Z",
-  "stack": [
-    {
-      "batchId": "b298",
-      "candidateRef": "omni-queue/release-v3.8.56/b298-d3983541c8ae",
-      "candidateSha": "d3983541c8aefc3681bbc36049ff8b1cc2c4114a",
-      "baseSha": "83815c236869269c0cb7796ec1f5de0b2d668be0",
-      "compareSha": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
-      "treeSha": "f2681d877bb7d5bd11a8bdb81b2b38039970307e",
-      "prs": [
-        {
-          "n": 22715,
-          "head": "3cd17f75ebe451fa0055381927a9c794823288bb",
-          "title": "fix(auth): strip OIDC issuer trailing slashes without a backtracking regex",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-12T09:36:00Z"
-        }
-      ],
-      "chainPrs": [
-        {
-          "n": 22709,
-          "head": "3e9bbfe798b877ded38b4ab433c615bd76890b73",
-          "title": "feat(electron): cut automatic network calls in the Microsoft Store edition",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-12T09:20:01Z"
-        },
-        {
-          "n": 22454,
-          "head": "7d74ca7725097ff0bea8386e542fc1c70c0a174b",
-          "title": "feat(providers): add Radar v2 plan 09 wave 5 chat providers",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-12T09:22:35Z"
-        }
-      ],
-      "startedAt": "2026-12-12T09:37:06.246Z",
-      "status": "testing"
-    }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-12T09:45:59.124Z"
-  }
+  "lastFullReadAt": "2026-12-12T09:46:15.141Z"
 }
