@@ -45,8 +45,9 @@ test("SEARCH_PROVIDERS has all registered providers", () => {
   assert.ok(SEARCH_PROVIDERS["parallel-search"], "parallel-search should exist");
   assert.ok(SEARCH_PROVIDERS["keenable-search"], "keenable-search should exist");
   assert.ok(SEARCH_PROVIDERS["codex-search"], "codex-search should exist");
+  assert.ok(SEARCH_PROVIDERS["deepseek-search"], "deepseek-search should exist");
   assert.ok(SEARCH_PROVIDERS["aimlapi-search"], "AI/ML API Toolbox should exist");
-  assert.equal(Object.keys(SEARCH_PROVIDERS).length, 25);
+  assert.equal(Object.keys(SEARCH_PROVIDERS).length, 26);
 });
 
 test("duckduckgo-free config is a no-key, fallback-only provider", () => {
@@ -180,7 +181,8 @@ test("zai-search config is correct", () => {
 
 test("getAllSearchProviders returns flat list", () => {
   const all = getAllSearchProviders();
-  assert.equal(all.length, 25);
+  assert.equal(all.length, 26);
+  assert.ok(all.some((p) => p.id === "deepseek-search"));
   assert.ok(all.some((p) => p.id === "parallel-search"));
   assert.ok(all.some((p) => p.id === "keenable-search"));
   assert.ok(all.some((p) => p.id === "aimlapi-search"));

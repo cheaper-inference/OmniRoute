@@ -32,6 +32,7 @@ import { anysearchFetch } from "../executors/anysearch-fetch.ts";
 import { parallelFetch } from "../executors/parallel-fetch.ts";
 import { keenableFetch } from "../executors/keenable-fetch.ts";
 import { aimlapiFetch } from "../executors/aimlapi-fetch.ts";
+import { deepseekFetch } from "../executors/deepseek-fetch.ts";
 import type { WebFetchProviderId } from "../config/webFetchProviders.ts";
 export { WEB_FETCH_PROVIDERS, type WebFetchProviderId } from "../config/webFetchProviders.ts";
 
@@ -191,6 +192,14 @@ async function handleWebFetch(
 
       case "aimlapi":
         return await aimlapiFetch({ url: req.url, format, includeMetadata, credentials });
+      case "deepseek-search":
+        // DeepSeek fetch is markdown-only; deepseekFetch rejects other formats with 400.
+        return await deepseekFetch({
+          url: req.url,
+          format,
+          includeMetadata,
+          credentials,
+        });
 
       case "context7":
         // Context7 returns llms.txt text only: html/links/screenshot formats are

@@ -9,6 +9,7 @@ export const WEB_FETCH_PROVIDERS = Object.freeze([
   "nimble-search",
   "parallel-search",
   "keenable-search",
+  "deepseek-search",
   "aimlapi",
 ] as const);
 
@@ -39,4 +40,5 @@ export const WEB_FETCH_FREE_QUOTA: Readonly<
   // Search and Fetch share the organization's allowance. https://docs.keenable.ai/credits
   "keenable-search": { monthly: 100_000, unit: "requests", sharedWithSearch: true },
   aimlapi: { monthly: 0, unit: "requests" },
+  "deepseek-search": { monthly: 0, unit: "requests" },
 };

@@ -79,6 +79,7 @@ test("v1 search GET lists all search providers", async () => {
     "keenable-search",
     "aimlapi-search",
     "codex-search",
+    "deepseek-search",
   ]);
 });
 
