@@ -138,12 +138,15 @@ const COMMAND_CODE_PASSTHROUGH_FIELDS = [
 
 // ── OpenAi Flat Body Builder (/provider/v1/chat/completions) ─────────────────
 
+function resolveCommandCodeWireModel(body: unknown, fallbackModel: string): string {
+  const bodyModel = isRecord(body) ? stringValue(body.model)?.trim() : undefined;
+  return normalizeCommandCodeWireModel(bodyModel || fallbackModel);
+}
+
 function buildOpenAiBody(model: string, body: unknown, stream: boolean): { body: JsonRecord } {
   const input = isRecord(body) ? { ...(body as JsonRecord) } : {};
 
-  const resolvedModel = normalizeCommandCodeWireModel(
-    typeof input.model === "string" && input.model.trim().length > 0 ? input.model : model
-  );
+  const resolvedModel = resolveCommandCodeWireModel(input, model);
 
   const out: JsonRecord = {
     ...input,
@@ -1072,6 +1075,47 @@ export class CommandCodeExecutor extends BaseExecutor {
     return headers;
   }
 
+  private async applyProviderRecoveries(input: {
+    response: Response;
+    url: string;
+    model: string;
+    body: unknown;
+    headers: Record<string, string>;
+    signal?: AbortSignal;
+  }): Promise<{ response: Response; body: unknown }> {
+    const fetchOptions: RequestInit = {
+      method: "POST",
+      headers: input.headers,
+      signal: input.signal,
+    };
+    const fetchFn = (fetchUrl: string, fetchOpts: RequestInit) => fetch(fetchUrl, fetchOpts);
+
+    // #14629: reach the reactive reasoning_effort 400 clamp-and-retry chain,
+    // otherwise unreachable here since execute() never calls super.execute()
+    // (see open-sse/executors/base/reasoningEffortRecovery.ts).
+    const recovery = await applyReasoningEffortRecovery({
+      response: input.response,
+      url: input.url,
+      provider: this.provider,
+      model: input.model,
+      body: input.body,
+      fetchOptions,
+      fetchFn,
+    });
+    const downgraded = await applyFieldDowngradeRecovery({
+      response: recovery.response,
+      url: input.url,
+      provider: this.provider,
+      model: input.model,
+      body: recovery.body,
+      fetchOptions,
+      fetchFn,
+      serializeBody: (retryBody) => JSON.stringify(retryBody),
+      strippedFields: new Set<string>(),
+    });
+    return { response: downgraded, body: recovery.body };
+  }
+
   async execute({
     model,
     body,
@@ -1090,18 +1134,13 @@ export class CommandCodeExecutor extends BaseExecutor {
     // (alias -> real id, #12826) or a provider-prefixed id (`cmd/...`), and
     // selecting the endpoint from the un-rewritten `model` would send a Claude
     // body to the chat endpoint (or the reverse).
-    const wireModel = normalizeCommandCodeWireModel(
-      isRecord(body) && typeof body.model === "string" && body.model.trim().length > 0
-        ? body.model
-        : model
-    );
+    const wireModel = resolveCommandCodeWireModel(body, model);
     const sanitizedBody = sanitizeReasoningEffortForProvider(body, this.provider, wireModel);
     const { body: initialTransformedBody } = buildOpenAiBody(wireModel, sanitizedBody, stream);
-    let transformedBody: unknown = initialTransformedBody;
     // Route by body shape: a Responses-shaped body (targetFormat openai-responses)
     // must hit /provider/v1/responses, where `reasoning: {"effort":"none"}` is
     // honored; the chat endpoint silently drops it.
-    const url = isResponsesShapedBody(transformedBody)
+    const url = isResponsesShapedBody(initialTransformedBody)
       ? this.buildResponsesUrl()
       : this.buildUrl(wireModel);
 
@@ -1114,38 +1153,20 @@ export class CommandCodeExecutor extends BaseExecutor {
       providerSpecificData,
     });
 
-    let upstream = await fetch(url, {
+    const initialUpstream = await fetch(url, {
       method: "POST",
       headers,
-      body: JSON.stringify(transformedBody),
+      body: JSON.stringify(initialTransformedBody),
       signal: abortSignal,
     });
 
-    // #14629: reach the reactive reasoning_effort 400 clamp-and-retry chain,
-    // otherwise unreachable here since this override never calls
-    // super.execute() (see open-sse/executors/base/reasoningEffortRecovery.ts).
-    const recovery = await applyReasoningEffortRecovery({
-      response: upstream,
+    const { response: upstream, body: transformedBody } = await this.applyProviderRecoveries({
+      response: initialUpstream,
       url,
-      provider: this.provider,
       model: wireModel,
-      body: transformedBody,
-      fetchOptions: { method: "POST", headers, signal: abortSignal },
-      fetchFn: (fetchUrl, fetchOpts) => fetch(fetchUrl, fetchOpts),
-    });
-    upstream = recovery.response;
-    transformedBody = recovery.body;
-
-    upstream = await applyFieldDowngradeRecovery({
-      response: upstream,
-      url,
-      provider: this.provider,
-      model: wireModel,
-      body: transformedBody,
-      fetchOptions: { method: "POST", headers, signal: abortSignal },
-      fetchFn: (fetchUrl, fetchOpts) => fetch(fetchUrl, fetchOpts),
-      serializeBody: (retryBody) => JSON.stringify(retryBody),
-      strippedFields: new Set<string>(),
+      body: initialTransformedBody,
+      headers,
+      signal: abortSignal,
     });
 
     if (upstream.ok) {
