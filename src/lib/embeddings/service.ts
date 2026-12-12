@@ -199,6 +199,9 @@ export async function createEmbeddingResponse(
     }
   }
   let dynamicProviders: ReturnType<typeof buildDynamicEmbeddingProvider>[] = [];
+  // Dynamic providers are keyed by node prefix, but connections and error classification
+  // use the node id (`openai-compatible-chat-…`). Keep the mapping for connectionProvider.
+  const dynamicNodeIdByPrefix = new Map<string, string>();
   try {
     const nodes = (await getCachedProviderNodes()) as unknown as EmbeddingProviderNodeRow[];
     dynamicProviders = (Array.isArray(nodes) ? nodes : [])
@@ -214,6 +217,7 @@ export async function createEmbeddingResponse(
       })
       .map((n) => {
         try {
+          if (n.id && n.prefix) dynamicNodeIdByPrefix.set(n.prefix, n.id);
           return buildDynamicEmbeddingProvider(n);
         } catch (err) {
           log.error("EMBED", `Skipping invalid provider_node ${n.prefix}: ${err}`);
@@ -256,6 +260,15 @@ export async function createEmbeddingResponse(
     getEmbeddingProvider(provider) ||
     null;
   let credentialsProviderId = provider;
+  // A local custom node matched by prefix: classify its failures by node id, the way the
+  // remote-node fallback below does, so the per-model rules for compatible providers apply.
+  if (
+    !options.resolvedProvider &&
+    providerConfig &&
+    providerConfig === dynamicProviders.find((dp) => dp.id === provider)
+  ) {
+    credentialsProviderId = dynamicNodeIdByPrefix.get(provider) ?? provider;
+  }
   const keyConnections = options.allowedConnections ?? null;
 
   // #11088: synced-endpoint route — the connection advertising this endpoint
@@ -607,12 +620,15 @@ export async function createEmbeddingResponse(
   }
 
   // #10347: cool down the account on hard errors (402 subscription expired,
-  // 401 revoked, 403 forbidden, 404 model gone, 429 rate limit, 5xx server
-  // errors) so the next embedding request skips this account. Mirrors chat.ts
-  // behavior.
+  // 401 revoked, 403 forbidden, 429 rate limit, 5xx server errors) so the next
+  // embedding request skips this account. Mirrors chat.ts behavior.
   // Skip for 400 (bad request) — the account is fine, the request was wrong.
+  // Skip for 404 too: the embeddings endpoint or model is not served here (e.g. a
+  // compatible chat provider with no /embeddings). Another account of the same
+  // provider would 404 the same way, and the model lockout key carries no endpoint,
+  // so recording it would also take this model (or the connection) out of chat.
   // Best-effort: don't block the error response on the DB write.
-  const HARD_ERROR_STATUSES = new Set([401, 402, 403, 404, 429, 500, 502, 503, 504]);
+  const HARD_ERROR_STATUSES = new Set([401, 402, 403, 429, 500, 502, 503, 504]);
   if (
     credentials &&
     "connectionId" in credentials &&
