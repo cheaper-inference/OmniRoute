@@ -30,6 +30,9 @@ import { appendSyncedEffortVariants } from "@omniroute/open-sse/utils/syncedEffo
 
 type JsonRecord = Record<string, unknown>;
 
+// Providers whose model set is discovered per account (Antigravity live catalog).
+const ACP_LIVE_CATALOG_PROVIDERS = new Set(["agy", "agy-acp", "antigravity"]);
+
 type BuilderModelSource = "imported" | "system" | "custom" | "fallback";
 type BuilderConnectionStatus = "active" | "inactive" | "rate-limited" | "error";
 type ProviderVisual = { icon: string; color: string; source: "system" | "provider-node" };
@@ -495,7 +498,18 @@ function buildModelOptions(
   customModels: CustomModelLike[]
 ): Map<string, ComboBuilderModelOption> {
   const modelMap = new Map<string, ComboBuilderModelOption>();
-  const fallbackModels = getCompatibleFallbackModels(providerId, builtInModels);
+  // The ACP transports' live catalog is authoritative per account: a built-in
+  // row whose family the account never offers 404s when picked, so only keep
+  // built-ins that are themselves synced or whose family name is.
+  const liveIds = new Set(syncedModels.map((model) => model.id).filter(Boolean) as string[]);
+  const authoritative = ACP_LIVE_CATALOG_PROVIDERS.has(providerId) && liveIds.size > 0;
+  const visibleBuiltIns = authoritative
+    ? builtInModels.filter(
+        (model) =>
+          liveIds.has(model.id) || [...liveIds].some((liveId) => liveId.startsWith(`${model.id}-`))
+      )
+    : builtInModels;
+  const fallbackModels = getCompatibleFallbackModels(providerId, visibleBuiltIns);
 
   for (const model of syncedModels) {
     const resolved = getResolvedModelCapabilities({
@@ -582,7 +596,7 @@ function buildModelOptions(
     }
   }
 
-  for (const model of builtInModels) {
+  for (const model of visibleBuiltIns) {
     const resolved = getResolvedModelCapabilities({
       provider: providerId,
       model: toStringOrNull(model.id),
@@ -606,7 +620,7 @@ function buildModelOptions(
   // when a connection's synced row does not include supportedThinkingEfforts.
   // Feed those declarations through the same catalog variant utility, while
   // copying the merged base option so aliases retain its metadata and source.
-  const staticCatalogShaped = builtInModels
+  const staticCatalogShaped = visibleBuiltIns
     .filter(
       (m): m is RegistryModel & { supportedThinkingEfforts: readonly string[] } =>
         typeof m.id === "string" &&
