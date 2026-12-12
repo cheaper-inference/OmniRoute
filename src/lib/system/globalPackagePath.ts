@@ -1,8 +1,10 @@
 import { execFile } from "child_process";
 import { promisify } from "util";
 import { existsSync } from "fs";
+import { readFile } from "node:fs/promises";
 import path from "path";
-import { PROJECT_ROOT } from "./autoUpdate";
+import { z } from "zod";
+import { PROJECT_ROOT, resolveRuntimeModuleDir } from "./autoUpdate";
 
 const execFileAsync = promisify(execFile);
 
@@ -13,6 +15,26 @@ type ExecFileLike = (
 ) => Promise<{ stdout: string | Buffer }>;
 
 type ExistsLike = (target: string) => boolean;
+
+const installedManifestSchema = z.object({
+  name: z.literal("omniroute"),
+  version: z.string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/),
+});
+
+/** Read the npm wrapper above `dist/` (or legacy `app/`) from the original CLI entry path. */
+export async function readInstalledOmnirouteVersion(): Promise<string | null> {
+  // npm can replace the install directory while the running process still has its old cwd.
+  const packageDir = path.dirname(resolveRuntimeModuleDir(""));
+  if (!path.isAbsolute(packageDir) || path.basename(packageDir) !== "omniroute") return null;
+
+  try {
+    const manifest = await readFile(path.join(packageDir, "package.json"), "utf8");
+    const parsed = installedManifestSchema.safeParse(JSON.parse(manifest));
+    return parsed.success ? parsed.data.version : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Resolve the real install directory of the globally-installed `omniroute` package — the directory

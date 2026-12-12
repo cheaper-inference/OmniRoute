@@ -48,8 +48,13 @@ import {
 import { hasEligibleConnectionForModel } from "@/domain/connectionModelRules";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
+import { useModelCapabilityProbes } from "@/shared/hooks/useModelCapabilityProbes";
 import { fetchProviderModels, type ProviderDegradation } from "./modelSelectDiscovery";
 import { DiscoveryDegradedNotice } from "./DiscoveryDegradedNotice";
+import {
+  ModelCapabilityProbeBadge,
+  ModelCapabilityProbeControls,
+} from "./ModelCapabilityProbeControls";
 
 // Model/combo chips: compact pill on the kit outline Button (toggle via aria-pressed).
 const CHIP_CLASS = "h-auto min-h-0 rounded-xl px-2 py-1 text-xs font-medium";
@@ -505,13 +510,6 @@ export default function ModelSelectModal({
     hiddenModelsByProvider,
   ]);
 
-  // Filter combos by search query
-  const filteredCombos = useMemo(() => {
-    if (!searchQuery.trim()) return combos;
-    const query = searchQuery.toLowerCase();
-    return combos.filter((c) => c.name.toLowerCase().includes(query));
-  }, [combos, searchQuery]);
-
   // Filter models by search query
   const filteredGroups = useMemo(() => {
     if (!searchQuery.trim()) return groupedModels;
@@ -542,7 +540,7 @@ export default function ModelSelectModal({
   }, [groupedModels, searchQuery]);
 
   // Filter models by connection eligibility when toggle is on
-  const connectionFilteredGroups = useMemo(() => {
+  const eligibleGroups = useMemo(() => {
     if (!showConfiguredOnly) return filteredGroups;
 
     const result: Record<string, any> = {};
@@ -559,6 +557,17 @@ export default function ModelSelectModal({
     });
     return result;
   }, [filteredGroups, showConfiguredOnly, activeProviders]);
+
+  const probes = useModelCapabilityProbes(isOpen, eligibleGroups, activeProviders);
+  const connectionFilteredGroups = probes.groups;
+
+  // Filter combos by search query
+  const filteredCombos = useMemo(() => {
+    if (probes.filters.size > 0) return [];
+    if (!searchQuery.trim()) return combos;
+    const query = searchQuery.toLowerCase();
+    return combos.filter((c) => c.name.toLowerCase().includes(query));
+  }, [combos, probes.filters.size, searchQuery]);
 
   // Flat list of currently visible provider models (respects search + configured-only).
   // Used by Select all / Unselect all — does not include the Combos section.
@@ -903,6 +912,10 @@ export default function ModelSelectModal({
           )}
         </div>
 
+        {probes.showControls && (
+          <ModelCapabilityProbeControls {...probes} ready={probes.ready && !testingProviders} />
+        )}
+
         {showProviderTestControls && (
           <div
             className="rounded-lg border border-border bg-bg-subtle px-2.5 py-2 space-y-2"
@@ -1097,6 +1110,7 @@ export default function ModelSelectModal({
                   const isSelected = isValueSelected(model.value);
                   const isAdded = addedModelValues.includes(model.value);
                   const testStatus = modelTestStatus[model.value];
+                  const evidence = probes.evidenceFor(providerId, model.value);
                   return (
                     <Button
                       key={model.id}
@@ -1133,6 +1147,9 @@ export default function ModelSelectModal({
                         <span className="ml-1 rounded px-1 py-px text-3xs font-semibold uppercase tracking-wide bg-error/20 text-error">
                           fail
                         </span>
+                      )}
+                      {evidence && (
+                        <ModelCapabilityProbeBadge capabilities={evidence} now={probes.now} />
                       )}
                     </Button>
                   );

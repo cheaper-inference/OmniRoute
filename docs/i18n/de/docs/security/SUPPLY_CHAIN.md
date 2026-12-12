@@ -4,24 +4,36 @@
 
 ---
 
-OmniRoute veröffentlicht npm + Docker Artefakte. Diese Gates bieten Provenienz, Inventar (SBOM) und CVE-Scanning, alles OSS, integriert in Release-Workflows.
-**Advisory-first**-Haltung — sie melden jetzt, stufen auf blockierend hoch nach dem 1. grünen Release.
+OmniRoute veröffentlicht npm + Docker Artefakte. Diese Gates ermöglichen Provenienz-, Inventar- (SBOM) und CVE -Scanning, alles OSS, eingebunden in Release-Workflows.** Beratung zuerst** Haltung — die sie jetzt melden, nach der ersten grünen Veröffentlichung zum Blockieren hochstufen.
 
-| Gate                  | Tool                                           | Wo                            | Blockiert?                            | Ausgabe                                           |
-| :-------------------- | :--------------------------------------------- | :---------------------------- | :------------------------------------ | :------------------------------------------------ |
-| SLSA Provenienz (npm) | `npm --provenance` (OIDC)                      | `npm-publish.yml`             | nur wenn Veröffentlichung fehlschlägt | Badge npmjs / `npm audit signatures`              |
-| SBOM npm              | `@cyclonedx/cyclonedx-npm`                     | `npm-publish.yml`             | nur wenn Generierung fehlschlägt      | Release-Asset + Artefakt                          |
-| SBOM Image            | `anchore/sbom-action` (syft)                   | `docker-publish.yml` (merge)  | beratend                              | CycloneDX-Artefakt                                |
-| Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | beratend                              | SARIF (HIGH+CRITICAL) → Sicherheits-Tab           |
-| Trivy CRITICAL Gate   | `aquasecurity/trivy-action`                    | `docker-publish.yml` (merge)  | **blockierend**                       | `exit-code: '1'` bei behebbarem CRITICAL          |
-| osv vulnCount         | `osv-scanner` (`check:vuln-ratchet --ratchet`) | `ci.yml` (`quality-extended`) | **blockierend**                       | rastet `metrics.vulnCount` ein (Richtung:abwärts) |
-| OpenSSF Scorecard     | `ossf/scorecard-action`                        | `scorecard.yml` (cron)        | beratend                              | SARIF → Sicherheit + Badge                        |
+| Tor                         | Werkzeug                                                                                  | Wo                                             | Blöcke?                                   | Ausgabe                                                   |
+| --------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------- | --------------------------------------------------------- |
+| SLSA Herkunft (NPM)         | `npm --provenance` (OIDC)                                                                 | `npm-publish.yml`                              | Nur wenn die Veröffentlichung fehlschlägt | Abzeichen npmjs / `npm audit signatures`                  |
+| SBOM npm                    | `@cyclonedx/cyclonedx-npm`                                                                | `npm-publish.yml`                              | nur wenn die Generierung fehlschlägt      | Geben Sie das Asset- + -Artefakt frei                     |
+| SBOM Bild                   | `anchore/sbom-action` (syft)                                                              | `docker-publish.yml` (zusammenführen)          | beratend                                  | CycloneDX Artefakt                                        |
+| SBOM -Bildbescheinigung     | BuildKit über `docker/build-push-action` (`sbom: generator=…`, angehefteter Syft-Scanner) | `docker-publish.yml` (Build, alle 4 Varianten) | nur wenn der Build fehlschlägt            | SPDX SBOM an den Bildindex in der Registrierung angehängt |
+| Bildnachweis der Provenienz | BuildKit über `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (Build, alle 4 Varianten) | nur wenn der Build fehlschlägt            | SLSA -Provenienz an den Bildindex im Register angehängt   |
+| Trivy CVE (SARIF)           | `aquasecurity/trivy-action`                                                               | `docker-publish.yml` (zusammenführen)          | beratend                                  | SARIF (HIGH+CRITICAL) → Registerkarte „Sicherheit“.       |
+| Trivy CRITICAL Tor          | `aquasecurity/trivy-action`                                                               | `docker-publish.yml` (zusammenführen)          | **Blockierung**                           | `exit-code: '1'` auf reparierbarem CRITICAL               |
+| osv vulnCount               | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                            | `ci.yml` (`quality-extended`)                  | **Blockierung**                           | Ratschen `metrics.vulnCount` (Richtung: unten)            |
+| OpenSSF Scorecard           | `ossf/scorecard-action`                                                                   | `scorecard.yml` (cron)                         | beratend                                  | SARIF → Sicherheits- + Abzeichen                          |
 
-Die Image-CVE-Ratsche verwendet **zwei Schritte** in `docker-publish.yml`: der SARIF-Schritt
-(`HIGH,CRITICAL`, `exit-code: 0`) hält HIGH+CRITICAL im Sicherheits-Tab sichtbar,
-ohne zu blockieren; der _CRITICAL Gate_-Schritt (`severity: CRITICAL`, `ignore-unfixed: true`,
-`exit-code: 1`) lässt das Release bei einem CRITICAL CVE **mit verfügbarem Fix** fehlschlagen. `ignore-unfixed`
-verhindert das Blockieren des Releases für einen Basis-Image-CVE ohne Upstream-Patch.
+Sowohl `audit:deps` als auch `check:vuln-ratchet` überspringen die Advisories, die von einem überprüften, ablaufenden Eintrag in `config/quality/dependency-audit-exceptions.json` abgedeckt werden (nur Entwicklerpfade, nur aufgelistete und nicht kritische Advisories). Siehe `docs/architecture/QUALITY_GATES.md` → „Ausnahmen bei der Abhängigkeitsempfehlung“.
+
+Das Bild CVE Ratsche verwendet** zwei Schritte** in `docker-publish.yml`: Der SARIF Schritt (`HIGH,CRITICAL`, `exit-code: 0`) hält HIGH+CRITICAL auf der Registerkarte „Sicherheit“ sichtbar, ohne zu blockieren; Der _KRITISCHE Gate-Schritt (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) schlägt bei der Freigabe auf einem CRITICAL CVE fehl** mit einem Fix verfügbar** . `ignore-unfixed` verhindert das Blockieren der Veröffentlichung für ein Basis-Image CVE ohne einen Upstream-Patch.
+
+## Überprüfung von Bildbescheinigungen
+
+Das zertifizierte SPDX SBOM deckt die letzte Bildstufe ab, die die BuildKit Standardeinstellung darstellt. Der `merge` Job verwendet weiterhin `anchore/sbom-action`, um ein ergänzendes CycloneDX SBOM als Workflow-Ausführungsartefakt für andere Versionen als `main` zu veröffentlichen.
+
+Ersetzen Sie `<version>` durch eine veröffentlichte Version, die Attestierungen enthält, und führen Sie diese Befehle aus.
+
+```sh
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
+```
+
+Dieselben Befehle funktionieren mit den Tag-Suffixen `-web`, `-bun` und `-web-bun` sowie mit dem `diegosouzapw/omniroute` Image auf Docker Hub.
 
 ## ⚠️ CVE-Varianz (blockierende osv/Trivy Gates)
 

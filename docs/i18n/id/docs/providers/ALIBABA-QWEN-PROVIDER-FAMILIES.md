@@ -4,9 +4,7 @@
 
 ---
 
-Dokumen ini mencatat keputusan implementasi untuk
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Produk publik direpresentasikan
-sebagai empat keluarga penyedia. Wilayah merupakan data koneksi, bukan produk terpisah.
+Dokumen ini mencatat keputusan implementasi untuk [Masalah #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Produk publik direpresentasikan sebagai empat keluarga penyedia. Wilayah adalah data koneksi, bukan produk terpisah.
 
 ## Keputusan
 
@@ -27,17 +25,16 @@ karena pengguna memperoleh kunci dan mengelola akun melalui antarmuka produk yan
 Alibaba dan Qwen Cloud Token Plan menggunakan keluarga endpoint yang berbeda, sehingga keempat
 produk tersebut tetap menggunakan ID penyedia yang terpisah.
 
-## Matriks endpoint
+## Matriks titik akhir
 
-| Keluarga penyedia       | `global-sg`                                                              | `china-beijing`                                                      | Format protokol |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI          |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic       |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI          |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI          |
+| Keluarga penyedia       | `global-sg`                                                              | `china-beijing`                                                      | Format kawat |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
 
-Kunci API dan endpoint harus berasal dari produk dan wilayah yang sama. Memilih wilayah akan
-mengubah endpoint prasetel yang digunakan oleh validasi dan permintaan normal.
+Kunci API dan titik akhir harus berasal dari produk dan wilayah yang sama. Memilih wilayah akan mengubah titik akhir preset yang digunakan oleh validasi dan permintaan normal.
 
 ## Kontrak koneksi
 

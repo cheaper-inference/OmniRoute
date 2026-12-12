@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_Utolsó frissítés: 2026-06-28_
+🌐 **Nyelvek:** 🇺🇸 [Angol](./ARCHITECTURE.md) | 🇪🇹 [Amhara](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Arab](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azerbajdzsáni](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Bolgár](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Bengáli](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosnyák](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Cseh](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dán](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Német](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Görög](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Spanyol](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Észt](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Perzsa](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Finn](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Francia](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Ír](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Gudzsaráti](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausza](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Héber](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Hindi](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Horvát](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Örmény](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Indonéz](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Olasz](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Japán](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Grúz](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Khmer](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Kannada](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Koreai](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Litván](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Lett](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Malajálam](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Maráthi](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Maláj](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Máltai](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Burmai](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Nepáli](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Holland](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norvég](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Odia](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Pandzsábi](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filippínó](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Lengyel](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Portugál (Portugália)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Portugál (Brazília)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Román](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Orosz](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Szingaléz](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Szlovák](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Szlovén](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Szerb](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svéd](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Szuahéli](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tamil](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Telugu](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Thai](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Török](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Ukrán](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Urdu](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Üzbég](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Vietnámi](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Joruba](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Kínai (egyszerűsített)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Kínai (hagyományos)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## Vezetői összefoglaló
 
-OmniRoute egy helyi AI útválasztási átjáró és műszerfal, amely Next.js re épül. Egyetlen OpenAI-kompatibilis végpontot (`/v1/*`) biztosít, és a forgalmat több upstream szolgáltató között irányítja át fordítással, tartalékkal, tokenfrissítéssel és használat követéssel.
+Az OmniRoute egy Next.js-re épülő helyi AI-útválasztási átjáró és irányítópult.
+Egyetlen OpenAI-kompatibilis végpontot (`/v1/*`) biztosít, és a forgalmat több upstream szolgáltató között irányítja átfordítással, tartalékmegoldással, tokenfrissítéssel és használatkövetéssel.
 
-Alapvető képességek:
+Fő képességek:
 
-- OpenAI-kompatibilis API felület CLI/tools (394 szolgáltató, 159 végrehajtó modul)
-- Request/response fordítás a szolgáltatói formátumok között
-- Modell kombinált tartalék (több modell sorozat)
-- Strukturált kombinált lépések (`provider + model + connection`) `compositeTiers` futásidejű sorrendjével
-- Fiókszintű tartalék (szolgáltatónként több fiók)
-- Kvóta előzetes ellenőrzése és kvóta-tudatos P2C -fiók kiválasztása a fő csevegési útvonalon
-- OAuth + API-kulcs szolgáltató kapcsolatkezelés (27 OAuth szolgáltató modul)
-- Generáció beágyazása `/v1/embeddings` keresztül (18 szolgáltató)
-- Képgenerálás `/v1/images/generations` keresztül (10 + szolgáltató, 20 + modell)
-- Hang átírása `/v1/audio/transcriptions` keresztül (18 szolgáltató)
-- Szövegfelolvasó `/v1/audio/speech` keresztül (24 beépített szolgáltató)
-- Videó generálása `/v1/videos/generations` segítségével (ComfyUI + SD WebUI)
-- Zenegenerálás `/v1/music/generations` keresztül (ComfyUI)
-- Internetes keresés `/v1/search` keresztül (20 szolgáltató)
-- Moderálás `/v1/moderations` keresztül
-- Újrasorolás `/v1/rerank` keresztül
-- Gondoljon a címkeelemzésre (`<think>...</think>`) az érvelési modellekhez
-- Válasz fertőtlenítés a szigorú OpenAI SDK kompatibilitás érdekében
-- Szerepkör normalizálás (fejlesztői → rendszer, rendszer → felhasználó) a szolgáltatók közötti kompatibilitás érdekében
-- Strukturált kimenet átalakítás (json_schema → Gemini responseSchema)
-- Helyi megmaradás a szolgáltatók, kulcsok, álnevek, kombinációk, beállítások, árképzés számára (122 DB modul)
-- Usage/cost követés és kérésnaplózás
-- Opcionális felhőszinkronizálás multi-device/state szinkronizáláshoz
-- IP allowlist/blocklist API hozzáférés-vezérléshez
-- Gondolkodó költségvetés-menedzsment (passthrough/auto/custom/adaptive)
-- Globális rendszer azonnali befecskendezése
-- Munkamenet-követés és ujjlenyomatvétel
-- Fiókonként továbbfejlesztett díjkorlátozás szolgáltató-specifikus profilokkal
-- Megszakító minta a szolgáltatói rugalmasság érdekében
-- Mennydörgés elleni állományvédelem mutex zárral
-- Aláírás-alapú kérés deduplikációs gyorsítótár
-- Domain réteg: költségszabályok, tartalék házirend, kizárási szabályzat
+- OpenAI-kompatibilis API-felület CLI-k és eszközök számára (477 szolgáltató, 159 végrehajtómodul)
+- Kérés- és válaszátfordítás a szolgáltatói formátumok között
+- Modellkombinációs tartalékmegoldás (többmodellből álló sorozat)
+- Strukturált kombinációs lépések (`provider + model + connection`), futásidejű sorrendezéssel a `compositeTiers` alapján
+- Fiókszintű tartalékmegoldás (szolgáltatónként több fiók)
+- Kvóta-előellenőrzés és kvótatudatos P2C-fiókválasztás a fő csevegési útvonalon
+- OAuth- és API-kulcs-alapú szolgáltatói kapcsolatkezelés (27 OAuth-szolgáltatói modul)
+- Beágyazások generálása a `/v1/embeddings` használatával (18 szolgáltató)
+- Képgenerálás a `/v1/images/generations` használatával (10+ szolgáltató, 20+ modell)
+- Hangátírás a `/v1/audio/transcriptions` használatával (18 szolgáltató)
+- Szövegfelolvasás a `/v1/audio/speech` használatával (24 beépített szolgáltató)
+- Videógenerálás a `/v1/videos/generations` használatával (ComfyUI + SD WebUI)
+- Zene generálása a `/v1/music/generations` használatával (ComfyUI)
+- Webes keresés a `/v1/search` használatával (20 szolgáltató)
+- Moderációk a `/v1/moderations` használatával
+- Újrarangsorolás a `/v1/rerank` használatával
+- Think-címkék elemzése (`<think>...</think>`) következtetési modellekhez
+- Válaszok tisztítása a szigorú OpenAI SDK-kompatibilitás érdekében
+- Szerepnormalizálás (developer→system, system→user) a szolgáltatók közötti kompatibilitás érdekében
+- Strukturált kimenet konvertálása (json_schema → Gemini responseSchema)
+- Helyi perzisztencia szolgáltatókhoz, kulcsokhoz, aliasokhoz, kombinációkhoz, beállításokhoz és árazáshoz (122 DB-modul)
+- Használat- és költségkövetés, valamint kérések naplózása
+- Opcionális felhőszinkronizálás több eszköz és állapot szinkronizálásához
+- IP-engedélyezési és -tiltási lista az API-hozzáférés szabályozásához
+- Gondolkodási költségkeret kezelése (passthrough/auto/custom/adaptive)
+- Globális rendszerszintű prompt beszúrása
+- Munkamenetek követése és ujjlenyomat-készítése
+- Fiókonkénti továbbfejlesztett sebességkorlátozás szolgáltatóspecifikus profilokkal
+- Circuit breaker minta a szolgáltatói ellenálló képességhez
+- A thundering herd probléma elleni védelem mutex-zárolással
+- Aláírásalapú kérésdeduplikációs gyorsítótár
+- Tartományi réteg: költségszabályok, tartalékmegoldási szabályzat, zárolási szabályzat
 - Context Relay: munkamenet-átadási összefoglalók a fiókrotáció folytonosságához
-- Tartomány állapotának fennmaradása (SQLite átírási gyorsítótár tartalékok, költségvetések, zárolások, árammegszakítók számára)
-- Házirend motor a kérelmek központosított kiértékeléséhez (lockout → budget → backback)
-- Telemetria kérése p50/p95/p99 késleltetési összesítéssel
-- Kombinált céltelemetria és történelmi kombinált célállapot `combo_execution_key` / `combo_step_id` segítségével
-- Korreláció ID (X-Request-Id) a végpontok közötti nyomkövetéshez
-- Megfelelőségi audit naplózás API kulcsonkénti leiratkozással
-- Eval keretrendszer LLM minőségbiztosításhoz
-- Egészségügyi műszerfal valós idejű szolgáltatói megszakító állapottal
-- MCP szerver (110 eszköz) 3 átvitellel (stdio/SSE/Streamable HTTP)
-- A2A szerver (JSON-RPC 2.0 + SSE) készségekkel és feladatok életciklusával
-- Memóriarendszer (kivonás, injekció, előhívás, összegzés)
-- Skills rendszer (nyilvántartó, végrehajtó, homokozó, beépített készségek)
-- MITM proxy tanúsítványkezeléssel és DNS kezeléssel
-- Azonnali befecskendezésvédő köztes szoftver
-- Gyors tömörítési folyamat Cavemannel, RTK, halmozott folyamatokkal, tömörítési kombókkal, nyelvi csomagokkal és elemzésekkel
+- Tartományi állapot perzisztenciája (SQLite write-through gyorsítótár tartalékmegoldásokhoz, költségkeretekhez, zárolásokhoz és circuit breakerekhez)
+- Szabályzatmotor a kérések központi kiértékeléséhez (zárolás → költségkeret → tartalékmegoldás)
+- Kérés-telemetria p50/p95/p99 késleltetés-aggregációval
+- Kombinációs célpontok telemetriája és a korábbi kombinációs célpontok állapota a `combo_execution_key` / `combo_step_id` használatával
+- Korrelációs azonosító (X-Request-Id) a végpontok közötti nyomkövetéshez
+- Megfelelőségi auditnaplózás API-kulcsonkénti letiltási lehetőséggel
+- Értékelési keretrendszer az LLM-minőségbiztosításhoz
+- Állapotfigyelő irányítópult a szolgáltatói circuit breakerek valós idejű állapotával
+- MCP Server (110 eszköz) 3 átvitellel (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) képességekkel és feladat-életciklussal
+- Memóriarendszer (kinyerés, beszúrás, lekérés, összegzés)
+- Képességrendszer (nyilvántartás, végrehajtó, sandbox, beépített képességek)
+- MITM-proxy tanúsítványkezeléssel és DNS-kezeléssel
+- Promptinjektálás elleni védelmi middleware
+- Prompttömörítési folyamat Caveman, RTK, egymásra épülő folyamatok, tömörítési kombinációk, nyelvi csomagok és analitika támogatásával
 - ACP (Agent Communication Protocol) nyilvántartás
-- Moduláris OAuth szolgáltatók (22 egyedi modul a `src/lib/oauth/providers/` alatt)
-- Uninstall/full-uninstall szkriptek
-- OAuth környezetvédelmi javítási akció
-- WebSocket híd OpenAI-kompatibilis WS kliensekhez (`/v1/ws`)
-- Szinkron tokenkezelés (issue/revoke, ETag-verziójú konfigurációs csomag letöltése)
-- GLM Thinking (`glmt`) első osztályú szolgáltató előre beállított
-- Hibrid token számlálás (szolgáltató oldali `/messages/count_tokens` becslési tartalékkal)
-- Modellalias automatikus vetés (30 + proxy dialektusok közötti normalizálás indításkor)
-- Biztonságos kimenő letöltés SSRF védelemmel, privát URL blokkolással és konfigurálható újrapróbálkozással
-- Lehűlés-tudatos csevegési próbálkozások konfigurálható `requestRetry` és `maxRetryIntervalSec` segítségével
-- Futási környezet ellenőrzése Zod val indításkor
-- Megfelelőségi audit v2 oldalszámozással, szolgáltatói CRUD eseményekkel és SSRF által blokkolt érvényesítési naplózással
+- Moduláris OAuth-szolgáltatók (22 egyedi modul a `src/lib/oauth/providers/` alatt)
+- Eltávolítási/teljes eltávolítási szkriptek
+- OAuth-környezetjavító művelet
+- WebSocket-híd OpenAI-kompatibilis WS-kliensekhez (`/v1/ws`)
+- Szinkronizálási tokenek kezelése (kiadás/visszavonás, ETag-verziózott konfigurációs csomag letöltése)
+- GLM Thinking (`glmt`) első osztályú szolgáltatói előbeállításként
+- Hibrid tokenek számlálása (szolgáltatói `/messages/count_tokens`, becsléses tartalékmegoldással)
+- Modellaliasok automatikus előfeltöltése (30+ szolgáltatók közötti proxy-dialektus normalizálása indításkor)
+- Biztonságos kimenő lekérés SSRF-védelemmel, privát URL-ek tiltásával és konfigurálható újrapróbálással
+- Lehűlésfigyelembe vevő csevegési újrapróbálások konfigurálható `requestRetry` és `maxRetryIntervalSec` beállításokkal
+- Futásidejű környezet-érvényesítés Zod segítségével indításkor
+- Megfelelőségi audit v2 lapozással, szolgáltatói CRUD-eseményekkel és az SSRF által blokkolt érvényesítések naplózásával
 
 Elsődleges futásidejű modell:
 
-- A Next.js alkalmazásútvonalai `src/app/api/*` alatt mind a műszerfali APIs, mind a kompatibilitási APIs megvalósítják
-- A `src/sse/*` + `open-sse/*` megosztott SSE/routing magja kezeli a szolgáltató végrehajtását, fordítását, adatfolyamát, visszaállítását és használatát
+- A `src/app/api/*` alatti Next.js-alkalmazásútvonalak valósítják meg mind az irányítópult API-jait, mind a kompatibilitási API-kat
+- A `src/sse/*` + `open-sse/*` közös SSE-/útválasztási magja kezeli a szolgáltatói végrehajtást, az átfordítást, a streamelést, a tartalékmegoldást és a használatot
 
 ## Referenciadiagramok
 
@@ -502,11 +501,12 @@ Tartományi állapotadatbázis (SQLite):
 - WebSocket-kézfogás hitelesítése: `src/lib/ws/handshake.ts` — API-kulccsal vagy munkamenet-cookie-val ellenőrzi a WS-frissítési kéréseket
 - Az élő vezérlőpult WebSocket-hitelesítése: `src/server/ws/liveServer.ts` — a segédfolyamat (a `LIVE_WS_PORT` porton) vezérlőpult-munkamenet-cookie-t vagy kezelési hatókörrel (`manage`/`admin`) rendelkező Bearer API-kulcsot fogad el; a csak következtetésre jogosító kulcsokat elutasítja. A belső `POST /__omniroute_event` közzétevő végpont csak akkor fogad el loopback társtól érkező kapcsolatot, ha nincs jelen proxyugrást jelző fejléc (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
-## 5) Felhőalapú szinkronizálás
+## 5) Felhőszinkronizálás
 
 - Ütemező inicializálása: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
-- Időszakos feladat: `src/shared/services/cloudSyncScheduler.ts`
-- Időszakos feladat: `src/shared/services/modelSyncScheduler.ts`
+- Periodikus feladat: `src/shared/services/cloudSyncScheduler.ts`
+- Periodikus feladat: `src/shared/services/modelSyncScheduler.ts`
+- Periodikus feladat (kapcsolatonként külön engedélyezhető): `src/shared/services/modelHealthCheckScheduler.ts` — teszteli a kapcsolat modelljeit, automatikusan elrejti a hibásakat, és csak azokat állítja vissza, amelyeket ő maga rejtett el (`src/lib/db/modelHealthAutoHidden.ts`)
 - Vezérlési útvonal: `src/app/api/sync/cloud/route.ts`
 
 ## Kérés életciklusa (`/v1/chat/completions`)

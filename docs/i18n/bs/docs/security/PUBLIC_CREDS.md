@@ -4,30 +4,24 @@
 
 ---
 
-# Upravljanje javnim akreditivima
-
-> **Izvor istine:** `open-sse/utils/publicCreds.ts`
-> **Testovi:** `tests/unit/publicCreds.test.ts`
-> **Posljednje ažurirano:** 2026-08-07 — v3.8.50
-> **Publika:** Inženjeri koji integrišu provajdere koji isporučuju javne OAuth client_id / client_secret / Firebase Web API ključeve u svojim javnim CLI alatima.
-> **Status:** **OBAVEZNO** za sav novi kod koji ugrađuje uzvodne identifikatore.
+> **Izvor istine:** `open-sse/utils/publicCreds.ts`** testovi:** `tests/unit/publicCreds.test.ts`** publika:** Inženjeri koji integriraju provajdere koji isporučuju javne OAuth client_id / client_secret / Firebase Web API ključeve u svojim javnim CLIs ključevima.** Status:****MANDATORY** za sav novi kod koji ugrađuje upstream identifikatore.
 
 ## Zašto ovo postoji
 
-- [OAuth 2.0 for native apps (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret za instalirane aplikacije su javni; PKCE pruža stvarnu sigurnost.
-- [Firebase API keys](https://firebase.google.com/docs/projects/api-keys) — Identifikatori web klijenata su javni po dizajnu.
+- [OAuth 2.0 za izvorne aplikacije (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret za instalirane aplikacije su javne; PKCE pruža stvarnu sigurnost.
+- [Firebase API ključevi](https://firebase.google.com/docs/projects/api-keys) — Web klijent identifikatori su javni po dizajnu.
 
-OmniRoute mora ugraditi ove vrijednosti tako da korisnici koji ne konfigurišu `.env` i dalje dobiju funkcionalan OAuth tok odmah nakon instalacije. Bez ugrađene rezervne opcije, Gemini / Antigravity provajderi prestaju raditi za svakog korisnika koji prati putanju „samo kloniraj i pokreni”.
+OmniRoute mora ugraditi ove vrijednosti tako da korisnici koji ne konfigurišu `.env` i dalje dobijaju radni OAuth tok iz kutije. Bez ugrađenog rezervnog, Gemini / Antigravity provajderi prestaju da rade za svakog korisnika koji prati putanju "samo kloniraj i pokreni".
 
-Međutim, literalne vrijednosti kao što su `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` bivaju prepoznate od strane **GitHub Secret Scanning**-a, **Semgrep**-a i sličnih skenera uzoraka. Svako izdanje postaje bučan niz lažnih pozitivnih rezultata, zaštita pri push-u blokira legitimne commit-e, a operateri prestaju vjerovati feed-u upozorenja.
+Međutim, literalne vrijednosti kao što su `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` se podudaraju s**GitHub Tajno skeniranje** ,** Semgrep** , i slični skeneri uzoraka. Svako izdanje postaje bučan tok lažnih pozitivnih rezultata, push zaštita blokira legitimna urezivanja, a operateri prestaju vjerovati feedu upozorenja.
 
-Pomoćni modul `open-sse/utils/publicCreds.ts` rješava oba ograničenja odjednom:
+`open-sse/utils/publicCreds.ts` pomoćnik rješava oba ograničenja odjednom:
 
-- Ugrađuje javni identifikator kao **XOR-maskirani niz bajtova** (nema uzorka skenera u izvornom kodu).
-- Dekodira u vrijeme izvršavanja putem `decodePublicCred` / `resolvePublicCred`.
-- Detektuje sirove vrijednosti koje već prate dobro poznate prefikse (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) i propušta ih nepromijenjene, tako da korisnici sa sirovim vrijednostima u svom postojećem `.env` fajlu nastavljaju raditi uz **nultu migraciju**.
+- Ugrađuje javni identifikator kao a** XOR-maskiran niz bajtova** (nema uzorka skenera u izvoru).
+- Dekodira u vrijeme izvođenja putem `decodePublicCred` / `resolvePublicCred`.
+- Detektira sirove vrijednosti koje već slijede dobro poznate prefikse (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) i prosljeđuje ih kroz nepromijenjene, tako da korisnici sa sirovim vrijednostima u postojećem `.env` nastavljaju raditi s** nulta migracija** .
 
-Ovo je **obfuskacija, a ne enkripcija.** Svako ko čita izvorni kod može povratiti vrijednost — što je u redu jer je vrijednost javna po dizajnu. Jedini cilj je izbjeći podudaranja regex-a skenera.
+Ovo je** zamagljivanje, a ne šifriranje.** Svatko tko čita izvor može povratiti vrijednost — što je u redu jer je vrijednost po dizajnu javna. Jedini cilj je izbjeći podudaranja regularnih izraza skenera.
 
 ## Obavezni obrazac
 

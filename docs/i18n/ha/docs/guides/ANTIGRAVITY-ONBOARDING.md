@@ -47,53 +47,63 @@ Duka masu samar da sabis ɗin suna amfani da **tsarin bayan-fage na Google iri �
 
 ---
 
-## 2. Google One AI Pro: Tsarin Ƙayyadadden Amfani
+## 2. Google Ɗayan AI Pro: Tsarin ƙima
 
-> Duba [Takardun Antigravity: Tsare-tsare](https://antigravity.google/docs/plans) don cikakkun bayanan ƙayyadadden amfani na hukuma da kuma [Sauye-sauye ga Tsare-tsaren Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) don sabbin bayanan farashi.
+> Duba [Antigravity Docs: Tsare-tsare](https://antigravity.google/docs/plans) don cikakkun bayanai na keɓaɓɓun keɓaɓɓun hukuma da [Canje-canje zuwa Tsare-tsaren Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) don sabbin abubuwan sabunta farashi.
 
-Google Antigravity yana amfani da **ƙayyadadden amfani mai matakai biyu** bisa "Aikin da Aka Yi" (nauyin lissafi), ba yawan saƙonni ba.
+Google Antigravity yana amfani da a** Ƙidaya biyu-Layer** bisa "Aiki Anyi" (nauyin lissafi), ba ƙidayar saƙo ba.
 
-### Matakan Biyu
+### Google One AI Credits
 
-| Mataki                 | Mene ne                                       | Zagayen sabuntawa                                                                           |
-| ---------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| **Gudu na awa 5**      | Adadin "aikin da aka yi" da ake samu nan take | Yana sake farawa awa 5 bayan buƙata ta farko a zaman amfani                                 |
-| **Ma'aunin kwanaki 7** | Iyakar mako da ba za a wuce ba                | Yana soke sabuntawar awa 5 idan an kai iyakar; yana kullewa har zuwa sabon zangon kwanaki 7 |
+A ciki** Dashboard → Saitunan → Rarraba → Antigravity Google ɗaya AI** , zaɓi lokacin da OmniRoute ke amfani da ƙididdiga don Antigravity da Antigravity CLI:
 
-**Yadda ake ƙididdige "Aikin da Aka Yi"**: Ayyukan da suka dogara sosai kan wakili (misali, "Sake tsara wannan ma'ajiyar gaba ɗaya") suna cin ƙayyadadden amfani da sauri fiye da ayyuka masu sauƙi (misali, "Gyara wannan function"). Babu dashboard na ainihin lokaci da ke nuna yawan abin da aka yi amfani da shi.
+- **An kashe (tsoho)** (`off`): kar a yi amfani da ƙididdigan Google ɗaya AI.
+- **Sake gwada gajiyar ƙididdiga** (`retry`): gwada keɓaɓɓen keɓaɓɓen farko, sannan a sake gwadawa tare da ƙididdigewa kawai bayan abin da ya cancanta-garewa HTTP 429.
+- **Koyaushe (ƙirdi na farko)** (`always`): neman ƙididdigewa akan buƙatun farko. Wannan na iya cinye kiredit ɗin da aka biya nan da nan, gami da lokacin duba ma'auni. Yi bitar sharuddan Google da haɗarin tilasta aiwatar da asusu kafin ba da damar amfani da kiredit.
 
-### Matakan Tsare-tsare
+Zaɓin da aka ajiye, gami da** An kashe** , ya shafi ba tare da sake kunnawa ba kuma ya soke `ANTIGRAVITY_CREDITS`. Kafin ka ajiye zaɓi, dashboard ɗin yana nuna ingancin ƙimar da aka gada daga wannan canjin yanayi, ko** An kashe** idan mai canzawa ya ɓace ko ba daidai ba.
 
-| Tsari        | Farashi    | Ƙayyadadden amfani                                         | Iyakar mako                                |
-| ------------ | ---------- | ---------------------------------------------------------- | ------------------------------------------ |
-| Kyauta       | $0         | Ƙayyadadden amfani mai amfani, ana sabunta shi kowane mako | Eh                                         |
-| AI Pro       | $19.99/mo  | Babban ƙayyadadden amfani, sabuntawa mai zagayawa ta awa 5 | Eh (yana soke na awa 5 idan an kai iyakar) |
-| AI Ultra 5x  | $99.99/mo  | Sau 5 na ƙayyadadden Pro                                   | Babu iyakar mako                           |
-| AI Ultra 20x | $199.99/mo | Sau 20 na ƙayyadadden Pro                                  | Babu iyakar mako                           |
+### Layer Biyu
 
-### Samfurin Gemini da Samfurin da Ba Gemini Ba
+| Layer              | Menene shi                             | Sake sake zagayowar                                                                  |
+| ------------------ | -------------------------------------- | ------------------------------------------------------------------------------------ |
+| **Gudun sa'o'i 5** | Tafkin nan da nan na "aikin da aka yi" | Yana sake saita sa'o'i 5 bayan buƙatun farko a cikin zama                            |
+| **7-kwana tushe**  | Mako mai wuya hula                     | Yana soke wartsakewa na awa 5 idan an buga shi; kullewa har zuwa kwanaki 7 masu zuwa |
 
-- **Samfuran Gemini** (Flash + Pro): Suna amfani da iyakar ƙimar amfani guda ɗaya, wadda farashin API ke ragewa. Idan Flash ya fi Pro araha sau 8, za ka samu tokens na Flash sau 8.
-- **Samfuran da ba Gemini ba** (Claude, GPT-OSS): Suna da iyakokin ƙimar amfani **na daban**. Za su iya ci gaba da kasancewa a shirye ko da an kulle Gemini.
+**Yadda ake lissafin "Aiki Anyi".** Ayyuka masu nauyi (misali "Refactor wannan duka ma'ajiyar") yashe adadin da sauri fiye da ayyuka masu sauƙi (misali "Gyara wannan aikin"). Babu dashboard na ainihin lokacin da ke nuna amfani.
 
-### Kiredit na AI (Ƙarin Amfani)
+### Shirye-shiryen Tiers
 
-> Duba [Kiredit na Google One AI](https://support.google.com/googleone/answer/14534406) don sanin yadda kiredit ke aiki.
+| Tsari        | Farashin   | Ƙidaya                               | Iyakar mako-mako                    |
+| ------------ | ---------- | ------------------------------------ | ----------------------------------- |
+| Kyauta       | $0         | Ƙidaya mai ma'ana, sabunta mako-mako | Ee                                  |
+| AI Pro       | $19.99/mo  | Babban adadin, wartsakewa na awa 5   | Ee (yana ƙetare awa 5 idan an buga) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro adadin                        | Babu iyaka na mako-mako             |
+| AI Ultra 20x | $199.99/mo | 20x Pro adadin                       | Babu iyaka na mako-mako             |
 
-Lokacin da ƙayyadadden amfani na ma'auni ya ƙare:
+### Gemini vs Non-Gemini Model
 
-- **Never**: Jira a sabunta ƙayyadadden amfani; yana nuna "Baseline model quota reached"
-- **Always**: Yi amfani da kiredit na AI kai tsaye; yana komawa zuwa ma'auni idan an sabunta shi
+- **Gemini model** (Flash + Pro): Raba iyakar ƙima ɗaya, wanda farashin API ya zana. Idan Flash yana da rahusa 8x fiye da Pro, kuna samun ƙarin alamun Flash 8x.
+- **Samfuran da ba Gemini ba** (Claude, GPT-OSS): Yi** ware** iyakoki. Za a iya kasancewa ko da lokacin da aka kulle Gemini.
 
-Ana sayen kiredit daban kuma ana cire su bisa daidaitaccen farashin API.
+### AI Credits (Mafi Girma)
 
-### Muhimman Bayanai
+> Duba [Google One AI credits](https://support.google.com/googleone/answer/14534406) don yadda kiredit ke aiki.
 
-- Ƙayyadadden amfani **na matakin asusu ne kuma ana rabawa** — asusun Google ɗaya a cikin Antigravity IDE, CLI, da OmniRoute yana amfani da ma'ajiyar ƙayyadadden amfani guda ɗaya
-- Kowane asusun Google yana da nasa ƙayyadadden amfani mai zaman kansa — asusu da yawa = ma'ajiyoyin ƙayyadadden amfani da yawa
-- Masu amfani da AI Pro sun bayar da rahoton **kullewa na kwanaki 7** maimakon sake farawa bayan awa 5 idan an kai ma'aunin mako (Google ya tabbatar cewa an tsara hakan ne saboda yawan buƙata)
+Lokacin da adadin asali ya ƙare:
 
-**Lokacin da ƙayyadadden asusunka ya ƙare**: OmniRoute yana sake gwadawa kai tsaye da asusu na gaba da ake samu a cikin combo route. Ba a buƙatar sa hannun hannu.
+- **Taba** : Jira adadin don sabuntawa; yana nuna "An kai adadin ƙididdiga na asali"
+- **Koyaushe** : Ƙididdigar AI ta atomatik; yana komawa zuwa asali lokacin da ya wartsake
+
+Ana siyan kiredit daban kuma ana cire su a daidaitaccen farashin API.
+
+### Mabuɗin Bayani
+
+- Ƙidaya ne** an raba matakin-asusu** — asusun Google iri ɗaya a cikin Antigravity IDE, CLI, da OmniRoute suna raba tafkin keɓaɓɓu ɗaya
+- Kowane asusun Google yana da nasa keɓaɓɓen keɓaɓɓen keɓaɓɓen — asusu masu yawa = wuraren waha mai yawa
+- AI Pro masu amfani sun ruwaito** Kulle kwana 7** maimakon sake saitin sa'o'i 5 lokacin da aka buga tushen mako-mako (Google ya tabbatar da wannan ta ƙira don babban buƙata)
+
+**Lokacin da asusun ku ya ƙare** : OmniRoute yana sake gwadawa ta atomatik tare da asusu na gaba a cikin hanyar haɗin gwiwa. Babu sa hannun hannu da ake buƙata.
 
 ---
 
@@ -261,16 +271,12 @@ Asusun ba ya aiki?
 
 ---
 
-## Bayani Mai Sauri
+## Saurin Magana
 
-| Aiki                 | Umarni / URL                                                                            |
-| -------------------- | --------------------------------------------------------------------------------------- |
-| Canja yankin asusu   | [Google Country Association Form](https://policies.google.com/country-association-form) |
-| Shiga ta agy CLI     | `agy login`                                                                             |
-| Duba projectId a DB  | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                |
-| Duba rajistan ayyuka | `podman logs omniroute 2>&1 \| grep projectId`                                          |
-| Sabunta token        | Dashboard → Providers → agy → Danna alamar sabuntawa                                    |
-
----
-
-_An sabunta na ƙarshe: 2026-07-31. An dogara ne akan OmniRoute v3.8.50._
+| Aiki                      | Command / URL                                                                     |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| Canja yankin asusu        | [Google Form Ƙungiyar Ƙasa](https://policies.google.com/country-association-form) |
+| agy CLI login             | `agy login`                                                                       |
+| Duba projectId a cikin DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`          |
+| Duba rajistan ayyukan     | `podman logs omniroute 2>&1 \| grep projectId`                                    |
+| Alamar wartsakewa         | Dashboard → Masu bayarwa → agy → Danna alamar refresh                             |

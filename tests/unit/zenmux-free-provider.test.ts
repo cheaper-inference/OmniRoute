@@ -29,12 +29,12 @@ test("zenmux-free is present in WEB_COOKIE_PROVIDERS (webCookie category)", () =
   assert.equal((p.name as string).toLowerCase().includes("zenmux"), true);
 });
 
-test("zenmux-free WEB_COOKIE_PROVIDERS entry is marked as free-tier", () => {
+test("zenmux-free WEB_COOKIE_PROVIDERS entry has no free API offer", () => {
   const p = (WEB_COOKIE_PROVIDERS as Record<string, unknown>)["zenmux-free"] as Record<
     string,
     unknown
   >;
-  assert.equal(p.hasFree, true);
+  assert.equal(p.hasFree, false);
   assert.ok(typeof p.freeNote === "string" && (p.freeNote as string).length > 0);
   assert.ok(
     !(p.freeNote as string).includes("MiMo V2 Flash Free"),

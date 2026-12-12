@@ -39,7 +39,7 @@ test("the only embedded font is the mono subset for the version strings, and not
     /\bInter\b/,
     "no system sans face: the draft's Inter text is outlined"
   );
-  assert.match(svg, /<use href="#g[0-9a-z]+"/, "the Switzer text is drawn as outlines");
+  assert.match(svg, /<use href="#g[0-9a-z]+"/, "the Inter text is drawn as outlines");
   assert.doesNotMatch(svg, /https?:\/\/(?!www\.w3\.org\/2000\/svg)|@import|<script|<foreignObject/);
   assert.match(svg, /^<svg viewBox="0 0 1200 352" [^>]*role="img"/);
   assert.ok(Buffer.byteLength(svg) < 200 * 1024, "must stay under the 200 KB studio target");

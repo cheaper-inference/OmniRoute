@@ -13,7 +13,8 @@
     "cancelled": "已取消。",
     "jsonOpt": "以 JSON 格式输出",
     "yesOpt": "跳过确认",
-    "positiveIntegerRequired": "限制必须是正整数。"
+    "positiveIntegerRequired": "限制必须是正整数。",
+    "starHint": "★ OmniRoute是免费的。如果有帮助，明星会帮助其他人找到它： {url}"
   },
   "setup": {
     "title": "OmniRoute 设置",
@@ -185,6 +186,18 @@
       "provider": "按提供者 ID 筛选",
       "check": "显示新请求是否有可用配额"
     },
+    "agy": {
+      "description": "显示本地登录 Antigravity CLI帐户的配额",
+      "json": "将本机配额响应写入JSON",
+      "error": {
+        "output": "反重力使用支持 text 和JSON。使用--output json 作为JSON。",
+        "timeout_value": "反重力的使用需要以毫秒为单位的正--timeout 。",
+        "not_found": "在PATH上未发现反重力CLI (agy)。安装在https://antigravity.google/docs/cli/tutorial",
+        "timeout": "反重力配额查找超时。",
+        "execution": "无法运行 agy 使用。 {message}",
+        "signal": "agy 的使用被{signal}中断。"
+      }
+    },
     "logs": {
       "description": "显示请求调用日志",
       "limit": "返回的日志条目数（默认：100）",
@@ -287,6 +300,7 @@
     "retentionOpt": "仅保留最近 N 个备份",
     "passphrasePrompt": "加密密码：",
     "noPassphrase": "加密备份需要密码。",
+    "restoreDecryptFailed": "备份{name}无法解密（密码错误或文件损坏）；一切都没有改变。",
     "cloudFailed": "警告：云上传失败。本地备份已保存。",
     "cloudUploaded": "云备份已上传：{url}",
     "auto": {
@@ -939,7 +953,31 @@
   "radar": {
     "description": "检查并同步本地 Radar 目录订阅源",
     "status": "显示本地 Radar 设置和订阅源缓存状态",
-    "sync": "通过本地服务器同步目录、推荐、优惠和 Intel"
+    "sync": "通过本地服务器同步目录、推荐、优惠和 Intel",
+    "star": {
+      "description": "使用GitHub解锁",
+      "statusOption": "显示本地雷达星状态",
+      "forgetOption": "清除已保存的雷达星授权",
+      "recheckOption": "使用保存的GitHub登录名检查星级",
+      "jsonOption": "将结果打印为JSON",
+      "prompt": "使用GitHub解锁。在{verificationUri}处输入{userCode} 。",
+      "unlocked": "解锁为{login}。谢谢你的星星。",
+      "unlockedStatus": "雷达已解锁。",
+      "locked": "雷达已锁定。运行全路雷达星来解锁它。",
+      "announced": "雷达需要{enforceAfter}的GitHub星。",
+      "notRequired": "雷达目前不需要GitHub星。",
+      "forgotten": "雷达星授权已清除。",
+      "not_starred": "我们尚未找到您的星星。为存储库加注星标，然后再次检查。",
+      "recheckHint": "访问https://github.com/cheaper-inference/OmniRoute,然后运行全向雷达 star --recheck。",
+      "expired": "GitHub授权已过期。再次运行命令。",
+      "denied": "GitHub授权被拒绝。",
+      "tryLater": "雷达星验证暂时不可用。稍后再试。",
+      "tokenInvalid": "再次用全路雷达星授权GitHub 。",
+      "notConfigured": "本地服务器上未配置GitHub登录。",
+      "loginRequired": "运行全向雷达之星来授权GitHub。",
+      "conflictingOptions": "仅选择--status、 --forget或--recheck之一。",
+      "error": "无法完成雷达星解锁。"
+    }
   },
   "resilience": {
     "description": "检查和管理弹性机制",
@@ -973,7 +1011,8 @@
       "description": "管理弹性配置",
       "threshold": "失败阈值",
       "resetTimeout": "重置超时（毫秒）",
-      "baseCooldown": "基础冷却时间（毫秒）"
+      "baseCooldown": "基础冷却时间（毫秒）",
+      "p2cLatencyWeight": "p2c 延迟权重，0（关闭）到 20"
     }
   },
   "nodes": {
@@ -1198,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "即使OmniRoute在容器中运行并且目标未从主机挂载，也要写入配置",
+      "unknownTool": "未知工具： {tool}。支持： {tools}。",
+      "unreadable": "无法读取{path}: {reason}。一切都没有改变。修复文件或手动编辑它。",
+      "failed": "无法更新客户端配置： {reason}"
+    },
     "contexts": {
       "description": "管理服务器上下文/配置文件（添加、使用、列出、显示、移除、重命名、导出、导入）"
+    },
+    "disconnect": {
+      "description": "在不运行OmniRoute情况下将客户端指向其自己的提供者（Claude Code、 Codex）",
+      "alreadyDisconnected": "{tool}未连接到OmniRoute。没什么可改变的。",
+      "done": "断开{tool}与OmniRoute的连接。更新： {files}",
+      "noBaseline": "找不到OmniRoute之前的备份，因此OmniRoute设置被删除而不是恢复。",
+      "direct": "{tool}现在直接使用您自己的登录或提供者密钥。其请求会跳过OmniRoute的预算、关键策略和请求日志，并记入您的提供者帐户。",
+      "reconnectHint": "要切换回来，请运行：omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "管理 CLI 显示语言",
@@ -1213,6 +1266,14 @@
       "unknown": "未知语言代码：{code}。运行 omniroute config lang list 查看可用代码。",
       "alreadySet": "语言已设置为 {code}。",
       "envHint": "提示：您也可以在环境中设置 OMNIROUTE_LANG={code}。"
+    },
+    "reconnect": {
+      "description": "将客户端指向OmniRoute ，并在连接时保存设置（与OmniRoute停止一起使用）",
+      "alreadyConnected": "{tool}已连接到OmniRoute。没什么可改变的。",
+      "noSnapshot": "未找到连接到OmniRoute的{tool}的备份。从仪表板（CLI代码）或使用以下命令再次连接它：omniroute config set {toolId}",
+      "done": "使用{createdAt}上保存的设置将{tool}重新连接到OmniRoute 。更新： {files}",
+      "missingKey": "未找到{tool}的已保存OmniRoute密钥。在使用之前将OPENAI_API_KEY设置为您的OmniRoute API密钥。",
+      "startHint": "在使用客户端之前启动OmniRoute ：它的请求将失败，直到网关可达为止。"
     }
   },
   "completion": {
@@ -1260,7 +1321,15 @@
     "repair": "重新安装运行时目录中的本地依赖",
     "repair_force": "即使有效也强制重新安装",
     "clean": "删除运行时目录（释放磁盘空间）",
-    "clean_yes": "跳过确认"
+    "clean_yes": "跳过确认",
+    "agy": {
+      "description": "使用官方更新程序更新已安装的Antigravity CLI",
+      "error": {
+        "not_found": "在PATH上未发现反重力CLI (agy)。先安装： https://antigravity.google/docs/cli/tutorial",
+        "execution": "无法运行 agy 更新： {message}",
+        "signal": "agy 更新被{signal}中断。"
+      }
+    }
   },
   "repl": {
     "description": "与 LLM 交互式多轮 REPL",
@@ -1280,10 +1349,12 @@
     "scaffold": "搭建新的插件模板"
   },
   "launch": {
-    "description": "启动指向 OmniRoute 的 Claude Code（本地或远程，使用 --profile）",
+    "description": "启动一个指向 OmniRoute 的 AI 编码工具：omniroute launch <tool>（未指定工具时使用 Claude Code）",
     "token": "Claude 客户端应发送的令牌（ANTHROPIC_AUTH_TOKEN）",
     "notRunning": "无法在 {port} 访问 OmniRoute。请使用 “omniroute serve” 启动它。",
-    "notFound": "在 PATH 中未找到 “claude” CLI。"
+    "notFound": "在 PATH 中未找到 “claude” CLI。",
+    "toolsHelp": "启动编码工具（自动启动网关，连接的提供者的型号列表）：omniroute launch <tool> [选项] [-- toolArgs...]omniroute launch --list list 可启动工具omniroute launch <tool> --help工具启动选项（--model、 --all-models，...） 如果没有工具名称，则启动将使用上述选项启动 Claude Code（已弃用）。",
+    "gatewayDescription": "检查或控制全路由启动启动的网关"
   },
   "run": {
     "description": "通过 OmniRoute 启动受支持的 CLI 目标"

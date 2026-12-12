@@ -18,6 +18,7 @@ import {
   ThroughputWatchdogError,
   type ThroughputWatchdogOptions,
 } from "./throughputWatchdog.ts";
+import { onStreamHoldRelease } from "./streamHoldSignal.ts";
 
 export { ThroughputWatchdogError } from "./throughputWatchdog.ts";
 
@@ -38,7 +39,7 @@ function isToolcallOrderFixEnabled(): boolean {
 export const EMPTY_STREAM_SIBLING_RECOVERY_FLAG = "EMPTY_STREAM_SIBLING_RECOVERY_ENABLED";
 
 /**
- * #16438 opt-in: Claude/Codex empty-stream content probe plus a bounded retry on a
+ * #16438 opt-in: empty-stream content probe plus a bounded retry on a
  * sibling connection. Fail-closed: any resolution failure keeps the release behavior.
  */
 export function isEmptyStreamSiblingRecoveryEnabled(): boolean {
@@ -47,6 +48,24 @@ export function isEmptyStreamSiblingRecoveryEnabled(): boolean {
   } catch {
     return false;
   }
+}
+
+// Providers covered by the #16438 probe, including OpenRouter's native chat stream (#20092).
+const EMPTY_STREAM_CONTENT_PROBE_PROVIDERS: ReadonlySet<string> = new Set([
+  "claude",
+  "codex",
+  "openrouter",
+]);
+
+export function shouldArmEmptyStreamContentProbe(
+  provider: string | null | undefined,
+  flagEnabled?: boolean
+): boolean {
+  return (
+    provider != null &&
+    EMPTY_STREAM_CONTENT_PROBE_PROVIDERS.has(provider) &&
+    (flagEnabled ?? isEmptyStreamSiblingRecoveryEnabled())
+  );
 }
 
 /** Raised internally when an upstream stream ends without a terminal SSE marker. */
@@ -637,6 +656,11 @@ export function createRecoverableStream(
   let finalized = false;
   let cancelled = false;
   let throughputWatchdog = createThroughputWatchdog(options.throughputWatchdog);
+  // A source that holds frames on purpose (length continuation) must not have that interval
+  // judged as upstream silence once it releases them.
+  const watchHeldRelease = (source: ReadableStream<Uint8Array>) =>
+    onStreamHoldRelease(source, () => throughputWatchdog.restartWindow());
+  watchHeldRelease(initialStream);
 
   const runFinalize = () => {
     if (finalized) return;
@@ -665,6 +689,7 @@ export function createRecoverableStream(
     // Only drop the held window once we actually have a replacement. If reopen
     // fails/exhausts, the caller falls back to flushing those held bytes.
     if (!next) return false;
+    watchHeldRelease(next);
     reader = next.getReader();
     holdback.discard(); // reuse the (still-uncommitted) buffer for the new attempt
     throughputWatchdog = createThroughputWatchdog(options.throughputWatchdog);

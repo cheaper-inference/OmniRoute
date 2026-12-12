@@ -68,7 +68,28 @@ const P = await import("../../src/shared/constants/providers.ts");
 // ParalonCloud adds one apikey/inference-hosts entry — 258.
 // Replicate, Cerebrium, Hetzner Inference and Grokified (#19206) add four
 // apikey/inference-hosts entries — 262.
-const APIKEY_PROVIDER_COUNT = 263;
+// Atlas Cloud adds one apikey/gateways entry — 264.
+// TTOken adds one apikey/gateways entry — 265.
+// JembatanAI adds one apikey/gateways entry — 266.
+// CloudGPU adds one apikey/gateways entry — 267.
+// W04 adds five API-key providers in apikey/coverage-n1.ts — 272.
+// SubQ Decisions adds one apikey/specialty-media entry — 273.
+// DotHoosh adds one gateway entry — 274.
+// W06 adds six API-key providers in apikey/coverage-c1.ts (+6: 274 -> 280).
+// LLMTR adds one API-key provider in the gateways family (+1: 280 -> 281).
+// W09 adds seven API-key providers in apikey/coverage-n2.ts (281 → 288).
+// W10 adds Inferbase in apikey/coverage-inferbase.ts (288 → 289).
+// MartLLM adds one apikey/gateways entry (289 → 290).
+// W11 adds JamAI Base in apikey/coverage-jamaibase.ts (290 → 291).
+// Radar v2 plan 09 W01 adds seven API-key providers (291 → 298).
+// Plan 05 W16 adds nine API-key providers (298 → 307).
+// Radar v2 plan 09 W02 adds eight API-key providers (307 → 315).
+// Plan 05 W17 adds nine API-key providers (315 → 324).
+// Plan 05 W18 adds four API-key providers; Bilibili uses the unauthenticated registry (324 → 328).
+// Plan 05 W19 adds nine registry-only API-key providers (328 → 337).
+// Plan 05 W20b adds Nace (337 → 338).
+// Plan 05 W20c adds ScaleDown in apikey/coverage-w20c.ts (338 → 339).
+const APIKEY_PROVIDER_COUNT = 339;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -93,14 +114,12 @@ test("barrel still exports every catalog + key helpers", () => {
   }
 });
 
-test(`APIKEY_PROVIDERS merges the 6 family files plus the beatapi extract into ${APIKEY_PROVIDER_COUNT} entries (no loss / no dup)`, async () => {
-  const keys = Object.keys((P as Record<string, object>).APIKEY_PROVIDERS);
+test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} entries (no loss / no dup)`, async () => {
+  const keys = Object.keys(P.APIKEY_PROVIDERS);
   assert.equal(keys.length, APIKEY_PROVIDER_COUNT);
   assert.equal(new Set(keys).size, APIKEY_PROVIDER_COUNT, "duplicate keys after spread-merge");
   assert.ok(keys.includes("ainetcafe"), "ainetcafe must be in APIKEY_PROVIDERS");
-  // the merged object's entry-count equals the sum of the 6 semantic family files plus the
-  // beatapi overflow extract; they are a strict partition (every provider in exactly one),
-  // so the sum must be exactly APIKEY_PROVIDER_COUNT.
+  // The family files are a strict partition, so every provider must appear exactly once.
   const families: [string, string][] = [
     ["gateways", "APIKEY_PROVIDERS_GATEWAYS"],
     ["beatapi", "APIKEY_PROVIDERS_BEATAPI"],
@@ -110,6 +129,18 @@ test(`APIKEY_PROVIDERS merges the 6 family files plus the beatapi extract into $
     ["enterprise-cloud", "APIKEY_PROVIDERS_ENTERPRISE"],
     ["regional", "APIKEY_PROVIDERS_REGIONAL"],
     ["specialty-media", "APIKEY_PROVIDERS_SPECIALTY"],
+    ["coverage-n1", "APIKEY_PROVIDERS_COVERAGE_N1"],
+    ["coverage-c1", "APIKEY_PROVIDERS_COVERAGE_C1"],
+    ["coverage-n2", "APIKEY_PROVIDERS_COVERAGE_N2"],
+    ["coverage-n3", "APIKEY_PROVIDERS_COVERAGE_N3"],
+    ["coverage-c3", "APIKEY_PROVIDERS_COVERAGE_C3"],
+    ["coverage-n5", "APIKEY_PROVIDERS_COVERAGE_N5"],
+    ["coverage-inferbase", "APIKEY_PROVIDERS_COVERAGE_INFERBASE"],
+    ["coverage-jamaibase", "APIKEY_PROVIDERS_COVERAGE_JAMAIBASE"],
+    ["coverage-c4", "APIKEY_PROVIDERS_COVERAGE_C4"],
+    ["radar-v2-09-w01", "APIKEY_PROVIDERS_RADAR_V2_09_W01"],
+    ["radar-v2-09-w02", "APIKEY_PROVIDERS_RADAR_V2_09_W02"],
+    ["coverage-w20c", "APIKEY_PROVIDERS_COVERAGE_W20C"],
   ];
   let famTotal = 0;
   const seen = new Set<string>();
@@ -130,13 +161,19 @@ test(`APIKEY_PROVIDERS merges the 6 family files plus the beatapi extract into $
   assert.ok(seen.has("ainetcafe"), "ainetcafe must live in a family file");
 });
 
+test("OAuth catalog includes 33 providers, including both QwenWork editions", () => {
+  assert.equal(Object.keys(P.OAUTH_PROVIDERS).length, 33);
+  assert.equal(P.OAUTH_PROVIDERS.qwenwork.alias, "qww");
+  assert.equal(P.OAUTH_PROVIDERS["qwenwork-enterprise"].alias, "qwwe");
+});
+
 test("AI_PROVIDERS Proxy aggregates all sections; lookups resolve", () => {
-  const ai = (P as Record<string, Record<string, unknown>>).AI_PROVIDERS;
+  const ai = P.AI_PROVIDERS;
   assert.ok(Object.keys(ai).length > 200);
-  assert.ok((P as Record<string, (id: string) => unknown>).getProviderById("openai"));
-  assert.ok((P as Record<string, (id: string) => unknown>).getProviderById("claude"));
+  assert.ok(P.getProviderById("openai"));
+  assert.ok(P.getProviderById("claude"));
   // a moved catalog is reachable through the barrel re-export
-  assert.ok((P as Record<string, Record<string, unknown>>).APIKEY_PROVIDERS["openai"]);
+  assert.ok(P.APIKEY_PROVIDERS.openai);
 });
 
 test("each extracted data module is importable on its own", async () => {

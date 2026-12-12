@@ -10,7 +10,9 @@
  *      former `else` chains (prototype keys included);
  *   3. parity — for every strategy, each trait reproduces the decision the former
  *      literal comparison made. The `LEGACY_DECISIONS` table below is the pre-refactor
- *      predicates copied verbatim from the replaced call sites.
+ *      predicates copied verbatim from the replaced call sites;
+ *   4. the traits deliberately changed since the refactor, each enumerated in
+ *      `INTENTIONAL_DIVERGENCES` and pinned by a dedicated test.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -32,6 +34,27 @@ const CANONICAL = [...ROUTING_STRATEGY_VALUES, ...INTERNAL_ROUTING_STRATEGY_VALU
 
 /** Strings that must behave like the old `else` branch (no strategy-specific path). */
 const UNKNOWN = ["", "not-a-strategy", "Priority", "constructor", "__proto__", "toString"];
+
+/**
+ * Quota-scored orderings rank whole models by remaining quota. That rank is the
+ * operator's fallback ladder, so prompt-cache affinity may only reorder accounts
+ * inside a model — never lift a fallback model ahead of a quota-backed one.
+ */
+const QUOTA_SCORED_MODEL_ORDER_PRESERVING = [
+  "reset-aware",
+  "reset-window",
+  "expiry-first",
+  "headroom",
+  "quota-weighted",
+];
+
+/**
+ * `(strategy, trait)` pairs deliberately changed after the refactor. `LEGACY_DECISIONS`
+ * stays the verbatim pre-refactor record; each pair here is pinned by a dedicated test.
+ */
+const INTENTIONAL_DIVERGENCES = new Set(
+  QUOTA_SCORED_MODEL_ORDER_PRESERVING.map((s) => `${s}.promptCacheAffinityScope`)
+);
 
 /**
  * Pre-refactor decision for each trait, keyed by trait name. Each predicate is the
@@ -169,6 +192,7 @@ test("parity: each trait reproduces the pre-refactor decision for every strategy
   for (const strategy of [...preExisting, ...UNKNOWN]) {
     const traits = getStrategyTraits(strategy);
     for (const [trait, legacy] of Object.entries(LEGACY_DECISIONS)) {
+      if (INTENTIONAL_DIVERGENCES.has(`${strategy}.${trait}`)) continue;
       assert.equal(
         traits[trait as keyof StrategyTraits],
         (legacy as (s: string) => unknown)(strategy),
@@ -178,16 +202,45 @@ test("parity: each trait reproduces the pre-refactor decision for every strategy
   }
 });
 
-test("expiry-first traits: dedicated ordering, first pick protected, everything else default", () => {
+test("expiry-first traits: dedicated ordering, first pick protected, affinity scoped to a model", () => {
   const traits = getStrategyTraits("expiry-first");
   assert.equal(traits.ordering, "expiry-first");
   assert.equal(traits.protectsFirstTargetFromAffinity, true);
+  assert.equal(traits.promptCacheAffinityScope, "model");
   for (const key of Object.keys(DEFAULT_STRATEGY_TRAITS) as (keyof StrategyTraits)[]) {
-    if (key === "ordering" || key === "protectsFirstTargetFromAffinity") continue;
+    if (
+      key === "ordering" ||
+      key === "protectsFirstTargetFromAffinity" ||
+      key === "promptCacheAffinityScope"
+    )
+      continue;
     assert.equal(
       traits[key],
       DEFAULT_STRATEGY_TRAITS[key],
       `expiry-first.${key} must stay at the registry default`
+    );
+  }
+});
+
+test("quota-scored strategies keep prompt-cache affinity inside each model", () => {
+  for (const strategy of QUOTA_SCORED_MODEL_ORDER_PRESERVING) {
+    assert.equal(getStrategyTraits(strategy).promptCacheAffinityScope, "model", strategy);
+  }
+  // Whether the strategy's own first pick survives affinity is a separate decision;
+  // scoping affinity to a model must not silently change it.
+  const firstPickProtected: Record<(typeof QUOTA_SCORED_MODEL_ORDER_PRESERVING)[number], boolean> =
+    {
+      "reset-aware": false,
+      "reset-window": false,
+      "expiry-first": true,
+      headroom: false,
+      "quota-weighted": true,
+    };
+  for (const [strategy, protectedFirst] of Object.entries(firstPickProtected)) {
+    assert.equal(
+      getStrategyTraits(strategy).protectsFirstTargetFromAffinity,
+      protectedFirst,
+      strategy
     );
   }
 });

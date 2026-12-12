@@ -4,20 +4,15 @@
 
 ---
 
-> **Referenčni vir:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Zadnja posodobitev:** 2026-06-28 — v3.8.40
+> **Vir resnice:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute lahko svoj lokalni strežnik (`http://localhost:20128`) izpostavi javnemu
-internetu prek treh zalednih sistemov za tunele. To je uporabno za:
+OmniRoute lahko izpostavi svoj lokalni strežnik (`http://localhost:20128`) javnemu internetu prek treh ozadij tunela. To je uporabno za:
 
-- Povratne klice OAuth ponudnikov storitev v oblaku (Antigravity, Gemini, Cursor), ki potrebujejo
-  javno dostopen URL za preusmeritev.
-- Deljenje lokalnega primerka s sodelavci brez uvajanja navideznega računalnika.
-- Mobilno, oddaljeno ali medomrežno preizkušanje.
+- povratni klici OAuth od ponudnikov v oblaku (Antigravity, Gemini, Cursor), ki potrebujejo javno dostopno preusmeritev URL.
+- Deljenje vašega lokalnega primerka s soigralci brez uvajanja VM.
+- Mobilno, oddaljeno ali medomrežno testiranje.
 
-Vsi trije zaledni sistemi se upravljajo znotraj procesa — OmniRoute zažene/ustavi osnovni
-binarni program ali SDK prek nadzorne plošče ali API-ja REST. Nastavitev obratnega posredniškega strežnika ali systemd
-ni potrebna.
+Vse tri ozadja se upravljajo med procesom — OmniRoute starts/stops osnovno dvojiško datoteko ali SDK z nadzorne plošče ali REST API. Nastavitev povratnega proxyja ali systemd ni potrebna.
 
 ## Pregled zalednih sistemov
 

@@ -4,10 +4,10 @@
 
 ---
 
-Sahip işlemi. Settings → Branches → Add rule üzerinden veya aşağıdaki komutla uygulayın:
+Sahibi eylemi. Ayarlar → Şubeler → Kural ekle aracılığıyla uygulayın veya:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Scorecard Branch-Protection puanını 0'dan yükseltir. `enforce_admins:false`, mevcut
-ileri birleştirme akışının çalışmasını sürdürür; kararlı hâle geldiğinde `true` olarak sıkılaştırın.
+Puan Kartı Şube Korumasını 0'dan kaldırır. `enforce_admins:false` mevcut ileri birleştirme akışını çalışır durumda tutar; stabil hale geldiğinde `true` sıkın.

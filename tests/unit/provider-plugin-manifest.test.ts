@@ -6,6 +6,8 @@ import {
   getProviderPluginManifestEntryFromRegistry,
 } from "../../open-sse/config/providerPluginManifest.ts";
 import type { RegistryEntry } from "../../open-sse/config/providers/shared.ts";
+import { pollinationsProvider } from "../../open-sse/config/providers/registry/pollinations/index.ts";
+import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { USAGE_FETCHER_PROVIDERS } from "../../open-sse/services/usage/fetcherProviders.ts";
 import { USAGE_SUPPORTED_PROVIDERS } from "../../open-sse/services/usage/supportedProviders.ts";
 import { hasFreeTierProvider } from "../../open-sse/config/freeTierProviders.ts";
@@ -79,7 +81,7 @@ test("provider plugin manifest is JSON-safe and stable enough for sidecars", () 
   assert.equal(roundTripped.providers.length, 4);
   assert.deepEqual(
     roundTripped.providers.map((provider: { id: string }) => provider.id),
-    [...roundTripped.providers.map((provider: { id: string }) => provider.id)].sort(),
+    [...roundTripped.providers.map((provider: { id: string }) => provider.id)].sort()
   );
 });
 
@@ -265,7 +267,7 @@ test("usage-supported matches only on id, not alias (#10078)", () => {
   assert.ok(entry.capabilities.includes("usage-fetch"));
 });
 
-test("manifest emits free-tier for a provider with documented free models", () => {
+test("manifest omits free-tier for api-airforce after its models went paid-only", () => {
   const entry = getProviderPluginManifestEntryFromRegistry(
     {
       ...registryFixture,
@@ -280,50 +282,23 @@ test("manifest emits free-tier for a provider with documented free models", () =
         defaultContextLength: 128000,
         models: [{ id: "x-ai/grok-3", name: "Grok-3 (Free)" }],
       },
-      "legacy-free": {
-        id: "legacy-free",
-        alias: "api-airforce",
-        format: "openai",
-        executor: "default",
-        baseUrl: "https://legacy.example/v1",
-        authType: "apikey",
-        authHeader: "bearer",
-        models: [{ id: "legacy-model", name: "Legacy" }],
-      },
-      "definitely-not-a-provider-xyz": {
-        id: "definitely-not-a-provider-xyz",
-        format: "openai",
-        executor: "default",
-        baseUrl: "https://xyz.example/v1",
-        authType: "apikey",
-        authHeader: "bearer",
-        models: [{ id: "xyz-model", name: "Xyz" }],
-      },
-      pollinations: {
-        id: "pollinations",
-        format: "openai",
-        executor: "default",
-        baseUrl: "https://text.pollinations.ai/v1",
-        authType: "optional",
-        authHeader: "bearer",
-        models: [{ id: "openai", name: "OpenAI (free)" }],
-      },
     },
     "api-airforce"
   );
   assert.ok(entry);
-  assert.ok(entry.capabilities.includes("free-tier"));
+  assert.equal(entry.capabilities.includes("free-tier"), false);
 });
 
 test("manifest emits free-tier via alias-only branch (id outside set, alias inside)", () => {
   assert.equal(hasFreeTierProvider("legacy-free"), false);
-  assert.equal(hasFreeTierProvider("api-airforce"), true);
+  // W05 makes Pollinations key-only; zylo-api still has a recurring free quota.
+  assert.equal(hasFreeTierProvider("zylo-api"), true);
   const entry = getProviderPluginManifestEntryFromRegistry(
     {
       ...registryFixture,
       "legacy-free": {
         id: "legacy-free",
-        alias: "api-airforce",
+        alias: "zylo-api",
         format: "openai",
         executor: "default",
         baseUrl: "https://legacy.example/v1",
@@ -358,44 +333,96 @@ test("manifest omits free-tier for a provider with no free models", () => {
   assert.equal(entry.capabilities.includes("free-tier"), false);
 });
 
-test("manifest emits free-tier for pollinations despite discontinued rows", () => {
+test("manifest omits free-tier for pollinations after its free offers ended", () => {
   const entry = getProviderPluginManifestEntryFromRegistry(
     {
       ...registryFixture,
-      pollinations: {
-        id: "pollinations",
-        format: "openai",
-        executor: "default",
-        baseUrl: "https://text.pollinations.ai/v1",
-        authType: "optional",
-        authHeader: "bearer",
-        models: [{ id: "openai", name: "OpenAI (free)" }],
-      },
+      pollinations: pollinationsProvider,
     },
     "pollinations"
   );
   assert.ok(entry);
-  assert.ok(entry.capabilities.includes("free-tier"));
+  assert.equal(entry.capabilities.includes("free-tier"), false);
+});
+
+test("W05b advertises the sourced Spark Lite, NLP Cloud and NVIDIA prototyping offers", () => {
+  for (const [id, freeTier] of [
+    ["iflytek", true],
+    ["sparkdesk", true],
+    ["nlpcloud", true],
+    ["liquid", false],
+    ["nvidia", true],
+  ] as const) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), freeTier, id);
+  }
+});
+
+test("C1 only advertises free-tier capability for the two providers with catalog rows", () => {
+  for (const [id, freeTier] of [
+    ["meldport", true],
+    ["lucidity", true],
+    ["cherryin", false],
+    ["neosantara", false],
+    ["amazon-nova", false],
+    ["shengsuanyun", false],
+  ] as const) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), freeTier, id);
+  }
+});
+
+test("N5 advertises free-tier capability for Hanzo's catalog offer", () => {
+  for (const [id, freeTier] of [
+    ["bilibili-index-translate", false],
+    ["hanzo", true],
+    ["unisound", false],
+    ["infini-ai", false],
+    ["router9", false],
+  ] as const) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), freeTier, id);
+  }
+});
+
+test("C4 registry-only providers do not advertise a free tier", () => {
+  for (const id of [
+    "compactif",
+    "helicone",
+    "therouter",
+    "hostinger",
+    "inferenceapis",
+    "parasail",
+    "prisminference",
+    "openinfer",
+    "scx",
+  ]) {
+    const entry = getProviderPluginManifestEntryFromRegistry(REGISTRY, id);
+    assert.ok(entry, id);
+    assert.equal(entry.capabilities.includes("free-tier"), false, id);
+  }
 });
 
 test("free-tier capability keeps capabilities sorted", () => {
   const entry = getProviderPluginManifestEntryFromRegistry(
     {
       ...registryFixture,
-      "api-airforce": {
-        id: "api-airforce",
-        alias: "af",
+      "zylo-api": {
+        id: "zylo-api",
         format: "openai",
         executor: "default",
-        baseUrl: "https://api.airforce/v1/chat/completions",
+        baseUrl: "https://zylo.example/v1",
         authType: "apikey",
         authHeader: "bearer",
-        defaultContextLength: 128000,
-        models: [{ id: "x-ai/grok-3", name: "Grok-3 (Free)" }],
+        models: [{ id: "zylo-free", name: "Zylo (free)" }],
       },
     },
-    "api-airforce"
+    "zylo-api"
   );
   assert.ok(entry);
+  assert.ok(entry.capabilities.includes("free-tier"));
   assert.deepEqual(entry.capabilities, [...entry.capabilities].sort());
 });

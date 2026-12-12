@@ -1,5 +1,6 @@
 import { withConnectionSpeedStats } from "@/lib/usage/connectionSpeedStats";
 import { fetchAndPersistProviderLimits } from "@/lib/usage/providerLimits";
+import { projectClaudeExtraUsageDisplay } from "@/shared/utils/claudeExtraUsageDisplay";
 
 /**
  * GET /api/usage/[connectionId] - Get live usage data for a specific connection
@@ -21,11 +22,19 @@ export async function GET(
 ) {
   try {
     const { connectionId } = await params;
-    const { usage } = await fetchAndPersistProviderLimits(connectionId, "manual", {
-      allowRotatingRefresh: true,
-      includeResetCredits: true,
-    });
-    return Response.json(withConnectionSpeedStats(connectionId, usage));
+    const { connection, usage, cache } = await fetchAndPersistProviderLimits(
+      connectionId,
+      "manual",
+      {
+        allowRotatingRefresh: true,
+        includeResetCredits: true,
+      }
+    );
+    const responseUsage =
+      connection.provider === "claude" && usage._stale === true
+        ? { ...usage, ...projectClaudeExtraUsageDisplay(cache.extraUsage) }
+        : usage;
+    return Response.json(withConnectionSpeedStats(connectionId, responseUsage));
   } catch (error) {
     const status =
       typeof (error as { status?: unknown })?.status === "number"

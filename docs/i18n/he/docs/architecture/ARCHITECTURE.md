@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_עודכן לאחרונה: 2026-06-28_
+🌐 **שפות:** 🇺🇸 [אנגלית](./ARCHITECTURE.md) | 🇪🇹 [אמהרית](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [ערבית](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [אזרית](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [בולגרית](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [בנגלית](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [בוסנית](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [צ'כית](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [דנית](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [גרמנית](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [יוונית](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [ספרדית](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [אסטונית](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [פרסית](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [פינית](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [צרפתית](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [אירית](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [גוג'ראטית](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [האוסה](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [הינדית](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [קרואטית](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [הונגרית](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [ארמנית](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [אינדונזית](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [איגבו](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [איטלקית](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [יפנית](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [גאורגית](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [חמרית](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [קנאדה](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [קוריאנית](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [ליטאית](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [לטבית](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [מלאיאלאם](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [מראטהית](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [מלאית](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [מלטית](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [בורמזית](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [נפאלית](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [הולנדית](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [נורווגית](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [אודיה](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [פנג'אבית](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [פיליפינית](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [פולנית](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [פורטוגזית (פורטוגל)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [פורטוגזית (ברזיל)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [רומנית](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [רוסית](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [סינהלית](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [סלובקית](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [סלובנית](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [סרבית](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [שוודית](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [סווהילית](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [טמילית](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [טלוגו](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [תאית](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [טורקית](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [אוקראינית](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [אורדו](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [אוזבקית](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [וייטנאמית](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [יורובה](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [סינית (מפושטת)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [סינית (מסורתית)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)】【。
 
 ## תקציר מנהלים
 
-OmniRoute הוא שער ניתוב ולוח מחוונים מקומי AI הבנויים על Next.js. הוא מספק נקודת קצה אחת תואמת OpenAI (`/v1/*`) ומנתב תעבורה על פני מספר ספקים במעלה הזרם עם תרגום, חזרה, רענון אסימון ומעקב אחר שימוש.
+OmniRoute הוא שער ניתוב AI מקומי ולוח בקרה שנבנו על גבי Next.js.  
+הוא מספק נקודת קצה יחידה תואמת OpenAI (`/v1/*`) ומנתב תעבורה בין מספר ספקים במעלה הזרם, עם תרגום, חלופה, רענון אסימונים ומעקב שימוש.
 
-יכולות ליבה:
+יכולות מרכזיות:
 
-- משטח API תואם OpenAI עבור CLI/tools (394 ספקים, 159 מודולי executor)
-- תרגום Request/response בין פורמטים של ספקים
-- מודל חזרה משולבת (רצף מרובה דגמים)
-- שלבים משולבים מובנים (`provider + model + connection`) עם סידור זמן ריצה לפי `compositeTiers`
-- חזרה ברמת החשבון (ריבוי חשבון לכל ספק)
-- בדיקת מכסה מוקדמת ובחירת חשבון P2C המודע למכסה בנתיב הצ'אט הראשי
-- OAuth + ניהול חיבורי ספק מפתח API (27 מודולים של ספק OAuth )
-- יצירת הטמעה באמצעות `/v1/embeddings` (18 ספקים)
-- יצירת תמונות באמצעות `/v1/images/generations` (10 ספקי +, 20 דגמי + )
+- ממשק API תואם OpenAI עבור CLI/כלים (477 ספקים, 159 מודולי ביצוע)
+- תרגום בקשות/תגובות בין פורמטים של ספקים
+- חלופה משולבת של מודלים (רצף מרובה מודלים)
+- שלבים משולבים מובנים (`provider + model + connection`) עם סדר בזמן ריצה לפי `compositeTiers`
+- חלופה ברמת החשבון (מספר חשבונות לכל ספק)
+- בדיקת מכסה מקדימה ובחירת חשבון P2C מודעת-מכסה בנתיב הצ'אט הראשי
+- ניהול חיבורי ספקים באמצעות OAuth ומפתחות API (27 מודולי ספקי OAuth)
+- יצירת הטמעות באמצעות `/v1/embeddings` (18 ספקים)
+- יצירת תמונות באמצעות `/v1/images/generations` (10+ ספקים, 20+ מודלים)
 - תמלול אודיו באמצעות `/v1/audio/transcriptions` (18 ספקים)
-- טקסט לדיבור באמצעות `/v1/audio/speech` (24 ספקים מובנים)
-- הפקת וידאו באמצעות `/v1/videos/generations` (ComfyUI + SD WebUI)
+- המרת טקסט לדיבור באמצעות `/v1/audio/speech` (24 ספקים מובנים)
+- יצירת וידאו באמצעות `/v1/videos/generations` (ComfyUI + SD WebUI)
 - יצירת מוזיקה באמצעות `/v1/music/generations` (ComfyUI)
 - חיפוש באינטרנט באמצעות `/v1/search` (20 ספקים)
-- מנחים דרך `/v1/moderations`
+- מודרציות באמצעות `/v1/moderations`
 - דירוג מחדש באמצעות `/v1/rerank`
-- תחשוב על ניתוח תגים (`<think>...</think>`) עבור מודלים של חשיבה
-- חיטוי תגובה עבור תאימות קפדנית OpenAI SDK
-- נורמליזציה של תפקידים (מפתח מערכת →, משתמש מערכת →) עבור תאימות בין ספקים
-- המרת פלט מובנית (json_schema → Gemini responseSchema)
-- התמדה מקומית לספקים, מפתחות, כינויים, שילובים, הגדרות, תמחור (122 מודולי DB )
-- Usage/cost מעקב ורישום בקשות
-- סנכרון ענן אופציונלי לסינכרון multi-device/state
-- IP allowlist/blocklist לבקרת גישה API
+- ניתוח תגיות חשיבה (`<think>...</think>`) עבור מודלי הסקה
+- טיהור תגובות לתאימות מחמירה ל-SDK של OpenAI
+- נרמול תפקידים (developer→system, system→user) לתאימות בין ספקים
+- המרת פלט מובנה (json_schema → Gemini responseSchema)
+- התמדה מקומית של ספקים, מפתחות, כינויים, שילובים, הגדרות ותמחור (122 מודולי DB)
+- מעקב שימוש/עלות ורישום בקשות
+- סנכרון ענן אופציונלי לסנכרון בין מכשירים/מצבים
+- רשימת היתרים/חסימות של כתובות IP לבקרת גישה ל-API
 - ניהול תקציב חשיבה (passthrough/auto/custom/adaptive)
-- הזרקה מהירה של מערכת גלובלית
-- מעקב אחר מפגשים וטביעות אצבע
-- הגבלת תעריפים משופרת לכל חשבון עם פרופילים ספציפיים לספק
-- דפוס מפסק עבור חוסן הספק
-- הגנה נגד רעמים עם נעילת mutex
-- מטמון ביטול כפילויות של בקשה מבוסס חתימה
-- שכבת הדומיין: כללי עלות, מדיניות נפילה, מדיניות נעילה
-- ממסר הקשר: סיכומי מסירת הפעלות להמשכיות סבב חשבון
-- התמדה של מצב דומיין (מטמון כתיבה SQLite עבור תקלות, תקציבים, נעילה, מפסקים)
-- מנוע מדיניות להערכת בקשות מרוכזת (נעילת → budget → fallback)
-- בקש טלמטריה עם צבירה של p50/p95/p99
-- טלמטריית יעד משולבת ובריאות יעד משולבת היסטורית באמצעות `combo_execution_key` / `combo_step_id`
-- מתאם ID (X-Request-Id) עבור מעקב מקצה לקצה
-- רישום ביקורת תאימות עם ביטול הסכמה לכל מפתח API
-- Eval framework לאבטחת איכות LLM
-- לוח מחוונים בריאות עם מצב מפסק זרם ספק בזמן אמת
-- שרת MCP (110 כלים) עם 3 העברות (stdio/SSE/Streamable HTTP)
-- שרת A2A (JSON-RPC 2.0 + SSE) עם מיומנויות ומחזור חיים של משימות
-- מערכת זיכרון (חילוץ, הזרקה, שליפה, סיכום)
+- הזרקה גלובלית של הנחיית מערכת
+- מעקב סשנים וטביעת אצבע
+- הגבלת קצב משופרת לכל חשבון עם פרופילים ספציפיים לספק
+- תבנית מפסק מעגל לעמידות ספקים
+- הגנה מפני הסתערות בקשות באמצעות נעילת mutex
+- מטמון סילוק כפילויות של בקשות המבוסס על חתימה
+- שכבת תחום: כללי עלות, מדיניות חלופה, מדיניות נעילה
+- Context Relay: סיכומי העברת סשן לשמירה על רציפות בעת החלפת חשבון
+- התמדה של מצב התחום (מטמון SQLite בכתיבה ישירה עבור חלופות, תקציבים, נעילות ומפסקים)
+- מנוע מדיניות להערכה מרכזית של בקשות (נעילה → תקציב → חלופה)
+- טלמטריית בקשות עם צבירת השהיה p50/p95/p99
+- טלמטריה של יעדי שילובים ומצב היסטורי של יעדי שילובים באמצעות `combo_execution_key` / `combo_step_id`
+- מזהה מתאם (X-Request-Id) למעקב מקצה לקצה
+- רישום ביקורת תאימות עם אפשרות ביטול לכל מפתח API
+- מסגרת Eval להבטחת איכות של LLM
+- לוח מצב תקינות עם מצב בזמן אמת של מפסקי המעגל של הספקים
+- שרת MCP (110 כלים) עם 3 תעבורות (stdio/SSE/Streamable HTTP)
+- שרת A2A (JSON-RPC 2.0 + SSE) עם יכולות ומחזור חיים של משימות
+- מערכת זיכרון (חילוץ, הזרקה, אחזור, סיכום)
 - מערכת מיומנויות (רישום, מבצע, ארגז חול, מיומנויות מובנות)
-- MITM proxy עם ניהול תעודות וטיפול DNS
-- תווך מגן הזרקה מהיר
-- צינור דחיסה מהיר עם Caveman, RTK, צינורות מוערמים, שילובי דחיסה, ערכות שפה וניתוח נתונים
-- רישום ACP (פרוטוקול סוכן תקשורת).
-- ספקי OAuth מודולריים (22 מודולים בודדים תחת `src/lib/oauth/providers/`)
-- סקריפטים Uninstall/full-uninstall
+- פרוקסי MITM עם ניהול אישורים וטיפול ב-DNS
+- תוכנת תווך להגנה מפני הזרקת הנחיות
+- צינור דחיסת הנחיות עם Caveman, RTK, צינורות מוערמים, שילובי דחיסה, חבילות שפה וניתוח נתונים
+- רישום ACP (Agent Communication Protocol)
+- ספקי OAuth מודולריים (22 מודולים נפרדים תחת `src/lib/oauth/providers/`)
+- סקריפטים להסרה/הסרה מלאה
 - פעולת תיקון סביבת OAuth
 - גשר WebSocket עבור לקוחות WS תואמי OpenAI (`/v1/ws`)
-- ניהול אסימוני סנכרון (issue/revoke, הורדת חבילת תצורה בגרסת ETag)
-- GLM Thinking (`glmt`) הגדרה מראש של ספק מהשורה הראשונה
-- ספירת אסימונים היברידית ( `/messages/count_tokens` בצד הספק עם אומדן לאחור)
-- זריעה אוטומטית של כינוי דגם (30 נורמליזציות של ניב + פרוקסי בעת ההפעלה)
-- שליפה יוצאת בטוחה עם SSRF guard, חסימת URL פרטית וניסיון חוזר שניתן להגדרה
-- ניסיונות חוזרים של צ'אט מודע ל-Cooldown עם `requestRetry` ו- `maxRetryIntervalSec` הניתנים להגדרה
-- אימות סביבת זמן ריצה עם Zod בעת ההפעלה
-- ביקורת תאימות v2 עם עימוד, אירועי CRUD של ספק ורישום אימות חסום SSRF
+- ניהול אסימוני סנכרון (הנפקה/ביטול, הורדת חבילת תצורה עם גרסאות ETag)
+- GLM Thinking (`glmt`) כהגדרת ספק מובנית מהדרגה הראשונה
+- ספירת אסימונים היברידית (`/messages/count_tokens` בצד הספק עם חלופה של אומדן)
+- אכלוס אוטומטי של כינויי מודלים (30+ נרמולים של דיאלקטים בין פרוקסים בעת האתחול)
+- שליפת נתונים יוצאת בטוחה עם הגנת SSRF, חסימת כתובות URL פרטיות וניסיון חוזר הניתן להגדרה
+- ניסיונות חוזרים בצ'אט המודעים לזמן צינון, עם `requestRetry` ו-`maxRetryIntervalSec` הניתנים להגדרה
+- אימות סביבת זמן הריצה באמצעות Zod בעת האתחול
+- תאימות ביקורת v2 עם עימוד, אירועי CRUD של ספקים ורישום אימות של חסימות SSRF
 
-דגם זמן ריצה ראשי:
+מודל זמן הריצה הראשי:
 
-- מסלולי אפליקציית Next.js תחת `src/app/api/*` מיישמים גם את לוח המחוונים APIs וגם את התאימות APIs
-- ליבת SSE/routing משותפת ב- `src/sse/*` + `open-sse/*` מטפלת בביצוע ספק, תרגום, סטרימינג, fallback ושימוש
+- נתיבי האפליקציה של Next.js תחת `src/app/api/*` מממשים הן ממשקי API של לוח הבקרה והן ממשקי API לתאימות
+- ליבת SSE/ניתוב משותפת תחת `src/sse/*` + `open-sse/*` מטפלת בביצוע ספקים, תרגום, הזרמה, חלופה ושימוש
 
 ## דיאגרמות עזר
 
@@ -517,6 +516,7 @@ Cloud Agents עוטף פלטפורמות קוד סוכני מתארחות של �
 - אתחול המתזמן: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - משימה תקופתית: `src/shared/services/cloudSyncScheduler.ts`
 - משימה תקופתית: `src/shared/services/modelSyncScheduler.ts`
+- משימה תקופתית (בהצטרפות מרצון לכל חיבור): `src/shared/services/modelHealthCheckScheduler.ts` — בודקת את המודלים של חיבור, מסתירה אוטומטית כשלים ומשחזרת רק את מה שהסתירה בעצמה (`src/lib/db/modelHealthAutoHidden.ts`)
 - נתיב בקרה: `src/app/api/sync/cloud/route.ts`
 
 ## מחזור חיי הבקשה (`/v1/chat/completions`)

@@ -1,4 +1,5 @@
 import type { PressureSeverity } from "@omniroute/open-sse/utils/resourcePressure.ts";
+import type { RequestPriorityClass } from "@omniroute/open-sse/utils/requestPriority.ts";
 
 import type { IngestBudgetSource } from "./admissionBudget";
 
@@ -29,7 +30,7 @@ export type IngestBudgetAcquireResult =
 export interface IngestByteAdmissionOptions {
   maxInflightBytes?: number;
   budgetSource?: IngestBudgetSource;
-  checkPressureSeverity?: () => PressureSeverity;
+  checkPressureSeverity?: (priority?: RequestPriorityClass) => PressureSeverity;
   onShed: (reason: "body_exceeds_budget" | "inflight_bytes_budget", lane: string) => void;
 }
 
@@ -41,7 +42,7 @@ export class IngestByteAdmissionController {
   #inflightBytes = 0;
   readonly maxInflightBytes: number;
   readonly budgetSource: IngestBudgetSource;
-  readonly #checkPressureSeverity: () => PressureSeverity;
+  readonly #checkPressureSeverity: NonNullable<IngestByteAdmissionOptions["checkPressureSeverity"]>;
   readonly #onShed: IngestByteAdmissionOptions["onShed"];
   #queues = new Map<string, BudgetWaiter[]>();
   #fairKeys: string[] = [];
@@ -58,8 +59,8 @@ export class IngestByteAdmissionController {
     return this.#inflightBytes;
   }
 
-  pressureSeverity(): PressureSeverity {
-    return this.#checkPressureSeverity();
+  pressureSeverity(priority?: RequestPriorityClass): PressureSeverity {
+    return this.#checkPressureSeverity(priority);
   }
 
   canFit(bytes: number): boolean {

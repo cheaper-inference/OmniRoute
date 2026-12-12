@@ -1,0 +1,1 @@
+- **feat(providers):** PiAPI, GoAPI and LaoZhang AI can now serve chat requests through their OpenAI-compatible endpoints, and the dashboard prefixes `pi/`, `ggo/` and `lz/` route to them ([#22679](https://github.com/cheaper-inference/OmniRoute/pull/22679))

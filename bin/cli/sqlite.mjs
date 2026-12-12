@@ -266,7 +266,22 @@ export async function resetManagementPassword(
     db.pragma("journal_mode = WAL");
     ensureSettingsSchema(db);
     const hashedPassword = await hashManagementPassword(password);
-    updateSettings(db, { password: hashedPassword, requireLogin: true, setupComplete: true });
+    const updates = { password: hashedPassword, requireLogin: true, setupComplete: true };
+    // A stored passkey-only mode would keep rejecting the password this command
+    // just set, on any non-loopback dashboard. Step it down to "on". Passkeys stay.
+    const modeRow = db
+      .prepare("SELECT value FROM key_value WHERE namespace = 'settings' AND key = ?")
+      .get("passkeyMode");
+    let passkeyMode = modeRow?.value;
+    if (typeof passkeyMode === "string") {
+      try {
+        passkeyMode = JSON.parse(passkeyMode);
+      } catch {
+        // Leave a non-JSON value alone; only the exact stored mode "only" steps down.
+      }
+    }
+    if (passkeyMode === "only") updates.passkeyMode = "on";
+    updateSettings(db, updates);
   } finally {
     db.close();
   }
