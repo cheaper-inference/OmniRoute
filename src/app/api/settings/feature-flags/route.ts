@@ -19,6 +19,7 @@ import {
   clearAllFeatureFlagOverrides,
 } from "@/lib/db/featureFlags";
 import { resolveAllFeatureFlags } from "@/shared/utils/featureFlags";
+import { isRequireApiKeyValueEnabled } from "@/shared/utils/requireApiKeyValue.mjs";
 import { getCcAliasGlobalState } from "@/lib/db/ccDiscoveryAliases";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 
@@ -143,6 +144,31 @@ function rejectInvalidEnumValue(
 }
 
 /**
+ * Emits a [SECURITY] warning and response field when REQUIRE_API_KEY is turned off
+ * via database override or downgraded from an active state.
+ */
+function buildRequireApiKeySecurityWarning(
+  key: string,
+  reportedEffectiveValue: string,
+  reportedSource: string,
+  previousValue: string
+): { securityWarning?: string } {
+  if (
+    key !== "REQUIRE_API_KEY" ||
+    isRequireApiKeyValueEnabled(reportedEffectiveValue) ||
+    (reportedSource !== "db" && !isRequireApiKeyValueEnabled(previousValue))
+  ) {
+    return {};
+  }
+  const overrodeEnv = isRequireApiKeyValueEnabled(process.env.REQUIRE_API_KEY);
+  const securityWarning = overrodeEnv
+    ? "REQUIRE_API_KEY was disabled via database override while REQUIRE_API_KEY=true is set in the environment — /v1/* inference endpoints now accept unauthenticated requests."
+    : "REQUIRE_API_KEY is now disabled — /v1/* inference endpoints accept unauthenticated requests on every interface this server binds.";
+  console.warn(`[SECURITY] ${securityWarning}`);
+  return { securityWarning };
+}
+
+/**
  * PUT /api/settings/feature-flags
  * Set or remove a feature flag override.
  * Body: { key: string; value?: string }
@@ -210,12 +236,20 @@ export async function PUT(request: NextRequest) {
       reportedSource = state.source;
     }
 
+    const securityWarningField = buildRequireApiKeySecurityWarning(
+      key,
+      reportedEffectiveValue,
+      reportedSource,
+      previousValue
+    );
+
     return NextResponse.json({
       key,
       effectiveValue: reportedEffectiveValue,
       source: reportedSource,
       previousValue,
       previousSource,
+      ...securityWarningField,
       ...(key === "UNPRICED_USAGE_BUDGET_POLICY"
         ? {
             configuredSource: updatedFlag.configuredSource,
