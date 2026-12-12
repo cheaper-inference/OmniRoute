@@ -53,8 +53,7 @@ export function shouldProvisionStorageKey(argv) {
   const args = Array.isArray(argv) ? argv.slice(2) : [];
   // Bare `omniroute` runs the default `serve` command.
   if (args.length === 0) return true;
-  if (args.some((arg) => INFO_FLAGS.has(arg))) return false;
-  if (INFO_COMMANDS.has(args[0])) return false;
+  if (!shouldValidateCliRuntime(argv)) return false;
   // Local forks never read encrypted server storage, even with global output flags.
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -67,4 +66,10 @@ export function shouldProvisionStorageKey(argv) {
     break;
   }
   return getNativeAgyCommand(argv) === null;
+}
+
+/** Operational commands require a supported runtime even when they never open server storage. */
+export function shouldValidateCliRuntime(argv) {
+  const args = Array.isArray(argv) ? argv.slice(2) : [];
+  return !args.some((arg) => INFO_FLAGS.has(arg)) && !INFO_COMMANDS.has(args[0]);
 }

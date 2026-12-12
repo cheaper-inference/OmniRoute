@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
 import {
   existsSync,
+  chmodSync,
+  statSync,
+  renameSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -22,9 +25,26 @@ import {
   restoreWorktree,
 } from "../../../bin/cli/fork/worktree.ts";
 import { nativePath } from "../../../bin/cli/fork/git.ts";
-import { prepareLaunch, launch } from "../../../bin/cli/fork/launch.ts";
 
 import { buildSafeCliLaunchEnv } from "../../../bin/cli/launch-env.mjs";
+
+// The launcher's context store opens during import. Never hydrate the operator's profile in a test.
+const testData = mkdtempSync(join(tmpdir(), "fork-context-"));
+const isolated = {
+  DATA_DIR: testData,
+  OMNIROUTE_CONTEXT: "default",
+  OMNIROUTE_CONTEXT_KEYCHAIN_DISABLED: "1",
+};
+const previous = new Map(Object.keys(isolated).map((k) => [k, process.env[k]]));
+Object.assign(process.env, isolated);
+test.after(() => {
+  for (const [key, value] of previous) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  rmSync(testData, { recursive: true, force: true });
+});
+const { prepareLaunch, launch } = await import("../../../bin/cli/fork/launch.ts");
 
 function git(cwd: string, ...args: string[]) {
   return execFileSync("git", ["-c", "core.longpaths=true", ...args], {
@@ -406,4 +426,190 @@ test("two local controllers create different branches concurrently with long Uni
   );
   for (const { opts } of plans) assert.equal(readWorktree(opts).state, "ready");
   assert.deepEqual(source(o.cwd), before);
+});
+
+test("gitlinks stop preview before Git can create an empty submodule checkout", (t) => {
+  const o = fixture(t);
+  const parent = git(o.cwd, "rev-parse", "HEAD");
+  execFileSync("git", ["fast-import", "--quiet"], {
+    cwd: o.cwd,
+    env: buildSafeCliLaunchEnv(),
+    stdio: "pipe",
+    input: [
+      "commit refs/heads/main",
+      "committer Tester <fixture@example.invalid> 1234567891 +0000",
+      "data 4",
+      "link",
+      "from " + parent,
+      "M 160000 " + parent + " nested",
+      "",
+      "done",
+      "",
+    ].join("\n"),
+  });
+  assert.throws(() => previewWorktree(o), /submodules/);
+  assert.equal(existsSync(o.destination), false);
+});
+
+test("Git remote names with slashes work while redirects outside that remote are denied", (t) => {
+  const o = { ...fixture(t), compare: "team/upstream" };
+  const ref = "refs/remotes/team/upstream/main";
+  git(o.cwd, "update-ref", ref, "HEAD");
+  git(o.cwd, "symbolic-ref", "refs/remotes/team/upstream/HEAD", ref);
+  assert.equal(previewWorktree(o).comparison?.ref, ref);
+  git(o.cwd, "symbolic-ref", "refs/remotes/team/upstream/HEAD", "refs/heads/main");
+  assert.throws(() => previewWorktree(o), /remote/);
+  assert.throws(() => previewWorktree({ ...o, compare: "../other" }));
+});
+
+test("metadata cannot be redirected to the source checkout", (t) => {
+  for (const subdir of ["worktree-forks", "desktop-activity"]) {
+    const o = fixture(t);
+    const approval = previewWorktree(o).confirmation;
+    mkdirSync(o.dataDir);
+    symlinkSync(o.cwd, join(o.dataDir, subdir), "junction");
+    const before = source(o.cwd);
+    assert.throws(() => createWorktree(o, approval), /storage/);
+    assert.equal(existsSync(o.destination), false);
+    assert.deepEqual(source(o.cwd), before);
+  }
+});
+
+test("a recreated staged deletion has one delta against HEAD and leaves the original index untouched", (t) => {
+  const o = { ...fixture(t), include: ["note.txt"] };
+  git(o.cwd, "update-index", "--force-remove", "note.txt");
+  writeFileSync(join(o.cwd, "note.txt"), "old\nnew\n");
+  const before = source(o.cwd);
+  const plan = previewWorktree(o);
+  assert.deepEqual(plan.pending, { files: 1, added: 1, removed: 0 });
+  assert.equal(plan.untracked, 0);
+  assert.deepEqual(plan.selected, plan.pending);
+  createWorktree(o, plan.confirmation);
+  assert.equal(readFileSync(join(o.destination, "note.txt"), "utf8"), "old\nnew\n");
+  assert.deepEqual(source(o.cwd), before);
+});
+
+test(
+  "mode-only changes transfer even with Git core.filemode off on POSIX",
+  { skip: process.platform === "win32" },
+  (t) => {
+    const o = { ...fixture(t), include: ["note.txt"] };
+    git(o.cwd, "config", "core.filemode", "false");
+    chmodSync(join(o.cwd, "note.txt"), 0o755);
+    const plan = previewWorktree(o);
+    assert.deepEqual(plan.selected, { files: 1, added: 0, removed: 0 });
+    createWorktree(o, plan.confirmation);
+    assert.equal(statSync(join(o.destination, "note.txt")).mode & 0o111, 0o111);
+    assert.equal(readWorktree(o).state, "ready");
+  }
+);
+
+test("a staged replacement fails safely and restore can retry without truncating the original", (t) => {
+  for (const selected of ["note.txt", "文章 space.txt"]) {
+    const o = { ...fixture(t), include: [selected] };
+    change(o.cwd);
+    assert.throws(() =>
+      createWorktree(o, previewWorktree(o).confirmation, (phase) => {
+        if (phase === "publish") throw Error("interrupted");
+      })
+    );
+    assert.equal(readFileSync(join(o.destination, "note.txt"), "utf8"), "old\n");
+    assert.equal(existsSync(join(o.destination, "文章 space.txt")), false);
+    assert.equal(git(o.destination, "status", "--porcelain"), "");
+    assert.equal(restoreWorktree(o).state, "ready");
+  }
+});
+
+test("a competing destination edit is left intact during transfer and retry", (t) => {
+  for (const selected of ["note.txt", "文章 space.txt"]) {
+    const o = { ...fixture(t), include: [selected] };
+    change(o.cwd);
+    const competing = join(o.destination, selected);
+    assert.throws(
+      () =>
+        createWorktree(o, previewWorktree(o).confirmation, (phase) => {
+          if (phase === "publish") writeFileSync(competing, "other\n");
+        }),
+      /changed/
+    );
+    assert.throws(() => restoreWorktree(o), /changed/);
+    assert.equal(readFileSync(competing, "utf8"), "other\n");
+  }
+});
+
+test("status reports a busy index separately from edits", (t) => {
+  const o = fixture(t);
+  createWorktree(o, previewWorktree(o).confirmation);
+  const lock = join(git(o.destination, "rev-parse", "--absolute-git-dir"), "index.lock");
+  writeFileSync(lock, "other");
+  assert.throws(() => readWorktree(o), /locked/);
+  assert.equal(readFileSync(lock, "utf8"), "other");
+});
+
+test("reservation rechecks the confirmed parent immediately before Git runs", (t) => {
+  const o = fixture(t);
+  const parent = o.destination + " parent";
+  mkdirSync(parent);
+  o.destination = join(parent, "child");
+  const plan = previewWorktree(o);
+  assert.throws(
+    () =>
+      createWorktree(o, plan.confirmation, (phase) => {
+        if (phase === "reserve") {
+          renameSync(parent, parent + " old");
+          mkdirSync(parent);
+        }
+      }),
+    /stale/
+  );
+  assert.equal(existsSync(o.destination), false);
+  assert.equal(git(o.cwd, "branch", "--list", "omni/example"), "");
+});
+
+test("restore recovers confirmed reservations before or after Git registration", (t) => {
+  for (const interruption of ["register", "registered"]) {
+    const o = fixture(t);
+    assert.throws(() =>
+      createWorktree(o, previewWorktree(o).confirmation, (phase) => {
+        if (phase === interruption) throw Error("interrupted");
+      })
+    );
+    assert.equal(readWorktree(o).state, "incomplete");
+    assert.equal(restoreWorktree(o).state, "ready");
+    assert.equal(git(o.cwd, "worktree", "list", "--porcelain").includes("locked"), false);
+  }
+});
+
+test("restore never adopts a different owner's registered checkout", (t) => {
+  const o = fixture(t);
+  assert.throws(() =>
+    createWorktree(o, previewWorktree(o).confirmation, (phase) => {
+      if (phase === "registered") throw Error("interrupted");
+    })
+  );
+  git(o.cwd, "worktree", "unlock", o.destination);
+  git(o.cwd, "worktree", "lock", "--reason", "externally owned", o.destination);
+  assert.throws(() => restoreWorktree(o), /changed/);
+  assert.match(git(o.cwd, "worktree", "list", "--porcelain"), /externally owned/);
+});
+
+test("restore explains when the saved branch or base must be restored", (t) => {
+  const o = fixture(t);
+  assert.throws(() =>
+    createWorktree(o, previewWorktree(o).confirmation, (phase) => {
+      if (phase === "checkout") throw Error("interrupted");
+    })
+  );
+  git(o.cwd, "branch", "other");
+  git(o.cwd, "symbolic-ref", "HEAD", "refs/heads/other");
+  assert.throws(() => restoreWorktree(o), /restoreSource/);
+});
+
+test("fork always checks its supported runtime without provisioning a server key", async () => {
+  const { shouldValidateCliRuntime, shouldProvisionStorageKey } =
+    await import("../../../bin/cli/utils/storageKeyProvision.mjs");
+  const args = ["node", "cli", "--output", "json", "fork", "worktree", "sample"];
+  assert.equal(shouldValidateCliRuntime(args), true);
+  assert.equal(shouldProvisionStorageKey(args), false);
+  assert.equal(shouldValidateCliRuntime(["node", "cli", "--help"]), false);
 });

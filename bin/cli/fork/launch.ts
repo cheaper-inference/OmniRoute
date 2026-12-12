@@ -22,16 +22,20 @@ export type LaunchOptions = {
   dataDir?: string;
 };
 
-function resolveSession(options: LaunchOptions) {
-  const profile = safeName(options.profile);
-  const { model } = options;
-  check(/^[a-z0-9_][a-z0-9_.:+/-]{0,127}$/i.test(model), "model");
-  check(options.name || options.handoff, "handoff");
-  const worktree = options.name ? { ...options, name: options.name } : null;
-  const status = worktree ? readWorktree(worktree) : null;
-  check(!status || status.state === "ready", "incomplete");
-  const cwd = status?.destination ?? realpathSync(options.cwd);
-  const input = options.handoff ? handoff(options.handoff) : null;
+function checkGateway(baseUrl: string) {
+  const url = new URL(baseUrl);
+  check(
+    !url.password &&
+      !url.username &&
+      !url.hash &&
+      !url.search &&
+      (url.protocol === "https:" ||
+        (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))),
+    "gateway"
+  );
+}
+
+function gateway(options: LaunchOptions) {
   const config = loadContexts();
   const contextName =
     options.context ??
@@ -44,16 +48,21 @@ function resolveSession(options: LaunchOptions) {
   const baseUrl = options.baseUrl ?? active.baseUrl;
   const authToken = options.apiKey ?? contextCredentialFor(active, baseUrl);
   check(typeof baseUrl === "string" && !/[\\\s]/.test(baseUrl), "gateway");
-  const url = new URL(baseUrl);
-  check(
-    !url.password &&
-      !url.username &&
-      !url.hash &&
-      !url.search &&
-      (url.protocol === "https:" ||
-        (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))),
-    "gateway"
-  );
+
+  checkGateway(baseUrl);
+  return { contextName, baseUrl, authToken };
+}
+function resolveSession(options: LaunchOptions) {
+  const profile = safeName(options.profile);
+  const { model } = options;
+  check(/^[a-z0-9_][a-z0-9_.:+/-]{0,127}$/i.test(model), "model");
+  check(options.name || options.handoff, "handoff");
+  const worktree = options.name ? { ...options, name: options.name } : null;
+  const status = worktree ? readWorktree(worktree) : null;
+  check(!status || status.state === "ready", "incomplete");
+  const cwd = status?.destination ?? realpathSync(options.cwd);
+  const input = options.handoff ? handoff(options.handoff) : null;
+  const { contextName, baseUrl, authToken } = gateway(options);
   const preview = {
     session: input ? "new-session-handoff" : "new-session",
     profile,

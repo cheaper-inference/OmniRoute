@@ -1,10 +1,12 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   closeSync,
   constants,
   fchmodSync,
   fstatSync,
-  ftruncateSync,
+  fsyncSync,
+  linkSync,
+  renameSync,
   lstatSync,
   mkdirSync,
   openSync,
@@ -14,7 +16,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { z } from "zod";
-import { check, diffOptions, git, rows, stats, type Stats } from "./git.ts";
+import { check, diffOptions, git, gitBytes, rows, stats, type Stats } from "./git.ts";
 
 const MAX_BYTES = 16 * 1024 * 1024;
 const blocked =
@@ -87,31 +89,72 @@ function matches(data: ReturnType<typeof content>, item: Selected) {
         item.bytes === data.buffer.length;
 }
 
+function diffAgainstBlob(cwd: string, path: string) {
+  const blob = gitBytes(cwd, ["cat-file", "blob", "HEAD:" + path]);
+  return stats(
+    git(cwd, ["diff", ...diffOptions, "--numstat", "--no-index", "--", "-", path], {
+      input: blob,
+      allowDifference: true,
+    })
+  );
+}
+
+function workingChanges(cwd: string) {
+  const untracked = new Set(rows(cwd, ["ls-files", "--others", "--exclude-standard", "-z"]));
+  const deltas = new Map<string, Stats>();
+  const pending: Stats = { files: 0, added: 0, removed: 0 };
+  for (const row of rows(cwd, ["diff", ...diffOptions, "--numstat", "-z", "HEAD", "--"])) {
+    const path = row.split("\t").slice(2).join("\t");
+    // A staged deletion followed by a recreation appears in both Git lists.
+    const recreated = untracked.delete(path);
+    const delta =
+      recreated && lstatSync(join(cwd, path), { throwIfNoEntry: false })?.isFile()
+        ? diffAgainstBlob(cwd, path)
+        : stats(row);
+    deltas.set(path, delta);
+    pending.added += delta.added;
+    pending.removed += delta.removed;
+  }
+  pending.files = deltas.size + untracked.size;
+  return { untracked, deltas, pending };
+}
+
+function selectedDelta(
+  cwd: string,
+  path: string,
+  data: ReturnType<typeof content>,
+  { untracked, deltas }: ReturnType<typeof workingChanges>
+) {
+  const base = git(cwd, ["ls-tree", "-z", "HEAD", "--", path]);
+  const added = !base;
+  check(
+    added ? data && (untracked.has(path) || deltas.has(path)) : /^100(?:644|755) blob /.test(base),
+    "file"
+  );
+  const delta = added
+    ? stats(
+        git(cwd, ["diff", ...diffOptions, "--numstat", "--no-index", "--", "/dev/null", path], {
+          allowDifference: true,
+        })
+      )
+    : deltas.get(path);
+  check(delta?.files === 1, "file");
+  return { added, delta };
+}
+
 export function changes(cwd: string, include: string[] = []) {
   check(include.length <= 32, "file");
   const paths = include.map((p) => (process.platform === "win32" ? p.replaceAll("\\", "/") : p));
   check(new Set(paths).size === paths.length, "file");
-  const diff = ["diff", ...diffOptions];
-  const untracked = rows(cwd, ["ls-files", "--others", "--exclude-standard", "-z"]);
-  const pending = stats(git(cwd, [...diff, "--numstat", "-z", "HEAD", "--"]));
-  pending.files += untracked.length;
+  const working = workingChanges(cwd);
+  const { untracked, pending } = working;
   const selected: Stats = { files: 0, added: 0, removed: 0 };
   let size = 0;
   const items = paths.map((path): Selected => {
     const data = content(cwd, path);
     size += data?.buffer.length ?? 0;
     check(size <= MAX_BYTES, "file");
-    const added = untracked.includes(path);
-    const base = git(cwd, ["ls-tree", "-z", "HEAD", "--", path]);
-    check(added ? !base && data : /^100(?:644|755) blob /.test(base), "file");
-    const delta = stats(
-      added
-        ? git(cwd, [...diff, "--numstat", "--no-index", "--", "/dev/null", path], {
-            allowDifference: true,
-          })
-        : git(cwd, [...diff, "--numstat", "-z", "HEAD", "--", path])
-    );
-    check(delta.files === 1, "file");
+    const { added, delta } = selectedDelta(cwd, path, data, working);
     selected.files++;
     selected.added += delta.added;
     selected.removed += delta.removed;
@@ -123,7 +166,7 @@ export function changes(cwd: string, include: string[] = []) {
       kind: added ? "new" : data ? "tracked" : "deleted",
     };
   });
-  return { pending, untracked: untracked.length, selected, items };
+  return { pending, untracked: untracked.size, selected, items };
 }
 
 export function verifyFiles(root: string, items: Selected[], partial = false) {
@@ -141,41 +184,67 @@ export function verifyFiles(root: string, items: Selected[], partial = false) {
   check(!dirty.size, "changed");
 }
 
-export function transfer(source: string, target: string, items: Selected[]) {
-  // Confirm that no file changed between validation and the individual writes.
-  const snapshot = items.map((item) => content(target, item.path)?.hash);
+function snapshot(root: string, path: string) {
+  const data = content(root, path);
+  return data ? data.hash + ":" + data.executable : null;
+}
+
+function publish(
+  target: string,
+  item: Selected,
+  buffer: Buffer,
+  expected: string | null,
+  ready?: () => void
+) {
+  const file = inspectedPath(target, item.path);
+  const create = item.kind === "new";
+  check(create === (expected === null), "changed");
+  if (create) mkdirSync(dirname(file), { recursive: true });
+  const temporary = join(dirname(file), ".omni-" + randomUUID() + ".tmp");
+  const fd = openSync(temporary, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, 0o600);
+  const owned = fstatSync(fd, { bigint: true });
+  try {
+    try {
+      writeFileSync(fd, buffer);
+      if (process.platform !== "win32") fchmodSync(fd, item.executable ? 0o755 : 0o644);
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    ready?.();
+    const prepared = lstatSync(temporary, { bigint: true });
+    check(
+      prepared.dev === owned.dev &&
+        prepared.ino === owned.ino &&
+        prepared.nlink === 1n &&
+        prepared.size === BigInt(buffer.length),
+      "changed"
+    );
+    check(snapshot(target, item.path) === expected, "changed");
+    // A hard link publishes a new file exclusively. Rename atomically replaces a verified baseline.
+    if (create) linkSync(temporary, file);
+    else renameSync(temporary, file);
+  } finally {
+    const entry = lstatSync(temporary, { bigint: true, throwIfNoEntry: false });
+    if (entry && entry.dev === owned.dev && entry.ino === owned.ino) unlinkSync(temporary);
+  }
+}
+
+export function transfer(source: string, target: string, items: Selected[], ready?: () => void) {
+  const previous = items.map((item) => snapshot(target, item.path));
   verifyFiles(target, items, true);
   for (const [index, item] of items.entries()) {
     const data = content(source, item.path);
     check(matches(data, item), "stale");
     const current = content(target, item.path);
-    check(current?.hash === snapshot[index], "changed");
     if (matches(current, item)) continue;
-    const file = inspectedPath(target, item.path);
     if (!data) {
-      check(current && item.kind === "deleted", "changed");
-      unlinkSync(file);
-      continue;
-    }
-    const create = item.kind === "new";
-    check(create === (current === null), "changed");
-    if (create) mkdirSync(dirname(file), { recursive: true });
-    const fd = openSync(
-      file,
-      constants.O_WRONLY |
-        constants.O_NOFOLLOW |
-        (create ? constants.O_CREAT | constants.O_EXCL : 0),
-      0o600
-    );
-    try {
-      const entry = fstatSync(fd);
-      check(entry.isFile() && entry.nlink === 1, "file");
-      ftruncateSync(fd);
-      writeFileSync(fd, data.buffer);
-      if (process.platform !== "win32") fchmodSync(fd, data.executable ? 0o755 : 0o644);
-    } finally {
-      closeSync(fd);
-    }
+      check(
+        current && item.kind === "deleted" && snapshot(target, item.path) === previous[index],
+        "changed"
+      );
+      unlinkSync(inspectedPath(target, item.path));
+    } else publish(target, item, data.buffer, previous[index], ready);
   }
   verifyFiles(target, items);
 }

@@ -1,6 +1,6 @@
 import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { join } from "node:path";
-import { check, digest, git, repository, rows } from "./git.ts";
+import { check, digest, git, repository, rows, trackedPaths } from "./git.ts";
 import type { Context, Receipt } from "./receipt.ts";
 
 export function resolveTarget(context: Context, receipt: Receipt) {
@@ -43,7 +43,7 @@ export function verifyIndex(context: Context, receipt: Receipt, initialize = fal
   const info = lstatSync(index);
   check(info.isFile() && info.nlink === 1, "changed");
   git(root, ["diff-index", "--cached", "--quiet", head, "--"]);
-  const expected = rows(root, ["ls-tree", "-r", "-z", "--name-only", head]);
+  const expected = trackedPaths(root, head);
   const actual = rows(root, ["ls-files", "-z", "-v"]);
   check(
     expected.length === actual.length && expected.every((p, i) => actual[i] === "H " + p),

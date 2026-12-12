@@ -20,6 +20,32 @@ function report(data: Record<string, unknown>, options: Cli) {
   } else emit(data, options);
 }
 
+type Logger = (key: string, level?: "INFO" | "WARNING" | "ERROR" | "DEBUG") => void;
+
+function worktreeAction(action: string, options: Cli, log: Logger) {
+  const opts = { ...options, destination: options.directory };
+  const progress = (phase: string) => log("progress." + phase);
+  if (action === "worktree" && !options.confirm) {
+    const plan = previewWorktree(opts);
+    report(plan, options);
+    log(plan.selected.files ? "transferNotice" : "clean");
+    log("review");
+    return EXIT_CODES.SUCCESS;
+  }
+  const result =
+    action === "status"
+      ? readWorktree(opts)
+      : action === "restore"
+        ? restoreWorktree(opts, progress)
+        : createWorktree(opts, options.confirm ?? "", progress);
+  report(result, options);
+  if (result.state !== "ready") {
+    log("error." + result.state, "WARNING");
+    return EXIT_CODES.ERROR;
+  }
+  return EXIT_CODES.SUCCESS;
+}
+
 export async function runFork(action: string, options: Cli) {
   function log(key: string, level: "INFO" | "WARNING" | "ERROR" | "DEBUG" = "INFO") {
     logFork(key, level, options.quiet);
@@ -37,27 +63,7 @@ export async function runFork(action: string, options: Cli) {
       if (result !== 0) log("error.child", "ERROR");
       return result;
     }
-    const opts = { ...options, destination: options.directory };
-    const progress = (phase: string) => log("progress." + phase);
-    if (action === "worktree" && !options.confirm) {
-      const plan = previewWorktree(opts);
-      report(plan, options);
-      log(plan.selected.files ? "transferNotice" : "clean");
-      log("review");
-      return EXIT_CODES.SUCCESS;
-    }
-    const result =
-      action === "status"
-        ? readWorktree(opts)
-        : action === "restore"
-          ? restoreWorktree(opts, progress)
-          : createWorktree(opts, options.confirm ?? "", progress);
-    report(result, options);
-    if (result.state !== "ready") {
-      log("error." + result.state, "WARNING");
-      return EXIT_CODES.ERROR;
-    }
-    return EXIT_CODES.SUCCESS;
+    return worktreeAction(action, options, log);
   } catch (error) {
     const code = error instanceof ForkError ? error.code : "failed";
     log("error." + code, "ERROR");

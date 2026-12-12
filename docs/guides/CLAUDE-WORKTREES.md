@@ -40,9 +40,9 @@ omniroute fork worktree docs --include "docs/First steps.md" --include README.md
 ```
 
 - The preview lists tracked entries, pending file count, untracked count and line changes. Pending lines use Git's tracked diff against HEAD. The selected line count also includes explicitly named new files. Git counts binary changes as files with no line total.
-- The transfer uses the selected files as they appear on disk, including unstaged edits or deletions. It leaves the source index and files alone. The destination changes stay unstaged. Up to 32 files and 16 MiB in total can be selected. Inspect each file for private information. Hidden paths, common credential files, generated folders, ignored untracked files, links and nested repositories are excluded.
+- The transfer uses the selected files as they appear on disk, including unstaged edits, deletions and recreated files. POSIX checkouts compare executable bits even when the repository disables file mode tracking. Each replacement is written in full before publication. Adding a new file requires a filesystem that supports hard links. It leaves the source index and files alone. The destination changes stay unstaged. Up to 32 files and 16 MiB in total can be selected. Inspect each file for private information. Hidden paths, common credential files, generated folders, ignored untracked files, links and nested repositories are excluded.
 - `--compare origin` compares the two commits using the exact local `refs/remotes/origin/HEAD` target. It performs no fetch. If the tracking ref is missing, check the remote configuration or omit this option. The checkout base stays at your source HEAD.
-- A changed selection, repository, base or comparison requires a fresh preview. Use trusted repositories with standard checkouts. Git settings, hooks and filters can run local code. Git worktrees share repository history and configuration.
+- A changed selection, repository, base or comparison requires a fresh preview. Use a Git release that supports `git worktree add --lock --reason` and trusted repositories with standard checkouts. The preview rejects commits with submodules because Git would leave their contents unpopulated. Git settings, hooks and filters can run local code. Git worktrees share repository history and configuration.
 
 Launch from the **source** directory once status reports `ready`.
 
@@ -87,7 +87,7 @@ omniroute fork status notes
 omniroute fork restore notes
 ```
 
-An interrupted checkout stays `incomplete` with the last verified snapshot where available. Close any program holding a file lock and retry restore from the same source. Restore fills missing tracked files and rechecks the approved transfer. A missing ownership record, changed HEAD, conflicting edit or changed selected file stops recovery. Inspect the files with Git. No launch occurs during recovery.
+An interrupted checkout stays `incomplete` with the last verified snapshot where available. Close any program holding a file lock and retry restore from the same source. Restore checks the reserved directory and Git registration before filling missing tracked files and retrying the approved transfer. If setup stops before registration, the saved directory identity must still match. During registration Git temporarily locks the worktree with an ownership marker. Leave this Git lock in place for restore. If the source moved, use the branch and commit from status to return to the approved revision first. A missing ownership record, changed HEAD, conflicting edit or changed selected file stops recovery. Inspect the files with Git. No launch occurs during recovery.
 
 Private receipts live under `DATA_DIR/worktree-forks/<source-id>/` in the OmniRoute data directory. They contain local paths, revision and file fingerprints. The launcher keeps no copy of the excerpt. During setup and recovery, a per-name lock records the process ID and an empty `DATA_DIR/desktop-activity/*.worktree` file signals active work. After a hard crash, verify that no matching operation is running before removing an orphaned receipt lock or activity marker. Leave Git's locks to Git.
 

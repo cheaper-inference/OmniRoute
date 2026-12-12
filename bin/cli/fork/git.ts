@@ -36,11 +36,11 @@ export function nativePath(path: string, platform: NodeJS.Platform = process.pla
   return path;
 }
 
-export function git(
+export function gitBytes(
   cwd: string,
   args: string[],
   options: {
-    input?: string;
+    input?: string | Buffer;
     allowDifference?: boolean;
     error?: string;
   } = {}
@@ -57,6 +57,7 @@ export function git(
       "core.longpaths=true",
       "-c",
       "core.preloadIndex=false",
+      ...(process.platform === "win32" ? [] : ["-c", "core.filemode=true"]),
       ...args,
     ],
     {
@@ -79,7 +80,12 @@ export function git(
     !result.error && (result.status === 0 || (result.status === 1 && options.allowDifference)),
     error
   );
-  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(result.stdout);
+  return result.stdout;
+}
+export function git(cwd: string, args: string[], options?: Parameters<typeof gitBytes>[2]) {
+  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+    gitBytes(cwd, args, options)
+  );
 }
 
 export function line(cwd: string, args: string[], error?: string) {
@@ -151,6 +157,13 @@ export function destinationPath(root: string, branch: string, destination?: stri
   return target;
 }
 
+export function trackedPaths(cwd: string, head: string) {
+  return rows(cwd, ["ls-tree", "-r", "-z", head]).map((row) => {
+    check(!row.startsWith("160000 "), "submodules");
+    return row.slice(row.indexOf("\t") + 1);
+  });
+}
+
 export type Stats = { files: number; added: number; removed: number };
 export function stats(output: string): Stats {
   const totals = { files: 0, added: 0, removed: 0 };
@@ -171,7 +184,8 @@ export const diffOptions = [
 ];
 
 export function compareRemote(cwd: string, remote: string, head: string) {
-  const prefix = "refs/remotes/" + safeName(remote) + "/";
+  const prefix = "refs/remotes/" + remote + "/";
+  git(cwd, ["check-ref-format", prefix + "HEAD"], { error: "remote" });
   const ref = line(cwd, ["symbolic-ref", "--no-recurse", prefix + "HEAD"], "remote");
   check(ref.startsWith(prefix), "remote");
   const tracked = line(cwd, ["show-ref", "--verify", "--hash", ref], "remote");
