@@ -14,6 +14,20 @@ const NATIVE_AGY_SUBCOMMANDS = new Map([
   ["usage", "agy"],
 ]);
 
+// The optional review client has its own private files and never opens the server database.
+function isReviewCommand(args) {
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (GLOBAL_VALUE_FLAGS.has(arg)) {
+      i++;
+      continue;
+    }
+    if (GLOBAL_SWITCHES.has(arg) || GLOBAL_VALUE_FLAGS.has(arg.split("=", 1)[0])) continue;
+    return arg === "review";
+  }
+  return false;
+}
+
 function matchNativeAgyCommand(command, subcommand) {
   return subcommand && NATIVE_AGY_SUBCOMMANDS.get(command) === subcommand ? command : null;
 }
@@ -51,6 +65,7 @@ export function getNativeAgyCommand(argv) {
  */
 export function shouldProvisionStorageKey(argv) {
   const args = Array.isArray(argv) ? argv.slice(2) : [];
+  if (isReviewCommand(args)) return false;
   // Bare `omniroute` runs the default `serve` command.
   if (args.length === 0) return true;
   if (args.some((arg) => INFO_FLAGS.has(arg))) return false;

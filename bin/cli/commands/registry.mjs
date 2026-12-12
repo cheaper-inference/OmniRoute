@@ -12,6 +12,7 @@ import { registerFiles } from "./files.mjs";
 import { registerBatches } from "./batches.mjs";
 import { registerTranslator } from "./translator.mjs";
 import { registerPricing } from "./pricing.mjs";
+import { registerReview } from "./review.mjs";
 import { registerResilience } from "./resilience.mjs";
 import { registerNodes } from "./nodes.mjs";
 import { registerSync } from "./sync.mjs";
@@ -105,6 +106,7 @@ export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerBatches(program);
   registerTranslator(program);
   registerPricing(program);
+  registerReview(program);
   registerResilience(program);
   registerNodes(program);
   registerSync(program);
