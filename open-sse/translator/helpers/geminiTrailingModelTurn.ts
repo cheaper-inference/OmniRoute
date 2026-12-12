@@ -19,7 +19,11 @@ export function isGeminiTrailingModelTurnRejectingModel(
   if (typeof model !== "string") return false;
   const vertex = provider === "vertex";
   const lowerModel = model.toLowerCase();
-  const normalizedModel = vertex ? lowerModel.replace(/^[a-z0-9][a-z0-9.-]*\//, "") : lowerModel;
+  // Ids can arrive as `models/gemini-3-pro` or `google/gemini-3-pro`: judge the last path segment.
+  // Vertex keeps its own rule (one leading provider segment).
+  const normalizedModel = vertex
+    ? lowerModel.replace(/^[a-z0-9][a-z0-9.-]*\//, "")
+    : lowerModel.slice(lowerModel.lastIndexOf("/") + 1);
   if (/(?:^|-)image(?:-|$)/.test(normalizedModel)) {
     return false;
   }
