@@ -242,6 +242,27 @@ test("call-log artifact worker is kept and required in packaged runtimes", () =>
   assert.ok(PACK_ARTIFACT_REQUIRED_PATHS.includes(`dist/${workerPath}`));
 });
 
+test("db ESM worker scope survives staging prune and ships in the tarball", () => {
+  // conversationCountWorker.js / healthCheckWorker.js are --format=esm bundles under a
+  // CommonJS standalone root; without this scoped package.json Node loads them as CJS.
+  const staged = [
+    "src/lib/db/healthCheckWorker.js",
+    "src/lib/db/conversationCountWorker.js",
+    "src/lib/db/package.json",
+  ];
+  assert.deepEqual(
+    findUnexpectedArtifactPaths(staged, {
+      exactPaths: APP_STAGING_ALLOWED_EXACT_PATHS,
+      prefixPaths: APP_STAGING_ALLOWED_PATH_PREFIXES,
+      neverAllowedSegments: [],
+    }),
+    []
+  );
+  for (const workerPath of staged) {
+    assert.ok(PACK_ARTIFACT_REQUIRED_PATHS.includes(`dist/${workerPath}`), workerPath);
+  }
+});
+
 test("dist/tls-options.mjs is a required tarball path (regression guard for #5452)", () => {
   const missingPaths = findMissingArtifactPaths([], PACK_ARTIFACT_REQUIRED_PATHS);
   assert.ok(
@@ -361,7 +382,9 @@ test("findMissingArtifactPaths flags missing root runtime files in the tarball",
     "dist/peer-stamp.mjs",
     "dist/responses-ws-proxy.mjs",
     "dist/server-ws.mjs",
+    "dist/src/lib/db/conversationCountWorker.js",
     "dist/src/lib/db/healthCheckWorker.js",
+    "dist/src/lib/db/package.json",
     "dist/src/lib/logExport/exportChild.js",
     "dist/src/lib/logExport/package.json",
     "dist/src/lib/usage/callLogArtifactWorker.js",
