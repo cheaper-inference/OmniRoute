@@ -82,6 +82,10 @@ function scrubbedEnv(
   env.VITEST = "";
   env.NODE_TEST_CONTEXT = "";
   env.OMNIROUTE_ALLOW_DEFAULT_DATA_DIR = "";
+  // These cases measure DATA_DIR isolation, not base resolution. CI exports
+  // GITHUB_EVENT_NAME=pull_request; pin an explicit base (HEAD, empty diff) so
+  // the fail-closed resolver cannot turn the probe into an exit-2 result.
+  env.BASE = "HEAD";
   env.XDG_CACHE_HOME = path.join(fakeHome, ".cache");
   env.BUN_INSTALL = path.join(fakeHome, ".bun");
   for (const [key, value] of Object.entries(overrides)) {

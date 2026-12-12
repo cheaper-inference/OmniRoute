@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import * as yaml from "js-yaml";
-import { reportStaleEntries } from "./lib/allowlist.mjs";
+import { enforceDiffScope, reportStaleEntries } from "./lib/allowlist.mjs";
 import {
   apiRoot,
   collectApiRouteUrlPaths,
@@ -176,6 +176,11 @@ export function runOpenapiRoutesCheck(opts = {}) {
 
   const liveOrphans = findSpecPathsWithoutRoute(specPaths, implPaths, optionalPrefixes);
   const stale = reportStaleEntries(KNOWN_STALE_SPEC, liveOrphans, "openapi-routes");
+  enforceDiffScope({
+    allowlist: KNOWN_STALE_SPEC,
+    liveViolations: liveOrphans,
+    gateName: "openapi-routes",
+  });
   const orphans = liveOrphans.filter((p) => !KNOWN_STALE_SPEC.has(p));
   const parameterErrors = findPathParameterErrors(raw, specPaths);
 
@@ -216,7 +221,7 @@ function main() {
   const result = runOpenapiRoutesCheck();
   if (result.ok) console.log(result.message);
   else console.error(result.message);
-  process.exit(result.exitCode);
+  process.exit(Math.max(result.exitCode, process.exitCode ?? 0));
 }
 
 if (isMainModule(import.meta.url)) main();

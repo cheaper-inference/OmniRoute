@@ -1,0 +1,1 @@
+- **test(quality):** Runtime exemptions now cover full `file#name` identities, declare a named neutralization proof (reported as unverified until a behavioural run passes), and flag entries due for review. ([#20694](https://github.com/cheaper-inference/OmniRoute/pull/20694)) — thanks @maxmad64bis
