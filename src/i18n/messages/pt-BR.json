@@ -5515,7 +5515,11 @@
       "cleanupSuccess": "{count} ponto(s) removido(s)",
       "cleanupFailed": "Falha ao executar limpeza",
       "hostLabel": "Hospedeiro",
-      "collectionLabel": "Coleção"
+      "collectionLabel": "Coleção",
+      "searchTestRequired": "Execute um teste de busca bem-sucedido antes de ativar. Ele valida o modelo de embedding e a dimensão da coleção.",
+      "collectionCompatible": "Coleção compatível com vetores de dimensão <strong>{vectorSize}</strong>. O modelo configurado deve gerar a mesma dimensão.",
+      "collectionVectorName": "Nome do vetor: {vectorName}.",
+      "collectionMissing": "A coleção ainda não existe. Ela será criada na primeira gravação com o modelo validado."
     },
     "rerank": {
       "enableLabel": "Habilitar Rerank",

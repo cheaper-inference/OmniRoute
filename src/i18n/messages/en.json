@@ -5515,7 +5515,11 @@
       "cleanupSuccess": "{count} point(s) removed",
       "cleanupFailed": "Cleanup failed",
       "hostLabel": "Host",
-      "collectionLabel": "Collection"
+      "collectionLabel": "Collection",
+      "searchTestRequired": "Run a successful search test before enabling. It validates the embedding model and the collection dimension.",
+      "collectionCompatible": "Collection is compatible with <strong>{vectorSize}</strong>-dimension vectors. The configured model must produce the same dimension.",
+      "collectionVectorName": "Vector name: {vectorName}.",
+      "collectionMissing": "The collection does not exist yet. It will be created on the first write using the validated model."
     },
     "rerank": {
       "enableLabel": "Enable Rerank",
