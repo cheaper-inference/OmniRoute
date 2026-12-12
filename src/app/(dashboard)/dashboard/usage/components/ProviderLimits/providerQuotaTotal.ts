@@ -233,7 +233,7 @@ export function withRawUnlimitedFlag<T extends ProviderQuotaRow>(
   });
 }
 
-type QuotaTotalConnection = { id: string; provider?: string | null };
+type QuotaTotalConnection = { id: string; provider?: string | null; isActive?: boolean | null };
 type QuotaTotalEntry = {
   quotas?: readonly ProviderQuotaRow[] | null;
   raw?: { quotas?: unknown } | null;
@@ -244,8 +244,10 @@ export function providerQuotaTotals(
   quotaData: Record<string, QuotaTotalEntry | undefined>,
   quotaVisibility?: QuotaVisibilityMap
 ): ProviderQuotaTotal[] {
+  // A deactivated account takes no traffic, so its quota is not capacity the provider can use (#22420).
+  const active = connections.filter((connection) => connection.isActive ?? true);
   return aggregateProviderQuotas(
-    connections.map((connection) => ({
+    active.map((connection) => ({
       quotas: filterQuotasByVisibility(
         { connectionId: connection.id, provider: connection.provider },
         withRawUnlimitedFlag(
