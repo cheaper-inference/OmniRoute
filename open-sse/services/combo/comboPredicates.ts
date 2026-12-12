@@ -7,6 +7,7 @@
  */
 
 import { isMarkedLocalProcessPressureResponse } from "../../utils/localPressureResponse.ts";
+import { isMarkedLocalExecutionFailureResponse } from "../../utils/localExecutionFailureResponse.ts";
 import {
   EXECUTOR_CONTRACT_VIOLATION_CODE,
   LOCAL_CONFIGURATION_ERROR_CODES,
@@ -425,6 +426,35 @@ const REQUEST_SCOPED_UPSTREAM_ERROR_CODES: Record<string, true> = {
   // #18019: missing/unsafe local executor config (see LOCAL_CONFIGURATION_ERROR_CODES).
   ...Object.fromEntries([...LOCAL_CONFIGURATION_ERROR_CODES].map((code) => [code, true])),
 };
+
+/**
+ * Whether a THROWN value is a local host execution error (missing binary, broken pipe,
+ * child process exit) or our own executor-result contract violation — read off the thrown
+ * object, never off response text. The request path brands the 5xx it builds from such a
+ * throw with markLocalExecutionFailureResponse; that brand, not this predicate, is what
+ * the combo trusts (an upstream body can mimic the text, never the WeakSet identity).
+ */
+export function isLocalExecutionFailureError(error: unknown): boolean {
+  if (!error) return false;
+  if (
+    typeof error === "object" &&
+    (error as { code?: unknown }).code === EXECUTOR_CONTRACT_VIOLATION_CODE
+  ) {
+    return true;
+  }
+  return isLocalExecutionError(error);
+}
+
+/**
+ * Failures only OUR side can have caused: a 5xx this process built from a thrown local
+ * host execution error or from our own executor-result contract violation. The Response
+ * brand is the provenance (utils/localExecutionFailureResponse.ts); the text is never
+ * consulted, so a genuine upstream 5xx that merely reads like a local error stays with
+ * the provider breaker. Feeds the crash-storm breaker.
+ */
+export function isSelfInflictedComboFailure(response: Response): boolean {
+  return isMarkedLocalExecutionFailureResponse(response);
+}
 
 /** Request/model-specific failures must not poison provider-wide resilience state. */
 export function classifyQualityFailure(quality: ResponseQualityResult): {

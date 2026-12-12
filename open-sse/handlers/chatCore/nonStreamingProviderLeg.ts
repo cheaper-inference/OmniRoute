@@ -28,6 +28,8 @@ import { parseNonStreamingResponseBody, isJsonRecord } from "./nonStreamingRespo
 import { NonStreamingResponseTooLargeError } from "./nonStreamingResponseBody.ts";
 import { restoreNonStreamingToolNames } from "./passthroughToolNames.ts";
 import { inheritCodexResponseFence } from "../../services/codexAccount/fences.ts";
+import { markLocalExecutionFailureResponse } from "../../utils/localExecutionFailureResponse.ts";
+import { isLocalExecutionFailureError } from "../../services/combo/comboPredicates.ts";
 import { extractUsageFromResponse } from "../usageExtractor.ts";
 import { readDigitalOceanError } from "../../utils/digitaloceanError.ts";
 import { readDigitalOceanResetAt } from "../../services/rateLimitManager/headers.ts";
@@ -667,6 +669,10 @@ export async function runNonStreamingProviderLeg(
           : undefined,
       timeoutType
     );
+    // A thrown local execution error is ours, not the upstream's: brand the envelope so the
+    // combo's crash-storm breaker can tell it apart from an upstream 5xx of the same text.
+    if (isLocalExecutionFailureError(error))
+      markLocalExecutionFailureResponse(errorResult.response);
     return {
       kind: "error",
       upstreamHttpSelection,
