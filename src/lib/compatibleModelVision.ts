@@ -44,6 +44,16 @@ type VisionEvidence = {
   model?: string;
 };
 
+/** A vendor path is part of the ID unless the step's own node qualifies it. */
+export function scopeNodeModel(node: string, model: string) {
+  const prefix = getProviderNodePrefixSync(node);
+  const slash = model.indexOf("/");
+  const head = slash > 0 ? model.slice(0, slash) : "";
+  const scoped =
+    head === node || head.toLowerCase() === prefix?.toLowerCase() ? model.slice(slash + 1) : model;
+  return { prefix, scoped };
+}
+
 /** Only this node can prove an image-bearing combo step is safe to pass through. */
 export function getCompatibleVisionEvidence(
   node: string,
@@ -51,11 +61,7 @@ export function getCompatibleVisionEvidence(
   snapshot?: ModelCapabilityResolutionSnapshot | null,
   persisted = true
 ): VisionEvidence | null {
-  const prefix = getProviderNodePrefixSync(node);
-  const slash = model.indexOf("/");
-  const head = slash > 0 ? model.slice(0, slash) : "";
-  const scoped =
-    head === node || head.toLowerCase() === prefix?.toLowerCase() ? model.slice(slash + 1) : model;
+  const { prefix, scoped } = scopeNodeModel(node, model);
   const ids = new Set([scoped, model]);
   // Some catalogs already qualify IDs with the node's routing prefix.
   if (prefix) ids.add(prefix + "/" + scoped);

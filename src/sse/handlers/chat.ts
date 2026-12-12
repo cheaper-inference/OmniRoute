@@ -1197,16 +1197,13 @@ async function handleAdmittedChat(
       );
       if (effortPlan?.kind === "error") return false;
       const antigravityEffort = effortPlan?.kind === "route" ? effortPlan : null;
+      const stepProvider = comboTargetCredentialProviderId(target);
       const modelInfo = await getComboPreflightModelInfo(
-        antigravityEffort?.address ?? comboModelAddress(modelString, target?.providerId)
+        antigravityEffort?.address ?? comboModelAddress(modelString, stepProvider)
       );
       if (!modelInfo) return false;
       if (modelInfo?.errorType === "model_not_found") return "model_not_in_catalog";
-      const provider = comboCheckProvider(
-        modelString,
-        modelInfo,
-        comboTargetCredentialProviderId(target)
-      );
+      const provider = comboCheckProvider(modelString, modelInfo, stepProvider);
       // A shadow target is checked without touching the foreground request's guard state.
       const recordState = trafficTypeOf(target) !== "shadow";
       if (agentGuardRefusal({ request, provider, modelStr: modelString, apiKeyInfo, recordState }))

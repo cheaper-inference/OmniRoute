@@ -928,7 +928,7 @@ function resolveVisionSources(
   lookupKey: string,
   persisted: boolean,
   snapshot?: ModelCapabilityResolutionSnapshot | null
-) {
+): Partial<Record<"owned" | "custom" | "compat" | "synced" | "capability", boolean | null>> {
   const { provider, model, rawModel } = resolved;
   const node = isOpenAICompatibleProvider(provider)
     ? provider
@@ -939,7 +939,17 @@ function resolveVisionSources(
     // or a foreign custom row turn an unverified variant into a vision model.
     return { owned: owned !== null || stripKnownEffortSuffix(model) ? owned : undefined };
   }
-  // Other providers retain the advertised path-shaped custom model aliases.
+  return standardVisionSources(resolved, lookupKey, persisted, snapshot);
+}
+
+// Other providers retain the advertised path-shaped custom model aliases.
+function standardVisionSources(
+  resolved: ReturnType<typeof resolveCapabilityInput>,
+  lookupKey: string,
+  persisted: boolean,
+  snapshot?: ModelCapabilityResolutionSnapshot | null
+) {
+  const { provider, model, rawModel } = resolved;
   return {
     custom:
       provider && model
