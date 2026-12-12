@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b294",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b294-99679d186522",
+    "candidateSha": "99679d186522c4c4cc555731b9e4530f13a9b1b7",
+    "baseSha": "d2c44510cac2ed7898cdbb4f96417cd80d45d5c0",
+    "treeSha": "2ea15de59ba32a58fd9a7f19b1fc3681d1416f4d",
+    "prs": [
+      {
+        "n": 22642,
+        "head": "5034458122e0e051bcee25d76021c5d326ee8cba",
+        "title": "feat(providers): add ScaleDown summarize and extract models (plan 05 W20c)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-12T03:55:36Z"
+      },
+      {
+        "n": 22693,
+        "head": "2f92ce329dba081a3cf09733f7b681eb95b80ac9",
+        "title": "feat(release): count free search and voice quotas in their own units",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-12T04:11:36Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-12T04:12:37.919Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "d2c44510cac2ed7898cdbb4f96417cd80d45d5c0",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 293,
-    "ciRuns": 169,
+    "batchSeq": 294,
+    "ciRuns": 170,
     "landedPrs": 317,
     "landedBatches": 156,
     "redBatches": 16,
@@ -88,17 +115,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T10:53:51.536Z",
-      "type": "land-blessed",
-      "batchId": "b119",
-      "prs": [
-        19688
-      ],
-      "sha": "d2aa30337e8c446b5bf821fd21ad982a92e0ab44",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48285699426"
-    },
     {
       "at": "2026-12-09T10:53:55.093Z",
       "type": "landed",
@@ -2962,9 +2978,27 @@
       ],
       "sha": "d2c44510cac2ed7898cdbb4f96417cd80d45d5c0",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48925254646"
+    },
+    {
+      "at": "2026-12-12T04:12:42.183Z",
+      "type": "batch-started",
+      "batchId": "b294",
+      "prs": [
+        22642,
+        22693
+      ],
+      "sha": "99679d186522c4c4cc555731b9e4530f13a9b1b7",
+      "detail": "2 PR(s) on d2c44510cac2; window 9",
+      "labeledAt": {
+        "22642": "2026-12-12T03:55:36Z",
+        "22693": "2026-12-12T04:11:36Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48929338706"
     }
   ],
-  "updatedAt": "2026-12-12T03:28:52.873Z",
+  "updatedAt": "2026-12-12T04:12:43.904Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
