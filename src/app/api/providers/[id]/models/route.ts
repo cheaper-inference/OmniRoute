@@ -1910,7 +1910,8 @@ export async function GET(
       const autoFetchDisabledResponse = maybeReturnAutoFetchDisabled();
       if (autoFetchDisabledResponse) return autoFetchDisabledResponse;
 
-      const staticModels = getStaticModelsForProvider(provider) || [];
+      const staticModels =
+        getModelsByProviderId(provider) || getStaticModelsForProvider(provider) || [];
 
       // The ACP transport holds no token, so neither `fetchAvailableModels` nor
       // a bootstrap can run: the catalog is what the CLI offers, read through
