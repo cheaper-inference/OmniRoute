@@ -42,6 +42,23 @@ const quotaSchema = [
   { key: "state", header: "State" },
 ];
 
+const OPENCODE_GO_WINDOWS = ["session", "weekly", "mcp_monthly"];
+
+function subscriptionQuotaColumn() {
+  return {
+    key: "subscriptionWindows",
+    header: t("usage.quota.subscriptionWindows"),
+    formatter: (windows) =>
+      windows
+        .map(({ window, percentRemaining, resetAt }) =>
+          resetAt
+            ? t("usage.quota.subscriptionWindowReset", { window, percentRemaining, resetAt })
+            : `${window}: ${percentRemaining}%`
+        )
+        .join("; "),
+  };
+}
+
 const logsSchema = [
   { key: "timestamp", header: "Time", width: 20, formatter: fmtTs },
   { key: "apiKey", header: "API Key", width: 16, formatter: maskKey },
@@ -243,6 +260,68 @@ export async function runBudgetReset(scope, opts, cmd) {
   if (!globalOpts.quiet) process.stdout.write(`Budget reset: ${scope ?? "global"}\n`);
 }
 
+function isOpenCodeGoQuotaRow(row) {
+  return (row.provider ?? row.providerId) === "opencode-go" && typeof row.connectionId === "string";
+}
+
+function readOpenCodeGoWindow(window, quota, now) {
+  if (quota?.unlimited !== false || quota.fractionReported === false) return [];
+  const { remainingPercentage, resetAt } = quota;
+  if (
+    typeof remainingPercentage !== "number" ||
+    !Number.isFinite(remainingPercentage) ||
+    remainingPercentage < 0 ||
+    remainingPercentage > 100
+  )
+    return [];
+
+  const resetTime = typeof resetAt === "string" ? Date.parse(resetAt) : NaN;
+  // A recorded observation no longer describes this window after its reset.
+  if (Number.isFinite(resetTime) && resetTime <= now) return [];
+  return [
+    {
+      window,
+      percentRemaining: remainingPercentage,
+      resetAt: Number.isFinite(resetTime) ? new Date(resetTime).toISOString() : null,
+    },
+  ];
+}
+
+async function readSubscriptionWindowsByConnection(rows, globalOpts) {
+  const eligible = rows.filter(isOpenCodeGoQuotaRow);
+  if (eligible.length === 0) return new Map();
+
+  try {
+    // An older/unreachable server may not serve this cache endpoint. Keep the
+    // original rate-limit report in that case and never trigger a live refresh.
+    const timeout = Math.max(1, Math.trunc(Math.min(Number(globalOpts.timeout) || 2_000, 2_000)));
+    const response = await apiFetch("/api/usage/provider-limits", {
+      // Unlike apiFetch's header timeout, this signal also covers response.json().
+      signal: AbortSignal.timeout(timeout),
+      timeout: 0, // Disable only the redundant header timer; apiFetch keeps the caller signal.
+      retry: false,
+      redirect: "error",
+      acceptNotOk: true,
+    });
+    if (!response.ok) return new Map();
+    const caches = (await response.json())?.caches;
+    if (!caches || typeof caches !== "object" || Array.isArray(caches)) return new Map();
+    const now = Date.now();
+    return new Map(
+      eligible.flatMap(({ connectionId }) => {
+        if (!Object.hasOwn(caches, connectionId)) return [];
+        const quotas = caches[connectionId]?.quotas;
+        const windows = OPENCODE_GO_WINDOWS.flatMap((window) =>
+          readOpenCodeGoWindow(window, quotas?.[window], now)
+        );
+        return windows.length > 0 ? [[connectionId, windows]] : [];
+      })
+    );
+  } catch {
+    return new Map();
+  }
+}
+
 export async function runUsageQuota(opts, cmd) {
   const globalOpts = cmd.optsWithGlobals();
   const p = new URLSearchParams();
@@ -250,23 +329,24 @@ export async function runUsageQuota(opts, cmd) {
   if (opts.check) p.set("check", "true");
   const res = await fetchOrExit(`/api/usage/quota?${p}`, globalOpts);
   const data = await res.json();
-  const rows = toArray(data.providers ?? data.data ?? (Array.isArray(data) ? data : [])).map(
-    (r) => ({
-      provider: r.provider ?? r.providerId ?? "",
-      limit: r.limit ?? r.quota ?? r.maxTokens ?? null,
-      used: r.used ?? r.tokensUsed ?? null,
-      remaining: r.remaining ?? r.percentRemaining ?? null,
-      resetAt: r.resetAt ?? r.nextReset ?? null,
-      state:
-        r.state ??
-        (r.percentRemaining == null
-          ? "unknown"
-          : r.percentRemaining > 0
-            ? "available"
-            : "exhausted"),
-    })
-  );
-  emit(rows, globalOpts, quotaSchema);
+  const quotaRows = toArray(data.providers ?? data.data ?? (Array.isArray(data) ? data : []));
+  const subscriptionWindows = await readSubscriptionWindowsByConnection(quotaRows, globalOpts);
+  const rows = quotaRows.map((r) => ({
+    provider: r.provider ?? r.providerId ?? "",
+    limit: r.limit ?? r.quota ?? r.maxTokens ?? null,
+    used: r.used ?? r.tokensUsed ?? null,
+    remaining: r.remaining ?? r.percentRemaining ?? null,
+    resetAt: r.resetAt ?? r.nextReset ?? null,
+    state:
+      r.state ??
+      (r.percentRemaining == null ? "unknown" : r.percentRemaining > 0 ? "available" : "exhausted"),
+    ...(subscriptionWindows.has(r.connectionId)
+      ? { subscriptionWindows: subscriptionWindows.get(r.connectionId) }
+      : {}),
+  }));
+  const columns =
+    subscriptionWindows.size > 0 ? [...quotaSchema, subscriptionQuotaColumn()] : quotaSchema;
+  emit(rows, globalOpts, columns);
 }
 
 export async function runUsageLogs(opts, cmd) {
