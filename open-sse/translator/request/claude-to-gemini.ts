@@ -258,9 +258,14 @@ export function claudeToGeminiRequest(model, body, stream, credentials = null) {
       result.generationConfig.maxOutputTokens = maxOutputTokens;
     }
   }
-  if (body.stop_sequences !== undefined || body.stop !== undefined) {
-    const rawStop = body.stop_sequences ?? body.stop;
-    result.generationConfig.stopSequences = Array.isArray(rawStop) ? rawStop : [rawStop];
+  // A null stop (how many clients serialize "no stop") is dropped rather than sent as
+  // `stopSequences: [null]`, which Gemini rejects with a 400 (as in openai-to-gemini.ts).
+  const rawStop = body.stop_sequences ?? body.stop;
+  const stopSequences = (Array.isArray(rawStop) ? rawStop : [rawStop]).filter(
+    (value) => typeof value === "string" && value !== ""
+  );
+  if (stopSequences.length > 0) {
+    result.generationConfig.stopSequences = stopSequences;
   }
 
   // ── System instruction ─────────────────────────────────────────
