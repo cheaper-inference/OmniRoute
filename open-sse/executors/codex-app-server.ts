@@ -32,12 +32,24 @@ interface CodexTextUserInput {
   text_elements: [];
 }
 
+/** An image UserInput as accepted by turn/start: a data: URI or remote URL. */
+interface CodexImageUserInput {
+  type: "image";
+  url: string;
+  detail?: CodexImageDetail;
+}
+
+type CodexUserInput = CodexTextUserInput | CodexImageUserInput;
+
+const CODEX_IMAGE_DETAILS = ["auto", "low", "high", "original"] as const;
+type CodexImageDetail = (typeof CODEX_IMAGE_DETAILS)[number];
+
 /**
  * Flatten an OpenAI Responses request body into the plain prompt text the
  * app-server turn expects. The body's `input` is a string, a single message item,
  * or an array of message items with `content` parts; we concatenate the user-facing
- * text. This is intentionally lossless-enough for a text turn (images/tool parts are
- * out of scope for the initial app-server transport).
+ * text. Image parts are collected separately by `extractPromptImages`; tool parts are
+ * replayed through `thread/inject_items`.
  */
 export function extractPromptText(body: unknown): string {
   if (!body || typeof body !== "object") return "";
@@ -78,6 +90,42 @@ function collectText(item: unknown, out: string[]): void {
       }
     }
   }
+}
+
+/** Convert one content part to an image input, or null when it is not a usable `input_image`. */
+function toImageInput(part: unknown): CodexImageUserInput | null {
+  const rec = asRecord(part);
+  if (!rec || rec.type !== "input_image") return null;
+  const raw = rec.image_url;
+  const url = typeof raw === "string" ? raw : asRecord(raw)?.url;
+  if (typeof url !== "string" || url.length === 0) return null;
+  const image: CodexImageUserInput = { type: "image", url };
+  const detail = rec.detail ?? asRecord(raw)?.detail;
+  if (CODEX_IMAGE_DETAILS.includes(detail as CodexImageDetail)) {
+    image.detail = detail as CodexImageDetail;
+  }
+  return image;
+}
+
+/** The `content` parts of one message item; empty when it carries none. */
+function contentParts(item: unknown): unknown[] {
+  const content = asRecord(item)?.content;
+  return Array.isArray(content) ? content : [];
+}
+
+/**
+ * Collect the `input_image` parts of a Responses body as app-server image inputs,
+ * oldest first, so a vision turn does not silently reach codex as text only (#21963).
+ * `image_url` is a string on the Responses wire; the `{ url }` object form is accepted too.
+ */
+export function extractPromptImages(body: unknown): CodexImageUserInput[] {
+  const input = asRecord(body)?.input;
+  if (input == null || typeof input === "string") return [];
+  const items = Array.isArray(input) ? input : [input];
+  return items
+    .flatMap(contentParts)
+    .map(toImageInput)
+    .filter((image): image is CodexImageUserInput => image !== null);
 }
 
 /** Optional reasoning effort carried on the Responses body (`reasoning.effort` or `reasoning_effort`). */
@@ -292,6 +340,7 @@ export class CodexAppServerExecutor extends BaseExecutor {
     const policy = resolveThreadStartPolicy(config, psd);
 
     const promptText = extractPromptText(input.body);
+    const promptImages = extractPromptImages(input.body);
     const replayItems = extractReplayItems(input.body);
     const { baseModel, effort: suffixEffort } = splitCodexReasoningSuffix(input.model);
     const bodyEffort = extractEffort(input.body);
@@ -454,9 +503,9 @@ export class CodexAppServerExecutor extends BaseExecutor {
           await client.request("thread/inject_items", { threadId, items: replayItems });
         }
         if (terminated) return;
-        const turnInput: CodexTextUserInput[] = replayItems
+        const turnInput: CodexUserInput[] = replayItems
           ? []
-          : [{ type: "text", text: promptText, text_elements: [] }];
+          : [{ type: "text", text: promptText, text_elements: [] }, ...promptImages];
         await client.request("turn/start", {
           threadId,
           input: turnInput,
