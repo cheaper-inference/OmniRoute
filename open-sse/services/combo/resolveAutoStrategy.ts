@@ -7,6 +7,7 @@ import { BudgetExceededError, selectProvider as selectAutoProvider } from "../au
 import type { ScoringWeights } from "../autoCombo/scoring.ts";
 import { resolveRequestModePack } from "../autoCombo/requestControls.ts";
 import { selectWithStrategyAsync } from "../autoCombo/routerStrategy.ts";
+import { getSelfHealingManager } from "../autoCombo/selfHealing.ts";
 import { buildDecisionRoutingContext, type DecisionRuntime } from "../decision/factory.ts";
 import { buildComplexityRoutingHint } from "../autoCombo/complexityRouter";
 import { getModePack } from "../autoCombo/modePacks.ts";
@@ -20,6 +21,7 @@ import { parseAutoConfig } from "./autoConfig.ts";
 import { isComboEmptyPoolNoEligibleTargetsEnabled } from "./protectedPriorityStopStatus.ts";
 import { dedupeTargetsByExecutionKey } from "./comboData.ts";
 import { costKey } from "./candidateCost.ts";
+import { createComboFamilyBudget, type ComboFamilyBudget } from "./familyRecoveryBudget.ts";
 import {
   estimateCandidateCost,
   estimateCandidateInputTokens,
@@ -102,7 +104,11 @@ export interface ResolveAutoStrategyDeps {
 
 export type ResolveAutoStrategyResult =
   | { earlyResponse: Response }
-  | { orderedTargets: ResolvedComboTarget[]; autoUsedExplicitRouter: boolean };
+  | {
+      orderedTargets: ResolvedComboTarget[];
+      autoUsedExplicitRouter: boolean;
+      familyRecoveryBudget?: ComboFamilyBudget;
+    };
 
 export interface EvaluateAutoCandidatesOptions {
   targets: ResolvedComboTarget[];
@@ -178,16 +184,63 @@ function emptyCandidatePoolResponse(poolSize: number, comboName: string): Respon
   );
 }
 
-function filterBudgetFallbackTargets(
-  targets: ResolvedComboTarget[],
+function getSoftBudgetCandidates(candidates: AutoProviderCandidate[], candidatePool: string[]) {
+  const healer = getSelfHealingManager();
+  const eligible = candidates.filter(
+    (candidate) =>
+      (!candidatePool.length || candidatePool.includes(candidate.provider)) &&
+      candidate.circuitBreakerState !== "OPEN" &&
+      (candidate.circuitBreakerState === "HALF_OPEN" || !healer.isExcluded(candidate.provider))
+  );
+  // Match the Rules engine's recovery path when every candidate is excluded.
+  return eligible.length > 0 ? eligible : candidates;
+}
+
+function resolveAutoBudgetPool(
   candidates: AutoProviderCandidate[],
-  budgetCap: number,
+  candidatePool: string[],
+  accountPreferences: boolean,
+  budgetCap: number | undefined,
+  budgetFallback: "strict" | "cheapest" | undefined,
   estimatedInputTokens: number
 ) {
-  // The tail includes unpinned targets, so match the cost by provider and model.
+  const strictBudgetCap = budgetFallback === "strict" ? budgetCap : undefined;
+  const softBudget = !strictBudgetCap && (budgetCap ?? 0) > 0 && candidates.length > 0;
+  const restrictToRoutable = accountPreferences || Boolean(strictBudgetCap) || softBudget;
+  return {
+    strictBudgetCap,
+    softBudget,
+    restrictToRoutable,
+    routableCandidates: filterCandidatesByBudget(
+      softBudget && !accountPreferences
+        ? getSoftBudgetCandidates(candidates, candidatePool)
+        : candidates,
+      restrictToRoutable ? budgetCap : undefined,
+      Boolean(strictBudgetCap),
+      estimatedInputTokens
+    ),
+  };
+}
+
+function getAutoFallbackTargets(
+  targets: ResolvedComboTarget[],
+  candidates: AutoProviderCandidate[],
+  hasAccountPreferences: boolean,
+  softBudget: boolean,
+  strictBudgetCap: number | undefined,
+  estimatedInputTokens: number
+) {
+  // The soft budget's fallback is already represented in the ranked candidates.
+  // An unpinned tail can resolve to a different account or an excluded provider.
+  if (hasAccountPreferences || softBudget) return [];
+  if (!strictBudgetCap) return targets;
+
+  // Preserve the strict budget's existing unpinned fallback by provider and model.
   const affordableModels = new Set(
     candidates
-      .filter((candidate) => estimateCandidateCost(candidate, estimatedInputTokens) <= budgetCap)
+      .filter(
+        (candidate) => estimateCandidateCost(candidate, estimatedInputTokens) <= strictBudgetCap
+      )
       .map((candidate) => costKey(candidate.provider, candidate.modelStr))
   );
   return targets.filter((target) =>
@@ -472,15 +525,16 @@ export async function resolveAutoStrategyOrder(
       ...eligibleCandidates.filter((candidate) => candidate.statusPenalty),
     ];
   }
-  const strictBudgetCap = budgetFallback === "strict" ? budgetCap : undefined;
-  const restrictToRoutable = hasAccountPreferences || Boolean(strictBudgetCap);
-  // Explicit routers such as LKGP can select without calling the budget-aware rules engine.
-  const routableCandidates = filterCandidatesByBudget(
-    preferredCandidates,
-    restrictToRoutable ? budgetCap : undefined,
-    Boolean(strictBudgetCap),
-    estimatedInputTokens
-  );
+  // Bound both explicit router selection and the attempt order to the same budget pool.
+  const { strictBudgetCap, softBudget, restrictToRoutable, routableCandidates } =
+    resolveAutoBudgetPool(
+      preferredCandidates,
+      candidatePool,
+      hasAccountPreferences,
+      budgetCap,
+      budgetFallback,
+      estimatedInputTokens
+    );
   if (routableCandidates instanceof Response) return { earlyResponse: routableCandidates };
   if (restrictToRoutable && routableCandidates.length === 0) {
     return {
@@ -610,7 +664,7 @@ export async function resolveAutoStrategyOrder(
         );
       }) ||
       rankedTargets[0] ||
-      (strictBudgetCap ? undefined : eligibleTargets[0]);
+      (!(softBudget || strictBudgetCap) ? eligibleTargets[0] : undefined);
     if (!selectedTarget) {
       return {
         earlyResponse: unavailableResponse(
@@ -630,15 +684,14 @@ export async function resolveAutoStrategyOrder(
     const headTargets = preserveRungOrder
       ? restoreIncomingOrder(rankedTargets, eligibleTargets)
       : [selectedTarget, ...rankedTargets];
-    let fallbackTargets = hasAccountPreferences ? [] : eligibleTargets;
-    if (strictBudgetCap) {
-      fallbackTargets = filterBudgetFallbackTargets(
-        fallbackTargets,
-        candidates,
-        strictBudgetCap,
-        estimatedInputTokens
-      );
-    }
+    const fallbackTargets = getAutoFallbackTargets(
+      eligibleTargets,
+      candidates,
+      hasAccountPreferences,
+      softBudget,
+      strictBudgetCap,
+      estimatedInputTokens
+    );
     orderedTargets = dedupeTargetsByExecutionKey(
       [...headTargets, ...fallbackTargets].filter(
         (entry): entry is ResolvedComboTarget => entry !== undefined && entry !== null
@@ -666,5 +719,13 @@ export async function resolveAutoStrategyOrder(
     log.warn("COMBO", "Auto strategy has no candidates, keeping default ordering");
   }
 
-  return { orderedTargets, autoUsedExplicitRouter };
+  return {
+    orderedTargets,
+    autoUsedExplicitRouter,
+    familyRecoveryBudget: createComboFamilyBudget(
+      strictBudgetCap || (softBudget ? budgetCap : undefined),
+      estimatedInputTokens,
+      routableCandidates
+    ),
+  };
 }

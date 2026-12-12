@@ -348,6 +348,15 @@ resolved values feed the engine's existing `config.modePack` / `config.budgetCap
 `config.budgetFallback` inputs. A combo's stored `config.budgetFallback` ("strict" |
 "cheapest") sets the persistent policy; the header overrides it for a single request.
 
+For a soft budget, the same set of eligible models is used for the initial choice and retries,
+regardless of router strategy. If at least one model fits, a failed attempt does not fall through
+to models whose estimated cost exceeds the ceiling. If none of the initial candidates fit,
+only the lowest-estimate model(s) remain in the initial retry order. An otherwise eligible
+same-family recovery can still use a sibling that is not listed in the combo, but only
+with a known estimate within the ceiling (or no higher than the lowest estimate when the
+soft fallback applies). With a strict budget, recovery must also have a known estimate
+within the ceiling.
+
 ## All Routing Strategies
 
 OmniRoute's combo engine supports **22 routing strategies** (declared in `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). The Auto Combo engine itself is exposed under the `auto` strategy; the others are available for persisted combos.
