@@ -3619,7 +3619,15 @@ async function handleChatCoreInner({
             label: "GCP project required",
             suffix: "routing to other accounts (enter a Project ID to restore)",
           });
-        } else if (errorType === PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND) {
+        } else if (
+          errorType === PROVIDER_ERROR_TYPES.MODEL_NOT_FOUND &&
+          // Codex can return this refusal between successful calls on the same account.
+          !(
+            provider === "codex" &&
+            statusCode === 400 &&
+            message.includes("model is not supported when using Codex with a ChatGPT account")
+          )
+        ) {
           const notFoundCooldownMs = COOLDOWN_MS.notFound;
           if (!(await shouldIsolateProbeFailures())) {
             const modelToLock = targetModel || model;
