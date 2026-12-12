@@ -140,3 +140,48 @@ test("request email redaction matches the same text as before", () => {
 test("a glued address past the 64-character bound is not redacted", () => {
   assertRedacts(PAST_BOUND);
 });
+
+test("response sanitizePII scales linearly on >= 50 KB inputs with and without @", async () => {
+  const prev = process.env.PII_RESPONSE_SANITIZATION;
+  process.env.PII_RESPONSE_SANITIZATION = "true";
+  try {
+    const { sanitizePII } = await import("../../src/lib/piiSanitizer.ts");
+    const smallNoAt = "ab-".repeat(3_500); // ~10.5 KB
+    const largeNoAt = "ab-".repeat(17_500); // ~52.5 KB
+    const smallWithAt = "a.".repeat(5_000) + "@"; // ~10 KB
+    const largeWithAt = "a.".repeat(26_000) + "@"; // ~52 KB
+    const smallAfterMatch = "alice@example.com+" + "a.".repeat(5_000) + "@";
+    const largeAfterMatch = "alice@example.com+" + "a.".repeat(26_000) + "@";
+
+    sanitizePII(smallNoAt);
+    sanitizePII(smallWithAt);
+    sanitizePII(smallAfterMatch);
+
+    const measureRatio = (small: string, large: string) => {
+      let bestSmall = Infinity;
+      let bestLarge = Infinity;
+      for (let i = 0; i < 7; i++) {
+        const s0 = process.cpuUsage();
+        sanitizePII(small);
+        const uSmall = process.cpuUsage(s0);
+        bestSmall = Math.min(bestSmall, (uSmall.user + uSmall.system) / 1000);
+
+        const s1 = process.cpuUsage();
+        sanitizePII(large);
+        const uLarge = process.cpuUsage(s1);
+        bestLarge = Math.min(bestLarge, (uLarge.user + uLarge.system) / 1000);
+      }
+      return bestLarge / Math.max(bestSmall, FLOOR_MS);
+    };
+
+    const ratioNoAt = measureRatio(smallNoAt, largeNoAt);
+    const ratioWithAt = measureRatio(smallWithAt, largeWithAt);
+    const ratioAfterMatch = measureRatio(smallAfterMatch, largeAfterMatch);
+    assert.ok(ratioNoAt < MAX_RATIO, `52KB/10KB non-@ CPU ratio ${ratioNoAt.toFixed(1)}`);
+    assert.ok(ratioWithAt < MAX_RATIO, `52KB/10KB @ CPU ratio ${ratioWithAt.toFixed(1)}`);
+    assert.ok(ratioAfterMatch < MAX_RATIO, `52KB/10KB post-match @ CPU ratio ${ratioAfterMatch.toFixed(1)}`);
+  } finally {
+    if (prev !== undefined) process.env.PII_RESPONSE_SANITIZATION = prev;
+    else delete process.env.PII_RESPONSE_SANITIZATION;
+  }
+});

@@ -55,7 +55,7 @@ interface PIIPattern {
 const PII_PATTERNS: PIIPattern[] = [
   {
     name: "email",
-    regex: /(?<=^|[^A-Za-z0-9])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?=$|[^A-Za-z0-9])/g,
+    regex: /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![A-Za-z0-9])/g,
     replacement: "[EMAIL_REDACTED]",
     severity: "medium",
   },
@@ -173,6 +173,65 @@ export interface SanitizeResult {
   endMatchIndex?: number;
 }
 
+const EMAIL_ADJACENT_SEPARATORS = new Set([".", "_", "%", "+", "-"]);
+
+function scanEmailMatches(
+  cleanText: string,
+  regex: RegExp
+): Array<{ index: number; text: string }> {
+  const matches: Array<{ index: number; text: string }> = [];
+  let offset = 0;
+  while (offset < cleanText.length) {
+    const slice = offset === 0 ? cleanText : cleanText.slice(offset);
+    regex.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    let restarted = false;
+    while ((match = regex.exec(slice)) !== null) {
+      if (match[0].length === 0) {
+        regex.lastIndex++;
+        continue;
+      }
+      const absStart = offset + match.index;
+      const absEnd = absStart + match[0].length;
+      matches.push({ index: absStart, text: match[0] });
+      // Resume after a successful match when an adjacent email is joined by a
+      // local-part separator (+, _, %, -, .), without relaxing the lookbehind
+      // inside failing local-part runs.
+      if (absEnd < cleanText.length && EMAIL_ADJACENT_SEPARATORS.has(cleanText[absEnd])) {
+        offset = absEnd + 1;
+        restarted = true;
+        break;
+      }
+    }
+    if (!restarted) break;
+  }
+  return matches;
+}
+
+function collectPatternMatches(
+  pattern: PIIPattern,
+  cleanText: string
+): Array<{ index: number; text: string }> {
+  if (pattern.name === "email") {
+    return scanEmailMatches(cleanText, pattern.regex);
+  }
+  const matches: Array<{ index: number; text: string }> = [];
+  pattern.regex.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.regex.exec(cleanText)) !== null) {
+    if (match[0].length === 0) {
+      // Defense in depth: custom rules that match "" are refused at save time.
+      pattern.regex.lastIndex++;
+      continue;
+    }
+    matches.push({ index: match.index, text: match[0] });
+    if (!pattern.regex.global) {
+      break;
+    }
+  }
+  return matches;
+}
+
 /**
  * Scan and optionally redact PII from LLM response text.
  */
@@ -234,34 +293,30 @@ export function sanitizePII(
   let endMatchIndex: number | undefined = undefined;
 
   for (const pattern of activePatterns) {
-    pattern.regex.lastIndex = 0;
-    let match;
-    while ((match = pattern.regex.exec(cleanText)) !== null) {
-      if (match[0].length === 0) {
-        // Defense in depth: custom rules that match "" are refused at save time.
-        pattern.regex.lastIndex++;
-        continue;
-      }
+    if (pattern.name === "email" && !text.includes("@")) {
+      continue;
+    }
+    for (const match of collectPatternMatches(pattern, cleanText)) {
       const cleanStart = match.index;
-      const cleanEnd = cleanStart + match[0].length;
+      const cleanEnd = cleanStart + match.text.length;
       const start = cleanToOrig[cleanStart];
       const end = cleanToOrig[cleanEnd];
 
       if (
         pattern.validate &&
-        !pattern.validate(match[0], precedingContext(cleanText, cleanStart))
+        !pattern.validate(match.text, precedingContext(cleanText, cleanStart))
       ) {
         continue;
       }
 
       // Perform checksum validation to minimize false positives
-      if (pattern.name === "credit_card" && !isValidLuhn(match[0].replace(/[-\s]/g, ""))) {
+      if (pattern.name === "credit_card" && !isValidLuhn(match.text.replace(/[-\s]/g, ""))) {
         continue;
       }
-      if (pattern.name === "cpf" && !isValidCPF(match[0])) {
+      if (pattern.name === "cpf" && !isValidCPF(match.text)) {
         continue;
       }
-      if (pattern.name === "cnpj" && !isValidCNPJ(match[0])) {
+      if (pattern.name === "cnpj" && !isValidCNPJ(match.text)) {
         continue;
       }
 
@@ -281,10 +336,6 @@ export function sanitizePII(
           replacement: pattern.replacement,
           pattern: pattern.name,
         });
-      }
-
-      if (!pattern.regex.global) {
-        break;
       }
     }
   }
