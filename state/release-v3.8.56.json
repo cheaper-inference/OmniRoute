@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 295,
-    "ciRuns": 171,
+    "batchSeq": 296,
+    "ciRuns": 172,
     "landedPrs": 319,
     "landedBatches": 157,
     "redBatches": 16,
@@ -108,16 +108,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T11:24:43.733Z",
-      "type": "landed",
-      "batchId": "b120",
-      "prs": [
-        22479
-      ],
-      "sha": "208be54b1928d529514770d3e3ebbf31583efd76",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48290962712"
-    },
     {
       "at": "2026-12-09T13:52:31.192Z",
       "type": "batch-started",
@@ -2992,9 +2982,25 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48943120672"
+    },
+    {
+      "at": "2026-12-12T06:52:24.096Z",
+      "type": "batch-started",
+      "batchId": "b296",
+      "prs": [
+        22457
+      ],
+      "sha": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
+      "detail": "1 PR(s) on 626454ab6d9c; window 9; stacked on b295, compared with 99679d186522",
+      "labeledAt": {
+        "22457": "2026-12-12T06:44:49Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48943798638"
     }
   ],
-  "updatedAt": "2026-12-12T06:44:35.280Z",
+  "updatedAt": "2026-12-12T06:52:25.628Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -3004,5 +3010,36 @@
     "culpritNamed": 1,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  }
+  },
+  "lastFullReadAt": "2026-12-12T06:51:57.313Z",
+  "stack": [
+    {
+      "batchId": "b296",
+      "candidateRef": "omni-queue/release-v3.8.56/b296-25148cc8ec8e",
+      "candidateSha": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
+      "baseSha": "626454ab6d9c06409495cad40e82a3e183193e6d",
+      "compareSha": "99679d186522c4c4cc555731b9e4530f13a9b1b7",
+      "treeSha": "51d70d36aabc5bc07d0c7fd48579c943b942231f",
+      "prs": [
+        {
+          "n": 22457,
+          "head": "f2ef7168267072e455b89fb66724bbcf9f7ba5e8",
+          "title": "feat(providers): add six OpenAI-compatible providers with sourced free terms (plan 05 W15)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-12T06:44:49Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20296,
+          "head": "6206684b28781cc04a5a965a0fd76a48c231e8ff",
+          "title": "feat(auth): accept OIDC access tokens for inference API",
+          "author": "insoln",
+          "labeledAt": "2026-12-12T06:25:21Z"
+        }
+      ],
+      "startedAt": "2026-12-12T06:52:20.936Z",
+      "status": "testing"
+    }
+  ]
 }
