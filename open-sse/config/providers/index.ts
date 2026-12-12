@@ -14,6 +14,12 @@ import { cherryinProvider } from "./registry/cherryin/index.ts";
 import { neosantaraProvider } from "./registry/neosantara/index.ts";
 import { amazonNovaProvider } from "./registry/amazon-nova/index.ts";
 import { shengsuanyunProvider } from "./registry/shengsuanyun/index.ts";
+import { nabhCloudProvider } from "./registry/nabh-cloud/index.ts";
+import { libertaiProvider } from "./registry/libertai/index.ts";
+import { apertisProvider } from "./registry/apertis/index.ts";
+import { modelverseProvider } from "./registry/modelverse/index.ts";
+import { kymaapiProvider } from "./registry/kymaapi/index.ts";
+import { atriaAsiProvider } from "./registry/atria-asi/index.ts";
 import { synapProvider } from "./registry/synap/index.ts";
 import { beeHeossiProvider } from "./registry/bee-heossi/index.ts";
 import { miapiProvider } from "./registry/miapi/index.ts";
@@ -629,6 +635,12 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   neosantara: neosantaraProvider,
   "amazon-nova": amazonNovaProvider,
   shengsuanyun: shengsuanyunProvider,
+  "nabh-cloud": nabhCloudProvider,
+  libertai: libertaiProvider,
+  apertis: apertisProvider,
+  modelverse: modelverseProvider,
+  kymaapi: kymaapiProvider,
+  "atria-asi": atriaAsiProvider,
   synap: synapProvider,
   "bee-heossi": beeHeossiProvider,
   miapi: miapiProvider,

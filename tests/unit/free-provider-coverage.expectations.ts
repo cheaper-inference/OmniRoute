@@ -559,6 +559,56 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     ...e2({ live: [], hasFree: false, freeNote: /available account balance/i }),
     lastWave: "C1",
   },
+  "nabh-cloud": {
+    ...e2({
+      live: [
+        {
+          modelId: "gpt-oss-20b",
+          monthlyTokens: 0,
+          freeType: "recurring-daily",
+          poolKey: "nabh-cloud-free",
+          tos: "caution",
+        },
+      ],
+      hasFree: true,
+      freeNote:
+        /50 free credits at signup.*50 more each month.*500 requests per day.*5 requests per minute.*no card/i,
+    }),
+    lastWave: "C2",
+  },
+  libertai: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prepaid credits.*prohibit relay without prior written consent/i,
+    }),
+    lastWave: "C2",
+  },
+  apertis: {
+    ...e2({ live: [], hasFree: false, freeNote: /paid plans.*plan or pay-as-you-go balance/i }),
+    lastWave: "C2",
+  },
+  modelverse: {
+    ...e2({ live: [], hasFree: false, freeNote: /no free text quota.*5 free images per model/i }),
+    lastWave: "C2",
+  },
+  kymaapi: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote:
+        /\$0\.50 one-time free credit after email verification.*eligible free-tier models.*no card/i,
+    }),
+    lastWave: "C2",
+  },
+  "atria-asi": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /monthly free token allowance.*test period.*amount was not published/i,
+    }),
+    lastWave: "C2",
+  },
   compactif: {
     ...e2({ live: [], hasFree: false, freeNote: /\$10 bonus after their first \$10 top-up/i }),
     lastWave: "C4",
