@@ -490,7 +490,7 @@ createResponsesApiTransformStream(): TransformStream
 
 | ଫାଇଲ୍।                        | ଉଦ୍ଦେଶ୍ୟ                                           |
 | ----------------------------- | -------------------------------------------------- |
-| `providerRegistry.ts`         | 423-ପ୍ରଦାନକାରୀ କାଟାଲଗ୍ ଉପରେ ଚାଟ୍-ମଡେଲ୍ ରେଜିଷ୍ଟ୍ରି। |
+| `providerRegistry.ts`         | 477-ପ୍ରଦାନକାରୀ କାଟାଲଗ୍ ଉପରେ ଚାଟ୍-ମଡେଲ୍ ରେଜିଷ୍ଟ୍ରି। |
 | `providerModels.ts`           | ମଡେଲ୍ ଛଦ୍ମନାମ, ଫର୍ମାଟ୍ ମ୍ୟାପିଙ୍ଗ୍।                 |
 | `constants.ts`                | ସମୟ ସମାପ୍ତ, ସୀମା, ସ୍ଥିତି ସଂକେତ।                    |
 | `defaultThinkingSignature.ts` | ଡିଫଲ୍ଟ Claude ଚିନ୍ତାଧାରା।                          |

@@ -253,8 +253,14 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Plan 05 W18 reserves five provider IDs as aliases (521 → 526).
   // Plan 05 W19 adds nine providers whose aliases match their IDs (526 → 535).
   // PiAPI, GoAPI and LaoZhang reserve their IDs and the pi/ggo/lz aliases (+6: 535 → 541).
-  // Lunomi registers id and alias "lunomi" (+1: 541 → 542).
-  assert.equal(RESERVED_PREFIX_COUNT, 542);
+  // Plan 05 W20b: Nace uses the same provider ID and alias (541 → 542).
+  // Plan 05 W20c reserves the ScaleDown ID as its alias (542 → 543).
+  // W15 (C2) adds six API-key providers (543 → 549).
+  // Radar v2 plan 09 W05 adds six API-key providers (549 → 555).
+  // Lunomi uses the same provider ID and alias (555 → 556).
+  assert.equal(RESERVED_PREFIX_COUNT, 556);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunomi"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("scaledown"), true);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -277,7 +283,6 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
-  assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunomi"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dothoosh"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dh"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("jembatanai"), true);
@@ -285,6 +290,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("cloudgpu"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("cgpu"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("subq"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("nace"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("llmtr"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("martllm"), true);

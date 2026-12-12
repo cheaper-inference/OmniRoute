@@ -13,7 +13,7 @@ OmniRoute menyediakan satu endpoint yang kompatibel dengan OpenAI (`/v1/*`) dan 
 
 Kemampuan utama:
 
-- Antarmuka API yang kompatibel dengan OpenAI untuk CLI/alatan (423 penyedia, 159 modul eksekutor)
+- Antarmuka API yang kompatibel dengan OpenAI untuk CLI/alatan (477 penyedia, 159 modul eksekutor)
 - Penerjemahan permintaan/respons di antara berbagai format penyedia
 - Fallback kombinasi model (urutan multi-model)
 - Langkah kombinasi terstruktur (`provider + model + connection`) dengan pengurutan runtime berdasarkan `compositeTiers`

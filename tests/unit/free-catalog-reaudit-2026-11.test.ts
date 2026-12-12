@@ -397,9 +397,10 @@ test("catalog counts after the re-audit", () => {
   // W16 adds one API-key catalog offer from GonkaRouter.
   // W18 adds one API-key offer for Hanzo: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
   // The annual anonymous limit removes OVHcloud's keyless offer from the catalog.
-  assert.equal(c.providersWithFreeOffer.total, 75);
+  // W15 adds one API-key offer for Nabh Cloud.
+  assert.equal(c.providersWithFreeOffer.total, 76);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 73,
+    "api-key": 74,
     keyless: 1,
     "tool-account": 1,
     "web-chat": 0,
@@ -423,8 +424,9 @@ test("catalog counts after the re-audit", () => {
   // W18 adds enso-auto at Hanzo: https://docs.hanzo.ai/docs/agents/ (2026-12-07).
   // OVHcloud removes five access rows, including GPT-OSS 120B, which other providers still offer.
   // AI Horde removes one access row and swaps one unique model ID for another.
-  assert.equal(c.accessRows, 341);
-  assert.equal(c.freeModels, 296);
+  // W15 adds one row and restores gpt-oss-20b to the distinct count after OVHcloud retires it.
+  assert.equal(c.accessRows, 342);
+  assert.equal(c.freeModels, 297);
 });
 
 test("Z.AI lists three uncapped Flash models in one pool without a token allowance", () => {

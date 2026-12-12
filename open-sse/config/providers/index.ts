@@ -14,6 +14,12 @@ import { cherryinProvider } from "./registry/cherryin/index.ts";
 import { neosantaraProvider } from "./registry/neosantara/index.ts";
 import { amazonNovaProvider } from "./registry/amazon-nova/index.ts";
 import { shengsuanyunProvider } from "./registry/shengsuanyun/index.ts";
+import { nabhCloudProvider } from "./registry/nabh-cloud/index.ts";
+import { libertaiProvider } from "./registry/libertai/index.ts";
+import { apertisProvider } from "./registry/apertis/index.ts";
+import { modelverseProvider } from "./registry/modelverse/index.ts";
+import { kymaapiProvider } from "./registry/kymaapi/index.ts";
+import { atriaAsiProvider } from "./registry/atria-asi/index.ts";
 import { synapProvider } from "./registry/synap/index.ts";
 import { beeHeossiProvider } from "./registry/bee-heossi/index.ts";
 import { miapiProvider } from "./registry/miapi/index.ts";
@@ -70,6 +76,12 @@ import { fennoProvider } from "./registry/fenno/index.ts";
 import { packycodeProvider } from "./registry/packycode/index.ts";
 import { closeaiProxyProvider } from "./registry/closeai-proxy/index.ts";
 import { dmxapiProvider } from "./registry/dmxapi/index.ts";
+import { api88Provider } from "./registry/88api/index.ts";
+import { aicodewithProvider } from "./registry/aicodewith/index.ts";
+import { aigocodeProvider } from "./registry/aigocode/index.ts";
+import { aigc2dProvider } from "./registry/aigc2d/index.ts";
+import { aicomingTopProvider } from "./registry/aicoming-top/index.ts";
+import { alltokensProvider } from "./registry/alltokens/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -381,9 +393,11 @@ import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
 import { ttokenProvider } from "./registry/ttoken/index.ts";
 import { cloudgpuProvider } from "./registry/cloudgpu/index.ts";
 import { subqProvider } from "./registry/subq/index.ts";
+import { naceProvider } from "./registry/nace/index.ts";
 import { llmtrProvider } from "./registry/llmtr/index.ts";
 import { martllmProvider } from "./registry/martllm/index.ts";
 import { lunomiProvider } from "./registry/lunomi/index.ts";
+import { scaledownProvider } from "./registry/scaledown/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
   aimlapi: aimlapiProvider,
@@ -628,6 +642,12 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   neosantara: neosantaraProvider,
   "amazon-nova": amazonNovaProvider,
   shengsuanyun: shengsuanyunProvider,
+  "nabh-cloud": nabhCloudProvider,
+  libertai: libertaiProvider,
+  apertis: apertisProvider,
+  modelverse: modelverseProvider,
+  kymaapi: kymaapiProvider,
+  "atria-asi": atriaAsiProvider,
   synap: synapProvider,
   "bee-heossi": beeHeossiProvider,
   miapi: miapiProvider,
@@ -684,6 +704,12 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   packycode: packycodeProvider,
   "closeai-proxy": closeaiProxyProvider,
   dmxapi: dmxapiProvider,
+  "88api": api88Provider,
+  aicodewith: aicodewithProvider,
+  aigocode: aigocodeProvider,
+  aigc2d: aigc2dProvider,
+  "aicoming-top": aicomingTopProvider,
+  alltokens: alltokensProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,
@@ -768,9 +794,11 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   ttoken: ttokenProvider,
   cloudgpu: cloudgpuProvider,
   subq: subqProvider,
+  nace: naceProvider,
   llmtr: llmtrProvider,
   martllm: martllmProvider,
   lunomi: lunomiProvider,
+  scaledown: scaledownProvider,
   // Last, so its bare upstream ids (anthropic/…, z-ai/…) never shadow another
   // provider's; address them as megabrain/<model>.
   megabrain: megabrainProvider,

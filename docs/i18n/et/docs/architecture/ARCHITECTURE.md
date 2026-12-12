@@ -13,7 +13,7 @@ See pakub üht OpenAI-ga ühilduvat lõpp-punkti (`/v1/*`) ning suunab liikluse 
 
 Põhivõimalused:
 
-- OpenAI-ga ühilduv API-liides CLI-tööriistadele (423 pakkujat, 159 täitmismoodulit)
+- OpenAI-ga ühilduv API-liides CLI-tööriistadele (477 pakkujat, 159 täitmismoodulit)
 - Päringute ja vastuste tõlkimine pakkujate vormingute vahel
 - Mudelikombo varuühendus (mitme mudeli jada)
 - Struktureeritud kombo sammud (`provider + model + connection`) koos käitusaegse järjestamisega `compositeTiers` abil

@@ -490,7 +490,7 @@ Isso processa:
 
 | Arquivo                       | Propósito                                                     |
 | ----------------------------- | ------------------------------------------------------------- |
-| `providerRegistry.ts`         | Registro de modelo de bate-papo no catálogo de provedores 423 |
+| `providerRegistry.ts`         | Registro de modelo de bate-papo no catálogo de provedores 477 |
 | `providerModels.ts`           | Aliases de modelo, mapeamento de formato                      |
 | `constants.ts`                | Tempos limite, limites, códigos de status                     |
 | `defaultThinkingSignature.ts` | Assinatura de pensamento Claude padrão                        |

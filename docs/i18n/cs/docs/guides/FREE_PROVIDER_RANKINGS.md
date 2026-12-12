@@ -13,7 +13,7 @@
 
 ## Co to je
 
-OmniRoute registruje 423 poskytovatelů, z nichž 50 má volný přístup (bez autorizace, OAuth na volné úrovni nebo klíč API na volné úrovni — viz [Průvodce bezplatnými úrovněmi](../getting-started/FREE-TIERS-GUIDE.md) a úplný [adresář bezplatných úrovní](../reference/FREE_TIERS.md) ). Háček: bezplatní poskytovatelé se velmi liší v kvalitě modelu. Poskytovatel bez autorizace obsluhující hraniční model je mnohem užitečnější než poskytovatel obsluhující malý starší model.
+OmniRoute registruje 477 poskytovatelů, z nichž 50 má volný přístup (bez autorizace, OAuth na volné úrovni nebo klíč API na volné úrovni — viz [Průvodce bezplatnými úrovněmi](../getting-started/FREE-TIERS-GUIDE.md) a úplný [adresář bezplatných úrovní](../reference/FREE_TIERS.md) ). Háček: bezplatní poskytovatelé se velmi liší v kvalitě modelu. Poskytovatel bez autorizace obsluhující hraniční model je mnohem užitečnější než poskytovatel obsluhující malý starší model.
 
 **Bezplatné hodnocení poskytovatelů** odpovědi"** který bezplatný poskytovatel mi nabízí nejlepší model?** “ tím, že se připojíte ke každému bezplatnému katalogu poskytovatele** davové skóre kvality** z** Žebříček Arena AI** (lidská preference ELO, stejná myšlenka stojí za LMArena chatbot arénou). Poskytovatelé jsou pak seřazeni podle síly jejich** nejlepší bezplatný model** .
 

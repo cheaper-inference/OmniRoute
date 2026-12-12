@@ -13,7 +13,7 @@ Egyetlen OpenAI-kompatibilis végpontot (`/v1/*`) biztosít, és a forgalmat tö
 
 Fő képességek:
 
-- OpenAI-kompatibilis API-felület CLI-k és eszközök számára (423 szolgáltató, 159 végrehajtómodul)
+- OpenAI-kompatibilis API-felület CLI-k és eszközök számára (477 szolgáltató, 159 végrehajtómodul)
 - Kérés- és válaszátfordítás a szolgáltatói formátumok között
 - Modellkombinációs tartalékmegoldás (többmodellből álló sorozat)
 - Strukturált kombinációs lépések (`provider + model + connection`), futásidejű sorrendezéssel a `compositeTiers` alapján

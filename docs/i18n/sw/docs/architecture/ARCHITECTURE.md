@@ -13,7 +13,7 @@ Hutoa endpoint moja inayoendana na OpenAI (`/v1/*`) na huelekeza trafiki kwenye 
 
 Uwezo mkuu:
 
-- Kiolesura cha API kinachoendana na OpenAI kwa CLI/zana (watoa huduma 423, moduli 159 za vitekelezaji)
+- Kiolesura cha API kinachoendana na OpenAI kwa CLI/zana (watoa huduma 477, moduli 159 za vitekelezaji)
 - Tafsiri ya maombi/majibu kati ya miundo ya watoa huduma
 - Fallback ya mchanganyiko wa modeli (mfuatano wa modeli nyingi)
 - Hatua za mchanganyiko zilizopangwa (`provider + model + connection`) zenye mpangilio wa wakati wa utekelezaji kupitia `compositeTiers`

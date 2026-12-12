@@ -13,7 +13,7 @@ Soláthraíonn sé pointe deiridh aonair atá comhoiriúnach le OpenAI (`/v1/*`)
 
 Príomhchumais:
 
-- Dromchla API atá comhoiriúnach le OpenAI do CLI/uirlisí (423 soláthraí, 159 modúl forghníomhaithe)
+- Dromchla API atá comhoiriúnach le OpenAI do CLI/uirlisí (477 soláthraí, 159 modúl forghníomhaithe)
 - Aistriú iarratas/freagraí idir formáidí soláthraithe
 - Aischur teaglaim samhlacha (seicheamh ilshamhail)
 - Céimeanna struchtúrtha teaglaim (`provider + model + connection`) le hordú rite ama ag `compositeTiers`

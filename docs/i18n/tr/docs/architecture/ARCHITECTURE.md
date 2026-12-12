@@ -13,7 +13,7 @@ Tek bir OpenAI uyumlu uç nokta (`/v1/*`) sağlar ve trafiği çeviri, geri dön
 
 Temel özellikler:
 
-- CLI/araçlar için OpenAI uyumlu API yüzeyi (423 sağlayıcı, 159 yürütücü modülü)
+- CLI/araçlar için OpenAI uyumlu API yüzeyi (477 sağlayıcı, 159 yürütücü modülü)
 - Sağlayıcı biçimleri arasında istek/yanıt çevirisi
 - Model kombinasyonu geri dönüşü (çok modelli sıra)
 - Yapılandırılmış kombinasyon adımları (`provider + model + connection`) ve `compositeTiers` ile çalışma zamanında sıralama

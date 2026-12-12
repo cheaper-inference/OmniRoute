@@ -508,7 +508,7 @@ atá fágtha (scéimeanna uirlisí, cuibheoirí fetch/TTS, láimhseálaithe corr
 `claudeIdentity.ts` (cúntóir comhroinnte aitheantais) agus `index.ts` (clár).
 
 > Nóta: freastalaíonn `default.ts` ar sholáthraithe nach bhfuil liostaithe anseo, agus úsáideann sé an forghníomhaitheoir cineálach
-> atá comhoiriúnach le OpenAI. Tá catalóg iomlán na soláthraithe (423 soláthraí) in
+> atá comhoiriúnach le OpenAI. Tá catalóg iomlán na soláthraithe (477 soláthraí) in
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`

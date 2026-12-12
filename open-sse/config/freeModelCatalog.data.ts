@@ -1133,4 +1133,9 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: public-page https://docs.hanzo.ai/docs/agents/ (2026-12-07).
   // Personal Free account, no card. 50 requests/day × 800 estimated tokens/request × 30 days.
   { provider: "hanzo", modelId: "enso-auto", displayName: "Enso Auto", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "hanzo-free", tos: "caution" },
+
+  // evidence: public-page https://nabh.cloud/pricing/ and https://nabh.cloud/docs/quickstart/ (2026-12-07).
+  // The Free plan for gpt-oss-20b has account-wide limits of 500 requests/day and 5 requests/min.
+  // Requests spend prepaid credits, so the rate limits do not grant a monthly token allowance.
+  { provider: "nabh-cloud", modelId: "gpt-oss-20b", displayName: "GPT OSS 20B (Free Tier)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "nabh-cloud-free", tos: "caution" },
 ];

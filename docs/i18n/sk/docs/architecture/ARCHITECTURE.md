@@ -13,7 +13,7 @@ Poskytuje jediný koncový bod kompatibilný s OpenAI (`/v1/*`) a smeruje prevá
 
 Hlavné možnosti:
 
-- Povrch API kompatibilný s OpenAI pre CLI/nástroje (423 poskytovateľov, 159 modulov vykonávania)
+- Povrch API kompatibilný s OpenAI pre CLI/nástroje (477 poskytovateľov, 159 modulov vykonávania)
 - Preklad požiadaviek/odpovedí medzi formátmi poskytovateľov
 - Záložné smerovanie kombinácie modelov (sekvencia viacerých modelov)
 - Štruktúrované kroky kombinácie (`provider + model + connection`) s radením za behu podľa `compositeTiers`

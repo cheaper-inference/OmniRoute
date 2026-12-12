@@ -13,7 +13,7 @@
 
 ## Me Yake
 
-OmniRoute tana yin rijistar masu samarwa 423, 50 daga cikinsu suna da damar shiga kyauta (babu-auth, OAuth mai kyauta, ko maɓalli na API na kyauta — duba [Jagoran Tiers Kyauta](../getting-started/FREE-TIERS-GUIDE.md) da cikakken [jagorar Tiers Kyauta](../reference/FREE_TIERS.md) ). Kama: masu samarwa kyauta sun bambanta sosai a cikin ingancin ƙirar. Mai ba da izini wanda ke ba da samfurin iyaka yana da amfani sosai fiye da wanda ke ba da ƙaramin ƙirar gado.
+OmniRoute tana yin rijistar masu samarwa 477, 50 daga cikinsu suna da damar shiga kyauta (babu-auth, OAuth mai kyauta, ko maɓalli na API na kyauta — duba [Jagoran Tiers Kyauta](../getting-started/FREE-TIERS-GUIDE.md) da cikakken [jagorar Tiers Kyauta](../reference/FREE_TIERS.md) ). Kama: masu samarwa kyauta sun bambanta sosai a cikin ingancin ƙirar. Mai ba da izini wanda ke ba da samfurin iyaka yana da amfani sosai fiye da wanda ke ba da ƙaramin ƙirar gado.
 
 **Matsayin Masu Ba da Kyauta** amsa"** wane mai bada kyauta ya ba ni mafi kyawun samfurin?** " ta hanyar shiga kowane kasida ta masu bada kyauta tare da** Maki masu inganci da jama'a suka samo asali** daga** Jagoran jagororin Arena AI** ( ELO fifikon mutum, ra'ayin daya bayan fage na LMArena chatbot). Masu bayarwa sai an jera su da ƙarfinsu** mafi kyawun samfurin kyauta** .
 

@@ -13,7 +13,7 @@ OmniRoute jẹ ẹnu-ọ̀nà ìdarí AI àti dashboard agbegbe tí a kọ́ ló
 
 Àwọn agbára pàtàkì:
 
-- Ojú API tí ó bá OpenAI mu fún CLI/àwọn irinṣẹ́ (olupese 423, modules executor 159)
+- Ojú API tí ó bá OpenAI mu fún CLI/àwọn irinṣẹ́ (olupese 477, modules executor 159)
 - Ìtumọ̀ ìbéèrè/ìdáhùn láàárín àwọn ọna kika olupese
 - Fallback combo model (ọ̀wọ́ àwọn model púpọ̀)
 - Àwọn ìgbésẹ̀ combo tí a ṣètò (`provider + model + connection`) pẹ̀lú títò lẹ́sẹẹsẹ ní àsìkò ṣiṣe nípasẹ̀ `compositeTiers`
