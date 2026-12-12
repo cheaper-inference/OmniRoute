@@ -7,6 +7,7 @@ import Header from "../Header";
 import NotificationToast from "../NotificationToast";
 import Breadcrumbs from "../Breadcrumbs";
 import MaintenanceBanner from "../MaintenanceBanner";
+import DesktopUpdates from "../DesktopUpdates";
 import CommandPalette from "../CommandPalette";
 import NavigationProgress from "../NavigationProgress";
 import { useIsElectron } from "@/shared/hooks/useElectron";
@@ -107,6 +108,7 @@ export default function DashboardShell({
             toggle (collapse on desktop, opens the Sheet on mobile). */}
         <Header onOpenCommandPalette={() => setCommandPaletteOpen(true)} />
         {!isE2EMode && <MaintenanceBanner />}
+        {isElectron && <DesktopUpdates />}
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-10">
           {/* Fluid up to a 4K cap (3840px), centred beyond it. */}
           <div className="max-w-[3840px] mx-auto w-full h-full min-h-0 flex flex-col">

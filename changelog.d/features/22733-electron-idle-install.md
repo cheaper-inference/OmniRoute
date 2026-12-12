@@ -1,0 +1,1 @@
+- **feat(electron):** Desktop users can schedule a downloaded update for an idle moment and cancel the countdown when work resumes. ([#22733](https://github.com/cheaper-inference/OmniRoute/pull/22733) — thanks @KiaroSama)

@@ -1,5 +1,6 @@
 import http from "node:http";
 import net from "node:net";
+import { channel } from "node:diagnostics_channel";
 import { randomUUID } from "node:crypto";
 import { createResponsesWsProxy } from "./responses-ws-proxy.mjs";
 import { ensurePeerStampToken, wrapRequestListenerWithPeerStamp } from "./peer-stamp.mjs";
@@ -45,6 +46,54 @@ function reportEmbeddedBind(type, port, code) {
   } catch {
     // A closed channel only means the shell is gone; the server keeps its normal behaviour.
   }
+}
+
+// The shell only probes a child that it spawned with the private bind channel.
+// Track lifetime through response close (including streamed bodies) and process
+// close. Dashboard telemetry and static reads must not keep the app awake.
+const desktopChild = Boolean(embeddedBindToken && process.send);
+const desktopWork = new Set();
+let desktopLastWork = Date.now();
+function watchDesktopWork(resource) {
+  if (!resource || desktopWork.has(resource)) return;
+  desktopWork.add(resource);
+  resource.once("close", () => {
+    desktopWork.delete(resource);
+    desktopLastWork = Date.now();
+  });
+}
+
+if (desktopChild) {
+  channel("child_process").subscribe(({ process: tool }) => watchDesktopWork(tool));
+  // Include work continuing upstream after an HTTP client disconnects.
+  channel("undici:request:create").subscribe(({ request }) => desktopWork.add(request));
+  const complete = ({ request }) => {
+    if (desktopWork.delete(request)) desktopLastWork = Date.now();
+  };
+  channel("undici:request:trailers").subscribe(complete);
+  channel("undici:request:error").subscribe(complete);
+  process.on("message", (msg) => {
+    if (
+      !process.connected ||
+      msg?.type !== "omniroute:idle-check" ||
+      !Number.isSafeInteger(msg.seq)
+    )
+      return;
+    const bound = [...createdServers].some(
+      (server) => server.listening && getPort(server) === embeddedBindPort
+    );
+    if (!bound) return;
+    process.send(
+      {
+        type: "omniroute:idle-state",
+        port: embeddedBindPort,
+        seq: msg.seq,
+        busy: shutdownStarted || desktopWork.size > 0,
+        quietMs: Math.max(0, Date.now() - desktopLastWork),
+      },
+      () => {}
+    );
+  });
 }
 
 const originalCreateServer = http.createServer.bind(http);
@@ -223,6 +272,7 @@ function wrapUpgradeListener(server, listener) {
         proxyLiveWs(req, socket, head);
         return;
       }
+      if (desktopChild) watchDesktopWork(socket);
       const handled = await getProxy(server).handleUpgrade(req, socket, head);
       if (handled) return;
       return listener.call(this, req, socket, head);
@@ -283,6 +333,16 @@ http.createServer = function createServerWithResponsesWs(...args) {
   // patches below apply identically to both (https.Server extends http.Server).
   const server = createServerListener(args, tlsOptions, { createHttp: originalCreateServer });
   createdServers.add(server);
+  if (desktopChild) {
+    server.prependListener("request", (req, res) => {
+      if (
+        !["GET", "HEAD", "OPTIONS"].includes(req.method) ||
+        /^\/(?:api\/)?(?:v1|mcp|a2a|tools|uploads)\//.test(req.url)
+      ) {
+        watchDesktopWork(res);
+      }
+    });
+  }
   server.once("close", () => createdServers.delete(server));
   // Listed first so the report goes out before Next's own listen-error handler exits the process.
   server.prependListener("error", (error) => {

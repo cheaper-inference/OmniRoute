@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { RadioGroup, RadioGroupItem } from "@omniroute/ui-kit/radio-group";
 import { Button, Card, FileTrigger, Input, Toggle } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
+import DesktopUpdates from "@/shared/components/DesktopUpdates";
 import { useTheme } from "@/shared/hooks/useTheme";
 import { useIsElectron } from "@/shared/hooks/useElectron";
 import {
@@ -662,6 +663,7 @@ export default function AppearanceTab() {
               )}
             </div>
 
+            {isElectron && <DesktopUpdates settings />}
             {isElectron && (
               <div className="flex items-center justify-between pt-4 border-t border-border">
                 <div>

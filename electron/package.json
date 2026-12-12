@@ -77,6 +77,8 @@
       "lib/localServerStartup.js",
       "lib/windowClosePolicy.js",
       "lib/storeEdition.js",
+      "lib/idleInstall.js",
+      "lib/idleProbes.js",
       "assets/remoteServerPrompt.html",
       "package.json",
       "node_modules/**/*"

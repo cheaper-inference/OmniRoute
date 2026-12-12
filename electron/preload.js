@@ -99,6 +99,9 @@ const VALID_CHANNELS = {
     "check-for-updates",
     "download-update",
     "install-update",
+    "get-idle-update",
+    "configure-idle-update",
+    "defer-idle-update",
     "get-app-version",
     "get-autostart-status",
     "enable-autostart",
@@ -106,13 +109,14 @@ const VALID_CHANNELS = {
     "remote-server-prompt:get-initial-url",
   ],
   send: [
+    "idle-report",
     "window-minimize",
     "window-maximize",
     "window-close",
     "remote-server-prompt:submit",
     "remote-server-prompt:cancel",
   ],
-  receive: ["server-status", "port-changed", "update-status"],
+  receive: ["server-status", "port-changed", "update-status", "idle-update", "idle-check"],
 };
 
 // ── Fix #16: Generic IPC wrappers ──────────────────────────
@@ -151,6 +155,14 @@ contextBridge.exposeInMainWorld("electronAPI", {
   checkForUpdates: () => safeInvoke("check-for-updates"),
   downloadUpdate: () => safeInvoke("download-update"),
   installUpdate: () => safeInvoke("install-update"),
+  getIdleUpdate: () => safeInvoke("get-idle-update"),
+  configureIdleUpdate: (settings) => safeInvoke("configure-idle-update", settings),
+  deferIdleUpdate: () => safeInvoke("defer-idle-update"),
+  onIdleUpdate: (callback) => safeOn("idle-update", callback),
+  onIdleCheck: (isBusy) =>
+    safeOn("idle-check", ({ seq }) => {
+      safeSend("idle-report", { seq, busy: isBusy() !== false });
+    }),
 
   // ── Autostart ────────────────────────────────────────────
   getAutostartStatus: () => safeInvoke("get-autostart-status"),
