@@ -94,6 +94,80 @@ test("#9199 computeAdvertisedLimits reuses build-local prepared capability value
   });
 });
 
+test("#21930 an output limit equal to the context window is ignored, not advertised", () => {
+  const result = virtualFactory.computeAdvertisedLimits([
+    {
+      provider: "catalog-provider",
+      model: "catalog-model",
+      resolvedContextLength: 2_000_000,
+      resolvedMaxOutputTokens: 2_000_000,
+    },
+  ]);
+
+  assert.deepEqual(result, {
+    contextLength: 2_000_000,
+    maxOutputTokens: 8192,
+  });
+});
+
+test("#21930 a huge output limit is clamped to the per-response ceiling", () => {
+  assert.equal(
+    virtualFactory.computeAdvertisedLimits([
+      {
+        provider: "catalog-provider",
+        model: "catalog-model",
+        resolvedContextLength: 2_000_000,
+        resolvedMaxOutputTokens: 1_048_576,
+      },
+    ]).maxOutputTokens,
+    262_144
+  );
+  assert.equal(
+    virtualFactory.computeAdvertisedLimits([
+      {
+        provider: "catalog-provider",
+        model: "catalog-model",
+        resolvedContextLength: 400_000,
+        resolvedMaxOutputTokens: 300_000,
+      },
+    ]).maxOutputTokens,
+    262_144
+  );
+});
+
+test("#21930 a usable output limit under the ceiling is preserved", () => {
+  assert.equal(
+    virtualFactory.computeAdvertisedLimits([
+      {
+        provider: "catalog-provider",
+        model: "catalog-model",
+        resolvedContextLength: 200_000,
+        resolvedMaxOutputTokens: 64_000,
+      },
+    ]).maxOutputTokens,
+    64_000
+  );
+});
+
+test("#21930 one bogus output==context row cannot raise the pool's advertised output", () => {
+  const result = virtualFactory.computeAdvertisedLimits([
+    {
+      provider: "bogus-provider",
+      model: "bogus-model",
+      resolvedContextLength: 1_048_576,
+      resolvedMaxOutputTokens: 1_048_576,
+    },
+    {
+      provider: "real-provider",
+      model: "real-model",
+      resolvedContextLength: 200_000,
+      resolvedMaxOutputTokens: 64_000,
+    },
+  ]);
+
+  assert.equal(result.maxOutputTokens, 64_000);
+});
+
 test("#9199 prepared auto inputs resolve each candidate capability before materialization", async () => {
   const prepared = await virtualFactory.prepareVirtualAutoComboInputs({
     includeResolvedCapabilities: true,
@@ -375,4 +449,29 @@ test("resolveComboContextLimit uses generic fallback when nothing else is known"
   });
   assert.equal(result.limit, 128000, "generic default fallback");
   assert.equal(result.source, "fallback");
+});
+
+test("#21930 output == context is unusable below and exactly at the ceiling", () => {
+  assert.equal(
+    virtualFactory.computeAdvertisedLimits([
+      {
+        provider: "catalog-provider",
+        model: "catalog-model",
+        resolvedContextLength: 131_072,
+        resolvedMaxOutputTokens: 131_072,
+      },
+    ]).maxOutputTokens,
+    8192
+  );
+  assert.equal(
+    virtualFactory.computeAdvertisedLimits([
+      {
+        provider: "catalog-provider",
+        model: "catalog-model",
+        resolvedContextLength: 262_144,
+        resolvedMaxOutputTokens: 262_144,
+      },
+    ]).maxOutputTokens,
+    8192
+  );
 });
