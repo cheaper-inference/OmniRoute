@@ -233,6 +233,13 @@ export type CatalogResponseOptions = {
   ignoreExposeCombosOnly?: boolean;
 };
 
+/** The settings read a build starts from; `settingsLoaded` is false when the read failed. */
+type CatalogSettingsRead = {
+  generation: string;
+  settings: Record<string, unknown>;
+  settingsLoaded: boolean;
+};
+
 /** Build-time switches forwarded from {@link getUnifiedModelsResponse} to the catalog builder. */
 type CatalogBuildFlags = {
   /** Keep operator-hidden model rows (management catalog only, #16749). */
@@ -403,13 +410,31 @@ async function buildCatalogPayload(
   request: Request,
   flags: CatalogBuildFlags = {}
 ): Promise<{ body: string; headers: Record<string, string>; status: number; cacheTTL: number }> {
-  const built = await buildUnifiedModelsResponseCore(request, flags);
+  const generation = getModelCatalogCacheVersion();
+  let settings: Record<string, unknown> = {};
+  let settingsLoaded = true;
+  try {
+    settings = await readCatalogSettings();
+  } catch {
+    settingsLoaded = false;
+  }
+  const built = await buildUnifiedModelsResponseCore(request, flags, {
+    generation,
+    settings,
+    settingsLoaded,
+  });
   const body = await built.text();
   const headers: Record<string, string> = {};
   built.headers.forEach((value, key) => {
     headers[key] = value;
   });
-  return { body, headers, status: built.status, cacheTTL: getCatalogCacheTtlMs() };
+  // A build from unreadable settings is not shared: cacheTTL 0 keeps it out of the cache.
+  return {
+    body,
+    headers,
+    status: built.status,
+    cacheTTL: settingsLoaded ? getCatalogCacheTtlMs() : 0,
+  };
 }
 
 function getCatalogCacheTtlMs(): number {
@@ -2786,17 +2811,13 @@ export function __setCatalogSettingsReaderForTest(reader: typeof getSettings | n
   readCatalogSettings = reader ?? getSettings;
 }
 
-async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBuildFlags) {
+async function buildUnifiedModelsResponseCore(
+  request: Request,
+  flags: CatalogBuildFlags,
+  { generation, settings, settingsLoaded }: CatalogSettingsRead
+) {
   const diagnosticHeaders = getCatalogDiagnosticsHeaders({ request });
   try {
-    const generation = getModelCatalogCacheVersion();
-    let settings: Record<string, unknown> = {};
-    let settingsLoaded = true;
-    try {
-      settings = await readCatalogSettings();
-    } catch {
-      settingsLoaded = false;
-    }
     const authRejection = await getModelCatalogAuthRejection(request, settings, diagnosticHeaders);
     if (authRejection) return authRejection;
     const launchRejection = launchAnonymousRemoteRejection(request, diagnosticHeaders);

@@ -22,6 +22,10 @@ function payload(body: string): catalogCache.CatalogPayload {
 
 const neverResolves = () => new Promise(() => {});
 
+// The cache key awaits the caller's permission lookup before the build and its timeout timer
+// start. Let that settle (setImmediate is not mocked) before a test advances a mocked clock.
+const identityLookupSettled = () => new Promise<void>((resolve) => setImmediate(resolve));
+
 test.beforeEach(() => {
   catalogCache.__resetCatalogBuilderRunsForTest();
   process.env.CATALOG_BUILD_TIMEOUT_MS = "40";
@@ -175,6 +179,7 @@ test("eternally hung build is replaced, never pinned", async (t) => {
       { corsHeaders: {}, diagnosticHeaders: {} },
       neverResolves as (req: Request) => Promise<catalogCache.CatalogPayload>
     );
+    await identityLookupSettled();
     t.mock.timers.tick(timeoutMs);
     assert.equal((await pending).status, 503);
     assert.equal(catalogCache.__getCatalogBuilderRunsForTest(), 1);
@@ -185,6 +190,7 @@ test("eternally hung build is replaced, never pinned", async (t) => {
     { corsHeaders: {}, diagnosticHeaders: {} },
     async () => payload("fresh")
   );
+  await identityLookupSettled();
   assert.equal(catalogCache.__getCatalogBuilderRunsForTest(), 2);
   const response = await fresh;
   assert.equal(response.status, 200);
