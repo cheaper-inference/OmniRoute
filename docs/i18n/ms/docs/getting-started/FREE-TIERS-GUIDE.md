@@ -19,42 +19,42 @@ OmniRoute **mengagregatkan** sambungan yang dikonfigurasikan ke dalam satu titik
 
 ---
 
-## Penyedia Akses Percuma Utama
+## Wakil Pembekal Akses Percuma
 
-### Akses Berulang, Tanpa Kunci, atau Tanpa Had
+### Akses Berulang, Tanpa Kunci atau Tanpa Had
 
-Penyedia ini mempunyai kaedah akses percuma yang berulang, tanpa kunci, atau tanpa had dalam katalog yang diaudit. “Tanpa had” bermaksud tiada had token yang diterbitkan; had kadar, keserentakan, akaun, wilayah dan dasar masih boleh dikenakan:
+Penyedia ini mempunyai laluan akses percuma berulang, tanpa kunci atau tidak berhad dalam katalog yang diaudit. “Tidak berhad” bermaksud tiada had token yang diterbitkan; had kadar, konkurensi, akaun, wilayah dan dasar masih boleh digunakan:
 
-| Penyedia          | Model                                                                                           | Kuota                                                                                                                             | Cara Menyambung                                                                           |
-| ----------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 dan lain-lain                                       | Katalog yang diaudit menganggarkan kumpulan bulanan dikongsi sebanyak 25K token                                                   | Aliran OAuth/akaun; ToS ditandai sebagai `avoid` dalam katalog                            |
-| **Pollinations**  | Set model tanpa kunci semasa; sesetengah model terdahulu telah dihentikan atau memerlukan kunci | Tanpa kunci; tiada had token yang diterbitkan                                                                                     | Tiada bukti kelayakan penyedia untuk model tanpa kunci                                    |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 dan banyak lagi                     | Kunci API percuma (tiada had kadar, tiada kad); **setiap permintaan dilog** untuk penyelidikan (tarik diri di logfare.ai/consent) | Kunci segera di logfare.ai/register; ToS/privasi di logfare.ai/tos dan logfare.ai/privacy |
-| **Cloudflare AI** | Katalog Workers AI                                                                              | Kumpulan yang diaudit menganggarkan ~30M token/bulan berdasarkan unit penggunaan yang diterbitkan                                 | Akaun Cloudflare dan bukti kelayakan API                                                  |
-| **Gemini**        | Keluarga Gemini Flash                                                                           | Had kadar projek/model yang berubah-ubah; tiada peruntukan token bulanan tetap disertakan dalam tajuk utama                       | Kunci API Google AI Studio; semak had aktif projek                                        |
-| **Groq**          | Model Llama, GPT-OSS dan Qwen                                                                   | Kumpulan yang diaudit menganggarkan ~15M token/bulan                                                                              | Kunci API Groq; had kadar dikenakan                                                       |
+| Pembekal          | model                                                                                     | Kuota                                                                                                                                    | Cara Menyambung                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 dan lain-lain                                 | Katalog yang diaudit menganggarkan kumpulan bulanan kongsi 25K-token                                                                     | aliran OAuth/account ; ToS menandakan `avoid` dalam katalog                                 |
+| **Pendebungaan**  | Set model tanpa kunci semasa; beberapa model bekas telah dihentikan atau memerlukan kunci | Tanpa kunci; tiada had token diterbitkan                                                                                                 | Tiada bukti kelayakan pembekal untuk model tanpa kunci                                      |
+| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, dan banyak lagi              | Kunci API percuma (tiada had kadar, tiada kad);** setiap permintaan direkodkan** untuk penyelidikan (pilih keluar di logfare.ai/consent) | Kunci segera di logfare.ai/register; ToS/privacy pada logfare.ai/tos dan logfare.ai/privacy |
+| **Cloudflare AI** | Katalog AI pekerja                                                                        | Kumpulan yang diaudit menganggarkan ~ 23M tokens/month daripada unit penggunaan yang diterbitkan (katalog diaudit 2026-11-23)            | akaun Cloudflare dan kelayakan API                                                          |
+| **Gemini**        | keluarga Gemini Flash                                                                     | Had kadar project/model berubah; tiada pemberian token bulanan tetap disertakan dalam tajuk                                              | Google AI Studio API kunci; semak had aktif projek                                          |
+| **Groq**          | model Llama, GPT-OSS dan Qwen                                                             | Anggaran kumpulan yang diaudit ~ 24M tokens/month (4 penutup setiap model, katalog diaudit 2026-11-23)                                   | kunci Groq API ; had kadar dikenakan                                                        |
 
-### Geran Pendaftaran dan Kredit Khusus Penyedia
+### Geran Pendaftaran dan Kredit Khusus Pembekal
 
-Penyedia ini menawarkan geran pendaftaran atau kredit promosi, tertakluk pada peraturan kelayakan mereka. Seperti yang disahkan pada 2026-10-08, [harga Cerebras](https://www.cerebras.ai/pricing) memerlukan kaedah pembayaran untuk kredit sekali beri sebanyak $5 yang tamat tempoh selepas 30 hari; ia bukan kuota token berulang. [Had kadar Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) berbeza mengikut projek, model dan peringkat, jadi had tersebut tidak ditukarkan kepada geran token bulanan yang dijamin.
+Penyedia ini menawarkan geran pendaftaran atau kredit promosi, tertakluk pada peraturan kelayakan mereka. Seperti yang disahkan pada 2026-10-08, [harga Cerebras](https://www.cerebras.ai/pricing) memerlukan kaedah pembayaran untuk kredit $5 sekali yang tamat tempoh selepas 30 hari; ia bukan kuota token berulang. [Had kadar Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) berbeza mengikut projek, model dan peringkat, jadi ia tidak ditukar kepada geran token bulanan yang dijamin.
 
-| Penyedia      | Kredit Percuma                                                                   | Model                         | Cara Mendapatkannya                                              |
-| ------------- | -------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------- |
-| **Cerebras**  | Kredit promosi sekali beri sebanyak $5; tamat tempoh selepas 30 hari             | Katalog inferens semasa       | Akaun dan kaedah pembayaran yang sah                             |
-| **DeepSeek**  | 5M token percuma                                                                 | DeepSeek V4                   | Daftar di platform.deepseek.com                                  |
-| **LongCat**   | Geran sekali beri sebanyak 10M token                                             | LongCat 2.0                   | Kunci API + KYC; bayar mengikut penggunaan selepas geran         |
-| **Vertex AI** | Kredit pendaftaran $300 yang diwakili sebagai ~300M token dalam model belanjawan | Gemini dan model rakan kongsi | Akaun Google Cloud; peraturan pengebilan dan kelayakan dikenakan |
+| Pembekal      | Kredit Percuma                                                               | model                         | Cara Mendapatkan                                                 |
+| ------------- | ---------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------- |
+| **Cerebras**  | Kredit promosi $5 sekali; tamat tempoh selepas 30 hari                       | Katalog inferens semasa       | Akaun dan kaedah pembayaran yang sah                             |
+| **DeepSeek**  | 5J token percuma                                                             | DeepSeek V4                   | Daftar di platform.deepseek.com                                  |
+| **LongCat**   | Pemberian sekali gus token 10 juta                                           | LongCat 2.0                   | kunci API + KYC; bayar sesuka hati selepas pemberian             |
+| **Puncak AI** | Kredit pendaftaran $300 diwakili sebagai token ~ 300M dalam model belanjawan | Gemini dan model rakan kongsi | akaun Awan Google ; peraturan pengebilan dan kelayakan dikenakan |
 
 ### Akses Terhad Lain
 
-Penyedia ini mempunyai **peringkat percuma** dengan had tertentu:
+Penyedia ini mempunyai** peringkat percuma** dengan had tertentu:
 
-| Penyedia                   | Had Percuma                                                                                                  | Model                                | Paling Sesuai Untuk |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------ | ------------------- |
-| **GitHub Models**          | Kumpulan dikongsi yang diaudit menganggarkan ~18M token/bulan                                                | Penilaian pelbagai model             |
-| **Hugging Face**           | Kumpulan bulanan berulang yang kecil                                                                         | Eksperimen dan kepelbagaian model    |
-| **OpenRouter free models** | Kumpulan dikongsi dengan had permintaan; tambah nilai sekali beri secara pilihan meningkatkan elaun berulang | Katalog sandaran yang luas           |
-| **AI Horde**               | Kapasiti komuniti tanpa kunci; ketersediaan berbeza-beza                                                     | Inferens teragih secara oportunistik |
+| Pembekal                     | Had Percuma                                                                                         | model                             | Terbaik Untuk |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------- | ------------- |
+| **Model GitHub**             | Anggaran kumpulan kongsi yang diaudit ~ 18M tokens/month                                            | Penilaian model yang luas         |
+| **Muka Berpeluk**            | Kolam bulanan kecil berulang                                                                        | Eksperimen dan kepelbagaian model |
+| **model percuma OpenRouter** | Kolam renang terhad permintaan dikongsi; tambah nilai satu kali pilihan meningkatkan elaun berulang | Katalog sandaran yang luas        |
+| **AI Gerombolan**            | Kapasiti komuniti tanpa kunci; ketersediaan berbeza-beza                                            | Inferens teragih oportunistik     |
 
 ---
 
@@ -82,34 +82,31 @@ Kemudian gunakan `model: "auto"` dan OmniRoute akan:
 
 ---
 
-## Cara Menyambungkan Penyedia Percuma
+## Cara Menghubungkan Pembekal Percuma
 
 ### Langkah 1: Buka Papan Pemuka
 
-Pergi ke `http://localhost:20128` dalam pelayar anda.
+Pergi ke `http://localhost:20128` dalam penyemak imbas anda.
 
 ### Langkah 2: Pergi ke Penyedia
 
-Klik **Penyedia** pada bar sisi.
+klik** Pembekal** dalam bar sisi.
 
-### Langkah 3: Klik Tambah Penyedia
+### Langkah 3: Klik Tambah Pembekal
 
-Klik butang **+ Tambah Penyedia**.
+Klik pada**+ Tambah Pembekal** butang.
 
-### Langkah 4: Pilih Penyedia Percuma
+### Langkah 4: Pilih Pembekal Percuma
 
-Semak katalog dan teliti metadata semasa `hasFree`, pengesahan, kuota, privasi,
-dan Terma Perkhidmatan bagi setiap penyedia. Kad penyedia dan
-[Rujukan Peringkat Percuma](../reference/FREE_TIERS.md) membezakan kumpulan berulang,
-akses tanpa had/tanpa kunci, kredit pendaftaran, entri yang telah dihentikan, dan sumber berisiko lebih tinggi.
+Semak imbas katalog dan semak setiap `hasFree` semasa, pengesahan, kuota, privasi dan metadata ToS setiap pembekal. Kad pembekal dan [Rujukan Peringkat Percuma](../reference/FREE_TIERS.md) membezakan kumpulan berulang, akses uncapped/keyless, kredit pendaftaran, penyertaan yang dihentikan dan sumber berisiko tinggi.
 
-### Langkah 5: Klik Sambungkan
+### Langkah 5: Klik Sambung
 
-Bagi penyedia `NOAUTH`, OmniRoute tidak meminta kelayakan akses huluan. Ini tidak menjamin bahawa perkhidmatan huluan menerima klien pihak ketiga atau mempunyai kapasiti yang tersedia. Penyedia OAuth dan kunci API mesti disambungkan melalui aliran akaun yang didokumenkan. Klien anda masih menggunakan kunci API OmniRoute yang dipaparkan dalam **Papan Pemuka → Titik Akhir** apabila pengesahan penghala didayakan.
+Untuk pembekal `NOAUTH`, OmniRoute tidak meminta kelayakan huluan. Ini tidak menjamin bahawa huluan menerima pelanggan pihak ketiga atau mempunyai kapasiti yang tersedia. OAuth dan pembekal kunci API mesti disambungkan melalui aliran akaun mereka yang didokumenkan. Pelanggan anda masih menggunakan kunci OmniRoute API yang dibuat dalam** Papan pemuka → API Kekunci** (ditunjukkan sekali sahaja, semasa penciptaan) apabila pengesahan penghala didayakan.
 
-### Langkah 6: Ulangi
+### Langkah 6: Ulang
 
-Sambungkan beberapa penyedia yang terma dan model privasinya sesuai dengan kes penggunaan anda.
+Sambungkan beberapa pembekal yang syarat dan model privasinya sesuai dengan kes penggunaan anda.
 
 ---
 
@@ -156,18 +153,16 @@ kuota atau dasar akses penyedia.
 
 ---
 
-## Pengiraan Peringkat Percuma
+## Matematik Peringkat Percuma
 
-Katalog aktif yang dinyahpendua mengikut kumpulan pada masa ini melaporkan:
+Katalog pendua kumpulan langsung melaporkan:
 
-| Metrik                                      | Nilai semasa yang diaudit | Tafsiran                                                                         |
-| ------------------------------------------- | ------------------------: | -------------------------------------------------------------------------------- |
-| Peruntukan berkuantiti berulang             |    **~1.62B token/bulan** | Kumpulan dikongsi dikira sekali; penyedia tanpa had dikecualikan daripada jumlah |
-| Bulan pertama dengan peruntukan pendaftaran |          **~2.22B token** | Jumlah berulang ditambah kredit sekali sahaja dan kredit berulang                |
+| Metrik                                 |               Nilai diaudit semasa | Tafsiran                                                                                 |
+| -------------------------------------- | ---------------------------------: | ---------------------------------------------------------------------------------------- |
+| Pemberian kuantiti berulang            |    **~ 111M percuma tokens/month** | Kolam kongsi dikira sekali; mengecualikan penyedia tidak terhad daripada jumlah tersebut |
+| Bulan pertama dengan geran pendaftaran | **~ 111M pada bulan pertama anda** | Jumlah berulang tambah sekali dan kredit berulang                                        |
 
-Ini ialah anggaran seluruh katalog merentas akaun layak yang berasingan, bukannya peruntukan yang disediakan oleh OmniRoute atau ramalan untuk pemasangan baharu. Kapasiti yang boleh anda gunakan bergantung pada penyedia yang anda sambungkan dan syarat semasa mereka. Nilai dikira daripada `open-sse/config/freeModelCatalog.ts`; lihat
-[Rujukan Peringkat Percuma](../reference/FREE_TIERS.md) untuk penyahduaan kumpulan, penanda ToS,
-entri yang dihentikan dan metodologi kredit pendaftaran.
+Ini adalah anggaran seluruh katalog merentas akaun layak yang berasingan, bukan elaun yang dibekalkan oleh OmniRoute atau ramalan untuk pemasangan baharu. Kapasiti boleh guna anda bergantung pada pembekal yang anda sambungkan dan keadaan semasa mereka. Nilai dikira daripada `open-sse/config/freeModelCatalog.ts`; lihat [Rujukan Peringkat Percuma](../reference/FREE_TIERS.md) untuk penyahduplikasian kumpulan, bendera ToS, penyertaan yang dihentikan dan metodologi kredit pendaftaran.
 
 ---
 

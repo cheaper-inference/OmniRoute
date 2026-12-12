@@ -71,5 +71,8 @@ export const config = {
     // Without this entry the rewrite would reach the handler with no authz pipeline run,
     // so the trusted x-omniroute-auth-* stamps would not be stripped from the request.
     "/:v0seg([vV]0)/:path*",
+    // Quota-tracker embed (/embed/quota, #4888): framed by allowlisted origins, so it needs the
+    // pipeline's session classification, Host/DNS-rebinding defense and local/remote stamp.
+    "/embed/:path*",
   ],
 };

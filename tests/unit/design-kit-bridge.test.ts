@@ -13,7 +13,7 @@ const block = (selector: string) => {
   return css.slice(start, css.indexOf("\n}", start));
 };
 
-test("globals.css loads the vendored kit CSS right after Tailwind, and the kit self-hosts its font", () => {
+test("globals.css loads the vendored kit after Tailwind and self-hosts Inter", () => {
   const order = [
     '@import "tailwindcss" source(none);',
     '@import "../../packages/ui-kit/src/ci-styles.css";',
@@ -27,22 +27,26 @@ test("globals.css loads the vendored kit CSS right after Tailwind, and the kit s
     order,
     "imports keep this order"
   );
-  // Since kit 0.0.66 the UI and display roles are Switzer, declared by the kit itself:
-  // ci-ui.css → ci-tokens.css → ci-fonts.css → local woff2 files. Instrument Serif and IBM Plex
-  // Mono are gone; Inter comes back ONLY as the per-script fallback after Switzer (Switzer has no
-  // Cyrillic / Greek / Vietnamese glyphs), never as a primary face. Vazirmatn is the Arabic-script
-  // fallback, named only under html[dir="rtl"] (tests/unit/rtl-font-stack.test.ts).
   const fontsourceImports = [...css.matchAll(/@import "@fontsource\/([^/"]+)\//g)].map((m) => m[1]);
   assert.deepEqual([...new Set(fontsourceImports)], ["inter", "vazirmatn"]);
+  for (const weight of ["400", "500", "600", "700"]) {
+    assert.ok(css.includes(`@import "@fontsource/inter/${weight}.css";`));
+    assert.ok(css.includes(`@import "@fontsource/inter/${weight}-italic.css";`));
+  }
+  assert.ok(css.includes('@import "@fontsource/inter/900.css";'), "Inter covers font-black");
   assert.doesNotMatch(css, /--font-(sans|display):\s*"Inter"/);
   assert.doesNotMatch(css, /fonts\.googleapis\.com/);
   const tokens = read("packages/ui-kit/src/ci-tokens.css");
-  assert.match(tokens, /^@import "\.\/ci-fonts\.css";/m);
-  assert.match(tokens, /--ci-font-ui: "Switzer"/);
-  const fonts = read("packages/ui-kit/src/ci-fonts.css");
-  for (const [, file] of fonts.matchAll(/url\("\.\/(fonts\/[^"]+\.woff2)"\)/g))
-    assert.ok(fs.existsSync(path.join(ROOT, "packages/ui-kit/src", file)), `${file} is vendored`);
-  assert.doesNotMatch(fonts, /https?:\/\//, "the kit font is self-hosted");
+  assert.match(tokens, /--ci-font-ui:\s*"Inter",/);
+  assert.doesNotMatch(tokens, /ci-fonts\.css/);
+  assert.doesNotMatch(css + tokens + read("packages/ui-kit/src/tokens.ts"), /switzer/i);
+  for (const filename of ["Switzer-Variable.woff2", "Switzer-VariableItalic.woff2"]) {
+    assert.equal(
+      fs.existsSync(path.join(ROOT, "packages/ui-kit/src/fonts", filename)),
+      false,
+      `${filename} is absent from the public kit`
+    );
+  }
 });
 
 test("the OmniRoute color tokens are aliases of kit tokens (no hex left in :root / .dark)", () => {
@@ -113,13 +117,9 @@ test("the graph-paper grid, the coral/indigo palette and the macOS font stack ar
   assert.doesNotMatch(css, /"SF Pro Text"/);
   const theme = block("@theme inline {");
   assert.match(theme, /--font-sans:\s*var\(--ci-font-ui\);/);
-  // Code text is monospace again: kit 0.0.66 points --ci-font-mono at Switzer (proportional),
-  // so `font-mono` maps to the code stack (upstream 0.0.76 names it --ci-font-code).
   assert.match(theme, /--font-mono:\s*var\(--ci-font-code\);/);
   assert.match(css, /--ci-font-code:\s*ui-monospace[^;]*monospace;/);
-  // Switzer is Latin-only: Inter's subsets (unicode-range) cover Cyrillic / Greek / Vietnamese.
-  assert.match(css, /--ci-font-ui:\s*"Switzer",\s*"Inter",/);
-  assert.match(css, /@import "@fontsource\/inter\/400\.css";/);
+  assert.match(css, /--ci-font-ui:\s*"Inter",/);
   assert.match(theme, /--font-display:\s*var\(--ci-font-display\);/);
   for (const t of [
     "--color-success-bg",

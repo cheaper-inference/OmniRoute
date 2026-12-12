@@ -6,6 +6,14 @@ import { globSync } from "tinyglobby";
 import { extractPathLiteralEdges } from "./lib/pathLiteralEdges.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+// Where the generated map lives, relative to the repo root. It is gitignored and ~630 MB, so it
+// stays out of every directory the CI secret scan walks (check-secrets.mjs SECRET_SCAN_DIRS):
+// under config/ it cost that scan 83-126 s per Fast Quality Gates run.
+export const TEST_IMPACT_MAP_RELATIVE_PATH = ".artifacts/test-impact-map.json";
+
+export function defaultTestImpactMapPath(root = ROOT) {
+  return path.join(root, TEST_IMPACT_MAP_RELATIVE_PATH);
+}
 const SRC_ROOTS = ["src", "open-sse"];
 const IMPORT_RE =
   /(?:import|export)[^'"]*from\s*['"]([^'"]+)['"]|require\(\s*['"]([^'"]+)['"]\s*\)|import\(\s*['"]([^'"]+)['"]\s*\)/g;
@@ -293,7 +301,8 @@ export function writeTestImpactMap(out, map) {
 
 if (fileURLToPath(import.meta.url) === path.resolve(process.argv[1] || "")) {
   const map = buildTestImpactMap();
-  const out = path.join(ROOT, "config/quality/test-impact-map.json");
+  const out = defaultTestImpactMapPath();
+  fs.mkdirSync(path.dirname(out), { recursive: true });
   writeTestImpactMap(out, map);
   console.log(
     `test-impact-map: ${Object.keys(map.sources).length} source files + ${Object.keys(map.artifacts).length} artifact files mapped from ${map.testFileCount} test files`

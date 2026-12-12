@@ -3,6 +3,7 @@
 // functions taking `isLocal` where the original closure captured it; behavior is byte-identical
 // to the original inline defs. The host dispatcher still owns the SPECIALTY_VALIDATORS map
 // construction + dispatch — these are just the leaf validator bodies.
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import { validateQoderCliPat } from "@omniroute/open-sse/services/qoderCli.ts";
 import {
   resolveKiroApiKeyRegion,
@@ -198,38 +199,50 @@ export async function validateGitlabProvider({ apiKey, providerSpecificData, isL
   }
 }
 
-export async function validateVertexProvider({ apiKey }: any) {
+export async function validateVertexProvider({
+  apiKey,
+  providerSpecificData,
+  credentials,
+}: {
+  apiKey?: string | null;
+  providerSpecificData?: Record<string, unknown> | null;
+  credentials?: {
+    accessToken?: string | null;
+    projectId?: string | null;
+    connectionId?: string | null;
+  };
+}) {
+  const {
+    parseSAFromApiKey,
+    getAccessToken,
+    isExpressApiKey,
+    resolveVertexAdcCredentials,
+    VertexAdcError,
+  } = await import("@omniroute/open-sse/executors/vertexAuth.ts");
+
+  const explicit = apiKey?.trim();
   try {
-    const { parseSAFromApiKey, getAccessToken, isExpressApiKey } =
-      await import("@omniroute/open-sse/executors/vertex.ts");
-    // Express-mode API keys are opaque strings sent directly as the ?key= query param — there is
-    // no JWT to mint, so accept any non-empty Express key (the live chat/media call validates it).
-    if (isExpressApiKey(apiKey)) {
-      return { valid: true, error: null };
-    }
-    const sa = parseSAFromApiKey(apiKey);
-    // Validates credentials by successfully successfully exchanging them for a JWT from Google Identity
-    await getAccessToken(sa);
+    if (credentials?.accessToken || isExpressApiKey(explicit)) return { valid: true, error: null };
+    if (explicit) await getAccessToken(parseSAFromApiKey(explicit));
+    else
+      await resolveVertexAdcCredentials({
+        projectId: credentials?.projectId,
+        providerSpecificData,
+        connectionId: credentials?.connectionId,
+      });
     return { valid: true, error: null };
-  } catch (error: any) {
-    return { valid: false, error: "Invalid Service Account JSON: " + error.message };
+  } catch (error) {
+    return {
+      valid: false,
+      error:
+        error instanceof VertexAdcError
+          ? sanitizeErrorMessage(error.message)
+          : "Invalid Service Account JSON: " + sanitizeErrorMessage(error),
+    };
   }
 }
 
-export async function validateVertexPartnerProvider({ apiKey }: any) {
-  try {
-    const { parseSAFromApiKey, getAccessToken, isExpressApiKey } =
-      await import("@omniroute/open-sse/executors/vertex.ts");
-    if (isExpressApiKey(apiKey)) {
-      return { valid: true, error: null };
-    }
-    const sa = parseSAFromApiKey(apiKey);
-    await getAccessToken(sa);
-    return { valid: true, error: null };
-  } catch (error: any) {
-    return { valid: false, error: "Invalid Service Account JSON: " + error.message };
-  }
-}
+export const validateVertexPartnerProvider = validateVertexProvider;
 
 // LongCat AI — does not expose /v1/models; validate via chat completions directly (#592)
 export async function validateLongcatProvider({ apiKey, providerSpecificData, isLocal }: any) {

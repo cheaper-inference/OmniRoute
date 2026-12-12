@@ -4,7 +4,7 @@
 
 ---
 
-> **Patiesības avots:** `electron/` darbvieta** Pēdējo reizi atjaunināts:** 2026-06-28 — v3.8.40
+> **Patiesības avots:** `electron/` darbvieta
 
 OmniRoute piegādā vairāku platformu darbvirsmas lietotni (Windows / macOS / Linux), kas balstīta uz**Electron 41** +** elektronu veidotājs 26.10** . Darbvirsmas lietotne izveido Next.js savrupo serveri kā bērnu procesu, norāda uz to `BrowserWindow` un pievieno sistēmas tekni, automātisko atjauninātāju, IPC tiltu un nulles konfigurācijas slepeno sāknēšanas programmu.
 
@@ -149,6 +149,16 @@ Svarīgākie:
 - `before-quit` gaida līdz 5 s, lai iegūtu graciozo SIGTERM (WAL kontrolpunktu), pēc tam nosūta SIGKILL.
 - Portu pārslēdzējs teknē (`20128`, `3000`, `8080`) aptur un restartē serveri, pēc tam atkārtoti ielādē BrowserWindow.
 
+### Nākamais bezmaksas ports (izvēlēties)
+
+Pēc noklusējuma iegultais serveris pieprasa portu `20128` un apstājas tur. Izmantojot `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (restartēšanai nepieciešams līdzekļa karodziņš, pēc noklusējuma izslēgts), aizņemts `20128` liek lietotnei pa vienam izmēģināt `20129` to `20133` un izmantot pirmo, ko tā var saistīt.
+
+- **Kur tiek lasīts karogs.** Electron galvenais process ir CommonJS, un tas palaiž serveri, pirms pastāv datu bāze vai informācijas panelis, tāpēc tas nolasa karogu no savas vides: procesa vides, `<DATA_DIR>/.env` vai `<DATA_DIR>/server.env`. Informācijas paneļa karoga ignorēšana netiek nolasīta galvenajā procesā; iestatiet vides mainīgo un restartējiet lietotni. Iepakotajai lietotnei nav zod atkarības, tāpēc karoga vērtība un IPC notikumi tiek pārbaudīti manuāli `electron/lib/localServerStartup.js` (stingrs veids, porta diapazons, ierobežots kods, atbilstošs marķieris).
+- **Tiek ņemta vērā tikai apstiprināta saite.** Servera ietvars (`server-ws.mjs`) ziņo par `listening` vai klausīšanās kļūdu čaulā, izmantojot privātu IPC kanālu, kas atzīmēts ar katra mēģinājuma marķieri, ka apvalks iziet caur vidi (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Apvalks pārvietojas uz nākamo portu tikai pēc `EADDRINUSE` par kuru ziņo aktīvais bērns, un šī bērna iziešanas. Cita programma, kas atbild uz `200` uz `20128` nekad neko neautorizē: logs URL, tray, `port-changed`, `server-status`, `get-app-info` un servera `PORT`/`OMNIROUTE_PORT` seko portam, kuru apstiprināja aktīvais bērns (un nokārtojis veselības pārbaudi).
+- **Darbības joma.** Vietējais grafiskais režīms tikai ar noklusējuma portu. Skaidrs `PORT` vai `OMNIROUTE_PORT`, sadalīts `API_PORT`/`DASHBOARD_PORT`, attālais serveris, izstrādātāja režīms un bezgalvu režīms nodrošina viena porta startēšanu. Restartējas, un teknes porta pārslēdzējs turpina izmantot apstiprināto portu un nekad vairs nemeklē. Nav nejaušas pieslēgvietas atkāpšanās.
+- **Kad katra osta ir aizņemta** (vai saistīšana neizdodas cita iemesla dēļ, piemēram, `EACCES`) lietotne parāda kļūdas lodziņu un aizveras, nevis atver logu.
+- **Mantotie komplekti.** Pakete, kuras `server-ws.mjs` neziņo par savu saistīšanu (vecākas versijas vai tukša `server.js`), nevar apstiprināt portu, tāpēc meklēšana tiek izslēgta, un startēšana ir mantotā.
+
 ## Zero-config Secret Bootstrap
 
 Pirmajā palaišanas reizē galvenais process tiek automātiski ģenerēts un saglabā trūkstošos noslēpumus:
@@ -198,11 +208,11 @@ Iestatīt, izmantojot `session.defaultSession.webRequest.onHeadersReceived`. Iev
 
 ## Automātiska atjaunināšana
 
-Izmanto `electron-updater` ar GitHub nodrošinātāju (`diegosouzapw/OmniRoute`).
+Izmanto `electron-updater` ar GitHub nodrošinātāju (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Notikumi, kas pārsūtīti renderētājam, izmantojot `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (ar `percent`), `downloaded`, `error`
-- `installUpdate()` nogalina serveri un pēc tam izsauc `autoUpdater.quitAndInstall()`
+- `installUpdate()` nogalina serveri, tad izsauc `autoUpdater.quitAndInstall()`
 - Izlaists izstrādātāja režīmā (`!app.isPackaged`)
 
 ## Izbūvēt cauruļvadu
@@ -210,6 +220,12 @@ Izmanto `electron-updater` ar GitHub nodrošinātāju (`diegosouzapw/OmniRoute`)
 1. `npm run build` → Next.js savrups `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → pārveido par `.next/electron-standalone` un pārraksta absolūtos ceļus `server.js` + `required-server-files.json`, lai komplektu varētu pārvietot.
 3. `electron-builder` pakotnes `main.js`, `preload.js`, `node_modules` un `extraResources: { ../.next/electron-standalone → app }`.
+
+### Instalējiet ar atspējotiem dzīves cikla skriptiem
+
+Palaidiet `npm ci --ignore-scripts` programmā `electron/`. Darbvirsmas bloķēšanas failam nav apstiprinātu instalēšanas āķu. Izlaiduma darbplūsmā tiek izmantota viena un tā pati bezskripta saknes instalēšana koplietotajam savrupajam un katram palaidējam, pēc tam pirms iepakošanas tiek hidratētas platformas izvēles.
+
+`prepare:bundle` ir nepieciešama pakāpeniska `better-sqlite3` pakotne un Node-API priekšbūve resursdatoram. Savstarpējai iesaiņošanai iestatiet `ELECTRON_TARGET_PLATFORM` un `ELECTRON_TARGET_ARCHS` lai tie atbilstu instalētāja mērķiem. Linux laidiens izmanto `linux` un `x64,arm64`, lai pārbaudītu abas glibc priekšbūves.
 
 ### Veidojiet mērķus
 
@@ -273,7 +289,7 @@ Artefakti nokļūst `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Laidieni tiek publicēti GitHub Releases (`diegosouzapw/OmniRoute`), kur arī `electron-updater` pārbauda jaunas versijas.
+Laidieni tiek publicēti GitHub Releases (`cheaper-inference/OmniRoute`), kur arī `electron-updater` pārbauda jaunas versijas.
 
 ## Problēmu novēršana
 

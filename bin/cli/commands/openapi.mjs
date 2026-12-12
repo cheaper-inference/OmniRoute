@@ -9,6 +9,14 @@ function truncate(v, max = 40) {
   return s.length > max ? s.slice(0, max - 1) + "…" : s;
 }
 
+function collectKeyValue(argument, previous = []) {
+  // Only the first "=" separates the key from its value.
+  const separator = argument.indexOf("=");
+  const entry =
+    separator === -1 ? [argument] : [argument.slice(0, separator), argument.slice(separator + 1)];
+  return [...previous, entry];
+}
+
 function toYaml(obj, indent = 0) {
   const pad = "  ".repeat(indent);
   if (obj === null || obj === undefined) return "null";
@@ -176,8 +184,8 @@ export function registerOpenapi(program) {
     .description(t("openapi.try.description"))
     .option("--method <m>", t("openapi.try.method"), "GET")
     .option("--body <file>", t("openapi.try.body"))
-    .option("--query <kv>", t("openapi.try.query"), (v, prev = []) => [...prev, v.split("=")], [])
-    .option("--header <kv>", t("openapi.try.header"), (v, prev = []) => [...prev, v.split("=")], [])
+    .option("--query <kv>", t("openapi.try.query"), collectKeyValue, [])
+    .option("--header <kv>", t("openapi.try.header"), collectKeyValue, [])
     .action(async (path, opts, cmd) => {
       const body = opts.body ? JSON.parse(readFileSync(opts.body, "utf8")) : undefined;
       const query = Object.fromEntries(opts.query ?? []);

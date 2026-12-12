@@ -4,6 +4,7 @@ import Icon from "@/shared/components/Icon";
 
 import { useState, useEffect, useCallback, useId, useMemo, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import {
   Table,
   TableBody,
@@ -89,6 +90,7 @@ export default function ProxyLogger() {
   // one the line detail uses too.
   const tProxyLog = useTranslations("proxyLog");
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const { emailsVisible } = useEmailPrivacyStore();
   const rowKeysHintId = useId();
   const [logs, setLogs] = useState([]);
@@ -722,9 +724,9 @@ export default function ProxyLogger() {
                     {visibleColumns.time && (
                       <TableCell
                         className="px-3 py-2 text-right text-text-muted"
-                        title={formatLogTimestampTitle(log.timestamp, locale)}
+                        title={formatLogTimestampTitle(log.timestamp, locale, timeZone)}
                       >
-                        {formatLogTimestamp(log.timestamp, new Date(), locale)}
+                        {formatLogTimestamp(log.timestamp, new Date(), locale, timeZone)}
                       </TableCell>
                     )}
                   </TableRow>

@@ -320,22 +320,55 @@ test("a gateway whose /health answers after 2.5 s on the first call is healthy, 
 });
 
 test("an auto-started gateway that exits at once fails fast with its log tail, redacted", async (t) => {
-  const { port, acquire } = await setup(t);
+  const { dir, port, tracker, acquire } = await setup(t);
   const script =
     "console.error('Server not found at: /x/app/server.js key sk-abcdefghijklmnopqrstuv'); process.exit(1)";
-  const started = Date.now();
+  const startTimeoutMs = 60_000;
+  const realFetch = globalThis.fetch;
+  const realSetTimeout = globalThis.setTimeout;
+  let reaperExited: Promise<boolean> | undefined;
+  let elapsedMs = 0;
+
+  // Finish the first readiness probe after the real reaper has reported the exit. Waiting for
+  // the OS to schedule the reaper and its child is outside the exit-detection budget.
+  t.mock.method(globalThis, "fetch", async (...args: Parameters<typeof fetch>) => {
+    await reaperExited;
+    return realFetch(...args);
+  });
   const err = await acquire({
-    flags: { startTimeoutMs: 60_000 },
+    flags: { startTimeoutMs },
     overrides: { gatewayCommand: [process.execPath, "-e", script] },
-  }).then(
-    () => null,
-    (error: unknown) => error as { code?: string; message?: string; exitCode?: number }
-  );
-  const elapsed = Date.now() - started;
+    log: () => {
+      snapshotPids(dir, tracker);
+      reaperExited = waitFor(() => gatewayJson(dir) === null, { timeoutMs: startTimeoutMs }).then(
+        (exited: boolean) => {
+          const now = Date.now();
+          // Charge any further readiness waits to the budget without sleeping in real time.
+          t.mock.method(Date, "now", () => now + elapsedMs);
+          t.mock.method(
+            globalThis,
+            "setTimeout",
+            (callback: (...args: unknown[]) => void, delay = 0, ...args: unknown[]) =>
+              realSetTimeout(() => {
+                elapsedMs += delay;
+                callback(...args);
+              }, 0)
+          );
+          return exited;
+        }
+      );
+    },
+  })
+    .then(
+      () => null,
+      (error: unknown) => error as { code?: string; message?: string; exitCode?: number }
+    )
+    .finally(() => t.mock.restoreAll());
+  assert.equal(await reaperExited, true, "the reaper recorded the child exit");
   assert.ok(err, "acquire rejected");
   assert.equal(err.code, "GatewayStartTimeout");
   assert.equal(err.exitCode, 75);
-  assert.ok(elapsed < 5000, `failed in ${elapsed} ms`);
+  assert.ok(elapsedMs < 5000, `failed after ${elapsedMs} ms of virtual readiness waits`);
   assert.match(err.message ?? "", /exited before it became ready on port \d+/);
   assert.match(err.message ?? "", /Server not found at/);
   assert.match(err.message ?? "", /sk-\[REDACTED\]/);

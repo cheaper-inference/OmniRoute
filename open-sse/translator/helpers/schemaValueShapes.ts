@@ -31,6 +31,8 @@ export interface SchemaValueShapeOptions {
   keepUnknownTypeNames?: boolean;
   /** Coerce string counts for `minContains` and `maxContains`. Default: false. */
   coerceContainsCounts?: boolean;
+  /** Drop the `uniqueItems` keyword that the Codex validator rejects. Default: false. */
+  stripUniqueItems?: boolean;
 }
 
 type ShapeOptions = Required<SchemaValueShapeOptions>;
@@ -198,7 +200,8 @@ function coerceEntry(key: string, value: unknown, options: ShapeOptions): unknow
 function coerceSchemaNode(node: JsonRecord, options: ShapeOptions): JsonRecord {
   let next: JsonRecord | null = null;
   for (const [key, value] of Object.entries(node)) {
-    const coerced = coerceEntry(key, value, options);
+    const coerced =
+      options.stripUniqueItems && key === "uniqueItems" ? DROP : coerceEntry(key, value, options);
     if (coerced === value) continue;
     next ??= { ...node };
     if (coerced === DROP) delete next[key];
@@ -220,5 +223,6 @@ export function coerceSchemaValueShapes(
     allowBooleanSchemas: options.allowBooleanSchemas ?? true,
     keepUnknownTypeNames: options.keepUnknownTypeNames ?? false,
     coerceContainsCounts: options.coerceContainsCounts ?? false,
+    stripUniqueItems: options.stripUniqueItems ?? false,
   });
 }

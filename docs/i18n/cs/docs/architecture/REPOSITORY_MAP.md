@@ -4,9 +4,9 @@
 
 ---
 
-> **Co kde žije: každý sledovaný adresář a kořenový soubor nejvyšší úrovně s jednořádkovým účelem.** Poslední aktualizace: 2026-11-13 (OmniRoute v3.8.54)
+> **Co kde žije: každý sledovaný adresář a kořenový soubor nejvyšší úrovně s jednořádkovým účelem.**
 >
-> Pomocí této mapy se zorientujte v kódové základně a poté postupujte podle odkazů na vyhrazené dokumenty. Počty souborů byly měřeny pomocí `git ls-files` k výše uvedenému datu. Mění se téměř s každým vydáním, takže s nimi zacházejte jako s řády.
+> Pomocí této mapy se zorientujte v kódové základně a poté postupujte podle odkazů na vyhrazené dokumenty. Počty souborů pocházejí ze `git ls-files` a mění se téměř s každým vydáním. Považujte je za řádové.
 
 ## Strom nejvyšší úrovně
 
@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-Místní, generované nebo soukromé cesty (všechny gitignorované, nikdy potvrzené, nejsou dále popsány):
+Místní, generované nebo soukromé cesty (všechny gitignorované, nikdy potvrzené, dále nepopsané):
 
 ```
 node_modules/            # npm dependencies
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Hranice chyb a nouzová řešení                                                                                                                                                    |
 
 API trasy sledují `Route → CORS → Zod validation → optional auth → policy → handler`; viz [ARCHITECTURE.md](ARCHITECTURE.md) a [API_REFERENCE.md](../reference/API_REFERENCE.md).
+
+Obrazovky radaru jsou ve výchozím nastavení viditelné. Synchronizace zdroje se spustí po souhlasu z obrazovky Radar nebo Volné úrovně. Viz [Aktivace radaru](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### `src/lib/` — serverové knihovny
 
@@ -454,12 +456,13 @@ scripts/
 | Skript                                                              | Účel                                                                                                  |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` běžec                                                                     |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (samostatné sestavení Next.js )                                                       |
+| `build/build-next-isolated.mjs`                                     | Sestaví Next.js po kontrole nativní závislosti v `npm run build` a `npm run build:fast`               |
+| `build/colocate-standalone.mjs`                                     | Sbalí samostatné pracovníky poté, co Next.js uspěje v `npm run build`                                 |
 | `build/prepublish.ts`                                               | `npm run build:cli`: sestaví npm `dist/`                                                              |
 | `build/postinstall.mjs`                                             | npm `postinstall` hák                                                                                 |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                          |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regeneruje PROVIDER_REFERENCE.md)                                   |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (generuje `src/app/docs/lib/openapi.generated.ts`)                                    |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (generuje `src/app/docs/lib/openapi.generated.ts`)                               |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (zrcadla dokumentů)                                                                |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                             |
 | `release/aggregate-changelog.mjs`                                   | Složí fragmenty `changelog.d/` do `CHANGELOG.md`                                                      |
@@ -469,7 +472,7 @@ scripts/
 | `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                    |
 | `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                                |
 | `dev/new-worktree.sh`                                               | Vytvoří izolovaný vývojový pracovní strom — viz [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
-| `dev/sync-ui-kit.sh`                                                | Synchronizuje `packages/ui-kit/src` s připnutým upstreamem                                            |
+| `dev/sync-ui-kit.sh`                                                | Synchronizuje `packages/ui-kit/src` s připnutým upstream potvrzením                                   |
 
 Inventář a zásady brány: [QUALITY_GATES.md](QUALITY_GATES.md).
 

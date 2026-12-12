@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test, { before, describe } from "node:test";
 import { NextRequest } from "next/server";
-import { x as extractTar } from "tar";
 
 import {
   createManagementSessionHeaders,
@@ -76,7 +76,8 @@ async function downloadFullExport() {
   const payload = fs.mkdtempSync(path.join(scratch, "payload-"));
   const archive = `${payload}.tar.gz`;
   fs.writeFileSync(archive, Buffer.from(await response.arrayBuffer()));
-  await extractTar({ file: archive, cwd: payload, strip: 1, strict: true });
+  // System tar, like the other archive tests: the `tar` package is not a declared dependency.
+  execFileSync("tar", ["-xzf", archive, "-C", payload, "--strip-components=1"]);
   return payload;
 }
 

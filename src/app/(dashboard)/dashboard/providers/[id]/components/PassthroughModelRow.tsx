@@ -318,7 +318,7 @@ export default function PassthroughModelRow({
                     : testStatus === "quota"
                       ? t("modelTestQuotaTooltip")
                       : testStatus === "error"
-                        ? providerText(t, "errorShort", "Error")
+                        ? `${t("testModel")} (${providerText(t, "modelTestFailed", "Model test failed")})`
                         : t("testModel")
               }
               aria-label={
@@ -328,9 +328,7 @@ export default function PassthroughModelRow({
                     ? "OK"
                     : testStatus === "quota"
                       ? t("modelTestQuotaTooltip")
-                      : testStatus === "error"
-                        ? providerText(t, "errorShort", "Error")
-                        : t("testModel")
+                      : t("testModel")
               }
             >
               {testingModel ? (
@@ -339,8 +337,6 @@ export default function PassthroughModelRow({
                 <Icon name="check_circle" size={14} />
               ) : testStatus === "quota" ? (
                 <Icon name="warning" size={14} />
-              ) : testStatus === "error" ? (
-                <Icon name="error" size={14} />
               ) : (
                 <Icon name="play_circle" size={14} />
               )}

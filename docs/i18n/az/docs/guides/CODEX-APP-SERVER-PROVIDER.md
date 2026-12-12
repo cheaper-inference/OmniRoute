@@ -4,42 +4,35 @@
 
 ---
 
-OmniRoute OpenAI Codex-dən istifadə etmək üçün **iki** üsul təqdim edir:
+OmniRoute ifşa edir** iki** OpenAI Codex istifadə yolları:
 
-| Provayder              | OpenAI ilə necə əlaqə qurur                                                                                                                                                                                                 | İstifadə ilə bağlı qeyd                                                  |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| **`codex`**            | ChatGPT/OpenAI OAuth tokeninizi birbaşa Responses API-yə təkrar ötürür                                                                                                                                                      | **Bəli** — rəsmi sessiyanın proksi/router istifadəsi üçün icazəsi yoxdur |
-| **`codex-app-server`** | **Codex CLI-nin öz `codex app-server` xidmətini** JSON-RPC/WebSocket üzərindən idarə edir; CLI öz OAuth məlumatlarına (`~/.codex/auth.json`) interaktiv `codex` sessiyasında olduğu kimi sahib olur və onları özü yeniləyir | **Xeyr** — OmniRoute heç vaxt tokeni API-yə təkrar ötürmür               |
+| Provayder              | OpenAI ilə necə danışır                                                                                                                                                                | İstifadə xəbərdarlığı                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **`codex`**            | ChatGPT/OpenAI OAuth nişanınızı birbaşa Cavablar API-də təkrarlayır                                                                                                                    | **Bəli** — rəsmi sessiya proxy/router istifadəsinə icazə verilmir |
+| **`codex-app-server`** | Sürücülər**Codex CLI-nin öz `codex app-server`** JSON-RPC/WebSocket üzərində; CLI tam olaraq interaktiv `codex` seansı kimi OAuth (`~/.codex/auth.json`)-a sahibdir və özünü yeniləyir | **yox** — OmniRoute heç vaxt API-ə işarəni təkrarlamır            |
 
-`codex-app-server` heç vaxt tokeni təkrar ötürmədiyi üçün ona
-sessiyanın təkrar ötürülməsi ilə bağlı istifadə qeydi şamil edilmir. Bunun üçün
-**konfiqurasiya edilmiş app-server URL-də əlçatan Codex CLI** tələb olunur və
-həmin CLI-də **sessiya açılmış** olmalıdır.
+Çünki `codex-app-server` heç vaxt mö'cüzəni təkrar oynatmır, o, seans-replay istifadə xəbərdarlığını daşımır. Bu tələb edir**Codex CLI konfiqurasiya edilmiş proqram-server URL də əldə edilə bilər** , və bu CLI olmalıdır** daxil oldu** .
 
 ---
 
-## 1. Arxitektura
+## 1. Memarlıq
 
 ```
-┌─ OmniRoute tətbiqi ──────────────┐        ┌─ codex-app-server köməkçi konteyneri ─┐
-│  CodexAppServerExecutor          │  WS    │  codex app-server                      │
-│  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456            │
-│  (+ imkan tokeni)                │  JSON  │  --ws-auth capability-token            │
-│                                  │  RPC   │  OpenAI OAuth-u özü idarə edir          │
-└──────────────────────────────────┘        │  (~/.codex/auth.json, avtomatik yenilənmə) │
-        │ paylaşır (compose volume-ları)     └────────────────────────────────────────┘
+┌─ OmniRoute app ─────────────────┐        ┌─ codex-app-server sidecar ─────────┐
+│  CodexAppServerExecutor          │  WS    │  codex app-server                   │
+│  ws://codex-app-server:1456 ─────┼───────▶│  --listen ws://0.0.0.0:1456         │
+│  (+ capability token)            │  JSON  │  --ws-auth capability-token         │
+│                                  │  RPC   │  self-manages OpenAI OAuth          │
+└──────────────────────────────────┘        │  (~/.codex/auth.json, auto-refresh) │
+        │ shares (compose volumes)           └─────────────────────────────────────┘
         ▼
-  codex-appserver-token   → WS imkan tokeni (hər ikisi onu mount edir)
-  codex-appserver-home    → ~/.codex (auth.json idarəetmə paneli tərəfindən yazılır,
-                             köməkçi konteynerin codex app-server xidməti tərəfindən oxunur)
+  codex-appserver-token   → the WS capability token (both mount it)
+  codex-appserver-home    → ~/.codex (auth.json written by the dashboard,
+                             read by the sidecar's codex app-server)
 ```
 
-- Köməkçi konteyner imkan tokeni arxasında **yalnız** daxili compose şəbəkəsində
-  (`ws://codex-app-server:1456`) dinləyir. O, hostda və ya internetdə **heç vaxt**
-  yayımlanmır.
-- Codex CLI `omniroute:base` daxilində əvvəlcədən yerləşdirilib, buna görə də
-  köməkçi konteyneri işə salarkən hostda və ya istifadəçinin kompüterində codex
-  quraşdırmağa ehtiyac yoxdur.
+- Yan araba qulaq asır** yalnız** qabiliyyət nişanının arxasında daxili tərtib şəbəkəsində (`ws://codex-app-server:1456`). elədir** heç vaxt** hostda və ya internetdə yayımlanır.
+- Yan arabada Codex CLI daxil olan `runner-cli-no-docker` hədəfindən tikilmiş `omniroute:cli-no-docker` istifadə olunur.
 
 ## 2. İşə salın
 
@@ -54,25 +47,13 @@ Köməkçi konteyner ilk dəfə başladıqda öz WS imkan tokenini yaradır (pay
 `OMNIROUTE_CODEX_APPSERVER_WS_TOKEN_FILE` vasitəsilə oxuyur. Tokeni əl ilə
 əlaqələndirməyə ehtiyac yoxdur.
 
-## 3. Qoşulun və sessiya açın
+## 3. + girişini birləşdirin
 
-1. İdarəetmə panelində **OpenAI Codex (App-Server)** üçün bağlantı əlavə edin. API
-   açarı və ya token tələb olunmur (bu, autentifikasiya tələb etməyən provayderdir
-   — autentifikasiyanı köməkçi konteyner idarə edir).
-2. Köməkçi konteynerin Codex CLI-sində **hələ sessiya açılmayıbsa**, bağlantının
-   vəziyyət yoxlaması _"işləyir, lakin sessiya açılmayıb"_ mesajını göstərir
-   (qırmızı autentifikasiya xətası deyil). **ChatGPT ilə daxil olun** seçimindən
-   istifadə edin: bu, brauzerinizdə standart Codex cihaz OAuth prosesini işə
-   salır və sonra **Autentifikasiya məlumatlarını tətbiq et** vasitəsilə
-   `~/.codex/auth.json` faylını paylaşılan volume-a yazır (eyni giriş həm `codex`,
-   həm də `codex-app-server` provayderlərinə xidmət edir).
-3. Sessiya açıldıqdan sonra vəziyyət yoxlaması yaşıl olur (həm `/readyz`, **həm
-   də** `account/read` yoxlanılır — yəni xidmət həm aktivdir, həm də
-   autentifikasiya olunub) və işləməyə başlayır.
+1. İdarə panelində üçün əlaqə əlavə edin**OpenAI Codex (Tətbiq-Server)** . Heç API açarı və ya işarəsi tələb olunmur (bu, auth-auth təminatçısıdır — sidecarın auth sahibidir).
+2. Yan arabanın Codex CLI olarsa** hələ daxil deyil** , əlaqə sağlamlığı yoxlanışı _"işləyir, lakin daxil deyil"_ hesabat verir (qırmızı doğrulama xətası deyil). istifadə edin** ChatGPT ilə daxil olun** : bu, brauzerinizdə standart Codex cihaz-OAuth-u işlədir və sonra `~/.codex/auth.json` paylaşılan həcmə yazır.** Doğrulama tətbiq edin** (eyni giriş həm `codex`, həm də `codex-app-server` provayderlərinə xidmət edir).
+3. Daxil olduqdan sonra sağlamlıq yoxlaması yaşıl olur (hər iki `/readyz`** və** `account/read` — ie up _and_ authenticated) və işi çevirir.
 
-İdarəetmə paneli mövcud sağlam `~/.codex/auth.json` faylının üzərinə heç vaxt
-yazmır — yalnız fayl mövcud olmadıqda və ya onun tokeni köhnəldikdə yazır
-(həmişə ehtiyat nüsxə yaradılır).
+Tablosu heç vaxt sağlam mövcud `~/.codex/auth.json` — sındırmır, yalnız fayl olmadıqda və ya onun nişanı köhnəldikdə (yedək həmişə alınır).
 
 ## 4. Yerləşdirmə ssenariləri
 

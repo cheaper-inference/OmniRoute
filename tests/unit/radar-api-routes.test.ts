@@ -98,8 +98,7 @@ function resetStorage() {
 
 test("GET /api/radar/catalog: flag off => 404", async () => {
   resetStorage();
-  // Ensure flag is off (default)
-  delete process.env.RADAR_ENABLED;
+  process.env.RADAR_ENABLED = "false";
 
   // Dynamic import to get fresh module state
   const { GET } = await import("../../src/app/api/radar/catalog/route.ts");
@@ -118,7 +117,7 @@ test("GET /api/radar/catalog: flag off => 404", async () => {
 
 test("POST /api/radar/sync: flag off => 404", async () => {
   resetStorage();
-  delete process.env.RADAR_ENABLED;
+  process.env.RADAR_ENABLED = "false";
 
   const { POST } = await import("../../src/app/api/radar/sync/route.ts");
   const response = await POST(mockPostRequest("http://localhost:20128/api/radar/sync"));
@@ -131,7 +130,7 @@ test("POST /api/radar/sync: flag off => 404", async () => {
 
 test("POST /api/radar/settings: flag off => 404", async () => {
   resetStorage();
-  delete process.env.RADAR_ENABLED;
+  process.env.RADAR_ENABLED = "false";
 
   const { POST } = await import("../../src/app/api/radar/settings/route.ts");
   const response = await POST(
@@ -146,7 +145,7 @@ test("POST /api/radar/settings: flag off => 404", async () => {
 
 test("GET /api/radar/settings: flag off => 404", async () => {
   resetStorage();
-  delete process.env.RADAR_ENABLED;
+  process.env.RADAR_ENABLED = "false";
 
   const { GET } = await import("../../src/app/api/radar/settings/route.ts");
   const response = await GET(mockGetRequest("http://localhost:20128/api/radar/settings"));
@@ -347,7 +346,7 @@ test("GET /api/radar/settings: authenticated snapshot includes only opt-in", asy
 
 test("all radar routes: 404 error responses (flag off) do NOT leak stack traces", async () => {
   resetStorage();
-  delete process.env.RADAR_ENABLED;
+  process.env.RADAR_ENABLED = "false";
 
   const routes = [
     { name: "catalog", GET: (await import("../../src/app/api/radar/catalog/route.ts")).GET },

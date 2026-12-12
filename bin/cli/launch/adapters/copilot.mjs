@@ -1,5 +1,6 @@
 // bin/cli/launch/adapters/copilot.mjs: GitHub Copilot CLI launch adapter. Env-only and fully ephemeral: one model via COPILOT_PROVIDER_*.
 import {
+  compareStringsByCodeUnit,
   LaunchError,
   createPlan,
   defineAdapter,
@@ -100,11 +101,11 @@ function providerEnv(ctx, model, notes) {
 /** ALWAYS_UNSET plus stray COPILOT_PROVIDER_* keys from baseEnv, minus what we set, sorted. */
 function unsetKeys(baseEnv, set) {
   const unset = new Set(ALWAYS_UNSET);
-  for (const key of Object.keys(baseEnv).sort()) {
+  for (const key of Object.keys(baseEnv).sort(compareStringsByCodeUnit)) {
     if (key.startsWith("COPILOT_PROVIDER_") && !(key in set)) unset.add(key);
   }
   for (const key of unset) if (key in set) unset.delete(key);
-  return [...unset].sort();
+  return [...unset].sort(compareStringsByCodeUnit);
 }
 
 export default defineAdapter({

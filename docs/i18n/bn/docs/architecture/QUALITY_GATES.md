@@ -17,304 +17,684 @@
 
 ## গেট ইনভেন্টরি এবং এক্সিকিউশন প্রোফাইল
 
-### প্রার্থী ভর্তি
+### প্রার্থী গ্রহণ
 
-CI এবং কোয়ালিটি গেটস কর্মপ্রবাহ প্রতিটি একটি স্থিতিশীল রায় নির্গত করে: `Gate / CI` এবং `Gate / Quality`। তাদের সংস্করণযুক্ত ভর্তি নীতি প্রয়োজনীয় বা উপদেষ্টা হিসাবে প্রতিটি আপস্ট্রিম কাজের গণনা করে। একটি প্রযোজ্য প্রয়োজনীয় কাজ অবশ্যই সফল হতে হবে: অনুপস্থিত, বাতিল, এড়িয়ে যাওয়া, মুলতুবি এবং অজানা ফলাফল PASS প্রতিষ্ঠা করতে পারে না। একটি বৈধ ডক্স-শুধু বা ক্যাটালগ-শুধু শ্রেণীবিভাগ একটি কোড লেনকে অপ্রযোজ্য করে তুলতে পারে; একটি খসড়া PR একটি গৃহীত প্রার্থী নয়। একটি `hotfix` লেবেল প্রমাণ পরিত্যাগ করে না।
+CI এবং Quality Gates ওয়ার্কফ্লো প্রতিটি একটি স্থিতিশীল verdict নির্গত করে: `Gate / CI` এবং
+`Gate / Quality`। তাদের versioned admission policy প্রতিটি upstream job-কে required অথবা advisory
+হিসেবে তালিকাভুক্ত করে। প্রযোজ্য required job-কে সফল হতে হবে: অনুপস্থিত, বাতিল, এড়িয়ে যাওয়া,
+pending এবং অজানা ফলাফল PASS প্রতিষ্ঠা করতে পারে না। বৈধ docs-only অথবা catalog-only classification
+একটি code lane-কে অপ্রযোজ্য করতে পারে;
+code ছাড়া একটি PR-এর ক্ষেত্রে তার বদলে `test-doc-pinned` job (condition `pr-without-code`) প্রয়োজন;
+draft PR গ্রহণযোগ্য candidate নয়। `hotfix` label evidence মওকুফ করে না।
 
-উভয় কর্মপ্রবাহই PRs main/release শাখায় ঢেকে দেয়, `main` এ ঠেলে দেয়, ম্যানুয়াল ডিসপ্যাচ এবং মার্জ-গ্রুপ ইভেন্ট। পুশ, ডিসপ্যাচ এবং মার্জ-গ্রুপ সম্পূর্ণ নির্বাচন চালান। `release/**` এ পুশ করলে সেগুলি শুরু হয় না (2026-10-18): প্রতিটি পরিবর্তন ইতিমধ্যেই তার PR এ ম্যাট্রিক্স চালায় এবং একত্রিত সমন্বয় হল রিলিজ-গ্রীনের কাজ (`docs/ops/RUNNER_BOX.md` → হোস্টেড লেন)। ফর্কস এবং মার্জ গ্রুপগুলি কাজের জন্য হোস্ট করা রানার ব্যবহার করে যা অন্যথায় স্ব-হোস্টেড রানারদের নির্বাচন করে; রোলআউট করার আগে পর্যাপ্ত হোস্ট করা ক্ষমতা অবশ্যই যাচাই করা উচিত।
+উভয় workflow-ই main/release branch-এ PR, `main`-এ push, manual dispatch
+এবং merge-group event কভার করে। Push, dispatch এবং merge-group সম্পূর্ণ selection চালায়।
+`release/**`-এ push হলে এগুলো শুরু হয় না (2026-10-18): প্রতিটি change ইতিমধ্যে তার PR-এ matrix চালিয়েছে
+এবং merged combination-এর দায়িত্ব Release-Green-এর (`docs/ops/RUNNER_BOX.md` → Hosted lane)।
+Fork এবং merge group সেই job-গুলোর জন্য hosted runner ব্যবহার করে যেগুলো অন্যথায় self-hosted
+runner বেছে নেয়; rollout-এর আগে পর্যাপ্ত hosted capacity যাচাই করতে হবে।
 
-একটি সাধারণ PR দ্রুত নির্বাচন চালায়। ভর্তি নীতির `full-code` এবং `full-code-e2e` লেনগুলি (E2E, ইন্টিগ্রেশন, প্যাকেজ আর্টিফ্যাক্ট, Electron স্মোক, Bun SQLite, ইকোসিস্টেম এবং প্রোটোকল ক্লায়েন্ট) শুধুমাত্র একটি মার্জিফাই কিউ ড্রাফ্টে বা সম্পূর্ণ রানে চলে: `gh workflow run ci.yml --ref <branch>`।
+একটি সাধারণ PR fast selection চালায়। admission policy-এর `full-code` lane-গুলো
+(package artifact, Electron smoke, Bun SQLite, ecosystem এবং protocol clients) কেবল Mergify queue draft-এ
+অথবা সম্পূর্ণ run-এ চলে:
+`gh workflow run ci.yml --ref <branch>`। Integration suite (`test-integration`, দুটি shard)
+2026-11-28-এ সেই lane-গুলো ছেড়ে এসেছে এবং এখন প্রতিটি ready code PR-এ চলে: এটি যখন কেবল
+omni-queue batch-এ চলত, তখন integration test ভাঙা একটি PR নিজে green কিন্তু batch-এ red ছিল।
 
-প্রতিটি JSON রসিদ চেক-আউট SHA, ওয়ার্কফ্লো রান এবং প্রচেষ্টা চিহ্নিত করে। CLI একটি checkout/event SHA অমিল প্রত্যাখ্যান করে। ওয়ার্কফ্লো পরীক্ষাগুলি নীতি সদস্যতাকে রায় কাজের `needs` তালিকার সাথে আবদ্ধ করে যাতে একটি নতুন বা সরানো লেন নীরবে অদৃশ্য হয়ে যেতে পারে না। রসিদগুলি তাদের নিজস্ব কর্মপ্রবাহকে কভার করে, প্রকাশনা, স্থাপনা বা বিদ্যমান উপদেষ্টা স্ক্যানারের অভ্যন্তরীণ অংশ নয়। শাখা নিয়মে উভয় চেকের নাম সক্রিয় করা একটি পৃথক প্রশাসনিক পরিবর্তন; এই কাজ যোগ করা নিজেই একটি শাখা রক্ষা করে না.
+Browser E2E (`test-e2e`, নয়টি shard, condition `e2e-surface`) একই কারণে 2026-11-29-এ সেগুলো
+ছেড়ে এসেছে: #21442 একটি dashboard modal পরিবর্তন করেছিল, নিজস্ব CI-এ E2E এড়িয়ে গিয়েছিল এবং
+omni-queue batch-এ একটি spec ব্যর্থ করেছিল। Full run এখনও tests-only নয় এমন code-যুক্ত প্রতিটি
+diff-এর জন্য এটি চালায়। একটি ready PR-এ এটি চলে এবং `Gate / CI` এটি required করে, যখন diff
+E2E surface-এ স্পর্শ করে; অন্যান্য PR এটি এড়িয়ে যায়। Surface হলো একটি classifier output, `e2eSurface`
+(`scripts/quality/classify-pr-changes.mjs`-এ `touchesE2eSurface()`), যা job-এর
+`if` এবং admission condition উভয়ই পড়ে। এটি base tip-এর উপরে PR কী পরিবর্তন করে তা পড়ে: run যে
+merge commit checkout করে তার files, তার first parent-এর বিপরীতে
+(`scripts/quality/pr-merge-files.mjs`, `--e2e-surface-from` দিয়ে pass করা হয়)। অন্যান্য flag
+`base.sha..head.sha` পড়ে, এবং base-এর পিছনে থাকা PR-এ সেই diff branch point থেকে base যে
+পরিবর্তন করেছে তা উল্টোভাবে তালিকাভুক্ত করে (#21344, base থেকে 103 commits পিছনে: 8টির বিপরীতে 333টি
+file)। Merge commit-এর list পড়া না গেলে `e2eSurface` হলো `true`। Surface:
 
-### সারি মার্জ করুন
+- interface: `ui` change domain (`src/app/(dashboard)/**` এবং
+  `src/shared/components/**`), `src/app/api/**` ছাড়া এবং route handler ছাড়া
+  `src/app/**`-এর বাকি অংশ (dashboard-এর বাইরের pages, layouts, `globals.css`, error
+  pages) এবং vendored kit `packages/ui-kit/**`; প্রতিটি ক্ষেত্রেই তাদের tests এবং
+  documents বাদে;
+- প্রতিটি page যে entries-এর মধ্য দিয়ে যায়: `src/proxy.ts` এবং `src/server/authz/**` (authz
+  pipeline প্রতিটি page-এ access নির্ধারণ করে, `/login`-এ যাওয়ার পথসহ), `next.config.*`,
+  `postcss.config.*`, `package-lock.json` (`next`, `react` অথবা `@playwright/test`-এর bump app
+  অথবা suite-এর নিজস্ব runner পরিবর্তন করে), `src/i18n/request.ts` এবং
+  `src/i18n/routeNamespaces.generated.json`, তাদের tests এবং documents বাদে;
+- suite-এর নিজস্ব files: `tests/e2e/**`, সেখানকার `*.test.*` files বাদে (`ecosystem`,
+  `protocol-clients` এবং `system-failover` অন্যান্য job-এর অন্তর্ভুক্ত; Playwright-এর `testMatch`
+  হলো `**/*.spec.ts`, তাই গণ্য হয় specs এবং সেগুলোর পাশে থাকা, সেগুলো যে modules import করে),
+  `playwright.config.*`, `scripts/quality/balance-e2e-shards.mjs`,
+  `config/quality/e2e-timings.json` এবং `scripts/dev/run-next-playwright.mjs` (যে server
+  Playwright শুরু করে)।
 
-> **2026-11-19: মার্জিফাই মার্জ কিউ অবসরপ্রাপ্ত** (মালিকের সিদ্ধান্ত)। `.mergify.yml` আর একটি সারি সংজ্ঞায়িত করে না এবং Mergify কমান্ডগুলিকে প্রত্যাখ্যান করে যা একটি পুল অনুরোধকে একত্রিত করে বা পুনর্লিখন করে। রিলিজ PRs রিপোজিটরি রুলসেট "সক্রিয় রিলিজে সবুজ গেটস প্রয়োজন" (`Gate / CI` + `Gate / Quality`) এর অধীনে হাত দ্বারা মার্জ করা হয় যতক্ষণ না ওমনি-কিউ লাইভ মোডে চলে এবং তার পরে ওমনি-কিউয়ের মাধ্যমে ( [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) )। নীচে বর্ণিত Mergify খসড়াগুলির কার্যপ্রবাহ পরিচালনা এখনও `ci.yml` এবং `quality.yml` এ রয়েছে, কিন্তু কোনও Mergify খসড়া আর খোলা হয়নি।
+ইচ্ছাকৃতভাবে বাদ রাখা হয়েছে, যাতে এমন একটি PR-ও omni-queue batch-এ আগে E2E specs পূরণ করে:
 
-`queue` লেবেল Mergify কিউতে একটি PR পাঠায় (`.mergify.yml`)। Mergify একটি `mergify/merge-queue/` শাখায় একটি খসড়া PR খোলে, CI সেখানে সম্পূর্ণ নির্বাচন চালায়, এবং `Gate / CI`, `Gate / Quality` এবং `Merge integrity (changelog + generated skills)` পাস করলে আসল PR একত্রিত হয়।
+- একমাত্র `package.json`: এর scripts প্রায়ই পরিবর্তিত হয় এবং app পরিবর্তন করে না (dependency bump
+  `package-lock.json`-ও পরিবর্তন করে, যা গণ্য হয়);
+- `public/**`: server যেভাবে আছে সেভাবেই serve করে এমন static files;
+- `src/i18n/messages/**`: catalog-only diff code নয়, তাই এর জন্য E2E job-এর প্রয়োজনীয় build
+  চলে না, এবং translation wave release-এর অন্তর্ভুক্ত;
+- ঐ paths-এর বাইরের shared hooks এবং stores: import graph ছাড়া কোনো path prefix এগুলোকে
+  সীমাবদ্ধ করে না;
+- backend code: `src/app/api/**` এবং `src/app/**`-এর অধীনে অন্যত্র থাকা প্রতিটি Next route handler
+  (`route.ts`, `.tsx`, `.js`, `.mjs`), যেমন `src/app/a2a/route.ts`
+  এবং `src/app/healthz/route.ts`। `src/app/(dashboard)/**`-এর অধীনে থাকা একটি handler
+  `ui` domain-এই থাকে।
 
-Mergify খসড়ার বিবরণে তার সারির সারাংশ লিখে, এবং অন্যান্য অ্যাপগুলিও এটি সম্পাদনা করতে পারে। এই ধরনের একটি খসড়াতে একটি `pull_request` `edited` ইভেন্ট তার নিজস্ব সমবর্তী গোষ্ঠী (`-queue-edit-<run_id>`) নেয় তাই এটি খসড়াটির আসল রান বাতিল করতে পারে না এবং এটি গেট এবং ম্যাট্রিক্স এড়িয়ে যায়। শুধুমাত্র `Merge integrity` এখনও চলে। বাদ দেওয়া গেট কাজের একটি ভিন্ন চেকের নাম রয়েছে, কারণ Mergify একটি এড়িয়ে যাওয়া `Gate / CI` একটি ব্যর্থ চেক হিসাবে পড়ে এবং PR dequeues করে।
+এই condition-এর কারণে `Gate / CI`-এর আগে নয়টি shard দিতে হয় এমন PR, surface-এ থাকা feature PR ছাড়াও:
 
-একটি dequeue পরে, একটি ধাক্কা সবসময় PR অনুরোধ করে না। মন্তব্য `@mergifyio queue` এটা.
+- `main`-এর release PR, draft অবস্থা ছাড়ার পর: এর merge commit পুরো cycle বহন করে;
+- sync-back PR (`main` থেকে পরবর্তী `release/vX.Y.Z`)-গুলো, যেগুলোর merge একটি interface
+  file অথবা উপরের কোনো entry নিয়ে আসে;
+- `chore/derived-refresh` থেকে robot PR, যখন এটি `config/quality/e2e-timings.json` পরিবর্তন করে।
 
-### স্বীকৃতি হ্রাসকারী প্রমাণ বজায় রাখা
+প্রতিটি JSON receipt checked-out SHA, workflow run এবং attempt শনাক্ত করে।
+CLI checkout/event SHA mismatch প্রত্যাখ্যান করে। Workflow tests verdict job-এর `needs` list-এর সঙ্গে
+policy membership bind করে, যাতে নতুন বা সরানো lane নীরবে অদৃশ্য হয়ে যেতে না পারে।
+Receipt-গুলো তাদের নিজস্ব workflow কভার করে, publication, deployment অথবা বিদ্যমান advisory scanner-এর
+internals নয়। Branch rules-এ উভয় check name সক্রিয় করা একটি পৃথক administrative change;
+এই job-গুলো যোগ করলেই কোনো branch নিজে থেকে protected হয় না।
 
-`scripts/quality/validate-release-acceptance.mjs` একটি সরবরাহকৃত পরিকল্পনা এবং এর প্রকাশ হ্রাস করে; এটি স্থাপন করে না যে পরিকল্পনাটি সম্পূর্ণ মুক্তি পাইপলাইনকে কভার করে। এর প্রতিবেদনগুলি স্পষ্টভাবে `releaseAcceptance: false` সেট করে, এমনকি যখন সেই পরিকল্পনাটি `VERIFIED` হয়। `release-acceptance.yml` ওয়ার্কফ্লো এখনও ছায়া ফিক্সচার ব্যবহার করে, বাস্তব বিল্ড, প্যাকেজ, বুট বা প্রচারের রসিদ নয়।
+### Merge queue
 
-রক্ষিত প্রমাণ যাচাই করার জন্য CLI এর `--evidence-root` প্রয়োজন। ফাইলগুলি `<evidence-root>/<artifact_id>/<member>` হিসাবে সমাধান করা হয় এবং SHA-256হিসাবে হ্যাশ করা হয়। প্রমাণ ছাড়া একটি PASS রেকর্ড, একটি অনুপস্থিত বা পরিবর্তিত ফাইল, একটি অনিরাপদ পথ বা একটি সিমলিংক যাচাইকরণে বাধা দেয়। অনুপস্থিত ফাইলগুলি খালি সফল লগগুলির সমতুল্য নয়৷ বিদ্যমান SHA/run/attempt চেকগুলি স্বাধীন থাকে: ম্যাচিং বাইটগুলি একটি বাসি রসিদ উদ্ধার করতে পারে না। ফাইলের অখণ্ডতা মৃত্যুদন্ডের সত্যতা বা আর্টিফ্যাক্ট প্রচারের প্রমাণ নয়।
+> **2026-11-19: Mergify merge queue অবসরপ্রাপ্ত** (মালিকের সিদ্ধান্ত)। `.mergify.yml` এখন আর
+> কোনো queue সংজ্ঞায়িত করে না এবং pull request merge বা rewrite করে এমন Mergify কমান্ড প্রত্যাখ্যান করে।
+> omni-queue live mode-এ চলা শুরু না করা পর্যন্ত রিলিজ PR-গুলো রিপোজিটরির "Require green gates on the active
+> release" ruleset (`Gate / CI` + `Gate / Quality`) অনুসারে হাতে merge করা হয়, এবং তার পর
+> omni-queue-এর মাধ্যমে ([OMNI_QUEUE.md](../ops/OMNI_QUEUE.md))। নিচে বর্ণিত Mergify draft পরিচালনার
+> workflow এখনও `ci.yml` এবং `quality.yml`-এ আছে, কিন্তু এখন আর কোনো Mergify draft খোলা হয় না।
 
-### স্ট্যাটিক স্ক্যান ইনভেন্টরি
+`queue` label একটি PR-কে Mergify queue-তে (`.mergify.yml`) পাঠায়। Mergify একটি
+`mergify/merge-queue/` branch-এ একটি draft PR খোলে, সেখানে CI সম্পূর্ণ selection চালায়, এবং
+`Gate / CI`, `Gate / Quality` ও `Merge integrity (changelog + generated skills)` পাস করলে মূল PR merge হয়।
 
-সংস্করণযুক্ত npm-alias ইনভেন্টরি এবং স্ট্যাটিক-স্ক্যান সদস্যতা `config/quality/gate-manifest.json` তে লাইভ। স্ক্রিপ্টের নাম এবং `package.json` বিরুদ্ধে সঠিক কমান্ড যাচাই করতে `npm run check:gate-manifest` চালান; সংযোজন, অপসারণ এবং কমান্ড ড্রিফ্ট স্থানীয় হুক এবং CI এ পরিবর্তন-শ্রেণীবিভাগের কাজ উভয়ই ব্যর্থ করে। একটি উপনাম একটি ওয়ার্কফ্লো কাজ, ম্যাট্রিক্স উদাহরণ বা পরীক্ষার ক্ষেত্রে নয়: এই গণনাগুলিকে বিনিময়যোগ্য হিসাবে উপস্থাপন করা উচিত নয়৷
+dequeue হওয়ার পর একটি push সবসময় PR-টিকে পুনরায় queue-তে পাঠায় না। সেটিতে `@mergifyio queue` comment করুন।
 
-`npm run quality:scan -- --list` বা `npm run quality:scan:fast -- --list` ব্যবহার করে নির্বাচিত উপনামগুলি কার্যকর না করেই পরিদর্শন করুন৷ রানার npm এন্ট্রিপয়েন্টকে আহ্বান করে, তাই এর রানটাইম (যেখানে কনফিগার করা Bun সহ) সংরক্ষিত থাকে। ম্যানিফেস্ট সেই প্রোফাইলগুলির বাইরের উপনামগুলিকে আলাদাভাবে আহ্বান করা হিসাবে রেকর্ড করে, এবং রক্ষণাবেক্ষণ আদেশগুলি শুধুমাত্র-পঠনযোগ্য স্ক্যান প্রোফাইলগুলিতে নিষিদ্ধ৷
+### PR title/body edits and retargets
 
-এই প্রোফাইলগুলি শুধুমাত্র স্ট্যাটিক স্ক্যান কভার করে। তারা পণ্য পরীক্ষা, কভারেজ, প্যাকেজিং, বাহ্যিক চেক বা প্রার্থীর সম্পূর্ণ রিলিজ গ্রহণযোগ্যতা প্রত্যয়িত করে না। কর্মপ্রবাহ ভর্তি লিঙ্কযুক্ত `config/quality/admission-policy.json` এবং `scripts/quality/admission-verdict.mjs` ব্যবহার করে। রিলিজ-পর্যবেক্ষক প্রোফাইল আলাদা থাকে; তাদের প্রযোজ্য চেক এবং রসিদ স্বাধীনভাবে পরিদর্শন করুন। সম্পূর্ণ পর্যবেক্ষকের স্ট্যাটিক কমান্ড `config/quality/release-green-static-profile.json` এ ঘোষণা করা হয়, যার মধ্যে `audit:deps`, মিউটেশন-পরীক্ষা নির্বাচন এবং অনুবাদ পরীক্ষা। লোডার package.json এবং মডেল করা CI/Quality ঘোষণার বিরুদ্ধে npm কমান্ড যাচাই করে; এটি আর্গুমেন্ট হিসাবে শেল টোকেন কার্যকর করার পরিবর্তে ড্রিফ্ট প্রত্যাখ্যান করে। প্রয়োজনীয় স্ক্যানার SKIP/INCOMPLETE আউটপুট PASS প্রতিষ্ঠা করতে পারে না। প্রোফাইলটি তার বাহ্যিক বর্জন রেকর্ড করে এবং হোস্ট করা কভারেজ, টেস্ট ম্যাট্রিক্স, প্যাকেজ বা স্থাপনার প্রমাণ প্রতিস্থাপন করে না। নীচের গদ্য তালিকাটি একটি রেফারেন্স, এটি প্রমাণ নয় যে একটি গেট আসলে দৌড়েছিল।
+`ci.yml`, `quality.yml` এবং `api-route-typecheck.yml` `pull_request`-এর `edited`
+event শোনে, যা GitHub দুটি ভিন্ন বিষয়ের জন্য পাঠায়:
 
-স্ক্রিপ্টগুলি `scripts/check/` (পলিসি গেট) এবং `scripts/quality/` (র্যাচেট ইঞ্জিন) এর অধীনে থাকে। সত্যের CI উৎস হল `.github/workflows/ci.yml`।
+- **একটি base change** (একটি retarget, যেমন প্রতিটি release-freeze-এ হয়)। Event-এ
+  `changes.base` থাকে। Run-টি তার নতুন base-এ head-কে `synchronize`-এর মতোই যাচাই করে,
+  shared concurrency group-এ, তাই পুরোনো base-এর stale run বাতিল করে।
+- **একটি title বা body edit** (`changes.title` অথবা `changes.body`, `changes.base` নেই)। Bot-গুলো
+  প্রতি pull request-এ একাধিকবার এটি করে: Mergify তার draft-এ queue summary লেখে, CodeRabbit তার
+  summary লেখে, Blacksmith app তার footer লেখে। এমন run নিজের concurrency group
+  (`-metadata-edit-<run_id>`) গ্রহণ করে, তাই একই head-এর আসল run বাতিল করতে পারে না, এবং
+  `Merge integrity`-সহ প্রতিটি job skip হয়। Run-টির ফলাফল `skipped` হয়।
 
-### মুক্তি PR দ্রুত পথ (`quality.yml`)
+যে `edited` event-এ কোনো change-এর নাম নেই, সেটি সবকিছু চালায়।
 
-`.github/workflows/quality.yml` main/release PRs এ CI পরিপূরক করে, `main` এ ঠেলে দেয়, গোষ্ঠী প্রেরণ এবং একত্রিত করে। PRs পাথ-ফিল্টার করা দ্রুত চেক ব্যবহার করে। স্থায়ীভাবে অক্ষম ডুপ্লিকেট বিল্ড সরানো হয়েছে; আসল build/package/boot চেক CI এ থাকে। ইউনিট স্যুট এবং ভিটেস্ট শুধুমাত্র CI (`Unit Tests (N/8)` এবং `Vitest`) এ চলে।
+একটি skipped job-এর নাম তার unevaluated `name:` expression দিয়ে নির্ধারিত হয়, তাই যে job-গুলোর
+check কোনো consumer নাম ধরে পড়ে (`Gate / CI`, `Gate / Quality`, `Merge integrity (changelog + generated
+skills)`, `API Route Typecheck`), প্রতিটির একটি expression name থাকে। ফলে একটি edit run-এর skipped
+job কখনও প্রয়োজনীয় নামটি গ্রহণ করে না, এবং branch rules, Mergify ও omni-queue-এর জন্য আসল run-এর
+check সেই branch-এর ওই নামের সর্বশেষ check হিসেবে থেকে যায়। প্রয়োজনীয় নাম-সহ একটি skipped check
+branch rules-এর কাছে passed এবং Mergify-এর কাছে failed হিসেবে পড়ত, যার কারণে একটি ক্ষেত্রে (2026-11-04)
+#18961 dequeue হয়েছিল। omni-queue এমন কোনো run-কে, যার ফলাফল `skipped`, সেই head-এর আসল
+run-গুলোর ওপর প্রাধান্য দিতে দেয় না
+([`docs/ops/OMNI_QUEUE.md`](../ops/OMNI_QUEUE.md#the-prs-own-gates-prchecksrequired))।
+এই contract-টি `tests/unit/ci-mergify-candidate.test.mjs` এবং
+`tests/unit/merge-queue/workflows.test.mjs`-এ স্থির করা আছে।
 
-| চাকরি                                            | ব্যাপ্তি                                                                                                          | ব্লকিং              |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------- |
-| `Docs Gates (fast-path)`                         | Docs/code PRs; API ডক্স রেফ এবং ডক্স-সমস্ত                                                                        | হ্যাঁ               |
-| `Fast Quality Gates`                             | কোড PRs; স্ট্যাটিক চেক, টাইপচেক, ড্যাশবোর্ড টাইপচেক, প্রভাবিত ইউনিট পরীক্ষা, ভুলে যাওয়া ভাইবোন পরীক্ষা (পরামর্শ) |
-| `No new ESLint warnings`                         | কোড PRs; দমন-সচেতন লিন্ট গার্ড                                                                                    | হ্যাঁ, কাঁটাচামচ সহ |
-| `Merge integrity (changelog + generated skills)` | অ-খসড়া PRs; চেঞ্জলগ এবং জেনারেটেড স্কিল সিঙ্ক                                                                    | হ্যাঁ, কাঁটাচামচ সহ |
+### Retained evidence in the acceptance reducer
 
-#### ভুলে যাওয়া ভাইবোনের পরীক্ষার রিপোর্ট
+`scripts/quality/validate-release-acceptance.mjs` সরবরাহ করা একটি plan ও তার
+manifests reduce করে; plan-টি সম্পূর্ণ release pipeline কভার করে কিনা তা এটি নির্ধারণ করে না।
+এটির report-গুলো স্পষ্টভাবে `releaseAcceptance: false` সেট করে, এমনকি সেই plan
+`VERIFIED` হলেও। `release-acceptance.yml` workflow এখনও প্রকৃত build, package, boot বা promotion
+receipt-এর পরিবর্তে shadow fixture ব্যবহার করে।
 
-`npm run check:forgotten-sibling-tests` `Fast Quality Gates` এর একটি পরামর্শমূলক পদক্ষেপ হিসাবে চলে এবং পরীক্ষা-প্রভাব মানচিত্রের পিছনে আমদানি সমাধানকারীকে পুনরায় ব্যবহার করে। প্রতিটি পরিবর্তিত উৎপাদন মডিউলের জন্য, এটি নির্ধারক `changed module/symbol -> static consumer -> candidate sibling test` চেইন রিপোর্ট করে যখন প্রার্থী পরীক্ষাটি পুল-অনুরোধের পার্থক্য থেকে অনুপস্থিত থাকে। মার্কডাউন সারাংশ এবং JSON ফলাফল যেকোন ব্লকিং রোলআউটের আগে ক্রমাঙ্কনের জন্য `forgotten-sibling-tests` ওয়ার্কফ্লো আর্টিফ্যাক্ট হিসাবে ধরে রাখা হয়।
+Retained evidence যাচাই করতে CLI-এর `--evidence-root` প্রয়োজন। File-গুলো
+`<evidence-root>/<artifact_id>/<member>` হিসেবে resolve করা হয় এবং SHA-256 দিয়ে hash করা হয়।
+Evidence-বিহীন একটি PASS record, অনুপস্থিত বা পরিবর্তিত file, একটি অনিরাপদ path অথবা একটি symlink
+verification প্রতিরোধ করে। অনুপস্থিত file-কে খালি successful log-এর সমতুল্য ধরা হয় না।
+বিদ্যমান SHA/run/attempt check-গুলো স্বাধীনভাবেই থাকে: মিলে যাওয়া byte কোনো stale receipt-কে
+বৈধ করতে পারে না। File integrity execution authenticity বা artifact promotion-এর প্রমাণ নয়।
 
-ব্যারেল পুনরায় রপ্তানি এবং গতিশীল আমদানি শুধুমাত্র রেজোলিউশন ডায়াগনস্টিক; তারা কখনই একটি ব্লকিং ফাইন্ডিং তৈরি করে না। পর্যালোচনা করা ব্যতিক্রমগুলি `config/quality/forgotten-sibling-allowlist.json` তে বাস করে। প্রতিটি এন্ট্রিতে ভোক্তা এবং প্রার্থীর পরীক্ষার নাম দিতে হবে, একটি নির্দিষ্ট যুক্তি দিতে হবে এবং একটি GitHub সমস্যা বা পুল অনুরোধ লিঙ্ক করতে হবে। বিকৃত এন্ট্রি ব্যর্থ হয়েছে বন্ধ. ব্যতিক্রমগুলি মুছে ফেলা প্রার্থীর পরীক্ষা বা `.skip`/`.todo` যোগ করে এমন একটি পার্থক্য দমন করতে পারে না; দাবি দুর্বল করা এবং অন্যান্য মাস্কিং স্বাধীনভাবে ব্লক করা `check:test-masking` গেটের মালিকানাধীন থাকে।
+### Static scan inventory
 
-### চাকরি: `lint`
+Versioned npm-alias inventory এবং static-scan membership
+`config/quality/gate-manifest.json`-এ থাকে। `npm run check:gate-manifest` চালিয়ে
+`package.json`-এর বিরুদ্ধে script name ও exact command যাচাই করুন; addition, removal এবং
+command drift—সবই local hook ও CI-এর change-classification job দুটিতেই ব্যর্থতা ঘটায়।
+একটি alias workflow job, matrix instance বা test case নয়: এই count-গুলোকে
+পরস্পরের বিনিমেয় হিসেবে উপস্থাপন করা যাবে না।
 
-প্রতিটি PR থেকে `main` পর্যন্ত চলে। ব্লকগুলি ব্যর্থতার উপর একত্রিত হয়।
+Selected alias-গুলো execute না করে দেখতে `npm run quality:scan -- --list` অথবা
+`npm run quality:scan:fast -- --list` ব্যবহার করুন। Runner npm entrypoint invoke করে, তাই
+এর runtime (configured থাকলে Bun-সহ) অক্ষুণ্ণ থাকে। Manifest ওই profile-গুলোর বাইরে থাকা
+alias-গুলোকে আলাদাভাবে invoke করা হিসেবে record করে, এবং read-only scan profile-এ
+maintenance command নিষিদ্ধ।
 
-| স্ক্রিপ্ট (`npm run ...`)         | যাচাই করে                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ব্লকিং                                   |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `check:node-runtime`              | Node.js সংস্করণটি সমর্থিত পরিসরের মধ্যে রয়েছে                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | হ্যাঁ                                    |
-| `check:cycles`                    | সমস্ত `src/` + `open-sse/` জুড়ে সার্কুলার আমদানি (AST-ভিত্তিক, tsconfig `paths` সমাধান করা হয়েছে)। যখনই কোনো চক্র বিদ্যমান থাকে তখন বেয়ার 1 থেকে প্রস্থান করে ( #15281 থেকে ব্যর্থ-বন্ধ) এবং SCCs তালিকাভুক্ত করে। `check:cycles:ratchet` (কি CI চলে) ব্লক করে যখন গণনা `quality-baseline.json` — এ `metrics.cycles` সিলিং ছাড়িয়ে যায় বর্তমানে 14, `direction: down`, তাই এটি শুধুমাত্র পড়ে যেতে পারে (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | হ্যাঁ (শাক)                              |
-| `check:boundary`                  | `open-sse → src` কাপলিং: ইঞ্জিন থেকে অ্যাপে অনন্য ফাইল-টু-ফাইল আমদানি (`scripts/quality/measure-boundary.mjs`; প্রান্ত তালিকা হল v4 core/module-split প্রতিকার ব্যাকলগ)। বেয়ার = উপদেষ্টা প্রতিবেদন ( `quality:boundary` এর মতোই)। `check:boundary:ratchet` (কি CI চলে, `quality.yml` ফাস্ট-গেট র্যাচেট লুপেও) ব্লক করে যখন গণনা 771, `direction: down` এ `quality-baseline.json` — সিলিং-এ `metrics.boundaryOpenSseToSrc` সিলিং ছাড়িয়ে যায়; `--update` শুধুমাত্র এটি কমিয়ে দেয়; PRs এ বেস-রিলেটিভ (`--base-ref`, নীচে দেখুন)                                                                                                                                                                                                                                                                                                                                                                                                    | হ্যাঁ (শাক)                              |
-| `check:route-validation:t06`      | সমস্ত রুটেZod স্কিমা উপস্থিত (টায়ার 6 নীতি)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | হ্যাঁ                                    |
-| `check:any-budget:t11`            | `@ts-expect-error // any` গণনা বাজেটের বেশি নয় (টিয়ার 11 ক্যাট্রাকা)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | হ্যাঁ                                    |
-| `check:provider-consistency`      | `providers.ts` এর প্রতিটি প্রদানকারীর `providerRegistry.ts` এ একটি ম্যাচিং এন্ট্রি রয়েছে (এবং এর বিপরীতে, অনুমোদিত তালিকার মধ্যে)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | হ্যাঁ                                    |
-| `check:model-lifecycle`           | তিনটি হাতে রক্ষণাবেক্ষণ করা রাউটিং টেবিল চেক-ইন লাইফসাইকেল স্ন্যাপশট (#11503) এর সাথে সামঞ্জস্যপূর্ণ থাকে : `FITNESS_TABLE` (`taskFitness.ts`) স্কোর কোনো অবসরপ্রাপ্ত আইডি নেই যা `REGISTRY` রুট করতে পারে; প্রতিটি `BUILT_IN_ALIASES` টার্গেট `REGISTRY` এ উপস্থিত এবং অবসরপ্রাপ্ত-আইডি স্ন্যাপশট থেকে অনুপস্থিত; `REGISTRY` এ থাকা প্রতিটি অবসরপ্রাপ্ত আইডি `allowedRetiredInCatalog` এ ফরোয়ার্ড বা তালিকাভুক্ত করা হয়েছে; এবং সেই স্ন্যাপশটে কোন `DEFAULT_DEGRADATION_MAP` উৎস বা লক্ষ্য অবসরপ্রাপ্ত দেখা যায় না। এটি প্রমাণ করে না যে একটি মডেল বর্তমানে একটি লাইভ আপস্ট্রিম দ্বারা পরিবেশিত হয়৷ অফলাইন — `config/quality/model-lifecycle.json` সাথে তুলনা করে, `npm run quality:refresh-model-lifecycle` দিয়ে হাতে রিফ্রেশ করা হয় (নেটওয়ার্ক; CI এ তারযুক্ত নয়)। `allowedRetiredInCatalog` হল একটি বার্ন-ডাউন র্যাচেট: শুধুমাত্র একটি ট্র্যাকিং সমস্যা সহ একটি এন্ট্রি যোগ করুন।                                          | হ্যাঁ                                    |
-| `check:fetch-targets`             | ক্লায়েন্ট-সাইড `src/` এর প্রতিটি `fetch("/api/...")` একটি বাস্তব `route.ts` তে সমাধান করে                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | হ্যাঁ                                    |
-| `check:deps`                      | রেপোর প্রতিটি `package.json` জুড়ে সমস্ত `npm install` -able deps `dependency-allowlist.json` এ রয়েছে; নতুন আনপিন বা স্লপস্কোয়াট প্যাকেজ পতাকাঙ্কিত                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | হ্যাঁ                                    |
-| `audit:deps`                      | সমস্ত পাঁচটি স্বাধীন লকফাইলের npm অডিট (root, Electron, OpenCode প্লাগইন v1/v2 এবং প্রদানকারী)। সমালোচনামূলক পরামর্শ ব্লক; উচ্চ পরামর্শ দৃশ্যমান সতর্কতা অবশেষ. Missing/failed অডিট হল INCOMPLETE এবং ব্লক; প্রতি-স্কোপ লক হ্যাশ এবং রিপোর্ট বজায় রাখা হয়।                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | হ্যাঁ                                    |
-| `check:lockfile`                  | `package-lock.json` integrity — https রেজিস্ট্রি, ইন্টিগ্রিটি হ্যাশ, কোন হোস্ট ওভাররাইড নেই                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | হ্যাঁ                                    |
-| `check:licenses`                  | উৎপাদন নির্ভরতার জন্য SPDX লাইসেন্স অনুমোদিত তালিকা                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | হ্যাঁ                                    |
-| `check:tracked-artifacts`         | কোন বিল্ড আর্টিফ্যাক্ট / প্রতিশ্রুতিবদ্ধ `node_modules` সিমলিংক নেই (এছাড়াও হাস্কি প্রি-কমিটে চলে; প্রি-পুশ ইচ্ছাকৃতভাবে হালকা — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | হ্যাঁ                                    |
-| `check:ai-attribution`            | PR কমিট, শিরোনাম বা বডি — হার্ড রুল #16 এ কোন AI/bot `Co-Authored-By` ট্রেলার বা AI-জেনারেশন `commit-msg` নেই ( PR→ `release/**` — #14436 জন্য `quality.yml` ফাস্ট-গেটস লুপে ইভেন্ট পেলোড পড়ে, `ci.yml` -অফ অফ PRs — `main`-এর জন্য একটি ধাপ PR→;                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `check:vitest-exclusions`         | প্রতিটি Vitest বর্জন একটি ট্র্যাকিং সমস্যার নাম দেয় এবং `config/quality/vitest-exclusions.json` (#13204) এ প্রদর্শিত হয়                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | হ্যাঁ                                    |
-| `check:file-size`                 | সোর্স ফাইল (`.ts`/`.tsx` `src/`, `open-sse/`, `electron/`, `bin/`) `cap` এর মধ্যে থাকে এবং `testCap` মধ্যে পরীক্ষা ফাইল (`*.test.ts(x)`) থাকে ; `file-size-baseline.json` (`frozen` / `testFrozen`) তে হিমায়িত ফাইলগুলি অবশ্যই তাদের রেকর্ড করা আকারের আগে বাড়বে না                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | হ্যাঁ                                    |
-| `check:error-helper`              | executors/handlers এ ত্রুটির প্রতিক্রিয়া `buildErrorBody()` / `sanitizeErrorMessage()` ব্যবহার করে (হার্ড রুল #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | হ্যাঁ                                    |
-| `check:migration-numbering`       | মাইগ্রেশন ফাইলের নাম: পুরানো `001`–`241` সিরিজ হিমায়িত এবং নতুন ফাইলগুলি `YYYYMMDDHHMMSS_<description>.sql`। PR বেসের বিপরীতে এটি একটি সরানো স্থানান্তর প্রত্যাখ্যান করে, একটি সামঞ্জস্যপূর্ণ এন্ট্রি ছাড়াই একটি পুনঃনামকরণ করা হয় এবং একটি বহিরাগত বা সম্পাদিত একটি যার চূড়ান্ত স্কিমা যাতায়াত করে না                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `check:public-creds`              | `publicCreds.ts` এর বাইরে কোন আক্ষরিক OAuth `client_id`/`client_secret` বা ফায়ারবেস ওয়েব কী নেই (হার্ড রুল #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | হ্যাঁ                                    |
-| `check:db-rules`                  | `src/lib/db/` মডিউলের বাইরে কোন কাঁচা SQL নেই; `localDb.ts` থেকে ব্যারেল-আমদানি নেই (হার্ড রুলস #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | হ্যাঁ                                    |
-| `check:known-symbols`             | প্রোভাইডার এক্সিকিউটর, রাউটিং কৌশল এবং অনুবাদক তাদের ডিসপ্যাচ টেবিলে নিবন্ধিত ফাইলের সাথে মেলে ডিস্ক — কোন অনাথ বা অঘোষিত প্রতীক                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | হ্যাঁ                                    |
-| `check:route-guard-membership`    | প্রতিটি রুট যা একটি শিশু প্রক্রিয়ার জন্ম দেয় `isLocalOnlyPath()` দ্বারা শ্রেণীবদ্ধ করা হয় (হার্ড রুলস #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | হ্যাঁ                                    |
-| `check:test-discovery`            | রেপোতে থাকা প্রতিটি `*.test.ts` / `*.spec.ts` ফাইল কমপক্ষে একজন টেস্ট রানার দ্বারা সংগ্রহ করা হয় (র্যাচেট: `test-discovery-baseline.json` এ এতিম তালিকা শুধুমাত্র সঙ্কুচিত হতে পারে)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | হ্যাঁ                                    |
-| `check:test-tla-order`            | `tests/unit` অধীনে কোনো `node:test` ফাইল একটি পরীক্ষা নিবন্ধন করে না, একটি শীর্ষ-স্তরের `await` আঘাত করে, তারপর আরও নিবন্ধন করে (#18045; ratchet: `test-tla-order-allowlist.json` শুধুমাত্র সঙ্কুচিত হতে পারে)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | হ্যাঁ                                    |
-| `check:agent-skills-sync`         | জেনারেটেড এজেন্ট-স্কিল আর্টিফ্যাক্টগুলি তাদের উত্স ক্যাটালগের সাথে মেলে (কোন প্রবাহ নেই)। রিলিজ মোড প্রতিটি দক্ষতা পরীক্ষা করে; একটি বৈশিষ্ট্য PR (`pr` মোড) শুধুমাত্র সেই দক্ষতাগুলি পরীক্ষা করে যার জেনারেটেড টেক্সট এটি — এডিট করে [জেনারেটেড ফাইল এবং প্রাপ্ত বেসলাইন](#generated-files-and-derived-baselines-written-at-release) দেখুন                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `check:provider-asset-provenance` | প্রদানকারী logos/assets একটি নথিভুক্ত উৎস এন্ট্রি বহন করে                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `lint:json`                       | JSON কনফিগার ফাইলগুলি পার্স করে এবং রেপো লিন্টের নিয়মগুলি পূরণ করে                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `typecheck:core`                  | ত্রুটি ছাড়াই TypeScript সংকলন (শুধুমাত্র পরামর্শমূলক সতর্কতা)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | হ্যাঁ                                    |
-| `typecheck:noimplicit:core`       | কঠোর `noImplicitAny` — দূরদর্শী; অনেক প্রাক-বিদ্যমান কল সাইটের এখনও টীকা প্রয়োজন                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | **উপদেষ্টা** (`continue-on-error: true`) |
-| `check:dashboard-typecheck`       | `tsc` স্কোপ টু `src/app/(dashboard)/**` (#7033) — `typecheck:core` এর কিউরেটেড 27-ফাইল অনুমোদন তালিকায় কোনো ড্যাশবোর্ড TSX অন্তর্ভুক্ত নেই, এবং `next build` কখনোই এটি টাইপ-চেক করে না (`next.config.mjs` সেট করে `ignoreBuildErrors: true`), তাই অনাথ-আইডেন্টিফায়ার রিগ্রেশন সেখানে (#6625/#6909CI) একটি হিমায়িত per-file/per-TS-code গণনা বেসলাইনের বিরুদ্ধে পার্থক্য (`config/quality/dashboard-typecheck-baseline.json`, `check:known-symbols` হিসাবে একই বাসি-প্রবর্তন প্যাটার্ন) — শুধুমাত্র বেসলাইন গণনার বাইরে NEW ত্রুটিগুলি গেটকে ব্যর্থ করে; একটি পূর্ব-বিদ্যমান ত্রুটি সংশোধন করা হলে `--update` দিয়ে র্যাচেট ডাউন করুন।                                                                                                                                                                                                                                                                                               | হ্যাঁ                                    |
-| `check:build-typecheck`           | পুরো-অ্যাপ প্রোডাকশন টাইপ চেক ওভার `tsconfig.build.json` (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), পৃষ্ঠ `typecheck:core` এর 27-ফাইল অনুমোদন তালিকা এবং ড্যাশবোর্ড গেট কভার করে না। `config/quality/build-typecheck-baseline.json` বিরুদ্ধে পার্থক্য; একটি নতুন বা উত্থিত প্রতি-(ফাইল, কোড) গণনা ব্যর্থ হয়, একটি নিম্ন গণনা আপনাকে র্যাচেট করতে বলে। `--update` প্রত্যাখ্যান করে যখন রানে একটি নতুন বা উত্থিত জোড়া থাকে যদি না `--force-regressions` পাস হয়, এবং `--force-nocheck` পাস না হওয়া পর্যন্ত একটি নতুন সাইলেন্সড ফাইল প্রত্যাখ্যান করে, তাই সবুজ পেতে বেসলাইনকে প্রশস্ত করা এবং স্থায়ী নীরবতা দেওয়া দুটি পৃথক ইচ্ছাকৃত কাজ। একটি খালি `--force` প্রত্যাখ্যান করা হয়. এছাড়াও `config/quality/ts-nocheck-baseline.json` বিপরীতে `@ts-nocheck` জন্য বিল্ড স্কোপ স্ক্যান করে, কারণ এটি ব্যবহার করা একটি ফাইল কোনও ডায়াগনস্টিক রিপোর্ট করে না এবং অন্যথায় প্রতিটি গেটে অদৃশ্য হয়ে যাবে। | হ্যাঁ                                    |
+এই profile-গুলো কেবল static scan কভার করে। এগুলো product test, coverage, packaging, external
+check অথবা candidate-এর সম্পূর্ণ release acceptance certify করে না। Workflow admission linked
+`config/quality/admission-policy.json` এবং `scripts/quality/admission-verdict.mjs` ব্যবহার করে।
+Release-observer profile-গুলো আলাদা থাকে; প্রযোজ্য check ও receipt স্বাধীনভাবে inspect করুন।
+সম্পূর্ণ observer-এর static command-গুলো `config/quality/release-green-static-profile.json`-এ
+ঘোষিত আছে, যার মধ্যে `audit:deps`, mutation-test selection এবং translation check অন্তর্ভুক্ত।
+Loader package.json-এর বিরুদ্ধে npm command এবং modeled CI/Quality declaration যাচাই করে;
+shell token-গুলো argument হিসেবে execute না করে drift প্রত্যাখ্যান করে। প্রয়োজনীয় scanner
+SKIP/INCOMPLETE output PASS প্রতিষ্ঠা করতে পারে না। Profile তার external exclusion record করে
+এবং hosted coverage, test matrix, package বা deployment evidence-এর বিকল্প নয়। নিচের prose
+inventory একটি reference, কোনো gate বাস্তবে চলেছে—তার প্রমাণ নয়।
 
-#### দুটি টাইপচেক প্রোগ্রাম ভিন্নভাবে উত্তর দেয়
+Script-গুলো `scripts/check/` (policy gate) এবং `scripts/quality/` (ratchet engine)-এর অধীনে থাকে।
+CI-এর source of truth হলো `.github/workflows/ci.yml`।
 
-`typecheck:core` এবং `check:build-typecheck` বিভিন্ন বিকল্পের অধীনে বিভিন্ন প্রোগ্রাম কম্পাইল করে, এবং একই ফাইল একটিতে পরিষ্কার এবং অন্যটিতে ত্রুটিপূর্ণ হতে পারে।
+### Release PR fast-path (`quality.yml`)
 
-`tsconfig.build.json` `"strict": false` সেট করে, তাই `noImplicitAny` বন্ধ। মূল কনফিগারেশন কঠোর বিকল্পগুলির সাথে একটি কিউরেটেড 27-ফাইল অনুমোদন তালিকা সংকলন করে এবং প্রতিটি এন্ট্রির আমদানি গ্রাফ অনুসরণ করে, তাই যে ফাইলগুলি বিল্ড প্রোগ্রামে উপস্থিত হয় না সেগুলি এখনও সেখানে চেক করা হয়।
+`.github/workflows/quality.yml` মূল/release PR, `main`-এ push,
+dispatch এবং merge group-এর ক্ষেত্রে CI-এর পরিপূরক হিসেবে কাজ করে। PR-গুলো path-filtered দ্রুত যাচাই ব্যবহার করে। স্থায়ীভাবে
+নিষ্ক্রিয় থাকা সদৃশ build সরিয়ে ফেলা হয়েছে; প্রকৃত build/package/boot যাচাইগুলো CI-তে রয়ে গেছে।
+unit suite এবং vitest শুধু CI-তেই চলে (`Unit Tests (N/16)` এবং `Vitest`)।
 
-একটি ফাইল টাইপ করা হয়েছে কিনা তা বিচার করার সময় ফলাফল গুরুত্বপূর্ণ:** `check:build-typecheck` অধীনে শূন্য ডায়াগনস্টিক মানে শূন্য নয়** . 26টি ফাইল থেকে `@ts-nocheck` বের করে বিল্ড প্রোগ্রামে তাদের মধ্যে 23টি পরিষ্কার দেখায়; এর মধ্যে ষোলটি প্রায় 120টি অন্তর্নিহিত-কঠোরটিতে যেকোন ত্রুটি রয়েছে। একটি ফাইল পরিষ্কার কল করার আগে উভয় চেক করুন.
+| Job                                              | পরিধি                                                                                                                       | বাধ্যতামূলক    |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `Docs Gates (fast-path)`                         | Docs/code PR; API docs-এর রেফারেন্স এবং docs-all                                                                            | হ্যাঁ          |
+| `Fast Quality Gates`                             | Code PR; যেসব static check কোনো ci.yml job চালায় না, new-code ratchet, TS7 ratchet, ভুলে যাওয়া sibling test (পরামর্শমূলক) | হ্যাঁ          |
+| `Impacted unit tests (TIA shadow)`               | Code PR; পরিবর্তনটি যেসব unit test-কে প্রভাবিত করে, #8084-এর প্রমাণ হিসেবে (`Gate / Quality`-এর বাইরে)                      | না             |
+| `Merge integrity (changelog + generated skills)` | Non-draft PR; changelog এবং generated skill-এর সমন্বয়                                                                      | হ্যাঁ, fork-সহ |
 
-### চাকরি: `quality-gate`
+#### ভুলে যাওয়া sibling test-এর প্রতিবেদন
 
-`test-coverage` পরে দৌড়াচ্ছে। ব্লকগুলি ব্যর্থতার উপর একত্রিত হয়।
+`npm run check:forgotten-sibling-tests` `Fast Quality Gates`-এর একটি পরামর্শমূলক ধাপ হিসেবে চলে এবং
+test-impact map-এর অন্তর্নিহিত import resolver পুনরায় ব্যবহার করে।
+পরিবর্তিত প্রতিটি production module-এর জন্য, candidate
+test-টি pull-request diff-এ অনুপস্থিত থাকলে এটি নির্ধারিত
+`changed module/symbol -> static consumer -> candidate sibling test` chain-এর প্রতিবেদন দেয়। যেকোনো বাধ্যতামূলক rollout-এর আগে calibration-এর জন্য Markdown summary এবং JSON result
+`forgotten-sibling-tests` workflow artifact হিসেবে সংরক্ষণ করা হয়।
 
-| স্ক্রিপ্ট                    | যাচাই করে                                                                                                                                                                            | ব্লকিং                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
-| `quality:collect`            | নির্গত `quality-metrics.json` (ESLint সতর্কতা গণনা, মার্জড শার্ড রিপোর্ট থেকে কভারেজ)                                                                                                | হ্যাঁ (র্যাচেটের উজানে) |
-| `quality:ratchet`            | `quality-baseline.json` এর প্রতিটি মেট্রিক প্রত্যাবর্তন করেনি (ESLint সতর্কতা ≤ বেসলাইন; কভারেজ ≥ বেসলাইন)                                                                           | হ্যাঁ                   |
-| `check:duplication`          | কোড ডুপ্লিকেশন (jscpd@4) `quality-baseline.json` তে বেসলাইন অতিক্রম করে না                                                                                                           | হ্যাঁ                   |
-| `check:complexity`           | ফাইল-স্তরের সাইক্লোমেটিক জটিলতা ক্যাপ অতিক্রম করে না (কোর ESLint `complexity` + `max-lines-per-function`)                                                                            | হ্যাঁ                   |
-| `check:cognitive-complexity` | জ্ঞানীয় জটিলতা র্যাচেট (`eslint-plugin-sonarjs`) — পৃথক ESLint পাস; CI রান উভয়ই একক `check:complexity-ratchets` ধাপ হিসেবে একত্রিত হয়                                             | হ্যাঁ                   |
-| `check:dead-code`            | অব্যবহৃত রপ্তানি / ফাইল র্যাচেট (নিপ) বেসলাইন বনাম রিগ্রেস করে না                                                                                                                    | হ্যাঁ                   |
-| `check:compression-budget`   | কম্প্রেশন বেঞ্চমার্ক বাজেট — প্রতি-ইঞ্জিন টোকেন-সঞ্চয় মেঝে প্রত্যাবর্তন করা উচিত নয়                                                                                                | হ্যাঁ                   |
-| `check:type-coverage`        | শতাংশ-টাইপড র্যাচেট (`type-coverage`) প্রত্যাবর্তন করে না; মূলত `typecheck:noimplicit:core` সাবসুম করে                                                                               | হ্যাঁ                   |
-| `check:codeql-ratchet`       | ওপেন CodeQL সতর্কতা গণনা প্রত্যাবর্তন করে না ( `gh api` মাধ্যমে পড়া হয়; টোকেন ছাড়াই গ্রেসফুল-এড়িয়ে যান) — রিফ্রেশ ক্যাডেন্স এবং ম্যানুয়াল ট্রিগার: নীচে "CodeQL ratchet" দেখুন | হ্যাঁ                   |
-| `check:type-scale-ratchet`   | কিট টাইপ স্কেল: 12 px এর নিচে মাপ এবং `src/` তে `font-bold` শুধুমাত্র নিচে যায় (`typeScaleSubFloorSizes`, `typeScaleFontBold`); এছাড়াও প্রি-কমিট হুকে                              | হ্যাঁ                   |
+Barrel re-export এবং dynamic import কেবল resolution diagnostic; এগুলো কখনোই কোনো
+বাধ্যতামূলক finding তৈরি করে না। পর্যালোচিত exception-গুলো
+`config/quality/forgotten-sibling-allowlist.json`-এ থাকে। প্রতিটি entry-তে consumer এবং candidate
+test-এর নাম, একটি সুনির্দিষ্ট rationale এবং একটি GitHub issue বা pull request-এর link থাকতে হবে। Malformed entry
+fail-closed হয়। কোনো exception মুছে ফেলা candidate test অথবা `.skip`/`.todo` যোগ করা diff-কে suppress করতে পারে না;
+assertion দুর্বল করা এবং অন্যান্য masking স্বাধীনভাবে বাধ্যতামূলক
+`check:test-masking` gate-এর আওতায় থাকে।
 
-### চাকরি: `quality-extended`
+### Job: `lint`
 
-মিশ্র কাজ, কোন জব-লেভেল `continue-on-error` ছাড়া: একটি ধাপ যা `--ratchet` পাস করে একটি পরিমাপিত রিগ্রেশন বনাম `quality-baseline.json` এ কাজটি ব্যর্থ করে। শুধুমাত্র `check:circular-deps` এবং স্ক্যানার ইনস্টল করার ধাপটি উপদেশমূলক (স্টেপ-লেভেল `continue-on-error: true`)। বহিরাগত স্ক্যানার `gh release download` এর মাধ্যমে ইনস্টল করা হয়; যখন gitleaks অনুপস্থিত থাকে তখন `check:secrets` সেলফ-স্কিপস (প্রস্থান 0), যখন তাদের পরিমাপ অনুপস্থিত থাকে তখন `check:vuln-ratchet`, `check:workflows` এবং `check:openapi-breaking` বন্ধ হয়ে যায়।
+`main` বা `release/**`-এ গৃহীত PR-গুলোর code change-এর জন্য চলে। ব্যর্থ হলে merge আটকে দেয়।
 
-| স্ক্রিপ্ট                | যাচাই করে                                                                                                                                                                                               | ব্লকিং                                             |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `check:circular-deps`    | কোন সার্কুলার নির্ভরতা নেই (dpdm)                                                                                                                                                                       | **উপদেষ্টা**                                       |
-| `check:bundle-size`      | বান্ডিল আকার ক্যাপ অতিক্রম না; একটি পরিমাপযোগ্য আকারও ব্যর্থ হয়                                                                                                                                        | **--ratchet দিয়ে ব্লক করা**                       |
-| `check:secrets`          | বাইনারি অনুপস্থিত থাকলে সিক্রেট স্ক্যানিং (gitleaks) — এড়িয়ে যায়                                                                                                                                     | **--ratchet দিয়ে ব্লক করা**                       |
-| `check:vuln-ratchet`     | নির্ভরতা দুর্বলতা (ওএসভি-স্ক্যানার) — `--ratchet` INCOMPLETE হিসাবে ব্যর্থ হয় না (প্রস্থান 2) যদি পরিমাপ না করা হয়                                                                                    | **--ratchet দিয়ে ব্লক করা**                       |
-| `check:workflows`        | কর্মপ্রবাহ লিন্ট (অ্যাকশনলিন্ট + zizmor); missing/broken স্ক্যানার, অবৈধ রিপোর্ট বা অনুপস্থিত র্যাচেট বেসলাইন INCOMPLETE হিসাবে ব্যর্থ হয়। বৈধ ফলাফল নির্বাচিত strict/advisory/ratchet নীতি অনুসরণ করে | মৃত্যুদন্ড প্রয়োজন; CI তে zizmor ratchet ব্লক করা |
-| `check:openapi-breaking` | পিন করা ইভেন্ট কমিটের বিরুদ্ধে পাবলিক API চুক্তি (PR মার্জ-বেস, পুশ আগে, মার্জ-গ্রুপ বেস; scheduled/manual চেকআউট ফার্স্ট প্যারেন্ট); প্রয়োজনীয় পরিমাপ ব্যর্থ হয় বন্ধ                                | **--ratchet দিয়ে ব্লক করা**                       |
+| স্ক্রিপ্ট (`npm run ...`)         | যাচাই করে                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ব্লকিং                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| `check:node-runtime`              | Node.js সংস্করণ সমর্থিত পরিসরের মধ্যে রয়েছে                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | হ্যাঁ                                       |
+| `check:cycles`                    | `src/` + `open-sse/`-এর সবগুলোতে সার্কুলার ইমপোর্ট (AST-ভিত্তিক, tsconfig `paths` সমাধান করা হয়েছে)। যেকোনো সাইকেল থাকলেই Bare 1 দিয়ে প্রস্থান করে ( #15281 থেকে fail-closed) এবং SCC-গুলো তালিকাভুক্ত করে। `check:cycles:ratchet` (CI-তে যা চলে) `quality-baseline.json`-এর `metrics.cycles` ceiling ছাড়িয়ে গেলে ব্লক করে — বর্তমানে 14, `direction: down`, তাই এটি কেবল কমতে পারে (#15159 G-01/G-02)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | হ্যাঁ (ratchet)                             |
+| `check:boundary`                  | `open-sse → src` coupling: engine থেকে app-এ unique file-to-file imports (`scripts/quality/measure-boundary.mjs`; edge list-টি v4 core/module-split remediation backlog)। Bare = advisory report (`quality:boundary`-এর মতোই)। `check:boundary:ratchet` (CI-তে যা চলে, `quality.yml` fast-gates ratchet loop-এও রয়েছে) `quality-baseline.json`-এর `metrics.boundaryOpenSseToSrc` ceiling ছাড়িয়ে গেলে ব্লক করে — পরিমাপ করা 771 দিয়ে seeded, `direction: down`; `--update` কেবল এটি কমাতে পারে; PR-গুলোর ক্ষেত্রে base-relative (`--base-ref`, নিচে দেখুন)                                                                                                                                                                                                                                                                                                                                                                                                                                          | হ্যাঁ (ratchet)                             |
+| `check:route-validation:t06`      | সব রুটে Zod schema উপস্থিত রয়েছে (Tier 6 policy)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | হ্যাঁ                                       |
+| `check:any-budget:t11`            | `@ts-expect-error // any`-এর সংখ্যা বাজেট অতিক্রম করে না (টিয়ার ১১ ক্যাটরাকা)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | হ্যাঁ                                       |
+| `check:provider-consistency`      | `providers.ts`-এর প্রতিটি provider-এর জন্য `providerRegistry.ts`-এ একটি মিলে যাওয়া এন্ট্রি আছে (এবং উল্টোটিও, allowlist-এর আওতায়)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | হ্যাঁ                                       |
+| `check:model-lifecycle`           | হাতে রক্ষণাবেক্ষণ করা তিনটি routing table চেক-ইন করা lifecycle snapshot (#11503)-এর সঙ্গে সামঞ্জস্যপূর্ণ থাকে: `FITNESS_TABLE` (`taskFitness.ts`) এমন কোনো retired id-এর স্কোর নির্ধারণ করে না যেটি `REGISTRY` route করতে পারে; প্রতিটি `BUILT_IN_ALIASES` target `REGISTRY`-তে উপস্থিত এবং retired-id snapshot-এ অনুপস্থিত; `REGISTRY`-তে থাকা প্রতিটি retired id forward করা হয় অথবা `allowedRetiredInCatalog`-এ তালিকাভুক্ত থাকে; এবং `DEFAULT_DEGRADATION_MAP`-এর কোনো source বা target ওই snapshot-এ retired হিসেবে উপস্থিত নয়। এটি প্রমাণ করে না যে কোনো model বর্তমানে একটি live upstream দ্বারা পরিবেশিত হচ্ছে। Offline — `config/quality/model-lifecycle.json`-এর সঙ্গে তুলনা করে, যা হাতে `npm run quality:refresh-model-lifecycle` (network; CI-তে সংযুক্ত নয়) দিয়ে refresh করা হয়। `allowedRetiredInCatalog` হলো একটি burn-down ratchet: tracking issue ছাড়া কোনো entry যোগ করবেন না।                                                                                                | হ্যাঁ                                       |
+| `check:fetch-targets`             | client-side `src/`-এর প্রতিটি `fetch("/api/...")` একটি বাস্তব `route.ts`-এ resolve হয়                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | হ্যাঁ                                       |
+| `check:deps`                      | repo-র প্রতিটি `package.json`-জুড়ে `npm install`-যোগ্য সব dependency `dependency-allowlist.json`-এ রয়েছে; নতুন unpinned বা slopsquatted package চিহ্নিত করা হয়                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | হ্যাঁ                                       |
+| `audit:deps`                      | পাঁচটি স্বতন্ত্র lockfile-এর (root, Electron, OpenCode plugins v1/v2 এবং provider) ওপর npm audit করা হয়। High এবং critical advisory-গুলো ওই root-গুলোর কোনো `package.json` বা `package-lock.json` পরিবর্তনকারী pull request-কে, এবং প্রতিটি non-PR run-কে (nightly Release-Green base-red খোলে), বাধা দেয়; অন্যান্য pull request একটি warning পায়। `config/quality/dependency-audit-exceptions.json`-এ পর্যালোচিত, মেয়াদোত্তীর্ণ হওয়া-নির্ধারিত exception-গুলো (`check:vuln-ratchet`-এর সঙ্গে শেয়ার করা) একটি dev-only package-এর তালিকাভুক্ত, non-critical advisory কভার করতে পারে; নিচের "Dependency advisory exceptions" দেখুন। অনুপস্থিত বা ব্যর্থ audit-গুলো INCOMPLETE এবং বাধা সৃষ্টি করে। প্রতিটি scope-এর lock hash ও report সংরক্ষণ করা হয়।                                                                                                                                                                                                                                           | হ্যাঁ                                       |
+| `check:lockfile`                  | `package-lock.json` অখণ্ডতা — https রেজিস্ট্রি, integrity হ্যাশ, কোনো host override নয়                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | হ্যাঁ                                       |
+| `check:licenses`                  | উৎপাদন নির্ভরতার জন্য SPDX লাইসেন্সের অনুমোদিত তালিকা                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | হ্যাঁ                                       |
+| `check:tracked-artifacts`         | কোনো build artifact / committed `node_modules` symlink নয় (এটি husky pre-commit-এও চলে; pre-push ইচ্ছাকৃতভাবে হালকা — #6716)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | হ্যাঁ                                       |
+| `check:ai-attribution`            | PR commit, title বা body-তে কোনো AI/bot `Co-Authored-By` trailer বা AI-generation footer নয় — কঠোর নিয়ম #16 (`quality.yml`-এর fast-gates loop-এ PR→`release/**`-এর জন্য — event payload পড়ে, PR-এর বাইরে no-op — এবং PR→`main`-এর জন্য `ci.yml` lint-এ শুধু PR-সংক্রান্ত একটি ধাপ; এছাড়াও husky `commit-msg` hook; মানব co-author অনুমোদিত; #14436)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `check:vitest-exclusions`         | প্রতিটি Vitest exclusion-এ একটি tracking issue-এর নাম থাকতে হবে এবং সেটি `config/quality/vitest-exclusions.json`-এ উপস্থিত থাকতে হবে (#13204)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | হ্যাঁ                                       |
+| `check:file-size`                 | Source file (`.ts`/`.tsx` in `src/`, `open-sse/`, `electron/`, `bin/`) `cap`-এর সীমার মধ্যে এবং test file (`*.test.ts(x)`) `testCap`-এর মধ্যে থাকতে হবে; `file-size-baseline.json`-এ (`frozen` / `testFrozen`) হিমায়িত file-গুলো তাদের নথিভুক্ত আকারের চেয়ে বড় হতে পারবে না                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | হ্যাঁ                                       |
+| `check:error-helper`              | এক্সিকিউটর/হ্যান্ডলারগুলোর ত্রুটি-প্রতিক্রিয়ায় `buildErrorBody()` / `sanitizeErrorMessage()` ব্যবহার করা হয় (কঠোর নিয়ম #12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | হ্যাঁ                                       |
+| `check:migration-numbering`       | মাইগ্রেশন ফাইলের নাম: পুরোনো `001`–`241` সিরিজটি অপরিবর্তনীয় এবং নতুন ফাইলগুলোর নাম `YYYYMMDDHHMMSS_<description>.sql`। PR-এর বেসের বিপরীতে এটি মুছে ফেলা মাইগ্রেশন, সামঞ্জস্যের এন্ট্রি ছাড়া নাম পরিবর্তন করা মাইগ্রেশন, এবং এমন ভুল-ক্রমের বা সম্পাদিত মাইগ্রেশন প্রত্যাখ্যান করে যার চূড়ান্ত স্কিমা কমিউট করে না। কমিটে `src/lib/db/migrations/`-এর অধীনে কোনো ফাইল স্টেজ করা হলে এটি husky pre-commit হুকেও চলে (শুধু নাম, ডুপ্লিকেট এবং অপরিবর্তনীয় সিরিজ পরীক্ষা করে; বেসের সঙ্গে তুলনা CI-তেই থাকে — #20578)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `check:public-creds`              | `publicCreds.ts`-এর বাইরে কোনো লিটারাল OAuth `client_id`/`client_secret` বা Firebase Web কী নেই (কঠোর নিয়ম #11)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | হ্যাঁ                                       |
+| `check:db-rules`                  | `src/lib/db/` মডিউলের বাইরে কোনো raw SQL নেই; `localDb.ts` থেকে কোনো barrel-import নেই (কঠোর নিয়ম #2/#5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | হ্যাঁ                                       |
+| `check:known-symbols`             | তাদের dispatch table-এ নিবন্ধিত provider executor, routing strategy এবং translator-গুলো ডিস্কের ফাইলগুলোর সঙ্গে মেলে — কোনো অনাথ বা অনির্ধারিত symbol নেই                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | হ্যাঁ                                       |
+| `check:route-guard-membership`    | child process চালু করে এমন প্রতিটি route-কে `isLocalOnlyPath()` দ্বারা শ্রেণিবদ্ধ করা হয়েছে (কঠোর নিয়ম #15/#17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | হ্যাঁ                                       |
+| `check:test-discovery`            | রিপোর প্রতিটি `*.test.ts` / `*.spec.ts` ফাইল অন্তত একজন টেস্ট রানার দ্বারা সংগ্রহ করা হয় (র্যাচেট: `test-discovery-baseline.json`-এর অনাথ তালিকা কেবল ছোট হতে পারে)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | হ্যাঁ                                       |
+| `check:test-tla-order`            | `tests/unit`-এর কোনো `node:test` ফাইল টেস্ট রেজিস্টার করে, টপ-লেভেল `await`-এ পৌঁছায়, তারপর আরও টেস্ট রেজিস্টার করে না (#18045; র্যাচেট: `test-tla-order-allowlist.json` কেবল ছোট হতে পারে)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | হ্যাঁ                                       |
+| `check:agent-skills-sync`         | জেনারেট করা agent-skills আর্টিফ্যাক্টগুলো তাদের সোর্স ক্যাটালগের সঙ্গে মিলে যায় (কোনো ড্রিফট নেই)। রিলিজ মোডে প্রতিটি স্কিল পরীক্ষা করা হয়; একটি ফিচার PR (`pr` মোডে) কেবল সেই স্কিলগুলো পরীক্ষা করে যেগুলোর জেনারেট করা টেক্সট এটি সম্পাদনা করে — দেখুন [জেনারেট করা ফাইল এবং ডেরাইভড বেসলাইন](#generated-files-and-derived-baselines-written-at-release)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `check:provider-asset-provenance` | প্রোভাইডারের লোগো/অ্যাসেটগুলোর সঙ্গে রেকর্ড করা প্রোভেন্যান্স এন্ট্রি থাকে                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `lint:json`                       | JSON কনফিগারেশন ফাইলগুলো পার্স হয় এবং রিপোর লিন্ট নিয়ম মেনে চলে                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `typecheck:core`                  | কোনো ত্রুটি ছাড়া TypeScript কম্পাইলেশন (শুধু পরামর্শমূলক সতর্কতা)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | হ্যাঁ                                       |
+| `typecheck:noimplicit:core`       | কঠোর `noImplicitAny` — ভবিষ্যৎমুখী; অনেক পূর্ব-বিদ্যমান কল সাইটে এখনও অ্যানোটেশন প্রয়োজন                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | **পরামর্শমূলক** (`continue-on-error: true`) |
+| `check:dashboard-typecheck`       | `tsc` শুধুমাত্র `src/app/(dashboard)/**`-এর জন্য প্রযোজ্য (#7033) — `typecheck:core`-এর বাছাইকৃত 27-ফাইলের অনুমোদিত তালিকায় কোনো dashboard TSX অন্তর্ভুক্ত নেই, এবং `next build`-ও কখনও এটির টাইপ-চেক করে না (`next.config.mjs`-এ `ignoreBuildErrors: true` সেট করা আছে), তাই সেখানে orphaned-identifier regression (#6625/#6909) CI-এর কাছে অদৃশ্য ছিল। একটি স্থির per-file/per-TS-code count baseline (`config/quality/dashboard-typecheck-baseline.json`, `check:known-symbols`-এর মতো একই stale-enforcement প্যাটার্ন)-এর সঙ্গে পার্থক্য নির্ণয় করে — baselined count-এর অতিরিক্ত শুধুমাত্র নতুন ত্রুটিগুলোই gate ব্যর্থ করে; কোনো পূর্ব-বিদ্যমান ত্রুটি ঠিক হলে `--update` দিয়ে ratchet down করুন।                                                                                                                                                                                                                                                                                             | হ্যাঁ                                       |
+| `check:build-typecheck`           | `tsconfig.build.json`-এর ওপর সম্পূর্ণ-অ্যাপ production type check (`src`, `open-sse`, `packages`, `bin`, `scripts`, `electron/**/*.d.ts`), যে surface-গুলো `typecheck:core`-এর 27-ফাইলের অনুমোদিত তালিকা এবং dashboard gate কভার করে না। `config/quality/build-typecheck-baseline.json`-এর সঙ্গে পার্থক্য নির্ণয় করে; প্রতি-(file, code) count নতুন বা বৃদ্ধি পেলে ব্যর্থ হয়, count কমলে আপনাকে ratchet করতে বলে। রানটিতে নতুন বা বৃদ্ধি পাওয়া কোনো pair থাকলে `--force-regressions` না দেওয়া পর্যন্ত `--update` প্রত্যাখ্যান করে, এবং কোনো file নতুন করে নীরব হয়ে গেলে `--force-nocheck` না দেওয়া পর্যন্ত প্রত্যাখ্যান করে; তাই green পাওয়ার জন্য baseline বিস্তৃত করা এবং স্থায়ী silence অনুমোদন করা দুটি পৃথক, ইচ্ছাকৃত কাজ। সাধারণ `--force` প্রত্যাখ্যাত হয়। এছাড়াও `config/quality/ts-nocheck-baseline.json`-এর বিরুদ্ধে build scope-এ `@ts-nocheck` স্ক্যান করে, কারণ এটি ব্যবহারকারী কোনো file মোটেও কোনো diagnostic রিপোর্ট করে না এবং অন্যথায় প্রতিটি gate-এর কাছেই অদৃশ্য থাকবে। | হ্যাঁ                                       |
 
-### চাকরি: `docs-sync-strict`
+#### দুটি typecheck program ভিন্নভাবে উত্তর দেয়
 
-প্রতিটি PR থেকে `main` পর্যন্ত চলে। ব্লকগুলি ব্যর্থতার উপর একত্রিত হয়।
+`typecheck:core` এবং `check:build-typecheck` ভিন্ন options-এর অধীনে ভিন্ন
+program compile করে, এবং একই file একটিতে ত্রুটিমুক্ত হলেও অন্যটিতে ত্রুটিতে পূর্ণ
+হতে পারে।
 
-| স্ক্রিপ্ট                      | যাচাই করে                                                                                                                               | ব্লকিং                               |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `check:docs-all`               | মেটা-গেট যা ক্রমানুসারে নিচের 6টি সাব-গেট চালায়                                                                                        | হ্যাঁ                                |
-| ↳ `check:docs-sync`            | CHANGELOG / OpenAPI সংস্করণের ধারাবাহিকতা; রিলিজ মোড এছাড়াও 66 `llm.txt` মিরর এবং অনুবাদিত CHANGELOG বিভাগ (PR মোড: মিরর সম্মত)        | হ্যাঁ                                |
-| ↳ `check:docs-counts`          | গদ্যে গণনা (প্রদানকারীর সংখ্যা, স্থানান্তর গণনা, ইত্যাদি)। দুটি মোড: `pr` বৈশিষ্ট্য PRs, `release` অন্যত্র — নীচে "উত্পন্ন মান" দেখুন   | হ্যাঁ                                |
-| ↳ `check:env-doc-sync`         | `.env.example` তে প্রতিটি env var একটি ডক্স টেবিলে নথিভুক্ত করা হয় এবং এর বিপরীতে                                                      | হ্যাঁ                                |
-| ↳ `check:deprecated-versions`  | ডক্সে কোনো অবচয়িত সংস্করণ স্ট্রিং নেই                                                                                                  | হ্যাঁ                                |
-| ↳ `check:doc-links`            | ডক্সে অভ্যন্তরীণ মার্কডাউন লিঙ্কগুলি বাস্তব ফাইলগুলিতে সমাধান করে (`[text]`/`(path)` ফর্ম)                                              | হ্যাঁ                                |
-| ↳ `check:fabricated-docs`      | রুট, env vars, CLI কমান্ড, হুকের নাম এবং ডক্সে উদ্ধৃত ফাইল পাথ কোডবেসে বিদ্যমান। `--strict` এর মাধ্যমে শক্ত গেট; পতাকা ছাড়া soft-fail. | হ্যাঁ ( CI তে `--strict` এর মাধ্যমে) |
-| `check:cli-i18n`               | CLI `t()` কী `bin/cli/locales/en.json` তে বিদ্যমান (উভয় মোড); শুধুমাত্র রিলিজ মোডে `en.json` সহ pt-BR/zh-CN/zh-TW প্যারিটি             | হ্যাঁ                                |
-| `check:openapi-coverage`       | OpenAPI স্পেক বাস্তব রুটের অন্তত একটি র্যাচেটেড ফ্লোর কভার করে                                                                          | হ্যাঁ                                |
-| `check:openapi-security-tiers` | `openapi.yaml` তে নিরাপত্তা স্তরের টীকাগুলি `routeGuard.ts` শ্রেণীবিভাগের সাথে সামঞ্জস্যপূর্ণ                                           | **উপদেষ্টা**                         |
-| `check:openapi-routes`         | `openapi.yaml` এর প্রতিটি পথ একটি বাস্তব `route.ts` প্রতি সংকল্প করে (অ্যান্টি-হ্যালুসিনেশন)                                            | হ্যাঁ                                |
-| `check:docs-symbols`           | `docs/**/*.md` তে প্রতিটি `/api/...` রেফারেন্স একটি বাস্তব `route.ts` (অ্যান্টি-হ্যালুসিনেশন) এর প্রতি মীমাংসা করে                      | হ্যাঁ                                |
-| `i18n translation drift`       | `docs/i18n/**` মিরর বনাম `.i18n-state.json` — PRs এ পরামর্শ (আয়না অনুবাদ তরঙ্গ দ্বারা সতেজ হয়), ধাক্কা এবং রাতের বেলায় কঠোর          | **উপদেষ্টা** PRs                     |
+`tsconfig.build.json`-এ `"strict": false` সেট করা আছে, তাই `noImplicitAny` বন্ধ। Core
+config আরও কঠোর options-সহ বাছাইকৃত 27-ফাইলের অনুমোদিত তালিকা compile করে এবং প্রতিটি
+entry-র import graph অনুসরণ করে, তাই build program-এ কখনও উপস্থিত হয় না এমন
+file-ও সেখানে চেক হয়।
 
-#### অনুবাদ আয়নাগুলি প্রাপ্ত ফাইলগুলি (PR মোড বনাম রিলিজ মোড)
+কোনো file typed কি না তা বিচার করার সময় এর ফলাফল গুরুত্বপূর্ণ: **`check:build-typecheck`-এর
+অধীনে শূন্য diagnostic মানে শূন্য নয়**। 26টি file থেকে
+`@ts-nocheck` সরিয়ে দেখা গেছে, build program-এ এর মধ্যে 23টি ত্রুটিমুক্ত; এদের
+মধ্যে ষোলোটি strict program-এ প্রায় 120টি implicit-any ত্রুটি প্রকাশ করেছে। কোনো
+file-কে ত্রুটিমুক্ত বলার আগে উভয়টিই পরীক্ষা করুন।
 
-একটি বৈশিষ্ট্য PR শুধুমাত্র ইংরেজি উত্স সম্পাদনা করে। `docs/i18n/<locale>/**` মিরর (66 `llm.txt` কপি এবং অনূদিত `CHANGELOG.md` ফাইল সহ) এবং `.i18n-state.json` অনুবাদ তরঙ্গ (`docs/i18n-*` / `chore/i18n-*` শাখা, নির্ধারিত `i18n-mirror-refresh.yml`) এবং প্রকাশ (`npm run release:sync-changelog-i18n`) দ্বারা এক ধাপে পুনর্লিখন করা হয়। তাই মিরর গেট দুটি মোডে চলে, `scripts/check/lib/gateMode.mjs` দ্বারা সমাধান করা হয় (`--mode=pr|release`, তারপর `OMNIROUTE_GATE_MODE`, তারপর অ্যাকশন ইভেন্ট; একটি স্থানীয় রান হল `release`):
+### Job: `quality-gate`
 
-- `check:docs-sync` — রিলিজ মোড প্রতিটি চেক চালায়। PR মোড package.json/OpenAPI সংস্করণ, রুট CHANGELOG শিরোনাম এবং সুপারসেড-ডক্স গার্ড রাখে এবং `llm.txt` মিরর কপিগুলির জন্য `SKIP reason=pr-mode` প্রিন্ট করে এবং অনূদিত CHANGELOG বিভাগ — যদি না PR মিরর লেখে: একটি প্রধান শাখা `docs/i18n/**` এর লেখক হিসাবে ঘোষিত হয়, যখন `config/quality/derived-paths/*.json` ফ্যামিলিতে কঠোরভাবে কাজ করে, উভয়ই পরীক্ষা করে একটি পরিবর্তন যার নিজস্ব পার্থক্য `docs/i18n/<locale>/llm.txt` বা `CHANGELOG.md` সম্পাদনা করে তা কঠোরভাবে পরীক্ষা করে। ডিফ বেস একটি depth-1 চেকআউটে ( `docs-sync-strict` জব) সমাধান করে না, তাই PR মোড এমন একটি চেকও চালায় যার কোন ভিত্তির প্রয়োজন নেই: প্রতিটি `llm.txt` আয়না অবশ্যই থাকতে হবে, এর `---` বিভাজক রাখতে হবে এবং মূল বডি বা বেশিরভাগ আয়না শেয়ার করে বডি বহন করে। একটি ভিত্তি যা সরানো সমস্ত আয়নাকে সমানভাবে বাসি ছেড়ে দেয় এবং পাস করে; একটি আয়না একটি হাত সম্পাদনা ব্যর্থ হয়. অনূদিত `CHANGELOG.md` ফাইলগুলির একটি depth-1 PR চেকআউটে এমন কোন চেক নেই।
-- প্রি-কমিট হুক `check-docs-sync.mjs --mode=pr` চালায়: একটি কমিট কি করে তার উপর বিচার করা হয়। পতাকা ছাড়া একটি স্থানীয় রান হল রিলিজ মোড, এবং একটি মার্জড PR যা রুট `llm.txt` সম্পাদনা করে তরঙ্গটি না চলা পর্যন্ত সেই বেসটিতে প্রতিটি পরবর্তী কমিট ব্লক করবে। একই নিয়ম যেকোন মোড-সচেতন গেট একটি হাস্কি হুক রানের জন্য ধারণ করে: হুক `--mode=pr` পাস করে, এবং কঠোর রায় রিলিজ-মোড রানের সাথে থাকে (রিলিজ PR, `main` তে ঠেলে, একটি সাধারণ স্থানীয় রান)।
-- মিরর-কন্টেন্ট ইউনিট পরীক্ষা (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`, `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`, `docs/*-locales`) — রিলিজ মোড প্রতিটি লোকেলে জোর দেয়। PR মোড `.i18n-state.json` (পুরো-ফাইল হ্যাশ, বা পরীক্ষার পিন বিভাগের রেকর্ডকৃত সেকশন হ্যাশ) অনুসারে ইংরেজি উৎসের সাথে বর্তমান থাকা আয়নাগুলিকে জোর করে এবং একটি কারণ সহ বাসিগুলিকে এড়িয়ে যায়। উভয় মোডে প্রতিটি লোকেলের জন্য `target_hash` প্রোভেন্যান্স চেক চালানো হয়। সতেজতা প্রতি `## ` বিভাগে, ইউনিট `run-translation.mjs` হ্যাশ; একটি দীর্ঘ অংশ (এই ফাইলের গেট ইনভেন্টরি এটির প্রায় অর্ধেক) মানে এতে যে কোনও সম্পাদনা সেই আয়নাগুলিকে বাসি করে দেয় এবং তাদের পিআর-মোড দাবিগুলি পরবর্তী তরঙ্গ পর্যন্ত এড়িয়ে যায়। ইংরেজি উৎসের একটি অ্যাঙ্কর যা আর ধারণ করে না পুরো-ফাইলের তুলনাতে ফিরে আসে।
-- `i18n translation drift` — PRs এর উপর পরামর্শ, পুশের উপর কঠোর, রাত্রিকালীন এবং রিলিজ কাট, তাই একটি বাসি আয়না রিলিজে পাঠানো যাবে না।
+`lint`-এর পরে চলে (এটি lint job-এর ESLint report পড়ে), unit shard-গুলো এবং
+`test-coverage`-এর সঙ্গে সমান্তরালে: এটি coverage-এর জন্য অপেক্ষা করে না।
+ব্যর্থ হলে merge আটকে দেয়।
 
-`scripts/i18n/sync-llm-mirrors.mjs` (এছাড়াও `syncLlmMirrors()` হিসাবে রপ্তানি করা হয়, `--dry-run` সহ) `llm.txt` মিররগুলিকে পুনর্লিখন করে; রিলিজ রিফ্রেশ, অনুবাদ তরঙ্গ এবং নির্ধারিত `i18n-mirror-refresh.yml` এটি চালায় (রিফ্রেশ একটি ড্রাই রানের সাথে বাসি `llm.txt` মিরর সনাক্ত করে, যেহেতু ড্রিফ্ট রিপোর্ট তাদের তালিকাভুক্ত করে না এবং `check:docs-all` আগে তাদের সিঙ্ক করে)।
+| স্ক্রিপ্ট                    | যাচাই করে                                                                                                                                                                        | ব্লকিং                      |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `quality:collect`            | `quality-metrics.json` তৈরি করে (lint job-এর রিপোর্ট থেকে ESLint warning/error গণনা, OpenAPI এবং i18n UI coverage; এই job-এ কোনো coverage রিপোর্ট নেই)                           | হ্যাঁ (ratchet-এর upstream) |
+| `quality:ratchet`            | `quality-baseline.json`-এর `coverage.*` ছাড়া প্রতিটি metric-এ regression হয়নি (`--allow-missing --except coverage.`; ESLint warnings ≤ baseline)                               | হ্যাঁ                       |
+| `check:duplication`          | Code duplication (jscpd@4) `quality-baseline.json`-এর baseline অতিক্রম করে না                                                                                                    | হ্যাঁ                       |
+| `check:complexity`           | ফাইল-স্তরের cyclomatic complexity cap অতিক্রম করে না (core ESLint `complexity` + `max-lines-per-function`)                                                                       | হ্যাঁ                       |
+| `check:cognitive-complexity` | Cognitive complexity ratchet (`eslint-plugin-sonarjs`) — আলাদা ESLint pass; CI দুটিকে একত্র করে একক `check:complexity-ratchets` ধাপ হিসেবে চালায়                                | হ্যাঁ                       |
+| `check:dead-code`            | অব্যবহৃত exports / files-এর ratchet (knip) baseline-এর তুলনায় regression করে না                                                                                                 | হ্যাঁ                       |
+| `check:compression-budget`   | Compression benchmark budget — প্রতি-engine token-savings floor-এ regression হয় না                                                                                              | হ্যাঁ                       |
+| `check:type-coverage`        | Percent-typed ratchet (`type-coverage`)-এ regression হয় না; এটি মূলত `typecheck:noimplicit:core`-কে অন্তর্ভুক্ত করে                                                             | হ্যাঁ                       |
+| `check:codeql-ratchet`       | Open CodeQL alert count-এ regression হয় না (`gh api` ব্যবহার করে পড়ে; token ছাড়া graceful-skip করে) — refresh cadence এবং manual trigger-এর জন্য নিচের "CodeQL ratchet" দেখুন | হ্যাঁ                       |
+| `check:type-scale-ratchet`   | Kit type scale: `src/`-এর ভিতরে 12 px-এর কম sizes এবং `font-bold` কেবল কমতে পারে (`typeScaleSubFloorSizes`, `typeScaleFontBold`); pre-commit hook-এও আছে                         | হ্যাঁ                       |
 
-`docs/diagrams/` অধীনে বারোটি README SVGs তৈরি হয় (`scripts/docs/gen-readme-<name>.mjs`; `npm run docs:readme-diagrams` তাদের সকলকে পুনরুত্পাদন করে)। প্রতিটির একটি বাইট-তুলনা ইউনিট পরীক্ষা রয়েছে (`tests/unit/docs/readme-*-svg.test.ts`, job `test-unit`) যা ব্যর্থ হয় যখন প্রতিশ্রুতিবদ্ধ ফাইলটি রিলিজ মোডে বাসি হয়; একটি PR এ, `check:generated-artifacts` একটি SVG PR সম্পাদনাগুলি বিচার করে এবং বেসের ড্রিফ্টটি রিলিজ রিফ্রেশের জন্য ছেড়ে দেওয়া হয় (দেখুন [জেনারেটেড ফাইল এবং প্রাপ্ত বেসলাইন](#generated-files-and-derived-baselines-written-at-release) ) — এবং `check:docs-counts` তাদের `<text>` নোড — থেকে ক্যানোনিকাল সংখ্যাগুলি পড়ে যার কারণে আউটলাইন করা `<text>` ফাইলের প্রতিটি ধাপে আউটলাইন করা হয়। SVG ক্যানোনিকাল-সংখ্যার চেক `SVG_DIAGRAM_FILES` (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`, `free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`, `tier-cascade.svg`, প্লাস `public/images/tier-flow-dark.svg` এবং `tier-flow-light.svg`; ফ্রি-এভার, ক্যাটালগ-এন্ট্রি, রেকারিং-পুল এবং স্কোরিং-ফ্যাক্টর দাবিগুলিও `promise-pillars.svg`, `free-tier-budget.svg` এবং `strategies-grid.svg` পড়ে। এই জেনারেটরগুলি যে গণনাগুলি আঁকেন (প্রোভাইডার মোট, MCP টুলস, রাউটিং কৌশল, ফ্রি-অস্থায়ী প্রদানকারী, …) ফ্যাক্ট স্ন্যাপশট `docs/reference/derived-facts.json` `scripts/docs/readmeFacts.mjs` মাধ্যমে আসে, লিটারাল থেকে নয়, তাই যে কোনও শাখায় একটি ডায়াগ্রাম পুনরুত্পাদন করা প্রতিশ্রুতিবদ্ধ ফাইলটি পুনরুত্পাদন করে। `free-tier-budget.svg` একই স্ন্যাপশট থেকে তার সারিগুলি আঁকে (`code.freeTierBudget`, ক্যাটালগ সারাংশ তথ্য অনুসন্ধানের রেকর্ড), তাই `FREE_MODEL_BUDGETS` এ পরিবর্তন CI লাল করার পরিবর্তে পরবর্তী রিফ্রেশে কার্ডে পৌঁছায়।
+#### `test-coverage`-এ coverage ratchet চলে
 
-### প্রাপ্ত মান: `pr` এবং `release` গেট মোড
-
-একটি বৈশিষ্ট্য PR কখনই এমন একটি মান লেখে না যা তার ভিত্তির অবস্থার উপর নির্ভর করে: প্রদানকারী, মাইগ্রেশন, MCP- টুল এবং কৌশল গণনা, README SVG সংখ্যা, তথ্যের স্ন্যাপশট। এক ধাপে তাদের সকলের পুনরায় গণনা করা হয়, `npm run release:refresh-derived`, রিলিজ দ্বারা পরিচালিত হয় এবং রাত্রিকালীন প্রাপ্ত-রিফ্রেশ PR দ্বারা। তাই** রিলিজের মধ্যে বেস ডিজাইন দ্বারা লাইভ কোডের পিছনে থাকে** , এবং একটি গেট বা পরীক্ষা যা লাইভ কোডের সাথে গাছের তুলনা করে একটি ভাইবোন একটি প্রদানকারী যোগ করার পরে প্রতিটি PR এ লাল হবে। যে গেটগুলি প্রাপ্ত মান বিচার করে তাই দুটি মোডের একটিতে চলে, `scripts/check/lib/gateMode.mjs` দ্বারা সমাধান করা হয় (প্রথম ম্যাচে জয়):
-
-1. কমান্ড লাইনে`--mode=pr|release` ;
-2. `OMNIROUTE_GATE_MODE` পরিবেশ পরিবর্তনশীল (`pr` বা `release`);
-3. স্বয়ংক্রিয়, GitHub অ্যাকশন ইভেন্ট থেকে: একটি `pull_request` যার মাথা `release/v*` নয় , একটি `merge_group`, বা `omni-queue/**` → `pr` তে ধাক্কা ; অন্য সবকিছু (ধাক্কা, সময়সূচী, প্রেরণ, রিলিজ PR `release/v* → main`, যেকোনো স্থানীয় রান) → `release`।
-
-কি `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) প্রতিটি মোডে ব্যর্থ হয়:
-
-| মোড       | ব্যর্থ হয়                                                                                                                                                                                                                                                                                                                                                                                                                         | লাইভ ফ্যাক্ট দরকার |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `release` | প্রতিটি চেক, গাছ থেকে সংগৃহীত তথ্যের বিরুদ্ধে কঠোর সমতা (গেটের সর্বদা যে আচরণ ছিল): একটি বাসি গণনা, সংস্করণ, কভারেজ ফ্লোর বা SVG সংখ্যা একটি STRICT ড্রিফট                                                                                                                                                                                                                                                                         | হ্যাঁ              |
-| `pr`      | শুধুমাত্র পরিবর্তনটি যা করেছে, একই দাবি নিষ্কাশনকারীর সাথে PR বেসের সাথে ভিন্ন: (1) একটি পরিচালিত মান যা সেই চেক এবং ফাইলের জন্য বেসে বিদ্যমান ছিল না ("PR একটি পরিচালিত সংখ্যা সম্পাদনা করেছে — বেস টেক্সটে লাইন পুনরুদ্ধার করেছে"); (2) একটি প্রয়োজনীয় দাবি বেস বহন এবং মাথা হারিয়ে. যে বিষয়বস্তু পরিবর্তনের জন্য কোন তথ্যের প্রয়োজন নেই সেগুলি রিলিজ মোডের মতো চলে; শুধুমাত্র রিলিজ চেক তালিকাভুক্ত এবং এড়িয়ে যাওয়া হয় | না                 |
-
-এজেন্ট-নির্দেশ ফাইল বহন** না** প্রাপ্ত গণনা মোটেও: `AGENTS.md`, `llm.txt` (এবং এর `docs/i18n/*/llm.txt` কপি), bs `AGENTS.md` কাঁটা, `open-sse/services/AGENTS.md`, `src/shared/constants/agentSkills.ts`, `skills/README.md` এবং প্রতিটি `skills/*/SKILL.md` উৎসের দিকে নির্দেশ করে (উদাহরণস্বরূপ `src/shared/constants/routingStrategies.ts` তে `ROUTING_STRATEGY_VALUES` ) এবং পরিবর্তে `npm run facts` । অপরিবর্তনীয় "কোনও প্রাপ্ত গণনা (এজেন্ট-নির্দেশনা ফাইল …)" সেখানে একটি গণনা ব্যর্থ করে (প্রোভাইডার, মাইগ্রেশন, MCP টুলস এবং স্কোপ, রাউটিং কৌশল, স্কোরিং ফ্যাক্টর, মোড প্যাক) উভয় মোডে, তাই রিলিজ রিফ্রেশকে কখনই একটি নির্দেশ ফাইল পুনরায় লিখতে হবে না।
-
-`pr` মোডে লেখক শাখাগুলি পরিচালিত মানগুলি সম্পাদনা করতে পারে: `chore/derived-*` (রাত্রিকালীন রিফ্রেশ PR), `release/v*` এবং অনুবাদ তরঙ্গ `docs/i18n-*` এবং `chore/i18n-*` (`scripts/check/lib/derivedClaimsDiff.mjs`)। সারি ব্যাচগুলি (`merge_group`, মার্জিফাই ড্রাফ্টস, `omni-queue/**`) আবার বিচার করা হয় না: তারা PRs গেটটি ইতিমধ্যেই একে একে বিচার করেছে।
-
-Exit codes: `0` clean · `1` STRICT drift (or soft drift with `--strict`) or a managed-value violation · `2` infrastructure — the code facts could not be collected (the tsx probe failed or timed out; the timeout is `OMNIROUTE_FACTS_TIMEOUT_MS`, default 600000 ms) or, in CI, the PR diff base could not be resolved. An exit 2 is never a documentation divergence: re-run the job or fix the environment.
-
-যেখানে প্রতিটি মোড চলে:
-
-| যেখানে                                                                                               | মোড                                                                                                                                                                                                   |
-| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ফিচার PR — `ci.yml` জব `docs-sync-strict`, `quality.yml` ধাপ "ডক্স সঠিকতা"                           | `pr` (স্বয়ংক্রিয়); কাজটি `BASE_SHA` হিসাবে বেস পাস করে এবং `fetch-depth: 2` দিয়ে চেক আউট করে                                                                                                       |
-| `merge_group`, `omni-queue/**` প্রার্থী, মার্জ ট্রেনের পুরো গেটের তালিকা                             | `pr`                                                                                                                                                                                                  |
-| রিলিজ PR (`release/v* → main`), পুশ, নির্ধারিত এবং ম্যানুয়াল রান                                    | `release`                                                                                                                                                                                             |
-| রিলিজ-সবুজ (`scripts/quality/validate-release-green.mjs`)                                            | HARD আইটেমগুলি `OMNIROUTE_GATE_MODE=pr` দিয়ে চলে ("বেসটি কি ভেঙে গেছে?"); DRIFT আইটেম `derived-refresh` `npm run release:refresh-derived -- --check` চালায় (কঠোর দৃষ্টিভঙ্গি, কখনই বেস-লাল খোলে না) |
-| মুক্তি (`/generate-release` পর্যায় 0a এবং 1; দক্ষতা ওয়্যারিং একটি পৃথক মালিক-অনুমোদিত পরিবর্তন)    | `npm run release:refresh-derived` প্রাপ্ত ফাইলগুলি লেখে; রিলিজ PR এর নিজস্ব চেক তারপর `release` মোডে চালানো হয়                                                                                       |
-| `nightly-derived-refresh.yml` (দৈনিক, সর্বোচ্চ `release/vX.Y.Z`, রিলিজ-ফ্রিজের অধীনে এড়িয়ে যাওয়া) | `npm run release:refresh-derived -- --profile=nightly`; একটি পার্থক্যে এটি `chore/derived-refresh` থেকে ONE PR খোলা রাখে; কখনো একত্রিত হয় না                                                         |
-
-এর পিছনের আদেশগুলি:
-
-- `npm run facts` প্রতিটি প্রাপ্ত নম্বর JSON (`scripts/release/facts.mjs`) হিসাবে মুদ্রণ করে। `--key=code.mcpTools` একটি মান প্রিন্ট করে, `--snapshot` লাইভ ট্রির পরিবর্তে প্রতিশ্রুতিবদ্ধ স্ন্যাপশট পড়ে। 2 থেকে প্রস্থান করুন যখন তথ্য সংগ্রহ করা যাবে না।
-- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) প্রাপ্ত ফাইলগুলিকে একটি পাসে পুনরায় গণনা করে, এই ক্রমে ( `--only=` জন্য ধাপ আইডি): `provider-reference` (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (স্ন্যাপশট), `numbers` `ui-keys` `docs/i18n/` `readme-diagrams` `skills` `syncE2eTimings` `SKILL.md` `e2e-timings` `en.json` এবং, `--rewritten-since=<ref>` — ডিফল্ট `origin/main` — পুনঃসারির সাথে ইংরেজি মানগুলি শেষ প্রকাশের পর থেকে পুনঃলিখিত হয়েছে; মানগুলি ব্যাকএন্ড দ্বারা একই রানে অনুবাদ করা হয়েছে, যা পরিবেশে কনফিগার করা `.env` দ্বারা অনুবাদ করা হয়েছে, শুধুমাত্র `OMNIROUTE_TRANSLATION_*` বা পরিবেশে কীগুলি পঠিত হয়। Google ইঞ্জিন ব্যাকএন্ড ছাড়া এটি কখনই `__MISSING__` মার্কার লেখে না: রিলিজ প্রোফাইল ব্যর্থ হয়, রাত্রিকালীন কীগুলি এড়িয়ে যায় এবং `--allow-untranslated` সেগুলি উদ্দেশ্যমূলকভাবে লিখে), `llm-mirrors` এবং `verify-generated` (লেখার পরে, রিলিজ মোডে `check:generated-artifacts` এবং `check:agent-skills-sync` অবশ্যই পাস করতে হবে; `--check` এ এড়িয়ে যাবে এবং যখন এটি `--only` ত্যাগ করবে; `changelog` পদক্ষেপটি অপ্ট-ইন (`--with-changelog`, শুধুমাত্র প্রকাশ প্রোফাইল)। `--profile=nightly` কখনই একটি সংস্করণ দাবি স্পর্শ করে না। `-- --check` সাহায্যে এটি কিছুই লেখে না এবং 1 থেকে প্রস্থান করে যখন কোনো ফাইল পরিবর্তন হবে বা একটি পরিচালিত মান একটি ম্যানুয়াল সম্পাদনা প্রয়োজন (উভয় তালিকাভুক্ত); একটি পরিকাঠামো ব্যর্থতার উপর প্রস্থান 2. `--json` ফলাফলটি JSON হিসাবে প্রিন্ট করে।
-- `docs/reference/derived-facts.json` হল সর্বশেষ রিফ্রেশ ব্যবহার করা তথ্যের স্ন্যাপশট। শুধুমাত্র রিফ্রেশ এটা লিখে. README SVG জেনারেটররা এটি পড়ে, এবং PR-টাইম ইউনিট পরীক্ষাগুলি প্রতিশ্রুতিবদ্ধ ডক্স এবং জেনারেট করা ফাইলগুলির সাথে — কখনও লাইভ কোডের সাথে তুলনা করে। স্যুটের একক লাইভ তুলনা হল `tests/unit/check-docs-counts-sync.test.ts` তে "রিলিজ রিফ্রেশ চক্র বন্ধ করে" : লাইভ ফ্যাক্ট সহ, মেমরিতে প্রয়োগ করা রিফ্রেশের পুনর্লিখনের পরিকল্পনাটি রিপোর্ট করে না এমন কোন STRICT ড্রিফট রাখে না, এবং পুনঃপরিকল্পনা কিছুই পরিবর্তন করে না।
-
-স্থানীয়ভাবে পুনরুত্পাদন করতে (একটি স্থানীয় রান ডিফল্ট `release`):
+`quality-baseline.json`-এর `coverage.*` metrics `quality-gate`-এ বিচার করা হয় না। `test-coverage` job ("Coverage") নিজেই সেগুলো বিচার করে, merged রিপোর্ট (`coverage/coverage-summary.json`) তৈরি করা ধাপের ঠিক পরেই:
 
 ```bash
-npm run check:docs-counts                                       # release: strict, live facts
-node scripts/check/check-docs-counts-sync.mjs --mode=pr          # what a feature PR is judged on
-OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
-npm run release:refresh-derived -- --check                       # what the release would rewrite
+node scripts/quality/collect-metrics.mjs --only coverage.
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --summary coverage/coverage-ratchet.md
+node scripts/quality/check-quality-ratchet.mjs --only coverage. --require-tighten
 ```
 
-একটি সমাধানযোগ্য বেস ছাড়া ( `BASE_SHA`/`BASE_REF` নেই, স্থানীয় `origin/release/v<version>` নেই) একটি স্থানীয় `pr` রান একটি সতর্কতা প্রিন্ট করে এবং ব্যর্থ হওয়ার পরিবর্তে পার্থক্যটি এড়িয়ে যায়।
+- `--only <prefix>` এমন metrics রাখে যাদের নাম prefix দিয়ে শুরু হয়, আর `--except <prefix>` বাকি সব metric রাখে (`scripts/quality/lib/metric-filter.mjs`)। `--only coverage.` ব্যবহার করলে collector coverage summary পড়ে এবং অন্য কিছু নয়: কোনো ESLint walk নয় এবং কোনো lint artifact নয়, তাই `test-coverage` `lint`-এর ওপর নির্ভর করে না।
+- `test-coverage`-এর run কঠোর: এতে `--allow-missing` নেই, তাই রিপোর্টে না থাকা baseline-এর কোনো `coverage.*` metric job-টিকে ব্যর্থ করে। কোনো filter baseline metric নির্বাচন না করলে (prefix-এ typo হলে) শূন্য metric নিয়ে pass না করে exit 2 হয়।
+- Baseline-এর প্রতিটি metric ঠিক দুটি job-এর একটির দ্বারা বিচার করা হয়; `tests/unit/build/quality-ratchet-coverage-split.test.mjs` baseline এবং `ci.yml` পড়ে, তারপর দুই slice overlap করলে বা কোনো metric বাদ পড়লে ব্যর্থ হয়।
 
-### চাকরি: `i18n-ui-coverage`
+এই বিভাজনের কারণ: আগে `quality-gate` শুধু coverage summary পড়ার জন্য `test-coverage` শেষ হওয়া পর্যন্ত অপেক্ষা করত, ফলে পুরো job-টি CI critical path-এর শেষে চলে যেত, এবং এর `--allow-missing` অনুপস্থিত coverage report-কে skipped coverage ratchet-এ পরিণত করত। এখন deterministic ratchet-গুলো unit shard বা coverage job—যেটি ঘটুক না কেন—সেখানেই চলে। Coverage regression হলে `test-coverage` job ("Coverage") ব্যর্থ হয়, আর "Quality Ratchet" নয়।
 
-| স্ক্রিপ্ট                         | যাচাই করে                                                                                                                                                                        | ব্লকিং                      |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `check-ui-keys-coverage` (ইনলাইন) | UI i18n কী কভারেজ ≥ 65%                                                                                                                                                          | হ্যাঁ (উভয় মোড)            |
-| `check:ui-icu`                    | প্রতিটি UI ক্যাটালগের প্রতিটি বার্তা `IntlMessageFormat` দিয়ে সংকলিত হয়                                                                                                        | হ্যাঁ (উভয় মোড)            |
-| `check-ui-value-drift` (ইনলাইন)   | একটি পুনঃলিখিত ইংরেজি** মান** পিছনে কোন বাসি অনুবাদ ছেড়ে যায় না                                                                                                                | হ্যাঁ (শুধুমাত্র রিলিজ মোড) |
-| `check-new-key-coverage` (ইনলাইন) | ক** নতুন** ইংরেজি কী প্রতিটি লোকেলে অনুবাদ করা হয় — একটি `__MISSING__:` মার্কার প্রত্যাখ্যান করা হয়                                                                            | হ্যাঁ (শুধুমাত্র রিলিজ মোড) |
-| `check-key-completeness` (ইনলাইন) | প্রতিটি UI ক্যাটালগ (এবং, `--catalog=cli` সহ, প্রতিটি CLI ক্যাটালগ) ঠিক তার `en.json` এর কী সেট বহন করে; `pr` মোডে, প্রতিটি ক্যাটালগ PR মার্জ বেসে নিজের বিরুদ্ধে পরিবর্তিত হয়  | হ্যাঁ (উভয় মোড)            |
-| `check-translation-ratio`         | প্রতি লোকেলে বাস্তব-অনুবাদের অনুপাত (অনুরূপ-থেকে-ইংরেজি/স্থানধারক/অনুমতি তালিকার বাইরে থাকা পাতা) অবশ্যই `config/quality/i18n-translation-baseline.json` + স্ল্যাকের বেশি হবে না | হ্যাঁ (শুধুমাত্র রিলিজ মোড) |
+#### Unit coverage: প্রতি shard-এ merged
 
-`fetch-depth: 0` — প্রয়োজন মান-প্রবাহ গেট মার্জ বেসের বিপরীতে `en.json` আলাদা করে।
+প্রতিটি `test-unit` shard নিজস্ব raw V8 coverage fold করে, আর `test-coverage` সিদ্ধান্ত নেওয়া রিপোর্টে 16টি ফলাফল fold করে। প্রতিটি event-এ (pull request, push, omni-queue candidate, `merge_group`, dispatch):
 
-**দুটি মোড (2026-11-13 থেকে)।** একটি বৈশিষ্ট্য PR `en.json` (এবং `bin/cli/locales/en.json`) এ কীগুলি যোগ করে বা পুনর্লিখন করে এবং অন্য কোনও লোকেল স্পর্শ করে না; `check:pr-derived-paths` (job `pr-test-policy`, family `config/quality/derived-paths/translation.json`) একটি ফিচার PR ব্যর্থ করে যা করে। অন্যান্য লোকেলগুলি `release:refresh-derived` দ্বারা রিলিজ প্রতি একবার সম্পূর্ণ হয়, যা `scripts/i18n/sync-ui-keys.mjs` এ `syncUiKeys()` বলে (অনুপস্থিত কীগুলি যোগ করুন, বাদ দেওয়াগুলিকে ছাঁটাই করুন, `rewrittenSinceRef` দিয়ে পুনঃলিখিত ইংরেজির অনুবাদগুলি চিহ্নিত করুন , অনুবাদ করুন), বা একটি অনুবাদ তরঙ্গ দ্বারা। গেটগুলি `scripts/check/lib/gateMode.mjs` থেকে মোড পড়ে: `pr` মোডে (ফিচার PRs, `merge_group`, `omni-queue/**`) রিলিজ-মোড গেটগুলি `SKIP reason=pr-mode` এবং প্রিন্ট 0 এর উপরে; `release` মোডে (রিলিজ PR, `main`, `workflow_dispatch`, লোকাল রানে ঠেলে দেয়) তারা আগের মতোই কঠোর, এবং PR রিলিজে ডিফ-অ্যায়াররা `BASE_REF=origin/main` পায়, তাই তারা চক্রটি যোগ করা বা পুনরায় লেখা প্রতিটি কী বিচার করে। স্থানীয়ভাবে `--mode=pr` দিয়ে বৈশিষ্ট্য-পিআর রায়ের পূর্বরূপ দেখুন।
+- প্রতিটি shard raw V8 coverage-সহ suite চালায়, সেটি seal করে (`prepare-v8-coverage.mjs pack`), sealed artifact-টি একটি আংশিক aggregate-এ fold করে (`prepare-v8-coverage.mjs merge-shard`, admission, verification এবং fold-এর জন্য `prepare` যে প্রক্রিয়া ব্যবহার করে), এবং `coverage-partial-<attempt>-<shard>` হিসেবে upload করে। যে sealed raw manifest থেকে partial তৈরি হয়েছে, partial-এ সেটিও থাকে (`pack-manifest.json`, byte for byte)। সফল shard অন্য কিছু upload করে না; ব্যর্থ shard এখনও raw files `failed-unit-coverage-<attempt>-<shard>` হিসেবে upload করে;
+- `test-coverage` `select-v8-coverage.mjs <receipt> 16 partial` দিয়ে প্রতিটি shard-এর producer নির্বাচন করে (shard-এর সর্বশেষ attempt, সফল, যার packaging, merge এবং upload ধাপ সম্পন্ন: raw artifacts যে নিয়ম অনুসরণ করেছে, নিজস্ব receipt policy `v8-shard-partial-provenance-v1` অনুযায়ী), artifact id দিয়ে ওই 16টি partial download করে, সেগুলো fold করে (`prepare-v8-coverage.mjs combine`) এবং উপরের thresholds ও coverage ratchet-সহ c8 report তৈরি করে।
 
-একটি PR যা এখনও `pr` মোডে লোকেল ক্যাটালগ পরিবর্তন করে (একটি অনুবাদ তরঙ্গ, রিলিজ রিফ্রেশ, একটি অনুবাদ-শুধুমাত্র সংশোধন) বাদ দেওয়া হয় না: `check-key-completeness` প্রতিটি ক্যাটালগকে বিচার করে যা এটি মার্জ বেসে একই ক্যাটালগের বিপরীতে পরিবর্তিত হয় (`scripts/i18n/lib/touched-catalogs.mjs`) এবং ক্যাটালগ হারিয়ে যাওয়া একটি কীতে ব্যর্থ হয়, একটি কী `en.json` টেক্সটে পরিণত হয় বা বাস্তবে অনুবাদের অভাব হয়, একটি `__MISSING__:` টেক্সট একটি মান যা PR স্পর্শ করেনি এমন একটি ইংরেজি স্ট্রিং এর placeholders/tags আর ইন্টারপোলেট করে না। PR এ নতুন একটি ক্যাটালগ অবশ্যই পুরো `en.json` কী সেট বহন করবে। এটি কভার করে, ক্যাটালগগুলির জন্য একটি PR স্পর্শ করে, অনুপাত এবং CLI-প্যারিটি গেটগুলি কী দেখতে পাবে৷
+এটি ব্যর্থ হলে নিরাপদ অবস্থায় বন্ধ হয়। কোনো partial অনুপস্থিত হলে, অন্য attempt, run বা candidate-এর হলে, পরিবর্তিত হলে (এর packed বা raw hash), partial-এর নামে raw artifact হলে, receipt যেটি নির্বাচন করেছে সেটি না হলে, অন্যগুলোর তুলনায় ভিন্ন checkout root-এর অধীনে merge করা হলে, অথবা এটি যে sealed manifest বহন করে তার বাইরের raw inputs, bytes বা candidate sources উল্লেখ করলে `combine`, c8 চালানোর আগেই job থামিয়ে দেয়। `prepare` এবং `merge-shard` কোনো raw artifact-এর নামে থাকা partial প্রত্যাখ্যান করে, এবং প্রত্যাশিত প্রতিটি shard-কে instrumented coverage দিতে হয়। Sealed manifest-এর বিরুদ্ধে পরীক্ষা declarative: এটি প্রমাণ করে যে partial এবং এটি বহন করা manifest পরস্পরের সঙ্গে একমত, partial-টি ওই raw files থেকে তৈরি হয়েছিল তা নয়। তাই matching manifest দিয়ে আবার forge ও seal করা partial পাস করে, যেমন আগে forged raw artifact পাস করত। `tests/unit/build/v8-shard-partials.test.mjs` এবং `tests/unit/build/v8-partial-selection.test.mjs` প্রত্যাখ্যানগুলো নির্ধারণ করে;
+`tests/unit/build/ci-coverage-per-shard.test.mjs` workflow নির্ধারণ করে এবং এর ধাপগুলো end to end চালায়।
 
-লোকেল-প্যারিটি ইউনিট পরীক্ষাগুলি (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`, `i18n-placeholder-parity`) `tests/_helpers/localeParityMode.ts` এর মাধ্যমে একই মোড অনুসরণ করে: `pr` মোডে তারা কী-প্যারিটি দাবিগুলি এড়িয়ে যায় এবং রিলিজে চলে যায় সেই কীগুলির প্লেসহোল্ডার প্যারিটি রিফ্রেশ করে যার ইংরেজি মার্জ বেস থেকে পরিবর্তিত হয়েছে (প্রত্যেকটি কাজটি যখন ইউনিট-কে পড়তে পারে না)। যে সাহায্যকারী হয়** শুধুমাত্র** মঞ্জুরিকৃত মোড-কন্ডিশনাল স্কিপ: `check:test-masking` `.skip(` এবং `{ skip: true }` গণনা করে কিন্তু গণনা করা `{ skip: "<reason>" }` নয়, তাই `tests/unit/locale-parity-mode.test.ts` এটি ব্যবহার করার জন্য অনুমোদিত পরীক্ষার তালিকা পিন করে — সেই তালিকায় একটি পর্যালোচনা করা সম্পাদনা।
+বাস্তব run-এ (46251359087 এবং 46277472990) পরিমাপ করে দেখা গেছে: একটি partial-এর আকার 25–29 MB, যেখানে shard-এর raw artifact-এর আকার ছিল 2.6–2.8 GB। একটি shard 40–70 s বেশি সময় নেয়: `merge-shard` 55–90 s সময় নেয় এবং এটি যে raw upload-কে প্রতিস্থাপন করেছে সেটি 15–26 s সময় নিত। merge অন্তর্ভুক্ত অবস্থায় পরিমাপ করা সবচেয়ে ধীর shard-টি 27.8 মিনিট নিয়েছে, যা `test-unit`-এর 35 মিনিটের limit-এর তুলনায় প্রায় 7 মিনিট কম (প্রতিটি event-এ)। Merge step-এর দুটি ceiling আছে, তাই hung merge হলে step ব্যর্থ হয় এবং shard তার raw files রেখেই দেয়: job-এর shell-এর ভেতরে command-টি `timeout --kill-after=30s 300`-এর অধীনে চলে, এবং step-এর 6-minute `timeout-minutes` runner agent-এর backstop হিসেবে বহাল থাকে। shard 3 of candidate b156 hang করার সময় agent-এর ceiling একাই কার্যকর হয়নি (job 142010779551, job limit-এর 30 মিনিট পরে বাতিল করা হয়েছিল)। প্রতিটি V8 isolate-এর জন্য এর heap 2048 MB: main thread এবং সর্বোচ্চ 4টি verification thread runner-এর 16 GB-এর মধ্যে থাকে, যেখানে প্রতিটির জন্য 8192 MB বরাদ্দ করলে মোট 40 GB লাগত। সময়টি `test-coverage`-এ ফিরে আসে: এটি আর raw artifacts download করে না (126–259 s; 21.8 GB-এর বদলে 211 MB partials), আগে runner disk খালি করে না (52–147 s; ওই step চলার আগে একটি hosted runner-এ 87 GB খালি ছিল), এবং raw fold-ও চালায় না, যার ফলে Merge + report + gate-এ 711–764 s লাগত; `combine` নিয়েছে 26–29 s।
 
-#### `check-ui-value-drift` — বাসি-অনুবাদ গেট
+**সংখ্যাগুলোতে একটি পরিবর্তন।** প্রতি-shard fold প্রতিটি function-এর প্রতিটি offset-এ execution count-এর ক্ষেত্রে প্রতিটি raw input-এর full fold-এর সঙ্গে একমত (ওই run-এ 87,079টি function তুলনা করা হয়েছে, একটিরও count ভিন্ন ছিল না), এবং statements, lines ও functions-এর ক্ষেত্রেও, যেগুলো অভিন্ন ছিল। কিন্তু সংলগ্ন range কীভাবে nested হবে, সে বিষয়ে এটি একমত নয়: merge library প্রতিটি ধাপে সমান count-এর সংলগ্ন range জোড়ে, তাই samples যে ক্রমে মিলিত হয় তার ওপর nesting নির্ভর করে, এবং c8 প্রতি range-এ একটি branch গণনা করে। ওই run-এ প্রতি-shard fold 1,360টি বেশি covered branch এবং মোট 1,359টি বেশি branch গণনা করেছে: 84.86% হয়েছে 84.93% (+0.07 point)। এটি method-এর এককালীন পরিবর্তন, noise নয়: full fold-এর একই inputs-এর ক্রম বদলালে 159টি raw file-এর sample-এ 10,838টির মধ্যে branch count সর্বোচ্চ 5টি বদলেছে। Coverage ratchet-এর অবস্থান এর কারণে বদলায় না: `coverage.branches` (baseline 65.08, direction up) কেবল drop হলে ব্যর্থ হয়, এবং `_policy.requireTighten` `false` থাকা অবস্থায় `--require-tighten` advisory (velocity phase)। Baseline release দ্বারা পুনরায় মাপা হয়, এই পরিবর্তনের দ্বারা নয়।
 
-একটি i18n রিগ্রেশন ক্যাচ করে যা অন্য গেটগুলি কাঠামোগতভাবে দেখতে পায় না: একটি ইংরেজি মান পুনরায় লেখা হয় এবং _আগের_ ইংরেজি থেকে প্রাপ্ত অনুবাদগুলি পিছনে থাকে, তাই অ-ইংরেজি ব্যবহারকারীরা আত্মবিশ্বাসের সাথে-শব্দযুক্ত, এখন-ভুল অনুলিপি পড়তে থাকে।
+**Switch কীভাবে সিদ্ধান্ত নেওয়া হয়েছিল।** Switch-এর আগে pull request-এ full fold-এর পাশাপাশি per-shard merge shadow mode-এ চলত, এবং `scripts/ci/compare-v8-coverage-shadow.mjs` দুটিকে তুলনা করত (artifact `coverage-shadow-compare`, 14 দিন রাখা হতো)। এর `acceptable`-এর জন্য branch totals-কে measured order noise-এর (reference-এর 0.05%) মধ্যে থাকাও আবশ্যক ছিল, যা উপরের nesting difference-এর কারণে স্বভাবতই অতিক্রান্ত হয়। তাই switch-এর criterion হলো `equivalent`: একই inputs, scripts, functions এবং source maps, প্রতিটি offset-এ একই count, এবং statements, lines ও functions অভিন্ন। Full fold
+(`prepare`, যখন কোনো kind-এর নাম দেওয়া না হয় তখনও `select-v8-coverage.mjs` যেটি serve করে) এবং comparison local use-এর জন্য রয়ে গেছে: একই sealed raw artifacts দু’ভাবে fold করে তুলনা করুন।
 
-এই বাস্তব জন্য পাঠানো হয়েছে. `oauthModal.googleOAuthWarning` পুনরায় লেখা হয়েছিল যখন Antigravity লগইন হেল্পার (#5203);** 43টির মধ্যে 39টি লোকেল** টেক্সট অপারেটরদের "সম্পূর্ণ URL অনুলিপি করুন এবং এটি নীচে পেস্ট করুন" — একটি প্রবাহ যা সেই প্রদানকারীর জন্য সম্পূর্ণ করতে পারে না। এটি #8463 পর্যন্ত অলক্ষিত ছিল কারণ:
+**পরিচিত সীমা।** একটি partial কোনো transform evidence বহন করে না, তাই `combine` একটি source-এর এক shard-এর layout অন্য shard-এ project করতে পারে না: এটি শুরুতেই ভিন্ন checkout root-এর অধীনে merge করা partial প্রত্যাখ্যান করে (`partial-checkout-roots-differ`)। Hosted runner-গুলো একটি path-এর অধীনে checkout করে, তাই সেখানে shard-গুলোর মধ্যে কখনও পার্থক্য হয় না। যে repository variable একটি pull request-এর test shard-গুলোকে self-hosted slot-এ পাঠায় (2026-10-28 থেকে বন্ধ), সেটি shard-গুলোকে ভিন্ন path-এর অধীনে চালায়: চালু করা হলে, এমন প্রতিটি pull request-এর Coverage job ওই refusal-এর কারণে ব্যর্থ হবে, যতক্ষণ না partial-গুলো সেই evidence বহন করে (`docs/ops/RUNNER_BOX.md`)।
 
-- `sync-ui-keys` শুধুমাত্র backfills কী যে হয়** অনুপস্থিত** , যারা হয় না** বাসি** ;
-- `check-ui-keys-coverage` কী _presence_ গণনা করে, তাই একটি বাসি অনুবাদ কভার হিসাবে স্কোর করে;
-- `check-translation-drift` `docs/i18n/<locale>/**.md` ডকুমেন্টেশন মিরর — ট্র্যাক করে এটি কখনই `src/i18n/messages/*.json` পড়ে না। এটি কাজ `docs-sync-strict` এ চলে: PRs এর পরামর্শ, ধাক্কা এবং রাতের বেলায় কঠোর; অনুবাদ তরঙ্গ আয়না রিফ্রেশ করে, বৈশিষ্ট্য PR নয়।
+একটি case execution count পরিবর্তন করতে পারে বলে জানা আছে: function-level sample (কোনো block detail নেই) যা একটি count বহন করে। V8 block detail ছাড়া function কেবল তখনই report করে যখন সেটি কখনও run করেনি, এবং 171 হাজার বাস্তব function sample-এ count-সহ একটিও দেখা যায়নি; incremental merge এমন প্রথম দুটি sample-এর count ধরে রাখবে, তাই কোন sample আগে মিলিত হয় তার ওপর result নির্ভর করবে।
 
-**ভিন্ন-সচেতন, বেসলাইন-সমর্থিত নয়।** এটি কার্যকারী গাছের সাথে মার্জ বেসে `en.json` তুলনা করে; প্রতিটি কীর জন্য যার ইংরেজি মান পরিবর্তিত হয়েছে, যে কোনো লোকেল এখনও অস্পর্শিত অনুবাদ ধারণ করে বাসি। ইচ্ছাকৃতভাবে এই** পূর্ব-বিদ্যমান ঋণ জমা করে** — a diff প্রকাশ করতে পারে না কোন পুরানো ইংরেজি থেকে দীর্ঘস্থায়ী অনুবাদ এসেছে, তাই গেট বিচার করে শুধু বর্তমান পরিবর্তনটি কী স্পর্শ করে। বিকল্প (একটি প্রতি-কী হ্যাশ বেসলাইন) একটি ~ 600 KB জেনারেট করা ফাইলের জন্য খরচ হবে, 3 × বৃহত্তম বিদ্যমান বেসলাইন, প্রতি i18n PR এ মন্থন।
+### Job: `quality-extended`
 
-এটি সন্তুষ্ট করার দুটি উপায়:
+Job-level `continue-on-error` ছাড়া mixed job: `--ratchet` pass করা কোনো step `quality-baseline.json`-এর তুলনায় measured regression হলে job ব্যর্থ করে। কেবল `check:circular-deps` এবং scanner install step advisory (step-level `continue-on-error: true`)। External scanner-গুলো `gh release download` ব্যবহার করে install হয়; gitleaks অনুপস্থিত থাকলে `check:secrets` নিজে skip করে (exit 0), আর measurement অনুপস্থিত থাকলে `check:vuln-ratchet`, `check:workflows` এবং `check:openapi-breaking` নিরাপদ অবস্থায় বন্ধ হয়ে ব্যর্থ হয়।
 
-1. প্রভাবিত অনুবাদ আপডেট করুন, অথবা
-2. রানটাইম এগুলিকে `__MISSING__:<new english>` — এ সেট করুন তারপর সংশোধন করা ইংরেজি (`src/i18n/request.ts::deepMergeFallback`, #7258) এবং অনুবাদের জন্য কী সারিগুলি পরিবেশন করে৷
+| স্ক্রিপ্ট                | যাচাই করে                                                                                                                                                                                                                  | ব্লকিং                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `check:circular-deps`    | কোনো সার্কুলার ডিপেন্ডেন্সি নেই (dpdm)                                                                                                                                                                                     | **পরামর্শমূলক**                                 |
+| `check:bundle-size`      | বান্ডেলের আকার নির্ধারিত সীমা অতিক্রম করে না; পরিমাপ করা সম্ভব না হলে সেটিও ব্যর্থ হিসেবে গণ্য হয়                                                                                                                         | **`--ratchet` সহ ব্লকিং**                       |
+| `check:secrets`          | সিক্রেট স্ক্যানিং (gitleaks) — বাইনারি অনুপস্থিত হলে এড়িয়ে যায়                                                                                                                                                          | **`--ratchet` সহ ব্লকিং**                       |
+| `check:vuln-ratchet`     | ডিপেন্ডেন্সির দুর্বলতাগুলো (osv-scanner) অবনতি ঘটায় না — পরিমাপ করা না হলে `--ratchet` INCOMPLETE হিসেবে ব্যর্থ হয় (exit 2)                                                                                              | **`--ratchet` সহ ব্লকিং**                       |
+| `check:workflows`        | ওয়ার্কফ্লো লিন্ট (actionlint + zizmor); স্ক্যানার অনুপস্থিত/ত্রুটিপূর্ণ হলে, রিপোর্ট অবৈধ হলে বা ratchet baseline অনুপস্থিত হলে INCOMPLETE হিসেবে ব্যর্থ হয়। বৈধ ফলাফল নির্বাচিত strict/advisory/ratchet নীতি অনুসরণ করে | কার্যকর করা আবশ্যক; CI-তে zizmor ratchet ব্লকিং |
+| `check:openapi-breaking` | পিন করা ইভেন্ট কমিটের বিপরীতে পাবলিক API কনট্র্যাক্ট (PR merge-base, push before, merge-group base; scheduled/manual checkout first parent); প্রয়োজনীয় পরিমাপ ব্যর্থ হলে নিরাপদভাবে ব্যর্থ হয়                           | **`--ratchet` সহ ব্লকিং**                       |
 
-যদি স্ট্রিং এর** অর্থ** পরিবর্তিত, পছন্দ** কীটির নাম পরিবর্তন করা** : একটি নতুন কী একটি পুরানো অনুবাদের উত্তরাধিকারী হতে পারে না। যে প্যাটার্ন #8463 ব্যবহৃত হয়.
+### জব: `docs-sync-strict`
+
+`main` বা `release/**`-এ গৃহীত PR-এ ডকস বা কোড পরিবর্তন হলে এটি চলে। ব্যর্থ হলে মার্জ ব্লক করে।
+`quality.yml`-এর `docs-gates` জবও ওই পরিবর্তনগুলোর জন্য `check:docs-all` চালায়।
+
+| স্ক্রিপ্ট                      | যাচাই করে                                                                                                                                         | ব্লকিং                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `check:docs-all`               | নিচের ৬টি সাব-গেট ধারাবাহিকভাবে চালানো মেটা-গেট                                                                                                   | হ্যাঁ                             |
+| ↳ `check:docs-sync`            | CHANGELOG এবং OpenAPI সংস্করণের সামঞ্জস্য, PR-এ রুট সম্পাদনা করা হলে কঠোর `llm.txt` মিরর, এবং রিলিজ মোডে সম্পূর্ণ মিরর যাচাই                      | হ্যাঁ                             |
+| ↳ `check:docs-counts`          | গদ্যে থাকা সংখ্যা (প্রোভাইডার সংখ্যা, মাইগ্রেশন সংখ্যা ইত্যাদি)। দুটি মোড: ফিচার PR-এ `pr`, অন্যত্র `release` — নিচের "উদ্ভূত মান" দেখুন          | হ্যাঁ                             |
+| ↳ `check:env-doc-sync`         | `.env.example`-এর প্রতিটি env var ডকসের একটি টেবিলে নথিবদ্ধ আছে এবং উল্টোটিও সত্য                                                                 | হ্যাঁ                             |
+| ↳ `check:deprecated-versions`  | OmniRoute-কে স্পষ্টভাবে আরোপ করা সংস্করণগুলো ফ্ল্যাগ করে (3.6.x এবং তার আগেরগুলো)। তারিখ উপেক্ষা করে।                                             | শুধু `--strict` সহ                |
+| ↳ `check:doc-links`            | ডকসে থাকা অভ্যন্তরীণ markdown লিংকগুলো প্রকৃত ফাইলে রেজলভ হয় (`[text]`/`(path)` ফর্ম)                                                            | হ্যাঁ                             |
+| ↳ `check:fabricated-docs`      | ডকসে উল্লেখিত রুট, env var, CLI কমান্ড, হুকের নাম এবং ফাইল পাথ কোডবেসে বিদ্যমান। `--strict`-এর মাধ্যমে কঠোর গেট; ফ্ল্যাগ ছাড়া সফট-ফেল।           | CI-তে `--strict`-এর মাধ্যমে হ্যাঁ |
+| `check:cli-i18n`               | CLI `t()` কীগুলো `bin/cli/locales/en.json`-এ বিদ্যমান (উভয় মোডে); শুধুমাত্র রিলিজ মোডে `en.json`-এর সঙ্গে pt-BR / zh-CN / zh-TW সমতা             | হ্যাঁ                             |
+| `check:openapi-coverage`       | OpenAPI স্পেক প্রকৃত রুটগুলোর অন্তত ratchet করা নিম্নসীমা কভার করে                                                                                | হ্যাঁ                             |
+| `check:openapi-security-tiers` | `openapi.yaml`-এর নিরাপত্তা স্তরের অ্যানোটেশনগুলো `routeGuard.ts`-এর শ্রেণিবিভাগের সঙ্গে সামঞ্জস্যপূর্ণ                                           | **পরামর্শমূলক**                   |
+| `check:openapi-routes`         | `openapi.yaml`-এর প্রতিটি পাথ একটি প্রকৃত `route.ts`-এ রেজলভ হয় (অ্যান্টি-হ্যালুসিনেশন)                                                          | হ্যাঁ                             |
+| `check:docs-symbols`           | `docs/**/*.md`-এর প্রতিটি `/api/...` রেফারেন্স একটি প্রকৃত `route.ts`-এ রেজলভ হয় (অ্যান্টি-হ্যালুসিনেশন)                                         | হ্যাঁ                             |
+| `i18n translation drift`       | `.i18n-state.json`-এর বিপরীতে `docs/i18n/**` মিরর — PR-এ পরামর্শমূলক (মিররগুলো translation wave দ্বারা রিফ্রেশ করা হয়), push এবং nightly-তে কঠোর | PR-এ **পরামর্শমূলক**              |
+
+#### অনুবাদ মিররগুলো ডেরাইভড ফাইল (PR মোড বনাম রিলিজ মোড)
+
+অনুবাদ তরঙ্গ (`docs/i18n-*` / `chore/i18n-*`, যার মধ্যে নির্ধারিত
+`i18n-mirror-refresh.yml`-ও রয়েছে) এবং রিলিজ রিফ্রেশ অনূদিত মিরর ও `.i18n-state.json` পুনর্লিখন করে।
+রুট `llm.txt` পরিবর্তনকারী ফিচার PR-গুলো এর যান্ত্রিক কপিগুলোও কমিট করে। মিরর গেটগুলো
+`--mode=pr|release`, `OMNIROUTE_GATE_MODE`, তারপর Actions ইভেন্ট—এই ক্রমে
+`scripts/check/lib/gateMode.mjs`-এর মাধ্যমে তাদের মোড নির্ধারণ করে। লোকাল রান ডিফল্টভাবে `release`।
+
+- `check:docs-sync` রিলিজ মোডে প্রতিটি চেক চালায়। PR মোডে package.json/OpenAPI
+  সংস্করণ, রুট CHANGELOG-এর শিরোনাম এবং অপ্রচলিত ডকুমেন্ট পরীক্ষা করা হয়। `config/quality/derived-paths/*.json`-এ অনুবাদ
+  লেখক হিসেবে ঘোষিত হেড শাখা উভয় মিরর চেক কঠোরভাবে চালায়। যে PR `llm.txt` বা এর কপিগুলো
+  সম্পাদনা করে, সেটি কঠোর `llm.txt` চেক চালায়; আর যে PR অনূদিত CHANGELOG
+  মিরর সম্পাদনা করে, সেটি কঠোর CHANGELOG চেক চালায়। উভয় ডকস জবই diff base হিসেবে Actions PR
+  merge commit-এর প্রথম parent ব্যবহার করে। কোনো PR রুট `llm.txt` পরিবর্তন করলে
+  `node scripts/i18n/sync-llm-mirrors.mjs` চালিয়ে রুট পরিবর্তনের সঙ্গে এর আউটপুট কমিট করুন। অন্যান্য
+  PR-এর ক্ষেত্রে, প্রতিটি মিরর উপস্থিত থাকলে consistency check উত্তরাধিকারসূত্রে পাওয়া
+  `llm.txt` drift গ্রহণ করে, এর `---` separator বজায় রাখে এবং রুটের body অথবা অধিকাংশ মিররে
+  অভিন্ন body—এ দুটির যেকোনো একটি বহন করে।
+- `check:pr-derived-paths` রুট `llm.txt` পরিবর্তনের পাশে এই যান্ত্রিক কপিগুলো অনুমোদন করে, যদি
+  কমিট করা কপিগুলো base সংস্করণ থেকে copier-এর আউটপুটের সঙ্গে মেলে, তাদের locale
+  header-সহ। অন্যান্য অনুবাদ বিদ্যমান derived-family নিয়ম অনুসরণ করে।
+- pre-commit hook `check-docs-sync.mjs --mode=pr` চালায়, কারণ সাধারণ লোকাল রান ডিফল্টভাবে
+  release মোডে চলে; সেখানে base থেকে উত্তরাধিকারসূত্রে পাওয়া একটি পুরোনো মিরর পরবর্তী প্রতিটি কমিট
+  আটকে দিত, যতক্ষণ না অনুবাদ তরঙ্গ চলে। Husky hook দ্বারা চালিত যেকোনো mode-aware gate-এর ক্ষেত্রেও
+  একই নিয়ম প্রযোজ্য: hook `--mode=pr` পাস করবে এবং release-mode রান কঠোর ফলাফল দেবে।
+- মিরর-সামগ্রী ইউনিট পরীক্ষা (`tests/_helpers/mirrorFreshness.ts`: `cycle-docs-mirror-contract`,
+  `resilience-pre-dispatch-docs-mirrors`, `cli-env-quality-docs-mirrors`,
+  `docs/*-locales`) — release mode প্রতিটি locale যাচাই করে। PR mode কেবল সেই মিররগুলো যাচাই করে, যেগুলো
+  `.i18n-state.json` অনুযায়ী ইংরেজি source-এর সঙ্গে বর্তমান (সম্পূর্ণ ফাইলের hash, অথবা পরীক্ষায়
+  pin করা section-এর recorded section hash), এবং কারণ উল্লেখ করে পুরোনোগুলো বাদ দেয়। `target_hash` provenance
+  চেক উভয় মোডেই প্রতিটি locale-এর জন্য চলে। Freshness প্রতি `## ` section অনুযায়ী নির্ধারিত, unit
+  `run-translation.mjs` hash করে; একটি দীর্ঘ section (এই ফাইলের gate inventory তার প্রায় অর্ধেক)
+  বোঝায় যে এতে যেকোনো সম্পাদনা সংশ্লিষ্ট মিররগুলোকে পুরোনো করে দেয়, এবং পরবর্তী তরঙ্গ না আসা পর্যন্ত
+  PR-mode assertion সেগুলো বাদ দেয়। ইংরেজি source-এ আর নেই এমন কোনো anchor পুরো ফাইলের
+  তুলনায় fallback করে।
+- `i18n translation drift` — PR-এ advisory, push, nightly এবং release cut-এ কঠোর; ফলে
+  পুরোনো মিরর কোনো রিলিজে প্রকাশিত হতে পারে না।
+
+`scripts/i18n/sync-llm-mirrors.mjs` (এটি `syncLlmMirrors()` হিসেবেও export করা হয়েছে, `--dry-run`-সহ)
+যে PR-এ source পরিবর্তিত হয়, সেই PR-এ `llm.txt` মিররগুলো পুনর্লিখন করে। রিলিজ রিফ্রেশ,
+অনুবাদ তরঙ্গ এবং নির্ধারিত `i18n-mirror-refresh.yml`-ও এটি চালায়। নির্ধারিত রিফ্রেশ dry run-এর মাধ্যমে
+উত্তরাধিকারসূত্রে পাওয়া drift শনাক্ত করে এবং `check:docs-all`-এর আগে কপিগুলো sync করে।
+
+`docs/diagrams/`-এর অধীনে থাকা বারোটি README SVG generated (`scripts/docs/gen-readme-<name>.mjs`;
+`npm run docs:readme-diagrams` সবগুলো পুনরায় generate করে)। প্রতিটির একটি byte-compare unit test
+(`tests/unit/docs/readme-*-svg.test.ts`, job `test-unit`) রয়েছে, যা release mode-এ কমিট করা ফাইল
+পুরোনো হলে ব্যর্থ হয়; PR-এ `check:generated-artifacts` PR-এ সম্পাদিত SVG-কে মূল্যায়ন করে এবং base-এর
+drift release refresh-এর জন্য রেখে দেয় (দেখুন [Generated files and derived baselines](#generated-files-and-derived-baselines-written-at-release)) — আর `check:docs-counts` তাদের `<text>` node থেকে canonical সংখ্যা পড়ে — যে কারণে
+outlining ধাপটি প্রতিটি outlined string-কে ফাইলে অদৃশ্য `<text>` হিসেবে রেখে দেয়। SVG canonical-numbers চেক
+`SVG_DIAGRAM_FILES`-এ তালিকাভুক্ত ফাইলগুলো পড়ে (`scripts/check/check-docs-counts-sync.mjs`): `docs/diagrams/readme-hero.svg`,
+`free-tier-budget.svg`, `promise-pillars.svg`, `comparison-table.svg`, `cli-terminal.svg`,
+`tier-cascade.svg`, পাশাপাশি `public/images/tier-flow-dark.svg` এবং `tier-flow-light.svg`;
+free-forever, catalog-entry, recurring-pool এবং scoring-factors দাবিগুলো `promise-pillars.svg`,
+`free-tier-budget.svg` এবং `strategies-grid.svg`-ও পড়ে। এই generator-গুলো যে সংখ্যা আঁকে (provider total, MCP tools,
+routing strategies, free-forever providers, …), সেগুলো literal থেকে নয়, `scripts/docs/readmeFacts.mjs`-এর মাধ্যমে
+facts snapshot `docs/reference/derived-facts.json` থেকে আসে; তাই যেকোনো শাখায় একটি diagram পুনরায় generate করলে
+কমিট করা ফাইলই পুনরুৎপাদিত হয়। `free-tier-budget.svg` একই snapshot থেকে (`code.freeTierBudget`, facts probe-এ
+record করা catalog summary) তার row আঁকে, তাই `FREE_MODEL_BUDGETS`-এ পরিবর্তন পরবর্তী refresh-এ card-এ পৌঁছায়,
+CI-কে লাল না করে।
+
+### Derived values: the `pr` and `release` gate modes
+
+একটি feature PR কখনো তার base-এর অবস্থার ওপর নির্ভরশীল কোনো value লেখে না: provider, migration,
+MCP-tool এবং strategy count, README SVG-এর সংখ্যা, facts snapshot। একটি ধাপ এগুলোর সব পুনর্গণনা করে,
+`npm run release:refresh-derived` দিয়ে; এটি release এবং nightly
+derived-refresh PR উভয়ই চালায়। তাই **রিলিজগুলোর মধ্যবর্তী সময়ে base ইচ্ছাকৃতভাবেই live code-এর তুলনায় পিছিয়ে থাকে**,
+এবং কোনো gate বা test যদি tree-কে live code-এর সঙ্গে তুলনা করত, কোনো sibling provider যোগ করার পর প্রতিটি PR-এই
+ব্যর্থ হতো। তাই derived value যাচাইকারী gate-গুলো দুটি মোডের একটিতে চলে, যা
+`scripts/check/lib/gateMode.mjs` দ্বারা নির্ধারিত হয় (প্রথম মিল কার্যকর):
+
+1. কমান্ড লাইনে `--mode=pr|release`;
+2. `OMNIROUTE_GATE_MODE` এনভায়রনমেন্ট ভেরিয়েবল (`pr` বা `release`);
+3. GitHub Actions ইভেন্ট থেকে স্বয়ংক্রিয়ভাবে: `release/v*` নয় এমন head-সহ একটি
+   `pull_request`, একটি `merge_group`, অথবা `omni-queue/**`-তে push → `pr`; অন্য সবকিছু (push, schedule,
+   dispatch, রিলিজ PR `release/v* → main`, যেকোনো লোকাল রান) → `release`।
+
+প্রতিটি মোডে `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) যেসব ক্ষেত্রে ব্যর্থ হয়:
+
+| মোড       | ব্যর্থ হয়                                                                                                                                                                                                                                                                                                                                                                                                                                   | লাইভ তথ্য প্রয়োজন |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `release` | প্রতিটি চেক, tree থেকে সংগৃহীত তথ্যের সঙ্গে strict equality (gate-এর শুরু থেকেই চলে আসা আচরণ): কোনো পুরোনো count, version, coverage floor বা SVG number হলো একটি STRICT drift                                                                                                                                                                                                                                                                | হ্যাঁ              |
+| `pr`      | শুধু পরিবর্তনটি যা করেছে, একই claim extractor ব্যবহার করে PR base-এর সঙ্গে diff করা: (1) সেই check ও file-এর জন্য base-এ বিদ্যমান ছিল না এমন একটি managed value (যেমন, "PR edited a managed number — restore the line to the base text"); (2) base-এ থাকা একটি required claim যা head-এ হারিয়ে গেছে। কোনো তথ্যের প্রয়োজন নেই এমন content invariant-গুলো release mode-এর মতোই চলে; release-only check-গুলো তালিকাভুক্ত ও এড়িয়ে যাওয়া হয় | না                 |
+
+Agent-instruction ফাইলগুলোতে কোনো derived count নেই: `AGENTS.md`, `llm.txt` (এবং এর
+`docs/i18n/*/llm.txt` কপিগুলো), bs `AGENTS.md` fork,
+`open-sse/services/AGENTS.md`, `src/shared/constants/agentSkills.ts`,
+`skills/README.md` এবং প্রতিটি `skills/*/SKILL.md` সোর্সের দিকে (উদাহরণস্বরূপ,
+`src/shared/constants/routingStrategies.ts`-এ থাকা `ROUTING_STRATEGY_VALUES`) এবং
+`npm run facts`-এর দিকে নির্দেশ করে। "No derived counts (agent-instruction file …)" invariant
+উভয় মোডেই সেখানে কোনো count (providers, migrations, MCP tools এবং scopes,
+routing strategies, scoring factors, mode packs) পাওয়া গেলে ব্যর্থ হয়, তাই release refresh-কে
+কখনো instruction file পুনরায় লিখতে হয় না।
+
+`pr` mode-এ writer branch-গুলো managed value সম্পাদনা করতে পারে: `chore/derived-*` (nightly refresh
+PR), `release/v*`, এবং translation wave-গুলো `docs/i18n-*` ও `chore/i18n-*`
+(`scripts/check/lib/derivedClaimsDiff.mjs`)। Queue batch (`merge_group`, Mergify draft,
+`omni-queue/**`)-গুলো আবার যাচাই করা হয় না: gate ইতিমধ্যেই PR-গুলোকে একে একে যাচাই করেছে।
+
+Exit code: `0` clean · `1` STRICT drift (অথবা `--strict` সহ soft drift) বা managed-value
+violation · `2` infrastructure — code facts সংগ্রহ করা যায়নি (tsx probe ব্যর্থ হয়েছে বা
+timeout হয়েছে; timeout হলো `OMNIROUTE_FACTS_TIMEOUT_MS`, default 600000 ms) অথবা CI-তে PR diff
+base resolve করা যায়নি। Exit 2 কখনো documentation divergence নয়: job পুনরায় চালান অথবা
+environment ঠিক করুন।
+
+প্রতিটি মোড যেখানে চলে:
+
+| কোথায়                                                                                       | মোড                                                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ফিচার PR — `ci.yml` জব `docs-sync-strict`, `quality.yml` ধাপ "Docs accuracy"                 | `pr` (স্বয়ংক্রিয়); জবটি বেসকে `BASE_SHA` হিসেবে পাঠায় এবং `fetch-depth: 2` দিয়ে চেকআউট করে                                                                                                         |
+| `merge_group`, `omni-queue/**` প্রার্থী, মার্জ ট্রেনের সম্পূর্ণ গেট তালিকা                   | `pr`                                                                                                                                                                                                   |
+| রিলিজ PR (`release/v* → main`), পুশ, নির্ধারিত ও ম্যানুয়াল রান                              | `release`                                                                                                                                                                                              |
+| Release-Green (`scripts/quality/validate-release-green.mjs`)                                 | HARD আইটেমগুলো `OMNIROUTE_GATE_MODE=pr` দিয়ে চলে ("বেসটি কি সমস্যা তৈরি করেছে?"); DRIFT আইটেম `derived-refresh` `npm run release:refresh-derived -- --check` চালায় (কঠোর ভিউ, কখনও base-red খোলে না) |
+| Release (`/generate-release` ধাপ 0a এবং 1; স্কিলের ওয়্যারিং আলাদা মালিক-অনুমোদিত পরিবর্তন)  | `npm run release:refresh-derived` ডেরাইভড ফাইলগুলো লেখে; এরপর রিলিজ PR-এর নিজস্ব চেকগুলো `release` মোডে চলে                                                                                            |
+| `nightly-derived-refresh.yml` (দৈনিক, সর্বোচ্চ `release/vX.Y.Z`, release-freeze-এর সময় বাদ) | `npm run release:refresh-derived -- --profile=nightly`; পার্থক্য থাকলে `chore/derived-refresh` থেকে একটি PR খোলা রাখে; কখনও মার্জ করে না                                                               |
+
+এর পেছনের কমান্ডগুলো:
+
+- `npm run facts` প্রতিটি ডেরাইভড সংখ্যাকে JSON হিসেবে প্রিন্ট করে (`scripts/release/facts.mjs`)।
+  `--key=code.mcpTools` একটি মান প্রিন্ট করে, `--snapshot` লাইভ ট্রির পরিবর্তে কমিট করা স্ন্যাপশট পড়ে। facts সংগ্রহ করা না গেলে এক্সিট 2।
+- `npm run release:refresh-derived` (`scripts/release/refresh-derived.mjs`) একবারে ডেরাইভড
+  ফাইলগুলো পুনর্গণনা করে, এই ক্রমে ( `--only=`-এর জন্য ধাপের আইডি): `provider-reference`
+  (`docs/reference/PROVIDER_REFERENCE.md`), `facts` (স্ন্যাপশট), `docker-pulls`, `numbers`
+  (counts gate-এর পুনর্লিখন পরিকল্পনা ডকুমেন্টেশনে প্রয়োগ করে, তারপর তাদের
+  `docs/i18n/` মিররে বহন করে), `readme-diagrams`, `skills` (জেনারেট করা `SKILL.md`), `e2e-timings` (ট্রি
+  `syncE2eTimings` পাঠানো পর্যন্ত বাদ থাকে), `ui-keys` (`en.json` থেকে বাদ পড়া কীগুলো ছাঁটাই করে এবং
+  `--rewritten-since=<ref>` — ডিফল্ট `origin/main` — দিয়ে শেষ রিলিজের পর পুনর্লিখিত
+  ইংরেজি মানগুলোকে আবার কিউতে পাঠায়; একই রানেই পরিবেশে বা `.env`-এ কনফিগার করা ব্যাকএন্ড
+  (`OMNIROUTE_TRANSLATION_*`, শুধু এই কীগুলো পড়া হয়) অথবা Google ইঞ্জিন দিয়ে মানগুলো অনুবাদ করা হয়।
+  কোনো ব্যাকএন্ড না থাকলে এটি কখনও `__MISSING__` মার্কার লেখে না: রিলিজ প্রোফাইল ব্যর্থ হয়,
+  nightly কীগুলো বাদ দেয়, এবং `--allow-untranslated` ইচ্ছাকৃতভাবে সেগুলো লেখে), `llm-mirrors` এবং `verify-generated`
+  (লেখার পরে, release মোডে `check:generated-artifacts`
+  এবং `check:agent-skills-sync` পাস করতেই হবে; `--check`-এ এবং `--only`
+  এগুলো বাদ দিলে ধাপটি এড়িয়ে যায়; ব্যর্থ হলে এক্সিট 2)। `changelog`
+  ধাপটি opt-in (`--with-changelog`, শুধু release প্রোফাইলে)। `--profile=nightly`
+  কখনও কোনো সংস্করণ দাবি স্পর্শ করে না। `-- --check` দিয়ে এটি কিছু লেখে না এবং কোনো ফাইল
+  পরিবর্তিত হওয়ার সম্ভাবনা থাকলে বা কোনো managed মানে ম্যানুয়াল সম্পাদনা প্রয়োজন হলে এক্সিট 1 দেয়
+  (উভয়ই তালিকাভুক্ত করে); অবকাঠামোগত ব্যর্থতায় এক্সিট 2। `--json` ফলাফলটি JSON হিসেবে প্রিন্ট করে। `docker-pulls` ধাপটি
+  Docker Hub-এ `diegosouzapw/omniroute` এবং `cheaperinference/omniroute`-এর পুলের সংখ্যা যোগ করে এবং
+  ফরম্যাট করা ব্যাজটি `docs/badges/docker-pulls.json`-এ লেখে। `--check`-এ ধাপটি বাদ থাকে, এবং
+  Docker Hub-এর অনুরোধ ব্যর্থ হলেও বিদ্যমান ব্যাজ ফাইল অক্ষত রেখে রিফ্রেশ চলতে থাকে।
+- `docs/reference/derived-facts.json` হলো সর্বশেষ রিফ্রেশে ব্যবহৃত facts-এর স্ন্যাপশট। শুধু
+  রিফ্রেশই এটি লেখে। README SVG জেনারেটরগুলো এটি পড়ে, এবং PR-সময়ের ইউনিট টেস্টগুলো
+  লাইভ কোডের সঙ্গে নয়, এর সঙ্গে কমিট করা ডকুমেন্ট ও জেনারেট করা ফাইলের তুলনা করে। স্যুটের একমাত্র
+  লাইভ তুলনাটি হলো `tests/unit/check-docs-counts-sync.test.ts`-এ "রিলিজ রিফ্রেশ চক্রটি সম্পূর্ণ করে":
+  লাইভ facts দিয়ে, রিফ্রেশের পুনর্লিখন পরিকল্পনা মেমরিতে প্রয়োগ করলে এমন কোনো STRICT ড্রিফট থাকে না
+  যা এটি রিপোর্ট করে না, এবং পুনরায় পরিকল্পনা করলে কোনো পরিবর্তন হয় না।
+
+স্থানীয়ভাবে পুনরুৎপাদন করতে (স্থানীয় রান ডিফল্টভাবে `release` ব্যবহার করে):
 
 ```bash
-npm run i18n:check-value-drift          # strict (what CI runs)
-npm run i18n:check-value-drift:warn     # report only
+npm run check:docs-counts                                       # release: কঠোর, লাইভ facts
+node scripts/check/check-docs-counts-sync.mjs --mode=pr          # একটি ফিচার PR-কে যে ভিত্তিতে বিচার করা হয়
+OMNIROUTE_GATE_MODE=pr BASE_REF="origin/release/v$(node -p "require('./package.json').version")" npm run check:docs-counts
+npm run release:refresh-derived -- --check                       # রিলিজে যা পুনর্লিখিত হবে
+```
+
+সমাধানযোগ্য বেস না থাকলে (`BASE_SHA`/`BASE_REF` নেই, স্থানীয় `origin/release/v<version>` নেই) স্থানীয়
+`pr` রান একটি সতর্কবার্তা প্রিন্ট করে এবং ব্যর্থ হওয়ার পরিবর্তে ডিফটি বাদ দেয়।
+
+### জব: `i18n-ui-coverage`
+
+| স্ক্রিপ্ট                         | যাচাই করে                                                                                                                                                                                                | ব্লকিং                    |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `check-ui-keys-coverage` (ইনলাইন) | UI i18n কী কভারেজ ≥ 65%                                                                                                                                                                                  | হ্যাঁ (উভয় মোডে)         |
+| `check:ui-icu`                    | প্রতিটি UI ক্যাটালগের প্রতিটি মেসেজ `IntlMessageFormat` দিয়ে কম্পাইল হয়                                                                                                                                | হ্যাঁ (উভয় মোডে)         |
+| `check-ui-value-drift` (ইনলাইন)   | পুনর্লিখিত ইংরেজি **মান** কোনো পুরোনো অনুবাদ অবশিষ্ট রাখে না                                                                                                                                             | হ্যাঁ (শুধু release মোডে) |
+| `check-new-key-coverage` (ইনলাইন) | একটি **নতুন** ইংরেজি কী প্রতিটি লোকেলে অনূদিত হয় — একটি `__MISSING__:` মার্কার প্রত্যাখ্যাত হয়                                                                                                         | হ্যাঁ (শুধু release মোডে) |
+| `check-key-completeness` (ইনলাইন) | প্রতিটি UI ক্যাটালগ (এবং, `--catalog=cli` সহ, প্রতিটি CLI ক্যাটালগ) তার `en.json`-এর ঠিক একই কী সেট বহন করে; `pr` মোডে, PR যে ক্যাটালগ পরিবর্তন করেছে, মার্জ বেসে নিজের সেই ক্যাটালগের বিপরীতে যাচাই হয় | হ্যাঁ (উভয় মোডে)         |
+| `check-translation-ratio`         | প্রতি লোকেলের প্রকৃত-অনুবাদ অনুপাত (ইংরেজির সঙ্গে অভিন্ন / প্লেসহোল্ডার / অনুপস্থিত অনুবাদ, allowlist-এর বাইরে) অবশ্যই `config/quality/i18n-translation-baseline.json` + slack অতিক্রম করবে না           | হ্যাঁ (শুধু release মোডে) |
+
+`fetch-depth: 0` প্রয়োজন — value-drift গেটটি মার্জ বেসের বিপরীতে `en.json`-এর diff তৈরি করে।
+
+**দুটি মোড (2026-11-13 থেকে)।** একটি feature PR `en.json` (এবং
+`bin/cli/locales/en.json`)-এ কী যোগ করে বা পুনর্লিখন করে এবং অন্য কোনো লোকেল স্পর্শ করে না;
+`check:pr-derived-paths` (`pr-test-policy` জব, `config/quality/derived-paths/translation.json`
+family) এমন feature PR ব্যর্থ করে যা তা করে। অন্যান্য লোকেল প্রতি release-এ একবার
+`release:refresh-derived` দ্বারা সম্পূর্ণ হয়, যা `scripts/i18n/sync-ui-keys.mjs`-এর
+`syncUiKeys()` কল করে (অনুপস্থিত কী যোগ করে, বাদ পড়া কী ছাঁটাই করে, পুনর্লিখিত ইংরেজির
+অনুবাদগুলোকে `rewrittenSinceRef` দিয়ে চিহ্নিত করে, অনুবাদ করে), অথবা একটি translation wave-এর
+মাধ্যমে। গেটগুলো `scripts/check/lib/gateMode.mjs` থেকে মোড পড়ে: `pr` মোডে (feature PRs,
+`merge_group`, `omni-queue/**`) উপরের release-mode গেটগুলো `SKIP reason=pr-mode` প্রিন্ট করে এবং
+0 কোডে প্রস্থান করে; `release` মোডে (release PR, `main`-এ push, `workflow_dispatch`, local runs)
+এগুলো আগের মতো কঠোর থাকে, এবং release PR-এ diff-aware গেটগুলো `BASE_REF=origin/main` পায়, ফলে
+cycle-এ যোগ করা বা পুনর্লিখিত প্রতিটি কী তারা বিচার করে। `--mode=pr` দিয়ে স্থানীয়ভাবে
+feature-PR verdict-এর preview দেখুন।
+
+`pr` মোডে কোনো PR যদি এখনও locale catalog পরিবর্তন করে (translation wave, release refresh,
+translation-only fix), তা এড়িয়ে যাওয়া হয় না: `check-key-completeness` মার্জ বেসে একই
+ক্যাটালগের বিপরীতে পরিবর্তিত প্রতিটি ক্যাটালগকে বিচার করে (`scripts/i18n/lib/touched-catalogs.mjs`)
+এবং নিম্নলিখিত ক্ষেত্রে ব্যর্থ হয়: ক্যাটালগটি হারানো কোনো কী, `en.json`-এ নেই এমন কোনো কী,
+প্রকৃত অনুবাদ `__MISSING__:` মার্কারে বা ইংরেজি টেক্সটে পরিণত হওয়া, অথবা PR স্পর্শ না করা কোনো
+ইংরেজি স্ট্রিংয়ের প্লেসহোল্ডার/ট্যাগ আর interpolate না করা কোনো মান। PR-এ নতুন কোনো ক্যাটালগকে
+সম্পূর্ণ `en.json` কী সেট বহন করতে হবে। PR যে ক্যাটালগগুলো স্পর্শ করে, সেগুলোর ক্ষেত্রে ratio
+এবং CLI-parity গেটগুলো যা দেখত, এটি তা কভার করে।
+
+Locale-parity unit test-গুলো (`cli-i18n-catalog`, `i18n-pt-br`, `i18n-vi-completeness`,
+`i18n-placeholder-parity`) একই মোড অনুসরণ করে `tests/_helpers/localeParityMode.ts`-এর মাধ্যমে:
+`pr` মোডে তারা key-parity assertion এড়িয়ে যায় এবং মার্জ বেসের পর থেকে যেসব কী-এর ইংরেজি
+পরিবর্তিত হয়েছে, সেগুলোর placeholder parity release refresh-এর জন্য ছেড়ে দেয় (unit-test job-এর
+shallow checkout তা পড়তে না পারলে প্রতিটি কী)। এই helper-ই একমাত্র অনুমোদিত
+mode-conditional skip:
+`check:test-masking` `.skip(` এবং `{ skip: true }` গণনা করে, কিন্তু এটি ফেরত দেওয়া
+computed `{ skip: "<reason>" }` গণনা করে না; তাই `tests/unit/locale-parity-mode.test.ts`
+এটি ব্যবহার করতে অনুমোদিত test-গুলোর তালিকা নির্দিষ্ট করে — তালিকায় নতুন কিছু যোগ করা একটি
+পর্যালোচিত edit।
+
+#### `check-ui-value-drift` — পুরোনো-অনুবাদ গেট
+
+অন্য গেটগুলো কাঠামোগতভাবে যে একমাত্র i18n regression দেখতে পারে না, সেটি শনাক্ত করে: একটি
+ইংরেজি মান পুনর্লিখিত হয় এবং _আগের_ ইংরেজি থেকে উদ্ভূত অনুবাদগুলো পিছনে পড়ে থাকে, ফলে
+অ-ইংরেজি ব্যবহারকারীরা আত্মবিশ্বাস জাগানো, কিন্তু এখন ভুল copy পড়তে থাকেন।
+
+এটি বাস্তবে চালু হয়েছে। Antigravity login helper যুক্ত হওয়ার সময়
+`oauthModal.googleOAuthWarning` পুনর্লিখিত হয়েছিল (#5203); **43টির মধ্যে 39টি লোকেল**
+operator-দের বলার মতো টেক্সট রেখে দিয়েছিল যে "full URL কপি করে নিচে paste করুন" — এমন একটি
+flow যা ওই provider-এর জন্য সম্পূর্ণ করা সম্ভব নয়। #8463 পর্যন্ত এটি নজরে আসেনি, কারণ:
+
+- `sync-ui-keys` কেবল **অনুপস্থিত** কী backfill করে, কখনও **পুরোনো** কী নয়;
+- `check-ui-keys-coverage` কী _উপস্থিতি_ গণনা করে, তাই পুরোনো অনুবাদও covered হিসেবে স্কোর করে;
+- `check-translation-drift` `docs/i18n/<locale>/**.md` documentation mirror ট্র্যাক করে —
+  এটি কখনও `src/i18n/messages/*.json` পড়ে না। এটি `docs-sync-strict` job-এ চলে: PR-এ advisory,
+  push এবং nightly-তে strict; translation wave mirror-গুলো refresh করে, feature PR-কে নয়।
+
+**বেসলাইনের ওপর নির্ভরশীল নয়, ডিফট-সচেতন।** এটি merge base-এর `en.json`-কে working tree-এর
+সঙ্গে তুলনা করে; যেসব কীর English value পরিবর্তিত হয়েছে, সেসবের জন্য যে locale-এ এখনও
+অপরিবর্তিত translation রয়েছে, সেটি stale হিসেবে গণ্য হয়। এটি ইচ্ছাকৃতভাবে **পূর্ব-বিদ্যমান
+দায় জমাট রাখে** — একটি diff থেকে দীর্ঘদিনের কোনো translation কোন পুরোনো English value
+থেকে এসেছে তা জানা যায় না, তাই gate কেবল বর্তমান পরিবর্তনটি যা স্পর্শ করে তা-ই বিচার করে।
+বিকল্পটি (প্রতি-কীর hash baseline) প্রায় ৬০০ KB-এর একটি generated file তৈরি করবে, যা
+বিদ্যমান বৃহত্তম baseline-এর ৩ গুণ এবং প্রতিটি i18n PR-এ পরিবর্তিত হবে।
+
+এটি পূরণ করার দুটি উপায়:
+
+1. প্রভাবিত translation আপডেট করুন, অথবা
+2. সেগুলোকে `__MISSING__:<new english>` হিসেবে সেট করুন — runtime তখন সংশোধিত English
+   পরিবেশন করবে (`src/i18n/request.ts::deepMergeFallback`, #7258) এবং key-টি translation-এর
+   জন্য queue-তে যাবে।
+
+যদি string-এর **অর্থ** পরিবর্তিত হয়ে থাকে, **key-এর নাম পরিবর্তন করাই** পছন্দনীয়:
+নতুন key কোনো stale translation উত্তরাধিকারসূত্রে পেতে পারে না। #8463-এ এই pattern-টিই
+ব্যবহার করা হয়েছিল।
+
+```bash
+npm run i18n:check-value-drift          # strict (CI-তে যা চলে)
+npm run i18n:check-value-drift:warn     # শুধু রিপোর্ট করে
 BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 ```
 
-`SKIP reason=base-unresolved` দিয়ে 0 থেকে প্রস্থান করে যখন বেস ক্যাটালগ পড়া যায় না (বেস রেফ ছাড়া অগভীর ক্লোন), মিররিং `check-openapi-breaking`। শুধুমাত্র রিলিজ মোড: একটি বৈশিষ্ট্য PR ইংরেজি পুনরায় লিখতে এবং সেখানে থামে; রিলিজ রিফ্রেশ এটি পিছনে রেখে যাওয়া অনুবাদগুলিকে চিহ্নিত করে (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, same `findStaleTranslations`)।
+Base catalog পড়া না গেলে (base ref ছাড়া shallow clone) `SKIP reason=base-unresolved` সহ
+0 exit করে, যা `check-openapi-breaking`-এর আচরণের অনুরূপ। শুধু release mode-এ: feature PR
+English value rewrite করে সেখানেই থামে; release refresh তার রেখে যাওয়া translation-গুলো
+চিহ্নিত করে (`node scripts/i18n/sync-ui-keys.mjs --rewritten-since=<ref>`, একই
+`findStaleTranslations`)।
 
-### চাকরি: `i18n`
+### Job: `i18n`
 
-সম্পূর্ণ i18n বৈধতা ম্যাট্রিক্স (প্রতি লোকেলে একটি কাজ)। পুরো কাজই পরামর্শমূলক।
+সম্পূর্ণ i18n validation matrix (প্রতি locale-এর জন্য একটি job)। পুরো job-টি advisory।
 
-| স্ক্রিপ্ট                       | যাচাই করে                      | ব্লকিং                                                   |
-| ------------------------------- | ------------------------------ | -------------------------------------------------------- |
-| `validate_translation.py quick` | প্রতি লোকেলে অনুবাদ সম্পূর্ণতা | **উপদেষ্টা** (পুরো কাজের উপর `continue-on-error: true` ) |
+| Script                          | কী যাচাই করে                          | Blocking                                            |
+| ------------------------------- | ------------------------------------- | --------------------------------------------------- |
+| `validate_translation.py quick` | প্রতি locale-এ translation সম্পূর্ণতা | **Advisory** (`continue-on-error: true` পুরো job-এ) |
 
-### চাকরি: `pr-test-policy`
+### Job: `pr-test-policy`
 
-শুধুমাত্র টান অনুরোধে চলে।
+শুধু pull request-এ চলে।
 
-| স্ক্রিপ্ট              | যাচাই করে                                                                                                                                        | ব্লকিং |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| `check:pr-test-policy` | PRs যা `src/`, `open-sse/`, `electron/`, বা `bin/` তে প্রোডাকশন কোড পরিবর্তন করে অবশ্যই পরীক্ষাগুলি অন্তর্ভুক্ত বা আপডেট করতে হবে (হার্ড রুল #8) | হ্যাঁ  |
-| `check:test-masking`   | পরিবর্তিত পরীক্ষার ফাইলগুলি নেট অ্যাসার্টের সংখ্যা কমায় না বা `assert.ok(true)` টাউটোলজি যোগ করে না                                             | হ্যাঁ  |
-| `check:pr-evidence`    | PR বডি পরিবর্তনের জন্য test/VPS প্রমাণ উদ্ধৃত করে ( — গদ্য PR ভঙ্গুরকে গ্রেপ করে হার্ড রুল #18 যান্ত্রিক করে, ব্যাকলগ দেখুন)                     | হ্যাঁ  |
+| Script                 | কী যাচাই করে                                                                                                                                 | Blocking |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `check:pr-test-policy` | `src/`, `open-sse/`, `electron/`, অথবা `bin/`-এ production code পরিবর্তন করা PR-এ test যোগ বা আপডেট করা হয়েছে কি না (Hard Rule #8)          | Yes      |
+| `check:test-masking`   | পরিবর্তিত test file-গুলো net assert count কমায় না বা `assert.ok(true)` tautology যোগ করে না                                                 | Yes      |
+| `check:pr-evidence`    | পরিবর্তনের জন্য PR body-তে test/VPS evidence উল্লেখ করা হয়েছে কি না (PR prose-এ grep করে Hard Rule #18 কার্যকর করে — ভঙ্গুর, Backlog দেখুন) | Yes      |
 
-### চাকরি: `test-vitest`
+### Job: `test-vitest`
 
-`build` পরে দৌড়াচ্ছে। ব্লকগুলি ব্যর্থতার উপর একত্রিত হয়।
+`build`-এর পরে চলে। ব্যর্থ হলে merge আটকে দেয়।
 
-| স্যুট            | যাচাই করে                                                 | ব্লকিং                                                                                                               |
-| ---------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `test:vitest`    | MCP সার্ভার (110 টুলস), autoCombo, ক্যাশে — ভিটেস্ট রানার | হ্যাঁ                                                                                                                |
-| `test:vitest:ui` | UI কম্পোনেন্ট — ভিটেস্ট রানার পরীক্ষা করে                 | **ব্লকিং** — প্রাক-বিদ্যমান ব্যর্থতাগুলি স্পষ্টভাবে `vitest.config.ts` এ বাদ দেওয়া হয়েছে; নতুন ব্যর্থতা কাজ ব্যর্থ |
+| Suite            | কী যাচাই করে                                             | Blocking                                                                                                                     |
+| ---------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `test:vitest`    | MCP server (110 tools), autoCombo, cache — vitest runner | Yes                                                                                                                          |
+| `test:vitest:ui` | UI component tests — vitest runner                       | **Blocking** — `vitest.config.ts`-এ পূর্ব-বিদ্যমান ব্যর্থতাগুলো স্পষ্টভাবে বাদ দেওয়া হয়েছে; নতুন ব্যর্থতায় job ব্যর্থ হবে |
 
-### রাত্রিকালীন কর্মপ্রবাহ (নির্ধারিত, পরামর্শমূলক)
+### Job: `test-doc-pinned`
 
-এগুলি একটি ক্রোন সময়সূচীতে (এবং `workflow_dispatch`) চলে, PRs এ কখনই নয়। সব উপদেশমূলক.
+এমন pull request-এ চলে যাতে documents বা message catalogs পরিবর্তনকারী code নেই
+(`code != 'true'` এবং `docs == 'true'` বা `i18n == 'true'`)। ব্যর্থ হলে merge আটকে দেয়
+(admission condition `pr-without-code`, যা job-এর `if`-এর অনুরূপ)।
 
-| কর্মপ্রবাহ             | যাচাই করে                                                                                                                                          | ব্লকিং       |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `nightly-property`     | একটি এলোমেলো বীজ + উচ্চ রান গণনা সহ দ্রুত-চেক সম্পত্তি পরীক্ষা                                                                                     | **উপদেষ্টা** |
-| `nightly-resilience`   | হিপ-গ্রোথ গেট, ক্যাওস ফল্ট-ইনজেকশন, k6 load/soak                                                                                                   | **উপদেষ্টা** |
-| `nightly-llm-security` | promptfoo ইনজেকশন গার্ড (ব্লক মোড) + garak প্রোব (একটি প্রদানকারী গোপন ছাড়া এড়িয়ে যাওয়া)                                                       | **উপদেষ্টা** |
-| `nightly-schemathesis` | OpenAPI কন্ট্রাক্ট ফাজিং (স্কিম্যাথিসিস) একটি লাইভ OmniRoute ব্যবহার করে `docs/openapi.yaml` — সারফেস স্পেক লঙ্ঘন / আনহ্যান্ডেলড 500s (Fase 8 B.4) | **উপদেষ্টা** |
-| `nightly-mutation`     | দ্রুত ইউনিট লেনের উপর স্ট্রাইকার মিউটেশন-পরীক্ষার স্কোর — বেঁচে থাকা মিউট্যান্টদের পৃষ্ঠের দুর্বল দাবি                                             | **উপদেষ্টা** |
-| `nightly-compat`       | সমর্থিত `engines.node` রেঞ্জ জুড়ে নোড ইঞ্জিন সামঞ্জস্যপূর্ণ ম্যাট্রিক্স                                                                           | **উপদেষ্টা** |
+এমন PR unit, Vitest এবং integration job এড়িয়ে যায়, কিন্তু কিছু test কোনো document বা
+catalog-কে file হিসেবে পড়ে (`AGENTS.md`, `docs/ops/OMNI_QUEUE.md`, `docs/openapi.yaml`,
+`src/i18n/messages/en.json`)। 2026-11-28 পর্যন্ত এগুলো কেবল omni-queue batch-এ চলত, যেখানে
+কোনো docs PR-এর কারণে একটি test ব্যর্থ হলে পুরো batch red হয়ে যেত।
 
-পারফরমেন্স বেসলাইন (হিপ, TTFB, বিল্ড টাইম) রেকর্ড করা হয়েছে, গেটেড নয়: [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) (`npm run perf:lts-baseline`) দেখুন।
+| Script                                        | কী করে                                                                                                                                            |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/quality/select-doc-pinned-tests.mjs` | পরিবর্তিত document বা catalog-এর নাম উল্লেখ করা, অথবা সেটি ধারণকারী directory উল্লেখ করা tracked test file-গুলোর তালিকা দেয়                      |
+| `scripts/quality/run-doc-pinned-tests.mjs`    | `package.json` থেকে পড়া `test:unit:ci:shard`, `test:integration:ci`, `test:vitest` এবং `test:vitest:ui`-এর command ব্যবহার করে সেই তালিকা চালায় |
+
+পরিবর্তিত file-গুলো pull request-এর merge commit থেকে পড়া হয়, merge-এর বিরুদ্ধে first parent
+(`git diff --name-only --no-renames HEAD^1 HEAD`): base tip-এর ওপর PR-টি কী পরিবর্তন করেছে,
+rename-এর উভয় path-সহ। Job কোনো event SHA-র নাম দেয় না এবং কিছু fetch করে না; checkout
+two-parent merge না হলে এটি ব্যর্থ হয়।
+
+একটি test কোনো file-কে path literal, import (relative, অথবা `@/` এবং
+`@omniroute/open-sse/` alias-এর মাধ্যমে), অথবা interpolation-সহ এমন template দিয়ে নাম
+উল্লেখ করতে পারে যার static directory গণনা করা হয় (`docs/i18n/${locale}/...` নামটি
+`docs/i18n`-কে নির্দেশ করে)। এক স্তরের helper অনুসরণ করা হয়: `tests/` বা `scripts/`-এর
+একটি non-test module যদি পরিবর্তিত file-টির নাম উল্লেখ করে, তাহলে সেটি import করা বা তার
+path-টির নাম উল্লেখ করা প্রতিটি test pinned হয়। নির্বাচনটি test চালানোর দিকেই ঝুঁকে থাকে।
+এই job-এর কোনো suite যে file সংগ্রহ করে না (একটি e2e spec, কোনো sub-package-এর test), তা
+job summary-তে তালিকাভুক্ত হয় এবং চালানো হয় না।
+
+একটি খালি নির্বাচন কোনো ইনস্টল করার আগেই কাজটি শেষ করে। diff-এ কোড থাকলে job এড়িয়ে যায়: unit, Vitest এবং integration job প্রতিটি test চালায়।
+
+নির্বাচনটি এখনও যা দেখতে পারে না, তাই যা এখনও শুধু batch-এ চলে:
+
+- দুই বা ততোধিক helper module-এর মাধ্যমে পৌঁছানো document (একটি helper-এর helper);
+- এমন কোনো script দ্বারা পড়া document, যেটি test চালু করে কিন্তু script-এর path-কে literal হিসেবে উল্লেখ করে না, অথবা `src/` বা `open-sse/`-এর কোনো module দ্বারা, যেটি test import করে।
+
+### Nightly workflows (scheduled, advisory)
+
+এগুলো cron schedule (এবং `workflow_dispatch`)-এ চলে, কখনও PR-এ নয়। সবগুলোই advisory।
+
+| Workflow               | Validates                                                                                                                                                         | Blocking     |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `nightly-property`     | random seed + high run count সহ fast-check property test                                                                                                          | **Advisory** |
+| `nightly-resilience`   | heap-growth gate, chaos fault-injection, k6 load/soak                                                                                                             | **Advisory** |
+| `nightly-llm-security` | promptfoo injection guard (block mode) + garak probe (provider secret ছাড়া এড়িয়ে যায়)                                                                         | **Advisory** |
+| `nightly-schemathesis` | `docs/openapi.yaml` ব্যবহার করে একটি live OmniRoute-এর বিরুদ্ধে OpenAPI contract fuzzing (schemathesis) — spec violation / unhandled 500s শনাক্ত করে (Fase 8 B.4) | **Advisory** |
+| `nightly-mutation`     | fast unit lane জুড়ে Stryker mutation-testing score — surviving mutant দুর্বল assert শনাক্ত করে                                                                   | **Advisory** |
+| `nightly-compat`       | সমর্থিত `engines.node` range জুড়ে Node engine compatibility matrix                                                                                               | **Advisory** |
+
+Performance baseline (heap, TTFB, build time) রেকর্ড করা হয়, gate করা হয় না: [`PERF_BASELINE.md`](../ops/PERF_BASELINE.md) দেখুন (`npm run perf:lts-baseline`)।
 
 ---
 
@@ -367,53 +747,114 @@ BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 
 ## র্যাচেট বেসলাইন (`quality-baseline.json`)
 
-র্যাচেট ইঞ্জিন (`scripts/quality/check-quality-ratchet.mjs`) `quality-baseline.json` পড়ে এবং তা নতুন সংগৃহীত `quality-metrics.json` সাথে তুলনা করে। যে কোনো মেট্রিক যা এর এপসিলনের বাইরে চলে যায় তা বিল্ডে ব্যর্থ হয়।
+র্যাচেট ইঞ্জিন (`scripts/quality/check-quality-ratchet.mjs`) `quality-baseline.json` পড়ে
+এবং সদ্য সংগৃহীত `quality-metrics.json`-এর সঙ্গে তুলনা করে। কোনো মেট্রিক তার epsilon-এর
+চেয়ে বেশি অবনতি হলে বিল্ড ব্যর্থ হয়। `ci.yml`-এ ইঞ্জিনটি বেসলাইনের পরস্পর-বিচ্ছিন্ন দুটি
+স্লাইসে দুবার চলে: `test-coverage`-এ `--only coverage.` এবং `quality-gate`-এ
+`--except coverage.` (দেখুন
+[কভারেজ র্যাচেট `test-coverage`-এ চলে](#the-coverage-ratchet-runs-in-test-coverage))।
 
-বর্তমান ট্র্যাক করা মেট্রিক্স:
+বর্তমানে ট্র্যাক করা মেট্রিকগুলো:
 
-| মেট্রিক               | দিকনির্দেশনা | অর্থ                                        |
-| --------------------- | ------------ | ------------------------------------------- |
-| `eslintWarnings`      | `down`       | ESLint সতর্কতা সংখ্যা অবশ্যই বৃদ্ধি পাবে না |
-| `coverage.statements` | `up`         | বিবৃতি কভারেজ পড়া উচিত নয়                 |
-| `coverage.lines`      | `up`         | লাইন কভারেজ পড়া উচিত নয়                   |
-| `coverage.functions`  | `up`         | ফাংশন কভারেজ পড়া উচিত নয়                  |
-| `coverage.branches`   | `up`         | শাখা কভারেজ পড়া উচিত নয়                   |
+| মেট্রিক               | দিক    | অর্থ                                 |
+| --------------------- | ------ | ------------------------------------ |
+| `eslintWarnings`      | `down` | ESLint সতর্কতার সংখ্যা বাড়া যাবে না |
+| `coverage.statements` | `up`   | স্টেটমেন্ট কভারেজ কমা যাবে না        |
+| `coverage.lines`      | `up`   | লাইন কভারেজ কমা যাবে না              |
+| `coverage.functions`  | `up`   | ফাংশন কভারেজ কমা যাবে না             |
+| `coverage.branches`   | `up`   | ব্রাঞ্চ কভারেজ কমা যাবে না           |
 
-প্রকৃত উন্নতির পরে বেসলাইন আপডেট করতে:
+প্রকৃত উন্নতির পর বেসলাইন আপডেট করতে:
 
 ```bash
 npm run quality:ratchet -- --update
 git add quality-baseline.json
 ```
 
-`--update` পতাকা বর্তমান পরিমাপ করা মানগুলিকে `quality-baseline.json` এ লেখে। ব্যাঙ্কিং একটি উন্নতি release/nightly কাজ, একটি বৈশিষ্ট্য নয় PR's: `--require-tighten` (Fase 6A.5) শুধুমাত্র রিলিজ মোডে (ধাক্কা, সময়সূচী, রিলিজ PR, স্থানীয় রান) একটি আন-ব্যাঙ্কড উন্নতি ব্যর্থ করে। একটি বৈশিষ্ট্য PR (`pr` গেট মোড) এটি তথ্য হিসাবে উন্নতি প্রিন্ট করে এবং পাস করে; একটি রিগ্রেশন উভয় মোডে ব্যর্থ হয়। বেগ পর্যায়ে এটি সর্বত্র উপদেশমূলক (`_policy.requireTighten: false`)। [জেনারেটেড ফাইল এবং প্রাপ্ত বেসলাইন](#generated-files-and-derived-baselines-written-at-release) দেখুন।
+`--update` ফ্ল্যাগ বর্তমান পরিমাপ করা মানগুলো `quality-baseline.json`-এ লিখে। উন্নতি
+ব্যাংক করা রিলিজ/নাইটলি কাজ, ফিচার PR-এর কাজ নয়: `--require-tighten`
+(পর্ব 6A.5) কেবল রিলিজ মোডে (push, schedule, release PR, স্থানীয় রান)
+ব্যাংক না-করা উন্নতিকে ব্যর্থ করে। ফিচার PR-এ (`pr` gate mode) এটি উন্নতিকে তথ্য হিসেবে
+প্রিন্ট করে এবং পাস করে; উভয় মোডেই রিগ্রেশন ব্যর্থ হয়। velocity পর্বে এটি সর্বত্র
+পরামর্শমূলক (`_policy.requireTighten: false`)। দেখুন
+[জেনারেট করা ফাইল এবং রিলিজে লেখা derived baseline](#generated-files-and-derived-baselines-written-at-release)।
 
-### CodeQL ratchet: ক্যাডেন্স এবং ম্যানুয়াল ট্রিগার রিফ্রেশ করুন
+### CodeQL র্যাচেট: রিফ্রেশের সময়সূচি এবং ম্যানুয়াল ট্রিগার
 
-`check:codeql-ratchet` পড়ে** রেপো স্টেট, একটি সময়সূচীতে রিফ্রেশ করা হয়েছে — প্রতি PR নয়।** `gh api repos/diegosouzapw/OmniRoute/code-scanning/default-setup` রিপোর্ট করে `state: configured`, `schedule: weekly`: GitHub এর ডিফল্ট-সেটআপ স্ক্যান, প্রতি-পুশ বিশ্লেষণ নয়। ফলাফল: একটি PR পরে যে FIXES সতর্কতাগুলি একত্রিত হয়, র্যাচেটটি পুরানো, উচ্চ গণনা পড়তে থাকে যতক্ষণ না পরবর্তী নির্ধারিত স্ক্যানটি — চালানো হয় তাই এটি স্ক্যানটি ধরা না হওয়া পর্যন্ত PR এর নিজস্ব ফলো-আপ ফিক্সিং সহ প্রতিটি খোলা PR তে একটি রিগ্রেশন রিপোর্ট করে।
+**পরিধি।** একটি pull request-এ (`ci.yml` → `quality-gate` এবং
+`quality.yml` → `lint-guard`-এ `CODEQL_RATCHET_SCOPE: auto`) গেটটি PR যে পরিবর্তন
+আনছে তা যাচাই করে: PR-এর নিজস্ব বিশ্লেষণের খোলা CodeQL সতর্কতা
+(`refs/pull/N/head`, head commit-এ), যেগুলোর সতর্কতা নম্বর base branch-এ খোলা নেই।
+PR অন্তত একটি সতর্কতা আনলে এবং base count-এর সঙ্গে নতুন সতর্কতাগুলোর যোগফল
+`metrics.codeqlAlerts.value` পেরোলে তবেই এটি ব্যর্থ হয়। এটি head-এর বিশ্লেষণের জন্য
+`CODEQL_RATCHET_WAIT_SECONDS` (উভয় workflow-তেই 900; `--wait` এর ওপর অগ্রাধিকার পায়)
+পর্যন্ত অপেক্ষা করে এবং প্রতি 60 সেকেন্ডে polling করে। 5xx হলে একবার পুনরায় চেষ্টা করা হয়।
+কোনো বিশ্লেষণ না থাকলে, অথবা অন্য কোনো API ত্রুটি হলে, এটি নিচের release scope-এ ফিরে যায়
+এবং লগে তা জানায়। Base ইতিমধ্যে ceiling-এর ওপরে থাকলে PR scope ব্যর্থ না করেই PR check-এ
+একটি `::warning` annotation ("release over the CodeQL ceiling: N > M") প্রিন্ট করে।
+স্থানীয়ভাবে একটি PR verdict পুনরুৎপাদন করুন:
+`node scripts/check/check-codeql-ratchet.mjs --scope pr --pr <N> --head <sha> --base <branch>`।
 
-**ম্যানুয়াল রিফ্রেশ** : `gh workflow run codeql.yml --ref release/vX.Y.Z` বিশ্লেষণটি পুনরায় চালায় এবং কয়েক মিনিটের মধ্যে সতর্কতা পুনরায় প্রকাশ করে। `.github/workflows/codeql.yml` প্রথমে — পড়ুন এর হেডার ব্যাখ্যা করে যে এটি `workflow_dispatch` -only** কারণ এটি GitHub এর "ডিফল্ট সেটআপ" এর সাথে বিরোধপূর্ণ** (`CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`) `push`/`pull_request`/ `schedule` ট্রিগার পুনরুদ্ধার করার জন্য একটি প্রয়োজন** মালিকের পদক্ষেপ প্রথমে** : সেটিংস → কোড নিরাপত্তা → CodeQL: ডিফল্ট → উন্নত। — সুইচ ছাড়া একটি `schedule:` ট্রিগার যোগ করবেন না এটি শুধুমাত্র ব্যর্থ রান তৈরি করবে।
+**Release scope কোথায় ব্লক করে।** Release scope default branch-এর খোলা সতর্কতাগুলো
+ceiling-এর বিপরীতে গণনা করে। এটি কেবল `main`-এ push হলে ব্লক করে: `ci.yml` এবং
+`quality.yml` কেবল `main` এবং `omni-queue/**`-এ push-এর সময় চলে, omni-queue candidate-এ
+ধাপটি `continue-on-error`, এবং Release-Green এটিকে একটি DRIFT item হিসেবে রেকর্ড করে,
+যা কখনো base-red খোলে না। তাই `main`-এর আগে release ceiling-এর ওপরে থাকলেও কিছু ব্লক হয়
+না: 5-এর base-এ দুটি PR প্রত্যেকে একটি করে সতর্কতা যোগ করলেও দুটিই পাস করে, এবং release
+কোনো red check ছাড়াই 7-এ পৌঁছায়; পরবর্তী PR-গুলোতে কেবল `::warning` থাকে। ঐচ্ছিকভাবে
+চালু করা `validate-release-green.mjs --codeql-hard` (ডিফল্টে বন্ধ; মালিকের সিদ্ধান্ত)
+ceiling-এর ওপরে পরিমাপ করা count-কে HARD করে, ফলে merge আটকে রাখে এমন base-red issue
+খোলে। কোনো measurement বাদ পড়লে তা DRIFT থাকে। এটি
+`nightly-release-green.yml`-এ চালু করতেও validation ধাপে `security-events: read` এবং
+`GH_TOKEN` দরকার। এগুলো না থাকলে র্যাচেট এড়িয়ে যায় এবং item-এ "not
+measured" জানায়।
 
-**গণনা কমে যাওয়ার পরে বেসলাইনটি শক্ত করুন** — `node scripts/check/check-codeql-ratchet.mjs --update` নতুন পরিমাপ করা গণনাকে `quality-baseline.json` → `metrics.codeqlAlerts.value` তে লেখে, তাই র্যাচেট নীরবে পুরানো সিলিং পর্যন্ত রিগ্রেশনের অনুমতি দেয় না। কাজের উদাহরণ (2026-09-02/03): PR #12502 স্থির 7 বাস্তব সতর্কতা (13 → 6 মাপা খোলা); PR #12530 হিমায়িত বেসলাইন 11 → 6 কে মেলাতে শক্ত করেছে; অবশিষ্ট 6টি তখন প্রতি-সতর্কতার ন্যায্যতা দিয়ে বরখাস্ত করা হয়েছিল 0 খোলা পর্যন্ত।
+Release scope **প্রতি PR-এ নয়, একটি schedule অনুযায়ী রিফ্রেশ করা repo state পড়ে।**
+`gh api repos/cheaper-inference/OmniRoute/code-scanning/default-setup` জানায়
+`state: configured`, `schedule: weekly`: এটি GitHub-এর default-setup scan, প্রতি-push
+analysis নয়। এর ফল: সতর্কতা FIX করা কোনো PR merge হওয়ার পর release scope পরবর্তী
+scheduled scan না চলা পর্যন্ত পুরোনো, বেশি count পড়তে থাকে। খোলা PR-গুলো PR scope-এ
+বিচার করা হয়, তাই পুরোনো release count আর সেগুলোকে red করে না।
 
-**বরখাস্ত হল অপারেটরের আহ্বান (হার্ড রুল #14)** বরখাস্তের মন্তব্যে প্রযুক্তিগত যুক্তি রেকর্ড না করে — কখনই একটি CodeQL সতর্কতা খারিজ করে না: একটি আপস্ট্রিম-প্রটোকল প্রয়োজনীয়তার জন্য `won't fix`, একটি পরীক্ষার ফিক্সচারের জন্য `used in tests`, একটি স্যানিটাইজারের জন্য `false positive` CodeQL দেখতে পারে না (নজির: `docs/security/ERROR_SANITIZATION.md`)।
+**ম্যানুয়াল রিফ্রেশ**: `gh workflow run codeql.yml --ref release/vX.Y.Z` বিশ্লেষণটি
+আবার চালায় এবং কয়েক মিনিটের মধ্যে সতর্কতাগুলো পুনঃপ্রকাশ করে। আগে
+`.github/workflows/codeql.yml` পড়ুন — এর header-এ ব্যাখ্যা করা আছে যে এটি শুধুমাত্র
+`workflow_dispatch`, **কারণ এটি GitHub-এর "default setup"-এর সঙ্গে বিরোধ করে**
+(`CodeQL analyses from advanced configurations cannot be processed when the default setup is enabled`)।
+`push`/`pull_request`/`schedule` trigger পুনরুদ্ধারের জন্য প্রথমে একটি **owner action
+প্রয়োজন**: Settings → Code security → CodeQL: Default → Advanced। ওই switch ছাড়া
+` schedule:` trigger যোগ করবেন না — এতে শুধু ব্যর্থ রান তৈরি হবে।
+
+**Count কমার পর বেসলাইন tighten করুন** — `node scripts/check/check-codeql-ratchet.mjs
+--update` নতুন পরিমাপ করা count-টি `quality-baseline.json` →
+`metrics.codeqlAlerts.value`-এ লেখে, যাতে র্যাচেট নীরবে পুরোনো ceiling-এ ফিরে যাওয়া
+রিগ্রেশন অনুমোদন না করে। কার্যকর উদাহরণ (2026-09-02/03): PR #12502 7টি প্রকৃত সতর্কতা
+সংশোধন করেছে (13 → 6 measured open); PR #12530 মিলিয়ে frozen baseline 11 → 6
+tighten করেছে; এরপর অবশিষ্ট 6টি প্রতি-alert justification সহ dismiss করে 0 open-এ নামানো
+হয়েছে।
+
+**Dismissal অপারেটরের সিদ্ধান্ত (Hard Rule #14)** — dismissal comment-এ technical
+justification রেকর্ড না করে কখনো কোনো CodeQL সতর্কতা dismiss করবেন না: upstream-protocol
+requirement হলে `won't fix`, test fixture হলে `used in tests`, এবং এমন sanitizer হলে
+`false positive` যা CodeQL দেখতে পারে না (precedent:
+`docs/security/ERROR_SANITIZATION.md`)।
 
 ---
 
-## টেস্ট পুনঃচেষ্টা নীতি (WS5.4, v3.8.49)
+## টেস্ট রিট্রাই নীতি (WS5.4, v3.8.49)
 
-পুনঃচেষ্টা প্রতিটি রানারের জন্য আলাদা, কখনোই সর্বব্যাপী বৈশ্বিক নয় — সর্বব্যাপী পুনঃচেষ্টা প্রকৃত রিগ্রেশনকে
-অদৃশ্য ফ্লেকে পরিণত করে:
+রিট্রাই প্রতি রানারের জন্য প্রযোজ্য, কখনোই বৈশ্বিকভাবে সব ক্ষেত্রে নয় — নির্বিচারে রিট্রাই করলে প্রকৃত রিগ্রেশন
+অদৃশ্য ফ্লেকে পরিণত হয়:
 
-| রানার            | নীতি                                                                                                                              | কারণ                                                                                                                       |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Playwright (e2e) | শুধু CI-তে `retries: 1`, সঙ্গে `trace: on-first-retry`                                                                            | ব্রাউজার/নেটওয়ার্কের টাইমিং প্রকৃতপক্ষেই অনির্ধারিত; ট্রেসসহ একটি পুনঃচেষ্টা ফ্লেককে নির্ণয়যোগ্য আর্টিফ্যাক্টে পরিণত করে |
-| Vitest           | কোনো বৈশ্বিক পুনঃচেষ্টা নয়। প্রমাণিত-ফ্লেকি টেস্টে স্পষ্টভাবে প্রতি-টেস্ট পুনঃচেষ্টা দেওয়া হয় (ডিফে দৃশ্যমান, PR-এ পর্যালোচিত) | কোয়ারেন্টাইন তালিকাটি রিপোতেই থাকে, কখনোই অস্বচ্ছ নয়                                                                     |
-| node:test (unit) | কখনোই কোনো পুনঃচেষ্টা নয়                                                                                                         | ফ্লেকি ইউনিট টেস্ট মানে টেস্টেই বাগ আছে — এটি ঠিক করুন, আবার চালিয়ে ভাগ্য পরীক্ষা করবেন না                                |
+| রানার            | নীতি                                                                                                                             | কারণ                                                                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Playwright (e2e) | শুধুমাত্র CI-তে `retries: 2`, সঙ্গে `trace: on-first-retry`                                                                      | ব্রাউজার/নেটওয়ার্কের সময় নির্ধারণ সত্যিই অনির্ধারিত; ট্রেসসহ যেকোনো রিট্রাই ফ্লেককে নির্ণয়যোগ্য আর্টিফ্যাক্টে পরিণত করে |
+| Vitest           | কোনো বৈশ্বিক রিট্রাই নয়। প্রমাণিতভাবে-ফ্লেকি টেস্টে স্পষ্ট প্রতি-টেস্ট রিট্রাই ব্যবহার করা হয় (ডিফে দৃশ্যমান, PR-এ পর্যালোচিত) | কোয়ারেন্টাইন তালিকা রিপোজিটরিতে রাখা হয়, কখনোই অস্পষ্ট থাকে না                                                           |
+| node:test (unit) | কখনোই রিট্রাই নয়                                                                                                                | ফ্লেকি ইউনিট টেস্ট টেস্টের একটি বাগ — এটি ঠিক করুন, পুনরায় চালাবেন না                                                     |
 
-ফ্লেক টেলিমেট্রি চালু হওয়ার পর লক্ষ্য SLO-গুলো (WS5.2/5.3): প্রতি টেস্টে <1% ফ্লেক হার
-("এখনই ঠিক করুন" সীমা), প্রতি পাইপলাইনে ≥95% পাসের হার। শিল্পখাতের রেফারেন্স মান —
-আমাদের নিজস্ব পরিমাপের ভিত্তিতে পুনরায় ক্যালিব্রেট করতে হবে।
+ফ্লেক টেলিমেট্রি (WS5.2/5.3) চালু হলে লক্ষ্যমাত্রার SLO: প্রতি টেস্টে ফ্লেকের হার <1%
+("এখনই ঠিক করুন" সীমা), প্রতি পাইপলাইনে পাসের হার ≥95%। শিল্পক্ষেত্রের রেফারেন্স মান —
+আমাদের নিজস্ব পরিমাপের ভিত্তিতে পুনঃসমন্বয় করুন।
 
 ## রিলিজ-স্তরের র্যাচেট ড্রিফট (WS5.5, v3.8.49)
 
@@ -425,34 +866,66 @@ git add quality-baseline.json
 চাপিয়ে দেবেন না এবং প্রতি-PR-এ কখনোই পুনরায় বেসলাইন নির্ধারণ করবেন না (এটি প্রকৃত রিগ্রেশন লুকিয়ে ফেলে)। প্রথমে পার্থক্য নির্ণয় করুন: আপনার PR-কে কারণ ধরে নেওয়ার আগে
 একটি প্রোব ওয়ার্কট্রিতে বিশুদ্ধ টিপের বিপরীতে ব্যর্থতা পুনরুৎপাদন করুন।
 
-## উত্পন্ন ফাইল এবং প্রাপ্ত বেসলাইন (রিলিজে লিখিত)
+## জেনারেট করা ফাইল এবং ডেরাইভড বেসলাইন (রিলিজের সময় লেখা হয়)
 
-পরিকল্পনা 2026-11-13 ("উত্পন্ন সংখ্যা এবং পাঠ্যগুলি শুধুমাত্র প্রকাশের সময় সমাধান করা হয়েছে"): একটি বৈশিষ্ট্য PR পরিবর্তন করে** উৎস** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, দক্ষতার ক্যাটালগ, মুক্ত-স্তরের ক্যাটালগ, একটি নতুন e2e বিশেষত্ব৷ এটি সেই উত্স থেকে গণনা করা ফাইলগুলিকে পুনরুত্পাদন করে না এবং এটি একটি বেসলাইনে পরিমাপিত উন্নতিকে ব্যাঙ্ক করে না। রিলিজ রিফ্রেশ (`release:refresh-derived`) বা রাতের রিফ্রেশ PR দ্বারা এই ফাইলগুলি একবার পুনরায় লেখা হয়। এর আগে, প্রতিটি ভাইবোন PR তার নিজস্ব পুনরুত্পাদিত অনুলিপি বহন করত এবং পরবর্তী একত্রিতকরণের সাথে বিরোধিতা করত (2026-11-13: 321 এর 30 খোলা PRs পুনঃলিখন `PROVIDER_REFERENCE.md`, 26-28 README ডায়াগ্রাম পুনর্লিখন)।
+পরিকল্পনা 2026-11-13 ("ডেরাইভড সংখ্যা এবং টেক্সট শুধু রিলিজের সময় সমাধান করা হবে"): একটি ফিচার PR
+**উৎস** — `src/shared/constants/providers.ts`, `docs/openapi.yaml`, স্কিল ক্যাটালগ, ফ্রি-টিয়ার ক্যাটালগ এবং
+একটি নতুন e2e স্পেক — পরিবর্তন করে। এটি সেই উৎস থেকে গণনা করা ফাইলগুলো পুনরায় জেনারেট করে না এবং কোনো
+পরিমাপ করা উন্নতিও বেসলাইনে সংরক্ষণ করে না। এই ফাইলগুলো একবার, রিলিজ রিফ্রেশ
+(`release:refresh-derived`) অথবা একটি নাইটলি রিফ্রেশ PR দ্বারা পুনরায় লেখা হয়। এর আগে প্রতিটি সিবলিং
+PR নিজস্ব পুনরায় জেনারেট করা কপি বহন করত এবং পরবর্তী মার্জের সঙ্গে সংঘাতে জড়াত (2026-11-13: 321টি
+ওপেন PR-এর মধ্যে 30টি `PROVIDER_REFERENCE.md` পুনরায় লিখেছিল, 26–28টি README ডায়াগ্রাম পুনরায় লিখেছিল)।
 
-**প্রহরী।** `check:pr-derived-paths` (জব `pr-test-policy`) একটি বৈশিষ্ট্য PR ব্যর্থ করে যা `config/quality/derived-paths/` এ একটি পরিবারের একটি ফাইল স্পর্শ করে:
+**গার্ড।** `check:pr-derived-paths` (`pr-test-policy` জব) এমন একটি ফিচার PR ব্যর্থ করে যা
+`config/quality/derived-paths/`-এর কোনো পরিবারের একটি ফাইল স্পর্শ করে:
 
-| পরিবার      | ফাইল                                                                                                                                                                        | দ্বারা পুনরায় লিখিত                                                                                                    |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `generated` | `docs/reference/derived-facts.json`; `docs/reference/PROVIDER_REFERENCE.md`; বারো জেনারেটেড README SVGs; `skills/*/references/**`; `SKILL.md` ফাইলগুলির কোন কাস্টম ব্লক নেই | `release:refresh-derived` (তথ্য), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
-| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                           | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                    |
+| পরিবার      | ফাইল                                                                                                                                                                                                                                                 | যার দ্বারা পুনরায় লেখা হয়                                                                                                                                                              |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generated` | `docs/reference/derived-facts.json`; `docs/reference/reach-facts.json`; `docs/badges/docker-pulls.json`; `docs/reference/PROVIDER_REFERENCE.md`; বারোটি জেনারেট করা README SVG; `skills/*/references/**`; যেসব `SKILL.md` ফাইলে কোনো কাস্টম ব্লক নেই | `release:refresh-derived` (facts, docker-pulls), `node scripts/release/reach-facts.mjs` (nightly), `gen:provider-reference`, `docs:readme-diagrams`, `generate-agent-skills.mjs --apply` |
+| `baselines` | `config/quality/e2e-timings.json`                                                                                                                                                                                                                    | `balance-e2e-shards.mjs --sync` (`syncE2eTimings()`)                                                                                                                                     |
 
-লেখকরা (`release/v*`, `chore/derived-*`, এবং `chore/bank-ratchet-*` বেসলাইনের জন্য) অব্যাহতিপ্রাপ্ত; তাই একটি PR যা শুধুমাত্র একটি পরিবার এবং তার সঙ্গীদের পরিবর্তন করে ( `generated` জন্য: জেনারেটর স্ক্রিপ্ট, তাদের পরীক্ষা, এজেন্ট-স্কিল ইনপুট — `src/shared/constants/agentSkills.ts`, হাতে লেখা `skills/**` ডক্স, `docs/openapi.yaml` — এবং `changelog.d/**`), যেমন একজন নায়ক SVG পরিবর্তন করে যার দক্ষতার সাথে পুনরায় পরীক্ষা করা হয় পুনরায় তৈরি করা `SKILL.md` ফাইল। একটি হাতে লেখা `<!-- skill:custom-start -->` ব্লক সহ একটি `SKILL.md` পরিবারে নেই: এর কাস্টম ব্লক একটি বৈশিষ্ট্যের পাশে সম্পাদনাযোগ্য থাকে।
+রাইটার (`release/v*`, `chore/derived-*`, এবং বেসলাইনের জন্য `chore/bank-ratchet-*`) ছাড়প্রাপ্ত; একইভাবে
+এমন একটি PR-ও ছাড়প্রাপ্ত যা কেবল একটি পরিবার এবং তার সহগামী ফাইলগুলো পরিবর্তন করে (`generated`-এর জন্য:
+জেনারেটর স্ক্রিপ্ট, সেগুলোর টেস্ট, এজেন্ট-স্কিল ইনপুট — `src/shared/constants/agentSkills.ts`, হাতে লেখা
+`skills/**` ডকুমেন্টেশন, `docs/openapi.yaml` — এবং `changelog.d/**`)। উদাহরণস্বরূপ, একটি হিরো লেআউট
+পরিবর্তনের সঙ্গে তার পুনরায় জেনারেট করা SVG, অথবা এমন একটি স্কিল সংশোধন যার টেস্ট পুনরায় জেনারেট করা
+`SKILL.md` ফাইলগুলো পড়ে। হাতে লেখা `<!-- skill:custom-start -->` ব্লকসহ একটি `SKILL.md` এই পরিবারের
+অন্তর্ভুক্ত নয়: এর কাস্টম ব্লকটি একটি ফিচারের পাশে সম্পাদনাযোগ্য থাকে।
 
-এতিম পরিচ্ছন্নতা পরিবারগুলির দ্বারাও বিচার করা হয় না: একটি PR `docs/i18n/<locale>/<doc>` মুছে ফেলতে পারে যখন মার্জ বেসে সেই মিরর থাকে এবং `<doc>` আর PR এর মাথায় থাকে না, এবং `sources` থেকে এই জাতীয় নথি বাদ দেওয়ার জন্য শুধুমাত্র `.i18n-state.json` সম্পাদনা করতে পারে। গার্ড সেই ফাইলগুলিকে `orphan-cleanup` অধীনে তালিকাভুক্ত করে। এখনও বিদ্যমান একটি নথির মিরর মুছে ফেলা একটি লঙ্ঘন থেকে যায়: অন্য কোন পাইপলাইন সেই অবস্থাকে ট্র্যাক করে না, এবং `llm.txt` এবং `CHANGELOG.md` মিররগুলির নিজস্ব লেখক রয়েছে৷
+অরফ্যান পরিষ্কারকরণও পরিবারগুলোর ভিত্তিতে বিচার করা হয় না: মার্জ বেসে যদি সেই মিররটি থাকে এবং PR-এর
+হেডে `<doc>` আর বিদ্যমান না থাকে, তবে একটি PR `docs/i18n/<locale>/<doc>` মুছে ফেলতে পারে, এবং
+শুধু `sources` থেকে এমন ডকুমেন্ট বাদ দেওয়ার জন্য `.i18n-state.json` সম্পাদনা করতে পারে। গার্ড
+`orphan-cleanup`-এর অধীনে ওই ফাইলগুলো তালিকাভুক্ত করে। কোনো ডকুমেন্ট এখনও বিদ্যমান থাকা অবস্থায়
+তার মিরর মুছে ফেলা এখনও লঙ্ঘন হিসেবে গণ্য হবে: অন্য কোনো পাইপলাইন ওই অবস্থা ট্র্যাক করে না, এবং
+`llm.txt` ও `CHANGELOG.md` মিররের নিজস্ব রাইটার রয়েছে।
 
-**চেক, গেট মোড প্রতি** (`scripts/check/lib/gateMode.mjs`; সাহায্যকারী `scripts/check/lib/derivedArtifactScope.mjs`):
+**প্রতিটি গেট মোডে চেকগুলো** (`scripts/check/lib/gateMode.mjs`; সহায়ক
+`scripts/check/lib/derivedArtifactScope.mjs`):
 
-| চেক করুন                                                                       | `release` (ধাক্কা, সময়সূচী, মুক্তি PR, স্থানীয়)                        | `pr` (ফিচার PR, কিউ ব্যাচ)                                                                                                                                                                                               |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `check:agent-skills-sync`                                                      | প্রতিটি দক্ষতা অবশ্যই জেনারেটরের আউটপুটের সমান হবে                       | শুধুমাত্র দক্ষতা যার তৈরি টেক্সট (কাস্টম ব্লকের বাইরে) অথবা `references/` PR সম্পাদনা; অন্যথায় `SKIP reason=pr-mode`                                                                                                    |
-| `check:generated-artifacts` (README SVGs + e2e সময়; সম্পূর্ণ ইতিহাস প্রয়োজন) | প্রতিটি SVG তার জেনারেটরের সমান; প্রতিটি স্পেকের একটি টাইমিং এন্ট্রি আছে | শুধুমাত্র শিল্পকর্ম PR সম্পাদনা করে; বাকি `SKIP reason=pr-mode`; নো ডিফ বেস → প্রতিটি আর্টিফ্যাক্ট বিচার করা হয় (ব্যর্থ-বন্ধ)                                                                                           |
-| README SVG বাইট-তুলনা পরীক্ষা (`tests/unit/docs/readme-*-svg.test.ts`)         | প্রতিটি SVG                                                              | শুধুমাত্র একটি SVG PR সম্পাদনা করে, যখন বেস সমাধান হয়; `test-unit` এর অগভীর PR চেকআউটের কোন ভিত্তি নেই, তাই সেখানে `SKIP reason=base-unresolved` এবং `check:generated-artifacts` সাথে পরীক্ষা এড়িয়ে যায় তুলনার মালিক |
-| e2e সময় সম্পূর্ণতা (`tests/unit/balance-e2e-shards.test.ts`)                  | প্রতিটি স্পেকের একটি এন্ট্রি আছে                                         | SVG পরীক্ষার মতো একই নিয়ম (একটি নতুন স্পেক মাঝারি ওজনের সাথে চলে)                                                                                                                                                       |
-| `check-quality-ratchet.mjs --require-tighten`                                  | ব্যাঙ্কবিহীন উন্নতি ব্যর্থ হয় (যদি না `_policy`)                        | উন্নতি রিপোর্ট করা হয়েছে, কখনও ব্যর্থ হয় না; একটি রিগ্রেশন এখনও ব্যর্থ হয়                                                                                                                                             |
+| Check                                                                       | `release` (push, schedule, release PR, local)                                                             | `pr` (feature PR, queue batch)                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check:agent-skills-sync`                                                   | প্রতিটি skill-কে generator-এর output-এর সমান হতে হবে                                                      | শুধুমাত্র যেসব skill-এর generated text (custom block-এর বাইরের) অথবা `references/` PR-এ সম্পাদনা করা হয়েছে; অন্যথায় `SKIP reason=pr-mode`                                                                                     |
+| `check:generated-artifacts` (README SVGs + e2e timings; needs full history) | প্রতিটি SVG-কে তার generator-এর output-এর সমান হতে হবে; প্রতিটি spec-এর জন্য একটি timings entry থাকতে হবে | শুধুমাত্র PR-এ সম্পাদিত artifacts; বাকিগুলো `SKIP reason=pr-mode`; diff base না থাকলে → প্রতিটি artifact মূল্যায়ন করা হয় (fail-closed)                                                                                        |
+| README SVG byte-compare tests (`tests/unit/docs/readme-*-svg.test.ts`)      | প্রতিটি SVG                                                                                               | base resolve হলে শুধুমাত্র PR-এ সম্পাদিত একটি SVG; `test-unit`-এর shallow PR checkout-এ কোনো base নেই, তাই সেখানে test `SKIP reason=base-unresolved` দিয়ে skip হয় এবং `check:generated-artifacts` comparison-এর দায়িত্ব নেয় |
+| e2e timings completeness (`tests/unit/balance-e2e-shards.test.ts`)          | প্রতিটি spec-এর জন্য একটি entry থাকতে হবে                                                                 | SVG test-গুলোর মতো একই নিয়ম (একটি নতুন spec median weight নিয়ে চলে)                                                                                                                                                           |
+| `check-quality-ratchet.mjs --require-tighten`                               | bank করা না থাকা improvement ব্যর্থ হয় (যদি না `_policy` হয়)                                            | improvement রিপোর্ট করা হয়, কখনো failure নয়; regression হলে এখনও ব্যর্থ হয়                                                                                                                                                   |
 
-রিলিজ মোড বিভক্ত হওয়ার আগে এই চেকগুলির রায়, প্রস্থান কোড এবং বার্তাগুলি রাখে; সমাধানকৃত মোড (`[agent-skills-sync] mode=release (auto: local run)`) নামকরণ করে সর্বাধিক একটি লাইন যোগ করা হয়। পরীক্ষাগুলি node:test-এর `{ skip: releaseOnlyUnlessTouched(...) }` বিকল্পের মাধ্যমে এড়িয়ে যায়, যা `check:test-masking` শুধুমাত্র রিপোর্টের ব্লকে তালিকাভুক্ত করে (এটি `.skip(` বা `{ skip: true }` নয়, তাই এটি একটি হার্ড স্কিপ হিসাবে গণনা করা হয় না)। `check:generated-artifacts` চলে যেখানে ভিত্তিটি সমাধানযোগ্য: জব `lint` (`fetch-depth: 0`), `check:agent-skills-sync` ঠিক পরে। স্থানীয়ভাবে, `npm run check:generated-artifacts -- --mode=pr` দেখায় একটি PR এ সেই পদক্ষেপটি কী বিচার করে। `check:docs-counts` এর প্রোভাইডার-টোটাল ক্রস-চেক ("প্রোভাইডার রেফারেন্স টোটাল (ডক বনাম লাইভ মডিউল)") কাউন্টস গেটের অংশ এবং সেই গেটের নিজস্ব মোড অনুসরণ করে।
+Release mode split-এর আগেও এই check-গুলোর যে verdict, exit code এবং message ছিল সেগুলোই বজায় রাখে; সর্বাধিক
+একটি line যোগ হয়, যেখানে resolved mode-এর নাম থাকে (`[agent-skills-sync] mode=release (auto: local run)`)।
+test-গুলো node:test-এর `{ skip: releaseOnlyUnlessTouched(...) }` option-এর মাধ্যমে skip হয়, যা
+`check:test-masking` report-only block-এ তালিকাভুক্ত করে (এটি `.skip(` বা `{ skip: true }` কোনোটিই নয়, তাই
+এটি hard skip হিসেবে গণ্য হয় না)। `check:generated-artifacts` যেখানে base resolve করা যায় সেখানে চলে:
+job `lint` (`fetch-depth: 0`)-এ, `check:agent-skills-sync`-এর ঠিক পরে। Locally,
+`npm run check:generated-artifacts -- --mode=pr` দেখায় PR-এ ওই step কী বিচার করে। `check:docs-counts`-এর
+provider-total cross-check ("Provider reference total (doc vs live modules)") counts gate-এর অংশ এবং
+ওই gate-এর নিজস্ব modes অনুসরণ করে।
 
-একটি পরিবারে নয়, উদ্দেশ্যমূলকভাবে: লোকেদের দ্বারা সিদ্ধান্ত নেওয়া নীতি ফাইলগুলি (`gate-manifest.json`, অনুমোদিত তালিকা, `admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) এবং সিলিং একটি বৈশিষ্ট্য PR কোডের সাথে একত্রে সম্পাদনা করতে হতে পারে (`quality-baseline.json` মেট্রিক এন্ট্রি, typecheck/file-size/complexity বেসলাইন, `eslint-suppressions.json` — pruned by ESLint a pre-com- PR দ্বারা pruned লঙ্ঘন)। `src/i18n/routeNamespaces.generated.json` ও জেনারেট করা হয় কিন্তু PRs বৈশিষ্ট্যে থাকে : অ্যাপটি রান টাইমে এটি আমদানি করে, তাই এটি রিফ্রেশের জন্য অপেক্ষা করতে পারে না।
+ইচ্ছাকৃতভাবে কোনো family-তে নয়: মানুষের সিদ্ধান্ত নেওয়া policy files (`gate-manifest.json`, allowlists,
+`admission-policy.json`, `provider-assets-provenance.jsonl`, `model-lifecycle.json`) এবং এমন ceilings যা
+feature PR-কে code-এর সঙ্গে একসাথে সম্পাদনা করতে হতে পারে (`quality-baseline.json` metric entries,
+typecheck/file-size/complexity baselines, `eslint-suppressions.json` — কোনো PR frozen violation ঠিক করলে
+pre-commit ESLint run দ্বারা pruned হয়)। `src/i18n/routeNamespaces.generated.json`-ও generated, কিন্তু
+feature PR-গুলোর মধ্যেই থাকে: app এটি run time-এ import করে, তাই এটি refresh না হওয়া পর্যন্ত অপেক্ষা করতে পারে না।
 
 ## র্যাচেট সংকোচন সঞ্চয় — নিম্নমুখী দিক (#8584)
 
@@ -551,34 +1024,59 @@ CI গেটগুলোর পাশাপাশি, OmniRoute একটি **�
 
 ---
 
-## যৌক্তিককরণ ব্যাকলগ (ROI পর্যালোচনা — Fase 9 Onda 3)
+## Rationalization Backlog (ROI review — পর্যায় ৯ তরঙ্গ ৩)
 
-এই ইনভেন্টরিটি 2026-06-17 তারিখে `ci.yml` এর সাথে মিলিত হয়েছিল (পূর্ববর্তী সংস্করণে `audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`, `check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`, `check:codeql-ratchet`, `check:pr-evidence` বাদ দেওয়া হয়েছিল)। সমঝোতা সেটের একটি ROI পর্যালোচনা নিম্নলিখিত যুক্তিবাদী প্রার্থীদের চিহ্নিত করেছে।** মার্জগুলি হল যান্ত্রিক CI পরিবর্তন; flips/drops হল অপারেটরের জন্য সংরক্ষিত নীতিগত সিদ্ধান্ত।** নীচের কিছুই এখনও প্রয়োগ করা হয় না.
+এই তালিকাটি 2026-06-17 তারিখে `ci.yml`-এর সঙ্গে মিলিয়ে দেখা হয়েছে (আগের সংস্করণে
+`audit:deps`, `check:tracked-artifacts`, `check:lockfile`, `check:licenses`,
+`check:dead-code`, `check:cognitive-complexity`, `check:type-coverage`,
+`check:codeql-ratchet`, `check:pr-evidence` অন্তর্ভুক্ত ছিল না)। মিলিয়ে নেওয়া সেটটির ROI
+পর্যালোচনায় নিম্নলিখিত rationalization প্রার্থী শনাক্ত হয়েছে। **Merge-গুলো যান্ত্রিক CI
+পরিবর্তন; flip/drop-গুলো অপারেটরের জন্য সংরক্ষিত নীতিগত সিদ্ধান্ত।** নিচের কিছুই এখনও
+প্রয়োগ করা হয়নি।
 
-**এছাড়াও উপরে অনথিভুক্ত** (পরামর্শ, কম সংকেত): `docs-lint` জব (মার্কডাউনলিন্ট + ভ্যালে, পুরো কাজ `continue-on-error`) এবং স্বতন্ত্র স্ক্যানার ওয়ার্কফ্লো `semgrep.yml` / `codeql.yml` / `scorecard.yml`. `semgrepFindings: 0` `quality-baseline.json` এ আছে কিন্তু `ci.yml` — এ ব্লকিং র্যাচেটের সাথে তার যুক্ত নয় মেট্রিকটি বর্তমানে অনাথ।
+**উপরের অংশে আরও নথিবদ্ধ নয়** (পরামর্শমূলক, কম signal): `docs-lint` job
+(markdownlint + Vale, পুরো job-এ `continue-on-error`) এবং স্বতন্ত্র scanner workflow
+`semgrep.yml` / `codeql.yml` / `scorecard.yml`। `semgrepFindings: 0` `quality-baseline.json`-এ
+আছে, কিন্তু `ci.yml`-এ কোনো blocking ratchet-এর সঙ্গে সংযুক্ত নয় — metric-টি বর্তমানে
+অনাথ অবস্থায় আছে।
 
-### মার্জ / ডিডআপ (যান্ত্রিক, কম ঝুঁকি)
+### Merge / dedup (যান্ত্রিক, তুলনামূলক কম ঝুঁকি)
 
-2026-06-17 তারিখে প্রতিটি প্রার্থীকে লাইভ গেট স্টেটের বিরুদ্ধে যাচাই করা হয়েছিল (ট্রাস্ট-বাট-ভেরিফাই); ঋণ লুকানোর জন্য বেশ কয়েকটি "স্পষ্ট" একত্রীকরণ পরিণত হয়েছে এবং হয়** না** পরিষ্কার ড্রপ-ইন।
+প্রতিটি প্রার্থীকে 2026-06-17 তারিখে সক্রিয় gate state-এর সঙ্গে যাচাই করা হয়েছে (বিশ্বাস করুন, তবে যাচাই করুন);
+বেশ কয়েকটি "স্পষ্ট" merge-এর আড়ালে debt পাওয়া গেছে এবং সেগুলো **পরিষ্কার drop-in নয়**।
 
-- **`check:docs-sync` দুবার রান করে** — `lint` কাজের মধ্যে স্বতন্ত্র এবং আবার `check:docs-all` (`docs-sync-strict`) এবং husky প্রি-কমিট হুকের ভিতরে। ✅**DONE** — স্বতন্ত্র `lint` আহ্বান সরানো হয়েছে।
-- **CVE স্ক্যানিং** — ❌**NOT একটি পরিষ্কার মার্জ।** `audit:deps` সমস্ত পাঁচটি লকফাইল জুড়ে সমালোচনামূলক পরামর্শ এবং অসম্পূর্ণ অডিট ব্লক করে, বর্তমান নীতির অধীনে সতর্কতা হিসাবে উচ্চ পরামর্শের প্রতিবেদন করার সময়; `check:vuln-ratchet` (osv) শুধুমাত্র একটি _regression_ বনাম চেক-ইন বেসলাইনে ব্যর্থ হয় এবং প্রয়োজনে অনুপস্থিত পরিমাপ প্রত্যাখ্যান করে। বিভিন্ন শব্দার্থবিদ্যা — ড্রপিং `audit:deps` নিখুঁত গুরুত্বপূর্ণ গেট এবং স্বাধীন প্যাকেজ অডিট রসিদ হারাবে। দুটোই রাখুন।
-- **চক্র সনাক্তকরণ** — ✅**DONE** (#15159 G-01/G-02) এখানে পুরানো পাঠ্যটিকে `check:cycles` "সবুজ, কিউরেটেড" গেট বলা হয়েছে এবং এটিকে ব্লক করা যুক্তিযুক্ত কারণ `check:circular-deps` (dpdm) 91টি চক্রের প্রতিবেদন করেছে। সেই সবুজ ছিল ক** মিথ্যা সবুজ** : `check:cycles` 5টি সাবডিরেক্টরি (450 ফাইল) স্ক্যান করেছে, শুধুমাত্র স্ট্যাটিক `import|export … from` সাথে মিলেছে, এবং প্রতিটি `@/` এবং `@omniroute/open-sse/` স্পেসিফায়ার বাদ দিয়েছে, তাই এটি গতিশীল-আমদানি + উপনাম চক্রগুলি দেখতে পারেনি যা রেপোতে আধিপত্য বিস্তার করে। স্থির: গেটটি এখন `src` + `open-sse` (5023 ফাইল) চলে, TypeScript AST থেকে স্পেসিফায়ার সংগ্রহ করে (তাই `import("…")` গণনা করে এবং টাইপ-পজিশন `typeof import("…")` করে না), এবং tsconfig `paths` সমাধান করে। এটি খুঁজে পায়** 14** চক্র, 0 নয়। কারণ 14টি পূর্ব-বিদ্যমান চক্র একটি গেট PR এ স্থির করা যায় না, `check:cycles` এখন একটি** শাপলা** (`--ratchet`, `quality-baseline.json` তে সিলিং `metrics.cycles.value = 14`, `direction: down`) — এটি যেকোন _রিগ্রেশন_কে ব্লক করে এবং গণনা শুধুমাত্র পড়ে যেতে পারে। CI `npm run check:cycles:ratchet` চালায়। সঙ্গে বার্ন-ডাউন রাইডস**A-01** . `check:circular-deps` (dpdm) বৃহত্তর দ্বিতীয় মতামত হিসাবে পরামর্শমূলক থাকে।
-- **জটিলতা** — ✅**DONE** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): একটি ESLint হাঁটা, ruleId দ্বারা গণনা করা হয় তাই সাইক্লোমেটিক + সর্বোচ্চ-রেখা এবং জ্ঞানীয় বেসলাইনগুলি স্বাধীন থাকে; পৃথক `check:complexity` / `check:cognitive-complexity` স্থানীয় `--update` জন্য থাকবে।
-- **`/api` বিরোধী হ্যালুসিনেশন** — ✅**DONE** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): `src/app/api` এর একটি FS তালিকা, openapi-রুট + ডক্স-প্রতীক এখনও স্বাধীনভাবে রিপোর্ট করে; ব্যক্তিরা স্থানীয় রানের জন্য রয়ে গেছে।
-- **11টি চাকরিতে`check:node-runtime` চলে** — ⚠️** কম ROI.** প্রতিটি একটি পৃথক রানার এবং চেক হল < 1s; মোট সঞ্চয় ~ 10s, একটি সস্তা প্রতি-জব গার্ড হারানোর বিরুদ্ধে। মন্থন মূল্য নয়.
-- **CI lint উপর `typecheck:noimplicit:core`** — ✅** লিন্ট কাজ থেকে সরানো হয়েছে** (পরামর্শমূলক `continue-on-error` ছিল); ব্লকিং টাইপ পৃষ্ঠ হল `typecheck:core` + `check:type-coverage`. স্থানীয় স্ক্রিপ্ট বজায় রাখা.
+- **`check:docs-sync` দুবার চলে** — `lint` job-এ স্বতন্ত্রভাবে এবং আবার `check:docs-all`-এর ভিতরে (`docs-sync-strict`) ও husky pre-commit hook-এ। ✅ **সম্পন্ন** — স্বতন্ত্র `lint` invocation সরিয়ে দেওয়া হয়েছে।
+- **CVE scanning** — ❌ **পরিষ্কার merge নয়।** `audit:deps` high ও critical advisory ব্লক করে (non-PR run-এ এবং dependency manifest পরিবর্তনকারী pull request-এ) এবং পাঁচটি lockfile জুড়ে অসম্পূর্ণ audit ব্লক করে। `check:vuln-ratchet` (osv) checked-in baseline-এর তুলনায় _regression_ হলে ব্যর্থ হয় এবং প্রয়োজনের সময় অনুপস্থিত measurement প্রত্যাখ্যান করে। নির্দিষ্ট npm severity threshold, স্বতন্ত্র package audit receipt এবং OSV baseline check বজায় রাখতে দুটিই রাখুন।
 
-### ফ্লিপ / সিদ্ধান্ত (অপারেটর নীতি)
+### Dependency advisory exceptions
 
-- `check:openapi-security-tiers` (পরামর্শ) — ❌**NOT পরিষ্কারভাবে flippable.** এটি 0 থেকে প্রস্থান করে তবে সতর্ক করে যে `LOCAL_ONLY_API_PREFIXES` অধীনে বেশ কয়েকটি `traffic-inspector` রুটে `x-loopback-only: true` টীকা নেই। এটি কার্যকর করার জন্য প্রথমে `openapi.yaml` এ সেই টীকাগুলি যোগ করা প্রয়োজন।
-- `typecheck:noimplicit:core` (পরামর্শমূলক) — মূলত ব্লকিং `check:type-coverage` র্যাচেট দ্বারা অন্তর্ভুক্ত। একটি র্যাচেটে ফ্লিপ করুন বা অপ্রয়োজনীয় দ্বিতীয় `tsc` পাসটি ফেলে দিন।
-- `test:vitest:ui` (এখন** ব্লক করা** `vitest.config.ts` — `// #8618` নতুন ব্যর্থতা কাজ ব্যর্থ.
-- `check:secrets` (gitleaks, ব্লকিং র্যাচেট 3 নথিভুক্ত মিথ্যা-পজিটিভ এ হিমায়িত) — 3-কে 0-এ পৌঁছানোর অনুমতি দেয়, অথবা উপদেষ্টা থেকে অবনমন করে। GitHub নেটিভ সিক্রেট-স্ক্যানিং + `check:public-creds` ওভারল্যাপ করে।
-- `check:pr-evidence` (ব্লকিং, greps PR-বডি গদ্য) — উচ্চ মিথ্যা-ইতিবাচক ঝুঁকি; বাদ দিলে হার্ড রুল #18 এনফোর্সমেন্টকে দুর্বল করে, তাই এটি একটি প্রকৃত নীতি কল।
-- `semgrep` (পরামর্শ স্বতন্ত্র) OWASP পরিবারের জন্য — ওভারল্যাপ করে CodeQL ; একটি র্যাচেট বা ড্রপ তার বেসলাইন তারের.
+`config/quality/dependency-audit-exceptions.json`-এ সেই advisory-গুলো রাখা আছে যেগুলো
+`audit:deps` এবং `check:vuln-ratchet` কোনো fix আসা সম্ভব না হওয়া পর্যন্ত বাদ দেয়
+(`scripts/lib/dependency-audit-exceptions.mjs`)।
+একটি entry-তে fix-এর আগের একটি version-এর অধীনে থাকা একটি package, সেটি যে GHSA id-গুলো
+আবৃত করে, যেসব dev parent সেটিকে require করতে পারবে, একটি `expiresAt`, একটি tracking issue
+এবং কারণ উল্লেখ থাকে। একটি entry কেবল তখনই প্রযোজ্য যখন:
 
----
+- ওই lockfile-এ fix-এর আগের package-এর প্রতিটি copy `dev: true` এবং কেবল তালিকাভুক্ত dev parent-দের দ্বারাই required (কোনো production path থাকলে gate ব্যর্থ হবে);
+- advisory-টি তালিকাভুক্ত এবং critical নয় (নতুন বা critical advisory এখনও ব্লক করবে);
+- এটি মেয়াদোত্তীর্ণ হয়নি এবং `retireWhenLatest`-এর সর্বশেষ release-গুলো এখনও fixed major-এর ওপর নির্ভর করে না।
+
+কোনো entry যোগ বা বাড়ানো মালিকের সিদ্ধান্ত। বর্তমান entry: 8.0.0-এর নিচে `tar` (#21921)।
+
+- **Cycle detection** — ✅ **সম্পন্ন** (#15159 G-01/G-02)। আগের লেখায় `check:cycles`-কে "green, curated" gate বলা হয়েছিল এবং এটিকে blocking রাখার কারণ হিসেবে বলা হয়েছিল যে `check:circular-deps` (dpdm) 91টি cycle report করেছে। সেই green ছিল একটি **false green**: `check:cycles` 5টি subdirectory (450টি file) scan করত, কেবল static `import|export … from` match করত এবং প্রতিটি `@/` ও `@omniroute/open-sse/` specifier বাদ দিত, ফলে repo-তে প্রাধান্য পাওয়া dynamic-import + alias cycle-গুলো এটি দেখতে পারত না। সংশোধন করা হয়েছে: gate এখন `src` + `open-sse` (5023টি file) পরিদর্শন করে, TypeScript AST থেকে specifier সংগ্রহ করে (তাই `import("…")` গণনা হয় এবং type-position `typeof import("…")` হয় না) এবং tsconfig `paths` resolve করে। এটি 0 নয়, **14**টি cycle খুঁজে পায়। Gate PR-এ আগে থেকেই থাকা 14টি cycle ঠিক করা সম্ভব নয় বলে `check:cycles` এখন একটি **ratchet** (`--ratchet`, `quality-baseline.json`-এ ceiling `metrics.cycles.value = 14`, `direction: down`) — এটি যেকোনো _regression_ ব্লক করে এবং count কেবল কমতে পারে। CI `npm run check:cycles:ratchet` চালায়। Burn-down **A-01**-এর সঙ্গে চলবে। `check:circular-deps` (dpdm) আরও বিস্তৃত second opinion হিসেবে advisory থাকবে।
+- **Complexity** — ✅ **সম্পন্ন** (`check:complexity-ratchets` / `eslint.complexity-ratchets.config.mjs`): একটি ESLint walk, ruleId অনুযায়ী count করে, তাই cyclomatic+max-lines এবং cognitive baseline স্বাধীন থাকে; পৃথক `check:complexity` / `check:cognitive-complexity` স্থানীয় `--update`-এর জন্য থাকবে।
+- **`/api` anti-hallucination** — ✅ **সম্পন্ন** (`check:api-docs-refs` + `scripts/check/lib/apiRoutes.mjs`): `src/app/api`-এর একটি FS inventory, openapi-routes + docs-symbols এখনও স্বাধীনভাবে report করে; পৃথকগুলো স্থানীয় run-এর জন্য থাকবে।
+- **`check:node-runtime` 11টি job-এ চলে** — ⚠️ **কম ROI।** প্রতিটি একটি পৃথক runner এবং check-টি <1s; সস্তা per-job guard হারানোর বিপরীতে মোট সাশ্রয় প্রায় ~10s। এই churn-এর মূল্য নেই।
+- **CI lint-এ `typecheck:noimplicit:core`** — ✅ `lint` job থেকে **সরানো হয়েছে** (এটি advisory `continue-on-error` ছিল); blocking type surface হলো `typecheck:core` + `check:type-coverage`। Local script রাখা হয়েছে।
+
+### Flip / decide (অপারেটরের নীতি)
+
+- `check:openapi-security-tiers` (advisory) — ❌ **পরিষ্কারভাবে flip করা যায় না।** এটি 0 exit করে, কিন্তু সতর্ক করে যে `LOCAL_ONLY_API_PREFIXES`-এর অধীনে থাকা কয়েকটি `traffic-inspector` route-এ `x-loopback-only: true` annotation নেই। এটি enforce করতে হলে আগে `openapi.yaml`-এ ওই annotation যোগ করতে হবে।
+- `typecheck:noimplicit:core` (advisory) — blocking `check:type-coverage` ratchet এটি অনেকাংশে প্রতিস্থাপন করেছে। এটিকে ratchet-এ flip করুন অথবা redundant দ্বিতীয় `tsc` pass বাদ দিন।
+- `test:vitest:ui` (এখন **blocking**) — আগে থেকেই থাকা failure-গুলো `vitest.config.ts`-এ `// #8618` tracking comment দিয়ে স্পষ্টভাবে বাদ দেওয়া হয়েছে; নতুন failure job ব্যর্থ করবে।
+- `check:secrets` (gitleaks, 3টি documented false-positive-এ frozen blocking ratchet) — 0-তে পৌঁছাতে 3টিকে allowlist করুন, অথবা advisory-তে demote করুন। GitHub native secret-scanning + `check:public-creds`-এর সঙ্গে overlap রয়েছে।
+- `check:pr-evidence` (blocking, PR-body prose grep করে) — false-positive-এর ঝুঁকি বেশি; এটি বাদ দিলে Hard Rule #18 enforcement দুর্বল হয়, তাই এটি প্রকৃত policy call।
+- `semgrep` (advisory standalone) — OWASP family-গুলোর জন্য CodeQL-এর সঙ্গে overlap করে; এর baseline-কে ratchet-এর সঙ্গে wire করুন অথবা বাদ দিন।
 
 ## সম্পর্কিত ডকুমেন্টেশন
 

@@ -4,9 +4,9 @@
 
 ---
 
-> **काय राहते: प्रत्येक ट्रॅक केलेली शीर्ष-स्तरीय निर्देशिका आणि रूट फाइल, एका ओळीच्या उद्देशाने.** शेवटचे अपडेट: 2026-11-13 (OmniRoute v3.8.54)
+> **कुठे राहतात: प्रत्येक ट्रॅक केलेली उच्च-स्तरीय निर्देशिका आणि रूट फाइल, एका ओळीच्या उद्देशाने.**
 >
-> कोडबेसभोवती तुमचा मार्ग शोधण्यासाठी हा नकाशा वापरा, त्यानंतर समर्पित दस्तऐवजांच्या लिंकचे अनुसरण करा. वरील तारखेला फाइल संख्या `git ls-files` ने मोजली गेली. ते जवळजवळ प्रत्येक रिलीझसह बदलतात, म्हणून त्यांना परिमाणाचे आदेश मानतात.
+> कोडबेसभोवती तुमचा मार्ग शोधण्यासाठी हा नकाशा वापरा, त्यानंतर समर्पित दस्तऐवजांच्या लिंकचे अनुसरण करा. फाइलची संख्या `git ls-files` वरून येते आणि जवळजवळ प्रत्येक प्रकाशनासह बदलते. त्यांना मोठेपणाचे आदेश म्हणून वागवा.
 
 ## उच्च-स्तरीय झाड
 
@@ -36,7 +36,7 @@ OmniRoute/
 └── (root files — see below)
 ```
 
-स्थानिक, व्युत्पन्न किंवा खाजगी मार्ग (सर्व दुर्लक्षित, कधीही वचनबद्ध नाहीत, पुढे वर्णन केलेले नाही):
+स्थानिक, व्युत्पन्न किंवा खाजगी मार्ग (सर्व दुर्लक्षित, कधीही वचनबद्ध नाही, पुढे वर्णन केलेले नाही):
 
 ```
 node_modules/            # npm dependencies
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | त्रुटी सीमा आणि फॉलबॅक                                                                                                                                       |
 
 API मार्ग `Route → CORS → Zod validation → optional auth → policy → handler` अनुसरण करतात; [ARCHITECTURE.md](ARCHITECTURE.md) आणि [API_REFERENCE पहा .md](../reference/API_REFERENCE.md).
+
+रडार स्क्रीन डीफॉल्टनुसार दृश्यमान असतात. रडार किंवा फ्री टायर्स स्क्रीनवरून संमती दिल्यानंतर फीड सिंक सुरू होते. [रडार सक्रियकरण](../frameworks/RADAR.md#flag-radar_enabled-default-off) पहा.
 
 ### `src/lib/` — सर्व्हर लायब्ररी
 
@@ -454,12 +456,13 @@ scripts/
 | स्क्रिप्ट                                                           | उद्देश                                                                                         |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` धावपटू                                                             |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js स्टँडअलोन बिल्ड)                                                      |
+| `build/build-next-isolated.mjs`                                     | `npm run build` आणि `npm run build:fast` मध्ये मूळ अवलंबित्व तपासणीनंतर Next.js तयार करते      |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` मध्ये यशस्वी झाल्यानंतर स्टँडअलोन कामगारांना एकत्रित करतो              |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` एकत्र करते                                                    |
 | `build/postinstall.mjs`                                             | npm `postinstall` हुक                                                                          |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                   |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md पुन्हा निर्माण करतो)                  |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` व्युत्पन्न करते)                     |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` व्युत्पन्न करते)                |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (डॉक्स मिरर)                                                                |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                      |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` तुकड्यांना `CHANGELOG.md` मध्ये दुमडतो                                          |

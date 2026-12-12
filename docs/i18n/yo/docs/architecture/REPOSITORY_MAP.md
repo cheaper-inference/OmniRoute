@@ -4,9 +4,9 @@
 
 ---
 
-> **Kini o ngbe nibo: gbogbo itopase itọsọna ipele-oke ati faili gbongbo, pẹlu idi laini kan.** Imudojuiwọn to kẹhin: 2026-11-13 (OmniRoute v3.8.54)
+> **Kini o ngbe nibo: gbogbo itopase itọsọna ipele-oke ati faili gbongbo, pẹlu idi laini kan.**
 >
-> Lo maapu yii lati wa ọna rẹ ni ayika codebase, lẹhinna tẹle awọn ọna asopọ si awọn iwe aṣẹ iyasọtọ. Awọn iṣiro faili ni a wọn pẹlu `git ls-files` ni ọjọ ti o wa loke. Wọn yipada pẹlu fere gbogbo itusilẹ, nitorina tọju wọn bi awọn aṣẹ ti titobi.
+> Lo maapu yii lati wa ọna rẹ ni ayika codebase, lẹhinna tẹle awọn ọna asopọ si awọn iwe aṣẹ iyasọtọ. Awọn kika faili wa lati `git ls-files` ati yipada pẹlu fere gbogbo itusilẹ. Toju wọn bi awọn aṣẹ ti titobi.
 
 ## Oke-ipele igi
 
@@ -225,9 +225,11 @@ src/
 
 awọn ọna API tẹle `Route → CORS → Zod validation → optional auth → policy → handler`; wo [ARCHITECTURE.md](ARCHITECTURE.md) ati [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Awọn iboju Radar han nipasẹ aiyipada. Imuṣiṣẹpọ kikọ sii bẹrẹ lẹhin igbanilaaye lati iboju Radar tabi Awọn Tiers Ọfẹ. Wo [imuṣiṣẹ Radar](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### `src/lib/` — server ikawe
 
-O fẹrẹ to awọn folda 90 pẹlu nipa awọn modulu ipele oke 90. Awọn ẹgbẹ akọkọ:
+O fẹrẹ to awọn folda 90 pẹlu nipa awọn modulu ipele-oke 90. Awọn ẹgbẹ akọkọ:
 
 | Agbegbe                     | Awọn folda / awọn faili                                                                                             | Jin besomi                                                                                                                                     |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -262,7 +264,7 @@ Awọn modulu ipele oke ti o yẹ lati mọ:
 
 | Ona                   | Idi                                                                                                                          |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` singleton (irohin WAL )                                                                                    |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL iwe iroyin)                                                                                 |
 | `db/migrations/`      | Nọmba, awọn iṣiwa `.sql` ti o lagbara (awọn faili 236 ni akoko kikọ; nọmba awọn oluso `check-migration-numbering.mjs` )      |
 | `db/migrationRunner/` | Isare ijira                                                                                                                  |
 | `db/adapters/`        | awọn oluyipada awakọ SQLite (better-sqlite3, node: sqlite, bun: sqlite, sql.js)                                              |
@@ -275,7 +277,7 @@ Awọn modulu ipele oke ti o yẹ lati mọ:
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `domain/policyEngine.ts`                                       | engine imulo                                                                                                                                    |
 | `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Awọn ipinnu ifẹhinti, eto imulo titiipa, awọn ofin idiyele                                                                                      |
-| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kaṣe ipin ati itẹramọṣẹ fọtoyiya                                                                                                                |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Kaṣe ipin ati itẹramọṣẹ aworan                                                                                                                  |
 | `domain/assessment/`                                           | Iṣayẹwo awoṣe (oluyẹwo, olutọpa, alara-ara ẹni)                                                                                                 |
 | `server/authz/`                                                | Opopona aṣẹ ati oluso ipa ọna (`routeGuard.ts`) — wo [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | ipinnu orisun Public/MCP/WS ati CORS — wo [CORS.md](../security/CORS.md)                                                                        |
@@ -454,12 +456,13 @@ Awọn aaye titẹ sii ti a lo nigbagbogbo:
 | Iwe afọwọkọ                                                         | Idi                                                                                                   |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` olusare                                                                   |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (kikọ Next.js adaduro)                                                                |
+| `build/build-next-isolated.mjs`                                     | Kọ Next.js lẹhin ayẹwo igbẹkẹle abinibi ni `npm run build` ati `npm run build:fast`                   |
+| `build/colocate-standalone.mjs`                                     | Awọn akojọpọ adaduro awọn oṣiṣẹ lẹhin Next.js ṣaṣeyọri ni `npm run build`                             |
 | `build/prepublish.ts`                                               | `npm run build:cli`: kojọpọ npm `dist/`                                                               |
 | `build/postinstall.mjs`                                             | npm `postinstall` ìkọ                                                                                 |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                          |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (ṣe atunbi PROVIDER_REFERENCE.md)                                    |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (n ṣe ipilẹṣẹ `src/app/docs/lib/openapi.generated.ts`)                                |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (n ṣe ipilẹṣẹ `src/app/docs/lib/openapi.generated.ts`)                           |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (awọn digi docs)                                                                   |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                             |
 | `release/aggregate-changelog.mjs`                                   | Pa awọn ajẹkù `changelog.d/` sinu `CHANGELOG.md`                                                      |

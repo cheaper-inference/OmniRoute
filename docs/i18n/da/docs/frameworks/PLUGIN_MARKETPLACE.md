@@ -4,26 +4,13 @@
 
 ---
 
-> **Sandhedskilde:** `src/lib/plugins/` (`marketplace.ts`, `manager.ts`, `manifest.ts`,
-> `scanner.ts`, `loader.ts`), `src/app/api/plugins/` og
-> `src/app/(dashboard)/dashboard/plugins/`
-> **Senest opdateret:** 2026-06-28 — v3.8.40
+> **Sandhedens kilde:** `src/lib/plugins/` (`marketplace.ts`, `marketplaceIntegrity.ts`, `marketplaceArchive.ts`, `manager.ts`, `manifest.ts`, `scanner.ts`, `loader.ts`), `src/app/api/plugins/` og `src/app/(dashboard)/dashboard/plugins/`
 
-OmniRoute leveres med et WordPress-lignende pluginsystem. Plugins er selvstændige
-mapper — hver med et `plugin.json`-manifest og en startfil — som kobler sig på
-forespørgselspipelinen (`onRequest` / `onResponse` / `onError`) og
-livscyklushændelser (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
+OmniRoute sender et plugin-system i WordPress-stil. Plugins er selvstændige mapper — hver med et `plugin.json` manifest og en indgangsfil —, der tilsluttes anmodningspipelinen (`onRequest` / `onResponse` / `onError`) og i livscyklushændelser (`onInstall` / `onActivate` / `onDeactivate` / `onUninstall`).
 
-**Pluginmarkedspladsen** er registreringslaget oven på dette system. Den
-giver adgang til et katalog over plugins, der kan installeres. Som standard er
-kataloget et lille, indbygget basisregister. En operatør kan konfigurere en URL
-til et brugerdefineret fjernregister, og i så fald sikres hentningen af en
-DNS-resolverende SSRF-beskyttelse (se [Sikkerhed](#security)).
+De** Plugin Marketplace** er opdagelseslaget oven på det system. Det afslører et katalog over installerbare plugins, der kan gennemses. Som standard er kataloget et lille indbygget frøregister; en operatør kan pege på et brugerdefineret fjernregistreringsregister URL, i hvilket tilfælde hentningen hærdes af en DNS-løsende SSRF vagt (se [Sikkerhed](#security) ).
 
-Alle pluginruter er **begrænset til loopback** (niveau 1 — `LOCAL_ONLY`): Plugins
-indlæser og afvikler kode i underprocesser, så ruterne er utilgængelige fra en
-oprindelse uden for loopback, uanset godkendelse. Se
-[`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
+Hver plugin-rute er** kun loopback** (Tier 1 — `LOCAL_ONLY`): plugins indlæser og udfører kode i underordnede processer, så ruterne er ikke tilgængelige fra en ikke-loopback oprindelse uanset godkendelse. Se [`docs/security/ROUTE_GUARD_TIERS.md`](../security/ROUTE_GUARD_TIERS.md).
 
 ## Sådan passer det Together
 
@@ -84,18 +71,19 @@ advarsel og falder tilbage til basislisten.
 
 Alle slutpunkter kræver administrationsgodkendelse (`requireManagementAuth`)** og** er loopback-only — `/api/plugins` og `/api/plugins/` er angivet i `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`).
 
-| Slutpunkt                        | Metode | Beskrivelse                                                  |
-| -------------------------------- | ------ | ------------------------------------------------------------ |
-| `/api/plugins`                   | GET    | Liste over installerede plugins (valgfrit `?status=` filter) |
-| `/api/plugins`                   | POST   | Installer et plugin fra plugin-kildebiblioteket              |
-| `/api/plugins/scan`              | POST   | Scan plugin-biblioteket og registrer nye plugins             |
-| `/api/plugins/marketplace`       | GET    | Liste markedspladskatalogposter                              |
-| `/api/plugins/[name]`            | GET    | Få installeret plugin detaljer                               |
-| `/api/plugins/[name]`            | DELETE | Afinstaller et plugin                                        |
-| `/api/plugins/[name]/activate`   | POST   | Aktiver (indlæs + registerkroge)                             |
-| `/api/plugins/[name]/deactivate` | POST   | Deaktiver (fire `onDeactivate`, afregistrer kroge)           |
-| `/api/plugins/[name]/config`     | GET    | Hent plugin config + config skema                            |
-| `/api/plugins/[name]/config`     | PUT    | Opdater plugin-konfiguration (valideret mod skema)           |
+| Slutpunkt                          | Metode | Beskrivelse                                                  |
+| ---------------------------------- | ------ | ------------------------------------------------------------ |
+| `/api/plugins`                     | GET    | Liste over installerede plugins (valgfrit `?status=` filter) |
+| `/api/plugins`                     | POST   | Installer et plugin fra plugin-kildebiblioteket              |
+| `/api/plugins/scan`                | POST   | Scan plugin-biblioteket og registrer nye plugins             |
+| `/api/plugins/marketplace`         | GET    | Liste markedspladskatalogposter                              |
+| `/api/plugins/marketplace/install` | POST   | Installer et markedsplads-plugin efter navn (+ version)      |
+| `/api/plugins/[name]`              | GET    | Få installeret plugin detaljer                               |
+| `/api/plugins/[name]`              | DELETE | Afinstaller et plugin                                        |
+| `/api/plugins/[name]/activate`     | POST   | Aktiver (indlæs + registerkroge)                             |
+| `/api/plugins/[name]/deactivate`   | POST   | Deaktiver (fire `onDeactivate`, afregistrer kroge)           |
+| `/api/plugins/[name]/config`       | GET    | Hent plugin config + config skema                            |
+| `/api/plugins/[name]/config`       | PUT    | Opdater plugin-konfiguration (valideret mod skema)           |
 
 `GET /api/plugins` `status` filteret accepterer en af `installed` / `active` / `inactive` / `error`. En ugyldig værdi returnerer `400`.
 
@@ -117,7 +105,7 @@ curl -X POST http://localhost:20128/api/plugins \
 
 `path` skal være en** absolut** stien til en mappe** inde i plugin-kildebiblioteket** : `plugin-sources` ved siden af plugin-roden, så `~/.omniroute/plugin-sources/` som standard, eller `<parent of OMNIROUTE_PLUGINS_DIR>/plugin-sources/` når denne variabel er indstillet (`getPluginSourcesDir()` i `src/lib/plugins/installSource.ts`). Kopier eller klon plugin'et der først. Installationen afvises med `400`, når stien indeholder `..` eller en null-byte, ligger uden for den mappe, løses uden for den gennem et symlink, indeholder et symlink, hvis mål er uden for det, eller når biblioteket ikke eksisterer. Kildebiblioteket skal indeholde en gyldig `plugin.json` (eller være forælder til en). Ved succes er svaret `201` med den installerede plugin-række.
 
-I modsætning til de andre plugin-ruter kræver denne administrationslegitimationsoplysninger (en dashboard-session eller en API -nøgle med administrationsomfang), selv når login er deaktiveret (`requireLogin=false`): installation af kode er aldrig en anonym handling.
+I modsætning til de andre plugin-ruter kræver denne administrationslegitimationsoplysninger (en dashboard-session eller en API -nøgle med administrationsomfang), selv når login er deaktiveret (`requireLogin=false`): installation af kode er aldrig en anonym handling. Det samme gælder for `POST /api/plugins/marketplace/install` (body `{ "name": "<plugin>" }`).
 
 ### Gennemse markedspladsen
 
@@ -125,6 +113,41 @@ I modsætning til de andre plugin-ruter kræver denne administrationslegitimatio
 curl http://localhost:20128/api/plugins/marketplace \
   -H "Cookie: auth_token=..."
 ```
+
+### Signeret installation (opt-in)
+
+Bag `PLUGIN_MARKETPLACE_INTEGRITY_ENABLED` -funktionsflaget (deaktiveret som standard) installeres `POST /api/plugins/marketplace/install` kun fra** officielt underskrevet indeks** . Med flaget fra gælder intet nedenfor, og den oprindelige kontrakt (inklusive et brugerdefineret register URL) er uændret.
+
+```bash
+curl -X POST http://localhost:20128/api/plugins/marketplace/install \
+  -H "Cookie: auth_token=..." \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "my-plugin", "version": "1.2.0" }'
+```
+
+`version` er påkrævet i denne tilstand. Trin, alt i `src/lib/plugins/`:
+
+1. Hent indekset og dets løsrevne signatur (`marketplace.ts`, gennem `safeOutboundFetch` med `public-only` beskyttelsen, timeouts og størrelseshætter).
+2. `verifyMarketplaceIndex()` (`marketplaceIntegrity.ts`) tjekker Ed25519-signaturen over** nøjagtige bytes** modtaget, med enhver aktuelt betroet nøgle, og først derefter analyserer dem med et lukket Zod skema: HTTPS download URL, obligatorisk SHA-256 pr. pakke, unikt navn + version og et `issuedAt` / `expiresAt` -vindue, der skal indeholde det aktuelle tidspunkt.
+3. Slå den nøjagtige `name` + `version` op i det verificerede indeks.
+4. Download pakken og `verifyMarketplaceArchive()` sammenligner dens SHA-256 med sammendraget af de signerede indekslister.
+5. `extractMarketplaceArchive()` (`marketplaceArchive.ts`) pakker de samme bytes ud i en privat staging-mappe. Den skriver kun almindelige filer og mapper og afviser links, absolutte eller `..` -stier, omvendte skråstreg, NUL bytes, duplikerede stier, mere end 2000 poster og mere end 50 MiB udpakkede. Arkivet skal indeholde præcis én `plugin.json`, ved roden eller én mappe nede, hvis `name` og `version` er lig med den signerede post.
+6. Først derefter kaldes `pluginManager.install()` med den udpakkede mappe. Dette inkluderer opgraderingsstien til et allerede installeret plugin.
+
+En fejl i et verifikationstrin rejser en `MarketplaceIntegrityError`, før manageren nås, så et installeret plugin og dets registrerede version forbliver, som de var. En fejl rejst af `pluginManager.install()` følger managerens eksisterende adfærd og kan efterlade plugin'et registreret. Svaret på en verifikationsfejl er en fast besked (`400` verifikationsfejl, `404` ukendt navn + version, `502` indeks eller pakke kan ikke nås, `503` ikke konfigureret) med det mislykkede trin i `error.reason`; opstrøms værter, stier og stakspor returneres aldrig.** En fejl i den signerede tilstand aktiverer aldrig en usigneret installation** : denne tilstand læser slet ikke `pluginMarketplaceUrl` indstillingen.
+
+#### Hvad ejeren giver før flaget slås til
+
+Tillidsankeret er `OFFICIAL_MARKETPLACE_TRUST` i `src/lib/plugins/marketplaceIntegrity.ts`. Den sender** tom** :
+
+- `keys`: den officielle Ed25519 offentlige nøgle(r), base64 SPKI-DER eller PEM. For en rotation, tilføj den nye nøgle og giv den gamle en `notAfter` for overlapningsvinduet; pensionerede og misdannede nøgler springes over. Kun offentlige nøgler hører hjemme i depotet.
+- `indexUrl` og `signatureUrl`: HTTPS URLs af indekset JSON og af dets adskilte signatur (base64 Ed25519 over de nøjagtige indeksbytes).
+
+Mens nogen af disse er tomme, vil aktivering af flaget få hver installation til at mislykkes med `503` ("ikke konfigureret"): flaget kan ikke bruges til at omgå noget.
+
+#### Brugerdefinerede registre (fremtidigt trin)
+
+Underskrevet verifikation dækker kun det officielle indeks. Et brugerdefineret register, der er signeret med en operatørvalgt nøgle, er et separat, senere trin: det vil tilføje en anden `MarketplaceTrustSource` (indeks URL, signatur URL, nøgler) valgt af et eksplicit felt i installationsanmodningen. Udvidelsespunktet er dokumenteret i `marketplaceIntegrity.ts`; den er ikke implementeret, og `pluginMarketplaceUrl` indstillingen behandles aldrig som en tillidskilde.
 
 ### Opdater plugin-konfiguration
 
@@ -135,7 +158,7 @@ curl -X PUT http://localhost:20128/api/plugins/my-plugin/config \
   -d '{ "config": { "level": "debug", "maxItems": 100 } }'
 ```
 
-`PUT .../config` validerer hver angivne værdi mod plugin's `configSchema` (erklæret i manifestet): `number` -felter respekterer `min`/`max`, `select` -felter skal matche de erklærede `enum`. Nøgler, der ikke er til stede i skemaet, tillades igennem.
+`PUT .../config` validerer kroppen mod plugin's `configSchema` (erklæret i manifestet) med `validatePluginConfig()` fra `src/lib/plugins/manifest.ts`: hver nøgle skal deklareres i skemaet, værdier skal matche den deklarerede type, `number` -felter respekterer `min`/`max`, og `select` felter skal matche den erklærede `enum`. Enhver overtrædelse returnerer `400` og intet er gemt. Et plugin, der erklærer ingen `configSchema` har ingen konfigurerbare nøgler, så anmodningen afvises med `400` ("Plugin erklærer ikke nogen konfigurerbare nøgler").
 
 ## Konfiguration
 
@@ -215,7 +238,7 @@ En URL, der fejler et af lagene, afbryder ikke anmodningen — markedspladsen fa
 
 ### Isolering af plugin-udførelse
 
-> **Plugins er ikke sandboxed.** Barnet er en almindelig Node.js proces, der kører som OmniRoute brugeren, uden VM kontekst og ingen Node.js tilladelsesflag, så plugin-kode kan læse og skrive enhver fil, som brugeren kan, køre programmer og nå netværket. `requires.permissions` bestemmer kun hvilke miljøvariabler barnet modtager; de andre tilladelser håndhæves ikke. Installer kun plugins, du har tillid til. Procesgrænsen nedenfor indeholder nedbrud og hænger; det er ikke en sikkerhedsgrænse.
+> **Plugins er ikke sandboxed som standard.** Barnet er en almindelig Node.js proces, der kører som OmniRoute brugeren, uden VM kontekst og ingen Node.js tilladelsesflag, så plugin-kode kan læse og skrive enhver fil, som brugeren kan, køre programmer og nå netværket. `requires.permissions` bestemmer kun hvilke miljøvariabler barnet modtager; de andre tilladelser håndhæves ikke. Opt-in `PLUGIN_PERMISSION_MODEL_ENABLED` -funktionsflaget (fra som standard) kører hvert plugin under Node.js -tilladelsesmodellen bygget ud fra disse tilladelser, undtagen `network`, som Node.js ikke kan begrænse (se [`PLUGIN_SDK.md`](./PLUGIN_SDK.md#permission-system) ). Installer kun plugins, du har tillid til. Procesgrænsen nedenfor indeholder nedbrud og hænger; det er ikke en sikkerhedsgrænse.
 
 - **Proces isolation** — `loadPlugin()` (`src/lib/plugins/loader.ts`) afføder hvert plugin i en separat Node.js underordnet proces og kommunikerer over IPC. Hook-opkald har en timeout med `SIGTERM` → `SIGKILL` eskalering.
 - **Env tilladelsesliste** — barnet modtager kun et godkendt sæt af miljøvariabler; det bredere sæt gives kun, når manifestet anmoder om `env` tilladelsen.

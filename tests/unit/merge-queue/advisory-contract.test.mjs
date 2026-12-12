@@ -306,10 +306,10 @@ test("contract: a second job with the name of an advisory check is caught, insid
   // the comparison with the policy alone does not see it: the policy's job is still there
   assert.deepEqual([result.missing, result.unknown, result.problems], [[], [], []]);
   const other = clone(workflows);
-  other["quality.yml"].jobs["lint-guard"].name = "PR Coverage Comment";
+  other["quality.yml"].jobs["docs-gates"].name = "PR Coverage Comment";
   assert.deepEqual(
     advisoryContract({ policy, workflows: other, advisoryChecks: agreed() }).shared,
-    ["PR Coverage Comment: ci.yml coverage-pr-comment, quality.yml lint-guard"]
+    ["PR Coverage Comment: ci.yml coverage-pr-comment, quality.yml docs-gates"]
   );
 });
 
