@@ -1,5 +1,6 @@
 import type { CompressionConfig, CompressionMode, CompressionResult } from "./types.ts";
 import type { StackedCompressionStep } from "./strategySelector.ts";
+import type { CachingDetectionContext } from "./cachingAware.ts";
 import type {
   CompressionStage,
   CompressionWireFormat,
@@ -18,6 +19,8 @@ export interface CompressionWorkerOptions {
   config?: CompressionConfig;
   /** Structural-renderer decision made on the main thread; workers have no flag resolver. */
   rtkStructuralRenderersEnabled?: boolean;
+  /** Caching gate override resolved on the main thread. */
+  cachingContext?: CachingDetectionContext;
 }
 export interface CompressionWorkerJob {
   id: number;
@@ -70,7 +73,7 @@ export function isStrictlySerializable(value: unknown, seen = new Set<object>())
   }
 }
 
-const WORKER_STACK_ENGINES = new Set(["caveman", "rtk", "standard"]);
+const WORKER_STACK_ENGINES = new Set(["caveman", "rtk", "standard", "lite"]);
 export function isCompressionWorkerEligible(
   body: Record<string, unknown>,
   mode: CompressionMode,
@@ -87,7 +90,7 @@ export function isCompressionWorkerEligible(
     if (options?.config?.ultraEngine === "slm" || hasModelPath) return false;
     return isStrictlySerializable({ body, mode, ...(options ? { options } : {}) });
   }
-  if (mode !== "standard" && mode !== "rtk" && mode !== "stacked") return false;
+  if (mode !== "lite" && mode !== "standard" && mode !== "rtk" && mode !== "stacked") return false;
   if (mode === "stacked") {
     const pipeline = options?.config?.stackedPipeline;
     if (!Array.isArray(pipeline) || pipeline.length === 0) return false;
