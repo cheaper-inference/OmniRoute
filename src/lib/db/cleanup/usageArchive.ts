@@ -7,6 +7,7 @@
  */
 import { getDbInstance } from "../core";
 import { rollupUsageHistoryBeforeDate } from "@/lib/usage/aggregateHistory";
+import { getUsagePurgeMark } from "@/lib/usage/usagePurgedBefore";
 import { deleteWholeDaysBefore, type DeleteProgress } from "./usagePurge";
 
 /** Where the next pass stops: the end of the oldest remaining day, or the cutoff. */
@@ -18,6 +19,22 @@ function nextPassBoundary(oldestTimestamp: unknown, cutoffDate: string): string 
     ? new Date(dayStart + 86_400_000).toISOString().slice(0, 10)
     : cutoffDate;
   return nextDay < cutoffDate ? nextDay : cutoffDate;
+}
+
+/** True when a row of an already purged day arrived after the purge mark: the rollup still has to count it. */
+function hasUncountedLateRow(): boolean {
+  const mark = getUsagePurgeMark();
+  if (mark.day === "") return false;
+  const row = getDbInstance()
+    .prepare("SELECT 1 AS late FROM usage_history WHERE id > ? AND DATE(timestamp) < ? LIMIT 1")
+    .get(mark.id, mark.day);
+  return row !== undefined;
+}
+
+/** Nothing is expired: roll up only if a late row is waiting. Deletes nothing, records no mark. */
+async function countLateRows(cutoffDate: string): Promise<number> {
+  if (!hasUncountedLateRow()) return 0;
+  return (await rollupUsageHistoryBeforeDate(cutoffDate)).errors;
 }
 
 /**
@@ -34,6 +51,11 @@ function nextPassBoundary(oldestTimestamp: unknown, cutoffDate: string): string 
  * and the call resolves with the error count. A failed delete throws. `progress.deleted`
  * always holds the rows already deleted.
  *
+ * When no row is before the cutoff, nothing is deleted and no purge mark is recorded. If a
+ * late row (a row of an already purged day, written after the purge mark) exists, though,
+ * the rollup runs once to count it: the analytics cutoff can sit after this one, so the
+ * late row would otherwise be missing from both the raw rows and the summaries.
+ *
  * The cutoff comes from the caller: this does not read retention settings.
  */
 export async function archiveAndDeleteUsageHistoryBefore(
@@ -46,7 +68,7 @@ export async function archiveAndDeleteUsageHistoryBefore(
   for (;;) {
     const row = oldest.get(cutoffDate) as { t?: unknown } | undefined;
     const passBefore = nextPassBoundary(row?.t, cutoffDate);
-    if (passBefore === null) return { rollupErrors: 0 };
+    if (passBefore === null) return { rollupErrors: await countLateRows(cutoffDate) };
 
     const rollup = await rollupUsageHistoryBeforeDate(passBefore);
     if (rollup.errors > 0) {

@@ -487,6 +487,11 @@ test("a row between a raised cutoff and the purge mark is counted once, not lost
     const raised = await compliance.cleanupExpiredLogs();
     assert.equal(raised.deletedUsage, 0);
     assert.equal(rawCount(db, between), 1, "the row is inside the longer window and stays");
+    assert.deepEqual(
+      summaryByDay(db).find(([day]) => day === between),
+      [between, 1, 500],
+      "the late row is counted on this boot, although nothing is expired"
+    );
   } finally {
     process.env.CALL_LOG_RETENTION_DAYS = String(RETENTION_DAYS);
   }
@@ -505,6 +510,50 @@ test("a row between a raised cutoff and the purge mark is counted once, not lost
     { requests: SHAPES * 2, input: seededInput(SHAPES) },
     "the earlier purged day is unchanged"
   );
+});
+
+test("a late row inside the retention window is counted once when boot has nothing expired", async () => {
+  const db = core.getDbInstance();
+  const SHAPES = 4;
+  // An old day is purged, then a purge reaches a day later than boot's cutoff.
+  const purged = daysAgo(12);
+  seedDay(db, purged, SHAPES);
+  await compliance.cleanupExpiredLogs();
+  recordUsagePurgedBefore(daysAgo(3));
+  const mark = getUsagePurgeMark();
+  assert.equal(mark.day, daysAgo(3));
+  assert.ok(mark.day > bootCutoffDay());
+
+  // A delayed write for a day between boot's cutoff and the mark: not expired for boot.
+  const late = daysAgo(4);
+  assert.ok(late > bootCutoffDay() && late < mark.day);
+  db.prepare(
+    `INSERT INTO usage_history (provider, model, tokens_input, tokens_output, timestamp)
+     VALUES ('openai', 'm', 700, 1, ?)`
+  ).run(`${late}T09:00:00.000Z`);
+
+  const first = await compliance.cleanupExpiredLogs();
+
+  assert.equal(first.deletedUsage, 0, "nothing is expired, so nothing is deleted");
+  assert.equal(rawCount(db, late), 1, "the raw row stays");
+  assert.deepEqual(
+    summaryByDay(db).find(([day]) => day === late),
+    [late, 1, 700],
+    "the late row is counted on this boot"
+  );
+  assert.equal(getUsagePurgeMark().day, mark.day, "no purge mark is recorded for the day");
+  assert.ok(getUsagePurgeMark().id > mark.id, "the counted-through id moved past the late row");
+  assert.equal(cleanupAudit().status, "success");
+
+  const second = await compliance.cleanupExpiredLogs();
+
+  assert.equal(second.deletedUsage, 0);
+  assert.deepEqual(
+    summaryByDay(db).find(([day]) => day === late),
+    [late, 1, 700],
+    "a second boot does not count it again"
+  );
+  assert.equal(rawCount(db, late), 1);
 });
 
 test("rows on the cutoff day and after it survive boot", async () => {
