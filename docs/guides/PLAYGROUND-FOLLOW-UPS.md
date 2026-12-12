@@ -1,3 +1,7 @@
+---
+title: "Queue follow-ups in Playground"
+---
+
 # Queue follow-ups in Playground
 
 Install an OmniRoute release containing this feature using the [installation guide](../getting-started/QUICK-START.md). Start OmniRoute and sign in to its dashboard. No Codex client, extra subscription, or new API key is needed for the queue. Existing inference access rules still apply.
@@ -25,15 +29,9 @@ Saving starts off. To opt in, choose an account before the first message, then o
 
 In **Chats**, choose **Include messages through** and press **Fork chat**. The fork gets a new chat ID and its own queue. Only completed visible text through the selection is copied. The original remains available for later work. Archiving its parent preserves the link. Deleting the parent lists affected forks first and detaches their independent copies.
 
-To use that text with Claude Code, expand **Review an excerpt for Claude Code** and check every included message before downloading. The file is plain JSON. Keep it outside the repository and delete it when finished. Playground cannot verify ownership of a native Claude session or resume it at an arbitrary message. This handoff starts a new conversation and leaves Claude's private session storage alone.
+To prepare a handoff for Claude Code, expand **Review an excerpt for Claude Code** and check every included message. Choose **Download approved excerpt** to save a plain JSON file. Keep it outside the repository and delete it when finished. Downloading the file leaves Claude's private session storage alone. Playground cannot verify ownership of a native Claude session or resume it at an arbitrary message.
 
-If your installation includes `omniroute fork chat`, preview the handoff in a trusted repository. Substitute your existing profile, enabled model and the actual path to the downloaded file.
-
-```sh
-omniroute fork chat --profile review --model cx/your-enabled-model --handoff "../approved.json"
-```
-
-Review the preview. To proceed, repeat the command with `--confirm CHAT_CODE` using the code it displayed. The launcher accepts up to 128 turns and 64 KiB, with a separate 9,800-character limit on the prepared context. Choose an earlier message if the excerpt is too large.
+The export accepts up to 128 turns and 64 KiB, with a separate 9,800-character limit on the prepared context. Choose an earlier message if the excerpt is too large. To use it with a local launcher, follow the handoff instructions for your installed release.
 
 ## Transport limits
 

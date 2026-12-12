@@ -1,3 +1,7 @@
+---
+title: "Reading and writing in Playground"
+---
+
 # Reading and writing in Playground
 
 Open **Playground → Chat**. Use **Find in chat** to search the loaded messages in this thread, even while a reply is streaming. Each result represents one matching message. The count shows progress while older messages are scanned. Press Enter for the next result, Shift+Enter for the previous one and Escape to return to the search button.

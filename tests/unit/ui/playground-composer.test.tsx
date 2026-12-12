@@ -221,6 +221,16 @@ it("renders math beside prices and keeps rendered links, ordered lists and check
   expect(clipboard.get("text/plain")).toContain("4. [x] Done");
 });
 
+it("preserves the rendered table as a reply streams", () => {
+  const table = "| Setting | Value |\n| --- | --- |\n| Effort | High |";
+  const { container, rerender } = render(<MarkdownMessage content={table} />);
+  const original = container.querySelector("table");
+  expect(original).toBeTruthy();
+  rerender(<MarkdownMessage content={table + "\n\nNext paragraph."} />);
+  expect(container.querySelector("table")).toBe(original);
+  expect(container.textContent).toContain("Next paragraph.");
+});
+
 it("routes wheel movement only while the strip can move and ignores modified scroll", () => {
   const strip = document.createElement("div");
   Object.defineProperties(strip, { scrollWidth: { value: 260 }, clientWidth: { value: 100 } });

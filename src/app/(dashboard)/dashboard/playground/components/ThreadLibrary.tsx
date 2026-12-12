@@ -282,7 +282,9 @@ function SaveSection({ host }: Props) {
   const [confirm, setConfirm] = useState(false);
   return (
     <section className="space-y-2 border-t border-border pt-3">
-      <h3 className="font-medium">{t(enabled ? "saved" : "memory")}</h3>
+      <h3 className="ci-heading" data-size="sm">
+        {t(enabled ? "saved" : "memory")}
+      </h3>
       <p>{t("location")}</p>
       {!canSave && <p>{t("pinHelp")}</p>}
       {enabled ? (

@@ -411,4 +411,3 @@ class ThreadLibraryHost {
 export function createThreadLibrary(defaults: ConfigState, title: string, projectName: string) {
   return new ThreadLibraryHost(defaults, title, projectName);
 }
-export type ThreadHost = ReturnType<typeof createThreadLibrary>;

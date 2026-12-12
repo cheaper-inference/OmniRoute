@@ -21,22 +21,6 @@ interface MarkdownMessageProps {
   className?: string;
 }
 
-/** A GFM table: kit Table primitives, named for its scroll region (the markdown gives no title). */
-function MarkdownTable({ children }: { children?: React.ReactNode }) {
-  const t = useTranslations("common");
-  return (
-    // Native scrollbar only: chat bubbles stay light (no persistent-scrollbar observer).
-    <Table
-      containerClassName="my-2"
-      className="text-sm"
-      persistentScrollbars={false}
-      scrollLabel={t("table")}
-    >
-      {children}
-    </Table>
-  );
-}
-
 /**
  * MarkdownMessage — renders markdown safely in the Playground chat.
  *
@@ -81,9 +65,6 @@ const components: Components = {
   },
 
   // Tables (GFM) — kit Table primitives
-  table({ children }) {
-    return <MarkdownTable>{children}</MarkdownTable>;
-  },
   thead({ children }) {
     return <TableHeader>{children}</TableHeader>;
   },
@@ -171,16 +152,42 @@ const components: Components = {
   },
 };
 
-export default React.memo(function MarkdownMessage({ content, className }: MarkdownMessageProps) {
+const MarkdownMessage = React.memo(function MarkdownMessage({
+  content,
+  className,
+}: MarkdownMessageProps) {
+  const t = useTranslations("common");
+  const tableLabel = t("table");
+  // Keep each table mounted as new text arrives so its scroll position survives.
+  const renderers = React.useMemo<Components>(
+    () => ({
+      ...components,
+      table({ children }) {
+        return (
+          <Table
+            containerClassName="my-2"
+            className="text-sm"
+            persistentScrollbars={false}
+            scrollLabel={tableLabel}
+          >
+            {children}
+          </Table>
+        );
+      },
+    }),
+    [tableLabel]
+  );
   return (
     // break-words: long unspaced runs (raw JSON, ids, tokens) have no natural
     // wrap point, so without it they overflow their container instead of
     // wrapping — invisible in a wide full-page layout, glaring in a narrower
     // one (e.g. the conversation tree modal).
     <div onCopy={copySelection} dir="auto" className={`break-words ${className ?? ""}`}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={renderers}>
         {content}
       </ReactMarkdown>
     </div>
   );
 });
+
+export default MarkdownMessage;
