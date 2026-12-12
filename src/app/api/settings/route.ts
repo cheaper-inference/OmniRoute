@@ -386,6 +386,7 @@ async function validateOidcInferencePatch(
     "oidcInferenceEnabled",
     "oidcInferenceIssuer",
     "oidcInferenceAudience",
+    "oidcInferenceAllowedAzp",
     "oidcInferenceRoleMappings",
     "oidcInferenceDefaultKeyGroupId",
   ];

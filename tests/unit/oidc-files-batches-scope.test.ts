@@ -35,7 +35,7 @@ const batches = await import("../../src/app/api/v1/batches/route.ts");
 
 async function token(sub: string, audienceOverride = audience): Promise<string> {
   return new SignJWT({ realm_access: { roles: ["scope-reader"] } })
-    .setProtectedHeader({ alg: "RS256", kid: "scope-key" })
+    .setProtectedHeader({ alg: "RS256", kid: "scope-key", typ: "at+jwt" })
     .setIssuer(issuer)
     .setAudience(audienceOverride)
     .setSubject(sub)
@@ -166,7 +166,7 @@ describe("OIDC files and batches ownership", () => {
   it("uses the validated x-api-key owner when a foreign JWT is also present", async () => {
     const key = await createApiKey("mixed-scope", "machine-mixed-scope", []);
     const foreign = await new SignJWT({ realm_access: { roles: ["scope-reader"] } })
-      .setProtectedHeader({ alg: "RS256", kid: "scope-key" })
+      .setProtectedHeader({ alg: "RS256", kid: "scope-key", typ: "at+jwt" })
       .setIssuer("https://foreign.example.com/realms/other")
       .setAudience(audience)
       .setSubject("foreign-owner")

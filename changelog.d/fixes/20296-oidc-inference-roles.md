@@ -1,1 +1,2 @@
 - **fix(auth):** OIDC inference role mappings now use only Keycloak realm roles and roles from the client named by the configured audience. ([#20296](https://github.com/diegosouzapw/OmniRoute/pull/20296)) — thanks @insoln
+- **fix(auth):** OIDC inference now requires a JWT marked as an access token. Set `oidcInferenceAllowedAzp` to restrict which clients' access tokens the inference API accepts.

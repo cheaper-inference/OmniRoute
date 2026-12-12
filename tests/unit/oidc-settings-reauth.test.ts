@@ -39,6 +39,7 @@ const OIDC_IDENTITY_CHANGES: Record<string, unknown> = {
   oidcAdmissionClaim: { path: "realm_access.roles", values: ["attacker"] },
   oidcRedirectPath: "@attacker.example/callback",
   oidcScopes: ["openid", "offline_access"],
+  oidcInferenceAllowedAzp: ["inference-client"],
 };
 
 const SEEDED_OIDC = {
@@ -50,6 +51,7 @@ const SEEDED_OIDC = {
   oidcAdmissionClaim: { path: "realm_access.roles", values: ["admin"] },
   oidcRedirectPath: "/api/auth/oidc/callback",
   oidcScopes: ["openid", "profile", "email"],
+  oidcInferenceAllowedAzp: [],
 };
 
 async function resetStorage() {

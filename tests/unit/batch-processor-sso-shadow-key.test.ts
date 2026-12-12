@@ -93,6 +93,7 @@ async function mintToken(sub: string): Promise<string> {
     aud: AUDIENCE,
     sub,
     preferred_username: "batch-user",
+    typ: "Bearer",
     iat: Math.floor(Date.now() / 1000),
     exp: Math.floor(Date.now() / 1000) + 300,
     realm_access: { roles: ["omniroute"] },

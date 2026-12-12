@@ -109,6 +109,7 @@ interface TokenOverrides {
   signWithWrongKey?: boolean;
   alg?: string;
   username?: string;
+  azp?: string;
 }
 
 let wrongKey: CryptoKey;
@@ -119,12 +120,14 @@ async function mintToken(overrides: TokenOverrides = {}): Promise<string> {
     aud: overrides.audience ?? AUDIENCE,
     sub: overrides.sub ?? "user-123",
     preferred_username: overrides.username ?? "alice",
+    typ: "Bearer",
     iat: Math.floor(Date.now() / 1000),
   };
   if (!overrides.omitExpiry)
     payload.exp = overrides.expiresAt ?? Math.floor(Date.now() / 1000) + 300;
   if (overrides.realmRoles) payload.realm_access = { roles: overrides.realmRoles };
   if (overrides.clientRoles) payload.resource_access = overrides.clientRoles;
+  if (overrides.azp) payload.azp = overrides.azp;
 
   const key = overrides.signWithWrongKey ? wrongKey : signingKey;
   const kid = overrides.signWithWrongKey ? "wrong-key" : KID;
@@ -136,6 +139,7 @@ async function enableSso(overrides: Record<string, unknown> = {}): Promise<void>
     oidcInferenceEnabled: true,
     oidcInferenceIssuer: ISSUER,
     oidcInferenceAudience: AUDIENCE,
+    oidcInferenceAllowedAzp: [],
     oidcInferenceRoleMappings: [
       { role: "omniroute", keyGroupId: baseKeyGroupId },
       { role: "omniroute-plus", keyGroupId: plusKeyGroupId },
@@ -705,6 +709,24 @@ describe("evaluateOidcInferenceAuth — fail closed", () => {
       const verdict = await evaluateOidcInferenceAuth(token);
       assert.equal(verdict.ok, false);
       if (!verdict.ok) assert.equal(verdict.status, 403);
+    } finally {
+      await enableSso();
+    }
+  });
+
+  it("rechecks a cached token after the authorized-party allowlist changes", async () => {
+    await enableSso({ oidcInferenceAllowedAzp: ["original-client", "shared-client"] });
+    const token = await mintToken({
+      sub: "authorized-party-rotation",
+      realmRoles: ["omniroute"],
+      azp: "original-client",
+    });
+    try {
+      assert.equal((await evaluateOidcInferenceAuth(token)).ok, true);
+      await enableSso({ oidcInferenceAllowedAzp: ["shared-client"] });
+      const verdict = await evaluateOidcInferenceAuth(token);
+      assert.equal(verdict.ok, false);
+      assert.equal("status" in verdict && verdict.status, 401);
     } finally {
       await enableSso();
     }

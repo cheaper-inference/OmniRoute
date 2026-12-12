@@ -82,6 +82,7 @@ function policyFingerprint(config: OidcInferenceConfig): string {
         config.enabled,
         config.issuer,
         config.audience,
+        config.allowedAzp,
         mappings,
         config.defaultKeyGroupId,
       ])

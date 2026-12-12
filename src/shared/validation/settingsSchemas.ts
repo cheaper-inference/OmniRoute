@@ -226,7 +226,9 @@ export const updateSettingsSchema = z.object({
   oidcInferenceEnabled: z.boolean().optional(),
   oidcInferenceIssuer: z.string().max(500).optional(),
   oidcInferenceAudience: z.string().max(300).optional(),
-  /** Token role name (realm or client) → OmniRoute key_groups.id. */
+  /** Authorized client IDs from the access token's azp claim. */
+  oidcInferenceAllowedAzp: z.array(z.string().trim().min(1).max(300)).max(100).optional(),
+  /** Token role name (realm or configured audience's client) → OmniRoute key_groups.id. */
   oidcInferenceRoleMappings: z
     .array(
       z.object({

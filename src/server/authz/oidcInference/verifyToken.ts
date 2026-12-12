@@ -14,6 +14,7 @@ import {
   decodeProtectedHeader,
   jwtVerify,
   type JWTPayload,
+  type JWTVerifyResult,
 } from "jose";
 import { type OidcInferenceConfig, discoverOidcEndpoints } from "./config";
 
@@ -131,6 +132,15 @@ function errorCodeOf(error: unknown): string {
   return "";
 }
 
+function invalidOidcToken(): OidcInferenceVerifyFailure {
+  return {
+    ok: false,
+    status: 401,
+    code: "AUTH_OIDC_INFERENCE_INVALID",
+    message: "Invalid SSO token",
+  };
+}
+
 /** Transport failures are 503 (could not verify), bad tokens are 401. */
 function classifyVerifyError(error: unknown): OidcInferenceVerifyFailure {
   const code = errorCodeOf(error);
@@ -157,12 +167,7 @@ function classifyVerifyError(error: unknown): OidcInferenceVerifyFailure {
     };
   }
 
-  return {
-    ok: false,
-    status: 401,
-    code: "AUTH_OIDC_INFERENCE_INVALID",
-    message: "Invalid SSO token",
-  };
+  return invalidOidcToken();
 }
 
 export async function verifyOidcInferenceToken(
@@ -179,10 +184,10 @@ export async function verifyOidcInferenceToken(
     };
   }
 
-  let payload: JWTPayload;
+  let verified: JWTVerifyResult;
   try {
     const jwks = getJwksClient(discovery.jwksUri);
-    ({ payload } = await jwtVerify(token, jwks, {
+    verified = await jwtVerify(token, jwks, {
       issuer: config.issuer,
       audience: config.audience,
       requiredClaims: ["exp"],
@@ -191,9 +196,20 @@ export async function verifyOidcInferenceToken(
       // defaults to RS256; ES* and EdDSA remain valid choices.
       algorithms: ["RS256", "RS384", "RS512", "ES256", "ES384", "ES512", "EdDSA"],
       clockTolerance: 60,
-    }));
+    });
   } catch (error) {
     return classifyVerifyError(error);
+  }
+
+  const { payload, protectedHeader } = verified;
+  const headerType = protectedHeader.typ;
+  const claimType = claimString(payload, "typ");
+  const accessTokenHeader = headerType === "at+jwt" || headerType === "application/at+jwt";
+  if (claimType === "ID" || (!accessTokenHeader && claimType !== "Bearer")) {
+    return invalidOidcToken();
+  }
+  if (config.allowedAzp.length > 0 && !config.allowedAzp.includes(claimString(payload, "azp"))) {
+    return invalidOidcToken();
   }
 
   const sub = claimString(payload, "sub");

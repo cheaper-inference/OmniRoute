@@ -30,6 +30,8 @@ export interface OidcInferenceConfig {
   issuer: string;
   /** Expected `aud` claim and Keycloak client whose roles can grant access. */
   audience: string;
+  /** Allowed `azp` client IDs. An empty list leaves the claim unrestricted. */
+  allowedAzp: string[];
   /** Realm/client role → key group mapping. Empty = deny everyone. */
   roleMappings: OidcInferenceRoleMapping[];
   /** Key group for users holding no mapped role. Empty/absent = deny. */
@@ -58,10 +60,12 @@ export function parseOidcInferenceSettings(
 ): OidcInferenceConfig {
   const source = settings ?? {};
   const defaultKeyGroupIdRaw = str(source.oidcInferenceDefaultKeyGroupId);
+  const allowedAzp = source.oidcInferenceAllowedAzp;
   return {
     enabled: source.oidcInferenceEnabled === true,
     issuer: str(source.oidcInferenceIssuer),
     audience: str(source.oidcInferenceAudience),
+    allowedAzp: Array.isArray(allowedAzp) ? allowedAzp.map(str).filter(Boolean) : [],
     roleMappings: parseRoleMappings(source.oidcInferenceRoleMappings),
     defaultKeyGroupId: defaultKeyGroupIdRaw.length > 0 ? defaultKeyGroupIdRaw : null,
   };

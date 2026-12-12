@@ -265,6 +265,7 @@ export async function getSettings() {
     oidcInferenceEnabled: false,
     oidcInferenceIssuer: "",
     oidcInferenceAudience: "",
+    oidcInferenceAllowedAzp: [],
     oidcInferenceRoleMappings: [],
     oidcInferenceDefaultKeyGroupId: null, // null = users with no mapped role are denied
     mcpEnabled: false,

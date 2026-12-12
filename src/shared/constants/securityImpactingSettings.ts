@@ -73,6 +73,7 @@ export const SECURITY_IMPACTING_SETTINGS_KEYS = [
   "oidcInferenceEnabled",
   "oidcInferenceIssuer",
   "oidcInferenceAudience",
+  "oidcInferenceAllowedAzp",
   "oidcInferenceRoleMappings",
   "oidcInferenceDefaultKeyGroupId",
 ] as const;
