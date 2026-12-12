@@ -1450,6 +1450,84 @@
         "url": "https://scaledown.ai/terms/",
         "checkedAt": "2026-12-09"
       }
+    },
+    {
+      "providerId": "88api",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://88api.ai/business/partner/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "可以以你自己的名义向终端用户提供服务；转售与终端用户资料处理等要求，以《用户协议》和双方约定为准，对接前请与商务确认。",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://88api.ai/user-agreement",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "aicodewith",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://aicodewith.ai/en/terms",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Sharing API keys with unauthorized third parties",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://aicodewith.ai/en/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "aigocode",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.aigocode.com/en/terms-of-service",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "resell, rent, sublicense, aggregate, proxy, or publicly provide the service without authorization.",
+      "tos": {
+        "verdict": "avoid",
+        "url": "https://www.aigocode.com/en/terms-of-service",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "aigc2d",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.aigc2d.com/en/guide/what-is-aigc2d.html",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "only allowed for individual or team product prototype development, proof of concept (PoC), personal testing, and experimental learning applications.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://docs.aigc2d.com/en/guide/what-is-aigc2d.html",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "aicoming-top",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://aicoming.top/pricing",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "自由加价 / 套餐（最低 10%）",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://aicoming.top/legal.html",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "alltokens",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://alltokens.cc/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "智能调度多个上游账号，自动切换与负载均衡",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://alltokens.cc/",
+        "checkedAt": "2026-12-07"
+      }
     }
   ],
   "contributorPending": [
@@ -8405,6 +8483,258 @@
           "source": "official-doc",
           "sourceUrl": "https://docs.scaledown.ai/api-reference/extract",
           "checkedAt": "2026-12-09"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "88api": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://88api.ai/en/docs/api/chat/openai-chat/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "live-test",
+          "sourceUrl": "https://api.88api.ai/v1/models",
+          "checkedAt": "2026-12-07",
+          "evidenceRef": "tests/unit/radar-v2-09-w05.test.ts"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://88api.ai/en/docs/api/chat/openai-chat/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://88api.ai/business/partner/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "aicodewith": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.aicodewith.ai/en/docs/quickstart",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "live-test",
+          "sourceUrl": "https://api.aicodewith.ai/v1/models",
+          "checkedAt": "2026-12-07",
+          "evidenceRef": "tests/unit/radar-v2-09-w05.test.ts"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.aicodewith.ai/en/docs/quickstart",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://aicodewith.ai/en/terms",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "aigocode": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.aigocode.net/docs/api/openai-compatible",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "live-test",
+          "sourceUrl": "https://api.aigocode.dev/v1/models",
+          "checkedAt": "2026-12-07",
+          "evidenceRef": "tests/unit/radar-v2-09-w05.test.ts"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.aigocode.net/docs/api/openai-compatible",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.aigocode.com/en/terms-of-service",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "aigc2d": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.aigc2d.com/claude/api.html",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.aigc2d.com/claude/api.html",
+          "checkedAt": "2026-12-07",
+          "evidenceRef": "plano09-fontes-W05-2026-12-07.md"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.aigc2d.com/claude/api.html",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.aigc2d.com/en/guide/what-is-aigc2d.html",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "aicoming-top": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://aicoming.top/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "live-test",
+          "sourceUrl": "https://api.gptcoming.cn/v1/models",
+          "checkedAt": "2026-12-07",
+          "evidenceRef": "tests/unit/radar-v2-09-w05.test.ts"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://aicoming.top/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://aicoming.top/pricing",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "alltokens": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://alltokens.cc/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://alltokens.cc/",
+          "checkedAt": "2026-12-07",
+          "evidenceRef": "plano09-fontes-W05-2026-12-07.md"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://alltokens.cc/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://alltokens.cc/",
+          "checkedAt": "2026-12-07"
         }
       ],
       "historicalGaps": []

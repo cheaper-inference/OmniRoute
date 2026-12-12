@@ -76,6 +76,12 @@ import { fennoProvider } from "./registry/fenno/index.ts";
 import { packycodeProvider } from "./registry/packycode/index.ts";
 import { closeaiProxyProvider } from "./registry/closeai-proxy/index.ts";
 import { dmxapiProvider } from "./registry/dmxapi/index.ts";
+import { api88Provider } from "./registry/88api/index.ts";
+import { aicodewithProvider } from "./registry/aicodewith/index.ts";
+import { aigocodeProvider } from "./registry/aigocode/index.ts";
+import { aigc2dProvider } from "./registry/aigc2d/index.ts";
+import { aicomingTopProvider } from "./registry/aicoming-top/index.ts";
+import { alltokensProvider } from "./registry/alltokens/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -697,6 +703,12 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   packycode: packycodeProvider,
   "closeai-proxy": closeaiProxyProvider,
   dmxapi: dmxapiProvider,
+  "88api": api88Provider,
+  aicodewith: aicodewithProvider,
+  aigocode: aigocodeProvider,
+  aigc2d: aigc2dProvider,
+  "aicoming-top": aicomingTopProvider,
+  alltokens: alltokensProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,
