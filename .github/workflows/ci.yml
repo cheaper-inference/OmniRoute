@@ -1933,7 +1933,10 @@ jobs:
             coverage/lcov.info
           if-no-files-found: warn
 
-  # Reported by CI Dashboard independently of the admission verdict.
+  # Main pushes scan the SonarCloud project's primary branch, which must be named main.
+  # Only PRs and main pushes receive credentials. Exclude omni-queue/** because candidates
+  # are pushed to this repository and can include fork code, while the job env carries SONAR_TOKEN.
+  # CI Dashboard reports the job independently of admission. Main pushes tolerate job failures.
   sonarqube:
     name: SonarQube
     runs-on: ubuntu-latest
@@ -1941,11 +1944,12 @@ jobs:
     # Temporarily opt-in: the private project currently has no Sonar quota.
     # Re-enable without another code change by setting the repository Actions
     # variable SONARQUBE_ENABLED=true after quota/project access is restored.
-    # Never on omni-queue/** candidates: the job env carries SONAR_TOKEN next to fork code.
     if: ${{ vars.SONARQUBE_ENABLED == 'true' && !cancelled() && needs.test-coverage.result == 'success' && !startsWith(github.ref, 'refs/heads/omni-queue/') && !startsWith(github.head_ref, 'omni-queue/') }}
+    # Also tolerate checkout and coverage preparation failures on main pushes.
+    continue-on-error: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     env:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+      SONAR_TOKEN: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && secrets.SONAR_TOKEN || '' }}
+      SONAR_HOST_URL: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && secrets.SONAR_HOST_URL || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1962,7 +1966,7 @@ jobs:
       # Without lcov.info the scan still "succeeds" and publishes 0.0% coverage on new code
       # (#20725): fail here, naming the cause, instead of letting the quality gate blame the PR.
       - name: Require coverage/lcov.info for the scan
-        if: ${{ github.event_name == 'pull_request' && env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != '' }}
+        if: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != '' }}
         run: |
           if [ ! -s coverage/lcov.info ]; then
             echo "::error::coverage/lcov.info is missing or empty after downloading coverage-report; SonarQube would report 0% coverage on new code. Check the lcov reporter in the test-coverage job's merge step (#20725)."
@@ -1971,15 +1975,11 @@ jobs:
           fi
           echo "coverage/lcov.info: $(wc -l < coverage/lcov.info) lines"
       - name: Explain SonarQube skip
-        if: ${{ github.event_name != 'pull_request' || env.SONAR_TOKEN == '' || env.SONAR_HOST_URL == '' }}
+        if: ${{ !(github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) || env.SONAR_TOKEN == '' || env.SONAR_HOST_URL == '' }}
         run: |
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "SonarQube scan skipped on non-PR events to keep main pushes governed by repository CI gates." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "SonarQube scan skipped because SONAR_TOKEN or SONAR_HOST_URL is not configured." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          echo "SonarQube scan skipped. Scans run on pull requests and pushes to main when both SONAR_TOKEN and SONAR_HOST_URL are configured." >> "$GITHUB_STEP_SUMMARY"
       - name: Read project version
-        if: ${{ github.event_name == 'pull_request' && env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != '' }}
+        if: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != '' }}
         id: pkg
         run: |
           VERSION="$(node -p "require('./package.json').version")"
@@ -1989,7 +1989,7 @@ jobs:
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: SonarQube Scan
-        if: ${{ github.event_name == 'pull_request' && env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != '' }}
+        if: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != '' }}
         uses: SonarSource/sonarqube-scan-action@e805d875275f728fac1885b413934be6d7c63f65 # v8
         env:
           SONAR_TOKEN: ${{ env.SONAR_TOKEN }}
