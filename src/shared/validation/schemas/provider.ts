@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CODEX_LIVE_ENDPOINT } from "@omniroute/open-sse/config/codexLiveRegistry.ts";
 import { BYTEPLUS_ENDPOINT_MODES } from "@omniroute/open-sse/config/byteplus.ts";
 import { jamaiBaseProjectIdSchema } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
 import {
@@ -295,6 +296,7 @@ export const providerModelMutationSchema = z.object({
     .enum([
       "chat-completions",
       "responses",
+      CODEX_LIVE_ENDPOINT,
       "embeddings",
       "rerank",
       "audio-transcriptions",

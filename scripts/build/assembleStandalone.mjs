@@ -374,6 +374,11 @@ export const EXTRA_MODULE_ENTRIES = [
     dest: ["responses-ws-proxy.mjs"],
   },
   {
+    label: "codex-agent-control-ws (server-ws.mjs dependency)",
+    src: ["scripts", "dev", "codex-agent-control-ws.mjs"],
+    dest: ["codex-agent-control-ws.mjs"],
+  },
+  {
     // server-ws.mjs imports ./httpClientAbortGuard.mjs. In the repo that path is
     // the scripts/dev shim re-exporting the shared implementation, but the
     // assembled bundle has no src/ tree, so ship the real self-contained

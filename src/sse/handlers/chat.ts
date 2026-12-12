@@ -125,6 +125,7 @@ import {
 } from "./chat/agentGuardGate.ts";
 import * as resolvedPolicy from "./chat/resolvedModelPolicy.ts";
 import { recordGateRejection, recordQuotaParkedSkip } from "./quotaParkedSkipUsage";
+import { getCodexLiveEndpointMismatch } from "@/lib/providerModels/modelEndpointGuard";
 import { getCombos } from "@/lib/db/combos";
 import { resolveModelLockoutSettings } from "@/lib/resilience/modelLockoutSettings";
 import {
@@ -1819,6 +1820,10 @@ async function handleSingleModelChat(
   });
   const modelPolicyRejection = await resolvedModelGate([`${provider}/${model}`]);
   if (modelPolicyRejection) return modelPolicyRejection;
+  const codexLiveEndpointMismatch = getCodexLiveEndpointMismatch(provider, model);
+  if (codexLiveEndpointMismatch) {
+    return errorResponse(HTTP_STATUS.BAD_REQUEST, codexLiveEndpointMismatch);
+  }
   const forceLiveComboTest = runtimeOptions.forceLiveComboTest === true;
   // Agent guard (block mode), on the provider this target resolved to: after the key's own
   // model policy, before any breaker, cooldown or credential is touched.

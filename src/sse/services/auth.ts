@@ -199,6 +199,7 @@ import {
   WEB_COOKIE_PROVIDERS,
 } from "@/shared/constants/providers";
 import { isModelExcludedByConnection } from "@/domain/connectionModelRules";
+import { hasCodexLiveOAuthIdentity } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
 import {
   filterCodexPlanEligible,
   isCodexPaidOnlyModel,
@@ -1201,7 +1202,8 @@ export async function getProviderCredentials(
 
     const activeInventoryConnections = (Array.isArray(connectionsRaw) ? connectionsRaw : [])
       .map(createLazyConnectionView)
-      .filter((conn) => conn.id.length > 0);
+      .filter((conn) => conn.id.length > 0)
+      .filter((conn) => !options.requireCodexLiveOAuth || hasCodexLiveOAuthIdentity(conn));
     let connections = filterConnectionsForServiceKind(
       activeInventoryConnections,
       options.serviceKind

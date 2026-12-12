@@ -1,3 +1,4 @@
+import { CODEX_LIVE_ENDPOINT } from "@omniroute/open-sse/config/codexLiveRegistry";
 import { randomUUID } from "node:crypto";
 import { isTextOnlyChatTransport } from "@/shared/constants/visionModels";
 import { COMMAND_CODE_MAX_OUTPUT_TOKENS } from "@omniroute/open-sse/config/providers/registry/command-code/index.ts";
@@ -489,6 +490,9 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
   input?: { provider?: string | null; model?: string | null },
   snapshot?: CatalogEnrichmentSnapshot
 ): T {
+  // The signaling descriptor already describes the native WebRTC service.
+  // Normal Codex text metadata would add unsupported request capabilities.
+  if (entry.api_format === CODEX_LIVE_ENDPOINT) return entry;
   const publicProvider =
     input?.provider ||
     (typeof entry.owned_by === "string" && entry.owned_by !== "combo" ? entry.owned_by : null);

@@ -20,6 +20,10 @@ import {
   CC_DISCOVERY_PREFIX,
   isCcDiscoveryAlias,
 } from "@omniroute/open-sse/utils/ccDiscoveryAliases";
+import {
+  CODEX_LIVE_ENDPOINT,
+  CODEX_LIVE_MODEL_ID,
+} from "@omniroute/open-sse/config/codexLiveRegistry";
 import { isResolvableBuiltinAutoId } from "@omniroute/open-sse/services/autoCombo/builtinCatalog";
 import {
   appendFunctionalGatewayMirrors,
@@ -396,6 +400,12 @@ export async function applyCatalogPostFilters(
       authorizeEffortVariant
     );
   }
+
+  // Codex signaling accepts a single canonical query id, even when the
+  // generic discovery passes generated mirrors that inherit the metadata.
+  finalModels = finalModels.filter(
+    (model) => model.api_format !== CODEX_LIVE_ENDPOINT || model.id === CODEX_LIVE_MODEL_ID
+  );
 
   await yieldTurn();
 

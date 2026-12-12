@@ -10,6 +10,10 @@ import type { VertexModelMetadataProvenance } from "@/lib/providerModels/vertexM
 import { CANONICAL_EFFORT_VALUES } from "@/shared/reasoning/effortStandardization";
 import { isObsoleteKiroModelAlias } from "@omniroute/open-sse/services/kiroModels.ts";
 import { filterSelectableModels } from "@omniroute/open-sse/services/modelLifecycle.ts";
+import {
+  CODEX_LIVE_ENDPOINT,
+  isCodexLiveModel,
+} from "@omniroute/open-sse/config/codexLiveRegistry.ts";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { isCompatibleFreeImportProvider } from "@/shared/utils/freeModels";
 import { hasPayloadFreeEvidence, hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
@@ -621,23 +625,27 @@ export function normalizeDiscoveredModels(
 
     const hasNonChatCaps = declaredEndpointsFromCaps.some((e) => e !== "chat");
 
-    const supportedEndpoints = Array.isArray(record.supportedEndpoints)
-      ? Array.from(
-          new Set(
-            record.supportedEndpoints
-              .map((endpoint) => toNonEmptyString(endpoint))
-              .filter((endpoint): endpoint is string => Boolean(endpoint))
-          )
-        ).sort()
-      : hasNonChatCaps
-        ? Array.from(new Set(declaredEndpointsFromCaps)).sort()
-        : modality.isEmbedding
-          ? ["embeddings"]
-          : modality.isRerank
-            ? ["rerank"]
-            : modality.isImage
-              ? ["images"]
-              : undefined;
+    const conversationEndpoint =
+      providerId && isCodexLiveModel(providerId, id) ? CODEX_LIVE_ENDPOINT : undefined;
+    const supportedEndpoints = conversationEndpoint
+      ? [conversationEndpoint]
+      : Array.isArray(record.supportedEndpoints)
+        ? Array.from(
+            new Set(
+              record.supportedEndpoints
+                .map((endpoint) => toNonEmptyString(endpoint))
+                .filter((endpoint): endpoint is string => Boolean(endpoint))
+            )
+          ).sort()
+        : hasNonChatCaps
+          ? Array.from(new Set(declaredEndpointsFromCaps)).sort()
+          : modality.isEmbedding
+            ? ["embeddings"]
+            : modality.isRerank
+              ? ["rerank"]
+              : modality.isImage
+                ? ["images"]
+                : undefined;
 
     // #16929 provenance. Only a parser that genuinely reads the upstream's own
     // capability declaration (e.g. Gemini supportedGenerationMethods or Mistral capabilities) stamps
@@ -647,18 +655,21 @@ export function normalizeDiscoveredModels(
     // gating). Id/type modality inference applies only when no array was supplied.
     // "defaulted" is left off the row so chat rows keep the tip's exact shape.
     const endpointCapabilitySource: SyncedAvailableModel["endpointCapabilitySource"] =
-      record.endpointCapabilitySource === "operator" ||
-      record.endpointCapabilitySource === "declared" ||
-      record.endpointCapabilitySource === "inferred"
-        ? record.endpointCapabilitySource
-        : !Array.isArray(record.supportedEndpoints) && hasNonChatCaps
-          ? "declared"
-          : !Array.isArray(record.supportedEndpoints) &&
-              (modality.isEmbedding || modality.isRerank || modality.isImage)
-            ? "inferred"
-            : undefined;
+      conversationEndpoint
+        ? "inferred"
+        : record.endpointCapabilitySource === "operator" ||
+            record.endpointCapabilitySource === "declared" ||
+            record.endpointCapabilitySource === "inferred"
+          ? record.endpointCapabilitySource
+          : !Array.isArray(record.supportedEndpoints) && hasNonChatCaps
+            ? "declared"
+            : !Array.isArray(record.supportedEndpoints) &&
+                (modality.isEmbedding || modality.isRerank || modality.isImage)
+              ? "inferred"
+              : undefined;
 
     const apiFormat =
+      conversationEndpoint ||
       toNonEmptyString(record.apiFormat) ||
       (modality.isEmbedding
         ? "embeddings"

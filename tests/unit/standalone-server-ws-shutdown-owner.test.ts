@@ -30,6 +30,7 @@ const SIBLINGS: Array<[string, string]> = [
   ["scripts/dev/head-response-guard.cjs", "head-response-guard.cjs"],
   ["scripts/dev/h2c-upgrade-guard.cjs", "h2c-upgrade-guard.cjs"],
   ["scripts/dev/responses-ws-proxy.mjs", "responses-ws-proxy.mjs"],
+  ["scripts/dev/codex-agent-control-ws.mjs", "codex-agent-control-ws.mjs"],
   ["src/shared/utils/httpClientAbortGuard.mjs", "httpClientAbortGuard.mjs"],
   ["scripts/dev/webdav-handler.mjs", "webdav-handler.mjs"],
   ["scripts/dev/tls-options.mjs", "tls-options.mjs"],
@@ -78,9 +79,35 @@ server.on("listening", () => {
         log("app-handlers-registered");
       }
     }
-    log("ready");
+    if (mode === "agent-control") {
+      // Next's main HTTP listener owns the upgrade. Its fallback must never see this route.
+      process.env.PORT = String(server.address().port);
+      globalThis.__omniroutePrepareCodexAgentControl = (request, handle) => {
+        if (request.headers.get("authorization") !== "Bearer fake-test-router-key" ||
+            !request.headers.get("x-omniroute-client-ip").endsWith("|127.0.0.1")) {
+          return new Response(null, { status: 401 });
+        }
+        return {
+          attachController(transport) {
+            transport.send({ type: "controller.registered" });
+            return { submit() {}, disconnect() { log("controller-detached"); } };
+          },
+          check() { return true; },
+        };
+      };
+      globalThis.__omnirouteCloseCodexAgentCalls = async () => log("agent-calls-closed");
+      const peer = new (require("ws").WebSocket)(
+        "ws://127.0.0.1:" + process.env.PORT + "/v1/realtime/calls/" + "a".repeat(43) + "/control",
+        { headers: { authorization: "Bearer fake-test-router-key" } }
+      );
+      peer.once("message", (data) => {
+        if (JSON.parse(data.toString()).type === "controller.registered") log("ready");
+      });
+      peer.once("close", (code) => log("controller-close=" + code));
+    } else log("ready");
   }, 50);
 });
+server.on("upgrade", (_request, socket) => socket.destroy());
 server.listen(0, "127.0.0.1");
 `;
 
@@ -88,6 +115,9 @@ function makeStandaloneDir(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-server-ws-"));
   fs.copyFileSync(WRAPPER_SOURCE, path.join(dir, "server-ws.mjs"));
   for (const [src, dest] of SIBLINGS) fs.copyFileSync(path.join(ROOT, src), path.join(dir, dest));
+  fs.cpSync(path.join(ROOT, "node_modules/ws"), path.join(dir, "node_modules/ws"), {
+    recursive: true,
+  });
   fs.writeFileSync(path.join(dir, "server.js"), FAKE_NEXT_SERVER);
   return dir;
 }
@@ -253,4 +283,24 @@ test("Next still reads NEXT_MANUAL_SIG_HANDLE synchronously in its listening han
     1,
     MOVED
   );
+});
+
+test("the production wrapper upgrades the call controller and drains it before app cleanup", async () => {
+  const dir = makeStandaloneDir();
+  try {
+    const result = await runAndSignal(dir, { FAKE_MODE: "agent-control" });
+    assert.equal(result.code, 0);
+    assert.ok(result.events.includes("controller-close=1001"));
+    assert.ok(result.events.includes("controller-detached"));
+    assert.ok(
+      result.events.indexOf("controller-detached") < result.events.indexOf("agent-calls-closed")
+    );
+    assert.ok(
+      result.events.indexOf("agent-calls-closed") <
+        result.events.indexOf("cleanup-start SIGTERM listening=false")
+    );
+    assert.ok(result.events.includes("cleanup-done"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

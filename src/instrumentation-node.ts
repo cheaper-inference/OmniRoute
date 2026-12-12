@@ -859,6 +859,15 @@ export async function registerNodejs(): Promise<void> {
   await import("@/sse/services/tokenRefresh");
   // open-sse makes SSRF-guarded calls (QwenWork) through the registered safe outbound fetch.
   await import("@/shared/network/safeOutboundFetch");
+  // The custom Node HTTP listeners own the WS upgrade. Prepare sessions in the
+  // same process as the Next routes so credentials and policies stay server-side.
+  globalThis.__omniroutePrepareCodexAgentControl = async (request, handle) =>
+    (await import("@/server/realtime/prepareCodexAgentControl")).prepareCodexAgentControl(
+      request,
+      handle
+    );
+  globalThis.__omnirouteCloseCodexAgentCalls = async () =>
+    (await import("@/server/realtime/prepareCodexAgentControl")).closeCodexAgentCalls();
   // chatCore resolves DotHoosh model formats and limits through a registered lookup.
   await import("@/lib/providerModels/dothoosh");
 

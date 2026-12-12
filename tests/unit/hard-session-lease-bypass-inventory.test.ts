@@ -133,6 +133,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/lib/memory/embedding/index.ts": 2,
     "src/lib/search/executeWebSearch.ts": 2,
     "src/lib/skills/webFetchExecution.ts": 1,
+    // Codex Live refuses exclusive-lease keys and selects only in-scope, unleased
+    // OAuth connections before creating a WebRTC call (class B).
+    "src/server/realtime/codexLivePolicy.ts": 1,
     "src/sse/handlers/chat.ts": 1,
     // The chat dispatch credential selection moved out of chat.ts into this helper (model
     // availability evidence, opt-in): same class-A site, same allowlist and quota preflight.
@@ -413,6 +416,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #17360 moved the two VS Code tag routes' connection read here (same read-only listing).
     "src/lib/vscode/tagModels.ts": 1,
     "src/lib/warmupScheduler.ts": 1,
+    // Codex Live prefilters the scoped pool and rechecks the selected account before
+    // OAuth refresh, upstream dispatch, and SDP handoff (class B).
+    "src/server/realtime/codexLivePolicy.ts": 3,
     "src/shared/services/codexCatalogRevalidation.ts": 2,
     // #11777: the scheduled model health check lists opted-in connections and fences each
     // one with isConnectionUnavailableToAuxiliaryActivity before probing it.
@@ -477,6 +483,7 @@ const CLASSIFICATION: Record<InventoryKind, Record<string, BypassClass>> = {
         "src/lib/usage/providerLimits.ts",
         "src/lib/vncSession/service.ts",
         "src/lib/warmupScheduler.ts",
+        "src/server/realtime/codexLivePolicy.ts",
         "src/shared/services/modelHealthCheckScheduler.ts",
         "src/shared/services/modelSyncScheduler.ts",
         "src/sse/services/auth.ts",

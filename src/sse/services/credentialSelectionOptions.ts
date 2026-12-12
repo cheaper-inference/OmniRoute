@@ -45,6 +45,8 @@ export interface CredentialSelectionOptions {
   bypassQuotaPolicy?: boolean;
   /** Image operations on Codex require a paid workspace; do not choose a free plan first. */
   requirePaidCodexPlan?: boolean;
+  /** Native Codex Live requires a bound OAuth identity, including for inventory evidence. */
+  requireCodexLiveOAuth?: boolean;
   forcedConnectionId?: string | null;
   /** API-key-scoped ordered preference. Only ranks connections that survived eligibility gates. */
   preferredConnectionIds?: string[] | null;

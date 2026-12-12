@@ -116,6 +116,7 @@ export async function GET(request: Request) {
         ...(Array.isArray(model.supported_endpoints)
           ? { supported_endpoints: model.supported_endpoints }
           : {}),
+        ...(model.endpoint ? { endpoint: model.endpoint } : {}),
         ...(annotate ? annotate(model) : {}),
       });
 
