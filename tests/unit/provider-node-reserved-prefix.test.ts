@@ -257,7 +257,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Plan 05 W20c reserves the ScaleDown ID as its alias (542 → 543).
   // W15 (C2) adds six API-key providers (543 → 549).
   // Radar v2 plan 09 W05 adds six API-key providers (549 → 555).
-  assert.equal(RESERVED_PREFIX_COUNT, 555);
+  // Radar v2 plan 09 W03 and W04 add four API-key providers (555 → 559).
+  assert.equal(RESERVED_PREFIX_COUNT, 559);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("scaledown"), true);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);

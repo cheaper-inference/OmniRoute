@@ -1528,6 +1528,58 @@
         "url": "https://alltokens.cc/",
         "checkedAt": "2026-12-07"
       }
+    },
+    {
+      "providerId": "teamorouter",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://teamorouter.com/terms",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "not resell, sublicense, or provide the Service to third parties as a competing offering without our prior written consent",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://teamorouter.com/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "uncensored-chat",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://uncensored.chat/docs/api",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "API access is part of a paid plan.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://uncensored.chat/terms-and-conditions",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "lightning-ai",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://lightning.ai/docs/platform/inference/model-apis",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "Model keys are the exact model names from the model catalog",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://lightning.ai/legal/terms-and-conditions",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "apito",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://apito.ai/en/terms/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "You may not package the Service as an external API relay",
+      "tos": {
+        "verdict": "avoid",
+        "url": "https://apito.ai/en/terms/",
+        "checkedAt": "2026-12-07"
+      }
     }
   ],
   "contributorPending": [
@@ -8734,6 +8786,171 @@
           },
           "source": "official-doc",
           "sourceUrl": "https://alltokens.cc/",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "teamorouter": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://teamorouter.com/docs/chat-completions",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://teamorouter.com/docs/api-integration",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://teamorouter.com/docs/chat-completions",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://teamorouter.com/terms",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "uncensored-chat": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://uncensored.chat/docs/api",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://uncensored.chat/docs/api",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://uncensored.chat/docs/api",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://uncensored.chat/terms-and-conditions",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "lightning-ai": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://assets.lightning.ai/blog/deepseek-v4-day-0/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://assets.lightning.ai/blog/deepseek-v4-day-0/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://lightning.ai/legal/terms-and-conditions",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek-v4.1-flash",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://lightning.ai/docs/platform/inference/model-apis",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "apito": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apito.ai/en/blog/dev-guides/claude-citations-api-guide/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apito.ai/en/blog/tools/dify-claudeapi-integration-guide/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apito.ai/en/blog/dev-guides/claude-citations-api-guide/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apito.ai/en/terms/",
           "checkedAt": "2026-12-07"
         }
       ],

@@ -189,6 +189,8 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "aigc2d",
   "aicoming-top",
   "alltokens",
+  "teamorouter",
+  "apito",
   "openrouter",
   "synthetic",
   "kilo-gateway",
