@@ -712,21 +712,24 @@ async function publishCombos(
   for (let pass = 0; pass < MAX_COMBO_PASSES && pending.length > 0; pass++) {
     const stillPending: typeof pending = [];
     for (const combo of pending) {
-      const { memberEntries, deferred, failsPreset, countable } = foldComboPresetSteps(
-        combo,
-        rawModelById,
-        resolvedByName,
-        presetByName,
-        enrichment,
-        canonicalToAlias,
-        activeFlags,
-        isFreeInferred
-      );
+      const { memberEntries, deferred, failsPreset, countable, hasSkippedStep } =
+        foldComboPresetSteps(
+          combo,
+          rawModelById,
+          resolvedByName,
+          presetByName,
+          enrichment,
+          canonicalToAlias,
+          activeFlags,
+          isFreeInferred
+        );
       if (deferred) {
         stillPending.push(combo);
         continue;
       }
-      const mapped = mapComboToModelV2(combo, memberEntries, X, opts.baseURL, opts.apiFormat);
+      const mapped = mapComboToModelV2(combo, memberEntries, X, opts.baseURL, opts.apiFormat, {
+        hasSkippedStep,
+      });
       mapped.name = buildModelDisplayName({ rawId: mapped.name, isCombo: true });
       const comboEnrichment = lookupEnrichment(combo.id, enrichment, canonicalToAlias);
       applyEnrichment(mapped, comboEnrichment, {
