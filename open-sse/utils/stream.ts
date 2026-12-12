@@ -3632,25 +3632,19 @@ export function createSSEStream(options: StreamOptions = {}) {
             return;
           if (buffer.trim()) {
             const parsed = parseSSELine(buffer.trim());
-            if (parsed && !markUpstreamDone(parsed, state)) {
-              if (emitTranslatedFailureAndAbort(controller, parsed)) return;
+            if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
+            if (
+              parsed &&
+              !markUpstreamDone(parsed, state) &&
+              (targetFormat !== FORMATS.OPENAI_RESPONSES ||
+                !isDuplicateResponsesSequence(parsed.sequence_number)) &&
+              !(shouldDropResponsesCommentary && dropCommentary(parsed))
+            ) {
               if (targetFormat === FORMATS.OPENAI) normalizeArrayContentChunk(parsed);
               observeProviderPayload(parsed);
-              // Same as the live loop: an unterminated last frame is sanitized and collected too.
+              // Use the live loop's sanitizer and accumulator for the unterminated final frame.
               sanitizeUsagePayloadForRequest(parsed, body, targetFormat, usageGuard.basis);
-              // A stream that ends on this partial line still delivered the delta to the
-              // client through `translateResponse` below; fold it into the call-log
-              // snapshot with the same accumulation the transform loop runs (#21339).
-              // `accumulateProviderChunk` already counts `collectClaudeDelta`, so the base
-              // branch's extra length increment must not be repeated here.
-              // A replayed Responses sequence_number was already folded by the loop, so
-              // accumulating it again would duplicate the delta in the snapshot.
-              const replayedResponsesDelta =
-                targetFormat === FORMATS.OPENAI_RESPONSES &&
-                isDuplicateResponsesSequence(parsed.sequence_number);
-              if (!replayedResponsesDelta) {
-                accumulateProviderChunk(parsed, { mirrorReasoningAliases: false });
-              }
+              accumulateProviderChunk(parsed, { mirrorReasoningAliases: false });
               // Extract usage from remaining buffer — if the usage-bearing event
               // (e.g. response.completed) is the last SSE line, it ends up here
               // in the flush handler where extractUsage was not called.
