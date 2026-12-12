@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { resolveAntigravityCreditsMode } from "@omniroute/open-sse/services/antigravityCredits.ts";
 import {
   getSettings,
   getSettingsRevision,
   updateSettings,
   SettingsRevisionConflictError,
 } from "@/lib/db/settings";
+import { countRemotePasskeys } from "@/lib/db/passkeys";
+import { PASSKEY_ONLY_REQUIRES_REMOTE } from "@/lib/auth/passkeyMode";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { updateSettingsSchema } from "@/shared/validation/settingsSchemas";
 import { oidcAdmissionClaimSchema } from "@/shared/utils/oidcAdmissionClaim";
@@ -220,6 +223,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         ...maskSecretSettings(safeSettings),
+        antigravityCreditsMode: resolveAntigravityCreditsMode(settings.antigravityCreditsMode),
         settingsRevision,
         hasPassword: hasManagementPasswordConfigured(settings),
         runtimePorts,
@@ -368,6 +372,74 @@ async function validateEntraSsoPatch(
   return null;
 }
 
+/**
+ * Same fail-closed contract as validateEntraSsoPatch, for the generic OIDC
+ * inference block: issuer+audience required, every referenced key group must
+ * exist and be active (a typo'd id would otherwise leave users in zero
+ * groups, which downstream reads as "no restrictions"), and at least one
+ * role mapping (or an explicit default group) is required.
+ */
+async function validateOidcInferencePatch(
+  body: Record<string, unknown>
+): Promise<OidcPolicyError | null> {
+  const inferenceKeys = [
+    "oidcInferenceEnabled",
+    "oidcInferenceIssuer",
+    "oidcInferenceAudience",
+    "oidcInferenceAllowedAzp",
+    "oidcInferenceRoleMappings",
+    "oidcInferenceDefaultKeyGroupId",
+  ];
+  if (!inferenceKeys.some((key) => key in body)) return null;
+  const current = (await getSettings()) as Record<string, unknown>;
+  const pick = (key: string): unknown => (key in body ? body[key] : current[key]);
+  // Keep unrelated PATCHes and explicit disablement available, but validate
+  // every partial update that leaves inference auth enabled.
+  if (pick("oidcInferenceEnabled") !== true) return null;
+
+  const issuer = String(pick("oidcInferenceIssuer") ?? "")
+    .trim()
+    .replace(/\/+$/, "");
+  const audience = String(pick("oidcInferenceAudience") ?? "").trim();
+  if (!issuer.startsWith("https://") || !audience) {
+    return {
+      code: "OIDC_INFERENCE_INCOMPLETE",
+      message:
+        "oidcInferenceIssuer (https URL) and oidcInferenceAudience are required " +
+        "when oidcInferenceEnabled is true",
+    };
+  }
+
+  const mappings = pick("oidcInferenceRoleMappings");
+  const defaultKeyGroupId = String(pick("oidcInferenceDefaultKeyGroupId") ?? "").trim();
+  const referenced = collectEntraKeyGroupIds(mappings, defaultKeyGroupId);
+  if (referenced.length > 0) {
+    const { filterExistingActiveKeyGroupIds } = await import("@/lib/db/apiKeyGroups");
+    const live = new Set(filterExistingActiveKeyGroupIds(referenced));
+    const unknown = [...new Set(referenced)].filter((id) => !live.has(id));
+    if (unknown.length > 0) {
+      return {
+        code: "OIDC_INFERENCE_UNKNOWN_KEY_GROUP",
+        message:
+          "oidcInferenceRoleMappings/oidcInferenceDefaultKeyGroupId reference key groups " +
+          `that do not exist or are inactive: ${unknown.join(", ")}`,
+      };
+    }
+  }
+
+  const hasMapping = Array.isArray(mappings) && mappings.length > 0;
+  if (!hasMapping && !defaultKeyGroupId) {
+    return {
+      code: "OIDC_INFERENCE_NO_ROLE_POLICY",
+      message:
+        "Configure at least one oidcInferenceRoleMappings entry or an " +
+        "oidcInferenceDefaultKeyGroupId when oidcInferenceEnabled is true, " +
+        "otherwise every SSO user is denied",
+    };
+  }
+  return null;
+}
+
 export async function PATCH(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
@@ -452,6 +524,12 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: entraPolicyError }, { status: 400 });
     }
 
+    const oidcInferenceError = await validateOidcInferencePatch(body);
+    if (oidcInferenceError) {
+      emitSettingsFailureAudit(request, actor, oidcInferenceError.code, attemptedKeys);
+      return NextResponse.json({ error: oidcInferenceError }, { status: 400 });
+    }
+
     // VALIDATED body so we never trip on stray unknown keys. If any security
     // key is present, require currentPassword + verify against the stored
     // bcrypt hash. Dedupes with the previous inline newPassword reauth — the
@@ -506,6 +584,16 @@ export async function PATCH(request: Request) {
           );
         }
       }
+    }
+
+    // Passkey-only with nothing registered on a real domain would lock out a
+    // remote operator. Localhost passkeys do not satisfy this.
+    if (body.passkeyMode === "only" && countRemotePasskeys() === 0) {
+      emitSettingsFailureAudit(request, actor, "PASSKEY_REQUIRED", attemptedKeys);
+      return NextResponse.json(
+        { error: { code: "PASSKEY_REQUIRED", message: PASSKEY_ONLY_REQUIRES_REMOTE } },
+        { status: 409 }
+      );
     }
 
     // #6540: reject a paid-only webSearchRouteModel target when hidePaidModels
@@ -683,6 +771,7 @@ export async function PATCH(request: Request) {
     const response = NextResponse.json(
       {
         ...maskSecretSettings(safeSettings),
+        antigravityCreditsMode: resolveAntigravityCreditsMode(settings.antigravityCreditsMode),
         settingsRevision,
         ...(ignoredKeys.length > 0 ? { ignoredKeys } : {}),
       },

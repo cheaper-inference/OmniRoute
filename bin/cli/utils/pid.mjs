@@ -455,8 +455,14 @@ const MIN_PROBE_TIMEOUT_MS = 250;
 const DEFAULT_READY_TIMEOUT_MS = 60_000;
 
 export function resolveReadyTimeoutMs(overrides = {}) {
-  if (typeof overrides.timeoutMs === "number" && overrides.timeoutMs > 0) {
-    return overrides.timeoutMs;
+  const rawOverride = overrides.timeoutMs;
+  // Commander supplies option values as strings; programmatic calls may use numbers.
+  const timeoutMs =
+    typeof rawOverride === "string" && /^\d+$/.test(rawOverride.trim())
+      ? Number(rawOverride)
+      : rawOverride;
+  if (Number.isSafeInteger(timeoutMs) && timeoutMs > 0) {
+    return timeoutMs;
   }
   const envValue = Number.parseInt(process.env.OMNIROUTE_READY_TIMEOUT_MS || "", 10);
   return Number.isFinite(envValue) && envValue > 0 ? envValue : DEFAULT_READY_TIMEOUT_MS;

@@ -11,6 +11,11 @@ lastUpdated: 2026-09-01
 > 2026-09-01 against the intentionally private Radar server at exact revision
 > `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. That implementation is not distributed in
 > this OSS repository; hosted availability remains a separate operational state.
+>
+> **Public page:** [radar.omniroute.online](https://radar.omniroute.online/) shows the live
+> catalog in English, with the full table at
+> [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). The Portuguese
+> page is [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
 Radar is an **optional add-on** that overlays a signed, freshly-curated free-model
 catalog on top of the release baseline (`FREE_MODEL_BUDGETS` in
@@ -18,31 +23,21 @@ catalog on top of the release baseline (`FREE_MODEL_BUDGETS` in
 faster than release cadence — providers add, shrink, or discontinue free quotas between
 releases, and the baseline catalog can only be refreshed when a new version ships.
 
-**Nothing that is free today stops being free because of the remote feed.** Radar never
-paywalls a baseline entry; it only refreshes limits/status fields at read time and can
-layer in newly-discovered free models between releases. An operator can still hide a
-model locally, and can restore it from the same dashboard. The baseline catalog itself
-is never mutated on disk — see
-[Read-time overlay merge rules](#read-time-overlay-merge-rules) below.
+The release catalog is available without a GitHub star. Radar refreshes limits and
+status at read time and can add newly discovered models between releases. Operators
+can hide and restore models locally. See [Read-time overlay merge rules](#read-time-overlay-merge-rules).
 
 ---
 
-## Delivery status in v3.8.51
+## Delivery status
 
-The following status distinguishes what this OSS release implements from later Radar
-workstreams. It is a code-level status, not a promise that a particular hosted deployment
-or external integration is currently available.
-
-| Area                             | Status in this release                                                                                                                                                                                                   |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Signed catalog client            | Implemented behind `RADAR_ENABLED`, with separate opt-in, Ed25519 verification, local encrypted settings/cache, persistent display/enabled overrides, reversible tombstones, scheduler, and dashboard.                   |
-| Contributor activation           | The dashboard links to the server-hosted GitHub claim flow and accepts an existing `omr_…` key. Contributor eligibility is resolved by the private service; the OSS client contains no GitHub token or issuance logic.   |
-| Supporter-key activation         | Implemented. The raw key is validated, encrypted at rest, masked on reads, and sent only by server-side sync. Changing or clearing the key invalidates all four entitlement-sensitive feed caches.                       |
-| Referral links                   | Implemented as a separately signed, hourly-refreshed feed. Fixed links are available to the community tier immediately; limited campaigns remain live-tier data.                                                         |
-| Supporter offers                 | Implemented as a separate signed, live-only feed and dashboard page. The client revalidates the closed benefit schema, preserves the last good cache, filters expired entries, and labels partner offers explicitly.     |
-| Intel and supporter recognition  | Implemented as a strict signed live-only feed with Radar-owned ELO, factual catalog freshness/trend, a verified local supporter badge, dashboard page, and local-only CLI status/sync commands.                          |
-| Payments and transactional email | Not implemented in the OSS client. Purchase, donation, receipt review, recovery, and mail delivery belong to the private service; hosted availability still depends on its supervised deploy and provider configuration. |
-| Research-agent workstream        | Not part of this client release. Curated feed contents remain server-side data; no autonomous research agent runs in an OmniRoute installation.                                                                          |
+| Area           | Client behavior                                                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Signed catalog | `RADAR_ENABLED` exposes Radar. Opt-in starts server-side downloads with Ed25519 verification, local caching, and read-time model overrides. |
+| Referral links | A separately signed feed supplies fixed links and campaigns on its own refresh schedule.                                                    |
+| Promotions     | A signed feed supplies the Promotions page. Cards show the amount, conditions, dates, and verification status.                              |
+| Intel          | A separate signed feed supplies rankings, catalog freshness, and catalog movement. The Radar page links to Intel when a cache is available. |
+| CLI            | The `omniroute radar status` and `omniroute radar sync` commands use the local API.                                                         |
 
 ---
 
@@ -67,219 +62,121 @@ older forks can migrate without a broken Changelog view. Invalid feeds are inert
 entry ships with `active: false`; changing it to `true` is a separate post-merge, post-deploy
 release action and does not change `RADAR_ENABLED` or the independent feed-sync opt-in.
 
+### Severity and expiry (v3, opt-in)
+
+With the `ANNOUNCEMENT_SEVERITY_ENABLED` feature flag on (default off), the reader also understands
+a v3 representation of the same channel, published at `public/announcements/v3.json`
+(`NEWS_V3_JSON_URL` in `src/shared/utils/releaseNotes.ts`). With the flag off the dashboard reads
+only `news.json`, exactly as above, and never requests the v3 file.
+
+`parseSeverityNewsPayload()` validates the closed v3 schema:
+
+- `schemaVersion: 3`, the same item fields as v2, plus a required `severity` of `info`, `warning`
+  or `critical` and an optional `expiresAt` (ISO date-time, after `publishedAt`);
+- a `critical` entry must carry `expiresAt`; there is no blocking modal, a critical entry is a
+  highlighted, dismissible banner;
+- the same limits as v2: unique ids, credential-free HTTPS links, an allowlisted icon, English copy
+  required.
+
+Reading rules (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
+
+- the v3 request is a credential-free `GET` with a byte limit (64 KiB) and a time limit (5 s);
+- a valid v3 feed is authoritative, including an empty one, so a retraction published in v3 does
+  not bring a v2 entry back; an unavailable, oversized or invalid v3 file falls back to `news.json`;
+- v2 and the former singular shape keep their behavior and read as `info`;
+- an entry is visible while `publishedAt <= now < expiresAt`; the dashboard re-evaluates at the next
+  publish or expiry instant (`nextNewsTransitionMs()`), so a time-limited announcement leaves an
+  open page without a reload or a new request;
+- Home shows one announcement, ranked by severity and then by date, skipping dismissed ids
+  (dismissal stays per id); the Changelog news tab keeps the chronological order and names each
+  entry's severity.
+
+The v3 file must keep the same ids and activation state as `news.json` (the Radar entries stay
+`active: false`); `tests/unit/news-feed-contract.test.ts` pins that.
+
 ---
 
-## Flag: `RADAR_ENABLED` (default off)
+<a id="flag-radar_enabled-default-off"></a>
 
-Radar is gated end-to-end by the `RADAR_ENABLED` feature flag
-(`src/shared/constants/featureFlagDefinitions.ts`, category `policies`,
-`defaultValue: "false"`).
+## Flag: `RADAR_ENABLED` (screens on by default; sync opt-in)
 
-**When the flag is off, the surface does not exist:**
+The `RADAR_ENABLED` feature flag shows the Radar screens by default
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, category `policies`,
+`defaultValue: "true"`). Feed downloads require separate consent.
 
-- All `/api/radar/*` endpoints, including local model-state reads and writes,
-  return `404` before touching any Radar module.
-- The dashboard screens (`/dashboard/radar`, `/dashboard/radar/setup`,
-  `/dashboard/radar/combos`, `/dashboard/radar/offers`, `/dashboard/radar/intel`) render
-  `notFound()`.
+**When the flag is explicitly off:**
+
+- Radar API reads and writes return `404` before authentication, including
+  the local model-state endpoints.
+- The Radar catalog, combos, offers, and Intel pages render `notFound()`.
+  Guided setup shows a flag-disabled message when it tries to load a provider.
 - `getRadarCatalog()` (`src/lib/radar/index.ts`) returns the untouched baseline —
   same entry count, same values, every entry tagged `origin: "baseline"` — and never
   reads the feed cache.
-- No Radar network call is ever made; each sync module returns `{ status: "disabled" }`
-  before touching `fetch`.
-
-This is a strict superset gate: flipping the flag on unlocks the _screens_, nothing
-more. It does not upload data, does not start a background sync, and does not change
-routing or model selection — see the separate opt-in below.
+- Each sync module returns `{ status: "disabled" }` before contacting the feed service.
 
 ---
 
 ## Data sync is a SEPARATE opt-in — the privacy promise
 
-Turning `RADAR_ENABLED` on only unlocks the UI. Syncing the feed requires a second,
-independent opt-in stored in `radar_settings.opt_in` (`src/lib/db/radar.ts`,
-migration `136_radar_cache_settings.sql`). `syncRadar()` checks the flag _and_ the
-opt-in before making any network call:
+The sync opt-in is stored in `radar_settings.opt_in` (`src/lib/db/radar.ts`,
+migration `136_radar_cache_settings.sql`). `syncRadar()` checks the flag and
+consent before contacting the feed service:
 
 ```
 Flag off      → { status: "disabled" }   — no network call
 Opt-in false  → { status: "opt_out" }    — no network call
 ```
 
-When both are on, the sync path is:
+Before opt-in, the scheduler stays idle, the catalog serves the release baseline,
+and the feed readers withhold cached data and metadata.
 
-1. `GET <feed base URL>/v1/catalog/latest` with `x-omniroute-radar-schema: 2` and an optional
-   `Authorization: Bearer <supporter key>` header (see below). Servers default to the separately
-   signed v1 transition artifact when the schema header is absent, so older installed clients keep
-   receiving updates.
-2. This is a download-only application flow, but it is still an HTTPS request. The hosted
-   infrastructure receives ordinary connection metadata such as the source IP. When a supporter
-   key is configured, sync also sends that key in the Bearer header so the service can resolve the
-   entitlement. At the exact private-server revision identified in the evidence boundary above,
-   feed-request accounting uses key hashes, aggregate usage, and a daily rotating truncated HMAC
-   of the IP for manual abuse review; those tables persist neither the key nor the IP in raw form.
-   Infrastructure access logs and the encrypted delivery outbox are separate operational
-   boundaries.
-3. OmniRoute never sends prompts, responses, conversations, provider credentials, model traffic,
-   uptime, latency, or the local provider configuration to the Radar service.
-4. The response is verified, validated, and cached locally (see
-   [Security model](#security-model)). Radar has exactly four server-side network paths:
-   `syncRadar()` for the catalog, `syncRadarReferrals()` for referrals, and
-   `syncRadarOffers()` / `syncRadarIntel()` for supporter-only offers and Intel.
+When the flag and opt-in are on, server-side sync downloads the published Radar feeds
+over HTTPS. The catalog request uses `x-omniroute-radar-schema: 2`. Self-hosters can
+publish a separately signed v1 artifact for clients that omit the schema header.
 
-The catalog check runs every 24 hours. When the verified feed still carries the
-cached version and tier, sync keeps the cached payload, renews `fetchedAt`, and the
-next check comes 24 hours later instead of on the next hourly tick.
+The feed service sees the source IP. If you authorize [Star unlock](#star-unlock),
+OmniRoute sends the GitHub token to Radar only to verify the star. It sends the
+stored pass, which contains your GitHub user ID and login, with each catalog,
+promotions, offers, or Intel sync. The health and referrals requests carry no pass.
 
-The **supporter key** is an optional Bearer token (`radar_settings.supporter_key`)
-that lets the feed service decide which tier to serve (see
-[Tiers](#tiers-community-and-live)). It is:
+Radar sync never sends prompts, responses, conversations, provider credentials,
+model traffic, uptime, latency, or local provider configuration. OmniRoute verifies
+each feed response before caching its payload. See [Security model](#security-model).
 
-- Stored **encrypted at rest** with the same AES-256-GCM `encrypt()`/`decrypt()`
-  helpers (`src/lib/db/encryption.ts`) used for provider credentials.
-- Set via `POST /api/radar/settings` (`{ supporterKey: "omr_" + 40 hex chars }`) and
-  **never echoed back** — the response returns a masked form (`omr_****abcd`).
-- Changing or clearing it atomically invalidates the catalog, referrals, offers, and Intel caches. The
-  next sync/read resolves the new entitlement server-side; saving a key does not itself make
-  a network request or consume a single-use activation key.
-- Sent to the feed service as a Bearer token on the sync GET — nothing else about the
-  key ever leaves the client.
+The scheduler checks the catalog, legacy offers, and Intel about once a day. For these
+feeds, a matching version can renew `fetchedAt` without replacing the cached payload.
+Referrals and promotions have six-hour freshness windows. Referrals can also refresh on read.
+Turning sync off clears the signed feed caches, the star pass, and the GitHub token.
+Local model overrides are preserved.
 
 ---
 
 ## Access and safety rules shown before opt-in
 
-The inactive dashboard renders these rules from
-`src/app/(dashboard)/dashboard/radar/RadarAccessExplainer.tsx` **before** either activation action.
-The canonical access scale is:
-
-| Level                 | Eligibility                                                                       | Access                                       | Repeat/expiration rule                                                    |
-| --------------------- | --------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------- |
-| Community             | Anyone; no key                                                                    | Complete catalog delayed by about 30 days    | Always available; no issuance                                             |
-| Star + follow         | GitHub OAuth verifies both a star on the repository and a follow of the owner     | One live catalog read, then Community        | One issuance per login; never reissued                                    |
-| Contributor Top 10    | Positions 1–10 in the latest complete weekly ranking                              | 365 live days                                | Claimed on demand; leaving the ranking does not shorten an awarded period |
-| Contributor Top 100   | Positions 11–100 in that ranking                                                  | 90 live days                                 | Same on-demand/idempotent claim rule                                      |
-| Supporter purchase    | One-time 6-month, 1-year, or lifetime purchase                                    | Live catalog, signed live offers, and Intel  | No automatic renewal                                                      |
-| Donation/manual grant | Owner-reviewed donation or an owner grant for an explicit number of days/lifetime | Same live entitlement for the granted period | Audited, idempotent grant                                                 |
-
-Merged PRs, commits, and changed lines are **ranking inputs only**. A login outside the Top 100 gets
-no contributor grant regardless of PR count. Finite purchases, donations, contributor periods, and
-manual grants accumulate from the current expiration; lifetime dominates. A rank change never
-retroactively revokes or shortens time already awarded.
-
-The hosted license is personal and the user-facing rule is one active installation at a time. This
-release does **not** claim a hardware lock: the OSS sync does not fingerprint hardware or maintain a
-cryptographic device lease. At the verified private-server revision above, implemented enforcement
-is entitlement validation plus a manual-review signal when the same live key is seen from a fourth
-distinct IP within 24 hours. That signal never blocks or revokes a key automatically. Recovery
-revokes and replaces the lost key while preserving the existing expiration; it does not restart the
-purchased or granted period.
-
-Live offers are manually curated and can change or expire. The opt-in screen also names the exact
-privacy boundary: signed catalog/referral metadata is downloaded; a valid key additionally unlocks
-signed offers and Intel; the Bearer key and normal connection metadata reach the hosted service;
-prompts, responses, conversations, provider credentials, model traffic, uptime, latency, and local
-provider configuration do not.
+The inactive dashboard shows the sync access and privacy rules before the opt-in
+button. See [Star unlock](#star-unlock) for the feed server's access rules.
+Promotions with an end date expire at the time carried in the feed.
 
 ---
 
-## Getting a supporter key
+## End-to-end activation and guided setup
 
-The activation screen (`/dashboard/radar`) links out to two flows for **obtaining** a
-supporter key. The OSS repo itself never issues one, never runs payment code, and
-**never states a price** — pricing is decided and displayed entirely on the
-destination pages, not in this repo (spec decision D14).
+1. Open `/dashboard/radar` and select **Keep the catalog updated**, or accept
+   live updates on `/dashboard/free-tiers`. Both actions save consent with
+   `POST /api/radar/settings` and `{ optIn: true }`.
+2. Let the page sync the catalog or select **Sync now**, then confirm the displayed
+   version and fetch time. An authenticated `GET /api/radar/status` shows opt-in
+   and the cache state for each feed. `POST /api/radar/sync-all` can refresh all feeds.
+3. Open `/dashboard/radar/setup?provider=<provider>` and follow the provider's
+   setup guide. Save your connection through the Providers dashboard, return to
+   Radar, and select **Test connection**.
+4. Open `/dashboard/radar/combos` once compatible provider connections are active.
+   Review the suggested family and create a combo.
+5. Reload Radar and the setup page to confirm opt-in, the cached catalog, and the
+   provider connection persist.
 
-- **"I'm a contributor"** — opens `RADAR_CONTRIBUTOR_CLAIM_URL` (default
-  `https://radar.omniroute.online/auth/github`), a GitHub OAuth claim flow hosted on
-  the private Radar server. It checks the latest complete weekly ranking: Top 10 receives 365 days
-  and positions 11–100 receive 90 days. Outside the Top 100, PR count never grants access; the flow
-  instead checks the separate star + follow single-use level.
-- **"Support the project"** — opens `RADAR_SUPPORTER_PLANS_URL` (default
-  `https://radar.omniroute.online/planos`), the hosted page for the one-time 6-month, 1-year, and
-  lifetime options. The OSS page still displays no monetary value.
-
-Both URLs are resolved server-side (`src/lib/radar/links.ts`, same env-override
-pattern as `RADAR_FEED_URL`) and relayed to the dashboard through the existing
-`GET /api/radar/settings` response (`contributorClaimUrl`, `supporterPlansUrl`) — the
-client component never reads `process.env` itself.
-
-| Var                           | Purpose                                                                                     |
-| ----------------------------- | ------------------------------------------------------------------------------------------- |
-| `RADAR_CONTRIBUTOR_CLAIM_URL` | Overrides the contributor-claim URL (default `https://radar.omniroute.online/auth/github`). |
-| `RADAR_SUPPORTER_PLANS_URL`   | Overrides the supporter-plans URL (default `https://radar.omniroute.online/planos`).        |
-
-### Recovering a lost supporter key
-
-The hosted service's recovery entry point is `https://radar.omniroute.online/recover`; it is also
-linked from the plans page. Recovery remains entirely outside the OSS client because the local
-installation never receives the purchaser/contributor e-mail and cannot reconstruct a raw key from
-its encrypted settings.
-
-1. Submit the e-mail associated with the key. The service returns the same accepted page whether a
-   recoverable license exists or not, so the form does not enumerate accounts.
-2. If eligible, the delivery worker sends a short-lived, one-use link. Opening it immediately moves
-   the token into a transient encrypted `HttpOnly`/`Secure` cookie and redirects to the clean
-   `/recover` URL; the page contains no token, e-mail, old key, or replacement key.
-3. Confirm the revocation. The private service revokes the prior key, creates the replacement with
-   the same plan/expiration, and queues it for e-mail in one transaction. The replacement is never
-   returned to the browser.
-4. Paste the replacement into `/dashboard/radar`. The old key must now degrade to `community`; the
-   replacement must produce a verified `live` sync. Reopening the same recovery link must fail with
-   a generic invalid/expired response.
-
-The hosted recovery route and mail worker can be present in code while still unavailable in a given
-deployment. Do not call the flow production-ready until the server has been deployed, the delivery
-provider has been configured with a controlled recipient, and the full one-use link has been tested.
-
-Once a visitor has a key (`omr_` + 40 hex chars), the activation screen
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) has a paste-key input as the primary
-path: pasting a key and submitting sends `POST /api/radar/settings`
-(`{ optIn: true, supporterKey }`) in one call — pasting a key both sets it and opts in,
-unlocking the screen. The format (`omr_` + 40 hex chars) is checked client-side first
-with the shared `isValidSupporterKeyFormat()` helper (`src/lib/radar/supporterKey.ts`)
-as a UX nicety; the server's Zod schema is the authoritative check either way. Once a
-key is set, the activation screen shows the masked form (`supporterKeyMasked` from
-`GET /api/radar/settings`) instead of an empty input, with a "change key" control to
-paste a new one — the raw key is never redisplayed. The two claim/plans buttons above
-remain the way to _obtain_ a key in the first place; this input is where an operator
-who already has one activates it.
-
-### End-to-end activation and guided setup
-
-The private feed service and this OSS client have a deliberately narrow boundary: the service
-issues and validates the supporter key, while the local OmniRoute installation encrypts the key,
-syncs signed artifacts server-side, and guides provider setup. The assisted validation order is:
-
-1. Obtain a newly issued or recovered key from the contributor claim, plans/checkout, recovery
-   journey, or an authorized private server operator. Do not paste the raw key into logs,
-   screenshots, issue comments, or command-line arguments.
-2. Enable the `RADAR_ENABLED` feature flag on the local OmniRoute installation. This exposes the UI
-   but remains network-inert until the separate opt-in is saved.
-3. Open `/dashboard/radar`, paste the key, and activate. The browser sends one local
-   `POST /api/radar/settings` with `{ optIn: true, supporterKey }`; the key is encrypted locally and
-   the response contains only `omr_****<last4>`.
-4. Let the activation screen run its catalog sync, or select **Sync now**. Confirm that the page
-   reports `live`, a feed version, and a fetch time. For an authenticated local diagnostic,
-   `GET /api/radar/status` reports opt-in/key presence and the four cache states without returning
-   the key. `POST /api/radar/sync-all` can refresh catalog, referrals, offers, and Intel explicitly.
-5. Open `/dashboard/radar/setup?provider=<provider>`. Follow the provider-owned credential URL,
-   select **Add API key**, save through the real provider form, return to the guide, and run
-   **Test connection**. The guide uses the normal `/api/providers` and
-   `/api/providers/<connection-id>/test` routes; it does not create a parallel Radar credential.
-6. Open `/dashboard/radar/combos` after at least two compatible provider connections are active.
-   Review the suggested family and create the combo through the existing combo API. Offers and
-   Intel remain separate live-only signed caches and can be checked on their dedicated Radar pages.
-7. Reload `/dashboard/radar` and the setup page. The opt-in, masked-key state, verified cache, saved
-   provider connection, and test action must survive the reload. Capture evidence only after the
-   raw key and provider credential are no longer visible.
-
-Saving a key is not itself proof of live entitlement. The proof is the combination of the private
-service's `GET /v1/license/check` result, the OSS catalog's served `live` tier, a verified signed
-cache, and the real provider connection/test flow. An invalid, expired, or revoked key safely
-degrades the catalog to `community`; it must not be reported as a successful live-key validation.
-
-### Private admin-panel link
+## Private admin-panel link
 
 `RADAR_ADMIN_URL` optionally adds **Radar Admin ↗** immediately after the user-facing
 Radar item in the Costs sidebar section. It has deliberately no default: when the variable is
@@ -311,10 +208,12 @@ parsed or cached.
 
 ### Pinned public key + rotation
 
-The verifying public key is pinned in `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`), an array so a new key can be prepended ahead of a
-rotation while old cached feeds signed with a previous key remain valid until
-re-synced.
+The verifying public keys are pinned in `src/lib/radar/pinnedKeys.ts`
+(`PINNED_FEED_PUBLIC_KEYS`). The key that signs today comes first, and an offline reserve key
+is already pinned after it, so a rotation does not wait for a client release. A feed verifies when
+any pinned key accepts its signature. On rotation, the new signing key moves to the front and the
+old one stays until every cached feed has been re-signed. `RADAR_FEED_PUBKEY` replaces the whole
+array, so a fork does not inherit the reserve key.
 
 ### Fork-friendly env overrides
 
@@ -329,20 +228,29 @@ the default OmniRoute service — see
 
 ### Version floor
 
-`syncRadar()` rejects a downloaded feed whose `version` is not strictly newer than the
-currently cached version (`compareVersions()`, dotted `YYYY.MM.DD.n` comparison) —
-`{ status: "stale" }`. This prevents a compromised or misconfigured feed endpoint from
-rolling a client back to an older, differently-signed payload.
+`syncRadar()` compares the signed `version` of a downloaded catalog with the cached
+version. `compareVersions()` reads `YYYY.MM.DD.n` one numeric component at a time. A
+higher version replaces the cache. An older or equal version returns
+`{ status: "stale" }` and the cached payload stays. That keeps a compromised or
+misconfigured feed endpoint from rolling a client back to an older payload. An equal
+version served with the same tier still renews `fetchedAt`.
+
+Two compatibility cases replace the cache at or below the floor:
+
+- A catalog served as `community` replaces a cached `live` catalog, even when its
+  version is older.
+- A schema v2 catalog replaces a cached schema v1 catalog with the same version and
+  served tier.
 
 ### Two dates, and why both are kept
 
 A cached feed carries two distinct dates, and confusing them is the whole point of
 keeping both:
 
-| Field         | Comes from           | Answers                             |
-| ------------- | -------------------- | ----------------------------------- |
-| `generatedAt` | the signed feed body | how old the **data** is             |
-| `fetchedAt`   | this install's clock | when this install **downloaded** it |
+| Field         | Comes from           | Answers                                    |
+| ------------- | -------------------- | ------------------------------------------ |
+| `generatedAt` | the signed feed body | how old the **data** is                    |
+| `fetchedAt`   | this install's clock | when this install last confirmed the cache |
 
 A feed fetched minutes ago can carry weeks-old figures, so `fetchedAt` alone cannot
 tell an operator whether the overlay is fresher than the baseline it sits on. Both are
@@ -354,11 +262,8 @@ migration 142.
 
 The version floor above compares `version`, not either date.
 
-Two gaps remain, both deliberate: the dashboard still shows only `Last fetched`, so reading
-the build date there needs a new label (and its 41 locale entries); and the offers and intel
-caches keep no build date at all, even though their feed schemas carry one — `GET
-/api/radar/status` therefore omits the field for those two rather than reporting a `null`
-that would read as "unknown".
+The dashboard shows `Last fetched`. The offers and Intel caches store only
+`fetchedAt`, so their entries in `GET /api/radar/status` omit `generatedAt`.
 
 ### Schema validation
 
@@ -389,44 +294,152 @@ following the same non-destructive pattern as every other sync failure
 
 ---
 
+## Hosting and feed contract
+
+The official Radar host is a static site. It publishes signed JSON files and takes no
+per-request decision about their content. OmniRoute verifies the Ed25519 signature
+over the exact response bytes before it parses or caches a feed. See
+[Security model](#security-model).
+
+A feed host answers these requests. Only the catalog is required.
+
+| Request                     | What OmniRoute reads                                             |
+| --------------------------- | ---------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | The signed free-model catalog.                                   |
+| `GET /v1/referrals/latest`  | The signed referral links feed.                                  |
+| `GET /v1/promotions/latest` | The signed promotions feed.                                      |
+| `GET /v1/offers/latest`     | The signed legacy offers feed.                                   |
+| `GET /v1/intel/latest`      | The signed Intel feed.                                           |
+| `GET /health`               | The star gate status in `starGate`. This response is not signed. |
+
+The contract uses three headers.
+
+| Header                       | Direction       | Contract                                                                                  |
+| ---------------------------- | --------------- | ----------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Response        | Base64 Ed25519 signature of the exact body bytes, on every signed feed.                   |
+| `x-omniroute-feed-tier`      | Response        | Compatibility label. See [Tiers](#tiers-community-and-live).                              |
+| `x-omniroute-radar-schema`   | Catalog request | OmniRoute sends `2`. The official host serves the same schema v2 file with or without it. |
+
+### Versions and publication cadence
+
+The official publisher derives the catalog `version` from the UTC minute of
+publication. The format is `YYYY.MM.DD.n`, where `n` is 100 plus the minutes elapsed
+since midnight UTC. A later minute gives a higher version, so each publication passes
+the [version floor](#version-floor) even when the catalog data did not change. The
+official host publishes at least once a day.
+
+After opt-in, OmniRoute checks the age of its caches every hour. It downloads the
+catalog, legacy offers and Intel again after 24 hours. Referrals and promotions have a
+six-hour window.
+
+### Additive catalog fields
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` and `priceReference` are optional
+additions to the catalog. If one of them fails validation, the client treats it as
+absent and still accepts the feed. `priceReference` is an object with two positive
+numbers, `yearlyUsd` and `lifetimeUsd`, and a `checkedAt` date in `YYYY-MM-DD` format.
+
+### Rows with gates
+
+The official publisher gives a catalog row that lists `gates` a `budget.kind` of
+`rate_only`, which carries no monthly allocation. When the gated quota is known, the
+row carries it separately in `gatedTokensPerMonth`, with an optional `gatedPoolId`.
+OmniRoute uses that amount only when the row has a gate other than
+`new-accounts-only`.
+
+---
+
 ## Tiers: `community` and `live`
 
-The feed schema carries a `tier: "community" | "live"` field, decided **server-side**
-by the feed service based on the request (presence and validity of the supporter key)
-— the client never decides its own tier.
+The static host publishes one signed file per feed. Every client that can fetch a feed
+receives the same content. The tier is a compatibility label. The host sends
+`community` with the catalog and referrals, and `live` with promotions, legacy offers
+and Intel. The catalog schema still accepts both values.
 
-- **`community`** — the free catalog delayed by roughly 30 days behind the freshest
-  data. This is what an unauthenticated or invalid-key request receives.
-- **`live`** — the freshest catalog, served to requests carrying a valid supporter
-  key.
+With star enforcement active, a request to a star-gated feed needs a valid pass. If
+the service rejects the request for lack of a valid pass, sync can return
+`star_required` and keep the existing cache.
 
-**An invalid or expired supporter key degrades to `community` — it is never an
-error.** The sync path only distinguishes signature/schema/version failures (all
-recoverable, all non-fatal to the cached state) from a successful `{ status:
-"updated", version, tier }`. There is no tier-specific error path a client needs to
-handle.
+### How OmniRoute reads the served tier
 
-### The served tier comes from a response header, not the signed body
+The served tier comes from the `x-omniroute-feed-tier` response header. On the
+official host, the signed catalog body says `live` and the header says `community`.
+OmniRoute trusts the header.
 
-The signed feed **body**'s `tier` field is always `"live"` — the feed service ships
-**two signed artifacts per version**: live includes current campaigns and community
-omits them. Each artifact is signed over its own exact bytes. The body still does not
-serve as the entitlement decision; the tier actually selected for a request is carried
-in the **`x-omniroute-feed-tier` response header**, decided server-side from the request's
-`Authorization` key.
+For the catalog and referrals, `parseServedTierHeader()` accepts `community` or
+`live`. If the header is missing or invalid, the catalog reader uses the signed body's
+`tier` field and the referrals reader uses `community`. OmniRoute caches the resolved
+value and shows it in the dashboard.
 
-`syncRadar()` (`src/lib/radar/sync.ts::parseServedTierHeader()`) is the single place
-that resolves the tier a client should trust:
+Promotions require `live` in the header and return `wrong_tier` for any other value.
+Legacy offers and Intel do not read the header. They store `live` once they accept
+the signed feed.
 
-1. Parse `x-omniroute-feed-tier` with `RadarTierSchema` (Zod) — an absent header, or
-   a value that isn't exactly `"community"` or `"live"`, is treated as **not
-   present** (never trusted into the cache/UI as-is; this also covers older feed
-   servers that predate the header).
-2. Fall back to the signed body's `tier` field (always `"live"`) only when step 1
-   yields nothing.
-3. The resolved tier is what gets cached and returned as `{ status: "updated",
-version, tier }` — this is the value the dashboard shows, never the raw body
-   field.
+---
+
+## Star unlock
+
+The feed's `GET /health` reports `starGate` with `mode` (`off` or `enforce`) and
+`enforceAfter` (a timestamp or `null`). The gate is currently `off`. Access changes
+only when the feed server sets `mode` to `enforce` and any `enforceAfter` timestamp
+has been reached. With `enforceAfter` set to `null`, enforcement starts immediately.
+
+Once enforcement starts, live catalog updates, promotions, offers, and Intel
+require a star on the [OmniRoute GitHub repository](https://github.com/cheaper-inference/OmniRoute).
+The public pages, catalog totals and methodology, referrals, and feed health are
+open without a star. The release catalog also stays available. Routing,
+`/v1/models`, and `auto` use the release catalog.
+
+### Authorize and verify
+
+1. Select **Unlock with GitHub** on the Radar or Free Tiers dashboard when the
+   unlock card appears. In a terminal, run `omniroute radar star`.
+2. Enter the displayed code at [github.com/login/device](https://github.com/login/device)
+   and authorize the device. The GitHub device flow requests no OAuth scopes.
+3. OmniRoute sends the token to the Radar feed server. Radar checks your star and
+   returns a signed pass. The dashboard retries sync when the check succeeds and
+   sync is enabled. If Radar cannot find the star, star the repository and
+   select **Check again** or use `--recheck` to reuse the stored token.
+
+OmniRoute calls `POST https://github.com/login/device/code` to request the code and
+`POST https://github.com/login/oauth/access_token` to poll for the token. Radar
+handles the repository-star check on its feed server. During sync, OmniRoute
+tries to renew a pass near expiry or after the feed reports it expired.
+
+### Storage and removal
+
+OmniRoute stores the pass, GitHub token, login, and pass expiry in the local
+SQLite `radar_settings` table. It encrypts the pass and token at rest when
+`STORAGE_ENCRYPTION_KEY` is configured. Without that key, it stores them as
+plaintext. The feed server does not persist the token or pass.
+
+To remove the authorization, run `omniroute radar star --forget`, or send an
+authenticated `DELETE /api/radar/star` to the dashboard. Both clear the stored
+pass and token, along with the login and pass expiry. Turning Radar sync off
+clears them too.
+
+### CLI options
+
+| Option      | Behavior                                                    |
+| ----------- | ----------------------------------------------------------- |
+| `--status`  | Show the current unlock status.                             |
+| `--forget`  | Clear the local authorization.                              |
+| `--recheck` | Verify the star again with the stored token.                |
+| `--json`    | Write the result as JSON. Send the device prompt to stderr. |
+
+Use one of `--status`, `--forget`, or `--recheck` per invocation. `--json` can
+be combined with any of them.
+
+### Local dashboard routes
+
+These routes require authentication and an enabled `RADAR_ENABLED` flag.
+
+| Method   | Route                     | Behavior                                             |
+| -------- | ------------------------- | ---------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Start device authorization and return the user code. |
+| `POST`   | `/api/radar/star/poll`    | Poll for authorization and verify the star.          |
+| `POST`   | `/api/radar/star/recheck` | Verify the star using the saved token.               |
+| `DELETE` | `/api/radar/star`         | Clear the saved authorization.                       |
 
 ---
 
@@ -517,30 +530,30 @@ Every merged entry carries an `origin` field the UI renders as a badge:
 
 The local Radar route families below back the UI under `src/app/api/radar/`:
 
-| Route                          | Method | Purpose                                                                                                               |
-| ------------------------------ | ------ | --------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`           | GET    | Returns the merged catalog (`getRadarCatalog()`) from the local cache.                                                |
-| `/api/radar/sync`              | POST   | Triggers `syncRadar()` server-side; returns the resulting status.                                                     |
-| `/api/radar/settings`          | GET    | Returns `{ optIn, hasSupporterKey, supporterKeyMasked }` — never the raw key.                                         |
-| `/api/radar/settings`          | POST   | Sets opt-in and/or the (encrypted) supporter key.                                                                     |
-| `/api/radar/referrals`         | GET    | Returns `{ fixed, campaigns, tier }` from the local cache — see [Referral links](#referral-links-free-credits) below. |
-| `/api/radar/offers`            | GET    | Returns active offers from the verified local live cache; never returns the supporter key.                            |
-| `/api/radar/offers/sync`       | POST   | Triggers the server-side, live-key-only `syncRadarOffers()` pipeline.                                                 |
-| `/api/radar/intel`             | GET    | Returns verified local live Intel plus a supporter-recognition boolean; never an identity or key.                     |
-| `/api/radar/intel/sync`        | POST   | Triggers the server-side, live-key-only `syncRadarIntel()` pipeline.                                                  |
-| `/api/radar/status`            | GET    | Returns read-only local settings/cache status for catalog, referrals, offers, and Intel, without secrets.             |
-| `/api/radar/sync-all`          | POST   | Runs all four server-side sync modules and returns a separate status for each feed.                                   |
-| `/api/radar/local-model-state` | GET    | Lists persisted overrides and tombstones for edit/restore controls.                                                   |
-| `/api/radar/local-model-state` | PATCH  | Sets or clears the validated `displayName`/`enabled` override fields.                                                 |
-| `/api/radar/local-model-state` | PUT    | Creates or removes a tombstone with `{ provider, modelId, tombstoned }`.                                              |
-| `/api/radar/local-model-state` | DELETE | Clears editable override fields while preserving any tombstone.                                                       |
+| Route                                 | Method | Purpose                                                                                                               |
+| ------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | Returns the merged catalog (`getRadarCatalog()`) from the local cache.                                                |
+| `/api/radar/sync`                     | POST   | Triggers `syncRadar()` server-side; returns the resulting status.                                                     |
+| `/api/radar/settings`                 | GET    | Returns `{ optIn }`.                                                                                                  |
+| `/api/radar/settings`                 | POST   | Sets opt-in from `{ optIn: boolean }`.                                                                                |
+| `/api/radar/referrals`                | GET    | Returns `{ fixed, campaigns, tier }` from the local cache — see [Referral links](#referral-links-free-credits) below. |
+| `/api/radar/promotions`               | GET    | Returns `{ promotions, meta }` from the local promotions cache.                                                       |
+| `/api/radar/promotions/sync`          | POST   | Runs `syncRadarPromotions()` server-side when opted in.                                                               |
+| `/api/radar/promotions/{id}/feedback` | POST   | Submits an anonymous `works` or `ended` vote when opted in to Radar sync.                                             |
+| `/api/radar/offers`                   | GET    | Returns active entries from the legacy offers cache.                                                                  |
+| `/api/radar/offers/sync`              | POST   | Runs `syncRadarOffers()` server-side when opted in.                                                                   |
+| `/api/radar/intel`                    | GET    | Returns verified local Intel and its cache metadata.                                                                  |
+| `/api/radar/intel/sync`               | POST   | Triggers `syncRadarIntel()` server-side when opted in.                                                                |
+| `/api/radar/status`                   | GET    | Returns read-only local settings/cache status for catalog, referrals, offers, and Intel, without secrets.             |
+| `/api/radar/sync-all`                 | POST   | Runs server-side sync for catalog, referrals, legacy offers, promotions, and Intel. Returns a status for each feed.   |
+| `/api/radar/local-model-state`        | GET    | Lists persisted overrides and tombstones for edit/restore controls.                                                   |
+| `/api/radar/local-model-state`        | PATCH  | Sets or clears the validated `displayName`/`enabled` override fields.                                                 |
+| `/api/radar/local-model-state`        | PUT    | Creates or removes a tombstone with `{ provider, modelId, tombstoned }`.                                              |
+| `/api/radar/local-model-state`        | DELETE | Clears editable override fields while preserving any tombstone.                                                       |
 
-**Hard rule: these routes never proxy the feed service.** The browser only ever talks
-to the local OmniRoute server. The four modules that touch the Radar service are
-`src/lib/radar/sync.ts` (catalog), `src/lib/radar/referralsSync.ts` (referrals), and
-`src/lib/radar/offersSync.ts` (offers) plus `src/lib/radar/intelSync.ts` (Intel); all run
-server-side, never client-side. This keeps
-the feed URL and any supporter key out of client-facing network traffic entirely.
+The browser talks to the local OmniRoute server. Feed downloads run server-side in
+`src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts`, and
+`intelSync.ts`.
 
 All Radar endpoints return `404` when `RADAR_ENABLED` is off (see
 [Flag](#flag-radar_enabled-default-off) above), and route error responses through
@@ -555,37 +568,89 @@ API key, the same gate that protects the rest of `/api/settings/*`. The flag-off
 `404` check always runs **before** the auth check, so an install with `RADAR_ENABLED`
 off stays byte-identical (no auth prompt just to learn the surface doesn't exist);
 once the flag is on, an unauthenticated request gets `401` before any DB read or
-write. `GET /api/radar/settings` never returns the raw supporter key regardless of
-auth state — only the masked form and a `hasSupporterKey` boolean.
+write.
+
+`GET /api/free-tier/summary` serves the free-tier catalog used by the dashboard.
+A current Radar overlay is available to every caller. The release catalog serves as
+the fallback when a current overlay is unavailable.
+The existing totals and `perModel` honor `?excludeTosAvoid=1`. The instance's usage
+and remaining tokens are available only with authentication.
+
+- `source` gives the catalog's `kind` (`release` or `radar`), `version`,
+  `generatedAt`, and `servedAt` in UTC. For a release, `version` is `null` and
+  `generatedAt` is the release catalog's curation date.
+- `realTokens` counts eligible recurring tokens with each shared quota counted once,
+  excluding ToS-`avoid` entries. `socialGatedTokens` reports the separate total
+  behind social gates. Both use the served catalog and apply the public headline
+  rules regardless of the query filter.
+- `rowSum` contains the `row-sum-v1` method, `liveTokens`, `retiredTokens`,
+  `totalTokens`, and `retiredShare`. It adds recurring quotas row by row, including
+  eligible ended offers. `rowSumSource` identifies the feed or release calculation.
+  A missing or unsupported feed method uses the release calculation. Clients
+  should display the row sum alongside `realTokens` only when `rowSumSource`
+  matches `source.kind`.
+- `priceReference` is `{ yearlyUsd, lifetimeUsd, checkedAt }` when the served Radar
+  feed includes a valid reference. It is `null` otherwise. `checkedAt` uses
+  `YYYY-MM-DD`.
+- Each `perModel` row includes `inRelease` for membership in the shipped free-model
+  catalog and `routable` for provider membership in the local registry.
+- `activePromotions` reports `{ tokens, count, nextExpiry, asOf }` from the local
+  promotions cache. It is `null` when Radar is disabled or the cache is unavailable.
+  The eligibility rules are listed under [Promotions](#promotions).
+
+### How to send a promotion lead
+
+Use the [Radar promotion lead form on GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)
+to tell us about a provider offer. Enter the provider name, the offer link on its own site, and
+what the offer includes. If the provider has no offer page, link to its homepage and explain
+where you saw the offer in the details.
+
+Add the end date if you know it, where you saw the offer, and a separate source link if you
+have one. Complete both confirmations. The reward checkbox is optional.
+The referral link and referral program terms fields are both optional and public.
+
+A person checks each lead before any offer is published.
+
+### Offers club policy
+
+1. A post is a lead, not proof. We check every offer before it goes on the list. If we find it on the provider's own site, it gets a "Verified" badge and the date we checked. If we can't find it there, it can still go on the list, marked as not verified.
+2. What gets in: sign-up credits, recurring credits, time-limited promotions, models that are free for a limited time, bonuses from a provider's official referral program, and deals we negotiated ourselves.
+3. What never gets in: third-party codes, shared keys, shortened links, links outside the provider's domain, multi-account tricks, billing loopholes, "connect your wallet" offers, and anything that needs third-party software. Real offers only. No tricks.
+4. Some links are referral links. Most are ours. If you suggest an offer we approve and send your own referral link with it, we show your link on that offer for 7 days, as long as the program's terms allow public posting. After that, the offer goes back to our link or to the official page. Every referral link says "Referral link" next to the button, with the official link beside it. We only list referral programs whose terms allow public posting.
+5. Promotions don't change our free-token numbers. While a promotion is active, it shows up as a labeled extra on top of the official number, and it goes away when the promotion ends. Only promotions the provider states in tokens count toward that extra. Dollar credits stay in dollars.
+6. Bots only find offers. A person approves each one, one at a time. A bot only takes an offer down when it expires or when the page we checked is down twice in a row.
+7. By default we don't keep the name, handle or text of whoever sent a lead. Want a reward? Tick the box in the lead form, add your referral link, or both. The first person to send an offer that turns out to be valid gets a reward once the offer goes live. A referral link you send stays on the offer for 7 days (see point 4), and whatever the program pays for sign-ups through it goes to you. Both referral fields are public, like the rest of the issue.
+8. Anyone can mark an offer "Works" or "Ended". The counts appear on the card and start over each time we check the offer again. Three or more "Ended" votes, outnumbering "Works", move the offer to the front of our checks and add a "We're checking" note. Votes never take an offer down. We don't store who voted. A vote keeps only a scrambled ID, and the anti-abuse limit holds a scrambled form of your IP address for 10 minutes.
 
 ---
 
-## Supporter offers
+## Promotions
 
-Offers use their own signed artifact, `GET /v1/offers/latest`, and never share the catalog or
-referrals cache. The server endpoint requires a valid live supporter Bearer key; there is no
-community fallback. `syncRadarOffers()` therefore stops before the network when the feature flag is
-off, the operator has not opted in, or no supporter key is configured.
+Open **Promotions** in Radar to see offers from the signed `GET /v1/promotions/latest`
+feed. The dashboard page is `/dashboard/radar/offers`. It hides entries at their end
+time and shows start and end dates when the feed supplies them.
 
-After a successful GET, the client verifies the Ed25519 signature over the exact response bytes,
-validates `RadarOffersFeedSchema`, requires both the signed body and
-`x-omniroute-feed-tier` header to say `live`, enforces a strictly newer dotted version, and only then
-atomically replaces `radar_offers_cache` (migration `144_radar_offers_cache.sql`). The same 10 MB
-header-plus-stream cap used by the other feeds applies. Signature, schema, tier, replay, size, HTTP,
-and network failures all preserve the last verified cache.
+Each card lists the conditions, including gates such as a required card or phone number.
+Offers available only inside a provider's tool carry the **Only inside the tool** badge.
+Cards show **Verified on the provider's page** or **Not verified** based on `verified`.
+The check date appears separately after **Checked on the provider's page on** or
+**Checked manually on**, depending on the check method.
+Credits stated in dollars are displayed in dollars.
+When a card has a referral link, **Referral link** appears beside **Sign up**.
+The **Official page (no referral)** link sits alongside it.
 
-The closed offer shape supports three comparable benefit types: percentage in basis points, credit
-in minor currency units, or trial days. A partner offer must include a same-kind public baseline and
-its benefit must be strictly greater; official offers have no partner baseline. URLs must be
-credential-free HTTPS. `getRadarOffers()` defensively revalidates the cached payload and filters
-expired entries on every local read; `/dashboard/radar/offers` filters expiry again before rendering,
-uses Portuguese text when available with English fallback, and labels partner offers explicitly.
+The browser reads `GET /api/radar/promotions` to load the local cache. It can request a
+refresh through `POST /api/radar/promotions/sync`. `syncRadarPromotions()` downloads the
+feed after opt-in and verifies the signature before parsing and caching the payload.
+The hourly scheduler refreshes the promotions cache once it is at least six hours old.
+An equal feed version updates the fetch time. A failed refresh leaves the cache available.
 
-The browser calls only local routes: it reads the masked settings snapshot, asks
-`POST /api/radar/offers/sync` to refresh server-side, then reads `GET /api/radar/offers`. Without a
-key it shows the existing contributor/support links instead of attempting a feed request. External
-offer links open in a new tab with `noopener noreferrer`. No `radar_offers` MCP tool is exposed in
-this release.
+`GET /api/free-tier/summary` counts active promotions separately in `activePromotions`.
+An offer qualifies if it has started, has a future end date, provides API tokens, and has
+no gates. The sum accepts daily, monthly, and one-time token amounts. Daily amounts use
+30 days. For each provider, the sum takes the largest eligible amount. Both verification
+states can qualify. The recurring figure, `rowSum`, and `socialGatedTokens` are calculated
+from the free-tier catalog.
 
 ---
 
@@ -597,29 +662,27 @@ catalog age/count deltas derived from signed catalog snapshots. The methodology 
 rating 1000 and K=32. An empty ranking is valid when no comparison has been confirmed; the client
 never synthesizes one.
 
-`syncRadarIntel()` applies the same server-side Bearer, 30-second timeout, 10 MiB streamed cap,
-exact-byte Ed25519 verification, strict schema, `live` body/header requirement, version floor, and
-last-good-cache preservation as offers. After a verified live snapshot is persisted, the client
-derives `radar:<sha256(supporter key)>`, stores only that one-way identity, and emits the dedicated
-`radar_supporter` recognition event. Its `radar-supporter` badge is idempotent and awards zero XP;
-it never updates leaderboards or reuses `token_share`. `/dashboard/radar/intel` renders the badge
-only from verified local cache metadata.
+`syncRadarIntel()` downloads the public feed after opt-in and verifies the exact
+response bytes with Ed25519 before schema validation. A newer version replaces
+the local snapshot, and an equal version updates only its fetch time. An upstream
+`404` returns `{ status: "unpublished" }` and clears the Intel cache. Other HTTP errors
+preserve the cache. The main Radar page shows the Intel link when local status
+reports an available cache. Opening `/dashboard/radar/intel` directly shows the
+empty state when no snapshot is available.
 
-The CLI exposes `omniroute radar status` and `omniroute radar sync`. Both communicate only with the
-local OmniRoute API. `status` performs a read-only `GET /api/radar/status`; `sync` sends one
-`POST /api/radar/sync-all` and prints a result per feed. Neither command reads, accepts, or prints
-the supporter key, and neither contacts the Radar service directly.
+The `radar-supporter` badge recognizes early Radar supporters. Existing awards
+remain recorded. Radar sync no longer issues the badge.
+
+The CLI exposes `omniroute radar status` and `omniroute radar sync`. Both communicate
+with the local OmniRoute API. `status` reads `GET /api/radar/status`. `sync` sends
+one `POST /api/radar/sync-all` and prints the result for each feed.
 
 ---
 
 ## Referral links (free credits)
 
-Referral links are served from a **standalone, always-current** feed —
-`GET /v1/referrals/latest` — separate from the catalog feed. This is deliberate: the
-catalog feed on the community tier is a snapshot that can be up to 30 days old, so a
-referral link extracted from it used to lag the server's real link list by the same
-amount (a newly-added referral wouldn't reach a free/community user for up to a month).
-The referrals feed removes that delay by syncing on its own, much shorter cadence.
+Radar syncs referral links from the standalone `GET /v1/referrals/latest` feed on
+its own schedule. The feed is open without a GitHub star.
 
 ```ts
 // GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
@@ -631,24 +694,21 @@ The referrals feed removes that delay by syncing on its own, much shorter cadenc
                                   // links, so two identical requests produce the exact
                                   // same signed bytes/signature
   referrals: {
-    fixed: RadarReferral[],      // present in EVERY tier, including no-auth/community
-    campaigns: RadarReferral[],  // only populated for a valid live (supporter) Bearer
-                                  // key; no-auth/expired-key requests get []
+    fixed: RadarReferralWithDisclosure[],
+    campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferral = { provider, url, kind: "fixo" | "campanha", validUntil,
-//                    requiredAction, isDefault }
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-Unlike the catalog feed, this body carries no `tier` field at all — the server decides
-what to include per-request based on the `Authorization` key, so the
-`x-omniroute-feed-tier` response header is the ONLY source for the served tier
+The body carries no `tier` field. The `x-omniroute-feed-tier` response header is
+the source for the served tier
 (`referralsSync.ts::syncRadarReferrals`); an absent/unrecognized header degrades to
 `"community"`, the least-privileged assumption. `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) validates the whole body, reusing the same
-per-referral `RadarReferralSchema` exported from `feedSchema.ts` so both feeds validate
-individual referrals identically. Every `RadarReferral.url` must be `https://` — a
-`http://` url fails schema validation.
+(`src/lib/radar/referralsFeedSchema.ts`) validates the whole body. Both lists use
+`RadarReferralWithDisclosureSchema`, which extends `RadarReferralSchema` with optional
+`officialUrl`, `userBenefit`, `projectBenefit`, and `termsUrl` fields. The parser ignores
+a malformed optional field and keeps the rest of the entry. Each referral URL must use HTTPS.
 
 The OLD catalog-embedded `referrals` field on `RadarFeedSchema` (`feedSchema.ts`) is
 kept for backward-compat with already-cached catalog feeds, but `getRadarReferrals()`
@@ -667,14 +727,13 @@ catalog's `radar_feed_cache`. A 10 MB response cap and a `generatedAt` floor rej
 incoming feed older than the cached one, guarding against replay of an older signed
 artifact. An equal timestamp is accepted: the server intentionally gives the community
 and live referral variants the same deterministic `generatedAt`, so the signed payload
-and served tier can change after a supporter-key change without the underlying link set
-changing. Never throws — always returns a status object; errors never carry a stack trace
+and served tier can change without the underlying link set changing. Never throws — always returns a status object; errors never carry a stack trace
 in `reason`.
 
 Two triggers keep the referrals cache warm, both independent of the catalog's own
 24h cadence:
 
-- **Sync-on-read** — `GET /api/radar/referrals` itself calls `syncRadarReferrals()`
+- **Sync-on-read** — after opt-in, `GET /api/radar/referrals` calls `syncRadarReferrals()`
   inline whenever the cache is missing or at least `REFERRALS_STALE_MS` old (6h,
   `shouldSyncReferralsOnRead()`), before serving the response. This is what makes fixed
   links "always current" for the very next dashboard load, without waiting on any
@@ -687,13 +746,13 @@ Two triggers keep the referrals cache warm, both independent of the catalog's ow
 
 ### Accessor
 
-`src/lib/radar/index.ts` exports two read-only accessors, both never throwing (same
-defensive contract as `getRadarCatalog()` — flag off, no cache, or a corrupt cached
-payload all resolve to the empty shape instead of an error):
+`src/lib/radar/index.ts` exports two read-only accessors. They return empty results
+when the flag is off, sync has no consent, or the cache is missing or invalid.
 
-- `getRadarReferrals()` → `{ fixed: RadarReferral[], campaigns: RadarReferral[] }`,
-  reading from `radar_referrals_cache` (via `getRadarReferralsCache()`) and validating
-  through `RadarReferralsFeedSchema` — **not** the catalog cache.
+- `getRadarReferrals()` reads fixed links and campaigns from `radar_referrals_cache`
+  and validates them with `RadarReferralsFeedSchema`. `filterLiveCampaigns()` keeps
+  campaigns without an end date and those whose `validUntil` is in the future. A
+  campaign drops from the response at its end time.
 - `getDefaultReferralFor(provider)` → the `fixed` referral with `isDefault: true` for
   that provider, or `null`. Only looks at `fixed` — a campaign is never used as a
   provider's "default" link.
@@ -711,7 +770,7 @@ Follows the exact same gate order as every other Radar route: `RADAR_ENABLED` of
 `404` (checked first, byte-identical inertia); unauthenticated → `401`; otherwise
 triggers a sync-on-read (see above) when stale, then `200` with
 `{ fixed, campaigns, tier }` — `tier` comes straight from the (possibly just-refreshed)
-cache row and is purely informative (drives the UI's soft upsell copy below). Never
+cache row and is purely informative. Never
 proxies the feed server directly — the route's own source contains no `fetch(` call;
 the network only ever happens inside `syncRadarReferrals()`, same local-cache-only
 principle as `/api/radar/catalog`.
@@ -723,60 +782,57 @@ second tab instead of a new route — less routing/i18n surface for a feature th
 variation on data the page already fetches. Once opted in, the tab bar offers
 **Catalog** (existing table) and **Free credits**:
 
-- Fixed links are grouped by provider, each showing `requiredAction` (when present)
-  and a `target="_blank" rel="noopener noreferrer"` button to the referral URL.
-- Campaigns show the same, plus `validUntil` when present.
-- When `campaigns` is empty **and** the served tier is `community`, the UI shows a
-  short upsell note ("limited-time campaigns are a supporter extra") — this **never**
-  hides or gates the fixed links list, which stays fully populated for every tier. The
-  upsell is soft messaging only, never a block.
+- Cards whose `requiredAction` starts with `Referral link · Prefer no referral?` show
+  **Referral link** beside **Sign up**, with **Official page (no referral)** alongside it.
+  The official link is primary when `userBenefit` is absent or `null`. Program terms
+  have their own link when available.
+- Cards whose action starts with `No referral ·` show just the official link. Legacy
+  cards show their existing instructions and a **Claim credits** link.
+- Campaigns show the end date when present. Links open in a new tab with `noopener noreferrer`.
 
-### Referral link on the provider name (providers dashboard)
+### Provider header
 
-`ProviderPageHeader` (`src/app/(dashboard)/dashboard/providers/[id]/components/`)
-already linked the provider name to `providerInfo.website` when present, with one
-precedent for a monetized link: the Kimi (Moonshot AI) partner-link note
-(`providers.kimiPartnerLinkNote` i18n key). D28 reuses that exact same discreet-note
-pattern for Radar default referrals instead of introducing a new key.
+The provider name links to the official website. When a referral is available,
+`ReferralDisclosure` shows **Referral link** beside **Sign up**. The official page
+is the primary action. Program terms have their own link when available.
 
-Loose coupling, by design:
+`ProviderDetailPageClient` reads the fixed list from `GET /api/radar/referrals`.
+A Radar entry supplies the header links when its kind is `fixo`, `isDefault` is true,
+`referralDisclosureOf(requiredAction)` returns `"referral"`, and `officialUrl` is
+present. Its official URL and referral take precedence over the catalog links.
 
-- `resolveProviderHeaderLink()` (`src/app/(dashboard)/dashboard/providers/providerPageUtils.ts`)
-  is a **pure** function — `(staticWebsite, referralUrl) => { website, isReferralLink }`
-  — with no dependency on `@/lib/radar` or `@/lib/db/*`. `providerPageUtils.ts` as a
-  whole stays free of those imports (asserted by
-  `tests/unit/provider-header-referral-link.test.ts`).
-- `ProviderDetailPageClient.tsx` (a `"use client"` component) is the one place allowed
-  to fetch Radar data — via `fetch("/api/radar/referrals")`, the same local-route
-  pattern the Radar dashboard page itself uses — and it computes the default referral
-  client-side with `findDefaultReferral()` from the DB-free `src/lib/radar/referrals.ts`.
-- With `RADAR_ENABLED` off, the fetch 404s, `referralUrl` stays `null`, and
-  `resolveProviderHeaderLink()` returns the static catalog `website` unchanged — the
-  provider page is byte-identical to before this feature existed. Same outcome when
-  there is no cache yet or no default referral for that specific provider.
-- When a default referral does apply, `ProviderPageHeader` receives `isReferralLink`
-  and shows the same discreet note/tooltip as the Kimi partner link (reusing the
-  `providers.kimiPartnerLinkNote` key) — never a new, separate visual treatment.
+If no Radar entry qualifies, `resolveProviderHeaderLinks()` uses the catalog
+`website` and optional `referral`. This covers a disabled Radar, sync without consent, an empty cache and a provider with no default referral.
+Legacy sponsor links use the catalog URL.
+
+`ProviderSchema` validates the optional `referral` field on provider constants:
+
+- `url` is the HTTPS referral URL.
+- `userBenefitKey` is a key in the English UI messages or `null`.
+- `termsUrl` is the required HTTPS URL for the program terms.
 
 ---
 
 ## How to self-host a feed
 
-A fork or self-hoster that wants full control over the catalog can run their own feed
-service without touching client code:
+A fork or self-hoster that wants full control over the catalog can publish their own
+feed without touching client code. Any static host that sets response headers per path
+can serve it.
 
-1. Serve a `GET /v1/catalog/latest` endpoint returning a JSON body that satisfies
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — top-level `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks`, and `totals`. Honor `x-omniroute-radar-schema: 2`; a transition-compatible server
-   should default requests without it to a separately signed v1 artifact.
-2. Sign the exact response bytes with an Ed25519 key pair and return the base64
-   signature in the `x-omniroute-feed-signature` response header.
+1. Build a JSON catalog that satisfies `RadarFeedSchema`
+   (`src/lib/radar/feedSchema.ts`) with `schemaVersion: 2`. Give each new snapshot a
+   higher `version` than the one before. See [Version floor](#version-floor).
+2. Sign the exact file bytes with an Ed25519 key pair. Serve the file at
+   `GET /v1/catalog/latest` with the base64 signature in the
+   `x-omniroute-feed-signature` response header. Publish the file and its signature
+   together, because OmniRoute rejects a body that does not match its signature. Set
+   `x-omniroute-feed-tier` to `community` as well. Without that header, OmniRoute uses
+   the `tier` field of the signed body. OmniRoute sends `x-omniroute-radar-schema: 2`
+   with the catalog request, and a static host can ignore it.
 3. Set `RADAR_FEED_URL` to the new base URL and `RADAR_FEED_PUBKEY` to the matching
    public key (base64-DER SPKI or PEM) — see the
    [env var reference](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Enable `RADAR_ENABLED` and opt in via `POST /api/radar/settings`
-   (`{ optIn: true }`).
+4. With the Radar screens enabled, opt in via `POST /api/radar/settings` (`{ optIn: true }`).
 
 No other code changes are required — `verifyFeedBytes()` picks up the override
 automatically (`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`), and version
@@ -793,18 +849,14 @@ instead of failing the rest of the page. To also offer referral links, serve
 (`src/lib/radar/referralsFeedSchema.ts`) and sign it with the same Ed25519 key pair as
 the catalog feed.
 
-Supporter offers are another optional artifact. To serve them, implement
-`GET /v1/offers/latest` with the closed `RadarOffersFeedSchema`
-(`src/lib/radar/offersFeedSchema.ts`), require live entitlement, return
-`x-omniroute-feed-tier: live`, and sign the exact bytes with the same key. A fork that omits this
-endpoint keeps the catalog/referrals behavior unchanged; offer refresh fails non-destructively and
-the last verified local offer cache remains available.
+Promotions use the optional `GET /v1/promotions/latest` artifact. Serve the shape
+accepted by `parseRadarPromotionsFeed()` in `src/lib/radar/promotionsSchema.ts`.
+Set the `x-omniroute-feed-tier` response header to `live` and sign the exact bytes
+with the same key.
 
 Intel is optional in the same way. A self-hoster can serve `GET /v1/intel/latest` using
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`), require live entitlement, return
-`x-omniroute-feed-tier: live`, and sign the exact bytes with the shared Ed25519 key. Omitting the
-endpoint leaves catalog, referrals, and offers unchanged; Intel refresh preserves any last verified
-local snapshot.
+`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) and sign the exact bytes with
+the shared Ed25519 key. A `404` from this endpoint clears the local Intel cache.
 
 ---
 

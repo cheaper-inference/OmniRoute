@@ -61,18 +61,13 @@ nígbà tí ó bá yẹ.
 fífi ìfìwéránṣẹ́ ránṣẹ́ nípasẹ̀ àkọọ́lẹ̀ mídíà àwùjọ ti iṣẹ́, tàbí ṣíṣe gẹ́gẹ́ bí
 aṣojú tí a yàn ní ìṣẹ̀lẹ̀ orí ayélujára tàbí níbi tí kì í ṣe orí ayélujára.
 
-## Ìmúlò
+## Imudaniloju
 
-A lè fi àwọn ìṣẹ̀lẹ̀ ìwà ìkà, ìdáláàmú, tàbí ìwà mìíràn tí kò ṣe ìtẹ́wọ́gbà
-ròyìn fún àwọn aṣáájú àwùjọ tí wọ́n ní ojúṣe ìmúlò nípa ṣíṣí
-ìmọ̀ràn ààbò àdáni ní
-<https://github.com/diegosouzapw/OmniRoute/security/advisories/new>
-tàbí nípa fífi ímeèlì ránṣẹ́ sí olùtọ́jú ní diegosouza.pw@outlook.com.
-Fún àwọn ìṣẹ̀lẹ̀ tí ó ní í ṣe pẹ̀lú ààbò, wo [`SECURITY.md`](SECURITY.md).
-A ó ṣàyẹ̀wò àti ṣe ìwádìí gbogbo ẹ̀sùn ní kíákíá àti lọ́nà tó dọ́gba.
+Awọn apẹẹrẹ ti ilokulo, ikọlu, tabi bibẹẹkọ ihuwasi itẹwẹgba le jẹ ijabọ si awọn oludari agbegbe ti o ni iduro fun imuse nipa ṣiṣi imọran aabo ikọkọ ni
+<https://github.com/cheaper-inference/OmniRoute/security/advisories/new>
+tabi nipa fifi imeeli ranṣẹ si olutọju ni diegosouza.pw@outlook.com. Fun awọn iṣẹlẹ ti o ni aabo, wo [`SECURITY.md`](SECURITY.md). Gbogbo awọn ẹdun ọkan yoo ṣe atunyẹwo ati ṣewadii ni kiakia ati deede.
 
-Gbogbo àwọn aṣáájú àwùjọ ní ojúṣe láti bọ̀wọ̀ fún àṣírí àti ààbò
-ẹni tí ó ròyìn ìṣẹ̀lẹ̀ èyíkéyìí.
+Gbogbo awọn oludari agbegbe jẹ ọranyan lati bọwọ fun asiri ati aabo ti onirohin iṣẹlẹ eyikeyi.
 
 ## Àwọn Ìtọ́nisọ́nà Ìmúlò
 

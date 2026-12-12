@@ -10,11 +10,8 @@
  *    [], tier: null }.
  *  - Flag on, authenticated, cached referrals feed => 200 with the cached
  *    fixed/campaigns + tier.
- *  - Sync-on-read: the route triggers `syncRadarReferrals()` inline when the
- *    cache is stale/missing (opt-in false in every test here, so the
- *    triggered sync always self-gates to a safe `opt_out` no-op -- this
- *    proves the trigger never touches the network in these tests while
- *    still exercising the code path).
+ *  - Without opt-in, the route skips sync-on-read and withholds cached referrals.
+ *  - With opt-in, a failed sync-on-read leaves the stale cache available.
  *  - Error responses never leak stack traces (Hard Rule #12).
  *
  * NEVER proxies the private feed server directly -- this route's own source
@@ -91,7 +88,7 @@ function baseReferralsFeed(): Record<string, unknown> {
 
 test("GET /api/radar/referrals: flag off => 404", async () => {
   resetStorage();
-  delete process.env.RADAR_ENABLED;
+  process.env.RADAR_ENABLED = "false";
 
   const { GET } = await import("../../src/app/api/radar/referrals/route.ts");
   const response = await GET(mockGetRequest());
@@ -132,6 +129,7 @@ test("GET /api/radar/referrals: flag on, authenticated, no cache => 200 empty sh
 test("GET /api/radar/referrals: flag on, authenticated, cached referrals feed => returns fixed/campaigns/tier", async () => {
   resetStorage();
   process.env.RADAR_ENABLED = "true";
+  radarDb.setRadarOptIn(true);
 
   const feed = {
     ...baseReferralsFeed(),
@@ -154,9 +152,7 @@ test("GET /api/radar/referrals: flag on, authenticated, cached referrals feed =>
     tier: "live",
     payload: JSON.stringify(feed),
     signature: "test-signature",
-    // Fresh timestamp -- inside the 6h staleness window, so sync-on-read
-    // does NOT overwrite this row (opt-in is false anyway, but this also
-    // proves the "not stale" branch is exercised, not just "opt_out").
+    // A fresh timestamp keeps sync-on-read from refreshing this row.
     fetchedAt: new Date().toISOString(),
   });
 
@@ -171,7 +167,7 @@ test("GET /api/radar/referrals: flag on, authenticated, cached referrals feed =>
   assert.equal(body.tier, "live");
 });
 
-test("GET /api/radar/referrals: stale cached referrals feed still served (sync-on-read triggers but opt-in false => no-op, cache untouched)", async () => {
+test("GET /api/radar/referrals: stale cache stays hidden until opt-in and survives a failed refresh", async (t) => {
   resetStorage();
   process.env.RADAR_ENABLED = "true";
 
@@ -200,16 +196,25 @@ test("GET /api/radar/referrals: stale cached referrals feed still served (sync-o
     fetchedAt: staleFetchedAt,
   });
 
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
   const { GET } = await import("../../src/app/api/radar/referrals/route.ts");
-  const response = await GET(mockGetRequest(undefined, await authHeaders()));
+  const headers = await authHeaders();
+  const beforeOptIn = await GET(mockGetRequest(undefined, headers));
+  assert.equal(beforeOptIn.status, 200);
+  assert.deepEqual(await beforeOptIn.json(), { fixed: [], campaigns: [], tier: null });
+  assert.equal(fetch.mock.callCount(), 0);
+
+  radarDb.setRadarOptIn(true);
+  const response = await GET(mockGetRequest(undefined, headers));
   const body = await response.json();
 
   assert.equal(response.status, 200);
-  assert.equal(body.fixed.length, 1, "stale cache is still served while the sync-on-read no-ops");
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(body.fixed.length, 1, "stale cache is still served if sync-on-read fails");
   assert.equal(body.fixed[0].provider, "cerebras");
   assert.equal(body.tier, "community");
 
-  // The no-op sync must never have overwritten fetchedAt/cache contents.
+  // The failed refresh leaves the cached timestamp intact.
   const cacheAfter = radarDb.getRadarReferralsCache();
   assert.equal(cacheAfter?.fetchedAt, staleFetchedAt);
 });
@@ -220,4 +225,9 @@ test("GET /api/radar/referrals: never proxies the private feed server (route sou
     "utf-8"
   );
   assert.ok(!/fetch\(/.test(routeSrc), "referrals route must never call fetch() upstream");
+});
+
+test.after(() => {
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
 });

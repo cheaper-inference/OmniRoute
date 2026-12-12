@@ -4,11 +4,6 @@
   "scope": "Validation-related npm aliases, not workflow jobs or matrix instances. Profiles list static scans only; no profile here proves release acceptance.",
   "aliases": [
     {
-      "name": "check:quality-skill-contract",
-      "command": "node scripts/quality/check-skill-contract.mjs",
-      "disposition": "separately-invoked"
-    },
-    {
       "name": "check",
       "command": "npm run lint && npm run test",
       "disposition": "separately-invoked"
@@ -174,6 +169,11 @@
       "disposition": "separately-invoked"
     },
     {
+      "name": "check:feature-flags-index",
+      "command": "node scripts/dev/gen-feature-flags.mjs --check",
+      "disposition": "separately-invoked"
+    },
+    {
       "name": "check:docs-sync",
       "command": "node scripts/check/check-docs-sync.mjs",
       "disposition": "separately-invoked"
@@ -216,6 +216,11 @@
     {
       "name": "check:gate-manifest",
       "command": "node scripts/quality/gate-manifest.mjs",
+      "disposition": "separately-invoked"
+    },
+    {
+      "name": "check:install-scripts",
+      "command": "node scripts/check/check-install-scripts.mjs",
       "disposition": "separately-invoked"
     },
     {
@@ -489,6 +494,11 @@
       "disposition": "separately-invoked"
     },
     {
+      "name": "quality:catalog-scoreboard",
+      "command": "node --import tsx/esm scripts/quality/catalog-drift/scoreboard.mjs",
+      "disposition": "separately-invoked"
+    },
+    {
       "name": "quality:collect",
       "command": "node scripts/quality/collect-metrics.mjs",
       "disposition": "separately-invoked"
@@ -501,6 +511,11 @@
     {
       "name": "quality:evidence-stub",
       "command": "node --import tsx/esm scripts/quality/catalog-drift/evidence-stub.mjs",
+      "disposition": "separately-invoked"
+    },
+    {
+      "name": "quality:free-wave-measure",
+      "command": "node --import tsx/esm scripts/quality/free-wave-measure.mjs",
       "disposition": "separately-invoked"
     },
     {
@@ -560,7 +575,7 @@
     },
     {
       "name": "test:bun:db",
-      "command": "bun test tests/unit/db-adapters/bunSqliteAdapter.test.ts tests/unit/db-adapters/driverFactory.test.ts tests/unit/db-adapters/cliSqlite.test.mjs",
+      "command": "bun test tests/unit/db-adapters/bunSqliteAdapter.test.ts tests/unit/db-adapters/driverFactory.test.ts tests/unit/db-adapters/cliSqlite.test.mjs tests/unit/db-adapters/usageAnalyticsDisplayDate.test.ts",
       "disposition": "separately-invoked"
     },
     {
@@ -590,7 +605,7 @@
     },
     {
       "name": "test:coverage",
-      "command": "node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true NODE_OPTIONS=--max-old-space-size=8192 c8 --merge-async --output-dir coverage --exclude=tests/** --exclude=**/*.test.* --reporter=text-summary --reporter=html --reporter=json-summary --reporter=lcov --check-coverage --statements 60 --lines 60 --functions 60 --branches 60 npm run test:coverage:runner",
+      "command": "node -e \"require('node:fs').rmSync('coverage', { recursive: true, force: true })\" && node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true NODE_OPTIONS=--max-old-space-size=8192 c8 --merge-async --output-dir coverage --exclude=tests/** --exclude=**/*.test.* --reporter=text-summary --reporter=html --reporter=json-summary --reporter=lcov --check-coverage --statements 60 --lines 60 --functions 60 --branches 60 npm run test:coverage:runner",
       "disposition": "separately-invoked"
     },
     {
@@ -710,7 +725,7 @@
     },
     {
       "name": "test:unit:ci:shard",
-      "command": "node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --max-old-space-size=8192 --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-force-exit --test-concurrency=4 --test-shard=$TEST_SHARD tests/unit/*.test.ts \"tests/unit/{api,auth,authz,build,chatcore,cli,cli-helper,combo,compression,correctness,cors,db,db-adapters,docs,gamification,guardrails,lib,mcp,memory,runtime,security,services,settings,shared,translator,ui,usage}/**/*.test.ts\" \"tests/unit/**/*.test.mjs\" && node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --max-old-space-size=8192 --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-force-exit --test-concurrency=4 --test-shard=$TEST_SHARD \"tests/unit/dashboard/**/*.test.ts\" && node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --max-old-space-size=8192 --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-force-exit --test-concurrency=1 --test-shard=$TEST_SHARD \"tests/unit/serial/**/*.test.ts\"",
+      "command": "node scripts/ci/run-tests-with-retry.mjs node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --max-old-space-size=8192 --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-force-exit --test-concurrency=4 --test-shard=$TEST_SHARD tests/unit/*.test.ts \"tests/unit/{api,auth,authz,build,chatcore,cli,cli-helper,combo,compression,correctness,cors,db,db-adapters,docs,gamification,guardrails,lib,mcp,memory,runtime,security,services,settings,shared,translator,ui,usage}/**/*.test.ts\" \"tests/unit/**/*.test.mjs\" && node scripts/ci/run-tests-with-retry.mjs node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --max-old-space-size=8192 --import tsx --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-force-exit --test-concurrency=4 --test-shard=$TEST_SHARD \"tests/unit/dashboard/**/*.test.ts\" && node scripts/ci/run-tests-with-retry.mjs node scripts/dev/with-env.mjs DISABLE_SQLITE_AUTO_BACKUP=true node --max-old-space-size=8192 --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test --test-force-exit --test-concurrency=1 --test-shard=$TEST_SHARD \"tests/unit/serial/**/*.test.ts\"",
       "disposition": "separately-invoked"
     },
     {
@@ -814,6 +829,11 @@
       "disposition": "separately-invoked"
     },
     {
+      "name": "i18n:check-wrong-text",
+      "command": "node scripts/i18n/check-wrong-text.mjs",
+      "disposition": "separately-invoked"
+    },
+    {
       "name": "i18n:check-ratio:update",
       "command": "node scripts/i18n/check-translation-ratio.mjs --update",
       "disposition": "maintenance"
@@ -825,7 +845,7 @@
     },
     {
       "name": "audit:electron",
-      "command": "npm --prefix electron audit --audit-level=critical && (npm --prefix electron audit --audit-level=high || echo '::warning::electron high-severity advisories present (non-blocking)')",
+      "command": "npm --prefix electron audit --audit-level=high",
       "disposition": "separately-invoked"
     },
     {

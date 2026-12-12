@@ -1,0 +1,1 @@
+- Add JamAI Base with a dedicated chat executor, Personal Access Token authentication, optional project ID, and model discovery. Its Free plan includes a shared monthly allowance of 3 million tokens for ELLM-hosted chat models.

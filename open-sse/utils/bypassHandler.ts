@@ -103,7 +103,7 @@ export function handleBypassRequest(body, model, userAgent = "") {
   if (replyText === null) return null;
 
   const sourceFormat = detectFormat(body);
-  const stream = body.stream !== false;
+  const stream = body.stream === true;
 
   return stream
     ? createStreamingResponse(sourceFormat, model, replyText)

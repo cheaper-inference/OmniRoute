@@ -7,12 +7,9 @@
  * Decrement-on-abort safety (TTL/lease):
  *   The generic combo dispatch path is intentionally NOT instrumented (so this
  *   feature cannot regress existing strategies). Instead, EACH IN-FLIGHT REQUEST
- *   carries its own expiry: incrementInflight() appends `nowMs + leaseMs`. The
- *   normal path calls decrementInflight() (returned to the caller as a callback)
- *   once the request settles, which retires one lease immediately. If a request
- *   is aborted or crashes before that callback runs, only that request's lease
- *   remains, and it expires after DEFAULT_LEASE_MS — so the counter cannot leak
- *   forever, even without touching the generic dispatch.
+ *   carries its own expiry. reserveInflight() adds a lease and returns the callback
+ *   that retires it when the request settles. If the callback never runs, the lease
+ *   expires after DEFAULT_LEASE_MS.
  *
  *   The lease is per request rather than per connection on purpose. A single
  *   shared `expiresAtMs` was refreshed by every subsequent increment on the same
@@ -43,13 +40,16 @@ export const DEFAULT_LEASE_MS = 120_000;
 // Types
 // ---------------------------------------------------------------------------
 
+interface InflightLease {
+  expiresAtMs: number;
+}
+
 /**
- * Expiry timestamps for the requests currently in flight on one connection,
- * kept in ascending order. The count IS `leases.length` — there is no separate
- * counter to drift out of step with the leases.
+ * Leases for requests currently in flight on one connection, in insertion order.
+ * The count is `leases.length`.
  */
 interface InflightSlot {
-  leases: number[];
+  leases: InflightLease[];
 }
 
 /**
@@ -85,15 +85,40 @@ export function incrementInflight(
   nowMs: number = Date.now()
 ): number {
   if (!connectionId) return 0;
-  pruneExpired(nowMs);
-  const slot = _inflightMap.get(connectionId) ?? { leases: [] };
-  // Appending keeps `leases` ascending whenever leaseMs is constant, which is the
-  // only case in production; a shorter bespoke lease can land out of order, and
-  // retiring the earliest expiry below stays correct either way.
-  slot.leases.push(nowMs + leaseMs);
-  if (slot.leases.length > MAX_LEASES_PER_CONNECTION) slot.leases.shift();
-  _inflightMap.set(connectionId, slot);
-  return slot.leases.length;
+  return appendLease(connectionId, { expiresAtMs: nowMs + leaseMs }, nowMs);
+}
+
+/**
+ * Reserve an in-flight slot and return the release for that slot. The release
+ * retires the lease this call created. It is a no-op once the lease is gone,
+ * including after expiry, eviction, or a previous release.
+ *
+ * Prefer this to an incrementInflight()/decrementInflight() pair:
+ * decrementInflight() has to guess which lease the caller held.
+ *
+ * @param connectionId  Opaque connection identifier (empty → no-op release).
+ * @param leaseMs       Lease before the slot auto-expires if never released.
+ * @param nowMs         Current epoch ms; defaults to Date.now() (off-path only).
+ */
+export function reserveInflight(
+  connectionId: string,
+  leaseMs: number = DEFAULT_LEASE_MS,
+  nowMs: number = Date.now()
+): () => void {
+  if (!connectionId) return () => {};
+  const lease = { expiresAtMs: nowMs + leaseMs };
+  appendLease(connectionId, lease, nowMs);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const slot = _inflightMap.get(connectionId);
+    if (!slot) return;
+    const index = slot.leases.indexOf(lease);
+    if (index < 0) return;
+    slot.leases.splice(index, 1);
+    if (slot.leases.length === 0) _inflightMap.delete(connectionId);
+  };
 }
 
 /**
@@ -122,7 +147,7 @@ export function decrementInflight(connectionId: string, nowMs: number = Date.now
   //     own newer one behind, so the orphan never ages out on its own schedule
   //     and the count never converges — which is the leak the lease exists to
   //     bound.
-  const expiredIndex = lastIndexWhere(slot.leases, (expiresAtMs) => expiresAtMs <= nowMs);
+  const expiredIndex = lastIndexWhere(slot.leases, (lease) => lease.expiresAtMs <= nowMs);
   if (expiredIndex >= 0) {
     slot.leases.splice(expiredIndex, 1);
   } else {
@@ -138,7 +163,10 @@ export function decrementInflight(connectionId: string, nowMs: number = Date.now
 }
 
 /** Index of the last element satisfying `predicate`, or -1. */
-function lastIndexWhere(values: number[], predicate: (value: number) => boolean): number {
+function lastIndexWhere(
+  values: InflightLease[],
+  predicate: (value: InflightLease) => boolean
+): number {
   for (let i = values.length - 1; i >= 0; i--) {
     if (predicate(values[i]!)) return i;
   }
@@ -163,10 +191,19 @@ export function getInflight(connectionId: string, nowMs: number = Date.now()): n
 // Internal helpers
 // ---------------------------------------------------------------------------
 
+function appendLease(connectionId: string, lease: InflightLease, nowMs: number): number {
+  pruneExpired(nowMs);
+  const slot = _inflightMap.get(connectionId) ?? { leases: [] };
+  slot.leases.push(lease);
+  if (slot.leases.length > MAX_LEASES_PER_CONNECTION) slot.leases.shift();
+  _inflightMap.set(connectionId, slot);
+  return slot.leases.length;
+}
+
 /** Drop one slot's expired leases in place. */
 function retireExpired(slot: InflightSlot, nowMs: number): void {
   if (slot.leases.length === 0) return;
-  slot.leases = slot.leases.filter((expiresAtMs) => expiresAtMs > nowMs);
+  slot.leases = slot.leases.filter((lease) => lease.expiresAtMs > nowMs);
 }
 
 /** Drop all expired leases so the map cannot grow unbounded with stale entries. */

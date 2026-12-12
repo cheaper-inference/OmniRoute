@@ -6,7 +6,8 @@
     "https://developers.openai.com/api/docs/deprecations",
     "https://ai.google.dev/gemini-api/docs/deprecations",
     "https://docs.x.ai/docs/models",
-    "https://console.groq.com/docs/deprecations"
+    "https://console.groq.com/docs/deprecations",
+    "https://docs.mistral.ai/getting-started/models/"
   ],
   "allowedRetiredInCatalog": [
     "chatgpt-4o-latest",
@@ -654,6 +655,18 @@
       "status": "retired",
       "retiredOn": "2025-06-16",
       "replacement": "codestral-2508"
+    },
+    "codestral-2508": {
+      "vendor": "mistral",
+      "status": "retiring",
+      "retiredOn": "2026-12-31",
+      "replacement": null
+    },
+    "codestral-latest": {
+      "vendor": "mistral",
+      "status": "retiring",
+      "retiredOn": "2026-12-31",
+      "replacement": null
     }
   }
 }

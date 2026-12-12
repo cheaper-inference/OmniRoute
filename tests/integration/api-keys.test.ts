@@ -283,7 +283,7 @@ test("POST /api/keys returns a server error for malformed JSON payloads", async 
   assert.equal(body.error, "Failed to create key");
 });
 
-test("GET /api/keys lists masked keys with pagination and GET /api/keys/[id] stays masked", async () => {
+test("API key list and details are masked and non-cacheable", async () => {
   await enableManagementAuth();
   await createManagementKey();
   const createdA = await apiKeysDb.createApiKey("Alpha", MACHINE_ID);
@@ -301,6 +301,7 @@ test("GET /api/keys lists masked keys with pagination and GET /api/keys/[id] sta
   const getBody = (await getResponse.json()) as any;
 
   assert.equal(listResponse.status, 200);
+  assert.equal(listResponse.headers.get("Cache-Control"), "no-store");
   assert.equal(listBody.total, 3);
   assert.equal(listBody.keys.length, 1);
   assert.equal(listBody.keys[0].id, createdA.id);
@@ -308,6 +309,7 @@ test("GET /api/keys lists masked keys with pagination and GET /api/keys/[id] sta
   assert.match(listBody.keys[0].key, /\*{4}/);
 
   assert.equal(getResponse.status, 200);
+  assert.equal(getResponse.headers.get("Cache-Control"), "no-store");
   assert.equal(getBody.id, createdB.id);
   assert.notEqual(getBody.key, createdB.key);
   assert.match(getBody.key, /\*{4}/);

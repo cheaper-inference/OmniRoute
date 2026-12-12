@@ -4,34 +4,33 @@
 
 ---
 
-> **מקור האמת:** `src/lib/skills/` ו-`src/app/api/skills/`
-> **עדכון אחרון:** 2026-06-28 — v3.8.40
+> **מקור האמת:** `src/lib/skills/` `src/app/api/skills/`
 
-OmniRoute חושפת מסגרת Skills ניתנת להרחבה, המאפשרת למודלי שפה (ולמפעילים) להרכיב יכולות לשימוש חוזר — החל מקריאת מערכת קבצים ובקשות HTTP ועד להרצת קוד בארגז חול וכישורים שנבחרו בקפידה מהמרקטפלייס.
+OmniRoute חושפת מסגרת מיומנויות הניתנת להרחבה המאפשרת למודלים (ואופרטורים) של שפה לחבר יכולות לשימוש חוזר — מקריאה של מערכת קבצים ובקשות HTTP ועד לביצוע קוד בארגז חול ומיומנויות שוק שנאספו.
 
-Skill הוא יחידת עבודה מנוהלת גרסאות ומוגדרת באמצעות סכמה. OmniRoute יכולה להזריק Skills כהגדרות כלים לבקשות יוצאות, ליירט קריאות לכלים שחוזרות מהמודל, להפעיל את המטפל המתאים ולהעביר את התוצאה בחזרה למודל כדי שהשיחה תוכל להימשך. המודל לעולם אינו רואה את המימוש — רק את ממשק הכלי.
+מיומנות היא יחידת עבודה מנוסחת ומוגדרת בסכימה. OmniRoute יכול להחדיר מיומנויות כהגדרות כלי לבקשות יוצאות, ליירט קריאות כלים שחוזרות מהמודל, להפעיל את המטפל התואם ולהזין את התוצאה בחזרה למודל כדי שהשיחה תוכל להמשיך. המודל אף פעם לא רואה את היישום — רק את ממשק הכלי.
 
 ---
 
-## Agent Skills לעומת Omni Skills
+## כישורי סוכן מול כישורי אומני
 
-ל-OmniRoute יש שתי מערכות Skills נפרדות אך משלימות:
+OmniRoute יש שתי מערכות מיומנות נפרדות אך משלימות:
 
-| ממד          | **Omni Skills** (מסמך זה)                                    | **Agent Skills**                                                                                      |
-| :----------- | :----------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
-| מטרה         | הזרקת כלים ל-LLM + הרצה בארגז חול                            | קטלוג SKILL.md לגילוי ולצריכה בידי סוכנים חיצוניים                                                    |
-| מקור האמת    | `src/lib/skills/` + מרקטפלייס                                | `src/lib/agentSkills/` + התיקייה `skills/`                                                            |
-| מצב זמן ריצה | מוזרקים לבקשות יוצאות ומופעלים באירועי קריאת כלים            | קטלוג Markdown סטטי + נקודות קצה לגילוי באמצעות REST/MCP/A2A                                          |
-| מי משתמש בהם | OmniRoute עצמה (ניתוב משולב, קריאות LLM נכנסות)              | סוכנים חיצוניים, לקוחות MCP ומתזמרי A2A                                                               |
-| כמות         | משתנה (מונעת על ידי המרקטפלייס)                              | 45 רשומות קטלוג (23 API + 21 CLI + 1 תצורה)                                                           |
-| פורמט        | `SkillDefinition` עם סכמת כלי + מטפל                         | frontmatter של `SKILL.md` + גוף Markdown                                                              |
-| גילוי        | REST דרך `/api/skills/*` + כלי MCP מסוג `omniroute_skills_*` | REST דרך `/api/agent-skills/*` + כלי MCP מסוג `omniroute_agent_skills_*` + `list-capabilities` של A2A |
+| מֵמַד        | **Omni Skills** (המסמך הזה)                     | **כישורי סוכן**                                                                       |
+| :----------- | :---------------------------------------------- | :------------------------------------------------------------------------------------ |
+| מַטָרָה      | LLM tool injection + sandboxed ביצוע            | קטלוג SKILL.md לסוכנים חיצוניים לגלות ולצרוך                                          |
+| מקור האמת    | שוק `src/lib/skills/` +                         | `src/lib/agentSkills/` + `skills/`                                                    |
+| מצב זמן ריצה | מוזרק לבקשות יוצאות, מבוצע באירועי קריאת כלי    | קטלוג סימון סטטי נקודות קצה לגילוי + REST/MCP/A2A                                     |
+| מי משתמש בזה | OmniRoute עצמו (ניתוב משולב, שיחות LLM נכנסות)  | סוכנים חיצוניים, לקוחות MCP, מתזמרים A2A                                              |
+| לִסְפּוֹר    | משתנה (מונחי שוק)                               | 45 ערכי קטלוג (23 API + 21 CLI + 1 config)                                            |
+| פוּרמָט      | `SkillDefinition` עם סכימת הכלים מטפל +         | `SKILL.md` frontmatter + markdown body                                                |
+| תַגלִית      | `/api/skills/*` REST + `omniroute_skills_*` MCP | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
-**Omni Skills** הם מנוע ההרצה — הם מגדירים מה OmniRoute _יכולה לעשות_ כאשר LLM מפעיל כלי.
+**Omni Skills** הם מנוע הביצוע — הם מגדירים מה OmniRoute _יכול לעשות_ כאשר LLM מפעיל כלי.
 
-**Agent Skills** הם קטלוג התיעוד — הם מסבירים לסוכנים חיצוניים _כיצד להשתמש_ ב-REST API וב-CLI של OmniRoute, באמצעות קובצי SKILL.md מובנים שניתן להזין ישירות להנחיות של סוכנים.
+**כישורי סוכן** הם קטלוג התיעוד — הם מסבירים לסוכנים חיצוניים _כיצד להשתמש_ ב- REST API ו- CLI של OmniRoute, עם קבצי SKILL.md מובנים שניתן להזין ישירות להנחיות של סוכן.
 
-למידע על קטלוג Agent Skills, המחולל, כלי MCP וה-Skill של A2A, ראו [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+לקטלוג כישורי סוכן, מחולל, כלי MCP ומיומנות A2A, ראה [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -201,26 +200,26 @@ enum SkillStatus {
 
 ---
 
-## API מסוג REST
+## REST API
 
-כל נקודות הקצה נמצאות תחת `src/app/api/skills/`. נקודות קצה לניהול (`/api/skills`,‏ `/api/skills/[id]`,‏ `/api/skills/install`) דורשות **אימות ניהולי** באמצעות `requireManagementAuth()`. תהליכי השוק/ההתקנה משתמשים ב-`isAuthenticated()` המקל יותר (סשן או מפתח API).
+כל נקודות הקצה חיות תחת `src/app/api/skills/`. נקודות קצה לניהול (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) דורשות** אישור ניהול** דרך `requireManagementAuth()`. זרמי marketplace/install משתמשים ב- `isAuthenticated()` הקל יותר (Session או מקש API ).
 
-| נקודת קצה | שיטה | מטרה |
+| נקודת קצה | שִׁיטָה | מַטָרָה |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | הצגת המיומנויות הרשומות. תומכת ב-`?q=`,‏ `?mode=on                     | off | auto`,‏ `?source=skillsmp | skillssh | local`, עימוד |
-| `/api/skills/[id]` | PUT | עדכון `enabled` או `mode` |
-| `/api/skills/[id]` | DELETE | ביטול רישום לפי מזהה |
-| `/api/skills/install` | POST | התקנת מיומנות מותאמת אישית (קוד מטפל + סכמה) |
-| `/api/skills/marketplace` | GET | חיפוש בקטלוג SkillsMP (מחזירה ברירות מחדל פופולריות כאשר `q` ריק) |
-| `/api/skills/marketplace/install` | POST | התקנת מיומנות SkillsMP (דורשת ספק פעיל = `skillsmp`) |
-| `/api/skills/skillssh` | GET | חיפוש בקטלוג skills.sh (`?q=&limit=`, מוגבל ל-100) |
-| `/api/skills/skillssh/install` | POST | התקנת מיומנות skills.sh (דורשת ספק פעיל = `skillssh`) |
-| `/api/skills/executions` | GET | היסטוריית ביצועים מעומדת (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | ביצוע אד-הוק של מיומנות רשומה |
+| `/api/skills` | GET | רשום מיומנויות רשומות. תומך `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, עימוד |
+| `/api/skills/[id]` | PUT | עדכן `enabled` או `mode` |
+| `/api/skills/[id]` | DELETE | בטל את הרישום לפי תעודת זהות |
+| `/api/skills/install` | POST | התקן מיומנות מותאמת אישית (סכמת קוד המטפל + ) |
+| `/api/skills/marketplace` | GET | חפש בקטלוג SkillsMP (מחזיר ברירות מחדל פופולריות כאשר `q` ריק) |
+| `/api/skills/marketplace/install` | POST | התקן מיומנות SkillsMP (דורש ספק פעיל = `skillsmp`) |
+| `/api/skills/skillssh` | GET | חפש בקטלוג skills.sh (`?q=&limit=`, מוגבל ל-100) |
+| `/api/skills/skillssh/install` | POST | התקן מיומנות skills.sh (דורש ספק פעיל = `skillssh`) |
+| `/api/skills/executions` | GET | היסטוריית ביצוע מדויינת (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | בצע מיומנות רשומה אד-הוק |
 
-נקודת הקצה `POST /api/skills/executions` מחזירה HTTP `503` עם `{ error: "Skills execution is disabled..." }` כאשר `settings.skillsEnabled === false` (`executor.ts:42-45`). מפעילים יכולים לשנות את המתג הראשי דרך **הגדרות ← AI**.
+נקודת הקצה `POST /api/skills/executions` מחזירה HTTP `503` עם `{ error: "Skills execution is disabled..." }` כאשר `settings.skillsEnabled === false` (`executor.ts:42-45`). מפעילים יכולים להפוך את המתג הראשי** הגדרות → AI** .
 
-### דוגמה: התקנת מיומנות מותאמת אישית
+### דוגמה: התקן מיומנות מותאמת אישית
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-המחרוזת `handlerCode` היא **חיפוש לפי שם מטפל** — ולא קוד בר־הרצה. המבצע ממפה אותה באמצעות `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). התקנות מהשוק שומרות את הטקסט של SKILL.md בשדה הזה כתיעוד, ומנתבות את הביצוע דרך קריאות לכלים שנוצרו על ידי המודל. קוד מקור שרירותי שסופק על ידי המשתמש אינו מועבר ל-`eval`.
+מחרוזת `handlerCode` היא א** חיפוש שם המטפל** — לא קוד הפעלה. המבצע ממפה אותו באמצעות `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). התקנות Marketplace מאחסנות את טקסט SKILL.md בשדה זה כתיעוד וביצוע מסלול באמצעות קריאות כלים שנוצרו על ידי מודל. מקור שרירותי שסופק על ידי המשתמש אינו נבדק.
 
 ---
 

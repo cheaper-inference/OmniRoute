@@ -1,0 +1,191 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const dataDir = mkdtempSync(join(tmpdir(), "omniroute-daily-check-in-"));
+process.env.DATA_DIR = dataDir;
+
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+const beforeReset = Date.parse("2026-11-29T15:59:59Z");
+const checkInPath = "/v2/billing/meter/daily-checkin";
+const campaignsPath = "/sash/api/v1/me/campaigns";
+
+const codeBuddy = async (name: string, isActive = true) =>
+  createProviderConnection({
+    provider: "codebuddy-cn",
+    authType: "oauth",
+    email: `${name}@example.test`,
+    accessToken: `test-${name}`,
+    isActive,
+  });
+
+test.after(() => {
+  resetDbInstance();
+  rmSync(dataDir, { recursive: true, force: true });
+});
+
+test("daily check-in is opt-in and at most once per active account across the UTC+8 reset", async (t) => {
+  const { runDailyCheckIn } = await import("../../src/lib/services/dailyCheckIn.ts");
+  const { setDailyCheckInEnabled, readDailyCheckInStatus } =
+    await import("../../src/lib/db/dailyCheckIn.ts");
+  const { acquireExclusiveConnectionLease } =
+    await import("../../src/lib/db/exclusiveConnectionLeases.ts");
+  await codeBuddy("first");
+  await codeBuddy("second");
+  await codeBuddy("inactive", false);
+  const leased = await codeBuddy("leased");
+  assert.ok(typeof leased.id === "string");
+  t.mock.timers.enable({ apis: ["Date"], now: beforeReset });
+  assert.equal(
+    acquireExclusiveConnectionLease({
+      leaseOwnerId: `vlo_${"L".repeat(43)}`,
+      apiKeyId: "daily-credit-test-lease-key",
+      provider: "codebuddy-cn",
+      connectionId: leased.id,
+    }).kind,
+    "ACQUIRED"
+  );
+
+  const tokens: string[] = [];
+  const fetchMock = t.mock.method(globalThis, "fetch", async (input, init) => {
+    assert.equal(new URL(String(input)).origin, "https://copilot.tencent.com");
+    assert.equal(new URL(String(input)).pathname, checkInPath);
+    assert.equal(init?.method, "POST");
+    assert.equal(init?.redirect, "error");
+    const token = new Headers(init?.headers).get("authorization")!;
+    tokens.push(token);
+    return token === "Bearer test-first"
+      ? Response.json({ code: 10001, data: null }, { status: 400 })
+      : Response.json({ code: 0, data: { credit: 100 } });
+  });
+
+  await runDailyCheckIn();
+  assert.equal(fetchMock.mock.callCount(), 0);
+  setDailyCheckInEnabled("codebuddy-cn", true);
+  await Promise.all([runDailyCheckIn(), runDailyCheckIn()]);
+  await runDailyCheckIn();
+  resetDbInstance();
+  await runDailyCheckIn();
+  assert.deepEqual(tokens.toSorted(), ["Bearer test-first", "Bearer test-second"]);
+  assert.deepEqual(readDailyCheckInStatus()["codebuddy-cn"].outcomes, {
+    "already-claimed": 1,
+    claimed: 1,
+  });
+
+  t.mock.timers.setTime(beforeReset + 1000);
+  await runDailyCheckIn();
+  assert.equal(fetchMock.mock.callCount(), 4);
+  setDailyCheckInEnabled("codebuddy-cn", false);
+  t.mock.timers.setTime(beforeReset + 86_401_000);
+  await runDailyCheckIn();
+  assert.equal(fetchMock.mock.callCount(), 4);
+});
+
+test("Qoder uses device-bound OAuth and treats a replay as already collected", async (t) => {
+  const { runDailyCheckIn } = await import("../../src/lib/services/dailyCheckIn.ts");
+  const { setDailyCheckInEnabled, readDailyCheckInStatus } =
+    await import("../../src/lib/db/dailyCheckIn.ts");
+  await createProviderConnection({
+    provider: "qoder",
+    authType: "oauth",
+    email: "device@example.test",
+    accessToken: "test-device-token",
+    providerSpecificData: { machineId: "test-device" },
+  });
+  await createProviderConnection({
+    provider: "qoder",
+    authType: "apikey",
+    name: "test-pat",
+    apiKey: "pt-synthetic",
+  });
+  await createProviderConnection({
+    provider: "qoder",
+    authType: "oauth",
+    email: "browser@example.test",
+    accessToken: "test-browser-token",
+  });
+  t.mock.timers.enable({ apis: ["Date"], now: beforeReset });
+  const calls: [string | undefined, string][] = [];
+  let revokeDuringDiscovery = false;
+  t.mock.method(globalThis, "fetch", async (input, init) => {
+    const url = new URL(String(input));
+    const headers = new Headers(init?.headers);
+    assert.equal(url.origin, "https://openapi.qoder.sh");
+    assert.equal(headers.get("authorization"), "Bearer test-device-token");
+    assert.equal(headers.get("cosy-machinetoken"), "test-device");
+    assert.equal(headers.get("cosy-machinetype"), "5");
+    calls.push([init?.method, url.pathname]);
+    if (revokeDuringDiscovery) setDailyCheckInEnabled("qoder", false);
+    return url.pathname === campaignsPath
+      ? Response.json({
+          campaigns: [
+            { campaignId: "details", actionType: "VIEW_DETAILS", claimStatus: "CLAIMABLE" },
+            { campaignId: "reward", actionType: "CLAIM_BENEFIT", claimStatus: "CLAIMABLE" },
+            { campaignId: "another", actionType: "CLAIM_BENEFIT", claimStatus: "CLAIMABLE" },
+          ],
+        })
+      : Response.json({ replayed: true, data: null });
+  });
+
+  await runDailyCheckIn();
+  assert.deepEqual(calls, []);
+  setDailyCheckInEnabled("qoder", true);
+  await runDailyCheckIn();
+  await runDailyCheckIn();
+  assert.deepEqual(calls, [
+    ["GET", campaignsPath],
+    ["POST", `${campaignsPath}/reward/claim`],
+  ]);
+  assert.deepEqual(readDailyCheckInStatus().qoder.outcomes, { "already-claimed": 1 });
+
+  revokeDuringDiscovery = true;
+  t.mock.timers.setTime(beforeReset + 1000);
+  await runDailyCheckIn();
+  assert.deepEqual(calls.slice(2), [["GET", campaignsPath]]);
+  assert.deepEqual(readDailyCheckInStatus().qoder, { enabled: false, outcomes: { skipped: 1 } });
+});
+
+test("daily check-in settings require management credentials even in open mode", async () => {
+  const { GET, PATCH } = await import("../../src/app/api/settings/checkin/route.ts");
+  const { isAlwaysProtectedPath } = await import("../../src/server/authz/routeGuard.ts");
+  const { updateSettings } = await import("../../src/lib/db/settings.ts");
+  await updateSettings({ requireLogin: false });
+  assert.equal(isAlwaysProtectedPath("/api/settings/checkin"), true);
+  const url = "http://localhost/api/settings/checkin";
+  assert.equal((await GET(new Request(url))).status, 401);
+  assert.equal(
+    (
+      await PATCH(
+        new Request(url, {
+          method: "PATCH",
+          body: JSON.stringify({ provider: "codebuddy-cn", enabled: true }),
+        })
+      )
+    ).status,
+    401
+  );
+});
+
+test("the authenticated route validates and persists opt-in without contacting a provider", async (t) => {
+  process.env.JWT_SECRET = "synthetic-daily-credit-check-in-test-key";
+  const { GET, PATCH } = await import("../../src/app/api/settings/checkin/route.ts");
+  const { mintDashboardSessionToken } =
+    await import("../../src/shared/utils/dashboardSessionToken.ts");
+  const token = await mintDashboardSessionToken(new TextEncoder().encode(process.env.JWT_SECRET));
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.error());
+  const url = "http://localhost/api/settings/checkin";
+  const headers = { cookie: `auth_token=${token}`, "content-type": "application/json" };
+  const patch = (body: unknown) =>
+    PATCH(new Request(url, { method: "PATCH", headers, body: JSON.stringify(body) }));
+
+  assert.equal((await patch({ provider: "codebuddy-cn", enabled: "true" })).status, 400);
+  assert.equal((await patch({ provider: "codebuddy-intl", enabled: true })).status, 400);
+  assert.equal((await patch({ provider: "codebuddy-cn", enabled: true })).status, 200);
+  const response = await GET(new Request(url, { headers }));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json())["codebuddy-cn"].enabled, true);
+  assert.equal(fetchMock.mock.callCount(), 0);
+});

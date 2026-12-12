@@ -83,10 +83,10 @@ Combo (priorita / round-robin) a fusion rozvetvujú N cieľových modelov v rám
 
 Pruhy na úrovni bajtov obmedzujú pamäťovo náročnú cestu parsovania/kompresie; adaptívne pruhy obmedzujú náklady na odosielanie pre jednotlivých tenantov. Kritérium 1 z #9654 („špička jednej relácie nespôsobí inej chybu 503“) je bezpodmienečne zabezpečené systémom 1 a po výslovnom povolení aj systémom 2.
 
-## 4. Dlhé `/v1/responses` v jednom procese (zdravá rezerva)
+## 4. Jednoprocesová dlhá `/v1/responses` (zdravý priestor)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) pridalo `tryAcquireHealthyHeadroom`, aby sa druhá štrukturálne náročná požiadavka prijala, keď je využitie haldy pod hodnotou `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Cesta BYTE používaná funkciou `admitChatRequest` (telá ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, predvolene 256 KiB, vrátane `POST /v1/responses`) používa **rovnakú** výnimku.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) pridal `tryAcquireHealthyHeadroom` takže druhá štrukturálne náročná požiadavka je prijatá, keď je halda pod `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Cesta BYTE ktorú používa `admitChatRequest` (body ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, predvolená hodnota 256 KiB, vrátane `POST /v1/responses`) používa** rovnaký** uniknúť.
 
-Toto je podporovaný postup pre **jeden proces**, ktorý umožňuje viac než dve súbežné dlhé SSE požiadavky `/v1/responses`: zvýšte primárny limit a zdravú rezervu len do takej miery, akú povoľuje halda a celoprocesový rozpočet bajtov spracúvaných požiadaviek (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Desiatky dlhých SSE klientov (40–50) sú otázkou tohto pamäťového rozpočtu, nie pevného produktového limitu „max. 2“. Pri preťažení haldy sa požiadavky naďalej odmietajú opakovateľnou chybou `503`, aby sa problém #7849 nevrátil.
+Toto je podporované** jednoprocesová** recept na viac ako dve súbežné dlhé SSE `/v1/responses`: zvýšiť primárnu + zdravú rezervu len do tej miery, do akej to umožňuje halda a celý procesný letový bajtový rozpočet (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Desiatky dlhých klientov SSE (40 – 50) predstavujú otázku týkajúcu sa pamäťového rozpočtu, nie tvrdý limit produktu „max 2“. Natlakovaná hromada sa stále sype s opakovaným `503`, takže #7849 sa nevracia.
 
-Ak chcete **znásobiť haldy**, spustite N nezávislých `DATA_DIR` (#11024). Nikdy nepoužívajte `replicas > 1` nad jedným súborom SQLite (#10350). Táto sekcia neobnovuje diskusiu o postupe horizontálneho škálovania pomocou DATA_DIR.
+Komu** množiť hromady** , spustite N nezávislých `DATA_DIR` s (#11024). Nikdy `replicas > 1` na jeden súbor SQLite (#10350). Táto sekcia nie je opätovným otvorením receptu DATA_DIR scale-out.
