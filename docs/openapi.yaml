@@ -4816,7 +4816,9 @@ paths:
             enum: [apiKeys]
       responses:
         "200":
-          description: Usage analytics data
+          description: >-
+            Usage analytics data including `dailyTrend`, `dailyByModel`, `modelNames`,
+            `dailyCostByApiKey`, and `apiKeySeries` (per-day cost breakdown by API key).
 
   /api/usage/call-logs:
     get:

@@ -1056,3 +1056,91 @@ test("GET /api/usage/analytics bills a failed credit-metered request only by its
   assert.equal(body.byApiKey.length, 1);
   assertClose(body.byApiKey[0].cost, 0.01);
 });
+
+test("GET /api/usage/analytics returns zero-filled dailyCostByApiKey ordered by descending total cost and respecting filters and timezone", async () => {
+  const keyAlpha = await apiKeysDb.createApiKey("Alpha Key", "machine-alpha");
+  const keyBeta = await apiKeysDb.createApiKey("Beta Key", "machine-beta");
+  const db = core.getDbInstance();
+
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const dates = [yesterday, today].map((d) => d.toISOString().slice(0, 10));
+
+  const insert = db.prepare(
+    `INSERT INTO usage_history (provider, model, connection_id, api_key_id, api_key_name, tokens_input, tokens_output, success, latency_ms, timestamp)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1, 150, ?)`
+  );
+  // Day 0: Alpha spends $0.0025 (1,000 input gpt-4o @ $2.5/M)
+  insert.run(
+    "openai",
+    "gpt-4o",
+    "conn-1",
+    keyAlpha.id,
+    keyAlpha.name,
+    1000,
+    0,
+    `${dates[0]}T12:00:00.000Z`
+  );
+  // Day 1: Beta spends $0.0100 (1,000 output gpt-4o @ $10/M) + Alpha spends $0.0025
+  insert.run(
+    "openai",
+    "gpt-4o",
+    "conn-1",
+    keyBeta.id,
+    keyBeta.name,
+    0,
+    1000,
+    `${dates[1]}T12:00:00.000Z`
+  );
+  insert.run(
+    "openai",
+    "gpt-4o",
+    "conn-1",
+    keyAlpha.id,
+    keyAlpha.name,
+    1000,
+    0,
+    `${dates[1]}T13:00:00.000Z`
+  );
+
+  const response = await analyticsRoute.GET(
+    makeRequest("http://localhost/api/usage/analytics?range=7d")
+  );
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  const alphaGroup = `id:${keyAlpha.id}`;
+  const betaGroup = `id:${keyBeta.id}`;
+  // Beta ($0.01) > Alpha ($0.005)
+  assert.deepEqual(
+    body.apiKeySeries.map((entry: { key: string; apiKeyName: string }) => [
+      entry.key,
+      entry.apiKeyName,
+    ]),
+    [
+      [betaGroup, "Beta Key"],
+      [alphaGroup, "Alpha Key"],
+    ]
+  );
+  assertClose(body.apiKeySeries[0].totalCost, 0.01);
+  assertClose(body.apiKeySeries[1].totalCost, 0.005);
+  assert.deepEqual(body.dailyCostByApiKey, [
+    { date: dates[0], [betaGroup]: 0, [alphaGroup]: 0.0025 },
+    { date: dates[1], [betaGroup]: 0.01, [alphaGroup]: 0.0025 },
+  ]);
+
+  // Filtering by a single API key scopes both apiKeySeries and dailyCostByApiKey
+  const filteredRes = await analyticsRoute.GET(
+    makeRequest(
+      `http://localhost/api/usage/analytics?range=7d&apiKeyIds=${encodeURIComponent(keyBeta.id)}`
+    )
+  );
+  const filteredBody = await filteredRes.json();
+  assert.equal(filteredRes.status, 200);
+  assert.deepEqual(
+    filteredBody.apiKeySeries.map((entry: { key: string }) => entry.key),
+    [betaGroup]
+  );
+  assert.deepEqual(filteredBody.dailyCostByApiKey, [{ date: dates[1], [betaGroup]: 0.01 }]);
+});
