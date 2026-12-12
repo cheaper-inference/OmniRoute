@@ -34,11 +34,7 @@ import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import * as logger from "@/sse/utils/logger";
-import {
-  isTerminalMediaFailure,
-  narrowMediaConnectionScope,
-  pinnedConnectionIds,
-} from "./mediaComboFallback.ts";
+import { isTerminalMediaFailure, mediaTargetConnectionScope } from "./mediaComboFallback.ts";
 import { projectComboForEndpoint } from "./combo/endpointCapabilities.ts";
 import { orderCapabilityTargets } from "./combo/capabilityTargetOrder.ts";
 
@@ -219,7 +215,7 @@ function resolveImageTargetCredentials(
   return getProviderCredentialsWithQuotaPreflight(
     provider,
     null,
-    narrowMediaConnectionScope(allowedConnections, pinnedConnectionIds(target)),
+    mediaTargetConnectionScope(allowedConnections, target),
     parseImageModel(target.modelStr).model,
     imageQuotaPreflightOptions(provider)
   );

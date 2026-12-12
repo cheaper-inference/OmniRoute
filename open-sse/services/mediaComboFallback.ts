@@ -47,6 +47,18 @@ export function narrowMediaConnectionScope(
 }
 
 /**
+ * Credential scope for one media target: the caller key's connection scope
+ * narrowed by the target's explicit account pin / allowlist. Shared by the
+ * generations and edits combo loops so both honour a combo target's pin.
+ */
+export function mediaTargetConnectionScope(
+  keyScope: string[] | null | undefined,
+  target: { connectionId?: string | null; allowedConnectionIds?: string[] | null }
+): string[] | null {
+  return narrowMediaConnectionScope(keyScope, pinnedConnectionIds(target));
+}
+
+/**
  * 400/401/403 from an upstream media dispatch is target-local when a later
  * target can move the request onto a different provider or an explicitly
  * different provider account. An unpinned target on the same provider is not
