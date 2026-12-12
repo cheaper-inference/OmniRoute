@@ -1,0 +1,146 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-test-channel-order-21545-"));
+process.env.DATA_DIR = tmpDir;
+
+const { createCredentialSseTransform } =
+  await import("../../src/lib/streamingCredentialTransform.ts");
+
+async function runTransform(transform: TransformStream, inputChunks: string[]): Promise<string[]> {
+  const writer = transform.writable.getWriter();
+  const reader = transform.readable.getReader();
+  const writePromise = (async () => {
+    for (const chunk of inputChunks) {
+      await writer.write(new TextEncoder().encode(chunk));
+    }
+    try {
+      await writer.close();
+    } catch {
+      // Stream may already be closed
+    }
+  })();
+  const outputChunks: string[] = [];
+  let res = await reader.read();
+  while (!res.done) {
+    outputChunks.push(new TextDecoder().decode(res.value));
+    res = await reader.read();
+  }
+  await writePromise;
+  return outputChunks;
+}
+
+test("streaming reasoning followed by content drains reasoning tail BEFORE content starts (#21545)", async () => {
+  const t = createCredentialSseTransform({ windowSize: 512 });
+  const inputs: string[] = [];
+
+  // Send 1000 chars of reasoning in 10 chunks of 100
+  for (let i = 0; i < 10; i++) {
+    inputs.push(
+      `data: {"choices":[{"index":0,"delta":{"reasoning_content":"[R${i}:` +
+        "r".repeat(95) +
+        ']"}}]}\n\n'
+    );
+  }
+  // Send 1000 chars of content in 10 chunks of 100
+  for (let i = 0; i < 10; i++) {
+    inputs.push(
+      `data: {"choices":[{"index":0,"delta":{"content":"[C${i}:` + "c".repeat(95) + ']"}}]}\n\n'
+    );
+  }
+  inputs.push("data: [DONE]\n\n");
+
+  const rawChunks = await runTransform(t, inputs);
+  const fullText = rawChunks.join("");
+  const lines = fullText.split("\n");
+
+  let seenContent = false;
+  let emittedReasoning = "";
+  let emittedContent = "";
+  let reasoningChunkCountAfterContent = 0;
+
+  for (const line of lines) {
+    if (!line.startsWith("data: ") || line.trim() === "data: [DONE]") continue;
+    const json = JSON.parse(line.slice(6));
+    const delta = json.choices?.[0]?.delta;
+    if (!delta) continue;
+
+    if (delta.content) {
+      seenContent = true;
+      emittedContent += delta.content;
+    }
+    if (delta.reasoning_content) {
+      emittedReasoning += delta.reasoning_content;
+      if (seenContent) {
+        reasoningChunkCountAfterContent++;
+      }
+    }
+    // A single delta must not mix both channels
+    if (delta.content && delta.reasoning_content) {
+      assert.fail("A single SSE frame must not mix content and reasoning_content channels");
+    }
+  }
+
+  // All 1000 characters of each channel must arrive in full
+  assert.equal(emittedReasoning.length, 1000, "all 1000 chars of reasoning must arrive");
+  assert.equal(emittedContent.length, 1000, "all 1000 chars of content must arrive");
+
+  // Reasoning tail must not arrive after content has started
+  assert.equal(
+    reasoningChunkCountAfterContent,
+    0,
+    "reasoning_content tail must not arrive after content has started"
+  );
+});
+
+test("streaming content followed by tool calls drains content tail before tool calls start (#21545)", async () => {
+  const t = createCredentialSseTransform({ windowSize: 512 });
+  const inputs: string[] = [];
+
+  // Send 1000 chars of content
+  for (let i = 0; i < 10; i++) {
+    inputs.push(
+      `data: {"choices":[{"index":0,"delta":{"content":"[C${i}:` + "c".repeat(95) + ']"}}]}\n\n'
+    );
+  }
+  // Send tool call
+  inputs.push(
+    `data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"name":"search","arguments":"{\\"q\\":\\"test\\"}"}}]}}]}\n\n`
+  );
+  inputs.push("data: [DONE]\n\n");
+
+  const rawChunks = await runTransform(t, inputs);
+  const fullText = rawChunks.join("");
+  const lines = fullText.split("\n");
+
+  let seenToolCall = false;
+  let contentChunkCountAfterToolCall = 0;
+  let emittedContent = "";
+
+  for (const line of lines) {
+    if (!line.startsWith("data: ") || line.trim() === "data: [DONE]") continue;
+    const json = JSON.parse(line.slice(6));
+    const delta = json.choices?.[0]?.delta;
+    if (!delta) continue;
+
+    if (delta.tool_calls) {
+      seenToolCall = true;
+    }
+    if (delta.content) {
+      emittedContent += delta.content;
+      if (seenToolCall) {
+        contentChunkCountAfterToolCall++;
+      }
+    }
+  }
+
+  assert.equal(emittedContent.length, 1000);
+  assert.equal(
+    contentChunkCountAfterToolCall,
+    0,
+    "content tail must not arrive after tool calls have started"
+  );
+});
