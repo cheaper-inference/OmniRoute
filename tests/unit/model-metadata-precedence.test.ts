@@ -156,3 +156,55 @@ test("with no custom models the base list is returned as a copy", () => {
   assert.deepEqual(merged, base);
   assert.notEqual(merged, base);
 });
+
+test("preserves base.source (e.g. imported) when a custom overlay row carries endpoint-override or manual source (#21284)", () => {
+  const base = {
+    id: "minimaxai/minimax-m3.1-flash",
+    name: "minimax-m3.1-flash",
+    source: "imported",
+    supportedEndpoints: ["chat"],
+  };
+  const overlayEndpoint = {
+    id: "minimaxai/minimax-m3.1-flash",
+    source: "endpoint-override",
+    supportedEndpoints: ["chat", "images"],
+    endpointCapabilitySource: "operator",
+  };
+  const mergedEndpoint = mergeCustomModelMetadata(base, overlayEndpoint);
+  assert.equal(mergedEndpoint.source, "imported");
+  assert.deepEqual(mergedEndpoint.supportedEndpoints, ["chat", "images"]);
+  assert.equal(mergedEndpoint.endpointCapabilitySource, "operator");
+
+  const overlayManual = {
+    id: "minimaxai/minimax-m3.1-flash",
+    source: "manual",
+    contextWindowOverride: 1048576,
+  };
+  const mergedManual = mergeCustomModelMetadata(base, overlayManual);
+  assert.equal(mergedManual.source, "imported");
+  assert.equal(mergedManual.contextWindowOverride, 1048576);
+});
+
+test("mergeModelsWithCustomPrecedence preserves base model source when overlaid (#21284)", () => {
+  const baseList = [
+    { id: "nvidia/minimax-m3.1-flash", name: "minimax-m3.1-flash", source: "imported" },
+    { id: "nvidia/z-ai/glm-5.3-flash", name: "z-ai/glm-5.3-flash", source: "imported" },
+  ];
+  const customList = [
+    {
+      id: "nvidia/minimax-m3.1-flash",
+      source: "endpoint-override",
+      contextWindowOverride: 1048576,
+    },
+    {
+      id: "nvidia/z-ai/glm-5.3-flash",
+      source: "manual",
+      contextWindowOverride: 1000000,
+    },
+  ];
+  const merged = mergeModelsWithCustomPrecedence(baseList, customList);
+  assert.equal(merged[0].source, "imported");
+  assert.equal(merged[0].contextWindowOverride, 1048576);
+  assert.equal(merged[1].source, "imported");
+  assert.equal(merged[1].contextWindowOverride, 1000000);
+});
