@@ -23,6 +23,13 @@ import { HTTP_STATUS } from "../config/constants.ts";
 import { applyAntigravityClientProfileHeaders } from "../services/antigravityClientProfile.ts";
 import { getAntigravityEnvelopeUserAgent } from "../services/antigravityIdentity.ts";
 import { kieExecutor } from "../executors/kie.ts";
+import { KIE_IMAGE_MEDIA_CONTRACTS } from "../config/providers/registry/kie/mediaInputs.ts";
+import {
+  buildKieMediaInput,
+  callerKieInput,
+  collectKieMediaSources,
+  uploadKieDataUrl,
+} from "../utils/kieMedia.ts";
 import { mapImageSize } from "../translator/image/sizeMapper.ts";
 import { getCodexClientVersion, getCodexUserAgent } from "../config/codexClient.ts";
 import { isCodexFreePlan } from "../executors/codex/tools.ts";
@@ -1054,20 +1061,52 @@ async function handleKieImageGeneration({
       prompt,
       aspectRatio: mapImageSize(size),
       model: modelEntry.kieFluxKontextModel,
-      ...(imageUrl ? { inputImage: imageUrl } : {}),
     };
+    if (imageUrl) {
+      try {
+        payload.inputImage = /^data:/i.test(imageUrl)
+          ? await uploadKieDataUrl(imageUrl, token)
+          : imageUrl;
+      } catch (err) {
+        return saveImageErrorResult({
+          provider,
+          model,
+          status: (err as { status?: number }).status || 502,
+          startTime,
+          error: sanitizeErrorMessage((err as Error).message || err),
+        });
+      }
+    }
   } else if (isMarket) {
     // Unified Market API endpoint
     baseUrl = `${providerConfig.baseUrl.replace(/\/$/, "")}/api/v1/jobs/createTask`;
+    const upstreamModel = resolveKieMarketUpstreamModelId(model);
+    // Each Market model documents its own source-picture field (image_urls,
+    // input_urls, image_input, image_url, ...); see kie/mediaInputs.ts.
+    let mediaInput: Record<string, unknown>;
+    try {
+      mediaInput = await buildKieMediaInput(
+        KIE_IMAGE_MEDIA_CONTRACTS.get(upstreamModel),
+        collectKieMediaSources(body as Record<string, unknown>),
+        token
+      );
+    } catch (err) {
+      return saveImageErrorResult({
+        provider,
+        model,
+        status: (err as { status?: number }).status || 502,
+        startTime,
+        error: sanitizeErrorMessage((err as Error).message || err),
+      });
+    }
     const input: Record<string, unknown> = {
       prompt,
       aspect_ratio: mapImageSize(size),
+      ...mediaInput,
+      ...callerKieInput(body as Record<string, unknown>),
     };
-    if (imageUrl) {
-      input.image_url = imageUrl;
-    }
     payload = {
-      model: resolveKieMarketUpstreamModelId(model),
+      model: upstreamModel,
       input,
     };
   } else {
