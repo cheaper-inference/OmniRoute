@@ -930,11 +930,13 @@ export function lockModel(
   reason: string,
   cooldownMs: number,
   metadata: Partial<ModelLockoutEntry> = {},
-  options: { authoritativeReset?: boolean } = {}
+  options: { authoritativeReset?: boolean; status?: number } = {}
 ): void {
   if (!model) return; // No model → skip model-level locking
   ensureCleanupTimer();
-  const key = getModelLockKey(provider, connectionId, model, reason);
+  // Pass the status through: getModelLockKey narrows a 404 to the bare model, and
+  // without it a 404 recorded with reason "unknown" locked the whole quota family.
+  const key = getModelLockKey(provider, connectionId, model, reason, options.status);
   cleanupModelLockKey(key);
   const newUntil = Date.now() + cooldownMs;
   // Safe without a mutex: no await between get/set, so this runs atomically
@@ -1097,7 +1099,7 @@ export function recordModelLockoutFailure(
       lastFailureAt: now,
       resetAfterMs,
     },
-    { authoritativeReset: options.authoritativeBodyReset === true }
+    { authoritativeReset: options.authoritativeBodyReset === true, status }
   );
 
   return {
