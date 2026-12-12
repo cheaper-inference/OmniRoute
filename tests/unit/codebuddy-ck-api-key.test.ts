@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { WORKBUDDY_UA_VERSION } from "../../open-sse/config/providerHeaderProfiles.ts";
 import { CodeBuddyCnExecutor } from "../../open-sse/executors/codebuddy-cn.ts";
 import { CodeBuddyIntlExecutor } from "../../open-sse/executors/codebuddy-intl.ts";
 import { checkFallbackError, isModelLocked } from "../../open-sse/services/accountFallback.ts";
@@ -18,13 +19,18 @@ const gateways = [
   { provider: "codebuddy-intl", host: "www.codebuddy.ai", Executor: CodeBuddyIntlExecutor },
 ] as const;
 
-function assertApiKeyHeaders(headers: Headers) {
+function assertApiKeyHeaders(headers: Headers, product: string) {
   assert.equal(headers.get("authorization"), `Bearer ${KEY}`);
   assert.equal(headers.get("x-api-key"), KEY);
   assert.equal(headers.get("x-user-id"), "anonymous_12345678");
   assert.equal(headers.get("x-domain"), null);
   assert.equal(headers.get("x-ide-type"), "WorkBuddy");
-  assert.equal(headers.get("x-ide-version"), "5.9.3");
+  // One WorkBuddy version across the API-key path and the WorkBuddy gateway profile.
+  assert.equal(headers.get("x-ide-version"), WORKBUDDY_UA_VERSION);
+  assert.equal(
+    headers.get("user-agent"),
+    `WorkBuddy/${WORKBUDDY_UA_VERSION} ${product}/${WORKBUDDY_UA_VERSION} CLI/2.189.0`
+  );
   assert.equal(headers.get("x-agent-runtime"), "local-agent");
 }
 
@@ -64,7 +70,10 @@ for (const { provider, host, Executor } of gateways) {
     assert.equal(calls.length, 2);
     for (const call of calls) {
       assert.equal(call.url, `https://${host}/v2/chat/completions`);
-      assertApiKeyHeaders(call.headers);
+      assertApiKeyHeaders(
+        call.headers,
+        provider === "codebuddy-intl" ? "workbuddy-ai" : "WorkBuddy"
+      );
       assert.ok(call.headers.get("x-conversation-id"));
       assert.ok(call.headers.get("x-root-request-id"));
     }
@@ -211,7 +220,10 @@ for (const { provider, host, Executor } of gateways) {
     for (const call of calls) {
       assert.equal(call.url, `https://${host}/v3/config`);
       assert.equal(call.method, "GET");
-      assertApiKeyHeaders(call.headers);
+      assertApiKeyHeaders(
+        call.headers,
+        provider === "codebuddy-intl" ? "workbuddy-ai" : "WorkBuddy"
+      );
     }
   });
 }

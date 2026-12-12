@@ -47,7 +47,7 @@ export const codebuddy_intlProvider: RegistryEntry = {
     "X-Product": "SaaS",
     "X-IDE-Type": "CLI",
     "X-IDE-Name": "CLI",
-    "X-IDE-Version": "2.175.0",
+    "X-IDE-Version": "2.189.0",
     "x-requested-with": "XMLHttpRequest",
     "x-codebuddy-request": "1",
   },

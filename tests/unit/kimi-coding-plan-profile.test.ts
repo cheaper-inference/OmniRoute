@@ -117,7 +117,7 @@ test("regional profile URLs and credentials preserve the separate usage auth con
         usageHeaders.get("x-msh-device-id"),
         apiKey ? null : "12345678-1234-1234-1234-1234567890ab"
       );
-      assert.equal(usageHeaders.get("user-agent"), apiKey ? null : "kimi-code-cli/2.1.1");
+      assert.equal(usageHeaders.get("user-agent"), apiKey ? null : "kimi-code-cli/2.9.0");
       assert.deepEqual(Object.fromEntries(new Headers(calls[1].init.headers)), {
         accept: "application/json",
         authorization: "Bearer " + (apiKey ?? accessToken),

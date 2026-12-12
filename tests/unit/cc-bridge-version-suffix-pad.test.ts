@@ -6,7 +6,7 @@ const { computeExMachinaVersionSuffix, CCH_SALT } =
   await import("../../open-sse/services/ccBridgeTransforms.ts");
 const { computeFingerprint } = await import("../../open-sse/services/claudeCodeFingerprint.ts");
 
-const VERSION = "2.1.280";
+const VERSION = "2.1.337";
 const sha3 = (input: string) =>
   createHash("sha256").update(input, "utf8").digest("hex").slice(0, 3);
 

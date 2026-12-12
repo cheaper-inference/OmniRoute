@@ -11,11 +11,11 @@ import {
 // id is the catalog-unlock lever: it exposes the full entitled model set
 // (gemini-3.x, gpt-5.4-nano, the full opus reasoning range) where `vscode-chat`
 // returns a narrower list. The default version tracks the supported CLI
-// package (1.0.91) and follows a newer `@github/copilot` publish when the
+// package (1.0.121) and follows a newer `@github/copilot` publish when the
 // registry answers. Copilot gates models on that version and 400s a pin
 // that is behind.
 export const GITHUB_COPILOT_API_VERSION = "2026-08-01";
-export const GITHUB_COPILOT_CLI_VERSION = "1.0.91";
+export const GITHUB_COPILOT_CLI_VERSION = "1.0.121";
 const GITHUB_COPILOT_VERSION_OVERRIDE_ENV = "GITHUB_COPILOT_CLI_VERSION";
 const SAFE_COPILOT_VERSION_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/;
 const COPILOT_DOTTED_TRIPLE_PATTERN = /^\d+\.\d+\.\d+$/;
@@ -72,7 +72,7 @@ function readFreshCopilotVersionCache(now = Date.now()): string | null {
 
 /**
  * Refresh the advertised Copilot CLI version from `@github/copilot` on npm.
- * A dotted triple newer than 1.0.91 replaces it; any failure, a non-triple,
+ * A dotted triple newer than the pin replaces it; any failure, a non-triple,
  * or an older publish keeps the pin. Cached for six hours. The fetch aborts
  * at 20s — registry responses from this host regularly exceed a few seconds.
  */
@@ -194,7 +194,7 @@ export function getGitHubCopilotMachineId(): string {
   return _copilotMachineId;
 }
 
-export const QWEN_CLI_VERSION = "0.19.3";
+export const QWEN_CLI_VERSION = "0.29.4";
 export const QWEN_STAINLESS_LANG = "js";
 
 export const QODER_DEFAULT_USER_AGENT = "Qoder-Cli";
@@ -206,18 +206,18 @@ export const QODER_DEFAULT_USER_AGENT = "Qoder-Cli";
 // single account's auth vs. chat calls is exactly the kind of internally-inconsistent
 // client fingerprint Tencent's WAF flags as anomalous (#12702). Request paths read
 // getCodeBuddyCnUserAgent(), which may replace both numbers with a newer npm publish.
-export const CODEBUDDY_CN_USER_AGENT = "CLI/2.108.1 CodeBuddy/2.108.1";
+export const CODEBUDDY_CN_USER_AGENT = "CLI/2.189.0 CodeBuddy/2.189.0";
 
 // CodeBuddy International (codebuddy.ai) - single source of truth for intl profile.
-// Captured from the official CLI (CLI/2.175.0), NOT the IDE: the intl gateway's
+// Shape captured from the official CLI (CLI/2.175.0, version now 2.189.0), NOT the IDE: the intl gateway's
 // channel verification keys on the CLI agent/IDE headers, and the IDE profile was
 // the reason the wire shape drifted. Keep this in lockstep with
 // open-sse/executors/codebuddy-intl/cliProfile.ts (CODEBUDDY_INTL_CLI).
-export const CODEBUDDY_INTL_USER_AGENT = "CLI/2.175.0 CodeBuddy/2.175.0";
+export const CODEBUDDY_INTL_USER_AGENT = "CLI/2.189.0 CodeBuddy/2.189.0";
 
 // WorkBuddy gateway identity shared by chat and authenticated model discovery.
 // Discovery intentionally omits the chat-only X-Agent-* intent headers.
-export const WORKBUDDY_UA_VERSION = "5.5.6";
+export const WORKBUDDY_UA_VERSION = "5.12.3";
 export const WORKBUDDY_USER_AGENT = `WorkBuddy/${WORKBUDDY_UA_VERSION}`;
 
 export function getWorkbuddyClientHeaders(): Record<string, string> {
@@ -450,7 +450,7 @@ export function resetCodeBuddyCnVersionCache(): void {
 export const KIRO_STREAMING_TARGET =
   "AmazonCodeWhispererStreamingService.GenerateAssistantResponse";
 
-export const CURSOR_REGISTRY_VERSION = "3.9";
+export const CURSOR_REGISTRY_VERSION = "3.33";
 
 export function getGitHubCopilotChatHeaders(
   accept = "application/json",

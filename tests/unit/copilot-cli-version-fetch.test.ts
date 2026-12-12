@@ -2,7 +2,7 @@
  * Registry lookup for the advertised GitHub Copilot CLI version.
  *
  * Copilot gates models on the version OmniRoute sends and 400s a pin that is
- * behind. The supported 1.0.91 pin is the floor; a newer dotted triple from
+ * behind. The supported 1.0.121 pin is the floor; a newer dotted triple from
  * `@github/copilot` on npm replaces it for 6 hours, in both `copilot/<ver>`
  * and `GitHubCopilotChat/<ver>`. A rejected fetch, a non-triple, or an older
  * publish stays on the pin. GITHUB_COPILOT_CLI_VERSION in the environment
@@ -11,7 +11,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { minorAbove } from "../helpers/versionAbove.ts";
+
 const copilot = await import("../../open-sse/config/providerHeaderProfiles.ts");
+const NEWER = minorAbove(copilot.GITHUB_COPILOT_CLI_VERSION, 1);
 
 const NPM_LATEST = "https://registry.npmjs.org/@github/copilot/latest";
 
@@ -56,35 +59,38 @@ test("a fetched version newer than the pin appears in both Copilot header string
   const urls: string[] = [];
   const fetchMock = async (url: string | URL | Request) => {
     urls.push(String(url));
-    return jsonResponse({ version: "1.0.92" });
+    return jsonResponse({ version: NEWER });
   };
 
   await withEnv({ GITHUB_COPILOT_CLI_VERSION: undefined }, async () => {
-    assert.equal(await copilot.resolveGitHubCopilotCliVersion(fetchMock as typeof fetch), "1.0.92");
-    assert.equal(copilot.getGitHubCopilotCliVersion(), "1.0.92");
+    assert.equal(await copilot.resolveGitHubCopilotCliVersion(fetchMock as typeof fetch), NEWER);
+    assert.equal(copilot.getGitHubCopilotCliVersion(), NEWER);
     const headers = copilot.getGitHubCopilotChatHeaders();
-    assert.equal(headers["editor-version"], "copilot/1.0.92");
-    assert.equal(headers["user-agent"], `copilot/1.0.92 (${process.platform}) term/unknown`);
-    assert.equal(copilot.getGitHubCopilotChatUserAgent(), "GitHubCopilotChat/1.0.92");
+    assert.equal(headers["editor-version"], `copilot/${NEWER}`);
+    assert.equal(headers["user-agent"], `copilot/${NEWER} (${process.platform}) term/unknown`);
+    assert.equal(copilot.getGitHubCopilotChatUserAgent(), `GitHubCopilotChat/${NEWER}`);
     const internal = copilot.getGitHubCopilotInternalUserHeaders("token gh");
-    assert.equal(internal["User-Agent"], "GitHubCopilotChat/1.0.92");
-    assert.equal(internal["Editor-Version"], "copilot/1.0.92");
+    assert.equal(internal["User-Agent"], `GitHubCopilotChat/${NEWER}`);
+    assert.equal(internal["Editor-Version"], `copilot/${NEWER}`);
   });
   assert.equal(urls.length, 1);
   assert.equal(urls[0], NPM_LATEST);
-  assert.equal(copilot.GITHUB_COPILOT_CLI_VERSION, "1.0.91");
+  assert.equal(copilot.GITHUB_COPILOT_CLI_VERSION, "1.0.121");
 });
 
-test("a fetch that rejects keeps the pinned 1.0.91", async () => {
+test("a fetch that rejects keeps the pinned 1.0.121", async () => {
   const fetchMock = async () => {
     throw new Error("registry unreachable");
   };
 
   await withEnv({ GITHUB_COPILOT_CLI_VERSION: undefined }, async () => {
-    assert.equal(await copilot.resolveGitHubCopilotCliVersion(fetchMock as typeof fetch), "1.0.91");
+    assert.equal(
+      await copilot.resolveGitHubCopilotCliVersion(fetchMock as typeof fetch),
+      "1.0.121"
+    );
     assert.equal(copilot.getGitHubCopilotCliVersion(), copilot.GITHUB_COPILOT_CLI_VERSION);
     const headers = copilot.getGitHubCopilotChatHeaders();
-    assert.equal(headers["editor-version"], "copilot/1.0.91");
-    assert.equal(copilot.getGitHubCopilotChatUserAgent(), "GitHubCopilotChat/1.0.91");
+    assert.equal(headers["editor-version"], "copilot/1.0.121");
+    assert.equal(copilot.getGitHubCopilotChatUserAgent(), "GitHubCopilotChat/1.0.121");
   });
 });

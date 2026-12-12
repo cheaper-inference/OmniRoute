@@ -496,11 +496,11 @@ RUN apk add --no-cache git openssh-client \
 # Install the platform optionals with lifecycle scripts disabled. Claude needs
 # its launcher materialized and OpenClaw finalizes its packaged dist offline.
 RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-npm-cache,target=/root/.npm \
-  npm install -g --ignore-scripts --include=optional --no-audit --no-fund @openai/codex@0.165.0 \
-  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @anthropic-ai/claude-code@2.1.260 \
+  npm install -g --ignore-scripts --include=optional --no-audit --no-fund @openai/codex@0.174.0 \
+  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @anthropic-ai/claude-code@2.1.337 \
   && npm install -g --ignore-scripts --include=optional --no-audit --no-fund droid@0.212.0 \
   && npm install -g --ignore-scripts --include=optional --no-audit --no-fund openclaw@2026.9.1 \
-  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @qoder-ai/qodercli@1.1.63
+  && npm install -g --ignore-scripts --include=optional --no-audit --no-fund @qoder-ai/qodercli@1.1.106
 
 RUN --network=none node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs"
 RUN --network=none node "$(npm root --global)/openclaw/scripts/postinstall-bundled-plugins.mjs"

@@ -13,7 +13,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { minorAbove } from "../helpers/versionAbove.ts";
+
 const canonical = await import("../../open-sse/config/providers/registry/kimi/coding/runtime.ts");
+const NEWER = minorAbove(canonical.KIMI_CODE_CLI_VERSION, 1);
 
 const NPM_LATEST = "https://registry.npmjs.org/@moonshot-ai/kimi-code/latest";
 
@@ -65,14 +68,14 @@ test("a fetched version newer than the pin is kept by the getter", async () => {
   const urls: string[] = [];
   canonical.setKimiCodeCliVersionFetch(async (url: string | URL | Request) => {
     urls.push(String(url));
-    return jsonResponse({ version: "2.1.2" });
+    return jsonResponse({ version: NEWER });
   });
 
   await withEnv({ KIMI_CLI_VERSION: undefined, NODE_TEST_CONTEXT: undefined }, async () => {
     assert.equal(canonical.getKimiCodeCliVersion(), canonical.KIMI_CODE_CLI_VERSION);
     await flushBackgroundFetch();
-    assert.equal(canonical.getKimiCodeCliVersion(), "2.1.2");
-    assert.equal(canonical.getKimiCodeCliUserAgent(), "kimi-code-cli/2.1.2");
+    assert.equal(canonical.getKimiCodeCliVersion(), NEWER);
+    assert.equal(canonical.getKimiCodeCliUserAgent(), `kimi-code-cli/${NEWER}`);
   });
   assert.equal(urls.length, 1);
   assert.equal(urls[0], NPM_LATEST);
@@ -87,6 +90,9 @@ test("a fetch that rejects stays on the pin", async () => {
     assert.equal(canonical.getKimiCodeCliVersion(), canonical.KIMI_CODE_CLI_VERSION);
     await flushBackgroundFetch();
     assert.equal(canonical.getKimiCodeCliVersion(), canonical.KIMI_CODE_CLI_VERSION);
-    assert.equal(canonical.getKimiCodeCliUserAgent(), `kimi-code-cli/${canonical.KIMI_CODE_CLI_VERSION}`);
+    assert.equal(
+      canonical.getKimiCodeCliUserAgent(),
+      `kimi-code-cli/${canonical.KIMI_CODE_CLI_VERSION}`
+    );
   });
 });

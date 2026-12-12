@@ -60,11 +60,11 @@ test("the report batch is POSTed to /v2/report with the CLI identity", async () 
 
   const headers = calls[0].init.headers as Record<string, string>;
   assert.equal(headers.Authorization, "Bearer token-1");
-  assert.equal(headers["User-Agent"], "CLI/2.175.0 CodeBuddy/2.175.0");
+  assert.equal(headers["User-Agent"], "CLI/2.189.0 CodeBuddy/2.189.0");
   assert.equal(headers["X-IDE-Type"], "CLI");
 
   const body = JSON.parse(String(calls[0].init.body)) as Record<string, unknown>;
-  assert.equal(body.version, "2.175.0");
+  assert.equal(body.version, "2.189.0");
   assert.equal(Array.isArray(body.events), true);
 
   // Envelope contract verified against the live gateway (HTTP 400
@@ -220,7 +220,7 @@ test("spans are POSTed to /v1/traces as OTLP without an Authorization header", a
   };
   const attributes = body.resourceSpans[0].resource.attributes;
   const serviceName = attributes.find((attribute) => attribute.key === "service.name");
-  assert.equal(serviceName?.value.stringValue, "CodeBuddy-CLI-2.175.0");
+  assert.equal(serviceName?.value.stringValue, "CodeBuddy-CLI-2.189.0");
   assert.equal(body.resourceSpans[0].scopeSpans[0].spans.length, spans.length);
 });
 

@@ -7,6 +7,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 const mod = await import("../../open-sse/executors/notion-web.ts");
+const { NOTION_CLIENT_VERSION } = await import("../../open-sse/services/notionWebModels.ts");
 const { getModelsByProviderId } = await import("../../open-sse/config/providerModels.ts");
 const { WEB_COOKIE_PROVIDERS } = await import("../../src/shared/constants/providers/web-cookie.ts");
 const { __setTlsFetchOverrideForTesting, TlsClientUnavailableError } =
@@ -210,6 +211,8 @@ describe("NotionWebExecutor — upstream translation (mocked TLS fetch)", () => 
       assert.equal(capturedUrl, "https://app.notion.com/api/v3/runInferenceTranscript");
       assert.equal(capturedHeaders.Cookie, COOKIE_WITH_SPACE);
       assert.equal(capturedHeaders["x-notion-space-id"], "space-1");
+      // Inference sends the same client version as model discovery.
+      assert.equal(capturedHeaders["notion-client-version"], NOTION_CLIENT_VERSION);
       assert.equal(capturedHeaders["x-notion-active-user-header"], "user-1");
       assert.ok(capturedHeaders["sec-ch-ua"], "sec-ch-ua should be present");
       assert.ok(capturedHeaders["sec-fetch-dest"], "sec-fetch-dest should be present");

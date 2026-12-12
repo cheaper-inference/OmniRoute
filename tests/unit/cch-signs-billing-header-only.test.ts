@@ -39,7 +39,7 @@ describe("signRequestBody anchors on the billing header", () => {
   it("signs the billing header placeholder and leaves cch-like user text untouched", async () => {
     const body =
       '{"model":"claude-sonnet-4-5","messages":[{"role":"user","content":[{"type":"text","text":"log line: cch=abcde; keep me"}]}],' +
-      '"system":[{"type":"text","text":"x-anthropic-billing-header: cc_version=2.1.280.1e2; cc_entrypoint=cli; cch=00000;"}]}';
+      '"system":[{"type":"text","text":"x-anthropic-billing-header: cc_version=2.1.337.1e2; cc_entrypoint=cli; cch=00000;"}]}';
     const signed = await signRequestBody(body);
     assert.ok(signed.includes("log line: cch=abcde; keep me"), "user text must not be rewritten");
     assert.ok(!signed.includes("cch=00000;"), "billing header must carry the signed value");
@@ -55,7 +55,7 @@ describe("signRequestBody anchors on the billing header", () => {
       "x-anthropic-billing-header: cc_version=9.9.9.abc; cc_entrypoint=cli; cch=00000;";
     const body =
       `{"messages":[{"role":"user","content":[{"type":"text","text":"${lookalike}"}]}],` +
-      '"system":[{"type":"text","text":"x-anthropic-billing-header: cc_version=2.1.280.1e2; cc_entrypoint=cli; cch=00000;"}]}';
+      '"system":[{"type":"text","text":"x-anthropic-billing-header: cc_version=2.1.337.1e2; cc_entrypoint=cli; cch=00000;"}]}';
     const signed = await signRequestBody(body);
     const parsed = JSON.parse(signed);
     assert.equal(parsed.messages[0].content[0].text, lookalike, "user text must not be rewritten");
@@ -75,7 +75,7 @@ describe("signRequestBody anchors on the billing header", () => {
 
   it("does not reach past an already-signed billing header into later user text", async () => {
     const body =
-      '{"system":[{"type":"text","text":"x-anthropic-billing-header: cc_version=2.1.280.1e2; cc_entrypoint=cli; cch=a3ae1;"}],' +
+      '{"system":[{"type":"text","text":"x-anthropic-billing-header: cc_version=2.1.337.1e2; cc_entrypoint=cli; cch=a3ae1;"}],' +
       '"messages":[{"role":"user","content":"quote: cch=00000; end"}]}';
     const signed = await signRequestBody(body);
     assert.equal(signed, body, "the placeholder search must stay inside the billing header value");
@@ -90,14 +90,14 @@ describe("signRequestBody anchors on the billing header", () => {
 
   it("returns the body unchanged when the billing header has no placeholder", async () => {
     const body =
-      '{"system":[{"type":"text","text":"x-anthropic-billing-header: cc_version=2.1.280.1e2; cc_entrypoint=cli; cch=a3ae1;"}]}';
+      '{"system":[{"type":"text","text":"x-anthropic-billing-header: cc_version=2.1.337.1e2; cc_entrypoint=cli; cch=a3ae1;"}]}';
     const signed = await signRequestBody(body);
     assert.equal(signed, body, "an already-signed header must pass through");
   });
 
   it("hashes the body bytes that still contain the placeholder", async () => {
     const body =
-      '{"system":[{"type":"text","text":"x-anthropic-billing-header: cc_version=2.1.280.1e2; cc_entrypoint=cli; cch=00000;"}]}';
+      '{"system":[{"type":"text","text":"x-anthropic-billing-header: cc_version=2.1.337.1e2; cc_entrypoint=cli; cch=00000;"}]}';
     const signed = await signRequestBody(body);
     const expected = await computeCCH(new TextEncoder().encode(body));
     assert.ok(
@@ -108,7 +108,7 @@ describe("signRequestBody anchors on the billing header", () => {
 
   it("still signs a legacy top-level-key billing header", async () => {
     const body =
-      '{"x-anthropic-billing-header":"cc_version=2.1.280.1e2; cch=00000;","model":"claude"}';
+      '{"x-anthropic-billing-header":"cc_version=2.1.337.1e2; cch=00000;","model":"claude"}';
     const signed = await signRequestBody(body);
     assert.ok(!signed.includes("cch=00000"), "key-form placeholder must still be replaced");
   });

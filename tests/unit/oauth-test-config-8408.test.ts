@@ -43,3 +43,19 @@ test("#8408: every OAuth provider ID has an OAUTH_TEST_CONFIG entry (or is grand
     );
   }
 });
+
+test("the Codex connection test sends the same User-Agent as inference", async () => {
+  const { getCodexUserAgent } = await import("../../open-sse/config/codexClient.ts");
+  const headers = { ...OAUTH_TEST_CONFIG.codex.extraHeaders };
+  assert.equal(headers["User-Agent"], getCodexUserAgent());
+
+  // Read per test: an operator override applies without a restart.
+  const previous = process.env.CODEX_USER_AGENT;
+  process.env.CODEX_USER_AGENT = "operator-client/1.0";
+  try {
+    assert.equal({ ...OAUTH_TEST_CONFIG.codex.extraHeaders }["User-Agent"], "operator-client/1.0");
+  } finally {
+    if (previous === undefined) delete process.env.CODEX_USER_AGENT;
+    else process.env.CODEX_USER_AGENT = previous;
+  }
+});

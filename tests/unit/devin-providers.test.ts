@@ -39,7 +39,7 @@ test("Devin Desktop executor uses the live endpoint and verified default identit
     desktop.buildUrl(),
     "https://server.codeium.com/exa.api_server_pb.ApiServerService/GetChatMessage"
   );
-  assert.equal(executor.buildHeaders({ accessToken: "token" })["User-Agent"], "windsurf/3.6.27");
+  assert.equal(executor.buildHeaders({ accessToken: "token" })["User-Agent"], "windsurf/3.16.16");
 });
 
 test("Devin Desktop executor applies only valid version overrides to its user agent", async () => {
@@ -48,7 +48,7 @@ test("Devin Desktop executor applies only valid version overrides to its user ag
   try {
     assert.equal(executor.buildHeaders({ accessToken: "token" })["User-Agent"], "windsurf/3.5.1");
     process.env.DEVIN_DESKTOP_VERSION = "not-a-version";
-    assert.equal(executor.buildHeaders({ accessToken: "token" })["User-Agent"], "windsurf/3.6.27");
+    assert.equal(executor.buildHeaders({ accessToken: "token" })["User-Agent"], "windsurf/3.16.16");
   } finally {
     delete process.env.DEVIN_DESKTOP_VERSION;
   }

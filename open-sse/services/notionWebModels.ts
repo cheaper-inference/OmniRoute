@@ -24,8 +24,11 @@ const NOTION_MODELS_URL = `${NOTION_APP_ORIGIN}/api/v3/getAvailableModels`;
 const NOTION_SPACES_URL = `${NOTION_APP_ORIGIN}/api/v3/getSpaces`;
 const NOTION_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
-/** Recent Notion web client version — accepted loosely but required by some paths. */
-const NOTION_CLIENT_VERSION = "23.13.20260719.1125";
+/**
+ * Notion web client version (build of 2026-11-28). The chat executor imports this value, so
+ * model discovery and inference always send the same `notion-client-version`.
+ */
+const NOTION_CLIENT_VERSION = "23.13.20261128.1659";
 /** Cap how many workspaces we probe for AI models when space_id is omitted. */
 const NOTION_MAX_SPACE_PROBE = 8;
 /** Cache auto-selected workspace per token so chat/inference reuses discovery. */

@@ -1,3 +1,5 @@
+import { WORKBUDDY_UA_VERSION } from "../../config/providerHeaderProfiles.ts";
+
 export const CODEBUDDY_GATEWAY_HOSTS = {
   "codebuddy-cn": "copilot.tencent.com",
   "codebuddy-intl": "www.codebuddy.ai",
@@ -5,7 +7,10 @@ export const CODEBUDDY_GATEWAY_HOSTS = {
 
 export type CodeBuddyGateway = keyof typeof CODEBUDDY_GATEWAY_HOSTS;
 
-const WORKBUDDY_KEY_VERSION = "5.9.3";
+// Same WorkBuddy version as the WorkBuddy gateway profile, so one product never reports two
+// versions. The trailing `CLI/` token of the User-Agent is pinned separately.
+const WORKBUDDY_KEY_VERSION = WORKBUDDY_UA_VERSION;
+const WORKBUDDY_KEY_CLI_VERSION = "2.189.0";
 
 export function getCodeBuddyApiKey(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -19,7 +24,7 @@ export function buildCodeBuddyApiKeyHeaders(provider: CodeBuddyGateway, key: str
     Authorization: `Bearer ${key}`,
     "X-API-Key": key,
     "X-User-Id": `anonymous_${key.slice(-8)}`,
-    "User-Agent": `WorkBuddy/${WORKBUDDY_KEY_VERSION} ${product}/${WORKBUDDY_KEY_VERSION} CLI/2.165.0`,
+    "User-Agent": `WorkBuddy/${WORKBUDDY_KEY_VERSION} ${product}/${WORKBUDDY_KEY_VERSION} CLI/${WORKBUDDY_KEY_CLI_VERSION}`,
     "X-IDE-Type": "WorkBuddy",
     "X-IDE-Name": "WorkBuddy",
     "X-IDE-Version": WORKBUDDY_KEY_VERSION,

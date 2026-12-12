@@ -19,7 +19,7 @@
  *     covering qodercli for both stages.
  *
  * What it CANNOT prove (residual risk, deliberately not faked): that
- * `npm install -g @qoder-ai/qodercli@1.1.63` succeeds inside the image (registry
+ * `npm install -g @qoder-ai/qodercli@1.1.106` succeeds inside the image (registry
  * auth, network, postinstall), that the tarball still exposes a `qodercli` bin,
  * and that the binary starts on the Wolfi-based runtime. Only a real
  * `docker build --target runner-cli` + `qodercli --version` can disprove those.
@@ -50,7 +50,7 @@ const runtimeScript = fs.readFileSync(
 );
 
 const QODER_PACKAGE = "@qoder-ai/qodercli";
-const QODER_PIN = "1.1.63";
+const QODER_PIN = "1.1.106";
 
 // ─── Dockerfile parsing ──────────────────────────────────────────────────────
 
@@ -207,7 +207,7 @@ test("#9292: qodercli stays out of runner-base and runner-web (those stages must
 test("#9292: the pinned package basename is the command the application spawns", () => {
   // Heuristic contract: npm names the bin after the package basename. The
   // Dockerfile installs `@qoder-ai/qodercli` and the app spawns `qodercli`.
-  // (At authoring time `npm view @qoder-ai/qodercli@1.1.63 bin` listed both
+  // (At authoring time `npm view @qoder-ai/qodercli@1.1.106 bin` listed both
   // `qodercli` and `qoder`; that registry fact is residual risk, not asserted.)
   const basename = QODER_PACKAGE.split("/").pop();
   assert.equal(basename, "qodercli");
@@ -292,7 +292,7 @@ test("#9292: image WITH a `qodercli` on PATH (the global npm bin) — PAT chat i
     [
       "#!/bin/sh",
       'case "$*" in',
-      '  *--version*) echo "qodercli 1.1.63"; exit 0;;',
+      '  *--version*) echo "qodercli 1.1.106"; exit 0;;',
       "  *--print*)",
       "    cat >/dev/null;",
       '    printf \'{"type":"result","subtype":"success","is_error":false,"result":"OK from PATH stub"}\\n\'; exit 0;;',

@@ -24,12 +24,13 @@ import { commandCodeSessionId } from "./commandCode/sessionId.ts";
 
 type JsonRecord = Record<string, unknown>;
 
-export const COMMAND_CODE_VERSION = process.env.COMMAND_CODE_VERSION?.trim() || "1.88.0";
+export const COMMAND_CODE_VERSION = process.env.COMMAND_CODE_VERSION?.trim() || "1.95.0";
 
 /**
  * CLI-mimic headers for the /alpha/generate fallback and the API-key probe,
- * aligned with the official CLI 1.88.0 wire format (`x-cli-environment:
- * production`, `x-cli-surface: cli`). The chat path sends none of these.
+ * aligned with the official CLI wire format (`x-cli-environment: production`,
+ * `x-cli-surface: cli`), which is unchanged from 1.88.0 to 1.95.0. The chat path sends
+ * none of these.
  */
 export function buildCommandCodeCliHeaders(
   apiKey: string,

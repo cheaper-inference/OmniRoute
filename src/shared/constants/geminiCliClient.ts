@@ -13,7 +13,7 @@ import {
   canStartBackgroundRefresh,
 } from "../utils/backgroundRefresh";
 
-export const GEMINI_CLI_CLIENT_VERSION = "0.1.0";
+export const GEMINI_CLI_CLIENT_VERSION = "0.72.0";
 export const GEMINI_CLI_USER_AGENT_SUFFIX = "(linux; x64)";
 
 const NPM_GEMINI_CLI_LATEST_URL = "https://registry.npmjs.org/@google/gemini-cli/latest";

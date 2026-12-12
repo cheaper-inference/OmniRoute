@@ -37,7 +37,7 @@ const future = {
   slug: "future-model",
   visibility: "list",
   supported_in_api: true,
-  minimal_client_version: "0.200.0",
+  minimal_client_version: "1.31.0",
 };
 const compatible = { slug: "account-model", visibility: "list", supported_in_api: true };
 
@@ -124,7 +124,7 @@ test("live version candidates keep their warning when the GitHub catalog is unav
     body.models.map((model) => model.id),
     [compatible.slug]
   );
-  assert.match(body.warning || "", /future-model.*OmniRoute reports 0\.160\.1.*0\.200\.0/);
+  assert.match(body.warning || "", /future-model.*OmniRoute reports 0\.160\.1.*1\.31\.0/);
   assert.equal(body.candidateModels?.[0]?.compatibilityReason, "requires-newer-client");
 });
 
@@ -137,7 +137,7 @@ test("all-too-new live inventory stays empty and explains the required version",
   const body = await get(id);
   assert.equal(body.source, "api");
   assert.deepEqual(body.models, []);
-  assert.match(body.warning || "", /future-model.*CODEX_CLIENT_VERSION=0\.200\.0/);
+  assert.match(body.warning || "", /future-model.*CODEX_CLIENT_VERSION=1\.31\.0/);
 });
 
 test("GitHub fallback explains version candidates without warning about retired or unsupported entries", async () => {
@@ -157,7 +157,7 @@ test("GitHub fallback explains version candidates without warning about retired 
   const body = await get(id);
   assert.equal(body.source, "github_catalog");
   assert.deepEqual(body.models, []);
-  assert.match(body.warning || "", /using GitHub model catalog.*future-model.*0\.200\.0/);
+  assert.match(body.warning || "", /using GitHub model catalog.*future-model.*1\.31\.0/);
   // Picker visibility does not revoke API compatibility: hidden, API-supported
   // candidates still need the newer client profile, just like listed models.
   assert.match(body.warning || "", /hidden-model/);
@@ -178,7 +178,7 @@ test("GitHub TTL cache diagnostics are recomputed after the effective version ch
   };
   const before = await get(id);
   assert.match(before.warning || "", /future-model.*0\.160\.1/);
-  process.env.CODEX_CLIENT_VERSION = "0.200.0";
+  process.env.CODEX_CLIENT_VERSION = "1.31.0";
   const after = await get(id);
   assert.equal(after.source, "github_catalog");
   assert.deepEqual(

@@ -17,7 +17,7 @@ test("workbuddy default headers enforce client identity and craft purpose", () =
   assert.equal(WORKBUDDY_DEFAULT_HEADERS["X-Product"], "SaaS");
   assert.equal(WORKBUDDY_DEFAULT_HEADERS["X-IDE-Type"], "WorkBuddy");
   assert.equal(WORKBUDDY_DEFAULT_HEADERS["X-IDE-Name"], "WorkBuddy");
-  assert.equal(WORKBUDDY_DEFAULT_HEADERS["X-IDE-Version"], "5.5.6");
+  assert.equal(WORKBUDDY_DEFAULT_HEADERS["X-IDE-Version"], "5.12.3");
   assert.equal(WORKBUDDY_DEFAULT_HEADERS["X-Requested-With"], "XMLHttpRequest");
   assert.equal(WORKBUDDY_DEFAULT_HEADERS["X-Domain"], "www.workbuddy.ai");
   assert.equal(WORKBUDDY_DEFAULT_HEADERS["X-Agent-Intent"], "craft");
@@ -169,4 +169,19 @@ test("fitSchema and fitShape normalize nested schemas and report whether they ch
   // Already normalized: a second pass is a no-op.
   assert.equal(fitSchema(schema), false);
   assert.equal(fitShape(schema), false);
+});
+
+test("workbuddy token refresh sends the same User-Agent as chat", async (t) => {
+  const { refreshWorkbuddyToken } =
+    await import("../../open-sse/services/tokenRefresh/providers/workbuddy.ts");
+  let sent: Record<string, string> = {};
+  t.mock.method(globalThis, "fetch", async (_url: unknown, init: RequestInit) => {
+    sent = init.headers as Record<string, string>;
+    return Response.json({ code: 0, data: { accessToken: "new-access", expiresIn: 3600 } });
+  });
+
+  await refreshWorkbuddyToken("refresh-token", null as never);
+
+  assert.equal(sent["User-Agent"], WORKBUDDY_USER_AGENT);
+  assert.equal(sent["X-Refresh-Token"], "refresh-token");
 });

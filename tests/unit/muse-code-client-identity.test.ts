@@ -10,7 +10,7 @@ import { __resetMuseCodeSessionsForTesting } from "../../open-sse/executors/muse
 import { getRegistryEntry } from "../../open-sse/config/providerRegistry.ts";
 
 // Muse Code subscription keys serve requests that look like the Muse Code client. These are the
-// headers Muse Code 1.4.14-R7309.1 sends on POST /v1/responses (captured from the official
+// headers Muse Code sends on POST /v1/responses (shape captured from the official 1.4.14-R7309.1
 // binary): one UUIDv7 session id repeated across the session headers, the exec surface id, and
 // the non-interactive build user agent. It sends no contributor-mode header: the model id picks it.
 

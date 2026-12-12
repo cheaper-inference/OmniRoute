@@ -12,7 +12,7 @@ import {
   canStartBackgroundRefresh,
 } from "@/shared/utils/backgroundRefresh";
 
-export const ZED_CLIENT_VERSION = "0.200.0";
+export const ZED_CLIENT_VERSION = "1.31.0";
 
 const ZED_RELEASE_URL = "https://api.github.com/repos/zed-industries/zed/releases/latest";
 export const ZED_VERSION_CACHE_TTL_MS = 6 * 60 * 60 * 1000;

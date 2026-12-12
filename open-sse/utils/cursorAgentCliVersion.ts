@@ -2,7 +2,7 @@
  * Cursor Agent CLI version for AgentService/Run impersonation.
  *
  * Wire header: `x-cursor-client-version: cli-${id}` where `id` is a dated
- * build like `2026.07.08-0c04a8a` (not the IDE `3.x` semver).
+ * build like `2026.12.04-3564be9` (not the IDE `3.x` semver).
  *
  * Resolution: CURSOR_AGENT_CLI_VERSION env, then local install detect,
  * then a disk-cached installer scrape (stale-while-revalidate), then the pin.

@@ -22,7 +22,7 @@ import { BACKGROUND_REFRESH_RETRY_AFTER_FAILURE_MS } from "@/shared/utils/backgr
 const NPM_OPENCODE_LATEST_URL = "https://registry.npmjs.org/opencode-ai/latest";
 
 /** Cold/offline fallback. Bump when the pin visibly lags the registry. */
-export const OPENCODE_CLI_VERSION_FALLBACK = "1.18.31";
+export const OPENCODE_CLI_VERSION_FALLBACK = "1.19.6";
 
 /**
  * Cold/offline pin for the opt-in OpenCode v2 client fingerprint
