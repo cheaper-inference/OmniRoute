@@ -106,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 297,
-    "ciRuns": 173,
+    "batchSeq": 298,
+    "ciRuns": 174,
     "landedPrs": 321,
     "landedBatches": 159,
     "redBatches": 18,
@@ -115,25 +115,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T14:23:44.557Z",
-      "type": "bisect-split",
-      "batchId": "b124",
-      "prs": [
-        19721,
-        20210,
-        20413,
-        20416,
-        20472,
-        21221,
-        21810,
-        21821,
-        21823
-      ],
-      "sha": "b090769d42d516559636a7ec6df10e9fd984f4d1",
-      "detail": "round of 3 prefixes of 9 PRs (2, 5, 7), all on b090769d42d5",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48322934424"
-    },
     {
       "at": "2026-12-09T14:45:22.801Z",
       "type": "checks-green",
@@ -2929,9 +2910,25 @@
       "kind": "root",
       "window": 9,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48957321111"
+    },
+    {
+      "at": "2026-12-12T09:37:09.420Z",
+      "type": "batch-started",
+      "batchId": "b298",
+      "prs": [
+        22715
+      ],
+      "sha": "d3983541c8aefc3681bbc36049ff8b1cc2c4114a",
+      "detail": "1 PR(s) on 83815c236869; window 9; stacked on b297, compared with 25148cc8ec8e",
+      "labeledAt": {
+        "22715": "2026-12-12T09:36:00Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48958559906"
     }
   ],
-  "updatedAt": "2026-12-12T09:30:14.295Z",
+  "updatedAt": "2026-12-12T09:37:10.870Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2942,5 +2939,42 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-12T09:30:08.538Z"
+  "lastFullReadAt": "2026-12-12T09:36:42.517Z",
+  "stack": [
+    {
+      "batchId": "b298",
+      "candidateRef": "omni-queue/release-v3.8.56/b298-d3983541c8ae",
+      "candidateSha": "d3983541c8aefc3681bbc36049ff8b1cc2c4114a",
+      "baseSha": "83815c236869269c0cb7796ec1f5de0b2d668be0",
+      "compareSha": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
+      "treeSha": "f2681d877bb7d5bd11a8bdb81b2b38039970307e",
+      "prs": [
+        {
+          "n": 22715,
+          "head": "3cd17f75ebe451fa0055381927a9c794823288bb",
+          "title": "fix(auth): strip OIDC issuer trailing slashes without a backtracking regex",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-12T09:36:00Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22709,
+          "head": "3e9bbfe798b877ded38b4ab433c615bd76890b73",
+          "title": "feat(electron): cut automatic network calls in the Microsoft Store edition",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-12T09:20:01Z"
+        },
+        {
+          "n": 22454,
+          "head": "7d74ca7725097ff0bea8386e542fc1c70c0a174b",
+          "title": "feat(providers): add Radar v2 plan 09 wave 5 chat providers",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-12T09:22:35Z"
+        }
+      ],
+      "startedAt": "2026-12-12T09:37:06.246Z",
+      "status": "testing"
+    }
+  ]
 }
