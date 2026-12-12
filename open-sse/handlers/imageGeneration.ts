@@ -2776,6 +2776,7 @@ async function handleCodexImageGeneration({
       };
   const fetchOneImage = async (): Promise<HostedImageOutcome> => {
     let response: Response;
+    let rawSSE: string;
     try {
       response = await fetch(providerConfig.baseUrl, {
         method: "POST",
@@ -2783,6 +2784,7 @@ async function handleCodexImageGeneration({
         body: JSON.stringify(upstreamBody),
         signal,
       });
+      rawSSE = await response.text();
     } catch (err) {
       const message = sanitizeErrorMessage(err);
       if (log) log.error("IMAGE", `${provider} fetch error: ${message}`);
@@ -2801,24 +2803,6 @@ async function handleCodexImageGeneration({
       };
     }
 
-    let rawSSE: string;
-    try {
-      rawSSE = await response.text();
-    } catch (error) {
-      return {
-        ok: false as const,
-        error: {
-          provider,
-          model,
-          status: 502,
-          startTime,
-          error: sanitizeErrorMessage(error),
-          requestBody: requestBodyForLog,
-          path: logPath,
-          submissionState: "ambiguous" as const,
-        },
-      };
-    }
     if (!response.ok) {
       const errorText = rawSSE;
       const safeError = sanitizeImageProviderError(errorText);
