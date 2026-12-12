@@ -253,7 +253,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Plan 05 W18 reserves five provider IDs as aliases (521 → 526).
   // Plan 05 W19 adds nine providers whose aliases match their IDs (526 → 535).
   // PiAPI, GoAPI and LaoZhang reserve their IDs and the pi/ggo/lz aliases (+6: 535 → 541).
-  assert.equal(RESERVED_PREFIX_COUNT, 541);
+  // Lunomi registers id and alias "lunomi" (+1: 541 → 542).
+  assert.equal(RESERVED_PREFIX_COUNT, 542);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -276,6 +277,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("lunomi"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dothoosh"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("dh"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("jembatanai"), true);

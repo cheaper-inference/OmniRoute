@@ -139,6 +139,21 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       apiKeyUrl: "https://ttoken.dev/dashboard/keys",
     },
   },
+  lunomi: {
+    id: "lunomi",
+    serviceKinds: ["llm"],
+    alias: "lunomi",
+    name: "Lunomi",
+    icon: "bolt",
+    color: "#6366F1",
+    textIcon: "LN",
+    website: "https://lunomi.io",
+    passthroughModels: true,
+    authHint: "Create an API key at https://lunomi.io/keys, then paste it here as a Bearer token.",
+    notice: {
+      apiKeyUrl: "https://lunomi.io/keys",
+    },
+  },
   "command-code": {
     id: "command-code",
     serviceKinds: ["llm"],
