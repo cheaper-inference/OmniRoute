@@ -29,7 +29,7 @@ import {
   pluginExists,
   type PluginRow,
 } from "../db/plugins";
-import type { PluginManifestWithDefaults } from "./manifest";
+import { resolvePluginConfig, type PluginManifestWithDefaults } from "./manifest";
 
 const log = logger("PLUGIN_MANAGER");
 
@@ -432,6 +432,7 @@ class PluginManager {
         permissionModel: isPluginPermissionModelEnabled(),
         pluginDir: resolvedPluginDir,
         dataDir: getPluginDataDir(this.pluginDir, name),
+        getConfig: () => resolvePluginConfig(getPluginByName(name)?.config, manifest.configSchema),
       });
 
       const hookNames: LifecycleHookName[] = [

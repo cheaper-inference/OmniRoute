@@ -70,6 +70,11 @@ export interface LoadPluginOptions {
   /** Per-call IPC hook timeout in ms. Defaults to DEFAULT_HOOK_TIMEOUT (10s); injectable
    *  so tests can exercise the timeout paths without waiting out the production value. */
   hookTimeoutMs?: number;
+
+  /** This plugin's current config, read on every hook call and exposed as `ctx.config`.
+   *  It is added at this plugin's own IPC boundary because the hook context is shared
+   *  between plugins and the config may hold secrets. */
+  getConfig?: () => Record<string, unknown>;
 }
 
 /**
@@ -173,6 +178,19 @@ const exports = plugin.default || plugin;
 // Send ready signal
 process.send({ type: "ready", hooks: Object.keys(exports).filter(k => typeof exports[k] === "function") });
 
+// A plugin may write to ctx.metadata without returning it, and that write only exists on
+// this side of IPC. Send it back with the result. Metadata that cannot be serialized is
+// left out, so it can never cost the plugin its own result (such as a block).
+function withMetadata(result, metadata) {
+  if (result !== undefined && result !== null && typeof result !== "object") return result;
+  try {
+    if (!metadata || Object.keys(JSON.parse(JSON.stringify(metadata))).length === 0) return result;
+  } catch {
+    return result;
+  }
+  return { ...result, metadata: { ...metadata, ...result?.metadata } };
+}
+
 // Handle messages from parent
 process.on("message", async (msg) => {
   if (msg.type === "call") {
@@ -182,10 +200,19 @@ process.on("message", async (msg) => {
         process.send({ type: "result", id: msg.id, error: "Hook not found" });
         return;
       }
-      const result = await handler(msg.payload);
-      process.send({ type: "result", id: msg.id, result });
+      const ctx = msg.config && msg.payload ? { ...msg.payload, config: msg.config } : msg.payload;
+      // onResponse / onError are documented as (ctx, response) and (ctx, error); both
+      // values are also on ctx for plugins that only take the context.
+      const second =
+        msg.hook === "onResponse" ? ctx.response : msg.hook === "onError" ? ctx.error : undefined;
+      const result = await handler(ctx, second);
+      process.send({
+        type: "result",
+        id: msg.id,
+        result: msg.hook === "onRequest" ? withMetadata(result, ctx?.metadata) : result,
+      });
     } catch (err) {
-      process.send({ type: "result", id: msg.id, error: err.message });
+      process.send({ type: "result", id: msg.id, error: err?.message ?? String(err) });
     }
   }
 });
@@ -326,6 +353,19 @@ export async function loadPlugin(
     removeHostScript(hostScriptPath);
   });
 
+  // A config read failure must not skip the hook: a blocking plugin still has to run.
+  const readConfig = (): Record<string, unknown> | undefined => {
+    try {
+      return options.getConfig?.();
+    } catch (err: unknown) {
+      log.error("plugin.config_read_error", {
+        name: manifest.name,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return undefined;
+    }
+  };
+
   // Call a hook in the child process with a timeout. Blocking/lifecycle hooks escalate
   // SIGTERM → SIGKILL on timeout; NOTIFICATION_HOOKS only drop the pending call.
   const callHook = (hook: string, payload: unknown, timeout = hookTimeoutMs): Promise<unknown> => {
@@ -353,7 +393,7 @@ export async function loadPlugin(
       }, timeout);
 
       pendingCalls.set(id, { resolve, reject, timer });
-      child.send({ type: "call", id, hook, payload });
+      child.send({ type: "call", id, hook, payload, config: readConfig() });
     });
   };
 
@@ -384,7 +424,9 @@ export async function loadPlugin(
   if (manifest.hooks.onResponse) {
     plugin.onResponse = async (ctx: PluginContext, response: unknown): Promise<unknown | void> => {
       try {
-        return await callHook("onResponse", { ctx, response });
+        // The hook registry passes one payload with the response already on it.
+        const value = response ?? (ctx as PluginContext & { response?: unknown }).response;
+        return await callHook("onResponse", { ...ctx, response: value });
       } catch (err: unknown) {
         log.error("plugin.onResponse_error", {
           name: manifest.name,
@@ -398,7 +440,13 @@ export async function loadPlugin(
   if (manifest.hooks.onError) {
     plugin.onError = async (ctx: PluginContext, error: Error): Promise<unknown | void> => {
       try {
-        return await callHook("onError", { ctx, error: error.message });
+        // Same single-payload shape as onResponse. An Error does not survive IPC's JSON
+        // serialization, so send its fields.
+        const thrown = error ?? (ctx as PluginContext & { error?: Error }).error;
+        return await callHook("onError", {
+          ...ctx,
+          error: { name: thrown?.name, message: thrown?.message },
+        });
       } catch (err: unknown) {
         log.error("plugin.onError_error", {
           name: manifest.name,

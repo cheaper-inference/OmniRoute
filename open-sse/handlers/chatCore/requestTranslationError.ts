@@ -29,6 +29,7 @@ export async function buildRequestTranslationErrorResult({
   model,
   provider,
   apiKeyInfo,
+  headers,
   log,
 }: {
   error: unknown;
@@ -37,13 +38,14 @@ export async function buildRequestTranslationErrorResult({
   model: string;
   provider: string;
   apiKeyInfo: unknown;
+  headers?: Record<string, string | string[] | undefined>;
   log?: LoggerLike;
 }): Promise<ReturnType<typeof createTranslationFailureResult>> {
   // ── Plugin onError hook ──
   try {
     const { runOnError } = await import("@/lib/plugins/hooks");
     await runOnError(
-      { requestId: traceId, body, model, provider, apiKeyInfo, metadata: {} },
+      { requestId: traceId, body, model, provider, apiKeyInfo, headers, metadata: {} },
       error instanceof Error ? error : new Error(String(error))
     );
   } catch (pluginErr) {
