@@ -18,6 +18,7 @@ const { getCircuitBreaker, resetAllCircuitBreakers, STATE } =
 
 const { SELF_HOP_HEADER, ownListenerSelfHopToken } =
   await import("../../open-sse/utils/selfHop.ts");
+const { resolveSemanticCacheConfig } = await import("../../open-sse/config/semanticCacheConfig.ts");
 
 const originalFetch = globalThis.fetch;
 const LIVE_TEST_HEADERS = {
@@ -201,7 +202,10 @@ test("combo live test bypasses semantic cache and forces a fresh upstream reques
     0,
     1,
     undefined,
-    outputContractOf(DEFAULT_REQUEST_BODY)
+    outputContractOf(DEFAULT_REQUEST_BODY),
+    // #22632: the production read/store paths scope the legacy signature by the
+    // routed provider; this combo runs on the seeded "openai" connection.
+    { provider: "openai", cacheByProvider: resolveSemanticCacheConfig().cacheByProvider }
   );
 
   setCachedResponse(signature, "gpt-4.1", {
