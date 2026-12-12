@@ -1499,6 +1499,21 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
       "Use only Pay-per-use (PAYG), Token Plan, or Unlimited Reseller Gateway keys. " +
       "Use the full vendor/model ID from your account's catalog at https://freeai.jembatanai.com/v1.",
   },
+  aigrow: {
+    id: "aigrow",
+    serviceKinds: ["llm"],
+    alias: "aigrow",
+    name: "AIGROW",
+    icon: "hub",
+    color: "#7C3AED",
+    textIcon: "AG",
+    passthroughModels: true,
+    website: "https://aigrow.gg/ai-api",
+    authHint:
+      "Sign in at https://aigrow.gg/dashboard, open API access, create a key and paste it here as a Bearer token.",
+    apiHint:
+      "AIGROW sells prepaid credit for Claude, GPT, Gemini, Grok, Qwen and Kimi models behind an OpenAI-compatible API at https://aigrow.gg/v1. Use the aigrow provider prefix with the exact model ID from its /v1/models catalog.",
+  },
   navy: {
     id: "navy",
     serviceKinds: ["llm"],
