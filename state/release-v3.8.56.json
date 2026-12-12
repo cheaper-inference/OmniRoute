@@ -2,7 +2,48 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b292",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b292-439a7a5dc2d1",
+    "candidateSha": "439a7a5dc2d1271a8f279c0b2c5a838e4411a2ae",
+    "baseSha": "590c5dd0a59680276e3f90fe48fc08a4c5514b2e",
+    "treeSha": "20d1049e83d0a13662ee6351e764a595c5fa6b9b",
+    "prs": [
+      {
+        "n": 22698,
+        "head": "620942b141e635e4adfbbd53929315d09d20dae4",
+        "title": "fix(routing): keep a bare Claude id on Anthropic when another provider also serves the dotted id",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-12T02:04:07Z"
+      },
+      {
+        "n": 22695,
+        "head": "c92ac23404d26e60b99aef84af0c3b9c1e73fbe1",
+        "title": "docs(privacy): correct the Radar feed copy and the privacy diagram claims",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-12T02:04:12Z"
+      },
+      {
+        "n": 22641,
+        "head": "5b53d03484be04662cddbaa59235061db611a4a6",
+        "title": "feat(providers): add the Nace Drex decisions provider (plan 05 W20b)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-12T02:05:34Z"
+      },
+      {
+        "n": 20175,
+        "head": "1419ccb925e5b9827d0b97ec9aad26bd32e3cff7",
+        "title": "fix(sse): skip local context-window hard reject for unsourced 128k fallback (#19882)",
+        "author": "zerafachris",
+        "labeledAt": "2026-12-12T02:05:41Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-12T02:14:34.646Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "590c5dd0a59680276e3f90fe48fc08a4c5514b2e",
@@ -79,8 +120,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 291,
-    "ciRuns": 167,
+    "batchSeq": 292,
+    "ciRuns": 168,
     "landedPrs": 312,
     "landedBatches": 154,
     "redBatches": 16,
@@ -88,17 +129,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T06:06:52.195Z",
-      "type": "land-blessed",
-      "batchId": "b117",
-      "prs": [
-        21945
-      ],
-      "sha": "594db8e0e77c2481f89d958e8f3d049cdc94d855",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48241038124"
-    },
     {
       "at": "2026-12-09T06:06:56.649Z",
       "type": "landed",
@@ -2952,9 +2982,31 @@
       ],
       "sha": "590c5dd0a59680276e3f90fe48fc08a4c5514b2e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48887910257"
+    },
+    {
+      "at": "2026-12-12T02:14:38.285Z",
+      "type": "batch-started",
+      "batchId": "b292",
+      "prs": [
+        22698,
+        22695,
+        22641,
+        20175
+      ],
+      "sha": "439a7a5dc2d1271a8f279c0b2c5a838e4411a2ae",
+      "detail": "4 PR(s) on 590c5dd0a596; window 9",
+      "labeledAt": {
+        "20175": "2026-12-12T02:05:41Z",
+        "22641": "2026-12-12T02:05:34Z",
+        "22695": "2026-12-12T02:04:12Z",
+        "22698": "2026-12-12T02:04:07Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48917878582"
     }
   ],
-  "updatedAt": "2026-12-12T02:04:55.106Z",
+  "updatedAt": "2026-12-12T02:14:39.808Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
