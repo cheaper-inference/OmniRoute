@@ -667,6 +667,18 @@
       "status": "retiring",
       "retiredOn": "2026-12-31",
       "replacement": null
+    },
+    "mistral-medium-3-5": {
+      "vendor": "mistral",
+      "status": "retiring",
+      "retiredOn": "2027-04-30",
+      "replacement": "mistral-large-4"
+    },
+    "voxtral-mini-2602": {
+      "vendor": "mistral",
+      "status": "retiring",
+      "retiredOn": "2027-04-30",
+      "replacement": "voxtral-mini-transcribe-3-0"
     }
   }
 }
