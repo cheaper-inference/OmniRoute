@@ -29,7 +29,7 @@ export function ReferralDisclosure({ officialUrl, referral, primary }: ReferralD
       <a
         href={referral.url}
         target="_blank"
-        rel="noopener noreferrer"
+        rel="sponsored noopener noreferrer"
         aria-describedby={labelId}
         className={buttonVariants({
           variant: referralIsPrimary ? "default" : "outline",
