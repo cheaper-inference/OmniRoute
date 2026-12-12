@@ -641,7 +641,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const modelCause = toNonEmptyString(modelsData.error);
     const discoveryFailure = asRecord(modelsData.discoveryFailure);
     const hasDiscoveryFailure = Object.keys(discoveryFailure).length > 0;
-    if (isDegradedDiscovery(modelsData)) {
+    if (isDegradedDiscovery(modelsData, logProvider)) {
       const responseError =
         modelCause || modelWarning || "Remote model discovery failed; catalog fallback not synced";
       await saveTimedCallLog({
