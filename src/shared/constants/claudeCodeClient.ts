@@ -79,9 +79,12 @@ function pickAtLeastPin(version: string | null): string {
   return version;
 }
 
-function readFreshCache(): string | null {
-  if (!cachedVersion) return null;
-  if (Date.now() - cachedAt >= CLAUDE_CODE_VERSION_CACHE_TTL_MS) return null;
+function isCacheFresh(): boolean {
+  if (!cachedVersion) return false;
+  return Date.now() - cachedAt < CLAUDE_CODE_VERSION_CACHE_TTL_MS;
+}
+
+function readCachedVersion(): string | null {
   return cachedVersion;
 }
 
@@ -91,8 +94,10 @@ function shouldAutoRefreshClaudeCodeVersion(): boolean {
 }
 
 /**
- * Sync hot path. Env override wins. Otherwise a cached registry version newer
- * than the pin, else the pin. Outside tests, a stale cache starts one
+ * Sync hot path. Env override wins. Otherwise the latest cached registry version
+ * newer than the pin (served stale-while-revalidate after the 6h TTL expires so
+ * callers never drop back to an outdated pin while a refresh is in flight or
+ * transiently failing), else the pin. Outside tests, a stale cache starts one
  * background refresh; this call itself never waits on the network.
  */
 export function getClaudeCodeClientVersion(): string {
@@ -102,31 +107,31 @@ export function getClaudeCodeClientVersion(): string {
   if (override) return override;
   if (
     shouldAutoRefreshClaudeCodeVersion() &&
-    !readFreshCache() &&
+    !isCacheFresh() &&
     !inFlight &&
     Date.now() >= nextBackgroundRefreshAt
   ) {
     void refreshClaudeCodeClientVersion();
   }
-  return pickAtLeastPin(readFreshCache());
+  return pickAtLeastPin(readCachedVersion());
 }
 
 /**
  * Which layer produced `getClaudeCodeClientVersion()` right now. Resolution is
- * dashboard override -> `CLAUDE_CODE_CLIENT_VERSION` env -> a fresh npm-registry
- * cache newer than the pin ("discovered") -> the captured pin.
+ * dashboard override -> `CLAUDE_CODE_CLIENT_VERSION` env -> a cached npm-registry
+ * version newer than the pin ("discovered") -> the captured pin.
  */
 export function getClaudeCodeClientVersionSource(): CliVersionSource {
   if (getCliVersionOverride("claude")) return "settings";
   if (getSafeEnvValue(CLAUDE_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN)) return "env";
-  if (pickAtLeastPin(readFreshCache()) !== CLAUDE_CODE_CLIENT_VERSION) return "discovered";
+  if (pickAtLeastPin(readCachedVersion()) !== CLAUDE_CODE_CLIENT_VERSION) return "discovered";
   return "default";
 }
 
 /**
- * Warm the npm cache (5s timeout, 6h TTL, coalesced, never rejects).
+ * Warm the npm cache (20s timeout, 6h TTL, coalesced, never rejects).
  * Any failure — network, non-2xx, or a payload that is not a dotted triple —
- * leaves the pin (or the previous fresh cache) in place.
+ * leaves the previously discovered cache (or the pin when cold) in place.
  */
 export function refreshClaudeCodeClientVersion(fetchImpl: FetchLike = fetch): Promise<string> {
   const override =
@@ -134,8 +139,7 @@ export function refreshClaudeCodeClientVersion(fetchImpl: FetchLike = fetch): Pr
     getSafeEnvValue(CLAUDE_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN);
   if (override) return Promise.resolve(override);
 
-  const fresh = readFreshCache();
-  if (fresh) return Promise.resolve(pickAtLeastPin(fresh));
+  if (isCacheFresh()) return Promise.resolve(pickAtLeastPin(readCachedVersion()));
 
   if (inFlight) return inFlight;
 
@@ -170,7 +174,7 @@ export function refreshClaudeCodeClientVersion(fetchImpl: FetchLike = fetch): Pr
     nextBackgroundRefreshAt =
       Date.now() +
       (resolved ? CLAUDE_CODE_VERSION_CACHE_TTL_MS : BACKGROUND_REFRESH_RETRY_AFTER_FAILURE_MS);
-    return pickAtLeastPin(resolved ?? readFreshCache());
+    return pickAtLeastPin(resolved ?? readCachedVersion());
   })();
 
   const current = inFlight;

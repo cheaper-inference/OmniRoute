@@ -1,0 +1,1 @@
+- **fix(claude):** serve the last discovered Claude Code version stale-while-revalidate across the 6h npm cache TTL (and transient refresh failures) instead of downgrading back to the pin; the default `CLAUDE_CODE_CLIENT_VERSION` pin stays `2.1.280` ([#22001](https://github.com/cheaper-inference/OmniRoute/pull/22001), part of #22000) — thanks @adevwithpurpose
