@@ -7,6 +7,7 @@ import {
   isOpenRouterPresetValue,
 } from "@/shared/constants/openRouterPreset";
 import { isValidGitHubCreditLimit } from "@omniroute/open-sse/services/githubCreditLimit.ts";
+import { isClaudeMidConversationSystemMode } from "@omniroute/open-sse/config/claudeMidConversationSystemModes.ts";
 
 function isHttpUrl(value: string): boolean {
   try {
@@ -480,12 +481,16 @@ export function validateProviderSpecificData(
     });
   }
 
-  const keepMidConversationSystem = data.keepMidConversationSystem;
-  if (keepMidConversationSystem !== undefined && typeof keepMidConversationSystem !== "boolean") {
+  validateBooleanField(data.keepMidConversationSystem, "keepMidConversationSystem", ctx);
+  if (
+    data.midConversationSystemMode != null &&
+    !isClaudeMidConversationSystemMode(data.midConversationSystemMode)
+  ) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: "providerSpecificData.keepMidConversationSystem must be a boolean",
-      path: ["keepMidConversationSystem"],
+      message:
+        "providerSpecificData.midConversationSystemMode must be demote, keep, hoist, or null",
+      path: ["midConversationSystemMode"],
     });
   }
 

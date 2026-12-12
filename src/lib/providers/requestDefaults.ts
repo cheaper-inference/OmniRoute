@@ -12,6 +12,7 @@ import {
   providerSpecificSecretKeysIn,
 } from "@/lib/db/providers/providerSpecificDataSecrets";
 import { maskStoredApiKey } from "@/shared/utils/apiKeyMask";
+import { isClaudeMidConversationSystemMode } from "@omniroute/open-sse/config/claudeMidConversationSystemModes.ts";
 
 export const CODEX_REASONING_EFFORT_VALUES = [
   "none",
@@ -270,6 +271,12 @@ export function normalizeProviderSpecificData(
     typeof normalized.keepMidConversationSystem !== "boolean"
   ) {
     delete normalized.keepMidConversationSystem;
+  }
+  if (
+    "midConversationSystemMode" in normalized &&
+    !isClaudeMidConversationSystemMode(normalized.midConversationSystemMode)
+  ) {
+    delete normalized.midConversationSystemMode;
   }
 
   // Strict chat-history repair (open-sse/utils/strictChatHistory.ts) — real booleans only.

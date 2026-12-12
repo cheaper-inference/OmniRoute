@@ -8,32 +8,21 @@
  * cached history after it never matches again and the whole conversation is re-written to
  * the cache each turn.
  *
- * Keeping those turns in place is only valid on an upstream that accepts `role: "system"`
- * inside `messages[]`. Many Anthropic-shaped relays (GLM, Kimi, MiniMax endpoints) answer such
- * a body with 400, and whether a relay accepts it is a property of that relay, not of the
- * client: a client does not always send the `mid-conversation-system-2026-04-07` beta even
- * when its relay accepts the shape. So the in-place shape is a per-connection opt-in
- * (`providerSpecificData.keepMidConversationSystem`, default off). The client's own beta is
- * still forwarded when present (applyClientAnthropicBeta, config/anthropicHeaders.ts) and is
- * never invented. Anything else keeps the legacy full hoist.
+ * Relays that can carry system roles in messages use keep mode. Relays that reject or
+ * hoist them can use demote mode to keep their position with user-role priority.
+ * The default remains full hoist, and existing keepMidConversationSystem opt-ins still work.
  */
 
-import { isClaudeCodeCompatibleProvider } from "./claudeCodeCompatible.ts";
+import {
+  resolveConfiguredClaudeMidConversationSystemMode,
+  type ClaudeMidConversationSystemMode,
+} from "../config/claudeMidConversationSystemModes.ts";
 import { FORMATS } from "../translator/formats.ts";
-
-/** Per-connection opt-in on providerSpecificData (strict boolean). */
-export function keepsMidConversationSystem(providerSpecificData: unknown): boolean {
-  return (
-    !!providerSpecificData &&
-    typeof providerSpecificData === "object" &&
-    (providerSpecificData as Record<string, unknown>).keepMidConversationSystem === true
-  );
-}
+import { isClaudeCodeCompatibleProvider } from "./claudeCodeCompatible.ts";
 
 /**
- * True when this request should keep its mid-conversation system turns in `messages[]`.
- * Only plain `anthropic-compatible-*` passthrough is covered: native `claude` keeps its own
- * model/shape policy (shouldUseMidConversationSystem) and the CC bridge builds its own body.
+ * Resolve the configured policy only for plain `anthropic-compatible-*` passthrough.
+ * Native Claude and the CC bridge still use their own independent body builders.
  */
 export function resolveClaudeMidConversationSystemPolicy({
   provider,
@@ -45,9 +34,14 @@ export function resolveClaudeMidConversationSystemPolicy({
   sourceFormat: string | null | undefined;
   targetFormat: string | null | undefined;
   providerSpecificData?: unknown;
-}): boolean {
-  if (sourceFormat !== FORMATS.CLAUDE || targetFormat !== FORMATS.CLAUDE) return false;
-  if (typeof provider !== "string" || !provider.startsWith("anthropic-compatible-")) return false;
-  if (isClaudeCodeCompatibleProvider(provider)) return false;
-  return keepsMidConversationSystem(providerSpecificData);
+}): ClaudeMidConversationSystemMode {
+  if (
+    sourceFormat !== FORMATS.CLAUDE ||
+    targetFormat !== FORMATS.CLAUDE ||
+    !provider?.startsWith("anthropic-compatible-") ||
+    isClaudeCodeCompatibleProvider(provider)
+  ) {
+    return "hoist";
+  }
+  return resolveConfiguredClaudeMidConversationSystemMode(providerSpecificData);
 }
