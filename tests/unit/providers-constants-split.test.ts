@@ -89,7 +89,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Plan 05 W19 adds nine registry-only API-key providers (328 → 337).
 // Plan 05 W20b adds Nace (337 → 338).
 // Plan 05 W20c adds ScaleDown in apikey/coverage-w20c.ts (338 → 339).
-const APIKEY_PROVIDER_COUNT = 339;
+// W15 (C2) adds six API-key providers (339 → 345).
+const APIKEY_PROVIDER_COUNT = 345;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
@@ -131,6 +132,7 @@ test(`APIKEY_PROVIDERS merges the family files into ${APIKEY_PROVIDER_COUNT} ent
     ["specialty-media", "APIKEY_PROVIDERS_SPECIALTY"],
     ["coverage-n1", "APIKEY_PROVIDERS_COVERAGE_N1"],
     ["coverage-c1", "APIKEY_PROVIDERS_COVERAGE_C1"],
+    ["coverage-c2", "APIKEY_PROVIDERS_COVERAGE_C2"],
     ["coverage-n2", "APIKEY_PROVIDERS_COVERAGE_N2"],
     ["coverage-n3", "APIKEY_PROVIDERS_COVERAGE_N3"],
     ["coverage-c3", "APIKEY_PROVIDERS_COVERAGE_C3"],

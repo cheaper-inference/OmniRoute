@@ -256,7 +256,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // PiAPI, GoAPI and LaoZhang reserve their IDs and the pi/ggo/lz aliases (+6: 535 → 541).
   // Plan 05 W20b: Nace uses the same provider ID and alias (541 → 542).
   // Plan 05 W20c reserves the ScaleDown ID as its alias (542 → 543).
-  assert.equal(RESERVED_PREFIX_COUNT, 544);
+  // W15 (C2) adds six API-key providers, and Grok Bot adds one more.
+  assert.equal(RESERVED_PREFIX_COUNT, 550);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("scaledown"), true);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);

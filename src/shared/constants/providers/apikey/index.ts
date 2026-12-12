@@ -14,6 +14,7 @@ import { APIKEY_PROVIDERS_REGIONAL } from "./regional";
 import { APIKEY_PROVIDERS_SPECIALTY } from "./specialty-media";
 import { APIKEY_PROVIDERS_COVERAGE_N1 } from "./coverage-n1";
 import { APIKEY_PROVIDERS_COVERAGE_C1 } from "./coverage-c1";
+import { APIKEY_PROVIDERS_COVERAGE_C2 } from "./coverage-c2";
 import { APIKEY_PROVIDERS_COVERAGE_N2 } from "./coverage-n2";
 import { APIKEY_PROVIDERS_COVERAGE_N3 } from "./coverage-n3";
 import { APIKEY_PROVIDERS_COVERAGE_C3 } from "./coverage-c3";
@@ -36,6 +37,7 @@ export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_SPECIALTY,
   ...APIKEY_PROVIDERS_COVERAGE_N1,
   ...APIKEY_PROVIDERS_COVERAGE_C1,
+  ...APIKEY_PROVIDERS_COVERAGE_C2,
   ...APIKEY_PROVIDERS_COVERAGE_N2,
   ...APIKEY_PROVIDERS_COVERAGE_N3,
   ...APIKEY_PROVIDERS_COVERAGE_C3,
