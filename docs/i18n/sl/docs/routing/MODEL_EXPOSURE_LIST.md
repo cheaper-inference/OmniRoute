@@ -26,9 +26,9 @@ Prednost: najprej se preveri seznam zavrnitev (zavrnjen vnos je vedno skrit, tud
 
 ## Dve dušilni točki, ne ena
 
-Lekcija iz #6512 (filter kataloga `hidePaidModels` -only še vedno dovoljuje `auto/*` pot do plačljivega modela, saj je bil kombinirani seznam kandidatov zgrajen neodvisno) velja enako tukaj. Ujemanje predikata `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) se kliče iz BOTH:
+Nauk iz #6512 (filter kataloga `hidePaidModels` -only še vedno dovoljuje, da `auto/*` usmerja do plačljivega modela, saj je bil nabor kombiniranih kandidatov izdelan neodvisno) velja enako tudi tukaj. Ujemanje predikata `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) se kliče iz BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — sam seznam `/v1/models`, pri istih 5 zapornih točkah na vir `shouldHidePaid()` že prehaja (statični `PROVIDER_MODELS`, sinhronizirane vrstice ponudnika, vrstice po meri, vrstice, podprte z vzdevki, upravljane nadomestne vrstice).
+- `src/app/api/v1/models/catalog.ts` — sam seznam `/v1/models`, pri istih 5 zapornih točkah na vir, `shouldHidePaid()` že prehaja (statični `PROVIDER_MODELS`, sinhronizirane vrstice ponudnika, vrstice po meri, vrstice, podprte z vzdevki, upravljane nadomestne vrstice), plus izvorna zanka golega ID-ja Codexa (`CODEX_NATIVE_UNPREFIXED_MODELS`) in vrstice klepeta z katalogom v živo OpenRouter (#20970).
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — poklican iz `virtualFactory.ts::buildPreparedPool` takoj po enakovrednem klicu `filterPaidOnlyCandidates()`, tako da tudi zavrnjenega modela nikoli ni mogoče izbrati v skupino kandidatov `auto/*`.
 
 ## Kaj je filtrirano NOT
@@ -48,3 +48,16 @@ Tako kot zgornji seznami spreminja samo oglas:
 - eksplicitni `provider/model` se še vedno pošilja in `GET /v1/models/{id}` ga še vedno razreši;
 - katalog armaturne plošče (`GET /api/models/catalog`, ki ga uporabljajo izbirniki modelov) ni zožen;
 - ni zrcaljen v skupine kandidatov `auto/*`, zato kombinacije `auto/*` ohranijo svoj polni bazen.
+
+## Lean katalog (`leanCatalog`)
+
+Tretja logična vrednost za izbiro, privzeto `false`, za stranke, ki se zadušijo na dolgem seznamu `/v1/models` polnem sintetičnih različic (#9418, #13562). Velja eno stikalo, samo za javno kotacijo:
+
+- `hideAutoCombos` — vgrajene kombinacije `auto/*` se ne oglašujejo;
+- `hideNoThinkVariants` — ogledala `no-think/*` se ne oglašujejo;
+- brez različic pripone napora (`-low` / `-medium` / `-high`), enak učinek kot `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- samo kanonične predpone — vsak model je naveden enkrat pod svojim pravim ID-jem ponudnika namesto dvakrat (alias + canonical). Eksplicitna poizvedba `?prefix=alias|canonical|dual` še vedno zmaga.
+
+Vaše lastne kombinacije ostanejo na seznamu. Vklopite ga** Nastavitve → Usmerjanje → Modeli API seznam** , ali z `PATCH /api/settings {"leanCatalog": true}`.
+
+Tako kot drugi seznami na tej strani spreminja samo oglaševanje: vsak skriti ID še vedno usmerja, ko je izrecno poslan, in katalog nadzorne plošče (`GET /api/models/catalog`) ni zožen.

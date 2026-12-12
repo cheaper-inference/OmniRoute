@@ -88,3 +88,120 @@ test("restoreDbBackup rejects a short copy and keeps the live database", async (
   assert.equal(countConnection("live-only"), 1, "live rows must survive a short copy");
   assert.deepEqual(stagedLeftovers(), [], "no staged file may be left behind");
 });
+
+test("restoreDbBackup keeps the live connection usable while copying the backup", async (t) => {
+  const backupId = "db_2002-01-05T00-00-00-000Z_manual.sqlite";
+  await seedLiveAndBackup(backupId);
+  const liveDb = core.getDbInstance();
+  const backupPath = path.join(core.DB_BACKUPS_DIR, backupId);
+
+  const originalCopy = fs.copyFileSync;
+  const copy = t.mock.method(
+    fs,
+    "copyFileSync",
+    (source: fs.PathLike, destination: fs.PathLike, mode?: number) => {
+      if (source === backupPath) {
+        assert.equal(core.getDbInstance(), liveDb);
+        assert.equal(countConnection("live-only"), 1);
+      }
+      originalCopy(source, destination, mode);
+    }
+  );
+
+  const result = await backupDb.restoreDbBackup(backupId);
+
+  assert.ok(copy.mock.calls.some(({ arguments: [source] }) => source === backupPath));
+  assert.equal(result.connectionCount, 20);
+  assert.equal(countConnection("live-only"), 0);
+});
+
+test("restoreDbBackup rejects a second restore while the first prepares its safety backup", async (t) => {
+  const backupId = "db_2002-01-06T00-00-00-000Z_manual.sqlite";
+  await seedLiveAndBackup(backupId);
+  const liveDb = core.getDbInstance();
+
+  const safetyBackupReady = Promise.withResolvers<void>();
+  const resumeRestore = Promise.withResolvers<void>();
+  const originalBackup = liveDb.backup.bind(liveDb);
+  t.mock.method(
+    liveDb,
+    "backup",
+    async (destination: string) => {
+      const result = await originalBackup(destination);
+      safetyBackupReady.resolve();
+      await resumeRestore.promise;
+      return result;
+    },
+    { times: 1 }
+  );
+
+  const firstRestore = backupDb.restoreDbBackup(backupId);
+  try {
+    await Promise.race([safetyBackupReady.promise, firstRestore]);
+    await assert.rejects(() => backupDb.restoreDbBackup(backupId), core.DbRestoreInProgressError);
+  } finally {
+    resumeRestore.resolve();
+    await firstRestore;
+  }
+
+  assert.equal((await firstRestore).connectionCount, 20);
+  assert.equal(countConnection("backup-conn-0"), 1);
+  assert.equal(countConnection("live-only"), 0);
+  assert.deepEqual(stagedLeftovers(), []);
+});
+
+test("restoreDbBackup blocks concurrent access until the restored database is open", async (t) => {
+  const backupId = "db_2002-01-03T00-00-00-000Z_manual.sqlite";
+  await seedLiveAndBackup(backupId);
+
+  const originalRename = fs.renameSync;
+  let concurrentError: unknown;
+  t.mock.method(fs, "renameSync", (source: fs.PathLike, destination: fs.PathLike) => {
+    if (destination === core.SQLITE_FILE) {
+      // This runs after the live connection is closed, just before replacing the file.
+      try {
+        core.getDbInstance();
+      } catch (error) {
+        concurrentError = error;
+      }
+    }
+    originalRename(source, destination);
+  });
+
+  const result = await backupDb.restoreDbBackup(backupId);
+
+  assert.deepEqual(
+    {
+      accessError: concurrentError instanceof Error ? concurrentError.name : undefined,
+      restoredConnections: result.connectionCount,
+      backupRow: countConnection("backup-conn-0"),
+      liveOnlyRow: countConnection("live-only"),
+    },
+    {
+      accessError: "DbRestoreInProgressError",
+      restoredConnections: 20,
+      backupRow: 1,
+      liveOnlyRow: 0,
+    }
+  );
+  assert.ok(concurrentError instanceof core.DbRestoreInProgressError);
+});
+
+test("restoreDbBackup allows the old database to reopen after the rename fails", async (t) => {
+  const backupId = "db_2002-01-04T00-00-00-000Z_manual.sqlite";
+  await seedLiveAndBackup(backupId);
+  const liveDb = core.getDbInstance();
+
+  const originalRename = fs.renameSync;
+  const renameError = Object.assign(new Error("EIO: restore rename failed"), { code: "EIO" });
+  t.mock.method(fs, "renameSync", (source: fs.PathLike, destination: fs.PathLike) => {
+    if (destination === core.SQLITE_FILE) throw renameError;
+    originalRename(source, destination);
+  });
+
+  await assert.rejects(() => backupDb.restoreDbBackup(backupId), renameError);
+
+  assert.notEqual(core.getDbInstance(), liveDb, "the live database must open a fresh connection");
+  assert.equal(countConnection("live-only"), 1, "live rows must survive a failed rename");
+  assert.deepEqual(stagedLeftovers(), [], "no staged file may be left behind");
+});

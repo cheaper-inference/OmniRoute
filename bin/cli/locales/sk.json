@@ -13,7 +13,8 @@
     "cancelled": "Zrušené.",
     "jsonOpt": "Výstup ako JSON",
     "yesOpt": "Preskočiť potvrdenie",
-    "positiveIntegerRequired": "Limit musí byť kladné celé číslo."
+    "positiveIntegerRequired": "Limit musí byť kladné celé číslo.",
+    "starHint": "★ OmniRoute je zadarmo. Ak to pomohlo, hviezda pomáha ostatným nájsť to: {url}"
   },
   "setup": {
     "title": "Nastavenie OmniRoute",
@@ -184,6 +185,18 @@
       "description": "Zobraziť využitie kvóty poskytovateľa",
       "provider": "Filtrovať podľa ID poskytovateľa",
       "check": "Zobraziť, či je kvóta dostupná pre novú požiadavku"
+    },
+    "agy": {
+      "description": "Zobraziť kvótu pre lokálne prihlásený účet Antigravity CLI",
+      "json": "Napíšte odpoveď na natívnu kvótu ako JSON",
+      "error": {
+        "output": "Antigravitačné použitie podporuje text a JSON. Použite --output json pre JSON.",
+        "timeout_value": "Antigravitačné použitie vyžaduje kladné --timeout v milisekundách.",
+        "not_found": "Antigravitačná CLI (agy) sa na PATH nenašla. Nainštalujte ho na https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Časový limit vyhľadávania antigravitačnej kvóty vypršal.",
+        "execution": "Nepodarilo sa spustiť opakované použitie. {message}",
+        "signal": "agy používanie bolo prerušené {signal}."
+      }
     },
     "logs": {
       "description": "Zobraziť protokoly volaní požiadaviek",
@@ -940,7 +953,31 @@
   "radar": {
     "description": "Skontrolovať a synchronizovať lokálne kanály katalógu Radar",
     "status": "Zobraziť lokálne nastavenia Radar a stav vyrovnávacej pamäte kanálov",
-    "sync": "Synchronizovať katalóg, odporúčania, ponuky a Intel prostredníctvom lokálneho servera"
+    "sync": "Synchronizovať katalóg, odporúčania, ponuky a Intel prostredníctvom lokálneho servera",
+    "star": {
+      "description": "Odomknite pomocou GitHub",
+      "statusOption": "Zobraziť stav hviezdy miestneho radaru",
+      "forgetOption": "Vymazať uloženú autorizáciu radarovej hviezdy",
+      "recheckOption": "Skontrolujte hviezdu pomocou uloženého prihlásenia GitHub",
+      "jsonOption": "Vytlačte výsledok ako JSON",
+      "prompt": "Odomknite pomocou GitHub. Zadajte {userCode} na {verificationUri}.",
+      "unlocked": "Odomknuté ako @{login}. Ďakujem za hviezdičku.",
+      "unlockedStatus": "Radar je odblokovaný.",
+      "locked": "Radar je uzamknutý. Spustite omniroute radar star, aby ste ho odomkli.",
+      "announced": "Radar bude vyžadovať hviezdu GitHub od {enforceAfter}.",
+      "notRequired": "Radar v súčasnosti nevyžaduje hviezdu GitHub.",
+      "forgotten": "Autorizácia radarovej hviezdy bola vymazaná.",
+      "not_starred": "Vašu hviezdu sa nám zatiaľ nepodarilo nájsť. Označte úložisko a potom znova skontrolujte.",
+      "recheckHint": "Navštívte https://github.com/cheaper-inference/OmniRoute, a potom spustite omniroute radar star --recheck.",
+      "expired": "Platnosť autorizácie GitHub vypršala. Znova spustite príkaz.",
+      "denied": "Autorizácia GitHub bola zamietnutá.",
+      "tryLater": "Overenie radarovou hviezdičkou je dočasne nedostupné. Skúste to znova neskôr.",
+      "tokenInvalid": "Autorizujte GitHub znova pomocou všesmerovej radarovej hviezdy.",
+      "notConfigured": "Prihlásenie GitHub nie je nakonfigurované na lokálnom serveri.",
+      "loginRequired": "Spustite omniroute radar star, aby ste autorizovali GitHub.",
+      "conflictingOptions": "Vyberte len jeden z --status, --forget alebo --recheck.",
+      "error": "Nepodarilo sa dokončiť odomknutie hviezdičkou radaru."
+    }
   },
   "resilience": {
     "description": "Skontrolovať a spravovať mechanizmy odolnosti",
@@ -1200,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Napíšte konfiguráciu, aj keď OmniRoute beží v kontajneri a cieľ nie je pripojený z hostiteľa",
+      "unknownTool": "Neznámy nástroj: {tool}. Podporované: {tools}.",
+      "unreadable": "Nepodarilo sa prečítať {path}: {reason}. Nič sa nezmenilo. Opravte súbor alebo ho upravte ručne.",
+      "failed": "Nepodarilo sa aktualizovať konfiguráciu klienta: {reason}"
+    },
     "contexts": {
       "description": "Spravovať kontexty/profily servera (pridať, použiť, zobraziť zoznam, zobraziť, odstrániť, premenovať, exportovať, importovať)"
+    },
+    "disconnect": {
+      "description": "Nasmerujte klienta späť na jeho vlastného poskytovateľa bez spustenia OmniRoute (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} nie je pripojený k OmniRoute. Niet čo meniť.",
+      "done": "Odpojené {tool} od OmniRoute. Aktualizované: {files}",
+      "noBaseline": "Nebola nájdená žiadna záloha spred OmniRoute, takže nastavenia OmniRoute boli skôr odstránené ako obnovené.",
+      "direct": "{tool} teraz priamo používa váš vlastný prihlasovací kľúč alebo kľúč poskytovateľa. Jeho požiadavky preskočia OmniRoute rozpočty, kľúčové zásady a protokoly požiadaviek a sú účtované na váš účet poskytovateľa.",
+      "reconnectHint": "Ak chcete prepnúť späť, spustite: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Spravovať jazyk zobrazenia CLI",
@@ -1215,6 +1266,14 @@
       "unknown": "Neznámy kód jazyka: {code}. Dostupné kódy zobrazíte spustením príkazu 'omniroute config lang list'.",
       "alreadySet": "Jazyk je už nastavený na {code}.",
       "envHint": "Tip: vo svojom prostredí môžete nastaviť aj OMNIROUTE_LANG={code}."
+    },
+    "reconnect": {
+      "description": "Nasmerujte klienta späť na OmniRoute s nastaveniami uloženými počas pripojenia (funguje so zastaveným OmniRoute )",
+      "alreadyConnected": "{tool} je už pripojený k OmniRoute. Niet čo meniť.",
+      "noSnapshot": "Nenašla sa žiadna záloha {tool} pripojená k OmniRoute. Pripojte ho znova z palubnej dosky (CLI Code) alebo pomocou: omniroute config set {toolId}",
+      "done": "{tool} bolo znova pripojené k OmniRoute s nastaveniami uloženými na {createdAt}. Aktualizované: {files}",
+      "missingKey": "Pre {tool} sa nenašiel žiadny uložený kľúč OmniRoute. Pred použitím nastavte OPENAI_API_KEY na váš kľúč OmniRoute API.",
+      "startHint": "Pred použitím klienta spustite OmniRoute : jeho požiadavky zlyhajú, kým nebude brána dostupná."
     }
   },
   "completion": {
@@ -1262,7 +1321,15 @@
     "repair": "Preinštalovať natívne závislosti v adresári behového prostredia",
     "repair_force": "Vynútiť preinštalovanie, aj keď sú platné",
     "clean": "Odstrániť adresár behového prostredia (uvoľní miesto na disku)",
-    "clean_yes": "Preskočiť potvrdenie"
+    "clean_yes": "Preskočiť potvrdenie",
+    "agy": {
+      "description": "Aktualizujte nainštalovaný Antigravity CLI pomocou jeho oficiálneho aktualizátora",
+      "error": {
+        "not_found": "Antigravitačná CLI (agy) sa na PATH nenašla. Najprv ho nainštalujte: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Nepodarilo sa spustiť agy aktualizáciu: {message}",
+        "signal": "Aktualizácia agy bola prerušená {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interaktívny viackolový REPL s LLM",
@@ -1282,7 +1349,7 @@
     "scaffold": "Vytvoriť základnú štruktúru nového doplnku"
   },
   "launch": {
-    "description": "Spustiť Claude Code nasmerovaný na OmniRoute (lokálne alebo vzdialene, s --profile)",
+    "description": "Spustite nástroj AI na programovanie nasmerovaný na OmniRoute: omniroute launch <tool> (Claude Code, ak nie je zadaný žiadny nástroj)",
     "token": "Token, ktorý má klient Claude odosielať (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nie je dostupný na porte {port}. Spustite ho pomocou príkazu 'omniroute serve'.",
     "notFound": "CLI 'claude' sa nenašlo v PATH.",

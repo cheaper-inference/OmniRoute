@@ -134,7 +134,8 @@ async function syntxEditPreflight(
     provider,
     null,
     allowedConnections,
-    resolvedModel
+    resolvedModel,
+    { serviceKind: "image" }
   );
   if (!credentials) {
     return errorResponse(HTTP_STATUS.UNAUTHORIZED, `No credentials for provider: ${provider}`);
@@ -789,7 +790,7 @@ async function postHandler(request: Request, _context?: unknown) {
     // them still gets the explicit paid-plan answer instead of "no credentials".
     if (
       !credentials &&
-      (await isCodexPoolPlanIneligibleForModel(resolvedModel, allowedConnections))
+      (await isCodexPoolPlanIneligibleForModel(resolvedModel, allowedConnections, "image"))
     ) {
       return errorResponse(
         HTTP_STATUS.BAD_REQUEST,
@@ -887,7 +888,8 @@ async function postHandler(request: Request, _context?: unknown) {
       parsed.provider,
       null,
       allowedConnections,
-      resolvedModel
+      resolvedModel,
+      { serviceKind: "image" }
     );
     if (!credentials) {
       return errorResponse(
@@ -1012,7 +1014,8 @@ async function postHandler(request: Request, _context?: unknown) {
       parsed.provider,
       null,
       allowedConnections,
-      resolvedModel
+      resolvedModel,
+      { serviceKind: "image" }
     );
     if (!credentials) {
       return errorResponse(
@@ -1071,7 +1074,8 @@ async function postHandler(request: Request, _context?: unknown) {
       parsed.provider,
       null,
       allowedConnections,
-      resolvedModel
+      resolvedModel,
+      { serviceKind: "image" }
     );
     if (!credentials) {
       return errorResponse(
@@ -1156,7 +1160,8 @@ async function postHandler(request: Request, _context?: unknown) {
     customProviderId,
     null,
     allowedConnections,
-    resolvedModel
+    resolvedModel,
+    { serviceKind: "image" }
   );
   if (!credentials) {
     return errorResponse(

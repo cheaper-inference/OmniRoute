@@ -4,10 +4,10 @@
 
 ---
 
-Ìgbésẹ̀ olówó. Ṣe é nípasẹ̀ Settings → Branches → Add rule, tàbí:
+Igbese eni. Waye nipasẹ Eto → Awọn ẹka → Fi ofin kun, tabi:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Èyí ń gbé Scorecard Branch-Protection sókè láti 0. `enforce_admins:false` ń jẹ́ kí ìṣàn ìdàpọ̀-síwájú tó wà tẹ́lẹ̀ lè ṣiṣẹ́; mú un le sí `true` nígbà tó bá ti dúró ṣinṣin.
+Gbigbe Scorecard Branch-Idaabobo lati 0. `enforce_admins:false` ntọju ṣiṣan iṣọpọ-iwaju ti o wa tẹlẹ ṣiṣẹ; Mu si `true` ni kete ti iduroṣinṣin.

@@ -12,6 +12,7 @@ import { resolveSelfLoopBearer } from "@/shared/middleware/chatAdmissionIdentity
 import { getProviderConnections } from "@/models";
 import { getChaosConfig, type ChaosConfig } from "@/lib/chaos/chaosConfig";
 import { POST as postChatCompletion } from "@/app/api/v1/chat/completions/route";
+import { runAsBackgroundRequest } from "@omniroute/open-sse/utils/requestPriority.ts";
 
 // Wrapped in an object (rather than called as a bare imported function) so unit
 // tests can swap it out via `mock.method(chatDispatch, "postChatCompletion", ...)`
@@ -314,7 +315,7 @@ async function dispatchToModel(
 
   try {
     const request = buildDispatchRequest(modelId, messages, maxTokens, timeoutMs, apiKey);
-    const res = await chatDispatch.postChatCompletion(request);
+    const res = await runAsBackgroundRequest(() => chatDispatch.postChatCompletion(request));
     return await parseDispatchResponse(res, ctx, start);
   } catch (err: unknown) {
     return buildDispatchErrorResult(err, ctx, start, timeoutMs);

@@ -4,28 +4,24 @@
 
 ---
 
-> **Source de référence :** `open-sse/utils/publicCreds.ts`
-> **Tests :** `tests/unit/publicCreds.test.ts`
-> **Dernière mise à jour :** 2026-08-07 — v3.8.50
-> **Public visé :** ingénieurs intégrant des fournisseurs qui distribuent des client_id / client_secret OAuth publics ou des clés d’API Web Firebase dans leurs CLI publics.
-> **Statut :** **OBLIGATOIRE** pour tout nouveau code qui intègre des identifiants provenant de services en amont.
+> **Source de vérité :** `open-sse/utils/publicCreds.ts`** Essais :** `tests/unit/publicCreds.test.ts`** Public:** Ingénieurs intégrant des fournisseurs qui expédient des clés publiques OAuth client_id / client_secret / Firebase Web API dans leur CLIs public.** Statut:****MANDATORY** pour tout nouveau code intégrant des identifiants en amont.
 
 ## Pourquoi cela existe
 
-- [OAuth 2.0 pour les applications natives (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — les client_id / client_secret OAuth des applications installées sont publics ; PKCE assure la sécurité réelle.
-- [Clés d’API Firebase](https://firebase.google.com/docs/projects/api-keys) — les identifiants des clients Web sont publics par conception.
+- [OAuth 2.0 pour les applications natives (PKCE)](https://developers.google.com/identity/protocols/oauth2/native-app) — OAuth client_id / client_secret pour les applications installées sont publiques ; PKCE fournit la sécurité réelle.
+- [Clés Firebase API Les](https://firebase.google.com/docs/projects/api-keys) identifiants des clients Web — sont publics de par leur conception.
 
-OmniRoute doit intégrer ces valeurs afin que les utilisateurs qui ne configurent pas de fichier `.env` bénéficient tout de même d’un flux OAuth fonctionnel dès le départ. Sans valeur de secours intégrée, les fournisseurs Gemini / Antigravity cessent de fonctionner pour tout utilisateur qui suit la méthode « cloner et exécuter ».
+OmniRoute doit intégrer ces valeurs afin que les utilisateurs qui ne configurent pas `.env` obtiennent toujours un flux OAuth fonctionnel prêt à l'emploi. Sans solution de secours intégrée, les fournisseurs Gemini / Antigravity cessent de fonctionner pour tout utilisateur qui suit le chemin « il suffit de cloner et d'exécuter ».
 
-Cependant, les valeurs littérales telles que `AIzaSy…`, `GOCSPX-…` et `…apps.googleusercontent.com` sont détectées par **GitHub Secret Scanning**, **Semgrep** et d’autres analyseurs de motifs similaires. Chaque version génère un flux bruyant de faux positifs, la protection contre les poussées bloque des commits légitimes et les opérateurs finissent par ne plus faire confiance au flux d’alertes.
+Cependant, les valeurs littérales comme `AIzaSy…`, `GOCSPX-…`, `…apps.googleusercontent.com` correspondent à** Analyse secrète GitHub** ,** Semgrep** , et des scanners de modèles similaires. Chaque version devient un flux bruyant de faux positifs, la protection push bloque les validations légitimes et les opérateurs cessent de faire confiance au flux d'alertes.
 
-L’utilitaire `open-sse/utils/publicCreds.ts` répond simultanément à ces deux contraintes :
+L'assistant `open-sse/utils/publicCreds.ts` résout les deux contraintes à la fois :
 
-- Il intègre l’identifiant public sous la forme d’une **séquence d’octets masquée par XOR** (aucun motif détectable par les analyseurs dans le code source).
-- Il le décode à l’exécution via `decodePublicCred` / `resolvePublicCred`.
-- Il détecte les valeurs brutes qui suivent déjà des préfixes connus (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) et les transmet sans modification, afin que les utilisateurs disposant de valeurs brutes dans leur fichier `.env` existant continuent à bénéficier d’un fonctionnement correct avec **zéro migration**.
+- Incorpore l'identifiant public en tant que** Séquence d'octets masquée XOR** (pas de modèle de scanner dans la source).
+- Décode au moment de l'exécution via `decodePublicCred` / `resolvePublicCred`.
+- Détecte les valeurs brutes qui suivent déjà des préfixes bien connus (`AIza`, `GOCSPX-`, `<digits>-<32hex>.apps.googleusercontent.com`, `Iv1.<hex>`) et les transmet sans modification, afin que les utilisateurs ayant des valeurs brutes dans leur `.env` existant continuent à travailler avec** zéro migration** .
 
-Il s’agit d’**obscurcissement, et non de chiffrement.** Toute personne lisant le code source peut récupérer la valeur — ce qui est acceptable, car cette valeur est publique par conception. Le seul objectif est d’éviter les correspondances avec les expressions régulières des analyseurs.
+C'est** l'obscurcissement, pas le cryptage.** Toute personne lisant la source peut récupérer la valeur — ce qui est très bien car la valeur est publique par conception. Le seul objectif est d'éviter les correspondances d'expressions régulières du scanner.
 
 ## Le modèle obligatoire
 

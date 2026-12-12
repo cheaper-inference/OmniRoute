@@ -5,19 +5,14 @@
 ---
 
 > **Fonte da verdade:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Última atualização:** 2026-06-28 — v3.8.40
 
-O OmniRoute pode expor seu servidor local (`http://localhost:20128`) à internet
-pública por meio de três backends de túnel. Isso é útil para:
+OmniRoute pode expor seu servidor local (`http://localhost:20128`) à Internet pública por meio de três backends de túnel. Isso é útil para:
 
-- Callbacks de OAuth de provedores de nuvem (Antigravity, Gemini, Cursor) que precisam de uma
-  URL de redirecionamento acessível publicamente.
-- Compartilhar sua instância local com colegas de equipe sem implantar uma VM.
-- Testes em dispositivos móveis, remotos ou entre redes.
+- retornos de chamada OAuth de provedores de nuvem (Antigravity, Gemini, Cursor) que precisam de um redirecionamento URL acessível publicamente.
+- Compartilhando sua instância local com colegas de equipe sem implantar um VM.
+- Testes móveis, remotos ou entre redes.
 
-Todos os três backends são gerenciados no próprio processo — o OmniRoute inicia/interrompe o
-binário ou SDK subjacente pelo painel ou pela API REST. Nenhuma configuração de
-proxy reverso ou systemd é necessária.
+Todos os três back-ends são gerenciados em processo — OmniRoute starts/stops o binário subjacente ou SDK do painel ou REST API. Nenhuma configuração de proxy reverso ou systemd é necessária.
 
 ## Visão geral dos backends
 

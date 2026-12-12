@@ -32,6 +32,7 @@ export {
   getRecentLogs,
 } from "./usage/usageHistory";
 export type { PendingRequestIdentity, PendingRequestOwner } from "./usage/usageHistory";
+export { recordMissingUsageMetrics } from "./observability/usageMetrics";
 export { getConnectionSpeedStats } from "./usage/connectionSpeedStats";
 
 export { calculateCost } from "./usage/costCalculator";

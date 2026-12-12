@@ -330,6 +330,11 @@ jobs:
       # 38904652365, 38907575198 and 39010473398, amd64 and arm64 green (27-55 min). It stays
       # at or above build.yml's native webpack floor (10240 MB), never below it
       # (tests/unit/docker-publish-build-heap-14325.test.ts).
+      # BuildKit attaches SPDX SBOM and SLSA provenance to each per-architecture digest index.
+      # The merge job's imagetools create carries them into the tags, and
+      # docker-image-complete.mjs ignores their unknown/unknown entries.
+      # Like other supply-chain tools, the Syft scanner is pinned by digest: update version and
+      # digest together.
       - name: Build and push platform image by digest
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
@@ -341,6 +346,8 @@ jobs:
             OMNIROUTE_USE_TURBOPACK=0
             OMNIROUTE_BUILD_MEMORY_MB=12288
           outputs: type=image,push-by-digest=true,name-canonical=true,push=true
+          sbom: generator=docker/buildkit-syft-scanner:1.13.0@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430
+          provenance: mode=max
           tags: |
             ${{ env.IMAGE_NAME }}
             ${{ env.GHCR_IMAGE_NAME }}
@@ -361,6 +368,8 @@ jobs:
             OMNIROUTE_USE_TURBOPACK=0
             OMNIROUTE_BUILD_MEMORY_MB=12288
           outputs: type=image,push-by-digest=true,name-canonical=true,push=true
+          sbom: generator=docker/buildkit-syft-scanner:1.13.0@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430
+          provenance: mode=max
           tags: |
             ${{ env.IMAGE_NAME }}
             ${{ env.GHCR_IMAGE_NAME }}
@@ -443,6 +452,8 @@ jobs:
             OMNIROUTE_USE_TURBOPACK=0
             OMNIROUTE_BUILD_MEMORY_MB=12288
           outputs: type=image,push-by-digest=true,name-canonical=true,push=true
+          sbom: generator=docker/buildkit-syft-scanner:1.13.0@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430
+          provenance: mode=max
           tags: |
             ${{ env.IMAGE_NAME }}
             ${{ env.GHCR_IMAGE_NAME }}
@@ -467,6 +478,8 @@ jobs:
             OMNIROUTE_USE_TURBOPACK=0
             OMNIROUTE_BUILD_MEMORY_MB=12288
           outputs: type=image,push-by-digest=true,name-canonical=true,push=true
+          sbom: generator=docker/buildkit-syft-scanner:1.13.0@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430
+          provenance: mode=max
           tags: |
             ${{ env.IMAGE_NAME }}
             ${{ env.GHCR_IMAGE_NAME }}
@@ -830,6 +843,11 @@ jobs:
           format: cyclonedx-json
           output-file: sbom-image.cdx.json
           artifact-name: sbom-image.cdx.json
+          # The job only has contents: read, so the action's default upload to the
+          # GitHub Release failed on every release ("Not Found") behind
+          # continue-on-error. The SBOM stays a run artifact; with the release
+          # upload off, an error on this step is a real SBOM failure.
+          upload-release-assets: false
 
       # Visibility scan: reports HIGH + CRITICAL into the SARIF (Security tab) but
       # never blocks (exit-code 0). The blocking gate below narrows to CRITICAL.
@@ -895,7 +913,7 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: diegosouzapw/omniroute
           short-description: "OmniRoute by Cheaper Inference. Created by Diego Souza. Unified AI router, MIT, self-hosted, free."
-          readme-filepath: ./README.md
+          readme-filepath: ./deploy/dockerhub/README.md
 
   # Every published variant is scanned, not only the base image the merge job gates: the -web,
   # -bun and -web-bun images were never scanned before, and 3.8.54-web-bun carried 866 HIGH

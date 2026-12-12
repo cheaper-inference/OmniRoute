@@ -5,14 +5,14 @@ import path from "path";
 import { spawn } from "child_process";
 import { getHermesHome } from "@/lib/cli-helper/config-generator/hermesHome";
 import { getPiModelsPath } from "./piConfig";
-import { getCachedLoginShellPath, mergeShellPath } from "./loginShellPath";
+import { ensureLoginShellPath, getCachedLoginShellPath, mergeShellPath } from "./loginShellPath";
 import { withSettingsFallback } from "./cliInstallFallback";
 import { GROK_BUILD_RUNTIME_ENTRY, AMP_RUNTIME_ENTRY } from "./cliRuntimeGrokBuild";
 import { WHYCODES_RUNTIME_ENTRY } from "./cliRuntimeWhyCodes";
 import { isLocationTrusted, findKnownPathMatch } from "./cliRuntimeKnownPath";
 import { buildHealthcheckPath } from "./cliRuntimeHealthcheckPath";
 import { appendWindowsKnownBinPaths, mergeWindowsLookupPath } from "./cliRuntimeWindowsNode";
-import { getNpmGlobalPrefix } from "./cliRuntimeNpmPrefix";
+import { ensureNpmGlobalPrefix, getNpmGlobalPrefix } from "./cliRuntimeNpmPrefix";
 import {
   findRunnableAlternate,
   listPosixPathCandidates,
@@ -774,6 +774,9 @@ const getNvmNodePath = (): string | null => {
   return null;
 };
 
+export const ensureCliLookupPaths = () =>
+  Promise.all([ensureNpmGlobalPrefix(), ensureLoginShellPath()]);
+
 export const getLookupEnv = () => {
   const env = { ...process.env };
   const extraPaths = getExtraPaths();
@@ -781,7 +784,7 @@ export const getLookupEnv = () => {
 
   // #3321: on macOS GUI/Electron the inherited PATH is truncated (no Homebrew/nvm/volta),
   // so CLI detection and CLI spawns can't find tools the user actually has installed.
-  // Enrich with the login-shell PATH (cached, darwin-only, fail-safe → null elsewhere).
+  // Enrich with the cached login-shell PATH on macOS and Linux.
   const loginShellPath = getCachedLoginShellPath();
   const enrichedPath = loginShellPath ? mergeShellPath(basePath, loginShellPath) : basePath;
 
@@ -941,6 +944,7 @@ export const checkKnownPath = async (commandPath: string) => {
     //
     // #7753: also trust the pre-resolution `commandPath` itself, not just `realPath`
     // — see isLocationTrusted() in cliRuntimeKnownPath.ts for the rationale.
+    await ensureNpmGlobalPrefix();
     const isWithinExpected = await isLocationTrusted(
       commandPath,
       realPath,
@@ -1272,6 +1276,7 @@ export const getCliRuntimeStatus = async (toolId: string) => {
     };
   }
 
+  await ensureCliLookupPaths();
   const env = getLookupEnv();
   const commands = resolveToolCommands(toolId);
   const requiresBinary = tool.requiresBinary !== false;

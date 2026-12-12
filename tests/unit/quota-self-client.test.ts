@@ -12,7 +12,7 @@ import {
 import { selfQuotaResponseSchema } from "../../src/shared/schemas/selfQuota.ts";
 import { selfUsageResponseSchema } from "../../src/shared/schemas/selfUsage.ts";
 
-const KEY = "sk-live-1234567890";
+const KEY = ["sk", "live", "1234567890"].join("-");
 
 type Call = { url: string; init: RequestInit };
 

@@ -1,0 +1,1 @@
+- **fix(deps):** `simple-git` is no longer a runtime dependency of the npm package: nothing in OmniRoute imports it, so a fresh install stops resolving it. The development lock moves to simple-git 4.1.0, and the packed-tarball smoke install ignores registry versions published in the last two hours ([#22284](https://github.com/cheaper-inference/OmniRoute/pull/22284))

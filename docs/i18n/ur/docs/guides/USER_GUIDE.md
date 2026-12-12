@@ -245,33 +245,41 @@ Models: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ---
 
-## 🎨 کومبوز
+## 🎨 کومبوس
 
-آپ ہر کارڈ کے ہینڈل کو گھسیٹ کر براہِ راست **ڈیش بورڈ → کومبوز** میں کومبو کارڈز کی ترتیب بدل سکتے ہیں۔ ترتیب SQLite میں محفوظ ہوتی ہے اور دوبارہ لوڈ کرنے پر بحال ہو جاتی ہے۔
+آپ کومبو کارڈز کو براہ راست دوبارہ ترتیب دے سکتے ہیں۔** ڈیش بورڈ → کومبوس** ہر کارڈ پر ہینڈل گھسیٹ کر۔ آرڈر کو SQLite میں محفوظ کیا جاتا ہے اور دوبارہ لوڈ کرنے پر بحال کیا جاتا ہے۔
 
-### مثال 1: سبسکرپشن کا زیادہ سے زیادہ استعمال → سستا بیک اپ
+### ایک فراہم کنندہ، ماڈل، یا اکاؤنٹ تلاش کریں۔
 
-```
-ڈیش بورڈ → کومبوز → نیا بنائیں
+کومبو بنائیں یا ترمیم کریں میں، مرحلہ وار فراہم کنندہ، ماڈل، اکاؤنٹ، اور کومبو حوالہ چننے والوں میں ایک مقامی تلاش کا میدان شامل ہے۔ دکھائے گئے نام، شناخت کنندہ، فراہم کنندہ کے عرف یا ماڈل کے ذریعہ تلاش کریں، پھر کسی نتیجے پر کلک کریں یا تیر والے بٹنوں کا استعمال کریں اور Enter کریں۔ ایک سے زیادہ تلاش کی اصطلاحات سبھی کو مماثل ہونا چاہیے۔ تلاش کو صاف کرنے یا Escape کو دبانے سے منتخب قدر میں کوئی تبدیلی نہیں ہوتی۔
 
-نام: premium-coding
-ماڈلز:
-  1. cc/claude-opus-4-7 (بنیادی سبسکرپشن)
-  2. glm/glm-4.7 (سستا بیک اپ، $0.6/1M)
-  3. minimax/MiniMax-M2.7 (سب سے سستا متبادل، $0.3/1M)
+تلاش کرتے وقت خودکار اکاؤنٹ کا انتخاب نظر آتا ہے۔ اس کے اختیاری اکاؤنٹ کی پابندی کی فہرست میں ایک الگ فلٹر ہے: مرئی نتائج سے باہر منتخب اکاؤنٹس منتخب رہتے ہیں، اور شمار میں وہ شامل ہوتے ہیں۔ ای میل کی رازداری آن ہونے کے دوران پوشیدہ ای میل کے ٹکڑے تلاش کے قابل نہیں ہوتے ہیں۔ قدم شامل کریں اور کامبو کو معمول کے مطابق محفوظ کریں۔ کوئی سوال ٹائپ کرنے سے کچھ محفوظ یا ٹیسٹ نہیں ہوتا ہے۔
 
-CLI میں استعمال کریں: premium-coding
-```
+وہی مقامی تلاش کنکشن ٹیسٹ ماڈلز، کسٹم CLI ڈیفالٹ اور عرفی ماڈلز، اور محفوظ شدہ پراکسی انتخاب کے لیے دستیاب ہے۔ موجودہ محفوظ کرنے، لاگو کرنے، اور جانچ کے اقدامات الگ رہتے ہیں۔
 
-### مثال 2: صرف مفت (صفر لاگت)
+### مثال 1: سبسکرپشن کو زیادہ سے زیادہ → سستا بیک اپ
 
 ```
-نام: free-combo
-ماڈلز:
-  1. if/kimi-k2.7-code (مفت رسائی کے طور پر درج؛ فراہم کنندہ کی حدود لاگو ہو سکتی ہیں)
-  2. kr/qwen3-coder-next (Kiro کا مفت متبادل)
+Dashboard → Combos → Create New
 
-لاگت: فی الحال $0 کے طور پر درج؛ شرائط اور دستیابی تبدیل ہو سکتی ہیں
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### مثال 2: صرف مفت (زیرو لاگت)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -431,7 +439,7 @@ omniroute autostart disable
 ### VPS تعیناتی
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -513,8 +521,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -598,28 +606,28 @@ post_install() {
 
 ### ماحولیاتی متغیرات
 
-| متغیر                                   | طے شدہ                         | تفصیل                                                                                                                                                 |
-| --------------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | _(خود کار طریقے سے تیار کردہ)_ | JWT پر دستخط کرنے والا خفیہ — پہلی بار خود کار طریقے سے تیار ہوا اور `server.env` پر قائم رہا۔ جب ڈیٹا ڈائرکٹری عارضی ہو تو اسے واضح طور پر سیٹ کریں۔ |
-| `INITIAL_PASSWORD`                      | _(غیر سیٹ)_                    | پہلے لاگ ان پاس ورڈ۔ npm/source انسٹالز `CHANGEME` سے شروع ہوتے ہیں: اسے تبدیل کریں۔ غیر سیٹ کریں: آن بورڈنگ وزرڈ                                     |
-| `DATA_DIR`                              | `~/.omniroute`                 | ڈیٹا ڈائرکٹری (ڈی بی، استعمال، لاگز)                                                                                                                  |
-| `PORT`                                  | فریم ورک ڈیفالٹ                | سروس پورٹ (مثال کے طور پر `20128` )                                                                                                                   |
-| `HOSTNAME`                              | فریم ورک ڈیفالٹ                | میزبان کو پابند کریں (Docker ڈیفالٹس `0.0.0.0` پر )                                                                                                   |
-| `NODE_ENV`                              | رن ٹائم ڈیفالٹ                 | تعیناتی کے لیے `production` سیٹ کریں۔                                                                                                                 |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`       | عوامی بنیاد URL ڈیش بورڈ پر آ گیا اور سرور کے سامنے آ گیا (وراثت `BASE_URL` کی جگہ لے لیتا ہے)                                                        |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`        | کلاؤڈ سنک اینڈ پوائنٹ بیس URL (لیگیسی `CLOUD_URL` کی جگہ لے لیتا ہے)                                                                                  |
-| `API_KEY_SECRET`                        | _(خود کار طریقے سے تیار کردہ)_ | HMAC سیکریٹ فار جنریٹڈ API کیز — پہلے رن پر خود کار طریقے سے تیار کی گئی اور `server.env` تک برقرار رہی                                               |
-| `REQUIRE_API_KEY`                       | `false`                        | `/v1/*` پر Bearer API کلید کو نافذ کریں۔                                                                                                              |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                        | تصدیق شدہ ڈیش بورڈ صارفین کو مطالبہ پر مکمل ذخیرہ شدہ API کلیدی اقدار کو ظاہر کرنے کی اجازت دیں۔                                                      |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                           | کیشڈ پرووائیڈر لمٹس ڈیٹا کے لیے سرور سائیڈ ریفریش کیڈینس؛ UI ریفریش بٹن اب بھی دستی مطابقت پذیری کو متحرک کرتے ہیں۔                                   |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                        | writes/import/restore سے پہلے خودکار SQLite سنیپ شاٹس کو غیر فعال کریں۔ دستی بیک اپ اب بھی کام کرتے ہیں۔                                              |
-| `APP_LOG_TO_FILE`                       | `true`                         | ایپلیکیشن اور آڈٹ لاگ آؤٹ پٹ کو ڈسک پر فعال کرتا ہے۔                                                                                                  |
-| `AUTH_COOKIE_SECURE`                    | `false`                        | `Secure` auth کوکی کو مجبور کریں ( HTTPS ریورس پراکسی کے پیچھے)                                                                                       |
-| `CLOUDFLARED_BIN`                       | غیر سیٹ                        | منظم ڈاؤن لوڈ کے بجائے موجودہ `cloudflared` بائنری استعمال کریں۔                                                                                      |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                        | منظم فوری سرنگوں کے لیے ٹرانسپورٹ (`http2`، `quic`، یا `auto`)                                                                                        |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                          | MB میں Node.js ہیپ کی حد                                                                                                                              |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                           | زیادہ سے زیادہ پرامپٹ کیشے اندراجات                                                                                                                   |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                          | زیادہ سے زیادہ سیمنٹک کیشے اندراجات                                                                                                                   |
+| متغیر                                   | طے شدہ                   | تفصیل                                                                                                                                                 |
+| --------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                            | _(آٹو جنریٹڈ)_           | JWT پر دستخط کرنے والا خفیہ — پہلی بار خود کار طریقے سے تیار ہوا اور `server.env` پر قائم رہا۔ جب ڈیٹا ڈائرکٹری عارضی ہو تو اسے واضح طور پر سیٹ کریں۔ |
+| `INITIAL_PASSWORD`                      | _(غیر سیٹ)_              | پہلے لاگ ان پاس ورڈ۔ npm/source انسٹالز `CHANGEME` سے شروع ہوتے ہیں: اسے تبدیل کریں۔ غیر سیٹ کریں: آن بورڈنگ وزرڈ                                     |
+| `DATA_DIR`                              | `~/.omniroute`           | ڈیٹا ڈائرکٹری (ڈی بی، استعمال، لاگز)                                                                                                                  |
+| `PORT`                                  | فریم ورک ڈیفالٹ          | سروس پورٹ (مثال کے طور پر `20128` )                                                                                                                   |
+| `HOSTNAME`                              | فریم ورک ڈیفالٹ          | میزبان کو پابند کریں (Docker ڈیفالٹس `0.0.0.0` پر )                                                                                                   |
+| `NODE_ENV`                              | رن ٹائم ڈیفالٹ           | تعیناتی کے لیے `production` سیٹ کریں۔                                                                                                                 |
+| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128` | عوامی بنیاد URL ڈیش بورڈ پر ظاہر ہوا اور سرور کے سامنے آ گیا (وراثت `BASE_URL` کی جگہ لے لیتا ہے)                                                     |
+| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`  | کلاؤڈ سنک اینڈ پوائنٹ بیس URL (لیگیسی `CLOUD_URL` کی جگہ لے لیتا ہے)                                                                                  |
+| `API_KEY_SECRET`                        | _(آٹو جنریٹڈ)_           | HMAC سیکریٹ فار جنریٹڈ API کیز — پہلے رن پر خود کار طریقے سے تیار کی گئی اور `server.env` پر برقرار رہی                                               |
+| `REQUIRE_API_KEY`                       | `false`                  | `/v1/*` پر Bearer API کلید کو نافذ کریں۔                                                                                                              |
+| `ALLOW_API_KEY_REVEAL`                  | `false`                  | تصدیق شدہ ڈیش بورڈ صارفین کو مطالبہ پر مکمل ذخیرہ شدہ API کلیدی اقدار کو ظاہر کرنے کی اجازت دیں۔                                                      |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                     | کیشڈ پرووائیڈر لمٹس ڈیٹا کے لیے سرور سائیڈ ریفریش کیڈینس؛ UI ریفریش بٹن اب بھی دستی مطابقت پذیری کو متحرک کرتے ہیں۔                                   |
+| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                  | writes/import/restore سے پہلے خودکار SQLite سنیپ شاٹس کو غیر فعال کریں۔ دستی بیک اپ اب بھی کام کرتے ہیں۔                                              |
+| `APP_LOG_TO_FILE`                       | `true`                   | ایپلیکیشن اور آڈٹ لاگ آؤٹ پٹ کو ڈسک پر فعال کرتا ہے۔                                                                                                  |
+| `AUTH_COOKIE_SECURE`                    | `false`                  | `Secure` auth کوکی کو مجبور کریں ( HTTPS ریورس پراکسی کے پیچھے)                                                                                       |
+| `CLOUDFLARED_BIN`                       | غیر سیٹ                  | منظم ڈاؤن لوڈ کے بجائے موجودہ `cloudflared` بائنری استعمال کریں۔                                                                                      |
+| `CLOUDFLARED_PROTOCOL`                  | `http2`                  | منظم فوری سرنگوں کے لیے ٹرانسپورٹ (`http2`، `quic`، یا `auto`)                                                                                        |
+| `OMNIROUTE_MEMORY_MB`                   | `512`                    | MB میں Node.js ہیپ کی حد                                                                                                                              |
+| `PROMPT_CACHE_MAX_SIZE`                 | `50`                     | زیادہ سے زیادہ پرامپٹ کیشے اندراجات                                                                                                                   |
+| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                    | زیادہ سے زیادہ سیمنٹک کیشے اندراجات                                                                                                                   |
 
 مکمل ماحولیاتی متغیر حوالہ کے لیے، [README](../README.md) دیکھیں۔
 
@@ -630,55 +638,72 @@ post_install() {
 <details>
 <summary><b>تمام دستیاب ماڈلز دیکھیں</b></summary>
 
-> ذیل کی فہرست v3.8.0 کے لیے `open-sse/config/providerRegistry.ts` سے مرتب کی گئی ہے۔ کلاؤڈ کیٹلاگز (Gemini، OpenRouter وغیرہ) متحرک طور پر ہم وقت ساز ہوتے ہیں — مکمل لائیو کیٹلاگ کے لیے **Dashboard → Providers → [provider] → Available Models** کھولیں یا `GET /api/models/catalog` کو کال کریں۔
+> ذیل کی فہرست `open-sse/config/providerRegistry.ts` سے v3.8.0 کے لیے تیار کی گئی ہے۔ کلاؤڈ کیٹلاگ (Gemini، OpenRouter، وغیرہ) کو مکمل لائیو کیٹلاگ کھلنے کے لیے متحرک طور پر — مطابقت پذیری کی جاتی ہے** ڈیش بورڈ → فراہم کنندگان → [provider] → دستیاب ماڈلز** یا `GET /api/models/catalog` پر کال کریں۔
 >
-> اگر کسی provider کی بلٹ اِن فہرست میں تبدیلی آ گئی ہو تو لائیو اپاسٹریم کیٹلاگ حاصل کرنے کے لیے اس صفحے پر **Import from /models** استعمال کریں (یا **Auto-Sync** فعال کریں)۔ اس کی v3.8.50 میں LLM7.io (`gemini-3.1-flash-lite`) اور UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) کے لیے تصدیق کی گئی؛ اسی ٹیسٹ مرحلے کے دوران Pollinations کی گمنام رسائی اپاسٹریم کی حدود تک محدود رہی۔
+> اگر فراہم کنندہ کی بلٹ ان لسٹ بڑھ گئی ہے تو استعمال کریں۔** /ماڈلز سے درآمد کریں۔** اس صفحہ پر (یا فعال کریں۔** خودکار مطابقت پذیری** ) براہ راست اپ اسٹریم کیٹلاگ کو کھینچنے کے لیے۔ اس کی تصدیق LLM7.io (`gemini-3.1-flash-lite`) اور UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) کے لیے v3.8.50 میں کی گئی تھی۔ اسی ٹیسٹ پاس کے دوران پولینیشن کی گمنام رسائی اپ اسٹریم تک محدود رہی۔
 
-**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude کوڈ (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ کوشش کی سطحیں: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`)، `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ کوشش کے درجات: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`) , `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — مفت OAuth: **Dashboard → Providers → Kiro → Available Models** کے تحت دکھائے گئے لائیو کیٹلاگ کا استعمال کریں۔ دستیابی اکاؤنٹ اور پلان پر منحصر ہے۔
+**Kiro (`kr/`)** — FREE OAuth: نیچے دکھایا گیا لائیو کیٹلاگ استعمال کریں۔** ڈیش بورڈ → فراہم کرنے والے → Kiro → دستیاب ماڈلز** . دستیابی کا انحصار اکاؤنٹ اور پلان پر ہے۔
 
-**Qoder (`if/`)** — مفت OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/ماہ فلیٹ یا فی استعمال: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo فلیٹ یا فی استعمال: `kimi/kimi-k2.6`، `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — API کلید: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** — API کلید: `ds/deepseek-v4-pro`، `ds/deepseek-v4-flash`
 
-**Groq (`groq/`)** — انتہائی تیز: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
+**Groq (`groq/`)** — الٹرا فاسٹ: `groq/llama-3.3-70b-versatile`، `groq/meta-llama/llama-4-maverick-17b-128e-instruct`، `groq/qwen/qwen3-32b`، `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok مقامی: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok مقامی: `xai/grok-4.3`، `xai/grok-4.20-multi-agent-0309`، `xai/grok-4.20-0309-reasoning`، `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — EU پر میزبانی شدہ: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — EU کی میزبانی: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral 2026-12-31 کو Codestral کو ریٹائر کرتا ہے؛ OmniRoute اس تاریخ سے 410 کے ساتھ اسے مسترد کرتا ہے)
 
-**Perplexity (`pplx/`)** — تلاش سے تقویت یافتہ: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**پریشانی (`pplx/`)** — تلاش بڑھا ہوا: `pplx/sonar-deep-research`، `pplx/sonar-reasoning-pro`، `pplx/sonar-pro`، `pplx/sonar`
 
-**Together AI (`together/`)** — اوپن سورس: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (مفت)، `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — اوپن سورس: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (مفت)، `together/meta-llama/Llama-Vision-Free`، `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`، `together/deepseek-ai/DeepSeek-R1`، `together/Qwen/Qwen3-235B-A22B`، `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — تیز inference: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — فاسٹ انفرنس: `fireworks/accounts/fireworks/models/kimi-k2p6`، `fireworks/accounts/fireworks/models/minimax-m2p7`، `fireworks/accounts/fireworks/models/qwen3p6-plus`، `fireworks/accounts/fireworks/models/glm-5p1`، `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — ویفر پیمانے پر: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Wafer-scale: `cerebras/zai-glm-4.7`، `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — RAG پر مرکوز: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG پر مرکوز: `cohere/command-a-reasoning-08-2025`، `cohere/command-a-vision-07-2025`، `cohere/command-a-03-2025`، `cohere/command-r-08-2024`
 
 **NVIDIA NIM (`nvidia/`)** — انٹرپرائز: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama کلاؤڈ (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: Google سے API کلید کے مطابق لائیو ہم وقت ساز ہوتا ہے — کوئی جامد فہرست نہیں۔ **Dashboard → Providers** میں کلید مربوط کریں، پھر موجودہ کیٹلاگ درآمد کرنے کے لیے **Available Models** استعمال کریں (مثلاً `gemini/gemini-3-pro`, `gemini/gemini-3-flash`)۔
+**Gemini (Google کلاؤڈ `gemini/`)** : Google — کوئی جامد فہرست سے لائیو فی API کلید کی مطابقت پذیری۔ اندر ایک کلید جوڑیں۔** ڈیش بورڈ → فراہم کرنے والے** پھر استعمال کریں** دستیاب ماڈلز** موجودہ کیٹلاگ درآمد کرنے کے لیے (جیسے `gemini/gemini-3-pro`، `gemini/gemini-3-flash`)۔
 
-**دیگر مطابقت رکھنے والے providers** (منتخب): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (بذریعہ `aws-bedrock`), `azure-ai`, `openrouter` (passthrough کیٹلاگ), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`۔ ہر ایک `providerRegistry.ts` میں اپنی ماڈل فہرست برقرار رکھتا ہے اور provider کی جانب سے `/models` endpoint فراہم کیے جانے پر خودکار طور پر ہم وقت ساز کیا جا سکتا ہے۔
+#### Vertex AI ایپلیکیشن ڈیفالٹ اسناد کے ساتھ
 
-**ماڈل IDs کے بارے میں:** OmniRoute provider-native IDs استعمال کرتا ہے (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`)۔ کچھ IDs میں نقطوں والی versions شامل ہیں کیونکہ upstream API انہیں اسی طرح متوقع رکھتی ہے۔ اگر کوئی ماڈل اوپر درج نہیں ہے تو دستیابی کی تصدیق کے لیے `omniroute models --search <term>` چلائیں یا `GET /api/models/catalog` کو ہٹ کریں۔
+ADC بطور ڈیفالٹ آف ہے۔ پہلے سرور پر `OMNIROUTE_VERTEX_ADC=true` سیٹ کریں: یہ بغیر کلیدی ورٹیکس کنکشن کو OmniRoute میزبان کی اپنی Google کلاؤڈ شناخت استعمال کرنے دیتا ہے۔
+
+مقامی OmniRoute سرور کے لیے، ان کمانڈز کو بطور صارف چلائیں جو سرور چلاتا ہے:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+اس ماحول کے ساتھ OmniRoute شروع کریں۔ میں** ڈیش بورڈ → فراہم کرنے والے** ، ایک شامل کریں۔** ورٹیکس AI** یا** Vertex AI پارٹنرز** کنکشن کریڈینشل فیلڈ کو خالی چھوڑیں، اگر آپ سرور کے پروجیکٹ کو اوور رائڈ کرنا چاہتے ہیں تو Google Cloud پروجیکٹ ID درج کریں، اور ایک علاقہ منتخب کریں۔ پہلے سے طے شدہ علاقہ `us-central1` ہے۔ استعمال کریں۔** چیک کریں۔** اس بات کی تصدیق کرنے کے لیے کہ سرور محفوظ کرنے سے پہلے ٹوکن حاصل کرسکتا ہے۔
+
+فراہم کردہ API کلید یا سروس اکاؤنٹ کی سند کو فوقیت حاصل ہے۔ جب فیلڈ خالی ہو تو، OmniRoute کسی سروس اکاؤنٹ یا مجاز صارف JSON فائل کے لیے `GOOGLE_APPLICATION_CREDENTIALS` چیک کرتا ہے، پھر gcloud کے ذریعے تخلیق کردہ مقامی ADC فائل، پھر Google کلاؤڈ پر منسلک سروس اکاؤنٹ۔ gcloud چلائیں جہاں OmniRoute عمل اس کی ADC فائل کو پڑھ سکتا ہے۔ ریموٹ سرور یا کنٹینر کے لیے، اس ماحول میں اسناد فراہم کریں۔
+
+کنکشن پروجیکٹ `GOOGLE_CLOUD_PROJECT` اور `GCLOUD_PROJECT` پر فوقیت رکھتا ہے۔ اگر کوئی سیٹ نہیں ہے تو، سروس اکاؤنٹ فائل یا Google کلاؤڈ رن ٹائم اپنے پروجیکٹ کو فراہم کر سکتا ہے۔ ایک gcloud صارف ADC فائل ورٹیکس ریسورس پروجیکٹ سے علیحدہ کوٹہ پروجیکٹ سیٹ کر سکتی ہے۔ [Google Cloud کی ADC سیٹ اپ گائیڈ](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) اور [REST کوٹہ پروجیکٹ کی ضروریات](https://docs.cloud.google.com/docs/authentication/rest) دیکھیں۔
+
+**دوسرے ہم آہنگ فراہم کنندگان** (منتخب کردہ): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` ( `aws-bedrock` ذریعے) , `azure-ai`, `openrouter` (پاس تھرو کیٹلاگ) , `siliconflow`, `hyperbolic` `gigachat` `huggingface`, `featherless-ai`, `scaleway` `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `cloudflare-ai`, `volcengine`, `ai21` ہر ایک `providerRegistry.ts` میں اپنی ماڈل کی فہرست کو برقرار رکھتا ہے اور جب فراہم کنندہ ایک `/models` اختتامی نقطہ کو ظاہر کرتا ہے تو خود کار طریقے سے مطابقت پذیر ہوسکتا ہے۔
+
+**ماڈل IDs پر نوٹ:** OmniRoute فراہم کنندہ کے مقامی IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`) استعمال کرتا ہے۔ کچھ IDs میں نقطے والے ورژن شامل ہوتے ہیں کیونکہ اسی طرح upstream API ان سے توقع کرتا ہے۔ اگر کوئی ماڈل اوپر درج نہیں ہے، تو `omniroute models --search <term>` چلائیں یا دستیابی کی تصدیق کے لیے `GET /api/models/catalog` دبائیں۔
 
 </details>
 
@@ -714,7 +739,7 @@ curl -X POST http://localhost:20128/api/provider-models \
 1. **فراہم کنندگان → شامل کریں OpenAI ہم آہنگ** .
 2. **نام** : نوڈ کے لیے ایک ڈسپلے لیبل۔
 3. **سابقہ** : روٹنگ کا نام۔ کلائنٹ ماڈلز کو `<prefix>/<model>` کہتے ہیں، اس لیے `mygw` کا ایک نوڈ `mygw/gpt-4o-mini` پیش کرتا ہے۔ مطلوبہ؛ کردار کی کوئی پابندی نہیں ہے۔
-4. **API قسم** : گیٹ وے کی طرف سے انجام پانے والا اینڈ پوائنٹ فیملی (چیٹ کی تکمیل، جوابات، ایمبیڈنگز، آڈیو، تصاویر)۔
+4. **API قسم** : گیٹ وے کی طرف سے اختتامی نقطہ فیملی (چیٹ کی تکمیل، جوابات، ایمبیڈنگز، آڈیو، تصاویر)۔
 5. **بنیاد URL** : API جڑ، `/v1` تک اور اس میں شامل ہے (مثال کے طور پر `https://gateway.example.com/v1`)، مکمل `/chat/completions` راستہ نہیں۔ غیر معیاری راستوں والے گیٹ ویز ان کے نیچے سیٹ کرتے ہیں۔** اعلی درجے کی ترتیبات** (چیٹ کا راستہ، ماڈل کا راستہ)۔
 6. دی**API کلید (چیک کے لیے)** فیلڈ صرف کنکشن کی جانچ کرتا ہے۔ نوڈ بنانے کے بعد اسے کھولیں اور استعمال کریں۔** کنکشن شامل کریں۔** اس کلید کو ذخیرہ کرنے کے لیے جو درخواستیں استعمال کریں گی۔
 
@@ -752,7 +777,7 @@ prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (
 
 ### زنجیروں میں OmniRoute
 
-ایک اور OmniRoute گیٹ وے کو بطور a شامل کیا جا سکتا ہے۔** اپنی مرضی کے مطابق اوپن اے آئی سے مطابقت رکھتا ہے۔** فراہم کنندہ ہم مرتبہ کی `/v1` بیس URL اور اس پیر کے ذریعہ جاری کردہ ایک وقف شدہ، کم سے کم استحقاق والی API کلید استعمال کریں۔
+ایک اور OmniRoute گیٹ وے کو بطور a شامل کیا جا سکتا ہے۔** اپنی مرضی کے مطابق اوپن اے آئی سے مطابقت رکھتا ہے۔** فراہم کنندہ ہم مرتبہ کی `/v1` بیس URL اور ایک وقف شدہ، کم از کم استحقاق والی API کلید استعمال کریں۔
 
 باہمی یا ملٹی ہاپ چینز کے لیے، ہر گیٹ وے پر آپٹ ان لوپ گارڈ کو فعال کریں:
 
@@ -770,7 +795,7 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-صرف واضح طور پر اجازت یافتہ پیر URL کو بھیجی گئی درخواستیں `X-OmniRoute-Peer-Trace` ہیڈر وصول کرتی ہیں۔ ایک گیٹ وے HTTP `508 Loop Detected` کے ساتھ بار بار ہونے والے ID یا ختم شدہ ہاپ بجٹ کو مسترد کرتا ہے۔ عام اپ اسٹریم فراہم کنندگان کو کوئی ہم مرتبہ میٹا ڈیٹا نہیں ملتا ہے۔
+صرف واضح طور پر اجازت یافتہ پیر URL کو بھیجی گئی درخواستیں `X-OmniRoute-Peer-Trace` ہیڈر وصول کرتی ہیں۔ ایک گیٹ وے HTTP `508 Loop Detected` کے ساتھ بار بار ہونے والے ID یا ختم شدہ ہاپ بجٹ کو مسترد کرتا ہے۔ عام اپ اسٹریم فراہم کنندگان کو کوئی ہم مرتبہ میٹا ڈیٹا موصول نہیں ہوتا ہے۔
 
 پیر چیننگ ڈیٹا بیس کی نقل یا میزبان فیل اوور نہیں ہے۔ ہر گیٹ وے آزاد SQLite سٹیٹ، کیشز، ریٹ کاؤنٹرز، اور سیشنز رکھتا ہے۔ active/passive یا active/active دستیابی کے لیے ہیلتھ چیک شدہ ریورس پراکسی یا کلائنٹ فیل اوور کا استعمال کریں، اور کبھی بھی ایک SQLite ڈیٹا بیس کو ایک سے زیادہ چلنے والے OmniRoute مثالوں میں نہ لگائیں۔
 
@@ -826,7 +851,7 @@ curl http://localhost:20128/api/models/catalog
 - OmniRoute یا کنٹینر دوبارہ شروع ہونے کے بعد فوری سرنگیں خود بخود بحال نہیں ہوتی ہیں۔ ضرورت پڑنے پر انہیں ڈیش بورڈ سے دوبارہ فعال کریں۔
 - ٹنل URLs عارضی ہیں اور جب بھی آپ سرنگ کو stop/start تو بدل جاتے ہیں۔
 - بند کنٹینرز میں شور مچانے والے QUIC UDP بفر وارننگ سے بچنے کے لیے HTTP/2 ٹرانسپورٹ کے لیے مینیجڈ کوئیک ٹنل ڈیفالٹ
-- `CLOUDFLARED_PROTOCOL=quic` یا `auto` سیٹ کریں اگر آپ منظم نقل و حمل کے انتخاب کو اوور رائڈ کرنا چاہتے ہیں۔
+- `CLOUDFLARED_PROTOCOL=quic` یا `auto` سیٹ کریں اگر آپ منظم ٹرانسپورٹ کے انتخاب کو اوور رائڈ کرنا چاہتے ہیں۔
 - `CLOUDFLARED_BIN` سیٹ کریں اگر آپ مینیجڈ ڈاؤن لوڈ کے بجائے پہلے سے انسٹال شدہ `cloudflared` بائنری استعمال کرنا چاہتے ہیں
 - Cloudflare کوئیک ٹنل، Tailscale فنل، اور ngrok ٹنل پینلز کو دکھایا یا چھپایا جا سکتا ہے** ترتیبات → ظاہری شکل** . پینل کو چھپانے سے چلتی ہوئی سرنگ نہیں رکتی۔
 
@@ -846,7 +871,7 @@ curl http://localhost:20128/api/models/catalog
 | ----------------- | ---------------------------------------------------------------------------------------------------- |
 | **کھیل کا میدان** | source/target فارمیٹس کو منتخب کریں، ایک درخواست چسپاں کریں، اور ترجمہ شدہ آؤٹ پٹ فوری طور پر دیکھیں |
 | **چیٹ ٹیسٹر**     | پراکسی کے ذریعے لائیو چیٹ پیغامات بھیجیں اور مکمل request/response سائیکل کا معائنہ کریں۔            |
-| **ٹیسٹ بینچ**     | ترجمہ کی درستگی کی تصدیق کرنے کے لیے متعدد فارمیٹ کے امتزاج میں بیچ ٹیسٹ چلائیں۔                     |
+| **ٹیسٹ بینچ**     | ترجمہ کی درستگی کی تصدیق کرنے کے لیے متعدد فارمیٹ کے مجموعوں میں بیچ ٹیسٹ چلائیں۔                    |
 | **لائیو مانیٹر**  | ریئل ٹائم ترجمہ دیکھیں کیونکہ درخواستیں پراکسی کے ذریعے آتی ہیں۔                                     |
 
 **مقدمات استعمال کریں:**
@@ -882,8 +907,8 @@ curl http://localhost:20128/api/models/catalog
 - `least-used` اور `cost-optimized`
 - تمام امیدواروں میں `auto` — سکور پر مبنی
 - `lkgp` (آخری معروف اچھا فراہم کنندہ) — آخری کامیاب فراہم کنندہ کو پن کرتا ہے، پھر قواعد پر واپس آتا ہے
-- `context-optimized` — سب سے بڑی مفت سیاق و سباق والی ونڈو والا ماڈل چنتا ہے۔
-- `context-relay` — فالو اپ موڑ کے لیے طویل سیاق و سباق کے ماڈلز کو زنجیروں میں ڈالتا ہے۔
+- `context-optimized` — سب سے پہلے معلوم سیاق و سباق کی ونڈو کے ساتھ ماڈل کو آزماتا ہے۔
+- `context-relay` — ترجیحی آرڈر کے علاوہ ایک ہینڈ آف سمری جب بات چیت دوسرے اکاؤنٹ میں منتقل ہو جاتی ہے
 
 #### بیرونی چسپاں سیشن ہیڈر
 
@@ -990,12 +1015,12 @@ omniroute combo create free-stack \
 
 OmniRoute پانچ اجزاء کے ساتھ فراہم کنندہ کی سطح کی لچک کو نافذ کرتا ہے:
 
-1. **قطار اور پیسنگ کی درخواست کریں۔** — سسٹم کی سطح کی درخواست کی تشکیل:
+1. **قطار اور پیکنگ کی درخواست کریں۔** — سسٹم کی سطح کی درخواست کی تشکیل:
    - **درخواستیں فی منٹ (RPM)** — فی منٹ فی اکاؤنٹ زیادہ سے زیادہ درخواستیں۔
    - **درخواستوں کے درمیان کم سے کم وقت** — درخواستوں کے درمیان ملی سیکنڈ میں کم از کم فرق
    - **زیادہ سے زیادہ سمورتی درخواستیں۔** — فی اکاؤنٹ زیادہ سے زیادہ بیک وقت درخواستیں۔
 
-2. **کنکشن کولڈاؤن** دوبارہ قابل کوشش ناکامیوں کے بعد ایک کنکشن کے لیے — فی تصنیف قسم کی ترتیب:
+2. **کنکشن کولڈاؤن** دوبارہ کوشش کے قابل ناکامیوں کے بعد ایک کنکشن کے لیے — فی تصنیف قسم کی ترتیب:
    - **بیس کولڈاؤن** دوبارہ کوشش کے قابل اپ اسٹریم ناکامیوں کے لیے — ڈیفالٹ کول ڈاؤن ونڈو
    - **اپ اسٹریم دوبارہ کوشش کرنے کے اشارے استعمال کریں۔** — آنرز مستند `Retry-After` یا ری سیٹ اشارے فراہم کرنے پر
    - **میکس بیک آف اسٹیپس** — بار بار ناکامیوں کے لیے زیادہ سے زیادہ ایکسپونینشل بیک آف لیول
@@ -1006,7 +1031,7 @@ OmniRoute پانچ اجزاء کے ساتھ فراہم کنندہ کی سطح ک
    - **ٹائم آؤٹ ری سیٹ کریں۔** فراہم کنندہ کا دوبارہ ٹیسٹ کرنے سے پہلے — ٹائم ونڈو
    - **CLOSED** (صحت مند) — درخواستیں معمول کے مطابق چلتی ہیں۔
    - **DEGRADED** — درخواستیں اب بھی جاری رہتی ہیں جب کہ بلند ناکامیوں کا سراغ لگایا جاتا ہے۔
-   - **OPEN** — فراہم کنندہ کو بار بار ناکامی کے بعد عارضی طور پر بلاک کر دیا جاتا ہے۔
+   - **OPEN** — فراہم کنندہ کو بار بار ناکامی کے بعد عارضی طور پر بلاک کر دیا گیا ہے۔
    - **HALF_OPEN** — ٹیسٹنگ اگر فراہم کنندہ صحت یاب ہو گیا ہے۔
 
    کنکشن کے دائرہ کار میں `429` شرح کی حدیں برقرار ہیں۔** کنکشن کولڈاؤن** اور فراہم کنندہ بریکر کی طرف شمار نہ کریں۔
@@ -1044,6 +1069,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 ```
 
 **درآمد کی توثیق:** درآمد شدہ فائل کی سالمیت (SQLite pragma check )، مطلوبہ میزیں (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) اور سائز (زیادہ سے زیادہ 100MB) کے لیے تصدیق شدہ ہے۔
+
+**سسٹم API کیز:** دونوں ڈاؤن لوڈز سسٹم کی ملکیت والی API کیز (کیز جو سرور کی خصوصیت صرف سرور کے اندر تخلیق اور استعمال کرتی ہے) کا راز چھوڑ دیتی ہیں۔ `.sqlite` فائل اور آرکائیو میں اس کے بجائے ایک غیر خفیہ مارکر ہوتا ہے، اس لیے ڈاؤن لوڈ کی گئی فائل کو درآمد کرنے کے بعد وہ کیز مزید استعمال نہیں کی جا سکتیں (`required_api_key_unavailable`) اور ان کی ملکیت والی خصوصیت کو ایک نئی کلید کا پابند کرنا پڑتا ہے۔ id (`POST /api/db-backups`) کے ذریعے سرور کا بیک اپ بحال کرنا انہیں برقرار رکھتا ہے۔ عام API کیز پہلے کی طرح برآمد کی جاتی ہیں۔
 
 **استعمال کے معاملات:**
 
@@ -1096,7 +1123,7 @@ curl http://localhost:20128/api/usage/budget
 
 ### آڈیو ٹرانسکرپشن
 
-OmniRoute اوپن اے آئی کے موافق اختتامی نقطہ کے ذریعے آڈیو ٹرانسکرپشن کی حمایت کرتا ہے:
+OmniRoute اوپن اے آئی کے موافق اختتامی نقطہ کے ذریعے آڈیو ٹرانسکرپشن کو سپورٹ کرتا ہے:
 
 ```bash
 POST /v1/audio/transcriptions
@@ -1110,7 +1137,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -F "model=openai/whisper-1"
 ```
 
-`deepgram/nova-3` دیپگرام کا مقامی راستہ ہے اور اسے Deepgram API کلید کی ضرورت ہے۔ اگر صرف OpenRouter کو کنفیگر کیا گیا ہے تو `openrouter/deepgram/nova-3` استعمال کریں۔
+`deepgram/nova-3` ڈیپگرام کا مقامی راستہ ہے اور اسے ڈیپگرام API کلید کی ضرورت ہے۔ اگر صرف OpenRouter کو کنفیگر کیا گیا ہے تو `openrouter/deepgram/nova-3` استعمال کریں۔
 
 **تقریر سے متن (نقل)** فراہم کنندگان:
 
@@ -1156,7 +1183,7 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 | **سب سے کم استعمال شدہ** | چند حالیہ درخواستوں کے ساتھ ماڈل کے راستے (کومبو میٹرکس استعمال کرتا ہے) |
 | **لاگت کو بہتر بنایا**   | سب سے سستے دستیاب ماڈل کے راستے (قیمتوں کا ٹیبل استعمال کرتا ہے)         |
 
-گلوبل کومبو ڈیفالٹس سیٹ کیے جا سکتے ہیں۔** ڈیش بورڈ → سیٹنگز → روٹنگ → کومبو ڈیفالٹس** . کومبو ٹارگٹ ٹائم آؤٹ موجودہ درخواست کے ٹائم آؤٹ کو بطور ڈیفالٹ وراثت میں ملتا ہے۔ استعمال کریں۔** ٹارگٹ ٹائم آؤٹ (سیکنڈز)** کمبو ڈیفالٹس یا انفرادی کومبو پر صرف اس صورت میں جب ایک مختصر فی ہدف کی حد تیزی سے فال بیک کو متحرک کرے۔
+گلوبل کومبو ڈیفالٹس سیٹ کیے جا سکتے ہیں۔** ڈیش بورڈ → سیٹنگز → روٹنگ → کومبو ڈیفالٹس** . کومبو ٹارگٹ ٹائم آؤٹ موجودہ درخواست کے ٹائم آؤٹ کو بطور ڈیفالٹ وراثت میں ملتا ہے۔ استعمال کریں۔** ٹارگٹ ٹائم آؤٹ (سیکنڈ)** کمبو ڈیفالٹس یا انفرادی کومبو پر صرف اس صورت میں جب ایک مختصر فی ہدف کی حد تیزی سے فال بیک کو متحرک کرے۔
 
 زیرو لیٹینسی کومبو آپٹمائزیشنز آپٹ ان ہیں۔ چھوڑو** صفر تاخیر کی اصلاح** ان لیٹنسی خصوصیات کو فال بیک اہداف کی دوڑ سے روکنے، TTFT تاریخ کی بنیاد پر اہداف کو چھوڑنے، یا فال بیک کی درخواستوں کو سکیڑنے سے روکنے کے لیے غیر فعال۔ اسے چالو کرنے سے کنفیگرڈ ہیجنگ، پیش گوئی کرنے والے TTFT سکپس، اور پرو ایکٹو فال بیک کمپریشن کو نچلی دم میں تاخیر کے لیے routing/request فیڈیلیٹی کی تجارت کرنے کی اجازت ملتی ہے۔
 
@@ -1330,34 +1357,36 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ---
 
-## 💻 داخلی CLI
+## 💻 اندرونی CLI
 
-OmniRoute سیٹ اپ، تشخیص، اور رن ٹائم کنٹرول کے لیے ایک داخلی CLI (`omniroute …`) کے ساتھ آتا ہے۔ یہ ڈیش بورڈ میں موجود **"CLI ٹولز" صفحے سے الگ ہے**، جو فریقِ ثالث کے CLIs (Claude Code، Cursor، Codex، Cline، …) کو اس طرح ترتیب دیتا ہے کہ وہ OmniRoute سے رابطہ کر سکیں۔
+OmniRoute سیٹ اپ، تشخیص، اور رن ٹائم کنٹرول کے لیے اندرونی CLI (`omniroute …`) بھیجتا ہے۔ یہ ہے** ڈیش بورڈ میں "CLI ٹولز" صفحہ سے الگ** ، جو تھرڈ پارٹی CLIs (Claude کوڈ، Cursor، Codex، Cline، …) کو ترتیب دیتا ہے تاکہ وہ OmniRoute سے بات کر سکیں۔
 
 ```bash
-omniroute setup                    # انٹرایکٹو وزارڈ (پاس ورڈ، فراہم کنندگان، کومبوز)
-omniroute setup --non-interactive  # CI کے لیے موزوں
-omniroute doctor                   # صحت کی تشخیص (ڈیٹا ڈائریکٹری، DB، فراہم کنندگان، پورٹس)
-omniroute providers available      # معاونت یافتہ فراہم کنندگان کی فہرست
-omniroute providers list           # ترتیب دیے گئے کنکشنز کی فہرست
-omniroute providers test <id>      # فراہم کنندہ کے کنکشن کا لائیو ٹیسٹ
-omniroute combos list              # کومبوز کی فہرست
-omniroute combos switch <name>     # ڈیفالٹ کومبو مقرر کریں
-omniroute models                   # دستیاب ماڈلز کی فہرست (--json، --search)
-omniroute keys add | list | remove # ٹرمینل سے API کلیدوں کا نظم کریں
-omniroute backup                   # کنفیگریشن + DB کا اسنیپ شاٹ
-omniroute restore [<timestamp>]    # اسنیپ شاٹ سے بحال کریں
-omniroute health                   # تفصیلی صحت کی معلومات (بریکرز، کیش، میموری)
-omniroute quota                    # فراہم کنندہ کے کوٹے کا استعمال
-omniroute mcp status               # MCP سرور کی حیثیت
-omniroute a2a status               # A2A سرور کی حیثیت
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok ٹنلز
-omniroute reset-password           # ایڈمن پاس ورڈ ری سیٹ کریں
-omniroute --mcp                    # stdio پر MCP سرور شروع کریں
-omniroute --port 3000              # سرور کو حسبِ ضرورت پورٹ پر شروع کریں
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-مشورہ: غیر صحت مند فراہم کنندہ کنکشنز پر الرٹ حاصل کرنے کے لیے `omniroute doctor --json` کو اپنے مانیٹرنگ ٹول کے ساتھ استعمال کریں۔
+ٹپ: ٹوٹے ہوئے مقامی انسٹال پر الرٹ کرنے کے لیے `omniroute doctor --json` اپنے مانیٹرنگ ٹول کے ساتھ جوڑیں۔ `doctor` فراہم کنندہ کے کنکشن کی جانچ نہیں کرتا ہے۔ اس کے لیے `omniroute providers test <id>` استعمال کریں۔
 
 ---
 

@@ -4,10 +4,10 @@
 
 ---
 
-యజమాని చర్య. Settings → Branches → Add rule ద్వారా వర్తింపజేయండి, లేదా:
+యజమాని చర్య. సెట్టింగ్ల → బ్రాంచ్ల ద్వారా దరఖాస్తు చేయండి → నియమాన్ని జోడించండి, లేదా:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-ఇది Scorecard Branch-Protection స్కోర్ను 0 నుండి పెంచుతుంది. `enforce_admins:false` ఇప్పటికే ఉన్న
-ఫార్వర్డ్-మెర్జ్ ప్రవాహాన్ని ఉపయోగించగలిగేలా ఉంచుతుంది; స్థిరపడిన తర్వాత దాన్ని `true`కు కఠినతరం చేయండి.
+స్కోర్కార్డ్ బ్రాంచ్-రక్షణను 0 నుండి ఎత్తివేస్తుంది. `enforce_admins:false` ఇప్పటికే ఉన్న ఫార్వర్డ్-మెర్జ్ ఫ్లోను పని చేయగలిగేలా ఉంచుతుంది; స్థిరమైన తర్వాత `true` కి బిగించండి.

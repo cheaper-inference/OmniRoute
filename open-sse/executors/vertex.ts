@@ -1,136 +1,45 @@
-import { SignJWT, importPKCS8 } from "jose";
 import {
   isGeminiTrailingModelTurnRejectingModel,
   stripTrailingGeminiModelTurns,
 } from "../translator/helpers/geminiTrailingModelTurn.ts";
-import { BaseExecutor, ExecuteInput } from "./base.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import {
   getVertexHost,
   getVertexModelTransport,
   normalizeVertexModelId,
 } from "../config/vertexModels.ts";
+import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./base.ts";
+import {
+  parseSAFromApiKey,
+  getAccessToken,
+  isExpressApiKey,
+  resolveVertexAdcCredentials,
+} from "./vertexAuth.ts";
 
-interface ServiceAccount {
-  type: string;
-  project_id: string;
-  private_key_id: string;
-  private_key: string;
-  client_email: string;
-  [key: string]: unknown;
-}
+export {
+  parseSAFromApiKey,
+  getAccessToken,
+  looksLikeServiceAccountJson,
+  isExpressApiKey,
+  VERTEX_OAUTH_SCOPES,
+} from "./vertexAuth.ts";
 
-const TOKEN_CACHE = new Map<string, { token: string; expiresAt: number }>();
-
-// OAuth scopes minted into the Vertex SA access token.
-//   - cloud-platform authorizes Vertex AI (aiplatform.googleapis.com) for chat/image execution.
-//   - generative-language.retriever is ADDITIONALLY required so model discovery can list the live
-//     catalog from generativelanguage.googleapis.com/v1beta/models — without it that listing returns
-//     403 ACCESS_TOKEN_SCOPE_INSUFFICIENT and discovery silently falls back to the static ~10-model
-//     registry list. The extra scope is harmless for execution (cloud-platform still present) and for
-//     projects where it isn't needed (the mint never validates scope availability).
-export const VERTEX_OAUTH_SCOPES = [
-  "https://www.googleapis.com/auth/cloud-platform",
-  "https://www.googleapis.com/auth/generative-language.retriever",
-] as const;
-
-export function parseSAFromApiKey(apiKey: string): ServiceAccount {
-  let parsed: ServiceAccount & { web?: unknown; installed?: unknown };
-  try {
-    parsed = JSON.parse(apiKey);
-  } catch {
-    throw new Error("Vertex AI requires a valid Service Account JSON as the API key");
+async function prepareVertexCredentials(
+  credentials: ProviderCredentials
+): Promise<ProviderCredentials & { vertexQuotaProjectId?: string }> {
+  const apiKey = credentials.apiKey?.trim();
+  if (credentials.accessToken || isExpressApiKey(apiKey)) return { ...credentials, apiKey };
+  if (apiKey) {
+    return { ...credentials, apiKey, accessToken: await getAccessToken(parseSAFromApiKey(apiKey)) };
   }
-  if (parsed && typeof parsed === "object" && ("web" in parsed || "installed" in parsed)) {
-    throw new Error(
-      "OAuth client JSON is not a Service Account key; create a Service Account JSON key or provide an OAuth access token"
-    );
-  }
-  return parsed;
-}
-
-/**
- * A Service Account credential is a JSON object (type/client_email/private_key). A Vertex AI
- * Express-mode API key is an opaque non-JSON string. Distinguishing them lets the executor
- * support BOTH: Service Account JSON (JWT → OAuth → project-scoped endpoint + Bearer auth) and
- * Express keys (project-less publisher endpoint + query-key auth), instead of failing every
- * Express key with "requires a valid Service Account JSON".
- */
-export function looksLikeServiceAccountJson(apiKey: string): boolean {
-  if (!apiKey || typeof apiKey !== "string") return false;
-  try {
-    const parsed = JSON.parse(apiKey);
-    return !!parsed && typeof parsed === "object" && !Array.isArray(parsed);
-  } catch {
-    return false;
-  }
-}
-
-/** True for a Vertex AI Express-mode API key (a non-empty, non-JSON, non-OAuth credential). */
-export function isExpressApiKey(apiKey?: string | null): boolean {
-  return (
-    typeof apiKey === "string" && apiKey.trim().length > 0 && !looksLikeServiceAccountJson(apiKey)
-  );
-}
-
-export async function getAccessToken(sa: ServiceAccount): Promise<string> {
-  if (!sa.client_email || !sa.private_key) {
-    throw new Error(
-      "Service Account JSON is missing required fields (client_email or private_key)"
-    );
-  }
-
-  const cacheKey = sa.client_email;
-  const cached = TOKEN_CACHE.get(cacheKey);
-
-  // Buffer of 60 seconds
-  if (cached && Date.now() < cached.expiresAt - 60_000) {
-    return cached.token;
-  }
-
-  const privateKey = await importPKCS8(sa.private_key, "RS256");
-  const now = Math.floor(Date.now() / 1000);
-
-  const jwt = await new SignJWT({
-    iss: sa.client_email,
-    sub: sa.client_email,
-    aud: "https://oauth2.googleapis.com/token",
-    iat: now,
-    exp: now + 3600,
-    scope: VERTEX_OAUTH_SCOPES.join(" "),
-  })
-    .setProtectedHeader({ alg: "RS256", kid: sa.private_key_id })
-    .sign(privateKey);
-
-  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion: jwt,
-    }),
-  });
-
-  if (!tokenRes.ok) {
-    const errorText = await tokenRes.text();
-    throw new Error(
-      `Failed to exchange JWT for Vertex access token: ${tokenRes.status} ${errorText}`
-    );
-  }
-
-  const tokenData = await tokenRes.json();
-  const accessToken = tokenData.access_token;
-
-  if (!accessToken) {
-    throw new Error("Vertex AI token exchange succeeded but no access_token found");
-  }
-
-  TOKEN_CACHE.set(cacheKey, {
-    token: accessToken,
-    expiresAt: (now + 3600) * 1000,
-  });
-
-  return accessToken;
+  const adc = await resolveVertexAdcCredentials(credentials);
+  return {
+    ...credentials,
+    accessToken: adc.accessToken,
+    projectId: adc.projectId,
+    vertexQuotaProjectId: adc.quotaProjectId,
+    providerSpecificData: { ...credentials.providerSpecificData, region: adc.region },
+  };
 }
 
 function isPartnerModel(model: string) {
@@ -151,6 +60,7 @@ function isMistralModel(model: string) {
 interface VertexUrlCredentials {
   apiKey?: string | null;
   accessToken?: string | null;
+  vertexQuotaProjectId?: string;
   projectId?: string;
   providerSpecificData?: {
     projectId?: string;
@@ -448,27 +358,8 @@ export class VertexExecutor extends BaseExecutor {
       input = { ...input, model: canonicalModel, body: canonicalBody };
     }
 
-    const { credentials, log, model, stream } = input;
-    // Defensive: trim stray surrounding whitespace from a pasted credential.
-    if (typeof credentials.apiKey === "string") {
-      credentials.apiKey = credentials.apiKey.trim();
-    }
-    // Service Account JSON → mint a short-lived OAuth token (Bearer). An Express-mode API key is
-    // sent as-is via x-goog-api-key (see buildHeaders), so no token exchange is needed for it.
-    if (
-      credentials.apiKey &&
-      !credentials.accessToken &&
-      looksLikeServiceAccountJson(credentials.apiKey)
-    ) {
-      try {
-        const sa = parseSAFromApiKey(credentials.apiKey);
-        credentials.accessToken = await getAccessToken(sa);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        log?.error?.("VERTEX", `Failed to generate JWT token: ${message}`);
-        throw err;
-      }
-    }
+    const { log, model, stream } = input;
+    input = { ...input, credentials: await prepareVertexCredentials(input.credentials) };
     if (isClaudeModel(model) && input.body && typeof input.body === "object") {
       let body = input.body as Record<string, unknown>;
       if (!Array.isArray(body.messages)) {
@@ -548,6 +439,9 @@ export class VertexExecutor extends BaseExecutor {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (credentials.accessToken) {
       headers["Authorization"] = `Bearer ${credentials.accessToken}`;
+      if (credentials.vertexQuotaProjectId) {
+        headers["x-goog-user-project"] = credentials.vertexQuotaProjectId;
+      }
     }
     // Express-mode keys are carried in the ?key= query parameter (see buildUrl), not a header.
     if (stream) {

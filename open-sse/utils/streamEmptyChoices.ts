@@ -17,6 +17,7 @@
  * `open-sse/handlers/chatCore.ts` (empty content → retryable 502), and the
  * #8649 disconnect-aware wrapper's "Provider returned empty content" outcome.
  */
+import { recordEmptyTurn } from "./emptyTurnStats.ts";
 import { buildErrorBody } from "./error.ts";
 import type { StreamFailureSnapshot } from "./streamErrorFormat.ts";
 import { buildStreamFailureSnapshot } from "./streamFailureSnapshot.ts";
@@ -79,6 +80,11 @@ export function isEmptyTurnCore(forwardedValuableChunk: boolean, hasValidUsage: 
  */
 export function rejectEmptyChoicesStream(ctx: EmptyChoicesRejectContext): boolean {
   if (!isEmptyTurnCore(ctx.forwardedValuableChunk, ctx.hasValidUsage)) return false;
+  try {
+    recordEmptyTurn({ model: ctx.model, source: "empty_stream" });
+  } catch {
+    // Best-effort counter for the stream error path.
+  }
   const error = new Error(
     "Provider returned empty content — stream forwarded no valuable chunks"
   ) as Error & { statusCode: number; code: string };
