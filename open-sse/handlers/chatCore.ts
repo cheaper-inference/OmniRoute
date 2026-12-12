@@ -1554,7 +1554,9 @@ async function handleChatCoreInner({
     // default (reactive compaction is opt-in via NATIVE_CODEX_REACTIVE_COMPACTION_ENABLED). Operators who want byte-identical passthrough
     // can add `codex/*` to the exclusions list.
     const compressionExcluded = isCompressionExcluded(
-      { provider, model: effectiveModel },
+      // #22018: a routed combo request can be excluded by `combo/<name>` / `<name>`
+      // even though its upstream provider/model never appears in the pattern list.
+      { provider, model: effectiveModel, comboName: isCombo ? comboName : null },
       compressionSettings?.exclusions
     );
     // A per-key opt-out is a request-scoped hard kill for prompt compression. It

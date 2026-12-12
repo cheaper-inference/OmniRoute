@@ -1,4 +1,9 @@
-import type { CompressionConfig, CompressionMode, CompressionResult } from "./types.ts";
+import type {
+  CompressionConfig,
+  CompressionMode,
+  CompressionPipelineStep,
+  CompressionResult,
+} from "./types.ts";
 import type { StackedCompressionStep } from "./strategySelector.ts";
 import type {
   CompressionStage,
@@ -70,7 +75,33 @@ export function isStrictlySerializable(value: unknown, seen = new Set<object>())
   }
 }
 
-const WORKER_STACK_ENGINES = new Set(["caveman", "rtk", "standard"]);
+const WORKER_STACK_ENGINES = new Set([
+  "caveman",
+  "rtk",
+  "standard",
+  "session-dedup",
+  "lite",
+  "headroom",
+]);
+
+/**
+ * `session-dedup`'s exact pass is pure (SHA-256 over the request messages, no cross-request
+ * state), but its opt-in fuzzy pass writes to the in-process CCR store (SQLite). A worker
+ * thread has its own store, so a fuzzy-enabled step must stay in-process or the marker it
+ * emits can never be expanded by the parent. Mirrors how buildStepOptions merges
+ * settings.sessionDedup with the explicit step.config.
+ */
+function sessionDedupFuzzyEnabled(
+  stepConfig: Record<string, unknown> | undefined,
+  config?: CompressionConfig
+): boolean {
+  const merged = { ...(config?.sessionDedup ?? {}), ...(stepConfig ?? {}) };
+  const raw = merged.fuzzy;
+  if (typeof raw === "boolean") return raw;
+  if (raw && typeof raw === "object") return (raw as { enabled?: unknown }).enabled === true;
+  return false;
+}
+
 export function isCompressionWorkerEligible(
   body: Record<string, unknown>,
   mode: CompressionMode,
@@ -93,8 +124,13 @@ export function isCompressionWorkerEligible(
     if (!Array.isArray(pipeline) || pipeline.length === 0) return false;
     if (
       pipeline.some((step) => {
-        const engine = typeof step === "string" ? step : step.engine;
-        return !WORKER_STACK_ENGINES.has(engine);
+        const normalized: CompressionPipelineStep =
+          typeof step === "string" ? { engine: step } : step;
+        if (!WORKER_STACK_ENGINES.has(normalized.engine)) return true;
+        return (
+          normalized.engine === "session-dedup" &&
+          sessionDedupFuzzyEnabled(normalized.config, options?.config)
+        );
       })
     ) {
       return false;

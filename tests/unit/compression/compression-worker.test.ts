@@ -63,6 +63,54 @@ after(() => closeCompressionWorkerPoolForTests());
 
 describe("compression worker eligibility", () => {
   it("accepts standard, rtk, heuristic ultra, and approved rtk+caveman stacks", () => {
+    // #22018: the default `session-dedup` + `lite` preset (and pure `headroom`) must reach
+    // the worker; `session-dedup` only stays in-process when its opt-in fuzzy pass is on.
+    assert.equal(
+      isCompressionWorkerEligible(body, "stacked", {
+        config: {
+          ...config,
+          stackedPipeline: [{ engine: "session-dedup" }, { engine: "lite" }],
+        } as CompressionConfig,
+      }),
+      true
+    );
+    assert.equal(
+      isCompressionWorkerEligible(body, "stacked", {
+        config: {
+          ...config,
+          stackedPipeline: [{ engine: "headroom" }, { engine: "lite" }],
+        } as CompressionConfig,
+      }),
+      true
+    );
+    assert.equal(
+      isCompressionWorkerEligible(body, "stacked", {
+        config: {
+          ...config,
+          stackedPipeline: [{ engine: "session-dedup", config: { fuzzy: true } }],
+        } as CompressionConfig,
+      }),
+      false
+    );
+    assert.equal(
+      isCompressionWorkerEligible(body, "stacked", {
+        config: {
+          ...config,
+          stackedPipeline: [{ engine: "session-dedup", config: { fuzzy: { enabled: true } } }],
+        } as CompressionConfig,
+      }),
+      false
+    );
+    assert.equal(
+      isCompressionWorkerEligible(body, "stacked", {
+        config: {
+          ...config,
+          sessionDedup: { minBlockChars: 80, fuzzy: true },
+          stackedPipeline: [{ engine: "session-dedup" }],
+        } as CompressionConfig,
+      }),
+      false
+    );
     assert.equal(isCompressionWorkerEligible(body, "standard", { config }), true);
     assert.equal(isCompressionWorkerEligible(body, "rtk", { config }), true);
     assert.equal(isCompressionWorkerEligible(body, "stacked", { config }), true);
@@ -85,7 +133,7 @@ describe("compression worker eligibility", () => {
     for (const mode of ["off", "lite", "aggressive", "omniglyph"] as const) {
       assert.equal(isCompressionWorkerEligible(body, mode, { config }), false);
     }
-    for (const engine of ["llmlingua", "omniglyph", "ccr", "session-dedup", "ultra"]) {
+    for (const engine of ["llmlingua", "omniglyph", "ccr", "ultra"]) {
       assert.equal(
         isCompressionWorkerEligible(body, "stacked", {
           config: { ...config, stackedPipeline: [{ engine }] } as CompressionConfig,
