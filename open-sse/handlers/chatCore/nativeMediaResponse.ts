@@ -1,3 +1,4 @@
+import { resolveEffectiveServiceTier, resolveReportedServiceTier } from "./serviceTier.ts";
 import { FORMATS } from "../../translator/formats.ts";
 import { initState, translateResponse } from "../../translator/index.ts";
 import { parseSSELine, formatSSE } from "../../utils/streamHelpers.ts";
@@ -15,85 +16,128 @@ const encoder = new TextEncoder();
 const errorFrame =
   'event: error\ndata: {"type":"error","error":{"type":"api_error","reason":"native_media_upstream_rejected","message":"The media response was interrupted. Check the connection."}}\n\n';
 
-/** Consume only Responses events. Never copy provider error bodies or file events into Claude. */
-async function* translateEvents(
-  ctx: MediaDispatch,
-  body: ReadableStream<Uint8Array>,
-  toolNameMap: Map<string, string> | null,
-  startTime: number
-) {
+type MediaEvent = Record<string, unknown> & { type: string };
+
+/** Preserve reported usage even on a failed Responses event. The normalizer
+ * understands the nested Responses usage shape on terminal usage events. */
+export function readMediaUsage(event: MediaEvent) {
+  const response = event.response;
+  if (
+    response &&
+    typeof response === "object" &&
+    "usage" in response &&
+    response.usage &&
+    typeof response.usage === "object"
+  ) {
+    return extractUsage({ type: "response.done", response: { usage: { ...response.usage } } });
+  }
+  return extractUsage(event);
+}
+
+function createAccounting(ctx: MediaDispatch, startTime: number, wire: unknown) {
   const { model, provider, connectionId } = ctx.route.target;
-  const source = FORMATS.CLAUDE;
-  const state = { ...initState(source), model, toolNameMap, provider };
+  let tier = resolveEffectiveServiceTier(provider, null, wire);
+  let usage: ReturnType<typeof extractUsage> = null;
+  let ttft: number | undefined;
+  let finished = false;
+  return {
+    observe(event: MediaEvent) {
+      if (ttft === undefined && event.type.endsWith(".delta")) ttft = Date.now() - startTime;
+      usage = readMediaUsage(event) ?? usage;
+      tier = resolveReportedServiceTier(provider, event) ?? tier;
+    },
+    async finish(status: number, toolIds: string[] = []) {
+      if (finished) return;
+      finished = true;
+      try {
+        recordStreamingUsageStats(usage, {
+          provider,
+          model,
+          connectionId,
+          streamStatus: status,
+          startTime,
+          ttft: ttft ?? Date.now() - startTime,
+          streamErrorCode: status === 200 ? null : String(status),
+          apiKeyInfo: { id: ctx.owner },
+          effectiveServiceTier: tier,
+          isCombo: false,
+          comboStrategy: null,
+          endpoint: "/v1/messages",
+        });
+      } finally {
+        await ctx.finish(toolIds);
+      }
+    },
+  };
+}
+
+async function* readEvents(body: ReadableStream<Uint8Array>, signal: AbortSignal) {
   const reader = body.getReader();
   const cancel = () => void reader.cancel().catch(() => undefined);
   const decoder = new TextDecoder();
-  const toolIds: string[] = [];
-  let ttft: number | undefined;
-  let pending = "",
-    success = false;
-  ctx.signal.addEventListener("abort", cancel, { once: true });
+  let pending = "";
+  signal.addEventListener("abort", cancel, { once: true });
   try {
     while (true) {
-      ctx.signal.throwIfAborted();
+      signal.throwIfAborted();
       const { done, value } = await reader.read();
+      signal.throwIfAborted();
       pending += decoder.decode(value, { stream: !done });
       if (pending.length > getMaxNonStreamingResponseBytes()) throw upstreamFailure();
       const lines = pending.split("\n");
       pending = done ? "" : (lines.pop() ?? "");
       for (const line of lines) {
         const event = parseSSELine(line);
-        if (!event || typeof event.type !== "string") continue;
-        if (
-          ["response.failed", "response.cancelled", "response.incomplete", "error"].includes(
-            event.type
-          )
-        )
-          throw upstreamFailure();
-        if (event.type.startsWith("response.video_read")) continue;
-        if (ttft === undefined && event.type.endsWith(".delta")) ttft = Date.now() - startTime;
-        const completed = event.type === "response.completed";
-        if (completed) {
-          const response = event.response as Record<string, unknown>;
-          if (response?.status !== "completed") throw upstreamFailure();
-          recordStreamingUsageStats(extractUsage(event), {
-            provider,
-            model,
-            connectionId,
-            streamStatus: 200,
-            startTime,
-            ttft: ttft ?? Date.now() - startTime,
-            streamErrorCode: null,
-            apiKeyInfo: { id: ctx.owner },
-            effectiveServiceTier: "standard",
-            isCombo: false,
-            comboStrategy: null,
-            endpoint: "/v1/messages",
-          });
-        }
-        const output = translateResponse(FORMATS.OPENAI_RESPONSES, source, event, state);
-        for (const frame of output) {
-          if (frame?.type === "content_block_start" && frame.content_block?.type === "tool_use") {
-            if (frame.content_block.name === "video_read") throw upstreamFailure();
-            toolIds.push(frame.content_block.id);
-          }
-          if (frame?.type === "message_stop" && !completed) throw upstreamFailure();
-          yield encoder.encode(formatSSE(frame, source));
-        }
-        if (completed) {
-          success = true;
-          return;
-        }
+        if (typeof event?.type === "string") yield { ...event, type: event.type };
       }
       if (done) throw upstreamFailure();
     }
-  } catch {
-    yield encoder.encode(errorFrame);
   } finally {
-    ctx.signal.removeEventListener("abort", cancel);
+    signal.removeEventListener("abort", cancel);
     cancel();
     reader.releaseLock();
-    await ctx.finish(success ? toolIds : []);
+  }
+}
+
+function terminal(event: MediaEvent) {
+  if (
+    ["response.failed", "response.cancelled", "response.incomplete", "error"].includes(event.type)
+  )
+    throw upstreamFailure();
+  if (event.type !== "response.completed") return false;
+  const response = event.response as Record<string, unknown>;
+  if (response?.status !== "completed") throw upstreamFailure();
+  return true;
+}
+
+/** Consume only Responses events. Never copy provider error bodies or file events into Claude. */
+async function* translateEvents(
+  ctx: MediaDispatch,
+  body: ReadableStream<Uint8Array>,
+  toolNameMap: Map<string, string> | null,
+  accounting: ReturnType<typeof createAccounting>
+) {
+  const { model, provider } = ctx.route.target;
+  const source = FORMATS.CLAUDE;
+  const state = { ...initState(source), model, toolNameMap, provider };
+  const toolIds: string[] = [];
+  try {
+    for await (const event of readEvents(body, ctx.signal)) {
+      accounting.observe(event);
+      const completed = terminal(event);
+      if (event.type.startsWith("response.video_read")) continue;
+      for (const frame of translateResponse(FORMATS.OPENAI_RESPONSES, source, event, state)) {
+        inspectFrame(frame, completed, toolIds);
+        yield encoder.encode(formatSSE(frame, source));
+      }
+      if (completed) {
+        await accounting.finish(200, toolIds);
+        return;
+      }
+    }
+  } catch {
+    await accounting.finish(ctx.signal.aborted ? 499 : 502);
+    yield encoder.encode(errorFrame);
   }
 }
 
@@ -101,21 +145,27 @@ export async function mediaResponse(
   ctx: MediaDispatch,
   upstream: ReadableStream<Uint8Array>,
   toolNameMap: Map<string, string> | null,
-  startTime: number
+  startTime: number,
+  wire: unknown
 ) {
   const cancelled = new AbortController();
   const signal = AbortSignal.any([ctx.signal, cancelled.signal]);
-  const events = translateEvents({ ...ctx, signal }, upstream, toolNameMap, startTime);
+  const accounting = createAccounting(ctx, startTime, wire);
+  const events = translateEvents({ ...ctx, signal }, upstream, toolNameMap, accounting);
+  const abort = () => void accounting.finish(499);
+  signal.addEventListener("abort", abort, { once: true });
   const stream = new ReadableStream<Uint8Array>({
     async pull(controller) {
       const next = await events.next();
-      if (next.done) controller.close();
-      else controller.enqueue(next.value);
+      if (next.done) {
+        signal.removeEventListener("abort", abort);
+        controller.close();
+      } else if (next.value) controller.enqueue(next.value);
     },
     async cancel() {
       cancelled.abort();
       await events.return(undefined);
-      await ctx.finish([]);
+      await accounting.finish(499);
     },
   });
   const response = new Response(stream, {
@@ -127,4 +177,15 @@ export async function mediaResponse(
   const message = parseSSEToClaudeResponse(sse, ctx.route.target.model);
   if (!message) throw upstreamFailure();
   return Response.json(message, { headers: { "cache-control": "no-store" } });
+}
+
+function inspectFrame(
+  frame: { type?: string; content_block?: { type?: string; name?: string; id?: string } },
+  completed: boolean,
+  toolIds: string[]
+) {
+  if (frame?.type === "message_stop" && !completed) throw upstreamFailure();
+  if (frame?.type !== "content_block_start" || frame.content_block?.type !== "tool_use") return;
+  if (frame.content_block.name === "video_read" || !frame.content_block.id) throw upstreamFailure();
+  toolIds.push(frame.content_block.id);
 }

@@ -100,7 +100,8 @@ export async function openOriginal(source: Source, signal: AbortSignal) {
         {
           async pull(controller) {
             const next = await stream.next();
-            if (next.done) throw new MediaError("native_media_integrity_failed", index);
+            if (next.done || !Buffer.isBuffer(next.value))
+              throw new MediaError("native_media_integrity_failed", index);
             check.update(next.value);
             remaining -= next.value.length;
             // A peer can acknowledge Content-Length before fetch pulls again.

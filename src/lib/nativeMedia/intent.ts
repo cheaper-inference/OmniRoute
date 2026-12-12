@@ -37,12 +37,41 @@ function marker(text: string) {
     text.startsWith("<command-message>omni-media</command-message>")
   );
 }
-function hasToolResults(message: Message) {
-  return (
-    Array.isArray(message.content) &&
-    message.content.length > 0 &&
-    message.content.every((b) => b?.type === "tool_result")
-  );
+function continuation(intent: MediaIntent | null, message: Message, assistantReplied: boolean) {
+  if (!intent) return null;
+  if (!assistantReplied) unbound();
+  if (!Array.isArray(message.content)) return null;
+  const results = message.content.filter((block) => block?.type === "tool_result");
+  if (!results.length) return null;
+  if (results.length !== message.content.length) unbound();
+  return { ...intent, continuation: true };
+}
+
+function selectionContext(system: Message) {
+  if (system?.role !== "system") unbound();
+  const context = textBlocks(system).filter(marker);
+  const match = CONTEXT.exec(context[0] ?? "");
+  if (context.length !== 1 || !match || context[0].split(MARK).length !== 2) unbound();
+  return { count: Number(match[1]), selectionId: match[2] };
+}
+
+function parseCommand(blocks: string[], system: Message, index: number): MediaIntent {
+  if (blocks.length !== 2 || !blocks[0].endsWith(END)) unbound();
+  const args = blocks[0].slice(COMMAND.length, -END.length);
+  const skill = blocks[1];
+  if (
+    !skill.startsWith("Base directory for this skill: ") ||
+    !skill.endsWith("\n\n" + MARK + "v1]]\n" + args + "\n")
+  )
+    unbound();
+  const context = selectionContext(system);
+  try {
+    const parsed = parseOmniMediaArgs(args);
+    if (parsed.paths.length !== context.count) unbound();
+    return { ...context, question: parsed.question, index, continuation: false };
+  } catch {
+    unbound();
+  }
 }
 
 /** Claude Code 2.1.346 sends a two-block user command followed by the hook's system context. */
@@ -54,52 +83,30 @@ export function readMediaTurn(body: Record<string, unknown>) {
   let assistantReplied = false;
   for (let i = 0; i < body.messages.length; i++) {
     const message = body.messages[i];
+    const role = message?.role;
     const blocks = textBlocks(message ?? {});
-    // Only an assistant reply can turn a command into history. Consecutive
-    // user blocks must never silently demote a marked request to text.
-    if (intent && message?.role === "user" && !assistantReplied) unbound();
-    if (intent && message?.role === "assistant") assistantReplied = true;
-    if (message?.role === "user" && blocks[0]?.startsWith(COMMAND)) {
-      if (blocks.length !== 2 || !blocks[0].endsWith(END)) unbound();
-      const args = blocks[0].slice(COMMAND.length, -END.length);
-      const skill = blocks[1];
-      if (
-        !skill.startsWith("Base directory for this skill: ") ||
-        !skill.endsWith("\n\n" + MARK + "v1]]\n" + args + "\n")
-      )
-        unbound();
-      const system = body.messages[++i];
-      if (system?.role !== "system") unbound();
-      const context = textBlocks(system).filter(marker);
-      const match = CONTEXT.exec(context[0] ?? "");
-      if (context.length !== 1 || !match || context[0].split(MARK).length !== 2) unbound();
-      let parsed;
-      try {
-        parsed = parseOmniMediaArgs(args);
-      } catch {
-        unbound();
+    if (role === "assistant") assistantReplied = true;
+    if (role === "user") {
+      intent = continuation(intent, message, assistantReplied);
+      assistantReplied = false;
+      if (blocks[0]?.startsWith(COMMAND)) {
+        intent = parseCommand(blocks, body.messages[++i], messages.length);
+        messages.push({ role: "user", content: intent.question });
+        marked = true;
+        continue;
       }
-      if (parsed.paths.length !== Number(match[1])) unbound();
-      intent = {
-        selectionId: match[2],
-        count: parsed.paths.length,
-        question: parsed.question,
-        index: messages.length,
-        continuation: false,
-      };
-      messages.push({ role: "user", content: parsed.question });
-      assistantReplied = false;
-      marked = true;
-      continue;
     }
-    if ((message?.role === "system" || message?.role === "user") && blocks.some(marker)) unbound();
-    if (intent && message?.role === "user") {
-      assistantReplied = false;
-      if (hasToolResults(message)) intent.continuation = true;
-      else intent = null;
-    }
+    if (["user", "system"].includes(role) && blocks.some(marker)) unbound();
     messages.push(message);
   }
+  return finishTurn(body, messages, marked, intent);
+}
+function finishTurn(
+  body: Record<string, unknown>,
+  messages: Message[],
+  marked: boolean,
+  intent: MediaIntent | null
+) {
   if (!marked) return null;
   if (intent && messages.at(-1)?.role !== "user") unbound();
   return { intent, body: { ...body, messages } };

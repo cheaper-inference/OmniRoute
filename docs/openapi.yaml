@@ -16560,33 +16560,61 @@ paths:
         Requires an authenticated key with Files and Messages access. Check and prepare
         require the exact model, prompt and session IDs, question and ordered file descriptors.
         Prepare also requires SHA-256 for each file. Commit and release take only a selection ID.
+      security:
+        - BearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [action]
-              additionalProperties: false
-              properties:
-                action: { type: string, enum: [check, prepare, commit, release] }
-                selectionId: { type: string, format: uuid }
-                model: { type: string, maxLength: 256 }
-                promptId: { type: string, maxLength: 256 }
-                sessionId: { type: string, maxLength: 256 }
-                question: { type: string, maxLength: 32768 }
-                files:
-                  type: array
-                  minItems: 1
-                  maxItems: 2
-                  items:
-                    type: object
-                    required: [mime, size]
-                    additionalProperties: false
-                    properties:
-                      mime: { type: string, enum: [audio/mpeg, video/mp4] }
-                      size: { type: integer, minimum: 1 }
-                      sha256: { type: string, pattern: "^[a-f0-9]{64}$" }
+              oneOf:
+                - type: object
+                  required: [action, sessionId, promptId, model, question, files]
+                  additionalProperties: false
+                  properties:
+                    action: { type: string, enum: [check] }
+                    sessionId: { type: string, minLength: 1, maxLength: 256 }
+                    promptId: { type: string, minLength: 1, maxLength: 256 }
+                    model: { type: string, minLength: 1, maxLength: 256 }
+                    question: { type: string, minLength: 1, maxLength: 32768 }
+                    files:
+                      type: array
+                      minItems: 1
+                      maxItems: 2
+                      items:
+                        type: object
+                        required: [mime, size]
+                        additionalProperties: false
+                        properties:
+                          mime: { type: string, enum: [audio/mpeg, video/mp4] }
+                          size: { type: integer, minimum: 1 }
+                - type: object
+                  required: [action, sessionId, promptId, model, question, files]
+                  additionalProperties: false
+                  properties:
+                    action: { type: string, enum: [prepare] }
+                    sessionId: { type: string, minLength: 1, maxLength: 256 }
+                    promptId: { type: string, minLength: 1, maxLength: 256 }
+                    model: { type: string, minLength: 1, maxLength: 256 }
+                    question: { type: string, minLength: 1, maxLength: 32768 }
+                    files:
+                      type: array
+                      minItems: 1
+                      maxItems: 2
+                      items:
+                        type: object
+                        required: [mime, size, sha256]
+                        additionalProperties: false
+                        properties:
+                          mime: { type: string, enum: [audio/mpeg, video/mp4] }
+                          size: { type: integer, minimum: 1 }
+                          sha256: { type: string, pattern: "^[a-f0-9]{64}$" }
+                - type: object
+                  required: [action, selectionId]
+                  additionalProperties: false
+                  properties:
+                    action: { type: string, enum: [commit, release] }
+                    selectionId: { type: string, format: uuid }
       responses:
         "200":
           description: >-
@@ -16611,7 +16639,9 @@ paths:
                     type: object
                     properties:
                       maxFiles: { type: integer }
-                      maxBytes: { type: integer }
+                      maxBytes:
+                        type: integer
+                        description: The smaller of the HTTP upload limit and the per-file media limit.
                       maxTotalBytes: { type: integer }
                       maxEncodedBytes: { type: integer }
                       maxDurationSeconds: { type: [number, "null"] }
@@ -16626,6 +16656,8 @@ paths:
       tags:
         - V1 Files
       summary: Stream one original into an authenticated, prepared selection
+      security:
+        - BearerAuth: []
       parameters:
         - in: header
           name: x-omni-selection-id

@@ -15,7 +15,7 @@ import {
 } from "@omniroute/open-sse/handlers/chatCore/nativeMedia.ts";
 import * as log from "@/sse/utils/logger";
 import { requireMain, type MediaIntent } from "./intent";
-import { stageOriginal, originalBytes } from "./staging";
+import { stageOriginal, originalBytes, verifyDuplicate } from "./staging";
 
 type SelectionInput = {
   model: string;
@@ -62,16 +62,19 @@ export class MediaGateway {
   private readonly dispatched = new Map<string, number>();
   constructor(readonly resolve: ResolveRoute) {}
 
-  async prepare(owner: string, request: Request, input: SelectionInput) {
-    const { model, sessionId, promptId, files } = input;
-    const route = await this.resolve(request, model);
-    const key = sha(JSON.stringify([owner, sessionId, promptId]));
+  private checkReplay(key: string) {
     const now = Date.now();
     for (const [seen, expiry] of this.dispatched) {
       if (expiry > now) break;
       this.dispatched.delete(seen);
     }
     if (this.dispatched.has(key) || this.dispatched.size >= 4096) missing();
+  }
+  async prepare(owner: string, request: Request, input: SelectionInput) {
+    const { model, sessionId, promptId, files } = input;
+    const route = await this.resolve(request, model);
+    const key = sha(JSON.stringify([owner, sessionId, promptId]));
+    this.checkReplay(key);
     const verdict = checkMediaRoute(route, files);
     const questionHash = sha(input.question);
     request.signal.throwIfAborted();
@@ -80,8 +83,7 @@ export class MediaGateway {
       reserved += entry.files.reduce((size, file) => size + file.size, 0);
       if (entry.owner !== owner || entry.sessionId !== sessionId || entry.promptId !== promptId)
         continue;
-      if (entry.phase === "active" || entry.phase === "writing" || entry.phase === "continuation")
-        missing();
+      if (!["open", "sealed"].includes(entry.phase)) missing();
       if (
         entry.model !== model ||
         questionHash !== entry.questionHash ||
@@ -152,6 +154,7 @@ export class MediaGateway {
     const file = entry.files[index];
     if (!file || (entry.phase !== "open" && entry.phase !== "sealed")) missing();
     const previous = entry.phase;
+    const duplicate = entry.handles.has(index);
     entry.phase = "writing";
     const signal = AbortSignal.any([
       entry.abort.signal,
@@ -162,6 +165,10 @@ export class MediaGateway {
       signal.throwIfAborted();
       await this.verify(entry, request);
       signal.throwIfAborted();
+      if (duplicate) {
+        await verifyDuplicate(request, index, file, signal);
+        return;
+      }
       const handle = await stageOriginal(
         request,
         index,
@@ -169,7 +176,7 @@ export class MediaGateway {
         entry.verdict.limits.maxDurationSeconds,
         signal
       );
-      if (entry.handles.has(index) || signal.aborted) await handle.close();
+      if (signal.aborted) await handle.close();
       else entry.handles.set(index, handle);
       signal.throwIfAborted();
       entry.phase = previous;
@@ -179,11 +186,13 @@ export class MediaGateway {
         bytes: file.size,
       });
     } catch (error) {
-      await this.release(owner, id);
+      if (!duplicate) await this.release(owner, id);
       if (error instanceof MediaError) throw error;
       if (error instanceof Error && "code" in error && error.code === "ENOSPC")
         throw new MediaError("unavailable", "Temporary storage is full. Retry later.", 507);
       throw new MediaError("unavailable", "Upload interrupted. Select the files again.", 503);
+    } finally {
+      if (duplicate) entry.phase = previous;
     }
   }
 
@@ -244,16 +253,16 @@ export class MediaGateway {
           const route = await this.verify(entry, request);
           const abort = AbortSignal.any([signal, request.signal, entry.abort.signal]);
           abort.throwIfAborted();
-          if (!intent.continuation) {
-            this.dispatched.set(
-              sha(JSON.stringify([owner, sessionId, promptId])),
-              Date.now() + TTL
-            );
-          }
           return await dispatchMedia({
             route,
             body,
             signal: abort,
+            beginSend: () => {
+              if (intent.continuation) return;
+              const key = sha(JSON.stringify([owner, sessionId, promptId]));
+              this.checkReplay(key);
+              this.dispatched.set(key, Date.now() + TTL);
+            },
             index: intent.index,
             question: intent.question,
             owner,

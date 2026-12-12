@@ -31,6 +31,7 @@ export type MediaDispatch = {
   parts: NativePart[];
   bytes: (index: number) => AsyncIterable<Buffer>;
   own: (remove: () => Promise<void>) => Promise<void>;
+  beginSend: () => void;
   finish: (toolIds: string[]) => Promise<void>;
 };
 
@@ -70,9 +71,7 @@ async function uploadOriginal(ctx: MediaDispatch, index: number) {
   );
 }
 
-async function translateTurn(ctx: MediaDispatch) {
-  const { body, index, question, route, toolIds } = ctx;
-  const { provider, model, connectionId } = route.target;
+function checkedMessages({ body, index, question, toolIds }: MediaDispatch) {
   if (
     !Array.isArray(body.messages) ||
     body.input ||
@@ -93,12 +92,17 @@ async function translateTurn(ctx: MediaDispatch) {
     )
       integrity();
   }
+  return body.messages;
+}
+
+async function translateTurn(ctx: MediaDispatch) {
+  const { body, index, route } = ctx;
+  const { provider, model, connectionId } = route.target;
+  const checked = checkedMessages(ctx);
   // A one-use text sentinel survives the normal Claude -> Chat -> Responses translations.
   // Only the original user block can supply it, even with repeated questions and tool results.
   const anchor = randomUUID();
-  const messages = body.messages.map((m, i) =>
-    i === index ? { role: "user", content: anchor } : m
-  );
+  const messages = checked.map((m, i) => (i === index ? { role: "user", content: anchor } : m));
   const sourceFormat = FORMATS.CLAUDE,
     targetFormat = FORMATS.OPENAI_RESPONSES;
   const credentials = { connectionId };
@@ -209,6 +213,7 @@ export async function dispatchMedia(ctx: MediaDispatch) {
   validateMediaPayload(serialized, route.target.model, position, parts, question);
   signal.throwIfAborted();
   const startTime = Date.now();
+  ctx.beginSend();
   const result = await route.connector.send(serialized, signal);
   if (
     !result.ok ||
@@ -218,5 +223,5 @@ export async function dispatchMedia(ctx: MediaDispatch) {
     await result.body?.cancel();
     throw upstreamFailure(result.ok ? 502 : result.status);
   }
-  return mediaResponse(ctx, result.body, toolNameMap, startTime);
+  return mediaResponse(ctx, result.body, toolNameMap, startTime, wire);
 }

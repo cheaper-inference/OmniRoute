@@ -12,6 +12,7 @@ import {
   prepared,
   receipt,
   type RequestFn,
+  type Descriptor,
 } from "./protocol.ts";
 
 type Context = {
@@ -22,16 +23,58 @@ type Context = {
   signal?: AbortSignal;
 };
 
+type Original = Awaited<ReturnType<typeof openOriginal>>;
+type Send = (body: object, headers?: Record<string, string>, index?: number) => Promise<unknown>;
+async function uploadOriginals(
+  originals: Original[],
+  files: Descriptor[],
+  selectionId: string,
+  expiresAt: number,
+  send: Send
+) {
+  const validate = (result: unknown) => {
+    if (receipt.parse(result).selectionId !== selectionId)
+      throw new MediaError("native_media_integrity_failed");
+  };
+  for (const [i, original] of originals.entries()) {
+    if (Date.now() >= expiresAt) throw new MediaError("native_media_unavailable", i);
+    validate(
+      await send(
+        await original.upload(),
+        {
+          "content-type": files[i].mime,
+          "content-length": String(files[i].size),
+          "x-omni-selection-id": selectionId,
+          "x-omni-file-index": String(i),
+        },
+        i
+      )
+    );
+    if (!original.sent()) throw new MediaError("native_media_integrity_failed", i);
+  }
+  for (const original of originals) await original.verify();
+  validate(await send({ action: "commit", selectionId }));
+}
+
+function requireInvocation(input: unknown, token: string, model: string) {
+  const event = invocation.safeParse(input);
+  if (!event.success || !token?.trim() || token === "omniroute-no-auth" || !model?.trim())
+    throw new MediaError("native_media_client_incompatible");
+  return event.data;
+}
+
 export async function stageTurn(
   input: unknown,
   { url, token, model, request = fetch, signal = AbortSignal.timeout(105000) }: Context
 ) {
-  const event = invocation.safeParse(input);
-  if (!event.success || !token?.trim() || token === "omniroute-no-auth" || !model?.trim())
-    throw new MediaError("native_media_client_incompatible");
-  const { cwd, command_args, session_id: sessionId, prompt_id: promptId } = event.data;
+  const {
+    cwd,
+    command_args,
+    session_id: sessionId,
+    prompt_id: promptId,
+  } = requireInvocation(input, token, model);
   const endpoint = gatewayUrl(url) + "/v1/native-media";
-  const originals: Awaited<ReturnType<typeof openOriginal>>[] = [];
+  const originals: Original[] = [];
   let selectionId: string | undefined;
   let committed = false;
   try {
@@ -56,28 +99,7 @@ export async function stageTurn(
     selectionId = receipt.parse(answer).selectionId;
     const selection = prepared.parse(answer);
     const limits = checkLimits(files, selection, durations);
-    const validate = (result: unknown) => {
-      if (receipt.parse(result).selectionId !== selectionId)
-        throw new MediaError("native_media_integrity_failed");
-    };
-    for (const [i, original] of originals.entries()) {
-      if (Date.now() >= selection.expiresAt) throw new MediaError("native_media_unavailable", i);
-      validate(
-        await send(
-          await original.upload(),
-          {
-            "content-type": files[i].mime,
-            "content-length": String(files[i].size),
-            "x-omni-selection-id": selectionId,
-            "x-omni-file-index": String(i),
-          },
-          i
-        )
-      );
-      if (!original.sent()) throw new MediaError("native_media_integrity_failed", i);
-    }
-    for (const original of originals) await original.verify();
-    validate(await send({ action: "commit", selectionId }));
+    await uploadOriginals(originals, files, selectionId, selection.expiresAt, send);
     signal.throwIfAborted();
     committed = true;
     log("INFO", "committed", files.length);

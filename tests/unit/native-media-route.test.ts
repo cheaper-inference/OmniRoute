@@ -96,6 +96,24 @@ test("only a typed command can bind, historical copies lose all paths and local 
   assert.throws(() => readMediaTurn({ model, messages: [...command(), ...plain.messages] }), {
     reason: "native_media_unavailable",
   });
+  assert.throws(
+    () =>
+      readMediaTurn({
+        model,
+        messages: [
+          ...command(),
+          { role: "assistant", content: [{ type: "tool_use", id: "one" }] },
+          {
+            role: "user",
+            content: [
+              { type: "tool_result", tool_use_id: "one" },
+              { type: "text", text: "extra" },
+            ],
+          },
+        ],
+      }),
+    { reason: "native_media_unavailable" }
+  );
   const marked = readMediaTurn({ model, messages: command() });
   assert.deepEqual(marked?.intent, {
     selectionId,
@@ -389,4 +407,31 @@ test("staging requires a key permitted to use both Files and Messages", async ()
   assert.equal((await check()).status, 403);
   await revokeApiKey(id);
   assert.equal((await check()).status, 401);
+});
+
+test("preflight rejects a pinned WebSocket account before any original upload", async () => {
+  const { POST } = await import("../../src/app/api/v1/native-media/route.ts");
+  const { createApiKey } = await import("../../src/lib/db/apiKeys.ts");
+  const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+  const { key } = await createApiKey("media-ws", "fixture");
+  const account = await createProviderConnection({
+    provider: "codex",
+    authType: "oauth",
+    name: "ws",
+    isActive: true,
+    providerSpecificData: { codexTransport: "websocket", workspaceId: "ws-fixture" },
+  });
+  const req = post("native-media", {
+    action: "check",
+    model,
+    sessionId: "one",
+    promptId: "one",
+    question,
+    files: [{ mime: "audio/mpeg", size: 100 }],
+  });
+  req.headers.set("authorization", "Bearer " + key);
+  req.headers.set("x-omniroute-connection", String(account.id));
+  const response = await POST(req);
+  assert.equal(response.status, 422);
+  assert.equal((await response.json()).error.reason, "native_media_unsupported");
 });

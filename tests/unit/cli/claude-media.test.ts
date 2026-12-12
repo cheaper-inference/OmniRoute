@@ -340,3 +340,42 @@ test("the inline ceiling includes the data URL prefix and is skipped for an avai
     }
   }
 });
+
+test("catalog refresh serializes the actual write with setup and respects a late lock", async (t) => {
+  const { syncClaudeProfilesFromModels } =
+    await import("../../../bin/cli/commands/setup-claude.mjs");
+  const { writeFileSync } = await import("node:fs");
+  const opts = { claudeHome: await home(t), baseUrl: "http://localhost:20128", providers: [] };
+  const [entry] = (await syncClaudeProfilesFromModels([model], opts)).profiles;
+  const before = await readFile(entry.filePath, "utf8");
+  const lock = join(opts.claudeHome, "profiles", entry.name, ".omni-media.lock");
+  const incoming = {
+    id: model,
+    get max_input_tokens() {
+      writeFileSync(lock, "other process", { encoding: "utf8", flag: "wx" });
+      return 50000;
+    },
+  };
+  const refreshed = await syncClaudeProfilesFromModels([incoming], {
+    ...opts,
+    baseUrl: "https://other.example.invalid",
+  });
+  assert.equal(refreshed.skipped, 1);
+  assert.equal(refreshed.written, 0);
+  assert.equal(await readFile(entry.filePath, "utf8"), before);
+  assert.equal(await readFile(lock, "utf8"), "other process");
+});
+
+test("a shared auto-sync caller cannot start a media probe or enable a profile", async (t) => {
+  const { syncClaudeProfilesFromModels } =
+    await import("../../../bin/cli/commands/setup-claude.mjs");
+  const { manageMediaProfile } = await import("../../../bin/cli/claude-media/profile.ts");
+  const opts = { claudeHome: await home(t), baseUrl: url, providers: [] };
+  const [entry] = (await syncClaudeProfilesFromModels([model], opts)).profiles;
+  const before = await readFile(entry.filePath, "utf8");
+  await assert.rejects(
+    manageMediaProfile({ ...opts, profile: entry.name, action: "enable" }),
+    /native_media_client_incompatible/
+  );
+  assert.equal(await readFile(entry.filePath, "utf8"), before);
+});

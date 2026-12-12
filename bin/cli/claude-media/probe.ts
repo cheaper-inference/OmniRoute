@@ -3,7 +3,8 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
-import { createServer, type IncomingMessage } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { skill as mediaSkill, binding, registration as mediaRegistration } from "./profile.ts";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -28,12 +29,7 @@ async function body(request: IncomingMessage) {
   return Buffer.concat(chunks);
 }
 
-export async function verifyClient(
-  skill: string,
-  registration: (url: string, model: string) => unknown
-) {
-  const dir = await realpath(await mkdtemp(join(tmpdir(), "omni-claude-")));
-  const profile = join(dir, "profile");
+function fixtureData() {
   const token = randomUUID();
   const selectionId = randomUUID();
   const model = "cx/gpt-6.2-astra";
@@ -42,61 +38,79 @@ export async function verifyClient(
   const frame = Buffer.alloc(417);
   frame.writeUInt32BE(0xfffb9000);
   const fixture = Buffer.concat([frame, frame]);
-  let turn: z.infer<typeof identity> | undefined;
-  let staged = false,
-    sealed = false,
-    correlated = false;
-  const server = createServer(async (req, res) => {
+
+  return {
+    token,
+    selectionId,
+    model,
+    question,
+    args,
+    fixture,
+    turn: undefined as z.infer<typeof identity> | undefined,
+    staged: false,
+    sealed: false,
+    correlated: false,
+  };
+}
+type Probe = ReturnType<typeof fixtureData>;
+function receiveMedia(probe: Probe, req: IncomingMessage, res: ServerResponse, bytes: Buffer) {
+  if (req.method === "PUT") {
+    probe.staged =
+      Boolean(probe.turn) &&
+      req.headers["x-omni-selection-id"] === probe.selectionId &&
+      req.headers["x-omni-file-index"] === "0" &&
+      bytes.equals(probe.fixture);
+  } else {
+    const input = JSON.parse(bytes.toString("utf8"));
+    if (input.action === "prepare") probe.turn = identity.parse(input);
+    if (input.action === "commit")
+      probe.sealed = probe.staged && input.selectionId === probe.selectionId;
+  }
+
+  const selectionId = probe.selectionId;
+  const operations = {
+    inlineAudio: "verified",
+    audioFile: "unverified",
+    videoUpload: "unverified",
+    hostedVideo: "unverified",
+    mixed: "unverified",
+  };
+  res.writeHead(200, { "content-type": "application/json" });
+  res.end(
+    JSON.stringify({
+      operations,
+      limits: localLimits,
+      selectionId,
+      expiresAt: Date.now() + 30000,
+    })
+  );
+}
+function matches(probe: Probe, req: IncomingMessage, bytes: Buffer) {
+  const { turn, question, model, args, selectionId } = probe;
+  if (!turn || !probe.sealed) return false;
+  const message = main.parse(JSON.parse(bytes.toString("utf8")));
+  const text = message.messages
+    .flatMap((m) => z.array(z.object({ text: z.string() })).safeParse(m.content).data ?? [])
+    .map((b) => b.text);
+  return (
+    turn.question === question &&
+    message.model === model &&
+    req.headers["x-claude-code-request-class"] === "main" &&
+    req.headers["x-claude-code-session-id"] === turn.sessionId &&
+    req.headers["x-claude-code-prompt-id"] === turn.promptId &&
+    text.some((s) => s.includes("<command-name>/omni-media</command-name>")) &&
+    text.some((s) => s.includes("[[omni-media:v1]]\n" + args)) &&
+    text.some((s) => s.includes("[[omni-media:v1 count=1 selection=" + selectionId + "]]"))
+  );
+}
+function loopback(probe: Probe) {
+  return createServer(async (req, res) => {
     try {
-      if (req.headers.authorization !== "Bearer " + token) throw new Error("invalid_probe");
+      if (req.headers.authorization !== "Bearer " + probe.token) throw new Error("invalid_probe");
       const bytes = await body(req);
-      if (req.url === "/v1/native-media") {
-        if (req.method === "PUT") {
-          staged =
-            Boolean(turn) &&
-            req.headers["x-omni-selection-id"] === selectionId &&
-            req.headers["x-omni-file-index"] === "0" &&
-            bytes.equals(fixture);
-        } else {
-          const input = JSON.parse(bytes.toString("utf8"));
-          if (input.action === "prepare") turn = identity.parse(input);
-          if (input.action === "commit") sealed = staged && input.selectionId === selectionId;
-        }
-        const operations = {
-          inlineAudio: "verified",
-          audioFile: "unverified",
-          videoUpload: "unverified",
-          hostedVideo: "unverified",
-          mixed: "unverified",
-        };
-        res.writeHead(200, { "content-type": "application/json" });
-        res.end(
-          JSON.stringify({
-            operations,
-            limits: localLimits,
-            selectionId,
-            expiresAt: Date.now() + 30000,
-          })
-        );
-        return;
-      }
-      if (req.url?.split("?")[0] === "/v1/messages" && turn && sealed) {
-        const message = main.parse(JSON.parse(bytes.toString("utf8")));
-        const text = message.messages
-          .flatMap((m) => z.array(z.object({ text: z.string() })).safeParse(m.content).data ?? [])
-          .map((b) => b.text);
-        if (
-          turn.question === question &&
-          message.model === model &&
-          req.headers["x-claude-code-request-class"] === "main" &&
-          req.headers["x-claude-code-session-id"] === turn.sessionId &&
-          req.headers["x-claude-code-prompt-id"] === turn.promptId &&
-          text.some((s) => s.includes("<command-name>/omni-media</command-name>")) &&
-          text.some((s) => s.includes("[[omni-media:v1]]\n" + args)) &&
-          text.some((s) => s.includes("[[omni-media:v1 count=1 selection=" + selectionId + "]]"))
-        )
-          correlated = true;
-      }
+      if (req.url === "/v1/native-media") return receiveMedia(probe, req, res, bytes);
+      if (req.url?.split("?")[0] === "/v1/messages" && matches(probe, req, bytes))
+        probe.correlated = true;
     } catch {
       log("WARNING", "probe_rejected");
     }
@@ -109,6 +123,74 @@ export async function verifyClient(
       })
     );
   });
+}
+function environment(dir: string, profile: string, url: string, probe: Probe) {
+  const { token, model } = probe;
+  return {
+    PATH: process.env.PATH,
+    SystemRoot: process.env.SystemRoot,
+    LANG: "C.UTF-8",
+    HOME: dir,
+    USERPROFILE: dir,
+    TEMP: dir,
+    TMP: dir,
+    TMPDIR: dir,
+    APPDATA: dir,
+    LOCALAPPDATA: dir,
+    CLAUDE_CONFIG_DIR: profile,
+    ANTHROPIC_BASE_URL: url,
+    ANTHROPIC_AUTH_TOKEN: token,
+    ANTHROPIC_MODEL: model,
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
+    DISABLE_AUTOUPDATER: "1",
+    DISABLE_ERROR_REPORTING: "1",
+    DISABLE_TELEMETRY: "1",
+  };
+}
+async function testClient(dir: string, profile: string, url: string, probe: Probe) {
+  const { args } = probe;
+  const env = environment(dir, profile, url, probe);
+  const options = { cwd: dir, env, windowsHide: true, maxBuffer: 65536 };
+  const cli = process.platform === "win32" ? "claude.exe" : "claude";
+  const { stdout } = await run(cli, ["--version"], { ...options, timeout: 5000 });
+  const version = /^(\d+)\.(\d+)\.(\d+)/.exec(stdout);
+  if (
+    !version ||
+    Number(version[1]) < 2 ||
+    (Number(version[1]) === 2 &&
+      (Number(version[2]) < 1 || (Number(version[2]) === 1 && Number(version[3]) < 295)))
+  )
+    return false;
+  log("DEBUG", "client_probe");
+  const child = run(
+    cli,
+    [
+      "-p",
+      "--setting-sources",
+      "user",
+      "--strict-mcp-config",
+      "--tools",
+      "",
+      "--no-session-persistence",
+      "/omni-media " + args,
+    ],
+    { ...options, timeout: 20000, killSignal: "SIGKILL" }
+  );
+  child.child.stdin?.end();
+  await child.catch(() => {});
+
+  return probe.correlated;
+}
+export async function verifyClient(
+  skill: string,
+  registration: (url: string, model: string) => unknown
+) {
+  const dir = await realpath(await mkdtemp(join(tmpdir(), "omni-claude-")));
+  const profile = join(dir, "profile");
+
+  const probe = fixtureData();
+  const { model, fixture } = probe;
+  const server = loopback(probe);
   try {
     await new Promise<void>((resolve, reject) => {
       server.once("error", reject);
@@ -126,58 +208,15 @@ export async function verifyClient(
     await writeFile(join(skills, "SKILL.md"), skill, "utf8");
     await writeFile(join(profile, "settings.json"), JSON.stringify(settings), "utf8");
     await writeFile(join(dir, "test -- audio.mp3"), fixture);
-    const env = {
-      PATH: process.env.PATH,
-      SystemRoot: process.env.SystemRoot,
-      LANG: "C.UTF-8",
-      HOME: dir,
-      USERPROFILE: dir,
-      TEMP: dir,
-      TMP: dir,
-      TMPDIR: dir,
-      APPDATA: dir,
-      LOCALAPPDATA: dir,
-      CLAUDE_CONFIG_DIR: profile,
-      ANTHROPIC_BASE_URL: url,
-      ANTHROPIC_AUTH_TOKEN: token,
-      ANTHROPIC_MODEL: model,
-      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
-      DISABLE_AUTOUPDATER: "1",
-      DISABLE_ERROR_REPORTING: "1",
-      DISABLE_TELEMETRY: "1",
-    };
-    const options = { cwd: dir, env, windowsHide: true, maxBuffer: 65536 };
-    const cli = process.platform === "win32" ? "claude.exe" : "claude";
-    const { stdout } = await run(cli, ["--version"], { ...options, timeout: 5000 });
-    const version = /^(\d+)\.(\d+)\.(\d+)/.exec(stdout);
-    if (
-      !version ||
-      Number(version[1]) < 2 ||
-      (Number(version[1]) === 2 &&
-        (Number(version[2]) < 1 || (Number(version[2]) === 1 && Number(version[3]) < 295)))
-    )
-      return false;
-    log("DEBUG", "client_probe");
-    const child = run(
-      cli,
-      [
-        "-p",
-        "--setting-sources",
-        "user",
-        "--strict-mcp-config",
-        "--tools",
-        "",
-        "--no-session-persistence",
-        "/omni-media " + args,
-      ],
-      { ...options, timeout: 20000, killSignal: "SIGKILL" }
-    );
-    child.child.stdin?.end();
-    await child.catch(() => {});
-    return correlated;
+
+    return await testClient(dir, profile, url, probe);
   } finally {
     server.closeAllConnections();
     server.close();
     await rm(dir, { recursive: true, force: true, maxRetries: 3 });
   }
+}
+
+export function verifyInstalledClient() {
+  return verifyClient(mediaSkill, (url, model) => mediaRegistration(binding(url, model)));
 }

@@ -89,11 +89,12 @@ test("typed Claude messages cross the policy, storage, OAuth selector and final 
   const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
   const { synthesizeResponsesSseFromObject } =
     await import("../../open-sse/handlers/chatCore/responsesObjectToSse.ts");
-  const { key } = await createApiKey("fixture", "test");
+  const { key, id: keyId } = await createApiKey("fixture", "test");
   const account = await createProviderConnection({
     provider: "codex",
     authType: "oauth",
     name: "fixture",
+    providerSpecificData: { workspaceId: "fixture-workspace" },
     accessToken: randomUUID(),
     isActive: true,
     testStatus: "active",
@@ -102,7 +103,7 @@ test("typed Claude messages cross the policy, storage, OAuth selector and final 
   const filesPath = "/backend-api/codex/fixture/files";
   process.env.OMNIROUTE_CODEX_MEDIA_FILES = JSON.stringify({
     connectionId: account.id,
-    workspace: account.id,
+    workspace: "fixture-workspace",
     model: "gpt-6.2-astra",
     path: filesPath,
     types: ["video/mp4"],
@@ -127,6 +128,8 @@ test("typed Claude messages cross the policy, storage, OAuth selector and final 
     }
     if (target.pathname !== "/backend-api/codex/responses")
       return new Response(null, { status: 503 });
+    assert.equal(new Headers(init.headers).get("chatgpt-account-id"), "fixture-workspace");
+    assert.equal(Reflect.get(init, Symbol.for("omniroute.proxyFetch.noReplay")), true);
     calls.push(String(init.body));
     return new Response(
       synthesizeResponsesSseFromObject({
@@ -149,6 +152,14 @@ test("typed Claude messages cross the policy, storage, OAuth selector and final 
         body: JSON.stringify(data),
         headers: { "content-type": "application/json", authorization: "Bearer " + key, ...headers },
       });
+    const tooLarge = await POST(
+      post("native-media", {
+        ...shape.prepare,
+        action: "check",
+        files: [{ mime: "video/mp4", size: 12 * 1024 * 1024 }],
+      })
+    );
+    assert.equal(tooLarge.status, 413);
     const start = await POST(post("native-media", shape.prepare));
     const { selectionId } = await start.json();
     assert.equal(start.status, 200);
@@ -198,4 +209,32 @@ test("typed Claude messages cross the policy, storage, OAuth selector and final 
     await run(example(files), files);
   assert.equal(calls.length, 3);
   assert.equal(removed.length, 2);
+  // A key fenced to this exact account must still take the managed lease path.
+  const { updateApiKeyPermissions } = await import("../../src/lib/db/apiKeys.ts");
+  await updateApiKeyPermissions(keyId, {
+    allowedEndpoints: ["files", "chat"],
+    scopes: ["lease:exclusive"],
+    allowedConnections: [String(account.id)],
+  });
+  const shape = example([mp3Fixture()]);
+  const req = new Request("http://localhost/api/v1/native-media", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + key },
+    body: JSON.stringify(shape.prepare),
+  });
+  assert.equal((await POST(req)).status, 403);
+  const denied = await messages(
+    new Request("http://localhost/api/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + key,
+        ...shape.headers,
+      },
+      body: JSON.stringify({ ...shape.body, stream: false }),
+    })
+  );
+  await denied.text();
+  assert.ok(denied.status >= 400);
+  assert.equal(calls.length, 3);
 });

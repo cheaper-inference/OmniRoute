@@ -65,44 +65,59 @@ async function readOperation(request: Request) {
   }
 }
 
+type Operation = z.infer<typeof operation>;
+
+function uploadHeaders(request: Request) {
+  const parsed = stageHeaders.safeParse({
+    selectionId: request.headers.get("x-omni-selection-id"),
+    index: request.headers.get("x-omni-file-index"),
+  });
+  if (!parsed.success) invalid();
+  return parsed.data;
+}
+
+async function requireOwner(request: Request, input: Operation | null) {
+  const scope = await getApiKeyRequestScope(request);
+  if (scope.rejection || !scope.apiKeyId)
+    throw new MediaError("unavailable", "Use a valid OmniRoute API key.", 401);
+  const policy = await enforceApiKeyPolicy(request, input && "model" in input ? input.model : null);
+  if (policy.rejection)
+    throw new MediaError(
+      policy.rejection.status === 429 || policy.rejection.status >= 500
+        ? "unavailable"
+        : "unsupported",
+      "Check API key permissions and limits.",
+      policy.rejection.status
+    );
+  const owner = resolveEffectiveApiKeyId(scope, policy.apiKeyInfo);
+  if (!owner || !policy.apiKeyInfo || policy.apiKeyInfo.id !== owner)
+    throw new MediaError("unavailable", "Use an authenticated OmniRoute API key.", 401);
+  verifyModelScope(policy.apiKeyInfo, input);
+  return owner;
+}
+function verifyModelScope(
+  key: NonNullable<Awaited<ReturnType<typeof enforceApiKeyPolicy>>["apiKeyInfo"]>,
+  input: Operation | null
+) {
+  const { allowedEndpoints, forcedModel } = key;
+  if (input?.action !== "release" && isExclusiveLeaseManagedKey(key))
+    throw new MediaError("unsupported", "Exclusive lease keys cannot use original media.", 403);
+  if (allowedEndpoints?.length && !allowedEndpoints.includes("chat"))
+    throw new MediaError("unsupported", "This API key also needs Messages access.", 403);
+  if (input && "model" in input && forcedModel && input.model !== forcedModel)
+    throw new MediaError("unsupported", "Select the exact model required by the API key.", 403);
+}
+
 async function handle(request: Request) {
   try {
-    const scope = await getApiKeyRequestScope(request);
-    if (scope.rejection || !scope.apiKeyId)
-      throw new MediaError("unavailable", "Use a valid OmniRoute API key.", 401);
-    const input = request.method === "POST" ? await readOperation(request) : null;
-    const policy = await enforceApiKeyPolicy(
-      request,
-      input && "model" in input ? input.model : null
-    );
-    if (policy.rejection)
-      throw new MediaError(
-        policy.rejection.status === 429 || policy.rejection.status >= 500
-          ? "unavailable"
-          : "unsupported",
-        "Check API key permissions and limits.",
-        policy.rejection.status
-      );
-    const owner = resolveEffectiveApiKeyId(scope, policy.apiKeyInfo);
-    if (!owner || !policy.apiKeyInfo || policy.apiKeyInfo.id !== owner)
-      throw new MediaError("unavailable", "Use an authenticated OmniRoute API key.", 401);
-    const { allowedEndpoints, forcedModel } = policy.apiKeyInfo;
-    if (input?.action !== "release" && isExclusiveLeaseManagedKey(policy.apiKeyInfo))
-      throw new MediaError("unsupported", "Exclusive lease keys cannot use original media.", 403);
-    if (allowedEndpoints?.length && !allowedEndpoints.includes("chat"))
-      throw new MediaError("unsupported", "This API key also needs Messages access.", 403);
-    if (!input) {
-      const parsed = stageHeaders.safeParse({
-        selectionId: request.headers.get("x-omni-selection-id"),
-        index: request.headers.get("x-omni-file-index"),
-      });
-      if (!parsed.success) invalid();
-      const { selectionId, index } = parsed.data;
+    if (request.method === "PUT") {
+      const { selectionId, index } = uploadHeaders(request);
+      const owner = await requireOwner(request, null);
       await mediaGateway.stage(owner, selectionId, Number(index), request);
       return ok({ selectionId });
     }
-    if ("model" in input && forcedModel && input.model !== forcedModel)
-      throw new MediaError("unsupported", "Select the exact model required by the API key.", 403);
+    const input = await readOperation(request);
+    const owner = await requireOwner(request, input);
     if (input.action === "check")
       return ok(checkMediaRoute(await mediaGateway.resolve(request, input.model), input.files));
     if (input.action === "prepare") return ok(await mediaGateway.prepare(owner, request, input));

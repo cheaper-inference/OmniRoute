@@ -40,6 +40,55 @@ export async function* readBody(
   }
 }
 
+function invalidFile(index: number) {
+  return new MediaError("invalid", "Check the size and format of file " + (index + 1) + ".");
+}
+
+async function verifyUpload(
+  request: Request,
+  index: number,
+  expected: MediaFile,
+  signal: AbortSignal,
+  handle?: FileHandle
+) {
+  const length = request.headers.get("content-length");
+
+  if (
+    !request.body ||
+    request.headers.get("content-type") !== expected.mime ||
+    request.headers.has("content-encoding") ||
+    (length !== null && length !== String(expected.size))
+  )
+    throw invalidFile(index);
+
+  const digest = createHash("sha256");
+  let size = 0;
+  for await (const chunk of readBody(request.body, expected.size, signal)) {
+    digest.update(chunk);
+    if (!handle) {
+      size += chunk.byteLength;
+      continue;
+    }
+    for (let n = 0; n < chunk.length;) {
+      signal.throwIfAborted();
+      const { bytesWritten } = await handle.write(chunk, n, chunk.length - n);
+      if (!bytesWritten) integrity();
+      size += bytesWritten;
+      n += bytesWritten;
+    }
+  }
+  if (size !== expected.size || digest.digest("hex") !== expected.sha256) integrity();
+}
+
+export async function verifyDuplicate(
+  request: Request,
+  index: number,
+  expected: MediaFile,
+  signal: AbortSignal
+) {
+  return verifyUpload(request, index, expected, signal);
+}
+
 export async function stageOriginal(
   request: Request,
   index: number,
@@ -47,39 +96,19 @@ export async function stageOriginal(
   maxSeconds: number | null,
   signal: AbortSignal
 ) {
-  const length = request.headers.get("content-length");
-  const invalid = () =>
-    new MediaError("invalid", "Check the size and format of file " + (index + 1) + ".");
-  if (
-    !request.body ||
-    request.headers.get("content-type") !== expected.mime ||
-    request.headers.has("content-encoding") ||
-    (length !== null && length !== String(expected.size))
-  )
-    throw invalid();
-
   // Unlink before writing the first byte. A crash or restart closes the last reference,
   // including when the upload never reached commit. A path is never a selection handle.
   const path = join(tmpdir(), "omniroute-native-" + randomUUID());
   const handle = await open(path, "wx+", 0o600);
+  let linked = true;
   try {
     await unlink(path);
-    const digest = createHash("sha256");
-    let size = 0;
-    for await (const chunk of readBody(request.body, expected.size, signal)) {
-      digest.update(chunk);
-      for (let n = 0; n < chunk.length;) {
-        signal.throwIfAborted();
-        const { bytesWritten } = await handle.write(chunk, n, chunk.length - n);
-        if (!bytesWritten) integrity();
-        size += bytesWritten;
-        n += bytesWritten;
-      }
-    }
-    if (size !== expected.size || digest.digest("hex") !== expected.sha256) integrity();
+    linked = false;
+    await verifyUpload(request, index, expected, signal, handle);
+    const size = expected.size;
     const duration = await inspectMedia(handle, size, expected.mime, signal).catch(() => {
       signal.throwIfAborted();
-      throw invalid();
+      throw invalidFile(index);
     });
     if (maxSeconds !== null && duration > maxSeconds)
       throw new MediaError(
@@ -89,7 +118,8 @@ export async function stageOriginal(
       );
     return handle;
   } catch (error) {
-    await handle.close();
+    await handle.close().catch(() => undefined);
+    if (linked) await unlink(path).catch(() => undefined);
     throw error;
   }
 }

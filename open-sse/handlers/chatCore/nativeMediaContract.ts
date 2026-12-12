@@ -85,7 +85,7 @@ export function upstreamFailure(status = 502) {
   return new MediaError(
     "upstream_rejected",
     category + ". Check the connection before retrying.",
-    status
+    Number.isInteger(status) && status >= 400 && status < 600 ? status : 502
   );
 }
 
@@ -103,13 +103,20 @@ export function canAttempt(value: MediaOperations[keyof MediaOperations]) {
 }
 
 export function checkMediaRoute(route: NativeRoute, files: Pick<MediaFile, "mime" | "size">[]) {
-  const { target, operations, limits: policy } = route;
+  requireRoute(route.target);
+  requireOperations(route, files);
+  const limits = effectiveLimits(route.limits);
+  checkSizes(limits, files, route.operations);
+  return { limits, operations: route.operations };
+}
+
+function requireRoute(target: MediaTarget) {
   if (
     target.provider !== "codex" ||
     target.route !== "responses" ||
     target.transport !== "http" ||
     !target.model ||
-    !target.workspace ||
+    typeof target.workspace !== "string" ||
     !target.connectionId ||
     !target.revision
   ) {
@@ -119,21 +126,15 @@ export function checkMediaRoute(route: NativeRoute, files: Pick<MediaFile, "mime
       422
     );
   }
+}
+
+function requireOperations(route: NativeRoute, files: Pick<MediaFile, "mime" | "size">[]) {
+  const { operations } = route;
   const audio = files.some((f) => f.mime === "audio/mpeg");
   const video = files.some((f) => f.mime === "video/mp4");
   const required: [string, MediaOperations[keyof MediaOperations]][] = [];
   if (audio) {
-    const mode = [operations.audioFile, operations.inlineAudio];
-    required.push([
-      "MP3 audio input",
-      mode.includes("verified")
-        ? "verified"
-        : mode.includes("available")
-          ? "available"
-          : mode.every((v) => v === "unsupported")
-            ? "unsupported"
-            : "unverified",
-    ]);
+    required.push(["MP3 audio input", audioDelivery(operations)]);
   }
   if (video)
     required.push(
@@ -156,6 +157,15 @@ export function checkMediaRoute(route: NativeRoute, files: Pick<MediaFile, "mime
       422
     );
   }
+}
+
+function audioDelivery(operations: MediaOperations) {
+  const modes = [operations.audioFile, operations.inlineAudio];
+  if (modes.includes("verified")) return "verified";
+  if (modes.includes("available")) return "available";
+  return modes.every((mode) => mode === "unsupported") ? "unsupported" : "unverified";
+}
+function effectiveLimits(policy?: Partial<MediaLimits>) {
   const limits: MediaLimits = {
     ...ceiling,
     maxDurationSeconds: policy?.maxDurationSeconds ?? null,
@@ -170,6 +180,13 @@ export function checkMediaRoute(route: NativeRoute, files: Pick<MediaFile, "mime
     (!Number.isFinite(limits.maxDurationSeconds) || limits.maxDurationSeconds <= 0)
   )
     integrity();
+  return limits;
+}
+function checkSizes(
+  limits: MediaLimits,
+  files: Pick<MediaFile, "mime" | "size">[],
+  operations: MediaOperations
+) {
   if (!files.length || files.length > limits.maxFiles)
     throw new MediaError("too_large", "Select up to " + limits.maxFiles + " files.", 413);
   let total = 0,
@@ -193,5 +210,4 @@ export function checkMediaRoute(route: NativeRoute, files: Pick<MediaFile, "mime
         413
       );
   }
-  return { limits, operations };
 }

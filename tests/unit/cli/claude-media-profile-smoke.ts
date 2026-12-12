@@ -14,6 +14,7 @@ import {
   buildProfileSettings,
   runSetupClaudeCommand,
 } from "../../../bin/cli/commands/setup-claude.mjs";
+import { verifyInstalledClient } from "../../../bin/cli/claude-media/probe.ts";
 import { localLimits, log } from "../../../bin/cli/claude-media/protocol.ts";
 import { readMediaTurn } from "../../../src/lib/nativeMedia/intent.ts";
 import { mp3Fixture, mp4Fixture } from "../../helpers/claude-media-fixtures.ts";
@@ -28,6 +29,7 @@ const question = "Which sound?\nWhen?";
 const selectionId = randomUUID();
 const receipts: string[] = [];
 const uploads: Buffer[] = [];
+let requests = 0;
 let session = "",
   prompt = "",
   count = 0,
@@ -35,6 +37,7 @@ let session = "",
   invalid = 0,
   plain = 0;
 const server = createServer(async (req, res) => {
+  requests++;
   try {
     assert.equal(req.headers.authorization, "Bearer " + token);
     const chunks = [];
@@ -118,7 +121,10 @@ try {
   const original = buildProfileSettings(model, url, {});
   await writeFile(path, original, "utf8");
   const options = { claudeHome: root, profile: "astra", allowContainerWrite: true };
-  assert.equal(await runSetupClaudeCommand({ ...options, media: "enable" }), 0);
+  assert.equal(
+    await runSetupClaudeCommand({ ...options, media: "enable" }, verifyInstalledClient),
+    0
+  );
   assert.equal(await runSetupClaudeCommand({ ...options, media: "status" }), 0);
   const installed = await readFile(path, "utf8");
   const cli = process.platform === "win32" ? "claude.exe" : "claude";
@@ -143,7 +149,7 @@ try {
     DISABLE_ERROR_REPORTING: "1",
   };
   async function submit(command: string) {
-    valid = invalid = plain = count = 0;
+    requests = valid = invalid = plain = count = 0;
     uploads.length = receipts.length = 0;
     const child = run(
       cli,
@@ -193,6 +199,9 @@ try {
   assert.equal(receipts.length, 0);
   for (const failure of ["missing", "crash", "timeout", "hints"]) {
     const settings = JSON.parse(installed);
+    // The normal profile checks /v1/models on startup, before any prompt.
+    // Isolate the failed submission so every request, including token counting, fails the test.
+    delete settings.env.CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY;
     const hook = settings.hooks.UserPromptExpansion[0].hooks[0];
     if (failure === "missing") hook.args = [join(root, "missing.mjs")];
     if (failure === "crash") hook.args = ["-e", "process.exitCode=1"];
@@ -203,6 +212,7 @@ try {
     if (failure === "hints") settings.env.CLAUDE_CODE_GATEWAY_HINT_HEADERS = "0";
     await writeFile(path, JSON.stringify(settings), "utf8");
     const result = await submit("/omni-media movie.mp4 -- " + question);
+    assert.equal(requests, 0);
     assert.equal(invalid + valid + plain + receipts.length, 0);
     assert.match(result, /block|failed|timeout|native_media_client_incompatible|timed out/i);
     log("INFO", "blocked_" + failure);

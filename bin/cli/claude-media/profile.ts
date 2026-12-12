@@ -15,6 +15,7 @@ import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { writePrivateFileAtomic } from "../private-file.mjs";
 import { t } from "../i18n.mjs";
+import { withClaudeProfileLock } from "../utils/claudeProfileLock.mjs";
 import { gatewayUrl, log, MediaError } from "./protocol.ts";
 
 export const skill = `---
@@ -82,7 +83,7 @@ function write(file: string, content: string) {
   writeFileSync(file, content, { encoding: "utf8", flag: "wx", mode: 0o600 });
 }
 
-export async function manageMediaProfile(options: Options) {
+function profileState(options: Options) {
   const { claudeHome, profile, action, dryRun } = optionsSchema.parse(options);
   const root = resolve(claudeHome, "profiles");
   const dir = join(root, profile);
@@ -111,6 +112,28 @@ export async function manageMediaProfile(options: Options) {
     binding: hash,
   };
   const managed = registration(current.binding, current.node, current.helper);
+
+  return {
+    dir,
+    raw,
+    settings,
+    settingsPath,
+    owner,
+    skills,
+    source,
+    command,
+    events,
+    existing,
+    current,
+    hash,
+    managed,
+    action,
+    dryRun,
+  };
+}
+type State = ReturnType<typeof profileState>;
+function checkInstallation(state: State) {
+  const { events, managed, existing, command, source, action, settings, hash, dir } = state;
   const matching = events.filter((item) => isDeepStrictEqual(item, managed));
   if (existing) {
     guard(lstatSync(command).isDirectory() && read(source) === skill && matching.length === 1);
@@ -128,71 +151,83 @@ export async function manageMediaProfile(options: Options) {
       !partial(command) && matching.length === 0 && !partial(join(dir, "commands", "omni-media.md"))
     );
   }
+}
+function save(state: State) {
+  writePrivateFileAtomic(state.settingsPath, JSON.stringify(state.settings, null, 2) + "\n");
+}
+function install(state: State) {
+  const { settings, events, managed, current, owner, command, source, skills } = state;
+  settings.env[hints] = "1";
+  settings.hooks = { ...settings.hooks, UserPromptExpansion: [...events, managed] };
+  const rollback: (() => void)[] = [];
+  try {
+    write(owner, JSON.stringify(current) + "\n");
+    rollback.push(() => unlinkSync(owner));
+    if (current.createdSkills) {
+      mkdirSync(skills, { mode: 0o700 });
+      rollback.push(() => rmdirSync(skills));
+    }
+    mkdirSync(command, { mode: 0o700 });
+    rollback.push(() => rmdirSync(command));
+    write(source, skill);
+    rollback.push(() => unlinkSync(source));
+    save(state);
+  } catch (error) {
+    for (const undo of rollback.reverse()) undo();
+    throw error;
+  }
+  return "enabled";
+}
+function uninstall(state: State) {
+  const { settings, events, managed, current, owner, command, source, skills, settingsPath, raw } =
+    state;
+  const rest = events.filter((item) => !isDeepStrictEqual(item, managed));
+  if (settings.hooks) {
+    if (rest.length || current.hadEvent) settings.hooks.UserPromptExpansion = rest;
+    else delete settings.hooks.UserPromptExpansion;
+    if (!current.hadHooks && !Object.keys(settings.hooks).length) delete settings.hooks;
+  }
+  if (settings.env[hints] === "1") {
+    if (current.oldHint === undefined) delete settings.env[hints];
+    else settings.env[hints] = current.oldHint;
+  }
+  guard(read(source) === skill && isDeepStrictEqual(JSON.parse(read(owner)), current));
+  save(state);
+  try {
+    unlinkSync(source);
+    unlinkSync(owner);
+  } catch (error) {
+    if (!partial(source)) write(source, skill);
+    writePrivateFileAtomic(settingsPath, raw);
+    throw error;
+  }
+  if (!readdirSync(command).length) rmdirSync(command);
+  if (current.createdSkills && !readdirSync(skills).length) rmdirSync(skills);
+  return "disabled";
+}
+
+export async function manageMediaProfile(options: Options) {
+  const state = profileState(options);
+  checkInstallation(state);
+  const { action, dryRun, existing, settingsPath, raw, dir } = state;
   if (action === "status" || dryRun) return existing ? "enabled" : "disabled";
   if (action === "enable") {
     log("INFO", "checking_client");
-    const ready = options.verify
-      ? await options.verify()
-      : await (
-          await import("./probe.ts")
-        ).verifyClient(skill, (url, model) => registration(binding(url, model)));
-    guard(ready);
-    if (existing) return "enabled";
+    guard((await options.verify?.()) === true);
   } else if (!existing) return "disabled";
-
-  write(lock, "1\n");
-  try {
+  const result = withClaudeProfileLock(dir, () => {
     guard(read(settingsPath) === raw);
-    const save = () =>
-      writePrivateFileAtomic(settingsPath, JSON.stringify(settings, null, 2) + "\n");
-    if (action === "enable") {
-      settings.env[hints] = "1";
-      settings.hooks = { ...settings.hooks, UserPromptExpansion: [...events, managed] };
-      const rollback: (() => void)[] = [];
-      try {
-        write(owner, JSON.stringify(current) + "\n");
-        rollback.push(() => unlinkSync(owner));
-        if (current.createdSkills) {
-          mkdirSync(skills, { mode: 0o700 });
-          rollback.push(() => rmdirSync(skills));
-        }
-        mkdirSync(command, { mode: 0o700 });
-        rollback.push(() => rmdirSync(command));
-        write(source, skill);
-        rollback.push(() => unlinkSync(source));
-        save();
-      } catch (error) {
-        for (const undo of rollback.reverse()) undo();
-        throw error;
-      }
-      return "enabled";
-    }
-    const rest = events.filter((item) => !isDeepStrictEqual(item, managed));
-    if (settings.hooks) {
-      if (rest.length || current.hadEvent) settings.hooks.UserPromptExpansion = rest;
-      else delete settings.hooks.UserPromptExpansion;
-      if (!current.hadHooks && !Object.keys(settings.hooks).length) delete settings.hooks;
-    }
-    if (settings.env[hints] === "1") {
-      if (current.oldHint === undefined) delete settings.env[hints];
-      else settings.env[hints] = current.oldHint;
-    }
-    guard(read(source) === skill && isDeepStrictEqual(JSON.parse(read(owner)), current));
-    save();
-    try {
-      unlinkSync(source);
-      unlinkSync(owner);
-    } catch (error) {
-      if (!partial(source)) write(source, skill);
-      writePrivateFileAtomic(settingsPath, raw);
-      throw error;
-    }
-    if (!readdirSync(command).length) rmdirSync(command);
-    if (current.createdSkills && !readdirSync(skills).length) rmdirSync(skills);
-    return "disabled";
-  } finally {
-    unlinkSync(lock);
-  }
+    guard(
+      existing ? isDeepStrictEqual(JSON.parse(read(state.owner)), existing) : !partial(state.owner)
+    );
+    guard(!partial(state.skills) || lstatSync(state.skills).isDirectory());
+    checkInstallation(state);
+    if (action === "remove") return uninstall(state);
+    if (existing) return "enabled";
+    return install(state);
+  });
+  if (!result) throw new MediaError("native_media_client_incompatible");
+  return result;
 }
 
 export async function runMediaSetup(options: Options) {
@@ -203,7 +238,7 @@ export async function runMediaSetup(options: Options) {
     return 2;
   }
   try {
-    const status = await manageMediaProfile(parsed.data);
+    const status = await manageMediaProfile({ ...parsed.data, verify: options.verify });
     log("INFO", status);
     process.stdout.write(
       (options.dryRun ? t("media.preview") + " " : "") + t("media." + status) + "\n"

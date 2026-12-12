@@ -115,3 +115,34 @@ test("registered streaming upload preserves the entire MP4. The connector cleans
   await route.connector!.remove!(id, signal);
   assert.deepEqual(paths, [registration.path, registration.path + "/" + id]);
 });
+
+test("an owned file survives malformed metadata long enough to retry a transient deletion", async () => {
+  const bytes = mp4Fixture(1);
+  const deletes: string[] = [];
+  const route = codexMediaTransport(
+    target,
+    registeredFiles(target, JSON.stringify(registration)),
+    async (path, init) => {
+      if (init.method === "DELETE") {
+        deletes.push(path);
+        return new Response(null, { status: deletes.length === 1 ? 500 : 404 });
+      }
+      await new Response(init.body).arrayBuffer();
+      return Response.json({ id: "fixture", bytes: String(bytes.length) });
+    }
+  );
+  const chunks = async function* () {
+    yield bytes;
+  };
+  const signal = AbortSignal.timeout(5000);
+  await assert.rejects(route.connector!.upload({ ...file, size: bytes.length }, chunks(), signal));
+  await route.connector!.remove!("fixture", signal);
+  assert.deepEqual(deletes, Array(2).fill(registration.path + "/fixture"));
+});
+
+test("bodyless response codes cannot escape the media error handler", async () => {
+  const { upstreamFailure } =
+    await import("../../open-sse/handlers/chatCore/nativeMediaContract.ts");
+  assert.equal(upstreamFailure(304).status, 502);
+  assert.equal(upstreamFailure(429).status, 429);
+});

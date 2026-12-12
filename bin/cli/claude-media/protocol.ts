@@ -112,6 +112,33 @@ export const localLimits: Limits = {
   mimeTypes: ["audio/mpeg", "video/mp4"],
 };
 
+type Operations = z.infer<typeof capabilities>["operations"];
+
+function eligible(status: string) {
+  return status === "available" || status === "verified";
+}
+
+// Prefer a provider-issued file over inline data whenever either can be attempted.
+function checkOperations(
+  operations: Operations,
+  file: Descriptor,
+  mixed: boolean,
+  index: number,
+  limits: Limits
+) {
+  const { audioFile, inlineAudio, videoUpload, hostedVideo } = operations;
+  const needsInline = file.mime === "audio/mpeg" && !eligible(audioFile);
+  const audio =
+    needsInline && (eligible(inlineAudio) || audioFile === "unsupported") ? inlineAudio : audioFile;
+  const required = file.mime === "video/mp4" ? [videoUpload, hostedVideo] : [audio];
+  if (mixed) required.push(operations.mixed);
+  if (required.includes("unsupported"))
+    throw new MediaError("native_media_unsupported", index, limits);
+  if (required.includes("unverified"))
+    throw new MediaError("native_media_unverified", index, limits);
+  return needsInline ? 4 * Math.ceil(file.size / 3) + "data:audio/mpeg;base64,".length : 0;
+}
+
 export function checkLimits(
   files: Descriptor[],
   result?: z.infer<typeof capabilities>,
@@ -126,32 +153,12 @@ export function checkLimits(
     maxEncodedBytes: Math.min(limits.maxEncodedBytes, localLimits.maxEncodedBytes),
   };
   let total = 0;
-  const eligible = (status?: string) => status === "available" || status === "verified";
   const mixed = new Set(files.map((file) => file.mime)).size > 1;
   for (const [i, { mime, size }] of files.entries()) {
     if (!limits.mimeTypes.includes(mime))
       throw new MediaError("native_media_unsupported", i, effective);
     total += size;
-    const needsInline = mime === "audio/mpeg" && !eligible(operations?.audioFile);
-    const encoded =
-      needsInline && operations ? 4 * Math.ceil(size / 3) + "data:audio/mpeg;base64,".length : 0;
-    if (operations) {
-      // Prefer a provider-issued file over inline data whenever either can be attempted.
-      const required =
-        mime === "video/mp4"
-          ? [operations.videoUpload, operations.hostedVideo]
-          : [
-              needsInline &&
-              (eligible(operations.inlineAudio) || operations.audioFile === "unsupported")
-                ? operations.inlineAudio
-                : operations.audioFile,
-            ];
-      if (mixed) required.push(operations.mixed);
-      if (required.includes("unsupported"))
-        throw new MediaError("native_media_unsupported", i, effective);
-      if (required.includes("unverified"))
-        throw new MediaError("native_media_unverified", i, effective);
-    }
+    const encoded = operations ? checkOperations(operations, files[i], mixed, i, effective) : 0;
     if (
       i >= effective.maxFiles ||
       size > effective.maxBytes ||

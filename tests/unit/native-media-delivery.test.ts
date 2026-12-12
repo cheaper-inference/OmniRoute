@@ -514,7 +514,10 @@ test("concurrent sessions and prompts with an identical question never exchange 
 test(
   "stream cancellation interrupts a pending read and releases the provider object",
   { timeout: 3000 },
-  async () => {
+  async (t) => {
+    const { getKeyQuotaCounters } = await import("../../src/lib/db/keyQuota.ts");
+    t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    const before = getKeyQuotaCounters(owner).rpmUsed;
     const h = await harness([mp4Fixture()]);
     let cancelled = false;
     h.route.connector!.send = async () =>
@@ -531,6 +534,7 @@ test(
     const reply = await lease.dispatch({ ...h.body, stream: true }, h.request.signal);
     await reply.body!.cancel();
     assert.ok(cancelled);
+    assert.equal(getKeyQuotaCounters(owner).rpmUsed - before, 1);
     assert.deepEqual(h.removed, ["upstream-1"]);
     await assert.rejects(h.claim(id));
   }
@@ -574,4 +578,54 @@ test("revoking a prepared operation stops staging before the first body read", a
   assert.equal(request.bodyUsed, false);
   await assert.rejects(h.gateway.commit(owner, selectionId));
   assert.equal(h.sent.length, 0);
+});
+
+test("a failed duplicate upload cannot replace or drop a verified original", async () => {
+  const bytes = mp3Fixture();
+  const h = await harness([bytes]);
+  const id = await h.seal();
+  const altered = Buffer.from(bytes);
+  altered[30] ^= 1;
+  await assert.rejects(h.stage(id, 0, altered), { reason: "native_media_integrity_failed" });
+  await h.stage(id, 0);
+  const lease = await h.claim(id);
+  await lease.dispatch(h.body, h.request.signal);
+  assert.deepEqual(h.uploads, [bytes]);
+});
+test("only a started inference burns a prompt, including uncertain transport failures", async () => {
+  const h = await harness([mp3Fixture()]);
+  const before = await h.claim(await h.seal());
+  await assert.rejects(before.dispatch({ ...h.body, messages: [] }, h.request.signal));
+  assert.equal(h.sent.length, 0);
+  const retry = await h.claim(await h.seal());
+  h.route.connector!.send = async () => {
+    throw new Error("network failure");
+  };
+  await assert.rejects(retry.dispatch(h.body, h.request.signal));
+  await assert.rejects(h.prepare(), { reason: "native_media_unavailable" });
+});
+
+test("a failed stream records the reported partial usage and charges the key once", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const { getKeyQuotaCounters } = await import("../../src/lib/db/keyQuota.ts");
+  const before = getKeyQuotaCounters(owner);
+  const h = await harness([mp3Fixture()]);
+  const lease = await h.claim(await h.seal());
+  const event = {
+    type: "response.failed",
+    response: {
+      status: "failed",
+      service_tier: "flex",
+      usage: { input_tokens: 8, output_tokens: 2 },
+    },
+  };
+  h.route.connector!.send = async () =>
+    new Response("data: " + JSON.stringify(event) + "\n\n", {
+      headers: { "content-type": "text/event-stream" },
+    });
+  const response = await lease.dispatch({ ...h.body, stream: true }, h.request.signal);
+  assert.match(await response.text(), /event: error/);
+  const after = getKeyQuotaCounters(owner);
+  assert.equal(after.rpmUsed - before.rpmUsed, 1);
+  assert.equal(after.tpmUsed - before.tpmUsed, 10);
 });
