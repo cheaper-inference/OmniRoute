@@ -322,9 +322,14 @@ test("the live table differs from the hand-maintained table only in the recorded
   );
   // W15 adds the Nabh Cloud row with access but no token allowance.
   const nabhCloud = { before: undefined, after: ["recurring", "not counted", "—", "caution", "1"] };
+  // #19940 adds five model IDs to the existing uncapped Gemini offer.
+  const gemini = {
+    before: ["uncapped", "uncapped\\*", "—", "caution", "4"],
+    after: ["uncapped", "uncapped\\*", "—", "caution", "9"],
+  };
   if (oldRows.size === 83) {
     // The release base's derived refresh includes the OVHcloud and AI Horde corrections.
-    assert.deepEqual(differences, { "nabh-cloud": nabhCloud });
+    assert.deepEqual(differences, { gemini, "nabh-cloud": nabhCloud });
   } else {
     // The derived refresh (#22367) wrote the generated table with every row through MartLLM and the
     // Antigravity roster (74 rows). W11 adds JamAI Base.
@@ -366,6 +371,7 @@ test("the live table differs from the hand-maintained table only in the recorded
       alibaba: { before: undefined, after: ["signup credit", "—", "—", "caution", "2"] },
       "alibaba-cn": { before: undefined, after: ["signup credit", "—", "—", "caution", "3"] },
       gonkarouter: { before: undefined, after: ["signup credit", "—", "1M", "caution", "3"] },
+      gemini,
       "nabh-cloud": nabhCloud,
     });
   }
