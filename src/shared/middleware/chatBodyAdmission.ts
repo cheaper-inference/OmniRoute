@@ -18,6 +18,7 @@
 import { getCachedBodySizeSettings } from "../../lib/db/readCache";
 import { getSavedBodySizeLimitBytes } from "./bodySizeGuard";
 import { createLogger } from "../utils/logger";
+import { getProcessStore } from "../utils/processSingleton";
 import { DEFAULT_REQUEST_QUEUE_MAX_WAIT_MS } from "../../lib/resilience/settings";
 import v8 from "node:v8";
 import { trackRequest } from "../../lib/gracefulShutdown";
@@ -871,15 +872,19 @@ function resolveLegacyCountCap(): number {
 
 const productionIngestBudget = resolveIngestByteBudget();
 
-export const perConnectionAdmissionController = new PerConnectionAdmissionController(
-  resolveLegacyCountCap(),
-  {
-    budget: {
-      maxInflightBytes: productionIngestBudget.bytes,
-      budgetSource: productionIngestBudget.source,
-      checkPressureSeverity: defaultPressureSeverity,
-    },
-  }
+// Next.js may compile separate copies for inference and monitoring routes.
+// Share the live controller (not merely its counters) so duplicated module
+// evaluations cannot multiply the process-wide capacity or hide sheds.
+export const perConnectionAdmissionController = getProcessStore(
+  "chatAdmission.controller",
+  () =>
+    new PerConnectionAdmissionController(resolveLegacyCountCap(), {
+      budget: {
+        maxInflightBytes: productionIngestBudget.bytes,
+        budgetSource: productionIngestBudget.source,
+        checkPressureSeverity: defaultPressureSeverity,
+      },
+    })
 );
 
 export type ChatRequestAdmission =
