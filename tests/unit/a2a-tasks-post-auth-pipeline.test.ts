@@ -42,7 +42,8 @@ const hub: Server = createServer((req, res) => {
   req.resume();
   req.on("end", () => {
     hubCalls += 1;
-    res.writeHead(201, { "content-type": "application/json" });
+    // A pooled socket can expire as fetch reuses it, turning an authorized POST into a 503.
+    res.writeHead(201, { "content-type": "application/json", connection: "close" });
     res.end(JSON.stringify({ id: "t_pipeline", status: "submitted" }));
   });
 });

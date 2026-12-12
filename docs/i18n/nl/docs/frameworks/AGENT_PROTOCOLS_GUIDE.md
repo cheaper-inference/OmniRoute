@@ -5,9 +5,8 @@
 ---
 
 > **Bron:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Laatst bijgewerkt:** 2026-06-28 — v3.8.40
 
-OmniRoute biedt drie verschillende agentgerelateerde interfaces. Op het eerste gezicht lijken ze op elkaar, maar ze lossen verschillende problemen op. Gebruik deze pagina om de juiste te kiezen.
+OmniRoute legt drie verschillende agentgerelateerde oppervlakken bloot. Ze lijken op het eerste gezicht hetzelfde, maar lossen verschillende problemen op. Gebruik deze pagina om de juiste te kiezen.
 
 ## Kort samengevat
 

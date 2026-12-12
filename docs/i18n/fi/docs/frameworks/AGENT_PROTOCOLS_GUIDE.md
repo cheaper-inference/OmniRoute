@@ -5,9 +5,8 @@
 ---
 
 > **Lähde:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Viimeksi päivitetty:** 2026-06-28 — v3.8.40
 
-OmniRoute tarjoaa kolme erilaista agentteihin liittyvää rajapintaa. Ne näyttävät ensi silmäyksellä samankaltaisilta, mutta ratkaisevat eri ongelmia. Tämän sivun avulla voit valita oikean vaihtoehdon.
+OmniRoute paljastaa kolme erilaista agenttiin liittyvää pintaa. Ne näyttävät ensi silmäyksellä samanlaisilta, mutta ratkaisevat erilaisia ongelmia. Käytä tätä sivua valitaksesi oikean.
 
 ## Lyhyesti
 

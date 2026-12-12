@@ -24,14 +24,14 @@ cd omniroute-cmd-myplugin
 omniroute plugin install .
 ```
 
-## Liitännäisen rakenne
+## Plugin anatomia
 
-Liitännäinen on npm-paketti nimeltä `omniroute-cmd-<name>` (tai `@scope/omniroute-cmd-<name>`).
+Plugin on npm-paketti nimeltä `omniroute-cmd-<name>` (tai `@scope/omniroute-cmd-<name>`).
 
 ```
 omniroute-cmd-myplugin/
-├── package.json     # tiedostossa on oltava "type": "module" ja "main": "index.mjs"
-├── index.mjs        # vie register(program, ctx) -funktion ja valinnaisen meta-objektin
+├── package.json     # must have "type": "module" and "main": "index.mjs"
+├── index.mjs        # exports register(program, ctx) + optional meta
 └── README.md
 ```
 
@@ -43,7 +43,7 @@ omniroute-cmd-myplugin/
   "version": "0.1.0",
   "type": "module",
   "main": "index.mjs",
-  "engines": { "omniroute": ">=4.0.0" },
+  "engines": { "omniroute": ">=3.8.0" },
   "keywords": ["omniroute-plugin", "omniroute-cmd"]
 }
 ```
@@ -54,8 +54,8 @@ omniroute-cmd-myplugin/
 export const meta = {
   name: "myplugin",
   version: "0.1.0",
-  description: "OmniRoute-liitännäiseni",
-  omnirouteApi: ">=4.0.0",
+  description: "My plugin for OmniRoute",
+  omnirouteApi: ">=3.8.0",
 };
 
 export function register(program, ctx) {
@@ -88,19 +88,19 @@ Funktiolle `register(program, ctx)` välitettävä `ctx`-objekti:
 | `ctx.baseUrl`                | `string`         | Selvitetty perus-URL                                                |
 | `ctx.apiKey`                 | `string \| null` | API-avain, jos sellainen on annettu                                 |
 
-## Löytäminen
+## Löytö
 
-Liitännäiset löydetään seuraavista sijainneista:
+Pluginit löytyvät osoitteesta:
 
-1. `~/.omniroute/plugins/<name>/` — käyttäjäkohtaiset asennukset
-2. `OMNIROUTE_PLUGIN_PATH`-ympäristömuuttuja — mukautettu hakemisto
+1. `~/.omniroute/plugins/node_modules/<name>/` — johon `omniroute plugin install` laittaa paketteja (npm `--prefix`, ei `npm -g`)
+2. `~/.omniroute/plugins/<name>/` — käsin kopioidut laajennushakemistot
+3. `OMNIROUTE_PLUGIN_PATH` env var — mukautettu hakemisto
 
-Molemmat koskevat **vain CLI:tä**. Palvelinpuolen liitännäisten suoritusympäristöllä (välityspalvelimen sisällä suoritettavat marketplace-/`plugin.json`-liitännäiset) on oma hakutoimintonsa ja oma ohitusasetuksensa,
-`OMNIROUTE_PLUGINS_DIR` — katso
-[PLUGIN_MARKETPLACE.md → Liitännäishakemisto](./PLUGIN_MARKETPLACE.md#plugin-directory).
-Toisen asettaminen ei vaikuta toiseen.
+Symlinkoituja hakemistoja (mitä npm luo `plugin install ./dir`:lle) seurataan.
 
-Latausvirheet käsitellään ja tulostetaan varoituksina — viallinen liitännäinen ei koskaan kaada CLI:tä.
+Molemmat ovat** Vain CLI** . Palvelinpuolen laajennuksen ajonaikaisella (välityspalvelimen sisällä toimivat marketplace/`plugin.json` -laajennukset) on oma skanneri, jossa on oma ohitus, `OMNIROUTE_PLUGINS_DIR` — katso [PLUGIN_MARKETPLACE.md → Plugin-hakemisto](./PLUGIN_MARKETPLACE.md#plugin-directory). Yhden asettaminen ei vaikuta toiseen.
+
+Latausvirheet tallennetaan ja tulostetaan varoituksina — rikkinäinen liitännäinen ei koskaan kaada CLI.
 
 ## Tietoturva
 

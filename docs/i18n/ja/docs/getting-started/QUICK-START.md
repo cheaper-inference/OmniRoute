@@ -8,11 +8,11 @@
 
 ---
 
-## ステップ 1: OmniRoute をインストールする
+## ステップ 1: OmniRouteをインストールする
 
-お好みの方法を選択してください。
+好みの方法を選択してください:
 
-### オプション A: npm（推奨）
+### オプション A: npm (推奨)
 
 ```bash
 npm install -g omniroute
@@ -24,12 +24,12 @@ npm install -g omniroute
 docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` は、**公開済み**の安定版 SemVer のうち最新のものを指します。git の `main` には追従しません。GitOps では `cheaperinference/omniroute:X.Y.Z` のようにバージョンを固定してください。[イメージタグ／リリースチャンネル](../guides/DOCKER_GUIDE.md#release-channels)を参照してください。
+`:latest`が一番高い**出版された**安定したSemVer。それはあります**ない**git `main`をトラックします。 `cheaperinference/omniroute:X.Y.Z` GitOpsにピン留めします。 [「イメージ タグ/リリース チャネル」](../guides/DOCKER_GUIDE.md#release-channels)を参照してください。
 
 ### オプション C: ソースから
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
 
 ---
 
-## ステップ 5: IDE または CLI の接続先を OmniRoute に設定する
+## ステップ 5: IDEまたはCLIをOmniRouteに向ける
 
-IDE または CLI ツールで、次のように設定します。
+IDEまたはCLIツールで、次のように設定します。
 
 ```
-ベース URL: http://localhost:20128/v1
-API キー:   [Dashboard → Endpoints からコピー]
-モデル:     auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-これで完了です！IDE から、プロバイダーが自動選択される OmniRoute を使用できるようになりました。
+それでおしまい！ IDEは、プロバイダーの自動選択でOmniRoute使用するようになりました。
 
-### IDE の例: VSCode／Continue.dev
+### IDE例: VSCode/Continue.dev
 
-1. VSCode に [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) 拡張機能をインストールします。
-2. `~/.continue/config.yaml` を更新し、次の行を追加します。
+1. VSCodeで、 [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue)拡張機能をインストールします。
+2. `~/.continue/config.yaml`更新して次の行を追加します。
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ API キー:   [Dashboard → Endpoints からコピー]
     apiKey: <YOUR_KEY>
 ```
 
-3. Continue.dev のチャットペインで `OmniRoute - Auto` を選択すると、OmniRoute にリクエストが送信されます。
-4. （任意）読者向けの演習 — IDE を使って、その他すべての構築済み設定を `config.yaml` に追加してみましょう 😊
+3. Continue.dev チャット ペインで`OmniRoute - Auto`を選択すると、 OmniRouteにリクエストを送信します。
+4. (オプション) 読者向けの演習 - IDEに、他のすべての事前構築済み構成😊を使用して`config.yaml`を更新させます。
 
-### CLI の例: Codex CLI
+### CLI例: Codex CLI
 
-1. オペレーティングシステムで環境変数を永続的に設定します。
-   macOS／Linux の場合（`~/.bashrc` または `~/.zshrc` に追加）:
+1. オペレーティング システムで、環境変数を永続的に設定します。 macOS/Linuxの場合 ( `~/.bashrc`または`~/.zshrc`に追加):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Windows の場合（コマンドプロンプト）:
+Windows (コマンド プロンプト) の場合:
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. 次に、OmniRoute 用に構成して Codex を起動します。以下を実行してください。
+2. 次に、 Codexを起動しましょう。ただし、 OmniRoute用に構成されています。走る：
 
 ```
 omniroute launch-codex --model auto
 ```
 
-`codex` とコマンドラインパラメーターを使用し、エンドポイントと API キーを指定して手動で設定することもできますが、上記のコマンドを使用すれば、OmniRoute がすべてを自動的に処理します。
+これは、 `codex`とコマンド ライン パラメーターを使用してエンドポイントと API キーを指定して手動で行うことができますが、上記のコマンドを使用すると、 OmniRouteすべてを処理します。
 
-汎用ランチャーを使えば、他の CLI も同様に 1 つのコマンドで起動できます。`omniroute run <target>` は `claude`、`codex`、`aider`、`goose`、`opencode`、`qwen`、`gemini` をサポートしています（[CLI 連携](../guides/CLI-INTEGRATIONS.md)を参照してください）。
+汎用ランチャー—を介して他のCLIsに対しても同じ 1 つのコマンド起動が機能します。 `omniroute run <target>` `claude`、 `codex`、 `aider`、 `goose`、 `opencode`、 `qwen`、および`gemini`をサポートします ( [CLI統合](../guides/CLI-INTEGRATIONS.md)」を参照)。
 
-3. これで CLI から OmniRoute にリクエストが送信されます。
+3. CLI現在OmniRouteにリクエストを送信しているはずです。
 
-### ツールが OmniRoute にルーティングされていることを確認する
+### ツールがOmniRouteにルーティングされていることを確認します
 
-左側のサイドバーから [Monitoring/Logs](http://localhost:20128/dashboard/logs) をクリックすると、リクエストの詳細を確認できます。さらにクリックしていくと、より詳しい情報が表示されます。なお、お気に入りのハーネスからどのような情報が送信されているかも確認できます。これは学習やデバッグの観点で役立ちます。
+左側のサイドバーから[Monitoring/Logs](http://localhost:20128/dashboard/logs)クリックすると、リクエストの詳細が表示されます。クリックすると詳細が表示されます。補足として、お気に入りのハーネスからどのような情報が送信されるかを確認できます。これは、教育とデバッグの観点から役立ちます。
 
 ---
 
@@ -161,8 +160,8 @@ OmniRoute は、障害が発生したプロバイダーを自動的にスキッ�
 
 ---
 
-## サポートが必要ですか？
+## 助けが必要ですか?
 
-- **[トラブルシューティング](../guides/TROUBLESHOOTING.md)** — よくある問題と解決方法
-- **[Discord](https://discord.gg/U47eFqAXCn)** — コミュニティサポート
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — バグを報告する
+- **[トラブルシューティング](../guides/TROUBLESHOOTING.md)**—一般的な問題と修正
+- **[Discord](https://discord.gg/U47eFqAXCn)** —コミュニティサポート
+- **[GitHub問題](https://github.com/cheaper-inference/OmniRoute/issues)**—を報告する

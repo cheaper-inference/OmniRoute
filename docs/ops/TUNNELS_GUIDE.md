@@ -7,7 +7,6 @@ lastUpdated: 2026-06-28
 # Tunnels Guide
 
 > **Source of truth:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Last updated:** 2026-06-28 — v3.8.40
 
 OmniRoute can expose its local server (`http://localhost:20128`) to the public
 internet via three tunnel backends. This is useful for:
@@ -143,7 +142,9 @@ without prebuilt binaries do not break the app at boot.
 3. Provide it either via:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, or
    - Dashboard: **Settings → Tunnels → ngrok**, or
-   - REST body (one-shot): `{"action":"enable","authToken":"<token>"}`.
+   - REST body (one-shot): `{"action":"enable","authToken":"<token>"}`, accepted only from this
+     machine or its local network (loopback or private LAN, never through a reverse proxy).
+     A remote dashboard enables the tunnel with the server's `NGROK_AUTHTOKEN`.
 
 If neither is configured, status returns `phase: "needs_auth"`.
 
@@ -156,7 +157,7 @@ curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Enable with inline token
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
@@ -255,6 +256,9 @@ If Funnel is not enabled in the admin console, the response includes
 There is no central `/api/settings/tunnels` endpoint — each backend is
 independent.
 
+The ngrok `POST` accepts an `authToken` in the body only from loopback or the private LAN;
+a remote caller gets `403` and enables the tunnel with the server's `NGROK_AUTHTOKEN`.
+
 ## OAuth callback considerations
 
 When you expose OmniRoute through a tunnel, the dashboard and OAuth flows must
@@ -303,8 +307,8 @@ OmniRoute attempts to auto-install on first use. If the install is blocked
 ### "ngrok: authtoken required"
 
 `phase: "needs_auth"` means no authtoken was found. Set `NGROK_AUTHTOKEN` in
-`.env`, configure it via the dashboard, or pass `authToken` in the enable POST
-body.
+`.env`, configure it via the dashboard, or, from this machine or its local network, pass
+`authToken` in the enable POST body.
 
 ### "tailscale: funnel not enabled"
 

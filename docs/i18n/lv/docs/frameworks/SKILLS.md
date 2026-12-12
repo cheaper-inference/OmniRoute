@@ -5,33 +5,32 @@
 ---
 
 > **Patiesības avots:** `src/lib/skills/` un `src/app/api/skills/`
-> **Pēdējoreiz atjaunināts:** 2026-06-28 — v3.8.40
 
-OmniRoute nodrošina paplašināmu prasmju ietvaru, kas ļauj valodu modeļiem (un operatoriem) kombinēt atkārtoti izmantojamas iespējas — no failu sistēmas lasīšanas un HTTP pieprasījumiem līdz izolētai koda izpildei un rūpīgi atlasītām prasmēm no tirgus.
+OmniRoute atklāj paplašināmu prasmju ietvaru, kas ļauj valodu modeļiem (un operatoriem) izveidot atkārtoti lietojamas — iespējas no failu sistēmas nolasīšanas un HTTP pieprasījumiem līdz smilškastes koda izpildei un atlasītām tirgus iemaņām.
 
-Prasme ir versēta, ar shēmu definēta darba vienība. OmniRoute var ievietot prasmes kā rīku definīcijas izejošajos pieprasījumos, pārtvert no modeļa saņemtos rīku izsaukumus, palaist atbilstošo apstrādātāju un nodot rezultātu atpakaļ modelim, lai saruna varētu turpināties. Modelis nekad neredz realizāciju — tikai rīka saskarni.
+Prasme ir versijas, shēmā definēta darba vienība. OmniRoute var ievadīt prasmes kā rīku definīcijas izejošajos pieprasījumos, pārtvert rīku izsaukumus, kas nāk atpakaļ no modeļa, palaist atbilstības apdarinātāju un nosūtīt rezultātu atpakaļ modelim, lai saruna varētu turpināties. Modelis nekad neredz ieviešanu — tikai rīka saskarni.
 
 ---
 
-## Aģentu prasmes un Omni prasmes
+## Aģenta prasmes vs Omni prasmes
 
-OmniRoute ir divas atšķirīgas, taču savstarpēji papildinošas prasmju sistēmas:
+OmniRoute ir divas atšķirīgas, bet savstarpēji papildinošas prasmju sistēmas:
 
-| Aspekts          | **Omni prasmes** (šis dokuments)                                                | **Aģentu prasmes**                                                                         |
-| :--------------- | :------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------- |
-| Mērķis           | LLM rīku ievietošana un izolēta izpilde                                         | SKILL.md katalogs, ko ārējie aģenti var atklāt un izmantot                                 |
-| Patiesības avots | `src/lib/skills/` + tirgus                                                      | `src/lib/agentSkills/` + direktorijs `skills/`                                             |
-| Izpildes režīms  | Tiek ievietotas izejošajos pieprasījumos un izpildītas rīku izsaukumu notikumos | Statisks Markdown katalogs + REST/MCP/A2A atklāšanas galapunkti                            |
-| Kas to izmanto   | Pats OmniRoute (kombinētā maršrutēšana, ienākošie LLM izsaukumi)                | Ārējie aģenti, MCP klienti, A2A orķestratori                                               |
-| Skaits           | Mainīgs (atkarīgs no tirgus)                                                    | 45 kataloga ieraksti (23 API + 21 CLI + 1 konfigurācija)                                   |
-| Formāts          | `SkillDefinition` ar rīka shēmu un apstrādātāju                                 | `SKILL.md` priekšdaļa + Markdown pamatteksts                                               |
-| Atklāšana        | `/api/skills/*` REST + `omniroute_skills_*` MCP rīki                            | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP rīki + A2A `list-capabilities` |
+| Izmērs             | **Omni prasmes** (šis dokuments)                                      | **Aģenta prasmes**                                                                                |
+| :----------------- | :-------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| Mērķis             | LLM instruments injekcija + smilškastes izpilde                       | SKILL.md katalogs ārējiem aģentiem, ko atklāt un patērēt                                          |
+| Patiesības avots   | `src/lib/skills/` + tirgus                                            | `src/lib/agentSkills/` + `skills/` direktorijs                                                    |
+| Izpildlaika režīms | Ievadīts izejošajos pieprasījumos, izpildīts rīku izsaukuma notikumos | Statiskā atzīmju kataloga + REST/MCP/A2A atklāšanas galapunkti                                    |
+| Kas to izmanto     | pati OmniRoute (kombinētā maršrutēšana, ienākošie LLM zvani)          | Ārējie aģenti, MCP klienti, A2A orķestranti                                                       |
+| Skaitīt            | Mainīgais (atkarībā no tirgus)                                        | 45 kataloga ieraksti (23 API + 21 CLI + 1 konfigurācija)                                          |
+| Formāts            | `SkillDefinition` ar instrumentu shēmas + apstrādātāju                | `SKILL.md` frontmatter + markdown korpuss                                                         |
+| Atklājums          | `/api/skills/*` REST + `omniroute_skills_*` MCP instrumenti           | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP instrumenti + A2A `list-capabilities` |
 
-**Omni prasmes** ir izpildes dzinējs — tās nosaka, ko OmniRoute _spēj paveikt_, kad LLM izsauc rīku.
+**Omni prasmes** ir izpildes dzinējs — tie nosaka, ko OmniRoute _var darīt_, kad LLM izsauc rīku.
 
-**Aģentu prasmes** ir dokumentācijas katalogs — tās izskaidro ārējiem aģentiem, _kā izmantot_ OmniRoute REST API un CLI, nodrošinot strukturētus SKILL.md failus, kurus var tieši ievietot aģentu uzvednēs.
+**Aģenta prasmes** ir dokumentācijas katalogs — ko viņi izskaidro ārējiem aģentiem _kā lietot_ OmniRouteREST API un CLI, ar strukturētiem SKILL.md failiem, kurus var ievadīt tieši aģentu uzvednēs.
 
-Informāciju par aģentu prasmju katalogu, ģeneratoru, MCP rīkiem un A2A prasmi skatiet [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+Aģenta prasmju katalogu, ģeneratoru, MCP rīkus un A2A prasmes skatiet [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -203,24 +202,24 @@ Shēma atrodas divās migrācijās:
 
 ## REST API
 
-Visi galapunkti atrodas zem `src/app/api/skills/`. Pārvaldības galapunktiem (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) ir nepieciešama **pārvaldības autentifikācija**, izmantojot `requireManagementAuth()`. Tirgus/instalēšanas plūsmas izmanto vienkāršāko `isAuthenticated()` (sesija vai API atslēga).
+Visi galapunkti atrodas zem `src/app/api/skills/`. Nepieciešami pārvaldības galapunkti (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`).** vadības aut** izmantojot `requireManagementAuth()`. marketplace/install plūsmām tiek izmantots gaišāks `isAuthenticated()` (sesija vai API taustiņš).
 
 | Galapunkts | Metode | Mērķis |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Reģistrēto prasmju saraksts. Atbalsta `?q=`, `?mode=on                   | off | auto`, `?source=skillsmp | skillssh | local`, lapošanu |
-| `/api/skills/[id]` | PUT | Atjaunina `enabled` vai `mode` |
-| `/api/skills/[id]` | DELETE | Atceļ reģistrāciju pēc ID |
-| `/api/skills/install` | POST | Instalē pielāgotu prasmi (apstrādātāja kods + shēma) |
-| `/api/skills/marketplace` | GET | Meklē SkillsMP katalogā (atgriež populāros noklusējumus, ja `q` ir tukšs) |
-| `/api/skills/marketplace/install` | POST | Instalē SkillsMP prasmi (aktīvajam nodrošinātājam jābūt `skillsmp`) |
-| `/api/skills/skillssh` | GET | Meklē skills.sh katalogā (`?q=&limit=`, nepārsniedzot 100) |
-| `/api/skills/skillssh/install` | POST | Instalē skills.sh prasmi (aktīvajam nodrošinātājam jābūt `skillssh`) |
-| `/api/skills/executions` | GET | Lapota izpildes vēsture (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Pēc pieprasījuma izpilda reģistrētu prasmi |
+| `/api/skills` | GET | Uzskaitiet reģistrētās prasmes. Atbalsta `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, lappuses |
+| `/api/skills/[id]` | PUT | Atjauniniet `enabled` vai `mode` |
+| `/api/skills/[id]` | DELETE | Atcelt reģistrāciju pēc id |
+| `/api/skills/install` | POST | Pielāgotas prasmes instalēšana (apdarinātāja koda + shēma) |
+| `/api/skills/marketplace` | GET | Meklēt SkillsMP katalogā (atgriež populāros noklusējuma iestatījumus, kad `q` ir tukšs) |
+| `/api/skills/marketplace/install` | POST | Instalējiet SkillsMP prasmi (nepieciešams aktīvs pakalpojumu sniedzējs = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Meklēt skills.sh katalogā (`?q=&limit=`, ierobežots līdz 100) |
+| `/api/skills/skillssh/install` | POST | Instalējiet skills.sh prasmi (nepieciešams aktīvs pakalpojumu sniedzējs = `skillssh`) |
+| `/api/skills/executions` | GET | Izpildes vēsture ar lappusēm (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Izpildīt reģistrētas prasmes ad-hoc |
 
-Galapunkts `POST /api/skills/executions` atgriež HTTP `503` ar `{ error: "Skills execution is disabled..." }`, ja `settings.skillsEnabled === false` (`executor.ts:42-45`). Operatori var pārslēgt galveno slēdzi sadaļā **Iestatījumi → MI**.
+`POST /api/skills/executions` beigu punkts atgriež HTTP `503` ar `{ error: "Skills execution is disabled..." }`, kad `settings.skillsEnabled === false` (`executor.ts:42-45`). Operatori var pārslēgt galveno slēdzi** Iestatījumi → AI** .
 
-### Piemērs: pielāgotas prasmes instalēšana
+### Piemērs: instalējiet pielāgotu prasmi
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Virkne `handlerCode` ir **apstrādātāja nosaukuma uzmeklēšana**, nevis izpildāms kods. Izpildītājs to kartē, izmantojot `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Tirgus instalācijas šajā laukā glabā SKILL.md tekstu kā dokumentāciju un novirza izpildi caur modeļa ģenerētiem rīku izsaukumiem. Patvaļīgs lietotāja nodrošināts pirmkods netiek izpildīts ar `eval`.
+`handlerCode` virkne ir a** apdarinātāja vārda meklēšana** — nav izpildāms kods. Izpildītājs to kartē, izmantojot `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Marketplace instalācijas saglabā SKILL.md tekstu šajā laukā kā dokumentāciju un maršruta izpildi, izmantojot modeļa ģenerētu rīku izsaukumus. Patvaļīgs lietotāja nodrošināts avots netiek novērtēts.
 
 ---
 

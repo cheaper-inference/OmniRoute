@@ -52,6 +52,7 @@ const {
   getProviderBreakerState,
   isCreditsExhausted,
   CREDITS_EXHAUSTED_SIGNALS,
+  __setConnectionFailureDedupLimitForTests,
 } = accountFallback;
 
 const { selectAccount } = accountSelector;
@@ -721,28 +722,35 @@ test("recordProviderFailure preserves provider breaker cooldown while open", () 
   }
 });
 
+// The two dedupe-pruning tests below run against a lowered cap: every failure creates a
+// connection breaker, and filling the 10k production cap took ~2.5 min of CI time. Pruning
+// behaves the same at any cap, so the loops are written relative to it.
+const DEDUP_TEST_LIMIT = 200;
+
 test("recordProviderFailure keeps recent connection dedupe entries when pruning", () => {
   const originalNow = Date.now;
   const now = 1_700_000_000_000;
   Date.now = () => now;
+  __setConnectionFailureDedupLimitForTests(DEDUP_TEST_LIMIT);
 
   try {
     const provider = "test-provider-dedupe-prune";
     const profile = { failureThreshold: 20_000, resetTimeoutMs: 60_000 };
     clearProviderFailure(provider);
 
-    for (let i = 0; i <= 10_000; i++) {
+    for (let i = 0; i <= DEDUP_TEST_LIMIT; i++) {
       recordProviderFailure(provider, undefined, `conn-${i}`, profile);
     }
 
     const beforeDuplicate = getProviderBreakerState(provider)?.failureCount;
-    recordProviderFailure(provider, undefined, "conn-10000", profile);
+    recordProviderFailure(provider, undefined, `conn-${DEDUP_TEST_LIMIT}`, profile);
     const afterDuplicate = getProviderBreakerState(provider)?.failureCount;
 
     assert.equal(afterDuplicate, beforeDuplicate);
     assert.equal(isProviderInCooldown(provider), false);
   } finally {
     Date.now = originalNow;
+    __setConnectionFailureDedupLimitForTests(null);
     clearProviderFailure("test-provider-dedupe-prune");
   }
 });
@@ -751,20 +759,21 @@ test("recordProviderFailure refreshes insertion order for existing dedupe keys",
   const originalNow = Date.now;
   let now = 1_700_000_000_000;
   Date.now = () => now;
+  __setConnectionFailureDedupLimitForTests(DEDUP_TEST_LIMIT);
 
   try {
     const provider = "test-provider-dedupe-lru";
     const profile = { failureThreshold: 20_000, resetTimeoutMs: 60_000 };
     clearProviderFailure(provider);
 
-    for (let i = 0; i < 9_999; i++) {
+    for (let i = 0; i < DEDUP_TEST_LIMIT - 1; i++) {
       recordProviderFailure(provider, undefined, `conn-${i}`, profile);
     }
 
     now += 10_000;
     recordProviderFailure(provider, undefined, "conn-0", profile);
 
-    for (let i = 10_000; i < 10_050; i++) {
+    for (let i = DEDUP_TEST_LIMIT; i < DEDUP_TEST_LIMIT + 50; i++) {
       recordProviderFailure(provider, undefined, `conn-${i}`, profile);
     }
 
@@ -773,6 +782,7 @@ test("recordProviderFailure refreshes insertion order for existing dedupe keys",
     assert.equal(isProviderInCooldown(provider), false);
   } finally {
     Date.now = originalNow;
+    __setConnectionFailureDedupLimitForTests(null);
     clearProviderFailure("test-provider-dedupe-lru");
   }
 });

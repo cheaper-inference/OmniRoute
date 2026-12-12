@@ -59,6 +59,7 @@ async function readMultipartOptions(formData: FormData): Promise<Record<string, 
           "frame_count",
           "frame_duration_ms",
           "fal_input",
+          "provider",
           "image_size",
         ].includes(key)
       ) {

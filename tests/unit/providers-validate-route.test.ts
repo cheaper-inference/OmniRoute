@@ -117,6 +117,93 @@ test("providers validate route forwards baseUrl to built-in specialty validators
   }
 });
 
+test("providers validate route checks BytePlus Coding and returns a sanitized plan warning", async (t) => {
+  await resetStorage();
+  const apiKey = "ark-fake-test-key";
+  const url = "https://ark.ap-southeast.bytepluses.com/api/coding/v3/chat/completions";
+  const fetch = t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      assert.equal(String(input), url);
+      assert.equal(JSON.parse(String(init?.body)).model, "ark-deployment");
+      return Response.json(
+        { error: { code: "AccessDenied", message: `Coding Plan is required for ${apiKey}` } },
+        { status: 403 }
+      );
+    }
+  );
+
+  const response = await validateRoute.POST(
+    new Request("http://localhost/api/providers/validate", {
+      method: "POST",
+      body: JSON.stringify({
+        provider: "byteplus",
+        apiKey,
+        endpointMode: "coding",
+        validationModelId: "  ark-deployment  ",
+      }),
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.equal(fetch.mock.callCount(), 1);
+  const result = await response.json();
+  assert.equal(result.valid, true);
+  assert.equal(result.error, null);
+  assert.match(result.warning, /Coding Plan is required/);
+  assert.ok(!result.warning.includes(apiKey));
+});
+
+test("saved BytePlus connections are tested on their own surface and retain a valid key on plan errors", async (t) => {
+  await resetStorage();
+  const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+  const { testSingleConnection } = await import("../../src/app/api/providers/[id]/test/route.ts");
+  const fetch = t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const model = JSON.parse(String(init?.body)).model;
+      switch (new URL(String(input)).pathname) {
+        case "/api/v3/chat/completions":
+          assert.equal(model, "seed-2.0");
+          return Response.json({ choices: [] });
+        case "/api/coding/v3/chat/completions":
+          assert.equal(model, "coding-deployment");
+          return Response.json(
+            { error: { code: "ModelNotOpen", message: "Activate the model in your Coding Plan" } },
+            { status: 404 }
+          );
+        default:
+          throw new Error(`Unexpected ModelArk probe ${String(input)}`);
+      }
+    }
+  );
+  const standard = await createProviderConnection({
+    provider: "byteplus",
+    authType: "apikey",
+    name: "legacy-standard",
+    apiKey: "ark-test-standard",
+  });
+  const coding = await createProviderConnection({
+    provider: "byteplus",
+    authType: "apikey",
+    name: "coding-plan",
+    apiKey: "ark-test-coding",
+    providerSpecificData: { endpointMode: "coding", validationModelId: "coding-deployment" },
+  });
+  assert.ok(typeof standard.id === "string");
+  assert.ok(typeof coding.id === "string");
+
+  const standardResult = await testSingleConnection(standard.id);
+  assert.equal(standardResult.valid, true);
+  assert.equal(standardResult.warning, null);
+  const codingResult = await testSingleConnection(coding.id);
+  assert.equal(codingResult.valid, true);
+  assert.equal(codingResult.error, null);
+  assert.match(codingResult.warning ?? "", /Activate the model in your Coding Plan/);
+  assert.equal(fetch.mock.callCount(), 2);
+});
+
 test("providers validate route blocks private baseUrl values when local provider URLs are disabled", async () => {
   await resetStorage();
   delete process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS;

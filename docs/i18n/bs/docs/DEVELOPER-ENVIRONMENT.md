@@ -6,15 +6,24 @@
 
 Ova stranica objašnjava ponašanje lokalne `.env` datoteke projekta i kako postupati s datotekama okruženja i tajnama prilikom razvoja OmniRoute-a.
 
-## .env postinstall ponašanje
+## Podešavanje naplate
 
-Projekat može generisati lokalnu `.env` datoteku tokom `npm install` / `postinstall` radi pogodnosti programera. Ova datoteka je namijenjena samo za lokalni razvoj i testiranje i nikada se ne smije dodati u kontrolu verzija.
+Pokrenite ove naredbe u checkout-u s vlastitim stablom zavisnosti.
+
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Skripta za podešavanje priprema `root-dev` profil, verifikuje instalirane zavisnosti, sinhronizuje `.env` sa `.env.example` i instalira Husky. Pokrenite `npm run env:sync` ponovo nakon povlačenja promjena u šablonu. Postojeće vrijednosti su sačuvane.
+
+CI se instalira sa `npm ci --ignore-scripts` i koristi [pregledanu politiku](../config/quality/npm-install-scripts.json) za poslove koji trebaju Bun ili OpenCode. Pokreće izvorne provjere vremena izvođenja i sinkronizira `.env` i za svježe instalacije i za vraćene kešove ovisnosti. Da vidite koju kuku profil bira, pokrenite `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
 
 Ključne tačke:
 
-- `.gitignore` datoteka repozitorijuma već ignoriše `.env*` datoteke (pogledajte `.gitignore` unos). Nemojte uklanjati ili mijenjati to pravilo osim ako namjerno ne namjeravate dodati određenu primjer datoteku i imate dokumentovan proces za to.
-- Ako se stvarna tajna slučajno doda u repozitorijum, odmah rotirajte/opozovite vjerodajnicu i uklonite je iz istorije repozitorijuma (na primjer, koristeći `git filter-repo` ili ekvivalentan radni proces za sanaciju). Kontaktirajte sigurnosnog menadžera/vlasnika kontakta ako vam je potrebna pomoć.
-- Za CI i produkciju, koristite CI tajne ili upravljač tajnama (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, itd.) umjesto dodavanja tajni u datoteke.
+- `.gitignore` spremišta već ignoriše `.env*` fajlove (pogledajte unos `.gitignore` ). Nemojte uklanjati ili mijenjati to pravilo osim ako namjerno ne namjeravate urezati određeni primjer datoteke i imate dokumentiran proces za to.
+- Ako je stvarna tajna slučajno predana u repo, rotate/revoke akreditiv odmah i uklonite ga iz povijesti spremišta (na primjer, korištenjem `git filter-repo` ili ekvivalentnog toka popravljanja). Kontaktirajte vlasnika security/contact ako vam treba pomoć.
+- Za CI i proizvodnju, koristite CI tajne ili upravitelj tajni (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, itd.) umjesto da urezujete tajne u datoteke.
 
 ## Preporučeni lokalni radni proces
 

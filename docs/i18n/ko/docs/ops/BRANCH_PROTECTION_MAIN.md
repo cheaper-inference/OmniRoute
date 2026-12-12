@@ -4,10 +4,10 @@
 
 ---
 
-소유자 작업입니다. Settings → Branches → Add rule에서 적용하거나 다음을 실행하세요.
+소유자 조치. 설정 → 지점 → 규칙 추가를 통해 적용하거나:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Scorecard Branch-Protection 점수를 0에서 올립니다. `enforce_admins:false`로 설정하면 기존
-포워드 병합 흐름을 계속 사용할 수 있으며, 안정화되면 `true`로 강화하세요.
+Scorecard Branch-Protection을 0에서 해제합니다. `enforce_admins:false` 기존 포워드 병합 흐름을 실행 가능한 상태로 유지합니다. 안정되면 `true` 로 조이십시오.

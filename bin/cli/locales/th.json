@@ -13,7 +13,8 @@
     "cancelled": "ยกเลิกแล้ว",
     "jsonOpt": "ส่งออกเป็น JSON",
     "yesOpt": "ข้ามการยืนยัน",
-    "positiveIntegerRequired": "ขีดจำกัดต้องเป็นจำนวนเต็มบวก"
+    "positiveIntegerRequired": "ขีดจำกัดต้องเป็นจำนวนเต็มบวก",
+    "starHint": "★ OmniRoute ฟรี ถ้ามันช่วยได้ ดาวก็จะช่วยให้คนอื่นค้นพบมัน: {url}"
   },
   "setup": {
     "title": "ตั้งค่า OmniRoute",
@@ -185,6 +186,18 @@
       "provider": "กรองตาม ID ผู้ให้บริการ",
       "check": "แสดงว่ามีโควตาสำหรับคำขอใหม่หรือไม่"
     },
+    "agy": {
+      "description": "แสดงโควต้าสำหรับบัญชี Antigravity CLI ที่ลงชื่อเข้าใช้ในเครื่อง",
+      "json": "เขียนการตอบกลับโควต้าดั้งเดิมเป็น JSON",
+      "error": {
+        "output": "การใช้ต้านแรงโน้มถ่วงรองรับข้อความและ JSON ใช้ --output json สำหรับ JSON",
+        "timeout_value": "การใช้ต้านแรงโน้มถ่วงต้องมีค่า --timeout เป็นบวกในหน่วยมิลลิวินาที",
+        "not_found": "ไม่พบการต้านแรงโน้มถ่วง CLI (agy) ใน PATH ติดตั้งที่ https://antigravity.google/docs/cli/tutorial",
+        "timeout": "หมดเวลาการค้นหาโควต้าต้านแรงโน้มถ่วง",
+        "execution": "ไม่สามารถเรียกใช้การใช้งาน agy ได้ {message}",
+        "signal": "การใช้งาน agy ถูกขัดจังหวะโดย {signal}"
+      }
+    },
     "logs": {
       "description": "แสดงบันทึกการเรียกคำขอ",
       "limit": "จำนวนรายการบันทึกที่จะส่งคืน (ค่าเริ่มต้น: 100)",
@@ -287,6 +300,7 @@
     "retentionOpt": "เก็บเฉพาะข้อมูลสำรอง N รายการล่าสุด",
     "passphrasePrompt": "วลีรหัสผ่านสำหรับการเข้ารหัส:",
     "noPassphrase": "ต้องระบุวลีรหัสผ่านสำหรับข้อมูลสำรองที่เข้ารหัส",
+    "restoreDecryptFailed": "ไม่สามารถถอดรหัส {name} สำรองได้ (ข้อความรหัสผ่านผิดหรือไฟล์เสียหาย) ไม่มีอะไรเปลี่ยนแปลง",
     "cloudFailed": "คำเตือน: การอัปโหลดไปยังคลาวด์ล้มเหลว บันทึกข้อมูลสำรองไว้ในเครื่องแล้ว",
     "cloudUploaded": "อัปโหลดข้อมูลสำรองไปยังคลาวด์แล้ว: {url}",
     "auto": {
@@ -939,7 +953,31 @@
   "radar": {
     "description": "ตรวจสอบและซิงค์ฟีดแค็ตตาล็อก Radar ภายในเครื่อง",
     "status": "แสดงการตั้งค่า Radar ภายในเครื่องและสถานะแคชของฟีด",
-    "sync": "ซิงค์แค็ตตาล็อก การแนะนำ ข้อเสนอ และ Intel ผ่านเซิร์ฟเวอร์ภายในเครื่อง"
+    "sync": "ซิงค์แค็ตตาล็อก การแนะนำ ข้อเสนอ และ Intel ผ่านเซิร์ฟเวอร์ภายในเครื่อง",
+    "star": {
+      "description": "ปลดล็อคด้วย GitHub",
+      "statusOption": "แสดงสถานะดาวเรดาร์ในพื้นที่",
+      "forgetOption": "ล้างการอนุญาตดาวเรดาร์ที่บันทึกไว้",
+      "recheckOption": "ตรวจสอบดาวโดยใช้การเข้าสู่ระบบ GitHub ที่บันทึกไว้",
+      "jsonOption": "พิมพ์ผลลัพธ์เป็น JSON",
+      "prompt": "ปลดล็อคด้วย GitHub. ป้อน {userCode} ที่ {verificationUri}",
+      "unlocked": "ปลดล็อคเป็น @{login} ขอบคุณสำหรับดาวนะ",
+      "unlockedStatus": "เรดาร์ถูกปลดล็อค",
+      "locked": "เรดาร์ถูกล็อค เรียกใช้ดาวเรดาร์รอบทิศทางเพื่อปลดล็อค",
+      "announced": "เรดาร์จะต้องใช้ดาว GitHub จาก {enforceAfter}",
+      "notRequired": "ขณะนี้เรดาร์ไม่ต้องการดาว GitHub",
+      "forgotten": "ผ่านการอนุมัติดาวเรดาร์แล้ว",
+      "not_starred": "เรายังไม่พบดาวของคุณ ติดดาวพื้นที่เก็บข้อมูล จากนั้นตรวจสอบอีกครั้ง",
+      "recheckHint": "ไปที่ https://github.com/cheaper-inference/OmniRoute, จากนั้นเรียกใช้ omniroute Radar Star --recheck",
+      "expired": "การอนุญาต GitHub หมดอายุแล้ว รันคำสั่งอีกครั้ง",
+      "denied": "การอนุญาต GitHub ถูกปฏิเสธ",
+      "tryLater": "การตรวจสอบดาวเรดาร์ไม่สามารถใช้งานได้ชั่วคราว ลองอีกครั้งในภายหลัง",
+      "tokenInvalid": "อนุญาต GitHub อีกครั้งด้วยดาวเรดาร์รอบทิศทาง",
+      "notConfigured": "ไม่ได้กำหนดค่าการเข้าสู่ระบบ GitHub บนเซิร์ฟเวอร์ภายในเครื่อง",
+      "loginRequired": "เรียกใช้เรดาร์สตาร์รอบทิศทางเพื่ออนุญาต GitHub",
+      "conflictingOptions": "เลือกเพียงหนึ่งรายการจาก --status, --forget หรือ --recheck",
+      "error": "ไม่สามารถปลดล็อคดาวเรดาร์ได้"
+    }
   },
   "resilience": {
     "description": "ตรวจสอบและจัดการกลไกความยืดหยุ่น",
@@ -973,7 +1011,8 @@
       "description": "จัดการการกำหนดค่าความยืดหยุ่น",
       "threshold": "เกณฑ์จำนวนครั้งที่ล้มเหลว",
       "resetTimeout": "ระยะหมดเวลาก่อนรีเซ็ต หน่วย ms",
-      "baseCooldown": "ช่วงพักพื้นฐาน หน่วย ms"
+      "baseCooldown": "ช่วงพักพื้นฐาน หน่วย ms",
+      "p2cLatencyWeight": "น้ำหนักแฝง p2c, 0 (ปิด) ถึง 20"
     }
   },
   "nodes": {
@@ -1198,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "เขียนการกำหนดค่าแม้ว่า OmniRoute จะทำงานในคอนเทนเนอร์และไม่ได้ต่อเชื่อมเป้าหมายจากโฮสต์ก็ตาม",
+      "unknownTool": "เครื่องมือที่ไม่รู้จัก: {tool}. รองรับ: {tools}",
+      "unreadable": "ไม่สามารถอ่าน {path}: {reason} ไม่มีอะไรเปลี่ยนแปลง แก้ไขไฟล์หรือแก้ไขด้วยมือ",
+      "failed": "ไม่สามารถอัปเดตการกำหนดค่าไคลเอ็นต์: {reason}"
+    },
     "contexts": {
       "description": "จัดการคอนเท็กซ์/โปรไฟล์ของเซิร์ฟเวอร์ (เพิ่ม, ใช้งาน, แสดงรายการ, แสดงรายละเอียด, ลบ, เปลี่ยนชื่อ, ส่งออก, นำเข้า)"
+    },
+    "disconnect": {
+      "description": "ชี้ไคลเอ็นต์กลับไปที่ผู้ให้บริการของตนเองโดยไม่ใช้ OmniRoute (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} ไม่ได้เชื่อมต่อกับ OmniRoute ไม่มีอะไรจะเปลี่ยนแปลง",
+      "done": "ตัดการเชื่อมต่อ {tool} จาก OmniRoute อัปเดต: {files}",
+      "noBaseline": "ไม่พบข้อมูลสำรองจากก่อนหน้านี้ OmniRoute ดังนั้นการตั้งค่า OmniRoute จึงถูกลบออกแทนที่จะกู้คืน",
+      "direct": "ตอนนี้{tool} ใช้การลงชื่อเข้าใช้หรือรหัสผู้ให้บริการของคุณเองโดยตรง คำขอจะข้ามงบประมาณ นโยบายหลัก และบันทึกคำขอของ OmniRoute และจะเรียกเก็บเงินจากบัญชีผู้ให้บริการของคุณ",
+      "reconnectHint": "หากต้องการเปลี่ยนกลับ ให้รัน: omniroute config เชื่อมต่อ {tool} ใหม่"
     },
     "lang": {
       "description": "จัดการภาษาที่แสดงผลของ CLI",
@@ -1213,6 +1266,14 @@
       "unknown": "ไม่รู้จักรหัสภาษา: {code} เรียกใช้ 'omniroute config lang list' เพื่อดูรหัสที่ใช้ได้",
       "alreadySet": "ตั้งค่าภาษาเป็น {code} อยู่แล้ว",
       "envHint": "เคล็ดลับ: คุณสามารถตั้งค่า OMNIROUTE_LANG={code} ในสภาพแวดล้อมของคุณได้เช่นกัน"
+    },
+    "reconnect": {
+      "description": "ชี้ไคลเอนต์กลับไปที่ OmniRoute ด้วยการตั้งค่าที่บันทึกไว้ในขณะที่เชื่อมต่อ (ใช้งานได้กับ OmniRoute ที่หยุดทำงาน)",
+      "alreadyConnected": "{tool} เชื่อมต่อกับ OmniRoute แล้ว ไม่มีอะไรจะเปลี่ยนแปลง",
+      "noSnapshot": "ไม่พบข้อมูลสำรองของ {tool} ที่เชื่อมต่อกับ OmniRoute เชื่อมต่ออีกครั้งจากแดชบอร์ด (รหัส CLI ) หรือด้วย: omniroute config set {toolId}",
+      "done": "เชื่อมต่อ {tool} กับ OmniRoute อีกครั้งด้วยการตั้งค่าที่บันทึกไว้ใน {createdAt} อัปเดต: {files}",
+      "missingKey": "ไม่พบคีย์ OmniRoute ที่บันทึกไว้สำหรับ {tool} ตั้งค่า OPENAI_API_KEY เป็นคีย์ OmniRoute API ของคุณก่อนใช้งาน",
+      "startHint": "เริ่ม OmniRoute ก่อนที่จะใช้ไคลเอ็นต์: คำขอจะล้มเหลวจนกว่าจะสามารถเข้าถึงเกตเวย์ได้"
     }
   },
   "completion": {
@@ -1260,7 +1321,15 @@
     "repair": "ติดตั้งการพึ่งพาแบบเนทีฟอีกครั้งในไดเรกทอรีรันไทม์",
     "repair_force": "บังคับติดตั้งใหม่แม้ว่ายังใช้งานได้",
     "clean": "ลบไดเรกทอรีรันไทม์ (เพิ่มพื้นที่ว่างในดิสก์)",
-    "clean_yes": "ข้ามการยืนยัน"
+    "clean_yes": "ข้ามการยืนยัน",
+    "agy": {
+      "description": "อัพเดต Antigravity CLI ที่ติดตั้งโดยใช้ตัวอัพเดตอย่างเป็นทางการ",
+      "error": {
+        "not_found": "ไม่พบการต้านแรงโน้มถ่วง CLI (agy) ใน PATH ติดตั้งก่อน: https://antigravity.google/docs/cli/tutorial",
+        "execution": "ไม่สามารถเรียกใช้การอัปเดต agy: {message}",
+        "signal": "การอัปเดต agy ถูกขัดจังหวะโดย {signal}"
+      }
+    }
   },
   "repl": {
     "description": "REPL แบบโต้ตอบหลายรอบกับ LLM",
@@ -1280,10 +1349,12 @@
     "scaffold": "สร้างโครงเริ่มต้นสำหรับปลั๊กอินใหม่"
   },
   "launch": {
-    "description": "เปิด Claude Code ที่เชื่อมต่อกับ OmniRoute (ภายในเครื่องหรือระยะไกล พร้อม --profile)",
+    "description": "เปิดเครื่องมือเขียนโค้ดด้วย AI ที่ชี้ไปยัง OmniRoute: omniroute launch <tool> (ใช้ Claude Code เมื่อไม่ได้ระบุชื่อเครื่องมือ)",
     "token": "โทเค็นที่ไคลเอนต์ Claude ควรส่ง (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "ไม่สามารถเข้าถึง OmniRoute ที่ {port} ได้ เริ่มต้นด้วย 'omniroute serve'",
-    "notFound": "ไม่พบ CLI 'claude' ใน PATH"
+    "notFound": "ไม่พบ CLI 'claude' ใน PATH",
+    "toolsHelp": "เรียกใช้เครื่องมือเข้ารหัส (เริ่มเกตเวย์อัตโนมัติ รายการโมเดลจากผู้ให้บริการที่เชื่อมต่อของคุณ): omniroute launch <tool> [ตัวเลือก] [-- toolArgs...] omniroute launch --list list launchable tools omniroute launch <tool> --help options for a tool launch (--model, --all-models, ...) หากไม่มีชื่อเครื่องมือ การเรียกใช้จะเริ่มต้น Claude Code ด้วยตัวเลือกด้านบน (เลิกใช้แล้ว)",
+    "gatewayDescription": "ตรวจสอบหรือควบคุมเกตเวย์ที่เริ่มต้นการเปิดใช้งานทุกเส้นทาง"
   },
   "run": {
     "description": "เปิดเป้าหมาย CLI ที่รองรับผ่าน OmniRoute"

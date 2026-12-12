@@ -5,6 +5,52 @@ import { load } from "js-yaml";
 import semver from "semver";
 
 const read = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
+const lockedInstall = /^npm ci\b[^&\n]*\s--ignore-scripts(?=\s|$)/;
+const openCodePackages = ["opencode-plugin", "opencode-plugin-v2", "opencode-provider"];
+
+test("OpenCode packages disable npm lifecycle scripts by default", () => {
+  for (const name of openCodePackages) {
+    assert.match(read(`@omniroute/${name}/.npmrc`), /^ignore-scripts=true$/m, name);
+  }
+});
+
+test("OpenCode CI installs every job's dependencies from the lockfile without scripts", () => {
+  for (const file of ["opencode-plugin-ci.yml", "opencode-provider-ci.yml"]) {
+    const workflow = load(read(`.github/workflows/${file}`));
+    for (const [id, job] of Object.entries(workflow.jobs)) {
+      const installs = job.steps.filter((step) => /\bnpm (?:ci|install)\b/.test(step.run || ""));
+      assert.equal(installs.length, 1, `${file}: ${id}`);
+      assert.match(installs[0].run, lockedInstall, `${file}: ${id}`);
+    }
+  }
+});
+
+test("OpenCode publish jobs build and test after a locked install and before publishing", () => {
+  const workflow = load(read(".github/workflows/npm-publish.yml"));
+  for (const name of openCodePackages) {
+    const steps = workflow.jobs[`publish-${name}`].steps.filter(
+      (step) => step["working-directory"] === `@omniroute/${name}`
+    );
+    const install = steps.findIndex((step) => /\bnpm (?:ci|install)\b/.test(step.run || ""));
+    const build = steps.findIndex((step) => /\bnpm run build\b/.test(step.run || ""));
+    const testStep = steps.findIndex((step) => step.run === "npm test");
+    const publish = steps.findIndex((step) => /^\s*npm publish\b/m.test(step.run || ""));
+
+    assert.ok(install >= 0 && install < build && build < testStep && testStep < publish, name);
+    assert.match(steps[install].run, lockedInstall, name);
+    assert.match(steps[publish].run, /^\s*npm publish\b[^\n]*\s--ignore-scripts$/m, name);
+  }
+});
+
+test("release publishing checks the built OpenCode plugin inside the npm tarball", () => {
+  const workflow = load(read(".github/workflows/npm-publish.yml"));
+  const steps = workflow.jobs.publish.steps;
+  const pack = steps.find((step) => step.id === "pack");
+  assert.match(
+    pack.run,
+    /npm pack --ignore-scripts[\s\S]*tar -tzf "\$TARBALL" package\/@omniroute\/opencode-plugin\/dist\/index\.js/
+  );
+});
 
 test("provider CI covers current release branches and changes to its workflow", () => {
   const workflow = load(read(".github/workflows/opencode-provider-ci.yml"));

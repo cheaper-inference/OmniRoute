@@ -4,19 +4,15 @@
 
 ---
 
-> **事實來源：** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`、`src/app/api/tunnels/`
-> **最後更新：** 2026-06-28 — v3.8.40
+> **事實來源：** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute 可透過三種隧道後端，將其本機伺服器 (`http://localhost:20128`) 公開至
-網際網路。這適用於：
+OmniRoute可以透過三個隧道後端將其本機伺服器（`http://localhost:20128`）公開到公共互聯網。這對於：
 
-- 需要可公開存取之重新導向 URL 的雲端提供者（Antigravity、Gemini、Cursor）
-  OAuth 回呼。
-- 無須部署 VM，即可與團隊成員分享您的本機執行個體。
-- 行動裝置、遠端或跨網路測試。
+- 來自需要公開可存取的重定向URL的雲端提供者（Antigravity、 Gemini、 Cursor）的OAuth回呼。
+- 與隊友共享您的本地實例，而無需部署VM。
+- 移動、遠端或跨網路測試。
 
-這三種後端全都在程序內管理 — OmniRoute 可從儀表板或 REST API 啟動／停止底層
-二進位檔或 SDK。不需要設定反向代理或 systemd。
+所有三個後端均透過儀表板中的底層二進位檔案— OmniRoute starts/stops或SDK或REST API進行進程內管理。不需要反向代理或 systemd 設定。
 
 ## 後端概覽
 

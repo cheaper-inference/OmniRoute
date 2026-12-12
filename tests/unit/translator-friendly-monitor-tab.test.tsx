@@ -19,7 +19,11 @@ beforeAll(() => {
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
   useTranslations: () => {
-    const t = (key: string) => key;
+    const t = (key: string, values?: { value: number }) => {
+      if (key === "millisecondsShort") return `${values?.value}ms`;
+      if (key === "notAvailableSymbol") return "—";
+      return key;
+    };
     t.has = () => false;
     return t;
   },
@@ -303,6 +307,50 @@ describe("MonitorTab", () => {
     // 2 event rows
     const rows = container.querySelectorAll("[data-testid='monitor-event-row']");
     expect(rows).toHaveLength(2);
+  });
+
+  it("shows the date for events from an earlier day, and only the time for today (KEA-9583)", async () => {
+    const today = new Date();
+    const earlier = new Date(today.getTime() - 3 * 24 * 60 * 60 * 1000);
+    mockFetchWithEvents([
+      { id: "today", timestamp: today.toISOString(), status: "success" },
+      { id: "earlier", timestamp: earlier.toISOString(), status: "success" },
+    ]);
+
+    const { default: MonitorTab } =
+      await import("@/app/(dashboard)/dashboard/translator/components/MonitorTab");
+    const container = makeContainer();
+    await mountAndFlushInitialFetch(<MonitorTab />, container);
+
+    const [todayRow, earlierRow] = Array.from(
+      container.querySelectorAll("[data-testid='monitor-event-row']")
+    );
+    const timeCell = (row: Element) => row.querySelector("td")?.textContent ?? "";
+    expect(timeCell(todayRow)).toBe(today.toLocaleTimeString());
+    expect(timeCell(earlierRow)).toContain(earlier.toLocaleDateString());
+    expect(timeCell(earlierRow)).toContain(earlier.toLocaleTimeString());
+  });
+
+  it("shows finite latencies, including zero, and a dash for missing or invalid values", async () => {
+    mockFetchWithEvents([
+      { id: "zero", status: "error", latency: 0 },
+      { id: "positive", status: "error", latency: 2 },
+      { id: "missing", status: "error" },
+      { id: "invalid", status: "error", latency: Infinity },
+    ]);
+
+    const { default: MonitorTab } =
+      await import("@/app/(dashboard)/dashboard/translator/components/MonitorTab");
+    const container = makeContainer();
+    await mountAndFlushInitialFetch(<MonitorTab />, container);
+
+    const rows = container.querySelectorAll("[data-testid='monitor-event-row']");
+    expect(Array.from(rows, (row) => row.querySelector("td:last-child")?.textContent)).toEqual([
+      "0ms",
+      "2ms",
+      "—",
+      "—",
+    ]);
   });
 
   it("table renders source and target format labels via FORMAT_META", async () => {

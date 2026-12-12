@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **ഭാഷകൾ:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_അവസാനം പുതുക്കിയത്: 2026-06-28_
+## എക്സിക്യൂട്ടീവ് സംഗ്രഹം
 
-## എക്സിക്യൂട്ടീവ് സമ്മറി
+Next.js അടിസ്ഥാനമാക്കി നിർമ്മിച്ച ലോക്കൽ AI റൂട്ടിംഗ് ഗേറ്റ്വേയും ഡാഷ്ബോർഡുമാണ് OmniRoute.
+ഇത് ഒരൊറ്റ OpenAI-അനുയോജ്യ എൻഡ്പോയിന്റ് (`/v1/*`) നൽകുകയും, വിവർത്തനം, ഫാൾബാക്ക്, ടോക്കൺ പുതുക്കൽ, ഉപയോഗ ട്രാക്കിംഗ് എന്നിവയോടെ നിരവധി അപ്സ്ട്രീം പ്രൊവൈഡർമാർക്കിടയിൽ ട്രാഫിക് റൂട്ട് ചെയ്യുകയും ചെയ്യുന്നു.
 
-OmniRoute എന്നത് Next.js യിൽ നിർമ്മിച്ച ഒരു പ്രാദേശിക AI റൂട്ടിംഗ് ഗേറ്റ്വേയും ഡാഷ്ബോർഡുമാണ്. ഇത് ഒരൊറ്റ ഓപ്പൺഎഐ-അനുയോജ്യമായ എൻഡ്പോയിൻ്റ് (`/v1/*`) നൽകുകയും വിവർത്തനം, ഫാൾബാക്ക്, ടോക്കൺ പുതുക്കൽ, ഉപയോഗ ട്രാക്കിംഗ് എന്നിവ ഉപയോഗിച്ച് ഒന്നിലധികം അപ്സ്ട്രീം ദാതാക്കളിലുടനീളം ട്രാഫിക്കിനെ നയിക്കുകയും ചെയ്യുന്നു.
+പ്രധാന ശേഷികൾ:
 
-പ്രധാന കഴിവുകൾ:
-
-- CLI/tools നുള്ള OpenAI-അനുയോജ്യമായ API ഉപരിതലം (394 ദാതാക്കൾ, 159 എക്സിക്യൂട്ടർ മൊഡ്യൂളുകൾ)
-- ദാതാവിൻ്റെ ഫോർമാറ്റുകളിലുടനീളംRequest/response വിവർത്തനം
-- മോഡൽ കോംബോ ഫാൾബാക്ക് (മൾട്ടി മോഡൽ സീക്വൻസ്)
-- `compositeTiers` പ്രകാരം റൺടൈം ക്രമപ്പെടുത്തലിനൊപ്പം ഘടനാപരമായ കോംബോ സ്റ്റെപ്പുകൾ (`provider + model + connection`).
-- അക്കൗണ്ട് ലെവൽ ഫാൾബാക്ക് (ഓരോ ദാതാവിനും ഒന്നിലധികം അക്കൗണ്ട്)
-- പ്രധാന ചാറ്റ് പാതയിൽ ക്വാട്ട പ്രിഫ്ലൈറ്റും ക്വാട്ട-അവേർ P2C അക്കൗണ്ട് തിരഞ്ഞെടുപ്പും
-- OAuth + API-കീ പ്രൊവൈഡർ കണക്ഷൻ മാനേജ്മെൻ്റ് (27 OAuth പ്രൊവൈഡർ മൊഡ്യൂളുകൾ)
-- `/v1/embeddings` വഴി ജനറേഷൻ ഉൾച്ചേർക്കുന്നു (18 ദാതാക്കൾ)
-- `/v1/images/generations` വഴി ഇമേജ് ജനറേഷൻ (10 + ദാതാക്കൾ, 20 + മോഡലുകൾ)
-- `/v1/audio/transcriptions` വഴിയുള്ള ഓഡിയോ ട്രാൻസ്ക്രിപ്ഷൻ (18 ദാതാക്കൾ)
-- `/v1/audio/speech` വഴി ടെക്സ്റ്റ്-ടു-സ്പീച്ച് (24 ബിൽറ്റ്-ഇൻ ദാതാക്കൾ)
+- CLI/ടൂളുകൾക്കായുള്ള OpenAI-അനുയോജ്യ API ഉപരിതലം (477 പ്രൊവൈഡർമാർ, 159 എക്സിക്യൂട്ടർ മോഡ്യൂളുകൾ)
+- പ്രൊവൈഡർ ഫോർമാറ്റുകൾക്കിടയിലെ അഭ്യർത്ഥന/പ്രതികരണ വിവർത്തനം
+- മോഡൽ കോംബോ ഫാൾബാക്ക് (മൾട്ടി-മോഡൽ സീക്വൻസ്)
+- ഘടനാപരമായ കോംബോ ഘട്ടങ്ങൾ (`provider + model + connection`), `compositeTiers` ഉപയോഗിച്ചുള്ള റൺടൈം ക്രമീകരണം
+- അക്കൗണ്ട്-തല ഫാൾബാക്ക് (ഓരോ പ്രൊവൈഡറിനും ഒന്നിലധികം അക്കൗണ്ടുകൾ)
+- പ്രധാന ചാറ്റ് പാതയിലെ ക്വോട്ട പ്രീഫ്ലൈറ്റും ക്വോട്ടിനെ പരിഗണിക്കുന്ന P2C അക്കൗണ്ട് തിരഞ്ഞെടുപ്പും
+- OAuth + API-കീ പ്രൊവൈഡർ കണക്ഷൻ മാനേജ്മെന്റ് (27 OAuth പ്രൊവൈഡർ മോഡ്യൂളുകൾ)
+- `/v1/embeddings` വഴി എംബെഡിംഗ് ജനറേഷൻ (18 പ്രൊവൈഡർമാർ)
+- `/v1/images/generations` വഴി ഇമേജ് ജനറേഷൻ (10-ലധികം പ്രൊവൈഡർമാർ, 20-ലധികം മോഡലുകൾ)
+- `/v1/audio/transcriptions` വഴി ഓഡിയോ ട്രാൻസ്ക്രിപ്ഷൻ (18 പ്രൊവൈഡർമാർ)
+- `/v1/audio/speech` വഴി ടെക്സ്റ്റ്-ടു-സ്പീച്ച് (24 ബിൽറ്റ്-ഇൻ പ്രൊവൈഡർമാർ)
 - `/v1/videos/generations` വഴി വീഡിയോ ജനറേഷൻ (ComfyUI + SD WebUI)
-- `/v1/music/generations` (ComfyUI) വഴി സംഗീതം സൃഷ്ടിക്കുക
-- `/v1/search` വഴിയുള്ള വെബ് തിരയൽ (20 ദാതാക്കൾ)
+- `/v1/music/generations` വഴി സംഗീത ജനറേഷൻ (ComfyUI)
+- `/v1/search` വഴി വെബ് തിരയൽ (20 പ്രൊവൈഡർമാർ)
 - `/v1/moderations` വഴിയുള്ള മോഡറേഷനുകൾ
-- `/v1/rerank` വഴി വീണ്ടും റാങ്ക് ചെയ്യുന്നു
-- യുക്തിവാദ മോഡലുകൾക്കായി ടാഗ് പാഴ്സിംഗ് (`<think>...</think>`) ചിന്തിക്കുക
-- കർശനമായ OpenAI SDK അനുയോജ്യതയ്ക്കുള്ള പ്രതികരണ ശുചിത്വവൽക്കരണം
-- ക്രോസ്-പ്രൊവൈഡർ അനുയോജ്യതയ്ക്കായി റോൾ നോർമലൈസേഷൻ (ഡെവലപ്പർ → സിസ്റ്റം, സിസ്റ്റം→ ഉപയോക്താവ്)
+- `/v1/rerank` വഴിയുള്ള റീറാങ്കിംഗ്
+- റീസണിംഗ് മോഡലുകൾക്കായുള്ള Think ടാഗ് പാർസിംഗ് (`<think>...</think>`)
+- കർശനമായ OpenAI SDK അനുയോജ്യതയ്ക്കായുള്ള പ്രതികരണ സാനിറ്റൈസേഷൻ
+- ക്രോസ്-പ്രൊവൈഡർ അനുയോജ്യതയ്ക്കായുള്ള റോൾ നോർമലൈസേഷൻ (developer→system, system→user)
 - ഘടനാപരമായ ഔട്ട്പുട്ട് പരിവർത്തനം (json_schema → Gemini responseSchema)
-- ദാതാക്കൾ, കീകൾ, അപരനാമങ്ങൾ, കോമ്പോകൾ, ക്രമീകരണങ്ങൾ, വിലനിർണ്ണയം (122 DB മൊഡ്യൂളുകൾ) എന്നിവയ്ക്കുള്ള പ്രാദേശിക സ്ഥിരത
-- Usage/cost ട്രാക്കിംഗും അഭ്യർത്ഥന ലോഗിംഗും
-- multi-device/state സമന്വയത്തിനുള്ള ഓപ്ഷണൽ ക്ലൗഡ് സമന്വയം
-- API ആക്സസ് നിയന്ത്രണത്തിനായിIP allowlist/blocklist
-- ചിന്തിക്കുന്ന ബജറ്റ് മാനേജ്മെൻ്റ് (passthrough/auto/custom/adaptive)
-- ഗ്ലോബൽ സിസ്റ്റം പ്രോംപ്റ്റ് ഇഞ്ചക്ഷൻ
-- സെഷൻ ട്രാക്കിംഗും വിരലടയാളവും
-- ദാതാവ്-നിർദ്ദിഷ്ട പ്രൊഫൈലുകൾ ഉപയോഗിച്ച് ഓരോ അക്കൗണ്ടിൻ്റെയും മെച്ചപ്പെടുത്തിയ നിരക്ക് പരിമിതപ്പെടുത്തുന്നു
-- പ്രൊവൈഡർ റെസിലൻസിനായി സർക്യൂട്ട് ബ്രേക്കർ പാറ്റേൺ
-- മ്യൂടെക്സ് ലോക്കിംഗ് ഉള്ള ആൻ്റി-തണ്ടറിംഗ് ഹെർഡ് പ്രൊട്ടക്ഷൻ
-- ഒപ്പ് അടിസ്ഥാനമാക്കിയുള്ള അഭ്യർത്ഥന ഡ്യൂപ്ലിക്കേഷൻ കാഷെ
-- ഡൊമെയ്ൻ ലെയർ: ചെലവ് നിയമങ്ങൾ, ഫാൾബാക്ക് പോളിസി, ലോക്കൗട്ട് പോളിസി
-- സന്ദർഭ റിലേ: അക്കൗണ്ട് റൊട്ടേഷൻ തുടർച്ചയ്ക്കുള്ള സെഷൻ ഹാൻഡ്ഓഫ് സംഗ്രഹങ്ങൾ
-- ഡൊമെയ്ൻ സ്റ്റേറ്റ് പെർസിസ്റ്റൻസ് (ഫാൾബാക്കുകൾ, ബജറ്റുകൾ, ലോക്കൗട്ടുകൾ, സർക്യൂട്ട് ബ്രേക്കറുകൾ എന്നിവയ്ക്കായുള്ള SQLite റൈറ്റ്-ത്രൂ കാഷെ)
-- കേന്ദ്രീകൃത അഭ്യർത്ഥന മൂല്യനിർണ്ണയത്തിനുള്ള പോളിസി എഞ്ചിൻ (ലോക്ക്ഔട്ട് → ബജറ്റ് → ഫാൾബാക്ക്)
-- p50/p95/p99 ലേറ്റൻസി അഗ്രഗേഷൻ ഉപയോഗിച്ച് ടെലിമെട്രി അഭ്യർത്ഥിക്കുക
-- `combo_execution_key` / `combo_step_id` വഴിയുള്ള കോംബോ ടാർഗെറ്റ് ടെലിമെട്രിയും ഹിസ്റ്റോറിക്കൽ കോംബോ ടാർഗെറ്റ് ഹെൽത്തും
-- എൻഡ്-ടു-എൻഡ് ട്രെയ്സിംഗിനായുള്ള കോറിലേഷൻ ID (എക്സ്-അഭ്യർത്ഥന-ഐഡി).
-- ഓരോ API കീയും ഒഴിവാക്കിക്കൊണ്ട് കംപ്ലയൻസ് ഓഡിറ്റ് ലോഗിംഗ്
-- LLM ഗുണനിലവാര ഉറപ്പിനായുള്ള ഈവൽ ചട്ടക്കൂട്
-- തത്സമയ ദാതാവിൻ്റെ സർക്യൂട്ട് ബ്രേക്കർ സ്റ്റാറ്റസുള്ള ഹെൽത്ത് ഡാഷ്ബോർഡ്
-- 3 ട്രാൻസ്പോർട്ടുകളുള്ള MCP സെർവർ (110 ടൂളുകൾ) (stdio/SSE/Streamable HTTP)
-- കഴിവുകളും ടാസ്ക് ലൈഫ് സൈക്കിളും ഉള്ള A2A സെർവർ (JSON-RPC 2.0 + SSE)
-- മെമ്മറി സിസ്റ്റം (എക്സ്ട്രാക്ഷൻ, ഇഞ്ചക്ഷൻ, വീണ്ടെടുക്കൽ, സംഗ്രഹം)
-- നൈപുണ്യ സംവിധാനം (രജിസ്ട്രി, എക്സിക്യൂട്ടർ, സാൻഡ്ബോക്സ്, ബിൽറ്റ്-ഇൻ കഴിവുകൾ)
-- സർട്ടിഫിക്കറ്റ് മാനേജ്മെൻ്റും DNS കൈകാര്യം ചെയ്യലും ഉള്ള MITM പ്രോക്സി
-- പ്രോംപ്റ്റ് ഇഞ്ചക്ഷൻ ഗാർഡ് മിഡിൽവെയർ
-- കേവ്മാൻ, RTK, അടുക്കിയിരിക്കുന്ന പൈപ്പ്ലൈനുകൾ, കംപ്രഷൻ കോമ്പോകൾ, ഭാഷാ പാക്കുകൾ, അനലിറ്റിക്സ് എന്നിവയ്ക്കൊപ്പം പ്രോംപ്റ്റ് കംപ്രഷൻ പൈപ്പ്ലൈൻ
-- ACP (ഏജൻറ് കമ്മ്യൂണിക്കേഷൻ പ്രോട്ടോക്കോൾ) രജിസ്ട്രി
-- മോഡുലാർ OAuth ദാതാക്കൾ ( `src/lib/oauth/providers/` കീഴിലുള്ള 22 വ്യക്തിഗത മൊഡ്യൂളുകൾ)
-- Uninstall/full-uninstall സ്ക്രിപ്റ്റുകൾ
-- OAuth പരിസ്ഥിതി നന്നാക്കൽ നടപടി
-- OpenAI-അനുയോജ്യമായ WS ക്ലയൻ്റുകൾക്കുള്ള WebSocket ബ്രിഡ്ജ് (`/v1/ws`)
-- സമന്വയ ടോക്കൺ മാനേജുമെൻ്റ് (issue/revoke, ETag- പതിപ്പ് കോൺഫിഗറേഷൻ ബണ്ടിൽ ഡൗൺലോഡ്)
-- GLM തിങ്കിംഗ് (`glmt`) ഫസ്റ്റ് ക്ലാസ് പ്രൊവൈഡർ പ്രീസെറ്റ്
-- ഹൈബ്രിഡ് ടോക്കൺ കൗണ്ടിംഗ് (സെറ്റിമേഷൻ ഫാൾബാക്ക് ഉള്ള പ്രൊവൈഡർ സൈഡ് `/messages/count_tokens` )
-- മോഡൽ അപരനാമം ഓട്ടോ-സീഡിംഗ് (ആരംഭത്തിൽ 30 + ക്രോസ്-പ്രോക്സി ഡയലക്റ്റ് നോർമലൈസേഷൻ)
-- SSRF ഗാർഡ്, സ്വകാര്യ URL തടയൽ, കോൺഫിഗർ ചെയ്യാവുന്ന പുനഃശ്രമം എന്നിവ ഉപയോഗിച്ച് സുരക്ഷിതമായ ഔട്ട്ബൗണ്ട് ലഭ്യമാക്കൽ
-- കോൺഫിഗർ ചെയ്യാവുന്ന `requestRetry`, `maxRetryIntervalSec` എന്നിവ ഉപയോഗിച്ച് Cooldown-aware chat വീണ്ടും ശ്രമിക്കുന്നു
-- സ്റ്റാർട്ടപ്പിൽ Zod ഉപയോഗിച്ച് റൺടൈം എൻവയോൺമെൻ്റ് മൂല്യനിർണ്ണയം
-- പാജിനേഷൻ, പ്രൊവൈഡർ CRUD ഇവൻ്റുകൾ, എസ്എസ്ആർഎഫ് തടഞ്ഞ മൂല്യനിർണ്ണയ ലോഗിംഗ് എന്നിവയ്ക്കൊപ്പം കംപ്ലയൻസ് ഓഡിറ്റ് v2
+- പ്രൊവൈഡർമാർ, കീകൾ, അപരനാമങ്ങൾ, കോംബോകൾ, ക്രമീകരണങ്ങൾ, വിലനിർണ്ണയം എന്നിവയ്ക്കായുള്ള ലോക്കൽ പെർസിസ്റ്റൻസ് (122 DB മോഡ്യൂളുകൾ)
+- ഉപയോഗം/ചെലവ് ട്രാക്കിംഗും അഭ്യർത്ഥന ലോഗിംഗും
+- മൾട്ടി-ഡിവൈസ്/സ്റ്റേറ്റ് സിങ്കിനായുള്ള ഐച്ഛിക ക്ലൗഡ് സിങ്ക്
+- API ആക്സസ് നിയന്ത്രണത്തിനായുള്ള IP അനുവദനാപട്ടിക/തടയൽപ്പട്ടിക
+- തിങ്കിംഗ് ബജറ്റ് മാനേജ്മെന്റ് (passthrough/auto/custom/adaptive)
+- ഗ്ലോബൽ സിസ്റ്റം പ്രോംപ്റ്റ് ഇൻജക്ഷൻ
+- സെഷൻ ട്രാക്കിംഗും ഫിംഗർപ്രിന്റിംഗും
+- പ്രൊവൈഡർ-നിർദ്ദിഷ്ട പ്രൊഫൈലുകളോടുകൂടിയ ഓരോ അക്കൗണ്ടിനുമുള്ള മെച്ചപ്പെടുത്തിയ റേറ്റ് ലിമിറ്റിംഗ്
+- പ്രൊവൈഡർ സ്ഥിരതയ്ക്കായുള്ള സർക്യൂട്ട് ബ്രേക്കർ പാറ്റേൺ
+- മ്യൂട്ടക്സ് ലോക്കിംഗോടുകൂടിയ ആന്റി-തണ്ടറിംഗ് ഹെർഡ് സംരക്ഷണം
+- സിഗ്നേച്ചർ-അടിസ്ഥാനത്തിലുള്ള അഭ്യർത്ഥന ഡീഡ്യൂപ്ലിക്കേഷൻ കാഷെ
+- ഡൊമെയ്ൻ ലെയർ: ചെലവ് നിയമങ്ങൾ, ഫാൾബാക്ക് നയം, ലോക്കൗട്ട് നയം
+- Context Relay: അക്കൗണ്ട് റൊട്ടേഷൻ തുടർച്ചയ്ക്കായുള്ള സെഷൻ കൈമാറ്റ സംഗ്രഹങ്ങൾ
+- ഡൊമെയ്ൻ സ്റ്റേറ്റ് പെർസിസ്റ്റൻസ് (ഫാൾബാക്കുകൾ, ബജറ്റുകൾ, ലോക്കൗട്ടുകൾ, സർക്യൂട്ട് ബ്രേക്കറുകൾക്കായുള്ള SQLite write-through കാഷെ)
+- കേന്ദ്രീകൃത അഭ്യർത്ഥന മൂല്യനിർണ്ണയത്തിനായുള്ള പോളിസി എഞ്ചിൻ (ലോക്കൗട്ട് → ബജറ്റ് → ഫാൾബാക്ക്)
+- p50/p95/p99 ലേറ്റൻസി അഗ്രിഗേഷനോടുകൂടിയ അഭ്യർത്ഥന ടെലിമെട്രി
+- `combo_execution_key` / `combo_step_id` വഴിയുള്ള കോംബോ ടാർഗറ്റ് ടെലിമെട്രിയും ചരിത്രപരമായ കോംബോ ടാർഗറ്റ് ആരോഗ്യനിലയും
+- എൻഡ്-ടു-എൻഡ് ട്രേസിംഗിനായുള്ള കോറലേഷൻ ID (X-Request-Id)
+- ഓരോ API കീയ്ക്കുമുള്ള ഒഴിവാക്കൽ സൗകര്യത്തോടുകൂടിയ കംപ്ലയൻസ് ഓഡിറ്റ് ലോഗിംഗ്
+- LLM ഗുണനിലവാര ഉറപ്പിനായുള്ള Eval ഫ്രെയിംവർക്ക്
+- റിയൽ-ടൈം പ്രൊവൈഡർ സർക്യൂട്ട് ബ്രേക്കർ നിലയോടുകൂടിയ ഹെൽത്ത് ഡാഷ്ബോർഡ്
+- MCP Server (110 ടൂളുകൾ), 3 ട്രാൻസ്പോർട്ടുകളോടെ (stdio/SSE/Streamable HTTP)
+- കഴിവുകളും ടാസ്ക് ലൈഫ്സൈക്കിളും ഉള്ള A2A Server (JSON-RPC 2.0 + SSE)
+- മെമ്മറി സിസ്റ്റം (എക്സ്ട്രാക്ഷൻ, ഇൻജക്ഷൻ, റിട്രീവൽ, സംഗ്രഹിക്കൽ)
+- Skills സിസ്റ്റം (രജിസ്ട്രി, എക്സിക്യൂട്ടർ, സാൻഡ്ബോക്സ്, ബിൽറ്റ്-ഇൻ skills)
+- സർട്ടിഫിക്കറ്റ് മാനേജ്മെന്റും DNS കൈകാര്യം ചെയ്യലും ഉള്ള MITM പ്രോക്സി
+- പ്രോംപ്റ്റ് ഇൻജക്ഷൻ ഗാർഡ് മിഡിൽവെയർ
+- Caveman, RTK, സ്റ്റാക്ക്ഡ് പൈപ്പ്ലൈനുകൾ, കംപ്രഷൻ കോംബോകൾ, ഭാഷാ പാക്കുകൾ, അനലിറ്റിക്സ് എന്നിവയുള്ള പ്രോംപ്റ്റ് കംപ്രഷൻ പൈപ്പ്ലൈൻ
+- ACP (Agent Communication Protocol) രജിസ്ട്രി
+- മോഡുലാർ OAuth പ്രൊവൈഡർമാർ (`src/lib/oauth/providers/`-ന് കീഴിലുള്ള 22 വ്യക്തിഗത മോഡ്യൂളുകൾ)
+- അൺഇൻസ്റ്റാൾ/പൂർണ്ണ-അൺഇൻസ്റ്റാൾ സ്ക്രിപ്റ്റുകൾ
+- OAuth എൻവയോൺമെന്റ് റിപ്പയർ പ്രവർത്തനം
+- OpenAI-അനുയോജ്യ WS ക്ലയന്റുകൾക്കായുള്ള WebSocket ബ്രിഡ്ജ് (`/v1/ws`)
+- സിങ്ക് ടോക്കൺ മാനേജ്മെന്റ് (ഇഷ്യൂ/റിവോക്ക്, ETag-വേർഷൻ ചെയ്ത കോൺഫിഗറേഷൻ ബണ്ടിൽ ഡൗൺലോഡ്)
+- GLM Thinking (`glmt`) ഫസ്റ്റ്-ക്ലാസ് പ്രൊവൈഡർ പ്രീസെറ്റ്
+- ഹൈബ്രിഡ് ടോക്കൺ കൗണ്ടിംഗ് (എസ്റ്റിമേഷൻ ഫാൾബാക്കോടുകൂടിയ പ്രൊവൈഡർ-സൈഡ് `/messages/count_tokens`)
+- മോഡൽ അപരനാമങ്ങളുടെ സ്വയമേവ സീഡിംഗ് (സ്റ്റാർട്ടപ്പിൽ 30-ലധികം ക്രോസ്-പ്രോക്സി ഡയലക്റ്റ് നോർമലൈസേഷനുകൾ)
+- SSRF ഗാർഡ്, സ്വകാര്യ URL തടയൽ, ക്രമീകരിക്കാവുന്ന റിട്രൈ എന്നിവയുള്ള സുരക്ഷിത ഔട്ട്ബൗണ്ട് fetch
+- ക്രമീകരിക്കാവുന്ന `requestRetry`, `maxRetryIntervalSec` എന്നിവയുള്ള കൂൾഡൗൺ-അവബോധമുള്ള ചാറ്റ് റിട്രൈകൾ
+- സ്റ്റാർട്ടപ്പിൽ Zod ഉപയോഗിച്ചുള്ള റൺടൈം എൻവയോൺമെന്റ് മൂല്യനിർണ്ണയം
+- പേജിനേഷൻ, പ്രൊവൈഡർ CRUD ഇവന്റുകൾ, SSRF-തടഞ്ഞ മൂല്യനിർണ്ണയ ലോഗിംഗ് എന്നിവയുള്ള കംപ്ലയൻസ് ഓഡിറ്റ് v2
 
 പ്രാഥമിക റൺടൈം മോഡൽ:
 
-- `src/app/api/*` കീഴിലുള്ള Next.js ആപ്പ് റൂട്ടുകൾ ഡാഷ്ബോർഡ് APIs, compatibility APIs എന്നിവ നടപ്പിലാക്കുന്നു
-- `src/sse/*` + `open-sse/*` ലെ പങ്കിട്ട SSE/routing കോർ ദാതാവിൻ്റെ നിർവ്വഹണം, വിവർത്തനം, സ്ട്രീമിംഗ്, ഫാൾബാക്ക്, ഉപയോഗം എന്നിവ കൈകാര്യം ചെയ്യുന്നു
+- `src/app/api/*`-ന് കീഴിലുള്ള Next.js ആപ്പ് റൂട്ടുകൾ ഡാഷ്ബോർഡ് API-കളും അനുയോജ്യതാ API-കളും നടപ്പാക്കുന്നു
+- `src/sse/*` + `open-sse/*`-ലുള്ള പങ്കിട്ട SSE/റൂട്ടിംഗ് കോർ പ്രൊവൈഡർ എക്സിക്യൂഷൻ, വിവർത്തനം, സ്ട്രീമിംഗ്, ഫാൾബാക്ക്, ഉപയോഗം എന്നിവ കൈകാര്യം ചെയ്യുന്നു
 
 ## റഫറൻസ് ഡയഗ്രാമുകൾ
 
@@ -510,11 +509,12 @@ FSM സംക്രമണങ്ങൾ ഓട്ടോ കോംബോയുട�
 - WebSocket handshake auth: `src/lib/ws/handshake.ts` — API key അല്ലെങ്കിൽ session cookie ഉപയോഗിച്ച് WS upgrade requests സാധൂകരിക്കുന്നു
 - Live dashboard WebSocket auth: `src/server/ws/liveServer.ts` — sidecar (`LIVE_WS_PORT` port) ഒരു dashboard session cookie അല്ലെങ്കിൽ management scope (`manage`/`admin`) ഉള്ള Bearer API key സ്വീകരിക്കുന്നു; inference-മാത്രമുള്ള keys നിരസിക്കപ്പെടും. അതിന്റെ ആന്തരിക `POST /__omniroute_event` publisher endpoint-ൽ proxy-hop header (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`) ഇല്ലെങ്കിൽ മാത്രമേ loopback peers സ്വീകരിക്കൂ
 
-## 5) ക്ലൗഡ് സിങ്ക്
+## 5) ക്ലൗഡ് സമന്വയം
 
-- ഷെഡ്യൂളർ ഇനിഷ്യലൈസേഷൻ: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- ഷെഡ്യൂളർ ആരംഭിക്കൽ: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - ആവർത്തന ടാസ്ക്: `src/shared/services/cloudSyncScheduler.ts`
 - ആവർത്തന ടാസ്ക്: `src/shared/services/modelSyncScheduler.ts`
+- ആവർത്തന ടാസ്ക് (ഓരോ കണക്ഷനും പ്രത്യേകം തിരഞ്ഞെടുക്കാവുന്നത്): `src/shared/services/modelHealthCheckScheduler.ts` — ഒരു കണക്ഷന്റെ മോഡലുകൾ പരിശോധിക്കുകയും, പരാജയപ്പെട്ടവ സ്വയമേവ മറയ്ക്കുകയും, അത് സ്വയം മറച്ചവ മാത്രം പുനഃസ്ഥാപിക്കുകയും ചെയ്യുന്നു (`src/lib/db/modelHealthAutoHidden.ts`)
 - നിയന്ത്രണ റൂട്ട്: `src/app/api/sync/cloud/route.ts`
 
 ## അഭ്യർത്ഥനയുടെ ജീവിതചക്രം (`/v1/chat/completions`)

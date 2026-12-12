@@ -233,33 +233,41 @@
 
 ---
 
-## 🎨 التركيبات
+## 🎨
 
-يمكنك إعادة ترتيب بطاقات التركيبات مباشرةً في **لوحة التحكم → التركيبات** عن طريق سحب المقبض الموجود على كل بطاقة. يُخزَّن الترتيب في SQLite ويُستعاد عند إعادة التحميل.
+يمكنك إعادة ترتيب بطاقات التحرير والسرد مباشرة** مجموعات لوحة القيادة →** عن طريق سحب المقبض الموجود على كل بطاقة. يتم تخزين الطلب في SQLite واستعادته عند إعادة التحميل.
 
-### المثال 1: تعظيم الاستفادة من الاشتراك → نسخة احتياطية رخيصة
+### ابحث عن موفر أو نموذج أو حساب
 
-```
-لوحة التحكم → التركيبات → إنشاء جديد
+في إنشاء المجموعة أو تحريرها، يتضمن منتقي الموفر والنموذج والحساب ومرجع التحرير والسرد خطوة بخطوة حقل بحث محلي. ابحث حسب الاسم المعروض أو المعرف أو الاسم المستعار للموفر أو مصدر النموذج، ثم انقر فوق نتيجة أو استخدم مفاتيح الأسهم واضغط على Enter. يجب أن تتطابق جميع مصطلحات البحث المتعددة. يؤدي مسح البحث أو الضغط على Escape إلى ترك القيمة المحددة دون تغيير.
 
-الاسم: premium-coding
-النماذج:
-  1. cc/claude-opus-4-7 (النموذج الأساسي ضمن الاشتراك)
-  2. glm/glm-4.7 (نسخة احتياطية رخيصة، $0.6/1M)
-  3. minimax/MiniMax-M2.7 (الخيار الاحتياطي الأرخص، $0.3/1M)
+يظل اختيار الحساب التلقائي مرئيًا أثناء البحث. تحتوي قائمة تقييد الحساب الاختيارية على مرشح منفصل: تظل الحسابات المحددة خارج النتائج المرئية محددة، ويتضمن العدد هذه الحسابات. لا يمكن البحث في أجزاء البريد الإلكتروني المخفية أثناء تشغيل خصوصية البريد الإلكتروني. أضف الخطوة واحفظ المجموعة كالمعتاد؛ كتابة استعلام لا يؤدي إلى حفظ أو اختبار أي شيء.
 
-الاستخدام في CLI: premium-coding
-```
+يتوفر نفس البحث المحلي لنماذج اختبار الاتصال، ونماذج CLI الافتراضية والاسم المستعار المخصصة، وخيارات الوكيل المحفوظة. تظل إجراءات الحفظ والتطبيق والاختبار الحالية منفصلة.
 
-### المثال 2: مجاني فقط (دون تكلفة)
+### مثال 1: زيادة الاشتراك إلى الحد الأقصى → النسخ الاحتياطي الرخيص
 
 ```
-الاسم: free-combo
-النماذج:
-  1. if/kimi-k2.7-code (مدرج بوصول مجاني؛ قد تُطبَّق حدود المزوّد)
-  2. kr/qwen3-coder-next (خيار Kiro الاحتياطي المجاني)
+Dashboard → Combos → Create New
 
-التكلفة: مدرجة حاليًا بقيمة $0؛ قد تتغير الشروط والإتاحة
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### المثال 2: مجاني فقط (بدون تكلفة)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -343,7 +351,7 @@ codex "your prompt"
 
 ## نشر 🚀
 
-### تثبيت npm عالمي (مستحسن)
+### تثبيت npm العالمي (مستحسن)
 
 ```bash
 npm install -g omniroute
@@ -419,7 +427,7 @@ omniroute autostart disable
 ### نشر VPS
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -501,8 +509,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -613,60 +621,77 @@ post_install() {
 
 ---
 
-## 📊 النماذج المتاحة
+## 📊 الموديلات المتوفرة
 
 <details>
-<summary><b>عرض جميع النماذج المتاحة</b></summary>
+<summary><b>عرض جميع الموديلات المتوفرة</b></summary>
 
-> القائمة أدناه منتقاة من `open-sse/config/providerRegistry.ts` للإصدار v3.8.0. تتم مزامنة كتالوجات السحابة (Gemini وOpenRouter وغيرهما) ديناميكيًا — للوصول إلى الكتالوج المباشر الكامل، افتح **Dashboard → Providers → [provider] → Available Models** أو استدعِ `GET /api/models/catalog`.
+> القائمة أدناه منسقة من `open-sse/config/providerRegistry.ts` للإصدار 3.8.0. تتم مزامنة الكتالوجات السحابية (Gemini و OpenRouter وما إلى ذلك) ديناميكيًا بواسطة — لفتح الكتالوج المباشر الكامل** لوحة المعلومات موفري → → [provider] → النماذج المتوفرة** أو اتصل بـ `GET /api/models/catalog`.
 >
-> إذا كانت القائمة المضمّنة لموفّر ما قديمة، فاستخدم **Import from /models** في تلك الصفحة (أو فعّل **Auto-Sync**) لجلب كتالوج المصدر المباشر. تم التحقق من ذلك في v3.8.50 لكلٍّ من LLM7.io (`gemini-3.1-flash-lite`) وUncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`)؛ بينما ظل الوصول المجهول إلى Pollinations مقيّدًا من جهة المصدر خلال جولة الاختبار نفسها.
+> إذا انحرفت القائمة المضمنة لدى الموفر، فاستخدم** الاستيراد من / النماذج** على تلك الصفحة (أو تمكين** المزامنة التلقائية** ) لسحب الكتالوج المنبع المباشر. تم التحقق من ذلك في الإصدار 3.8.50 لـ LLM7.io (`gemini-3.1-flash-lite`) و UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`)؛ ظل الوصول المجهول للتلقيح محدودًا عند المنبع خلال نفس الاختبار.
 
-**Claude Code (`cc/`)** — مصادقة OAuth لخطي Pro/Max: `cc/claude-opus-4-8`، `cc/claude-opus-4-7`، `cc/claude-opus-4-6`، `cc/claude-opus-4-5-20251101`، `cc/claude-sonnet-4-6`، `cc/claude-sonnet-4-5-20250929`، `cc/claude-haiku-4-5-20251001`
+**كود Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`، `cc/claude-opus-4-7`، `cc/claude-opus-4-6`، `cc/claude-opus-4-5-20251101`، `cc/claude-sonnet-4-6`، `cc/claude-sonnet-4-5-20250929`، `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — مصادقة OAuth لخطي Plus/Pro: `cx/gpt-5.5` (+ مستويات الجهد: `gpt-5.5-xhigh`، `gpt-5.5-high`، `gpt-5.5-medium`، `gpt-5.5-low`)، `cx/gpt-5.4`، `cx/gpt-5.4-mini`، `cx/gpt-5.3-codex`، `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ effort tiers: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
-**GitHub Copilot (`gh/`)** — مصادقة OAuth: `gh/gpt-5.5`، `gh/gpt-5.4`، `gh/gpt-5.4-mini`، `gh/gpt-5-mini`، `gh/gpt-5.3-codex`، `gh/claude-opus-4.7`، `gh/claude-opus-4.6`، `gh/claude-opus-4-5-20251101`، `gh/claude-sonnet-4.6`، `gh/claude-sonnet-4.5`، `gh/claude-haiku-4.5`، `gh/gemini-3.1-pro-preview`، `gh/gemini-3-flash-preview`، `gh/oswe-vscode-prime`
+**GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — مصادقة OAuth مجانية: استخدم الكتالوج المباشر الظاهر ضمن **Dashboard → Providers → Kiro → Available Models**. يعتمد التوفر على الحساب والخطة.
+**Kiro (`kr/`)** — FREE OAuth: استخدم الكتالوج المباشر الموضح أدناه** لوحة المعلومات موفري → → Kiro → النماذج المتوفرة** . يعتمد التوفر على الحساب والخطة.
 
-**Qoder (`if/`)** — مصادقة OAuth مجانية: `if/qwen3.8-max-preview`، `if/qwen3.7-max`، `if/qwen3.7-plus`، `if/kimi-k3`، `if/kimi-k2.7-code`، `if/glm-5.2`، `if/deepseek-v4-pro`، `if/deepseek-v4-flash`، `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
-**GLM (`glm/`، `glm-cn/`، `zai/`، `glmt/`)** — ‏$0.2–0.6/1M: `glm/glm-5.1`، `glm/glm-5`، `glm/glm-5-turbo`، `glm/glm-4.7`، `glm/glm-4.7-flash`، `glm/glm-4.6`، `glm/glm-4.6v`، `glm/glm-4.5`، `glm/glm-4.5v`، `glm/glm-4.5-air`
+**GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
-**MiniMax (`minimax/`، `minimax-cn/`)** — ‏$0.2/1M: `minimax/MiniMax-M2.7`، `minimax/MiniMax-M2.7-highspeed`، `minimax/MiniMax-M2.5`، `minimax/MiniMax-M2.5-highspeed`
+**MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`، `kimi-coding/`، `kimi-coding-apikey/`)** — ‏$9/شهريًا بسعر ثابت أو حسب الاستخدام: `kimi/kimi-k2.6`، `kimi/kimi-k2.5`
+**Kimi (`kimi/`، `kimi-coding/`، `kimi-coding-apikey/`)** — $9/mo مسطح أو لكل استخدام: `kimi/kimi-k2.6`، `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — مفتاح API: `ds/deepseek-v4-pro`، `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** مفتاح — API : `ds/deepseek-v4-pro`، `ds/deepseek-v4-flash`
 
 **Groq (`groq/`)** — فائق السرعة: `groq/llama-3.3-70b-versatile`، `groq/meta-llama/llama-4-maverick-17b-128e-instruct`، `groq/qwen/qwen3-32b`، `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Grok أصلي: `xai/grok-4.3`، `xai/grok-4.20-multi-agent-0309`، `xai/grok-4.20-0309-reasoning`، `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok الأصلي: `xai/grok-4.3`، `xai/grok-4.20-multi-agent-0309`، `xai/grok-4.20-0309-reasoning`، `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — مستضاف في الاتحاد الأوروبي: `mistral/mistral-large-latest`، `mistral/mistral-medium-3-5`، `mistral/mistral-small-latest`، `mistral/codestral-latest`
+**Mistral (`mistral/`)** — مستضاف في الاتحاد الأوروبي: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral يتقاعد Codestral في 31-12-2026؛ ويرفضه OmniRoute بـ 410 من ذلك التاريخ)
 
-**Perplexity (`pplx/`)** — معزّز بالبحث: `pplx/sonar-deep-research`، `pplx/sonar-reasoning-pro`، `pplx/sonar-pro`، `pplx/sonar`
+**الحيرة (`pplx/`)** — البحث المعزز: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — مفتوح المصدر: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (مجاني)، `together/meta-llama/Llama-Vision-Free`، `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`، `together/deepseek-ai/DeepSeek-R1`، `together/Qwen/Qwen3-235B-A22B`، `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
-**Fireworks AI (`fireworks/`)** — استدلال سريع: `fireworks/accounts/fireworks/models/kimi-k2p6`، `fireworks/accounts/fireworks/models/minimax-m2p7`، `fireworks/accounts/fireworks/models/qwen3p6-plus`، `fireworks/accounts/fireworks/models/glm-5p1`، `fireworks/accounts/fireworks/models/deepseek-v4-pro`
+**Fireworks AI (`fireworks/`)** — الاستدلال السريع: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — على نطاق الرقاقة: `cerebras/zai-glm-4.7`، `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — مقياس الرقاقة: `cerebras/zai-glm-4.7`، `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — يركّز على RAG: `cohere/command-a-reasoning-08-2025`، `cohere/command-a-vision-07-2025`، `cohere/command-a-03-2025`، `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** تركز — RAG على: `cohere/command-a-reasoning-08-2025` و `cohere/command-a-vision-07-2025` و `cohere/command-a-03-2025` `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — للمؤسسات: `nvidia/google/gemma-4-31b-it`، `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`، `nvidia/nvidia/nemotron-3-ultra-550b-a55b`، `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
+**NVIDIA NIM (`nvidia/`)** — المؤسسة: `nvidia/google/gemma-4-31b-it`، `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`، `nvidia/nvidia/nemotron-3-ultra-550b-a55b`، `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
-**Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`، `qianfan/ernie-5.0-thinking-latest`، `qianfan/ernie-x1.1`
+**Baidu كيانفان (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`، `qianfan/ernie-5.0-thinking-latest`، `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`، `ollama-cloud/deepseek-v4-flash`، `ollama-cloud/kimi-k2.6`، `ollama-cloud/glm-5.1`، `ollama-cloud/minimax-m2.7`، `ollama-cloud/gemma4:31b`، `ollama-cloud/qwen3.5:397b`
+**سحابة Ollama (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`، `ollama-cloud/deepseek-v4-flash`، `ollama-cloud/kimi-k2.6`، `ollama-cloud/glm-5.1`، `ollama-cloud/minimax-m2.7`، `ollama-cloud/gemma4:31b`، `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: تتم المزامنة مباشرةً لكل مفتاح API من Google — لا توجد قائمة ثابتة. صِل مفتاحًا في **Dashboard → Providers** ثم استخدم **Available Models** لاستيراد الكتالوج الحالي (مثلًا `gemini/gemini-3-pro`، `gemini/gemini-3-flash`).
+**Gemini (Google `gemini/`)** : تمت المزامنة المباشرة لكل مفتاح API من Google — بدون قائمة ثابتة. قم بتوصيل المفتاح في** موفري لوحة القيادة →** ثم استخدم** النماذج المتاحة** لاستيراد الكتالوج الحالي (على سبيل المثال `gemini/gemini-3-pro`، `gemini/gemini-3-flash`).
 
-**الموفّرون الآخرون المتوافقون** (مختارون): `cohere`، `databricks`، `snowflake`، `together`، `vertex`، `alibaba`، `alibaba-cn`، `bedrock` (عبر `aws-bedrock`)، `azure-ai`، `openrouter` (كتالوج تمرير مباشر)، `siliconflow`، `hyperbolic`، `huggingface`، `featherless-ai`، `cloudflare-ai`، `scaleway`، `deepinfra`، `vercel-ai-gateway`، `bazaarlink`، `friendliai`، `nous-research`، `reka`، `volcengine`، `ai21`، `gigachat`. يحتفظ كل منها بقائمة النماذج الخاصة به في `providerRegistry.ts`، ويمكن مزامنته تلقائيًا عندما يوفّر الموفّر نقطة نهاية `/models`.
+#### Vertex AI مع بيانات الاعتماد الافتراضية للتطبيق
 
-**ملاحظة حول معرّفات النماذج:** يستخدم OmniRoute معرّفات أصلية للموفّرين (`claude-opus-4-8`، `gpt-5.5`، `glm-5.1`، `MiniMax-M2.7`، `kimi-k2.5`، `grok-4.20-0309-reasoning`). تتضمن بعض المعرّفات إصدارات منقوطة لأن واجهة API المصدر تتوقعها بهذه الصيغة. إذا لم يكن النموذج مدرجًا أعلاه، فشغّل `omniroute models --search <term>` أو استدعِ `GET /api/models/catalog` للتحقق من التوفر.
+ADC معطل بشكل افتراضي. قم بتعيين `OMNIROUTE_VERTEX_ADC=true` على الخادم أولاً: فهو يتيح لاتصال Vertex بدون مفتاح استخدام هوية Google Cloud الخاصة بمضيف OmniRoute.
+
+بالنسبة لخادم OmniRoute المحلي، قم بتشغيل هذه الأوامر كمستخدم يقوم بتشغيل الخادم:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+ابدأ OmniRoute بهذه البيئة. في** موفري لوحة القيادة →** ، أضف أ** فيرتكس AI** أو** شركاء فيرتكس AI** اتصال. اترك حقل بيانات الاعتماد فارغًا، وأدخل مشروع Google Cloud ID إذا كنت تريد تجاوز مشروع الخادم، واختر منطقة. المنطقة الافتراضية هي `us-central1`. يستخدم** يفحص** للتأكد من أن الخادم يمكنه الحصول على الرمز المميز قبل الحفظ.
+
+تكون الأولوية لمفتاح API أو بيانات اعتماد حساب الخدمة المقدمة. عندما يكون الحقل فارغًا، يتحقق OmniRoute `GOOGLE_APPLICATION_CREDENTIALS` بحثًا عن حساب الخدمة أو ملف JSON للمستخدم المعتمد، ثم ملف ADC المحلي الذي تم إنشاؤه بواسطة gcloud، ثم حساب الخدمة المرفق على Google Cloud. قم بتشغيل gcloud حيث يمكن لعملية OmniRoute قراءة ملف ADC الخاص بها. بالنسبة لخادم أو حاوية بعيدة، قم بتوفير بيانات الاعتماد في تلك البيئة.
+
+مشروع الاتصال له الأسبقية على `GOOGLE_CLOUD_PROJECT` و `GCLOUD_PROJECT`. إذا لم يتم تعيين أي شيء، فيمكن لملف حساب الخدمة أو وقت تشغيل Google Cloud توفير المشروع الخاص به. يمكن لملف ADC لمستخدم gcloud تعيين مشروع حصة بشكل منفصل عن مشروع مورد Vertex. راجع [دليل إعداد Google Cloud's ADC](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) [ومتطلبات مشروع حصة REST](https://docs.cloud.google.com/docs/authentication/rest).
+
+**مقدمي الخدمة المتوافقين الآخرين** (محدد): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (عبر `aws-bedrock`), `azure-ai`, `openrouter` (كتالوج العبور)، `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`، `volcengine`، `ai21`، `gigachat`. يحتفظ كل منها بقائمة النماذج الخاصة به في `providerRegistry.ts` ويمكن مزامنتها تلقائيًا عندما يكشف الموفر عن نقطة نهاية `/models`.
+
+**ملاحظة على الموديل IDs:** يستخدم OmniRoute موفر IDs الأصلي (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). تتضمن بعض IDs نسخًا منقطة لأن هذه هي الطريقة التي يتوقعها بها API المنبع. إذا لم يكن النموذج مدرجًا أعلاه، فقم بتشغيل `omniroute models --search <term>` أو اضغط على `GET /api/models/catalog` لتأكيد التوفر.
 
 </details>
 
@@ -692,7 +717,7 @@ curl -X POST http://localhost:20128/api/provider-models \
 
 ملحوظات:
 
-- تتم إدارة موفري OpenRouter و OpenAI/Anthropic-compatible من** النماذج المتاحة** فقط. يمكنك إضافة كل العناصر واستيرادها ومزامنتها تلقائيًا يدويًا في نفس قائمة النماذج المتاحة، لذلك لا يوجد قسم منفصل للنماذج المخصصة لهؤلاء الموفرين.
+- تتم إدارة موفري OpenRouter و OpenAI/Anthropic-compatible من** النماذج المتاحة** فقط. يمكنك الإضافة اليدوية والاستيراد والمزامنة التلقائية لجميع العناصر الموجودة في نفس قائمة النماذج المتاحة، لذلك لا يوجد قسم منفصل للنماذج المخصصة لهؤلاء الموفرين.
 - ال** نماذج مخصصة** القسم مخصص للموفرين الذين لا يعرضون عمليات استيراد النماذج المتوفرة المُدارة.
 
 ### مقدمو الخدمات المتوافقون مع OpenAI المخصصون
@@ -706,11 +731,11 @@ curl -X POST http://localhost:20128/api/provider-models \
 5. **قاعدة URL** : جذر API ، حتى `/v1` (على سبيل المثال `https://gateway.example.com/v1`)، وليس مسار `/chat/completions` الكامل. يتم وضع البوابات ذات المسارات غير القياسية تحتها** الإعدادات المتقدمة** (مسار الدردشة، مسار النماذج).
 6. ال** مفتاح API (للفحص)** الحقل يختبر الاتصال فقط. بعد إنشاء العقدة، افتحها واستخدمها** إضافة اتصال** لتخزين المفتاح الذي ستستخدمه الطلبات.
 
-تحصل العقدة على معرف داخلي للنموذج `openai-compatible-<apiType>-<uuid>`؛ لن تحتاج إلى كتابته أبدًا، فالبادئة هي الاسم العام.
+تحصل العقدة على معرف داخلي للنموذج `openai-compatible-<apiType>-<uuid>`؛ لن تحتاج إلى كتابته أبدًا، البادئة هي الاسم العام.
 
 #### البادئات المحجوزة
 
-لا يمكن أن تكون البادئة معرفًا أو اسمًا مستعارًا لموفر مضمن (على سبيل المثال `openai`, `cf`)، ولا معرف موفر متقاعد. يتحقق محلل النموذج من المعرفات والأسماء المستعارة المضمنة قبل العقد المخصصة، وبالتالي فإن العقدة التي تستخدم إحدى هذه البادئات لن تتلقى حركة مرور أبدًا: ستنتقل `<prefix>/model` إلى الموفر المدمج بدلاً من ذلك، أو تفشل في الإغلاق إذا تم تقاعد هذا الموفر. يتم رفض إنشاء أو تحرير عقدة بهذه البادئة باستخدام:
+لا يمكن أن تكون البادئة معرفًا أو اسمًا مستعارًا لموفر مضمن (على سبيل المثال `openai`, `cf`)، ولا معرف موفر متقاعد. يتحقق محلل النموذج من المعرفات والأسماء المستعارة المضمنة قبل العقد المخصصة، وبالتالي فإن العقدة التي تستخدم إحدى هذه البادئات لن تتلقى حركة مرور أبدًا: ستنتقل `<prefix>/model` إلى الموفر المدمج بدلاً من ذلك، أو تفشل في الإغلاق إذا تم تقاعد هذا الموفر. يتم رفض إنشاء عقدة أو تحريرها بهذه البادئة باستخدام:
 
 ```text
 prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
@@ -870,8 +895,8 @@ curl http://localhost:20128/api/models/catalog
 - `least-used` و `cost-optimized`
 - `auto` — تعتمد على النتيجة عبر جميع المرشحين
 - `lkgp` (Last Known Good Provider) — pins to the last successful provider, then falls back to rules
-- `context-optimized` — يختار النموذج الذي يحتوي على أكبر نافذة سياقية مجانية
-- `context-relay` — سلاسل نماذج طويلة السياق لدورات المتابعة
+- `context-optimized` — يحاول النموذج الذي يحتوي على أكبر نافذة سياق معروفة أولاً
+- `context-relay` — ترتيب الأولوية بالإضافة إلى ملخص التسليم عندما تنتقل المحادثة إلى حساب آخر
 
 #### رأس الجلسة الثابتة الخارجية
 
@@ -947,7 +972,7 @@ curl -X POST http://localhost:20128/api/combos \
 
 سلاسل متعددة من مقدمي الخدمة ذوي المستوى المجاني وبدون مفتاح لزيادة وقت التشغيل إلى أقصى حد دون تكاليف API.
 
-- **استراتيجية** : `Least Used` أو `Round Robin` (يوزع الحمل عبر الحصص)
+- **استراتيجية** : `Least Used` أو `Round Robin` (توزيع الحمل عبر الحصص)
 - **نماذج** :
   1. `groq/llama-3.3-70b-versatile`
   2. `gemini/gemini-2.5-flash`
@@ -1001,7 +1026,7 @@ omniroute combo create free-stack \
 
    يتم عرض حالة وقت تشغيل قاطع الموفر** لوحة القيادة → الصحة** فقط.
 
-4. **انتظر فترة التهدئة** — إذا كان كل اتصال مرشح في حالة تبريد بالفعل، فيمكن OmniRoute انتظار فترة التبريد الأولى وإعادة محاولة طلب العميل نفسه تلقائيًا.
+4. **انتظر فترة التهدئة** — إذا كان كل اتصال مرشح في مرحلة التبريد بالفعل، فيمكن OmniRoute انتظار فترة التبريد الأولى وإعادة محاولة طلب العميل نفسه تلقائيًا.
 
 5. **الكشف التلقائي عن حد المعدل** — عندما يعرض موفري الخدمة الأولية نوافذ انتظار صريحة، تتجاوز هذه التلميحات فترة تباطؤ الاتصال المحلي عند تمكين الإعداد.
 
@@ -1033,6 +1058,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **التحقق من صحة الاستيراد:** تم التحقق من سلامة الملف المستورد (فحص SQLite pragma)، والجداول المطلوبة (`provider_connections`، `provider_nodes`، `combos`، `api_keys`)، والحجم (بحد أقصى 100 ميجابايت).
 
+**مفاتيح API للنظام:** يترك كلا التنزيلين سر مفاتيح API المملوكة للنظام (المفاتيح التي تنشئها ميزة الخادم وتستخدمها فقط داخل الخادم). يحتوي ملف `.sqlite` والأرشيف على علامة غير سرية بدلاً من ذلك، لذلك بعد استيراد ملف تم تنزيله، لم يعد من الممكن استخدام هذه المفاتيح (`required_api_key_unavailable`) ويجب أن تربط الميزة التي تمتلكها بمفتاح جديد. استعادة النسخة الاحتياطية للخادم بواسطة المعرف (`POST /api/db-backups`) يبقيها. يتم تصدير مفاتيح API العادية كما كان من قبل.
+
 **حالات الاستخدام:**
 
 - ترحيل OmniRoute بين الأجهزة
@@ -1045,15 +1072,15 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 يتم تنظيم صفحة الإعدادات في** 7 علامات تبويب** لسهولة التصفح:
 
-| فاتورة غير مدفوعة | محتويات                                                                                                                                                                                       |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **عام**           | أدوات تخزين النظام، والسلوك الافتراضي، ورؤية نفق نقطة النهاية                                                                                                                                 |
-| **مظهر**          | عناصر التحكم في السمات (light/dark/system)، ورؤية الشريط الجانبي، وتبديل اللوحة لبطاقات نفق Cloudflare/Tailscale/ngrok                                                                        |
-| **AI**            | ميزانية التفكير (العبور / الشريط التلقائي / — المخصص / التكيفي، راجع [THINKING_BUDGET.md](./THINKING_BUDGET.md) )، موجه النظام العالمي، إحصائيات ذاكرة التخزين المؤقت السريعة                 |
-| **حماية**         | إعدادات Login/Password ، التحكم في الوصول IP ، مصادقة API لـ `/models`، حظر الموفر، حماية الحقن الفوري                                                                                        |
-| **التوجيه**       | استراتيجية التوجيه العالمية (الملء أولاً / جولة روبن / P2C / عشوائي / الأقل استخدامًا / التكلفة الأمثل)، والأسماء المستعارة لنماذج أحرف البدل، والسلاسل الاحتياطية، وافتراضيات التحرير والسرد |
-| **صمود**          | قائمة انتظار الطلبات، وفترة تباطؤ الاتصال، وتكوين قاطع الموفر، وسلوك انتظار فترة التهدئة                                                                                                      |
-| **متقدم**         | تكوين الوكيل العام (HTTP/SOCKS5)، تجاوزات الوكيل لكل مزود                                                                                                                                     |
+| فاتورة غير مدفوعة | محتويات                                                                                                                                                                                         |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **عام**           | أدوات تخزين النظام، والسلوك الافتراضي، ورؤية نفق نقطة النهاية                                                                                                                                   |
+| **مظهر**          | عناصر التحكم في السمات (light/dark/system)، ورؤية الشريط الجانبي، وتبديل اللوحة لبطاقات نفق Cloudflare/Tailscale/ngrok                                                                          |
+| **AI**            | ميزانية التفكير (العبور / الشريط التلقائي / — المخصص / التكيفي، راجع [THINKING_BUDGET.md](./THINKING_BUDGET.md) )، موجه النظام العالمي، إحصائيات ذاكرة التخزين المؤقت السريعة                   |
+| **حماية**         | إعدادات Login/Password ، التحكم في الوصول IP ، مصادقة API لـ `/models`، حظر الموفر، حماية الحقن الفوري                                                                                          |
+| **التوجيه**       | استراتيجية التوجيه العالمية (التعبئة أولاً / جولة روبن / P2C / عشوائي / الأقل استخدامًا / التكلفة الأمثل)، والأسماء المستعارة لنماذج أحرف البدل، والسلاسل الاحتياطية، وافتراضيات التحرير والسرد |
+| **صمود**          | قائمة انتظار الطلبات، وفترة تباطؤ الاتصال، وتكوين قاطع الموفر، وسلوك انتظار فترة التهدئة                                                                                                        |
+| **متقدم**         | تكوين الوكيل العام (HTTP/SOCKS5)، تجاوزات الوكيل لكل مزود                                                                                                                                       |
 
 لم يعد عام يكرر ملاحظات التسجيل وذاكرة التخزين المؤقت للقراءة فقط. يتم الحفاظ على إعدادات الاحتفاظ بقاعدة البيانات وتحسينها من خلال `/api/settings/database`؛ يستخدم المسح اليدوي لذاكرة التخزين المؤقت `DELETE /api/cache`. يتم التحكم في الحدود القصوى لصفوف سجل الطلب والوكيل بواسطة `CALL_LOGS_TABLE_MAX_ROWS` و `PROXY_LOGS_TABLE_MAX_ROWS`.
 
@@ -1318,34 +1345,36 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ---
 
-## 💻 واجهة سطر الأوامر الداخلية
+## 💻 داخلي CLI
 
-يتضمن OmniRoute واجهة سطر أوامر داخلية (`omniroute …`) للإعداد والتشخيص والتحكم في وقت التشغيل. وهي **منفصلة عن صفحة "أدوات سطر الأوامر" في لوحة التحكم**، التي تهيئ أدوات سطر أوامر تابعة لجهات خارجية (Claude Code وCursor وCodex وCline و…) لكي تتمكن من الاتصال بـ OmniRoute.
+يقوم OmniRoute بشحن CLI (`omniroute …`) داخليًا للإعداد والتشخيص والتحكم في وقت التشغيل. هذا هو** منفصل عن صفحة "أدوات CLI " في لوحة المعلومات** ، الذي يقوم بتكوين CLIs لجهة خارجية (Claude Code، Cursor، Codex، Cline، ...) حتى يتمكنوا من التحدث إلى OmniRoute.
 
 ```bash
-omniroute setup                    # معالج تفاعلي (كلمة المرور، والموفرون، والتركيبات)
-omniroute setup --non-interactive  # ملائم لبيئات CI
-omniroute doctor                   # تشخيصات السلامة (دليل البيانات، وقاعدة البيانات، والموفرون، والمنافذ)
-omniroute providers available      # عرض الموفرين المدعومين
-omniroute providers list           # عرض الاتصالات المهيأة
-omniroute providers test <id>      # اختبار اتصال بموفر مباشرةً
-omniroute combos list              # عرض التركيبات
-omniroute combos switch <name>     # تعيين التركيبة الافتراضية
-omniroute models                   # عرض النماذج المتاحة (--json، --search)
-omniroute keys add | list | remove # إدارة مفاتيح API من الطرفية
-omniroute backup                   # إنشاء لقطة للإعدادات وقاعدة البيانات
-omniroute restore [<timestamp>]    # الاستعادة من لقطة
-omniroute health                   # تفاصيل السلامة (قواطع الدارة، وذاكرة التخزين المؤقت، والذاكرة)
-omniroute quota                    # استخدام حصة الموفر
-omniroute mcp status               # حالة خادم MCP
-omniroute a2a status               # حالة خادم A2A
-omniroute tunnel list|create|stop  # أنفاق Cloudflare/Tailscale/ngrok
-omniroute reset-password           # إعادة تعيين كلمة مرور المسؤول
-omniroute --mcp                    # تشغيل خادم MCP عبر stdio
-omniroute --port 3000              # تشغيل الخادم على منفذ مخصص
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-نصيحة: استخدم `omniroute doctor --json` مع أداة المراقبة لديك لإصدار تنبيهات عند وجود اتصالات غير سليمة بالموفرين.
+نصيحة: قم بإقران `omniroute doctor --json` بأداة المراقبة الخاصة بك للتنبيه عند حدوث تثبيت محلي معطل. لا يختبر `doctor` اتصالات الموفر؛ استخدم `omniroute providers test <id>` لذلك.
 
 ---
 

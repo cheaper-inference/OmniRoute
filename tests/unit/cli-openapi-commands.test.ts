@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { BIN, cleanEnv, layout, rm, runCli } from "../_helpers/cliCwdEnvHarness.ts";
 
 function makeResp(data: unknown, status = 200) {
   const obj = {
@@ -46,25 +50,61 @@ test("openapi dump busca /api/openapi/spec", async () => {
   assert.ok(capturedUrl.includes("/api/openapi/spec"));
 });
 
-test("openapi try envia POST /api/openapi/try com path/method", async () => {
-  let capturedBody: any = null;
-  let capturedUrl = "";
-  const origFetch = globalThis.fetch;
-  globalThis.fetch = ((url: string, opts: any) => {
-    capturedUrl = url;
-    if (opts?.body) capturedBody = JSON.parse(opts.body);
-    return Promise.resolve(makeResp({ status: 200, body: [] }));
-  }) as any;
+test("openapi try sends complete query and header values through the CLI", async (t) => {
+  const { tmp, home, dataDir, cwd } = layout();
+  t.after(() => rm(tmp));
 
-  await (globalThis.fetch as any)("/api/openapi/try", {
-    method: "POST",
-    body: JSON.stringify({ path: "/v1/models", method: "GET", query: {}, headers: {} }),
+  const requests: Array<{ url: string | undefined; method: string | undefined; body: string }> = [];
+  const server = createServer(async (req, res) => {
+    req.setEncoding("utf8");
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    requests.push({ url: req.url, method: req.method, body });
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ status: 200, body: [] }));
   });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => new Promise<void>((resolve) => server.close(() => resolve())));
+  const { port } = server.address() as AddressInfo;
 
-  globalThis.fetch = origFetch;
-  assert.ok(capturedUrl.includes("/api/openapi/try"));
-  assert.equal(capturedBody.path, "/v1/models");
-  assert.equal(capturedBody.method, "GET");
+  const result = await runCli(
+    BIN,
+    [
+      "openapi",
+      "try",
+      "/v1/models",
+      "--query",
+      "cursor=discarded",
+      "--query",
+      "cursor=abc==",
+      "--query=filter==a=b",
+      "--query",
+      "empty=",
+      "--query",
+      "limit=3",
+      "--header",
+      "X-Example=discarded",
+      "--header=X-Example=a=b=c",
+      "--header",
+      "X-Empty=",
+      "--header",
+      "X-Plain=test",
+    ],
+    cwd,
+    cleanEnv(home, { DATA_DIR: dataDir, OMNIROUTE_BASE_URL: `http://127.0.0.1:${port}` })
+  );
+
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, "/api/openapi/try");
+  assert.equal(requests[0].method, "POST");
+  assert.deepEqual(JSON.parse(requests[0].body), {
+    path: "/v1/models",
+    method: "GET",
+    query: { cursor: "abc==", filter: "=a=b", empty: "", limit: "3" },
+    headers: { "X-Example": "a=b=c", "X-Empty": "", "X-Plain": "test" },
+  });
 });
 
 test("openapi endpoints filtra paths do spec", async () => {

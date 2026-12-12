@@ -60,17 +60,17 @@ export function parseProxyFamily(value: unknown): ProxyFamily {
 
 ---
 
-## Dlaczego istnieje
+## Dlaczego to istnieje
 
-Wprowadzone w PR [#3777](https://github.com/diegosouzapw/OmniRoute/pull/3777). Problemy motywujące:
+Wprowadzono w PR [#3777](https://github.com/cheaper-inference/OmniRoute/pull/3777). Motywujące problemy:
 
-| Problem                                         | Co naprawia dyrektywa                                                                                                                                                                                                                                                                                                                                       |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Egress tylko-IPv6 wyciekający na IPv4**       | Gdy host proxy ma zarówno rekordy A, jak i AAAA (albo OS preferuje IPv4), Happy Eyeballs może nawiązać połączenie po IPv4 nawet gdy zamierzasz ścieżkę tylko-IPv6. Przypięcie `ipv6` usuwa ten wyciek.                                                                                                                                                      |
-| **Revocation przy anomalii shared-egress**      | Rotujące providery (codex/openai) unieważniają tokeny, gdy wiele kont wychodzi przez **ten sam** IP przy wysokim wolumenie. Kontrola rodziny egress jest częścią utrzymania kont na odrębnych, przewidywalnych ścieżkach egress (zob. [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) pod kątem diagnostyki egress-IP, która idzie w parze z tym). |
-| **Deterministyczny egress na compliance/testy** | Gdy musisz zagwarantować, że ruch wychodzi określoną rodziną, `auto` nie wystarcza.                                                                                                                                                                                                                                                                         |
+| Problem                                              | Co naprawia dyrektywa                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Wyjście IPv6-only wycieka do IPv4**                | Kiedy host proxy ma zarówno rekordy A, jak i AAAA (lub OS preferuje IPv4), Happy Eyeballs może wybrać numer przez IPv4 nawet jeśli planujesz ścieżkę IPv6-only. Przypinanie `ipv6` usuwa ten wyciek.                                                                                                                                                                                                   |
+| **Cofnięcie anomalii w przypadku wspólnego wyjścia** | Dostawcy rotacyjni (codex/openai) unieważniają tokeny, gdy wiele kont przechodzi przez** To samo** IP przy dużej głośności. Kontrolowanie rodziny wyjść wyjściowych jest częścią prowadzenia kont na odrębnych, przewidywalnych ścieżkach wyjściowych (zobacz [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts), aby zapoznać się z diagnostyką wychodzącego adresu IP, która się z tym łączy). |
+| **Deterministyczne wyjście dla compliance/testing**  | Jeśli musisz zagwarantować wyjazdy dla określonej rodziny, `auto` nie wystarczy.                                                                                                                                                                                                                                                                                                                       |
 
-Dyrektywa jest celowo **per-proxy**, a nie globalna — różne proxy w puli mogą mieć różne polityki.
+Dyrektywa jest celowa** na serwer proxy** , a nie globalne, różne — proxy w Twojej puli mogą mieć różne zasady.
 
 ---
 

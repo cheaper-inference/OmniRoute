@@ -4,6 +4,55 @@ import {
   type ComboRecoveryHint,
 } from "../../utils/error.ts";
 
+// Terminal reasons whose hint carries no runtime value. Kept out of the switch in
+// buildRecoveryHint so each new reason does not grow that function.
+const STATIC_RECOVERY_HINTS: Readonly<Record<string, ComboRecoveryHint>> = {
+  reasoning_budget_exhausted: {
+    action: "switch-combo",
+    next_step:
+      "Reasoning models consumed the output budget without emitting content. Increase max_tokens or pick a combo without a reasoning-heavy lead model.",
+  },
+  max_attempts_exceeded: {
+    action: "try-auto",
+    next_step:
+      "Every candidate in this combo failed. Switch to model: auto to let OmniRoute pick a working provider, or pick a different combo.",
+  },
+  all_accounts_inactive: {
+    action: "switch-combo",
+    next_step:
+      "No active accounts are connected for this combo. Open /dashboard/providers, reconnect at least one, then retry.",
+  },
+  quota_exhausted: {
+    action: "switch-combo",
+    next_step:
+      "Every target in this combo failed with a quota or account-balance exhaustion error. Top up the account/wallet or switch to a combo/provider with available quota — this will not recover on retry.",
+  },
+  authentication_rejected: {
+    action: "switch-combo",
+    next_step:
+      "Every combo target was rejected for authentication or permission. Reconnect accounts in /dashboard/providers or switch combos.",
+  },
+  model_not_found: {
+    action: "switch-combo",
+    next_step: "None of this combo’s target models were found. Pick a different model or combo.",
+  },
+  no_executable_targets: {
+    action: "switch-combo",
+    next_step:
+      "This combo has no executable targets in the current account pool. Pick a different combo or reconnect the missing providers.",
+  },
+  context_requirements_exhausted: {
+    action: "switch-combo",
+    next_step:
+      "Strict context requirements removed every target (known context windows are below minContextWindow). Lower minContextWindow, switch contextFilterMode to lenient, or add larger-context models.",
+  },
+  all_targets_skipped: {
+    action: "switch-combo",
+    next_step:
+      "Every target was skipped before dispatch (capability pre-filter narrowed the pool and the remaining targets were all quota-exhausted/unavailable). Check the provider's quota in /dashboard/providers, reconnect or top up the account, or switch to a combo/model that has a healthy capability-matching target.",
+  },
+};
+
 /**
  * Build the recovery hint that travels with a terminal combo failure. Lives
  * alongside the diagnostic payload so the OpenCode plugin (and any other
@@ -17,37 +66,10 @@ export function buildRecoveryHint(
   terminalReason: string,
   retryAfterSeconds?: number
 ): ComboRecoveryHint {
+  if (Object.hasOwn(STATIC_RECOVERY_HINTS, terminalReason)) {
+    return { ...STATIC_RECOVERY_HINTS[terminalReason] };
+  }
   switch (terminalReason) {
-    case "reasoning_budget_exhausted":
-      return {
-        action: "switch-combo",
-        next_step:
-          "Reasoning models consumed the output budget without emitting content. Increase max_tokens or pick a combo without a reasoning-heavy lead model.",
-      };
-    case "max_attempts_exceeded":
-      return {
-        action: "try-auto",
-        next_step:
-          "Every candidate in this combo failed. Switch to model: auto to let OmniRoute pick a working provider, or pick a different combo.",
-      };
-    case "all_accounts_inactive":
-      return {
-        action: "switch-combo",
-        next_step:
-          "No active accounts are connected for this combo. Open /dashboard/providers, reconnect at least one, then retry.",
-      };
-    case "quota_exhausted":
-      return {
-        action: "switch-combo",
-        next_step:
-          "Every target in this combo failed with a quota or account-balance exhaustion error. Top up the account/wallet or switch to a combo/provider with available quota — this will not recover on retry.",
-      };
-    case "authentication_rejected":
-      return {
-        action: "switch-combo",
-        next_step:
-          "Every combo target was rejected for authentication or permission. Reconnect accounts in /dashboard/providers or switch combos.",
-      };
     case "all_models_failed":
       return {
         action: "try-auto",
@@ -66,24 +88,6 @@ export function buildRecoveryHint(
           ? { retry_after_seconds: retryAfterSeconds }
           : {}),
       };
-    case "no_executable_targets":
-      return {
-        action: "switch-combo",
-        next_step:
-          "This combo has no executable targets in the current account pool. Pick a different combo or reconnect the missing providers.",
-      };
-    case "context_requirements_exhausted":
-      return {
-        action: "switch-combo",
-        next_step:
-          "Strict context requirements removed every target (known context windows are below minContextWindow). Lower minContextWindow, switch contextFilterMode to lenient, or add larger-context models.",
-      };
-    case "all_targets_skipped":
-      return {
-        action: "switch-combo",
-        next_step:
-          "Every target was skipped before dispatch (capability pre-filter narrowed the pool and the remaining targets were all quota-exhausted/unavailable). Check the provider's quota in /dashboard/providers, reconnect or top up the account, or switch to a combo/model that has a healthy capability-matching target.",
-      };
     default:
       return {
         action: "retry",
@@ -96,24 +100,26 @@ export function buildRecoveryHint(
 /**
  * #18360: pick the terminalReason for the "every target failed" exit. A raw
  * upstream error string falls through to buildRecoveryHint's default "retry"
- * branch, which is wrong for durable failures, so two stable reasons are
- * promoted first. Quota keeps precedence (#10966). Authentication is promoted
- * only when a failure was actually observed and every recorded outcome is
- * auth; mixed or empty outcome lists keep the raw error.
+ * branch, which is wrong for durable failures. Quota keeps precedence (#10966).
+ * Promote authentication and model-not-found errors only when a failure was
+ * observed and every recorded outcome matches the corresponding reason.
  */
 export function resolveAllFailedTerminalReason(state: {
   observedFailure: boolean;
   allObservedFailuresQuota: boolean;
-  comboErrors: ReadonlyArray<{ kind: string }>;
+  comboErrors: ReadonlyArray<{ kind: string; status?: number; code?: string }>;
   lastError: string | null;
 }): string {
   if (state.observedFailure && state.allObservedFailuresQuota) return "quota_exhausted";
-  if (
-    state.observedFailure &&
-    state.comboErrors.length > 0 &&
-    state.comboErrors.every((entry) => entry.kind === "auth")
-  ) {
-    return "authentication_rejected";
+  if (state.observedFailure && state.comboErrors.length > 0) {
+    if (
+      state.comboErrors.every((entry) => entry.status === 404 && entry.code === "model_not_found")
+    ) {
+      return "model_not_found";
+    }
+    if (state.comboErrors.every((entry) => entry.kind === "auth")) {
+      return "authentication_rejected";
+    }
   }
   return state.lastError ?? "all_models_failed";
 }

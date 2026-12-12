@@ -6,6 +6,7 @@ import { Button as KitButton } from "@omniroute/ui-kit/button";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 
 // Marketplace listing is the primary CTA; Open VSX (Cursor/Windsurf/VSCodium/etc.)
 // is called out via secondaryNote instead of a second button, to keep this banner
@@ -36,7 +37,7 @@ function subscribe(callback: () => void) {
   return () => window.removeEventListener(DISMISS_EVENT, callback);
 }
 
-// SSR has no localStorage, so the server always renders the banner visible;
+// SSR has no localStorage, so the server assumes the banner was not dismissed;
 // useSyncExternalStore reconciles that against the real client-side value
 // right after hydration, mirroring KimiSponsorBanner's pattern.
 function getServerSnapshot() {
@@ -50,9 +51,10 @@ function getServerSnapshot() {
  */
 export default function VscodeCopilotBanner() {
   const t = useTranslations("vscodeCopilotBanner");
+  const storeEdition = useStoreEdition();
   const visible = useSyncExternalStore(subscribe, isNotDismissed, getServerSnapshot);
 
-  if (!visible) {
+  if (storeEdition || !visible) {
     return null;
   }
 

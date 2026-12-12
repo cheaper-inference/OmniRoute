@@ -13,7 +13,8 @@
     "cancelled": "Annulleret.",
     "jsonOpt": "Output som JSON",
     "yesOpt": "Spring bekræftelse over",
-    "positiveIntegerRequired": "Grænse skal være et positivt heltal."
+    "positiveIntegerRequired": "Grænse skal være et positivt heltal.",
+    "starHint": "★ OmniRoute er gratis. Hvis det hjalp, hjælper en stjerne andre med at finde den: {url}"
   },
   "setup": {
     "title": "Opsætning af OmniRoute",
@@ -185,6 +186,18 @@
       "provider": "Filtrer efter udbyder-id",
       "check": "Vis, om der er tilgængelig kvote til en ny anmodning"
     },
+    "agy": {
+      "description": "Vis kvote for den lokalt loggede Antigravity CLI konto",
+      "json": "Skriv det oprindelige kvotesvar som JSON",
+      "error": {
+        "output": "Antigravity-brug understøtter tekst og JSON. Brug --output json til JSON.",
+        "timeout_value": "Brug af antityngdekraft kræver en positiv --timeout i millisekunder.",
+        "not_found": "Antigravity CLI (agy) blev ikke fundet på PATH. Installer det på https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Antityngdekraftskvoteopslag fik timeout.",
+        "execution": "Kunne ikke køre ældre brug. {message}",
+        "signal": "agy-brug blev afbrudt af {signal}."
+      }
+    },
     "logs": {
       "description": "Vis logfiler for anmodningskald",
       "limit": "Antal logposter, der skal returneres (standard: 100)",
@@ -287,6 +300,7 @@
     "retentionOpt": "Behold kun de seneste N sikkerhedskopier",
     "passphrasePrompt": "Krypteringsadgangskode:",
     "noPassphrase": "Der kræves en adgangskode til en krypteret sikkerhedskopi.",
+    "restoreDecryptFailed": "Backup {name} kunne ikke dekrypteres (forkert adgangssætning eller beskadiget fil); intet blev ændret.",
     "cloudFailed": "Advarsel: Upload til cloudlager mislykkedes. Den lokale sikkerhedskopi blev gemt.",
     "cloudUploaded": "Sikkerhedskopi uploadet til cloudlager: {url}",
     "auto": {
@@ -939,7 +953,31 @@
   "radar": {
     "description": "Inspicér og synkroniser de lokale Radar-katalogfeeds",
     "status": "Vis lokale Radar-indstillinger og status for feedcachen",
-    "sync": "Synkroniser katalog, henvisninger, tilbud og Intel via den lokale server"
+    "sync": "Synkroniser katalog, henvisninger, tilbud og Intel via den lokale server",
+    "star": {
+      "description": "Lås op med GitHub",
+      "statusOption": "Vis lokal Radar-stjernestatus",
+      "forgetOption": "Ryd gemt radarstjernegodkendelse",
+      "recheckOption": "Tjek efter stjernen ved hjælp af det gemte GitHub login",
+      "jsonOption": "Udskriv resultatet som JSON",
+      "prompt": "Lås op med GitHub. Indtast {userCode} ved {verificationUri}.",
+      "unlocked": "Låst op som @{login}. Tak for stjernen.",
+      "unlockedStatus": "Radaren er låst op.",
+      "locked": "Radaren er låst. Kør omniroute radarstjerne for at låse den op.",
+      "announced": "Radar vil kræve en GitHub stjerne fra {enforceAfter}.",
+      "notRequired": "Radar kræver i øjeblikket ikke en GitHub stjerne.",
+      "forgotten": "Radarstjernegodkendelse ryddet.",
+      "not_starred": "Vi kunne ikke finde din stjerne endnu. Stjerne til lageret, og tjek derefter igen.",
+      "recheckHint": "Besøg https://github.com/cheaper-inference/OmniRoute, og kør derefter omniroute radar star --recheck.",
+      "expired": "GitHub autorisation er udløbet. Kør kommandoen igen.",
+      "denied": "GitHub -autorisation blev nægtet.",
+      "tryLater": "Radarstjernebekræftelse er midlertidigt utilgængelig. Prøv igen senere.",
+      "tokenInvalid": "Godkend GitHub igen med omniroute radarstjerne.",
+      "notConfigured": "GitHub login er ikke konfigureret på den lokale server.",
+      "loginRequired": "Kør omniroute radarstjerne for at godkende GitHub.",
+      "conflictingOptions": "Vælg kun én af --status, --forget eller --recheck.",
+      "error": "Kunne ikke fuldføre oplåsning af Radar-stjerne."
+    }
   },
   "resilience": {
     "description": "Inspicér og administrer robusthedsmekanismer",
@@ -973,7 +1011,8 @@
       "description": "Administrer robusthedskonfiguration",
       "threshold": "Fejltærskel",
       "resetTimeout": "Timeout for nulstilling i ms",
-      "baseCooldown": "Grundlæggende nedkølingsperiode i ms"
+      "baseCooldown": "Grundlæggende nedkølingsperiode i ms",
+      "p2cLatencyWeight": "p2c latensvægt, 0 (fra) til 20"
     }
   },
   "nodes": {
@@ -1198,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Skriv konfigurationen, selvom OmniRoute kører i en container, og målet ikke er monteret fra værten",
+      "unknownTool": "Ukendt værktøj: {tool}. Understøttet: {tools}.",
+      "unreadable": "Kunne ikke læse {path}: {reason}. Intet blev ændret. Ret filen eller rediger den manuelt.",
+      "failed": "Kunde ikke opdatere klientkonfigurationen: {reason}"
+    },
     "contexts": {
       "description": "Administrer serverkontekster/-profiler (tilføj, brug, vis liste, vis, fjern, omdøb, eksportér, importér)"
+    },
+    "disconnect": {
+      "description": "Ret en klient tilbage til sin egen udbyder uden at OmniRoute kører (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} er ikke forbundet til OmniRoute. Intet at ændre.",
+      "done": "Frakoblet {tool} fra OmniRoute. Opdateret: {files}",
+      "noBaseline": "Ingen backup fra før OmniRoute blev fundet, så OmniRoute -indstillingerne blev fjernet i stedet for at blive gendannet.",
+      "direct": "{tool} bruger nu din egen login- eller udbydernøgle direkte. Dens anmodninger springer over OmniRoute budgetter, nøglepolitikker og anmodningslogfiler og faktureres til din udbyderkonto.",
+      "reconnectHint": "For at skifte tilbage, kør: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Administrer CLI-visningssprog",
@@ -1213,6 +1266,14 @@
       "unknown": "Ukendt sprogkode: {code}. Kør 'omniroute config lang list' for at se tilgængelige koder.",
       "alreadySet": "Sproget er allerede indstillet til {code}.",
       "envHint": "Tip: Du kan også indstille OMNIROUTE_LANG={code} i dit miljø."
+    },
+    "reconnect": {
+      "description": "Ret en klient tilbage til OmniRoute med indstillingerne gemt, mens den var tilsluttet (fungerer med OmniRoute stoppet)",
+      "alreadyConnected": "{tool} er allerede forbundet til OmniRoute. Intet at ændre.",
+      "noSnapshot": "Der blev ikke fundet nogen backup af {tool} forbundet til OmniRoute. Tilslut den igen fra dashboardet (CLI Code) eller med: omniroute config set {toolId}",
+      "done": "Gentilsluttede {tool} til OmniRoute med indstillingerne gemt på {createdAt}. Opdateret: {files}",
+      "missingKey": "Der blev ikke fundet nogen gemt OmniRoute nøgle til {tool}. Indstil OPENAI_API_KEY til din OmniRoute API nøgle, før du bruger den.",
+      "startHint": "Start OmniRoute før du bruger klienten: dens anmodninger mislykkes, indtil gatewayen er tilgængelig."
     }
   },
   "completion": {
@@ -1260,7 +1321,15 @@
     "repair": "Geninstaller native afhængigheder i runtime-mappen",
     "repair_force": "Gennemtving geninstallation, selv hvis de er gyldige",
     "clean": "Fjern runtime-mappen (frigør diskplads)",
-    "clean_yes": "Spring bekræftelse over"
+    "clean_yes": "Spring bekræftelse over",
+    "agy": {
+      "description": "Opdater den installerede Antigravity CLI ved hjælp af dens officielle opdatering",
+      "error": {
+        "not_found": "Antigravity CLI (agy) blev ikke fundet på PATH. Installer det først: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Kunne ikke køre agy update: {message}",
+        "signal": "agy-opdateringen blev afbrudt af {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interaktiv REPL med flere samtalerunder og LLM",
@@ -1280,10 +1349,12 @@
     "scaffold": "Opret en skabelon til et nyt plugin"
   },
   "launch": {
-    "description": "Start Claude Code med forbindelse til OmniRoute (lokalt eller eksternt, med --profile)",
+    "description": "Start et AI-kodningsværktøj rettet mod OmniRoute: omniroute launch <tool> (Claude Code, når intet værktøj er angivet)",
     "token": "Token, som Claude-klienten skal sende (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute kan ikke nås på {port}. Start den med 'omniroute serve'.",
-    "notFound": "'claude'-CLI'en blev ikke fundet i PATH."
+    "notFound": "'claude'-CLI'en blev ikke fundet i PATH.",
+    "toolsHelp": "Start et kodningsværktøj (starter automatisk gatewayen, modelliste fra dine tilsluttede udbydere): omniroute launch <tool> [options] [-- toolArgs...] omniroute launch --list list launchable tools omniroute launch <tool> --help muligheder for en værktøjsstart (--model, --all-models, ...) Uden et værktøjskode med lanceringen starter ovenstående (Claudedeprec).",
+    "gatewayDescription": "Undersøg eller kontroller den gateway, som omniroute-lanceringen startede"
   },
   "run": {
     "description": "Start et understøttet CLI-mål via OmniRoute"
