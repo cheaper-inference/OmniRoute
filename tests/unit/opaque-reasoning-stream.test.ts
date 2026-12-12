@@ -124,6 +124,31 @@ function assertExact(output: Event[], details = [encrypted(), encrypted(1, opaqu
   );
 }
 
+test("a mirrored summary cannot prepend its held tail to the answer", async () => {
+  const summary = "a visible marker for testing. ".repeat(51);
+  const input =
+    [
+      delta({
+        reasoning: summary,
+        reasoning_details: [{ type: "reasoning.summary", index: 3, summary }],
+      }),
+      delta({ content: "ok" }),
+      { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+    ]
+      .map(frame)
+      .join("") + "data: [DONE]\n\n";
+  const output = await run(input, "credential");
+  assert.equal(text(output, "content").length, 2);
+  assert.equal(text(output, "content"), "ok");
+  assert.equal(text(output, "reasoning"), summary);
+  assert.equal(
+    records(output)
+      .map((r) => r.summary)
+      .join(""),
+    summary
+  );
+});
+
 for (const mode of ["credential", "pii", "composed", "reverse-composed", "pipeline"] as const) {
   for (const termination of ["finish", "done", "eof"] as const) {
     for (const size of [1, 37, 65_536]) {
@@ -388,6 +413,68 @@ for (const mode of ["credential", "pii", "composed", "reverse-composed"] as cons
       assert.equal(output.map((event) => event.reasoning_content ?? "").join(""), "how");
     });
   }
+}
+
+for (const mode of ["credential", "pii", "composed", "reverse-composed", "pipeline"] as const) {
+  for (const field of ["summary", "content"] as const) {
+    test(`${mode}: reasoning detail ${field} never drains into the answer or another reasoning field`, async () => {
+      const summary = "private-é🙂 ".repeat(120) + "tail";
+      const detail = (s: string) => ({ type: "reasoning.summary", index: 7, [field]: s });
+      const input =
+        [
+          delta({ reasoning_details: [detail(summary), encrypted()] }),
+          delta({ reasoning: "separate", content: "Bonjour " }),
+          minimal()[1],
+          delta({ reasoning_details: [detail("!")], content: "ici." }),
+          finish(),
+        ]
+          .map(frame)
+          .join("") + "data: [DONE]\n\n";
+      const output = await run(input, mode, 11);
+      assert.equal(text(output, "content"), "Bonjour ici.");
+      assert.equal(text(output, "reasoning"), "separate");
+      assert.deepEqual(
+        records(output).filter((r) => r.type === "reasoning.encrypted"),
+        [encrypted()]
+      );
+      const summaries = records(output).filter((r) => r.type === "reasoning.summary");
+      assert.equal(summaries.map((r) => r[field]).join(""), summary + "!");
+      assert.ok(summaries.every((r) => r.index === 7));
+      assert.equal(tools(output).get(0)?.arguments, '{"ok":true}');
+    });
+  }
+}
+
+for (const mode of ["credential", "pii", "composed", "pipeline"] as const) {
+  test(`${mode}: split sensitive summary stays masked despite interleaved deltas`, async () => {
+    const value = mode === "pii" ? "test-person@example.org" : SECRET;
+    const masked =
+      mode === "pii" || mode === "composed"
+        ? sanitizePII(value).text
+        : redactCredentials(value).text;
+    assert.notEqual(masked, value);
+    const part = (summary: string) =>
+      delta({ reasoning_details: [{ type: "reasoning.summary", summary }] });
+    const output = await run(
+      [
+        part(value.slice(0, 10)),
+        delta({ content: "ok", reasoning: "other" }),
+        part(value.slice(10)),
+      ]
+        .map(frame)
+        .join("") + (mode === "pipeline" ? frame(finish()) + "data: [DONE]\n\n" : ""),
+      mode,
+      1
+    );
+    assert.equal(text(output, "content"), "ok");
+    assert.equal(text(output, "reasoning"), "other");
+    assert.equal(
+      records(output)
+        .map((r) => r.summary)
+        .join(""),
+      masked
+    );
+  });
 }
 
 test("model-free continuation serializes every encrypted record and the matching tool result unchanged", async () => {

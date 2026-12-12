@@ -184,6 +184,23 @@ function hasCompetingReasoningControl(
   );
 }
 
+/** A lone boolean exclude controls visibility, not how much reasoning to request. */
+export function hasOnlyReasoningExclusion(body: Record<string, unknown>): boolean {
+  const reasoning = body.reasoning;
+  const generation = isPlainObject(body.generation_config) ? body.generation_config : null;
+  return (
+    isPlainObject(reasoning) &&
+    typeof reasoning.exclude === "boolean" &&
+    Object.keys(reasoning).length === 1 &&
+    body.reasoning_effort === undefined &&
+    body.effort === undefined &&
+    body.enable_thinking === undefined &&
+    generation?.thinking_config === undefined &&
+    generation?.thinkingConfig === undefined &&
+    !hasCompetingReasoningControl(body, reasoning)
+  );
+}
+
 /** Whether OpenRouter's disabled toggle is the request's only reasoning control. */
 export function shouldDeriveDisabledReasoningEffort(body: Record<string, unknown>): boolean {
   const reasoning = isPlainObject(body.reasoning) ? body.reasoning : null;
