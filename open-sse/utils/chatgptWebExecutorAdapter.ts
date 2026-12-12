@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
+import { CHATGPT_WEB_ADAPTER_LIMITS } from "../config/webAdapterLimits.ts";
 import { acquireBrowserContext, openPage, releaseBrowserContext } from "../services/browserPool.ts";
 import type { ExecuteInput, ProviderCredentials } from "../executors/base.ts";
 import {
@@ -31,7 +32,7 @@ const MAX_PROMPT_BYTES = 4 * 1024 * 1024;
  * refused while ~1k works, so keep well inside it. Agentic clients routinely send a 66k-char
  * system prompt plus 19k of tool schemas, so the flattening step MUST budget, not just flatten.
  */
-const MAX_PROMPT_CHARS = 24_000;
+const MAX_PROMPT_CHARS = CHATGPT_WEB_ADAPTER_LIMITS.max_prepared_prompt_characters;
 const SYSTEM_PROMPT_BUDGET_CHARS = 4_000;
 const TOOL_SYSTEM_PROMPT_BUDGET_CHARS = 1_600;
 const FIRST_PARTY_COOKIE_HOSTS = ["chatgpt.com", "openai.com"] as const;

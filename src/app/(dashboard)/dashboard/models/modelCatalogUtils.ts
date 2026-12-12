@@ -16,6 +16,8 @@ export interface CatalogModel {
   custom?: boolean;
   free?: boolean;
   capabilities?: Record<string, unknown>;
+  adapter_limits?: Record<string, unknown>;
+  account_context_window?: null;
   context_length?: number;
   max_output_tokens?: number;
   input_modalities?: string[];
@@ -96,6 +98,8 @@ export function flattenCatalog(catalog: unknown): CatalogModelRow[] {
         ...(rawModel.custom === true ? { custom: true } : {}),
         ...(rawModel.free === true ? { free: true } : {}),
         ...(isRecord(rawModel.capabilities) ? { capabilities: rawModel.capabilities } : {}),
+        ...(isRecord(rawModel.adapter_limits) ? { adapter_limits: rawModel.adapter_limits } : {}),
+        ...(rawModel.account_context_window === null ? { account_context_window: null } : {}),
         ...(typeof rawModel.context_length === "number"
           ? { context_length: rawModel.context_length }
           : {}),

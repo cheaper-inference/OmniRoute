@@ -1,3 +1,4 @@
+import { getWebAdapterLimitsMetadata } from "@omniroute/open-sse/config/webAdapterLimits";
 import { randomUUID } from "node:crypto";
 import { isTextOnlyChatTransport } from "@/shared/constants/visionModels";
 import { COMMAND_CODE_MAX_OUTPUT_TOKENS } from "@omniroute/open-sse/config/providers/registry/command-code/index.ts";
@@ -520,6 +521,7 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
     getAuthoritativeContextWindow(metadata.model) ??
     getAuthoritativeContextWindow(model);
   const specialtySurface = isNonChatCatalogSurface(entry.type);
+  Object.assign(nextEntry, getWebAdapterLimitsMetadata(metadata.provider, specialtySurface));
   // An image id such as `gpt-6.1-sol-image` starts with its chat sibling's id, so the resolver
   // matched the chat spec. An image row keeps none of the chat-derived capabilities or limits.
   const imageSurface = entry.type === "image";

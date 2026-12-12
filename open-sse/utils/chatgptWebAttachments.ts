@@ -1,3 +1,4 @@
+import { CHATGPT_WEB_ADAPTER_LIMITS } from "../config/webAdapterLimits.ts";
 import { fetchRemoteMedia } from "./remoteMediaFetch.ts";
 
 // Re-exported for other engine media downloaders (DashScope TTS) so the engine keeps a
@@ -37,10 +38,11 @@ export interface ChatGptWebAttachmentDeps {
   fetchRemoteMedia?: typeof fetchRemoteMedia;
 }
 
-export const MAX_CHATGPT_WEB_ATTACHMENTS = 10;
-export const MAX_CHATGPT_WEB_IMAGE_BYTES = 20 * 1024 * 1024;
-export const MAX_CHATGPT_WEB_FILE_BYTES = 50 * 1024 * 1024;
-export const MAX_CHATGPT_WEB_TOTAL_ATTACHMENT_BYTES = 50 * 1024 * 1024;
+export const MAX_CHATGPT_WEB_ATTACHMENTS = CHATGPT_WEB_ADAPTER_LIMITS.max_attachments;
+export const MAX_CHATGPT_WEB_IMAGE_BYTES = CHATGPT_WEB_ADAPTER_LIMITS.max_image_bytes;
+export const MAX_CHATGPT_WEB_FILE_BYTES = CHATGPT_WEB_ADAPTER_LIMITS.max_file_bytes;
+export const MAX_CHATGPT_WEB_TOTAL_ATTACHMENT_BYTES =
+  CHATGPT_WEB_ADAPTER_LIMITS.max_total_attachment_bytes;
 
 const REMOTE_FETCH_TIMEOUT_MS = 20_000;
 const MAX_REMOTE_REDIRECTS = 3;
