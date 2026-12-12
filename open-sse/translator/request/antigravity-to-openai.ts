@@ -7,6 +7,7 @@ import { SCHEMA_SIZE_LIMIT_FIELDS } from "../helpers/schemaCoercion.ts";
 import { coerceContainsCount as coerceNonNegativeIntegerString } from "../helpers/schemaValueShapes.ts";
 import { fixToolPairs } from "../../services/contextManager.ts";
 import { normalizeEffort } from "@/shared/reasoning/effortStandardization";
+import { effortFromGeminiThinkingBudget } from "../helpers/geminiThinkingEffort.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -55,16 +56,8 @@ export function antigravityToOpenAIRequest(model, body, stream) {
 
     // Thinking config → reasoning_effort (skipped when an explicit override is present).
     if (effortOverride === undefined && config.thinkingConfig) {
-      const budget = config.thinkingConfig.thinkingBudget || 0;
-      if (budget > 0) {
-        if (budget <= 2048) {
-          result.reasoning_effort = "low";
-        } else if (budget <= 16384) {
-          result.reasoning_effort = "medium";
-        } else {
-          result.reasoning_effort = "high";
-        }
-      }
+      const effort = effortFromGeminiThinkingBudget(config.thinkingConfig.thinkingBudget || 0);
+      if (effort) result.reasoning_effort = effort;
     }
   }
 

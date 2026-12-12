@@ -22,6 +22,10 @@ import {
   createStableGeminiCallIdFactory,
 } from "@omniroute/open-sse/translator/helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "@omniroute/open-sse/translator/helpers/geminiFunctionParameters.ts";
+import {
+  effortFromGeminiThinkingBudget,
+  effortFromGeminiThinkingLevel,
+} from "@omniroute/open-sse/translator/helpers/geminiThinkingEffort.ts";
 
 interface GeminiFunctionCall {
   name?: string;
@@ -64,7 +68,16 @@ interface GeminiGenerateBody {
     maxOutputTokens?: number;
     temperature?: number;
     topP?: number;
+    thinkingConfig?: GeminiThinkingConfig;
+    thinking_config?: GeminiThinkingConfig;
   };
+}
+
+interface GeminiThinkingConfig {
+  thinkingLevel?: unknown;
+  thinking_level?: unknown;
+  thinkingBudget?: unknown;
+  thinking_budget?: unknown;
 }
 
 type InternalContentPart =
@@ -94,6 +107,23 @@ export interface InternalChatBody {
   temperature?: number;
   top_p?: number;
   tools?: InternalTool[];
+  reasoning_effort?: string;
+}
+
+/**
+ * Carry generationConfig.thinkingConfig into the internal body as `reasoning_effort`, so
+ * Reasoning Routing Rules and the translators see the client's reasoning request instead of
+ * losing it in the Gemini -> internal conversion. Same rule as antigravity-to-openai: a
+ * positive budget is bucketed into an effort tier; an explicit thinkingLevel wins.
+ */
+function applyThinkingConfig(result: InternalChatBody, geminiBody: GeminiGenerateBody): void {
+  const config =
+    geminiBody.generationConfig?.thinkingConfig ?? geminiBody.generationConfig?.thinking_config;
+  if (!config || typeof config !== "object") return;
+  const effort =
+    effortFromGeminiThinkingLevel(config.thinkingLevel ?? config.thinking_level) ??
+    effortFromGeminiThinkingBudget(config.thinkingBudget ?? config.thinking_budget);
+  if (effort) result.reasoning_effort = effort;
 }
 
 /**
@@ -248,6 +278,7 @@ export function convertGeminiToInternal(
     temperature: geminiBody.generationConfig?.temperature,
     top_p: geminiBody.generationConfig?.topP,
   };
+  applyThinkingConfig(result, geminiBody);
 
   // Convert tool declarations → OpenAI tools.
   if (Array.isArray(geminiBody.tools)) {
