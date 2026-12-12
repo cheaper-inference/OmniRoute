@@ -114,7 +114,6 @@ function MoveControls({ item, index, thread, state }: QueueRow) {
   const t = useTranslations("playground.followUps");
   return (
     <>
-      {" "}
       {item.status === "unsent" &&
         ([-1, 1] as const).map((offset) => (
           <Button
@@ -133,7 +132,7 @@ function MoveControls({ item, index, thread, state }: QueueRow) {
 function QueueItem({ item, index, thread, state }: QueueRow) {
   const t = useTranslations("playground.followUps");
   const editing = state.editing?.id === item.id;
-  const text = editing ? (state.editing?.text ?? item.text) : item.text;
+  const text = editing ? state.editing!.text : item.text;
   const locked = item.status === "sending" || item.status === "acknowledged";
   const editable = item.status === "unsent" || item.status === "failed";
   const label = t("entry", { number: item.sequence });
@@ -171,7 +170,7 @@ function QueueItem({ item, index, thread, state }: QueueRow) {
                 thread.edit(item.id, text);
               }}
             >
-              {t("save")}
+              {t(item.scope.context === thread.context() ? "save" : "reviewSettings")}
             </Button>
           ) : (
             <Button

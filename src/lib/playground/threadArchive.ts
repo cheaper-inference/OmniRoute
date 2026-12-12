@@ -1,6 +1,12 @@
 import { z } from "zod";
 import type { ConfigState } from "@/app/(dashboard)/dashboard/playground/components/StudioConfigPane";
-import { createChatThread, type ChatScope, type ChatThread, type ChatMessage } from "./chatThread";
+import {
+  queueConfiguration,
+  createChatThread,
+  type ChatScope,
+  type ChatThread,
+  type ChatMessage,
+} from "./chatThread";
 
 export type Project = { id: string; name: string; collapsed: boolean };
 export type Entry = {
@@ -48,6 +54,9 @@ const project = z.object({ id, name, collapsed: z.boolean() });
 const settings = z.object({
   model: z.string().max(512),
   provider: z.string().max(256).optional(),
+  reasoning: z
+    .object({ show: z.boolean(), effortOptions: z.array(z.string().max(100)).max(64) })
+    .optional(),
   params: z.object({
     temperature: z.number(),
     max_tokens: z.number().int().positive(),
@@ -59,6 +68,7 @@ const settings = z.object({
     jsonMode: z.boolean(),
     effort: z.string().max(100),
     thinking: z.boolean(),
+    codexSpeed: z.string().max(100).optional(),
   }),
 });
 const savedEntry = z.object({
@@ -165,14 +175,14 @@ export function createLibrary(
 }
 
 export function visibleTurns(entry: Entry) {
-  const messages = entry.thread.getSnapshot().messages;
+  const { messages, pendingReply } = entry.thread.getSnapshot();
   return messages.filter(
-    (message, index) =>
+    (message) =>
       message.role !== "system" &&
       (!message.delivery || message.delivery === "applied") &&
       !!message.content.trim() &&
       !message.images?.length &&
-      !(entry.thread.getSnapshot().loading && index === messages.length - 1)
+      message.id !== pendingReply
   );
 }
 export function approvedPrefix(entry: Entry, anchorId: string) {
@@ -214,9 +224,21 @@ function visibleRecord(message: ChatMessage) {
   return message.role !== "system" && !!message.content && !message.images?.length;
 }
 
+function omittedSettings(config: ConfigState, defaults?: ConfigState) {
+  return (
+    config.endpoint !== "chat.completions" ||
+    (!!defaults &&
+      (defaults.systemPrompt !== config.systemPrompt || defaults.baseUrl !== config.baseUrl)) ||
+    ("pinned" in config && !!config.pinned) ||
+    ("power" in config && !!config.power)
+  );
+}
+function inFlight(delivery?: ChatMessage["delivery"]) {
+  return delivery === "acknowledged" || delivery === "sending";
+}
 // An allowlist keeps hidden model fields, grants, tool calls, system instructions and credentials
 // out of the archive even when another tab extends its own message or configuration objects.
-export function serializeLibrary(library: Library): Archive {
+export function serializeLibrary(library: Library, defaults?: ConfigState): Archive {
   const selection = library.entries
     .find((entry) => entry.id === library.activeId)
     ?.thread.getSnapshot().selection;
@@ -245,12 +267,14 @@ export function serializeLibrary(library: Library): Archive {
           id,
           role,
           content,
-          ...(delivery ? { delivery } : {}),
+          ...(id === state.pendingReply ? { delivery: "unknown" } : delivery ? { delivery } : {}),
         })),
         queue: state.queue.map((item) => ({
           ...item,
           needsFiles: !!item.attachmentIds.length,
-          contextChanged: item.scope.context !== entry.thread.context(),
+          contextChanged:
+            item.scope.context !== entry.thread.context() ||
+            omittedSettings(entry.config, defaults),
         })),
         ...(state.editing ? { editing: state.editing } : {}),
       };
@@ -286,16 +310,16 @@ export function restoreLibrary(
     };
     const selection = { ...scope, projectId: row.projectId };
     const thread = createChatThread({ id: row.sessionId ?? row.id, selection });
-    thread.observeConfiguration(JSON.stringify(config));
+    thread.observeConfiguration(queueConfiguration(config), true);
     const context = thread.context();
     const messages = row.messages.map((m, index): ChatMessage => {
+      // Older archives can identify a partial reply by its pending user turn. A thread-wide loading flag alone only proves that preflight started.
       const interrupted =
-        m.delivery === "acknowledged" ||
-        m.delivery === "sending" ||
+        inFlight(m.delivery) ||
         (row.interrupted &&
-          index === row.messages.length - 1 &&
           m.role === "assistant" &&
-          !m.delivery);
+          !m.delivery &&
+          inFlight(row.messages[index - 1]?.delivery));
       return interrupted ? { ...m, delivery: "unknown" } : m;
     });
     thread.update({

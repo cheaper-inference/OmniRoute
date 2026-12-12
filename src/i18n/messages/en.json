@@ -13324,7 +13324,7 @@
       "unavailable": "The library couldn’t be read or saved. Check browser storage, account access and the size limit.",
       "review": "Saved chats need review. Start a fresh chat on this account before reopening them.",
       "signedOut": "Account access changed. Reopen saved chats with the original account.",
-      "locked": "Open the original account before continuing.",
+      "paused": "Account checks are temporarily unavailable. Your drafts are safe. Review the queue before continuing.",
       "interrupted": "Interrupted reply recovered. Check for completed actions before continuing. Recovery didn’t send a request.",
       "draft": "Recovered as a draft. Check the last result before proceeding."
     },
@@ -13343,7 +13343,8 @@
       "account": "Chat account",
       "choose": "Choose account",
       "unavailable": "Sign in and check for an available account.",
-      "review": "Nothing was sent. Check the original account, settings, attachments and limits.",
+      "review": "Nothing was sent. Check the original account, settings, attachments and limits. To accept changed settings, edit and save the follow-up.",
+      "reviewSettings": "Save with current settings",
       "entry": "Follow-up {number}",
       "unsent": "Queued",
       "sending": "Sending",

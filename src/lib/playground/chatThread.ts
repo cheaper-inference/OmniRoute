@@ -1,3 +1,4 @@
+import type { ConfigState } from "@/app/(dashboard)/dashboard/playground/components/StudioConfigPane";
 import type { StreamMetrics } from "@/shared/schemas/playground";
 import type { PlaygroundImageResult } from "@/app/(dashboard)/dashboard/playground/components/ImageResultsInline";
 
@@ -53,6 +54,7 @@ export interface ChatSnapshot {
   error: string | null;
   responseStatus: number | null;
   responseDuration: number | null;
+  pendingReply?: string;
   selection?: ChatScope;
   selectedName?: string;
   libraryBound?: boolean;
@@ -69,6 +71,28 @@ function deliveryLog(level: "debug" | "info" | "warn" | "error", status: Deliver
   );
 }
 
+// Capabilities may load after a saved chat. Compare the effective request, not the shape of the catalog response.
+export function queueConfiguration(config: ConfigState) {
+  const { params, reasoning } = config;
+  const effort =
+    reasoning?.show && reasoning.effortOptions.includes(params.effort) ? params.effort : "";
+  const thinking = !!(reasoning?.show && params.thinking);
+  const extra = config as ConfigState & { power?: { revision?: string } | null; pinned?: boolean };
+  return JSON.stringify([
+    config.model,
+    config.endpoint,
+    config.provider,
+    config.baseUrl,
+    config.systemPrompt,
+    Object.entries(params)
+      .filter(([, value]) => value !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b)),
+    effort,
+    thinking,
+    extra.power?.revision,
+    !!extra.pinned,
+  ]);
+}
 export function canDispatch(entry: FollowUp, scope: ChatScope, available: boolean) {
   return (
     available &&
@@ -126,6 +150,7 @@ export class ChatThread {
   private active: { id: string; controller: AbortController } | null = null;
   private revision = "";
   private configuration = "";
+  private restored?: { configuration: string; revision: string };
   private listeners = new Set<() => void>();
   constructor(initial?: Partial<ChatSnapshot>) {
     this.state = initialState(initial);
@@ -160,7 +185,10 @@ export class ChatThread {
     const messages = this.state.messages
       .filter((m) => !rejected || m.id !== id)
       .map((m, i, all) =>
-        m.id === id || (!complete && all[i - 1]?.id === id && m.role === "assistant")
+        m.id === id ||
+        (!complete &&
+          (m.id === this.state.pendingReply || all[i - 1]?.id === id) &&
+          m.role === "assistant")
           ? { ...m, delivery: status }
           : m
       );
@@ -169,16 +197,19 @@ export class ChatThread {
       queue: remove
         ? this.state.queue.filter((item) => item.id !== id)
         : this.state.queue.map((item) => (item.id === id ? { ...item, status } : item)),
+      pendingReply: undefined,
       suspended: !complete || this.state.suspended,
       loading: false,
     });
     deliveryLog(complete ? "info" : status === "unknown" ? "error" : "warn", status);
   }
   // The serialized configuration stays in memory, never inside a queue record.
-  observeConfiguration(next: string) {
+  observeConfiguration(next: string, restoring = false) {
     if (this.configuration !== next) {
       this.configuration = next;
-      this.revision = crypto.randomUUID();
+      this.revision =
+        this.restored?.configuration === next ? this.restored.revision : crypto.randomUUID();
+      if (restoring) this.restored = { configuration: next, revision: this.revision };
     }
   }
   enqueue(text: string, scope: ChatScope, attachmentIds: string[] = []) {
@@ -204,7 +235,13 @@ export class ChatThread {
       editing: undefined,
       queue: this.state.queue.map((item) =>
         item.id === id && (item.status === "unsent" || item.status === "failed")
-          ? { ...item, text, revision: item.revision + 1, status: "unsent" }
+          ? {
+              ...item,
+              text,
+              revision: item.revision + 1,
+              status: "unsent",
+              scope: { ...item.scope, context: this.context() },
+            }
           : item
       ),
     });

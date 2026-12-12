@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect } from "react";
 import { useTranslations } from "next-intl";
 import {
   canDispatch,
+  queueConfiguration,
   type ChatScope,
   type ChatMessage,
   type ChatSnapshot,
@@ -16,7 +17,7 @@ import { isChatCompletionsEndpoint } from "../components/tabs/chatTabEndpointReq
 type Dispatch = (
   messages: ChatMessage[],
   controller: AbortController,
-  connectionId?: string,
+  selection?: ChatScope,
   appendIndex?: number
 ) => Promise<Delivery>;
 
@@ -89,7 +90,7 @@ async function dispatch(
     const messages = requestMessages(current, id, item, regenerate);
     const direct = !item && regenerate === undefined;
     if (direct) assignDraft(thread, current.draft);
-    outcome = await send(messages, controller, selected?.connectionId, regenerate);
+    outcome = await send(messages, controller, selected, regenerate);
     if (direct && outcome === "failed") assignDraft(thread, current.draft, true);
   } catch {
     thread.update({ error: unknown });
@@ -114,7 +115,7 @@ export function useFollowUps(
     provider !== "cgpt-codex" &&
     provider !== "chatgpt-web-codex";
   const selected = supported && selection?.provider === provider ? selection : undefined;
-  const context = JSON.stringify(config);
+  const context = queueConfiguration(config);
   useLayoutEffect(() => {
     thread.observeConfiguration(context);
   }, [thread, context]);

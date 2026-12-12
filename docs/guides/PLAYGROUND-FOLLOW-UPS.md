@@ -13,6 +13,10 @@ Install an OmniRoute release containing this feature using the [installation gui
 5. Check the status under each message. **Acknowledged** means the request reached a handler. **Applied** requires a completed reply. If a connection drops, inspect the conversation and any external effects before dismissing the unresolved item. There is no automatic retry. Tool results and approvals stay with the client that requested them. A denied action stays denied.
 6. Before the first turn in an unsaved chat, **Unpin** returns to ordinary routing. In a saved library, **Clear chat** resets the transcript and cache identity while keeping the selected account. To close the library and change accounts, use **Chats → Switch account**. Finish or withdraw pending work and preserve any drafts first.
 
+Choose a connection with a single credential. Before sending a pinned turn, the gateway checks the signed-in dashboard session, account and credential revision. Renaming a connection keeps the selection valid. Replacing its credentials stops dispatch, even when the connection ID stays the same. The database upgrade assigns revisions to existing connections automatically. It stores no extra copies of credentials.
+
+A temporary outage or cooldown pauses the queue and keeps drafts in memory. If you change model settings, review each pending message with **Edit** and choose **Save with current settings** before continuing.
+
 Switching Playground panels keeps the queue in memory. Reloading loses unsaved text. The queue holds plain text and opaque attachment references only. It stops if a file grant cannot be confirmed.
 
 ## Save and recover a chat

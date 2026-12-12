@@ -2,7 +2,8 @@
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import { expect, it, vi, afterEach } from "vitest";
 import { DEFAULT_PARAMS } from "@/app/(dashboard)/dashboard/playground/components/ParamSliders";
-import { createChatThread } from "@/lib/playground/chatThread";
+import { createChatThread, queueConfiguration } from "@/lib/playground/chatThread";
+import { createLibrary, serializeLibrary, restoreLibrary } from "@/lib/playground/threadArchive";
 import ChatTab from "@/app/(dashboard)/dashboard/playground/components/tabs/ChatTab";
 
 vi.mock("@/lib/playground/types", () => ({ getModelPricing: () => null }));
@@ -110,6 +111,9 @@ it("keeps queue, order, links, and one sender through a remount and compaction",
     "نام پرونده\nhttps://example.org"
   );
   expect((calls[1].headers as Record<string, string>)["X-OmniRoute-Connection"]).toBe("choice");
+  expect((calls[1].headers as Record<string, string>)["X-OmniRoute-Playground-Account"]).toBe(
+    "epoch"
+  );
   finish(1);
   await waitFor(() => expect(calls.length).toBe(3));
   expect(JSON.parse(String(calls[2].body)).messages.at(-1).content).toBe("later");
@@ -204,3 +208,53 @@ it("keeps saved accounts bound when clearing and lets an ordinary chat unpin", (
     mounted.unmount();
   }
 });
+it.each([false, true])(
+  "restores and resumes an unchanged follow-up after reasoning metadata loads (thinking %s)",
+  async (show) => {
+    const selection = {
+      ownerId: "owner",
+      provider: "codex",
+      accountId: "epoch",
+      connectionId: "choice",
+      projectId: "project",
+      profileId: "playground",
+      context: "initial",
+    };
+    const initial = {
+      ...config,
+      params: { ...config.params, thinking: show },
+      reasoning: show ? { show, effortOptions: ["high"] } : undefined,
+    };
+    const library = createLibrary(initial, "Conversation", selection);
+    const original = library.entries[0].thread;
+    original.observeConfiguration(queueConfiguration(initial));
+    original.enqueue("next turn", { ...selection, context: original.context() });
+    const restored = restoreLibrary(serializeLibrary(library, config), config, selection)
+      .entries[0];
+    const calls: RequestInit[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        if (url.includes("queue-scope"))
+          return Response.json({ ownerId: "owner", provider: "codex", accounts: [account] });
+        calls.push(init);
+        return new Response('data: {"choices":[{"delta":{"content":"Done"}}]}\n\ndata: [DONE]\n\n');
+      })
+    );
+    const component = render(
+      <ChatTab
+        thread={restored.thread}
+        configState={{ ...restored.config, reasoning: { show: false, effortOptions: [] } }}
+      />
+    );
+    component.rerender(
+      <ChatTab
+        thread={restored.thread}
+        configState={{ ...restored.config, reasoning: { show, effortOptions: ["high"] } }}
+      />
+    );
+    fireEvent.click(screen.getByText("Continue queue"));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(JSON.parse(String(calls[0].body)).messages.at(-1).content).toBe("next turn");
+  }
+);

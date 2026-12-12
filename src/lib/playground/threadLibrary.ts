@@ -11,9 +11,9 @@ import {
   type Entry,
 } from "./threadArchive";
 import { acquireLease, archiveLog, openVault, savedProviders, type Vault } from "./threadStorage";
-import { queueAccounts, accountAvailable } from "./queueScope";
+import { queueAccounts, accountAvailable, accountState } from "./queueScope";
 
-export type LibraryIssue = "busy" | "unavailable" | "review" | "signedOut" | "locked";
+export type LibraryIssue = "busy" | "unavailable" | "review" | "signedOut" | "paused";
 type Session = {
   vault: Vault;
   release: () => void;
@@ -62,6 +62,7 @@ class ThreadLibraryHost {
   private issue?: LibraryIssue;
   private opening = false;
   private version = 0;
+  private checking = 0;
   private disposed = false;
   private unwatch: Array<() => void> = [];
   private listeners = new Set<() => void>();
@@ -121,7 +122,7 @@ class ThreadLibraryHost {
       .then(async () => {
         if (owner.closed) return;
         owner.dirty = false;
-        await owner.vault.write(serializeLibrary(this.library));
+        await owner.vault.write(serializeLibrary(this.library, this.defaults));
       })
       .catch(() => {
         if (owner === this.session) {
@@ -223,11 +224,21 @@ class ThreadLibraryHost {
     });
   }
   private occupied() {
-    return this.busy() || !!this.active().thread.getSnapshot().messages.length;
+    return (
+      this.busy() ||
+      this.library.entries.some((entry) => entry.thread.getSnapshot().messages.length > 0)
+    );
   }
-  private superseded(token: number, automatic: boolean) {
-    if (this.disposed || this.session) return true;
-    return automatic ? this.occupied() || !!this.current() : token !== this.version;
+  private openingGuard(automatic: boolean) {
+    const thread = this.active().thread;
+    const selection = this.current();
+    const version = this.version;
+    return () =>
+      !this.disposed &&
+      !this.session &&
+      this.active().thread === thread &&
+      this.current() === selection &&
+      (automatic ? !this.occupied() && !selection : this.version === version);
   }
   private load(old: unknown, scope: ChatScope, automatic: boolean, alias?: string) {
     if (!automatic && this.occupied()) {
@@ -244,8 +255,13 @@ class ThreadLibraryHost {
     this.watch();
     return true;
   }
-  private async connect(scope: ChatScope, automatic: boolean, alias?: string) {
-    const token = this.version;
+  private async connect(
+    scope: ChatScope,
+    automatic: boolean,
+    current: () => boolean,
+    alias?: string
+  ) {
+    if (!current()) return false;
     const vault = await openVault(localStorage, scope);
     if (
       automatic &&
@@ -261,7 +277,7 @@ class ThreadLibraryHost {
     }
     try {
       const old = await vault.read();
-      if (this.superseded(token, automatic)) return false;
+      if (!current()) return false;
       if (old && !this.load(old, scope, automatic, alias)) return true;
       localStorage.setItem(lastLibrary, vault.key);
       this.session = {
@@ -282,6 +298,7 @@ class ThreadLibraryHost {
   }
   async open(automatic = false) {
     if (this.opening || this.session || this.disposed) return;
+    const current = this.openingGuard(automatic);
     this.opening = true;
     this.issue = undefined;
     this.emit();
@@ -290,7 +307,7 @@ class ThreadLibraryHost {
         const scope = this.current();
         if (!scope || !(await accountAvailable(scope, new AbortController().signal)))
           throw Error("Account unavailable.");
-        await this.connect(scope, false, this.active().thread.getSnapshot().selectedName);
+        await this.connect(scope, false, current, this.active().thread.getSnapshot().selectedName);
         return;
       }
       // Only opted-in providers get a local metadata check, never a generation request.
@@ -310,6 +327,7 @@ class ThreadLibraryHost {
                 context: "",
               },
               true,
+              current,
               row.name
             )
           )
@@ -327,17 +345,25 @@ class ThreadLibraryHost {
   async forget() {
     const owner = this.session;
     if (!owner || this.opening) return;
+    // Refuse new checkpoints before awaiting the last accepted write. The lease stays held through deletion.
+    owner.closed = true;
     this.opening = true;
     this.emit();
     try {
       await owner.writing;
+      if (this.session !== owner) return;
       await owner.vault.remove();
-      if (localStorage.getItem(lastLibrary) === owner.vault.key)
-        localStorage.removeItem(lastLibrary);
       this.release();
       this.watch();
       this.issue = undefined;
+      if (localStorage.getItem(lastLibrary) === owner.vault.key)
+        localStorage.removeItem(lastLibrary);
     } catch {
+      if (this.session === owner) {
+        owner.closed = false;
+        owner.dirty = false;
+        this.save();
+      }
       this.issue = "unavailable";
     } finally {
       this.opening = false;
@@ -346,15 +372,22 @@ class ThreadLibraryHost {
   }
   private recheck = async () => {
     const owner = this.session;
-    if (!owner || document.hidden) return;
-    const available = await accountAvailable(owner.scope, new AbortController().signal).catch(
-      () => false
-    );
-    if (this.session !== owner || available) return;
-    this.release();
-    for (const entry of this.library.entries) entry.thread.stop();
-    this.issue = "signedOut";
-    this.commit(createLibrary(this.defaults, this.title, undefined, this.projectName));
+    if (!owner || owner.closed || document.hidden) return;
+    const attempt = ++this.checking;
+    const state = await accountState(owner.scope, new AbortController().signal);
+    if (this.session !== owner || owner.closed || attempt !== this.checking) return;
+    if (state === "invalid") {
+      this.release();
+      for (const entry of this.library.entries) entry.thread.stop();
+      this.issue = "signedOut";
+      this.commit(createLibrary(this.defaults, this.title, undefined, this.projectName));
+      return;
+    }
+    if (state === "unavailable") {
+      for (const entry of this.library.entries) entry.thread.update({ suspended: true });
+      this.issue = "paused";
+    } else if (this.issue === "paused") this.issue = undefined;
+    this.emit();
   };
   attach() {
     this.disposed = false;

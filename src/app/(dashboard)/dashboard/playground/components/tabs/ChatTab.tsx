@@ -7,6 +7,7 @@ import {
   createChatThread,
   hasPendingWork,
   type ChatThread,
+  type ChatScope,
   type ChatMessage as Message,
   type Delivery,
 } from "@/lib/playground/chatThread";
@@ -129,7 +130,7 @@ export default function ChatTab({ configState, onMetricsUpdate, thread: provided
   const doSend = async (
     chatMessages: Message[],
     controller: AbortController,
-    connectionId?: string,
+    selection?: ChatScope,
     appendIndex?: number
   ): Promise<Delivery> => {
     const startTime = Date.now();
@@ -138,13 +139,15 @@ export default function ChatTab({ configState, onMetricsUpdate, thread: provided
     const assistantId = crypto.randomUUID();
     streamMetrics.start();
     thread.update({
+      pendingReply: assistantId,
       messages: [...chatMessages, { id: assistantId, role: "assistant", content: "" }],
     });
 
     try {
       const fetchHeaders: Record<string, string> = { "Content-Type": "application/json" };
-      if (connectionId) {
-        fetchHeaders["X-OmniRoute-Connection"] = connectionId;
+      if (selection) {
+        fetchHeaders["X-OmniRoute-Connection"] = selection.connectionId;
+        fetchHeaders["X-OmniRoute-Playground-Account"] = selection.accountId;
         fetchHeaders["x-omniroute-session-id"] = thread.getSnapshot().id;
       }
       const chatEndpoint = isChatCompletionsEndpoint(configState.endpoint);

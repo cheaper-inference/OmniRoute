@@ -226,3 +226,55 @@ test("clearing a saved chat starts a new cache identity without breaking its lib
   assert.equal(restored.thread.getSnapshot().id, state.id);
   assert.equal(restored.thread.getSnapshot().queue[0].threadId, item.threadId);
 });
+
+test("a crash during preflight keeps the last completed answer in the fork", () => {
+  const { parent, library } = fixture();
+  parent.thread.update({
+    messages: [{ id: "previous", role: "assistant", content: "Already answered" }],
+  });
+  parent.thread.begin(parent.thread.getSnapshot().queue[0].id);
+  const archive = serializeLibrary(library);
+  const copy = restoreLibrary(archive, config, scope).entries[0];
+  assert.equal(copy.thread.getSnapshot().messages[0].delivery, undefined);
+  assert.equal(approvedPrefix(copy, "previous").turns[0].text, "Already answered");
+});
+test("a vault that expires after discovery can be saved again without trusting the old revision", async () => {
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
+    removeItem: (key: string) => values.delete(key),
+  };
+  const vault = await openVault(storage, scope);
+  const archive = serializeLibrary(fixture().library);
+  await vault.write(archive);
+  storage.setItem(
+    vault.key,
+    JSON.stringify({ ...JSON.parse(storage.getItem(vault.key)!), expires: 1 })
+  );
+  const reopened = await openVault(storage, scope);
+  assert.equal(await reopened.read(), null);
+  await reopened.write(archive);
+  assert.deepEqual(await reopened.read(), archive);
+  await reopened.remove();
+  assert.equal(values.size, 0);
+});
+
+test("saving an edit binds only changed settings and cannot authorize a missing file or denied item", () => {
+  const { parent } = fixture();
+  const thread = parent.thread;
+  const first = thread.getSnapshot().queue[0];
+  const second = thread.enqueue("needs a file", scope, ["unavailable"]);
+  const third = thread.enqueue("denied", scope);
+  thread.update({ queue: [first, second, { ...third, status: "denied" }] });
+  thread.observeConfiguration("changed");
+  thread.edit(first.id, "reviewed");
+  thread.edit(second.id, "reviewed file");
+  thread.edit(third.id, "retry");
+  const [edited, missing, denied] = thread.getSnapshot().queue;
+  assert.equal(edited.scope.context, thread.context());
+  assert.equal(edited.scope.accountId, scope.accountId);
+  assert.deepEqual(missing.attachmentIds, ["unavailable"]);
+  assert.equal(denied.status, "denied");
+  assert.equal(denied.text, "denied");
+});

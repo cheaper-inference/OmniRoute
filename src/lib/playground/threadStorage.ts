@@ -55,6 +55,17 @@ export function acquireLease(manager: LockService, key: string): Promise<null | 
   });
 }
 
+async function retireExpired(storage: Storage, key: string) {
+  if (!globalThis.navigator?.locks) return;
+  const release = await acquireLease(navigator.locks, key);
+  if (!release) return;
+  try {
+    const raw = storage.getItem(key);
+    if (raw && envelope.parse(JSON.parse(raw)).expires <= Date.now()) storage.removeItem(key);
+  } finally {
+    release();
+  }
+}
 export function savedProviders(storage: Storage) {
   const providers = new Set<string>();
   for (let i = storage.length - 1; i >= 0; i--) {
@@ -64,7 +75,8 @@ export function savedProviders(storage: Storage) {
     if (!/^[a-zA-Z0-9_.-]{1,120}$/.test(provider)) continue;
     try {
       const value = envelope.parse(JSON.parse(storage.getItem(key) ?? "null"));
-      if (value.expires <= Date.now()) storage.removeItem(key);
+      if (value.expires <= Date.now())
+        void retireExpired(storage, key).catch(() => archiveLog("warn", "unavailable"));
       else providers.add(provider);
     } catch {
       archiveLog("warn", "unavailable");
@@ -75,7 +87,7 @@ export function savedProviders(storage: Storage) {
 
 // The opaque dashboard and account bindings are returned only after session verification.
 // Different domain labels keep the persisted slot name independent of the encryption key.
-export async function openVault(storage: Bucket, scope: ChatScope) {
+async function vaultIdentity(scope: ChatScope) {
   const seed = JSON.stringify([
     scope.ownerId,
     scope.provider,
@@ -89,6 +101,10 @@ export async function openVault(storage: Bucket, scope: ChatScope) {
     "encrypt",
     "decrypt",
   ]);
+  return { key, cipher };
+}
+export async function openVault(storage: Bucket, scope: ChatScope) {
+  const { key, cipher } = await vaultIdentity(scope);
   let revision = 0;
   const current = () => {
     const raw = storage.getItem(key);
@@ -104,7 +120,13 @@ export async function openVault(storage: Bucket, scope: ChatScope) {
     key,
     async read(): Promise<Archive | null> {
       const value = current();
-      if (!value || value.expires <= Date.now()) return null;
+      if (!value) return null;
+      if (value.expires <= Date.now()) {
+        // read() runs under the slot lease. Retire the expired revision before the first replacement.
+        storage.removeItem(key);
+        revision = 0;
+        return null;
+      }
       const plain = await crypto.subtle.decrypt(
         {
           name: "AES-GCM",
