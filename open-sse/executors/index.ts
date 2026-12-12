@@ -39,6 +39,7 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   "qwenwork-enterprise": () =>
     import("./qwenwork.ts").then((m) => new m.QwenworkExecutor("qwenwork-enterprise")),
   kiro: () => import("./kiro.ts").then((m) => new m.KiroExecutor()),
+  "kiro-cli": () => import("./kiro-cli.ts").then((m) => new m.KiroCliExecutor()),
   "amazon-q": () => import("./kiro.ts").then((m) => new m.KiroExecutor("amazon-q")),
   bedrock: () => import("./bedrock.ts").then((m) => new m.BedrockExecutor()),
   codex: () => import("./codex.ts").then((m) => new m.CodexExecutor()),
