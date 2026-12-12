@@ -416,6 +416,52 @@ test("sandboxRunner handles success, spawn errors, timeouts, and killAll cleanup
   );
 });
 
+test("sandboxRunner keeps a multi-byte character split across stdout chunks", async () => {
+  const bytes = Buffer.from("héllo 世界");
+  // Cut inside the three UTF-8 bytes of "世".
+  const cut = bytes.indexOf(Buffer.from("世")) + 1;
+
+  await withSandboxModule(
+    (_command, args) => {
+      const proc = createFakeProcess();
+      if (args[0] === "kill") return proc;
+      setImmediate(() => {
+        proc.stdout.emit("data", bytes.subarray(0, cut));
+        proc.stdout.emit("data", bytes.subarray(cut));
+        proc.emit("close", 0);
+      });
+      return proc;
+    },
+    async ({ sandboxRunner }) => {
+      const result = await sandboxRunner.run("alpine", ["cat", "notes.txt"]);
+      assert.equal(result.stdout, "héllo 世界");
+    }
+  );
+});
+
+test("sandboxRunner keeps a multi-byte character split across stderr chunks", async () => {
+  const bytes = Buffer.from("héllo 世界");
+  // Cut inside the three UTF-8 bytes of "世".
+  const cut = bytes.indexOf(Buffer.from("世")) + 1;
+
+  await withSandboxModule(
+    (_command, args) => {
+      const proc = createFakeProcess();
+      if (args[0] === "kill") return proc;
+      setImmediate(() => {
+        proc.stderr.emit("data", bytes.subarray(0, cut));
+        proc.stderr.emit("data", bytes.subarray(cut));
+        proc.emit("close", 0);
+      });
+      return proc;
+    },
+    async ({ sandboxRunner }) => {
+      const result = await sandboxRunner.run("alpine", ["cat", "notes.txt"]);
+      assert.equal(result.stderr, "héllo 世界");
+    }
+  );
+});
+
 test("sandboxRunner kill/killAll fallback naming matches containerProvider's SANDBOX_NAME convention", async () => {
   const calls = [];
 
