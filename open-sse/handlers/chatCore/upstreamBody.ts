@@ -8,7 +8,11 @@ import {
   applyConfiguredPayloadRules,
   resolvePayloadRuleProtocols,
 } from "../../services/payloadRules.ts";
-import { getEffectiveToolLimit, getKnownToolLimit } from "../../services/toolLimitDetector.ts";
+import {
+  getDetectedLimit,
+  getEffectiveToolLimit,
+  getKnownToolLimit,
+} from "../../services/toolLimitDetector.ts";
 import { OMNIROUTE_WEB_SEARCH_FALLBACK_TOOL_NAME } from "../../services/webSearchFallback.ts";
 import { OMNIROUTE_WEB_FETCH_FALLBACK_TOOL_NAME } from "../../services/webFetchInterception.ts";
 import { CLAUDE_OAUTH_TOOL_PREFIX } from "../../translator/request/openai-to-claude.ts";
@@ -230,14 +234,42 @@ function applyToolCap(
   return { ...bodyToSend, tools: truncatedTools };
 }
 
+function parseDeclaredMaxTools(
+  providerSpecificData?: Record<string, unknown> | null
+): number | null {
+  if (!providerSpecificData || typeof providerSpecificData !== "object") return null;
+  const raw = providerSpecificData.maxTools;
+  if (typeof raw === "number" && Number.isInteger(raw) && raw > 0) {
+    return raw;
+  }
+  if (typeof raw === "string" && /^\d+$/.test(raw.trim())) {
+    const parsed = Number.parseInt(raw.trim(), 10);
+    if (parsed > 0) return parsed;
+  }
+  return null;
+}
+
 function truncateToolList(
   bodyToSend: Body,
   provider: string | null | undefined,
   bypassDefaultToolLimit: boolean,
   targetFormat: string | null | undefined,
-  log?: LoggerLike
+  log?: LoggerLike,
+  providerSpecificData?: Record<string, unknown> | null
 ): Body {
   if (!Array.isArray(bodyToSend.tools)) return bodyToSend;
+
+  const declaredMaxTools = parseDeclaredMaxTools(providerSpecificData);
+  const detectedLimit = getDetectedLimit(provider);
+
+  if (declaredMaxTools !== null) {
+    const effectiveLimit =
+      detectedLimit !== null ? Math.min(declaredMaxTools, detectedLimit) : declaredMaxTools;
+    if (bodyToSend.tools.length > effectiveLimit) {
+      bodyToSend = applyToolCap(bodyToSend, bodyToSend.tools, effectiveLimit, provider, log);
+    }
+    return bodyToSend;
+  }
 
   const knownLimit = getKnownToolLimit(provider);
   if (knownLimit !== null) {
@@ -741,7 +773,8 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     provider,
     bypassDefaultToolLimit ?? false,
     targetFormat,
-    log
+    log,
+    credentials?.providerSpecificData
   );
   const connectionCacheOverride = resolveConnectionCacheOverride(credentials?.providerSpecificData);
   bodyToSend = applyPreparedSessionCacheKey(
