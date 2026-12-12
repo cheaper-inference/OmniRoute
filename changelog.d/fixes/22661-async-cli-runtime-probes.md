@@ -1,0 +1,1 @@
+- **fix(cli):** The dashboard no longer freezes for seconds on the CLI status check: the npm global-prefix and login-shell PATH probes now run asynchronously (single-flight, same cache and 30 s retry), so other requests keep being served while they run ([#22661](https://github.com/cheaper-inference/OmniRoute/pull/22661))

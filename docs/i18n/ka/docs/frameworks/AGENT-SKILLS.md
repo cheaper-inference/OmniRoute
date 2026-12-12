@@ -4,21 +4,20 @@
 
 ---
 
-> **სანდო პირველწყარო:** `src/lib/agentSkills/` (კატალოგი, გენერატორი, პარსერები) + `skills/` დირექტორია (SKILL.md ფაილები)
-> **ბოლო განახლება:** 2026-08-02 — v3.8.50
+> **სიმართლის წყარო:** `src/lib/agentSkills/` (კატალოგი, გენერატორი, პარსერი) + `skills/` დირექტორია (SKILL.md ფაილები)
 
-Agent Skills წარმოადგენს სტრუქტურირებულ SKILL.md ფაილებს, რომლებიც გარე აგენტებს, MCP კლიენტებსა და A2A ორკესტრატორებს ასწავლის OmniRoute-ის REST API-ისა და CLI-ის გამოყენებას. [Omni Skills](./SKILLS.md)-ისგან განსხვავებით (რომლებიც OmniRoute-ის შიგნით შესრულებადი LLM ხელსაწყოების განსაზღვრებებია), Agent Skills არის _დოკუმენტაციის კატალოგი_ — სტატიკური markdown, რომლის პირდაპირ დამატებაც შეიძლება აგენტის კონტექსტში.
+Agent Skills არის სტრუქტურირებული SKILL.md ფაილები, რომლებიც ასწავლიან გარე აგენტებს, MCP კლიენტებს და A2A ორკესტრებს, თუ როგორ გამოიყენონ OmniRoute's REST API და CLI. [Omni Skills-ისგან](./SKILLS.md) განსხვავებით (რომლებიც LLM ინსტრუმენტის განმარტებები შესრულებულია OmniRoute ში), Agent Skills არის _დოკუმენტაციის კატალოგი_ — სტატიკური მარკირება, რომელიც შეიძლება პირდაპირ აგენტის კონტექსტში შევიდეს.
 
 ---
 
 ## მიმოხილვა
 
-კატალოგი შეიცავს **45 Agent Skills-ს** (23 REST API + 21 CLI + 1 კონფიგურაციის სამუშაო პროცესი). თითოეულ უნარს აქვს:
+კატალოგი შეიცავს** 45 აგენტის უნარები** (23 REST API + 21 CLI + 1 კონფიგურაციის სამუშაო პროცესი). თითოეულ უნარს აქვს:
 
-- **კანონიკური ID** (`omni-auth`, `cli-serve` და ა.შ.)
-- **SKILL.md** ფაილი `skills/{id}/SKILL.md`-ში, YAML frontmatter-ით (`name`, `description`) + შინაარსობრივად მდიდარი markdown ტექსტით
-- OpenAPI სპეციფიკაციიდან და CLI რეესტრიდან მიღებული **REST საბოლოო წერტილები** (API უნარები) ან **CLI ქვეკომანდები** (CLI უნარები)
-- რეალურ დროში მიღებისთვის განკუთვნილი **GitHub raw URL**: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- ა** კანონიკური ID** (`omni-auth`, `cli-serve` და ა.შ.)
+- ა**SKILL.md** ფაილი `skills/{id}/SKILL.md` ში YAML frontmatter-ით (`name`, `description`) + rich markdown body
+- **REST ბოლო წერტილები** (API უნარები) ან**CLI ქვებრძანებები** (CLI უნარები) მიღებული OpenAPI spec და CLI რეესტრიდან
+- ა**GitHub ნედლი URL** ცოცხალი მისაღებად: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ A2A უნარი `list-capabilities` აბრუნებს 45-ვე უ�
 
 ---
 
-## როგორ იყენებენ გარე აგენტები უნარებს
+## როგორ მოიხმარენ გარე აგენტები უნარებს
 
-### 1. აღმოჩენა REST-ის მეშვეობით
+### 1. აღმოჩენა REST მეშვეობით
 
 ```bash
-# სრული კატალოგის მიღება
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# კონტექსტში ჩასართავად SKILL.md-ის მიღება
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. აღმოჩენა MCP-ის მეშვეობით
+### 2. აღმოჩენა MCP მეშვეობით
 
 ```typescript
-// Claude Desktop / Cursor MCP კლიენტში:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → AgentSkill-ების მასივი, თითოეულისთვის rawUrl-ით
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. აღმოჩენა A2A-ის მეშვეობით
+### 3. აღმოჩენა A2A მეშვეობით
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table არის markdown-ცხრილი, რომელიც შეიცავს უნარების 45-ვე ID-სა და rawUrl სვეტებს
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. პირდაპირი GitHub raw-მიღება (სერვერი საჭირო არ არის)
+### 4. პირდაპირი GitHub ნედლეულის მიღება (სერვერი არ არის საჭირო)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## დაფარვის API
+## გაშუქება API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

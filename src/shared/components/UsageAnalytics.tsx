@@ -3,6 +3,7 @@ import UsageEvidenceNotice from "./UsageEvidenceNotice";
 
 import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import Button from "./Button";
 import Card from "./Card";
 import TokenBreakdownCards from "./analytics/TokenBreakdownCards";
@@ -72,6 +73,7 @@ function writeTokenDisplayMode(mode: TokenDisplayMode): void {
  */
 export default function UsageAnalytics() {
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const t = useTranslations("analytics");
   const tCommon = useTranslations("common");
   const [range, setRange] = useState("30d");
@@ -102,6 +104,7 @@ export default function UsageAnalytics() {
   const analyticsQuery = useMemo(() => {
     const params = new URLSearchParams();
     params.set("range", range);
+    params.set("timeZone", timeZone);
     // This page labels the value as an estimate, so opt into token-price
     // equivalents for flat-rate subscriptions without changing API defaults.
     params.set("includeFlatRateEstimates", "true");
@@ -113,7 +116,7 @@ export default function UsageAnalytics() {
       params.set("apiKeyIds", selectedApiKeys.join(","));
     }
     return params.toString();
-  }, [range, customStart, customEnd, selectedApiKeys]);
+  }, [range, customStart, customEnd, selectedApiKeys, timeZone]);
 
   const fetchAnalytics = useCallback(
     async (signal: AbortSignal) => {
@@ -189,6 +192,7 @@ export default function UsageAnalytics() {
     const fmt = (iso: string) => {
       const d = new Date(iso);
       return d.toLocaleDateString(locale, {
+        timeZone,
         month: "short",
         day: "numeric",
         hour: "2-digit",
@@ -196,7 +200,7 @@ export default function UsageAnalytics() {
       });
     };
     return `${fmt(customStart)} — ${fmt(customEnd)}`;
-  }, [range, customStart, customEnd, locale]);
+  }, [range, customStart, customEnd, locale, timeZone]);
 
   const ranges = [
     { value: "1d", label: t("period1D") },
@@ -270,7 +274,11 @@ export default function UsageAnalytics() {
 
   return (
     <div className="flex flex-col gap-5 min-w-0">
-      <UsageEvidenceNotice estimated={s.estimated} unknownEvidence={s.unknownEvidence} />
+      <UsageEvidenceNotice
+        estimated={s.estimated}
+        unknownEvidence={s.unknownEvidence}
+        hasUtcRollups={analytics?.hasUtcRollups}
+      />
       {/* Header + Filters */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h2 className="text-xl flex items-center gap-2">

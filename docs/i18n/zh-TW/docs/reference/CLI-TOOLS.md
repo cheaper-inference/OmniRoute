@@ -4,17 +4,15 @@
 
 ---
 
-最後更新: 2026-08-23
+OmniRoute 整合了分布於三個專用儀表板頁面的三類 CLI 工具：
 
-OmniRoute與分佈在三個專用儀表板頁面上的三類CLI工具整合：
+| 頁面             | 路由                    | 概念                                                                 | 數量         |
+| ---------------- | ----------------------- | -------------------------------------------------------------------- | ------------ |
+| **CLI 程式碼**   | `/dashboard/cli-code`   | 指向 OmniRoute 的程式設計工具（Client → CLI → OmniRoute → Provider） | 26           |
+| **CLI 代理程式** | `/dashboard/cli-agents` | 指向 OmniRoute 的自主代理程式（相同流程，但範圍更廣）                | 11           |
+| **ACP 代理程式** | `/dashboard/acp-agents` | OmniRoute 透過 stdio/ACP 以後端形式啟動的 CLI（反向流程）            | 請參閱註冊表 |
 
-| 頁          | 路線                    | 概念                                                             | 數數         |
-| ----------- | ----------------------- | ---------------------------------------------------------------- | ------------ |
-| **CLI代碼** | `/dashboard/cli-code`   | 你指向OmniRoute的編碼工具（Client → CLI → OmniRoute → Provider） | 26           |
-| **CLI代理** | `/dashboard/cli-agents` | 您指向OmniRoute自治代理（相同流程，範圍更廣）                    | 11           |
-| **ACP代理** | `/dashboard/acp-agents` | CLIs ， OmniRoute透過stdio/ACP作為後端產生（反向流）             | 請參閱註冊表 |
-
-舊路由透過 308 重定向： `/dashboard/cli-tools` → `/dashboard/cli-code`、 `/dashboard/agents` → `/dashboard/acp-agents`。
+舊版路由會透過 308 重新導向：`/dashboard/cli-tools` → `/dashboard/cli-code`、`/dashboard/agents` → `/dashboard/acp-agents`。
 
 ---
 
@@ -596,63 +594,63 @@ kiro-cli status
 
 ## 10. 內部 OmniRoute CLI
 
-`omniroute` 二進位檔提供伺服器生命週期、設定、診斷及提供者管理等指令。進入點：`bin/omniroute.mjs`。
+`omniroute` 二進位檔提供伺服器生命週期、設定、診斷和提供者管理命令。進入點：`bin/omniroute.mjs`。
 
 ```bash
-omniroute                              # 啟動伺服器（預設連接埠為 20128）
+omniroute                              # 啟動伺服器（預設連接埠 20128）
 omniroute setup                        # 互動式設定精靈
-omniroute doctor                       # 檢查設定、資料庫、連接埠及執行環境
+omniroute doctor                       # 檢查設定、資料庫、連接埠、執行環境
 omniroute providers list               # 已設定的提供者連線
-omniroute providers test-all           # 測試每個使用中的連線
+omniroute providers test-all           # 測試每個作用中的連線
 omniroute reset-password               # 重設管理員密碼
-omniroute logs                         # 串流顯示請求日誌
+omniroute logs                         # 串流要求記錄
 omniroute health                       # 詳細健康狀態（斷路器、快取、記憶體）
-omniroute --version                    # 輸出版本
-omniroute --help                       # 顯示所有指令
+omniroute --version                    # 顯示版本
+omniroute --help                       # 顯示所有命令
 ```
 
 ### 設定與初始化
 
 ```bash
 omniroute setup                        # 互動式設定精靈
-omniroute setup --non-interactive      # CI／自動化模式（讀取環境變數與旗標）
+omniroute setup --non-interactive      # CI/自動化模式（讀取環境變數與旗標）
 omniroute setup --password '<value>'   # 直接設定管理員密碼
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # 一次完成新增及測試提供者
+  --test-provider                      # 一次新增並測試提供者
 ```
 
-非互動式設定可辨識的環境變數：
+非互動式設定所識別的環境變數：
 
-| 變數                | 用途                                                          |
+| Var                 | Purpose                                                       |
 | ------------------- | ------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | 提供者 API 金鑰（透過 Commander `.env()` 繫結至 `--api-key`） |
+| `OMNIROUTE_API_KEY` | 提供者 API 金鑰（透過 Commander `.env()` 綁定至 `--api-key`） |
 | `DATA_DIR`          | 覆寫 OmniRoute 資料目錄                                       |
 
-所有其他非互動式輸入都透過旗標傳遞，而非環境變數：
+所有其他非互動式輸入都會以旗標傳遞，而非環境變數：
 `--password`、`--provider`、`--provider-name`、`--provider-base-url`、`--default-model`
-（請參閱上方的 `omniroute setup` 選項）。
+（請參閱上述 `omniroute setup` 選項）。
 
 ### 診斷
 
 ```bash
-omniroute doctor                       # 檢查設定、資料庫、連接埠、執行環境、記憶體及存活狀態
+omniroute doctor                       # 檢查設定、資料庫、連接埠、執行環境、記憶體、存活狀態
 omniroute doctor --json                # 機器可讀的 JSON
-omniroute doctor --no-liveness         # 略過 HTTP 健康狀態探測
+omniroute doctor --no-liveness         # 略過 HTTP 健康探測
 omniroute doctor --host 0.0.0.0        # 覆寫存活狀態主機
-omniroute doctor --liveness-url <url>  # 覆寫完整的健康狀態端點 URL
+omniroute doctor --liveness-url <url>  # 覆寫完整健康端點 URL
 ```
 
-doctor 會執行下列檢查：`設定`、`資料庫`、`儲存空間／加密`、
-`連接埠可用性`、`Node 執行環境`、`原生二進位檔`（better-sqlite3）、
-`記憶體`及`伺服器存活狀態`。若任何檢查結果為 `fail`，程式將以非零狀態碼結束。
+doctor 會執行以下檢查：`Config`、`Database`、`Storage/encryption`、
+`Port availability`、`Node runtime`、`Native binary`（better-sqlite3）、
+`Memory` 和 `Server liveness`。如果任何檢查結果為 `fail`，則會以非零狀態結束。
 
 ### 提供者管理
 
 ```bash
 omniroute providers available                       # OmniRoute 提供者目錄
-omniroute providers available --search openai       # 依 ID／名稱／別名／類別篩選目錄
+omniroute providers available --search openai       # 依 id/name/alias/category 篩選目錄
 omniroute providers available --category api-key    # 依類別篩選（api-key、oauth、free、...）
 omniroute providers available --json                # 機器可讀的 JSON
 
@@ -660,7 +658,7 @@ omniroute providers list                            # 已設定的提供者連�
 omniroute providers list --json
 
 omniroute providers test <id|name>                  # 測試一個已設定的連線
-omniroute providers test-all                        # 測試每個使用中的連線
+omniroute providers test-all                        # 測試每個作用中的連線
 omniroute providers validate                        # 僅限本機的結構驗證
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
@@ -669,61 +667,54 @@ omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` 採 API 優先，因此會針對
-使用中的本機或遠端情境運作。憑證輸入應使用
-`--credential-stdin` 或 `--credential-env`；`--dry-run --json` 僅會回報
-經遮蔽處理的存在狀態／結構。`providers available` 會讀取 OmniRoute 目錄；
-`providers list/test/test-all/validate` 則保留其本機 SQLite 行為，
-不需要啟動伺服器。
+`providers add/import/auth/edit/remove` 優先使用 API，因此會針對作用中的本機或遠端內容運作。認證資料輸入應使用
+`--credential-stdin` 或 `--credential-env`；`--dry-run --json` 僅回報已遮蔽的存在狀態／結構。`providers available` 會讀取 OmniRoute 目錄；
+`providers list/test/test-all/validate` 維持其本機 SQLite 行為，不需要伺服器正在執行。
 
-對於自訂的 OpenAI 相容或 Anthropic 相容節點，請使用 `omniroute nodes add`
-傳回的節點 ID 附加憑證，指令為 `omniroute keys add "$NODE_ID" --stdin`。
-這需要伺服器正在執行，且使用中的情境必須具備管理驗證。
-CLI 使用 `POST /api/providers`，此端點會驗證節點，並將其端點
-設定複製到連線中。若缺少節點、授權失敗或伺服器無法使用，
-則會傳回錯誤，而不會建立本機備援憑證。
+若要使用自訂的 OpenAI 相容或 Anthropic 相容節點，請將認證資料附加至 `omniroute nodes add` 傳回的節點 ID，並使用 `omniroute keys add "$NODE_ID" --stdin`。
+這需要執行中的伺服器，以及作用中內容的管理身分驗證。
+CLI 使用 `POST /api/providers`，該端點會驗證節點，並將其端點設定複製到連線中。若找不到節點、授權失敗或伺服器無法使用，則會傳回錯誤，而不會建立本機備援認證資料。
 
-`nodes add --base-url` 會設定節點端點；此位址不同於
-`OMNIROUTE_BASE_URL` 中的伺服器位址。若要處理 OpenAPI 檔案，請使用
+`nodes add --base-url` 會設定節點端點；這與 `OMNIROUTE_BASE_URL` 中的伺服器位址不同。對於 OpenAPI 檔案，請使用
 `omniroute openapi dump --format json --out ./openapi.json`；全域 `--output`
-用於選擇 CLI 顯示格式，而不是目的地檔名。
+用於選取 CLI 顯示格式，而不是目的地檔名。
 
 ### 復原與重設
 
 ```bash
-omniroute reset-password                # 重設管理員密碼（亦可使用：omniroute-reset-password）
-omniroute reset-encrypted-columns       # 顯示警告，並對加密憑證重設進行試執行
-omniroute reset-encrypted-columns --force  # 實際將 SQLite 中的加密憑證設為 null
+omniroute reset-password                # 重設管理員密碼（另有：omniroute-reset-password）
+omniroute reset-encrypted-columns       # 顯示警告並對加密認證資料重設執行試執行
+omniroute reset-encrypted-columns --force  # 實際將 SQLite 中的加密認證資料設為 null
 ```
 
-### 憑證匯出（⚠ 請謹慎處理）
+### 認證資料匯出（⚠ 請謹慎處理）
 
 ```bash
-omniroute auth export                                 # 顯示警告與確認關卡——不存取資料庫
-omniroute auth export --force                          # 將所有連線的已解密憑證以 JSON 格式匯出至 stdout
+omniroute auth export                                 # 顯示警告與確認閘門 — 不存取資料庫
+omniroute auth export --force                          # 將所有連線的已解密認證資料以 JSON 匯出至 stdout
 omniroute auth export --force --id <id>                 # 僅匯出相符的連線
-omniroute auth export --force --format env               # 輸出 OMNIROUTE_<PROVIDER>_<FIELD>=<value> 格式的行
-omniroute auth export --force --out creds.json           # 寫入檔案（以 0600 權限建立）
+omniroute auth export --force --format env               # 輸出 OMNIROUTE_<PROVIDER>_<FIELD>=<value> 行
+omniroute auth export --force --out creds.json           # 將檔案寫入磁碟（以 0600 權限建立）
 ```
 
-`auth export` **僅限本機使用**（直接讀取 SQLite，不經由 HTTP 路由），且會刻意列印／寫入
-**明文** `apiKey`/`accessToken`/`refreshToken`/`idToken` 值——這是功能，而不是
-錯誤。若未指定 `--force`，則不會從資料庫讀取任何內容，也不會解密任何內容。在輸出任何明文之前，
-一律會先將警告橫幅列印至 stderr。必須設定 `STORAGE_ENCRYPTION_KEY`。
-若某個欄位解密失敗（例如金鑰過期或密文損毀），則會回報為
-`<field>DecryptFailed: true`，而不會中止整個匯出作業或洩漏底層錯誤。
+`auth export` 僅限於**本機**使用（直接讀取 SQLite，不經由 HTTP 路由），並刻意列印／寫入
+**明文**的 `apiKey`／`accessToken`／`refreshToken`／`idToken` 值——這是功能設計，而非
+錯誤。若未指定 `--force`，不會從資料庫讀取任何內容，也不會解密任何內容。在輸出任何明文之前，
+一律會先在 stderr 列印警告橫幅。需要設定 `STORAGE_ENCRYPTION_KEY`。若某個欄位解密失敗
+（金鑰過期、密文損毀），系統會回報
+`<field>DecryptFailed: true`，而不會中止整個匯出或洩漏底層錯誤。
 
 ### 其他子命令
 
-除非另有註明，否則這些命令皆假設 OmniRoute 伺服器正在執行：
+除非另有註明，這些命令都需要正在執行的 OmniRoute 伺服器：
 
 ```bash
 omniroute status                       # 完整的執行階段狀態
-omniroute logs                         # 串流請求日誌（--json、--search、--follow）
+omniroute logs                         # 串流請求記錄（--json、--search、--follow）
 omniroute config list                  # 顯示已設定的 CLI 工具
 
 omniroute provider list                # 列出可用的提供者（providers list 的別名）
-omniroute provider add                 # 將 OmniRoute 註冊為工具的提供者
+omniroute provider add                 # 將 OmniRoute 註冊為工具上的提供者
 omniroute keys add | list | remove     # 管理 API 金鑰
 omniroute models [provider]            # 列出模型（--json、--search）
 omniroute combo list | switch | create | delete
@@ -732,7 +723,7 @@ omniroute backup                       # 建立設定與資料庫的快照
 omniroute restore                      # 從先前的快照還原
 
 omniroute health                       # 詳細的健康狀態（斷路器、快取、記憶體）
-omniroute quota                        # 提供者配額用量
+omniroute quota                        # 提供者配額使用量
 omniroute cache                        # 快取狀態
 omniroute cache clear                  # 清除語意與簽章快取
 
@@ -742,21 +733,21 @@ omniroute a2a status | card            # A2A 伺服器狀態／代理程式卡�
 omniroute tunnel list | create | stop  # 管理通道（cloudflare/tailscale/ngrok）
 omniroute env show | get <k> | set <k> <v>  # 檢視／設定環境變數（暫時）
 
-omniroute test                         # 提供者連線能力冒煙測試
+omniroute test                         # 提供者連線冒煙測試
 omniroute update                       # 檢查更新
-omniroute completion                   # 產生 shell 自動補全
+omniroute completion                   # 產生 shell 補全
 ```
 
 ### 常用旗標
 
 | 旗標                | 說明                                            |
 | ------------------- | ----------------------------------------------- |
-| `--no-open`         | 啟動時不自動開啟瀏覽器                          |
+| `--no-open`         | 啟動時不要自動開啟瀏覽器                        |
 | `--port <n>`        | 覆寫 API 連接埠（預設為 20128）                 |
 | `--mcp`             | 透過 stdio 以 MCP 伺服器模式執行（供 IDE 使用） |
 | `--non-interactive` | CI 模式（不顯示提示；從環境變數／旗標讀取）     |
 | `--json`            | 機器可讀的 JSON 輸出（doctor、providers 等）    |
-| `--help`, `-h`      | 顯示命令專屬說明                                |
+| `--help`, `-h`      | 顯示命令專屬的說明                              |
 | `--version`, `-v`   | 列印已安裝的版本                                |
 
 ---

@@ -49,51 +49,61 @@ Begge udbydere bruger den **samme Google-backend** — identisk OAuth-klient, to
 
 ## 2. Google One AI Pro: Kvotesystem
 
-> Se [Antigravity-dokumentation: Abonnementer](https://antigravity.google/docs/plans) for officielle oplysninger om kvoter og [Ændringer af Antigravity-abonnementer](https://antigravity.google/blog/changes-to-antigravity-plans) for de seneste prisopdateringer.
+> Se [Antigravity Docs: Planer](https://antigravity.google/docs/plans) for officielle kvotedetaljer og [ændringer til Antigravity -planer](https://antigravity.google/blog/changes-to-antigravity-plans) for de seneste prisopdateringer.
 
-Google Antigravity bruger en **kvote i to lag**, der er baseret på "Udført arbejde" (beregningsmæssig vægt), ikke antallet af beskeder.
+Google Antigravity bruger en** dobbeltlags kvote** baseret på "Udført arbejde" (beregningsvægt), ikke antal meddelelser.
+
+### Google One AI Credits
+
+I** Dashboard → Indstillinger → Routing → Antigravity Google One AI Credits** , vælg hvornår OmniRoute bruger kreditter til Antigravity og Antigravity CLI:
+
+- **Deaktiveret (standard)** (`off`): brug ikke Google One AI -kreditter.
+- **Prøv igen ved kvoteopbrug** (`retry`): prøv først normal kvote, og prøv derefter igen med kreditter først efter en kvalificeret kvote-opbrugt HTTP 429.
+- **Altid (kreditter først)** (`always`): anmod om kreditering på den første anmodning. Dette kan forbruge betalte kreditter med det samme, herunder under kontrol af kreditsaldo. Gennemgå Google vilkår og risikoen for kontohåndhævelse, før du aktiverer brug af kredit.
+
+Et gemt valg, inkl** Handicappet** , gælder uden genstart og tilsidesætter `ANTIGRAVITY_CREDITS`. Før du gemmer et valg, viser dashboardet den effektive værdi, der er arvet fra den pågældende miljøvariabel, eller** Handicappet** hvis variablen mangler eller er ugyldig.
 
 ### De to lag
 
-| Lag                 | Hvad det er                          | Opdateringscyklus                                                                     |
-| ------------------- | ------------------------------------ | ------------------------------------------------------------------------------------- |
-| **5-timers sprint** | Umiddelbar pulje af "udført arbejde" | Nulstilles 5 timer efter den første anmodning i en session                            |
-| **7-dages basis**   | Fast ugentlig grænse                 | Tilsidesætter 5-timers opdateringen, hvis den nås; låser indtil næste 7-dages periode |
+| Lag                  | Hvad det er                          | Opdateringscyklus                                                                               |
+| -------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| **5-timers sprint**  | Umiddelbar pulje af "arbejde udført" | Nulstilles 5 timer efter første anmodning i en session                                          |
+| **7-dages baseline** | Ugentlig hård kasket                 | Tilsidesætter 5-timers opdatering, hvis den bliver ramt; låser ude indtil næste 7-dages periode |
 
-**Sådan beregnes "Udført arbejde"**: Agenttunge opgaver (f.eks. "Refaktorer hele dette repository") bruger kvoten meget hurtigere end simple opgaver (f.eks. "Ret denne funktion"). Der findes ikke noget dashboard, der viser forbruget i realtid.
+**Hvordan "Udført arbejde" udregnes** : Agenttunge opgaver (f.eks. "Refaktorér hele dette lager") dræner kvoten meget hurtigere end simple opgaver (f.eks. "Ret denne funktion"). Der er ikke noget dashboard i realtid, der viser forbruget.
 
-### Abonnementsniveauer
+### Planlag
 
-| Abonnement   | Pris        | Kvote                                  | Ugentlig grænse                                        |
-| ------------ | ----------- | -------------------------------------- | ------------------------------------------------------ |
-| Gratis       | $0          | Betydelig kvote, opdateres ugentligt   | Ja                                                     |
-| AI Pro       | $19.99/md.  | Høj kvote, løbende 5-timers opdatering | Ja (tilsidesætter 5-timers opdateringen, hvis den nås) |
-| AI Ultra 5x  | $99.99/md.  | 5x Pro-kvote                           | Ingen ugentlig grænse                                  |
-| AI Ultra 20x | $199.99/md. | 20x Pro-kvote                          | Ingen ugentlig grænse                                  |
+| Plan         | Pris       | Kvota                                    | Ugentlig grænse                       |
+| ------------ | ---------- | ---------------------------------------- | ------------------------------------- |
+| Gratis       | $0         | Meningsfuld kvote, opdateres ugentligt   | Ja                                    |
+| AI Pro       | $19.99/mo  | Høj kvote, 5-timers rullende opfriskning | Ja (tilsidesætter 5 timer, hvis ramt) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro-kvote                             | Ingen ugentlig grænse                 |
+| AI Ultra 20x | $199.99/mo | 20x Pro-kvote                            | Ingen ugentlig grænse                 |
 
-### Gemini- kontra ikke-Gemini-modeller
+### Gemini vs ikke-gemini-modeller
 
-- **Gemini-modeller** (Flash + Pro): Deler en enkelt hastighedsgrænse, som forbruges i henhold til API-priserne. Hvis Flash er 8x billigere end Pro, får du 8x flere Flash-tokens.
-- **Ikke-Gemini-modeller** (Claude, GPT-OSS): Har **separate** hastighedsgrænser. De kan fortsat være tilgængelige, selv når Gemini er låst.
+- **Gemini modeller** (Flash + Pro): Del en enkelt satsgrænse, trukket ned af API -priser. Hvis Flash er 8x billigere end Pro, får du 8x flere Flash-tokens.
+- **Ikke-Gemini modeller** (Claude, GPT-OSS): Har** adskille** satsgrænser. Kan forblive tilgængelig, selv når Gemini er låst ude.
 
-### AI-kreditter (overforbrug)
+### AI Credits (Overage)
 
-> Se [Google One AI-kreditter](https://support.google.com/googleone/answer/14534406) for at få oplysninger om, hvordan kreditter fungerer.
+> Se [Google One AI credits](https://support.google.com/googleone/answer/14534406) for, hvordan kreditter fungerer.
 
 Når basiskvoten er opbrugt:
 
-- **Aldrig**: Vent på, at kvoten opdateres; viser "Basiskvoten for modellen er nået"
-- **Altid**: Brug automatisk AI-kreditter; skifter tilbage til basiskvoten, når den opdateres
+- **Aldrig** : Vent på, at kvoten opdateres; viser "Basislinjemodelkvote nået"
+- **Altid** : Auto-brug AI kreditter; skifter tilbage til baseline, når den opdateres
 
-Kreditter købes separat og fratrækkes efter API-standardpriser.
+Kreditter købes separat og fratrækkes til standard API priser.
 
-### Vigtige oplysninger
+### Nøgledetaljer
 
-- Kvoten **deles på kontoniveau** — den samme Google-konto i Antigravity IDE, CLI og OmniRoute deler én kvotepulje
-- Hver Google-konto har sin egen uafhængige kvote — flere konti = flere kvotepuljer
-- AI Pro-brugere har rapporteret **7-dages spærringer** i stedet for 5-timers nulstillinger, når den ugentlige basiskvote nås (Google har bekræftet, at dette er tilsigtet ved høj efterspørgsel)
+- Kvote er** delt på kontoniveau** — den samme Google konto i Antigravity IDE, CLI og OmniRoute deler en kvotepulje
+- Hver Google -konto har sin egen uafhængige kvote — flere konti = flere kvotepuljer
+- AI Pro-brugere har rapporteret** 7-dages lockout** i stedet for 5-timers nulstilling, når den ugentlige baseline er ramt (Google bekræftede, at dette er designet til høj efterspørgsel)
 
-**Når din kontos kvote er opbrugt**: OmniRoute prøver automatisk igen med den næste tilgængelige konto i kombinationsruten. Der kræves ingen manuel handling.
+**Når din konto er opbrugt** : OmniRoute forsøger automatisk igen med den næste tilgængelige konto i kombinationsruten. Ingen manuel indgriben nødvendig.
 
 ---
 
@@ -261,16 +271,12 @@ Virker kontoen ikke?
 
 ---
 
-## Hurtigreference
+## Hurtig reference
 
-| Opgave                    | Kommando/URL                                                                                 |
-| ------------------------- | -------------------------------------------------------------------------------------------- |
-| Skift kontoregion         | [Google-formular til landetilknytning](https://policies.google.com/country-association-form) |
-| Log ind med agy CLI       | `agy login`                                                                                  |
-| Kontrollér projectId i DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                     |
-| Kontrollér logfiler       | `podman logs omniroute 2>&1 \| grep projectId`                                               |
-| Opdater token             | Kontrolpanel → Udbydere → agy → Klik på opdateringsikonet                                    |
-
----
-
-_Senest opdateret: 2026-07-31. Baseret på OmniRoute v3.8.50._
+| Opgave              | Kommando / URL                                                                          |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| Skift kontoområde   | [Google Country Association Form](https://policies.google.com/country-association-form) |
+| agy CLI login       | `agy login`                                                                             |
+| Tjek projectId i DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                |
+| Tjek logfiler       | `podman logs omniroute 2>&1 \| grep projectId`                                          |
+| Opdater token       | Dashboard → Udbydere → agy → Klik på ikonet for at opdatere                             |

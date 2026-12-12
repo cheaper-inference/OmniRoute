@@ -49,11 +49,24 @@ test("agy reuses the identical antigravity Google OAuth credentials (no new embe
 
 test("agy ships its own live callable model catalog", () => {
   const ids = REGISTRY.agy.models.map((m) => m.id);
-  assert.ok(ids.includes("claude-opus-4-6-thinking"), "must expose Claude Opus 4.6 Thinking");
-  assert.ok(ids.includes("claude-sonnet-4-6"), "must expose Claude Sonnet 4.6");
-  assert.ok(ids.includes("gemini-3.8-flash-low"), "must expose Gemini 3.8 Flash Low");
-  assert.ok(ids.includes("gemini-3.8-flash-medium"), "must expose Gemini 3.8 Flash Medium");
-  assert.ok(ids.includes("gemini-3.8-flash-high"), "must expose Gemini 3.8 Flash High");
+  assert.ok(ids.includes("claude-opus-5-5-high"), "must expose Claude Opus 5.5 High");
+  assert.ok(ids.includes("claude-sonnet-5-5-medium"), "must expose Claude Sonnet 5.5 Medium");
+  assert.ok(ids.includes("gemini-4-hydrogen-low"), "must expose Gemini 4 Hydrogen Low");
+  assert.ok(ids.includes("gemini-4-neon-medium"), "must expose Gemini 4 Neon Medium");
+  assert.ok(ids.includes("gemini-4-carbon-high"), "must expose Gemini 4 Carbon High");
+  // Removed from the roster by Google.
+  for (const removed of [
+    "claude-opus-4-6-thinking",
+    "claude-sonnet-4-6",
+    "gemini-3.8-flash-low",
+    "gemini-3.8-flash-medium",
+    "gemini-3.8-flash-high",
+    "gemini-pro-agent",
+    "gemini-4-argon-medium",
+    "gpt-oss-120b-medium",
+  ]) {
+    assert.ok(!ids.includes(removed), `must not expose removed ${removed}`);
+  }
   assert.ok(!ids.includes("gemini-3.6-flash-low"));
   assert.ok(!ids.includes("gemini-3.6-flash-medium"));
   assert.ok(!ids.includes("gemini-3.6-flash-high"));
@@ -66,7 +79,6 @@ test("agy ships its own live callable model catalog", () => {
   assert.ok(!ids.includes("gemini-3.5-flash-preview"));
   assert.ok(!ids.includes("gemini-3-flash"));
   assert.ok(!ids.includes("gemini-3.1-pro-high"), "must not expose rejected Pro High id");
-  assert.ok(ids.includes("gemini-pro-agent"), "must expose callable Pro High id");
   assert.ok(!ids.includes("gemini-2.5-pro"), "must not expose unavailable Gemini 2.5 Pro");
   assert.ok(!ids.includes("gemini-2.5-flash"));
   assert.ok(!ids.includes("gemini-2.5-flash-lite"));
@@ -77,14 +89,17 @@ test("agy ships its own live callable model catalog", () => {
 });
 
 test("agy model helpers resolve catalog ids and display names", () => {
-  assert.equal(isUserCallableAgyModelId("claude-opus-4-6-thinking"), true);
+  assert.equal(isUserCallableAgyModelId("claude-opus-5-5-high"), true);
   assert.equal(isUserCallableAgyModelId("gemini-2.5-pro"), false);
   assert.equal(isUserCallableAgyModelId("gemini-2.5-flash"), false);
   assert.equal(isUserCallableAgyModelId("gemini-3.1-pro-high"), false);
-  assert.equal(isUserCallableAgyModelId("gemini-pro-agent"), true);
-  assert.equal(isUserCallableAgyModelId("gemini-3.8-flash-low"), true);
-  assert.equal(isUserCallableAgyModelId("gemini-3.8-flash-medium"), true);
-  assert.equal(isUserCallableAgyModelId("gemini-3.8-flash-high"), true);
+  assert.equal(isUserCallableAgyModelId("gemini-4-hydrogen-low"), true);
+  assert.equal(isUserCallableAgyModelId("gemini-4-hydrogen-medium"), true);
+  assert.equal(isUserCallableAgyModelId("gemini-4-hydrogen-high"), true);
+  // Removed from the roster by Google.
+  assert.equal(isUserCallableAgyModelId("claude-opus-4-6-thinking"), false);
+  assert.equal(isUserCallableAgyModelId("gemini-pro-agent"), false);
+  assert.equal(isUserCallableAgyModelId("gemini-3.8-flash-high"), false);
   assert.equal(isUserCallableAgyModelId("gemini-3.6-flash-low"), false);
   assert.equal(isUserCallableAgyModelId("gemini-3.6-flash-medium"), false);
   assert.equal(isUserCallableAgyModelId("gemini-3.6-flash-high"), false);
@@ -97,17 +112,14 @@ test("agy model helpers resolve catalog ids and display names", () => {
   assert.equal(isUserCallableAgyModelId("gemini-3.5-flash-preview"), false);
   assert.equal(isUserCallableAgyModelId("tab_flash_lite_preview"), false);
   assert.equal(isUserCallableAgyModelId(""), false);
+  assert.equal(getClientVisibleAgyModelName("claude-opus-5-5-high"), "Claude Opus 5.5 (High)");
+  assert.equal(getClientVisibleAgyModelName("gemini-4-neon-xhigh"), "Gemini 4 Neon (Extra High)");
+  assert.equal(getClientVisibleAgyModelName("gemini-4-hydrogen-low"), "Gemini 4 Hydrogen (Low)");
   assert.equal(
-    getClientVisibleAgyModelName("claude-opus-4-6-thinking"),
-    "Claude Opus 4.6 (Thinking)"
+    getClientVisibleAgyModelName("gemini-4-hydrogen-medium"),
+    "Gemini 4 Hydrogen (Medium)"
   );
-  assert.equal(getClientVisibleAgyModelName("gemini-pro-agent"), "Gemini 3.1 Pro (High)");
-  assert.equal(getClientVisibleAgyModelName("gemini-3.8-flash-low"), "Gemini 3.8 Flash (Low)");
-  assert.equal(
-    getClientVisibleAgyModelName("gemini-3.8-flash-medium"),
-    "Gemini 3.8 Flash (Medium)"
-  );
-  assert.equal(getClientVisibleAgyModelName("gemini-3.8-flash-high"), "Gemini 3.8 Flash (High)");
+  assert.equal(getClientVisibleAgyModelName("gemini-4-hydrogen-high"), "Gemini 4 Hydrogen (High)");
   assert.equal(getClientVisibleAgyModelName("unknown-model", "Fallback"), "Fallback");
 });
 

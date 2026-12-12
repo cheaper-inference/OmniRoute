@@ -4,15 +4,9 @@
 
 ---
 
-> **Olek:** Vastu võetud · **Kontekst:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Leping:** `domain/routing/routerBackends.ts`
-> (tüübitud register — kood lisatakse koos [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Olek:** Vastu võetud ·** Kontekst:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Leping:** `domain/routing/routerBackends.ts` (sisestatud registri — -kood maandub koos [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-See ADR määratleb, kuidas `ts` (natiivne), `bifrost`, `cliproxy`, `9router` ja
-VibeProxyga ühilduvad mootorid omavahel suhestuvad, et kaastöötajad ei ajaks enam
-segi kaht arhitektuuriliselt erinevat asja. See dokument kirjeldab marsruutimise
-taustaprogrammide registri töö käigus lisatud tüübitud registrit selle mudeli
-ainsa tõeallikana.
+See ADR määrab kindlaks, kuidas `ts` (native), `bifrost`, `cliproxy`, `9router` ja VibeProxy-ühilduvad mootorid on üksteisega seotud, nii et kaastöötajad ei sega enam kahte arhitektuuriliselt erinevat asja. See dokumenteerib ruuter-taustaprogrammi registri poolt kasutusele võetud trükitud registri selle mudeli ainsa tõeallikana.
 
 ## Põhierinevus — kaks ortogonaalset telge
 
@@ -38,96 +32,58 @@ suunamise taustaprogramm, mis oli (ajalooliselt) ainult `external`.
 
 ## Register — ainus tõeallikas
 
-`domain/routing/routerBackends.ts`-i leping (kood lisatakse koos
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) deklareerib iga mootori üks kord koos selle
-elutsükli, võimekuste, teenuseidentiteedi, vaikepordi, tervisekontrolli seadistuse
-ja telemeetria toega. Tarbijad otsivad mootoreid funktsioonide
-`getRouterBackend(id)`, `listRouterBackends()` ja
-`listRouterBackendsByCapability(cap)` kaudu, selle asemel et iga abiprotsessi
-eraldi käsitleda.
+`domain/routing/routerBackends.ts` leping (kood saabub [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) deklareerib iga mootori üks kord koos selle elutsükli, võimete, teenuse identiteedi, vaikepordi, tervisekonfiguratsiooni ja telemeetria toega. Tarbijad otsivad mootoreid `getRouterBackend(id)`, `listRouterBackends()` ja `listRouterBackendsByCapability(cap)` kaudu, mitte iga külgkorvi erikorpusega.
 
-| Taustaprogramm | Elutsükkel   | Teenus (telg A) | Relee taustaprogramm (telg B) | Tervisekontroll | Vaikeport |
-| -------------- | ------------ | --------------- | ----------------------------- | --------------- | --------- |
-| `ts`           | `in-process` | —               | `ts` (natiivne)               | —               | —         |
-| `bifrost`      | `external`¹  | —¹              | `bifrost` / `auto`            | `/health`       | —         |
-| `cliproxy`     | `supervised` | `cliproxy`      | — (pakkuja)                   | `/v1/models`    | 8317      |
-| `9router`      | `supervised` | `9router`       | — (pakkuja)                   | `/api/health`   | 20130     |
-| `vibeproxy`    | `external`   | —               | — (pakkuja adapter)           | `/v1/models`    | —         |
+| Taustaprogramm | Elutsükkel   | Teenindus (A-telg) | Relee taustaprogramm (B-telg) | Tervis        | Vaikimisi port |
+| -------------- | ------------ | ------------------ | ----------------------------- | ------------- | -------------- |
+| `ts`           | `in-process` | —                  | `ts` (emakeel)                | —             | —              |
+| `bifrost`      | `external`¹  | —¹                 | `bifrost` / `auto`            | `/health`     | —              |
+| `cliproxy`     | `supervised` | `cliproxy`         | — (pakkuja)                   | `/v1/models`  | 8317           |
+| `9router`      | `supervised` | `9router`          | — (pakkuja)                   | `/api/health` | 20130          |
+| `vibeproxy`    | `external`   | —                  | — (pakkuja adapter)           | `/v1/models`  | —              |
 
-¹ Bifrosti ülendamist `supervised`-tüüpi manustatud teenuseks (paigaldatav/käivitatav
-asukohast `/api/services/bifrost/`) jälgitakse
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); kuni see liidetakse,
-on Bifrost ainult `external` (ligipääsetav üksnes `BIFROST_BASE_URL`-i kaudu).
+¹ Bifrosti üleviimist `supervised` manustatud teenuseks (installable/startable alates `/api/services/bifrost/`) jälgitakse [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; kuni sulandumiseni on Bifrost `external` -only (juurdepääsetav ainult `BIFROST_BASE_URL` kaudu).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) võimaldab kutsujatel
-filtreerida selle järgi, mida mootor tegelikult teha suudab, selle asemel et
-iga identifikaatori jaoks harusid jäigalt koodi kirjutada.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) laseb helistajatel filtreerida selle järgi, mida mootor tegelikult suudab, selle asemel, et ID-põhiseid harusid kodeerida.
 
-## Telg A — manustatud teenused (järelevalvatava protsessi pool)
+## Axis A — manustatud teenused (järelevalvega protsessi pool)
 
-- **Järelevalvatavate protsesside register:** `src/lib/services/bootstrap.ts` `SERVICES[]`
-  (praegu: `9router`, `cliproxy`).
-- **Elutsükli haldur:** `src/lib/services/ServiceSupervisor.ts` — `start()` käivitab
-  alamprotsessi, ootab `waitForHealthy()` kontrolli läbimist ja suunab stdout/stderr-i ringpuhvrisse;
-  `stop()` SIGTERM→SIGKILL; kõik toimingud jadastatakse luku abil.
-- **Olekute ühendtüüp** (`src/lib/services/types.ts`):
-  `not_installed | stopped | starting | running | stopping | error`, lisaks
-  ortogonaalne `HealthState = healthy | unhealthy | unknown`.
-- **Miks eraldi protsess (mitte protsessisisene SDK)?** Protsesside isoleerimine võimaldab
-  iga külgproksi installimist, käivitamist, peatamist, seisundikontrolli ja logisid eraldi hallata ning
-  rakendada tagasisideaadressilt käivitamise kaitset. Protsessisisese adapteri modelleerimine on tulevikutöö —
-  selle väljendamiseks on võimekuslipp `native-hot-path`.
+- **Järelevalve all olevate protsesside register:** `src/lib/services/bootstrap.ts` `SERVICES[]` (täna: `9router`, `cliproxy`).
+- **Elutsükli omanik:** `src/lib/services/ServiceSupervisor.ts` — `start()` sünnitab lapse, väravad `waitForHealthy()`, koputab stdout/stderr rõngaspuhvrisse; `stop()` SIGTERM→SIGKILL; kõik serialiseeritud luku all.
+- **Riigiliit** (`src/lib/services/types.ts`): `not_installed | stopped | starting | running | stopping | error` pluss ortogonaalne `HealthState = healthy | unhealthy | unknown`.
+- **Miks eraldi protsess (mitte in-proc SDK)?** Protsessi isoleerimine muudab install/start/stop/health/logs külgkorvi kohta iseseisvalt juhitavaks ja laseb rakenduda loopback kudemiskaitsel. In-proc adapteri modelleerimine on tulevane töö. — `native-hot-path` võimekuse lipp on koht, kus see väljendub.
 
 ### Elutsükli marsruudi leping (`/api/services/<tool>/…`)
 
-Olekukoodid on **oleku-, verbi- ja teepõhised taotluslikult** — see on leping, mitte
-ebajärjekindlus:
+Olekukoodid on**state/verb/path-specific disaini järgi** — see on leping, mitte vastuolu:
 
-| Kutse                        | Tingimus                                               | Olek                                 |
-| ---------------------------- | ------------------------------------------------------ | ------------------------------------ |
-| `POST .../start`             | teenus on `not_installed`                              | **409** (eeltingimus)                |
-| `POST .../stop`              | juba peatatud                                          | **200** (idempotentne tühitoiming)   |
-| `GET .../status`             | korras                                                 | **200** (`live ?? row ?? "unknown"`) |
-| `POST .../start`             | käivitamise nurjumine                                  | **503** (ajutine)                    |
-| `GET .../status`, `.../stop` | püüdmata viga                                          | **500**                              |
-| `GET /api/services/<x>/logs` | tundmatu tööriist `<x>`                                | **404** `Service '<x>' not found`    |
-| `GET .../status?reveal=key`  | `X-Reveal-Confirm: yes` puudub                         | **403** (ainult 9router)             |
-| **iga** `/api/services/*`    | kutsuja pole tagasisideaadressil ega privaatses LAN-is | **403 LOCAL_ONLY**                   |
+| Helista                               | Seisund                              | Olek                                 |
+| ------------------------------------- | ------------------------------------ | ------------------------------------ |
+| `POST .../start`                      | teenus `not_installed`               | **409** (eeltingimus)                |
+| `POST .../stop`                       | juba peatunud                        | **200** (idempotent no-op)           |
+| `GET .../status`                      | OK                                   | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`                      | kudemise ebaõnnestumine              | **503** (mööduv)                     |
+| `GET .../status`, `.../stop`          | tabamata viga                        | **500**                              |
+| `GET /api/services/<x>/logs`          | tundmatu tööriist `<x>`              | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`           | `X-Reveal-Confirm: yes` puudu        | **403** (ainult 9 ruuter)            |
+| **ükskõik milline** `/api/services/*` | helistaja mitte loopback/private-LAN | **403 LOCAL_ONLY**                   |
 
-Kõik veakehad vormindab `createErrorResponse()` →
-`{ error: { message, type }, requestId }`, kus `type` tuletatakse olekukoodist
-(`500→server_error`, `404→not_found`, `409→conflict`, muul juhul `invalid_request`) ja see on
-masintöödeldav eristaja. Sõnumid eelpuhastatakse
-(`sanitizeErrorMessage()`, range reegel nr 12).
+Kõik veakehad on kujundatud `createErrorResponse()` → `{ error: { message, type }, requestId }` järgi, kus `type` tuletatakse olekust (`500→server_error`, `404→not_found`, `409→conflict`, else `invalid_request`) ja see on masintoimiv diskrimineerija. Sõnumid on eelnevalt desinfitseeritud (`sanitizeErrorMessage()`, Hard Rule #12).
 
-**Tagasisideaadressi kaitse** on kõige tavalisem `403` põhjus: `/api/services/` kuulub
-loendisse `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) ning
-`src/server/authz/policies/management.ts` lükkab iga tagasisideaadressilt või privaatsest LAN-ist
-mitte pärineva kutsuja tagasi **enne autentimist**, sest need marsruudid käivitavad alamprotsesse (ranged reeglid 15
-ja 17). Nende poole pöördumine avaliku tunneli kaudu annab taotluslikult vastuseks `403`.
+**Tagasisilmuse kaitse** on kõige levinum `403` allikas: `/api/services/` on `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) ja `src/server/authz/policies/management.ts` lükkab tagasi kõik mitte-loop- / mitteprivaat-LAN-helistajad** enne autentimist** , sest need marsruudid tekitavad alamprotsesse (Kõvad reeglid 15 ja 17). Nendeni jõudmine läbi avaliku tunneli on disainilt `403`.
 
-## Telg B — releemarsruutimise taustsüsteem (suunamise pool)
+## Telje B — relee marsruutimise tagaprogramm (saatmispool)
 
-Ainult releeproksi tee `/api/v1/relay/chat/completions` valib suunamise
-taustsüsteemi; peamine `/api/v1/chat/completions` liides ei kasuta kunagi faili
-`routingBackend.ts`.
+Ainult relee puhverserveri tee `/api/v1/relay/chat/completions` valib väljasaatmise taustaprogrammi; `/api/v1/chat/completions` peamine pind ei konsulteeri kunagi `routingBackend.ts`.
 
-- **Valik** (`resolveRelayRoutingBackend`): üks globaalne keskkonnalüliti —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Kui see on määramata, kasutatakse väärtust `auto`, kui Bifrost on konfigureeritud ja lubatud; vastasel juhul `ts`.
+- **Valik** (`resolveRelayRoutingBackend`): ühe globaalse env-i lüliti — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Kui see on määramata, siis `auto` kui Bifrost on konfigureeritud,+ on lubatud, muidu `ts`.
 - **Käitumine:**
-  - `bifrost` (sunnitud): Bifrosti nurjumine → kohene `502`, varuvarianti ei kasutata.
-  - `auto`: proovitakse Bifrosti; nurjumise või ooteaja korral minnakse vaikselt üle omalahendusele.
-  - `ts` / pärast varuvariandile üleminekut: omalahenduse `open-sse` teisendaja/täituri konveier.
-- **Ooteaeg:** `baseUrl`-i põhine nurjumisjärgne ooteaeg failis `bifrostCooldown.ts`.
+  - `bifrost` (sunnitud): Bifrost tõrge → hard `502`, varundus puudub.
+  - `auto`: proovige Bifrosti, failure/cooldown langeb vaikselt native-le.
+  - `ts` / tagavarajärgne: algne `open-sse` translator/executor konveier.
+- **Jahutus:** per-`baseUrl` rikke jahtumine `bifrostCooldown.ts`.
 
-Valik on praegu relee tasandil **kõik-või-mitte-midagi** — versioonis `release/v3.8.43`
-ei saa mootorit teenusepakkuja- ega päringupõhiselt vahetada. Päringupõhine päästik lisatakse
-külgproksi manifesti töö raames
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-mis võimaldab režiimil `auto` suunata Bifrosti kaudu ainult manifesti järgi sobivad teenusepakkujad.
+Valik on** kõik või mitte midagi täna relee tasemel** — `release/v3.8.43` ei vahetata mootorit teenusepakkuja või taotluse alusel. Päringupõhise värava lisab külgkorvi manifesti töö ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), mis võimaldab `auto` suunata Bifrosti kaudu ainult manifesti nõuetele vastavaid pakkujaid.
 
 ## Töölaua integratsioon
 

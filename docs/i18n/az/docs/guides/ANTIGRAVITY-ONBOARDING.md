@@ -49,51 +49,61 @@ Hər iki provayder **eyni Google server infrastrukturundan** istifadə edir — 
 
 ## 2. Google One AI Pro: Kvota Sistemi
 
-> Rəsmi kvota təfərrüatları üçün [Antigravity Sənədləri: Planlar](https://antigravity.google/docs/plans), ən son qiymət yeniləmələri üçün isə [Antigravity Planlarında Dəyişikliklər](https://antigravity.google/blog/changes-to-antigravity-plans) səhifəsinə baxın.
+> Ən son qiymət yeniləmələri üçün [Antigravity Sənədlərinə baxın: Rəsmi kvota təfərrüatları üçün Planlar](https://antigravity.google/docs/plans) və [Antigravity Planlarına Dəyişikliklər](https://antigravity.google/blog/changes-to-antigravity-plans).
 
-Google Antigravity mesaj sayına deyil, "Görülən İş"ə (hesablama yükünə) əsaslanan **ikiqat kvota** sistemindən istifadə edir.
+Google Antigravity a istifadə edir** ikiqat kvota** mesaj sayına deyil, "Görülən iş" (hesablama çəkisi) əsasında.
 
-### İki Səviyyə
+### Google Bir AI Kredit
 
-| Səviyyə            | Nədir                              | Yenilənmə dövrü                                                                             |
-| ------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------- |
-| **5 saatlıq dövr** | Dərhal əlçatan "görülən iş" hovuzu | Sessiyadakı ilk sorğudan 5 saat sonra sıfırlanır                                            |
-| **7 günlük baza**  | Həftəlik sərt limit                | Limitə çatdıqda 5 saatlıq yenilənməni üstələyir; növbəti 7 günlük dövrədək girişi bloklayır |
+In** İdarə paneli → Parametrlər → Marşrutlaşdırma → Antigravity Google Bir AI Kredit** , OmniRoute Antigravity və Antigravity CLI üçün kreditlərdən nə vaxt istifadə edəcəyini seçin:
 
-**"Görülən İş"in hesablanması**: Agentdən intensiv istifadə edən tapşırıqlar (məsələn, "Bütün bu repozitoriyanı refaktorinq et") kvotanı sadə tapşırıqlardan (məsələn, "Bu funksiyanı düzəlt") daha sürətlə sərf edir. İstehlakı göstərən real vaxt idarə paneli yoxdur.
+- **Deaktiv (defolt)** (`off`): Google One AI kreditlərindən istifadə etməyin.
+- **Kvota tükəndikdə yenidən cəhd edin** (`retry`): əvvəlcə normal kvotanı sınayın, sonra yalnız uyğun kvota bitən HTTP 429-dan sonra kreditlərlə yenidən cəhd edin.
+- **Həmişə (ilk kredit)** (`always`): ilk sorğuda kredit tələb edin. Bu, kredit balansının yoxlanılması zamanı da daxil olmaqla, ödənilmiş kreditləri dərhal istehlak edə bilər. Kredit istifadəsinə icazə verməzdən əvvəl Google-nin şərtlərini və hesabın icrası riskini nəzərdən keçirin.
 
-### Plan Səviyyələri
+Saxlanmış seçim, o cümlədən** Əlil** , yenidən başlamadan tətbiq edilir və `ANTIGRAVITY_CREDITS` ləğv edir. Seçiminizi yadda saxlamazdan əvvəl, tablosuna həmin mühit dəyişənindən miras qalmış effektiv dəyəri göstərir və ya** Əlil** dəyişən yoxdursa və ya etibarsızdırsa.
 
-| Plan         | Qiymət     | Kvota                                       | Həftəlik limit                                         |
-| ------------ | ---------- | ------------------------------------------- | ------------------------------------------------------ |
-| Pulsuz       | $0         | Əhəmiyyətli kvota, həftəlik yenilənir       | Bəli                                                   |
-| AI Pro       | $19.99/ay  | Yüksək kvota, 5 saatlıq fasiləsiz yenilənmə | Bəli (limitə çatdıqda 5 saatlıq yenilənməni üstələyir) |
-| AI Ultra 5x  | $99.99/ay  | Pro kvotasının 5 qatı                       | Həftəlik limit yoxdur                                  |
-| AI Ultra 20x | $199.99/ay | Pro kvotasının 20 qatı                      | Həftəlik limit yoxdur                                  |
+### İki qat
 
-### Gemini və Qeyri-Gemini Modelləri
+| Qat                  | Bu nədir                   | Yeniləmə dövrü                                                                     |
+| -------------------- | -------------------------- | ---------------------------------------------------------------------------------- |
+| **5 saatlıq sprint** | Dərhal "görülən iş" hovuzu | Seansda ilk sorğudan 5 saat sonra sıfırlanır                                       |
+| **7 günlük baza**    | Həftəlik sərt qapaq        | Vurulduqda 5 saatlıq yeniləməni ləğv edir; növbəti 7 günlük müddətə qədər bağlanır |
 
-- **Gemini modelləri** (Flash + Pro): API qiymətinə əsasən sərf olunan vahid tezlik limitini paylaşır. Flash Pro-dan 8 dəfə ucuzdursa, 8 dəfə çox Flash tokeni əldə edirsiniz.
-- **Qeyri-Gemini modelləri** (Claude, GPT-OSS): **Ayrı** tezlik limitlərinə malikdir. Gemini bloklandıqda belə əlçatan qala bilərlər.
+**"Görülən iş" necə hesablanır** : Agent-ağır tapşırıqlar (məsələn, "Bütün deponu yenidən işlət") sadə tapşırıqlardan (məsələn, "Bu funksiyanı düzəldin") çox daha sürətli boşaldılır. İstehlakı göstərən real vaxt tablosu yoxdur.
 
-### AI Kreditləri (Limit Aşımı)
+### Plan səviyyələri
 
-> Kreditlərin necə işlədiyini öyrənmək üçün [Google One AI kreditləri](https://support.google.com/googleone/answer/14534406) səhifəsinə baxın.
+| Plan         | Qiymət     | Kvota                                       | Həftəlik limit                      |
+| ------------ | ---------- | ------------------------------------------- | ----------------------------------- |
+| Pulsuz       | $0         | Mənalı kvota, hər həftə yenilənir           | Bəli                                |
+| AI Pro       | $19.99/mo  | Yüksək kvota, 5 saatlıq yuvarlanan yeniləmə | Bəli (vurulduqda 5 saatı ləğv edir) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro kvotası                              | Həftəlik limit yoxdur               |
+| AI Ultra 20x | $199.99/mo | 20x Pro kvotası                             | Həftəlik limit yoxdur               |
 
-Baza kvotası tükəndikdə:
+### Gemini vs Qeyri-Əkizlər Modelləri
 
-- **Heç vaxt**: Kvotanın yenilənməsini gözləyir; "Baza model kvotasına çatıldı" mesajını göstərir
-- **Həmişə**: AI kreditlərindən avtomatik istifadə edir; baza kvotası yeniləndikdə ona geri keçir
+- **Gemini modelləri** (Flash + Pro): API qiymətləri ilə müəyyən edilmiş vahid tarif limitini paylaşın. Flash Pro-dan 8x ucuzdursa, siz 8x daha çox Flash tokeni əldə edirsiniz.
+- **Əkizlər bürcü olmayan modellər** (Claude, GPT-OSS): Var** ayrı** dərəcə məhdudiyyətləri. Gemini kilidli olduqda belə əlçatan qala bilər.
 
-Kreditlər ayrıca alınır və standart API qiymətlərinə uyğun çıxılır.
+### AI Kreditləri (Artıq)
+
+> Kreditlərin necə işlədiyini öyrənmək üçün [Google One AI kreditlərinə](https://support.google.com/googleone/answer/14534406) baxın.
+
+Əsas kvota bitdikdə:
+
+- **Heç vaxt** : Kvotanın təzələnməsini gözləyin; "Əsas model kvotasına çatdı"nı göstərir
+- **Həmişə** : AI kreditlərinin avtomatik istifadəsi; təzələdikdə ilkin vəziyyətə qayıdır
+
+Kreditlər ayrıca alınır və standart API qiymətindən çıxılır.
 
 ### Əsas Təfərrüatlar
 
-- Kvota **hesab səviyyəsində paylaşılır** — Antigravity IDE, CLI və OmniRoute daxilində eyni Google hesabı vahid kvota hovuzunu paylaşır
-- Hər Google hesabının öz müstəqil kvotası var — bir neçə hesab = bir neçə kvota hovuzu
-- AI Pro istifadəçiləri həftəlik baza limitinə çatdıqda 5 saatlıq sıfırlanma əvəzinə **7 günlük bloklanmalar** barədə məlumat veriblər (Google bunun yüksək tələbat üçün nəzərdə tutulmuş davranış olduğunu təsdiqləyib)
+- Kvotadır** hesab səviyyəsində paylaşıldı** — Antigravity IDE, CLI və OmniRoute də eyni Google hesabı bir kvota hovuzunu paylaşır
+- Hər bir Google hesabının öz müstəqil kvota — çoxlu hesabı = çoxlu kvota hovuzu var
+- AI Pro istifadəçiləri məlumat veriblər** 7 günlük blokadalar** həftəlik bazaya çatdıqda 5 saatlıq sıfırlama əvəzinə (Google bunun yüksək tələbat üçün dizayn olduğunu təsdiqlədi)
 
-**Hesabınızın kvotası tükəndikdə**: OmniRoute kombinə edilmiş marşrutdakı növbəti əlçatan hesabla avtomatik olaraq yenidən cəhd edir. Əl ilə müdaxilə tələb olunmur.
+**Hesabınız tükəndikdə** : OmniRoute avtomatik olaraq birləşmiş marşrutda növbəti mövcud hesabla yenidən cəhd edir. Əl müdaxiləsinə ehtiyac yoxdur.
 
 ---
 
@@ -261,16 +271,12 @@ Hesab işləmir?
 
 ---
 
-## Qısa Məlumat
+## Tez istinad
 
 | Tapşırıq                    | Əmr / URL                                                                                 |
 | --------------------------- | ----------------------------------------------------------------------------------------- |
-| Hesab regionunu dəyişdirmək | [Google Ölkə Əlaqələndirmə Forması](https://policies.google.com/country-association-form) |
-| agy CLI-a daxil olmaq       | `agy login`                                                                               |
-| DB-də projectId-ni yoxlamaq | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                  |
-| Jurnalları yoxlamaq         | `podman logs omniroute 2>&1 \| grep projectId`                                            |
-| Tokeni yeniləmək            | İdarəetmə Paneli → Provayderlər → agy → Yeniləmə ikonuna klikləyin                        |
-
----
-
-_Son yenilənmə: 2026-07-31. OmniRoute v3.8.50 əsasında._
+| Hesab bölgəsini dəyişdirin  | [Google Ölkə Assosiasiyası Forması](https://policies.google.com/country-association-form) |
+| agy CLI daxil olun          | `agy login`                                                                               |
+| DB-də projectId nı yoxlayın | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                  |
+| Qeydləri yoxlayın           | `podman logs omniroute 2>&1 \| grep projectId`                                            |
+| Tokeni yeniləyin            | Dashboard → Provayderləri → agy → Yeniləmə işarəsinə klikləyin                            |

@@ -17,6 +17,7 @@ import {
   fetchInputs,
   mergeTree,
   prepareRepo,
+  probeMerge,
   pushCandidate,
   scratchGit,
 } from "../../../../scripts/merge-queue/compose.mjs";
@@ -158,6 +159,48 @@ function promisorError(oid) {
     `fatal: could not fetch ${"b".repeat(40)} from promisor remote\n`
   );
 }
+
+test("probeMerge: a criss-cross head (two merge bases with the tip) merges clean; a real conflict is one", (t) => {
+  const { sb, git } = setup(t);
+  // Two trains A and B from the same base; the base merges B into A, the PR head merges A into B
+  // and adds its own change: base tip and head then have two merge bases (A and B), the shape
+  // GitHub reported as dirty on #21733 (three merge bases there).
+  const a = sb.publishPr(91, { "a.txt": "a\n" });
+  const b = sb.publishPr(92, { "b.txt": "b\n" });
+  sb.work(["checkout", "--quiet", "--detach", a]);
+  sb.work(["merge", "--quiet", "--no-edit", b]);
+  const tip = sb.work(["rev-parse", "HEAD"]).stdout;
+  sb.work(["push", "--quiet", "origin", `${tip}:refs/heads/${BASE}`]);
+  sb.work(["checkout", "--quiet", "--detach", b]);
+  sb.work(["merge", "--quiet", "--no-edit", a]);
+  const head = sb.publishPr(1, { "c.txt": "c\n" }, { from: sb.work(["rev-parse", "HEAD"]).stdout });
+  const bases = sb.work(["merge-base", "--all", tip, head]).stdout.split("\n");
+  assert.deepEqual(
+    [...bases].sort((x, y) => x.localeCompare(y)),
+    [a, b].sort((x, y) => x.localeCompare(y))
+  );
+
+  const { baseSha, heads } = fetchInputs({ git, base: BASE, prs: [prRef(1, head)] });
+  assert.equal(baseSha, tip);
+  assert.equal(heads[1], head);
+  assert.equal(probeMerge(git, baseSha, head), "clean");
+
+  const conflicting = sb.publishPr(2, { "shared.txt": "PR two\nline 2\nline 3\n" });
+  sb.advanceBase({ "shared.txt": "BASE\nline 2\nline 3\n" }, "base edits line 1");
+  const fetched = fetchInputs({ git, base: BASE, prs: [prRef(2, conflicting)] });
+  assert.equal(probeMerge(git, fetched.baseSha, conflicting), "conflict");
+});
+
+test("probeMerge: an unknown commit or an exit 1 without a tree is an error, never a conflict", (t) => {
+  const { git } = setup(t);
+  const { baseSha } = fetchInputs({ git, base: BASE, prs: [] });
+  assert.throws(() => probeMerge(git, baseSha, "f".repeat(40)), /git merge-tree failed/);
+  const noTree = {
+    ...git,
+    run: () => ({ code: 1, stdout: "", stderr: "merge: not something we can merge" }),
+  };
+  assert.throws(() => probeMerge(noTree, baseSha, baseSha), /exit 1\): merge: not something/);
+});
 
 test("mergeTree retries a stale promisor lookup when the refused blob is already local", (t) => {
   const { sb, git, scratch } = setup(t);

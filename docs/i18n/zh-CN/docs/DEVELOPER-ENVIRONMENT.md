@@ -6,15 +6,24 @@
 
 本页面说明了项目本地 `.env` 的行为，以及在开发 OmniRoute 时如何处理环境文件和密钥。
 
-## .env postinstall 行为
+## 结账设置
 
-为方便开发者，项目可能会在执行 `npm install` / `postinstall` 期间生成本地 `.env` 文件。此文件仅用于本地开发和测试，绝不能提交到版本控制系统。
+在具有自己的依赖关系树的结帐中运行这些命令。
+
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+安装脚本准备`root-dev`配置文件、验证已安装的依赖项、从`.env.example`同步`.env`并安装 Husky。将更改拉到模板后再次运行`npm run env:sync` 。现有值将被保留。
+
+CI与`npm ci --ignore-scripts`一起安装，并对需要Bun或OpenCode作业使用[经过审查的策略](../config/quality/npm-install-scripts.json)。它为全新安装和恢复的依赖项缓存运行本机运行时检查和同步`.env` 。要查看配置文件选择哪个挂钩，请运行`node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`。
 
 要点：
 
-- 仓库的 `.gitignore` 已忽略 `.env*` 文件（请参阅 `.gitignore` 中的对应条目）。除非你明确打算提交特定的示例文件，并且已有相关的文档化流程，否则请勿删除或修改该规则。
-- 如果不慎将真实密钥提交到仓库，请立即轮换/吊销该凭据，并将其从仓库历史记录中删除（例如，使用 `git filter-repo` 或等效的修复流程）。如需帮助，请联系安全负责人/联系人。
-- 对于 CI 和生产环境，请使用 CI 密钥或密钥管理器（GitHub Actions Secrets、Azure Key Vault、HashiCorp Vault 等），而不要将密钥提交到文件中。
+- 存储库的`.gitignore`已经忽略`.env*`文件（请参阅`.gitignore`条目）。不要删除或更改该规则，除非您有意提交特定示例文件并为其提供了记录的流程。
+- 如果真正的机密意外提交到存储库，请立即rotate/revoke凭证并将其从存储库历史记录中删除（例如，使用`git filter-repo`或等效的修复工作流程）。如果您需要帮助，请联系security/contact所有者。
+- 对于CI和生产，请使用CI机密或机密管理器（GitHub Actions Secrets、Azure Key Vault、 HashiCorp Vault 等），而不是将机密提交到文件。
 
 ## 推荐的本地工作流程
 

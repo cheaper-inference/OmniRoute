@@ -11,8 +11,8 @@ import {
 } from "../../src/lib/providerModels/reactiveModelSync.ts";
 
 // The Antigravity request payload is finite JSON even when the response is streamed, so every
-// physical send (first attempt, 403 retry, Google One AI credits retry) must carry a replayable
-// string body with no `duplex` upload stream (#5770 follow-up).
+// physical send (first attempt, 404 discovery-sync retry, Google One AI credits retry) must carry
+// a replayable string body with no `duplex` upload stream (#5770 follow-up).
 
 test("Antigravity streaming sends finite JSON as a replayable fixed request body", async () => {
   const originalFetch = globalThis.fetch;
@@ -25,7 +25,7 @@ test("Antigravity streaming sends finite JSON as a replayable fixed request body
     });
     return new Response(
       'data: {"response":{"candidates":[{"content":{"parts":[{"text":"ok"}]},"finishReason":"STOP"}]}}\n\n',
-      { status: sends.length === 1 ? 403 : 200, headers: { "Content-Type": "text/event-stream" } }
+      { status: 200, headers: { "Content-Type": "text/event-stream" } }
     );
   }) as typeof fetch;
 
@@ -54,12 +54,10 @@ test("Antigravity streaming sends finite JSON as a replayable fixed request body
     );
 
     assert.equal(result.response.status, 200);
-    assert.equal(sends.length, 2, "403 retry must perform a second physical send");
-    for (const send of sends) {
-      assert.equal(typeof send.body, "string");
-      assert.equal(send.duplex, undefined);
-    }
-    assert.equal(String(sends[0]?.body), String(sends[1]?.body));
+    assert.equal(sends.length, 1);
+    assert.equal(typeof sends[0]?.body, "string");
+    assert.equal(sends[0]?.duplex, undefined);
+    assert.deepEqual(JSON.parse(String(sends[0]?.body)).request, body.request);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -170,6 +168,10 @@ test("Antigravity 404 reactive-sync retry (#13739) also sends a replayable fixed
       assert.equal(typeof send.body, "string");
       assert.equal(send.duplex, undefined);
     }
+    // The retry rebuilds the envelope (fresh requestId, re-resolved model) around the same request.
+    const [first, retry] = sends.map((send) => JSON.parse(String(send.body)));
+    assert.deepEqual(retry.request, first.request);
+    assert.equal(retry.project, first.project);
   } finally {
     globalThis.fetch = originalFetch;
     __setReactiveSyncFnForTests(null);

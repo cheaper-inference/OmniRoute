@@ -70,7 +70,9 @@ export class WebSearchExecutionError extends Error {
 }
 
 async function resolveSearchCredentials(providerId: string) {
-  const creds = await getProviderCredentials(providerId).catch(() => null);
+  const creds = await getProviderCredentials(providerId, null, null, null, {
+    serviceKind: "webSearch",
+  }).catch(() => null);
   if (creds && !isCredentialDiagnosticSentinel(creds)) {
     if (
       providerId === "codex-search" &&
@@ -86,7 +88,8 @@ async function resolveSearchCredentials(providerId: string) {
       fallbackId,
       null,
       null,
-      searchKeyLockModel(providerId)
+      searchKeyLockModel(providerId),
+      { serviceKind: "webSearch" }
     ).catch(() => null);
     if (fallback && !isCredentialDiagnosticSentinel(fallback)) {
       if (

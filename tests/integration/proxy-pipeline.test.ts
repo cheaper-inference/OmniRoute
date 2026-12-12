@@ -47,8 +47,7 @@ describe("Chat Pipeline — handleSingleModelChat decomposition", () => {
   });
 
   it("handleSingleModelChat should use resolveModelOrError", () => {
-    // Extract handleSingleModelChat body
-    assert.match(src, /resolveModelOrError\(\s*modelStr/);
+    assert.match(src, /resolveModelOrError\(\s*antigravityEffort\?\.address\s*\?\?\s*modelStr\s*,/);
   });
 
   it("handleSingleModelChat should use checkPipelineGates", () => {

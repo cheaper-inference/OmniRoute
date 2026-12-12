@@ -4,15 +4,9 @@
 
 ---
 
-> **สถานะ:** ยอมรับแล้ว · **บริบท:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **สัญญา:** `domain/routing/routerBackends.ts`
-> (รีจิสทรีแบบมีชนิดข้อมูล — โค้ดจะรวมเข้ามาพร้อมกับ [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **สถานะ:** ยอมรับแล้ว ·** บริบท:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** สัญญา:** `domain/routing/routerBackends.ts` (รหัส — ที่พิมพ์รีจิสทรีลงจอดด้วย [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-ADR นี้กำหนดความสัมพันธ์ระหว่าง `ts` (เนทีฟ), `bifrost`, `cliproxy`, `9router` และ
-เอนจินที่เข้ากันได้กับ VibeProxy อย่างชัดเจน เพื่อไม่ให้ผู้มีส่วนร่วมสับสนระหว่าง
-สองสิ่งที่แตกต่างกันในเชิงสถาปัตยกรรมอีกต่อไป เอกสารนี้กำหนดให้รีจิสทรีแบบมีชนิดข้อมูล
-ที่เพิ่มเข้ามาจากงาน router-backend-registry เป็นแหล่งข้อมูลจริงเพียงแหล่งเดียว
-สำหรับโมเดลดังกล่าว
+ADR นี้ระบุว่ากลไกที่เข้ากันได้ `ts` (เนทีฟ), `bifrost`, `cliproxy`, `9router` และ VibeProxy เกี่ยวข้องกันอย่างไร ดังนั้นผู้มีส่วนร่วมจึงหยุดรวมสองสิ่งที่มีความแตกต่างทางสถาปัตยกรรมเข้าด้วยกัน โดยจะบันทึกรีจิสทรีที่พิมพ์ซึ่งแนะนำโดยงานเราเตอร์-แบ็กเอนด์-รีจิสทรีว่าเป็นแหล่งข้อมูลเดียวสำหรับโมเดลนั้น
 
 ## ความแตกต่างหลัก — สองแกนที่เป็นอิสระต่อกัน
 
@@ -36,96 +30,60 @@ ADR นี้กำหนดความสัมพันธ์ระหว่�
 การส่งคำขอของรีเลย์ ส่วน `bifrost` เป็นกรณีตรงกันข้าม กล่าวคือ เป็นแบ็กเอนด์สำหรับ
 การส่งคำขอของรีเลย์ที่ (ในอดีต) รองรับเฉพาะ `external`
 
-## รีจิสทรี — แหล่งข้อมูลจริงเพียงแหล่งเดียว
+## รีจิสทรี — แหล่งเดียวของความจริง
 
-สัญญา `domain/routing/routerBackends.ts` (โค้ดจะรวมเข้ามาพร้อมกับ
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) ประกาศเอนจินแต่ละรายการเพียงครั้งเดียว พร้อมวงจรชีวิต
-ความสามารถ อัตลักษณ์ของบริการ พอร์ตเริ่มต้น การกำหนดค่าการตรวจสอบสถานะ และ
-การรองรับเทเลเมทรี ผู้ใช้งานจะค้นหาเอนจินผ่าน `getRouterBackend(id)`,
-`listRouterBackends()` และ `listRouterBackendsByCapability(cap)` แทนการเขียน
-กรณีพิเศษแยกสำหรับไซด์คาร์แต่ละตัว
+สัญญา `domain/routing/routerBackends.ts` (โค้ดลงด้วย [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) ประกาศทุกเอ็นจิ้นครั้งเดียว พร้อมด้วยวงจรการใช้งาน ความสามารถ เอกลักษณ์ของบริการ พอร์ตเริ่มต้น การกำหนดค่าความสมบูรณ์ และการสนับสนุนการวัดและส่งข้อมูลทางไกล ผู้บริโภคค้นหาเครื่องยนต์ผ่าน `getRouterBackend(id)`, `listRouterBackends()` และ `listRouterBackendsByCapability(cap)` แทนที่จะใช้เคสพิเศษแต่ละคัน
 
-| แบ็กเอนด์   | วงจรชีวิต    | บริการ (แกน A) | แบ็กเอนด์รีเลย์ (แกน B)    | การตรวจสอบสถานะ | พอร์ตเริ่มต้น |
-| ----------- | ------------ | -------------- | -------------------------- | --------------- | ------------- |
-| `ts`        | `in-process` | —              | `ts` (เนทีฟ)               | —               | —             |
-| `bifrost`   | `external`¹  | —¹             | `bifrost` / `auto`         | `/health`       | —             |
-| `cliproxy`  | `supervised` | `cliproxy`     | — (ผู้ให้บริการ)           | `/v1/models`    | 8317          |
-| `9router`   | `supervised` | `9router`      | — (ผู้ให้บริการ)           | `/api/health`   | 20130         |
-| `vibeproxy` | `external`   | —              | — (อะแดปเตอร์ผู้ให้บริการ) | `/v1/models`    | —             |
+| แบ็กเอนด์   | วงจรชีวิต    | บริการ (แกน A) | รีเลย์แบ็คเอนด์ (แกน B)       | สุขภาพ        | พอร์ตเริ่มต้น |
+| ----------- | ------------ | -------------- | ----------------------------- | ------------- | ------------- |
+| `ts`        | `in-process` | —              | `ts` (พื้นเมือง)              | —             | —             |
+| `bifrost`   | `external`¹  | —¹             | `bifrost` / `auto`            | `/health`     | —             |
+| `cliproxy`  | `supervised` | `cliproxy`     | — (ผู้ให้บริการ)              | `/v1/models`  | 8317          |
+| `9router`   | `supervised` | `9router`      | — (ผู้ให้บริการ)              | `/api/health` | 20130         |
+| `vibeproxy` | `external`   | —              | — (อะแดปเตอร์ของผู้ให้บริการ) | `/v1/models`  | —             |
 
-¹ การยกระดับ Bifrost ให้เป็นบริการแบบฝังตัวชนิด `supervised` (สามารถติดตั้ง/เริ่มทำงาน
-ได้จาก `/api/services/bifrost/`) ติดตามได้ใน
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817) โดยจนกว่าจะผสานการเปลี่ยนแปลงดังกล่าว
-Bifrost จะรองรับเฉพาะ `external` (เข้าถึงได้ผ่าน `BIFROST_BASE_URL` เท่านั้น)
+¹ การโปรโมตของ Bifrost เป็นบริการฝังตัว `supervised` (installable/startable จาก `/api/services/bifrost/`) ถูกติดตามใน [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; จนกว่าจะรวมเข้าด้วยกัน Bifrost คือ `external` -only (เข้าถึงได้ผ่าน `BIFROST_BASE_URL` เพียงอย่างเดียว)
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) ช่วยให้ผู้เรียกใช้
-กรองตามสิ่งที่เอนจินสามารถทำได้จริง แทนการเขียนเงื่อนไขแยกตามแต่ละ ID โดยตรง
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) ให้ผู้เรียกกรองตามสิ่งที่กลไกสามารถทำได้จริง แทนที่จะเข้ารหัสยากต่อสาขา id
 
-## แกน A — บริการแบบฝังตัว (ฝั่งโปรเซสที่อยู่ภายใต้การควบคุม)
+## บริการฝังตัวของ Axis A — (ด้านกระบวนการที่มีการดูแล)
 
-- **รีจิสทรีของโปรเซสที่อยู่ภายใต้การควบคุม:** `src/lib/services/bootstrap.ts` `SERVICES[]`
-  (ปัจจุบัน: `9router`, `cliproxy`)
-- **ผู้รับผิดชอบวงจรชีวิต:** `src/lib/services/ServiceSupervisor.ts` — `start()` สร้าง
-  โปรเซสลูก รอให้ผ่านเกต `waitForHealthy()` และส่ง stdout/stderr เข้า ring buffer;
-  `stop()` ใช้ SIGTERM→SIGKILL; การดำเนินการทั้งหมดถูกจัดลำดับภายใต้ล็อก
-- **ยูเนียนของสถานะ** (`src/lib/services/types.ts`):
-  `not_installed | stopped | starting | running | stopping | error` รวมถึง
-  `HealthState = healthy | unhealthy | unknown` ที่เป็นอิสระจากกัน
-- **เหตุใดจึงใช้โปรเซสแยกต่างหาก (แทน SDK ภายในโปรเซส)?** การแยกโปรเซสคือสิ่งที่ทำให้
-  สามารถควบคุมการติดตั้ง/เริ่ม/หยุด/ตรวจสอบสถานะ/บันทึกของแต่ละ sidecar ได้อย่างอิสระ และทำให้
-  spawn-guard สำหรับ loopback มีผล การจำลองอะแดปเตอร์ภายในโปรเซสเป็นงานในอนาคต —
-  capability flag `native-hot-path` คือจุดที่จะใช้ระบุความสามารถดังกล่าว
+- **การลงทะเบียนของกระบวนการที่ได้รับการดูแล:** `src/lib/services/bootstrap.ts` `SERVICES[]` (วันนี้: `9router`, `cliproxy`)
+- **เจ้าของวงจรชีวิต:** `src/lib/services/ServiceSupervisor.ts` — `start()` วางไข่เด็ก ประตูบน `waitForHealthy()` แตะ stdout/stderr ลงในบัฟเฟอร์แหวน `stop()` SIGTERM→SIGKILL; ทั้งหมดต่อเนื่องกันภายใต้การล็อค
+- **สหภาพของรัฐ** (`src/lib/services/types.ts`): `not_installed | stopped | starting | running | stopping | error` บวกมุมตั้งฉาก `HealthState = healthy | unhealthy | unknown`
+- **เหตุใดจึงมีกระบวนการแยกกัน (ไม่ใช่ in-proc SDK)** การแยกกระบวนการคือสิ่งที่ทำให้ install/start/stop/health/logs สามารถควบคุมได้อย่างอิสระต่อไซด์คาร์ และอนุญาตให้ใช้การป้องกันการวางไข่แบบย้อนกลับ การสร้างโมเดลอะแด็ปเตอร์ in-proc ถือเป็นงานในอนาคต — แฟล็กความสามารถ `native-hot-path` คือตำแหน่งที่จะแสดง
 
-### สัญญาของเส้นทางวงจรชีวิต (`/api/services/<tool>/…`)
+### สัญญาเส้นทางวงจรการใช้งาน (`/api/services/<tool>/…`)
 
-รหัสสถานะถูกกำหนดให้ **เฉพาะเจาะจงตามสถานะ/คำกริยา/พาธโดยเจตนา** — นี่คือสัญญา ไม่ใช่
-ความไม่สอดคล้องกัน:
+รหัสสถานะคือ**state/verb/path-specific โดยการออกแบบ** — นี่คือสัญญา ไม่ใช่ความไม่สอดคล้องกัน:
 
-| การเรียกใช้                   | เงื่อนไข                                 | สถานะ                                  |
-| ----------------------------- | ---------------------------------------- | -------------------------------------- |
-| `POST .../start`              | บริการอยู่ในสถานะ `not_installed`        | **409** (เงื่อนไขเบื้องต้น)            |
-| `POST .../stop`               | หยุดอยู่แล้ว                             | **200** (ไม่ดำเนินการใด ๆ และทำซ้ำได้) |
-| `GET .../status`              | ปกติ                                     | **200** (`live ?? row ?? "unknown"`)   |
-| `POST .../start`              | การสร้างโปรเซสล้มเหลว                    | **503** (ชั่วคราว)                     |
-| `GET .../status`, `.../stop`  | ข้อผิดพลาดที่ไม่ได้รับการดักจับ          | **500**                                |
-| `GET /api/services/<x>/logs`  | ไม่รู้จักเครื่องมือ `<x>`                | **404** `Service '<x>' not found`      |
-| `GET .../status?reveal=key`   | ไม่มี `X-Reveal-Confirm: yes`            | **403** (เฉพาะ 9router)                |
-| **ทุกคำขอ** `/api/services/*` | ผู้เรียกไม่ได้มาจาก loopback/private-LAN | **403 LOCAL_ONLY**                     |
+| เรียก                        | เงื่อนไข                          | สถานะ                                 |
+| ---------------------------- | --------------------------------- | ------------------------------------- |
+| `POST .../start`             | บริการ `not_installed`            | **409** (เงื่อนไขเบื้องต้น)           |
+| `POST .../stop`              | หยุดแล้ว                          | **200** (ไอดีเอ็มโพเทนต์ ไม่มีสหกรณ์) |
+| `GET .../status`             | OK                                | **200** (`live ?? row ?? "unknown"`)  |
+| `POST .../start`             | วางไข่ล้มเหลว                     | **503** (ชั่วคราว)                    |
+| `GET .../status`, `.../stop` | ข้อผิดพลาดที่ไม่ถูกตรวจจับ        | **500**                               |
+| `GET /api/services/<x>/logs` | เครื่องมือที่ไม่รู้จัก `<x>`      | **404** `Service '<x>' not found`     |
+| `GET .../status?reveal=key`  | ไม่มี `X-Reveal-Confirm: yes`     | **403** (9เราเตอร์เท่านั้น)           |
+| **ใดๆ** `/api/services/*`    | ผู้โทรไม่ใช่ loopback/private-LAN | **403 LOCAL_ONLY**                    |
 
-เนื้อหาข้อผิดพลาดทั้งหมดถูกจัดรูปแบบโดย `createErrorResponse()` →
-`{ error: { message, type }, requestId }` โดย `type` จะได้มาจากสถานะ
-(`500→server_error`, `404→not_found`, `409→conflict` มิฉะนั้นเป็น `invalid_request`) และเป็น
-ตัวจำแนกที่เครื่องสามารถนำไปดำเนินการต่อได้ ข้อความได้รับการทำให้ปลอดภัยล่วงหน้าแล้ว
-(`sanitizeErrorMessage()`, กฎตายตัวข้อที่ 12)
+เนื้อความข้อผิดพลาดทั้งหมดถูกสร้างขึ้นโดย `createErrorResponse()` → `{ error: { message, type }, requestId }` โดยที่ `type` มาจากสถานะ (`500→server_error`, `404→not_found`, `409→conflict`, else `invalid_request`) และเป็นตัวแบ่งแยกที่ดำเนินการได้ด้วยเครื่องจักร ข้อความได้รับการฆ่าเชื้อล่วงหน้า (`sanitizeErrorMessage()`, Hard Rule #12)
 
-**ตัวป้องกัน loopback** เป็นสาเหตุที่พบบ่อยที่สุดของ `403`: `/api/services/` อยู่ใน
-`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) และ
-`src/server/authz/policies/management.ts` จะปฏิเสธผู้เรียกที่ไม่ได้มาจาก loopback /
-private-LAN **ก่อนการยืนยันตัวตน** เนื่องจากเส้นทางเหล่านี้สร้างโปรเซสลูก (กฎตายตัวข้อที่ 15
-และ 17) การเข้าถึงเส้นทางเหล่านี้ผ่าน public tunnel จะได้รับ `403` ตามการออกแบบ
+**ยามย้อนกลับ** เป็นแหล่งที่พบมากที่สุดของ `403`: `/api/services/` อยู่ใน `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) และ `src/server/authz/policies/management.ts` ปฏิเสธผู้โทรที่ไม่ใช่ลูปแบ็ค / ไม่ใช่ส่วนตัว LAN** ก่อนการตรวจสอบสิทธิ์** เนื่องจากเส้นทางเหล่านี้วางไข่กระบวนการลูก (กฎยาก 15 และ 17) การเข้าถึงพวกเขาผ่านอุโมงค์สาธารณะนั้น `403` ตามการออกแบบ
 
-## แกน B — แบ็กเอนด์การกำหนดเส้นทางรีเลย์ (ฝั่งการจัดส่ง)
+## แบ็คเอนด์การกำหนดเส้นทางรีเลย์ Axis B — (ด้านการจัดส่ง)
 
-เฉพาะพาธพร็อกซีรีเลย์ `/api/v1/relay/chat/completions` เท่านั้นที่เลือกแบ็กเอนด์
-สำหรับการจัดส่ง ส่วนพื้นผิวหลัก `/api/v1/chat/completions` จะไม่เรียกใช้
-`routingBackend.ts`
+เฉพาะเส้นทางพร็อกซีรีเลย์ `/api/v1/relay/chat/completions` เท่านั้นที่เลือกแบ็กเอนด์การจัดส่ง พื้นผิว `/api/v1/chat/completions` หลักไม่เคยปรึกษา `routingBackend.ts`
 
-- **การเลือก** (`resolveRelayRoutingBackend`): ใช้ตัวสลับ env ส่วนกลางเพียงตัวเดียว —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}
-  หากไม่ได้ตั้งค่า จะใช้ `auto` เมื่อ Bifrost ได้รับการกำหนดค่าและเปิดใช้งาน มิฉะนั้นใช้ `ts`
-- **ลักษณะการทำงาน:**
-  - `bifrost` (บังคับใช้): Bifrost ล้มเหลว → ตอบกลับ `502` ทันที โดยไม่มี fallback
-  - `auto`: ลองใช้ Bifrost และเมื่อล้มเหลว/อยู่ในช่วง cooldown จะเปลี่ยนไปใช้เนทีฟโดยไม่แจ้ง
-  - `ts` / หลัง fallback: ไปป์ไลน์ตัวแปล/ตัวดำเนินการ `open-sse` แบบเนทีฟ
-- **Cooldown:** ช่วง cooldown หลังความล้มเหลวต่อ `baseUrl` ใน `bifrostCooldown.ts`
+- **การคัดเลือก** (`resolveRelayRoutingBackend`): env สลับระดับโลกเดียว — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`} หากไม่ได้ตั้งค่า `auto` เมื่อกำหนดค่า Bifrost แล้ว + เปิดใช้งาน มิฉะนั้น `ts`
+- **พฤติกรรม:**
+  - `bifrost` (บังคับ): ความล้มเหลวของ Bifrost → ยาก `502` ไม่มีทางเลือกอื่น
+  - `auto`: ลองใช้ Bifrost บน failure/cooldown จะตกไปถึงเจ้าของภาษาอย่างเงียบๆ
+  - `ts` / post-fallback: ไปป์ไลน์ `open-sse` translator/executor ดั้งเดิม
+- **คูลดาวน์:** ต่อคูลดาวน์ความล้มเหลวของ `baseUrl` ใน `bifrostCooldown.ts`
 
-ปัจจุบันการเลือกเป็นแบบ **ทั้งหมดหรือไม่ใช้เลยในระดับรีเลย์** — ไม่มีการสลับเอนจิน
-แยกตามผู้ให้บริการหรือแยกตามคำขอบน `release/v3.8.43` เกตแบบรายคำขอกำลังถูกเพิ่ม
-โดยงาน sidecar-manifest
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`)
-ซึ่งทำให้ `auto` กำหนดเส้นทางผ่าน Bifrost เฉพาะสำหรับผู้ให้บริการที่มีสิทธิ์ตาม manifest เท่านั้น
+การคัดเลือกก็คือ** ทั้งหมดหรือไม่มีอะไรเลยในระดับรีเลย์วันนี้** — ไม่มีการสลับเอ็นจิ้นต่อผู้ให้บริการหรือตามคำขอบน `release/v3.8.43` ประตูต่อคำขอถูกเพิ่มโดยงาน sidecar-manifest ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) ซึ่งช่วยให้ `auto` กำหนดเส้นทางเฉพาะผู้ให้บริการที่มีสิทธิ์แสดงรายการผ่าน Bifrost
 
 ## การผสานรวมแดชบอร์ด
 

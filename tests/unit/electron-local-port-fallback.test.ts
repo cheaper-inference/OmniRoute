@@ -480,15 +480,15 @@ describe("embedded server port fallback: wiring", () => {
   });
 
   it("registers an opt-in flag that needs a restart, outside the main catalog file", async () => {
-    const { ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG } =
-      await import("../../src/shared/constants/featureFlagDefinitionsElectronPortFallback.ts");
-    const { EXTRA_FEATURE_FLAG_DEFINITIONS } =
-      await import("../../src/shared/constants/featureFlagDefinitionsExtras.ts");
+    const { default: ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG } =
+      await import("../../src/shared/constants/featureFlags/ELECTRON_LOCAL_PORT_FALLBACK_ENABLED.ts");
+    const { FEATURE_FLAG_DEFINITIONS } =
+      await import("../../src/shared/constants/featureFlagDefinitions.ts");
     assert.equal(ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG.key, FALLBACK_FLAG_ENV);
     assert.equal(ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG.defaultValue, "false");
     assert.equal(ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG.type, "boolean");
     assert.equal(ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG.requiresRestart, true);
-    assert.ok(EXTRA_FEATURE_FLAG_DEFINITIONS.includes(ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG));
+    assert.ok(FEATURE_FLAG_DEFINITIONS.includes(ELECTRON_LOCAL_PORT_FALLBACK_ENABLED_FLAG));
     assert.doesNotMatch(read("src/shared/constants/featureFlagDefinitions.ts"), /ELECTRON_LOCAL/);
   });
 

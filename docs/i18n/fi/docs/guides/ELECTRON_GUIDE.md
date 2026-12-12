@@ -4,9 +4,9 @@
 
 ---
 
-> **Totuuden lähde:** `electron/` työtila** Viimeksi päivitetty:** 28.6.2026 — v3.8.40
+> **Totuuden lähde:** `electron/` työtila
 
-OmniRoute toimittaa monikäyttöisen työpöytäsovelluksen (Windows / macOS / Linux), joka on rakennettu**Electron 41** +** elektronien rakentaja 26.10** . Työpöytäsovellus luo itsenäisen Next.js palvelimen aliprosessina, osoittaa siihen `BrowserWindow` n ja lisää järjestelmälokeron, automaattisen päivityksen, IPC sillan ja nollakonfig-salaisen käynnistysohjelman.
+OmniRoute toimittaa monikäyttöisen työpöytäsovelluksen (Windows / macOS / Linux), joka on rakennettu**Electron 41** +** elektronien rakentaja 26.10** . Työpöytäsovellus luo erillisen Next.js palvelimen lapsiprosessina, osoittaa siihen `BrowserWindow` merkin ja lisää järjestelmälokeron, automaattisen päivityksen, IPC sillan ja nollakonfig-salaisen käynnistysohjelman.
 
 ## Arkkitehtuuri
 
@@ -149,6 +149,16 @@ Kohokohdat:
 - `before-quit` odottaa jopa 5 sekuntia siroa SIGTERM (WAL checkpoint) ja lähettää sitten SIGKILL.
 - Lokeron portinvaihtaja (`20128`, `3000`, `8080`) pysäyttää ja käynnistää palvelimen uudelleen ja lataa sitten BrowserWindow n uudelleen.
 
+### Seuraava ilmainen portti (opt-in)
+
+Oletuksena sulautettu palvelin kysyy porttia `20128` ja pysähtyy siihen. Kun `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (uudelleenkäynnistystä vaativa ominaisuuslippu, oletuksena pois päältä), kiireinen `20128` saa sovelluksen kokeilemaan `20129` to `20133`, yksi kerrallaan ja käyttämään ensimmäistä, jonka se voi sitoa.
+
+- **Missä lippua luetaan.** Electron -pääprosessi on CommonJS ja käynnistää palvelimen ennen kuin tietokantaa tai kojelautaa on olemassa, joten se lukee lipun ympäristöstään: prosessiympäristöstä, `<DATA_DIR>/.env` tai `<DATA_DIR>/server.env`. Pääprosessi ei lue kojelaudan lipun ohitusta; aseta ympäristömuuttuja ja käynnistä sovellus uudelleen. Pakatulla sovelluksella ei ole zod-riippuvuutta, joten lipun arvo ja IPC -tapahtumat vahvistetaan käsin `electron/lib/localServerStartup.js` ssä (tiukka tyyppi, porttialue, rajoitettu koodi, vastaava tunnus).
+- **Vain vahvistettu sidos lasketaan.** Palvelimen kääre (`server-ws.mjs`) raportoi `listening` tai kuunteluvirheestä komentotulkille yksityisen IPC kanavan kautta, joka on merkitty yrityskohtaisella tunnuksella, jonka avulla komentotulkki kulkee ympäristön läpi (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Kuori siirtyy seuraavaan porttiin vasta aktiivisen lapsen ilmoittaman `EADDRINUSE` ja kyseisen lapsen poistumisen jälkeen. Toinen ohjelma, joka vastaa `200` `20128` :ssä, ei koskaan valtuuta mitään: ikkuna URL, tray, `port-changed`, `server-status`, `get-app-info` ja palvelimen `PORT`/`OMNIROUTE_PORT` seuraavat porttia, jonka aktiivinen lapsi vahvisti (ja läpäisi terveystarkastuksen).
+- **Laajuus.** Paikallinen graafinen tila vain oletusportilla. Selkeä `PORT` tai `OMNIROUTE_PORT`, jaettu `API_PORT`/`DASHBOARD_PORT`, etäpalvelin, kehittäjätila ja päätön tila pitävät yhden portin käynnistyksen. Käynnistyy uudelleen ja lokeron portin vaihtaja käyttää vahvistettua porttia eikä etsi enää koskaan. Satunnaisen portin varmistustoimintoa ei ole.
+- **Kun jokainen satama on varattu** (tai sidos epäonnistuu jostain muusta syystä, kuten `EACCES`) sovellus näyttää virheruudun ja sulkeutuu ikkunan avaamisen sijaan.
+- **Vanhat niput.** Kimppu, jonka `server-ws.mjs` ei ilmoita sitoutumistaan (vanhemmat koontiversiot tai paljas `server.js`), ei voi vahvistaa porttia, joten haku jää pois päältä ja käynnistys on vanha.
+
 ## Zero-config Secret Bootstrap
 
 Ensimmäisellä käynnistyksellä pääprosessi luo automaattisesti ja säilyttää puuttuvat salaisuudet:
@@ -198,7 +208,7 @@ Aseta `session.defaultSession.webRequest.onHeadersReceived` kautta. Huomattavia 
 
 ## Automaattinen päivitys
 
-Käyttää `electron-updater` GitHub -palveluntarjoajan (`diegosouzapw/OmniRoute`) kanssa.
+Käyttää `electron-updater` GitHub -palveluntarjoajan (`cheaper-inference/OmniRoute`) kanssa.
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Tapahtumat, jotka on välitetty renderöijälle `update-status` IPC kautta: `checking`, `available`, `not-available`, `downloading` (ja `percent`), `downloaded`, `error`
@@ -210,6 +220,12 @@ Käyttää `electron-updater` GitHub -palveluntarjoajan (`diegosouzapw/OmniRoute
 1. `npm run build` → Next.js erillinen `.next/standalone` ssä.
 2. `prepare-electron-standalone.mjs` → siirtyy uudelleen `.next/electron-standalone` ksi ja kirjoittaa uudelleen absoluuttiset polut `server.js` + `required-server-files.json` sisällä, jotta nippu voidaan sijoittaa uudelleen.
 3. `electron-builder` -paketit `main.js`, `preload.js`, `node_modules` ja `extraResources: { ../.next/electron-standalone → app }`.
+
+### Asenna elinkaarikomentosarjat pois käytöstä
+
+Suorita `npm ci --ignore-scripts` `electron/`:ssä. Työpöydän lukitustiedostossa ei ole hyväksyttyjä asennuskoukkuja. Julkaisutyönkulussa käytetään samaa komentosarjatonta juuriasennusta jaetulle itsenäiselle ja juoksijakohtaiselle varaversiolle, minkä jälkeen alustan valinnaiset hydrataatiot ennen pakkaamista.
+
+`prepare:bundle` vaatii vaiheistetun `better-sqlite3` -paketin ja Node-API-esikoon isännälle. Aseta ristiinpakkaamista varten `ELECTRON_TARGET_PLATFORM` ja `ELECTRON_TARGET_ARCHS` vastaamaan asennusohjelman tavoitteita. Linux julkaisu käyttää `linux` ja `x64,arm64` komentoja molempien glibc-esirakennusten tarkistamiseen.
 
 ### Rakenna tavoitteita
 
@@ -273,7 +289,7 @@ Artefaktit laskeutuvat `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Julkaisut julkaistaan GitHub Releases (`diegosouzapw/OmniRoute`) -sivustolle, josta `electron-updater` myös tarkistaa uudet versiot.
+Julkaisut julkaistaan GitHub Releases (`cheaper-inference/OmniRoute`) -sivustolle, josta `electron-updater` tarkistaa myös uudet versiot.
 
 ## Vianetsintä
 

@@ -55,49 +55,49 @@ export function parseProxyFamily(value: unknown): ProxyFamily {
 
 ## Tại sao nó tồn tại
 
-Được giới thiệu trong PR [#3777](https://github.com/diegosouzapw/OmniRoute/pull/3777). Các vấn đề thúc đẩy việc bổ sung tính năng này:
+Được giới thiệu trong PR [#3777](https://github.com/cheaper-inference/OmniRoute/pull/3777). Các vấn đề về động lực:
 
-| Vấn đề                                                  | Cách chỉ thị khắc phục                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Lưu lượng đầu ra chỉ hỗ trợ IPv6 bị rò rỉ sang IPv4** | Khi máy chủ proxy có cả bản ghi A và AAAA (hoặc hệ điều hành ưu tiên IPv4), Happy Eyeballs có thể thiết lập kết nối đi ra qua IPv4 ngay cả khi bạn muốn một đường dẫn chỉ sử dụng IPv6. Việc ghim `ipv6` loại bỏ rò rỉ đó.                                                                                                                                                                                       |
-| **Thu hồi do bất thường ở lưu lượng đầu ra dùng chung** | Các nhà cung cấp luân phiên (codex/openai) thu hồi token khi nhiều tài khoản tạo lưu lượng đi ra thông qua **cùng một** IP với khối lượng lớn. Kiểm soát họ địa chỉ đầu ra là một phần của việc duy trì các tài khoản trên những đường dẫn đầu ra riêng biệt, có thể dự đoán được (xem [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) để biết thông tin chẩn đoán IP đầu ra đi kèm với tính năng này). |
-| **Lưu lượng đầu ra xác định cho tuân thủ/kiểm thử**     | Khi bạn phải bảo đảm lưu lượng rời hệ thống qua một họ cụ thể, `auto` là chưa đủ.                                                                                                                                                                                                                                                                                                                                |
+| Vấn đề                                     | Chỉ thị này khắc phục điều gì                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IPv6-only rò rỉ tới IPv4**               | Khi máy chủ proxy có cả bản ghi A và AAAA (hoặc OS thích IPv4), Happy Eyeballs có thể quay số qua IPv4 ngay cả khi bạn dự định đi theo đường dẫn IPv6-only. Ghim `ipv6` sẽ loại bỏ rò rỉ đó.                                                                                                                                                                |
+| **Thu hồi sự bất thường của lối ra chung** | Nhà cung cấp luân phiên (codex/openai) thu hồi mã thông báo khi nhiều tài khoản đi qua** như nhau** IP ở âm lượng cao. Kiểm soát họ đầu ra là một phần của việc giữ các tài khoản trên các đường dẫn đầu ra riêng biệt, có thể dự đoán được (xem [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) để biết chẩn đoán IP đầu ra đi đôi với điều này). |
+| **Đầu ra xác định cho compliance/testing** | Khi bạn phải đảm bảo lưu lượng truy cập đi qua một họ cụ thể, `auto` là không đủ.                                                                                                                                                                                                                                                                           |
 
-Chỉ thị này được thiết kế có chủ đích **theo từng proxy**, không phải toàn cục — các proxy khác nhau trong pool của bạn có thể có các chính sách khác nhau.
-
----
-
-## Ba giá trị
-
-| Giá trị | Nhãn UI                | Hành vi                                                                                                                                                                                        |
-| ------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`  | `Tự động (dual-stack)` | Hệ điều hành chọn họ địa chỉ. Với máy chủ proxy là địa chỉ IP dạng literal, họ địa chỉ vốn được xác định bởi literal đó; với tên máy chủ, cả hai họ đều đủ điều kiện. Đây là giá trị mặc định. |
-| `ipv4`  | `Chỉ IPv4`             | Cố định kết nối ở IPv4. Từ chối kết nối nếu máy chủ proxy không có bản ghi IPv4 (A).                                                                                                           |
-| `ipv6`  | `Chỉ IPv6`             | Cố định kết nối ở IPv6. Từ chối kết nối nếu máy chủ proxy không có bản ghi IPv6 (AAAA).                                                                                                        |
-
-Các chuỗi UI nằm trong `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
+Chỉ thị này là cố ý** mỗi proxy** , không phải các proxy toàn cầu — khác nhau trong nhóm của bạn có thể có các chính sách khác nhau.
 
 ---
 
-## Cách cấu hình
+## Ba Giá Trị
 
-### Bảng điều khiển
+| Giá trị | UI                  | Hành vi                                                                                                                                                        |
+| ------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`  | `Auto (dual-stack)` | OS chọn gia đình. Đối với máy chủ proxy theo nghĩa đen IP, họ này là nội tại theo nghĩa đen; đối với tên máy chủ, cả hai họ đều đủ điều kiện. Đây là mặc định. |
+| `ipv4`  | `IPv4 only`         | Ghim kết nối vào IPv4. Không đóng được nếu máy chủ proxy không có bản ghi IPv4 (A).                                                                            |
+| `ipv6`  | `IPv6 only`         | Ghim kết nối vào IPv6. Không đóng được nếu máy chủ proxy không có bản ghi IPv6 (AAAA).                                                                         |
 
-Bộ chọn nằm trong biểu mẫu proxy của thẻ **Nhóm proxy**:
+chuỗi UI tồn tại ở `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
 
-1. Mở **Bảng điều khiển → Cài đặt → Proxy → Nhóm proxy**
-2. Thêm hoặc chỉnh sửa một proxy
-3. Đặt danh sách thả xuống **Họ IP** thành `Tự động (dual-stack)`, `Chỉ IPv4` hoặc `Chỉ IPv6`
-4. Lưu
+---
 
-Thành phần điều khiển được kết xuất bởi `ProxyRegistryManager.tsx` (được gắn trong `proxy/ProxyPoolTab.tsx`).
+## Cách cấu hình nó
+
+### Trang tổng quan
+
+Bộ chọn ở dạng proxy của** Nhóm ủy quyền** tab:
+
+1. Mở** Bảng điều khiển → Cài → Proxy → Nhóm proxy**
+2. Thêm hoặc chỉnh sửa proxy
+3. Đặt** gia đình IP** thả xuống `Auto (dual-stack)`, `IPv4 only` hoặc `IPv6 only`
+4. Cứu
+
+Điều khiển được hiển thị bởi `ProxyRegistryManager.tsx` (được gắn trong `proxy/ProxyPoolTab.tsx`).
 
 ### API
 
-Trường `family` là một phần của payload tạo/cập nhật sổ đăng ký proxy, được xác thực bởi `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) và được xử lý bởi `POST` / `PATCH /api/v1/management/proxies`:
+Trường `family` là một phần của tải trọng create/update của sổ đăng ký proxy, được xác thực bởi `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) và được xử lý bởi `POST` / `PATCH /api/v1/management/proxies`:
 
 ```bash
-# Tạo proxy chỉ dùng IPv6
+# Create an IPv6-only proxy
 curl -X POST http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{
@@ -108,15 +108,15 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
     "family": "ipv6"
   }'
 
-# Chuyển một proxy hiện có sang chỉ dùng IPv4
+# Change an existing proxy to IPv4-only
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{ "id": "proxy-uuid-here", "family": "ipv4" }'
 ```
 
-Trường này cũng được chấp nhận trong đối tượng cấu hình proxy nội tuyến dùng cho các mục proxy ngược dòng (`upstream_proxy_config.family`, xem [Mô hình dữ liệu](#data-model)).
+Trường tương tự cũng được chấp nhận bởi đối tượng cấu hình proxy nội tuyến được sử dụng cho các mục nhập proxy ngược dòng (`upstream_proxy_config.family`, xem [Mô hình Dữ liệu](#data-model) ).
 
-Đối với phần còn lại của API CRUD/gán proxy, hãy xem [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md).
+Đối với phần còn lại của proxy CRUD/assignment API, hãy xem [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md).
 
 ---
 

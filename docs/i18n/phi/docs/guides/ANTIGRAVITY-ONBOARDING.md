@@ -47,53 +47,63 @@ Parehong ginagamit ng dalawang provider ang **iisang Google backend** — magkap
 
 ---
 
-## 2. Google One AI Pro: Sistema ng Quota
+## 2. Google One AI Pro: Quota System
 
-> Tingnan ang [Antigravity Docs: Plans](https://antigravity.google/docs/plans) para sa mga opisyal na detalye ng quota at [Changes to Antigravity Plans](https://antigravity.google/blog/changes-to-antigravity-plans) para sa mga pinakabagong pagbabago sa presyo.
+> Tingnan ang [Antigravity Docs: Mga plano](https://antigravity.google/docs/plans) para sa mga opisyal na detalye ng quota at [Mga Pagbabago sa Antigravity Plan](https://antigravity.google/blog/changes-to-antigravity-plans) para sa pinakabagong mga update sa pagpepresyo.
 
-Gumagamit ang Google Antigravity ng **dalawang antas na quota** batay sa "Work Done" (bigat ng pagkalkula), hindi sa bilang ng mga mensahe.
+Google Antigravity ay gumagamit ng a** dual-layer na quota** batay sa "Work Done" (computational weight), hindi bilang ng mensahe.
 
-### Ang Dalawang Antas
+### Google One AI Credits
 
-| Antas                  | Ano ito                           | Siklo ng pag-refresh                                                                                   |
-| ---------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **5-oras na sprint**   | Agarang pool ng "work done"       | Nire-reset 5 oras pagkatapos ng unang request sa isang session                                         |
-| **7-araw na baseline** | Lingguhang mahigpit na limitasyon | Pinapawalang-bisa ang 5-oras na refresh kapag naabot; naka-lock hanggang sa susunod na 7-araw na yugto |
+Sa** Dashboard → Mga Setting → Routing → Antigravity Google Isang AI Credits** , piliin kung kailan gumagamit OmniRoute ng mga kredito para sa Antigravity at Antigravity CLI:
 
-**Paano kinakalkula ang "Work Done"**: Mas mabilis makaubos ng quota ang mga gawaing malakas gumamit ng agent (hal. "I-refactor ang buong repository na ito") kaysa sa mga simpleng gawain (hal. "Ayusin ang function na ito"). Walang real-time na dashboard na nagpapakita ng konsumo.
+- **Naka-disable (default)** (`off`): huwag gumamit Google One AI credits.
+- **Subukan muli sa pagkaubos ng quota** (`retry`): subukan muna ang normal na quota, pagkatapos ay subukang muli gamit ang mga credit lamang pagkatapos ng isang kwalipikadong quota-exhausted HTTP 429.
+- **Laging (credits muna)** (`always`): humiling ng mga kredito sa unang kahilingan. Maaari nitong ubusin kaagad ang mga bayad na kredito, kasama na sa panahon ng mga pagsusuri sa balanse ng kredito. Suriin ang mga tuntunin ng Google at ang panganib ng pagpapatupad ng account bago i-enable ang paggamit ng credit.
 
-### Mga Antas ng Plan
+Isang naka-save na pagpipilian, kabilang ang** Hindi pinagana** , nalalapat nang hindi nagre-restart at ino-override `ANTIGRAVITY_CREDITS`. Bago ka mag-save ng isang pagpipilian, ipinapakita ng dashboard ang epektibong value na minana mula sa variable ng environment na iyon, o** Hindi pinagana** kung ang variable ay nawawala o hindi wasto.
 
-| Plan         | Presyo     | Quota                                          | Lingguhang limitasyon                                     |
-| ------------ | ---------- | ---------------------------------------------- | --------------------------------------------------------- |
-| Free         | $0         | Makabuluhang quota, nire-refresh linggu-linggo | Oo                                                        |
-| AI Pro       | $19.99/mo  | Mataas na quota, rolling refresh kada 5 oras   | Oo (pinapawalang-bisa ang 5-oras na refresh kapag naabot) |
-| AI Ultra 5x  | $99.99/mo  | 5x na quota ng Pro                             | Walang lingguhang limitasyon                              |
-| AI Ultra 20x | $199.99/mo | 20x na quota ng Pro                            | Walang lingguhang limitasyon                              |
+### Ang Dalawang Layer
 
-### Gemini kumpara sa mga Non-Gemini Model
+| Layer                  | Ano ito                            | Ikot ng pag-refresh                                                                                        |
+| ---------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **5 oras na sprint**   | Agarang pool ng "trabaho tapos na" | Nire-reset 5 oras pagkatapos ng unang kahilingan sa isang session                                          |
+| **7-araw na baseline** | Lingguhang hard cap                | Ino-override ang 5 oras na pag-refresh kung natamaan; naka-lock out hanggang sa susunod na 7-araw na yugto |
 
-- **Mga Gemini model** (Flash + Pro): Magkabahagi sa iisang rate limit, na nababawasan batay sa presyo ng API. Kung 8x na mas mura ang Flash kaysa sa Pro, makakakuha ka ng 8x na mas maraming Flash token.
-- **Mga non-Gemini model** (Claude, GPT-OSS): May **magkahiwalay** na mga rate limit. Maaaring manatiling available kahit naka-lock out ang Gemini.
+**Paano kinakalkula ang "Tapos na Trabaho."** : Ang mabibigat na gawain ng ahente (hal. "I-refactor ang buong repository na ito") ay mas mabilis na maubos ang quota kaysa sa mga simpleng gawain (hal. "Ayusin ang function na ito"). Walang real-time na dashboard na nagpapakita ng pagkonsumo.
 
-### Mga AI Credit (Labis na Paggamit)
+### Mga Tier ng Plano
 
-> Tingnan ang [Google One AI credits](https://support.google.com/googleone/answer/14534406) para malaman kung paano gumagana ang mga credit.
+| Plano        | Presyo     | Quota                                          | Lingguhang limitasyon                    |
+| ------------ | ---------- | ---------------------------------------------- | ---------------------------------------- |
+| Libre        | $0         | Makabuluhang quota, nire-refresh linggu-linggo | Oo                                       |
+| AI Pro       | $19.99/mo  | Mataas na quota, 5 oras na rolling refresh     | Oo (i-override ang 5 oras kung natamaan) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro quota                                   | Walang lingguhang limitasyon             |
+| AI Ultra 20x | $199.99/mo | 20x Pro quota                                  | Walang lingguhang limitasyon             |
 
-Kapag naubos ang baseline quota:
+### Gemini vs Non-Gemini Models
 
-- **Never**: Hintaying mag-refresh ang quota; ipinapakita ang "Naabot na ang baseline model quota"
-- **Always**: Awtomatikong gamitin ang mga AI credit; bumabalik sa baseline kapag nag-refresh ito
+- **mga modelo Gemini** (Flash + Pro): Magbahagi ng iisang limitasyon sa rate, na ibinaba ng API na pagpepresyo. Kung ang Flash ay 8x na mas mura kaysa sa Pro, makakakuha ka ng 8x na mas maraming Flash token.
+- **Mga modelong hindi Gemini** (Claude, GPT-OSS): Mayroon** magkahiwalay** mga limitasyon sa rate. Maaaring manatiling available kahit na naka-lock out ang Gemini.
 
-Hiwalay na binibili ang mga credit at ibinabawas batay sa karaniwang presyo ng API.
+### AI Credits (Overage)
 
-### Mahahalagang Detalye
+> Tingnan ang [Google One AI credits](https://support.google.com/googleone/answer/14534406) para sa kung paano gumagana ang mga credit.
 
-- Ang quota ay **pinagsasaluhan sa antas ng account** — iisang quota pool ang pinagsasaluhan ng parehong Google account sa Antigravity IDE, CLI, at OmniRoute
-- May sariling hiwalay na quota ang bawat Google account — maraming account = maraming quota pool
-- Iniulat ng mga user ng AI Pro ang mga **7-araw na lockout** sa halip na mga 5-oras na reset kapag naabot ang lingguhang baseline (kinumpirma ng Google na sadyang ganito ang disenyo para sa mataas na demand)
+Kapag naubos na ang baseline quota:
 
-**Kapag naubos ang quota ng iyong account**: Awtomatikong sumusubok muli ang OmniRoute gamit ang susunod na available na account sa combo route. Walang kinakailangang manu-manong interbensyon.
+- **Hindi kailanman** : Hintaying mag-refresh ang quota; nagpapakita ng "Naabot na ang baseline model quota"
+- **Laging** : Awtomatikong gumamit ng mga AI credit; babalik sa baseline kapag nagre-refresh ito
+
+Ang mga kredito ay binibili nang hiwalay at ibinabawas sa karaniwang pagpepresyo API.
+
+### Mga Pangunahing Detalye
+
+- Ang quota ay** ibinahagi sa antas ng account** — ang parehong Google account sa Antigravity IDE, CLI, at OmniRoute ay nagbabahagi ng isang quota pool
+- Ang bawat Google account ay may sarili nitong independiyenteng quota — multiple accounts = multiple quota pools
+- Iniulat ng mga gumagamit AI Pro** 7 araw na lockout** sa halip na 5-oras na pag-reset kapag na-hit ang lingguhang baseline ( kinumpirma ng Google na ito ay sa pamamagitan ng disenyo para sa mataas na demand)
+
+**Kapag naubos na ang iyong account** : Awtomatikong sumusubok muli OmniRoute gamit ang susunod na magagamit na account sa ruta ng combo. Hindi kailangan ng manu-manong interbensyon.
 
 ---
 
@@ -261,16 +271,12 @@ Hindi gumagana ang account?
 
 ---
 
-## Mabilisang Sanggunian
+## Mabilis na Sanggunian
 
-| Gawain                         | Command / URL                                                                           |
+| Gawain                         | Utos / URL                                                                              |
 | ------------------------------ | --------------------------------------------------------------------------------------- |
 | Baguhin ang rehiyon ng account | [Google Country Association Form](https://policies.google.com/country-association-form) |
-| Pag-login sa agy CLI           | `agy login`                                                                             |
-| Suriin ang projectId sa DB     | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                |
+| agy CLI login                  | `agy login`                                                                             |
+| Suriin projectId sa DB         | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                |
 | Suriin ang mga log             | `podman logs omniroute 2>&1 \| grep projectId`                                          |
-| I-refresh ang token            | Dashboard → Providers → agy → I-click ang icon ng pag-refresh                           |
-
----
-
-_Huling na-update: 2026-07-31. Batay sa OmniRoute v3.8.50._
+| I-refresh ang token            | Dashboard → Provider → agy → I-click ang icon ng pag-refresh                            |

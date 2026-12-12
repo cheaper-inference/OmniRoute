@@ -4,21 +4,15 @@
 
 ---
 
-> **Orísun òtítọ́:** `src/lib/cloudAgent/` àti `src/app/api/v1/agents/tasks/`
-> **Ìmúdójúìwọ̀n tó kẹ́yìn:** 2026-06-28 — v3.8.40 (ìmúdójúìwọ̀n frontmatter; àwọn agent 4 pẹ̀lú cursor-cloud)
+> **Orisun otitọ:** `src/lib/cloudAgent/` ati `src/app/api/v1/agents/tasks/`
 
-OmniRoute ń ṣètò àwọn agent ìkọ́ kóòdù tí àwọn ẹlòmíràn gbàlejò lórí cloud (Codex Cloud, Cursor,
-Devin, Jules) gẹ́gẹ́ bí àwọn iṣẹ́ tó ń ṣiṣẹ́ fún ìgbà pípẹ́. Agent kọ̀ọ̀kan ni a fi pamọ́ sẹ́yìn interface kan náà kí
-àwọn client lè fi prompt + URL repo ránṣẹ́, kí wọ́n sì gba àbájáde láìní láti bójú tó
-àwọn API tó jẹ́ ti provider kọ̀ọ̀kan.
+OmniRoute orchestrates ẹni-kẹta-awọsanma-ti gbalejo awọn aṣoju ifaminsi (Codex Cloud, Cursor, Devin, Jules) bi awọn iṣẹ ṣiṣe pipẹ. Aṣoju kọọkan ni a we lẹhin wiwo aṣọ kan ki awọn alabara le fi + repo URL kiakia silẹ ati gba awọn abajade laisi ibaṣe pẹlu APIs kan pato olupese.
 
-Iṣẹ́ Cloud Agent **kì í ṣe** ìparí chat déédéé. Ó jẹ́ ẹ̀ka iṣẹ́ tó dúró pẹ́, tó sì ní ọ̀pọ̀ ìgbésẹ̀,
-tó lè gba láti ìṣẹ́jú dé wákàtí, tó lè ṣe Pull Request gẹ́gẹ́ bí
-artifact rẹ̀, tó sì ń ṣe àtìlẹ́yìn fún àwọn ìfiránṣẹ́ àfikún àti (nínú àwọn provider kan) àwọn ẹnu-ọ̀nà ìfọwọ́sí ètò.
+A awọsanma Agent iṣẹ-ṣiṣe ni** kii ṣe** a deede iwiregbe Ipari. O jẹ iṣẹ ti o tọ, iṣẹ-igbesẹ pupọ ti o le gba iṣẹju si awọn wakati, o le gbejade Ibeere Fa bi ohun-ọṣọ rẹ, ati atilẹyin awọn ifiranṣẹ atẹle ati (ni diẹ ninu awọn olupese) gbero awọn ẹnubode ifọwọsi.
 
-![Ìgbésí-ayé iṣẹ́ Cloud Agent](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
-> Orísun: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
+> Orisun: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
 ## Àwọn Agent Tí A Ṣe Àtìlẹ́yìn Fún
 

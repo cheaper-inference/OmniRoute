@@ -14,6 +14,7 @@ const combosDb = await import("../../src/lib/db/combos.ts");
 const compressionDb = await import("../../src/lib/db/compression.ts");
 const compressionCombosDb = await import("../../src/lib/db/compressionCombos.ts");
 const compressionAnalyticsDb = await import("../../src/lib/db/compressionAnalytics.ts");
+const { getContextTokenBreakdown } = await import("../../src/lib/db/contextTokenAnalytics.ts");
 const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
 const { estimateTokens, getTokenLimit } = await import("../../open-sse/services/contextManager.ts");
 const { resetAllCircuitBreakers } = await import("../../src/shared/utils/circuitBreaker.ts");
@@ -146,6 +147,11 @@ test("chatCore direct: global compression disable suppresses styles with Auto-Cl
     await coreStyleReachesUpstream({ enabled: false, autoClarity: false, panel: false }),
     false
   );
+  assert.ok(await waitForCallLogSaves(30_000));
+  const breakdown = getContextTokenBreakdown("day");
+  assert.equal(breakdown.requests, 1);
+  assert.ok(breakdown.totals.messages > 0);
+  assert.equal(breakdown.totals.output, 5);
 });
 
 test("chatCore integration: compressContext called proactively when context exceeds 85% threshold", async () => {

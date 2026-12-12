@@ -93,71 +93,69 @@
 
 ---
 
-## حصہ 3 — معیار کی جانچ کے مقامات کا مکمل کیٹلاگ (قابلِ منتقلی)
+## حصہ 3 — کوالٹی چیک پوائنٹس کا مکمل کیٹلاگ (پورٹ ایبل)
 
-ذیل کی 12 اقسام دوبارہ قابلِ استعمال شکل میں "معیار کا نظام" ہیں۔ ہر ایک میں
-**مقصد** (کس چیز کی حفاظت کرنی ہے)، **ہمارے زیرِ استعمال ٹولز** اور کسی بھی اسٹیک پر اسے نقل کرنے کے لیے **ٹول سے آزاد متبادل**
-درج ہیں۔
+ذیل میں 12 زمرے دوبارہ قابل استعمال شکل میں "کوالٹی سسٹم" ہیں۔ ہر ایک کی فہرست** مقصد** (کیا حفاظت کرنا ہے)،** ٹولز جو ہم استعمال کرتے ہیں۔** اور** ٹول-ایگنوسٹک مساوی** کسی بھی اسٹیک پر نقل کرنے کے لیے۔
 
-### 1. انداز اور فارمیٹنگ (قطعی، تیز)
+### 1. انداز اور فارمیٹنگ (تعمیری، تیز)
 
-- **OmniRoute:** lint-staged کے ذریعے Prettier + ESLint (pre-commit)، 2-spaces/double-quotes/100col۔
-- **عمومی:** خودکار طور پر درست کیا جا سکنے والا ایک فارمیٹر + ایک لنٹر، جو staged فائلوں پر pre-commit میں چلیں۔
+- **OmniRoute:** Prettier + ESLint بذریعہ لنٹ اسٹیج (پری کمٹ)، 2-spaces/double-quotes/100col.
+- **عام:** ایک آٹو فکس ایبل فارمیٹر + ایک لنٹر، اسٹیجڈ فائلوں پر پری کمٹ میں چل رہا ہے۔
 
 ### 2. اقسام
 
-- **OmniRoute:** `typecheck:core` (روکنے والا) + `typecheck:noimplicit:core` (مشاورتی) + `type-coverage` ریچٹ 92.17% + ہر فائل کے لیے any-budget۔
-- **عمومی:** CI میں سخت typecheck + ریچٹ شدہ type-coverage میٹرک + ہر فائل کے لیے `any`/escape-hatch بجٹ۔
+- **OmniRoute:** `typecheck:core` (بلاکنگ) + `typecheck:noimplicit:core` (مشورہ) + `type-coverage` ratchet 92.17% + فی فائل کوئی بھی بجٹ۔
+- **عام:** CI + میں سخت قسم کی جانچ پڑتال کی گئی قسم کی کوریج میٹرک + فی فائل `any`/ escape-hatch بجٹ۔
 
-### 3. ٹیسٹس (شدت)
+### 3. ٹیسٹ (شدت)
 
-- **OmniRoute:** 2 غیر متداخل رنرز (Node native + vitest)، 8 shards، مجموعی coverage 60/60/60/60 + ریچٹ ~76% + **اہم ماڈیولز کے لیے 8 فی ماڈیول کم از کم حدیں** + راتانہ property tests + راتانہ **mutation testing**۔
-- **عمومی:** ٹیسٹ رنر (یا رنرز) + coverage کی **مطلق** کم از کم حد (صفر سے بچاؤ) + coverage **ریچٹ** (تنزلی سے بچاؤ) + **زیادہ خطرے والے کوڈ کے لیے فی ماڈیول کم از کم حدیں** (Goodhart سے بچاؤ) + خالص منطق کے لیے property-based ٹیسٹنگ + ٹیسٹ کے معیار کی حقیقی پیمائش کے طور پر راتانہ **mutation testing**۔
+- **OmniRoute:** 2 نان اوور لیپنگ رنر (نوڈ مقامی + vitest)، 16 یونٹ شارڈز، عالمی کوریج 60/60/60/60 + ratchet ~ 76% +** اہم ماڈیولز کے لیے 8 فی ماڈیول فرش** + رات کے وقت پراپرٹی ٹیسٹ +** اتپریورتن ٹیسٹنگ** رات کو
+- **عام:** ٹیسٹ رنر ( + )** مطلق** کوریج فلور (اینٹی صفر) + کوریج** شافٹ** (اینٹی رجعت) +** ہائی رسک کوڈ کے لیے فی ماڈیول فرش** (اینٹی گڈ ہارٹ) + پراپرٹی پر مبنی خالص منطق + کے لیے** اتپریورتن ٹیسٹنگ** رات کو ٹیسٹ کے معیار کے حقیقی پیمانہ کے طور پر۔
 
-### 4. ٹیسٹ پالیسی (ہیرا پھیری سے بچاؤ)
+### 4. ٹیسٹ پالیسی (اینٹی گیمنگ)
 
-- **OmniRoute:** `pr-test-policy` (پروڈکشن کوڈ کے لیے ٹیسٹ لازم ہے)، `check-test-masking` (کمزور کیے گئے asserts کو روکتا ہے)، `pr-evidence` (کامیابی کے دعوے کے لیے ثبوت کا بلاک لازم ہے)، `test-discovery` (ہر ٹیسٹ کو کوئی رنر جمع کرتا ہے)۔
-- **عمومی:** "نیا کوڈ ⇒ نیا ٹیسٹ" گیٹ + ہٹائے گئے assert/tautology کا کھوج کار + ثبوت کی شرط (TDD یا فعال ٹیسٹ) + یہ ضمانت کہ کوئی ٹیسٹ globs سے باہر یتیم نہ رہ جائے۔
+- **OmniRoute:** `pr-test-policy` (پروڈ کوڈ کے لیے ایک ٹیسٹ کی ضرورت ہوتی ہے)، `check-test-masking` (کمزور دعوے کے بلاکس)، `pr-evidence` (کامیابی کے دعوے کے لیے ثبوت بلاک کی ضرورت ہوتی ہے)، `test-discovery` (ہر ٹیسٹ جو ایک رنر کے ذریعے جمع کیا جاتا ہے)۔
+- **عام:** "نیا کوڈ ⇒ نیا ٹیسٹ" گیٹ + assert-removed/tautology ڈیٹیکٹر + ثبوت کی ضرورت (TDD یا زندہ ٹیسٹ) + اس بات کی ضمانت دیتا ہے کہ گلوبز سے باہر کوئی ٹیسٹ یتیم نہیں ہے۔
 
-### 5. پیچیدگی اور کوڈ کی صحت (ریچٹس)
+### 5. پیچیدگی اور کوڈ کی صحت (راچٹس)
 
-- **OmniRoute:** ESLint-warnings (3769↓)، jscpd duplication (5.72%↓)، cyclomatic+max-lines complexity (1800↓)، cognitive complexity sonarjs (753↓)، dead-code/unused-exports knip (339↓)، ہر فائل کا file-size (منجمد، صرف کمی)، circular-deps (حسبِ ضرورت Tarjan، روکنے والا)۔
-- **عمومی:** صحت کے ہر میٹرک کو ریچٹ کریں (تنبیہات، نقل، cyclomatic **اور** cognitive پیچیدگی، مردہ کوڈ، فائل کا حجم، import چکر)۔ سمت ہمیشہ "تنزلی نہ ہو" ہو۔
+- **OmniRoute:** ESLint-انتباہات (3769 ↓) , jscpd نقل (5.72%↓) , cyclomatic + max-lines complexity (1800 ↓) , علمی پیچیدگی سونارجس (753 ↓) , dead-code/unused-exports knip (339 ,↓ فائل) صرف سکڑیں)، سرکلر ڈیپس (کسٹم ٹارجن، بلاکنگ)۔
+- **عام:** ہر ہیلتھ میٹرک (انتباہات، نقل، سائکلومیٹک** اور** علمی پیچیدگی، ڈیڈ کوڈ، فائل کا سائز، درآمدی چکر)۔ سمت ہمیشہ "پیچھے نہ جائیں"۔
 
-### 6. جامد سکیورٹی (SAST + secrets)
+### 6. جامد سیکورٹی (SAST + راز)
 
-- **OmniRoute:** CodeQL (alerts ریچٹ = 0)، gitleaks (`[extend] useDefault=true` — انتہائی اہم!)، SonarQube، حسبِ ضرورت سکیورٹی قواعد (public-creds، error-helper، route-guard-membership، route-validation)۔
-- **عمومی:** alert ریچٹ کے ساتھ SAST (CodeQL/Sonar/semgrep) + **وراثت میں ملنے والے پہلے سے طے شدہ ruleset** کے ساتھ secrets scanner (پہلے سے طے شدہ ترتیب کو override کرنے والی حسبِ ضرورت ترتیب = اندھا پن) + منصوبے کے لیے مخصوص Hard Rule سکیورٹی گیٹس۔
+- **OmniRoute:** CodeQL (ratchet alerts = 0)، gitleaks (`[extend] useDefault=true` — اہم!)، SonarQube، اپنی مرضی کے حفاظتی اصول (عوامی کریڈٹ، ایرر ہیلپر، روٹ گارڈ ممبرشپ، روٹ کی توثیق)۔
+- **عام:** SAST (CodeQL/Sonar/semgrep) الرٹ ratchet + راز سکینر کے ساتھ** وراثت میں پہلے سے طے شدہ اصول** (کسٹم کنفیگریشن جو ڈیفالٹ = بلائنڈ کو اوور رائیڈ کرتی ہے) + پروجیکٹ کے لیے مخصوص ہارڈ رول سیکیورٹی گیٹس۔
 
-### 7. سپلائی چین (dependencies)
+### 7. سپلائی چین (انحصار)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA)، license-checker (SPDX allowlist)، lockfile-lint (HTTPS+sha512+registry)، `check-deps` anti-slopsquatting (allowlist + عمر ≥72h)۔
-- **عمومی:** متعدد ذرائع والا SCA + لائسنس allowlist + lockfile کی سالمیت کی جانچ + عمر/typosquatting کی جانچ کے ساتھ dependency allowlist + گروپ شدہ update bot۔
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA) , لائسنس چیکر (SPDX اجازت فہرست ) , lockfile-lint (HTTPS+ sha512 + رجسٹری ) , `check-deps` اینٹی slopsquatting (اجازت دی ≥+ )۔
+- **عام:** ملٹی سورس SCA + لائسنس کی اجازت فہرست + لاک فائل انٹیگریٹی چیک + انحصار کی اجازت کی فہرست age/typosquatting چیک + گروپ اپ ڈیٹ بوٹ کے ساتھ۔
 
-### 8. سپلائی چین (build اور release)
+### 8. سپلائی چین (تعمیر اور ریلیز)
 
-- **OmniRoute:** SBOM (CycloneDX + syft)، SLSA provenance (`--provenance`)، OpenSSF Scorecard (ہفتہ وار)، workflow کی مضبوطی (zizmor: artipacked→`persist-credentials:false`، cache-poisoning، token-permissions)۔
-- **عمومی:** publish کرتے وقت SBOM بنائیں + دستخط شدہ provenance (SLSA L2+) + مقررہ شیڈول پر Scorecard + تمام workflows کو مضبوط بنائیں (کم از کم اختیارات والے tokens، non-pusher checkout پر کوئی محفوظ شدہ credentials نہیں، actions کو SHA کے ذریعے pin کیا گیا ہو)۔
+- **OmniRoute:** SBOM (CycloneDX + syft ) , SLSA provenance (`--provenance`) , OpenSSF اسکور کارڈ ( ہفتہ وار ) ، ورک فلو سختی ( Zizmor : artipacked → `persist-credentials:false`, cache- poisoning , token- permissions )۔
+- **عام:** شائع کرنے پر SBOM تیار کریں + سائنڈ پرووینس (SLSA L2 +) + شیڈولڈ اسکور کارڈ + تمام ورک فلو کو سخت کرتا ہے (کم از کم استحقاق کے ٹوکنز، نان پشر چیک آؤٹ پر کوئی مستقل اسناد نہیں، SHA کے ذریعے پن کی گئی کارروائیاں)۔
 
 ### 9. معاہدے اور API
 
-- **OmniRoute:** oasdiff (breaking-change OpenAPI)، schemathesis (راتانہ contract fuzz)، openapi-coverage (دستاویزی routes کا %، ریچٹ 38.3%)، openapi-security-tiers (spec بمقابلہ route-guard)۔
-- **عمومی:** breaking-change contract diff (oasdiff/buf) + spec کے خلاف property-based fuzz (schemathesis) + دستاویزی coverage کا ریچٹ + spec↔code مطابقت۔
+- **OmniRoute:** oasdiff (بریکنگ چینج OpenAPI)، اسکیمیتھیسس (معاہدہ فز نائٹ)، اوپنپی کوریج (% دستاویزی راستے، 38.3٪)، اوپنپی-سیکیورٹی-ٹیرز (اسپیک بمقابلہ روٹ گارڈ)۔
+- **عام:** بریکنگ چینج کنٹریکٹ ڈِف (oasdiff/buf) + پراپرٹی پر مبنی fuzz کے خلاف spec (schemathesis) + ratcheted دستاویزات کی کوریج + spec ↔ کوڈ مستقل مزاجی۔
 
-### 10. دستاویزات اور i18n (بوسیدگی سے بچاؤ)
+### 10. Docs اور i18n (اینٹی روٹ)
 
-- **OmniRoute:** docs-sync (عکس شدہ versions)، docs-counts-sync (دستاویزات کے اعداد بمقابلہ کوڈ)، env-doc-sync، doc-links، fabricated-docs، cli-i18n، i18n-ui-coverage (`--threshold=65` + ریچٹ 80.1%)۔
-- **عمومی:** دستاویزات اور کوڈ کے درمیان versions/counts/env-vars کو ہم آہنگ کریں (گیٹ، محض اعتماد نہیں) + داخلی links کی توثیق کریں + i18n coverage کو ریچٹ کریں۔
+- **OmniRoute:** docs-sync (مرر شدہ ورژن)، docs-counts-sync (دستاویزات بمقابلہ کوڈ میں نمبرز)، env-doc-sync، doc-links، fabricated-docs، cli-i18n، i18n-ui-coverage (`--threshold=65` + ratchet 80.1%)۔
+- **عام:** دستاویزات اور کوڈ کے درمیان versions/counts/env-vars مطابقت پذیر بنائیں (گیٹ، اعتماد نہیں) + اندرونی روابط کی توثیق کریں + ratcheted i18n کوریج۔
 
-### 11. واہمہ سازی سے بچاؤ / مطابقت (نایاب زمرہ)
+### 11. اینٹی ہیلوسینیشن / مستقل مزاجی (نایاب زمرہ)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ فعال symbol)، provider-consistency، fetch-targets (client fetch ⇒ حقیقی route)، docs-symbols، db-rules (Hard Rules #2/#5)، migration-numbering۔
-- **عمومی:** ہر "نقل شدہ واحد ماخذِ حقیقت" (registry، string dispatch، تہوں کے درمیان حوالہ جات) کے لیے ایسا گیٹ جو ثابت کرے کہ دونوں اطراف مطابقت رکھتے ہیں۔ یہ اس بوسیدگی کو پکڑتا ہے جسے typecheck/test نہیں پکڑتے۔
+- **OmniRoute:** معروف علامتیں (سٹرنگ ڈسپیچ ⇒ زندہ علامت)، فراہم کنندہ-مستقل، بازیافت-اہداف (کلائنٹ کی بازیافت ⇒ اصلی راستہ)، دستاویزات-علامتیں، db-قواعد (Hard Rules #2/#5)، منتقلی-نمبرنگ۔
+- **عام:** ہر "ڈپلیکیٹڈ سورس آف سچ" (رجسٹری، سٹرنگ ڈسپیچ، کراس لیئر ریفرینسز) کے لیے، ایک ایسا گیٹ جو ثابت کرتا ہے کہ دونوں اطراف مماثل ہیں۔ اس سڑ کو پکڑتا ہے جو typecheck/test نہیں کرتا۔
 
-### 12. لچک اور ڈومین (پروڈکٹ کے لیے مخصوص)
+### 12. لچک اور ڈومین (مصنوعات کے لیے مخصوص)
 
-- **OmniRoute:** chaos (fault-injection)، heap-growth (leak)، k6 (soak)، promptfoo+garak (LLM red-team OWASP LLM Top 10)، لچک کے 3 قوانین (circuit-breaker/cooldown/lockout)۔
-- **عمومی:** **اپنے** ڈومین کی ناکامی کی صورتوں کی نشان دہی کریں اور ہر ایک کے لیے ایک گیٹ رکھیں (چاہے وہ راتانہ ہی کیوں نہ ہو)۔ AI ایپس کے لیے: injection red-team۔ تقسیم شدہ نظاموں کے لیے: chaos + leak + soak۔
+- **OmniRoute:** افراتفری (فالٹ-انجیکشن)، ہیپ گروتھ (لیک)، کے 6 (سوک)، پرامپٹفو + گارک (LLM red-team OWASP LLM Top 10)، 3 لچک کے قوانین (circuit-breaker/cooldown/lockout)۔
+- **عام:** کی ناکامی کے طریقوں کی شناخت کریں** آپ کا** ڈومین اور ہر ایک کے لیے ایک گیٹ (چاہے رات کو ہو)۔ AI ایپس کے لیے: انجیکشن ریڈ ٹیم۔ تقسیم شدہ نظاموں کے لیے: افراتفری + لیک + لینا۔
 
 ---
 

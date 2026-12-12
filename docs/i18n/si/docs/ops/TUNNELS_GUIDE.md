@@ -4,20 +4,15 @@
 
 ---
 
-> **සත්යයේ මූලාශ්රය:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **අවසන් වරට යාවත්කාලීන කළේ:** 2026-06-28 — v3.8.40
+> **සත්‍ය මූලාශ්‍රය:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute හට tunnel backend තුනක් හරහා එහි දේශීය server එක (`http://localhost:20128`) පොදු
-අන්තර්ජාලයට නිරාවරණය කළ හැක. මෙය පහත අවස්ථා සඳහා ප්රයෝජනවත් වේ:
+OmniRoute එහි දේශීය සේවාදායකය (`http://localhost:20128`) උමං පසුබිම් තුනක් හරහා පොදු අන්තර්ජාලයට නිරාවරණය කළ හැක. මෙය ප්රයෝජනවත් වේ:
 
-- පොදුවේ ප්රවේශ විය හැකි redirect URL එකක් අවශ්ය වන cloud provider (Antigravity, Gemini, Cursor) වෙතින් ලැබෙන
-  OAuth callback.
-- VM එකක් deploy නොකර ඔබගේ දේශීය instance එක කණ්ඩායම් සාමාජිකයන් සමඟ බෙදා ගැනීම.
-- ජංගම, දුරස්ථ, හෝ ජාල අතර පරීක්ෂණ.
+- ප්‍රසිද්ධියේ ළඟා විය හැකි යළි-යොමුවීම් URL අවශ්‍ය වන ක්ලවුඩ් සපයන්නන්ගෙන් (Antigravity, Gemini, Cursor)OAuth ආපසු කැඳවීම්.
+- VM යෙදවීමකින් තොරව කණ්ඩායම් සගයන් සමඟ ඔබේ දේශීය අවස්ථාව බෙදා ගැනීම.
+- ජංගම, දුරස්ථ හෝ හරස් ජාල පරීක්ෂාව.
 
-backend තුනම process එක තුළම කළමනාකරණය කෙරේ — OmniRoute විසින් dashboard එකෙන් හෝ REST API එකෙන් අදාළ
-binary එක හෝ SDK එක ආරම්භ/නවත්වයි. reverse-proxy හෝ systemd සැකසුමක්
-අවශ්ය නොවේ.
+පසුබිම් තුනම ක්‍රියාවලියේදී කළමනාකරණය කරනු ලැබේ — OmniRoute starts/stops යටින් පවතින ද්විමය හෝ SDK උපකරණ පුවරුවෙන් හෝ REST API. ප්‍රතිලෝම ප්‍රොක්සි හෝ systemd පිහිටුවීම් අවශ්‍ය නොවේ.
 
 ## backend පිළිබඳ කෙටි සාරාංශයක්
 

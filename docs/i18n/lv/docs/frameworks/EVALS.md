@@ -4,24 +4,17 @@
 
 ---
 
-> **Patiesais avots:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Pēdējo reizi atjaunināts:** 2026-06-28 — v3.8.40
+> **Patiesības avots:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
 
-OmniRoute ietver vispārīgu novērtēšanas ietvaru, ko varat izmantot, lai salīdzinoši pārbaudītu maršrutēšanas konfigurācijas, atsevišķus pakalpojumu sniedzējus/modeļus vai komplektācijā iekļautos „zelta kopas” komplektus.
-Izmantojiet to, lai pārbaudītu maršrutēšanas izmaiņas, validētu jaunus pakalpojumu sniedzējus un kontrolētu laidienus pirms to novirzīšanas uz produkcijas datplūsmu.
+OmniRoute piegādā vispārīgu novērtēšanas sistēmu, ko varat izmantot, lai salīdzinātu maršrutēšanas konfigurācijas, vienu providers/models vai komplektētos "zelta komplekta" komplektus. Izmantojiet to, lai pārbaudītu maršrutēšanas izmaiņas, apstiprinātu jaunus pakalpojumu sniedzējus un vārtu izlaidumus pirms to reklamēšanas produkcijas datplūsmā.
 
-Ietvaru veido:
+Ietvars tiek īstenots šādi:
 
-- Tīrs izpildītājs (`src/lib/evals/evalRunner.ts`), kas reģistrē atmiņā iebūvētos
-  komplektus, novērtē izvades atbilstoši sagaidāmajiem kritērijiem un apkopo
-  rezultātu kartes.
-- Persistences slānis (`src/lib/db/evals.ts`) pielāgotiem (lietotāju definētiem) komplektiem
-  un vēsturiskajiem izpildes datiem SQLite datubāzē.
-- Orķestrācijas slānis (`src/lib/evals/runtime.ts`), kas izpilda katru gadījumu,
-  nosūtot reālus izsaukumus uz `POST /v1/chat/completions`, reģistrē latentumu
-  un izvades un saglabā izpildes rezultātus.
-- REST galapunkti zem `/api/evals/*` (tikai ar pārvaldības autentifikāciju).
-- Informācijas paneļa sadaļa `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
+- Tīrs skrējējs (`src/lib/evals/evalRunner.ts`), kas reģistrē atmiņā iebūvētos komplektus, novērtē rezultātus atbilstoši paredzamajiem kritērijiem un apkopo rezultātu kartes.
+- Noturības slānis (`src/lib/db/evals.ts`) pielāgotiem (lietotāja definētiem) komplektiem un vēsturiskām darbībām SQLite.
+- Orķestrācijas slānis (`src/lib/evals/runtime.ts`), kas izpilda katru gadījumu, nosūtot reālus izsaukumus uz `POST /v1/chat/completions`, tver latentumu un izvades un turpina izpildi.
+- REST galapunkti zem `/api/evals/*` (tikai pārvaldības autentifikācija).
+- Informācijas paneļa virsma pie `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Jēdzieni
 
@@ -183,16 +176,13 @@ Gadījumi tiek izpildīti **secīgi**. Pašlaik nav paralēlas izpildes karoga.
 
 ## Informācijas panelis
 
-Lietotāja saskarne atrodas sadaļā `Informācijas panelis → Lietojums → Novērtējumi`
-(`src/app/(dashboard)/dashboard/usage/components/EvalsTab.tsx`). Tajā varat:
+UI dzīvo `Dashboard → Usage → Evals` (`src/app/(dashboard)/dashboard/usage/components/EvalsTab.tsx`). No turienes jūs varat:
 
-- Pārlūkot iebūvētos un pielāgotos komplektus, priekšskatot katru gadījumu.
-- Izveidot, rediģēt un dzēst pielāgotus komplektus, izmantojot gadījumu veidotāju.
-- Izvēlēties mērķi (komplekta noklusējumi / modelis / kombinācija), pēc izvēles otru
-  `compareTarget` un API atslēgu, un pēc tam palaist izpildi pēc pieprasījuma.
-- Pārskatīt izpilžu vēsturi, katra gadījuma sekmīgo/nesekmīgo rezultātu, latentumu un reģistrētās izvades.
-- Skatīt mainīgo rezultātu kopsavilkumu, kas apkopots no jaunākās izpildes katrā
-  `(suite, target)` tvērumā.
+- Pārlūkojiet iebūvētos un pielāgotos komplektus, izmantojot katra gadījuma priekšskatījumu.
+- Create/edit/delete pielāgoti komplekti ar korpusa veidotāju.
+- Izvēlieties mērķi (komplekta noklusējuma iestatījumi/modelis/kombinācija), pēc izvēles otru `compareTarget`, pēc izvēles API taustiņu un pēc tam palaidiet pēc pieprasījuma.
+- Pārbaudiet palaišanas vēsturi, katra gadījuma pass/fail, latentumu un uzņemtās izvades.
+- Skatiet slīdošo rādītāju karti, kas apkopota par jaunāko `(suite, target)` darbības jomu.
 
 ## Saistība ar automātiskās novērtēšanas RFC
 
