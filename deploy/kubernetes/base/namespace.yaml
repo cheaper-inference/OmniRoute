@@ -5,3 +5,16 @@ metadata:
   labels:
     app.kubernetes.io/name: omniroute
     app.kubernetes.io/part-of: omniroute
+    # Pod Security Admission. The pod already satisfies `restricted` — it runs
+    # as 1000 with runAsNonRoot, a RuntimeDefault seccomp profile, no privilege
+    # escalation and ALL capabilities dropped — so enforcing it here rejects a
+    # future change that quietly drops one of those, rather than changing what
+    # runs today.
+    #
+    # audit and warn are pinned to the same level on purpose: with only
+    # `enforce` set, a rejected pod appears as a ReplicaSet event and nothing
+    # else, which is a confusing thing to debug.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

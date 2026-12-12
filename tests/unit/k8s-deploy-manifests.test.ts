@@ -40,6 +40,10 @@ interface Probe {
 
 interface Container {
   ports?: { containerPort?: number; name?: string }[];
+  securityContext?: {
+    allowPrivilegeEscalation?: boolean;
+    capabilities?: { drop?: string[] };
+  };
   resources?: { limits?: { memory?: string }; requests?: { memory?: string } };
   lifecycle?: { preStop?: { exec?: { command?: string[] } } };
   livenessProbe?: Probe;
@@ -49,7 +53,11 @@ interface Container {
 
 interface K8sDoc {
   kind?: string;
-  metadata?: { name?: string; annotations?: Record<string, string> };
+  metadata?: {
+    name?: string;
+    annotations?: Record<string, string>;
+    labels?: Record<string, string>;
+  };
   spec?: {
     replicas?: number;
     strategy?: { type?: string };
@@ -57,7 +65,12 @@ interface K8sDoc {
     storageClassName?: string;
     ingressClassName?: string;
     template?: {
-      spec?: { containers?: Container[]; terminationGracePeriodSeconds?: number };
+      spec?: {
+        containers?: Container[];
+        terminationGracePeriodSeconds?: number;
+        automountServiceAccountToken?: boolean;
+        securityContext?: { runAsNonRoot?: boolean; seccompProfile?: { type?: string } };
+      };
     };
   };
   data?: Record<string, string>;
@@ -576,4 +589,39 @@ test("the chart refuses to render more than one replica", () => {
 test("the chart keeps the SQLite volume on uninstall", () => {
   const pvcTpl = fs.readFileSync(path.join(HELM_DIR, "templates/pvc.yaml"), "utf8");
   assert.match(pvcTpl, /helm\.sh\/resource-policy: keep/);
+});
+
+// ── Pod Security Admission and the ServiceAccount token (#21312) ─────────────
+
+test("the base namespace enforces restricted Pod Security Admission", () => {
+  const ns = firstOfKind(loadYaml<K8sDoc>("deploy/kubernetes/base/namespace.yaml"), "Namespace");
+  const labels = required(ns.metadata?.labels, "namespace labels");
+  for (const mode of ["enforce", "audit", "warn"]) {
+    assert.equal(
+      labels[`pod-security.kubernetes.io/${mode}`],
+      "restricted",
+      `${mode} must match the others, or a rejection shows up only as a ReplicaSet event`
+    );
+  }
+});
+
+test("the pod still satisfies restricted PSA", () => {
+  // Enforcing restricted on the namespace turns each of these into a hard
+  // admission failure rather than a review comment. If a change here is
+  // deliberate, the namespace label has to move with it.
+  const dep = firstOfKind(loadYaml<K8sDoc>("deploy/kubernetes/base/deployment.yaml"), "Deployment");
+  const pod = required(dep.spec?.template?.spec, "pod spec");
+  assert.equal(pod.securityContext?.runAsNonRoot, true);
+  assert.equal(pod.securityContext?.seccompProfile?.type, "RuntimeDefault");
+  const container = required(pod.containers?.[0], "omniroute container");
+  assert.equal(container.securityContext?.allowPrivilegeEscalation, false);
+  assert.deepEqual(container.securityContext?.capabilities?.drop, ["ALL"]);
+});
+
+test("the base pod does not mount a ServiceAccount token", () => {
+  // OmniRoute never calls the Kubernetes API. The base defines no
+  // ServiceAccount, so this has to be set on the pod — the Helm chart sets it
+  // on its own ServiceAccount instead.
+  const dep = firstOfKind(loadYaml<K8sDoc>("deploy/kubernetes/base/deployment.yaml"), "Deployment");
+  assert.equal(dep.spec?.template?.spec?.automountServiceAccountToken, false);
 });

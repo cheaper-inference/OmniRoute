@@ -33,6 +33,12 @@ spec:
       # WAL into the next boot. The budget is a ceiling, not a delay: a healthy
       # pod still exits in ~45s.
       terminationGracePeriodSeconds: 300
+      # OmniRoute never calls the Kubernetes API, so the default ServiceAccount
+      # token has no use here and mounting it only widens what a compromised
+      # process can reach. The Helm chart already sets this on its own
+      # ServiceAccount; the Kustomize base defines no ServiceAccount at all and
+      # runs under `default`, so it has to be set on the pod.
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         # 1000 = the `node` user in the published image.
