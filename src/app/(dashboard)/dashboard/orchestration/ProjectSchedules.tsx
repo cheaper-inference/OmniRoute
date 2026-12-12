@@ -15,7 +15,12 @@ function reference(row?: Schedule) {
 }
 
 function needsAttention(row: Schedule) {
-  return !!row.lease || row.unreported || (row.paused && row.last?.status === "waiting_approval");
+  return (
+    !!row.lease ||
+    row.unreported ||
+    !!row.review ||
+    (row.paused && row.last?.status === "waiting_approval")
+  );
 }
 
 // A dismissed dialog must not signal that a pending run is idle. Retain
@@ -64,6 +69,7 @@ function useScheduleFeed(open: boolean, paused: boolean) {
 function useSchedules() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [mutationFailed, setMutationFailed] = useState(false);
   const [edit, setEdit] = useState<Schedule | "new">();
   const [confirm, setConfirm] = useState<Confirmation>();
   const { data, setData, error, setError, reload, outstanding, setOutstanding } = useScheduleFeed(
@@ -76,10 +82,11 @@ function useSchedules() {
     setConfirm(undefined);
     setData(undefined);
     setError(false);
+    setMutationFailed(false);
   };
   const mutate = async (input: { action: string; [key: string]: unknown }) => {
     setBusy(true);
-    setError(false);
+    setMutationFailed(false);
     try {
       const response = await fetch(endpoint, {
         method: "POST",
@@ -90,7 +97,7 @@ function useSchedules() {
       if (input.action === "test") setOutstanding(true);
       setEdit(undefined);
     } catch {
-      setError(true);
+      setMutationFailed(true);
     } finally {
       setConfirm(undefined);
       setBusy(false);
@@ -103,6 +110,7 @@ function useSchedules() {
     data,
     busy,
     error,
+    mutationFailed,
     edit,
     setEdit,
     confirm,
@@ -127,13 +135,13 @@ function RunActions({
   const t = useLabels();
   const { busy, setEdit, mutate, setConfirm } = controls;
   const { lease, paused } = schedule;
-  const locked = busy || !!lease || schedule.unreported;
+  const locked = busy || !!lease;
   return (
     <div className="flex flex-wrap gap-2">
       <Button
         variant="outline"
         size="sm"
-        disabled={!online || locked}
+        disabled={!online || locked || !!schedule.review}
         onClick={() => setEdit(schedule)}
       >
         {t("edit")}
@@ -141,7 +149,7 @@ function RunActions({
       <Button
         variant="outline"
         size="sm"
-        disabled={!online || locked || paused}
+        disabled={!online || locked || paused || !!schedule.review}
         onClick={() => void mutate({ action: "test", ...reference(schedule) })}
       >
         {t("test")}
@@ -159,7 +167,7 @@ function RunActions({
         <Button
           variant="outline"
           size="sm"
-          disabled={busy || schedule.unreported}
+          disabled={busy}
           onClick={() => void mutate({ action: "pause", ...reference(schedule) })}
         >
           {t("pause")}
@@ -168,7 +176,7 @@ function RunActions({
       <Button
         variant="destructive-ghost"
         size="sm"
-        disabled={locked}
+        disabled={locked || schedule.unreported}
         onClick={() => setConfirm({ row: schedule, action: "remove" })}
       >
         {t("remove")}
@@ -199,7 +207,15 @@ function ScheduleDetails({
   const t = useLabels();
   const online = isOnline(schedule, grants);
   const { id, project, plan, lease, last, revision, paused } = schedule;
-  const state = paused ? "paused" : lease ? "running" : online ? "online" : "offline";
+  const state = schedule.review
+    ? "waiting_approval"
+    : paused
+      ? "paused"
+      : lease
+        ? "running"
+        : online
+          ? "online"
+          : "offline";
   return (
     <section key={id} className="space-y-2 border-t border-border pt-4 text-sm">
       <h3 className="ci-heading break-words" data-size="sm">
@@ -292,7 +308,12 @@ function ConfirmChange({ controls }: { controls: Controls }) {
           confirmText={t(confirm.action)}
           onClose={() => setConfirm(undefined)}
           onConfirm={() =>
-            mutate({ action: confirm.action, ...reference(confirm.row), approved: true })
+            mutate({
+              action: confirm.action,
+              ...reference(confirm.row),
+              reviewId: confirm.row.review ? confirm.row.last?.id : undefined,
+              approved: true,
+            })
           }
         />
       )}
@@ -325,7 +346,8 @@ export function ProjectSchedules() {
         title={t(edit ? (row ? "edit" : "new") : "title")}
       >
         <div className="space-y-4">
-          {error && <p role="alert">{t(data ? "changed" : "unavailable")}</p>}
+          {error && <p role="alert">{t("unavailable")}</p>}
+          {controls.mutationFailed && <p role="alert">{t("changed")}</p>}
           {!data && !error && <p role="status">{t("loading")}</p>}
           {data && edit && (
             <ProjectScheduleForm

@@ -19,9 +19,13 @@ lastUpdated: 2026-12-12
 4. Enter five cron fields and an IANA time zone. For example, `0 9 * * 1-5` in `Asia/Kolkata` runs at 9 am on weekdays. Preview all three upcoming times, check your limits and approve the task. Changing a field clears approval. Editing a saved plan creates a new revision.
 5. Choose **Test without spending**. The Git worker runs the checks. A model controller only checks availability, permission and budget. Open **View latest result** to inspect the outcome.
 
-Press Ctrl+C to stop the launcher. It checks for leases every three seconds. Its project appears offline after 20 seconds without a heartbeat. To poll just once, add `--once --output json`. The server clock runs every ten seconds while schedules exist. It skips missed work by default, including runs over a minute late after a restart. **Catch up once** combines missed occurrences into a single run on reconnect. The cron parser uses the first occurrence of a repeated hour and moves a missing hour forward through the daylight saving gap.
+Press Ctrl+C to stop the launcher. It checks for leases every three seconds. Its project appears offline after 20 seconds without a heartbeat. To poll just once, add `--once --output json`.
 
-The local owner comes from the verified dashboard identity. Password-only sessions have a separate inbox for each sign-in. Pause schedules and stop the worker before changing sessions. A management API key alone cannot open the panel.
+The server clock runs every ten seconds while schedules or pending result deliveries exist. It skips missed work by default, including runs over a minute late after a restart. **Catch up once** combines missed occurrences into a single run on reconnect. If the launcher disconnects before claiming a catch-up, that occurrence stays eligible.
+
+Hashed fields such as `H` use the same seed for preview and dispatch. The cron parser uses the first occurrence of a repeated hour and moves a missing hour forward through the daylight saving gap.
+
+The local owner comes from the verified dashboard identity. Password-only sessions have a separate inbox for each sign-in. Automatic session renewal keeps the same inbox and schedule controls. Pause schedules and stop the worker before changing sessions. A management API key alone cannot open the panel.
 
 ## Use an approved local controller
 
@@ -40,6 +44,12 @@ OmniRoute never picks a replacement account or a cloud runner. The worker sends 
 
 ## Review and recovery
 
-Pause cancels unclaimed work and prevents new runs. A controller already executing may finish. A timed-out or interrupted run requires review before resuming. Only one worker can claim a run and only one writer may hold a checkout at a time. Inspect retained work with `git worktree list`. Separate worktrees are under `DATA_DIR/launch/project-worktrees/<run-id>`. The worker removes a successful worktree only when its commit is unchanged and Git reports no changes, including ignored and untracked files. It never removes the current working directory.
+Pause cancels unclaimed work and prevents new runs. A controller already executing may finish. A blocked, timed-out or interrupted run requires review before resuming. Review the latest result and any charges, stop the old launcher and confirm its controller and subprocesses have exited before choosing **Resume** or **Remove**.
 
-The private activity inbox receives summaries without prompts, paths or command output. The schedules panel keeps the last 20 summaries per schedule. To keep a separate copy, choose the private file destination. Results go to `DATA_DIR/launch/project-results/<owner>/<run-id>.json`. Removing a schedule leaves exported files and retained worktrees intact. Change-only alerts compare successful runs. A failed check always remains visible.
+The launcher records its controller before sending work and checks the process group on Unix. On Windows it checks the controller process directly. Controllers must wait for the request on standard input before acting and must never detach child processes. A lost launcher leaves the checkout reserved for review. Resume schedules a future occurrence without retrying the uncertain run.
+
+Only one worker can claim a run and only one writer may hold a checkout at a time. Inspect retained work with `git worktree list`. Separate worktrees are under `DATA_DIR/launch/project-worktrees/<run-id>`. The worker removes a successful worktree only when its commit is unchanged and Git reports no changes, including ignored and untracked files. It never removes the current working directory.
+
+The private activity inbox receives summaries without prompts, paths or command output. The schedules panel keeps the last 20 summaries per schedule. If the inbox is full, the server queues delivery and continues scheduling. Reviewing a hold through **Resume** clears its inbox entry and keeps its result in the schedule history.
+
+To keep a separate copy, choose the private file destination. Results go to `DATA_DIR/launch/project-results/<owner>/<run-id>.json`. Removing a schedule leaves exported files and retained worktrees intact. Change-only alerts compare successful runs. A failed check always remains visible.

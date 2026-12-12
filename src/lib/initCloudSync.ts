@@ -48,8 +48,8 @@ export async function ensureCloudSyncInitialized() {
       registerBudgetResetJob(registry);
       registerTokenHealthCheck(registry);
       registerLogExportJob(registry);
-      registerProjectClock(registry);
       await registry.startAll();
+      registerProjectClock(registry, true);
 
       initialized = true;
     } catch (error) {

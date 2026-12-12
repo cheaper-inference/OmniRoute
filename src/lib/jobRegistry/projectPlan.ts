@@ -86,6 +86,7 @@ export const resultSchema = z
   })
   .strict();
 export type ProjectResult = z.infer<typeof resultSchema>;
+const pid = z.number().int().positive().max(2147483647);
 const report = resultSchema.omit({ fingerprint: true }).extend({
   id: scopeId,
   at: z.number().int(),
@@ -105,11 +106,14 @@ export const stateSchema = z
     approvedAt: z.number().int(),
     next: z.number().int(),
     catchup: z.boolean(),
+    review: z.object({ worker: pid.optional(), controller: pid.optional() }).strict().nullish(),
     lease: z
       .object({
         id: scopeId,
         at: z.number().int(),
         started: z.number().int(),
+        worker: pid.optional(),
+        controller: pid.optional(),
         phase: z.enum(["pending", "running"]),
         dry: z.boolean(),
       })
@@ -123,12 +127,56 @@ export const stateSchema = z
   .strict();
 export type Schedule = z.infer<typeof stateSchema>;
 
+export const deliverySchema = z
+  .object({
+    owner: scopeId,
+    project: projectLabel,
+    last: report,
+    plan: planSchema.pick({ notify: true, destination: true }),
+    resolved: z.boolean().optional(),
+  })
+  .strict();
+
+// A fresh parse inside a fall-back hour can choose its second occurrence.
+// Compare the local clock with the prior day, including half-hour transitions.
+function localClock(timezone: string) {
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    hourCycle: "h23",
+  });
+  return (instant: number) => {
+    const parts = Object.fromEntries(
+      formatter.formatToParts(instant).map(({ type, value }) => [type, Number(value)])
+    );
+    return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
+  };
+}
+
 export function scheduleTimes(cron: string, timezone: string, now: number) {
   if (cron.trim().split(/\s+/).length !== 5 || cron.length > 80)
     throw new Error("Expected five cron fields");
-  new Intl.DateTimeFormat("en", { timeZone: timezone });
-  const interval = CronExpressionParser.parse(cron, { tz: timezone, currentDate: new Date(now) });
-  return [interval.next().getTime(), interval.next().getTime(), interval.next().getTime()];
+  const wall = localClock(timezone);
+  const fields = cron.trim().replace(/\s+/g, " ");
+  const interval = CronExpressionParser.parse(fields, {
+    tz: timezone,
+    currentDate: new Date(now),
+    hashSeed: fields + "@" + timezone,
+  });
+  const times: number[] = [];
+  const day = 86_400_000;
+  while (times.length < 3) {
+    const candidate = interval.next().getTime();
+    const local = wall(candidate);
+    const shift = wall(candidate - day) + day - local;
+    if (shift > 0 && wall(candidate - shift) === local) continue;
+    times.push(candidate);
+  }
+  return times;
 }
 export function grantMatches(plan: ProjectPlan, grant: RunnerGrant, now: number) {
   return (
@@ -144,4 +192,13 @@ export function grantMatches(plan: ProjectPlan, grant: RunnerGrant, now: number)
       ? plan.credits === 0 && !plan.model && !plan.connection
       : plan.credits > 0 && !!plan.connection && !!plan.model)
   );
+}
+export function processStopped(pid: number | undefined, group = false) {
+  if (!pid) return true;
+  try {
+    process.kill(group && process.platform !== "win32" ? -pid : pid, 0);
+    return false;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ESRCH";
+  }
 }

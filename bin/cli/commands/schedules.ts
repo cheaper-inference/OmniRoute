@@ -33,7 +33,7 @@ export function registerSchedules(program: Command) {
         db = await openProjectJobDb();
         if (!options.once) diagnostics("INFO", "online");
         do {
-          const processed = workerTick(db, resolveDataDir(), directory, grant, options);
+          const processed = await workerTick(db, resolveDataDir(), directory, grant, options);
           if (options.once || processed)
             emit(
               { project: grant.project, runner: grant.runner, processed },

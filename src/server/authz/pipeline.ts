@@ -179,7 +179,10 @@ async function refreshDashboardSessionIfNeeded(
     if (exp - now >= refreshWindowSeconds) return;
 
     // Carry the passkey binding over: deleting the passkey must still end a refreshed session.
-    const freshToken = await mintDashboardSessionToken(secret, { passkeyId: payload.passkeyId });
+    const freshToken = await mintDashboardSessionToken(secret, {
+      passkeyId: payload.passkeyId,
+      inboxScope: payload.inboxScope ?? payload.jti,
+    });
 
     response.cookies.set(DASHBOARD_SESSION_COOKIE, freshToken, {
       httpOnly: true,

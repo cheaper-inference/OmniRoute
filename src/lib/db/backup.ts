@@ -620,9 +620,22 @@ export async function restoreDbBackup(backupId: string, options: RestoreDbBackup
   if (dbRestoreInProgress) throw new DbRestoreInProgressError();
   dbRestoreInProgress = true;
   try {
-    return await restoreDbBackupFromDisk(backupId, options);
+    const result = await restoreDbBackupFromDisk(backupId, options);
+    await reconcileProjectClock();
+    return result;
   } finally {
     dbRestoreInProgress = false;
+  }
+}
+
+async function reconcileProjectClock() {
+  try {
+    const { getJobRegistry } = await import("../jobRegistry");
+    const { registerProjectClock } = await import("../jobs/projectClock");
+    registerProjectClock(getJobRegistry(), true);
+  } catch {
+    // The swap has committed. A service failure must not invite a second restore.
+    console.warn(new Date().toISOString(), "WARNING", "Project clock unavailable after restore");
   }
 }
 

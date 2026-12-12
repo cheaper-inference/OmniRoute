@@ -1,10 +1,16 @@
-import { spawnSync } from "node:child_process";
+import { checkoutRoot, git, run } from "./projectProcess.ts";
 import { createHash } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { basename, isAbsolute, join } from "node:path";
 import { realpathSync, statSync } from "node:fs";
 import { z } from "zod";
-import { buildSafeCliLaunchEnv } from "../../../bin/cli/launch-env.mjs";
-import { claimLease, finishLease, readSchedules, type ProjectDb } from "../db/projectSchedules.ts";
+import {
+  claimLease,
+  finishLease,
+  readSchedules,
+  saveSchedule,
+  type ProjectDb,
+} from "../db/projectSchedules.ts";
 import {
   grantSchema,
   resultSchema,
@@ -22,46 +28,6 @@ export interface WorkerOptions {
   creditLimit?: number;
 }
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
-const env = () => ({
-  ...buildSafeCliLaunchEnv(),
-  GIT_TERMINAL_PROMPT: "0",
-  GIT_OPTIONAL_LOCKS: "0",
-});
-function run(command: string, args: string[], cwd: string, until: number, input?: string) {
-  const timeout = until - Date.now();
-  if (timeout <= 0) throw new Error("Deadline");
-  const result = spawnSync(command, args, {
-    cwd,
-    encoding: "utf8",
-    input,
-    timeout,
-    killSignal: "SIGKILL",
-    env: env(),
-    shell: false,
-    windowsHide: true,
-    maxBuffer: 2 * 1024 * 1024,
-  });
-  if (result.error || result.signal || result.status === null)
-    throw new Error("Local process unavailable");
-  return result;
-}
-function git(cwd: string, until: number, args: string[]) {
-  const result = run(
-    "git",
-    [
-      "-c",
-      "core.hooksPath=" + (process.platform === "win32" ? "NUL" : "/dev/null"),
-      "-c",
-      "core.fsmonitor=false",
-      ...args,
-    ],
-    cwd,
-    until
-  );
-  if (result.status !== 0) throw new Error("Local Git operation failed");
-  return result.stdout;
-}
-
 function checkOptions(options: WorkerOptions) {
   const controller = options.controller;
   if (
@@ -83,7 +49,7 @@ export function workerGrant(
   now: number
 ): RunnerGrant {
   const root = realpathSync(directory);
-  const repo = git(root, Date.now() + 5000, ["rev-parse", "--show-toplevel"]).trim();
+  const repo = checkoutRoot(root);
   if (realpathSync(repo) !== root) throw new Error("Start at the project root");
   checkOptions(options);
   const controller = options.controller;
@@ -114,30 +80,28 @@ const preflight = z
     local: z.literal(true),
   })
   .strict();
-function localController(
+async function localController(
   controller: string,
   workspace: string,
   until: number,
-  request: object
-): unknown {
-  const child = run(
-    process.execPath,
-    ["--", controller],
-    workspace,
-    until,
-    JSON.stringify(request) + "\n"
-  );
+  request: object,
+  authorize: (pid: number) => boolean
+): Promise<unknown> {
+  const child = await run(process.execPath, ["--", controller], workspace, until, {
+    request,
+    authorize,
+  });
   if (child.status !== 0) throw new Error("Controller failed");
   return JSON.parse(child.stdout) as unknown;
 }
 
-function executeController(
+async function executeController(
   row: Schedule,
   workspace: string,
   controller: string,
   until: number,
-  permitted: () => boolean
-): ProjectResult {
+  permitted: (pid?: number) => boolean
+): Promise<ProjectResult> {
   const { model, connection, credits, task } = row.plan;
   const request = {
     version: 1,
@@ -151,7 +115,13 @@ function executeController(
     workspace: row.plan.workspace,
   };
   const proof = preflight.safeParse(
-    localController(controller, workspace, until, { ...request, kind: "preflight" })
+    await localController(
+      controller,
+      workspace,
+      until,
+      { ...request, kind: "preflight" },
+      permitted
+    )
   );
   if (!proof.success || proof.data.model !== model || proof.data.connection !== connection) {
     return { status: "blocked", reason: "permission" };
@@ -161,9 +131,21 @@ function executeController(
   if (row.lease!.dry) return { status: "completed", tests: "skipped" };
   const report = resultSchema
     .extend({ model: z.literal(model!), connection: z.literal(connection!) })
-    .safeParse(localController(controller, workspace, until, { ...request, kind: "run", task }));
-  if (!report.success || report.data.credits === undefined || report.data.credits > credits)
+    .safeParse(
+      await localController(
+        controller,
+        workspace,
+        until,
+        { ...request, kind: "run", task },
+        permitted
+      )
+    );
+  if (!report.success || report.data.credits === undefined)
     return { status: "interrupted", reason: "review" };
+  if (report.data.credits > credits) {
+    const { credits: spent, tokens, changedFiles, tests } = report.data;
+    return { status: "interrupted", reason: "review", credits: spent, tokens, changedFiles, tests };
+  }
   const result = report.data;
   return {
     status: result.status === "completed" && result.tests === "failed" ? "failed" : result.status,
@@ -176,8 +158,8 @@ function executeController(
   };
 }
 
-function gitCheck(workspace: string, until: number): ProjectResult {
-  const status = git(workspace, until, [
+async function gitCheck(workspace: string, until: number): Promise<ProjectResult> {
+  const status = await git(workspace, until, [
     "status",
     "--porcelain=v1",
     "--untracked-files=all",
@@ -185,11 +167,18 @@ function gitCheck(workspace: string, until: number): ProjectResult {
     "--no-renames",
   ]);
   const diff = ["diff", "--no-ext-diff", "--no-textconv"];
-  const unstaged = git(workspace, until, diff);
-  const staged = git(workspace, until, [...diff, "--cached"]);
-  const checks = [[], ["--cached"]].map((flags) =>
-    run("git", ["-c", "core.fsmonitor=false", ...diff, ...flags, "--check"], workspace, until)
-  );
+  const unstaged = await git(workspace, until, diff);
+  const staged = await git(workspace, until, [...diff, "--cached"]);
+  const checks = [];
+  for (const flags of [[], ["--cached"]])
+    checks.push(
+      await run(
+        "git",
+        ["-c", "core.fsmonitor=false", ...diff, ...flags, "--check"],
+        workspace,
+        until
+      )
+    );
   const passed = checks.every((check) => check.status === 0);
   return {
     status: passed ? "completed" : "failed",
@@ -203,55 +192,171 @@ export function disposableWorktree(initial: string, head: string, changes: strin
   return /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(initial) && initial === head && changes === "";
 }
 
-function execute(
+export async function finalizeWorktree(
+  root: string,
+  workspace: string,
+  initial: string,
+  until: number,
+  result: ProjectResult
+): Promise<ProjectResult> {
+  try {
+    const changes = await git(workspace, until, [
+      "status",
+      "--porcelain=v1",
+      "--ignored",
+      "--untracked-files=all",
+      "--ignore-submodules=none",
+      "-z",
+    ]);
+    const head = (await git(workspace, until, ["rev-parse", "--verify", "HEAD"])).trim();
+    if (disposableWorktree(initial, head, changes)) {
+      await git(root, until, ["worktree", "remove", workspace]);
+      return { ...result, retained: false };
+    }
+    return { ...result, status: "waiting_approval", reason: "review", retained: true };
+  } catch {
+    return {
+      ...result,
+      retained: true,
+      status: "interrupted",
+      reason: Date.now() >= until ? "timeout" : "review",
+    };
+  }
+}
+async function execute(
   row: Schedule,
   data: string,
   root: string,
   options: WorkerOptions,
-  permitted: () => boolean
+  permitted: (pid?: number) => boolean
 ) {
   const until = row.lease!.started + row.plan.deadline * 1000;
   let retained = false;
   let initial = "";
   let workspace = root;
-  let result: ProjectResult;
+  let result: ProjectResult = { status: "interrupted", reason: "review" };
   try {
     if (!permitted()) return { status: "skipped", reason: "paused" } as const;
     if (row.plan.workspace === "worktree") {
       const parent = projectWorktreeParent(data);
       workspace = join(parent, row.lease!.id);
-      initial = git(root, until, ["rev-parse", "--verify", "HEAD"]).trim();
-      git(root, until, ["worktree", "add", "--detach", workspace, initial]);
+      initial = (await git(root, until, ["rev-parse", "--verify", "HEAD"])).trim();
+      await git(root, until, ["worktree", "add", "--detach", workspace, initial]);
       retained = true;
     }
     result =
       row.plan.runner === "controller"
-        ? executeController(row, workspace, options.controller!, until, permitted)
-        : gitCheck(workspace, until);
-    if (retained && result.status === "completed") {
-      const changes = git(workspace, until, [
-        "status",
-        "--porcelain=v1",
-        "--ignored",
-        "--untracked-files=all",
-        "--ignore-submodules=none",
-        "-z",
-      ]);
-      const head = git(workspace, until, ["rev-parse", "--verify", "HEAD"]).trim();
-      if (disposableWorktree(initial, head, changes)) {
-        git(root, until, ["worktree", "remove", workspace]);
-        retained = false;
-      } else result = { ...result, status: "waiting_approval", reason: "review" };
-    }
+        ? await executeController(row, workspace, options.controller!, until, permitted)
+        : await gitCheck(workspace, until);
+    if (retained && result.status === "completed")
+      return finalizeWorktree(root, workspace, initial, until, result);
   } catch {
-    result = { status: "interrupted", reason: Date.now() >= until ? "timeout" : "review" };
+    result = {
+      ...result,
+      status: "interrupted",
+      reason: Date.now() >= until ? "timeout" : "review",
+    };
   }
   return { ...result, retained };
 }
 
+function currentRun(db: ProjectDb, row: Schedule) {
+  return readSchedules(db, row.owner).find(
+    (current) =>
+      current.id === row.id &&
+      current.revision === row.revision &&
+      current.lease?.phase === "running" &&
+      current.lease.id === row.lease?.id &&
+      current.lease.started === row.lease.started &&
+      current.lease.worker === process.pid
+  );
+}
+
+// Persist the controller group before giving it any instructions. A crash
+// after this point leaves enough information to refuse an unsafe resume.
+function permitted(db: ProjectDb, row: Schedule, pid?: number) {
+  const current = currentRun(db, row);
+  if (!current || current.paused || current.review) return false;
+  if (Date.now() >= current.lease!.started + current.plan.deadline * 1000) return false;
+  if (!pid) return true;
+  return !!saveSchedule(db, current, { ...current, lease: { ...current.lease!, controller: pid } });
+}
+
+async function runClaim(
+  db: ProjectDb,
+  row: Schedule,
+  data: string,
+  root: string,
+  options: WorkerOptions,
+  grant: RunnerGrant
+) {
+  let seenAt = grant.seenAt;
+  const timer = setInterval(() => {
+    try {
+      const now = Date.now();
+      writeRunnerGrant(data, { ...grant, seenAt: now });
+      seenAt = now;
+    } catch {
+      console.warn(new Date().toISOString(), "WARNING", "Project heartbeat unavailable");
+    }
+  }, 5000);
+  try {
+    const result = await execute(
+      row,
+      data,
+      root,
+      options,
+      (pid) => Date.now() - seenAt < 20000 && permitted(db, row, pid)
+    );
+    return await retryBusyWrite(() => {
+      const current = currentRun(db, row);
+      if (!current) return false;
+      const now = Date.now();
+      const late = now >= current.lease!.started + current.plan.deadline * 1000;
+      const outcome: ProjectResult = late
+        ? { ...result, status: "interrupted", reason: "timeout" }
+        : result;
+      return !!finishLease(db, current, outcome, now);
+    });
+  } finally {
+    clearInterval(timer);
+  }
+}
+
+function contention(error: unknown) {
+  const detail = error as { code?: string; errcode?: number };
+  return (
+    /^SQLITE_(?:BUSY|LOCKED)/.test(detail?.code ?? "") ||
+    (detail?.code === "ERR_SQLITE_ERROR" && [5, 6].includes(detail.errcode ?? 0))
+  );
+}
+
+// Retry only the SQLite write. Repeating the controller call can incur a
+// second charge or repeat a local change after a successful run.
+async function retryBusyWrite<T>(write: () => T) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return write();
+    } catch (error) {
+      if (attempt >= 2 || !contention(error)) throw error;
+      await delay((attempt + 1) * 25);
+    }
+  }
+}
+
+function readPending(db: ProjectDb, owner: string) {
+  try {
+    return readSchedules(db, owner);
+  } catch (error) {
+    if (!contention(error)) throw error;
+    console.warn(new Date().toISOString(), "WARNING", "Project schedules busy");
+    return [];
+  }
+}
+
 // Process work only for this exact checkout and the local operator's allowlist.
 // The dashboard never supplies a command, executable, environment or path.
-export function workerTick(
+export async function workerTick(
   db: ProjectDb,
   data: string,
   directory: string,
@@ -263,21 +368,19 @@ export function workerTick(
   if (fresh.project !== grant.project) throw new Error("Project changed");
   writeRunnerGrant(data, fresh);
   let processed = 0;
-  for (const pending of readSchedules(db, grant.owner)) {
-    const row = claimLease(db, pending, fresh, Date.now());
-    if (!row) continue;
-    const active = () =>
-      readSchedules(db, row.owner).find(
-        (current) =>
-          current.id === row.id &&
-          current.revision === row.revision &&
-          current.lease?.id === row.lease?.id
-      );
-    const result = execute(row, data, root, options, () => active()?.paused === false);
-    const current = active();
-    if (!current || !finishLease(db, current, result, Date.now()))
-      throw new Error("Run requires review");
-    processed++;
+  for (const pending of readPending(db, grant.owner)) {
+    if (pending.plan.project !== fresh.project || pending.lease?.phase !== "pending") continue;
+    try {
+      const renewed = { ...fresh, seenAt: Date.now() };
+      writeRunnerGrant(data, renewed);
+      const row = claimLease(db, pending, renewed, Date.now());
+      if (!row) continue;
+      if (await runClaim(db, row, data, root, options, renewed)) processed++;
+      else console.warn(new Date().toISOString(), "WARNING", "Project result requires review");
+    } catch (error) {
+      if (!contention(error)) throw error;
+      console.warn(new Date().toISOString(), "WARNING", "Project schedule busy");
+    }
   }
   return processed;
 }

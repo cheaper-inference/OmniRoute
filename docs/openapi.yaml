@@ -8097,6 +8097,10 @@ paths:
                   type: integer
                 id:
                   type: string
+                reviewId:
+                  type: string
+                  pattern: "^[a-f0-9]{32}$"
+                  description: Required for resume or removal when the last run awaits review. Must match its result ID.
                 cron:
                   type: string
                 timezone:

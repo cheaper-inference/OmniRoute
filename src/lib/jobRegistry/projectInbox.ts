@@ -49,21 +49,34 @@ export function writeRunnerGrant(data: string, grant: RunnerGrant) {
   writePrivateFileAtomic(join(dir, parsed.project + ".json"), JSON.stringify(parsed));
 }
 
-export function readGrants(data: string, owner: string, now: number) {
-  const dir = privateDir(data, "project-runners", owner);
+function readGrant(dir: string, owner: string, project: string, now: number) {
+  try {
+    const value = readRecord(join(dir, scopeId.parse(project) + ".json"));
+    if (value === null) return;
+    const grant = grantSchema.parse(value);
+    if (grant.owner !== owner || grant.project !== project) return;
+    if (now >= grant.seenAt && now - grant.seenAt < 20000) return grant;
+  } catch {
+    console.warn(new Date(now).toISOString(), "WARNING", "Unreadable project runner grant");
+  }
+}
+
+export function readGrants(data: string, owner: string, now: number, project?: string) {
   const grants: RunnerGrant[] = [];
-  for (const file of readdirSync(dir)
-    .filter((value) => /^[0-9a-f]{32}\.json$/.test(value))
-    .slice(0, 128)) {
-    const parsed = grantSchema.safeParse(readRecord(join(dir, file)));
-    if (
-      parsed.success &&
-      parsed.data.owner === owner &&
-      file === parsed.data.project + ".json" &&
-      now >= parsed.data.seenAt &&
-      now - parsed.data.seenAt < 20000
-    )
-      grants.push(parsed.data);
+  try {
+    const dir = privateDir(data, "project-runners", owner);
+    const projects = project
+      ? [project]
+      : readdirSync(dir)
+          .filter((name) => /^[0-9a-f]{32}\.json$/.test(name))
+          .map((name) => name.slice(0, -5));
+    for (const id of projects) {
+      const grant = readGrant(dir, owner, id, now);
+      if (grant) grants.push(grant);
+      if (grants.length >= 128) break;
+    }
+  } catch {
+    console.warn(new Date(now).toISOString(), "WARNING", "Project runner directory unavailable");
   }
   return grants;
 }
@@ -139,7 +152,12 @@ const envelope = z
       .max(256),
   })
   .strict();
-export function publishReport(data: string, row: Schedule) {
+type Delivery = Pick<Schedule, "owner" | "project" | "last"> & {
+  plan: Pick<Schedule["plan"], "destination" | "notify">;
+  resolved?: boolean;
+};
+
+export function publishReport(data: string, row: Delivery) {
   const last = row.last;
   if (!last) return;
   const result = {
@@ -171,6 +189,14 @@ export function publishReport(data: string, row: Schedule) {
         join(privateDir(data, "project-results", row.owner), last.id + ".json"),
         JSON.stringify(last)
       );
+    }
+    if (row.resolved) {
+      const events = saved.events.filter(
+        (prior) => prior.runId !== last.id || prior.scheduled !== true
+      );
+      if (events.length !== saved.events.length)
+        writePrivateFileAtomic(file, JSON.stringify({ ...saved, events }));
+      return;
     }
     if (saved.events.some((prior) => prior.runId === last.id && prior.revision >= event.revision))
       return;

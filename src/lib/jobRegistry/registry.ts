@@ -24,6 +24,10 @@ function errMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+function idleClock(jobId: string, result: HandlerResult) {
+  return jobId === "project:clock" && result.success && !result.recordsAffected;
+}
+
 export class JobRegistry {
   private timers = new Map<string, ReturnType<typeof setTimeout>>();
   private running = new Set<string>();
@@ -75,6 +79,18 @@ export class JobRegistry {
       }
       this.scheduleNextCron(jobId, cronExpr, tz, job.envFlag);
     }
+  }
+
+  // A failed startup read needs a retry even if all other jobs started.
+  // Share timer ownership with stopAll and dispose.
+  retryStart(jobId: string, retry: () => void, delay: number) {
+    if (this.timers.has(jobId)) return;
+    const timer = setTimeout(() => {
+      this.timers.delete(jobId);
+      retry();
+    }, delay);
+    timer.unref?.();
+    this.timers.set(jobId, timer);
   }
 
   stop(jobId: string): void {
@@ -185,6 +201,7 @@ export class JobRegistry {
     this.running.add(jobId);
     const startedAt = new Date().toISOString();
     const start = Date.now();
+    let idle = false;
     try {
       let result: HandlerResult;
       let errorMessage: string | undefined;
@@ -195,6 +212,8 @@ export class JobRegistry {
         result = { success: false };
         errorMessage = sanitizeErrorMessage(errMessage(err));
       }
+      idle = idleClock(jobId, result);
+      if (idle) return;
       try {
         await recordRun(jobId, result.success ? "success" : "failure", {
           startedAt,
@@ -214,7 +233,7 @@ export class JobRegistry {
         for (const resolve of ws) resolve();
       }
       try {
-        await pruneRuns(jobId);
+        if (!idle) await pruneRuns(jobId);
       } catch (err) {
         // Timer dispatch is fire-and-forget; pruning errors must not escape it.
         console.error(`[JobRegistry] Failed to prune runs for ${jobId}:`, errMessage(err));

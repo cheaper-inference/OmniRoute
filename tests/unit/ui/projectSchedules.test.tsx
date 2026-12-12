@@ -132,3 +132,156 @@ it("keeps the desktop busy after closing a pending run and clears it on completi
     vi.useRealTimers();
   }
 });
+
+it("keeps a failed removal visible through a successful poll until the next change", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  vi.useFakeTimers();
+  const row = {
+    id: "s1",
+    project: "Sample",
+    revision: 1,
+    next: Date.now(),
+    paused: false,
+    plan: {
+      runner: "git",
+      task: "Check",
+      timezone: "UTC",
+      cron: "0 9 * * *",
+      deadline: 60,
+      credits: 0,
+      workspace: "worktree",
+      notify: "all",
+      destination: "inbox",
+      missed: "skip",
+    },
+  };
+  let polls = 0;
+  let removals = 0;
+  vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+    if (init?.method === "POST") {
+      removals++;
+      return Response.json({}, { status: removals === 1 ? 409 : 200 });
+    }
+    polls++;
+    return Response.json({
+      owner: "b".repeat(32),
+      grants: [],
+      schedules: removals > 1 ? [] : [row],
+    });
+  });
+  const click = async (label: string) => {
+    const matches = Array.from(document.querySelectorAll("button")).filter(
+      (button) => button.textContent === label
+    );
+    await act(async () => matches.at(-1)!.click());
+  };
+  try {
+    await act(async () =>
+      root.render(
+        <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages}>
+          <ProjectSchedules />
+        </NextIntlClientProvider>
+      )
+    );
+    await click("Project schedules");
+    await click("Remove");
+    expect(document.body.textContent).toContain("every process it started");
+    await click("Remove");
+    expect(removals).toBe(1);
+    const initial = polls;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10100);
+    });
+    expect(polls).toBeGreaterThan(initial);
+    expect(document.body.textContent).toContain(messages.orchestration.schedules.changed);
+    await click("Remove");
+    await click("Remove");
+    expect(removals).toBe(2);
+    expect(document.body.textContent).not.toContain(messages.orchestration.schedules.changed);
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
+});
+
+it("holds an interrupted project for review before allowing another run", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const grant = {
+    project: "a".repeat(32),
+    runner: "git",
+    current: true,
+    model: null,
+    connection: null,
+    limit: 0,
+  };
+  const plan = {
+    ...grant,
+    task: "Inspect whitespace",
+    cron: "0 9 * * *",
+    timezone: "UTC",
+    deadline: 60,
+    credits: 0,
+    workspace: "current",
+    notify: "all",
+    destination: "inbox",
+    missed: "skip",
+  };
+  const row = {
+    id: "s1",
+    project: "Sample",
+    revision: 1,
+    next: Date.now(),
+    plan,
+    paused: true,
+    last: { id: "c".repeat(32), status: "interrupted" },
+    review: { worker: 1085 },
+  };
+  let decision: unknown;
+  vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+    if (init?.method === "POST") {
+      decision = JSON.parse(String(init.body));
+      return Response.json({ id: row.id });
+    }
+    return Response.json({ owner: "b".repeat(32), grants: [grant], schedules: [row] });
+  });
+  const button = (text: string) =>
+    Array.from(document.querySelectorAll("button")).find((el) => el.textContent === text)!;
+  const labels = messages.orchestration.schedules;
+  try {
+    await act(async () =>
+      root.render(
+        <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages}>
+          <ProjectSchedules />
+        </NextIntlClientProvider>
+      )
+    );
+    await act(async () => button(labels.title).click());
+    expect(button(labels.edit).disabled).toBe(true);
+    expect(button(labels.test).disabled).toBe(true);
+    expect(button(labels.title).dataset.desktopBusy).toBe("true");
+    expect(button(labels.resume).disabled).toBe(false);
+    await act(async () => button(labels.resume).click());
+    expect(document.body.textContent).toContain("every process it started");
+    const approve = Array.from(document.querySelectorAll("button"))
+      .filter((el) => el.textContent === labels.resume)
+      .at(-1)!;
+    await act(async () => approve.click());
+    expect(decision).toEqual({
+      action: "resume",
+      id: row.id,
+      revision: row.revision,
+      reviewId: row.last.id,
+      approved: true,
+    });
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});
