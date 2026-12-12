@@ -8,7 +8,7 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-context-m
 const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
 process.env.DATA_DIR = TEST_DATA_DIR;
 
-const { compressContext, estimateTokens, getTokenLimit } =
+const { compressContext, estimateTokens, getTokenLimit, purifyHistory } =
   await import("../../open-sse/services/contextManager.ts");
 const core = await import("../../src/lib/db/core.ts");
 
@@ -336,4 +336,93 @@ test("Layer 3: preserves intact tool_use/tool_result pairs after compression", (
     (m: any) => m.role === "tool" && m.tool_call_id === "call_1"
   );
   assert.ok(toolMsg, "tool_result for call_1 should survive compression");
+});
+
+test("purifyHistory: uses O(log2 N) binary search on 512+ messages and finds exact fit", () => {
+  const messages = [
+    { role: "system", content: "System prompt" },
+    ...Array.from({ length: 512 }, (_, i) => ({
+      role: i % 2 === 0 ? "user" : "assistant",
+      content: `Turn ${i}: ${"token ".repeat(20)}`,
+    })),
+  ];
+  const targetTokens = 1500;
+  let evaluations = 0;
+  const evaluatedKeeps: number[] = [];
+  const result = purifyHistory(messages, targetTokens, {
+    onEvaluate: (keep) => {
+      evaluations += 1;
+      evaluatedKeeps.push(keep);
+    },
+  });
+
+  assert.ok(
+    evaluations <= 12,
+    `expected O(log2 512) <= 12 evaluations, got ${evaluations} (${evaluatedKeeps.join(",")})`
+  );
+  assert.ok(estimateTokens(result) <= targetTokens, "purified history must fit targetTokens");
+
+  // Verify exact 36 retained tail messages (system + 36 tail = 37; last user turn is already in tail)
+  assert.equal(result.length, 37, `expected 37 total messages (system + 36 tail), got ${result.length}`);
+  assert.deepEqual(
+    result.slice(1).map((m) => m.content),
+    messages.slice(-36).map((m) => m.content),
+    "binary search must retain the exact 36 largest fitting tail messages"
+  );
+  // Confirm k=37 with the compression notice would exceed targetTokens (exhaustive optimality check)
+  const nextLarger = [
+    {
+      role: "system",
+      content: `[Context compressed: earlier messages removed to fit context window]\n${messages[0].content}`,
+    },
+    ...messages.slice(-37),
+  ];
+  assert.ok(
+    estimateTokens(nextLarger) > targetTokens,
+    "37 tail messages with notice must exceed targetTokens, proving 36 is the exact maximum"
+  );
+});
+
+test("purifyHistory: non-monotone tool repair does not discard larger fitting tails", () => {
+  const call = (id: string) => ({
+    id,
+    type: "function",
+    function: { name: "f", arguments: "{}" },
+  });
+  const messages = [
+    { role: "user", content: "p".repeat(800) },
+    { role: "user", content: "q" },
+    { role: "assistant", content: "c", tool_calls: [call("c")] },
+    { role: "assistant", content: null, tool_calls: [call("a")] },
+    { role: "tool", tool_call_id: "c", content: "c" },
+    { role: "tool", tool_call_id: "a", content: "x".repeat(400) },
+  ];
+  const result = purifyHistory(messages, 50);
+  assert.ok(estimateTokens(result) <= 50, `expected <= 50 tokens, got ${estimateTokens(result)}`);
+  assert.ok(
+    result.some((m) => m.role === "assistant" && m.content === "c"),
+    "must retain larger fitting tail containing assistant message 'c'"
+  );
+});
+
+test("purifyHistory: includes compression notice in budget check while keeping full history notice-free", () => {
+  const messages = [
+    { role: "system", content: "System prompt" },
+    ...Array.from({ length: 512 }, (_, i) => ({
+      role: i % 2 === 0 ? "user" : "assistant",
+      content: "x".repeat(120),
+    })),
+  ];
+  const compressed = purifyHistory(messages, 1500);
+  assert.ok(
+    estimateTokens(compressed) <= 1500,
+    `compressed history with notice must fit 1500 tokens, got ${estimateTokens(compressed)}`
+  );
+  assert.ok(
+    String(compressed[0].content).includes("[Context compressed:"),
+    "compressed history must include notice"
+  );
+
+  const full = purifyHistory(messages.slice(0, 5), 10000);
+  assert.equal(full[0].content, "System prompt", "full-history path must remain notice-free");
 });
