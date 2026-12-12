@@ -8,10 +8,13 @@ import SegmentedControl from "@/shared/components/SegmentedControl";
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import dynamic from "next/dynamic";
 import TokenCostCounter from "./TokenCostCounter";
 import ExportCodeModal from "./ExportCodeModal";
 import type { StreamMetrics } from "@/shared/schemas/playground";
 import type { PlaygroundState } from "@/lib/playground/codeExport";
+
+const LocalPreview = dynamic(() => import("./LocalPreview"), { ssr: false });
 
 export type StudioTab = "chat" | "compare" | "api" | "build";
 
@@ -56,6 +59,7 @@ export default function StudioTopBar({ metrics, exportState }: StudioTopBarProps
 
         {/* Right side: token counter + export button */}
         <div className="flex items-center gap-3">
+          <LocalPreview />
           <TokenCostCounter
             tokensIn={metrics.tokensIn}
             tokensOut={metrics.tokensOut}

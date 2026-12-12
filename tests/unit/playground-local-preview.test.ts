@@ -1,0 +1,149 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { strToU8, zipSync } from "fflate";
+import {
+  inspectLocalFile,
+  parseCsv,
+  renderStaticText,
+  saveMarkdown,
+  downloadApprovedCopy,
+  safeCopyName,
+  type ApprovedCopy,
+} from "../../src/lib/playground/localPreview.ts";
+
+test("nested ZIP members open only on request, with bounded expansion, depth, names and file count", async () => {
+  const files = zipSync({ "folder/جدول.csv": strToU8("a,b\n1,2"), "readme.md": strToU8("hello") });
+  const nested = zipSync({ "docs/nested.zip": files });
+  const outer = await inspectLocalFile("outer.zip", nested);
+  assert.equal(outer.kind, "zip");
+  if (outer.kind !== "zip") return;
+  assert.deepEqual(
+    outer.entries.map((entry) => entry.name),
+    ["docs/nested.zip"]
+  );
+  const inner = await outer.open("docs/nested.zip");
+  assert.equal(inner.kind, "zip");
+  if (inner.kind !== "zip") return;
+  assert.equal((await inner.open("folder/جدول.csv")).kind, "csv");
+  await assert.rejects(outer.open("../readme.md"));
+  await assert.rejects(inspectLocalFile("large.zip", new Uint8Array(8 * 1024 * 1024 + 1)));
+  await assert.rejects(inspectLocalFile("nested.zip", nested, 3));
+  await assert.rejects(inspectLocalFile("unsafe.zip", zipSync({ "../x.md": strToU8("a") })));
+  await assert.rejects(
+    inspectLocalFile("large.zip", zipSync({ "large.txt": new Uint8Array(2_500_000) }))
+  );
+  await assert.rejects(
+    inspectLocalFile(
+      "crowded.zip",
+      zipSync(
+        Object.fromEntries(Array.from({ length: 257 }, (_, i) => [i + ".txt", strToU8("hi")]))
+      )
+    )
+  );
+});
+
+test("Persian CSV preserves a BOM, CRLF, quoted delimiters, double quotes, embedded newlines and literal formulas", async () => {
+  const text = 'نام;گفتار;عدد\r\nسام;"سلام;\r\n""جهان""";=1+1\r\n';
+  const file = await inspectLocalFile("داده.csv", strToU8("\ufeff" + text));
+  assert.equal(file.kind, "csv");
+  if (file.kind !== "csv") return;
+  assert.equal(file.source, text);
+  assert.equal(file.encoding, "utf-8");
+  assert.equal(file.delimiter, ";");
+  assert.deepEqual(file.rows[1], ["سام", 'سلام;\r\n"جهان"', "=1+1"]);
+  assert.deepEqual(parseCsv("a,b,\n1,2,3").rows, [
+    ["a", "b", ""],
+    ["1", "2", "3"],
+  ]);
+  assert.throws(() => parseCsv('"unfinished'));
+  await assert.rejects(inspectLocalFile("bad.csv", Uint8Array.from([255, 0, 255])));
+});
+
+test("static HTML contains selectable text only and skips scripts, external assets and inline frames", async () => {
+  const html =
+    '<h1>Title</h1><p>Body &amp; text</p><script>alert(1)</script><img src="https://example.org"><iframe>untrusted</iframe>';
+  const text = await renderStaticText(html);
+  assert.match(text, /Title/);
+  assert.match(text, /Body & text/);
+  assert.doesNotMatch(text, /alert|example|untrusted/);
+  await assert.rejects(inspectLocalFile("bad.pdf", strToU8("not a PDF")));
+});
+
+test("failed saves preserve previously selected Markdown, including byte order and line endings", async () => {
+  const file = await inspectLocalFile("نمونه.md", strToU8("\ufeff# Old\r\n"));
+  if (file.kind !== "markdown") assert.fail("not Markdown");
+  await assert.rejects(
+    saveMarkdown(file, "# New\n", async () => {
+      throw new Error("cancelled");
+    })
+  );
+  assert.equal(file.source, "# Old\r\n");
+  let content = "";
+  await saveMarkdown(file, "# New\n", async (name, blob) => {
+    assert.equal(name, "نمونه.md");
+    content = new TextDecoder("utf-8", { ignoreBOM: true }).decode(await blob.arrayBuffer());
+  });
+  assert.equal(content, "\ufeff# New\r\n");
+});
+
+test("a disconnected transfer cannot manufacture a copy or rewrite a Windows extension", async () => {
+  const remote: ApprovedCopy = {
+    name: "مشروع\\report:one.CSV",
+    type: "text/csv",
+    read: async () => {
+      throw new Error("offline");
+    },
+  };
+  let copied = false;
+  await assert.rejects(
+    downloadApprovedCopy(remote, () => {
+      copied = true;
+    })
+  );
+  assert.equal(copied, false);
+  assert.equal(safeCopyName(remote.name), "report_one.CSV");
+  await downloadApprovedCopy({ ...remote, read: async () => new Blob(["a,b"]) }, (name, bytes) => {
+    assert.equal(name, "report_one.CSV");
+    assert.equal(bytes.type, "text/csv");
+    copied = true;
+  });
+  assert.equal(copied, true);
+});
+
+test("the PDF reader extracts real selectable text from an in-memory document", async () => {
+  const stream = "BT /F1 12 Tf 16 40 Td (Blue sky) Tj ET";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+    "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets: string[] = [];
+  objects.forEach((object, index) => {
+    offsets.push(String(pdf.length).padStart(10, "0") + " 00000 n \n");
+    pdf += index + 1 + " 0 obj\n" + object + "\nendobj\n";
+  });
+  const start = pdf.length;
+  pdf +=
+    "xref\n0 6\n0000000000 65535 f \n" +
+    offsets.join("") +
+    "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n" +
+    start +
+    "\n%%EOF\n";
+  const result = await inspectLocalFile("sample.pdf", strToU8(pdf));
+  if (result.kind !== "pdf") assert.fail("expected PDF");
+  assert.match(result.source, /Blue sky/);
+});
+
+test("a corrupt unopened member does not block its sibling and fails integrity verification when selected", async () => {
+  const bytes = zipSync({ "bad.md": strToU8("bad"), "ok.md": strToU8("good") }, { level: 0 });
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const offset = 30 + view.getUint16(26, true) + view.getUint16(28, true);
+  bytes[offset] ^= 1;
+  const result = await inspectLocalFile("selected.zip", bytes);
+  if (result.kind !== "zip") assert.fail("expected archive");
+  assert.equal((await result.open("ok.md")).kind, "markdown");
+  await assert.rejects(result.open("bad.md"));
+});
