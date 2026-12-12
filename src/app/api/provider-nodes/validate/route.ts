@@ -157,6 +157,7 @@ async function probeChatFallback({
   return safeOutboundFetch(chatUrl, {
     ...SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
     guard: getProviderValidationGuard(),
+    pinDns: true,
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -182,13 +183,20 @@ async function probeAudioTranscriptionFallback({
   const formData = new FormData();
   formData.set("model", modelId);
   formData.set("file", buildTinyWavFile());
+  // Pre-serialize the multipart payload + boundary header so pinned undici.fetch
+  // (whose FormData brand differs from Node's global FormData) sends valid
+  // multipart/form-data instead of stringifying the body as "[object FormData]".
+  const encoded = new Response(formData);
+  const contentType = encoded.headers.get("content-type");
+  const body = await encoded.arrayBuffer();
   const transcriptionUrl = `${baseUrl.replace(/\/$/, "")}/audio/transcriptions`;
   return safeOutboundFetch(transcriptionUrl, {
     ...SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
     guard: getProviderValidationGuard(),
+    pinDns: true,
     method: "POST",
-    headers,
-    body: formData,
+    headers: contentType ? { ...headers, "Content-Type": contentType } : headers,
+    body,
   });
 }
 
@@ -284,6 +292,7 @@ export async function POST(request) {
       const res = await safeOutboundFetch(modelsUrl, {
         ...SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
         guard: getProviderValidationGuard(),
+        pinDns: true,
         method: "GET",
         headers: probeHeaders,
       });
@@ -341,6 +350,7 @@ export async function POST(request) {
     const res = await safeOutboundFetch(modelsUrl, {
       ...SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
       guard: getProviderValidationGuard(),
+      pinDns: true,
       headers: probeHeaders,
     });
 

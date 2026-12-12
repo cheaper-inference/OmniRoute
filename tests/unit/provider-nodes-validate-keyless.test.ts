@@ -1,5 +1,6 @@
 import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
+import dns from "node:dns";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +10,8 @@ process.env.DATA_DIR = dataDir;
 process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { setSafeOutboundPinnedFetchTestOverride } =
+  await import("../../src/shared/network/safeOutboundFetch.ts");
 const { POST } = await import("../../src/app/api/provider-nodes/validate/route.ts");
 
 test.after(() => {
@@ -28,6 +31,9 @@ function validate(body: Record<string, unknown>) {
 
 function mockProbes(t: TestContext) {
   const calls: { url: string; headers: Headers }[] = [];
+  t.mock.method(dns.promises, "lookup", async () => [{ address: "203.0.113.10", family: 4 }]);
+  setSafeOutboundPinnedFetchTestOverride(() => (input, init) => globalThis.fetch(input, init));
+  t.after(() => setSafeOutboundPinnedFetchTestOverride(undefined));
   t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     calls.push({ url, headers: new Headers(init?.headers) });
