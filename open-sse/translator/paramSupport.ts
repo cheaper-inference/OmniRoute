@@ -410,5 +410,38 @@ export function applyConfigFilters(
   }
 }
 
+/**
+ * True when the provider- or model-level config filter (the DB-backed
+ * ProviderParamFilter store, incl. auto-learned "Unsupported parameter" entries)
+ * blocklists `field` for this provider/model — i.e. applyConfigFilters would
+ * delete it from the outbound body. Lets emitters of identity fields (CLI
+ * fingerprint metadata injection) honor the operator's filter instead of
+ * re-adding a field the filter just stripped.
+ *
+ * Two deliberate divergences from applyConfigFilters, both safe for this
+ * caller:
+ * - `block` is authoritative over `allow`: a field listed in both reports as
+ *   blocked here even though the allowlist restore would keep a client-sent
+ *   copy on the wire. Under-blocking costs one 400 that the recovery loop
+ *   handles; over-blocking only skips the injection — the safe direction.
+ * - The `model` key is the request-level routing-resolved model, while the
+ *   executor applies the filter with the outbound body's model (after
+ *   translation). They diverge only when translation renames the model id —
+ *   unreachable on the normal mistral path, and the miss degrades to the
+ *   provider-level blocklist check.
+ */
+export function isParamBlockedByConfig(
+  provider: string | null | undefined,
+  model: string | null | undefined,
+  field: string
+): boolean {
+  if (!provider || !field) return false;
+  const config = getParamFilterConfig(provider);
+  if (!config) return false;
+  if (config.block.includes(field)) return true;
+  const modelCfg = config.models?.[model ?? ""];
+  return modelCfg?.block?.includes(field) === true;
+}
+
 // Exported for unit tests only — do not import from production code.
 export const __STRIP_RULES_FOR_TEST: ReadonlyArray<StripRule> = STRIP_RULES;

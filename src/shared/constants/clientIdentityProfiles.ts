@@ -17,6 +17,7 @@
 import { getClaudeCodeUserAgent } from "./claudeCodeClient";
 import { getCodexCliRsHeaders } from "./codexClient";
 import { getGeminiCliUserAgent } from "./geminiCliClient";
+import { getMistralVibeUserAgent } from "@omniroute/open-sse/config/mistralVibeClient";
 
 export interface ClientIdentityProfile {
   readonly id: string;
@@ -60,6 +61,14 @@ const MUSE_CLI_PROFILE: ClientIdentityProfile = Object.freeze({
   }),
 });
 
+const MISTRAL_VIBE_PROFILE: ClientIdentityProfile = Object.freeze({
+  id: "mistral-vibe",
+  label: "Mistral Vibe CLI",
+  headers: Object.freeze({
+    "User-Agent": getMistralVibeUserAgent(),
+  }),
+});
+
 /** Ordered so `CLIENT_IDENTITY_PROFILE_OPTIONS` renders "Default" first. */
 export const CLIENT_IDENTITY_PROFILES: Readonly<Record<string, ClientIdentityProfile>> =
   Object.freeze({
@@ -68,6 +77,7 @@ export const CLIENT_IDENTITY_PROFILES: Readonly<Record<string, ClientIdentityPro
     "codex-cli": CODEX_CLI_PROFILE,
     "gemini-cli": GEMINI_CLI_PROFILE,
     "muse-cli": MUSE_CLI_PROFILE,
+    "mistral-vibe": MISTRAL_VIBE_PROFILE,
   });
 
 export const CLIENT_IDENTITY_PROFILE_IDS: readonly string[] = Object.keys(CLIENT_IDENTITY_PROFILES);

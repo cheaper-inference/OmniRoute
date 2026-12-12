@@ -845,6 +845,7 @@ process.env[`${PROVIDER_ID}_USER_AGENT`]
 | `ANTIGRAVITY_HUB_CLIENT_VERSION` | _(unset)_ | Override the hub version the Antigravity IDE profile advertises on content requests (`open-sse/services/antigravityVersion.ts`). The hub is the IDE's backend and has its own version line (IDE 2.9.0 ships hub 2.38.0). Must be exactly `x.y.z`; a malformed value is ignored with one warning. A valid value wins over the release feed and the built-in floor. |
 | `ANTIGRAVITY_IDE_CLIENT_VERSION` | _(unset)_ | Override the Antigravity IDE application version (`open-sse/services/antigravityVersion.ts`). It is reported by the IDE profile's login and onboarding User-Agent only and never as a hub version, so an existing pin keeps its meaning. Must be exactly `x.y.z`; a malformed value is ignored with one warning. |
 | `ANTIGRAVITY_CLI_CLIENT_VERSION` | _(unset)_ | Override the Antigravity CLI version advertised upstream (`open-sse/services/antigravityVersion.ts`). Must be exactly `x.y.z`; a malformed value is ignored with one warning. A valid value wins over the release feed and the built-in floor. |
+| `MISTRAL_VIBE_CLIENT_VERSION` | `3.2.2` | Override the advertised Mistral Vibe CLI version (User-Agent plus the Vibe metadata agent/client/version fields). Accepts a header-safe token (up to 32 characters); unset, empty, or unsafe values fall back to the captured pin (`open-sse/config/mistralVibeClient.ts`). |
 | `KIRO_USER_AGENT` | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0` | When Kiro IDE updates |
 | `KIRO_OAUTH_CLIENT_ID` | `kiro-cli` | Override the Kiro social device-code `clientId` (public id) |
 | `KIRO_VERIFY_FULL_CRC` | `false` | Opt-in: full per-frame message CRC validation on the Kiro event stream (debug corrupted streams) |
@@ -876,6 +877,7 @@ When enabled, OmniRoute reorders HTTP headers and JSON body fields to match the 
 | `CLI_COMPAT_KIMI_CODING` | `=1`       | Mimics Kimi Coding request signature    |
 | `CLI_COMPAT_KILOCODE`    | `=1`       | Mimics Kilo Code request signature      |
 | `CLI_COMPAT_CLINE`       | `=1`       | Mimics Cline request signature          |
+| `CLI_COMPAT_MISTRAL`     | `=1`       | Mimics Mistral Vibe CLI request signature |
 
 ### Global
 

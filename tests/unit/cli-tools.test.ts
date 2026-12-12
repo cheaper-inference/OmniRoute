@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 const { CLI_TOOLS } = await import("../../src/shared/constants/cliTools.ts");
 const {
   CLI_COMPAT_PROVIDER_IDS,
+  CLI_COMPAT_PROVIDER_DISPLAY,
   CLI_COMPAT_OMITTED_PROVIDER_IDS,
   CLI_COMPAT_TOGGLE_IDS,
   IMPLEMENTED_CLI_FINGERPRINT_PROVIDER_IDS,
@@ -13,6 +14,32 @@ const { CLI_TOOL_IDS } = await import("../../src/shared/services/cliRuntime.ts")
 const { hasRegisteredAgent } = await import("../../src/lib/acp/registry.ts");
 const { applyFingerprint, isCliCompatEnabled, setCliCompatProviders } =
   await import("../../open-sse/config/cliFingerprints.ts");
+
+async function withEnv<T>(
+  entries: Record<string, string | undefined>,
+  fn: () => T | Promise<T>
+): Promise<T> {
+  const previous = new Map<string, string | undefined>();
+  for (const [key, value] of Object.entries(entries)) {
+    previous.set(key, process.env[key]);
+    if (value === undefined) {
+      delete process.env[key];
+    } else {
+      process.env[key] = value;
+    }
+  }
+  try {
+    return await fn();
+  } finally {
+    for (const [key, value] of previous.entries()) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
+    }
+  }
+}
 
 test("Amp CLI was removed from CLI_TOOLS per plan 14 D17 (MITM backlog plan 11)", () => {
   // amp (Sourcegraph) removed from CLI_TOOLS in plan 14 because it has a closed ecosystem
@@ -133,4 +160,41 @@ test("CLI fingerprint keeps legacy Copilot settings functional without exposing 
   } finally {
     setCliCompatProviders([]);
   }
+});
+
+test("Mistral Vibe is exposed as a CLI fingerprint toggle with display metadata", () => {
+  assert.equal((CLI_COMPAT_TOGGLE_IDS as readonly string[]).includes("mistral"), true);
+  // Every visible toggle needs a name/description for the settings UI.
+  for (const toggleId of CLI_COMPAT_TOGGLE_IDS) {
+    assert.ok(
+      CLI_COMPAT_PROVIDER_DISPLAY[toggleId as keyof typeof CLI_COMPAT_PROVIDER_DISPLAY],
+      `${toggleId} toggle must have display metadata`
+    );
+  }
+  assert.equal(CLI_COMPAT_PROVIDER_DISPLAY.mistral.name, "Mistral Vibe");
+  assert.equal(CLI_COMPAT_PROVIDER_DISPLAY.mistral.description, "Mistral Vibe CLI compatibility");
+});
+
+test("Mistral CLI compat toggle enables the mistral fingerprint (settings UI path)", async () => {
+  await withEnv({ CLI_COMPAT_MISTRAL: undefined, CLI_COMPAT_ALL: undefined }, () => {
+    try {
+      setCliCompatProviders(["mistral"]);
+      assert.equal(isCliCompatEnabled("mistral"), true);
+      // Provider ids are normalized to lowercase before they hit the runtime cache.
+      setCliCompatProviders(["Mistral"]);
+      assert.equal(isCliCompatEnabled("mistral"), true);
+    } finally {
+      setCliCompatProviders([]);
+    }
+    assert.equal(isCliCompatEnabled("mistral"), false);
+  });
+});
+
+test("CLI_COMPAT_MISTRAL=1 enables mistral compat without the settings toggle", async () => {
+  await withEnv({ CLI_COMPAT_MISTRAL: "1", CLI_COMPAT_ALL: undefined }, () => {
+    assert.equal(isCliCompatEnabled("mistral"), true);
+  });
+  await withEnv({ CLI_COMPAT_MISTRAL: undefined, CLI_COMPAT_ALL: undefined }, () => {
+    assert.equal(isCliCompatEnabled("mistral"), false);
+  });
 });

@@ -168,6 +168,12 @@ import {
   clampTopLevelMaxTokens,
   getLearnedMaxTokensCap,
 } from "../services/learnedMaxTokensCaps.ts";
+import { isParamBlockedByConfig } from "../translator/paramSupport.ts";
+import {
+  isOfficialMistralApiUrl,
+  refreshMistralSubscriptionPlan,
+  warmMistralUserPlanFromConnectionData,
+} from "../services/mistralSubscriptionFetcher.ts";
 import {
   applyFieldDowngradeRecovery,
   reapplyStrippedFields,
@@ -910,6 +916,22 @@ export class BaseExecutor {
     // Fields already stripped by the generic 400 field-downgrade below (once each,
     // across all fallback URLs — bounded retry loop).
     const strippedFields = new Set<string>();
+    // Rejection state for the CLI fingerprint's body-field injection: a field is
+    // rejected when this request's fieldDowngradeRecovery stripped it, or when a
+    // configured provider/model param filter blocklists it. Threaded into
+    // applyFingerprint so an injected identity field (Vibe `metadata`) is not
+    // re-added on a retry after the upstream rejected it — re-injecting would
+    // recreate the exact 400 the recovery just removed.
+    const isFingerprintFieldRejected = (field: string): boolean =>
+      strippedFields.has(field) || isParamBlockedByConfig(this.provider, model, field);
+    // Per-fallback-URL-target memoization for the fingerprint's injected
+    // identity values (Vibe session/message ids). Intra-URL retry loops
+    // (429/WAF) re-run transformRequest, which rebuilds the body from the
+    // original input — without this map, every retry would mint fresh ids and
+    // the wire identity would churn per attempt. Keyed by urlIndex so each
+    // fallback target keeps its own identity; the map lives in execute() scope,
+    // so separate requests stay independent.
+    const fingerprintMemoByTarget = new Map<number, Map<string, unknown>>();
     // Explicit per-key tiers are policy, not optional compatibility hints.
     const forcedCodexTier = this.provider === "codex" && getApiKeyCodexServiceTier(credentials);
     // thinking_budget 400 clamp-and-retry below: upstream's learned max applied to
@@ -1579,11 +1601,80 @@ export class BaseExecutor {
         const shouldFingerprint =
           isCliCompatEnabled(fingerprintProvider) ||
           (this.provider === "claude" && (isClaudeCodeClient || hasClaudeOAuthToken));
+        // Mistral Vibe fingerprint: metadata.user_plan carries the connection's
+        // org plan label. Seed the in-memory cache from the connection's persisted
+        // providerSpecificData (survives restarts) and fire a TTL-throttled lookup
+        // — fire-and-forget, never blocks or fails the request; until the first
+        // lookup completes the field is simply omitted (wire-legal, exclude_none).
+        // The plan is org-level, so the connection's primary key suffices — the
+        // extra-keys rotation is NOT touched here.
+        //
+        // Credential-disclosure guard: the billing side-call may only go to the
+        // genuine Mistral API. `url` is this attempt's effective upstream — a
+        // relay connection (custom baseUrl) resolves to a different host here, so
+        // the strict-allowlist gate skips the lookup entirely: no plan data,
+        // user_plan omitted, and the relay's key is never sent to
+        // api.mistral.ai. When the gate passes, the connection's base IS the
+        // official API, so the pinned subscription URL needs no per-connection
+        // derivation.
+        if (
+          this.provider === "mistral" &&
+          shouldFingerprint &&
+          activeCredentials?.connectionId &&
+          isOfficialMistralApiUrl(url)
+        ) {
+          warmMistralUserPlanFromConnectionData(
+            activeCredentials.connectionId,
+            activeCredentials.providerSpecificData
+          );
+          // Capture the guarded credentials: the side-call is fire-and-forget
+          // and must not observe a later loop iteration's rotation.
+          const planCredentials = activeCredentials;
+          void refreshMistralSubscriptionPlan({
+            connectionId: planCredentials.connectionId,
+            apiKey: planCredentials.apiKey ?? planCredentials.accessToken ?? null,
+            // Dispatcher-aware transport: the same egress path as the main
+            // dispatch (proxy dispatcher, TLS/stealth, pooling, connect-time
+            // DNS-rebinding guard — dispatchRequest -> dispatchGuarded -> the
+            // patched ambient fetch), with the string-level GHSA-4f49 dispatch
+            // guard in front like fetchWithStartTimeout applies it. The
+            // fetcher's own 10s AbortController bounds the call; the call-site
+            // catch keeps the promise unobservable (defense in depth — the
+            // lookup itself can no longer reject either).
+            fetchImpl: (planUrl, planInit) => {
+              this.assertOutboundUrlAllowed(planUrl);
+              return this.dispatchRequest(planUrl, planInit, planCredentials);
+            },
+          }).catch(() => {});
+        }
+        // Per-target memo for this attempt's injected identity values (Vibe
+        // session/message ids): stable across the intra-URL retry loops that
+        // rebuild the body. Lazily created per fallback target on first use;
+        // also handed to serializeRetryBody below so re-serialized retries
+        // reuse the same ids.
+        let targetFingerprintMemo = fingerprintMemoByTarget.get(urlIndex);
+        if (!targetFingerprintMemo) {
+          targetFingerprintMemo = new Map<string, unknown>();
+          fingerprintMemoByTarget.set(urlIndex, targetFingerprintMemo);
+        }
+        const memoTargetFingerprintValue = targetFingerprintMemo;
+        const memoizeFingerprintValue = <T>(key: string, factory: () => T): T => {
+          if (memoTargetFingerprintValue.has(key)) {
+            return memoTargetFingerprintValue.get(key) as T;
+          }
+          const value = factory();
+          memoTargetFingerprintValue.set(key, value);
+          return value;
+        };
         let bodyString: string;
         if (shouldFingerprint) {
           // Serialize once: applyFingerprint produces the body string itself — an
           // eager stringify here would be a full multi-MB allocation, read never.
-          const fingerprinted = applyFingerprint(fingerprintProvider, headers, transformedBody);
+          const fingerprinted = applyFingerprint(fingerprintProvider, headers, transformedBody, {
+            connectionId: activeCredentials?.connectionId ?? null,
+            isFieldRejected: isFingerprintFieldRejected,
+            memoize: memoizeFingerprintValue,
+          });
           finalHeaders = fingerprinted.headers;
           bodyString = fingerprinted.bodyString;
         } else {
@@ -1747,10 +1838,29 @@ export class BaseExecutor {
         }
 
         const serializeRetryBody = async (b: unknown) => {
+          // Stealth fidelity: when the metadata field is rejected for this
+          // request (fieldDowngradeRecovery stripped it after an upstream 400,
+          // or a configured filter blocklists it), the retry must carry neither
+          // the metadata block NOR its `x-affinity` header — no real Vibe
+          // client ever sends x-affinity without a metadata block (capture:
+          // x-affinity always mirrors metadata.session_id). The recovery retries
+          // below reuse this attempt's fetchOptions.headers (=== finalHeaders),
+          // where the first injection left the header, so drop it here. Only
+          // retry paths call this serializer; the config-filter rejection path
+          // no-ops (the injection never ran, the header was never set), and the
+          // 429/WAF intra-URL loops build fresh headers per attempt, so they
+          // have no orphan to begin with.
+          if (shouldFingerprint && isFingerprintFieldRejected("metadata")) {
+            delete finalHeaders["x-affinity"];
+          }
           // A retry goes out with the same body-field order as the first send: the order is part of
           // the CLI fingerprint (see above), and the live body keeps the client's order.
           let retryBody = shouldFingerprint
-            ? applyFingerprint(fingerprintProvider, {}, b as Record<string, unknown>).bodyString
+            ? applyFingerprint(fingerprintProvider, {}, b as Record<string, unknown>, {
+                connectionId: activeCredentials?.connectionId ?? null,
+                isFieldRejected: isFingerprintFieldRejected,
+                memoize: memoizeFingerprintValue,
+              }).bodyString
             : JSON.stringify(b);
           if (usesClaudeCodeProtocol || this.provider === "claude") {
             retryBody = await signRequestBody(retryBody);
