@@ -32,8 +32,10 @@ test("news.json ships the free-Radar item active, linking the Radar home", async
   const en = item.text.en;
   assert.match(en.message, /free/i);
   assert.match(en.message, /opt-in/i);
-  assert.match(en.message, /GET-only/i);
-  assert.match(en.message, /no telemetry/i);
+  assert.match(en.message, /never receives your prompts/i);
+  // A star unlock sends a pass with the GitHub login and a promotion vote is a POST, so the
+  // active copy must not promise GET-only or no telemetry (src/lib/radar/promotionsFeedback.ts).
+  assert.doesNotMatch(JSON.stringify(item.text), /GET-only|no telemetry|sem telemetria/i);
   // The feed is read from `main` by every client since 3.8.50: the copy must hold for versions
   // that do not have the in-app switch.
   assert.doesNotMatch(JSON.stringify(item.text), /one click|Free Tiers page|turn it on from/i);

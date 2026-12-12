@@ -49,8 +49,8 @@ export const PRIVACY_LOCAL_COPY = {
   // Row details — drawn right after the title on the same line.
   details: [
     " — npm, Docker, desktop, or your phone",
-    " — activates only when explicitly configured",
-    " — API keys & OAuth tokens sealed on your own disk",
+    " — update & catalog checks are read-only and can be turned off",
+    " — needs STORAGE_ENCRYPTION_KEY; installs generate it on first run",
     " — operator controls dashboard identity: local password or optional OIDC",
     " — API-key scoping, IP filtering, rate limits, prompt-injection guard",
     " — a token leaked through a tunnel can’t spawn processes",
@@ -77,7 +77,7 @@ export const PRIVACY_LOCAL_COPY = {
 };
 
 const TITLE =
-  "Private and local-first: your keys, your machine, your data. OmniRoute adds no OmniRoute-hosted prompt-processing hop; telemetry is disabled by default. Request routing runs on your hardware via npm, Docker, desktop or phone. Credentials encrypted at rest with AES-256-GCM. No OmniRoute-hosted account service — the operator controls dashboard identity with a local password or optional OIDC. Hardened gateway with API-key scoping, IP filtering, rate limits and prompt-injection guard. Process-spawning routes are loopback-only so a leaked token cannot spawn processes. Upstream header scrubbing strips deny-listed headers before every provider call. PII redaction and response sanitization are available and run only when enabled. Sanitized errors redact credentials, stack traces and recognized filesystem paths. A local audit trail logs MCP tool calls and admin actions in your own SQLite. MIT licensed and fully open-source — audit every line, self-host forever.";
+  "Private and local-first: your keys, your machine, your data. OmniRoute adds no OmniRoute-hosted prompt-processing hop; telemetry is disabled by default, and the default update and catalog checks are read-only. Request routing runs on your hardware via npm, Docker, desktop or phone. Credentials are encrypted at rest with AES-256-GCM once STORAGE_ENCRYPTION_KEY is set; installs generate the key on first run, and without it credentials are stored in plaintext. No OmniRoute-hosted account service — the operator controls dashboard identity with a local password or optional OIDC. Hardened gateway with API-key scoping, IP filtering, rate limits and prompt-injection guard. Process-spawning routes are loopback-only so a leaked token cannot spawn processes. Upstream header scrubbing strips deny-listed headers before every provider call. PII redaction and response sanitization are available and run only when enabled. Sanitized errors redact credentials, stack traces and recognized filesystem paths. A local audit trail logs MCP tool calls and admin actions in your own SQLite. MIT licensed and fully open-source — audit every line, self-host forever.";
 const DESC =
   "Animated privacy ledger: eleven fully readable rows on the first frame; a soft green highlight sweeps down the rows in a continuous cycle.";
 
