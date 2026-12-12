@@ -7369,6 +7369,29 @@
       "stream": "https://api.sarvam.ai/v1/chat/completions"
     }
   },
+  "scaledown": {
+    "format": "openai",
+    "headers": {
+      "apiKey": {
+        "Accept": "text/event-stream",
+        "Content-Type": "application/json",
+        "x-api-key": "<CRED>"
+      },
+      "nonStream": {
+        "Content-Type": "application/json",
+        "x-api-key": "<CRED>"
+      },
+      "oauth": {
+        "Accept": "text/event-stream",
+        "Content-Type": "application/json",
+        "x-api-key": "<CRED>"
+      }
+    },
+    "url": {
+      "nonStream": "https://api.scaledown.ai/v1/chat/completions",
+      "stream": "https://api.scaledown.ai/v1/chat/completions"
+    }
+  },
   "scaleway": {
     "format": "openai",
     "headers": {
