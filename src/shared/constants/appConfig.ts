@@ -6,6 +6,9 @@ export const APP_CONFIG = {
   version: pkg.version,
 };
 
+/** `OmniRoute/<version>`: the User-Agent sent to upstreams that ask callers to identify themselves. */
+export const APP_USER_AGENT = `${APP_CONFIG.name}/${APP_CONFIG.version}`;
+
 export const THEME_CONFIG = {
   storageKey: "theme",
   defaultTheme: "system",

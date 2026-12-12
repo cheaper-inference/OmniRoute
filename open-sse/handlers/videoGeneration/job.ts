@@ -24,6 +24,7 @@ import {
   parseRetryAfterMs,
 } from "./pollRetry.ts";
 import { abortedVideoResult } from "./abort.ts";
+import { APP_USER_AGENT } from "@/shared/constants/appConfig";
 
 interface LogLike {
   info?: (tag: string, msg: string, meta?: unknown) => void;
@@ -86,6 +87,8 @@ export type VideoJobPreset = {
   authHeaderName: "x-api-key" | "Authorization";
   authScheme: "bearer" | "raw";
   baseUrlFallback: string;
+  /** Static headers sent with every submit/poll/result call (e.g. a client User-Agent). */
+  extraHeaders?: Readonly<Record<string, string>>;
   submit: {
     method: "POST";
     /** may contain {model} — substituted before POST */
@@ -317,6 +320,41 @@ const VIDEO_JOB_PRESETS: Record<string, VideoJobPreset> = {
     resultNeedsAuth: true,
     resultFormat: "mp4",
     maxPolls: 120,
+    pollIntervalMs: 5000,
+  },
+  // Yir OpenAI-compatible gateway (https://gateway.yir.ai/openai). Same Sora contract as
+  // deAPI: POST /v1/videos → { id, status: "queued" }; GET /v1/videos/{id} moves through
+  // queued → in_progress → completed | failed (a cancelled job also reports failed) and
+  // carries no URL. The clip is served by the key-gated GET /v1/videos/{id}/content.
+  // `seconds` is a string; a first frame goes in `input_reference: { image_url }`.
+  // Yir may retry a job on another upstream channel, so allow 15 minutes.
+  "yir-video-job": {
+    id: "yir-video-job",
+    displayName: "Yir Video",
+    authHeaderName: "Authorization",
+    authScheme: "bearer",
+    baseUrlFallback: "https://gateway.yir.ai/openai",
+    extraHeaders: { "User-Agent": APP_USER_AGENT },
+    submit: {
+      method: "POST",
+      path: "/v1/videos",
+      buildBody: ({ model, prompt, duration, extras }) => ({
+        model,
+        prompt,
+        ...(typeof duration === "number" ? { seconds: String(duration) } : {}),
+        ...extras,
+      }),
+    },
+    taskIdPath: "id",
+    poll: { pathTemplate: "/v1/videos/{taskId}" },
+    statusPath: "status",
+    statusDone: ["completed"],
+    statusFailed: ["failed"],
+    resultPath: "url",
+    resultUrlTemplate: "/v1/videos/{taskId}/content",
+    resultNeedsAuth: true,
+    resultFormat: "mp4",
+    maxPolls: 180,
     pollIntervalMs: 5000,
   },
 };
@@ -630,7 +668,10 @@ function buildJobHeaders(preset: VideoJobPreset, credentials?: unknown): Record<
       : typeof creds?.accessToken === "string" && creds.accessToken
         ? creds.accessToken
         : "";
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...preset.extraHeaders,
+  };
   if (!apiKey) return headers;
   if (preset.authScheme === "raw") {
     headers[preset.authHeaderName] = apiKey;
