@@ -138,6 +138,32 @@ Validate config format without writing
 omniroute config validate <tool>
 ```
 
+### `config disconnect <tool>`
+
+**Flags:**
+
+- `--json`
+- `--allow-container-write`
+
+**Example:**
+
+```bash
+omniroute config disconnect <tool>
+```
+
+### `config reconnect <tool>`
+
+**Flags:**
+
+- `--json`
+- `--allow-container-write`
+
+**Example:**
+
+```bash
+omniroute config reconnect <tool>
+```
+
 ### `config opencode`
 
 Generate OpenCode config (alias for 

@@ -200,6 +200,18 @@ omniroute usage reset [scope]
 omniroute usage quota
 ```
 
+### `usage agy`
+
+**Flags:**
+
+- `--json`
+
+**Example:**
+
+```bash
+omniroute usage agy
+```
+
 ### `usage logs`
 
 **Flags:**
