@@ -3691,6 +3691,28 @@ paths:
         "500":
           description: Sanitized error
 
+  /api/playground/codex-power:
+    get:
+      tags: [Playground]
+      summary: Preview Codex power settings for the signed-in dashboard
+      description: Reads local discovery and route policies. Optional controls require fresh agreement across active connections.
+      x-internal: true
+      parameters:
+        - name: model
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Common settings and an opaque revision for revalidation
+        "400":
+          description: Unsupported selection
+        "401":
+          description: Dashboard sign-in required
+        "503":
+          description: Local metadata unavailable
+
   /api/settings:
     get:
       tags: [Settings]

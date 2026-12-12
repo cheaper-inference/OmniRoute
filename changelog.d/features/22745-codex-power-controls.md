@@ -1,0 +1,1 @@
+- **feat(dashboard):** Playground and Claude Code profiles show available Codex settings. Playground separates estimated credits from public API prices. ([#22745](https://github.com/cheaper-inference/OmniRoute/pull/22745) — thanks @KiaroSama)

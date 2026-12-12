@@ -25,6 +25,7 @@ interface PresetPickerProps {
  */
 export default function PresetPicker({ configState, setConfigState }: PresetPickerProps) {
   const t = useTranslations("playground");
+  const power = useTranslations("codexPower");
   const { presets, loading, list, create, remove } = usePresets();
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [presetName, setPresetName] = useState("");
@@ -39,14 +40,27 @@ export default function PresetPicker({ configState, setConfigState }: PresetPick
   function handleLoad(presetId: string) {
     const preset = presets.find((p) => p.id === presetId);
     if (!preset) return;
+    if (configState.model && configState.model !== preset.model) {
+      if (configState.pinned) {
+        setSaveError(power("pinned"));
+        return;
+      }
+      if (!window.confirm(power("confirm", { current: configState.model, next: preset.model })))
+        return;
+    }
+    setSaveError(null);
 
     setConfigState((current) => ({
       ...current,
       endpoint: preset.endpoint as ConfigState["endpoint"],
       model: preset.model,
+      power: current.model === preset.model ? current.power : null,
       systemPrompt: preset.system ?? current.systemPrompt,
       params: {
         ...current.params,
+        effort: "",
+        codexSpeed: "",
+        thinking: false,
         ...(typeof preset.params === "object" && preset.params != null ? preset.params : {}),
       },
     }));
@@ -66,7 +80,7 @@ export default function PresetPicker({ configState, setConfigState }: PresetPick
       endpoint: configState.endpoint,
       model: configState.model,
       system: configState.systemPrompt || null,
-      params: configState.params as Record<string, unknown>,
+      params: { ...configState.params },
     });
 
     setSaving(false);
@@ -101,6 +115,7 @@ export default function PresetPicker({ configState, setConfigState }: PresetPick
 
         {/* Load preset select (native kit select: the value is reset after each load) */}
         <div className="flex items-center gap-2">
+          {saveError && !saveModalOpen && <p role="alert">{saveError}</p>}
           <Select
             disabled={loading || presets.length === 0}
             onChange={(e) => {

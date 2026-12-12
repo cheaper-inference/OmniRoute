@@ -1,0 +1,63 @@
+// @vitest-environment jsdom
+import React, { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, expect, it, vi } from "vitest";
+import { CodexPowerControls } from "@/shared/components/CodexPowerControls";
+import { selectPower } from "@/shared/reasoning/codexPower";
+
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+afterEach(() => vi.unstubAllGlobals());
+
+it("preserves the exact Claude model, previews a key override and disables stale options", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const model = "cx/gpt-6.3-astra";
+  const onChange = vi.fn();
+  const row = {
+    id: "gpt-6.3-astra",
+    discoverySource: "live",
+    supportedThinkingEfforts: ["max", "persistent"],
+    serviceTiers: [{ id: "priority" }],
+  };
+  let rows = [row];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ ...selectPower(model, rows), revision: "r1" }))
+  );
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const render = (keyMode?: string) =>
+    act(async () =>
+      root.render(
+        <CodexPowerControls
+          value={model}
+          pinned={false}
+          onPin={() => {}}
+          onChange={onChange}
+          keyMode={keyMode}
+        />
+      )
+    );
+  try {
+    await render();
+    const [effort, speed] = Array.from(host.querySelectorAll("select"));
+    expect(Array.from(effort.options, (o) => o.value)).toEqual(["", "max"]);
+    expect(speed.querySelector<HTMLOptionElement>('option[value="ultrafast"]')?.disabled).toBe(
+      true
+    );
+    await act(async () => {
+      speed.value = "priority";
+      speed.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(onChange).toHaveBeenCalledWith(model + "(fast)");
+    await render("default");
+    expect(speed.disabled).toBe(true);
+    rows = [];
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(effort.options.length).toBe(1);
+    expect(host.textContent).toContain("unavailable");
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

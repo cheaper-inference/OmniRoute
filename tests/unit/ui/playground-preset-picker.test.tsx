@@ -134,7 +134,9 @@ describe("PresetPicker", () => {
     expect(el.textContent).toContain("My preset");
   });
 
-  it("loads a preset and calls setConfigState when a preset button is clicked", async () => {
+  it("previews a change of model before applying a preset", async () => {
+    const confirm = vi.fn(() => true);
+    vi.stubGlobal("confirm", confirm);
     vi.stubGlobal("fetch", buildFetchMock(MOCK_PRESETS));
     const setConfig = vi.fn();
     const el = renderPicker(BASE_CONFIG, setConfig);
@@ -168,6 +170,7 @@ describe("PresetPicker", () => {
       expect(newConfig.reasoning).toEqual(latestConfig.reasoning);
       expect(newConfig.params).toMatchObject({ max_tokens: 2048, temperature: 0.5 });
     }
+    expect(confirm).toHaveBeenCalledTimes(1);
   });
 
   it("opens save modal when Save button is clicked", async () => {

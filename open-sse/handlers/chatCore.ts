@@ -1326,7 +1326,9 @@ async function handleChatCoreInner({
   // A fallback can have its own defaults, and the existing cache keys do not cover
   // all of these parameters. Keep requests for this provider out of response reuse.
   const semanticCacheEnabled =
-    modelRequestDefaultsById.size === 0 && isSemanticCacheEnabled(settings, apiKeyInfo);
+    // Codex account and policy defaults are finalized per attempt. Prefix caching
+    // stays enabled, but semantic answer reuse cannot prove an identical route.
+    provider !== "codex" && modelRequestDefaultsById.size === 0 && isSemanticCacheEnabled(settings, apiKeyInfo);
 
   const reqLogger = await createRequestLogger(sourceFormat, targetFormat, model, {
     enabled: detailedLoggingEnabled && !videoBridgeObserved,
@@ -2951,6 +2953,7 @@ async function handleChatCoreInner({
 
   const dedupRequestBody: Record<string, unknown> = {
     ...translatedBody,
+    ...(provider==="codex"?{service_tier:effectiveServiceTier}:{}),
     model: `${provider}/${model}`,
     stream,
   };

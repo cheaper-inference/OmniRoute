@@ -25,6 +25,8 @@ import {
   restorePlaygroundImageResponse,
 } from "@/shared/utils/playgroundImageStream";
 import type { StreamMetrics } from "@/shared/schemas/playground";
+import { codexUsage, readProfile, dispatchPower } from "@/shared/reasoning/codexPower";
+import { CodexUsageLine, readPower } from "@/shared/components/CodexPowerControls";
 import { buildReasoningRequestFields } from "../reasoningControlUtils";
 import {
   buildNativeCodexPlaygroundRequest,
@@ -66,6 +68,8 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [responseStatus, setResponseStatus] = useState<number | null>(null);
+  const powerText = useTranslations("codexPower");
+  const [totals, setTotals] = useState<ReturnType<typeof codexUsage> | null>(null);
   const [responseDuration, setResponseDuration] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -139,6 +143,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
     setLoading(true);
     setError(null);
     setResponseStatus(null);
+    setTotals(null);
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -182,6 +187,35 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
               configState.model
             );
 
+      const choice = readProfile(configState.model);
+      const responses = !!choice && configState.endpoint === "responses";
+      const requested = choice?.speed || configState.params.codexSpeed || "";
+      if (choice && (chatEndpoint || responses)) {
+        const effort = choice.effort || configState.params.effort || "";
+        if (effort || requested) {
+          const fresh = await readPower(choice.model, controller.signal);
+          if (!fresh || fresh.revision !== configState.power?.revision)
+            throw Error(powerText("stale"));
+          try {
+            dispatchPower(fresh, effort, requested);
+          } catch {
+            throw Error(powerText("stale"));
+          }
+        }
+        delete requestBody.effort;
+        delete requestBody.thinking;
+        if (responses) {
+          delete requestBody.query;
+          requestBody.input = buildApiMessages(chatMessages);
+          requestBody.stream = true;
+          requestBody.max_output_tokens = configState.params.max_tokens;
+          if (effort && !choice.effort) requestBody.reasoning = { effort };
+        } else {
+          requestBody.stream_options = { include_usage: true };
+          if (effort && !choice.effort) requestBody.reasoning_effort = effort;
+        }
+        if (requested && !choice.speed) requestBody.service_tier = requested;
+      }
       let res = await fetch(
         nativeCodex ? "/api/v1/responses" : resolveChatTabRequestPath(configState.endpoint),
         {
@@ -210,7 +244,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
         return;
       }
 
-      if (!chatEndpoint && !nativeCodex) {
+      if (!chatEndpoint && !nativeCodex && !responses) {
         const rawText = await res.text();
         let images: PlaygroundImageResult[] = [];
         if (configState.endpoint === "images") {
@@ -236,6 +270,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
         return;
       }
 
+      let lastUsage: ReturnType<typeof codexUsage> | null = null;
       let firstChunk = true;
       const reader = res.body?.getReader();
       const decoder = new TextDecoder();
@@ -275,11 +310,12 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
                   };
                 };
                 streamError ??= readStreamError(parsed);
-                const delta = nativeCodex
-                  ? parsed.type === "response.output_text.delta"
-                    ? (parsed.delta ?? "")
-                    : ""
-                  : (parsed.choices?.[0]?.delta?.content ?? "");
+                const delta =
+                  nativeCodex || responses
+                    ? parsed.type === "response.output_text.delta"
+                      ? (parsed.delta ?? "")
+                      : ""
+                    : (parsed.choices?.[0]?.delta?.content ?? "");
                 if (delta) {
                   assistantResponse += delta;
                   streamMetrics.onChunk(1);
@@ -290,9 +326,19 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
                     return next;
                   });
                 }
+                if (choice && (parsed.usage || parsed.type === "response.completed")) {
+                  lastUsage = codexUsage(
+                    choice.model,
+                    parsed,
+                    requested,
+                    String(requestBody.service_tier ?? ""),
+                    Date.now(),
+                    configState.power?.plan
+                  );
+                }
                 if (parsed.usage) {
                   usageData = parsed.usage;
-                } else if (nativeCodex && parsed.response?.usage) {
+                } else if ((nativeCodex || responses) && parsed.response?.usage) {
                   usageData = {
                     prompt_tokens: parsed.response.usage.input_tokens,
                     completion_tokens: parsed.response.usage.output_tokens,
@@ -320,6 +366,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
       }
 
       streamMetrics.finish(usageData);
+      setTotals(lastUsage);
       // metrics state will update asynchronously; snapshot from refs via computeMetrics directly
       const metricsSnapshot = streamMetrics.metrics;
 
@@ -381,6 +428,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
     setMessages([]);
     setError(null);
     setResponseStatus(null);
+    setTotals(null);
     setResponseDuration(null);
     streamMetrics.reset();
   };
@@ -505,6 +553,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
           </div>
         )}
 
+        <CodexUsageLine usage={totals} />
         {error && <Notice variant="critical">{error}</Notice>}
 
         <div ref={messagesEndRef} />

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { CodexPowerControls, readPower } from "@/shared/components/CodexPowerControls";
+import { readProfile, dispatchPower, type Preview } from "@/shared/reasoning/codexPower";
 import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
 import { Card, Button, ModelSelectModal, ManualConfigModal } from "@/shared/components";
@@ -77,6 +79,9 @@ export default function ClaudeToolCard({
   const t = useTranslations("cliTools");
   const [claudeStatus, setClaudeStatus] = useState(null);
   const [checkingClaude, setCheckingClaude] = useState(false);
+  const powerText = useTranslations("codexPower");
+  const [pins, setPins] = useState<Record<string, boolean>>({});
+  const previews = useRef<Record<string, Preview | null>>({});
   const [applying, setApplying] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [message, setMessage] = useState(null);
@@ -181,6 +186,20 @@ export default function ClaudeToolCard({
     return normalizeClaudeBaseUrl(url);
   };
 
+  async function checkMappings() {
+    for (const row of tool.defaultModels) {
+      const mapping = readProfile(modelMappings[row.alias] || "");
+      if (!mapping || (!mapping.effort && !mapping.speed)) continue;
+      const caps = await readPower(mapping.model);
+      if (!caps || caps.revision !== previews.current[row.alias]?.revision)
+        throw Error(powerText("stale"));
+      try {
+        dispatchPower(caps, mapping.effort, mapping.speed);
+      } catch {
+        throw Error(powerText("stale"));
+      }
+    }
+  }
   const handleApplySettings = async () => {
     setApplying(true);
     setMessage(null);
@@ -190,6 +209,7 @@ export default function ClaudeToolCard({
       // (#523) Prefer keyId lookup so the backend writes the real key to disk.
       // If no key is selected, leave auth unset so local installs can rely on
       // anonymous access instead of persisting a fake placeholder token.
+      await checkMappings();
       const selectedKeyId = effectiveApiKey?.trim() || (apiKeys?.length > 0 ? apiKeys[0].id : null);
 
       tool.defaultModels.forEach((model) => {
@@ -266,7 +286,7 @@ export default function ClaudeToolCard({
 
   // Generate settings.json content for manual copy
   const getManualConfigs = () => {
-    const env = { ANTHROPIC_BASE_URL: getEffectiveBaseUrl() };
+    const env: Record<string, string> = { ANTHROPIC_BASE_URL: getEffectiveBaseUrl() };
     if (effectiveApiKey && effectiveApiKey.trim()) {
       env.ANTHROPIC_AUTH_TOKEN = "<API_KEY_FROM_DASHBOARD>";
     } else if (cloudEnabled) {
@@ -498,39 +518,55 @@ export default function ClaudeToolCard({
 
                 {/* Model Mappings */}
                 {tool.defaultModels.map((model) => (
-                  <div key={model.alias} className="flex items-center gap-2">
-                    <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
-                      {model.name}
-                    </span>
-                    <Icon name="arrow_forward" size={14} className="text-text-muted" />
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openModelSelector(model.alias)}
-                      disabled={!hasActiveProviders}
-                      className="shrink-0 whitespace-nowrap text-xs"
-                    >
-                      {t("selectModel")}
-                    </Button>
-                    <Input
-                      value={modelMappings[model.alias] || ""}
-                      onChange={(e) => onModelMappingChange(model.alias, e.target.value)}
-                      placeholder={t("providerModelPlaceholder")}
-                      aria-label={model.name}
-                      className="min-w-0 w-auto flex-1"
-                      size="xs"
-                    />
-                    {modelMappings[model.alias] && (
+                  <div key={model.alias} className="flex flex-col gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
+                        {model.name}
+                      </span>
+                      <Icon name="arrow_forward" size={14} className="text-text-muted" />
                       <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => onModelMappingChange(model.alias, "")}
-                        title={t("clear")}
-                        aria-label={t("clear")}
-                        className="text-text-muted hover:text-error"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openModelSelector(model.alias)}
+                        disabled={pins[model.alias] || !hasActiveProviders}
+                        className="shrink-0 whitespace-nowrap text-xs"
                       >
-                        <Icon name="close" size={14} />
+                        {t("selectModel")}
                       </Button>
+                      <Input
+                        disabled={pins[model.alias]}
+                        value={modelMappings[model.alias] || ""}
+                        onChange={(e) => onModelMappingChange(model.alias, e.target.value)}
+                        placeholder={t("providerModelPlaceholder")}
+                        aria-label={model.name}
+                        className="min-w-0 w-auto flex-1"
+                        size="xs"
+                      />
+                      {modelMappings[model.alias] && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          disabled={pins[model.alias]}
+                          onClick={() => onModelMappingChange(model.alias, "")}
+                          title={t("clear")}
+                          aria-label={t("clear")}
+                          className="text-text-muted hover:text-error"
+                        >
+                          <Icon name="close" size={14} />
+                        </Button>
+                      )}
+                    </div>
+                    {readProfile(modelMappings[model.alias] || "") && (
+                      <CodexPowerControls
+                        value={modelMappings[model.alias]}
+                        pinned={!!pins[model.alias]}
+                        onPin={(value) => setPins((p) => ({ ...p, [model.alias]: value }))}
+                        keyMode={apiKeys?.find((k) => k.id === effectiveApiKey)?.codexServiceMode}
+                        onPreview={(value) => {
+                          previews.current[model.alias] = value;
+                        }}
+                        onChange={(value) => onModelMappingChange(model.alias, value)}
+                      />
                     )}
                   </div>
                 ))}
