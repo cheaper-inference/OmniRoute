@@ -190,6 +190,9 @@ type StreamLogger = {
 /** Queue budget every provider used before `streamBufferBytes` existed. */
 const DEFAULT_STREAM_BUFFER_BYTES = 16384;
 
+/** Macrotask yield interval inside the transform loop. */
+const STREAM_YIELD_INTERVAL_MS = 4;
+
 type StreamOptions = {
   mode?: string;
   targetFormat?: string;
@@ -1035,6 +1038,8 @@ export function createSSEStream(options: StreamOptions = {}) {
   let buffer = "";
   /** UTF-8 bytes of the unfinished line held in `buffer`, counted per chunk. */
   let pendingLineBytes = 0;
+  /** Last macrotask yield time. */
+  let lastStreamYieldMs = 0;
   let usage: UsageLike | null = null;
   const mergePassthroughCacheCreationUsage = (value: unknown) => {
     if (!value) return;
@@ -1828,7 +1833,7 @@ export function createSSEStream(options: StreamOptions = {}) {
         }
       },
 
-      transform(chunk, controller, final = false) {
+      async transform(chunk, controller, final = false) {
         if (streamTimedOut) return;
         const now = Date.now();
         if (!final) {
@@ -1840,6 +1845,13 @@ export function createSSEStream(options: StreamOptions = {}) {
         pendingLineBytes = nextPendingLineBytes;
         let text = final ? decoder.decode() : decoder.decode(chunk, { stream: true });
         if (!final || text) reqLogger?.appendProviderChunk?.(text);
+
+        // Yield one macrotask per window so a fast upstream can't starve
+        // timers and /healthz behind one unbroken burst.
+        if (!final && now - lastStreamYieldMs >= STREAM_YIELD_INTERVAL_MS) {
+          lastStreamYieldMs = now;
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
         // SSE ends a line at CR, LF or CRLF. A CR that ends a chunk is a line end now; an LF that
         // opens the next chunk is the second half of that CRLF and is dropped.
         if (text && (lastTextEndedWithCr || text.includes("\r"))) {
@@ -3021,7 +3033,7 @@ export function createSSEStream(options: StreamOptions = {}) {
         if (streamTimedOut) return;
         try {
           if (normalizeDsml && !upstreamErrorForwarded)
-            this.transform(new Uint8Array(), controller, true);
+            await this.transform(new Uint8Array(), controller, true);
           if (upstreamErrorForwarded) {
             clearPendingRequestFromStream();
             return;
@@ -3466,10 +3478,12 @@ export function createSSEStream(options: StreamOptions = {}) {
                   message.tool_calls = summaryToolCalls;
                 }
                 // Hardening: log empty assistant response after tool completion
-                // for observability — helps diagnose Copilot "Sorry, no response was returned"
-                if (summaryHasToolCalls && !content.trim() && !reasoning.trim()) {
+                // for observability — helps diagnose Copilot "Sorry, no response was returned".
+                // A valid tool-call-only turn is content:null + tool_calls +
+                // empty reasoning, so warn only on a genuinely empty turn (none of the three).
+                if (!summaryHasToolCalls && !content.trim() && !reasoning.trim()) {
                   console.warn(
-                    `[STREAM] Empty assistant response after tool_calls completion (${provider || "provider"}:${model || "unknown"}) — sessionId=${sessionId}`
+                    `[STREAM] Empty assistant response (${provider || "provider"}:${model || "unknown"}) — sessionId=${sessionId}`
                   );
                 } else if (summaryHasToolCalls && !content.trim() && reasoning.trim()) {
                   message.content = "";

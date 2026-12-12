@@ -562,8 +562,9 @@ export async function registerNodejs(): Promise<void> {
   // in the boot graph (requestDedup never imports healthzLag — 0d proof).
   try {
     const { startEventLoopStallRecorder } = await import("@/lib/healthzLag");
-    const { getInflightCount } = await import("@omniroute/open-sse/services/requestDedup.ts");
-    startEventLoopStallRecorder({ sampler: () => getInflightCount() });
+    // Sample real in-flight requests (pendingById), not the dedup map.
+    const { getInflightRequestCount } = await import("@/lib/usage/usageHistory");
+    startEventLoopStallRecorder({ sampler: () => getInflightRequestCount() });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[STARTUP] Event loop stall recorder failed to start (non-fatal):", msg);
