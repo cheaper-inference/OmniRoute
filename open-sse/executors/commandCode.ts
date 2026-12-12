@@ -1073,19 +1073,29 @@ export class CommandCodeExecutor extends BaseExecutor {
     if (!apiKey) throw new Error("Command Code API key required");
 
     const abortSignal = signal || undefined;
-    const sanitizedBody = sanitizeReasoningEffortForProvider(body, this.provider, model);
-    const { body: initialTransformedBody } = buildOpenAiBody(model, sanitizedBody, stream);
+    // One wire model id for the whole request: endpoint selection (buildUrl below)
+    // and body translation must agree. The body may carry a payload-rule rewrite
+    // (alias -> real id, #12826) or a provider-prefixed id (`cmd/...`), and
+    // selecting the endpoint from the un-rewritten `model` would send a Claude
+    // body to the chat endpoint (or the reverse).
+    const wireModel = normalizeCommandCodeWireModel(
+      isRecord(body) && typeof body.model === "string" && body.model.trim().length > 0
+        ? body.model
+        : model
+    );
+    const sanitizedBody = sanitizeReasoningEffortForProvider(body, this.provider, wireModel);
+    const { body: initialTransformedBody } = buildOpenAiBody(wireModel, sanitizedBody, stream);
     let transformedBody: unknown = initialTransformedBody;
     // Route by body shape: a Responses-shaped body (targetFormat openai-responses)
     // must hit /provider/v1/responses, where `reasoning: {"effort":"none"}` is
     // honored; the chat endpoint silently drops it.
     const url = isResponsesShapedBody(transformedBody)
       ? this.buildResponsesUrl()
-      : this.buildUrl(model);
+      : this.buildUrl(wireModel);
 
     const providerSpecificData = credentials?.providerSpecificData;
     const headers = this.buildProviderHeaders({
-      model,
+      model: wireModel,
       apiKey,
       stream,
       upstreamExtraHeaders,
@@ -1106,7 +1116,7 @@ export class CommandCodeExecutor extends BaseExecutor {
       response: upstream,
       url,
       provider: this.provider,
-      model,
+      model: wireModel,
       body: transformedBody,
       fetchOptions: { method: "POST", headers, signal: abortSignal },
       fetchFn: (fetchUrl, fetchOpts) => fetch(fetchUrl, fetchOpts),
@@ -1118,7 +1128,7 @@ export class CommandCodeExecutor extends BaseExecutor {
       response: upstream,
       url,
       provider: this.provider,
-      model,
+      model: wireModel,
       body: transformedBody,
       fetchOptions: { method: "POST", headers, signal: abortSignal },
       fetchFn: (fetchUrl, fetchOpts) => fetch(fetchUrl, fetchOpts),
@@ -1141,7 +1151,7 @@ export class CommandCodeExecutor extends BaseExecutor {
         : sanitizedBody;
       if (cliShaped !== null) {
         return this.executeCliFallback({
-          model,
+          model: wireModel,
           sanitizedBody: cliShaped,
           stream,
           apiKey,
