@@ -1,3 +1,5 @@
+import { mediaIntents, readMediaTurn, requireMain } from "@/lib/nativeMedia/intent";
+import { mediaErrorResponse } from "@/lib/nativeMedia/errors";
 import { handleChat } from "@/sse/handlers/chat";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
@@ -183,12 +185,23 @@ async function postHandler(request: any, context: any, preParsedBody: any = null
       // body unavailable / non-JSON — handleChat will return its normal validation error
     }
   }
+  // Strip historical commands too, before any Bifrost dispatch or request snapshot.
+  try {
+    const media = readMediaTurn(body);
+    if (media) body = media.body;
+    if (media?.intent) {
+      requireMain(request);
+      mediaIntents.set(request, media.intent);
+    }
+  } catch (error) {
+    return mediaErrorResponse(error);
+  }
   const accept = String(request.headers?.get?.("accept") || "");
   const wantsStreaming = resolveStreamFlag(body?.stream, accept, "claude");
 
   // Bifrost sidecar fast-path (falls back to the native pipeline below on 5xx / error).
   const relayBackend = resolveRelayRoutingBackend();
-  const bifrostConfig = getBifrostRoutingConfig();
+  const bifrostConfig = mediaIntents.has(request) ? null : getBifrostRoutingConfig();
   const fastPathResult = await tryBifrostFastPath(request, body, bifrostConfig, relayBackend);
   if (fastPathResult.response) {
     return fastPathResult.response;

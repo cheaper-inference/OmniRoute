@@ -1359,6 +1359,25 @@
   "run": {
     "description": "Launch a supported CLI target through OmniRoute"
   },
+  "media": {
+    "action": "Manage /omni-media on one existing profile (enable, status or remove)",
+    "profile": "Existing Claude Code profile for --media",
+    "usage": "Use omniroute setup-claude --media enable|status|remove --profile <name>.",
+    "enabled": "The /omni-media client is installed. Selecting files allows an upload attempt on available routes.",
+    "disabled": "The /omni-media client is disabled for this profile.",
+    "preview": "Dry run. The current profile is unchanged.",
+    "position": "File {position}.",
+    "limits": "Limits are {maxFiles} files, {maxBytes} bytes each, {maxTotalBytes} bytes total, {maxEncodedBytes} encoded bytes and {maxDurationSeconds} seconds per file. Formats include {mimeTypes}.",
+    "unspecified": "unspecified",
+    "native_media_client_incompatible": "Check the profile, gateway, helper and Claude Code version (2.1.295 or later). Run setup-claude --media enable --profile <name> again.",
+    "native_media_invalid": "Select one or two local MP3 or MP4 files, then add -- and a question. Quote paths with spaces.",
+    "native_media_too_large": "Select smaller or shorter files within the route limits.",
+    "native_media_integrity_failed": "A selected file or its upload changed. Select the originals again.",
+    "native_media_unavailable": "Check the OmniRoute connection and access key, then select the files again.",
+    "native_media_unverified": "A required media operation is unverified. Check the model and connection.",
+    "native_media_unsupported": "This route does not accept the selected media. Check the model and connection.",
+    "native_media_upstream_rejected": "The provider rejected the upload. Check access and quota before trying again."
+  },
   "setupClaude": {
     "description": "Generate ~/.claude/profiles Claude Code profiles from the OmniRoute model catalog"
   },

@@ -16551,6 +16551,102 @@ paths:
       responses:
         "200":
           description: OK
+  /api/v1/native-media:
+    post:
+      tags:
+        - V1 Files
+      summary: Preflight, prepare, commit or release a scoped original media selection
+      description: >-
+        Requires an authenticated key with Files and Messages access. Check and prepare
+        require the exact model, prompt and session IDs, question and ordered file descriptors.
+        Prepare also requires SHA-256 for each file. Commit and release take only a selection ID.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              additionalProperties: false
+              properties:
+                action: { type: string, enum: [check, prepare, commit, release] }
+                selectionId: { type: string, format: uuid }
+                model: { type: string, maxLength: 256 }
+                promptId: { type: string, maxLength: 256 }
+                sessionId: { type: string, maxLength: 256 }
+                question: { type: string, maxLength: 32768 }
+                files:
+                  type: array
+                  minItems: 1
+                  maxItems: 2
+                  items:
+                    type: object
+                    required: [mime, size]
+                    additionalProperties: false
+                    properties:
+                      mime: { type: string, enum: [audio/mpeg, video/mp4] }
+                      size: { type: integer, minimum: 1 }
+                      sha256: { type: string, pattern: "^[a-f0-9]{64}$" }
+      responses:
+        "200":
+          description: >-
+            Check returns operations and effective limits. Prepare adds selectionId and
+            expiresAt in Unix milliseconds. Commit and release return selectionId.
+            Available means an operation can be attempted. Only verified indicates
+            positive evidence for this account and route.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  selectionId: { type: string, format: uuid }
+                  expiresAt: { type: integer, format: int64 }
+                  operations:
+                    type: object
+                    required: [inlineAudio, audioFile, videoUpload, hostedVideo, mixed]
+                    additionalProperties:
+                      type: string
+                      enum: [available, verified, unverified, unsupported]
+                  limits:
+                    type: object
+                    properties:
+                      maxFiles: { type: integer }
+                      maxBytes: { type: integer }
+                      maxTotalBytes: { type: integer }
+                      maxEncodedBytes: { type: integer }
+                      maxDurationSeconds: { type: [number, "null"] }
+                      mimeTypes:
+                        type: array
+                        items: { type: string, enum: [audio/mpeg, video/mp4] }
+        "422":
+          description: The requested operation is unavailable or unsupported
+        default:
+          description: Anthropic error with a native media reason
+    put:
+      tags:
+        - V1 Files
+      summary: Stream one original into an authenticated, prepared selection
+      parameters:
+        - in: header
+          name: x-omni-selection-id
+          required: true
+          schema: { type: string, format: uuid }
+        - in: header
+          name: x-omni-file-index
+          required: true
+          schema: { type: integer, minimum: 0, maximum: 1 }
+      requestBody:
+        required: true
+        content:
+          audio/mpeg:
+            schema: { type: string, format: binary }
+          video/mp4:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: The server verified this ordinal and returns selectionId
+        default:
+          description: Anthropic error with a native media reason
   /api/v1/files:
     get:
       tags:

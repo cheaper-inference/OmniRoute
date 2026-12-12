@@ -1,3 +1,5 @@
+import { readMediaTurn } from "@/lib/nativeMedia/intent";
+import { mediaErrorResponse } from "@/lib/nativeMedia/errors";
 import { CORS_HEADERS } from "@/shared/utils/cors";
 import { v1CountTokensSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -50,6 +52,20 @@ export async function POST(request) {
   const tokenizerContext: TokenizerContext = {
     model: typeof body.model === "string" ? body.model : undefined,
   };
+  try {
+    const media = readMediaTurn(body);
+    if (media)
+      return Response.json(
+        {
+          input_tokens: estimateInputTokens(media.body, tokenizerContext),
+          source: "local",
+          media_usage: "excluded",
+        },
+        { headers: CORS_HEADERS }
+      );
+  } catch (error) {
+    return mediaErrorResponse(error);
+  }
   const estimated = buildEstimatedCountResponse(body, tokenizerContext);
   const requestedModel = typeof body.model === "string" ? body.model : "";
   if (!requestedModel) {

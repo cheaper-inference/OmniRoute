@@ -13,13 +13,14 @@
  * never written to disk). Or export ANTHROPIC_AUTH_TOKEN and run:
  *   CLAUDE_CONFIG_DIR=~/.claude/profiles/<name> claude
  *
- * Idempotent: re-running overwrites each profile's settings.json in place.
+ * Catalog refresh preserves profiles that have opted in to original media.
  */
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import os from "node:os";
 import { printHeading, printInfo, printSuccess, printError, printWarning } from "../io.mjs";
+import { t } from "../i18n.mjs";
 import { guardHostConfigTarget } from "../utils/config-home-guard.mjs";
 import { detectLocalCliProvider } from "../utils/localCliAvailability.mjs";
 import { loadAvailableProviders } from "../provider-catalog.mjs";
@@ -245,6 +246,12 @@ export async function syncClaudeProfilesFromModels(models, opts = {}) {
 
     const dir = join(profilesRoot, cfg.name);
     const filePath = join(dir, "settings.json");
+    // An opted-in profile pins a gateway and model. A catalog refresh cannot
+    // replace that target or drop its hook while leaving the skill installed.
+    if (existsSync(join(dir, ".omni-media.json")) || existsSync(join(dir, ".omni-media.lock"))) {
+      skipped++;
+      continue;
+    }
     // Same order as `omniroute launch`: max_input_tokens, then context_length.
     const catalogWindow =
       typeof m === "string" ? undefined : (m.max_input_tokens ?? m.context_length);
@@ -273,7 +280,7 @@ export function formatUnavailableSummary(unavailable) {
 }
 
 /**
- * @param {{remote?:string, port?:string, apiKey?:string, claudeHome?:string, dryRun?:boolean, only?:string, includeLocal?:boolean, all?:boolean}} opts
+ * @param {{remote?:string, port?:string, apiKey?:string, claudeHome?:string, dryRun?:boolean, only?:string, includeLocal?:boolean, all?:boolean, media?:string, profile?:string, allowContainerWrite?:boolean}} opts
  * @returns {Promise<number>}
  */
 export async function runSetupClaudeCommand(opts = {}) {
@@ -286,16 +293,20 @@ export async function runSetupClaudeCommand(opts = {}) {
   const profilesRoot = join(claudeHome, "profiles");
   const dryRun = Boolean(opts.dryRun ?? opts["dry-run"]);
 
-  printHeading("OmniRoute → Claude Code profile generator");
-  printInfo(`Connecting to ${baseUrl} …`);
-
+  const media = opts.media !== undefined || opts.profile !== undefined;
   const guard = await guardHostConfigTarget(profilesRoot, {
     toolLabel: "Claude Code",
     hostCommand: "omniroute setup-claude",
     allowContainerWrite: Boolean(opts.allowContainerWrite ?? opts["allow-container-write"]),
-    dryRun,
+    dryRun: dryRun || opts.media === "status",
   });
   if (guard !== 0) return guard;
+  if (media) {
+    const { runMediaSetup } = await import("../claude-media/profile.ts");
+    return runMediaSetup({ claudeHome, profile: opts.profile, action: opts.media, dryRun });
+  }
+  printHeading("OmniRoute → Claude Code profile generator");
+  printInfo(`Connecting to ${baseUrl} …`);
 
   // ── Fetch model catalog ───────────────────────────────────────────────────
   let models;
@@ -387,6 +398,8 @@ export function registerSetupClaude(program) {
       "Fetch the live model catalog from OmniRoute (local or remote VPS) and generate " +
         "~/.claude/profiles/<name>/ Claude Code profiles (CLAUDE_CONFIG_DIR) for each model"
     )
+    .option("--media <action>", t("media.action"))
+    .option("--profile <name>", t("media.profile"))
     .option("--port <port>", "Local OmniRoute port (ignored when --remote is set)", "20128")
     .option("--remote <url>", "Remote OmniRoute URL, e.g. http://192.168.0.15:20128")
     .option("--api-key <key>", "OmniRoute API key (defaults to OMNIROUTE_API_KEY env var)")
