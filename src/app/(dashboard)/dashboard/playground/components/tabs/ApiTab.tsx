@@ -29,6 +29,7 @@ import ImageResultsInline, {
   extractPlaygroundImageResults,
   type PlaygroundImageResult,
 } from "../ImageResultsInline";
+import ReportAiContentLink from "../ReportAiContentLink";
 
 // Monaco editor lazy-loaded (ssr: false) to avoid SSR issues (F10 requirement)
 const Editor = dynamic(() => import("@/shared/components/MonacoEditor"), { ssr: false });
@@ -756,7 +757,7 @@ export default function ApiTab(_props: ApiTabProps) {
 
         <Card>
           <div className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Icon name="download" size={18} className="text-text-muted" />
                 <h3 className="ci-heading" data-size="sm">
@@ -775,7 +776,8 @@ export default function ApiTab(_props: ApiTabProps) {
                 )}
                 {loading && <Spinner size="xs" />}
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-2">
+                <ReportAiContentLink />
                 <Button
                   variant="ghost"
                   size="icon-sm"

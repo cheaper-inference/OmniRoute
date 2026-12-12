@@ -1506,6 +1506,8 @@
     "docsSubtitle": "Documentation",
     "issuesSubtitle": "Report a bug",
     "changelogSubtitle": "Release notes",
+    "reportAiContent": "Report AI content",
+    "reportAiContentSubtitle": "Report inappropriate AI-generated content",
     "costsQuotaPlans": "Plans & Quotas",
     "costsQuotaPlansSubtitle": "Configure plans by provider",
     "activity": "Activity",
@@ -13092,6 +13094,7 @@
   "playground": {
     "title": "Model Playground",
     "description": "Test any model directly from the dashboard. Select provider, model, and endpoint type, then send a request to see the raw response.",
+    "reportAiContent": "Report AI content",
     "endpoint": "Endpoint",
     "provider": "Provider",
     "model": "Model",

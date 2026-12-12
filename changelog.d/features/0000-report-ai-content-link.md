@@ -1,0 +1,1 @@
+- **feat(dashboard):** add a “Report AI content” link to Playground outputs and the Help menu in all editions.

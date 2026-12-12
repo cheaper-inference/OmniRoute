@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { OMNIROUTE_REPO_URL } from "@/shared/constants/projectLinks";
+
 const sidebarVisibility = await import("../../src/shared/constants/sidebarVisibility.ts");
 const repoRoot = join(import.meta.dirname, "../..");
 
@@ -143,6 +145,11 @@ test("help sidebar exposes changelog after docs and issues", () => {
         i18nKey: "issues",
       },
       { id: "changelog", href: "/dashboard/changelog", i18nKey: "changelog" },
+      {
+        id: "report-ai-content",
+        href: `${OMNIROUTE_REPO_URL}/issues/new`,
+        i18nKey: "reportAiContent",
+      },
     ]
   );
   assert.equal(sidebarVisibility.HIDEABLE_SIDEBAR_ITEM_IDS.includes("changelog"), true);
