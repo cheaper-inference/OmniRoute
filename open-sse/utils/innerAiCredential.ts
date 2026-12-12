@@ -4,58 +4,90 @@ export interface InnerAiCredential {
   credEmail: string;
 }
 
-/**
- * Parse an Inner.ai credential string.
- *
- * Accepted forms:
- *   "eyJhbG..."                                  — token only
- *   "eyJhbG... user@example.com"                 — token plus an explicit email
- *   "token=eyJhbG... user@example.com"           — same, with a token= prefix
- *   "token=<jwt>; _ga=1; theme=dark user@x.com"  — cookie line plus an explicit email
- *
- * The explicit email is only the trailing suffix that contains "@" and is not
- * itself a cookie assignment. A later cookie whose value contains "@" stays in
- * the cookie line. The token is the `token` pair when that pair is present.
- */
-export function parseInnerAiCredential(rawApiKey: string): InnerAiCredential {
-  const trimmed = rawApiKey.trim();
-  if (!trimmed) return { token: "", credEmail: "" };
+const TOKEN_COOKIE_KEYS = new Set(["token", "user-token", "user_token"]);
+const EMAIL_COOKIE_KEYS = new Set(["email", "user-email", "user_email"]);
 
-  let head = trimmed;
-  let credEmail = "";
-  const lastSpace = trimmed.lastIndexOf(" ");
-  if (lastSpace > 0) {
-    const suffix = trimmed.slice(lastSpace + 1).trim();
-    if (isExplicitEmailSuffix(suffix)) {
-      credEmail = suffix;
-      head = trimmed.slice(0, lastSpace).trim();
-    }
-  }
+function stripCookieHeaderPrefix(raw: string): string {
+  return raw.toLowerCase().startsWith("cookie:") ? raw.slice(7).trim() : raw;
+}
 
-  return { token: extractInnerAiToken(head), credEmail };
+function stripBearerAndTrailingSemi(raw: string): string {
+  let out = raw.trim();
+  if (out.endsWith(";")) out = out.slice(0, -1).trim();
+  if (out.toLowerCase().startsWith("bearer ")) out = out.slice(7).trim();
+  return out;
 }
 
 function isExplicitEmailSuffix(suffix: string): boolean {
   return suffix.includes("@") && !suffix.includes("=") && !suffix.includes(";");
 }
 
-function extractInnerAiToken(head: string): string {
-  const cookie = readTokenCookie(head);
-  if (cookie !== null) return cookie;
+function parseTrailingEmail(raw: string): { head: string; credEmail: string } {
+  const lastSpace = raw.lastIndexOf(" ");
+  if (lastSpace <= 0) return { head: raw, credEmail: "" };
 
-  const eqIdx = head.indexOf("=");
-  const stripped = eqIdx > 0 && !head.startsWith("eyJ") ? head.slice(eqIdx + 1).trim() : head;
-  return stripped.split(";")[0].trim();
+  const rawSuffix = raw.slice(lastSpace + 1).trim();
+  const suffix = rawSuffix.toLowerCase().startsWith("email=")
+    ? rawSuffix.slice(6).trim()
+    : rawSuffix;
+  if (!isExplicitEmailSuffix(suffix)) return { head: raw, credEmail: "" };
+
+  return { head: raw.slice(0, lastSpace).trim(), credEmail: suffix };
 }
 
-/** Value of the `token` cookie pair, or null when that pair is absent. */
-function readTokenCookie(header: string): string | null {
+function parseCookiePairs(header: string): { token: string | null; email: string | null } {
+  let token: string | null = null;
+  let email: string | null = null;
+
   for (const part of header.split(";")) {
     const entry = part.trim();
     const eq = entry.indexOf("=");
     if (eq <= 0) continue;
-    if (entry.slice(0, eq).trim().toLowerCase() !== "token") continue;
-    return entry.slice(eq + 1).trim();
+
+    const key = entry.slice(0, eq).trim().toLowerCase();
+    const val = entry
+      .slice(eq + 1)
+      .trim()
+      .replace(/^['"]|['"]$/g, "");
+
+    if (TOKEN_COOKIE_KEYS.has(key) || (token === null && val.startsWith("eyJ"))) {
+      token = val;
+    } else if (EMAIL_COOKIE_KEYS.has(key)) {
+      email = val;
+    }
   }
-  return null;
+
+  return { token, email };
+}
+
+function extractInnerAiToken(head: string, cookieToken: string | null): string {
+  if (cookieToken !== null) return stripBearerAndTrailingSemi(cookieToken);
+
+  const eqIdx = head.indexOf("=");
+  const stripped = eqIdx > 0 && !head.startsWith("eyJ") ? head.slice(eqIdx + 1).trim() : head;
+  return stripBearerAndTrailingSemi(stripped.split(";")[0]);
+}
+
+/**
+ * Parse an Inner.ai credential string.
+ *
+ * Accepted forms:
+ *   "eyJhbG..."                                  — token only
+ *   "Bearer eyJhbG..."                           — token with Bearer prefix
+ *   "eyJhbG... user@example.com"                 — token plus an explicit email
+ *   "token=eyJhbG... user@example.com"           — same, with a token= prefix
+ *   "token=<jwt>; email=user@x.com"              — cookie line with token and email
+ *   "token=<jwt>; _ga=1; theme=dark user@x.com"  — cookie line plus an explicit email
+ */
+export function parseInnerAiCredential(rawApiKey: string): InnerAiCredential {
+  const trimmed = stripCookieHeaderPrefix(rawApiKey.trim());
+  if (!trimmed) return { token: "", credEmail: "" };
+
+  const { head, credEmail: trailingEmail } = parseTrailingEmail(trimmed);
+  const { token: cookieToken, email: cookieEmail } = parseCookiePairs(head);
+
+  return {
+    token: extractInnerAiToken(head, cookieToken),
+    credEmail: trailingEmail || cookieEmail || "",
+  };
 }
