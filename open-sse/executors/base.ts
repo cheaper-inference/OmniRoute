@@ -170,6 +170,7 @@ import {
 } from "../services/learnedMaxTokensCaps.ts";
 import {
   applyFieldDowngradeRecovery,
+  getLearnedStrippedFields,
   reapplyStrippedFields,
 } from "./base/fieldDowngradeRecovery.ts";
 import { applyAdvisorUndecryptableRecovery } from "./base/advisorRecovery.ts";
@@ -912,6 +913,11 @@ export class BaseExecutor {
     const strippedFields = new Set<string>();
     // Explicit per-key tiers are policy, not optional compatibility hints.
     const forcedCodexTier = this.provider === "codex" && getApiKeyCodexServiceTier(credentials);
+    // Fields an earlier request to this provider and model learned the upstream rejects: drop
+    // them before the first send (the strip below runs on every URL). A forced tier stays.
+    for (const field of getLearnedStrippedFields(this.provider, model)) {
+      if (!(forcedCodexTier && field === "service_tier")) strippedFields.add(field);
+    }
     // thinking_budget 400 clamp-and-retry below: upstream's learned max applied to
     // later retry URLs (bounded per URL); also recorded via recordLearnedThinkingCap.
     let thinkingBudgetClampedMax: number | null = null;
@@ -1534,6 +1540,8 @@ export class BaseExecutor {
         // at this final dispatch point — the single chokepoint every Claude
         // routing mode (grouped/raw/combo) and the native passthrough share,
         // before fingerprinting and CCH signing serialize the body.
+        // The Claude Code thinking injection above can re-add a stripped field: drop it again.
+        reapplyStrippedFields(transformedBody, strippedFields);
         if (this.provider === "claude" || this.provider === "anthropic" || usesClaudeCodeProtocol) {
           finalizeClaudeBodyConstraints(transformedBody as Record<string, unknown>);
         }
@@ -1902,6 +1910,8 @@ export class BaseExecutor {
               "WAF_RETRY",
               `400 content-blocked intra-retry ${wafAttempt}/${BaseExecutor.WAF_RETRY_CONFIG.maxAttempts} on ${url} — waiting ${wafBackoff}ms`
             );
+            // Release the discarded body while the backoff runs, as the 429 retry below does.
+            void response.body?.cancel().catch(() => undefined);
             await waitForRetry(wafBackoff, signal);
             urlIndex--; // re-run this urlIndex on the next loop iteration
             continue;
