@@ -1,0 +1,1 @@
+- **fix(cli-tools):** The jcode card writes the real context window of each chosen model from the model catalog as `context_window`, so jcode no longer falls back to its default budget and compacts a 1M-window model too early; a model with no known window keeps the id-only entry. ([#22596](https://github.com/cheaper-inference/OmniRoute/pull/22596))

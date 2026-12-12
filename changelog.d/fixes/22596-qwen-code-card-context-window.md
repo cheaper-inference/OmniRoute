@@ -1,0 +1,1 @@
+- **fix(cli-tools):** The Qwen Code card writes the real context window of the chosen model from the model catalog as `generationConfig.contextWindowSize`, so Qwen Code compacts at the real threshold instead of its 200000 default; a model with no known window keeps the entry without `generationConfig`. ([#22596](https://github.com/cheaper-inference/OmniRoute/pull/22596))

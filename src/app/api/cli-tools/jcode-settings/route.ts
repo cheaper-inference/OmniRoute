@@ -15,6 +15,7 @@ import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db
 import { cliMultiModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
+import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { readExistingConfig } from "../_lib/readExistingConfig";
 
@@ -67,6 +68,9 @@ function renderManagedBlock(baseUrl: string, apiKey: string, models: string[]): 
   lines.push(`default_model = ${tomlString(models[0])}`, "requires_api_key = false");
   for (const model of models) {
     lines.push("", "[[providers.omniroute.models]]", `id = ${tomlString(model)}`);
+    // The catalog window keeps jcode from compacting at its default budget; unknown models stay id-only.
+    const contextWindow = getResolvedModelCapabilities(model).contextWindow;
+    if (contextWindow) lines.push(`context_window = ${contextWindow}`);
   }
   lines.push(MANAGED_END);
   return lines.join("\n");
