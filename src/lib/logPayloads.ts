@@ -3,7 +3,7 @@ import {
   sanitizeUpstreamDetails,
 } from "@omniroute/open-sse/utils/errorSanitization.ts";
 import { projectResponsesFailureOutput } from "@omniroute/open-sse/utils/responsesFailureOutput.ts";
-import { isPiiSanitizationEnabled, sanitizePII } from "./piiSanitizer";
+import { isPiiSanitizationEnabled, sanitizePII, sanitizePIIAsync } from "./piiSanitizer";
 
 const SENSITIVE_KEYS = new Set([
   "api_key",
@@ -480,8 +480,8 @@ function redactInlineImagesInRecord(record: JsonRecord): JsonRecord {
 }
 
 /** Stored copy of a request body: the usual protection, with inline images replaced. */
-export function protectRequestBodyForLog(payload: unknown): unknown {
-  return protectPayloadForLog(redactInlineImageDataUrls(normalizePayloadForLog(payload)));
+export async function protectRequestBodyForLogAsync(payload: unknown): Promise<unknown> {
+  return protectPayloadForLogAsync(redactInlineImageDataUrls(normalizePayloadForLog(payload)));
 }
 
 export function redactPayload(payload: unknown): unknown {
@@ -525,6 +525,52 @@ function sanitizePayloadPIIWalk(payload: unknown): unknown {
   return sanitized;
 }
 
+const PII_WALK_YIELD_CHAR_BUDGET = 16384;
+
+function yieldToEventLoop(): Promise<void> {
+  return new Promise<void>((resolve) => setImmediate(resolve));
+}
+
+async function sanitizePayloadPIIWalkNodeAsync(
+  node: unknown,
+  state: { charBudget: number }
+): Promise<unknown> {
+  if (typeof node === "string") {
+    state.charBudget += node.length;
+    if (state.charBudget >= PII_WALK_YIELD_CHAR_BUDGET) {
+      state.charBudget = 0;
+      await yieldToEventLoop();
+    }
+    return (await sanitizePIIAsync(node)).text;
+  }
+  if (!node || typeof node !== "object") {
+    return node;
+  }
+  if (isOpaqueBinary(node)) {
+    return describeOpaqueBinary(node);
+  }
+  if (Array.isArray(node)) {
+    const out = new Array(node.length);
+    for (let i = 0; i < node.length; i++) {
+      if ((i & 15) === 15) {
+        await yieldToEventLoop();
+      }
+      out[i] = await sanitizePayloadPIIWalkNodeAsync(node[i], state);
+    }
+    return out;
+  }
+
+  const sanitized: JsonRecord = {};
+  for (const [key, value] of Object.entries(node)) {
+    sanitized[key] = await sanitizePayloadPIIWalkNodeAsync(value, state);
+  }
+  return sanitized;
+}
+
+async function sanitizePayloadPIIWalkAsync(payload: unknown): Promise<unknown> {
+  return sanitizePayloadPIIWalkNodeAsync(payload, { charBudget: 0 });
+}
+
 export function sanitizePayloadPII(payload: unknown): unknown {
   // Sanitization is opt-in and off by default. With it off, sanitizePII returns
   // every string untouched, so the walk below was a full rebuild of the payload
@@ -533,6 +579,11 @@ export function sanitizePayloadPII(payload: unknown): unknown {
   // the single largest CPU cost on the event loop under concurrent load.
   if (!isPiiSanitizationEnabled()) return payload;
   return sanitizePayloadPIIWalk(payload);
+}
+
+export async function sanitizePayloadPIIAsync(payload: unknown): Promise<unknown> {
+  if (!isPiiSanitizationEnabled()) return payload;
+  return sanitizePayloadPIIWalkAsync(payload);
 }
 
 export function protectPayloadForLog(payload: unknown): unknown {
@@ -544,6 +595,15 @@ export function protectPayloadForLog(payload: unknown): unknown {
   return redactPayload(piiSanitized);
 }
 
+export async function protectPayloadForLogAsync(payload: unknown): Promise<unknown> {
+  if (payload === null || payload === undefined) return null;
+  const normalized = normalizePayloadForLog(payload);
+  const errorProjected = projectErrorSubtreesForLog(normalized).value;
+  const reasoningOmitted = omitEncryptedReasoningForLog(errorProjected);
+  const piiSanitized = await sanitizePayloadPIIAsync(reasoningOmitted);
+  return redactPayload(piiSanitized);
+}
+
 /** Project every string leaf because the payload is known to represent a failed response. */
 export function protectErrorPayloadForLog(payload: unknown): unknown {
   if (payload === null || payload === undefined) return null;
@@ -552,6 +612,16 @@ export function protectErrorPayloadForLog(payload: unknown): unknown {
   const errorProjected = sanitizeErrorSubtreeValue(normalized);
   const reasoningOmitted = omitEncryptedReasoningForLog(errorProjected);
   const piiSanitized = sanitizePayloadPII(reasoningOmitted);
+  return redactPayload(piiSanitized);
+}
+
+export async function protectErrorPayloadForLogAsync(payload: unknown): Promise<unknown> {
+  if (payload === null || payload === undefined) return null;
+  const normalized = normalizePayloadForLog(payload);
+  if (isOpaqueBinary(normalized)) return describeOpaqueBinary(normalized);
+  const errorProjected = sanitizeErrorSubtreeValue(normalized);
+  const reasoningOmitted = omitEncryptedReasoningForLog(errorProjected);
+  const piiSanitized = await sanitizePayloadPIIAsync(reasoningOmitted);
   return redactPayload(piiSanitized);
 }
 
