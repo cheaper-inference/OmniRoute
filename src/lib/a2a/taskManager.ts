@@ -235,6 +235,8 @@ export class A2ATaskManager {
     const task = this.tasks.get(taskId);
     if (task && new Date(task.expiresAt) < new Date()) {
       if (task.state === "submitted" || task.state === "working") {
+        // Stop the running work too: updateTask drops the controller, so the cleanup never sees it.
+        this.aborts.get(taskId)?.abort();
         this.updateTask(taskId, "failed", undefined, "Task expired");
       }
     }
