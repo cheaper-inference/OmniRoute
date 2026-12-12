@@ -1,0 +1,1 @@
+- **fix(sse):** Response-side PII sanitization now preserves the final answer tail when terminal usage metadata arrives. ([#22160](https://github.com/cheaper-inference/OmniRoute/issues/22160)) — thanks @theomgdev

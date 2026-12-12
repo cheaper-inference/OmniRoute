@@ -157,6 +157,51 @@ test("content flushed when last chunk is metadata-only (no delta.content)", asyn
   );
 });
 
+test("terminal usage metadata does not consume the buffered answer tail", async () => {
+  const transform = createPiiSseTransform();
+  const content = Array.from(
+    { length: 20 },
+    (_, index) => `Line ${index + 1}: the quiet stream continues with ordinary text.`
+  ).join("\n");
+  const usage = {
+    usage_evidence: {
+      input: { source: "reported" },
+      output: { source: "estimated", method: "legacy_estimate" },
+      cacheRead: { source: "unknown" },
+      cacheCreation: { source: "unknown" },
+    },
+  };
+  const chunks = [
+    `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\n`,
+    `data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }], usage })}\n\n`,
+    "data: [DONE]\n\n",
+  ];
+
+  const output = await testTransform(transform, chunks);
+  const frames = output
+    .split("\n")
+    .filter((line) => line.startsWith("data: "))
+    .map((line) => {
+      try {
+        return JSON.parse(line.slice(6));
+      } catch {
+        return null;
+      }
+    })
+    .filter((frame) => frame && typeof frame === "object");
+  const deliveredContent = frames
+    .flatMap((frame) => frame.choices ?? [])
+    .map((choice) => choice.delta?.content ?? "")
+    .join("");
+
+  assert.equal(deliveredContent, content, "all held-back answer text must be emitted");
+  assert.deepEqual(
+    frames.find((frame) => frame.usage)?.usage,
+    usage,
+    "usage evidence must pass through without answer text being spliced into it"
+  );
+});
+
 test("no duplicate content when stream has [DONE] and normal close", async () => {
   const transform = createPiiSseTransform();
 
