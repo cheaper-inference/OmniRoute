@@ -511,6 +511,20 @@ function getQoderImageEligibility(
   }));
 }
 
+function findCatalogRegistryModel<T extends { id?: string }>(
+  providerModels: readonly T[],
+  alias: string,
+  modelId: string
+): T | null {
+  const exact = providerModels.find((model) => model?.id === modelId);
+  if (exact) return exact;
+  if (alias === "cmd" && /:free$/i.test(modelId)) {
+    const baseFreeId = modelId.slice(0, -5);
+    return providerModels.find((model) => model?.id === baseFreeId) || null;
+  }
+  return null;
+}
+
 type CatalogWarmupOptions = { refreshAiHorde?: boolean };
 
 function prepareCatalogBuild(
@@ -785,13 +799,7 @@ async function prepareCatalogBuild(
   const getRegistryModel = (providerId: string, modelId: string) => {
     const alias = providerIdToAlias[providerId] || PROVIDER_ID_TO_ALIAS[providerId] || providerId;
     const providerModels = PROVIDER_MODELS[alias] || PROVIDER_MODELS[providerId] || [];
-    const exact = providerModels.find((model) => model?.id === modelId) || null;
-    if (exact) return exact;
-    if (alias === "cmd" && /:free$/i.test(modelId)) {
-      const baseFreeId = modelId.slice(0, -5);
-      return providerModels.find((model) => model?.id === baseFreeId) || null;
-    }
-    return null;
+    return findCatalogRegistryModel(providerModels, alias, modelId);
   };
 
   // prefixRoutesToProvider is imported directly from catalogProviderMaps.ts (no

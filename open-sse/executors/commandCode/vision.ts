@@ -61,30 +61,54 @@ const CC_FALLBACK_VISION_PATTERNS: readonly RegExp[] = [
 
 const EFFORT_SUFFIX_RE = /-(?:none|minimal|low|medium|high|xhigh|max)$/i;
 
+function buildVisionLookupCandidates(wireModel: string): string[] {
+  const candidates = new Set<string>([wireModel]);
+  const withoutFree = wireModel.replace(/:free$/i, "");
+  const withoutEffort = wireModel.replace(EFFORT_SUFFIX_RE, "");
+  const withoutBoth = withoutFree.replace(EFFORT_SUFFIX_RE, "");
+  candidates.add(withoutFree);
+  candidates.add(withoutEffort);
+  candidates.add(withoutBoth);
+  return [...candidates];
+}
+
+function findStaticVisionFlag(
+  models: ReadonlyArray<{ id: string; supportsVision?: boolean }>,
+  candidates: readonly string[],
+  caseInsensitive: boolean
+): boolean | null {
+  for (const candidate of candidates) {
+    const target = caseInsensitive ? candidate.toLowerCase() : candidate;
+    const match = models.find((m) =>
+      caseInsensitive ? m.id.toLowerCase() === target : m.id === target
+    );
+    if (typeof match?.supportsVision === "boolean") return match.supportsVision;
+  }
+  return null;
+}
+
 function lookupStaticCommandCodeVision(wireModel: string): boolean | null {
   const models = REGISTRY["command-code"]?.models;
   if (!Array.isArray(models) || models.length === 0) return null;
+  const candidates = buildVisionLookupCandidates(wireModel);
+  return (
+    findStaticVisionFlag(models, candidates, false) ??
+    findStaticVisionFlag(models, candidates, true)
+  );
+}
 
-  const candidates = new Set<string>([wireModel]);
-  const withoutFree = wireModel.replace(/:free$/i, "");
-  if (withoutFree !== wireModel) candidates.add(withoutFree);
-  const withoutEffort = wireModel.replace(EFFORT_SUFFIX_RE, "");
-  if (withoutEffort !== wireModel) candidates.add(withoutEffort);
-  const withoutBoth = withoutFree.replace(EFFORT_SUFFIX_RE, "");
-  if (withoutBoth !== withoutFree) candidates.add(withoutBoth);
-
-  for (const candidate of candidates) {
-    const exact = models.find((m) => m.id === candidate);
-    if (typeof exact?.supportsVision === "boolean") return exact.supportsVision;
+function getResolvedCommandCodeVision(wireModel: string): boolean | null {
+  try {
+    const caps = getResolvedModelCapabilities({
+      provider: "command-code",
+      model: wireModel,
+    });
+    return typeof caps.supportsVision === "boolean" ? caps.supportsVision : null;
+  } catch {
+    // Fall back to static registry + conservative heuristics when DB/runtime
+    // state is unavailable.
+    return null;
   }
-
-  for (const candidate of candidates) {
-    const lower = candidate.toLowerCase();
-    const ci = models.find((m) => m.id.toLowerCase() === lower);
-    if (typeof ci?.supportsVision === "boolean") return ci.supportsVision;
-  }
-
-  return null;
 }
 
 /**
@@ -100,27 +124,15 @@ export function isCommandCodeVisionModel(model?: string | null): boolean {
   const normalized = normalizeCommandCodeWireModel(model || "");
   if (!normalized) return false;
 
-  try {
-    const caps = getResolvedModelCapabilities({
-      provider: "command-code",
-      model: normalized,
-    });
-    if (typeof caps.supportsVision === "boolean") {
-      return caps.supportsVision;
-    }
-  } catch {
-    // Fall back to static registry + conservative heuristics when DB/runtime
-    // state is unavailable.
-  }
+  const resolvedVerdict = getResolvedCommandCodeVision(normalized);
+  if (resolvedVerdict !== null) return resolvedVerdict;
 
   if (CC_TEXT_ONLY_PATTERNS.some((pattern) => pattern.test(normalized))) {
     return false;
   }
 
   const staticVerdict = lookupStaticCommandCodeVision(normalized);
-  if (typeof staticVerdict === "boolean") {
-    return staticVerdict;
-  }
+  if (staticVerdict !== null) return staticVerdict;
 
   if (CC_FALLBACK_VISION_PATTERNS.some((pattern) => pattern.test(normalized))) {
     return true;
@@ -141,36 +153,43 @@ export function normalizeContentText(content: unknown): string {
     .join("\n");
 }
 
-export function extractImageUrl(part: JsonRecord): string | undefined {
-  if (part.type === "image") {
-    const direct = stringValue(part.image);
-    if (direct) return direct;
+function extractAnthropicImageUrl(part: JsonRecord): string | undefined {
+  const direct = stringValue(part.image);
+  if (direct) return direct;
+  if (!isRecord(part.source)) return undefined;
 
-    const source = isRecord(part.source) ? part.source : null;
-    if (source) {
-      if (source.type === "base64") {
-        const mediaType = stringValue(source.media_type) || "image/png";
-        const data = stringValue(source.data);
-        if (data) return `data:${mediaType};base64,${data}`;
-      }
-      if (source.type === "url") {
-        const url = stringValue(source.url);
-        if (url) return url;
-      }
-    }
-    return undefined;
-  }
-  if (part.type === "image_url") {
-    if (isRecord(part.image_url)) return stringValue(part.image_url.url);
-    return stringValue(part.image_url);
-  }
+  const source = part.source;
+  if (source.type === "url") return stringValue(source.url);
+  if (source.type !== "base64") return undefined;
+
+  const data = stringValue(source.data);
+  if (!data) return undefined;
+  const mediaType = stringValue(source.media_type) || "image/png";
+  return `data:${mediaType};base64,${data}`;
+}
+
+function extractUrlField(value: unknown): string | undefined {
+  return isRecord(value) ? stringValue(value.url) : stringValue(value);
+}
+
+export function extractImageUrl(part: JsonRecord): string | undefined {
+  if (part.type === "image") return extractAnthropicImageUrl(part);
+  if (part.type === "image_url") return extractUrlField(part.image_url);
   // OpenAI Responses API image blocks projected onto CLI messages
   // (`projectResponsesForCli` forwards Responses `item.content` verbatim).
   if (part.type === "input_image") {
-    if (isRecord(part.image_url)) return stringValue(part.image_url.url);
-    return stringValue(part.image_url) || stringValue(part.url);
+    return extractUrlField(part.image_url) || stringValue(part.url);
   }
   return undefined;
+}
+
+function toCliUserPart(part: JsonRecord): unknown | null {
+  if (isTextPartType(part.type)) {
+    const text = stringValue(part.text);
+    return text ? { type: "text", text } : null;
+  }
+  const imgUrl = extractImageUrl(part);
+  return imgUrl ? { type: "image", image: imgUrl } : null;
 }
 
 export function convertUserContentParts(
@@ -181,20 +200,8 @@ export function convertUserContentParts(
     return normalizeContentText(content);
   }
 
-  const parts: unknown[] = [];
-  for (const part of asRecordArray(content)) {
-    if (isTextPartType(part.type)) {
-      const text = stringValue(part.text);
-      if (text) parts.push({ type: "text", text });
-      continue;
-    }
-    const imgUrl = extractImageUrl(part);
-    if (imgUrl) {
-      parts.push({ type: "image", image: imgUrl });
-      continue;
-    }
-  }
-
-  if (parts.length === 0) parts.push({ type: "text", text: "" });
-  return parts;
+  const parts = asRecordArray(content)
+    .map(toCliUserPart)
+    .filter((part) => part !== null);
+  return parts.length > 0 ? parts : [{ type: "text", text: "" }];
 }

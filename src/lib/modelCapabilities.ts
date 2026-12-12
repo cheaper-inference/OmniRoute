@@ -247,6 +247,15 @@ function parseModalities(value: string | null | undefined): string[] {
   }
 }
 
+type RegistryModelEntry = (typeof PROVIDER_MODELS)[string][number];
+
+function findRegistryModelEntry(
+  models: readonly RegistryModelEntry[],
+  targetId: string
+): RegistryModelEntry | undefined {
+  return models.find((model) => model?.id === targetId || model?.aliases?.includes(targetId));
+}
+
 function getRegistryModel(providerIdOrAlias: string | null, modelId: string | null) {
   if (!providerIdOrAlias || !modelId) return null;
   const providerAlias = PROVIDER_ID_TO_ALIAS[providerIdOrAlias] || providerIdOrAlias;
@@ -254,19 +263,13 @@ function getRegistryModel(providerIdOrAlias: string | null, modelId: string | nu
   if (!Array.isArray(models)) return null;
   const normalizedModelId =
     providerAlias === "cnl" ? modelId.replace(/-(?:xhigh|high|medium|low)$/i, "") : modelId;
-  const exact = models.find(
-    (model) => model?.id === normalizedModelId || model?.aliases?.includes(normalizedModelId)
-  );
+  const exact = findRegistryModelEntry(models, normalizedModelId);
   if (exact) return exact;
   // Command Code's live catalog publishes `:free` variants (e.g.
   // `subquadratic/subq-savant-1.4:free`) for models registered without the
   // tier suffix; fall back to the base Command Code registry row (#22620).
   if (providerAlias === "cmd" && /:free$/i.test(normalizedModelId)) {
-    const baseFreeId = normalizedModelId.slice(0, -5);
-    const freeBase = models.find(
-      (model) => model?.id === baseFreeId || model?.aliases?.includes(baseFreeId)
-    );
-    if (freeBase) return freeBase;
+    return findRegistryModelEntry(models, normalizedModelId.slice(0, -5)) ?? null;
   }
   const selector = splitGpt62ReasoningSelector(normalizedModelId);
   return selector ? (models.find((model) => model.id === selector.baseModel) ?? null) : null;
