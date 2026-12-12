@@ -4,9 +4,9 @@
 
 ---
 
-- **Status:** Dicadangkan — memerlukan kelulusan penyelenggara sebelum kerja masa jalan bermula
-- **Isu penjejakan:** [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075)
-- **Skop:** Seni bina pengekalan sahaja; keputusan ini tidak menambah atau memilih pangkalan data luaran
+- **Status:** — yang dicadangkan memerlukan kelulusan penyelenggara sebelum kerja masa jalan bermula
+- **Isu penjejakan:** [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)
+- **Skop:** Seni bina kegigihan sahaja; keputusan ini tidak menambah atau memilih pangkalan data luaran
 
 ## Konteks
 

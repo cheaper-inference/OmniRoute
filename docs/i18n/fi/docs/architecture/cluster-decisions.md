@@ -4,9 +4,7 @@
 
 ---
 
-**Tila:** ehdotus (odottaa käyttäjän @diegosouzapw katselmointia)
-**Päivämäärä:** 2026-06-20
-**Viitteet:** [#3932](https://github.com/diegosouzapw/OmniRoute/issues/3932), PR #4381
+**Status:** ehdotus (odotetaan @diegosouzapw-arvostelua)** Päivämäärä:** 20.6.2026** Viitteet:** [#3932](https://github.com/cheaper-inference/OmniRoute/issues/3932), PR #4381
 
 ## Tiivistelmä
 

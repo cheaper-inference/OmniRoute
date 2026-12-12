@@ -102,6 +102,7 @@ test("web-fetch routing policies pin context7 as explicit-only and anonymous-cap
       "parallel-search",
       "keenable-search",
       "deepseek-search",
+      "aimlapi",
     ]
   );
 });

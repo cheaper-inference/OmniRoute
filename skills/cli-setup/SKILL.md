@@ -274,6 +274,7 @@ omniroute setup
 - `--dry-run`
 - `--no-backup`
 - `--yes`
+- `--rollback-on-failure`
 
 **Example:**
 

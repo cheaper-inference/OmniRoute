@@ -44,16 +44,49 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // (openrouter/google/gemma-4-31b-it:free); retired rows stay as discontinued. Live recurring
     // pools 34 → 26: the retired pools (mistral, nara, navy, llm7, bluesminds, arcee-free,
     // huggingface, huggingchat) no longer count.
+    // 466 → 507: E1a adds sourced recurring quotas for seven existing providers.
+    // Added identities: Zylo 10 + Requesty 5 + Routeway 7 + Twigpine 1 + Onomeo 4 + DGrid 1 + Naga 13.
+    // Seven new recurring pools: 25 → 32.
+    // 507 → 542: E1b adds eight MegaNova, ten Free.ai, two Aion and fifteen Kenari identities.
+    // Ungated recurring pools: 32 → 35. Aion's token quota requires a verified card.
+    // 542 → 530: E2 adds three Doubao IDs, renames one DeepSeek ID, and removes 15 stale IDs.
+    // Recurring pools: 35 → 35. E2 changes signup credits and unmetered access only.
+    // 530 → 573: E1c adds 14 BytePlus, nine OpenRouter and 20 xKiro identities.
+    // Ungated recurring pools: 35 → 35. Nara's restored pool requires Telegram.
+    // 573 → 578: W03c adds one Cloudflare and four Navy identities; api-airforce has no free models.
+    // 578 → 636: W04 adds 47 Septor, six Gizmo, three Kiosapi and two Plugsky identities.
+    // Ungated recurring pools: 35 → 38. Gizmo adds no independent numeric quota.
+    // 636 → 638: W05 adds three AI Horde worker IDs and removes one stale identity.
+    // Ungated recurring pools: 37 → 31 after the W05 retirements.
+    // W05b: 638 → 638 identities. Spark Lite takes the place of Liquid's invalid ID
+    // in the count; NLP Cloud replaces its invalid ID with ChatDolphin.
+    // Hash c0e720012c63 → 2eb482505a0b. Ungated recurring pools: 31 → 27.
+    // W06 adds six Meldport and eight Lucidity identities: 638 → 652.
+    // Ungated recurring pools: 27 → 29. Synth is rate-limited without a daily cap.
+    // W07 adds eight identities for four existing providers: 652 → 660. Pools stay at 29.
+    // W08 adds nine uncapped and signup identities: 660 → 669.
+    // W08z adds three Z.AI Flash identities: 669 → 672. Recurring pools stay at 29.
+    // W10 adds Inferbase's identity and numeric pool: 678 → 679 and 32 → 33. The four Gemini 4
+    // Hydrogen tiers of the Antigravity Free & Plus plans add four more identities: 679 → 683.
+    // W11 adds the JamAI Base model and monthly pool: 683 → 684.
+    // Radar v2 plan 09 W01 adds five rows and two ungated recurring pools: 684 → 689.
+    // W12 adds 17 gated identities: 689 → 706. Retirements keep their catalog identities.
+    // W16 adds three GonkaRouter signup identities: 706 → 709.
+    // W18 adds one Hanzo identity and one recurring pool: 709 → 710. https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+    // 2026-12-10: AI Horde swaps koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M for koboldcpp/Llama-3.2-3B-Instruct
+    // (7 workers against 2 at https://aihorde.net/api/v2/status/models?type=text): 710 → 710.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 466);
+    assert.equal(new Set(identities).size, 710);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "e1b0c65a417cc9bc86980f8342ae8fd7f1a3ea99a3b7280adc7064f7f82b08cc"
+      "c42afa4b052af65c219904da0c6efce1263a921c1d880f9244831927d0b0caed"
     );
-    assert.equal(totals.modelCount, 466);
-    // #19385 preserves UncloseAI's retired row for history and removes its live keyless pool.
-    assert.equal(totals.poolCount, 25);
+    assert.equal(totals.modelCount, 710);
+    // Ungated recurring pools: 33 → 32. The agy rows are rate-limited without a token cap
+    // now, so the agy pool no longer counts as a steady monthly pool. W11 and W01 add three pools.
+    // 2026-12-10: every ovhcloud-anon row is discontinued, so that pool leaves: 36 → 35.
+    assert.equal(totals.poolCount, 35);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 

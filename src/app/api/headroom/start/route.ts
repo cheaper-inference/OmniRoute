@@ -1,5 +1,6 @@
 import { getCachedSettings } from "@/lib/db/settings";
 import {
+  DEFAULT_HEADROOM_PORT,
   DEFAULT_HEADROOM_URL,
   isLoopbackHeadroomUrl,
   parsePortFromHeadroomUrl,
@@ -28,14 +29,22 @@ export async function POST(): Promise<Response> {
       });
     }
 
-    const port = parsePortFromHeadroomUrl(url) ?? 8787;
-    const result = await startHeadroomProxy({ port });
+    const port = parsePortFromHeadroomUrl(url) ?? DEFAULT_HEADROOM_PORT;
+    const result = await startHeadroomProxy({ url, port });
     return Response.json({ success: true, ...result });
   } catch (error) {
     if (error instanceof HeadroomError && error.code === "NOT_INSTALLED") {
       return createErrorResponse({
         status: 400,
         message: error.message,
+        type: "invalid_request",
+        details: { code: error.code },
+      });
+    }
+    if (error instanceof HeadroomError && error.code === "PORT_IN_USE") {
+      return createErrorResponse({
+        status: 409,
+        message: sanitizeErrorMessage(error),
         type: "invalid_request",
         details: { code: error.code },
       });

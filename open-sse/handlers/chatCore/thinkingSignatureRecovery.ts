@@ -19,6 +19,8 @@ type ParsedError = {
   statusCode: number;
   message: string;
   retryAfterMs: number | null;
+  /** B12: capped wait for internal use; absent = same as `retryAfterMs`. */
+  internalRetryAfterMs?: number | null;
   responseBody: unknown;
   errorCode?: unknown;
   errorType?: unknown;

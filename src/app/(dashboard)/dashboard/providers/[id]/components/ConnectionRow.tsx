@@ -15,8 +15,9 @@ import ConnectionTestButton from "@/shared/components/ConnectionTestButton";
 // getStatusPresentation) moved out of ProviderDetailPageClient.tsx.
 
 import { readCookieExpiresAt } from "@/shared/utils/webCookieExpiry";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import {
   Badge,
   Button,
@@ -31,7 +32,7 @@ import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import { isClaudeExtraUsageBlockEnabled } from "@/lib/providers/claudeExtraUsage";
 import { getCodexServiceTierBadge } from "./codexServiceTierBadge";
 import { shouldShowConnectionLastError, formatRelativeAge } from "./connectionRowHelpers";
-import { readStoredVerificationUrl } from "@omniroute/open-sse/services/antigravityVerification.ts";
+import { getGoogleVerificationAction } from "@omniroute/open-sse/services/antigravityVerification.ts";
 import type { ConnectionRowProps } from "./connectionRowTypes";
 import { getStatusPresentation } from "./connectionRowStatus";
 import { getCodexEffectiveServiceTier } from "@/lib/providers/codexFastTier";
@@ -99,6 +100,43 @@ function CooldownTimer({ until }: CooldownTimerProps) {
   return <span className="text-xs text-warning font-mono">⏱ {remaining}</span>;
 }
 
+function nativeShiftKey(event: { nativeEvent: Event }): boolean {
+  return (event.nativeEvent as { shiftKey?: boolean }).shiftKey === true;
+}
+
+function ConnectionSelectBox({
+  checked,
+  onToggleSelect,
+}: {
+  checked?: boolean;
+  onToggleSelect: (action: { checked: boolean; shiftKey: boolean }) => void;
+}) {
+  const shiftKeyRef = useRef(false);
+  // The kit draws a bare Checkbox as a <label>, so the mouse lands on the label, not the
+  // input. A shift-click there would first extend the text selection across the rows,
+  // and Chromium then skips activating the label: the box would not toggle. Read the
+  // shift key here and keep the selection where it is.
+  return (
+    <span
+      className="inline-flex shrink-0"
+      onMouseDown={(event) => {
+        shiftKeyRef.current = event.shiftKey;
+        if (event.shiftKey) event.preventDefault();
+      }}
+    >
+      <Checkbox
+        checked={checked}
+        onChange={(event) =>
+          onToggleSelect({
+            checked: event.target.checked,
+            shiftKey: nativeShiftKey(event) || shiftKeyRef.current,
+          })
+        }
+      />
+    </span>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // ConnectionRow
 // ---------------------------------------------------------------------------
@@ -110,7 +148,6 @@ export default function ConnectionRow({
   isCodex,
   codexGlobalServiceMode,
   isCcCompatible,
-  cliproxyapiEnabled,
   upstreamProxyMode,
   upstreamProxyFallbackBackend,
   onSetUpstreamProxyMode,
@@ -129,7 +166,6 @@ export default function ConnectionRow({
   onToggleHealthCheck,
   onToggleCodex5h,
   onToggleCodexWeekly,
-  onToggleCliproxyapiMode,
   onRetest,
   isRetesting,
   onEdit,
@@ -163,6 +199,7 @@ export default function ConnectionRow({
   const isChatGpt = connection.provider === "chatgpt";
   const chatGptRenewsAutomatically = isChatGpt && connection.testStatus === "active";
   const locale = useLocale();
+  const timeZone = useDisplayTimeZone();
   const emailsVisible = useEmailPrivacyStore((s) => s.emailsVisible);
   const displayName = isOAuth
     ? pickDisplayValue(
@@ -184,8 +221,10 @@ export default function ConnectionRow({
   // #11497: cookie rows with a decodable JWT credential carry a persisted
   // cookieExpiresAt — feed it into the same countdown badge OAuth rows use.
   const cookieExpiresAt = readCookieExpiresAt(connection.providerSpecificData);
-  // Antigravity 403 VALIDATION_REQUIRED: Google link that unlocks the account (validated host).
-  const verificationUrl = readStoredVerificationUrl(connection.providerSpecificData);
+  const verification = getGoogleVerificationAction(
+    connection.providerSpecificData,
+    connection.email
+  );
   const effectiveExpiresAt = connection.tokenExpiresAt || connection.expiresAt || cookieExpiresAt;
   const hasExpirySource = isOAuth || Boolean(cookieExpiresAt);
   const getTokenMinsLeft = () => {
@@ -311,7 +350,9 @@ export default function ConnectionRow({
   const discoveryCause = discoveryFailed && discoveryState?.cause ? discoveryState.cause : null;
   const discoveryTitle = discoveryFailed
     ? [
-        discoveryState?.at ? new Date(discoveryState.at).toLocaleString(locale) : null,
+        discoveryState?.at
+          ? new Date(discoveryState.at).toLocaleString(locale, { timeZone })
+          : null,
         discoveryCause,
       ]
         .filter(Boolean)
@@ -329,7 +370,7 @@ export default function ConnectionRow({
         className={`flex items-center gap-2 sm:gap-3 flex-1 min-w-0 ${isCodex ? "" : "basis-64"}`}
       >
         {onToggleSelect && (
-          <Checkbox checked={isSelected} onChange={onToggleSelect} className="shrink-0" />
+          <ConnectionSelectBox checked={isSelected} onToggleSelect={onToggleSelect} />
         )}
         <ReorderControl
           onMoveUp={onMoveUp}
@@ -517,7 +558,9 @@ export default function ConnectionRow({
                 <span
                   className="text-xs text-text-muted"
                   title={
-                    validSync ? new Date(lastSync).toLocaleString(locale) : t("autoSyncNeverSynced")
+                    validSync
+                      ? new Date(lastSync).toLocaleString(locale, { timeZone })
+                      : t("autoSyncNeverSynced")
                   }
                   data-testid="connection-last-model-sync"
                 >
@@ -908,9 +951,9 @@ export default function ConnectionRow({
                 aria-label={t("reauthenticateConnection")}
               />
             )}
-            {verificationUrl && (
+            {verification && (
               <a
-                href={verificationUrl}
+                href={verification.href}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={buttonVariants({
@@ -919,7 +962,7 @@ export default function ConnectionRow({
                   className: "size-7 min-h-7 rounded hover:bg-warning/10 text-warning",
                 })}
                 title={t("verifyAccountHint")}
-                aria-label={t("verifyAccount")}
+                aria-label={t(verification.isAgeVerification ? "verifyGoogleAge" : "verifyAccount")}
                 data-testid="connection-verify-account"
               >
                 <Icon name="verified_user" size={18} />

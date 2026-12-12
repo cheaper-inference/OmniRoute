@@ -271,6 +271,58 @@ export function verifyComposition({ git, expectedBaseSha, candidateSha, prs, tre
 }
 
 /**
+ * What each PR merge commit of the candidate changes, read from the candidate itself (config
+ * landingProtectedCheck, tick landOrWouldLand): for every commit M of the first-parent chain
+ * expectedBaseSha..candidateSha, oldest first, `git diff-tree -r --no-renames --name-only -z
+ * M^1 M`, the paths the PR adds on top of the base and the PRs merged before it. Plumbing only,
+ * so no porcelain configuration (diff.renames, an external diff, a path quoting) changes the
+ * list; with --no-renames a rename lists both names, and -z gives every path verbatim (a path
+ * with a newline or a quote cannot split or hide an entry).
+ *
+ * Fails closed: an invalid SHA, a chain that cannot be read whole, a commit of the chain that is
+ * not a queue merge commit (isQueueMerge), a git error (an object the scratch store does not hold)
+ * or output that is not a list of NUL-terminated non-empty paths throws; it never answers an
+ * empty or partial list. The commits must be in the scratch store already (the tick calls it after
+ * verifyComposition, which needs them too): nothing is fetched.
+ *
+ * @param {{git: Git, expectedBaseSha: string, candidateSha: string}} input
+ * @returns {{sha: string, pr: number, head: string, paths: string[]}[]}
+ */
+export function landingChangedPaths({ git, expectedBaseSha, candidateSha }) {
+  if (!isSha(expectedBaseSha) || !isSha(candidateSha)) {
+    throw new Error("landingChangedPaths: invalid base or candidate SHA");
+  }
+  const short = (sha) => String(sha).slice(0, 12);
+  const { commits, malformed } = firstParentChain(git, expectedBaseSha, candidateSha);
+  if (malformed) throw new Error(`landingChangedPaths: ${malformed}`);
+  return commits.map((commit) => {
+    if (commit.parents.length !== 2 || !isQueueMerge(commit)) {
+      throw new Error(
+        `landingChangedPaths: commit ${short(commit.sha)} on the first-parent chain is not a ` +
+          "queue merge commit"
+      );
+    }
+    const { stdout } = scratchGit(git).run([
+      "diff-tree",
+      "-r",
+      "--no-renames",
+      "--name-only",
+      "-z",
+      commit.parents[0],
+      commit.sha,
+    ]);
+    const fields = String(stdout).split("\x00");
+    // Every path ends with a NUL: the last field is the empty rest after the final one.
+    if (fields.pop() !== "" || fields.some((path) => path === "")) {
+      throw new Error(
+        `landingChangedPaths: the changes of merge commit ${short(commit.sha)} cannot be read`
+      );
+    }
+    return { sha: commit.sha, pr: commit.trailers.pr, head: commit.trailers.head, paths: fields };
+  });
+}
+
+/**
  * PRs landed by candidateSha: the trailer-carrying merge commits (mergedPrsBetween), then every
  * other PR of `prs` whose head is reachable from candidateSha but not from expectedBaseSha (a
  * stacked PR that compose reported in alreadyContained: it lands without a merge commit of its

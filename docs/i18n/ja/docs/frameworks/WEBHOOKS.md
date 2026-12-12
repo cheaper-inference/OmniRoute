@@ -4,16 +4,15 @@
 
 ---
 
-> **信頼できる唯一の情報源:** `src/lib/webhookDispatcher.ts`、`src/lib/db/webhooks.ts`、`src/app/api/webhooks/`
-> **最終更新:** 2026-06-28 — v3.8.40
+> **真実の情報源:** `src/lib/webhookDispatcher.ts`、 `src/lib/db/webhooks.ts`、 `src/app/api/webhooks/`
 
-OmniRoute は、プラットフォームイベントの発生時に HTTP Webhook を送信できます。Slack、PagerDuty、Datadog、社内アラートサービス、その他の HTTP レシーバーとの統合に使用できます。
+OmniRoute 、プラットフォーム イベントでHTTP Webhook を起動できます。これらを使用して、 Slack、 PagerDuty、Datadog、内部アラート サービス、または任意のHTTPレシーバーと統合します。
 
-ディスパッチャーは各配信を HMAC-SHA256 で署名し、一時的な障害が発生した場合に再試行し、Webhook ごとに配信状態を追跡します。また、失敗が続くエンドポイントを自動的に無効化します。
+ディスパッチャは、各配信にHMAC-SHA256で署名し、一時的な障害が発生した場合は再試行し、Webhook ごとに配信の正常性を追跡し、失敗し続けるエンドポイントを自動的に無効にします。
 
 ## サポートされているイベント
 
-`WebhookEvent`タイプ (`src/lib/webhooks/eventDescriptions.ts`、 `src/lib/webhookDispatcher.ts`によって消費される) は現在 8 つのイベントをモデル化します。
+`WebhookEvent`タイプ (`src/lib/webhooks/eventDescriptions.ts`) は、サポートされるイベントを定義します。
 
 | イベント                  | 発火時期                                                                                                      |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -24,30 +23,25 @@ OmniRoute は、プラットフォームイベントの発生時に HTTP Webhook
 | `proxy.pool.exhausted`    | プロキシ プール スコープのすべてのメンバーが確保されます                                                      |
 | `provider.reset_redeemed` | バンク リセットの自動適用により、リセット クレジットまたはClaude毎週のセッション リセットが引き換えられました |
 | `provider.exhausted`      | プロバイダーのすべてのアカウントがクールダウンしています (プロバイダーごとに最大 10 分に 1 回)                |
+| `token.refresh_failed`    | プロバイダー接続でOAuthトークンの更新が失敗する (明示的なサブスクリプションが必要)                            |
 | `test.ping`               | テストエンドポイントによって使用される合成イベント                                                            |
 
-サブスクリプションは、すべてのイベントを受信するためにリテラルの`"*"`を受け入れます。 `events`内の不明なイベント名はディスパッチ時に無視されます。
+サブスクリプションでは、標準イベントの`"*"`受け入れます。 `"*"`でサブスクライブする場合を含め、 OAuth更新アラートを受信するには、 `"token.refresh_failed"`明示的に追加します。更新アラートには、プロバイダー、接続ID 、および固定`refresh_failed`分類が含まれます。資格情報とアップストリームエラーの詳細は除外されます。
 
 > 注: ディスパッチャーAPIは接続されていますが、一部の非`test.ping`イベントの本番呼び出しサイトはまだ着陸中です。 `grep dispatchEvent`をチェックして、現在リリースでどのパスがディスパッチャーを呼び出しているかを確認してください。
 
-## アーキテクチャ
+## 建築
 
 ```
-呼び出し元（ハンドラー、サービス、モニター）
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> webhook.events でフィルタリング
-    -> 一致する各 Webhook に対して（並列実行）:
-       deliverWebhook(url, payload, secret)
-         ペイロード { event, timestamp, data } を構築
-         HMAC-SHA256 で本文に署名（secret が存在する場合）
-         10秒のタイムアウトで POST
-         5xx／ネットワークエラー時に最大3回再試行
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-ディスパッチは、呼び出し元にとってファイア・アンド・フォーゲット方式です。`Promise.allSettled` が Webhook ごとのエラーを吸収するため、1つの不正なレシーバーが他のレシーバーをブロックすることはありません。
+ワーカーはNode.jsサーバーで開始され、再起動後に保留中の配信を再開します。キューに入れられた各配信は、すべての試行で同じ`X-Webhook-Id`を伝送します。受信側が要求を受け入れた後、 SQLite結果を記録する前に再起動すると、重複が発生する可能性があります。受信者はID使用して重複を排除できます。
 
 ## HMAC署名
 
@@ -80,37 +74,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 常に照合して検証してください**生**JSON解析前のリクエスト本文。
 
-## 再試行と失敗に関するポリシー
+## 再試行と失敗のポリシー
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+キューに入れられた配信では、次のポリシーが使用されます。
 
-- 各試行のタイムアウトは10秒です（`AbortController`）。
-- HTTP 2xx は成功として扱われます。
-- HTTP 3xx/4xx は再試行不可の最終ステータスとして扱われ、`success = res.ok` として配信結果が記録されます。
-- HTTP 5xx とネットワークエラーは、指数バックオフを使用して再試行されます:
-  `2^attempt * 1000 ms`（1秒、2秒、4秒）。
-- `maxRetries` を超えると、配信は失敗として記録されます。
-- 配信のたびに `last_triggered_at`、`last_status` が更新され、`failure_count` はリセットまたは増加されます。
-- ディスパッチャーは各ファンアウト後に `disableWebhooksWithHighFailures(10)` を呼び出すため、`failure_count >= 10` の Webhook は自動的に無効化されます。
+- 試行ごとに 10 秒のタイムアウト (`AbortController`)。
+- HTTP 2xx は成功としてカウントされます。
+- HTTP 4xx およびブロックされた宛先は再試行せずに失敗します。リダイレクトは、各ホップで送信URLガードによってチェックされます。
+- HTTP 5xx およびネットワーク エラーは、指数バックオフ: `2^attempt * 1000 ms` (1s、2s、4s) で再試行されます。
+- 4 回の試行後、配信は失敗として記録されます。
+- 配信ごとに`last_triggered_at`、 `last_status`更新され、 `failure_count`がリセットまたはインクリメントされます。
+- `failure_count >= 10`を使用した Webhook は自動的に無効になります。
 
 ## データベース
 
-テーブル `webhooks`（マイグレーション `011_webhooks.sql`）:
+テーブル`webhooks` (移行`011_webhooks.sql`):
 
-| 列                  | 型      | 備考                                             |
-| ------------------- | ------- | ------------------------------------------------ |
-| `id`                | TEXT PK | UUID                                             |
-| `url`               | TEXT    | 配信先 URL                                       |
-| `events`            | TEXT    | JSON 配列。デフォルトは `["*"]`                  |
-| `secret`            | TEXT    | HMAC シークレット（未指定の場合は自動生成）      |
-| `enabled`           | INT     | 0/1。デフォルトは1                               |
-| `description`       | TEXT    | 任意の人間向けラベル                             |
-| `created_at`        | TEXT    | `datetime('now')`                                |
-| `last_triggered_at` | TEXT    | 配信試行のたびに更新                             |
-| `last_status`       | INT     | 最後の試行の HTTP ステータス（0 = ネットワーク） |
-| `failure_count`     | INT     | 成功時に0へリセット、失敗時に+1                  |
+| カラム              | タイプ  | 注意事項                                                        |
+| ------------------- | ------- | --------------------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                            |
+| `url`               | TEXT    | 宛先URL                                                         |
+| `events`            | TEXT    | JSON配列;デフォルトの`["*"]`                                    |
+| `secret`            | TEXT    | HMACシークレット (指定しない場合は自動生成)                     |
+| `enabled`           | INT     | 0/1;デフォルトは 1                                              |
+| `description`       | TEXT    | オプションの人間ラベル                                          |
+| `created_at`        | TEXT    | `datetime('now')`                                               |
+| `last_triggered_at` | TEXT    | 配信を試みるたびに更新されます                                  |
+| `last_status`       | INT     | 最後の試行のHTTPステータス (0 =ネットワーク)                    |
+| `failure_count`     | INT     | 成功すると 0 にリセットされ、失敗すると+ 1 にリセットされます。 |
 
-配信履歴は、`webhooks` 行の集計カウンターに加えて、専用の `webhook_deliveries` テーブルに永続化されます（マイグレーション `069_webhook_deliveries.sql`。試行のたびに `src/lib/db/webhookDeliveries.ts::insertDelivery` を介して書き込まれます）。種別メタデータ（Slack / Discord / Telegram / カスタムペイロード変換処理）は、`070_webhooks_kind_metadata.sql` によって追加されました。
+配信履歴は、 `webhooks`行の集計カウンターに加えて、配信が最終結果に達すると専用の`webhook_deliveries`テーブル (移行`069_webhook_deliveries.sql`) に保存されます。 `webhook_delivery_queue`テーブルには、保留中のペイロード、試行回数、完了までの再試行スケジュールが保存されます。種類メタデータ (Slack / Discord / Telegram / カスタム ペイロード トランスフォーマー) は`070_webhooks_kind_metadata.sql`によって追加されました。
 
 ## REST API
 

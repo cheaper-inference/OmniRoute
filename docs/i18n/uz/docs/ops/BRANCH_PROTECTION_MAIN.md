@@ -4,10 +4,10 @@
 
 ---
 
-Repozitoriy egasi bajarishi kerak bo‘lgan amal. Settings → Branches → Add rule orqali yoki quyidagicha qo‘llang:
+Egasining harakati. Sozlamalar → Filiallar → Qo‘shish qoidasi orqali murojaat qiling yoki:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Bu Scorecard Branch-Protection bahosini 0 dan oshiradi. `enforce_admins:false` mavjud
-oldinga birlashtirish jarayonining ishlashini ta’minlaydi; jarayon barqarorlashgach, uni `true` ga o‘rnating.
+Lifts Scorecard Branch-Protection from 0. `enforce_admins:false` mavjud oldinga birlashma oqimini ishlaydi; bir marta barqaror `true` ga torting.

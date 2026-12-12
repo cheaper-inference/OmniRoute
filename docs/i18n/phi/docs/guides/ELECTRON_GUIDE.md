@@ -4,9 +4,9 @@
 
 ---
 
-> **Pinagmulan ng katotohanan:** `electron/` workspace** Huling na-update:** 2026-06-28 — v3.8.40
+> **Pinagmulan ng katotohanan:** `electron/` workspace
 
-Nagpapadala OmniRoute ng cross-platform na desktop app (Windows / macOS / Linux) na binuo**Electron 41** +** tagabuo ng elektron 26.10** . Binubuo ng desktop app ang Next.js standalone server bilang proseso ng bata, itinuturo ang isang `BrowserWindow` dito, at nagdaragdag ng system tray, auto-updater, IPC bridge, at zero-config na sikretong bootstrap.
+Nagpapadala OmniRoute ng cross-platform desktop app (Windows / macOS / Linux) na binuo**Electron 41** +** tagabuo ng elektron 26.10** . Binubuo ng desktop app ang Next.js standalone server bilang proseso ng bata, itinuturo ang isang `BrowserWindow` dito, at nagdaragdag ng system tray, auto-updater, IPC bridge, at zero-config na sikretong bootstrap.
 
 ## Arkitektura
 
@@ -149,6 +149,16 @@ Mga Highlight:
 - Naghihintay `before-quit` ng hanggang 5 s para sa magandang SIGTERM (WAL checkpoint) pagkatapos ay nagpapadala SIGKILL.
 - Ang port switcher sa tray (`20128`, `3000`, `8080`) ay hihinto at i-restart ang server, pagkatapos ay i-reload ang BrowserWindow.
 
+### Susunod na libreng port (opt-in)
+
+Bilang default ang naka-embed na server ay humihingi ng port `20128` at huminto doon. Gamit ang `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (isang feature na flag na kailangan ng pag-restart, naka-off ang default), ginagawa ng abalang `20128` ang app na subukan `20129` sa `20133`, nang paisa-isa, at gamitin ang una na maaari nitong i-bind.
+
+- **Kung saan binabasa ang watawat.** Ang Electron pangunahing proseso ay CommonJS at sinisimulan ang server bago magkaroon ng anumang database o dashboard, kaya binabasa nito ang flag mula sa kapaligiran nito: ang kapaligiran ng proseso, `<DATA_DIR>/.env`, o `<DATA_DIR>/server.env`. Ang isang dashboard override ng flag ay hindi binabasa ng pangunahing proseso; itakda ang variable ng kapaligiran at i-restart ang app. Ang naka-package na app ay walang zod dependency, kaya ang halaga ng flag at ang mga IPC na kaganapan ay pinapatunayan sa pamamagitan ng kamay sa `electron/lib/localServerStartup.js` (mahigpit na uri, saklaw ng port, bounded code, tumutugmang token).
+- **Isang kumpirmadong pagbigkis lang ang binibilang.** Ang server wrapper (`server-ws.mjs`) ay nag-uulat ng `listening` o ang error sa pakikinig sa shell sa isang pribadong IPC channel, na na-tag ng per-attempt token na ang shell ay dumaan sa kapaligiran (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). Ang shell ay lilipat sa susunod na port pagkatapos lamang ng isang `EADDRINUSE` na iniulat ng aktibong bata at paglabas ng batang iyon. Ang isa pang program na sumasagot `200` sa `20128` ay hindi kailanman pinahihintulutan ang anuman: ang window URL, tray, `port-changed`, `server-status`, `get-app-info` at ang `PORT`/`OMNIROUTE_PORT` ng server ay sumusunod lahat sa port na kinumpirma ng aktibong bata (at ipinasa ang pagsusuri sa kalusugan nito).
+- **Saklaw.** Lokal na graphical mode na may default na port lamang. Ang isang tahasang `PORT` o `OMNIROUTE_PORT`, isang split `API_PORT`/`DASHBOARD_PORT`, isang remote server, dev mode at headless mode ay nagpapanatili sa single-port na startup. Nagre-restart at patuloy na ginagamit ng tray port switcher ang nakumpirmang port at hindi na muling maghanap. Walang random-port fallback.
+- **Kapag abala ang bawat port** (o nabigo ang bind para sa isa pang dahilan gaya ng `EACCES`) nagpapakita ang app ng kahon ng error at huminto sa halip na magbukas ng window.
+- **Mga legacy na bundle.** Ang isang bundle na ang `server-ws.mjs` ay hindi nag-uulat ng kanyang bind (mas lumang mga build, o isang hubad `server.js`) ay hindi makumpirma ang isang port, kaya ang paghahanap ay nananatiling off at ang startup ay ang legacy.
+
 ## Zero-config Secret Bootstrap
 
 Sa unang paglunsad, ang pangunahing proseso ay awtomatikong bumubuo at nagpapatuloy sa mga nawawalang lihim:
@@ -198,7 +208,7 @@ Itakda sa pamamagitan ng `session.defaultSession.webRequest.onHeadersReceived`. 
 
 ## Auto-update
 
-Gumagamit `electron-updater` sa GitHub provider (`diegosouzapw/OmniRoute`).
+Gumagamit `electron-updater` sa GitHub provider (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
 - Ipinasa ang mga kaganapan sa renderer sa pamamagitan ng `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (may `percent`), `downloaded`, `error`
@@ -210,6 +220,12 @@ Gumagamit `electron-updater` sa GitHub provider (`diegosouzapw/OmniRoute`).
 1. `npm run build` → Next.js standalone sa `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → ay muling umuusad sa `.next/electron-standalone` at muling nagsusulat ng mga ganap na landas sa loob `server.js` + `required-server-files.json` upang ang bundle ay maililipat.
 3. `electron-builder` packages `main.js`, `preload.js`, `node_modules`, at `extraResources: { ../.next/electron-standalone → app }`.
+
+### Mag-install nang hindi pinagana ang mga script ng lifecycle
+
+Patakbuhin `npm ci --ignore-scripts` sa `electron/`. Ang desktop lockfile ay walang aprubadong install hook. Gumagamit ang release workflow ng parehong script-free root install para sa nakabahaging standalone at sa per-runner fallback, pagkatapos ay nag-hydrate ng mga opsyonal ng platform bago ang packaging.
+
+Kinakailangan ng `prepare:bundle` ang naka-stage `better-sqlite3` package at ang Node-API prebuild para sa host. Para sa cross-packaging, itakda `ELECTRON_TARGET_PLATFORM` at `ELECTRON_TARGET_ARCHS` upang tumugma sa mga target ng installer. Ang Linux release ay gumagamit ng `linux` at `x64,arm64` upang suriin ang parehong glibc prebuild.
 
 ### Bumuo ng mga target
 
@@ -273,7 +289,7 @@ Nakarating ang mga artifact sa `electron/dist-electron/`:
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Na-publish ang mga release sa GitHub Releases (`diegosouzapw/OmniRoute`), na kung saan din tumitingin `electron-updater` para sa mga bagong bersyon.
+Na-publish ang mga release sa GitHub Releases (`cheaper-inference/OmniRoute`), na kung saan din tumitingin `electron-updater` para sa mga bagong bersyon.
 
 ## Pag-troubleshoot
 

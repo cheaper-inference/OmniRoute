@@ -29,6 +29,13 @@ test("keeps the retired LLM7 pool out of live probes", () => {
   assert.ok(!manifest.probes.some(({ provider }) => provider === "llm7"));
 });
 
+test("tracks api-airforce's advertised plan without backing any catalog quota", () => {
+  const probe = manifest.probes.find(({ id }) => id === "api-airforce-home");
+  assert.ok(probe);
+  assert.equal(probe.backs, undefined);
+  assert.deepEqual(activeCatalogIds(FREE_MODEL_BUDGETS, "api-airforce"), []);
+});
+
 test("covers the remaining November providers and the largest pools", () => {
   const providers = new Set(manifest.probes.map(({ provider }) => provider));
   for (const provider of [

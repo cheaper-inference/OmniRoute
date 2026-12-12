@@ -1,0 +1,1 @@
+- **fix:** String sorts that relied on the default order now state their comparator (same UTF-16 code unit order), and a live dashboard WebSocket client is disconnected when the handling of its credential revalidation fails, instead of leaving an unhandled rejection ([#22299](https://github.com/cheaper-inference/OmniRoute/pull/22299))
