@@ -40,12 +40,13 @@ let jwksKeys: Record<string, unknown>[];
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { invalidateDbCache } = await import("../../src/lib/db/readCache.ts");
-const { addGroupPermission, createKeyGroup } = await import("../../src/lib/db/apiKeyGroups.ts");
+const { addGroupPermission, createKeyGroup, removeKeyFromGroup } =
+  await import("../../src/lib/db/apiKeyGroups.ts");
 const { createFile, getFileContent } = await import("../../src/lib/db/files.ts");
 const { getBatch, createBatch } = await import("../../src/lib/db/batches.ts");
 const { getSsoIdentity, getSsoShadowSecret, setSsoKeyActive } =
   await import("../../src/lib/db/ssoIdentities.ts");
-const { getApiKeyById } = await import("../../src/lib/db/apiKeys.ts");
+const { createApiKey, getApiKeyById } = await import("../../src/lib/db/apiKeys.ts");
 const { evaluateOidcInferenceAuth, resetOidcInferenceResolutionCache, oidcInferenceIdentityKey } =
   await import("../../src/server/authz/oidcInference/evaluate.ts");
 const { resetOidcDiscoveryCache } = await import("../../src/server/authz/oidcInference/config.ts");
@@ -112,6 +113,7 @@ before(async () => {
   installFetchStub();
 
   keyGroupId = createKeyGroup("batch-sso-group", "role omniroute").id;
+  addGroupPermission(keyGroupId, "omni-moderation-latest", "allow");
   await updateSettings({
     oidcInferenceEnabled: true,
     oidcInferenceIssuer: ISSUER,
@@ -266,11 +268,70 @@ describe("batch worker applies model permissions for SSO shadow keys", () => {
   }
 
   it("allows only the model granted to the OIDC owner by its key group", async () => {
-    addGroupPermission(keyGroupId, "omni-moderation-latest", "allow");
     const sub = "oidc-moderation-batch";
     const verdict = await evaluateOidcInferenceAuth(await mintToken(sub));
     assert.ok(verdict.ok);
     await assertBatchModelPermissions(oidcInferenceIdentityKey(ISSUER, sub));
+  });
+
+  it("rejects the next OIDC batch item after its last group membership is removed", async () => {
+    const sub = "oidc-moderation-group-removed";
+    const verdict = await evaluateOidcInferenceAuth(await mintToken(sub));
+    assert.ok(verdict.ok);
+    const identity = getSsoIdentity(oidcInferenceIdentityKey(ISSUER, sub));
+    assert.ok(identity);
+
+    const endpoint = "/v1/moderations";
+    const batchId = await seedBatch(
+      identity.apiKeyId,
+      endpoint,
+      ["before-removal", "after-removal"].map((id) => ({
+        custom_id: id,
+        method: "POST",
+        url: endpoint,
+        body: { model: "omni-moderation-latest", input: "example" },
+      }))
+    );
+
+    const dispatchItem = dispatch.dispatchBatchApiRequest;
+    const statuses: number[] = [];
+    mock.method(
+      dispatch,
+      "dispatchBatchApiRequest",
+      async (args: Parameters<typeof dispatchItem>[0]) => {
+        const response = await dispatchItem(args);
+        statuses.push(response.status);
+        if (statuses.length === 1) {
+          assert.ok(removeKeyFromGroup(identity.apiKeyId, keyGroupId));
+        }
+        return response;
+      }
+    );
+
+    await runBatchToCompletion(batchId);
+
+    assert.deepEqual(statuses, [200, 403]);
+    const completed = await getBatch(batchId);
+    assert.equal(completed?.requestCountsCompleted, 1);
+    assert.equal(completed?.requestCountsFailed, 1);
+    assert.ok(completed?.errorFileId);
+    const content = getFileContent(completed.errorFileId)?.toString("utf8");
+    assert.ok(content);
+    const result = JSON.parse(content);
+    assert.equal(result.custom_id, "after-removal");
+    assert.equal(result.response.status_code, 403);
+    assert.equal(result.response.body.error.message, "SSO group binding is unavailable");
+  });
+
+  it("allows a regular API key without group membership", async () => {
+    const key = await createApiKey("ungrouped-moderation-key", "test-machine");
+    const request = new Request("http://localhost/v1/moderations", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key.key}` },
+    });
+    const policy = await enforceApiKeyPolicy(request, "omni-moderation-latest");
+    assert.equal(policy.apiKeyInfo?.id, key.id);
+    assert.equal(policy.rejection, null);
   });
 
   it("applies Entra group permissions with OIDC inference disabled", async () => {

@@ -32,7 +32,12 @@ import {
 } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import * as log from "@/sse/utils/logger";
-import { getSsoShadowSecret, hasOidcGroupBinding, ssoOidForApiKeyId } from "@/lib/db/ssoIdentities";
+import {
+  getSsoShadowSecret,
+  hasOidcGroupBinding,
+  oidcIdentityForApiKeyId,
+  ssoOidForApiKeyId,
+} from "@/lib/db/ssoIdentities";
 import { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
 import { checkRateLimit, RateLimitRule } from "./rateLimiter";
 import {
@@ -759,10 +764,11 @@ function requiresModelPermissionCheck(info: ApiKeyMetadata): boolean {
   return hasApiKeyModelRestrictions(info) || ssoOidForApiKeyId(info.id) !== null;
 }
 
-function oidcGroupBindingRejection(request: Request): Response | null {
-  if (!isOidcShadowRequest(request)) return null;
-  const oid = request.headers.get(AUTHZ_HEADER_AUTH_ID)?.trim();
-  if (oid && hasOidcGroupBinding(oid)) return null;
+function oidcGroupBindingRejection(request: Request, apiKeyInfo?: ApiKeyMetadata): Response | null {
+  const oid = isOidcShadowRequest(request)
+    ? request.headers.get(AUTHZ_HEADER_AUTH_ID)?.trim()
+    : apiKeyInfo && oidcIdentityForApiKeyId(apiKeyInfo.id);
+  if (!oid || hasOidcGroupBinding(oid)) return null;
   return errorResponse(HTTP_STATUS.FORBIDDEN, "SSO group binding is unavailable");
 }
 
@@ -1291,7 +1297,7 @@ async function enforceResolvedApiKeyPolicy(
   // The validators await combo/model resolution. Recheck the binding after
   // that work so a deleted or changed group cannot turn the key unrestricted.
   const accessRejection =
-    (await runAccessValidators(context, options)) ?? oidcGroupBindingRejection(request);
+    (await runAccessValidators(context, options)) ?? oidcGroupBindingRejection(request, apiKeyInfo);
   if (accessRejection) return { apiKey, apiKeyInfo, rejection: accessRejection };
 
   const limitRejection = await runLimitValidators(context, options);
