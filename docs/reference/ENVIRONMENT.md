@@ -1134,6 +1134,16 @@ The logging system writes to both stdout and rotated log files. All configuratio
 
 ---
 
+### Optional post-install runtime patches
+
+These settings apply when the [runtime patch installer](../../scripts/patches/runtime/README.md) has been run against the published package.
+
+| Variable | Default after installation | Description |
+| --- | --- | --- |
+| `OMNIROUTE_CACHE_DIAGNOSTICS` | `1` | Set to `0` in the server environment to disable cache diagnostics. The observer writes bounded metadata to `DATA_DIR/logs/cache-diagnostics`. |
+| `OMNIROUTE_TOKEN_BREAKDOWN` | `1` | Set to `0` in the server environment to disable token estimates in the diagnostic records. Cache diagnostics must be enabled for this switch to take effect. |
+| `OMNIROUTE_USAGE_INPUT_PARTIAL` | `1` | Set to `0` in the installer's environment to skip adding the browser hint for input tokens without a reported breakdown. |
+
 ### Per-API-key usage metrics
 
 Set an OTLP endpoint to push usage metrics over HTTP/JSON. Enable `/metrics` and set a separate password for Prometheus scrapes. Scrape accepts Bearer or HTTP Basic authentication. Both outputs are off by default.
