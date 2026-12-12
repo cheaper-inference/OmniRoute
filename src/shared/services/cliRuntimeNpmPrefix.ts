@@ -1,6 +1,7 @@
 import path from "path";
 import os from "os";
 import { execFile } from "node:child_process";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 
 /**
  * npm global-prefix detection for cliRuntime.ts (#12563).
@@ -11,6 +12,7 @@ import { execFile } from "node:child_process";
 
 const DANGEROUS_PATH_CHARS = ["&", "|", ";", "<", ">", "(", ")", "`", "$", "^", "%", "!"];
 const NPM_PREFIX_RETRY_MS = 30_000;
+const NPM_UPDATE_NOTIFIER_ENV = "npm_config_update_notifier";
 
 type NpmPrefixCache = {
   prefix?: string;
@@ -28,6 +30,21 @@ export const __resetNpmGlobalPrefixCacheForTests = (): void => {
   cache = {};
 };
 
+/**
+ * Child env for the Store edition, with npm's update notifier off. Windows env names are
+ * case-insensitive and Node keeps the first spelling in sorted order, so an inherited
+ * `NPM_CONFIG_UPDATE_NOTIFIER` would win over the lowercase key. Every spelling is
+ * dropped from the copy first; the parent env is left as it is.
+ */
+function storeEditionNpmEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (key.toLowerCase() === NPM_UPDATE_NOTIFIER_ENV) delete env[key];
+  }
+  env[NPM_UPDATE_NOTIFIER_ENV] = "false";
+  return env;
+}
+
 const isValidPrefix = (prefix: string): boolean =>
   path.isAbsolute(prefix) && !DANGEROUS_PATH_CHARS.some((char) => prefix.includes(char));
 
@@ -41,6 +58,7 @@ function probeNpmGlobalPrefix(): Promise<string> {
         timeout: 5000,
         encoding: "utf8",
         ...(isWindows() ? { shell: true } : {}),
+        ...(isStoreEdition() ? { env: storeEditionNpmEnv() } : {}),
       },
       (error, stdout) => {
         const prefix = error ? "" : stdout.trim();

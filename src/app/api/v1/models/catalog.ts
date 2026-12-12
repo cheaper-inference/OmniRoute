@@ -511,11 +511,13 @@ function getQoderImageEligibility(
   }));
 }
 
+type CatalogWarmupOptions = { refreshAiHorde?: boolean };
+
 function prepareCatalogBuild(
   requestedPrefix: CatalogPrefix,
   settings: Record<string, unknown>,
   revealHidden: boolean,
-  options: { includeModels: true }
+  options: { includeModels: true } & CatalogWarmupOptions
 ): Promise<CatalogBase>;
 function prepareCatalogBuild(
   requestedPrefix: CatalogPrefix,
@@ -527,7 +529,7 @@ async function prepareCatalogBuild(
   requestedPrefix: CatalogPrefix,
   settings: Record<string, unknown>,
   revealHidden: boolean,
-  options: { includeModels: boolean }
+  options: { includeModels: boolean } & CatalogWarmupOptions
 ): Promise<CatalogBuildContext | CatalogBase> {
   const maybeYieldCatalogBuild = createCatalogBuildYielder();
   // #9147/#12172: bulk-load the hidden-model map once per modality.
@@ -1893,7 +1895,7 @@ async function prepareCatalogBuild(
 
   // Add image models (filtered by active providers).
   // AI Horde image workers come and go — refresh the live detector first.
-  if (isProviderActive("aihorde")) {
+  if (options.refreshAiHorde !== false && isProviderActive("aihorde")) {
     try {
       await aiHordeImageCatalog.ensureFresh();
     } catch {
@@ -2521,10 +2523,11 @@ async function prepareCatalogBuild(
 async function buildUnifiedModelsCatalogBase(
   prefix: CatalogPrefix,
   settings: Record<string, unknown>,
-  revealHidden: boolean
+  revealHidden: boolean,
+  options: CatalogWarmupOptions = {}
 ) {
   catalogBaseBuildCount++;
-  return prepareCatalogBuild(prefix, settings, revealHidden, { includeModels: true });
+  return prepareCatalogBuild(prefix, settings, revealHidden, { includeModels: true, ...options });
 }
 
 const CATALOG_BASE_CACHE_MAX_ENTRIES = 8;
@@ -2557,7 +2560,8 @@ function getSharedCatalogBase(
   prefix: CatalogPrefix,
   settings: Record<string, unknown>,
   revealHidden: boolean,
-  generation: string
+  generation: string,
+  options: CatalogWarmupOptions = {}
 ): Promise<CatalogBase> {
   const currentGeneration = getModelCatalogCacheVersion();
   if (catalogBaseGeneration !== currentGeneration) {
@@ -2568,7 +2572,7 @@ function getSharedCatalogBase(
   // The settings read started before an invalidation. Only its original caller
   // may use the result, and it must not join or overwrite the new generation.
   if (generation !== currentGeneration) {
-    return buildUnifiedModelsCatalogBase(prefix, settings, revealHidden);
+    return buildUnifiedModelsCatalogBase(prefix, settings, revealHidden, options);
   }
 
   const visibility = resolveCatalogCacheVisibility(settings);
@@ -2593,7 +2597,7 @@ function getSharedCatalogBase(
   const inFlight = catalogBaseInFlight.get(cacheKey);
   if (inFlight !== undefined) return inFlight;
 
-  const promise = buildUnifiedModelsCatalogBase(prefix, settings, revealHidden)
+  const promise = buildUnifiedModelsCatalogBase(prefix, settings, revealHidden, options)
     .then((base) => {
       if (generation === getModelCatalogCacheVersion()) {
         if (catalogBaseCache.size >= CATALOG_BASE_CACHE_MAX_ENTRIES) {
@@ -2612,13 +2616,15 @@ function getSharedCatalogBase(
 }
 
 /** Warm the default public catalog base without authenticating or serving a response. */
-export async function warmUnifiedModelsCatalogBase(): Promise<void> {
+export async function warmUnifiedModelsCatalogBase(
+  options: CatalogWarmupOptions = {}
+): Promise<void> {
   // The first OpenRouter catalog read may write new capability rows and invalidate
   // the base it was part of. Rebuild once from the new snapshot in that case.
   for (let attempt = 0; attempt < 2; attempt++) {
     const generation = getModelCatalogCacheVersion();
     const settings = await getSettings();
-    await getSharedCatalogBase(null, settings, false, generation);
+    await getSharedCatalogBase(null, settings, false, generation, options);
     if (generation === getModelCatalogCacheVersion()) return;
   }
   throw new Error("Catalog state changed while warming");
