@@ -1,0 +1,15 @@
+# Opt-in Ingress for ingress-nginx.
+#
+# Not part of any overlay's default resources: `kubectl apply -k` used to
+# publish / through an Ingress on a fresh install, which is how #21008 ended up
+# describing an internet-reachable API. Enabling it is now an explicit step —
+# see docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md.
+#
+#   components:
+#     - ../../components/ingress-nginx
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - ingress.yaml
+  - networkpolicy-allow-ingress-nginx.yaml
