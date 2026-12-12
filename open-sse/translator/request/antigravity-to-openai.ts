@@ -52,6 +52,13 @@ export function antigravityToOpenAIRequest(model, body, stream) {
     if (config.topK !== undefined) {
       result.top_k = config.topK;
     }
+    // stopSequences is Gemini's `stop`; drop empty and non-string entries.
+    if (Array.isArray(config.stopSequences)) {
+      const stop = config.stopSequences.filter(
+        (value) => typeof value === "string" && value !== ""
+      );
+      if (stop.length > 0) result.stop = stop;
+    }
 
     // Thinking config → reasoning_effort (skipped when an explicit override is present).
     if (effortOverride === undefined && config.thinkingConfig) {

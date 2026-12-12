@@ -501,3 +501,19 @@ test("Antigravity -> OpenAI preserves custom response objects without result key
   assert.ok(toolMsg, "expected role:tool message");
   assert.equal(toolMsg.content, '{"output":"value","success":false}');
 });
+
+test("Antigravity -> OpenAI maps generationConfig.stopSequences to stop", () => {
+  const result = antigravityToOpenAIRequest(
+    "gpt-4o",
+    { request: { generationConfig: { stopSequences: ["END", "", null, "STOP"] } } },
+    false
+  );
+  assert.deepEqual(result.stop, ["END", "STOP"]);
+
+  const none = antigravityToOpenAIRequest(
+    "gpt-4o",
+    { request: { generationConfig: { stopSequences: [] } } },
+    false
+  );
+  assert.equal(Object.hasOwn(none, "stop"), false);
+});

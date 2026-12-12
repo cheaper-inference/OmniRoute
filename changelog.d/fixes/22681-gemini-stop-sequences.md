@@ -1,0 +1,1 @@
+- **fix(translator):** Gemini-format clients' `generationConfig.stopSequences` now reach the provider as `stop` on `/v1beta` and through the Gemini → OpenAI and Antigravity → OpenAI request translators, instead of being dropped ([#22681](https://github.com/cheaper-inference/OmniRoute/pull/22681))

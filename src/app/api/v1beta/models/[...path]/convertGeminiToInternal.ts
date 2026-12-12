@@ -61,6 +61,7 @@ interface GeminiGenerateBody {
   contents?: GeminiContent[];
   tools?: GeminiTool[];
   generationConfig?: {
+    stopSequences?: unknown[];
     maxOutputTokens?: number;
     temperature?: number;
     topP?: number;
@@ -93,6 +94,7 @@ export interface InternalChatBody {
   max_tokens?: number;
   temperature?: number;
   top_p?: number;
+  stop?: string[];
   tools?: InternalTool[];
 }
 
@@ -248,6 +250,15 @@ export function convertGeminiToInternal(
     temperature: geminiBody.generationConfig?.temperature,
     top_p: geminiBody.generationConfig?.topP,
   };
+
+  // generationConfig.stopSequences is Gemini's `stop`; drop empty and non-string entries.
+  const stopSequences = geminiBody.generationConfig?.stopSequences;
+  if (Array.isArray(stopSequences)) {
+    const stop = stopSequences.filter(
+      (value): value is string => typeof value === "string" && value !== ""
+    );
+    if (stop.length > 0) result.stop = stop;
+  }
 
   // Convert tool declarations → OpenAI tools.
   if (Array.isArray(geminiBody.tools)) {
