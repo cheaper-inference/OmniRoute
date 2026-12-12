@@ -48,6 +48,10 @@ function normalize(value: string | null | undefined): string {
   return (value || "").trim().toLowerCase();
 }
 
+export function isTerminalConnectionStatus(connection: { testStatus?: string | null }): boolean {
+  return TERMINAL_STATUSES.has(normalize(connection.testStatus));
+}
+
 /** Parse an ISO-8601 string or an epoch-ms numeric string to epoch ms, else null. */
 function toEpochMs(value: string | null | undefined): number | null {
   if (!value) return null;

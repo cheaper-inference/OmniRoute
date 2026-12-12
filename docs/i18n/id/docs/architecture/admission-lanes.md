@@ -95,22 +95,10 @@ membatasi biaya dispatch per tenant. Kriteria 1 dari #9654 ("lonjakan satu sesi 
 sesi lain menerima 503") diberlakukan tanpa syarat oleh sistem 1 dan oleh sistem 2 setelah fitur
 opt-in diaktifkan.
 
-## 4. `/v1/responses` berdurasi panjang dalam satu proses (healthy-headroom)
+## 4. `/v1/responses` panjang satu proses (ruang kepala sehat)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) menambahkan
-`tryAcquireHealthyHeadroom` agar permintaan kedua yang berat secara struktural dapat diterima
-ketika heap berada di bawah `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Jalur BYTE
-yang digunakan oleh `admitChatRequest` (body ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-default 256 KiB, termasuk `POST /v1/responses`) menggunakan mekanisme pelolosan yang **sama**.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) menambahkan `tryAcquireHealthyHeadroom` sehingga permintaan kedua yang berat secara struktural diterima ketika heap berada di bawah `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Jalur BYTE yang digunakan oleh `admitChatRequest` (badan ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, default 256 KiB, termasuk `POST /v1/responses`) menggunakan** sama** melarikan diri.
 
-Ini adalah resep **satu proses** yang didukung untuk lebih dari dua koneksi SSE
-`/v1/responses` berdurasi panjang secara bersamaan: naikkan kapasitas utama + healthy-headroom
-hanya sejauh yang diizinkan oleh heap dan anggaran byte inflight seluruh proses
-(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Puluhan klien SSE berdurasi panjang
-(40–50) merupakan persoalan anggaran memori tersebut, bukan batas tetap produk “maksimal 2”.
-Heap yang mengalami tekanan tetap menolak permintaan dengan `503` yang dapat dicoba ulang,
-sehingga #7849 tidak muncul kembali.
+Inilah yang didukung** satu proses** resep untuk lebih dari dua SSE `/v1/responses` panjang secara bersamaan : naikkan + utama health-headroom hanya sejauh heap dan anggaran inflight-byte seluruh proses (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) memungkinkan. Puluhan klien SSE yang panjang (40–50) adalah pertanyaan anggaran memori, bukan batas produk “maks 2” yang sulit. Tumpukan yang ditekan masih berisi `503` yang dapat dicoba ulang sehingga #7849 tidak kembali.
 
-Untuk **melipatgandakan heap**, jalankan N `DATA_DIR` independen (#11024). Jangan pernah
-menggunakan `replicas > 1` pada satu file SQLite (#10350). Bagian ini bukan pembukaan kembali
-resep scale-out `DATA_DIR`.
+Ke** perbanyak tumpukan** , jalankan N `DATA_DIR` s independen (#11024). Jangan pernah `replicas > 1` pada satu file SQLite (#10350). Bagian ini bukan merupakan pembukaan kembali resep penskalaan DATA_DIR.

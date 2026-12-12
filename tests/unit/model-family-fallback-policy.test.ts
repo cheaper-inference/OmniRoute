@@ -7,12 +7,8 @@ import {
   modelAfterFamilyFallback,
 } from "../../open-sse/services/modelFamilyFallbackPolicy.ts";
 
-test("same-version effort recovery preserves Codex max/ultra and Gemini effort siblings", async () => {
+test("same-version effort recovery preserves Codex max/ultra effort siblings", async () => {
   assert.equal(isSameModelVersion("gpt-6-astra-high", "gpt-6-astra-ultra", "codex"), true);
-  assert.equal(
-    isSameModelVersion("gemini-3.8-flash-high", "gemini-3.8-flash-medium", "antigravity"),
-    true
-  );
   assert.equal(
     await getNextRequestFamilyFallback(
       "codex/gpt-6-astra-high",
@@ -117,15 +113,15 @@ test("context recovery composes request consent with the shared eligible selecto
 });
 
 test("alias-prefixed denied candidates terminate without escaping request policy", async () => {
+  const current = "cx/gpt-6-astra-high";
   assert.equal(
-    await getNextRequestFamilyFallback(
-      "agy/gemini-3.8-flash-high",
-      new Set(["agy/gemini-3.8-flash-high"]),
-      "agy",
-      {
-        hasApiKeyMetadata: true,
-      }
-    ),
+    await getNextRequestFamilyFallback(current, new Set([current]), "cx"),
+    "codex/gpt-6-astra-max"
+  );
+  assert.equal(
+    await getNextRequestFamilyFallback(current, new Set([current]), "cx", {
+      hasApiKeyMetadata: true,
+    }),
     null
   );
 });

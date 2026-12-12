@@ -52,7 +52,7 @@ flowchart LR
 ਇਹ ਮੰਨਣ ਤੋਂ ਪਹਿਲਾਂ ਕਿ ਤੁਸੀਂ ਜੋ ਬ੍ਰਾਂਚ ਚਾਹੁੰਦੇ ਹੋ ਉਹ ਮਿਲਾਨਯੋਗ ਹੈ, ਓਪਨ ਫ੍ਰੀਜ਼ ਦੀ ਜਾਂਚ ਕਰੋ:
 
 ```bash
-gh issue list --repo diegosouzapw/OmniRoute --label release-freeze --state open
+gh issue list --repo cheaper-inference/OmniRoute --label release-freeze --state open
 ```
 
 ਮਰਜ ਮਕੈਨਿਕਸ (ਮਾਲਕ `queue` ਲੇਬਲ → Mergify) [MERGE_TRAIN.md](./MERGE_TRAIN.md) ਵਿੱਚ ਦਸਤਾਵੇਜ਼ੀ ਹਨ।

@@ -19,6 +19,7 @@ import {
   supportsDualAuthProvider,
   supportsDeviceCodeLogin,
 } from "@/shared/constants/providers";
+import { SYSTEM_ONE_NODE_ID_PREFIX } from "@/shared/constants/systemOneProvider";
 import { getModelsByProviderId } from "@/shared/constants/models";
 import {
   compatibleProviderSupportsModelImport,
@@ -36,10 +37,15 @@ import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import { useNotificationStore } from "@/store/notificationStore";
 import {
   resolveDashboardProviderInfo,
-  resolveProviderHeaderLink,
+  resolveProviderHeaderLinks,
   resolveProviderOAuthBackendId,
 } from "../providerPageUtils";
 import { findDefaultReferral } from "@/lib/radar/referrals";
+import {
+  RadarReferralsFeedSchema,
+  referralDisclosureOf,
+  type RadarReferralWithDisclosure,
+} from "@/lib/radar/referralsFeedSchema";
 import { type ConnectionRowConnection } from "./components/ConnectionRow";
 import { useProviderConnections } from "./hooks/useProviderConnections";
 import { useDevinAgenticAuthStatus } from "../hooks/useDevinAgenticAuthStatus";
@@ -48,6 +54,7 @@ import { useProviderSettings } from "./hooks/useProviderSettings";
 import { useProviderModels } from "./hooks/useProviderModels";
 import { useCommandCodeAuth } from "./hooks/useCommandCodeAuth";
 import { useConnectionAutoSync } from "./hooks/useConnectionAutoSync";
+import { useConnectionHealthCheck } from "./hooks/useConnectionHealthCheck";
 import { useExternalLinkFlow } from "./hooks/useExternalLinkFlow";
 import { useAuthFileHandlers } from "./hooks/useAuthFileHandlers";
 import { useModelImportHandlers } from "./hooks/useModelImportHandlers";
@@ -72,6 +79,7 @@ import ZedImportCard from "./components/ZedImportCard";
 import CursorAgentNudge from "./components/CursorAgentNudge";
 import ProviderPageHeader from "./components/ProviderPageHeader";
 import CompatibleNodeCard from "./components/CompatibleNodeCard";
+import SystemOneNodeModal from "../components/SystemOneNodeModal";
 import ProviderModalsPanel from "./components/ProviderModalsPanel";
 import EmptyConnectionsPlaceholder from "./components/EmptyConnectionsPlaceholder";
 import UpstreamProxyCard from "./components/UpstreamProxyCard";
@@ -79,8 +87,40 @@ import SearchProviderCard from "./components/SearchProviderCard";
 import NoAuthProviderControls from "./components/NoAuthProviderControls";
 import AnonymousFallbackToggle from "./components/AnonymousFallbackToggle";
 import ProviderRetryDelaySelect from "./components/ProviderRetryDelaySelect";
+import OpenRouterRoutingCard from "./components/OpenRouterRoutingCard";
 import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 // providerText used by UpstreamProxyCard (Phase 1t.7)
+
+const FixedReferralsResponseSchema = RadarReferralsFeedSchema.shape.referrals.pick({ fixed: true });
+
+function useProviderRadarReferral(providerId: string) {
+  const [radarReferral, setRadarReferral] = useState<RadarReferralWithDisclosure | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    async function loadReferral() {
+      try {
+        const response = await fetch("/api/radar/referrals", { signal });
+        const result = response.ok
+          ? FixedReferralsResponseSchema.safeParse(await response.json())
+          : null;
+        if (signal.aborted) return;
+        setRadarReferral(result?.data ? findDefaultReferral(result.data.fixed, providerId) : null);
+      } catch {
+        if (!signal.aborted) setRadarReferral(null);
+      }
+    }
+
+    void loadReferral();
+    return () => controller.abort();
+  }, [providerId]);
+
+  return radarReferral?.provider === providerId
+    ? { ...radarReferral, disclosure: referralDisclosureOf(radarReferral.requiredAction) }
+    : null;
+}
 
 export default function ProviderDetailPageClient() {
   const params = useParams();
@@ -113,6 +153,7 @@ export default function ProviderDetailPageClient() {
   const isAnthropicCompatible =
     isAnthropicCompatibleProvider(providerId) && !isClaudeCodeCompatibleProvider(providerId);
   const isCompatible = isOpenAICompatible || isAnthropicCompatible || isCcCompatible;
+  const isSystemOne = providerId.startsWith(SYSTEM_ONE_NODE_ID_PREFIX);
   const isAnthropicProtocolCompatible = isAnthropicCompatible || isCcCompatible;
   // #5420: hide model listing for tool-only providers, not just `-search` ids.
   const declaredServiceKinds = (
@@ -122,6 +163,7 @@ export default function ProviderDetailPageClient() {
     providerId,
     getProviderServiceKinds(providerId, declaredServiceKinds)
   );
+  const hidesModelCatalog = isSearchProvider || isSystemOne;
   const usesCuratedModelsOnly = providerUsesCuratedModelsOnly(providerId);
   const {
     connections,
@@ -184,7 +226,7 @@ export default function ProviderDetailPageClient() {
     parseApiErrorMessage,
     getAttachmentFilename,
     PAGE_SIZE,
-  } = useProviderConnections(providerId, isCompatible, isSearchProvider);
+  } = useProviderConnections(providerId, isCompatible || isSystemOne, hidesModelCatalog);
   const fetchConnections = useCallback(async () => {
     await fetchConnectionsWithResult();
   }, [fetchConnectionsWithResult]);
@@ -214,7 +256,7 @@ export default function ProviderDetailPageClient() {
     fetchAliases,
     handleSetAlias,
     handleDeleteAlias,
-  } = useProviderModels(providerId, isSearchProvider);
+  } = useProviderModels(providerId, hidesModelCatalog);
 
   // ── shared hook/store ─────────────────────────────────────────────────────
   const { copied, copy } = useCopyToClipboard();
@@ -269,37 +311,15 @@ export default function ProviderDetailPageClient() {
     },
   });
 
-  // D28 — Radar default referral link ("Pegue seus créditos grátis"). Fetched
-  // from the LOCAL /api/radar/referrals route only (never talks to the
-  // private feed server directly) — same client-fetch pattern the Radar
-  // dashboard page already uses for its own data. This keeps the providers
-  // page decoupled from @/lib/radar (DB-touching, Node-only): a 404 (flag
-  // off) or 401/network failure just leaves `referralUrl` null, and
-  // `resolveProviderHeaderLink` below then falls back to the static catalog
-  // website — byte-identical to before this feature existed.
-  const [referralUrl, setReferralUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/radar/referrals");
-        if (!res.ok) return;
-        const data = await res.json();
-        if (cancelled) return;
-        const fixed = Array.isArray(data?.fixed) ? data.fixed : [];
-        const match = findDefaultReferral(fixed, providerId);
-        setReferralUrl(match?.url ?? null);
-      } catch {
-        // Best-effort only — never blocks rendering of the provider page.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [providerId]);
-  const { website: providerHeaderWebsite, isReferralLink } = resolveProviderHeaderLink(
-    providerInfo?.website,
-    referralUrl
+  const radarReferral = useProviderRadarReferral(providerId);
+  const { website, referral: staticReferral } = providerInfo ?? {
+    website: undefined,
+    referral: undefined,
+  };
+  const { officialUrl, referral } = resolveProviderHeaderLinks(
+    website,
+    staticReferral,
+    radarReferral
   );
   const oauthProviderId = resolveProviderOAuthBackendId(providerId, providerInfo);
   const isKeychainImportOnly = KEYCHAIN_IMPORT_ONLY_PROVIDERS.has(providerId);
@@ -412,13 +432,14 @@ export default function ProviderDetailPageClient() {
       await Promise.all([fetchConnections(), fetchProviderModelMeta()]);
     }
   );
+  const handleToggleConnectionHealthCheck = useConnectionHealthCheck(setConnections, notify, t);
 
   // ── model-related effects (loading gate) ────────────────────────────────
   useEffect(() => {
-    if (loading || isSearchProvider) return;
+    if (loading || hidesModelCatalog) return;
     fetchProviderModelMeta();
     fetchAliases();
-  }, [loading, isSearchProvider, fetchProviderModelMeta, fetchAliases]);
+  }, [loading, hidesModelCatalog, fetchProviderModelMeta, fetchAliases]);
 
   const handleOAuthSuccess = useCallback(() => {
     fetchConnections();
@@ -624,13 +645,13 @@ export default function ProviderDetailPageClient() {
     <div className="flex flex-col gap-8">
       <ProviderPageHeader
         providerId={providerId}
-        providerInfo={{ ...providerInfo, website: providerHeaderWebsite }}
+        providerInfo={{ ...providerInfo, website: officialUrl }}
         connectionsCount={displayConnectionCount}
         isOpenAICompatible={isOpenAICompatible}
         isAnthropicProtocolCompatible={isAnthropicProtocolCompatible}
         onOpenTutorial={() => setShowTutorialModal(true)}
         t={t}
-        isReferralLink={isReferralLink}
+        referral={referral}
       />
 
       <ProviderTosNotice providerId={providerId} />
@@ -641,7 +662,7 @@ export default function ProviderDetailPageClient() {
         </div>
       )}
       {providerId === "cursor" && <CursorAgentNudge />}
-      {isCompatible && providerNode && (
+      {(isCompatible || isSystemOne) && providerNode && (
         <CompatibleNodeCard
           providerId={providerId}
           providerNode={providerNode}
@@ -652,6 +673,17 @@ export default function ProviderDetailPageClient() {
           openApiKeyAddFlow={openApiKeyAddFlow}
           onOpenEditNodeModal={() => setShowEditNodeModal(true)}
           t={t}
+        />
+      )}
+      {isSystemOne && providerNode && showEditNodeModal && (
+        <SystemOneNodeModal
+          node={providerNode}
+          onClose={() => setShowEditNodeModal(false)}
+          onSaved={(node) => {
+            setProviderNode(node);
+            setShowEditNodeModal(false);
+            void fetchConnections();
+          }}
         />
       )}
       {!isUpstreamProxyProvider && isFreeNoAuth && (
@@ -808,6 +840,7 @@ export default function ProviderDetailPageClient() {
                 handleToggleCodexPaidCredits={handleToggleCodexPaidCredits}
                 canAutoSync={!usesCuratedModelsOnly && compatibleSupportsModelImport}
                 handleToggleConnectionAutoSync={handleToggleConnectionAutoSync}
+                handleToggleConnectionHealthCheck={handleToggleConnectionHealthCheck}
                 handleToggleCliproxyapiMode={handleToggleCliproxyapiMode}
                 handleSetUpstreamProxyMode={handleSetUpstreamProxyMode}
                 upstreamProxyMode={upstreamProxyMode}
@@ -846,6 +879,7 @@ export default function ProviderDetailPageClient() {
           )}
         </Card>
       )}
+      {providerId === "openrouter" && <OpenRouterRoutingCard />}
       {isUpstreamProxyProvider && <UpstreamProxyCard t={t} />}
       {providerId === "fal-ai" && (
         <FalNativeGate
@@ -855,7 +889,7 @@ export default function ProviderDetailPageClient() {
       )}
 
       {/* Models — hidden for search providers (they don't have models) */}
-      {!isSearchProvider && !isUpstreamProxyProvider && (
+      {!hidesModelCatalog && !isUpstreamProxyProvider && (
         <Card>
           <h2 className="text-lg mb-4">{t("availableModels")}</h2>
           <ProviderModelsSection
@@ -939,7 +973,7 @@ export default function ProviderDetailPageClient() {
       {isSearchProvider && <SearchProviderCard providerId={providerId} t={t} />}
 
       {/* Playground + param filters — extracted to components/ProviderExtraPanels.tsx (#6649) */}
-      <ProviderExtraPanels providerId={providerId} />
+      {!isSystemOne && <ProviderExtraPanels providerId={providerId} />}
 
       <ProviderModalsPanel
         providerId={providerId}

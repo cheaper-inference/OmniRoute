@@ -20,6 +20,7 @@ import {
 } from "../../translator/helpers/claudeDeferredTools.ts";
 import {
   disableManualThinkingWithoutFinalBlock,
+  dropIncompatibleClaudeThinking,
   ensurePassthroughCacheBreakpoints,
   splitMisplacedToolResults,
   type ClaudeRequestBody,
@@ -120,6 +121,7 @@ export function buildClaudePassthroughBody({
   // A combo replays the caller's body on its next step, and the rewrites below (system-role
   // hoisting re-anchors cache_control onto a preceding block) write into blocks: copy them first.
   detachClaudeCodeRewriteTargets(translatedBody);
+  dropIncompatibleClaudeThinking(translatedBody, provider, effectiveModel);
 
   if (!acceptsInlineToolAdditions(provider) && !/claude/i.test(effectiveModel)) {
     dropBillingLine(translatedBody);

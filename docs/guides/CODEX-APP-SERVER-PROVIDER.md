@@ -8,10 +8,10 @@ lastUpdated: 2026-08-22
 
 OmniRoute exposes **two** ways to use OpenAI Codex:
 
-| Provider | How it talks to OpenAI | Usage caveat |
-|---|---|---|
-| **`codex`** | Replays your ChatGPT/OpenAI OAuth token directly to the Responses API | **Yes** — the official session is not authorized for proxy/router use |
-| **`codex-app-server`** | Drives the **Codex CLI's own `codex app-server`** over JSON-RPC/WebSocket; the CLI owns and self-refreshes its OAuth (`~/.codex/auth.json`) exactly like an interactive `codex` session | **No** — OmniRoute never replays a token to the API |
+| Provider               | How it talks to OpenAI                                                                                                                                                                  | Usage caveat                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| **`codex`**            | Replays your ChatGPT/OpenAI OAuth token directly to the Responses API                                                                                                                   | **Yes** — the official session is not authorized for proxy/router use |
+| **`codex-app-server`** | Drives the **Codex CLI's own `codex app-server`** over JSON-RPC/WebSocket; the CLI owns and self-refreshes its OAuth (`~/.codex/auth.json`) exactly like an interactive `codex` session | **No** — OmniRoute never replays a token to the API                   |
 
 Because `codex-app-server` never replays a token, it does not carry the
 session-replay usage caveat. It does require a **Codex CLI reachable at the
@@ -38,8 +38,8 @@ configured app-server URL**, and that CLI must be **signed in**.
 - The sidecar listens **only** on the internal compose network
   (`ws://codex-app-server:1456`) behind a capability token. It is **never**
   published to the host or internet.
-- The Codex CLI is baked into `omniroute:base`, so no codex install is needed on
-  the host or the user's machine when you run the sidecar.
+- The sidecar uses `omniroute:cli-no-docker`, built from the `runner-cli-no-docker`
+  target, which includes the Codex CLI.
 
 ## 2. Bring it up
 
@@ -58,13 +58,15 @@ The sidecar mints its WS capability token on first boot (into the shared
 1. In the dashboard, add a connection for **OpenAI Codex (App-Server)**. No API
    key or token is required (it's a no-auth provider — the sidecar owns auth).
 2. If the sidecar's Codex CLI is **not yet signed in**, the connection health
-   check reports *"running but not signed in"* (not a red auth error). Use
+   check reports _"running but not signed in"_ (not a red auth error). Use
    **Sign in with ChatGPT**: this runs the standard Codex device-OAuth in your
    browser and then writes `~/.codex/auth.json` into the shared volume via
    **Apply auth** (the same one login serves both the `codex` and
    `codex-app-server` providers).
-3. Once signed in, the health check goes green (it verifies both `/readyz` **and**
-   `account/read` — i.e. up *and* authenticated) and turns work.
+3. Run the connection test after signing in. It requires `/readyz` to return
+   HTTP 200 and OmniRoute's WebSocket transport to be available. It probes
+   `account/read` and reports a sign-in requirement if the CLI is known to be
+   logged out. An inconclusive account probe can still leave the test green.
 
 The dashboard never clobbers a healthy existing `~/.codex/auth.json` — it writes
 only when the file is absent or its token is stale (a backup is always taken).
@@ -79,6 +81,42 @@ only when the file is absent or its token is stale (a backup is always taken).
   `OMNIROUTE_CODEX_APPSERVER_WS` at your own `codex app-server` and ensure the
   host codex is signed in; the "codex not installed" hint appears if the binary
   is missing.
+
+### Recover when a newer model fails
+
+First identify the transport on the affected connection. A local Codex CLI
+configured to send requests to OmniRoute is a **client**; check its version on
+the machine where you launch it. The `codex-app-server` provider (or a `codex`
+connection using the app-server transport) instead uses the CLI behind the
+configured app-server URL. Check that runtime, not a different `codex` on
+your workstation or in the OmniRoute app container. A plain `codex`
+connection using HTTP or Responses WebSocket does not use a host CLI for
+upstream requests.
+
+- **Shipped Compose sidecar:** from the Compose project directory, check the
+  CLI installed in the sidecar:
+
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+
+- **Your own app-server:** run `codex --version` on its host under the same
+  user and environment that launches the service. If its launch command uses
+  an explicit executable path, run that executable with `--version` instead.
+
+If you confirm the runtime is outdated, update it through its existing
+installation method. The shipped sidecar inherits the exact `@openai/codex`
+pin from the [Dockerfile](../../Dockerfile), so rebuilding the same source
+keeps the same CLI version. Recreate the sidecar from a compatible image
+that already contains the newer CLI, or rebuild from source with a newer pin
+before recreating it. For a host installation, restart the app-server
+service after updating the executable. Recheck the version, test the same
+OmniRoute connection, and retry the same model.
+
+A green connection test confirms readiness, not necessarily sign-in or model
+access. If the same model still fails, verify that the CLI is signed in and
+that the model is available to that connection and account before assuming
+the CLI is outdated.
 
 ## 5. Residential / UDP egress (operator extra, not shipped)
 

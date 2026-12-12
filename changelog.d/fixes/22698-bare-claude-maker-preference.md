@@ -1,0 +1,1 @@
+- **fix(routing):** A bare Claude Code id such as `claude-sonnet-4-6` stays on Anthropic when another connected provider also serves the dotted id (`claude-sonnet-4.6`), instead of failing with "ambiguous model" ([#22698](https://github.com/cheaper-inference/OmniRoute/pull/22698))

@@ -1,0 +1,1 @@
+- **fix(sse):** Keep DeepSeek DSML tool calls whose binding code or string arguments look like numbers: parameters marked `string="true"` are now read as text, and new binding codes can no longer parse as JSON.

@@ -10,6 +10,7 @@ process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "codex-fmt-19252-secr
 
 const core = await import("../../src/lib/db/core.ts");
 const { handleImageGeneration } = await import("../../open-sse/handlers/imageGeneration.ts");
+const callLogs = await import("../../src/lib/usage/callLogs.ts");
 
 const originalFetch = globalThis.fetch;
 const PNG_B64 = "iVBORw0KGgo=";
@@ -21,10 +22,14 @@ function pngResponse() {
   );
 }
 
-test.after(() => {
+test.after(async () => {
   globalThis.fetch = originalFetch;
+  // The image handler fires saveCallLog() without awaiting it. Drain those saves before the
+  // DB closes: a late save otherwise reopens storage.sqlite (and its WAL) inside DIR while
+  // rmSync walks it, which fails the hook with ENOTEMPTY on a busy CI runner.
+  await callLogs.closeCallLogSaves(10_000);
   core.resetDbInstance();
-  fs.rmSync(DIR, { recursive: true, force: true });
+  fs.rmSync(DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
 async function run(extra: Record<string, unknown>) {

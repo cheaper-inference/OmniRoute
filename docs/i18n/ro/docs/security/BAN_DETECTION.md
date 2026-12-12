@@ -22,9 +22,9 @@ precum și `open-sse/services/errorClassifier.ts` pentru clasa de verificare non
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) și pentru
 ramura 403 care o utilizează.
 
-## Cuvinte-cheie încorporate
+## Cuvinte cheie încorporate
 
-Aceste 7 subșiruri se aplică întotdeauna (fără a ține cont de majuscule și minuscule), indiferent de orice listă personalizată:
+Aceste 7 subșiruri se aplică întotdeauna (indiferent de majuscule și minuscule), indiferent de orice listă personalizată:
 
 ```
 account_deactivated
@@ -36,73 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Această listă evoluează pe măsură ce furnizorii modifică formulările folosite pentru blocări. Versiunea
-> oficială este `ACCOUNT_DEACTIVATED_SIGNALS` din `open-sse/services/accountFallback.ts`;
-> considerați blocul de mai sus drept un instantaneu.
+> Această listă evoluează pe măsură ce furnizorii își schimbă formularea interdicției. Copia autorizată este `ACCOUNT_DEACTIVATED_SIGNALS` în `open-sse/services/accountFallback.ts`; tratați blocul de mai sus ca pe un instantaneu.
 
-### Nu este o blocare: solicitări de verificare asupra cărora operatorul poate interveni
+### Nu este o interdicție: solicitări de verificare acționabile de către operator
 
-`verify your account to continue` **obișnuia să fie** în lista de mai sus. Nu reprezintă un
-semnal de blocare și se află acum în `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, care îl clasifică drept
-`PROJECT_ROUTE_ERROR` recuperabil, în loc să închidă definitiv conexiunea.
+`verify your account to continue`** odinioară** în lista de mai sus. Nu este un semnal de interdicție și acum locuiește în `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, care clasifică ca `PROJECT_ROUTE_ERROR` recuperabil, mai degrabă decât să terminalizeze conexiunea.
 
-Google Cloud Code / Antigravity îl returnează ca `403 VALIDATION_REQUIRED`. Acesta este
-**tranzitoriu și apare pe conturi funcționale, cu cota disponibilă integral** — conform măsurătorilor dintr-o
-implementare activă (2026-09-25, `proxy_logs`): o conexiune Antigravity a returnat 33 dintre aceste
-răspunsuri 403 în decurs de 10 minute și a rămas `active`, în timp ce o conexiune asociată, care păstra 100 % din
-cota sa în toate cele 17 ferestre, a fost blocată permanent de **un singur** astfel de răspuns. Singura
-diferență a fost ce încercare s-a întâmplat să fie procesată.
+Google Cloud Code / Antigravity îl returnează ca `403 VALIDATION_REQUIRED`. Este** tranzitorie și incendii pe conturi sănătoase, cotate integral** — măsurat pe o implementare live (2026-09-25, `proxy_logs`): o conexiune Antigravity a returnat 33 dintre aceste 403 în 10 minute și a rămas `active`, în timp ce o conexiune frate care deținea 100 % din cota sa pe toate cele 17 ferestre a fost interzisă permanent de un** singur** unul. Singura diferență a fost ce încercare a fost servită.
 
-Distincția este importantă deoarece o potrivire terminală are `permanent: true` (perioadă de așteptare de 1 an,
-fără recuperare automată), în timp ce operatorul poate rezolva o solicitare de verificare într-un browser.
-Păstrarea expresiei în lista de blocări făcea, de asemenea, inaccesibilă ramura recuperabilă pentru răspunsurile 403 cloud-code din
-`classifyProviderError` în cazul acestei formulări, deoarece `accountDeactivated` este
-evaluat primul — astfel încât recuperarea rutei de proiect adăugată pentru Gemini Code Assist în
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) și
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) nu putea fi executată niciodată.
+Distincția contează, deoarece o potrivire a terminalului este `permanent: true` (un an de răcire, nu se recuperează niciodată automat), în timp ce operatorul șterge o solicitare de verificare într-un browser. Păstrarea expresiei în lista de interdicție a făcut, de asemenea, ramura recuperabilă cloud-code 403 în `classifyProviderError` inaccesabilă pentru această formulare, deoarece `accountDeactivated` este evaluat mai întâi — astfel încât recuperarea rutei proiectului adăugată pentru Gemini Code Assist în [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) și [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) nu ar putea rula niciodată.
 
-Trei tabele de semnale alăturate, dar **separate**, _nu_ fac parte din detectarea cuvintelor-cheie de blocare:
+Trei adiacente,** separa** tabelele de semnal _nu_ fac parte din detectarea cuvintelor cheie interzise:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — facturare/cotă epuizată (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → stare terminală `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **neterminal**; o reîmprospătare a tokenului poate restabili funcționarea.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **neterminal**; operatorul trebuie să
-  verifice din nou contul la furnizor. Se află în `open-sse/services/errorClassifier.ts`
-  (celelalte două se află în `accountFallback.ts`). Consultați secțiunea de mai sus.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota epuizat (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → terminal `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** neterminal** ; o reîmprospătare a simbolului se poate recupera.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** neterminal** ; operatorul trebuie să verifice din nou contul în amonte. Trăiește în `open-sse/services/errorClassifier.ts` (ceilalți doi locuiesc în `accountFallback.ts`). Consultați secțiunea de mai sus.
 
-Notă: expresiile tranzitorii uzuale precum **`rate limit`** / `429` sunt gestionate prin
-mecanismul de limitare a ratei / perioada de așteptare a conexiunii și **nu** reprezintă semnale de blocare.
+Notă: expresii tranzitorii comune, cum ar fi**`rate limit`** / `429` sunt gestionate de calea rate-limit / connection-cooldown și sunt** nu** semnale de interdicție.
 
-## Fluxul de detectare
+## Flux de detectare
 
 ```
-răspuns de eroare upstream
-  → corp convertit în șir de caractere + transformat în litere mici
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [potrivire de subșir]
-  → potrivire?
-      → testStatus al conexiunii = "banned"      (permanent — perioadă de așteptare de 1 an, fără recuperare automată)
-      → dacă setarea `autoDisableBannedAccounts` este activată și `autoDisableBannedScope`
-        include această conexiune (`all` sau `subscription` pentru OAuth/cookie/sesiune)
-        → și isActive = false. Cheile API preplătite rămân active când domeniul este
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → conexiunea este omisă în timpul selectării contului (stări combo QUOTA_BLOCKING)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Potrivirea este o căutare de **subșir fără a ține cont de majuscule și minuscule** în **corpul**
-  răspunsului (`isAccountDeactivated`, `accountFallback.ts`).
-- Trecerea permanentă la starea terminală `banned` se declanșează la detectarea unui corp care conține un semnal de interdicție, pentru **orice
-  stare HTTP** (prin `markAccountUnavailable` → `checkFallbackError`). Eticheta
-  mai restrânsă **`deactivated`** (`isActive=false` atunci când conexiunea nu are
-  chei API de rezervă) este scrisă de fluxul inline `chatCore.ts` pentru **HTTP 401 / 403**
-  (clasificat prin `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Rețineți că
-  fluxul `markAccountUnavailable()` scrie o stare terminală _diferită_ —
-  **`expired`** — pentru același semnal `ACCOUNT_DEACTIVATED` (prin
-  `resolveTerminalConnectionStatus`), astfel încât aceeași interdicție poate apărea fie ca
-  `deactivated`, fie ca `expired`, în funcție de fluxul care a gestionat răspunsul. (Comentariul
-  mai vechi din cod spune „când corpul unui răspuns 401 conține aceste șiruri” — această formulare
-  subestimează comportamentul actual.)
-- O conexiune `banned` este exclusă de la selecție oriunde sunt filtrate stările terminale
-  (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Meciul este a** subșir care nu ține seama de majuscule și minuscule** cauta raspunsul** corp** (`isAccountDeactivated`, `accountFallback.ts`).
+- Terminalizarea permanentă `banned` se declanșează asupra unui corp de semnal interzis la orice stare HTTP** cu excepția 408, 429 și 5xx** (o stare tranzitorie care citează doar o frază de interdicție nu este o interdicție), prin `markAccountUnavailable` → `checkFallbackError`. Cu cât mai îngust**`deactivated`** eticheta (`isActive=false` când conexiunea nu are chei API de rezervă) este scrisă de calea `chatCore.ts` inline pe**HTTP 401 / 403** (clasificat prin `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Rețineți că calea `markAccountUnavailable()` scrie o stare de terminal _diferită_ —**`expired`** — pentru același semnal `ACCOUNT_DEACTIVATED` (prin `resolveTerminalConnectionStatus`), astfel încât aceeași interdicție poate apărea fie ca `deactivated` fie ca `expired` în funcție de calea care a gestionat răspunsul. (Comentariul de cod mai vechi spune „când un corp 401 conține aceste șiruri” — care subestimează comportamentul actual.)
+- O conexiune `banned` este exclusă din selecție oriunde sunt filtrate stările terminalelor (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Domeniu de aplicare — ce furnizori sunt scanați
 

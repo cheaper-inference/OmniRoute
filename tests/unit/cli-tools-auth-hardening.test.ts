@@ -36,8 +36,9 @@ test("all cli-tools route handlers require the shared management auth guard", ()
   for (const relPath of routeFiles) {
     const fullPath = path.join(REPO_ROOT, relPath);
     const content = fs.readFileSync(fullPath, "utf8");
-    const handlerCount = (content.match(/export async function (GET|POST|PUT|DELETE)\(/g) || [])
-      .length;
+    const handlerCount = (
+      content.match(/export async function (GET|POST|PUT|PATCH|DELETE)\(/g) || []
+    ).length;
     const authCount = (
       content.match(
         /const authError = await requireCliToolsAuth\(request(?:, \{ alwaysRequireAuth: true \})?\);/g

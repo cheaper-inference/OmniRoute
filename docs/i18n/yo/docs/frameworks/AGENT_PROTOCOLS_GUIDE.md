@@ -4,10 +4,9 @@
 
 ---
 
-> **Orísun:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
-> **Ìmúdójúìwọ̀n tó gbẹ̀yìn:** 2026-06-28 — v3.8.40
+> **Orisun:** `src/lib/{a2a,acp,cloudAgent}/`, `src/app/api/{a2a,acp,cloud}/`, `src/app/api/v1/agents/`
 
-OmniRoute ń pèsè ojú-ọ̀nà mẹ́ta ọ̀tọ̀ọ̀tọ̀ tó ní í ṣe pẹ̀lú àwọn agent. Wọ́n jọra ní ìwò àkọ́kọ́, ṣùgbọ́n wọ́n ń yanjú àwọn ìṣòro ọ̀tọ̀ọ̀tọ̀. Lo ojú-ewé yìí láti yan èyí tó tọ́.
+OmniRoute ṣafihan awọn oju-ilẹ ti o ni ibatan si aṣoju mẹta oriṣiriṣi. Wọn dabi iru ni wiwo akọkọ ṣugbọn yanju awọn iṣoro oriṣiriṣi. Lo oju-iwe yii lati yan eyi ti o tọ.
 
 ## Ní ṣókí
 

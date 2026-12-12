@@ -38,20 +38,20 @@ export async function HEAD() {
  * `min_context`, `kind`, `q`. Without any of them the response is untouched.
  */
 export async function GET(request: Request) {
-  if (hasCatalogDiscoveryParams(new URL(request.url).searchParams)) {
-    return getFilteredCatalogResponse(request, (catalogRequest) =>
-      getUnifiedModelsResponse(
-        catalogRequest,
-        {},
-        { scheduleBackgroundRefresh: (task) => after(task) }
-      )
+  const params = new URL(request.url).searchParams;
+  const loadCatalog = (catalogRequest: Request) =>
+    getUnifiedModelsResponse(
+      catalogRequest,
+      {},
+      { scheduleBackgroundRefresh: (task) => after(task) }
     );
-  }
-  return getUnifiedModelsResponse(
-    request,
-    {},
-    {
-      scheduleBackgroundRefresh: (task) => after(task),
-    }
-  );
+  const catalog = hasCatalogDiscoveryParams(params)
+    ? getFilteredCatalogResponse(request, loadCatalog)
+    : loadCatalog(request);
+  if (params.get("catalog") !== "codex") return catalog;
+
+  const response = await catalog;
+  if (!response.ok) return response;
+  const { codexDesktopCatalogResponse } = await import("@/lib/cliTools/codexDesktopCatalog");
+  return codexDesktopCatalogResponse(response);
 }

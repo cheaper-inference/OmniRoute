@@ -4,137 +4,121 @@
 
 ---
 
-**OmniCopilot** OmniRoute tərəfindən təqdim edilən bütün modelləri _birbaşa_ GitHub Copilot Chat-in
-model seçicisinə əlavə edir. İkinci yan panel və ayrıca söhbət interfeysi yoxdur — Copilot-un agent rejimi, alət çağırışları,
-MCP serverləri və fərdi təlimatları işləməyə davam edir, sadəcə seçdiyiniz modeldə çalışır.
+**OmniCopilot** OmniRoute söhbət modellərinizi və kombinlərinizi yerli Copilot Chat model seçicisinə əlavə edir. Seçilmiş model tərəfindən dəstəkləndikdə alət çağırışı və görmə ilə redaktorun mövcud söhbət və agent iş axınlarından istifadə edin.
 
-|                          |                                                                                                                                                 |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Quraşdırma (VS Code)** | [Marketplace → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)                        |
-| **Quraşdırma (forklar)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro |
-| **Mənbə / problemlər**   | [github.com/diegosouzapw/OmniCopilot](https://github.com/diegosouzapw/OmniCopilot) (MIT)                                                        |
-| **Tələblər**             | VS Code 1.104+                                                                                                                                  |
+|                           |                                                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Quraşdırın (VS Kodu)**  | [Marketplace → `diegosouzapw.omnicopilot`](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) |
+| **Quraşdırın (Açıq VSX)** | [Açıq VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — uyğun dil-model provayderi və APIs chat tələb edir |
+| **Mənbə / məsələlər**     | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                       |
+| **Tələb edir**            | VS Kodu 1.104 + ( GitHub girişi və ya Copilot planı olmadan istifadə etmək üçün 1.122 + )                                |
+| **Cari buraxılış**        | OmniCopilot v1.5.3 hər iki mağazada (buraxılış tarixi 29-11-2026)                                                        |
 
-> **Copilot abunəliyi tələb olunmur.** VS Code 1.122 versiyasından etibarən dil modeli provayderi
-> GitHub hesabına daxil olmadan və heç bir Copilot planı olmadan işləyir. Sətirdaxili tamamlamalar və
-> embedding əsaslı funksiyalar provayder API-sindən kənarda qalır və hələ də Copilot tələb edir.
+Snapshot aktivdir** 2026-12-02 (13:25 UTC)** , cari buraxılış:** 54,469 Marketplace quraşdırması** və** 23,856 açıq VSX yükləmələri** . Bunlar birləşmiş istifadəçi sayı deyil, fərqli mağaza ölçüləridir. Mənbələr: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot) və [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
+
+Açıq VSX mövcudluğu öz-özünə həmin reyestrdən istifadə edən hər bir redaktorla uyğunluq yaratmır. Redaktorun söhbətini və dil modeli API dəstəyini yoxlayın.
+
+> **VS Code 1.122 +-də BYOK söhbəti üçün Copilot abunəsi tələb olunmur.** Microsoft provayder konfiqurasiya edildikdə GitHub girişi olmadan söhbəti, alətləri və MCP dəstəkləyir. VS Code 1.104–1.121-də genişləndirmə hələ də işləyir, lakin VS Code üçün imzalanmış Copilot planı tələb olunur. Daxili təkliflər və əlavələrə əsaslanan xüsusiyyətlər API provayderindən kənarda qalır və hələ də Copilot tələb edir; Copilot Business/Enterprise adminləri siyasətlə üçüncü tərəf model provayderlərini deaktiv edə bilər; çəngəl yalnız API chat-provayderini həyata keçirdikdə modelləri göstərir. Upstream provayder istifadəsi hələ də ödənişlərə məruz qala bilər. [VS Code 1.122 buraxılış qeydlərinə](https://code.visualstudio.com/updates/v1_122#_use-byok-without-a-github-sign-in) və [dil modeli bələdçisinə](https://code.visualstudio.com/docs/agent-customization/language-models) baxın.
 
 ---
 
 ## Quraşdırma
 
-1. **OmniRoute-u işə salın** — `npm install -g omniroute && omniroute` (idarəetmə paneli `http://localhost:20128` ünvanındadır).
-2. **Genişlənməni quraşdırın** — Extensions görünüşündə "OmniRoute" axtarın.
-3. **Model seçin** — Copilot Chat → model seçicisi → **Manage Models…** → **OmniRoute**, sonra
-   istədiklərinizi işarələyin.
+1. **OmniRoute çalıştırın** — `npm install -g omniroute && omniroute` ( `http://localhost:20128`-də idarə paneli).
+2. **Uzatmanı quraşdırın** — Genişləndirmələr görünüşündə "OmniRoute" axtarın.
+3. **Qoşun** — defolt `http://localhost:20128` saxlayın və ya server URL və API açarını təyin edin**OmniRoute: Əlaqəni idarə et** .
+4. **Model seçin** — Copilot Chat → model seçici →** Modelləri idarə edin...** →**OmniRoute** , sonra istədiyinizi işarələyin.
 
-OmniRoute standart portda işləyərkən heç nə konfiqurasiya etməyə ehtiyac yoxdur. Uzaq instansiya üçün
-**Activity Bar-da OmniRoute ikonunu** açın (və ya `OmniRoute: Manage Connection` əmrini işlədin) və bunları təyin edin:
+Bağlantı parametrləri üçün açın** Fəaliyyət Panelində OmniRoute simvolu** (və ya `OmniRoute: Manage Connection` çalıştırın) və təyin edin:
 
-- **Server URL-i** — serverin kök ünvanı, məsələn, `http://192.168.0.15:20128`. `/v1` suffiksi
-  genişlənmə tərəfindən əlavə edilir; onu daxil etməyin.
-- **API açarı** — yalnız server `REQUIRE_API_KEY` təyin etdikdə. VS
-  Code SecretStorage vasitəsilə əməliyyat sisteminin açarlar zəncirində saxlanılır, heç vaxt `settings.json` daxilində saxlanılmır.
+- **Server URL** — server kökü, məsələn `http://omniroute.example.com:20128`. `/v1` şəkilçisi artırma ilə əlavə olunur; daxil etməyin.
+- **API açarı** — serverin çıxarış autentifikasiyası siyasəti tələb etdikdə tələb olunur. VS Code SecretStorage vasitəsilə saxlanılır, heç vaxt `settings.json` də deyil; iş sahəsi üçün xüsusi açarlar mövcuddur. Açmaq istədiyiniz modellər üçün icazə verilən açardan istifadə edin.
+
+Artırma həmçinin əlaqə göstəricisi, model yeniləməsi, model konteksti və qiymət metadatası (kombolar daxil olmaqla), axın əsasında əsaslandırma təmin edir.** Düşüncə səyi** VS Code 1.120 +-də menyu, status çubuğunun gündəlik limit göstəricisi və istifadə paneli (OmniRoute 3.8.50 +), CLI konfiqurasiyası və isteğe bağlı idarə paneli nişanı. Seçilmiş model və server siyasəti istifadə edə biləcəyiniz imkanları müəyyən edir.
 
 ---
 
-## Seçicidə nələr göstəriləcək
+## Seçici nə göstərəcək
 
-Genişlənmə xam `GET /v1/models` cavabını göstərmir — onu formalaşdırır və gördüyünüz say
-iki məqsədli səbəbə görə kataloqun ölçüsündən azdır.
+Artırma onu formalaşdıran xam `GET /v1/models` faydalı — göstərmir və gördüyünüz sayı iki məqsədli səbəbə görə kataloq ölçüsündən aşağıdır.
 
 ### Hər model üçün bir id tələb edir
 
-`MODELS_CATALOG_PREFIX_MODE` standart olaraq **`dual`** dəyərinə malikdir və bu, hər modeli iki dəfə — bir dəfə
-qısa ləqəb prefiksi, bir dəfə isə kanonik provayder prefiksi ilə — təqdim edir ki, köhnə klient
-konfiqurasiyaları hər iki formanı müəyyən edə bilsin:
+`MODELS_CATALOG_PREFIX_MODE` standartdır**`dual`** , hər modeli iki dəfə — bir dəfə qısa ləqəb prefiksi altında və bir dəfə kanonik provayder — prefiksi altında reklam edir ki, köhnə müştəri konfiqurasiyaları hər iki formanı həll etməyə davam etsin:
 
 ```
-cc/claude-sonnet-4-6        ← ləqəb prefiksi
-claude/claude-sonnet-4-6    ← kanonik prefiks, eyni model
+cc/claude-sonnet-4-6        ← alias prefix
+claude/claude-sonnet-4-6    ← canonical prefix, same model
 ```
 
-Genişlənmə **`GET /v1/models?prefix=alias`** sorğusunu göndərir ki, digər klientləriniz üçün
-server üzrə ümumi parametri dəyişdirmədən hər modelə bir id əldə etsin. Nümunə instansiyada bu,
-**2345 qeydi 1396-ya endirdi — 949 dublikat, itirilən model sayı sıfır.**
+Uzatma tələbləri**`GET /v1/models?prefix=alias`** beləliklə, digər müştəriləriniz üçün server miqyasında parametrləri dəyişdirmədən hər modelə bir id gəlir. Girişlərin sayı konfiqurasiya edilmiş provayderlərinizdən və əsas icazələrdən asılıdır.
 
-Bunu _hər_ klient üçün server üzrə düzəltmək istəyirsinizsə, idarəetmə panelində
-`MODELS_CATALOG_PREFIX_MODE` funksiya bayrağını `alias` olaraq təyin edin. Sorğu parametri və
-hər rejim üzrə cədvəl üçün [API_REFERENCE → prefix](../reference/API_REFERENCE.md#model-id-prefixes-prefix) bölməsinə baxın.
+Əgər onu _every_ müştəri üçün bütün serverdə düzəltmək istəsəniz, tablosunda `MODELS_CATALOG_PREFIX_MODE` funksiyasının bayrağını `alias` olaraq təyin edin. Sorğu parametri və hər rejim cədvəli üçün [API_REFERENCE → prefiksinə](../reference/API_REFERENCE.md#model-id-prefixes-prefix) baxın.
 
 ### Söhbət edə bilməyən modelləri gizlədir
 
-Kataloqda həmçinin şəkil, video, audio, yenidən sıralama, embedding və moderasiya modelləri sadalanır. Bunlar
-onsuz da söhbət sorğusunda rədd edilir:
+Kataloqda həmçinin şəkil, video, audio, yenidən sıralama, yerləşdirmə və moderasiya modelləri də sadalanır. Çat sorğusunda bunlar rədd edilir:
 
 ```
-HTTP 400 — '<id>' modeli şəkil yaratma modelidir və
-/v1/chat/completions ilə istifadə edilə bilməz. Əvəzində POST /v1/images/generations istifadə edin.
+HTTP 400 — Model '<id>' is an image-generation model and cannot be used on
+/v1/chat/completions. Use POST /v1/images/generations instead.
 ```
 
-buna görə də onlar seçiciyə çatmazdan əvvəl `type` sahəsinə əsasən filtrlənir. **Responses-API
-modelləri saxlanılır** — hər Codex / GPT-5.x qeydi `supported_endpoints: ["responses"]` təqdim edir
-və OmniRoute onları `/v1/chat/completions` üçün çevirir, buna görə də onlar tam istifadə oluna bilir.
+beləliklə, onlar seçiciyə çatmazdan əvvəl öz `type` sahəsi ilə süzülür. Söhbət edə bilən Cavablar API modelləri seçicidə qala bilər: OmniRoute söhbətin son nöqtəsi üçün uyğun sorğuları tərcümə edir.
 
 ### Heç vaxt konfiqurasiya etmədiyiniz provayderlər
 
-Kataloqda **aktiv bağlantısı** olan provayderlərin modelləri və bütün **noAuth**
-provayderləri — pulsuz səviyyənin böyük hissəsini təşkil edən açarsız provayderlər — sadalanır. Bu, qəsdən belədir. Onları gizlətmək üçün
-idarəetmə panelinin parametrlərində `blockedProviders` siyahısına əlavə edin; genişlənmədə heç nə dəyişmir.
+Görünən kataloq serverinizin konfiqurasiya edilmiş bağlantılarını, uyğun açarsız təminatçıları və API açarı siyasətlərini izləyir. Açarsız kataloq girişi onun yuxarı xidmətinin hazırda mövcud olmasına zəmanət vermir. Serverdə ifşanı idarə etmək; uzadılma əlaqəsi üçün qaytarılan kataloqdan istifadə edir. [Modelin ekspozisiya bələdçisinə](../routing/MODEL_EXPOSURE_LIST.md) və [pulsuz səviyyəli bələdçiyə](../getting-started/FREE-TIERS-GUIDE.md) baxın.
 
 ---
 
-## VS Code vərəqində idarə paneli
+## VS Kodu tabının içərisindəki idarə paneli
 
-`omnicopilot.dashboardOpen: "editor"` OmniRoute idarə panelini xarici brauzer əvəzinə Simple Browser vasitəsilə redaktor vərəqində göstərir. Daxiletmə **serverdə könüllü aktivləşdirilir**:
-`DASHBOARD_ALLOW_EMBED=vscode`. Bu parametr HTML səhifələrini standart `frame-ancestors 'none'` +
-`X-Frame-Options: DENY` əvəzinə `frame-ancestors 'self' vscode-webview:` ilə təqdim edir. API səthi (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) hər iki halda sərt başlıqları saxlayır.
+`omnicopilot.dashboardOpen: "editor"` xarici brauzer əvəzinə Sadə Brauzer vasitəsilə OmniRoute tablosunu redaktor nişanında təqdim edir. Yerləşdirmədir** serverə daxil olun** standart `frame-ancestors 'none'` + `X-Frame-Options: DENY` əvəzinə `frame-ancestors 'self' vscode-webview:` ilə HTML səhifələrinə xidmət edən `DASHBOARD_ALLOW_EMBED=vscode` vasitəsilə. API səthi (`/api`, `/v1`, `/v1beta`, `/a2a`, `/healthz`) hər iki istiqamətdə ciddi başlıqları saxlayır.
 
-> ⚠️ **Bu, icra vaxtı deyil, yığma vaxtı parametridir.** Next.js `headers()` funksiyasını marşrut manifestinə kompilyasiya edir, buna görə də `next.config.mjs` dəyişəni paket yığılarkən oxuyur
-> (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`).
-> Dəyişəni artıq yığılmış serveri işə salmazdan əvvəl ixrac etmək heç nəyi dəyişmir — başlıqlar əvvəlcədən yığmaya daxil edilib.
+> **Yerləşdirmə üçün quraşdırma vaxtı bayrağı tələb olunur.** Next.js `headers()` marşrut manifestinə tərtib edir, ona görə də paket qurularkən `next.config.mjs` dəyişəni oxuyur (`next.config.mjs` → `resolveDashboardEmbedMode`, `scripts/build/dashboardEmbed.mjs`). Onu artıq qurulmuş server qarşısında ixrac etmək heç nəyi dəyişmir — başlıqlar bişirilir.
 
 ```bash
-# dəyişən BUILD əmrində mövcud olmalıdır
-DASHBOARD_ALLOW_EMBED=vscode npm run build        # və ya npm run build:release
+# the variable has to be present on the BUILD command
+DASHBOARD_ALLOW_EMBED=vscode npm run build        # or npm run build:release
 npm start
 ```
 
-| Quraşdırma üsulu           | Daxiletməni aktivləşdirə bilərsiniz?                                                                                                                |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mənbə kodundan             | ✅ yuxarıda göstərildiyi kimi, dəyişəni yığma əmrində təyin edin                                                                                    |
-| `npm install -g omniroute` | ❌ dərc edilmiş paket əvvəlcədən yığılmış paketlə gəlir — bunun əvəzinə mənbə kodundan yığın                                                        |
-| Docker obrazı              | ✅ `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` — Docker Hub-dakı əvvəlcədən yığılmış obrazda daxiletmə aktiv deyil |
+| Necə quraşdırdınız         | Yerləşdirməni aktivləşdirə bilərsinizmi?                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Mənbədən                   | Quraşdırma əmrində yuxarıdakı kimi dəyişəni təyin edin                                                                                |
+| `npm install -g omniroute` | Dərc edilmiş paket əvəzinə mənbədən əvvəlcədən qurulmuş — paketini göndərir                                                           |
+| Docker şəkli               | `docker build --build-arg DASHBOARD_ALLOW_EMBED=vscode -t omniroute:embed .` —, Docker Hub-da əvvəlcədən qurulmuş şəkil daxil edilmir |
 
-Daxiletmənin aktiv olduğu yığma olmadan səhifə çərçivədə göstərilməkdən imtina edir. Genişləndirmə bunu cavab başlıqlarından aşkarlayır və xarici brauzerə keçir — heç nə pozulmur və bu barədə bir dəfə məlumat verilir.
-[`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) sənədinə və
-[#10273](https://github.com/diegosouzapw/OmniRoute/issues/10273) məsələsinə baxın.
+Quraşdırılmış quraşdırma olmadan səhifə çərçivədən imtina edir, genişləndirmə cavab başlıqlarından — xarici brauzerə düşdüyünü aşkar edir və heç bir şey pozulmur və bir dəfə belə deyir. [`ENVIRONMENT.md`](../reference/ENVIRONMENT.md) baxın və [#10273](https://github.com/cheaper-inference/OmniRoute/issues/10273) verin.
 
 ---
 
-## Digər alətlərinizi VS Code daxilindən konfiqurasiya etmək
+## VS Code daxilində digər alətlərinizin konfiqurasiyası
 
-**`OmniRoute: Configure Coding CLI`** Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code, Kilo və Roo üçün istifadəyə hazır profillər yazmaq məqsədilə `omniroute` CLI alətini idarə edir — bunlar
-[`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) sənədində təsvir edilən eyni konfiqurasiyalardır. API açarı CLI alətinə heç vaxt əmr sətrində deyil, `OMNIROUTE_API_KEY` mühit dəyişəni vasitəsilə ötürülür.
+**`OmniRoute: Configure Coding CLI`** `omniroute` CLI 16 alət üçün istifadəyə hazır profillər yazmaq üçün idarə edir: Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode, Goose, Crush, Qwen Code, Kilo, Roo, Gemini CLI, Zed və WhyCodes. Artırma inteqrasiya edilmiş terminalda `setup-*` əmrlərini işə salır; seçilmiş əmri ehtiva edən OmniRoute CLI versiyasını quraşdırın. Hər bir reseptin istifadə etdiyi fayllar və bayraqlar və [genişlənmənin alət reyestrinə](https://github.com/cheaper-inference/OmniCopilot/blob/main/src/cliBridge.ts) dair [CLI inteqrasiya təlimatına](CLI-INTEGRATIONS.md) baxın.
+
+API açarı `OMNIROUTE_API_KEY` vasitəsilə CLI -ə verilir, heç vaxt komanda xəttində deyil. Quraşdırma reseptləri hədəf alətin konfiqurasiyasında etimadnamələri saxlaya bilər. İş sahəsinə aid açarı alətin istifadəçi səviyyəli konfiqurasiyası ilə paylaşarkən, artırma əvvəlcə təsdiq tələb edir.
 
 ---
 
 ## Problemlərin aradan qaldırılması
 
-| Əlamət                                                     | Səbəb / həll                                                                                                                                                                                                                                                            |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Seçicidə OmniRoute modelləri yoxdur                        | Server əlçatan deyil. Status panelindəki nöqtə boz rəngə çevrilir; `OmniRoute: Check Connection` əmrini işə salın. Aşkarlama məqsədli şəkildə səssizdir və sorğu göstərmək əvəzinə heç bir model təqdim etmir.                                                          |
-| Hər model iki dəfə görünür                                 | OmniCopilot versiyanız 1.0.1-dən köhnədir — yeniləyin. Genişləndirmə artıq `?prefix=alias` tələb edir.                                                                                                                                                                  |
-| Əvvəllər siyahıda olan şəkil/audio modeli yoxa çıxıb       | Bu, 1.0.1 versiyasından etibarən qəsdən belədir — həmin model heç vaxt çat sorğusuna cavab verə bilmirdi.                                                                                                                                                               |
-| Panel Activity Bar-da yoxdur                               | VS Code əlavə görünüş konteynerlərini Activity Bar-ın aşağısındakı **"…"** daşma menyusuna köçürür və sağ kliklə gizlədilmiş konteyner gizli qalır. Activity Bar-a sağ klikləyin → **OmniRoute** seçimini işarələyin və ya onu `OmniRoute: Manage Connection` ilə açın. |
-| `editor` rejiminə baxmayaraq idarə paneli brauzerdə açılır | Server `DASHBOARD_ALLOW_EMBED=vscode` ilə **yığılmayıb** (yuxarıya baxın) — əvvəlcədən yığılmış quraşdırmada bunu işəsalma zamanı təyin etmək heç nəyi dəyişmir. Xarici brauzerə keçid məqsədlidir.                                                                     |
-| Provayderləri dəyişdikdən sonra model siyahısı köhnə qalır | `OmniRoute: Refresh Models` əmrini və ya paneldəki ↻ keçidini istifadə edin.                                                                                                                                                                                            |
+| Simptom                                                       | Səbəb / düzəliş                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Seçicidə OmniRoute modeli yoxdur                              | Server əlçatmaz. Vəziyyət çubuğunun nöqtəsi boz olur; `OmniRoute: Check Connection` çalıştırın. Kəşf dizayn baxımından səssizdir və həvəsləndirmək əvəzinə heç bir modelə töhfə vermir.                                                                            |
+| Hər model iki dəfə görünür                                    | Siz 1.0.1 — dən köhnə OmniCopilot yeniləməsindəsiniz. Artırma indi `?prefix=alias` tələb edir.                                                                                                                                                                     |
+| Bir image/audio modeli əvvəllər siyahıda idi və getdi         | 1.0.1 — dan bəri qəsdən o, heç vaxt söhbət sorğusuna cavab verə bilməz.                                                                                                                                                                                            |
+| Fəaliyyət Panelində panel yoxdur                              | VS Kodu əlavə görünüş konteynerlərini içəriyə köçürür** "..."** Fəaliyyət Panelinin altındakı daşqın və sağ klik vasitəsilə gizlədilən konteyner gizli qalır. Fəaliyyət paneli → işarəsini sağ vurun**OmniRoute** , və ya `OmniRoute: Manage Connection` ilə açın. |
+| Dashboard `editor` rejiminə baxmayaraq brauzerdə açılır       | Server yox idi** tikilmişdir** `DASHBOARD_ALLOW_EMBED=vscode` ilə (yuxarıya bax) — onu əvvəlcədən qurulmuş quraşdırmada işə saldıqda heç nə etmir. Geri dönüş qəsdəndir.                                                                                           |
+| Provayderləri dəyişdirdikdən sonra modellər siyahısı köhnəlib | `OmniRoute: Refresh Models` və ya paneldəki ↻ linki.                                                                                                                                                                                                               |
+| Panel _Onlayn (modellər bloklanıb)_ deyir, seçici boşdur      | Server açarı rədd edir. ilə sağ açarı qeyd edin** Saxla və Test et** . Əvəzində açar serverdə sabitlənibsə (aktiv edilib və ya modellərə giriş verilibsə), genişləndirmə öz-özünə fərq etmir: `OmniRoute: Refresh Models` işə salın və ya OmniRoute panelini açın. |
 
 ---
 
 ## Həmçinin baxın
 
 - [`CLI-INTEGRATIONS.md`](CLI-INTEGRATIONS.md) — bütün digər kodlaşdırma alətləri
-- [`REMOTE-MODE.md`](REMOTE-MODE.md) — uzaq OmniRoute-u idarə etmək
+- [`REMOTE-MODE.md`](REMOTE-MODE.md) — uzaqdan OmniRoute idarə edir
 - [`../reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) — `/v1/models` müqaviləsi
-- [`docs/CATALOG.md`](https://github.com/diegosouzapw/OmniCopilot/blob/main/docs/CATALOG.md) — genişlənmənin öz kataloq qeydləri
+- [`docs/CATALOG.md`](https://github.com/cheaper-inference/OmniCopilot/blob/main/docs/CATALOG.md) — genişləndirmənin öz kataloq qeydləri

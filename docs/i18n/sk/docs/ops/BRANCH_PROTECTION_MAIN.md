@@ -4,10 +4,10 @@
 
 ---
 
-Akcia vlastníka. Použite cez Nastavenia → Vetvy → Pridať pravidlo alebo:
+Akcia vlastníka. Použiť cez Nastavenia → Pobočky → Pridať pravidlo alebo:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Zvýši skóre Scorecard Branch-Protection z 0. Nastavenie `enforce_admins:false` zachová funkčnosť existujúceho postupu dopredného zlučovania; po stabilizácii ho sprísnite na `true`.
+Lifts Scorecard Branch-Protection z 0. `enforce_admins:false` udržuje existujúci tok dopredného zlúčenia funkčný; dotiahnite na `true` raz stabilne.

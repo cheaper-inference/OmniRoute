@@ -1,5 +1,11 @@
+import {
+  acceptModelAvailabilityResponse,
+  inheritModelAvailabilityEvidence,
+} from "../../services/modelAvailabilityEvidence.ts";
+import { readStreamBuyerCost } from "../../utils/buyerCostMicro.ts";
 import { inheritEmptyTurnPolicy } from "../../utils/emptyTurnPolicy.ts";
 import { getCodexClientSessionId } from "../../config/codexIdentity.ts";
+import { getSourcedTokenLimit } from "../../services/contextManager.ts";
 import { modelAfterFamilyFallback } from "../../services/modelFamilyFallbackPolicy.ts";
 import {
   noteCodexTurnStateProvenance,
@@ -39,6 +45,10 @@ import { hasActiveClaudeThinking } from "../../utils/thinkingBudget.ts";
 import { buildCacheUsageLogMeta } from "./cacheUsageMeta.ts";
 import { recordContextEditingTelemetryHook } from "./contextEditingTelemetry.ts";
 import { readCpaAuthIndex } from "./failureUsage.ts";
+import {
+  emitFamilyFallbackFailureEvent,
+  resolveFamilyFallbackBillingModel,
+} from "./familyFallbackBilling.ts";
 import { emitRequestGamificationEvent } from "./gamificationEvent.ts";
 import { convertJsonBodyWithinCap } from "./jsonBodyToSse.ts";
 import { runMemoryExtractionGate } from "./memoryExtraction.ts";
@@ -46,13 +56,18 @@ import { mergeResponseToolNameMap } from "./passthroughToolNames.ts";
 import { runPluginOnResponseHook, runPluginOnStreamCompleteHook } from "./pluginOnResponse.ts";
 import { wrapReadableStreamWithFinalize } from "./streamFinalize.ts";
 import { buildStreamLedgerDetails, recordStreamingCost } from "./streamingCost.ts";
-import { assembleStreamingPipeline, resolvePiiGate } from "./streamingPipeline.ts";
+import {
+  assembleStreamingPipeline,
+  isStreamMaskingActive,
+  resolvePiiGate,
+} from "./streamingPipeline.ts";
 import { scheduleStreamingQuotaShareConsumption } from "./streamingQuotaShare.ts";
 import { assembleStreamingResponseHeaders } from "./streamingResponseHeaders.ts";
 import { storeStreamingSemanticCacheResponse } from "./streamingSemanticCacheStore.ts";
 import { recordFinalInputCalibration } from "./contextEstimation.ts";
 import { emitStreamingRoutingEvent } from "./streamingRoutingEvent.ts";
 import { recordStreamingUsageStats } from "./streamingUsageStats.ts";
+import { resolveSessionTurn } from "./agentContext.ts";
 import { maybeSyncClaudeExtraUsageState } from "./telemetryHelpers.ts";
 import {
   getExecutorTimeoutMs,
@@ -64,7 +79,7 @@ import { extractFacts } from "@/lib/memory/extraction";
 import { calculateCost, calculateCostDetailed } from "@/lib/usage/costCalculator";
 import { appendRequestLog, trackPendingRequest } from "@/lib/usageDb";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
-import { isEmptyStreamSiblingRecoveryEnabled } from "../../services/streamRecovery.ts";
+import { shouldArmEmptyStreamContentProbe } from "../../services/streamRecovery.ts";
 import { getProviderCredentials } from "@/sse/services/auth";
 import { resolveCredentialGate } from "@/lib/streamingCredentialTransform";
 import {
@@ -169,6 +184,9 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   finalBody = deps.finalBody;
   effectiveServiceTier = deps.effectiveServiceTier;
   let onPipelineStreamError = null;
+  // Set once the per-request masking gates resolve, before any stream bytes flow. Starts true so a
+  // completion that somehow lands earlier is never cached unmasked.
+  let streamMaskingActive = true;
   let onClientDisconnectFinalize = null;
   let turnExecutionHandedOffToStream = false;
 
@@ -181,7 +199,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   // upstream body and synthesize an equivalent OpenAI SSE stream so the
   // streaming pipeline (and the client) get a valid stream.
   const jsonConversion = await convertJsonBodyWithinCap(providerResponse, { log, provider, model });
-  providerResponse = inheritCodexResponseFence(providerResponse, jsonConversion.response);
+  providerResponse = inheritModelAvailabilityEvidence(
+    providerResponse,
+    inheritCodexResponseFence(providerResponse, jsonConversion.response)
+  );
   const streamReadinessPolicy = resolveStreamReadinessTimeout({
     baseTimeoutMs: STREAM_READINESS_TIMEOUT_MS,
     provider,
@@ -215,12 +236,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       model,
       log,
       signal: streamController.signal,
-      // #16438 opt-in: briefly probe Claude/Codex streams for usable output after the first
+      // The #16438 opt-in probes Claude/Codex/OpenRouter for usable output after the first
       // lifecycle event so an empty turn can be retried on a sibling connection.
-      contentProbeMs:
-        (provider === "claude" || provider === "codex") && isEmptyStreamSiblingRecoveryEnabled()
-          ? 1000
-          : undefined,
+      // Exclude TokenRouter until its endpoint is trusted for clean empty stops (#16072, #20092).
+      contentProbeMs: shouldArmEmptyStreamContentProbe(provider) ? 1000 : undefined,
     }));
   // A stall is an upstream issue, not an account fault — the executor loop
   // already ended at headers, so this bounded retry is the only recovery left.
@@ -250,6 +269,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   if (streamReadiness.ok === false) {
     const { response: failureResponse, reason } = streamReadiness;
     const { classificationReason, upstreamDiagnostic } = streamReadiness;
+    const billingModel = resolveFamilyFallbackBillingModel(
+      model,
+      modelAfterFamilyFallback(model, currentModel, effectiveModel, finalBody)
+    );
     if (pendingConnId) {
       trackPendingRequest(
         model,
@@ -263,12 +286,13 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       streamController.clearPendingRequest();
     }
     appendRequestLog({
-      model,
+      model: billingModel,
       provider,
       connectionId,
       status: `FAILED ${failureResponse.status}`,
     }).catch(() => {});
     persistAttemptLogs({
+      servedModel: billingModel,
       upstreamHttpSelection,
       status: failureResponse.status,
       error: reason,
@@ -281,7 +305,17 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       claudeCacheMeta: claudePromptCacheLogMeta,
       cacheSource: "upstream",
     });
-    persistFailureUsage(failureResponse.status, streamReadiness.code);
+    persistFailureUsage(failureResponse.status, streamReadiness.code, undefined, billingModel);
+    emitFamilyFallbackFailureEvent(model, {
+      requestId: traceId || pendingRequestId || "unknown",
+      provider,
+      model: billingModel,
+      strategy: isCombo ? (comboStrategy ?? "combo") : "direct",
+      latencyMs: Date.now() - startTime,
+      status: failureResponse.status,
+      connectionId: getCurrentConnectionId(),
+      apiKeyId: apiKeyInfo?.id,
+    });
     // Do NOT call onStreamFailure — a stream stall is an upstream issue,
     // not an account/quota failure. Marking the account unavailable here
     // would lock out legitimate accounts when the upstream hangs.
@@ -298,7 +332,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       carry: { onPipelineStreamError, onClientDisconnectFinalize, turnExecutionHandedOffToStream },
     };
   }
-  providerResponse = inheritCodexResponseFence(providerResponse, streamReadiness.response);
+  providerResponse = inheritModelAvailabilityEvidence(
+    providerResponse,
+    inheritCodexResponseFence(providerResponse, streamReadiness.response)
+  );
 
   // Flush-empty retry (opt-in `FLUSH_EMPTY_RETRY_ENABLED`, default off): when the
   // upstream turn carries no usable content (reasoning-only 200, or a
@@ -370,6 +407,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     }
   }
 
+  acceptModelAvailabilityResponse(providerResponse);
   // Notify success - caller can clear error status if needed
   // Freeze the final upstream response's owner before constructing asynchronous callbacks.
   const failureResponseOwner = providerResponse;
@@ -382,10 +420,13 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   }
 
   const responseModel = modelAfterFamilyFallback(model, currentModel, effectiveModel, finalBody);
+  const billingModel = resolveFamilyFallbackBillingModel(model, responseModel);
+  const billServedModel = billingModel !== model;
   const responseHeaders = assembleStreamingResponseHeaders({
     providerHeaders: providerResponse.headers,
     provider,
     model: responseModel,
+    contextWindow: getSourcedTokenLimit(provider, currentModel),
     pendingRequestId,
     compressionResponseMeta,
     comboStrategy,
@@ -422,7 +463,9 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   const onStreamComplete = ({
     status: streamStatus,
     usage: streamUsage,
+    buyerCostMicro,
     responseBody: streamResponseBody,
+    callLogResponseBody,
     providerPayload,
     clientPayload,
     reasoningMeta: streamReasoningMeta,
@@ -430,12 +473,15 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     errorCode: streamErrorCode,
     firstOutputMs,
     itlMs: streamItlMs,
+    generationMs,
+    maxOutputGapMs,
     interrupted: _streamInterrupted,
     cacheEvidence: streamCacheEvidence,
     partialUsage: streamPartialUsage,
   }) => {
     const ttft = requestTtftMs(streamTimingOriginOffsetMs, firstOutputMs);
     const normalizedStreamStatus = streamStatus || 200;
+    const billableStreamUsage = streamUsage ?? (billServedModel ? streamPartialUsage : null);
     if (streamCompletionRecorded) return;
     streamCompletionRecorded = true;
     if (normalizedStreamStatus !== 200) {
@@ -531,7 +577,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
           typeof (streamUsage as Record<string, unknown>).prompt_tokens === "number"
             ? ((streamUsage as Record<string, unknown>).prompt_tokens as number)
             : 0;
-        if (promptTokens > 0) incrementTokenUsage(model, promptTokens);
+        if (promptTokens > 0) incrementTokenUsage(billingModel, promptTokens);
       }
     }
     recordFinalInputCalibration(
@@ -543,7 +589,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     );
     recordStreamingUsageStats(streamUsage, {
       provider,
-      model,
+      model: billingModel,
+      billFailedModelUsage: billServedModel,
       streamStatus: normalizedStreamStatus,
       startTime,
       ttft,
@@ -556,6 +603,14 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       endpoint: endpointPath,
       cpaAuthIndex: readCpaAuthIndex(providerResponse),
       agentContext,
+      sessionTurn: resolveSessionTurn({
+        clientRawRequest,
+        body,
+        responses: [clientPayload?.summary, streamResponseBody],
+        streamStatus: normalizedStreamStatus,
+        agentContext,
+        apiKeyInfo,
+      }),
       partialUsage: streamPartialUsage,
       emittedOutput: streamEmittedOutput(transformStream),
     });
@@ -567,13 +622,13 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     emitStreamingRoutingEvent({
       requestId: traceId || pendingRequestId || "unknown",
       provider,
-      model,
+      model: billingModel,
       isCombo,
       comboStrategy,
       startTime,
       ttft,
       streamItlMs,
-      streamUsage,
+      streamUsage: billableStreamUsage,
       normalizedStreamStatus,
       streamErrorCode,
       streamResponseBody,
@@ -584,13 +639,15 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     });
 
     persistAttemptLogs({
+      servedModel: billingModel,
       upstreamHttpSelection,
       status: normalizedStreamStatus,
       error: streamError || undefined,
       // A stream that ended early (499 / mid-stream failure) has no `usage`, but its call log
       // still shows the tokens already generated (estimates are flagged via `estimated`).
       tokens: streamUsage || streamPartialUsage || {},
-      responseBody: streamResponseBody ?? undefined,
+      buyerCostMicro,
+      responseBody: callLogResponseBody ?? streamResponseBody,
       providerRequest: finalBody || translatedBody,
       providerResponse: providerPayload,
       clientResponse: clientPayload ?? streamResponseBody ?? undefined,
@@ -598,17 +655,17 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       claudeCacheUsageMeta: cacheUsageLogMeta,
       geminiPromptCache: cacheUsageLogMeta?.geminiPromptCache,
       cacheSource: "upstream",
-      // #13130: persist TTFT so call_logs.ttft_ms lets the dashboard compute
-      // generation-time TPS instead of wall-clock TPS.
       ttft,
+      generationMs,
+      maxOutputGapMs,
       reasoningMeta: streamReasoningMeta ?? null,
     });
 
     recordStreamingCost({
       apiKeyId: apiKeyInfo?.id,
       provider,
-      model,
-      streamUsage,
+      model: billingModel,
+      streamUsage: billableStreamUsage,
       serviceTier: effectiveServiceTier,
       calculateCost: calculateCostDetailed,
       // Only the budget-consumable share may draw down the allowance.
@@ -619,7 +676,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       // A metered model with no price must not pass the dollar budget as $0.
       recordUnpricedCost: (apiKeyId, cost) => {
         if (isUnpricedMeteredCost(provider, cost)) {
-          recordUnpricedBudgetUsage(apiKeyId, { provider, model });
+          recordUnpricedBudgetUsage(apiKeyId, { provider, model: billingModel });
         }
       },
       ledger: buildStreamLedgerDetails(effectiveServiceTier, normalizedStreamStatus < 400, traceId),
@@ -633,9 +690,10 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       apiKeyId: apiKeyInfo?.id,
       connectionId: credentials?.connectionId,
       provider,
-      model,
-      streamUsage,
+      model: billingModel,
+      streamUsage: billableStreamUsage,
       streamStatus: normalizedStreamStatus,
+      billFailedUsage: billServedModel && Boolean(billableStreamUsage),
       serviceTier: effectiveServiceTier,
       calculateCost,
       log,
@@ -673,6 +731,7 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       log,
       videoTranscriptSensitive: videoBridgeObserved,
       piiTokensMinted,
+      maskingActive: streamMaskingActive,
     });
 
     // Plugin onStreamComplete hook — fire-and-forget, fail-open (#9571)
@@ -694,10 +753,12 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     isFailureCompletionRecorded: () => streamFailureCompletionRecorded,
     isStreamCompletionRecorded: () => streamCompletionRecorded,
     onStreamComplete,
-    persistFailureUsage,
+    persistFailureUsage: (status, errorCode, usage) =>
+      persistFailureUsage(status, errorCode, usage, billingModel),
     onStreamFailure,
     hasEmittedOutput: () => streamEmittedOutput(transformStream),
     readPartialUsage: () => readStreamPartialUsage(transformStream),
+    readBuyerCostMicro: () => readStreamBuyerCost(transformStream),
   });
   const handleStreamFailure = streamFailureFinalizers.handleStreamFailure;
   onPipelineStreamError = streamFailureFinalizers.onPipelineStreamError;
@@ -741,6 +802,14 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
   // turn (call log 1787566395384-bab9ab: reasoning dropped → model emitted
   // DSML tool-call markers as plain text → incomplete `stop` finish).
   const requestedThinking = hasActiveClaudeThinking((body ?? {}) as Record<string, unknown>);
+
+  // The executor requests usage for accounting. The flag suppresses unrequested usage-only chunks
+  // for Chat clients whose parsers expect choices[0].
+  const dropUnrequestedUsageChunk =
+    clientResponseFormat === FORMATS.OPENAI &&
+    isRegisteredFeatureFlagEnabled("OPENAI_CHAT_STREAM_DROP_UNREQUESTED_USAGE_CHUNK_ENABLED") &&
+    (body as { stream_options?: { include_usage?: unknown } } | null | undefined)?.stream_options
+      ?.include_usage !== true;
 
   streamTimingOriginOffsetMs = Date.now() - startTime;
   if (needsResponsesTranslation) {
@@ -821,7 +890,8 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
       clientResponseFormat,
       requestToolIdentityMap,
       (body as Record<string, unknown> | null | undefined)?.tools ?? null,
-      pendingRequestOwner ?? pendingRequestId
+      pendingRequestOwner ?? pendingRequestId,
+      dropUnrequestedUsageChunk
     );
   }
 
@@ -844,6 +914,12 @@ export async function runStreamingTail(deps: StreamingTailDeps) {
     apiKeyInfo: deps.apiKeyInfo,
     body: deps.body,
     headers: deps.clientRawRequest?.headers,
+  });
+  streamMaskingActive = isStreamMaskingActive({
+    createPiiTransform,
+    credentialRedactionEnabled: credentialGate.credentialRedactionEnabled,
+    credentialDisabledGuardrails: credentialGate.credentialDisabledGuardrails,
+    piiDisabledGuardrails: piiGate.piiDisabledGuardrails,
   });
   const finalStream = assembleStreamingPipeline({
     providerResponse,

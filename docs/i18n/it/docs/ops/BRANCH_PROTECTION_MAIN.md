@@ -4,10 +4,10 @@
 
 ---
 
-Azione del proprietario. Applica tramite Settings → Branches → Add rule oppure:
+Azione del proprietario. Applica tramite Impostazioni → Rami → Aggiungi regola, oppure:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,4 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Porta il punteggio Scorecard Branch-Protection sopra 0. `enforce_admins:false` mantiene operativo il flusso di forward merge esistente; impostalo su `true` una volta stabilizzato.
+Aumenta la protezione del ramo della scorecard da 0. `enforce_admins:false` mantiene praticabile il flusso di fusione in avanti esistente; stringere a `true` una volta stabile.

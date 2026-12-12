@@ -4,17 +4,11 @@
 
 ---
 
-> **Nguồn chuẩn:** `src/lib/gamification/`, `src/lib/db/gamification.ts`, `src/app/api/gamification/`
-> **Cập nhật lần cuối:** 2026-06-28 — v3.8.40
+> **Nguồn của sự thật:** `src/lib/gamification/`, `src/lib/db/gamification.ts`, `src/app/api/gamification/`
 
-OmniRoute bao gồm một lớp trò chơi hóa ưu tiên cục bộ, thưởng cho người dùng khi
-tương tác với nền tảng — thực hiện yêu cầu, chuyển đổi nhà cung cấp, tạo
-combo, chia sẻ token và đóng góp cho cộng đồng. Toàn bộ trạng thái được lưu trong
-SQLite; việc liên kết với các máy chủ cộng đồng là tùy chọn tham gia và dựa trên cơ chế đẩy.
+OmniRoute bao gồm lớp trò chơi cục bộ đầu tiên thưởng cho người dùng khi tương tác với nền tảng — đưa ra yêu cầu, chuyển đổi nhà cung cấp, tạo combo, chia sẻ mã thông báo và đóng góp cho cộng đồng. Tất cả trạng thái đều tồn tại ở SQLite; liên kết với các máy chủ cộng đồng được chọn tham gia và dựa trên cơ chế đẩy.
 
-Hệ thống được thiết kế để **không có độ trễ trên luồng xử lý trọng yếu** — các sự kiện trò chơi hóa
-được gửi theo cơ chế kích hoạt-và-quên từ quy trình xử lý yêu cầu và không bao giờ chặn
-phản hồi của LLM.
+Hệ thống được thiết kế để** độ trễ bằng 0 trên đường dẫn nóng** Các sự kiện gamification — được gửi đi và quên từ đường dẫn yêu cầu và không bao giờ chặn phản hồi LLM.
 
 ---
 
@@ -504,25 +498,25 @@ khi dữ liệu bảng xếp hạng thực sự thay đổi kể từ lần đ�
 
 ---
 
-## Chia sẻ Token
+## Chia sẻ mã thông báo
 
-**Tệp:** `src/lib/gamification/sharing.ts`
+**Tài liệu:** `src/lib/gamification/sharing.ts`
 
-### Sổ cái kép
+### Sổ cái ghi kép
 
-Mỗi lần chuyển tạo hai hàng trong `token_ledger`:
+Mỗi lần chuyển sẽ tạo hai hàng trong `token_ledger`:
 
-| Hàng   | `from_key_id` | `to_key_id` | `amount` |
-| ------ | ------------- | ----------- | -------- |
-| Ghi nợ | người gửi     | người nhận  | +amount  |
-| Ghi có | người nhận    | người gửi   | -amount  |
+| Hàng ngang | `from_key_id` | `to_key_id` | `amount`  |
+| ---------- | ------------- | ----------- | --------- |
+| Ghi nợ     | người gửi     | người nhận  | số tiền + |
+| Tín dụng   | người nhận    | người gửi   | -amount   |
 
-Khoan đã — quy ước là:
+Đợi — quy ước là:
 
-| Hàng | `from_key_id` | `to_key_id` | `amount` | Ý nghĩa                 |
-| ---- | ------------- | ----------- | -------- | ----------------------- |
-| Gửi  | người gửi     | người nhận  | +amount  | Dòng ra từ người gửi    |
-| Nhận | người nhận    | người gửi   | +amount  | Dòng vào cho người nhận |
+| Hàng ngang | `from_key_id` | `to_key_id` | `amount`  | Nghĩa                     |
+| ---------- | ------------- | ----------- | --------- | ------------------------- |
+| Gửi        | người gửi     | người nhận  | số tiền + | Dòng tiền đi từ người gửi |
+| Nhận được  | người nhận    | người gửi   | số tiền + | Dòng vào tới người nhận   |
 
 Số dư được tính như sau:
 
@@ -535,7 +529,7 @@ FROM token_ledger
 WHERE from_key_id = ? OR to_key_id = ?
 ```
 
-### Luồng chuyển
+### Dòng chuyển
 
 ```typescript
 export async function transferTokens(
@@ -546,19 +540,18 @@ export async function transferTokens(
 ): Promise<{ success: boolean; balance: number }>;
 ```
 
-1. **Xác thực**: `amount > 0`, `fromKeyId !== toKeyId`.
-2. **Tính lũy đẳng**: kiểm tra xem `idempotency_key` đã tồn tại trong sổ cái hay chưa.
-   Nếu có, trả về kết quả đã lưu trong bộ nhớ đệm.
-3. **Giao dịch** (một giao dịch SQLite duy nhất):
-   a. Tính số dư của người gửi.
-   b. Nếu `balance < amount`, hủy bỏ (không đủ số dư).
-   c. Chèn hàng gửi (`from=sender,`.
+1. **Xác thực** : `amount > 0`, `fromKeyId !== toKeyId`.
+2. **sự bình thường** : kiểm tra xem `idempotency_key` đã tồn tại trong sổ cái chưa. Nếu có, trả về kết quả được lưu trong bộ nhớ cache.
+3. **Giao dịch** (giao dịch SQLite đơn): a. Tính số dư người gửi. b. Nếu `balance < amount`, hủy bỏ (không đủ tiền). c. Chèn hàng gửi (`from=sender, to=receiver, amount`). d. Chèn hàng nhận (`from=receiver, to=sender, amount`).
+4. **Giới hạn tỷ lệ** : kiểm tra tốc độ truyền cho người gửi (tối đa 10 transfers/min).
+5. **Sự kiện** : phát ra sự kiện trò chơi `token_share` để đánh giá huy hiệu XP +.
+6. Trả lại `{ success: true, balance: newBalance }`.
 
-### Giới hạn tốc độ
+### Giới hạn tỷ lệ
 
 - Tối đa 10 lần chuyển mỗi phút cho mỗi khóa API.
 - Tối đa 10.000 token cho mỗi lần chuyển.
-- Tối đa 100.000 token được chuyển mỗi ngày cho mỗi khóa API.
+- Tối đa 100.000 mã thông báo được chuyển mỗi ngày cho mỗi khóa API.
 
 ---
 

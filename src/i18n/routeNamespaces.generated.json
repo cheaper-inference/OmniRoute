@@ -8,7 +8,8 @@
     "header",
     "landing",
     "miniapp",
-    "publicSystem"
+    "publicSystem",
+    "quotaSelf"
   ],
   "chrome": [
     "agentSkills",
@@ -268,6 +269,7 @@
       "common",
       "costs",
       "cursorAuthModal",
+      "formValidation",
       "header",
       "kiroAuthModal",
       "kiroSocialOAuthModal",
@@ -287,6 +289,7 @@
       "teamCosts",
       "traeAuthModal",
       "trafficInspector",
+      "usage",
       "usageLimits"
     ],
     "audit": [
@@ -873,6 +876,7 @@
       "requestTimeline",
       "sharedComponents",
       "sidebar",
+      "starUnlock",
       "stats",
       "teamCosts",
       "traeAuthModal",
@@ -1426,6 +1430,7 @@
       "proxyLog",
       "proxyLogger",
       "reasoningRouting",
+      "referralDisclosure",
       "requestLogger",
       "requestTimeline",
       "settings",
@@ -1493,10 +1498,13 @@
       "radarPage",
       "radarSetupPage",
       "reasoningRouting",
+      "referralDisclosure",
       "requestLogger",
       "requestTimeline",
       "sharedComponents",
       "sidebar",
+      "starInvite",
+      "starUnlock",
       "stats",
       "teamCosts",
       "traeAuthModal",
