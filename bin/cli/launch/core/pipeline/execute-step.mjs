@@ -1,6 +1,9 @@
 // bin/cli/launch/core/pipeline/execute-step.mjs: remember the picked model, then execute the plan
 // (heartbeat while the child runs; after exit: summary, revoke) and report its result.
 
+import { randomUUID } from "node:crypto";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { recordModelPreference } from "../../../model-preferences.mjs";
 import { startHeartbeat, HEARTBEAT_INTERVAL_MS } from "../session.mjs";
 import { toolStateDir, writeLastLaunch, writeToolDefaults } from "../state.mjs";
@@ -112,6 +115,23 @@ function writeJsonResult(L, run, result, summary) {
   L.stdout.write(`${JSON.stringify(body, null, 2)}\n`);
 }
 
+// A local reader may be waiting for input without an open gateway
+// request. Keep desktop updates idle until this launcher-owned child exits.
+export async function withDelegationActivity(L, ctx, launch) {
+  if (!L.flags.maxDelegation || ctx.gateway.origin === "remote") return launch();
+  const dir = join(L.dataDir, "desktop-activity");
+  const marker = join(dir, "delegation-" + randomUUID());
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  await writeFile(marker, "", { flag: "wx", mode: 0o600 });
+  try {
+    return await launch();
+  } finally {
+    await unlink(marker).catch(() =>
+      L.warn("Could not clear this launch's desktop activity marker.")
+    );
+  }
+}
+
 /**
  * Execute the plan and report its result.
  * @returns {Promise<{ exitCode: number, sessionId: string, warnings: string[] }>}
@@ -120,7 +140,8 @@ export async function executeStep(L, run, { plan, ctx, bin, probed }) {
   const execute = L.deps.execute ?? (await import("../execute.mjs")).executePlan;
   const outcome = { summary: undefined };
   const hooks = lifecycleHooks(L, run, outcome);
-  const result = await execute(plan, { ...executeOptions(L, run, { bin, probed }), ...hooks });
+  const launch = () => execute(plan, { ...executeOptions(L, run, { bin, probed }), ...hooks });
+  const result = await withDelegationActivity(L, ctx, launch);
   await reportResult(L, result, ctx);
   if (L.jsonMode) writeJsonResult(L, run, result, outcome.summary);
   return { exitCode: result.exitCode, sessionId: run.session.sessionId, warnings: L.warnings };

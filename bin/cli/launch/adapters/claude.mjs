@@ -316,11 +316,41 @@ function unsetKeys(base, set) {
   return [...unset].sort(compareStringsByCodeUnit);
 }
 
-function buildArgv(ctx, tempFiles, modelId) {
+function delegationArgs(ctx, version, notes) {
+  const directory = ctx.settings.delegationPlugin;
+  if (!directory) return [];
+  if (!version || semverLess(version, [2, 1, 346])) {
+    throw new LaunchError(
+      "ToolVersionTooOld",
+      "Max + delegation requires Claude Code 2.1.346 or newer with mods enabled."
+    );
+  }
+  if (ctx.model?.kind !== "model" || !ctx.model.id) {
+    throw new LaunchError(
+      "ConfigConflict",
+      "Select one direct model. Gateway orchestration keeps control of combos."
+    );
+  }
+  const conflict = ctx.passthroughArgs.find((arg) =>
+    /^(?:--(?:bare|safe-mode|print|model|effort|agent|agents|plugin-dir)|-p)(?:=|$)/.test(arg)
+  );
+  if (conflict || ctx.passthroughJson["--settings"]?.disableAllHooks) {
+    throw new LaunchError(
+      "ConfigConflict",
+      "Max + delegation needs an interactive session with one model, effort and delegation owner."
+    );
+  }
+  notes.push(
+    "Max + delegation requests native max effort. Actual effort depends on the model. Use /omni-delegate to confirm extra token use. If the command is missing, check the local mod policy."
+  );
+  return ["--effort", "max", "--plugin-dir", directory];
+}
+
+function buildArgv(ctx, tempFiles, modelId, delegation) {
   const argv = [];
   if (tempFiles.length > 0) argv.push("--settings", tempPath(SETTINGS_FILE));
   if (modelId) argv.push("--model", modelId);
-  argv.push(...ctx.passthroughArgs);
+  argv.push(...delegation, ...ctx.passthroughArgs);
   return argv;
 }
 
@@ -378,7 +408,7 @@ function plan(ctx) {
   notes.push(modelNote(modelId, settingsJson));
 
   const result = createPlan("claude", {
-    argv: buildArgv(ctx, tempFiles, modelId),
+    argv: buildArgv(ctx, tempFiles, modelId, delegationArgs(ctx, version, notes)),
     env: { set, unset: unsetKeys(ctx.baseEnv, set) },
     tempFiles,
     notes,

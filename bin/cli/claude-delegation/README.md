@@ -1,0 +1,27 @@
+# Max + delegation in Claude Code
+
+Run `omniroute launch claude --model cx/<model-id> --max-delegation` with a direct model already available on your connection. Replace the placeholder with its actual ID. This requests Claude Code's native max effort. The active model can lower it. The option leaves Fast and gateway routing alone.
+
+Use interactive Claude Code 2.1.346 or newer with [mods](https://code.claude.com/docs/en/plugins/mods/overview) enabled. When the command is missing, check your version, local hook settings and organization policy. Bare, safe and print modes cannot run the dialog. Regular launches and plain max do not load this plugin.
+
+1. Enter `/omni-delegate Review the parser | Check unit coverage | Trace the CLI entry point`. Supply two or three independent objectives, each up to 600 characters. Give each reader only the context it needs.
+2. Confirm extra token use and local question storage. Each Claude Code reader gets up to six turns with Read, Grep and Glob. Existing permissions apply. All writes stay with the parent.
+3. Check `/omni-status` and the native reports for evidence, missing checks and conflicts. Usage comes from Claude Code's cumulative agent readings and is already part of session usage. An unavailable reading conveys no estimate. Effort changes apply to the next turn.
+4. When **Awaiting your answer** appears, run `/omni-questions`. Choose one scope option to resume only that reader. Dismissing the dialog leaves it open. A scope choice grants no permission. Use `/omni-retry 3` to confirm one retry of a failed reader. A denied operation or uncertain delivery cannot be retried this way.
+5. After all reports arrive, use `/omni-finish Update the parser test`. Review the draft and submit it yourself. The parent must reconcile findings and verify the change. The plugin never submits a prompt or edits files on your behalf.
+
+Use `/omni-cancel` to invalidate all outstanding questions. Stop any running Claude Code workers in `/tasks`. The plugin cannot certify their termination. When delivery is uncertain, inspect the conversation before doing more work.
+
+## Privacy and ownership
+
+Claude Code owns the workers, tools, approvals, transcripts and accounting. A pending scope question and its options are private saved content in the Claude profile's plugin store. A reload restores it only within the same OmniRoute launch, Claude session, workspace and model. A successful claim or cancellation clears the saved question. The native transcript follows Claude Code's retention settings. Diagnostics contain event names and severity only.
+
+Combos keep the gateway pipeline as their controller. The v1 profile adapter accepts an observed, authorized profile revision and checks its executor route and remaining shared headroom. This release uses direct models. It cannot retrieve a future profile or independently enforce its monetary budget.
+
+For a local gateway the launcher holds an empty marker under `desktop-activity` while the child is open, including time spent waiting for an answer. The launcher removes only its own marker on exit or launch failure. A remote gateway has no local marker. Claude Code owns any independent work outside that launch.
+
+## Offline verification
+
+From the repository root, run `node --import tsx/esm --test tests/unit/cli/launch/claude-delegation.test.ts`. Set `CLAUDE_CODE_TEST_BINARY` to the absolute path of the official Claude Code executable to include the [native plugin test kit](https://code.claude.com/docs/en/plugins/mods/test). It uses an isolated profile and stubbed model and permission events.
+
+For the same three analyses, plain max starts zero extra readers. The fixture launches three readers and explicitly resumes two, one for a scope answer and one for a failure. That adds five client actions. An analysis can involve multiple API requests. Provider charges require separate live measurements.

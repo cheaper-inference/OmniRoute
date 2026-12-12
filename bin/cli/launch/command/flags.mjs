@@ -49,6 +49,7 @@ const FLAG_FIELDS = [
   ["tag", pass],
   ["summary", (opts) => opts.summary !== false],
   ["setDefault", bool],
+  ["maxDelegation", pass],
   ["private", bool],
   ["budget", pass],
   ["budgetFallback", pass],
