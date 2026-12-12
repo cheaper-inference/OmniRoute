@@ -23,6 +23,8 @@ export function usesClaudeBridge(
   );
 }
 
+const isXaiProvider = (provider: string) => provider === "xai" || provider === "xai-oauth";
+
 export function stripStore(
   body: Record<string, unknown>,
   provider: string,
@@ -44,5 +46,8 @@ export function stripStore(
   const supportsStore =
     provider === "openai" ||
     (provider === "agentrouter" && targetFormat === FORMATS.OPENAI_RESPONSES);
+  // xAI zero-data-retention teams send store:false; the API default is true, so dropping the
+  // field would turn retention on. Only the opt-out is kept: store:true is still removed.
+  if (isXaiProvider(provider) && body.store === false) return;
   if (!supportsStore && "store" in body) delete body.store;
 }

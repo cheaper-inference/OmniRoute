@@ -116,7 +116,8 @@ function isOmniRouteInternalHeader(headerName: string): boolean {
 /**
  * #14116: true when `headerName` is one of the Codex per-account quota /
  * reset / credits / plan-type response headers (x-codex-*-used-percent,
- * -reset, -window, -credits, -plan-type, -over-secondary). Extracted so both
+ * -reset, -window, -credits, -plan-type, -over-secondary, -limit-name,
+ * -promo-message, -active-limit, -reached-type). Extracted so both
  * the forwarding-priority boost above and the foreign-combo-account strip in
  * {@link buildStreamingResponseHeaders} share one definition.
  */
@@ -129,7 +130,12 @@ export function isCodexAccountQuotaHeader(headerName: string): boolean {
       normalized.includes("window") ||
       normalized.includes("credits") ||
       normalized.includes("over-secondary") ||
-      normalized.includes("plan-type"))
+      normalized.includes("plan-type") ||
+      // The Codex rate-limit UI also reads these four.
+      normalized.includes("limit-name") ||
+      normalized.includes("promo-message") ||
+      normalized.includes("active-limit") ||
+      normalized.includes("reached-type"))
   );
 }
 

@@ -38,7 +38,10 @@ const { shouldTripProviderBreakerForResult } =
 
 const LOCAL_ERROR_MESSAGE = "OmniRoute repaired a local limiter queue";
 
-function createLocalLimiterSseResponse(connectionId: string, code = RATE_LIMIT_QUEUE_WEDGED_CODE) {
+function createLocalLimiterErrorResponse(
+  connectionId: string,
+  code = RATE_LIMIT_QUEUE_WEDGED_CODE
+) {
   const error = markLocalRateLimitError(new Error(LOCAL_ERROR_MESSAGE), code);
   const { response } = createStreamingErrorResult(
     getTrustedLocalRateLimitError(error)?.status ?? 503,
@@ -248,7 +251,7 @@ test("legacy queue-timeout code classifies as request-scoped with or without pro
 });
 
 for (const strategy of ["priority", "round-robin"] as const) {
-  test(`${strategy} fallback preserves all health state for a trusted local SSE failure`, async () => {
+  test(`${strategy} fallback preserves all health state for a trusted local failure that arrives before the first stream byte`, async () => {
     const connection = await providersDb.createProviderConnection({
       provider: "openai",
       authType: "apikey",
@@ -290,7 +293,7 @@ for (const strategy of ["priority", "round-robin"] as const) {
       handleSingleModel: async (_body, modelStr) => {
         calls.push(modelStr);
         return calls.length === 1
-          ? createLocalLimiterSseResponse(connection.id)
+          ? createLocalLimiterErrorResponse(connection.id)
           : createSuccessResponse(connection.id);
       },
       isModelAvailable: async () => true,
@@ -299,8 +302,10 @@ for (const strategy of ["priority", "round-robin"] as const) {
       allCombos: null,
     });
 
-    assert.equal(result.status, 200, `attempted targets: ${calls.join(", ")}`);
-    assert.deepEqual(calls, ["openai/gpt-local-first", "openai/gpt-local-second"]);
+    // The error body is JSON now, so the combo reads its queue code and stops with the 503 (#9164),
+    // exactly as it does for a non-stream request. It no longer falls through to the second target.
+    assert.equal(result.status, 503, `attempted targets: ${calls.join(", ")}`);
+    assert.deepEqual(calls, ["openai/gpt-local-first"]);
     assert.equal(accountFallback.isModelLocked("openai", connection.id, "gpt-local-first"), false);
     assert.equal(
       accountFallback.getProviderBreakerState("openai")?.failureCount ?? 0,

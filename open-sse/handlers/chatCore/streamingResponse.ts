@@ -76,6 +76,7 @@ import { wasRefreshTokenRotated } from "@omniroute/open-sse/services/refreshSeri
 import {
   createSafeAbortError,
   createStreamingErrorResult,
+  getRetryAfterMs,
   isSemaphoreCapacityError,
   getSafeErrorMetadata,
   getUpstreamErrorIdentifier,
@@ -663,7 +664,8 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
         failureStatus,
         failureMessage,
         upstreamErrorCode,
-        upstreamErrorType
+        upstreamErrorType,
+        getRetryAfterMs(error)
       );
       localLimiterErrors.markTrustedLocalRateLimitResponse(result.response, error);
       return {

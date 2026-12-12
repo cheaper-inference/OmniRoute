@@ -80,14 +80,21 @@ type ClaudePassthroughBodyInput = {
 };
 
 /**
- * Anthropic-native upstreams only: third-party Claude-shape providers have their own (or no)
- * caching semantics. A connection's cache override is the operator's opt-out.
+ * Anthropic-native upstreams only (OAuth `claude`, API-key `anthropic`, `anthropic-compatible-*`):
+ * third-party Claude-shape providers have their own (or no) caching semantics. A connection's
+ * cache override is the operator's opt-out.
  */
 function acceptsInjectedCacheBreakpoints(
   provider: string,
   connectionCacheOverride: ConnectionCacheOverride | null | undefined
 ): boolean {
-  if (provider !== "claude" && !provider.startsWith("anthropic-compatible-")) return false;
+  if (
+    provider !== "claude" &&
+    provider !== "anthropic" &&
+    !provider.startsWith("anthropic-compatible-")
+  ) {
+    return false;
+  }
   return (
     connectionCacheOverride?.supportsPromptCaching !== false &&
     connectionCacheOverride?.cacheControlPassthrough !== "strip"
