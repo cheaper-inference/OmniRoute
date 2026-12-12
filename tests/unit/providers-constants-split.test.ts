@@ -87,7 +87,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // Plan 05 W17 adds nine API-key providers (315 → 324).
 // Plan 05 W18 adds four API-key providers; Bilibili uses the unauthenticated registry (324 → 328).
 // Plan 05 W19 adds nine registry-only API-key providers (328 → 337).
-const APIKEY_PROVIDER_COUNT = 337;
+// Plan 05 W20b adds Nace (337 → 338).
+const APIKEY_PROVIDER_COUNT = 338;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
