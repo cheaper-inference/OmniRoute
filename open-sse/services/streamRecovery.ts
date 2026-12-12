@@ -231,7 +231,24 @@ const GEMINI_FINISH_REASON_PATTERN = /"finishReason"\s*:\s*"[^"]+"/;
  */
 export function hasTerminalMarker(bytes: Uint8Array): boolean {
   if (!bytes || bytes.byteLength === 0) return false;
-  const text = new TextDecoder().decode(bytes);
+  return textCarriesTerminal(new TextDecoder().decode(bytes));
+}
+
+// OpenAI chat marks the end of a turn with a literal `finish_reason`, then a `[DONE]` line.
+// Providers that reset right after the finish chunk never send the `[DONE]`, so the per-chunk
+// probe has to recognize the finish reason itself (#21283). Kept out of `hasTerminalMarker`:
+// that one also drives the holdback's short-stream/early-retry decision, which this fix does
+// not change.
+const OPENAI_FINISH_REASON_PATTERN =
+  /"finish_reason"\s*:\s*"(?:stop|length|tool_calls|content_filter|function_call)"/;
+
+/** True when decoded text carries any turn-end marker, including an OpenAI `finish_reason`. */
+export function textCarriesTurnEnd(text: string): boolean {
+  return textCarriesTerminal(text) || OPENAI_FINISH_REASON_PATTERN.test(text);
+}
+
+/** Same check on already-decoded text (the per-chunk terminal probe). */
+export function textCarriesTerminal(text: string): boolean {
   return (
     text.includes(OPENAI_DONE_MARKER) ||
     text.includes(ANTHROPIC_STOP_MARKER) ||
@@ -722,11 +739,36 @@ export function createRecoverableStream(
 
   // Enqueue to the client and, when continuation is enabled, fold the chunk into the
   // running scan so a later continuation can be prefilled with exactly what was sent.
+  // Terminal tracking must not depend on continuation: a reset after the turn's own terminal
+  // marker has to close cleanly even when the feature is off (the default), which is the path
+  // #21283 hit. This is a SEPARATE flag on purpose — `emittedTerminal` also drives the
+  // continuation state machine (canContinue/hallucinatedEmptyStop), and letting this probe set
+  // it would change when a turn is considered continuable.
+  const TERMINAL_CARRY_BYTES = 64;
+  let terminalCarry: Uint8Array | null = null;
+  let sawTurnEndMarker = false;
+  const trackTerminalInChunk = (chunk: Uint8Array): void => {
+    if (sawTurnEndMarker || chunk.byteLength === 0) return;
+    let probe = chunk;
+    if (terminalCarry && terminalCarry.byteLength > 0) {
+      probe = new Uint8Array(terminalCarry.byteLength + chunk.byteLength);
+      probe.set(terminalCarry, 0);
+      probe.set(chunk, terminalCarry.byteLength);
+    }
+    if (textCarriesTurnEnd(new TextDecoder().decode(probe))) {
+      sawTurnEndMarker = true;
+      terminalCarry = null;
+      return;
+    }
+    terminalCarry = chunk.slice(-TERMINAL_CARRY_BYTES);
+  };
+
   const emit = (
     controller: ReadableStreamDefaultController<Uint8Array>,
     chunk: Uint8Array
   ): void => {
     controller.enqueue(chunk);
+    trackTerminalInChunk(chunk);
     if (!continueEnabled) return;
     emittedTail += trackDecoder.decode(chunk, { stream: true });
     const boundary = emittedTail.lastIndexOf("\n\n");
@@ -1050,6 +1092,15 @@ export function createRecoverableStream(
             // Post-commit: an early-retry is unsafe (text already sent). Try mid-stream
             // continuation for a retryable cut; otherwise propagate as before.
             if (isRetryableStreamError(error) && (await tryContinue(controller))) {
+              runFinalize();
+              controller.close();
+              return;
+            }
+            // #21283: a cut after the turn's own terminal marker (finish_reason / [DONE] already
+            // forwarded) delivered a complete turn — only the socket close was lost. Closing
+            // cleanly here mirrors the graceful-end path below instead of turning an upstream
+            // reset into a terminal 502 the client reads as a failed generation.
+            if (emittedTerminal || sawTurnEndMarker) {
               runFinalize();
               controller.close();
               return;
