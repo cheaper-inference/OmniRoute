@@ -59,6 +59,12 @@ const KNOWN_PLANS: Record<string, KnownPlanShape> = {
       { unit: "percent", window: "monthly", limit: 100 },
     ],
   },
+  // Google AI Ultra pooled monthly allowance, read by googleAiUltraQuotaFetcher
+  // (percent of one allowance, per the Hermes 1.1.0 usage policy).
+  "google-ai-ultra": {
+    provider: "google-ai-ultra",
+    dimensions: [{ unit: "percent", window: "monthly", limit: 100 }],
+  },
   kimi: {
     provider: "kimi",
     dimensions: [{ unit: "requests", window: "hourly", limit: 1500 }],
