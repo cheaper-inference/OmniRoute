@@ -46,16 +46,46 @@ function checkChild(child, port, readinessOnly = false) {
   );
 }
 
-function checkDashboard(ipcMain, webContents, trusted) {
+function matchesDashboard(event, contents, serverUrl) {
+  return (
+    event.sender === contents &&
+    event.senderFrame === contents.mainFrame &&
+    event.senderFrame?.url.startsWith(serverUrl + "/")
+  );
+}
+
+function checkDashboard(ipcMain, webContents, trusted, readinessOnly = false) {
   return ask(
     ipcMain,
     "idle-report",
     (seq) => webContents.send("idle-check", { seq }),
     (seq, event, report) => {
       if (!trusted(event) || report?.seq !== seq) return null;
-      return report.busy === false;
+      return report.busy === false || (readinessOnly && report.busy === true);
     }
   );
 }
 
-module.exports = { checkChild, checkDashboard };
+function waitForChildExit(child, forceStop, timeoutMs) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    function finish(exited) {
+      clearTimeout(timer);
+      child.off("exit", exitedNormally);
+      resolve(exited);
+    }
+    const exitedNormally = () => finish(true);
+    let timer = setTimeout(() => {
+      // Sending SIGKILL does not imply the executable has been released.
+      timer = setTimeout(() => finish(false), timeoutMs);
+      try {
+        forceStop(child);
+      } catch {
+        // The exit notification may still arrive during the final grace period.
+      }
+    }, timeoutMs);
+    child.once("exit", exitedNormally);
+  });
+}
+
+module.exports = { checkChild, checkDashboard, matchesDashboard, waitForChildExit };

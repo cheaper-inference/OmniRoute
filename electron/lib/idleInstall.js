@@ -35,9 +35,23 @@ function resolveProfilePath(value, platform = process.platform) {
   return (windows ? path.win32 : path.posix).resolve(value);
 }
 
-function hasLocalActivity(dataDir) {
+// Delegation owners use an empty marker and a process ID. Ignore only a
+// confirmed dead owner. Never remove files or assume that an unknown marker
+// or an access error means it is safe to restart.
+const delegationOwner =
+  /^delegation-([1-9][0-9]{0,9})-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function hasLocalActivity(dataDir, probe = (pid) => process.kill(pid, 0)) {
   try {
-    return fs.readdirSync(path.join(dataDir, "desktop-activity")).length > 0;
+    return fs.readdirSync(path.join(dataDir, "desktop-activity")).some((entry) => {
+      const match = delegationOwner.exec(entry);
+      if (!match) return true;
+      try {
+        probe(Number(match[1]));
+        return true;
+      } catch (error) {
+        return error.code !== "ESRCH";
+      }
+    });
   } catch (error) {
     return error.code !== "ENOENT";
   }
@@ -218,12 +232,28 @@ function createIdleInstaller({
     updateLog("ERROR", "Installation failed. Check the saved update status before trying again.");
   }
 
-  async function start() {
+  function shouldInstallOnQuit() {
+    const status = snapshot();
+    return (
+      status.supported &&
+      !!status.version &&
+      !status.installing &&
+      !status.enabled &&
+      !status.deferred &&
+      !status.recovery &&
+      !status.invalid
+    );
+  }
+
+  async function start(onQuit = false) {
     if (installing || !pending || !supported() || state.invalid) return;
     installing = true;
+    // Keep the guard in memory too. A failed write must not re-enter this
+    // path when the original quit request resumes.
+    state = { ...state, recovery: { version: pending, previous: version, started: now() } };
     try {
-      save({ ...state, recovery: { version: pending, previous: version, started: now() } });
-      await install();
+      save(state);
+      await install(onQuit);
     } catch {
       failed();
     }
@@ -288,7 +318,17 @@ function createIdleInstaller({
       notify();
     }
   }
-  return { configure, downloaded, snapshot, later, verify, tick, failed, manual: start };
+  return {
+    configure,
+    downloaded,
+    snapshot,
+    later,
+    verify,
+    tick,
+    failed,
+    shouldInstallOnQuit,
+    manual: start,
+  };
 }
 
 module.exports = {

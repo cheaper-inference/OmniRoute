@@ -173,7 +173,7 @@ Highlights:
 
 - `waitForServer()` polls the URL up to 30 s before showing the window (no blank screen on cold start).
 - `stdio: "pipe"` captures stdout/stderr; ready phrases (`Ready` / `listening`) emit `server-status: running` over IPC.
-- `before-quit` waits up to 5 s for graceful SIGTERM (WAL checkpoint) then sends SIGKILL.
+- `before-quit` waits up to 5 s for graceful SIGTERM (WAL checkpoint) then sends SIGKILL. Installation still waits up to five more seconds for the process to exit.
 - Port switcher in the tray (`20128`, `3000`, `8080`) stops and restarts the server, then reloads the BrowserWindow.
 
 ### Next free port (opt-in)
@@ -282,16 +282,18 @@ sessions do not offer idle installation.
    A version postponed with **Later** stays postponed. The dashboard must remain
    loaded for automatic installation. A missing response postpones the update.
 4. After relaunch, check **Settings → Appearance**. Verification requires the expected
-   desktop version, server readiness and a reply from the embedded child on the correct
-   port. If verification fails, automatic installation pauses. Check the installed
+   desktop version, a loaded dashboard, server readiness and a reply from the embedded
+   child on the correct port. If verification fails, automatic installation pauses. Check the installed
    version and use the installer manually if needed.
 
 The shell checks operating-system idle time, active HTTP requests, uploads, streams,
 upstream fetches, tool processes, open dialogs, edited fields and views marked
 `data-desktop-busy="true"`. Local launchers can mark a scheduled launch, approval or
 worktree transition by keeping a file under `DATA_DIR/desktop-activity/` until it ends.
-Any entry blocks automatic installation. After a crash, verify that its owner has
-stopped before removing only the orphaned marker. A remote router is never stopped.
+An entry blocks automatic installation unless its name follows the delegated job
+format `delegation-<pid>-<UUIDv4>` and the operating system confirms the owner has
+exited. OmniRoute leaves those files in place. After a crash, verify that the owner
+has stopped before removing an orphaned marker. A remote router is never stopped.
 
 Settings and any pending restart record are in `DATA_DIR/desktop-updates.json`.
 To reset the feature, quit the desktop app and move that file aside. Keep a copy

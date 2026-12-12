@@ -43,7 +43,12 @@ const {
   supportsIdleInstall,
   updateLog,
 } = require("./lib/idleInstall");
-const { checkChild, checkDashboard } = require("./lib/idleProbes");
+const {
+  checkChild,
+  checkDashboard,
+  matchesDashboard,
+  waitForChildExit,
+} = require("./lib/idleProbes");
 const { hasEncryptedCredentials } = require("./sqlite-inspection");
 const { killProcessTree } = require("./processTree");
 const { resolveServerEntry } = require("./lib/resolveServerEntry");
@@ -323,7 +328,9 @@ function getPreferredEnvFilePath(env = process.env) {
 const STORE_UPDATE_MESSAGE = "Updates are delivered by the Microsoft Store.";
 if (!storeEdition) {
   autoUpdater.autoDownload = false;
-  autoUpdater.autoInstallOnAppQuit = true;
+  // Keep downloads deferrable on macOS. The guarded before-quit path also
+  // works when the user changes their preference after the download.
+  autoUpdater.autoInstallOnAppQuit = false;
   // Avoid updater diagnostics that can include download URLs and cache paths.
   autoUpdater.logger = null;
 }
@@ -336,21 +343,12 @@ function sendToRenderer(channel, data) {
 }
 
 // ── Helper: Wait for server process exit with timeout (#2) ─
-async function waitForServerExit(proc, timeoutMs = 5000) {
-  if (!proc) return;
-  if (proc.exitCode !== null || proc.signalCode !== null) return;
-  await new Promise((resolve) => {
-    function finish() {
-      clearTimeout(timer);
-      proc.off("exit", finish);
-      resolve();
-    }
-    const timer = setTimeout(() => {
-      killProcessTree(proc, { signal: "SIGKILL" });
-      finish();
-    }, timeoutMs);
-    proc.once("exit", finish);
-  });
+function waitForServerExit(proc, timeoutMs = 5000) {
+  return waitForChildExit(
+    proc,
+    (child) => killProcessTree(child, { signal: "SIGKILL" }),
+    timeoutMs
+  );
 }
 
 let availableVersion = null;
@@ -371,20 +369,12 @@ function idleSupported() {
 
 // Only the local main frame can change update preferences.
 function localDashboard(event) {
-  if (!idleSupported() || !mainWindow || mainWindow.isDestroyed() || !nextServer?.connected)
-    return false;
-  const contents = mainWindow.webContents;
-  return (
-    event.sender === contents &&
-    event.senderFrame === contents.mainFrame &&
-    event.senderFrame?.url.startsWith(getServerUrl() + "/")
-  );
+  if (!idleSupported() || !mainWindow || mainWindow.isDestroyed()) return false;
+  return matchesDashboard(event, mainWindow.webContents, getServerUrl());
 }
 
 function publishIdleUpdate(status) {
   if (!autoUpdater) return;
-  autoUpdater.autoInstallOnAppQuit =
-    !status.enabled && !status.deferred && !status.recovery && !status.invalid;
   if (!status.supported) return;
   sendToRenderer("idle-update", { ...status, available: availableVersion, downloading });
   if (status.seconds === 30 && Notification.isSupported()) {
@@ -408,7 +398,7 @@ async function desktopIsQuiet() {
   const child = nextServer;
   const window = mainWindow;
   if (
-    !child ||
+    !child?.connected ||
     !window ||
     window.isDestroyed() ||
     (!window.isVisible() && !Notification.isSupported()) ||
@@ -438,23 +428,30 @@ function recoverStoppedServer() {
   if (!updateStoppedServer) return;
   app.isQuitting = false;
   updateStoppedServer = false;
+  autoUpdater.autoRunAppAfterInstall = true;
   if (!nextServer && !remoteServerUrl) startNextServer();
 }
 
-async function restartForUpdate() {
-  if (remoteServerUrl || app.isQuitting) throw new Error("Desktop server changed");
+async function restartForUpdate(onQuit = false) {
+  if (remoteServerUrl || (app.isQuitting && !onQuit)) throw new Error("Desktop server changed");
   const child = nextServer;
   updateStoppedServer = true;
   app.isQuitting = true;
   try {
     // Wait for the owned process tree to release the Windows executable.
     stopNextServer();
-    await waitForServerExit(child);
-    if (child && child.exitCode === null && child.signalCode === null) {
+    const exited = await waitForServerExit(child);
+    if (!exited && child.exitCode === null && child.signalCode === null) {
       nextServer = child;
+      child.prependOnceListener("exit", () => {
+        if (nextServer !== child || app.isQuitting || remoteServerUrl || isServerStopped) return;
+        nextServer = null;
+        startNextServer();
+      });
       throw new Error("The embedded server is still running");
     }
-    autoUpdater.quitAndInstall(false, true);
+    autoUpdater.autoRunAppAfterInstall = !onQuit;
+    autoUpdater.quitAndInstall(onQuit, !onQuit);
   } catch (error) {
     recoverStoppedServer();
     throw error;
@@ -475,11 +472,31 @@ function createDesktopInstaller() {
   });
 }
 
-async function verifyRestart(ready) {
-  if (!idleInstaller.snapshot().recovery || !idleSupported()) return;
+// The renderer requests its state after mounting. A ping alone cannot prove
+// that the dashboard loaded, even if the embedded child owns the correct port.
+let verifying = false;
+async function verifyRestart(window) {
+  if (verifying || !idleInstaller?.snapshot().recovery || !idleSupported()) return;
   const child = nextServer;
-  const confirmed = ready && (await checkChild(child, serverPort, true)) && child === nextServer;
-  idleInstaller.verify(app.getVersion(), confirmed);
+  const current = () =>
+    window === mainWindow &&
+    !window.isDestroyed() &&
+    !window.webContents.isLoadingMainFrame() &&
+    child === nextServer &&
+    child?.connected;
+  if (!current()) return;
+  verifying = true;
+  try {
+    const ready =
+      (await probeServer(getServerReadinessUrl())) &&
+      (await checkChild(child, serverPort, true)) &&
+      (await checkDashboard(ipcMain, window.webContents, localDashboard, true));
+    if (current()) idleInstaller.verify(app.getVersion(), ready);
+  } catch {
+    updateLog("WARNING", "Restart verification could not confirm the dashboard.");
+  } finally {
+    verifying = false;
+  }
 }
 
 // ── Auto-Updater Event Handlers ─────────────────────────────
@@ -670,7 +687,9 @@ function createWindow({ showWhenReady = true } = {}) {
   mainWindow = window;
 
   // Load the Next.js app
-  window.loadURL(resolveRendererUrl(lastRendererUrl, getServerUrl()));
+  window.loadURL(resolveRendererUrl(lastRendererUrl, getServerUrl())).catch(() => {
+    updateLog("WARNING", "The dashboard failed to load.");
+  });
   if (isDev) {
     window.webContents.openDevTools({ mode: "detach" });
   }
@@ -1475,11 +1494,19 @@ function setupIpcHandlers() {
   ipcMain.on("window-close", () => mainWindow?.close());
 
   // Auto-update IPC handlers
-  ipcMain.handle("get-idle-update", (event) =>
-    localDashboard(event)
-      ? { ...idleInstaller.snapshot(), available: availableVersion, downloading }
-      : null
-  );
+  ipcMain.handle("get-idle-update", (event) => {
+    if (!localDashboard(event)) return null;
+    const window = mainWindow;
+    const status = idleInstaller.snapshot();
+    if (status.recovery && !status.installing) {
+      if (window.webContents.isLoadingMainFrame()) {
+        window.webContents.once("did-finish-load", () => void verifyRestart(window));
+      } else {
+        void verifyRestart(window);
+      }
+    }
+    return { ...status, available: availableVersion, downloading };
+  });
   ipcMain.handle("configure-idle-update", (event, settings) => {
     if (!localDashboard(event)) return null;
     return idleInstaller.configure(settings);
@@ -1627,15 +1654,15 @@ app.whenReady().then(async () => {
   setupIpcHandlers();
   setupAutoUpdater();
   startHealthWatchdog();
-  void verifyRestart(serverReady);
 
   // If readiness timed out (e.g. very long first-launch migrations), don't leave the
   // window stuck on a hanging connection — keep polling and reload once it responds (#2460).
   if (!isDev && !serverReady && !isHeadless && !startHidden) {
     void waitForServer(getServerReadinessUrl(), 300000).then((ready) => {
       if (ready && mainWindow && !mainWindow.isDestroyed()) {
-        void verifyRestart(true);
-        mainWindow.loadURL(getServerUrl());
+        mainWindow.loadURL(getServerUrl()).catch(() => {
+          updateLog("WARNING", "The dashboard failed to reload.");
+        });
       }
     });
   }
@@ -1672,6 +1699,13 @@ app.on("window-all-closed", () => {
 
 // Clean up before quit
 app.on("before-quit", async (event) => {
+  // Test the final preference here, after the user had a chance to choose Later.
+  if (!storeEdition && idleInstaller?.shouldInstallOnQuit()) {
+    event.preventDefault();
+    await idleInstaller.manual(true);
+    if (!idleInstaller.snapshot().installing) app.quit();
+    return;
+  }
   if (updateTimer) clearInterval(updateTimer);
   app.isQuitting = true;
   if (healthWatchdogTimer) {

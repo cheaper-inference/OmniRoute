@@ -237,3 +237,122 @@ test("corrupt update preferences remain untouched and block unattended installat
   assert.throws(() => restarted.configure(enabled));
   assert.equal(readFileSync(statePath, "utf8"), "unfinished");
 });
+
+test("forced shutdown waits for exit and bounds both the graceful and forced phases", async (t) => {
+  const { waitForChildExit } = require("../../electron/lib/idleProbes.js");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const child = Object.assign(new EventEmitter(), { exitCode: null, signalCode: null });
+  let kills = 0;
+  let finished = false;
+  const result = waitForChildExit(child, () => kills++, 50).then((ok: boolean) => {
+    finished = true;
+    return ok;
+  });
+  t.mock.timers.tick(50);
+  await Promise.resolve();
+  assert.equal(kills, 1);
+  assert.equal(finished, false);
+  child.emit("exit");
+  assert.equal(await result, true);
+  assert.equal(child.listenerCount("exit"), 0);
+  const stalled = waitForChildExit(child, () => kills++, 50);
+  t.mock.timers.tick(50);
+  t.mock.timers.tick(50);
+  assert.equal(await stalled, false);
+  assert.equal(child.listenerCount("exit"), 0);
+});
+
+test("manual update eligibility follows the local main frame, independent of a running child", () => {
+  const { matchesDashboard } = require("../../electron/lib/idleProbes.js");
+  const url = "http://localhost:20128";
+  const frame = { url: url + "/dashboard" };
+  const sender = { mainFrame: frame };
+  assert.equal(matchesDashboard({ sender, senderFrame: frame }, sender, url), true);
+  assert.equal(matchesDashboard({ sender, senderFrame: { ...frame } }, sender, url), false);
+  assert.equal(matchesDashboard({ sender: {}, senderFrame: frame }, sender, url), false);
+  assert.equal(
+    matchesDashboard({ sender, senderFrame: frame }, sender, "http://localhost:2012"),
+    false
+  );
+});
+
+test("verification requires a dashboard reply but a busy dashboard is still loaded", async () => {
+  const { checkDashboard } = require("../../electron/lib/idleProbes.js");
+  const ipc = new EventEmitter();
+  const contents = {
+    send: (_channel: string, { seq }: { seq: number }) => {
+      ipc.emit("idle-report", true, { seq, busy: true });
+    },
+  };
+  assert.equal(await checkDashboard(ipc, contents, () => true, true), true);
+  assert.equal(await checkDashboard(ipc, contents, () => true), false);
+  assert.equal(
+    await checkDashboard(
+      ipc,
+      {
+        send: () => {
+          throw new Error("load failed");
+        },
+      },
+      () => true,
+      true
+    ),
+    false
+  );
+});
+
+test("postponing through quit and switching from idle to normal quit-install remain distinct", async (t) => {
+  const { controller, clock, create } = fixture(t);
+  assert.equal(controller.shouldInstallOnQuit(), true);
+  controller.configure(enabled);
+  assert.equal(controller.shouldInstallOnQuit(), false);
+  controller.configure({ ...enabled, enabled: false });
+  assert.equal(controller.shouldInstallOnQuit(), true);
+  controller.later();
+  assert.equal(controller.shouldInstallOnQuit(), false);
+  controller.downloaded("3.8.58");
+  assert.equal(controller.shouldInstallOnQuit(), true);
+  await controller.manual(true);
+  assert.equal(clock.installs, 1);
+  assert.equal(controller.shouldInstallOnQuit(), false);
+  const failed = create();
+  failed.downloaded("3.8.58");
+  assert.equal(failed.shouldInstallOnQuit(), false);
+  const main = readFileSync(new URL("../../electron/main.js", import.meta.url), "utf8");
+  assert.equal(main.match(/autoUpdater\.autoInstallOnAppQuit\s*=/g)?.length, 1);
+  assert.match(main, /autoUpdater\.autoInstallOnAppQuit = false/);
+});
+
+test("only confirmed dead delegated owners stop blocking unattended installation", (t) => {
+  const { dir } = fixture(t);
+  const folder = path.join(dir, "desktop-activity");
+  mkdirSync(folder);
+  const marker = path.join(folder, "delegation-123-96dd8f41-cd31-45c4-bdd4-20eeca4ce079");
+  writeFileSync(marker, "", "utf8");
+  const gone = () => {
+    throw Object.assign(new Error("gone"), { code: "ESRCH" });
+  };
+  assert.equal(
+    hasLocalActivity(dir, () => true),
+    true
+  );
+  assert.equal(
+    hasLocalActivity(dir, () => {
+      throw Object.assign(new Error("unknown"), { code: "EPERM" });
+    }),
+    true
+  );
+  assert.equal(hasLocalActivity(dir, gone), false);
+  assert.equal(readFileSync(marker, "utf8"), "");
+  writeFileSync(path.join(folder, "delegation-123-malformed"), "", "utf8");
+  assert.equal(hasLocalActivity(dir, gone), true);
+});
+
+test("a failed recovery write prevents installation and repeated attempts on quit", async (t) => {
+  const { controller, clock, statePath } = fixture(t);
+  mkdirSync(statePath);
+  await controller.manual(true);
+  assert.equal(clock.installs, 0);
+  assert.equal(controller.shouldInstallOnQuit(), false);
+  assert.equal(controller.snapshot().recovery?.version, "3.8.57");
+});

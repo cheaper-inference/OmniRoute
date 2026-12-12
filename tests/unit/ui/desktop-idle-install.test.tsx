@@ -83,3 +83,41 @@ it("checks drafts, visible approvals and queued work while exposing only a boole
   tracker.dispose();
   expect(tracker.busy()).toBe(false);
 });
+
+it("offers retry when the first desktop status request fails", async () => {
+  const getIdleUpdate = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue(status);
+  vi.stubGlobal("electronAPI", { getIdleUpdate, onIdleUpdate: () => () => {} });
+  render(<DesktopUpdates settings />);
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+  expect(await screen.findByText("Install when idle")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("saved appearance fields stop blocking idle without clearing later unsaved edits", async () => {
+  const { trackDesktopWork, saveDesktopField } = await import("@/shared/components/DesktopUpdates");
+  const { container } = render(<input type="text" aria-label="Logo" />);
+  const field = container.querySelector("input")!;
+  const tracker = trackDesktopWork(document);
+  try {
+    fireEvent.input(field, { target: { value: "a.png" } });
+    expect(tracker.busy()).toBe(true);
+    await saveDesktopField(field, async () => true);
+    expect(tracker.busy()).toBe(false);
+    fireEvent.input(field, { target: { value: "b.png" } });
+    const previous = Promise.withResolvers<boolean>();
+    const saving = saveDesktopField(field, () => previous.promise);
+    fireEvent.input(field, { target: { value: "c.png" } });
+    await saveDesktopField(field, async () => false);
+    previous.resolve(true);
+    await saving;
+    expect(tracker.busy()).toBe(true);
+    await saveDesktopField(field, async () => true);
+    expect(tracker.busy()).toBe(false);
+  } finally {
+    tracker.dispose();
+  }
+});
