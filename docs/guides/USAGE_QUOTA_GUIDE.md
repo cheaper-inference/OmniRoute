@@ -384,6 +384,8 @@ Old records are cleaned up by `src/lib/db/cleanup.ts`:
 
 - Triggered by the background cron process
 - Deletes records from `usage_history` older than the configured `usageHistory` retention setting
+- Keeps the rows a running per-key weekly USD limit or input/output token limit still counts, even
+  when the retention setting is shorter than that limit's window
 
 ### Storage Estimation
 

@@ -8,6 +8,7 @@ import { ESTIMATED_USAGE_SQL, UNKNOWN_USAGE_SQL } from "../db/usageEvidenceAggre
 
 import { getDbInstance } from "../db/core";
 import { getUserDatabaseSettings } from "../db/databaseSettings";
+import { getEffectiveUsageHistoryRetentionDays } from "./usageHistoryRetention";
 import { calculateCost } from "./costCalculator";
 import {
   advanceUsageCountedThrough,
@@ -520,7 +521,9 @@ export async function getRawDataCutoffDate(): Promise<string> {
   // Using rawDataRetentionDays (default 7 per migration 046) creates a gap:
   // analytics floors raw data at day-7 while cleanup doesn't roll up until
   // day-30, so the window [day-30, day-7) is excluded from BOTH UNION legs.
-  const rawDataRetentionDays = getUserDatabaseSettings().retention.usageHistory;
+  const rawDataRetentionDays = getEffectiveUsageHistoryRetentionDays(
+    getUserDatabaseSettings().retention.usageHistory
+  );
 
   const cutoffDate = new Date();
   cutoffDate.setDate(cutoffDate.getDate() - rawDataRetentionDays);
