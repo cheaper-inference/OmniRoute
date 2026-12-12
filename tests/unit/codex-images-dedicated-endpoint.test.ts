@@ -660,16 +660,16 @@ test("Codex image routes preserve each successful slot in a partially failed bat
       for (const [key, value] of Object.entries(payload)) form.set(key, String(value));
       const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
       form.set("image", new File([png], "reference.png", { type: "image/png" }));
+      const apiKey = await apiKeysDb.createApiKey("partial-image-route", "image-test");
       const route = edit ? imageEditRoute : imageRoute;
       const response = await route.POST(
         new Request(`http://localhost/api/v1/images/${edit ? "edits" : "generations"}`, {
           method: "POST",
-          ...(edit
-            ? { body: form }
-            : {
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify(payload),
-              }),
+          headers: {
+            authorization: `Bearer ${apiKey.key}`,
+            ...(!edit ? { "content-type": "application/json" } : {}),
+          },
+          body: edit ? form : JSON.stringify(payload),
         })
       );
       const result = await response.json();
@@ -712,10 +712,11 @@ test("Codex all-failed batch does not replay an ambiguous submission after a 401
     if (calls.length === 1) return Response.json({ error: "Unauthorized" }, { status: 401 });
     throw new Error("socket reset after submission");
   });
+  const apiKey = await apiKeysDb.createApiKey("ambiguous-image-route", "image-test");
   const response = await imageRoute.POST(
     new Request("http://localhost/api/v1/images/generations", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", authorization: `Bearer ${apiKey.key}` },
       body: JSON.stringify({ model: "codex/gpt-image-2", prompt: "kitten", n: 2 }),
     })
   );
