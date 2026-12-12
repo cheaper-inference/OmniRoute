@@ -2,46 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b298",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b298-d3983541c8ae",
-    "candidateSha": "d3983541c8aefc3681bbc36049ff8b1cc2c4114a",
-    "baseSha": "83815c236869269c0cb7796ec1f5de0b2d668be0",
-    "treeSha": "f2681d877bb7d5bd11a8bdb81b2b38039970307e",
-    "prs": [
-      {
-        "n": 22715,
-        "head": "3cd17f75ebe451fa0055381927a9c794823288bb",
-        "title": "fix(auth): strip OIDC issuer trailing slashes without a backtracking regex",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-12T09:36:00Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-12T09:37:06.246Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
-    "chainPrs": [
-      {
-        "n": 22709,
-        "head": "3e9bbfe798b877ded38b4ab433c615bd76890b73",
-        "title": "feat(electron): cut automatic network calls in the Microsoft Store edition",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-12T09:20:01Z"
-      },
-      {
-        "n": 22454,
-        "head": "7d74ca7725097ff0bea8386e542fc1c70c0a174b",
-        "title": "feat(providers): add Radar v2 plan 09 wave 5 chat providers",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-12T09:22:35Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "d3983541c8aefc3681bbc36049ff8b1cc2c4114a",
+      "ref": "omni-queue/release-v3.8.56/b298-d3983541c8ae",
+      "status": "green",
+      "startedAt": "2026-12-12T09:37:06.246Z",
+      "signatures": []
+    },
     {
       "baseSha": "83815c236869269c0cb7796ec1f5de0b2d668be0",
       "ref": "omni-queue/release-v3.8.56/b297-83815c236869",
@@ -104,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-11T21:25:26.380Z",
       "signatures": []
-    },
-    {
-      "baseSha": "d08a33b23c12def02eda75f0e4486920094a523e",
-      "ref": "omni-queue/release-v3.8.56/b286-d08a33b23c12",
-      "status": "green",
-      "startedAt": "2026-12-11T21:12:39.620Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -119,46 +81,13 @@
   "counters": {
     "batchSeq": 298,
     "ciRuns": 174,
-    "landedPrs": 323,
-    "landedBatches": 160,
+    "landedPrs": 324,
+    "landedBatches": 161,
     "redBatches": 18,
     "bisections": 3,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T14:47:07.305Z",
-      "type": "land-blessed",
-      "batchId": "b126",
-      "prs": [
-        19721,
-        20210,
-        20413,
-        20416,
-        20472,
-        21221,
-        21810
-      ],
-      "sha": "f9df40bb9f81b7f829b1ce5d3e7ae782925700fb",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48327807227"
-    },
-    {
-      "at": "2026-12-09T14:47:10.096Z",
-      "type": "landed",
-      "batchId": "b126",
-      "prs": [
-        19721,
-        20210,
-        20413,
-        20416,
-        20472,
-        21221,
-        21810
-      ],
-      "sha": "f9df40bb9f81b7f829b1ce5d3e7ae782925700fb",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48327807227"
-    },
     {
       "at": "2026-12-09T14:47:49.853Z",
       "type": "batch-started",
@@ -2918,9 +2847,30 @@
       ],
       "sha": "d3983541c8aefc3681bbc36049ff8b1cc2c4114a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48960657465"
+    },
+    {
+      "at": "2026-12-12T10:00:12.305Z",
+      "type": "land-blessed",
+      "batchId": "b298",
+      "prs": [
+        22715
+      ],
+      "sha": "d3983541c8aefc3681bbc36049ff8b1cc2c4114a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48960657465"
+    },
+    {
+      "at": "2026-12-12T10:00:16.243Z",
+      "type": "landed",
+      "batchId": "b298",
+      "prs": [
+        22715
+      ],
+      "sha": "d3983541c8aefc3681bbc36049ff8b1cc2c4114a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48960657465"
     }
   ],
-  "updatedAt": "2026-12-12T10:00:09.650Z",
+  "updatedAt": "2026-12-12T10:00:27.287Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2930,10 +2880,5 @@
     "culpritNamed": 1,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-12T09:57:23.589Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-12T10:00:09.650Z"
   }
 }
