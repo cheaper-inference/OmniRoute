@@ -92,6 +92,7 @@ const GATED = Number.isFinite(code.freeGated)
   ? `+${formatTokenHeadline(Number(code.freeGated))}`
   : "+~6M";
 
+const STAR_REQUIREMENT = "Everything here is free. The live catalog asks for one GitHub star.";
 const PRICE_COMPARISON =
   "Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live data.";
 const GROWTH_SENTENCE =
@@ -291,12 +292,17 @@ test("the audit date is the catalog date", () => {
   assert.ok(README.includes(`Catalog last audited on ${code.catalogDate}`));
 });
 
-test("the free-tier block does not condition access on stars", () => {
+test("the free-tier block asks a star only for the live catalog and drops the old free promise", () => {
   const block = section("free-tokens");
   const quote = block
     .split("\n")
     .filter((l) => l.startsWith(">"))
     .join("\n");
+  assert.ok(
+    quote.includes(STAR_REQUIREMENT),
+    "the block states the star requirement for the live catalog"
+  );
+  assert.doesNotMatch(quote, /No paywall|free forever/i);
   assert.ok(!block.includes("Optional. Nothing in OmniRoute depends on it."));
   assert.doesNotMatch(quote, /unlock|in exchange|to get access|star to/i);
   assert.doesNotMatch(quote, /img\.shields\.io\/github\/stars/);

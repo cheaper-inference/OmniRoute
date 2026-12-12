@@ -8,13 +8,13 @@
       "severity": "info",
       "text": {
         "en": {
-          "title": "OmniRoute Radar is free for everyone",
-          "message": "Radar keeps the free-tier catalog current between releases, and now it is free for everyone. It is opt-in, and Radar never receives your prompts, responses, traffic or provider settings. New free offers are added every week.",
+          "title": "Unlock the live catalog with a GitHub star",
+          "message": "Radar keeps the free-tier catalog current between releases. The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Sync is opt-in. GitHub sign-in requests no permissions. Radar never receives your prompts, responses, model traffic or provider settings.",
           "linkLabel": "Learn how to turn it on"
         },
         "pt-BR": {
-          "title": "O OmniRoute Radar é grátis para todos",
-          "message": "O Radar mantém o catálogo de cotas grátis atualizado entre as versões, e agora é grátis para todos. É opcional (opt-in), e o Radar nunca recebe seus prompts, suas respostas, seu tráfego nem a configuração dos provedores. Ofertas grátis novas entram toda semana.",
+          "title": "Unlock the live catalog with a GitHub star",
+          "message": "Radar keeps the free-tier catalog current between releases. The live Radar catalog and the offers club are free. We ask one thing in return: a star on GitHub. Sync is opt-in. GitHub sign-in requests no permissions. Radar never receives your prompts, responses, model traffic or provider settings.",
           "linkLabel": "Saiba como ativar"
         }
       },

@@ -380,9 +380,10 @@ the signed feed.
 ## Star unlock
 
 The feed's `GET /health` reports `starGate` with `mode` (`off` or `enforce`) and
-`enforceAfter` (a timestamp or `null`). The gate is currently `off`. Access changes
-only when the feed server sets `mode` to `enforce` and any `enforceAfter` timestamp
-has been reached. With `enforceAfter` set to `null`, enforcement starts immediately.
+`enforceAfter` (a timestamp or `null`). The official feed sets `mode` to `enforce`
+with `enforceAfter` at `2027-01-07T00:00:00Z`. Access changes only when the feed
+server sets `mode` to `enforce` and any `enforceAfter` timestamp has been reached.
+With `enforceAfter` set to `null`, enforcement starts immediately.
 
 Once enforcement starts, live catalog updates, promotions, offers, and Intel
 require a star on the [OmniRoute GitHub repository](https://github.com/cheaper-inference/OmniRoute).
@@ -652,6 +653,10 @@ no gates. The sum accepts daily, monthly, and one-time token amounts. Daily amou
 states can qualify. The recurring figure, `rowSum`, and `socialGatedTokens` are calculated
 from the free-tier catalog.
 
+Offers use their own signed artifact, `GET /v1/offers/latest`, and a separate cache.
+`syncRadarOffers()` downloads the feed when the feature flag is enabled and the operator has opted
+in. After the cutoff, the feed also requires a valid Radar pass.
+
 ---
 
 ## Radar Intel, supporter badge, and CLI
@@ -662,9 +667,9 @@ catalog age/count deltas derived from signed catalog snapshots. The methodology 
 rating 1000 and K=32. An empty ranking is valid when no comparison has been confirmed; the client
 never synthesizes one.
 
-`syncRadarIntel()` downloads the public feed after opt-in and verifies the exact
-response bytes with Ed25519 before schema validation. A newer version replaces
-the local snapshot, and an equal version updates only its fetch time. An upstream
+`syncRadarIntel()` downloads the feed after opt-in and verifies the exact response bytes with Ed25519
+before schema validation. After the cutoff, the feed also requires a valid Radar pass. A newer
+version replaces the local snapshot, and an equal version updates only its fetch time. An upstream
 `404` returns `{ status: "unpublished" }` and clears the Intel cache. Other HTTP errors
 preserve the cache. The main Radar page shows the Intel link when local status
 reports an available cache. Opening `/dashboard/radar/intel` directly shows the
@@ -716,16 +721,15 @@ no longer reads it — see [Accessor](#accessor) below.
 
 ### Sync
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) is the ONLY module that
-touches the network for referrals, mirroring `syncRadar()`'s contract exactly: flag off
-→ `disabled`; opt-in false → `opt_out`; downloads `${RADAR_FEED_URL}/v1/referrals/latest`
-(same `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` fork overrides as the catalog), verifies the
-Ed25519 signature over the exact response bytes (`verifyFeedBytes`), validates against
-`RadarReferralsFeedSchema`, and caches into the `radar_referrals_cache` table
-(migration `142_radar_referrals_cache.sql`) — a table entirely separate from the
-catalog's `radar_feed_cache`. A 10 MB response cap and a `generatedAt` floor reject an
-incoming feed older than the cached one, guarding against replay of an older signed
-artifact. An equal timestamp is accepted: the server intentionally gives the community
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) handles network requests for referrals. It
+returns `disabled` when the flag is off and `opt_out` when sync is off. It downloads
+`${RADAR_FEED_URL}/v1/referrals/latest` using the same `RADAR_FEED_URL` and `RADAR_FEED_PUBKEY` fork
+overrides as the catalog. The referrals feed remains open without a Radar pass. The client verifies
+the Ed25519 signature over the exact response bytes (`verifyFeedBytes`), validates the feed against
+`RadarReferralsFeedSchema`, and caches it in the `radar_referrals_cache` table (migration
+`142_radar_referrals_cache.sql`), separate from `radar_feed_cache`. A 10 MB response cap and a
+`generatedAt` floor reject an incoming feed older than the cached one, guarding against replay of an
+older signed artifact. An equal timestamp is accepted: the server intentionally gives the community
 and live referral variants the same deterministic `generatedAt`, so the signed payload
 and served tier can change without the underlying link set changing. Never throws — always returns a status object; errors never carry a stack trace
 in `reason`.
