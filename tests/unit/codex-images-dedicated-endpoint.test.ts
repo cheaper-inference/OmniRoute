@@ -627,3 +627,48 @@ test("GPT-5.6 Codex image ids stay on the hosted Responses tool", async () => {
     getAllImageModels().some((model: { id: string }) => model.id === "codex/gpt-image-2.5-flare")
   );
 });
+
+test("Codex dedicated image fan-out does not replay a successful sibling after a 401", async () => {
+  for (const successFirst of [true, false]) {
+    const calls: Captured[] = [];
+    captureFetch(calls, () =>
+      (calls.length === 1) === successFirst
+        ? imagesResponse("aW1hZ2U=")
+        : Response.json({ error: { message: "Unauthorized" } }, { status: 401 })
+    );
+    const result = await handleImageGeneration({
+      body: { model: "codex/gpt-image-2", prompt: "kitten", n: 2 },
+      credentials: { accessToken: "codex-token", connectionId: "codex-batch" },
+      log: null,
+    });
+    assert.equal(calls.length, 2);
+    assert.equal(result.status, 401);
+    assert.equal(result.submissionState, "ambiguous");
+    assert.notEqual(result.retryable, true);
+  }
+});
+
+test("Codex image fan-out retains quota rejection evidence after an earlier reset expires", async (t) => {
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  const calls: Captured[] = [];
+  globalThis.fetch = async (url, options: RequestInit = {}) => {
+    calls.push({
+      url: String(url),
+      headers: options.headers as Record<string, string>,
+      body: JSON.parse(String(options.body || "{}")),
+    });
+    if (calls.length === 1) return imageQuotaError({ resets_in_seconds: 10 });
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    now += 20_000;
+    return imageQuotaError({ resets_in_seconds: 60 });
+  };
+  const result = await handleImageGeneration({
+    body: { model: "codex/gpt-image-2", prompt: "kitten", n: 2 },
+    credentials: { accessToken: "codex-token", connectionId: "codex-batch" },
+    log: null,
+  });
+  assert.equal(result.status, 429);
+  assert.equal(result.retryable, true);
+  assert.equal(calls.length, 2);
+});
