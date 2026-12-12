@@ -1,0 +1,1 @@
+- **fix(dashboard):** Restore mouse-wheel and touch scrolling in the combo builder's provider and model lists while keeping the surrounding modal in place ([#22354](https://github.com/cheaper-inference/OmniRoute/pull/22354)) — thanks @KiaroSama
