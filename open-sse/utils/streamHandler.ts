@@ -1,5 +1,5 @@
 import { getEmptyTurnDiagnostics, hasTrustedEmptyTurn } from "./emptyTurnPolicy.ts";
-import { formatStreamStatus } from "./streamStatusColor.ts";
+import { formatStreamLogLine } from "./streamStatusColor.ts";
 import { createCompletionDrain } from "./streamCompletionDrain.ts";
 import { createClientTerminalWatcher } from "./streamTerminal.ts";
 import type { StreamControllerOptions } from "./streamControllerTypes.ts";
@@ -267,7 +267,10 @@ export function createStreamController({
     const duration = Date.now() - startTime;
     const p = provider?.toUpperCase() || "UNKNOWN";
     console.log(
-      `[${getTimeString()}] 🌊 [STREAM] ${p} | ${model || "unknown"} | ${duration}ms | ${formatStreamStatus(status)}`
+      formatStreamLogLine(
+        `[${getTimeString()}] 🌊 [STREAM] ${p} | ${model || "unknown"} | ${duration}ms | `,
+        status
+      )
     );
   };
 
