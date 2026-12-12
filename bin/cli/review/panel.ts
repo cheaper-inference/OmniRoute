@@ -114,6 +114,10 @@ export function safe(text: string) {
     (value) => "\\u" + value.charCodeAt(0).toString(16).padStart(4, "0")
   );
 }
+export function copyText(replacement: string, terminal: boolean) {
+  return terminal ? safe(replacement) : replacement;
+}
+
 function renderFile(file: FileChange, collapse: boolean) {
   const path = file.previous_filename
     ? file.previous_filename + " → " + file.filename

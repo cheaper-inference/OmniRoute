@@ -99,20 +99,20 @@ class ReviewClient {
     if (!code) return { ...preview, submitted: false };
     ensure(code === confirmation, "confirmation");
     // Persist the intent before dispatch. Absence of a response never authorizes a retry.
-    this.store.reserve(number, action, confirmation, head, draft?.id);
-    try {
-      const response = this.hub.write(operation.request);
-      if (draft) {
-        const result = z.object({ id: z.number(), commit_id: oid }).parse(response);
-        ensure(result.commit_id === head, "changed");
-      } else {
-        const result = z.array(z.object({ name: z.string() })).parse(response);
-        ensure(result.some((v) => v.name === label) === (action === "add"), "changed");
+    this.store.reserve(number, action, confirmation, head, draft?.id, () => {
+      try {
+        const response = this.hub.write(operation.request);
+        if (draft) {
+          const result = z.object({ id: z.number(), commit_id: oid }).parse(response);
+          ensure(result.commit_id === head, "changed");
+        } else {
+          const result = z.array(z.object({ name: z.string() })).parse(response);
+          ensure(result.some((v) => v.name === label) === (action === "add"), "changed");
+        }
+      } catch {
+        throw new ReviewError("unconfirmed");
       }
-    } catch {
-      throw new ReviewError("unconfirmed");
-    }
-    this.store.resolve(number, confirmation, true);
+    });
     return { ...preview, submitted: true };
   }
 

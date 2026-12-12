@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openReview } from "../../../bin/cli/review/client.ts";
@@ -44,6 +44,8 @@ function fixture(t: TestContext) {
     outdated: false,
     changed: false,
     prefix: "PR",
+    onWrite: undefined as (() => void) | undefined,
+    comment: "\x60\x60\x60suggestion\n\x60\x60\x60",
   };
   const requests: Request[] = [];
   const writes: Request[] = [];
@@ -98,7 +100,7 @@ function fixture(t: TestContext) {
                 {
                   id: "comment",
                   author: { login: "author" },
-                  body: "\x60\x60\x60suggestion\n\x60\x60\x60",
+                  body: state.comment,
                   commit: { oid: head },
                   diffHunk: patch,
                 },
@@ -142,6 +144,7 @@ function fixture(t: TestContext) {
         { id: 2, name: "needs work" },
       ];
     writes.push(q);
+    state.onWrite?.();
     if (state.lose) throw Error("lost ack");
     return q.path.endsWith("/reviews")
       ? { id: 400, commit_id: state.head }
@@ -323,28 +326,37 @@ test("the installed command opens a local patch with a private fresh home and no
     "diff --git a/file.md b/file.md\n--- a/file.md\n+++ b/file.md\n@@ -1 +1 @@\n-old\n+new\n"
   );
   const executable = fileURLToPath(new URL("../../../bin/omniroute.mjs", import.meta.url));
-  const output = execFileSync(
-    process.execPath,
-    [executable, "--output", "json", "review", "local", patchFile],
-    {
-      stdio: "pipe",
-      encoding: "utf8",
-      cwd: f.dataDir,
-      timeout: 25000,
-      env: {
-        PATH: f.dataDir,
-        HOME: f.dataDir,
-        DATA_DIR: f.dataDir,
-        NO_UPDATE_NOTIFIER: "1",
-        OMNIROUTE_CONTEXT_KEYCHAIN_DISABLED: "1",
-        SystemRoot: process.env.SystemRoot,
-      },
-    }
-  );
-  const body = JSON.parse(output);
+  const launch = (separator: string[] = []) =>
+    execFileSync(
+      process.execPath,
+      [executable, "--output", "json", ...separator, "review", "local", patchFile],
+      {
+        stdio: "pipe",
+        encoding: "utf8",
+        cwd: f.dataDir,
+        timeout: 25000,
+        env: {
+          PATH: f.dataDir,
+          HOME: f.dataDir,
+          DATA_DIR: f.dataDir,
+          NO_UPDATE_NOTIFIER: "1",
+          OMNIROUTE_CLI_SKIP_REPO_ENV: "1",
+          OMNIROUTE_CLI_SKIP_DEFAULT_DATA_ENV: "1",
+          OMNIROUTE_CONTEXT_KEYCHAIN_DISABLED: "1",
+          SystemRoot: process.env.SystemRoot,
+        },
+      }
+    );
+  const body = JSON.parse(launch());
   assert.equal(body.remoteActions, false);
   assert.equal(body.files[0].additions, 1);
-  assert.equal(existsSync(join(f.dataDir, ".env")), false);
+  const envPath = join(f.dataDir, ".env");
+  assert.equal(existsSync(envPath), false);
+  const saved = "OMNIROUTE_REVIEW_DEBUG=1\n";
+  writeFileSync(envPath, saved);
+  assert.deepEqual(JSON.parse(launch()), body);
+  assert.deepEqual(JSON.parse(launch(["--"])), body);
+  assert.equal(readFileSync(envPath, "utf8"), saved);
 });
 
 test("review approval requires an explicit confirmation and permission at dispatch", (t) => {
@@ -395,6 +407,27 @@ test("bootstrap ignores review command names used as context values", async () =
   const { shouldProvisionStorageKey } =
     await import("../../../bin/cli/utils/storageKeyProvision.mjs");
   assert.equal(shouldProvisionStorageKey(["node", "cli", "--context", "review", "serve"]), true);
+  assert.equal(shouldProvisionStorageKey(["node", "cli", "--context", "--", "serve"]), true);
+  assert.equal(
+    shouldProvisionStorageKey(["node", "cli", "--", "review", "local", "demo.diff"]),
+    false
+  );
+  assert.equal(
+    shouldProvisionStorageKey([
+      "node",
+      "cli",
+      "--output=json",
+      "--",
+      "review",
+      "local",
+      "demo.diff",
+    ]),
+    false
+  );
+  assert.equal(
+    shouldProvisionStorageKey(["node", "cli", "--context", "review", "--", "serve"]),
+    true
+  );
   assert.equal(
     shouldProvisionStorageKey(["node", "cli", "--output=json", "review", "local", "sample.diff"]),
     false
@@ -409,4 +442,144 @@ test("a new repository using the same name and PR number cannot inherit another 
   assert.deepEqual(a.drafts(5), []);
   assert.throws(() => a.submit(5, saved.id, "comment"));
   assert.equal(f.writes.length, 0);
+});
+
+test("ordinary Git quoting round-trips non-ASCII filenames and literal escapes", (t) => {
+  const f = fixture(t);
+  const path = join(f.dataDir, "quoted.diff");
+  const name = String.raw`caf\303\251\t\"name\"\\note.txt`;
+  writeFileSync(
+    path,
+    [
+      'diff --git "a/' + name + '" "b/' + name + '"',
+      '--- "a/' + name + '"',
+      '+++ "b/' + name + '"',
+      patch,
+      'diff --git "a/caf\\303\\251.png" "b/caf\\303\\251.png"',
+      "old mode 100644",
+      "new mode 100755",
+    ].join("\n")
+  );
+  assert.deepEqual(
+    localPanel(path).files.map((file) => file.filename),
+    ['café\t"name"\\note.txt', "café.png"]
+  );
+  writeFileSync(path, 'diff --git "a/bad\\400" "b/bad\\400"\n--- "a/bad\\400"\n+++ "b/bad\\400"\n');
+  assert.throws(() => localPanel(path));
+});
+
+test("rename attributes preserve real a/ and b/ directory names", (t) => {
+  const f = fixture(t);
+  const path = join(f.dataDir, "rename.diff");
+  writeFileSync(
+    path,
+    [
+      "diff --git a/a/foo b/b/foo",
+      "similarity index 100%",
+      "rename from a/foo",
+      "rename to b/foo",
+    ].join("\n")
+  );
+  const [renamed] = localPanel(path).files;
+  assert.equal(renamed.previous_filename, "a/foo");
+  assert.equal(renamed.filename, "b/foo");
+  assert.equal(renamed.status, "renamed");
+});
+
+test("only standalone suggestions are eligible for export", (t) => {
+  const f = fixture(t);
+  const a = f.connect();
+  const fence = "\x60".repeat(3);
+  const example = [fence + "suggestion", "example", fence].join("\n");
+  for (const outer of ["~~~~", fence + "\x60"]) {
+    f.state.comment = ["  " + outer + "markdown", example, outer + " "].join("\n");
+    assert.deepEqual(a.show(5).suggestions, []);
+    assert.throws(() => a.copy(5, "comment", head));
+    f.state.comment += "\n" + [fence + "suggestion", "real", fence + "\x60"].join("\n");
+    assert.equal(a.copy(5, "comment", head).replacement, "real");
+  }
+});
+
+test("redirected replacements preserve every character while terminals escape controls", async () => {
+  const { copyText } = await import("../../../bin/cli/review/panel.ts");
+  const exact = "one\u202e二\x1b[31mred\x1b[0m\n";
+  assert.equal(copyText(exact, false), exact);
+  assert.equal(copyText(exact, true), "one\\u202e二red\n");
+  assert.equal(copyText("", false), "");
+});
+
+test("interrupted receipt writes cannot expose partial JSON or permit a write", (t) => {
+  const f = fixture(t);
+  const script = [
+    'import fs from "node:fs";',
+    'import { syncBuiltinESMExports } from "node:module";',
+    'import assert from "node:assert/strict";',
+    "const write = fs.writeFileSync;",
+    "fs.writeFileSync = (dest, data, ...args) => {",
+    '  if (!String(data).includes("confirmation")) return write(dest, data, ...args);',
+    "  write(dest, String(data).slice(0, 12), ...args);",
+    '  throw new Error("interrupted");',
+    "};",
+    "syncBuiltinESMExports();",
+    'const { storage } = await import("./bin/cli/review/store.ts");',
+    'const store = storage({repository: "team/repo", user: {node_id: "one"}}, process.argv[1]);',
+    'assert.throws(() => store.reserve(5, "comment", "d".repeat(24), "a".repeat(40), undefined, () => assert.fail()), /interrupted/);',
+    "assert.equal(store.hold(5), null);",
+  ].join("\n");
+  execFileSync(
+    process.execPath,
+    ["--import", "tsx/esm", "--input-type=module", "--eval", script, f.dataDir],
+    { stdio: "pipe", timeout: 15000 }
+  );
+  const a = f.connect();
+  const preview = a.label(5, "add", "needs work");
+  a.label(5, "add", "needs work", preview.confirmation);
+  assert.equal(f.writes.length, 1);
+});
+
+test("a second process cannot resolve or replace a pending operation in flight", (t) => {
+  const f = fixture(t);
+  const a = f.connect();
+  const d = a.save(5, inline);
+  const plan = a.submit(5, d.id, "comment");
+  const script = [
+    'import assert from "node:assert/strict";',
+    'import { storage } from "./bin/cli/review/store.ts";',
+    'const store = storage({repository: "team/repo", user: {node_id: "one"}}, process.argv[1]);',
+    "assert.equal(store.hold(5).confirmation, process.argv[2]);",
+    "assert.throws(() => store.resolve(5, process.argv[2], false), /busy/);",
+    'assert.throws(() => store.reserve(5, "add", "d".repeat(24), "a".repeat(40), undefined, () => assert.fail()), /busy/);',
+    "assert.equal(store.hold(5).confirmation, process.argv[2]);",
+  ].join("\n");
+  f.state.onWrite = () => {
+    execFileSync(
+      process.execPath,
+      [
+        "--import",
+        "tsx/esm",
+        "--input-type=module",
+        "--eval",
+        script,
+        f.dataDir,
+        plan.confirmation,
+      ],
+      { stdio: "pipe", timeout: 15000 }
+    );
+  };
+  a.submit(5, d.id, "comment", plan.confirmation);
+  assert.equal(f.writes.length, 1);
+  assert.equal(a.pending(5), null);
+});
+
+test("an old confirmation cannot remove a replacement receipt", (t) => {
+  const f = fixture(t);
+  const a = f.connect();
+  const plan = a.label(5, "add", "needs work");
+  f.state.lose = true;
+  assert.throws(() => a.label(5, "add", "needs work", plan.confirmation));
+  a.resolve(5, plan.confirmation, "not-applied");
+  const next = a.label(5, "remove", "bug");
+  assert.throws(() => a.label(5, "remove", "bug", next.confirmation));
+  assert.throws(() => a.resolve(5, plan.confirmation, "applied"));
+  assert.equal(a.pending(5)?.confirmation, next.confirmation);
 });

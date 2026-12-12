@@ -4,7 +4,8 @@ import {
   readdirSync,
   readFileSync,
   unlinkSync,
-  writeFileSync,
+  linkSync,
+  rmdirSync,
 } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
@@ -31,6 +32,35 @@ function read(file: string): unknown {
 }
 function save(file: string, value: unknown) {
   writePrivateFileAtomic(file, JSON.stringify(value) + "\n");
+}
+
+// A reservation, its dispatch and the matching acknowledgement form one critical section.
+// Never guess that a slow GitHub request has stopped or reclaim a live writer's lock.
+function withReceiptLock(directory: string, operation: (lock: string) => void) {
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const lock = join(directory, ".receipt.lock");
+  try {
+    mkdirSync(lock, { mode: 0o700 });
+  } catch (error) {
+    ensure((error as NodeJS.ErrnoException).code !== "EEXIST", "busy");
+    throw error;
+  }
+  try {
+    operation(lock);
+  } finally {
+    rmdirSync(lock);
+  }
+}
+
+function publishReceipt(lock: string, marker: string, value: z.infer<typeof pending>) {
+  const staged = join(lock, "receipt.json");
+  save(staged, value);
+  try {
+    // Link only a complete, fsynced private file. An existing receipt must never be replaced.
+    linkSync(staged, marker);
+  } finally {
+    unlinkSync(staged);
+  }
 }
 
 function cacheStorage(record: (number: number) => string, owner: string) {
@@ -65,6 +95,63 @@ function pinStorage(pins: string) {
   };
 }
 
+function receiptStorage(
+  record: (number: number) => string,
+  owner: string,
+  draftPath: (number: number, id: string) => string,
+  getDraft: (number: number, id: string) => Draft
+) {
+  const marker = (number: number) => join(record(number), "pending.json");
+  function hold(number: number) {
+    const path = marker(number);
+    if (!existsSync(path)) return null;
+    const status = pending.parse(read(path));
+    ensure(status.owner === owner && status.number === number, "owner");
+    return status;
+  }
+  function resolveLocked(number: number, confirmation: string, applied: boolean) {
+    const receipt = hold(number);
+    ensure(receipt && receipt.confirmation === confirmation, "confirmation");
+    if (applied && receipt.draft) {
+      const file = draftPath(number, receipt.draft);
+      if (existsSync(file)) unlinkSync(file);
+    }
+    unlinkSync(marker(number));
+  }
+  return {
+    hold,
+    reserve(
+      number: number,
+      action: string,
+      confirmation: string,
+      head: string,
+      draft: string | undefined,
+      dispatch: () => void
+    ) {
+      withReceiptLock(record(number), (lock) => {
+        ensure(!hold(number), "unconfirmed");
+        if (draft) getDraft(number, draft);
+        const receipt = pending.parse({
+          version: 1,
+          owner,
+          number,
+          action,
+          confirmation,
+          head,
+          draft,
+          created: new Date().toISOString(),
+        });
+        publishReceipt(lock, marker(number), receipt);
+        dispatch();
+        resolveLocked(number, confirmation, true);
+      });
+    },
+    resolve(number: number, confirmation: string, applied: boolean) {
+      withReceiptLock(record(number), () => resolveLocked(number, confirmation, applied));
+    },
+  };
+}
+
 export function storage(hub: GitHub, dataDir: string) {
   const owner = hash(["github.com", hub.user.node_id, hub.repository.toLowerCase()]);
   const root = join(dataDir, "review", owner);
@@ -72,7 +159,6 @@ export function storage(hub: GitHub, dataDir: string) {
   const record = (number: number) => join(root, String(pullNumber(number)));
   const draftDir = (number: number) => join(record(number), "drafts");
   const draftPath = (number: number, id: string) => join(draftDir(number), key.parse(id) + ".json");
-  const marker = (number: number) => join(record(number), "pending.json");
   function getDraft(number: number, id: string) {
     const draft = draftSchema.parse(read(draftPath(number, id)));
     ensure(
@@ -84,17 +170,11 @@ export function storage(hub: GitHub, dataDir: string) {
     );
     return draft;
   }
-  function hold(number: number) {
-    const path = marker(number);
-    if (!existsSync(path)) return null;
-    const status = pending.parse(read(path));
-    ensure(status.owner === owner && status.number === number, "owner");
-    return status;
-  }
+  const receipts = receiptStorage(record, owner, draftPath, getDraft);
   return {
     owner,
     getDraft,
-    hold,
+    ...receipts,
     ...pinStorage(pins),
     ...cacheStorage(record, owner),
     drafts(number: number) {
@@ -106,33 +186,11 @@ export function storage(hub: GitHub, dataDir: string) {
       save(draftPath(draft.number, draft.id), draftSchema.parse(draft));
     },
     discard(number: number, id: string) {
-      ensure(hold(number)?.draft !== id, "unconfirmed");
-      getDraft(number, id);
-      unlinkSync(draftPath(number, id));
-    },
-    reserve(number: number, action: string, confirmation: string, head: string, draft?: string) {
-      mkdirSync(record(number), { recursive: true, mode: 0o700 });
-      const receipt = pending.parse({
-        version: 1,
-        owner,
-        number,
-        action,
-        confirmation,
-        head,
-        draft,
-        created: new Date().toISOString(),
+      withReceiptLock(record(number), () => {
+        ensure(receipts.hold(number)?.draft !== id, "unconfirmed");
+        getDraft(number, id);
+        unlinkSync(draftPath(number, id));
       });
-      // An exclusive file survives process death and makes a second submission fail closed.
-      writeFileSync(marker(number), JSON.stringify(receipt) + "\n", { flag: "wx", mode: 0o600 });
-    },
-    resolve(number: number, confirmation: string, applied: boolean) {
-      const receipt = hold(number);
-      ensure(receipt && receipt.confirmation === confirmation, "confirmation");
-      if (applied && receipt.draft) {
-        const file = draftPath(number, receipt.draft);
-        if (existsSync(file)) unlinkSync(file);
-      }
-      unlinkSync(marker(number));
     },
   };
 }

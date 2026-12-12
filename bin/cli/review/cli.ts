@@ -1,7 +1,7 @@
 import { t } from "../i18n.mjs";
 import { emit, EXIT_CODES } from "../output.mjs";
 import { openReview } from "./client.ts";
-import { localPanel, present, safe, type Panel } from "./panel.ts";
+import { copyText, localPanel, present, safe, type Panel } from "./panel.ts";
 import { ensure, pullNumber, ReviewError, textFile } from "./schema.ts";
 import type { Listing } from "./github.ts";
 
@@ -97,7 +97,7 @@ function outputRemote(action: string, args: string[], opts: Options) {
       return EXIT_CODES.ERROR;
     }
   } else if (result && "replacement" in result && opts.output === "table")
-    process.stdout.write(safe(result.replacement));
+    process.stdout.write(copyText(result.replacement, process.stdout.isTTY === true));
   else report(result, opts);
   if (result && "submitted" in result) {
     if (result.submitted) log(opts, "submitted");

@@ -63,20 +63,22 @@ export function anchor(files: FileChange[], location: Location, suggestion: bool
 export function suggestions(text: string) {
   const rows = text.split(/\r?\n/);
   const result: string[] = [];
-  let fence = "";
-  let first = 0;
+  let open: { marker: string; first: number; suggestion: boolean } | undefined;
   for (const [i, row] of rows.entries()) {
-    if (fence) {
-      if (row === fence) {
-        result.push(rows.slice(first, i).join("\n"));
-        fence = "";
-      }
-    } else {
-      const start = /^(\x60{3,})suggestion\s*$/.exec(row);
-      if (start) {
-        fence = start[1];
-        first = i + 1;
-      }
+    const match = /^ {0,3}(\x60{3,}|~{3,})(.*)$/.exec(row);
+    if (!match) continue;
+    const [, marker, info] = match;
+    if (!open) {
+      // Track ordinary fences too. A suggestion shown inside an example is not actionable.
+      if (marker[0] === "\x60" && info.includes("\x60")) continue;
+      open = {
+        marker,
+        first: i + 1,
+        suggestion: marker[0] === "\x60" && info.trim() === "suggestion",
+      };
+    } else if (marker.startsWith(open.marker) && !info.trim()) {
+      if (open.suggestion) result.push(rows.slice(open.first, i).join("\n"));
+      open = undefined;
     }
   }
   return result;
@@ -91,11 +93,60 @@ export function fenced(text: string) {
   return body;
 }
 
-function fileName(value: string) {
-  const raw = value.split("\t")[0];
-  const name = raw.startsWith('"') ? JSON.parse(raw) : raw;
-  ensure(typeof name === "string", "file");
-  return name === "/dev/null" ? "" : name.replace(/^[ab]\//, "");
+// Git's quote.c encodes non-ASCII bytes as octal sequences before surrounding a name with quotes.
+const escapes = new Map(
+  Object.entries({
+    a: 7,
+    b: 8,
+    t: 9,
+    n: 10,
+    v: 11,
+    f: 12,
+    r: 13,
+    '"': 34,
+    "\\": 92,
+  })
+);
+function unquote(raw: string) {
+  if (!raw.startsWith('"')) return raw;
+  ensure(raw.length >= 2 && raw.endsWith('"'), "file");
+  const bytes = Buffer.from(raw.slice(1, -1), "utf8");
+  let count = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    if (bytes[i] !== 92) {
+      ensure(bytes[i] !== 34, "file");
+      bytes[count++] = bytes[i];
+      continue;
+    }
+    const escape = escapes.get(String.fromCharCode(bytes[++i]));
+    if (escape !== undefined) bytes[count++] = escape;
+    else {
+      const octal = bytes.toString("latin1", i, i + 3);
+      ensure(/^[0-3][0-7]{2}$/.test(octal) && octal !== "000", "file");
+      bytes[count++] = Number.parseInt(octal, 8);
+      i += 2;
+    }
+  }
+  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+    bytes.subarray(0, count)
+  );
+}
+
+function headerNames(header: string) {
+  // A mode-only or binary change can lack both hunk headers. Equal paths may contain " b/".
+  const mid = Math.floor(header.length / 2);
+  if (header[mid] === " " && header.slice(2, mid) === header.slice(mid + 3))
+    return [header.slice(0, mid), header.slice(mid + 1)];
+  const quoted = header.indexOf(' "b/');
+  const split = quoted >= 0 ? quoted : header.indexOf(" b/");
+  return split < 0 ? [header, header] : [header.slice(0, split), header.slice(split + 1)];
+}
+
+function fileName(header: string, rename: string | undefined, prefix: "a/" | "b/") {
+  if (rename !== undefined) return unquote(rename);
+  const name = unquote(header.split("\t")[0]);
+  if (name === "/dev/null") return "";
+  return name.startsWith(prefix) ? name.slice(2) : name;
 }
 
 // Parse an explicitly selected patch as data. No working tree, editor or network is involved.
@@ -108,11 +159,9 @@ export function readPatch(path: string) {
     const start = body.findIndex((row) => row.startsWith("@@ "));
     const attrs = start < 0 ? body : body.slice(0, start);
     const value = (key: string) => attrs.find((row) => row.startsWith(key))?.slice(key.length);
-    const left = value("--- ") ?? value("rename from ") ?? header.split(" b/")[0];
-    const right = value("+++ ") ?? value("rename to ") ?? header.split(" b/").at(-1);
-    ensure(right, "file");
-    const oldPath = fileName(left),
-      newPath = fileName(right);
+    const [left, right] = headerNames(header);
+    const oldPath = fileName(value("--- ") ?? left, value("rename from "), "a/");
+    const newPath = fileName(value("+++ ") ?? right, value("rename to "), "b/");
     const filename = newPath || oldPath;
     ensure(filename, "file");
     const lines = start < 0 ? [] : body.slice(start);

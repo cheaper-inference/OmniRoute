@@ -15,7 +15,7 @@ const NATIVE_AGY_SUBCOMMANDS = new Map([
 ]);
 
 // The optional review client has its own private files and never opens the server database.
-function isReviewCommand(args) {
+export function isReviewCommand(args) {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (GLOBAL_VALUE_FLAGS.has(arg)) {
@@ -23,6 +23,7 @@ function isReviewCommand(args) {
       continue;
     }
     if (GLOBAL_SWITCHES.has(arg) || GLOBAL_VALUE_FLAGS.has(arg.split("=", 1)[0])) continue;
+    if (arg === "--") return args[i + 1] === "review";
     return arg === "review";
   }
   return false;
@@ -71,4 +72,10 @@ export function shouldProvisionStorageKey(argv) {
   if (args.some((arg) => INFO_FLAGS.has(arg))) return false;
   if (INFO_COMMANDS.has(args[0])) return false;
   return getNativeAgyCommand(argv) === null;
+}
+
+/** Operational commands require a supported runtime even when they never open server storage. */
+export function shouldValidateCliRuntime(argv) {
+  const args = Array.isArray(argv) ? argv.slice(2) : [];
+  return !args.some((arg) => INFO_FLAGS.has(arg)) && !INFO_COMMANDS.has(args[0]);
 }

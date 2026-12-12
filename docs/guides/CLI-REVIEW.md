@@ -18,11 +18,11 @@ omniroute review local "../review.diff"
 omniroute review local "../review.diff" --expand-tests
 ```
 
-The viewer groups the changes by file, with old and new names on renames. Test and fixture patches start collapsed. `--expand-tests` shows their contents. Missing text patches, including binary changes, have no selectable lines. No checkout files change. Delete the exported patch when you finish.
+The viewer reads both ordinary Git-quoted UTF-8 paths and paths exported with `core.quotePath=false`. It groups the changes by file, with old and new names on renames. Test and fixture patches start collapsed. `--expand-tests` shows their contents. Missing text patches, including binary changes, have no selectable lines. No checkout files change. Delete the exported patch when you finish.
 
 ## Open a GitHub review
 
-Use an existing [GitHub CLI](https://cli.github.com/) installation with a stored, authorized account. Check `gh auth status --hostname github.com` yourself. The panel runs `gh api` with interactive prompts and update checks disabled. It does not pass through shell API tokens. If you don't have access, stay with the local viewer. Only remote commands contact GitHub.
+Use an existing [GitHub CLI](https://cli.github.com/) installation with a stored, authorized account. Check `gh auth status --hostname github.com` yourself. The panel runs `gh api` with interactive prompts and update checks disabled. It does not pass through shell API tokens. If you don't have access, stay with the local viewer. Only remote commands contact GitHub. If your existing GitHub CLI configuration lives in a custom directory, set `GH_CONFIG_DIR` to that directory before running a remote command.
 
 Replace `owner/repository` and `123` with your project and pull request. Each list shows the repository, PR, title, URL, both revisions, file count, check status and discussion counts.
 
@@ -48,7 +48,10 @@ For a current suggestion, compare the displayed lines with the replacement. An e
 
 ```sh
 omniroute review copy owner/repository 123 COMMENT_ID --revision HEAD_SHA
+omniroute review copy owner/repository 123 COMMENT_ID --revision HEAD_SHA > "../replacement.txt"
 ```
+
+The terminal view escapes directional control characters and removes terminal escape sequences. Redirecting the default output writes the exact replacement in UTF-8, including those characters, without adding a newline. Treat the file as untrusted text. The JSON form includes the same text in `replacement`. Suggestions inside a fenced example are ignored.
 
 Write a draft in a private UTF-8 file. Use a general draft for a review summary. For an inline comment, choose the current path, including on a rename, and select lines in the displayed patch. `RIGHT` selects current lines. `LEFT` selects previous lines, including deletions. For a suggestion, use `RIGHT` and supply only replacement text. An empty input file proposes deleting the selected range.
 
@@ -84,6 +87,12 @@ omniroute review resolve owner/repository 123 CONFIRMATION_CODE applied
 ```
 
 Use `applied` only after seeing the change on GitHub. This removes the matching submitted draft. Use `not-applied` after verifying the change is absent. It keeps the draft so you can preview again. Neither command sends anything to the PR.
+
+### Recover after an interrupted write
+
+Each write publishes a complete private receipt before sending anything to GitHub. The data directory must support hard links. A per-PR lock prevents another client from resolving the receipt during a submission. When a client exits normally, it releases the lock even if GitHub timed out.
+
+If a process was killed and the lock persists, stop every review client sharing the data directory. Check the PR on GitHub and run `review pending`. In the matching local account, repository and PR directory, remove only the abandoned `.receipt.lock` directory and its temporary files. Leave the adjacent `pending.json` in place. If a receipt exists, follow the reconciliation steps above before making another change.
 
 ## Privacy and removal
 

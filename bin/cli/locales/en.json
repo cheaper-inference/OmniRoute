@@ -990,6 +990,7 @@
       "event": "Choose a supported action. Approvals and change requests need a general draft.",
       "label": "Choose an existing label whose current state permits this change.",
       "confirmation": "The confirmation does not match the current review. Request a fresh preview.",
+      "busy": "Another review action holds the receipt lock. Wait for it to finish. If it was interrupted, follow the recovery steps in the CLI review guide.",
       "unconfirmed": "The result is uncertain. Use review pending, check GitHub and record the outcome with review resolve before retrying.",
       "failed": "Could not complete the review action. Check the inputs, local permissions and GitHub CLI access."
     }
