@@ -570,6 +570,92 @@ function antigravityHasArgonField(
   return typeof quotaSummary.hasArgon === "boolean" ? { hasArgon: quotaSummary.hasArgon } : {};
 }
 
+const SYNTHESIZED_QUOTA_GROUPS = [
+  ["gemini", "gemini", "Gemini Models"],
+  ["claude_gpt", "claude", "Claude & GPT Models"],
+  ["gemini_4_argon", "argon", "Gemini 4 Argon"],
+] as const;
+
+function isPastResetAt(resetAt: string | null | undefined, nowMs: number): boolean {
+  if (!resetAt) return false;
+  const resetMs = Date.parse(resetAt);
+  return Number.isFinite(resetMs) && nowMs >= resetMs;
+}
+
+function summarizeFamilyQuota(reported: Array<{ q: UsageQuota }>): {
+  minPct: number;
+  earliestReset: string | null;
+  allUnlimited: boolean;
+} {
+  const nowMs = Date.now();
+  let minPct = 100;
+  let earliestReset: string | null = null;
+  let allUnlimited = true;
+  for (const { q } of reported) {
+    const expired = isPastResetAt(q.resetAt, nowMs);
+    const pct =
+      q.unlimited === true || expired
+        ? 100
+        : Math.max(0, Math.min(100, q.remainingPercentage as number));
+    const resetAt = expired ? null : (q.resetAt ?? null);
+    if (q.unlimited !== true) allUnlimited = false;
+    if (pct < minPct) {
+      minPct = pct;
+      earliestReset = resetAt;
+    } else if (
+      pct === minPct &&
+      resetAt &&
+      (!earliestReset || Date.parse(resetAt) < Date.parse(earliestReset))
+    ) {
+      earliestReset = resetAt;
+    }
+  }
+  return { minPct, earliestReset, allUnlimited };
+}
+
+function synthesizeMissingQuotaGroups(
+  quotaGroups: Array<AntigravityQuotaGroup | Record<string, unknown>>,
+  quotas: Record<string, UsageQuota>
+): void {
+  const existingGroupIds = new Set(quotaGroups.map((group) => String(group.id)));
+  for (const [groupId, family, displayName] of SYNTHESIZED_QUOTA_GROUPS) {
+    if (existingGroupIds.has(groupId)) continue;
+    const familyModels = Object.keys(quotas).filter(
+      (modelKey) => getAntigravityQuotaFamily(modelKey) === family
+    );
+    const reported = familyModels
+      .map((m) => ({ m, q: quotas[m] }))
+      .filter(
+        ({ q }) =>
+          q &&
+          q.fractionReported !== false &&
+          (typeof q.remainingPercentage === "number" || q.unlimited === true)
+      );
+    if (reported.length === 0) continue;
+    const { minPct, earliestReset, allUnlimited } = summarizeFamilyQuota(reported);
+    const used = allUnlimited ? 0 : Math.max(0, Math.round(1000 * (1 - minPct / 100)));
+    quotaGroups.push({
+      id: groupId,
+      displayName,
+      models: familyModels,
+      windows: {
+        session: {
+          window: "session",
+          quotaGroupId: groupId,
+          quotaAggregate: true,
+          used,
+          total: allUnlimited ? 0 : 1000,
+          resetAt: earliestReset,
+          remainingPercentage: minPct,
+          unlimited: allUnlimited,
+          fractionReported: true,
+          quotaSource: "synthesizedFromModels",
+        },
+      },
+    });
+  }
+}
+
 export async function getAntigravityUsage(
   provider: "antigravity" | "agy",
   accessToken?: string,
@@ -758,17 +844,19 @@ export async function getAntigravityUsage(
       };
     }
 
-    const quotaGroups: AntigravityQuotaGroup[] = quotaSummary.groups.map((group) => ({
-      ...group,
-      models: liveModelIds.filter((modelId) => {
-        const family = getAntigravityQuotaFamily(modelId);
-        return (
-          (group.id === "gemini" && family === "gemini") ||
-          (group.id === "claude_gpt" && family === "claude") ||
-          (group.id === "gemini_4_argon" && family === "argon")
-        );
-      }),
-    }));
+    const quotaGroups: Array<AntigravityQuotaGroup | Record<string, unknown>> =
+      quotaSummary.groups.map((group) => ({
+        ...group,
+        models: liveModelIds.filter((modelId) => {
+          const family = getAntigravityQuotaFamily(modelId);
+          return (
+            (group.id === "gemini" && family === "gemini") ||
+            (group.id === "claude_gpt" && family === "claude") ||
+            (group.id === "gemini_4_argon" && family === "argon")
+          );
+        }),
+      }));
+    synthesizeMissingQuotaGroups(quotaGroups, quotas);
 
     return {
       plan,

@@ -100,32 +100,148 @@ function appendClaudeScopes(
     if (model) scopes.push({ id, kind: "scoped", model, windows: [id] });
   }
 }
+function isAntigravityAggregateWindowKey(name: string): boolean {
+  return /^(gemini|claude_gpt|gemini_4_argon)_/.test(name) || name === "argon_weekly";
+}
+function hasFamilyCooldown(familyCooldowns: unknown, family: string): boolean {
+  return (
+    familyCooldowns !== null &&
+    typeof familyCooldowns === "object" &&
+    !Array.isArray(familyCooldowns) &&
+    Object.hasOwn(familyCooldowns, family)
+  );
+}
+function matchesAggregateWindowForFamily(
+  name: string,
+  family: "gemini" | "claude" | "argon"
+): boolean {
+  if (family === "argon") {
+    return name.startsWith("gemini_4_argon_") || name === "argon_weekly";
+  }
+  if (family === "claude") {
+    return name.startsWith("claude_gpt_");
+  }
+  return name.startsWith("gemini_") && !name.startsWith("gemini_4_argon_");
+}
+function hasDirectFamilyEvidence(
+  names: string[],
+  familyCooldowns: unknown,
+  family: "gemini" | "claude" | "argon"
+): boolean {
+  return (
+    names.some(
+      (name) =>
+        matchesAggregateWindowForFamily(name, family) ||
+        (!isAntigravityAggregateWindowKey(name) && getAntigravityQuotaFamily(name) === family)
+    ) || hasFamilyCooldown(familyCooldowns, family)
+  );
+}
 function hasFamilyEvidence(names: string[], familyCooldowns: unknown): boolean {
   return (
     names.some(
-      (name) => /^(gemini|claude_gpt)_/.test(name) || getAntigravityQuotaFamily(name) !== "other"
+      (name) => isAntigravityAggregateWindowKey(name) || getAntigravityQuotaFamily(name) !== "other"
     ) ||
-    (familyCooldowns !== null &&
-      typeof familyCooldowns === "object" &&
-      !Array.isArray(familyCooldowns) &&
-      ["gemini", "claude"].some((family) => Object.hasOwn(familyCooldowns, family)))
+    ["gemini", "claude", "argon"].some((family) => hasFamilyCooldown(familyCooldowns, family))
   );
+}
+function buildInferredGroup(
+  family: "gemini" | "claude" | "argon",
+  names: string[],
+  catalog: Catalog
+) {
+  const familyModels = catalog.filter((model) => getAntigravityQuotaFamily(model) === family);
+  const observed = names.filter(
+    (name) => !isAntigravityAggregateWindowKey(name) && getAntigravityQuotaFamily(name) === family
+  );
+  const models = observed.length ? observed : familyModels;
+  if (!models.length) return null;
+  return {
+    id: family === "claude" ? "claude_gpt" : family === "argon" ? "gemini_4_argon" : family,
+    models,
+  };
 }
 function inferredGroups(names: string[], catalog: Catalog, familyCooldowns: unknown) {
   if (!hasFamilyEvidence(names, familyCooldowns)) return [];
-  return ["gemini", "claude"].flatMap((family) => {
-    const familyModels = catalog.filter((model) => getAntigravityQuotaFamily(model) === family);
-    if (!familyModels.length) return [];
-    const observed = names.filter(
-      (name) => !/^(gemini|claude_gpt)_/.test(name) && getAntigravityQuotaFamily(name) === family
-    );
-    return [
-      {
-        id: family === "claude" ? "claude_gpt" : family,
-        models: observed.length ? observed : familyModels,
-      },
-    ];
+  const groups: Array<{ id: string; models: string[] }> = [];
+  for (const family of ["gemini", "claude"] as const) {
+    const group = buildInferredGroup(family, names, catalog);
+    if (group) groups.push(group);
+  }
+  if (hasDirectFamilyEvidence(names, familyCooldowns, "argon")) {
+    const argonGroup = buildInferredGroup("argon", names, catalog);
+    if (argonGroup) groups.push(argonGroup);
+  }
+  return groups;
+}
+interface AntigravityGroupLike {
+  id: string;
+  models?: unknown;
+}
+
+function resolveAntigravityGroups(
+  usage: Partial<ProviderLimitsCacheEntry>,
+  names: string[],
+  catalog: Catalog,
+  familyCooldowns: unknown
+): AntigravityGroupLike[] {
+  if (!usage.quotaGroups?.length) {
+    return inferredGroups(names, catalog, familyCooldowns);
+  }
+  const groups: AntigravityGroupLike[] = usage.quotaGroups
+    .filter(
+      (group): group is Record<string, unknown> & { id: unknown } =>
+        Boolean(
+          group &&
+            typeof group === "object" &&
+            group.id !== undefined &&
+            group.id !== null &&
+            String(group.id).trim() !== ""
+        )
+    )
+    .map((group) => ({
+      ...group,
+      id: String(group.id),
+    }));
+  const existingIds = new Set(groups.map((group) => group.id));
+  for (const family of ["gemini", "claude", "argon"] as const) {
+    const groupId =
+      family === "claude" ? "claude_gpt" : family === "argon" ? "gemini_4_argon" : "gemini";
+    if (existingIds.has(groupId)) continue;
+    if (!hasDirectFamilyEvidence(names, familyCooldowns, family)) continue;
+    const synthesized = buildInferredGroup(family, names, catalog);
+    if (synthesized) {
+      groups.push(synthesized);
+      existingIds.add(groupId);
+    }
+  }
+  return groups;
+}
+function selectGroupWindows(id: string, names: string[]): string[] {
+  return names.filter((name) => {
+    if (id === "gemini") {
+      return name.startsWith("gemini_") && !name.startsWith("gemini_4_argon_");
+    }
+    return name.startsWith(`${id}_`) || (id === "gemini_4_argon" && name.startsWith("argon_"));
   });
+}
+function resolveGroupAlternatives(
+  group: AntigravityGroupLike,
+  names: string[],
+  catalog: Catalog
+): string[] {
+  const id = group.id;
+  const models = Array.isArray(group.models)
+    ? group.models.filter((model): model is string => typeof model === "string")
+    : [];
+  if (models.length) return [...new Set(models)].sort();
+  const family = id === "claude_gpt" ? "claude" : id === "gemini_4_argon" ? "argon" : id;
+  return [
+    ...new Set(
+      [...names, ...catalog].filter(
+        (model) => !/_(session|weekly)$/.test(model) && getAntigravityQuotaFamily(model) === family
+      )
+    ),
+  ].sort();
 }
 function appendAntigravityScopes(
   scopes: AvailabilityScopeInput[],
@@ -136,25 +252,10 @@ function appendAntigravityScopes(
 ) {
   if (provider !== "antigravity" && provider !== "agy") return;
   const names = Object.keys(usage.quotas || {});
-  const groups = usage.quotaGroups?.length
-    ? usage.quotaGroups
-    : inferredGroups(names, catalog, familyCooldowns);
+  const groups = resolveAntigravityGroups(usage, names, catalog, familyCooldowns);
   for (const group of groups) {
     const id = String(group.id);
-    const models = Array.isArray(group.models)
-      ? group.models.filter((model): model is string => typeof model === "string")
-      : [];
-    const family = id === "claude_gpt" ? "claude" : id;
-    const alternatives = [
-      ...new Set(
-        models.length
-          ? models
-          : [...names, ...catalog].filter(
-              (model) =>
-                !/_(session|weekly)$/.test(model) && getAntigravityQuotaFamily(model) === family
-            )
-      ),
-    ].sort();
+    const alternatives = resolveGroupAlternatives(group, names, catalog);
     const model = alternatives[0];
     if (model)
       scopes.push({
@@ -162,7 +263,7 @@ function appendAntigravityScopes(
         kind: "group",
         model,
         models: alternatives,
-        windows: names.filter((name) => name.startsWith(`${id}_`)),
+        windows: selectGroupWindows(id, names),
       });
   }
   for (const name of names) {
