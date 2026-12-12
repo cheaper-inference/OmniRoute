@@ -137,6 +137,8 @@ import { applyClineProtocolHeaders } from "@/shared/utils/clineAuth";
 import { isProbeContext } from "@/shared/utils/probeOrigin";
 import { assertDispatchUrlAllowed, dispatchGuarded } from "./dispatchPin.ts";
 import { dispatchWithGzipBody } from "./base/gzipRequestBody.ts";
+import { hasConfiguredAnthropicMessagesEndpoint } from "../utils/anthropicMessagesEndpoint.ts";
+import { withProviderCaptureQueryOmitted } from "../utils/providerRequestLogging.ts";
 // Header helpers extracted to a pure leaf; re-exported for external importers
 // (executors + tests) that import them from "./base.ts".
 export {
@@ -711,6 +713,17 @@ export class BaseExecutor {
     if (typeof baseUrl !== "string" || baseUrl.length === 0) return null;
     if (this.config?.format !== "claude" || !baseUrl.includes("/messages")) return null;
 
+    if (
+      hasConfiguredAnthropicMessagesEndpoint(
+        this.provider,
+        credentials?.providerSpecificData?.baseUrl
+      )
+    ) {
+      const url = new URL(baseUrl);
+      if (!url.pathname.includes("/messages")) return null;
+      url.pathname = `${url.pathname.replace(/\/$/, "")}/count_tokens`;
+      return url.href;
+    }
     const [path, query = ""] = baseUrl.split("?");
     const normalizedPath = path.endsWith("/messages")
       ? `${path}/count_tokens`
@@ -721,7 +734,12 @@ export class BaseExecutor {
   async countTokens({ model, body, credentials, signal, log }: CountTokensInput) {
     const url = this.buildCountTokensUrl(model, credentials);
     if (!url) return null;
-    this.assertOutboundUrlAllowed(url); // GHSA-4f49
+    const omitQuery = hasConfiguredAnthropicMessagesEndpoint(
+      this.provider,
+      credentials?.providerSpecificData?.baseUrl
+    );
+    const diagnosticUrl = omitQuery ? url.split("?", 1)[0] : url;
+    this.assertOutboundUrlAllowed(diagnosticUrl); // GHSA-4f49
 
     const headers = this.buildHeaders(credentials, false);
     const requestBody =
@@ -744,16 +762,18 @@ export class BaseExecutor {
     }
 
     try {
-      const response = await dispatchGuarded(
-        this.provider,
-        url,
-        {
-          method: "POST",
-          headers,
-          body: JSON.stringify(requestBody),
-          signal: activeSignal || undefined,
-        },
-        credentials
+      const response = await withProviderCaptureQueryOmitted(omitQuery, () =>
+        dispatchGuarded(
+          this.provider,
+          url,
+          {
+            method: "POST",
+            headers,
+            body: JSON.stringify(requestBody),
+            signal: activeSignal || undefined,
+          },
+          credentials
+        )
       );
 
       const text = await response.text();
@@ -770,9 +790,10 @@ export class BaseExecutor {
 
       return { input_tokens: inputTokens, provider: this.provider, source: "provider" };
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
       log?.debug?.(
         "COUNT_TOKENS",
-        `${this.provider}/${model} real count unavailable: ${error instanceof Error ? error.message : String(error)}`
+        `${this.provider}/${model} real count unavailable: ${message.replaceAll(url, () => diagnosticUrl)}`
       );
       return null;
     } finally {
@@ -788,7 +809,7 @@ export class BaseExecutor {
       stream,
       credentials,
       signal,
-      log,
+      log: logger,
       extendedContext,
       upstreamExtraHeaders,
       clientHeaders,
@@ -806,7 +827,7 @@ export class BaseExecutor {
     // Track per-URL intra-retry attempts to avoid infinite loops
     const retryAttemptsByUrl: Record<number, number> = {};
     // Claude OAuth usage wall (opt-in per connection): see ./claudeUsageLimit.ts.
-    const claudeUsageLimit = new ClaudeUsageLimitGuard(this.provider, log);
+    const claudeUsageLimit = new ClaudeUsageLimitGuard(this.provider, logger);
 
     // Probe-origin dispatches must not consume a refresh-token rotation —
     // routing state untouched; the reactive 401/403 path is probe-guarded
@@ -833,7 +854,7 @@ export class BaseExecutor {
           : null;
 
         const refreshed = await runWithOnPersist(proactiveOnPersist, () =>
-          this.refreshCredentials(credentials, log || null)
+          this.refreshCredentials(credentials, logger || null)
         );
 
         // API-key connections (no refresh token) answer with the shared
@@ -873,7 +894,7 @@ export class BaseExecutor {
           // ─────────────────────────────────────────────────────────────────────
           if (isUnrecoverableRefreshError(refreshed)) {
             const refreshCode = (refreshed as Record<string, unknown>).code;
-            log?.warn?.(
+            logger?.warn?.(
               "TOKEN",
               `${this.provider.toUpperCase()} | proactive refresh returned unrecoverable sentinel (code=${String(refreshCode ?? "unknown")}); keeping stale credentials, deferring to reactive path.`
             );
@@ -897,7 +918,7 @@ export class BaseExecutor {
         // log at error level (not warn), with sanitized message — and let the
         // request continue with stale credentials so the user-visible error
         // surfaces upstream rather than being silently absorbed here.
-        log?.error?.(
+        logger?.error?.(
           "TOKEN",
           `Credential refresh failed for ${this.provider}: ${error instanceof Error ? error.message : String(error)}`
         );
@@ -919,7 +940,7 @@ export class BaseExecutor {
     let maxTokensCeilingRecovered = false; // max_tokens ceiling 400 clamp-and-retry below.
     const azureTokenLimit = createAzureTokenLimitRecovery(this.provider, model, signal);
     let advisorResultsReplaced = false;
-    const copilotIdentity = createCopilotIdentityFallback(this.provider, log);
+    const copilotIdentity = createCopilotIdentityFallback(this.provider, logger);
 
     for (let urlIndex = 0; urlIndex < fallbackCount; urlIndex++) {
       const requestCredentials = withForcedResponsesUpstream(
@@ -928,6 +949,27 @@ export class BaseExecutor {
         activeCredentials
       );
       const url = this.buildUrlForBody(model, body, stream, urlIndex, requestCredentials);
+      const omitUpstreamQuery = hasConfiguredAnthropicMessagesEndpoint(
+        this.provider,
+        requestCredentials?.providerSpecificData?.baseUrl
+      );
+      // Operator-configured queries may authenticate the upstream request.
+      const urlForDiagnostics = (url: string) => (omitUpstreamQuery ? url.split("?", 1)[0] : url);
+      const diagnosticUrl = urlForDiagnostics(url);
+      const logWithoutQuery = (level: keyof ExecutorLog) => (tag: string, message: string) =>
+        logger?.[level]?.(
+          tag,
+          message.replaceAll(url, () => diagnosticUrl)
+        );
+      const log =
+        logger && url !== diagnosticUrl
+          ? {
+              debug: logWithoutQuery("debug"),
+              info: logWithoutQuery("info"),
+              warn: logWithoutQuery("warn"),
+              error: logWithoutQuery("error"),
+            }
+          : logger;
       const headers = this.buildHeaders(
         requestCredentials,
         stream,
@@ -1050,13 +1092,13 @@ export class BaseExecutor {
           signal?.throwIfAborted();
           // GHSA-4f49: guard here (not only next to the first buildUrl) so retries
           // and fallback URLs are validated too, before any bytes leave the host.
-          this.assertOutboundUrlAllowed(requestUrl);
+          this.assertOutboundUrlAllowed(urlForDiagnostics(requestUrl));
           const timeoutController = fetchStartTimeoutMs > 0 ? new AbortController() : null;
           let timeoutId: ReturnType<typeof setTimeout> | null = null;
           if (timeoutController) {
             timeoutId = setTimeout(() => {
               const timeoutError = new Error(
-                `Fetch timeout after ${fetchStartTimeoutMs}ms on ${requestUrl}`
+                `Fetch timeout after ${fetchStartTimeoutMs}ms on ${urlForDiagnostics(requestUrl)}`
               );
               timeoutError.name = "TimeoutError";
               timeoutController.abort(timeoutError);
@@ -1075,7 +1117,7 @@ export class BaseExecutor {
           try {
             // Strict-validation fence (tip) first, then the connect-time DNS-rebinding guard
             // for operator-supplied base URLs (#13330) as the transport.
-            return await validationFetch(
+            const fetchValidated = validationFetch(
               input.validationDispatch,
               this.provider,
               model,
@@ -1102,7 +1144,10 @@ export class BaseExecutor {
                     }
                   )
                 )
-            )(requestUrl, optionsWithSignal);
+            );
+            return await withProviderCaptureQueryOmitted(omitUpstreamQuery, () =>
+              fetchValidated(requestUrl, optionsWithSignal)
+            );
           } finally {
             if (timeoutId) clearTimeout(timeoutId);
           }
@@ -1954,7 +1999,7 @@ export class BaseExecutor {
         return {
           response,
           upstreamHttpSelection: selectHttpResponse(response),
-          url,
+          url: diagnosticUrl,
           headers: finalHeaders,
           transformedBody: serializedBody,
           model: (serializedBody as Record<string, unknown> | null)?.model,

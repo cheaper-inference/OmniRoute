@@ -5,6 +5,10 @@ import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts
 import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
 import { MARTLLM_API_BASE_URL } from "@omniroute/open-sse/config/providers/registry/martllm/index.ts";
 import {
+  buildAnthropicMessagesEndpoint,
+  hasConfiguredAnthropicMessagesEndpoint,
+} from "@omniroute/open-sse/utils/anthropicMessagesEndpoint.ts";
+import {
   GITLAWB_CHAT_URL,
   GITLAWB_MIMO_PRO_ID,
 } from "@omniroute/open-sse/config/providers/registry/gitlawb/index.ts";
@@ -577,7 +581,14 @@ export async function validateProviderApiKey({
         });
       }
 
-      const requestBaseUrl = `${baseUrl}${entry.urlSuffix || ""}`;
+      const configuredBaseUrl = providerSpecificData?.baseUrl;
+      const hasAnthropicEndpoint = hasConfiguredAnthropicMessagesEndpoint(
+        provider,
+        configuredBaseUrl
+      );
+      const requestBaseUrl = hasAnthropicEndpoint
+        ? buildAnthropicMessagesEndpoint(configuredBaseUrl)
+        : `${baseUrl}${entry.urlSuffix || ""}`;
       const requestHeaders = {
         ...(entry.headers || {}),
       };
@@ -595,6 +606,7 @@ export async function validateProviderApiKey({
         headers: requestHeaders,
         providerSpecificData,
         isLocal,
+        configuredAnthropicEndpoint: hasAnthropicEndpoint,
       });
     }
 

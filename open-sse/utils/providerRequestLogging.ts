@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import {
   captureState,
   dispatchContext,
@@ -38,6 +39,7 @@ type FetchInput = Parameters<typeof fetch>[0];
 type FetchInit = Parameters<typeof fetch>[1];
 
 const BODY_METHODS = new Set(["POST", "PUT", "PATCH"]);
+const omitQueryFromCapture = new AsyncLocalStorage<true>();
 const AUTH_BODY_KEYS = new Set([
   "access_token",
   "client_secret",
@@ -66,6 +68,10 @@ export function parseBody(bodyString: string): unknown {
   }
 }
 
+export function withProviderCaptureQueryOmitted<T>(omitQuery: boolean, send: () => T): T {
+  return omitQuery ? omitQueryFromCapture.run(true, send) : send();
+}
+
 async function capturePreparedRequest(
   requestCapture: Capture | null | undefined,
   url: string,
@@ -75,6 +81,7 @@ async function capturePreparedRequest(
   log?: WarnLog | null
 ) {
   if (!requestCapture) return;
+  if (omitQueryFromCapture.getStore()) url = url.split("?", 1)[0];
   try {
     const headerEntries = Array.from(new Headers(headers).entries());
     const latest = requestCapture.latest?.();

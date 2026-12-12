@@ -19,7 +19,11 @@ import {
   normalizeAnthropicHeaderVariants,
   maybeAppendSkillsBeta,
 } from "../config/anthropicHeaders.ts";
-import { isOfficialAnthropicBaseUrl } from "../utils/anthropicHost.ts";
+import { anthropicApiKeyHeaders, isOfficialAnthropicBaseUrl } from "../utils/anthropicHost.ts";
+import {
+  buildAnthropicMessagesEndpoint,
+  hasConfiguredAnthropicMessagesEndpoint,
+} from "../utils/anthropicMessagesEndpoint.ts";
 import { applyOpenRouterRouting } from "../services/openRouterRouting.ts";
 import { errorResponse } from "../utils/error.ts";
 import { applyProviderRequestDefaults } from "../services/providerRequestDefaults.ts";
@@ -426,6 +430,10 @@ export class DefaultExecutor extends BaseExecutor {
       case "gemini":
         return `${this.config.baseUrl}/${model}:${stream ? "streamGenerateContent?alt=sse" : "generateContent"}`;
       default: {
+        const configuredBaseUrl = credentials?.providerSpecificData?.baseUrl;
+        if (hasConfiguredAnthropicMessagesEndpoint(this.provider, configuredBaseUrl)) {
+          return buildAnthropicMessagesEndpoint(configuredBaseUrl);
+        }
         // Honor a user-supplied custom base URL (providerSpecificData.baseUrl) for
         // OpenAI-format providers (e.g. the built-in "openai" provider pointed at a
         // proxy/gateway). Without this, a configured custom base URL was silently
@@ -433,9 +441,8 @@ export class DefaultExecutor extends BaseExecutor {
         // (https://api.openai.com/v1/...). Scoped to openai-format providers so
         // non-OpenAI default-branch providers keep their existing behavior.
         const customBaseUrl =
-          typeof credentials?.providerSpecificData?.baseUrl === "string" &&
-          credentials.providerSpecificData.baseUrl.trim()
-            ? (credentials.providerSpecificData.baseUrl as string)
+          typeof configuredBaseUrl === "string" && configuredBaseUrl.trim()
+            ? configuredBaseUrl
             : null;
         const isOpenAIFormat = !this.config.format || this.config.format === "openai";
         if (customBaseUrl && isOpenAIFormat) {
@@ -533,19 +540,8 @@ export class DefaultExecutor extends BaseExecutor {
       case "claude":
       case "anthropic":
         if (effectiveKey) {
-          headers["x-api-key"] = effectiveKey;
-          // Port of decolua/9router commit b977bf74:
-          // Third-party Anthropic-compatible gateways frequently require
-          // Authorization: Bearer ALONGSIDE x-api-key — without it they
-          // return 401 missing_api_key on every forward. Only emit the
-          // Bearer fallback for non-official upstreams; api.anthropic.com
-          // (and the empty/default baseUrl that targets it) must keep the
-          // x-api-key-only behavior to avoid regressing the official path.
           const baseUrl = credentials?.providerSpecificData?.baseUrl || "";
-          const isOfficial = isOfficialAnthropicBaseUrl(baseUrl);
-          if (!isOfficial) {
-            headers["Authorization"] = `Bearer ${effectiveKey}`;
-          }
+          Object.assign(headers, anthropicApiKeyHeaders(effectiveKey, baseUrl));
         } else if (credentials.accessToken) {
           headers["Authorization"] = `Bearer ${credentials.accessToken}`;
         }

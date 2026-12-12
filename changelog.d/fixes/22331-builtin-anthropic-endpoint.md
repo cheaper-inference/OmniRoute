@@ -1,0 +1,1 @@
+- **fix(providers):** Honor a configured full Messages endpoint for the built-in Anthropic provider without exposing its query in URL diagnostics. ([#22331](https://github.com/cheaper-inference/OmniRoute/pull/22331)) — thanks @makcimbx
