@@ -65,3 +65,24 @@ test("Lunomi sends Chat Completions requests with Bearer auth and preserves the 
   assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${API_KEY}`);
   assert.equal(JSON.parse(String(init?.body)).model, LIVE_MODEL);
 });
+
+test("Lunomi preserves an upstream authentication error and its response body", async (t) => {
+  const error = {
+    error: { message: "Invalid or revoked API key.", type: "authentication_error", code: "401" },
+  };
+  const fetchMock = t.mock.method(globalThis, "fetch", async () =>
+    Response.json(error, { status: 401 })
+  );
+  const executor = await getExecutor("lunomi");
+
+  const { response } = await executor.execute({
+    model: DEFAULT_MODEL,
+    body: { model: DEFAULT_MODEL, messages: [{ role: "user", content: "Hello" }] },
+    stream: false,
+    credentials: { apiKey: API_KEY },
+  });
+
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), error);
+  assert.equal(fetchMock.mock.callCount(), 1);
+});
