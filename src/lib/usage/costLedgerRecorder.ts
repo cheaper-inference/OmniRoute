@@ -36,6 +36,7 @@ export interface CostLedgerRecorderInput {
   success?: boolean;
   timestamp?: string;
   requestId?: string | null;
+  unitPrices?: { input: number; output: number };
 }
 
 /**
@@ -46,9 +47,9 @@ export interface CostLedgerRecorderInput {
 export async function recordLedgerFromCost(input: CostLedgerRecorderInput): Promise<void> {
   if (!input?.apiKeyId) return;
   try {
-    let unitPriceInput = 0;
-    let unitPriceOutput = 0;
-    if (input.provider && input.model) {
+    let unitPriceInput = input.unitPrices?.input ?? 0;
+    let unitPriceOutput = input.unitPrices?.output ?? 0;
+    if (!input.unitPrices && input.provider && input.model) {
       const pricing = await getPricingForModel(input.provider, input.model);
       if (pricing) {
         unitPriceInput = toNumber(pricing.input);

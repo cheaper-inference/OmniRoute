@@ -2,6 +2,7 @@ import { computeCostFromPricing, resolvePricingRow } from "./costCalculator";
 import type { TeamCostRow } from "@/lib/db/teamCostRows";
 import type { TeamCostShape } from "./teamCostShapes";
 import { isCreditMeteredProvider } from "./creditMeteredProviders";
+import { REALTIME_TOKEN_BILLING_UNIT } from "@/shared/constants/realtimeBilling";
 
 export interface TeamCostTotals {
   estimatedListCostUsd: number;
@@ -39,6 +40,10 @@ export function addTeamCosts(total: TeamCostTotals, value: TeamCostTotals) {
   );
 }
 async function listCost(row: TeamCostRow, shape: TeamCostShape, memo: TeamPricingMemo) {
+  if (shape.billingUnit === REALTIME_TOKEN_BILLING_UNIT) {
+    const snapshot = shape.calculatedCostUsd;
+    return { cost: snapshot ?? 0, priced: known(snapshot), failed: false };
+  }
   if (
     row.provider === "__unknown_provider__" ||
     row.model === "__unknown_model__" ||

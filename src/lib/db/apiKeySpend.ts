@@ -2,6 +2,7 @@ import { getDbInstance } from "./core";
 import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
 import { parseApiKeyUsageLimitFields } from "./apiKeyUsageLimitFields";
 import { hasColumn } from "./schemaColumns";
+import { REALTIME_TOKEN_BILLING_UNIT } from "@/shared/constants/realtimeBilling";
 
 interface UsageCostRow {
   storedCost: number | null;
@@ -66,7 +67,8 @@ export function getApiKeySpendRows(apiKeyId: string, sinceIso: string): UsageCos
         COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
         COALESCE(SUM(COALESCE(provider_cost_usd, calculated_cost_usd)), 0) as storedCost,
         SUM(CASE WHEN billing_unit IS NOT NULL AND COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN 1 ELSE 0 END) as unpricedUnitRequests,
-        COALESCE(SUM(CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN 1 ELSE 0 END), 0) as unmeteredRequests,
+        COALESCE(SUM(CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL
+          AND COALESCE(billing_unit, '') <> '${REALTIME_TOKEN_BILLING_UNIT}' THEN 1 ELSE 0 END), 0) as unmeteredRequests,
         COALESCE(SUM(CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_input ELSE 0 END), 0) as promptTokens,
         COALESCE(SUM(CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_output ELSE 0 END), 0) as completionTokens,
         COALESCE(SUM(CASE WHEN COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN tokens_cache_read ELSE 0 END), 0) as cacheReadTokens,
@@ -81,7 +83,8 @@ export function getApiKeySpendRows(apiKeyId: string, sinceIso: string): UsageCos
           billing_unit IS NULL OR billing_unit != 'request'
           OR COALESCE(provider_cost_usd, calculated_cost_usd) IS NOT NULL
         )
-        AND (success = 1 OR COALESCE(provider_cost_usd, calculated_cost_usd) IS NOT NULL)
+        AND (success = 1 OR COALESCE(provider_cost_usd, calculated_cost_usd) IS NOT NULL
+          OR billing_unit = '${REALTIME_TOKEN_BILLING_UNIT}')
       GROUP BY LOWER(provider), LOWER(model), serviceTier
     `
     )

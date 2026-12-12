@@ -1,4 +1,5 @@
 /** Project a stored combo onto a dispatch surface before credentials, scoring or attempts. */
+import { isRealtimeModel } from "@omniroute/open-sse/config/realtimeRegistry.ts";
 import { SEARCH_PROVIDERS } from "@omniroute/open-sse/config/searchRegistry.ts";
 import { WEB_FETCH_PROVIDERS } from "@omniroute/open-sse/config/webFetchProviders.ts";
 import { getImageModelEntry, isImageOnlyModel } from "@omniroute/open-sse/config/imageRegistry.ts";
@@ -113,6 +114,7 @@ export function targetSupportsEndpoint(
     return entry !== null && (endpoint === "image-edits" || entry.editOnly !== true);
   }
   const modelId = modelStr.includes("/") ? modelStr.slice(modelStr.indexOf("/") + 1) : modelStr;
+  if (isRealtimeModel(provider, modelId)) return false;
   const mediaCatalog = MEDIA_ENDPOINT_CATALOGS[endpoint];
   if (mediaCatalog) return catalogHasModel(mediaCatalog(provider), modelId, modelStr) ?? true;
   if (endpoint === "audio-generation") return provider === "elevenlabs";

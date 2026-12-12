@@ -10,6 +10,7 @@
  * The flag is read before any catalog lookup, so with the flag off the guard
  * costs no extra DB read per request.
  */
+import { isRealtimeModel } from "@omniroute/open-sse/config/realtimeRegistry";
 import { getActiveSyncedCatalog } from "@/lib/db/models/activeSyncedCatalog";
 import { getComboByName } from "@/lib/db/combos";
 import {
@@ -36,6 +37,7 @@ type TaggedModel = {
 const ENDPOINT_ROUTE: Record<string, string> = {
   chat: "/v1/chat/completions",
   responses: "/v1/responses",
+  realtime: "/v1/realtime",
   embeddings: "/v1/embeddings",
   rerank: "/v1/rerank",
   images: "/v1/images/generations",
@@ -72,9 +74,8 @@ export function getModelEndpointMismatchMessage(
   const alternatives = [
     ...new Set(
       supported
-        .map((endpoint) => ENDPOINT_ROUTE[endpoint])
-        .filter((path): path is string => Boolean(path))
-        .map((path) => "POST " + path)
+        .filter((endpoint) => Object.hasOwn(ENDPOINT_ROUTE, endpoint))
+        .map((endpoint) => (endpoint === "realtime" ? "GET " : "POST ") + ENDPOINT_ROUTE[endpoint])
     ),
   ];
   // Routes are prefixed with the HTTP method: errorResponse() sanitizes absolute
@@ -101,8 +102,12 @@ export async function getRequestedModelEndpointMismatch(
   const provider = fullModelId.slice(0, slash);
   const modelId = fullModelId.slice(slash + 1);
   try {
-    const catalog = await getActiveSyncedCatalog(provider);
-    const model = catalog.models.find((row) => row.id === modelId);
+    const model = isRealtimeModel(provider, modelId)
+      ? {
+          supportedEndpoints: ["realtime"],
+          endpointCapabilitySource: "inferred",
+        }
+      : (await getActiveSyncedCatalog(provider)).models.find((row) => row.id === modelId);
     const rejection = getModelEndpointMismatchMessage(fullModelId, model, requested);
     if (!rejection) return null;
     // An exact stored combo wins over a provider-shaped name collision.

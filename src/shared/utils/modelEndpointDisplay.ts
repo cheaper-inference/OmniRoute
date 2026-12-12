@@ -1,3 +1,5 @@
+import { isRealtimeModel } from "@omniroute/open-sse/config/realtimeRegistry";
+
 import {
   isTrustedEndpointCapabilitySource,
   normalizeModelSupportedEndpoints,
@@ -38,6 +40,8 @@ export function resolveModelEndpointDisplay(
   supportedEndpoints?: readonly string[],
   source?: string
 ): { endpoints: string[]; source: string | undefined } {
+  if (source !== "operator" && isRealtimeModel(provider, modelId))
+    return { endpoints: ["realtime"], source: "inferred" };
   if (provider === "openai" && !isTrustedEndpointCapabilitySource(source)) {
     const id = modelId.startsWith("openai/") ? modelId.slice("openai/".length) : modelId;
     if (CHAT_AND_RESPONSES.has(id)) return { endpoints: ["chat", "responses"], source: "inferred" };

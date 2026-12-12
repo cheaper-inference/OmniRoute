@@ -10,6 +10,7 @@ import type { VertexModelMetadataProvenance } from "@/lib/providerModels/vertexM
 import { CANONICAL_EFFORT_VALUES } from "@/shared/reasoning/effortStandardization";
 import { isObsoleteKiroModelAlias } from "@omniroute/open-sse/services/kiroModels.ts";
 import { filterSelectableModels } from "@omniroute/open-sse/services/modelLifecycle.ts";
+import { isRealtimeModel } from "@omniroute/open-sse/config/realtimeRegistry";
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { isCompatibleFreeImportProvider } from "@/shared/utils/freeModels";
 import { hasPayloadFreeEvidence, hasPayloadPaidEvidence } from "@/shared/utils/payloadFreeEvidence";
@@ -621,23 +622,30 @@ export function normalizeDiscoveredModels(
 
     const hasNonChatCaps = declaredEndpointsFromCaps.some((e) => e !== "chat");
 
-    const supportedEndpoints = Array.isArray(record.supportedEndpoints)
-      ? Array.from(
-          new Set(
-            record.supportedEndpoints
-              .map((endpoint) => toNonEmptyString(endpoint))
-              .filter((endpoint): endpoint is string => Boolean(endpoint))
-          )
-        ).sort()
-      : hasNonChatCaps
-        ? Array.from(new Set(declaredEndpointsFromCaps)).sort()
-        : modality.isEmbedding
-          ? ["embeddings"]
-          : modality.isRerank
-            ? ["rerank"]
-            : modality.isImage
-              ? ["images"]
-              : undefined;
+    const realtime = Boolean(
+      providerId &&
+      record.endpointCapabilitySource !== "operator" &&
+      isRealtimeModel(providerId, id)
+    );
+    const supportedEndpoints = realtime
+      ? ["realtime"]
+      : Array.isArray(record.supportedEndpoints)
+        ? Array.from(
+            new Set(
+              record.supportedEndpoints
+                .map((endpoint) => toNonEmptyString(endpoint))
+                .filter((endpoint): endpoint is string => Boolean(endpoint))
+            )
+          ).sort()
+        : hasNonChatCaps
+          ? Array.from(new Set(declaredEndpointsFromCaps)).sort()
+          : modality.isEmbedding
+            ? ["embeddings"]
+            : modality.isRerank
+              ? ["rerank"]
+              : modality.isImage
+                ? ["images"]
+                : undefined;
 
     // #16929 provenance. Only a parser that genuinely reads the upstream's own
     // capability declaration (e.g. Gemini supportedGenerationMethods or Mistral capabilities) stamps
@@ -646,10 +654,11 @@ export function normalizeDiscoveredModels(
     // from heuristics or fixed defaults, so it stays unmarked (= defaulted, never
     // gating). Id/type modality inference applies only when no array was supplied.
     // "defaulted" is left off the row so chat rows keep the tip's exact shape.
-    const endpointCapabilitySource: SyncedAvailableModel["endpointCapabilitySource"] =
-      record.endpointCapabilitySource === "operator" ||
-      record.endpointCapabilitySource === "declared" ||
-      record.endpointCapabilitySource === "inferred"
+    const endpointCapabilitySource: SyncedAvailableModel["endpointCapabilitySource"] = realtime
+      ? "inferred"
+      : record.endpointCapabilitySource === "operator" ||
+          record.endpointCapabilitySource === "declared" ||
+          record.endpointCapabilitySource === "inferred"
         ? record.endpointCapabilitySource
         : !Array.isArray(record.supportedEndpoints) && hasNonChatCaps
           ? "declared"
@@ -658,15 +667,16 @@ export function normalizeDiscoveredModels(
             ? "inferred"
             : undefined;
 
-    const apiFormat =
-      toNonEmptyString(record.apiFormat) ||
-      (modality.isEmbedding
-        ? "embeddings"
-        : modality.isRerank
-          ? "rerank"
-          : modality.isImage
-            ? "images-generations"
-            : undefined);
+    const apiFormat = realtime
+      ? "realtime"
+      : toNonEmptyString(record.apiFormat) ||
+        (modality.isEmbedding
+          ? "embeddings"
+          : modality.isRerank
+            ? "rerank"
+            : modality.isImage
+              ? "images-generations"
+              : undefined);
 
     const topProvider = asRecord(record.top_provider);
 

@@ -46,6 +46,8 @@ export interface CheckKeyQuotaDeps {
 
 export interface RecordKeyQuotaDeps {
   now?: () => number;
+  /** Realtime records the request at dispatch, before usage tokens arrive. */
+  countRequest?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -163,7 +165,7 @@ export function recordKeyQuotaUsage(
   const nowMs = (deps.now ?? Date.now)();
   try {
     if (billableTokens > 0) incrementKeyQuotaCounter(apiKeyId, "tpm", billableTokens, nowMs);
-    incrementKeyQuotaCounter(apiKeyId, "rpm", 1, nowMs);
+    if (deps.countRequest !== false) incrementKeyQuotaCounter(apiKeyId, "rpm", 1, nowMs);
   } catch {
     // B29 — drift acceptable; never propagate.
   }

@@ -31,6 +31,7 @@ Each deployment serves its own copy of the spec at `/openapi.yaml`, generated fr
 - [Batches API](#batches-api)
 - [Search API](#search-api)
 - [WebSocket Streaming](#websocket-streaming)
+- [Native Realtime WebSocket](#native-realtime-websocket)
 - [Quotas & Issues Reporting](#quotas--issues-reporting)
 - [Semantic Cache](#semantic-cache)
 - [CLIProxyAPI Management Compatibility](#cliproxyapi-management-compatibility)
@@ -1180,6 +1181,85 @@ The CLI upgrades `base_url + /responses` to a WebSocket and OmniRoute tunnels it
 to the selected codex OAuth connection. Validated end-to-end against the local
 server: ChatGPT returns `codex.rate_limits` + `response.created` and streams the
 completion.
+
+---
+
+## Native Realtime WebSocket
+
+Connect from a backend WebSocket client to
+`wss://<omniroute-host>/v1/realtime?model=openai/gpt-realtime`.
+The same upgrade is available at `/api/v1/realtime`. Send an OmniRoute client
+API key in the `Authorization: Bearer <key>` handshake header and configure an
+OpenAI API-key connection with access to the requested Realtime model in
+OmniRoute. Use `ws://` for local loopback testing.
+
+The gateway pins each session to a provider connection and relays the provider's
+native events. The initial adapter supports OpenAI Realtime. A plain HTTP
+`GET` that passes the standard HTTP authentication checks receives
+`426 Upgrade Required`. Deployments behind a reverse proxy must forward
+WebSocket upgrades and the authorization header to the OmniRoute server.
+
+Native events bypass the HTTP chat pipeline's content transformations and
+guardrails. OmniRoute records usage from the provider's final report for each
+response. If the connection drops early, final usage for the last response may
+be unavailable.
+
+### Turn detection and response policy
+
+After `session.created`, configure audio with `session.update`. Keys without
+applicable request, token, or spending limits, throttling, or access schedules can
+use OpenAI's native voice activity detection (VAD) to generate responses
+automatically. These rules also include limits inherited from OmniRoute defaults
+or a billing team. See the [OpenAI VAD guide](https://developers.openai.com/api/docs/guides/realtime-vad).
+
+When any of these rules applies, the client must start each response explicitly
+so OmniRoute can check the key's policy before generation.
+
+1. Set `session.audio.input.turn_detection` to `null` to disable VAD, or use
+   `server_vad` or `semantic_vad` with `create_response: false`. Leave
+   `idle_timeout_ms` disabled. VAD can still interrupt an active response with
+   `interrupt_response: true`.
+2. Wait for the upstream `session.updated` event to confirm the setting before
+   sending audio. Stream Base64-encoded PCM chunks with
+   `input_audio_buffer.append`. Send `input_audio_buffer.commit` when turn
+   detection is off, or let VAD commit the turn.
+3. Send `response.create` after the turn is committed. Wait for
+   `response.done` before starting another response. The gateway closes the
+   connection with WebSocket code `1008` if an audio event arrives before the
+   required confirmation or the session violates the response policy.
+
+Receive audio in `response.output_audio.delta` events. Conversation context
+persists across turns on the same connection. For push-to-talk interruption,
+cancel an active response with `response.cancel` and use
+`conversation.item.truncate` with the duration already played. See the
+[OpenAI Realtime conversation guide](https://developers.openai.com/api/docs/guides/realtime-conversations).
+
+### Speech-to-speech smoke test
+
+Use two short recordings in raw signed PCM16 little-endian at 24 kHz, mono.
+For the default test, say “Please remember the phrase violet lighthouse. Reply
+only OK.” for the first recording and “What exact phrase did I ask you to
+remember? Say only that phrase.” for the second.
+
+If needed, convert each recording using FFmpeg:
+
+```bash
+ffmpeg -i remember.wav -ac 1 -ar 24000 -f s16le remember.pcm
+ffmpeg -i recall.wav -ac 1 -ar 24000 -f s16le recall.pcm
+```
+
+With `OMNIROUTE_API_KEY` set in your environment, run:
+
+```bash
+node scripts/test/realtime-smoke.mjs \
+  --url 'ws://127.0.0.1:20128/v1/realtime?model=openai/gpt-realtime' \
+  --first-audio remember.pcm --second-audio recall.pcm
+```
+
+The smoke test checks that both speech turns produce audio, the second turn
+recalls the phrase, and a separate response can be cancelled and truncated.
+Use `--expect` to check a different phrase. The test reports results and audio
+byte counts without printing credentials, event payloads, or transcripts.
 
 ---
 

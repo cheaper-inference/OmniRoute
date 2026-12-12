@@ -22,6 +22,10 @@ import { resolveUsageProvenance } from "./callContentProvenance";
 import { getDbInstance } from "../db/core";
 import { resolveBillingTeamIdForApiKeyAt } from "../db/teams";
 import { resolveProviderId } from "@/shared/constants/providers";
+import {
+  REALTIME_COST_SERVICE_TIER,
+  REALTIME_TOKEN_BILLING_UNIT,
+} from "@/shared/constants/realtimeBilling";
 import { recordPersistedUsageMetrics } from "@/lib/observability/usageMetrics";
 import {
   resolveOrphanedUsageAccountIdentity,
@@ -153,7 +157,10 @@ function prepareEntry(
   return {
     entry,
     timestamp,
-    serviceTier: normalizeServiceTier(entry.serviceTier ?? entry.service_tier),
+    serviceTier:
+      entry.billingUnit === REALTIME_TOKEN_BILLING_UNIT
+        ? REALTIME_COST_SERVICE_TIER
+        : normalizeServiceTier(entry.serviceTier ?? entry.service_tier),
     // Ordinary terminal writes always resolve ownership from effective history.
     // Historical snapshot restoration belongs to the authenticated JSON importer.
     billingTeamId: resolveBillingTeamIdForApiKeyAt(entry.apiKeyId, timestamp),

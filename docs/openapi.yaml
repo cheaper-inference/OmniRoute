@@ -1659,6 +1659,53 @@ paths:
         "502":
           description: All upstream providers failed
 
+  /api/v1/realtime:
+    get:
+      tags: [Chat]
+      summary: Native Realtime WebSocket
+      description: >-
+        Upgrade to a provider-native Realtime WebSocket. The initial adapter
+        supports OpenAI Realtime. The gateway pins each session to an OpenAI
+        connection and relays its native JSON events. The same upgrade is
+        available at `/v1/realtime`. Sessions with applicable request, token
+        or spending limits, throttling, or access schedules require explicit
+        `response.create` events. Before sending audio in such a session, wait
+        for `session.updated` to confirm that automatic responses are disabled.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: model
+          in: query
+          description: Realtime conversation model. Use a provider prefix to select the adapter.
+          required: true
+          schema:
+            type: string
+          example: openai/gpt-realtime
+      responses:
+        "101":
+          description: WebSocket upgrade successful
+        "400":
+          description: Invalid handshake or unsupported model
+        "401":
+          description: Missing or invalid OmniRoute API key
+        "403":
+          description: Access denied by policy
+        "426":
+          description: Upgrade Required for a plain HTTP GET that passes HTTP authentication
+          headers:
+            Upgrade:
+              schema:
+                type: string
+                enum: [websocket]
+        "429":
+          description: Applicable quota, rate limit, or API key session limit reached
+        "502":
+          description: Upstream Realtime connection failed
+        "503":
+          description: Realtime gateway or provider connection unavailable
+        "504":
+          description: Realtime WebSocket handshake timed out
+
   /api/v1/ws:
     get:
       tags: [Chat]
