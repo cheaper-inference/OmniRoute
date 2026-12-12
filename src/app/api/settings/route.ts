@@ -35,6 +35,7 @@ import {
   verifyManagementPassword,
 } from "@/lib/auth/managementPassword";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { resolveVersionProbe } from "@/lib/acp/versionProbe";
 import { maskSecretSettings, unchangedSecretSettingKeys } from "@/lib/api/settingsSecrets";
 import { requireOperatorCredential } from "@/lib/api/operatorCredential";
 import { isPaidModelTarget } from "@/shared/utils/freeModels";
@@ -436,6 +437,32 @@ export async function PATCH(request: Request) {
       attemptedKeys
     );
     if (operatorOnly) return operatorOnly;
+
+    // #21010: customAgents configures local ACP executables/probes and must require
+    // management authentication even in open mode (requireLogin=false), plus the same
+    // static binary allowlist and version-flag probe validation as POST /api/acp/agents.
+    if ("customAgents" in validation.data) {
+      const customAgentsAuthError = await requireManagementAuth(request, {
+        alwaysRequireAuth: true,
+      });
+      if (customAgentsAuthError) {
+        emitSettingsFailureAudit(request, actor, "CUSTOM_AGENTS_AUTH_REQUIRED", attemptedKeys);
+        return customAgentsAuthError;
+      }
+      const invalidAgent = (body.customAgents ?? []).find(
+        (agent) => !resolveVersionProbe(agent.binary, agent.versionCommand, true)
+      );
+      if (invalidAgent) {
+        emitSettingsFailureAudit(request, actor, "INVALID_CUSTOM_AGENT", attemptedKeys);
+        return NextResponse.json(
+          {
+            error:
+              "Invalid customAgents entry: binary must be an allowlisted bare CLI name with a recognized version flag",
+          },
+          { status: 400 }
+        );
+      }
+    }
 
     // Sanitize model lockout settings: clamp values to valid bounds.
     if (body.modelLockout) {

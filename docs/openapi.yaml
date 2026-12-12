@@ -11133,6 +11133,7 @@ paths:
         - Acp
       summary: "DELETE acp › agents"
       x-loopback-only: true
+      x-always-protected: true
       responses:
         "200":
           description: OK
@@ -11141,6 +11142,7 @@ paths:
         - Acp
       summary: "GET acp › agents"
       x-loopback-only: true
+      x-always-protected: true
       responses:
         "200":
           description: OK
@@ -11149,6 +11151,7 @@ paths:
         - Acp
       summary: "POST acp › agents"
       x-loopback-only: true
+      x-always-protected: true
       responses:
         "200":
           description: OK
