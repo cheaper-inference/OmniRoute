@@ -141,7 +141,7 @@ export type { UsageFetcherProvider } from "./usage/fetcherProviders.ts";
  */
 export async function getUsageForProvider(
   connection: UsageProviderConnection,
-  options: { forceRefresh?: boolean; includePlan?: boolean } = {}
+  options: { forceRefresh?: boolean; bypassQuotaCache?: boolean; includePlan?: boolean } = {}
 ) {
   const { id, provider, accessToken, apiKey, providerSpecificData, projectId, email } = connection;
 

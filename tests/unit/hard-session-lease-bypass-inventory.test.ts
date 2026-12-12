@@ -402,6 +402,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // with the one the fetch used (an edit during the fetch retires the reading). It is a
     // read-back guard, never selection or dispatch, so the class stays the same.
     "src/lib/usage/providerLimits.ts": 5,
+    // After clearing recovered Antigravity family locks via mergeConnectionProviderSpecificData,
+    // re-reads the row by id only to return the refreshed connection state — a state read-back,
+    // never connection selection or dispatch, so class C (same shape as glmResetCardRecovery.ts).
+    "src/lib/usage/providerLimits/antigravityFamilyLockRecovery.ts": 1,
     // #4305 port: after a confirmed reset-credit redemption (whose caller already passed
     // the auxiliary-lease gate) the row is re-read only to check its terminal/codex-scope
     // state before lifting the local quota cooldown — a state read, never connection
