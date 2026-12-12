@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useDisplayTimeZone } from "@/shared/hooks/useDisplayTimeZone";
 import Button from "./Button";
 import Card from "./Card";
+import SegmentedControl from "./SegmentedControl";
 import TokenBreakdownCards from "./analytics/TokenBreakdownCards";
 import Icon from "./Icon";
 import { CardSkeleton } from "./Loading";
@@ -38,10 +39,13 @@ import {
 // ============================================================================
 
 const TOKEN_DISPLAY_MODE_KEY = "omniroute:analytics-token-display-mode";
+const BILLING_FILTER_KEY = "omniroute:analytics-billing-filter";
 const ANALYTICS_REFRESH_INTERVAL_MS = 30_000;
 export type TokenDisplayMode = "compact" | "exact";
+export type BillingFilterMode = "all" | "api" | "subscription";
 
 const tokenDisplayListeners = new Set<() => void>();
+const billingFilterListeners = new Set<() => void>();
 
 function subscribeToTokenDisplayMode(listener: () => void): () => void {
   tokenDisplayListeners.add(listener);
@@ -66,6 +70,29 @@ function writeTokenDisplayMode(mode: TokenDisplayMode): void {
   for (const listener of tokenDisplayListeners) listener();
 }
 
+function subscribeToBillingFilter(listener: () => void): () => void {
+  billingFilterListeners.add(listener);
+  return () => {
+    billingFilterListeners.delete(listener);
+  };
+}
+
+function readBillingFilter(): BillingFilterMode {
+  try {
+    if (typeof window === "undefined") return "all";
+    const saved = localStorage.getItem(BILLING_FILTER_KEY);
+    if (saved === "all" || saved === "api" || saved === "subscription") return saved;
+  } catch {}
+  return "all";
+}
+
+function writeBillingFilter(mode: BillingFilterMode): void {
+  try {
+    localStorage.setItem(BILLING_FILTER_KEY, mode);
+  } catch {}
+  for (const listener of billingFilterListeners) listener();
+}
+
 /**
  * Render usage analytics for the selected date range and API keys.
  * Fetch the corresponding usage summary and breakdowns while preserving the user's
@@ -87,8 +114,18 @@ export default function UsageAnalytics() {
     () => "compact" as TokenDisplayMode
   );
 
+  const billingFilter = useSyncExternalStore(
+    subscribeToBillingFilter,
+    readBillingFilter,
+    () => "all" as BillingFilterMode
+  );
+
   const handleToggleDisplayMode = useCallback((mode: TokenDisplayMode) => {
     writeTokenDisplayMode(mode);
+  }, []);
+
+  const handleBillingFilterChange = useCallback((mode: BillingFilterMode) => {
+    writeBillingFilter(mode);
   }, []);
 
   // Custom date range state
@@ -108,6 +145,9 @@ export default function UsageAnalytics() {
     // This page labels the value as an estimate, so opt into token-price
     // equivalents for flat-rate subscriptions without changing API defaults.
     params.set("includeFlatRateEstimates", "true");
+    if (billingFilter !== "all") {
+      params.set("billingType", billingFilter);
+    }
     if (range === "custom" && customStart && customEnd) {
       params.set("startDate", customStart);
       params.set("endDate", customEnd);
@@ -116,7 +156,7 @@ export default function UsageAnalytics() {
       params.set("apiKeyIds", selectedApiKeys.join(","));
     }
     return params.toString();
-  }, [range, customStart, customEnd, selectedApiKeys, timeZone]);
+  }, [range, customStart, customEnd, selectedApiKeys, timeZone, billingFilter]);
 
   const fetchAnalytics = useCallback(
     async (signal: AbortSignal) => {
@@ -316,6 +356,20 @@ export default function UsageAnalytics() {
             </Button>
           </div>
 
+          {/* Billing Type Filter (All vs API Billing vs Subscription) */}
+          <SegmentedControl
+            semantics="radio"
+            size="sm"
+            aria-label={t("billingFilterLabel")}
+            value={billingFilter}
+            onChange={(next) => handleBillingFilterChange(next as BillingFilterMode)}
+            options={[
+              { value: "all", label: t("billingFilterAll") },
+              { value: "api", label: t("billingFilterApi") },
+              { value: "subscription", label: t("billingFilterSubscription") },
+            ]}
+          />
+
           {/* API Key Filter */}
           <ApiKeyFilterDropdown
             available={availableApiKeys}
@@ -391,6 +445,13 @@ export default function UsageAnalytics() {
               format={(value) => fmtCost(value, locale)}
               integer={false}
             />
+          }
+          subValue={
+            billingFilter === "api"
+              ? t("billingCostHintApi")
+              : billingFilter === "subscription"
+                ? t("billingCostHintSubscription")
+                : t("billingCostHintAll")
           }
           tooltip={
             s.totalCost !== undefined && s.totalCost !== null

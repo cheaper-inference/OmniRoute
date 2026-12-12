@@ -1,4 +1,6 @@
 import { ESTIMATED_USAGE_SQL, UNKNOWN_USAGE_SQL } from "../usageEvidenceAggregates";
+import { buildAggregatedBillingFilterWhere, buildRawBillingFilterWhere } from "./billingFilterSql";
+import type { AnalyticsBillingFilter } from "@/lib/usage/subscriptionBilling";
 /**
  * db/usageAnalytics/sources.ts — Pure SQL source-string builders for usage analytics.
  *
@@ -28,6 +30,8 @@ export interface BuildUnifiedSourceOptions {
   apiKeyWhere: string;
   /** Named-param entries for the apiKey placeholders (apiKey0, apiKey1, …). */
   apiKeyParams: AnalyticsParams;
+  /** Optional billing-type filter ("all" | "api" | "subscription"). Defaults to "all". */
+  billingFilter?: AnalyticsBillingFilter;
 }
 
 export interface UnifiedSourceResult {
@@ -64,61 +68,97 @@ const SUMMARY_COST_COLUMNS = `
           0 as cost_tokens_cache_creation,
           0 as cost_tokens_reasoning`;
 
-/**
- * Builds the UNION subquery that merges recent `usage_history` rows with
- * older `daily_usage_summary` aggregates, preventing double-counting and
- * preventing api_key leakage from summary rows.
- *
- * The returned `unifiedSource` is a parenthesised subquery suitable for use
- * as `FROM ${unifiedSource} AS _u`.  All WHERE filters are embedded inside
- * the subquery — no additional outer WHERE is needed.
- */
-export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSourceResult {
-  const { sinceIso, untilIso, rawCutoffDate, apiKeyWhere, apiKeyParams } = opts;
-  const sinceDate = sinceIso?.split("T")[0] ?? null;
+interface BuildSourceClausesResult {
+  needsAggregated: boolean;
+  rawWhere: string;
+  aggWhere: string;
+  params: AnalyticsParams;
+}
 
-  // Include summaries only when the window starts before rawCutoffDate and no api_key filter is active.
-  const needsAggregated = (!sinceDate || sinceDate < rawCutoffDate) && !apiKeyWhere;
+function buildParamName(paramPrefix: string, name: string): string {
+  return paramPrefix ? `${paramPrefix}${name[0].toUpperCase()}${name.slice(1)}` : name;
+}
 
-  const unifiedParams: AnalyticsParams = {};
+function buildRawConditions(
+  opts: BuildUnifiedSourceOptions,
+  needsAggregated: boolean,
+  paramPrefix: string,
+  params: AnalyticsParams
+): string[] {
+  const { sinceIso, untilIso, rawCutoffDate, apiKeyWhere, apiKeyParams, billingFilter } = opts;
+  const conditions: string[] = [];
 
-  // Floor raw rows at rawCutoffDate when summary rows are included to avoid double-counting.
-  const rawConditions: string[] = [];
   if (needsAggregated) {
-    rawConditions.push("timestamp >= @rawCutoff");
-    unifiedParams.rawCutoff = rawCutoffDate;
+    const rawCutoffKey = buildParamName(paramPrefix, "rawCutoff");
+    conditions.push(`timestamp >= @${rawCutoffKey}`);
+    params[rawCutoffKey] = rawCutoffDate;
   } else if (sinceIso) {
-    rawConditions.push("timestamp >= @since");
-    unifiedParams.since = sinceIso;
+    const sinceKey = buildParamName(paramPrefix, "since");
+    conditions.push(`timestamp >= @${sinceKey}`);
+    params[sinceKey] = sinceIso;
   }
   if (untilIso) {
-    rawConditions.push("timestamp <= @until");
-    unifiedParams.until = untilIso;
+    const untilKey = buildParamName(paramPrefix, "until");
+    conditions.push(`timestamp <= @${untilKey}`);
+    params[untilKey] = untilIso;
   }
   if (apiKeyWhere) {
-    rawConditions.push(apiKeyWhere);
-    Object.assign(unifiedParams, apiKeyParams);
+    conditions.push(apiKeyWhere);
+    Object.assign(params, apiKeyParams);
   }
-  const rawWhere = rawConditions.length > 0 ? `WHERE ${rawConditions.join(" AND ")}` : "";
+  const rawBillingWhere = buildRawBillingFilterWhere(billingFilter ?? "all", "usage_history");
+  if (rawBillingWhere) conditions.push(rawBillingWhere);
+  return conditions;
+}
 
-  // Aggregated leg: bounded strictly before rawCutoffDate so it never overlaps raw.
-  const aggConditions: string[] = [];
-  if (needsAggregated) {
-    if (sinceIso) {
-      aggConditions.push("date >= @sinceDate");
-      unifiedParams.sinceDate = sinceDate!;
-    }
-    if (untilIso) {
-      aggConditions.push("date <= @untilDate");
-      unifiedParams.untilDate = untilIso.split("T")[0];
-    }
-    aggConditions.push("date < @rawCutoffDate");
-    unifiedParams.rawCutoffDate = rawCutoffDate;
+function buildAggConditions(
+  opts: BuildUnifiedSourceOptions,
+  sinceDate: string | null,
+  paramPrefix: string,
+  params: AnalyticsParams
+): string[] {
+  const { sinceIso, untilIso, rawCutoffDate, billingFilter } = opts;
+  const conditions: string[] = [];
+  if (sinceIso) {
+    const sinceDateKey = buildParamName(paramPrefix, "sinceDate");
+    conditions.push(`date >= @${sinceDateKey}`);
+    params[sinceDateKey] = sinceDate!;
   }
-  const aggWhere = aggConditions.length > 0 ? `WHERE ${aggConditions.join(" AND ")}` : "";
-  const unifiedSource = needsAggregated
-    ? `(
-        SELECT
+  if (untilIso) {
+    const untilDateKey = buildParamName(paramPrefix, "untilDate");
+    conditions.push(`date <= @${untilDateKey}`);
+    params[untilDateKey] = untilIso.split("T")[0];
+  }
+  const rawCutoffDateKey = buildParamName(paramPrefix, "rawCutoffDate");
+  conditions.push(`date < @${rawCutoffDateKey}`);
+  params[rawCutoffDateKey] = rawCutoffDate;
+  const aggBillingWhere = buildAggregatedBillingFilterWhere(billingFilter ?? "all");
+  if (aggBillingWhere) conditions.push(aggBillingWhere);
+  return conditions;
+}
+
+function buildSourceClauses(
+  opts: BuildUnifiedSourceOptions,
+  paramPrefix = ""
+): BuildSourceClausesResult {
+  const sinceDate = opts.sinceIso?.split("T")[0] ?? null;
+  const needsAggregated = (!sinceDate || sinceDate < opts.rawCutoffDate) && !opts.apiKeyWhere;
+  const params: AnalyticsParams = {};
+  const rawConditions = buildRawConditions(opts, needsAggregated, paramPrefix, params);
+  const aggConditions = needsAggregated
+    ? buildAggConditions(opts, sinceDate, paramPrefix, params)
+    : [];
+
+  return {
+    needsAggregated,
+    rawWhere: rawConditions.length > 0 ? `WHERE ${rawConditions.join(" AND ")}` : "",
+    aggWhere: aggConditions.length > 0 ? `WHERE ${aggConditions.join(" AND ")}` : "",
+    params,
+  };
+}
+
+function buildUnifiedRawLeg(rawWhere: string): string {
+  return `SELECT
           timestamp,
           provider,
           model,
@@ -149,9 +189,11 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           0 as is_aggregated,
           1 as requests
         FROM usage_history
-        ${rawWhere}
-        UNION ALL
-        SELECT
+        ${rawWhere}`;
+}
+
+function buildUnifiedAggLeg(aggWhere: string): string {
+  return `SELECT
           date || 'T12:00:00.000Z' as timestamp,
           provider,
           model,
@@ -183,33 +225,29 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
           1 as is_aggregated,
           total_requests as requests
         FROM daily_usage_summary
-        ${aggWhere}
-       )`
-    : `(SELECT
-          timestamp, provider, model,
-          tokens_input, tokens_output,
-          tokens_cache_read, tokens_cache_creation, tokens_reasoning,
-          tokens_cache_read as cached_input_tokens,
-          CASE WHEN typeof(tokens_cache_read) = 'integer'
-            AND tokens_cache_read BETWEEN 0 AND 9007199254740991
-            AND typeof(COALESCE(tokens_input, 0)) = 'integer'
-            AND COALESCE(tokens_input, 0) BETWEEN 0 AND 9007199254740991
-            AND tokens_cache_read <= COALESCE(tokens_input, 0)
-            THEN COALESCE(tokens_input, 0) - tokens_cache_read
-            ELSE 0 END as known_fresh_input,
-          service_tier, success, latency_ms,
-          connection_id, account_key, api_key_id, api_key_name,
-          ${RAW_COST_COLUMNS},
-          CASE WHEN tokens_cache_read IS NULL THEN 1 ELSE 0 END as cached_input_unknown_requests,
-          ${ESTIMATED_USAGE_SQL} as estimated_requests,
-          ${UNKNOWN_USAGE_SQL} as unknown_evidence_requests,
-          0 as is_aggregated,
-          1 as requests
-        FROM usage_history
-        ${rawWhere}
-      )`;
+        ${aggWhere}`;
+}
 
-  return { unifiedSource, unifiedParams };
+/**
+ * Builds the UNION subquery that merges recent `usage_history` rows with
+ * older `daily_usage_summary` aggregates, preventing double-counting and
+ * preventing api_key leakage from summary rows.
+ *
+ * The returned `unifiedSource` is a parenthesised subquery suitable for use
+ * as `FROM ${unifiedSource} AS _u`.  All WHERE filters are embedded inside
+ * the subquery — no additional outer WHERE is needed.
+ */
+export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSourceResult {
+  const { needsAggregated, rawWhere, aggWhere, params } = buildSourceClauses(opts);
+  const unifiedSource = needsAggregated
+    ? `(
+        ${buildUnifiedRawLeg(rawWhere)}
+        UNION ALL
+        ${buildUnifiedAggLeg(aggWhere)}
+       )`
+    : `(${buildUnifiedRawLeg(rawWhere)})`;
+
+  return { unifiedSource, unifiedParams: params };
 }
 
 /**
@@ -217,37 +255,10 @@ export function buildUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSour
  * than the main analytics query — no connection_id / api_key columns needed).
  */
 export function buildPresetUnifiedSource(opts: BuildUnifiedSourceOptions): UnifiedSourceResult {
-  const { sinceIso, rawCutoffDate, apiKeyWhere, apiKeyParams } = opts;
-  const sinceDate = sinceIso?.split("T")[0] ?? null;
-
-  const needsAggregated = (!sinceDate || sinceDate < rawCutoffDate) && !apiKeyWhere;
-
-  const presetParams: AnalyticsParams = {};
-
-  const rawConditions: string[] = [];
-  if (needsAggregated) {
-    rawConditions.push("timestamp >= @presetRawCutoff");
-    presetParams.presetRawCutoff = rawCutoffDate;
-  } else if (sinceIso) {
-    rawConditions.push("timestamp >= @presetSince");
-    presetParams.presetSince = sinceIso;
-  }
-  if (apiKeyWhere) {
-    rawConditions.push(apiKeyWhere);
-    Object.assign(presetParams, apiKeyParams);
-  }
-  const presetRawWhere = rawConditions.length > 0 ? `WHERE ${rawConditions.join(" AND ")}` : "";
-
-  const aggConditions: string[] = [];
-  if (needsAggregated) {
-    if (sinceIso) {
-      aggConditions.push("date >= @presetSinceDate");
-      presetParams.presetSinceDate = sinceDate!;
-    }
-    aggConditions.push("date < @presetRawCutoffDate");
-    presetParams.presetRawCutoffDate = rawCutoffDate;
-  }
-  const presetAggWhere = aggConditions.length > 0 ? `WHERE ${aggConditions.join(" AND ")}` : "";
+  const { needsAggregated, rawWhere, aggWhere, params } = buildSourceClauses(
+    { ...opts, untilIso: null },
+    "preset"
+  );
 
   const unifiedSource = needsAggregated
     ? `(
@@ -257,7 +268,7 @@ export function buildPresetUnifiedSource(opts: BuildUnifiedSourceOptions): Unifi
           ${RAW_COST_COLUMNS},
           0 as is_aggregated
         FROM usage_history
-        ${presetRawWhere}
+        ${rawWhere}
         UNION ALL
         SELECT
           date || 'T12:00:00.000Z' as timestamp,
@@ -271,7 +282,7 @@ export function buildPresetUnifiedSource(opts: BuildUnifiedSourceOptions): Unifi
           ${SUMMARY_COST_COLUMNS},
           1 as is_aggregated
         FROM daily_usage_summary
-        ${presetAggWhere}
+        ${aggWhere}
       )`
     : `(SELECT timestamp, provider, model, service_tier,
           tokens_input, tokens_output,
@@ -279,8 +290,8 @@ export function buildPresetUnifiedSource(opts: BuildUnifiedSourceOptions): Unifi
           ${RAW_COST_COLUMNS},
           0 as is_aggregated
         FROM usage_history
-        ${presetRawWhere}
+        ${rawWhere}
       )`;
 
-  return { unifiedSource, unifiedParams: presetParams };
+  return { unifiedSource, unifiedParams: params };
 }
