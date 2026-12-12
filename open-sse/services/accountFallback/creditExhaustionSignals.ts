@@ -20,6 +20,10 @@ export const CREDITS_EXHAUSTED_SIGNALS = [
   // Anchoring on "tier" keeps free-tier depletion wording matched while excluding
   // Gemini's "resource has been exhausted" rate-limit phrasing.
   "tier has been exhausted",
+  // #21250: Free quota depleted error (e.g. 403 from gateways / providers)
+  "free quota has been exhausted",
+  // #21250: Anthropic account custom spend / specified API usage limits reached
+  "you have reached your specified api usage limits",
   // #5239: providers (e.g. DeepSeek/GLM-style) return "Insufficient account balance"
   // on a depleted key. 402 is already terminalized by status, but catch non-402
   // out-of-credit bodies here too.

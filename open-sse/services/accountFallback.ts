@@ -2463,16 +2463,20 @@ export function checkFallbackError(
       }
     }
 
-    // T10 (sub2api #1169) + #8247: credits/quota exhausted; per-model-quota providers stay model-scoped
+    // T10 (sub2api #1169) + #8247 + #21250: credits/quota exhausted; per-model-quota providers stay model-scoped
     // unless the body is an account-level Open Platform empty wallet.
     if (
       shouldUseQuotaSignal &&
       isCreditsExhaustedForStatus(status, provider, errorStr, structuredError?.code)
     ) {
+      const detected = detectRetryHint();
+      const parsedReset = parseRetryFromErrorText(errorStr, provider);
+      const hintMs = detected?.retryAfterMs ?? parsedReset;
       return {
         shouldFallback: true,
-        cooldownMs: COOLDOWN_MS.paymentRequired ?? 3600 * 1000, // 1h cooldown
+        cooldownMs: hintMs ?? COOLDOWN_MS.paymentRequired ?? 3600 * 1000, // 1h cooldown or reset hint
         reason: RateLimitReason.QUOTA_EXHAUSTED,
+        ...(hintMs ? { quotaResetHintMs: hintMs } : {}),
         // Only passthrough/aggregator + *-compatible-* keys stay model-scoped; per-model-lock
         // providers (codex, gemini, github, antigravity) keep account-level credits_exhausted.
         ...(!isPassthroughCreditScope(provider) ||
