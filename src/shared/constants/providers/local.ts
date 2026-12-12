@@ -87,6 +87,20 @@ export const LOCAL_PROVIDERS = {
     localDefault: "http://localhost:8000/v1",
     passthroughModels: true,
   },
+  "rapid-mlx": {
+    id: "rapid-mlx",
+    serviceKinds: ["llm"],
+    alias: "rapidmlx",
+    name: "Rapid-MLX",
+    icon: "bolt",
+    color: "#087E8B",
+    textIcon: "RX",
+    website: "https://github.com/raullenchai/Rapid-MLX",
+    authHint:
+      "API key optional. Configure the local Rapid-MLX OpenAI-compatible base URL (default: http://localhost:8000/v1).",
+    localDefault: "http://localhost:8000/v1",
+    passthroughModels: true,
+  },
   lemonade: {
     id: "lemonade",
     serviceKinds: ["llm", "embedding"],

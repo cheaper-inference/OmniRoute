@@ -36,6 +36,8 @@ ALIAS_TO_PROVIDER_ID["dmr"] = "docker-model-runner";
 ALIAS_TO_PROVIDER_ID["ooba"] = "oobabooga";
 ALIAS_TO_PROVIDER_ID["cpa"] = "cliproxyapi";
 ALIAS_TO_PROVIDER_ID["nr"] = "9router";
+// Rapid-MLX discovers its models at runtime and has no static registry entry.
+ALIAS_TO_PROVIDER_ID["rapidmlx"] = "rapid-mlx";
 // agy/ is the short alias for antigravity provider.
 ALIAS_TO_PROVIDER_ID["agy"] = "antigravity";
 // aq/ is the user-visible prefix for the Amazon Q (AWS Builder ID) provider.

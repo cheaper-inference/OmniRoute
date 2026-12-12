@@ -359,6 +359,7 @@ export class DefaultExecutor extends BaseExecutor {
       case "modal":
       case "reka":
       case "vllm":
+      case "rapid-mlx":
       case "lemonade":
       case "llamafile":
       case "triton":
