@@ -202,7 +202,9 @@ export function supportsMaxEffortForProvider(provider: string, model: string): b
   const resolvedModelId = getProviderModel(provider, model)?.id || model;
 
   const isClaude =
-    (provider === PROVIDER_CLAUDE || isClaudeCodeCompatible(provider)) &&
+    (provider === PROVIDER_CLAUDE ||
+      provider === "anthropic" ||
+      isClaudeCodeCompatible(provider)) &&
     supportsClaudeMaxEffort(resolvedModelId);
   const isOpencodeGo = isOpencodeGoProvider(provider);
   const isOllamaCloud = isOllamaCloudProvider(provider);
