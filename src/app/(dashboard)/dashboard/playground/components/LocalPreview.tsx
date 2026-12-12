@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import Button from "@/shared/components/Button";
+import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 import { FileTrigger } from "@/shared/components/FileInput";
 import Modal from "@/shared/components/Modal";
 import Textarea from "@/shared/components/Textarea";
@@ -32,8 +33,21 @@ function preferSource() {
   }
 }
 
+function useUnsavedWarning(dirty: boolean) {
+  useEffect(() => {
+    if (!dirty) return;
+    function beforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => window.removeEventListener("beforeunload", beforeUnload);
+  }, [dirty]);
+}
+
 function usePreview() {
   const t = useTranslations("previewFiles");
+  const { requestConfirm, confirmDialog } = useConfirmDialog();
   const [stack, setStack] = useState<LocalDocument[]>([]);
   const [source, setSource] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -47,18 +61,15 @@ function usePreview() {
   const file = stack.at(-1);
   const dirty = file?.kind === "markdown" && draft !== file.source;
 
-  useEffect(() => {
-    if (!dirty) return;
-    function beforeUnload(event: BeforeUnloadEvent) {
-      event.preventDefault();
-      event.returnValue = true;
-    }
-    window.addEventListener("beforeunload", beforeUnload);
-    return () => window.removeEventListener("beforeunload", beforeUnload);
-  }, [dirty]);
+  useUnsavedWarning(dirty);
 
-  function discard(back = false) {
-    if (saving || (dirty && !window.confirm(t("discard")))) return;
+  async function discard(back = false) {
+    if (
+      saving ||
+      (dirty &&
+        !(await requestConfirm({ message: t("discard"), confirmText: t("discardChanges") })))
+    )
+      return;
     generation.current++;
     if (dirty) previewLog("INFO", "discarded");
     setStack((prev) => (back ? prev.slice(0, -1) : []));
@@ -109,6 +120,7 @@ function usePreview() {
     dirty,
     open,
     discard,
+    confirmDialog,
   };
 }
 
@@ -215,7 +227,7 @@ function MarkdownView({ state }: { state: PreviewState }) {
             {draft}
           </pre>
         ) : (
-          <article className="prose prose-sm dark:prose-invert max-w-full break-words" dir="auto">
+          <article className="prose prose-sm text-text-main max-w-full break-words" dir="auto">
             <ReactMarkdown
               skipHtml
               remarkPlugins={[remarkGfm]}
@@ -332,6 +344,7 @@ export default function LocalPreview({ approvedCopy }: { approvedCopy?: Approved
       >
         <PreviewBody state={state} />
       </Modal>
+      {state.confirmDialog}
     </>
   );
 }

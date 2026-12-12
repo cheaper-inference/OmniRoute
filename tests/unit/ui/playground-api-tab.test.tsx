@@ -374,6 +374,42 @@ describe("ApiTab", () => {
     expect(el.querySelector('a[href="https://example.org/source"]')).toBeNull();
   });
 
+  it("clears in-flight results on an account switch and reports cancellation only for Stop", async () => {
+    const model = "cx/fixture";
+    let pending: AbortSignal | undefined;
+    mockFetch.mockImplementation(async (url: string, init: RequestInit) => {
+      if (url === "/v1/models") return Response.json({ data: [{ id: model }] });
+      if (url === "/api/providers/client")
+        return Response.json({ connections: [{ id: "old", provider: "cx", name: "Old account" }] });
+      pending = init.signal!;
+      return new Promise<Response>((_resolve, reject) => {
+        init.signal!.addEventListener(
+          "abort",
+          () => reject(new DOMException("Stopped", "AbortError")),
+          { once: true }
+        );
+      });
+    });
+    const el = renderApiTab();
+    await waitFor(() => el.querySelectorAll("select")[2]?.options.length > 0);
+    const [, , models, connection] = el.querySelectorAll("select");
+    fireEvent.change(models, { target: { value: model } });
+    fireEvent.change(connection, { target: { value: "old" } });
+    const button = (label: string) =>
+      Array.from(el.querySelectorAll("button")).find((b) => b.textContent === label)!;
+    await act(async () => button("send").click());
+    expect(pending?.aborted).toBe(false);
+    await act(async () => fireEvent.change(connection, { target: { value: "" } }));
+    expect(pending?.aborted).toBe(true);
+    const response = () =>
+      el.querySelectorAll<HTMLTextAreaElement>("[data-testid=monaco-editor]")[1]?.value;
+    expect(response()).toBe("");
+    expect(el.textContent).not.toMatch(/\d+ms/);
+    await act(async () => button("send").click());
+    await act(async () => button("cancel").click());
+    expect(JSON.parse(response())).toEqual({ cancelled: true });
+  });
+
   it("opts image requests into the bounded stream and renders the restored image", async () => {
     let capturedHeaders: Record<string, string> | undefined;
     const imageBody = JSON.stringify({

@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
+import { Table, TableBody, TableCell, TableRow } from "@omniroute/ui-kit/table";
 import Input from "@/shared/components/Input";
 import type { ArchiveFile } from "@/lib/playground/localPreview";
 
@@ -72,27 +73,33 @@ export function CsvTable({ rows }: { rows: string[][] }) {
   const end = Math.min(rows.length, start + 30);
   return (
     <div
-      className="max-h-96 overflow-auto border border-border rounded"
-      tabIndex={0}
-      role="region"
-      aria-label={t("table")}
-      onScroll={(event) => setOffset(event.currentTarget.scrollTop)}
+      onScrollCapture={(event) => {
+        const target = event.target;
+        if (target instanceof HTMLElement && target.dataset.slot === "table-container")
+          setOffset(target.scrollTop);
+      }}
     >
-      <table
-        className="w-full border-separate border-spacing-0 text-sm"
+      <Table
+        maxHeight="24rem"
+        scrollLabel={t("table")}
+        className="w-full border-separate border-spacing-0"
         aria-label={t("table")}
         aria-rowcount={rows.length}
       >
-        <tbody>
+        <TableBody>
           {!!start && (
-            <tr aria-hidden="true">
-              <td style={{ height: start * height }} />
-            </tr>
+            <TableRow aria-hidden="true">
+              <TableCell style={{ padding: 0, height: start * height }} />
+            </TableRow>
           )}
           {rows.slice(start, end).map((row, index) => (
-            <tr key={start + index} aria-rowindex={start + index + 1} className="odd:bg-bg-alt">
+            <TableRow
+              key={start + index}
+              aria-rowindex={start + index + 1}
+              className="odd:bg-bg-alt"
+            >
               {row.map((cell, i) => (
-                <td key={i} className="p-0 align-top">
+                <TableCell key={i} style={{ padding: 0, height, verticalAlign: "top" }}>
                   <div
                     dir="auto"
                     className="min-w-28 max-w-72 overflow-auto whitespace-pre-wrap break-words px-2 py-1 border-e border-b border-border"
@@ -100,17 +107,17 @@ export function CsvTable({ rows }: { rows: string[][] }) {
                   >
                     {cell}
                   </div>
-                </td>
+                </TableCell>
               ))}
-            </tr>
+            </TableRow>
           ))}
           {end < rows.length && (
-            <tr aria-hidden="true">
-              <td style={{ height: (rows.length - end) * height }} />
-            </tr>
+            <TableRow aria-hidden="true">
+              <TableCell style={{ padding: 0, height: (rows.length - end) * height }} />
+            </TableRow>
           )}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
@@ -120,18 +127,15 @@ export function SearchableText({ text }: { text: string }) {
   const [query, setQuery] = useState("");
   const pieces = useMemo(() => {
     if (!query) return [text];
-    const source = text.toLowerCase(),
-      needle = query.toLowerCase();
+    // A case conversion can change the source length. Literal Unicode
+    // matches report offsets in the original, selectable text.
+    const pattern = new RegExp(query.replace(/[.*+?^$()|[\]{}\\]/g, "\\$&"), "giu");
     const values: ReactNode[] = [];
     let pos = 0;
-    while (values.length < 2000) {
-      const found = source.indexOf(needle, pos);
-      if (found < 0) break;
-      values.push(
-        text.slice(pos, found),
-        <mark key={found}>{text.slice(found, found + query.length)}</mark>
-      );
-      pos = found + query.length;
+    for (const match of text.matchAll(pattern)) {
+      values.push(text.slice(pos, match.index), <mark key={match.index}>{match[0]}</mark>);
+      pos = match.index + match[0].length;
+      if (values.length >= 2000) break;
     }
     values.push(text.slice(pos));
     return values;

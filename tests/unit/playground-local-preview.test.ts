@@ -147,3 +147,32 @@ test("a corrupt unopened member does not block its sibling and fails integrity v
   assert.equal((await result.open("ok.md")).kind, "markdown");
   await assert.rejects(result.open("bad.md"));
 });
+
+test("repeated saves preserve the selected Markdown file's original line endings", async () => {
+  const file = await inspectLocalFile("notes.md", strToU8("# Old\r\n"));
+  if (file.kind !== "markdown") assert.fail("expected Markdown");
+  const copies: string[] = [];
+  const write = async (_name: string, blob: Blob) => {
+    copies.push(await blob.text());
+  };
+  await saveMarkdown(file, "First\n", write);
+  await saveMarkdown({ ...file, source: "First\n" }, "Second\nThird\n", write);
+  assert.deepEqual(copies, ["First\r\n", "Second\r\nThird\r\n"]);
+});
+
+test("a PDF deadline rejects even when both loading and cleanup stay pending", async (t) => {
+  const { extractPdf } = await import("../../src/lib/playground/previewPdf.ts");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const never = new Promise<never>(() => {});
+  let destroyed = 0;
+  const result = extractPdf({
+    promise: never,
+    destroy: () => {
+      destroyed++;
+      return never;
+    },
+  });
+  t.mock.timers.tick(10000);
+  await assert.rejects(result, /timed out/);
+  assert.equal(destroyed, 1);
+});

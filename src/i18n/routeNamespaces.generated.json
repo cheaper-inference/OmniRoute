@@ -1294,6 +1294,7 @@
       "noAuthProvider",
       "oauthModal",
       "playground",
+      "previewFiles",
       "providers",
       "proxyConfigModal",
       "proxyLog",

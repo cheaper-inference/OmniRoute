@@ -118,8 +118,17 @@ function mergeImage(
   };
 }
 
-// Observe only the caller's existing request and the provider's structured output.
-// This never requests search, changes a tier or sends a local preview as input.
+/**
+ * Collect image references and provider-reported detail for one API request.
+ * This observer never adds a tool, changes a tier or transmits local files.
+ *
+ * @param request - The caller's existing Responses or Chat Completions JSON body.
+ * @returns A collector whose `read` accepts a parsed response or event, `push`
+ * accepts SSE text chunks and returns true when the display needs refreshing,
+ * and `snapshot` returns deduplicated references and the latest detail report.
+ * Pass true as the second argument to `push` to flush the last event.
+ * Malformed frames and unsupported results are ignored.
+ */
 export function createImageEvidence(request: Record<string, unknown>) {
   const originals = new Set(
     parts(request)

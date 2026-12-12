@@ -165,11 +165,6 @@ interface ApiTabProps {
   configState?: unknown;
 }
 
-/**
- * ApiTab — D14: Preserves 100% of the Monaco multi-endpoint editor.
- * Receives configState prop but manages its own internal JSON state
- * (the raw API tab has its own raw JSON editor, independent of the config pane).
- */
 async function readApiEvents(
   res: Response,
   signal: AbortSignal,
@@ -193,6 +188,11 @@ async function readApiEvents(
   }
 }
 
+/**
+ * ApiTab — D14: Preserves 100% of the Monaco multi-endpoint editor.
+ * Receives configState prop but manages its own internal JSON state
+ * (the raw API tab has its own raw JSON editor, independent of the config pane).
+ */
 export default function ApiTab(_props: ApiTabProps) {
   const t = useTranslations("playground");
 
@@ -346,7 +346,10 @@ export default function ApiTab(_props: ApiTabProps) {
   };
 
   const clearResults = useCallback(() => {
-    abortRef.current?.abort();
+    const previous = abortRef.current;
+    abortRef.current = null;
+    previous?.abort();
+    setLoading(false);
     setEvidence(null);
     setResponseBody("");
     setResponseStatus(null);
@@ -393,8 +396,8 @@ export default function ApiTab(_props: ApiTabProps) {
 
   const handleSend = useCallback(async () => {
     if (!requestBody.trim() && !isTranscriptionEndpoint) return;
-    setLoading(true);
     clearResults();
+    setLoading(true);
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -433,7 +436,7 @@ export default function ApiTab(_props: ApiTabProps) {
         if (supportsVision && uploadedImages.length > 0) {
           parsed = buildChatBodyWithImages(parsed, uploadedImages);
         }
-        if (selectedEndpoint === "responses" || selectedEndpoint === "chat") {
+        if (["responses", "chat"].includes(selectedEndpoint)) {
           imageEvidence = createImageEvidence(parsed);
           setEvidence(imageEvidence.snapshot());
         }
@@ -461,6 +464,7 @@ export default function ApiTab(_props: ApiTabProps) {
       const contentType = res.headers.get("content-type") || "";
       if (contentType.startsWith("audio/")) {
         const blob = await res.blob();
+        controller.signal.throwIfAborted();
         const url = URL.createObjectURL(blob);
         setAudioUrl(url);
         setResponseBody(`// Audio response (${contentType})\n// Click play below to listen.`);
@@ -485,6 +489,9 @@ export default function ApiTab(_props: ApiTabProps) {
         }
       }
     } catch (err: unknown) {
+      // A selector change invalidates the request before aborting it. Only
+      // an explicit Stop should leave feedback in the current result panel.
+      if (abortRef.current !== controller) return;
       const e = err as { name?: string; message?: string };
       if (e.name === "AbortError") {
         setResponseBody(JSON.stringify({ cancelled: true }, null, 2));
@@ -493,6 +500,7 @@ export default function ApiTab(_props: ApiTabProps) {
       }
       setResponseDuration(Date.now() - startTime);
     }
+    abortRef.current = null;
     setLoading(false);
   }, [
     requestBody,

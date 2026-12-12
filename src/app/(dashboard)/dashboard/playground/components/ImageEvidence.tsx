@@ -20,7 +20,9 @@ export default function ImageEvidence({ evidence }: { evidence: ImageEvidenceSna
       )}
       {!!images.length && (
         <section aria-label={t("references")} className="space-y-2">
-          <h4 className="font-medium">{t("references")}</h4>
+          <h4 className="ci-heading" data-size="sm">
+            {t("references")}
+          </h4>
           {images.map((image, index) => (
             <figure
               key={image.url}

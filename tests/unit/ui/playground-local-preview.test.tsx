@@ -30,9 +30,10 @@ it("reads a selected Markdown file without any inference call or embedded networ
   expect(screen.getByText(/# Local note/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Edit" }));
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "changed" } });
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
-  expect(confirm).toHaveBeenCalledOnce();
+  expect(await screen.findByText("Discard your unsaved changes?")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByText("Discard your unsaved changes?")).toBeNull());
   expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("changed");
   expect(fetch).not.toHaveBeenCalled();
 });
@@ -46,6 +47,9 @@ it("virtualizes a large CSV and its exact source remains available", async () =>
   fireEvent.change(container.querySelector("input[type=file]")!, { target: { files: [file] } });
   await screen.findByRole("table");
   expect(screen.getAllByRole("row").length).toBeLessThan(60);
+  fireEvent.scroll(screen.getByRole("table").parentElement!, { target: { scrollTop: 1200 * 52 } });
+  expect(await screen.findByText("1200")).toBeTruthy();
+  expect(screen.queryByText("0")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Source" }));
   await waitFor(() => expect(screen.getByText(/1499,row/)).toBeTruthy());
 });
@@ -89,4 +93,13 @@ it("renders cited references as accessible links without fetching an untrusted U
   );
   expect(screen.getByText(/low/)).toBeTruthy();
   expect(fetch).not.toHaveBeenCalled();
+});
+
+it("preserves Unicode offsets in preview search and treats regex symbols as text", () => {
+  render(<SearchableText text="İ blue .*" />);
+  const find = screen.getByRole("searchbox", { name: "Find in preview" });
+  fireEvent.change(find, { target: { value: "BLUE" } });
+  expect(document.querySelector("mark")?.textContent).toBe("blue");
+  fireEvent.change(find, { target: { value: ".*" } });
+  expect(document.querySelector("mark")?.textContent).toBe(".*");
 });

@@ -1943,6 +1943,7 @@
     "saved": "Saved the edited copy.",
     "downloaded": "A download was requested. Check the copy before closing your draft.",
     "failed": "The copy could not be saved. Your draft is still open.",
+    "discardChanges": "Discard changes",
     "discard": "Discard your unsaved changes?",
     "textOnly": "Text preview only. Scripts, embedded media and external resources are disabled.",
     "find": "Find in preview",

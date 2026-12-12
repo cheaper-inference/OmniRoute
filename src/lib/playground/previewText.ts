@@ -11,12 +11,13 @@ export function decodeText(bytes: Uint8Array) {
   const bom = encoding !== "utf-8" || (bytes[0] === 239 && bytes[1] === 187 && bytes[2] === 191);
   const source = new TextDecoder(encoding, { fatal: true }).decode(bytes);
   if (source.includes("\0")) throw new Error("Unsupported binary file");
-  return { source, encoding, bom };
+  const newline = source.match(/\r\n?|\n/)?.[0] ?? "\n";
+  return { source, encoding, bom, newline };
 }
 
 export function encodeText(original: ReturnType<typeof decodeText>, draft: string) {
   if (draft.length > MAX_TEXT) throw new Error("Text preview is too large");
-  const newline = original.source.match(/\r\n?|\n/)?.[0] ?? "\n";
+  const { newline } = original;
   const text = (original.bom ? "\ufeff" : "") + draft.replace(/\r\n?|\n/g, newline);
   if (original.encoding === "utf-8") return new TextEncoder().encode(text);
   const bytes = new Uint8Array(text.length * 2);

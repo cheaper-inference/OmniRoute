@@ -59,13 +59,13 @@ export default function StudioTopBar({ metrics, exportState }: StudioTopBarProps
 
         {/* Right side: token counter + export button */}
         <div className="flex items-center gap-3">
-          <LocalPreview />
           <TokenCostCounter
             tokensIn={metrics.tokensIn}
             tokensOut={metrics.tokensOut}
             costUsd={metrics.costUsd}
           />
 
+          <LocalPreview />
           <Button
             variant="outline"
             size="sm"
