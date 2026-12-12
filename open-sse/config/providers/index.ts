@@ -261,6 +261,7 @@ import { gigachatProvider } from "./registry/gigachat/index.ts";
 import { devin_cliProvider } from "./registry/devin-cli/index.ts";
 import { devin_cli_agenticProvider } from "./registry/devin-cli-agentic/index.ts";
 import { auggieProvider } from "./registry/auggie/index.ts";
+import { adalProvider } from "./registry/adal/index.ts";
 import { chutesProvider } from "./registry/chutes/index.ts";
 import { chenzkProvider } from "./registry/chenzk/index.ts";
 import { factoryProvider } from "./registry/factory/index.ts";
@@ -579,6 +580,7 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   "devin-cli": devin_cliProvider,
   "devin-cli-agentic": devin_cli_agenticProvider,
   auggie: auggieProvider,
+  adal: adalProvider,
   chutes: chutesProvider,
   chenzk: chenzkProvider,
   factory: factoryProvider,

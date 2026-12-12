@@ -100,6 +100,26 @@ export const NOAUTH_PROVIDERS = {
       text: "Augment (Auggie CLI) requires the `auggie` binary installed and authenticated locally (`auggie login`). OmniRoute spawns it as a subprocess and never sees or stores your Augment credentials.",
     },
   },
+  adal: {
+    id: "adal",
+    alias: "adl",
+    name: "AdaL (CLI)",
+    icon: "terminal",
+    color: "#14B8A6",
+    textIcon: "AD",
+    website: "https://docs.sylph.ai",
+    noAuth: true,
+    hasFree: false,
+    serviceKinds: ["llm"],
+    isLocalCli: true,
+    freeNote:
+      "Local passthrough — runs the AdaL CLI (`adal`) on this machine. Auth is handled by the AdaL subscription on this host, not OmniRoute.",
+    authHint:
+      "No API key stored by OmniRoute. Install the AdaL CLI and sign in locally (`adal` subscription) on this machine, then OmniRoute spawns it locally for each request.",
+    notice: {
+      text: "AdaL (CLI) requires the `adal` binary installed and authenticated on this host. OmniRoute spawns it as a subprocess and never sees or stores your AdaL credentials.",
+    },
+  },
   zcode: {
     id: "zcode",
     alias: "zc",

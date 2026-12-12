@@ -197,6 +197,7 @@ const lazyExecutors: Record<string, () => Promise<BaseExecutor>> = {
   ha: () => import("./hyperagent.ts").then((m) => new m.HyperAgentExecutor()), // Alias
   zmf: () => import("./zenmux-free.ts").then((m) => new m.ZenmuxFreeExecutor()), // Alias for zenmux-free
   auggie: () => import("./auggie.ts").then((m) => new m.AuggieExecutor()),
+  adal: () => import("./adal.ts").then((m) => new m.AdalExecutor()),
   xai: () => import("./xai.ts").then((m) => new m.XaiExecutor()),
   "xai-oauth": () => import("./xai.ts").then((m) => new m.XaiExecutor("xai-oauth")),
   xao: () => import("./xai.ts").then((m) => new m.XaiExecutor("xai-oauth")),
