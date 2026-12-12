@@ -1,3 +1,4 @@
+import { resolveKimi403Classification } from "./kimiAccountPolicy.ts";
 import { isDigitalOceanPausedKey } from "../utils/digitaloceanError.ts";
 import {
   ACCOUNT_DEACTIVATED_SIGNALS,
@@ -685,6 +686,17 @@ export function classifyProviderError(
     // below, which would otherwise drop this refusal as unclassified.
     if (isOpencodeFreeTierProvider(provider) && isFreeTierClientRefusal(bodyStr)) {
       return PROVIDER_ERROR_TYPES.PROJECT_ROUTE_ERROR;
+    }
+
+    // Kimi reuses `access_terminated_error` on transient 403 concurrent-request-limit envelopes
+    // while sharing real account restrictions across both OAuth and API-key Kimi Coding profiles.
+    const kimi403 = resolveKimi403Classification(
+      provider,
+      upstreamErrorBody ?? responseBody,
+      PROVIDER_ERROR_TYPES.FORBIDDEN
+    );
+    if (kimi403 !== undefined) {
+      return kimi403;
     }
 
     if (provider && getProviderCategory(provider) === "apikey") {

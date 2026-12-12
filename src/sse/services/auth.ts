@@ -1,4 +1,8 @@
 import {
+  isKimiAccountRestricted,
+  isKimiOperatorPaused,
+} from "@omniroute/open-sse/services/kimiAccountPolicy.ts";
+import {
   MODEL_UNAVAILABLE_SELECTION,
   type CredentialSelectionOptions,
 } from "./credentialSelectionOptions";
@@ -65,7 +69,7 @@ import {
   evaluatePeakHourProtection,
 } from "@/lib/providers/peakHourProtection";
 import { buildInferenceEnvCredentials } from "@/lib/providers/envApiKey";
-import { isTerminalConnectionStatus } from "@/lib/providerAvailability";
+import { isTerminalConnectionStatus as isBaseTerminalConnectionStatus } from "@/lib/providerAvailability";
 import { isSystemApiKeySecret } from "@/lib/db/apiKeys/systemKey";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
 import { toNumber } from "@/shared/utils/numeric";
@@ -313,6 +317,15 @@ interface QuotaCacheView {
 }
 function normalizeStatus(value: string | null): string {
   return (value || "").trim().toLowerCase();
+}
+function isTerminalConnectionStatus(connection: {
+  provider?: string | null;
+  testStatus?: string | null;
+}): boolean {
+  return (
+    isBaseTerminalConnectionStatus(connection) ||
+    isKimiAccountRestricted(connection.provider, normalizeStatus(connection.testStatus ?? null))
+  );
 }
 // OpenRouter's paid balance and catalogued free-access models are billed
 // separately — a paid-model 402 locks the connection as credits_exhausted,
@@ -1201,7 +1214,7 @@ export async function getProviderCredentials(
 
     const activeInventoryConnections = (Array.isArray(connectionsRaw) ? connectionsRaw : [])
       .map(createLazyConnectionView)
-      .filter((conn) => conn.id.length > 0);
+      .filter((conn) => conn.id.length > 0 && !isKimiOperatorPaused(conn));
     let connections = filterConnectionsForServiceKind(
       activeInventoryConnections,
       options.serviceKind
@@ -3568,7 +3581,12 @@ export async function markAccountUnavailable(
       }
       return { shouldFallback: false, cooldownMs: suppressedCooldownMs };
     }
-    const providerErrorType = classifyProviderError(status, errorText, provider);
+    const providerErrorType = classifyProviderError(
+      status,
+      errorText,
+      provider,
+      options.upstreamErrorBody
+    );
 
     if (
       isAlibabaModelStudioProvider(provider) &&

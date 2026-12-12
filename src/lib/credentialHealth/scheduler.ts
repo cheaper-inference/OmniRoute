@@ -34,6 +34,7 @@ import { isInRefreshBackoff } from "@/lib/tokenRefreshCircuit";
 import { emit } from "@/lib/events/eventBus";
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
+import { isKimiAccountRestricted } from "@omniroute/open-sse/services/kimiAccountPolicy.ts";
 import { SEARCH_VALIDATOR_CONFIGS } from "@/lib/providers/validation/searchProviders";
 
 // ── Config ────────────────────────────────────────────────────────────────
@@ -387,6 +388,7 @@ export async function sweep(): Promise<void> {
           conn &&
           conn.id &&
           (conn.authType === "apikey" || conn.authType === "oauth") &&
+          !isKimiAccountRestricted(conn.provider, conn.testStatus) &&
           // #9970: search-provider "validation" fires a REAL billed upstream
           // query (e.g. POST api.tavily.com/search) — never sweep these.
           !(conn.provider in SEARCH_VALIDATOR_CONFIGS)

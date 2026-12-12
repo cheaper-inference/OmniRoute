@@ -2,6 +2,8 @@
  * db/providers/rateLimit.ts — Rate-limit/quota runtime helpers for provider_connections.
  */
 
+import { parseCooldownUntilMs } from "./cooldownDeadline";
+import { KIMI_CAN_CLEAR_HEALTH_SQL } from "./kimiRestriction";
 import { getDbInstance } from "../core";
 import { invalidateDbCache } from "../readCache";
 import { backupDbFile } from "../backup";
@@ -42,13 +44,19 @@ export function setConnectionRateLimitUntil(connectionId: string, until: number 
     return;
   }
   const db = getDbInstance() as unknown as DbLike;
-  const applied = withCodexConnectionWrite(connectionId, () =>
-    db
+  const applied = withCodexConnectionWrite(connectionId, () => {
+    const restricted = db
+      .prepare<{ until: string | number | null }>(
+        `SELECT rate_limited_until AS until FROM provider_connections WHERE id = ? AND NOT (${KIMI_CAN_CLEAR_HEALTH_SQL})`
+      )
+      .get(connectionId);
+    if ((parseCooldownUntilMs(restricted?.until) ?? 0) >= until) return null;
+    return db
       .prepare(
         "UPDATE provider_connections SET rate_limited_until = ?, updated_at = ? WHERE id = ?"
       )
-      .run(until, new Date().toISOString(), connectionId)
-  );
+      .run(until, new Date().toISOString(), connectionId);
+  });
   if (!applied) return;
   // Routing-only write (rate_limited_until) — the /v1/models builder never reads
   // it, so bust the connections read cache without dropping the catalog cache.
@@ -145,27 +153,6 @@ export function getEffectiveQuotaUsage(
 }
 
 /**
- * Normalize a persisted `rate_limited_until` to epoch ms.
- *
- * The column is written in two shapes: epoch ms by `setConnectionRateLimitUntil`
- * (the chat path) and an ISO-8601 string by `updateProviderConnection` (the
- * dashboard/AUTH path). Returns null when the value is absent or unparseable —
- * callers treat that as "no usable deadline".
- */
-function parseCooldownUntilMs(value: string | number | null | undefined): number | null {
-  if (value == null || value === "") return null;
-  if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  const raw = String(value).trim();
-  if (raw === "") return null;
-  if (/^\d+$/.test(raw)) {
-    const numeric = Number(raw);
-    return Number.isFinite(numeric) ? numeric : null;
-  }
-  const parsed = Date.parse(raw);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
-/**
  * T05: Startup crash-recovery — clear stale transient connection cooldowns.
  *
  * After an unclean crash (SIGKILL, OOM-kill, large-body burst) the normal
@@ -237,18 +224,19 @@ export function clearStaleCrashCooldowns(): { cleared: number } {
        last_error_source  = NULL,
        error_code         = NULL,
        updated_at         = ?
-     WHERE id = ?`
+     WHERE id = ? AND ${KIMI_CAN_CLEAR_HEALTH_SQL}`
   );
 
+  let cleared = 0;
   for (const row of toReset) {
-    stmt.run(now, row.id);
+    cleared += stmt.run(now, row.id).changes ?? 0;
   }
 
   // Routing/health-only fields (rate_limited_until, test_status, backoff_level,
   // last_error*, error_code) — the /v1/models builder never reads them.
   invalidateDbCache("connections", undefined, { skipModelCatalog: true });
 
-  return { cleared: toReset.length };
+  return { cleared };
 }
 
 /**
@@ -298,6 +286,7 @@ export async function clearConnectionErrorIfUnchanged(
       END,
       updated_at = ?
     WHERE id = ?
+      AND ${KIMI_CAN_CLEAR_HEALTH_SQL}
       AND IFNULL(test_status, '') = ?
       AND IFNULL(last_error_at, '') = ?
       AND IFNULL(rate_limited_until, '') = ?

@@ -1,4 +1,5 @@
 import { acceptModelAvailabilityResponse } from "../../services/modelAvailabilityEvidence.ts";
+import { ExclusiveLeaseDispatchError } from "../../utils/registeredConnectionStore.ts";
 import type {
   HttpAttemptSelection,
   HttpAttemptRejectionSlot,
@@ -196,6 +197,7 @@ function summarizeUsage(raw: unknown): ProviderLegUsage | null {
 
 // Errors chatCore maps itself (lease fence 409, semaphore 429). Every send must surface them as is.
 function rethrowIfOwnedByCaller(error: unknown): void {
+  if (error instanceof ExclusiveLeaseDispatchError) throw error;
   const code = (error as { code?: unknown } | null)?.code;
   if (
     code === "SEMAPHORE_TIMEOUT" ||

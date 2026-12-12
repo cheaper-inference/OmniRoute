@@ -247,10 +247,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     "src/app/api/provider-nodes/[id]/route.ts": 1,
     "src/app/api/providers/[id]/chatgpt-web-codex-doctor/route.ts": 1,
     "src/app/api/providers/[id]/refresh-token/route.ts": 1,
-    // #15130: the connection test re-reads the row uncached right before its write so an
-    // operator disable that landed mid-probe is honored — a state re-read of the connection
-    // under test, never a connection selection (class C).
-    "src/app/api/providers/[id]/test/route.ts": 1,
+    // Fixed-id management probe (class B): initial Kimi lookup and each API-key dispatch
+    // check the active lease. The final read preserves concurrent operator health changes.
+    "src/app/api/providers/[id]/test/route.ts": 3,
     "src/app/api/providers/bulk/route.ts": 1,
     "src/app/api/providers/client/route.ts": 1,
     "src/app/api/providers/free-onboarding/route.ts": 2,
@@ -372,7 +371,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // #15891: after a successful refresh, getRefreshRecoveryUpdate() re-reads the row's
     // rateLimitedUntil so it does not clear an active cooldown's diagnostics — a state
     // read, not connection selection or dispatch, class C like its siblings (3 -> 4).
-    "src/lib/tokenHealthCheck.ts": 4,
+    // Kimi refresh also reads the supplied row uncached to stop on an account refusal.
+    // The worker maintains that row's OAuth credentials and cannot select another account.
+    "src/lib/tokenHealthCheck.ts": 5,
     "src/lib/tokenHealthCheckCopilot.ts": 1,
     // Selective provider-account transfer: one read of every connection to build the
     // catalog, the export selection and the import match set. Read-only state, no dispatch.
@@ -418,6 +419,9 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // one with isConnectionUnavailableToAuxiliaryActivity before probing it.
     "src/shared/services/modelHealthCheckScheduler.ts": 1,
     "src/shared/services/modelSyncScheduler.ts": 1,
+    // Records a completed refusal: reads only the selected row's auth type for switch policy
+    // and neither selects credentials nor dispatches a request (class C).
+    "src/shared/utils/terminalStatus.ts": 1,
     // #15234: Muse session ownership lists the active muse-code OAuth connections only to
     // pick/validate the session's owner account. It selects nothing for dispatch — every
     // attempt still resolves credentials through the class-A path in chat.ts, pinned to that
@@ -462,6 +466,7 @@ const CLASSIFICATION: Record<InventoryKind, Record<string, BypassClass>> = {
         "open-sse/services/alibabaFreeTierQuotaFetcher.ts",
         "open-sse/services/combo/executeTargetGates.ts",
         "open-sse/services/tokenRefresh.ts",
+        "src/app/api/providers/[id]/test/route.ts",
         "src/app/api/translator/send/route.ts",
         "src/lib/cliproxyCompat/managementApi.ts",
         "src/lib/credentialHealth/scheduler.ts",
@@ -577,6 +582,7 @@ test("managed request surfaces are fenced centrally or rejected before independe
   const internalKeys = fs.readFileSync(path.join(REPO_ROOT, "src/lib/db/apiKeys.ts"), "utf8");
   const auxiliaryIsolationSources = [
     "src/app/api/providers/[id]/models/route.ts",
+    "src/app/api/providers/[id]/test/route.ts",
     "src/app/api/translator/send/route.ts",
     "src/app/api/translator/translate/route.ts",
     "src/lib/api/modelTestRunner.ts",

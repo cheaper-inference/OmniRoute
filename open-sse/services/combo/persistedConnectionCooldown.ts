@@ -1,3 +1,4 @@
+import { isKimiOperatorPaused } from "../kimiAccountPolicy.ts";
 import { cooldownUntilMs } from "../accountFallback.ts";
 import {
   getPersistedConnectionCooldownSkipReason,
@@ -98,7 +99,8 @@ export async function resolvePersistedRetryCooldown(
   const connection = await fetchRetryConnection(target.connectionId, fetchConnection);
   // Preserve normal read fallthrough until a known cooldown has actually been waited.
   if (!connection) return { skipReason: requireFreshConnection ? unavailable : null };
-  if (connection.isActive !== true) return { skipReason: unavailable };
+  if (connection.isActive !== true || isKimiOperatorPaused(connection))
+    return { skipReason: unavailable };
   const skipReason = getPersistedConnectionCooldownSkipReason(target, connection);
   const reason = transientRetryCooldownReason(connection);
   if (!reason) return { skipReason };

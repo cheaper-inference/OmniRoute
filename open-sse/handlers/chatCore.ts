@@ -2986,6 +2986,7 @@ async function handleChatCoreInner({
     cachePrincipalId,
     agentGoalPolicy,
     assertManagedLeaseFence,
+    assertManagedLeaseAtSend: managedLease ? assertManagedLeaseFence : undefined,
     buildUpstreamHeadersForExecute,
     clientRawRequest,
     clientResponseFormat,
@@ -3357,7 +3358,8 @@ async function handleChatCoreInner({
               lastErrorType: errorType,
               errorCode: String(statusCode),
             },
-            probeIsolated ? "probe" : "production"
+            probeIsolated ? "probe" : "production",
+            provider
           );
           if (probeIsolated) {
             console.warn(
@@ -3365,7 +3367,7 @@ async function handleChatCoreInner({
             );
           } else {
             console.warn(
-              `[provider] Node ${errorConnectionId} banned (${statusCode}) -- disabling permanently`
+              `[provider] Node ${errorConnectionId} banned (${statusCode}) -- provider restriction recorded`
             );
           }
         } else if (errorType === PROVIDER_ERROR_TYPES.ACCOUNT_DEACTIVATED) {
@@ -3395,7 +3397,8 @@ async function handleChatCoreInner({
                 lastErrorType: errorType,
                 errorCode: String(statusCode),
               },
-              probeIsolated2 ? "probe" : "production"
+              probeIsolated2 ? "probe" : "production",
+              provider
             );
             if (probeIsolated2) {
               console.warn(
@@ -3403,7 +3406,7 @@ async function handleChatCoreInner({
               );
             } else {
               console.warn(
-                `[provider] Node ${errorConnectionId} account deactivated (${statusCode}) -- disabling permanently`
+                `[provider] Node ${errorConnectionId} account deactivated (${statusCode}) -- provider restriction recorded`
               );
             }
           }

@@ -11,6 +11,10 @@
  */
 
 import {
+  isKimiCodingProvider,
+  isKimiAccountRestricted,
+} from "@omniroute/open-sse/services/kimiAccountPolicy.ts";
+import {
   getProviderConnections,
   getProviderConnectionById,
   updateProviderConnection,
@@ -611,7 +615,14 @@ export async function getRefreshRecoveryUpdate(connectionId: string) {
 export async function checkConnection(conn: any) {
   if (!conn?.id) return;
 
-  const latestConnection = (await getCachedProviderConnectionById(conn.id)) || conn;
+  const latestConnection = isKimiCodingProvider(conn.provider)
+    ? await getProviderConnectionById(conn.id)
+    : (await getCachedProviderConnectionById(conn.id)) || conn;
+  if (
+    !latestConnection ||
+    isKimiAccountRestricted(latestConnection.provider, latestConnection.testStatus)
+  )
+    return;
   conn = latestConnection;
 
   // Per-provider opt-out of proactive refresh (e.g. Codex/OpenAI cascade

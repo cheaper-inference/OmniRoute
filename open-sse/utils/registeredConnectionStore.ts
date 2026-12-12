@@ -6,8 +6,20 @@ import type { CodexFenceStore } from "../services/codexAccount/fenceTypes.ts";
 
 const CONNECTION_STORE_KEY = Symbol.for("omniroute.providerConnectionStore");
 
+export class ExclusiveLeaseDispatchError extends Error {
+  readonly status = 409;
+
+  constructor(
+    readonly code: string,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
 export type RegisteredConnectionStore = {
   codexFences?: CodexFenceStore;
+  isExclusiveConnectionActivelyLeased?: (id: string) => boolean;
   getProviderConnectionById: (id: string) => Promise<unknown>;
   mergeConnectionProviderSpecificData: (
     id: string,

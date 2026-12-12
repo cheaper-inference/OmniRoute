@@ -2605,6 +2605,9 @@ async function handleSingleModelChat(
       // Custom JSON API node: the business call may already have taken effect. Surface
       // its failure as-is — no account cooldown, no replay on this or another connection.
       if (isNoReplayResponse(result.response)) {
+        if (result.errorType === "lease_error" && result.errorCode === "LEASE_CONNECTION_BUSY") {
+          return withRoutingTelemetry(result.response, null);
+        }
         return withSelectedConnectionHeader(result.response, credentials.connectionId);
       }
 

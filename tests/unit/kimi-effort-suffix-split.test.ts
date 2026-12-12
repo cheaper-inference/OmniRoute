@@ -10,6 +10,7 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-kimi-suff
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
+const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const { extractReasoningIntent } = await import("../../src/lib/reasoningRouting/policy.ts");
 const { splitKimiCodingEffortVariant } =
   await import("../../open-sse/utils/kimiCodingEffortVariant.ts");
@@ -33,6 +34,11 @@ async function dispatchKimi(
   provider = "kimi-coding",
   protocol = "claude"
 ): Promise<{ url: string; body: Json }> {
+  const identity =
+    provider === "kimi-coding-apikey"
+      ? { authType: "apikey", apiKey: "fixture-kimi-effort" }
+      : { authType: "oauth", email: "effort@example.invalid", accessToken: "fixture-kimi-effort" };
+  const connection = await createProviderConnection({ provider, ...identity });
   const captured: Array<{ url: string; body: Json }> = [];
   globalThis.fetch = (async (url: unknown, init: RequestInit = {}) => {
     captured.push({ url: String(url), body: JSON.parse(String(init.body || "{}")) });
@@ -75,7 +81,8 @@ async function dispatchKimi(
       body: structuredClone(body),
       modelInfo: { provider, model, extendedContext: false, targetFormat: protocol },
       credentials: {
-        apiKey: "test-kimi-key",
+        ...identity,
+        connectionId: String(connection.id),
         providerSpecificData: { _omnirouteKimiTargetFormat: protocol },
       },
       log: { debug() {}, info() {}, warn() {}, error() {} },
