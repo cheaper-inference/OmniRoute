@@ -667,6 +667,18 @@
       "status": "retiring",
       "retiredOn": "2026-12-31",
       "replacement": null
+    },
+    "pixtral-large-latest": {
+      "vendor": "mistral",
+      "status": "retired",
+      "retiredOn": "2026-05-31",
+      "replacement": "mistral-large-latest"
+    },
+    "devstral-latest": {
+      "vendor": "mistral",
+      "status": "retired",
+      "retiredOn": "2026-07-31",
+      "replacement": "devstral-medium-latest"
     }
   }
 }
