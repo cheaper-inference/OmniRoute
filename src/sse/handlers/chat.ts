@@ -218,6 +218,7 @@ import * as agyLease from "../services/antigravityLeaseLifecycle";
 import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import { getCircuitBreaker, isLocalStreamLifecycleError } from "../../shared/utils/circuitBreaker";
 import { maybeMarkChatAccountExhaustedFrom429 } from "../services/chatQuotaExhaustion";
+import { recordClaudeScopeHeaders } from "@omniroute/open-sse/services/claudeScopeHeaders.ts";
 import { markQuotaHealthy } from "../../domain/quotaCache";
 import {
   canReusePreselectedChatCredentials,
@@ -2518,6 +2519,8 @@ async function handleSingleModelChat(
       markCustomJsonNoReplay(result.response, credentials?.providerSpecificData);
       markAmbiguousCustomNodeFailure(provider, result);
       if (!result.success) releaseOAuthSession();
+      // The combo only gets the sanitized response: carry the raw Claude scope headers on it.
+      if (!result.success) recordClaudeScopeHeaders(result.response, result.upstreamHeaders);
       if (result.success && agyLease.isStreamingAntigravityResponse(result.response))
         result.response = inheritProviderProbeResponse(
           result.response,
@@ -3089,6 +3092,7 @@ async function handleSingleModelChat(
           model,
           passthroughModels: credentials.providerSpecificData?.passthroughModels,
           failureKind,
+          headers: result.upstreamHeaders,
         });
       }
 
@@ -3176,6 +3180,7 @@ async function handleSingleModelChat(
                 ),
                 isCombo,
                 headers: result.response.headers,
+                quotaScopeHeaders: result.upstreamHeaders,
                 isAvalancheRisk: avalancheRisk?.isAvalancheRisk ?? false,
                 avalancheCooldownMs: avalancheRisk?.suggestedCooldownMs,
                 suppressFallback: avalancheRisk?.shouldSuppressFallback ?? false,
