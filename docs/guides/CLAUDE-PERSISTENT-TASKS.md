@@ -68,13 +68,13 @@ Use `/omniroute:status` for the current run or `/omniroute:result` for per-item 
 `/omniroute:pause` checkpoints the run. `/omniroute:cancel` permanently cancels it.
 Plugin skills can involve a model. The following terminal commands work locally without
 asking the model, even while it is busy. Run them from the same directory and replace
-`RUN_ID` with the ID returned by `status`.
+`your-run-id` with the ID returned by `status`.
 
 ```powershell
 omniroute launch claude --task-control status
 omniroute launch claude --task-control result
-omniroute launch claude --task-control pause:RUN_ID
-omniroute launch claude --task-control cancel:RUN_ID
+omniroute launch claude --task-control pause:your-run-id
+omniroute launch claude --task-control cancel:your-run-id
 ```
 
 Pause and cancel stop new follow-ups. Interrupt the foreground action separately in Claude Code.
@@ -83,7 +83,7 @@ The dashboard shows a sanitized snapshot of the last project to report. Local st
 the project ledger even if the dashboard is down.
 
 - Use `/omniroute:resume` in the original session. In a replacement launch with the
-  same owner, project and profile, include the ID first, as in `/omniroute:resume RUN_ID`.
+  same owner, project and profile, include the ID first, as in `/omniroute:resume your-run-id`.
   Review the original scope in the new chat. Pending child jobs must finish. Check an
   interrupted tool's real effects before using `--reconciled`. Check items marked `outcome_unknown` before unblocking them.
 - Use `--block=R2` for an open decision, and `--unblock=R2` only after it is resolved

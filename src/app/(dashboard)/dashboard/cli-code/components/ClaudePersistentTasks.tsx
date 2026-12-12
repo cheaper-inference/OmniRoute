@@ -18,6 +18,35 @@ import Toggle from "@/shared/components/Toggle";
 const ENDPOINT = "/api/cli-tools/claude-settings?persistentTasks=1";
 const CONTROL = "omniroute launch claude --task-control ";
 
+function requestTaskPanel(signal: AbortSignal, enabled?: boolean) {
+  return fetch(ENDPOINT, {
+    cache: "no-store",
+    signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+    ...(enabled !== undefined
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled }),
+        }
+      : {}),
+  });
+}
+
+function useVisiblePolling(panel: TaskPanel | null, refresh: () => Promise<void>) {
+  useEffect(() => {
+    if (!panel) return;
+    const poll = () => {
+      if (!document.hidden) void refresh();
+    };
+    const timer = window.setInterval(poll, 15_000);
+    document.addEventListener("visibilitychange", poll);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", poll);
+    };
+  }, [panel, refresh]);
+}
+
 function useTaskPanel() {
   const [panel, setPanel] = useState<TaskPanel | null>(null);
   const [saving, setSaving] = useState(false);
@@ -33,17 +62,7 @@ function useTaskPanel() {
     const controller = new AbortController();
     pending.current = controller;
     try {
-      const response = await fetch(ENDPOINT, {
-        cache: "no-store",
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]),
-        ...(write
-          ? {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ enabled }),
-            }
-          : {}),
-      });
+      const response = await requestTaskPanel(controller.signal, enabled);
       if (controller.signal.aborted) return;
       if (response.status === 401 || response.status === 403) {
         setPanel(null);
@@ -82,18 +101,7 @@ function useTaskPanel() {
     };
   }, [refresh]);
 
-  useEffect(() => {
-    if (!panel) return;
-    const poll = () => {
-      if (!document.hidden) void refresh();
-    };
-    const timer = window.setInterval(poll, 15_000);
-    document.addEventListener("visibilitychange", poll);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", poll);
-    };
-  }, [panel, refresh]);
+  useVisiblePolling(panel, refresh);
 
   useEffect(() => {
     if (!panel?.status?.healthy) return;
@@ -216,31 +224,100 @@ const tones = {
   off: "default",
 } as const;
 
+type ControllerProps = { panel: TaskPanel; status: TaskStatus | null };
+
+function TaskHeading({
+  panel,
+  status,
+  loading,
+}: {
+  panel: TaskPanel | null;
+  status: TaskStatus | null;
+  loading: boolean;
+}) {
+  const t = useTranslations("cliTools.persistentTasks");
+  const state = status?.state ?? (panel?.enabled || panel?.statusUnavailable ? "inactive" : "off");
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h4 className="ci-heading" data-size="sm">
+        {t("title")}
+      </h4>
+      <div role="status">
+        {panel ? (
+          <Badge variant={tones[state]} dot>
+            {state === "quota" && status?.reason === "token_limit"
+              ? t("localLimit")
+              : t(`state.${state}`)}
+          </Badge>
+        ) : (
+          loading && t("loading")
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ControllerSummary({ panel, status }: ControllerProps) {
+  const t = useTranslations("cliTools.persistentTasks");
+  const goal = status?.controller === "goal";
+  const showStart = !goal && !status?.runId && panel.enabled && !panel.statusUnavailable;
+  return (
+    <div className="space-y-1" aria-live="polite">
+      <div className="flex flex-wrap gap-x-2">
+        <span className="font-medium">
+          {goal ? t("goalController") : status ? t("checklist") : t("noController")}
+        </span>
+        {status && <bdi className="text-text-muted">{status.project}</bdi>}
+      </div>
+      <p className="text-text-muted">
+        {panel.statusUnavailable
+          ? t("invalidStatus")
+          : status?.healthy
+            ? t("healthy")
+            : t("noSignal")}
+      </p>
+      {status && !goal && <p>{t(`reason.${status.reason}`)}</p>}
+      {showStart && <p>{t("start")}</p>}
+    </div>
+  );
+}
+
+function ControllerDetails({ panel, status, now }: ControllerProps & { now: number }) {
+  const t = useTranslations("cliTools.persistentTasks");
+  const goal = status?.controller === "goal";
+  const offerGoal = !panel.enabled && !panel.statusUnavailable && !status?.runId && !goal;
+  return (
+    <>
+      <ControllerSummary panel={panel} status={status} />
+      {status?.runId && <RunProgress status={status} now={now} />}
+      {goal ? <p>{t("goalActive")}</p> : <LocalControls status={status} />}
+      {offerGoal && (
+        <details>
+          <summary className="cursor-pointer py-1 text-primary focus-visible:outline-2">
+            {t("goalTitle")}
+          </summary>
+          <div className="mt-2 space-y-2">
+            <p>{t("goalHelp")}</p>
+            <CodePreview
+              variant="surface"
+              showHeader={false}
+              codeLabel={t("goalTitle")}
+              code={"/goal " + t("goalText")}
+            />
+          </div>
+        </details>
+      )}
+    </>
+  );
+}
+
 export default function ClaudePersistentTasks() {
   const t = useTranslations("cliTools.persistentTasks");
   const { panel, saving, error, refresh, save, now } = useTaskPanel();
   const status = panel?.status ? currentStatus(panel.status, now) : null;
-  const state = status?.state ?? (panel?.enabled || panel?.statusUnavailable ? "inactive" : "off");
-  const goal = status?.controller === "goal";
-  const offerGoal = panel && !panel.enabled && !panel.statusUnavailable && !status?.runId && !goal;
   return (
     <CardSection className="min-w-0 space-y-3 text-sm text-text-main [overflow-wrap:anywhere]">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="ci-heading" data-size="sm">
-          {t("title")}
-        </h4>
-        <div role="status">
-          {panel ? (
-            <Badge variant={tones[state]} dot>
-              {state === "quota" && status?.reason === "token_limit"
-                ? t("localLimit")
-                : t(`state.${state}`)}
-            </Badge>
-          ) : (
-            !error && t("loading")
-          )}
-        </div>
-      </div>
+      <TaskHeading panel={panel} status={status} loading={!error} />
       <Toggle
         className="w-full min-h-11"
         label={t("switch")}
@@ -258,47 +335,7 @@ export default function ClaudePersistentTasks() {
           </Button>
         </div>
       )}
-      {panel && (
-        <>
-          <div className="space-y-1" aria-live="polite">
-            <div className="flex flex-wrap gap-x-2">
-              <span className="font-medium">
-                {goal ? t("goalController") : status ? t("checklist") : t("noController")}
-              </span>
-              {status && <bdi className="text-text-muted">{status.project}</bdi>}
-            </div>
-            <p className="text-text-muted">
-              {panel.statusUnavailable
-                ? t("invalidStatus")
-                : status?.healthy
-                  ? t("healthy")
-                  : t("noSignal")}
-            </p>
-            {status && !goal && <p>{t(`reason.${status.reason}`)}</p>}
-            {!goal && !status?.runId && panel.enabled && !panel.statusUnavailable && (
-              <p>{t("start")}</p>
-            )}
-          </div>
-          {status?.runId && <RunProgress status={status} now={now} />}
-          {goal ? <p>{t("goalActive")}</p> : <LocalControls status={status} />}
-          {offerGoal && (
-            <details>
-              <summary className="cursor-pointer py-1 text-primary focus-visible:outline-2">
-                {t("goalTitle")}
-              </summary>
-              <div className="mt-2 space-y-2">
-                <p>{t("goalHelp")}</p>
-                <CodePreview
-                  variant="surface"
-                  showHeader={false}
-                  codeLabel={t("goalTitle")}
-                  code={"/goal " + t("goalText")}
-                />
-              </div>
-            </details>
-          )}
-        </>
-      )}
+      {panel && <ControllerDetails panel={panel} status={status} now={now} />}
     </CardSection>
   );
 }

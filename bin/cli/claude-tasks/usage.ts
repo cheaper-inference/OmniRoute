@@ -27,6 +27,23 @@ export function watermark(db: DatabaseSync) {
   return Number(db.prepare("SELECT coalesce(max(id),0) AS n FROM usage_history").get()?.n ?? 0);
 }
 export function meter(db: DatabaseSync, run: Run, launch: string) {
+  // Keep earlier launches attributable after a restart. Only the current
+  // owner's Claude launches may contribute, and no raw launch ID enters the ledger.
+  for (const source of [...run.previous, run]) meterSource(db, run, source, launch);
+}
+
+function meterSource(
+  db: DatabaseSync,
+  run: Run,
+  source: Pick<Run, "cursor" | "meterFrom" | "launch">,
+  launch: string
+) {
+  const old = source.launch !== digest(launch);
+  const id = old ? previousLaunch(db, launch, source.launch) : launch;
+  if (!id) {
+    run.usageGap = true;
+    return;
+  }
   const rows = db
     .prepare(
       "SELECT u.id,u.tokens_input,u.tokens_output,u.usage_provenance FROM usage_history u " +
@@ -34,11 +51,11 @@ export function meter(db: DatabaseSync, run: Run, launch: string) {
         "JOIN launch_sessions l ON a.client_session_id=l.id AND l.parent_key_id=u.api_key_id " +
         "WHERE l.id=? AND l.tool_id='claude' AND a.client='claude' AND u.id>? AND u.timestamp>=? ORDER BY u.id LIMIT 501"
     )
-    .all(launch, run.cursor, new Date(run.meterFrom).toISOString());
+    .all(id, source.cursor, new Date(source.meterFrom).toISOString());
   if (rows.length > 500) run.usageGap = true;
   for (const row of rows) {
-    if (Number(row.id) <= run.cursor) continue;
-    run.cursor = Number(row.id);
+    if (Number(row.id) <= source.cursor) continue;
+    source.cursor = Number(row.id);
     const input = row.tokens_input,
       output = row.tokens_output;
     if (
@@ -56,4 +73,16 @@ export function meter(db: DatabaseSync, run: Run, launch: string) {
     run.tokens += input + output;
     run.receipts++;
   }
+}
+
+function previousLaunch(db: DatabaseSync, active: string, hash: string) {
+  const candidates = db
+    .prepare(
+      "SELECT prior.id FROM launch_sessions prior JOIN launch_sessions current ON prior.parent_key_id=current.parent_key_id " +
+        "WHERE current.id=? AND prior.tool_id='claude' ORDER BY prior.rowid DESC LIMIT 512"
+    )
+    .all(active);
+  return candidates
+    .map((row) => row.id)
+    .find((id): id is string => typeof id === "string" && digest(id) === hash);
 }

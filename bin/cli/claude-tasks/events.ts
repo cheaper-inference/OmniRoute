@@ -142,12 +142,30 @@ function observe(run: Run, root: string, e: Event) {
   const item = target(run, root, e);
   if (e.hook_event_name === "PreToolUse") {
     if (["TaskUpdate", "TaskCreate", "TaskList", "TaskGet"].includes(e.tool_name ?? "")) return;
-    if (!(id in run.pending)) run.pending[id] = item ? revision(root, item) : "";
+    if (!(id in run.pending))
+      run.pending[id] = item
+        ? { id: item.id, revision: revision(root, item), version: item.revision }
+        : "";
     return;
   }
-  const before = run.pending[id];
+  const info = run.pending[id];
   delete run.pending[id];
   run.seen.push(id);
+  const bound =
+    info && typeof info === "object" && item?.id === info.id && item.revision === info.version
+      ? item
+      : undefined;
+  const before = typeof info === "object" ? info.revision : undefined;
+  finishTool(run, root, e, id, info === undefined ? item : bound, before);
+}
+function finishTool(
+  run: Run,
+  root: string,
+  e: Event,
+  id: string,
+  item: Item | undefined,
+  before: string | undefined
+) {
   const data = object(e.tool_response);
   if (e.is_interrupt || data.interrupted) {
     record(run, id, e, "interrupted");
@@ -174,6 +192,18 @@ function observe(run: Run, root: string, e: Event) {
       "decision_required"
     );
   }
+  verifyResult(run, root, item, before, id, e, data, failure);
+}
+function verifyResult(
+  run: Run,
+  root: string,
+  item: Item | undefined,
+  before: string | undefined,
+  id: string,
+  e: Event,
+  data: Record<string, unknown>,
+  failure: boolean
+) {
   const ref = item ? revision(root, item) : "";
   record(run, id, e, failure ? "failure" : "observed", ref);
   if (!item || item.status === "blocked" || !dependenciesMet(run, item)) return;
@@ -184,14 +214,29 @@ function observe(run: Run, root: string, e: Event) {
     blocked(run, item, "outcome_unknown");
     return;
   }
+  if (item.status === "verified") return;
+  const ok = verifiedResult(root, item, data, before, ref, failure);
+  finishItem(run, item, ref, id, ok);
+}
+function verifiedResult(
+  root: string,
+  item: Item,
+  data: Record<string, unknown>,
+  before: string | undefined,
+  ref: string,
+  failure: boolean
+) {
   const matchingFile =
     typeof data.filePath === "string" &&
     resolve(root, data.filePath) === resolve(root, item.files[0]);
-  const ok =
+  return Boolean(
     !failure &&
     ref &&
     before !== undefined &&
-    (item.kind === "write" ? matchingFile && before !== ref : before === ref && passed(data));
+    (item.kind === "write" ? matchingFile && before !== ref : before === ref && passed(data))
+  );
+}
+function finishItem(run: Run, item: Item, ref: string, id: string, ok: boolean) {
   if (!ok) {
     delete item.evidence;
     if (item.status !== "failed") delete run.reservation;
@@ -236,37 +281,16 @@ export function admission(run: Run, now: number) {
 
 function decide(run: Run, root: string, e: Event, now: number): Reply {
   const mapped = e.hook_event_name === "TaskCompleted";
-  const task =
-    mapped && e.task_id ? run.items.find((i) => i.task === digest(e.task_id!)) : undefined;
+  const task = mappedTask(e, run, mapped);
   if (mapped && !task) return {};
-  if (!admission(run, now)) return {};
-  if (!checkScope(run, root)) {
-    checkpoint(run, "scope_changed");
-    return {};
-  }
-  if (reconcile(run, root)) delete run.reservation;
-  if (run.children.length || e.background_tasks?.length || Object.keys(run.pending).length) {
-    checkpoint(run, "pending_work", "waiting");
-    return {};
-  }
-  if (!openIds(run).length) {
-    if (!mapped) checkpoint(run, "all_verified", "verified");
-    return {};
-  }
+  if (!ready(run, root, e, now, mapped)) return {};
   if (task && !actionable(run, task)) return {};
   const next = task ?? run.items.find((i) => actionable(run, i));
   if (!next) {
     checkpoint(run, "no_authorized_step", "blocked");
     return {};
   }
-  if (run.limits.strict && (run.usageGap || run.receipts === run.lastMeter)) {
-    checkpoint(run, "usage_missing");
-    return {};
-  }
-  if (run.followUps >= run.limits.turns) {
-    checkpoint(run, "follow_up_limit");
-    return {};
-  }
+  if (!budget(run)) return {};
   const key = decisionKey(run, next);
   if (run.lastDecision === key || run.reservation) {
     if (!mapped && (e.stop_hook_active || ++run.unchanged >= run.limits.unchanged))
@@ -278,6 +302,37 @@ function decide(run: Run, root: string, e: Event, now: number): Reply {
   run.reservation = key;
   run.followUps++;
   run.reason = "follow_up_requested";
+  return followUp(run, next);
+}
+function ready(run: Run, root: string, e: Event, now: number, mapped: boolean) {
+  if (!admission(run, now)) return false;
+  if (!checkScope(run, root)) {
+    checkpoint(run, "scope_changed");
+    return false;
+  }
+  if (reconcile(run, root)) delete run.reservation;
+  if (run.children.length || e.background_tasks?.length || Object.keys(run.pending).length) {
+    checkpoint(run, "pending_work", "waiting");
+    return false;
+  }
+  if (!openIds(run).length) {
+    if (!mapped) checkpoint(run, "all_verified", "verified");
+    return false;
+  }
+  return true;
+}
+function budget(run: Run) {
+  if (run.limits.strict && (run.usageGap || run.receipts === run.lastMeter)) {
+    checkpoint(run, "usage_missing");
+    return false;
+  }
+  if (run.followUps >= run.limits.turns) {
+    checkpoint(run, "follow_up_limit");
+    return false;
+  }
+  return true;
+}
+function followUp(run: Run, next: Item): Reply {
   const ids = run.items.filter((i) => actionable(run, i)).map((i) => i.id);
   const check =
     next.kind === "test"
@@ -320,6 +375,13 @@ export function processEvent(run: Run, root: string, e: Event, now: number): Rep
     !["PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionDenied"].includes(kind)
   )
     return {};
+  if (["StopFailure", "Interrupt", "SessionEnd", "PostModelSwitch"].includes(kind))
+    stopReason(run, e);
+  else return eventUpdate(run, root, e, now);
+  return {};
+}
+function stopReason(run: Run, e: Event) {
+  const kind = e.hook_event_name;
   if (kind === "StopFailure") {
     const why = e.error ?? "unknown";
     if (["rate_limit", "billing_error", "account_on_hold"].includes(why))
@@ -346,7 +408,11 @@ export function processEvent(run: Run, root: string, e: Event, now: number): Rep
           ? "session_ended"
           : "model_changed"
     );
-  } else if (kind === "TaskCreated" && e.task_id) {
+  }
+}
+function eventUpdate(run: Run, root: string, e: Event, now: number): Reply {
+  const kind = e.hook_event_name;
+  if (kind === "TaskCreated" && e.task_id) {
     const id = /^\[(R[1-9]\d?)\]/.exec(e.task_subject ?? "")?.[1];
     const item = run.items.find((i) => i.id === id);
     if (item && !item.task) item.task = digest(e.task_id);
@@ -358,4 +424,10 @@ export function processEvent(run: Run, root: string, e: Event, now: number): Rep
       run.state = "active";
   } else if (kind === "Stop" || kind === "TaskCompleted") return decide(run, root, e, now);
   return {};
+}
+
+function mappedTask(e: Event, run: Run, mapped: boolean) {
+  const task =
+    mapped && e.task_id ? run.items.find((i) => i.task === digest(e.task_id!)) : undefined;
+  return task;
 }

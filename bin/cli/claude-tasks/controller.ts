@@ -83,55 +83,13 @@ function reminder(run: Run) {
 }
 
 function resume(run: Run, root: string, id: Identity, args: string, now: number, cursor: number) {
-  if (
-    run.state === "cancelled" ||
-    run.children.length ||
-    !checkScope(run, root) ||
-    !admission(run, now)
-  )
-    return false;
-  if (run.launch === id.launch && run.session === id.session && run.prompt === id.prompt)
-    return false;
-  if (run.state === "verified" && !reconcile(run, root)) return false;
+  if (!canResume(run, root, id, now)) return false;
   const changed = run.launch !== id.launch || run.session !== id.session;
   if (changed && args.split(/\s+/)[0] !== run.id) return false;
   const rest = changed ? args.slice(run.id.length).trim() : args.trim();
-  if (Object.keys(run.pending).length) {
-    if (rest !== "--reconciled") return false;
-    run.pending = {};
-  } else if (rest.startsWith("--amend=")) amend(run, root, rest);
-  else if (rest) {
-    const match = /^--(accept|unblock|block)=(R[1-9]\d?)$/.exec(rest);
-    const item = run.items.find((v) => v.id === match?.[2]);
-    if (!match || !item) return false;
-    if (match[1] === "accept") {
-      const ref = revision(root, item);
-      if (
-        item.kind !== "review" ||
-        !dependenciesMet(run, item) ||
-        !ref ||
-        item.status === "blocked"
-      )
-        return false;
-      item.evidence = { kind: "review", ref: digest(id.prompt + item.id), revision: ref };
-      item.status = "verified";
-      run.lastVerified = item.id;
-      delete item.blocker;
-    } else if (match[1] === "block") {
-      item.status = "blocked";
-      item.blocker = "decision_required";
-      delete item.evidence;
-    } else {
-      if (item.status !== "blocked") return false;
-      item.status = "pending";
-      delete item.blocker;
-    }
-  }
-  if (changed) {
-    run.cursor = cursor;
-    run.meterFrom = now;
-    for (const item of run.items) delete item.task;
-  }
+  if (changed && run.previous.length >= 32) return false;
+  if (!resumeChoice(run, root, id, rest)) return false;
+  if (changed) changeLaunch(run, id, cursor, now);
   Object.assign(run, id);
   run.generation++;
   run.unchanged = 0;
@@ -152,38 +110,28 @@ function action(
   const args = e.command_args?.trim() ?? "";
   const run = slot.run;
   const same = run?.launch === id.launch && run?.session === id.session;
-  if (name === "persist") {
-    if (e.permission_mode === "plan") return reject("Leave plan mode before starting a task.");
-    if (run && !terminal(run))
-      return reject("This workspace has unfinished work. Resume or cancel it first.");
-    if (run && same && run.prompt === id.prompt) return reject("This request was already handled.");
-    slot.run = start(slot.root, id, args, now, watermark(storage));
-    slot.dirty = true;
-    return context(
-      e.hook_event_name,
-      reminder(slot.run) +
-        " Use the original item order. Name matching Claude tasks [R1], [R2] and so on."
-    );
-  }
+  if (name === "persist") return createRun(slot, e, id, args, now, storage, !!same);
   if (!run || run.owner !== id.owner || (!same && name !== "resume"))
     return reject("No matching run in this launch.");
-  if (same && run.state !== "cancelled") meter(storage, run, launch);
-  if (name === "resume") {
-    if (
-      e.permission_mode === "plan" ||
-      !resume(run, slot.root, id, args, now, watermark(storage))
-    ) {
-      return reject(
-        "Cannot resume. Check run ID, scope, limits, pending tools and children with local status."
-      );
-    }
-  } else if (!terminal(run) && (name === "cancel" || name === "pause")) {
-    if (name === "cancel") checkpoint(run, "cancelled", "cancelled");
-    else checkpoint(run, "user_paused");
+  // Reconcile the old launch before admission checks and before shifting the watermark.
+  if (run.state !== "cancelled") {
+    meter(storage, run, launch);
+    slot.dirty = true;
   }
+  const denied = applyAction(run, slot.root, id, e, now, args, name, watermark(storage));
+  if (denied) return denied;
   slot.dirty = true;
-  if (name === "status" || name === "result")
-    return reject(JSON.stringify(report(run, slot.root, now)));
+  return actionReply(name, e, run, slot.root, now);
+}
+
+function actionReply(
+  name: string | undefined,
+  e: Event,
+  run: Run,
+  root: string,
+  now: number
+): Reply {
+  if (name === "status" || name === "result") return reject(JSON.stringify(report(run, root, now)));
   if (name === "cancel" || name === "pause")
     return reject(
       status(run) + " Interrupt any foreground action in Claude Code. Its outcome is unconfirmed."
@@ -231,19 +179,8 @@ function dispatch(
   const run = slot.run;
   const session = digest(e.session_id);
   const kind = e.hook_event_name;
-  const command =
-    kind === "UserPromptExpansion" &&
-    e.command_source === "plugin" &&
-    e.expansion_type === "slash_command" &&
-    /^omniroute:(persist|resume|pause|cancel|status|result)$/.test(e.command_name ?? "");
-  if (!owner) {
-    if (run && run.launch === digest(launch) && run.session === session && !terminal(run)) {
-      checkpoint(run, "authorization_required");
-      slot.dirty = true;
-      slot.healthy = false;
-    }
-    return command ? reject(inactive) : { systemMessage: inactive };
-  }
+  const command = isCommand(e);
+  if (!owner) return unavailable(slot, run, session, launch, command);
   const id = {
     owner,
     session,
@@ -257,14 +194,61 @@ function dispatch(
     if (!e.prompt_id) return reject("Missing prompt identity. Update Claude Code.");
     return action(slot, id, e, now, storage, launch);
   }
+  if (!run || !isCurrent(run, session, id, owner)) return {};
+  return observeHook(slot, run, id, e, now, storage, launch);
+}
+function isCurrent(run: Run, session: string, id: Identity, owner: string) {
+  return (
+    run.session === session && run.launch === id.launch && run.owner === owner && !terminal(run)
+  );
+}
+function isCommand(e: Event) {
+  const kind = e.hook_event_name;
+  const command =
+    kind === "UserPromptExpansion" &&
+    e.command_source === "plugin" &&
+    e.expansion_type === "slash_command" &&
+    /^omniroute:(persist|resume|pause|cancel|status|result)$/.test(e.command_name ?? "");
+  return command;
+}
+function unavailable(
+  slot: Ledger,
+  run: Run | undefined,
+  session: string,
+  launch: string,
+  command: boolean
+): Reply {
+  if (run && run.launch === digest(launch) && run.session === session && !terminal(run)) {
+    checkpoint(run, "authorization_required");
+    slot.dirty = true;
+    slot.healthy = false;
+  }
+  return command ? reject(inactive) : { systemMessage: inactive };
+}
+function ignoresHook(run: Run, id: Identity, e: Event) {
+  const kind = e.hook_event_name;
+  if (e.prompt_id && id.prompt !== run.prompt) return true;
   if (
-    !run ||
-    run.session !== session ||
-    run.launch !== id.launch ||
-    run.owner !== owner ||
-    terminal(run)
+    !["active", "waiting"].includes(run.state) &&
+    !["PostToolUse", "PostToolUseFailure", "SubagentStop"].includes(kind)
   )
-    return {};
+    return true;
+  if (!e.prompt_id && !["SessionEnd", "Interrupt", "StopFailure", "PostModelSwitch"].includes(kind))
+    return true;
+  if (e.agent_id && kind !== "SubagentStart" && !run.children.includes(digest(e.agent_id)))
+    return true;
+  return false;
+}
+function observeHook(
+  slot: Ledger,
+  run: Run,
+  id: Identity,
+  e: Event,
+  now: number,
+  storage: DatabaseSync,
+  launch: string
+): Reply {
+  const kind = e.hook_event_name;
   if (kind === "UserPromptSubmit" && !e.agent_id) {
     if (
       e.prompt &&
@@ -275,16 +259,7 @@ function dispatch(
     }
     return {};
   }
-  if (e.prompt_id && id.prompt !== run.prompt) return {};
-  if (
-    !["active", "waiting"].includes(run.state) &&
-    !["PostToolUse", "PostToolUseFailure", "SubagentStop"].includes(kind)
-  )
-    return {};
-  if (!e.prompt_id && !["SessionEnd", "Interrupt", "StopFailure", "PostModelSwitch"].includes(kind))
-    return {};
-  if (e.agent_id && kind !== "SubagentStart" && !run.children.includes(digest(e.agent_id)))
-    return {};
+  if (ignoresHook(run, id, e)) return {};
   slot.dirty = true;
   if (["Stop", "TaskCompleted", "StopFailure", "SessionEnd"].includes(kind))
     meter(storage, run, launch);
@@ -331,4 +306,107 @@ export function control(dir: string, cwd: string, command: string, now = Date.no
     }
     return report(run, slot.root, now);
   });
+}
+
+function resumeChoice(run: Run, root: string, id: Identity, rest: string) {
+  if (Object.keys(run.pending).length) {
+    if (rest !== "--reconciled") return false;
+    run.pending = {};
+  } else if (rest.startsWith("--amend=")) amend(run, root, rest);
+  else if (rest) {
+    return decision(run, root, id, rest);
+  }
+  return true;
+}
+function decision(run: Run, root: string, id: Identity, rest: string) {
+  const match = /^--(accept|unblock|block)=(R[1-9]\d?)$/.exec(rest);
+  const item = run.items.find((v) => v.id === match?.[2]);
+  if (!match || !item) return false;
+  if (match[1] === "accept") {
+    const ref = revision(root, item);
+    if (item.kind !== "review" || !dependenciesMet(run, item) || !ref || item.status === "blocked")
+      return false;
+    item.evidence = { kind: "review", ref: digest(id.prompt + item.id), revision: ref };
+    item.status = "verified";
+    run.lastVerified = item.id;
+    delete item.blocker;
+  } else if (match[1] === "block") {
+    item.status = "blocked";
+    item.blocker = "decision_required";
+    delete item.evidence;
+  } else {
+    if (item.status !== "blocked") return false;
+    item.status = "pending";
+    delete item.blocker;
+  }
+  return true;
+}
+
+function createRun(
+  slot: Ledger,
+  e: Event,
+  id: Identity,
+  args: string,
+  now: number,
+  storage: DatabaseSync,
+  same: boolean
+): Reply {
+  const run = slot.run;
+
+  if (e.permission_mode === "plan") return reject("Leave plan mode before starting a task.");
+  if (run && !terminal(run))
+    return reject("This workspace has unfinished work. Resume or cancel it first.");
+  if (run && same && run.prompt === id.prompt) return reject("This request was already handled.");
+  slot.run = start(slot.root, id, args, now, watermark(storage));
+  slot.dirty = true;
+  return context(
+    e.hook_event_name,
+    reminder(slot.run) +
+      " Use the original item order. Name matching Claude tasks [R1], [R2] and so on."
+  );
+}
+function applyAction(
+  run: Run,
+  root: string,
+  id: Identity,
+  e: Event,
+  now: number,
+  args: string,
+  name: string | undefined,
+  cursor: number
+): Reply | undefined {
+  if (name === "resume") {
+    if (e.permission_mode === "plan" || !resume(run, root, id, args, now, cursor)) {
+      return reject(
+        "Cannot resume. Check run ID, scope, limits, pending tools and children with local status."
+      );
+    }
+  } else if (!terminal(run) && (name === "cancel" || name === "pause")) {
+    if (name === "cancel") checkpoint(run, "cancelled", "cancelled");
+    else checkpoint(run, "user_paused");
+  }
+}
+
+function canResume(run: Run, root: string, id: Identity, now: number) {
+  if (
+    run.state === "cancelled" ||
+    run.children.length ||
+    !checkScope(run, root) ||
+    !admission(run, now)
+  )
+    return false;
+  if (run.launch === id.launch && run.session === id.session && run.prompt === id.prompt)
+    return false;
+  if (run.state === "verified" && !reconcile(run, root)) return false;
+  return true;
+}
+function changeLaunch(run: Run, id: Identity, cursor: number, now: number) {
+  if (run.launch !== id.launch) {
+    const reactivated = run.previous.find((v) => v.launch === id.launch);
+    run.previous = run.previous.filter((v) => v !== reactivated);
+    run.previous.push({ launch: run.launch, cursor: run.cursor, meterFrom: run.meterFrom });
+    run.cursor = reactivated?.cursor ?? cursor;
+    run.meterFrom = reactivated?.meterFrom ?? now;
+  }
+  for (const item of run.items) delete item.task;
 }

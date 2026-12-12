@@ -34,12 +34,7 @@ export function summary(run: Run | undefined, root: string, now: number, healthy
     updatedAt: now,
     deadline: run?.deadline ?? 0,
     healthy,
-    verified: run?.items.filter((i) => i.status === "verified").length ?? 0,
-    total: run?.items.length ?? 0,
-    followUps: run?.followUps ?? 0,
-    maxFollowUps: run?.limits.turns ?? 6,
-    tokens: run?.receipts && !run.usageGap ? run.tokens : null,
-    maxTokens: run?.limits.tokens ?? 100000,
+    ...totals(run),
   };
 }
 export function report(run: Run | undefined, root: string, now: number) {
@@ -148,4 +143,15 @@ export function transaction<T>(
   } finally {
     db.close();
   }
+}
+
+function totals(run: Run | undefined) {
+  return {
+    verified: run?.items.filter((i) => i.status === "verified").length ?? 0,
+    total: run?.items.length ?? 0,
+    followUps: run?.followUps ?? 0,
+    maxFollowUps: run?.limits.turns ?? 6,
+    tokens: run?.receipts && !run.usageGap ? run.tokens : null,
+    maxTokens: run?.limits.tokens ?? 100000,
+  };
 }

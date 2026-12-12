@@ -59,7 +59,14 @@ export const runSchema = z.object({
   items: z.array(itemSchema).min(1).max(50),
   children: z.array(short),
   finished: z.array(short),
-  pending: z.record(z.string(), short),
+  pending: z.record(
+    z.string(),
+    z.union([short, z.object({ id: short, revision: short, version: z.number() })])
+  ),
+  previous: z
+    .array(z.object({ launch: short, cursor: z.number(), meterFrom: z.number() }))
+    .max(32)
+    .default([]),
   seen: z.array(short),
   observations: z.array(z.object({ id: short, agent: short, outcome: short, ref: short })),
   cursor: z.number(),
@@ -126,27 +133,10 @@ const bullet = /^\s*(?:(?:[-*+]|\d{1,3}[.)،:-]|[۰-۹٠-٩]{1,3}[.)،:-])\s*|\[
 const secret = /\b(?:bearer\s+\S+|sk-\S{8,}|(?:password|token|api[_-]?key)\s*[:=]\s*\S+)/gi;
 function parseItem(root: string, line: string, index: number): Item {
   const [text, ...options] = line.split(/\s+\|\s+/u);
-  const parts = new Map<string, string>();
-  for (const opt of options) {
-    const eq = opt.indexOf("=");
-    const key = opt.slice(0, eq);
-    if (
-      eq < 1 ||
-      !["wrote", "check", "files", "after"].includes(key) ||
-      parts.has(key) ||
-      !opt.slice(eq + 1).trim()
-    )
-      throw new Error("invalid_criterion");
-    parts.set(key, opt.slice(eq + 1).trim());
-  }
+  const parts = parseCriteria(options);
   const wrote = parts.get("wrote");
   const check = parts.get("check");
-  const files = wrote
-    ? [wrote]
-    : (parts
-        .get("files")
-        ?.split(",")
-        .map((v) => v.trim()) ?? []);
+  const files = criteriaFiles(wrote, parts);
   if (!text.trim() || (wrote && (check || parts.has("files"))) || (check && !files.length))
     throw new Error("invalid_criterion");
   for (const file of files) projectFile(root, file);
@@ -239,6 +229,7 @@ export function start(
     children: [],
     finished: [],
     pending: {},
+    previous: [],
     seen: [],
     observations: [],
     cursor,
@@ -303,4 +294,31 @@ export function amend(run: Run, root: string, input: string) {
   run.items[index] = updated;
   run.scopeRevision++;
   run.scope = digest(run.scope + digest(input));
+}
+
+function parseCriteria(options: string[]) {
+  const parts = new Map<string, string>();
+  for (const opt of options) {
+    const eq = opt.indexOf("=");
+    const key = opt.slice(0, eq);
+    if (
+      eq < 1 ||
+      !["wrote", "check", "files", "after"].includes(key) ||
+      parts.has(key) ||
+      !opt.slice(eq + 1).trim()
+    )
+      throw new Error("invalid_criterion");
+    parts.set(key, opt.slice(eq + 1).trim());
+  }
+  return parts;
+}
+
+function criteriaFiles(wrote: string | undefined, parts: Map<string, string>) {
+  const files = wrote
+    ? [wrote]
+    : (parts
+        .get("files")
+        ?.split(",")
+        .map((v) => v.trim()) ?? []);
+  return files;
 }

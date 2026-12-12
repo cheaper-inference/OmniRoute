@@ -536,3 +536,80 @@ test("canonical plugin paths are reused, leaving unrelated settings and argument
   assert.deepEqual(filtered.args, ["--plugin-dir", "../other plugin", "--", "--plugin-dir=."]);
   assert.equal(original.length, 7);
 });
+
+test("a replacement launch reconciles the previous receipt before resetting admission", (t) => {
+  const f = fixture(t);
+  f.act("persist", "--tokens=100 " + plan);
+  const { runId } = f.local();
+  f.db.exec(
+    "INSERT INTO launch_sessions VALUES ('launch-c','claude','one','2050-01-01T00:00:00Z',NULL); INSERT INTO usage_history VALUES(1,'agent','one','2026-12-12T01:00:00Z',98,2,'reported')"
+  );
+  const identity = { session_id: "session-c", prompt_id: "resume-c" };
+  f.event("SessionStart", identity, "launch-c");
+  const reply = f.event(
+    "UserPromptExpansion",
+    {
+      ...identity,
+      expansion_type: "slash_command",
+      command_name: "omniroute:resume",
+      command_source: "plugin",
+      command_args: runId,
+    },
+    "launch-c"
+  );
+  assert.equal(reply.decision, "block");
+  assert.equal(f.local().reportedMinimum, 100);
+  assert.equal(f.local().reason, "token_limit");
+});
+
+test("concurrent writes cannot verify a dependent item with a stale pre-tool observation", (t) => {
+  const f = fixture(t);
+  f.act("persist", "1. Create | wrote=shared.md\n2. Change | wrote=shared.md | after=R1");
+  const file_path = join(f.project, "shared.md");
+  const write = (id: string) => ({
+    tool_name: "Write",
+    tool_use_id: id,
+    tool_input: { file_path },
+    tool_response: { filePath: file_path },
+  });
+  f.event("PreToolUse", write("first"));
+  f.event("PreToolUse", write("second"));
+  writeFileSync(file_path, "same");
+  f.event("PostToolUse", write("first"));
+  f.event("PostToolUse", write("second"));
+  assert.equal(f.local().verified, 1);
+  assert.equal(f.local().items[1].status, "pending");
+});
+
+test("a late receipt after successful handoff is included once in the shared limit", (t) => {
+  const f = fixture(t);
+  f.act("persist", "--tokens=100 " + plan);
+  const { runId } = f.local();
+  f.db.exec(
+    "INSERT INTO launch_sessions VALUES ('launch-c','claude','one','2050-01-01T00:00:00Z',NULL)"
+  );
+  const identity = { session_id: "session-c", prompt_id: "resume-c" };
+  f.event("SessionStart", identity, "launch-c");
+  assert.equal(
+    f.event(
+      "UserPromptExpansion",
+      {
+        ...identity,
+        expansion_type: "slash_command",
+        command_name: "omniroute:resume",
+        command_source: "plugin",
+        command_args: runId,
+      },
+      "launch-c"
+    ).decision,
+    undefined
+  );
+  f.db.exec(
+    "INSERT INTO usage_history VALUES(1,'agent','one','2026-12-12T01:00:02Z',98,2,'reported')"
+  );
+  f.tick(3000);
+  f.event("Stop", identity, "launch-c");
+  assert.equal(f.local().reason, "token_limit");
+  assert.equal(f.local().reportedMinimum, 100);
+  assert.equal(f.local().requests, 1);
+});
