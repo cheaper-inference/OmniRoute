@@ -94,6 +94,9 @@ export async function POST(request: Request): Promise<Response> {
     viaDashboardSession && isRequireApiKeyEnabled() && mayForwardSelfLoopCredential(baseUrl);
   const upstreamHeaders: Record<string, string> = {
     "Content-Type": "application/json",
+    // This caller needs one JSON object; an explicit JSON Accept keeps a
+    // force-client-streaming gateway from answering with SSE.
+    Accept: "application/json",
     Authorization: `Bearer ${useSelfLoopBearer ? resolveSelfLoopBearer() : (apiKeyRaw ?? "")}`,
   };
   if (useSelfLoopBearer) upstreamHeaders["x-omniroute-no-memory"] = "true";
