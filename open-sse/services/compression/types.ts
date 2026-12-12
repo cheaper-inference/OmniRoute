@@ -80,6 +80,11 @@ export interface CavemanOutputModeConfig {
   enabled: boolean;
   intensity: CavemanIntensity;
   autoClarity: boolean;
+  /**
+   * Off (absent) by default. On a cacheable request, let the first human prompt decide the
+   * Auto-Clarity bypass and the style language for the whole conversation (#21969).
+   */
+  cacheStableDecision?: boolean;
 }
 
 export type OutputStyleLevel = "lite" | "full" | "ultra";

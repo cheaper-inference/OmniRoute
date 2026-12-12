@@ -45,6 +45,7 @@ export const cavemanOutputModeSchema = z
     enabled: z.boolean().optional(),
     intensity: cavemanIntensitySchema.optional(),
     autoClarity: z.boolean().optional(),
+    cacheStableDecision: z.boolean().optional(),
   })
   .strict();
 
