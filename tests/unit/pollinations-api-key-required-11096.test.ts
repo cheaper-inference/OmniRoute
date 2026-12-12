@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { providerAllowsOptionalApiKey } from "../../src/shared/constants/providers.js";
 
-test("pollinations allows an optional API key and accepts a keyless connection", () => {
+// https://gen.pollinations.ai/docs (2026-12-02): generation requires a secret API key.
+test("pollinations requires an API key for generation", () => {
   assert.equal(
     providerAllowsOptionalApiKey("pollinations"),
-    true,
-    "pollinations serves free models without a credential and accepts a key when one is provided"
+    false,
+    "the gateway rejects generation requests without a key"
   );
 });

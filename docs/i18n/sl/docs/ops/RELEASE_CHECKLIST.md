@@ -4,12 +4,9 @@
 
 ---
 
-> **Zadnja posodobitev:** 2026-08-28 — v3.8.51
-> Poenostavljen postopek izdaje, ki za avtomatizacijo uporablja veščine Claude Code.
+> Poenostavljen tok izdaje, ki izkorišča spretnosti kode Claude za avtomatizacijo.
 >
-> **Med izdajami ohranjajte čakalno vrsto/vejo v zelenem stanju:** glejte [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (družina `/green-prs` + `npm run check:release-green` + `/babysit` + nočno izvajanje). Redno izvajanje
-> tega postopka — še posebej **pred** uporabo tega kontrolnega seznama — zagotovi, da se PR za izdajo začne v zelenem stanju.
+> **Naj bo queue/branch zelena med izdajami:** glejte [RELEASE_GREEN.md](./RELEASE_GREEN.md) ( družina `/green-prs` + `npm run check:release-green` + `/babysit` + vsak večer). Občasno izvajanje tega — in še posebej** prej** ta kontrolni seznam — poskrbi, da se izdaja PR začne zeleno.
 
 ## Na kratko
 
@@ -41,6 +38,8 @@ npm run test:e2e           # izbirno, vendar priporočeno
 
 **Enkratna nastavitev (lastnik):** npmjs.com → paket `omniroute` → nastavitve → _Trusted Publisher_ → GitHub: lastnik `diegosouzapw`, repo `OmniRoute`, potek dela `npm-publish.yml` (okolje: brez). Dokler to ne obstaja, samodejni korak ne uspe z `ENEEDAUTH`: ponovno pošiljanje z `publish_mode=staged` (spodaj) ali `direct`.
 
+Pošljite `npm-publish.yml` na ref kandidata z `dry_run=true`, da preverite njegovo arhivsko datoteko in namestite matriko brez objave. Povzetek izvajanja beleži SHA-256.
+
 ### Postopno objavljanje (na zahtevo — `publish_mode=staged`)
 
 Potek dela npm-publish ne objavlja več neposredno: zažene zapakirano arhivsko datoteko (`check:pack-boot`) in nato zažene `npm stage publish` — natančni bajti so parkirani v registru,** ni mogoče namestiti** dokler lastnik ne odobri. Človeška vrata 2FA so se premaknila na AFTER dokaz, ne pred njim.
@@ -58,9 +57,11 @@ Potek dela npm-publish ne objavlja več neposredno: zažene zapakirano arhivsko 
 
 **Priročnik z zlomljenimi artefakti (nespremenjen):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` kot privzeti refleks (minute, reverzibilen); `npm unpublish` samo znotraj okna 72h/no-dependents in nikoli kot prva poteza. Docker: nikoli ne prepišite oznake različice — rollback ponovno kaže `latest` na zadnji dober izvleček.
 
-**Docker Hub `latest` (potreben pri vsaki stabilni objavi SemVer ):** potek dela `docker-publish` mora označiti** oboje** `X.Y.Z` in, ko se `should-promote-latest.sh` strinja, je to najvišja stabilna SemVer, `:latest` z** isti digest** . Po opravilu: Hub `latest` digest je enak novemu SemVer digestu in `last_updated` premaknjen. Ne pustite `:latest` na starejši zgradbi, medtem ko opombe ob izdaji govorijo o popravkih, ki obstajajo samo na git-u. Hitri začetki za sestavljanje uporabite `:latest`; GitOps bi moral še naprej pripenjati `X.Y.Z`. Oglejte si [kanale za izdajo Docker](../guides/DOCKER_GUIDE.md#release-channels) in #10317.
+**Docker Hub `latest` (potreben pri vsaki stabilni objavi SemVer ):** potek dela `docker-publish` mora označiti** oboje** `X.Y.Z` in ko se `should-promote-latest.sh` strinja, je to najvišja stabilna SemVer, `:latest` z** isti digest** . Po opravilu: Hub `latest` digest je enak novemu SemVer digestu in `last_updated` premaknjen. Ne pustite `:latest` na starejši gradnji, medtem ko opombe ob izdaji govorijo o popravkih, ki obstajajo samo na git-u. Hitri začetki za sestavljanje uporabite `:latest`; GitOps bi moral še naprej pripenjati `X.Y.Z`. Oglejte si [kanale za izdajo Docker](../guides/DOCKER_GUIDE.md#release-channels) in #10317.
 
-**Docker Hub organization repository (`cheaperinference/omniroute`):** Docker Hub cannot move a repository between namespaces, so `diegosouzapw/omniroute` keeps its pull history and every release, and the `mirror-org-dockerhub` job of `docker-publish` copies each released version (and `:latest` when promoted) from `ghcr.io/cheaper-inference/omniroute` to the organization repository. It needs the `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` secrets; without them the job stays green with a "Docker Hub org mirror skipped" warning and the other registries publish normally. To publish a released version there later, run **Actions → Mirror Docker image to the Docker Hub org → Run workflow** with `version=X.Y.Z` (and `promote_latest` for the highest stable version): it copies the existing images, no rebuild.
+**Repozitorij organizacije Docker Hub (`cheaperinference/omniroute`):** Središče Docker ne more premikati repozitorija med imenskimi prostori, zato `diegosouzapw/omniroute` hrani svojo zgodovino vlekov in vsako izdajo, opravilo `mirror-org-dockerhub` `docker-publish` pa kopira vsako izdano različico (in `:latest` ko je povišan) iz `ghcr.io/cheaper-inference/omniroute` v repozitorij organizacije. Potrebuje skrivnosti `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; brez njih ostane opravilo zeleno z opozorilom "Docker Hub org mirror skipped" in drugi registri objavljajo normalno. Če želite tam pozneje objaviti izdano različico, zaženite** Dejanja → Zrcaljenje slike Docker v Docker Hub org → Run workflow** z `version=X.Y.Z` (in `promote_latest` za najvišjo stabilno različico): kopira obstoječe slike, brez ponovne gradnje. Pregled Docker Hub tega repozitorija je nastavljen ročno: API, ki ga ureja, zavrača žetone za dostop organizacije.
+
+Isti potek dela tudi kopira vsako izdajo v podedovani paket GHCR `ghcr.io/diegosouzapw/omniroute` do 30. junija 2027, tako da se namestitve, ki so še vedno pripete nanj, posodabljajo; njegov indeks nosi opis "premaknjeno v `ghcr.io/cheaper-inference/omniroute`". Potrebuje skrivnost `GHCR_LEGACY_TOKEN` (klasičen žeton osebnega dostopa `diegosouzapw` z `write:packages`); brez njega to opravilo preskoči z opozorilom "Legacy GHCR mirror skipped".
 
 ## Hitra pot za nujne popravke (oznaka `hotfix`)
 
@@ -151,7 +152,7 @@ Prelomne spremembe: dodajte nogo `BREAKING CHANGE:` ali `!` za obseg (npr. `feat
 ### Dokumentacija
 
 - [ ] `npm run check:docs-sync` prehaja (samodejni zagon s predhodno potrditvijo)
-- [ ] `npm run check:docs-all` prehaja (dežnik: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
+- [ ] `npm run check:docs-all` prehaja. Njegov svetovalni `check:deprecated-versions` označuje različice, ki so izrecno pripisane OmniRoute (3.6.x in starejši), in ignorira datume.
 - [ ] `npm run check:env-doc-sync` izhodi 0 koda — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env pogodba je nedotaknjena
 - [ ] `npm run check:doc-links` izhodi 0 — brez pokvarjenih notranjih referenc znižanja po prestrukturiranju
 - [ ] `docs/architecture/ARCHITECTURE.md` pregledan za storage/runtime drift
@@ -164,10 +165,10 @@ Prelomne spremembe: dodajte nogo `BREAKING CHANGE:` ali `!` za obseg (npr. `feat
 
 ### i18n
 
-- [ ] `npm run i18n:check` zapusti stanje prevoda 0 — (`.i18n-state.json`) sinhronizirano z izvornimi dokumenti (v strogem načinu ni spremenjenih virov; opozorilo o načinu opozorila je sprejemljivo za popravke dokumentov v zadnjem trenutku, vendar bi moralo biti 0 pred označevanjem)
+- [ ] `npm run i18n:check` zapusti stanje prevoda 0 — (`.i18n-state.json`) sinhronizirano z izvornimi dokumenti (brez zamaknjenih virov v strogem načinu; opozorilo o načinu opozorila je sprejemljivo za popravke dokumentov v zadnjem trenutku, vendar bi moralo biti 0 pred označevanjem)
 - [ ] `npm run i18n:check-ui-coverage` zapusti 0 — vsake področne nastavitve UI na ali nad pragom 80 % pokritosti
 - [ ] `npm run i18n:sync-ui:dry` poroča o 0 manjkajočih ključih v vseh 66 ciljnih področnih nastavitvah (vseh področnih nastavitvah razen vira `en` )
-- [ ] Če so se izvirni angleški dokumenti spremenili, zaženite `npm run i18n:run` (zahteva `OMNIROUTE_TRANSLATION_API_KEY` v `.env`) pred označevanjem
+- [ ] Če so se izvorni angleški dokumenti spremenili, zaženite `npm run i18n:run` (zahteva `OMNIROUTE_TRANSLATION_API_KEY` v `.env`) pred označevanjem
 - [ ] Prevajalske prispevke je mogoče preložiti na naslednjo izdajo, če so manjši (sled v CHANGELOG)
 
 ### Migracije baz podatkov
@@ -213,7 +214,7 @@ Repozitorij uporablja tri različne izhodne imenike — jih nikoli ne mešajte:
 
 > **Opomba operaterja:** oddaljeni imenik slik VPS ostane `/usr/lib/node_modules/omniroute/app/`. Samo** v skladišču** izhod gradnje premaknjen (`app/` → `dist/`). Vsebina `dist/` rsync spretnosti uvajanja v oddaljeno `app/` dir — ni potrebna sprememba poti VPS.
 
-**Tok enojne gradnje:**
+**Potek enojne zgradbe:**
 
 ```
 npm run build:release
@@ -255,31 +256,31 @@ Razmestite veščine, uporabite lahek tok rsync — brez `npm pack`, brez `npm i
   - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
   - `/deploy-vps-both-cc` — oboje
 - [ ] Pred uvedbo potrdite `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] Zgradba se mora izvajati tam, kjer je `node_modules` resničen (glavno preverjanje ali `npm ci`'d delovno drevo — NOT simbolično povezano delovno drevo)
+- [ ] Build must run where `node_modules` is real (main checkout or `npm ci`'d worktree — NOT a symlinked worktree)
 - [ ] Razporejen primerek preizkusa dima:
-  - Odpri `/dashboard/health` → preveri niz različice, ki se ujema z izdajo
+  - Odprite `/dashboard/health` → preverite niz različice, ki se ujema z izdajo
   - Izvedite zahtevo `/v1/chat/completions` proti znanemu ponudniku
   - Preverite `/api/monitoring/health` vrne odklopnike `CLOSED`
-  - Potrdite odziv transportov MCP (`/mcp` HTTP, `/mcp-sse` SSE)
+  - Confirm MCP transports respond (`/mcp` HTTP, `/mcp-sse` SSE)
 
 ### Po izdaji
 
 - [ ] Zaženi `/capture-release-evidences-cc` (spretnost kode Claude )
   - Zajame WebP screenshots/recordings novih funkcij
   - Prilaga se opombam ob izdaji / objavi v spletnem dnevniku
-- [ ] Posodobite razprave GitHub / Discord z obvestilom o izdaji
+- [ ] Update GitHub Discussions / Discord with release announcement
 - [ ] Odprite mejnik za naslednjo različico
 - [ ] Če je kritično: pripnite razpravo ali objavo v `news.json` za pasico v aplikaciji
 
 ### Radarska javna izstrelitvena vrata
 
-Radarska objava je namerno potrjena z `active: false`. Aktivacija je ločena sprememba po dokazovanju vsakega spodnjega elementa:
+The Radar announcement is intentionally committed with `active: false`. Aktivacija je ločena sprememba po dokazovanju vsakega spodnjega elementa:
 
-- [ ] Vsi zloženi Radar PRs so združeni in konica za sprostitev CI je zelena
-- [ ] Razporedi in zadimi radarske poti OSS, pri čemer je `RADAR_ENABLED` privzeto še vedno izklopljen
+- [ ] All stacked Radar PRs are merged and the release-tip CI is green
+- [ ] Razmestite in potrdite, da so radarski zasloni privzeto vidni in da sinhronizacija vira ostane nedejavna, dokler se ne prijavite
 - [ ] Zadimite `GET /planos`, `/termos`, `/privacidade` in `/reembolso` na imenovanem gostitelju radarja
 - [ ] Snemanje operaterja identity/contact/address in lastniški pravni pregled v zasebni storitvi
-- [ ] Izvedite Stripe Checkout in podpisani webhook samo v testnem načinu
+- [ ] Exercise Stripe Checkout and the signed webhook in test mode only
 - [ ] Izvedite eno šifrirano dostavo transakcijske e-pošte z odobrenim sender/domain
 - [ ] Dokažite obnovitev varnostne kopije in eno nadzorovano raziskavo z omejenim proračunom
 - [ ] Odobrite politiko pregleda BRL/PIX preden sprejmete dokaze o donaciji
@@ -399,11 +400,11 @@ Razvijanje bump commit je zgrajeno z git plumbing (nobenega delujočega drevesa 
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Zagon izvede `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, zapakira tarball, zažene `npm run check:pack-boot` (lažne skrivnosti, imenik kratkotrajnih podatkov), ponovno zapakira in ne uspe, razen če je povzetek identičen, nato zabeleži `artifact-identity.json` (glava SHA, osnova SHA, zgoščena datoteka ključavnice, platforma, arch, vozlišče ABI, povezovalnik, pravilnik gradnje — `scripts/release/artifact-identity.mjs`) in potrdi tarball v ločenem opravilu. Spodbujanje predogleda pomeni namestitev tega arhiva: nikoli ne zgradite znova iz izvorne kode.
+Zagon izvede `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, zapakira tarball, zažene `npm run check:pack-boot` (lažne skrivnosti, imenik kratkotrajnih podatkov), ponovno zapakira in ne uspe, razen če je povzetek identičen, nato zabeleži `artifact-identity.json` (glava SHA, osnova SHA, zgoščena datoteka ključavnice, platforma, arch, vozlišče ABI, povezovalnik, politika gradnje — `scripts/release/artifact-identity.mjs`) in potrdi tarball v ločenem opravilu. Spodbujanje predogleda pomeni namestitev tega arhiva: nikoli ne zgradite znova iz izvorne kode.
 
 ### Rez (3.9.0, po GO)
 

@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 
 import React from "react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../src/i18n/messages/en.json";
 import ApiKeyAccessEditorClient from "../../../src/app/(dashboard)/dashboard/api-manager/[id]/access/ApiKeyAccessEditorClient";
 import { useNotificationStore } from "../../../src/store/notificationStore";
+import { findButtonByTooltip } from "../../_helpers/buttonTooltip";
 
 const mockRouter = {
   push: vi.fn(),
@@ -75,7 +77,11 @@ type FakeResponse = { ok: boolean; status: number; json: () => Promise<unknown> 
 
 interface FetchOptions {
   /** Answer for the Nth (0-based) GET of the key; default: the current server copy. */
-  keyGet?: (callIndex: number, serverKey: KeyRecord) => Promise<FakeResponse> | FakeResponse;
+  keyGet?: (
+    callIndex: number,
+    serverKey: KeyRecord,
+    cache: RequestCache | undefined
+  ) => Promise<FakeResponse> | FakeResponse;
   /** Answer for PATCH; default: 200 and the body is merged into the server copy. */
   patch?: (body: Record<string, unknown>) => Promise<FakeResponse> | FakeResponse;
   /** Answer for GET /v1/models; default: a two-model catalog. */
@@ -101,6 +107,67 @@ describe("ApiKeyAccessEditorClient", () => {
   let fetchUrls: string[] = [];
   let keyGetCount = 0;
 
+  it("edits independent MCP scopes, retains failed input, and reloads saved explicit grants", async () => {
+    installFetch(
+      { patch: () => jsonResponse({ error: "Synthetic save failure" }, 500) },
+      {
+        ...sampleKey,
+        scopes: ["self:usage", "custom:keep"],
+      }
+    );
+    await renderLoaded();
+    const connect = screen.getByRole("switch", { name: "Connect to MCP" }) as HTMLInputElement;
+    const read = screen.getByRole("switch", { name: "Read CCR content" }) as HTMLInputElement;
+    expect(connect.checked).toBe(false);
+    expect(read.checked).toBe(false);
+    connect.focus();
+    expect(document.activeElement).toBe(connect);
+    await userEvent.setup().keyboard(" ");
+    fireEvent.click(read);
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(patchCalls.length).toBe(1));
+    await waitFor(() =>
+      expect(screen.getByRole("switch", { name: "Connect to MCP" }).hasAttribute("disabled")).toBe(
+        false
+      )
+    );
+    expect(
+      (screen.getByRole("switch", { name: "Connect to MCP" }) as HTMLInputElement).checked
+    ).toBe(true);
+    expect(patchCalls[0].body.scopes).toEqual([
+      "self:usage",
+      "custom:keep",
+      "mcp:connect",
+      "read:compression",
+    ]);
+    cleanup();
+    installFetch(
+      {},
+      {
+        ...sampleKey,
+        scopes: ["admin", "self:usage", "custom:keep", "mcp:connect", "read:compression"],
+      }
+    );
+    await renderLoaded();
+    expect(
+      (screen.getByRole("switch", { name: "Read CCR content" }) as HTMLInputElement).checked
+    ).toBe(true);
+    fireEvent.click(screen.getByRole("switch", { name: "Connect to MCP" }));
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(patchCalls.length).toBe(2));
+    expect(patchCalls[1].body.scopes).toEqual([
+      "admin",
+      "self:usage",
+      "custom:keep",
+      "read:compression",
+    ]);
+    await waitFor(() =>
+      expect(
+        (screen.getByRole("switch", { name: "Connect to MCP" }) as HTMLInputElement).checked
+      ).toBe(false)
+    );
+  });
+
   function installFetch(options: FetchOptions = {}, initialKey: KeyRecord = sampleKey) {
     let serverKey: KeyRecord = { ...initialKey };
     keyGetCount = 0;
@@ -116,7 +183,7 @@ describe("ApiKeyAccessEditorClient", () => {
       }
       if (urlStr.includes("/api/keys/test-key-id")) {
         const index = keyGetCount++;
-        if (options.keyGet) return options.keyGet(index, serverKey);
+        if (options.keyGet) return options.keyGet(index, serverKey, init?.cache);
         return jsonResponse(serverKey);
       }
       if (urlStr.includes("/v1/models")) {
@@ -420,6 +487,21 @@ describe("ApiKeyAccessEditorClient", () => {
     otherPageHashLink.remove();
   });
 
+  it("saves a selected compression engine and can return the key to inheritance", async () => {
+    await renderLoaded();
+    fireEvent.click(screen.getByRole("tab", { name: /behaviour/i }));
+    const override = screen.getByRole("switch", { name: "Override compression engines" });
+    fireEvent.click(override);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Headroom" }));
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(patchCalls[0]?.body.compressionEngines).toEqual(["headroom"]));
+    await waitForSaveToSettle();
+
+    fireEvent.click(screen.getByRole("switch", { name: "Override compression engines" }));
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(patchCalls[1]?.body.compressionEngines).toBeNull());
+  });
+
   it("Save sends the full PATCH body", async () => {
     await renderLoaded();
     await makeDirty("New Patched Name");
@@ -466,6 +548,19 @@ describe("ApiKeyAccessEditorClient", () => {
       chaosModeEnabled: false,
       forcedModel: null,
     });
+  });
+
+  it("refreshes the saved name in the page heading and form without a reload", async () => {
+    installFetch({
+      keyGet: (_index, stored, cache) => jsonResponse(cache === "no-store" ? stored : sampleKey),
+    });
+    await renderLoaded();
+    await makeDirty("Renamed Test Key");
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await screen.findByRole("heading", { name: /Renamed Test Key/i });
+    expect(screen.queryByDisplayValue("Renamed Test Key")).not.toBeNull();
+    expect(patchCalls).toHaveLength(1);
   });
 
   it("an expiry preset sets 23:59 local, that many days from today, even for an expired key", async () => {
@@ -599,9 +694,13 @@ describe("ApiKeyAccessEditorClient", () => {
     currentSearch = "tab=models";
     await renderLoaded();
 
-    const modelButton = (id: string) =>
-      screen.queryAllByTitle(id).find((element) => element.tagName === "BUTTON") ?? null;
-    expect(modelButton("openai/gpt-4o-mini")).toBeNull();
+    // A model chip is named after the model; its id is the chip's kit tooltip (its title), which
+    // is no longer an attribute.
+    const modelButton = (id: string) => findButtonByTooltip(document.body, id);
+    // The chips are the pressed-state buttons that carry a tooltip.
+    const chipCount = () => document.querySelectorAll("button[aria-pressed][data-state]").length;
+    expect(await modelButton("openai/gpt-4o-mini")).toBeNull();
+    const chipsBeforeCatalog = chipCount();
 
     modelsGate.resolve(
       jsonResponse({
@@ -614,19 +713,22 @@ describe("ApiKeyAccessEditorClient", () => {
     );
 
     await waitFor(() => {
-      expect(modelButton("openai/gpt-4o-mini")).not.toBeNull();
-      expect(modelButton("anthropic/claude-3-5-sonnet")).not.toBeNull();
+      expect(chipCount()).toBeGreaterThan(chipsBeforeCatalog);
     });
+    expect(await modelButton("openai/gpt-4o-mini")).not.toBeNull();
+    expect(await modelButton("anthropic/claude-3-5-sonnet")).not.toBeNull();
+    const chipsWithCatalog = chipCount();
 
     // Only once: a group the user collapses afterwards stays collapsed.
-    const openaiGroup = modelButton("openai/gpt-4o-mini")?.closest(".group");
+    const openaiGroup = (await modelButton("openai/gpt-4o-mini"))?.closest(".group");
     const expandToggle = openaiGroup?.querySelector("button");
     expect(expandToggle).toBeTruthy();
     fireEvent.click(expandToggle as HTMLButtonElement);
     await waitFor(() => {
-      expect(modelButton("openai/gpt-4o-mini")).toBeNull();
+      expect(chipCount()).toBeLessThan(chipsWithCatalog);
     });
-    expect(modelButton("anthropic/claude-3-5-sonnet")).not.toBeNull();
+    expect(await modelButton("openai/gpt-4o-mini")).toBeNull();
+    expect(await modelButton("anthropic/claude-3-5-sonnet")).not.toBeNull();
   });
 
   it("shows the model selection cap inline on the Models tab", async () => {

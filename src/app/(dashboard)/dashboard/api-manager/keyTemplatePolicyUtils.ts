@@ -1,3 +1,6 @@
+import { mergeApiKeyPermissionScopes } from "./apiManagerScopes";
+import { MCP_CONNECT_SCOPE } from "@/shared/constants/managementScopes";
+import { COMPRESSION_READ_SCOPE } from "@/shared/constants/mcpScopes";
 import type {
   KeyTemplate,
   KeyTemplateAutoCandidateOverride,
@@ -23,45 +26,12 @@ export const KEY_TEMPLATE_ALL_COMBOS_RULE = "combo/*" as const;
 const SELF_USAGE_SCOPE = "self:usage";
 const SELF_ACCOUNT_QUOTA_SCOPE = "self:account-quota";
 const API_KEY_BYPASS_PROVIDER_QUOTA_SCOPE = "policy:bypass-provider-quota";
-const MANAGEMENT_SCOPE = "manage";
 
 export type AccessEditorTab =
   "general" | "models" | "combos" | "connections" | "limits" | "behaviour";
 
 function hasProviderQuotaBypassScope(scopes: readonly string[] | null | undefined): boolean {
   return Array.isArray(scopes) && scopes.includes(API_KEY_BYPASS_PROVIDER_QUOTA_SCOPE);
-}
-
-function mergeApiKeyPermissionScopes(
-  currentScopes: readonly string[] | null | undefined,
-  options: {
-    manageEnabled: boolean;
-    selfUsageEnabled: boolean;
-    selfAccountQuotaEnabled: boolean;
-    bypassProviderQuotaPolicyEnabled: boolean;
-  }
-): string[] {
-  const scopes = new Set<string>();
-  if (options.manageEnabled) scopes.add(MANAGEMENT_SCOPE);
-  if (options.selfUsageEnabled) scopes.add(SELF_USAGE_SCOPE);
-  if (options.selfUsageEnabled && options.selfAccountQuotaEnabled) {
-    scopes.add(SELF_ACCOUNT_QUOTA_SCOPE);
-  }
-  if (options.bypassProviderQuotaPolicyEnabled) {
-    scopes.add(API_KEY_BYPASS_PROVIDER_QUOTA_SCOPE);
-  }
-  for (const s of currentScopes ?? []) {
-    if (
-      typeof s === "string" &&
-      s !== MANAGEMENT_SCOPE &&
-      s !== SELF_USAGE_SCOPE &&
-      s !== SELF_ACCOUNT_QUOTA_SCOPE &&
-      s !== API_KEY_BYPASS_PROVIDER_QUOTA_SCOPE
-    ) {
-      scopes.add(s);
-    }
-  }
-  return [...scopes];
 }
 
 export function buildModelAccessSavePayload(input: {
@@ -93,14 +63,18 @@ export function prunePreferredConnections(
 
 export function validateKeyName(
   name: string,
-  t: (key: string, values?: Record<string, unknown>) => string
+  t: (key: string, values?: Record<string, unknown>) => string,
+  formatLengthError?: (max: number, count: number) => string
 ): { valid: boolean; error?: string } {
   const max = 200;
   if (!name || !name.trim()) {
     return { valid: false, error: t("keyNameRequired") };
   }
   if (name.length > max) {
-    return { valid: false, error: t("keyNameTooLong", { max }) };
+    return {
+      valid: false,
+      error: formatLengthError?.(max, name.length) ?? t("keyNameTooLong", { max }),
+    };
   }
   if (!/^[\p{L}\p{N}_\-\s]+$/u.test(name)) {
     return { valid: false, error: t("keyNameInvalid") };
@@ -182,6 +156,8 @@ export interface PolicyEditorFormState {
   isActive: boolean;
   isBanned: boolean;
   manageEnabled: boolean;
+  mcpConnectEnabled: boolean;
+  compressionReadEnabled: boolean;
   selfUsageEnabled: boolean;
   selfAccountQuotaEnabled: boolean;
   bypassProviderQuotaPolicyEnabled: boolean;
@@ -314,6 +290,17 @@ export function createDefaultPolicyEditorFormState(): PolicyEditorFormState {
   return policyToEditorFormState(createDefaultClientKeyTemplatePolicy());
 }
 
+/** Use the canonical switches for managed MCP scopes, not duplicate custom-scope chips. */
+export function addPolicyEditorScope(
+  state: PolicyEditorFormState,
+  scope: string
+): PolicyEditorFormState {
+  if (scope === MCP_CONNECT_SCOPE) return { ...state, mcpConnectEnabled: true };
+  if (scope === COMPRESSION_READ_SCOPE) return { ...state, compressionReadEnabled: true };
+  if (state.extraScopes.includes(scope)) return state;
+  return { ...state, extraScopes: [...state.extraScopes, scope] };
+}
+
 export function policyToEditorFormState(
   policyInput?: KeyTemplatePolicy | null
 ): PolicyEditorFormState {
@@ -341,6 +328,8 @@ function readGeneralForm(
   | "isActive"
   | "isBanned"
   | "manageEnabled"
+  | "mcpConnectEnabled"
+  | "compressionReadEnabled"
   | "selfUsageEnabled"
   | "selfAccountQuotaEnabled"
   | "bypassProviderQuotaPolicyEnabled"
@@ -359,7 +348,11 @@ function readGeneralForm(
   const selfUsageEnabled = scopes.includes(SELF_USAGE_SCOPE);
   const selfAccountQuotaEnabled = scopes.includes(SELF_ACCOUNT_QUOTA_SCOPE);
   const bypassProviderQuotaPolicyEnabled = hasProviderQuotaBypassScope(scopes);
+  const mcpConnectEnabled = scopes.includes(MCP_CONNECT_SCOPE);
+  const compressionReadEnabled = scopes.includes(COMPRESSION_READ_SCOPE);
   const managedScopeSet = new Set([
+    MCP_CONNECT_SCOPE,
+    COMPRESSION_READ_SCOPE,
     "manage",
     SELF_USAGE_SCOPE,
     SELF_ACCOUNT_QUOTA_SCOPE,
@@ -370,6 +363,8 @@ function readGeneralForm(
     isActive: key.isActive !== false,
     isBanned: key.isBanned === true,
     manageEnabled,
+    mcpConnectEnabled,
+    compressionReadEnabled,
     selfUsageEnabled,
     selfAccountQuotaEnabled,
     bypassProviderQuotaPolicyEnabled,
@@ -748,12 +743,21 @@ function writeRatesPolicy(
 function writePermissionsPolicy(
   state: PolicyEditorFormState
 ): Pick<KeyTemplatePolicy["key"], "ipAllowlist" | "scopes" | "proxyId" | "allowedEndpoints"> {
-  const scopes = mergeApiKeyPermissionScopes(state.extraScopes, {
+  const permissions = {
     manageEnabled: state.manageEnabled,
+    mcpConnectEnabled: state.mcpConnectEnabled,
+    compressionReadEnabled: state.compressionReadEnabled,
     selfUsageEnabled: state.selfUsageEnabled,
     selfAccountQuotaEnabled: state.selfAccountQuotaEnabled,
     bypassProviderQuotaPolicyEnabled: state.bypassProviderQuotaPolicyEnabled,
-  });
+  };
+  // Preserve the established template ordering: controlled grants, then unrelated scopes.
+  const scopes = [
+    ...new Set([
+      ...mergeApiKeyPermissionScopes([], permissions),
+      ...mergeApiKeyPermissionScopes(state.extraScopes, permissions),
+    ]),
+  ];
   return {
     ipAllowlist: state.ipAllowlist.filter((ip) => typeof ip === "string" && ip.trim().length > 0),
     scopes,
@@ -1037,7 +1041,8 @@ function validateTokensFields(state: PolicyEditorFormState, tr: (key: string) =>
       errors.push(tr("templateInvalidResetTime"));
       break;
     }
-    if (!tl.tokenLimit || tl.tokenLimit < 1 || !Number.isInteger(Number(tl.tokenLimit))) {
+    const min = tl.metric === "input" || tl.metric === "output" ? 0 : 1;
+    if (tl.tokenLimit < min || !Number.isInteger(tl.tokenLimit)) {
       errors.push(tr("templateInvalidTokenLimit"));
       break;
     }

@@ -1,5 +1,5 @@
-// Shape of one feature-flag catalog entry. Split out of featureFlagDefinitions.ts to keep
-// that catalog under the file-size cap; featureFlagDefinitions.ts re-exports it.
+// Shape of one feature-flag catalog entry: the default export of each flag file,
+// ./featureFlags/<KEY>.ts. featureFlagDefinitions.ts re-exports it.
 export interface FeatureFlagDefinition {
   key: string;
   label: string;

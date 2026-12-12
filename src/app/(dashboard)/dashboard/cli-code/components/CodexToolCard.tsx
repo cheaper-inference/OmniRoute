@@ -4,18 +4,89 @@ import { useState, useEffect, useCallback } from "react";
 import Icon from "@/shared/components/Icon";
 import { Spinner } from "@/shared/components/Loading";
 import { Card, Button, ModelSelectModal, ManualConfigModal } from "@/shared/components";
+import { InlineCode } from "@omniroute/ui-kit/inline-code";
 import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
 import CliStatusBadge from "./CliStatusBadge";
 import { useTranslations } from "next-intl";
 
 import ProviderIcon from "@/shared/components/ProviderIcon";
-import { normalizeCodexBaseUrl } from "@/shared/utils/codexBaseUrl";
+import { normalizeCodexBaseUrl, type CodexWireApi } from "@/shared/utils/codexBaseUrl";
 import { isApplyDisabled, isResetDisabled } from "./codexButtonState";
 import { CODEX_DEFAULT_MODELS } from "./codexToolOptions";
 import { cn } from "@/shared/utils/cn";
 import Checkbox from "@/shared/components/Checkbox";
 import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
+import Notice from "@/shared/components/Notice";
+import CodePreview from "@/shared/components/CodePreview";
+import { CardSection } from "@/shared/components/Card";
+
+const CONTEXT_WINDOWS = [256_000, 400_000, 1_000_000];
+
+function ContextWindowSelect({
+  value,
+  onChange,
+  label,
+  disabled,
+  className,
+}: {
+  value: number | null;
+  onChange: (value: number | null) => void;
+  label: string;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const t = useTranslations("cliTools");
+  const windows =
+    value !== null && !CONTEXT_WINDOWS.includes(value)
+      ? [...CONTEXT_WINDOWS, value]
+      : CONTEXT_WINDOWS;
+  return (
+    <Select
+      value={value ?? ""}
+      onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+      aria-label={label}
+      title={t("codexContextWindowHint")}
+      disabled={disabled}
+      className={className}
+      nativeSize="xs"
+    >
+      <option value="">{t("codexContextWindowDefault")}</option>
+      {windows.map((tokens) => (
+        <option key={tokens} value={tokens}>
+          {tokens === 1_000_000 ? "1M" : `${tokens / 1_000}K`}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
+function codexConfigNotice(
+  t: ReturnType<typeof useTranslations<"cliTools">>,
+  data: { catalogWarning?: string; daemonRestarted?: boolean },
+  message: string
+) {
+  if (data.catalogWarning) {
+    return { type: "warning", text: `${message} ${t("codexCatalogWarning")}` };
+  }
+  if (data.daemonRestarted === undefined) return { type: "success", text: message };
+  const detail = data.daemonRestarted ? t("codexDaemonRestarted") : t("codexRestartRequired");
+  return { type: "success", text: `${message} ${detail}` };
+}
+
+function readModelMappings(config: string): Record<string, string> {
+  const mappings: Record<string, string> = {};
+  const migrationsBlock = config.split("[notice.model_migrations]")[1];
+  if (!migrationsBlock) return mappings;
+
+  const nextSection = migrationsBlock.indexOf("[");
+  const section = nextSection === -1 ? migrationsBlock : migrationsBlock.slice(0, nextSection);
+  for (const line of section.split("\n")) {
+    const match = line.match(/^"([^"]+)"\s*=\s*"([^"]+)"/);
+    if (match) mappings[match[1]] = match[2];
+  }
+  return mappings;
+}
 
 export default function CodexToolCard({
   tool,
@@ -31,15 +102,16 @@ export default function CodexToolCard({
   const t = useTranslations("cliTools");
   const [codexStatus, setCodexStatus] = useState(null);
   const [checkingCodex, setCheckingCodex] = useState(false);
-  const [applying, setApplying] = useState(false);
+  const [applying, setApplying] = useState<"cli" | "desktop" | null>(null);
   const [restoring, setRestoring] = useState(false);
   const [message, setMessage] = useState(null);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [selectedApiKey, setSelectedApiKey] = useState("");
   const [selectedModel, setSelectedModel] = useState("gpt-5.6-sol");
+  const [contextWindow, setContextWindow] = useState<number | null>(null);
   const [modelMappings, setModelMappings] = useState<Record<string, string>>({});
   const [reasoningEffort, setReasoningEffort] = useState("xhigh");
-  const [wireApi, setWireApi] = useState("responses");
+  const [wireApi, setWireApi] = useState<CodexWireApi>("responses");
   // Opt-in: the catalog file is ~60 KB per model (MBs with a large catalog) in ~/.codex.
   const [writeModelCatalog, setWriteModelCatalog] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -53,6 +125,7 @@ export default function CodexToolCard({
   const [newProfileName, setNewProfileName] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
   const [activatingProfile, setActivatingProfile] = useState(null);
+  const [editingProfile, setEditingProfile] = useState<string | null>(null);
   // Backups state
   const [backups, setBackups] = useState([]);
   const [showBackups, setShowBackups] = useState(false);
@@ -101,6 +174,7 @@ export default function CodexToolCard({
   // status (was a separate codexStatus effect — runs right after each fetch
   // instead so no setState happens synchronously inside an effect body).
   const syncFormFromStatus = useCallback((status) => {
+    setContextWindow(status?.contextWindow ?? null);
     if (status && !status.config) {
       setWireApi("responses");
     }
@@ -113,21 +187,9 @@ export default function CodexToolCard({
       if (effortMatch) setReasoningEffort(effortMatch[1]);
 
       const wireMatch = status.config.match(/^wire_api\s*=\s*"([^"]+)"/im);
-      setWireApi(wireMatch?.[1] || "responses");
+      setWireApi(wireMatch?.[1] === "chat" ? "chat" : "responses");
 
-      const newMappings: Record<string, string> = {};
-      const migrationsBlock = status.config.split("[notice.model_migrations]")[1];
-      if (migrationsBlock) {
-        const nextSectionIdx = migrationsBlock.indexOf("[");
-        const chunk =
-          nextSectionIdx === -1 ? migrationsBlock : migrationsBlock.substring(0, nextSectionIdx);
-        const lines = chunk.split("\n");
-        for (const line of lines) {
-          const match = line.match(/^"([^"]+)"\s*=\s*"([^"]+)"/);
-          if (match) newMappings[match[1]] = match[2];
-        }
-      }
-      setModelMappings(newMappings);
+      setModelMappings(readModelMappings(status.config));
     }
   }, []);
 
@@ -175,8 +237,8 @@ export default function CodexToolCard({
 
   const getDisplayUrl = () => normalizeCodexBaseUrl(customBaseUrl || baseUrl, wireApi);
 
-  const handleApplySettings = async () => {
-    setApplying(true);
+  const handleApplySettings = async (mode: "cli" | "desktop") => {
+    setApplying(mode);
     setMessage(null);
     try {
       // Use sk_omniroute for localhost if no key, otherwise use selected key
@@ -187,28 +249,30 @@ export default function CodexToolCard({
             ? "sk_omniroute"
             : effectiveApiKey;
 
-      // Send both apiKey (as fallback) and keyId to look up the unmasked string natively
+      // The Desktop provider reads its own environment variable and sets its model in Codex.
+      const settings =
+        mode === "desktop"
+          ? { mode, baseUrl: normalizeCodexBaseUrl(customBaseUrl || baseUrl, "responses") }
+          : {
+              baseUrl: getEffectiveBaseUrl(),
+              apiKey: keyToUse,
+              keyId: effectiveApiKey,
+              model: selectedModel || CODEX_DEFAULT_MODELS[0],
+              reasoningEffort,
+              wireApi,
+              modelMappings,
+              modelCatalog: writeModelCatalog,
+              contextWindow,
+            };
       const res = await fetch("/api/cli-tools/codex-settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          baseUrl: getEffectiveBaseUrl(),
-          apiKey: keyToUse,
-          keyId: effectiveApiKey,
-          model: selectedModel || CODEX_DEFAULT_MODELS[0],
-          reasoningEffort,
-          wireApi,
-          modelMappings,
-          modelCatalog: writeModelCatalog,
-        }),
+        body: JSON.stringify(settings),
       });
       const data = await res.json();
       if (res.ok) {
-        setMessage(
-          data.catalogWarning
-            ? { type: "warning", text: `${t("settingsApplied")} ${t("codexCatalogWarning")}` }
-            : { type: "success", text: t("settingsApplied") }
-        );
+        const message = t(mode === "desktop" ? "codexDesktopRegistered" : "settingsApplied");
+        setMessage(codexConfigNotice(t, data, message));
         checkCodexStatus();
       } else {
         setMessage({
@@ -221,7 +285,7 @@ export default function CodexToolCard({
     } catch (error) {
       setMessage({ type: "error", text: error.message });
     } finally {
-      setApplying(false);
+      setApplying(null);
     }
   };
 
@@ -232,8 +296,9 @@ export default function CodexToolCard({
       const res = await fetch("/api/cli-tools/codex-settings", { method: "DELETE" });
       const data = await res.json();
       if (res.ok) {
-        setMessage({ type: "success", text: t("settingsReset") });
+        setMessage(codexConfigNotice(t, data, t("settingsReset")));
         setSelectedModel("");
+        setContextWindow(null);
         checkCodexStatus();
       } else {
         setMessage({
@@ -250,13 +315,18 @@ export default function CodexToolCard({
     }
   };
 
+  const changeSelectedModel = (model: string) => {
+    if (model !== selectedModel) setContextWindow(null);
+    setSelectedModel(model);
+  };
+
   const handleModelSelect = (model) => {
     if (modalTarget) {
       // Writing to a model mapping alias
       setModelMappings({ ...modelMappings, [modalTarget]: model.value });
     } else {
       // Writing to the default model
-      setSelectedModel(model.value);
+      changeSelectedModel(model.value);
     }
     setModalOpen(false);
     setModalTarget(null);
@@ -292,6 +362,32 @@ export default function CodexToolCard({
     }
   };
 
+  const handleProfileContextWindow = async (profileId: string, value: number | null) => {
+    setEditingProfile(profileId);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/cli-tools/codex-profiles", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profileId, contextWindow: value }),
+      });
+      if (!res.ok) {
+        setMessage({ type: "error", text: t("failedSaveProfile") });
+        return;
+      }
+      setProfiles((saved) =>
+        saved.map((profile) =>
+          profile.id === profileId ? { ...profile, contextWindow: value } : profile
+        )
+      );
+      setMessage({ type: "success", text: t("codexProfileContextSaved") });
+    } catch {
+      setMessage({ type: "error", text: t("failedSaveProfile") });
+    } finally {
+      setEditingProfile(null);
+    }
+  };
+
   const handleActivateProfile = async (profileId) => {
     setActivatingProfile(profileId);
     setMessage(null);
@@ -303,7 +399,7 @@ export default function CodexToolCard({
       });
       const data = await res.json();
       if (res.ok) {
-        setMessage({ type: "success", text: data.message || t("profileActivated") });
+        setMessage(codexConfigNotice(t, data, data.message || t("profileActivated")));
         checkCodexStatus();
         fetchBackups();
       } else {
@@ -369,6 +465,8 @@ export default function CodexToolCard({
     let configContent = `# OmniRoute Configuration for Codex CLI
 model = "${selectedModel || CODEX_DEFAULT_MODELS[0]}"`;
 
+    if (contextWindow !== null) configContent += `\nmodel_context_window = ${contextWindow}`;
+
     if (reasoningEffort && reasoningEffort !== "none") {
       configContent += `\nmodel_reasoning_effort = "${reasoningEffort}"`;
     }
@@ -426,7 +524,9 @@ openai_base_url = "${getEffectiveBaseUrl()}"
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm">{tool.name}</h3>
+              <h3 className="ci-heading" data-size="sm">
+                {tool.name}
+              </h3>
               <CliStatusBadge
                 effectiveConfigStatus={effectiveConfigStatus}
                 batchStatus={batchStatus}
@@ -454,61 +554,63 @@ openai_base_url = "${getEffectiveBaseUrl()}"
 
           {!checkingCodex && codexStatus && !cliReady && (
             <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-3 p-4 bg-warning/10 border border-warning/30 rounded-lg">
-                <Icon name="warning" className="text-warning" />
-                <div className="flex-1">
-                  <p className="font-medium text-warning">
-                    {codexStatus.installed
-                      ? t("cliNotRunnable", { tool: "Codex" })
-                      : t("cliNotInstalled", { tool: "Codex" })}
-                  </p>
-                  <p className="text-sm text-text-muted">
-                    {codexStatus.installed
-                      ? t("cliFoundFailedHealthcheck", {
-                          tool: "Codex",
-                          reason: codexStatus.reason ? ` (${codexStatus.reason})` : "",
-                        })
-                      : t("installCodexPrompt")}
-                  </p>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowInstallGuide(!showInstallGuide)}
-                >
-                  <Icon
-                    name={showInstallGuide ? "expand_less" : "help"}
-                    size={18}
-                    className="mr-1"
-                  />
-                  {showInstallGuide ? t("hide") : t("howToInstall")}
-                </Button>
-              </div>
+              <Notice
+                variant="warning"
+                layout="inline"
+                icon="warning"
+                title={
+                  codexStatus.installed
+                    ? t("cliNotRunnable", { tool: "Codex" })
+                    : t("cliNotInstalled", { tool: "Codex" })
+                }
+                actions={
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowInstallGuide(!showInstallGuide)}
+                    >
+                      <Icon
+                        name={showInstallGuide ? "expand_less" : "help"}
+                        size={18}
+                        className="mr-1"
+                      />
+                      {showInstallGuide ? t("hide") : t("howToInstall")}
+                    </Button>
+                  </>
+                }
+              >
+                {codexStatus.installed
+                  ? t("cliFoundFailedHealthcheck", {
+                      tool: "Codex",
+                      reason: codexStatus.reason ? ` (${codexStatus.reason})` : "",
+                    })
+                  : t("installCodexPrompt")}
+              </Notice>
               {showInstallGuide && (
-                <div className="p-4 bg-surface border border-border rounded-lg">
+                <CardSection>
                   <h4 className="mb-3">{t("installationGuide")}</h4>
                   <div className="space-y-3 text-sm">
                     <div>
                       <p className="text-text-muted mb-1">{t("platforms")}</p>
-                      <code className="block px-3 py-2 bg-bg-subtle rounded font-mono text-xs">
-                        npm install -g @openai/codex
-                      </code>
+                      <CodePreview
+                        showHeader={false}
+                        variant="surface"
+                        code="npm install -g @openai/codex"
+                      />
                     </div>
                     <p className="text-text-muted">
-                      {t("afterInstallationRun")}{" "}
-                      <code className="px-1 bg-bg-subtle rounded">codex</code> {t("toVerify")}
+                      {t("afterInstallationRun")} <InlineCode>codex</InlineCode> {t("toVerify")}
                     </p>
                     <div className="pt-2 border-t border-border">
                       <p className="text-text-muted text-xs">
-                        {t("codexAuthNotePrefix")}{" "}
-                        <code className="px-1 bg-bg-subtle rounded">~/.codex/auth.json</code>{" "}
-                        {t("codexAuthNoteMiddle")}{" "}
-                        <code className="px-1 bg-bg-subtle rounded">OPENAI_API_KEY</code>.{" "}
+                        {t("codexAuthNotePrefix")} <InlineCode>~/.codex/auth.json</InlineCode>{" "}
+                        {t("codexAuthNoteMiddle")} <InlineCode>OPENAI_API_KEY</InlineCode>.{" "}
                         {t("codexAuthNoteSuffix")}
                       </p>
                     </div>
                   </div>
-                </div>
+                </CardSection>
               )}
             </div>
           )}
@@ -546,16 +648,16 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                     placeholder={t("baseUrlPlaceholder")}
                     aria-label={t("baseUrl")}
                     className="min-w-0 w-auto flex-1"
-                    inputClassName="text-xs"
+                    size="xs"
                   />
                   {customBaseUrl && getDisplayUrl() !== normalizeCodexBaseUrl(baseUrl, wireApi) && (
                     <Button
                       variant="ghost"
                       size="icon-sm"
+                      tone="muted"
                       onClick={() => setCustomBaseUrl("")}
                       title={t("resetToDefault")}
                       aria-label={t("resetToDefault")}
-                      className="text-text-muted hover:text-primary"
                     >
                       <Icon name="restart_alt" size={14} />
                     </Button>
@@ -574,7 +676,7 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                       onChange={(e) => setSelectedApiKey(e.target.value)}
                       aria-label={t("apiKey")}
                       className="min-w-0 w-auto flex-1"
-                      selectClassName="text-xs"
+                      nativeSize="xs"
                     >
                       {apiKeys.map((key) => (
                         <option key={key.id} value={key.id}>
@@ -609,17 +711,20 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                   </Button>
                   <Input
                     value={selectedModel}
-                    onChange={(e) => setSelectedModel(e.target.value)}
+                    onChange={(e) => changeSelectedModel(e.target.value)}
                     placeholder="gpt-5.6-sol"
                     aria-label={t("model")}
                     className="min-w-0 w-auto flex-1"
-                    inputClassName="text-xs"
+                    size="xs"
                   />
                   {selectedModel && (
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      onClick={() => setSelectedModel("")}
+                      onClick={() => {
+                        setSelectedModel("");
+                        setContextWindow(null);
+                      }}
                       title={t("clear")}
                       aria-label={t("clear")}
                       className="text-text-muted hover:text-error"
@@ -627,6 +732,20 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                       <Icon name="close" size={14} />
                     </Button>
                   )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">
+                    {t("codexContextWindow")}
+                  </span>
+                  <Icon name="arrow_forward" size={14} className="text-text-muted" />
+                  <ContextWindowSelect
+                    value={contextWindow}
+                    onChange={setContextWindow}
+                    label={t("codexContextWindow")}
+                    disabled={!selectedModel}
+                    className="min-w-0 w-auto flex-1"
+                  />
                 </div>
 
                 {/* Reasoning Effort */}
@@ -640,7 +759,7 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                     onChange={(e) => setReasoningEffort(e.target.value)}
                     aria-label={t("reasoningEffort")}
                     className="min-w-0 w-auto flex-1"
-                    selectClassName="text-xs"
+                    nativeSize="xs"
                   >
                     <option value="none">{t("effortNone")}</option>
                     <option value="low">{t("effortLow")}</option>
@@ -660,10 +779,10 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                   <Icon name="arrow_forward" size={14} className="text-text-muted" />
                   <Select
                     value={wireApi}
-                    onChange={(e) => setWireApi(e.target.value)}
+                    onChange={(e) => setWireApi(e.target.value === "chat" ? "chat" : "responses")}
                     aria-label={t("wireApi")}
                     className="min-w-0 w-auto flex-1"
-                    selectClassName="text-xs"
+                    nativeSize="xs"
                   >
                     <option value="chat">{t("wireApiChatCompletions")}</option>
                     <option value="responses">{t("wireApiResponses")}</option>
@@ -680,12 +799,12 @@ openai_base_url = "${getEffectiveBaseUrl()}"
 
                 <div className="h-px bg-border/50 my-2"></div>
 
-                <div className="text-[11px] text-text-muted mb-2 font-medium uppercase tracking-wider text-right">
+                <div className="ci-eyebrow mb-2 text-right" data-size="2xs" data-weight="medium">
                   {t("modelAliases")} ([notice.model_migrations])
                 </div>
                 {CODEX_DEFAULT_MODELS.map((defaultModel) => (
                   <div key={defaultModel} className="flex items-center gap-2 group">
-                    <span className="w-32 shrink-0 text-[11px] font-mono text-text-main text-right truncate opacity-70 group-hover:opacity-100 transition-opacity">
+                    <span className="w-32 shrink-0 text-2xs font-mono text-text-main text-right truncate opacity-70 group-hover:opacity-100 transition-opacity">
                       {defaultModel}
                     </span>
                     <Icon
@@ -714,7 +833,7 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                       placeholder={t("routeModelPlaceholder", { model: defaultModel })}
                       aria-label={defaultModel}
                       className="min-w-0 w-auto flex-1"
-                      inputClassName="text-xs"
+                      size="xs"
                     />
                     {modelMappings[defaultModel] && (
                       <Button
@@ -737,35 +856,41 @@ openai_base_url = "${getEffectiveBaseUrl()}"
               </div>
 
               {message && (
-                <div
-                  className={`flex items-center gap-2 px-2 py-1.5 rounded text-xs ${message.type === "success" ? "bg-success/10 text-success" : message.type === "warning" ? "bg-warning/10 text-warning" : "bg-error/10 text-error"}`}
+                <Notice
+                  variant={
+                    message.type === "success"
+                      ? "success"
+                      : message.type === "warning"
+                        ? "warning"
+                        : "critical"
+                  }
+                  icon={
+                    message.type === "success"
+                      ? "check_circle"
+                      : message.type === "warning"
+                        ? "warning"
+                        : "error"
+                  }
                 >
-                  <Icon
-                    name={
-                      message.type === "success"
-                        ? "check_circle"
-                        : message.type === "warning"
-                          ? "warning"
-                          : "error"
-                    }
-                    size={14}
-                  />
-                  <span>{message.text}</span>
-                </div>
+                  {message.text}
+                </Notice>
               )}
 
               <div className="flex items-center gap-2">
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={handleApplySettings}
-                  disabled={isApplyDisabled({
-                    selectedModel,
-                    selectedApiKey: effectiveApiKey,
-                    cloudEnabled,
-                    apiKeys,
-                  })}
-                  loading={applying}
+                  onClick={() => handleApplySettings("cli")}
+                  disabled={
+                    applying === "desktop" ||
+                    isApplyDisabled({
+                      selectedModel,
+                      selectedApiKey: effectiveApiKey,
+                      cloudEnabled,
+                      apiKeys,
+                    })
+                  }
+                  loading={applying === "cli"}
                 >
                   <Icon name="save" size={14} className="mr-1" />
                   {t("apply")}
@@ -810,10 +935,26 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                 </Button>
               </div>
 
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleApplySettings("desktop")}
+                  disabled={applying === "cli" || restoring}
+                  loading={applying === "desktop"}
+                >
+                  {t("codexDesktopRegister")}
+                </Button>
+                <p className="text-xs text-text-muted">{t("codexDesktopHint")}</p>
+              </div>
+
               {/* Profiles Section */}
               {showProfiles && (
-                <div className="mt-2 p-3 bg-surface border border-border rounded-lg">
-                  <h4 className="text-xs text-text-main mb-2 flex items-center gap-1">
+                <CardSection className="mt-2">
+                  <h4
+                    className="ci-heading text-text-main mb-2 flex items-center gap-1"
+                    data-size="xs"
+                  >
                     <Icon name="manage_accounts" size={14} />
                     {t("savedProfiles")}
                   </h4>
@@ -834,12 +975,20 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                           >
                             {p.authLabel}
                           </span>
+                          {p.model && (
+                            <ContextWindowSelect
+                              value={p.contextWindow ?? null}
+                              onChange={(value) => handleProfileContextWindow(p.id, value)}
+                              label={t("codexProfileContextWindow", { name: p.name })}
+                              disabled={!!editingProfile || !!activatingProfile}
+                              className="w-auto shrink-0"
+                            />
+                          )}
                           <Button
                             variant="secondary"
-                            size="sm"
+                            size="2xs"
                             onClick={() => handleActivateProfile(p.id)}
-                            disabled={activatingProfile === p.id}
-                            className="h-6 px-2 text-[10px]"
+                            disabled={!!activatingProfile || !!editingProfile}
                           >
                             {activatingProfile === p.id ? "..." : t("activate")}
                           </Button>
@@ -849,6 +998,7 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                             onClick={() => handleDeleteProfile(p.id)}
                             title={t("deleteProfile")}
                             aria-label={t("deleteProfile")}
+                            disabled={editingProfile === p.id}
                           >
                             <Icon name="delete" size={14} />
                           </Button>
@@ -864,7 +1014,7 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                       placeholder={t("profileNamePlaceholder")}
                       aria-label={t("profileNamePlaceholder")}
                       className="min-w-0 w-auto flex-1"
-                      inputClassName="text-xs"
+                      size="xs"
                       onKeyDown={(e) => e.key === "Enter" && handleSaveProfile()}
                     />
                     <Button
@@ -878,13 +1028,16 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                       {t("saveCurrent")}
                     </Button>
                   </div>
-                </div>
+                </CardSection>
               )}
 
               {/* Backups Section */}
               {showBackups && (
-                <div className="mt-2 p-3 bg-surface border border-border rounded-lg">
-                  <h4 className="text-xs text-text-main mb-2 flex items-center gap-1">
+                <CardSection className="mt-2">
+                  <h4
+                    className="ci-heading text-text-main mb-2 flex items-center gap-1"
+                    data-size="xs"
+                  >
                     <Icon name="history" size={14} />
                     {t("configBackups")}
                   </h4>
@@ -906,10 +1059,9 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                           </span>
                           <Button
                             variant="secondary"
-                            size="sm"
+                            size="2xs"
                             onClick={() => handleRestoreBackup(b.id)}
                             disabled={restoringBackup === b.id}
-                            className="h-6 px-2 text-[10px]"
                           >
                             {restoringBackup === b.id ? "..." : t("restore")}
                           </Button>
@@ -917,7 +1069,7 @@ openai_base_url = "${getEffectiveBaseUrl()}"
                       ))}
                     </div>
                   )}
-                </div>
+                </CardSection>
               )}
             </>
           )}

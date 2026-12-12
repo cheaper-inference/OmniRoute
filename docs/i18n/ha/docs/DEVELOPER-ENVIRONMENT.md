@@ -6,15 +6,24 @@
 
 Wannan shafin yana bayyana yadda `.env` na cikin gida ke aiki a aikin da kuma yadda za a kula da fayilolin muhalli da sirrika yayin haɓaka OmniRoute.
 
-## Halayyar .env ta postinstall
+## Saitin dubawa
 
-Aikin na iya samar da fayil ɗin `.env` na cikin gida yayin `npm install` / `postinstall` domin sauƙaƙa wa masu haɓakawa. An tanadi wannan fayil ne kawai don haɓakawa da gwaji a cikin gida, kuma ba za a taɓa tura shi zuwa tsarin sarrafa sigogi ba.
+Gudun waɗannan umarni a wurin biya tare da bishiyar dogaronta.
 
-Muhimman bayanai:
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
 
-- `.gitignore` na ma'ajiyar ya riga ya yi watsi da fayilolin `.env*` (duba shigarwar `.gitignore`). Kada a cire ko a sauya wannan ƙa'ida sai dai idan da gangan ake son tura wani takamaiman fayil na misali kuma akwai tsari da aka rubuta a kansa.
-- Idan aka tura wani sirri na gaske zuwa ma'ajiyar bisa kuskure, a sauya/soke bayanan shaidar nan take sannan a cire su daga tarihin ma'ajiyar (misali, ta amfani da `git filter-repo` ko makamancin tsarin gyara matsalar). A tuntuɓi mai kula da tsaro/tuntuɓa idan ana buƙatar taimako.
-- Don CI da yanayin samarwa, a yi amfani da sirrikan CI ko manajan sirrika (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, da sauransu) maimakon tura sirrika cikin fayiloli.
+Rubutun saitin yana shirya bayanin martabar `root-dev`, yana tabbatar da abin dogaro da aka shigar, yana daidaita `.env` daga `.env.example`, kuma yana shigar da Husky. Gudun `npm run env:sync` kuma bayan ja canje-canje zuwa samfuri. Ana kiyaye dabi'u masu wanzuwa.
+
+CI yana shigar da `npm ci --ignore-scripts` kuma yana amfani [da manufofin da aka duba](../config/quality/npm-install-scripts.json) don ayyukan da ke buƙatar Bun ko OpenCode. Yana gudanar da bincike na lokacin aiki na asali kuma yana daidaita `.env` don sabobin shigarwa da dawo da caches na dogaro. Don ganin wane ƙugiya bayanin martaba ya zaɓa, gudanar da `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
+
+Mabuɗin mahimmanci:
+
+- Wurin ajiyar `.gitignore` ya riga ya yi watsi da fayilolin `.env*` (duba shigarwar `.gitignore` ). Kar a cire ko canza wannan dokar sai dai idan da gangan kun yi niyyar aikata takamaiman fayil ɗin misali kuma kuna da tsarin aiwatar da shi.
+- Idan ainihin sirrin da aka aikata bisa kuskure ga repo, rotate/revoke takardar shaidar nan da nan kuma cire shi daga tarihin ma'ajiya (misali, ta amfani da `git filter-repo` ko daidaitaccen aikin gyarawa). Tuntuɓi mai security/contact idan kuna buƙatar taimako.
+- Don CI da samarwa, yi amfani da sirrin CI ko mai sarrafa sirri (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, da sauransu) maimakon aikata sirrin ga fayiloli.
 
 ## Tsarin aiki na cikin gida da ake ba da shawara
 

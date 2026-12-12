@@ -18,151 +18,111 @@
 
 ---
 
-## Parte 1 — Veredicto y clasificación de madurez
+## Parte 1 Veredicto — y clasificación de vencimiento
 
-**Calificación general: A− / "Avanzado". Entre el ~5–10 % de los mejores proyectos.** El sistema implementa de manera independiente
-varios patrones que el sector identifica explícitamente, lo cual constituye la señal de
-alineación más sólida (no copiamos una lista de comprobación; convergimos en las prácticas correctas).
+**Calificación general: A − / "Avanzado". Top ~ entre el 5% y el 10% de los proyectos.** El sistema implementa de forma independiente varios patrones que la industria denomina explícitamente — que es la señal de alineación más fuerte (no copiamos una lista de verificación; convergimos en las prácticas correctas).
 
-| Marco de referencia                        | Nuestra situación                                                                                                                                                                                                                                               | Calificación              |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| **OWASP DSOMM** (5 niveles, 5 dimensiones) | Nivel 3 sólido, aproximándose al 4 en _Intensidad de las pruebas_ y _Profundidad estática_. La mayoría de las organizaciones se sitúan en los niveles 1–2.                                                                                                      | **L3→L4**                 |
-| **OpenSSF Scorecard** (18 comprobaciones)  | Superamos CI-Tests, Code-Review, Dependency-Update-Tool, Fuzzing, SAST, Signed-Releases (procedencia), Token-Permissions, Vulnerabilities y Dangerous-Workflow. **Carencias:** Branch-Protection en `main` está desactivada; algunas acciones no están fijadas. | **~7–8/10**               |
-| **SLSA** (4 niveles)                       | `npm publish --provenance` + `id-token: write` + compilación alojada en GitHub = **L2**, aproximándose a L3. Falta un entorno de compilación reforzado/hermético para L3+.                                                                                      | **L2→L3**                 |
-| **SonarQube "Clean as You Code"**          | Filosofía idéntica: el ratchet garantiza la _ausencia de regresiones_ (el código nuevo no empeora la métrica). **Divergencia:** Sonar recomienda **pocas** condiciones; nosotros tenemos ~46 controles (riesgo de fatiga).                                      | **Alineado, con matices** |
-| **Patrón Quality-Ratchet**                 | Implementación de referencia: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + omisión controlada. Más sofisticada que la mayoría de los ejemplos públicos.                                                                                   | **Ejemplar**              |
-| **DORA 2024**                              | Muy sólido en el eje de _estabilidad_. Riesgo: unos controles exigentes pueden aumentar el _tiempo de entrega_ — mitigado mediante la división de controles rápidos, aunque con una carencia de cobertura (véase la Parte 2).                                   | **Sólido (estabilidad)**  |
-| **OWASP LLM Top 10 (2025)**                | Cubrimos el riesgo n.º 1 (inyección de prompts) con una protección en tiempo de ejecución + promptfoo (evaluación) + garak (red teaming). Herramientas estándar del sector.                                                                                     | **Cubierto**              |
-| **Pruebas de mutación**                    | Stryker se ejecuta cada noche, con umbrales de 70/50 y 8 módulos críticos. Consenso del sector (60 % en código existente / 80 % en código nuevo, ejecución nocturna) — **lo superamos**. **Carencia:** la puntuación aún no utiliza un ratchet.                 | **Casi logrado**          |
+| Marco de referencia                        | donde estamos                                                                                                                                                                                                                                                                                | Calificación               |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| **OWASP DSOMM** (5 niveles, 5 dimensiones) | Nivel sólido 3, alcanzando 4 en _Intensidad de prueba_ y _Profundidad estática_. La mayoría de las organizaciones se ubican en 1-2.                                                                                                                                                          | **L3 → L4**                |
+| **cuadro de mando OpenSSF** (18 cheques)   | Pasamos pruebas de CI, revisión de código, herramienta de actualización de dependencia, fuzzing, SAST, versiones firmadas (procedencia), permisos de token, vulnerabilidades y flujo de trabajo peligroso.** Brechas:** Protección de sucursales en `main` OFF; algunas acciones no fijadas. | **~7–8/10**                |
+| **SLSA** (4 niveles)                       | `npm publish --provenance` + `id-token: write` + Compilación alojada en GitHub =** L2** , acercándose a L3. Falta el constructor hardened/hermetic para L3 +.                                                                                                                                | **L2 → L3**                |
+| **SonarQube "Limpia mientras codificas"**  | Filosofía idéntica: las puertas de trinquete _no regresión_ (el nuevo código no empeora la métrica).** Divergencia:** Sónar recomienda** pocos** condiciones; Disponemos de ~ 46 puertas (riesgo de fatiga).                                                                                 | **Alineado, con salvedad** |
+| **Patrón de trinquete de calidad.**        | Implementación de referencia: ratchet + `dedicatedGate` + `tightenSlack` + `--require-tighten` + Graceful-skip. Más sofisticado que la mayoría de los ejemplos públicos.                                                                                                                     | **Ejemplar**               |
+| **DORA 2024**                              | Muy fuerte en el eje _estabilidad_. Riesgo: las puertas pesadas pueden costar _tiempo de entrega_ — mitigado por la división de las puertas rápidas, pero con una brecha de cobertura (consulte la Parte 2).                                                                                 | **Fuerte (estabilidad)**   |
+| **OWASP LLM Top 10 (2025)**                | Cubrimos el riesgo #1 (inyección rápida) con runtime guard + Promptfoo (eval) + garak (equipo rojo). Herramientas estándar de la industria.                                                                                                                                                  | **Cubierto**               |
+| **Pruebas de mutación**                    | Stryker nocturno, umbrales 70/50, 8 módulos críticos. Consenso de la industria (60 % existente / 80 % nuevo, todas las noches) —** lo vencimos** .** Brecha:** La puntuación aún no es un trinquete.                                                                                         | **Casi llegamos**          |
 
 ---
 
-## Parte 2 — Evaluación crítica (fortalezas + debilidades sinceras)
+## Parte 2 Evaluación crítica — (fortalezas + honestas debilidades)
 
-### Fortalezas (lo que está por encima de la media)
+### Fortalezas (lo que está por encima del promedio)
 
-1. **Motor de trinquete multimétrica.** El corazón del sistema. 24 métricas en `quality-baseline.json`
-   - 4 líneas base específicas, cada una con dirección (`up`/`down`), tolerancia (`eps`), margen
-     (`tightenSlack`) y el indicador `dedicatedGate`. Lo que se corrige **permanece** corregido: es el
-     antídoto contra la entropía de la base de código.
-2. **Defensa en profundidad para la cadena de suministro.** SAST (CodeQL/Sonar) + secretos (gitleaks con
-   `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) + licencias + lockfile + SBOM + procedencia
-   SLSA + Scorecard + refuerzo de workflows (zizmor). Pocas bases de código tienen una pila tan completa.
-3. **Antídotos contra la ley de Goodhart.** Usar la cobertura como objetivo es un antipatrón clásico
-   («cuando una medida se convierte en objetivo, deja de ser una buena medida»). Contamos con los
-   contrapesos: **pruebas de mutación** (miden si la prueba detecta el error, no solo si ejecuta
-   la línea), **`check-test-masking`** (impide debilitar las aserciones para aprobar),
-   **umbrales mínimos de cobertura por módulo** (obligan a probar el código de ALTO riesgo, no solo
-   las partes fáciles) y **`check-pr-evidence`** (regla estricta n.º 18).
-4. **Controles contra alucinaciones y de coherencia.** Una categoría poco común y valiosa: `check-known-symbols`,
-   `check-fetch-targets`, `check-openapi-routes` y `check-docs-symbols` garantizan que la documentación,
-   las especificaciones y los despachos mediante cadenas apunten a símbolos existentes. Detectan el
-   «deterioro» que el linting y las pruebas no detectan.
-5. **Ciclo de vida consultivo→bloqueante.** Los nuevos controles se incorporan como consultivos (no bloquean
-   las fusiones mientras maduran) y después pasan a ser bloqueantes al final del ciclo. Esto reduce
-   la fricción sin perder el nivel máximo de exigencia.
-6. **Omisión controlada cuando falta infraestructura.** Los analizadores (`--ratchet`) terminan con `exit 0`
-   si falla el binario o la red: la falta de infraestructura nunca bloquea una PR legítima. Ingeniería madura.
-7. **Cultura codificada.** Las reglas estrictas + `trust-but-verify` + la lista de excepciones obsoletas +
-   el control de evidencias convierten la disciplina en verificación automatizada.
+1. **Motor de trinquete multimétrico.** El corazón del sistema. 24 métricas en `quality-baseline.json`
+   - 4 líneas de base dedicadas, cada una con dirección (`up`/`down`), tolerancia (`eps`), holgura (`tightenSlack`) y bandera `dedicatedGate`. Cosas que se arreglan** permanecer** Se corrigió — es el antídoto para la entropía del código base.
+2. **Defensa en profundidad para la cadena de suministro.** SAST (CodeQL/Sonar) + secretos (gitleaks con `useDefault`) + SCA (osv/npm-audit/Trivy/Dependabot) licencias + archivo de bloqueo + + SBOM + SLSA procedencia + Scorecard + endurecimiento del flujo de trabajo (zizmor). Pocas bases de código tienen esta pila completa.
+3. **Antídotos contra la ley de Goodhart.** La cobertura como objetivo es un antipatrón clásico ("cuando la medida se convierte en el objetivo, deja de ser una buena medida"). Tenemos los contrapesos:** prueba de mutación** (mide si la prueba detecta el error, no solo si ejecuta la línea),**`check-test-masking`** (bloquea el debilitamiento de las afirmaciones para pasar),** pisos de cobertura por módulo** (obliga a probar código de ALTO riesgo, no solo las partes fáciles) y**`check-pr-evidence`** (Regla estricta #18).
+4. **Puertas antialucinaciones/consistencia.** Una categoría rara y valiosa: `check-known-symbols`, `check-fetch-targets`, `check-openapi-routes`, `check-docs-symbols` garantizan que los documentos, las especificaciones y los envíos de cadenas apunten a símbolos vivos. Coge "podredumbre" que lint/test no.
+5. **Aviso de bloqueo del ciclo de vida →.** Las nuevas puertas ingresan como aviso (no bloqueen las fusiones mientras maduran), luego se vuelven bloqueantes al final del ciclo. Reduce la fricción sin perder el techo.
+6. **Salto elegante cuando falta infraestructura.** Los escáneres (`--ratchet`) salen `exit 0` si el binary/network falla. El infra faltante — nunca bloquea un PR legítimo. Ingeniería madura.
+7. **Cultura codificada.** Las reglas estrictas + `trust-but-verify` + stale-allowlist + evidencia-gate convierten la disciplina en verificación automatizada.
 
-### Debilidades sinceras (carencias reales)
+### Debilidades honestas (lagunas reales)
 
-1. **🔴 La separación de controles rápidos aún deja un vacío estructural.** `quality.yml` (PR→`release/**`)
-   ahora ejecuta la comprobación de tipos, pruebas deterministas rápidas y una compilación de producción
-   consultiva para las PR de código, pero todavía no ejecuta toda la superficie de PR de lanzamiento de
-   `ci.yml` (trinquetes de cobertura, artefacto de paquete, integración, E2E, SonarQube). La motivación
-   (velocidad) es válida, pero el control debería estar donde se produce la fusión (shift-left).
-   **La mayor corrección estructural pendiente.**
-2. **🟠 Riesgo de proliferación y fatiga de controles.** ~46 controles + 25 jobs es MUCHO. El propio Sonar
-   advierte de que demasiadas condiciones provocan «fatiga de controles» y debates sobre prioridades,
-   con el riesgo de que se ignore algún control. DORA advierte de que los controles pesados perjudican
-   el tiempo de entrega. Lo mitigamos con niveles consultivos y trinquetes no absolutos, pero falta una
-   **revisión periódica del ROI de cada control** (algunos microcontroles de sincronización de
-   documentación se pueden consolidar).
-3. **🟠 La puntuación de mutación aún no es un trinquete.** El antídoto más potente contra la manipulación
-   de la cobertura es **consultivo**. Es el elemento pendiente de mayor valor (y ya está construido al 90 %).
-4. **🟡 Controles consultivos que deberían bloquear (con el alcance adecuado).** `osv` (vulnCount) y `oasdiff`
-   son consultivos a pesar de tener líneas base congeladas. Que osv sea consultivo tiene sentido (un nuevo
-   CVE en una dependencia antigua bloquearía una PR no relacionada), pero existe un término medio
-   (bloquear solo vulnerabilidades CRITICAL+corregibles, como hicimos con Trivy). Que oasdiff sea
-   consultivo implica que puede pasar un cambio que rompa el contrato.
-5. **🟡 La seguridad en tiempo de ejecución solo se comprueba por la noche.** schemathesis/garak/promptfoo/chaos/k6
-   se ejecutan por la noche. Es una decisión correcta (son lentos y necesitan un servidor activo), pero una
-   PR puede introducir una regresión en la protección contra inyecciones que solo se detectará la noche siguiente.
-6. **🟡 La protección de la rama `main` está DESACTIVADA.** `BRANCH_LOCK_TOKEN` bloquea las ramas de
-   _release_, pero `main` no está protegida. Scorecard/DSOMM lo penalizan. Se requiere una acción del propietario.
-7. **🟡 Configuración predeterminada de CodeQL; semgrep no está codificado.** La configuración predeterminada
-   funciona (0 alertas), pero un `codeql.yml` confirmado en el repositorio ofrece más control; semgrep se
-   ejecuta mediante una plataforma externa en la nube y no está versionado en el repositorio.
+1. **🔴 La división de las puertas rápidas todavía deja un agujero estructural.** `quality.yml` (PR→ `release/**`) ahora ejecuta verificación de tipos, pruebas deterministas rápidas y una compilación de producción de asesoramiento para el código PRs, pero aún no ejecuta la superficie PR de lanzamiento completa de `ci.yml` (trinquetes de cobertura, artefacto de paquete, integración, E2E, SonarQube). La motivación (velocidad) es válida, pero la puerta debe estar donde ocurre la fusión (mayúsculas-izquierda).** Mayor reparación estructural pendiente.**
+2. **🟠 Puerta sprawl/fatigue riesgo.** ~ 46 puertas + 25 trabajos es A LOT. El propio Sonar advierte: demasiadas condiciones provocan "fatiga de puerta" y debates sobre prioridades, con el riesgo de que una puerta sea ignorada. DORA advierte que las puertas pesadas cuestan tiempo de entrega. Mitigamos con niveles de asesoramiento y trinquetes no absolutos, pero un** revisión periódica ROI por puerta** falta (algunas micropuertas para sincronización de documentos son consolidables).
+3. **La puntuación de mutación 🟠 aún no es un trinquete.** El antídoto más fuerte contra el juego de cobertura es** consultivo** . Es el elemento pendiente de mayor valor (y ya está construido en un 90%).
+4. **Avisos 🟡 que deberían bloquear (con el alcance adecuado).** `osv` (vulnCount) y `oasdiff` son recomendaciones a pesar de las líneas de base congeladas. osv-advisory tiene sentido (un nuevo CVE en un antiguo depósito bloquearía un PR no relacionado) — pero hay un término medio (bloquear solo CRITICAL+ reparable, como hicimos con Trivy). El aviso de oasdiff significa que puede aprobarse un cambio que rompa el contrato.
+5. **La seguridad de 🟡 Runtime es solo nocturna.** schemathesis/garak/promptfoo/chaos/k6 corre de noche. Decisión correcta (lenta, necesita un servidor en vivo), pero un PR puede introducir una regresión de protección de inyección que solo se detecta la noche siguiente.
+6. **🟡 La protección de sucursales en `main` es OFF.** `BRANCH_LOCK_TOKEN` bloquea las ramas _release_, pero `main` en sí no está protegido. Scorecard/DSOMM ding. Se requiere acción del propietario.
+7. **configuración predeterminada de 🟡 CodeQL semgrep no codificado.** la configuración predeterminada funciona (0 alertas), pero un `codeql.yml` comprometido brinda más control; semgrep se ejecuta a través de una plataforma en la nube externa, no versionada en el repositorio.
 
 ---
 
-## Parte 3 — Catálogo completo de puntos de control de calidad (portable)
+## Parte 3 — Catálogo completo de puntos de control de calidad (portátil)
 
-Las 12 categorías siguientes constituyen el «sistema de calidad» en formato reutilizable. Cada una enumera el
-**objetivo** (qué proteger), las **herramientas que utilizamos** y el **equivalente independiente de las herramientas**
-para reproducirlo en cualquier stack.
+Las 12 categorías siguientes son el "sistema de calidad" en forma reutilizable. Cada uno enumera el** objetivo** (qué proteger), el** herramientas que utilizamos** y el** equivalente independiente de la herramienta** para replicar en cualquier pila.
 
-### 1. Estilo y formato (deterministas, rápidos)
+### 1. Estilo y formato (determinista, rápido)
 
-- **OmniRoute:** Prettier + ESLint mediante lint-staged (pre-commit), 2 espacios/comillas dobles/100 columnas.
-- **Genérico:** un formateador con corrección automática + un linter, ejecutados en pre-commit sobre los archivos preparados.
+- **OmniRoute:** Prettier + ESLint a través de lint-staged (pre-compromiso), 2-spaces/double-quotes/100col.
+- **Genérico:** un formateador auto-reparable + un linter, que se ejecuta en confirmación previa en archivos preparados.
 
 ### 2. Tipos
 
-- **OmniRoute:** `typecheck:core` (bloqueante) + `typecheck:noimplicit:core` (orientativo) + umbral incremental de `type-coverage` del 92.17% + presupuesto de `any` por archivo.
-- **Genérico:** comprobación estricta de tipos en CI + métrica incremental de cobertura de tipos + presupuesto por archivo para `any`/vías de escape.
+- **OmniRoute:** `typecheck:core` (bloqueo) + `typecheck:noimplicit:core` (asesoramiento) + `type-coverage` ratchet 92,17% + por archivo, cualquier presupuesto.
+- **Genérico:** verificación de tipo estricta en CI + métrica de cobertura de tipo con trinquete + presupuesto por archivo `any`/escape-hatch.
 
 ### 3. Pruebas (intensidad)
 
-- **OmniRoute:** 2 ejecutores sin solapamiento (Node nativo + vitest), 8 particiones, cobertura global 60/60/60/60 + umbral incremental de ~76% + **8 mínimos por módulo para módulos críticos** + pruebas de propiedades nocturnas + **pruebas de mutación** nocturnas.
-- **Genérico:** ejecutor(es) de pruebas + mínimo **absoluto** de cobertura (evita el cero) + **umbral incremental** de cobertura (evita regresiones) + **mínimos por módulo para código de alto riesgo** (antídoto contra la ley de Goodhart) + pruebas basadas en propiedades para lógica pura + **pruebas de mutación** nocturnas como medida real de la calidad de las pruebas.
+- **OmniRoute:** 2 corredores no superpuestos (nodo nativo + vitest), 16 fragmentos de unidades, cobertura global 60/60/60/60 + ratchet ~ 76% +** 8 pisos por módulo para módulos críticos** + pruebas de propiedad nocturnas +** prueba de mutación** nocturno.
+- **Genérico:** corredor(es) de prueba +** absoluto** cobertura piso (anti-cero) cobertura +** trinquete** (anti-regresión) +** pisos por módulo para código de alto riesgo** (anti-Goodhart) + basado en propiedades para lógica pura +** prueba de mutación** todas las noches como medida real de la calidad de la prueba.
 
-### 4. Política de pruebas (antimanipulación)
+### 4. Política de pruebas (anti-juegos)
 
-- **OmniRoute:** `pr-test-policy` (el código de producción requiere una prueba), `check-test-masking` (bloquea aserciones debilitadas), `pr-evidence` (una afirmación de éxito requiere un bloque de evidencias), `test-discovery` (cada prueba es recopilada por un ejecutor).
-- **Genérico:** control «código nuevo ⇒ prueba nueva» + detector de aserciones eliminadas/tautologías + requisito de evidencias (TDD o prueba viva) + garantía de que ninguna prueba quede huérfana fuera de los patrones glob.
+- **OmniRoute:** `pr-test-policy` (el código de producción requiere una prueba), `check-test-masking` (bloquea las afirmaciones debilitadas), `pr-evidence` (la reclamación de éxito requiere un bloque de evidencia), `test-discovery` (cada prueba recopilada por un corredor).
+- **Genérico:** "nuevo código ⇒ nueva prueba" puerta + detector assert-removed/tautology requisito de evidencia + (TDD o prueba viva) + garantiza que ninguna prueba quede huérfana fuera de los globos.
 
-### 5. Complejidad y salud del código (umbrales incrementales)
+### 5. Complejidad y salud del código (trinquetes)
 
-- **OmniRoute:** advertencias de ESLint (3769↓), duplicación con jscpd (5.72%↓), complejidad ciclomática+máximo de líneas (1800↓), complejidad cognitiva con sonarjs (753↓), código muerto/exportaciones sin usar con knip (339↓), tamaño por archivo (congelado, solo puede reducirse), dependencias circulares (Tarjan personalizado, bloqueante).
-- **Genérico:** aplicar un umbral incremental a cada métrica de salud (advertencias, duplicación, complejidad ciclomática **y** cognitiva, código muerto, tamaño de archivos, ciclos de importación). La dirección siempre es «no empeorar».
+- **OmniRoute:** Advertencias de ESLint (3769 ↓), duplicación de jscpd (5,72 %↓), complejidad de líneas máximas + ciclomática (1800 ↓), sonarjs de complejidad cognitiva (753 ↓), dead-code/unused-exports knip (339 ↓), tamaño de archivo por archivo (congelado, solo reducción), circular-deps (Tarjan personalizado, bloqueo).
+- **Genérico:** aumentar cada métrica de salud (advertencias, duplicación, ciclomática)** y** complejidad cognitiva, código muerto, tamaño de archivo, ciclos de importación). La dirección siempre es "no retroceder".
 
-### 6. Seguridad estática (SAST + secretos)
+### 6. Seguridad estática (secretos SAST + )
 
-- **OmniRoute:** CodeQL (umbral incremental de alertas = 0), gitleaks (`[extend] useDefault=true` — ¡crítico!), SonarQube, reglas de seguridad personalizadas (public-creds, error-helper, route-guard-membership, route-validation).
-- **Genérico:** SAST (CodeQL/Sonar/semgrep) con umbral incremental de alertas + escáner de secretos con **conjunto de reglas predeterminado heredado** (una configuración personalizada que reemplace la predeterminada = punto ciego) + controles de seguridad de Reglas Estrictas específicos del proyecto.
+- **OmniRoute:** CodeQL (alertas de trinquete = 0), gitleaks (`[extend] useDefault=true` — critic!), SonarQube, reglas de seguridad personalizadas (creds públicos, ayudante de errores, membresía de guardia de ruta, validación de ruta).
+- **Genérico:** SAST (CodeQL/Sonar/semgrep) con trinquete de alerta escáner de secretos + con** conjunto de reglas predeterminado heredado** (configuración personalizada que anula el = blind predeterminado) Puertas de seguridad de regla estricta específicas del proyecto +.
 
 ### 7. Cadena de suministro (dependencias)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (lista de permitidos SPDX), lockfile-lint (HTTPS+sha512+registro), `check-deps` contra slopsquatting (lista de permitidos + antigüedad ≥72 h).
-- **Genérico:** SCA con múltiples fuentes + lista de licencias permitidas + comprobación de integridad del archivo de bloqueo + lista de dependencias permitidas con comprobación de antigüedad/typosquatting + bot de actualizaciones agrupadas.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), verificador de licencias (lista de permitidos SPDX ), lockfile-lint (registro HTTPS+ sha512 +), `check-deps` anti-slopsquatting (lista de permitidos + edad ≥ 72h).
+- **Genérico:** lista permitida de licencia SCA + de múltiples fuentes verificación de integridad del archivo de bloqueo + lista permitida de dependencia + con bot de actualización agrupada age/typosquatting check +.
 
-### 8. Cadena de suministro (compilación y publicación)
+### 8. Cadena de suministro (construcción y lanzamiento)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), procedencia SLSA (`--provenance`), OpenSSF Scorecard (semanal), refuerzo de workflows (zizmor: artipacked→`persist-credentials:false`, envenenamiento de caché, permisos de tokens).
-- **Genérico:** generar una SBOM al publicar + procedencia firmada (SLSA L2+) + Scorecard programado + reforzar todos los workflows (tokens con privilegios mínimos, sin credenciales persistentes en checkouts que no realizan push, acciones fijadas por SHA).
+- **OmniRoute:** SBOM (CycloneDX + syft), procedencia SLSA (`--provenance`), OpenSSF Scorecard (semanal), endurecimiento del flujo de trabajo (zizmor: artipacked → `persist-credentials:false`, envenenamiento de caché, permisos de token).
+- **Genérico:** generar SBOM al publicar procedencia firmada + (SLSA L2 +) + cuadro de mando programado + reforzar todos los flujos de trabajo (tokens de privilegio mínimo, sin credenciales persistentes en pagos sin pusher, acciones fijadas por SHA).
 
 ### 9. Contratos y API
 
-- **OmniRoute:** oasdiff (cambios incompatibles de OpenAPI), schemathesis (fuzzing de contratos nocturno), openapi-coverage (% de rutas documentadas, umbral incremental del 38.3%), openapi-security-tiers (especificación frente a protección de rutas).
-- **Genérico:** comparación de contratos para detectar cambios incompatibles (oasdiff/buf) + fuzzing basado en propiedades contra la especificación (schemathesis) + cobertura de documentación con umbral incremental + coherencia entre especificación↔código.
+- **OmniRoute:** oasdiff (cambio importante OpenAPI), esquema (contrato fuzz todas las noches), cobertura de openapi (% de rutas documentadas, trinquete 38,3%), niveles de seguridad de openapi (especificación frente a guardia de ruta).
+- **Genérico:** diferencia de contrato de cambio importante (oasdiff/buf) + fuzz basado en propiedades contra la especificación (esquema) + cobertura de documentación con trinquete + especificación consistencia del código ↔.
 
-### 10. Documentación e i18n (antideterioro)
+### 10. Docs & i18n (anti-putrefacción)
 
-- **OmniRoute:** docs-sync (versiones reflejadas), docs-counts-sync (cifras de la documentación frente al código), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + umbral incremental del 80.1%).
-- **Genérico:** sincronizar versiones/cifras/variables de entorno entre la documentación y el código (mediante un control, no por confianza) + validar enlaces internos + cobertura de i18n con umbral incremental.
+- **OmniRoute:** docs-sync (versiones reflejadas), docs-counts-sync (números en docs vs código), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80,1%).
+- **Genérico:** sincronizar versions/counts/env-vars entre documentos y código (puerta, no confianza) + validar enlaces internos + aumentó la cobertura i18n.
 
-### 11. Antialucinaciones/coherencia (la categoría poco común)
+### 11. Antialucinaciones/consistencia (la categoría rara)
 
-- **OmniRoute:** known-symbols (despacho por cadenas ⇒ símbolo vivo), provider-consistency, fetch-targets (fetch del cliente ⇒ ruta real), docs-symbols, db-rules (Reglas Estrictas n.º 2/n.º 5), migration-numbering.
-- **Genérico:** para cada «fuente de verdad duplicada» (registro, despacho por cadenas, referencias entre capas), un control que demuestre que ambos lados coinciden. Detecta el deterioro que la comprobación de tipos y las pruebas no detectan.
+- **OmniRoute:** símbolos conocidos (símbolo vivo ⇒ de envío de cadenas), coherencia del proveedor, objetivos de búsqueda (ruta real ⇒ de búsqueda del cliente), símbolos de documentos, reglas db (reglas estrictas #2/#5), numeración de migración.
+- **Genérico:** para cada "fuente de verdad duplicada" (registro, envío de cadenas, referencias entre capas), una puerta que demuestra que ambas partes coinciden. Atrapa la podredumbre que typecheck/test no.
 
-### 12. Resiliencia y dominio (específico del producto)
+### 12. Resiliencia y dominio (producto específico)
 
-- **OmniRoute:** caos (inyección de fallos), crecimiento del heap (fugas), k6 (prueba prolongada), promptfoo+garak (red team de LLM según OWASP LLM Top 10), las 3 leyes de resiliencia (circuit-breaker/cooldown/lockout).
-- **Genérico:** identificar los modos de fallo de **tu** dominio y disponer de un control (aunque sea nocturno) para cada uno. Para aplicaciones de IA: red team contra inyecciones. Para sistemas distribuidos: caos + fugas + pruebas prolongadas.
+- **OmniRoute:** caos (inyección de fallas), crecimiento de montón (fuga), k6 (remojo), rapidfoo + garak (LLM red-team OWASP LLM Top 10), las 3 leyes de resiliencia (circuit-breaker/cooldown/lockout).
+- **Genérico:** identificar los modos de falla de** su** dominio y tener una puerta (aunque sea nocturna) para cada uno. Para aplicaciones AI : inyección red-team. Para sistemas distribuidos: caos + fuga + remojo.
 
 ---
 

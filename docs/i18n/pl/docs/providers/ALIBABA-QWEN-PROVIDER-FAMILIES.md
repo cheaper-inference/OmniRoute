@@ -1,13 +1,10 @@
----
-title: "Rodziny providerów Alibaba i Qwen"
-description: "Regionalny projekt providerów dla produktów Alibaba Model Studio i Qwen Cloud"
+# Alibaba and Qwen provider families (Polski)
+
+🌐 **Languages:** 🇺🇸 [English](../../../../providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇪🇹 [am](../../../am/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇸🇦 [ar](../../../ar/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇦🇿 [az](../../../az/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇧🇬 [bg](../../../bg/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇧🇩 [bn](../../../bn/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇧🇦 [bs](../../../bs/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇨🇿 [cs](../../../cs/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇩🇰 [da](../../../da/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇩🇪 [de](../../../de/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇬🇷 [el](../../../el/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇪🇸 [es](../../../es/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇪🇪 [et](../../../et/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇮🇷 [fa](../../../fa/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇫🇮 [fi](../../../fi/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇫🇷 [fr](../../../fr/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇮🇪 [ga](../../../ga/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇮🇳 [gu](../../../gu/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇳🇬 [ha](../../../ha/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇮🇱 [he](../../../he/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇮🇳 [hi](../../../hi/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇭🇷 [hr](../../../hr/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇭🇺 [hu](../../../hu/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇦🇲 [hy](../../../hy/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇮🇩 [id](../../../id/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇳🇬 [ig](../../../ig/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇮🇹 [it](../../../it/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇯🇵 [ja](../../../ja/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇬🇪 [ka](../../../ka/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇰🇭 [km](../../../km/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇮🇳 [kn](../../../kn/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇰🇷 [ko](../../../ko/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇱🇹 [lt](../../../lt/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇱🇻 [lv](../../../lv/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇮🇳 [ml](../../../ml/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇮🇳 [mr](../../../mr/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇲🇾 [ms](../../../ms/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇲🇹 [mt](../../../mt/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇲🇲 [my](../../../my/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇳🇵 [ne](../../../ne/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇳🇱 [nl](../../../nl/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇳🇴 [no](../../../no/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇮🇳 [or](../../../or/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇮🇳 [pa](../../../pa/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇵🇭 [phi](../../../phi/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇵🇹 [pt](../../../pt/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇷🇴 [ro](../../../ro/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇷🇺 [ru](../../../ru/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇱🇰 [si](../../../si/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇸🇰 [sk](../../../sk/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇸🇮 [sl](../../../sl/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇷🇸 [sr](../../../sr/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇸🇪 [sv](../../../sv/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇰🇪 [sw](../../../sw/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇮🇳 [ta](../../../ta/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇮🇳 [te](../../../te/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇹🇭 [th](../../../th/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇹🇷 [tr](../../../tr/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇵🇰 [ur](../../../ur/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇺🇿 [uz](../../../uz/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇻🇳 [vi](../../../vi/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇳🇬 [yo](../../../yo/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)
+
 ---
 
-# Rodziny providerów Alibaba i Qwen
-
-Ten dokument zapisuje decyzję implementacyjną dla
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Publiczne produkty są
-reprezentowane jako cztery rodziny providerów. Region to dane połączenia, a nie osobny produkt.
+Dokument ten rejestruje decyzję wdrożeniową dotyczącą [wydania #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Produkty publiczne są reprezentowane przez cztery rodziny dostawców. Region to dane połączenia, a nie oddzielny produkt.
 
 ## Decyzja
 
@@ -27,17 +24,16 @@ DashScope, ale pozostają osobnymi tożsamościami providerów, ponieważ użytk
 zarządzają kontami przez różne powierzchnie produktów. Produkty Alibaba i Qwen Cloud Token Plan używają
 innych rodzin endpointów, więc wszystkie cztery produkty pozostają osobnymi ID providerów.
 
-## Macierz endpointów
+## Macierz punktów końcowych
 
-| Rodzina providera       | `global-sg`                                                              | `china-beijing`                                                      | Format wire |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
+| Rodzina dostawcy        | `global-sg`                                                              | `china-beijing`                                                      | Format drutu |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
 
-Klucz API i endpoint muszą należeć do tego samego produktu i regionu. Wybór regionu zmienia
-preset endpointu używany przy walidacji i zwykłych żądaniach.
+Klucz API i punkt końcowy muszą należeć do tego samego produktu i regionu. Wybranie regionu zmienia wstępnie ustawiony punkt końcowy używany przez weryfikację i normalne żądania.
 
 ## Kontrakt połączenia
 
@@ -121,17 +117,13 @@ listą dozwoloną w `open-sse/config/providers/registry/alibaba/index.ts`. Provi
 
 ## Źródło prawdy
 
-- [Alibaba Cloud Model Studio base URLs](https://www.alibabacloud.com/help/en/model-studio/base-url)
-- [Alibaba Cloud Token Plan overview](https://www.alibabacloud.com/help/en/model-studio/token-plan-overview)
-- [Alibaba Cloud Token Plan quick start](https://www.alibabacloud.com/help/en/model-studio/token-plan-quickstart)
-- [China Token Plan overview](https://help.aliyun.com/zh/model-studio/token-plan-overview)
-- [Qwen Cloud Global Token Plan](https://www.qwencloud.com/pricing/token-plan)
-- [Qwen Cloud Token Plan Individual model allowlist](https://docs.qwencloud.com/token-plan/personal/token-plan-personal-overview)
-- [Qwen Cloud China Token Plan](https://platform.qianwenai.com/pricing/token-plan)
-- [Qwen Cloud OpenAI compatibility](https://docs.qwencloud.com/api-reference/toolkitframework/openai-compatible/overview)
+- [Alibaba Cloud Model Studio baza URLs](https://www.alibabacloud.com/help/en/model-studio/base-url)
+- [Przegląd planu Alibaba Cloud Token](https://www.alibabacloud.com/help/en/model-studio/token-plan-overview)
+- [Szybki start planu Cloud Token Alibaba](https://www.alibabacloud.com/help/en/model-studio/token-plan-quickstart)
+- [Przegląd planu tokenów chińskich](https://help.aliyun.com/zh/model-studio/token-plan-overview)
+- [Globalny plan tokenów Qwen Cloud](https://www.qwencloud.com/pricing/token-plan)
+- [Plan Qwen Cloud Token Lista dozwolonych modeli](https://docs.qwencloud.com/token-plan/personal/token-plan-personal-overview)
+- [Plan tokenów Qwen Cloud China](https://platform.qianwenai.com/pricing/token-plan)
+- [Qwen Cloud kompatybilność OpenAI](https://docs.qwencloud.com/api-reference/toolkitframework/openai-compatible/overview)
 
-Źródła na poziomie kodu to `src/shared/constants/alibabaProviderRegions.ts`,
-`open-sse/config/providers/registry/alibaba/index.ts`,
-`open-sse/config/providers/registry/bailian-coding-plan/index.ts`,
-`open-sse/config/providers/registry/qwen-cloud/index.ts` oraz
-`open-sse/config/providers/registry/qwen-cloud-token-plan/index.ts`.
+Źródła na poziomie kodu to `src/shared/constants/alibabaProviderRegions.ts`, `open-sse/config/providers/registry/alibaba/index.ts`, `open-sse/config/providers/registry/bailian-coding-plan/index.ts`, `open-sse/config/providers/registry/qwen-cloud/index.ts` i `open-sse/config/providers/registry/qwen-cloud-token-plan/index.ts`.

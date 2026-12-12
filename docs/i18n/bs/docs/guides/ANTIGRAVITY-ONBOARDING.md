@@ -49,51 +49,61 @@ Oba pružatelja koriste **isti Google backend** — identičan OAuth klijent, os
 
 ## 2. Google One AI Pro: Sistem kvota
 
-> Pogledajte [Antigravity dokumentaciju: Planovi](https://antigravity.google/docs/plans) za službene detalje o kvotama i [Promjene Antigravity planova](https://antigravity.google/blog/changes-to-antigravity-plans) za najnovije izmjene cijena.
+> Pogledajte [Antigravity dokumente: Planovi](https://antigravity.google/docs/plans) za zvanične detalje o kvotama i [Promjene Antigravity planova](https://antigravity.google/blog/changes-to-antigravity-plans) za najnovija ažuriranja cijena.
 
-Google Antigravity koristi **dvoslojnu kvotu** zasnovanu na „obavljenom radu“ (računarskom opterećenju), a ne na broju poruka.
+Google Antigravity koristi a** dvoslojna kvota** zasnovano na "Work Done" (računarska težina), a ne na broju poruka.
+
+### Google Jedan AI krediti
+
+U** Kontrolna tabla → Postavke → Routing → Antigravity Google Jedan AI Krediti** , odaberite kada OmniRoute koristi kredite za Antigravity i Antigravity CLI:
+
+- **Onemogućeno (zadano)** (`off`): nemojte koristiti Google One AI kredite.
+- **Pokušajte ponovo nakon iscrpljivanja kvote** (`retry`): prvo pokušajte s normalnom kvotom, a zatim pokušajte ponovo s kreditima tek nakon ispunjavanja kvote HTTP 429.
+- **Uvijek (prvo krediti)** (`always`): zatražite kredite na prvi zahtjev. Ovo može odmah potrošiti plaćene kredite, uključujući i provjere kreditnog stanja. Pregledajte uslove Google-a i rizik prinude na račun prije nego što omogućite korištenje kredita.
+
+Sačuvan izbor, uključujući** Onemogućeno** , primjenjuje se bez ponovnog pokretanja i poništava `ANTIGRAVITY_CREDITS`. Prije nego što sačuvate izbor, kontrolna tabla prikazuje efektivnu vrijednost naslijeđenu od te varijable okruženja, ili** Onemogućeno** ako varijabla nedostaje ili je nevažeća.
 
 ### Dva sloja
 
-| Sloj                  | Šta predstavlja                              | Ciklus obnavljanja                                                                                    |
-| --------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| **5-satni period**    | Trenutno dostupna količina „obavljenog rada“ | Resetuje se 5 sati nakon prvog zahtjeva u sesiji                                                      |
-| **7-dnevna osnovica** | Sedmično strogo ograničenje                  | Ima prednost nad 5-satnim obnavljanjem ako se dosegne; blokira pristup do sljedećeg 7-dnevnog perioda |
+| Layer              | Šta je to                        | Ciklus osvježavanja                                                              |
+| ------------------ | -------------------------------- | -------------------------------------------------------------------------------- |
+| **5-satni sprint** | Neposredan skup "urađenog posla" | Resetuje se 5 sati nakon prvog zahtjeva u sesiji                                 |
+| **7-dnevna baza**  | Sedmični hard cap                | Poništava 5-satno osvježavanje ako se pritisne; zaključava se do narednih 7 dana |
 
-**Kako se izračunava „obavljeni rad“**: Zadaci koji intenzivno koriste agente (npr. „Refaktoriši cijeli ovaj repozitorij“) troše kvotu mnogo brže od jednostavnih zadataka (npr. „Ispravi ovu funkciju“). Ne postoji kontrolna ploča koja prikazuje potrošnju u stvarnom vremenu.
+**Kako se izračunava "Rad obavljen".** : Zadaci teški agentima (npr. "Refaktoriraj ovo cijelo spremište") troše kvotu mnogo brže od jednostavnih zadataka (npr. "Popravi ovu funkciju"). Ne postoji kontrolna tabla u realnom vremenu koja prikazuje potrošnju.
 
-### Nivoi planova
+### Plan Tiers
 
-| Plan         | Cijena      | Kvota                                   | Sedmično ograničenje                                   |
-| ------------ | ----------- | --------------------------------------- | ------------------------------------------------------ |
-| Besplatni    | $0          | Značajna kvota, obnavlja se sedmično    | Da                                                     |
-| AI Pro       | $19.99/mj.  | Visoka kvota, obnavlja se svakih 5 sati | Da (ima prednost nad 5-satnim periodom ako se dosegne) |
-| AI Ultra 5x  | $99.99/mj.  | 5x Pro kvota                            | Nema sedmičnog ograničenja                             |
-| AI Ultra 20x | $199.99/mj. | 20x Pro kvota                           | Nema sedmičnog ograničenja                             |
+| Plan         | Cijena     | Kvota                                           | Sedmično ograničenje                |
+| ------------ | ---------- | ----------------------------------------------- | ----------------------------------- |
+| Besplatno    | $0         | Značajna kvota, osvježava se sedmično           | Da                                  |
+| AI Pro       | $19.99/mo  | Visoka kvota, osvježavanje u trajanju od 5 sati | Da (zamjenjuje 5 sati ako se udari) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro kvota                                    | Nema sedmičnog ograničenja          |
+| AI Ultra 20x | $199.99/mo | 20x Pro kvota                                   | Nema sedmičnog ograničenja          |
 
-### Gemini naspram modela koji nisu Gemini
+### Gemini protiv modela koji nisu Blizanci
 
-- **Gemini modeli** (Flash + Pro): Dijele jedno ograničenje učestalosti, koje se troši prema cijenama API-ja. Ako je Flash 8x jeftiniji od modela Pro, dobijate 8x više Flash tokena.
-- **Modeli koji nisu Gemini** (Claude, GPT-OSS): Imaju **zasebna** ograničenja učestalosti. Mogu ostati dostupni čak i kada je Gemini blokiran.
+- **Gemini modeli** (Flash + Pro): Podijelite jedno ograničenje stope, povučeno prema API cijenama. Ako je Flash 8x jeftiniji od Pro, dobijate 8x više Flash tokena.
+- **Modeli koji nisu Blizanci** (Claude, GPT-OSS): Imam** odvojeno** limiti stope. Može ostati dostupan čak i kada je Gemini zaključan.
 
-### AI krediti (prekoračenje)
+### AI krediti (premašaj)
 
-> Pogledajte [Google One AI krediti](https://support.google.com/googleone/answer/14534406) da biste saznali kako krediti funkcionišu.
+> Pogledajte [Google One AI kredite](https://support.google.com/googleone/answer/14534406) za kako krediti funkcioniraju.
 
-Kada se osnovna kvota potroši:
+Kada je osnovna kvota iscrpljena:
 
-- **Nikada**: Čeka da se kvota obnovi; prikazuje „Dosegnuta je osnovna kvota modela“
-- **Uvijek**: Automatski koristi AI kredite; vraća se na osnovnu kvotu kada se ona obnovi
+- **Nikad** : Sačekajte da se kvota osvježi; prikazuje "dostignuta kvota osnovnog modela"
+- **Uvijek** : Automatsko korištenje AI kredita; vraća se na osnovnu liniju kada se osvježi
 
-Krediti se kupuju zasebno i oduzimaju prema standardnim cijenama API-ja.
+Krediti se kupuju zasebno i odbijaju po standardnim API cijenama.
 
 ### Ključni detalji
 
-- Kvota se **dijeli na nivou računa** — isti Google račun u Antigravity IDE-u, CLI-ju i OmniRouteu dijeli jednu kvotu
-- Svaki Google račun ima vlastitu nezavisnu kvotu — više računa = više kvota
-- Korisnici plana AI Pro prijavili su **7-dnevne blokade** umjesto resetovanja nakon 5 sati kada se dosegne sedmična osnovica (Google je potvrdio da je to namjerno zbog velike potražnje)
+- Kvota je** dijeljeno na nivou računa** — isti Google račun u Antigravity IDE, CLI i OmniRoute dijeli jedan skup kvota
+- Svaki Google račun ima svoju vlastitu nezavisnu kvotu — višestruki računi = višestruki skupovi kvota
+- AI Pro korisnici su prijavili** 7-dnevna blokada** umjesto 5-satnog resetiranja kada se postigne sedmična osnovna linija (Google je potvrdio da je ovo dizajnirano za veliku potražnju)
 
-**Kada se kvota vašeg računa potroši**: OmniRoute automatski ponavlja pokušaj sa sljedećim dostupnim računom u kombinovanoj ruti. Nije potrebna ručna intervencija.
+**Kada je vaš račun iscrpljen** : OmniRoute automatski pokušava ponovo sa sljedećim dostupnim računom u kombiniranoj ruti. Nije potrebna ručna intervencija.
 
 ---
 
@@ -261,16 +271,12 @@ Račun ne radi?
 
 ---
 
-## Brzi pregled
+## Brza referenca
 
-| Zadatak                            | Naredba / URL                                                                                |
-| ---------------------------------- | -------------------------------------------------------------------------------------------- |
-| Promjena regije računa             | [Google obrazac za povezivanje zemlje](https://policies.google.com/country-association-form) |
-| Prijava putem agy CLI-ja           | `agy login`                                                                                  |
-| Provjera projectId u bazi podataka | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                     |
-| Provjera zapisnika                 | `podman logs omniroute 2>&1 \| grep projectId`                                               |
-| Osvježavanje tokena                | Kontrolna tabla → Pružatelji usluga → agy → Kliknite ikonu za osvježavanje                   |
-
----
-
-_Posljednje ažuriranje: 2026-07-31. Zasnovano na OmniRoute v3.8.50._
+| Zadatak                   | Command / URL                                                                             |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| Promijenite regiju računa | [Google Obrazac državnog udruženja](https://policies.google.com/country-association-form) |
+| agy CLI login             | `agy login`                                                                               |
+| Provjerite projectId u DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                  |
+| Provjerite dnevnike       | `podman logs omniroute 2>&1 \| grep projectId`                                            |
+| Osvježi token             | Dashboard → Providers → agy → Kliknite na ikonu za osvježavanje                           |

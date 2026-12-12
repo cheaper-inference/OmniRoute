@@ -1,0 +1,1 @@
+- Reduce repeated catalog decoding when building virtual auto-combos. Candidate selection still sees current catalog rows and connection state on each build.

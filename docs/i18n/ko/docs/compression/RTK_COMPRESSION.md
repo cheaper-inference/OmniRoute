@@ -122,23 +122,14 @@ stripAnsi -> filterStderr -> replace -> matchOutput -> 줄 삭제/포함
 기본 제공 필터에는 인라인 `tests[]` 샘플이 포함되어야 합니다. 사용자 지정 필터에도,
 특히 여러 프로젝트에서 공유되는 경우 인라인 샘플을 포함하는 것이 좋습니다.
 
-## 라인 중복 제거(두 계층)
+## 회선 중복 제거(2개 계층)
 
-RTK는 서로 독립적인 두 계층에서 중복 라인을 축약합니다.
+RTK 두 개의 독립 레이어에서 중복 라인을 축소합니다.
 
-1. **필터별 `deduplicate`(옵트인, 기본값 `false`).** 필터에서 `rules.deduplicate: true`를 설정하면
-   해당 필터가 일치시킨 출력 내에서 연속된 중복 라인을 잘라내기 전에 축약할 수 있습니다.
-   이 작업은 `lineFilter.ts` 내부에서 실행됩니다. 레거시 필터의 경우 필터에
-   `collapsePatterns`가 정의되어 있으면 자동으로 활성화됩니다. 스키마:
-   `open-sse/services/compression/engines/rtk/filterSchema.ts`의
-   `deduplicate: z.boolean().default(false)`.
-2. **엔진 전체 `deduplicateThreshold`(기본값 `3`).** 모든 필터가 실행된 후 엔진은 전체 결과에서
-   동일한 라인이 `deduplicateThreshold`개 이상 연속되는 모든 구간을 축약합니다
-   (`deduplicateRepeatedLines`, `engines/rtk/index.ts`에서 적용). 정규화 시 값은 2–100 범위로
-   제한됩니다.
+1. **필터별 `deduplicate` (선택, 기본값 `false`).** 필터는 잘리기 전에 해당 필터의 일치하는 출력 내에서 연속된 중복 행을 축소하도록 `rules.deduplicate: true` 설정할 수 있습니다. 이것은 `lineFilter.ts` 내부에서 실행됩니다. 레거시 필터의 경우 필터가 `collapsePatterns` 정의하면 자동으로 활성화됩니다. 스키마: `open-sse/services/compression/engines/rtk/filterSchema.ts` 의 `deduplicate: z.boolean().default(false)`.
+2. **엔진 전체 `deduplicateThreshold` (기본값 `3`).** 모든 필터가 실행된 후 엔진은 전체 결과(`deduplicateRepeatedLines`, `engines/rtk/index.ts` 에 적용됨)에서 `>= deduplicateThreshold` 동일한 연속 라인의 실행을 축소합니다. 정규화 시 값은 2~100으로 제한됩니다.
 
-필터별 처리는 먼저 필터 내부에서 실행되고, 엔진 전체 처리는 결합된 출력 전체에 대해 마지막에
-실행되므로 두 처리가 중복 계산 없이 함께 적용됩니다.
+필터별 패스가 먼저 실행되고(필터 내부에서) 엔진 전체 패스가 마지막으로(조인된 출력에서) 실행되므로 두 패스는 이중 계산 없이 구성됩니다.
 
 ## 라인 그룹화(`enableGrouping`)
 
@@ -149,6 +140,67 @@ RTK는 서로 독립적인 두 계층에서 중복 라인을 축약합니다.
 처리하고, 그룹화는 "작은 차이가 있지만 형태가 같은" 라인을 처리합니다. 두 플래그 모두
 `key_value` 테이블에 저장되는 `rtkConfig` JSON의 일부이므로(위의 구성 참조) 재시작 후에도
 설정이 유지됩니다.
+
+## 구조적 렌더러(선택)
+
+도구 결과를 필터로 잘라내는 대신 형식별로 요약할 수 있습니다. 이는 기본적으로 꺼져 있으며 기능 플래그 `OMNIROUTE_RTK_STRUCTURAL_RENDERERS_ENABLED` ( [기능 플래그](../reference/FEATURE_FLAGS.md) 참조), `rtkConfig.enableRenderers: true`, `rtkConfig.applyToToolResults: true` 및 압축 정책이 RTK 허용하는 요청( `safe` 요청은 RTK 실행하지 않으므로 이 경로에 도달하지 않습니다)이 모두 필요합니다. 그 중 하나라도 꺼지면 출력은 레거시 파이프라인과 바이트 동일합니다. 플래그는 압축 진입점에서 요청당 한 번 읽혀지고 요청과 함께 메모 키 및 압축 작업자로 이동합니다. `stepConfig` 에서는 설정할 수 없습니다.
+
+첫 번째 형식은 통합 `git diff` (`engines/rtk/renderers/gitDiff.ts`, `renderUnifiedDiff`)입니다. 모든 파일 헤더, 중요한 메타데이터(생성, 삭제, 이름 변경, 복사 및 모드 변경 파일), 모든 덩어리 헤더 및 모든 변경된 줄을 유지하고 전체 입력에서 계산된 파일당 `# +N -M` 수를 추가하고 Blob ID 및 변경되지 않은 컨텍스트를 삭제합니다. 디스패치는 `engines/rtk/renderers/structural.ts` 에 있습니다.
+
+- 필터, 중복 제거 또는 자르기 전에 원본 출력에서 실행됩니다. 허용되는 요약은 토큰 회계 및 원시 출력 보존에 바로 적용됩니다.
+- 형식은 상관 쉘 명령(`git diff` / `git show`)이 있을 경우에서 나오고, 그렇지 않으면 첫 번째 줄의 diff 서명에서 나옵니다. 비쉘 도구, 보조 텍스트 및 코드 블록은 한 가지 예외를 제외하고 여기로 라우팅되지 않습니다. 도구 이름으로 선택된 기본 `Grep` 도구(아래 "검색 일치" 참조); 응답 본문에는 적합한 `local_shell_call_output` 만 있습니다. `is_error: true` 로 표시되거나 `cache_control` 운반하는 Anthropic `tool_result` 블록은 이전과 마찬가지로 그대로 반환됩니다.
+- 충실하게 요약할 수 없는 인식된 차이점이 반환됩니다.** 변하지 않은** : 결합된(병합) diff, 충돌 마커, 바이너리 섹션(`Binary files … differ`, `GIT binary patch`), 선언된 줄 수가 일치하지 않는 덩어리, 단어 비교 출력(`--word-diff`, `--color-words` 또는 변경된 줄이 없는 덩어리), 잘린 섹션 또는 후행 텍스트. 요약이 `maxLinesPerResult` / `maxCharsPerResult` 초과하거나( `effectiveMaxLines` 의 강도 스케일링 이후, 한 줄 아래로 절대 내려가지 않으므로 `0` 의 `maxLinesPerResult` 는 레거시 경로에서와 마찬가지로 여기에서 정확히 한 줄 예산임) 토큰에서 더 작지 않은 경우에도 동일하게 적용됩니다.
+- 분석 한도: 한 줄에 512 KiB, 8,192 줄 또는 16 KiB (UTF-8 바이트)를 초과하여 입력하면 구문 분석기를 건너뛰고 레거시 RTK 사용합니다. 발생률을 측정할 수 있도록 규칙 `rtk:structural:over-budget` 기록됩니다.
+- 명령과 일치하는 프로젝트 또는 전역 필터, 명시적으로 활성화된 필터 또는 명시적으로 비활성화된 일치 필터는 레거시 경로를 유지합니다. `rtkConfig.renderers` 허용 목록은 형식 이름(`git-diff`, `shell-grep`, `git-status`, `docker-logs`, `json-output`, `aws`, 테스트 출력용 실행기 이름 및 아래 목록 형식)과 일치합니다.
+
+### 파일 목록
+
+`engines/rtk/renderers/fileListing.ts` 디렉터리 및 파일 목록을 요약합니다. 모든 이름과 경로는 유지됩니다. 경로 정보가 없는 열만 삭제됩니다. 괄호 안에 허용 목록 이름이 있습니다.
+
+| 소스(`rtkConfig.renderers` 이름)               | 다음 사람이 인정함                                                                                                                                              | 요약                                                                                                                                                                                                                                                         |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ls -l` (`shell-ls`)                           | `l` 포함하는 짧은 옵션 클러스터와 상관된 명령                                                                                                                   | `total` 라인, 항목당 `mode size name` (symlink는 `name -> target` 유지). 링크 수와 날짜가 삭제됩니다. 모든 라인의 동일한 owner/group 하나의 `owner:group` 라인이 되며, 그렇지 않으면 항목별로 유지됩니다.                                                    |
+| `find` (`shell-find`)                          | 상관 명령                                                                                                                                                       | 처음 나타나는 순서대로 `dir/ (N)` 와 N 들여쓰기된 이름으로 디렉토리별로 그룹화된 경로입니다. 항목이 3개 미만인 디렉터리는 전체 경로를 유지합니다.                                                                                                            |
+| `tree` (`shell-tree`)                          | 상관 명령 또는 (명령 없음) 루트 라인, 라인 2의 커넥터 및 개수가 일치하는 바닥글                                                                                 | 문자(유니코드, ASCII 및 줄바꿈 없는 레이아웃)를 그리는 대신 레벨당 두 개의 공백, 하위 항목이 있는 디렉토리 뒤에 `/`, 바닥글은 그대로 유지됩니다.                                                                                                             |
+| 기본 `Glob` 및 디렉토리 목록(`native-listing`) | 도구 이름 `glob`, `glob_file_search`, `ls`, `list`, `list_dir`, `list_directory`, `listfiles`, `list_files`, `find_files`, `file_search` 또는 `dir` (모든 경우) | 한 줄에 하나의 경로(선택적으로 개수가 일치해야 하는 `Found N files` 헤더 뒤에 있음) `find` 와 같이 그룹화되지만 Glob 결과의 순서가 의미가 있기 때문에 디렉터리가 변경되면 경로 실행이 종료됩니다. `tool_result` / 도구 메시지 봉투는 절대 건드리지 않습니다. |
+
+목록이 반환되었습니다.** 변하지 않은** 라인이 분류되지 않은 경우: 진단(`find: …: Permission denied`, `ls: cannot open …`), 잘림 메모, 검색 일치(`path:12:text`), 잘못된 `Found N` 또는 트리 바닥글 수, 혼합 CRLF/LF 끝(단독 CR 이름의 일부일 수 있음) 또는 레이아웃을 변경하는 옵션(`ls -i`/`-R`/`--full-time`, `find -exec` /`-printf`/`-print0`/`-ls`, `tree -f`/`-F`/`-s`/`-J`). CRLF 목록은 LF 로 읽고 요약됩니다. `-l` 없는 `ls`, `head`/`tail`/`sort`/`uniq`/`cat` 이외의 항목으로의 파이프 및 상관된 명령이 없는 `find` 또는 `ls` 결과는 레거시 경로에 유지됩니다. 토큰을 저장하지 않거나 RTK 줄 및 문자 제한을 초과하지 않으면 원본도 유지됩니다.
+
+### 검색 일치 항목(`rg`, `grep`, `ag`, 기본 `Grep`)
+
+`renderSearchMatches` (`renderers/searchMatches.ts`, 형식 `shell-grep`)는 콘텐츠 모드 검색 출력을 요약합니다. 여기서 모든 줄은 `path:line:text` (`rg -n`, `grep -rn`)입니다. 파일별로 처음 표시된 순서대로 경로, 총 일치 항목 수, 처음 5개 일치 항목(줄 번호 포함) 및 `(+N omitted)` 개수를 유지합니다. 한 줄짜리 `N matches in M files` 헤더가 요약을 엽니다. 명령은 상관된 셸 호출(`rg`, `grep`, `ag`)에서 인식되며 출력도 일치 목록처럼 열려야 합니다. 그렇지 않으면 레거시 경로가 실행됩니다. `rg` 및 `grep` 의 경우 명령은 줄 번호도 요청해야 합니다(`-n`, `--line-number`, `--vimgrep`; `-n` / `-N` / `--no-line-number` 의 마지막이 승리함). 숫자 접두사가 없으면 숫자 접두사는 위치가 아니라 파일 내용이므로 출력은 변경되지 않은 상태로 돌아옵니다.
+
+기본 `Grep` 도구는 `structural.ts` 의 `NATIVE_TOOL_ROUTES` 를 통해 도구 이름(대소문자 구분 안 함)으로 라우팅됩니다. RTK 비쉘 도구에서 쉘 필터를 실행하지 않기 때문입니다. 콘텐츠 모드 출력은 같은 방식으로 요약됩니다. 선택적인 `Found N matches` 헤더와 `[Showing results with pagination = …]` 바닥글은 그대로 유지되므로 봉투는 그대로 유지됩니다. `files_with_matches`, count 및 "일치 없음" 출력은 일치 목록처럼 열리지 않으며 레거시 경로에 유지됩니다.
+
+렌더러는 전체 목록의 유효성을 검사하고 맞지 않는 첫 번째 줄, 즉 컨텍스트 줄(`path-12-text`) 또는 `--` 구분 기호, `Binary file … matches` 알림, `rg: … No such file or directory` 와 같은 I/O 오류, 빈 줄, 숫자가 아닌 줄 필드 또는 모호한 콜론이 있는 경로( Windows 드라이브 경로)를 거부합니다. 따라서 유효하게 시작하고 알 수 없는 행으로 끝나는 목록은 부분 계산이 아닌 전체가 반환됩니다.
+
+### Git 상태(`git status --porcelain`, `--short`)
+
+`renderGitStatus` (`renderers/gitStatus.ts`, 형식 `git-status`)는 텍스트 v1 모양(선택적 `## branch` 줄, 그 다음 `XY path` 항목)만 허용합니다. 이는 분기 라인을 그대로 유지하고 항목을 `staged`, `unstaged`, `unmerged`, `untracked` 및 `ignored` 로 분할하고 각각의 합계를 표시합니다. 두 축에서 변경된 파일(`MM`)은 각 축의 문자와 함께 두 축 모두 아래에 표시됩니다. 이름을 바꾸고 복사하면 양쪽(`R old.ts -> new.ts`)이 유지됩니다. Staged, Unstaged 및 Unmerged 항목이 전체 나열됩니다. 추적되지 않고 무시된 파일은 총계와 처음 세 개의 이름이 포함된 디렉터리별로 그룹화됩니다. 인용된 경로(공백 또는 특수 바이트가 있는 이름)는 작성된 대로 나열되며 다시 그룹화되지 않습니다.
+
+명령은 이 형식(`--porcelain`, `--porcelain=v1`, `-s`, `--short`)을 요청해야 합니다. 사람이 읽을 수 있는 `git status` 레거시 경로에 유지됩니다. `-z` 출력(NUL 분리), 도자기 v2, 색상 코드, 알 수 없는 상태 문자, 양면 없는 이름 바꾸기, 첫 번째 줄 뒤의 `##` 줄 또는 길 잃은 줄이 전체로 반환됩니다. `-z` 및 v2는 명령만으로 인식되므로 잘림 필터에 도달하지 않습니다.
+
+### 테스트 실행기 출력(Vitest, Jest, pytest)
+
+`renderTestSummary` (`engines/rtk/renderers/testGreen.ts`)는 통과한 것으로 입증된 테스트 실행을 요약합니다. 형식은 상관된 명령(`vitest`, `jest`, `pytest`, `npx`, `pnpm exec`, `yarn`, `python -m` 및 `uv run` 뒤에 있음)에 의해 이름이 지정됩니다. `npm test` 와 같은 패키지 스크립트는 출력 자체가 실행기를 식별하는 경우에만 라우팅합니다. 명령이 없으면 아무것도 추측할 수 없습니다. `rtkConfig.renderers` 허용 목록 이름은 `test-vitest`, `test-jest` 및 `test-pytest` 이며 허용되는 요약에는 `rtk-render:test-summary` 태그가 지정됩니다.
+
+- **유지된:** 주자의 자신의 합계(Vitest `Test Files` / `Tests` / `Snapshots` / `Start at` / `Duration`; Jest `Test Suites` / `Tests` / `Snapshots` / `Time` / `Ran all test suites`; pytest `collected N items` 및 마지막 `N passed, M skipped in Xs` 줄), 생략된 진행 줄의 수가 포함된 한 줄 메모 뒤에 있습니다. 파일별 전달, 테스트별 및 진행 도트 라인이 삭제됩니다.
+- **분류가 엄격합니다.** 출력은 ANSI 코드가 제거된 상태로 읽혀지며(요약에는 아무 것도 포함되지 않음), 비어 있지 않은 모든 줄은 통과 실행을 위해 러너가 인쇄하는 줄이어야 합니다. 러너의 개수는 서로(선언된 총계가 결과와 동일함) 및 진행 라인(최종 개수에 대한 pytest 점 및 `PASSED` 라인, 파일 및 스위트 개수에 대한 Vitest 및 Jest 파일당 라인)과 일치해야 하며 최종 요약이 있어야 합니다. `failed: 0` / `0 failed` is accepted; 0보다 큰 실패 또는 오류 개수는 없습니다. `renderTestGreen` (`hasFailureSignal`)의 실패 가드는 유지되는 라인을 통해 실행됩니다.
+- **다른 것들은 전부 반환됩니다.** , 레거시 필터에 전달되지 않음: 실패, 스냅샷 diff 또는 스택 추적, 콘솔 또는 `stdout |` 블록, pytest 경고, 적용 범위 테이블, 누락되거나 잘린 요약, 장황한 Jest 제목, xdist 또는 감시 모드 출력, 터미널 다시 그리기 코드(커서 이동, 줄 지우기), 혼합 실행기 형식 또는 합산되지 않는 개수.
+- 위의 분석 한도에 대한 입력은 여전히 레거시 RTK (한도 기록에 대한 테스트 명령 `rtk:structural:over-budget`)를 사용합니다.
+
+**반복되는 로그** (`docker logs`, `docker compose logs`; `engines/rtk/renderers/repeatedLogs.ts`, 형식 이름 `docker-logs`). 형식은 상관 명령에서만 제공됩니다. 렌더러는 바이트 동일하고 연속적이며 일상적인(레벨 `TRACE`, `DEBUG`, `INFO`, `NOTICE`, 선택적 작성 접두사 및 타임스탬프 포함) `>= 3` 행 실행을 첫 번째 행과 `[N repetições omitidas]` 로 축소합니다. 여기서 `N` 삭제된 행 수입니다. 레거시 중복 제거기가 사용하는 것과 동일한 도우미(`identicalRunLength`)를 사용하여 실행 횟수를 계산합니다. 이 도우미의 출력은 변경되지 않습니다. 다른 모든 항목은 그대로 순서대로 복사됩니다. 반복되는 경우에도 진단 수준(`WARN`, `ERROR`, `FATAL`, ...), 공유 심각도 어휘에서 오류 단어를 언급하거나 결과(`started`, `finished`, `listening`, ...)를 전달하는 루틴 라인, 연속 라인(스택 프레임, 페이로드, 빈 라인) 및 연속 라인을 소유하는 루틴 레코드입니다. 다른 라인으로 구분된 두 개의 버스트는 별도로 계산됩니다. 생략 표시와 같은 모양의 선이 이미 포함된 입력은 모호하며 축소할 실행이 없는 모든 텍스트와 마찬가지로 변경되지 않고 반환됩니다.
+
+### JSON (`json-output`, `aws`)
+
+`engines/rtk/renderers/jsonOutput.ts` (`renderJsonOutput`)는 들여쓰기된 하나의 JSON 문서를 압축합니다. `JSON.parse` 로 전체 텍스트의 유효성을 검사한 다음 선형 문자열 인식 스캔을 통해 토큰 사이의 공백(공백, 탭, CR, LF)만 제거하므로 출력은 재직렬화가 아닙니다. 키 순서, 중복 키, 숫자 어휘소(`9007199254740993`, `1.50`, `1E+400`) 및 문자열 이스케이프는 입력된 대로 바이트 단위로 나오고 문자열 내부 공백은 유지됩니다.
+
+- 라우팅: 상관 명령은 `--output` 플래그나 `--output json` 없는 `jq`, `cat <file>.json` 또는 `aws` 여야 합니다(다른 모든 `--output` 레거시 경로에 유지됩니다). 텍스트는 `{` 또는 `[` 로 시작해야 합니다. 명령이 없는 통화는 JSON 로 라우팅되지 않습니다. `rtkConfig.renderers` 허용 목록은 `jq`/`cat` 의 경우 `json-output`, `aws` 의 경우 `aws` 과 일치하며 이는 기존 탐지기가 사용하는 것과 동일한 이름입니다.
+- 이미 압축된 JSON 또는 제거할 공백이 없는 문서가 반환됩니다.** 변하지 않은** . 샘플링이나 생략 모드가 없습니다.
+- 정확히 하나의 유효한 문서가 아닌 텍스트(잘림, 후행 쉼표, 연결된 여러 문서, 후행 단어)는 변경되지 않고 반환됩니다.
+- `maxCharsPerResult` 에 맞지 않는 압축된 문서는 다른 형식과 마찬가지로 변경되지 않은 채 반환됩니다.
+- 분석 한도(512 KiB, 8,192줄, 한 줄에 16 KiB )를 초과하는 입력은 파서 호출(`rtk:structural:over-budget`) 없이 레거시 RTK 로 이동합니다.
+- 구조적 경로가 켜져 있으면 JSON 로 라우팅된 호출은 더 이상 레거시 `structured-table` 렌더러에 도달하지 않습니다. 객체의 JSON 배열은 테이블로 잘라내는 대신 모든 행과 열로 압축되거나 그대로 유지됩니다. 테이블 렌더러는 변경되지 않았으며 여전히 다른 모든 경우(플래그 꺼짐, 예산 초과 입력, 다른 명령)를 제공합니다.
 
 ## 코드 주석 제거(`stripCodeComments` / `preserveDocstrings`)
 

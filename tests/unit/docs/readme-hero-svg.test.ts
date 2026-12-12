@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { JSDOM } from "jsdom";
 import { renderReadmeHero, HERO_COPY } from "../../../scripts/docs/gen-readme-hero.mjs";
 import { buildChecks } from "../../../scripts/check/check-docs-counts-sync.mjs";
 import { releaseOnlyUnlessTouched } from "../../../scripts/check/lib/derivedArtifactScope.mjs";
@@ -47,7 +48,7 @@ test("the only embedded font is the mono subset for the install command, and not
   assert.ok(svg.includes('font-family:"CI Mono"'));
   const style = svg.slice(svg.indexOf("<style>"), svg.indexOf("</style>"));
   assert.doesNotMatch(style, /Switzer|CI Serif|CI Sans/, "the mono subset is the only face");
-  assert.match(svg, /<use href="#g[0-9a-z]+"/, "the Switzer text is drawn as outlines");
+  assert.match(svg, /<use href="#g[0-9a-z]+"/, "the Inter text is drawn as outlines");
   assert.doesNotMatch(svg, /https?:\/\/(?!www\.w3\.org\/2000\/svg)|@import|<script|<foreignObject/);
   assert.match(svg, /^<svg viewBox="0 0 1200 548" [^>]*role="img"/);
   assert.ok(Buffer.byteLength(svg) < 200 * 1024, "hero must stay under the 200 KB studio target");
@@ -77,4 +78,51 @@ test("light and dark palettes are both declared", async () => {
   assert.match(svg, /prefers-color-scheme: dark\)\{:root\{[^}]*--bg:#11120f/);
   // after the stylesheet every colour is a var(): no literal hex in the drawing
   assert.doesNotMatch(svg.slice(svg.indexOf("</style>")), /#[0-9a-fA-F]{3,8}(?![\w-])/);
+});
+
+test("the hero draws six stats and gives the recurring figure in the footnote below the card", async () => {
+  const code = (snapshotFacts as { code: Record<string, string> }).code;
+  assert.equal(HERO_COPY.stats.length, 12);
+  assert.deepEqual(HERO_COPY.stats.slice(4, 6), [
+    `${code.rowSumTotalLabel}*`,
+    "FREE TOKENS / MONTH",
+  ]);
+  assert.deepEqual(HERO_COPY.tokenNote, [
+    `* row sum, ended offers included · ${code.headlineSteadyLabel} counting each shared quota once`,
+  ]);
+  assert.ok(!HERO_COPY.stats.some((s) => s.includes(code.headlineSteadyLabel)));
+  const svg = await renderReadmeHero();
+  assert.ok(
+    svg.includes(
+      `${code.rowSumTotalLabel} free tokens a month adding up every catalog row, ended offers included; ${code.headlineSteadyLabel} a month counting each shared quota once.`
+    )
+  );
+  assert.match(HERO_COPY.tools[0], /Antigravity/);
+  assert.match(HERO_COPY.tools[0], /FREE Claude \/ GPT \/ Gemini/);
+});
+
+test("the hero restores the stat grid spacing and aligns the muted note with the left footer", async () => {
+  const svg = await renderReadmeHero();
+  const doc = new JSDOM(svg, { contentType: "image/svg+xml" }).window.document;
+  const card = doc.querySelector("rect.surface");
+  assert.ok(card?.matches('rect[x="760"][y="96"][width="380"][height="356"][rx="12"]'));
+  assert.equal(doc.querySelectorAll("line").length, 1, "only the left headline rule remains");
+  assert.ok(doc.querySelector('line[x1="60"][y1="236"][x2="300"][y2="236"]'));
+
+  for (const [index, text] of HERO_COPY.stats.entries()) {
+    const x = 792 + (Math.floor(index / 2) % 2) * 180;
+    const y = 168 + Math.floor(index / 4) * 104 + (index % 2) * 24;
+    const node = doc.querySelector(`text[x="${x}"][y="${y}"]`);
+    assert.equal(node?.textContent, text);
+    const role = index % 2 === 0 ? "num" : "lbl";
+    assert.ok(node?.previousElementSibling?.matches(`g.${role}:has(use)`), text);
+  }
+
+  const note = doc.querySelector('text[x="760"][y="490"]');
+  assert.equal(note?.textContent, HERO_COPY.tokenNote[0]);
+  assert.equal(doc.querySelector('text[x="60"][y="490"]')?.textContent, HERO_COPY.foot[0]);
+  const cardBottom = Number(card.getAttribute("y")) + Number(card.getAttribute("height"));
+  assert.ok(Number(note?.getAttribute("y")) > cardBottom);
+  assert.ok(note?.previousElementSibling?.matches("g.foot:has(use)"));
+  assert.match(doc.querySelector("style")?.textContent ?? "", /\.foot\{fill:var\(--muted\)\}/);
 });
