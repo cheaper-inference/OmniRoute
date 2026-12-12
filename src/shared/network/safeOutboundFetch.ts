@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { fetch as undiciFetch } from "undici";
 import {
   runWithProxyContext,
   getOriginalFetch,
@@ -8,7 +9,11 @@ import {
   registerSafeOutboundFetch,
   type RegisteredSafeOutboundFetch,
 } from "@omniroute/open-sse/utils/registeredSafeOutboundFetch.ts";
-import { isConnectGuardRefusal } from "@omniroute/open-sse/utils/connectGuardDispatcher.ts";
+import {
+  getGuardedDispatcher,
+  isConnectGuardRefusal,
+  type ConnectGuardMode,
+} from "@omniroute/open-sse/utils/connectGuardDispatcher.ts";
 import { FetchTimeoutError, fetchWithTimeout } from "@/shared/utils/fetchTimeout";
 import {
   bareHostname,
@@ -213,7 +218,11 @@ function applyUrlGuard(targetUrl: URL, guard: SafeOutboundFetchGuard, method: st
   }
 }
 
-type PinnedFetchFactory = (address: string, family: number) => typeof fetch;
+type PinnedFetchFactory = (
+  address: string,
+  family: number,
+  addresses?: readonly DnsLookupResult[]
+) => typeof fetch;
 let pinnedFetchTestOverride: PinnedFetchFactory | undefined;
 
 /**
@@ -431,6 +440,73 @@ function normalizeFetchFailure(
   });
 }
 
+function shouldPinConnection(
+  targetUrl: URL,
+  options: {
+    guard: SafeOutboundFetchGuard;
+    pinDns: boolean;
+    bypassProxyPatch: boolean;
+    allowRedirect: boolean;
+    proxyConfig: unknown;
+  }
+): boolean {
+  if (options.guard === "none" || options.allowRedirect) return false;
+  // Bypassing the proxy patch skips both proxyConfig and env proxies, so the socket connects
+  // directly without the patched connectGuard — pin DNS unconditionally when a guard is active.
+  if (options.bypassProxyPatch) return true;
+  if (!options.pinDns || options.proxyConfig) return false;
+  return resolveProxyForRequest(targetUrl.toString()).source === "direct";
+}
+
+function createGuardedBypassFetch(guard: ConnectGuardMode, hostname?: string): typeof fetch {
+  const dispatcher = getGuardedDispatcher(guard, hostname);
+  return ((input, init) =>
+    undiciFetch(input as string | URL, {
+      ...(init as Parameters<typeof undiciFetch>[1]),
+      dispatcher,
+    }) as unknown as Promise<Response>) as typeof fetch;
+}
+
+function orderPinnedAddresses(addresses: readonly DnsLookupResult[]): DnsLookupResult[] {
+  const ipv4: DnsLookupResult[] = [];
+  const other: DnsLookupResult[] = [];
+  const seen = new Set<string>();
+  for (const entry of addresses) {
+    const key = `${entry.family}:${entry.address}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (entry.family === 4) ipv4.push(entry);
+    else other.push(entry);
+  }
+  return [...ipv4, ...other];
+}
+
+function resolveFetchFn(
+  targetUrl: URL,
+  options: {
+    guard: SafeOutboundFetchGuard;
+    bypassProxyPatch: boolean;
+    allowRedirect: boolean;
+    pinnedAddresses: readonly DnsLookupResult[] | null;
+  }
+): typeof fetch | undefined {
+  if (options.pinnedAddresses?.length) {
+    const primary = options.pinnedAddresses[0];
+    if (pinnedFetchTestOverride) {
+      return pinnedFetchTestOverride(primary.address, primary.family, options.pinnedAddresses);
+    }
+    return createPinnedFetch(options.pinnedAddresses);
+  }
+  if (!options.bypassProxyPatch) return undefined;
+  if (
+    options.guard !== "none" &&
+    (options.allowRedirect || !isIP(bareHostname(targetUrl.hostname)))
+  ) {
+    return createGuardedBypassFetch(options.guard, targetUrl.hostname);
+  }
+  return getOriginalFetch();
+}
+
 export async function safeOutboundFetch(url: string | URL, options: SafeOutboundFetchOptions = {}) {
   const targetUrl = normalizeUrl(url);
   const method = normalizeMethod(options.method);
@@ -450,12 +526,15 @@ export async function safeOutboundFetch(url: string | URL, options: SafeOutbound
   applyUrlGuard(targetUrl, guard, method);
   // A proxy resolves the name itself and a followed redirect leaves the checked host, so the
   // connection is only pinned to the checked address for a direct request to that one host.
-  const pinsConnection =
-    guard !== "none" &&
-    pinDns &&
-    !allowRedirect &&
-    !proxyConfig &&
-    resolveProxyForRequest(targetUrl.toString()).source === "direct";
+  // When bypassing the proxy patch with an active guard, enforce DNS pinning + fail-closed
+  // resolution so raw unpatched fetch cannot re-resolve a hostname past the guard.
+  const pinsConnection = shouldPinConnection(targetUrl, {
+    guard,
+    pinDns,
+    bypassProxyPatch,
+    allowRedirect,
+    proxyConfig,
+  });
   const checkedAddresses =
     guard !== "none"
       ? await resolveCheckedHost(targetUrl, method, {
@@ -463,20 +542,18 @@ export async function safeOutboundFetch(url: string | URL, options: SafeOutbound
           lookup: dnsLookup,
           timeoutMs,
           signal,
-          failClosed: pinsConnection,
+          failClosed: pinsConnection || bypassProxyPatch,
         })
       : null;
 
   const retryConfig = getRetryConfig(retry, method);
   const redirect = allowRedirect ? (fetchOptions.redirect ?? "follow") : "manual";
-  const pinTo =
-    pinsConnection && checkedAddresses?.length
-      ? (checkedAddresses.find((entry) => entry.family === 4) ?? checkedAddresses[0])
-      : null;
+  const pinnedAddresses =
+    pinsConnection && checkedAddresses?.length ? orderPinnedAddresses(checkedAddresses) : null;
   // Without a pin the connection makes its own lookup, so it re-checks that answer. Patched fetch
   // applies this on its direct route only; a proxy resolves the name itself.
   const connectGuard =
-    guard !== "none" && !pinTo && !bypassProxyPatch ? { connectGuard: guard } : {};
+    guard !== "none" && !pinnedAddresses && !bypassProxyPatch ? { connectGuard: guard } : {};
 
   for (let attempt = 1; attempt <= retryConfig.attempts; attempt++) {
     try {
@@ -488,12 +565,14 @@ export async function safeOutboundFetch(url: string | URL, options: SafeOutbound
           redirect,
           signal,
           timeoutMs,
-          // When bypassing the proxy patch, use the original native fetch directly.
-          fetchFn: pinTo
-            ? (pinnedFetchTestOverride ?? createPinnedFetch)(pinTo.address, pinTo.family)
-            : bypassProxyPatch
-              ? getOriginalFetch()
-              : undefined,
+          // When bypassing the proxy patch, guarded requests pin DNS (or use the guarded undici
+          // dispatcher if redirects prevent pinning); unguarded callers keep raw native fetch.
+          fetchFn: resolveFetchFn(targetUrl, {
+            guard,
+            bypassProxyPatch,
+            allowRedirect,
+            pinnedAddresses,
+          }),
         });
 
       const response = bypassProxyPatch
