@@ -9,6 +9,8 @@ import {
   getStoredManagementPassword,
   hasManagementPasswordConfigured,
   hashManagementPassword,
+  isKnownInsecureManagementPassword,
+  isStoredManagementPasswordKnownInsecure,
   verifyManagementPassword,
 } from "@/lib/auth/managementPassword";
 import { consumeBootstrapToken } from "@/lib/auth/bootstrapToken";
@@ -61,6 +63,20 @@ function isBootstrapSecurityWindow(settings: Record<string, unknown>) {
 }
 
 /**
+ * True when the management password in force is the public `.env.example` placeholder: either
+ * the stored hash matches it, or nothing is stored yet and INITIAL_PASSWORD is the placeholder.
+ * The onboarding wizard uses it to ask for a real password instead of "already set".
+ * @param settings - current settings
+ * @returns whether the password is still the well-known default
+ */
+async function isPasswordStillDefault(settings: Record<string, unknown>): Promise<boolean> {
+  const stored = getStoredManagementPassword(settings);
+  if (stored) return isStoredManagementPasswordKnownInsecure(stored);
+  const initial = process.env.INITIAL_PASSWORD;
+  return typeof initial === "string" && isKnownInsecureManagementPassword(initial);
+}
+
+/**
  * GET /api/settings/require-login — login state for the login page and the onboarding wizard.
  *
  * When settings cannot be read it still answers 200 with fail-closed values (`requireLogin` and
@@ -77,6 +93,7 @@ export async function GET(request?: Request) {
     const authenticated = await checkSessionAuthenticated();
     const hasPassword = hasManagementPasswordConfigured(settings);
     const setupComplete = !!settings.setupComplete;
+    const passwordIsDefault = hasPassword ? await isPasswordStillDefault(settings) : false;
     const oidcEnabled = !!settings.oidcEnabled;
     const oidcDisablePasswordLogin = isOidcPasswordLoginDisabled(settings);
     // Booleans only. No passkey count and no credential id. A missing request
@@ -98,6 +115,7 @@ export async function GET(request?: Request) {
       authenticated,
       requireLogin,
       hasPassword,
+      passwordIsDefault,
       setupComplete,
       oidcEnabled,
       oidcDisablePasswordLogin,

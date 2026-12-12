@@ -1,12 +1,11 @@
 import bcrypt from "bcryptjs";
 import { getSettings, updateSettings } from "@/lib/db/settings";
+// Well-known placeholder shipped in `.env.example` (INITIAL_PASSWORD=CHANGEME). Bootstrapping
+// with it leaves the dashboard open to anyone, so we warn loudly on boot (Seg2 hardening).
+import { INSECURE_DEFAULT_PASSWORDS } from "@/shared/constants/insecureDefaultPasswords";
 
 const BCRYPT_HASH_PATTERN = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
 const MANAGEMENT_PASSWORD_SALT_ROUNDS = 12;
-
-// Well-known placeholder shipped in `.env.example` (INITIAL_PASSWORD=CHANGEME). Bootstrapping
-// with it leaves the dashboard open to anyone, so we warn loudly on boot (Seg2 hardening).
-const INSECURE_DEFAULT_PASSWORDS = new Set(["CHANGEME"]);
 
 type JsonRecord = Record<string, unknown>;
 
@@ -134,7 +133,8 @@ export async function ensurePersistentManagementPasswordHash(
   const passwordHash = await hashManagementPassword(bootstrapPassword);
   const updates: JsonRecord = { password: passwordHash };
 
-  if (settings.setupComplete !== true) {
+  // A placeholder password is not a finished setup: the first-run wizard still has to replace it.
+  if (settings.setupComplete !== true && !INSECURE_DEFAULT_PASSWORDS.has(bootstrapPassword)) {
     updates.setupComplete = true;
   }
   if (!storedPassword) {

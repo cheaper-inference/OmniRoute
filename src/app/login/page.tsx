@@ -102,7 +102,11 @@ export default function LoginPage() {
           return;
         }
         sessionStorage.setItem("omniroute_login_time", String(Date.now()));
-        window.location.href = withBasePath("/dashboard");
+        // An unfinished setup (e.g. a fresh install still on the .env.example password) lands
+        // in the first-run wizard instead of an empty dashboard.
+        window.location.href = withBasePath(
+          setupComplete === false ? "/dashboard/onboarding" : "/dashboard"
+        );
       } else {
         const data = await res.json();
         // (#521) If no password is set, redirect to onboarding instead of showing an error
