@@ -5,6 +5,11 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { runOpenapiRoutesCheck } from "../../scripts/check/check-openapi-routes.mjs";
 
+// These cases measure optional catch-all routing, not base resolution. Pin an
+// explicit base (HEAD, empty diff) so CI's pull_request environment cannot
+// make the fail-closed diff-scope resolver refuse every fixture.
+process.env.BASE = "HEAD";
+
 function inspect(t, pathname, method = "get", route = "v1/vscode/combos/[token]/[[...slug]]") {
   const root = mkdtempSync(join(tmpdir(), "omni-optional-routing-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));

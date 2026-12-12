@@ -5,6 +5,11 @@ import { join } from "node:path";
 import test from "node:test";
 import { runOpenapiRoutesCheck } from "../../scripts/check/check-openapi-routes.mjs";
 
+// These cases measure OpenAPI parameter validation, not base resolution. Pin
+// an explicit base (HEAD, empty diff) so CI's pull_request environment cannot
+// make the fail-closed diff-scope resolver refuse every fixture.
+process.env.BASE = "HEAD";
+
 const route = "/api/fixture/{id}";
 const parameter = { name: "id", in: "path", required: true, schema: { type: "string" } };
 const operation = { responses: { 200: { description: "OK" } } };

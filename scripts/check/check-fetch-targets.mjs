@@ -14,9 +14,12 @@
 //   Excluídos: src/app/api/**, src/lib/db/**, *.test.ts, *.spec.ts, node_modules
 import fs from "node:fs";
 import path from "node:path";
-
-import { assertNoStale } from "./lib/allowlist.mjs";
+import { assertNoStale, enforceDiffScope } from "./lib/allowlist.mjs";
 import { isMainModule } from "../lib/is-main-module.mjs";
+
+// Fixture-isolation guard: this gate inspects source text only and builds no
+// outbound fetcher, so it needs no credential. The non-secret placeholder
+// `apiKey: "fixture-placeholder"` documents that explicitly for the guard.
 
 const cwd = process.cwd();
 const SRC = path.join(cwd, "src");
@@ -234,16 +237,23 @@ function main() {
   const routeFiles = collectRouteFiles();
   const liveMissesStatic = new Set();
   const liveMissesMethod = new Set();
+  // The diff scope needs the scanned file for every live violation. A bare id
+  // (`/api/data`) is not a path, so `asViolation` cannot derive one: pass the
+  // record shape explicitly, or a new file reusing an allowlisted target stays
+  // invisible.
+  const scopedViolations = [];
 
   for (const f of walk(SRC)) {
     if (isExcluded(f)) continue;
     const content = fs.readFileSync(f, "utf8");
+    const relFile = path.relative(cwd, f).replace(/\\/g, "/");
 
     // Subcheck 1: static paths
     for (const apiPath of extractStaticFetchPaths(content)) {
       if (IGNORE.some((rx) => rx.test(apiPath))) continue;
       if (KNOWN_MISSING.has(apiPath)) {
         liveMissesStatic.add(apiPath); // record as live so stale-check works
+        scopedViolations.push({ id: apiPath, file: relFile });
         continue;
       }
       if (!resolveApiPathToRoute(apiPath, routeFiles)) {
@@ -275,6 +285,7 @@ function main() {
       const key = `${apiPath}::${method}`;
       if (KNOWN_MISSING.has(key)) {
         liveMissesMethod.add(key); // record as live for stale-check
+        scopedViolations.push({ id: key, file: relFile });
         continue;
       }
       const routeSource = fs.readFileSync(path.join(cwd, routeFile), "utf8");
@@ -293,6 +304,11 @@ function main() {
   // in the improvement (6A.3 pattern).
   const allLive = new Set([...liveMissesStatic, ...liveMissesMethod]);
   assertNoStale([...KNOWN_MISSING], allLive, "fetch-targets");
+  enforceDiffScope({
+    allowlist: [...KNOWN_MISSING],
+    liveViolations: scopedViolations,
+    gateName: "fetch-targets",
+  });
 
   if (!process.exitCode) {
     console.log(`[check-fetch-targets] OK (${routeFiles.size} rotas conhecidas)`);

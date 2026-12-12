@@ -320,6 +320,22 @@ jobs:
         if: ${{ !cancelled() }}
       - run: npm run check:error-helper
         if: ${{ !cancelled() }}
+        env:
+          BASE: ${{ needs.changes.outputs.candidateBase || github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+      - name: PR detector wiring - new violations
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ needs.changes.outputs.candidateBase || github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BODY_FILE: ${{ runner.temp }}/pr-body-volume-alerts.md
+        run: |
+          printf '%s' "$PR_BODY" > "$PR_BODY_FILE"
+          npm run --silent check:ci-alert-volume
+      - name: check:gate-exemptions with PR base scope
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ needs.changes.outputs.candidateBase || github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: npm run check:gate-exemptions
       - name: Migration numbering and commutation
         # Runs even if an earlier gate in this job failed: it is the check that keeps a
         # migration from being re-applied or skipped on a user's database.
@@ -749,8 +765,12 @@ jobs:
       - name: OpenAPI security-tier consistency (advisory)
         run: npm run check:openapi-security-tiers
       # One FS inventory of src/app/api for both anti-hallucination directions.
+      # fetch-depth 2 keeps this checkout shallow; pass the PR base explicitly so the
+      # diff-scope resolver uses the named base instead of refusing the shallow clone.
       - name: API docs refs (openapi + prose → routes)
         run: npm run check:api-docs-refs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
       # Blocking since the 2026-09 docs re-sync: a core doc edited without `npm run i18n:run
       # --files=<doc>` (or `--adopt` for a mechanical edit) leaves 65 stale mirrors behind;
       # the run only retranslates the `## ` sections whose text changed, so it is cheap.

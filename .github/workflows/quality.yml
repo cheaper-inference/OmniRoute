@@ -171,7 +171,11 @@ jobs:
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
       # One walk of src/app/api for openapi-routes + docs-symbols (both still fail independently).
+      # fetch-depth 2 keeps this checkout shallow; pass the PR base explicitly so the
+      # diff-scope resolver uses the named base instead of refusing the shallow clone.
       - run: npm run check:api-docs-refs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
       # Plan 2026-11-13 (derived numbers are written at release): on a feature PR the counts gate
       # judges only the managed numbers the PR itself edited (diff against BASE_SHA, or the merge
       # commit's first parent when the base moved), never a base that is behind the live code by
@@ -182,6 +186,17 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           OMNIROUTE_GATE_MODE: ${{ github.event_name == 'workflow_dispatch' && github.ref_name != 'main' && !startsWith(github.ref_name, 'release/v') && 'pr' || '' }}
         run: npm run check:docs-all
+      # Docs-only PRs skip the code-only `lint` job, so the PR-claim detector
+      # runs here too (docs-gates is the docs||code job).
+      - name: Doc-code parity (PR claims)
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || needs.changes.outputs.candidateBase }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BODY_FILE: ${{ runner.temp }}/pr-body-doc-code-parity.md
+        run: |
+          printf '%s' "$PR_BODY" > "$PR_BODY_FILE"
+          npm run --silent check:doc-code-parity
 
   fast-gates:
     name: Fast Quality Gates
