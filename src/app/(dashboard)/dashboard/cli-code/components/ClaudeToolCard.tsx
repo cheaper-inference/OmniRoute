@@ -9,6 +9,7 @@ import Input from "@/shared/components/Input";
 import Select from "@/shared/components/Select";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import CliStatusBadge from "./CliStatusBadge";
+import ClaudePersistentTasks from "./ClaudePersistentTasks";
 import ClaudeClassifierCompatToggle from "./ClaudeClassifierCompatToggle";
 import ClaudeCcDiscoveryInfoButton from "./ClaudeCcDiscoveryInfoButton";
 import ClaudeGatewayOnboardingBlock from "./ClaudeGatewayOnboardingBlock";
@@ -538,6 +539,8 @@ export default function ClaudeToolCard({
 
               {/* Opt-in (default off): Claude Code auto-permission classifier compat mode. */}
               <ClaudeClassifierCompatToggle />
+
+              <ClaudePersistentTasks />
 
               {/* Info link to the discovery-alias gate (claude/<provider>/<model> mirror ids) */}
               <ClaudeCcDiscoveryInfoButton />

@@ -203,6 +203,17 @@ export async function prepareLaunch(toolId, io) {
     ...savedChoices(io, tool, contextKey),
     settings: settingsFor(flags, env, flagModel),
   };
+  if (tool === "claude") {
+    const { taskPreference, pluginFor } = await import("../claudeTasks.mjs");
+    if (flags.persistentTasks ?? taskPreference(io.dataDir)) {
+      if (env.CLAUDE_CONFIG_DIR) baseEnv.CLAUDE_CONFIG_DIR = env.CLAUDE_CONFIG_DIR;
+      try {
+        L.settings.taskPlugin = pluginFor(passthrough.args, io.cwd, io.dataDir);
+      } catch {
+        io.warn("Persistent tasks inactive. Reinstall the packaged plugin.");
+      }
+    }
+  }
   L.pickInput = pickInputFor(L, isInteractive(io));
   return L;
 }

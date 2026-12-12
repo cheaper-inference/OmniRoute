@@ -25,6 +25,8 @@ Claude Code with the remaining arguments passed through and prints a one-line de
 `omniroute launch-codex` and `omniroute run <tool>` keep working as before (see
 [CLI-LAUNCH-CONTRACTS.md](./CLI-LAUNCH-CONTRACTS.md)).
 
+For opt-in checklists and local controls, see [Persistent tasks in Claude Code](./CLAUDE-PERSISTENT-TASKS.md).
+
 ## Quick start
 
 ```bash

@@ -1,11 +1,15 @@
 // bin/cli/launch/command/options.mjs: the `launch` option table and its help footer.
 
+import { t } from "../../i18n.mjs";
 import { Option } from "commander";
 
 import { displayNameOf } from "./shared.mjs";
 
 /** `launch` options in --help order: [flags, description]. */
 const LAUNCH_OPTIONS = [
+  ["--persistent-tasks", t("launch.persistentTasks")],
+  ["--no-persistent-tasks", t("launch.noPersistentTasks")],
+  ["--task-control <action>", t("launch.taskControl")],
   ["-m, --model <id>", "model id (default: saved default, last used, or the picker)"],
   ["--provider <id>", "provider prefix for --model"],
   ["--pick", "force the interactive model picker"],

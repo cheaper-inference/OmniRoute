@@ -316,11 +316,11 @@ function unsetKeys(base, set) {
   return [...unset].sort(compareStringsByCodeUnit);
 }
 
-function buildArgv(ctx, tempFiles, modelId) {
-  const argv = [];
+function buildArgv(ctx, tempFiles, modelId, plugin) {
+  const argv = plugin ? ["--plugin-dir", plugin.path] : [];
   if (tempFiles.length > 0) argv.push("--settings", tempPath(SETTINGS_FILE));
   if (modelId) argv.push("--model", modelId);
-  argv.push(...ctx.passthroughArgs);
+  argv.push(...(plugin?.args ?? ctx.passthroughArgs));
   return argv;
 }
 
@@ -377,8 +377,33 @@ function plan(ctx) {
   const settingsJson = joinPath(ctx.platform, config.dir, "settings.json");
   notes.push(modelNote(modelId, settingsJson));
 
+  let plugin = ctx.settings.taskPlugin;
+  if (plugin) {
+    const disabled =
+      ctx.passthroughArgs.some(
+        (arg) => arg === "--bare" || arg === "--json-schema" || arg.startsWith("--json-schema=")
+      ) ||
+      userSettings(ctx)?.disableAllHooks === true ||
+      userSettings(ctx)?.allowManagedHooksOnly === true;
+    if (
+      !version ||
+      semverLess(version, [2, 1, 346]) ||
+      disabled ||
+      ctx.gateway.origin === "remote"
+    ) {
+      warnings.push(
+        "Persistent tasks inactive. Use local Claude Code 2.1.346+ with hooks and ordinary output."
+      );
+      plugin = undefined;
+    } else {
+      set.OMNIROUTE_CLAUDE_TASKS_DIR = plugin.dataDir;
+      notes.push(
+        "Persistent tasks requested. Wait for plugin readiness before /omniroute:persist."
+      );
+    }
+  }
   const result = createPlan("claude", {
-    argv: buildArgv(ctx, tempFiles, modelId),
+    argv: buildArgv(ctx, tempFiles, modelId, plugin),
     env: { set, unset: unsetKeys(ctx.baseEnv, set) },
     tempFiles,
     notes,

@@ -3,6 +3,7 @@
 import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
+import { hasTaskSelector, taskSettings } from "@/lib/claudeTasks/dashboard";
 import { requireCliToolsAuth } from "@/lib/api/requireCliToolsAuth";
 import {
   ensureCliConfigWriteAllowed,
@@ -33,7 +34,11 @@ const readSettings = async () => {
 // GET - Check claude CLI and read current settings
 export async function GET(request: Request) {
   const authError = await requireCliToolsAuth(request);
-  if (authError) return authError;
+  if (authError) {
+    authError.headers.set("cache-control", "no-store");
+    return authError;
+  }
+  if (hasTaskSelector(request)) return taskSettings(request);
 
   try {
     const runtime = await getCliRuntimeStatus("claude");
@@ -77,7 +82,11 @@ export async function GET(request: Request) {
 // POST - Backup old fields and write new settings
 export async function POST(request: Request) {
   const authError = await requireCliToolsAuth(request);
-  if (authError) return authError;
+  if (authError) {
+    authError.headers.set("cache-control", "no-store");
+    return authError;
+  }
+  if (hasTaskSelector(request)) return taskSettings(request);
 
   let rawBody;
   try {
@@ -181,7 +190,11 @@ export async function POST(request: Request) {
 // DELETE - Reset settings (remove env fields)
 export async function DELETE(request: Request) {
   const authError = await requireCliToolsAuth(request);
-  if (authError) return authError;
+  if (authError) {
+    authError.headers.set("cache-control", "no-store");
+    return authError;
+  }
+  if (hasTaskSelector(request)) return taskSettings(request);
 
   try {
     const writeGuard = ensureCliConfigWriteAllowed();

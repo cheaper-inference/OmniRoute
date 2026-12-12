@@ -22,6 +22,8 @@ const bool = (opts, key) => Boolean(opts[key]);
  * Readers returning undefined leave the key out.
  */
 const FLAG_FIELDS = [
+  ["persistentTasks", pass],
+  ["taskControl", pass],
   ["model", pass],
   ["provider", pass],
   ["pick", bool],
