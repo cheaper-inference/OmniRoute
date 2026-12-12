@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b293",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b293-d2c44510cac2",
+    "candidateSha": "d2c44510cac2ed7898cdbb4f96417cd80d45d5c0",
+    "baseSha": "439a7a5dc2d1271a8f279c0b2c5a838e4411a2ae",
+    "treeSha": "44544963791c8845332c3efd752760c1f6ecea91",
+    "prs": [
+      {
+        "n": 22703,
+        "head": "b99d3e83f36c027b2736d14e727cc552c7014864",
+        "title": "fix(sse): stop adding default thinking to Cheaper Inference Claude-format requests",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-12T03:01:36Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-12T03:05:18.208Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "439a7a5dc2d1271a8f279c0b2c5a838e4411a2ae",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 292,
-    "ciRuns": 168,
+    "batchSeq": 293,
+    "ciRuns": 169,
     "landedPrs": 316,
     "landedBatches": 155,
     "redBatches": 16,
@@ -88,17 +108,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T10:46:29.575Z",
-      "type": "checks-green",
-      "batchId": "b118",
-      "prs": [
-        22538,
-        22440
-      ],
-      "sha": "2d33e77f1e20a674d5e81fa1793ef7efd4adce96",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48284518103"
-    },
     {
       "at": "2026-12-09T10:46:50.402Z",
       "type": "land-blessed",
@@ -2959,9 +2968,25 @@
       ],
       "sha": "439a7a5dc2d1271a8f279c0b2c5a838e4411a2ae",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48920253544"
+    },
+    {
+      "at": "2026-12-12T03:05:22.237Z",
+      "type": "batch-started",
+      "batchId": "b293",
+      "prs": [
+        22703
+      ],
+      "sha": "d2c44510cac2ed7898cdbb4f96417cd80d45d5c0",
+      "detail": "1 PR(s) on 439a7a5dc2d1; window 9",
+      "labeledAt": {
+        "22703": "2026-12-12T03:01:36Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48922965365"
     }
   ],
-  "updatedAt": "2026-12-12T02:38:06.588Z",
+  "updatedAt": "2026-12-12T03:05:23.881Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
