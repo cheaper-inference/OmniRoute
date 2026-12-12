@@ -18,7 +18,7 @@
         "labeledAt": "2026-12-12T06:44:49Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-12T06:52:20.936Z",
     "attempts": 0,
     "bisect": null,
@@ -43,7 +43,8 @@
         "Gate / CI",
         "Unit Tests (12/16)"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -130,25 +131,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T14:22:44.956Z",
-      "type": "bisect-split",
-      "batchId": "b122",
-      "prs": [
-        19721,
-        20210,
-        20413,
-        20416,
-        20472,
-        21221,
-        21810,
-        21821,
-        21823
-      ],
-      "sha": "def67dc436667eb0324975a9834bb7b4a8b4c215",
-      "detail": "batch of 9 red: a round of its prefixes next",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48322934424"
-    },
     {
       "at": "2026-12-09T14:23:03.376Z",
       "type": "batch-started",
@@ -2978,9 +2960,25 @@
       "sha": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
       "detail": "re-running the failed jobs of b296 once (Gate / CI, Unit Tests (12/16)) before dequeuing #22457",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48947082854"
+    },
+    {
+      "at": "2026-12-12T07:49:43.086Z",
+      "type": "checks-green",
+      "batchId": "b296",
+      "prs": [
+        22457
+      ],
+      "sha": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
+      "detail": "green after re-running Gate / CI, Unit Tests (12/16) (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Unit Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48948965165"
     }
   ],
-  "updatedAt": "2026-12-12T07:48:50.427Z",
+  "updatedAt": "2026-12-12T07:49:57.650Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2991,5 +2989,9 @@
     "culpritUnnamed": 0,
     "namedLanded": 0
   },
-  "lastFullReadAt": "2026-12-12T07:48:46.440Z"
+  "lastFullReadAt": "2026-12-12T07:48:46.440Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-12T07:49:57.649Z"
+  }
 }
