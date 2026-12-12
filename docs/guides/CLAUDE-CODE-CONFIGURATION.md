@@ -347,7 +347,9 @@ An authenticated `/omni-media` turn can attempt inline MP3 on the configured Cod
 HTTP Responses route immediately. A real rejection ends the turn. The exact model must
 appear in the selected account's synced catalog, or the built-in catalog when no account
 list exists. Check the account's model list before choosing a revision. The built-in
-catalog at `68b36bec` includes `cx/gpt-6.2-astra`. This does not grant access to 6.3.
+catalog at `68b36bec` includes `cx/gpt-6.2-astra`. For Astra 6.3, refresh the selected
+account first. It needs a current live offer for the exact model, a compatible connector
+and an eligible plan. The gateway can then try the operation without a prior media trial.
 
 MP4 needs an original file ID from the same provider, plus hosted `video_read`. The
 Codex registry supplies a Responses URL and no Files upload URL. The router cannot issue

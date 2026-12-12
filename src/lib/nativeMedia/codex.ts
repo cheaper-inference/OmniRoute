@@ -23,7 +23,7 @@ import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
 import { safeResolveProxy } from "@/sse/handlers/chatHelpers";
 import { withApiKeyCodexServiceMode } from "@/lib/providers/codexApiKeyServiceMode";
 import { resolveEnforcedPolicyKey } from "@/shared/utils/apiKeyPolicy";
-import { getProviderModels } from "@omniroute/open-sse/config/providerModels.ts";
+import { allowsMediaModel } from "./catalog";
 import {
   MediaError,
   upstreamFailure,
@@ -116,11 +116,11 @@ async function resolveAccount(request: Request, requested: string, pinned?: stri
 async function resolveTarget(request: Request, requested: string, pinned?: string) {
   const { model, selected } = await resolveAccount(request, requested, pinned);
   const catalog = await getSyncedAvailableModelsByConnection("codex");
-  const discovered = selected ? catalog[String(selected.id)] : undefined;
   if (
-    discovered?.length
-      ? !discovered.some((m) => m.id === model && m.supportedInApi !== false)
-      : !getProviderModels("codex").some((m) => m.id === model)
+    !allowsMediaModel(model, catalog[String(selected.id)], {
+      syncedModelsAt: selected.syncedModelsAt,
+      providerSpecificData: selected.providerSpecificData,
+    })
   )
     unavailable();
   if (Date.parse(String(selected.rateLimitedUntil)) > Date.now()) throw upstreamFailure(429);

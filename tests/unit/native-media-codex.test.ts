@@ -146,3 +146,40 @@ test("bodyless response codes cannot escape the media error handler", async () =
   assert.equal(upstreamFailure(304).status, 502);
   assert.equal(upstreamFailure(429).status, 429);
 });
+
+test("an Astra reference entry does not establish a live account offer for original media", async () => {
+  const { allowsMediaModel } = await import("../../src/lib/nativeMedia/catalog.ts");
+  const id = "gpt-6.3-astra";
+  const selected = {
+    syncedModelsAt: new Date().toISOString(),
+    providerSpecificData: { planType: "plus" },
+  };
+  const row = {
+    id,
+    discoverySource: "live",
+    minimalClientVersion: "0.177.0",
+    availableInPlans: ["plus"],
+  };
+  const offered = (model: typeof row | undefined, version = "0.177.0") =>
+    allowsMediaModel(id, model ? [model] : [], selected, version);
+  assert.equal(offered(row), true);
+  assert.equal(offered(undefined), false);
+  assert.equal(offered({ ...row, discoverySource: "github" }), false);
+  assert.equal(offered({ ...row, availableInPlans: ["pro"] }), false);
+  assert.equal(offered({ ...row, id: "gpt-6.2-astra" }), false);
+  assert.equal(offered(row, "0.176.9"), false);
+  assert.equal(offered(row, "invalid"), false);
+  assert.equal(
+    allowsMediaModel(id, [{ ...row, supportedInApi: false }], selected, "0.177.3"),
+    false
+  );
+  assert.equal(
+    allowsMediaModel(id, [{ ...row, catalogOrigin: "registry" }], selected, "0.177.3"),
+    false
+  );
+  assert.equal(
+    allowsMediaModel(id, [row], { ...selected, syncedModelsAt: "2020-01-01" }, "0.177.3"),
+    false
+  );
+  assert.equal(allowsMediaModel("gpt-6.2-astra", undefined, selected), true);
+});
