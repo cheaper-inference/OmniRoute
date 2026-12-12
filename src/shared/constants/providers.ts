@@ -249,6 +249,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "atlascloud",
   "llmtr",
   "martllm",
+  "iteracompute",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([
