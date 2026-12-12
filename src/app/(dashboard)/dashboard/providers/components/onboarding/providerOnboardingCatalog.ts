@@ -83,15 +83,13 @@ export function getWizardApiKeyProviderOptions(): WizardProviderOption[] {
   const freeApiKeyProviders = Object.values(FREE_PROVIDERS).filter(
     (provider) => provider.noAuth || supportsApiKeyOnFreeProvider(provider.id)
   );
-  const providers: WizardProviderDefinition[] = [
-    ...Object.values(APIKEY_PROVIDERS),
-    ...freeApiKeyProviders,
-  ];
-  return sortProviderOptions(
-    providers
-      .filter((provider) => !provider.hiddenFromDashboard && !provider.manualSetupOnly)
-      .map((provider) => toProviderOption(provider, "apikey"))
+  const providers = [...Object.values(APIKEY_PROVIDERS), ...freeApiKeyProviders].filter(
+    (provider) => {
+      const definition = provider as WizardProviderDefinition;
+      return !definition.hiddenFromDashboard && !definition.manualSetupOnly;
+    }
   );
+  return sortProviderOptions(providers.map((provider) => toProviderOption(provider, "apikey")));
 }
 
 export function getWizardOAuthProviderOptions(): WizardProviderOption[] {
