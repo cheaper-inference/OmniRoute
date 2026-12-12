@@ -2922,7 +2922,15 @@ function ComboFormModal({
       })
       .filter(Boolean)
   ).size;
+  // The active tab has live edits; only the other tabs should use saved drafts.
+  const hasChatTarget = activeEndpoint === "chat" ? !hasNoModels : configuredEndpoints.has("chat");
+  const hasOtherCapabilityTarget =
+    (activeEndpoint !== "chat" && !hasNoModels) ||
+    [...configuredEndpoints].some((endpoint) => endpoint !== activeEndpoint && endpoint !== "chat");
+  const chatTargetRequired = !hasChatTarget && hasOtherCapabilityTarget;
+  const chatTargetWarningId = useId();
   const saveBlocked =
+    chatTargetRequired ||
     !name.trim() ||
     !!nameError ||
     !!contextLengthError ||
@@ -5322,12 +5330,24 @@ function ComboFormModal({
             </div>
           )}
 
+          {chatTargetRequired && (
+            <Notice id={chatTargetWarningId} variant="warning">
+              {t("endpointChatTargetRequired")}
+            </Notice>
+          )}
+
           {isExpertMode ? (
             <div className="flex gap-2 pt-1">
               <Button onClick={onClose} variant="ghost" fullWidth size="sm">
                 {tc("cancel")}
               </Button>
-              <Button onClick={handleSave} fullWidth size="sm" disabled={saveBlocked}>
+              <Button
+                onClick={handleSave}
+                fullWidth
+                size="sm"
+                disabled={saveBlocked}
+                aria-describedby={chatTargetRequired ? chatTargetWarningId : undefined}
+              >
                 {saving ? t("saving") : isEdit ? tc("save") : t("createCombo")}
               </Button>
             </div>
@@ -5343,7 +5363,13 @@ function ComboFormModal({
                 {builderStage === "basics" ? tc("cancel") : getI18nOrFallback(tc, "back", "Back")}
               </Button>
               {builderStage === "review" ? (
-                <Button onClick={handleSave} fullWidth size="sm" disabled={saveBlocked}>
+                <Button
+                  onClick={handleSave}
+                  fullWidth
+                  size="sm"
+                  disabled={saveBlocked}
+                  aria-describedby={chatTargetRequired ? chatTargetWarningId : undefined}
+                >
                   {saving ? t("saving") : isEdit ? tc("save") : t("createCombo")}
                 </Button>
               ) : (
