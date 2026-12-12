@@ -2512,20 +2512,38 @@ export function checkFallbackError(
         }
       } else {
         // Operator node clock first; host-midnight estimate when unconfigured.
-        const tzMs = nextConfiguredResetMs(
-          dailyReset?.timezone,
-          dailyReset?.hour,
-          dailyReset?.nowMs ?? Date.now()
-        );
-        const msUntilTomorrow = tzMs ?? getMsUntilTomorrow();
-        // Cap at 24 hours to handle timezone edge cases
-        const cooldownMs = Math.min(msUntilTomorrow, 24 * 60 * 60 * 1000);
-        return {
-          shouldFallback: true,
-          cooldownMs,
-          reason: RateLimitReason.QUOTA_EXHAUSTED,
-          dailyQuotaExhausted: true,
-        };
+        const nowMs = dailyReset?.nowMs ?? Date.now();
+        const tzMs = nextConfiguredResetMs(dailyReset?.timezone, dailyReset?.hour, nowMs);
+        // DAILY_QUOTA_SHORT_FALLBACK_ENABLED (default off): with the flag
+        // on, a 429 with no usable reset time — no node clock and no upstream
+        // Reset header — falls through to the short 429 path below instead of
+        // guessing host midnight, exactly like the TPD branch above. Flag off,
+        // a non-429 status, or any usable reset time keeps the legacy cooldown.
+        const flagOn = isRegisteredFeatureFlagEnabled("DAILY_QUOTA_SHORT_FALLBACK_ENABLED");
+        const headerResetAtMs =
+          flagOn && isRateLimitStatus
+            ? parseResetFromHeaders(headers, nowMs, profile?.retryAfterHeaderMaxMs)
+            : null;
+        const headerMs = headerResetAtMs != null ? headerResetAtMs - nowMs : null;
+        if (tzMs == null && flagOn && isRateLimitStatus && !(headerMs != null && headerMs > 0)) {
+          // no clock, no header — short 429, do not guess midnight
+          console.warn(
+            "[accountFallback] daily-quota 429 without a provider daily-reset clock or Reset header; using short cooldown (flag on)",
+            { provider }
+          );
+        } else {
+          const msUntilTomorrow =
+            tzMs ?? (headerMs != null && headerMs > 0 ? headerMs : getMsUntilTomorrow());
+          // Cap at 24 hours to handle timezone edge cases (also the cap for a
+          // header reset, so the flag-on cooldown never outlasts the legacy one)
+          const cooldownMs = Math.min(msUntilTomorrow, 24 * 60 * 60 * 1000);
+          return {
+            shouldFallback: true,
+            cooldownMs,
+            reason: RateLimitReason.QUOTA_EXHAUSTED,
+            dailyQuotaExhausted: true,
+          };
+        }
       }
     }
 
