@@ -1,3 +1,4 @@
+import { shouldAbortFallbackOnCodeBuddyRestriction } from "@omniroute/open-sse/config/providerErrorRules.ts";
 import {
   MODEL_UNAVAILABLE_SELECTION,
   type CredentialSelectionOptions,
@@ -2895,6 +2896,43 @@ export async function markAccountUnavailable(
     if (provider === "codex" && !mayWriteCodexConnection(connectionId))
       return { shouldFallback: true, cooldownMs: 0 };
     const backoffLevel = conn?.backoffLevel || 0;
+
+    // #22504: explicit CodeBuddy/Tencent account restriction (11140) disables only
+    // this failing connection (no timed auto-resume) and halts sibling/combo fallback
+    // immediately so unaffected sibling accounts are never touched.
+    if (
+      shouldAbortFallbackOnCodeBuddyRestriction(
+        provider,
+        status,
+        errorText,
+        options.structuredError?.code
+      ) ||
+      (options.upstreamErrorBody !== undefined &&
+        shouldAbortFallbackOnCodeBuddyRestriction(
+          provider,
+          status,
+          options.upstreamErrorBody,
+          options.structuredError?.code
+        ))
+    ) {
+      if (!(await shouldIsolateProbeFailures()) && (!conn || !isTerminalConnectionStatus(conn))) {
+        await updateProviderConnection(connectionId, {
+          testStatus: "banned",
+          isActive: false,
+          rateLimitedUntil: null,
+          backoffLevel: 0,
+          lastErrorType: "account_restricted",
+          lastError: sanitizeErrorMessage(errorText) || "Provider account restricted (11140)",
+          lastErrorAt: new Date().toISOString(),
+          errorCode: status,
+        });
+      }
+      log.warn(
+        "AUTH",
+        `${connectionId.slice(0, 8)} ${provider ?? ""} explicit account restriction (${status}) — halting fallback`
+      );
+      return { shouldFallback: false, cooldownMs: 0 };
+    }
 
     // T06/T10/T36: terminal statuses should not be overwritten by transient cooldown state.
     if (conn && isTerminalConnectionStatus(conn)) {

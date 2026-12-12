@@ -244,6 +244,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
   effectiveServiceTier = deps.effectiveServiceTier;
   finalBody = deps.finalBody;
   pipelineRecovered = deps.pipelineRecovered;
+  let pipelineAuthRefreshAttempted = false;
   void effectiveServiceTier;
   providerHeaders = deps.providerHeaders;
   providerResponse = deps.providerResponse;
@@ -392,6 +393,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     });
 
     pipelineRecovered = true;
+    pipelineAuthRefreshAttempted = pipelineOutcome.authRefreshAttempted === true;
     currentModel = pipelineOutcome.model;
     upstreamDiagnostic = pipelineOutcome.upstreamDiagnostic;
     upstreamHttpSelection = pipelineOutcome.upstreamHttpSelection ?? null;
@@ -736,6 +738,7 @@ async function runStreamingResponseInner(deps: StreamingDeps) {
     !hadStreamOptions && // Skip refresh if failure may be from stream_options removal, not auth
     // Codex recovery already ran through the owner-checked pipeline. Never bypass it here.
     !(pipelineRecovered && provider === "codex") &&
+    !pipelineAuthRefreshAttempted &&
     !(await shouldIsolateProbeFailures()) &&
     !(await shouldSkipCredentialRefresh(provider, providerResponse))
   ) {

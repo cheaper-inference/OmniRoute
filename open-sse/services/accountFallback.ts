@@ -20,6 +20,7 @@ import {
 } from "../config/errorConfig.ts";
 import {
   getCodeBuddyBadRequestMatch,
+  shouldAbortFallbackOnCodeBuddyRestriction,
   getOpencodeModelUnavailableMatch,
   getProviderErrorRuleMatch,
   resolveRuleMatchBody,
@@ -2389,6 +2390,17 @@ export function checkFallbackError(
         cooldownMs: COOLDOWN_MS.paymentRequired ?? 3600 * 1000, // 1h cooldown
         reason: RateLimitReason.QUOTA_EXHAUSTED,
         creditsExhausted: true,
+      };
+    }
+
+    // #22504: explicit CodeBuddy/Tencent account restriction (11140) must halt
+    // retries, sibling account rotation, and combo fallback immediately.
+    if (shouldAbortFallbackOnCodeBuddyRestriction(provider, status, errorStr, structuredError?.code)) {
+      return {
+        shouldFallback: false,
+        cooldownMs: 0,
+        reason: RateLimitReason.AUTH_ERROR,
+        permanent: true,
       };
     }
 

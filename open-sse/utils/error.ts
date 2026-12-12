@@ -650,7 +650,7 @@ export async function parseUpstreamError(
       const json = (Array.isArray(parsed) && parsed.length > 0 ? parsed[0] : parsed) || {};
       const fields = readJsonUpstreamErrorFields(json, response, provider);
       message = fields.message;
-      errorCode = normalizeCodeBuddyErrorCode(provider, fields.errorCode);
+      errorCode = normalizeCodeBuddyErrorCode(provider, fields.errorCode, json);
       errorType = fields.errorType;
     } catch {
       message = text;
