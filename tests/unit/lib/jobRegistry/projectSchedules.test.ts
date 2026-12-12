@@ -13,28 +13,7 @@ import { readSchedules } from "../../../../src/lib/db/projectSchedules.ts";
 import { workerGrant } from "../../../../src/lib/jobRegistry/projectWorker.ts";
 import { writeRunnerGrant, readGrants } from "../../../../src/lib/jobRegistry/projectInbox.ts";
 
-// The fast runner has already loaded the database singleton for other
-// suites. Give this test and its CLI child one private on-disk database.
-if (process.execArgv.includes("--test-isolation=none")) {
-  test("project schedules run with their own DATA_DIR under shared test isolation", () => {
-    const env = { ...process.env };
-    delete env.NODE_TEST_CONTEXT;
-    const child = spawnSync(
-      process.execPath,
-      [
-        "--import",
-        "tsx/esm",
-        "--import",
-        "./tests/_setup/isolateDataDir.ts",
-        "--test",
-        "--test-force-exit",
-        import.meta.filename,
-      ],
-      { env, encoding: "utf8", timeout: 90000 }
-    );
-    assert.equal(child.status, 0, child.stderr + child.stdout);
-  });
-} else {
+if (!process.execArgv.includes("--test-isolation=none")) {
   const data = mkdtempSync(join(tmpdir(), "project-schedules-"));
   process.env.DATA_DIR = data;
   process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
@@ -883,7 +862,9 @@ if (process.execArgv.includes("--test-isolation=none")) {
   });
 
   test("a live restore starts the clock when the restored backup contains schedules", async (t) => {
-    const { restoreDbBackup } = await import("../../../../src/lib/db/backup.ts");
+    const { POST } = await import("../../../../src/app/api/db-backups/route.ts");
+    const { updateSettings } = await import("../../../../src/lib/db/settings.ts");
+    const { NextRequest } = await import("next/server");
     const registry = getJobRegistry();
     const prior = process.env.OMNIROUTE_DISABLE_BACKGROUND_SERVICES;
     delete process.env.OMNIROUTE_DISABLE_BACKGROUND_SERVICES;
@@ -901,9 +882,37 @@ if (process.execArgv.includes("--test-isolation=none")) {
     await db.backup(join(dir, file));
     db.prepare("DELETE FROM jobs WHERE id=?").run(saved.id);
     assert.equal(readSchedules(db).length, 0);
-    await restoreDbBackup(file);
+    await updateSettings({ requireLogin: false });
+    const response = await POST(
+      new NextRequest("http://localhost/api/db-backups", {
+        method: "POST",
+        body: JSON.stringify({ backupId: file }),
+      })
+    );
+    assert.equal(response.status, 200, await response.text());
     const restored = readSchedules(getDbInstance(), owner)[0];
     assert.equal(restored.id, saved.id);
     assert.equal(restored.lease?.phase, "pending");
+  });
+} else {
+  // The fast runner has already loaded the database singleton for other
+  // suites. Give this test and its CLI child one private on-disk database.
+  test("project schedules run with their own DATA_DIR under shared test isolation", () => {
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const child = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        "tsx/esm",
+        "--import",
+        "./tests/_setup/isolateDataDir.ts",
+        "--test",
+        "--test-force-exit",
+        import.meta.filename,
+      ],
+      { env, encoding: "utf8", timeout: 90000 }
+    );
+    assert.equal(child.status, 0, child.stderr + child.stdout);
   });
 }
