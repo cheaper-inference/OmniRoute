@@ -442,6 +442,27 @@ function rejectsCloudflareNoneEffort(provider: string, modelStr: string, effortS
 }
 
 /**
+ * Coerces MiniMax-M3.1-Flash thinking to `adaptive`: an explicit `enabled` or
+ * `disabled` type becomes `adaptive`, and the manual budget fields are dropped.
+ */
+function coerceMinimaxM31AdaptiveThinking(body: Record<string, unknown>): Record<string, unknown> {
+  const thinkingObj = body.thinking;
+  if (!thinkingObj || typeof thinkingObj !== "object" || Array.isArray(thinkingObj)) {
+    return body;
+  }
+  const thinking = thinkingObj as Record<string, unknown>;
+  const needsTypeCoercion = thinking.type === "enabled" || thinking.type === "disabled";
+  const hasBudget = thinking.budget_tokens !== undefined || thinking.max_tokens !== undefined;
+  if (!needsTypeCoercion && !hasBudget) return body;
+
+  const nextThinking: Record<string, unknown> = { ...thinking };
+  if (needsTypeCoercion) nextThinking.type = "adaptive";
+  delete nextThinking.budget_tokens;
+  delete nextThinking.max_tokens;
+  return { ...body, thinking: nextThinking };
+}
+
+/**
  * Normalizes, caps, or strips `reasoning_effort` across carriers (`reasoning_effort`,
  * `reasoningEffort`, `reasoning.effort`, `output_config.effort`) according to the
  * resolved upstream provider and model capabilities.
@@ -487,11 +508,15 @@ export function sanitizeReasoningEffortForProvider(
   }
   if (isHetznerQwen38Model(provider, model)) return normalizeHetznerQwen38Effort(working);
 
+  const modelStr = model || "";
+  if (MINIMAX_M31_PATTERN.test(modelStr)) {
+    working = coerceMinimaxM31AdaptiveThinking(working);
+  }
+
   const c = readEffortCarriers(working);
   if (provider === "llmtr") return mapLlmtrReasoning(working, c);
   if (c.effort === undefined) return working;
   const effortStr = typeof c.effort === "string" ? c.effort.toLowerCase() : "";
-  const modelStr = model || "";
 
   if (shouldPreserveK31Effort(provider, modelStr, effortStr)) return working;
 
@@ -630,18 +655,25 @@ export function sanitizeReasoningEffortForProvider(
   // ── MiniMax models ───────────────────────────────────────────────────────
   // Accepts none|minimal|low|medium|high. Clamp xhigh/max/ultra → high.
   if (MINIMAX_REASONING_PATTERN.test(modelStr)) {
-    // MiniMax M3.1 Flash accepts the full graduated vocabulary up to max
-    // (registry: low..max + supportsXHighEffort), so xhigh/max pass through.
-    // Only ultra, which it does not declare, is clamped to its max ceiling.
+    // MiniMax M3.1 Flash accepts the graduated vocabulary low..max with always-on
+    // adaptive thinking (registry: low|medium|high|xhigh|max + alwaysReasons).
+    // Clamp ultra → max at the ceiling and none|off|minimal → low at the floor.
     if (MINIMAX_M31_PATTERN.test(modelStr)) {
       if (effortStr === "ultra") {
         log?.info?.(
           "REASONING_SANITIZE",
           `${provider}/${modelStr}: clamped reasoning_effort ultra → max (MiniMax M3.1 ceiling)`
         );
-        return writeEffortValue(b, "max", c);
+        return writeEffortValue(working, "max", c);
       }
-      return body;
+      if (effortStr === "none" || effortStr === "off" || effortStr === "minimal") {
+        log?.info?.(
+          "REASONING_SANITIZE",
+          `${provider}/${modelStr}: clamped reasoning_effort ${effortStr} → low (MiniMax M3.1 floor)`
+        );
+        return writeEffortValue(working, "low", c);
+      }
+      return working;
     }
     if (effortStr === "xhigh" || effortStr === "max" || effortStr === "ultra") {
       log?.info?.(

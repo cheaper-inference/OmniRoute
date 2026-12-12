@@ -992,6 +992,22 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     adaptiveThinkingOnly: true,
     aliases: ["MiniMax-M3", "MiniMaxAI/MiniMax-M3"],
   },
+  // ── MiniMax M3.1 Flash (1M context, always-on adaptive thinking) ──
+  // Tunable graduated effort (low|medium|high|xhigh|max). Rejects manual
+  // `thinking.type:"enabled"` / `budget_tokens` (400 code 2013) as well as
+  // explicit `thinking.type:"disabled"` because thinking is always on.
+  "minimax-m3.1-flash": {
+    maxOutputTokens: 512000,
+    contextWindow: 1000000,
+    thinkingBudgetCap: 32768,
+    supportsThinking: true,
+    supportsTools: true,
+    supportsVision: true,
+    supportsVideo: true,
+    adaptiveThinkingOnly: true,
+    rejectsThinkingDisabled: true,
+    aliases: ["MiniMax-M3.1-Flash", "MiniMaxAI/MiniMax-M3.1-Flash"],
+  },
 
   // ── MiniMax M2.x (200K context family) ───────────────────────────
   "minimax-m2.7": {
