@@ -41,7 +41,7 @@ import {
   upstreamErrorResponse,
 } from "../utils/audioResponse.ts";
 import { handleSyntxSpeech } from "./syntxAudio.ts";
-import { handleRenderhourSpeech } from "./renderhourSpeech.ts";
+import { handleMegabrainSpeech } from "./megabrainSpeech.ts";
 import {
   UPSTREAM_MEDIA_LIMITS,
   downloadUpstreamMedia,
@@ -1128,8 +1128,8 @@ async function handleAudioSpeech({
       return handleTortoiseSpeech(providerConfig, body);
     }
 
-    if (providerConfig.format === "renderhour-tts") {
-      return handleRenderhourSpeech({ providerConfig, body, modelId, credentials });
+    if (providerConfig.format === "megabrain-tts") {
+      return handleMegabrainSpeech({ providerConfig, body, modelId, credentials });
     }
 
     if (providerConfig.format === "ollama-tts") {

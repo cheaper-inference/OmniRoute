@@ -308,6 +308,17 @@
       "replacement": "tests/unit/call-log-artifact-worker-native.test.ts",
       "reason": "v3.8.53 #18511 (fix(call-logs): avoid esbuild zombies in source workers) removed the tsx-loader path for the call-log artifact worker: source workers now run natively without CLI preloads, so TSX_DISABLE_CACHE and the tsx disk-cache environment no longer exist. The native-worker test added in the same PR pins the replacement behavior (writes survive idle restarts and forced close without esbuild children; no inherited CLI preloads)."
     },
+    "tests/unit/renderhour-media-provider.test.ts": {
+      "replacement": "tests/unit/megabrain-media-provider.test.ts",
+      "reason": "PR #20700: RenderHour's media code was moved to MegaBrain and rewritten; the MegaBrain media test covers the same queue/poll/mapping paths (git -M does not see the rename)."
+    },
+    "tests/unit/renderhour-oauth-provider.test.ts": {
+      "sourceRemoved": [
+        "src/lib/oauth/providers/renderhour.ts",
+        "open-sse/services/tokenRefresh/providers/renderhour.ts"
+      ],
+      "reason": "PR #20700: the RenderHour provider is removed (RenderHour no longer accepts OmniRoute connections); its OAuth config and token refresh are deleted, so the test has nothing left to cover."
+    },
     "tests/unit/build/quality-skill-contract.test.ts": {
       "sourceRemoved": ["scripts/quality/check-skill-contract.mjs"],
       "reason": "PR #22538: the internal skill templates and their contract check leave this repository, so this test of the removed checker has nothing left to cover."
@@ -376,5 +387,7 @@
   "tests/unit/dev-ensure-native-sqlite.test.ts": "PR #21653: scripts/dev/ensure-native-sqlite.mjs no longer rebuilds better-sqlite3 by itself. isNativeAbiMismatch(), the injected probe/rebuild path and the missing-binary no-op were removed from source, so their asserts went with them (21 -> 10). The remaining tests cover the new contract: the v13 loader opens and closes an in-memory database without build/Release, and a load failure returns ok=false with the error and one warning carrying the manual repair commands. Verified legitimate, not masking. Prune after v3.8.55 merges to main.",
   "tests/unit/build/windows-cmd-spawn-einval.test.ts": "PR #21653: rebuildInvocation() (the npm.cmd shell invocation used by the automatic SQLite rebuild) was removed with the auto-rebuild. Its 4 asserts were replaced by 2 asserts that the guard reports the manual repair instead of spawning npm (10 -> 8). The runBuildTool EINVAL asserts are unchanged. Verified legitimate, not masking. Prune after v3.8.55 merges to main.",
   "tests/unit/build/postinstall-rebuild-timeout-scope.test.ts": "PR #21758: scripts/build/postinstall.mjs no longer runs `npm rebuild better-sqlite3` (or any child process); source repair moved to the explicit `omniroute runtime repair` path in bin/cli/runtime/nativeDeps.mjs, covered by tests/unit/build/consumer-native-deps.test.mjs. The 6 asserts guarded the rebuild timeout/catch scope inside that removed block; the remaining asserts pin that the hook spawns nothing and points to the explicit repair (8 -> 2). Verified legitimate, not masking. Prune after v3.8.55 merges to main.",
-  "tests/unit/free-tier-keyless-gateway-registry.test.ts": "PR #22341: the guide section this test also asserted is removed by the same PR, so its one assertion goes with it. The four provider-registry tests and their 17 assertions are unchanged. No skip, deletion or tautology."
+  "tests/unit/free-tier-keyless-gateway-registry.test.ts": "PR #22341: the guide section this test also asserted is removed by the same PR, so its one assertion goes with it. The four provider-registry tests and their 17 assertions are unchanged. No skip, deletion or tautology.",
+  "tests/unit/publicCreds.test.ts": "PR #20700: the RenderHour provider is removed, so its public client id (renderhour_id) is gone from publicCreds and the two assertions on it go with it. No skip, deletion or tautology.",
+  "tests/unit/refresh-serializer.test.ts": "PR #20700: the RenderHour provider and its token refresh are removed, so the three assertions that RenderHour refreshes were serialized go with them. No skip or tautology."
 }

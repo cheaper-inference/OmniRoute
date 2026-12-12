@@ -83,7 +83,7 @@ import { handleMuseImageGeneration } from "./imageGeneration/providers/museImage
 import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image.ts";
 import { handleGeminiAiImageGeneration } from "./imageGeneration/providers/geminiAiStudio.ts";
 import { handleBlackForestLabsImageGeneration } from "./imageGeneration/providers/blackForestLabs.ts";
-import { handleRenderhourImageGeneration } from "./imageGeneration/providers/renderhour.ts";
+import { handleMegabrainImageGeneration } from "./imageGeneration/providers/megabrain.ts";
 import { handleQoderImageGeneration } from "./imageGeneration/providers/qoder.ts";
 import {
   fanOutSingleImageCalls,
@@ -705,11 +705,10 @@ export async function handleImageGeneration({
     });
   }
 
-  if (providerConfig.format === "renderhour-image") {
-    return handleRenderhourImageGeneration({
+  if (providerConfig.format === "megabrain-image") {
+    return handleMegabrainImageGeneration({
       model,
       provider,
-      providerConfig,
       body,
       credentials,
       log,

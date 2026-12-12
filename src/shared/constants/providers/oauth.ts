@@ -59,17 +59,6 @@ export const OAUTH_PROVIDERS = {
     authHint:
       "Sign in with your Openference account to route requests through api.openference.com. Includes free-tier access to Qwen3.8 27b and Llama 3.2 3B — see openference.com/pricing for current plan terms.",
   },
-  renderhour: {
-    id: "renderhour",
-    serviceKinds: ["image", "video", "tts"],
-    name: "RenderHour",
-    icon: "movie",
-    color: "#FF5A1F",
-    textIcon: "RH",
-    website: "https://renderhour.com",
-    authHint:
-      "Sign in with your RenderHour account to spend its subscription credits on images (Nano Banana Pro, GPT Image 2, Seedream), video (Seedance, Kling, Veo) and speech, or paste an rh_… API key from renderhour.com/developers to pay from the API's dollar balance. Address models as renderhour/<model>.",
-  },
   "grok-cli": {
     id: "grok-cli",
     serviceKinds: ["llm", "image", "video", "tts", "stt"],
@@ -306,7 +295,7 @@ export const OAUTH_PROVIDERS = {
   },
   megabrain: {
     id: "megabrain",
-    serviceKinds: ["llm"],
+    serviceKinds: ["llm", "image", "video", "tts"],
     alias: "mb",
     name: "MegaBrain",
     icon: "psychology",
@@ -314,7 +303,7 @@ export const OAUTH_PROVIDERS = {
     textIcon: "MB",
     website: "https://getmegabrain.com",
     authHint:
-      "Sign in with your MegaBrain account (device code), or paste an mb-v1-… MegaBrain API key (add each key as a separate connection to rotate them). A paid plan covers the included models (Auto, GLM, Kimi, MiniMax, Grok, DeepSeek, Qwen) within its session and weekly limits; Claude, GPT and Gemini are paid from the account's credits, from Pro up or with Extra Usage turned on. Address models as mb/<model> or megabrain/<model>.",
+      "Sign in with your MegaBrain account (device code), or paste an mb-v1-… MegaBrain API key (add each key as a separate connection to rotate them). Text models, images (Nano Banana, GPT Image, Seedream, FLUX), video (Kling, Seedance, Veo, Hailuo) and speech (ElevenLabs, Gemini TTS) are paid from the account's MegaBrain credits. Address text models as mb/<model> or megabrain/<model>, and media models as megabrain/<model> (GET https://getmegabrain.com/api/gateway/v1/media/models lists them).",
   },
   cline: {
     id: "cline",

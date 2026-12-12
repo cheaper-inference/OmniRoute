@@ -14,7 +14,7 @@ import { vertexGenerateVideo } from "../executors/vertexMedia.ts";
 import { handleGoogleFlowVideoGeneration } from "./videoGeneration/googleFlowHandler.ts";
 import { handleDeepinfraVideoGeneration } from "./videoGeneration/deepinfraHandler.ts";
 import { handleLeonardoVideoGeneration } from "./videoGeneration/leonardoHandler.ts";
-import { handleRenderhourVideoGeneration } from "./videoGeneration/renderhourHandler.ts";
+import { handleMegabrainVideoGeneration } from "./videoGeneration/megabrainHandler.ts";
 import { handleDashscopeVideoGeneration } from "./videoGeneration/dashscopeHandler.ts";
 import { handleMinimaxVideoGeneration } from "./videoGeneration/minimaxHandler.ts";
 import { handleNovitaVideoGeneration } from "./videoGeneration/novitaHandler.ts";
@@ -360,8 +360,8 @@ async function handleVideoGeneration({
     return handleKieVideoGeneration({ model, provider, providerConfig, body, credentials, log });
   }
 
-  if (providerConfig.format === "renderhour-video") {
-    return handleRenderhourVideoGeneration({
+  if (providerConfig.format === "megabrain-video") {
+    return handleMegabrainVideoGeneration({
       model,
       provider,
       providerConfig,
