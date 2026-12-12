@@ -1,4 +1,3 @@
-import { fetch as undiciFetch } from "undici";
 import type { AsyncLocalStorage } from "node:async_hooks";
 import { withPayloadTraffic, type TrafficRecorderOverride } from "./proxyTrafficTransport.ts";
 import {
@@ -19,6 +18,7 @@ import { tryTlsSend, isTlsSendEligible } from "./proxyFetchTlsTransport.ts";
 import { waitForRetry } from "./sleep.ts";
 import {
   getEffectiveSignal,
+  getUndiciFetch,
   isDedicatedCodexImageRequest,
   codexImageResponseStartTimeoutMs,
   canResendAfterTransportError,
@@ -51,8 +51,6 @@ export type ProxyTransportRuntime = {
   resolveProxyForRequest: (url: string) => { source: string; proxyUrl: string | null };
 };
 export const DIRECT_PROXY_CONTEXT = Symbol.for("omniroute.proxyFetch.direct-context");
-const rawUndici = (deps: ProxyFetchDeps) =>
-  deps.undiciFetch ?? (undiciFetch as unknown as FetchWithDispatcher);
 
 function isProxyTransportFailure(error: unknown): boolean {
   const msg = error instanceof Error ? error.message : String(error);
@@ -93,7 +91,11 @@ export async function dispatchProxyFetch(
     return withPayloadTraffic(runtime.originalFetch, null, deps.recordTraffic)(input, options);
   // Explicit dispatchers may not match the ambient context, so never guess their proxy identity.
   if (options.dispatcher)
-    return withPayloadTraffic(rawUndici(deps), undefined, deps.recordTraffic)(input, options);
+    return withPayloadTraffic(
+      getUndiciFetch(deps.undiciFetch),
+      undefined,
+      deps.recordTraffic
+    )(input, options);
   const target = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   const { source, proxyUrl } = resolveRoute(runtime, target);
   if (!proxyUrl)
@@ -147,6 +149,11 @@ async function sendRelay(
 ): Promise<Response> {
   const request = relayRequest(config, target, options);
   const signal = getEffectiveSignal(input, options);
+  const send = withPayloadTraffic(
+    getUndiciFetch(deps.undiciFetch),
+    trafficProxy,
+    deps.recordTraffic
+  );
   const dedicatedCodexImageRequest = isDedicatedCodexImageRequest(input, target, options);
   const max = requestHasNonReplayableBody(input, options) || dedicatedCodexImageRequest ? 1 : 2;
   let lastError: unknown;
@@ -157,11 +164,7 @@ async function sendRelay(
     const onAbort = () => controller.abort(signal?.reason);
     signal?.addEventListener("abort", onAbort, { once: true });
     try {
-      return await withPayloadTraffic(
-        rawUndici(deps),
-        trafficProxy,
-        deps.recordTraffic
-      )(request.url, {
+      return await send(request.url, {
         ...options,
         headers: request.headers,
         duplex: "half",
@@ -221,7 +224,11 @@ async function sendProxyAttempt(
   dedicatedCodexImageRequest: boolean,
   attempt: number
 ): Promise<Response> {
-  const meteredFetch = withPayloadTraffic(rawUndici(deps), trafficProxy, deps.recordTraffic);
+  const meteredFetch = withPayloadTraffic(
+    getUndiciFetch(deps.undiciFetch),
+    trafficProxy,
+    deps.recordTraffic
+  );
   const imageTimeout = dedicatedCodexImageRequest ? codexImageResponseStartTimeoutMs() : 0;
   return dedicatedCodexImageRequest
     ? await directFetchWithBoundedResponseStart(

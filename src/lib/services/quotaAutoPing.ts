@@ -34,6 +34,7 @@ import { getSettings, resolveProxyForConnection } from "@/lib/db/settings";
 import { getProviderConnections, updateProviderConnection } from "@/lib/db/providers";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { refreshAndUpdateCredentialsWithResolver } from "@/lib/usage/providerLimits/credentialRefresh";
+import { compareStringsByCodeUnit } from "@/shared/utils/compareStringsByCodeUnit";
 import { getCircuitBreaker } from "@/shared/utils/circuitBreaker";
 import {
   ANTIGRAVITY_AUTO_PING_MODEL,
@@ -382,7 +383,7 @@ function selectAntigravitySessionQuota(
     if (readQuotaResetAt(quota)) return quota;
   }
   const fallback = Object.keys(quotas)
-    .sort()
+    .sort(compareStringsByCodeUnit)
     .find((name) => {
       const quota = quotas[name] as JsonRecord | undefined;
       return (

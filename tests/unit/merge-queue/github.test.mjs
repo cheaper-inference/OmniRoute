@@ -329,6 +329,27 @@ test("retries a 502 with backoff and then succeeds", async (t) => {
   assert.equal(logs.filter((l) => l.includes("502")).length, 2);
 });
 
+test("getPull marks whether the response listed readable labels", async (t) => {
+  const { fake, gh } = await setup(t);
+  for (const [labels, listed, normalized] of [
+    [[{ name: "omni-queue" }], true, ["omni-queue"]],
+    [[], true, []],
+    [undefined, false, []],
+    [null, false, []],
+    [[null, {}, { name: 7 }, "legacy"], false, [7, "legacy"]],
+  ]) {
+    fake.inject({ method: "GET", path: "/pulls/3", status: 200, body: { number: 3, labels } });
+    const pull = await gh.getPull(3);
+    assert.deepEqual(pull.labels, normalized);
+    assert.equal(pull.labelsListed, listed);
+  }
+  fake.inject({ method: "GET", path: "/pulls/3", status: 200, body: { number: 3, labels: {} } });
+  await assert.rejects(
+    gh.getPull(3),
+    (error) => error instanceof TypeError && !Object.hasOwn(error, "labelsListed")
+  );
+});
+
 test("gives up after maxRetries and throws GitHubError with the status", async (t) => {
   const { fake, gh, sleeps } = await setup(t, {}, { maxRetries: 2 });
   fake.addPull({ number: 3 });
@@ -1048,10 +1069,95 @@ test("getCommit and getBranchSha read the git object store", async (t) => {
   });
   assert.equal(await gh.getBranchSha("release/v3.8.54"), tip);
   assert.equal(await gh.getBranchSha("release/v9.9.9"), null);
+
+  const head = sha("pr-head");
+  fake.addPull({
+    number: 7,
+    base: { ref: "release/v3.8.54" },
+    head: { sha: head, ref: "feature-7" },
+  });
+  const before = fake.requests.length;
+  const open = await gh.getEliminationSnapshot("release/v3.8.54", 7);
+  assert.deepEqual(open, {
+    tip,
+    headSha: head,
+    state: "open",
+    baseRef: "release/v3.8.54",
+  });
+  const posted = fake.requests.slice(before);
+  assert.equal(posted.length, 1, "the tip and the pull request are one request");
+  assert.deepEqual(
+    posted.map((r) => [r.method, r.path]),
+    [["POST", "!/graphql"]]
+  );
+  assert.equal(posted[0].body.variables.ref, "refs/heads/release/v3.8.54");
+  assert.equal(posted[0].body.variables.number, 7);
+  assert.match(posted[0].body.query, /ref\(qualifiedName:\$ref\)/);
+  assert.match(posted[0].body.query, /pullRequest\(number:\$number\)/);
+
+  fake.pulls.get(7).state = "closed";
+  assert.equal((await gh.getEliminationSnapshot("release/v3.8.54", 7)).state, "closed");
+  fake.pulls.get(7).state = "open";
+  fake.pulls.get(7).merged = true;
+  assert.equal((await gh.getEliminationSnapshot("release/v3.8.54", 7)).state, "closed");
+
+  assert.equal((await gh.getEliminationSnapshot("release/v9.9.9", 7)).tip, null);
+  await assert.rejects(
+    gh.getEliminationSnapshot("release/v3.8.54", 8),
+    (error) => error instanceof GitHubError && /could not be read/.test(error.message)
+  );
+  fake.inject({
+    method: "POST",
+    path: "!/graphql",
+    status: 200,
+    body: {
+      data: {
+        repository: {
+          ref: { target: { oid: tip } },
+          pullRequest: { state: "OPEN", headRefOid: head, baseRefName: "release/v3.8.54" },
+        },
+      },
+      errors: [{ message: "partial" }],
+    },
+  });
+  await assert.rejects(
+    gh.getEliminationSnapshot("release/v3.8.54", 7),
+    (error) => error instanceof GitHubError && /could not be read/.test(error.message)
+  );
   const commit = await gh.getCommit(tip);
   assert.deepEqual(commit.parents, [root]);
   assert.equal(commit.message, "m");
   assert.match(commit.treeSha, /^[0-9a-f]{40}$/);
+});
+
+test("getEliminationSnapshot uses the GitHub Enterprise Server GraphQL endpoint", async () => {
+  const requests = [];
+  const branch = "release/v3.8.54";
+  const tip = sha("enterprise-tip");
+  const head = sha("enterprise-head");
+  const gh = createGitHubClient({
+    token: TOKEN,
+    repository: "acme/queue",
+    apiUrl: "https://ghes.example.invalid/api/v3/",
+    fetchImpl: async (url, { method }) => {
+      requests.push([method, url]);
+      return Response.json({
+        data: {
+          repository: {
+            ref: { target: { oid: tip } },
+            pullRequest: { state: "OPEN", headRefOid: head, baseRefName: branch },
+          },
+        },
+      });
+    },
+  });
+  assert.deepEqual(await gh.getEliminationSnapshot(branch, 7), {
+    tip,
+    headSha: head,
+    state: "open",
+    baseRef: branch,
+  });
+  assert.deepEqual(requests, [["POST", "https://ghes.example.invalid/api/graphql"]]);
 });
 
 // ───────────────────────────── contents CAS / orphan branch ─────────────────────────────

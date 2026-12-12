@@ -1,4 +1,3 @@
-import { fetch as undiciFetch } from "undici";
 import {
   getGuardedDispatcher,
   isConnectGuardRefusal,
@@ -22,6 +21,7 @@ import {
 } from "./directResponseStartTimeout.ts";
 import {
   getEffectiveSignal,
+  getUndiciFetch,
   isDedicatedCodexImageRequest,
   codexImageResponseStartTimeoutMs,
   canResendAfterTransportError,
@@ -139,7 +139,7 @@ async function sendDirectWithRetry(
   const dedicatedCodexImageRequest = isDedicatedCodexImageRequest(input, target, options);
   const imageTimeout = dedicatedCodexImageRequest ? codexImageResponseStartTimeoutMs() : 0;
   const max = nonReplayable || dedicatedCodexImageRequest ? 1 : 2;
-  const raw = deps.undiciFetch ?? (undiciFetch as unknown as FetchWithDispatcher);
+  const raw = getUndiciFetch(deps.undiciFetch);
   const timeoutFor = directHeadersTimeoutResolver(directOptions, target);
   const hostname = targetPart(target, "hostname") || undefined;
   let lastError: unknown;

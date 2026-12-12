@@ -4,9 +4,9 @@
 
 ---
 
-> **Τι ζει πού: κάθε παρακολουθούμενος κατάλογος ανώτατου επιπέδου και αρχείο root, με σκοπό μίας γραμμής.** Τελευταία ενημέρωση: 13-11-2026 (OmniRoute v3.8.54)
+> **Τι ζει πού: κάθε παρακολουθούμενος κατάλογος ανώτατου επιπέδου και αρχείο root, με σκοπό μίας γραμμής.**
 >
-> Χρησιμοποιήστε αυτόν τον χάρτη για να βρείτε τον δρόμο σας γύρω από τη βάση κώδικα και, στη συνέχεια, ακολουθήστε τους συνδέσμους προς τα ειδικά έγγραφα. Οι μετρήσεις αρχείων μετρήθηκαν με `git ls-files` την παραπάνω ημερομηνία. Αλλάζουν σχεδόν με κάθε κυκλοφορία, γι' αυτό αντιμετωπίστε τα ως τάξεις μεγέθους.
+> Χρησιμοποιήστε αυτόν τον χάρτη για να βρείτε τον δρόμο σας γύρω από τη βάση κώδικα και, στη συνέχεια, ακολουθήστε τους συνδέσμους προς τα ειδικά έγγραφα. Οι μετρήσεις αρχείων προέρχονται από `git ls-files` και αλλάζουν σχεδόν με κάθε κυκλοφορία. Αντιμετωπίστε τα ως τάξεις μεγέθους.
 
 ## Δέντρο ανώτατου επιπέδου
 
@@ -224,6 +224,8 @@ src/
 | `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Όρια σφαλμάτων και εναλλακτικές λύσεις                                                                                                                                                            |
 
 API διαδρομές ακολουθούν `Route → CORS → Zod validation → optional auth → policy → handler`; δείτε [ARCHITECTURE.md](ARCHITECTURE.md) και [API_REFERENCE.md](../reference/API_REFERENCE.md).
+
+Οι οθόνες ραντάρ είναι ορατές από προεπιλογή. Ο συγχρονισμός των ροών ξεκινά μετά από συναίνεση από την οθόνη Radar ή Free Tiers. Δείτε [Ενεργοποίηση ραντάρ](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
 ### Βιβλιοθήκες διακομιστών `src/lib/` —
 
@@ -454,12 +456,13 @@ scripts/
 | Γραφή                                                               | Σκοπός                                                                                                           |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` δρομέας                                                                              |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (αυτόνομη κατασκευή Next.js )                                                                    |
+| `build/build-next-isolated.mjs`                                     | Δημιουργεί Next.js μετά τον εγγενή έλεγχο εξάρτησης σε `npm run build` και `npm run build:fast`                  |
+| `build/colocate-standalone.mjs`                                     | Δέσμη ανεξάρτητων εργαζομένων μετά την επιτυχία Next.js στο `npm run build`                                      |
 | `build/prepublish.ts`                                               | `npm run build:cli`: συναρμολογεί το npm `dist/`                                                                 |
 | `build/postinstall.mjs`                                             | npm `postinstall` άγκιστρο                                                                                       |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                     |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (αναγεννά PROVIDER_REFERENCE.md)                                                |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (δημιουργεί `src/app/docs/lib/openapi.generated.ts`)                                             |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (δημιουργεί `src/app/docs/lib/openapi.generated.ts`)                                        |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (κάτοπτρα εγγράφων)                                                                           |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                        |
 | `release/aggregate-changelog.mjs`                                   | Διπλώνει τα θραύσματα `changelog.d/` σε `CHANGELOG.md`                                                           |

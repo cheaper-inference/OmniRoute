@@ -22,6 +22,7 @@ import { resolveUsageProvenance } from "./callContentProvenance";
 import { getDbInstance } from "../db/core";
 import { resolveBillingTeamIdForApiKeyAt } from "../db/teams";
 import { resolveProviderId } from "@/shared/constants/providers";
+import { recordPersistedUsageMetrics } from "@/lib/observability/usageMetrics";
 import {
   resolveOrphanedUsageAccountIdentity,
   resolveUsageAccountIdentity,
@@ -119,6 +120,7 @@ export function attemptWrite(entry: UsageEntry, options: UsageWriteOptions = {})
   // Only emit when a row was actually inserted — not on dedup no-ops.
   if (inserted) {
     emitUsageRecorded(entry.provider, entry.connectionId);
+    recordPersistedUsageMetrics(entry, prepared.serviceTier);
   }
 }
 

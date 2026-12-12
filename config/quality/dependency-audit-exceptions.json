@@ -6,9 +6,13 @@
       "package": "tar",
       "below": "8.0.0",
       "advisories": [
+        "GHSA-343g-5v7x-x325",
         "GHSA-3wwj-8j6r-q339",
         "GHSA-4pf9-5fpx-xmr6",
+        "GHSA-5qxq-cgm8-6j7r",
         "GHSA-7c32-79xj-j3jp",
+        "GHSA-9239-v992-p74f",
+        "GHSA-9hmx-4f52-v64x",
         "GHSA-ffhw-4r4q-5cwv",
         "GHSA-gvrf-jx37-rjv5",
         "GHSA-hqgx-p3r3-2cfg",
@@ -19,13 +23,24 @@
         "GHSA-ph3c-p786-j4rp",
         "GHSA-qv2w-fc3h-pm27",
         "GHSA-rgjp-p5j7-w36x",
-        "GHSA-wpwg-r92p-fjjh"
+        "GHSA-wpwg-r92p-fjjh",
+        "GHSA-xm6h-2993-3ch9"
       ],
       "devParents": ["node-gyp", "pacote", "cacache", "libxmljs2", "app-builder-lib"],
       "retireWhenLatest": ["node-gyp", "pacote"],
-      "expiresAt": "2027-01-01T00:00:00Z",
+      "expiresAt": "2027-04-01T00:00:00Z",
       "issue": "https://github.com/cheaper-inference/OmniRoute/issues/21921",
-      "reason": "Owner decision 2026-12-02. tar 8 breaks node-gyp (header extraction) and pacote (tar.x stream API), and their latest releases still need tar ^7. tar is reached only through build and packaging tooling. Review on every new tar advisory."
+      "reason": "Owner decision 2026-12-02. tar 8 breaks node-gyp (header extraction) and pacote (tar.x stream API), and their latest releases still need tar ^7. tar is reached only through build and packaging tooling. Review on every new tar advisory. Renewed to 2027-04-01 after a 2026-12-10 check: pacote 22.0.2 (latest) still needs tar ^7.4.3 and app-builder-lib 26.18.0 needs ^7.5.7; node-gyp 13.2.0 moved to tar ^8.0.2, but libxmljs2 0.37.0 still pulls node-gyp ^11. The pin stays at 7.5.21: 7.5.22 and later add GHSA-25mm-r35j-6hgm, GHSA-6wwr-g865-f46r, GHSA-72fp-85cc-g945 and GHSA-98v3-7xjr-fg83."
+    },
+    {
+      "id": "glob-below-14-electron-packaging",
+      "package": "glob",
+      "below": "14.0.6",
+      "advisories": ["GHSA-c6wh-w8c3-cv3g"],
+      "devParents": ["@electron/asar", "rimraf"],
+      "expiresAt": "2027-04-01T00:00:00Z",
+      "issue": "https://github.com/cheaper-inference/OmniRoute/issues/22142",
+      "reason": "app-builder-lib 26.18.0 (latest) pins @electron/asar 3.4.1, which needs glob ^7, and temp 0.9.4 needs rimraf 2 (glob ^7). glob 14 has a different API, so an override would break Electron packaging. Dev-only, electron lockfile only. Without it the tar exception stops covering the four electron-builder records that also reach this glob copy. Renewed to 2027-04-01 after a 2026-12-10 check: app-builder-lib 26.18.0 (latest) still pins @electron/asar 3.4.1 (glob ^7), and temp 0.9.4 still needs rimraf ~2.6.2."
     }
   ]
 }

@@ -266,13 +266,15 @@ export function ensureCallLogsColumns(db: SqliteDatabase) {
       db.exec("ALTER TABLE call_logs ADD COLUMN tokens_reasoning INTEGER DEFAULT NULL");
       console.log("[DB] Added call_logs.tokens_reasoning column");
     }
-    // Nullable diagnostic columns: never backfill legacy tier or financial records.
+    // Nullable diagnostic columns: leave existing rows unmeasured.
     for (const [column, type] of [
       ["tokens_cache_creation_5m", "REAL"],
       ["tokens_cache_creation_1h", "REAL"],
       ["cache_creation_tier_status", "TEXT"],
       ["cache_write_cost_usd", "REAL"],
       ["cache_write_priced_tokens", "REAL"],
+      ["generation_ms", "INTEGER"],
+      ["max_output_gap_ms", "INTEGER"],
     ]) {
       if (!columnNames.has(column)) db.exec(`ALTER TABLE call_logs ADD COLUMN ${column} ${type}`);
     }
@@ -409,6 +411,25 @@ export function ensureCallLogsColumns(db: SqliteDatabase) {
     if (!columnNames.has("resilience_actions")) {
       db.exec("ALTER TABLE call_logs ADD COLUMN resilience_actions TEXT DEFAULT NULL");
       console.log("[DB] Added call_logs.resilience_actions column");
+    }
+    // added by 20261130222148_call_logs_quota_metadata; back-filled here for
+    // lineages that skipped the migration file — the call-log write path
+    // references these columns on every insert (guarded by hasCallLogsColumn).
+    if (!columnNames.has("quota_id")) {
+      db.exec("ALTER TABLE call_logs ADD COLUMN quota_id TEXT DEFAULT NULL");
+      console.log("[DB] Added call_logs.quota_id column");
+    }
+    if (!columnNames.has("quota_window")) {
+      db.exec("ALTER TABLE call_logs ADD COLUMN quota_window TEXT DEFAULT NULL");
+      console.log("[DB] Added call_logs.quota_window column");
+    }
+    if (!columnNames.has("retry_delay_ms")) {
+      db.exec("ALTER TABLE call_logs ADD COLUMN retry_delay_ms INTEGER DEFAULT NULL");
+      console.log("[DB] Added call_logs.retry_delay_ms column");
+    }
+    if (!columnNames.has("reset_at")) {
+      db.exec("ALTER TABLE call_logs ADD COLUMN reset_at INTEGER DEFAULT NULL");
+      console.log("[DB] Added call_logs.reset_at column");
     }
 
     db.exec(

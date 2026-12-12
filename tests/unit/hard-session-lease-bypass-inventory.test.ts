@@ -176,6 +176,10 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // clearAntigravityFamilyCooldown, which reads the row to drop one saved family deadline
     // after a passing quota probe: a PSD state write as well, no dispatch.
     "open-sse/services/antigravityFamilyCooldown.ts": 2,
+    // The quota fetcher re-reads the connection row before writing back a rotated
+    // token (the same shape as the family-cooldown persist above). It never picks a
+    // connection for dispatch: the caller names the connection it already holds.
+    "open-sse/services/sensenovaQuotaFetcher.ts": 1,
     // #12864: on the first REQUEST_REJECTED refusal seen by this process the
     // streak seeder reads the row's lastErrorType/lastErrorAt so a crash loop
     // cannot reset the backoff count on every boot — a state read, not dispatch.
@@ -359,6 +363,8 @@ const EXPECTED: Record<InventoryKind, Record<string, number>> = {
     // codexResetCredits.ts, whose loadCodexConnection() carries the auxiliary-lease
     // fence (class B there). The listing itself never selects or dispatches (class C).
     "src/lib/services/codexResetCreditAutospend.ts": 1,
+    // The daily credit sweep rechecks the auxiliary lease before any provider call.
+    "src/lib/services/dailyCheckIn.ts": 1,
     "src/lib/sync/bundle.ts": 1,
     // #11495: verify-only sweep queries oauth + cookie connections
     // #13874: the health check re-reads the row inside the refresh lane to see whether
@@ -462,6 +468,7 @@ const CLASSIFICATION: Record<InventoryKind, Record<string, BypassClass>> = {
         "src/lib/modelValidation/runner.ts",
         "src/lib/providers/volcPlanAutoSyncBackfill.ts",
         "src/lib/providers/volcenginePlanBinding.ts",
+        "src/lib/services/dailyCheckIn.ts",
         "src/lib/services/quotaAutoPing.ts",
         "src/lib/usage/claudeResetCredits.ts",
         "src/lib/usage/codexResetCredits.ts",

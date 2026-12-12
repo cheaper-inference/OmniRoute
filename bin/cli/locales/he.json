@@ -186,6 +186,18 @@
       "provider": "סינון לפי מזהה ספק",
       "check": "הצגה אם המכסה זמינה לבקשה חדשה"
     },
+    "agy": {
+      "description": "הצג מכסה עבור חשבון Antigravity CLI עם כניסה מקומית",
+      "json": "כתוב את תגובת המכסה הילידים כ- JSON",
+      "error": {
+        "output": "שימוש נגד כבידה תומך בטקסט וב- JSON. השתמש ב- --output json עבור JSON.",
+        "timeout_value": "שימוש נגד כבידה דורש --timeout חיובי באלפיות שניות.",
+        "not_found": "Anti-gravity CLI (agy) לא נמצא ב- PATH. תתקין את זה ב- https://antigravity.google/docs/cli/tutorial",
+        "timeout": "הזמן הקצוב לבדיקת מכסת אנטי כבידה.",
+        "execution": "לא ניתן להפעיל שימוש מיושן. {message}",
+        "signal": "השימוש ב-agy הופסק על ידי {signal}."
+      }
+    },
     "logs": {
       "description": "הצגת יומני קריאות בקשות",
       "limit": "מספר רשומות היומן שיוחזרו (ברירת מחדל: 100)",
@@ -941,7 +953,31 @@
   "radar": {
     "description": "בדיקה וסנכרון של הזנות קטלוג Radar המקומיות",
     "status": "הצגת הגדרות Radar המקומיות ומצב מטמון ההזנות",
-    "sync": "סנכרון קטלוג, הפניות, הצעות ו-Intel דרך השרת המקומי"
+    "sync": "סנכרון קטלוג, הפניות, הצעות ו-Intel דרך השרת המקומי",
+    "star": {
+      "description": "פתח את הנעילה עם GitHub",
+      "statusOption": "הצג סטטוס כוכב רדאר מקומי",
+      "forgetOption": "נקה את הרשאת כוכבי הרדאר השמורה",
+      "recheckOption": "בדוק את הכוכב באמצעות התחברות השמור GitHub",
+      "jsonOption": "הדפס את התוצאה בתור JSON",
+      "prompt": "פתח את הנעילה עם GitHub. הזן {userCode} ב- {verificationUri}.",
+      "unlocked": "ננעל כ-@{login}. תודה על הכוכב.",
+      "unlockedStatus": "הרדאר לא נעול.",
+      "locked": "הרדאר נעול. הפעל את כוכב הרדאר על מנת לפתוח אותו.",
+      "announced": "רדאר ידרוש כוכב GitHub מ- {enforceAfter}.",
+      "notRequired": "מכ\"ם כרגע אינו דורש כוכב GitHub.",
+      "forgotten": "אישור כוכבי הרדאר נוקה.",
+      "not_starred": "עדיין לא הצלחנו למצוא את הכוכב שלך. סמן את המאגר בכוכב ולאחר מכן בדוק שוב.",
+      "recheckHint": "בקר https://github.com/cheaper-inference/OmniRoute, ואז הפעל את omniroute radar star --recheck.",
+      "expired": "פג תוקף הרשאת GitHub. הפעל שוב את הפקודה.",
+      "denied": "אישור GitHub נדחה.",
+      "tryLater": "אימות כוכבי רדאר אינו זמין באופן זמני. נסה שוב מאוחר יותר.",
+      "tokenInvalid": "אישור GitHub שוב עם כוכב מכ\"ם omnirroute.",
+      "notConfigured": "התחברות GitHub אינה מוגדרת בשרת המקומי.",
+      "loginRequired": "הפעל את כוכב הרדאר על מנת לאשר GitHub.",
+      "conflictingOptions": "בחר רק אחד מבין --status, --forget או --recheck.",
+      "error": "לא ניתן להשלים את ביטול הנעילה של כוכב רדאר."
+    }
   },
   "resilience": {
     "description": "בדיקה וניהול של מנגנוני עמידות",
@@ -1201,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "כתוב את התצורה גם כאשר OmniRoute פועל בקונטיינר והיעד אינו מותקן מהמארח",
+      "unknownTool": "כלי לא ידוע: {tool}. נתמך: {tools}.",
+      "unreadable": "לא יכול היה לקרוא {path}: {reason}. שום דבר לא השתנה. תקן את הקובץ או ערוך אותו ביד.",
+      "failed": "לא ניתן לעדכן את תצורת הלקוח: {reason}"
+    },
     "contexts": {
       "description": "ניהול הקשרים/פרופילים של שרת (הוספה, שימוש, הצגת רשימה, הצגת פרטים, הסרה, שינוי שם, ייצוא, ייבוא)"
+    },
+    "disconnect": {
+      "description": "הפנה לקוח חזרה לספק שלו מבלי OmniRoute פועל (קוד קלוד, Codex)",
+      "alreadyDisconnected": "{tool} אינו מחובר ל- OmniRoute. אין מה לשנות.",
+      "done": "ניתק {tool} OmniRoute. עודכן: {files}",
+      "noBaseline": "לא נמצא גיבוי מלפני OmniRoute, אז הגדרות OmniRoute הוסרו במקום שוחזרו.",
+      "direct": "{tool} משתמש כעת ישירות במפתח הכניסה או הספק שלך. הבקשות שלה מדלגות על התקציבים של OmniRoute, מדיניות מפתח ויומני בקשות, ומחויבות לחשבון הספק שלך.",
+      "reconnectHint": "כדי לעבור חזרה, הפעל: omniroute config connect reconnect {tool}"
     },
     "lang": {
       "description": "ניהול שפת התצוגה של ממשק שורת הפקודה",
@@ -1216,6 +1266,14 @@
       "unknown": "קוד שפה לא מוכר: {code}. יש להריץ 'omniroute config lang list' כדי לראות את הקודים הזמינים.",
       "alreadySet": "השפה כבר מוגדרת ל-{code}.",
       "envHint": "טיפ: ניתן גם להגדיר OMNIROUTE_LANG={code} בסביבה שלך."
+    },
+    "reconnect": {
+      "description": "כוון לקוח בחזרה ל- OmniRoute עם ההגדרות שנשמרו בזמן שהוא היה מחובר (עובד עם OmniRoute הופסק)",
+      "alreadyConnected": "{tool} כבר מחובר ל- OmniRoute. אין מה לשנות.",
+      "noSnapshot": "לא נמצא גיבוי של {tool} המחובר ל- OmniRoute. חבר אותו שוב מלוח המחוונים (קוד CLI ) או עם: omniroute config set {toolId}",
+      "done": "חיבר מחדש {tool} ל- OmniRoute עם ההגדרות שנשמרו ב- {createdAt}. עודכן: {files}",
+      "missingKey": "לא נמצא מפתח OmniRoute שמור עבור {tool}. הגדר OPENAI_API_KEY למפתח OmniRoute API שלך לפני השימוש בו.",
+      "startHint": "הפעל OmniRoute לפני השימוש בלקוח: הבקשות שלו נכשלות עד שניתן להגיע אל השער."
     }
   },
   "completion": {
@@ -1263,7 +1321,15 @@
     "repair": "התקנה מחדש של התלויות המקוריות בספריית זמן הריצה",
     "repair_force": "אילוץ התקנה מחדש גם אם הן תקינות",
     "clean": "הסרת ספריית זמן הריצה (מפנה שטח בדיסק)",
-    "clean_yes": "דילוג על האישור"
+    "clean_yes": "דילוג על האישור",
+    "agy": {
+      "description": "עדכן את Antigravity CLI המותקן באמצעות המעדכן הרשמי שלו",
+      "error": {
+        "not_found": "Anti-gravity CLI (agy) לא נמצא ב- PATH. התקן אותו קודם: https://antigravity.google/docs/cli/tutorial",
+        "execution": "לא ניתן היה להריץ את עדכון Agy: {message}",
+        "signal": "עדכון agy הופסק על ידי {signal}."
+      }
+    }
   },
   "repl": {
     "description": "REPL אינטראקטיבי רב-שלבי עם LLM",
@@ -1283,7 +1349,7 @@
     "scaffold": "יצירת שלד בסיסי לתוסף חדש"
   },
   "launch": {
-    "description": "הפעלת Claude Code כשהוא מופנה אל OmniRoute (מקומי או מרוחק, עם --profile)",
+    "description": "הפעילו כלי תכנות מבוסס AI שמופנה אל OmniRoute: omniroute launch <tool> (Claude Code כאשר לא מצוין כלי)",
     "token": "האסימון שעל לקוח Claude לשלוח (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute אינו נגיש ביציאה {port}. הפעילו אותו באמצעות 'omniroute serve'.",
     "notFound": "כלי שורת הפקודה 'claude' לא נמצא ב-PATH.",

@@ -1,0 +1,1 @@
+- **fix(dashboard):** `useCopyToClipboard` clears its pending "copied" reset timer on unmount, so the timer no longer calls `setCopied` after the component (or a test's jsdom) is gone; this removes the intermittent "window is not defined" unhandled error that failed the Vitest job ([#22286](https://github.com/cheaper-inference/OmniRoute/pull/22286)).

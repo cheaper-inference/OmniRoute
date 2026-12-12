@@ -18,14 +18,12 @@ import type { RadarReferralWithDisclosure } from "./referralsFeedSchema";
 /**
  * Find the fixed, isDefault:true referral link for a provider.
  *
- * Only looks at `fixed` referrals by design — campaigns are never used as
- * the "default" link on the provider name (they are temporary/opt-in extras
- * surfaced separately on the Radar "free credits" tab).
+ * Campaigns have their own section on the Radar "Free credits" tab.
  */
-export function findDefaultReferral(
-  fixed: RadarReferral[],
+export function findDefaultReferral<T extends RadarReferral>(
+  fixed: T[],
   provider: string
-): RadarReferral | null {
+): T | null {
   return fixed.find((r) => r.provider === provider && r.isDefault === true) ?? null;
 }
 

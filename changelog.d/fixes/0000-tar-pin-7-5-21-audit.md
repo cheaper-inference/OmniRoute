@@ -1,1 +1,0 @@
-- **fix(deps):** pin the development-only `tar` to 7.5.21 in the root, Electron and OpenCode plugin v2 trees, below the range of GHSA-25mm-r35j-6hgm (`tar` >= 7.5.22 < 8.0.0, `unpackSync` hang) and above every earlier `tar` advisory, so `npm run audit:deps` passes again without a major upgrade

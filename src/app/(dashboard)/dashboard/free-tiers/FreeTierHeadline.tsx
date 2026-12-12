@@ -1,4 +1,5 @@
 import type { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { Stat } from "@omniroute/ui-kit/stat";
 import { formatTokenHeadline } from "@omniroute/open-sse/config/freeModelCatalog";
 import { formatCuratedDate } from "@/app/(dashboard)/dashboard/usage/components/FreeBudgetCard";
@@ -46,6 +47,16 @@ export function getFreeTierHeadlineLabels(
 
 const LINK_CLASS = "text-primary underline underline-offset-2";
 
+function FreeTierStarInvite({ label }: { label: string }) {
+  return (
+    <p>
+      <a href={OMNIROUTE_REPO_URL} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
+        {label}
+      </a>
+    </p>
+  );
+}
+
 function PriceComparison({
   reference,
   labels,
@@ -84,10 +95,12 @@ export function FreeTierHeadline({
   summary,
   labels,
   locale,
+  unlockCard,
 }: {
   summary: HeadlineSummary;
   labels: FreeTierHeadlineLabels;
   locale: string;
+  unlockCard?: ReactNode;
 }) {
   const {
     rowSum,
@@ -121,18 +134,9 @@ export function FreeTierHeadline({
           }
         />
         <ActivePromotionsLine {...promotionProps} line={bigTokens === null ? "real" : "big"} />
-        <p className="font-medium">{labels.freeHere}</p>
+        {!unlockCard && <p className="font-medium">{labels.freeHere}</p>}
         <PriceComparison reference={priceReference} labels={labels} locale={locale} />
-        <p>
-          <a
-            href={OMNIROUTE_REPO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={LINK_CLASS}
-          >
-            {labels.starInvite}
-          </a>
-        </p>
+        {unlockCard ?? <FreeTierStarInvite label={labels.starInvite} />}
         <p className="text-sm text-text-muted">{labels.growth}</p>
         {socialGatedTokens > 0 && (
           <p className="text-sm text-text-muted">

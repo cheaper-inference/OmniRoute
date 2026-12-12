@@ -358,7 +358,7 @@ test("search-providers-catalog: search providers have correct fields", async () 
   assert.ok(firecrawlSearch, "firecrawl must be in search providers");
   assert.equal(firecrawlSearch.kind, "search");
   assert.equal(firecrawlSearch.costPerQuery, 0.002);
-  assert.equal(firecrawlSearch.freeMonthlyQuota, 1000);
+  assert.equal(firecrawlSearch.freeMonthlyQuota, 500); // https://www.firecrawl.dev/pricing
   assert.ok(firecrawlSearch.searchTypes.includes("web"), "firecrawl must support web");
   assert.ok(firecrawlSearch.searchTypes.includes("news"), "firecrawl must support news");
 

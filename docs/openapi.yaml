@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OmniRoute API
-  version: 3.8.55
+  version: 3.8.56
   description: |
     OmniRoute is a local-first AI API proxy router. It provides an OpenAI-compatible
     endpoint that routes requests to multiple AI providers with load balancing,
@@ -2538,6 +2538,12 @@ paths:
     post:
       tags: [Providers]
       summary: Create provider connection
+      description: >-
+        A request that reuses a stored connection's name, or an API key value that is already stored for
+        the provider, updates that connection in place. Send `allowOverwrite: false` to refuse instead:
+        the call answers 409 `PROVIDER_NAME_CONFLICT` with the `existingId`, and nothing is changed.
+        A script that sends `allowOverwrite: false` and re-posts the same key under the same name gets the
+        409 too, not an idempotent success. Omitting the field keeps the update-in-place behaviour.
       requestBody:
         required: true
         content:
@@ -2547,6 +2553,8 @@ paths:
       responses:
         "201":
           description: Created provider connection
+        "409":
+          description: allowOverwrite was false and the name or key matches a stored connection (PROVIDER_NAME_CONFLICT)
 
   /api/providers/{id}:
     get:
@@ -4979,6 +4987,55 @@ paths:
       responses:
         "200":
           description: Request log entries
+
+  /api/usage/reprice:
+    get:
+      tags: [Usage]
+      summary: Get the repricing job cursor
+      description: |
+        Returns the stored cursor `(lastTimestamp, lastId)` and the running totals of the
+        resumable cost-ledger repricing job. Opt-in: answers 404 unless
+        `OMNIROUTE_USAGE_REPRICE_JOB_ENABLED` is on.
+      responses:
+        "200":
+          description: Repricing job state
+        "404":
+          description: The job is not enabled
+    post:
+      tags: [Usage]
+      summary: Run the repricing job
+      description: |
+        Prices never-priced `request_cost_ledger` rows (stored with no cost and no unit prices)
+        from the stored cursor, in batches. Each row's timestamp is passed to the price lookup,
+        but the default lookup keeps no dated price history and uses today's pricing row, so
+        after a price change older rows are estimated at the current rate. Rows whose stored
+        usage evidence is missing or has unknown input, output or cached-token counts are
+        refused. The body is optional; every option has a default. Call again while `done` is
+        false. Opt-in: answers 404 unless `OMNIROUTE_USAGE_REPRICE_JOB_ENABLED` is on.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                batchSize:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000
+                maxBatches:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                restart:
+                  type: boolean
+      responses:
+        "200":
+          description: Counts for this call, `done`, and the cursor state
+        "400":
+          description: Invalid request
+        "404":
+          description: The job is not enabled
 
   /api/usage/budget:
     get:
@@ -14076,6 +14133,63 @@ paths:
       responses:
         "200":
           description: OK
+  /api/radar/promotions/{id}/feedback:
+    post:
+      tags:
+        - Radar
+      summary: Submit anonymous feedback on a promotion
+      description: Requires management authentication, Radar enabled, and opt-in to Radar sync.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Promotion ID from the Radar feed.
+          schema:
+            type: string
+            pattern: "^[a-z0-9][a-z0-9._-]{0,119}$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kind]
+              properties:
+                kind:
+                  type: string
+                  enum: [works, ended]
+      responses:
+        "200":
+          description: Vote accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, kind]
+                properties:
+                  ok:
+                    type: boolean
+                    const: true
+                  kind:
+                    type: string
+                    enum: [works, ended]
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Radar is disabled or the promotion does not exist
+        "409":
+          description: Radar sync opt-in is required (radar_sync_opt_in_required)
+        "413":
+          description: Request body exceeds the size limit
+        "429":
+          description: Radar is rate limiting promotion feedback
+        "500":
+          description: Local error while submitting feedback
+        "503":
+          description: Radar feedback is temporarily unavailable
   /api/radar/referrals:
     get:
       tags:
@@ -14099,6 +14213,109 @@ paths:
       responses:
         "200":
           description: OK
+  /api/radar/star:
+    delete:
+      tags:
+        - Radar
+      summary: Disconnect GitHub from Radar
+      operationId: deleteRadarStar
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: The stored Radar pass and GitHub token were cleared.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { const: true }
+        "400": { description: Invalid request body }
+        "401": { description: Management authentication required }
+        "404": { description: Radar is disabled }
+        "413": { description: Request body too large }
+  /api/radar/star/start:
+    post:
+      tags:
+        - Radar
+      summary: Start GitHub device authorization for Radar
+      operationId: startRadarStar
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Instructions for the user to authorize the device.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [flowId, userCode, verificationUri, expiresInSeconds, intervalSeconds]
+                properties:
+                  flowId: { type: string, format: uuid }
+                  userCode: { type: string }
+                  verificationUri: { type: string, format: uri }
+                  expiresInSeconds: { type: integer, minimum: 1 }
+                  intervalSeconds: { type: integer, minimum: 1 }
+        "400": { description: Invalid request body }
+        "401": { description: Management authentication required }
+        "404": { description: Radar is disabled }
+        "413": { description: Request body too large }
+        "502": { description: GitHub device authorization is temporarily unavailable }
+        "503": { description: GitHub device authorization is unconfigured (star_not_configured) }
+  /api/radar/star/poll:
+    post:
+      tags:
+        - Radar
+      summary: Poll GitHub device authorization and check the repository star
+      operationId: pollRadarStar
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [flowId]
+              additionalProperties: false
+              properties:
+                flowId: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Current status of device authorization or the star check.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadarStarCheck"
+        "400": { description: Invalid request body }
+        "401": { description: Management authentication required }
+        "404": { description: Radar is disabled or the flow ID is unknown or no longer active }
+        "413": { description: Request body too large }
+  /api/radar/star/recheck:
+    post:
+      tags:
+        - Radar
+      summary: Recheck the repository star with the stored GitHub authorization
+      operationId: recheckRadarStar
+      security:
+        - ManagementSessionAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Result of the star check.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadarStarCheck"
+        "400": { description: Invalid request body }
+        "401": { description: Management authentication required }
+        "404": { description: Radar is disabled }
+        "409": { description: GitHub device authorization is required (star_login_required) }
+        "413": { description: Request body too large }
   /api/radar/status:
     get:
       tags:
@@ -14106,7 +14323,23 @@ paths:
       summary: "GET radar › status"
       responses:
         "200":
-          description: OK
+          description: Local Radar settings, feed caches, and star access status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [settings, feeds, star]
+                properties:
+                  settings: { type: object }
+                  feeds: { type: object }
+                  star:
+                    type: object
+                    required: [state, login, expiresAt, enforceAfter]
+                    properties:
+                      state: { enum: [unlocked, locked, announced, not_required] }
+                      login: { type: [string, "null"] }
+                      expiresAt: { type: [string, "null"], format: date-time }
+                      enforceAfter: { type: [string, "null"], format: date-time }
   /api/radar/sync:
     post:
       tags:
@@ -15985,7 +16218,10 @@ paths:
       summary: "GET usage › provider limits"
       responses:
         "200":
-          description: OK
+          description: >-
+            Codex cache entries can include optional `bankedResetExpirations` as ISO 8601 strings,
+            earliest first, populated only during an on-demand per-connection refresh when
+            `bankedResetCredits` is greater than zero.
     post:
       tags:
         - Usage
@@ -17258,6 +17494,23 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [freeTier]
+                properties:
+                  freeTier:
+                    type: object
+                    required: [list, total]
+                    properties:
+                      list:
+                        type: string
+                        description: Formatted provider names and their recurring monthly search quotas.
+                      total:
+                        type: integer
+                        minimum: 0
+                        description: Combined recurring monthly search quota, excluding unmetered providers.
   /api/v1/segment:
     post:
       tags:
@@ -18540,6 +18793,38 @@ components:
             requestId: 0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d
 
   schemas:
+    RadarStarCheck:
+      type: object
+      required: [state]
+      properties:
+        state:
+          enum:
+            [
+              pending,
+              slow_down,
+              expired,
+              denied,
+              not_starred,
+              unlocked,
+              token_invalid,
+              rate_limited,
+              unavailable,
+            ]
+        login:
+          type: string
+          description: GitHub login when unlocked.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Expiration of access when unlocked.
+        retryAfterSeconds:
+          type: integer
+          minimum: 0
+          description: Delay before trying the rate-limited star check again.
+        intervalSeconds:
+          type: integer
+          minimum: 1
+          description: Updated polling interval when the state is slow_down.
     AgentSessionTokens:
       type: object
       description: >-

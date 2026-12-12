@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { FREE_MODEL_BUDGETS } from "../../open-sse/config/freeModelCatalog.ts";
+import { FREE_MODEL_BUDGETS, RETIRED_FREE_ROWS } from "../../open-sse/config/freeModelCatalog.ts";
 import {
   isCatalogFreeModel,
   isFreeModel,
@@ -51,8 +51,6 @@ test("#17028 exact free offers have evidence while regional and account gaps rem
     )
   );
   for (const key of [
-    "agnes/agnes-2.5-flash",
-    "agnes/agnes-3.0-flash",
     "gemini/gemini-2.5-flash",
     "gemini/gemini-2.5-flash-lite",
     // https://router.requesty.ai/v1/models (2026-11-27): the two prior ids are retired.
@@ -71,13 +69,25 @@ test("#17028 exact free offers have evidence while regional and account gaps rem
     "requesty/mistral/leanstral-1-5",
     "requesty/nvidia/nemotron-3-nano-30b-a3b",
     "glm-cn/glm-4.5-flash",
+    // https://wiki.agnes-ai.com/en/docs/pricing.md (2026-12-02): trial pricing only.
+    "agnes/agnes-2.5-flash",
+    "agnes/agnes-3.0-flash",
+    // https://wiki.agnes-ai.cn/zh-Hans/docs/pricing.md (2026-12-02): 2.5 Flash retired.
+    "agnes-cn/agnes-2.5-flash",
   ]) {
     assert.equal(evidence.has(key), false, key);
     assert.equal(policy.debt.includes(key), false, key);
   }
-  for (const key of ["agnes-cn/agnes-2.5-flash"]) {
-    assert.equal(evidence.has(key), false, key);
-    assert.ok(policy.debt.includes(key), key);
+  for (const [provider, modelId, reason] of [
+    ["agnes", "agnes-2.5-flash", "id-retired"],
+    ["agnes", "agnes-3.0-flash", "ended"],
+    ["agnes-cn", "agnes-2.5-flash", "id-retired"],
+  ]) {
+    const retirement = RETIRED_FREE_ROWS.find(
+      (row) => row.provider === provider && row.modelId === modelId
+    );
+    assert.equal(retirement?.reason, reason, `${provider}/${modelId}`);
+    assert.match(retirement.evidence, /https:\/\/wiki\.agnes-ai\.(com|cn)\/\S+ \(2026-12-02\)/);
   }
   // Removed from the catalog with the end of Ollama's free tier (#19334): neither evidence nor debt.
   assert.equal(evidence.has("ollama-cloud/qwen3.5:397b"), false);

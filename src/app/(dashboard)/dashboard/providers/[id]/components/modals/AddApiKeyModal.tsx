@@ -1,9 +1,10 @@
 "use client";
 
-import Card from "@/shared/components/Card";
-import Icon from "@/shared/components/Icon";
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
+
+import Card from "@/shared/components/Card";
+import Icon from "@/shared/components/Icon";
 import {
   Button,
   Badge,
@@ -19,6 +20,8 @@ import {
   Notice,
 } from "@/shared/components";
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { useNotificationStore } from "@/store/notificationStore";
 import {
   providerAllowsOptionalApiKey,
   supportsBulkApiKey,
@@ -54,7 +57,11 @@ import CcCompatibleRequestDefaultsFields from "./CcCompatibleRequestDefaultsFiel
 import {
   assignM365RefreshToken,
   buildAddProviderSpecificData,
+  getByteplusConnectionSettings,
 } from "./connectionProviderSpecificData";
+import { ByteplusEndpointModeField } from "./ByteplusEndpointModeField";
+import CacheControlPassthroughField from "./CacheControlPassthroughField";
+import { withConnectionCacheControlPassthrough } from "./connectionCacheControlPassthrough";
 import CommandCodeZdrToggle from "./CommandCodeZdrToggle";
 import { buildProviderValidateRequestBody } from "./providerValidateRequestBody";
 import { getCommandCodeAuthPhaseLabel } from "./commandCodeAuthPhase";
@@ -108,10 +115,12 @@ export default function AddApiKeyModal({
   onClose,
 }: AddApiKeyModalProps) {
   const t = useTranslations("providers");
+  const notify = useNotificationStore();
   const showFreeModelsToggle = providerSupportsFreeOnlyImport(provider);
   const usesBaseUrl = isBaseUrlConfigurableProvider(provider);
   const defaultBaseUrl = getProviderBaseUrlDefault(provider);
   const isVertex = provider === "vertex" || provider === "vertex-partner";
+  const isJamaiBase = provider === "jamaibase";
   const { defaultRegion, showsRegion } = ProviderRegion.getProviderRegionConfig(provider);
   const isModal = provider === "modal";
   const isGlm = isGlmProvider(provider);
@@ -149,6 +158,7 @@ export default function AddApiKeyModal({
   );
   const [validating, setValidating] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
+  const [validationWarning, setValidationWarning] = useState<string | null>(null);
   const [validationCapabilities, setValidationCapabilities] = useState<Record<
     string,
     unknown
@@ -156,7 +166,7 @@ export default function AddApiKeyModal({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [copiedCommandCodeField, setCopiedCommandCodeField] = useState<string | null>(null);
+  const { copied: copiedCommandCodeField, copy } = useCopyToClipboard(1500);
   const [mode, setMode] = useState<"single" | "bulk">("single");
   const [bulkText, setBulkText] = useState("");
   const [bulkValidateKeys, setBulkValidateKeys] = useState(false);
@@ -172,7 +182,11 @@ export default function AddApiKeyModal({
   const [previousProvider, setPreviousProvider] = useState(provider);
   if (provider !== previousProvider) {
     setPreviousProvider(provider);
-    setFormData((current) => ({ ...current, m365RefreshToken: "" }));
+    setFormData((current) => ({
+      ...current,
+      m365RefreshToken: "",
+      cacheControlPassthroughEnabled: false,
+    }));
   }
   useEffect(() => {
     const wasOpen = wasOpenRef.current;
@@ -194,6 +208,7 @@ export default function AddApiKeyModal({
       })
     );
     setValidationResult(null);
+    setValidationWarning(null);
     setValidationCapabilities(null);
     setSaveError(null);
     setShowAdvanced(false);
@@ -299,6 +314,7 @@ export default function AddApiKeyModal({
   const handleValidate = async () => {
     setValidating(true);
     setSaveError(null);
+    setValidationWarning(null);
     try {
       const res = await fetch("/api/providers/validate", {
         method: "POST",
@@ -309,6 +325,7 @@ export default function AddApiKeyModal({
       const ok = !!data.valid;
       const unsupported = !!data.unsupported;
       setValidationResult(ok ? "success" : unsupported ? "unsupported" : "failed");
+      if (provider === "byteplus") setValidationWarning(validationErrorMessage(data.warning));
       setValidationCapabilities(
         ok && data.capabilities && typeof data.capabilities === "object" ? data.capabilities : null
       );
@@ -325,11 +342,7 @@ export default function AddApiKeyModal({
   };
   const copyCommandCodeValue = async (value: string | undefined, key: string) => {
     if (!value) return;
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedCommandCodeField(key);
-      window.setTimeout(() => setCopiedCommandCodeField(null), 1500);
-    } catch {
+    if (!(await copy(value, key))) {
       setSaveError("Copy failed. Select the text and copy it manually.");
     }
   };
@@ -365,6 +378,7 @@ export default function AddApiKeyModal({
       let validationError: string | null = null;
       let isUnsupported = false; // #5565/#5567: no live validator → save anyway
       let validatedProviderSpecificData: Record<string, unknown> | undefined;
+      let warning: string | null = null;
       if (!isValid) {
         try {
           setValidating(true);
@@ -377,6 +391,7 @@ export default function AddApiKeyModal({
           const data = await res.json();
           isValid = !!data.valid;
           isUnsupported = !!data.unsupported;
+          warning = provider === "byteplus" ? validationErrorMessage(data.warning) : null;
           const submitReason = validationErrorMessage(data.error);
           if (!isValid && submitReason) {
             validationError = submitReason;
@@ -426,7 +441,15 @@ export default function AddApiKeyModal({
       if (isVertex && formData.vertexProjectId.trim()) {
         mergedProviderSpecificData.projectId = formData.vertexProjectId.trim();
       }
+      if (isJamaiBase && formData.jamaibaseProjectId.trim()) {
+        mergedProviderSpecificData.projectId = formData.jamaibaseProjectId.trim();
+      }
       assignM365RefreshToken(provider, formData, mergedProviderSpecificData);
+      const connectionSpecificData = withConnectionCacheControlPassthrough(
+        provider,
+        mergedProviderSpecificData,
+        formData.cacheControlPassthroughEnabled
+      );
 
       const encodedCredential = isChatGptWebCodex
         ? JSON.stringify({
@@ -442,14 +465,14 @@ export default function AddApiKeyModal({
         testStatus: "active",
         defaultModel: isCompatible ? formData.defaultModel.trim() || undefined : undefined,
         providerSpecificData:
-          Object.keys(mergedProviderSpecificData).length > 0
-            ? mergedProviderSpecificData
-            : undefined,
+          Object.keys(connectionSpecificData).length > 0 ? connectionSpecificData : undefined,
       };
 
       const error = await onSave(payload);
       if (error) {
         setSaveError(typeof error === "string" ? error : t("failedSaveConnection"));
+      } else if (warning) {
+        notify.warning(warning);
       }
     } finally {
       setSaving(false);
@@ -467,7 +490,7 @@ export default function AddApiKeyModal({
     setSaveError(null);
 
     try {
-      const bulkProviderSpecificData: Record<string, unknown> = {};
+      const bulkProviderSpecificData = getByteplusConnectionSettings(provider, formData);
       if (usesBaseUrl) {
         const checked = normalizeAndValidateHttpBaseUrl(formData.baseUrl, defaultBaseUrl);
         if (checked.error) {
@@ -483,8 +506,13 @@ export default function AddApiKeyModal({
       if (showFreeModelsToggle && formData.importFreeModelsOnly) {
         bulkProviderSpecificData.importFreeModelsOnly = true;
       }
+      const connectionSpecificData = withConnectionCacheControlPassthrough(
+        provider,
+        bulkProviderSpecificData,
+        formData.cacheControlPassthroughEnabled
+      );
       const providerSpecificData =
-        Object.keys(bulkProviderSpecificData).length > 0 ? bulkProviderSpecificData : undefined;
+        Object.keys(connectionSpecificData).length > 0 ? connectionSpecificData : undefined;
 
       const res = await fetch("/api/providers/bulk", {
         method: "POST",
@@ -539,6 +567,23 @@ export default function AddApiKeyModal({
       description={t(freeOnlyImportHintKey(provider))}
     />
   ) : null;
+  const byteplusEndpointModeField = provider === "byteplus" && (
+    <ByteplusEndpointModeField
+      value={formData.endpointMode}
+      onChange={(endpointMode) => {
+        setFormData({ ...formData, endpointMode });
+        setValidationResult(null);
+        setValidationWarning(null);
+      }}
+    />
+  );
+  const cacheControlPassthroughField = (
+    <CacheControlPassthroughField
+      provider={provider}
+      enabled={formData.cacheControlPassthroughEnabled}
+      onChange={(enabled) => setFormData({ ...formData, cacheControlPassthroughEnabled: enabled })}
+    />
+  );
 
   return (
     <Modal isOpen={isOpen} title={modalTitle} onClose={onClose} size="lg" {...TALL_MODAL_PROPS}>
@@ -586,6 +631,8 @@ export default function AddApiKeyModal({
             </p>
             {openRouterPreset.input}
             {freeModelsToggle}
+            {byteplusEndpointModeField}
+            {cacheControlPassthroughField}
             <Textarea
               mono
               className="min-h-[140px] resize-y text-sm"
@@ -820,6 +867,18 @@ export default function AddApiKeyModal({
                   </div>
                 );
               })()}
+            {isJamaiBase && (
+              <Input
+                label={providerText(t, "jamaibaseProjectIdLabel", "JamAI Base project ID")}
+                value={formData.jamaibaseProjectId}
+                onChange={(e) => setFormData({ ...formData, jamaibaseProjectId: e.target.value })}
+                hint={providerText(
+                  t,
+                  "jamaibaseProjectIdHint",
+                  "Leave blank if the PAT is linked to the project."
+                )}
+              />
+            )}
             {isVertex && (
               <Input
                 label={providerText(t, "vertexProjectIdLabel", "Google Cloud project ID")}
@@ -983,6 +1042,7 @@ export default function AddApiKeyModal({
               </Badge>
             )}
             {saveError && <Notice variant="critical">{saveError}</Notice>}
+            {validationWarning && <Notice variant="warning">{validationWarning}</Notice>}
             {(isCcCompatible || openRouterPreset.input) && (
               <Card.Section className="flex flex-col gap-4">
                 {isCcCompatible && (
@@ -1011,6 +1071,7 @@ export default function AddApiKeyModal({
                 data-testid="compat-default-model-input"
               />
             )}
+            {cacheControlPassthroughField}
             {isCompatible && !isCcCompatible && (
               <p className="text-xs text-text-muted">
                 {isAnthropic
@@ -1109,6 +1170,7 @@ export default function AddApiKeyModal({
                 />
               </div>
             )}
+            {byteplusEndpointModeField}
             <Input
               label={t("validationModelIdLabel")}
               placeholder={t("validationModelIdPlaceholder")}

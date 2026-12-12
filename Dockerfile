@@ -188,6 +188,12 @@ ENV OMNIROUTE_BASE_PATH=$OMNIROUTE_BASE_PATH
 ARG DASHBOARD_ALLOW_EMBED=""
 ENV DASHBOARD_ALLOW_EMBED=$DASHBOARD_ALLOW_EMBED
 
+# Quota-tracker iframe (/embed/quota only). Empty keeps that path unframable.
+# The value is compiled into the CSP at build and read again by the route, so
+# the runner stage repeats it. Dashboard and API framing stay denied.
+ARG QUOTA_WIDGET_EMBED_ORIGINS=""
+ENV QUOTA_WIDGET_EMBED_ORIGINS=$QUOTA_WIDGET_EMBED_ORIGINS
+
 # Docker containers cannot run the MITM/Agent-Bridge stack (no host DNS/cert
 # access), so keep @/mitm/manager on the graceful stub (#3390). This flag is
 # Docker-only: npm/Electron/VPS builds must bundle the REAL manager (#6344).
@@ -276,9 +282,18 @@ WORKDIR /app
 # glibc 2.44-r25 and openssl 4.0.3-r8 from the pinned base. The Debian base stage does the same
 # with apt-get upgrade. apko writes every base package into /etc/apk/world with its exact version
 # (openssl-4.0-libcrypto=4.0.3-r8), and apk upgrade honours those pins, so they are dropped first.
+# apk.cgr.dev refused every package download for about two minutes on 2026-12-09 ("Permission
+# denied", an HTTP 403, with the index already loaded; Publish to Docker Hub run 48321531517), so
+# the upgrade and the install retry up to three times before the build fails.
 RUN sed -i 's/[=<>~].*$//' /etc/apk/world \
-  && apk upgrade --no-cache \
-  && apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
+  && for attempt in 1 2 3; do \
+       apk upgrade --no-cache \
+         && apk add --no-cache nodejs-26 npm-12 libsecret libstdc++ ca-certificates-bundle tzdata \
+         && break; \
+       if [ "$attempt" = 3 ]; then exit 1; fi; \
+       echo "apk could not fetch packages (attempt $attempt of 3); retrying in 45 s" >&2; \
+       sleep 45; \
+     done \
   && addgroup -g 1000 node \
   && adduser -u 1000 -G node -h /home/node -s /bin/sh -D node \
   && node -e "const [a,b,c]=process.versions.node.split('.').map(Number); if (a<26 || (a===26 && (b<12 || (b===12 && c<1)))) { console.error('node ' + process.version + ' is below the 26.12.1 floor'); process.exit(1); } console.log('node', process.version);" \
@@ -329,6 +344,11 @@ RUN mkdir -p /app/data /run/codex-appserver /home/node/.codex \
 # `-e REQUIRE_API_KEY=false` for an intentionally keyless deployment.
 ENV REQUIRE_API_KEY=true
 
+# Same allowlist the builder compiled into /embed/quota's CSP. Override with -e
+# only to narrow it; a runtime value cannot add ancestors the build did not allow.
+ARG QUOTA_WIDGET_EMBED_ORIGINS=""
+ENV QUOTA_WIDGET_EMBED_ORIGINS=$QUOTA_WIDGET_EMBED_ORIGINS
+
 # `npm run build` (build-next-isolated → assembleStandalone) bundles ALL runtime
 # files into .build/next/standalone/ — .next, node_modules, migrations, scripts,
 # docs, and the previously hand-COPY'd modules below (@swc/helpers, pino-*, split2,
@@ -370,7 +390,11 @@ USER node
 COPY --chmod=755 scripts/check-permissions.sh /app/check-permissions.sh
 ENTRYPOINT ["/app/check-permissions.sh"]
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+# The first boot runs every database migration before the app answers: measured
+# 64 s (Node) and 103 s (Bun) on a busy host. Probe failures inside the start
+# period are not counted, and the first passing probe marks the container healthy
+# at once, so a long period only delays the unhealthy verdict of a failed boot.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=3 \
   CMD ["node", "healthcheck.mjs"]
 
 CMD ["node", "dev/run-standalone.mjs"]

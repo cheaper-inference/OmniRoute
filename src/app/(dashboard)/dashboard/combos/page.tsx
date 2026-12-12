@@ -61,6 +61,8 @@ import {
 } from "./comboPagination";
 import { useComboPagination } from "./useComboPagination";
 import { ComboListToolbar, ComboPaginationNav } from "./ComboListControls";
+import ComboClientPresets from "./ComboClientPresets";
+import { useComboBulkActions } from "./useComboBulkActions";
 import { ResponseValidationEditor, type ResponseValidationValue } from "./ResponseValidationEditor";
 import ReasoningTokenBufferToggle from "./ReasoningTokenBufferToggle";
 import ComboTimeoutFields from "./ComboTimeoutFields";
@@ -100,6 +102,7 @@ import {
 } from "@/lib/combos/builderDraft";
 import { isReservedComboName } from "@/shared/constants/autoComboNames";
 import { buildDuplicateComboPayload } from "@/lib/combos/duplicatePayload";
+import { isHiddenComboStep } from "@/lib/combos/hiddenComboMemberMark";
 import { normalizeComboConfigMode } from "@/shared/constants/comboConfigMode";
 import type { z } from "zod";
 import { comboRuntimeConfigSchema } from "@/shared/validation/schemas/combo";
@@ -114,6 +117,7 @@ import BuilderIntelligentStep from "./BuilderIntelligentStep";
 import IntelligentComboPanel from "./IntelligentComboPanel";
 import { ComboSortSelect } from "./ComboSortSelect";
 import {
+  BatchOnlyComboStepBadge,
   HiddenComboStepBadge,
   StaleModelBadge,
   buildHiddenModelSet,
@@ -146,6 +150,7 @@ import {
 } from "@/lib/combos/stepAccountState";
 import { DEAD_COMBO_CONFIG_KEYS } from "@/lib/combos/deadConfigKeys";
 import { modelFamily } from "@/lib/combos/invariants";
+import { hasComboModelPricing } from "@/lib/combos/pricingCoverage";
 import { resolveProviderAlias } from "@omniroute/open-sse/services/providerAlias.ts";
 import { resolveServerErrorMessage } from "@/lib/api/serverErrorMessage";
 import { useTranslations } from "next-intl";
@@ -1133,6 +1138,13 @@ function CombosPageContent() {
     }
   };
 
+  const bulk = useComboBulkActions(
+    filteredCombos,
+    (count) =>
+      requestConfirm({ message: t("bulkDeleteConfirm", { count }), confirmText: tc("delete") }),
+    fetchData
+  );
+
   // Mount load — placed after fetchData so the effect does not read the binding in its
   // TDZ (react-hooks/immutability); the call sits behind an async boundary
   // (react-hooks/set-state-in-effect).
@@ -1340,6 +1352,7 @@ function CombosPageContent() {
   };
 
   const handleFilterChange = (nextFilter) => {
+    bulk.clear();
     setComboPage(1);
     setReorderingAllCombos(false);
     resetComboDragState();
@@ -1382,6 +1395,7 @@ function CombosPageContent() {
   };
 
   const handleReorderAllToggle = () => {
+    bulk.clear();
     resetComboDragState();
     setReorderingAllCombos((enabled) => !enabled);
   };
@@ -1490,6 +1504,7 @@ function CombosPageContent() {
         creating={creatingKimiPreset}
         onCreate={handleCreateKimiPreset}
       />
+      <ComboClientPresets onApplied={fetchData} />
 
       {showUsageGuide && (
         <ComboUsageGuide
@@ -1587,6 +1602,13 @@ function CombosPageContent() {
           reordering={reorderingAllCombos}
           savingOrder={savingComboOrder}
           onToggleReorder={handleReorderAllToggle}
+          bulk={{
+            count: bulk.count,
+            busy: bulk.busy,
+            onToggleAll: bulk.toggleAll,
+            onApply: (strategy) => void bulk.run({ kind: "strategy", strategy }),
+            onDelete: () => void bulk.run({ kind: "delete" }),
+          }}
         />
       )}
 
@@ -1663,6 +1685,15 @@ function CombosPageContent() {
                 isDragged={comboDragIndex === index}
                 isDropTarget={comboDragOverIndex === index && comboDragIndex !== index}
                 isSelected={selectedIntelligentCombo?.id === combo.id}
+                bulkSelection={
+                  reorderingAllCombos
+                    ? null
+                    : {
+                        checked: bulk.selection.has(combo.id),
+                        disabled: bulk.busy !== null,
+                        toggle: () => bulk.toggle(combo.id),
+                      }
+                }
                 onDragStart={(e) => handleComboDragStart(e, index)}
                 onDragEnd={handleComboDragEnd}
               />
@@ -2043,12 +2074,17 @@ function ComboCardInner({
   isDragged,
   isDropTarget,
   isSelected,
+  bulkSelection,
   onDragStart,
   onDragEnd,
 }) {
   const strategy = combo.strategy || "priority";
   const models = combo.models || [];
   const hiddenChatModels = buildHiddenModelSet(combo.hiddenMembers, "chat");
+  const batchOnlyChatModels = buildHiddenModelSet(combo.batchOnlyMembers, "chat");
+  const previewModels = models.filter(
+    (entry, index) => index < 3 || isHiddenComboStep(entry, batchOnlyChatModels)
+  );
   const isDisabled = combo.isActive === false;
   const t = useTranslations("combos");
   const tc = useTranslations("common");
@@ -2066,6 +2102,16 @@ function ComboCardInner({
     >
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-0">
         <div className="flex items-center gap-2 md:gap-3 flex-1 min-w-0 w-full">
+          {bulkSelection && (
+            <Checkbox
+              aria-label={t("bulkSelectCombo", { name: combo.name })}
+              checked={bulkSelection.checked}
+              disabled={bulkSelection.disabled}
+              onChange={bulkSelection.toggle}
+              onClick={(event) => event.stopPropagation()}
+              className="shrink-0"
+            />
+          )}
           {showDragHandle && (
             <Button
               variant="ghost"
@@ -2133,7 +2179,7 @@ function ComboCardInner({
               {models.length === 0 ? (
                 <span className="text-xs text-text-muted italic">{t("noModels")}</span>
               ) : (
-                models.slice(0, 3).map((entry, index) => {
+                previewModels.map((entry, index) => {
                   const { weight } = normalizeModelEntry(entry);
                   return (
                     <span key={index} className="inline-flex items-center gap-1 max-w-full">
@@ -2150,13 +2196,23 @@ function ComboCardInner({
                         hiddenModels={hiddenChatModels}
                         label={getI18nOrFallback(t, "builderHiddenModel", "Hidden")}
                       />
+                      <BatchOnlyComboStepBadge
+                        entry={entry}
+                        batchOnlyModels={batchOnlyChatModels}
+                        label={getI18nOrFallback(t, "builderBatchOnlyModel", "Batch only")}
+                        hint={getI18nOrFallback(
+                          t,
+                          "builderBatchOnlyModelHint",
+                          "Batch-only model: not routable for chat requests"
+                        )}
+                      />
                     </span>
                   );
                 })
               )}
-              {models.length > 3 && (
+              {models.length > previewModels.length && (
                 <span className="text-3xs text-text-muted">
-                  {t("more", { count: models.length - 3 })}
+                  {t("more", { count: models.length - previewModels.length })}
                 </span>
               )}
             </div>
@@ -2745,12 +2801,7 @@ function ComboFormModal({
 
       const { providerId: providerIdentifier, modelId } = parsed;
       const matchedNode = findProviderNodeByIdentifier(providerNodes, providerIdentifier);
-
-      const providerCandidates = [providerIdentifier];
-      if (matchedNode?.apiType) providerCandidates.push(matchedNode.apiType);
-      if (matchedNode?.name) providerCandidates.push(String(matchedNode.name).toLowerCase());
-
-      return providerCandidates.some((candidate) => !!pricingByProvider?.[candidate]?.[modelId]);
+      return hasComboModelPricing(pricingByProvider, providerIdentifier, modelId, matchedNode);
     },
     [pricingByProvider, providerNodes]
   );

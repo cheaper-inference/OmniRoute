@@ -101,12 +101,37 @@ version there later, run **Actions → Mirror Docker image to the Docker Hub org
 workflow** with `version=X.Y.Z` (and `promote_latest` for the highest stable version): it
 copies the existing images, no rebuild. That repository's Docker Hub overview is set by hand:
 the API that edits it rejects Organization Access Tokens.
+Paste the contents of `deploy/dockerhub/README.md`, the same file the publish workflow sends to
+`diegosouzapw/omniroute`.
 
 The same workflow also copies every release to the legacy GHCR package
 `ghcr.io/diegosouzapw/omniroute` until 2027-06-30, so installs still pinned to it keep updating;
 its index carries a "moved to `ghcr.io/cheaper-inference/omniroute`" description. It needs the
 `GHCR_LEGACY_TOKEN` secret (a classic personal access token of `diegosouzapw` with
 `write:packages`); without it that job skips with a "Legacy GHCR mirror skipped" warning.
+
+### Candidate image for a frozen release
+
+`docker-publish` skips pushes to a release branch once it stops being the default branch.
+Before tagging, manually run **Docker candidate image** with `ref` set to the frozen
+release branch or the full commit SHA. The workflow builds the image, smoke-tests login
+and passkeys, and by default keeps the image as a 3-day run artifact without publishing it.
+
+### DigitalOcean Marketplace image
+
+Once the workflow reaches the default branch, the
+[DigitalOcean Marketplace image workflow](../../.github/workflows/digitalocean-marketplace.yml)
+can follow a successful **Publish to Docker Hub** run for a stable tag.
+The repository variable `DO_MARKETPLACE_AUTO` defaults to manual dispatch only
+when unset or `off`. Use `build` for the snapshot and HTTPS smoke test or `submit`
+to also send the tested snapshot for review. Automatic runs skip versions with
+an existing snapshot.
+
+Manually dispatch with the release version to rebuild. The default
+`submit=false` builds and smoke-tests; `submit=true` also submits. Both triggers
+require matching digests for the release tag and `cheaperinference/omniroute:latest`.
+See the [image kit](../../deploy/digitalocean/README.md) for credentials and
+listing verification.
 
 ## Hotfix Fast-Lane (label `hotfix`)
 
@@ -138,7 +163,7 @@ matrix automatically, without any label.
 - [ ] All open Linear/issue items for this version are closed or pushed to next milestone
 - [ ] CI green on `release/vX.Y.0` branch
 - [ ] No `TODO(release)` markers in code: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker base image up to date (currently `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` base image up to date (currently `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Version & Changelog
 
@@ -327,7 +352,7 @@ The Radar announcement is intentionally committed with `active: false`. Activati
 change after every item below is evidenced:
 
 - [ ] All stacked Radar PRs are merged and the release-tip CI is green
-- [ ] Deploy and smoke the OSS Radar routes with `RADAR_ENABLED` still off by default
+- [ ] Deploy and confirm that Radar screens are visible by default and feed sync stays idle until opt-in
 - [ ] Smoke `GET /planos`, `/termos`, `/privacidade`, and `/reembolso` on the named Radar host
 - [ ] Record operator identity/contact/address and owner-approved legal review in the private service
 - [ ] Exercise Stripe Checkout and the signed webhook in test mode only

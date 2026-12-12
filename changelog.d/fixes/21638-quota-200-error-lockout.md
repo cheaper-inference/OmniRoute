@@ -1,1 +1,0 @@
-- **fix(quota):** Quota errors returned with HTTP 200 now lock out only that account until its reset time. (thanks @fanyzp)

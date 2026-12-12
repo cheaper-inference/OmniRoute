@@ -162,7 +162,9 @@ async function transcribeWithModel(
     credentials = await getProviderCredentialsWithQuotaPreflight(
       credentialKey,
       null,
-      allowedConnections
+      allowedConnections,
+      null,
+      { serviceKind: "stt" }
     );
     // Prefix match wins (`deepgram/nova-3` → native Deepgram). If that
     // provider has no credentials, retry gateways that list the same nested
@@ -179,7 +181,9 @@ async function transcribeWithModel(
         const alternateCredentials = await getProviderCredentialsWithQuotaPreflight(
           alternate.provider,
           null,
-          allowedConnections
+          allowedConnections,
+          null,
+          { serviceKind: "stt" }
         );
         if (
           alternateCredentials &&
@@ -215,7 +219,13 @@ async function transcribeWithModel(
     // keyless providers or an in-scope connection serves it (chat's #9057).
     const keylessCredentialKey = providerConfig.credentialProviderId || provider;
     const keylessRejection = await keylessProviderRejection(provider, allowedConnections, () =>
-      getProviderCredentialsWithQuotaPreflight(keylessCredentialKey, null, allowedConnections)
+      getProviderCredentialsWithQuotaPreflight(
+        keylessCredentialKey,
+        null,
+        allowedConnections,
+        null,
+        { serviceKind: "stt" }
+      )
     );
     if (keylessRejection) return keylessRejection;
   }

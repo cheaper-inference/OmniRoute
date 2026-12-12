@@ -116,22 +116,10 @@ il-korsiji adattivi jillimitaw l-ispiża tad-dispatch għal kull tenant. Il-krit
 (“żieda f’daqqa minn sessjoni waħda ma tikkawżax 503 għal oħra”) jiġi infurzat
 mingħajr kundizzjonijiet mis-sistema 1 u mis-sistema 2 ladarba l-opt-in jiġi attivat.
 
-## 4. `/v1/responses` twal fi proċess wieħed (marġni b’saħħtu)
+## 4. Proċess wieħed twil `/v1/responses` (healthy-headroom)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) żiedet
-`tryAcquireHealthyHeadroom` sabiex it-tieni request strutturalment tqila tiġi aċċettata
-meta l-heap tkun taħt `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Il-passaġġ BYTE
-użat minn `admitChatRequest` (bodies ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-default ta’ 256 KiB, inkluż `POST /v1/responses`) juża l-**istess** mekkaniżmu ta’ ħelsien.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) miżjud `tryAcquireHealthyHeadroom` sabiex it-tieni talba strutturalment tqila hija ammessa meta l-borġ ikun taħt `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. Il-mogħdija BYTE użata minn `admitChatRequest` (korpi ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, default 256 KiB, inkluż `POST /v1/responses`) juża l-** l-istess** ħarba.
 
-Din hija r-riċetta appoġġjata għal **proċess wieħed** biex ikun hemm aktar minn żewġ
-SSE `/v1/responses` twal konkorrenti: għolli l-kapaċità primarja + il-marġni b’saħħtu
-biss sal-limitu permess mill-heap u mill-baġit tal-bytes inflight għall-proċess kollu
-(`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Għexieren ta’ klijenti SSE fit-tul
-(40–50) huma kwistjoni ta’ dak il-baġit tal-memorja, mhux limitu riġidu tal-prodott ta’
-“massimu ta’ 2”. Heap taħt pressjoni xorta twaqqa’ requests b’`503` li jista’ jerġa’
-jiġi ppruvat, sabiex #7849 ma terġax isseħħ.
+Dan huwa l-appoġġ** proċess wieħed** riċetta għal aktar minn żewġ SSE twil konkorrenti `/v1/responses`: jgħollu + primarju healthy-headroom biss safejn jippermettu l-heap u l-budget tal-inflight-byte għall-proċess kollu (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Għexieren ta 'klijenti SSE twal (40–50) hija dik il-mistoqsija tal-baġit tal-memorja, mhux limitu iebes ta' prodott "max 2". Borġ taħt pressjoni għadu jitfa' `503` retryable sabiex #7849 ma jerġax lura.
 
-Biex **timmultiplika l-heaps**, ħaddem N `DATA_DIR`s indipendenti (#11024). Qatt tuża
-`replicas > 1` fuq fajl SQLite wieħed (#10350). Din it-taqsima mhijiex ftuħ mill-ġdid
-tar-riċetta ta’ scale-out b’DATA_DIR.
+Biex** immoltiplika munzelli** , run N indipendenti `DATA_DIR` s (#11024). Qatt `replicas > 1` fuq fajl SQLite wieħed (#10350). Din it-taqsima mhix ftuħ mill-ġdid tar-riċetta ta 'scale-out DATA_DIR.

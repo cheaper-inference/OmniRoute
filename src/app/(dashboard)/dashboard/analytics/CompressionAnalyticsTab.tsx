@@ -357,7 +357,7 @@ export default function CompressionAnalyticsTab() {
             role="region"
             aria-label={t("compressionAnalyticsLast24HoursActivity")}
             tabIndex={0}
-            className="min-w-0 overflow-x-auto pt-6 pb-6 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            className="min-w-0 overflow-x-auto pt-6 pb-6 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <div className="flex items-end gap-2 h-48 min-w-[36rem]">
               {stats.last24h.map((entry, idx) => {

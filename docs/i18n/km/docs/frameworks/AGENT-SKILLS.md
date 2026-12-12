@@ -4,21 +4,20 @@
 
 ---
 
-> **ប្រភពយោងផ្លូវការ:** `src/lib/agentSkills/` (កាតាឡុក កម្មវិធីបង្កើត និងកម្មវិធីញែក) + ថត `skills/` (ឯកសារ SKILL.md)
-> **បានធ្វើបច្ចុប្បន្នភាពចុងក្រោយ:** 2026-08-02 — v3.8.50
+> **ប្រភពនៃការពិត៖** `src/lib/agentSkills/` (កាតាឡុក, ម៉ាស៊ីនភ្លើង, ញែក) + `skills/` ថត (ឯកសារ SKILL.md )
 
-Agent Skills គឺជាឯកសារ SKILL.md ដែលមានរចនាសម្ព័ន្ធ និងបង្រៀនភ្នាក់ងារខាងក្រៅ កម្មវិធីអតិថិជន MCP និងកម្មវិធីសម្របសម្រួល A2A អំពីរបៀបប្រើ REST API និង CLI របស់ OmniRoute។ មិនដូច [Omni Skills](./SKILLS.md) (ដែលជានិយមន័យឧបករណ៍ LLM ដែលត្រូវបានប្រតិបត្តិនៅខាងក្នុង OmniRoute) ទេ Agent Skills គឺជា _កាតាឡុកឯកសារ_ — ជា markdown ឋិតិវន្តដែលអាចបញ្ចូលដោយផ្ទាល់ទៅក្នុងបរិបទរបស់ភ្នាក់ងារ។
+ជំនាញភ្នាក់ងារគឺជាឯកសារ SKILL.md ដែលមានរចនាសម្ព័ន្ធដែលបង្រៀនភ្នាក់ងារខាងក្រៅ អតិថិជន MCP និងអ្នករៀបចំ A2A ពីរបៀបប្រើ OmniRoute របស់ REST API និង CLI។ មិនដូច [Omni Skills](./SKILLS.md) (ដែលជាការកំណត់ឧបករណ៍ LLM ដែលត្រូវបានប្រតិបត្តិនៅខាងក្នុង OmniRoute) ជំនាញភ្នាក់ងារគឺជា _documentation catalog_ — static markdown ដែលអាចត្រូវបានបញ្ចូលដោយផ្ទាល់ទៅក្នុងបរិបទភ្នាក់ងារ។
 
 ---
 
 ## ទិដ្ឋភាពទូទៅ
 
-កាតាឡុកនេះមាន **Agent Skills ចំនួន 45** (REST API ចំនួន 23 + CLI ចំនួន 21 + លំហូរការងារកំណត់រចនាសម្ព័ន្ធចំនួន 1)។ ជំនាញនីមួយៗមាន៖
+កាតាឡុកមាន** 45 ជំនាញភ្នាក់ងារ** (23 REST API + 21 CLI + 1 ដំណើរការកំណត់រចនាសម្ព័ន្ធ) ។ ជំនាញនីមួយៗមាន៖
 
-- **ID ផ្លូវការ** មួយ (`omni-auth`, `cli-serve` ជាដើម)
-- ឯកសារ **SKILL.md** មួយនៅក្នុង `skills/{id}/SKILL.md` ដែលមាន YAML frontmatter (`name`, `description`) + ខ្លឹមសារ markdown លម្អិត
-- **REST endpoints** (សម្រាប់ជំនាញ API) ឬ **CLI subcommands** (សម្រាប់ជំនាញ CLI) ដែលទាញយកពី OpenAPI spec និង CLI registry
-- **GitHub raw URL** មួយសម្រាប់ទាញយកដោយផ្ទាល់៖ `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- ក** Canonical ID** (`omni-auth`, `cli-serve` ជាដើម)
+- ក**SKILL.md** ឯកសារនៅក្នុង `skills/{id}/SKILL.md` ជាមួយ YAML frontmatter (`name`, `description`) + rich markdown body
+- **ចំណុចបញ្ចប់REST** (ជំនាញ API ) ឬ** ពាក្យបញ្ជារង CLI** (ជំនាញ CLI ) បានមកពី OpenAPI spec និង CLI registry
+- ក**GitHub ឆៅ URL** សម្រាប់ការទាញយកផ្ទាល់៖ `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## របៀបដែលភ្នាក់ងារខាងក្រៅប្រើប្រាស់ Skills
+## របៀបដែលភ្នាក់ងារខាងក្រៅប្រើប្រាស់ជំនាញ
 
-### 1. ការស្វែងរកតាមរយៈ REST
+### 1. ការរកឃើញតាមរយៈ REST
 
 ```bash
-# ទទួលយកកាតាឡុកពេញលេញ
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# ទទួលយក SKILL.md សម្រាប់ការបញ្ចូលបរិបទ
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. ការស្វែងរកតាមរយៈ MCP
+### 2. ការរកឃើញតាមរយៈ MCP
 
 ```typescript
-// នៅក្នុង Claude Desktop / Cursor MCP client:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → អារេនៃ AgentSkill ដែលនីមួយៗមាន rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. ការស្វែងរកតាមរយៈ A2A
+### 3. ការរកឃើញតាមរយៈ A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table គឺជាតារាង markdown ដែលមាន skill IDs ទាំង 45 + ជួរឈរ rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. ការទាញយកឯកសារ raw ពី GitHub ដោយផ្ទាល់ (មិនត្រូវការ server)
+### 4. ការទៅយកឆៅ GitHub ដោយផ្ទាល់ (មិនត្រូវការម៉ាស៊ីនមេ)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## Coverage API
+## គ្របដណ្តប់ API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

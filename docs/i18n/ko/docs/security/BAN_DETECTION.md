@@ -14,9 +14,9 @@ OmniRoute는 공급자 **계정이 영구적으로 사용 불가능한 상태**(
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) 및 이를 사용하는 403 분기는
 `open-sse/services/errorClassifier.ts`를 참조하세요.
 
-## 기본 제공 키워드
+## 내장 키워드
 
-다음 7개 부분 문자열은 사용자 지정 목록과 관계없이 항상 적용됩니다(대소문자 구분 없음).
+다음 7개의 하위 문자열은 사용자 정의 목록에 관계없이 항상 적용됩니다(대소문자 구분 안 함).
 
 ```
 account_deactivated
@@ -28,63 +28,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> 공급자가 차단 문구를 변경함에 따라 이 목록도 계속 변경됩니다. 기준이 되는
-> 원본은 `open-sse/services/accountFallback.ts`의 `ACCOUNT_DEACTIVATED_SIGNALS`이며,
-> 위 블록은 특정 시점의 스냅샷으로 간주하세요.
+> 이 목록은 공급자가 금지 문구를 변경함에 따라 발전합니다. 신뢰할 수 있는 사본은 `open-sse/services/accountFallback.ts` 의 `ACCOUNT_DEACTIVATED_SIGNALS` 입니다. 위의 블록을 스냅샷으로 처리합니다.
 
-### 차단이 아님: 운영자가 조치할 수 있는 확인 요청
+### 금지 아님: 운영자가 조치할 수 있는 확인 메시지
 
-`verify your account to continue`는 **이전에** 위 목록에 포함되어 있었습니다. 이는 차단
-신호가 아니며, 이제 `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`에 속합니다. 이 신호는 연결을
-종료 상태로 만드는 대신 복구 가능한 `PROJECT_ROUTE_ERROR`로 분류됩니다.
+`verify your account to continue`** 예전에는** 위 목록에서. 이는 금지 신호가 아니며 현재 연결을 종료하는 대신 복구 가능한 `PROJECT_ROUTE_ERROR` 로 분류되는 `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` 에 있습니다.
 
-Google Cloud Code / Antigravity는 이를 `403 VALIDATION_REQUIRED`로 반환합니다. 이는
-**일시적이며 할당량이 충분히 남은 정상 계정에서도 발생합니다**. 실제 배포 환경에서
-측정한 결과(2026-09-25, `proxy_logs`), 한 Antigravity 연결은 10분 동안 이러한 403 응답을
-33회 반환하고도 `active` 상태를 유지한 반면, 17개 모든 기간에서 할당량을 100 % 보유한
-또 다른 연결은 이를 **단 한 번** 받은 뒤 영구 차단되었습니다. 유일한 차이는 어떤 시도가
-우연히 처리되었는지뿐이었습니다.
+Google Cloud Code / Antigravity 이를 `403 VALIDATION_REQUIRED` 로 반환합니다. 그것은** 일시적이고 할당량이 꽉 찬 정상적인 계정에서 발생합니다.** — 라이브 배포(2026-09-25, `proxy_logs`)에서 측정되었습니다. 하나의 Antigravity 연결은 10분 내에 403 중 33개를 반환하고 `active` 유지한 반면, 17개 창 모두에서 할당량의 100%를 보유한 형제 연결은 영구적으로 금지되었습니다.** 하나의** 하나. 유일한 차이점은 어떤 시도가 제공되었는지였습니다.
 
-이 구분이 중요한 이유는 터미널 일치가 `permanent: true`(1년 쿨다운,
-자동 복구되지 않음)인 반면, 확인 요청은 운영자가 브라우저에서 해제할 수 있기 때문입니다.
-또한 이 문구를 차단 목록에 유지하면 `accountDeactivated`가 먼저 평가되므로
-`classifyProviderError`의 복구 가능한 cloud-code 403 분기에 이 문구로는 도달할 수
-없었습니다. 따라서 Gemini Code Assist를 위해
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) 및
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452)에서 추가된 프로젝트 경로 복구가
-실행될 수 없었습니다.
+터미널 일치는 `permanent: true` (1년 쿨다운, 자동 복구되지 않음)인 반면 운영자는 브라우저에서 확인 프롬프트를 지우기 때문에 구별이 중요합니다. 금지 목록에 문구를 유지하면 `accountDeactivated` — 먼저 평가되어 [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) 및 [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) 의 Gemini Code Assist에 추가된 프로젝트 경로 복구가 절대 실행될 수 없기 때문에 `classifyProviderError` 의 복구 가능한 클라우드 코드 403 분기에 이 문구에 도달할 수 없습니다.
 
-인접한 다음 세 개의 **별도** 신호 테이블은 차단 키워드 감지에 포함되지 _않습니다_.
+인접한 3개,** 분리된** 신호 테이블은 금지된 키워드 감지의 일부가 _아닙니다_:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — 결제/할당량 소진(`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → 터미널 `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **비터미널**이며, 토큰을 새로 고치면 복구할 수 있습니다.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **비터미널**이며, 운영자가 업스트림에서
-  계정을 다시 확인해야 합니다. `open-sse/services/errorClassifier.ts`에 있으며,
-  나머지 두 개는 `accountFallback.ts`에 있습니다. 위 섹션을 참조하세요.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota 고갈됨 (`insufficient_quota`, `credit_balance_too_low`, `payment required`, ...) → 터미널 `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** 비터미널** ; 토큰 새로 고침으로 복구할 수 있습니다.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** 비터미널** ; 운영자는 업스트림 계정을 다시 확인해야 합니다. `open-sse/services/errorClassifier.ts` 에 거주합니다(나머지 두 개는 `accountFallback.ts` 에 거주). 위 섹션을 참조하세요.
 
-참고: **`rate limit`** / `429` 같은 일반적인 일시적 문구는
-요청 제한/연결 쿨다운 경로에서 처리되며 차단 신호가 **아닙니다**.
+참고: 다음과 같은 일반적인 임시 문구**`rate limit`** / `429` 속도 제한/연결 휴지 경로에 의해 처리되며** ~ 아니다** 금지 신호.
 
-## 감지 흐름
+## 탐지 흐름
 
 ```
-업스트림 오류 응답
-  → 본문을 문자열로 변환하고 소문자로 변경
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [부분 문자열 일치]
-  → 일치하는가?
-      → 연결의 testStatus = "banned"      (영구적 — 1년 쿨다운, 자동 복구되지 않음)
-      → 설정 `autoDisableBannedAccounts`가 켜져 있고 `autoDisableBannedScope`가
-        이 연결을 포함하는 경우(`all`, 또는 OAuth/쿠키/세션의 경우 `subscription`)
-        → isActive = false도 설정됩니다. 범위가 `subscription`인 경우 선불 API 키는
-        활성 상태로 유지됩니다.
-      → 계정 선택 시 연결을 건너뜁니다(combo QUOTA_BLOCKING 상태)
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
+        `subscription`.
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- 일치는 응답 **본문**에 대한 **대소문자를 구분하지 않는 부분 문자열** 검색입니다
-  (`isAccountDeactivated`, `accountFallback.ts`).
-- 차단 신호가 본문에 있으면 **모든 HTTP 상태**에서 영구적인 `banned` 종결 처리가 실행됩니다(`markAccountUnavailable` → `checkFallbackError`를 통해). 더 좁은 의미의 **`deactivated`** 레이블(연결에 여분의 API 키가 없을 때 `isActive=false`)은 **HTTP 401 / 403**에서 인라인 `chatCore.ts` 경로가 기록합니다(`classifyProviderError` → `ACCOUNT_DEACTIVATED`로 분류). `markAccountUnavailable()` 경로는 동일한 `ACCOUNT_DEACTIVATED` 신호에 대해 `resolveTerminalConnectionStatus`를 통해 _다른_ 종결 상태인 **`expired`**를 기록하므로, 응답을 처리한 경로에 따라 동일한 차단이 `deactivated` 또는 `expired`로 나타날 수 있습니다. (이전 코드 주석에는 "401 본문에 이러한 문자열이 포함된 경우"라고 되어 있지만, 이는 현재 동작의 범위를 실제보다 좁게 설명합니다.)
-- `banned` 연결은 종결 상태가 필터링되는 모든 위치에서 선택 대상에서 제외됩니다(`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- 경기는** 대소문자를 구분하지 않는 하위 문자열** 응답에서 검색** 몸** (`isAccountDeactivated`, `accountFallback.ts`).
+- 영구적인 `banned` 터미널화는 모든 HTTP 상태에서 금지된 신호 본문에서 실행됩니다.** 408, 429 및 5xx 제외** (금지 문구만 인용하는 일시적인 상태는 금지가 아닙니다), `markAccountUnavailable` → `checkFallbackError` 통해. 더 좁을수록**`deactivated`** 라벨(연결에 예비 API 키가 없는 경우 `isActive=false` )은 인라인 `chatCore.ts` 경로에 의해 기록됩니다.**HTTP 401 / 403** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED` 통해 분류됨) `markAccountUnavailable()` 경로는 _다른_ 터미널 상태 — 기록합니다.**`expired`** 동일한 `ACCOUNT_DEACTIVATED` 신호에 대해 — ( `resolveTerminalConnectionStatus` 통해)이므로 응답을 처리한 경로에 따라 동일한 금지가 `deactivated` 또는 `expired` 로 표면화될 수 있습니다. (이전 코드 주석에는 "401 본문에 이러한 문자열이 포함된 경우" — 나와 있어 현재 동작을 과소평가합니다.)
+- `banned` 연결은 터미널 상태가 필터링되는 모든 곳에서 선택에서 제외됩니다(`isTerminalConnectionStatus`, 콤보 `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## 범위 — 검사되는 제공자
 

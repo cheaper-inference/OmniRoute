@@ -92,7 +92,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "x-api-key",
     costPerQuery: 0.001,
-    freeMonthlyQuota: 2500,
+    // 2,500 queries at signup: https://serper.dev/
+    freeMonthlyQuota: 0,
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 100,
@@ -108,7 +109,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "x-subscription-token",
     costPerQuery: 0.005,
-    freeMonthlyQuota: 1000,
+    // $5 in monthly credits requires a card: https://brave.com/search/api/#pricing
+    freeMonthlyQuota: 0,
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 20,
@@ -226,7 +228,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     // 2 credits per 10 results, rounded up (https://docs.firecrawl.dev/billing);
     // $0.002 is those 2 credits at $0.001 each.
     resultBlockSize: 10,
-    freeMonthlyQuota: 1000,
+    // 1,000 shared credits at 2 credits per block of up to 10 search results: https://www.firecrawl.dev/pricing
+    freeMonthlyQuota: 500,
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 100,
@@ -242,7 +245,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "key",
     costPerQuery: 0.005,
-    freeMonthlyQuota: 3000,
+    // 100/day for existing customers until 2027-01-01: https://developers.google.com/custom-search/v1/overview#pricing
+    freeMonthlyQuota: 0,
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 10,
@@ -262,7 +266,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     // https://docs.linkup.so/pages/documentation/development/pricing
     costByMode: { deep: 0.05 },
     costModeField: "depth",
-    freeMonthlyQuota: 1000,
+    // The $20 top-up is limited to eligible accounts: https://docs.linkup.so/pages/documentation/platform/pricing
+    freeMonthlyQuota: 0,
     searchTypes: ["web"],
     defaultMaxResults: 5,
     maxMaxResults: 50,
@@ -278,7 +283,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "api_key",
     costPerQuery: 0.004,
-    freeMonthlyQuota: 100,
+    // 100 one-time trial requests on signup: https://www.searchapi.io/pricing
+    freeMonthlyQuota: 0,
     searchTypes: ["web", "news"],
     defaultMaxResults: 5,
     maxMaxResults: 100,
@@ -370,7 +376,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "apikey",
     authHeader: "bearer",
     costPerQuery: 0.002,
-    freeMonthlyQuota: 1000,
+    // A key is required. Each new key gets 10M tokens once (up to 1,000 searches), shared across Jina APIs: https://jina.ai/api-dashboard/pricing/
+    freeMonthlyQuota: 0,
     searchTypes: ["web"],
     defaultMaxResults: 5,
     maxMaxResults: 50,
@@ -524,7 +531,8 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     authType: "none",
     authHeader: "none",
     costPerQuery: 0,
-    freeMonthlyQuota: 0, // rate-limited per IP, not metered monthly; limits live in the catalog authHint
+    // 100,000 requests per organization for authenticated search and fetch: https://docs.keenable.ai/pricing
+    freeMonthlyQuota: 100_000,
     searchTypes: ["web"],
     defaultMaxResults: 5,
     maxMaxResults: 50,
@@ -571,6 +579,23 @@ export const SEARCH_PROVIDERS: Record<string, SearchProviderConfig> = {
     fallbackOnly: true,
   },
 };
+
+/** Summarize published recurring search quotas, excluding the unmetered sentinel. */
+export function summarizeSearchFreeQuotas(
+  entries: readonly Pick<SearchProviderConfig, "name" | "freeMonthlyQuota">[]
+): { list: string; total: number } {
+  const format = new Intl.NumberFormat("en-US");
+  const recurring = entries
+    .filter(({ freeMonthlyQuota }) => freeMonthlyQuota > 0 && freeMonthlyQuota < 999_999)
+    .sort((a, b) => b.freeMonthlyQuota - a.freeMonthlyQuota);
+
+  return {
+    list: recurring
+      .map(({ name, freeMonthlyQuota }) => `${name} (${format.format(freeMonthlyQuota)}/mo)`)
+      .join(", "),
+    total: recurring.reduce((sum, { freeMonthlyQuota }) => sum + freeMonthlyQuota, 0),
+  };
+}
 
 /**
  * Credential fallback mapping — search providers that can reuse credentials

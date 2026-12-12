@@ -11,9 +11,22 @@
  *   cloudflare-ai/jev | cf/jev   → Workers AI /ai/run           (model typesafe/jev)
  *   cloudflare-ai/clef[-flash]   → Workers AI /ai/run/@cf/cloudflare/<model>
  *   ollama-local/<model>         → the ollama-local connection's /v1/systemone
+ *   subq/subq-snap-preview       → api.subq.ai /v1/systemone
+ *   nace/drex-max-v1.2 or nace/drex-max-finance → console.nace.ai /v1/systemone
  *
  * The route can also resolve a registered custom System One node.
  */
+
+import {
+  SUBQ_SYSTEMONE_MODEL,
+  SUBQ_SYSTEMONE_PROVIDER_ID,
+  SUBQ_SYSTEMONE_URL,
+} from "./providers/registry/subq/index.ts";
+import {
+  NACE_SYSTEMONE_MODELS,
+  NACE_SYSTEMONE_PROVIDER_ID,
+  NACE_SYSTEMONE_URL,
+} from "./providers/registry/nace/index.ts";
 
 export const TYPESAFE_SYSTEMONE_PROVIDER_ID = "typesafe";
 export const TYPESAFE_SYSTEMONE_BASE_URL = "https://api.typesafe.ai";
@@ -53,6 +66,8 @@ const BUILTIN_SYSTEM_ONE_PREFIXES = new Set([
   TYPESAFE_SYSTEMONE_PROVIDER_ID,
   OPENROUTER_DECISIONS_PROVIDER_ID,
   OLLAMA_LOCAL_SYSTEMONE_PROVIDER_ID,
+  SUBQ_SYSTEMONE_PROVIDER_ID,
+  NACE_SYSTEMONE_PROVIDER_ID,
   ...CLOUDFLARE_SYSTEMONE_PREFIXES.map((prefix) => prefix.slice(0, -1)),
 ]);
 
@@ -61,7 +76,8 @@ export function isSystemOneBuiltinPrefix(prefix: string): boolean {
   return BUILTIN_SYSTEM_ONE_PREFIXES.has(normalized) || /^jev(?:-|$)/.test(normalized);
 }
 
-export type SystemOneBackend = "typesafe" | "openrouter" | "cloudflare" | "ollama-local" | "custom";
+export type SystemOneBackend =
+  "typesafe" | "openrouter" | "cloudflare" | "ollama-local" | "subq" | "nace" | "custom";
 
 export interface SystemOneTarget {
   backend: SystemOneBackend;
@@ -144,6 +160,25 @@ export function resolveSystemOneTarget(model: string | undefined): SystemOneTarg
   if (cloudflare !== undefined) return cloudflare;
   const ollamaLocal = resolveOllamaLocalTarget(trimmed);
   if (ollamaLocal !== undefined) return ollamaLocal;
+  if (trimmed === `${SUBQ_SYSTEMONE_PROVIDER_ID}/${SUBQ_SYSTEMONE_MODEL.id}`) {
+    return {
+      backend: "subq",
+      provider: SUBQ_SYSTEMONE_PROVIDER_ID,
+      upstreamModel: SUBQ_SYSTEMONE_MODEL.id,
+      upstreamUrl: SUBQ_SYSTEMONE_URL,
+    };
+  }
+  const naceModel = NACE_SYSTEMONE_MODELS.find(
+    ({ id }) => trimmed === `${NACE_SYSTEMONE_PROVIDER_ID}/${id}`
+  );
+  if (naceModel) {
+    return {
+      backend: NACE_SYSTEMONE_PROVIDER_ID,
+      provider: NACE_SYSTEMONE_PROVIDER_ID,
+      upstreamModel: naceModel.id,
+      upstreamUrl: NACE_SYSTEMONE_URL,
+    };
+  }
   if (/^jev[-/]/i.test(trimmed)) {
     return {
       backend: "typesafe",

@@ -9,6 +9,11 @@ import {
   CANDIDATE_PREFIX,
   EVENT_TYPES,
   HISTORY_LIMIT,
+  INELIGIBLE_REASONS,
+  PREFLIGHT_ID_RE,
+  PREFLIGHT_LIMIT,
+  PREFLIGHT_STATUSES,
+  PREFLIGHT_STAT_KEYS,
   STATE_BRANCH,
   TRAILERS,
   appendEvent,
@@ -21,13 +26,16 @@ import {
   commentMarker,
   dashboardTitle,
   initialState,
+  isPreflightId,
   isProtectedPath,
   matchesGlob,
   parseCandidateRef,
   parseQueueTrailers,
+  preflightIdFor,
   sanitizeBase,
   sanitizeTitle,
   stateFilePath,
+  validEventFields,
   validateState,
   workflowRunIdOfJobUrl,
 } from "../../../scripts/merge-queue/contracts.mjs";
@@ -77,6 +85,114 @@ test("ref naming is deterministic, unique per SHA and round-trips", () => {
   assert.equal(parseCandidateRef("omni-queue/a/b/c"), null);
   assert.equal(stateFilePath("release/v3.8.54"), "state/release-v3.8.54.json");
   assert.equal(dashboardTitle("release/v3.8.54"), "🚦 omni-queue: release/v3.8.54");
+});
+
+test("a preflight id is pf<PR number>, with -r<n> for a repeat, and nothing else", () => {
+  assert.equal(preflightIdFor(21345), "pf21345");
+  assert.equal(preflightIdFor(21345, 1), "pf21345");
+  // Attempt 2 is the one repeat after an infrastructure outcome.
+  assert.equal(preflightIdFor(21345, 2), "pf21345-r1");
+  assert.equal(preflightIdFor(1), "pf1");
+  assert.equal(preflightIdFor(9999999, 10), "pf9999999-r9");
+  for (const id of ["pf1", "pf21345", "pf21345-r1", "pf9999999", "pf9999999-r9"]) {
+    assert.equal(isPreflightId(id), true, id);
+    assert.match(id, PREFLIGHT_ID_RE);
+  }
+  for (const id of [
+    "",
+    "pf",
+    "pf0",
+    "pf021345",
+    "pf12345678",
+    "pf21345-r0",
+    "pf21345-r10",
+    "pf21345-r",
+    "pf21345-r1-r1",
+    "PF21345",
+    "xpf21345",
+    "pf21345x",
+    "pf-21345",
+    "pf2.5",
+    " pf21345",
+    "pf21345\n",
+    // The id is the part of the ref before the SHA suffix, never the whole last segment.
+    `pf21345-${"a".repeat(12)}`,
+    null,
+    undefined,
+    21345,
+    ["pf21345"],
+  ]) {
+    assert.equal(isPreflightId(id), false, JSON.stringify(id));
+  }
+  for (const [prNumber, attempt] of [
+    [0],
+    [-7],
+    [2.5],
+    ["21345"],
+    [null],
+    [undefined],
+    [10000000],
+    [21345, 0],
+    [21345, 11],
+    [21345, 1.5],
+    [21345, "2"],
+    [21345, null],
+  ]) {
+    assert.throws(
+      () => preflightIdFor(prNumber, attempt),
+      /invalid preflight id/,
+      JSON.stringify([prNumber, attempt])
+    );
+  }
+});
+
+test("a preflight ref has the shape of a candidate ref", () => {
+  const ref = candidateRef("release/v3.8.54", preflightIdFor(21345), SHA_A);
+  assert.equal(ref, `omni-queue/release-v3.8.54/pf21345-${"a".repeat(12)}`);
+  const repeat = candidateRef("release/v3.8.54", preflightIdFor(21345, 2), SHA_A);
+  assert.equal(repeat, `omni-queue/release-v3.8.54/pf21345-r1-${"a".repeat(12)}`);
+  for (const name of [ref, repeat]) {
+    // One segment for the base and one for the id, under the candidate prefix: the trigger glob
+    // of ci.yml and the ruleset of the queue's refs (omni-queue/**/*) cover it as they cover a
+    // batch candidate, and the state branch stays outside.
+    assert.equal(name.startsWith(CANDIDATE_PREFIX), true);
+    assert.equal(name.split("/").length, 3);
+    assert.equal(matchesGlob(name, "omni-queue/**"), true);
+    assert.equal(matchesGlob(name, "omni-queue/**/*"), true);
+    const parsed = parseCandidateRef(`refs/heads/${name}`);
+    assert.equal(parsed.sanitizedBase, "release-v3.8.54");
+    // The same kind as a batch candidate: candidate-base.mjs holds it to the rules of one.
+    assert.equal(parsed.kind, "batch");
+    // The id of the ref is the preflight id plus the SHA suffix every batch ref carries.
+    assert.equal(isPreflightId(parsed.id.replace(/-[0-9a-f]{12}$/, "")), true, parsed.id);
+  }
+  assert.notEqual(ref, candidateRef("release/v3.8.54", preflightIdFor(21345), SHA_B));
+});
+
+test("no batch id and no base-check id is a preflight id, and no preflight id is one of them", () => {
+  // Every batch id comes from batchIdFor and starts with "b"; a base check starts with
+  // "basecheck-". Neither can be taken for a preflight, whatever the sequence or the retry.
+  for (const seq of [0, 1, 9, 42, 21345, 9999999]) {
+    for (const retry of [0, 1, 9, 12]) {
+      const id = batchIdFor(seq, retry);
+      assert.equal(isPreflightId(id), false, id);
+      assert.equal(id.startsWith("b"), true, id);
+    }
+  }
+  for (const retry of [0, 1, 12]) {
+    const { id, kind } = parseCandidateRef(baseCheckRef("release/v3.8.54", SHA_B, retry));
+    assert.equal(kind, "base-check");
+    assert.equal(isPreflightId(id), false, id);
+  }
+  // The other way: a preflight id is never a batch id of batchIdFor nor a base-check id, so a
+  // preflight ref is never read as a base check (which resolves to itself, with no trailer).
+  for (const id of [preflightIdFor(1), preflightIdFor(21345), preflightIdFor(21345, 2)]) {
+    assert.equal(id.startsWith("b"), false, id);
+    assert.equal(baseCheckSha12(id), null, id);
+    assert.equal(baseCheckSha12(`${id}-${"a".repeat(12)}`), null, id);
+    const ref = candidateRef("release/v3.8.54", id, SHA_A);
+    assert.notEqual(parseCandidateRef(ref).kind, "base-check", ref);
+  }
 });
 
 test("unsafe names are refused", () => {
@@ -217,6 +333,194 @@ test("history events must carry prs as an array of PR numbers when they carry it
   }
 });
 
+test("preflight-red and preflight-infra are history events; preflight-pending and preflight-red are ineligibility reasons", () => {
+  const state = initialState("release/v3.8.54", NOW);
+  for (const type of ["preflight-red", "preflight-infra"]) {
+    assert.ok(EVENT_TYPES.includes(type), type);
+    const event = { at: NOW, type, batchId: "pf21345", prs: [21345], detail: "why" };
+    assert.deepEqual(validateState(appendEvent(state, event)), [], type);
+  }
+  // A preflight-red names its failed checks in the structured field a checks-red uses.
+  const red = {
+    at: NOW,
+    type: "preflight-red",
+    batchId: "pf21345",
+    prs: [21345],
+    sha: SHA_A,
+    failedChecks: [{ name: "Lint", conclusion: "failure" }],
+    detail: `Lint; base ${SHA_B.slice(0, 12)}`,
+  };
+  assert.deepEqual(validateState(appendEvent(state, red)), []);
+  // It also names the PR head the run tested and, when the same tick had already landed or blamed
+  // that head, which of the two: both optional, each of one shape on every event type.
+  for (const extra of [
+    { head: SHA_B },
+    { head: SHA_B, outcome: "landed" },
+    { outcome: "culprit-found" },
+  ]) {
+    const event = { ...red, ...extra };
+    assert.deepEqual(validateState(appendEvent(state, event)), [], JSON.stringify(extra));
+    assert.deepEqual(validEventFields(event), event);
+  }
+  // A value this version does not write still loads (a rollback reads what a newer one wrote).
+  assert.deepEqual(validateState(appendEvent(state, { ...red, outcome: "something-later" })), []);
+  for (const extra of [
+    { head: "0123456789ab" },
+    { head: 1 },
+    { head: null },
+    { outcome: "" },
+    { outcome: true },
+  ]) {
+    const [field] = Object.keys(extra);
+    assert.deepEqual(
+      validateState({ ...state, history: [{ ...red, ...extra }] }),
+      ["history[]"],
+      JSON.stringify(extra)
+    );
+    // The tick leaves such a field out rather than write an event that fails the save.
+    assert.equal(field in validEventFields({ ...red, ...extra }), false, JSON.stringify(extra));
+  }
+  for (const code of ["preflight-pending", "preflight-red"]) {
+    assert.ok(INELIGIBLE_REASONS.includes(code), code);
+  }
+  // The lifecycle and the counters, as this version writes them.
+  assert.deepEqual([...PREFLIGHT_STATUSES], ["queued", "testing", "green", "red", "infra"]);
+  assert.deepEqual(
+    [...PREFLIGHT_STAT_KEYS],
+    ["started", "green", "red", "infra", "expired", "abandoned", "falseRed", "caught", "missed"]
+  );
+});
+
+test("state.preflight: absent in older documents; when present, entries of the documented shape, at most 200", () => {
+  const state = initialState("release/v3.8.54", NOW);
+  assert.equal(Object.hasOwn(state, "preflight"), false);
+  assert.deepEqual(validateState(state), [], "a state without it still loads");
+  const queued = { head: SHA_A, since: NOW, status: "queued", attempt: 1 };
+  const testing = {
+    ...queued,
+    status: "testing",
+    labeledAt: NOW,
+    batchId: preflightIdFor(21345),
+    candidateRef: candidateRef("release/v3.8.54", preflightIdFor(21345), SHA_B),
+    candidateSha: SHA_B,
+    baseSha: SHA_A,
+    startedAt: NOW,
+  };
+  const red = {
+    ...testing,
+    status: "red",
+    attempt: 2,
+    decidedAt: NOW,
+    failedChecks: [
+      {
+        name: "Lint",
+        conclusion: "failure",
+        htmlUrl: "https://github.com/acme/widgets/actions/runs/1/job/2",
+      },
+      { name: "Candidate Pre-flight (static)", conclusion: "failure" },
+    ],
+    error: "src/a.ts: 'x' is defined but never used",
+  };
+  const infra = { ...queued, status: "infra", decidedAt: NOW, why: "no verdict within 30 min" };
+  const preflight = {
+    21345: testing,
+    21346: queued,
+    21347: red,
+    21348: infra,
+    21349: { ...testing, status: "green", decidedAt: NOW },
+  };
+  assert.deepEqual(validateState({ ...state, preflight }), []);
+  assert.deepEqual(validateState({ ...state, preflight: {} }), []);
+  // Shape only, never a value: a status or an attempt this version does not write, and a field
+  // it does not know, still load (after a rollback it reads what a newer version wrote).
+  const later = { ...queued, status: "a-status-of-later-code", attempt: 3, laterField: [1] };
+  assert.deepEqual(validateState({ ...state, preflight: { 1: later } }), []);
+
+  const withEntry = (entry) => validateState({ ...state, preflight: { 21345: entry } });
+  for (const [field, value] of [
+    ["head", "short"],
+    ["head", undefined],
+    ["since", "yesterday"],
+    ["since", undefined],
+    ["status", ""],
+    ["status", 5],
+    ["status", undefined],
+    ["attempt", 0],
+    ["attempt", 1.5],
+    ["attempt", "1"],
+    ["attempt", undefined],
+    ["labeledAt", 5],
+    ["batchId", "../x"],
+    ["batchId", 21345],
+    ["candidateRef", "release/v3.8.54"],
+    ["candidateSha", "short"],
+    ["candidateSha", [SHA_B]],
+    ["baseSha", "short"],
+    ["startedAt", "soon"],
+    ["decidedAt", 1],
+    ["failedChecks", {}],
+    ["failedChecks", [{ name: "Lint" }]],
+    ["failedChecks", [{ name: "Lint", conclusion: "failure", htmlUrl: 5 }]],
+    ["error", 5],
+    ["why", []],
+  ]) {
+    assert.deepEqual(
+      withEntry({ ...red, why: "a reason", [field]: value }),
+      [`preflight[21345].${field}`],
+      `${field}: ${JSON.stringify(value)}`
+    );
+  }
+  for (const entry of [null, [], "testing", 1]) {
+    assert.deepEqual(withEntry(entry), ["preflight[21345]"], JSON.stringify(entry));
+  }
+  // The key is a PR number a preflight id can name; the map is a map.
+  for (const key of ["0", "01", "x", "-1", "1.5", "12345678"]) {
+    assert.deepEqual(validateState({ ...state, preflight: { [key]: queued } }), ["preflight"], key);
+  }
+  for (const notMap of [[], null, "x", 1]) {
+    assert.deepEqual(validateState({ ...state, preflight: notMap }), ["preflight"]);
+  }
+  const many = (count) =>
+    Object.fromEntries(Array.from({ length: count }, (_, i) => [String(i + 1), queued]));
+  assert.equal(PREFLIGHT_LIMIT, 200);
+  assert.deepEqual(validateState({ ...state, preflight: many(200) }), []);
+  assert.deepEqual(validateState({ ...state, preflight: many(201) }), ["preflight"]);
+});
+
+test("state.preflightStats: absent in older documents; when present, since and the nine counters", () => {
+  const state = initialState("release/v3.8.54", NOW);
+  assert.equal(Object.hasOwn(state, "preflightStats"), false);
+  const stats = {
+    since: NOW,
+    started: 3,
+    green: 1,
+    red: 1,
+    infra: 1,
+    expired: 0,
+    abandoned: 0,
+    falseRed: 0,
+    caught: 1,
+    missed: 0,
+  };
+  assert.deepEqual(validateState({ ...state, preflightStats: stats }), []);
+  assert.deepEqual(validateState({ ...state, preflightStats: { ...stats, later: "x" } }), []);
+  assert.deepEqual(validateState({ ...state, preflightStats: { ...stats, since: "soon" } }), [
+    "preflightStats.since",
+  ]);
+  for (const key of PREFLIGHT_STAT_KEYS) {
+    for (const bad of [-1, 1.5, "1", null, undefined]) {
+      assert.deepEqual(
+        validateState({ ...state, preflightStats: { ...stats, [key]: bad } }),
+        [`preflightStats.${key}`],
+        `${key}: ${bad}`
+      );
+    }
+  }
+  for (const notStats of [[], null, "x", 1]) {
+    assert.deepEqual(validateState({ ...state, preflightStats: notStats }), ["preflightStats"]);
+  }
+});
+
 test("protected-surface globs match instruction files at any depth only", () => {
   const { protectedPaths } = loadConfig();
   for (const path of [
@@ -227,7 +531,6 @@ test("protected-surface globs match instruction files at any depth only", () => 
     ".agents/skills/x/SKILL.md",
     ".claude/settings.json",
     "skills/omniroute/SKILL.md",
-    "config/quality/skill-templates/a.md",
     "llm.txt",
     "docs/i18n/ar/llm.txt",
     ".github/copilot-instructions.md",
@@ -238,6 +541,7 @@ test("protected-surface globs match instruction files at any depth only", () => 
     "src/app/page.tsx",
     "docs/AGENTS.md.bak",
     "skills/omniroute/README.md",
+    "config/quality/skill-templates/a.md",
     "notes/llm.txt.old",
     "MYAGENTS.md",
   ]) {
@@ -251,11 +555,13 @@ test("protected-surface globs match the derived-refresh autoland guards", () => 
     "scripts/release/derived-refresh-autoland.mjs",
     "config/quality/derived-paths/new-family.json",
     "scripts/check/check-pr-derived-paths.mjs",
+    "scripts/docs/freeTierProviderTable.mjs",
   ]) {
     assert.equal(isProtectedPath(path, protectedPaths), true, path);
   }
   for (const path of [
     "scripts/release/nested/derived-refresh-x.mjs",
+    "scripts/docs/freeTierProviderTableOther.mjs",
     "config/quality/quality-baseline.json",
   ]) {
     assert.equal(isProtectedPath(path, protectedPaths), false, path);
@@ -425,5 +731,104 @@ test("workflowRunIdOfJobUrl reads the run id of a job's html_url, and nothing el
     42,
   ]) {
     assert.equal(workflowRunIdOfJobUrl(url), null, String(url));
+  }
+});
+
+test("root-hint event and optional state fields validate by shape", () => {
+  const base = "release/v3.8.56";
+  const state = initialState(base, NOW);
+  state.rootHintStats = {
+    since: NOW,
+    reds: 0,
+    hinted: 2,
+    culpritNamed: 0,
+    culpritUnnamed: 0,
+    namedLanded: 0,
+  };
+  const fields = {
+    batchId: "b1",
+    prs: [1, 2],
+    named: [3],
+    checks: ["Static"],
+    paths: ["src/a.ts"],
+  };
+  state.history.push({ type: "root-hint", at: NOW, ...fields });
+  // Validation does not prove attribution, correlate counters, or require a new field on old states.
+  assert.deepEqual(validateState(initialState(base, NOW)), []);
+  assert.deepEqual(validateState(state), []);
+  const bad = structuredClone(state);
+  bad.history[0].paths = [42];
+  bad.rootHintStats.culpritNamed = -1;
+  assert.deepEqual(validateState(bad).sort(), ["history[]", "rootHintStats.culpritNamed"]);
+});
+
+test("root hint statistics accept only true and shadow as explicit modes", () => {
+  const state = initialState("release/v3.8.56", NOW);
+  const stats = {
+    since: NOW,
+    reds: 0,
+    hinted: 0,
+    culpritNamed: 0,
+    culpritUnnamed: 0,
+    namedLanded: 0,
+  };
+  for (const mode of [true, "shadow"]) {
+    state.rootHintStats = { ...stats, mode };
+    assert.deepEqual(validateState(state), []);
+  }
+  for (const mode of [false, "typo", null, 1]) {
+    state.rootHintStats = { ...stats, mode };
+    assert.deepEqual(validateState(state), ["rootHintStats.mode"]);
+  }
+});
+
+test("parked root hint evidence is either an overflow marker or up to 50 full paths of 1024 characters", () => {
+  const base = "release/v3.8.56";
+  const state = initialState(base, NOW);
+  const baseSha = "a".repeat(40);
+  const evidence = {
+    checks: ["Static"],
+    annotations: Array.from({ length: 50 }, (_, i) => ({
+      check: "Static",
+      path: String(i).padStart(1024, "a"),
+    })),
+  };
+  const parked = {
+    batchId: "b1",
+    candidateSha: "b".repeat(40),
+    prs: [],
+    signatures: [],
+    bisect: null,
+    rootHintEvidence: evidence,
+  };
+  state.inFlight = {
+    batchId: "basecheck-aaaaaaaaaaaa",
+    kind: "base-check",
+    candidateRef: baseCheckRef(base, baseSha),
+    candidateSha: baseSha,
+    baseSha,
+    treeSha: null,
+    prs: [],
+    stage: "testing",
+    startedAt: NOW,
+    attempts: 0,
+    bisect: null,
+    pendingRed: parked,
+  };
+  assert.deepEqual(validateState(state), []);
+  parked.rootHintEvidence = { overflow: true };
+  assert.deepEqual(validateState(state), []);
+  for (const invalid of [
+    null,
+    { overflow: false },
+    { overflow: true, ...evidence },
+    { ...evidence, checks: [] },
+    { ...evidence, annotations: [...evidence.annotations, evidence.annotations[0]] },
+    { ...evidence, annotations: [{ check: "Static", path: "x".repeat(1025) }] },
+    { ...evidence, annotations: [{ check: "Other", path: "src/a.ts" }] },
+    { ...evidence, annotations: [{ check: "Static", path: "" }] },
+  ]) {
+    parked.rootHintEvidence = invalid;
+    assert.deepEqual(validateState(state), ["inFlight.pendingRed.rootHintEvidence"]);
   }
 });

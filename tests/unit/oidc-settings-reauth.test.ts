@@ -39,6 +39,7 @@ const OIDC_IDENTITY_CHANGES: Record<string, unknown> = {
   oidcAdmissionClaim: { path: "realm_access.roles", values: ["attacker"] },
   oidcRedirectPath: "@attacker.example/callback",
   oidcScopes: ["openid", "offline_access"],
+  oidcInferenceAllowedAzp: ["inference-client"],
 };
 
 const SEEDED_OIDC = {
@@ -50,6 +51,7 @@ const SEEDED_OIDC = {
   oidcAdmissionClaim: { path: "realm_access.roles", values: ["admin"] },
   oidcRedirectPath: "/api/auth/oidc/callback",
   oidcScopes: ["openid", "profile", "email"],
+  oidcInferenceAllowedAzp: [],
 };
 
 async function resetStorage() {
@@ -128,6 +130,22 @@ for (const [key, value] of Object.entries(OIDC_IDENTITY_CHANGES)) {
     assert.deepEqual(after[key], value);
   });
 }
+
+test("partial inference audience PATCH cannot invalidate an enabled OIDC policy", async () => {
+  await seedConfiguredInstance();
+  await settingsDb.updateSettings({
+    oidcInferenceEnabled: true,
+    oidcInferenceIssuer: "https://idp.example/realms/main",
+    oidcInferenceAudience: "omniroute-inference",
+    oidcInferenceRoleMappings: [{ role: "user", keyGroupId: "configured-group" }],
+  });
+
+  const result = await patch({ oidcInferenceAudience: "", currentPassword: PASSWORD });
+  assert.equal(result.status, 400);
+  assert.equal(result.body.error?.code, "OIDC_INFERENCE_INCOMPLETE");
+  const after = (await settingsDb.getSettings()) as Record<string, unknown>;
+  assert.equal(after.oidcInferenceAudience, "omniroute-inference");
+});
 
 test("PATCH of a non-auth setting still needs no currentPassword", async () => {
   await seedConfiguredInstance();

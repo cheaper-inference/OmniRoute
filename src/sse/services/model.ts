@@ -23,8 +23,12 @@ import {
 } from "@omniroute/open-sse/services/model.ts";
 import { getLearnedReasoningEffortForModel } from "@omniroute/open-sse/services/learnedReasoningEffortCaps.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { splitGpt62ReasoningSelector } from "@omniroute/open-sse/config/gpt62Models.ts";
 import { isUnverifiedCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
-import { ANTIGRAVITY_MODEL_ALIASES } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
+import {
+  ANTIGRAVITY_MODEL_ALIASES,
+  getAntigravityOffCatalogLiveIds,
+} from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import {
   claudeEffortLevelsFor,
   shouldExposeClaudeEffortVariants,
@@ -172,9 +176,12 @@ function resolveRegistryModelIdAndEffort(
     return { modelId, effort: null };
   }
 
+  const selector =
+    providerId === "openai" || providerId === "codex" ? splitGpt62ReasoningSelector(modelId) : null;
+  const lookupId = selector ? `${selector.baseModel}-${selector.effort}` : modelId;
   for (const candidate of registryModels) {
-    if (typeof candidate?.id !== "string" || !modelId.startsWith(candidate.id)) continue;
-    const attempt = splitSyncedEffortSuffix(modelId, effectiveKnownEfforts(candidate));
+    if (typeof candidate?.id !== "string" || !lookupId.startsWith(candidate.id)) continue;
+    const attempt = splitSyncedEffortSuffix(lookupId, effectiveKnownEfforts(candidate));
     if (attempt.effort && attempt.baseModel === candidate.id) {
       return { modelId: attempt.baseModel, effort: attempt.effort };
     }
@@ -267,6 +274,25 @@ function findSyncedModelMeta(models: unknown, modelId: string): any {
   return Array.isArray(models) ? models.find((model: any) => model.id === modelId) : undefined;
 }
 
+/**
+ * The live ids a model may be listed under: declared on its registry entry, or, for a model
+ * that left the static Antigravity catalog, kept next to the Antigravity aliases.
+ */
+function declaredLiveCatalogIds(
+  providerId: string,
+  requestedModelId: string,
+  aliasTarget: string | undefined
+): readonly string[] | undefined {
+  const registryModel =
+    findRegistryModel(providerId, requestedModelId) ??
+    (aliasTarget ? findRegistryModel(providerId, aliasTarget) : undefined);
+  if (registryModel?.liveCatalogIds) return registryModel.liveCatalogIds;
+  if (providerId !== "antigravity" && providerId !== "agy") return undefined;
+  return [requestedModelId, aliasTarget]
+    .map((id) => (id ? getAntigravityOffCatalogLiveIds(id) : undefined))
+    .find((liveIds) => liveIds !== undefined);
+}
+
 function findLiveCatalogModelMeta(
   providerId: string,
   requestedModelId: string,
@@ -288,10 +314,7 @@ function findLiveCatalogModelMeta(
     if (aliasMatch) return aliasMatch;
   }
 
-  const registryModel =
-    findRegistryModel(providerId, requestedModelId) ??
-    (aliasTarget ? findRegistryModel(providerId, aliasTarget) : undefined);
-  const liveCatalogIds = registryModel?.liveCatalogIds;
+  const liveCatalogIds = declaredLiveCatalogIds(providerId, requestedModelId, aliasTarget);
   if (!Array.isArray(liveCatalogIds) || liveCatalogIds.length === 0) return undefined;
 
   return syncedModels.find(

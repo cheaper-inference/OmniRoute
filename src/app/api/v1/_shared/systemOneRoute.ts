@@ -124,8 +124,10 @@ async function resolveEnabledTarget(
     return {
       rejection: errorResponse(
         HTTP_STATUS.BAD_REQUEST,
-        `Unknown decisions model: ${model ?? "(missing)"}. Use "typesafe/<model>", ` +
+        `Unknown decisions model: ${model ?? "(missing)"}. Use "nace/drex-max-v1.2" or ` +
+          `"nace/drex-max-finance" for Drex, "typesafe/<model>", ` +
           `a bare jev-* alias, "openrouter/<vendor>/<model>" for OpenRouter-hosted decisions models, ` +
+          `"subq/subq-snap-preview" for SubQ Decisions, ` +
           `"cloudflare-ai/<jev|clef|clef-flash>" for Cloudflare Workers AI ` +
           `(needs the SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED feature flag), ` +
           `or "ollama-local/<model>" for a local Ollama ` +

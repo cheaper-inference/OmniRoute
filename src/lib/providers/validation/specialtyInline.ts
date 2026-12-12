@@ -206,7 +206,11 @@ export async function validateVertexProvider({
 }: {
   apiKey?: string | null;
   providerSpecificData?: Record<string, unknown> | null;
-  credentials?: { accessToken?: string | null; projectId?: string | null };
+  credentials?: {
+    accessToken?: string | null;
+    projectId?: string | null;
+    connectionId?: string | null;
+  };
 }) {
   const {
     parseSAFromApiKey,
@@ -224,6 +228,7 @@ export async function validateVertexProvider({
       await resolveVertexAdcCredentials({
         projectId: credentials?.projectId,
         providerSpecificData,
+        connectionId: credentials?.connectionId,
       });
     return { valid: true, error: null };
   } catch (error) {

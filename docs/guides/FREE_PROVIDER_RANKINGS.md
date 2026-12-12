@@ -15,7 +15,7 @@ lastUpdated: 2026-11-24
 
 ## What It Is
 
-OmniRoute registers 395 providers, 50 of them with free access
+OmniRoute registers 477 providers, 50 of them with free access
 (no-auth,
 free-tier OAuth, or free-tier API key — see the
 [Free Tiers Guide](../getting-started/FREE-TIERS-GUIDE.md) and the full
