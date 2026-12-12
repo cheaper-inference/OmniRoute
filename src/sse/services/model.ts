@@ -483,6 +483,7 @@ async function lookupModelMeta(
   modelId: string;
   metadata: RuntimeModelMeta;
   available: boolean;
+  unavailableReason?: string;
 }> {
   try {
     const [customModels, liveCatalog, compatOverrides] = await Promise.all([
@@ -586,7 +587,20 @@ async function lookupModelMeta(
     applyInferredTargetFormat(metadata, syncedMatch, registryMatch, providerId, resolvedModelId);
 
     const chatAvailable = isChatAvailable(available, providerId, resolvedModelId, syncedMatch);
-    return { modelId: resolvedModelId, metadata, available: chatAvailable };
+    // Tell the caller WHY a live-catalog provider refused the id: a registered
+    // model the account lacks is a plan/tier restriction, not a typo.
+    const offeredIds = syncedModels
+      .map((model) => model.id)
+      .filter(Boolean)
+      .slice(0, 10);
+    const offeredText = offeredIds.length > 0 ? offeredIds.join(", ") : "no chat models";
+    const unavailableReason =
+      chatAvailable || !liveCatalog.authoritative
+        ? undefined
+        : registryMatch
+          ? `It is a known ${providerId} model, but this account's live catalog reports it disabled (usually a paid-plan restriction). The account offers: ${offeredText}.`
+          : `The account's live catalog only offers: ${offeredText}.`;
+    return { modelId: resolvedModelId, metadata, available: chatAvailable, unavailableReason };
   } catch {
     return { modelId, metadata: {}, available: isChatAvailable(true, providerId, modelId) };
   }
@@ -672,7 +686,7 @@ export async function getModelInfo(modelStr) {
 
     const providerId = String(info.provider);
     const requestedModelId = String(info.model);
-    const { modelId, metadata, available } = await lookupModelMeta(
+    const { modelId, metadata, available, unavailableReason } = await lookupModelMeta(
       providerId,
       requestedModelId,
       modelStr
@@ -684,7 +698,7 @@ export async function getModelInfo(modelStr) {
         model: requestedModelId,
         extendedContext: info.extendedContext,
         errorType: "model_not_found",
-        errorMessage: `Model '${requestedModelId}' is not available in the active live catalog for provider '${providerId}'.`,
+        errorMessage: `Model '${requestedModelId}' is not available in the active live catalog for provider '${providerId}'.${unavailableReason ? ` ${unavailableReason}` : ""}`,
       };
     }
 

@@ -61,8 +61,17 @@ test("a bare id resolves when the live catalog lists only its effort variants", 
   assert.equal(resolved.errorType, undefined, JSON.stringify(resolved));
 });
 
-test("a bare id with no live variant at all is still refused", async () => {
+test("a bare id with no live variant at all is still refused, naming the plan restriction", async () => {
   await seedLiveCatalog(["claude-sonnet-5-5-high"]);
   const resolved = await getModelInfo("agy-acp/gemini-4-hydrogen");
   assert.equal(resolved.errorType, "model_not_found");
+  assert.match(resolved.errorMessage, /paid-plan restriction/);
+  assert.match(resolved.errorMessage, /claude-sonnet-5-5-high/);
+});
+
+test("an id the account never had lists what the account does offer", async () => {
+  await seedLiveCatalog(["gemini-4-hydrogen-high"]);
+  const resolved = await getModelInfo("agy-acp/made-up-model");
+  assert.equal(resolved.errorType, "model_not_found");
+  assert.match(resolved.errorMessage, /only offers: gemini-4-hydrogen-high/);
 });
