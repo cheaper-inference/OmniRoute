@@ -12,6 +12,7 @@ import {
   getCliRuntimeStatus,
 } from "@/shared/services/cliRuntime";
 import { createMultiBackup } from "@/shared/services/backupService";
+import { writeFilesWithRollback } from "@/lib/cli-helper/configTransaction";
 import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db/cliToolState";
 import { codexSettingsConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -36,15 +37,12 @@ import {
   usesOmniRouteCodexCatalog,
 } from "@/lib/cliTools/codexModelCatalogWriter";
 import { syncCodexNativeImages } from "@/lib/cliTools/codexNativeImagesConfig";
-import {
-  configClobberRefusalResponse,
-  parseJsonObject,
-  readExistingConfig,
-} from "../_lib/readExistingConfig";
+import { configClobberRefusalResponse, readExistingConfig } from "../_lib/readExistingConfig";
 
 const getCodexConfigPath = () => getCliConfigPaths("codex").config;
 const getCodexAuthPath = () => getCliConfigPaths("codex").auth;
 const getCodexDir = () => path.dirname(getCodexConfigPath());
+const getCodexEnvPath = () => path.join(getCodexDir(), ".env");
 
 const asRecord = (value: unknown): TomlDoc =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as TomlDoc) : {};
@@ -188,7 +186,7 @@ function mergeModelSettings(doc: TomlDoc, settings: CodexCliSettings) {
       name: "OmniRoute",
       base_url: normalizedBaseUrl,
       wire_api: wireApi,
-      env_key: "OPENAI_API_KEY",
+      env_key: CODEX_API_KEY_ENV,
     },
   };
 
@@ -242,6 +240,45 @@ const hasOmniRouteConfig = (config: string | null) => {
   );
 };
 
+// A custom provider reads its key only from `env_key`, never from auth.json (that file serves the
+// built-in OpenAI provider). Codex loads ~/.codex/.env at startup, so Apply keeps the key there.
+const CODEX_API_KEY_ENV = "OMNIROUTE_API_KEY";
+// .env values are parsed (quotes, `$VAR` expansion, newlines): only plain key characters are written.
+const SAFE_ENV_VALUE = /^[\w.~+/=:@-]+$/;
+const isEnvKeyLine = (line: string) => line.startsWith(`${CODEX_API_KEY_ENV}=`);
+
+// Set (or, with null, drop) the OMNIROUTE_API_KEY line in place; every other line stays as it was.
+const setEnvKey = (existing: string, value: string | null): string => {
+  const lines: string[] = [];
+  let placed = value === null;
+  for (const line of existing.split(/\r?\n/)) {
+    if (!isEnvKeyLine(line)) lines.push(line);
+    else if (!placed) {
+      lines.push(`${CODEX_API_KEY_ENV}=${value}`);
+      placed = true;
+    }
+  }
+  while (lines.length && lines[lines.length - 1] === "") lines.pop();
+  if (!placed) lines.push(`${CODEX_API_KEY_ENV}=${value}`);
+  return lines.length ? `${lines.join("\n")}\n` : "";
+};
+
+const readEnvFile = (envPath: string) =>
+  fs.readFile(envPath, "utf-8").catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return "";
+    throw error;
+  });
+
+// Drop the OMNIROUTE_API_KEY line from ~/.codex/.env; other lines stay, an emptied file goes away.
+// A failed write is not swallowed: a key that stays behind must not be reported as removed.
+const removeEnvKey = async (envPath: string) => {
+  const envText = await readEnvFile(envPath);
+  if (!envText.split(/\r?\n/).some(isEnvKeyLine)) return;
+  const next = setEnvKey(envText, null);
+  if (next === "") await fs.unlink(envPath);
+  else await fs.writeFile(envPath, next);
+};
+
 // GET - Check codex CLI and read current settings
 export async function GET(request: Request) {
   const authError = await requireCliToolsAuth(request);
@@ -287,6 +324,32 @@ export async function GET(request: Request) {
 }
 
 // POST - Update OmniRoute settings (merge with existing config)
+// The catalog file's mtime cannot prove that a running Codex picker re-read it, so an Apply that
+// wrote a catalog can say "reload needed" (opt-in, advice only: OmniRoute never restarts Codex).
+const CODEX_RELOAD_HINT = {
+  reloadNeeded: true,
+  reloadHint:
+    "The model catalog was written. A running Codex session may still show the old model list: restart Codex or reload its model picker to see it.",
+} as const;
+const isCodexReloadHintEnabled = () =>
+  /^(1|true|yes|on)$/i.test(process.env.OMNIROUTE_CODEX_RELOAD_HINT?.trim() ?? "");
+
+const unsafeEnvKeyResponse = () =>
+  NextResponse.json(
+    { error: "API key has characters that cannot be stored in ~/.codex/.env" },
+    { status: 400 }
+  );
+
+function catalogResponseDetails(catalog: Awaited<ReturnType<typeof applyCatalogSettings>>) {
+  if (!catalog) return {};
+  if (!catalog.catalogPath) return { catalogWarning: catalog.warning };
+  return {
+    catalogPath: catalog.catalogPath,
+    catalogModelCount: catalog.count,
+    ...(isCodexReloadHintEnabled() ? CODEX_RELOAD_HINT : {}),
+  };
+}
+
 export async function POST(request: Request) {
   const authError = await requireCliToolsAuth(request);
   if (authError) return authError;
@@ -330,24 +393,24 @@ async function applySettings(request: Request) {
     // Canonical key resolution (#13563): by keyId -> submitted apiKey -> sk_omniroute.
     // Matches cline/forge/openclaw/grok-build/jcode-settings.
     const apiKey = await resolveApiKey(keyId, validation.data.apiKey);
+    if (!SAFE_ENV_VALUE.test(apiKey)) return unsafeEnvKeyResponse();
 
     const codexDir = getCodexDir();
     const configPath = getCodexConfigPath();
-    const authPath = getCodexAuthPath();
+    const envPath = getCodexEnvPath();
 
     // Ensure directory exists
     await fs.mkdir(codexDir, { recursive: true });
 
     // Backup current configs before modifying
-    await createMultiBackup("codex", [configPath, authPath]);
+    await createMultiBackup("codex", [configPath, envPath]);
 
-    // Read BOTH files before writing either one. A file that exists but cannot
+    // Read the existing config before writing anything. A file that exists but cannot
     // be read or parsed is not an empty config: the merge below writes the result
-    // back, which would replace every provider/MCP server in config.toml and the
-    // ChatGPT OAuth tokens in auth.json. Only ENOENT means "start fresh".
+    // back, which would replace every provider/MCP server in config.toml.
+    // Only ENOENT means "start fresh".
     const doc: TomlDoc = (await readExistingConfig(configPath, parseCodexConfig)) ?? {};
-    const authData: Record<string, any> =
-      (await readExistingConfig(authPath, parseJsonObject)) ?? {};
+    const existingEnv = await readEnvFile(envPath);
 
     // Carry the user's intent forward off the deprecated Codex feature flag (#1327).
     migrateFeatureFlags(doc);
@@ -368,30 +431,23 @@ async function applySettings(request: Request) {
       apiKey,
     });
 
-    // Write merged config
-    const configContent = stringifyCodexConfig(doc);
-    await fs.writeFile(configPath, configContent);
-
-    // Update auth.json with OPENAI_API_KEY (Codex reads this first)
-    authData.OPENAI_API_KEY = apiKey;
-    await fs.writeFile(authPath, JSON.stringify(authData, null, 2));
+    // Write merged config, then the key into ~/.codex/.env (0600); auth.json is not touched.
+    // If the second write fails the first is put back: new routing must not meet old auth.
+    await writeFilesWithRollback([
+      { path: configPath, content: stringifyCodexConfig(doc) },
+      { path: envPath, content: setEnvKey(existingEnv, apiKey), mode: 0o600 },
+    ]);
 
     const daemonReload = contextChanged
       ? { daemonRestarted: await restartRunningCodexDaemon(codexDir) }
       : {};
     recordCodexConfigured();
 
-    const catalogDetails =
-      catalog &&
-      (catalog.catalogPath
-        ? { catalogPath: catalog.catalogPath, catalogModelCount: catalog.count }
-        : { catalogWarning: catalog.warning });
-
     return NextResponse.json({
       success: true,
       message: "Codex settings applied successfully!",
       configPath,
-      ...catalogDetails,
+      ...catalogResponseDetails(catalog),
       ...daemonReload,
     });
   } catch (error) {
@@ -426,7 +482,7 @@ function removeOmniRouteConfig(doc: TomlDoc, codexDir: string) {
   if (usesOmniRouteCodexCatalog(doc, codexDir)) {
     delete doc.model_catalog_json;
   }
-  return { legacyAuth, removedContext };
+  return { desktop, legacyAuth, removedContext };
 }
 
 // DELETE - Remove OmniRoute settings only (keep other settings)
@@ -447,7 +503,7 @@ async function resetSettings() {
     const codexDir = path.dirname(configPath);
 
     // Backup current configs before resetting
-    await createMultiBackup("codex", [configPath, getCodexAuthPath()]);
+    await createMultiBackup("codex", [configPath, getCodexAuthPath(), getCodexEnvPath()]);
 
     // Read and parse existing config; a file that does not parse is refused, not rewritten.
     const doc = await readExistingConfig(configPath, parseCodexConfig);
@@ -464,13 +520,15 @@ async function resetSettings() {
       });
     }
 
-    const { legacyAuth, removedContext } = removeOmniRouteConfig(doc, codexDir);
+    const { desktop, legacyAuth, removedContext } = removeOmniRouteConfig(doc, codexDir);
 
     // Write updated config
     const configContent = stringifyCodexConfig(doc);
     await fs.writeFile(configPath, configContent);
 
     if (legacyAuth) await removeCodexAuthKey(getCodexAuthPath());
+    // A Desktop provider reads the user's own OMNIROUTE_API_KEY; only the CLI Apply owns this .env line.
+    if (!desktop) await removeEnvKey(getCodexEnvPath());
     await removeCodexModelCatalog(codexDir);
 
     const daemonReload = removedContext

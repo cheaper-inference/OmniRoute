@@ -26,7 +26,16 @@ export type CodexCatalogEntry = Record<string, unknown> & {
 
 export type CodexModelCatalog = { models: CodexCatalogEntry[] };
 
-export type CatalogModelInput = string | { id?: unknown; context_length?: unknown } | null;
+export type CatalogModelInput =
+  | string
+  | {
+      id?: unknown;
+      context_length?: unknown;
+      /** Optional metadata, applied only with OMNIROUTE_CODEX_CATALOG_METADATA on. */
+      input_modalities?: unknown;
+      capabilities?: { effort_tiers?: unknown } | null;
+    }
+  | null;
 export type CodexContextWindowOverride = { model: string; tokens: number };
 
 const isValidEntry = (entry: unknown): entry is CodexCatalogEntry =>
@@ -61,8 +70,19 @@ const isCodexProviderModel = (id: string) => {
   return slash > 0 && resolveProviderId(id.slice(0, slash)) === "codex";
 };
 
+// Efforts Codex's own picker uses; anything else in a routed model's tier list is ignored.
+const CODEX_EFFORTS = ["none", "minimal", "low", "medium", "high", "xhigh"];
+const CODEX_MODALITIES = ["text", "image"];
+
+const knownStrings = (value: unknown, allowed: string[]): string[] =>
+  Array.isArray(value)
+    ? [...new Set(value.filter((v): v is string => typeof v === "string" && allowed.includes(v)))]
+    : [];
+
 const normalizeModel = (model: CatalogModelInput) => {
-  if (typeof model === "string") return { id: model.trim(), contextLength: null };
+  if (typeof model === "string") {
+    return { id: model.trim(), contextLength: null, efforts: [], modalities: [] };
+  }
   if (model && typeof model === "object" && typeof model.id === "string") {
     const contextLength =
       typeof model.context_length === "number" &&
@@ -70,9 +90,58 @@ const normalizeModel = (model: CatalogModelInput) => {
       model.context_length > 0
         ? model.context_length
         : null;
-    return { id: model.id.trim(), contextLength };
+    return {
+      id: model.id.trim(),
+      contextLength,
+      efforts: knownStrings(model.capabilities?.effort_tiers, CODEX_EFFORTS),
+      modalities: knownStrings(model.input_modalities, CODEX_MODALITIES),
+    };
   }
   return null;
+};
+
+const isCatalogMetadataEnabled = () =>
+  /^(1|true|yes|on)$/i.test(process.env.OMNIROUTE_CODEX_CATALOG_METADATA?.trim() ?? "");
+
+// Picker text for an effort the template does not carry.
+const EFFORT_DESCRIPTIONS: Record<string, string> = {
+  none: "No reasoning",
+  minimal: "Minimal reasoning",
+  low: "Fast responses with lighter reasoning",
+  medium: "Balanced speed and reasoning depth",
+  high: "Greater reasoning depth",
+  xhigh: "Extra high reasoning depth",
+};
+
+/**
+ * Offer exactly the efforts the routed model declares, in Codex's order. A template level is
+ * reused when it exists; an effort the template lacks gets its own level. The default moves to
+ * the first offered effort when the template default is not offered.
+ */
+const filterReasoningLevels = (entry: CodexCatalogEntry, efforts: string[]) => {
+  const levels = Array.isArray(entry.supported_reasoning_levels)
+    ? (entry.supported_reasoning_levels as { effort?: string }[])
+    : [];
+  const byEffort = new Map(levels.map((level) => [String(level.effort), level]));
+  const offered = CODEX_EFFORTS.filter((effort) => efforts.includes(effort)).map(
+    (effort) => byEffort.get(effort) ?? { effort, description: EFFORT_DESCRIPTIONS[effort] }
+  );
+  if (offered.length === 0) return;
+  entry.supported_reasoning_levels = offered;
+  if (!offered.some((level) => level.effort === entry.default_reasoning_level)) {
+    entry.default_reasoning_level = String(offered[0].effort);
+  }
+};
+
+/** Replace the inherited picker efforts and modalities with the routed model's own (opt-in). */
+const applyRoutedMetadata = (
+  entry: CodexCatalogEntry,
+  model: { efforts: string[]; modalities: string[] }
+) => {
+  if (model.efforts.length > 0) filterReasoningLevels(entry, model.efforts);
+  if (model.modalities.length > 0 && Array.isArray(entry.input_modalities)) {
+    entry.input_modalities = model.modalities;
+  }
 };
 
 /**
@@ -119,6 +188,7 @@ export function buildCodexModelCatalog(
     entry.availability_nux = null;
 
     applyModelCapabilities(entry, !!matched, model.contextLength, contextWindowOverride);
+    if (!matched && isCatalogMetadataEnabled()) applyRoutedMetadata(entry, model);
 
     listedEntries.push(entry);
   }
@@ -163,11 +233,22 @@ function applyModelCapabilities(
   entry.max_context_window = tokens;
 }
 
-type CatalogListEntry = { id?: unknown; type?: unknown; context_length?: unknown };
+type CatalogListEntry = {
+  id?: unknown;
+  type?: unknown;
+  context_length?: unknown;
+  input_modalities?: unknown;
+  capabilities?: { effort_tiers?: unknown } | null;
+};
 
 export function readCatalogChatModels(body: { data?: unknown }): CatalogModelInput[] {
   if (!Array.isArray(body?.data)) return [];
   return (body.data as CatalogListEntry[])
     .filter((m) => typeof m?.id === "string" && (!m.type || m.type === "chat"))
-    .map((m) => ({ id: m.id, context_length: m.context_length }));
+    .map((m) => ({
+      id: m.id,
+      context_length: m.context_length,
+      input_modalities: m.input_modalities,
+      capabilities: { effort_tiers: m.capabilities?.effort_tiers },
+    }));
 }

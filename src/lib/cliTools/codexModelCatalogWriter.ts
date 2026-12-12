@@ -50,6 +50,25 @@ export async function listOmniRouteChatModels(request: Request): Promise<Catalog
   return readCatalogChatModels(await response.json());
 }
 
+/**
+ * Publish through a sibling temp file and a rename, so an interrupted write leaves the old
+ * catalog whole. Identical bytes skip the write: no mtime bump for a file Codex may watch.
+ */
+async function publishCatalog(catalogPath: string, content: string): Promise<void> {
+  const next = Buffer.from(content);
+  const current = await fs.readFile(catalogPath).catch(() => null);
+  if (current?.equals(next)) return;
+  // A unique, exclusively created temp file: two publications never share one.
+  const tempPath = `${catalogPath}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(tempPath, next, { flag: "wx" });
+    await fs.rename(tempPath, catalogPath);
+  } catch (error) {
+    await fs.rm(tempPath, { force: true }).catch(() => undefined);
+    throw error;
+  }
+}
+
 /** Capture only Codex's bundled metadata. The remote picker uses each caller's live model list. */
 export async function prepareCodexDesktopCatalog(codexDir: string): Promise<void> {
   const bundled = await loadBundledCodexCatalog(codexDir);
@@ -140,12 +159,9 @@ export async function writeCodexModelCatalog({
   }
 
   const catalogPath = getCodexCatalogPath(codexDir);
-  const temporaryPath = `${catalogPath}.${randomUUID()}.tmp`;
   try {
-    await fs.writeFile(temporaryPath, JSON.stringify(catalog));
-    await fs.rename(temporaryPath, catalogPath);
+    await publishCatalog(catalogPath, JSON.stringify(catalog));
   } catch (error) {
-    await fs.rm(temporaryPath, { force: true }).catch(() => {});
     console.log(
       "Could not write the Codex model catalog:",
       error instanceof Error ? error.message : String(error)
