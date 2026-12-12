@@ -182,6 +182,17 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           OMNIROUTE_GATE_MODE: ${{ github.event_name == 'workflow_dispatch' && github.ref_name != 'main' && !startsWith(github.ref_name, 'release/v') && 'pr' || '' }}
         run: npm run check:docs-all
+      # Docs-only PRs skip the code-only `lint` job, so the PR-claim detector
+      # runs here too (docs-gates is the docs||code job).
+      - name: Doc-code parity (PR claims)
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || needs.changes.outputs.candidateBase }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BODY_FILE: ${{ runner.temp }}/pr-body-doc-code-parity.md
+        run: |
+          printf '%s' "$PR_BODY" > "$PR_BODY_FILE"
+          npm run --silent check:doc-code-parity
 
   fast-gates:
     name: Fast Quality Gates
