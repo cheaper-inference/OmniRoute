@@ -1,0 +1,1 @@
+- **docs:** describe `auto/offline` as the quota/health scoring pack it is, not a local-only provider filter — the `offline-friendly` pack only reweights Auto-Combo candidates, so requests still reach connected providers ([#21940](https://github.com/cheaper-inference/OmniRoute/issues/21940)).
