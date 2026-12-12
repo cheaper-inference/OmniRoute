@@ -494,13 +494,30 @@ function hasRemoteContextReference(value: unknown, depth = 0): boolean {
   return false;
 }
 
+// #20086: bodyBytes() serializes the whole request body; cache per body object so
+// repeated basis creation (sanitizeProviderUsageForRequest default param, etc.)
+// does not re-JSON.stringify on every chunk that carries usage.
+const serializedBodyBytesCache = new WeakMap<object, number | null>();
+
 function getSerializedBodyBytes(body: unknown): number | null {
-  if (!body || typeof body !== "object" || hasRemoteContextReference(body)) return null;
+  if (!body || typeof body !== "object") return null;
+  const cached = serializedBodyBytesCache.get(body);
+  if (cached !== undefined) return cached;
+  if (hasRemoteContextReference(body)) {
+    serializedBodyBytesCache.set(body, null);
+    return null;
+  }
   try {
     const serialized = JSON.stringify(body);
-    if (!serialized) return null;
-    return Buffer.byteLength(serialized, "utf8");
+    if (!serialized) {
+      serializedBodyBytesCache.set(body, null);
+      return null;
+    }
+    const bytes = Buffer.byteLength(serialized, "utf8");
+    serializedBodyBytesCache.set(body, bytes);
+    return bytes;
   } catch {
+    serializedBodyBytesCache.set(body, null);
     return null;
   }
 }
