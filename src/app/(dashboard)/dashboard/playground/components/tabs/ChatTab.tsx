@@ -395,7 +395,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
   const hasAssistantMessage = messages.some((m) => m.role === "assistant");
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-1 flex-col">
       {/* Status bar */}
       <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-bg-alt text-xs text-text-muted">
         <div className="flex items-center gap-2">
@@ -435,9 +435,9 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
       </div>
 
       {/* Messages area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 p-4 flex flex-col gap-4">
         {messages.length === 0 && !loading && (
-          <div className="flex items-center justify-center h-full text-text-muted text-sm">
+          <div className="flex flex-1 items-center justify-center text-text-muted text-sm">
             <div className="text-center space-y-2">
               <Icon name="chat" size={48} className="text-text-muted/30" />
               <p>{t("startConversation")}</p>

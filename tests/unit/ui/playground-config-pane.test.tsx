@@ -36,13 +36,20 @@ function makeConfig() {
 
 function renderPane(
   configState: ReturnType<typeof makeConfig>,
-  setConfigState: ConfigStateSetter
+  setConfigState: ConfigStateSetter,
+  flowScroll = false
 ): HTMLDivElement {
   const el = document.createElement("div");
   document.body.appendChild(el);
   const root = createRoot(el);
   act(() => {
-    root.render(<StudioConfigPane configState={configState} setConfigState={setConfigState} />);
+    root.render(
+      <StudioConfigPane
+        configState={configState}
+        setConfigState={setConfigState}
+        flowScroll={flowScroll}
+      />
+    );
   });
   containers.push({ root, el });
   return el;
@@ -154,6 +161,19 @@ describe("StudioConfigPane", () => {
     expect(classes).toContain("shrink");
     expect(classes).not.toContain("shrink-0");
     expect(classes).toContain("md:shrink-0");
+  });
+
+  it("omits internal scroll and max-height cap when flowScroll is enabled", () => {
+    const el = renderPane(makeConfig(), vi.fn(), true);
+    const aside = el.querySelector("aside");
+    expect(aside).toBeTruthy();
+    const classes = (aside?.className ?? "").split(/\s+/);
+    expect(classes).toContain("flex-col");
+    expect(classes).toContain("w-full");
+    expect(classes).toContain("md:w-72");
+    expect(classes).toContain("md:border-l");
+    expect(classes).not.toContain("overflow-y-auto");
+    expect(classes).not.toContain("max-h-[45vh]");
   });
 
   it("keeps the collapsed rail as a full-width strip below md (#18071)", () => {

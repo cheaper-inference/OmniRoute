@@ -491,8 +491,10 @@ export default function ApiTab(_props: ApiTabProps) {
 
   const emailsVisible = useEmailPrivacyStore((s) => s.emailsVisible);
 
+  // Flows to natural content height without an inner scroller so the outer dashboard shell
+  // owns vertical scrolling on the API tab.
   return (
-    <div className="space-y-5 p-4 overflow-y-auto">
+    <div className="space-y-5 p-4">
       {/* Info Banner */}
       <Alert
         variant="info"

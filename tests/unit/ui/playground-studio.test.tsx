@@ -191,13 +191,20 @@ describe("PlaygroundStudio", () => {
   // #18071: below `md` the config pane stacks under the tab content instead of squeezing it.
   it("stacks the tab content above the config pane below md (#18071)", () => {
     const el = renderStudio();
+    const compareBtn = Array.from(el.querySelectorAll("[role='tab']")).find((b) =>
+      b.textContent?.includes("tabCompare")
+    ) as HTMLButtonElement | undefined;
+    act(() => {
+      compareBtn?.click();
+    });
+
     const aside = el.querySelector("aside");
     const main = aside?.parentElement;
     const classes = (main?.className ?? "").split(/\s+/);
     expect(classes).toContain("flex-col");
     expect(classes).toContain("md:flex-row");
-    // Stacked, the tab content keeps a usable minimum height on short screens and scrolls
-    // (ApiTab has no height of its own); from md it is the clipped flex column it was before.
+    // Stacked on the bounded Compare tab, the tab content keeps a usable minimum height on
+    // short screens and scrolls; from md it is the clipped flex column it was before.
     const content = main?.firstElementChild;
     const contentClasses = (content?.className ?? "").split(/\s+/);
     expect(contentClasses).toContain("min-h-40");
@@ -225,6 +232,62 @@ describe("PlaygroundStudio", () => {
 
     const activeTab = el.querySelector("[role='tab'][aria-selected='true']");
     expect(activeTab?.textContent?.trim()).toContain("tabApi");
+  });
+
+  it("removes inner scroll and height locks on Chat, API, and Build so the outer shell scrolls", () => {
+    const el = renderStudio();
+    const tabButtons = el.querySelectorAll("[role='tab']");
+    const findTab = (name: string) =>
+      Array.from(tabButtons).find((b) => b.textContent?.includes(name)) as
+        HTMLButtonElement | undefined;
+
+    const assertFlowLayout = () => {
+      const studioRoot = el.firstElementChild;
+      const studioClasses = (studioRoot?.className ?? "").split(/\s+/);
+      expect(studioClasses).toContain("min-h-full");
+      expect(studioClasses).not.toContain("overflow-hidden");
+      expect(studioClasses).not.toContain("h-[calc(100vh-4rem)]");
+
+      const aside = el.querySelector("aside");
+      const asideClasses = (aside?.className ?? "").split(/\s+/);
+      expect(asideClasses).not.toContain("overflow-y-auto");
+      expect(asideClasses).not.toContain("max-h-[45vh]");
+
+      const main = aside?.parentElement;
+      const mainClasses = (main?.className ?? "").split(/\s+/);
+      expect(mainClasses).toContain("flex-col");
+      expect(mainClasses).toContain("md:flex-row");
+      expect(mainClasses).not.toContain("overflow-hidden");
+
+      const content = main?.firstElementChild;
+      const contentClasses = (content?.className ?? "").split(/\s+/);
+      expect(contentClasses).toContain("flex");
+      expect(contentClasses).toContain("min-w-0");
+      expect(contentClasses).toContain("flex-1");
+      expect(contentClasses).toContain("flex-col");
+      expect(contentClasses).not.toContain("overflow-y-auto");
+      expect(contentClasses).not.toContain("md:overflow-hidden");
+    };
+
+    // Default tab is Chat.
+    assertFlowLayout();
+
+    act(() => {
+      findTab("tabApi")?.click();
+    });
+    assertFlowLayout();
+
+    act(() => {
+      findTab("tabBuild")?.click();
+    });
+    assertFlowLayout();
+
+    act(() => {
+      findTab("tabCompare")?.click();
+    });
+    const boundedRootClasses = (el.firstElementChild?.className ?? "").split(/\s+/);
+    expect(boundedRootClasses).toContain("overflow-hidden");
+    expect((el.querySelector("aside")?.className ?? "").split(/\s+/)).toContain("overflow-y-auto");
   });
 
   it("switches to Compare tab and marks it active", () => {

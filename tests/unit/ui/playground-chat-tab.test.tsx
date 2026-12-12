@@ -604,4 +604,12 @@ describe("ChatTab", () => {
       () => el.textContent?.includes("The provider returned an error before replying") === true
     );
   });
+
+  it("stretches to fill the studio height without an internal message scrollbar", () => {
+    const el = renderChatTab();
+    const rootClasses = (el.firstElementChild?.className ?? "").split(/\s+/);
+    expect(rootClasses).toContain("flex-1");
+    expect(rootClasses).toContain("flex-col");
+    expect(el.querySelector(".overflow-y-auto")).toBeNull();
+  });
 });

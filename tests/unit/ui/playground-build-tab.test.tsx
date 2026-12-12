@@ -308,4 +308,13 @@ describe("BuildTab", () => {
 
     expect(el.textContent).toContain("JSON mode");
   });
+
+  it("stretches without internal overflow traps across wizard steps", () => {
+    const el = renderBuildTab();
+    const rootClasses = (el.firstElementChild?.className ?? "").split(/\s+/);
+    expect(rootClasses).toContain("flex-1");
+    expect(rootClasses).toContain("flex-col");
+    expect(rootClasses).not.toContain("overflow-hidden");
+    expect(el.querySelector(".overflow-y-auto")).toBeNull();
+  });
 });
