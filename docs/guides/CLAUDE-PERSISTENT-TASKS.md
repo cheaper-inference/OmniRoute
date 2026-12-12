@@ -13,7 +13,7 @@ next step. Claude Code still owns the conversation, turns, tool permissions and 
 ## Start a checklist
 
 Use a release containing this feature. Version 3.8.54 lacks these options. Check
-`omniroute launch --help` before using them. Use Node 24, Claude Code 2.1.346 or later
+`omniroute launch claude --help` before using them. Use Node 24, Claude Code 2.1.346 or later
 and a local OmniRoute launch tied to an existing authenticated key. Use the same private
 data directory for the gateway, launcher and local controls. Anonymous, remote, bare,
 policy-disabled and schema-constrained sessions cannot use this controller.
