@@ -161,6 +161,9 @@ export default function EditConnectionModal({
     newSessionMaxConcurrent: "",
     rpm: "",
     rpd: "",
+    rpdResetMode: "rolling" as "rolling" | "fixed",
+    rpdResetTime: "00:00",
+    rpdWindowHours: "",
     tpm: "",
     tpd: "",
     minTime: "",
@@ -384,6 +387,12 @@ export default function EditConnectionModal({
         rpd:
           connection.rateLimitOverrides?.rpd != null
             ? String(connection.rateLimitOverrides.rpd)
+            : "",
+        rpdResetMode: connection.rateLimitOverrides?.rpdResetMode === "fixed" ? "fixed" : "rolling",
+        rpdResetTime: connection.rateLimitOverrides?.rpdResetTime || "00:00",
+        rpdWindowHours:
+          connection.rateLimitOverrides?.rpdWindowHours != null
+            ? String(connection.rateLimitOverrides.rpdWindowHours)
             : "",
         tpm:
           connection.rateLimitOverrides?.tpm != null
@@ -1450,6 +1459,48 @@ export default function EditConnectionModal({
                       placeholder={t("inherit")}
                       hint={t("rateLimitOverridesRpdHint")}
                     />
+                    {Number(formData.rpd) > 0 && (
+                      <>
+                        <Select
+                          label={t("rateLimitOverridesRpdResetModeLabel")}
+                          value={formData.rpdResetMode}
+                          options={[
+                            { value: "rolling", label: t("rateLimitOverridesRpdResetModeRolling") },
+                            { value: "fixed", label: t("rateLimitOverridesRpdResetModeFixed") },
+                          ]}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              rpdResetMode: e.target.value as "rolling" | "fixed",
+                            })
+                          }
+                          hint={t("rateLimitOverridesRpdResetModeHint")}
+                        />
+                        {formData.rpdResetMode === "fixed" && (
+                          <Input
+                            label={t("rateLimitOverridesRpdResetTimeLabel")}
+                            type="text"
+                            value={formData.rpdResetTime}
+                            onChange={(e) =>
+                              setFormData({ ...formData, rpdResetTime: e.target.value })
+                            }
+                            placeholder="00:00"
+                            hint={t("rateLimitOverridesRpdResetTimeHint")}
+                          />
+                        )}
+                        <NumberInput
+                          label={t("rateLimitOverridesRpdWindowHoursLabel")}
+                          min={1}
+                          max={24}
+                          value={textToNumber(formData.rpdWindowHours)}
+                          onValueChange={(value) =>
+                            setFormData({ ...formData, rpdWindowHours: numberToText(value) })
+                          }
+                          placeholder="24"
+                          hint={t("rateLimitOverridesRpdWindowHoursHint")}
+                        />
+                      </>
+                    )}
                     <NumberInput
                       label={t("rateLimitOverridesTpmLabel")}
                       min={0}
