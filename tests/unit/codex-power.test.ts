@@ -157,3 +157,45 @@ test("simultaneous browser calls partition final answers by connection, effort, 
   }
   assert.notEqual(computeRequestHash(body, "owner:b", {}), baseline);
 });
+
+test("the terminal chat event preserves a reported tier without inferring one", async () => {
+  const { openaiResponsesToOpenAIResponse } =
+    await import("../../open-sse/translator/response/openai-responses.ts");
+  const convert = (tier?: string) =>
+    openaiResponsesToOpenAIResponse(
+      {
+        type: "response.completed",
+        response: {
+          id: "fixture",
+          status: "completed",
+          model: id,
+          output: [],
+          service_tier: tier,
+          usage: sample,
+        },
+      },
+      {}
+    );
+  const terminal = convert("default");
+  assert.equal(codexUsage(model, terminal, "priority", "priority", at).credits, 0.98);
+  assert.equal(codexUsage(model, convert(), "priority", "priority", at).reported, null);
+});
+test("Codex answer keys distinguish connection, configured effort and speed without changing the wire body", async () => {
+  const { scopeCodexCache, generateSignature, outputContractOf } =
+    await import("../../src/lib/semanticCache.ts");
+  const body = { input: [{ role: "user", content: "one" }] };
+  const signature = (connection: string, effort: string, tier: string) => {
+    const snapshot = scopeCodexCache(body, { connection, effort, tier });
+    assert.deepEqual(JSON.parse(JSON.stringify(snapshot)), body);
+    return generateSignature(model, body.input, 0, 1, "owner", outputContractOf(snapshot));
+  };
+  const reference = signature("a", "low", "default");
+  assert.equal(reference, signature("a", "low", "default"));
+  for (const changed of [
+    signature("b", "low", "default"),
+    signature("a", "max", "default"),
+    signature("a", "low", "priority"),
+  ])
+    assert.notEqual(reference, changed);
+  assert.equal(outputContractOf(body), null);
+});

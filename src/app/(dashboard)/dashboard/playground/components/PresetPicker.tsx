@@ -27,6 +27,7 @@ export default function PresetPicker({ configState, setConfigState }: PresetPick
   const t = useTranslations("playground");
   const power = useTranslations("codexPower");
   const { presets, loading, list, create, remove } = usePresets();
+  const [pending, setPending] = useState<{ id: string; from: string; to: string } | null>(null);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [presetName, setPresetName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -37,7 +38,7 @@ export default function PresetPicker({ configState, setConfigState }: PresetPick
     void list();
   }, [list]);
 
-  function handleLoad(presetId: string) {
+  function handleLoad(presetId: string, approved = false) {
     const preset = presets.find((p) => p.id === presetId);
     if (!preset) return;
     if (configState.model && configState.model !== preset.model) {
@@ -45,8 +46,10 @@ export default function PresetPicker({ configState, setConfigState }: PresetPick
         setSaveError(power("pinned"));
         return;
       }
-      if (!window.confirm(power("confirm", { current: configState.model, next: preset.model })))
+      if (!approved || pending?.from !== configState.model || pending.to !== preset.model) {
+        setPending({ id: preset.id, from: configState.model, to: preset.model });
         return;
+      }
     }
     setSaveError(null);
 
@@ -187,6 +190,30 @@ export default function PresetPicker({ configState, setConfigState }: PresetPick
         )}
       </div>
 
+      <Modal
+        isOpen={!!pending}
+        onClose={() => setPending(null)}
+        title={t("loadPreset")}
+        size="sm"
+        footer={
+          <>
+            <Button variant="outline" size="sm" onClick={() => setPending(null)}>
+              {t("cancel")}
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                setPending(null);
+                if (pending) handleLoad(pending.id, true);
+              }}
+            >
+              {t("loadPreset")}
+            </Button>
+          </>
+        }
+      >
+        {pending && power("confirm", { current: pending.from, next: pending.to })}
+      </Modal>
       {/* Save preset modal (kit Dialog via the Modal adapter: focus trap, Escape, portal) */}
       <Modal
         isOpen={saveModalOpen}

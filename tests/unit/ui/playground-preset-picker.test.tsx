@@ -135,8 +135,6 @@ describe("PresetPicker", () => {
   });
 
   it("previews a change of model before applying a preset", async () => {
-    const confirm = vi.fn(() => true);
-    vi.stubGlobal("confirm", confirm);
     vi.stubGlobal("fetch", buildFetchMock(MOCK_PRESETS));
     const setConfig = vi.fn();
     const el = renderPicker(BASE_CONFIG, setConfig);
@@ -150,10 +148,19 @@ describe("PresetPicker", () => {
     const loadBtn = el.querySelector(
       "[aria-label='Load preset \"My preset\"']"
     ) as HTMLButtonElement;
-    if (loadBtn) {
+    expect(loadBtn).toBeTruthy();
+    {
       await act(async () => {
         loadBtn.click();
       });
+      expect(setConfig).not.toHaveBeenCalled();
+      const preview = document.querySelector("[role='dialog']");
+      expect(preview?.textContent).toContain("confirm");
+      const accept = preview?.querySelector<HTMLButtonElement>(
+        "[data-slot='dialog-footer'] button:last-child"
+      );
+      expect(accept).toBeTruthy();
+      await act(async () => accept?.click());
       expect(setConfig).toHaveBeenCalledTimes(1);
       const update = setConfig.mock.calls[0][0] as SetStateAction<ConfigState>;
       const latestConfig: ConfigState = {
@@ -170,7 +177,6 @@ describe("PresetPicker", () => {
       expect(newConfig.reasoning).toEqual(latestConfig.reasoning);
       expect(newConfig.params).toMatchObject({ max_tokens: 2048, temperature: 0.5 });
     }
-    expect(confirm).toHaveBeenCalledTimes(1);
   });
 
   it("opens save modal when Save button is clicked", async () => {

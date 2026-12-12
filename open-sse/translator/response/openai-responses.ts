@@ -1666,6 +1666,9 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
       ...synthesizeCompletedToolItem(state, item),
     ]);
     const finalChunk = buildFinalChunk(state);
+    const reportedTier = data.response?.service_tier;
+    if (typeof reportedTier === "string" && reportedTier.trim())
+      finalChunk.service_tier = reportedTier;
     const before = [...openCallArgs, ...recovered];
     return before.length ? [...before, finalChunk] : finalChunk;
   }

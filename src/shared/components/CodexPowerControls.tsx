@@ -11,6 +11,7 @@ import {
   type Preview,
   type codexUsage,
 } from "@/shared/reasoning/codexPower";
+import type { StreamMetrics } from "@/shared/schemas/playground";
 import Select from "./Select";
 import Toggle from "./Toggle";
 import Button from "./Button";
@@ -61,14 +62,18 @@ function selection(
 }
 function usePreview(value: string, onPreview: Props["onPreview"]) {
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [at] = useState(Date.now);
+  const [at, setAt] = useState(Date.now);
   const [cycle, setCycle] = useState(0);
   const choice = readProfile(value);
   const model = choice?.model;
   useEffect(() => {
     if (!model) return;
-    const controller = new AbortController();
+    let pending: AbortController | undefined;
     const refresh = () => {
+      pending?.abort();
+      const controller = new AbortController();
+      pending = controller;
+      setAt(Date.now());
       readPower(model, controller.signal)
         .catch(() => null)
         .then((result) => {
@@ -78,9 +83,11 @@ function usePreview(value: string, onPreview: Props["onPreview"]) {
         });
     };
     refresh();
+    const timer = window.setInterval(() => setAt(Date.now()), 60_000);
     window.addEventListener("focus", refresh);
     return () => {
-      controller.abort();
+      pending?.abort();
+      window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
   }, [model, cycle, onPreview]);
@@ -314,7 +321,12 @@ function Advanced({
     </details>
   );
 }
-export function CodexUsageLine({ usage }: { usage: ReturnType<typeof codexUsage> | null }) {
+export function CodexUsageLine({
+  metrics,
+}: {
+  metrics: StreamMetrics & { codexUsage?: ReturnType<typeof codexUsage> };
+}) {
+  const usage = metrics.codexUsage;
   const t = useTranslations("codexPower");
   const unknown = t("unknown");
   if (!usage) return null;

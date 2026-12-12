@@ -39,7 +39,11 @@ import {
   acquireTurnExecutionWithWait,
   createTurnInProgressResult,
 } from "./chatCore/turnExecutionGuard.ts";
-import { checkSemanticCache, isSemanticCacheEnabled } from "./chatCore/semanticCache.ts";
+import {
+  checkSemanticCache,
+  isSemanticCacheEnabled,
+  scopeCodexCache,
+} from "./chatCore/semanticCache.ts";
 import { checkLifecycle, resolveLifecycle } from "./chatCore/modelLifecyclePolicy.ts";
 import {
   shouldDefaultAllowClassifier,
@@ -317,6 +321,7 @@ import { buildUpstreamHeadersForExecute as buildUpstreamHeadersForExecuteFor } f
 import {
   applyModelReasoningEffort,
   applyModelServiceTier,
+  getCodexRequestDefaults,
   resolveEffectiveServiceTier as resolveEffectiveServiceTierFor,
   resolveReportedServiceTier as resolveReportedServiceTierFor,
   selectModelServiceTier,
@@ -1326,9 +1331,8 @@ async function handleChatCoreInner({
   // A fallback can have its own defaults, and the existing cache keys do not cover
   // all of these parameters. Keep requests for this provider out of response reuse.
   const semanticCacheEnabled =
-    // Codex account and policy defaults are finalized per attempt. Prefix caching
-    // stays enabled, but semantic answer reuse cannot prove an identical route.
-    provider !== "codex" && modelRequestDefaultsById.size === 0 && isSemanticCacheEnabled(settings, apiKeyInfo);
+    (provider !== "codex" || !!pendingConnId) &&
+    modelRequestDefaultsById.size === 0 && isSemanticCacheEnabled(settings, apiKeyInfo);
 
   const reqLogger = await createRequestLogger(sourceFormat, targetFormat, model, {
     enabled: detailedLoggingEnabled && !videoBridgeObserved,
@@ -1393,12 +1397,22 @@ async function handleChatCoreInner({
   // cache store path runs at Phase 9.1 (non-streaming) / Phase 9.2 (streaming).
   // Without this snapshot, the write-time signature differs from the read-time
   // one, producing 0% hit rate. (#cache-signature-asymmetry)
-  const bodyForCacheWrite = body;
+  const bodyForCacheWrite = provider === "codex" && semanticCacheEnabled
+    ? scopeCodexCache(body, {
+        connection: pendingConnId,
+        project: credentials?.projectId,
+        workspace: credentials?.providerSpecificData?.workspaceId,
+        account: credentials?.providerSpecificData?.accountId,
+        defaults: getCodexRequestDefaults(credentials?.providerSpecificData),
+        originModel, resolvedThinkingEffort, defaultThinkingEffort,
+        tier: effectiveServiceTier,
+      })
+    : body;
 
   // ── Phase 9.1: Semantic cache check (temp=0, any streaming mode) ──
   const cacheHit = await checkSemanticCache({
     semanticCacheEnabled,
-    body,
+    body: bodyForCacheWrite,
     clientRawRequest,
     model,
     provider,
@@ -2953,7 +2967,7 @@ async function handleChatCoreInner({
 
   const dedupRequestBody: Record<string, unknown> = {
     ...translatedBody,
-    ...(provider==="codex"?{service_tier:effectiveServiceTier}:{}),
+    ...(provider === "codex" ? { service_tier: effectiveServiceTier } : {}),
     model: `${provider}/${model}`,
     stream,
   };

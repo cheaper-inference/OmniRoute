@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createHmac } from "node:crypto";
 import { cookies } from "next/headers";
 import { getRawProviderConnections } from "@/lib/db/providers";
@@ -17,8 +18,16 @@ import {
 } from "@/shared/utils/dashboardSessionToken";
 import { createLogger } from "@/shared/utils/logger";
 const log = createLogger("codex-power");
+const cors = {
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+const modelQuery = z.tuple([z.string().max(128).transform(readProfile)]);
+export function OPTIONS() {
+  return new Response(null, { status: 204, headers: cors });
+}
 const reply = (value: unknown, status = 200) =>
-  Response.json(value, { status, headers: { "Cache-Control": "private, no-store" } });
+  Response.json(value, { status, headers: { ...cors, "Cache-Control": "private, no-store" } });
 function shared(values: (string | null | undefined)[]) {
   return values.length && values.every((v) => v === values[0]) ? (values[0] ?? null) : null;
 }
@@ -33,7 +42,7 @@ export async function GET(request: Request) {
     );
     if (!secret || !session?.jti) return reply({}, 401);
     const query = new URL(request.url).searchParams;
-    const choice = readProfile(query.get("model") ?? "");
+    const choice = modelQuery.safeParse(query.getAll("model")).data?.[0];
     if (!choice) return reply({}, 400);
     const model = choice.model;
     const id = model.split("/")[1];

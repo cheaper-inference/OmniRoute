@@ -67,7 +67,7 @@ const { default: ChatTab } =
 
 function makeConfig(
   systemPrompt = "You are a helpful assistant.",
-  endpoint: "chat.completions" | "images" = "chat.completions"
+  endpoint: "chat.completions" | "images" | "responses" = "chat.completions"
 ) {
   return {
     endpoint,
@@ -300,6 +300,59 @@ describe("ChatTab", () => {
 
     expect(el.textContent).toContain("Image prompt was rejected");
     fetchSpy.mockRestore();
+  });
+
+  it("preserves the previous answer if a Codex preset is stale on regeneration", async () => {
+    const model = "cx/gpt-6.3-astra";
+    const preview = { model, revision: "one", efforts: ["max"], speeds: [] };
+    const config = {
+      ...makeConfig(),
+      model,
+      power: preview,
+      params: { ...DEFAULT_PARAMS, effort: "max" },
+    };
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json(preview))
+      .mockResolvedValueOnce(buildSseResponse("Prior answer"))
+      .mockResolvedValueOnce(Response.json({ ...preview, revision: "two" }));
+    const el = renderChatTab(config);
+    await sendMessage(el, "Check status");
+    await waitFor(() => !!el.textContent?.includes("Prior answer"));
+    const regenerate = Array.from(el.querySelectorAll("button")).find(
+      (b) =>
+        b.getAttribute("aria-label")?.includes("Regenerate") ||
+        b.textContent?.includes("Regenerate") ||
+        b.title.includes("Regenerate")
+    );
+    expect(regenerate).toBeTruthy();
+    await act(async () => regenerate?.click());
+    expect(spy).toHaveBeenCalledTimes(3);
+    expect(el.textContent).toContain("Prior answer");
+    spy.mockRestore();
+  });
+
+  it("keeps the actual reported tier and estimate with the Codex Responses answer", async () => {
+    const spy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        buildRawSseResponse([
+          'data: {"type":"response.output_text.delta","delta":"First turn"}\n\n',
+          'data: {"type":"response.completed","response":{"service_tier":"default","usage":{"input_tokens":10000,"input_tokens_details":{"cached_tokens":8000},"output_tokens":500}}}\n\n',
+        ])
+      );
+    const el = renderChatTab({ ...makeConfig(), model: "cx/gpt-6.3-astra", endpoint: "responses" });
+    await sendMessage(el, "Respond");
+    await waitFor(() => !!el.textContent?.includes("First turn"));
+    expect(el.textContent).toContain("Estimated credits 0.98");
+    expect(el.textContent).toContain("Provider reported default");
+    expect(el.textContent).toContain("$0.0392");
+    expect(spy.mock.calls[0][0]).toBe("/api/v1/responses");
+    const sent = JSON.parse(String(spy.mock.calls[0][1]?.body));
+    expect(sent.model).toBe("cx/gpt-6.3-astra");
+    expect(sent.reasoning).toBeUndefined();
+    expect(sent.service_tier).toBeUndefined();
+    spy.mockRestore();
   });
 
   it("uses native Responses protocol for ChatGPT Web Codex models", async () => {

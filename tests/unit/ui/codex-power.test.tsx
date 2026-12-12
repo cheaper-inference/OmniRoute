@@ -61,3 +61,45 @@ it("preserves the exact Claude model, previews a key override and disables stale
     await act(async () => root.unmount());
   }
 });
+
+it("keeps the newest preview when a previous focus request finishes later", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const model = "cx/gpt-6.3-astra";
+  const notices = vi.fn();
+  const pending: Array<(r: Response) => void> = [];
+  const preview = (revision: string) =>
+    Response.json({
+      ...selectPower(model, [
+        { id: "gpt-6.3-astra", discoverySource: "live", serviceTiers: [{ id: "priority" }] },
+      ]),
+      plan: "business",
+      revision,
+    });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => new Promise<Response>((resolve) => pending.push(resolve)))
+  );
+  const root = createRoot(document.createElement("div"));
+  try {
+    await act(async () =>
+      root.render(
+        <CodexPowerControls
+          value={model}
+          pinned={false}
+          onChange={() => {}}
+          onPin={() => {}}
+          onPreview={notices}
+        />
+      )
+    );
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await act(async () => pending[1](preview("new")));
+    await act(async () => pending[0](preview("old")));
+    expect(notices).toHaveBeenCalledTimes(1);
+    expect(notices.mock.calls[0][0].revision).toBe("new");
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

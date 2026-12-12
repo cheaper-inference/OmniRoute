@@ -171,12 +171,17 @@ export default function StudioConfigPane({ configState, setConfigState }: Studio
       ),
     [setConfigState]
   );
+  function clearReasoning(current: PlaygroundParams) {
+    const params = { ...current, effort: "", thinking: false };
+    delete params.codexSpeed;
+    return params;
+  }
   const changeModel = (model: string) =>
     setConfigState((current) => ({
       ...current,
       model,
       power: null,
-      params: { ...current.params, effort: "", codexSpeed: "", thinking: false },
+      params: clearReasoning(current.params),
     }));
 
   if (collapsed) {
@@ -247,7 +252,7 @@ export default function StudioConfigPane({ configState, setConfigState }: Studio
               provider: nextProvider,
               model: "",
               power: null,
-              params: { ...current.params, effort: "", codexSpeed: "", thinking: false },
+              params: clearReasoning(current.params),
             }));
           }}
           disabled={configState.pinned || loadingProviders}

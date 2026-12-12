@@ -1,3 +1,9 @@
+---
+title: "Preview Codex settings and usage"
+version: 3.8.56
+lastUpdated: 2026-12-12
+---
+
 # Preview Codex settings and usage
 
 Install an OmniRoute version with the Power controls and the [Codex discovery update](https://github.com/cheaper-inference/OmniRoute/pull/22735). Sign in to the dashboard. In Providers, refresh the model list for your existing Codex connections. The preview uses stored results and never starts discovery by itself.

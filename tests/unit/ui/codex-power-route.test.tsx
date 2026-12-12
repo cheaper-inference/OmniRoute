@@ -33,7 +33,7 @@ vi.mock("@/lib/db/models", () => ({
     },
   ],
 }));
-const { GET } = await import("../../../src/app/api/playground/codex-power/route");
+const { GET, OPTIONS } = await import("../../../src/app/api/playground/codex-power/route");
 it("checks all accounts and invalidates the revision on owner, epoch or capability change", async () => {
   const read = () =>
     GET(new Request("http://localhost/api/playground/codex-power?model=cx/gpt-6.3-astra"));
@@ -52,4 +52,14 @@ it("checks all accounts and invalidates the revision on owner, epoch or capabili
   expect((await (await read()).json()).speeds).toEqual(["default"]);
   data.user = "";
   expect((await read()).status).toBe(401);
+});
+
+it("handles preflight privately and refuses duplicate model parameters", async () => {
+  data.user = "user";
+  const url = "http://localhost/api/playground/codex-power?model=cx/gpt-6.3-astra";
+  const preflight = await OPTIONS();
+  expect(preflight.headers.get("access-control-allow-methods")).toContain("GET");
+  expect(preflight.headers.get("access-control-allow-origin")).toBeNull();
+  expect((await GET(new Request(url + "&model=cx/gpt-6.2-sol"))).status).toBe(400);
+  expect((await GET(new Request(url + "-persistent"))).status).toBe(400);
 });

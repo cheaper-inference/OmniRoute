@@ -60,6 +60,7 @@ interface ChatTabProps {
  */
 export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) {
   const t = useTranslations("playground");
+  const powerText = useTranslations("codexPower");
   const pricing = getModelPricing(configState.model);
   const streamMetrics = useStreamMetrics(pricing ?? undefined);
 
@@ -68,8 +69,6 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [responseStatus, setResponseStatus] = useState<number | null>(null);
-  const powerText = useTranslations("codexPower");
-  const [totals, setTotals] = useState<ReturnType<typeof codexUsage> | null>(null);
   const [responseDuration, setResponseDuration] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -143,7 +142,6 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
     setLoading(true);
     setError(null);
     setResponseStatus(null);
-    setTotals(null);
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -166,12 +164,12 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
     try {
       const fetchHeaders: Record<string, string> = { "Content-Type": "application/json" };
       const chatEndpoint = isChatCompletionsEndpoint(configState.endpoint);
-      const nativeCodex = isNativeCodexPlaygroundModel(configState.model);
-      const imageEndpoint = configState.endpoint === "images" && !nativeCodex;
-      const nativeCodexTurnId = nativeCodex ? crypto.randomUUID() : "";
-      if (nativeCodex) fetchHeaders.Originator = "codex_omniroute_playground";
+      const nativeBridge = isNativeCodexPlaygroundModel(configState.model);
+      const imageEndpoint = configState.endpoint === "images" && !nativeBridge;
+      const nativeCodexTurnId = nativeBridge ? crypto.randomUUID() : "";
+      if (nativeBridge) fetchHeaders.Originator = "codex_omniroute_playground";
       if (imageEndpoint) fetchHeaders[PLAYGROUND_IMAGE_STREAM_HEADER] = "1";
-      const requestBody = nativeCodex
+      const requestBody = nativeBridge
         ? buildNativeCodexPlaygroundRequest({
             model: configState.model,
             messages: buildApiMessages(chatMessages),
@@ -193,12 +191,16 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
       if (choice && (chatEndpoint || responses)) {
         const effort = choice.effort || configState.params.effort || "";
         if (effort || requested) {
-          const fresh = await readPower(choice.model, controller.signal);
-          if (!fresh || fresh.revision !== configState.power?.revision)
-            throw Error(powerText("stale"));
           try {
+            const fresh = await readPower(choice.model, controller.signal);
+            if (!fresh || fresh.revision !== configState.power?.revision)
+              throw Error(powerText("stale"));
             dispatchPower(fresh, effort, requested);
-          } catch {
+          } catch (error) {
+            // The preview did not reach inference. Keep the prior answer on
+            // regeneration and remove only the unsent placeholder on a new turn.
+            setMessages(() => (appendIndex === undefined ? chatMessages : messages));
+            if (controller.signal.aborted) throw error;
             throw Error(powerText("stale"));
           }
         }
@@ -217,7 +219,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
         if (requested && !choice.speed) requestBody.service_tier = requested;
       }
       let res = await fetch(
-        nativeCodex ? "/api/v1/responses" : resolveChatTabRequestPath(configState.endpoint),
+        nativeBridge ? "/api/v1/responses" : resolveChatTabRequestPath(configState.endpoint),
         {
           method: "POST",
           headers: fetchHeaders,
@@ -225,6 +227,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
           signal: controller.signal,
         }
       );
+      const nativeCodex = nativeBridge || responses;
       if (imageEndpoint) {
         res = await restorePlaygroundImageResponse(res, controller.signal);
       }
@@ -244,7 +247,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
         return;
       }
 
-      if (!chatEndpoint && !nativeCodex && !responses) {
+      if (!chatEndpoint && !nativeCodex) {
         const rawText = await res.text();
         let images: PlaygroundImageResult[] = [];
         if (configState.endpoint === "images") {
@@ -270,10 +273,10 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
         return;
       }
 
-      let lastUsage: ReturnType<typeof codexUsage> | null = null;
       let firstChunk = true;
       const reader = res.body?.getReader();
       const decoder = new TextDecoder();
+      let lastUsage: ReturnType<typeof codexUsage> | null = null;
       let assistantResponse = "";
       let usageData: { prompt_tokens?: number; completion_tokens?: number } | undefined;
       // KEA-9392: a turn that fails after the response is committed to 200 reports the failure
@@ -310,12 +313,11 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
                   };
                 };
                 streamError ??= readStreamError(parsed);
-                const delta =
-                  nativeCodex || responses
-                    ? parsed.type === "response.output_text.delta"
-                      ? (parsed.delta ?? "")
-                      : ""
-                    : (parsed.choices?.[0]?.delta?.content ?? "");
+                const delta = nativeCodex
+                  ? parsed.type === "response.output_text.delta"
+                    ? (parsed.delta ?? "")
+                    : ""
+                  : (parsed.choices?.[0]?.delta?.content ?? "");
                 if (delta) {
                   assistantResponse += delta;
                   streamMetrics.onChunk(1);
@@ -338,7 +340,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
                 }
                 if (parsed.usage) {
                   usageData = parsed.usage;
-                } else if ((nativeCodex || responses) && parsed.response?.usage) {
+                } else if (nativeCodex && parsed.response?.usage) {
                   usageData = {
                     prompt_tokens: parsed.response.usage.input_tokens,
                     completion_tokens: parsed.response.usage.output_tokens,
@@ -366,15 +368,18 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
       }
 
       streamMetrics.finish(usageData);
-      setTotals(lastUsage);
       // metrics state will update asynchronously; snapshot from refs via computeMetrics directly
       const metricsSnapshot = streamMetrics.metrics;
+      // Keep each estimate on its own answer when a chat is switched or regenerated.
+      const messageMetrics = lastUsage
+        ? { ...metricsSnapshot, codexUsage: lastUsage }
+        : metricsSnapshot;
 
       // Attach metrics to the assistant message
       setMessages((prev) => {
         const next = [...prev];
         const idx = appendIndex !== undefined ? appendIndex : next.length - 1;
-        next[idx] = { ...next[idx], metrics: metricsSnapshot };
+        next[idx] = { ...next[idx], metrics: messageMetrics };
         return next;
       });
 
@@ -428,7 +433,6 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
     setMessages([]);
     setError(null);
     setResponseStatus(null);
-    setTotals(null);
     setResponseDuration(null);
     streamMetrics.reset();
   };
@@ -531,6 +535,7 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
                     tokensOut={msg.metrics.tokensOut}
                     costUsd={msg.metrics.costUsd}
                   />
+                  <CodexUsageLine metrics={msg.metrics} />
                 </div>
               )}
             </div>
@@ -553,7 +558,6 @@ export default function ChatTab({ configState, onMetricsUpdate }: ChatTabProps) 
           </div>
         )}
 
-        <CodexUsageLine usage={totals} />
         {error && <Notice variant="critical">{error}</Notice>}
 
         <div ref={messagesEndRef} />
