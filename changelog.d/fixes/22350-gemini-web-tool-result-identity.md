@@ -1,0 +1,1 @@
+- Gemini Web keeps assistant text and call IDs intact in buffered tool replies and retains empty tool results in conversation history. Validating calls against the active tool contract (own-line envelope outside code blocks, current binding, declared tool and argument schema) is opt-in through the `GEMINI_WEB_STRICT_TOOL_BINDING` feature flag (default off).
