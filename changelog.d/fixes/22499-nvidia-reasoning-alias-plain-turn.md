@@ -1,0 +1,1 @@
+- **fix(translator):** strip the `reasoning` alias from plain assistant turns so NVIDIA NIM no longer rejects the request with `duplicate field reasoning_content` ([#22499](https://github.com/cheaper-inference/OmniRoute/pull/22499)) — thanks @fabioluissilva
