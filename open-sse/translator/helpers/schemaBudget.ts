@@ -31,6 +31,32 @@ export function createSchemaBudget(limits: Partial<SchemaLimits> = {}): SchemaBu
   return { limits: { ...SCHEMA_LIMITS, ...limits }, nodes: 0, bytes: 0 };
 }
 
+/**
+ * Reject a schema nested deeper than `maxDepth` BEFORE any recursive pass walks it.
+ *
+ * `cloneSchemaValue()` and `inlineLocalSchemaRefs()` recurse once per nesting level, and
+ * the `$ref` meter only charges nodes produced by reference expansion, so a plain deeply
+ * nested schema (no `$ref`) was never depth-checked: past roughly a thousand levels V8
+ * throws RangeError and the request becomes a 500 for a purely client-side shape
+ * on every combo target. The walk is iterative, so the check itself cannot overflow.
+ */
+export function assertSchemaNestingDepth(
+  schema: unknown,
+  location = "schema",
+  maxDepth: number = SCHEMA_LIMITS.maxDepth
+): void {
+  const stack: Array<{ value: unknown; depth: number }> = [{ value: schema, depth: 0 }];
+  while (stack.length > 0) {
+    const { value, depth } = stack.pop() as { value: unknown; depth: number };
+    if (!value || typeof value !== "object") continue;
+    if (depth > maxDepth) throw new SchemaPreparationError("schema_depth", location);
+    const children = Array.isArray(value) ? value : Object.values(value);
+    for (const child of children) {
+      if (child && typeof child === "object") stack.push({ value: child, depth: depth + 1 });
+    }
+  }
+}
+
 /** Per-schema meter that also charges the request-wide budget. */
 export function createSchemaMeter(budget: SchemaBudget, location: string): SchemaMeter {
   const { limits } = budget;
