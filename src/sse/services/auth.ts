@@ -8,6 +8,7 @@ export type { CredentialSelectionOptions } from "./credentialSelectionOptions";
 import {
   canUseQoderImageCredentials,
   qoderSupportsCallerTools,
+  qoderSupportsLegacyFunctions,
 } from "@omniroute/open-sse/services/qoderCapabilities";
 import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
 import { randomUUID } from "crypto";
@@ -1067,6 +1068,13 @@ function filterQoderCredentialCapabilities(
 ): ProviderConnectionView[] {
   if (provider !== "qoder") return connections;
   if (options.requireQoderImagePat) return connections.filter(canUseQoderImageCredentials);
+  // Legacy `functions` prefers a connection that can answer them (a DashScope key). When none is
+  // left (a pinned or forced opted-in PAT, an opted-in-only pool) the tool-capable set is kept,
+  // so the qoder2api executor answers with its 400 that asks for `tools`, not "no credentials".
+  if (options.requireLegacyFunctions) {
+    const legacyCapable = connections.filter(qoderSupportsLegacyFunctions);
+    if (legacyCapable.length > 0) return legacyCapable;
+  }
   if (options.requireToolCalling) return connections.filter(qoderSupportsCallerTools);
   return connections;
 }

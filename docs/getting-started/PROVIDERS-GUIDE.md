@@ -312,6 +312,49 @@ restriction concerns tools supplied by the API caller, not any internal tools th
 CLI might use itself. An HTTP key does not guarantee every model supports tools; normal
 model capability checks still apply.
 
+#### Optional: serve a PAT connection through a qoder2api gateway
+
+[qoder2api](https://github.com/shuishuipingan/qoder2api-hub) is a separate, self-hosted
+gateway that holds its own Qoder accounts and exposes an OpenAI-compatible
+`/v1/chat/completions` with caller tools, image input and incremental streaming. A Qoder
+connection can route to it instead of `qodercli`:
+
+1. Run qoder2api and add your Qoder account to it (see its README). By default it listens
+   on `http://127.0.0.1:8790`. This integration was verified against qoder2api
+   [v1.10.7](https://github.com/shuishuipingan/qoder2api-hub/releases/tag/v1.10.7); pin
+   that release rather than `latest`, for example
+   `ghcr.io/shuishuipingan/qoder2api-hub:1.10.7@sha256:38a7b7a43c6088285c51062277e3d707831f3e4a26c985f058fe9ed2d555b008`,
+   and set `QD_UPDATE_DISABLE=1` so the gateway does not update itself. Re-check this
+   route before moving to a newer qoder2api release.
+2. Point OmniRoute at it with `QODER2API_URL`, and set `QODER2API_KEY` when the gateway
+   requires a key. `QODER2API_REALM` (`cn` or `intl`) is optional.
+3. Set `providerSpecificData.qoder2apiMode` to `"passthrough"` on the Qoder connection,
+   for example with `PUT /api/providers/{id}`.
+
+That connection is then routed to the gateway: requests with `tools` or images are no
+longer excluded from it, and the model id is sent unchanged. OmniRoute sends only the
+gateway key, never the connection's PAT; the gateway signs upstream calls with the
+accounts it manages. Connections without the field keep the `qodercli` transport
+described above. The connection test (dashboard and scheduled health checks) asks the
+gateway for `GET /v1/models` instead of running `qodercli`, so the host does not need
+`qodercli` installed.
+
+Errors from the gateway count against the Qoder connection like any upstream error, so a
+wrong `QODER2API_KEY` (401) or a gateway rate limit (429) can put that connection into
+cooldown. On chat requests, an unusable `QODER2API_URL` is reported as
+`qoder2api_config_invalid` and treated as local configuration: no cooldown and no
+circuit-breaker count. The connection test reports it as a failed test. If a connection
+also sets `cliproxyapiMode` or `darioMode`, those routes take precedence. Requests that
+still use the legacy `functions` field skip opted-in connections and go to a DashScope key
+when the pool has one; when only opted-in connections are available (or the request is
+pinned to one), it gets a 400 that asks for `tools` instead. A gateway host whose DNS answer is a cloud-metadata address is refused
+when the connection is made.
+
+qoder2api is not an official Qoder client: it re-implements Qoder's request signing and
+client fingerprint. Check Qoder's terms for your account before enabling it. Model
+validation from the dashboard is skipped for opted-in connections, as it is for
+CLIProxyAPI and Dario routing.
+
 Browser OAuth is available only when the administrator configures all five settings:
 `QODER_OAUTH_AUTHORIZE_URL`, `QODER_OAUTH_TOKEN_URL`, `QODER_OAUTH_USERINFO_URL`,
 `QODER_OAUTH_CLIENT_ID`, and `QODER_OAUTH_CLIENT_SECRET`. They default to empty; an
@@ -320,8 +363,10 @@ that the browser sign-in flow is ready.
 
 Implementation references: [Qoder executor](../../open-sse/executors/qoder.ts),
 [CLI runtime](../../open-sse/services/qoderCli.ts), and
-[OAuth configuration](../../src/lib/oauth/constants/oauth.ts). Incremental PAT streaming
-and a configurable timeout are separate enhancements; this behavior does not promise them.
+[OAuth configuration](../../src/lib/oauth/constants/oauth.ts) and
+[qoder2api executor](../../open-sse/executors/qoder2api.ts). Incremental PAT streaming
+and a configurable timeout on the `qodercli` transport are separate enhancements; this
+behavior does not promise them.
 
 ### Groq
 

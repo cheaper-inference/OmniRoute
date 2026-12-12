@@ -62,6 +62,7 @@ const GUARDED_EXECUTORS: Record<string, number> = {
   "ninerouter.ts": 1, // healthCheck GET
   "nlpcloud.ts": 0,
   "oneminai.ts": 0,
+  "qoder2api.ts": 0,
 };
 
 const BARE_FETCH = /(^|[^.\w])fetch\(/;

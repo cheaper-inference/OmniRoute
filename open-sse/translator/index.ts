@@ -42,6 +42,7 @@ import { hoistLeadingSystemMessage } from "./helpers/strictSystemHoist.ts";
 import { ensurePoeUserTurnHasText } from "./helpers/poeImageOnlyUserTurn.ts";
 import { acceptsInlineToolAdditions, hoistToolAdditions } from "./helpers/claudeDeferredTools.ts";
 import { ownMessages } from "./helpers/callerMessages.ts";
+import { isQoder2apiModeEnabled, liftLegacyHistory } from "../services/qoderCapabilities.ts";
 import { isStrictResponsesToolHistoryEnabled } from "./helpers/responsesToolHistory.ts";
 import {
   buildAssistantMessageCacheKey,
@@ -406,6 +407,14 @@ export function translateRequest(
   let result = ownMessages(
     normalizeReasoningRequest(hoistDeferredTools ? hoistToolAdditions(body) : body, provider)
   );
+  // An opted-in qoder2api connection reads only tool messages, and the shared OpenAI filter
+  // below drops an empty-content legacy `function_call` turn, orphaning its result. Pair the
+  // legacy history first, on that route only.
+  const connectionData = (credentials as { providerSpecificData?: unknown } | null)
+    ?.providerSpecificData as Record<string, unknown> | null | undefined;
+  if (provider === "qoder" && isQoder2apiModeEnabled(connectionData) && result?.messages) {
+    result = { ...result, messages: liftLegacyHistory(result.messages) };
+  }
   const use9CharId = options?.normalizeToolCallId === true;
   const preserveDeveloperRole = options?.preserveDeveloperRole;
   const connectionCacheOverride = resolveConnectionCacheOverride(
