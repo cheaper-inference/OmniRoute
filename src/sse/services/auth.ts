@@ -250,7 +250,7 @@ import {
   getNextFromDeckSync,
   planNextFromDeckSync,
 } from "@/shared/utils/shuffleDeck";
-import { shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
+import { getProbeConnectionId, shouldIsolateProbeFailures } from "@/shared/utils/probeOrigin";
 import {
   applyExclusiveConnectionLeasePolicy,
   invalidateManagedConnectionLease,
@@ -1101,6 +1101,20 @@ export async function getProviderCredentials(
     return null;
   }
 
+  const probeConnectionId = getProbeConnectionId();
+  if (probeConnectionId) {
+    if (
+      probeConnectionId === SYNTHETIC_NOAUTH_CONNECTION_ID ||
+      (allowedConnections && !allowedConnections.includes(probeConnectionId))
+    ) {
+      return null;
+    }
+    allowedConnections = [probeConnectionId];
+    // Ordinary forced pins can yield to affinity, cooldowns or quota. Keep the
+    // probe inside the selected account's pool and leave conversation pins alone.
+    options = { ...options, forcedConnectionId: probeConnectionId, sessionKey: null };
+  }
+
   const selectionLock = options._leaseRetryWithLockHeld
     ? null
     : createSelectionLock(getSelectionMutexKey(provider, options));
@@ -1229,7 +1243,11 @@ export async function getProviderCredentials(
         ? activeInventoryConnections
         : connections;
     let explicitProbeKind: "probe" | "suppressed" | "skip" = "skip";
-    if (forcedConnectionId && !connections.some((c) => c.id === forcedConnectionId)) {
+    if (
+      !probeConnectionId &&
+      forcedConnectionId &&
+      !connections.some((c) => c.id === forcedConnectionId)
+    ) {
       const pinnedRaw = await getCachedProviderConnectionById(forcedConnectionId);
       const candidate = pinnedRaw ? toProviderConnection(pinnedRaw) : null;
       const pinnedRow =

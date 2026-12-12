@@ -88,6 +88,7 @@ export async function POST(request: Request) {
       providerId,
       modelId,
       ...(connectionId ? { connectionId } : {}),
+      selectedAccountOnly: true,
       timeoutMs:
         providerId.trim().toLowerCase() === "nvidia"
           ? NVIDIA_SINGLE_TEST_TIMEOUT_MS

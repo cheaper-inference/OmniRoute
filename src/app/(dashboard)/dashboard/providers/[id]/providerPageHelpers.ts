@@ -987,6 +987,15 @@ export function normalizeAndValidateHttpBaseUrl(
 // PassthroughModelsSection test-all helpers (Issue #3610)
 // ---------------------------------------------------------------------------
 
+export function getProviderModelTestId(
+  modelId: string,
+  currentModelId: string,
+  pageProviderId: string,
+  testProviderId: string
+): string {
+  return pageProviderId === testProviderId ? currentModelId : `${testProviderId}/${modelId}`;
+}
+
 /**
  * Builds the JSON body for a single-model batch-test request.
  * When `autoHideFailed` is true the server will persist the hide,
