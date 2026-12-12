@@ -1,0 +1,325 @@
+"use client";
+
+import { useEffect, useState, useCallback, useRef } from "react";
+import { useTranslations } from "next-intl";
+import Button from "@/shared/components/Button";
+import Modal, { ConfirmModal, TALL_MODAL_PROPS } from "@/shared/components/Modal";
+import type { RunnerGrant, Schedule } from "@/lib/jobRegistry/projectPlan";
+import { ProjectScheduleForm } from "./ProjectScheduleForm";
+
+type Snapshot = { owner: string; grants: RunnerGrant[]; schedules: Schedule[] };
+type Confirmation = { row: Schedule; action: "resume" | "remove" };
+const endpoint = "/api/jobs/projects";
+function reference(row?: Schedule) {
+  return row ? { id: row.id, revision: row.revision } : {};
+}
+
+function useSchedules() {
+  const [open, setOpen] = useState(false);
+  const [data, setData] = useState<Snapshot>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [edit, setEdit] = useState<Schedule | "new">();
+  const [confirm, setConfirm] = useState<Confirmation>();
+  const sequence = useRef(0);
+  const reload = useCallback(async () => {
+    const request = ++sequence.current;
+    try {
+      const response = await fetch(endpoint, { cache: "no-store" });
+      if (!response.ok) throw new Error("Local session required");
+      const next: Snapshot = await response.json();
+      if (request === sequence.current) {
+        setData(next);
+        setError(false);
+      }
+    } catch {
+      if (request === sequence.current) {
+        setData(undefined);
+        setError(true);
+      }
+    }
+  }, []);
+  useEffect(() => {
+    if (!open || edit || busy || confirm) return;
+    const active = sequence;
+    void Promise.resolve().then(reload);
+    const interval = setInterval(() => void reload(), 10000);
+    return () => {
+      clearInterval(interval);
+      active.current++;
+    };
+  }, [open, busy, edit, confirm, reload]);
+  const close = () => {
+    setOpen(false);
+    setEdit(undefined);
+    setConfirm(undefined);
+    setData(undefined);
+    setError(false);
+  };
+  const mutate = async (input: object) => {
+    setBusy(true);
+    setError(false);
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+      if (!response.ok) throw new Error("Schedule unavailable");
+      setEdit(undefined);
+    } catch {
+      setError(true);
+    } finally {
+      setConfirm(undefined);
+      setBusy(false);
+    }
+  };
+  return {
+    open,
+    setOpen,
+    data,
+    busy,
+    error,
+    edit,
+    setEdit,
+    confirm,
+    setConfirm,
+    reload,
+    close,
+    mutate,
+  };
+}
+type Controls = ReturnType<typeof useSchedules>;
+const useLabels = () => useTranslations("orchestration.schedules");
+
+function RunActions({
+  schedule,
+  online,
+  controls,
+}: {
+  schedule: Schedule;
+  online: boolean;
+  controls: Controls;
+}) {
+  const t = useLabels();
+  const { busy, setEdit, mutate, setConfirm } = controls;
+  const { lease, paused } = schedule;
+  const locked = busy || !!lease || schedule.unreported;
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={!online || locked}
+        onClick={() => setEdit(schedule)}
+      >
+        {t("edit")}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={!online || locked || paused}
+        onClick={() => void mutate({ action: "test", ...reference(schedule) })}
+      >
+        {t("test")}
+      </Button>
+      {paused ? (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!online || locked}
+          onClick={() => setConfirm({ row: schedule, action: "resume" })}
+        >
+          {t("resume")}
+        </Button>
+      ) : (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy || schedule.unreported}
+          onClick={() => void mutate({ action: "pause", ...reference(schedule) })}
+        >
+          {t("pause")}
+        </Button>
+      )}
+      <Button
+        variant="destructive-ghost"
+        size="sm"
+        disabled={locked}
+        onClick={() => setConfirm({ row: schedule, action: "remove" })}
+      >
+        {t("remove")}
+      </Button>
+    </div>
+  );
+}
+function isOnline({ plan }: Schedule, grants: RunnerGrant[]) {
+  return grants.some(
+    (g) =>
+      g.project === plan.project &&
+      g.model === plan.model &&
+      g.connection === plan.connection &&
+      g.runner === plan.runner &&
+      g.limit >= plan.credits &&
+      (g.current || plan.workspace === "worktree")
+  );
+}
+function ScheduleDetails({
+  schedule,
+  controls,
+  grants,
+}: {
+  schedule: Schedule;
+  controls: Controls;
+  grants: RunnerGrant[];
+}) {
+  const t = useLabels();
+  const online = isOnline(schedule, grants);
+  const { id, project, plan, lease, last, revision, paused } = schedule;
+  const state = paused ? "paused" : lease ? "running" : online ? "online" : "offline";
+  return (
+    <section key={id} className="space-y-2 border-t border-border pt-4 text-sm">
+      <h3 className="font-semibold break-words">
+        {project} · {t(state)} · {t("revision", { revision })}
+      </h3>
+      <p className="break-words whitespace-pre-wrap">{plan.task}</p>
+      <p>
+        {plan.cron} · {plan.timezone} · {t(plan.missed)}
+      </p>
+      {!paused && (
+        <p>
+          {t("next", {
+            time: new Date(schedule.next).toLocaleString(undefined, {
+              timeZone: plan.timezone,
+              timeZoneName: "short",
+            }),
+          })}
+        </p>
+      )}
+      <p className="break-words">
+        {plan.runner === "git"
+          ? t("git")
+          : t("controller", {
+              model: plan.model!,
+              connection: plan.connection!,
+            })}{" "}
+        · {t(plan.workspace)}
+      </p>
+      <p>
+        {t("limits", { credits: plan.credits, deadline: plan.deadline })} · {t(plan.notify)} ·{" "}
+        {t(plan.destination)}
+      </p>
+      {last && (
+        <a
+          className="inline-block underline"
+          href={endpoint + "?evidence=" + last.id}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {t("evidence")} · {t(last.status)}
+        </a>
+      )}
+      {last?.retained && <p>{t("retained", { id: last.id })}</p>}
+      <RunActions schedule={schedule} controls={controls} online={online} />
+    </section>
+  );
+}
+function ScheduleList({ data, controls }: { data: Snapshot; controls: Controls }) {
+  const { busy, setEdit, reload } = controls;
+  const t = useLabels();
+  return (
+    <>
+      <p className="text-sm">{t("setup")}</p>
+      <code className="block break-all select-all">{t("command", { owner: data.owner })}</code>
+      <div className="flex flex-wrap gap-2 items-center">
+        <Button disabled={!data.grants.length || busy} onClick={() => setEdit("new")}>
+          {t("new")}
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={() => void reload()}>
+          {t("refresh")}
+        </Button>
+        {!data.grants.length && <span role="status">{t("offline")}</span>}
+      </div>
+      {!data.schedules.length && <p className="text-sm text-text-muted">{t("empty")}</p>}
+      {data.schedules.map((schedule) => (
+        <ScheduleDetails
+          key={schedule.id}
+          schedule={schedule}
+          controls={controls}
+          grants={data.grants}
+        />
+      ))}
+    </>
+  );
+}
+function ConfirmChange({ controls }: { controls: Controls }) {
+  const { busy, confirm, setConfirm, mutate } = controls;
+  const t = useLabels();
+  return (
+    <>
+      {confirm && (
+        <ConfirmModal
+          isOpen
+          title={t(confirm.action)}
+          message={t(confirm.action === "remove" ? "removeConfirm" : "resumeConfirm", {
+            project: confirm.row.project,
+          })}
+          loading={busy}
+          variant={confirm.action === "remove" ? "danger" : "primary"}
+          confirmText={t(confirm.action)}
+          onClose={() => setConfirm(undefined)}
+          onConfirm={() =>
+            mutate({ action: confirm.action, ...reference(confirm.row), approved: true })
+          }
+        />
+      )}
+    </>
+  );
+}
+export function ProjectSchedules() {
+  const controls = useSchedules();
+  const { open, setOpen, busy, data, error, edit, setEdit, close, mutate } = controls;
+  const t = useLabels();
+  const row = edit === "new" ? undefined : edit;
+  const outstanding =
+    busy || data?.schedules.some((s) => s.lease || s.last?.status === "waiting_approval");
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="outline"
+        data-desktop-busy={outstanding ? "true" : undefined}
+        onClick={() => setOpen(true)}
+      >
+        {t("title")}
+      </Button>
+      <Modal
+        {...TALL_MODAL_PROPS}
+        size="lg"
+        isOpen={open}
+        onClose={() => {
+          if (!busy) close();
+        }}
+        title={t(edit ? (row ? "edit" : "new") : "title")}
+      >
+        <div className="space-y-4">
+          {error && <p role="alert">{t(data ? "changed" : "unavailable")}</p>}
+          {!data && !error && <p role="status">{t("loading")}</p>}
+          {data && edit && (
+            <ProjectScheduleForm
+              row={row}
+              grants={data.grants}
+              busy={busy}
+              cancel={() => setEdit(undefined)}
+              save={(plan) =>
+                void mutate({ action: "save", plan, ...reference(row), approved: true })
+              }
+            />
+          )}
+          {data && !edit && <ScheduleList data={data} controls={controls} />}
+        </div>
+      </Modal>
+      <ConfirmChange controls={controls} />
+    </>
+  );
+}

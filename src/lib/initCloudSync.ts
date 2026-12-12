@@ -3,6 +3,7 @@ import { startModelSyncScheduler } from "@/shared/services/modelSyncScheduler";
 import { startModelHealthCheckScheduler } from "@/shared/services/modelHealthCheckScheduler";
 import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
 import { getJobRegistry } from "@/lib/jobRegistry";
+import { registerProjectClock } from "@/lib/jobs/projectClock";
 import { registerBudgetResetJob } from "@/lib/jobs/budgetResetJob";
 import { registerTokenHealthCheck } from "@/lib/jobs/tokenHealthCheckJob";
 import { registerLogExportJob } from "@/lib/jobs/logExportJob";
@@ -47,6 +48,7 @@ export async function ensureCloudSyncInitialized() {
       registerBudgetResetJob(registry);
       registerTokenHealthCheck(registry);
       registerLogExportJob(registry);
+      registerProjectClock(registry);
       await registry.startAll();
 
       initialized = true;

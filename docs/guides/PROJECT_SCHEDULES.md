@@ -1,0 +1,45 @@
+---
+title: "Schedule local project work"
+version: 3.8.56
+lastUpdated: 2026-12-12
+---
+
+# Schedule local project work
+
+## Start with a Git check
+
+1. Start OmniRoute with background services enabled and sign in to the dashboard on the same machine. Open **Orchestration → Project schedules**. The panel shows your local inbox ID.
+2. In a terminal, go to the root of a trusted Git checkout. Use the same operating system account and `DATA_DIR` as the dashboard. Run the command shown in the panel. You can add `--allow-current` to let the dashboard offer this folder as a workspace.
+
+   ```sh
+   omniroute schedules run --owner <inbox-id> --allow-current
+   ```
+
+3. Choose **New schedule** and select the project. For a Git check, give it a name. The built-in worker checks Git status and whitespace in staged and unstaged changes without making a model request. Choose **Current working directory** to check uncommitted work. A separate worktree starts from the current commit and requires an existing commit.
+4. Enter five cron fields and an IANA time zone. For example, `0 9 * * 1-5` in `Asia/Kolkata` runs at 9 am on weekdays. Preview all three upcoming times, check your limits and approve the task. Changing a field clears approval. Editing a saved plan creates a new revision.
+5. Choose **Test without spending**. The Git worker runs the checks. A model controller only checks availability, permission and budget. Open **View latest result** to inspect the outcome.
+
+Press Ctrl+C to stop the launcher. It checks for leases every three seconds. Its project appears offline after 20 seconds without a heartbeat. To poll just once, add `--once --output json`. The server clock runs every ten seconds while schedules exist. It skips missed work by default, including runs over a minute late after a restart. **Catch up once** combines missed occurrences into a single run on reconnect. The cron parser uses the first occurrence of a repeated hour and moves a missing hour forward through the daylight saving gap.
+
+The local owner comes from the verified dashboard identity. Password-only sessions have a separate inbox for each sign-in. Pause schedules and stop the worker before changing sessions. A management API key alone cannot open the panel.
+
+## Use an approved local controller
+
+To run instructions, supply an absolute path to a trusted local Node script, a connection ID, a model and a per-run credit ceiling. The controller runs with your local file permissions. Keep the script outside the working copy. Only use a controller you trust to enforce the cap, stop its own subprocesses at the deadline and hold external actions for review.
+
+```sh
+omniroute schedules run --owner <inbox-id> --controller /absolute/path/controller.mjs --connection <id> --model cx/<model> --credit-limit 2
+```
+
+The launcher starts the script directly in the approved workspace. Each invocation receives one JSON object on standard input and must return one JSON object on standard output. Both requests contain `version` 1, `owner`, run `id`, `revision`, `model`, `connection`, `credits`, the absolute deadline `until` in Unix milliseconds and the workspace policy `workspace`.
+
+- For `kind: preflight`, check the pinned connection, active budget and permissions. Return only `version` 1, the same `model` and `connection`, numeric `remainingCredits`, and the booleans `approved`, `enforcesCap`, `holdsExternalActions` and `local`. All four must be true. No prompt is included.
+- For `kind: run`, the additional `task` field contains the approved instructions. Recheck the cap before spending. Return the same `model` and `connection`, actual `credits`, and `status` such as `completed`, `failed` or `waiting_approval`. Include observed `tokens`, `changedFiles` and `tests` when known. Tests can be `passed`, `failed` or `skipped`. A lowercase SHA-256 `fingerprint` of normalized results enables change detection. Use `waiting_approval` with `reason: review` for unresolved external actions.
+
+OmniRoute never picks a replacement account or a cloud runner. The worker sends the approved instructions only after a successful preflight. The controller owns provider integration and spend enforcement. The dashboard cannot install a script or send a shell command.
+
+## Review and recovery
+
+Pause cancels unclaimed work and prevents new runs. A controller already executing may finish. A timed-out or interrupted run requires review before resuming. Only one worker can claim a run and only one writer may hold a checkout at a time. Inspect retained work with `git worktree list`. Separate worktrees are under `DATA_DIR/launch/project-worktrees/<run-id>`. The worker removes a successful worktree only when its commit is unchanged and Git reports no changes, including ignored and untracked files. It never removes the current working directory.
+
+The private activity inbox receives summaries without prompts, paths or command output. The schedules panel keeps the last 20 summaries per schedule. To keep a separate copy, choose the private file destination. Results go to `DATA_DIR/launch/project-results/<owner>/<run-id>.json`. Removing a schedule leaves exported files and retained worktrees intact. Change-only alerts compare successful runs. A failed check always remains visible.

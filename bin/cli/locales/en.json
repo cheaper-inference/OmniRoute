@@ -1,4 +1,17 @@
 {
+  "schedules": {
+    "description": "Run approved project schedules on this machine",
+    "run": "Keep a local worker available for this Git project",
+    "owner": "Local inbox ID shown in the dashboard",
+    "once": "Check pending runs once and exit",
+    "current": "Allow schedules in this working directory",
+    "controller": "Absolute path to a trusted local Node controller",
+    "connection": "Restrict the controller to this existing connection",
+    "model": "Restrict the controller to this cx/ model",
+    "limit": "Maximum credits for each approved run",
+    "online": "Project worker started. Press Ctrl+C to stop it.",
+    "failure": "Could not start or complete local work. Check the project root, dashboard database and worker options."
+  },
   "common": {
     "error": "Error: {message}",
     "serverOffline": "OmniRoute server is offline. Start it with: omniroute serve",

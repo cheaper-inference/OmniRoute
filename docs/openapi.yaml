@@ -8052,6 +8052,71 @@ paths:
 
   # ─── Background Jobs (local-only administration) ───────────────
 
+  /api/jobs/projects:
+    get:
+      tags: [System]
+      summary: Read local project schedules or approved result evidence
+      description: Requires a verified dashboard session on the local machine. Limits results to its owner.
+      x-internal: true
+      x-loopback-only: true
+      parameters:
+        - name: evidence
+          in: query
+          schema:
+            type: string
+            pattern: "^[a-f0-9]{32}$"
+      responses:
+        "200":
+          description: Project schedules and online runners, or one result summary
+        "403":
+          description: Local session required
+        "404":
+          description: Evidence unavailable
+        "503":
+          description: Project schedules unavailable
+    post:
+      tags: [System]
+      summary: Preview or manage an approved local project schedule
+      description: Runs only through an authorized local launcher. Saves and resumes require approval.
+      x-internal: true
+      x-loopback-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [preview, save, pause, resume, test, remove]
+                approved:
+                  type: boolean
+                revision:
+                  type: integer
+                id:
+                  type: string
+                cron:
+                  type: string
+                timezone:
+                  type: string
+                plan:
+                  type: object
+      responses:
+        "200":
+          description: Next three run times or schedule ID
+        "400":
+          description: Invalid schedule or missing approval
+        "403":
+          description: Local session required
+        "409":
+          description: Schedule or runner state changed
+        "413":
+          description: Request too large
+        "415":
+          description: JSON required
+
   /api/jobs:
     get:
       tags: [System]

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useMemo } from "react";
+import { ProjectSchedules } from "./ProjectSchedules";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@omniroute/ui-kit/page-header";
@@ -85,16 +86,19 @@ function TabList({
   onSelect: (tab: Tab) => void;
 }) {
   return (
-    <Tabs variant="underline" value={tab} onValueChange={(next) => onSelect(next as Tab)}>
-      <TabsList className="max-w-full overflow-x-auto">
-        {TABS.map((tb) => (
-          // No TabsContent: the panels below are rendered by the page itself.
-          <TabsTrigger key={tb} value={tb} aria-controls={undefined}>
-            {t(TAB_KEY[tb])}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <Tabs variant="underline" value={tab} onValueChange={(next) => onSelect(next as Tab)}>
+        <TabsList className="max-w-full overflow-x-auto">
+          {TABS.map((tb) => (
+            // No TabsContent: the panels below are rendered by the page itself.
+            <TabsTrigger key={tb} value={tb} aria-controls={undefined}>
+              {t(TAB_KEY[tb])}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+      <ProjectSchedules />
+    </div>
   );
 }
 

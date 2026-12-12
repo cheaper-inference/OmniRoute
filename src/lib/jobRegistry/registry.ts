@@ -91,7 +91,9 @@ export class JobRegistry {
       throw new Error("[JobRegistry] No handlers registered. Call register() before startAll().");
     }
     await cleanupOrphanedRuns();
-    const jobs = getAllJobs().filter((j) => j.enabled);
+    const jobs = getAllJobs().filter(
+      (j) => j.enabled && (!j.id.startsWith("project:") || this.handlers.has(j.id))
+    );
     // start() is synchronous and can throw (getJob reads the DB), so each call
     // needs its own try/catch. Collecting them with Promise.allSettled would not
     // work: the callback returns void, every entry settles as fulfilled, and a
@@ -163,10 +165,14 @@ export class JobRegistry {
   }
 
   listJobs(): JobDefinition[] {
-    return getAllJobs().map((job) => ({
-      ...job,
-      handler: this.handlers.get(job.id) ?? (() => Promise.resolve({ success: true })),
-    }));
+    // Project records can include approved prompts. They have a separate
+    // owner-scoped local API and never enter maintenance controls.
+    return getAllJobs()
+      .filter((job) => !job.id.startsWith("project:"))
+      .map((job) => ({
+        ...job,
+        handler: this.handlers.get(job.id) ?? (() => Promise.resolve({ success: true })),
+      }));
   }
 
   private getJobConfig(jobId: string): Record<string, unknown> | null {
