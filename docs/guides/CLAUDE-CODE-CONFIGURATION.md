@@ -308,6 +308,23 @@ extra flags needed. Override per-invocation with `--remote` / `--api-key`.
 
 ## Troubleshooting
 
+### Deferred tool definitions rejected by Anthropic
+
+A mid-conversation `tool_addition` that carries a full tool definition requires
+Anthropic's `inline-tools-2026-09-15` beta. When OmniRoute sends that block to the
+official Anthropic Messages endpoint, it keeps the required beta on the final request even when
+an operator configures other beta tokens. This also applies to compatible connections that
+point directly at Anthropic's official endpoint.
+A reference to a tool already declared in the request can instead keep the
+client-negotiated `mid-conversation-tool-changes-2026-07-01` beta, which OmniRoute
+forwards only to the official Anthropic Messages endpoint.
+
+For third-party Anthropic-compatible endpoints, OmniRoute forwards supported
+client-negotiated betas except `mid-conversation-tool-changes-2026-07-01`, and does not
+infer inline-tools support from the request.
+See [Anthropic's mid-conversation tool changes guide](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages)
+for availability and supported formats.
+
 **Claude Code ignores the gateway** — confirm `ANTHROPIC_BASE_URL` has **no
 `/v1`** and restart `claude` (env is read once at startup). `omniroute launch`
 handles this for you.
