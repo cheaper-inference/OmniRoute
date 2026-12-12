@@ -192,6 +192,13 @@ export class Qoder2apiExecutor extends BaseExecutor {
     return toToolForm({ ...record, model: bodyModel });
   }
 
+  /**
+   * Send one OpenAI chat request to the operator's qoder2api gateway.
+   *
+   * @executorRecovery custom
+   * @executorRecoveryReason Owns its own dispatch: the body goes to a local qoder2api gateway, which re-encodes it for Qoder's own chat API and handles upstream retries there. None of the base loop's recovery kinds applies on this hop (Qoder has no reasoning-effort enum, known-field 400/422 or Gemini thinking-budget surface to repair); legacy functions requests and a bad gateway URL are refused before dispatch with their own status.
+   * @executorRecoveryTest tests/unit/qoder2api-backend.test.ts
+   */
   async execute(input: {
     model: string;
     body: unknown;
