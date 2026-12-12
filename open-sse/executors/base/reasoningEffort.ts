@@ -5,6 +5,7 @@ import { isClaudeCodeCompatible } from "../../services/provider.ts";
 import {
   supportsClaudeMaxEffort,
   supportsXHighEffort,
+  supportsXHighEffortForMaxNormalization,
   getProviderModel,
   getProviderModels,
 } from "../../config/providerModels.ts";
@@ -202,7 +203,9 @@ export function supportsMaxEffortForProvider(provider: string, model: string): b
   const resolvedModelId = getProviderModel(provider, model)?.id || model;
 
   const isClaude =
-    (provider === PROVIDER_CLAUDE || isClaudeCodeCompatible(provider)) &&
+    (provider === PROVIDER_CLAUDE ||
+      provider === "anthropic" ||
+      isClaudeCodeCompatible(provider)) &&
     supportsClaudeMaxEffort(resolvedModelId);
   const isOpencodeGo = isOpencodeGoProvider(provider);
   const isOllamaCloud = isOllamaCloudProvider(provider);
@@ -940,7 +943,7 @@ export function sanitizeReasoningEffortForProvider(
       return writeEffortValue(working, maxFallback, c);
     }
 
-    if (!supportsXHigh) {
+    if (!supportsXHighEffortForMaxNormalization(provider, modelStr)) {
       // Model is explicitly flagged as rejecting xhigh (and not in supportsMax) —
       // it likely only accepts standard tiers. Degrade to its highest: high.
       log?.info?.(

@@ -49,15 +49,6 @@ test("cc/claude-opus-4-8 matches Anthropic Opus 4.8 pricing", () => {
   assert.equal(p.cache_creation, 6.25);
 });
 
-test("cc/claude-opus-4-5-20251101 matches Anthropic Opus 4.5 pricing", () => {
-  const p = getDefaultPricing().cc["claude-opus-4-5-20251101"];
-  assert.equal(p.input, 5.0);
-  assert.equal(p.output, 25.0);
-  assert.equal(p.cached, 0.5);
-  assert.equal(p.reasoning, 25.0);
-  assert.equal(p.cache_creation, 6.25);
-});
-
 test("cc/claude-sonnet-4-6 matches Anthropic Sonnet 4.6 pricing", () => {
   const p = getDefaultPricing().cc["claude-sonnet-4-6"];
   assert.equal(p.input, 3.0);
@@ -67,13 +58,28 @@ test("cc/claude-sonnet-4-6 matches Anthropic Sonnet 4.6 pricing", () => {
   assert.equal(p.cache_creation, 3.75);
 });
 
-test("cc/claude-sonnet-4-5-20250929 matches Anthropic Sonnet 4.5 pricing", () => {
-  const p = getDefaultPricing().cc["claude-sonnet-4-5-20250929"];
-  assert.equal(p.input, 3.0);
-  assert.equal(p.output, 15.0);
-  assert.equal(p.cached, 0.3);
-  assert.equal(p.reasoning, 15.0);
-  assert.equal(p.cache_creation, 3.75);
+test("cc/claude-sonnet-5 matches Anthropic Sonnet 5 pricing", () => {
+  const p = getDefaultPricing().cc["claude-sonnet-5"];
+  assert.equal(p.input, 2.0);
+  assert.equal(p.output, 10.0);
+  assert.equal(p.cached, 0.2);
+  assert.equal(p.reasoning, 10.0);
+  assert.equal(p.cache_creation, 2.5);
+});
+
+test("cc/claude-sonnet-5-5 matches Anthropic Sonnet 5.5 pricing", () => {
+  const p = getDefaultPricing().cc["claude-sonnet-5-5"];
+  assert.equal(p.input, 2.0);
+  assert.equal(p.output, 10.0);
+  assert.equal(p.cached, 0.1);
+  assert.equal(p.reasoning, 10.0);
+  assert.equal(p.cache_creation, 2.5);
+});
+
+// contract changed: cc no longer lists Opus 4.5 or the retired Sonnet 4.5, so it does not price them.
+test("cc does not price Opus 4.5 or Sonnet 4.5", () => {
+  assert.equal(getDefaultPricing().cc["claude-opus-4-5-20251101"], undefined);
+  assert.equal(getDefaultPricing().cc["claude-sonnet-4-5-20250929"], undefined);
 });
 
 test("cc/claude-haiku-4-5-20251001 matches Anthropic Haiku 4.5 pricing", () => {

@@ -468,28 +468,50 @@ const CLAUDE_MAX_EFFORT_MIN_VERSION: ReadonlyMap<string, number> = new Map([
   ["sonnet", 406],
   ["haiku", 505],
 ]);
-// The docs also list Sonnet 5.5, but it returned a 400 on `max` when it was added
-// (#15035), so it stays capped at xhigh until that is re-verified.
-const CLAUDE_MAX_EFFORT_EXCLUDED_VERSIONS: ReadonlySet<string> = new Set(["sonnet:505"]);
+// Same page, `xhigh` row: Fable and Mythos, Opus 4.7+, Sonnet 5+ and Haiku 5.5+.
+const CLAUDE_XHIGH_EFFORT_MIN_VERSION: ReadonlyMap<string, number> = new Map([
+  ["fable", 0],
+  ["mythos", 0],
+  ["opus", 407],
+  ["sonnet", 500],
+  ["haiku", 505],
+]);
 const CLAUDE_FAMILY_VERSION_PATTERN =
   /^claude[._-]([a-z]+)(?:[._-](\d{1,2})(?:[._-](\d{1,2}))?)?(?=[._-]|$)/;
 // Pre-4 ids put the version first (claude-3-5-haiku, claude-2.1); none supports effort.
 const CLAUDE_LEGACY_ID_PATTERN = /^claude[._-]\d/;
 const ANTHROPIC_COMPATIBLE_PREFIX = "anthropic-compatible-";
 
-export function supportsClaudeMaxEffort(modelId: string | null | undefined): boolean {
-  if (typeof modelId !== "string" || modelId.length === 0) return false;
+type ClaudeFamilyVersion = { family?: string; version?: number };
+
+// Undefined for an id that is not a Claude model, "legacy" for a version-first id.
+function parseClaudeFamilyVersion(modelId: string): ClaudeFamilyVersion | "legacy" | undefined {
   const normalized = modelId.toLowerCase();
   const claudeMatch = normalized.match(CLAUDE_MODEL_PATTERN);
-  if (!claudeMatch) return false;
+  if (!claudeMatch) return undefined;
   const claudeScopedId = normalized.slice(claudeMatch.index ?? 0).replace(/^[\/._-]/, "");
-  if (CLAUDE_LEGACY_ID_PATTERN.test(claudeScopedId)) return false;
+  if (CLAUDE_LEGACY_ID_PATTERN.test(claudeScopedId)) return "legacy";
   const familyMatch = claudeScopedId.match(CLAUDE_FAMILY_VERSION_PATTERN);
-  const minVersion = familyMatch ? CLAUDE_MAX_EFFORT_MIN_VERSION.get(familyMatch[1]) : undefined;
-  if (minVersion === undefined || familyMatch?.[2] === undefined) return true;
-  const version = Number(familyMatch[2]) * 100 + Number(familyMatch[3] ?? 0);
-  if (CLAUDE_MAX_EFFORT_EXCLUDED_VERSIONS.has(`${familyMatch[1]}:${version}`)) return false;
-  return version >= minVersion;
+  if (familyMatch?.[2] === undefined) return { family: familyMatch?.[1] };
+  return {
+    family: familyMatch[1],
+    version: Number(familyMatch[2]) * 100 + Number(familyMatch[3] ?? 0),
+  };
+}
+
+function meetsClaudeMinVersion(
+  parsed: ClaudeFamilyVersion,
+  minVersions: ReadonlyMap<string, number>
+): boolean {
+  const minVersion = parsed.family ? minVersions.get(parsed.family) : undefined;
+  return minVersion === undefined || parsed.version === undefined || parsed.version >= minVersion;
+}
+
+export function supportsClaudeMaxEffort(modelId: string | null | undefined): boolean {
+  if (typeof modelId !== "string" || modelId.length === 0) return false;
+  const parsed = parseClaudeFamilyVersion(modelId);
+  if (parsed === undefined || parsed === "legacy") return false;
+  return meetsClaudeMinVersion(parsed, CLAUDE_MAX_EFFORT_MIN_VERSION);
 }
 
 // Reasoning-effort suffixes the Claude/Claude-Code model picker appends to a base
@@ -576,7 +598,8 @@ function resolveProviderModelList(aliasOrId: string): {
   return { alias, models };
 }
 
-export function supportsXHighEffort(aliasOrId: string, modelId: string): boolean {
+// The flag a catalog declares: the provider's entry, a global entry or the claude catalog entry.
+function catalogXHighEffort(aliasOrId: string, modelId: string): boolean | undefined {
   const { models: providerModels } = resolveProviderModelList(aliasOrId);
   const model = providerModels?.find((entry) => entry.id === modelId) || getGlobalModel(modelId);
   if (model?.supportsXHighEffort !== undefined) {
@@ -587,17 +610,29 @@ export function supportsXHighEffort(aliasOrId: string, modelId: string): boolean
   if (canonicalClaudeModel?.supportsXHighEffort !== undefined) {
     return canonicalClaudeModel.supportsXHighEffort !== false;
   }
-
-  // Keep explicit false entries as the unsupported-model list. Unlisted models
-  // and models without an explicit flag pass through unchanged. Unknown
-  // providers follow the same rule except for canonical Claude aliases above.
-  return true;
+  return undefined;
 }
 
-/** @deprecated Use supportsXHighEffort(); max normalization now follows the same opt-out policy. */
+export function supportsXHighEffort(aliasOrId: string, modelId: string): boolean {
+  const catalogued = catalogXHighEffort(aliasOrId, modelId);
+  if (catalogued !== undefined) return catalogued;
+
+  // A claude-<family>-<version> id outside the claude catalog follows the published
+  // version rule. Other unlisted models and models without an explicit flag pass through.
+  const parsed = parseClaudeFamilyVersion(modelId);
+  if (parsed === undefined || parsed === "legacy") return true;
+  return meetsClaudeMinVersion(parsed, CLAUDE_XHIGH_EFFORT_MIN_VERSION);
+}
+
+// Max normalization lowers max when this is false. A claude-<family>-<version> id outside
+// the catalogs keeps max where the effort docs list max, not where they list xhigh.
 export function supportsXHighEffortForMaxNormalization(
   aliasOrId: string,
   modelId: string
 ): boolean {
-  return supportsXHighEffort(aliasOrId, modelId);
+  const catalogued = catalogXHighEffort(aliasOrId, modelId);
+  if (catalogued !== undefined) return catalogued;
+  const parsed = parseClaudeFamilyVersion(modelId);
+  if (parsed === undefined || parsed === "legacy") return true;
+  return meetsClaudeMinVersion(parsed, CLAUDE_MAX_EFFORT_MIN_VERSION);
 }

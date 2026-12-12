@@ -54,7 +54,7 @@ test("family fallback skips a hidden regular model", async () => {
     CONNECTION_ID
   );
 
-  assert.equal(next, "anthropic/claude-opus-4.7");
+  assert.equal(next, "anthropic/claude-opus-4-7");
 });
 
 test("family fallback skips a hidden passthrough model using its provider alias", async () => {
