@@ -154,6 +154,29 @@ export function isOverrideHiddenForModality(
   return isHiddenForModality(override, modality);
 }
 
+/**
+ * #22042: a global hide/show must not be defeated by a stale per-modality entry.
+ * `hidden` is the value written globally ("hide/show everywhere"); every scoped
+ * entry that says the opposite is dropped, while entries that agree stay.
+ *
+ * The read rule still gives an explicit scoped entry precedence (#12172: a
+ * chat-scoped unhide may deliberately override a legacy global hide), so the
+ * contradiction has to be resolved at write time — otherwise `PATCH { isHidden:
+ * true }` stores a value no reader ever sees.
+ */
+export function reconcileHiddenModalities(
+  entry: Pick<ModelCompatOverride, "hiddenModalities">,
+  hidden: boolean
+): void {
+  if (!entry.hiddenModalities) return;
+  const kept: Record<string, boolean> = {};
+  for (const [modality, scoped] of Object.entries(entry.hiddenModalities)) {
+    if (Boolean(scoped) === hidden) kept[modality] = Boolean(scoped);
+  }
+  if (Object.keys(kept).length > 0) entry.hiddenModalities = kept;
+  else delete entry.hiddenModalities;
+}
+
 export function readCompatList(providerId: string): ModelCompatOverride[] {
   const db = getDbInstance();
   const row = db
@@ -393,6 +416,8 @@ export function mergeModelCompatOverride(
       delete next.isHidden;
     } else {
       next.isHidden = Boolean(patch.isHidden);
+      // #22042: keep the stored row consistent with what every reader resolves.
+      reconcileHiddenModalities(next, Boolean(patch.isHidden));
     }
   }
   if ("apiFormat" in patch) {

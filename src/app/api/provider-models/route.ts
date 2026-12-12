@@ -16,6 +16,7 @@ import {
   mergeModelCompatOverride,
   resetModelEndpointOverride,
   getHiddenModelsByProvider,
+  getModelIsHidden,
   type ModelCompatPatch,
 } from "@/lib/db/models";
 import { clearModelCompatOverrides } from "@/lib/db/models/compat";
@@ -666,6 +667,13 @@ export async function PATCH(request) {
       );
     }
 
+    // #22042: `updated` used to mirror the request length, so a no-op write
+    // (the stale-scoped-entry bug) reported success. Snapshot the effective
+    // state and count what actually changed.
+    const effectiveModality = modality ?? "chat";
+    const hiddenBefore = new Map(
+      modelIds.map((modelId) => [modelId, getModelIsHidden(provider, modelId, effectiveModality)])
+    );
     const aliasTargetIds = await setHiddenByStoredIds(provider, modelIds, body.isHidden, modality);
     const aliasChanges =
       body.isHidden === true
@@ -684,7 +692,11 @@ export async function PATCH(request) {
 
     return Response.json({
       ok: true,
-      updated: modelIds.length,
+      updated: modelIds.filter(
+        (modelId) =>
+          hiddenBefore.get(modelId) !== getModelIsHidden(provider, modelId, effectiveModality)
+      ).length,
+      requested: modelIds.length,
       aliasChanges,
       models: await getCustomModels(provider),
       modelCompatOverrides: getModelCompatOverrides(provider),
