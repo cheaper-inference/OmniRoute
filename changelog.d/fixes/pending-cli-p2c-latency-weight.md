@@ -1,0 +1,1 @@
+- `resilience config set` rejects malformed `--p2c-latency-weight` values before saving and uses the final value when the flag is repeated with valid integers.
