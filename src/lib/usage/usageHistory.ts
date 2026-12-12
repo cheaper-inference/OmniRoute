@@ -62,6 +62,9 @@ export type PendingRequestMetadata = {
   stageUpdatedAt?: number | null;
   correlationId?: string | null;
   sessionTag?: string | null;
+  /** API key the request authenticated with (id + display name, never the secret). */
+  apiKeyId?: string | null;
+  apiKeyName?: string | null;
 };
 export type PendingRequestDetail = {
   tokens?: PendingUsageTokens;
@@ -89,6 +92,8 @@ export type PendingRequestDetail = {
   stageUpdatedAt?: number | null;
   correlationId?: string | null;
   sessionTag?: string | null;
+  apiKeyId?: string | null;
+  apiKeyName?: string | null;
   stale?: boolean;
   sweptAt?: number | null;
   streamChunks?: {
@@ -124,6 +129,12 @@ function normalizePendingMetadata(metadata?: PendingRequestMetadata): PendingReq
 
   if (metadata.clientEndpoint !== undefined) {
     normalized.clientEndpoint = toStringOrNull(metadata.clientEndpoint) || null;
+  }
+  if (metadata.apiKeyId !== undefined) {
+    normalized.apiKeyId = toStringOrNull(metadata.apiKeyId) || null;
+  }
+  if (metadata.apiKeyName !== undefined) {
+    normalized.apiKeyName = toStringOrNull(metadata.apiKeyName) || null;
   }
   if (metadata.providerUrl !== undefined) {
     // Live pending detail is served to the dashboard: never retain `?key=`-style credentials.

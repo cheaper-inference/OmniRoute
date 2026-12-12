@@ -1,0 +1,1 @@
+- **fix(logs):** active (in-flight) and recently-completed rows of the request log now show the API key instead of "-", and an API-key filter no longer hides them ([#21896](https://github.com/cheaper-inference/OmniRoute/pull/21896))
