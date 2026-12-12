@@ -44,7 +44,17 @@ spec:
       containers:
         - name: omniroute
           image: cheaperinference/omniroute:latest
-          imagePullPolicy: IfNotPresent
+          # Always, because the tag above is mutable. With IfNotPresent a node
+          # that already has a `latest` layer cached keeps running it after the
+          # tag moves, so two nodes — or the same node after an eviction — can
+          # serve different builds and neither matches the release you think
+          # you deployed.
+          #
+          # Pin a real tag or a digest for anything you care about (see
+          # docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md "Upgrades"); an immutable
+          # reference is the actual fix, and then IfNotPresent is correct again
+          # because the reference can no longer move.
+          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 20128

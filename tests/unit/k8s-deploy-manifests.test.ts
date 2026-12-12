@@ -39,6 +39,8 @@ interface Probe {
 }
 
 interface Container {
+  image?: string;
+  imagePullPolicy?: string;
   ports?: { containerPort?: number; name?: string }[];
   resources?: { limits?: { memory?: string }; requests?: { memory?: string } };
   lifecycle?: { preStop?: { exec?: { command?: string[] } } };
@@ -576,4 +578,48 @@ test("the chart refuses to render more than one replica", () => {
 test("the chart keeps the SQLite volume on uninstall", () => {
   const pvcTpl = fs.readFileSync(path.join(HELM_DIR, "templates/pvc.yaml"), "utf8");
   assert.match(pvcTpl, /helm\.sh\/resource-policy: keep/);
+});
+
+// ── A mutable image tag must not be cached (#21311) ──────────────────────────
+
+/**
+ * Tags that move. A digest reference never does.
+ *
+ * Split on the last path segment, not the whole string: a registry host can
+ * carry a port (`registry.local:5000/omniroute`), and an image with no tag at
+ * all resolves to `latest`, so it is mutable too — reading that as "pinned"
+ * would make the tests below skip exactly the case they exist for.
+ */
+function isMutableImageRef(image: string): boolean {
+  if (image.includes("@sha256:")) return false;
+  const lastSegment = image.split("/").pop() ?? "";
+  const [, tag] = lastSegment.split(":");
+  if (tag === undefined || tag === "") return true; // untagged == :latest
+  return ["latest", "main", "edge", "nightly"].includes(tag);
+}
+
+test("the base does not cache a mutable image tag", () => {
+  // IfNotPresent on a moving tag means a node that already cached `latest`
+  // keeps serving it after the tag moves, so what is running stops matching
+  // the release you deployed — and differs between nodes.
+  const dep = firstOfKind(loadYaml<K8sDoc>("deploy/kubernetes/base/deployment.yaml"), "Deployment");
+  const container = required(dep.spec?.template?.spec?.containers?.[0], "omniroute container");
+  const image = required(container.image, "container image");
+  if (!isMutableImageRef(image)) return; // pinned: IfNotPresent is correct again
+  assert.equal(
+    container.imagePullPolicy,
+    "Always",
+    `${image} is a moving reference, so it must not be served from the node cache`
+  );
+});
+
+test("the chart does not cache a mutable image tag either", () => {
+  // #21311 said the chart was already digest-pinned. It is not: values.yaml
+  // ships tag "latest", exactly like the base.
+  const values = loadYaml<{ image?: { tag?: string; pullPolicy?: string } }>(
+    "deploy/helm/omniroute/values.yaml"
+  )[0];
+  const image = required(values.image, "values.image");
+  if (!isMutableImageRef(`repo:${image.tag ?? ""}`)) return;
+  assert.equal(image.pullPolicy, "Always", "a moving chart tag must not be cached");
 });
