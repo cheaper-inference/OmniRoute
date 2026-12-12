@@ -13,15 +13,15 @@
     "node": ">=22.22.2 <23 || >=24.0.0 <27"
   },
   "scripts": {
-    "start": "node init && electron .",
-    "dev": "node init && electron . --no-sandbox",
+    "start": "electron .",
+    "dev": "electron . --no-sandbox",
     "prepare:bundle": "node ../scripts/build/prepare-electron-standalone.mjs",
-    "build": "node init && npm run prepare:bundle && electron-builder",
-    "build:win": "node init && npm run prepare:bundle && electron-builder --win",
-    "build:mac": "node init && npm run prepare:bundle && electron-builder --mac",
-    "build:mac-x64": "node init && npm run prepare:bundle && electron-builder --mac --x64",
-    "build:mac-arm64": "node init && npm run prepare:bundle && electron-builder --mac --arm64",
-    "build:linux": "node init && npm run prepare:bundle && electron-builder --linux",
+    "build": "npm run prepare:bundle && electron-builder",
+    "build:win": "npm run prepare:bundle && electron-builder --win",
+    "build:mac": "npm run prepare:bundle && electron-builder --mac",
+    "build:mac-x64": "npm run prepare:bundle && electron-builder --mac --x64",
+    "build:mac-arm64": "npm run prepare:bundle && electron-builder --mac --arm64",
+    "build:linux": "npm run prepare:bundle && electron-builder --linux",
     "pack": "npm run prepare:bundle && electron-builder --dir"
   },
   "dependencies": {

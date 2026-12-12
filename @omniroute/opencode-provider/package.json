@@ -19,7 +19,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "node init && tsup",
+    "build": "tsup",
     "clean": "rm -rf dist",
     "test": "node --import tsx/esm --test tests/index.test.ts",
     "prepublishOnly": "npm run clean && npm run build && npm test"
