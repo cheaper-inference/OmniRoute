@@ -4,12 +4,9 @@
 
 ---
 
-> **狀態：** 已接受 · **背景：** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670)、
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **契約：** `domain/routing/routerBackends.ts`
-> （類型化登錄表——程式碼隨 [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) 合併）
+> **地位：**已接受·**情境:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), , [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·**合約:** `domain/routing/routerBackends.ts` （鍵入的登錄—代碼帶有[#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ）
 
-本 ADR 明確界定 `ts`（原生）、`bifrost`、`cliproxy`、`9router` 與
-VibeProxy 相容引擎之間的關係，避免貢獻者繼續混淆兩個在架構上截然不同的概念。本文將由路由後端登錄表工作所引入的類型化登錄表，確立為此模型的唯一真實來源。
+此ADR確定了`ts` （本機）、 `bifrost`、 `cliproxy`、 `9router`和 VibeProxy 相容引擎如何相互關聯，因此貢獻者不再將架構上不同的兩個事物混為一談。它記錄了由 router-backend-registry 工作引入的類型化註冊表，作為該模型的單一事實來源。
 
 ## 核心區別——兩個正交軸
 
@@ -28,25 +25,21 @@ VibeProxy 相容引擎之間的關係，避免貢獻者繼續混淆兩個在架�
 
 應避免的錯誤：將「嵌入式服務」與「路由後端」視為同一份清單。兩者並不相同。`supervised` 引擎（9router/cliproxy）是**由原生管線使用的提供者連線**，而不是替代性的中繼分派後端。`bifrost` 則相反——它是中繼分派後端，但（過去）僅支援 `external`。
 
-## 登錄表——唯一真實來源
+## 註冊表—單一事實來源
 
-`domain/routing/routerBackends.ts` 契約（程式碼隨
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) 合併）會一次宣告每個引擎，包括其生命週期、功能、服務識別資訊、預設連接埠、健康檢查設定及遙測支援。使用者端會透過 `getRouterBackend(id)`、
-`listRouterBackends()` 與 `listRouterBackendsByCapability(cap)` 查詢引擎，而非針對每個 Sidecar 寫死特殊處理邏輯。
+`domain/routing/routerBackends.ts`合約（代碼以[#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868)命名）聲明每個引擎一次，及其生命週期、功能、服務標識、預設連接埠、運行狀況配置和遙測支援。消費者透過`getRouterBackend(id)`、 `listRouterBackends()`和`listRouterBackendsByCapability(cap)`來尋找引擎，而不是對每個 sidecar 進行特殊封裝。
 
-| 後端        | 生命週期     | 服務（軸 A） | 中繼後端（軸 B）   | 健康檢查      | 預設連接埠 |
+| 後端        | 生命週期     | 服務（A 軸） | 中繼後端（B軸）    | 健康          | 預設連接埠 |
 | ----------- | ------------ | ------------ | ------------------ | ------------- | ---------- |
-| `ts`        | `in-process` | —            | `ts`（原生）       | —             | —          |
+| `ts`        | `in-process` | —            | `ts` （母語）      | —             | —          |
 | `bifrost`   | `external`¹  | —¹           | `bifrost` / `auto` | `/health`     | —          |
-| `cliproxy`  | `supervised` | `cliproxy`   | —（提供者）        | `/v1/models`  | 8317       |
-| `9router`   | `supervised` | `9router`    | —（提供者）        | `/api/health` | 20130      |
-| `vibeproxy` | `external`   | —            | —（提供者配接器）  | `/v1/models`  | —          |
+| `cliproxy`  | `supervised` | `cliproxy`   | — （提供者）       | `/v1/models`  | 8317       |
+| `9router`   | `supervised` | `9router`    | — （提供者）       | `/api/health` | 20130      |
+| `vibeproxy` | `external`   | —            | — （提供者適配器） | `/v1/models`  | —          |
 
-¹ 將 Bifrost 提升為 `supervised` 嵌入式服務（可從 `/api/services/bifrost/` 安裝／啟動）的工作正在
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817) 中追蹤；在其合併之前，Bifrost 僅支援 `external`（只能透過 `BIFROST_BASE_URL` 存取）。
+¹ Bifrost 升級為`supervised`嵌入式服務（來自`/api/services/bifrost/`的installable/startable ）在[#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817)中進行追蹤；在合併之前，Bifrost 是`external` -only （只能透過`BIFROST_BASE_URL`存取）。
 
-`capabilities`（`chat`、`responses`、`streaming`、`tools`、`vision`、
-`oauth-backed`、`dashboard-embed`、`model-sync`、`native-hot-path`）讓呼叫端可依引擎實際具備的功能進行篩選，而不必針對每個 ID 寫死條件分支。
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) 讓呼叫者根據引擎實際可以執行的操作進行過濾，而不是對每個 id 分支進行硬編碼。
 
 ## 軸線 A — 內嵌服務（受監督程序端）
 
@@ -91,26 +84,18 @@ VibeProxy 相容引擎之間的關係，避免貢獻者繼續混淆兩個在架�
 的呼叫端，因為這些路由會產生子程序（硬性規則 15
 與 17）。依設計，透過公用隧道存取這些路由會得到 `403`。
 
-## 軸線 B — 中繼路由後端（分派端）
+## B軸—中繼路由後端（調度側）
 
-只有中繼代理路徑 `/api/v1/relay/chat/completions` 會選擇分派
-後端；主要的 `/api/v1/chat/completions` 介面絕不會查詢
-`routingBackend.ts`。
+只有中繼代理路徑`/api/v1/relay/chat/completions`選擇調度後端；主`/api/v1/chat/completions`表面從不諮詢`routingBackend.ts`。
 
-- **選擇**（`resolveRelayRoutingBackend`）：單一全域環境變數切換開關 —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}。
-  若未設定，則在 Bifrost 已設定且啟用時使用 `auto`，否則使用 `ts`。
+- **選擇**(`resolveRelayRoutingBackend`)：單一全域環境切換— `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}。如果未設置， `auto`在配置 Bifrost 時為+啟用，否則為`ts`。
 - **行為：**
-  - `bifrost`（強制）：Bifrost 失敗 → 直接回傳 `502`，不進行後援切換。
-  - `auto`：嘗試 Bifrost，若失敗或處於冷卻期，則不發出提示並繼續使用原生實作。
-  - `ts`／後援切換後：原生 `open-sse` 轉譯器／執行器管線。
-- **冷卻期：** `bifrostCooldown.ts` 中針對每個 `baseUrl` 設定的失敗冷卻期。
+  - `bifrost` （強制）：Bifrost 失敗→硬`502`，無回退。
+  - `auto`：試試 Bifrost，在failure/cooldown上默默地切換到本機。
+  - `ts` / post-fallback：本機`open-sse` translator/executor管道。
+- **冷卻：** `bifrostCooldown.ts`中的 per-`baseUrl`失敗冷卻時間。
 
-目前的選擇在中繼層級是**全有或全無** — `release/v3.8.43` 上不存在依提供者
-或依請求切換引擎的功能。sidecar manifest 工作正在加入依請求控制的閘門
-（[#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`），
-使 `auto` 僅將符合 manifest 資格的提供者透過 Bifrost 路由。
+選擇是**今天的接力賽等級要嘛全有要嘛全無**— `release/v3.8.43`上沒有每個提供者或每個請求的引擎交換。每個請求的門是由 sidecar-manifest 工作（ [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`）添加的，它允許`auto`透過 Bifrost 僅路由符合清單條件的提供者。
 
 ## 儀表板整合
 

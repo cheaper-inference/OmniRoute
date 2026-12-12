@@ -8,28 +8,28 @@
 
 ---
 
-## ደረጃ 1፦ OmniRouteን ይጫኑ
+## ደረጃ 1 OmniRoute ን ጫን
 
-የሚመርጡትን ዘዴ ይምረጡ፦
+የእርስዎን ተመራጭ ዘዴ ይምረጡ፡-
 
-### አማራጭ A፦ npm (የሚመከር)
+### አማራጭ ሀ፡ npm (የሚመከር)
 
 ```bash
 npm install -g omniroute
 ```
 
-### አማራጭ B፦ Docker
+### አማራጭ B Docker
 
 ```bash
 docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` ከታተሙት የተረጋጉ SemVer ስሪቶች ከፍተኛው ነው። git `main`ን **አይከታተልም**። ለGitOps `cheaperinference/omniroute:X.Y.Z`ን ይወስኑ። [የምስል መለያዎች / የልቀት ቻናሎች](../guides/DOCKER_GUIDE.md#release-channels)ን ይመልከቱ።
+`:latest` ከፍተኛው ነው።** የታተመ** የተረጋጋ SemVer. ያደርጋል** አይደለም** ትራክ git `main`. ፒን `cheaperinference/omniroute:X.Y.Z` ለ GitOps. [የምስል መለያዎችን ይመልከቱ / የሚለቀቁ ቻናሎችን](../guides/DOCKER_GUIDE.md#release-channels) ይመልከቱ።
 
-### አማራጭ C፦ ከምንጭ ኮድ
+### አማራጭ ሐ፡ ከምንጩ
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -67,22 +67,22 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
 
 ---
 
-## ደረጃ 5፦ IDEዎን ወይም CLIዎን ወደ OmniRoute ያመልክቱ
+## ደረጃ 5፡ የእርስዎን IDE ወይም CLI ወደ OmniRoute ያመልክቱ
 
-በIDEዎ ወይም በCLI መሣሪያዎ ውስጥ የሚከተሉትን ያዋቅሩ፦
+በእርስዎ IDE ወይም CLI መሣሪያ ውስጥ፣ ያቀናብሩ፡-
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-ይኸው ነው! አሁን IDEዎ በራስ-ሰር የአቅራቢ ምርጫ ከሚያደርገው OmniRoute ጋር ይሠራል።
+ያ ነው! የእርስዎ IDE አሁን በራስ ሰር አቅራቢ ምርጫ OmniRoute ይጠቀማል።
 
-### የIDE ምሳሌ፦ VSCode/Continue.dev
+### IDE ምሳሌ VSCode/Continue.dev
 
-1. በVSCode ውስጥ የ[Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) ቅጥያን ይጫኑ።
-2. የሚከተሉትን መስመሮች ለማከል `~/.continue/config.yaml`ዎን ያዘምኑ፦
+1. በ VSCode ውስጥ የ [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) ቅጥያውን ይጫኑ።
+2. የሚከተሉትን መስመሮች ለመጨመር `~/.continue/config.yaml` ዎን ያዘምኑ
 
 ```
   - name: OmniRoute - Auto
@@ -92,39 +92,38 @@ Model:    auto
     apiKey: <YOUR_KEY>
 ```
 
-3. በContinue.dev የውይይት ፓነል ውስጥ `OmniRoute - Auto`ን ይምረጡ፤ ከዚያም ጥያቄዎችን ወደ OmniRoute ይልካሉ።
-4. (አማራጭ) ለአንባቢው ልምምድ — IDEዎ በቅድሚያ በተገነቡት ሌሎች ውቅሮች በሙሉ `config.yaml`ን እንዲያዘምን ያድርጉ 😊
+3. በ Continue.dev የውይይት መቃን ውስጥ `OmniRoute - Auto` ይምረጡ እና ለ OmniRoute ጥያቄዎችን ያቀርባሉ።
+4. (አማራጭ) ለአንባቢ የአካል ብቃት እንቅስቃሴ ያድርጉ - IDE ከሌሎች ቀድሞ የተገነቡ ውቅሮች `config.yaml` ያዘምኑት 😊
 
-### የCLI ምሳሌ፦ Codex CLI
+### CLI ምሳሌ Codex CLI
 
-1. በክወና ስርዓትዎ ውስጥ የአካባቢ ተለዋዋጩን ቋሚ አድርገው ያዋቅሩ።
-   ለmacOS/Linux (ወደ `~/.bashrc` ወይም `~/.zshrc`ዎ ያክሉ)፦
+1. በስርዓተ ክወናዎ ውስጥ የአካባቢን ተለዋዋጭ በቋሚነት ያዘጋጁ። ለ macOS/Linux (ወደ `~/.bashrc` ወይም `~/.zshrc` ያክሉ)፡-
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-ለWindows (Command Prompt)፦
+ለ Windows (የትእዛዝ ጥያቄ)፡-
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. አሁን Codexን ለOmniRoute በተዋቀረ መልኩ እናስጀምር። ይህን ያስኪዱ፦
+2. አሁን Codex ን እናስጀምር፣ ግን ለ OmniRoute ተዋቅሯል። አሂድ፡
 
 ```
 omniroute launch-codex --model auto
 ```
 
-endpointን እና api keyን ለመወሰን `codex`ን እና የትዕዛዝ መስመር መለኪያዎችን በመጠቀም ይህንን በእጅ ማድረግ ይችላሉ፤ ነገር ግን ከላይ ባለው ትዕዛዝ OmniRoute ሁሉንም ነገር ያከናውንልዎታል።
+የመጨረሻውን ነጥብ እና አፒ ቁልፍን ለመለየት በ `codex` እና በትእዛዝ መስመር መለኪያዎች አማካኝነት ይህንን እራስዎ ማድረግ ይችላሉ ፣ ግን ከላይ ባለው ትዕዛዝ OmniRoute ለእርስዎ ሁሉንም ነገር ይንከባከባል ።
 
-ተመሳሳዩ የአንድ-ትዕዛዝ ማስጀመሪያ በአጠቃላይ ማስጀመሪያው በኩል ለሌሎች CLIዎችም ይሠራል — `omniroute run <target>`፣ `claude`፣ `codex`፣ `aider`፣ `goose`፣ `opencode`፣ `qwen` እና `gemini`ን ይደግፋል ([የCLI ውህደቶች](../guides/CLI-INTEGRATIONS.md)ን ይመልከቱ)።
+ተመሳሳዩ አንድ-ትእዛዝ ማስጀመሪያ ለሌሎች CLIs በአጠቃላይ ማስጀመሪያ — `omniroute run <target>` `claude` `codex`፣ `aider`፣ `goose`፣ `opencode`፣ `qwen` እና `gemini` ይደግፋል ( [CLI ውህደቶችን](../guides/CLI-INTEGRATIONS.md) ይመልከቱ)።
 
-3. አሁን CLIው ጥያቄዎችን ወደ OmniRoute መላክ አለበት።
+3. CLI አሁን ወደ OmniRoute ጥያቄዎችን እየላከ መሆን አለበት።
 
-### መሣሪያዎ ወደ OmniRoute እያስተላለፈ መሆኑን ያረጋግጡ
+### መሳሪያዎ ወደ OmniRoute እየሄደ መሆኑን ያረጋግጡ
 
-ከግራ የጎን አሞሌው [ክትትል/ምዝግብ ማስታወሻዎች](http://localhost:20128/dashboard/logs)ን ጠቅ በማድረግ የጥያቄውን ዝርዝር ማየት ይችላሉ። ወደ ውስጥ ጠቅ በማድረግ ተጨማሪ ዝርዝሮችን ያያሉ። በተጨማሪም ከሚወዱት harness ምን መረጃ እንደሚላክ ማየት ይችላሉ። ይህ ከትምህርት እና ከስህተት ማረም አንጻር ጠቃሚ ነው።
+ከግራ የጎን አሞሌ ላይ [Monitoring/Logs](http://localhost:20128/dashboard/logs) ጠቅ በማድረግ የጥያቄውን ዝርዝር ማየት ይችላሉ። ጠቅ ማድረግ ተጨማሪ ዝርዝሮችን ያሳያል። እንደ ማስታወሻ፣ ከምትወደው ታጥቆ ምን መረጃ እንደሚላክ ማየት ትችላለህ። ይህ ከትምህርታዊ እና ማረም አንፃር አጋዥ ነው።
 
 ---
 
@@ -161,8 +160,8 @@ OmniRoute ያልተሳኩ አቅራቢዎችን በራስ-ሰር ይዘላቸዋ
 
 ---
 
-## እገዛ ይፈልጋሉ?
+## እርዳታ ይፈልጋሉ?
 
-- **[መላ ፍለጋ](../guides/TROUBLESHOOTING.md)** — የተለመዱ ችግሮች እና መፍትሔዎች
-- **[Discord](https://discord.gg/U47eFqAXCn)** — የማኅበረሰብ ድጋፍ
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — ስህተቶችን ሪፖርት ያድርጉ
+- **[መላ መፈለግ](../guides/TROUBLESHOOTING.md)** — የተለመዱ ጉዳዮች እና ጥገናዎች
+- **[Discord](https://discord.gg/U47eFqAXCn)** — የማህበረሰብ ድጋፍ
+- **[GitHub ጉዳዮች](https://github.com/cheaper-inference/OmniRoute/issues)** — ሳንካዎችን ሪፖርት አድርግ

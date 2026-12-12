@@ -11,6 +11,7 @@ import {
 } from "../../../scripts/merge-queue/contracts.mjs";
 import {
   approvalFor,
+  conflictReason,
   evaluateEligibility,
   currentBatchWindow,
   currentSuitePredicate,
@@ -678,6 +679,29 @@ test("conflicting PR: comment keyed by head + removeLabel; mergeable null is not
   assert.equal(unknown.eligible, true);
 });
 
+test("conflict checked locally (pr.localMerge): clean keeps the PR, error waits, conflict dequeues", () => {
+  for (const reported of [{ mergeable: false }, { mergeable: null, mergeableState: "dirty" }]) {
+    const clean = evaluateEligibility(makePr({ ...reported, localMerge: "clean" }), makeCtx());
+    assert.equal(clean.eligible, true, "git merges it: GitHub's dirty is not a conflict");
+    assert.deepEqual(clean.actions, []);
+
+    const error = evaluateEligibility(makePr({ ...reported, localMerge: "error" }), makeCtx());
+    assert.deepEqual(codes(error), ["conflict-unconfirmed"]);
+    assert.ok(INELIGIBLE_REASONS.includes("conflict-unconfirmed"));
+    assert.deepEqual(error.actions, [], "a check that did not run never removes the label");
+
+    const confirmed = evaluateEligibility(
+      makePr({ ...reported, localMerge: "conflict" }),
+      makeCtx()
+    );
+    const unchecked = evaluateEligibility(makePr(reported), makeCtx());
+    assert.deepEqual(confirmed, unchecked, "a confirmed conflict leaves the queue as before");
+  }
+  // GitHub reports no conflict: the local verdict is never consulted.
+  assert.equal(conflictReason(makePr({ localMerge: "error" })), null);
+  assert.equal(conflictReason(makePr({ mergeable: null, mergeableState: "unknown" })), null);
+});
+
 test("shadow mode skips a head already processed, but not a new head or live mode", () => {
   const state = initialState(BASE, NOW);
   state.shadow.processed["101"] = HEAD;
@@ -795,7 +819,7 @@ test("selectBatch: at most batch.maxSize, the oldest first", () => {
 });
 
 test("selectBatch: waits for maxWaitMinutes while the batch is not full", () => {
-  const young = [candidate(1, 3), candidate(2, 1)];
+  const young = [candidate(1, config.batch.maxWaitMinutes - 1), candidate(2, 1)];
   const waiting = selectBatch(young, makeCtx());
   assert.equal(waiting.waiting, true);
   assert.deepEqual(waiting.batch, []);
@@ -1462,10 +1486,10 @@ test("a lane label applied by a non-approver is ignored", () => {
 test("selectLane: hotfix first, batch of one, no wait", () => {
   // plenty of time left before batch.maxWaitMinutes: selectBatch would wait, a lane never does
   const young = 1;
-  const plain = candidate(1, young + 3);
-  const repairOld = laneCandidate(2, young + 2, [LANES.baseRepairLabel]);
+  const plain = candidate(1, young + 0.3);
+  const repairOld = laneCandidate(2, young + 0.2, [LANES.baseRepairLabel]);
   const hotfixNew = laneCandidate(3, young, [LANES.hotfixLabel]);
-  const hotfixOld = laneCandidate(4, young + 1, [LANES.hotfixLabel]);
+  const hotfixOld = laneCandidate(4, young + 0.1, [LANES.hotfixLabel]);
   const list = [plain, repairOld, hotfixNew, hotfixOld];
   assert.equal(selectBatch(list, makeCtx()).waiting, true, "the FIFO would wait");
   const picked = selectLane(list, makeCtx());
@@ -1476,7 +1500,7 @@ test("selectLane: hotfix first, batch of one, no wait", () => {
       head: hotfixOld.pr.headSha,
       title: "PR 4",
       author: "user4",
-      labeledAt: iso(young + 1),
+      labeledAt: iso(young + 0.1),
     },
   ]);
   // without a hotfix, the oldest base-repair PR goes before the FIFO

@@ -123,78 +123,50 @@ RTK 模式著重於命令及工具輸出：
 RTK 上游報告指出，命令輸出壓縮可節省 `60-90%`。其 README 範例顯示，一段
 30 分鐘的 Claude Code 工作階段可從 `~118,000` 個 token 降至 `~23,900`，即節省 `79.7%`。
 
-## LLMLingua-2（語意修剪）
+## LLMLingua-2 （語意剪枝）
 
-LLMLingua-2 模式使用小型 ONNX token 分類器，對散文執行**語意 token 修剪**，
-以補充以規則為基礎的 Caveman 與 RTK 引擎：
+LLMLingua-2模式執行**語意標記修剪**在散文上使用小型ONNX標記分類器，補充基於規則的 Caveman 和RTK引擎：
 
-- 僅壓縮非系統訊息中的散文；圍欄式程式碼區塊及其他受保留的結構絕不會被修改
-- 在工作執行緒中執行 `@atjsh/llmlingua-2` 後端（透過 `@huggingface/transformers` 使用 ONNX），
-  因此模型推論絕不會阻塞請求事件迴圈
-- **可堆疊**（`stackPriority` 35）：在堆疊式管線中，它會於
-  結構化引擎（CCR、工作階段去重、headroom、Caveman）之後、`ultra` 之前執行，因為
-  語意修剪對已完成結構壓縮的文字最為有效，例如
-  `rtk -> caveman -> llmlingua`
-- **遇到任何錯誤皆採失敗開放策略**（缺少選用相依套件、工作執行緒衍生、模型載入、推論
-  或逾時）→ 原始文字會原封不動地傳回，絕不傳回錯誤
+- compresses prose in non-system messages only; fenced code blocks and other preserved constructs are never altered
+- 在工作執行緒中執行`@atjsh/llmlingua-2`後端（ONNX透過`@huggingface/transformers`），因此模型推理永遠不會阻塞請求事件循環
+- 是**可堆疊**(`stackPriority` 35): in a stacked pipeline it runs after the structural engines (CCR, session-dedup, headroom, Caveman) but before `ultra`, since semantic pruning is most effective on already-structurally-compressed text — eg `rtk -> caveman -> llmlingua`
+- **出現任何錯誤時失敗打開**（缺少可選的 deps、worker spawn、模型加載、推理或超時） →原始文本原封不動地返回，從不出現錯誤
 
-引擎位置：`open-sse/services/compression/engines/llmlingua/`。儀表板中的位置
-為 `Dashboard -> Context & Cache -> LLMLingua`。
+引擎位置： `open-sse/services/compression/engines/llmlingua/`。儀表板表面是`Dashboard -> Context & Cache -> LLMLingua`。
 
-### 模型
+### 型號
 
-預設模型為 **TinyBERT**（`atjsh/llmlingua-2-js-tinybert-meetingbank`，約 57 MB，
-速度快）。可透過引擎設定的 `model` 欄位使用準確度更高的 **BERT-base** 模型
-（`Arcoldd/llmlingua4j-bert-base-onnx`，約 710 MB）。首次呼叫時，
-`@huggingface/transformers` 會延遲從 HuggingFace Hub 將所選模型下載至
-`${DATA_DIR}/models/llmlingua`（`modelStore.ts`）；也可透過 `modelPath` 設定覆寫，
-改為指向本機副本（用於離線／實體隔離安裝）。
+預設模型是**TinyBERT** （`atjsh/llmlingua-2-js-tinybert-meetingbank`、 ~ 57 MB，快）。更高的準確度**BERT基礎**model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) is available via the engine config `model` field. `@huggingface/transformers` downloads the selected model lazily from the HuggingFace Hub into `${DATA_DIR}/models/llmlingua` on the first call (`modelStore.ts`); a `modelPath` config override points it at a local copy instead (offline / air-gapped installs).
 
-### 選用相依套件與隨選安裝
+### 可選依賴項和按需安裝
 
-可修剪的 LLMLingua 執行階段 peer 堆疊為**選用項目**。有兩個套件在
-`package.json` 中宣告為 `optionalDependencies`，且在正式環境建置時維持為**外部相依**
-（`scripts/build/prepublish.ts` 不會將其綁定）：
+可修剪的LLMLingua運行時對等堆疊是**選修的**。兩個包在`package.json`中聲明為`optionalDependencies`並保留**外部的**透過生產構建（`scripts/build/prepublish.ts`不捆綁它們）：
 
-| 套件                 | 版本（固定） | 備註                                     |
-| -------------------- | ------------ | ---------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`      | 入口套件；將其他套件宣告為 peer 相依套件 |
-| `js-tiktoken`        | `^1.0.20`    | Tokenizer                                |
+| 包裹                 | 版本（引腳） | 筆記                     |
+| -------------------- | ------------ | ------------------------ |
+| `@atjsh/llmlingua-2` | `2.0.5`      | 入門包；聲明其他人為同伴 |
+| `js-tiktoken`        | `^1.0.20`    | 分詞器                   |
 
-`@huggingface/transformers` 固定為 `^4.2.0`（與本機嵌入路徑共用，
-也會追蹤至獨立套件組合中）；`@atjsh/llmlingua-2@2.0.5` 對其採用
-`"^3.5.2 || ^4.0.0"` 的 peer 相依版本範圍，因此 Transformers.js v3 與 v4 均受支援。自 2.0.4 起，
-`@atjsh/llmlingua-2` 不再需要 `@tensorflow/tfjs`，因而從 SLM 堆疊中移除了占用空間最大的單一
-元件（TensorFlow.js）。只有上述兩個套件屬於可修剪的 SLM peer 相依套件。除非省略選用
-相依套件，否則標準的 `npm install`（開發環境）會自動安裝選用堆疊。
+`@huggingface/transformers` is pinned at `^4.2.0` (shared with the local embeddings path and also traced into the standalone bundle); `@atjsh/llmlingua-2@2.0.5` peers on it with `"^3.5.2 || ^4.0.0"`, so both Transformers.js v3 and v4 are supported. Since 2.0.4, `@atjsh/llmlingua-2` no longer requires `@tensorflow/tfjs`, which removed the largest single contributor (TensorFlow.js) from the SLM stack. Only the two packages above are prunable SLM peers. A standard `npm install` (dev) installs the optional stack automatically unless optional dependencies are omitted.
 
-**隨選安裝的原因：**透過 npm 發布的套件、獨立套件組合及 Docker 映像檔
-出貨時均**不包含**這些相依套件，以維持精簡。缺少這些套件時，工作執行緒的相依套件
-閘門（`worker.ts` 中的 `@atjsh/llmlingua-2` 解析探測）會失敗，而引擎會
-**以靜默方式採失敗開放策略**——選取 LLMLingua 將不會執行任何操作（文字原封不動地傳回，
-且不會記錄錯誤）。若要在經修剪的環境中啟用它，請安裝選用堆疊：
+**為什麼按需：** npm 發布的包、獨立包和Docker鏡像**沒有**這些部門保持苗條。当它们不存在时，工作人员的依赖门（ `worker.ts`中的`@atjsh/llmlingua-2`解析探针）将失败并且引擎**失敗時靜默打開**— selecting LLMLingua becomes a no-op (text returned unchanged, no error logged). To activate it in a pruned environment, install the optional stack:
 
 ```bash
-# 固定為 package.json optionalDependencies 中宣告的版本
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-移除 `@tensorflow/tfjs`（2.0.4+）後，便消除了先前占主導地位、約 800 MB 的
-元件；剩餘空間占用來自 transformers.js 與 onnxruntime-node 執行階段，
-以及首次使用時下載的 TinyBERT 模型（約 57 MB，並非透過 npm 下載）。
+`@tensorflow/tfjs`刪除 (2.0.4 +) 消除了先前占主導地位的~ 800 MB貢獻者—剩餘的足跡是transformers.js + onnxruntime-node 運行時，加上第一次使用時下載的TinyBERT模型 (~ 57 MB) (不是透過 npm)。
 
-各環境：
+每個環境：
 
-- **開發環境 / `npm install`** — 除非您傳入 `--omit=optional`
-  （或 `--no-optional`），否則會自動安裝。無需採取任何動作。
-- **全域 npm（`npm i -g omniroute`）/ 獨立安裝** — 在已安裝的套件目錄內執行上述安裝命令，或重新安裝且不要省略選用相依套件。
-- **Docker** — 在衍生映像檔層中加入安裝命令；發布的映像檔依設計保持精簡。
-- **VPS（PM2）** — 安裝至應用程式的 `node_modules`，然後重新啟動程序，讓 worker 重新探測閘門。
-- **原始 Next 獨立版本（`npm run build` → `.build/next/standalone/server.js`）** — 獨立追蹤既不包含 worker，也不包含選用相依套件，因此引擎會悄然採取失敗開放策略。`scripts/build/colocate-standalone.mjs` 會重新套用兩者（worker esbuild + 將選用相依套件閉包納入獨立目錄樹）；每次建置後，它都會透過 `postbuild` npm 掛鉤自動執行。可重複執行，且在相依套件不存在時會柔性失敗。
+- **開發/ `npm install`**除非您透過`--omit=optional` （或`--no-optional`），否則—會自動安裝。無需採取任何行動。
+- **全域 npm (`npm i -g omniroute`) / 獨立**—在已安裝的軟體包目錄中執行上面的安裝命令，或重新安裝而不省略可選的 deps。
+- **Docker** —在衍生鏡像層新增install指令；所發佈的影像在設計上顯得很薄。
+- **VPS (PM2)** —安裝到應用程式的`node_modules`中，然後重新啟動進程，以便工作人員重新探測門。
+- **Next.js獨立 (`npm run build` → `.build/next/standalone/server.js`)** 。该命令检查本机依赖项，构建Next.js，然后在构建成功后运行`scripts/build/colocate-standalone.mjs` 。托管脚本将工作线程与 esbuild 捆绑在一起，并将其可选依赖项复制到独立树中，因为Next.js跟踪忽略了它们。托管是幂等的，当其依赖项不存在时，引擎将无法打开。
 
-**確認它已啟用：**選取 LLMLingua 後，實際的自然語言文字確實會縮短（引擎不再採取失敗開放策略），且第一次請求會觸發模型下載至
-`${DATA_DIR}/models/llmlingua`。此閘門刻意只探測 `@atjsh/llmlingua-2` —
-其他對等相依套件僅支援 ESM，即使存在，`require.resolve` 也會對它們擲回例外 — 因此，如果在 `import()` 時確實缺少任何對等相依套件，worker 仍會採取失敗開放策略。
+**驗證它是否處於活動狀態：**选择LLMLingua后，真正的散文实际上会缩小（引擎停止故障打开），并且第一个请求会触发模型下载到`${DATA_DIR}/models/llmlingua`中。門有意僅探測`@atjsh/llmlingua-2` —其他對等點僅支援 ESM，即使存在— ， `require.resolve`也會向它們拋出異常，因此，如果在`import()`時間確實缺少任何對等點，則工作線程仍會失敗打開。
 
 ## 堆疊式管線
 
@@ -442,7 +414,7 @@ Streamable-HTTP 工作階段在閒置後會逾時，伺服器也會清理這些�
 
 ## 驗證
 
-此區域的專注閘門如下：
+該區域的重點門是：
 
 ```bash
 node --import tsx/esm --test tests/unit/compression/rtk-*.test.ts tests/unit/compression/pipeline-integration.test.ts tests/unit/compression/context-compression-api.test.ts

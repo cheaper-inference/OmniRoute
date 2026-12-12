@@ -4,13 +4,9 @@
 
 ---
 
-> **ሁኔታ:** ተቀባይነት ያገኘ · **ዐውድ:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **ውል:** `domain/routing/routerBackends.ts`
-> (በዓይነት የተወሰነ መዝገብ — ኮዱ ከ[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) ጋር ይገባል)
+> **ሁኔታ፡** ተቀባይነት ያለው ·** አውድ፡-** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** ውል፡-** `domain/routing/routerBackends.ts` (የተተየበው መዝገብ — ኮድ መሬቶች ከ [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ጋር)
 
-ይህ ADR `ts` (ቤተኛ)፣ `bifrost`፣ `cliproxy`፣ `9router` እና
-ከVibeProxy ጋር ተኳሃኝ የሆኑ ሞተሮች እርስ በርስ እንዴት እንደሚዛመዱ በግልጽ ይወስናል፤ በዚህም አስተዋጽዖ አድራጊዎች በአርክቴክቸር ደረጃ የተለዩ ሁለት ነገሮችን ማደባለቃቸውን ያቆማሉ። በrouter-backend-registry ሥራ የተዋወቀውን በዓይነት የተወሰነ
-መዝገብ ለዚያ ሞዴል ብቸኛው የእውነት ምንጭ አድርጎ ይመዘግባል።
+ይህ ADR `ts` (ቤተኛ)፣ `bifrost`፣ `cliproxy`፣ `9router` እና VibeProxy-ተኳሃኝ ሞተሮች እንዴት እርስበርስ እንደሚገናኙ ይጠቁማል፣ ስለዚህ አስተዋጽዖ አበርካቾች በሥነ ሕንፃ የተለዩ ሁለት ነገሮችን ማጣመር ያቆማሉ። በራውተር-backend-registry ሥራ የተዋወቀውን የተተየበው መዝገብ ለዚያ ሞዴል ነጠላ የእውነት ምንጭ አድርጎ ያስቀምጣል።
 
 ## ዋናው ልዩነት — ሁለት እርስ በርስ ነጻ የሆኑ ዘንጎች
 
@@ -32,27 +28,21 @@
 backend አይደለም። `bifrost` ደግሞ ተቃራኒው ነው — (በታሪካዊ ሁኔታ)
 `external`-ብቻ የነበረ የrelay መላኪያ backend ነው።
 
-## መዝገቡ — ብቸኛው የእውነት ምንጭ
+## መዝገቡ — ነጠላ የእውነት ምንጭ
 
-የ`domain/routing/routerBackends.ts` ውል (ኮዱ ከ
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868) ጋር ይገባል) እያንዳንዱን ሞተር ከሕይወት ዑደቱ፣ ችሎታዎቹ፣ የአገልግሎት ማንነቱ፣ ነባሪ ወደቡ፣ የጤንነት ውቅሩ እና
-የቴሌሜትሪ ድጋፉ ጋር አንድ ጊዜ ያውጃል። ተጠቃሚዎች ለእያንዳንዱ sidecar ልዩ ሁኔታ ከመጻፍ ይልቅ፣ ሞተሮችን በ`getRouterBackend(id)`፣
-`listRouterBackends()` እና `listRouterBackendsByCapability(cap)` በኩል ይፈልጋሉ።
+`domain/routing/routerBackends.ts` ኮንትራት (ኮድ መሬቶች ከ [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ጋር) እያንዳንዱን ሞተር በህይወት ዑደቱ፣ በችሎታው፣ በአገልግሎት መለያው፣ በነባሪ ወደብ፣ በጤና አወቃቀሩ እና በቴሌሜትሪ ድጋፍ አንድ ጊዜ ያውጃል። ሸማቾች እያንዳንዱን የጎን መኪና ልዩ መያዣ ከማድረግ ይልቅ በ `getRouterBackend(id)`፣ `listRouterBackends()` እና `listRouterBackendsByCapability(cap)` በኩል ሞተሮችን ይመለከታሉ።
 
-| Backend     | የሕይወት ዑደት    | አገልግሎት (ዘንግ A) | Relay backend (ዘንግ B) | ጤንነት          | ነባሪ ወደብ |
-| ----------- | ------------ | -------------- | --------------------- | ------------- | ------- |
-| `ts`        | `in-process` | —              | `ts` (ቤተኛ)            | —             | —       |
-| `bifrost`   | `external`¹  | —¹             | `bifrost` / `auto`    | `/health`     | —       |
-| `cliproxy`  | `supervised` | `cliproxy`     | — (አቅራቢ)              | `/v1/models`  | 8317    |
-| `9router`   | `supervised` | `9router`      | — (አቅራቢ)              | `/api/health` | 20130   |
-| `vibeproxy` | `external`   | —              | — (የአቅራቢ አስማሚ)        | `/v1/models`  | —       |
+| ጀርባ         | የሕይወት ዑደት    | አገልግሎት (ዘንግ A) | የማስተላለፊያ ጀርባ (ዘንግ ለ) | ጤና            | ነባሪ ወደብ |
+| ----------- | ------------ | -------------- | -------------------- | ------------- | ------- |
+| `ts`        | `in-process` | —              | `ts` (ቤተኛ)           | —             | —       |
+| `bifrost`   | `external`¹  | —¹             | `bifrost` / `auto`   | `/health`     | —       |
+| `cliproxy`  | `supervised` | `cliproxy`     | — (አቅራቢ)             | `/v1/models`  | 8317    |
+| `9router`   | `supervised` | `9router`      | — (አቅራቢ)             | `/api/health` | 20130   |
+| `vibeproxy` | `external`   | —              | — (የአቅራቢ አስማሚ)       | `/v1/models`  | —       |
 
-¹ Bifrost ወደ `supervised` የተካተተ አገልግሎት (ከ`/api/services/bifrost/` ሊጫን/ሊጀመር የሚችል) እንዲያድግ የሚደረገው ሥራ በ
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817) ይከታተላል፤ እስኪዋሃድ ድረስ፣
-Bifrost `external`-ብቻ ነው (በ`BIFROST_BASE_URL` በኩል ብቻ ተደራሽ ነው)።
+¹ የቢፍሮስት ወደ `supervised` የተካተተ አገልግሎት ማስተዋወቅ (installable/startable ከ `/api/services/bifrost/`) በ [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ውስጥ ተከታትሏል፤ እስኪዋሃድ ድረስ፣ ቢፍሮስት `external` -only ነው (በ `BIFROST_BASE_URL` በኩል ብቻ የሚደረስ)።
 
-`capabilities` (`chat`፣ `responses`፣ `streaming`፣ `tools`፣ `vision`፣
-`oauth-backed`፣ `dashboard-embed`፣ `model-sync`፣ `native-hot-path`) ጠሪዎች ለእያንዳንዱ id የተለየ ቅርንጫፍ በቋሚነት ከመጻፍ ይልቅ፣ አንድ ሞተር በእርግጥ ማድረግ በሚችለው መሠረት እንዲያጣሩ ያስችላቸዋል።
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) ደዋዮች አንድ ሞተር በተጨባጭ ሊሰራ በሚችለው በመታወቂያ ቅርንጫፍ ላይ ሳይሆን በጠንካራ ኮድ ከሚሰራው ጋር ያጣሩ።
 
 ## ዘንግ A — የተካተቱ አገልግሎቶች (ቁጥጥር የሚደረግበት የፕሮሰስ ወገን)
 
@@ -98,26 +88,18 @@ Bifrost `external`-ብቻ ነው (በ`BIFROST_BASE_URL` በኩል ብቻ ተደ�
 ይፈጥራሉ (ጥብቅ ደንቦች 15 እና 17)። በpublic tunnel በኩል እነሱን መድረስ
 ሆን ተብሎ `403` እንዲሆን ተደርጓል።
 
-## ዘንግ B — የrelay routing backend (የdispatch ወገን)
+## Axis B — ቅብብል ማዞሪያ የኋላ (የመላክ ጎን)
 
-dispatch backendን የሚመርጠው የrelay proxy path `/api/v1/relay/chat/completions` ብቻ ነው፤
-ዋናው `/api/v1/chat/completions` surface ፈጽሞ `routingBackend.ts`ን አያማክርም።
+የዝውውር ተኪ ዱካ ብቻ `/api/v1/relay/chat/completions` የመላኪያ ጀርባን ይመርጣል። ዋናው `/api/v1/chat/completions` ገጽ `routingBackend.ts` በጭራሽ አያማክርም።
 
-- **ምርጫ** (`resolveRelayRoutingBackend`)፦ አንድ አጠቃላይ env toggle —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}።
-  ካልተዋቀረ፣ Bifrost configured+enabled ከሆነ `auto`፣ ካልሆነ `ts` ይሆናል።
-- **ባህሪ፦**
-  - `bifrost` (በግድ)፦ የBifrost አለመሳካት → ቀጥተኛ `502`፣ fallback የለም።
-  - `auto`፦ Bifrostን ይሞክራል፤ ሲከሽፍ/cooldown ላይ ሲሆን ያለማሳወቅ ወደ native ይሻገራል።
-  - `ts` / ከfallback በኋላ፦ native `open-sse` translator/executor pipeline።
-- **Cooldown፦** በ`bifrostCooldown.ts` ውስጥ ለእያንዳንዱ `baseUrl` የአለመሳካት cooldown።
+- **ምርጫ** (`resolveRelayRoutingBackend`): ነጠላ ዓለም አቀፍ env መቀያየር — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. ካልተዋቀረ `auto` ቢፍሮስት ሲዋቀር + ሲነቃ፣ ሌላም `ts`.
+- **ባህሪ፡**
+  - `bifrost` (የግዳጅ)፡- የቢፍሮስት ውድቀት → ከባድ `502`፣ ምንም መውደቅ የለም።
+  - `auto`: ቢፍሮስትን ይሞክሩ፣ በ failure/cooldown ላይ በፀጥታ ወደ ተወላጅነት ይወድቁ።
+  - `ts` / ድህረ-ውድቀት፡ ቤተኛ `open-sse` translator/executor ቧንቧ።
+- **ረጋ በይ፥** per-`baseUrl` አለመሳካት ቀዝቀዝ በ `bifrostCooldown.ts`.
 
-በአሁኑ ጊዜ ምርጫው በrelay ደረጃ **ሙሉ በሙሉ ወይም ምንም** ነው — በ`release/v3.8.43`
-ላይ ለእያንዳንዱ provider ወይም request የengine ቅያሬ የለም። የእያንዳንዱ request gate
-በsidecar-manifest ሥራ እየታከለ ነው
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) manifest +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`)፣
-ይህም `auto` በmanifest ብቁ የሆኑ providersን ብቻ በBifrost በኩል route እንዲያደርግ ያስችለዋል።
+ምርጫው ነው።** ዛሬ በሪሌይ ደረጃ ሁሉም-ወይም-ምንም** — በ `release/v3.8.43` ላይ የአንዱ አቅራቢ ወይም የጥያቄ ሞተር መለዋወጥ የለም። የጥያቄው በር እየተጨመረ ያለው በጎን መኪና-አንጸባራቂ ስራ ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`) ሲሆን ይህም `auto` በBifrost በኩል ግልጽ-ብቁ አቅራቢዎችን ብቻ እንዲመራ ያስችለዋል።
 
 ## የዳሽቦርድ ውህደት
 

@@ -13,7 +13,8 @@
     "cancelled": "Anulat.",
     "jsonOpt": "Ieșire ca JSON",
     "yesOpt": "Omite confirmarea",
-    "positiveIntegerRequired": "Limita trebuie să fie un număr întreg pozitiv."
+    "positiveIntegerRequired": "Limita trebuie să fie un număr întreg pozitiv.",
+    "starHint": "★ OmniRoute este gratuit. Dacă a ajutat, o stea îi ajută pe alții să o găsească: {url}"
   },
   "setup": {
     "title": "Configurare OmniRoute",
@@ -184,6 +185,18 @@
       "description": "Afișează utilizarea cotei furnizorului",
       "provider": "Filtrează după ID-ul furnizorului",
       "check": "Afișează dacă există cotă disponibilă pentru o solicitare nouă"
+    },
+    "agy": {
+      "description": "Afișați cota pentru contul Antigravity CLI conectat local",
+      "json": "Scrieți răspunsul cotei native ca JSON",
+      "error": {
+        "output": "Utilizarea antigravitațională acceptă text și JSON. Utilizați --output json pentru JSON.",
+        "timeout_value": "Utilizarea antigravitațională necesită un --timeout pozitiv în milisecunde.",
+        "not_found": "Antigravitația CLI (agy) nu a fost găsită pe PATH. Instalați-l la https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Căutarea cotei antigravitaționale a expirat.",
+        "execution": "Nu s-a putut rula utilizarea agy. {message}",
+        "signal": "utilizarea agy a fost întreruptă de {signal}."
+      }
     },
     "logs": {
       "description": "Afișează jurnalele apelurilor de solicitare",
@@ -940,7 +953,31 @@
   "radar": {
     "description": "Inspectează și sincronizează fluxurile catalogului Radar local",
     "status": "Afișează setările Radar locale și starea cache-ului fluxurilor",
-    "sync": "Sincronizează catalogul, recomandările, ofertele și Intel prin serverul local"
+    "sync": "Sincronizează catalogul, recomandările, ofertele și Intel prin serverul local",
+    "star": {
+      "description": "Deblocați cu GitHub",
+      "statusOption": "Afișați starea locală a stelei radar",
+      "forgetOption": "Ștergeți autorizarea stea radar salvată",
+      "recheckOption": "Verificați steaua folosind datele de conectare salvate GitHub",
+      "jsonOption": "Imprimați rezultatul ca JSON",
+      "prompt": "Deblocați cu GitHub. Introduceți {userCode} la {verificationUri}.",
+      "unlocked": "Deblocat ca @{login}. Mulțumesc pentru stea.",
+      "unlockedStatus": "Radarul este deblocat.",
+      "locked": "Radarul este blocat. Rulați steaua radar omnirută pentru a o debloca.",
+      "announced": "Radarul va necesita o stea GitHub de la {enforceAfter}.",
+      "notRequired": "Radarul nu necesită în prezent o stea GitHub.",
+      "forgotten": "Autorizarea stelei radar a fost aprobată.",
+      "not_starred": "Nu am putut găsi încă steaua ta. Marcați cu stea depozitul, apoi verificați din nou.",
+      "recheckHint": "Vizitați https://github.com/cheaper-inference/OmniRoute, apoi rulați omniroute radar star --recheck.",
+      "expired": "autorizația GitHub a expirat. Rulați comanda din nou.",
+      "denied": "autorizația GitHub a fost refuzată.",
+      "tryLater": "Verificarea stelei radar este temporar indisponibilă. Încercați din nou mai târziu.",
+      "tokenInvalid": "Autorizați din nou GitHub cu steaua radar omniroute.",
+      "notConfigured": "autentificarea GitHub nu este configurată pe serverul local.",
+      "loginRequired": "Rulați stea radar omniroute pentru a autoriza GitHub.",
+      "conflictingOptions": "Alegeți doar unul dintre --status, --forget sau --recheck.",
+      "error": "Nu s-a putut finaliza deblocarea stelelor radar."
+    }
   },
   "resilience": {
     "description": "Inspectează și gestionează mecanismele de reziliență",
@@ -1200,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Scrieți configurația chiar și atunci când OmniRoute rulează într-un container și ținta nu este montată de pe gazdă",
+      "unknownTool": "Instrument necunoscut: {tool}. Suportat: {tools}.",
+      "unreadable": "Nu s-a putut citi {path}: {reason}. Nu s-a schimbat nimic. Remediați fișierul sau editați-l manual.",
+      "failed": "Nu s-a putut actualiza configurația clientului: {reason}"
+    },
     "contexts": {
       "description": "Gestionează contextele/profilurile serverului (adaugă, utilizează, listează, afișează, elimină, redenumește, exportă, importă)"
+    },
+    "disconnect": {
+      "description": "Îndreptați un client înapoi către propriul furnizor fără a rula OmniRoute (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} nu este conectat la OmniRoute. Nimic de schimbat.",
+      "done": "{tool} deconectat de OmniRoute. Actualizat: {files}",
+      "noBaseline": "Nu a fost găsită nicio copie de rezervă dinainte de OmniRoute, așa că setările OmniRoute au fost mai degrabă eliminate decât restaurate.",
+      "direct": "{tool} folosește acum propria dvs. cheie de conectare sau de furnizor direct. Solicitările sale ignoră bugetele, politicile cheie și jurnalele de solicitări ale OmniRoute și sunt facturate în contul dvs. de furnizor.",
+      "reconnectHint": "Pentru a comuta înapoi, rulați: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Gestionează limba de afișare a CLI-ului",
@@ -1215,6 +1266,14 @@
       "unknown": "Cod de limbă necunoscut: {code}. Rulează „omniroute config lang list” pentru a vedea codurile disponibile.",
       "alreadySet": "Limba este deja setată la {code}.",
       "envHint": "Sfat: poți seta și OMNIROUTE_LANG={code} în mediul tău."
+    },
+    "reconnect": {
+      "description": "Îndreptați un client înapoi către OmniRoute cu setările salvate în timp ce era conectat (funcționează cu OmniRoute oprit)",
+      "alreadyConnected": "{tool} este deja conectat la OmniRoute. Nimic de schimbat.",
+      "noSnapshot": "Nu a fost găsită nicio copie de rezervă a {tool} conectată la OmniRoute. Conectați-l din nou din tabloul de bord (CLI Code) sau cu: omniroute config set {toolId}",
+      "done": "Reconectat {tool} la OmniRoute cu setările salvate pe {createdAt}. Actualizat: {files}",
+      "missingKey": "Nu a fost găsită nicio cheie OmniRoute salvată pentru {tool}. Setați OPENAI_API_KEY la cheia dvs. OmniRoute API înainte de a o folosi.",
+      "startHint": "Porniți OmniRoute înainte de a utiliza clientul: cererile acestuia eșuează până când gateway-ul este accesibil."
     }
   },
   "completion": {
@@ -1262,7 +1321,15 @@
     "repair": "Reinstalează dependențele native în directorul de execuție",
     "repair_force": "Forțează reinstalarea chiar dacă sunt valide",
     "clean": "Elimină directorul de execuție (eliberează spațiu pe disc)",
-    "clean_yes": "Omite confirmarea"
+    "clean_yes": "Omite confirmarea",
+    "agy": {
+      "description": "Actualizați Antigravity CLI instalat folosind actualizatorul său oficial",
+      "error": {
+        "not_found": "Antigravitația CLI (agy) nu a fost găsită pe PATH. Instalează-l mai întâi: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Nu s-a putut rula agy update: {message}",
+        "signal": "agy update a fost întreruptă de {signal}."
+      }
+    }
   },
   "repl": {
     "description": "REPL interactiv cu LLM, în mai multe etape",
@@ -1282,7 +1349,7 @@
     "scaffold": "Generează structura de bază pentru un plugin nou"
   },
   "launch": {
-    "description": "Lansează Claude Code configurat pentru OmniRoute (local sau la distanță, cu --profile)",
+    "description": "Lansați un instrument de programare cu IA configurat pentru OmniRoute: omniroute launch <tool> (Claude Code dacă nu este specificat niciun instrument)",
     "token": "Tokenul pe care clientul Claude trebuie să îl trimită (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nu este accesibil la {port}. Pornește-l cu 'omniroute serve'.",
     "notFound": "CLI-ul 'claude' nu a fost găsit în PATH.",

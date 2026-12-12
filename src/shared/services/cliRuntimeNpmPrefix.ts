@@ -1,6 +1,6 @@
 import path from "path";
 import os from "os";
-import { execFileSync } from "child_process";
+import { execFile } from "node:child_process";
 
 /**
  * npm global-prefix detection for cliRuntime.ts (#12563).
@@ -12,66 +12,73 @@ import { execFileSync } from "child_process";
 const DANGEROUS_PATH_CHARS = ["&", "|", ";", "<", ">", "(", ")", "`", "$", "^", "%", "!"];
 const NPM_PREFIX_RETRY_MS = 30_000;
 
-let _npmGlobalPrefix: string | undefined;
-let _npmGlobalPrefixFailAt = 0;
+type NpmPrefixCache = {
+  prefix?: string;
+  failedAt?: number;
+  pending?: Promise<string>;
+};
+
+let cache: NpmPrefixCache = {};
 
 // #17157: runtime platform check avoiding bundler build-time constant folding
 const isWindows = (): boolean => os.platform() === "win32";
 
 /** Test-only: clear prefix success/failure state between cases. */
 export const __resetNpmGlobalPrefixCacheForTests = (): void => {
-  _npmGlobalPrefix = undefined;
-  _npmGlobalPrefixFailAt = 0;
+  cache = {};
 };
 
-/**
- * Detect the npm global bin directory.
- *
- * Success is cached for the process lifetime (`execFileSync` is expensive).
- * Failure is NOT cached as permanent `""` (#12563): a cold-shell timeout or
- * missing `npm` on Electron's PATH must not delete every npm-derived candidate
- * for the rest of the run. Env `npm_config_prefix` is re-read every call so it
- * can recover without waiting for the spawn retry window.
- */
+const isValidPrefix = (prefix: string): boolean =>
+  path.isAbsolute(prefix) && !DANGEROUS_PATH_CHARS.some((char) => prefix.includes(char));
+
+function probeNpmGlobalPrefix(): Promise<string> {
+  return new Promise<string>((resolve) => {
+    const child = execFile(
+      "npm",
+      ["config", "get", "prefix"],
+      {
+        windowsHide: true,
+        timeout: 5000,
+        encoding: "utf8",
+        ...(isWindows() ? { shell: true } : {}),
+      },
+      (error, stdout) => {
+        const prefix = error ? "" : stdout.trim();
+        resolve(isValidPrefix(prefix) ? prefix : "");
+      }
+    );
+    child.stdin?.end();
+  }).catch(() => "");
+}
+
+async function probeAndCacheNpmGlobalPrefix(state: NpmPrefixCache): Promise<string> {
+  const prefix = await probeNpmGlobalPrefix();
+  state.pending = undefined;
+  // A valid env override may have populated the cache while npm was running.
+  if (state.prefix) return state.prefix;
+  if (prefix) state.prefix = prefix;
+  else state.failedAt = Date.now();
+  return prefix;
+}
+
+function warmNpmGlobalPrefix(): void {
+  const envPrefix = (process.env.npm_config_prefix || "").trim();
+  if (isValidPrefix(envPrefix)) cache.prefix = envPrefix;
+  if (cache.prefix) return;
+  // #12563: retry failures after the cooldown while allowing immediate env recovery.
+  if (cache.failedAt !== undefined && Date.now() - cache.failedAt < NPM_PREFIX_RETRY_MS) return;
+  cache.pending ??= probeAndCacheNpmGlobalPrefix(cache);
+}
+
+/** Return the cached prefix immediately and start a background probe if needed. */
 export const getNpmGlobalPrefix = (): string => {
-  const envPrefix = String(process.env.npm_config_prefix || "").trim();
-  if (
-    envPrefix &&
-    path.isAbsolute(envPrefix) &&
-    !DANGEROUS_PATH_CHARS.some((c) => envPrefix.includes(c))
-  ) {
-    _npmGlobalPrefix = envPrefix;
-    _npmGlobalPrefixFailAt = 0;
-    return _npmGlobalPrefix;
-  }
+  warmNpmGlobalPrefix();
+  return cache.prefix ?? "";
+};
 
-  if (_npmGlobalPrefix !== undefined) return _npmGlobalPrefix;
-
-  if (_npmGlobalPrefixFailAt && Date.now() - _npmGlobalPrefixFailAt < NPM_PREFIX_RETRY_MS) {
-    return "";
-  }
-
-  try {
-    const result = execFileSync("npm", ["config", "get", "prefix"], {
-      windowsHide: true,
-      timeout: 5000,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-      ...(isWindows() ? { shell: true } : {}),
-    });
-    const prefix = result.trim();
-    if (
-      prefix &&
-      path.isAbsolute(prefix) &&
-      !DANGEROUS_PATH_CHARS.some((c) => prefix.includes(c))
-    ) {
-      _npmGlobalPrefix = prefix;
-      _npmGlobalPrefixFailAt = 0;
-      return _npmGlobalPrefix;
-    }
-  } catch {}
-
-  // Soft-fail only — do not poison `_npmGlobalPrefix` with permanent "".
-  _npmGlobalPrefixFailAt = Date.now();
-  return "";
+/** Wait for the shared probe when detection needs the prefix on a cold cache. */
+export const ensureNpmGlobalPrefix = (): Promise<string> => {
+  warmNpmGlobalPrefix();
+  if (cache.prefix) return Promise.resolve(cache.prefix);
+  return cache.pending ?? Promise.resolve("");
 };

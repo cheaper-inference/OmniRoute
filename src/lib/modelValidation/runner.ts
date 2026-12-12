@@ -1,3 +1,5 @@
+import { isMarkedLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
+import { runAsBackgroundRequest } from "@omniroute/open-sse/utils/requestPriority.ts";
 import { handleChatCore } from "../../../open-sse/handlers/chatCore.ts";
 import { getExecutor } from "../../../open-sse/executors/index.ts";
 import { getProviderCredentials } from "../../sse/services/auth";
@@ -70,6 +72,13 @@ export function requireProofResponse(result: Awaited<ReturnType<typeof handleCha
   return result.response;
 }
 
+function throwLocalPressure(result: Awaited<ReturnType<typeof handleChatCore>>): void {
+  const response = result instanceof Response ? result : result.response;
+  if (response && isMarkedLocalProcessPressureResponse(response)) {
+    throw response;
+  }
+}
+
 export async function createProofRunner(
   input: ValidationInput,
   snapshot: ValidationSnapshot,
@@ -110,7 +119,7 @@ export async function createProofRunner(
         max_tokens: 128,
         ...extra,
       };
-      const result = await abortable(
+      const dispatch = () =>
         handleChatCore({
           body,
           modelInfo: { provider: input.provider, model: input.modelId, apiFormat: input.apiFormat },
@@ -133,9 +142,9 @@ export async function createProofRunner(
           onStreamFailure: undefined,
           onDisconnect: undefined,
           comboName: undefined,
-        }),
-        stageSignal
-      );
+        });
+      const result = await abortable(runAsBackgroundRequest(dispatch), stageSignal);
+      throwLocalPressure(result);
       fence.assertDispatched();
       const proof = await readProof(requireProofResponse(result), stageSignal, stream);
       fence.assertDispatched();

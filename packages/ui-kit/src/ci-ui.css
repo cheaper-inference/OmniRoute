@@ -3784,6 +3784,14 @@
   .ci-metric-chart__note { width: 100%; margin: 0; font-size: var(--ci-font-size-xs); line-height: var(--ci-type-caption-leading); text-align: start; color: var(--ci-color-text-muted); font-weight: var(--ci-font-weight-regular); letter-spacing: var(--ci-type-caption-tracking); }
   .ci-metric-funnel__label { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ci-space-3); padding-bottom: var(--ci-space-2); }
   .ci-metric-funnel__label strong { font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  /* An icon has no text baseline, so a labelled-with-icon row centres instead. */
+  .ci-metric-funnel__label:has(> .ci-metric-funnel__name) { align-items: center; }
+  .ci-metric-funnel__name { display: inline-flex; min-width: 0; align-items: center; gap: var(--ci-space-2); }
+  .ci-metric-funnel__icon { display: inline-flex; width: var(--ci-icon-size-sm); height: var(--ci-icon-size-sm); flex: none; align-items: center; justify-content: center; color: var(--ci-color-text-muted); }
+  /* The outermost svg only, at the slot's own size, as IconChip does: a percentage would follow an
+     unsized wrapper rather than the slot, and a bare `svg` would resize a drawing's own nested svg. */
+  .ci-metric-funnel__icon svg:not(svg svg),
+  .ci-metric-funnel__icon img { width: var(--ci-icon-size-sm); height: var(--ci-icon-size-sm); }
   .ci-metric-funnel__track { display: flex; justify-content: center; height: var(--ci-space-6); background: var(--ci-color-surface-subtle); border-radius: var(--ci-radius-sm); }
   .ci-metric-funnel__track span { display: block; height: 100%; border-radius: var(--ci-radius-sm); background: linear-gradient(90deg, color-mix(in srgb, var(--ci-metric-bar-color) 65%, var(--ci-color-surface)), var(--ci-metric-bar-color)); }
   .ci-metric-chart[data-animate] .ci-metric-funnel__track span { animation: ci-metric-fill 900ms cubic-bezier(.22, 1, .36, 1) both; }

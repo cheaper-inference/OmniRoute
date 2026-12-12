@@ -319,11 +319,13 @@ function runPidProbe(
  * Tries `lsof`, then `ss`, then `netstat`, then the Windows `netstat -ano`
  * shape, so a host missing any one of them — including a stock Windows host
  * with none of the Unix tools — still reports a real pid instead of a silent
- * null (#10431, #11236). The probes share one deadline, so the whole lookup
- * still costs at most `PID_RESOLVE_TIMEOUT_MS`.
+ * null (#10431, #11236). The probes share the caller's timeout budget.
  */
-export async function resolvePortPid(port: number): Promise<number | null> {
-  const deadline = Date.now() + PID_RESOLVE_TIMEOUT_MS;
+export async function resolvePortPid(
+  port: number,
+  timeoutMs = PID_RESOLVE_TIMEOUT_MS
+): Promise<number | null> {
+  const deadline = Date.now() + timeoutMs;
 
   for (const probe of PID_PROBES) {
     const pid = await runPidProbe(probe, port, deadline - Date.now());

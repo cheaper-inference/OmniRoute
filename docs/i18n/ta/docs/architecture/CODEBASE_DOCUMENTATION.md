@@ -4,18 +4,11 @@
 
 ---
 
-> **பதிப்பு:** v3.8.51
-> **கடைசியாகப் புதுப்பிக்கப்பட்டது:** 2026-06-28
-> **இலக்கு வாசகர்கள்:** OmniRoute-க்குப் பங்களிக்கும் அல்லது அதன் மீது ஒருங்கிணைப்புகளை உருவாக்கும் பொறியாளர்கள்.
+> **பதிப்பு:** v3.8.51** பார்வையாளர்கள்:** OmniRoute க்கு பங்களிக்கும் பொறியாளர்கள் அல்லது அதன் மேல் ஒருங்கிணைப்புகளை உருவாக்குகிறார்கள்.
 >
-> உயர்நிலை கட்டமைப்பு வரைபடங்களுக்கும் ஒவ்வொரு துணைஅமைப்பின் பின்னுள்ள காரணங்களுக்கும்,
-> [ARCHITECTURE.md](./ARCHITECTURE.md)-ஐப் படிக்கவும். தனிப்பட்ட துணைஅமைப்புகள்
-> (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience,
-> Compression போன்றவை) பற்றிய ஆழமான தகவல்களுக்கு, இந்த `docs/` கோப்பகத்திலுள்ள அவற்றுக்கான பிரத்யேகக் கோப்புகளைப் பார்க்கவும்.
+> உயர்-நிலை கட்டிடக்கலை வரைபடங்கள் மற்றும் ஒவ்வொரு துணை அமைப்புக்கு பின்னால் உள்ள காரணங்களுக்காக, [ARCHITECTURE.md](./ARCHITECTURE.md) படிக்கவும். தனிப்பட்ட துணை அமைப்புகளில் (ஆட்டோ காம்போ, MCP சர்வர், A2A சர்வர், திறன்கள், நினைவகம், கிளவுட் முகவர்கள், மீள்தன்மை, சுருக்கம் மற்றும் பல) ஆழமான டைவ்களுக்கு இந்த `docs/` கோப்பகத்தில் அவற்றின் பிரத்யேக கோப்புகளைப் பார்க்கவும்.
 
-இந்தக் கோப்பு, **தற்போது களஞ்சியத்தில் என்ன உள்ளது** என்பதை விவரிக்கிறது. இதன் மூலம் ஒரு புதிய பொறியாளர்
-கோப்பகக் கட்டமைப்பில் எளிதாகச் செல்லவும், இயக்கநேர அடுக்கமைப்பைப் புரிந்துகொள்ளவும், புதிய தொகுதிகளை
-உருவாக்காமல் எங்கு நிரலைச் சேர்க்க வேண்டும் என்பதை அறிந்துகொள்ளவும் முடியும்.
+இந்த கோப்பு விவரிக்கிறது** இன்று களஞ்சியத்தில் என்ன இருக்கிறது** ஒரு புதிய பொறியாளர் மரத்தில் செல்லவும், இயக்க நேர அடுக்குகளை புரிந்து கொள்ளவும், புதிய தொகுதிகளை கண்டுபிடிக்காமல் குறியீட்டை எங்கு சேர்க்க வேண்டும் என்பதை அறியவும் முடியும்.
 
 ---
 
@@ -422,7 +415,7 @@ open-sse/
 | `sseParser.ts`          | SSE நிகழ்வு பாகுபடுத்தி                                                                 |
 | `usageExtractor.ts`     | அப்ஸ்ட்ரீம் ஸ்ட்ரீம்களில் இருந்து டோக்கன் எண்ணிக்கையை இழுக்கவும்                        |
 | `responseSanitizer.ts`  | ஸ்ட்ரிப் வழங்குநர்-குறிப்பிட்ட சத்தம்                                                   |
-| `responseTranslator.ts` | வழங்குநர் பதில் மற்றும் மொழிபெயர்ப்பாளர் அடுக்கு இடையே பசை                              |
+| `responseTranslator.ts` | வழங்குநரின் பதில் மற்றும் மொழிபெயர்ப்பாளர் அடுக்கு இடையே பசை                            |
 
 ### 4.2 `open-sse/executors/`
 
@@ -430,7 +423,7 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex` `vertex` `commandCode` `cursor` `default` `devin-cli` `muse-spark-web` `opencode` `nlpcloud` `perplexity-web` `petals` `pollinations` `qoder` `devin-desktop` `claudeIdentity.ts` பதிவு) `index.ts`
 
-> குறிப்பு: இங்கே பட்டியலிடப்படாத வழங்குநர்கள் பொதுவான OpenAI-இணக்கமான செயல்பாட்டாளரைப் பயன்படுத்தி `default.ts` ஆல் வழங்கப்படுகிறார்கள். முழு வழங்குநர் பட்டியல் (395 வழங்குநர்கள்) `src/shared/constants/providers.ts` இல் உள்ளது.
+> குறிப்பு: இங்கே பட்டியலிடப்படாத வழங்குநர்கள் பொதுவான OpenAI-இணக்கமான செயல்பாட்டாளரைப் பயன்படுத்தி `default.ts` ஆல் வழங்கப்படுகிறார்கள். முழு வழங்குநர் பட்டியல் (477 வழங்குநர்கள்) `src/shared/constants/providers.ts` இல் உள்ளது.
 
 ### 4.3 `open-sse/translator/`
 
@@ -450,21 +443,21 @@ open-sse/
 
 சிறப்பம்சங்கள் ( `open-sse/services/` இன் கீழ் முழு பட்டியல்):
 
-| கவலை                   | கோப்புகள்                                                                                                                                                                                                                                                |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| காம்போ ரூட்டிங்        | `combo.ts` (22 உத்திகள்), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                      |
-| ஆட்டோ காம்போ இயந்திரம் | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| மீள்தன்மை              | `accountFallback.ts` (கூல்டவுன் + lockout), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                        |
-| ஒதுக்கீடுகள்           | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| கேச்சிங்               | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| ரூட்டிங் நுண்ணறிவு     | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| மாதிரி கையாளுதல்       | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| சுருக்கம்              | `compression/` — முழு சுருக்க இயந்திர வயரிங்                                                                                                                                                                                                             |
-| டோக்கன் + அமர்வு       | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| அடுக்கு / மேனிஃபெஸ்ட்  | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / நெட்வொர்க்        | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| தொகுதிகள்              | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| பயன்பாடு               | `usage.ts`                                                                                                                                                                                                                                               |
+| கவலை                     | கோப்புகள்                                                                                                                                                                                                                                                |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| காம்போ ரூட்டிங்          | `combo.ts` (22 உத்திகள்), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                      |
+| ஆட்டோ காம்போ இயந்திரம்   | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
+| மீள்தன்மை                | `accountFallback.ts` (கூல்டவுன் + lockout), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                        |
+| ஒதுக்கீடுகள்             | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
+| கேச்சிங்                 | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
+| ரூட்டிங் நுண்ணறிவு       | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
+| மாதிரி கையாளுதல்         | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
+| சுருக்கம்                | `compression/` — முழு சுருக்க இயந்திர வயரிங்                                                                                                                                                                                                             |
+| டோக்கன் + அமர்வு         | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
+| அடுக்கு / வெளிப்படையானது | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| IP / நெட்வொர்க்          | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
+| தொகுதிகள்                | `batchProcessor.ts`                                                                                                                                                                                                                                      |
+| பயன்பாடு                 | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
@@ -481,7 +474,7 @@ open-sse/
 
 ### 4.8 `open-sse/utils/`
 
-ஸ்ட்ரீமிங் பழமையானவர்கள் மற்றும் வழங்குநர் உதவியாளர்கள்: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `progressTracker.ts` `error.ts` `cors.ts` `logger.ts` `requestLogger.ts`, `sleep.ts` `ollamaTransform.ts`
+ஸ்ட்ரீமிங் பழமையானவர்கள் மற்றும் வழங்குநர் உதவியாளர்கள்: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts` `ollamaTransform.ts` `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts` `logger.ts` `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`, `cors.ts` `error.ts` `progressTracker.ts`, `sleep.ts`.
 
 ---
 
@@ -566,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-நோக்கத்தின் அடிப்படையில் 6 துணைக் கோப்புறைகளாக ஒழுங்கமைக்கப்பட்டுள்ளது.
+நோக்கத்தின்படி 6 துணை கோப்புறைகளாக ஒழுங்கமைக்கப்பட்டது.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, மேலும் படிக்க மட்டும் அனுமதிக்கப்பட்ட PR கண்காணிப்பு உதவிக் கருவிகளான
-  `ci-discriminate.sh` (ஒரு PR-இன் தோல்வியுற்ற சோதனைகளின் கையொப்பங்களை, ஒரு மேற்கோள் PR அல்லது base-red சிக்கலுடன் ஒப்பிட்டு, சொந்தமானவை / மரபாகப் பெறப்பட்டவை /
-  அறியப்படாதவை என வகைப்படுத்துகிறது) மற்றும் `audit-worktree.sh`
-  (அழுக்கான கோப்புகள், பாதுகாக்கப்பட்ட பகுதிகள், அகற்றப்பட்ட assert-கள், தவிர்ப்பு எண்ணிக்கைகள், எஞ்சியுள்ள
-  தற்காலிக tsconfig-கள், PR head மற்றும் உள்ளூர் HEAD இடையிலான ஒப்பீடு — ஒரு பணியாளரின் PR ஏற்கப்படுவதற்கு முன்).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, மேலும் படிக்க மட்டுமேயான PR தோல்வி-ஒரு குறிப்பு `ci-discriminate.sh` அல்லது அடிப்படை- PR பிரச்சினைக்கு எதிராக சொந்த / மரபுரிமை / தெரியாத PR சரிபார்க்கவும்) மற்றும் `audit-worktree.sh` (அழுக்கு கோப்புகள், பாதுகாக்கப்பட்ட மேற்பரப்புகள், அகற்றப்பட்ட உறுதிமொழிகள், அடக்குதல் எண்ணிக்கைகள், எஞ்சியிருக்கும் tmp tsconfigs, PR head vs உள்ளூர் HEAD — தொழிலாளி PR முன்).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` கொடிகள் பதிப்புகள் வெளிப்படையாக OmniRoute (3.6.x மற்றும் முந்தையது) க்குக் காரணம். காசோலை தேதிகளை புறக்கணிக்கிறது.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

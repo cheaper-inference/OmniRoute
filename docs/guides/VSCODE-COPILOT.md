@@ -16,10 +16,10 @@ and vision when supported by the selected model.
 | **Install (Open VSX)** | [Open VSX](https://open-vsx.org/extension/diegosouzapw/omnicopilot) — requires compatible language-model provider and chat APIs |
 | **Source / issues**    | [github.com/cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)                              |
 | **Requires**           | VS Code 1.104+ (1.122+ to use it without a GitHub sign-in or Copilot plan)                                                      |
-| **Current release**    | OmniCopilot v1.5.1 on both stores (released 2026-11-24)                                                                         |
+| **Current release**    | OmniCopilot v1.5.4 on both stores (released 2026-12-08)                                                                         |
 
-Store snapshot on **2026-11-25 (01:43 UTC)**, current release: **52,081 Marketplace
-installs** and **20,989 Open VSX downloads**. These are different store metrics, not a
+Store snapshot on **2026-12-02 (13:25 UTC)**, current release: **54,469 Marketplace
+installs** and **23,856 Open VSX downloads**. These are different store metrics, not a
 combined user count. Sources: [Marketplace](https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot)
 and [Open VSX API](https://open-vsx.org/api/diegosouzapw/omnicopilot/latest).
 

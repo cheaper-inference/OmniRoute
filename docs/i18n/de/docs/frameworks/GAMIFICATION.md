@@ -4,19 +4,11 @@
 
 ---
 
-> **Maßgebliche Quelle:** `src/lib/gamification/`, `src/lib/db/gamification.ts`, `src/app/api/gamification/`
-> **Zuletzt aktualisiert:** 2026-06-28 — v3.8.40
+> **Quelle der Wahrheit:** `src/lib/gamification/`, `src/lib/db/gamification.ts`, `src/app/api/gamification/`
 
-OmniRoute enthält eine Local-First-Gamification-Schicht, die Benutzer für die
-Interaktion mit der Plattform belohnt — für das Stellen von Anfragen, den
-Wechsel von Anbietern, das Erstellen von Combos, das Teilen von Tokens und
-Beiträge zur Community. Der gesamte Zustand wird in SQLite gespeichert; die
-Föderation mit Community-Servern ist optional und Push-basiert.
+OmniRoute umfasst eine Local-First-Gamification-Ebene, die Benutzer dafür belohnt, dass sie mit der Plattform — interagieren, indem sie Anfragen stellen, den Anbieter wechseln, Kombinationen erstellen, Token teilen und zur Community beitragen. Alle Staaten leben in SQLite; Der Verbund mit Community-Servern erfolgt auf Opt-In- und Push-Basis.
 
-Das System ist so konzipiert, dass es im kritischen Ausführungspfad **keine
-Latenz verursacht** — Gamification-Ereignisse werden nach dem Fire-and-Forget-
-Prinzip aus der Anfrage-Pipeline ausgelöst und blockieren niemals eine
-LLM-Antwort.
+Das System ist darauf ausgelegt** Null-Latenz auf dem Hot-Pfad** — Gamification-Ereignisse werden „Fire-and-Forget“ von der Anforderungspipeline gesendet und blockieren niemals eine LLM -Antwort.
 
 ---
 
@@ -510,27 +502,27 @@ wenn sich die Bestenlistendaten seit der letzten Übertragung tatsächlich geän
 
 ---
 
-## Token-Weitergabe
+## Token-Sharing
 
 **Datei:** `src/lib/gamification/sharing.ts`
 
-### Doppelte Buchführung
+### Doppeltes Hauptbuch
 
-Jede Übertragung erstellt zwei Zeilen in `token_ledger`:
+Bei jeder Übertragung werden zwei Zeilen in `token_ledger` erstellt:
 
-| Zeile      | `from_key_id` | `to_key_id` | `amount` |
-| ---------- | ------------- | ----------- | -------- |
-| Belastung  | Absender      | Empfänger   | +Betrag  |
-| Gutschrift | Empfänger     | Absender    | -Betrag  |
+| Reihe       | `from_key_id` | `to_key_id` | `amount` |
+| ----------- | ------------- | ----------- | -------- |
+| Lastschrift | Absender      | Empfänger   | +-Betrag |
+| Kredit      | Empfänger     | Absender    | -amount  |
 
-Moment — die Konvention lautet:
+Warten Sie — die Konvention lautet:
 
-| Zeile   | `from_key_id` | `to_key_id` | `amount` | Bedeutung              |
-| ------- | ------------- | ----------- | -------- | ---------------------- |
-| Senden  | Absender      | Empfänger   | +Betrag  | Abfluss beim Absender  |
-| Empfang | Empfänger     | Absender    | +Betrag  | Zufluss beim Empfänger |
+| Reihe    | `from_key_id` | `to_key_id` | `amount` | Bedeutung             |
+| -------- | ------------- | ----------- | -------- | --------------------- |
+| Schicken | Absender      | Empfänger   | +-Betrag | Abfluss vom Absender  |
+| Erhalten | Empfänger     | Absender    | +-Betrag | Zufluss zum Empfänger |
 
-Der Kontostand wird wie folgt berechnet:
+Der Saldo wird wie folgt berechnet:
 
 ```sql
 SELECT
@@ -541,7 +533,7 @@ FROM token_ledger
 WHERE from_key_id = ? OR to_key_id = ?
 ```
 
-### Übertragungsablauf
+### Übertragungsfluss
 
 ```typescript
 export async function transferTokens(
@@ -552,19 +544,18 @@ export async function transferTokens(
 ): Promise<{ success: boolean; balance: number }>;
 ```
 
-1. **Validierung**: `amount > 0`, `fromKeyId !== toKeyId`.
-2. **Idempotenz**: Prüfen, ob `idempotency_key` bereits im Ledger vorhanden ist.
-   Falls ja, das zwischengespeicherte Ergebnis zurückgeben.
-3. **Transaktion** (einzelne SQLite-Transaktion):
-   a. Kontostand des Absenders berechnen.
-   b. Falls `balance < amount`, abbrechen (unzureichendes Guthaben).
-   c. Sendezeile einfügen (`from=sender,` zurückgeben.
+1. **Bestätigen** : `amount > 0`, `fromKeyId !== toKeyId`.
+2. **Idempotenz** : Überprüfen Sie, ob `idempotency_key` bereits im Hauptbuch vorhanden ist. Wenn ja, geben Sie das zwischengespeicherte Ergebnis zurück.
+3. **Transaktion** (einzelne SQLite -Transaktion): a. Berechnen Sie den Kontostand des Absenders. B. Wenn `balance < amount`, Abbruch (nicht genügend Mittel). C. Sendezeile einfügen (`from=sender, to=receiver, amount`). D. Empfangszeile einfügen (`from=receiver, to=sender, amount`).
+4. **Ratenbegrenzung** : Übertragungsrate für Absender prüfen (max. 10 transfers/min).
+5. **Ereignis** : `token_share` -Gamification-Ereignis für XP + -Abzeichenbewertung ausgeben.
+6. Geben Sie `{ success: true, balance: newBalance }` zurück.
 
 ### Ratenbegrenzung
 
-- Max. 10 Übertragungen pro Minute und API-Schlüssel.
-- Max. 10.000 Token pro einzelner Übertragung.
-- Max. 100.000 übertragene Token pro Tag und API-Schlüssel.
+- Maximal 10 Übertragungen pro Minute pro API -Schlüssel.
+- Maximal 10.000 Token pro Einzelübertragung.
+- Pro API -Schlüssel werden maximal 100.000 Token pro Tag übertragen.
 
 ---
 

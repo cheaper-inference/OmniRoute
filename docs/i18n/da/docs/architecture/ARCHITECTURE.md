@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Sprog:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_Senest opdateret: 2026-06-28_
+## Ledelsesresume
 
-## Executive Summary
+OmniRoute er en lokal AI-routing-gateway og et dashboard bygget på Next.js.
+Den leverer et enkelt OpenAI-kompatibelt endpoint (`/v1/*`) og dirigerer trafik på tværs af flere upstream-udbydere med oversættelse, fallback, tokenfornyelse og brugssporing.
 
-OmniRoute er en lokal AI routing gateway og dashboard bygget på Next.js. Det giver et enkelt OpenAI-kompatibelt slutpunkt (`/v1/*`) og dirigerer trafik på tværs af flere upstream-udbydere med oversættelse, fallback, token-opdatering og brugssporing.
+Kernek funktioner:
 
-Kerneegenskaber:
-
-- OpenAI-kompatibel API overflade til CLI/tools (395 udbydere, 159 eksekveringsmoduler)
-- Request/response -oversættelse på tværs af udbyderformater
-- Model combo fallback (multi-model sekvens)
-- Strukturerede combo-trin (`provider + model + connection`) med runtime-bestilling efter `compositeTiers`
-- Fallback på kontoniveau (multi-konto pr. udbyder)
-- Kvote preflight og kvotebevidst P2C kontovalg i hovedchatstien
-- OAuth + API-nøgle udbyder forbindelsesstyring (27 OAuth udbyder moduler)
-- Indlejringsgenerering via `/v1/embeddings` (18 udbydere)
-- Billedgenerering via `/v1/images/generations` (10 + udbydere, 20 + -modeller)
+- OpenAI-kompatibel API-overflade til CLI/værktøjer (477 udbydere, 159 eksekveringsmoduler)
+- Oversættelse af anmodninger/svar på tværs af udbyderformater
+- Fallback for modelkombinationer (sekvens med flere modeller)
+- Strukturerede kombinationstrin (`provider + model + connection`) med runtime-rækkefølge via `compositeTiers`
+- Fallback på kontoniveau (flere konti pr. udbyder)
+- Forudgående kvotetjek og kvotebevidst P2C-kontoudvælgelse i den primære chatsti
+- Håndtering af OAuth- og API-nøgleforbindelser til udbydere (27 OAuth-udbydermoduler)
+- Generering af embeddings via `/v1/embeddings` (18 udbydere)
+- Billedgenerering via `/v1/images/generations` (10+ udbydere, 20+ modeller)
 - Lydtransskription via `/v1/audio/transcriptions` (18 udbydere)
 - Tekst-til-tale via `/v1/audio/speech` (24 indbyggede udbydere)
 - Videogenerering via `/v1/videos/generations` (ComfyUI + SD WebUI)
 - Musikgenerering via `/v1/music/generations` (ComfyUI)
 - Websøgning via `/v1/search` (20 udbydere)
 - Moderationer via `/v1/moderations`
-- Omrangering via `/v1/rerank`
-- Tænk tag-parsing (`<think>...</think>`) for ræsonnementmodeller
-- Reaktionssanering for streng OpenAI SDK kompatibilitet
-- Rollenormalisering (udvikler → system, system → bruger) for kompatibilitet på tværs af udbydere
+- Reranking via `/v1/rerank`
+- Parsing af think-tags (`<think>...</think>`) til ræsonneringsmodeller
+- Sanering af svar for streng kompatibilitet med OpenAI SDK
+- Normalisering af roller (developer→system, system→user) for kompatibilitet på tværs af udbydere
 - Konvertering af struktureret output (json_schema → Gemini responseSchema)
-- Lokal persistens for udbydere, nøgler, aliaser, kombinationer, indstillinger, priser (122 DB moduler)
-- Usage/cost sporing og anmodningslogning
-- Valgfri skysynkronisering til multi-device/state synkronisering
-- IP allowlist/blocklist til API adgangskontrol
-- Tænkende budgetstyring (passthrough/auto/custom/adaptive)
-- Global system prompt injektion
-- Sessionssporing og fingeraftryk
-- Forbedret prisbegrænsning pr. konto med udbyderspecifikke profiler
-- Circuit breaker mønster for udbyderens modstandsdygtighed
-- Anti-tordenbeskyttelse med mutex-låsning
-- Signaturbaseret anmodnings deduplikeringscache
+- Lokal persistens for udbydere, nøgler, aliaser, kombinationer, indstillinger og priser (122 DB-moduler)
+- Sporing af brug/omkostninger og logning af anmodninger
+- Valgfri cloud-synkronisering til synkronisering af flere enheder/tilstand
+- IP-allowlist/blocklist til adgangskontrol for API
+- Håndtering af tænkningsbudget (passthrough/auto/custom/adaptive)
+- Injektion af global systemprompt
+- Sessionssporing og fingerprinting
+- Forbedret ratebegrænsning pr. konto med udbyderspecifikke profiler
+- Circuit-breaker-mønster til robusthed over for udbyderfejl
+- Beskyttelse mod thundering herd med mutex-låsning
+- Signaturbaseret cache til deduplikering af anmodninger
 - Domænelag: omkostningsregler, fallback-politik, lockout-politik
-- Kontekstrelæ: sessionsoverdragelsesoversigter for kontinuitet i rotation af konti
-- Domænetilstand persistens (SQLite -gennemskrivningscache til fallbacks, budgetter, lockouts, strømafbrydere)
-- Politikmotor til centraliseret anmodningsevaluering (lockout → budget → fallback)
-- Anmod om telemetri med p50/p95/p99 latency aggregering
-- Combo target telemetri og historisk combo target sundhed via `combo_execution_key` / `combo_step_id`
-- Korrelation ID (X-Request-Id) for ende-til-ende-sporing
-- Overholdelsesrevisionslogning med opt-out pr. API nøgle
-- Eval framework for LLM kvalitetssikring
-- Sundhedsdashboard med udbyderens strømafbryderstatus i realtid
-- MCP Server (110 værktøjer) med 3 transporter (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) med færdigheder og opgavelivscyklus
-- Hukommelsessystem (ekstraktion, injektion, genfinding, opsummering)
-- Færdighedssystem (registrering, udfører, sandkasse, indbyggede færdigheder)
-- MITM proxy med certifikathåndtering og DNS -håndtering
-- Hurtig mellemvare til injektionsbeskyttelse
-- Spørg komprimeringspipeline med Caveman, RTK, stacked pipelines, kompressionskombinationer, sprogpakker og analyser
-- ACP (Agent Communication Protocol) register
-- Modulære OAuth udbydere (22 individuelle moduler under `src/lib/oauth/providers/`)
-- Uninstall/full-uninstall scripts
-- OAuth miljø reparation handling
-- WebSocket bro til OpenAI-kompatible WS klienter (`/v1/ws`)
-- Administration af synkroniseringstoken (issue/revoke, download af konfigurationspakke med ETag-version)
-- GLM Thinking (`glmt`) førsteklasses udbyder forudindstillet
-- Hybrid tokentælling ( `/messages/count_tokens` på udbydersiden med estimeret fallback)
-- Modelalias auto-seed (30 + cross-proxy dialektnormaliseringer ved opstart)
-- Sikker udgående hentning med SSRF -vagt, privat URL blokering og konfigurerbart genforsøg
-- Cooldown-bevidste chatforsøg med konfigurerbare `requestRetry` og `maxRetryIntervalSec`
-- Kørselsmiljøvalidering med Zod ved opstart
-- Overholdelsesaudit v2 med paginering, udbyder- CRUD hændelser og SSRF-blokeret valideringslogning
+- Context Relay: oversigter til sessionsoverdragelse for kontinuitet ved kontorotation
+- Persistens af domænetilstand (SQLite write-through-cache til fallbacks, budgetter, lockouts og circuit breakers)
+- Politikmotor til centraliseret evaluering af anmodninger (lockout → budget → fallback)
+- Telemetri for anmodninger med aggregering af p50/p95/p99-latenstid
+- Telemetri for kombinationsmål og historisk helbred for kombinationsmål via `combo_execution_key` / `combo_step_id`
+- Korrelations-ID (X-Request-Id) til end-to-end-sporing
+- Compliance-auditlogning med mulighed for fravalg pr. API-nøgle
+- Eval-framework til kvalitetssikring af LLM
+- Sundhedsdashboard med realtidsstatus for udbydernes circuit breakers
+- MCP-server (110 værktøjer) med 3 transportmekanismer (stdio/SSE/Streamable HTTP)
+- A2A-server (JSON-RPC 2.0 + SSE) med færdigheder og opgavelivscyklus
+- Hukommelsessystem (udtræk, injektion, hentning, opsummering)
+- Færdighedssystem (register, executor, sandbox, indbyggede færdigheder)
+- MITM-proxy med certifikathåndtering og DNS-håndtering
+- Middleware til beskyttelse mod prompt-injektion
+- Pipeline til promptkomprimering med Caveman, RTK, stablede pipelines, komprimeringskombinationer, sprogpakker og analyser
+- ACP-register (Agent Communication Protocol)
+- Modulære OAuth-udbydere (22 individuelle moduler under `src/lib/oauth/providers/`)
+- Scripts til afinstallation/fuld afinstallation
+- Handling til reparation af OAuth-miljø
+- WebSocket-bro til OpenAI-kompatible WS-klienter (`/v1/ws`)
+- Håndtering af synkroniseringstokens (udsted/tilbagekald, download af ETag-versioneret konfigurationspakke)
+- GLM Thinking (`glmt`) som førsteklasses forudindstilling for udbyder
+- Hybrid optælling af tokens (udbyderside `/messages/count_tokens` med estimeringsfallback)
+- Automatisk seedning af modelaliaser (30+ normaliseringer på tværs af proxydialekter ved opstart)
+- Sikker outbound-fetch med SSRF-vagt, blokering af private URL'er og konfigurerbar retry
+- Chat-retries med cooldown-bevidsthed og konfigurerbare `requestRetry` og `maxRetryIntervalSec`
+- Validering af runtime-miljø med Zod ved opstart
+- Compliance-audit v2 med pagination, CRUD-hændelser for udbydere og logning af SSRF-blokeret validering
 
-Primær runtime model:
+Primær runtime-model:
 
-- Next.js app-ruter under `src/app/api/*` implementerer både dashboard APIs og kompatibilitet APIs
-- En delt SSE/routing kerne i `src/sse/*` + `open-sse/*` håndterer udbyderudførelse, oversættelse, streaming, fallback og brug
+- Next.js-app-ruter under `src/app/api/*` implementerer både dashboard-API'er og kompatibilitets-API'er
+- En delt SSE-/routingkerne i `src/sse/*` + `open-sse/*` håndterer eksekvering hos udbydere, oversættelse, streaming, fallback og brug
 
 ## Referencediagrammer
 
@@ -512,11 +511,12 @@ Domænetilstandsdatabase (SQLite):
 - Godkendelse ved WebSocket-handshake: `src/lib/ws/handshake.ts` — validerer WS-opgraderingsanmodninger via API-nøgle eller sessionscookie
 - WebSocket-godkendelse til live-dashboardet: `src/server/ws/liveServer.ts` — sidecar-tjenesten (port `LIVE_WS_PORT`) accepterer en dashboard-sessionscookie eller en Bearer-API-nøgle med et administrationsscope (`manage`/`admin`); nøgler, der kun er beregnet til inferens, afvises. Dens interne `POST /__omniroute_event`-udgiverendpoint accepterer kun peers på loopback-adresser, når der ikke findes en proxy-hop-header (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
-## 5) Cloudsynkronisering
+## 5) Synkronisering med skyen
 
 - Initialisering af planlægger: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Periodisk opgave: `src/shared/services/cloudSyncScheduler.ts`
 - Periodisk opgave: `src/shared/services/modelSyncScheduler.ts`
+- Periodisk opgave (tilvælges pr. forbindelse): `src/shared/services/modelHealthCheckScheduler.ts` — tester en forbindelses modeller, skjuler automatisk fejl og gendanner kun det, den selv har skjult (`src/lib/db/modelHealthAutoHidden.ts`)
 - Kontrolrute: `src/app/api/sync/cloud/route.ts`
 
 ## Anmodningens livscyklus (`/v1/chat/completions`)

@@ -47,53 +47,63 @@ Mindkét szolgáltató **ugyanazt a Google-háttérrendszert** használja — az
 
 ---
 
-## 2. Google One AI Pro: Kvótarendszer
+## 2. Google One AI Pro: kvótarendszer
 
-> A hivatalos kvótarészletekért lásd az [Antigravity dokumentációját: Csomagok](https://antigravity.google/docs/plans), a legújabb árváltozásokért pedig az [Antigravity-csomagok változásai](https://antigravity.google/blog/changes-to-antigravity-plans) című bejegyzést.
+> Tekintse meg [Antigravity Docs: terveket](https://antigravity.google/docs/plans) a hivatalos kvóta részleteiért és [Antigravity tervek változásai című részt](https://antigravity.google/blog/changes-to-antigravity-plans) a legújabb árfrissítésekért.
 
-A Google Antigravity egy **kétrétegű kvótarendszert** használ, amely nem az üzenetek számán, hanem az „elvégzett munkán” (számítási súlyon) alapul.
+Google Antigravity a** kétrétegű kvóta** az "Elvégzett munka" (számítási súly) alapján, nem az üzenetek száma.
+
+### Google One AI Credits
+
+In** Irányítópult → beállítások → Útválasztás → Antigravity Google One AI Credits** , válassza ki, ha OmniRoute krediteket használ Antigravity és Antigravity CLI számára:
+
+- **Letiltva (alapértelmezett)** (`off`): ne használjon Google One AI kreditet.
+- **Próbálja újra a kvóta kimerítését** (`retry`): először próbálja ki a normál kvótát, majd próbálkozzon újra kreditekkel, csak miután a megfelelő kvótát kimerítette HTTP 429.
+- **Mindig (első a kredit)** (`always`): kérjen jóváírást az első kérésre. Ez azonnal felemészti a kifizetett hiteleket, beleértve a hitelegyenleg-ellenőrzéseket is. A hitelfelhasználás engedélyezése előtt tekintse át Google feltételeit és a számlaérvényesítés kockázatát.
+
+Mentett választás, beleértve** Letiltva** , újraindítás nélkül érvényesül és felülbírálja `ANTIGRAVITY_CREDITS`. A választás mentése előtt az irányítópult az adott környezeti változótól örökölt tényleges értéket mutatja, vagy** Letiltva** ha a változó hiányzik vagy érvénytelen.
 
 ### A két réteg
 
-| Réteg            | Mit jelent                       | Frissítési ciklus                                                           |
-| ---------------- | -------------------------------- | --------------------------------------------------------------------------- |
-| **5 órás etap**  | Azonnali „elvégzett munka” keret | A munkamenet első kérésétől számított 5 óra elteltével visszaáll            |
-| **7 napos alap** | Heti, szigorú felső korlát       | Elérése felülírja az 5 órás frissítést; a következő 7 napos időszakig zárol |
+| Réteg                   | Mi az                      | Frissítési ciklus                                                                           |
+| ----------------------- | -------------------------- | ------------------------------------------------------------------------------------------- |
+| **5 órás sprint**       | Azonnali "elvégzett munka" | A munkamenet első kérése után 5 órával visszaáll                                            |
+| **7 napos alapállapot** | Heti kemény sapka          | Leütés esetén felülbírálja az 5 órás frissítést; ki van zárva a következő 7 napos időszakig |
 
-**Az „elvégzett munka” kiszámítása**: Az erősen ügynökalapú feladatok (pl. „Alakítsd át ezt a teljes kódtárat”) sokkal gyorsabban merítik ki a kvótát, mint az egyszerű feladatok (pl. „Javítsd ki ezt a függvényt”). Nincs a fogyasztást valós időben megjelenítő irányítópult.
+**Hogyan történik az „Elkészült munka” kiszámítása** : Az ügynöktömegű feladatok (pl. "A teljes tárhely újrafeldolgozása") sokkal gyorsabban lemerítik a kvótát, mint az egyszerű feladatok (pl. "Funkció javítása"). Nincs valós idejű műszerfal, amely a fogyasztást mutatná.
 
-### Csomagszintek
+### Tervszintek
 
-| Csomag       | Ár         | Kvóta                                    | Heti korlát                          |
-| ------------ | ---------- | ---------------------------------------- | ------------------------------------ |
-| Ingyenes     | $0         | Jelentős, hetente frissülő kvóta         | Igen                                 |
-| AI Pro       | $19.99/hó  | Magas kvóta, 5 órás gördülő frissítéssel | Igen (elérése felülírja az 5 órásat) |
-| AI Ultra 5x  | $99.99/hó  | A Pro kvótájának 5-szöröse               | Nincs heti korlát                    |
-| AI Ultra 20x | $199.99/hó | A Pro kvótájának 20-szorosa              | Nincs heti korlát                    |
+| Terv         | Ár         | Kvóta                                 | Heti limit                                  |
+| ------------ | ---------- | ------------------------------------- | ------------------------------------------- |
+| Ingyenes     | $0         | Értelmes kvóta, hetente frissítve     | Igen                                        |
+| AI Pro       | $19.99/mo  | Magas kvóta, 5 órás gördülő frissítés | Igen (leütés esetén felülbírálja az 5 órát) |
+| AI Ultra 5x  | $99.99/mo  | 5x Pro kvóta                          | Nincs heti limit                            |
+| AI Ultra 20x | $199.99/mo | 20x Pro kvóta                         | Nincs heti limit                            |
 
-### Gemini- és nem Gemini-modellek
+### Gemini vs Non-Gemini modellek
 
-- **Gemini-modellek** (Flash + Pro): Egyetlen közös sebességkorláton osztoznak, amelynek felhasználását az API árazása határozza meg. Ha a Flash 8-szor olcsóbb a Pro modellnél, akkor 8-szor több Flash-token használható fel.
-- **Nem Gemini-modellek** (Claude, GPT-OSS): **Különálló** sebességkorlátokkal rendelkeznek. Akkor is elérhetők maradhatnak, amikor a Gemini használata már zárolva van.
+- **Gemini modellek** (Flash + Pro): Egyetlen díjkorlát megosztása, API árazás alapján. Ha a Flash 8x olcsóbb, mint a Pro, akkor 8x több Flash tokent kapsz.
+- **Nem Gemini modellek** (Claude, GPT-OSS): Van** különálló** díjhatárok. Akkor is elérhető maradhat, ha Gemini ki van zárva.
 
-### AI-kreditek (túllépés)
+### AI kreditek (túléletkor)
 
-> A kreditek működéséről lásd a [Google One AI-kreditek](https://support.google.com/googleone/answer/14534406) oldalát.
+> A kreditek működéséről lásd [Google One AI krediteket](https://support.google.com/googleone/answer/14534406).
 
-Amikor az alapkvóta kimerül:
+Ha az alapkvóta kimerült:
 
-- **Soha**: Megvárja a kvóta frissítését; az „Alapmodell kvótája elérve” üzenetet jeleníti meg
-- **Mindig**: Automatikusan AI-krediteket használ; az alapkvóta frissülésekor visszavált arra
+- **Soha** : Várja meg a kvóta frissítését; "Elérte az alapmodell kvótáját" mutatja
+- **Mindig** : AI kreditek automatikus felhasználása; frissítéskor visszavált az alapvonalra
 
-A kreditek külön vásárolhatók meg, és levonásuk a szabványos API-árazás szerint történik.
+A krediteket külön vásárolják meg, és a normál API ár alapján vonják le.
 
-### Főbb részletek
+### Legfontosabb részletek
 
-- A kvóta **fiókszinten megosztott** — ugyanaz a Google-fiók az Antigravity IDE-ben, a CLI-ben és az OmniRoute-ban egyetlen közös kvótakeretet használ
-- Minden Google-fiók saját, független kvótával rendelkezik — több fiók = több kvótakeret
-- Az AI Pro felhasználói **7 napos zárolásokról** számoltak be az 5 órás visszaállítás helyett, amikor elérik a heti alapkvótát (a Google megerősítette, hogy nagy terhelés esetén ez szándékos működés)
+- A kvóta az** fiókszintű megosztott** — ugyanaz a Google fiók Antigravity -ben IDE, CLI és OmniRoute egy kvótakészletet oszt meg
+- Minden Google fióknak saját független kvóta — több fiókja = több kvótakészlete
+- AI Pro felhasználók jelentették** 7 napos elzárások** 5 órás alaphelyzetbe állítás helyett, amikor elérik a heti alapvonalat (Google megerősítette, hogy ez a nagy kereslethez készült)
 
-**Amikor a fiók kvótája kimerül**: Az OmniRoute automatikusan újrapróbálkozik a kombinált útvonal következő elérhető fiókjával. Nincs szükség kézi beavatkozásra.
+**Amikor a fiókja kimerült** : OmniRoute automatikusan újrapróbálkozik a kombinált útvonal következő elérhető fiókjával. Nincs szükség kézi beavatkozásra.
 
 ---
 
@@ -261,16 +271,12 @@ Nem működik a fiók?
 
 ---
 
-## Gyors áttekintés
+## Gyors referencia
 
-| Feladat                               | Parancs / URL                                                                              |
-| ------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Fiók régiójának módosítása            | [Google ország-hozzárendelési űrlap](https://policies.google.com/country-association-form) |
-| Bejelentkezés az agy CLI-be           | `agy login`                                                                                |
-| projectId ellenőrzése az adatbázisban | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                   |
-| Naplók ellenőrzése                    | `podman logs omniroute 2>&1 \| grep projectId`                                             |
-| Token frissítése                      | Irányítópult → Szolgáltatók → agy → Kattintson a frissítés ikonra                          |
-
----
-
-_Utolsó frissítés: 2026-07-31. Az OmniRoute v3.8.50 alapján._
+| Feladat                  | Parancs / URL                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| Fiókrégió módosítása     | [Google Országszövetségi űrlap](https://policies.google.com/country-association-form) |
+| agy CLI bejelentkezés    | `agy login`                                                                           |
+| Ellenőrizze projectId DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`              |
+| Ellenőrizze a naplókat   | `podman logs omniroute 2>&1 \| grep projectId`                                        |
+| Token frissítése         | Irányítópult → Szolgáltatók → agy → Kattintson a frissítés ikonra                     |
