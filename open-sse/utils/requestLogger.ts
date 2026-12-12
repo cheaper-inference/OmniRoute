@@ -1,4 +1,5 @@
 import { getPendingById, updatePendingRequestStreamChunksById } from "@/lib/usage/usageHistory";
+import { isOpenWebUiIdentityHeader } from "./openWebUiIdentityHeaders.ts";
 import {
   getChatLogMaxDepth,
   getChatLogArrayTailItems,
@@ -118,6 +119,10 @@ function maskSensitiveHeaders(headers: HeaderInput): Record<string, unknown> {
 
   for (const key of Object.keys(masked)) {
     const lowerKey = key.toLowerCase();
+    if (isOpenWebUiIdentityHeader(lowerKey)) {
+      delete masked[key];
+      continue;
+    }
     // Whitelist x-ratelimit- headers from redaction
     if (lowerKey.startsWith("x-ratelimit-")) {
       continue;

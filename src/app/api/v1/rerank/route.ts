@@ -11,6 +11,7 @@ import { parseRerankModel } from "@omniroute/open-sse/config/rerankRegistry.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import {
   createComboTargetKeyGate,
   isKeyScopeBlockedCredentials,
@@ -476,4 +477,4 @@ export async function handleValidatedRerankRequestBody(
   );
 }
 
-export const POST = withInjectionGuard(postHandler);
+export const POST = withEndUserAttribution(withInjectionGuard(postHandler));

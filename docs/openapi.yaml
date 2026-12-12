@@ -4810,10 +4810,23 @@ paths:
           in: query
           description: >-
             `apiKeys` returns only `byApiKey`: lifetime requests, cost and last use for each
-            configured API key, from one grouped query. The API Manager key list uses it.
+            configured API key. `endUserCosts` returns recorded costs grouped by verified
+            end user for configured keys. It requires the designated read-scope CLI token.
           schema:
             type: string
-            enum: [apiKeys]
+            enum: [apiKeys, endUserCosts]
+        - name: startDate
+          in: query
+          description: Inclusive UTC timestamp with milliseconds, required for endUserCosts.
+          schema:
+            type: string
+            format: date-time
+        - name: endDate
+          in: query
+          description: Exclusive UTC timestamp with milliseconds, required for endUserCosts.
+          schema:
+            type: string
+            format: date-time
       responses:
         "200":
           description: Usage analytics data

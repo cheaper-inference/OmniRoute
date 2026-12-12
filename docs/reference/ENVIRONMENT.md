@@ -276,6 +276,29 @@ OmniRoute uses **SQLite** (via `better-sqlite3`) for all persistence. These vari
 | `OMNIROUTE_DISABLE_MFA`                     | `false`                                                                           | `src/server/auth/dashboardMfa.ts`                        | Lost-device recovery for the opt-in dashboard TOTP two-factor login. When `true`, the second factor is skipped only for a sign-in from the host itself (loopback peer and loopback `Host`); remote sign-ins and `POST /api/cli/connect` from other origins still require the code. Sign in locally, disable two-factor under Settings → Security (the code may be left blank while this is set, so a factor that no longer verifies can be removed; the password is still required), then unset it. TOTP covers password login and `omniroute connect` only — OIDC/SSO sign-in relies on the identity provider's own second factor. See [AUTHZ_GUIDE](../architecture/AUTHZ_GUIDE.md#optional-totp-two-factor-login-16619). |
 | `PASSKEY_MODE_OVERRIDE`                     | _(unset)_                                                                         | `src/lib/auth/passkeyMode.ts`                            | Loosen the saved dashboard passkey mode when the operator's browser is not the server's loopback (typical Docker). `on` or `off` only, and only when that is looser than the saved mode. `only` is ignored, so this variable cannot turn password login off. Unset leaves the saved mode in force (default `off`). See [PASSKEYS](../security/PASSKEYS.md). |
 
+### Verified Open WebUI end-user usage
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OPENWEBUI_USAGE_SIGNING_SECRET` | _(unset)_ | Dedicated base64url signing value, 43 to 128 characters, shared with the trusted Open WebUI instance. Do not reuse a gateway authentication or inference secret. |
+| `OPENWEBUI_USAGE_API_KEY_IDS` | _(unset)_ | Comma-separated IDs of up to 16 existing inference keys. Use IDs, not key values. The feature never creates or reconfigures a key. |
+| `OPENWEBUI_USAGE_REPORTING_TOKEN_ID` | _(unset)_ | ID of the existing read-scope CLI token admitted to the end-user cost report. Other tokens do not receive the report. |
+
+This feature is off by default. It records only the verified account ID after
+the normal inference key policy admits a request. Missing or invalid assertions
+and no-log requests retain their usage without a user ID. Raw assertions and
+profile headers are removed before processing and are not sent to providers.
+
+Supported routes are Chat Completions, Responses, embeddings, reranking, OCR,
+image generation and edits, and audio speech, transcription and translation.
+Attribution applies only when these routes write usage. It grants no permissions,
+does not change routing, and never creates another charge.
+
+Open WebUI's native signed forwarding settings can apply to multiple backend
+connections. Review their destinations and use signed identity only with trusted
+backends. The [end-user cost report](API_REFERENCE.md#end-user-cost-report)
+uses retained usage and cannot assign past requests retroactively.
+
 ### Hardening Checklist
 
 ```bash

@@ -276,6 +276,7 @@ import { runPluginOnResponseHook } from "./chatCore/pluginOnResponse.ts";
 import { applyPostTranslationCompression } from "./chatCore/postTranslationCompression.ts";
 import { isJsonRecord } from "./chatCore/nonStreamingResponseParse.ts";
 import { recordNonStreamingUsageStats } from "./chatCore/nonStreamingUsageStats.ts";
+import { bindEndUserAttribution } from "../utils/endUserAttributionContext.ts";
 import {
   resolveCallLogSessionTag,
   resolveLaunchSessionTag,
@@ -722,7 +723,7 @@ async function handleChatCoreInner({
   // header is present; null for every other request, so their session_tag is unchanged.
   const launchSessionTag = resolveLaunchSessionTag(clientRawRequest?.headers, apiKeyInfo);
   // The usage builder is pure. This closure reads the active connection and writes the row.
-  const persistFailureUsage = (
+  const saveFailureUsage = (
     statusCode: number,
     errorCode?: string | null,
     aggregate?: FailureUsageAggregate | null,
@@ -747,6 +748,7 @@ async function handleChatCoreInner({
       })
     ).catch(() => {});
   };
+  const persistFailureUsage = bindEndUserAttribution(saveFailureUsage);
   // Key-health updater extracted to chatCore/keyHealth.ts (#3501); bind the per-request log once
   // and delegate so the existing call sites stay byte-identical.
   const recordKeyHealthStatus = (

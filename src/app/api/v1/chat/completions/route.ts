@@ -39,6 +39,7 @@ import {
   withRequiredApiKeyKeepalive,
 } from "@/shared/utils/requiredApiKeyTransport";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import {
   assertRuntimeModelProviderAvailable,
@@ -124,7 +125,9 @@ export async function OPTIONS() {
   return handleCorsOptions();
 }
 
-export async function POST(request) {
+export const POST = withEndUserAttribution(postHandler);
+
+async function postHandler(request: Request) {
   await ensureInitialized();
 
   // Defense-in-depth: the authz proxy (src/proxy.ts) is the primary gate, but

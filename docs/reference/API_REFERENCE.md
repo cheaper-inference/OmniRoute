@@ -1554,6 +1554,24 @@ and the precedence chains in `src/lib/modelCapabilityLimits.ts`.
 | `/api/usage/model-latency-stats` | GET             | Rolling per-provider/model latency aggregate (avg/p50/p95/p99, success rate); filters: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                               |
 | `/api/usage/cache-health`        | GET             | Prompt-cache health summary over `call_logs` — write/read ratio, p50/p90/p99 write-size distribution, heavy-write concentration, per-model split, and a `healthy`/`degraded`/`thrash`/`no-data` verdict; query params `range` (`1h`\|`24h`\|`7d`\|`30d`, default `24h`) and optional `model` (#8827) |
 
+#### End-user cost report
+
+`GET /api/usage/analytics?view=endUserCosts` is available only when
+[verified Open WebUI end-user usage](ENVIRONMENT.md#verified-open-webui-end-user-usage)
+is configured. Authenticate with the designated existing read-scope CLI token.
+An inference key, a browser session, or another valid CLI token cannot read this view.
+
+Provide `startDate` (inclusive) and `endDate` (exclusive) as UTC ISO 8601
+timestamps with milliseconds, at most 31 days apart. The configured key scope
+cannot be overridden in the query. If the range contains too many rows or
+distinct subjects, shorten it and request the report again.
+
+The uncached response groups retained usage by opaque `endUserId`.
+A null ID means unattributed. Each row has `requests`, `unpricedRequests`,
+and `recordedCostUsd`. Known zero cost stays zero; missing prices are counted
+separately. The report uses stored cost amounts, not current catalogue
+estimates, and does not include names, email addresses, or API key values.
+
 ### API key permissions
 
 `PATCH /api/keys/{id}` updates an existing key's permissions. Like every `/api/keys*` route it needs management authorization (see [Management Authentication](../guides/MANAGEMENT-AUTH.md)), not an inference key. Send only the fields you want to change; a request with none of them is rejected with `No valid fields to update`. The accepted fields are defined by `updateKeyPermissionsSchema` in `src/shared/validation/schemas/keys.ts`.
