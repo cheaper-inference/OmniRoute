@@ -133,6 +133,11 @@ export const PROVIDER_ERROR_TYPES = {
   // An explicit provider safety stop (e.g. Codex `misalignment_policy_violation`): refuses one
   // request, says nothing about the account. Never terminal, never counted toward a ban.
   PROVIDER_SAFETY_REFUSAL: "provider_safety_refusal",
+  // #22095: an organization-level policy/billing block, observed as Anthropic OAuth
+  // 403 "OAuth authentication is currently not allowed for this organization". The
+  // credential is valid and can serve again once the organization clears the block, so it
+  // is not a ban; the connection is parked for a cooldown instead.
+  ORGANIZATION_POLICY_BLOCK: "organization_policy_block",
 } as const;
 
 export type ProviderErrorType = (typeof PROVIDER_ERROR_TYPES)[keyof typeof PROVIDER_ERROR_TYPES];
@@ -370,6 +375,17 @@ export function isAnthropicRequestNotAllowed(errorText: string): boolean {
   return /\brequest not allowed\b|\boauth authentication is currently not allowed for this organization\b/i.test(
     String(errorText || "")
   );
+}
+
+/**
+ * #22095: Anthropic OAuth also answers 403
+ * "OAuth authentication is currently not allowed for this organization." This is an
+ * organization-level policy/billing block, not an account ban: the reporter's connection
+ * served again after the payment/plan issue was resolved, with no re-login and no credential
+ * change. Matched narrowly so an ordinary forbidden body stays FORBIDDEN.
+ */
+export function isAnthropicOrganizationPolicyBlock(errorText: string): boolean {
+  return /\bnot allowed for this organization\b/i.test(String(errorText || ""));
 }
 
 export function isGrokOAuthProvider(provider?: string | null): boolean {
@@ -611,6 +627,15 @@ export function classifyProviderError(
     // isAnthropicRequestNotAllowed. Must be checked BEFORE the generic 403 →
     // FORBIDDEN fall-through, which bans the connection permanently.
     return PROVIDER_ERROR_TYPES.REQUEST_REJECTED;
+  }
+  if (
+    statusCode === 403 &&
+    isAnthropicOAuthProvider(provider) &&
+    isAnthropicOrganizationPolicyBlock(bodyStr)
+  ) {
+    // #22095: organization policy/billing block, not a ban. Checked before the generic
+    // FORBIDDEN fall-through, which writes the terminal `banned` state.
+    return PROVIDER_ERROR_TYPES.ORGANIZATION_POLICY_BLOCK;
   }
   if (statusCode === 403 && isGrokOAuthProvider(provider) && isGrokContentRefusal(bodyStr)) {
     // Per-request content refusal on an otherwise healthy Grok Build OAuth token

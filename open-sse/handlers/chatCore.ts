@@ -3368,6 +3368,20 @@ async function handleChatCoreInner({
               `[provider] Node ${errorConnectionId} banned (${statusCode}) -- disabling permanently`
             );
           }
+        } else if (errorType === PROVIDER_ERROR_TYPES.ORGANIZATION_POLICY_BLOCK) {
+          // #22095: an organization-level policy/billing block is not a ban — the same
+          // credential serves again once the organization clears it. Park the connection so
+          // it is not hammered, but let a probe bypass the cooldown and reactivate it.
+          await excludeConnectionForCooldown({
+            connectionId: errorConnectionId,
+            errorType,
+            message: persistentMessage,
+            statusCode,
+            cooldownMs: COOLDOWN_MS.organizationPolicyBlock,
+            skipCooldownForProbe: true,
+            label: "organization policy block",
+            suffix: "routing to other accounts (clears on the organization side)",
+          });
         } else if (errorType === PROVIDER_ERROR_TYPES.ACCOUNT_DEACTIVATED) {
           if (
             connectionHasExtraKeys(

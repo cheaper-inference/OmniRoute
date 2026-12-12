@@ -61,6 +61,9 @@ function isNonTerminalProviderError(providerErrorType: string | null): boolean {
     providerErrorType === PROVIDER_ERROR_TYPES.REQUEST_REJECTED ||
     // A provider safety stop refuses one request's content; the account is healthy.
     providerErrorType === PROVIDER_ERROR_TYPES.PROVIDER_SAFETY_REFUSAL ||
+    // #22095: an organization policy/billing block is not an account ban; the same
+    // credential serves again once the organization clears it.
+    providerErrorType === PROVIDER_ERROR_TYPES.ORGANIZATION_POLICY_BLOCK ||
     // A model the account is not entitled to is a MODEL fact, never a credential
     // fact. Aggregator gateways answer 401 (not 404) for it — classifyProviderError
     // already detects that phrasing and yields MODEL_NOT_FOUND (#7268) — but the
