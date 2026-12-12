@@ -11,12 +11,11 @@
  * lifecycle-checked path the policy layer uses, without weakening public
  * redaction — and a deprovisioned user's batch must still fail closed.
  */
-import { after, before, beforeEach, describe, it } from "node:test";
+import { after, before, beforeEach, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { mock } from "node:test";
 import { SignJWT, exportJWK, generateKeyPair, type CryptoKey } from "jose";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omr-batch-sso-shadow-"));
@@ -29,15 +28,20 @@ const DISCOVERY_URL = `${ISSUER}/.well-known/openid-configuration`;
 const JWKS_URI = `${ISSUER}/protocol/openid-connect/certs`;
 const AUDIENCE = "omniroute-inference";
 const KID = "batch-sso-key";
+const ENTRA_TENANT = "0f138355-4f40-4d38-b6bd-c2bf7b64b937";
+const ENTRA_GROUP = "13e77712-e05b-4a28-b661-1e6ee521708a";
+const ENTRA_USER = "56ab45d2-583f-457d-ad4f-b8fea708a10b";
+const ENTRA_ISSUER = `https://login.microsoftonline.com/${ENTRA_TENANT}/v2.0`;
 
 const realFetch = globalThis.fetch;
 let signingKey: CryptoKey;
 let jwksKeys: Record<string, unknown>[];
 
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 const { invalidateDbCache } = await import("../../src/lib/db/readCache.ts");
-const { createKeyGroup } = await import("../../src/lib/db/apiKeyGroups.ts");
-const { createFile } = await import("../../src/lib/db/files.ts");
+const { addGroupPermission, createKeyGroup } = await import("../../src/lib/db/apiKeyGroups.ts");
+const { createFile, getFileContent } = await import("../../src/lib/db/files.ts");
 const { getBatch, createBatch } = await import("../../src/lib/db/batches.ts");
 const { getSsoIdentity, getSsoShadowSecret, setSsoKeyActive } =
   await import("../../src/lib/db/ssoIdentities.ts");
@@ -45,11 +49,14 @@ const { getApiKeyById } = await import("../../src/lib/db/apiKeys.ts");
 const { evaluateOidcInferenceAuth, resetOidcInferenceResolutionCache, oidcInferenceIdentityKey } =
   await import("../../src/server/authz/oidcInference/evaluate.ts");
 const { resetOidcDiscoveryCache } = await import("../../src/server/authz/oidcInference/config.ts");
-const { dispatch } = await import("@/lib/batches/dispatch");
+const { evaluateSsoAuth } = await import("../../src/server/authz/entra/evaluate.ts");
+const { entraJwksUri } = await import("../../src/server/authz/entra/config.ts");
+const { dispatch } = await import("../../src/lib/batches/dispatch.ts");
+const { enforceApiKeyPolicy } = await import("../../src/shared/utils/apiKeyPolicy.ts");
 const batchProcessor = await import("../../open-sse/services/batchProcessor.ts");
 
 function installFetchStub(): void {
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = async (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (url === DISCOVERY_URL) {
       return new Response(
@@ -62,14 +69,22 @@ function installFetchStub(): void {
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }
-    if (url === JWKS_URI) {
+    if (url === JWKS_URI || url === entraJwksUri(ENTRA_TENANT)) {
       return new Response(JSON.stringify({ keys: jwksKeys }), {
         status: 200,
         headers: { "Content-Type": "application/json" } as Record<string, string>,
       });
     }
+    if (new URL(url).pathname === "/v1/moderations") {
+      // Exercise the real worker's Bearer dispatch through the endpoint's model policy.
+      const request = new Request(input, init);
+      const { model } = (await request.clone().json()) as { model: string };
+      const policy = await enforceApiKeyPolicy(request, model);
+      assert.ok(policy.apiKeyInfo, "dispatch must resolve the batch owner's key");
+      return policy.rejection ?? Response.json({ results: [] });
+    }
     throw new Error(`Unexpected fetch in test: ${url}`);
-  }) as typeof fetch;
+  };
 }
 
 async function mintToken(sub: string): Promise<string> {
@@ -107,13 +122,17 @@ before(async () => {
 });
 
 beforeEach(() => {
+  mock.restoreAll();
   resetOidcInferenceResolutionCache();
   resetOidcDiscoveryCache();
 });
 
 after(() => {
+  mock.restoreAll();
   globalThis.fetch = realFetch;
   batchProcessor.stopBatchProcessor?.();
+  resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true });
 });
 
 const BATCH_ITEM = {
@@ -127,17 +146,21 @@ async function seedSsoOwnedBatch(sub: string): Promise<string> {
   assert.ok(verdict.ok, "SSO auth must succeed to seed a shadow key");
   const identity = getSsoIdentity(oidcInferenceIdentityKey(ISSUER, sub));
   assert.ok(identity, "identity must be provisioned");
+  return seedBatch(identity.apiKeyId, BATCH_ITEM.url, [BATCH_ITEM]);
+}
 
+async function seedBatch(apiKeyId: string, endpoint: string, items: object[]): Promise<string> {
+  const content = Buffer.from(items.map((item) => JSON.stringify(item)).join("\n") + "\n");
   const file = await createFile({
-    bytes: Buffer.byteLength(JSON.stringify(BATCH_ITEM) + "\n"),
+    bytes: content.length,
     filename: "batch_input.jsonl",
     purpose: "batch_input",
-    content: Buffer.from(JSON.stringify(BATCH_ITEM) + "\n"),
+    content,
   });
   const batch = await createBatch({
-    endpoint: "/v1/chat/completions",
+    endpoint,
     status: "validating",
-    apiKeyId: identity.apiKeyId,
+    apiKeyId,
     inputFileId: file.id,
     completionWindow: "24h",
   });
@@ -204,5 +227,75 @@ describe("batch worker resolves SSO shadow credentials", () => {
     await runBatchToCompletion(batchId);
 
     assert.ok(!capturedApiKey, "deprovisioned identity must not yield a credential");
+  });
+});
+
+describe("batch worker applies model permissions for SSO shadow keys", () => {
+  async function assertBatchModelPermissions(oid: string): Promise<void> {
+    const identity = getSsoIdentity(oid);
+    assert.ok(identity);
+    const models = ["omni-moderation-latest", "text-moderation-latest"];
+    const endpoint = "/v1/moderations";
+    const batchId = await seedBatch(
+      identity.apiKeyId,
+      endpoint,
+      models.map((model) => ({
+        custom_id: model,
+        method: "POST",
+        url: endpoint,
+        body: { model, input: "example" },
+      }))
+    );
+    await runBatchToCompletion(batchId);
+
+    const completed = await getBatch(batchId);
+    assert.equal(completed?.requestCountsCompleted, 1);
+    assert.equal(completed?.requestCountsFailed, 1);
+    for (const [model, fileId, status] of [
+      [models[0], completed?.outputFileId, 200],
+      [models[1], completed?.errorFileId, 403],
+    ] as const) {
+      assert.ok(fileId);
+      const content = getFileContent(fileId)?.toString("utf8");
+      assert.ok(content);
+      const result = JSON.parse(content);
+      assert.equal(result.custom_id, model);
+      assert.equal(result.response.status_code, status);
+    }
+  }
+
+  it("allows only the model granted to the OIDC owner by its key group", async () => {
+    addGroupPermission(keyGroupId, "omni-moderation-latest", "allow");
+    const sub = "oidc-moderation-batch";
+    const verdict = await evaluateOidcInferenceAuth(await mintToken(sub));
+    assert.ok(verdict.ok);
+    await assertBatchModelPermissions(oidcInferenceIdentityKey(ISSUER, sub));
+  });
+
+  it("applies Entra group permissions with OIDC inference disabled", async () => {
+    const group = createKeyGroup("entra-batch-group", "Entra moderation");
+    addGroupPermission(group.id, "omni-moderation-latest", "allow");
+    await updateSettings({
+      oidcInferenceEnabled: false,
+      entraSsoEnabled: true,
+      entraTenantId: ENTRA_TENANT,
+      entraApiAudience: AUDIENCE,
+      entraGroupMappings: [{ groupId: ENTRA_GROUP, keyGroupId: group.id }],
+    });
+    invalidateDbCache("settings");
+    const token = await new SignJWT({
+      oid: ENTRA_USER,
+      tid: ENTRA_TENANT,
+      groups: [ENTRA_GROUP],
+      scp: "inference",
+    })
+      .setProtectedHeader({ alg: "RS256", kid: KID })
+      .setIssuer(ENTRA_ISSUER)
+      .setAudience(AUDIENCE)
+      .setExpirationTime("5m")
+      .sign(signingKey);
+    const verdict = await evaluateSsoAuth(token);
+    assert.ok(verdict.ok, JSON.stringify(verdict));
+    await assertBatchModelPermissions(verdict.oid);
   });
 });

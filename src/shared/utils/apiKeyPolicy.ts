@@ -32,7 +32,7 @@ import {
 } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import * as log from "@/sse/utils/logger";
-import { getSsoShadowSecret, hasOidcGroupBinding } from "@/lib/db/ssoIdentities";
+import { getSsoShadowSecret, hasOidcGroupBinding, ssoOidForApiKeyId } from "@/lib/db/ssoIdentities";
 import { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
 import { checkRateLimit, RateLimitRule } from "./rateLimiter";
 import {
@@ -413,7 +413,7 @@ async function validateStandardRoutingTarget(
     }
   }
 
-  const hasModelRestrictions = requiresModelPermissionCheck(request, apiKeyInfo);
+  const hasModelRestrictions = requiresModelPermissionCheck(apiKeyInfo);
   if (!requestedComboName && hasModelRestrictions) {
     try {
       requestedComboName = await resolveRequestedComboName(modelStr);
@@ -753,8 +753,10 @@ function isOidcShadowRequest(request: Request): boolean {
   );
 }
 
-function requiresModelPermissionCheck(request: Request, info: ApiKeyMetadata): boolean {
-  return hasApiKeyModelRestrictions(info) || isOidcShadowRequest(request);
+function requiresModelPermissionCheck(info: ApiKeyMetadata): boolean {
+  // Shadow keys can carry model rules only through their groups. The batch
+  // worker presents these keys directly, so the request may have no SSO stamp.
+  return hasApiKeyModelRestrictions(info) || ssoOidForApiKeyId(info.id) !== null;
 }
 
 function oidcGroupBindingRejection(request: Request): Response | null {
@@ -776,9 +778,7 @@ async function validateModelAccess(context: PolicyContext): Promise<Response | n
   if (shouldDeferAutoComboModelCheck(context, modelStr)) return null;
   let requestedComboName = comboAccess.comboName;
 
-  // OIDC shadow keys carry their model rules in key groups rather than the
-  // key's own allowedModels. Do not skip group evaluation on an 'all' key.
-  const hasModelRestrictions = requiresModelPermissionCheck(request, apiKeyInfo);
+  const hasModelRestrictions = requiresModelPermissionCheck(apiKeyInfo);
   if (!requestedComboName && hasModelRestrictions) {
     if (isQuotaVirtualComboModel(modelStr)) {
       requestedComboName = modelStr;
