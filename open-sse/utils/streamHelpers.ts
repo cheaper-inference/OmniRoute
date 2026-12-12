@@ -137,6 +137,18 @@ function extractSseDataLine(line: string): string | null {
   return trimmed.slice(5).trimStart();
 }
 
+/**
+ * One data line is already a whole payload: forward its text and leave parsing to the consumer,
+ * since a parse and stringify here only repeats what the consumer does next. A payload
+ * normalizer (the DeepSeek DSML rewrite) needs the parsed object, so it never takes this path.
+ */
+function forwardsSingleDataLineVerbatim(
+  dataLines: string[],
+  normalizePayload?: (payload: SSEJsonPayload | null) => SSEJsonPayload[]
+): boolean {
+  return !normalizePayload && dataLines.length === 1 && Boolean(dataLines[0].trim());
+}
+
 export function createSSEDataLineNormalizer(
   normalizePayload?: (payload: SSEJsonPayload | null) => SSEJsonPayload[]
 ): SSEDataLineNormalizer {
@@ -181,7 +193,9 @@ export function createSSEDataLineNormalizer(
     }
 
     output.push(...passthroughLines);
-    if (dataLines.length > 0) {
+    if (forwardsSingleDataLineVerbatim(dataLines, normalizePayload)) {
+      output.push(`data: ${dataLines[0].trim()}`);
+    } else if (dataLines.length > 0) {
       const parsed = parseSSEDataLines(dataLines, { logWarning: false });
       if (parsed) {
         if (normalizePayload) output.push(...normalizePayload(parsed).map(encode));
