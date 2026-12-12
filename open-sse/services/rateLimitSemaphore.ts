@@ -147,6 +147,11 @@ export function acquire(
 ): Promise<() => void> {
   const gate = getGate(modelStr, maxConcurrency);
 
+  // A cooldown can lapse up to 50ms before its drain timer runs. Serve the waiters
+  // first: otherwise this call takes their slot, clears rateLimitedUntil, and the
+  // timer then skips the drain, leaving them queued behind free slots.
+  if (gate.queue.length > 0) drainQueue(modelStr);
+
   // Fast path: slot available and not rate-limited
   if (gate.running < gate.max && !isRateLimited(gate)) {
     gate.running++;
