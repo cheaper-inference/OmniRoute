@@ -1,0 +1,1 @@
+- **fix(resilience):** A circuit breaker restored after a restart keeps the reset timeout, backoff and per-kind cooldowns it was configured with, instead of judging a persisted OPEN state by the 30s defaults until a new failure reconfigured it ([#21824](https://github.com/cheaper-inference/OmniRoute/pull/21824)) — thanks @abhisheksharma2411
