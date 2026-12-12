@@ -121,6 +121,12 @@ function assertNoExtra(extra, legacy) {
 }
 
 function flagsFromOpts(opts) {
+  if (opts.maxDelegation && (opts.persistentTasks || opts.taskControl !== undefined)) {
+    throw new LaunchError(
+      "UsageError",
+      "Use --max-delegation separately from persistent tasks and task controls."
+    );
+  }
   const flags = {};
   for (const [key, read] of FLAG_FIELDS) {
     const value = read(opts, key);

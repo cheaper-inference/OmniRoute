@@ -316,9 +316,30 @@ function unsetKeys(base, set) {
   return [...unset].sort(compareStringsByCodeUnit);
 }
 
-function delegationArgs(ctx, version, notes) {
+function buildArgv(ctx, tempFiles, modelId) {
+  const argv = [];
+  if (tempFiles.length > 0) argv.push("--settings", tempPath(SETTINGS_FILE));
+  if (modelId) argv.push("--model", modelId);
+  argv.push(...ctx.passthroughArgs);
+  return argv;
+}
+
+function modelNote(modelId, settingsJson) {
+  if (modelId) {
+    return `Press s in /model to switch for this launch only; Enter saves the model to ${settingsJson}.`;
+  }
+  return "No model chosen: Claude Code starts on its default; pick an OmniRoute model in /model.";
+}
+
+function applyDelegation(ctx, version, plan) {
   const directory = ctx.settings.delegationPlugin;
-  if (!directory) return [];
+  if (!directory) return;
+  if (ctx.settings.taskPlugin) {
+    throw new LaunchError(
+      "ConfigConflict",
+      "Max + delegation cannot share a launch with persistent tasks. Disable persistent tasks for this session."
+    );
+  }
   if (!version || semverLess(version, [2, 1, 346])) {
     throw new LaunchError(
       "ToolVersionTooOld",
@@ -334,31 +355,19 @@ function delegationArgs(ctx, version, notes) {
   const conflict = ctx.passthroughArgs.find((arg) =>
     /^(?:--(?:bare|safe-mode|print|model|effort|agent|agents|plugin-dir)|-p)(?:=|$)/.test(arg)
   );
-  if (conflict || ctx.passthroughJson["--settings"]?.disableAllHooks) {
+  const settings = userSettings(ctx);
+  if (conflict || settings?.disableAllHooks || settings?.allowManagedHooksOnly) {
     throw new LaunchError(
       "ConfigConflict",
       "Max + delegation needs an interactive session with one model, effort and delegation owner."
     );
   }
-  notes.push(
+  plan.notes.push(
     "Max + delegation requests native max effort. Actual effort depends on the model. Use /omni-delegate to confirm extra token use. If the command is missing, check the local mod policy."
   );
-  return ["--effort", "max", "--plugin-dir", directory];
-}
-
-function buildArgv(ctx, tempFiles, modelId, delegation) {
-  const argv = [];
-  if (tempFiles.length > 0) argv.push("--settings", tempPath(SETTINGS_FILE));
-  if (modelId) argv.push("--model", modelId);
-  argv.push(...delegation, ...ctx.passthroughArgs);
-  return argv;
-}
-
-function modelNote(modelId, settingsJson) {
-  if (modelId) {
-    return `Press s in /model to switch for this launch only; Enter saves the model to ${settingsJson}.`;
-  }
-  return "No model chosen: Claude Code starts on its default; pick an OmniRoute model in /model.";
+  // Keep user arguments, including a literal --, after launch options.
+  const offset = plan.argv.length - ctx.passthroughArgs.length;
+  plan.argv.splice(offset, 0, "--effort", "max", "--plugin-dir", directory);
 }
 
 function managedSettingsPreflight(platform) {
@@ -408,7 +417,7 @@ function plan(ctx) {
   notes.push(modelNote(modelId, settingsJson));
 
   const result = createPlan("claude", {
-    argv: buildArgv(ctx, tempFiles, modelId, delegationArgs(ctx, version, notes)),
+    argv: buildArgv(ctx, tempFiles, modelId),
     env: { set, unset: unsetKeys(ctx.baseEnv, set) },
     tempFiles,
     notes,
@@ -417,6 +426,7 @@ function plan(ctx) {
     postExitChecks: [savedModelCheck(settingsJson)],
     modelList: injectModelList(ctx, injected),
   });
+  applyDelegation(ctx, version, result);
   return withTokenSites(result);
 }
 

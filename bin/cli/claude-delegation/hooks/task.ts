@@ -29,6 +29,7 @@ export interface Reader {
   slot: number;
   id?: string;
   state: State;
+  reportStatus?: "completed" | "failed" | "stopped" | "denied";
   startedAt: number;
   endedAt?: number;
   revision: number;
@@ -45,6 +46,7 @@ export interface Task {
   task: number;
   readers: Reader[];
   cancelled?: boolean;
+  preparingDraft?: boolean;
   handedOff?: boolean;
 }
 export type Scope = Pick<Task, "owner" | "session" | "root" | "model">;
@@ -105,6 +107,8 @@ export function reportReader(
   if (reader.state !== "running" && reader.state !== "sending") return false;
   const question = status === "completed" && !reader.toolCall ? readQuestion(text) : undefined;
   reader.revision++;
+  // A completed native run can still fail locally if it returned no text.
+  reader.reportStatus = status;
   reader.state = question ? "waiting" : status;
   if (status === "completed" && !text.trim()) reader.state = "failed";
   if (!question && /^\s*\{.*"question"\s*:/s.test(text)) reader.state = "denied";
@@ -142,6 +146,7 @@ export function canFinish(task: Task) {
   return (
     !task.cancelled &&
     !task.handedOff &&
+    !task.preparingDraft &&
     task.readers.length >= 2 &&
     task.readers.every((r) => r.state === "completed")
   );
@@ -149,6 +154,7 @@ export function canFinish(task: Task) {
 
 export function phase(task: Task) {
   if (task.cancelled) return "Answers cancelled. Check /tasks for any workers still active.";
+  if (task.preparingDraft) return "Preparing a parent draft. Check the prompt before continuing.";
   if (task.handedOff) return "Handed to the parent. Check the conversation for the actual result.";
   if (task.readers.some((r) => r.state === "waiting"))
     return "Awaiting your answer · /omni-questions";

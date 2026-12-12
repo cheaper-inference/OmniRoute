@@ -8,10 +8,12 @@ test("read-only analyses in one client", async ($, on) => {
     "Source",
     "Retry",
     "Start read-only analyses",
+    "Retry",
     "Start read-only analyses",
   ];
   const sent: string[] = [];
   let draft = "";
+  let fills = 0;
   mock.env(on, { OMNIROUTER_SESSION_ID: "launch", CLAUDE_CODE_SUBAGENT_MODEL: "cx/test" });
   mock.clock(on);
   mock.store(on, {});
@@ -80,6 +82,9 @@ test("read-only analyses in one client", async ($, on) => {
   });
   on("prompt.read", () => ({ value: { text: "", cursor: 0 } }));
   on("prompt.fill", ($, e) => {
+    fills++;
+    if (fills === 1) return { isFilled: false };
+    if (fills === 2) throw new Error("Dialog interrupted");
     draft = e.text;
     return { isFilled: true };
   });
@@ -125,11 +130,29 @@ test("read-only analyses in one client", async ($, on) => {
   expect(sent.length).toBe(2);
   await report(1, "Done");
   await report(3, "Done");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await run("finish", "Apply the fix");
+    expect(draft).toBe("");
+    expect(await run("status")).toContain("Review the reports");
+  }
   expect(await run("finish", "Apply the fix")).toContain("draft");
   expect(await run("finish", "Apply the fix")).toContain("Wait");
   expect(draft).toContain("Apply the fix");
+  expect(fills).toBe(3);
   expect(await run("delegate", fixture)).toContain("running");
   await report(4, JSON.stringify({ question: "Which scope?", options: ["Source", "Tests"] }));
+  await report(5, "   ");
+  expect(await run("status")).toContain("Reader 2 · failed");
+  const second = agents[4];
+  if (!second) throw new Error("Missing reader");
+  second.status = "running";
+  expect(await run("retry", "2")).toContain("unavailable");
+  second.status = "completed";
+  second.spawnedBy = "different-plugin";
+  expect(await run("retry", "2")).toContain("unavailable");
+  second.spawnedBy = "omniroute-delegation";
+  expect(await run("retry", "2")).toContain("queued");
+  expect(await run("retry", "2")).toContain("Only a failed analysis");
   expect(await run("cancel")).toContain("cancelled");
   await report(5, "Late answer");
   expect(await run("questions")).toContain("No open");
@@ -142,5 +165,5 @@ test("read-only analyses in one client", async ($, on) => {
   expect(await run("retry", "1")).toContain("Only a failed analysis");
   expect(await run("cancel")).toContain("cancelled");
   expect(await run("questions")).toContain("No open");
-  expect(sent.length).toBe(2);
+  expect(sent.length).toBe(3);
 });

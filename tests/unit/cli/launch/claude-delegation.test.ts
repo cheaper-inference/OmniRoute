@@ -47,6 +47,31 @@ test("plain max never starts the plugin and opt-in changes only the launch argum
   );
 });
 
+test("delegation preserves passthrough and refuses a second continuation owner", () => {
+  const args = ["--verbose", "--", "Use --effort in the help text"];
+  const plan = adapter.plan(fixtureCtx({ ...basic, settings, args }));
+  assert.deepEqual(plan.argv.slice(-args.length - 4), [
+    "--effort",
+    "max",
+    "--plugin-dir",
+    settings.delegationPlugin,
+    ...args,
+  ]);
+  const taskPlugin = { path: "/tasks", dataDir: "/profile" };
+  assert.throws(
+    () => adapter.plan(fixtureCtx({ ...basic, settings: { ...settings, taskPlugin } })),
+    /persistent tasks/i
+  );
+  for (const extra of [{ persistentTasks: true }, { taskControl: "status" }]) {
+    assert.throws(
+      () => buildLaunchFlags("claude", [], { maxDelegation: true, ...extra }),
+      /max-delegation/
+    );
+  }
+  const { flags } = buildLaunchFlags("claude", [], { maxDelegation: true, persistentTasks: false });
+  assert.equal(flags.maxDelegation, true);
+});
+
 test("launch resolves the packaged plugin independently of workspace and keeps direct selection", async () => {
   const { flags } = buildLaunchFlags("claude", [], { maxDelegation: true, model: direct });
   const io = createIo(flags, {
@@ -73,6 +98,8 @@ test("version, tool, gateway owner and interactive checks fail closed", async ()
     { model: null },
     { args: ["--bare"] },
     { args: ["--safe-mode"] },
+    { args: ["--plugin-dir", "/plugin"] },
+    { passthroughJson: { "--settings": { allowManagedHooksOnly: true } } },
     { args: ["-p"] },
     { args: ["--model=another"] },
     { passthroughJson: { "--settings": { disableAllHooks: true } } },
@@ -267,6 +294,7 @@ test("desktop idle detection covers a waiting local child and cleans only its ow
   await withDelegationActivity(options, local, async () => {
     const own = readdirSync(dir);
     assert.equal(own.length, 1);
+    assert.match(own[0], new RegExp("^delegation-" + process.pid + "-[a-f0-9-]{36}$"));
     assert.equal(statSync(join(dir, own[0])).size, 0);
     await assert.rejects(
       withDelegationActivity(options, local, async () => {

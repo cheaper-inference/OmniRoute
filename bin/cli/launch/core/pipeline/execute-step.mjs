@@ -115,12 +115,12 @@ function writeJsonResult(L, run, result, summary) {
   L.stdout.write(`${JSON.stringify(body, null, 2)}\n`);
 }
 
-// A local reader may be waiting for input without an open gateway
-// request. Keep desktop updates idle until this launcher-owned child exits.
+// Signal quiet, waiting readers to desktops with idle installation support.
+// The PID lets that consumer distinguish an interrupted launch from a live one.
 export async function withDelegationActivity(L, ctx, launch) {
   if (!L.flags.maxDelegation || ctx.gateway.origin === "remote") return launch();
   const dir = join(L.dataDir, "desktop-activity");
-  const marker = join(dir, "delegation-" + randomUUID());
+  const marker = join(dir, "delegation-" + process.pid + "-" + randomUUID());
   await mkdir(dir, { recursive: true, mode: 0o700 });
   await writeFile(marker, "", { flag: "wx", mode: 0o600 });
   try {
