@@ -271,3 +271,36 @@ test("#9708: getProviderCredentials does not report all-quota 429 when a sibling
   assert.match(String(result.lastError), /temporarily unavailable after upstream 507/i);
   assert.equal(isTransportCooldownErrorCode(507), true);
 });
+
+test("confirmed Codex capacity errors bypass same-account transport replay", () => {
+  for (const status of [502, 503]) {
+    assert.equal(
+      shouldRetrySameAccountTransport({
+        provider: "codex",
+        status,
+        errorCode: "server_is_overloaded",
+        errorText: "Our servers are currently overloaded. Please try again later.",
+        attempt: 0,
+      }),
+      false
+    );
+    assert.equal(
+      shouldRetrySameAccountTransport({
+        provider: "codex",
+        status,
+        errorText: "upstream connect error or disconnect/reset before headers",
+        attempt: 0,
+      }),
+      true
+    );
+    assert.equal(
+      shouldRetrySameAccountTransport({
+        provider: "openai",
+        status,
+        errorCode: "server_is_overloaded",
+        attempt: 0,
+      }),
+      true
+    );
+  }
+});
