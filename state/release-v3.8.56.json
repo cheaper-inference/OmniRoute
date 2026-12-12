@@ -2,29 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b299",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b299-68b36bec98bf",
-    "candidateSha": "68b36bec98bfa031d391f89472a7f9b1d0182e0d",
-    "baseSha": "d3983541c8aefc3681bbc36049ff8b1cc2c4114a",
-    "treeSha": "1f06795f42f233108836d27237d92af5f8feeaa9",
-    "prs": [
-      {
-        "n": 22716,
-        "head": "1c07e2e5a0d9aa7f1d593667f92950ccb3418167",
-        "title": "test(auth): build the OIDC inference test key from parts",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-12T10:03:44Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-12T10:13:33.193Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "68b36bec98bfa031d391f89472a7f9b1d0182e0d",
+      "ref": "omni-queue/release-v3.8.56/b299-68b36bec98bf",
+      "status": "green",
+      "startedAt": "2026-12-12T10:13:33.193Z",
+      "signatures": []
+    },
     {
       "baseSha": "d3983541c8aefc3681bbc36049ff8b1cc2c4114a",
       "ref": "omni-queue/release-v3.8.56/b298-d3983541c8ae",
@@ -87,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-11T21:51:53.539Z",
       "signatures": []
-    },
-    {
-      "baseSha": "a9956a40695e34aff9b0d5125362a42cbc3b41a4",
-      "ref": "omni-queue/release-v3.8.56/b289-a9956a40695e",
-      "status": "green",
-      "startedAt": "2026-12-11T21:25:26.380Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,40 +81,13 @@
   "counters": {
     "batchSeq": 299,
     "ciRuns": 175,
-    "landedPrs": 324,
-    "landedBatches": 161,
+    "landedPrs": 325,
+    "landedBatches": 162,
     "redBatches": 18,
     "bisections": 3,
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T15:08:43.124Z",
-      "type": "flaky-rerun",
-      "batchId": "b127",
-      "prs": [
-        21821
-      ],
-      "sha": "9869efc361796d11b88269dfa676560e7fb87d03",
-      "detail": "re-running the failed jobs of b127 once (Gate / CI, Unit Tests (13/16)) before dequeuing #21821",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48332480279"
-    },
-    {
-      "at": "2026-12-09T15:29:33.341Z",
-      "type": "checks-green",
-      "batchId": "b127",
-      "prs": [
-        21821
-      ],
-      "sha": "9869efc361796d11b88269dfa676560e7fb87d03",
-      "detail": "green after re-running Gate / CI, Unit Tests (13/16) (flaky)",
-      "afterRerun": true,
-      "rerunChecks": [
-        "Gate / CI",
-        "Unit Tests"
-      ],
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48336862247"
-    },
     {
       "at": "2026-12-09T15:29:49.659Z",
       "type": "land-blessed",
@@ -2877,9 +2829,30 @@
       ],
       "sha": "68b36bec98bfa031d391f89472a7f9b1d0182e0d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48963980399"
+    },
+    {
+      "at": "2026-12-12T10:36:25.721Z",
+      "type": "land-blessed",
+      "batchId": "b299",
+      "prs": [
+        22716
+      ],
+      "sha": "68b36bec98bfa031d391f89472a7f9b1d0182e0d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48963980399"
+    },
+    {
+      "at": "2026-12-12T10:36:29.415Z",
+      "type": "landed",
+      "batchId": "b299",
+      "prs": [
+        22716
+      ],
+      "sha": "68b36bec98bfa031d391f89472a7f9b1d0182e0d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48963980399"
     }
   ],
-  "updatedAt": "2026-12-12T10:36:23.698Z",
+  "updatedAt": "2026-12-12T10:36:39.413Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
@@ -2889,10 +2862,5 @@
     "culpritNamed": 1,
     "culpritUnnamed": 0,
     "namedLanded": 0
-  },
-  "lastFullReadAt": "2026-12-12T10:34:51.486Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-12T10:36:23.698Z"
   }
 }
