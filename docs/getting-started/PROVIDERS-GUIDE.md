@@ -341,8 +341,9 @@ gateway for `GET /v1/models` instead of running `qodercli`, so the host does not
 
 Errors from the gateway count against the Qoder connection like any upstream error, so a
 wrong `QODER2API_KEY` (401) or a gateway rate limit (429) can put that connection into
-cooldown. An unusable `QODER2API_URL` is reported as `qoder2api_config_invalid` and
-treated as local configuration: no cooldown and no circuit-breaker count. If a connection
+cooldown. On chat requests, an unusable `QODER2API_URL` is reported as
+`qoder2api_config_invalid` and treated as local configuration: no cooldown and no
+circuit-breaker count. The connection test reports it as a failed test. If a connection
 also sets `cliproxyapiMode` or `darioMode`, those routes take precedence. Requests that
 still use the legacy `functions` field skip opted-in connections and go to a DashScope key
 when the pool has one; when only opted-in connections are available (or the request is
