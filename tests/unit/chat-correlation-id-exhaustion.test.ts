@@ -188,7 +188,8 @@ function assertStreamSender(source: string) {
   const senders = callsNamed(source, "buildExhaustionOptions");
   assert.equal(senders.length, 1, "one onStreamFailure sender");
   assertBoundSender(senders[0], "correlationId ?? null", [
-    "credentials.connectionId",
+    // The account that served: an in-pipeline rotation rewrites refreshedCredentials.
+    "refreshedCredentials?.connectionId || credentials.connectionId",
     "Number(failure?.status || HTTP_STATUS.BAD_GATEWAY)",
     `String(failure?.message || failure?.code || "stream failure")`,
     "provider",

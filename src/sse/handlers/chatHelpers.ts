@@ -705,7 +705,9 @@ export async function executeChatWithBreaker({
               }
               const streamOutputEmitted = failure?.outputEmitted === true;
               await markAccountUnavailable(
-                credentials.connectionId,
+                // Like onRequestSuccess: an in-pipeline account rotation rewrites
+                // refreshedCredentials, and the account that served (and failed) is the one to cool.
+                refreshedCredentials?.connectionId || credentials.connectionId,
                 Number(failure?.status || HTTP_STATUS.BAD_GATEWAY),
                 String(failure?.message || failure?.code || "stream failure"),
                 provider,
