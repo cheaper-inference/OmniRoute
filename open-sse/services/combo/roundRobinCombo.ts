@@ -33,6 +33,7 @@ import {
   resolveComboConfig,
   getDefaultComboConfig,
   resolveComboQueueDepth,
+  isComboCooldownWaitEligible,
 } from "../comboConfig.ts";
 import { getHiddenModelsByProvider } from "@/models";
 import * as semaphore from "../rateLimitSemaphore.ts";
@@ -119,6 +120,7 @@ import {
   requestScopedReplayKey,
   resolvePersistedConnectionCooldownSkipReason,
 } from "./comboPredicates.ts";
+import { waitOutPinnedRetryCooldown } from "./authorizedRetryWait.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
 import {
   handlePreContentStreamRetry,
@@ -571,6 +573,48 @@ export async function handleRoundRobinCombo({
   const rrLoopSafetyMs =
     rrConfiguredTimeoutMs > 0 ? rrConfiguredTimeoutMs : COMBO_LOOP_SAFETY_TIMEOUT_MS;
   let rrExpired = false;
+  // Aborts an in-flight same-target cooldown wait when the safety deadline fires.
+  const rrDeadline = new AbortController();
+  // Same-target retries share one comboCooldownWait budget per request, as in the
+  // priority loop (resolveRetryCooldownWait).
+  const rrRetryCooldownWait = {
+    attempt: { current: 0 },
+    budgetLeftMs: { current: resilienceSettings.comboCooldownWait?.budgetMs ?? 0 },
+    deadline: startTime + rrLoopSafetyMs,
+  };
+  // The failure being retried has usually just persisted a short cooldown on the pinned
+  // connection; wait it out so the retry reaches the upstream instead of being refused
+  // locally at credential selection. A cooldown too long to wait moves on to the next target.
+  const rrRetryCanDispatch = async (
+    retryTarget: { modelStr: string; connectionId?: string | null },
+    allowRateLimitedConnection: boolean
+  ) => {
+    const pinned = await waitOutPinnedRetryCooldown({
+      target: retryTarget,
+      // The per-combo comboCooldownWaitEnabled:false opt-out applies here too.
+      settings: isComboCooldownWaitEligible(
+        "round-robin",
+        resilienceSettings.comboCooldownWait,
+        config
+      )
+        ? resilienceSettings.comboCooldownWait
+        : undefined,
+      cooldownWait: rrRetryCooldownWait,
+      allowRateLimitedConnection,
+      signal: signal ? AbortSignal.any([signal, rrDeadline.signal]) : rrDeadline.signal,
+      isExpired: () => rrExpired,
+      // The retry still sleeps retryDelayMs before dispatch.
+      graceMs: retryDelayMs,
+    });
+    if (pinned.outcome === "dispatch") return true;
+    // The safety deadline is terminal: never authorize another attempt after it.
+    if (rrExpired) return false;
+    // A client abort keeps flowing through this loop's own checks (release behavior);
+    // a cooldown too long to wait out ends the same-target retries.
+    if (pinned.outcome === "aborted") return true;
+    log.info("COMBO-RR", pinned.reason);
+    return false;
+  };
   let rrLoopSafetyTimer: ReturnType<typeof setTimeout> | null = null;
   let rrResolveSafety: ((res: Response) => void) | null = null;
   const rrSafetyPromise = new Promise<Response>((resolve) => {
@@ -578,6 +622,7 @@ export async function handleRoundRobinCombo({
   });
   rrLoopSafetyTimer = setTimeout(() => {
     rrExpired = true;
+    rrDeadline.abort();
     log.warn(
       "COMBO-RR",
       `Round-robin loop exceeded ${rrLoopSafetyMs}ms without a terminal response — force-terminating`
@@ -782,23 +827,17 @@ export async function handleRoundRobinCombo({
               "COMBO-RR",
               `Retrying ${modelStr} in ${retryDelayMs}ms (attempt ${retry + 1}/${maxRetries + 1})`
             );
-            if (encounteredTransportReadFailure) {
-              await waitForCooldownAwareRetry(retryDelayMs, signal);
-            } else if (emptyStreamSiblingRecovery) {
-              await new Promise<void>((resolve) => {
-                const finish = () => {
-                  clearTimeout(timer);
-                  signal?.removeEventListener("abort", finish);
-                  resolve();
-                };
-                const timer = setTimeout(finish, retryDelayMs);
-                signal?.addEventListener("abort", finish, { once: true });
-                if (signal?.aborted) finish();
-              });
-            } else {
-              await new Promise((r) => setTimeout(r, retryDelayMs));
-            }
+            // Every retry delay ends at the safety deadline. Only the transport-read and
+            // empty-stream recovery paths also end it on a client abort (release behavior).
+            await waitForCooldownAwareRetry(
+              retryDelayMs,
+              (encounteredTransportReadFailure || emptyStreamSiblingRecovery) && signal
+                ? AbortSignal.any([signal, rrDeadline.signal])
+                : rrDeadline.signal
+            );
             if (clientGone()) return errorResponse(499, "Client disconnected");
+            // The safety deadline may fire during the delay: dispatch nothing after it.
+            if (rrExpired) break;
           }
 
           log.info(
@@ -1327,7 +1366,8 @@ export async function handleRoundRobinCombo({
             isTransient &&
             !providerExhausted &&
             !isModelScopedClaudeQuota &&
-            (!config.failoverBeforeRetryExplicit || !hasNextRrTarget)
+            (!config.failoverBeforeRetryExplicit || !hasNextRrTarget) &&
+            (await rrRetryCanDispatch(target, allowRateLimitedConnection))
           ) {
             continue;
           }
