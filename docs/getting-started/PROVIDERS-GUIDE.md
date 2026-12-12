@@ -331,17 +331,23 @@ connection can route to it instead of `qodercli`:
 3. Set `providerSpecificData.qoder2apiMode` to `"passthrough"` on the Qoder connection,
    for example with `PUT /api/providers/{id}`.
 
-That connection is then routed to the gateway: requests with `tools`, legacy `functions`
-or images are no longer excluded from it, and the model id is sent unchanged. OmniRoute
-sends only the gateway key, never the connection's PAT; the gateway signs upstream calls
-with the accounts it manages. Connections without the field keep the `qodercli`
-transport described above.
+That connection is then routed to the gateway: requests with `tools` or images are no
+longer excluded from it, and the model id is sent unchanged. OmniRoute sends only the
+gateway key, never the connection's PAT; the gateway signs upstream calls with the
+accounts it manages. Connections without the field keep the `qodercli` transport
+described above. The connection test (dashboard and scheduled health checks) asks the
+gateway for `GET /v1/models` instead of running `qodercli`, so the host does not need
+`qodercli` installed.
 
 Errors from the gateway count against the Qoder connection like any upstream error, so a
 wrong `QODER2API_KEY` (401) or a gateway rate limit (429) can put that connection into
-cooldown. If a connection also sets `cliproxyapiMode` or `darioMode`, those routes take
-precedence. Requests that still use the legacy `functions` field are refused on this route
-with a 400 that asks for `tools` instead.
+cooldown. An unusable `QODER2API_URL` is reported as `qoder2api_config_invalid` and
+treated as local configuration: no cooldown and no circuit-breaker count. If a connection
+also sets `cliproxyapiMode` or `darioMode`, those routes take precedence. Requests that
+still use the legacy `functions` field skip opted-in connections and go to a DashScope key
+when the pool has one; a request pinned to an opted-in connection gets a 400 that asks for
+`tools` instead. A gateway host whose DNS answer is a cloud-metadata address is refused
+when the connection is made.
 
 qoder2api is not an official Qoder client: it re-implements Qoder's request signing and
 client fingerprint. Check Qoder's terms for your account before enabling it. Model
