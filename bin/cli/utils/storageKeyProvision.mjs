@@ -53,7 +53,8 @@ export function shouldProvisionStorageKey(argv) {
   const args = Array.isArray(argv) ? argv.slice(2) : [];
   // Bare `omniroute` runs the default `serve` command.
   if (args.length === 0) return true;
-  if (!shouldValidateCliRuntime(argv)) return false;
+  if (args.some((arg) => INFO_FLAGS.has(arg))) return false;
+  if (INFO_COMMANDS.has(args[0])) return false;
   // Local forks never read encrypted server storage, even with global output flags.
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -62,6 +63,7 @@ export function shouldProvisionStorageKey(argv) {
       continue;
     }
     if (GLOBAL_SWITCHES.has(arg) || GLOBAL_VALUE_FLAGS.has(arg.split("=", 1)[0])) continue;
+    if (arg === "--" && args[i + 1] === "fork") return false;
     if (arg === "fork") return false;
     break;
   }

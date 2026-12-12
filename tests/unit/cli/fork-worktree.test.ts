@@ -304,6 +304,8 @@ test("a fresh local preview never provisions a server key, including with global
   assert.equal(shouldProvisionStorageKey([...argv, "--context", "fork", "serve"]), true);
   assert.equal(shouldProvisionStorageKey([...argv, "--context=fork", "serve"]), true);
   assert.equal(shouldProvisionStorageKey([...argv, "--output=json", "fork", "chat"]), false);
+  assert.equal(shouldProvisionStorageKey([...argv, "--", "fork", "status", "notes"]), false);
+  assert.equal(shouldProvisionStorageKey([...argv, "--", "serve", "fork"]), true);
 });
 
 test("worktree launch checks the destination, selected profile and source identity again", async (t) => {
