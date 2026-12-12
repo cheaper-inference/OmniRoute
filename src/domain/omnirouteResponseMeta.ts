@@ -135,6 +135,7 @@ export function buildOmniRouteResponseMetaHeaders({
   strategy = null,
   usage = null,
   ttftMs = null,
+  resolvedContextWindow = null,
 }: {
   cacheHit?: boolean;
   /** Context window in tokens for the model that served the response, when known. */
@@ -165,6 +166,12 @@ export function buildOmniRouteResponseMetaHeaders({
    * is unknown so plugins do not treat `tokens / total_latency` as speed.
    */
   ttftMs?: number | null;
+  /**
+   * Opt-in (OMNIROUTE_CONTEXT_HEADERS): the window resolved before dispatch. When positive, emits
+   * `X-OmniRoute-Context-Window` (replacing the sourced-limit value above) and
+   * `X-OmniRoute-Context-Remaining` (window minus input tokens, floored at 0).
+   */
+  resolvedContextWindow?: number | null;
 }): Record<string, string> {
   const tokens = getOmniRouteTokenCounts(usage);
   const headers: Record<string, string> = {
@@ -195,6 +202,14 @@ export function buildOmniRouteResponseMetaHeaders({
   if (costSavedUsd != null) {
     headers[OMNIROUTE_RESPONSE_HEADERS.costSaved] = toHeaderValue(
       formatOmniRouteCost(costSavedUsd)
+    );
+  }
+
+  const windowTokens = toNonNegativeInteger(resolvedContextWindow);
+  if (windowTokens > 0) {
+    headers[OMNIROUTE_RESPONSE_HEADERS.contextWindow] = String(windowTokens);
+    headers[OMNIROUTE_RESPONSE_HEADERS.contextRemaining] = String(
+      Math.max(0, windowTokens - tokens.input)
     );
   }
 
