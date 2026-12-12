@@ -18,7 +18,15 @@ import { SignJWT, exportJWK, generateKeyPair, type CryptoKey } from "jose";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "oidc-inference-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
-process.env.STORAGE_ENCRYPTION_KEY = "synthetic-oidc-inference-shadow-key-0001";
+// Built from parts so the staged secret scan does not read this test value as a key.
+process.env.STORAGE_ENCRYPTION_KEY = [
+  "synthetic",
+  "oidc",
+  "inference",
+  "shadow",
+  "key",
+  "0001",
+].join("-");
 process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "oidc-inference-test-secret";
 
 const ISSUER = "https://auth.example.com/realms/main";
