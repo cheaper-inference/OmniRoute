@@ -32,22 +32,6 @@ export const vertexProvider: RegistryEntry = {
     { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro (Vertex)" },
     { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash (Vertex)" },
     { id: "gemini-2.5-flash-lite", name: "Gemini 2.5 Flash-Lite (Vertex)" },
-    {
-      id: "deepseek-ai/deepseek-v3.2-maas",
-      name: "DeepSeek V3.2 (Vertex MaaS)",
-      targetFormat: "openai",
-    },
-    {
-      id: "deepseek-ai/deepseek-v3.1-maas",
-      name: "DeepSeek V3.1 (Vertex MaaS)",
-      targetFormat: "openai",
-    },
-    {
-      id: "qwen/qwen3-next-80b-a3b-instruct-maas",
-      name: "Qwen3 Next 80B Instruct (Vertex MaaS)",
-      targetFormat: "openai",
-    },
-    { id: "zai-org/glm-5-maas", name: "GLM 5 (Vertex MaaS)", targetFormat: "openai" },
     ...VERTEX_XAI_MODELS,
     { id: "claude-fable-5-2", name: "Claude Fable 5.2 (Vertex)", targetFormat: "claude" },
     { id: "claude-fable-5-1", name: "Claude Fable 5.1 (Vertex)", targetFormat: "claude" },
