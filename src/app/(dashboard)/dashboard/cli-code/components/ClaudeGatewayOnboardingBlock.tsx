@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/shared/components/Icon";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
+import NumberInput from "@/shared/components/NumberInput";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { buildClaudeDiscoverySettingsSnippet } from "@/shared/services/claudeCliConfig";
 
@@ -20,10 +22,13 @@ import { buildClaudeDiscoverySettingsSnippet } from "@/shared/services/claudeCli
 export default function ClaudeGatewayOnboardingBlock({ baseUrl }: { baseUrl: string }) {
   const t = useTranslations("cliTools");
   const { copied, copy } = useCopyToClipboard();
+  // null means "not set": an empty field has no number.
+  const [compactWindow, setCompactWindow] = useState<number | null>(null);
 
   const snippet = buildClaudeDiscoverySettingsSnippet({
     baseUrl,
     apiKeyPlaceholder: t("ccOnboardingKeyPlaceholder"),
+    autoCompactWindow: compactWindow ?? undefined,
   });
 
   return (
@@ -35,6 +40,14 @@ export default function ClaudeGatewayOnboardingBlock({ baseUrl }: { baseUrl: str
           {copied ? t("ccOnboardingCopied") : t("ccOnboardingCopy")}
         </Button>
       </div>
+
+      <NumberInput
+        label={t("ccOnboardingWindowLabel")}
+        min={0}
+        value={compactWindow}
+        onValueChange={setCompactWindow}
+        className="mb-2"
+      />
 
       <pre className="overflow-x-auto rounded-md bg-bg-subtle p-2 font-mono text-xs leading-relaxed text-text-main">
         {snippet}
