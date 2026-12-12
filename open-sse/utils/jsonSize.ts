@@ -18,11 +18,91 @@
  * message history back onto the allocating path.
  */
 
-const BASE64_DATA_URI_RE = /data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+/gi;
+const DATA_IMAGE_PREFIX = "data:image/";
+const BASE64_MARKER = ";base64,";
+
+function matchesAsciiIgnoreCase(str: string, offset: number, lowerLiteral: string): boolean {
+  const litLen = lowerLiteral.length;
+  if (offset + litLen > str.length) return false;
+  for (let k = 0; k < litLen; k++) {
+    let code = str.charCodeAt(offset + k);
+    if (code >= 0x41 && code <= 0x5a) code += 0x20;
+    if (code !== lowerLiteral.charCodeAt(k)) return false;
+  }
+  return true;
+}
+
+function isMimeSubtypeChar(code: number): boolean {
+  return (
+    (code >= 0x61 && code <= 0x7a) || // a-z
+    (code >= 0x41 && code <= 0x5a) || // A-Z
+    (code >= 0x30 && code <= 0x39) || // 0-9
+    code === 0x2e || // .
+    code === 0x2b || // +
+    code === 0x2d // -
+  );
+}
+
+function isBase64DataChar(code: number): boolean {
+  return (
+    (code >= 0x41 && code <= 0x5a) || // A-Z
+    (code >= 0x61 && code <= 0x7a) || // a-z
+    (code >= 0x30 && code <= 0x39) || // 0-9
+    code === 0x2b || // +
+    code === 0x2f || // /
+    code === 0x3d // =
+  );
+}
+
+/**
+ * Strip `data:image/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+` sequences in strict O(n) time
+ * without executing a full-payload RegExp (#21015). Returns `value` unchanged (zero
+ * allocation) when no matching data URI is present.
+ */
+function stripBase64ImageDataUris(value: string): string {
+  const len = value.length;
+  if (len < DATA_IMAGE_PREFIX.length + 1 + BASE64_MARKER.length + 1) return value;
+
+  let parts: string[] | null = null;
+  let copyStart = 0;
+  let i = 0;
+
+  while (i < len) {
+    const c = value.charCodeAt(i);
+    if ((c === 0x64 || c === 0x44) && matchesAsciiIgnoreCase(value, i, DATA_IMAGE_PREFIX)) {
+      const subtypeStart = i + DATA_IMAGE_PREFIX.length;
+      let j = subtypeStart;
+      while (j < len && isMimeSubtypeChar(value.charCodeAt(j))) j++;
+      if (j > subtypeStart && matchesAsciiIgnoreCase(value, j, BASE64_MARKER)) {
+        const dataStart = j + BASE64_MARKER.length;
+        let end = dataStart;
+        while (end < len && isBase64DataChar(value.charCodeAt(end))) end++;
+        if (end > dataStart) {
+          if (!parts) parts = [];
+          if (i > copyStart) parts.push(value.slice(copyStart, i));
+          copyStart = end;
+          i = end;
+          continue;
+        }
+        // No `:` exists inside `image/<subtype>;base64,`, so no new `data:` can start before j + 4.
+        i = Math.max(i + 1, j + 4);
+        continue;
+      }
+      // No `:` exists inside `image/<subtype>`, so no new `data:` can start before j - 4.
+      i = Math.max(i + 1, j - 4);
+      continue;
+    }
+    i++;
+  }
+
+  if (!parts) return value;
+  if (copyStart < len) parts.push(value.slice(copyStart));
+  return parts.join("");
+}
 
 /** Length of a JSON-encoded string, including the surrounding quotes. */
 export function encodedStringLength(value: string, stripBase64 = false): number {
-  const target = stripBase64 ? value.replace(BASE64_DATA_URI_RE, "") : value;
+  const target = stripBase64 ? stripBase64ImageDataUris(value) : value;
   let len = 2; // the quotes
   for (let i = 0; i < target.length; i++) {
     const code = target.charCodeAt(i);
@@ -89,7 +169,7 @@ export function jsonLengthStrippingBase64DataUris(value: unknown): number {
  * embed a base64 image.
  */
 export function rawLengthStrippingBase64DataUris(value: string): number {
-  return value.replace(BASE64_DATA_URI_RE, "").length;
+  return stripBase64ImageDataUris(value).length;
 }
 
 function arrayLength(value: unknown[], seen: Set<object>, stripBase64: boolean): number {
@@ -119,7 +199,7 @@ function objectLength(value: object, seen: Set<object>, stripBase64: boolean): n
 function serializedLength(value: object, stripBase64: boolean): number {
   const encoded = JSON.stringify(value);
   if (encoded === undefined) return 0;
-  return stripBase64 ? encoded.replace(BASE64_DATA_URI_RE, "").length : encoded.length;
+  return stripBase64 ? stripBase64ImageDataUris(encoded).length : encoded.length;
 }
 
 function lengthOf(value: unknown, seen: Set<object>, stripBase64: boolean): number {
