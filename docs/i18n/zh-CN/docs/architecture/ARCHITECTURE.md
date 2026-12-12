@@ -13,7 +13,7 @@ OmniRoute 是一个基于 Next.js 构建的本地 AI 路由网关和控制面板
 
 核心功能：
 
-- 面向 CLI/工具的 OpenAI 兼容 API 接口（412 个提供者，159 个执行器模块）
+- 面向 CLI/工具的 OpenAI 兼容 API 接口（477 个提供者，159 个执行器模块）
 - 跨提供者格式的请求/响应转换
 - 模型组合回退（多模型序列）
 - 结构化组合步骤（`provider + model + connection`），通过 `compositeTiers` 在运行时排序

@@ -38,7 +38,7 @@ Maƙasudin fasalin kwatanta da mashahurin buɗaɗɗen tushen AI magudanar ruwa.
 
 ## Lokacin zabar OmniRoute
 
-- Kai mai masaukin baki da so** matsakaicin ɗaukar hoto** (Masu samarwa 412, 50 tare da shiga kyauta)
+- Kai mai masaukin baki da so** matsakaicin ɗaukar hoto** (Masu samarwa 477, 50 tare da shiga kyauta)
 - Kuna buƙatar a** ginanniyar uwar garken MCP** (kayan aikin LLM, ƙwaƙwalwar ajiya, ƙwarewar da aka fallasa azaman kayan aiki)
 - Kuna bukata**A2A protocol** don wakili-zuwa-wakili ayyukan aiki
 - Kuna so** satar sawun yatsa** (JA3/JA4) don gujewa ganowa ta sama CAPTCHAs

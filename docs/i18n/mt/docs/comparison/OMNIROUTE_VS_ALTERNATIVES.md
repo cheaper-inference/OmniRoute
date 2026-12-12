@@ -38,7 +38,7 @@ Paragun tal-karatteristiċi oġġettivi vs routers AI open-source popolari.
 
 ## Meta tagħżel OmniRoute
 
-- Inti tospita lilek innifsek u trid** kopertura massima tal-fornitur** (412 fornitur, 50 b'aċċess b'xejn)
+- Inti tospita lilek innifsek u trid** kopertura massima tal-fornitur** (477 fornitur, 50 b'aċċess b'xejn)
 - Għandek bżonn a** server MCP mibni** (għodod LLM, memorja, ħiliet esposti bħala għodda)
 - Għandek bżonn**A2A protokoll** għal flussi tax-xogħol minn aġent għal aġent
 - Trid** stealth tal-marki tas-swaba'** (JA3/JA4) biex tevita skoperta minn upstream CAPTCHAs

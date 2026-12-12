@@ -3465,6 +3465,7 @@ const PREFLIGHT_SKIPS = [
   "build",
   "package-artifact",
   "electron-package-smoke",
+  "install-scripts-policy",
   "test-unit",
   "test-bun-sqlite",
   "test-vitest",
@@ -3613,7 +3614,7 @@ test("ci.yml: the changes job reports a preflight ref in its `preflight` output"
 test("every ci.yml job runs on a preflight ref only if it is on the allow-list", () => {
   const ci = loadWorkflow("ci.yml");
   assert.deepEqual(preflightFindings(ci), []);
-  assert.equal(PREFLIGHT_SKIPS.length, 20);
+  assert.equal(PREFLIGHT_SKIPS.length, 21);
   const ctx = preflightContext();
   const scheduled = scheduledJobs(ci, ctx);
   const running = Object.keys(ci.jobs).filter((id) => scheduled[id]);
@@ -3647,12 +3648,20 @@ test("every ci.yml job runs on a preflight ref only if it is on the allow-list",
     }),
     ["new-job: in no class of the preflight profile", "new-job: runs on a preflight ref"]
   );
-  // The term taken off one job: that job runs, and so does the one that waits for it.
+  // The term taken off the unit chain: those jobs run, and so does the one that waits for them.
+  // test-unit also waits for install-scripts-policy (same condition), so the chain loses the term
+  // on both; with the term off test-unit alone, the skipped policy job still holds it back.
   assert.deepEqual(
-    findingsOf((jobs) => strip(jobs["test-unit"])),
+    findingsOf((jobs) => {
+      strip(jobs["install-scripts-policy"]);
+      strip(jobs["test-unit"]);
+    }),
     [
+      "install-scripts-policy: the term is not in front of the condition",
+      "install-scripts-policy: reads the preflight output 0 times",
       "test-unit: the term is not in front of the condition",
       "test-unit: reads the preflight output 0 times",
+      "install-scripts-policy: runs on a preflight ref",
       "test-unit: runs on a preflight ref",
       "test-coverage: runs on a preflight ref",
     ]
@@ -3806,9 +3815,9 @@ test("ci.yml: off a preflight ref the term is true, and every event schedules wh
 });
 
 test("every shipped preflight.checks name is a job that runs on a preflight ref", () => {
-  // `preflight.checks` of config.json when the block is there; the two static checks otherwise.
-  const checks = queueConfig.preflight?.checks ?? ["Lint", "Candidate Pre-flight (static)"];
-  assert.ok(checks.length > 0);
+  // The names come from the shipped config, never from a copy typed here.
+  const checks = queueConfig.preflight?.checks;
+  assert.ok(Array.isArray(checks) && checks.length > 0, "config.json writes preflight.checks");
   const ci = loadWorkflow("ci.yml");
   const ctx = preflightContext();
   const scheduled = scheduledJobs(ci, ctx);

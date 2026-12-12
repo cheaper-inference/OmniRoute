@@ -1403,7 +1403,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>محیط اجرا</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (نسخههای 22.x از 22.22.2، و نسخههای 24.x تا 26.x). Bun 1.4.2 فقط برای اجرای چند اسکریپت ساخت و یک مسیر سازگاری با بهترین تلاش ثابت شده است؛ محیط اجرای پشتیبانیشده نیست</td></tr>
   <tr><td nowrap><b>زبان</b></td><td>TypeScript 6 برای برنامه و موتور استریم (<code>src/</code> و <code>open-sse/</code>)؛ CLI با نام <code>omniroute</code> در <code>bin/</code>، جاوااسکریپت ماژول ES است</td></tr>
   <tr><td nowrap><b>چارچوب</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4، همراه با Keak CI UI Kit موجود در مخزن (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>پایگاه داده</b></td><td>SQLite با ثبت وقایع WAL از طریق better-sqlite3، همراه با زنجیرهٔ جایگزین درایورها — 178 ماژول در <code>src/lib/db/</code> و 269 مهاجرت</td></tr>
+  <tr><td nowrap><b>پایگاه داده</b></td><td>SQLite با ثبت وقایع WAL از طریق better-sqlite3، همراه با زنجیرهٔ جایگزین درایورها — 178 ماژول در <code>src/lib/db/</code> و 271 مهاجرت</td></tr>
   <tr><td nowrap><b>حافظه</b></td><td>جستوجوی تماممتنی SQLite FTS5 + تعبیههای برداری کوانتیزهشدهٔ int8 با زوال نوعدار؛ Qdrant اختیاری</td></tr>
   <tr><td nowrap><b>طرحوارهها</b></td><td>Zod 4 — قراردادهای API و اعتبارسنجی ورودی/خروجی ابزار MCP</td></tr>
   <tr><td nowrap><b>پروتکلها</b></td><td>MCP (stdio / SSE / Streamable HTTP، شامل 110 ابزار) + A2A v0.3 (JSON-RPC 2.0 + SSE) با سازگاری کلاینت A2A v1.0</td></tr>
@@ -2271,7 +2271,7 @@ OmniRoute بر شانههای غولها ایستاده است. این پروژ�
 
 **[⬆ بازگشت به بالا](#omniroute--the-free-ai-gateway)** · با ❤️ برای جامعهٔ هوش مصنوعی متنباز ساخته شده است.
 
-<sub>ایجادشده توسط <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · مجوز MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>ایجادشده توسط <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · مجوز MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions برای پرسشوپاسخ جامعه فعال شده است -->

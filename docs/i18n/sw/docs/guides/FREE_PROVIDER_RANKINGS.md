@@ -13,7 +13,7 @@
 
 ## Ni Nini
 
-OmniRoute husajili watoa huduma 412, 50 kati yao wakiwa na ufikiaji bila malipo (no-auth, free-tier OAuth, au free-tier API ufunguo — tazama [Mwongozo wa Viwango Huru](../getting-started/FREE-TIERS-GUIDE.md) na [saraka kamili ya Tiers Bure](../reference/FREE_TIERS.md) ). Kukamata: watoa huduma bila malipo hutofautiana sana katika ubora wa mfano. Mtoa huduma asiye na mwandishi anayetoa kielelezo cha mipaka ni muhimu zaidi kuliko anayetoa mfano mdogo wa urithi.
+OmniRoute husajili watoa huduma 477, 50 kati yao wakiwa na ufikiaji bila malipo (no-auth, free-tier OAuth, au free-tier API ufunguo — tazama [Mwongozo wa Viwango Huru](../getting-started/FREE-TIERS-GUIDE.md) na [saraka kamili ya Tiers Bure](../reference/FREE_TIERS.md) ). Kukamata: watoa huduma bila malipo hutofautiana sana katika ubora wa mfano. Mtoa huduma asiye na mwandishi anayetoa kielelezo cha mipaka ni muhimu zaidi kuliko anayetoa mfano mdogo wa urithi.
 
 **Nafasi za Watoa Huduma Bila Malipo** majibu"** ni mtoaji gani wa bure anayenipa mfano bora?** " kwa kujiunga na kila katalogi ya mtoa huduma bila malipo na** alama za ubora zinazotokana na umati** kutoka kwa** AI wa wanaoongoza wa uwanja** (upendeleo wa kibinadamu ELO, wazo lile lile nyuma ya uwanja wa gumzo LMArena ). Watoa huduma huwekwa kulingana na uwezo wao** mfano bora wa bure** .
 

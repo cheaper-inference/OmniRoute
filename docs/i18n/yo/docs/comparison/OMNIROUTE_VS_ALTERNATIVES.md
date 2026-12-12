@@ -38,7 +38,7 @@ Ifiwera ẹya ara ẹrọ pẹlu awọn olulana AI ìmọ-orisun olokiki.
 
 ## Nigbati lati yan OmniRoute
 
-- O ara-ogun ati ki o fẹ** o pọju agbegbe olupese** (awọn olupese 412, 50 pẹlu wiwọle ọfẹ)
+- O ara-ogun ati ki o fẹ** o pọju agbegbe olupese** (awọn olupese 477, 50 pẹlu wiwọle ọfẹ)
 - O nilo a** olupin MCP ti a ṣe sinu** (awọn irinṣẹ LLM, iranti, awọn ọgbọn ti a fi han bi awọn irinṣẹ)
 - O nilo**A2A Ilana** fun aṣoju-si-aṣoju workflows
 - O fẹ** lilọ ni ifura ika** (JA3/JA4) lati yago fun wiwa nipasẹ CAPTCHAs oke

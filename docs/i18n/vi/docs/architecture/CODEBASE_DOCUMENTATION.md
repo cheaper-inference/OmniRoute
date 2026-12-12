@@ -505,7 +505,7 @@ trực tiếp hoặc thông qua `DefaultExecutor` hay một executor khác; các
 (helper identity dùng chung) và `index.ts` (registry).
 
 > Lưu ý: các provider không được liệt kê ở đây được phục vụ bởi `default.ts` sử dụng executor
-> tương thích OpenAI chung. Danh mục provider đầy đủ (412 provider) nằm trong
+> tương thích OpenAI chung. Danh mục provider đầy đủ (477 provider) nằm trong
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`

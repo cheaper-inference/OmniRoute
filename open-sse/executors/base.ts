@@ -989,7 +989,11 @@ export class BaseExecutor {
       // one): pre-clamp with zero extra round-trips. No-op when nothing was
       // learned for this provider/model.
       {
-        const learnedMaxTokensCap = getLearnedMaxTokensCap(this.provider, model);
+        const learnedMaxTokensCap = getLearnedMaxTokensCap(
+          this.provider,
+          model,
+          requestCredentials?.connectionId
+        );
         if (learnedMaxTokensCap !== null) {
           clampTopLevelMaxTokens(transformedBody, learnedMaxTokensCap);
         }
@@ -1802,6 +1806,7 @@ export class BaseExecutor {
             url,
             provider: this.provider,
             model,
+            connectionId: requestCredentials?.connectionId,
             body: transformedBody,
             fetchOptions,
             fetchFn: fetchWithStartTimeout,
@@ -1928,6 +1933,8 @@ export class BaseExecutor {
             "RETRY",
             `429 intra-retry ${attempt}/${BaseExecutor.RETRY_CONFIG.maxAttempts} on ${url} — waiting ${waitMs}ms${hintMs !== null ? " (upstream hint)" : ""}`
           );
+          // Cancelling the discarded body can take time, so start cleanup in parallel with backoff.
+          void response.body?.cancel().catch(() => undefined);
           await waitForRetry(waitMs, signal);
           urlIndex--; // re-run this urlIndex on the next loop iteration
           continue;

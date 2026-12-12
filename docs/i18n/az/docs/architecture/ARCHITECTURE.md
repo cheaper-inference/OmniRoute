@@ -13,7 +13,7 @@ O, vahid OpenAI-uyğun son nöqtə (`/v1/*`) təqdim edir və trafiki tərcümə
 
 Əsas imkanlar:
 
-- CLI/alətlər üçün OpenAI-uyğun API səthi (412 provayder, 159 icra modulu)
+- CLI/alətlər üçün OpenAI-uyğun API səthi (477 provayder, 159 icra modulu)
 - Provayder formatları arasında sorğu/cavab tərcüməsi
 - Model kombinasiyası üzrə ehtiyat keçid (çoxmodellli ardıcıllıq)
 - Strukturlaşdırılmış kombinasiya addımları (`provider + model + connection`) və `compositeTiers` vasitəsilə icra zamanı sıralama

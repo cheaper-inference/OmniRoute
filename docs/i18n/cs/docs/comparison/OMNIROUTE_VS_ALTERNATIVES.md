@@ -38,7 +38,7 @@ Objektivní srovnání funkcí vs populární open-source AI routery.
 
 ## Kdy zvolit OmniRoute
 
-- Jste self-hostitel a chcete** maximální pokrytí poskytovatelem** (412 poskytovatelů, 50 s volným přístupem)
+- Jste self-hostitel a chcete** maximální pokrytí poskytovatelem** (477 poskytovatelů, 50 s volným přístupem)
 - Potřebujete a** vestavěný server MCP** (nástroje LLM, paměť, dovednosti vystavené jako nástroje)
 - Potřebujete** protokol A2A** pro pracovní postupy agent-agent
 - chcete** tajnost otisků prstů** (JA3/JA4), aby se zabránilo detekci proti proudu CAPTCHAs

@@ -316,6 +316,30 @@ async function usageLimitEntries(
 
 function budgetEntries(apiKeyId: string, deps: SelfServiceLimitDeps): SelfServiceLimitEntry[] {
   const verdict: JsonRecord = asRecord(deps.checkBudget(apiKeyId)) ?? {};
+  // One entry per enforced limit, each against the spend of its own period. The
+  // resetInterval limit keeps the id "budget"; the others are "budget:<period>".
+  if (Array.isArray(verdict.limits)) {
+    return verdict.limits.flatMap((raw): SelfServiceLimitEntry[] => {
+      const periodLimit: JsonRecord = asRecord(raw) ?? {};
+      const periodLimitUsd = positiveOrNull(periodLimit.limitUsd);
+      const periodWindow = toWindow(periodLimit.period);
+      if (periodLimitUsd === null || periodWindow === null) return [];
+      return [
+        makeLimitEntry({
+          id: periodWindow === verdict.resetInterval ? "budget" : `budget:${periodWindow}`,
+          source: "budget",
+          metric: "usd",
+          window: periodWindow,
+          limit: periodLimitUsd,
+          used: toNumber(periodLimit.usedUsd),
+          exceeded: periodLimit.exceeded === true,
+          periodStartAt: periodLimit.periodStartAt as DateLike,
+          resetAt: periodLimit.resetAt as DateLike,
+        }),
+      ];
+    });
+  }
+
   const limit = positiveOrNull(verdict.activeLimitUsd);
   const window = toWindow(verdict.resetInterval);
   if (limit === null || window === null) return [];

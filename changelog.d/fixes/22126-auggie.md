@@ -1,0 +1,1 @@
+- **fix(executors):** cancelling an Auggie stream (for example when the stream-readiness check times out) now stops the Auggie CLI process and no longer raises an "Invalid state: Controller is already closed" error ([#22126](https://github.com/cheaper-inference/OmniRoute/pull/22126))

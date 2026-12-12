@@ -107,28 +107,6 @@ Jikọọ ọtụtụ ndị na-eweta usoro ha na ụdị nzuzo ha dabara n'okwu 
 
 ---
 
-## Na-abịa site na dsh "Ihe Nlereanya efu anyị"
-
-Ngwa mgbakwunye [dsh-anyị anaghị akwụ ụgwọ](https://github.com/Ebony-Vinyl/dsh-our-free-model) maka onye nnabata dsh na-erute elu mmiri abụọ. OmniRoute enweelarị onye na-eweta onye ọ bụla, mana naanị otu n'ime ha bụ ụzọ efu na OmniRoute:
-
-| Ụzọ nkwụnye | Mgbago elu                                      | onye na-OmniRoute             | Free na OmniRoute? | Otu esi jikọọ                                                                            |
-| ----------- | ----------------------------------------------- | ----------------------------- | ------------------ | ---------------------------------------------------------------------------------------- |
-| Ọwa kilo    | Ọnụ ụzọ ámá Kilo AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` (utu aha `kg`) | Ee                 | Nhọrọ nke igodo API : hapụ ya ka ọ tọgbọrọ chakoo iji jiri ọdọ mmiri efu nke ọnụ ụzọ ámá |
-| Ụzọ efu     | OpenCode Zen (`opencode.ai`)                    | `opencode-zen`                | Mba                | Igodo OpenCode API nke gị sitere na [opencode.ai/zen](https://opencode.ai/zen)           |
-
-**Kilo.** Kpọọ ọdọ mmiri efu dị ka `kilo-gateway/<model>` ma ọ bụ `kg/<model>`, dịka ọmụmaatụ `kg/kilo-auto/free` (Router akpaaka Kilo) ma ọ bụ otu n'ime ụdị `:free` nke ọnụ ụzọ ámá. The free set na-atụgharị; `kilo-gateway` na-agafe ụdị ids ndị na-anọghị na listi arụnyere OmniRoute, yabụ enwere ike ịkpọ ụdị ndepụta ọnụ ụzọ ámá taa tupu katalọgụ etinye ya. Kaadị ụdị efu nke Kilo na-ekwu na ndị na-eweta ihe nwere ike ịbanye mkpasu iwe wee jiri kwalite ọrụ ya, yabụ ezipụla data nwere mmetụta.
-
-**OpenCode.** Ụzọ n'efu nke ngwa mgbakwunye bụ onyinye na-enweghị igodo OpenCode. OmniRoute anaghị enye onyinye ahụ dị ka ohere efu:
-
-- ewepụrụ onye na-eweta OpenCode enweghị igodo OmniRoute na arịrịọ nke onye ọrụ OpenCode(lee [Ndị na-enye ewepụrụ](../reference/REMOVED_PROVIDERS.md) ).
-- [Akwụkwọ njedebe](https://opencode.ai/v2/docs/console/models/#endpoints) nke OpenCode na-ejikọta nkata n'efu na-enye onye ahịa OpenCode, yabụ OmniRoute anaghị agụta ma ọ bụ baajị ha dị ka n'efu.
-
-Ihe nlereanya ids ngwa mgbakwunye na-egosi, dị ka `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` na `nemotron-3.5-lightning-free`, dị na `opencode-zen` katalọgụ. Jikọọ `opencode-zen` na igodo OpenCode nke gị iji jiri ha n'okpuru usoro akaụntụ OpenCode gị.
-
-**Ọdụ ụgbọ mmiri mpaghara ngwa mgbakwunye ahụ.** Ngwa mgbakwunye nwere ike ikpughe ụdị ya na ọdụ ụgbọ mmiri dakọtara na OpenAI ( `18899` ndabara). Enwere ike ịgbakwunye njedebe dị otú ahụ dị ka [omenala OpenAI-compatible provider](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ma OmniRoute anaghị wụnye, malite ma ọ bụ melite ngwa mgbakwunye, na ngwa mgbakwunye na-ekpebi nke upstream na-eje ozi ọ bụla arịrịọ. Mmachi OpenCode dị n'elu na-emetụta onyinye OpenCode ọ bụla onye ahịa zitere arịrịọ ahụ.
-
----
-
 ## Ịgụ Katalọgụ ahụ nke Ọma
 
 - `NOAUTH` pụtara na OmniRoute anaghị arịọ gị maka nzere onye na-eweta ọrụ; nke a anaghị

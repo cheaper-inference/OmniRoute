@@ -107,28 +107,6 @@ Hubungkan beberapa penyedia yang persyaratan dan model privasinya sesuai dengan 
 
 ---
 
-## Berasal Dari dsh "Model Gratis Kami"
-
-Plugin [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) untuk host agen dsh mencapai dua upstream. OmniRoute sudah memiliki penyedia untuk masing-masingnya, tetapi hanya satu yang merupakan jalur gratis di OmniRoute:
-
-| jalur plugin | Hulu                                        | penyedia OmniRoute          | Gratis di OmniRoute? | Bagaimana cara menghubungkan                                                    |
-| ------------ | ------------------------------------------- | --------------------------- | -------------------- | ------------------------------------------------------------------------------- |
-| saluran kilo | Kilo gerbang AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Ya                   | kunci API opsional: biarkan kosong untuk menggunakan kumpulan gratis gateway    |
-| jalur bebas  | OpenCode Zen (`opencode.ai`)                | `opencode-zen`              | TIDAK                | Kunci OpenCode API Anda sendiri dari [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Kilo.** Panggil kumpulan gratis sebagai `kilo-gateway/<model>` atau `kg/<model>`, misalnya `kg/kilo-auto/free` (router otomatis gratis Kilo) atau salah satu model `:free` gateway. Set bebas berputar; `kilo-gateway` melewati id model yang tidak ada dalam daftar bawaan OmniRoute, sehingga model yang ada dalam daftar gateway saat ini dapat dipanggil sebelum katalog menyertakannya. Kartu model gratis Kilo menyatakan bahwa perintah dapat dicatat oleh penyedia hulu dan digunakan untuk meningkatkan layanannya, jadi jangan mengirimkan data sensitif.
-
-**OpenCode.** Jalur gratis plugin adalah penawaran bebas kunci OpenCode. OmniRoute tidak memberikan tawaran itu sebagai akses gratis:
-
-- Penyedia OpenCode tanpa kunci OmniRoute telah dihapus atas permintaan operator OpenCode(lihat [Penyedia yang Dihapus](../reference/REMOVED_PROVIDERS.md) ).
-- [Dokumentasi titik akhir](https://opencode.ai/v2/docs/console/models/#endpoints)OpenCode mengikat penawaran obrolan gratisnya dengan klien OpenCode sendiri, jadi OmniRoute tidak menghitung atau memberi lencana pada mereka sebagai gratis.
-
-Id model yang ditampilkan plugin, seperti `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` dan `nemotron-3.5-lightning-free`, ada di katalog `opencode-zen`. Hubungkan `opencode-zen` dengan kunci OpenCode Anda sendiri untuk menggunakannya berdasarkan ketentuan akun OpenCode Anda.
-
-**Port lokal plugin.** Plugin dapat mengekspos modelnya pada port lokal yang kompatibel dengan OpenAI (default `18899`). Titik akhir apa pun dapat ditambahkan sebagai [penyedia khusus yang kompatibel dengan OpenAI](../guides/USER_GUIDE.md#custom-openai-compatible-providers), tetapi OmniRoute tidak menginstal, memulai, atau memperbarui plugin, dan plugin memutuskan upstream mana yang melayani setiap permintaan. Pembatasan OpenCode di atas berlaku untuk penawaran OpenCode, klien mana pun yang mengirimkan permintaan.
-
----
-
 ## Membaca Katalog dengan Benar
 
 - `NOAUTH` berarti OmniRoute tidak meminta kredensial penyedia dari Anda; hal ini tidak

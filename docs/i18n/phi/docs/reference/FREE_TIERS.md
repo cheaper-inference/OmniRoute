@@ -86,7 +86,7 @@ Naka-catalog ang bawat bilang, hindi sinusubok bawat tawag: sinasabi nito kung a
 Tatlong numero ang nagmula sa parehong catalog, na-audit noong 2026-11-23:
 
 - **Ang totoong figure, ~ 111M libreng token sa isang buwan.** Ang bawat nakabahaging quota ay binibilang nang isang beses, kaya limang modelo sa likod ng isang pang-araw-araw na allowance ay isang allowance. Ito ang aktwal na magagamit ng isang account sa bawat provider. Ang mga kredito sa pag-sign up ay walang idinagdag dito ngayon.
-- **Ang malaking figure, ~ 11.7B summed row by row** , kasama ang mga natapos na alok. Ito ang paraan ng pagbibilang ng ibang mga katalogo. Halos lahat ng ito ay kasaysayan: 94.5% mula sa mga alok na wala na. Ang README ay minarkahan ang figure na ito ng isang asterisk. Ang footnote nito ay nagbibigay ng row-sum label, ang tunay na figure at isang link sa seksyong ito.
+- **Ang malaking figure, ~ 11.7B summed row by row** , kasama ang mga natapos na alok. Ito ang paraan ng pagbibilang ng ibang mga katalogo. Halos lahat ng ito ay kasaysayan: 94.3% mula sa mga alok na wala na. Ang README ay minarkahan ang figure na ito ng isang asterisk. Ang footnote nito ay nagbibigay ng row-sum label, ang tunay na figure at isang link sa seksyong ito.
 - **Ang live na catalog, ~ 650M summed bawat live row** : ang parehong row-by-row sum na walang mga natapos na alok.
 
 Ang row-by-row method (`row-sum-v1`) ay sumusunod sa apat na panuntunan:

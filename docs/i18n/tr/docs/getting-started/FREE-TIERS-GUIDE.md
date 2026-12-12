@@ -107,28 +107,6 @@ Bir `NOAUTH` sağlayıcısı için OmniRoute, yukarı yönde bir kimlik bilgisi 
 
 ---
 
-## dsh "Özgür Modelimiz"den Geliyor
-
-Dsh aracısı ana bilgisayarı için [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) eklentisi iki yukarı akışa ulaşır. OmniRoute zaten her biri için bir sağlayıcısı var, ancak bunlardan yalnızca biri OmniRoute ücretsiz bir yoldur:
-
-| Eklenti şeridi | Yukarı akış                                   | OmniRoute sağlayıcısı           | OmniRoute bedava mı? | Nasıl bağlanılır                                                                     |
-| -------------- | --------------------------------------------- | ------------------------------- | -------------------- | ------------------------------------------------------------------------------------ |
-| Kilo kanalı    | Kilo AI ağ geçidi (`api.kilo.ai/api/gateway`) | `kilo-gateway` (takma adı `kg`) | Evet                 | API anahtarı isteğe bağlı: ağ geçidinin ücretsiz havuzunu kullanmak için boş bırakın |
-| Serbest şerit  | OpenCode Zen (`opencode.ai`)                  | `opencode-zen`                  | HAYIR                | [opencode.ai/zen](https://opencode.ai/zen) kendi OpenCode API anahtarınız            |
-
-**Kilo.** Ücretsiz havuzu `kilo-gateway/<model>` veya `kg/<model>` olarak adlandırın; örneğin `kg/kilo-auto/free` (Kilo'nun ücretsiz otomatik yönlendiricisi) veya ağ geçidinin `:free` modellerinden biri. Serbest set döner; `kilo-gateway` OmniRoute yerleşik listesinde olmayan model kimliklerinden geçer; dolayısıyla, bugün ağ geçidi listelerinde yer alan bir model, katalog onu içermeden önce çağrılabilir. Kilo'nun ücretsiz model kartları, istemlerin yukarı akış sağlayıcısı tarafından günlüğe kaydedilebileceğini ve hizmetlerini geliştirmek için kullanılabileceğini söylüyor, bu nedenle hassas veriler göndermeyin.
-
-**OpenCode.** Eklentinin serbest şeridi OpenCode anahtarsız teklifidir. OmniRoute bu teklifi ücretsiz erişim olarak sunmuyor:
-
-- OmniRoute anahtarsız OpenCode sağlayıcısı, OpenCode operatörünün isteği üzerine kaldırıldı (bkz. [Kaldırılan Sağlayıcılar](../reference/REMOVED_PROVIDERS.md) ).
-- OpenCode[uç nokta belgeleri,](https://opencode.ai/v2/docs/console/models/#endpoints) ücretsiz sohbet tekliflerini OpenCode kendi istemcisine bağlar, dolayısıyla OmniRoute bunları ücretsiz olarak saymaz veya işaretlemez.
-
-Eklentinin gösterdiği `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` ve `nemotron-3.5-lightning-free` gibi model kimlikleri `opencode-zen` kataloğundadır. OpenCode hesabınızın koşulları altında kullanmak için `opencode-zen` kendi OpenCode anahtarınıza bağlayın.
-
-**Eklentinin yerel bağlantı noktası.** Eklenti, modellerini yerel OpenAI uyumlu bir bağlantı noktasında (varsayılan `18899`) gösterebilir. Bu tür herhangi bir uç nokta [, özel bir OpenAI uyumlu sağlayıcı](../guides/USER_GUIDE.md#custom-openai-compatible-providers) olarak eklenebilir, ancak OmniRoute eklentiyi yüklemez, başlatmaz veya güncellemez ve eklenti, her isteğe hangi yukarı akışın hizmet edeceğine karar verir. Yukarıdaki OpenCode kısıtlamaları, hangi müşteri isteği gönderirse göndersin OpenCode teklifi için geçerlidir.
-
----
-
 ## Kataloğu Doğru Okuma
 
 - `NOAUTH`, OmniRoute'un sizden bir sağlayıcı kimlik bilgisi istemediği anlamına gelir; çalışma süresi, gizlilik veya sınırsız kapasite garantisi vermez.

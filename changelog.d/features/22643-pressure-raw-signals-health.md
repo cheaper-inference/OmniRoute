@@ -1,0 +1,1 @@
+- **feat(resilience):** The authenticated `/api/monitoring/health` reports the raw resource-pressure signals (memory ratios, PSI avg10, sustained-sample streaks and effective thresholds) behind the guard's severity ([#22643](https://github.com/cheaper-inference/OmniRoute/pull/22643))

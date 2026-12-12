@@ -13,7 +13,7 @@ Ia menyediakan satu titik akhir serasi OpenAI (`/v1/*`) dan menghala trafik mere
 
 Keupayaan teras:
 
-- Permukaan API serasi OpenAI untuk CLI/alat (412 penyedia, 159 modul pelaksana)
+- Permukaan API serasi OpenAI untuk CLI/alat (477 penyedia, 159 modul pelaksana)
 - Terjemahan permintaan/tindak balas merentasi format penyedia
 - Sandaran gabungan model (jujukan berbilang model)
 - Langkah gabungan berstruktur (`provider + model + connection`) dengan susunan masa jalan menggunakan `compositeTiers`

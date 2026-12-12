@@ -38,7 +38,7 @@ Confronto oggettivo delle funzionalità rispetto ai popolari router AI open sour
 
 ## Quando scegliere OmniRoute
 
-- Ti ospiti da solo e vuoi** massima copertura del fornitore** (412 operatori, 50 con accesso gratuito)
+- Ti ospiti da solo e vuoi** massima copertura del fornitore** (477 operatori, 50 con accesso gratuito)
 - Hai bisogno di un** server MCP integrato** (strumenti LLM, memoria, abilità esposte come strumenti)
 - Ne hai bisogno** protocollo A2A** per i flussi di lavoro da agente ad agente
 - Vuoi** furtività delle impronte digitali** (JA3/JA4) per evitare il rilevamento da parte CAPTCHAs a monte

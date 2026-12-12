@@ -1409,7 +1409,7 @@ Teknologi yang digunakan untuk membina OmniRoute, seperti yang diisytiharkan dal
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x daripada 22.22.2, dan 24.x hingga 26.x). Bun 1.4.2 disematkan hanya untuk menjalankan beberapa skrip binaan dan laluan keserasian usaha terbaik; ia bukan runtime yang disokong</td></tr>
   <tr><td nowrap><b>Bahasa</b></td><td>TypeScript 6 untuk aplikasi dan enjin penstriman (<code>src/</code> dan <code>open-sse/</code>); CLI <code>omniroute</code> dalam <code>bin/</code> ialah JavaScript modul ES</td></tr>
   <tr><td nowrap><b>Rangka kerja</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, dengan Keak CI UI Kit yang dibekalkan (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Pangkalan data</b></td><td>SQLite dengan jurnal WAL melalui better-sqlite3, dengan rantaian sandaran pemacu — 178 modul dalam <code>src/lib/db/</code>, 269 migrasi</td></tr>
+  <tr><td nowrap><b>Pangkalan data</b></td><td>SQLite dengan jurnal WAL melalui better-sqlite3, dengan rantaian sandaran pemacu — 178 modul dalam <code>src/lib/db/</code>, 271 migrasi</td></tr>
   <tr><td nowrap><b>Memori</b></td><td>Carian teks penuh SQLite FTS5 + pembenaman vektor terkuantum int8 dengan pereputan bertip; Qdrant pilihan</td></tr>
   <tr><td nowrap><b>Skema</b></td><td>Zod 4 — kontrak API dan pengesahan input/output alat MCP</td></tr>
   <tr><td nowrap><b>Protokol</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 alat) + A2A v0.3 (JSON-RPC 2.0 + SSE) dengan keserasian klien A2A v1.0</td></tr>
@@ -2277,7 +2277,7 @@ Lesen MIT - lihat [LICENSE](LICENSE) untuk mendapatkan butiran.
 
 **[⬆ Kembali ke atas](#omniroute--the-free-ai-gateway)** · Dibina dengan ❤️ untuk komuniti AI sumber terbuka.
 
-<sub>Dicipta oleh <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · Lesen MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Dicipta oleh <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Lesen MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions didayakan untuk soal jawab komuniti -->

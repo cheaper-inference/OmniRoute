@@ -1409,7 +1409,7 @@ Com o que o OmniRoute é desenvolvido, conforme declarado em [`package.json`](pa
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x a partir de 22.22.2, e 24.x a 26.x). Bun 1.4.2 é fixado apenas para executar alguns scripts de build e um caminho de compatibilidade de melhor esforço; não é um runtime compatível oficialmente</td></tr>
   <tr><td nowrap><b>Linguagem</b></td><td>TypeScript 6 para o aplicativo e o mecanismo de streaming (<code>src/</code> e <code>open-sse/</code>); a CLI <code>omniroute</code> em <code>bin/</code> é JavaScript ES-module</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, com o Keak CI UI Kit incorporado (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Banco de dados</b></td><td>SQLite com journaling WAL por meio de better-sqlite3, com uma cadeia de fallback de drivers — 178 módulos em <code>src/lib/db/</code>, 269 migrações</td></tr>
+  <tr><td nowrap><b>Banco de dados</b></td><td>SQLite com journaling WAL por meio de better-sqlite3, com uma cadeia de fallback de drivers — 178 módulos em <code>src/lib/db/</code>, 271 migrações</td></tr>
   <tr><td nowrap><b>Memória</b></td><td>Pesquisa de texto completo SQLite FTS5 + embeddings vetoriais quantizados em int8 com decaimento tipado; Qdrant opcional</td></tr>
   <tr><td nowrap><b>Esquemas</b></td><td>Zod 4 — contratos de API e validação de entrada/saída de ferramentas MCP</td></tr>
   <tr><td nowrap><b>Protocolos</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 ferramentas) + A2A v0.3 (JSON-RPC 2.0 + SSE), com compatibilidade de cliente A2A v1.0</td></tr>
@@ -2277,7 +2277,7 @@ Licença MIT — consulte [LICENSE](LICENSE) para obter detalhes.
 
 **[⬆ Voltar ao topo](#omniroute--the-free-ai-gateway)** · Criado com ❤️ para a comunidade de IA de código aberto.
 
-<sub>Criado por <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · Licença MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Criado por <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Licença MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions habilitado para perguntas e respostas da comunidade -->

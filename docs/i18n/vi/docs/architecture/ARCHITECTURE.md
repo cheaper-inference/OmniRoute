@@ -13,7 +13,7 @@ Nó cung cấp một endpoint tương thích với OpenAI duy nhất (`/v1/*`) v
 
 Các khả năng chính:
 
-- Bề mặt API tương thích với OpenAI cho CLI/công cụ (412 nhà cung cấp, 159 mô-đun thực thi)
+- Bề mặt API tương thích với OpenAI cho CLI/công cụ (477 nhà cung cấp, 159 mô-đun thực thi)
 - Dịch yêu cầu/phản hồi giữa các định dạng của nhà cung cấp
 - Chuyển hướng dự phòng theo tổ hợp mô hình (chuỗi nhiều mô hình)
 - Các bước tổ hợp có cấu trúc (`provider + model + connection`) với thứ tự chạy bằng `compositeTiers`

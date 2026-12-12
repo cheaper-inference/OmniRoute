@@ -49,22 +49,13 @@ export function resolveAntigravityClientVersion(
   return profile === "cli" ? resolveAntigravityCliVersion() : resolveAntigravityIdeVersion();
 }
 
-export function removeHeaderCaseInsensitive(headers: Record<string, string>, name: string): void {
+function removeHeaderCaseInsensitive(headers: Record<string, string>, name: string): void {
   const lowerName = name.toLowerCase();
   for (const key of Object.keys(headers)) {
     if (key.toLowerCase() === lowerName) {
       delete headers[key];
     }
   }
-}
-
-function getProjectHeaderValue(body: unknown): string | null {
-  const project =
-    body && typeof body === "object" ? (body as Record<string, unknown>).project : null;
-  if (typeof project !== "string" || project.trim().length === 0) return null;
-  if (project === "test-project" || project === "project-id" || project === "aicode-consumers")
-    return null;
-  return project;
 }
 
 /** Set a header, dropping every other case variant of its name so the new value wins. */
@@ -85,8 +76,7 @@ function setHeaderCaseInsensitive(
 /** Apply the selected official client identity to a Cloud Code content request. */
 export function applyAntigravityClientProfileHeaders(
   headers: Record<string, string>,
-  credentials: AntigravityProfileCredentials | null | undefined,
-  body: unknown
+  credentials: AntigravityProfileCredentials | null | undefined
 ): AntigravityClientProfile {
   const profile = getAntigravityClientProfile(credentials);
   const identityHeaders = getAntigravityContentHeaders(profile);
@@ -95,19 +85,14 @@ export function applyAntigravityClientProfileHeaders(
   for (const name of ABSENT_CONTENT_IDENTITY_HEADERS) {
     removeHeaderCaseInsensitive(headers, name);
   }
-  // agy 1.5.18 sends no Accept header and only gzip on content requests.
-  if (profile === "cli") {
-    removeHeaderCaseInsensitive(headers, "Accept");
-    setHeaderCaseInsensitive(headers, "Accept-Encoding", "gzip");
-  }
+  // The Go binary behind both profiles sends no Accept header and only gzip on content
+  // requests (CLI: agy 1.5.18+; IDE hub: captured live on hub 2.38.0).
+  removeHeaderCaseInsensitive(headers, "Accept");
+  setHeaderCaseInsensitive(headers, "Accept-Encoding", "gzip");
 
-  const project = getProjectHeaderValue(body);
+  // The native Go binary never sends a quota-project header on Cloud Code content requests:
+  // the project travels in the request body (captured live on CLI 1.5.25 and IDE hub 2.38.0).
   removeHeaderCaseInsensitive(headers, "x-goog-user-project");
-  // The native Go CLI (consumer auth) sends no quota-project header at all; only the IDE
-  // profile does. sendAntigravityRequest still retries once without it on a 403.
-  if (project && profile !== "cli") {
-    headers["x-goog-user-project"] = project;
-  }
 
   return profile;
 }

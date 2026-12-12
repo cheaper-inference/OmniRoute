@@ -38,7 +38,7 @@ Məşhur açıq mənbəli AI marşrutlaşdırıcıları ilə obyektiv xüsusiyy�
 
 ## Nə vaxt OmniRoute seçmək lazımdır
 
-- Özünüzə ev sahibliyi edirsiniz və istəyirsiniz** provayderin maksimum əhatə dairəsi** (412 provayder, 50 pulsuz giriş ilə)
+- Özünüzə ev sahibliyi edirsiniz və istəyirsiniz** provayderin maksimum əhatə dairəsi** (477 provayder, 50 pulsuz giriş ilə)
 - Sizə lazımdır** quraşdırılmış MCP serveri** (LLM alətləri, yaddaş, alətlər kimi ifşa olunan bacarıqlar)
 - Sizə lazımdır**A2A protokolu** agentdən agentə iş axınları üçün
 - İstəyirsən** barmaq izi gizliliyi** (JA3/JA4) yuxarı CAPTCHAs tərəfindən aşkarlanmamaq üçün

@@ -208,8 +208,17 @@ const EMBEDDED_DEFAULTS = {
     46, 36, 20, 8, 33, 22, 49, 70, 54, 73, 47, 59, 50, 95, 31, 34, 25, 4, 70, 25, 2, 28, 6, 57, 30,
     49, 17, 3, 93, 40, 47, 7, 47, 36, 39, 117, 21, 120, 62,
   ],
+  // QwenWork device authorization (public PKCE client ID).
+  qwenwork_id: [
+    10, 85, 86, 90, 19, 11, 16, 70, 72, 72, 70, 16, 81, 65, 93, 7, 27, 18, 28, 14, 9, 8, 94, 95, 9,
+    76, 70, 6, 72, 22, 19, 87, 10, 13, 0, 79,
+  ],
   // Muse Code CLI — Meta public OAuth client id (device grant, no secret).
   muse_id: [94, 93, 93, 88, 68, 93, 64, 77, 80, 31, 71, 65, 90, 85, 93, 85],
+  // SenseNova console (signin.sensecore.cn) — public OAuth client id of the
+  // console login (authorization code + PKCE, no secret), used to exchange the
+  // stored refresh token for a console access token.
+  sensenova_id: [1, 2, 24, 8],
 } as const;
 
 export type EmbeddedDefaultKey = keyof typeof EMBEDDED_DEFAULTS;

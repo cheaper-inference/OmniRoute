@@ -57,7 +57,12 @@ test("Antigravity and agy are one integration counted once", () => {
       .filter(({ freeType }) => freeType !== "discontinued")
       .map(({ modelId }) => modelId)
       .sort(),
-    ["gemini-3.1-flash-lite", "gemini-3.1-pro-low", "gemini-pro-agent"]
+    [
+      "gemini-4-hydrogen-high",
+      "gemini-4-hydrogen-low",
+      "gemini-4-hydrogen-medium",
+      "gemini-4-hydrogen-xhigh",
+    ]
   );
   for (const row of rows) assert.equal(row.tos, "avoid", row.modelId);
   for (const modelId of AGY_RETIRED) {

@@ -107,28 +107,6 @@ Prijunkite kelis teikėjus, kurių sąlygos ir privatumo modelis atitinka jūsų
 
 ---
 
-## Iš dsh „Mūsų nemokamas modelis“
-
-[dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) papildinys, skirtas dsh agento prieglobai, pasiekia du prieš srovę. OmniRoute jau turi tiekėją kiekvienam, bet tik vienas iš jų yra laisvas kelias OmniRoute:
-
-| Įskiepio juosta | Prieš srovę                                | OmniRoute teikėjas          | Nemokamas OmniRoute? | Kaip prisijungti                                                                             |
-| --------------- | ------------------------------------------ | --------------------------- | -------------------- | -------------------------------------------------------------------------------------------- |
-| Kilo kanalas    | Kilo AI vartai (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Taip                 | API klavišas neprivalomas: palikite jį tuščią, kad galėtumėte naudotis laisvu šliuzo baseinu |
-| Laisva juosta   | OpenCode Zen (`opencode.ai`)               | `opencode-zen`              | Nr                   | Jūsų nuosavas OpenCode API raktas iš [opencode.ai/zen](https://opencode.ai/zen)              |
-
-**Kilo.** Nemokamą telkinį vadinkite `kilo-gateway/<model>` arba `kg/<model>`, pavyzdžiui, `kg/kilo-auto/free` (nemokamas „Kilo“ automatinis maršruto parinktuvas) arba vienu iš šliuzo `:free` modelių. Laisvas rinkinys sukasi; `kilo-gateway` praeina per modelio ID, kurių nėra OmniRoute integruotame sąraše, todėl šiandien šliuzo sąrašuose esantis modelis gali būti iškviestas prieš įtraukiant jį į katalogą. „Kilo“ nemokamose modelių kortelėse rašoma, kad raginimus gali užregistruoti tiekėjas, kuris gali būti naudojamas savo paslaugoms tobulinti, todėl neskelbkite slaptų duomenų.
-
-**OpenCode.** Papildinio nemokama juosta yra OpenCode pasiūlymas be raktų. OmniRoute neteikia šio pasiūlymo kaip nemokamos prieigos:
-
-- OmniRoute berakčių OpenCode paslaugų teikėjas buvo pašalintas OpenCode operatoriaus prašymu (žr. [Pašalinti teikėjai](../reference/REMOVED_PROVIDERS.md) ).
-- OpenCode[galutinio taško dokumentacija](https://opencode.ai/v2/docs/console/models/#endpoints) susieja nemokamus pokalbių pasiūlymus su paties OpenCode klientu, todėl OmniRoute jų neskaičiuoja ir neskiria nemokamiems.
-
-Modelių ID, kuriuos rodo papildinys, pvz. `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` ir `nemotron-3.5-lightning-free`, yra `opencode-zen` kataloge. Prijunkite `opencode-zen` su savo OpenCode raktu, kad galėtumėte juos naudoti pagal savo OpenCode paskyros sąlygas.
-
-**Papildinio vietinis prievadas.** Papildinys gali atskleisti savo modelius vietiniame su OpenAI suderinamame prievade (numatytasis `18899`). Bet kuris toks galutinis taškas gali būti pridėtas kaip [tinkintas su OpenAI suderinamas teikėjas](../guides/USER_GUIDE.md#custom-openai-compatible-providers), tačiau OmniRoute neįdiegė, nepaleidžia ir neatnaujina papildinio, o papildinys nusprendžia, kuris ankstesnis taškas aptarnauja kiekvieną užklausą. Pirmiau nurodyti OpenCode apribojimai taikomi OpenCode pasiūlymui, neatsižvelgiant į tai, kuris klientas siunčia užklausą.
-
----
-
 ## Kaip teisingai skaityti katalogą
 
 - `NOAUTH` reiškia, kad OmniRoute neprašo pateikti paslaugų teikėjo prisijungimo duomenų; tai

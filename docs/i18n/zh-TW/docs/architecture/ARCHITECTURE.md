@@ -13,7 +13,7 @@ OmniRoute 是一個建置於 Next.js 上的本機 AI 路由閘道與儀表板。
 
 核心功能：
 
-- 為 CLI／工具提供 OpenAI 相容 API 介面（412 個提供者、159 個執行器模組）
+- 為 CLI／工具提供 OpenAI 相容 API 介面（477 個提供者、159 個執行器模組）
 - 跨提供者格式進行請求／回應轉譯
 - 模型組合備援（多模型序列）
 - 結構化組合步驟（`provider + model + connection`），依 `compositeTiers` 在執行階段排序

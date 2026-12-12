@@ -38,7 +38,7 @@ Objektivna primerjava funkcij s priljubljenimi odprtokodnimi usmerjevalniki AI.
 
 ## Kdaj izbrati OmniRoute
 
-- Sami gostite in želite** največja pokritost ponudnika** (412 ponudnikov, 50 z brezplačnim dostopom)
+- Sami gostite in želite** največja pokritost ponudnika** (477 ponudnikov, 50 z brezplačnim dostopom)
 - Potrebujete a** vgrajen strežnik MCP** (LLM orodja, spomin, spretnosti, izpostavljene kot orodja)
 - Potrebujete** protokol A2A** za poteke dela od agenta do agenta
 - hočeš** prikriti prstni odtis** (JA3/JA4), da bi se izognili odkrivanju z zgornjim CAPTCHAs

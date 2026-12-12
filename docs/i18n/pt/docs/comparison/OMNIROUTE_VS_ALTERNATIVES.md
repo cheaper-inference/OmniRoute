@@ -38,7 +38,7 @@ Comparação objetiva de características com routers AI de código aberto popul
 
 ## Quando escolher OmniRoute
 
-- O utilizador auto-hospeda-se e quer** cobertura máxima do prestador** (412 prestadores, 50 com acesso gratuito)
+- O utilizador auto-hospeda-se e quer** cobertura máxima do prestador** (477 prestadores, 50 com acesso gratuito)
 - Precisa de um** servidor MCP integrado** (ferramentas LLM, memória, competências expostas como ferramentas)
 - O utilizador precisa** protocolo A2A** para fluxos de trabalho entre agentes
 - O utilizador quer** furtividade de impressão digital** (JA3/JA4) para evitar a detecção pelo CAPTCHAs a montante

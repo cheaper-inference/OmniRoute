@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 import {
   ensureGitTagExists,
   getAutoUpdateConfig,
@@ -76,6 +77,17 @@ async function getNews() {
   }
 }
 
+/** The Microsoft Store delivers updates, so the Store edition never looks releases up. */
+function isReleaseLookupDisabled(): boolean {
+  return isUpdateCheckDisabled() || isStoreEdition();
+}
+
+/** The Store edition never offers the dashboard update, whatever the install layout is. */
+async function resolveAutoUpdateValidation(config: ReturnType<typeof getAutoUpdateConfig>) {
+  if (isStoreEdition()) return { supported: false, reason: null, composeCommand: null };
+  return validateAutoUpdateRuntime(config);
+}
+
 export async function GET(req: NextRequest) {
   if (!(await isAuthenticated(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -97,12 +109,13 @@ export async function GET(req: NextRequest) {
   };
   // OMNIROUTE_NO_UPDATE_NOTIFIER: no update-check or news egress and no "update available" banner
   // (offline / air-gapped / pinned installs). POST still updates on an explicit request.
-  const updateCheckDisabled = isUpdateCheckDisabled();
+  const notifierDisabled = isUpdateCheckDisabled();
+  const updateCheckDisabled = isReleaseLookupDisabled();
   const [latest, distTags, news, validation, installedVersion] = await Promise.all([
     updateCheckDisabled ? null : resolveLatestVersionCached(cacheOptions),
     updateCheckDisabled ? null : resolveDistTagsCached(cacheOptions),
-    updateCheckDisabled ? null : getNews(),
-    validateAutoUpdateRuntime(config),
+    notifierDisabled ? null : getNews(),
+    resolveAutoUpdateValidation(config),
     config.mode === "npm" ? readInstalledOmnirouteVersion() : null,
   ]);
   // Additive (rail 3.8.54): `channel` keeps meaning the deployment mode

@@ -1409,7 +1409,7 @@ Quadlet على Linux/systemd.
   <tr><td nowrap><b>بيئة التشغيل</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (الإصدار 22.x بدءًا من 22.22.2، والإصدارات من 24.x إلى 26.x). تم تثبيت Bun 1.4.2 لتشغيل بعض نصوص البناء فقط ومسار توافق يُبذل فيه أفضل جهد؛ ولا تُعد بيئة تشغيل مدعومة</td></tr>
   <tr><td nowrap><b>اللغة</b></td><td>TypeScript 6 للتطبيق ومحرك البث (<code>src/</code> و<code>open-sse/</code>)؛ أما واجهة سطر الأوامر <code>omniroute</code> في <code>bin/</code> فهي JavaScript بوحدات ES</td></tr>
   <tr><td nowrap><b>إطار العمل</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4، مع Keak CI UI Kit المضمّنة في المستودع (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>قاعدة البيانات</b></td><td>SQLite مع تسجيل WAL عبر better-sqlite3، وسلسلة بدائل لبرامج التشغيل — 178 وحدة في <code>src/lib/db/</code> و269 عملية ترحيل</td></tr>
+  <tr><td nowrap><b>قاعدة البيانات</b></td><td>SQLite مع تسجيل WAL عبر better-sqlite3، وسلسلة بدائل لبرامج التشغيل — 178 وحدة في <code>src/lib/db/</code> و271 عملية ترحيل</td></tr>
   <tr><td nowrap><b>الذاكرة</b></td><td>بحث كامل النصوص باستخدام SQLite FTS5 + تضمينات متجهية مكمّمة إلى int8 مع اضمحلال مُنمّط؛ وQdrant اختياري</td></tr>
   <tr><td nowrap><b>المخططات</b></td><td>Zod 4 — عقود API والتحقق من مدخلات/مخرجات أدوات MCP</td></tr>
   <tr><td nowrap><b>البروتوكولات</b></td><td>MCP (stdio / SSE / Streamable HTTP، ‏110 أدوات) + A2A v0.3 (JSON-RPC 2.0 + SSE) مع توافق عميل A2A v1.0</td></tr>
@@ -2277,7 +2277,7 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 **[⬆ العودة إلى الأعلى](#omniroute--the-free-ai-gateway)** · صُنع بـ ❤️ لمجتمع الذكاء الاصطناعي مفتوح المصدر.
 
-<sub>أنشأه <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · رخصة MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>أنشأه <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · رخصة MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- تم تفعيل مناقشات GitHub لأسئلة المجتمع وأجوبته -->

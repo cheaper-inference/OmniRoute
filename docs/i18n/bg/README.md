@@ -1405,7 +1405,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>Среда за изпълнение</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x от 22.22.2 и 24.x до 26.x). Bun 1.4.2 е фиксиран само за изпълнение на няколко скрипта за компилация и за път за съвместимост при най-добри усилия; не е поддържана среда за изпълнение</td></tr>
   <tr><td nowrap><b>Език</b></td><td>TypeScript 6 за приложението и поточния механизъм (<code>src/</code> и <code>open-sse/</code>); CLI инструментът <code>omniroute</code> в <code>bin/</code> е JavaScript с ES модули</td></tr>
   <tr><td nowrap><b>Рамка</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, с включения в хранилището Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>База данни</b></td><td>SQLite с WAL журнал чрез better-sqlite3, с верига за резервен избор на драйвери — 178 модула в <code>src/lib/db/</code>, 269 миграции</td></tr>
+  <tr><td nowrap><b>База данни</b></td><td>SQLite с WAL журнал чрез better-sqlite3, с верига за резервен избор на драйвери — 178 модула в <code>src/lib/db/</code>, 271 миграции</td></tr>
   <tr><td nowrap><b>Памет</b></td><td>Пълнотекстово търсене в SQLite FTS5 + int8-квантизирани векторни вграждания с типизирано затихване; по избор Qdrant</td></tr>
   <tr><td nowrap><b>Схеми</b></td><td>Zod 4 — API договори и валидация на входа/изхода на MCP инструментите</td></tr>
   <tr><td nowrap><b>Протоколи</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 инструмента) + A2A v0.3 (JSON-RPC 2.0 + SSE) със съвместимост на клиента с A2A v1.0</td></tr>
@@ -2273,7 +2273,7 @@ OmniRoute стои на раменете на гиганти. Той започ�
 
 **[⬆ Обратно към началото](#omniroute--the-free-ai-gateway)** · Създадено ❤️ за общността на AI с отворен код.
 
-<sub>Създадено от <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · Лиценз MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Създадено от <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Лиценз MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions е активиран за въпроси и отговори от общността -->

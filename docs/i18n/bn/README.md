@@ -1406,7 +1406,7 @@ Linux/systemd Quadlet সেটআপ।
   <tr><td nowrap><b>রানটাইম</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x-এর ক্ষেত্রে 22.22.2 থেকে, এবং 24.x থেকে 26.x পর্যন্ত)। Bun 1.4.2 কেবল কয়েকটি বিল্ড স্ক্রিপ্ট চালানো এবং সর্বোচ্চ প্রচেষ্টার সামঞ্জস্যতা পথের জন্য পিন করা; এটি সমর্থিত রানটাইম নয়</td></tr>
   <tr><td nowrap><b>ভাষা</b></td><td>অ্যাপ এবং স্ট্রিমিং ইঞ্জিনের জন্য TypeScript 6 (<code>src/</code> এবং <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code>-এ ES-module JavaScript</td></tr>
   <tr><td nowrap><b>ফ্রেমওয়ার্ক</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>)-সহ</td></tr>
-  <tr><td nowrap><b>ডেটাবেস</b></td><td>better-sqlite3-এর মাধ্যমে WAL জার্নালিংসহ SQLite, একটি ড্রাইভার fallback chain-সহ — <code>src/lib/db/</code>-এ 178টি মডিউল, 269টি মাইগ্রেশন</td></tr>
+  <tr><td nowrap><b>ডেটাবেস</b></td><td>better-sqlite3-এর মাধ্যমে WAL জার্নালিংসহ SQLite, একটি ড্রাইভার fallback chain-সহ — <code>src/lib/db/</code>-এ 178টি মডিউল, 271টি মাইগ্রেশন</td></tr>
   <tr><td nowrap><b>মেমরি</b></td><td>SQLite FTS5 full-text search + typed decay-সহ int8-quantized vector embeddings; ঐচ্ছিক Qdrant</td></tr>
   <tr><td nowrap><b>স্কিমা</b></td><td>Zod 4 — API contract এবং MCP tool input/output validation</td></tr>
   <tr><td nowrap><b>প্রোটোকল</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110টি টুল) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 client compatibility-সহ</td></tr>
@@ -2274,7 +2274,7 @@ MIT লাইসেন্সের বিস্তারিত জানতে [
 
 **[⬆ উপরে ফিরে যান](#omniroute--the-free-ai-gateway)** · ওপেন-সোর্স AI কমিউনিটির জন্য ❤️ দিয়ে তৈরি।
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a>-এর তৈরি · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT লাইসেন্স · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a>-এর তৈরি · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT লাইসেন্স · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- কমিউনিটির প্রশ্নোত্তরের জন্য GitHub Discussions সক্রিয় করা হয়েছে -->

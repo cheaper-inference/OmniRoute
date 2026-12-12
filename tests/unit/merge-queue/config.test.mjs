@@ -10,6 +10,7 @@ import { z } from "zod";
 import {
   DEFAULT_CONFIG_PATH,
   LANDING_ACTORS,
+  PREFLIGHT_DEFAULTS,
   VOICES,
   isManagedBase,
   loadConfig,
@@ -138,11 +139,30 @@ const ConfigSchema = z
         secondSignal: z.boolean().optional(),
         elimination: z.boolean().optional(),
         suspectFirst: z.boolean().optional(),
+        rootHint: z.union([z.boolean(), z.literal("shadow")]).optional(),
         // optional: minutes between the full reads that let a stacked chain grow (none: no such read)
         stackReadMinutes: z.number().int().min(1).optional(),
       })
       .optional(),
+    // optional: the pre-admission (one PR tested alone on the base tip before it may enter a
+    // batch); only `enabled` is required with the block, the other keys have defaults
+    preflight: z
+      .strictObject({
+        enabled: z.union([z.literal(false), z.literal("shadow"), z.literal(true)]),
+        checks: z.array(z.string().trim().min(1)).min(1).refine(unique).optional(),
+        maxAgeMinutes: z.number().int().min(5).max(1440).optional(),
+        maxPendingMinutes: z.number().int().min(10).max(240).optional(),
+        concurrency: z.number().int().min(1).max(16).optional(),
+      })
+      .optional(),
     mode: z.enum(["shadow", "live"]),
+    approvalClasses: z
+      .strictObject({
+        enabled: z.boolean(),
+        classes: z.array(z.enum(["L0", "L1"])).min(1),
+        maxPerRun: z.number().int().min(1).max(50),
+      })
+      .optional(),
     // optional: who performs the queue's comments, label removals and issue writes
     voice: z.enum(["app", "owner"]).default("app"),
     // optional: labeled PRs a tick reads at once (default 4, pool.mjs)
@@ -182,13 +202,88 @@ const ConfigSchema = z
   )
   // an advisory check never makes a candidate red: its failure is never classified
   .refine((c) => !c.deterministicChecks.some((name) => c.advisoryChecks.includes(name)))
-  .refine((c) => ![...c.requiredChecks, ...c.aggregateChecks].includes(c.landing.statusContext));
+  .refine((c) => ![...c.requiredChecks, ...c.aggregateChecks].includes(c.landing.statusContext))
+  // a preflight check (the listed ones, or the defaults) is a deterministic check: only those
+  // can prove a PR red
+  .refine(
+    (c) =>
+      !c.preflight ||
+      (c.preflight.checks ?? PREFLIGHT_DEFAULTS.checks).every((name) =>
+        c.deterministicChecks.includes(name)
+      )
+  )
+  // a preflight tests a PR alone, without the PRs it depends on
+  .refine((c) => !c.preflight || c.preflight.enabled === false || c.dependsOn !== true)
+  .refine((c) => c.parallel?.elimination !== true || c.landing.mode === "merge-ff");
 
 test("the shipped config passes the Zod schema and the runtime validator", () => {
   const parsed = ConfigSchema.safeParse(raw);
   assert.equal(parsed.success, true, JSON.stringify(parsed.error?.issues ?? []));
   assert.deepEqual(validateConfig(raw), { ok: true, config: raw, errors: [] });
   assert.equal(loadConfig().label, "omni-queue");
+});
+
+test("culprit by elimination requires merge-ff landings", () => {
+  const config = clone();
+  config.landing.mode = "squash-api";
+  config.localConflictCheck = false;
+  config.parallel.elimination = true;
+  assert.deepEqual(validateConfig(config).errors, [
+    'parallel.elimination: needs landing.mode "merge-ff"',
+  ]);
+
+  config.parallel.elimination = false;
+  assert.equal(validateConfig(config).ok, true);
+});
+
+test("the shipped config writes the preflight block, every key at its default", () => {
+  const { enabled, ...others } = raw.preflight ?? {};
+  assert.ok([false, "shadow", true].includes(enabled), JSON.stringify(raw.preflight));
+  assert.deepEqual(others, { ...PREFLIGHT_DEFAULTS });
+  assert.deepEqual(others.checks, ["Lint", "Candidate Pre-flight (static)"]);
+});
+
+test("approvalClasses is optional, ships enabled and validates both bounds and every member", () => {
+  const { approvalClasses, ...old } = raw;
+  assert.equal(validateConfig(old).ok, true);
+  assert.equal(Object.hasOwn(validateConfig(old).config, "approvalClasses"), false);
+  const off = { enabled: false, classes: ["L0", "L1"], maxPerRun: 10 };
+  assert.deepEqual(approvalClasses, { enabled: true, classes: ["L0"], maxPerRun: 10 });
+  for (const block of [
+    { enabled: false, classes: ["L0"], maxPerRun: 1 },
+    { enabled: true, classes: ["L1"], maxPerRun: 50 },
+    off,
+  ]) {
+    const input = { ...old, approvalClasses: block };
+    assert.equal(ConfigSchema.safeParse(input).success, true);
+    assert.deepEqual(validateConfig(input).config?.approvalClasses, block);
+  }
+  for (const [key, block] of [
+    ["", null],
+    ["enabled", { enabled: undefined }],
+    ["enabled", { enabled: "true" }],
+    ["classes", { classes: undefined }],
+    ["classes", { classes: [] }],
+    ["classes", { classes: "L0" }],
+    ["classes", { classes: ["L0", "L2"] }],
+    ["classes", { classes: ["L3"] }],
+    ["maxPerRun", { maxPerRun: undefined }],
+    ["maxPerRun", { maxPerRun: 0 }],
+    ["maxPerRun", { maxPerRun: 51 }],
+    ["maxPerRun", { maxPerRun: 10.5 }],
+    ["maxPerRun", { maxPerRun: "10" }],
+    ["extra", { extra: true }],
+  ]) {
+    const input = { ...old, approvalClasses: block === null ? null : { ...off, ...block } };
+    const field = key ? `approvalClasses.${key}` : "approvalClasses";
+    assert.equal(ConfigSchema.safeParse(input).success, false, field);
+    const actual = validateConfig(input);
+    assert.equal(actual.ok, false, field);
+    assert.ok(
+      actual.errors.some((e) => e.startsWith(field)),
+      JSON.stringify(actual.errors)
+    );
+  }
 });
 
 test("parkedLabel defaults, accepts an override and rejects colliding and invalid labels", () => {
@@ -563,7 +658,7 @@ test("aggregate gates are the two always() gate jobs of ci.yml and quality.yml",
   assert.deepEqual(raw.aggregateChecks, ["Gate / CI", "Gate / Quality"]);
 });
 
-test("protected instruction surfaces cover protected-surfaces.md", () => {
+test("protected instruction surfaces include agent guides and product skills", () => {
   for (const glob of [
     "**/AGENTS.md",
     "**/CLAUDE.md",
@@ -571,7 +666,6 @@ test("protected instruction surfaces cover protected-surfaces.md", () => {
     ".agents/**",
     ".claude/**",
     "skills/**/SKILL.md",
-    "config/quality/skill-templates/**",
     "**/llm.txt",
     ".github/copilot-instructions.md",
   ]) {
@@ -850,10 +944,16 @@ const MUTATIONS = {
     c.landing.signing = "none";
     delete c.landing.identity;
   },
-  // localConflictCheck (shipped on) needs merge-ff: a squash-api landing goes without it.
+  // Both localConflictCheck and parallel.elimination require merge-ff.
   "valid: squash-api landing": (c) => {
     c.landing.mode = "squash-api";
     c.localConflictCheck = false;
+    c.parallel.elimination = false;
+  },
+  "invalid: squash-api with parallel elimination": (c) => {
+    c.landing.mode = "squash-api";
+    c.localConflictCheck = false;
+    c.parallel.elimination = true;
   },
   "valid: app actor without identity": (c) => {
     c.landing.actor = "app";
@@ -867,9 +967,19 @@ const MUTATIONS = {
   "valid: no aggregate checks": (c) => (c.aggregateChecks = []),
   "valid: flakyReruns off": (c) => (c.flakyReruns = 0),
   "valid: flakyReruns left out (default 1)": (c) => delete c.flakyReruns,
-  "valid: no deterministic check": (c) => (c.deterministicChecks = []),
+  // A preflight check must be a deterministic one, so these two go together with the block.
+  "valid: no deterministic check (and no preflight block)": (c) => {
+    c.deterministicChecks = [];
+    delete c.preflight;
+  },
+  "invalid: no deterministic check under the preflight block": (c) => (c.deterministicChecks = []),
   "valid: an advisory check that is no deterministic one": (c) => c.advisoryChecks.push("Prose"),
-  "valid: deterministicChecks left out (default [])": (c) => delete c.deterministicChecks,
+  "valid: deterministicChecks left out (default []), no preflight block": (c) => {
+    delete c.deterministicChecks;
+    delete c.preflight;
+  },
+  "invalid: deterministicChecks left out under the preflight block": (c) =>
+    delete c.deterministicChecks,
   "valid: no PR gate required": (c) => (c.prChecksRequired = []),
   "valid: prChecksRequired left out (default [])": (c) => delete c.prChecksRequired,
   "valid: adaptive off": (c) => (c.batch.adaptive = false),
@@ -934,6 +1044,25 @@ const MUTATIONS = {
   "valid: inFlightSnapshot left out (default full)": (c) => delete c.inFlightSnapshot,
   "valid: inFlightSnapshot batch": (c) => (c.inFlightSnapshot = "batch"),
   "invalid: inFlightSnapshot unknown": (c) => (c.inFlightSnapshot = "none"),
+  "valid: preflight left out (off)": (c) => delete c.preflight,
+  "valid: preflight shadow": (c) => (c.preflight.enabled = "shadow"),
+  "valid: preflight on": (c) => (c.preflight.enabled = true),
+  "valid: preflight with enabled alone (defaults)": (c) => (c.preflight = { enabled: false }),
+  "invalid: preflight without enabled": (c) => delete c.preflight.enabled,
+  "invalid: preflight enabled as text": (c) => (c.preflight.enabled = "true"),
+  "invalid: preflight unknown key": (c) => (c.preflight.maxRuns = 3),
+  "invalid: preflight check that is not deterministic": (c) =>
+    (c.preflight.checks = ["Lint", "Unit Tests"]),
+  "invalid: preflight default checks no longer deterministic": (c) =>
+    (c.deterministicChecks = c.deterministicChecks.filter((name) => name !== "Lint")),
+  "invalid: preflight maxAgeMinutes 4": (c) => (c.preflight.maxAgeMinutes = 4),
+  "invalid: preflight maxPendingMinutes 241": (c) => (c.preflight.maxPendingMinutes = 241),
+  "invalid: preflight concurrency 17": (c) => (c.preflight.concurrency = 17),
+  "invalid: preflight shadow with dependsOn": (c) => {
+    c.preflight.enabled = "shadow";
+    c.dependsOn = true;
+  },
+  "valid: preflight off with dependsOn": (c) => (c.dependsOn = true),
 };
 
 for (const [name, mutate] of Object.entries(MUTATIONS)) {
@@ -949,4 +1078,25 @@ for (const [name, mutate] of Object.entries(MUTATIONS)) {
 
 test("non-object configs are rejected", () => {
   for (const value of [null, [], "x", 1]) assert.equal(validateConfig(value).ok, false);
+});
+
+test("parallel.rootHint accepts false, shadow or true and needs prefixes above one when enabled", () => {
+  for (const rootHint of [false, "shadow", true]) {
+    const result = validateConfig({ ...raw, parallel: { prefixes: 3, rootHint } });
+    assert.equal(result.ok, true);
+    assert.equal(result.config.parallel.rootHint, rootHint);
+  }
+  assert.equal(validateConfig({ ...raw, parallel: { prefixes: 1, rootHint: false } }).ok, true);
+  for (const rootHint of ["shadow", true]) {
+    assert.match(
+      validateConfig({ ...raw, parallel: { prefixes: 1, rootHint } }).errors.join(),
+      /parallel.rootHint.*prefixes/
+    );
+  }
+  for (const rootHint of ["true", 0, null]) {
+    assert.match(
+      validateConfig({ ...raw, parallel: { prefixes: 3, rootHint } }).errors.join(),
+      /parallel.rootHint.*expected/
+    );
+  }
 });

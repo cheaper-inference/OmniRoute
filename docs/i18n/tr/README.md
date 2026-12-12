@@ -1407,7 +1407,7 @@ Yakın tarihli kurulum anlatımları. Her bağlantı, 2026-11-16 tarihinde YouTu
   <tr><td nowrap><b>Çalışma zamanı</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x, 22.22.2’den itibaren; 24.x–26.x arası). Bun 1.4.2 yalnızca birkaç derleme betiğini ve en iyi çaba uyumluluk yolunu çalıştırmak için sabitlenmiştir; desteklenen bir çalışma zamanı değildir</td></tr>
   <tr><td nowrap><b>Dil</b></td><td>Uygulama ve akış motoru için TypeScript 6 (<code>src/</code> ve <code>open-sse/</code>); <code>bin/</code> içindeki <code>omniroute</code> CLI’ı ES modülü JavaScript’tir</td></tr>
   <tr><td nowrap><b>Çatı</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 ve projeye dahil edilmiş Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Veritabanı</b></td><td>better-sqlite3 aracılığıyla WAL günlüklemeli SQLite ve sürücü geri dönüş zinciri — <code>src/lib/db/</code> içinde 178 modül, 269 geçiş</td></tr>
+  <tr><td nowrap><b>Veritabanı</b></td><td>better-sqlite3 aracılığıyla WAL günlüklemeli SQLite ve sürücü geri dönüş zinciri — <code>src/lib/db/</code> içinde 178 modül, 271 geçiş</td></tr>
   <tr><td nowrap><b>Bellek</b></td><td>SQLite FTS5 tam metin araması + tür tabanlı azalmaya sahip int8 nicelemeli vektör gömmeleri; isteğe bağlı Qdrant</td></tr>
   <tr><td nowrap><b>Şemalar</b></td><td>Zod 4 — API sözleşmeleri ve MCP araçlarının girdi/çıktı doğrulaması</td></tr>
   <tr><td nowrap><b>Protokoller</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 araç) + A2A v0.3 (JSON-RPC 2.0 + SSE) ve A2A v1.0 istemci uyumluluğu</td></tr>
@@ -2275,7 +2275,7 @@ MIT Lisansı - ayrıntılar için [LICENSE](LICENSE) dosyasına bakın.
 
 **[⬆ Başa dön](#omniroute--the-free-ai-gateway)** · Açık kaynak yapay zekâ topluluğu için ❤️ ile geliştirildi.
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> tarafından oluşturuldu · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT Lisansı · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> tarafından oluşturuldu · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT Lisansı · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- Topluluk soru ve yanıtları için GitHub Discussions etkinleştirildi -->

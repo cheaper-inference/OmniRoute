@@ -1408,7 +1408,7 @@ Linux/systemd Quadlet सेटअप.
   <tr><td nowrap><b>रनटाइम</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x हे 22.22.2 पासून, आणि 24.x ते 26.x पर्यंत). काही बिल्ड स्क्रिप्ट्स चालवण्यासाठी आणि सर्वोत्तम-प्रयत्न सुसंगतता मार्गासाठी फक्त Bun 1.4.2 पिन केलेले आहे; हा समर्थित रनटाइम नाही</td></tr>
   <tr><td nowrap><b>भाषा</b></td><td>अॅप आणि स्ट्रीमिंग इंजिनसाठी TypeScript 6 (<code>src/</code> आणि <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code> मध्ये ES-मॉड्यूल JavaScript आहे</td></tr>
   <tr><td nowrap><b>फ्रेमवर्क</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, विक्रेता-समाविष्ट Keak CI UI Kit (<code>packages/ui-kit</code>) सह</td></tr>
-  <tr><td nowrap><b>डेटाबेस</b></td><td>better-sqlite3 द्वारे WAL जर्नलिंगसह SQLite, ड्रायव्हर फॉलबॅक साखळीसह — <code>src/lib/db/</code> मध्ये 178 मॉड्यूल्स, 269 मायग्रेशन्स</td></tr>
+  <tr><td nowrap><b>डेटाबेस</b></td><td>better-sqlite3 द्वारे WAL जर्नलिंगसह SQLite, ड्रायव्हर फॉलबॅक साखळीसह — <code>src/lib/db/</code> मध्ये 178 मॉड्यूल्स, 271 मायग्रेशन्स</td></tr>
   <tr><td nowrap><b>मेमरी</b></td><td>SQLite FTS5 पूर्ण-पाठ शोध + टाइप्ड डीकेसह int8-क्वांटाइझ्ड व्हेक्टर एम्बेडिंग्स; पर्यायी Qdrant</td></tr>
   <tr><td nowrap><b>स्कीमा</b></td><td>Zod 4 — API करार आणि MCP टूल इनपुट/आउटपुट प्रमाणीकरण</td></tr>
   <tr><td nowrap><b>प्रोटोकॉल</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 टूल्स) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 क्लायंट सुसंगततेसह</td></tr>
@@ -2276,7 +2276,7 @@ MIT परवाना - तपशीलांसाठी [LICENSE](LICENSE) �
 
 **[⬆ शीर्षस्थानी परत जा](#omniroute--the-free-ai-gateway)** · मुक्त-स्रोत AI समुदायासाठी ❤️ सह तयार केलेले.
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> यांनी तयार केले · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT परवाना · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> यांनी तयार केले · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT परवाना · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- समुदायासाठी GitHub Discussions सक्षम केले आहे -->

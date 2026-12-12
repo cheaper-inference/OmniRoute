@@ -1404,7 +1404,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>የማስኬጃ አካባቢ</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ከ 22.22.2 ጀምሮ፣ እና 24.x እስከ 26.x)። Bun 1.4.2 የተወሰኑ የግንባታ ስክሪፕቶችን ለማስኬድ እና ምርጥ-ጥረት የተኳኋኝነት መንገድን ለማቅረብ ብቻ ተወስኗል፤ የሚደገፍ የማስኬጃ አካባቢ አይደለም</td></tr>
   <tr><td nowrap><b>ቋንቋ</b></td><td>TypeScript 6 ለመተግበሪያው እና ለዥረት ሞተሩ (<code>src/</code> እና <code>open-sse/</code>)፤ በ <code>bin/</code> ውስጥ ያለው <code>omniroute</code> CLI ደግሞ ES-module JavaScript ነው</td></tr>
   <tr><td nowrap><b>ፍሬምወርክ</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4፣ ከተካተተው Keak CI UI Kit (<code>packages/ui-kit</code>) ጋር</td></tr>
-  <tr><td nowrap><b>የውሂብ ጎታ</b></td><td>SQLite ከ WAL ጆርናሊንግ ጋር፣ በ better-sqlite3 በኩል፤ የድራይቨር የመመለሻ ሰንሰለት አለው — በ <code>src/lib/db/</code> ውስጥ 178 ሞጁሎች፣ 269 ማሻሻያዎች</td></tr>
+  <tr><td nowrap><b>የውሂብ ጎታ</b></td><td>SQLite ከ WAL ጆርናሊንግ ጋር፣ በ better-sqlite3 በኩል፤ የድራይቨር የመመለሻ ሰንሰለት አለው — በ <code>src/lib/db/</code> ውስጥ 178 ሞጁሎች፣ 271 ማሻሻያዎች</td></tr>
   <tr><td nowrap><b>ማስታወሻ</b></td><td>SQLite FTS5 ሙሉ-ጽሑፍ ፍለጋ + int8-quantized የቬክተር ኢምቤዲንጎች ከተየበ መቀነስ ጋር፤ Qdrant እንደ አማራጭ</td></tr>
   <tr><td nowrap><b>ስኪማዎች</b></td><td>Zod 4 — የ API ኮንትራቶች እና የ MCP መሣሪያ ግቤት/ውጤት ማረጋገጫ</td></tr>
   <tr><td nowrap><b>ፕሮቶኮሎች</b></td><td>MCP (stdio / SSE / Streamable HTTP፣ 110 መሣሪያዎች) + A2A v0.3 (JSON-RPC 2.0 + SSE) ከ A2A v1.0 የደንበኛ ተኳኋኝነት ጋር</td></tr>
@@ -2272,7 +2272,7 @@ OmniRoute በታላላቅ ፈር ቀዳጆች ላይ ተመሥርቷል። የ�
 
 **[⬆ ወደ ላይ ተመለስ](#omniroute--the-free-ai-gateway)** · ለክፍት-ምንጭ AI ማህበረሰብ በ❤️ የተሰራ።
 
-<sub>የተፈጠረው በ<a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · የMIT ፈቃድ · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>የተፈጠረው በ<a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · የMIT ፈቃድ · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- የGitHub ውይይቶች ለማህበረሰቡ ጥያቄና መልስ ነቅተዋል -->

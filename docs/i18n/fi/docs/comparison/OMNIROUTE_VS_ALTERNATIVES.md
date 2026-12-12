@@ -38,7 +38,7 @@ Objektiivinen ominaisuuksien vertailu suosittuihin avoimen lähdekoodin AI reiti
 
 ## Milloin valita OmniRoute
 
-- Isäntät itse ja haluat** palveluntarjoajan enimmäiskattavuus** (412 palveluntarjoajaa, 50 ilmaisella pääsyllä)
+- Isäntät itse ja haluat** palveluntarjoajan enimmäiskattavuus** (477 palveluntarjoajaa, 50 ilmaisella pääsyllä)
 - Tarvitset a** sisäänrakennettu MCP -palvelin** (LLM työkalut, muisti, työkaluina näkyvät taidot)
 - Tarvitset**A2A protokolla** agenttien välisiä työnkulkuja varten
 - Haluat** sormenjälkien salailu** (JA3/JA4) välttääksesi ylävirran CAPTCHAs havaitsemisen

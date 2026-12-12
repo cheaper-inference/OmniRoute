@@ -13,7 +13,7 @@
 
 ## Qué es
 
-OmniRoute registra 412 proveedores, 50 de ellos con acceso gratuito
+OmniRoute registra 477 proveedores, 50 de ellos con acceso gratuito
 (sin autenticación,
 OAuth de nivel gratuito o clave de API de nivel gratuito — consulta la
 [Guía de niveles gratuitos](../getting-started/FREE-TIERS-GUIDE.md) y el directorio completo de

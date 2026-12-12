@@ -5,6 +5,7 @@ import {
 import { syncCodexWorkspaceInfoIfNeeded } from "@/lib/usage/codexWorkspaceSync";
 import { syncCodexPlanFromUsage } from "@/lib/usage/codexPlanSync";
 import { isCompleteUsageReading } from "@/lib/usage/usageReading";
+import { normalizeBankedResetExpirations } from "@/shared/utils/bankedResetExpirations";
 import {
   captureCodexConnectionFence,
   runWithCodexConnectionFence,
@@ -26,10 +27,12 @@ import {
   type ProviderLimitsCacheEntry,
 } from "@/lib/db/providerLimits";
 import { syncToCloud } from "@/lib/cloudSync";
+import { getProviderLimitsSyncSpacingMs } from "@/lib/usage/providerLimitsSync";
 import { setQuotaCache } from "@/domain/quotaCache";
 import { trackCapAndBuildClaudeExtraUsageUpdate } from "@/domain/claudeExtraUsageCap";
 import { clearRecoveredProviderState } from "@/sse/services/auth";
 import { hasObservedClaudeQuotaResetAfter } from "@/lib/db/quotaResetEvents";
+import { isSensenovaQuotaConnection } from "@omniroute/open-sse/services/usage/sensenovaTokenPlan.ts";
 import {
   clearModelLock,
   getAllModelLockouts,
@@ -43,6 +46,11 @@ import {
 import { getMachineId } from "@/shared/utils/machine";
 import { supportsProviderQuota } from "@/shared/utils/providerQuotaVisibility";
 import { mergeProviderLimitsCacheEntry, toProviderLimitsCacheEntry } from "./providerLimitsCache";
+import {
+  buildCodexResetCreditHeaders,
+  fetchCodexResetCreditList,
+  parseAvailableResetCredits,
+} from "./codexResetCreditList";
 import { getCredentialRefreshExecutor } from "@omniroute/open-sse/executors/credential.ts";
 import { getUsageForProvider } from "@omniroute/open-sse/services/usage.ts";
 import {
@@ -59,7 +67,8 @@ import {
 import {
   extractAntigravityProjectIdFromPayload,
   getStoredAntigravityProjectId,
-} from "@omniroute/open-sse/services/antigravityProjectPersistence.ts";
+} from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
+import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { onUsageRecorded } from "./usageEvents";
 import { getProviderLimitsDisplayMap } from "./quotaDisplay";
@@ -114,6 +123,8 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   // Qoder connections are PAT-based (authType "apikey"); the usage fetcher
   // exchanges the PAT for a job token and reads openapi.qoder.sh/user/status.
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "promptql", // PromptQL playground JWT → getCreditSummary USD credits
   "pql",
   // Adobe Firefly: web-cookie / JWT stored as apikey → credits/balance
@@ -156,7 +167,6 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   "groq",
   "vercel-ai-gateway",
 ]);
-const DEFAULT_PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES = 70;
 const PROVIDER_LIMITS_AUTO_SYNC_SETTING_KEY = "provider_limits_auto_sync_last_run";
 const DEFAULT_PROVIDER_LIMITS_POST_USAGE_REFRESH_DELAY_MS = 5_000;
 const pendingPostUsageRefreshes = new Set<string>();
@@ -257,6 +267,11 @@ export function isSupportedUsageConnection(connection: ProviderConnectionLike | 
   }
   if (connection.authType !== "apikey" && connection.authType !== "api_key") return false;
   if (PROVIDER_LIMITS_APIKEY_PROVIDERS.has(connection.provider)) return true;
+  // A custom node registers its own fetcher at startup, but its provider id is
+  // minted per connection and can never appear in a static list.
+  // A custom node gets its provider id per connection; the base URL is the only
+  // stable thing the sync can match on.
+  if (isSensenovaQuotaConnection(connection)) return true;
   return supportsProviderQuota(connection.provider, connection);
 }
 
@@ -920,38 +935,11 @@ async function syncClaudeBootstrapIfNeeded(
   };
 }
 
-export function getProviderLimitsSyncIntervalMinutes(): number {
-  const raw = Number.parseInt(process.env.PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES ?? "", 10);
-  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES;
-}
-
-export function getProviderLimitsSyncIntervalMs(): number {
-  return getProviderLimitsSyncIntervalMinutes() * 60 * 1000;
-}
-
-/** Default gap (ms) inserted between two consecutive OAuth quota fetches. */
-const DEFAULT_PROVIDER_LIMITS_SYNC_SPACING_MS = 1500;
-
-/**
- * Spacing (ms) applied between consecutive provider-limits fetch batches in a
- * bulk sync, for BOTH the OAuth and local/API-key paths.
- *
- * OAuth providers (Codex/Claude/Kimi-coding/…) are fetched ONE AT A TIME with
- * this gap so a single host never bursts several simultaneous usage/refresh
- * requests to the same upstream — bursts read as automated traffic and
- * contribute to session termination / anomaly flags (and, for rotating-token
- * providers, to the Auth0 family-revocation race). Local/API-key connections
- * (e.g. Ollama) keep their fast in-chunk concurrent path, but the gap is now
- * also applied BETWEEN concurrency chunks so a local endpoint isn't hit by a
- * simultaneous refresh burst either (#6916). Tunable via
- * `PROVIDER_LIMITS_SYNC_SPACING_MS`; set to `"0"` to opt out on either path.
- */
-export function getProviderLimitsSyncSpacingMs(): number {
-  const rawEnv = process.env.PROVIDER_LIMITS_SYNC_SPACING_MS;
-  if (rawEnv === undefined || rawEnv === "") return DEFAULT_PROVIDER_LIMITS_SYNC_SPACING_MS;
-  const raw = Number(rawEnv);
-  return Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_PROVIDER_LIMITS_SYNC_SPACING_MS;
-}
+export {
+  getProviderLimitsSyncIntervalMinutes,
+  getProviderLimitsSyncIntervalMs,
+  getProviderLimitsSyncSpacingMs,
+} from "@/lib/usage/providerLimitsSync";
 
 export async function getLastProviderLimitsAutoSyncTime(): Promise<string | null> {
   try {
@@ -1019,6 +1007,37 @@ async function apiKeyUnchangedSinceRead(connection: ProviderConnectionLike): Pro
   return stored?.apiKey === (connection as { apiKey?: string }).apiKey;
 }
 
+async function addCodexResetCreditExpirations(
+  connection: ProviderConnectionLike,
+  usage: JsonRecord,
+  proxyConfig: unknown
+): Promise<void> {
+  const { accessToken, providerSpecificData } = connection;
+  const count = usage.bankedResetCredits;
+  if (!accessToken || typeof count !== "number" || !(count > 0)) return;
+
+  try {
+    const headers = buildCodexResetCreditHeaders(accessToken, providerSpecificData);
+    const response: Response = await runWithProxyContext(proxyConfig, () =>
+      fetchCodexResetCreditList(headers)
+    );
+    if (!response.ok) {
+      await response.body?.cancel();
+      console.warn("[ProviderLimits] Codex reset-credit list returned HTTP %d", response.status);
+      return;
+    }
+
+    const { credits } = parseAvailableResetCredits(await response.json());
+    const expirations = normalizeBankedResetExpirations(credits.map((credit) => credit.expiresAt));
+    if (expirations) usage.bankedResetExpirations = expirations;
+  } catch (error) {
+    console.warn(
+      "[ProviderLimits] Codex reset-credit list failed: %s",
+      sanitizeErrorMessage(error)
+    );
+  }
+}
+
 export async function fetchLiveProviderLimits(connectionId: string): Promise<{
   connection: ProviderConnectionLike;
   usage: JsonRecord;
@@ -1054,13 +1073,17 @@ async function fetchLiveProviderLimitsWithOptions(
     // mirroring the OAuth branch below (proxyInfo?.proxy ?? null). Without this, API-key
     // usage egresses on the host IP, ignoring the connection's assigned proxy.
     const apiKeyProxy = await resolveProxyForConnection(connectionId);
+    const proxyConfig = apiKeyProxy?.proxy ?? null;
     const usage = sanitizeUsageQuotasForProvider(
       connection.provider,
-      (await runWithProxyContext(apiKeyProxy?.proxy ?? null, () =>
+      (await runWithProxyContext(proxyConfig, () =>
         getUsageForProvider(connection as unknown as JsonRecord, { ...options, includePlan: true })
       )) as JsonRecord,
       await refreshLiveModelIds(connection.provider)
     );
+    if (options.includeResetCredits && connection.provider === "codex") {
+      await addCodexResetCreditExpirations(connection, usage, proxyConfig);
+    }
     // A key edit during the fetch makes this reading the old key's: it must not refill the quota
     // cache or write a snapshot for the new key. The write follows the check with no I/O between.
     const keyUnchanged = await apiKeyUnchangedSinceRead(connection);
@@ -1155,10 +1178,10 @@ async function fetchLiveProviderLimitsWithOptions(
         await fetchAndSeedClaudeResetCreditUsage(conn.id, conn.accessToken);
       }
       connection = conn;
-      return { usage: usageData };
+      return { usage: usageData, proxyConfig };
     });
 
-  let result: { usage: JsonRecord };
+  let result: { usage: JsonRecord; proxyConfig: unknown };
   const proxyConfig = proxyInfo?.proxy || null;
   const failClosedOnProxyFailure = shouldFailClosedForProviderLimitsProxy(connection, proxyInfo);
 
@@ -1214,6 +1237,11 @@ async function fetchLiveProviderLimitsWithOptions(
       result.usage.message
     );
     result = await fetchUsageWithContext(null);
+  }
+
+  // Keep proxy failures on the optional list separate from the finished usage request.
+  if (options.includeResetCredits && connection.provider === "codex") {
+    await addCodexResetCreditExpirations(connection, result.usage, result.proxyConfig);
   }
 
   return runWithCodexConnectionFence(codexFence, async () => {

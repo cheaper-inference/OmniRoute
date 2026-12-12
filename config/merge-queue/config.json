@@ -49,7 +49,8 @@
     "i18n UI Coverage",
     "i18n Glossary (zh-CN, ko)",
     "Docs Gates (fast-path)",
-    "Candidate Pre-flight (static)"
+    "Candidate Pre-flight (static)",
+    "Install-scripts policy"
   ],
   "confirmedRetryChecks": ["Unit Tests"],
   "confirmedRetryProof": false,
@@ -67,9 +68,17 @@
     "prefixes": 3,
     "stacked": 2,
     "secondSignal": true,
-    "elimination": true,
+    "elimination": false,
     "suspectFirst": true,
+    "rootHint": "shadow",
     "stackReadMinutes": 5
+  },
+  "preflight": {
+    "enabled": false,
+    "checks": ["Lint", "Candidate Pre-flight (static)"],
+    "maxAgeMinutes": 60,
+    "maxPendingMinutes": 30,
+    "concurrency": 4
   },
   "protectedPaths": [
     "**/AGENTS.md",
@@ -78,7 +87,6 @@
     ".agents/**",
     ".claude/**",
     "skills/**/SKILL.md",
-    "config/quality/skill-templates/**",
     "**/llm.txt",
     ".github/copilot-instructions.md",
     ".github/instructions/**",
@@ -101,6 +109,11 @@
   "protectedSurfaceFromBase": true,
   "landingProtectedCheck": true,
   "mode": "live",
+  "approvalClasses": {
+    "enabled": true,
+    "classes": ["L0"],
+    "maxPerRun": 10
+  },
   "voice": "owner",
   "snapshotConcurrency": 4,
   "inFlightSnapshot": "batch",

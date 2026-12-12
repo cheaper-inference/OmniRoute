@@ -39,6 +39,7 @@ export interface EmbeddingModel {
 export interface EmbeddingProvider {
   id: string;
   baseUrl: string;
+  localDefault?: string;
   authType: string;
   authHeader: string;
   models: EmbeddingModel[];
@@ -557,6 +558,17 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     ],
   },
 
+  // Infinity V3 CLI default port (0.0.0.0:3000). Kept equal to LOCAL_PROVIDERS.infinity.localDefault
+  // by tests/unit/local-runtimes-l1.test.ts; a literal avoids a new open-sse → src import.
+  infinity: {
+    id: "infinity",
+    baseUrl: "http://localhost:3000/v1/embeddings",
+    localDefault: "http://localhost:3000/v1",
+    authType: "none",
+    authHeader: "bearer",
+    models: [],
+  },
+
   // Issue #6660: Mixedbread AI — OpenAI-compatible /v1/embeddings, free tier
   // available (API key via signup, no card required). Model ids are the
   // upstream-qualified "mixedbread-ai/<model>" form, mirroring how `together`/
@@ -676,7 +688,14 @@ function normalizeProviderScopedModelId(providerId: string, modelId: string): st
     return providerScopedModelId;
   }
 
-  return modelId.startsWith(`${providerId}/`) ? modelId.slice(providerId.length + 1) : modelId;
+  if (modelId.startsWith(`${resolvedProvider}/`)) {
+    const unprefixedModelId = modelId.slice(resolvedProvider.length + 1);
+    if (provider?.models.some((model) => model.id === unprefixedModelId)) {
+      return unprefixedModelId;
+    }
+  }
+
+  return modelId;
 }
 
 function toProviderScopedModelId(providerId: string, modelId: string): string {

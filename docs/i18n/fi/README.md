@@ -1409,7 +1409,7 @@ Mihin OmniRoute perustuu, kuten [`package.json`](package.json) määrittää haa
   <tr><td nowrap><b>Ajoympäristö</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x alkaen versiosta 22.22.2 ja 24.x–26.x). Bun 1.4.2 on kiinnitetty vain muutamien koontikomentosarjojen suorittamista ja parhaan yrityksen yhteensopivuuspolkua varten; se ei ole tuettu ajoympäristö</td></tr>
   <tr><td nowrap><b>Kieli</b></td><td>TypeScript 6 sovellukselle ja suoratoistomoottorille (<code>src/</code> ja <code>open-sse/</code>); <code>omniroute</code>-CLI hakemistossa <code>bin/</code> on ES-moduulimuotoista JavaScriptiä</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 sekä vendoroitu Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Tietokanta</b></td><td>SQLite WAL-kirjauksella better-sqlite3:n kautta ja ajurien varaketjulla — 178 moduulia hakemistossa <code>src/lib/db/</code>, 269 migraatiota</td></tr>
+  <tr><td nowrap><b>Tietokanta</b></td><td>SQLite WAL-kirjauksella better-sqlite3:n kautta ja ajurien varaketjulla — 178 moduulia hakemistossa <code>src/lib/db/</code>, 271 migraatiota</td></tr>
   <tr><td nowrap><b>Muisti</b></td><td>SQLite FTS5 -kokotekstihaku + int8-kvantisointia käyttävät vektoriupotukset tyypitetyllä vaimenemisella; valinnainen Qdrant</td></tr>
   <tr><td nowrap><b>Skeemat</b></td><td>Zod 4 — API-sopimukset sekä MCP-työkalujen syötteiden ja tulosteiden validointi</td></tr>
   <tr><td nowrap><b>Protokollat</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 työkalua) + A2A v0.3 (JSON-RPC 2.0 + SSE) sekä A2A v1.0 -asiakasyhteensopivuus</td></tr>
@@ -2277,7 +2277,7 @@ MIT-lisenssi – katso lisätietoja kohdasta [LICENSE](LICENSE).
 
 **[⬆ Takaisin alkuun](#omniroute--the-free-ai-gateway)** · Rakennettu ❤️:llä avoimen lähdekoodin tekoäly-yhteisölle.
 
-<sub>Luonut <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT-lisenssi · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Luonut <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT-lisenssi · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions käytössä yhteisön kysymyksiä ja vastauksia varten -->

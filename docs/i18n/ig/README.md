@@ -1406,7 +1406,7 @@ Ihe e ji wuo OmniRoute, dịka e kwupụtara ya na [`package.json`](package.json
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x site na 22.22.2, na 24.x ruo 26.x). A kpọchiri Bun 1.4.2 naanị iji mee ụfọdụ build scripts na ụzọ ndakọrịta nke a na-agbalị n'ụzọ kacha mma; ọ bụghị runtime a na-akwado</td></tr>
   <tr><td nowrap><b>Asụsụ</b></td><td>TypeScript 6 maka ngwa ahụ na streaming engine (<code>src/</code> na <code>open-sse/</code>); CLI <code>omniroute</code> dị na <code>bin/</code> bụ ES-module JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, tinyere Keak CI UI Kit e tinyere n'ime ọrụ ahụ (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite nwere WAL journaling site na better-sqlite3, tinyere driver fallback chain — modules 178 dị na <code>src/lib/db/</code>, migrations 269</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite nwere WAL journaling site na better-sqlite3, tinyere driver fallback chain — modules 178 dị na <code>src/lib/db/</code>, migrations 271</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>SQLite FTS5 full-text search + vector embeddings nke e jiri int8 mee quantization ma nwee typed decay; Qdrant bụ nhọrọ</td></tr>
   <tr><td nowrap><b>Schemas</b></td><td>Zod 4 — API contracts na nyocha MCP tool input/output</td></tr>
   <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP, tools 110) + A2A v0.3 (JSON-RPC 2.0 + SSE) tinyere ndakọrịta client A2A v1.0</td></tr>
@@ -2274,7 +2274,7 @@ Akwụkwọ ikike MIT - lee [LICENSE](LICENSE) maka nkọwa.
 
 **[⬆ Laghachi n’elu](#omniroute--the-free-ai-gateway)** · Ejiri ❤️ wuo ya maka obodo AI mepere emepe.
 
-<sub>Ọ bụ <a href="https://github.com/diegosouzapw">Diego Souza</a> kere ya · OmniRoute v3.8.55 · Node ≥22.22.2 · Akwụkwọ ikike MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Ọ bụ <a href="https://github.com/diegosouzapw">Diego Souza</a> kere ya · OmniRoute v3.8.56 · Node ≥22.22.2 · Akwụkwọ ikike MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- Agbanyere GitHub Discussions maka ajụjụ na azịza obodo -->

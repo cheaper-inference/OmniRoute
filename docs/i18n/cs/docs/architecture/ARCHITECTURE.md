@@ -13,7 +13,7 @@ Poskytuje jediný koncový bod kompatibilní s OpenAI (`/v1/*`) a směruje provo
 
 Hlavní možnosti:
 
-- Rozhraní API kompatibilní s OpenAI pro CLI/nástroje (412 poskytovatelů, 159 modulů exekutorů)
+- Rozhraní API kompatibilní s OpenAI pro CLI/nástroje (477 poskytovatelů, 159 modulů exekutorů)
 - Překlad požadavků/odpovědí mezi formáty poskytovatelů
 - Záložní řešení kombinací modelů (sekvence více modelů)
 - Strukturované kroky kombinací (`provider + model + connection`) s pořadím za běhu podle `compositeTiers`

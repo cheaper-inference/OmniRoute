@@ -1408,7 +1408,7 @@ Amire az OmniRoute épül, a [`package.json`](package.json) szerint, a `release/
   <tr><td nowrap><b>Futási környezet</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x a 22.22.2-es verziótól, valamint 24.x–26.x). A Bun 1.4.2 csak néhány buildszkript futtatásához és egy legjobb erőfeszítésű kompatibilitási útvonalhoz van rögzítve; nem támogatott futási környezet</td></tr>
   <tr><td nowrap><b>Nyelv</b></td><td>TypeScript 6 az alkalmazáshoz és a streamelési motorhoz (<code>src/</code> és <code>open-sse/</code>); a <code>omniroute</code> CLI a <code>bin/</code> könyvtárban ES-modulos JavaScript</td></tr>
   <tr><td nowrap><b>Keretrendszer</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, a beépített Keak CI UI Kit rendszerrel (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Adatbázis</b></td><td>SQLite WAL-naplózással a better-sqlite3-on keresztül, illesztőprogram-tartalék lánccal — 178 modul a <code>src/lib/db/</code> könyvtárban, 269 migráció</td></tr>
+  <tr><td nowrap><b>Adatbázis</b></td><td>SQLite WAL-naplózással a better-sqlite3-on keresztül, illesztőprogram-tartalék lánccal — 178 modul a <code>src/lib/db/</code> könyvtárban, 271 migráció</td></tr>
   <tr><td nowrap><b>Memória</b></td><td>SQLite FTS5 teljes szöveges keresés + int8-kvantált vektorbeágyazások típusos avulással; opcionális Qdrant</td></tr>
   <tr><td nowrap><b>Sémák</b></td><td>Zod 4 — API-szerződések, valamint az MCP-eszközök bemenetének és kimenetének érvényesítése</td></tr>
   <tr><td nowrap><b>Protokollok</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 eszköz) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 klienskompatibilitással</td></tr>
@@ -2276,7 +2276,7 @@ MIT-licenc – a részletekért lásd a [LICENSE](LICENSE) fájlt.
 
 **[⬆ Vissza a tetejére](#omniroute--the-free-ai-gateway)** · ❤️-vel készült a nyílt forráskódú AI-közösség számára.
 
-<sub>Készítette: <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT-licenc · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Készítette: <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT-licenc · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- A GitHub Discussions engedélyezve a közösségi kérdésekhez és válaszokhoz -->

@@ -490,7 +490,7 @@ Bộ biến đổi này xử lý:
 
 | Tài liệu                        | Mục đích                                                  |
 | ------------------------------- | --------------------------------------------------------- |
-| `providerRegistry.ts`           | Đăng ký mô hình trò chuyện trên danh mục nhà cung cấp 412 |
+| `providerRegistry.ts`           | Đăng ký mô hình trò chuyện trên danh mục nhà cung cấp 477 |
 | `providerModels.ts`             | Bí danh mô hình, ánh xạ định dạng                         |
 | `constants.ts`                  | Thời gian chờ, giới hạn, mã trạng thái                    |
 | `defaultThinkingSignature.ts`   | Chữ ký tư duy Claude mặc định                             |

@@ -86,7 +86,7 @@ Gbogbo kika ti wa ni katalogi, ko ṣe idanwo fun ipe kan: o sọ kini awọn at
 Awọn eeya mẹta wa lati inu katalogi kanna, ti a ṣe ayẹwo ni 2026-11-23:
 
 - **Nọmba gidi, ~ 111M awọn ami ọfẹ ni oṣu kan.** Ipin ipin kọọkan ni a ka ni ẹẹkan, nitorinaa awọn awoṣe marun lẹhin iyọọda ojoojumọ kan jẹ iyọọda kan. Eyi ni akọọlẹ kan ni olupese kọọkan le lo gangan. Awọn kirẹditi iforukọsilẹ ko ṣafikun nkankan si loni.
-- **Nọmba nla naa, ~ 11.7B ṣe akopọ ila nipa ila** , pari ipese to wa. Eyi ni ọna kika awọn katalogi miiran. Fere gbogbo rẹ jẹ itan-akọọlẹ: 94.5% lati awọn ipese ti ko si tẹlẹ. README ṣe aami nọmba yii pẹlu aami akiyesi. Akọsilẹ ẹsẹ rẹ funni ni aami ila-apao, eeya gidi ati ọna asopọ si apakan yii.
+- **Nọmba nla naa, ~ 11.7B ṣe akopọ ila nipa ila** , pari ipese to wa. Eyi ni ọna kika awọn katalogi miiran. Fere gbogbo rẹ jẹ itan-akọọlẹ: 94.3% lati awọn ipese ti ko si tẹlẹ. README ṣe aami nọmba yii pẹlu aami akiyesi. Akọsilẹ ẹsẹ rẹ funni ni aami ila-apao, eeya gidi ati ọna asopọ si apakan yii.
 - **Awọn ifiwe katalogi, ~ 650M summed fun ifiwe kana** : kanna ila-nipasẹ-ila apao lai pari ipese.
 
 Ọna ila-ila-ila (`row-sum-v1`) tẹle awọn ofin mẹrin:

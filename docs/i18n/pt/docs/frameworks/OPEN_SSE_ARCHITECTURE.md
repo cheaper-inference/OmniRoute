@@ -490,7 +490,7 @@ Este processa:
 
 | Ficheiro                      | Finalidade                                                |
 | ----------------------------- | --------------------------------------------------------- |
-| `providerRegistry.ts`         | Registo de modelo de chat no catálogo de fornecedores 412 |
+| `providerRegistry.ts`         | Registo de modelo de chat no catálogo de fornecedores 477 |
 | `providerModels.ts`           | Aliases de modelo, mapeamento de formato                  |
 | `constants.ts`                | Tempos limite, limites, códigos de estado                 |
 | `defaultThinkingSignature.ts` | Assinatura de pensamento Claude padrão                    |

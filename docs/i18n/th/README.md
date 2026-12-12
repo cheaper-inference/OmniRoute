@@ -1407,7 +1407,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>รันไทม์</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ตั้งแต่ 22.22.2 และ 24.x ถึง 26.x) โดยตรึง Bun 1.4.2 ไว้เพื่อเรียกใช้สคริปต์บิลด์บางรายการและเส้นทางความเข้ากันได้แบบพยายามอย่างดีที่สุดเท่านั้น ไม่ใช่รันไทม์ที่รองรับ</td></tr>
   <tr><td nowrap><b>ภาษา</b></td><td>TypeScript 6 สำหรับแอปและเอนจินสตรีมมิง (<code>src/</code> และ <code>open-sse/</code>); CLI <code>omniroute</code> ใน <code>bin/</code> เป็น JavaScript แบบ ES-module</td></tr>
   <tr><td nowrap><b>เฟรมเวิร์ก</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 พร้อม Keak CI UI Kit ที่ vendored ไว้ (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>ฐานข้อมูล</b></td><td>SQLite พร้อมการทำเจอร์นัลแบบ WAL ผ่าน better-sqlite3 พร้อมห่วงโซ่สำรองไดรเวอร์ — 178 โมดูลใน <code>src/lib/db/</code> และไมเกรชัน 269 รายการ</td></tr>
+  <tr><td nowrap><b>ฐานข้อมูล</b></td><td>SQLite พร้อมการทำเจอร์นัลแบบ WAL ผ่าน better-sqlite3 พร้อมห่วงโซ่สำรองไดรเวอร์ — 178 โมดูลใน <code>src/lib/db/</code> และไมเกรชัน 271 รายการ</td></tr>
   <tr><td nowrap><b>หน่วยความจำ</b></td><td>การค้นหาข้อความแบบเต็ม SQLite FTS5 + vector embeddings ที่ควอนไทซ์เป็น int8 พร้อมการเสื่อมแบบมีชนิดข้อมูล; Qdrant เป็นตัวเลือกเสริม</td></tr>
   <tr><td nowrap><b>สคีมา</b></td><td>Zod 4 — สัญญา API และการตรวจสอบอินพุต/เอาต์พุตของเครื่องมือ MCP</td></tr>
   <tr><td nowrap><b>โปรโตคอล</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 เครื่องมือ) + A2A v0.3 (JSON-RPC 2.0 + SSE) พร้อมความเข้ากันได้ของไคลเอ็นต์ A2A v1.0</td></tr>
@@ -2275,7 +2275,7 @@ OmniRoute ยืนอยู่บนบ่าของยักษ์ใหญ�
 
 **[⬆ กลับไปด้านบน](#omniroute--the-free-ai-gateway)** · สร้างขึ้นด้วย ❤️ สำหรับชุมชน AI แบบโอเพนซอร์ส
 
-<sub>สร้างโดย <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · ใบอนุญาต MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>สร้างโดย <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · ใบอนุญาต MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- เปิดใช้งาน GitHub Discussions สำหรับการถามตอบของชุมชน -->

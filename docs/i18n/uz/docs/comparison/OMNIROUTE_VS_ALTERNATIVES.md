@@ -38,7 +38,7 @@ Mashhur ochiq manbali AI routerlar bilan ob'ektiv xususiyatlarni taqqoslash.
 
 ## Qachon OmniRoute tanlash kerak
 
-- Siz o'zingizni mezbonlik qilasiz va xohlaysiz** maksimal provayder qamrovi** (412 ta provayder, 50 tasi bepul)
+- Siz o'zingizni mezbonlik qilasiz va xohlaysiz** maksimal provayder qamrovi** (477 ta provayder, 50 tasi bepul)
 - Sizga kerak a** o'rnatilgan MCP serveri** (LLM vositalari, xotira, asboblar sifatida ko'rsatilgan ko'nikmalar)
 - Sizga kerak**A2A protokoli** agentdan agentga ish oqimlari uchun
 - Siz xohlaysiz** barmoq izlari yashirin** (JA3/JA4) yuqori oqim CAPTCHAs tomonidan aniqlanmaslik uchun

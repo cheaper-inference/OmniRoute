@@ -13,7 +13,7 @@ Es stellt einen einzelnen OpenAI-kompatiblen Endpunkt (`/v1/*`) bereit und leite
 
 Zentrale Funktionen:
 
-- OpenAI-kompatible API-Oberfläche für CLI/Tools (412 Anbieter, 159 Executor-Module)
+- OpenAI-kompatible API-Oberfläche für CLI/Tools (477 Anbieter, 159 Executor-Module)
 - Übersetzung von Anfragen und Antworten zwischen Anbieterformaten
 - Fallback für Modellkombinationen (Sequenz mehrerer Modelle)
 - Strukturierte Kombinationsschritte (`provider + model + connection`) mit Laufzeitreihenfolge über `compositeTiers`

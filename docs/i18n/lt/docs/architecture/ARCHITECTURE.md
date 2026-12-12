@@ -13,7 +13,7 @@ Jis teikia vieną su „OpenAI“ suderinamą galinį tašką (`/v1/*`) ir nukre
 
 Pagrindinės galimybės:
 
-- Su „OpenAI“ suderinamas API paviršius CLI / įrankiams (412 tiekėjų, 159 vykdytojo modulių)
+- Su „OpenAI“ suderinamas API paviršius CLI / įrankiams (477 tiekėjų, 159 vykdytojo modulių)
 - Užklausų ir atsakymų vertimas tarp tiekėjų formatų
 - Modelių kombinacijos atsarginis perjungimas (kelių modelių seka)
 - Struktūrizuoti kombinacijos žingsniai (`provider + model + connection`) su vykdymo metu atliekamu rikiavimu pagal `compositeTiers`

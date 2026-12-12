@@ -1408,7 +1408,7 @@ Linux/systemd Quadlet.
   <tr><td nowrap><b>סביבת ריצה</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x מ־22.22.2, ו־24.x עד 26.x). Bun 1.4.2 מוצמד רק להפעלת כמה סקריפטים של בנייה ולנתיב תאימות במאמץ מיטבי; הוא אינו סביבת ריצה נתמכת</td></tr>
   <tr><td nowrap><b>שפה</b></td><td>TypeScript 6 עבור האפליקציה ומנוע הזרמת הנתונים (<code>src/</code> ו־<code>open-sse/</code>); ממשק שורת הפקודה <code>omniroute</code> ב־<code>bin/</code> הוא JavaScript במודולי ES</td></tr>
   <tr><td nowrap><b>מסגרת</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, עם ערכת ממשק המשתמש Keak CI שסופקה כחלק מהמאגר (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>מסד נתונים</b></td><td>SQLite עם רישום WAL באמצעות better-sqlite3, עם שרשרת חלופות למנהלי התקנים — 178 מודולים ב־<code>src/lib/db/</code>, ו־269 הגירות</td></tr>
+  <tr><td nowrap><b>מסד נתונים</b></td><td>SQLite עם רישום WAL באמצעות better-sqlite3, עם שרשרת חלופות למנהלי התקנים — 178 מודולים ב־<code>src/lib/db/</code>, ו־271 הגירות</td></tr>
   <tr><td nowrap><b>זיכרון</b></td><td>חיפוש טקסט מלא של SQLite FTS5 + הטמעות וקטוריות מכומתות ל־int8 עם דעיכה מטופסת; Qdrant אופציונלי</td></tr>
   <tr><td nowrap><b>סכמות</b></td><td>Zod 4 — חוזי API ואימות קלט/פלט של כלי MCP</td></tr>
   <tr><td nowrap><b>פרוטוקולים</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 כלים) + A2A v0.3 (JSON-RPC 2.0 + SSE), עם תאימות לקוח ל־A2A v1.0</td></tr>
@@ -2276,7 +2276,7 @@ OmniRoute עומד על כתפי ענקים. הוא התחיל כ-fork של **[9
 
 **[⬆ חזרה לראש הדף](#omniroute--the-free-ai-gateway)** · נבנה ❤️ עבור קהילת הבינה המלאכותית בקוד פתוח.
 
-<sub>נוצר על ידי <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · רישיון MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>נוצר על ידי <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · רישיון MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- דיונים ב-GitHub מופעלים לשאלות ותשובות של הקהילה -->

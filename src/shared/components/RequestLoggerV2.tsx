@@ -34,6 +34,7 @@ import Badge from "./Badge";
 import Button from "./Button";
 import ColumnToggle from "./ColumnToggle";
 import EmptyState from "./EmptyState";
+import RequestLogLoadError from "./RequestLogLoadError";
 import Input from "./Input";
 import Select from "./Select";
 import RequestLoggerDetail from "./RequestLoggerDetail";
@@ -1331,10 +1332,25 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
             })}
           </div>
 
-          {loadError && <p role="alert">{tEvidence("loadError")}</p>}
+          {/* A failed refresh keeps the rows already shown, under the alert. */}
+          {loadError && logs.length > 0 && (
+            <RequestLogLoadError
+              className="px-4 pt-4"
+              message={tEvidence("loadError")}
+              retryLabel={tCommon("retry")}
+              onRetry={() => fetchLogs(true)}
+            />
+          )}
           {/* Table */}
           {loading && logs.length === 0 ? (
             <TableLoadingState label={t("loadingLogs")} className="min-h-[460px]" />
+          ) : loadError && logs.length === 0 ? (
+            <RequestLogLoadError
+              className="min-h-[460px] p-4"
+              message={tEvidence("loadError")}
+              retryLabel={tCommon("retry")}
+              onRetry={() => fetchLogs(true)}
+            />
           ) : logs.length === 0 ? (
             <EmptyState icon="receipt_long" title={t("noLogs")} className="min-h-[460px]" />
           ) : sortedLogs.length === 0 ? (

@@ -94,6 +94,11 @@
 - **feat(cli):** run `omniroute serve --tray` as a detached desktop process after server and tray readiness, with graphical login auto-start support.
 - **feat(routing):** add client-, provider-, and model-neutral exclusive managed session connection leases with API-key-bound generation fencing, durable SQLite ownership, explicit allowlist policy, and bounded 429 capacity retry semantics.
 
+## [3.8.56] — TBD
+
+---
+
+
 ## [3.8.55] — 2026-12-05
 
 _Living section — reconciled 2026-12-05 from all cycle commits (`e9c9f1dd84` → `47fc79c799`, 3,391 non-merge commits). Bullets carry the merged PR and its author; direct pushes are listed with their commit hash. Regenerated at each `/generate-release` phase._
@@ -107,7 +112,7 @@ _Living section — reconciled 2026-12-05 from all cycle commits (`e9c9f1dd84` �
 | 🚦 Pull requests landed by omni-queue | **542** |
 | 🔀 Pull requests landed by merge commit | **309** |
 | 🔀 Pull requests referenced | **945** |
-| 📋 Changelog entries | **1,072** |
+| 📋 Changelog entries | **1,071** |
 | 🙌 Contributors credited in entries | **190** |
 | 🤖 Automated dependency commits | 5 |
 
@@ -119,7 +124,7 @@ _Living section — reconciled 2026-12-05 from all cycle commits (`e9c9f1dd84` �
 | ✨ Features | 201 |
 | 🧪 Tests | 62 |
 | 🧹 Chore | 68 |
-| 📚 Docs | 38 |
+| 📚 Docs | 37 |
 | ⚡ Performance | 20 |
 | ⚙️ CI | 14 |
 | ♻️ Refactor | 4 |
@@ -1056,7 +1061,6 @@ _By commits in `e9c9f1dd84..47fc79c799`, author identities consolidated via the 
 - **fix(i18n):** the UI keys the v3.8.55 derived refresh left as `__MISSING__:<en>` markers (1,782 values in 65 locales) are translated, and the 8 `falNative` strings that showed a bare `__MISSING__` in every non-English UI now read in each language. The release-refresh real-plan tests no longer depend on numbers that repeat the migration count by coincidence in the live README. ([#20395](https://github.com/cheaper-inference/OmniRoute/pull/20395))
 - **chore(docker):** new installs use the Cheaper Inference Docker Hub repository `cheaperinference/omniroute` (Helm chart 0.1.2, the base Kubernetes manifest, the manifest generator, compose, Podman and the docs); `diegosouzapw/omniroute` keeps every release and its pull history, and stays the home of the `:next` channel ([#20490](https://github.com/cheaper-inference/OmniRoute/pull/20490))
 - **docs(cli):** document `OMNIROUTE_ALLOW_INSECURE_REMOTE`, the opt-in that lets `omniroute fcc-claude` send the API key to a trusted plain-HTTP LAN server ([#20544](https://github.com/cheaper-inference/OmniRoute/pull/20544))
-- **docs(providers):** the Free Tiers Guide maps the dsh "Our Free Model" plugin's two lanes to existing providers: Kilo's keyless free pool through `kilo-gateway` (`kg/kilo-auto/free`), and OpenCode's key-free offer, which OmniRoute does not provide as free access. A unit test pins the facts the section states ([#20545](https://github.com/cheaper-inference/OmniRoute/pull/20545), closes #16923)
 - **fix(ci):** the npm publish job packs the release tarball once and hands that one file to `check:pack-boot`, `check:install-upgrade`, the `stage-npm` upload (sha256-checked on both sides) and a renamed GitHub Packages copy, instead of packing the same `dist/` four times (about 93 min of packing and rebuilding on the v3.8.54 publish). Both gates accept `--tarball <path>` / `OMNIROUTE_PACKED_TARBALL` and still pack the tree themselves when neither is set ([#20556](https://github.com/cheaper-inference/OmniRoute/pull/20556))
 - **chore(ci):** `check:pr-derived-paths` accepts orphan cleanup: a PR that deletes an English document may delete its `docs/i18n/<locale>/` mirrors and drop it from `.i18n-state.json` in the same PR; deleting the mirror of a document that still exists, or any other state edit, is still a violation ([#20558](https://github.com/cheaper-inference/OmniRoute/pull/20558))
 - **chore(ci):** retire the Mergify merge queue: `.mergify.yml` drops the `release` and `relay-integration` queues, the auto-merge label condition and the label-cleanup rule, and refuses the Mergify commands that merge or rewrite a pull request; rail gate G11 of `release:dry-run-lts-cut` now checks omni-queue (valid config, release branch managed, mode `live`, label present) ([#20616](https://github.com/cheaper-inference/OmniRoute/pull/20616))

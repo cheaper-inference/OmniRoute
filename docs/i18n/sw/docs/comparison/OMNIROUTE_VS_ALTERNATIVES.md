@@ -38,7 +38,7 @@ Ulinganisho wa kipengele cha lengo dhidi ya vipanga njia maarufu vya chanzo-wazi
 
 ## Wakati wa kuchagua OmniRoute
 
-- Wewe mwenyewe mwenyeji na unataka** chanjo ya juu ya mtoa huduma** (watoa huduma 412, 50 walio na ufikiaji bila malipo)
+- Wewe mwenyewe mwenyeji na unataka** chanjo ya juu ya mtoa huduma** (watoa huduma 477, 50 walio na ufikiaji bila malipo)
 - Unahitaji** seva MCP iliyojengwa ndani** ( Zana za LLM, kumbukumbu, ujuzi wazi kama zana)
 - Unahitaji** itifaki A2A** kwa mtiririko wa kazi kati ya wakala kwa wakala
 - Unataka** wizi wa alama za vidole** (JA3/JA4) ili kuzuia kugunduliwa na CAPTCHAs ya juu ya mkondo

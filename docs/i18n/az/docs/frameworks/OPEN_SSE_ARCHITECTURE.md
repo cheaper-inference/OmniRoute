@@ -490,7 +490,7 @@ Bu, aşağıdakıları emal edir:
 
 | Fayl                          | Məqsəd                                                 |
 | ----------------------------- | ------------------------------------------------------ |
-| `providerRegistry.ts`         | 412-provayder kataloqu üzərində söhbət modeli reyestri |
+| `providerRegistry.ts`         | 477-provayder kataloqu üzərində söhbət modeli reyestri |
 | `providerModels.ts`           | Model ləqəbləri, format xəritələri                     |
 | `constants.ts`                | Taymoutlar, limitlər, status kodları                   |
 | `defaultThinkingSignature.ts` | Defolt Claude düşüncə imzası                           |

@@ -38,7 +38,7 @@ Objektivno poređenje karakteristika u odnosu na popularne AI rutere otvorenog k
 
 ## Kada odabrati OmniRoute
 
-- Vi ste sami domaćini i želite** maksimalna pokrivenost provajdera** (412 provajdera, 50 sa besplatnim pristupom)
+- Vi ste sami domaćini i želite** maksimalna pokrivenost provajdera** (477 provajdera, 50 sa besplatnim pristupom)
 - Treba vam a** ugrađeni MCP server** (LLM alati, memorija, vještine izložene kao alati)
 - Trebaš**A2A protokol** za tokove rada od agenta do agenta
 - Ti želiš** Stealth otiska prsta** (JA3/JA4) kako bi se izbjeglo otkrivanje uzvodno CAPTCHAs

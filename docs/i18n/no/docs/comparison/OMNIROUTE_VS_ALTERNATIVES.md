@@ -38,7 +38,7 @@ Objektiv funksjonssammenligning kontra populære AI -rutere med åpen kildekode.
 
 ## Når skal du velge OmniRoute
 
-- Du selv vert og ønsker** maksimal leverandørdekning** (412 tilbydere, 50 med gratis tilgang)
+- Du selv vert og ønsker** maksimal leverandørdekning** (477 tilbydere, 50 med gratis tilgang)
 - Du trenger en** innebygd MCP server** (LLM verktøy, minne, ferdigheter eksponert som verktøy)
 - Du trenger**A2A -protokollen** for agent-til-agent arbeidsflyter
 - Du vil** fingeravtrykk stealth** (JA3/JA4) for å unngå deteksjon av oppstrøms CAPTCHAs

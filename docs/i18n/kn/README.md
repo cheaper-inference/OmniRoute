@@ -1404,7 +1404,7 @@ source checkout ನಲ್ಲಿ `npm ci` ಅನ್ನು ರನ್ ಮಾಡಿ,
   <tr><td nowrap><b>ರನ್ಟೈಮ್</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x ನಲ್ಲಿ 22.22.2ರಿಂದ, ಮತ್ತು 24.x ನಲ್ಲಿ 26.xವರೆಗೆ). Bun 1.4.2 ಅನ್ನು ಕೆಲವು ಬಿಲ್ಡ್ ಸ್ಕ್ರಿಪ್ಟ್ಗಳನ್ನು ನಡೆಸಲು ಮತ್ತು ಉತ್ತಮ-ಪ್ರಯತ್ನದ ಹೊಂದಾಣಿಕೆ ಮಾರ್ಗಕ್ಕಾಗಿ ಮಾತ್ರ ಪಿನ್ ಮಾಡಲಾಗಿದೆ; ಇದು ಬೆಂಬಲಿತ ರನ್ಟೈಮ್ ಅಲ್ಲ</td></tr>
   <tr><td nowrap><b>ಭಾಷೆ</b></td><td>ಆ್ಯಪ್ ಮತ್ತು ಸ್ಟ್ರೀಮಿಂಗ್ ಎಂಜಿನ್ಗಾಗಿ TypeScript 6 (<code>src/</code> ಮತ್ತು <code>open-sse/</code>); <code>omniroute</code> CLI <code>bin/</code> ನಲ್ಲಿ ES-ಮಾಡ್ಯೂಲ್ JavaScript ಆಗಿದೆ</td></tr>
   <tr><td nowrap><b>ಫ್ರೇಮ್ವರ್ಕ್</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, vendored Keak CI UI Kit (<code>packages/ui-kit</code>) ಜೊತೆಗೆ</td></tr>
-  <tr><td nowrap><b>ಡೇಟಾಬೇಸ್</b></td><td>better-sqlite3 ಮೂಲಕ WAL ಜರ್ನಲಿಂಗ್ ಹೊಂದಿರುವ SQLite, ಡ್ರೈವರ್ ಫಾಲ್ಬ್ಯಾಕ್ ಸರಣಿಯೊಂದಿಗೆ — <code>src/lib/db/</code> ನಲ್ಲಿ 178 ಮಾಡ್ಯೂಲ್ಗಳು, 269 ಮೈಗ್ರೇಶನ್ಗಳು</td></tr>
+  <tr><td nowrap><b>ಡೇಟಾಬೇಸ್</b></td><td>better-sqlite3 ಮೂಲಕ WAL ಜರ್ನಲಿಂಗ್ ಹೊಂದಿರುವ SQLite, ಡ್ರೈವರ್ ಫಾಲ್ಬ್ಯಾಕ್ ಸರಣಿಯೊಂದಿಗೆ — <code>src/lib/db/</code> ನಲ್ಲಿ 178 ಮಾಡ್ಯೂಲ್ಗಳು, 271 ಮೈಗ್ರೇಶನ್ಗಳು</td></tr>
   <tr><td nowrap><b>ಮೆಮೊರಿ</b></td><td>SQLite FTS5 ಪೂರ್ಣ-ಪಠ್ಯ ಹುಡುಕಾಟ + typed decay ಹೊಂದಿರುವ int8-quantized vector embeddings; ಐಚ್ಛಿಕ Qdrant</td></tr>
   <tr><td nowrap><b>ಸ್ಕೀಮಾಗಳು</b></td><td>Zod 4 — API ಒಪ್ಪಂದಗಳು ಮತ್ತು MCP ಟೂಲ್ ಇನ್ಪುಟ್/ಔಟ್ಪುಟ್ ಪರಿಶೀಲನೆ</td></tr>
   <tr><td nowrap><b>ಪ್ರೋಟೋಕಾಲ್ಗಳು</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 ಟೂಲ್ಗಳು) + A2A v0.3 (JSON-RPC 2.0 + SSE), A2A v1.0 ಕ್ಲೈಂಟ್ ಹೊಂದಾಣಿಕೆಯೊಂದಿಗೆ</td></tr>
@@ -2272,7 +2272,7 @@ MIT License - ವಿವರಗಳಿಗಾಗಿ [LICENSE](LICENSE) ನೋಡಿ.
 
 **[⬆ ಮೇಲಕ್ಕೆ ಹಿಂತಿರುಗಿ](#omniroute--the-free-ai-gateway)** · ಮುಕ್ತ-ಮೂಲ AI ಸಮುದಾಯಕ್ಕಾಗಿ ❤️ಯಿಂದ ನಿರ್ಮಿಸಲಾಗಿದೆ.
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> ರಚನೆ · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> ರಚನೆ · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- ಸಮುದಾಯದ ಪ್ರಶ್ನೋತ್ತರಗಳಿಗಾಗಿ GitHub Discussions ಸಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ -->

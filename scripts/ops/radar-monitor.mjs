@@ -125,8 +125,14 @@ export function evaluateFeedHealth({
   return { ok: problems.length === 0, problems, version, generatedAt };
 }
 
+// This script runs from a sparse checkout that contains no local dependencies.
+/** Compare strings in the default sort order, by UTF-16 code unit. */
+export function compareStringsByCodeUnit(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function problemsKey(problems) {
-  return [...problems].sort().join(",");
+  return [...problems].sort(compareStringsByCodeUnit).join(",");
 }
 
 export function decideReportAction({ healthy, key, openIssue, now = Date.now() }) {

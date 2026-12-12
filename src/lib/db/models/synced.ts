@@ -1,3 +1,4 @@
+import { isAntigravityClientOnlyModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts";
 import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
 import { isUnverifiedCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
@@ -171,6 +172,7 @@ export function normalizeSyncedAvailableModels(
     if (
       normalized &&
       !isRetiredGitHubCopilotModelId(providerId, normalized.id) &&
+      !isAntigravityClientOnlyModelId(providerId, normalized.id) &&
       !isUnverifiedCheaperInferenceBatchVariant(providerId, normalized)
     ) {
       deduped.set(normalized.id, normalized);

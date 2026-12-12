@@ -1408,7 +1408,7 @@ podman compose --profile base up -d --build
   <tr><td nowrap><b>Περιβάλλον εκτέλεσης</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x από 22.22.2 και 24.x έως 26.x). Το Bun 1.4.2 είναι κλειδωμένο μόνο για την εκτέλεση μερικών scripts κατασκευής και μιας διαδρομής συμβατότητας βέλτιστης προσπάθειας· δεν αποτελεί υποστηριζόμενο περιβάλλον εκτέλεσης</td></tr>
   <tr><td nowrap><b>Γλώσσα</b></td><td>TypeScript 6 για την εφαρμογή και τη μηχανή streaming (<code>src/</code> και <code>open-sse/</code>)· το CLI <code>omniroute</code> στο <code>bin/</code> είναι JavaScript ES-module</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, με το vendored Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Βάση δεδομένων</b></td><td>SQLite με journaling WAL μέσω better-sqlite3, με αλυσίδα εφεδρικής επιλογής οδηγών — 178 modules στο <code>src/lib/db/</code>, 269 migrations</td></tr>
+  <tr><td nowrap><b>Βάση δεδομένων</b></td><td>SQLite με journaling WAL μέσω better-sqlite3, με αλυσίδα εφεδρικής επιλογής οδηγών — 178 modules στο <code>src/lib/db/</code>, 271 migrations</td></tr>
   <tr><td nowrap><b>Μνήμη</b></td><td>Αναζήτηση πλήρους κειμένου SQLite FTS5 + διανυσματικά embeddings κβαντισμένα σε int8 με τυποποιημένη φθορά· προαιρετικό Qdrant</td></tr>
   <tr><td nowrap><b>Σχήματα</b></td><td>Zod 4 — συμβόλαια API και επικύρωση εισόδου/εξόδου εργαλείων MCP</td></tr>
   <tr><td nowrap><b>Πρωτόκολλα</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 εργαλεία) + A2A v0.3 (JSON-RPC 2.0 + SSE) με συμβατότητα πελάτη A2A v1.0</td></tr>
@@ -2276,7 +2276,7 @@ gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
 
 **[⬆ Επιστροφή στην κορυφή](#omniroute--the-free-ai-gateway)** · Δημιουργήθηκε με ❤️ για την κοινότητα AI ανοιχτού κώδικα.
 
-<sub>Δημιουργήθηκε από τον <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · Άδεια MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Δημιουργήθηκε από τον <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Άδεια MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- Οι συζητήσεις GitHub είναι ενεργοποιημένες για ερωτήσεις και απαντήσεις από την κοινότητα -->

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BYTEPLUS_ENDPOINT_MODES } from "@omniroute/open-sse/config/byteplus.ts";
+import { jamaiBaseProjectIdSchema } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
 import {
   MODEL_SUPPORTED_ENDPOINT_VALUES,
   normalizeModelSupportedEndpoints,
@@ -107,6 +108,8 @@ export const createProviderSchema = z
     defaultModel: z.string().max(200).nullable().optional(),
     testStatus: z.string().max(50).optional(),
     allowNoCredential: z.literal(true).optional(),
+    // Opt-in: only an explicit `false` turns a name or key match into a 409 instead of an upsert.
+    allowOverwrite: z.boolean().optional(),
     providerSpecificData: z
       .record(z.string(), z.unknown())
       .optional()
@@ -896,6 +899,10 @@ export const updateCcAliasSettingSchema = z.discriminatedUnion("scope", [
   }),
 ]);
 
+const googleCloudProjectIdSchema = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9-]{0,62}$/i, "Invalid Google Cloud project ID");
+
 export const validateProviderApiKeySchema = z
   .object({
     provider: z.string().trim().min(1, "Provider and API key required"),
@@ -905,11 +912,7 @@ export const validateProviderApiKeySchema = z
     customUserAgent: z.string().trim().max(500).optional(),
     baseUrl: z.string().trim().url().optional(),
     region: z.string().trim().max(64).optional(),
-    projectId: z
-      .string()
-      .trim()
-      .regex(/^[a-z0-9][a-z0-9-]{0,62}$/i, "Invalid Google Cloud project ID")
-      .optional(),
+    projectId: z.string().trim().optional(),
     accessKeyId: z.string().trim().max(500).optional(),
     sessionToken: z.string().trim().max(5000).optional(),
     cx: z.string().trim().max(500).optional(),
@@ -921,6 +924,19 @@ export const validateProviderApiKeySchema = z
     accountId: z.string().trim().max(200).optional(),
   })
   .superRefine((data, ctx) => {
+    if (data.projectId !== undefined) {
+      const schema =
+        data.provider === "jamaibase" ? jamaiBaseProjectIdSchema : googleCloudProjectIdSchema;
+      const projectId = schema.safeParse(data.projectId);
+      if (!projectId.success) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: projectId.error.issues[0].message,
+          path: ["projectId"],
+        });
+      }
+    }
+
     if (data.provider === "google-pse-search" && !data.cx) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

@@ -827,10 +827,8 @@ export async function tryFusionDispatch(args: {
     clampComboDepth(config.maxComboDepth),
     args.hiddenModelsByProvider
   );
-  // Connection-aware expansion is opt-in. The fusion panel itself is
-  // keyed by model string below (`resolvedByModelStr` keeps ONE target per
-  // modelStr -- the first healthy connection), so the panel size is unchanged;
-  // only each member's connectionId becomes a vetted, non-exhausted account.
+  // Connection-aware expansion is opt-in. The panel keeps the first vetted
+  // connection for each step below, so expansion does not grow the panel.
   const expansionExclusions: PreDispatchExclusion[] = [];
   allResolvedFusionTargets = await expandTargetsForAllStrategies({
     strategy,
@@ -890,14 +888,6 @@ export async function tryFusionDispatch(args: {
       { code: "capability_mismatch", type: "invalid_request_error" }
     );
   }
-  // extractFusionPanelSpec only understands model strings / combo refs, so the
-  // resolved targets have to be flattened before it runs. Keep them indexed so
-  // the panel can be rehydrated below — dispatching the bare strings strips
-  // `providerId` and every panel member loses its provider identity (#8878).
-  const resolvedByModelStr = new Map<string, (typeof resolvedFusionTargets)[number]>();
-  for (const target of resolvedFusionTargets) {
-    if (!resolvedByModelStr.has(target.modelStr)) resolvedByModelStr.set(target.modelStr, target);
-  }
   // Deduplicate targets by stepId / modelStr so panel size does not inflate
   // when models expand across multiple connections.
   const seenPanelKeys = new Set<string>();
@@ -914,11 +904,12 @@ export async function tryFusionDispatch(args: {
     combo.name,
     null
   );
-  // A panel entry naming a combo ref stays a string (it is a combo name, not a
-  // model); everything else regains its resolved target.
-  const fusionModels = fusionPanel.map((entry) =>
-    comboRefUnits.has(entry) ? entry : (resolvedByModelStr.get(entry) ?? entry)
-  );
+  // Keep the panel spec's filtering and combo refs. Each model entry retains
+  // the resolved target for its own step, even when steps share a model string.
+  const panelEntries = new Set(fusionPanel);
+  const fusionModels = distinctTargets
+    .filter((target) => panelEntries.has(target.modelStr))
+    .map((target) => (comboRefUnits.has(target.modelStr) ? target.modelStr : target));
   // Untyped like the existing `nestingContext` further down — `nesting` is
   // already `ComboNestingContext | null` per HandleComboChatOptions, no new
   // import needed.

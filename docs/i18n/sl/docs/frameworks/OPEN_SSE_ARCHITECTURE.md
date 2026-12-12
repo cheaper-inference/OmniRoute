@@ -490,7 +490,7 @@ Ta obravnava:
 
 | Datoteka                      | Namen                                                |
 | ----------------------------- | ---------------------------------------------------- |
-| `providerRegistry.ts`         | Register modela klepeta prek kataloga 412 ponudnikov |
+| `providerRegistry.ts`         | Register modela klepeta prek kataloga 477 ponudnikov |
 | `providerModels.ts`           | Vzdevki modela, preslikava formata                   |
 | `constants.ts`                | Časovne omejitve, omejitve, statusne kode            |
 | `defaultThinkingSignature.ts` | Privzeti podpis razmišljanja Claude                  |

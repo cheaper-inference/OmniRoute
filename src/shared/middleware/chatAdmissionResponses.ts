@@ -1,4 +1,6 @@
 import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
+import { markLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
+import { BACKGROUND_SHED_REASON } from "@omniroute/open-sse/utils/requestPriority.ts";
 
 import { CORS_HEADERS } from "../utils/cors";
 
@@ -85,18 +87,23 @@ export function contentEncodingRejectionResponse(reason: "unsupported" | "invali
   );
 }
 
-export function resourcePressureRejectionResponse(): Response {
-  return new Response(
+export function resourcePressureRejectionResponse(background = false): Response {
+  const response = new Response(
     JSON.stringify(
       buildErrorBody(
         503,
         "Service temporarily unavailable due to resource pressure. Retry shortly.",
         undefined,
-        { type: "server_error", code: "resource_pressure" }
+        {
+          type: "server_error",
+          code: "resource_pressure",
+          reason: background ? BACKGROUND_SHED_REASON : undefined,
+        }
       )
     ),
     { status: 503, headers: { ...JSON_HEADERS, "Retry-After": "2" } }
   );
+  return markLocalProcessPressureResponse(response);
 }
 
 export function structuralRejectionResponse(

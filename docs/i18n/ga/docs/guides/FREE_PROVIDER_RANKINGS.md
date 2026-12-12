@@ -13,7 +13,7 @@
 
 ## Cad É
 
-Cláraíonn OmniRoute 412 soláthraí, 50 acu a bhfuil rochtain saor in aisce acu (gan aon údarás, saor-shraith OAuth, nó eochair API sraith saor in aisce — féach ar an [Treoir Sraitheanna Saor in Aisce](../getting-started/FREE-TIERS-GUIDE.md) agus ar [eolaire iomlán na Sraitheanna Saor in Aisce](../reference/FREE_TIERS.md) ). An ghabháil: athraíonn soláthraithe saor in aisce go fiáin i gcáilíocht na samhla. Tá sé i bhfad níos úsáidí soláthraí gan údarás a fhreastalaíonn ar shamhail teorann ná soláthraí a fhreastalaíonn ar mhúnla beag oidhreachta.
+Cláraíonn OmniRoute 477 soláthraí, 50 acu a bhfuil rochtain saor in aisce acu (gan aon údarás, saor-shraith OAuth, nó eochair API sraith saor in aisce — féach ar an [Treoir Sraitheanna Saor in Aisce](../getting-started/FREE-TIERS-GUIDE.md) agus ar [eolaire iomlán na Sraitheanna Saor in Aisce](../reference/FREE_TIERS.md) ). An ghabháil: athraíonn soláthraithe saor in aisce go fiáin i gcáilíocht na samhla. Tá sé i bhfad níos úsáidí soláthraí gan údarás a fhreastalaíonn ar shamhail teorann ná soláthraí a fhreastalaíonn ar mhúnla beag oidhreachta.
 
 **Ranganna soláthraithe saor in aisce,** freagraí"** cén soláthraí saor in aisce a thugann an tsamhail is fearr dom?** " trí bheith páirteach i gcatalóg gach soláthraí saor in aisce le** scóir cháilíochta sluafhoinsithe** ó na** Clár ceannairí arena AI** (daoine-rogha ELO, an smaoineamh céanna taobh thiar den LMArena chatbot réimse). Rangaítear soláthraithe ansin de réir neart a gcuid** Múnla is fearr saor in aisce,** .
 

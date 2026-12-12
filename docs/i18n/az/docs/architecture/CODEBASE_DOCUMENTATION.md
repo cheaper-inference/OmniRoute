@@ -497,7 +497,7 @@ davranış işləyiciləri). İcraçılara aşağıdakılar daxildir:
 
 > Qeyd: burada sadalanmayan provayderlər ümumi
 > OpenAI-uyğun icraçıdan istifadə edən `default.ts` tərəfindən təqdim olunur. Tam provayder kataloqu
-> (412 provayder) `src/shared/constants/providers.ts` faylında yerləşir.
+> (477 provayder) `src/shared/constants/providers.ts` faylında yerləşir.
 
 ### 4.3 `open-sse/translator/`
 

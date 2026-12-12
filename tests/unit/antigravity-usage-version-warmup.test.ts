@@ -5,7 +5,7 @@
  * clients at or above a minimum version. The usage poll builds headers from the
  * synchronous version cache, so on a cold process (dashboard poll before any chat
  * request) it used to go out with the stale fallback. getAntigravityUsage now resolves
- * the version once before any quota call, and the fallback floor is 2.5.5.
+ * the version once before any quota call, and the fallback floor never drops below 2.5.5.
  *
  * retrieveUserQuotaSummary deliberately goes out with the `cli` fingerprint (#18026), so the
  * CLI version is warmed as well and that one call must carry the CLI version instead.
@@ -15,13 +15,21 @@ import assert from "node:assert/strict";
 
 // Load usage.ts up-front so module-evaluation side effects finish before fetch is stubbed.
 const { getUsageForProvider } = await import("../../open-sse/services/usage.ts");
-const { clearAntigravityVersionCaches, ANTIGRAVITY_IDE_FALLBACK_VERSION } =
-  await import("../../open-sse/services/antigravityVersion.ts");
+const {
+  clearAntigravityVersionCaches,
+  ANTIGRAVITY_IDE_FALLBACK_VERSION,
+  ANTIGRAVITY_CLI_FALLBACK_VERSION,
+} = await import("../../open-sse/services/antigravityVersion.ts");
+const { minorAbove } = await import("../helpers/versionAbove.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 
-const FEED_HOST = "antigravity-auto-updater";
-const CLI_FEED_HOST = "api.github.com/repos/google-antigravity/antigravity-cli";
+const FEED_HOST = "antigravity-hub-auto-updater";
+const CLI_FEED_HOST = "antigravity-cli-auto-updater";
 const SUMMARY_PATH = "retrieveUserQuotaSummary";
+// Cloud Code returns quota buckets for newer models only to IDE clients at or above this.
+const IDE_MINIMUM_FOR_QUOTA_BUCKETS = "2.5.5";
+const LIVE_IDE_VERSION = minorAbove(ANTIGRAVITY_IDE_FALLBACK_VERSION, 1);
+const LIVE_CLI_VERSION = minorAbove(ANTIGRAVITY_CLI_FALLBACK_VERSION, 1);
 const originalFetch = globalThis.fetch;
 
 type RecordedCall = { url: string; userAgent: string | null };
@@ -71,7 +79,7 @@ function assertFingerprints(calls: RecordedCall[], ideVersion: string, cliVersio
   for (const call of calls) {
     const expected = call.url.includes(SUMMARY_PATH)
       ? `antigravity/cli/${cliVersion} `
-      : `antigravity/ide/${ideVersion} `;
+      : `antigravity/hub/${ideVersion} `;
     assert.ok(
       call.userAgent?.startsWith(expected),
       `expected ${expected.trim()} in UA for ${call.url}, got ${call.userAgent}`
@@ -92,19 +100,24 @@ test.after(() => {
   resetDbInstance();
 });
 
-test("IDE fingerprint fallback floor is 2.5.5", () => {
-  assert.equal(ANTIGRAVITY_IDE_FALLBACK_VERSION, "2.5.5");
+test("IDE fingerprint fallback floor stays at or above the quota-bucket minimum", () => {
+  const order = ANTIGRAVITY_IDE_FALLBACK_VERSION.localeCompare(
+    IDE_MINIMUM_FOR_QUOTA_BUCKETS,
+    undefined,
+    { numeric: true }
+  );
+  assert.ok(order >= 0, `floor ${ANTIGRAVITY_IDE_FALLBACK_VERSION} is below the minimum`);
 });
 
 test("cold-cache usage fetch resolves the live IDE version before any quota request", async () => {
   const { calls, feedCalls, cliFeedCalls } = stubFetch(
     () =>
-      new Response(JSON.stringify([{ version: "2.9.0" }, { version: "2.0.0" }]), {
+      new Response(JSON.stringify([{ version: LIVE_IDE_VERSION }, { version: "0.9.0" }]), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       }),
     () =>
-      new Response(JSON.stringify({ tag_name: "1.9.0" }), {
+      new Response(JSON.stringify([{ version: LIVE_CLI_VERSION }]), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       })
@@ -124,11 +137,11 @@ test("cold-cache usage fetch resolves the live IDE version before any quota requ
   const quotaCalls = calls.filter((call) => call.url.includes("fetchAvailableModels"));
   assert.equal(cliFeedCalls.length, 1, "the CLI release is consulted exactly once");
   assert.ok(quotaCalls.length >= 1, "fetchAvailableModels must be called");
-  assertFingerprints(calls, "2.9.0", "1.9.0");
+  assertFingerprints(calls, LIVE_IDE_VERSION, LIVE_CLI_VERSION);
   assert.ok(result && "quotas" in result, "usage result should carry quotas");
 });
 
-test("unreachable release feed falls back to the 2.5.5 floor and still fetches usage", async () => {
+test("unreachable release feed falls back to the pinned floors and still fetches usage", async () => {
   const { calls, feedCalls, cliFeedCalls } = stubFetch(
     () => {
       throw new Error("feed offline");
@@ -152,7 +165,7 @@ test("unreachable release feed falls back to the 2.5.5 floor and still fetches u
   const quotaCalls = calls.filter((call) => call.url.includes("fetchAvailableModels"));
   assert.equal(cliFeedCalls.length, 1, "the CLI release is attempted once");
   assert.ok(quotaCalls.length >= 1, "fetchAvailableModels must still be called");
-  assertFingerprints(calls, "2.5.5", "1.5.9");
+  assertFingerprints(calls, ANTIGRAVITY_IDE_FALLBACK_VERSION, ANTIGRAVITY_CLI_FALLBACK_VERSION);
   assert.ok(result && "quotas" in result, "usage result should carry quotas");
   if (result && "quotas" in result) {
     assert.ok(result.quotas["gemini-3.8-flash-high"], "quota bucket should be parsed");

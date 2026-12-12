@@ -1407,7 +1407,7 @@ Su kuo sukurta „OmniRoute“, kaip deklaruojama [`package.json`](package.json)
   <tr><td nowrap><b>Vykdymo aplinka</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x nuo 22.22.2 ir 24.x–26.x). Bun 1.4.2 yra fiksuotas tik keliems kūrimo scenarijams paleisti ir atsarginiam suderinamumo keliui; tai nėra palaikoma vykdymo aplinka</td></tr>
   <tr><td nowrap><b>Kalba</b></td><td>TypeScript 6 programai ir srautinio perdavimo varikliui (<code>src/</code> ir <code>open-sse/</code>); <code>omniroute</code> CLI faile <code>bin/</code> yra ES modulio JavaScript</td></tr>
   <tr><td nowrap><b>Struktūra</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4 su įtrauktu Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Duomenų bazė</b></td><td>SQLite su WAL žurnalų rašymu per better-sqlite3 ir tvarkyklių atsarginio pasirinkimo grandine — 178 moduliai faile <code>src/lib/db/</code>, 269 migracijos</td></tr>
+  <tr><td nowrap><b>Duomenų bazė</b></td><td>SQLite su WAL žurnalų rašymu per better-sqlite3 ir tvarkyklių atsarginio pasirinkimo grandine — 178 moduliai faile <code>src/lib/db/</code>, 271 migracijos</td></tr>
   <tr><td nowrap><b>Atmintis</b></td><td>SQLite FTS5 viso teksto paieška + int8 kvantuoti vektoriniai įterpiniai su tipiniu nykimu; pasirinktinai Qdrant</td></tr>
   <tr><td nowrap><b>Schemos</b></td><td>Zod 4 — API sutartys ir MCP įrankių įvesties bei išvesties tikrinimas</td></tr>
   <tr><td nowrap><b>Protokolai</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 įrankių) + A2A v0.3 (JSON-RPC 2.0 + SSE) su A2A v1.0 kliento suderinamumu</td></tr>
@@ -2275,7 +2275,7 @@ MIT licencija – išsamią informaciją rasite [LICENSE](LICENSE).
 
 **[⬆ Grįžti į viršų](#omniroute--the-free-ai-gateway)** · Sukurta ❤️ atvirojo kodo DI bendruomenei.
 
-<sub>Sukūrė <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT licencija · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Sukūrė <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT licencija · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- GitHub Discussions įjungta bendruomenės klausimams ir atsakymams -->

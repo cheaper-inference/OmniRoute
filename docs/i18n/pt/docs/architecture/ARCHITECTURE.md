@@ -13,7 +13,7 @@ Fornece um único endpoint compatível com OpenAI (`/v1/*`) e encaminha o tráfe
 
 Principais capacidades:
 
-- Superfície de API compatível com OpenAI para CLI/ferramentas (412 fornecedores, 159 módulos executores)
+- Superfície de API compatível com OpenAI para CLI/ferramentas (477 fornecedores, 159 módulos executores)
 - Tradução de pedidos/respostas entre formatos de fornecedores
 - Fallback de combinações de modelos (sequência com vários modelos)
 - Passos de combinação estruturados (`provider + model + connection`) com ordenação em tempo de execução por `compositeTiers`

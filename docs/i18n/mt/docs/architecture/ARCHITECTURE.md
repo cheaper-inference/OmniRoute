@@ -13,7 +13,7 @@ Jipprovdi endpoint wieħed kompatibbli ma’ OpenAI (`/v1/*`) u jgħaddi t-traff
 
 Kapaċitajiet ewlenin:
 
-- Wiċċ API kompatibbli ma’ OpenAI għall-CLI/għodod (412-il fornitur, 159-il modulu ta’ eżekuzzjoni)
+- Wiċċ API kompatibbli ma’ OpenAI għall-CLI/għodod (477-il fornitur, 159-il modulu ta’ eżekuzzjoni)
 - Traduzzjoni tat-talbiet/tweġibiet bejn il-formati tal-fornituri
 - Fallback ta’ kombinazzjoni ta’ mudelli (sekwenza b’diversi mudelli)
 - Passi strutturati tal-kombinazzjoni (`provider + model + connection`) b’ordni waqt ir-runtime permezz ta’ `compositeTiers`

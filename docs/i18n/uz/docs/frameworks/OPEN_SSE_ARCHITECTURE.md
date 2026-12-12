@@ -490,7 +490,7 @@ U quyidagilarni boshqaradi:
 
 | Fayl                          | Maqsad                                             |
 | ----------------------------- | -------------------------------------------------- |
-| `providerRegistry.ts`         | 412-provayder katalogi bo'yicha chat-model reestri |
+| `providerRegistry.ts`         | 477-provayder katalogi bo'yicha chat-model reestri |
 | `providerModels.ts`           | Model taxalluslari, formatni xaritalash            |
 | `constants.ts`                | Vaqt tugashi, chegaralar, holat kodlari            |
 | `defaultThinkingSignature.ts` | Standart Claude fikrlash imzosi                    |

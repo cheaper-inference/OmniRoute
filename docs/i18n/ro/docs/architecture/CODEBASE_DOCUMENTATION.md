@@ -503,7 +503,7 @@ ajutoare per furnizor (scheme pentru instrumente, adaptoare fetch/TTS, gestionar
 `claudeIdentity.ts`
 (ajutor partajat pentru identitate) și `index.ts` (registru).
 
-> Notă: furnizorii care nu sunt enumerați aici sunt deserviți de `default.ts`, folosind executorul generic compatibil cu OpenAI. Catalogul complet al furnizorilor (412 furnizori) se află în
+> Notă: furnizorii care nu sunt enumerați aici sunt deserviți de `default.ts`, folosind executorul generic compatibil cu OpenAI. Catalogul complet al furnizorilor (477 furnizori) se află în
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`

@@ -1409,7 +1409,7 @@ Ang mga teknolohiyang ginamit sa pagbuo ng OmniRoute, ayon sa nakasaad sa [`pack
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x mula 22.22.2, at 24.x hanggang 26.x). Naka-pin ang Bun 1.4.2 para lamang magpatakbo ng ilang build script at isang best-effort na compatibility path; hindi ito suportadong runtime</td></tr>
   <tr><td nowrap><b>Wika</b></td><td>TypeScript 6 para sa app at streaming engine (<code>src/</code> at <code>open-sse/</code>); ang <code>omniroute</code> CLI sa <code>bin/</code> ay ES-module JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, kasama ang vendored na Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite na may WAL journaling sa pamamagitan ng better-sqlite3, na may fallback chain ng driver — 178 module sa <code>src/lib/db/</code>, 269 migration</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite na may WAL journaling sa pamamagitan ng better-sqlite3, na may fallback chain ng driver — 178 module sa <code>src/lib/db/</code>, 271 migration</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>Full-text search na SQLite FTS5 + int8-quantized vector embedding na may typed decay; opsyonal ang Qdrant</td></tr>
   <tr><td nowrap><b>Schema</b></td><td>Zod 4 — mga kontrata ng API at validation ng input/output ng MCP tool</td></tr>
   <tr><td nowrap><b>Protocol</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 tool) + A2A v0.3 (JSON-RPC 2.0 + SSE) na may compatibility ng A2A v1.0 client</td></tr>
@@ -2277,7 +2277,7 @@ Lisensyang MIT - tingnan ang [LICENSE](LICENSE) para sa mga detalye.
 
 **[⬆ Bumalik sa itaas](#omniroute--the-free-ai-gateway)** · Binuo nang may ❤️ para sa open-source na komunidad ng AI.
 
-<sub>Nilikha ni <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.55 · Node ≥22.22.2 · Lisensyang MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Nilikha ni <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Lisensyang MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- Pinagana ang GitHub Discussions para sa Q&A ng komunidad -->

@@ -490,7 +490,7 @@ Dabei werden folgende Elemente verarbeitet:
 
 | Datei                                 | Zweck                                                   |
 | ------------------------------------- | ------------------------------------------------------- |
-| `providerRegistry.ts`                 | Chat-Modell-Registrierung über den 412-Anbieter-Katalog |
+| `providerRegistry.ts`                 | Chat-Modell-Registrierung über den 477-Anbieter-Katalog |
 | `providerModels.ts`                   | Modellaliase, Formatzuordnung                           |
 | `constants.ts`                        | Timeouts, Limits, Statuscodes                           |
 | `defaultThinkingSignature.ts`         | Standard- Claude -Thinking-Signatur                     |
