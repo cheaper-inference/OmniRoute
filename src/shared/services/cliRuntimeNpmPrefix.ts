@@ -37,9 +37,9 @@ export const __resetNpmGlobalPrefixCacheForTests = (): void => {
  * dropped from the copy first; the parent env is left as it is.
  */
 function storeEditionNpmEnv(): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {};
-  for (const [key, value] of Object.entries(process.env)) {
-    if (key.toLowerCase() !== NPM_UPDATE_NOTIFIER_ENV) env[key] = value;
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (key.toLowerCase() === NPM_UPDATE_NOTIFIER_ENV) delete env[key];
   }
   env[NPM_UPDATE_NOTIFIER_ENV] = "false";
   return env;
