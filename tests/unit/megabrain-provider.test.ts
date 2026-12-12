@@ -10,7 +10,9 @@ import { createServer, type Server } from "node:http";
 import { REGISTRY } from "../../open-sse/config/providers/index.ts";
 import { MEGABRAIN_CONFIG } from "../../src/lib/oauth/constants/oauth.ts";
 import PROVIDERS from "../../src/lib/oauth/providers/index.ts";
+import { withOmniRouteSource } from "../../src/lib/oauth/providers/megabrain.ts";
 import { supportsDualAuthProvider } from "../../src/shared/constants/providers.ts";
+import { OAUTH_PROVIDERS } from "../../src/shared/constants/providers/oauth.ts";
 import { isReservedProviderPrefix } from "../../src/shared/constants/reservedProviderPrefixes.ts";
 import {
   classifyProviderError,
@@ -86,10 +88,12 @@ test("device code: Kilo's flow against MegaBrain's host", async () => {
 
   const device = await provider.requestDeviceCode(provider.config);
   assert.equal(device.user_code, "ABCD-EFGH");
+  // Tagged so MegaBrain can attribute the sign-up: the dashboard opens it with rel="noreferrer".
   assert.equal(
     device.verification_uri_complete,
-    "https://app.getmegabrain.com/device-auth?code=ABCD-EFGH"
+    "https://app.getmegabrain.com/device-auth?code=ABCD-EFGH&utm_source=omniroute"
   );
+  assert.equal(device.verification_uri, device.verification_uri_complete);
   assert.equal(device.expires_in, 600);
 
   const pending = await provider.pollToken(provider.config, device.device_code);
@@ -329,4 +333,14 @@ test("a used-up session or week is a cooldown, not a ban", () => {
   );
   assert.notEqual(result, PROVIDER_ERROR_TYPES.FORBIDDEN);
   assert.notEqual(result, PROVIDER_ERROR_TYPES.ACCOUNT_DEACTIVATED);
+});
+
+test("links to MegaBrain carry utm_source=omniroute", () => {
+  assert.equal(OAUTH_PROVIDERS.megabrain.website, "https://getmegabrain.com/?utm_source=omniroute");
+  assert.equal(
+    withOmniRouteSource("https://app.getmegabrain.com/device-auth?code=X&utm_source=other"),
+    "https://app.getmegabrain.com/device-auth?code=X&utm_source=other"
+  );
+  assert.equal(withOmniRouteSource("not a url"), "not a url");
+  assert.equal(withOmniRouteSource(undefined), undefined);
 });

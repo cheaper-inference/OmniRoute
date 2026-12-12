@@ -312,7 +312,7 @@ export const OAUTH_PROVIDERS = {
     icon: "psychology",
     color: "#6D5DF6",
     textIcon: "MB",
-    website: "https://getmegabrain.com",
+    website: "https://getmegabrain.com/?utm_source=omniroute",
     authHint:
       "Sign in with your MegaBrain account (device code), or paste an mb-v1-… MegaBrain API key (add each key as a separate connection to rotate them). A paid plan covers the included models (Auto, GLM, Kimi, MiniMax, Grok, DeepSeek, Qwen) within its session and weekly limits; Claude, GPT and Gemini are paid from the account's credits, from Pro up or with Extra Usage turned on. Address models as mb/<model> or megabrain/<model>.",
   },
