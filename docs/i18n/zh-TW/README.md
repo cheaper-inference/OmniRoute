@@ -1408,7 +1408,7 @@ Linux/systemd Quadlet 設定。
   <tr><td nowrap><b>執行環境</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code>（22.x 從 22.22.2 起，以及 24.x 至 26.x）。Bun 1.4.2 僅固定用於執行少數建置指令碼及盡力而為的相容性路徑；不屬於支援的執行環境</td></tr>
   <tr><td nowrap><b>語言</b></td><td>應用程式與串流引擎（<code>src/</code> 和 <code>open-sse/</code>）使用 TypeScript 6；<code>omniroute</code> CLI 位於 <code>bin/</code>，使用 ES 模組 JavaScript</td></tr>
   <tr><td nowrap><b>框架</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4，搭配內嵌的 Keak CI UI Kit（<code>packages/ui-kit</code>）</td></tr>
-  <tr><td nowrap><b>資料庫</b></td><td>透過 better-sqlite3 使用 WAL 日誌記錄的 SQLite，具備驅動程式備援鏈 — <code>src/lib/db/</code> 中有 178 個模組、269 個移轉</td></tr>
+  <tr><td nowrap><b>資料庫</b></td><td>透過 better-sqlite3 使用 WAL 日誌記錄的 SQLite，具備驅動程式備援鏈 — <code>src/lib/db/</code> 中有 178 個模組、271 個移轉</td></tr>
   <tr><td nowrap><b>記憶體</b></td><td>SQLite FTS5 全文搜尋 + 具類型衰減的 int8 量化向量嵌入；可選用 Qdrant</td></tr>
   <tr><td nowrap><b>結構描述</b></td><td>Zod 4 — API 合約及 MCP 工具輸入／輸出驗證</td></tr>
   <tr><td nowrap><b>通訊協定</b></td><td>MCP（stdio / SSE / Streamable HTTP，110 個工具）+ A2A v0.3（JSON-RPC 2.0 + SSE），並具備 A2A v1.0 用戶端相容性</td></tr>

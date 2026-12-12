@@ -8,6 +8,7 @@ import { registerLazyExecutor, loadRegisteredExecutor, hasRegisteredExecutor } f
 // Type-only: pulls no runtime code, keeps DefaultExecutor the only eager class.
 import type { BaseExecutor } from "./base.ts";
 import { getDefaultExecutor } from "./defaultResolver.ts";
+import { resolveProviderAlias } from "../services/providerAlias.ts";
 
 // R0.3 — declarative built-in table, made LAZY by #11220.
 //
@@ -265,6 +266,10 @@ export async function getExecutor(provider: string): Promise<BaseExecutor> {
     (err as Error & { status?: number }).status = 400;
     throw err;
   }
+  // A provider alias (for example "opencode" for opencode-zen) uses the executor of
+  // the provider it names before falling back to the generic executor.
+  const canonical = resolveProviderAlias(provider);
+  if (canonical && canonical !== provider) return getExecutor(canonical);
   return getDefaultExecutor(provider);
 }
 

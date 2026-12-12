@@ -1,0 +1,1 @@
+- **fix(catalog):** Retire OVHcloud's keyless catalog offers after the annual limit was measured, drop its unavailable coder model, and refresh AI Horde's free worker models ([#22660](https://github.com/cheaper-inference/OmniRoute/pull/22660)).

@@ -186,6 +186,18 @@
       "provider": "Sağlayıcı ID'sine göre filtrele",
       "check": "Yeni bir istek için kota olup olmadığını göster"
     },
+    "agy": {
+      "description": "Yerel olarak oturum açmış Antigravity CLI hesabı için kotayı göster",
+      "json": "Yerel kota yanıtını JSON olarak yazın",
+      "error": {
+        "output": "Antigravity kullanımı text ve JSON destekler. JSON için --output json'u kullanın.",
+        "timeout_value": "Yerçekimine karşı kullanım milisaniye cinsinden pozitif bir --timeout gerektirir.",
+        "not_found": "Anti yerçekimi CLI (agy), PATH bulunamadı. https://antigravity.google/docs/cli/tutorial yükleyin",
+        "timeout": "Antigravity kotası araması zaman aşımına uğradı.",
+        "execution": "Agy kullanımı çalıştırılamadı. {message}",
+        "signal": "agy kullanımı {signal} tarafından kesintiye uğradı."
+      }
+    },
     "logs": {
       "description": "İstek çağrısı günlüklerini göster",
       "limit": "Döndürülecek günlük girdisi sayısı (varsayılan: 100)",
@@ -1225,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "OmniRoute bir kapsayıcıda çalıştığında ve hedef ana bilgisayardan bağlanmadığında bile yapılandırmayı yazın",
+      "unknownTool": "Bilinmeyen araç: {tool}. Desteklenen: {tools}.",
+      "unreadable": "{path} okunamadı: {reason}. Hiçbir şey değişmedi. Dosyayı düzeltin veya elle düzenleyin.",
+      "failed": "İstemci yapılandırması güncellenemedi: {reason}"
+    },
     "contexts": {
       "description": "Sunucu bağlamlarını/profillerini yönet (ekle, kullan, listele, göster, kaldır, yeniden adlandır, dışa aktar, içe aktar)"
+    },
+    "disconnect": {
+      "description": "OmniRoute çalıştırmadan bir istemciyi kendi sağlayıcısına yönlendirin (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} OmniRoute bağlı değil. Değiştirilecek bir şey yok.",
+      "done": "{tool} OmniRoute ile bağlantısı kesildi. Güncellendi: {files}",
+      "noBaseline": "OmniRoute öncesine ait bir yedekleme bulunamadı, bu nedenle OmniRoute ayarları geri yüklenmek yerine kaldırıldı.",
+      "direct": "{tool} artık doğrudan kendi oturum açma işleminizi veya sağlayıcı anahtarınızı kullanıyor. İstekleri OmniRoute bütçelerini, temel politikalarını ve istek günlüklerini atlar ve sağlayıcı hesabınıza faturalandırılır.",
+      "reconnectHint": "Geri dönmek için şunu çalıştırın: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "CLI görüntüleme dilini yönet",
@@ -1240,6 +1266,14 @@
       "unknown": "Bilinmeyen dil kodu: {code}. Kullanılabilir kodları görmek için 'omniroute config lang list' komutunu çalıştırın.",
       "alreadySet": "Dil zaten {code} olarak ayarlı.",
       "envHint": "İpucu: Ortamınızda OMNIROUTE_LANG={code} değişkenini de ayarlayabilirsiniz."
+    },
+    "reconnect": {
+      "description": "Bağlıyken ayarları kaydedilen bir istemciyi tekrar OmniRoute yönlendirin ( OmniRoute durdurulduğunda çalışır)",
+      "alreadyConnected": "{tool} zaten OmniRoute bağlı. Değiştirilecek bir şey yok.",
+      "noSnapshot": "OmniRoute bağlı {tool} yedeği bulunamadı. Kontrol panelinden (CLI Code) veya şunu kullanarak tekrar bağlayın: omniroute config set {toolId}",
+      "done": "{createdAt} kaydedilen ayarlarla {tool} OmniRoute yeniden bağladık. Güncellendi: {files}",
+      "missingKey": "{tool} için kayıtlı OmniRoute anahtarı bulunamadı. Kullanmadan önce OPENAI_API_KEY OmniRoute API anahtarınıza ayarlayın.",
+      "startHint": "İstemciyi kullanmadan önce OmniRoute başlatın: ağ geçidine ulaşılana kadar istekleri başarısız olur."
     }
   },
   "completion": {
@@ -1287,7 +1321,15 @@
     "repair": "Çalışma zamanı dizinindeki yerel bağımlılıkları yeniden yükle",
     "repair_force": "Geçerli olsalar bile yeniden yüklemeyi zorla",
     "clean": "Çalışma zamanı dizinini kaldır (disk alanı açar)",
-    "clean_yes": "Onayı atla"
+    "clean_yes": "Onayı atla",
+    "agy": {
+      "description": "Kurulu Antigravity CLI resmi güncelleyicisini kullanarak güncelleyin",
+      "error": {
+        "not_found": "Anti yerçekimi CLI (agy), PATH bulunamadı. İlk önce onu yükleyin: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Agy güncellemesi çalıştırılamadı: {message}",
+        "signal": "agy güncellemesi {signal} tarafından kesintiye uğradı."
+      }
+    }
   },
   "repl": {
     "description": "LLM ile etkileşimli, çok turlu REPL",

@@ -13,7 +13,7 @@ Pruža jednu krajnju tačku kompatibilnu s OpenAI-jem (`/v1/*`) i usmjerava saob
 
 Ključne mogućnosti:
 
-- API površina kompatibilna s OpenAI-jem za CLI/alate (423 pružalaca usluga, 159 modula izvršitelja)
+- API površina kompatibilna s OpenAI-jem za CLI/alate (477 pružalaca usluga, 159 modula izvršitelja)
 - Prevođenje zahtjeva/odgovora između formata pružalaca usluga
 - Rezervni mehanizam kombinacije modela (sekvenca s više modela)
 - Strukturirani koraci kombinacije (`provider + model + connection`) s izvršnim redoslijedom prema `compositeTiers`

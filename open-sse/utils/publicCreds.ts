@@ -215,6 +215,10 @@ const EMBEDDED_DEFAULTS = {
   ],
   // Muse Code CLI — Meta public OAuth client id (device grant, no secret).
   muse_id: [94, 93, 93, 88, 68, 93, 64, 77, 80, 31, 71, 65, 90, 85, 93, 85],
+  // SenseNova console (signin.sensecore.cn) — public OAuth client id of the
+  // console login (authorization code + PKCE, no secret), used to exchange the
+  // stored refresh token for a console access token.
+  sensenova_id: [1, 2, 24, 8],
 } as const;
 
 export type EmbeddedDefaultKey = keyof typeof EMBEDDED_DEFAULTS;

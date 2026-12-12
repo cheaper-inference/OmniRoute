@@ -1409,7 +1409,7 @@ Linux/systemd Quadlet-ի կարգավորում։
   <tr><td nowrap><b>Կատարման միջավայր</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x՝ 22.22.2-ից սկսած, իսկ 24.x-ից մինչև 26.x)։ Bun 1.4.2-ը ամրագրված է միայն մի քանի build-սկրիպտներ և հնարավորինս համատեղելիության ուղի գործարկելու համար․ այն աջակցվող կատարման միջավայր չէ</td></tr>
   <tr><td nowrap><b>Լեզու</b></td><td>TypeScript 6՝ հավելվածի և հոսքային շարժիչի համար (<code>src/</code> և <code>open-sse/</code>)․ <code>omniroute</code> CLI-ը <code>bin/</code>-ում ES մոդուլային JavaScript է</td></tr>
   <tr><td nowrap><b>Ֆրեյմվորք</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4՝ vendored Keak CI UI Kit-ով (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Տվյալների բազա</b></td><td>SQLite՝ WAL մատյանավորմամբ՝ better-sqlite3-ի միջոցով, դրայվերների փոխարինման շղթայով — <code>src/lib/db/</code>-ում՝ 178 մոդուլ, 269 միգրացիա</td></tr>
+  <tr><td nowrap><b>Տվյալների բազա</b></td><td>SQLite՝ WAL մատյանավորմամբ՝ better-sqlite3-ի միջոցով, դրայվերների փոխարինման շղթայով — <code>src/lib/db/</code>-ում՝ 178 մոդուլ, 271 միգրացիա</td></tr>
   <tr><td nowrap><b>Հիշողություն</b></td><td>SQLite FTS5 ամբողջատեքստային որոնում + int8-քվանտավորված վեկտորային ներկառուցումներ՝ տիպավորված նվազումով․ ընտրովի Qdrant</td></tr>
   <tr><td nowrap><b>Սխեմաներ</b></td><td>Zod 4 — API պայմանագրեր և MCP գործիքների մուտքի/ելքի վավերացում</td></tr>
   <tr><td nowrap><b>Արձանագրություններ</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 գործիք) + A2A v0.3 (JSON-RPC 2.0 + SSE)՝ A2A v1.0 հաճախորդի համատեղելիությամբ</td></tr>

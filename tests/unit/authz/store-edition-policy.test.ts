@@ -75,7 +75,8 @@ test("matches only blocked prefixes at path boundaries and preserves safe method
     "/api/tunnels/tailscale/start-daemon",
     "/api/tunnels/tailscale/disable",
     "/api/version-manager/stop",
-    "/api/version-manager/check-update",
+    "/api/plugins/marketplace/installx",
+    "/api/version-manager/check-updates",
   ]) {
     assert.equal(isStoreEditionBlocked(path, "POST"), false, path);
   }
@@ -177,16 +178,52 @@ test("store edition denies reads across the embedded service API", async (t) => 
       assert.equal(local.code, "STORE_EDITION_DISABLED", path);
     }
   }
-  assert.equal((await evaluate("/api/tunnels/cloudflared", "GET")).allow, true);
+});
+
+for (const [method, path] of [
+  ["POST", "/api/plugins/marketplace/install"],
+  ["GET", "/api/version-manager/check-update"],
+  ["POST", "/api/version-manager/check-update"],
+  ["POST", "/api/plugins%2fmarketplace/%69nstall"],
+  ["GET", "/api/version-manager%5ccheck%2dupdate"],
+]) {
+  test(`store edition blocks ${method} ${path}`, async (t) => {
+    setEnv(t, "OMNIROUTE_STORE_EDITION", "1");
+    setEnv(t, "OMNIROUTE_INTERNAL_SERVICE_TOKEN", "store-edition-test");
+    assert.deepEqual(await evaluate(path, method), {
+      allow: false,
+      status: 403,
+      code: "STORE_EDITION_DISABLED",
+      message: "This feature is unavailable in the Microsoft Store edition.",
+    });
+  });
+}
+
+test("store edition preserves local status reads and plugin management", async (t) => {
+  setEnv(t, "OMNIROUTE_STORE_EDITION", "1");
+  setEnv(t, "OMNIROUTE_INTERNAL_SERVICE_TOKEN", "store-edition-test");
+  for (const path of [
+    "/api/tunnels/cloudflared",
+    "/api/tools/agent-bridge/diagnose",
+    "/api/tools/agent-bridge/cert",
+    "/api/plugins",
+  ]) {
+    assert.equal((await evaluate(path, "GET")).allow, true, path);
+  }
+  assert.equal((await evaluate("/api/plugins", "POST")).allow, true);
 });
 
 test("standard edition still authorizes local management requests", async (t) => {
   setEnv(t, "OMNIROUTE_STORE_EDITION", undefined);
   setEnv(t, "OMNIROUTE_INTERNAL_SERVICE_TOKEN", "store-edition-test");
-  for (const path of blockedMutations) {
+  for (const path of [
+    ...blockedMutations,
+    "/api/plugins/marketplace/install",
+    "/api/version-manager/check-update",
+  ]) {
     assert.equal((await evaluate(path, "POST")).allow, true, path);
   }
-  for (const path of blockedServicePaths) {
+  for (const path of [...blockedServicePaths, "/api/version-manager/check-update"]) {
     assert.equal((await evaluate(path, "GET")).allow, true, path);
   }
 });

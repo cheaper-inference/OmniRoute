@@ -750,6 +750,84 @@
       }
     },
     {
+      "providerId": "nabh-cloud",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://nabh.cloud/pricing/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "50 Free Credits on Signup, Then 50 Every Month",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://nabh.cloud/terms/",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "libertai",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://libertai.io/terms/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "API access is billed against prepaid credits",
+      "tos": {
+        "verdict": "avoid",
+        "url": "https://libertai.io/terms/",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "apertis",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://docs.apertis.ai/help/faq/",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "The FAQ directs users to choose a subscription or add a pay-as-you-go balance before creating an API key.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://apertis.ai/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "modelverse",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.compshare.cn/docs/modelverse/price",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "免费额度：免费5张图片/模型",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.compshare.cn/docs/overview/serviceagreement/user",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "kymaapi",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.kymaapi.com/pricing",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "After email verification, for eligible free-tier models. No card required.",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.kymaapi.com/terms",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
+      "providerId": "atria-asi",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.shlab.org.cn/news/5444294",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "测试期间，每位用户每月可获免费Token，用于调用多元模型与相关科研服务",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://api.atria-asi.ai/",
+        "checkedAt": "2026-12-07"
+      }
+    },
+    {
       "providerId": "wallaby",
       "addedOn": "2026-12-07",
       "discoveredVia": "provider-page",
@@ -5987,6 +6065,276 @@
         }
       ],
       "historicalGaps": []
+    },
+    "nabh-cloud": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nabh.cloud/terms/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nabh.cloud/docs/quickstart/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.nabh.cloud/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nabh.cloud/docs/authentication/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-oss-20b",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://nabh.cloud/docs/quickstart/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gpt-oss-20b",
+            "field": "freeEligibility"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://app.nabh.cloud/models/gpt-oss-20b",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "libertai": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://libertai.io/terms/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.libertai.io/apis/text/usage.html",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.libertai.io/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.libertai.io/apis/text/usage.html",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "apertis": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://apertis.ai/terms",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.apertis.ai/api/utilities/models/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.apertis.ai/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://docs.apertis.ai/api/utilities/models/",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "modelverse": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.compshare.cn/docs/overview/serviceagreement/user",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.compshare.cn/docs/modelverse/models/common/certificate",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.umodelverse.ai/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.compshare.cn/docs/modelverse/models/common/certificate",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "kymaapi": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.kymaapi.com/terms",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://kymaapi.com/transcription",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://kymaapi.com/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://kymaapi.com/transcription",
+          "checkedAt": "2026-12-07"
+        }
+      ]
+    },
+    "atria-asi": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://api.atria-asi.ai/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/atria-asi/Atria-Dawn#deployment",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://discovery-api.intern-ai.org.cn/v1/models",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/atria-asi/Atria-Dawn#deployment",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Atria-Dawn",
+            "field": "id"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://github.com/atria-asi/Atria-Dawn#deployment",
+          "checkedAt": "2026-12-07"
+        }
+      ]
     },
     "sensenova": {
       "evidence": [

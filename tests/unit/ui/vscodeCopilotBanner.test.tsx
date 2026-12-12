@@ -9,6 +9,7 @@ import React from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { StoreEditionProvider } from "@/shared/hooks/useStoreEdition";
 
 const STORAGE_KEY = "omniroute-vscode-copilot-banner-dismissed-v1";
 const MARKETPLACE_URL =
@@ -16,7 +17,7 @@ const MARKETPLACE_URL =
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
 
-async function renderBanner(): Promise<HTMLDivElement> {
+async function renderBanner(storeEdition = false): Promise<HTMLDivElement> {
   const { default: VscodeCopilotBanner } =
     await import("../../../src/app/(dashboard)/dashboard/VscodeCopilotBanner");
 
@@ -24,7 +25,10 @@ async function renderBanner(): Promise<HTMLDivElement> {
   document.body.appendChild(container);
   const root = createRoot(container);
   act(() => {
-    root.render(<VscodeCopilotBanner />);
+    const banner = <VscodeCopilotBanner />;
+    root.render(
+      storeEdition ? <StoreEditionProvider value={true}>{banner}</StoreEditionProvider> : banner
+    );
   });
   return container;
 }
@@ -63,6 +67,11 @@ describe("VscodeCopilotBanner", () => {
     expect(cta?.className).toContain("ci-button");
     expect(cta?.className).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     expect(cta?.className).not.toContain("text-white");
+  });
+
+  it("renders nothing in the Microsoft Store edition", async () => {
+    const container = await renderBanner(true);
+    expect(container.innerHTML).toBe("");
   });
 
   it("shows the Open VSX secondary note near the CTA", async () => {

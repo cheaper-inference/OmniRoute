@@ -1047,8 +1047,16 @@ The provider circuit breaker, connection cooldown, and model lockout all run ins
 gateway. If the client cannot reach the gateway, it gets a connection error. OmniRoute cannot
 intercept that failure. The client decides whether to retry and what message to show.
 
-OmniRoute currently provides no client-side fallback and defines no policy for it. Configure
-any alternate route in the client or in front of the gateway.
+OmniRoute fails fast and ships no automatic client-side fallback. Sending requests straight to a
+provider while the gateway is down would skip budgets, key policies, guardrails and request
+logs, and would bill the user's own provider account without notice. To use a client without
+OmniRoute, switch it explicitly:
+
+- `omniroute config disconnect claude` (or `codex`) points the client back to its own provider.
+  It works with the gateway stopped: it edits only the client's configuration file and reuses
+  the backups in `<DATA_DIR>/backups/<tool>/`.
+- `omniroute config reconnect claude` (or `codex`) points the client back to OmniRoute with the
+  settings saved while it was connected.
 
 - `GET /api/health` checks liveness without authentication.
 - `GET /api/health/ping` checks readiness, including whether the database responds.

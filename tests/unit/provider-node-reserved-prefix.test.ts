@@ -265,6 +265,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("cloudgpu"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("cgpu"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("subq"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("nace"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("llmtr"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("martllm"), true);

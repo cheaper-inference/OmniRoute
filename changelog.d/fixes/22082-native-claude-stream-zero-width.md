@@ -1,0 +1,1 @@
+- **fix(sse):** native Claude SSE passthrough removes the request-side obfuscation joiner from streamed text, including a joiner that arrives in its own delta or in a final frame without a trailing newline; emoji and Persian joiners, signed thinking turns and tool-call arguments are left unchanged ([#22082](https://github.com/cheaper-inference/OmniRoute/issues/22082))

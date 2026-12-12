@@ -13,7 +13,7 @@ Se tarjoaa yhden OpenAI-yhteensopivan päätepisteen (`/v1/*`) ja reitittää li
 
 Keskeiset ominaisuudet:
 
-- OpenAI-yhteensopiva API-pinta CLI-työkaluille (423 palveluntarjoajaa, 159 suoritusmoduulia)
+- OpenAI-yhteensopiva API-pinta CLI-työkaluille (477 palveluntarjoajaa, 159 suoritusmoduulia)
 - Pyyntöjen ja vastausten käännös palveluntarjoajien muotojen välillä
 - Malliyhdistelmän varajärjestely (usean mallin sarja)
 - Rakenteiset yhdistelmävaiheet (`provider + model + connection`), joiden suoritusjärjestys määräytyy ajonaikaisesti kohteen `compositeTiers` perusteella

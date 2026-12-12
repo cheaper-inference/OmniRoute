@@ -27,6 +27,17 @@ export const BASE_RED_LABEL = "base-red";
 export const BASE_RED_TITLE_PREFIX = "🔴 Release branch not green: ";
 export const FREEZE_LABEL = "release-freeze";
 
+/**
+ * Temporary repository label that carries a class approval:
+ * `omni-queue-class-<pull number>-<first 12 hex of the evaluated head>`.
+ * The pull number keeps two pull requests that share a head from sharing a token.
+ */
+export const CLASS_TOKEN_LABEL = /^omni-queue-class-[1-9]\d*-[0-9a-f]{12}$/;
+/** Round-2 shape `omni-queue-class-<head12>`. The CLI still reports one as stale. */
+export const LEGACY_CLASS_TOKEN_LABEL = /^omni-queue-class-[0-9a-f]{12}$/;
+export const classTokenLabel = (number, sha) =>
+  `omni-queue-class-${number}-${String(sha).slice(0, 12)}`;
+
 /** Number of history events kept in the state document (oldest dropped first). */
 export const HISTORY_LIMIT = 200;
 export const ALERTED_EPISODES_LIMIT = 50;

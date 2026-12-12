@@ -25,7 +25,7 @@ import type { FreeModelBudget } from "./freeModelCatalog.ts";
  * rewrites file timestamps on every deploy, which would report a months-old
  * catalog as "updated today". Bump this whenever the entries below change.
  */
-export const FREE_CATALOG_CURATED_AT = "2026-12-07";
+export const FREE_CATALOG_CURATED_AT = "2026-12-10";
 
 export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: api-public https://agentrouter.org/api/status (2026-11-28), the JSON the signup page reads — FAQ
@@ -621,11 +621,15 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // per-model source records and limitations in free-catalog-evidence.json.
   { provider: "tokenharbor", modelId: "deepseek-v4.1-flash:free", displayName: "DeepSeek V4.1 Flash (Token Harbor free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "tokenharbor-free", tos: "caution" },
   { provider: "tokenharbor", modelId: "mimo-v2.6-flash:free", displayName: "MiMo V2.6 Flash (Token Harbor free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "tokenharbor-free", tos: "caution" },
-  { provider: "ovhcloud", modelId: "gpt-oss-120b", displayName: "GPT-OSS 120B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "ovhcloud-anon", tos: "ok" },
-  { provider: "ovhcloud", modelId: "gpt-oss-20b", displayName: "GPT-OSS 20B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "ovhcloud-anon", tos: "ok" },
-  { provider: "ovhcloud", modelId: "Qwen3.6-27B", displayName: "Qwen3.6 27B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "ovhcloud-anon", tos: "ok" },
-  { provider: "ovhcloud", modelId: "Mistral-Small-3.2-24B-Instruct-2506", displayName: "Mistral Small 3.2 24B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "ovhcloud-anon", tos: "ok" },
-  { provider: "ovhcloud", modelId: "Qwen2.5-VL-72B-Instruct", displayName: "Qwen2.5 VL 72B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "ovhcloud-anon", tos: "ok" },
+  // evidence: api-public https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions (2026-12-10)
+  // An anonymous Qwen3.6-27B request returned 200 with x-ratelimit-limit-year: 1 and
+  // x-ratelimit-remaining-year: 0. The exhausted gpt-oss-20b returned 429 with retry-after: 1819893.
+  // Anonymous access is limited to one request per model, per IP, per year; keyed usage is billed.
+  { provider: "ovhcloud", modelId: "gpt-oss-120b", displayName: "GPT-OSS 120B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "ovhcloud-anon", tos: "ok" },
+  { provider: "ovhcloud", modelId: "gpt-oss-20b", displayName: "GPT-OSS 20B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "ovhcloud-anon", tos: "ok" },
+  { provider: "ovhcloud", modelId: "Qwen3.6-27B", displayName: "Qwen3.6 27B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "ovhcloud-anon", tos: "ok" },
+  { provider: "ovhcloud", modelId: "Mistral-Small-3.2-24B-Instruct-2506", displayName: "Mistral Small 3.2 24B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "ovhcloud-anon", tos: "ok" },
+  { provider: "ovhcloud", modelId: "Qwen2.5-VL-72B-Instruct", displayName: "Qwen2.5 VL 72B (OVH anonymous)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "ovhcloud-anon", tos: "ok" },
   // evidence: public-page https://wiki.agnes-ai.com/en/docs/pricing.md (2026-12-02)
   // Zero price applies to default-user trials. Section 8.2 permits use of client data for training.
   // https://wiki.agnes-ai.com/en/docs/terms-of-service.md (2026-12-02)
@@ -654,9 +658,11 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "aihorde", modelId: "aphrodite/TheDrummer/Cydonia-24B-v4.3", displayName: "Cydonia 24B (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "aihorde-anon", tos: "ok" },
   { provider: "aihorde", modelId: "aphrodite/TheDrummer/Skyfall-31B-v4.2", displayName: "Skyfall 31B (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "aihorde-anon", tos: "ok" },
   { provider: "aihorde", modelId: "google/gemma-4-31b", displayName: "Gemma 4 31B (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "aihorde-anon", tos: "ok" },
+  // evidence: api-public https://aihorde.net/api/v2/status/models?type=text (2026-12-10)
+  // Qwen Flash Next is absent; Apertus has one worker and Llama Instruct has seven (Q4_K_M has two).
+  { provider: "aihorde", modelId: "Qwen/Qwen3.8-Flash-Next", displayName: "Qwen3.8 Flash Next (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "aihorde-anon", tos: "ok" },
   { provider: "aihorde", modelId: "koboldcpp/Apertus-v1.5-8B", displayName: "Apertus v1.5 8B (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "aihorde-anon", tos: "ok" },
-  { provider: "aihorde", modelId: "koboldcpp/Llama-3.2-3B-Instruct-Q4_K_M", displayName: "Llama 3.2 3B Instruct (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "aihorde-anon", tos: "ok" },
-  { provider: "aihorde", modelId: "Qwen/Qwen3.8-Flash-Next", displayName: "Qwen3.8 Flash Next (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "aihorde-anon", tos: "ok" },
+  { provider: "aihorde", modelId: "koboldcpp/Llama-3.2-3B-Instruct", displayName: "Llama 3.2 3B Instruct (AI Horde)", monthlyTokens: 0, creditTokens: 0, freeType: "keyless", poolKey: "aihorde-anon", tos: "ok" },
   // evidence: public-page https://ainative.studio/pricing (2026-11-23) — "Start the Hobbyist plan — 3-day trial,
   // then $5/mo". Retired on 2026-11-23 (uncapped, so no ledger row).
   { provider: "ainative", modelId: "qwen3-235b-cerebras", displayName: "Qwen3 235B (Cerebras)", monthlyTokens: 0, creditTokens: 0, freeType: "discontinued", poolKey: "ainative-free", tos: "caution" },
@@ -1124,4 +1130,12 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: public-page https://www.siliconflow.cn/news/aa52fbe4-3577-4929-8934-b4f3d4981e91 (2026-12-04)
   // Identity gate: https://api-docs.siliconflow.cn/docs/userguide/faqs/rate-limit-and-upgradation
   { provider: "siliconflow-cn", modelId: "Qwen/Qwen3.5-9B", displayName: "Qwen3.5-9B (signup credit)", monthlyTokens: 0, creditTokens: 0, freeType: "one-time-initial", poolKey: "siliconflow-cn-signup", tos: "caution", gates: ["kyc", "new-accounts-only"] },
+  // evidence: public-page https://docs.hanzo.ai/docs/agents/ (2026-12-07).
+  // Personal Free account, no card. 50 requests/day × 800 estimated tokens/request × 30 days.
+  { provider: "hanzo", modelId: "enso-auto", displayName: "Enso Auto", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "hanzo-free", tos: "caution" },
+
+  // evidence: public-page https://nabh.cloud/pricing/ and https://nabh.cloud/docs/quickstart/ (2026-12-07).
+  // The Free plan for gpt-oss-20b has account-wide limits of 500 requests/day and 5 requests/min.
+  // Requests spend prepaid credits, so the rate limits do not grant a monthly token allowance.
+  { provider: "nabh-cloud", modelId: "gpt-oss-20b", displayName: "GPT OSS 20B (Free Tier)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-daily", poolKey: "nabh-cloud-free", tos: "caution" },
 ];
