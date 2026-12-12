@@ -191,7 +191,11 @@ async function buildHistoryContext(body: JsonRecord): Promise<ResponsesWsHistory
 
 function buildCallLogEntry(body: JsonRecord, context: ResponsesWsHistoryContext): JsonRecord {
   return {
-    id: toStringOrNull(body.sessionId) || undefined,
+    // A socket can serve several segments. Let the store allocate a distinct
+    // row for each while retaining the common logical turn and client session.
+    id: body.logicalTurnId ? undefined : toStringOrNull(body.sessionId) || undefined,
+    correlationId: toStringOrNull(body.logicalTurnId),
+    clientSessionId: toStringOrNull(body.sessionId),
     timestamp: context.timestamp,
     method: "WEBSOCKET",
     path: context.path,

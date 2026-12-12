@@ -1,5 +1,6 @@
 "use client";
 
+import { observeStrip } from "@/lib/playground/chatReader";
 import Icon from "@/shared/components/Icon";
 
 import { useTranslations } from "next-intl";
@@ -74,11 +75,17 @@ export default function ImageResultsInline({ images }: { images: PlaygroundImage
       <p className="ci-eyebrow" data-weight="medium">
         {t("imagesGenerated", { count: safeImages.length })}
       </p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div
+        ref={(node) => (node ? observeStrip(node) : undefined)}
+        role="region"
+        tabIndex={0}
+        aria-label={t("imagesGenerated", { count: safeImages.length })}
+        className="flex max-w-full gap-3 overflow-x-auto"
+      >
         {safeImages.map((image, index) => (
           <div
             key={index}
-            className="relative group rounded-lg overflow-hidden border border-border"
+            className="relative group w-full shrink-0 rounded-lg overflow-hidden border border-border sm:max-w-96"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

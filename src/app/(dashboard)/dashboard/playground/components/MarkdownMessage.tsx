@@ -11,6 +11,7 @@ import {
 } from "@omniroute/ui-kit/table";
 import { useTranslations } from "next-intl";
 import React from "react";
+import { inlineMath, copySelection } from "./RenderedText";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Components } from "react-markdown";
@@ -46,135 +47,140 @@ function MarkdownTable({ children }: { children?: React.ReactNode }) {
  *   is not installed; install it if needed in a future iteration).
  * - remark-gfm enables tables, strikethrough, task lists (GFM extensions).
  */
-export default function MarkdownMessage({ content, className }: MarkdownMessageProps) {
-  const components: Components = {
-    // Code blocks and inline code — rendered as <pre><code> without syntax highlighting
-    code({ className: codeClassName, children, ...props }) {
-      // Extract language from className (e.g., "language-js" → "js")
-      const match = /language-(\w+)/.exec(codeClassName ?? "");
-      const language = match ? match[1] : undefined;
-      const isBlock = codeClassName != null;
 
-      if (isBlock) {
-        return (
-          <pre
-            className="overflow-x-auto rounded bg-surface-2 p-3 text-sm text-text-muted my-2"
-            data-language={language}
-          >
-            <code className={codeClassName ?? ""} {...props}>
-              {children}
-            </code>
-          </pre>
-        );
-      }
+const components: Components = {
+  // Code blocks and inline code — rendered as <pre><code> without syntax highlighting
+  code({ className: codeClassName, children, ...props }) {
+    // Extract language from className (e.g., "language-js" → "js")
+    const match = /language-(\w+)/.exec(codeClassName ?? "");
+    const language = match ? match[1] : undefined;
+    const isBlock = codeClassName != null;
 
-      // Inline code
+    if (isBlock) {
       return (
-        <code
-          className="rounded bg-bg-subtle px-1 py-0.5 text-sm font-mono text-text-muted"
-          {...props}
+        <pre
+          className="overflow-x-auto rounded bg-surface-2 p-3 text-sm text-text-muted my-2"
+          data-language={language}
         >
-          {children}
-        </code>
+          <code className={codeClassName ?? ""} {...props}>
+            {children}
+          </code>
+        </pre>
       );
-    },
+    }
 
-    // Tables (GFM) — kit Table primitives
-    table({ children }) {
-      return <MarkdownTable>{children}</MarkdownTable>;
-    },
-    thead({ children }) {
-      return <TableHeader>{children}</TableHeader>;
-    },
-    tbody({ children }) {
-      return <TableBody>{children}</TableBody>;
-    },
-    tr({ children }) {
-      return <TableRow>{children}</TableRow>;
-    },
-    th({ children }) {
-      return <TableHead>{children}</TableHead>;
-    },
-    td({ children }) {
-      return <TableCell>{children}</TableCell>;
-    },
+    // Inline code
+    return (
+      <code
+        className="rounded bg-bg-subtle px-1 py-0.5 text-sm font-mono text-text-muted"
+        {...props}
+      >
+        {children}
+      </code>
+    );
+  },
 
-    // Links — open in new tab with rel noopener for security
-    a({ href, children }) {
-      return (
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-info underline hover:no-underline"
-        >
-          {children}
-        </a>
-      );
-    },
+  // Tables (GFM) — kit Table primitives
+  table({ children }) {
+    return <MarkdownTable>{children}</MarkdownTable>;
+  },
+  thead({ children }) {
+    return <TableHeader>{children}</TableHeader>;
+  },
+  tbody({ children }) {
+    return <TableBody>{children}</TableBody>;
+  },
+  tr({ children }) {
+    return <TableRow>{children}</TableRow>;
+  },
+  th({ children }) {
+    return <TableHead>{children}</TableHead>;
+  },
+  td({ children }) {
+    return <TableCell>{children}</TableCell>;
+  },
 
-    // Lists
-    ul({ children }) {
-      return <ul className="list-disc list-inside my-1 space-y-0.5">{children}</ul>;
-    },
-    ol({ children }) {
-      return <ol className="list-decimal list-inside my-1 space-y-0.5">{children}</ol>;
-    },
-    li({ children }) {
-      return <li className="leading-relaxed">{children}</li>;
-    },
+  // Links — open in new tab with rel noopener for security
+  a({ href, children }) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-info underline hover:no-underline"
+      >
+        {children}
+      </a>
+    );
+  },
 
-    // Paragraphs
-    p({ children }) {
-      return <p className="my-1 leading-relaxed">{children}</p>;
-    },
+  // Lists
+  ul({ children }) {
+    return <ul className="list-disc list-inside my-1 space-y-0.5">{children}</ul>;
+  },
+  ol({ children, start }) {
+    return (
+      <ol start={start} className="list-decimal list-inside my-1 space-y-0.5">
+        {children}
+      </ol>
+    );
+  },
+  li({ children }) {
+    return <li className="leading-relaxed">{inlineMath(children)}</li>;
+  },
 
-    // Headings
-    h1({ children }) {
-      return <h1 className="text-2xl my-2">{children}</h1>;
-    },
-    h2({ children }) {
-      return <h2 className="text-xl my-2">{children}</h2>;
-    },
-    h3({ children }) {
-      return <h3 className="text-lg my-1.5">{children}</h3>;
-    },
-    h4({ children }) {
-      return <h4 className="text-base my-1">{children}</h4>;
-    },
+  // Paragraphs
+  p({ children }) {
+    return <p className="my-1 leading-relaxed">{inlineMath(children)}</p>;
+  },
 
-    // Blockquotes
-    blockquote({ children }) {
-      return (
-        <blockquote className="border-l-4 border-border pl-3 italic text-text-muted my-2">
-          {children}
-        </blockquote>
-      );
-    },
+  // Headings
+  h1({ children }) {
+    return <h1 className="text-2xl my-2">{children}</h1>;
+  },
+  h2({ children }) {
+    return <h2 className="text-xl my-2">{children}</h2>;
+  },
+  h3({ children }) {
+    return <h3 className="text-lg my-1.5">{children}</h3>;
+  },
+  h4({ children }) {
+    return <h4 className="text-base my-1">{children}</h4>;
+  },
 
-    // Horizontal rule
-    hr() {
-      return <hr className="my-3 border-border" />;
-    },
+  // Blockquotes
+  blockquote({ children }) {
+    return (
+      <blockquote className="border-l-4 border-border pl-3 italic text-text-muted my-2">
+        {children}
+      </blockquote>
+    );
+  },
 
-    // Strong / emphasis
-    strong({ children }) {
-      return <strong className="font-semibold">{children}</strong>;
-    },
-    em({ children }) {
-      return <em className="italic">{children}</em>;
-    },
-  };
+  // Horizontal rule
+  hr() {
+    return <hr className="my-3 border-border" />;
+  },
 
+  // Strong / emphasis
+  strong({ children }) {
+    return <strong className="font-semibold">{children}</strong>;
+  },
+  em({ children }) {
+    return <em className="italic">{children}</em>;
+  },
+};
+
+export default React.memo(function MarkdownMessage({ content, className }: MarkdownMessageProps) {
   return (
     // break-words: long unspaced runs (raw JSON, ids, tokens) have no natural
     // wrap point, so without it they overflow their container instead of
     // wrapping — invisible in a wide full-page layout, glaring in a narrower
     // one (e.g. the conversation tree modal).
-    <div className={`break-words ${className ?? ""}`}>
+    <div onCopy={copySelection} dir="auto" className={`break-words ${className ?? ""}`}>
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
         {content}
       </ReactMarkdown>
     </div>
   );
-}
+});
