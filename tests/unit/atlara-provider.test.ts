@@ -6,6 +6,7 @@ import { getExecutor } from "../../open-sse/executors/index.ts";
 import { GET as discoverModels } from "../../src/app/api/providers/[id]/models/route.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { createProviderConnection } from "../../src/lib/db/providers.ts";
+import { validateProviderApiKey } from "../../src/lib/providers/validation.ts";
 import { isValidModel } from "../../src/shared/constants/models.ts";
 import { AGGREGATOR_PROVIDER_IDS, APIKEY_PROVIDERS } from "../../src/shared/constants/providers.ts";
 import { getModelInfo } from "../../src/sse/services/model.ts";
@@ -97,4 +98,36 @@ test("Atlara discovers models with Bearer auth and dispatches a discovered ID ve
     { url: modelsUrl, method: "GET", authorization: `Bearer ${apiKey}` },
     { url: chatUrl, method: "POST", authorization: `Bearer ${apiKey}` },
   ]);
+});
+
+test("Atlara surfaces an upstream 401 to the caller", async (t) => {
+  const badKey = "atlara-invalid-key";
+  const upstreamError = { error: { message: "Invalid API key", type: "authentication_error" } };
+  const calls: Array<{ url: string; authorization: string | null }> = [];
+  t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    if (new URL(request.url).pathname.includes("__readiness_probe__")) {
+      return new Response(null, { status: 404 });
+    }
+    calls.push({ url: request.url, authorization: request.headers.get("Authorization") });
+    return Response.json(upstreamError, { status: 401 });
+  });
+
+  const validation = await validateProviderApiKey({ provider: "atlara", apiKey: badKey });
+  assert.equal(validation.valid, false);
+  assert.equal(validation.error, "Invalid API key");
+
+  const executor = await getExecutor("atlara");
+  const result = await executor.execute({
+    model: modelId,
+    body: { model: modelId, messages: [{ role: "user", content: "Hi" }] },
+    stream: false,
+    credentials: { apiKey: badKey },
+  });
+  const upstreamResponse = result instanceof Response ? result : result.response;
+  assert.equal(upstreamResponse.status, 401);
+  assert.deepEqual(await upstreamResponse.json(), upstreamError);
+  assert.ok(calls.length > 0);
+  for (const call of calls) assert.equal(call.authorization, `Bearer ${badKey}`);
+  assert.ok(calls.some(({ url }) => url === chatUrl));
 });
