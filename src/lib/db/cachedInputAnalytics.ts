@@ -1,3 +1,4 @@
+import { cacheReadSubtotalSql, cacheReadUnknownCountSql } from "./cacheReadSql";
 import { getDbInstance } from "./core";
 import { buildUnifiedSource, type BuildUnifiedSourceOptions } from "./usageAnalytics/sources";
 
@@ -7,11 +8,15 @@ export type CachedInputMeasurement = {
   cachedInputTokensComplete: boolean;
 };
 
+type MeasurementTotal = Omit<CachedInputMeasurement, "knownFreshInputTokens"> & {
+  knownFreshInputTokens: number | null;
+};
+
 type MeasurementRow = {
   provider?: string;
   model?: string;
   cachedInputTokens: number | null;
-  knownFreshInputTokens: number;
+  knownFreshInputTokens: number | null;
   cachedInputTokensComplete: number;
 };
 
@@ -25,9 +30,14 @@ export function getCachedInputAnalytics(
 } {
   const { unifiedSource, unifiedParams } = buildUnifiedSource(options);
   const db = getDbInstance();
-  const columns = `SUM(cached_input_tokens) as cachedInputTokens,
-    COALESCE(SUM(known_fresh_input), 0) as knownFreshInputTokens,
-    COALESCE(SUM(cached_input_unknown_requests), 0) = 0 as cachedInputTokensComplete`;
+  const unknownCount = cacheReadUnknownCountSql(
+    "cached_input_tokens",
+    "COALESCE(SUM(cached_input_unknown_requests), 0)",
+    "SUM(requests)"
+  );
+  const columns = `${cacheReadSubtotalSql("cached_input_tokens")} as cachedInputTokens,
+    ${cacheReadSubtotalSql("known_fresh_input")} as knownFreshInputTokens,
+    ${unknownCount} = 0 as cachedInputTokensComplete`;
   const summary = db
     .prepare(`SELECT ${columns} FROM ${unifiedSource} AS _u`)
     .get(unifiedParams) as MeasurementRow;
@@ -36,7 +46,7 @@ export function getCachedInputAnalytics(
     .all(unifiedParams) as MeasurementRow[];
   const filteredHistoryMissing = keyFilteredHistoryMissing(options);
   const modelOf = (row: MeasurementRow) => normalizeModel((row.model ?? "unknown").toLowerCase());
-  const models = new Map<string, CachedInputMeasurement & { model: string }>();
+  const models = new Map<string, MeasurementTotal & { model: string }>();
   for (const row of rows) {
     const model = modelOf(row);
     const existing = models.get(model) ?? {
@@ -50,7 +60,7 @@ export function getCachedInputAnalytics(
       `SELECT provider, model, ${columns} FROM ${unifiedSource} AS _u GROUP BY provider, model`
     )
     .all(unifiedParams) as MeasurementRow[];
-  const byProviderModel = new Map<string, CachedInputMeasurement>();
+  const byProviderModel = new Map<string, MeasurementTotal>();
   for (const row of providerRows) {
     const key = `${(row.provider ?? "unknown").toLowerCase()}:${modelOf(row)}`;
     const existing = byProviderModel.get(key) ?? emptyMeasurement(filteredHistoryMissing);
@@ -63,12 +73,14 @@ export function getCachedInputAnalytics(
       cachedInputTokensComplete:
         !filteredHistoryMissing && Boolean(summary?.cachedInputTokensComplete ?? true),
     },
-    byModel: Array.from(models.values()),
-    byProviderModel,
+    byModel: Array.from(models.values(), boundMeasurement),
+    byProviderModel: new Map(
+      Array.from(byProviderModel, ([key, row]) => [key, boundMeasurement(row)])
+    ),
   };
 }
 
-function emptyMeasurement(filteredHistoryMissing: boolean): CachedInputMeasurement {
+function emptyMeasurement(filteredHistoryMissing: boolean): MeasurementTotal {
   return {
     cachedInputTokens: null,
     knownFreshInputTokens: 0,
@@ -76,12 +88,28 @@ function emptyMeasurement(filteredHistoryMissing: boolean): CachedInputMeasureme
   };
 }
 
-function addMeasurement<T extends CachedInputMeasurement>(existing: T, row: MeasurementRow): T {
+function addMeasurement<T extends MeasurementTotal>(existing: T, row: MeasurementRow): T {
   if (row.cachedInputTokens !== null)
     existing.cachedInputTokens = (existing.cachedInputTokens ?? 0) + row.cachedInputTokens;
-  existing.knownFreshInputTokens += row.knownFreshInputTokens;
+  // A SQL group can already have overflowed before model aliases are combined.
+  existing.knownFreshInputTokens =
+    existing.knownFreshInputTokens === null || row.knownFreshInputTokens === null
+      ? null
+      : existing.knownFreshInputTokens + row.knownFreshInputTokens;
   existing.cachedInputTokensComplete &&= Boolean(row.cachedInputTokensComplete);
   return existing;
+}
+
+function boundMeasurement<T extends MeasurementTotal>(measurement: T): T & CachedInputMeasurement {
+  if (
+    measurement.cachedInputTokens !== null &&
+    !Number.isSafeInteger(measurement.cachedInputTokens)
+  ) {
+    measurement.cachedInputTokens = null;
+    measurement.cachedInputTokensComplete = false;
+  }
+  const fresh = measurement.knownFreshInputTokens;
+  return { ...measurement, knownFreshInputTokens: Number.isSafeInteger(fresh) ? (fresh ?? 0) : 0 };
 }
 
 // Key-filtered history omits archives because they contain no key identity.

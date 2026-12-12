@@ -1,3 +1,10 @@
+import {
+  RAW_CACHE_READ_SQL,
+  archivedCacheUnknownSql,
+  cacheReadSubtotalSql,
+  cacheReadUnknownCountSql,
+  validCacheReadSql,
+} from "../db/cacheReadSql";
 import { ESTIMATED_USAGE_SQL, UNKNOWN_USAGE_SQL } from "../db/usageEvidenceAggregates";
 /**
  * Aggregation utility functions for usage data summarization.
@@ -180,6 +187,15 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
 
   try {
     const rollupStartedAt = new Date().toISOString();
+    const teamCacheRead = validCacheReadSql("uh.tokens_cache_read");
+    const teamShapeTokens = `COALESCE(tokens_input,0), COALESCE(tokens_output,0),
+      COALESCE((${RAW_CACHE_READ_SQL}),0), COALESCE(tokens_cache_creation,0), COALESCE(tokens_reasoning,0)`;
+    const mergedTeamCacheRead = (column: string) => {
+      const previous = validCacheReadSql(`daily_team_usage_summary.${column}`);
+      const sum = `COALESCE((${previous}), 0) + excluded.${column}`;
+      return `CASE WHEN ${sum} <= ${Number.MAX_SAFE_INTEGER} THEN ${sum} ELSE 0 END`;
+    };
+    // The shape map preserves unpriced requests independently of the numeric subtotal.
     const teamAggregateQuery = `
       WITH shape_counts AS (
         SELECT billing_team_id AS team_id,
@@ -189,12 +205,14 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
           COALESCE(NULLIF(LOWER(model), ''), '__unknown_model__') AS model,
           COALESCE(NULLIF(service_tier, ''), 'standard') AS service_tier,
           DATE(timestamp) AS date,
-          CASE WHEN provider_cost_usd IS NULL AND calculated_cost_usd IS NULL
-            AND endpoint IS NULL AND billing_unit IS NULL THEN
-            json_array(COALESCE(tokens_input,0), COALESCE(tokens_output,0), COALESCE(tokens_cache_read,0), COALESCE(tokens_cache_creation,0), COALESCE(tokens_reasoning,0))
-          ELSE json_array(COALESCE(tokens_input,0), COALESCE(tokens_output,0),
-            COALESCE(tokens_cache_read,0), COALESCE(tokens_cache_creation,0), COALESCE(tokens_reasoning,0),
-            provider_cost_usd, calculated_cost_usd, endpoint, billing_unit) END AS shape,
+          CASE
+            WHEN tokens_cache_read IS NOT NULL AND (${RAW_CACHE_READ_SQL}) IS NULL
+              AND COALESCE(provider_cost_usd, calculated_cost_usd) IS NULL THEN 'legacy_invalid'
+            WHEN provider_cost_usd IS NULL AND calculated_cost_usd IS NULL
+              AND endpoint IS NULL AND billing_unit IS NULL THEN json_array(${teamShapeTokens})
+            ELSE json_array(${teamShapeTokens},
+              provider_cost_usd, calculated_cost_usd, endpoint, billing_unit)
+          END AS shape,
           COUNT(*) AS count_all,
           SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) AS count_success
         FROM usage_history
@@ -231,12 +249,12 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
         COALESCE(SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END), 0),
         COALESCE(SUM(uh.tokens_input), 0),
         COALESCE(SUM(uh.tokens_output), 0),
-        COALESCE(SUM(uh.tokens_cache_read), 0),
+        COALESCE(${cacheReadSubtotalSql(teamCacheRead)}, 0),
         COALESCE(SUM(uh.tokens_cache_creation), 0),
         COALESCE(SUM(uh.tokens_reasoning), 0),
         COALESCE(SUM(CASE WHEN uh.success = 1 THEN uh.tokens_input ELSE 0 END), 0),
         COALESCE(SUM(CASE WHEN uh.success = 1 THEN uh.tokens_output ELSE 0 END), 0),
-        COALESCE(SUM(CASE WHEN uh.success = 1 THEN uh.tokens_cache_read ELSE 0 END), 0),
+        COALESCE(${cacheReadSubtotalSql(`CASE WHEN uh.success = 1 THEN ${teamCacheRead} END`)}, 0),
         COALESCE(SUM(CASE WHEN uh.success = 1 THEN uh.tokens_cache_creation ELSE 0 END), 0),
         COALESCE(SUM(CASE WHEN uh.success = 1 THEN uh.tokens_reasoning ELSE 0 END), 0),
         grouped_shapes.token_shapes_json, grouped_shapes.successful_token_shapes_json
@@ -260,12 +278,12 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
         successful_requests = daily_team_usage_summary.successful_requests + excluded.successful_requests,
         total_input_tokens = daily_team_usage_summary.total_input_tokens + excluded.total_input_tokens,
         total_output_tokens = daily_team_usage_summary.total_output_tokens + excluded.total_output_tokens,
-        total_cache_read_tokens = daily_team_usage_summary.total_cache_read_tokens + excluded.total_cache_read_tokens,
+        total_cache_read_tokens = ${mergedTeamCacheRead("total_cache_read_tokens")},
         total_cache_creation_tokens = daily_team_usage_summary.total_cache_creation_tokens + excluded.total_cache_creation_tokens,
         total_reasoning_tokens = daily_team_usage_summary.total_reasoning_tokens + excluded.total_reasoning_tokens,
         successful_input_tokens = daily_team_usage_summary.successful_input_tokens + excluded.successful_input_tokens,
         successful_output_tokens = daily_team_usage_summary.successful_output_tokens + excluded.successful_output_tokens,
-        successful_cache_read_tokens = daily_team_usage_summary.successful_cache_read_tokens + excluded.successful_cache_read_tokens,
+        successful_cache_read_tokens = ${mergedTeamCacheRead("successful_cache_read_tokens")},
         successful_cache_creation_tokens = daily_team_usage_summary.successful_cache_creation_tokens + excluded.successful_cache_creation_tokens,
         successful_reasoning_tokens = daily_team_usage_summary.successful_reasoning_tokens + excluded.successful_reasoning_tokens,
         token_shapes_json = (
@@ -310,15 +328,19 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
           COUNT(*) as totalRequests,
           COALESCE(tokens_input, 0) as requestInputTokens,
           COALESCE(tokens_output, 0) as requestOutputTokens,
-          COALESCE(tokens_cache_read, 0) as requestCacheReadTokens,
+          COALESCE((${RAW_CACHE_READ_SQL}), 0) as requestCacheReadTokens,
           COALESCE(tokens_cache_creation, 0) as requestCacheCreationTokens,
           COALESCE(tokens_reasoning, 0) as requestReasoningTokens,
           COALESCE(SUM(tokens_input), 0) as inputTokens,
           COALESCE(SUM(tokens_output), 0) as outputTokens,
-          SUM(tokens_cache_read) as cacheReadTokens,
+          ${cacheReadSubtotalSql(RAW_CACHE_READ_SQL)} as cacheReadTokens,
           SUM(${ESTIMATED_USAGE_SQL}) as estimatedRequests,
           SUM(${UNKNOWN_USAGE_SQL}) as unknownEvidenceRequests,
-          SUM(CASE WHEN tokens_cache_read IS NULL THEN 1 ELSE 0 END) as cachedInputUnknownRequests,
+          ${cacheReadUnknownCountSql(
+            RAW_CACHE_READ_SQL,
+            `COUNT(*) - COUNT(${RAW_CACHE_READ_SQL})`,
+            "COUNT(*)"
+          )} as cachedInputUnknownRequests,
           COALESCE(SUM(tokens_cache_creation), 0) as cacheCreationTokens,
           COALESCE(SUM(tokens_reasoning), 0) as reasoningTokens,
           (COALESCE(provider_cost_usd, calculated_cost_usd) IS NOT NULL) as hasStoredCost,
@@ -440,6 +462,9 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
     );
     // A late row is added to the purged day's summary. An unknown (NULL) total
     // stays unknown: adding to it would publish a partial count.
+    const priorCacheRead = validCacheReadSql("daily_usage_summary.total_cache_read_tokens");
+    const lateCacheRead = "excluded.total_cache_read_tokens";
+    const combinedCacheRead = `COALESCE((${priorCacheRead}), 0) + COALESCE(${lateCacheRead}, 0)`;
     const addLate = db.prepare(
       `INSERT INTO daily_usage_summary
         (provider, model, date, total_requests, total_input_tokens, total_output_tokens, total_cache_read_tokens, total_cost, estimated_requests, unknown_evidence_requests, cached_input_unknown_requests)
@@ -448,10 +473,17 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
         total_requests = daily_usage_summary.total_requests + excluded.total_requests,
         total_input_tokens = daily_usage_summary.total_input_tokens + excluded.total_input_tokens,
         total_output_tokens = daily_usage_summary.total_output_tokens + excluded.total_output_tokens,
-        total_cache_read_tokens = daily_usage_summary.total_cache_read_tokens + excluded.total_cache_read_tokens,
+        total_cache_read_tokens = CASE
+          WHEN (${priorCacheRead}) IS NULL AND ${lateCacheRead} IS NULL THEN NULL
+          WHEN ${combinedCacheRead} <= ${Number.MAX_SAFE_INTEGER} THEN ${combinedCacheRead}
+        END,
         estimated_requests = daily_usage_summary.estimated_requests + excluded.estimated_requests,
         unknown_evidence_requests = daily_usage_summary.unknown_evidence_requests + excluded.unknown_evidence_requests,
-        cached_input_unknown_requests = daily_usage_summary.cached_input_unknown_requests + excluded.cached_input_unknown_requests,
+        cached_input_unknown_requests = CASE
+          WHEN ${combinedCacheRead} > ${Number.MAX_SAFE_INTEGER}
+            THEN COALESCE(daily_usage_summary.total_requests, 0) + excluded.total_requests
+          ELSE (${archivedCacheUnknownSql("daily_usage_summary")}) + excluded.cached_input_unknown_requests
+        END,
         total_cost = daily_usage_summary.total_cost + excluded.total_cost`
     );
     const insertRows = db.transaction((items: typeof archivedRows) => {
@@ -468,11 +500,13 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
             row.totalRequests,
             row.inputTokens,
             row.outputTokens,
-            row.cacheReadTokens,
+            Number.isSafeInteger(row.cacheReadTokens) ? row.cacheReadTokens : null,
             row.totalCost,
             row.estimatedRequests,
             row.unknownEvidenceRequests,
-            row.cachedInputUnknownRequests
+            row.cacheReadTokens !== null && !Number.isSafeInteger(row.cacheReadTokens)
+              ? row.totalRequests
+              : row.cachedInputUnknownRequests
           ).changes
         );
       }, 0);

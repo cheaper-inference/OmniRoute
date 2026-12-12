@@ -101,3 +101,26 @@ test("#17297: non-finite values remain unknown in nullable accounting", () => {
     assert.equal(getPromptCacheReadTokensOrNull(usage), null);
   }
 });
+
+test("a compatibility zero cannot mask an invalid alias", () => {
+  for (const invalid of [-1, 0.5, 2 ** 53, "-1", "0.5", "invalid", false]) {
+    for (const usage of [
+      { cacheRead: 0, cached_tokens: invalid },
+      { cacheRead: invalid, cached_tokens: 0 },
+    ]) {
+      assert.equal(getPromptCacheReadTokensOrNull(usage), null);
+      assert.equal(getPromptCacheReadTokens(usage), 0);
+    }
+  }
+});
+
+test("an invalid preferred alias does not mask a valid cache hit", () => {
+  const usage = {
+    cacheRead: 0.5,
+    cache_read_input_tokens: 0,
+    prompt_tokens_details: { cache_creation_tokens: 4 },
+    input_tokens_details: { cached_tokens: "24" },
+  };
+  assert.equal(getPromptCacheReadTokensOrNull(usage), 24);
+  assert.equal(getPromptCacheReadTokens(usage), 24);
+});

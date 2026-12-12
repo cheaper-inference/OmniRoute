@@ -2,6 +2,7 @@ import { FORMATS } from "../translator/formats.ts";
 import { sanitizeProviderUsageForRequest, type UsageLike } from "./usageTracking.ts";
 import { mergeCacheCreationFields, readCacheWriteUsage } from "./cacheWriteUsage.ts";
 import { deriveUsageEvidence, usableTokenCounter } from "./usageEvidence.ts";
+import { parseCacheReadCounter } from "./reportedCounter.ts";
 import { finalizeStreamingUsage } from "./finalizeStreamingUsage.ts";
 const COUNTERS = [
   "input_tokens",
@@ -22,8 +23,10 @@ function eventUsage(event: Record<string, unknown>): Record<string, unknown> | n
 function copyCounters(counters: UsageLike, usage: Record<string, unknown>): boolean {
   let observed = false;
   for (const key of COUNTERS) {
-    if (!usableTokenCounter(usage[key])) continue;
-    counters[key] = usage[key];
+    const value = usage[key];
+    const count = key === "cache_read_input_tokens" ? parseCacheReadCounter(value) : value;
+    if (!usableTokenCounter(count)) continue;
+    counters[key] = count;
     observed = true;
   }
   return observed;
