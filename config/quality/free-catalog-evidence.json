@@ -4692,6 +4692,66 @@
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The card-free personal plan allows 50 chat requests a day through enso-auto.",
       "limitations": "Requires one personal Free account and an API key. Resale requires written permission. The provider meters requests. The catalog uses 800 estimated tokens per request and a 30-day month."
+    },
+    {
+      "provider": "gemini",
+      "catalogHash": "8f8dbe6fc79aa5f6d82fe1162a68f1c78d40ccb985a543ef0a7fbfc09ee1c583",
+      "sourceType": "public-page",
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checkedAt": "2026-11-11",
+      "claim": "recurring-free-access",
+      "verifiedBy": "Bl0ck154 (public pricing documentation audit)",
+      "summary": "Official Gemini Developer API pricing identifies this exact model ID with no-charge input and output under the Standard Free Tier.",
+      "limitations": "Requires an eligible Google AI Studio / Gemini Developer API free-tier project. Regional and per-model availability, quotas and rate limits vary; free-tier content may be used by Google to improve its products. Paid tiers, grounding and other optional tools may cost money. Public pricing check only; no paid API call, account eligibility or monthly allowance verified.",
+      "modelId": "gemini-3.5-flash"
+    },
+    {
+      "provider": "gemini",
+      "catalogHash": "8f8dbe6fc79aa5f6d82fe1162a68f1c78d40ccb985a543ef0a7fbfc09ee1c583",
+      "sourceType": "public-page",
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checkedAt": "2026-11-11",
+      "claim": "recurring-free-access",
+      "verifiedBy": "Bl0ck154 (public pricing documentation audit)",
+      "summary": "Official Gemini Developer API pricing identifies this exact model ID with no-charge input and output under the Standard Free Tier.",
+      "limitations": "Requires an eligible Google AI Studio / Gemini Developer API free-tier project. Regional and per-model availability, quotas and rate limits vary; free-tier content may be used by Google to improve its products. Paid tiers, grounding and other optional tools may cost money. Public pricing check only; no paid API call, account eligibility or monthly allowance verified.",
+      "modelId": "gemini-3.5-flash-lite"
+    },
+    {
+      "provider": "gemini",
+      "catalogHash": "8f8dbe6fc79aa5f6d82fe1162a68f1c78d40ccb985a543ef0a7fbfc09ee1c583",
+      "sourceType": "public-page",
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checkedAt": "2026-11-11",
+      "claim": "recurring-free-access",
+      "verifiedBy": "Bl0ck154 (public pricing documentation audit)",
+      "summary": "Official Gemini Developer API pricing identifies this exact model ID with no-charge input and output under the Standard Free Tier.",
+      "limitations": "Requires an eligible Google AI Studio / Gemini Developer API free-tier project. Regional and per-model availability, quotas and rate limits vary; free-tier content may be used by Google to improve its products. Paid tiers, grounding and other optional tools may cost money. Public pricing check only; no paid API call, account eligibility or monthly allowance verified.",
+      "modelId": "gemini-3.6-flash"
+    },
+    {
+      "provider": "gemini",
+      "catalogHash": "8f8dbe6fc79aa5f6d82fe1162a68f1c78d40ccb985a543ef0a7fbfc09ee1c583",
+      "sourceType": "public-page",
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checkedAt": "2026-11-11",
+      "claim": "recurring-free-access",
+      "verifiedBy": "Bl0ck154 (public pricing documentation audit)",
+      "summary": "Official Gemini Developer API pricing identifies this exact model ID with no-charge input and output under the Standard Free Tier.",
+      "limitations": "Requires an eligible Google AI Studio / Gemini Developer API free-tier project. Regional and per-model availability, quotas and rate limits vary; free-tier content may be used by Google to improve its products. Paid tiers, grounding and other optional tools may cost money. Public pricing check only; no paid API call, account eligibility or monthly allowance verified.",
+      "modelId": "gemini-3.7-flash"
+    },
+    {
+      "provider": "gemini",
+      "catalogHash": "8f8dbe6fc79aa5f6d82fe1162a68f1c78d40ccb985a543ef0a7fbfc09ee1c583",
+      "sourceType": "public-page",
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checkedAt": "2026-11-11",
+      "claim": "recurring-free-access",
+      "verifiedBy": "Bl0ck154 (public pricing documentation audit)",
+      "summary": "Official Gemini Developer API pricing identifies this exact model ID with no-charge input and output under the Standard Free Tier.",
+      "limitations": "Requires an eligible Google AI Studio / Gemini Developer API free-tier project. Regional and per-model availability, quotas and rate limits vary; free-tier content may be used by Google to improve its products. Paid tiers, grounding and other optional tools may cost money. Public pricing check only; no paid API call, account eligibility or monthly allowance verified.",
+      "modelId": "gemini-3.8-flash"
     }
   ]
 }

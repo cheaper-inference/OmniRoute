@@ -425,8 +425,9 @@ test("catalog counts after the re-audit", () => {
   // OVHcloud removes five access rows, including GPT-OSS 120B, which other providers still offer.
   // AI Horde removes one access row and swaps one unique model ID for another.
   // W15 adds one row and restores gpt-oss-20b to the distinct count after OVHcloud retires it.
-  assert.equal(c.accessRows, 342);
-  assert.equal(c.freeModels, 297);
+  // #19940 adds five documented Gemini Flash access rows.
+  assert.equal(c.accessRows, 347);
+  assert.equal(c.freeModels, 302);
 });
 
 test("Z.AI lists three uncapped Flash models in one pool without a token allowance", () => {

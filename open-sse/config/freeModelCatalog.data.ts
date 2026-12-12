@@ -272,6 +272,16 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "gemini", modelId: "gemini-2.5-flash-lite", displayName: "Gemini 2.5 Flash-Lite", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution" },
   { provider: "gemini", modelId: "gemini-3-flash-preview", displayName: "Gemini 3 Flash Preview", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution" },
   { provider: "gemini", modelId: "gemini-3.1-flash-lite", displayName: "Gemini 3.1 Flash-Lite", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution" },
+  // Google Gemini Developer API pricing (2026-09-28) lists Standard Free Tier
+  // input/output as free of charge for the current Flash generations below.
+  // Keep them in the shipped decision catalog so importFreeModelsOnly does not
+  // discard freshly auto-discovered models and make the authoritative live
+  // catalog reject otherwise valid Gemini API models.
+  { provider: "gemini", modelId: "gemini-3.5-flash", displayName: "Gemini 3.5 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "gemini", modelId: "gemini-3.5-flash-lite", displayName: "Gemini 3.5 Flash-Lite", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "gemini", modelId: "gemini-3.6-flash", displayName: "Gemini 3.6 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "gemini", modelId: "gemini-3.7-flash", displayName: "Gemini 3.7 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "gemini", modelId: "gemini-3.8-flash", displayName: "Gemini 3.8 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "gemini-free", tos: "caution", trainsOnPrompts: true },
   // evidence: public-page https://docs.bigmodel.cn/cn/coding-plan/overview.md (2026-11-27)
   // “所有套餐均支持 **GLM-5.4**、GLM-5.3、GLM-5.3-Flash。”
   // Free Flash pricing applies to the standard API. Reconcile those routes under bigmodel in W12.
