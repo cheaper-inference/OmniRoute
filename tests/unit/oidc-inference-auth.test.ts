@@ -103,7 +103,7 @@ interface TokenOverrides {
   issuer?: string;
   sub?: string;
   realmRoles?: string[];
-  clientRoles?: Record<string, string[]>;
+  clientRoles?: Record<string, { roles: string[] }>;
   expiresAt?: number;
   omitExpiry?: boolean;
   signWithWrongKey?: boolean;
@@ -192,22 +192,22 @@ describe("looksLikeOidcJwt — the coexist pre-filter", () => {
 });
 
 describe("extractOidcRoles", () => {
-  it("unions realm_access.roles and every resource_access client's roles", () => {
-    const roles = extractOidcRoles({
-      realm_access: { roles: ["omniroute", "default-roles-main"] },
-      resource_access: {
-        "claude-desktop": { roles: ["omniroute-plus"] },
-        account: { roles: ["manage-account"] },
+  it("unions realm roles with roles from the configured audience only", () => {
+    const roles = extractOidcRoles(
+      {
+        realm_access: { roles: ["omniroute", "default-roles-main"] },
+        resource_access: {
+          [AUDIENCE]: { roles: ["omniroute", "omniroute-plus"] },
+          account: { roles: ["manage-account"] },
+        },
       },
-    });
-    assert.deepEqual(
-      new Set(roles),
-      new Set(["omniroute", "default-roles-main", "omniroute-plus", "manage-account"])
+      AUDIENCE
     );
+    assert.deepEqual(roles, ["omniroute", "default-roles-main", "omniroute-plus"]);
   });
 
   it("returns empty for tokens without role claims", () => {
-    assert.deepEqual(extractOidcRoles({ sub: "x" }), []);
+    assert.deepEqual(extractOidcRoles({ sub: "x" }, AUDIENCE), []);
   });
 });
 
@@ -646,11 +646,11 @@ describe("evaluateOidcInferenceAuth — happy path", () => {
     assert.equal(groups.includes(plusKeyGroupId), true);
   });
 
-  it("accepts client roles from resource_access", async () => {
+  it("accepts client roles from the configured audience's resource_access entry", async () => {
     const verdict = await evaluateOidcInferenceAuth(
       await mintToken({
         sub: "client-roles",
-        clientRoles: { "claude-desktop": { roles: ["omniroute"] } as unknown as string[] },
+        clientRoles: { [AUDIENCE]: { roles: ["omniroute"] } },
       })
     );
     assert.equal(verdict.ok, true);
@@ -658,6 +658,17 @@ describe("evaluateOidcInferenceAuth — happy path", () => {
 });
 
 describe("evaluateOidcInferenceAuth — fail closed", () => {
+  it("ignores mapped role names from another client's resource_access entry", async () => {
+    const verdict = await evaluateOidcInferenceAuth(
+      await mintToken({
+        sub: "other-client-roles",
+        clientRoles: { "another-client": { roles: ["omniroute"] } },
+      })
+    );
+    assert.equal(verdict.ok, false);
+    assert.equal("code" in verdict && verdict.code, "AUTH_OIDC_INFERENCE_NO_ROLE");
+  });
+
   it("denies a user whose roles map to nothing (403, not wide open)", async () => {
     const verdict = await evaluateOidcInferenceAuth(
       await mintToken({ sub: "norole", realmRoles: ["default-roles-main"] })

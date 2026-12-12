@@ -18,7 +18,7 @@
 import { getCachedSettings } from "@/lib/db/readCache";
 
 export interface OidcInferenceRoleMapping {
-  /** Role name as it appears in the token's role claim (realm or client role). */
+  /** Role name from the realm or from the client named by the configured audience. */
   role: string;
   /** OmniRoute key_groups.id applied when the user holds the role. */
   keyGroupId: string;
@@ -28,7 +28,7 @@ export interface OidcInferenceConfig {
   enabled: boolean;
   /** OIDC issuer URL, e.g. https://auth.example.com/realms/main. */
   issuer: string;
-  /** Expected `aud` value of accepted access tokens. */
+  /** Expected `aud` claim and Keycloak client whose roles can grant access. */
   audience: string;
   /** Realm/client role → key group mapping. Empty = deny everyone. */
   roleMappings: OidcInferenceRoleMapping[];

@@ -4,9 +4,8 @@
  * Mirrors entra/verifyToken.ts but for standards-compliant issuers (Keycloak
  * first): signature via the issuer's JWKS, pinned issuer+audience, and roles
  * read from the access token (Keycloak puts realm roles under
- * `realm_access.roles` and client roles under `resource_access.<client>.roles`
- * — both are accepted; the dashboard OIDC admission claim path reads the ID
- * token only, so it does not overlap with this branch).
+ * `realm_access.roles` and client roles under `resource_access.<client>.roles`).
+ * Only the client named by the configured audience can contribute client roles.
  */
 
 import {
@@ -23,7 +22,7 @@ export interface OidcInferenceIdentity {
   sub: string;
   /** Human-readable label (preferred_username / email / name). */
   label: string;
-  /** Roles held per the token, union of realm and client roles. */
+  /** Union of the token's realm roles and the configured audience's client roles. */
   roles: string[];
   expiresAt: number;
 }
@@ -97,12 +96,10 @@ function claimStringArray(value: unknown): string[] {
 }
 
 /**
- * Union of realm roles (`realm_access.roles`) and every client's roles
- * (`resource_access.<client>.roles`) — how Keycloak emits authorization in
- * access tokens. An issuer that puts roles somewhere else is out of scope
- * until a mapping knob is added.
+ * Read Keycloak realm roles and roles for the client named by the configured
+ * audience. A role with the same name under another client grants no access.
  */
-export function extractOidcRoles(payload: JWTPayload): string[] {
+export function extractOidcRoles(payload: JWTPayload, audience: string): string[] {
   const roles = new Set<string>();
   const realmAccess = (payload as Record<string, unknown>).realm_access;
   if (realmAccess && typeof realmAccess === "object") {
@@ -111,9 +108,13 @@ export function extractOidcRoles(payload: JWTPayload): string[] {
     }
   }
   const resourceAccess = (payload as Record<string, unknown>).resource_access;
-  if (resourceAccess && typeof resourceAccess === "object") {
-    for (const client of Object.values(resourceAccess as Record<string, unknown>)) {
-      if (!client || typeof client !== "object") continue;
+  if (
+    resourceAccess &&
+    typeof resourceAccess === "object" &&
+    Object.hasOwn(resourceAccess, audience)
+  ) {
+    const client = (resourceAccess as Record<string, unknown>)[audience];
+    if (client && typeof client === "object") {
       for (const role of claimStringArray((client as Record<string, unknown>).roles)) {
         roles.add(role);
       }
@@ -214,7 +215,7 @@ export async function verifyOidcInferenceToken(
         claimString(payload, "email") ||
         claimString(payload, "name") ||
         sub,
-      roles: extractOidcRoles(payload),
+      roles: extractOidcRoles(payload, config.audience),
       expiresAt: typeof payload.exp === "number" ? payload.exp * 1000 : Date.now(),
     },
   };
