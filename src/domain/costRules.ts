@@ -34,6 +34,7 @@ import { recordLedgerFromCost } from "@/lib/usage/costLedgerRecorder";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { getProcessStore } from "@/shared/utils/processSingleton";
 import { recordUnpricedKeyQuotaUsage } from "@/domain/keyQuota";
+import { recordBudgetRuleSpend, recordBudgetRuleUnpriced } from "@/lib/budget/enforce";
 import { isFlatRateProvider } from "@/lib/usage/flatRateProviders";
 
 export type BudgetResetInterval = "daily" | "weekly" | "monthly";
@@ -617,6 +618,7 @@ export function recordCost(apiKeyId: string, cost: number, details?: RecordCostD
         requestId: details.requestId,
       });
     }
+    recordBudgetRuleSpend(apiKeyId, cost);
   } catch {
     // Non-critical.
   }
@@ -709,6 +711,7 @@ export function recordUnpricedBudgetUsage(
 ): void {
   // The monthly USD key quota sums the same priced ledger, so it fails closed too.
   recordUnpricedKeyQuotaUsage(apiKeyId, details);
+  recordBudgetRuleUnpriced(apiKeyId);
   const budget = getBudget(apiKeyId);
   if (!budget) return;
   const now = Date.now();

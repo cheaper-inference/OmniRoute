@@ -37,6 +37,7 @@ import { WINDOW_MS } from "@/lib/quota/dimensions";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { getBudgetWindow, getOtherPeriodBudgetLimits } from "@/domain/costRules";
 import { loadAllBudgets } from "./domainState";
+import { sqliteBudgetCounterStore } from "./budgetCounters";
 import {
   pruneDbBackupsOutsideMigrationWindow,
   resolveReusedPreMigrationSha,
@@ -80,6 +81,22 @@ export async function cleanupQuotaSnapshots(): Promise<CleanupResult> {
     result.errors++;
   }
 
+  return result;
+}
+
+/**
+ * Prune Budget Rules spend counters older than two windows back for each daily, weekly
+ * and monthly period. Enforcement reads only the current window; `total` rows are kept.
+ */
+export async function cleanupBudgetCounters(): Promise<CleanupResult> {
+  const result: CleanupResult = { deleted: 0, errors: 0 };
+  try {
+    result.deleted = sqliteBudgetCounterStore.prune(Date.now());
+    console.log(`[Cleanup] Deleted ${result.deleted} expired budget_spend_counters`);
+  } catch (err: unknown) {
+    console.error("[Cleanup] Error cleaning budget_spend_counters:", err);
+    result.errors++;
+  }
   return result;
 }
 
@@ -803,6 +820,7 @@ export async function runAutoCleanup(): Promise<{
 
   const results: Record<string, CleanupResult> = {
     quotaSnapshots: await cleanupQuotaSnapshots(),
+    budgetCounters: await cleanupBudgetCounters(),
     callLogs: await cleanupCallLogs(),
     usageHistory: await cleanupUsageHistory(),
     agentSessionMessages: await cleanupAgentSessionMessages(),

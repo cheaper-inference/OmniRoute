@@ -14,9 +14,11 @@
  *               api_key_token_limits, auto_candidate_overrides, reasoning_routing_rules
  *   excluded (never copied, disclosed when present) — sso_identities,
  *               quota_allocations / quota_allocation_model_caps (weighted pool shares),
- *               api_key_context_sources (credentials), api_key_billing_team_history
+ *               api_key_context_sources (credentials), api_key_billing_team_history,
+ *               budget_rules with scope_type='key' (personal budget overrides)
  *   runtime state / counters (never copied) — usage/cost history, token/quota counters,
- *               budget reset state, leases, recovery tickets, call logs.
+ *               budget reset state, budget_spend_counters, leases, recovery tickets,
+ *               call logs.
  * Any other api_keys or related-table column holding a non-default value fails closed.
  */
 
@@ -257,6 +259,7 @@ export interface KeyPolicyRows {
     weightedAllocations: number;
     contextSources: number;
     billingTeam: boolean;
+    budgetOverrides: number;
   };
   unclassified: UnclassifiedField[];
 }
@@ -350,6 +353,7 @@ export function readKeyPolicyRows(db: PolicyDb, keyId: string): KeyPolicyRows | 
           "api_key_id = ? AND valid_to IS NULL",
           keyId
         ) > 0,
+      budgetOverrides: countRows(db, "budget_rules", "scope_type = 'key' AND scope_id = ?", keyId),
     },
     unclassified,
   };
@@ -597,6 +601,15 @@ function captureExcludedWarnings(rows: KeyPolicyRows, warnings: TemplateWarning[
       warn(
         "BILLING_TEAM_EXCLUDED",
         "The source key is assigned to a billing team. Billing assignment history is not captured; assign the team after creating a key.",
+        true
+      )
+    );
+  }
+  if (rows.excluded.budgetOverrides > 0) {
+    warnings.push(
+      warn(
+        "BUDGET_OVERRIDE_EXCLUDED",
+        `The source key has ${rows.excluded.budgetOverrides} personal budget override(s). They are not captured; set a personal budget after creating a key.`,
         true
       )
     );

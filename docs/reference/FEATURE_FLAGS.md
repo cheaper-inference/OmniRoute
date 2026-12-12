@@ -131,7 +131,8 @@ it takes precedence over `USAGE_LIMIT_IGNORE_UNPRICED`. With no explicit enum va
 upstream boolean opt-out selects `count_as_zero`; otherwise the default is `fail_closed`.
 Invalid enum values and unreadable feature-flag storage fail closed. Neither opt-out relaxes
 priced spend or a failed pricing lookup. Enforcement and the administrator report resolve the
-same effective policy.
+same effective policy. The policy also applies to Budget Rules allowances (see
+`docs/guides/BUDGET_RULES.md`).
 
 ### Runtime
 

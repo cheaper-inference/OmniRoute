@@ -43,6 +43,8 @@ import { resolveQuotaKeyScope } from "@/lib/quota/quotaKey";
 import { isQuotaModelName, parseQuotaModelName } from "@/lib/quota/quotaModelNaming";
 import { buildApiKeyUsageLimitPolicyRejection } from "@/lib/usage/apiKeyUsageLimits";
 import { buildTeamUsageLimitPolicyRejection } from "@/lib/usage/teamUsageLimits";
+import { buildBudgetRulePolicyRejection } from "@/lib/usage/budgetRuleLimits";
+import { checkBudgetRules } from "@/lib/budget/enforce";
 import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
 import { hasApiKeyModelRestrictions } from "./resolvedModelAccess";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatAdmissionIdentity";
@@ -473,7 +475,11 @@ export interface ApiKeyPolicyResult {
 }
 
 type PolicyValidationStage =
-  "validateEndpointAccess" | "validateTeamUsage" | "validateQuotaAccess" | "validateModelAccess";
+  | "validateEndpointAccess"
+  | "validateTeamUsage"
+  | "validateBudgetRules"
+  | "validateQuotaAccess"
+  | "validateModelAccess";
 
 export interface EnforceApiKeyPolicyOptions {
   /** The caller can dispatch without running the native combo router. */
@@ -646,6 +652,21 @@ async function validateTeamUsage(context: PolicyContext): Promise<Response | nul
     log.error("API_POLICY", "Team shared usage limit check failed. Request blocked.", { error });
     return errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, "Team usage limit unavailable");
   }
+}
+
+/**
+ * Budget Rules (per-person allowances and shared pools). Reads that cannot dispatch
+ * (GET/HEAD/OPTIONS) are never blocked; a deferred caller re-checks per candidate in
+ * `checkMeteredBudgetForProvider`. `checkBudgetRules` fails open, so no 503 path here.
+ */
+function validateBudgetRules(
+  context: PolicyContext,
+  options: EnforceApiKeyPolicyOptions | undefined
+): Response | null {
+  if (options?.meteredBudget === "defer-to-candidate") return null;
+  if (["GET", "HEAD", "OPTIONS"].includes(context.request.method)) return null;
+  const verdict = checkBudgetRules(context.apiKeyInfo.id);
+  return verdict.allowed ? null : buildBudgetRulePolicyRejection(context.request, verdict);
 }
 
 function validateEndpointAccess(context: PolicyContext): Response | null {
@@ -1146,8 +1167,8 @@ function unresolvedScopedKeyRejection(selfLoopScope: SelfLoopScope): Response | 
 }
 
 /**
- * Endpoint, Team usage, quota and model access checks, in this fixed order (endpoint
- * authorization must precede any Team budget lookup). The first rejection wins.
+ * Endpoint, Team usage, Budget Rules, quota and model access checks, in this fixed order
+ * (endpoint authorization must precede any budget lookup). The first rejection wins.
  */
 async function runAccessValidators(
   context: PolicyContext,
@@ -1156,6 +1177,7 @@ async function runAccessValidators(
   const stages: Array<[PolicyValidationStage, () => Response | null | Promise<Response | null>]> = [
     ["validateEndpointAccess", () => validateEndpointAccess(context)],
     ["validateTeamUsage", () => validateTeamUsage(context)],
+    ["validateBudgetRules", () => validateBudgetRules(context, options)],
     ["validateQuotaAccess", () => validateQuotaAccess(context)],
     ["validateModelAccess", () => validateModelAccess(context)],
   ];

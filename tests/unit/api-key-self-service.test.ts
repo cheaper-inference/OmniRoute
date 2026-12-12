@@ -125,6 +125,7 @@ function makeDeps(overrides: Record<string, unknown> = {}) {
         monthlyExceeded: false,
         windowResetAtIso: "2026-05-29T12:01:00.000Z",
       }),
+      listBudgetRuleLimits: () => [],
       listApiKeyUsageSlices: () => [],
       calculateCostDetailed: async () => ({ costUsd: 0, priced: true }),
       getPricingTable: async () => ({}),

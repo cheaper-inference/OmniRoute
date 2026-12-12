@@ -62,6 +62,8 @@ tags:
     description: API key management
   - name: Teams
     description: Billing cost-center, temporal assignment, soft-budget, and usage management
+  - name: Budget Rules
+    description: Per-person USD budget rules, personal overrides and effective budget lookup
   - name: Session Leases
     description: Client-neutral exclusive managed session connection leases
   - name: Combos
@@ -16726,8 +16728,11 @@ paths:
       summary: "GET me › status"
       description: >-
         Self-service usage status for the calling API key (also served at /v1/me/status).
-        Authenticate with `Authorization: Bearer <key>` or `x-api-key: <key>`. Requires scope
-        `self:usage`. `accountQuotas` / `accountQuota` are included only with scope
+        Authenticate with `Authorization: Bearer <key>` or `x-api-key: <key>`, or, when Entra ID
+        SSO is configured, with the Entra access token as `Authorization: Bearer <token>`: the
+        status is then that user's own key. Requires scope `self:usage`. `limits` lists every
+        enabled limit of the key, including its budget rule allowances and group pools (source
+        `budget_rule`). `accountQuotas` / `accountQuota` are included only with scope
         `self:account-quota` and are filtered by the key's `sharedQuotaProviders` setting.
         `listPriceUsd` / `unpricedRequests` in `usage.cost`, `usage.daily` and `usage.weekly`
         are cached per key for 60 s, so they may lag by up to 60 s.
@@ -16757,7 +16762,7 @@ paths:
         the key's position in the Quota Share pools of one provider, plus the schedule windows
         and per-model caps it is under. Off unless the `QUOTA_SELF_PANEL` feature flag is on
         (a request that reaches the route gets 404 otherwise). Authenticate with `Authorization: Bearer <key>` or `x-api-key: <key>`;
-        the key is never read from the query string or a cookie. Requires scope `self:usage`.
+        an Entra bearer token is also accepted for SSO users. The key is never read from the query string or a cookie. Requires scope `self:usage`.
         Account-level readings (`total`, `accounts[].dimensions[].account`, `modelWindows`) are
         included only with scope `self:account-quota` and only for providers in the key's
         `sharedQuotaProviders` setting. Member usage slices (`members`) also need the pool's
@@ -17086,8 +17091,9 @@ paths:
         provider. Rows are selected by the calling key's id. The key name is never matched and
         rows without a key id are never counted. Off unless the `QUOTA_SELF_PANEL` feature flag
         is on (a request that reaches the route gets 404 otherwise). Authenticate with
-        `Authorization: Bearer <key>` or `x-api-key: <key>`; the key is never read from the query
-        string or a cookie. Requires scope `self:usage`. The key is checked before `range`.
+        `Authorization: Bearer <key>` or `x-api-key: <key>`; an Entra bearer token is also accepted
+        for SSO users. The key is never read from the query string or a cookie. Requires scope
+        `self:usage`. The key is checked before `range`.
         Provider is returned as recorded. Model is the recorded name after its last `/`, and
         rows are grouped by it. A combo request whose every target was
         refused is recorded with the routing label as provider (the combo name, `auto` or
@@ -18317,6 +18323,243 @@ paths:
 
   # --- Team billing cost centers ---------------------------------------------
 
+  /api/budget-rules/rules:
+    get:
+      tags: [Budget Rules]
+      summary: List group budget rules and groups with member counts
+      security:
+        - ManagementSessionAuth: []
+      responses:
+        "200":
+          description: Group rules and groups
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rules: { type: array, items: { $ref: "#/components/schemas/BudgetRule" } }
+                  groups: { type: array, items: { type: object } }
+        "401": { description: Unauthorized }
+    post:
+      tags: [Budget Rules]
+      summary: Create a group budget rule
+      security:
+        - ManagementSessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [groupId, kind, period, amountUsd]
+              properties:
+                groupId: { type: string }
+                kind: { type: string, enum: [per_member, pooled] }
+                period: { $ref: "#/components/schemas/BudgetPeriod" }
+                amountUsd: { type: number, exclusiveMinimum: 0 }
+      responses:
+        "201":
+          description: Rule created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rule: { $ref: "#/components/schemas/BudgetRule" }
+        "400": { description: Invalid request }
+        "401": { description: Unauthorized }
+        "404": { description: Group not found }
+        "409": { description: A rule for this group, kind and period already exists }
+
+  /api/budget-rules/rules/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Budget Rules]
+      summary: Change the amount or period of a group budget rule
+      security:
+        - ManagementSessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amountUsd: { type: number, exclusiveMinimum: 0 }
+                period: { $ref: "#/components/schemas/BudgetPeriod" }
+      responses:
+        "200":
+          description: Rule updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rule: { $ref: "#/components/schemas/BudgetRule" }
+        "400": { description: Invalid request }
+        "401": { description: Unauthorized }
+        "404": { description: Rule not found }
+        "409": { description: A rule for this period already exists }
+    delete:
+      tags: [Budget Rules]
+      summary: Delete a group budget rule
+      security:
+        - ManagementSessionAuth: []
+      responses:
+        "200":
+          description: Rule deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: integer }
+        "401": { description: Unauthorized }
+        "404": { description: Rule not found }
+
+  /api/budget-rules/overrides:
+    post:
+      tags: [Budget Rules]
+      summary: Set, add to, or exempt personal budget overrides for many keys
+      description: >-
+        `set` replaces the key's allowance for the period, `add` raises the current allowance by
+        `amountUsd`, `exempt` removes the limit (pools still apply). A personal override replaces
+        every group allowance of the key. Unknown key ids are skipped, not failed.
+      security:
+        - ManagementSessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [keyIds, op, period]
+              properties:
+                keyIds: { type: array, minItems: 1, maxItems: 500, items: { type: string } }
+                op: { type: string, enum: [set, add, exempt] }
+                period: { $ref: "#/components/schemas/BudgetPeriod" }
+                amountUsd: { type: number, minimum: 0, description: Required for set and add }
+                endsAt:
+                  type: string
+                  format: date-time
+                  nullable: true
+                  description: Future date after which the key falls back to its group rule
+      responses:
+        "200":
+          description: Overrides applied
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updated: { type: integer }
+                  skipped:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        keyId: { type: string }
+                        reason: { type: string }
+        "400": { description: Invalid request }
+        "401": { description: Unauthorized }
+    delete:
+      tags: [Budget Rules]
+      summary: Remove personal budget overrides by rule id
+      security:
+        - ManagementSessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ruleIds]
+              properties:
+                ruleIds: { type: array, minItems: 1, maxItems: 500, items: { type: string } }
+      responses:
+        "200":
+          description: Overrides removed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: integer }
+        "400": { description: Invalid request }
+        "401": { description: Unauthorized }
+
+  /api/budget-rules/people:
+    get:
+      tags: [Budget Rules]
+      summary: List people with their budget status
+      security:
+        - ManagementSessionAuth: []
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string, maxLength: 200 }
+        - in: query
+          name: status
+          schema: { type: string, enum: [all, override, expiring, near, blocked], default: all }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: pageSize
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      responses:
+        "200":
+          description: One page of people
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rows: { type: array, items: { type: object } }
+                  total: { type: integer }
+        "400": { description: Invalid query }
+        "401": { description: Unauthorized }
+
+  /api/budget-rules/effective/{keyId}:
+    get:
+      tags: [Budget Rules]
+      summary: Effective budget of one key
+      description: >-
+        The allowances and pools that apply to the key now, with spend, remaining amount and
+        reset time, the group allowances replaced by a personal override, and other limits that
+        also apply (`team_budget`, `key_usage_limit`, `key_quota`, `dollar_budget`).
+      security:
+        - ManagementSessionAuth: []
+      parameters:
+        - in: path
+          name: keyId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Effective budget
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  keyId: { type: string }
+                  allowances: { type: array, items: { type: object } }
+                  pools: { type: array, items: { type: object } }
+                  exempt: { type: boolean }
+                  replaced: { type: array, items: { type: object } }
+                  otherLimits:
+                    type: array
+                    items:
+                      type: string
+                      enum: [team_budget, key_usage_limit, key_quota, dollar_budget]
+        "401": { description: Unauthorized }
+        "404": { description: Key not found }
+
   /api/teams:
     get:
       tags: [Teams]
@@ -18793,6 +19036,22 @@ components:
             requestId: 0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d
 
   schemas:
+    BudgetPeriod:
+      type: string
+      enum: [daily, weekly, monthly, total]
+    BudgetRule:
+      type: object
+      properties:
+        id: { type: string }
+        scopeType: { type: string, enum: [group, key] }
+        scopeId: { type: string }
+        kind: { type: string, enum: [per_member, pooled] }
+        period: { $ref: "#/components/schemas/BudgetPeriod" }
+        amountUsd: { type: number, nullable: true }
+        endsAt: { type: string, nullable: true }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+        createdBy: { type: string, nullable: true }
     RadarStarCheck:
       type: object
       required: [state]
@@ -20864,13 +21123,29 @@ components:
           example: usage_limit:daily
         source:
           type: string
-          enum: [usage_limit, budget, token_limit, key_quota]
+          enum: [usage_limit, budget, token_limit, key_quota, budget_rule]
+          description: >-
+            `budget_rule` entries come from the operator's budget rules: one per personal
+            allowance (`budget_rule:allowance:<period>`) and one per shared group pool
+            (`budget_rule:pool:<groupId>:<period>`). A pool entry reports the group's total spend
+            and remaining headroom only, never what each member spent. Requests are refused once
+            `used` reaches `limit` when budget rules are enforced (`BUDGET_RULES_MODE=enforce`; in
+            `shadow` mode they are only logged). Not reported while budget rules are turned off.
         metric:
           type: string
           enum: [usd, tokens, requests]
         window:
           type: string
-          enum: [minute, daily, weekly, monthly]
+          enum: [minute, daily, weekly, monthly, total]
+          description: >-
+            `total` never resets: `periodStartAt` and `resetAt` are null. For a `budget_rule`
+            entry `used` is the key's whole recorded spend, including spend from before the
+            limit was set.
+        label:
+          type: string
+          description: >-
+            Name of the limit, sent on `budget_rule` entries: `personal allowance` for a personal
+            override, otherwise the key group's name.
         scope:
           type: object
           properties:

@@ -316,6 +316,29 @@ export function aggregateLedgerThisMonth(apiKeyId: string, nowIso?: string): Led
   return aggregateLedger(apiKeyId, monthStart, { successOnly: true, includeEvidence: false });
 }
 
+/** Successful spend of one key since `sinceIso` (same filter as the monthly aggregate). */
+export function sumLedgerSince(apiKeyId: string, sinceIso: string): number {
+  return aggregateLedger(apiKeyId, sinceIso, { successOnly: true, includeEvidence: false })
+    .amountUsd;
+}
+
+/**
+ * Successful spend of one key from `sinceIso` up to and including `untilIso`. Budget counter
+ * seeding reads the ledger while requests keep running, so it stops at the moment the seed
+ * started: later spend reaches the counter through its own writes and must not be counted twice.
+ */
+export function sumLedgerBetween(apiKeyId: string, sinceIso: string, untilIso: string): number {
+  if (!apiKeyId) return 0;
+  const row = getDbInstance()
+    .prepare(
+      `SELECT COALESCE(SUM(amount_usd), 0) AS amount_usd
+       FROM request_cost_ledger
+       WHERE api_key_id = ? AND timestamp >= ? AND timestamp <= ? AND success = 1`
+    )
+    .get(apiKeyId, sinceIso, untilIso) as { amount_usd?: number } | undefined;
+  return Number(row?.amount_usd ?? 0);
+}
+
 /**
  * Cost rows for every call_logs row whose session_tag matches `sessionTag`
  * exactly, joined to request_cost_ledger on the existing correlation_id /
