@@ -314,6 +314,13 @@ export interface ChatAdmissionShedEvent {
   waiting: number;
   queuedBytes: number;
   lane: string;
+  /** Requested reservation charge, not necessarily the complete decoded body. */
+  requestedBytes?: number;
+  waitedMs?: number;
+  inflightBytes: number;
+  maxInflightBytes: number;
+  maxQueuedBytes: number;
+  maxHeavyInFlight: number;
 }
 
 export type ChatAdmissionShedSink = (event: ChatAdmissionShedEvent) => void;
@@ -395,7 +402,7 @@ export class ChatAdmissionController {
     this.#onShed = onShed;
     this.#ingestBudget = new IngestByteAdmissionController({
       ...budgetOptions,
-      onShed: (reason, lane) => this.recordShed(reason, lane),
+      onShed: (reason, lane, details) => this.recordShed(reason, lane, details),
     });
     setInterval(() => this.#cleanup(), CHAT_ADMISSION_QUEUE_CLEANUP_INTERVAL_MS).unref();
   }
@@ -493,7 +500,11 @@ export class ChatAdmissionController {
    * exercise the same single path. `lane` is the opaque fairness key (HMAC
    * fingerprint), never a raw credential.
    */
-  recordShed(reason: ChatAdmissionShedReason, lane = "default"): void {
+  recordShed(
+    reason: ChatAdmissionShedReason,
+    lane = "default",
+    details: { requestedBytes?: number; waitedMs?: number } = {}
+  ): void {
     this.#shedTotal += 1;
     this.#shedsByReason.set(reason, (this.#shedsByReason.get(reason) ?? 0) + 1);
     this.#onShed({
@@ -502,6 +513,12 @@ export class ChatAdmissionController {
       waiting: this.waitingCount,
       queuedBytes: this.#queuedBytes,
       lane,
+      requestedBytes: details.requestedBytes,
+      waitedMs: details.waitedMs,
+      inflightBytes: this.inflightBytes,
+      maxInflightBytes: this.maxInflightBytes,
+      maxQueuedBytes: this.maxQueuedBytes,
+      maxHeavyInFlight: this.maxHeavyInFlight,
     });
   }
 
@@ -582,7 +599,12 @@ export class ChatAdmissionController {
     queuedBytes = 0,
     sessionKey = "default"
   ): Promise<ChatAdmissionLease | null> {
-    const deadline = Date.now() + Math.max(0, Math.floor(timeoutMs));
+    const startedAt = Date.now();
+    const deadline = startedAt + Math.max(0, Math.floor(timeoutMs));
+    const shedDetails = () => ({
+      requestedBytes: queuedBytes,
+      waitedMs: Math.max(0, Date.now() - startedAt),
+    });
     for (;;) {
       if (signal?.aborted) return null;
       const lease = this.tryAcquireHeavy();
@@ -591,13 +613,13 @@ export class ChatAdmissionController {
       if (remaining <= 0) {
         // Wait window exhausted (or queueMs=0 immediate reject) with capacity still
         // busy — the caller answers the retryable 503. Count it (#11244).
-        this.recordShed("queue_timeout", sessionKey);
+        this.recordShed("queue_timeout", sessionKey, shedDetails());
         return null;
       }
       // Heap valve: refuse to park when the queued-bytes budget is exhausted.
       if (queuedBytes > 0 && this.#queuedBytes + queuedBytes > this.maxQueuedBytes) {
         // Same retryable 503, distinct cause: the wait itself would amplify the heap.
-        this.recordShed("queued_bytes_budget", sessionKey);
+        this.recordShed("queued_bytes_budget", sessionKey, shedDetails());
         return null;
       }
       this.#queuedBytes += queuedBytes;
@@ -649,7 +671,7 @@ export class ChatAdmissionController {
         // The deadline timer won the race: a genuine shed. When the client ABORT
         // won instead (signal aborted while parked), capacity was never denied —
         // the 503 is dropped on the dead connection, so it is not counted (#11244).
-        if (!signal?.aborted) this.recordShed("queue_timeout", sessionKey);
+        if (!signal?.aborted) this.recordShed("queue_timeout", sessionKey, shedDetails());
         return null;
       }
     }
