@@ -1359,6 +1359,19 @@
         "url": "https://www.nace.ai/policies/terms-of-service",
         "checkedAt": "2026-12-09"
       }
+    },
+    {
+      "providerId": "iteracompute",
+      "addedOn": "2026-12-08",
+      "discoveredVia": "contributor-pr",
+      "sourceUrl": "https://iteracompute.com/docs.html",
+      "checkedAt": "2026-12-08",
+      "checkedExcerpt": "IteraCompute exposes OpenAI-compatible Chat Completions, Responses, and Anthropic Messages APIs at https://api.iteracompute.com/v1.",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://iteracompute.com/terms.html",
+        "checkedAt": "2026-12-08"
+      }
     }
   ],
   "contributorPending": [
@@ -7992,6 +8005,537 @@
           "source": "official-doc",
           "sourceUrl": "https://console.nace.ai/docs/drex/api-reference/systemone",
           "checkedAt": "2026-12-09"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "iteracompute": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://iteracompute.com/terms.html",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://iteracompute.com/docs.html",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "modelsUrl"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://iteracompute.com/docs.html",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Auto",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "Auto",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5-5",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-opus-5-5",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5-5",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-sonnet-5-5",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5-5",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-haiku-5-5",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-fable-5-2",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-fable-5-2",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-fable-5-1",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "anthropic/claude-fable-5-1",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-astra",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-astra",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.2-sol",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-sol",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-terra",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6.1-terra",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-astra",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-astra",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-luna",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "openai/gpt-6-luna",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini/gemini-4-argon",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini/gemini-4-argon",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini/gemini-4-hydrogen",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini/gemini-4-hydrogen",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini/gemini-3.8-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "gemini/gemini-3.8-flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4-pro-0813",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash-1017",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "deepseek/deepseek-v4.1-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-max",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen4-max",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen3.7-plus",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "qwen/qwen3.7-plus",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "z-ai/glm-5.3-flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3.1-pro",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "moonshotai/kimi-k3",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "minimax/minimax-m4",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "minimax/minimax-m4",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "minimax/minimax-m3.1-flash",
+            "field": "id"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
+        },
+        {
+          "fact": {
+            "scope": "model",
+            "modelId": "minimax/minimax-m3.1-flash",
+            "field": "capabilities"
+          },
+          "source": "listing-api",
+          "sourceUrl": "https://api.iteracompute.com/v1/models",
+          "checkedAt": "2026-12-08"
         }
       ],
       "historicalGaps": []

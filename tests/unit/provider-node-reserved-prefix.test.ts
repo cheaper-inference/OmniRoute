@@ -254,7 +254,10 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // Plan 05 W19 adds nine providers whose aliases match their IDs (526 → 535).
   // PiAPI, GoAPI and LaoZhang reserve their IDs and the pi/ggo/lz aliases (+6: 535 → 541).
   // Plan 05 W20b: Nace uses the same provider ID and alias (541 → 542).
-  assert.equal(RESERVED_PREFIX_COUNT, 542);
+  // IteraCompute reserves its id "iteracompute" and alias "ic" (+2: 542 -> 544).
+  assert.equal(RESERVED_PREFIX_COUNT, 544);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("iteracompute"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("ic"), true);
   for (const id of ["bilibili-index-translate", "hanzo", "unisound", "infini-ai", "router9"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
