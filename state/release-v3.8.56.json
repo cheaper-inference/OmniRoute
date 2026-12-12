@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b297",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b297-83815c236869",
+    "candidateSha": "83815c236869269c0cb7796ec1f5de0b2d668be0",
+    "baseSha": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
+    "treeSha": "ca72195f4ad74d551aebddc9224783f42a07e1ca",
+    "prs": [
+      {
+        "n": 22709,
+        "head": "3e9bbfe798b877ded38b4ab433c615bd76890b73",
+        "title": "feat(electron): cut automatic network calls in the Microsoft Store edition",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-12T09:20:01Z"
+      },
+      {
+        "n": 22454,
+        "head": "7d74ca7725097ff0bea8386e542fc1c70c0a174b",
+        "title": "feat(providers): add Radar v2 plan 09 wave 5 chat providers",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-12T09:22:35Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-12T09:23:28.515Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
@@ -79,8 +106,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 296,
-    "ciRuns": 172,
+    "batchSeq": 297,
+    "ciRuns": 173,
     "landedPrs": 321,
     "landedBatches": 159,
     "redBatches": 18,
@@ -88,34 +115,6 @@
     "culprits": 3
   },
   "history": [
-    {
-      "at": "2026-12-09T14:23:44.557Z",
-      "type": "batch-started",
-      "batchId": "b126",
-      "prs": [
-        19721,
-        20210,
-        20413,
-        20416,
-        20472,
-        21221,
-        21810
-      ],
-      "sha": "f9df40bb9f81b7f829b1ce5d3e7ae782925700fb",
-      "detail": "bisect of b122: 7 PR(s) on b090769d42d5; prefix 7 of 9 (parallel round)",
-      "labeledAt": {
-        "19721": "2026-12-09T13:53:58Z",
-        "20210": "2026-12-09T13:54:03Z",
-        "20413": "2026-12-09T13:54:11Z",
-        "20416": "2026-12-09T13:54:17Z",
-        "20472": "2026-12-09T13:54:26Z",
-        "21221": "2026-12-09T13:54:31Z",
-        "21810": "2026-12-09T13:54:39Z"
-      },
-      "kind": "segment",
-      "root": "b122",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48322934424"
-    },
     {
       "at": "2026-12-09T14:23:44.557Z",
       "type": "bisect-split",
@@ -2912,9 +2911,27 @@
       ],
       "sha": "25148cc8ec8e5bdc45e5ebc82e12dbbfe48d4ccf",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48948965165"
+    },
+    {
+      "at": "2026-12-12T09:23:31.922Z",
+      "type": "batch-started",
+      "batchId": "b297",
+      "prs": [
+        22709,
+        22454
+      ],
+      "sha": "83815c236869269c0cb7796ec1f5de0b2d668be0",
+      "detail": "2 PR(s) on 25148cc8ec8e; window 9",
+      "labeledAt": {
+        "22454": "2026-12-12T09:22:35Z",
+        "22709": "2026-12-12T09:20:01Z"
+      },
+      "kind": "root",
+      "window": 9,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/48957321111"
     }
   ],
-  "updatedAt": "2026-12-12T09:20:50.167Z",
+  "updatedAt": "2026-12-12T09:23:33.406Z",
   "batchWindow": 9,
   "rootHintStats": {
     "since": "2026-12-11T15:01:48.823Z",
