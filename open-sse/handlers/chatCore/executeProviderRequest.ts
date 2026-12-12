@@ -45,6 +45,7 @@ import {
 import { HTTP_STATUS, STREAM_RECOVERY } from "../../config/constants.ts";
 import { parseRetryAfterMs } from "../../services/apiKeyRotator.ts";
 import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
+import { readErrorBodyText } from "../../utils/error.ts";
 import { createRecoverableStream, makeContinuationBody } from "../../services/streamRecovery.ts";
 import { maybeWrapLengthContinuation } from "../../services/streamLengthContinuation.ts";
 import { persistCodexChildQuotaResponse } from "../../services/codexAccount/index.ts";
@@ -70,6 +71,7 @@ import {
   recordAdaptiveConnectionResponse,
 } from "../../services/adaptiveConnectionConcurrency.ts";
 import { rethrowAdmissionError, remainingQueueBudgetMs } from "./queueBudget.ts";
+import { nextRequestSeq } from "./keyHealth.ts";
 import { deduplicate } from "../../services/requestDedup.ts";
 import { isLocalStreamLifecycleError } from "@/shared/utils/circuitBreaker";
 import {
@@ -173,9 +175,10 @@ export type ExecuteProviderRequestDeps = {
   recordKeyHealthStatus: (
     status: number,
     creds: Record<string, unknown> | null | undefined,
-    transport?: string,
-    failureDetail?: string,
-    retryAfterMs?: number | null
+    transport: string | undefined,
+    failureDetail: string | undefined,
+    retryAfterMs: number | null | undefined,
+    requestSeq: number
   ) => void;
   requestedModel: string;
   resilienceSettings: ResilienceSettings;
@@ -198,6 +201,72 @@ export type ExecuteProviderRequestDeps = {
   /** Combo per-target timer hook: called once when a non-streamed answer starts arriving. */
   onUpstreamFirstOutput?: (() => void) | null;
 };
+
+/**
+ * Build the per-response key-health callback. `requestSeq` is claimed once, before the
+ * upstream call, so a response that finishes after a newer attempt was already recorded
+ * still reports the order its request was dispatched in — and cannot pass as proof of
+ * recovery, nor install a stale verdict over a fresher one.
+ *
+ * Exported for its own unit test; production call sites are all in this module.
+ */
+export function makeResponseKeyHealthRecorder(
+  record: ExecuteProviderRequestDeps["recordKeyHealthStatus"],
+  requestSeq: number
+) {
+  return (
+    response: Response,
+    creds: Record<string, unknown>,
+    transport?: string,
+    failureDetail = ""
+  ) => {
+    if (!isCodexResponseCurrent(response, response.ok)) return;
+    runWithCodexResponseFence(
+      response,
+      () =>
+        record(
+          response.status,
+          creds,
+          transport,
+          failureDetail,
+          response.status === HTTP_STATUS.RATE_LIMITED
+            ? parseRetryAfterMs(response.headers.get("retry-after"))
+            : null,
+          requestSeq
+        ),
+      response.ok
+    );
+  };
+}
+
+function isStreamKeyHealthStatus(response: Response): boolean {
+  return (
+    response.ok ||
+    response.status === HTTP_STATUS.UNAUTHORIZED ||
+    response.status === HTTP_STATUS.FORBIDDEN ||
+    response.status === HTTP_STATUS.PAYMENT_REQUIRED ||
+    response.status === HTTP_STATUS.RATE_LIMITED
+  );
+}
+
+async function recordRedispatchedStreamKeyHealth(
+  record: ReturnType<typeof makeResponseKeyHealthRecorder> | undefined,
+  response: Response,
+  credentials: Record<string, unknown>,
+  transport: string | undefined,
+  ownerFence: ReturnType<typeof captureCodexConnectionFence>
+): Promise<void> {
+  if (!record || !isStreamKeyHealthStatus(response)) return;
+  try {
+    bindCodexResponseFence(response, ownerFence);
+    const failureDetail = response.ok
+      ? ""
+      : await readErrorBodyText(response.clone()).catch(() => "");
+    record(response, credentials, transport, failureDetail);
+  } catch {
+    // Health reporting must not prevent delivery or cancellation of this body.
+  }
+}
 
 // Resolve early (the loop's own signal checks then end the request) when the client leaves.
 function sleepUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
@@ -277,6 +346,7 @@ export async function executeProviderRequest(
     onUpstreamFirstOutput,
   } = deps;
   const body = rawBody;
+  const execute = async () => {
   // The combo marked this attempt: it resumes a cut at its next target, so the same-target
   // continuation after commitment stays out of the way (a pre-content retry is unaffected).
   // The replacement dispatch of a resumed stream is one budgeted request: no same-target reopen.
@@ -347,6 +417,9 @@ export async function executeProviderRequest(
 
     let releaseRawResultAccountSemaphore = () => {};
     try {
+      // Built at the dispatch site of each attempt (see the recorder bindings below): that is the
+      // only place the dispatch sequence is stamped, and both read sites follow it.
+      let recordResponseKeyHealth: ReturnType<typeof makeResponseKeyHealthRecorder>;
       const rawResult: ChatCoreExecutorResult = await (async () => {
         let attempts = 0;
         const isModelScopeForRequest = isModelScope();
@@ -479,6 +552,11 @@ export async function executeProviderRequest(
                   execute: (signal) =>
                     runWithCapture(providerRequestCapture, () => {
                       noteUpstreamDispatch();
+                      // Captured immediately before dispatch, after the concurrency gates.
+                      recordResponseKeyHealth = makeResponseKeyHealthRecorder(
+                        recordKeyHealthStatus,
+                        nextRequestSeq()
+                      );
                       return executor.execute({
                         model: modelToCall,
                         body: bodyToSend,
@@ -592,18 +670,17 @@ export async function executeProviderRequest(
               stage: "provider_response_started",
             });
 
-            if (
+            // Stream pulls can run in a different async context. Keep the probe-isolation
+            // decision from the original request context for its subsequent redispatches.
+            const recordStreamKeyHealth =
               stream &&
-              (res.response.ok ||
-                res.response.status === HTTP_STATUS.UNAUTHORIZED ||
-                res.response.status === HTTP_STATUS.FORBIDDEN ||
-                res.response.status === HTTP_STATUS.RATE_LIMITED) &&
+              isStreamKeyHealthStatus(res.response) &&
               executionConnectionId &&
-              !(await shouldIsolateProbeFailures())
-            ) {
+              !(await shouldIsolateProbeFailures());
+            if (recordStreamKeyHealth) {
               const failureDetail = res.response.ok
                 ? ""
-                : await readResponseTextWithinCap(res.response.clone()).catch(() => "");
+                : await readErrorBodyText(res.response.clone()).catch(() => "");
               recordResponseKeyHealth(res.response, execCreds, res.transport, failureDetail);
             }
 
@@ -753,6 +830,79 @@ export async function executeProviderRequest(
 
               let clientBody: ReadableStream<Uint8Array>;
               if (streamRecoveryEnabled || throughputWatchdog.enabled) {
+                // Run the SAME upstream (same account/creds) with a given body and return
+                // its 2xx stream, or null. Used both by the early-retry re-open (same body)
+                // and the mid-stream continuation (assistant-prefilled body).
+                const runUpstreamStream = async (
+                  body: unknown,
+                  continuation = false
+                ): Promise<ReadableStream<Uint8Array> | null> => {
+                  try {
+                    assertManagedLeaseFence(attemptConnectionId);
+                    if (ownerFence && !isCodexConnectionFenceCurrent(ownerFence)) return null;
+                    let recordRedispatchKeyHealth:
+                      ReturnType<typeof makeResponseKeyHealthRecorder> | undefined;
+                    const retryRaw = await executeWithUpstreamStartTimeout({
+                      executor,
+                      provider,
+                      model: modelToCall,
+                      connectionTimeoutMs: resolveConnectionTimeoutMs(
+                        execCreds?.providerSpecificData
+                      ),
+                      requestTimeoutMs: requestUpstreamStartTimeoutMs,
+                      signal: streamController.signal,
+                      log,
+                      execute: (signal) =>
+                        runWithCapture(providerRequestCapture, () => {
+                          noteUpstreamDispatch();
+                          recordRedispatchKeyHealth = makeResponseKeyHealthRecorder(
+                            recordKeyHealthStatus,
+                            nextRequestSeq()
+                          );
+                          return executor.execute({
+                            model: modelToCall,
+                            body,
+                            stream: upstreamStream,
+                            credentials: execCreds,
+                            signal,
+                            log,
+                            extendedContext,
+                            upstreamExtraHeaders: buildUpstreamHeadersForExecute(modelToCall),
+                            clientHeaders: getExecutorClientHeaders(),
+                            clientResponseFormat,
+                            onCredentialsRefreshed: fencedCredentialsRefreshed,
+                            skipUpstreamRetry,
+                            contextEditing: { enabled: contextEditingEnabled },
+                            correlationId,
+                          });
+                        }),
+                    });
+                    const retryRes = normalizeExecutorResult(retryRaw);
+                    if (recordStreamKeyHealth) {
+                      await recordRedispatchedStreamKeyHealth(
+                        recordRedispatchKeyHealth,
+                        retryRes.response,
+                        execCreds,
+                        retryRes.transport,
+                        ownerFence
+                      );
+                    }
+                    const retryOk =
+                      retryRes.response.status >= 200 && retryRes.response.status < 300;
+                    if (retryOk && retryRes.response.body) {
+                      if (res.upstreamHttpSelection)
+                        res.upstreamHttpSelection.current = continuation
+                          ? null
+                          : (retryRes.upstreamHttpSelection?.current ?? null);
+                      return retryRes.response.body as ReadableStream<Uint8Array>;
+                    }
+                    await retryRes.response.body?.cancel().catch(() => {});
+                    return null;
+                  } catch {
+                    return null;
+                  }
+                };
+
                 // Mid-stream continuation (Fase 4.4): re-request with the partial text as an
                 // assistant prefill. Gated by its own setting and only for OpenAI-compatible
                 // bodies (makeContinuationBody returns null otherwise).
@@ -949,4 +1099,6 @@ export async function executeProviderRequest(
   }
 
   return execute();
+  return execute();
+  };
 }

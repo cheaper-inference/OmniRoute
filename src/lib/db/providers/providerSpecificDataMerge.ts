@@ -1,8 +1,9 @@
 import { getDbInstance } from "../core";
-import { encryptConnectionFields } from "../encryption";
+import { encryptConnectionFields, decryptConnectionFields } from "../encryption";
 import { invalidateDbCache } from "../readCache";
 import { parseProviderSpecificData } from "../webSessionDedup";
 import { omitMediaServiceSettings } from "@/shared/constants/serviceKinds";
+import { mergeKeyHealthDelta, type KeyHealthMergeOptions } from "./keyHealthDelta";
 
 interface StatementLike<TRow = unknown> {
   get: (...params: unknown[]) => TRow | undefined;
@@ -26,9 +27,11 @@ interface DbLike {
 export async function mergeConnectionProviderSpecificData(
   id: string,
   patch:
-    Record<string, unknown> | ((current: Record<string, unknown>) => Record<string, unknown> | null)
+    | Record<string, unknown>
+    | ((current: Record<string, unknown>) => Record<string, unknown> | null),
+  options: KeyHealthMergeOptions = {}
 ): Promise<void> {
-  mergeInTransaction(id, patch, null);
+  mergeInTransaction(id, patch, null, options);
 }
 
 /**
@@ -37,7 +40,7 @@ export async function mergeConnectionProviderSpecificData(
  * reads the current metadata, so the two copies can never diverge (#20459).
  */
 export async function persistConnectionProjectId(id: string, projectId: string): Promise<void> {
-  mergeInTransaction(id, { projectId }, projectId);
+  mergeInTransaction(id, { projectId }, projectId, {});
 }
 
 function mergeInTransaction(
@@ -45,14 +48,17 @@ function mergeInTransaction(
   patch:
     | Record<string, unknown>
     | ((current: Record<string, unknown>) => Record<string, unknown> | null),
-  projectIdColumn: string | null
+  projectIdColumn: string | null,
+  options: KeyHealthMergeOptions
 ): void {
   const db = getDbInstance() as unknown as DbLike;
   // Transaction so a concurrent merge cannot lose a key: the SELECT and
   // UPDATE must observe the same row version (codex account-state precedent).
   db.transaction(() => {
     const row = db
-      .prepare("SELECT provider_specific_data FROM provider_connections WHERE id = ?")
+      .prepare(
+        "SELECT api_key, access_token, provider_specific_data FROM provider_connections WHERE id = ?"
+      )
       .get(id);
     if (!row) return;
 
@@ -62,9 +68,26 @@ function mergeInTransaction(
       ) ?? {};
     const changes = typeof patch === "function" ? patch(existing) : patch;
     if (!changes) return;
-    // Runtime patches can carry a full metadata snapshot. Media switches are
-    // written by the operator against the current row in updateProviderConnection.
     const merged = { ...existing, ...omitMediaServiceSettings(changes) };
+    if (options.mergeApiKeyHealth && changes.apiKeyHealth && typeof changes.apiKeyHealth === "object") {
+      // An inference outcome owns one key, not the sibling snapshot captured at
+      // dispatch. Merge its delta against the row read inside this transaction.
+      const raw = row as { api_key?: unknown; access_token?: unknown };
+      const credentials: { apiKey?: string; accessToken?: string; providerSpecificData?: unknown } =
+        options.matchKeyGeneration
+          ? decryptConnectionFields({
+              apiKey: raw.api_key as string | undefined,
+              accessToken: raw.access_token as string | undefined,
+              providerSpecificData: existing ?? undefined,
+            })
+          : {};
+      merged.apiKeyHealth = mergeKeyHealthDelta(
+        (credentials.providerSpecificData ?? existing) as Record<string, unknown> | null,
+        changes.apiKeyHealth,
+        credentials,
+        options
+      );
+    }
     // A patch carrying a declared secret field in plaintext (a quota fetcher refreshing
     // a console cookie, an executor minting a bearer) is enveloped exactly like a
     // full-row write; values already stored as envelopes are left as they are.
