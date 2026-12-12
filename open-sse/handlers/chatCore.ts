@@ -25,7 +25,7 @@ import {
 import { buildRequestTranslationErrorResult } from "./chatCore/requestTranslationError.ts";
 import {
   estimateCalibratedFinalInputTokens,
-  estimateFinalInputTokenBreakdown,
+  estimateFinalInputTokenBreakdownAsync,
 } from "./chatCore/contextEstimation.ts";
 import { resolveLastResortMessageBudget } from "./chatCore/lastResortBudget.ts";
 import { buildClaudePassthroughBody } from "./chatCore/claudePassthroughBody.ts";
@@ -351,6 +351,11 @@ import {
   resolveComboContextLimit,
   type TokenLimitResolution,
 } from "../services/contextManager.ts";
+import {
+  compressContextOffload,
+  estimateTokensOffload,
+  yieldToEventLoop,
+} from "../services/compression/compressionWorkerPool.ts";
 import { resolveBackgroundTaskRedirect } from "./chatCore/backgroundRedirect.ts";
 import { resolveCopilotAuto } from "./chatCore/copilotAutoModel.ts";
 import { emitThinkingSignatureDiagnostics } from "./chatCore/thinkingSignatureDiagnostics.ts";
@@ -586,6 +591,7 @@ async function handleChatCoreInner({
   allowedConnections = null, // routing allowlist; in-request account rotation must stay inside it
   previousResponseResumed = undefined, // rehydrated-continuation flag from chat.ts; noted below, no semantics.
 }) {
+  await yieldToEventLoop();
   delete (body as Record<string, unknown>)._omniroutePreviousResponseResumed;
   // A combo-forwarded reasoning draft reaches the upstream only: handled like a no-log request.
   const upstreamOnlyBody = takeUpstreamOnlyMarker(body);
@@ -1540,7 +1546,9 @@ async function handleChatCoreInner({
   // Strict model proofs cannot invoke auxiliary compression providers or prewarmers.
   // This trusted in-process fence is never accepted from a client header/body.
   if (!validationExecutorFence && body && Array.isArray(allMessages) && allMessages.length > 0) {
-    let estimatedTokens = estimateTokens(allMessages);
+    let estimatedTokens = await estimateTokensOffload(allMessages, () =>
+      estimateTokens(allMessages)
+    );
     const compressionSettingsResult = await resolveCompressionSettings(log);
     const compressionSettings: CompressionConfig | null = compressionSettingsResult.settings;
     // #8034 — operator-named model/endpoint exclusions bypass the whole pipeline, exactly
@@ -1827,7 +1835,10 @@ async function handleChatCoreInner({
               cavemanOutputModeApplied = true;
               cavemanOutputModeIntensity =
                 outputStyleResult.appliedStyles?.map((s) => `${s.id}:${s.level}`).join(",") ?? null;
-              estimatedTokens = estimateTokens(body?.messages ?? body?.input ?? []);
+              estimatedTokens = await estimateTokensOffload(
+                body?.messages ?? body?.input ?? [],
+                () => estimateTokens(body?.messages ?? body?.input ?? [])
+              );
               log?.debug?.("COMPRESSION", "Output styles applied");
             } else if (
               outputStyleResult.skippedReason &&
@@ -2211,7 +2222,7 @@ async function handleChatCoreInner({
     ).getProactiveCompressionRatio();
     let reservedTokens = 0;
     if (Array.isArray(body.tools)) {
-      reservedTokens = estimateTokens(body.tools);
+      reservedTokens = await estimateTokensOffload(body.tools, () => estimateTokens(body.tools));
     }
     const threshold = Math.max(
       1,
@@ -2248,12 +2259,22 @@ async function handleChatCoreInner({
 
       // Adapt Responses `input[]` → messages so compressContext can run, then restore.
       const ctxAdapter = adaptBodyForCompression(body as Record<string, unknown>);
-      const compressionResult = compressContext(ctxAdapter.body, {
-        provider,
-        model: effectiveModel,
-        maxTokens: threshold,
-        reserveTokens: 0,
-      });
+      const compressionResult = await compressContextOffload(
+        ctxAdapter.body,
+        {
+          provider,
+          model: effectiveModel,
+          maxTokens: threshold,
+          reserveTokens: 0,
+        },
+        () =>
+          compressContext(ctxAdapter.body, {
+            provider,
+            model: effectiveModel,
+            maxTokens: threshold,
+            reserveTokens: 0,
+          })
+      );
 
       if (compressionResult.compressed && compressionResult.body) {
         body = ctxAdapter.adapted
@@ -2303,7 +2324,7 @@ async function handleChatCoreInner({
   // One breakdown per measured body snapshot: the raw tools reserve, the
   // calibrated guard total, and the last-resort compaction log below all read
   // the same numbers, so the full-body scan runs once instead of three times.
-  let finalInputBreakdown = estimateFinalInputTokenBreakdown(
+  let finalInputBreakdown = await estimateFinalInputTokenBreakdownAsync(
     body as Record<string, unknown> | null | undefined
   );
   // #14931: scaled by the learned actual/estimated ratio (factor 1.0 cold).
@@ -2351,12 +2372,22 @@ async function handleChatCoreInner({
     const beforeMessages = finalInputBreakdown.messages;
     const maxTokens = Math.max(1, Math.floor(messageBudget * compressScale));
     const lastResortAdapter = adaptBodyForCompression(body as Record<string, unknown>);
-    const lastResortResult = compressContext(lastResortAdapter.body, {
-      provider,
-      model: effectiveModel,
-      maxTokens,
-      reserveTokens: 0,
-    });
+    const lastResortResult = await compressContextOffload(
+      lastResortAdapter.body,
+      {
+        provider,
+        model: effectiveModel,
+        maxTokens,
+        reserveTokens: 0,
+      },
+      () =>
+        compressContext(lastResortAdapter.body, {
+          provider,
+          model: effectiveModel,
+          maxTokens,
+          reserveTokens: 0,
+        })
+    );
     lastResortPasses += 1;
     if (!(lastResortResult.compressed && lastResortResult.body)) {
       const compressCount = Number(
@@ -2380,7 +2411,9 @@ async function handleChatCoreInner({
           dropMissingMappedItems: true,
         })
       : lastResortResult.body;
-    finalInputBreakdown = estimateFinalInputTokenBreakdown(body as Record<string, unknown>);
+    finalInputBreakdown = await estimateFinalInputTokenBreakdownAsync(
+      body as Record<string, unknown>
+    );
     finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
       body,
       provider,

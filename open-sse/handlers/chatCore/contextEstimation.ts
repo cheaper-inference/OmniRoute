@@ -1,4 +1,9 @@
 import { adaptBodyForCompression } from "../../services/compression/bodyAdapter.ts";
+import {
+  runWorkerTask,
+  shouldOffloadToEventLoopWorker,
+} from "../../services/compression/compressionWorkerPool.ts";
+import { shouldRetryCompressionInProcess } from "../../services/compression/workerFailureRecovery.ts";
 import { estimateTokens } from "../../services/contextManager.ts";
 import {
   applyEstimatorCalibration,
@@ -54,6 +59,28 @@ export function estimateFinalInputTokenBreakdown(
 
 export function estimateFinalInputTokens(requestBody: JsonRecord | null | undefined): number {
   return estimateFinalInputTokenBreakdown(requestBody).total;
+}
+
+export async function estimateFinalInputTokenBreakdownAsync(
+  requestBody: JsonRecord | null | undefined
+): Promise<FinalInputTokenBreakdown> {
+  if (!requestBody || typeof requestBody !== "object" || Array.isArray(requestBody)) {
+    return estimateFinalInputTokenBreakdown(requestBody);
+  }
+  if (!shouldOffloadToEventLoopWorker(requestBody)) {
+    return estimateFinalInputTokenBreakdown(requestBody);
+  }
+  try {
+    const res = await runWorkerTask<FinalInputTokenBreakdown>(requestBody, "estimateInputTokens");
+    if (res && typeof res.total === "number" && Number.isFinite(res.total)) {
+      return res;
+    }
+  } catch (error) {
+    if (!shouldRetryCompressionInProcess(error)) {
+      return { messages: 0, tools: 0, system: 0, instructions: 0, total: 0 };
+    }
+  }
+  return estimateFinalInputTokenBreakdown(requestBody);
 }
 
 function toolsPresentIn(requestBody: JsonRecord | null | undefined): boolean {

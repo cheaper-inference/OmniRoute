@@ -6,9 +6,19 @@ import {
   isStrictlySerializable,
 } from "../../../open-sse/services/compression/compressionWorkerProtocol.ts";
 import {
+  __setCompressionWorkerFactoryForTests,
   closeCompressionWorkerPoolForTests,
+  compressContextOffload,
   CompressionWorkerPool,
+  estimateTokensOffload,
+  runWorkerTask,
 } from "../../../open-sse/services/compression/compressionWorkerPool.ts";
+import { adaptBodyForCompression } from "../../../open-sse/services/compression/bodyAdapter.ts";
+import {
+  estimateFinalInputTokenBreakdown,
+  estimateFinalInputTokenBreakdownAsync,
+} from "../../../open-sse/handlers/chatCore/contextEstimation.ts";
+import { compressContext, estimateTokens } from "../../../open-sse/services/contextManager.ts";
 import {
   applyCompression,
   applyCompressionAsync,
@@ -307,5 +317,204 @@ describe("compression worker execution", () => {
     await tick;
     assert.equal(ticked, true);
     await jobs;
+  });
+
+  it("offloads large estimateTokens, compressContext, and estimateInputTokens to worker with threshold bypass and fail-open fallback", async () => {
+    const smallMessages = [{ role: "user", content: "short message" }];
+    const largeMessages = Array.from({ length: 120 }, (_, i) => ({
+      role: i % 2 === 0 ? "user" : "assistant",
+      content: `Message ${i}: ` + "payload ".repeat(40),
+    }));
+    const largeBody = {
+      model: "gpt-test",
+      messages: largeMessages,
+      tools: [{ type: "function", function: { name: "t", parameters: {} } }],
+      system: "Be concise.",
+    };
+
+    let posted = 0;
+    const originalPostMessage = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, ...args) {
+      posted++;
+      return originalPostMessage.apply(this, args);
+    };
+    try {
+      // Small payload bypasses worker
+      const smallTokens = await estimateTokensOffload(smallMessages, () =>
+        estimateTokens(smallMessages)
+      );
+      assert.equal(smallTokens, estimateTokens(smallMessages));
+      assert.equal(posted, 0, "small payload must bypass worker");
+
+      // Large payload offloads to worker without invoking synchronous fallback
+      let tokenFallbackCalls = 0;
+      const offloadedTokens = await estimateTokensOffload(largeMessages, () => {
+        tokenFallbackCalls++;
+        return estimateTokens(largeMessages);
+      });
+      assert.equal(offloadedTokens, estimateTokens(largeMessages));
+      assert.equal(tokenFallbackCalls, 0, "successful offload must not invoke sync fallback");
+      assert.ok(posted >= 1, "large estimateTokens must offload to worker");
+
+      const postedBeforeBreakdown = posted;
+      const directWorkerBreakdown = await runWorkerTask(largeBody, "estimateInputTokens");
+      assert.deepEqual(directWorkerBreakdown, estimateFinalInputTokenBreakdown(largeBody));
+      const offloadedBreakdown = await estimateFinalInputTokenBreakdownAsync(largeBody);
+      assert.deepEqual(offloadedBreakdown, estimateFinalInputTokenBreakdown(largeBody));
+      assert.ok(posted > postedBeforeBreakdown, "large estimateInputTokens must offload to worker");
+
+      const postedBeforeCompress = posted;
+      let compressFallbackCalls = 0;
+      const offloadedCompress = await compressContextOffload(
+        largeBody,
+        { maxTokens: 1500, reserveTokens: 0 },
+        () => {
+          compressFallbackCalls++;
+          return compressContext(largeBody, { maxTokens: 1500, reserveTokens: 0 });
+        }
+      );
+      assert.deepEqual(
+        offloadedCompress,
+        compressContext(largeBody, { maxTokens: 1500, reserveTokens: 0 })
+      );
+      assert.equal(compressFallbackCalls, 0, "successful offload must not invoke sync fallback");
+      assert.ok(posted > postedBeforeCompress, "large compressContext must offload to worker");
+    } finally {
+      Worker.prototype.postMessage = originalPostMessage;
+    }
+
+    // Fail-open sync fallback when worker spawn fails
+    await __setCompressionWorkerFactoryForTests(() => {
+      throw new Error("simulated worker spawn failure");
+    });
+    try {
+      const fallbackTokens = await estimateTokensOffload(largeMessages, () =>
+        estimateTokens(largeMessages)
+      );
+      assert.equal(fallbackTokens, estimateTokens(largeMessages));
+
+      const fallbackBreakdown = await estimateFinalInputTokenBreakdownAsync(largeBody);
+      assert.deepEqual(fallbackBreakdown, estimateFinalInputTokenBreakdown(largeBody));
+
+      const fallbackCompress = await compressContextOffload(
+        largeBody,
+        { maxTokens: 1500, reserveTokens: 0 },
+        () => compressContext(largeBody, { maxTokens: 1500, reserveTokens: 0 })
+      );
+      assert.deepEqual(
+        fallbackCompress,
+        compressContext(largeBody, { maxTokens: 1500, reserveTokens: 0 })
+      );
+    } finally {
+      await __setCompressionWorkerFactoryForTests(null);
+    }
+  });
+
+  it("preserves adapter symbol metadata across compressContextOffload worker boundary", async () => {
+    const responsesBody = {
+      model: "gpt-test",
+      input: [
+        { type: "message", role: "developer", content: "System instructions." },
+        ...Array.from({ length: 120 }, (_, i) => ({
+          type: "message",
+          role: i % 2 === 0 ? "user" : "assistant",
+          content: `Turn ${i}: ` + "payload ".repeat(40),
+        })),
+      ],
+    };
+    const syncAdapter = adaptBodyForCompression(responsesBody);
+    const syncCompressed = compressContext(syncAdapter.body, { maxTokens: 1500, reserveTokens: 0 });
+    const syncRestored = syncAdapter.restore(syncCompressed.body as Record<string, unknown>, {
+      dropMissingMappedItems: true,
+    });
+
+    const asyncAdapter = adaptBodyForCompression(responsesBody);
+    let fallbackCalls = 0;
+    const asyncCompressed = await compressContextOffload(
+      asyncAdapter.body,
+      { maxTokens: 1500, reserveTokens: 0 },
+      () => {
+        fallbackCalls++;
+        return compressContext(asyncAdapter.body, { maxTokens: 1500, reserveTokens: 0 });
+      }
+    );
+    assert.equal(fallbackCalls, 0);
+    const asyncRestored = asyncAdapter.restore(asyncCompressed.body as Record<string, unknown>, {
+      dropMissingMappedItems: true,
+    });
+    assert.deepEqual(asyncRestored, syncRestored);
+
+    const devChatBody = {
+      model: "gpt-test",
+      messages: [
+        { role: "developer", content: "Keep developer role." },
+        ...Array.from({ length: 120 }, (_, i) => ({
+          role: i % 2 === 0 ? "user" : "assistant",
+          content: `Chat ${i}: ` + "payload ".repeat(40),
+        })),
+      ],
+    };
+    const syncChatAdapter = adaptBodyForCompression(devChatBody);
+    const syncChatCompressed = compressContext(syncChatAdapter.body, {
+      maxTokens: 1500,
+      reserveTokens: 0,
+    });
+    const syncChatRestored = syncChatAdapter.restore(
+      syncChatCompressed.body as Record<string, unknown>
+    );
+
+    const asyncChatAdapter = adaptBodyForCompression(devChatBody);
+    const asyncChatCompressed = await compressContextOffload(
+      asyncChatAdapter.body,
+      { maxTokens: 1500, reserveTokens: 0 },
+      () => compressContext(asyncChatAdapter.body, { maxTokens: 1500, reserveTokens: 0 })
+    );
+    const asyncChatRestored = asyncChatAdapter.restore(
+      asyncChatCompressed.body as Record<string, unknown>
+    );
+    assert.deepEqual(asyncChatRestored, syncChatRestored);
+    assert.equal(
+      (asyncChatRestored.messages as Array<{ role: string }>)[0]?.role,
+      "developer"
+    );
+  });
+
+  it("honors retryInProcess=false on worker timeout without running sync fallback", async () => {
+    const largeMessages = Array.from({ length: 120 }, (_, i) => ({
+      role: i % 2 === 0 ? "user" : "assistant",
+      content: `Timeout ${i}: ` + "payload ".repeat(40),
+    }));
+    const largeBody = { model: "gpt-test", messages: largeMessages };
+    const prevTimeout = process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS;
+    process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS = "1";
+    await closeCompressionWorkerPoolForTests();
+    try {
+      let tokenFallbackCalls = 0;
+      const tokens = await estimateTokensOffload(largeMessages, () => {
+        tokenFallbackCalls++;
+        return estimateTokens(largeMessages);
+      });
+      assert.equal(tokens, 0);
+      assert.equal(tokenFallbackCalls, 0, "timeout must not retry estimateTokens in-process");
+
+      const breakdown = await estimateFinalInputTokenBreakdownAsync(largeBody);
+      assert.deepEqual(breakdown, { messages: 0, tools: 0, system: 0, instructions: 0, total: 0 });
+
+      let compressFallbackCalls = 0;
+      const compacted = await compressContextOffload(
+        largeBody,
+        { maxTokens: 1500, reserveTokens: 0 },
+        () => {
+          compressFallbackCalls++;
+          return compressContext(largeBody, { maxTokens: 1500, reserveTokens: 0 });
+        }
+      );
+      assert.equal(compacted.compressed, false);
+      assert.equal(compressFallbackCalls, 0, "timeout must not retry compressContext in-process");
+    } finally {
+      if (prevTimeout === undefined) delete process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS;
+      else process.env.OMNI_COMPRESSION_WORKER_TIMEOUT_MS = prevTimeout;
+      await closeCompressionWorkerPoolForTests();
+    }
   });
 });
