@@ -232,33 +232,41 @@ Modeller: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 
 ---
 
-## 🎨 Kombolar
+## 🎨 Kombinasyonları
 
-Kombo kartlarını doğrudan **Kontrol Paneli → Kombolar** bölümünde, her karttaki tutamacı sürükleyerek yeniden sıralayabilirsiniz. Sıralama SQLite'ta saklanır ve yeniden yükleme sırasında geri yüklenir.
+Birleşik kartları doğrudan yeniden sıralayabilirsiniz.** Kontrol Paneli → Kombinasyonları** her kartın üzerindeki tutamacı sürükleyerek. Sipariş SQLite saklanır ve yeniden yükleme sırasında geri yüklenir.
 
-### Örnek 1: Aboneliği En Üst Düzeye Çıkarma → Ucuz Yedek
+### Bir sağlayıcı, model veya hesap bulun
+
+Kombo Oluşturma veya Düzenleme'de adım adım Sağlayıcı, Model, Hesap ve karma referans seçiciler yerel bir arama alanı içerir. Görüntülenen ada, tanımlayıcıya, sağlayıcı takma adına veya model kaynağına göre arama yapın, ardından bir sonucu tıklayın veya ok tuşlarını ve Enter'ı kullanın. Birden çok arama teriminin tümü eşleşmelidir. Aramayı temizlemek veya Escape tuşuna basmak, seçilen değeri değiştirmeden bırakır.
+
+Arama sırasında otomatik hesap seçimi görünür kalır. İsteğe bağlı hesap kısıtlama listesinin ayrı bir filtresi vardır: görünür sonuçların dışındaki seçilen hesaplar seçili kalır ve sayım bunları içerir. E-posta gizliliği açıkken gizli e-posta parçaları aranamaz. Adımı ekleyin ve kombinasyonu her zamanki gibi kaydedin; sorgu yazmak hiçbir şeyi kaydetmez veya test etmez.
+
+Bağlantı testi modelleri, Özel CLI varsayılanı ve takma ad modelleri ve kayıtlı proxy seçenekleri için aynı yerel arama mevcuttur. Mevcut kaydetme, uygulama ve test eylemleri ayrı kalır.
+
+### Örnek 1: Aboneliği En Üst Düzeye Çıkarın → Ucuz Yedekleme
 
 ```
-Kontrol Paneli → Kombolar → Yeni Oluştur
+Dashboard → Combos → Create New
 
-Ad: premium-coding
-Modeller:
-  1. cc/claude-opus-4-7 (Birincil abonelik)
-  2. glm/glm-4.7 (Ucuz yedek, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (En ucuz geri dönüş seçeneği, $0.3/1M)
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
 
-CLI'da kullanın: premium-coding
+Use in CLI: premium-coding
 ```
 
 ### Örnek 2: Yalnızca Ücretsiz (Sıfır Maliyet)
 
 ```
-Ad: free-combo
-Modeller:
-  1. if/kimi-k2.7-code (ücretsiz erişim olarak listelenmiştir; sağlayıcı sınırları geçerli olabilir)
-  2. kr/qwen3-coder-next (Ücretsiz Kiro geri dönüş seçeneği)
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
 
-Maliyet: şu anda $0 olarak listelenmektedir; koşullar ve kullanılabilirlik değişebilir
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -418,7 +426,7 @@ Artık OmniRoute ihtiyacınız kalmadığında, temiz bir kaldırma işlemi içi
 ### VPS Dağıtımı
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -500,8 +508,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -612,46 +620,46 @@ Ortam değişkeni referansının tamamı için [README](../README.md) bakın.
 
 ---
 
-## 📊 Kullanılabilir Modeller
+## 📊 Mevcut Modeller
 
 <details>
-<summary><b>Kullanılabilir tüm modelleri görüntüle</b></summary>
+<summary><b>Mevcut tüm modelleri görüntüle</b></summary>
 
-> Aşağıdaki liste, v3.8.0 için `open-sse/config/providerRegistry.ts` dosyasından derlenmiştir. Bulut katalogları (Gemini, OpenRouter vb.) dinamik olarak senkronize edilir — güncel canlı kataloğun tamamı için **Dashboard → Providers → [provider] → Available Models** yolunu açın veya `GET /api/models/catalog` çağrısını yapın.
+> Aşağıdaki liste v3.8.0 için `open-sse/config/providerRegistry.ts` derlenmiştir. Bulut katalogları (Gemini, OpenRouter, vb.), tam canlı kataloğun açık olması için — dinamik olarak senkronize edilir** Kontrol Paneli → Sağlayıcıları → [sağlayıcı] → Mevcut Modeller** veya `GET /api/models/catalog` arayın.
 >
-> Bir sağlayıcının yerleşik listesi güncel değilse, canlı üst kaynak kataloğunu almak için bu sayfadaki **Import from /models** seçeneğini kullanın (veya **Auto-Sync** özelliğini etkinleştirin). Bu işlem, LLM7.io (`gemini-3.1-flash-lite`) ve UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) için v3.8.50 sürümünde doğrulanmıştır; Pollinations anonim erişimi aynı test sürecinde üst kaynak tarafından sınırlandırılmaya devam etmiştir.
+> Bir sağlayıcının yerleşik listesi kaymışsa şunu kullanın:** /models'ten içe aktar** o sayfada (veya etkinleştirin)** Otomatik Senkronizasyon** ) canlı yukarı akış kataloğunu çekmek için. Bu, LLM7.io (`gemini-3.1-flash-lite`) ve UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`) için v3.8.50'de doğrulandı; Tozlaşmanın anonim erişimi aynı test geçişi sırasında yukarı akışla sınırlı kaldı.
 
-**Claude Code (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**Claude Kodu (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
 **Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (+ çaba katmanları: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — ÜCRETSİZ OAuth: **Dashboard → Providers → Kiro → Available Models** altında gösterilen canlı kataloğu kullanın. Kullanılabilirlik hesaba ve plana bağlıdır.
+**Kiro (`kr/`)** — FREE OAuth: aşağıda gösterilen canlı kataloğu kullanın** Kontrol Paneli → Sağlayıcıları → Kiro → Mevcut Modeller** . Kullanılabilirlik hesaba ve plana bağlıdır.
 
-**Qoder (`if/`)** — ÜCRETSİZ OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
-**GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — 1 milyon başına $0.2–0.6: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
+**GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
-**MiniMax (`minimax/`, `minimax-cn/`)** — 1 milyon başına $0.2: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
+**MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — Aylık sabit $9 veya kullanım başına: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo düz veya kullanım başına: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
 **DeepSeek (`ds/`)** — API anahtarı: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
 **Groq (`groq/`)** — Ultra hızlı: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
-**xAI (`xai/`)** — Yerel Grok: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
+**xAI (`xai/`)** — Grok yerel: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — AB barındırmalı: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — AB tarafından barındırılan: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral Codestral'ı 31.12.2026'da emekliye ayırdı; OmniRoute bu tarihten itibaren 410 ile reddediyor)
 
-**Perplexity (`pplx/`)** — Arama destekli: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**Şaşkınlık (`pplx/`)** — Aramayla zenginleştirilmiş: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
 **Together AI (`together/`)** — Açık kaynak: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (ücretsiz), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
 **Fireworks AI (`fireworks/`)** — Hızlı çıkarım: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — Wafer ölçeğinde: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — Gofret ölçeği: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
 **Cohere (`cohere/`)** — RAG odaklı: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
@@ -659,13 +667,30 @@ Ortam değişkeni referansının tamamı için [README](../README.md) bakın.
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama Bulut (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: API anahtarına göre Google tarafından canlı olarak senkronize edilir — statik liste yoktur. **Dashboard → Providers** bölümünde bir anahtar bağlayın, ardından güncel kataloğu içe aktarmak için **Available Models** seçeneğini kullanın (ör. `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Bulut `gemini/`)** : Statik liste olmadan Google — API anahtarı başına canlı olarak senkronize edildi. Bir anahtar bağlayın** Kontrol Paneli → Sağlayıcıları** sonra kullan** Mevcut Modeller** geçerli kataloğu içe aktarmak için (örneğin `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**Diğer uyumlu sağlayıcılar** (seçili): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (`aws-bedrock` aracılığıyla), `azure-ai`, `openrouter` (geçişli katalog), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Her biri kendi model listesini `providerRegistry.ts` içinde tutar ve sağlayıcı bir `/models` uç noktası sunduğunda otomatik olarak senkronize edilebilir.
+#### Uygulama Varsayılan Kimlik Bilgilerine sahip Vertex AI
 
-**Model kimlikleri hakkında:** OmniRoute, sağlayıcıya özgü kimlikleri kullanır (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). Bazı kimlikler, üst kaynak API'sinin bunları bu şekilde beklemesi nedeniyle noktalı sürümler içerir. Bir model yukarıda listelenmemişse, kullanılabilirliği doğrulamak için `omniroute models --search <term>` komutunu çalıştırın veya `GET /api/models/catalog` çağrısını yapın.
+ADC varsayılan olarak kapalıdır. Önce sunucuda `OMNIROUTE_VERTEX_ADC=true` ayarlayın: anahtarsız Vertex bağlantısının OmniRoute ana bilgisayarının kendi Google Cloud kimliğini kullanmasına olanak tanır.
+
+Yerel OmniRoute sunucusu için, sunucuyu çalıştıran kullanıcı olarak şu komutları çalıştırın:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+OmniRoute bu ortamla başlatın. İçinde** Kontrol Paneli → Sağlayıcıları** , ekle** Tepe noktası AI** veya** Vertex AI Ortakları** bağlantı. Kimlik bilgisi alanını boş bırakın, sunucunun projesini geçersiz kılmak istiyorsanız bir Google Cloud projesi ID girin ve bir bölge seçin. Varsayılan bölge `us-central1`. Kullanmak** Kontrol etmek** kaydetmeden önce sunucunun bir jeton alabildiğini onaylamak için.
+
+Sağlanan API anahtarı veya hizmet hesabı kimlik bilgisi önceliklidir. Alan boş olduğunda OmniRoute, `GOOGLE_APPLICATION_CREDENTIALS` bir hizmet hesabı veya yetkili kullanıcı JSON dosyası olup olmadığını, ardından gcloud tarafından oluşturulan yerel ADC dosyasını ve ardından Google Cloud'daki ekli hizmet hesabını kontrol eder. OmniRoute işleminin ADC dosyasını okuyabileceği gcloud'u çalıştırın. Uzak bir sunucu veya kapsayıcı için o ortamdaki kimlik bilgilerini sağlayın.
+
+Bağlantı projesi `GOOGLE_CLOUD_PROJECT` ve `GCLOUD_PROJECT` göre önceliklidir. Hiçbiri ayarlanmadıysa bir hizmet hesabı dosyası veya Google Cloud çalışma zamanı projesini sağlayabilir. Bir gcloud kullanıcısı ADC dosyası, bir kota projesini Vertex kaynak projesinden ayrı olarak ayarlayabilir. [Google Cloud'un ADC kurulum kılavuzuna](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) ve [REST kota projesi gereksinimlerine](https://docs.cloud.google.com/docs/authentication/rest) bakın.
+
+**Diğer uyumlu sağlayıcılar** (seçili): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` ( `aws-bedrock` aracılığıyla), `azure-ai`, `openrouter` (geçiş kataloğu), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. Her biri `providerRegistry.ts` kendi model listesini tutar ve sağlayıcı bir `/models` uç noktasını kullanıma sunduğunda otomatik olarak senkronize edilebilir.
+
+**IDs modeli hakkında not:** OmniRoute sağlayıcıya özgü IDs (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`) kullanır. Bazı IDs noktalı versiyonlar içerir çünkü yukarı akışlı API onları bu şekilde bekler. Bir model yukarıda listelenmiyorsa kullanılabilirliği onaylamak için `omniroute models --search <term>` çalıştırın veya `GET /api/models/catalog` basın.
 
 </details>
 
@@ -719,7 +744,7 @@ Farklı bir önek seçin (`mygw`, `acme-proxy`). Özel bir düğüme yapılan is
 
 #### Bağlantı başına ağ geçidi seçenekleri
 
-Bu anahtarlar bir bağlantının `providerSpecificData` gider (örneğin `PUT /api/providers/{id}` yoluyla):
+Bu anahtarlar bir bağlantının `providerSpecificData` gider (örneğin `PUT /api/providers/{id}` aracılığıyla):
 
 - `toolNameMaxLength` (tamsayı, 1–1024) —, ağ geçidinin uzun araç adlarını reddettiği OpenAI sohbet formatı uyumlu bağlantılar için. Daha uzun adlar kısa takma adlar olarak gönderilir ve yanıtta geri yüklenir. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go ve Muse Code zaten ayar olmadan 64 karakterin üzerinde takma adlara sahiptir. Bir bağlantı değeri, Azure OpenAI / Azure AI Foundry varsayılanının (daha katı bir ağ geçidinin arkasındaki bir Azure bağlantısı) yerini alır ve özel uyumlu bir düğüm için sınırı belirler; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go ve Muse Code kayıt defteri sınırlarını korur ve bunu yok sayar.
 - `quotaEndpoint` — ağ geçidinin quota/credits uç noktası, kontrol paneli kota şeridi ve kotaya duyarlı yönlendirme için okunur. Hem OpenAI hem de Antropik uyumlu bağlantılarda çalışır; tam şekil `open-sse/services/usage/openaiCompatible.ts` belgelenmiştir.
@@ -737,7 +762,7 @@ Bu anahtarlar bir bağlantının `providerSpecificData` gider (örneğin `PUT /a
 }
 ```
 
-### OmniRoute Akranlarını Zincirlemek
+### OmniRoute Akranlarını Zincirleme
 
 Başka bir OmniRoute ağ geçidi şu şekilde eklenebilir:** Özel OpenAI uyumlu** sağlayıcı. Eşin `/v1` tabanı URL ve bu eş tarafından verilen özel, en az ayrıcalıklı API anahtarını kullanın.
 
@@ -869,8 +894,8 @@ Sağlayıcıya göre türlerle (`chat`, `embedding`, `image`) gruplandırılmı�
 - `least-used` ve `cost-optimized`
 - `auto` — tüm adaylar genelinde puan odaklı
 - `lkgp` (Bilinen Son İyi Sağlayıcı) —, son başarılı sağlayıcıya sabitlenir ve ardından kurallara geri döner
-- `context-optimized` — en büyük serbest içerik penceresine sahip modeli seçiyor
-- `context-relay` — takip dönüşleri için uzun bağlamlı modelleri zincirliyor
+- `context-optimized` — ilk önce bilinen en büyük bağlam penceresine sahip modeli dener
+- `context-relay` — öncelik sırası artı görüşme başka bir hesaba taşındığında aktarım özeti
 
 #### Harici Sabit Oturum Başlığı
 
@@ -1032,6 +1057,8 @@ curl -X POST http://localhost:20128/api/db-backups/import \
 
 **İçe Aktarma Doğrulaması:** İçe aktarılan dosyanın bütünlüğü (SQLite pragma kontrolü), gerekli tablolar (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) ve boyutu (maks. 100 MB) açısından doğrulanır.
 
+**Sistem API anahtarları:** her iki indirme de sisteme ait API anahtarlarının (bir sunucu özelliğinin yalnızca sunucu içinde oluşturduğu ve kullandığı anahtarlar) sırrını dışarıda bırakır. `.sqlite` dosyası ve arşiv bunun yerine gizli olmayan bir işaretçi içerir; dolayısıyla indirilen bir dosyayı içe aktardıktan sonra bu anahtarlar artık kullanılamaz (`required_api_key_unavailable`) ve bunlara sahip olan özelliğin yeni bir anahtar bağlaması gerekir. Bir sunucu yedeklemesini kimliğe (`POST /api/db-backups`) göre geri yüklemek onları korur. Sıradan API anahtarları daha önce olduğu gibi dışa aktarılır.
+
 **Kullanım Durumları:**
 
 - OmniRoute makineler arasında taşıyın
@@ -1159,7 +1186,7 @@ Devre dışı bırakmak** Akıl yürütme belirteci arabelleği** yukarı akış
 | ----------------------- | ---------------------------------------------------------------------- |
 | **Sistem Durumu**       | Çalışma süresi, sürüm, bellek kullanımı, veri dizini                   |
 | **Sağlayıcı Sağlığı**   | Genel sağlayıcı devre kesici çalışma zamanı durumu                     |
-| **Oran Limitleri**      | Hesap başına aktif bağlantı bekleme süreleri ve kalan süre             |
+| **Hız Limitleri**       | Hesap başına aktif bağlantı bekleme süreleri ve kalan süre             |
 | **Aktif Kilitlemeler**  | Etkin model kapsamlı kilitlemeler ve geçici hariç tutmalar             |
 | **İmza Önbelleği**      | Tekilleştirme önbellek istatistikleri (etkin anahtarlar, isabet oranı) |
 | **Gecikme Telemetrisi** | Sağlayıcı başına p50/p95/p99 gecikme toplamı                           |
@@ -1319,32 +1346,34 @@ Uç noktaların tam kataloğu ve istek/yanıt şemaları için [API_REFERENCE.md
 
 ## 💻 Dahili CLI
 
-OmniRoute; kurulum, tanılama ve çalışma zamanı denetimi için dahili bir CLI (`omniroute …`) ile birlikte gelir. Bu, üçüncü taraf CLI'ları (Claude Code, Cursor, Codex, Cline, …) OmniRoute ile iletişim kurabilecek şekilde yapılandıran panodaki **"CLI Araçları" sayfasından ayrıdır**.
+OmniRoute, kurulum, tanılama ve çalışma zamanı kontrolü için dahili bir CLI (`omniroute …`) gönderir. Bu** kontrol panelindeki "CLI Araçlar" sayfasından ayrı** , üçüncü taraf CLIs (Claude Code, Cursor, Codex, Cline, …) yapılandırarak OmniRoute ile konuşabilmelerini sağlar.
 
 ```bash
-omniroute setup                    # Etkileşimli sihirbaz (parola, sağlayıcılar, kombinasyonlar)
-omniroute setup --non-interactive  # CI kullanımına uygun
-omniroute doctor                   # Sistem durumu tanılaması (veri dizini, DB, sağlayıcılar, portlar)
-omniroute providers available      # Desteklenen sağlayıcıları listele
-omniroute providers list           # Yapılandırılmış bağlantıları listele
-omniroute providers test <id>      # Bir sağlayıcı bağlantısını canlı olarak test et
-omniroute combos list              # Kombinasyonları listele
-omniroute combos switch <name>     # Varsayılan kombinasyonu ayarla
-omniroute models                   # Kullanılabilir modelleri listele (--json, --search)
-omniroute keys add | list | remove # API anahtarlarını terminalden yönet
-omniroute backup                   # Yapılandırmanın ve DB'nin anlık görüntüsünü al
-omniroute restore [<timestamp>]    # Bir anlık görüntüden geri yükle
-omniroute health                   # Ayrıntılı sistem durumu (devre kesiciler, önbellek, bellek)
-omniroute quota                    # Sağlayıcı kota kullanımı
-omniroute mcp status               # MCP sunucusu durumu
-omniroute a2a status               # A2A sunucusu durumu
-omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tünelleri
-omniroute reset-password           # Yönetici parolasını sıfırla
-omniroute --mcp                    # MCP sunucusunu stdio üzerinden başlat
-omniroute --port 3000              # Sunucuyu özel bir portta başlat
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-İpucu: Sağlıksız sağlayıcı bağlantıları için uyarı almak üzere `omniroute doctor --json` komutunu izleme aracınızla birlikte kullanın.
+İpucu: Arızalı bir yerel kurulum hakkında uyarı vermek için `omniroute doctor --json` izleme aracınızla eşleştirin. `doctor` sağlayıcı bağlantılarını test etmez; bunun için `omniroute providers test <id>` kullanın.
 
 ---
 

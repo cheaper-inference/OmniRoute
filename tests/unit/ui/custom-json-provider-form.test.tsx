@@ -132,6 +132,33 @@ function openAddAsCustomJson(onCreated = vi.fn()) {
   return modal;
 }
 
+describe("AddCompatibleProviderModal — keyless validation", () => {
+  it.each(["openai", "anthropic"] as const)(
+    "checks a %s-compatible endpoint with an empty key",
+    async (mode) => {
+      const modal = mount(
+        <AddCompatibleProviderModal isOpen mode={mode} onClose={() => {}} onCreated={vi.fn()} />
+      );
+      const check = button(modal, "check");
+      expect(check.disabled).toBe(false);
+      click(check);
+      await waitFor(() => modal.textContent?.includes("valid") ?? false);
+
+      expect(fetchCalls()).toHaveLength(1);
+      expect(String(fetchCalls()[0][0])).toBe("/api/provider-nodes/validate");
+      expect(bodyOf(0)).toMatchObject({ apiKey: "", type: `${mode}-compatible` });
+    }
+  );
+
+  it("requires a key for Claude Code-compatible validation", () => {
+    const modal = mount(
+      <AddCompatibleProviderModal isOpen mode="cc" onClose={() => {}} onCreated={vi.fn()} />
+    );
+    setValue(inputByLabel(modal, "baseUrlLabel"), "https://api.example.com/v1");
+    expect(button(modal, "check").disabled).toBe(true);
+  });
+});
+
 describe("customJsonForm helpers", () => {
   it("defaults to simple fields with model + messages and the OpenAI reply path", () => {
     const state = form.createCustomJsonForm();

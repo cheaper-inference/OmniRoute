@@ -25,6 +25,9 @@ const core = await import("../../src/lib/db/core.ts");
 const settings = await import("../../src/lib/db/settings.ts");
 const apiKeys = await import("../../src/lib/db/apiKeys.ts");
 const teams = await import("../../src/lib/db/teams.ts");
+const { saveRequestUsage } = await import("../../src/lib/usage/usageHistory.ts");
+const { buildTeamUsageLimitPolicyRejection } =
+  await import("../../src/lib/usage/teamUsageLimits.ts");
 const teamListRoute = await import("../../src/app/api/teams/route.ts");
 const teamDetailRoute = await import("../../src/app/api/teams/[id]/route.ts");
 const teamMembersRoute = await import("../../src/app/api/teams/[id]/members/route.ts");
@@ -342,6 +345,79 @@ test("authenticated Team PATCH rejects single-null and incomplete initial budget
     200
   );
   assert.equal(teams.getTeam(team.id)?.maxBudgetUsd, null);
+});
+
+test("shortening a team budget still rejects requests for spend in the aligned window", async (t) => {
+  await resetStorage();
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-01T00:00:00.000Z") });
+  const admin = await apiKeys.createApiKey("shorten budget admin", "machine-budget-shorten", [
+    "manage",
+  ]);
+  const member = await apiKeys.createApiKey("shorten budget member", "machine-budget-member");
+  const team = teams.createTeam({
+    name: "Shortened budget",
+    maxBudgetUsd: 5,
+    budgetDuration: "30d",
+  });
+  teams.assignApiKeyBillingTeam(member.id, team.id);
+
+  t.mock.timers.setTime(Date.parse("2026-12-01T12:00:00.000Z"));
+  await saveRequestUsage({
+    provider: "openai",
+    model: "synthetic-budget-model",
+    apiKeyId: member.id,
+    success: true,
+    timestamp: "2026-12-01T10:00:00.000Z",
+    tokens: { input: 1000, output: 0, cost_usd: 5 },
+  });
+  const admission = () =>
+    buildTeamUsageLimitPolicyRejection(request("/v1/chat/completions"), member.id);
+  assert.equal((await admission())?.status, 400, "the charge reaches the original cap");
+
+  const path = `/api/teams/${team.id}`;
+  const response = await teamDetailRoute.PATCH(
+    request(path, "PATCH", JSON.stringify({ budgetDuration: "1d" }), admin.key),
+    params(team.id)
+  );
+  assert.equal(response.status, 200);
+
+  const rejection = await admission();
+  assert.equal(rejection?.status, 400, "shortening keeps the committed charge in the window");
+  assert.match((await rejection.json()).error.message, /reached its shared usage quota/);
+  const details = await teamDetailRoute.GET(
+    request(path, "GET", undefined, admin.key),
+    params(team.id)
+  );
+  assert.equal(details.status, 200);
+  const { team: updated, budgetStatus } = await details.json();
+  assert.equal(updated.budgetDuration, "1d");
+  assert.equal(updated.budgetResetAt, "2026-12-02T00:00:00.000Z");
+  assert.equal(budgetStatus.resetAtIso, updated.budgetResetAt);
+  assert.equal(budgetStatus.accountedCostUsd, 5);
+  assert.equal(budgetStatus.blockReason, "cap_exceeded");
+});
+
+test("the first team GET returns the same repaired reset in team and budget status", async (t) => {
+  await resetStorage();
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-01T12:00:00.000Z") });
+  const admin = await apiKeys.createApiKey("legacy budget admin", "machine-legacy-budget", [
+    "manage",
+  ]);
+  const team = teams.createTeam({ name: "Legacy window", maxBudgetUsd: 5, budgetDuration: "1d" });
+  core
+    .getDbInstance()
+    .prepare("UPDATE teams SET budget_reset_at = ? WHERE id = ?")
+    .run("2026-12-05T00:00:00.000Z", team.id);
+
+  const response = await teamDetailRoute.GET(
+    request(`/api/teams/${team.id}`, "GET", undefined, admin.key),
+    params(team.id)
+  );
+  assert.equal(response.status, 200);
+  const { team: repaired, budgetStatus } = await response.json();
+  assert.equal(repaired.budgetResetAt, budgetStatus.resetAtIso);
+  assert.equal(repaired.budgetResetAt, "2026-12-02T00:00:00.000Z");
+  assert.equal(teams.getTeam(team.id)?.budgetResetAt, repaired.budgetResetAt);
 });
 
 test("JSON backup and restore guard before reading input and preserve Team data", () => {

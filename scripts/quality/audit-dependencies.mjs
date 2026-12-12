@@ -6,6 +6,13 @@ import { createHash } from "node:crypto";
 
 import { realpathSync } from "node:fs";
 
+import {
+  applyExceptionsToNpmAudit,
+  loadDependencyExceptions,
+  npmLatestDependencyRange,
+  resolveApplicableExceptions,
+} from "../lib/dependency-audit-exceptions.mjs";
+
 export const AUDIT_SCOPES = [
   ".",
   "electron",
@@ -15,7 +22,11 @@ export const AUDIT_SCOPES = [
 ];
 const SEVERITIES = ["info", "low", "moderate", "high", "critical"];
 
-export function evaluateAuditResult(result) {
+/**
+ * Reads one npm audit run. `applicable` exceptions (see scripts/lib/dependency-audit-exceptions.mjs)
+ * remove the records they fully cover before the high/critical verdict; the raw counts are kept.
+ */
+export function evaluateAuditResult(result, { applicable = [] } = {}) {
   let report;
   try {
     report = JSON.parse(result.stdout);
@@ -32,11 +43,28 @@ export function evaluateAuditResult(result) {
     !counts ||
     [...SEVERITIES, "total"].some((key) => !Number.isSafeInteger(counts[key]) || counts[key] < 0) ||
     SEVERITIES.reduce((sum, key) => sum + counts[key], 0) !== counts.total ||
-    (result.status === 0) !== (counts.critical === 0)
+    (result.status === 0) !== (counts.critical === 0 && counts.high === 0)
   ) {
     return { state: "INCOMPLETE", reason: "invalid-or-failed-audit" };
   }
-  return { state: counts.critical ? "FAIL" : "PASS", counts, report };
+  if (!applicable.length)
+    return { state: counts.critical || counts.high ? "FAIL" : "PASS", counts, report };
+  const { counts: effectiveCounts, excepted } = applyExceptionsToNpmAudit(report, applicable);
+  return {
+    state: effectiveCounts.critical || effectiveCounts.high ? "FAIL" : "PASS",
+    counts,
+    effectiveCounts,
+    excepted,
+    report,
+  };
+}
+
+function readLockPackages(lock) {
+  try {
+    return JSON.parse(readFileSync(lock, "utf8"))?.packages ?? {};
+  } catch {
+    return {};
+  }
 }
 
 export function auditDependencies({
@@ -44,6 +72,9 @@ export function auditDependencies({
   run = spawnSync,
   scopes = AUDIT_SCOPES,
   outputDir,
+  exceptions = [],
+  exceptionErrors = [],
+  exceptionOptions = {},
 } = {}) {
   const results = scopes.map((scope) => {
     const cwd = resolve(root, scope);
@@ -56,7 +87,7 @@ export function auditDependencies({
       lockSha256 = createHash("sha256").update(readFileSync(lock)).digest("hex");
       result = run(
         process.platform === "win32" ? "npm.cmd" : "npm",
-        ["audit", "--json", "--audit-level=critical"],
+        ["audit", "--json", "--audit-level=high"],
         {
           cwd,
           encoding: "utf8",
@@ -75,7 +106,12 @@ export function auditDependencies({
         errorCode: typeof error?.code === "string" ? error.code : "UNKNOWN",
       };
     }
-    const evaluated = evaluateAuditResult(result);
+    const { applicable, notes } = resolveApplicableExceptions(
+      exceptions,
+      readLockPackages(lock),
+      exceptionOptions
+    );
+    const evaluated = evaluateAuditResult(result, { applicable });
     let reportPath;
     if (outputDir && evaluated.report) {
       mkdirSync(outputDir, { recursive: true });
@@ -93,33 +129,118 @@ export function auditDependencies({
       finishedAt: new Date().toISOString(),
       exitCode: result.status,
       ...summary,
+      ...(notes.length ? { exceptions: notes } : {}),
       ...(reportPath ? { reportPath } : {}),
     };
   });
-  const complete = results.every((result) => result.state !== "INCOMPLETE");
+  const complete =
+    exceptionErrors.length === 0 && results.every((result) => result.state !== "INCOMPLETE");
   return {
     schemaVersion: 1,
-    policy: { blockingSeverity: "critical", high: "warning" },
+    policy: { blockingSeverity: "high", high: "blocking" },
+    ...(exceptionErrors.length ? { exceptionErrors } : {}),
     complete,
     ok: complete && results.every((result) => result.state === "PASS"),
     results,
   };
 }
 
+/** True when `path` is the package.json or package-lock.json of one of the audited roots. */
+export function isDependencyManifest(path, scopes = AUDIT_SCOPES) {
+  return scopes.some((scope) => {
+    const prefix = scope === "." ? "" : `${scope}/`;
+    return path === `${prefix}package.json` || path === `${prefix}package-lock.json`;
+  });
+}
+
+/**
+ * Whether high/critical findings block this run (owner decision, 2026-12-01). A pull request
+ * that does not touch a dependency manifest only gets a warning: advisories published against
+ * the existing tree are the release branch's to fix (the nightly Release-Green still blocks
+ * and opens base-red). Any other event, and a pull request whose changed files cannot be
+ * listed, stays blocking.
+ */
+export function resolveAuditBlocking({ env = process.env, changedFiles, scopes = AUDIT_SCOPES }) {
+  if (env.GITHUB_EVENT_NAME !== "pull_request")
+    return { blocking: true, reason: "not-a-pull-request" };
+  if (!Array.isArray(changedFiles)) return { blocking: true, reason: "changed-files-unknown" };
+  const manifests = changedFiles.filter((path) => isDependencyManifest(path, scopes));
+  return manifests.length > 0
+    ? { blocking: true, reason: "dependency-manifest-changed", manifests }
+    : { blocking: false, reason: "no-dependency-manifest-change" };
+}
+
+/** Files the pull request changes against its base, or null when git cannot tell. */
+export function listPullRequestChangedFiles({
+  env = process.env,
+  run = spawnSync,
+  root = process.cwd(),
+} = {}) {
+  const base = env.GITHUB_BASE_REF;
+  if (!base || !/^[\w./-]+$/.test(base)) return null;
+  const result = run("git", ["diff", "--name-only", `origin/${base}...HEAD`], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (result.error || result.status !== 0 || typeof result.stdout !== "string") return null;
+  return result.stdout.split("\n").filter(Boolean);
+}
+
+/** Process exit code: 2 incomplete, 1 blocking findings, 0 otherwise (warnings included). */
+export function auditExitCode(report, { blocking }) {
+  if (!report.complete) return 2;
+  if (report.ok) return 0;
+  return blocking ? 1 : 0;
+}
+
 if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   const outputDir = resolve("_artifacts/dependency-audit");
-  const report = auditDependencies({ outputDir });
+  const decision = resolveAuditBlocking({
+    changedFiles:
+      process.env.GITHUB_EVENT_NAME === "pull_request" ? listPullRequestChangedFiles() : undefined,
+  });
+  const { exceptions, errors: exceptionErrors } = loadDependencyExceptions();
+  const latest = new Map();
+  const report = auditDependencies({
+    outputDir,
+    exceptions,
+    exceptionErrors,
+    exceptionOptions: {
+      now: new Date(),
+      latestDependencyRange: (pkg, dependency) => {
+        const key = `${pkg}>${dependency}`;
+        if (!latest.has(key)) latest.set(key, npmLatestDependencyRange(pkg, dependency));
+        return latest.get(key);
+      },
+    },
+  });
+  report.policy = { ...report.policy, blocking: decision.blocking, reason: decision.reason };
   mkdirSync(outputDir, { recursive: true });
   writeFileSync(join(outputDir, "summary.json"), JSON.stringify(report, null, 2) + "\n");
+  const level = decision.blocking ? "error" : "warning";
+  const mode = decision.blocking ? "blocking" : `warning only: ${decision.reason}`;
+  for (const error of report.exceptionErrors ?? [])
+    console.log(`::error::config/quality/dependency-audit-exceptions.json: ${error}`);
   for (const result of report.results) {
+    const counts = result.effectiveCounts ?? result.counts;
     console.log(
-      `[audit:deps] ${result.scope}: ${result.state} ${result.counts ? JSON.stringify(result.counts) : result.reason}`
+      `[audit:deps] ${result.scope}: ${result.state} ${counts ? JSON.stringify(counts) : result.reason}`
     );
-    if (result.counts?.high)
+    for (const note of result.exceptions ?? []) {
+      if (note.state === "applied")
+        console.log(
+          `[audit:deps] ${result.scope}: exception ${note.id} applied (${result.excepted?.length ?? 0} records: ${(result.excepted ?? []).join(", ")}); tracked in ${note.issue}`
+        );
+      else
+        console.log(
+          `::${level}::${result.scope}: exception ${note.id} not applied (${note.state}: ${note.reason}); see ${note.issue}`
+        );
+    }
+    if (counts?.critical || counts?.high)
       console.log(
-        `::warning::${result.scope}: ${result.counts.high} high-severity advisory records (current policy: warning)`
+        `::${level}::${result.scope}: ${counts.critical} critical, ${counts.high} high-severity advisory records (policy: ${mode})`
       );
   }
   console.log(`dependencyAudit=${report.complete ? (report.ok ? "PASS" : "FAIL") : "INCOMPLETE"}`);
-  process.exitCode = !report.complete ? 2 : report.ok ? 0 : 1;
+  process.exitCode = auditExitCode(report, decision);
 }

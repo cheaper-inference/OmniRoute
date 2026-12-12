@@ -91,70 +91,69 @@
 
 ---
 
-## ଭାଗ 3 — ଗୁଣବତ୍ତା ଯାଞ୍ଚବିନ୍ଦୁଗୁଡ଼ିକର ସମ୍ପୂର୍ଣ୍ଣ କ୍ୟାଟାଲଗ୍ (ପୋର୍ଟେବଲ୍)
+## ଗୁଣାତ୍ମକ ଚେକପଏଣ୍ଟଗୁଡ଼ିକର ଅଂଶ 3 — ସଂପୂର୍ଣ୍ଣ କାଟାଲଗ୍ (ପୋର୍ଟେବଲ୍)
 
-ନିମ୍ନରେ ଥିବା 12ଟି ବର୍ଗ ପୁନଃବ୍ୟବହାରଯୋଗ୍ୟ ରୂପରେ "ଗୁଣବତ୍ତା ପ୍ରଣାଳୀ" ଅଟେ। ପ୍ରତ୍ୟେକରେ
-**ଉଦ୍ଦେଶ୍ୟ** (କ'ଣ ସୁରକ୍ଷିତ ରଖିବାକୁ ହେବ), **ଆମେ ବ୍ୟବହାର କରୁଥିବା ଟୁଲ୍ଗୁଡ଼ିକ** ଏବଂ ଯେକୌଣସି ଷ୍ଟାକ୍ରେ ଏହାକୁ ପୁନଃସୃଷ୍ଟି କରିବା ପାଇଁ **ଟୁଲ୍-ନିରପେକ୍ଷ ସମତୁଲ୍ୟ ବ୍ୟବସ୍ଥା** ତାଲିକାଭୁକ୍ତ ଅଛି।
+ନିମ୍ନରେ 12 ଟି ବର୍ଗ ହେଉଛି ପୁନ us ବ୍ୟବହାର ଯୋଗ୍ୟ ଫର୍ମରେ “ଗୁଣବତ୍ତା ପ୍ରଣାଳୀ”। ପ୍ରତ୍ୟେକ ତାଲିକାଭୁକ୍ତ କରେ।** ଉଦ୍ଦେଶ୍ୟ** (କଣ ରକ୍ଷା କରିବେ) ,।** ଆମେ ବ୍ୟବହାର କରୁଥିବା ଉପକରଣଗୁଡ଼ିକ।** ଏବଂ** ଟୁଲ୍-ଏଗ୍ନୋଷ୍ଟିକ୍ ସମାନ।** ଯେକ any ଣସି ଷ୍ଟାକରେ ନକଲ କରିବାକୁ।
 
-### 1. ଶୈଳୀ ଏବଂ ଫର୍ମାଟିଂ (ନିର୍ଦ୍ଧାରିତ, ଦ୍ରୁତ)
+### 1। ଶ Style ଳୀ ଏବଂ ଫର୍ମାଟିଂ (ନିର୍ଣ୍ଣୟକାରୀ, ଦ୍ରୁତ)
 
-- **OmniRoute:** lint-staged ମାଧ୍ୟମରେ Prettier + ESLint (pre-commit), 2-spaces/double-quotes/100col।
-- **ସାଧାରଣ:** ସ୍ୱୟଂଚାଳିତ ଭାବେ ସଂଶୋଧନଯୋଗ୍ୟ ଗୋଟିଏ formatter + ଗୋଟିଏ linter, ଯାହା staged ଫାଇଲ୍ଗୁଡ଼ିକ ଉପରେ pre-commit ସମୟରେ ଚାଲେ।
+- **OmniRoute:** Prettier + ESLint via lint-staged (pre-commit), 2-spaces/double-quotes/100col.
+- **ସାଧାରଣ:** ଗୋଟିଏ ଅଟୋ-ଫିକ୍ସେବଲ୍ ଫର୍ମାଟର୍ + ଗୋଟିଏ ଲିନଟର, ଷ୍ଟେଜ୍ ହୋଇଥିବା ଫାଇଲଗୁଡ଼ିକରେ ପ୍ରି-କମାଇଟ୍ ରେ ଚାଲିଥାଏ।
 
-### 2. ଟାଇପ୍
+### 2 ପ୍ରକାରଗୁଡିକ
 
-- **OmniRoute:** `typecheck:core` (ଅବରୋଧକ) + `typecheck:noimplicit:core` (ପରାମର୍ଶମୂଳକ) + `type-coverage` ratchet 92.17% + ପ୍ରତି-ଫାଇଲ୍ any-budget।
-- **ସାଧାରଣ:** CIରେ କଠୋର typecheck + ratcheted type-coverage metric + ପ୍ରତି-ଫାଇଲ୍ `any`/escape-hatch budget।
+- **OmniRoute:** `typecheck:core` (ଅବରୋଧ) + `typecheck:noimplicit:core` (ପରାମର୍ଶଦାତା) + `type-coverage` ratchet 92.17% + ପ୍ରତି ଫାଇଲ ପାଇଁ ଯେକ any ଣସି ବଜେଟ୍।
+- **ସାଧାରଣ:** CI + ରେ କଡ଼ା ଟାଇପ୍ ଚେକ୍ ରାଞ୍ଚିଡ୍ ପ୍ରକାର-କଭରେଜ୍ ମେଟ୍ରିକ୍ + ପ୍ରତି ଫାଇଲ୍ `any`/ ଏସ୍କେପ୍-ହ୍ୟାଚ୍ ବଜେଟ୍।
 
-### 3. ପରୀକ୍ଷା (ତୀବ୍ରତା)
+### ପରୀକ୍ଷା (ତୀବ୍ରତା)
 
-- **OmniRoute:** ପରସ୍ପର ଅତିବ୍ୟାପ୍ତ ନ ହେଉଥିବା 2ଟି runner (Node native + vitest), 8ଟି shard, ସାମଗ୍ରିକ coverage 60/60/60/60 + ratchet ~76% + **ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ moduleଗୁଡ଼ିକ ପାଇଁ 8ଟି ପ୍ରତି-module ସର୍ବନିମ୍ନ ସୀମା** + ରାତ୍ରିକାଳୀନ property test + ରାତ୍ରିକାଳୀନ **mutation testing**।
-- **ସାଧାରଣ:** test runner(ଗୁଡ଼ିକ) + **ନିରପେକ୍ଷ** coverage ସର୍ବନିମ୍ନ ସୀମା (ଶୂନ୍ୟ-ବିରୋଧୀ) + coverage **ratchet** (ପଶ୍ଚାଦ୍ଗତି-ବିରୋଧୀ) + **ଉଚ୍ଚ-ବିପଦପୂର୍ଣ୍ଣ code ପାଇଁ ପ୍ରତି-module ସର୍ବନିମ୍ନ ସୀମା** (Goodhart-ବିରୋଧୀ) + ଶୁଦ୍ଧ logic ପାଇଁ property-based testing + test ଗୁଣବତ୍ତାର ପ୍ରକୃତ ମାପ ଭାବେ ରାତ୍ରିକାଳୀନ **mutation testing**।
+- **OmniRoute:** 2 ଅଣ-ଓଭରଲିପ୍ ରନର୍ସ (ନୋଡ୍ ଦେଶୀ + vitest), 16 ୟୁନିଟ୍ ଶାର୍ଡ, ଗ୍ଲୋବାଲ୍ କଭରେଜ୍ 60/60/60/60 + ratchet ~ 76% +** ଜଟିଳ ମଡ୍ୟୁଲ୍ ପାଇଁ 8 ପ୍ରତି ମଡ୍ୟୁଲ୍ ଚଟାଣ।** + ରାତ୍ରି ସମ୍ପତ୍ତି ପରୀକ୍ଷା +** ପରିବର୍ତ୍ତନ ପରିବର୍ତ୍ତନ** ରାତିରେ
+- **ସାଧାରଣ:** ପରୀକ୍ଷା ରନର୍ (ଗୁଡିକ) +** ସଂପୂର୍ଣ୍ଣ** କଭରେଜ୍ ଫ୍ଲୋର୍ (ଆଣ୍ଟି-ଶୂନ) + କଭରେଜ୍।** ratchet** (ଆଣ୍ଟି-ରିଗ୍ରେସନ୍) +** ଉଚ୍ଚ-ବିପଦ ସଂକେତ ପାଇଁ ପ୍ରତି-ମଡ୍ୟୁଲ୍ ଚଟାଣ।** (ଆଣ୍ଟି-ଗୁଡହାର୍ଟ) + ଗୁଣ-ଶୁଦ୍ଧ ତର୍କ + ପାଇଁ ଆଧାରିତ।** ପରିବର୍ତ୍ତନ ପରିବର୍ତ୍ତନ** ପରୀକ୍ଷଣ ଗୁଣର ପ୍ରକୃତ ମାପ ଭାବରେ ରାତିରେ।
 
-### 4. ପରୀକ୍ଷା ନୀତି (ଗେମିଂ-ବିରୋଧୀ)
+### ପରୀକ୍ଷା ନୀତି (ଆଣ୍ଟି-ଗେମିଂ)
 
-- **OmniRoute:** `pr-test-policy` (production code ପାଇଁ test ଆବଶ୍ୟକ), `check-test-masking` (ଦୁର୍ବଳ କରାଯାଇଥିବା assertକୁ ଅବରୋଧ କରେ), `pr-evidence` (ସଫଳତା ଦାବି ପାଇଁ evidence block ଆବଶ୍ୟକ), `test-discovery` (ପ୍ରତ୍ୟେକ test ଗୋଟିଏ runner ଦ୍ୱାରା ସଂଗୃହୀତ ହୁଏ)।
-- **ସାଧାରଣ:** "ନୂଆ code ⇒ ନୂଆ test" gate + assert-removed/tautology detector + ପ୍ରମାଣ ଆବଶ୍ୟକତା (TDD କିମ୍ବା living test) + କୌଣସି test globs ବାହାରେ ଅନାଥ ହୋଇ ନ ରହିବାର ନିଶ୍ଚିତତା।
+- **OmniRoute:** `pr-test-policy` (ପ୍ରୋଡ୍ କୋଡ୍ ଏକ ପରୀକ୍ଷା ଆବଶ୍ୟକ କରେ), `check-test-masking` (ଦୁର୍ବଳ ଦୃ ert ଼ତାକୁ ଅବରୋଧ କରେ), `pr-evidence` (ସଫଳତା ଦାବି ପ୍ରମାଣ ବ୍ଲକ ଆବଶ୍ୟକ କରେ), `test-discovery` (ଏକ ରନର୍ ଦ୍ୱାରା ସଂଗୃହିତ ପ୍ରତ୍ୟେକ ପରୀକ୍ଷା)।
+- **ସାଧାରଣ:** "ନୂତନ କୋଡ୍ ⇒ ନୂତନ ପରୀକ୍ଷା" ଗେଟ୍ + assert-removed/tautology ଡିଟେକ୍ଟର + ପ୍ରମାଣ ଆବଶ୍ୟକତା (TDD କିମ୍ବା ଜୀବନ୍ତ ପରୀକ୍ଷା) + ଗ୍ୟାରେଣ୍ଟି ଦିଏ ଯେ କ test ଣସି ପରୀକ୍ଷା ଗ୍ଲୋବ ବାହାରେ ଅନାଥ ନୁହେଁ।
 
-### 5. ଜଟିଳତା ଏବଂ code ସ୍ୱାସ୍ଥ୍ୟ (ratchetଗୁଡ଼ିକ)
+### 5। ଜଟିଳତା ଏବଂ କୋଡ୍ ସ୍ୱାସ୍ଥ୍ୟ (ରାଚେଟ୍)
 
-- **OmniRoute:** ESLint-warnings (3769↓), jscpd duplication (5.72%↓), cyclomatic+max-lines complexity (1800↓), cognitive complexity sonarjs (753↓), dead-code/unused-exports knip (339↓), ପ୍ରତି-ଫାଇଲ୍ file-size (ସ୍ଥିରୀକୃତ, କେବଳ ହ୍ରାସଯୋଗ୍ୟ), circular-deps (custom Tarjan, ଅବରୋଧକ)।
-- **ସାଧାରଣ:** ପ୍ରତ୍ୟେକ health metricକୁ ratchet କରନ୍ତୁ (warning, duplication, cyclomatic **ଏବଂ** cognitive complexity, dead code, file size, import cycle)। ଦିଗ ସର୍ବଦା "ପଶ୍ଚାଦ୍ଗତି କରନ୍ତୁ ନାହିଁ"।
+- **OmniRoute:** ESLint- ଚେତାବନୀ (3769 ↓), jscpd ନକଲ (5.72%↓), ସାଇକ୍ଲୋମାଟିକ୍+ ସର୍ବାଧିକ-ରେଖା ଜଟିଳତା (1800 ↓), ଜ୍ଞାନଗତ ଜଟିଳତା ସୋନାରଜ୍ (753 ↓), dead-code/unused-exports knip (339 ↓), ପ୍ରତି ଫାଇଲ୍ ଫାଇଲ୍ ଆକାର (ଫ୍ରିଜ୍, ସଙ୍କୋଚନ-କେବଳ), ସର୍କୁଲାର୍-ଡିପ୍ସ (କଷ୍ଟମ୍)
+- **ସାଧାରଣ:** ପ୍ରତ୍ୟେକ ସ୍ୱାସ୍ଥ୍ୟ ମେଟ୍ରିକ୍ (ଚେତାବନୀ, ନକଲ, ସାଇକ୍ଲୋମାଟିକ୍)** ଏବଂ** ଜ୍ଞାନଗତ ଜଟିଳତା, ମୃତ କୋଡ୍, ଫାଇଲ୍ ଆକାର, ଆମଦାନୀ ଚକ୍ର)। ନିର୍ଦ୍ଦେଶ ସର୍ବଦା "ପଛକୁ ଯାଅ ନାହିଁ"।
 
-### 6. ସ୍ଥିର ସୁରକ୍ଷା (SAST + secret)
+### 6। ଷ୍ଟାଟିକ୍ ସୁରକ୍ଷା (SAST + ରହସ୍ୟ)
 
-- **OmniRoute:** CodeQL (ratchet alert = 0), gitleaks (`[extend] useDefault=true` — ଅତ୍ୟନ୍ତ ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ!), SonarQube, custom security rule (public-creds, error-helper, route-guard-membership, route-validation)।
-- **ସାଧାରଣ:** alert ratchet ସହିତ SAST (CodeQL/Sonar/semgrep) + **ଉତ୍ତରାଧିକାରରେ ମିଳିଥିବା default ruleset** ସହିତ secrets scanner (defaultକୁ override କରୁଥିବା custom config = ଅନ୍ଧତ୍ୱ) + project-ନିର୍ଦ୍ଦିଷ୍ଟ Hard Rule security gate।
+- **OmniRoute:** CodeQL (ratchet alerts = 0), gitleaks (`[extend] useDefault=true` — critical!), SonarQube, କଷ୍ଟମ୍ ସୁରକ୍ଷା ନିୟମ (ଜନସାଧାରଣ-କ୍ରେଡ୍, ତ୍ରୁଟି-ସହାୟକ, ରୁଟ-ଗାର୍ଡ-ସଦସ୍ୟତା, ମାର୍ଗ-ବ valid ଧତା)
+- **ସାଧାରଣ:** SAST (CodeQL/Sonar/semgrep) ସହିତ ଆଲର୍ଟ ରାଚେଟ୍ + ସିକ୍ରେଟ୍ ସ୍କାନର୍ ସହିତ।** ଉତ୍ତରାଧିକାରୀ ଡିଫଲ୍ଟ ନିୟମ।** (କଷ୍ଟମ୍ କନଫିଗ୍ ଯାହା ଡିଫଲ୍ଟ = ଅନ୍ଧକୁ ନବଲିଖନ କରେ) + ପ୍ରୋଜେକ୍ଟ-ନିର୍ଦ୍ଦିଷ୍ଟ ହାର୍ଡ ନିୟମ ସୁରକ୍ଷା ଫାଟକ।
 
-### 7. ଯୋଗାଣ-ଶୃଙ୍ଖଳା (ନିର୍ଭରଶୀଳତା)
+### 7। ଯୋଗାଣ-ଶୃଙ୍ଖଳା (ନିର୍ଭରଶୀଳତା)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX allowlist), lockfile-lint (HTTPS+sha512+registry), `check-deps` anti-slopsquatting (allowlist + ବୟସ ≥72h)।
-- **ସାଧାରଣ:** ବହୁ-ଉତ୍ସ SCA + license allowlist + lockfile integrity check + ବୟସ/typosquatting check ସହିତ dependency allowlist + grouped update bot।
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), ଲାଇସେନ୍ସ-ଚେକର୍ (SPDX ଅନୁମତି ତାଲିକା), ଲକ୍ଫାଇଲ୍-ଲିଣ୍ଟ (HTTPS+ sha512 + ରେଜିଷ୍ଟ୍ରି), `check-deps` ଆଣ୍ଟି-ସ୍ଲପ୍ ସ୍କ୍ୱାଟିଂ (ଅନୁମତି ତାଲିକା + ବୟସ ≥ 72h)।
+- **ସାଧାରଣ:** ମଲ୍ଟି-ସୋର୍ସ SCA + ଲାଇସେନ୍ସ ଅନୁମତି ତାଲିକା + ଲକଫାଇଲ ଅଖଣ୍ଡତା ଯାଞ୍ଚ + ନିର୍ଭରଶୀଳ ଅନୁମତି ତାଲିକା age/typosquatting ଯାଞ୍ଚ + ଗୋଷ୍ଠୀଗତ ଅଦ୍ୟତନ ବଟ ସହିତ।
 
-### 8. ଯୋଗାଣ-ଶୃଙ୍ଖଳା (build ଏବଂ release)
+### 8। ଯୋଗାଣ-ଶୃଙ୍ଖଳା (ନିର୍ମାଣ ଏବଂ ପ୍ରକାଶନ)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF Scorecard (ସାପ୍ତାହିକ), workflow hardening (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, token-permissions)।
-- **ସାଧାରଣ:** publish ସମୟରେ SBOM ସୃଷ୍ଟି କରନ୍ତୁ + signed provenance (SLSA L2+) + ନିର୍ଦ୍ଧାରିତ Scorecard + ସମସ୍ତ workflowକୁ ଦୃଢ଼ କରନ୍ତୁ (ସର୍ବନିମ୍ନ-ବିଶେଷାଧିକାର token, non-pusher checkoutରେ କୌଣସି persisted credential ନୁହେଁ, SHA ଦ୍ୱାରା pinned action)।
+- **OmniRoute:** SBOM CycloneDX + SLSA `--provenance` OpenSSF → `persist-credentials:false`
+- **ସାଧାରଣ:** SBOM + signed ାକ୍ଷରିତ ପ୍ରୋଭାନ୍ସ (SLSA L2 +) + ନିର୍ଦ୍ଧାରିତ ସ୍କୋରକାର୍ଡ + ସମସ୍ତ କାର୍ଯ୍ୟ ପ୍ରବାହକୁ କଠିନ କରିଥାଏ (ସର୍ବନିମ୍ନ-ଅଧିକାର ଟୋକେନ୍, ଅଣ-ପୁସର୍ ଚେକଆଉଟ୍ ଉପରେ କ pers ଣସି ସ୍ଥାୟୀ ପ୍ରମାଣପତ୍ର, SHA ଦ୍ୱାରା ପିନ୍ ହୋଇଥିବା କାର୍ଯ୍ୟ)।
 
-### 9. Contract ଏବଂ API
+### 9। ଚୁକ୍ତିନାମା & API
 
-- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (ରାତ୍ରିକାଳୀନ contract fuzz), openapi-coverage (% documented route, ratchet 38.3%), openapi-security-tiers (spec ବନାମ route-guard)।
-- **ସାଧାରଣ:** breaking-change contract diff (oasdiff/buf) + spec ବିରୋଧରେ property-based fuzz (schemathesis) + ratcheted documentation coverage + spec↔code ସଙ୍ଗତି।
+- **OmniRoute:** oasdiff (ବ୍ରେକିଙ୍ଗ-ପରିବର୍ତ୍ତନ OpenAPI), ସ୍କିମେଥେସିସ୍ (ଚୁକ୍ତିଭିତ୍ତିକ ଫଜ୍ ରାତିରେ), ଓପନପି-କଭରେଜ୍ (% ଡକ୍ୟୁମେଣ୍ଟ୍ ରୁଟ୍, ରାଚେଟ୍ 38.3%), ଓପେନାପି-ସୁରକ୍ଷା-ସ୍ତର (ସ୍ପେକ୍ ବନାମ ରୁଟ୍-ଗାର୍ଡ)।
+- **ସାଧାରଣ:** ବ୍ରେକ୍-ଚେଞ୍ଜ୍ କଣ୍ଟ୍ରାକ୍ଟ ଡିଫ୍ (oasdiff/buf) + ପ୍ରପର୍ଟି-ଆଧାରିତ ଫଜ୍ ସ୍ପେକ୍ (ସ୍କିମେଥେସିସ୍) + ରାଞ୍ଚିଡ୍ ଡକ୍ୟୁମେଣ୍ଟେସନ୍ କଭରେଜ୍ + ସ୍ପେକ୍↔ କୋଡ୍ ସ୍ଥିରତା ବିରୁଦ୍ଧରେ।
 
-### 10. Docs ଏବଂ i18n (କ୍ଷୟ-ବିରୋଧୀ)
+### 10। ଡକସ୍ ଏବଂ i18n (ଆଣ୍ଟି-ରଟ୍)
 
-- **OmniRoute:** docs-sync (mirrored version), docs-counts-sync (docs ବନାମ codeରେ ସଂଖ୍ୟା), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%)।
-- **ସାଧାରଣ:** docs ଏବଂ code ମଧ୍ୟରେ version/count/env-var sync କରନ୍ତୁ (gate, ବିଶ୍ୱାସ ନୁହେଁ) + internal link validate କରନ୍ତୁ + ratcheted i18n coverage।
+- **OmniRoute:** ଡକସ୍-ସିଙ୍କ୍ (ପ୍ରତିବିମ୍ବିତ ସଂସ୍କରଣ), ଡକସ୍-କାଉଣ୍ଟ୍-ସିଙ୍କ୍ (ଡକସ୍ ବନାମ କୋଡ୍ ରେ ସଂଖ୍ୟା), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%)।
+- **ସାଧାରଣ:** ଡକସ୍ ଏବଂ କୋଡ୍ ମଧ୍ୟରେ ସିଙ୍କ versions/counts/env-vars (ଗେଟ୍, ବିଶ୍ୱାସ ନୁହେଁ) + ଆଭ୍ୟନ୍ତରୀଣ ଲିଙ୍କ୍ + ratcheted i18n କଭରେଜ୍ ବ valid ଧ କରେ।
 
-### 11. ଭ୍ରମୋତ୍ପାଦନ-ବିରୋଧୀ / ସଙ୍ଗତି (ବିରଳ ବର୍ଗ)
+### 11। ଆଣ୍ଟି-ହାଲୁସିନାସନ୍ / ସ୍ଥିରତା (ବିରଳ ବର୍ଗ)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ living symbol), provider-consistency, fetch-targets (client fetch ⇒ ପ୍ରକୃତ route), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering।
-- **ସାଧାରଣ:** ପ୍ରତ୍ୟେକ "ନକଲି source of truth" (registry, string dispatch, cross-layer reference) ପାଇଁ, ଉଭୟ ପାର୍ଶ୍ୱ ମେଳ ଖାଉଥିବା ପ୍ରମାଣ କରୁଥିବା ଗୋଟିଏ gate। ଏହା typecheck/test ଧରିପାରୁ ନଥିବା କ୍ଷୟକୁ ଧରେ।
+- **OmniRoute:** ଜଣାଶୁଣା-ପ୍ରତୀକ (ଷ୍ଟ୍ରିଙ୍ଗ୍ ପ୍ରେରଣ ⇒ ଜୀବନ୍ତ ପ୍ରତୀକ), ପ୍ରଦାନକାରୀ-ସ୍ଥିରତା, ଫେଚ୍-ଟାର୍ଗେଟ୍ (କ୍ଲାଏଣ୍ଟ ଫେଚ୍ ⇒ ପ୍ରକୃତ ମାର୍ଗ), ଡକସ୍-ସଙ୍କେତ, db- ନିୟମ (ହାର୍ଡ ନିୟମ #2/#5), ସ୍ଥାନାନ୍ତରଣ-ସଂଖ୍ୟାକରଣ।
+- **ସାଧାରଣ:** ପ୍ରତ୍ୟେକ "ସତ୍ୟର ନକଲ ଉତ୍ସ" (ରେଜିଷ୍ଟ୍ରି, ଷ୍ଟ୍ରିଙ୍ଗ୍ ପଠାଇବା, କ୍ରସ୍-ଲେୟାର୍ ରେଫରେନ୍ସ) ପାଇଁ, ଏକ ଗେଟ୍ ଯାହା ଉଭୟ ପକ୍ଷର ମେଳ ପ୍ରମାଣ କରେ। typecheck/test ନଥିବା ପୋକକୁ ଧରିଥାଏ।
 
-### 12. ସ୍ଥିତିସ୍ଥାପକତା ଏବଂ domain (product-ନିର୍ଦ୍ଦିଷ୍ଟ)
+### 12। ସ୍ଥିରତା ଏବଂ ଡୋମେନ୍ (ଉତ୍ପାଦ-ନିର୍ଦ୍ଦିଷ୍ଟ)
 
-- **OmniRoute:** chaos (fault-injection), heap-growth (leak), k6 (soak), promptfoo+garak (LLM red-team OWASP LLM Top 10), 3ଟି resilience law (circuit-breaker/cooldown/lockout)।
-- **ସାଧାରଣ:** **ଆପଣଙ୍କ** domainର failure modeଗୁଡ଼ିକ ଚିହ୍ନଟ କରନ୍ତୁ ଏବଂ ପ୍ରତ୍ୟେକ ପାଇଁ ଗୋଟିଏ gate ରଖନ୍ତୁ (ରାତ୍ରିକାଳୀନ ହେଲେ ମଧ୍ୟ)। AI app ପାଇଁ: injection red-team। distributed system ପାଇଁ: chaos + leak + soak।
+- **OmniRoute:**LLM +OWASP LLM circuit-breaker/cooldown/lockout
+- **ସାଧାରଣ:** ର ବିଫଳତା ଧାରା ଚିହ୍ନଟ କରନ୍ତୁ।** ତୁମର** ଡୋମେନ୍ ଏବଂ ପ୍ରତ୍ୟେକ ପାଇଁ ଏକ ଗେଟ୍ ଅଛି (ଯଦିଓ ରାତିରେ)। AI ଆପ୍ଲିକେସନ୍ ପାଇଁ: ଇଞ୍ଜେକ୍ସନ୍ ରେଡ୍-ଟିମ୍। ବଣ୍ଟିତ ସିଷ୍ଟମ୍ ପାଇଁ: ବିଶୃଙ୍ଖଳା + ଲିକ୍ + ଭିଜ।
 
 ---
 

@@ -27,7 +27,7 @@ export const TIER_CASCADE_TIERS = [
   { kicker: "TIER 2 · API KEY", models: ["DeepSeek", "Groq", "xAI"] },
   { kicker: "TIER 3 · CHEAP", models: ["GLM ", "MiniMax "], prices: ["$0.5", "$0.2"] },
   // Free-catalog providers with recurring or keyless access.
-  { kicker: "TIER 4 · FREE", models: ["Kiro", "Gemini", "Pollinations"] },
+  { kicker: "TIER 4 · FREE", models: ["Kiro", "Gemini", "AI Horde"] },
 ];
 
 export const TIER_CASCADE_COPY = {

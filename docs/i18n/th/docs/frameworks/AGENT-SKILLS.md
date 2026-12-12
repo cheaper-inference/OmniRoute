@@ -4,21 +4,20 @@
 
 ---
 
-> **แหล่งข้อมูลหลัก:** `src/lib/agentSkills/` (แค็ตตาล็อก ตัวสร้าง และตัวแยกวิเคราะห์) + ไดเรกทอรี `skills/` (ไฟล์ SKILL.md)
-> **อัปเดตล่าสุด:** 2026-08-02 — v3.8.50
+> **ที่มาของความจริง:** `src/lib/agentSkills/` (แค็ตตาล็อก, ตัวสร้าง, ตัวแยกวิเคราะห์) ไดเร็กทอรี + `skills/` (ไฟล์SKILL.md )
 
-Agent Skills คือไฟล์ SKILL.md ที่มีโครงสร้าง ซึ่งสอนเอเจนต์ภายนอก ไคลเอนต์ MCP และตัวประสานงาน A2A ให้ใช้งาน REST API และ CLI ของ OmniRoute แตกต่างจาก [Omni Skills](./SKILLS.md) (ซึ่งเป็นข้อกำหนดเครื่องมือ LLM ที่ทำงานภายใน OmniRoute) โดย Agent Skills เป็น _แค็ตตาล็อกเอกสาร_ — markdown แบบคงที่ที่สามารถป้อนเข้าสู่บริบทของเอเจนต์ได้โดยตรง
+Agent Skills เป็นไฟล์ SKILL.md ที่มีโครงสร้างซึ่งสอนตัวแทนภายนอก ไคลเอ็นต์ MCP และผู้ควบคุม A2A ถึงวิธีใช้ OmniRouteREST API และ CLI ไม่เหมือนกับ [Omni Skills](./SKILLS.md) (ซึ่งเป็นคำจำกัดความของเครื่องมือ LLM ที่ดำเนินการภายใน OmniRoute) ทักษะของตัวแทนคือ _documentation Catalog_ — มาร์กดาวน์แบบคงที่ที่สามารถป้อนเข้าสู่บริบทของตัวแทนได้โดยตรง
 
 ---
 
 ## ภาพรวม
 
-แค็ตตาล็อกประกอบด้วย **Agent Skills 45 รายการ** (REST API 23 รายการ + CLI 21 รายการ + เวิร์กโฟลว์การกำหนดค่า 1 รายการ) แต่ละสกิลประกอบด้วย:
+ในแค็ตตาล็อกประกอบด้วย** 45 ทักษะตัวแทน** (23 REST API + 21 CLI + 1 เวิร์กโฟลว์การกำหนดค่า) แต่ละทักษะมี:
 
-- **ID มาตรฐาน** (`omni-auth`, `cli-serve` ฯลฯ)
-- ไฟล์ **SKILL.md** ใน `skills/{id}/SKILL.md` พร้อม YAML frontmatter (`name`, `description`) + เนื้อหา markdown โดยละเอียด
-- **REST endpoints** (สกิล API) หรือ **CLI subcommands** (สกิล CLI) ที่ได้มาจากข้อกำหนด OpenAPI และรีจิสทรี CLI
-- **GitHub raw URL** สำหรับดึงข้อมูลสด: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- ก** ID ที่เป็นที่ยอมรับ** (`omni-auth`, `cli-serve` ฯลฯ )
+- ก**SKILL.md** ไฟล์ใน `skills/{id}/SKILL.md` พร้อมด้วย YAML frontmatter (`name`, `description`) + rich markdown body
+- **จุดสิ้นสุด REST** (ทักษะ API ) หรือ** คำสั่งย่อย CLI** (ทักษะ CLI ) มาจากข้อมูลจำเพาะ OpenAPI และรีจิสทรี CLI
+- ก**GitHub ดิบ URL** สำหรับการดึงข้อมูลสด: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## วิธีที่เอเจนต์ภายนอกใช้ Skills
+## วิธีที่ตัวแทนภายนอกใช้ทักษะ
 
-### 1. การค้นหาผ่าน REST
+### 1. ค้นพบผ่าน REST
 
 ```bash
-# รับแค็ตตาล็อกทั้งหมด
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# รับ SKILL.md สำหรับแทรกบริบท
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. การค้นหาผ่าน MCP
+### 2. ค้นพบผ่าน MCP
 
 ```typescript
-// ในไคลเอนต์ MCP ของ Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → อาร์เรย์ของ AgentSkill ซึ่งแต่ละรายการมี rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. การค้นหาผ่าน A2A
+### 3. ค้นพบผ่าน A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table คือตารางมาร์กดาวน์ที่มี ID ของ skill ทั้ง 45 รายการ พร้อมคอลัมน์ rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. การดึงข้อมูลดิบจาก GitHub โดยตรง (ไม่จำเป็นต้องมีเซิร์ฟเวอร์)
+### 4. การดึงข้อมูลดิบ GitHub โดยตรง (ไม่ต้องใช้เซิร์ฟเวอร์)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## Coverage API
+## ความคุ้มครอง API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

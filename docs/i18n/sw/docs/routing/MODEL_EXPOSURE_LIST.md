@@ -24,12 +24,14 @@ Zote zinakubali hadi maingizo 500 ya hadi herufi 200 kila moja (Zod-iliyothibiti
 
 Utangulizi: orodha ya kunyimwa inakaguliwa kwanza (ingizo lililokataliwa hufichwa kila wakati, hata ikiwa pia linalingana na orodha ya vibali); wakati orodha ya viingilio haina tupu, ni maingizo tu yanayolingana na kuishi.
 
-## Vichocheo viwili, sio moja
+## Sehemu mbili za udhibiti, si moja
 
-Somo kutoka #6512 (kichujio cha katalogi cha `hidePaidModels` -only bado huruhusu `auto/*` njia hadi kwa muundo unaolipishwa, kwa kuwa kidimbwi cha wagombeaji wa mchanganyiko kilijengwa kivyake) kinatumika sawa hapa. Kivumishi kinacholingana `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) kinaitwa kutoka BOTH:
+Somo kutoka #6512 (kichujio cha katalogi cha `hidePaidModels` pekee bado kiliruhusu `auto/*` kuelekeza kwenye
+modeli ya kulipia, kwa kuwa kundi la watahiniwa wa mchanganyiko lilijengwa bila kutegemea kichujio hicho) linatumika vivyo hivyo hapa.
+Kigezo cha ulinganishaji `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) kinaitwa kutoka kwenye ZOTE:
 
-- `src/app/api/v1/models/catalog.ts` — uorodheshaji wa `/v1/models` wenyewe, katika sehemu zile zile 5 za chokepoints `shouldHidePaid()` tayari milango (tuli `PROVIDER_MODELS`, safu mlalo za watoa huduma zilizosawazishwa, safu mlalo maalum, safu mlalo zinazoungwa mkono na lakabu, safu mlalo-rudi nyuma).
-- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — iliyoitwa kutoka `virtualFactory.ts::buildPreparedPool`, mara tu baada ya simu sawa `filterPaidOnlyCandidates()`, kwa hivyo mtindo uliokataliwa hauwezi kamwe kuchaguliwa kwenye dimbwi la mgombea wa `auto/*` pia.
+- `src/app/api/v1/models/catalog.ts` — uorodheshaji wenyewe wa `/v1/models`, kwenye vituo vilevile 5 vya udhibiti kwa kila chanzo ambavyo `shouldHidePaid()` tayari hudhibiti (static `PROVIDER_MODELS`, safu za mtoa huduma zilizosawazishwa, safu maalum, safu zinazotegemea lakabu, safu za urejeshaji wa kiotomatiki zinazodhibitiwa), pamoja na kitanzi cha vitambulisho tupu vya asili ya Codex (`CODEX_NATIVE_UNPREFIXED_MODELS`) na safu za mazungumzo za katalogi hai ya OpenRouter (#20970).
+- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — kinaitwa kutoka `virtualFactory.ts::buildPreparedPool`, mara tu baada ya mwito sawia wa `filterPaidOnlyCandidates()`, ili modeli iliyokataliwa isiwahi kuchaguliwa kwenye kundi la watahiniwa la `auto/*` pia.
 
 ## NOT imechujwa nini
 
@@ -48,3 +50,19 @@ Kama orodha zilizo hapo juu, inabadilisha tu tangazo:
 - kitambulisho cha wazi `provider/model` bado kinatuma, na `GET /v1/models/{id}` bado inasuluhisha;
 - orodha ya dashibodi (`GET /api/models/catalog`, inayotumiwa na wachukuaji wa mfano) haijapunguzwa;
 - haijaakisiwa katika madimbwi ya wagombea wa `auto/*`, kwa hivyo mchanganyiko wa `auto/*` huweka kundi lao kamili.
+
+## Lean catalog (`leanCatalog`)
+
+Chaguo la tatu la boolean la hiari, `false` kwa chaguo-msingi, kwa wateja wanaoshindwa kuchakata orodha ndefu ya `/v1/models` iliyojaa vibadala vya sanisi (#9418, #13562). Swichi moja inatumika, kwa uorodheshaji wa umma pekee:
+
+- `hideAutoCombos` — michanganyiko iliyojengewa ndani ya `auto/*` haitangazwi;
+- `hideNoThinkVariants` — nakala za `no-think/*` hazitangazwi;
+- hakuna vibadala vyenye kiambishi cha kiwango cha kufikiri (`-low` / `-medium` / `-high`), athari sawa na
+  `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- viambishi awali vya kanoni pekee — kila modeli huorodheshwa mara moja chini ya kitambulisho chake halisi cha mtoa huduma badala ya
+  mara mbili (lakabu + kanoni). Hoja ya wazi ya `?prefix=alias|canonical|dual` bado ina kipaumbele.
+
+Michanganyiko yako mwenyewe inasalia kwenye orodha. Iwashe katika **Settings → Routing → Models API listing**, au kwa
+`PATCH /api/settings {"leanCatalog": true}`.
+
+Kama ilivyo kwa orodha nyingine kwenye ukurasa huu, inabadilisha tu utangazaji: kila kitambulisho kilichofichwa bado huelekezwa kinapotumwa wazi, na katalogi ya dashibodi (`GET /api/models/catalog`) haipunguzwi.

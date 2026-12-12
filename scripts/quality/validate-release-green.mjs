@@ -406,6 +406,28 @@ export function curatedEquivalentId(scriptId) {
  * not cover). This only changes WHICH BUCKET a result is printed in — it never changes whether
  * a gate runs, nor whether it passed.
  */
+/**
+ * The Release-Green item of the CodeQL ratchet. DRIFT by default. With --codeql-hard a measured
+ * count over the ceiling is HARD (it opens the base-red issue); a measurement the ratchet skipped
+ * (no token, no security-events:read, API error) stays DRIFT, reported as not measured, so
+ * missing infrastructure never opens a base-red.
+ *
+ * @param {{code: number, out: string}} run
+ * @param {boolean} hard
+ * @returns {{kind: "hard"|"drift", ok: boolean, detail: string}}
+ */
+export function codeqlRatchetRecord({ code, out }, hard) {
+  const failure = () => firstFailureLine(out);
+  if (!hard) {
+    return { kind: "drift", ok: code === 0, detail: code === 0 ? "within baseline" : failure() };
+  }
+  const skipped = /codeqlAlerts=SKIP reason=(\S+)/.exec(String(out ?? ""));
+  if (skipped) {
+    return { kind: "drift", ok: false, detail: `not measured (${skipped[1]}): HARD needs a token` };
+  }
+  return { kind: "hard", ok: code === 0, detail: code === 0 ? "within baseline" : failure() };
+}
+
 export function fullCiKindFor(scriptId, results, declaredKind) {
   if (["hard", "drift"].includes(declaredKind)) return declaredKind;
   const equivalent = curatedEquivalentId(scriptId);
@@ -603,10 +625,12 @@ export function foldHostedSuiteResults(results, { unitShards, integrationShards 
   const byName = new Map(results.filter(Boolean).map((r) => [r.name, r]));
   const lane = (id, label, names) => {
     const parts = [];
+    let incomplete = false;
     let line = "";
     for (const name of names) {
       const r = byName.get(name);
       if (!r) {
+        incomplete = true;
         parts.push(`${name} no result`);
         continue;
       }
@@ -619,6 +643,7 @@ export function foldHostedSuiteResults(results, { unitShards, integrationShards 
       label,
       kind: "hard",
       ok: parts.length === 0,
+      evidenceState: incomplete ? "INCOMPLETE" : "COMPLETE",
       detail: parts.length === 0 ? "pass" : `${parts.join(", ")}${line ? ` — ${line}` : ""}`,
     };
   };
@@ -631,6 +656,7 @@ export function foldHostedSuiteResults(results, { unitShards, integrationShards 
             label: "Hosted suite receipt integrity",
             kind: "hard",
             ok: false,
+            evidenceState: "INCOMPLETE",
             detail: "invalid, unexpected or duplicate hosted suite receipt",
           },
         ]
@@ -813,6 +839,7 @@ async function main() {
   const WITH_BUILD = args.has("--with-build");
   const QUICK = args.has("--quick");
   const FULL_CI = args.has("--full-ci");
+  const CODEQL_HARD = args.has("--codeql-hard");
   hermetic = args.has("--hermetic");
   // --suites-from <dir>: unit, integration and vitest already ran as hosted jobs (the
   // workflow's `suites` matrix); read their results instead of running them on this slot.
@@ -1024,10 +1051,24 @@ async function main() {
     "--",
     "--ratchet",
   ]);
-  await driftCmd("codeql-ratchet", "CodeQL alerts (ratchet)", npmCmd, [
-    "run",
-    "check:codeql-ratchet",
-  ]);
+  if (CODEQL_HARD) {
+    // --codeql-hard (off by default; the owner's call): pull requests are judged on the alerts
+    // they introduce (check-codeql-ratchet.mjs PR scope), so the release count over the ceiling
+    // blocks nothing before main unless this observer makes it HARD (a base-red holds merges).
+    announce("CodeQL alerts (ratchet, --codeql-hard)");
+    const { code, out } = await run(npmCmd, ["run", "check:codeql-ratchet"]);
+    saveGateLog("codeql-ratchet", out);
+    record({
+      id: "codeql-ratchet",
+      label: "CodeQL alerts (ratchet, --codeql-hard)",
+      ...codeqlRatchetRecord({ code, out }, true),
+    });
+  } else {
+    await driftCmd("codeql-ratchet", "CodeQL alerts (ratchet)", npmCmd, [
+      "run",
+      "check:codeql-ratchet",
+    ]);
+  }
   // Pricing data untouched for 90 days: a clock, not a regression, so it can't belong to a
   // PR gate (it would red every PR at once). Reported here, refreshed at release.
   await driftCmd(
@@ -1116,6 +1157,7 @@ async function main() {
           label: "Hosted suites: read ci.yml's unit and integration matrices",
           kind: "hard",
           ok: false,
+          evidenceState: "INCOMPLETE",
           detail: "could not read the shard counts from .github/workflows/ci.yml",
         });
       } else {

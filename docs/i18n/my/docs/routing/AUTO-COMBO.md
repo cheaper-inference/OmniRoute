@@ -8,122 +8,113 @@
 
 > အလိုက်သင့် ပြောင်းလဲနိုင်သော အမှတ်ပေးစနစ် + ဖွဲ့စည်းသတ်မှတ်ရန်မလိုသော အလိုအလျောက် လမ်းကြောင်းရွေးချယ်မှုတို့ပါဝင်သည့် ကိုယ်တိုင်စီမံခန့်ခွဲသော မော်ဒယ်ကွင်းဆက်များ
 
-## Zero-Config အလိုအလျောက် လမ်းကြောင်းရွေးချယ်ခြင်း (`auto/` ရှေ့ဆက်)
+## Zero-Config Auto-Routing (`auto/` prefix)
 
-> **အသစ်:** combo ဖန်တီးရန် မလိုအပ်ပါ။ မည်သည့် client တွင်မဆို `auto/` ရှေ့ဆက်ကို တိုက်ရိုက်အသုံးပြုပါ။
+Combo ဖန်တီးရန် မလိုအပ်ပါ။ သင့် client တွင် `auto` သို့မဟုတ် `auto/` variant ကို တိုက်ရိုက်အသုံးပြုပါ။
 
 ### အမြန်နမူနာများ
 
-| Model ID       | မူကွဲ   | လုပ်ဆောင်ပုံ                                                                                          |
-| -------------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `auto`         | မူလ     | ချိတ်ဆက်ထားသော provider အားလုံး၊ LKGP နည်းဗျူဟာ၊ ချိန်ညှိထားသော weights                               |
-| `auto/coding`  | coding  | အရည်အသွေးဦးစားပေး weights၊ code ထုတ်လုပ်ခြင်းအတွက် သင့်လျော်သည်                                       |
-| `auto/fast`    | fast    | latency နည်းသည့် weighted ရွေးချယ်မှု                                                                 |
-| `auto/cheap`   | cheap   | ကုန်ကျစရိတ်အကောင်းဆုံးဖြစ်အောင် လမ်းကြောင်းရွေးချယ်ခြင်း (အနည်းဆုံးကုန်ကျစရိတ်ကို ဦးစွာရွေးသည်)       |
-| `auto/offline` | offline | quota ရရှိနိုင်မှု အမြင့်ဆုံး provider များကို ဦးစားပေးသည်                                            |
-| `auto/smart`   | smart   | ပိုမိုကောင်းမွန်သော model ရှာဖွေမှုအတွက် အရည်အသွေးဦးစားပေး + ပိုမြင့်သော စမ်းသပ်ရှာဖွေမှုနှုန်း (10%) |
-| `auto/lkgp`    | lkgp    | တိကျစွာသတ်မှတ်ထားသော LKGP (မူလ `auto` နှင့် တူညီသည်)                                                  |
-| `auto/chaos`   | chaos   | အပြိုင် fan-out၊ provider တစ်ခုလျှင် model တစ်ခု (ချို့ယွင်းချက်ထည့်သွင်းခြင်း မဟုတ်ပါ)               |
+| Model ID            | လုပ်ဆောင်ပုံ                                                                                                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | သင့်လျော်သော provider မော်ဒယ်များ၊ LKGP မဟာဗျူဟာနှင့် ဟန်ချက်ညီသော အလေးချိန်များ                                                                                                    |
+| `auto/coding`       | coding လုပ်ငန်းများအတွက် အရည်အသွေးကို ဦးစားပေးသော အလေးချိန်များ                                                                                                                     |
+| `auto/fast`         | latency နည်းခြင်းနှင့် ကျန်းမာသော provider များကို ဦးစားပေးသည်                                                                                                                      |
+| `auto/cheap`        | ကုန်ကျစရိတ်လျှော့ချရန် အလေးချိန်များ — catalog စျေးနှုန်းနည်းသော မော်ဒယ်များကို ဦးစားပေးသော်လည်း LKGP stickiness ကို ထိန်းသိမ်းပြီး အနိမ့်ဆုံးစျေးနှုန်းမှ စတင်စီခြင်းမျိုး မဟုတ်ပါ |
+| `auto/subscription` | Plan တွင် ပါဝင်သော quota သာ အသုံးပြုပြီး တိုက်ရိုက်အတည်ပြုသည်။ pool အလွတ်ဖြစ်ပါက HTTP 503 ပြန်ပေးပြီး ငွေကောက်ခံမည့် fallback ကို မည်သည့်အခါမျှ မသုံးပါ                             |
+| `auto/thrifty`      | subscription → keyless → free → cheap → premium အစဉ်အတိုင်း တစ်ဆင့်ချင်း အသုံးပြုသည်။ ငွေကောက်ခံနိုင်သည်                                                                            |
+| `auto/offline`      | quota ရရှိနိုင်မှုနှင့် provider ကျန်းမာရေး (`offline-friendly` pack) ကို ဦးစားပေးသည်။ offline inference မဟုတ်ပါ — request များသည် remote provider များထံ ဆက်လက်ပို့ဆောင်မည်        |
+| `auto/smart`        | အရည်အသွေးကို ဦးစားပေးသော အလေးချိန်များနှင့် 10% exploration rate ကို အသုံးပြုသည်                                                                                                    |
+| `auto/lkgp`         | ရှင်းလင်းစွာ LKGP ကို အသုံးပြုပြီး default `auto` နှင့် တူညီသော အလေးချိန်များ ရှိသည်                                                                                                |
+| `auto/chaos`        | provider တစ်ခုလျှင် မော်ဒယ်တစ်ခုဖြင့် parallel panel ကို အသုံးပြုပြီး default အားဖြင့် ငါးခုအထိ ပြန်ကြားချက်တစ်ခု ပြန်ပေးသည်                                                        |
 
-### Category × Tier ပေါင်းစပ်မှု (`auto/<category>:<tier>`)
+Weight variant များသည် LKGP stickiness ကို ထိန်းသိမ်းထားသောကြောင့် `fast` နှင့် `cheap` သည် request တိုင်းတွင် latency သို့မဟုတ် စျေးနှုန်း အနိမ့်ဆုံးဖြစ်မည်ဟု အာမခံခြင်းမဟုတ်ဘဲ ဦးစားပေးချက်များကို ဖော်ပြခြင်းသာ ဖြစ်သည်။ `auto/chaos` သည် upstream call များစွာ ပြုလုပ်သည်။ `auto/thrifty` သည် အခပေး capacity ကို အသုံးပြုနိုင်သည်။ Plan quota သို့ ပြန်လည်ရောက်ရှိမှုသည် reset အချိန်တစ်ခုတည်းပေါ် မူတည်ခြင်းမရှိဘဲ eligibility ပြန်လည်ရရှိမှုနှင့် connection cooldown ပေါ် မူတည်သည်။ [Subscription-first routing](./SUBSCRIPTION_LADDER.md) ကို ကြည့်ပါ။
 
-OpenRouter ပုံစံ suffix များသည် **မည်သည့်လမ်းကြောင်းအမျိုးအစားဖြစ်သည်** (category) ကို **မည်သို့ အကောင်းဆုံးဖြစ်အောင် ပြုလုပ်မည်** (tier) နှင့် ခွဲခြားပေးသောကြောင့် ၎င်းတို့ကို လွတ်လပ်စွာ ပေါင်းစပ်နိုင်သည် (#4235 Phase B၊ `open-sse/services/autoCombo/suffixComposition.ts`)：
+### Category × Tier ဖွဲ့စည်းမှု (`auto/<category>:<tier>`)
 
-- **Categories** (စွမ်းဆောင်ရည်အလိုက် ရွေးချယ်နိုင်သော pool ကို စစ်ထုတ်သည်): `coding` · `reasoning` · `vision` · `chat` · `multimodal`။ `vision`/`multimodal` သည် vision စွမ်းရည်ရှိသော model များကို ထိန်းသိမ်းထားပြီး `reasoning` သည် reasoning/thinking model များကို ထိန်းသိမ်းထားသည်။
-- **Tiers** (အမှတ်ပေး weights / pool filter ကို ရွေးချယ်သည်): `fast` (လျင်မြန်စွာ ထုတ်ပေးခြင်း) · `cheap` (`floor` ၏ alias၊ ကုန်ကျစရိတ်ချွေတာမှု) · `reliable` (circuit-breaker ကျန်းမာရေး + latency တည်ငြိမ်မှု) · `free` / `pro` (`classifyTier` မှတစ်ဆင့် model tier အလိုက် pool ကို စစ်ထုတ်သည် — free-tier နှင့် premium)။
+OpenRouter-style suffix များသည် **မည်သည့် route အမျိုးအစားဖြစ်သည်** (category) နှင့် **မည်သို့ optimize လုပ်မည်ဖြစ်သည်** (tier) တို့ကို ခွဲခြားပေးသောကြောင့် ၎င်းတို့ကို လွတ်လပ်စွာ ပေါင်းစပ်နိုင်သည် (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`)။
 
-| နမူနာ                  | ဖြေရှင်းသတ်မှတ်ပုံ                                                                       |
-| ---------------------- | ---------------------------------------------------------------------------------------- |
-| `auto/coding:fast`     | coding pool၊ latency နည်းသော weights                                                     |
-| `auto/coding:cheap`    | coding pool၊ ကုန်ကျစရိတ်အကောင်းဆုံးဖြစ်အောင် ပြုလုပ်ထားသည် (`auto/coding:floor` ၏ alias) |
-| `auto/reasoning:pro`   | reasoning/thinking model များသာ၊ premium tier                                            |
-| `auto/vision`          | vision စွမ်းရည်ရှိသော model များ (tier မရှိ → ချိန်ညှိထားသော weights)                    |
-| `auto/multimodal:free` | multimodal စွမ်းရည်ရှိသော model များ၊ free tier သာ                                       |
+- **Categories**: `coding` · `reasoning` · `vision` · `chat` · `multimodal`။ `vision`/`multimodal` သည် vision စွမ်းရည်ရှိသော မော်ဒယ်များကို ထိန်းသိမ်းသည်။ `reasoning` သည် reasoning/thinking မော်ဒယ်များကို ထိန်းသိမ်းသည်။ `coding` နှင့် `chat` သည် capability filter ကို ထပ်မံမထည့်ပါ။ chat မဟုတ်သော category များသည် tier override မလုပ်မီ quality-first weights ကို ရွေးချယ်သည်။
+- **Tiers** (scoring weights / pool filter ကို ရွေးချယ်ရန်): `fast` (ship-fast) · `cheap` (alias `floor`, cost-saver) · `reliable` (circuit-breaker health + latency stability) · `free` / `pro` (`classifyTier` မှတစ်ဆင့် model tier အလိုက် pool ကို filter လုပ်သည် — free-tier နှင့် premium)။ `subscription` နှင့် `thrifty` သည် connection-based [subscription ladder](./SUBSCRIPTION_LADDER.md) ကို အသုံးပြုသည်။
 
-တရားဝင်သော `auto/<category>[:<tier>]` မှန်သမျှကို လိုအပ်သည့်အချိန်တွင် ဖြေရှင်းသတ်မှတ်ပေးသည်။ စီစဉ်ရွေးချယ်ထားသော အစုခွဲတစ်ခုကို `/v1/models` နှင့် dashboard တွင် ဖော်ပြထားသည် (`open-sse/services/autoCombo/builtinCatalog.ts` ရှိ `AUTO_SUFFIX_VARIANTS`)။ စစ်ထုတ်ခြင်းသည် **fail-open** ဖြစ်သည် — constraint တစ်ခုနှင့် ကိုက်ညီသော ချိတ်ဆက်ထားသည့် model မရှိပါက လမ်းကြောင်းရွေးချယ်မှု မပျက်စေရန် pool အပြည့်အစုံကို အသုံးပြုသည်။ အဓိက scorer (`combo.ts`) သည် မပြောင်းလဲဘဲ category/tier filter ကို `buildAutoCandidates` တွင် အသုံးချထားသည်။
+| ဥပမာ                   | ဖြေရှင်းသတ်မှတ်သည့် ရလဒ်                                                |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `auto/coding:fast`     | သင့်လျော်သော pool၊ latency နည်းသော အလေးချိန်များ                        |
+| `auto/coding:cheap`    | သင့်လျော်သော pool၊ cost-saver အလေးချိန်များ (alias `auto/coding:floor`) |
+| `auto/reasoning:pro`   | reasoning/thinking မော်ဒယ်များသာ၊ premium tier                          |
+| `auto/vision`          | vision စွမ်းရည်ရှိသော မော်ဒယ်များနှင့် quality-first weights            |
+| `auto/multimodal:free` | multimodal စွမ်းရည်ရှိသော မော်ဒယ်များ၊ free tier သာ                     |
 
-> **တိုက်ရိုက် model အသိဉာဏ်:** `ARENA_ELO_SYNC_ENABLED` flag ဖွင့်ထားသည့်အခါ အလိုအလျောက်လမ်းကြောင်းရွေးချယ်မှု၏ သင့်လျော်မှုကို တိုက်ရိုက် **Arena ELO** အဆင့်သတ်မှတ်ချက်များ + **models.dev** tier data တို့ဖြင့် ဆုံးဖြတ်သည် (မဟုတ်ပါက static fitness map ကို ပြန်လည်အသုံးပြုသည်)။
+မှန်ကန်သော `auto/<category>[:<tier>]` မည်သည့်တန်ဖိုးမဆို လိုအပ်သလို resolve လုပ်နိုင်သည်။ curated subset ကို ` /v1/models` နှင့် dashboard တွင် ဖော်ပြထားသည် (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`)။ Category/tier filtering သည် ပုံမှန်အားဖြင့် **fail-closed** ဖြစ်သည်။ ကိုက်ညီသော သင့်လျော်သည့် မော်ဒယ်များ မရှိပါက virtual combo တွင် pool အလွတ်ဖြစ်ပြီး chat resolver သည် HTTP 503 ပြန်ပေးသည် (`src/sse/handlers/chatHelpers.ts`)။ Filter သည် `narrowPoolByCategoryTier` in `open-sse/services/autoCombo/virtualFactory.ts` ဖြစ်သည်။
 
-**အသုံးပြုနည်း:**
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` သည် filter နှင့် မကိုက်ညီသည့်အခါ full pool သို့ ပြန်လည်ကျဆင်းသည့် legacy category/tier fallback ကို ပြန်လည်အသုံးပြုစေသည်။ ထိုသို့လုပ်ခြင်းဖြင့် တောင်းဆိုထားသော tier သို့မဟုတ် capability constraint ကို ပယ်ဖျက်နိုင်သည်။ Model-family filter များသည် ထို fallback ကို မည်သည့်အခါမျှ မသုံးပါ။ subscription-only routing အတွက်လည်း plan တွင် ပါဝင်သော capacity ကို အတည်ပြုထားရန် လိုအပ်ဆဲဖြစ်သည်။
+
+> **Live model intelligence:** `ARENA_ELO_SYNC_ENABLED` flag ဖွင့်ထားသည့်အခါ auto-routing fitness ကို live **Arena ELO** အဆင့်သတ်မှတ်ချက်များနှင့် **models.dev** tier data တို့ဖြင့် သတ်မှတ်ပေးသည် (မဟုတ်ပါက static fitness map သို့ fallback လုပ်သည်)။
+
+**အသုံးပြုပုံ:**
 
 ```bash
-# OpenAI format ကို ပံ့ပိုးသော မည်သည့် IDE သို့မဟုတ် CLI tool မဆို
+# OpenAI format ကို ထောက်ပံ့သော IDE သို့မဟုတ် CLI tool မည်သည့်အမျိုးအစားမဆို
 Base URL: http://localhost:20128/v1
-API Key:  <သင့်-endpoint-key>
+API Key:  <your-endpoint-key>
 
-# သင့် code/config တွင် model ကို အောက်ပါအတိုင်း သတ်မှတ်ပါ:
-model: "auto"                 # ချိန်ညှိထားသော မူလရွေးချယ်မှု
-model: "auto/coding"          # coding လုပ်ငန်းများအတွက် အကောင်းဆုံး
-model: "auto/fast"            # ရရှိနိုင်သည့်အထဲတွင် အမြန်ဆုံး
-model: "auto/cheap"           # token တစ်ခုလျှင် ဈေးအသက်သာဆုံး
+# သင့် code/config တွင် model ကို သတ်မှတ်ပါ:
+model: "auto"                 # ဟန်ချက်ညီသော default
+model: "auto/coding"          # coding လုပ်ငန်းနှင့် ကိုက်ညီမှုကို ဦးစားပေး
+model: "auto/fast"            # latency နည်းခြင်းကို ဦးစားပေး
+model: "auto/cheap"           # catalog ကုန်ကျစရိတ်နည်းခြင်းကို ဦးစားပေး
 ```
 
-**ဖြစ်ပျက်ပုံ:**
+**ဖြစ်ပျက်သည့်အရာများ:**
 
-1. OmniRoute သည် `src/sse/handlers/chat.ts` တွင် `auto/` ရှေ့ဆက်ကို ရှာဖွေသိရှိသည်
-2. database မှ **အသုံးပြုနေသော provider ချိတ်ဆက်မှုများ** အားလုံးကို query ပြုလုပ်သည်
-3. တရားဝင် credentials (API key သို့မဟုတ် OAuth token) ရှိသည့်အရာများကို စစ်ထုတ်သည်
-4. ချိတ်ဆက်မှုတစ်ခုစီအတွက် model ကို ဆုံးဖြတ်သည် (`connection.defaultModel` သို့မဟုတ် provider ၏ ပထမဆုံး model)
-5. memory အတွင်း **virtual combo** တစ်ခုကို တည်ဆောက်သည် (DB တွင် မသိမ်းဆည်းပါ)
-6. ရွေးချယ်ထားသော မူကွဲ၏ weight profile + LKGP နည်းဗျူဟာကို အသုံးပြု၍ လမ်းကြောင်းရွေးချယ်သည်
+1. OmniRoute သည် `src/sse/handlers/chat.ts` တွင် `auto/` prefix ကို ရှာဖွေတွေ့ရှိသည်
+2. Database မှ **active provider connection** များအားလုံးကို query လုပ်သည်
+3. Credential၊ model-visibility နှင့် eligibility filter များကို အသုံးပြုသည်
+4. ရရှိနိုင်သော မော်ဒယ်များမှ logical provider/model candidate များကို တည်ဆောက်ပြီး dispatch အတွက် သင့်လျော်သော account allowlist များကို ထိန်းသိမ်းသည်
+5. Memory ထဲတွင် **virtual combo** တစ်ခုကို တည်ဆောက်သည် (DB တွင် သိမ်းဆည်းခြင်းမရှိပါ)
+6. ရွေးချယ်ထားသော variant ၏ weight profile + LKGP strategy ကို အသုံးပြု၍ route လုပ်သည်
 
 **အဓိကဂုဏ်သတ္တိများ:**
 
-- ✅ **အမြဲဖွင့်ထားသည်:** toggle မလို၊ combo ဖန်တီးရန် မလို၊ configuration မလိုအပ်ပါ
-- ✅ **Dynamic:** လက်ရှိချိတ်ဆက်ထားသော provider များကို အလိုအလျောက် ထင်ဟပ်ပေးသည်
-- ✅ **Session stickiness:** LKGP သည် နောက်ဆုံးအောင်မြင်ခဲ့သော provider ကို ဦးစားပေးရန် သေချာစေသည်
-- ✅ **အကောင့်အများအပြားကို သိရှိစီမံနိုင်သည်:** provider ချိတ်ဆက်မှုတစ်ခုစီသည် သီးခြား candidate တစ်ခု ဖြစ်လာသည်
-- ✅ **DB ရေးသားမှုမရှိ:** Virtual combo သည် request အတွက်သာ တည်ရှိပြီး persistence overhead လုံးဝမရှိပါ
+- ✅ **အမြဲဖွင့်ထားသည်:** Toggle မလိုအပ်ပါ၊ combo ဖန်တီးရန်မလိုအပ်ပါ၊ configuration ပြုလုပ်ရန်မလိုအပ်ပါ
+- ✅ **Dynamic:** လက်ရှိချိတ်ဆက်ထားသော provider များကို အလိုအလျောက် ထင်ဟပ်ပြသသည်
+- ✅ **Session stickiness:** LKGP သည် နောက်ဆုံးအောင်မြင်ခဲ့သော provider ကို ဦးစားပေးစေသည်
+- ✅ **Multi-account aware:** Logical provider/model candidate များတွင် သင့်လျော်သော account allowlist များကို ထိန်းသိမ်းထားသည်
+- ✅ **No saved combo required:** Virtual configuration ကို memory ထဲတွင်သာ ထားရှိသည်။ ပုံမှန် routing metrics နှင့် runtime state များကို ဆက်လက်သိမ်းဆည်းထားနိုင်သည်
 
 ### Key တစ်ခုချင်းစီအလိုက် candidate ထိန်းချုပ်မှု (#7819, Level 1+2)
 
-`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = `auto/` နောက်ရှိ suffix သို့မဟုတ်
-အခြေခံ channel အတွက် တိုက်ရိုက် `auto`) သည် ရှိပြီးသား resilience reads များကို
-ပြန်လည်အသုံးပြုကာ တိုက်ရိုက် reachability ဖြင့် ဖြည့်စွက်ဖော်ပြထားသည့် `auto/*` channel ၏
-လက်ရှိ candidate pool ကို စာရင်းပြုစုသော **ဖတ်ရှုရန်သီးသန့်** endpoint ဖြစ်သည် (breaker `state` အကြမ်းကို မည်သည့်အခါမျှ မသုံးပါ):
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = `auto/` နောက်ရှိ suffix သို့မဟုတ် base channel အတွက် `auto` ဟူသော literal) သည် **ဖတ်ရှုရန်သာ** endpoint ဖြစ်ပြီး၊ လက်ရှိရောက်ရှိနိုင်မှုအခြေအနေဖြင့် ဖြည့်စွက်ထားသော `auto/*` channel ၏ လက်ရှိ candidate pool ကို စာရင်းပြုစုဖော်ပြသည်။ ထိုသို့ပြုလုပ်ရာတွင် ရှိပြီးသား resilience read များကို ပြန်လည်အသုံးပြုသည် (`state` breaker အစိမ်းကို တိုက်ရိုက်မဖတ်ပါ) -
 
 - provider circuit breaker — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- ချိတ်ဆက်မှု cooldown — ဖြေရှင်းသတ်မှတ်ထားသော `provider_connections` row ရှိ
-  `rateLimitedUntil` / `testStatus`
+- connection cooldown — ဖြေရှင်းပြီးသော `provider_connections` row ရှိ `rateLimitedUntil` / `testStatus`
 - model lockout — `isModelLocked(provider, connectionId, model)`
 
-Candidate တစ်ခုစီတွင် ဤ API key ၏ `excluded` flag လည်း ပါဝင်သည်။ ဖယ်ထုတ်မှုများကို
-API key တစ်ခုချင်းစီအလိုက် သိမ်းဆည်းထားသည် (`auto_candidate_overrides` table၊ migration `128`) — OmniRoute သည်
-`users` table မရှိသော single-tenant ဖြစ်သောကြောင့် `apiKeyId` သည် တကယ့် caller တစ်ဦးချင်းစီ၏
-identity နှင့် အနီးစပ်ဆုံးဖြစ်သည် — ထို့ပြင် သီးခြားယူနစ်စမ်းသပ်ထားသော
-`filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) မှတစ်ဆင့်
-`open-sse/services/autoCombo/virtualFactory.ts` ရှိ candidate-pool chokepoint တွင် အတင်းအကျပ် အသုံးချသည်။
-Filter သည် **fail-open** ဖြစ်သည်: apiKeyId/channel ကို မသတ်မှတ်ထားခြင်း သို့မဟုတ် DB lookup ပျက်ကွက်ခြင်း နှစ်မျိုးစလုံးတွင်
-pool ကို စစ်ထုတ်ခြင်းမပြုဘဲ ထားရှိသောကြောင့် override များ မစီစဉ်ထားသည့် operator တစ်ဦးသည် ဤ feature မတိုင်မီကနှင့်
-byte အဆင့်အထိ တစ်ပုံစံတည်းဖြစ်သော လမ်းကြောင်းရွေးချယ်မှုကို တွေ့မြင်ရသည်။
+Candidate တစ်ခုချင်းစီတွင် ဤ API key ၏ `excluded` flag ကိုလည်း ထည့်သွင်းထားသည်။ Exclusion များကို API key တစ်ခုချင်းစီအလိုက် (`auto_candidate_overrides` table၊ migration `128`) သိမ်းဆည်းထားသည် — OmniRoute သည် `users` table မရှိသော single-tenant စနစ်ဖြစ်သောကြောင့် `apiKeyId` သည် caller တစ်ဦးချင်းစီ၏ identity အဖြစ် အနီးစပ်ဆုံးမှန်ကန်သော တန်ဖိုးဖြစ်သည် — ထို့အပြင် candidate-pool chokepoint တွင် `open-sse/services/autoCombo/virtualFactory.ts` မှတစ်ဆင့် pure ဖြစ်ပြီး unit-test ပြုလုပ်ထားသော `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) ကို အသုံးပြု၍ enforce လုပ်ထားသည်။ Filter သည် **fail-open** ဖြစ်သည်: သတ်မှတ်မထားသော apiKeyId/channel သို့မဟုတ် DB lookup မအောင်မြင်မှု နှစ်မျိုးစလုံးသည် pool ကို filter မလုပ်ဘဲ ထားရှိသည်။ ထို့ကြောင့် override များကို configure မလုပ်ထားသော operator တစ်ဦးသည် ဤ feature မတိုင်မီနှင့် routing ရလဒ် byte-identical ကို တွေ့မြင်ရမည်ဖြစ်သည်။
 
-**နောက်ဆက်တွဲ issue တစ်ခုသို့ ရွှေ့ဆိုင်းထားသည်:** candidate တစ်ခုချင်းစီအလိုက် weight များ + တိကျစွာ သတ်မှတ်ထားသော အစီအစဉ် (Level 3
-— လက်ရှိ weighted/priority strategy လမ်းကြောင်းများသို့ ထည့်သွင်းပေးသည်) နှင့် `auto/*` channel တစ်ခုချင်းစီအတွက် သတ်မှတ်ထားသော
-`combo.ts` strategy တစ်ခုကို pin လုပ်ခြင်း (Level 4)။ single-tenant model ကို ထည့်သွင်းစဉ်းစားလျှင် override များကို API key တစ်ခုချင်းစီအလိုက် ဆက်လက်ထားရှိသင့်သလား သို့မဟုတ် global အဖြစ် ပြောင်းလဲသင့်သလားဆိုသည့် အဖြေမရှိသေးသော
-မေးခွန်းအတွက် #7819 plan ကို ကြည့်ပါ။
+**နောက်ဆက်တွဲ issue တစ်ခုအထိ ရွှေ့ဆိုင်းထားသည်:** candidate တစ်ခုချင်းစီအလိုက် weight များ + တိကျသော ordering (Level 3 — ရှိပြီးသား weighted/priority strategy path များသို့ ပေးပို့သည်) နှင့် `auto/*` channel တစ်ခုချင်းစီအတွက် သီးခြား `combo.ts` strategy တစ်ခုကို pin ပြုလုပ်ခြင်း (Level 4)။ Single-tenant model ကို ထည့်သွင်းစဉ်းစားသောအခါ override များကို API key တစ်ခုချင်းစီအလိုက် ဆက်ထားသင့်သလား သို့မဟုတ် global ပြောင်းသင့်သလားဆိုသော ဖြေရှင်းရန်ကျန်ရှိသည့် မေးခွန်းအတွက် #7819 plan ကို ကြည့်ပါ။
 
-**နောက်ကွယ်ရှိ လုပ်ငန်းစဉ်:**
+**နောက်ကွယ်တွင် လုပ်ဆောင်ပုံ:**
 
 ```txt
-Request: { model: "auto/coding" }
+တောင်းဆိုချက်: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts detects prefix
+src/sse/handlers/chat.ts က prefix ကို ရှာဖွေတွေ့ရှိသည်
    ↓
-createVirtualAutoCombo('coding') → candidatePool from active connections
+createVirtualAutoCombo('coding') → active connections များမှ candidatePool
    ↓
-handleComboChat (same engine as persisted combos)
+handleComboChat (persisted combos များနှင့် တူညီသော engine)
    ↓
-Auto-scoring selects best provider/model per request
+Auto-scoring က တောင်းဆိုချက်တစ်ခုချင်းစီအတွက် အကောင်းဆုံး provider/model ကို ရွေးချယ်သည်
 ```
 
-**အကောင်အထည်ဖော်မှုဆိုင်ရာ ဖိုင်များ:**
+**Implementation ဖိုင်များ:**
 
 | ဖိုင်                                                     | ရည်ရွယ်ချက်                                        |
 | --------------------------------------------------------- | -------------------------------------------------- |
 | `open-sse/services/autoCombo/autoPrefix.ts`               | Prefix parser (`parseAutoPrefix`)                  |
 | `open-sse/services/autoCombo/virtualFactory.ts`           | Virtual `AutoComboConfig` object များကို ဖန်တီးသည် |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Provider registry ကို mock လုပ်ရန် test hook       |
-| `src/sse/handlers/chat.ts`                                | ပေါင်းစည်းမှု: auto prefix short-circuit           |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Provider registry ကို mock ပြုလုပ်ရန် test hook    |
+| `src/sse/handlers/chat.ts`                                | Integration: auto prefix short-circuit             |
 | `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` system entry               |
 
 ## သိမ်းဆည်းထားသော Auto ပေါင်းစပ်မှုများအတွက် အကောင့်ဦးစားပေးများ
@@ -147,29 +138,24 @@ Intelligent Auto တည်းဖြတ်သူသည် ရွေးချယ�
 
 ပြင်ဆင်သတ်မှတ်ထားသော ဦးစားပေးများသည် အကောင့်-သတိပြုမိသော အော်တိုလမ်းကြောင်းကို အသုံးပြုသည်- unbound context-cache၊ smart-pipeline၊ chaos နှင့် shadow shortcuts များကို ပေးပို့ခြင်းမပြုပါ။ ဤတောင်းဆိုမှုများအတွက် မှန်းဆငွေချေးခြင်းအား ပိတ်ထားသောကြောင့် ကြိုတင်စာရင်းများ နှစ်သက်ရာများကို ယှဉ်ပြိုင်၍မရပါ။ အခြားပေါင်းစပ်နည်းဗျူဟာများသည် ဤဆက်တင်ကို အဓိပ္ပါယ်မဖော်ပါ။ အော်တိုနှင့်ဝေးသော ပေါင်းစပ်တစ်ခုကို ပြောင်းခြင်းက နောက်ပိုင်းတွင် ခလုတ်တစ်ခုအတွက် သိမ်းဆည်းထားသော စိတ်ကြိုက်များကို သိမ်းထားမည်ဖြစ်သည်။
 
-## အမှန်တကယ်ရှိသော Model Id နှင့် ကိုက်ညီသည့် Combo အမည်များ
+## တကယ့် Model Id နှင့် ကိုက်ညီသော Combo အမည်များ
 
-`name` သည် bare model id တစ်ခုနှင့် တူညီနေသော combo (ဥပမာ `gpt-5.5` ဟု အမည်ပေးထားသည့် combo) သည် bug မဟုတ်ဘဲ **ရည်ရွယ်ချက်ရှိရှိ ပံ့ပိုးထားသော ပုံစံတစ်ခု** ဖြစ်သည်။ ၎င်းသည် [#6940](https://github.com/diegosouzapw/OmniRoute/issues/6940) တွင် မှတ်တမ်းတင်ထားသည့် model-id တစ်ခုချင်းအလိုက် provider fallback ပြုလုပ်ရန် ယန္တရားဖြစ်သည်။ Bare-model-id resolution မတိုင်မီ combo resolution ကို စစ်ဆေးသောကြောင့် (`src/sse/services/model.ts` ရှိ `getComboForModel()`) bare id `gpt-5.5` အတွက် request ကို provider တစ်ခုတည်းထံ တိုက်ရိုက်ပို့မည့်အစား combo ၏ targets များ (ဥပမာ `acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) မှတစ်ဆင့် route လုပ်သည် — ဤလုပ်ဆောင်ချက်သည် [#3227/#3233](https://github.com/diegosouzapw/OmniRoute/issues/3227) အတွက် တည်ဆောက်ထားသော combo-before-rewrite ဦးစားပေးအစီအစဉ်ကို ပြန်လည်အသုံးပြုထားပြီး `tests/unit/responses-combo-resolution-3227.test.ts` နှင့် `tests/unit/combo-name-codex-responses-rewrite.test.ts` တို့ဖြင့် regression test ပြုလုပ်ထားသည်။
+`name` သည် bare model id တစ်ခု (ဥပမာ `gpt-5.5`) နှင့် တစ်ထပ်တည်းဖြစ်သော combo သည် bug မဟုတ်ဘဲ **ရည်ရွယ်ထားပြီး ပံ့ပိုးပေးထားသော pattern** ဖြစ်သည်။ ၎င်းသည် [#6940](https://github.com/cheaper-inference/OmniRoute/issues/6940) တွင် မှတ်တမ်းတင်ထားသည့် model-id တစ်ခုချင်းစီအလိုက် provider fallback အတွက် အသုံးပြုသည့် ယန္တရားဖြစ်သည်။ Combo resolution ကို bare-model-id resolution မတိုင်မီ စစ်ဆေးသောကြောင့် (`src/sse/services/model.ts` ရှိ `getComboForModel()` ) bare id `gpt-5.5` အတွက် request သည် provider တစ်ခုတည်းထံ တိုက်ရိုက်သွားမည့်အစား combo ၏ targets များ (`acme-responses/gpt-5.5`, `backup-responses/gpt-5.5` စသည်) မှတစ်ဆင့် route လုပ်ခံရသည် — ၎င်းသည် [#3227/#3233](https://github.com/cheaper-inference/OmniRoute/issues/3227) အတွက် တည်ဆောက်ထားသော combo-before-rewrite precedence ကို ပြန်လည်အသုံးပြုပြီး `tests/unit/responses-combo-resolution-3227.test.ts` နှင့် `tests/unit/combo-name-codex-responses-rewrite.test.ts` တို့က regression test ပြုလုပ်ထားသည်။
 
-အမှန်တကယ်ရှိသော model id ကို ဖုံးကွယ်သည့် အမည်တစ်ခုဖြင့် combo ဖန်တီးခြင်း သို့မဟုတ် အမည်ပြောင်းခြင်းကို **မည်သည့်အခါမျှ ငြင်းပယ်မည်မဟုတ်ပါ** — ထိုသို့ပြုလုပ်ပါက မှတ်တမ်းတင်ထားသော ဤ workflow ကို ပျက်စီးစေမည်ဖြစ်သည်။ ထိုအစား (#8530)၊ (အသစ်သတ်မှတ်ထားသော) အမည်သည် အမှန်တကယ်ရှိသော model id နှင့် တိုက်ဆိုင်သည့်အခါ `POST /api/combos` နှင့် `PUT /api/combos/[id]` တို့သည် request ကို ပိတ်ဆို့ခြင်းမရှိသော `warning` field တစ်ခုကို response တွင် ထည့်သွင်းပေးသည်-
+တကယ့် model id တစ်ခုကို ဖုံးကွယ်သည့်အမည်ဖြစ်သော combo တစ်ခုကို ဖန်တီးခြင်း သို့မဟုတ် အမည်ပြောင်းခြင်းကို **မည်သည့်အခါမျှ ပယ်ချမည်မဟုတ်ပါ** — ထိုသို့ပြုလုပ်ပါက ဤမှတ်တမ်းတင်ထားသော workflow ပျက်စီးသွားမည်ဖြစ်သည်။ ၎င်းအစား (#8530) `POST /api/combos` နှင့် `PUT /api/combos/[id]` တို့သည် (အသစ်ဖြစ်သော) အမည်က တကယ့် model id တစ်ခုနှင့် တိုက်ဆိုင်သောအခါ response တွင် non-blocking `warning` field တစ်ခု ထည့်ပေးသည်-
 
 ```json
-{
-  "warning": {
-    "code": "COMBO_NAME_SHADOWS_MODEL",
-    "modelId": "gpt-5.5",
-    "providerId": "openai"
-  }
-}
+{ "warning": { "code": "COMBO_NAME_SHADOWS_MODEL", "modelId": "gpt-5.5", "providerId": "openai" } }
 ```
 
-စနစ်စတင်ချိန်တွင် `scanComboModelNameCollisionsAtBoot()` (`src/instrumentation-node.ts`) သည် model id ကို ဖုံးကွယ်နေသည့် လက်ရှိ combo တိုင်းကို စာရင်းပြုစုထားသော တစ်ကြောင်းတည်းပါ `[STARTUP]` သတိပေးချက်ကိုလည်း log လုပ်ပေးသည်။ ထို့ကြောင့် #6940 အရ ရည်ရွယ်ချက်ရှိရှိ ပြုလုပ်ခြင်းမဟုတ်ဘဲ မတော်တဆ ကြုံတွေ့ရသော operator များအတွက် သတိပြုနိုင်သည့် အချက်ပြမှုတစ်ခု ရရှိစေသည်။ Detection helper သည် `src/lib/combos/modelNameCollision.ts` တွင် ရှိသည်။
+စတင်ဖွင့်ချိန်တွင် `scanComboModelNameCollisionsAtBoot()`
+(`src/instrumentation-node.ts`) သည် model id တစ်ခုကို ဖုံးကွယ်နေသော ရှိပြီးသား combo တစ်ခုချင်းစီကို စာကြောင်းတစ်ကြောင်းပါ `[STARTUP]` warning အဖြစ် မှတ်တမ်းတင်ပေးသည်။ ထို့ကြောင့် #6940 အတိုင်း ရည်ရွယ်ချက်ရှိရှိ ပြုလုပ်ခြင်းမဟုတ်ဘဲ မတော်တဆ ပြုလုပ်မိသော operator များအနေဖြင့် သတိပေးချက်တစ်ခု ရရှိနိုင်သည်။ Detection helper သည် `src/lib/combos/modelNameCollision.ts` တွင် ရှိသည်။
 
 ## Client မှ Custom Combo တစ်ခုကို ခေါ်ယူခြင်း
 
-သိမ်းဆည်းထားသော combo များ (Settings → Combos) ကို client က combo ၏ **အမည်အတိအကျ** ကို `model` field တွင် ပို့သည့်အခါမှသာ အသုံးပြုသည် — combo အမည်အတွက် fuzzy သို့မဟုတ် partial matching မရှိသည့်အပြင် `auto/` prefix လည်း မပါဝင်ပါ။ Resolution အစီအစဉ် (`src/sse/services/model.ts` ရှိ `getComboForModel()`)-
+သိမ်းဆည်းထားသော combo များ (Settings → Combos) ကို client က combo ၏ **အတိအကျအမည်** ကို `model` field ထဲတွင် ပေးပို့သောအခါမှသာ အသုံးပြုပါသည် — combo အမည်အတွက် fuzzy သို့မဟုတ် တစ်စိတ်တစ်ပိုင်း ကိုက်ညီမှု မရှိသကဲ့သို့ `auto/` prefix လည်း ပါဝင်ခြင်းမရှိပါ။ ဖြေရှင်းမှု အစဉ် (`getComboForModel()` in `src/sse/services/model.ts`) မှာ-
 
-1. combo အမည်နှင့် အတိအကျကိုက်ညီမှု (`model: "my-combo"`),
+1. အတိအကျ combo-name ကိုက်ညီမှု (`model: "my-combo"`),
 2. `combo/<name>` prefix (`model: "combo/my-combo"`),
 3. model→combo glob mappings (`/api/model-combo-mappings`)။
 
@@ -180,45 +166,53 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -d '{"model":"my-combo","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-အဖြစ်များသော သတိပြုရမည့်အချက်နှစ်ခု-
+အများဆုံးတွေ့ရသော အခက်အခဲနှစ်ခုမှာ-
 
-- **`auto` သည် သင့် combo များကို အသုံးမပြုပါ။** `auto`/`auto/*` သည် ၎င်းကိုယ်ပိုင် zero-config candidate pool ကို တည်ဆောက်ပြီး `auto` ဟု အမည်အတိအကျ ပေးထားသည့် combo ရှိမှသာ သိမ်းဆည်းထားသော combo များကို အသုံးပြုသည် (မအကြံပြုပါ)။ Combo မှတစ်ဆင့် route လုပ်ရန် `auto` ကို မပို့ဘဲ ၎င်း၏ အမည်အတိအကျကို ပို့ပါ။
-- **`openrouter/auto` သည် အမှန်တကယ်ရှိသော အခပေး OpenRouter product** ("Auto Best Available") ဖြစ်ပြီး OmniRoute alias မဟုတ်ပါ။ ၎င်းသည် OpenRouter registry (`open-sse/config/providers/registry/openrouter/index.ts`) ၏ တစ်ခုတည်းသော static model entry ဖြစ်ပြီး သီးခြားငွေတောင်းခံသည်။ ၎င်းကို `auto` pools များမှ ဖယ်ထုတ်ရန် Settings → Routing → Hide paid models ကို အသုံးပြုပါ။
+- **`auto` သည် သင့် combo များကို အသုံးမပြုပါ။** `auto`/`auto/*` သည် ၎င်း၏ zero-config candidate pool ကို ကိုယ်တိုင်တည်ဆောက်ပြီး combo အမည်မှာ `auto` ဟု တိတိကျကျ သတ်မှတ်ထားမှသာ သိမ်းဆည်းထားသော combo များကို စစ်ဆေးပါသည် (အကြံမပြုပါ)။ combo တစ်ခုမှတစ်ဆင့် လမ်းကြောင်းသတ်မှတ်လိုပါက `auto` မဟုတ်ဘဲ ၎င်း၏ အတိအကျအမည်ကို ပေးပို့ပါ။
+- **`openrouter/auto` သည် အမှန်တကယ် ငွေပေးချေရသော OpenRouter ထုတ်ကုန် ("Auto Best Available") ဖြစ်ပြီး OmniRoute alias မဟုတ်ပါ။** ၎င်းသည် OpenRouter registry (`open-sse/config/providers/registry/openrouter/index.ts`) ၏ တစ်ခုတည်းသော static model entry ဖြစ်ပြီး သီးခြားငွေတောင်းခံပါသည်။ `auto` pools ထဲမှ ၎င်းကို ဖယ်ရှားရန် Settings → Routing → Hide paid models ကို အသုံးပြုပါ။
 
-ဤမှတ်တမ်းတွင် ရှင်းလင်းထားသော မူလရှုပ်ထွေးမှုအကြောင်းကို [#7992](https://github.com/diegosouzapw/OmniRoute/issues/7992) နှင့် [#7111](https://github.com/diegosouzapw/OmniRoute/issues/7111) တို့တွင် ကြည့်ပါ။
+ဤစာရွက်စာတမ်းတွင် ရှင်းလင်းထားသည့် မူလရှုပ်ထွေးမှုအတွက် [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) နှင့် [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) ကို ကြည့်ပါ။
 
-## ၎င်းသည် မည်သို့အလုပ်လုပ်သည် (ဆက်လက်တည်ရှိနေသော အော်တို-တွဲများ)
+## အလုပ်လုပ်ပုံ (သိမ်းဆည်းထားသော Auto-Combo များ)
 
-Auto-Combo Engine သည် a ကိုအသုံးပြု၍ တောင်းဆိုမှုတစ်ခုစီအတွက် အကောင်းဆုံး provider/model dynamically ရွေးချယ်သည်။** 16-အချက် အမှတ်ပေး လုပ်ဆောင်ချက်** ( `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS` တွင် သတ်မှတ်ထားသည်။ မူရင်းအလေးသည် `1.0` သို့ ပေါင်းလဒ်ဖြစ်သည် ; စိတ်ကြိုက်အလေးချိန်များကို `normalizeScoringWeights()` ဖြင့် ပြန်လည်သတ်မှတ်ထားသည်။ တစ်ဆယ့်ခြောက် — `cacheAffinity` နှင့် `resetWindowAffinity` — နှစ်ခုသည် `0`၏ ပုံသေအလေးချိန်ကို သယ်ဆောင်သည်။ `reliability` `DEFAULT_WEIGHTS` တွင် `0` သယ်ဆောင်သော်လည်း `0.03` generic packs နှင့် `reliability-first` တွင် `0.04` ၊ `quality` `0.02` packs ထဲတွင် သယ်ဆောင်သည် (`0.03` in `quality-first`): ၎င်းတို့ကို ကိုယ်စားလှယ်တိုင်းအတွက် တွက်ချက်နေဆဲဖြစ်ပြီး `cacheAffinity` gates သည် အမှတ်အပြင်ဘက်တွင် prompt-cache deduplication ဖြစ်သောကြောင့် zero-default Factors များသည် ပုံမှန်အားဖြင့် မဲမပေးရပါ။
+Auto-Combo Engine သည် `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS` တွင် သတ်မှတ်ထားသော **အချက် ၁၆ ချက်** ကို အသုံးပြု၍ provider/model ကိုယ်စားလှယ်များ၏ ရမှတ်များကို ဒိုင်နမစ်နည်းဖြင့် တွက်ချက်ပေးသည်။ မူရင်းအလေးချိန်များ၏ စုစုပေါင်းသည် `1.0` ဖြစ်ပြီး၊ စိတ်ကြိုက်အလေးချိန်များကို `normalizeScoringWeights()` ဖြင့် ပြန်လည်ပုံမှန်ပြုလုပ်သည်။ မူရင်းအနေဖြင့် အချက်သုံးချက်ဖြစ်သော `cacheAffinity`၊ `resetWindowAffinity` နှင့် `reliability` တို့၏ အလေးချိန်မှာ သုညဖြစ်သည်။ Mode pack များတွင် `reliability` ၏ အလေးချိန်ကို `0.03` ပေးထားပြီး `reliability-first` တွင် `0.04` ပေးထားသည်။ `quality` သည် မူရင်းနှင့် `quality-first` တွင် `0.03` ဖြစ်ပြီး အခြား pack များတွင် `0.02` ဖြစ်သည်။ `cacheAffinity` သည် အလေးချိန်ပေါင်းစပ်ရမှတ်အပြင် prompt-cache deduplication ကိုလည်း ထိန်းချုပ်ပေးသည်။
 
 ![Auto-Combo 16-factor scoring](../diagrams/exported/auto-combo-scoring.svg)
 
-> အရင်းအမြစ်- [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) ( `npm run docs:render-diagrams` မှတဆင့် ပြန်ထုတ်သည် )။ ဖိုင်အမည်သည် သမိုင်းဝင်ဖြစ်သည်။ အရင်းအမြစ်နှင့် ပြန်ဆိုထားသည့် ပုံကြမ်းသည် `DEFAULT_WEIGHTS` တွင် ကြေညာထားသော အချက် 16 လုံးကို ပြသည်။
+> အရင်းအမြစ် - [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (`npm run docs:render-diagrams` ဖြင့် ပြန်လည်ထုတ်လုပ်နိုင်သည်)။ ဖိုင်အမည်မှာ သမိုင်းကြောင်းအရ ထိုသို့ဖြစ်နေခြင်းဖြစ်ပြီး၊ အရင်းအမြစ်နှင့် ပြန်လည်ဖန်တီးထားသော ပုံနှစ်ခုစလုံးတွင် `DEFAULT_WEIGHTS` ၌ သတ်မှတ်ထားသော အချက် ၁၆ ချက်လုံးကို ပြသထားသည်။
 
-| အချက်                 | ပုံသေအလေးချိန် | ဖော်ပြချက်                                                                                                                                                                                                  |
-| :-------------------- | :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quota`               | 0.1429         | လက်ကျန် ခွဲတမ်း / နှုန်းထား-ကန့်သတ် headroom [0..1]                                                                                                                                                         |
-| `health`              | 0.1605         | circuit breaker မှ ကျန်းမာရေးရမှတ် (CLOSED= 1.0၊ HALF_OPEN= 0.5၊ OPEN= 0.0)                                                                                                                                 |
-| `costInv`             | 0.1429         | ပြောင်းပြန်** ရောစပ်ထားသည်။** ကုန်ကျစရိတ် (60% input + 40% အထွက်တိုကင်စျေးနှုန်း၊ ပုံမှန်လုပ်ထားသည်) — ပိုစျေးသက်သာသော = ရမှတ်ပိုများသည်                                                                    |
-| `latencyInv`          | 0.1143         | ပြောင်းပြန် p95 latency သည် — ပိုမြန်သော = ပိုမြင့်သောရမှတ်ကို ပေါင်းကူးရန်အတွက် ပုံမှန်ပြုလုပ်ထားသည်။                                                                                                      |
-| `taskFit`             | 0.0762         | လုပ်ဆောင်စရာအမျိုးအစားကြံ့ခိုင်မှု (ကုဒ်ဆွဲခြင်း၊ သုံးသပ်ချက်၊ စီစဉ်ခြင်း၊ ခွဲခြမ်းစိတ်ဖြာခြင်း၊ အမှားရှာပြင်ခြင်း၊ စာရွက်စာတမ်းများ)                                                                       |
-| `stability`           | 0.0476         | တုံ့ပြန်မှုအချိန်အပြောင်းအရွှေ့ရမှတ် နိမ့်သော ကိုယ်စားလှယ်လောင်းတစ်ဦး latency standard deviation — မှ ကွဲလွဲမှု-အခြေခံတည်ငြိမ်မှု                                                                           |
-| `tierPriority`        | 0.0476         | အကောင့်အဆင့် ဦးစားပေး — Ultra = 1.0၊ Pro = 0.67၊ Standard = 0.33၊ အခမဲ့= 0.0                                                                                                                                |
-| `tierAffinity`        | 0.0476         | ကိုယ်စားလှယ်လောင်း၏အဆင့်နှင့် ထင်ရှားသော-အကြံပြုထားသော အဆင့်ကြား ရင်းနှီးမှု                                                                                                                                |
-| `specificityMatch`    | 0.0476         | တောင်းဆိုမှု တိကျမှု (ဖော်ပြချက် အရိပ်အမြွက်) နှင့် မော်ဒယ်အဆင့်အကြား ကိုက်ညီမှု                                                                                                                            |
-| `contextAffinity`     | 0.0476         | တောင်းဆိုချက်၏ ဆက်စပ်ဝင်းဒိုး လိုအပ်မှုနှင့် မော်ဒယ်၏ ဆက်စပ်ဝင်းဒိုးကြား ဆက်စပ်မှု                                                                                                                          |
-| `sessionAvailability` | 0.0476         | ဤစက်ရှင်အတွက် ကိုယ်စားလှယ်လောင်းချိတ်ဆက်မှုOAuth စက်ရှင်ရရှိနိုင်မှု (`getOAuthSessionAvailability()`; OAuth မဟုတ်သောချိတ်ဆက်မှုများ ရမှတ် 1.0)                                                             |
-| `connectionDensity`   | 0.0476         | တူညီသောဝန်ဆောင်မှုပေးသူ၏ချိတ်ဆက်မှုများတစ်လျှောက်တွင် ဝန်အားပျံ့နှံ့သည် (ဆန့်ကျင်အာရုံစူးစိုက်မှု)                                                                                                          |
-| `cacheAffinity`       | 0.00           | ဤတောင်းဆိုချက်၏ prompt-cache ရှေ့ဆက် (`open-sse/services/combo/promptCacheAffinity.ts`); ပုံသေအားဖြင့် (#8008) ပိတ်ထားသည်                                                                                   |
-| `resetWindowAffinity` | 0.00           | ခွဲတမ်းပြန်လည်သတ်မှတ်ခြင်းဝင်းဒိုးသည် နှစ်သက်ဖွယ်ကောင်းသော ချိတ်ဆက်မှုများအပေါ် ဘက်လိုက်သည် (ပုံမှန်အားဖြင့် ပိတ်ထားသည်)                                                                                    |
-| `quality`             | 0.03           | လမ်းကြောင်း-ဖြစ်ရပ် အရည်အသွေး ခြေရာခံကိရိယာမှ တုံ့ပြန်ချက်-မောင်းနှင်သည့် အထွက်-အရည်အသွေးအချက်ပြမှု၊ စောင့်ကြည့်လေ့လာခြင်းမရှိဘဲ ကိုယ်စားလှယ်လောင်းများသည် ကြားနေ 0.5 ကို ရရှိသည်။                          |
-| `reliability`         | 0.00           | နမူနာ ဆယ်ထပ်၏ နောက်ကွယ်မှ 24 နာရီ အသုံးပြုမှု မှတ်တမ်းမှ အောင်မြင်မှု မျှဝေခြင်း ၊ `1 - failureRate`၊ တွေ့ရှိခဲ့သည် အကဲခတ်ခြင်းမရှိသော ကိုယ်စားလှယ်လောင်းများသည် 1.0 အဖြစ်ဖတ်သည်။ မူရင်းအတိုင်း ပိတ်ထားသည်။ |
+| အချက်                 | မူရင်းအလေးချိန် | ဖော်ပြချက်                                                                                                                                                                                                                                                       |
+| :-------------------- | :-------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quota`               | 0.1429          | ကျန်ရှိသော quota / rate-limit headroom [0..1]                                                                                                                                                                                                                    |
+| `health`              | 0.1605          | circuit breaker မှ ရရှိသော ကျန်းမာရေးရမှတ် (CLOSED=1.0, HALF_OPEN=0.5, OPEN=0.0)                                                                                                                                                                                 |
+| `costInv`             | 0.1429          | **ပေါင်းစပ်ထားသော** ကုန်ကျစရိတ်၏ ပြောင်းပြန်တန်ဖိုး (input token စျေးနှုန်း 60% + output token စျေးနှုန်း 40%၊ ပုံမှန်ပြုလုပ်ထားသည်) — စျေးသက်သာလေ ရမှတ်မြင့်လေ                                                                                                  |
+| `latencyInv`          | 0.1143          | pool အလိုက် ပုံမှန်ပြုလုပ်ထားသော p95 latency ၏ ပြောင်းပြန်တန်ဖိုး — ပိုမြန်လေ ရမှတ်မြင့်လေ                                                                                                                                                                       |
+| `taskFit`             | 0.0762          | လုပ်ငန်းအမျိုးအစားနှင့် ကိုက်ညီမှု (coding, review, planning, analysis, debugging, docs)                                                                                                                                                                         |
+| `stability`           | 0.0476          | latency standard deviation အပေါ် အခြေခံသည့် တည်ငြိမ်မှု — တုံ့ပြန်ချိန် အတက်အကျများသော ကိုယ်စားလှယ်သည် ရမှတ်နိမ့်သည်                                                                                                                                             |
+| `tierPriority`        | 0.0476          | အကောင့်အဆင့် ဦးစားပေးမှု — Ultra=1.0, Pro=0.67, Standard=0.33, Free=0.0                                                                                                                                                                                          |
+| `tierAffinity`        | 0.0476          | ကိုယ်စားလှယ်၏အဆင့်နှင့် manifest က အကြံပြုထားသောအဆင့်အကြား ကိုက်ညီမှု                                                                                                                                                                                            |
+| `specificityMatch`    | 0.0476          | တောင်းဆိုချက်၏ တိကျမှု (manifest hint) နှင့် model အဆင့်အကြား ကိုက်ညီမှု                                                                                                                                                                                         |
+| `contextAffinity`     | 0.0476          | တောင်းဆိုချက်၏ context-window လိုအပ်ချက်နှင့် model ၏ context window အကြား ကိုက်ညီမှု                                                                                                                                                                            |
+| `sessionAvailability` | 0.0476          | ဤ session အတွက် ကိုယ်စားလှယ် connection ၏ OAuth session ရရှိနိုင်မှု (`getOAuthSessionAvailability()`; OAuth မဟုတ်သော connection များ၏ ရမှတ်မှာ 1.0 ဖြစ်သည်)                                                                                                     |
+| `connectionDensity`   | 0.0476          | provider တူညီသော connection များအကြား load ကို ဖြန့်ဝေခြင်း (အလွန်အမင်း စုစည်းမှုကို တားဆီးခြင်း)                                                                                                                                                                |
+| `cacheAffinity`       | 0.00            | ဤတောင်းဆိုချက်၏ prompt-cache prefix ကို ရှိထားနိုင်ခြေအများဆုံး connection ဘက်သို့ Rendezvous-hash affinity (`open-sse/services/combo/promptCacheAffinity.ts`)၊ မူရင်းအနေဖြင့် ပိတ်ထားသည် (#8008)                                                                |
+| `resetWindowAffinity` | 0.00            | quota reset window အခြေအနေကောင်းမွန်သော connection များဘက်သို့ ဦးစားပေးခြင်း (မူရင်းအနေဖြင့် ပိတ်ထားသည်)                                                                                                                                                         |
+| `quality`             | 0.03            | routing-event quality tracker မှ feedback အပေါ် အခြေခံသည့် output-quality အချက်ပြမှု၊ လေ့လာတွေ့ရှိချက်မရှိသော ကိုယ်စားလှယ်များသည် ကြားနေ 0.5 ရရှိသည်                                                                                                             |
+| `reliability`         | 0.00            | နမူနာ ၁၀ ခု အနည်းဆုံးသတ်မှတ်ချက်အောက်တွင် ၂၄ နာရီအသုံးပြုမှုမှတ်တမ်းမှ တွေ့ရှိထားသော အောင်မြင်မှုအချိုး၊ `1 - failureRate` (အခြားအခြေအနေများတွင် real-time metrics)၊ လေ့လာတွေ့ရှိချက်မရှိသော ကိုယ်စားလှယ်များ၏ တန်ဖိုးမှာ 1.0 ဖြစ်သည်။ မူရင်းအနေဖြင့် ပိတ်ထားသည် |
 
-in-memory `quality` tracker (`open-sse/services/routing/quality.ts`) သည် အအေးမိပြီး ပြန်လည်စတင်ပြီးနောက် ဗလာဖြစ်နေသောကြောင့် ကိုယ်စားလှယ်တိုင်းသည် ပထမအကြိမ်လေ့လာသုံးသပ်မှုမပြီးမချင်း ကြားနေ `0.5` အမှတ်ပေးပါသည်။
+မှတ်ဉာဏ်အတွင်းရှိ `quality` tracker (`open-sse/services/routing/quality.ts`) သည် cold restart ပြုလုပ်ပြီးနောက် ဗလာဖြစ်နေသဖြင့် ကိုယ်စားလှယ်တိုင်းသည် ပထမဆုံး လေ့လာတွေ့ရှိချက်များ မရောက်ရှိမချင်း ကြားနေ `0.5` ရမှတ်ကို ရရှိသည်။
 
-> **မဖတ်နိုင်သော ခွဲတမ်း (#15347)** ဝန်ဆောင်မှုပေးသူတစ်ဦးတွင် ခွဲတမ်းရယူသူရှိသော်လည်း ၎င်းသည် ဖတ်ရှု၍ရနိုင်သော မည်သည့်အရာကိုမျှ ပြန်မပေးသည့်အခါ (ထုတ်ယူမှုမအောင်မြင်ခြင်း၊ အထောက်အထားများ ပျောက်ဆုံးနေခြင်း၊ မက်ဆေ့ချ်သီးသန့်အသုံးပြုမှု သို့မဟုတ် ခွဲခြမ်းစိပ်ဖြာနိုင်သော `windows` နှင့် `percentUsed: null` အပါအဝင် အကန့်အသတ်မရှိ `percentUsed` မပါသော ပုံမမှန်သော) ယှဉ်ပြိုင်သူက `0` ရမှတ်ကို `quota` ဝင်ရိုးပေါ်တွင် အမှတ်ပေးပြီး ၎င်း၏နောက်ဆုံးရမှတ်သည် `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` နှင့် 5 ( `autoStrategy.ts`) တူညီပါသည်။ ပုံသဏ္ဍာန်ချိတ်ဆက်မှု-အခြေအနေဒါဏ်အဖြစ်။ မအောင်မြင်သောအသုံးပြုမှုဖတ်ခြင်းသည် ပံ့ပိုးပေးသူမဟုတ်ဘဲ telemetry နှင့်ပတ်သက်သော အထောက်အထားဖြစ်သောကြောင့် ၎င်းသည် အတည်ပြုထားသော 100%-used တစ်ခုအပါအဝင် မည်သည့်စစ်မှန်သောဖတ်ရှုမှုအောက်တွင်မဆို တင်းကြပ်စွာ အဆင့်သတ်မှတ်ထားသော်လည်း မည်သည့်အခါမျှ ခက်ခက်ခဲခဲပိတ်ဆို့ခြင်း သို့မဟုတ် နှင်ထုတ်ခြင်းမဟုတ်ပါ။ ဦးထုပ်မပါသော ဝန်ဆောင်မှုပေးသူတစ်ဦးသည် `unlimited: true` နှင့် ရမှတ်များကို ခွဲတမ်းအပြည့်အဖြစ် ဖော်ပြသည်။ စာရင်းသွင်းထားသော quota fetcher မရှိသော ဝန်ဆောင်မှုပေးသူတွင် telemetry အရင်းအမြစ် လုံးဝမရှိသည့်အပြင် `100`၏ ပုံသေကို ထိန်းသိမ်းထားသည်။
+> **ဖတ်၍မရသော ခွဲတမ်း (#15347)။** provider တစ်ခုတွင် quota fetcher ရှိသော်လည်း ဖတ်ရှုနိုင်သည့်အရာ တစ်စုံတစ်ရာ ပြန်မပေးသောအခါ
+> (fetch မအောင်မြင်ခြင်း၊ အထောက်အထားများ ပျောက်ဆုံးခြင်း၊ message တစ်ခုတည်းသာပါဝင်သော အသုံးပြုမှုအချက်အလက်၊ သို့မဟုတ်
+> parse လုပ်နိုင်သော `windows` မရှိဘဲ finite `percentUsed` မရှိသည့် ပုံစံမမှန်သော snapshot ဖြစ်ခြင်း၊ `percentUsed: null` အပါအဝင်) candidate သည်
+> `quota` axis တွင် `0` ရရှိပြီး ၎င်း၏နောက်ဆုံးရမှတ်ကို `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` (0.5၊ `autoStrategy.ts`) ဖြင့် မြှောက်သည်။
+> ၎င်းသည် connection-status penalty နှင့်တူညီသော soft-penalty ပုံစံဖြစ်သည်။ အသုံးပြုမှုဖတ်ရှုခြင်း မအောင်မြင်ခြင်းသည် provider အကြောင်းမဟုတ်ဘဲ
+> telemetry အကြောင်း သက်သေဖြစ်သောကြောင့် အတည်ပြုထားသော 100%-used ဖြစ်ရပ်အပါအဝင် အမှန်တကယ်ဖတ်ရှုရရှိမှုတိုင်း၏ အောက်တွင် တင်းကျပ်စွာ အဆင့်သတ်မှတ်သည်၊
+> သို့သော် hard-block မလုပ်သကဲ့သို့ ဖယ်ရှားခြင်းလည်း မပြုပါ။ cap မရှိသော provider သည် `unlimited: true` ကို အစီရင်ခံပြီး
+> quota အပြည့်ရမှတ် ရရှိသည်။ မှတ်ပုံတင်ထားသော quota fetcher မရှိသော provider တွင် telemetry source လုံးဝမရှိသောကြောင့်
+> မူလတန်ဖိုး `100` ကို ဆက်လက်အသုံးပြုသည်။
 
-**ရလဒ်-** `DEFAULT_WEIGHTS` တွင်ကြေငြာထားသည့်အတိုင်း `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` အသုံးပြုသူ-ပြင်ဆင်ထားသော အလေးချိန်များကို အမှတ်မဖြတ်မီ `normalizeScoringWeights()` ဖြင့် ဖြန့်ဖြူးမှုတစ်ခုအဖြစ် ပြန်လည်သတ်မှတ်ထားသည်။
+**ပေါင်းလဒ်:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` ကို `DEFAULT_WEIGHTS` တွင် ကြေညာထားသကဲ့သို့ ဖြစ်ပြီး၊ user-configured weights များကို scoring မပြုမီ `normalizeScoringWeights()` ဖြင့် distribution တစ်ခုအဖြစ် ပြန်လည်ညှိနှိုင်းသည်။
 
 ## Mode Pack များ
 
@@ -280,53 +274,68 @@ curl -sS http://localhost:20128/v1/chat/completions \
 `config.budgetFallback` input များထဲသို့ ထည့်သွင်းသည်။ Combo တစ်ခု၏ သိမ်းဆည်းထားသော `config.budgetFallback` ("strict" |
 "cheapest") သည် အမြဲတမ်းသုံးမည့် မူဝါဒကို သတ်မှတ်ပြီး၊ header က တောင်းဆိုချက်တစ်ခုတည်းအတွက် ၎င်းကို အစားထိုးသတ်မှတ်သည်။
 
-## Routing Strategies အားလုံး
+## Routing မဟာဗျူဟာအားလုံး
 
-OmniRoute၏ ပေါင်းစပ်အင်ဂျင်ကို ပံ့ပိုးပေးသည်။** လမ်းကြောင်းဗျူဟာ 22 ခု** ( `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES` တွင် ကြေငြာထားသည်။ Auto Combo အင်ဂျင်ကိုယ်တိုင်က `auto` နည်းဗျူဟာအောက်မှာ ဖော်ထုတ်ထားပါတယ်။ အခြားအရာများကို ဆက်တိုက်ပေါင်းစပ်မှုအတွက် ရနိုင်ပါသည်။
+OmniRoute ၏ combo engine သည် **routing မဟာဗျူဟာ 22 ခု** (`src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES` တွင် ကြေညာထားသည်) ကို ပံ့ပိုးပေးသည်။ Auto Combo engine ကိုယ်တိုင်ကို `auto` မဟာဗျူဟာအောက်တွင် အသုံးပြုနိုင်ပြီး၊ အခြားမဟာဗျူဟာများကို သိမ်းဆည်းထားသော combo များအတွက် အသုံးပြုနိုင်သည်။
 
-| ဗျူဟာ               | ဖော်ပြချက်                                                                                                                                                                                                                                                |
-| :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | ပြတ်သားစွာ ဦးစားပေးထားသော ပထမပစ်မှတ်စာရင်း                                                                                                                                                                                                                |
-| `weighted`          | ပစ်မှတ်တစ်ခုချင်းအလေးချိန်ဖြင့် ကျပန်း အလေးချိန်                                                                                                                                                                                                          |
-| `round-robin`       | ပစ်မှတ်များကို အစဉ်လိုက် ဖြတ်သန်းပါ (အတွဲလိုက်၊ အောက်တွင်ကြည့်ပါ)                                                                                                                                                                                         |
-| `context-relay`     | ပစ်မှတ်များတစ်လျှောက် အကြောင်းအရာများကို လက်လွှတ်ပါ (ရှည်လျားသော စကားဝိုင်းများ)                                                                                                                                                                          |
-| `fill-first`        | နောက်တစ်ခုသို့မရွှေ့မီ ပစ်မှတ်တစ်ခုစီ၏ခွဲတမ်းကို ဖြည့်ပါ။                                                                                                                                                                                                 |
-| `p2c`               | Power-of-2-choices ကျပန်းဝန်ချိန်ညှိခြင်း။                                                                                                                                                                                                                |
-| `random`            | ယူနီဖောင်းကို ကျပန်းရွေးချယ်ခြင်း။                                                                                                                                                                                                                        |
-| `least-used`        | အနိမ့်ဆုံး လက်ရှိဝန်ဖြင့် ပစ်မှတ်ကို ရွေးပါ။                                                                                                                                                                                                              |
-| `cost-optimized`    | ပေးထားသော ကတ်တလောက်စျေးနှုန်း တောင်းဆိုမှုတစ်ခုလျှင် $ ကို လျှော့ပါ။                                                                                                                                                                                      |
-| `reset-aware` ⭐    | ခွဲတမ်းပြန်လည်သတ်မှတ်ချိန် — တိုတောင်းသောပြန်လည်သတ်မှတ်ခြင်းဝင်းဒိုးများကို အဆင့်သတ်မှတ်ခြင်းဖြင့် ဦးစားပေးပါ။                                                                                                                                            |
-| `reset-window`      | ခွဲတမ်းဝင်ဒိုးကို အမြန်ဆုံးပြန်လည်သတ်မှတ်ပေးမည့် ပစ်မှတ်များကို ဦးစားပေးပါ။                                                                                                                                                                               |
-| `expiry-first`      | ခွဲတမ်းမှမဟုတ်ရင် အသုံးမပြုရသေးတဲ့ ပထမဆုံး — သက်တမ်းကုန်သွားမယ့် အကောင့်ကို အနီးဆုံးပြန်လည်သတ်မှတ်ချိန် နောက်ဆုံးရက်နဲ့ အမြင့်ဆုံးကျန်တာတွေကို အရင်သုံးပါ                                                                                                 |
-| `headroom`          | လက်ကျန် ခွဲတမ်းခေါင်းခန်းဖြင့် ပစ်မှတ်ကို ရွေးပါ။                                                                                                                                                                                                         |
-| `quota-weighted`    | ကုန်ဆုံးသွားသော အကောင့်များကို ကျော်ပါ၊ ထို့နောက် လေယာဉ်တွင်းဝန်ဖြင့် ပိုင်းခြားထားသော ကျန်ရှိသော ခွဲတမ်းနှင့် အချိုးအစားအလိုက် ရွေးပါ။ ရှိပြီးသား စကားဝိုင်းများကို ပင်တွဲထားသည်။                                                                        |
-| `strict-random`     | ထပ်ကာထပ်ကာ ထပ်ကာထပ်ကာမရှိဘဲ ကျပန်း                                                                                                                                                                                                                        |
-| `auto`              | Auto Combo အမှတ်ပေး (16-factor) — သုံးပါ။** အကြံပြုသည်။**                                                                                                                                                                                                 |
-| `lkgp`              | နောက်ဆုံးသိထားသော လမ်းကောင်း (နောက်ဆုံးအောင်မြင်သော ပံ့ပိုးပေးသူကို တွယ်ကပ်ပါ၊ ထို့နောက် စည်းကမ်းအတိုင်း ပြန်သွားပါ)                                                                                                                                      |
-| `context-optimized` | လက်ရှိအကြောင်းအရာအရွယ်အစားအတွက် အသင့်တော်ဆုံးနှင့် ပစ်မှတ်ကို ရွေးပါ။                                                                                                                                                                                     |
-| `cache-optimized`   | ဤတောင်းဆိုချက်၏ ကက်ရှ်ရှေ့ဆက်ကို ကိုင်ထားပြီး ဖြစ်နိုင်ခြေအရှိဆုံး ချိတ်ဆက်မှုအား prompt-cache ဖြင့် ပစ်မှတ်များကို ပြန်စီ — (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                    |
-| `fusion` 🧬         | အပြိုင် မော်ဒယ်များ၏ အကန့်ကို အားပေးပါ၊ ထို့နောက် တရားသူကြီးမှတစ်ဆင့် အဖြေတစ်ခုကို ပေါင်းစပ်ပါ (အောက်တွင်ကြည့်ပါ)                                                                                                                                         |
-| `pipeline`          | ပစ်မှတ်များကို ဆက်တိုက်လုပ်ဆောင်ပြီး အဆင့်တစ်ခုစီ၏ output ကို နောက်တစ်ဆင့်၏ input သို့ ချည်ထည့်ပါ။ နောက်ဆုံးအဖြေကိုသာ ပြန်ပေးသည် (#6396)                                                                                                                  |
-| `jev`               | အသုံးပြုသူ အဆင့်သတ်မှတ်ထားသော ဦးစားပေးစာရင်း TypeSafe Jev သည် ဤတောင်းဆိုချက်အတွက် မည်သည့်ထည့်သွင်းမှုများ လုပ်ဆောင်သည်ကို ဝန်ခံပါသည်။ ပထမဦးစွာအနိုင်ရရှိသူ၊ အခြားလက်ခံထားသောပစ်မှတ်များသည် သုံးစွဲသူ၏အမိန့်ကို ထိန်းထားသည်။ Jev မရရှိနိုင်သောအခါ (#15276) |
+| Strategy            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | သတ်မှတ်ထားသော ဦးစားပေးအစီအစဉ်ဖြင့် ပထမဦးဆုံး target များ၏ အစီအစဉ်စာရင်း                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `weighted`          | target တစ်ခုချင်းစီ၏ weight အလိုက် request တစ်ခုစီအတွက် အချိုးကျ ကျပန်းရွေးချယ်ခြင်း၊ အခြား target များသည် fallback များ ဖြစ်လာသည် (အောက်တွင်ကြည့်ပါ)                                                                                                                                                                                                                                                                                                                                                     |
+| `round-robin`       | target များကို အစီအစဉ်အတိုင်း လှည့်ပတ်အသုံးပြုခြင်း၊ sticky batch များဖြင့် (ပုံမှန်အားဖြင့် target တစ်ခုလျှင် အောင်မြင်မှု 3 ကြိမ်၊ အောက်တွင်ကြည့်ပါ)                                                                                                                                                                                                                                                                                                                                                    |
+| `context-relay`     | ဦးစားပေးအစီအစဉ်အပြင် conversation သည် အခြား account တစ်ခုသို့ ရွှေ့ပြောင်းသည့်အခါ handoff အနှစ်ချုပ်ကို ထည့်ပေးခြင်း                                                                                                                                                                                                                                                                                                                                                                                      |
+| `fill-first`        | နောက် target သို့ မရွှေ့မီ target တစ်ခုချင်းစီ၏ quota ကို ပြည့်အောင်ဖြည့်ခြင်း                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `p2c`               | target နှစ်ခုကို နမူနာရွေးပြီး ပိုမိုကျန်းမာကာ ပိုမြန်သော target ကို ဦးစားပေးခြင်း                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `random`            | request တစ်ခုစီအတွက် Fisher-Yates နည်းလမ်းဖြင့် အသစ်ပြန်လည်ကျပန်းစီခြင်း၊ ဆက်တိုက် request များသည် target တစ်ခုတည်းမှ စတင်နိုင်သည်                                                                                                                                                                                                                                                                                                                                                                        |
+| `least-used`        | ဤ combo အတွင်း မှတ်တမ်းတင်ထားသော request အရေအတွက် အနည်းဆုံးရှိသည့် target ကို ရွေးခြင်း (model + account အလိုက်)                                                                                                                                                                                                                                                                                                                                                                                          |
+| `cost-optimized`    | catalog အတွင်း input-token ဈေးနှုန်း အနိမ့်ဆုံးကို ဦးစွာစမ်းသုံးခြင်း၊ ဈေးနှုန်းမသိရသောအရာများကို နောက်ဆုံးထားခြင်း (နောက်ဆုံး request ကုန်ကျစရိတ် မဟုတ်ပါ)                                                                                                                                                                                                                                                                                                                                               |
+| `reset-aware` ⭐    | ကျန်ရှိသော session နှင့် အပတ်စဉ် quota အပြင် reset အရေးပေါ်မှုကိုပါ အမှတ်ပေးတွက်ချက်ခြင်း၊ အမှတ်ကွာဟမှုနည်းပါးပါက လှည့်ပတ်ရွေးချယ်ခြင်း                                                                                                                                                                                                                                                                                                                                                                   |
+| `reset-window`      | quota window ပြန်လည်သတ်မှတ်မည့်အချိန် အနီးဆုံးဖြစ်သော target များကို ဦးစားပေးခြင်း                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `expiry-first`      | အသုံးမပြုဘဲ ကုန်ဆုံးသွားနိုင်သည့် account ၏ quota ကို ဦးစွာအသုံးပြုခြင်း — ကျန်ရှိမှုပမာဏ အများဆုံးနှင့် reset deadline အနီးဆုံးဖြစ်သောအရာကို ဦးစွာရွေးခြင်း                                                                                                                                                                                                                                                                                                                                              |
+| `headroom`          | ကျန်ရှိသော quota headroom အများဆုံးရှိသည့် target ကို ရွေးခြင်း                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `quota-weighted`    | quota ရရှိနိုင်မှုနှင့် လက်ရှိလုပ်ဆောင်နေသော load အပေါ်မူတည်၍ request များကို ခွဲဝေခြင်း၊ session affinity ကို ထိန်းသိမ်းခြင်း                                                                                                                                                                                                                                                                                                                                                                            |
+| `strict-random`     | ကွန်ဘိုတစ်ခုစီအလိုက် ရောစပ်ထားသော deck: target တစ်ခုစီကို ပြန်လည်ရောစပ်ခြင်းမပြုမီ တစ်ကြိမ်စီ အသုံးပြုသည်။ cycle တစ်ခု၏ နောက်ဆုံး target သည် နောက် cycle ကို မည်သည့်အခါမျှ စတင်မည်မဟုတ်ပါ                                                                                                                                                                                                                                                                                                                 |
+| `auto`              | Auto Combo scoring (အချက် ၁၆ ချက်) ကို အသုံးပြုသည် — **အကြံပြုထားသည်**                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `lkgp`              | Last-Known-Good Path (နောက်ဆုံးအောင်မြင်ခဲ့သော provider တွင် ချိတ်ဆက်ထားပြီး၊ ထို့နောက် rules သို့ fallback ပြုလုပ်သည်)                                                                                                                                                                                                                                                                                                                                                                                   |
+| `context-optimized` | သိရှိထားသော context window အကြီးဆုံးကို ဦးစွာ စမ်းသုံးသည် (ဖြေရှင်းပြီးသော model-capability limits)                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `cache-optimized`   | prompt prefix ကို cache ထဲတွင် သိမ်းထားနိုင်ခြေရှိသော eligible connection ကို ဦးစားပေးသည် (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                                                                                                       |
+| `fusion` 🧬         | model များစွာထံသို့ အပြိုင် fan out ပြုလုပ်ပြီးနောက် judge တစ်ခုဖြင့် အဖြေတစ်ခုအဖြစ် ပေါင်းစပ်သည် (အောက်တွင်ကြည့်ပါ)                                                                                                                                                                                                                                                                                                                                                                                      |
+| `pipeline`          | target များကို အစဉ်လိုက် run ပြုလုပ်ပြီး အဆင့်တစ်ခုစီ၏ output ကို နောက်အဆင့်၏ input အဖြစ် ဆက်လက်ပေးပို့သည်။ နောက်ဆုံးအဖြေကိုသာ ပြန်ပေးသည် (#6396)                                                                                                                                                                                                                                                                                                                                                         |
+| `jev`               | အသုံးပြုသူအဆင့်သတ်မှတ်ထားသော preference list; TypeSafe Jev က ဤ request အတွက် မည်သည့် entry များ run မည်ကို ဆုံးဖြတ်သည်။ အနိုင်ရသူကို ဦးစွာထားပြီး အခြားလက်ခံထားသော target များသည် သင်သတ်မှတ်ထားသည့် အစီအစဉ်ကို ဆက်လက်ထားရှိသည်။ Opt-in ဖြစ်ပြီး အခပေးစနစ်ဖြစ်သည်: `COMBO_JEV_STRATEGY_ENABLED` ဖွင့်ထားမှသာ ခေါ်ဆိုသည် (ပုံမှန်အားဖြင့် ပိတ်ထားသည်); call တစ်ခုစီတွင် ကန့်သတ်ထားသော excerpt ကို api.typesafe.ai သို့ ပေးပို့သည်။ မရရှိနိုင်ပါက သင်သတ်မှတ်ထားသည့် အစီအစဉ်သို့ fallback ပြုလုပ်သည် (#15276) |
 
-⭐ = အသစ် v3.8.0 · 🧬 = v3.8.36 တွင် အသစ်
+⭐ = v3.8.0 တွင် အသစ်ထည့်သွင်းထားသည် · 🧬 = v3.8.36 တွင် အသစ်ထည့်သွင်းထားသည်
 
-### `weighted` ဝေါဟာရ
+`jev` strategy သည် `COMBO_JEV_STRATEGY_ENABLED` ဖွင့်ထားမှသာ အခပေး TypeSafe calls များကို ပြုလုပ်သည်။
+သိမ်းဆည်းထားသော TypeSafe key တစ်ခုတည်းဖြင့် ၎င်းကို ဖွင့်မပေးပါ။ flag ပိတ်ထားပါက combo သည်
+ထို call ကို မပြုလုပ်ဘဲ operator ၏ အစီအစဉ်ကို ဆက်လက်အသုံးပြုသည် (`open-sse/services/combo/jevAsk.ts`)။
 
-`weighted` သည် a** တောင်းဆိုမှုအလိုက် အချိုးကျကျပန်းဆွဲပါ။** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`) ချေပခြင်းမဟုတ်ပါ
+### `weighted` ၏ လုပ်ဆောင်ပုံ
 
-- တောင်းဆိုမှုတိုင်းက ဆွဲတယ်။** တစ်ခု** ဖြစ်နိုင်ခြေ `weight / totalWeight` နှင့် အဆင့် ကျန်အဆင့်များကို ထိုတောင်းဆိုချက်အတွက် ကျောရိုးကွင်းဆက်အဖြစ် အလေးချိန်အနိမ့်ဆင်းဖြင့် အမိန့်ပေးသည်။
-- `0` အလေးချိန် (သို့မဟုတ်ပျောက်ဆုံးနေသည်) ၏ခြေလှမ်း** ဘယ်တော့မှ မဆွဲဘူး။** အခြားအဆင့်တိုင်းတွင် > 0 — အလေးချိန်ရှိသော်လည်း ရေးဆွဲထားသောအဆင့်မအောင်မြင်ပြီးနောက်တွင် ဆုတ်ယုတ်မှုအဖြစ်သာ လုပ်ဆောင်နိုင်သည်။ အခါသာ** အားလုံး** အလေးချိန်များသည် ၀တ်စုံသည် ရွေးချယ်မှု တူညီသည်။
-- — ပံ့ပိုးပေးသူ circuit breaker `OPEN`၊ ချိတ်ဆက်မှု cooldown ၊ model လော့ခ်ချခြင်း — အားလုံးကို မရရှိနိုင်သည့်အဆင့်များ (`open-sse/services/combo/targetResolution.ts`) မဖြစ်ပေါ်မီ မဲနှိုက်ခြင်းမှ ဖယ်ရှားလိုက်သောကြောင့် ကျန်းမာသောအဆင့်တစ်ခုသည် တောင်းဆိုမှုတိုင်းကို ယာယီအနိုင်ရနိုင်သည်။
-- `stickyWeightedLimit` (combo config၊ default `1` = off) သည် ပြန်လည်မဆွဲမီ ဆက်တိုက်အောင်မြင်မှုများအတွက် ရေးဆွဲထားသော အဆင့်ကို ပင်ထိုးထားသည်။
+`weighted` သည် **request တစ်ခုစီအလိုက် အချိုးကျ random draw**
+(`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`) ဖြစ်ပြီး တန်းညှိပေးသည့်စနစ် မဟုတ်ပါ။
 
-တင်းကျပ်သောလည်ပတ်မှုအတွက် `round-robin` အသုံးပြုပါ။ `weighted` ပေါ်ရှိ တူညီသောအလေးများကို ကိန်းဂဏန်း — တင်းကျပ်သော — လက်ကျန်ကို မပေးပေ။
+- Request တစ်ခုစီတွင် `weight / totalWeight` probability ဖြင့် အဆင့် **တစ်ခု** ကို ရွေးချယ်သည်။ ကျန်အဆင့်များကို
+  ထို request အတွက် fallback chain အဖြစ် weight အများမှ အနည်းသို့ အစီအစဉ်ချသည်။
+- အခြားအဆင့်တစ်ခုခုတွင် weight > 0 ရှိနေသရွေ့ weight `0` (သို့မဟုတ် မရှိသော) အဆင့်ကို
+  **ဘယ်တော့မျှ** draw မပြုလုပ်ပါ — ရွေးချယ်ထားသောအဆင့် မအောင်မြင်ပြီးနောက် fallback အဖြစ်သာ အသုံးပြုနိုင်သည်။ weight အားလုံး 0 ဖြစ်မှသာ
+  selection သည် uniform ဖြစ်လာသည်။
+- target များအားလုံး မရရှိနိုင်သောအဆင့်များ — provider circuit breaker `OPEN`,
+  connection cooldown၊ model lockout — ကို draw မပြုလုပ်မီ ဖယ်ရှားသည်
+  (`open-sse/services/combo/targetResolution.ts`)။ ထို့ကြောင့် ကျန်းမာနေသောအဆင့်တစ်ခုတည်းက request တိုင်းကို ယာယီအနိုင်ရနိုင်သည်။
+- `stickyWeightedLimit` (combo config၊ ပုံမှန် `1` = ပိတ်ထားသည်) သည် draw ပြုလုပ်ထားသောအဆင့်ကို
+  အောင်မြင်မှုများ ဆက်တိုက် ထိုအရေအတွက်အထိ ထိန်းထားပြီးမှ ပြန်လည် draw ပြုလုပ်သည်။
 
-### အေးဂျင့်ပိုက်လိုင်းမုဒ်
+တိကျသော rotation အတွက် `round-robin` ကို အသုံးပြုပါ။ `weighted` တွင် weight များ တူညီပါက စာရင်းအင်းအရ
+ညီမျှမှုကို ပေးသော်လည်း — တိကျသော balance ကို မပေးပါ။
 
-အနည်းဆုံးမော်ဒယ်နှစ်ခုပါသော `pipeline` ပေါင်းစပ်မှုတစ်ခုသည် planner/executor လမ်းကြောင်းကို `config.agenticOrchestration.enabled` ဖြင့် ရွေးချယ်နိုင်သည်။ ပထမပစ်မှတ်သည် အစီအစဉ်ဆွဲခြင်းနှင့် နောက်ဆုံးအဖြေများကို ပိုင်ဆိုင်သည်။ ဒုတိယပစ်မှတ်သည် client-native tool ခေါ်ဆိုမှုများကို ထုတ်လွှတ်သည်။ OmniRoute တောင်းဆိုမှုပရိုတိုကောမှ တူးလ်-ရလဒ်ဆက်ကြောင်းများကို ရှာဖွေတွေ့ရှိပြီး အခြားကိရိယာဝိုင်းများ လိုအပ်ခြင်းရှိမရှိ စီစဉ်သူကိုမေးကာ executor သို့မဟုတ် စီစဉ်သူအား client-facing နောက်ဆုံးအဆင့်အဖြစ် dynamically ပြုလုပ်ပေးသည်။
+### Agentic pipeline mode
 
-စိတ်ကြိုက်ရွေးချယ်နိုင်သော `config.agenticOrchestration.contextCompaction` အစီအစဉ်ရေးဆွဲသူ သို့မဟုတ် စီစစ်ရေးမှူးတစ်ဦးစီထံ ပေးပို့ခြင်းမပြုမီ သီးခြား payload ဘတ်ဂျက်ကို အသုံးပြုသည်။ ၎င်းကို အတိအလင်း ဖွင့်ပါ-
+model အနည်းဆုံး နှစ်ခုပါဝင်သော `pipeline` combo သည်
+`config.agenticOrchestration.enabled` ဖြင့် planner/executor routing ကို ရွေးချယ်အသုံးပြုနိုင်သည်။ ပထမ target သည် planning နှင့် final answers ကို တာဝန်ယူပြီး၊
+ဒုတိယ target သည် client-native tool calls များကို ထုတ်ပေးသည်။ OmniRoute သည် request protocol မှ tool-result continuations များကို ရှာဖွေပြီး၊
+နောက်ထပ် tool round လိုအပ်ခြင်း ရှိ/မရှိကို planner ထံ မေးမြန်းကာ executor သို့မဟုတ် planner ကို client-facing final step အဖြစ် dynamically သတ်မှတ်သည်။
+
+Optional `config.agenticOrchestration.contextCompaction` သည် planner သို့မဟုတ် executor dispatch တစ်ခုစီမပြုလုပ်မီ သီးခြား payload budget တစ်ခုကို အသုံးပြုသည်။ ၎င်းကို အတိအလင်း ဖွင့်ပါ-
 
 ```json
 {
@@ -338,11 +347,14 @@ OmniRoute၏ ပေါင်းစပ်အင်ဂျင်ကို ပံ့
 }
 ```
 
-၎င်းတို့သည် အော်ပရေတာမှ ရွေးချယ်ထားသော နံပါတ်စဉ်အလိုက် JSON အက္ခရာဘတ်ဂျက်များဖြစ်သည်၊ တိုကင်အကြောင်းအရာပြတင်းပေါက်များ သို့မဟုတ် အာမခံထားသော ရေစီးကြောင်းကန့်သတ်ချက်များ မဟုတ်ပါ။ မော်ဒယ်အတိအကျ IDs သည် မူရင်းကို ထပ်ရေးသည်။ ကန့်သတ်ချက်ထက်၊ ကြိတ်ခွဲခြင်းသည် တူညီသော တူးလ်အဓိပ္ပါယ်ဖွင့်ဆိုချက်များကို ဖယ်ရှားပေးသည်၊ အရွယ်အစားကြီးသော ကိရိယာအထောက်အထားများကို အချေအတင်ဖြင့် ဖြတ်တောက်ကာ ပစ်မှတ်အချိုးဆီသို့ ဦးတည်သည့် အချိုးအစားဆီသို့ ပြီးပြည့်စုံသော သမိုင်းအုပ်စုဟောင်းများကို ဖယ်ရှားသည်။ ၎င်းသည် system/developer ညွှန်ကြားချက်များ၊ နောက်ဆုံးအသုံးပြုသူတောင်းဆိုချက်၊ အပြိုင် calls/results နှင့် Gemini၏ ဦးဆောင်လမ်းကြောင်းလမ်းညွှန်အပါအဝင် နောက်ဆုံးတူးလ်ဝိုင်းကို ထိန်းသိမ်းထားသည်။ ထိပ်တန်းအဆင့် ညွှန်ကြားချက်များနှင့် ကိရိယာဆက်တင်များကို ထိန်းသိမ်းထားသည်။ ပျက်ကွက်မှု အမှတ်အသားတစ်ခုသည် ဖယ်ရှားထားသော မှတ်တမ်းကို မှတ်တမ်းတင်သည်။ ၎င်းသည် အဆုံးအဖြတ်ဖြတ်တောက်ခြင်းဖြစ်ပြီး ဝေါဟာရအကျဉ်းချုပ်မဟုတ်ပါ။ ပင်ထိုးထားသော အကြောင်းအရာသည် ဘတ်ဂျက်ထက် ကျော်လွန်နေပါက၊ တောင်းဆိုချက်သည် မော်ဒယ်ကို မဆက်သွယ်မီ 413 ကို ပြန်ပေးသည်။ ကျဉ်းမြောင်းမှုကို ပိတ်ထားသည် သို့မဟုတ် သတ်မှတ်ချက်ဘောင်အောက်တွင် တောင်းဆိုချက်သည် မပြောင်းလဲဘဲ ဖြတ်သန်းသွားပါသည်။
+ဤတန်ဖိုးများသည် operator က ရွေးချယ်ထားသော serialized JSON character budgets များဖြစ်ပြီး token context windows သို့မဟုတ် အာမခံထားသော upstream limits များ မဟုတ်ပါ။ တိကျသော model IDs များသည် default ကို override ပြုလုပ်သည်။
+threshold အထက်တွင် compaction သည် ထပ်တူကျသော tool definitions များကို ဖယ်ရှားခြင်း၊ အရွယ်အစားကြီးမားသော tool evidence ကို digest ဖြင့် ချုံ့ခြင်း၊ နှင့် target ratio သို့ ရောက်ရန် ပြီးဆုံးပြီးသား history groups အဟောင်းများကို ဖယ်ရှားခြင်းတို့ကို ပြုလုပ်သည်။ ၎င်းသည် system/developer instructions များ၊ နောက်ဆုံး user request၊ parallel calls/results များအပါအဝင် နောက်ဆုံး tool round နှင့် Gemini ၏ အစပိုင်း routing instruction ကို ထိန်းသိမ်းထားသည်။
+Top-level instructions နှင့် tool settings များကိုလည်း ထိန်းသိမ်းထားသည်။ ဖယ်ရှားထားသော history ကို omission marker တစ်ခုက မှတ်တမ်းတင်ပေးသည်။ ဤလုပ်ဆောင်ချက်သည် semantic summary မဟုတ်ဘဲ deterministic trimming ဖြစ်သည်။ pinned context သည် budget ထက် ဆက်လက်ကျော်လွန်နေပါက model ထံ မဆက်သွယ်မီ request သည် 413 ဖြင့် ပြန်လာသည်။
+compaction ကို ပိတ်ထားပါက သို့မဟုတ် threshold အောက်တွင် ရှိပါက request ကို မပြောင်းလဲဘဲ ဖြတ်သန်းပေးပို့သည်။
 
-On tool-result continuations, OmniRoute also stops execution when two consecutive completed rounds repeat the same tool calls with unchanged results, or when every explicitly marked result in two consecutive rounds failed. Changed results permit repeated calls (for example, polling). The guard resets on a fresh user request, groups parallel calls into one round, and supports Anthropic, Chat Completions, Responses and Gemini histories. The planner receives the reason and owns the final answer even if it requests another tool round.
+Tool-result ဆက်လက်လုပ်ဆောင်မှုများတွင် OmniRoute သည် အောက်ပါအခြေအနေများ၌လည်း လုပ်ဆောင်မှုကို ရပ်တန့်သည်။ ဆက်တိုက်ပြီးဆုံးသော round နှစ်ခုတွင် tool calls တူညီပြီး ရလဒ်များ မပြောင်းလဲခြင်း၊ သို့မဟုတ် ဆက်တိုက် round နှစ်ခုရှိ explicitly marked result အားလုံး မအောင်မြင်ခြင်းတို့ ဖြစ်သည်။ ရလဒ်များ ပြောင်းလဲပါက ထပ်ခါတလဲလဲ ခေါ်ဆိုမှုများကို ခွင့်ပြုသည် (ဥပမာ၊ polling)။ ဤကာကွယ်မှုသည် အသုံးပြုသူ၏ တောင်းဆိုချက်အသစ်တစ်ခုတွင် ပြန်လည်သတ်မှတ်သည်၊ parallel calls များကို round တစ်ခုအဖြစ် စုစည်းသည်၊ ထို့အပြင် Anthropic၊ Chat Completions၊ Responses နှင့် Gemini histories များကို ပံ့ပိုးသည်။ Planner သည် ရပ်တန့်ရသည့် အကြောင်းရင်းကို လက်ခံရရှိပြီး နောက်ထပ် tool round တစ်ခုကို တောင်းဆိုလျှင်ပင် နောက်ဆုံးအဖြေကို တာဝန်ယူသည်။
 
-ဒုတိယပစ်မှတ်ပြီးနောက် ထပ်လောင်းမော်ဒယ်များသည် executor အရန်များကို အမိန့်ပေးသည်။ မအောင်မြင်သော HTTP တုံ့ပြန်မှု သို့မဟုတ် သယ်ယူပို့ဆောင်ရေး ခြွင်းချက်တစ်ခုသည် တူညီသော အစီအစဉ်ရေးဆွဲသူ၏ ဆုံးဖြတ်ချက်နှင့် မူရင်းကိရိယာများကို သယ်ဆောင်သွားသော်လည်း အဆိုပါ executor ၏ကိုယ်ပိုင်ခြေလှမ်းဖြင့် အချက်ပြပြီး ချိတ်ဆက်မှုကို ဖြေရှင်းပြီးသည့်နောက် executor သို့ ရောက်ရှိလာပါသည်။ SSE streaming အပါအဝင် ပထမဆုံးအောင်မြင်သောတုံ့ပြန်မှုကို မပြောင်းလဲဘဲ ပြန်ပေးပါသည်။ အောင်မြင်သော ထုတ်လွှင့်မှုစတင်ပြီးနောက် ပျက်ကွက်မှုများကို ဤနေရာတွင် ပြန်ကြည့်၍မရပါ။ စီစစ်ရေးမှူးများအားလုံး ပျက်ကွက်ပါက နောက်ဆုံးကျရှုံးမှုကို ပြန်လည်ရရှိမည်ဖြစ်သည်။ ဖောက်သည် ပျက်သွားသည် ပေးပို့ခြင်းကို ရပ်လိုက်သည် ။
+ဒုတိယ target နောက်ရှိ နောက်ထပ် models များသည် executor အရန်များအဖြစ် အစဉ်လိုက်ထားရှိသည်။ မအောင်မြင်သော HTTP response သို့မဟုတ် transport exception ဖြစ်ပါက နောက် executor သို့ ရွှေ့သည်။ ထိုအခါ planner ၏ ဆုံးဖြတ်ချက်နှင့် native tools များကို မပြောင်းလဲဘဲ၊ executor တစ်ခုချင်းစီ၏ ကိုယ်ပိုင် step prompt နှင့် ဖြေရှင်းပြီးသော connection ကို အသုံးပြုသည်။ ပထမဆုံး အောင်မြင်သော response ကို SSE streaming အပါအဝင် မပြောင်းလဲဘဲ ပြန်ပေးသည်။ အောင်မြင်သော stream စတင်ပြီးနောက် ဖြစ်ပေါ်သော မအောင်မြင်မှုများကို ဤနေရာတွင် ထပ်မံကြိုးစား၍ မရပါ။ Executors အားလုံး မအောင်မြင်ပါက နောက်ဆုံးမအောင်မြင်မှုကို ပြန်ပေးသည်။ Client aborts များသည် dispatch ကို ရပ်တန့်စေသည်။
 
 ```json
 {
@@ -354,17 +366,62 @@ On tool-result continuations, OmniRoute also stops execution when two consecutiv
 }
 ```
 
-executor သည် တုံ့ပြန်မှုတစ်ခုတွင် သီးခြားလွတ်လပ်သောခေါ်ဆိုမှုများစွာကို ထုတ်လွှတ်နိုင်သည်။ အစီအစဉ်ရေးဆွဲသူမှ ရလဒ်တိုင်းကို ပြန်လည်သုံးသပ်ခြင်းဖြင့် နောက်ပိုင်းတွင် အသုံးပြုသူ ကိရိယာ-ရလဒ်အလှည့်တွင် မှီခိုခေါ်ဆိုမှုများကို ကိုင်တွယ်ဆောင်ရွက်ပါသည်။ `maxToolRounds` `8` သို့ ပုံသေသတ်မှတ်ထားပြီး `1`–`32` ကို လက်ခံသည်။ ပြီးသည်နှင့်၊ အစီအစဉ်ရေးဆွဲသူသည် အကောင်းဆုံးရရှိနိုင်သော နောက်ဆုံးအဖြေကို ထုတ်ပြန်ရမည်ဖြစ်သည်။ ရွေးချယ်ထားသော ကလိုင်းယင့်ရင်ဆိုင်သည့် တုံ့ပြန်မှုသည် မူရင်း တိုက်ရိုက်ထုတ်လွှင့်မှု ဦးစားပေးမှုကို ထိန်းသိမ်းထားသော်လည်း အတွင်းပိုင်း စီစဉ်သူ၏ ဆုံးဖြတ်ချက်များ ဖြတ်တောက်ထားသည်။
+Executor သည် response တစ်ခုတည်းအတွင်း သီးခြား calls အများအပြားကို ထုတ်ပေးနိုင်သည်။ အပြန်အလှန်မှီခိုသော calls များကို နောက်ပိုင်း client tool-result turns များတွင် ကိုင်တွယ်ပြီး planner သည် ရလဒ်တိုင်းကို ပြန်လည်စစ်ဆေးသည်။ `maxToolRounds` ၏ မူလတန်ဖိုးမှာ `8` ဖြစ်ပြီး `1`–`32` အတွင်း တန်ဖိုးများကို လက်ခံသည်။ ကန့်သတ်ချက်သို့ ရောက်ရှိပါက planner သည် ရရှိနိုင်သမျှ အကောင်းဆုံး နောက်ဆုံးအဖြေကို ထုတ်ပေးရမည်။ Planner ၏ အတွင်းပိုင်းဆုံးဖြတ်ချက်များကို buffer လုပ်ထားပြီး ရွေးချယ်ထားသော client-facing response သည် မူလ streaming preference ကို ထိန်းသိမ်းထားသည်။
 
-### `round-robin` စေးကပ်သောအသုတ်နှင့် အကောင့်ချဲ့ထွင်ခြင်း။
+### `round-robin` sticky batch နှင့် account တိုးချဲ့ခြင်း
 
-Round-robin ကို တစ်စုတစ်စည်းတည်း မဟုတ်ဘဲ တစ်လှမ်းချင်း တောင်းဆိုသည်-
+Round-robin သည် အဆင့်တစ်ဆင့်ချင်း တောင်းဆိုခြင်းမဟုတ်ဘဲ batch အလိုက် လုပ်ဆောင်သည်။
 
-- `stickyRoundRobinLimit` (combo config၊ ထို့နောက် `comboStickyRoundRobinLimit`၊ ထို့နောက် `settings.stickyRoundRobinLimit`၊ မူရင်း** ၃** ) အလှည့်မရောက်မီ ထိုဆက်တိုက်အောင်မြင်မှုများအတွက် တူညီသောပစ်မှတ်ကို ထားရှိပါ။ တောင်းဆိုချက်တစ်ခု လည်ပတ်မှုအတွက် ပေါင်းစပ်မှုအား `1` သို့ သတ်မှတ်ပါ။ ပေါင်းစပ်တည်းဖြတ်သူသည် ထိရောက်သောတန်ဖိုးနှင့် မည်သည့်အလွှာမှ ထွက်လာသည်ကို ပြသသည်။
-- `connectionAwareExpansion` (combo config၊ ထို့နောက် ဆက်တင်များ၊ မူရင်း** အတုအယောင်** ) လည်ပတ်ခြင်းမပြုမီ ပံ့ပိုးပေးသူအဆင့်အဆင့်တစ်ခုစီကို အကောင့်တစ်ခုချင်းပစ်မှတ်များသို့ ချဲ့ထွင်သည်။ Group-B ဗျူဟာများ (ဦးစားပေး၊ အလေးချိန်၊ အလှည့်ကျ၊ ကျပန်း၊ p2c၊ အသုံးအနည်းဆုံး၊ ကုန်ကျစရိတ်-အကောင်းဆုံးဖြစ်အောင်၊ lkgp၊ ပထမဆုံး၊ တင်းကျပ်သောကျပန်း၊ ဆက်စပ်-ပိုကောင်းအောင်၊ ကက်ရှ်-ပိုကောင်းအောင်ပြုလုပ်ထားသော၊ context-relay၊ ပေါင်းစည်းမှု၊ ပိုက်လိုင်း၊ jev) တို့ကို မဖွင့်မချင်း ပံ့ပိုးသူအဆင့်မြင်ကွင်းကို ထားရှိပါ။ ပေါင်းစပ်အယ်ဒီတာသည် အမွေဆက်ခံ/ဖွင့်/ပိတ် ဖော်ထုတ်ပေးသည်။ inherit သည် global default (off) ကိုအသုံးပြုသည်။
-- Prompt-cache တည်နေရာလမ်းကြောင်း (`promptCacheAffinityEnabled`၊ မူရင်း** အမှန်** ) ပင်ချိတ်ထားသော ချိတ်ဆက်မှုများကို ပြန်လည်မှာယူပါက ကိုက်ညီသော ကက်ရှ်ကီးများကို အကောင့်တစ်ခုတည်းတွင် ဆက်လက်ထားရှိပါ။ ပင်ထိုးထားသော အကောင့်တစ်ခုခြင်းစီအဆင့်များတစ်လျှောက် အဝိုင်းစက်နှင့် အလေးချိန်လှည့်ခြင်းထက် သာလွန်သည်။ တင်းကျပ်သောလည်ပတ်မှုလိုအပ်ပါက ဆက်တင်များ → Combo ပုံသေများအောက်တွင် ၎င်းကိုပိတ်ပါ။ ပေါင်းစည်းမှုတစ်ခုချင်း ထပ်ရေးခြင်း မရှိပါ။
+- `stickyRoundRobinLimit` (combo config၊ ထို့နောက် `comboStickyRoundRobinLimit`၊ ထို့နောက် `settings.stickyRoundRobinLimit`၊ မူလတန်ဖိုး **3**) သည် ဆက်တိုက်အောင်မြင်မှုများ ထိုအရေအတွက်အထိ တူညီသော target ကို ထိန်းထားပြီးနောက် target ပြောင်းသည်။ တောင်းဆိုမှုတစ်ကြိမ်စီ ပြောင်းစေရန် combo override ကို `1` သို့ သတ်မှတ်ပါ။ Combo editor သည် အကျိုးသက်ရောက်သောတန်ဖိုးနှင့် ၎င်းရရှိလာသည့် layer ကို ပြသသည်။
+- `connectionAwareExpansion` (combo config၊ ထို့နောက် settings၊ မူလတန်ဖိုး `false`) သည် provider-level step တစ်ခုစီကို rotation မပြုမီ account တစ်ခုချင်းစီအလိုက် targets များအဖြစ် တိုးချဲ့သည်။ Group-B strategies (priority, weighted, round-robin, random, p2c, least-used, cost-optimized, lkgp, fill-first, strict-random, context-optimized, cache-optimized, context-relay, fusion, pipeline, jev) သည် ဤရွေးချယ်မှုကို ဖွင့်မထားသရွေ့ provider-level view ကို ထိန်းထားသည်။ Combo editor သည် inherit / on / off ကို ပြသသည်။ inherit သည် global default (off) ကို အသုံးပြုသည်။
+- Prompt-cache locality routing (`promptCacheAffinityEnabled`၊ မူလတန်ဖိုး `true`) သည် ကိုက်ညီသော cache keys များကို account တစ်ခုတည်းတွင် ထားရှိနိုင်ရန် pinned connections များ၏ အစီအစဉ်ကို ပြန်ချိန်ညှိသည်။ ၎င်းသည် pinned per-account steps များအကြား round-robin နှင့် weighted rotation ထက် ဦးစားပေးသည်။ တိကျသော rotation လိုအပ်ပါက Settings → Combo defaults အောက်တွင် ၎င်းကို ပိတ်ပါ။ Per-combo override မရှိပါ။
 
-မော်ဒယ်တစ်ခုတွင် အကောင့်ပေါင်းများစွာလှည့်ခြင်းအတွက်၊ ပိုကြိုက်သည်။** dynamic-account အဆင့်တစ်ခု** ကပ်ထားသည့် ကန့်သတ် `1` ပါသော (ဗလာ `connectionId`၊ ရေကန်တစ်ခုလုံး)၊ ပင်ထိုးထားသော `connectionId` s သုံးခုမဟုတ်ပါ။ RR ကောင်တာ တိုးတက်လာနေချိန်တွင်ပင် ပင်ထိုးထားသည့် အဆင့်များ နှင့် ရင်းနှီးမှု တူညီသော အကောင့်ပေါ်သို့ ပြိုကျသွားသည်။
+Model တစ်ခုတည်းတွင် account အများအပြားကို rotation လုပ်ရန် pinned `connectionId` သုံးခုအစား sticky limit `1` ပါသော **one dynamic-account step** (`connectionId` အလွတ်၊ pool တစ်ခုလုံး) ကို အသုံးပြုပါ။ Pinned steps များနှင့် affinity တို့ကြောင့် RR counter ဆက်လက်တိုးနေသော်လည်း တူညီသော account ပေါ်တွင်သာ စုဝေးသွားနိုင်သည်။
+
+### Reasoning holdback (opt-in)
+
+မူလအားဖြင့် combo သည် ၎င်း၏ ပထမဆုံး event တွင် reasoning ပါလာသည်နှင့် streaming target ကို commit လုပ်သည်။ Target တစ်ခုသည် အချိန်အတော်ကြာ reasoning ပြုလုပ်ပြီးနောက် ဖြတ်တောက်ခံရပါက stream ကို commit လုပ်ပြီးသားဖြစ်သဖြင့် combo သည် သန့်ရှင်းစွာ fail over မလုပ်နိုင်တော့ပါ။ Holdback သည် ဤကွာဟချက်ကို ဖြည့်ပေးပြီး ၎င်းကို တောင်းဆိုသော combos များအတွက် အသုံးပြုနိုင်သည်။
+
+- ၎င်းအတွက် feature flag `COMBO_REASONING_HOLDBACK_ENABLED` (မူလတန်ဖိုး **off**) နှင့် combo ၏ **own** config တွင် `retainReasoningBeforeAnswer: true` လိုအပ်သည်။ Settings → Combo defaults သည် ၎င်းကို မည်သည့်အခါမျှ ခွင့်မပြုပါ။
+- Scope: streaming၊ single-choice Chat Completions request ဖြစ်ရမည်။ ထို့အပြင် plain-text history (tools၊ tool results သို့မဟုတ် media မပါ)၊ bound session သို့မဟုတ် pinned model မရှိခြင်းနှင့် sequential dispatch (hedging သို့မဟုတ် protected priority target မရှိ) ဖြစ်ရမည်။ အခြားအခြေအနေများတွင် ယနေ့လက်ရှိ behavior ကို ဆက်လက်အသုံးပြုသည်။ ၎င်းသည် per-target first-output gate အတွင်း လုပ်ဆောင်သောကြောင့် `0` ထက်ကြီးသော per-target timeout လည်း လိုအပ်သည်။ Timeout ကို ပိတ်ထားပါက holdback ကို အသုံးမပြုဘဲ reasoning သည် ပုံမှန်အတိုင်း stream လုပ်မည်ဖြစ်ပြီး runner သည် target အမည်ပါသော warning ကို log လုပ်သည်။
+- Target သည် reasoning၊ role events သို့မဟုတ် comments များကိုသာ ပေးပို့နေစဉ် stream ကို ထိန်းထားသည်။ ပထမဆုံး answer token၊ tool call၊ refusal၊ finish reason သို့မဟုတ် မသိရှိသော frame ရောက်ရှိသည်နှင့် ၎င်းကို commit လုပ်ပြီး ထိန်းထားသမျှ byte အားလုံးကို client ထံသို့ တစ်ကြိမ်တည်း၊ အစီအစဉ်မပျက် ပေးပို့သည်။ ထိန်းထားနိုင်သည့် အများဆုံးပမာဏမှာ **64 KiB** ဖြစ်ပြီး target ၏ ကျန်ရှိသော first-output budget ကို ဆက်လက်အသုံးပြုသည်။
+- Target သည် reasoning ပြုလုပ်နေစဉ် ဖြတ်တောက်ခံရခြင်း၊ timeout ဖြစ်ခြင်း သို့မဟုတ် cap ကို ကျော်လွန်ခြင်း ဖြစ်ပါက combo သည် နောက် target သို့ ရွှေ့သည်။ ဖြတ်တောက်ခံရခြင်း သို့မဟုတ် timeout ဖြစ်ခြင်းကသာ draft ကို ကျန်ရှိစေပြီး overflow ဖြစ်ခြင်းသည် draft ကို မည်သည့်အခါမျှ ဆက်မပို့ပါ။ Combo ၏ `reasoningCheckpointProviders` တွင် provider စာရင်းဝင်ထားသော target ထံသို့သာ draft ကို ဆက်ပို့သည်။ ၎င်းကို credential ပုံစံရှိ string များ ဖယ်ရှားထားသော untrusted JSON data အဖြစ် leading system message တစ်ခုအတွင်း ကိုးကားထည့်သွင်းသည်။ စာရင်းမဝင်သော target သို့မဟုတ် tools ခေါ်နိုင်သော request ဖြစ်ပါက မူလ body ကို ရရှိသည်။ Signed၊ encrypted သို့မဟုတ် hidden reasoning သည် draft ၏ အစိတ်အပိုင်း မဖြစ်ပါ။
+- Draft သည် request တစ်ခုအတွက်သာ memory အတွင်း ရှိသည်။ ၎င်းကို မည်သည့်အခါမျှ log မလုပ်ပါ။ ၎င်းကို ဆက်ပို့သည့် dispatch ကို no-log request တစ်ခုကဲ့သို့ ကိုင်တွယ်သည်။ ထို့ကြောင့် call log၊ pipeline capture သို့မဟုတ် retained request payload တို့တွင် ၎င်းကို သယ်ဆောင်သော body ကို မသိမ်းဆည်းပါ (usage counters နှင့် outcomes များကိုမူ မှတ်တမ်းတင်ဆဲဖြစ်သည်)။
+
+```json
+{
+  "name": "careful-reasoner",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/reasoner" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "retainReasoningBeforeAnswer": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+### ဖြတ်တောက်ခံရသော stream ကို ပြန်လည်ဆက်လုပ်ခြင်း (opt-in)
+
+အထက်ပါ holdback သည် reasoning ပြုလုပ်နေစဉ် ဖြတ်တောက်ခံရမှုကို ကိုင်တွယ်သည်။ Answer ၏ အစိတ်အပိုင်းတစ်ခု client ထံသို့ ရောက်ရှိပြီးနောက် ဖြတ်တောက်ခံရမှုမှာ သီးခြားအခြေအနေတစ်ခုဖြစ်ပြီး combo သည် ၎င်းကို နောက် target တွင် ပြန်လည်ဆက်လုပ်နိုင်သည်။
+
+- ၎င်းတွင် feature flag `COMBO_STREAM_CHECKPOINT_ENABLED` (မူလသတ်မှတ်ချက်မှာ **ပိတ်ထားသည်**)၊ combo ၏ **ကိုယ်ပိုင်** config ထဲတွင် `resumeStreamFromCheckpoint: true` နှင့် အလွတ်မဟုတ်သော `reasoningCheckpointProviders` တို့ လိုအပ်သည်။ စာရင်းထဲတွင် ပါဝင်သည့် provider တစ်ခု၏ နောက်ပိုင်း target ကသာ လွှဲပြောင်းတာဝန်ယူနိုင်သည်။ `retainReasoningBeforeAnswer` မလိုအပ်ပါ။
+- Scope သည် holdback နှင့် တူညီသည် (streaming၊ single-choice Chat Completions၊ plain-text history၊ ချိတ်ဆက်ထားသော session သို့မဟုတ် pinned model မရှိခြင်း၊ sequential dispatch)။
+- ဖြတ်တောက်မှုတစ်ခုလျှင် အစားထိုးမှုတစ်ခုသာ ပြုလုပ်မည်ဖြစ်ပြီး၊ ပုံမှန် gates များကို ဖြတ်သန်းခွင့်ရကာ `maxGlobalAttempts` ၏ slot တစ်ခုကို အသုံးပြုသည်။ ၎င်းသည် ပေးပို့ပြီးသောစာသားထဲမှ တိကျသော anchor တစ်ခုကို ပြန်လည်ထည့်သွင်းရမည်။ ထို့နောက် client သည် ထို anchor နောက်တွင်ရှိသည့် အကြောင်းအရာကိုသာ လက်ခံရရှိမည်။ ကိုက်ညီသော anchor မရှိပါက သို့မဟုတ် မည်သည့်အမှားမဆို ဖြစ်ပေါ်ပါက client သည် ၎င်း၏ ရှေ့ပိုင်းအကြောင်းအရာကို ဆက်လက်ထိန်းသိမ်းပြီး မူလအမှားကို ရရှိမည်။
+
+အသေးစိတ်အချက်များ၊ ကန့်သတ်ချက်များနှင့် တူညီသော target သို့ ဆက်လက်လုပ်ဆောင်ခြင်းအပေါ် ဦးစားပေးသက်ရောက်မှုများကို -
+[`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in) တွင် ကြည့်ပါ။
+
+```json
+{
+  "name": "resumable-answer",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/answerer" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "resumeStreamFromCheckpoint": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
 
 ## Fusion မဟာဗျူဟာ
 
@@ -464,56 +521,54 @@ Request များ၏ 5% (ပြင်ဆင်သတ်မှတ်နို�
 
 ## API
 
-**သီးသန့် `POST /api/combos/auto` endpoint မရှိပါ** — Auto-Combo ကို နည်းလမ်းနှစ်မျိုးဖြင့် အသုံးပြုနိုင်သည်-
+**သီးသန့် `POST /api/combos/auto` endpoint မရှိပါ** — Auto-Combo ကို နည်းလမ်း ၂ မျိုးဖြင့် အသုံးပြုနိုင်သည်-
 
-1. **ပြင်ဆင်သတ်မှတ်မှုမလို (အကြံပြုထားသည်)-** `model: "auto"` သို့မဟုတ် `model: "auto/<variant>"` ပါဝင်သော မည်သည့် chat completion request ကိုမဆို ပေးပို့ပါ။ Virtual factory သည် request တစ်ခုချင်းစီအတွက် combo ကို တည်ဆောက်ပေးသည် — အမြဲတမ်းသိမ်းဆည်းထားရန်မလိုသလို API call များလည်း မလိုအပ်ပါ။
+1. **Zero-config (အကြံပြုထားသည်):** `model: "auto"` သို့မဟုတ် `model: "auto/<variant>"` ဖြင့် chat completion request တစ်ခုခုကို ပေးပို့ပါ။ Virtual factory သည် request တစ်ခုချင်းစီအတွက် combo ကို တည်ဆောက်ပေးသည် — persistence မလိုအပ်သလို API calls များလည်း မလိုအပ်ပါ။
 
-2. **`strategy: "auto"` ဖြင့် အမြဲတမ်းသိမ်းဆည်းထားသော combo-** `POST /api/combos` မှတစ်ဆင့် ပုံမှန် combo တစ်ခုဖန်တီးပြီး `strategy: "auto"` နှင့်အတူ `config.auto.weights` / `config.auto.candidatePool` ကို သတ်မှတ်ပါ။ တူညီသော scoring engine ကို အသုံးပြုမည်ဖြစ်ပြီး combo ကို `combos` ထဲတွင် သိမ်းဆည်းကာ ID ဖြင့် ပြန်လည်အသုံးပြုနိုင်သည်။
+2. **`strategy: "auto"` ဖြင့် သိမ်းဆည်းထားသော combo:** `POST /api/combos` မှတစ်ဆင့် ပုံမှန် combo တစ်ခုကို ဖန်တီးပြီး `strategy: "auto"` နှင့် `config.auto.weights` / `config.auto.candidatePool` ကို သတ်မှတ်ပါ။ တူညီသော scoring engine ကို အသုံးပြုသည်။ Combo ကို `combos` ထဲတွင် သိမ်းဆည်းထားပြီး ID ဖြင့် ပြန်လည်အသုံးပြုနိုင်သည်။
 
-ရှာဖွေကြည့်ရှုရန် `GET /api/combos/auto` သည် variant အားလုံးကို ၎င်းတို့၏ ဖြေရှင်းသတ်မှတ်ပြီးသော candidate pool နှင့်အတူ `context_length` / `max_output_tokens` တို့ဖြင့် စာရင်းပြုစုပေးသည် — ၎င်းတို့သည် candidate pool အတွင်းရှိ context window များထဲမှ အများဆုံးတန်ဖိုးဖြစ်သည်။ Client များ (ဥပမာ opencode plugin) သည် `0` အစား ဤတန်ဖိုးများကို အသိပေးကြေညာရမည်။ Context သုညဖြစ်ပါက opencode ၏ အလိုအလျောက်ချုံ့ခြင်းကို လုံးဝပိတ်ပစ်ပြီး gateway ၏ history purge က context ကို ဖျက်ဆီးသည့်အထိ session များကို ကြီးထွားခွင့်ပြုထားမည်ဖြစ်သည်။ Auto-combo ၏ context pre-filter က အရွယ်အစားကျော်လွန်သော request များကို context window ကြီးသည့် candidate များထံ route လုပ်ပေးသောကြောင့် အများဆုံးတန်ဖိုးကို အသိပေးကြေညာခြင်းသည် ဘေးကင်းသည်။
+ရှာဖွေကြည့်ရှုရန်အတွက် `GET /api/combos/auto` သည် variant တစ်ခုချင်းစီ၏ ဖြေရှင်းပြီးသား candidate pool နှင့် `context_length` / `max_output_tokens` တန်ဖိုးများကို စာရင်းပြုစုပေးသည် — ၎င်းတို့သည် candidate pool ၏ window များအနက် MAX တန်ဖိုးဖြစ်သည်။ Clients (ဥပမာ opencode plugin) များသည် `0` အစား ဤတန်ဖိုးများကို ကြော်ငြာရမည်- context ကို သုညဟု သတ်မှတ်ခြင်းသည် opencode ၏ auto-compaction ကို လုံးဝပိတ်ထားပြီး gateway ၏ history purge က context ကို ဖျက်ဆီးသည့်အထိ session များကို ကြီးထွားစေသည်။ Auto-combo context pre-filter သည် အရွယ်အစားကြီးသော request များကို window ကြီးမားသည့် candidate များထံ လမ်းကြောင်းပြောင်းပေးသောကြောင့် MAX ကို ကြော်ငြာခြင်းသည် လုံခြုံသည်။
 
 ```bash
-# ပြင်ဆင်သတ်မှတ်မှုမလိုဘဲ အသုံးပြုခြင်း (combo ဖန်တီးရန်မလို)
+# Combo ဖန်တီးခြင်းမရှိဘဲ Zero-config အသုံးပြုခြင်း
 curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto/coding","messages":[{"role":"user","content":"Hello"}]}'
 
-# ပုံမှန် combos endpoint မှတစ်ဆင့် အမြဲတမ်းသိမ်းဆည်းထားသော auto combo
+# ပုံမှန် combos endpoint မှတစ်ဆင့် သိမ်းဆည်းထားသော auto combo
 curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
 
-### Auto router မဟာဗျူဟာများ
+### Auto router strategies
 
-အမြဲတမ်းသိမ်းဆည်းထားသော `strategy: "auto"` combo များသည် `config.routerStrategy` (သို့မဟုတ် အဟောင်းပုံစံ
-`config.auto.routerStrategy`) ကို အောက်ပါတို့ထဲမှ တစ်ခုအဖြစ် သတ်မှတ်နိုင်သည်-
+သိမ်းဆည်းထားသော `strategy: "auto"` combo များသည် `config.routerStrategy` (သို့မဟုတ် legacy
+`config.auto.routerStrategy`) ကို အောက်ပါတို့အနက် တစ်ခုအဖြစ် သတ်မှတ်နိုင်သည်-
 
-- `rules` — မူလ weighted scoring
-- `score` — ပြင်ဆင်သတ်မှတ်ထားသည့် weighted score အမြင့်ဆုံးကို ရွေးချယ်သည်။ Score အတိအကျတူညီပါက ပြင်ဆင်သတ်မှတ်ထားသည့်
-  candidate အစဉ်ကို ထိန်းသိမ်းထားပြီး လက်ရှိ `explorationRate` သည် အဆင့်စီထားသော pool အပြည့်အစုံမှ နမူနာရွေးချယ်သည်။
-- `cost` / `eco` — ကျန်းမာရေးကောင်းမွန်သည့် provider များအနက် စရိတ်အနည်းဆုံး
-- `latency` / `fast` — ယုံကြည်စိတ်ချရမှု penalty ပါဝင်သော အနိမ့်ဆုံး p95 latency
-- `sla-aware` / `sla` — p95 latency၊ error rate နှင့် ထည့်သွင်းနိုင်သည့်
-  cost SLO များကို ဖြည့်ဆည်းသော candidate များကို ဦးစားပေးသည်
-- `lkgp` — နောက်ဆုံးကောင်းမွန်ခဲ့ကြောင်း သိရှိထားသော provider ကို ဦးစွာရွေးချယ်သည်
-- `nadir` — pool ထဲရှိ မည်သည့် model ကို prompt က လိုအပ်ကြောင်း [Nadir](https://getnadir.com) ၏ ဆုံးဖြတ်ချက် API ကို
-  မေးမြန်းသည်။ ကိုယ်တိုင်ဖွင့်သုံးရပြီး မအောင်မြင်ပါက `rules` သို့ ပြန်သွားသည်
+- `rules` — မူရင်း weighted scoring
+- `score` — သတ်မှတ်ထားသော weighted score အမြင့်ဆုံးကို ရွေးချယ်သည်။ တိကျစွာ တူညီမှုများရှိပါက သတ်မှတ်ထားသော candidate အစီအစဉ်ကို ထိန်းသိမ်းသည်။ ရှိပြီးသား `explorationRate` သည် အဆင့်သတ်မှတ်ထားသော pool တစ်ခုလုံးထဲမှ နမူနာရွေးချယ်သည်။
+- `cost` / `eco` — ကျန်းမာရေးကောင်းမွန်သော provider များအနက် ကုန်ကျစရိတ်အနည်းဆုံး provider
+- `latency` / `fast` — ယုံကြည်စိတ်ချရမှုဆိုင်ရာ penalty ပါဝင်သော p95 latency အနိမ့်ဆုံး provider
+- `sla-aware` / `sla` — p95 latency၊ error-rate နှင့် ရွေးချယ်နိုင်သော cost SLO များကို ဖြည့်ဆည်းသည့် candidate များကို ဦးစားပေးသည်
+- `lkgp` — နောက်ဆုံးသိရှိထားသော ကောင်းမွန်သည့် provider ကို ဦးစွာအသုံးပြုသည်
+- `nadir` — prompt အတွက် pool ထဲရှိ မည်သည့် model လိုအပ်သည်ကို Nadir ၏ ဆုံးဖြတ်ချက် API ကို မေးမြန်းသည်၊ opt-in ဖြစ်ပြီး `rules` သို့ fail-open ပြုလုပ်သည်
+- `decision` — request နှင့် ကိုက်ညီသည့် pool ထဲမှ model ကို configured decider (TypeSafe System One၊ သင့်ကိုယ်ပိုင် decision URL သို့မဟုတ် combo ၏ ကိုယ်ပိုင် model များအနက် တစ်ခု) ထံ မေးမြန်းသည်။ မူရင်းအတိုင်း ပိတ်ထားသော `COMBO_DECISION_ROUTER_ENABLED` flag ၏ နောက်ကွယ်တွင် ရှိပြီး `rules` သို့ fail-open ပြုလုပ်သည်
 
-### Router မဟာဗျူဟာများ၏ အသေးစိတ်
+### Router strategies in detail
 
-Auto-combo engine တွင် `config.routerStrategy` (သို့မဟုတ် အဟောင်းပုံစံ `config.auto.routerStrategy`) မှတစ်ဆင့်
-အစားထိုးအသုံးပြုနိုင်သော ပေါင်းစပ်တပ်ဆင်နိုင်သည့် **RouterStrategy** implementation ၇ ခု ပါဝင်သည်။
-မဟာဗျူဟာတစ်ခုစီသည် `RoutingContext`
-(task အမျိုးအစား၊ tool/vision အချက်ပြမှုများ၊ ခန့်မှန်း token အရေအတွက်၊ ထည့်သွင်းနိုင်သည့် SLA policy နှင့် ထည့်သွင်းနိုင်သည့်
-နောက်ဆုံးကောင်းမွန်ခဲ့ကြောင်း သိရှိထားသော provider) ကို အခြေခံ၍ candidate pool မှ provider တစ်ခုကို ရွေးချယ်သည်။
+Auto-combo engine သည် pluggable **RouterStrategy** implementation ၇ ခုကို ထောက်ပံ့ပေးပြီး
+`config.routerStrategy` (သို့မဟုတ် legacy `config.auto.routerStrategy`) မှတစ်ဆင့်
+ပြောင်းလဲအသုံးပြုနိုင်သည်။ Strategy တစ်ခုချင်းစီသည် `RoutingContext`
+(task type၊ tool/vision hints၊ token estimate၊ ရွေးချယ်နိုင်သော SLA policy၊ ရွေးချယ်နိုင်သော
+last-known-good provider) ကို အခြေခံ၍ candidate pool ထဲမှ provider တစ်ခုကို ရွေးချယ်သည်။
 
-#### 1. `rules` (မူလ) — အချက် ၁၆ ချက်ပါ weighted scoring
+#### 1. `rules` (မူရင်း) — 16-factor weighted scoring
 
-လက်ရှိ scoring engine ကို အထုပ်အပိုးပြုထားသည်။ `OPEN` circuit-breaker ဖြစ်နေသော
-candidate များကို စစ်ထုတ်ပြီးနောက် လက်ရှိ task အမျိုးအစားနှင့် `getTaskFitness()` ကို အသုံးပြု၍ `scorePool()` ကို လုပ်ဆောင်ကာ
-score အမြင့်ဆုံး provider ကို ရွေးချယ်သည်။
+ရှိပြီးသား scoring engine ကို wrap လုပ်သည်။ `OPEN` circuit-breaker
+candidate များကို ဖယ်ရှားပြီးနောက် လက်ရှိ task type နှင့် `getTaskFitness()` ကို အသုံးပြု၍
+`scorePool()` ကို လုပ်ဆောင်ကာ score အမြင့်ဆုံး provider ကို ရွေးချယ်သည်။
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -533,16 +588,16 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**အသုံးပြုသင့်သည့်အချိန်**- အခြေခံရွေးချယ်မှုဖြစ်သည်။ Signal အားလုံးအကြား ဟန်ချက်ညီသည့် အပေးအယူကို လိုချင်သောအခါ အသုံးပြုပါ။
+**အသုံးပြုရန်**: မူရင်းရွေးချယ်မှု။ Signal အားလုံးအပေါ် မျှတသော trade-off တစ်ခုကို လိုချင်သည့်အခါ အသုံးပြုပါ။
 
-**အခြားအမည်**- `rules` (အခြားအမည်မရှိ)
+**Alias**: `rules` (alias မရှိပါ)
 
 ---
 
-#### 2. `cost` / `eco` — ကျန်းမာရေးကောင်းမွန်သည့် provider များအနက် စရိတ်အနည်းဆုံး
+#### 2. `cost` / `eco` — ကျန်းမာရေးကောင်းမွန်သော provider များအနက် ကုန်ကျစရိတ်အနည်းဆုံး provider
 
-Candidate pool ကို `costPer1MTokens` အလိုက် (ငယ်စဉ်ကြီးလိုက်) စီပြီး စရိတ်အနည်းဆုံးကို ရွေးချယ်သည်။
-`OPEN` ဖြစ်နေသော candidate များကို ဦးစွာ စစ်ထုတ်သည်။
+Candidate pool ကို `costPer1MTokens` (အနိမ့်မှ အမြင့်) အလိုက် စီပြီး ကုန်ကျစရိတ်အနည်းဆုံးကို ရွေးချယ်သည်။
+`OPEN` candidate များကို ဦးစွာ ဖယ်ရှားသည်။
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -557,16 +612,17 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**အသုံးပြုသင့်သည့်အချိန်**- စရိတ်ကို အလေးထားသော workload များ၊ batch processing သို့မဟုတ် နောက်ခံ job များအတွက်။
+**အသုံးပြုရန်**: ကုန်ကျစရိတ်ကို အလေးထားသော workload များ၊ batch processing သို့မဟုတ် နောက်ခံအလုပ်များအတွက်။
 
-**အခြားအမည်များ**- `cost`, `eco`
+**Aliases**: `cost`, `eco`
 
 ---
 
-#### 3. `latency` / `fast` — ယုံကြည်စိတ်ချရမှု penalty ပါဝင်သော အနိမ့်ဆုံး p95 latency
+#### 3. `latency` / `fast` — reliability penalty ပါဝင်သော p95 latency အနိမ့်ဆုံး provider
 
-`p95LatencyMs + (errorRate * 1000)` ဖြင့် စီသည်။ Error rate penalty ကြောင့်
-ပုံမှန် latency နည်းသော်လည်း ယုံကြည်စိတ်ချ၍မရသော provider များကို အဆင့်နိမ့်စေသည်။
+`p95LatencyMs + (errorRate * 1000)` အလိုက် စီသည်။ Error-rate penalty ကြောင့်
+မူရင်း latency နိမ့်နေသော်လည်း ယုံကြည်စိတ်ချရမှုမရှိသော provider များကို
+အဆင့်နိမ့်စွာ သတ်မှတ်ပေးသည်။
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -583,28 +639,29 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**အသုံးပြုသင့်သည့်အချိန်**- အချိန်နှင့်တစ်ပြေးညီ chat၊ autocomplete သို့မဟုတ်
-အပြန်အလှန်တုံ့ပြန်နိုင်သော coding assistant များကဲ့သို့ latency ကို အလေးထားသည့် workload များအတွက်။
+**အသုံးပြုရန်**: အချိန်နှင့်တစ်ပြေးညီ chat၊ autocomplete သို့မဟုတ်
+အပြန်အလှန်လုပ်ဆောင်နိုင်သော coding assistant များကဲ့သို့ latency ကို အလေးထားသော workload များအတွက်။
 
-**အခြားအမည်များ**- `latency`, `fast`
+**Aliases**: `latency`, `fast`
 
 ---
 
 #### 4. `sla-aware` / `sla` — latency/error/cost SLO လိုက်နာမှု
 
-Candidate တစ်ခုစီသည် ပြင်ဆင်သတ်မှတ်ထားသော SLO policy ကို မည်မျှကောင်းမွန်စွာ ဖြည့်ဆည်းနိုင်သည်ဆိုသည့်အပေါ် မူတည်၍ score ပေးသည်-
+Candidate တစ်ခုချင်းစီကို သတ်မှတ်ထားသော SLO policy ကို မည်မျှကောင်းမွန်စွာ ဖြည့်ဆည်းနိုင်သည်
+အပေါ် အခြေခံ၍ score သတ်မှတ်သည်-
 
-| အချက်           | အလေးချိန် | ဖော်မြူလာ                                                                  |
-| --------------- | --------- | -------------------------------------------------------------------------- |
-| Latency ရမှတ်   | 35%       | `threshold / max(value, ε)`                                                |
-| Error ရမှတ်     | 35%       | `threshold / max(value, ε)`                                                |
-| Health ရမှတ်    | 15%       | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)                          |
-| Cost ရမှတ်      | 10%       | `threshold / max(value, ε)` သို့မဟုတ် ပြောင်းပြန် ပုံမှန်ပြုထားသည့်တန်ဖိုး |
-| Stability ရမှတ် | 5%        | ပြောင်းပြန် ပုံမှန်ပြုထားသည့် latency စံသွေဖည်မှု                          |
+| Factor          | Weight | Formula                                                  |
+| --------------- | ------ | -------------------------------------------------------- |
+| Latency score   | 35%    | `threshold / max(value, ε)`                              |
+| Error score     | 35%    | `threshold / max(value, ε)`                              |
+| Health score    | 15%    | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)        |
+| Cost score      | 10%    | `threshold / max(value, ε)` သို့မဟုတ် inverse normalized |
+| Stability score | 5%     | inverse normalized latency stddev                        |
 
-`hardConstraints: true` ဖြစ်သည့်အခါ candidate များကို အဓိကအားဖြင့် **ချိုးဖောက်မှုရမှတ်**
-(SLO တစ်ခုခုကို မည်မျှကျော်လွန်သည်ကို တိုင်းတာသည့်ရမှတ်) အလိုက် စီပြီး၊ ထို့နောက် composite ရမှတ်အလိုက် စီသည်။ သို့မဟုတ်ပါက
-composite ရမှတ်တစ်ခုတည်းကိုသာ အသုံးပြုသည်။
+`hardConstraints: true` ဖြစ်သောအခါ candidates များကို ပထမဦးစွာ **violation score**
+(SLO တစ်ခုခုကို မည်မျှကျော်လွန်နေသည်ကို ပြသသည့်အမှတ်) ဖြင့် စီစဉ်ပြီး၊ ထို့နောက် composite score ဖြင့် စီစဉ်သည်။ မဟုတ်ပါက composite score တစ်ခုတည်းဖြင့်သာ
+စီစဉ်သည်။
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -613,12 +670,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // candidate တစ်ခုစီကို မူဝါဒနှင့် နှိုင်းယှဉ်၍ ရမှတ်ပေးသည်: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... policy နှင့် ကိုက်ညီမှုအရ candidate တစ်ခုချင်းစီကို အမှတ်ပေးသည်: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**SLA field များ** (combo config တွင် သတ်မှတ်ပါ):
+**SLA fields** (combo config တွင် သတ်မှတ်ရန်):
 
 ```json
 {
@@ -633,17 +690,17 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**အသုံးပြုသင့်သည့်အချိန်**: latency၊ error-rate သို့မဟုတ် ကုန်ကျစရိတ် budget များကို တင်းကျပ်စွာ သတ်မှတ်ထားသည့် production workload များ။
+**အသုံးပြုရန်အချိန်**: latency၊ error-rate သို့မဟုတ် cost budget များ တင်းကျပ်သော Production workload များအတွက်။
 
-**Alias များ**: `sla-aware`, `sla`
+**Aliases**: `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — နောက်ဆုံး အခြေအနေကောင်းခဲ့သည့် provider ကို ဦးစွာအသုံးပြုခြင်း
+#### 5. `lkgp` — နောက်ဆုံးသိရှိထားသော ကောင်းမွန်သည့် provider ကို ဦးစွာအသုံးပြုခြင်း
 
-သတ်မှတ်ထားပါက **နောက်ဆုံး အခြေအနေကောင်းခဲ့သည့် provider** ကို ဦးစွာစမ်းသပ်ပြီး၊ ထို့နောက်
-`rules` strategy သို့ fallback လုပ်သည်။ Session stickiness အတွက် အသုံးဝင်ပြီး စကားဝိုင်းတစ်ခုရှိ
-နောက်ဆက်တွဲ request များကို တူညီသည့် provider က ကိုင်တွယ်ပေးသည်။
+**နောက်ဆုံးသိရှိထားသော ကောင်းမွန်သည့် provider** (သတ်မှတ်ထားပါက) ကို ဦးစွာစမ်းသုံးပြီး၊ ထို့နောက်
+`rules` strategy သို့ fallback ပြုလုပ်သည်။ Session stickiness အတွက် အသုံးဝင်သည် — conversation တစ်ခုအတွင်း
+နောက်ဆက်တွဲ request များကို provider တစ်ခုတည်းက ကိုင်တွယ်ပေးနိုင်သည်။
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -664,27 +721,26 @@ class LKGPStrategyImpl implements RouterStrategy {
       }
     }
 
-    // rules strategy သို့ fallback လုပ်သည်
+    // rules strategy သို့ fallback ပြုလုပ်သည်
     return getStrategy("rules").select(pool, context);
   }
 }
 ```
 
-**အသုံးပြုသင့်သည့်အချိန်**: နောက်ဆက်တွဲ request များကို တူညီသည့် provider က
-ကိုင်တွယ်ပေးစေလိုသော အလှည့်များစွာပါသည့် စကားဝိုင်းများ (ဥပမာ caching၊ context ဆက်လက်တည်တံ့မှု သို့မဟုတ် ဈေးနှုန်း တသမတ်တည်းဖြစ်မှုအတွက်)။
+**အသုံးပြုရန်အချိန်**: နောက်ဆက်တွဲ request များကို provider တစ်ခုတည်းက ကိုင်တွယ်ပေးစေလိုသော
+multi-turn conversation များအတွက် (ဥပမာ caching၊ context continuity သို့မဟုတ် pricing consistency အတွက်)။
 
-**Alias**: `lkgp` (အခြား alias မရှိပါ)
+**Alias**: `lkgp` (alias မရှိပါ)
 
 ---
 
-#### 6. `nadir` — Nadir မှတစ်ဆင့် prompt ကိုအခြေခံသည့် model ရွေးချယ်မှု
+#### 6. `nadir` — Nadir မှတစ်ဆင့် prompt-aware model ရွေးချယ်ခြင်း
 
-အထက်ပါ strategy တစ်ခုစီသည် candidate များကို ၎င်းတို့၏ telemetry ကိုသာ အခြေခံ၍ အဆင့်သတ်မှတ်ပြီး request ကို မဖတ်ပါ။
-`nadir` သည် နောက်ဆုံး user turn နှင့် pool ၏ model id များကို
-[Nadir](https://getnadir.com) ၏ decision API (`POST /v1/bucket`) သို့ ပေးပို့ပြီး ထိုစာရင်းထဲမှ Nadir
-ရွေးချယ်သည့် model သို့ route လုပ်သည် (`simple` → လိုအပ်ချက်ကို ဖြည့်ဆည်းနိုင်သည့် ဈေးအသက်သာဆုံး model၊ `complex` →
-စွမ်းဆောင်ရည်အမြင့်ဆုံး model)။ ထို model ကို ဝန်ဆောင်မှုပေးသည့် connection ကို `rules` က ဆက်လက်ရွေးချယ်သဖြင့် quota၊
-health နှင့် ကုန်ကျစရိတ်တို့က မည်သည့် account ကို အသုံးပြုမည်ကို ဆက်လက်ဆုံးဖြတ်ပေးသည်။
+အထက်ဖော်ပြပါ strategy တစ်ခုချင်းစီသည် မိမိတို့၏ telemetry အပေါ်အခြေခံ၍ candidates များကို အဆင့်သတ်မှတ်ကြသည်။ ၎င်းတို့ထဲမှ မည်သည့် strategy ကမျှ
+request ကို မဖတ်ပါ။ `nadir` သည် နောက်ဆုံး user turn နှင့် pool ၏ model ids များကို
+[Nadir](https://getnadir.com) ၏ decision API (`POST /v1/bucket`) သို့ ပေးပို့ပြီး၊ ထို menu ထဲမှ
+Nadir ရွေးချယ်သည့် model သို့ route လုပ်သည် (`simple` → စွမ်းဆောင်နိုင်သည့် model များထဲမှ ကုန်ကျစရိတ်အနည်းဆုံး model၊ `complex` → အမြင့်ဆုံးစွမ်းဆောင်ရည်ရှိသည့် model)။ ထို model ကို ဝန်ဆောင်မှုပေးမည့် connection ကို
+`rules` က ဆက်လက်ရွေးချယ်သဖြင့် quota၊ health နှင့် cost တို့က မည်သည့် account ကို အသုံးပြုမည်ကို ဆုံးဖြတ်နေဆဲဖြစ်သည်။
 
 ```json
 {
@@ -700,34 +756,99 @@ health နှင့် ကုန်ကျစရိတ်တို့က မည�
 }
 ```
 
-String နှစ်ခုအတွက် `OMNIROUTE_NADIR_API_KEY` နှင့် `OMNIROUTE_NADIR_BASE_URL` ကို env fallback များအဖြစ် အသုံးပြုသည်။
-`baseUrl` သည် self-hosted Nadir အတွက်သာ လိုအပ်သည် (နောက်ဆုံးတွင် `/v1` ပါရှိခြင်းကိုလည်း လက်ခံသည်)။
-Key မပါသည့် call များသည် IP တစ်ခုချင်းစီအလိုက် rate limit သတ်မှတ်ထားသော Nadir ၏ anonymous tier သို့ ရောက်ရှိသည်။ Key တစ်ခုရှိပါက
-([တစ်ခုဖန်တီးရန်](https://app.getnadir.com/dashboard/api-keys)) decision တစ်ခုစီကို သင်၏ Nadir dashboard တွင်
-မှတ်တမ်းတင်ထားမည်။ အပြည့်အစုံ setup ပြုလုပ်ခြင်းနှင့် အတည်ပြုခြင်းအတွက်:
+`OMNIROUTE_NADIR_API_KEY` နှင့် `OMNIROUTE_NADIR_BASE_URL` တို့သည် အဆိုပါ string နှစ်ခုအတွက် env fallback များဖြစ်သည်။ Self-hosted Nadir အတွက်သာ `baseUrl` လိုအပ်ပြီး နောက်ဆုံးတွင် `/v1` ပါရှိခြင်းကိုလည်း လက်ခံသည်။
+Key မပါသော call များသည် IP အလိုက် rate limit ပြုလုပ်ထားသည့် Nadir ၏ anonymous tier သို့ ရောက်ရှိသည်။ Key တစ်ခု
+([တစ်ခုဖန်တီးရန်](https://app.getnadir.com/dashboard/api-keys)) ရှိပါက decision တစ်ခုချင်းစီကို သင်၏ Nadir dashboard တွင်
+မှတ်တမ်းတင်သည်။ Setup နှင့် verification အပြည့်အစုံကို ဤနေရာတွင် ကြည့်ပါ:
 [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/)။
 
-ပြင်ပသို့ ပေးပို့သည့်အရာများမှာ နောက်ဆုံး user message ၏ စာသား (ပထမဆုံး စာလုံးရေ 16k)၊ candidate
-model id များနှင့် `source: "omniroute"` channel tag တို့ဖြစ်သည်။ System prompt၊ history၊ tool သို့မဟုတ်
-header များကို မပေးပို့ပါ။
+Box အပြင်သို့ ထွက်သွားသည့်အရာများမှာ နောက်ဆုံး user message ၏ text (ပထမဆုံး စာလုံး 16k အထိ)၊ candidate
+model ids များနှင့် `source: "omniroute"` channel tag တို့ဖြစ်သည်။ System prompt၊ history၊ tools သို့မဟုတ်
+headers များ မပါဝင်ပါ။
 
-Failure ဖြစ်သည့်အခါ fail-open နည်းလမ်းဖြင့် ဆောင်ရွက်သည်။ timeout (မူလသတ်မှတ်ချက် 2000 ms)၊ non-2xx response၊ ဆက်သွယ်၍မရသည့်
-host၊ ပုံစံမမှန်သည့် response သို့မဟုတ် pool ပြင်ပမှ selection တစ်ခု ဖြစ်ပေါ်ပါက `rules`
-decision သို့ ပြောင်းလဲပြီး အကြောင်းပြချက်၏ အစတွင် `NadirStrategy: fallback (…)` ကို ထည့်သွင်းသည်။ Call တစ်ခု မအောင်မြင်ပြီးနောက်
-strategy သည် network ကို 30 s ကြာ ကျော်သွားမည်ဖြစ်သဖြင့် outage တစ်ခုတွင် request တစ်ခုစီအတွက် timeout ဖြစ်မည့်အစား
-30 s တိုင်းတွင် timeout တစ်ကြိမ်သာ ဖြစ်ပေါ်သည်။ Nadir က အမှန်တကယ် ရွေးချယ်မှုပြုလုပ်ခဲ့သည့်အခါမှသာ routing event များက
-`strategy: "nadir"` ဟု report လုပ်သည်။
+Failure behavior သည် fail-open ဖြစ်သည်။ timeout (ပုံမှန် 2000 ms)၊ non-2xx၊ ဆက်သွယ်၍မရသော
+host၊ ပုံစံမမှန်သော response သို့မဟုတ် pool အပြင်ဘက်မှ selection တစ်ခုခု ဖြစ်ပါက `rules`
+decision ကို အသုံးပြုပြီး reason ၏ရှေ့တွင် `NadirStrategy: fallback (…)` ကို ထည့်သွင်းသည်။ Failed call တစ်ကြိမ်ဖြစ်ပြီးနောက်
+strategy သည် 30 s ကြာ network ကို ကျော်သွားမည်ဖြစ်သဖြင့် outage ဖြစ်ချိန်တွင် request တစ်ခုလျှင် timeout တစ်ကြိမ်မဟုတ်ဘဲ 30 s လျှင် timeout တစ်ကြိမ်သာ ကုန်ကျမည်ဖြစ်သည်။ Nadir က အမှန်တကယ် ရွေးချယ်မှသာ routing events များတွင်
+`strategy: "nadir"` ဟု ဖော်ပြမည်ဖြစ်သည်။
 
-**အသုံးပြုသင့်သည့်အချိန်**: model tier အမျိုးမျိုး (အသေးစား model တစ်ခု၊ အလယ်အလတ် model တစ်ခုနှင့်
-စွမ်းဆောင်ရည်အမြင့်ဆုံး model တစ်ခု) ပါဝင်သော pool ပေါ်ရှိ ခက်ခဲမှုအဆင့် မတူညီသည့် traffic များတွင် အမြဲတမ်း စွမ်းဆောင်ရည်အမြင့်ဆုံး model ကို သုံးစွဲခြင်းကြောင့် ဖြစ်ပေါ်သည့် ကုန်ကျစရိတ်ကို လျှော့ချလိုသည့်အခါ။
+**အသုံးပြုရန်အချိန်**: model tier များ (small၊ mid နှင့် frontier model) ဖြန့်ကျက်ပါဝင်သည့် pool ပေါ်ရှိ
+အခက်အခဲအမျိုးမျိုးသော traffic အတွက် — အမြဲတမ်း frontier model အသုံးပြုခြင်း၏ ကုန်ကျစရိတ်ကို လျှော့ချလိုသည့်အခါ။
 
-**Alias**: `nadir` (အခြား alias မရှိပါ)
+**Alias**: `nadir` (alias မရှိပါ)
 
 ---
 
-### စိတ်ကြိုက် router strategy များ
+#### 7. `decision` — pluggable decider က model ကို ရွေးချယ်ခြင်း
 
-Public API မှတစ်ဆင့် သင့်ကိုယ်ပိုင် `RouterStrategy` implementation ကို register လုပ်နိုင်သည်:
+`decision` သည် request နှင့် ကိုက်ညီသည့် pool အတွင်းရှိ model ကို **decider** တစ်ခုထံ မေးမြန်းပြီး၊ ထို့နောက်
+pool ကို ထို model သို့ ကျဉ်းမြောင်းကာ connection ကို `rules` က ရွေးချယ်စေသည် (quota၊ health နှင့် cost တို့က account ကို ဆက်လက်ရွေးချယ်နေဆဲဖြစ်သည်)။ Decider ကို combo ၏ decision block တွင် သတ်မှတ်ရသည် — router knobs များကို `config` ၏ ထိပ်ဆုံးတွင်ထားပါက `config.decision` (dashboard က ရေးသားသည့်ပုံစံ) သို့မဟုတ်
+`config.auto.routerStrategy` နှင့်အတူ `config.auto.decision` တွင် ထားရသည်:
+
+| `decider`     | ဖြေကြားပေးသူ                                                                                                                      | လိုအပ်ချက်များ                                |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), မူလမော်ဒယ် `jev-latest`                                        | `typesafe` ချိတ်ဆက်မှု သို့မဟုတ် env key      |
+| `http`        | `baseUrl` ရှိ သင့်ကိုယ်ပိုင် decider: `wire: "systemone"` (`{baseUrl}/v1/systemone`) သို့မဟုတ် `"openai-chat"` (chat completions) | `baseUrl` + `model`; key သည် ရွေးချယ်နိုင်သည် |
+| `combo-model` | သင့် provider မော်ဒယ်များထဲမှ တစ်ခု၊ fusion judge ကဲ့သို့ process အတွင်း ခေါ်ယူသည်                                                | `provider/model` အဖြစ် `model` (combo မပါ)    |
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "decision",
+    "decision": {
+      "decider": "http",
+      "baseUrl": "https://decider.example.com",
+      "wire": "openai-chat",
+      "model": "qwen-small",
+      "connectionId": "<stored connection id>",
+      "timeoutMs": 2000,
+      "minConfidence": 0.6,
+      "descriptions": { "gpt-4o-mini": "အမြန် draft များနှင့် အတိုချုံးအဖြေများ" }
+    }
+  }
+}
+```
+
+သိမ်းဆည်းချိန်နှင့် request အချိန်တွင် ထပ်မံ၍ တင်းကျပ်သော schema ဖြင့် စစ်ဆေးထားသည့် fields များမှာ-
+
+- `decider` — `systemone`, `http` သို့မဟုတ် `combo-model`။
+- `model` — TypeSafe မော်ဒယ်၊ သင့် URL ရှိ decision မော်ဒယ် သို့မဟုတ်
+  combo-model ခေါ်ဆိုမှုအတွက် `provider/model` (အက္ခရာ ၂၀၀ အထိ)။
+- `baseUrl` — `http` အတွက်သာ: credential၊ query သို့မဟုတ် fragment မပါသော
+  အက္ခရာ ၅၀၀ အထိ `http(s)` URL။ ဤ OmniRoute ကိုညွှန်ပြသော URL (loopback + `PORT`) ကို ငြင်းပယ်သည်။
+- `wire` — `http` အတွက်သာ: `systemone` (မူလ) သို့မဟုတ် `openai-chat`။
+- `connectionId` — key ကို အသုံးပြုသည့် သိမ်းဆည်းထားသော connection (ခေါ်ဆိုနေသော API
+  key ၏ ခွင့်ပြုထားသော connections များအတွင်းတွင်သာ)။ ၎င်းမပါပါက `systemone` သည်
+  `typesafe` connection ကို ဖတ်ပြီး network decider တိုင်းသည် `OMNIROUTE_DECISION_API_KEY` သို့ fallback ပြုလုပ်သည်။ `apiKey` field မရှိပါ: combo အတွင်း key ကို မည်သည့်အခါမျှ သိမ်းဆည်းမထားပါ။
+- `timeoutMs` — integer၊ ၁၀၀–၅၀၀၀၊ မူလ ၂၀၀၀။
+- `minConfidence` — ၀–၁; ယုံကြည်မှုနည်းသောအဖြေသည် `rules` သို့ fallback ပြုလုပ်သည် (ယုံကြည်မှုမရှိကြောင်း report ပြုသော decider ကို ၀ အဖြစ် သတ်မှတ်သည်)။
+- `descriptions` — entries ၅၀ အထိ (key အက္ခရာ ၃၀၀ အထိ၊ text အက္ခရာ ၁၀၀၀ အထိ)၊
+  model id သို့မဟုတ် `provider/model` ဖြင့် key သတ်မှတ်ထားသည်။ မသတ်မှတ်ထားသော entries များသည် ထုတ်ပေးထားသော cost-rank description ကို ရရှိသည်။
+
+**Flag။** `COMBO_DECISION_ROUTER_ENABLED` (မူလ `false`) သည် decider တိုင်းကို ထိန်းချုပ်သည်။ ၎င်းကို
+ပိတ်ထားစဉ် `decision` combo သည် credential ကို မဖတ်၊ call မပြုလုပ်ဘဲ `rules` ဖြင့် route လုပ်သည်။ log တွင် `fallback (disabled)` ဟု ဖော်ပြသည်။ သိမ်းဆည်းထားသော key တစ်ခုတည်းဖြင့် ၎င်းကို ဖွင့်မပေးပါ။ decision block မပါသော Combos များကို လုံးဝ မထိခိုက်စေပါ။
+
+**အကွက်မှ ထွက်သွားသည့်အရာ။** နောက်ဆုံး user message ၏ စာသား (အက္ခရာ ၈၀၀၀ အထိ;
+chat/Claude `messages` သို့မဟုတ် Responses `input`) နှင့် description များပါဝင်သော model ids များ၏ menu တို့သာ ထွက်သွားသည်။ system prompt၊ Responses `instructions`၊ tools၊ history၊ headers သို့မဟုတ် account data မည်သည့်အရာမျှ မပါဝင်ပါ။ Network calls များသည် retries မရှိ၊ redirects မရှိဘဲ 64 KB response cap ဖြင့် provider outbound guard မှတစ်ဆင့် သွားသည်။ `combo-model` call သည် non-streaming၊ tool-free၊ `temperature: 0` ဖြစ်ပြီး 256-token budget အသုံးပြုသည်။ decision call အတွင်း စတင်သော decision ကို ငြင်းပယ်သည်။
+
+**Failure behavior** သည် fail-open ဖြစ်သည်: မည်သည့် failure မဆို `rules` decision သို့ ဖြေရှင်းသွားပြီး၊
+reason သည် `decision(<decider>): fallback (<reason>)` ဟု ဖတ်ရသည်။ `<reason>` သည်
+`disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`,
+`invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`,
+`low_confidence`, `single_option` သို့မဟုတ် `no_user_text` တစ်ခုဖြစ်သည်။ timeout၊ HTTP error သို့မဟုတ် network error ဖြစ်ပြီးနောက် endpoint ကို ၃၀ စက္ကန့်ကြာ skip လုပ်သည်။ အောင်မြင်သောရွေးချယ်မှုကို `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)` ဟု ဖတ်ရသည်။ URL၊ key၊ prompt သို့မဟုတ် upstream body မည်သည့်အရာမျှ log သို့ မရောက်ပါ။
+
+Router strategy သည် `decision` ဖြစ်သောအခါ combo builder သည် ဤ fields များကို ပြသပြီး၊ ထုတ်ပေးထားသော descriptions များကို placeholder များအဖြစ် အသုံးပြုသည်။ ထို့အပြင် မသိမ်းဆည်းရသေးသော settings ဖြင့် တစ်ကြိမ် `POST /api/combos/decision-preview` ခေါ်သည့် **Test decision** ခလုတ်လည်း ပါဝင်သည် (တူညီသော flag)။
+
+**အသုံးပြုရန်အချိန်**: Nadir က အထူးရွေးချယ်ပေးခြင်းမဟုတ်ဘဲ သင်ရွေးချယ်ထားသော classifier က request တစ်ခုချင်းစီအလိုက် tier ကို ရွေးချယ်ပေးစေလိုသော၊ difficulty ရောနှောနေသည့် traffic အတွက်။
+
+**Alias**: `decision` (alias မရှိ)
+
+---
+
+### Custom router strategies
+
+Public API မှတစ်ဆင့် သင့်ကိုယ်ပိုင် `RouterStrategy` implementation ကို register လုပ်နိုင်သည်-
 
 ```ts
 import {
@@ -737,10 +858,10 @@ import {
 
 class MyCustomStrategy implements RouterStrategy {
   readonly name = "my-custom";
-  readonly description = "My custom routing strategy";
+  readonly description = "ကျွန်ုပ်၏ စိတ်ကြိုက် routing strategy";
 
   select(pool, context) {
-    // သင့် routing logic ကို ဤနေရာတွင် ထည့်ပါ
+    // သင့် routing logic ကို ဤနေရာတွင် ရေးပါ
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -755,7 +876,7 @@ class MyCustomStrategy implements RouterStrategy {
 registerStrategy("my-custom", new MyCustomStrategy());
 ```
 
-ထို့နောက် အောက်ပါအတိုင်း အသုံးပြုပါ:
+ထို့နောက် ၎င်းကို အသုံးပြုပါ-
 
 ```json
 {
@@ -770,16 +891,17 @@ registerStrategy("my-custom", new MyCustomStrategy());
 
 ### Router strategy ရွေးချယ်မှု လမ်းညွှန်
 
-| အသုံးပြုမှုအခြေအနေ                      | နည်းဗျူဟာ   | အကြောင်းရင်း                                              |
-| --------------------------------------- | ----------- | --------------------------------------------------------- |
-| မျှတသော အလုပ်ဝန်                        | `rules`     | မူလသတ်မှတ်ချက် — အချက်အားလုံးကို ထည့်သွင်းစဉ်းစားသည်      |
-| ကုန်ကျစရိတ် လျှော့ချရန်                 | `cost`      | စျေးအသက်သာဆုံးကို အမြဲရွေးချယ်သည်                         |
-| တုံ့ပြန်ချိန် လျှော့ချရန်               | `latency`   | အမြန်ဆုံးနှင့် ယုံကြည်စိတ်ချရသော provider ကို ရွေးချယ်သည် |
-| တင်းကျပ်သော SLO များ                    | `sla-aware` | p95/error/cost သတ်မှတ်ချက်များအရ စစ်ထုတ်သည်               |
-| အပြန်အလှန်ပြောဆိုမှု အကြိမ်များသော chat | `lkgp`      | Session တစ်လျှောက် တူညီမှုကို ထိန်းသိမ်းသည်               |
-| ခက်ခဲမှုအဆင့် မျိုးစုံ                  | `nadir`     | Prompt တစ်ခုချင်းစီအလိုက် model အဆင့်ကို ရွေးချယ်သည်      |
+| အသုံးပြုမှုအခြေအနေ      | Strategy    | အကြောင်းရင်း                                             |
+| ----------------------- | ----------- | -------------------------------------------------------- |
+| မျှတသော workload        | `rules`     | မူလ — factor အားလုံးကို ထည့်သွင်းစဉ်းစားသည်              |
+| ကုန်ကျစရိတ် လျှော့ချရန် | `cost`      | ဈေးအသက်သာဆုံးကို အမြဲရွေးသည်                             |
+| latency လျှော့ချရန်     | `latency`   | ယုံကြည်စိတ်ချရသော provider များထဲမှ အမြန်ဆုံးကို ရွေးသည် |
+| တင်းကျပ်သော SLOs        | `sla-aware` | p95/error/cost thresholds များဖြင့် စစ်ထုတ်သည်           |
+| Multi-turn chat         | `lkgp`      | Session stickiness                                       |
+| Difficulty ရောနှောမှု   | `nadir`     | prompt တစ်ခုချင်းစီအလိုက် model tier ကို ရွေးသည်         |
+| ကိုယ်ပိုင် classifier   | `decision`  | သင့် decider က model ကို ရွေးသည်                         |
 
-SLA-aware အကွက်များ-
+SLA-aware fields များ-
 
 ```json
 {
@@ -798,13 +920,20 @@ SLA-aware အကွက်များ-
 
 လုပ်ဆောင်ချက်အမျိုးအစား 6 မျိုး (`coding`, `review`, `planning`, `analysis`, `debugging`, `documentation`) အလိုက် မော်ဒယ် 30 ကျော်ကို အမှတ်ပေးထားသည်။ Wildcard pattern များကို ပံ့ပိုးသည် (ဥပမာ၊ `*-coder` → coding အမှတ်မြင့်)။
 
-## Auto Variant များ အကျဉ်းချုပ်
+## Auto ဗားရှင်းများ ပြန်လည်အနှစ်ချုပ်
 
-မူရင်းဖြစ်သည့် သီးသန့် `auto` နှင့် `autoPrefix.ts` တွင် ကြေညာထားသော `AutoVariant` တန်ဖိုး 6 ခုအပါအဝင်၊ **ခေါ်ယူအသုံးပြုနိုင်သော model ID 7 ခု** ရှိသည်-
+`AutoVariant` in `autoPrefix.ts` တွင် **တန်ဖိုး 7 ခု** (`coding`, `fast`, `cheap`, `offline`,
+`smart`, `lkgp`, `chaos`) ကို ကြေညာထားသည်။ bare `auto` (`parseAutoPrefix()` က
+`variant: undefined` အဖြစ် ကိုင်တွယ်သည်) နှင့် flat tier overlay နှစ်ခုဖြစ်သော
+`auto/subscription` နှင့် `auto/thrifty` (`builtinCatalog.ts` ရှိ `FLAT_TIER_OVERLAY_IDS`) တို့နှင့်
+ပေါင်းစပ်လျှင် **flat model ID 10 ခု** ရှိသည်-
 
-`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`,
+`auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-(`AutoVariant` ကိုယ်တိုင်သည် တန်ဖိုး 6 ခုကို စာရင်းပြုထားသည်။ 7 ခုမြောက်ရွေးချယ်စရာမှာ "variant မရှိခြင်း" — သီးသန့် `auto` — ဖြစ်ပြီး `parseAutoPrefix()` က `variant: undefined` အဖြစ် ကိုင်တွယ်သည်။)
+ထို့အပြင် `auto/<category>[:<tier>]` ပေါင်းစပ်မှုများ၊ model-family ID များ (ဥပမာ
+`auto/claude-opus`) နှင့် `builtinCatalog.ts` ရှိ `auto/best-*` / `auto/pro-*` alias များကိုလည်း
+resolve လုပ်နိုင်သည်။
 
 ## အဆင့်များသည် Auto-Combo နှင့် မည်သို့ ကိုက်ညီသနည်း
 
@@ -824,27 +953,30 @@ Tier 1 (subscription) ကို အထူးဦးစားပေးရန် `t
 
 အဆင့်သတ်မှတ်ချက်များနှင့် provider အမျိုးအစားခွဲခြားမှုအတွက် [`docs/guides/TIERS.md`](../guides/TIERS.md) ကို ကြည့်ပါ။
 
-## စမ်းသပ်ခြင်းနှင့် လွှမ်းခြုံမှု
+## စမ်းသပ်ခြင်းနှင့် Coverage
 
 ### Deterministic routing-decision matrix (`npm run test:combo:matrix`)
 
-`tests/integration/combo-matrix/*.test.ts` လမ်းကြောင်းကို သက်သေပြသည်။** ဆုံးဖြတ်ချက်** အများသူငှာ ဗျူဟာများ၏ အစစ်အမှန် ပေါင်းစပ်ပိုက်လိုင်းမှတဆင့် အဆုံးမှ အဆုံးအထိ အကျုံးဝင်သည် ။ အကျုံးဝင်သည်-
+`tests/integration/combo-matrix/*.test.ts` သည် mocked upstream ကို အသုံးပြုထားသည့် real combo pipeline မှတစ်ဆင့် အဆုံးမှအဆုံးအထိ လွှမ်းခြုံစမ်းသပ်ထားသော public strategies များ၏ routing **decision** ကို သက်သေပြသည်။
+Coverage တွင် အောက်ပါတို့ ပါဝင်သည်-
 
-- `ROUTING_STRATEGY_VALUES` နည်းဗျူဟာ 21 ခုစလုံး (မှာယူသည်၊ တွက်ဆသည်၊ ကုန်ကျစရိတ်၊ အကြောင်းအရာ၊ ပေါင်းစပ်မှု၊ …)။
-- `quota-share` (အတွင်းပိုင်း) အဆုံးမှအဆုံး- DRR မျှတမှု + saturation deprioritization အစစ်အမှန် `selectQuotaShareTarget` ချုပ်ရိုး (`registerQuotaFetcher` / `setLKGP` / `__setHeadroomSaturationFetcherForTests`) ။
-- ပစ်မှတ်တိုင်းအတွက်`context-relay` universal-handoff လွှမ်းခြုံမှု။
+- public `ROUTING_STRATEGY_VALUES` strategies 22 ခုအနက် 18 ခု (ordered, weighted, cost, context,
+  fusion, …)၊ `quota-weighted`, `cache-optimized`, `pipeline` နှင့် `jev` တို့ကို matrix မှ မစမ်းသပ်ဘဲ ၎င်းတို့၏ ကိုယ်ပိုင် unit tests များပေါ်တွင် မှီခိုသည်။
+- `quota-share` (internal) end-to-end: real `selectQuotaShareTarget` seam (`registerQuotaFetcher` / `setLKGP` /
+  `__setHeadroomSaturationFetcherForTests`) မှတစ်ဆင့် DRR fairness + saturation deprioritization။
+- target count တစ်ခုချင်းစီအားလုံးအတွက် `context-relay` universal-handoff coverage။
 
-ဤ suite သည် CI (`test:integration` job) တွင် `--test-concurrency=1` နှင့် `--test-force-exit` ဖြင့် အလုပ်လုပ်သောကြောင့် ၎င်းသည် အဆုံးအဖြတ်ရှိပြီး တိုက်ရိုက်အထောက်အထားများ မလိုအပ်ပါ။
+ဤ suite သည် CI (`test:integration` job) တွင် `--test-concurrency=1` နှင့် `--test-force-exit` ဖြင့် run လုပ်သောကြောင့် deterministic ဖြစ်ပြီး live credentials မလိုအပ်ပါ။
 
-### တိုက်ရိုက်မီးခိုး ( — CI ပေးဆောင်သူများတွင်NOT )
+### Gated live smoke (CI တွင် မပါဝင် — real providers)
 
-| အမိန့်ပေးသည်။                          | အဲဒါက ဘာလဲ။                                                                                          |
-| :------------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| `npm run test:combo:live`              | `RUN_COMBO_LIVE=1` ဖြင့် လုပ်ငန်းစဉ်အတွင်း စစ်မှန်သောလမ်းကြောင်း တိုက်ရိုက် OmniRoute DB ဓာတ်ပုံများ |
-| `npm run test:combo:live:vps`          | HTTP တိုက်ရိုက် OmniRoute ဆာဗာကို ခေါ်ဆိုသည် ( `COMBO_LIVE_BASE_URL` သတ်မှတ်သည်)                     |
-| `npm run test:combo:live:vps:failover` | တမင်တကာ မအောင်မြင်သော အခြေအနေများနှင့် အတူတူပင်                                                      |
+| Command                                | လုပ်ဆောင်ချက်                                                                                                    |
+| :------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
+| `npm run test:combo:live`              | `RUN_COMBO_LIVE=1` ဖြင့် in-process real routing ကို လုပ်ဆောင်ပြီး live OmniRoute DB ၏ snapshot ကို သိမ်းဆည်းသည် |
+| `npm run test:combo:live:vps`          | live OmniRoute server သို့ HTTP calls များ ပြုလုပ်သည် (`COMBO_LIVE_BASE_URL` ကို သတ်မှတ်ပါ)                      |
+| `npm run test:combo:live:vps:failover` | တမင်ပြုလုပ်ထားသော failover scenarios များဖြင့် အတူတူလုပ်ဆောင်သည်                                                 |
 
-ဤမီးခိုးစစ်ဆေးမှုများသည် တကယ့်ဝါယာကြိုးလမ်းကြောင်း (combo → provider → ပြီးစီးမှု) ကို ကျင့်သုံးသည်။ တိုက်ရိုက်အထောက်အထားများနှင့် VPS အသုံးပြုခွင့် လိုအပ်သောကြောင့် ၎င်းတို့ကို CI မှ ရည်ရွယ်ချက်ရှိရှိ ဖယ်ထုတ်ထားသည်။
+ဤ smoke tests များသည် real wire path (combo → provider → completion) ကို စမ်းသပ်သည်။ live credentials နှင့် VPS access လိုအပ်သောကြောင့် ၎င်းတို့ကို CI မှ ရည်ရွယ်ချက်ရှိရှိ ဖယ်ထုတ်ထားသည်။
 
 ---
 

@@ -29,8 +29,16 @@ test("getPasteTokenCopyKeys_ExistingProviders_KeepTheirPreviousCopy", () => {
   });
 });
 
+test("getPasteTokenCopyKeys_Codex_ReturnsPersonalAccessTokenCopy", () => {
+  assert.deepEqual(getPasteTokenCopyKeys("codex"), {
+    tab: "tabPasteCodexPat",
+    description: "codexPatPasteDescription",
+    placeholder: "codexPatPlaceholder",
+  });
+});
+
 test("getPasteTokenCopyKeys_EveryReturnedKey_ExistsInEnglishCatalog", () => {
-  for (const provider of ["claude", "grok-cli", "devin-desktop", "devin-cli"]) {
+  for (const provider of ["claude", "grok-cli", "devin-desktop", "devin-cli", "codex"]) {
     for (const key of Object.values(getPasteTokenCopyKeys(provider))) {
       assert.equal(typeof en[key], "string", `${provider}: oauthModal.${key} missing`);
     }

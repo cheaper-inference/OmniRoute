@@ -4,7 +4,9 @@
  * Fetches content from a URL using the Jina Reader API.
  * GET https://r.jina.ai/{url}
  *
- * Free tier: 1M fetches/month.
+ * Reader allows 20 requests/min without a key and 500 with a standard key.
+ * A new key gets a one-time grant of 10 million tokens, shared across Jina APIs.
+ * Limits: https://jina.ai/api-dashboard/pricing/
  * Docs: https://jina.ai/reader/
  */
 

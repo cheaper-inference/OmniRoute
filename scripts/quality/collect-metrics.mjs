@@ -14,6 +14,7 @@ import * as yaml from "js-yaml";
 import { eslintMeasurementCounts } from "./eslint-measurement.mjs";
 import { lookupMessagePath } from "../i18n/message-lookup.mjs";
 import { realpathSync } from "node:fs";
+import { metricSelected, parseMetricFilter } from "./lib/metric-filter.mjs";
 
 const cwd = process.cwd();
 const out = {};
@@ -21,7 +22,7 @@ const out = {};
 // 1) ESLint: contagem de warnings/errors NOVOS além do baseline congelado.
 // Pacote 4 (plano mestre testes+CI, 2026-07-04): a dívida pré-existente vive em
 // config/quality/eslint-suppressions.json (ESLint bulk suppressions nativo) e é
-// bloqueada no PR que a introduziria (job lint-guard + lint-staged). A métrica do
+// bloqueada no PR que a introduziria (job Lint do ci.yml + lint-staged). A métrica do
 // ratchet passa a medir a dívida LÍQUIDA nova — em regime, ~0 — em vez do estoque
 // bruto (que driftava +41/+88 por ciclo e era rebaselinado às cegas na release).
 // O aperto do estoque acontece via --prune-suppressions na release.
@@ -67,6 +68,12 @@ function eslintCounts() {
 }
 
 // 2) Cobertura: lê coverage/coverage-summary.json se existir (gerado por c8)
+const COVERAGE_TOTAL_METRICS = [
+  "coverage.statements",
+  "coverage.lines",
+  "coverage.functions",
+  "coverage.branches",
+];
 function coverage() {
   const p = path.join(cwd, "coverage", "coverage-summary.json");
   if (!fs.existsSync(p)) return;
@@ -265,14 +272,34 @@ async function i18nUiCoverage() {
 // When imported (e.g. in tests), only the exported pure functions are available
 // without triggering the expensive ESLint + i18n filesystem walks.
 if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
-  eslintCounts();
-  coverage();
-  coverageByModule();
-  openapiCoverage();
-  await i18nUiCoverage();
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
+  // --only <prefix> / --except <prefix> (lib/metric-filter.mjs): a collector runs only when the
+  // filter keeps one of the metrics it emits. The Coverage job of ci.yml collects
+  // `--only coverage.`, so it needs neither an ESLint walk nor the lint job's report.
+  let filter;
+  try {
+    filter = parseMetricFilter(process.argv);
+  } catch (error) {
+    console.error(`[collect-metrics] ${error.message}`);
+    process.exit(2);
+  }
+  const collectors = [
+    [["eslintWarnings", "eslintErrors"], eslintCounts],
+    [COVERAGE_TOTAL_METRICS, coverage],
+    [Object.keys(CRITICAL_MODULE_PATHS), coverageByModule],
+    [["openapiCoverage.pct"], openapiCoverage],
+    [["i18nUiCoverage.pct"], i18nUiCoverage],
+  ];
+  for (const [emits, collect] of collectors) {
+    if (emits.some((key) => metricSelected(key, filter))) await collect();
+  }
+  for (const key of Object.keys(out)) {
+    if (!metricSelected(key, filter)) delete out[key];
+  }
   fs.writeFileSync(
     path.join(cwd, "config/quality/quality-metrics.json"),
     JSON.stringify(out, null, 2) + "\n"
   );
   console.log("[collect-metrics]", JSON.stringify(out));
+}
 }

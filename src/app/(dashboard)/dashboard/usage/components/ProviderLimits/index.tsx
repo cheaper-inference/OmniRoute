@@ -195,6 +195,43 @@ function matchesVisibleQuotaConnection(
 interface ProviderLimitsProps {
   showFilters?: boolean;
   autoRefreshInterval?: number;
+  providerFilterFromUrl?: string;
+  onProviderFilterChange?: (value: string) => void;
+}
+
+function useProviderFilter(
+  connections: ReadonlyArray<{ provider?: unknown }>,
+  providerFromUrl?: string,
+  onChange?: (value: string) => void
+) {
+  const [savedProviderFilter, setSavedProviderFilter] = useState(() =>
+    typeof window === "undefined" ? "all" : readLimitsPreference(LS_PROVIDER_FILTER)
+  );
+  const providerOptions = useMemo(
+    () => buildProviderOptions(connections, compareTr),
+    [connections]
+  );
+  const linkedProvider =
+    providerFromUrl && (providerOptions.includes(providerFromUrl) ? providerFromUrl : "all");
+
+  const handleSetProviderFilter = useCallback(
+    (value: string) => {
+      setSavedProviderFilter(value);
+      try {
+        localStorage.setItem(LS_PROVIDER_FILTER, value);
+      } catch {
+        /* ignore */
+      }
+      onChange?.(value);
+    },
+    [onChange]
+  );
+
+  return {
+    providerFilter: linkedProvider || savedProviderFilter,
+    providerOptions,
+    handleSetProviderFilter,
+  };
 }
 
 /** Toggle chip for the quota filters (purchase type / tier / env): the kit ToggleChip. */
@@ -232,6 +269,8 @@ function skipsQuotaFetch(
 export default function ProviderLimits({
   showFilters = true,
   autoRefreshInterval = 0,
+  providerFilterFromUrl,
+  onProviderFilterChange,
 }: ProviderLimitsProps) {
   const clockNow = useQuotaClock();
   const t = useTranslations("usage");
@@ -278,10 +317,6 @@ export default function ProviderLimits({
   const [envFilter, setEnvFilter] = useState<string>(() => {
     if (typeof window === "undefined") return "all";
     return readLimitsPreference(LS_ENV_FILTER);
-  });
-  const [providerFilter, setProviderFilter] = useState<string>(() => {
-    if (typeof window === "undefined") return "all";
-    return readLimitsPreference(LS_PROVIDER_FILTER);
   });
   const { layoutMode, selectLayout } = useQuotaLayout();
   const { canRequestLive, scheduleLiveRetry } = useAutomaticQuotaRequests(layoutMode);
@@ -682,6 +717,12 @@ export default function ProviderLimits({
     return counts;
   }, [sortedConnections]);
 
+  const { providerFilter, providerOptions, handleSetProviderFilter } = useProviderFilter(
+    sortedConnections,
+    providerFilterFromUrl,
+    onProviderFilterChange
+  );
+
   const visibleConnections = useMemo(() => {
     const filtered = sortedConnections.filter((conn) =>
       matchesVisibleQuotaConnection(
@@ -738,14 +779,6 @@ export default function ProviderLimits({
     visibleQuotaData,
   ]);
 
-  // Distinct provider keys present in the current connection set (after the
-  // upstream OAuth/api-key + USAGE_SUPPORTED_PROVIDERS filter), sorted via
-  // the i18n-aware comparator so the dropdown follows the locale's collation.
-  const providerOptions = useMemo(
-    () => buildProviderOptions(sortedConnections, compareTr),
-    [sortedConnections]
-  );
-
   // Auto-fetch LIVE quota on open for visible connections that have no cached
   // quota yet (e.g. a Codex account whose access_token expired — its per-connection
   // live fetch refreshes the token serialized/cascade-safe and surfaces real quota).
@@ -787,15 +820,6 @@ export default function ProviderLimits({
     setEnvFilter(value);
     try {
       localStorage.setItem(LS_ENV_FILTER, value);
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
-  const handleSetProviderFilter = useCallback((value: string) => {
-    setProviderFilter(value);
-    try {
-      localStorage.setItem(LS_PROVIDER_FILTER, value);
     } catch {
       /* ignore */
     }

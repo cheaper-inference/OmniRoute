@@ -88,7 +88,8 @@ export async function POST(request: Request) {
     }
 
     clearLoginAttempts(attempt.lockoutKey);
-    const token = await mintDashboardSessionToken(secret);
+    // A passkey-started login keeps its passkey claim; mint ignores a non-string value.
+    const token = await mintDashboardSessionToken(secret, { passkeyId: pending.passkeyId });
     cookieStore.set(DASHBOARD_SESSION_COOKIE, token, sessionCookieOptions(secure));
     cookieStore.set(MFA_PENDING_COOKIE, "", mfaPendingCookieOptions(secure, 0));
 

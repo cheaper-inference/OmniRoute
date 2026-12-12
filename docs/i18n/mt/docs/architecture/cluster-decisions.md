@@ -4,9 +4,7 @@
 
 ---
 
-**Status:** proposta (qed tistenna r-rieżami ta’ @diegosouzapw)
-**Data:** 2026-06-20
-**Referenzi:** [#3932](https://github.com/diegosouzapw/OmniRoute/issues/3932), PR #4381
+**Status:** proposta (li qed jistennew ir-reviżjoni ta' @diegosouzapw)** Data:** 2026-06-20** Refs:** [#3932](https://github.com/cheaper-inference/OmniRoute/issues/3932), PR #4381
 
 ## Fil-qosor
 

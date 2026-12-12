@@ -9,6 +9,7 @@ export async function getCodeBuddyCnUsage(
   _providerSpecificData?: unknown
 ): Promise<CodeBuddyUsageResult> {
   return fetchCodeBuddyQuotaFromEndpoint(accessToken, apiKey, {
+    provider: "codebuddy-cn",
     url: CN_USAGE_URL,
     userAgent: CODEBUDDY_CN_USER_AGENT,
     ideType: "CLI",

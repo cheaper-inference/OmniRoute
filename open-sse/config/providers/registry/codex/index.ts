@@ -28,6 +28,23 @@ export const codexProvider: RegistryEntry = {
     tokenUrl: "https://auth.openai.com/oauth/token",
   },
   models: [
+    // Default Codex windows: https://learn.chatgpt.com/docs/models
+    {
+      id: "gpt-6.2-sol",
+      name: "GPT 6.2 Sol",
+      ...GPT_5_6_CODEX_CAPABILITIES,
+      contextLength: 500000,
+      maxInputTokens: 500000,
+      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
+    },
+    {
+      id: "gpt-6.2-astra",
+      name: "GPT 6.2 Astra",
+      ...GPT_5_6_CODEX_CAPABILITIES,
+      contextLength: 272000,
+      maxInputTokens: 272000,
+      supportedThinkingEfforts: ["low", "medium", "high", "xhigh", "max"],
+    },
     // Astra shares GPT-5.6's Codex limits: the live OAuth catalog reports
     // max_context_window=872000 (context_window=272000 is the pricing tier).
     { id: "gpt-6-astra", name: "GPT 6 Astra", ...GPT_5_6_CODEX_CAPABILITIES },

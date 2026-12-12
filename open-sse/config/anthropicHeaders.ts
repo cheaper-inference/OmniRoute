@@ -12,9 +12,10 @@ import { modelSupportsContext1mBeta } from "../config/context1m.ts";
 import { usesCcWireImage } from "../services/ccWireImageBuiltins.ts";
 
 export const ANTHROPIC_VERSION_HEADER = "2023-06-01";
+const CLAUDE_CODE_BETA = "claude-code-20250219";
 
 const ANTHROPIC_BETA_BASE = Object.freeze([
-  "claude-code-20250219",
+  CLAUDE_CODE_BETA,
   "oauth-2025-04-20",
   "interleaved-thinking-2025-05-14",
   "context-management-2025-06-27",
@@ -37,7 +38,7 @@ export const ANTHROPIC_BETA_FULL = ANTHROPIC_BETA_BASE.join(",");
 // Plain API-key requests do not use the Claude Code wire protocol or OAuth.
 // Keep those identity betas in the full/OAuth sets, not in the API defaults.
 export const ANTHROPIC_BETA_API_KEY = ANTHROPIC_BETA_BASE.filter(
-  (beta) => beta !== "oauth-2025-04-20" && beta !== "claude-code-20250219"
+  (beta) => beta !== "oauth-2025-04-20" && beta !== CLAUDE_CODE_BETA
 ).join(",");
 export const ANTHROPIC_BETA_CLAUDE_OAUTH = [
   ...ANTHROPIC_BETA_BASE.slice(0, 3),
@@ -439,6 +440,28 @@ function uniqueCommaValues(values: Array<string | undefined | null>): string[] {
         .filter(Boolean)
     ),
   ];
+}
+
+/** Remove the Claude Code header identity from the merged official API-key request. */
+export function stripClaudeCodeIdentityHeaders(headers: Record<string, string>): void {
+  const betaValues: string[] = [];
+  for (const name of Object.keys(headers)) {
+    switch (name.toLowerCase()) {
+      case "anthropic-beta":
+        betaValues.push(headers[name]);
+        delete headers[name];
+        break;
+      case "x-app":
+      case "anthropic-dangerous-direct-browser-access":
+        delete headers[name];
+        break;
+    }
+  }
+
+  const beta = uniqueCommaValues(betaValues).filter(
+    (flag) => flag.toLowerCase() !== CLAUDE_CODE_BETA
+  );
+  if (beta.length > 0) headers["anthropic-beta"] = beta.join(",");
 }
 
 /**

@@ -11,8 +11,9 @@
 // here, not derived, because no catalog holds the plan. Everything the rail draws lives in
 // LTS_RAIL_COPY: it is both the drawn text and what the outlining step shapes
 // (scripts/docs/readme-outline.mjs). Version strings stay real text on the mono subset; the rest
-// is Switzer drawn as outlines.
+// is Inter drawn as outlines.
 import { realpathSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { outlineSvg } from "./readme-outline.mjs";
 import { svgOpen, esc, afterKicker } from "./readme-diagram-theme.mjs";
 

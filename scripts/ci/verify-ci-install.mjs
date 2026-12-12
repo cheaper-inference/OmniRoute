@@ -7,10 +7,8 @@ import { resolve } from "node:path";
 
 import { realpathSync } from "node:fs";
 
-function verifyDirectDependencyVersions(root) {
+function verifyDirectDependencyVersions(root, lock) {
   const manifest = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
-  const lockText = readFileSync(resolve(root, "package-lock.json"), "utf8");
-  const lock = JSON.parse(lockText);
   assert.ok([2, 3].includes(lock.lockfileVersion), "unsupported dependency lockfile version");
   assert.ok(lock.packages?.[""], "missing root dependency lockfile entry");
   const declared = { ...manifest.dependencies, ...manifest.devDependencies };
@@ -35,16 +33,14 @@ function verifyDirectDependencyVersions(root) {
       `${name}: installed version differs from lockfile (expected ${locked.version})`
     );
   }
-  return {
-    status: "PASS",
-    checked: entries.length,
-    lockfileSha256: createHash("sha256").update(lockText).digest("hex"),
-  };
+  return entries.length;
 }
 
 /** Version parity and native operations do not replace a clean-install receipt. */
 export function verifyCiInstall(root = process.cwd()) {
-  const dependencies = verifyDirectDependencyVersions(root);
+  const lockText = readFileSync(resolve(root, "package-lock.json"), "utf8");
+  const lock = JSON.parse(lockText);
+  const checked = verifyDirectDependencyVersions(root, lock);
   const requireFromRoot = createRequire(resolve(root, "package.json"));
   const Database = requireFromRoot("better-sqlite3");
   const database = new Database(":memory:");
@@ -60,10 +56,41 @@ export function verifyCiInstall(root = process.cwd()) {
     typeof transformed.code === "string" && transformed.code.length > 0,
     "esbuild native transform produced no output"
   );
+  const swc = requireFromRoot("@swc/core");
+  assert.ok(swc.getBinaryMetadata().target, "SWC native binding is missing");
+  assert.ok(
+    swc.transformSync("const value: number = 1;", { jsc: { parser: { syntax: "typescript" } } })
+      .code,
+    "SWC native transform produced no output"
+  );
+  // Load the platform binding directly. The JS wrapper can install a fallback
+  // using npm when the expected binary is missing.
+  const linuxSuffix = process.report.getReport().header.glibcVersionRuntime ? "-gnu" : "-musl";
+  const resolverPath = Object.keys(lock.packages).find((path) => {
+    const entry = lock.packages[path];
+    return (
+      path.startsWith("node_modules/@unrs/resolver-binding-") &&
+      entry.optional &&
+      entry.os?.includes(process.platform) &&
+      entry.cpu?.includes(process.arch) &&
+      (process.platform !== "linux" || path.includes(linuxSuffix))
+    );
+  });
+  assert.ok(resolverPath, "unrs-resolver has no locked native binding for this platform");
+  const { ResolverFactory } = requireFromRoot(resolve(root, resolverPath));
+  const resolved = new ResolverFactory({}).sync(root, "esbuild");
+  assert.equal(resolved.path, requireFromRoot.resolve("esbuild"), "unrs-resolver failed");
+
   return {
-    dependencies,
+    dependencies: {
+      status: "PASS",
+      checked,
+      lockfileSha256: createHash("sha256").update(lockText).digest("hex"),
+    },
     sqlite: "PASS",
     esbuild: "PASS",
+    swc: "PASS",
+    unrsResolver: "PASS",
     node: process.version,
     abi: process.versions.modules,
   };
