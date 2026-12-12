@@ -26,6 +26,11 @@ import {
 
 const EPHEMERAL = { type: "ephemeral" };
 
+/** Numeric history over OpenAI's 1024-token automatic-cache minimum (~1.9k exact tokens). */
+const CACHED_HISTORY = Array.from({ length: 200 }, (_, i) => `row ${i}: value-${i * 7919}`).join(
+  "\n"
+);
+
 function claudeCtx(body: Record<string, unknown>): CachingContext {
   return detectCachingContext(body, { provider: "claude", targetFormat: "claude" });
 }
@@ -127,6 +132,23 @@ test("Claude target with no markers protects history before the current turn", (
 });
 
 test("automatic-prefix chat provider with no markers protects history before the current turn", () => {
+  // Over OpenAI's 1024-token automatic-cache minimum: the provider can hold the prefix.
+  const body = {
+    messages: [
+      { role: "user", content: "a" },
+      { role: "assistant", content: "b" },
+      { role: "tool", tool_call_id: "c1", content: CACHED_HISTORY },
+      { role: "user", content: "e" },
+    ],
+  };
+  const ctx = openaiCtx(body);
+  assert.equal(ctx.usesAutomaticPrefixCaching, true);
+  assert.equal(resolveProtectedMessagePrefix(body, ctx), 2);
+});
+
+test("automatic-prefix provider below the cache minimum protects nothing", () => {
+  // OpenAI caches nothing under 1024 tokens, so there is no cached prefix to protect and
+  // the engines must stay free to compress the history (api-key-compression-engines).
   const body = {
     messages: [
       { role: "user", content: "a" },
@@ -136,8 +158,7 @@ test("automatic-prefix chat provider with no markers protects history before the
     ],
   };
   const ctx = openaiCtx(body);
-  assert.equal(ctx.usesAutomaticPrefixCaching, true);
-  assert.equal(resolveProtectedMessagePrefix(body, ctx), 2);
+  assert.equal(resolveProtectedMessagePrefix(body, ctx), 0);
 });
 
 test("caching provider with no assistant message has nothing to protect", () => {
@@ -327,6 +348,39 @@ test("guard: a non-caching provider is compressed exactly as before", async () =
   assert.equal(guarded.stats?.cachePrefixGuard, undefined);
   const early = ((guarded.body.messages as Msg[])[2].content as Msg[])[0].content as string;
   assert.ok(early.length < LONG.length, "old tool results are still truncated");
+});
+
+test("guard: an automatic-prefix request below the cache minimum compresses in full", async () => {
+  // The api-key-compression-engines regression: a ~500-token OpenAI request can never be
+  // cached upstream, so the guard must not block the engines from compressing history.
+  const table = JSON.stringify(
+    Array.from({ length: 16 }, (_, index) => ({
+      recordIdentifier: index,
+      descriptionForThisRecord: `Row ${index}`,
+      ownerForThisRecord: "research",
+    }))
+  );
+  const body = {
+    model: "gpt-4.1",
+    messages: [
+      { role: "user", content: "Please help with this request. Keep this spacing." },
+      { role: "assistant", content: table },
+      { role: "user", content: "Compare the records." },
+    ],
+  };
+  const seen: unknown[][] = [];
+  const guarded = guardCachedPrefixCompression(
+    async (input) => {
+      seen.push(input.messages as unknown[]);
+      return runLite("openai", "openai")(input);
+    },
+    { cachingContext: openaiCtx(body), mode: "stacked" }
+  );
+
+  const result = await guarded(body);
+
+  assert.equal(seen[0].length, body.messages.length, "the engines see every message");
+  assert.equal(result.stats?.cachePrefixGuard, undefined);
 });
 
 test("guard: a Responses input body is passed through untouched", async () => {

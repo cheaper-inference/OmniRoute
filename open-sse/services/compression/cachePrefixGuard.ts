@@ -14,8 +14,14 @@
  * @exports resolveProtectedMessagePrefix, guardCachedPrefixCompression
  */
 
+import { automaticPrefixMinCacheTokens } from "../../utils/cacheControlPolicy.ts";
+import { jsonLengthStrippingBase64DataUris } from "../../utils/jsonSize.ts";
 import type { CachingContext } from "./cachingAware.ts";
 import { estimateCompressionTokens } from "./stats.ts";
+import {
+  countTextTokens,
+  MAX_EXACT_TOKEN_COUNT_CHARS,
+} from "../../../src/shared/utils/tiktokenCounter.ts";
 import type {
   CachePrefixGuardStats,
   CompressionMode,
@@ -51,11 +57,28 @@ function currentTurnStart(messages: unknown[]): number {
 }
 
 /**
+ * Whether a marker-free request is large enough for the provider's automatic prefix cache
+ * to hold anything. OpenAI-family providers cache nothing below their documented minimum,
+ * so a smaller request has no cached prefix to protect and blocking compression would only
+ * waste it (api-key-compression-engines regression). The exact tokenizer matters here: the
+ * chars/4 heuristic undercounts numeric and JSON-heavy text by ~2x and would wrongly treat
+ * a cacheable request as cold. Bodies too large for the exact tokenizer count as cacheable —
+ * their linear estimate already exceeds every provider minimum.
+ */
+function isAutomaticPrefixRequestCacheable(body: JsonRecord, provider: string | null): boolean {
+  const minTokens = automaticPrefixMinCacheTokens(provider);
+  if (minTokens == null) return true;
+  if (jsonLengthStrippingBase64DataUris(body) > MAX_EXACT_TOKEN_COUNT_CHARS) return true;
+  return countTextTokens(JSON.stringify(body), { provider }) >= minTokens;
+}
+
+/**
  * Number of leading `messages` that must reach the provider byte-identical to the client's.
  *
  * - top-level `cache_control` (automatic caching) → all messages;
  * - else the last message carrying a breakpoint (on the message or any content block) → through it;
- * - else (caching provider, no markers) → everything before the current turn.
+ * - else (caching provider, no markers) → everything before the current turn, unless the
+ *   provider's automatic prefix cache cannot hold a prompt this small (nothing to protect).
  *
  * Returns 0 for non-caching providers and for bodies without a `messages` array.
  */
@@ -69,6 +92,12 @@ export function resolveProtectedMessagePrefix(
   if (body.cache_control !== undefined && body.cache_control !== null) return messages.length;
   for (let i = messages.length - 1; i >= 0; i--) {
     if (hasMarker(messages[i])) return i + 1;
+  }
+  if (
+    cachingContext.usesAutomaticPrefixCaching &&
+    !isAutomaticPrefixRequestCacheable(body, cachingContext.provider)
+  ) {
+    return 0;
   }
   return currentTurnStart(messages);
 }
