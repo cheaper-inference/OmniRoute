@@ -439,18 +439,24 @@ export function geminiToClaudeResponse(chunk, state) {
       usageMeta.promptTokenCount >= 0
         ? usageMeta.promptTokenCount
         : previousRawInput;
-    const candidatesTokens =
+    // A count a snapshot omits keeps its last reported value. previousUsage.output_tokens
+    // already holds candidates + thoughts, so the two are carried separately.
+    if (
       typeof usageMeta.candidatesTokenCount === "number" &&
       Number.isFinite(usageMeta.candidatesTokenCount) &&
       usageMeta.candidatesTokenCount >= 0
-        ? usageMeta.candidatesTokenCount
-        : (previousUsage?.output_tokens ?? 0);
-    const thoughtsTokens =
+    ) {
+      state.geminiCandidatesTokens = usageMeta.candidatesTokenCount;
+    }
+    if (
       typeof usageMeta.thoughtsTokenCount === "number" &&
       Number.isFinite(usageMeta.thoughtsTokenCount) &&
       usageMeta.thoughtsTokenCount >= 0
-        ? usageMeta.thoughtsTokenCount
-        : 0;
+    ) {
+      state.geminiThoughtsTokens = usageMeta.thoughtsTokenCount;
+    }
+    const candidatesTokens = state.geminiCandidatesTokens ?? 0;
+    const thoughtsTokens = state.geminiThoughtsTokens ?? 0;
     const hasCachedCount = Object.prototype.hasOwnProperty.call(
       usageMeta,
       "cachedContentTokenCount"
