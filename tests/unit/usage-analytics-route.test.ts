@@ -1056,3 +1056,90 @@ test("GET /api/usage/analytics bills a failed credit-metered request only by its
   assert.equal(body.byApiKey.length, 1);
   assertClose(body.byApiKey[0].cost, 0.01);
 });
+
+test("GET /api/usage/analytics filters between API billing and subscription billing (OAuth Codex, Claude Code, and direct API)", async () => {
+  await localDb.updatePricing({
+    openai: { "gpt-4o": { input: 2.5, output: 10 } },
+    codex: { "gpt-5.5": { input: 10, output: 20 } },
+    claude: { "claude-opus-5": { input: 15, output: 15 } },
+  });
+  const db = core.getDbInstance();
+  const nowIso = new Date().toISOString();
+
+  // Seed provider connections to test auth_type-aware classification on dual-auth providers
+  db.prepare(
+    `INSERT INTO provider_connections (id, provider, auth_type, name, is_active, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 1, ?, ?)`
+  ).run("conn-openai-api", "openai", "apikey", "OpenAI API", nowIso, nowIso);
+  db.prepare(
+    `INSERT INTO provider_connections (id, provider, auth_type, name, is_active, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 1, ?, ?)`
+  ).run("conn-codex-oauth", "codex", "oauth", "Codex OAuth", nowIso, nowIso);
+  db.prepare(
+    `INSERT INTO provider_connections (id, provider, auth_type, name, is_active, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 1, ?, ?)`
+  ).run("conn-codex-apikey", "codex", "apikey", "Codex Metered Key", nowIso, nowIso);
+  db.prepare(
+    `INSERT INTO provider_connections (id, provider, auth_type, name, is_active, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 1, ?, ?)`
+  ).run("conn-claude-oauth", "claude", "oauth", "Claude Code", nowIso, nowIso);
+
+  const insertUsage = db.prepare(
+    `INSERT INTO usage_history (provider, model, connection_id, api_key_id, api_key_name, tokens_input, tokens_output, success, latency_ms, timestamp)
+     VALUES (?, ?, ?, 'k1', 'Main Key', ?, ?, 1, 200, ?)`
+  );
+  // OpenAI direct API: 1M input @ $2.50 = $2.50
+  insertUsage.run("openai", "gpt-4o", "conn-openai-api", 1_000_000, 0, nowIso);
+  // Codex API-key connection (metered): 1M input @ $10.00 = $10.00
+  insertUsage.run("codex", "gpt-5.5", "conn-codex-apikey", 1_000_000, 0, nowIso);
+  // Codex OAuth subscription: 1M output @ $20.00 = $20.00
+  insertUsage.run("codex", "gpt-5.5", "conn-codex-oauth", 0, 1_000_000, nowIso);
+  // Claude Code OAuth subscription: 1M input @ $15.00 = $15.00
+  insertUsage.run("claude", "claude-opus-5", "conn-claude-oauth", 1_000_000, 0, nowIso);
+
+  const allRes = await analyticsRoute.GET(
+    makeRequest("http://localhost/api/usage/analytics?range=7d&includeFlatRateEstimates=true")
+  );
+  const allBody = await allRes.json();
+  assert.equal(allRes.status, 200);
+  assert.equal(allBody.billingType, "all");
+  assert.equal(allBody.summary.totalRequests, 4);
+  assertClose(allBody.summary.totalCost, 47.5);
+
+  const apiRes = await analyticsRoute.GET(
+    makeRequest(
+      "http://localhost/api/usage/analytics?range=7d&includeFlatRateEstimates=true&billingType=api"
+    )
+  );
+  const apiBody = await apiRes.json();
+  assert.equal(apiRes.status, 200);
+  assert.equal(apiBody.billingType, "api");
+  assert.equal(apiBody.summary.totalRequests, 2);
+  // OpenAI API ($2.50) + Codex API-key ($10.00) = $12.50; Codex OAuth and Claude Code excluded
+  assertClose(apiBody.summary.totalCost, 12.5);
+  assert.equal(
+    apiBody.byProvider.some((row: { provider: string }) => row.provider === "Claude Code"),
+    false
+  );
+
+  const subRes = await analyticsRoute.GET(
+    makeRequest(
+      "http://localhost/api/usage/analytics?range=7d&includeFlatRateEstimates=true&billingType=subscription"
+    )
+  );
+  const subBody = await subRes.json();
+  assert.equal(subRes.status, 200);
+  assert.equal(subBody.billingType, "subscription");
+  assert.equal(subBody.summary.totalRequests, 2);
+  // Codex OAuth ($20.00) + Claude Code OAuth ($15.00) = $35.00
+  assertClose(subBody.summary.totalCost, 35);
+  assert.equal(
+    subBody.byProvider.some((row: { provider: string }) => row.provider === "OpenAI"),
+    false
+  );
+
+  const invalidRes = await analyticsRoute.GET(
+    makeRequest("http://localhost/api/usage/analytics?billingType=bogus")
+  );
+  assert.equal(invalidRes.status, 400);
+});
