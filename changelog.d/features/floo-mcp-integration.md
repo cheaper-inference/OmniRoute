@@ -1,0 +1,1 @@
+- **docs(integrations):** Add a Floo MCP integration guide covering the Floo remote MCP server (Streamable HTTP, Bearer `FLOO_KEY` auth) for deploying and running production web apps, linked from the integrations index.

@@ -23,6 +23,20 @@ Convert documents, PDFs, images, and web pages to markdown using the Microsoft M
   npm run mcp:markitdown:http
   ```
 
+### Floo MCP Server
+
+Build and run production web apps with your agent using the Floo remote MCP server: hosting, Postgres, auth, scheduled jobs, and storage, managed through MCP.
+
+- **Status**: ✅ Available
+- **Type**: Remote MCP Server (Streamable HTTP)
+- **Documentation**: [FLOO_MCP.md](./FLOO_MCP.md)
+- **Quick Start**:
+  ```bash
+  export FLOO_KEY="your-floo-api-key"
+  # Add https://api.getfloo.com/mcp as a remote MCP server in your client,
+  # with the header: Authorization: Bearer $FLOO_KEY
+  ```
+
 ## Adding New Integrations
 
 To add a new external MCP server integration:
