@@ -3049,6 +3049,7 @@
     "videoDescription": "Cipta video dengan AnimateDiff, Stable Video Diffusion melalui ComfyUI atau SD WebUI.",
     "musicDescription": "Gubah muzik menggunakan Stable Audio Open atau MusicGen melalui ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Pembenaman",
       "image": "Imej",
       "imageToText": "Imej ke Teks",

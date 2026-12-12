@@ -3049,6 +3049,7 @@
     "videoDescription": "สร้างวิดีโอด้วย AnimateDiff, Stable Video Diffusion ผ่าน ComfyUI หรือ SD WebUI",
     "musicDescription": "แต่งเพลงโดยใช้ Stable Audio Open หรือ MusicGen ผ่าน ComfyUI",
     "kinds": {
+      "llm": "LLM",
       "embedding": "การฝังข้อมูล",
       "image": "รูปภาพ",
       "imageToText": "รูปภาพเป็นข้อความ",

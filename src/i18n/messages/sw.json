@@ -3049,6 +3049,7 @@
     "videoDescription": "Unda video kwa AnimateDiff, Stable Video Diffusion kupitia ComfyUI au SD WebUI.",
     "musicDescription": "Tunga muziki ukitumia Stable Audio Open au MusicGen kupitia ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Kupachika",
       "image": "Picha",
       "imageToText": "Picha kwenda Maandishi",

@@ -3049,6 +3049,7 @@
     "videoDescription": "Cruthaigh físeáin le AnimateDiff, Stable Video Diffusion trí ComfyUI nó SD WebUI.",
     "musicDescription": "Cum ceol ag baint úsáide as Stable Audio Open nó MusicGen trí ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Leabú",
       "image": "Íomhá",
       "imageToText": "Íomhá go Téacs",

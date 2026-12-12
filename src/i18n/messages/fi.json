@@ -3049,6 +3049,7 @@
     "videoDescription": "Luo videoita käyttäen AnimateDiffiä tai Stable Video Diffusionia ComfyUI:n tai SD WebUI:n kautta.",
     "musicDescription": "Sävellä musiikkia käyttäen Stable Audio Openia tai MusicGeniä ComfyUI:n kautta.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Upotus",
       "image": "Kuva",
       "imageToText": "Kuva tekstiksi",

@@ -3049,6 +3049,7 @@
     "videoDescription": "Tạo video bằng AnimateDiff, Stable Video Diffusion qua ComfyUI hoặc SD WebUI.",
     "musicDescription": "Soạn nhạc sử dụng Stable Audio Open hoặc MusicGen qua ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Nhúng",
       "image": "Hình ảnh",
       "imageToText": "Hình ảnh sang văn bản",

@@ -3049,6 +3049,7 @@
     "videoDescription": "Vytvářejte videa pomocí AnimateDiff, Stable Video Diffusion přes ComfyUI nebo SD WebUI.",
     "musicDescription": "Skládejte hudbu pomocí Stable Audio Open nebo MusicGen přes ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Vkládání",
       "image": "Obrázek",
       "imageToText": "Obrázek na text",

@@ -3049,6 +3049,7 @@
     "videoDescription": "יצירת סרטונים באמצעות AnimateDiff ו-Stable Video Diffusion דרך ComfyUI או SD WebUI.",
     "musicDescription": "הלחנת מוזיקה באמצעות Stable Audio Open או MusicGen דרך ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "הטמעה",
       "image": "תמונה",
       "imageToText": "תמונה לטקסט",

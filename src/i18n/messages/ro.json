@@ -3049,6 +3049,7 @@
     "videoDescription": "Creați videoclipuri cu AnimateDiff, Stable Video Diffusion prin ComfyUI sau SD WebUI.",
     "musicDescription": "Compuneți muzică folosind Stable Audio Open sau MusicGen prin ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Încorporare",
       "image": "Imagine",
       "imageToText": "Imagine în text",

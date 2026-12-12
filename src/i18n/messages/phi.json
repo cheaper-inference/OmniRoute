@@ -3049,6 +3049,7 @@
     "videoDescription": "Gumawa ng mga video gamit ang AnimateDiff, Stable Video Diffusion sa pamamagitan ng ComfyUI o SD WebUI.",
     "musicDescription": "Lumikha ng musika gamit ang Stable Audio Open o MusicGen sa pamamagitan ng ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Pag-embed",
       "image": "Larawan",
       "imageToText": "Larawan sa Teksto",

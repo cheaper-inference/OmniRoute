@@ -3049,6 +3049,7 @@
     "videoDescription": "Ṣẹ̀dá àwọn fídíò pẹ̀lú AnimateDiff, Stable Video Diffusion nípasẹ̀ ComfyUI tàbí SD WebUI.",
     "musicDescription": "Ṣẹ̀dá orin nípa lílo Stable Audio Open tàbí MusicGen nípasẹ̀ ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Ìfìmọ́nú",
       "image": "Àwòrán",
       "imageToText": "Àwòrán sí Ọ̀rọ̀",

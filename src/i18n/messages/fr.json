@@ -3049,6 +3049,7 @@
     "videoDescription": "Créez des vidéos avec AnimateDiff, Stable Video Diffusion via ComfyUI ou SD WebUI.",
     "musicDescription": "Composez de la musique avec Stable Audio Open ou MusicGen via ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Vectorisation",
       "image": "Image",
       "imageToText": "Image vers texte",

@@ -3049,6 +3049,7 @@
     "videoDescription": "Ƙirƙiri bidiyoyi da AnimateDiff, Stable Video Diffusion ta hanyar ComfyUI ko SD WebUI.",
     "musicDescription": "Tsara kiɗa ta amfani da Stable Audio Open ko MusicGen ta hanyar ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Sakawa",
       "image": "Hoto",
       "imageToText": "Hoto zuwa Rubutu",

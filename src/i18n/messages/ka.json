@@ -3049,6 +3049,7 @@
     "videoDescription": "შექმენით ვიდეოები AnimateDiff-ისა და Stable Video Diffusion-ის გამოყენებით, ComfyUI-ის ან SD WebUI-ის მეშვეობით.",
     "musicDescription": "შექმენით მუსიკა Stable Audio Open-ის ან MusicGen-ის გამოყენებით, ComfyUI-ის მეშვეობით.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "ემბედინგი",
       "image": "სურათი",
       "imageToText": "სურათის ტექსტად გარდაქმნა",

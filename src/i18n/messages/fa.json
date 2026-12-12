@@ -3049,6 +3049,7 @@
     "videoDescription": "با AnimateDiff و Stable Video Diffusion از طریق ComfyUI یا SD WebUI ویدیو بسازید.",
     "musicDescription": "با استفاده از Stable Audio Open یا MusicGen از طریق ComfyUI موسیقی بسازید.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "جاسازی",
       "image": "تصویر",
       "imageToText": "تصویر به متن",

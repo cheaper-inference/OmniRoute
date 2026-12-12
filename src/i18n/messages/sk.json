@@ -3049,6 +3049,7 @@
     "videoDescription": "Vytvárajte videá pomocou AnimateDiff, Stable Video Diffusion cez ComfyUI alebo SD WebUI.",
     "musicDescription": "Komponujte hudbu pomocou Stable Audio Open alebo MusicGen cez ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Vektorová reprezentácia",
       "image": "Obrázok",
       "imageToText": "Obrázok na text",

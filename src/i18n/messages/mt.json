@@ -3049,6 +3049,7 @@
     "videoDescription": "Oħloq vidjows b’AnimateDiff, Stable Video Diffusion permezz ta’ ComfyUI jew SD WebUI.",
     "musicDescription": "Ikkomponi mużika billi tuża Stable Audio Open jew MusicGen permezz ta’ ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Inkorporazzjoni",
       "image": "Immaġni",
       "imageToText": "Minn Immaġni għal Test",

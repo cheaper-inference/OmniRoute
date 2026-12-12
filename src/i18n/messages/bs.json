@@ -3049,6 +3049,7 @@
     "videoDescription": "Kreirajte video zapise pomoću AnimateDiff, Stable Video Diffusion putem ComfyUI ili SD WebUI.",
     "musicDescription": "Komponujte muziku koristeći Stable Audio Open ili MusicGen putem ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Ugrađivanje",
       "image": "Slika",
       "imageToText": "Slika u tekst",

@@ -3049,6 +3049,7 @@
     "videoDescription": "ComfyUIまたはSD WebUI経由でAnimateDiff、Stable Video Diffusionを使用して動画を作成します。",
     "musicDescription": "ComfyUI経由でStable Audio OpenまたはMusicGenを使用して音楽を作曲します。",
     "kinds": {
+      "llm": "LLM",
       "embedding": "埋め込み",
       "image": "画像",
       "imageToText": "画像からテキスト",

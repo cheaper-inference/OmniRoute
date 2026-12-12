@@ -3049,6 +3049,7 @@
     "videoDescription": "ComfyUI یا SD WebUI کے ذریعے AnimateDiff اور Stable Video Diffusion کے ساتھ ویڈیوز بنائیں۔",
     "musicDescription": "ComfyUI کے ذریعے Stable Audio Open یا MusicGen کا استعمال کرتے ہوئے موسیقی ترتیب دیں۔",
     "kinds": {
+      "llm": "LLM",
       "embedding": "ایمبیڈنگ",
       "image": "تصویر",
       "imageToText": "تصویر سے متن",

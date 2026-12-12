@@ -3049,6 +3049,7 @@
     "videoDescription": "Izveidojiet videoklipus ar AnimateDiff vai Stable Video Diffusion, izmantojot ComfyUI vai SD WebUI.",
     "musicDescription": "Komponējiet mūziku ar Stable Audio Open vai MusicGen, izmantojot ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Iegulšana",
       "image": "Attēls",
       "imageToText": "Attēla pārvēršana tekstā",

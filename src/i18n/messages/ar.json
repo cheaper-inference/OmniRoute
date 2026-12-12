@@ -3049,6 +3049,7 @@
     "videoDescription": "أنشئ مقاطع فيديو باستخدام AnimateDiff أو Stable Video Diffusion عبر ComfyUI أو SD WebUI.",
     "musicDescription": "قم بتأليف الموسيقى باستخدام Stable Audio Open أو MusicGen عبر ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "التضمين",
       "image": "صورة",
       "imageToText": "صورة إلى نص",

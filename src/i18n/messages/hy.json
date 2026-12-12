@@ -3049,6 +3049,7 @@
     "videoDescription": "Ստեղծեք տեսանյութեր AnimateDiff-ի կամ Stable Video Diffusion-ի միջոցով՝ օգտագործելով ComfyUI կամ SD WebUI։",
     "musicDescription": "Ստեղծեք երաժշտություն Stable Audio Open-ի կամ MusicGen-ի միջոցով՝ օգտագործելով ComfyUI։",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Էմբեդինգ",
       "image": "Պատկեր",
       "imageToText": "Պատկերից տեքստ",

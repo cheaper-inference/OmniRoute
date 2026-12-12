@@ -3049,6 +3049,7 @@
     "videoDescription": "Loo videoid ComfyUI või SD WebUI kaudu, kasutades tehnoloogiaid AnimateDiff või Stable Video Diffusion.",
     "musicDescription": "Komponeeri muusikat ComfyUI kaudu, kasutades mudelit Stable Audio Open või MusicGen.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Vektorkujutus",
       "image": "Pilt",
       "imageToText": "Pildilt tekstiks",

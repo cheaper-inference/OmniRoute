@@ -3049,6 +3049,7 @@
     "videoDescription": "ComfyUI veya SD WebUI aracılığıyla AnimateDiff, Stable Video Diffusion ile videolar oluşturun.",
     "musicDescription": "ComfyUI aracılığıyla Stable Audio Open veya MusicGen kullanarak müzik besteleyin.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Gömme",
       "image": "Görsel",
       "imageToText": "Görselden Metne",

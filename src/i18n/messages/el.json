@@ -3049,6 +3049,7 @@
     "videoDescription": "Δημιουργήστε βίντεο με AnimateDiff, Stable Video Diffusion μέσω ComfyUI ή SD WebUI.",
     "musicDescription": "Συνθέστε μουσική χρησιμοποιώντας Stable Audio Open ή MusicGen μέσω ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Ενσωμάτωση",
       "image": "Εικόνα",
       "imageToText": "Εικόνα σε κείμενο",

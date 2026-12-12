@@ -3049,6 +3049,7 @@
     "videoDescription": "Kurkite vaizdo įrašus naudodami AnimateDiff, Stable Video Diffusion per ComfyUI arba SD WebUI.",
     "musicDescription": "Kurkite muziką naudodami Stable Audio Open arba MusicGen per ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Įterpinys",
       "image": "Vaizdas",
       "imageToText": "Vaizdo konvertavimas į tekstą",

@@ -3049,6 +3049,7 @@
     "videoDescription": "通過 ComfyUI 或 SD WebUI 使用 AnimateDiff、Stable Video Diffusion 建立影片。",
     "musicDescription": "通過 ComfyUI 使用 Stable Audio Open 或 MusicGen 生成音樂。",
     "kinds": {
+      "llm": "LLM",
       "embedding": "向量嵌入",
       "image": "影像",
       "imageToText": "影像轉文字",

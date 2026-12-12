@@ -3049,6 +3049,7 @@
     "videoDescription": "Skapa videor med AnimateDiff, Stable Video Diffusion via ComfyUI eller SD WebUI.",
     "musicDescription": "Komponera musik med Stable Audio Open eller MusicGen via ComfyUI.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Inbäddning",
       "image": "Bild",
       "imageToText": "Bild till text",

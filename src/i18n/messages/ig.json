@@ -3049,6 +3049,7 @@
     "videoDescription": "Jiri AnimateDiff, Stable Video Diffusion site na ComfyUI ma ọ bụ SD WebUI mepụta vidio.",
     "musicDescription": "Jiri Stable Audio Open ma ọ bụ MusicGen site na ComfyUI depụta egwu.",
     "kinds": {
+      "llm": "LLM",
       "embedding": "Nkụnye",
       "image": "Onyonyo",
       "imageToText": "Onyonyo gaa na Ederede",

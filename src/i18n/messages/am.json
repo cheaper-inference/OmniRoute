@@ -3049,6 +3049,7 @@
     "videoDescription": "AnimateDiff፣ Stable Video Diffusion፣ ComfyUI ወይም SD WebUIን በመጠቀም ቪዲዮዎችን ይፍጠሩ።",
     "musicDescription": "Stable Audio Open ወይም MusicGen ን በComfyUI በኩል በመጠቀም ሙዚቃ ይቀናብሩ።",
     "kinds": {
+      "llm": "LLM",
       "embedding": "ኢምቤዲንግ",
       "image": "ምስል",
       "imageToText": "ምስል ወደ ጽሑፍ",
