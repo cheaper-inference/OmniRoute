@@ -727,10 +727,15 @@ async function publishCombos(
         continue;
       }
       const mapped = mapComboToModelV2(combo, memberEntries, X, opts.baseURL, opts.apiFormat);
-      mapped.name = buildModelDisplayName({ rawId: mapped.name, isCombo: true });
+      mapped.name = buildModelDisplayName({
+        rawId: mapped.name,
+        isCombo: true,
+        displayName: combo.displayName,
+      });
       const comboEnrichment = lookupEnrichment(combo.id, enrichment, canonicalToAlias);
       applyEnrichment(mapped, comboEnrichment, {
         isCombo: true,
+        displayName: combo.displayName,
       });
       const comboName = comboLookupName(combo);
       const comboInferred = isFreeInferred(combo.id, comboEnrichment);
@@ -985,7 +990,11 @@ export async function collectCatalog(
     });
     if (servedCombo) {
       // From the raw id: the mapper's name already carries the provider prefix.
-      mapped.name = buildModelDisplayName({ rawId: entry.id, isCombo: true });
+      mapped.name = buildModelDisplayName({
+        rawId: entry.id,
+        isCombo: true,
+        displayName: entry.display_name,
+      });
     }
     const enrichmentEntry = lookupEnrichment(
       entry.id,
@@ -995,6 +1004,7 @@ export async function collectCatalog(
     );
     applyEnrichment(mapped, enrichmentEntry, {
       isCombo: servedCombo,
+      displayName: servedCombo ? entry.display_name : undefined,
       rawModelId: entry.id,
       providerTag: opts.providerTag,
     });

@@ -5,6 +5,8 @@ export interface OmniRouteRawModelEntry {
   id: string;
   object?: string;
   owned_by?: string;
+  /** Human-readable combo name from `/v1/models` (display-only). */
+  display_name?: string;
   root?: string | null;
   parent?: string | null;
   context_length?: number;

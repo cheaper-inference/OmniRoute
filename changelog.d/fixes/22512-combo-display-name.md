@@ -1,0 +1,1 @@
+- **fix(providers):** OpenCode plugin combos honor an explicit `displayName` instead of always rendering `combo - <slug>` ([#22512](https://github.com/cheaper-inference/OmniRoute/pull/22512)) — thanks @sau7777
