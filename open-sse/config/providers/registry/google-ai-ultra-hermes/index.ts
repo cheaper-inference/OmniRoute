@@ -10,10 +10,10 @@ import type { RegistryEntry } from "../../shared.ts";
  * `open-sse/services/googleAiUltraAuth.ts`.
  */
 export const googleAiUltraProvider: RegistryEntry = {
-  id: "google-ai-ultra",
+  id: "google-ai-ultra-hermes",
   alias: "gau",
   format: "openai",
-  executor: "google-ai-ultra",
+  executor: "google-ai-ultra-hermes",
   baseUrl: "https://generativelanguage.googleapis.com/v1beta/interactions:createPerUserQuota",
   authType: "oauth",
   authHeader: "bearer",

@@ -594,8 +594,8 @@ async function upstreamError(response: Response): Promise<Response> {
 
 export class GoogleAiUltraExecutor extends BaseExecutor {
   constructor() {
-    super("google-ai-ultra", {
-      id: "google-ai-ultra",
+    super("google-ai-ultra-hermes", {
+      id: "google-ai-ultra-hermes",
       baseUrl: INTERACTIONS_URL,
       format: FORMATS.OPENAI,
       timeoutMs: 3_600_000,
@@ -606,7 +606,7 @@ export class GoogleAiUltraExecutor extends BaseExecutor {
     credentials: Parameters<BaseExecutor["refreshCredentials"]>[0],
     log: Parameters<BaseExecutor["refreshCredentials"]>[1]
   ) {
-    return getAccessToken("google-ai-ultra", credentials, log);
+    return getAccessToken("google-ai-ultra-hermes", credentials, log);
   }
 
   override async execute(input: ExecuteInput): Promise<ExecutorExecuteResult> {
@@ -627,7 +627,7 @@ export class GoogleAiUltraExecutor extends BaseExecutor {
       } catch (error) {
         input.log?.warn?.(
           "TOKEN",
-          `google-ai-ultra proactive refresh failed: ${error instanceof Error ? error.message : String(error)}`
+          `google-ai-ultra-hermes proactive refresh failed: ${error instanceof Error ? error.message : String(error)}`
         );
       }
     }

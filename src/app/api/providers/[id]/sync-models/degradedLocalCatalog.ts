@@ -21,9 +21,9 @@ export function isDegradedLocalCatalog(
   const source =
     typeof modelsData?.source === "string" ? modelsData.source.trim().toLowerCase() : "";
   if (!(source === "local_catalog" && modelsData?.intentional !== true)) return false;
-  // google-ai-ultra has no list endpoint by design (Hermes hardcodes the same
+  // google-ai-ultra-hermes has no list endpoint by design (Hermes hardcodes the same
   // ids): its local catalog is the import, not a remote-fetch fallback.
-  return provider !== "google-ai-ultra";
+  return provider !== "google-ai-ultra-hermes";
 }
 
 /**

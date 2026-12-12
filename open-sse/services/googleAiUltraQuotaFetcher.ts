@@ -106,14 +106,24 @@ async function requestUsage(connectionId: string): Promise<GoogleAiUltraQuota | 
     providerSpecificData: psd,
   });
 
-  let token = (await getAccessToken("google-ai-ultra", credentials(false), null, null, persist)) as
-    { accessToken?: string } | string | null;
+  let token = (await getAccessToken(
+    "google-ai-ultra-hermes",
+    credentials(false),
+    null,
+    null,
+    persist
+  )) as { accessToken?: string } | string | null;
   let accessToken = typeof token === "string" ? token : token?.accessToken;
 
   for (const force of [false, true]) {
     if (force || !accessToken) {
-      token = (await getAccessToken("google-ai-ultra", credentials(true), null, null, persist)) as
-        { accessToken?: string } | string | null;
+      token = (await getAccessToken(
+        "google-ai-ultra-hermes",
+        credentials(true),
+        null,
+        null,
+        persist
+      )) as { accessToken?: string } | string | null;
       accessToken = typeof token === "string" ? token : token?.accessToken;
     }
     if (!accessToken) return null;
@@ -153,7 +163,7 @@ export function invalidateGoogleAiUltraQuotaCache(connectionId: string): void {
 }
 
 export function registerGoogleAiUltraQuotaFetcher(): void {
-  registerQuotaFetcher("google-ai-ultra", fetchGoogleAiUltraQuota);
-  registerQuotaCacheInvalidator("google-ai-ultra", invalidateGoogleAiUltraQuotaCache);
-  registerMonitorFetcher("google-ai-ultra", fetchGoogleAiUltraQuota);
+  registerQuotaFetcher("google-ai-ultra-hermes", fetchGoogleAiUltraQuota);
+  registerQuotaCacheInvalidator("google-ai-ultra-hermes", invalidateGoogleAiUltraQuotaCache);
+  registerMonitorFetcher("google-ai-ultra-hermes", fetchGoogleAiUltraQuota);
 }

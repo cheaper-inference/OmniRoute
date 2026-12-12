@@ -43,13 +43,16 @@ test("isDegradedLocalCatalog: a degraded remote-fetch fallback IS a failure (502
   assert.equal(isDegradedLocalCatalog({ source: "local_catalog", intentional: false }), true);
 });
 
-test("isDegradedLocalCatalog: google-ai-ultra local catalog imports, other providers still 502", () => {
+test("isDegradedLocalCatalog: google-ai-ultra-hermes local catalog imports, other providers still 502", () => {
   // Ultra has no list endpoint at all — Hermes hardcodes the same ids — so its
   // local catalog IS the discovery and the import must land (`intentional` stays
   // off so the dialog reports a real sync instead of "no listing").
   const ultraApi = { source: "local_catalog" as const };
-  assert.equal(isDegradedLocalCatalog(ultraApi, "google-ai-ultra"), false);
-  assert.equal(isDegradedLocalCatalog({ ...ultraApi, warning: "w" }, "google-ai-ultra"), false);
+  assert.equal(isDegradedLocalCatalog(ultraApi, "google-ai-ultra-hermes"), false);
+  assert.equal(
+    isDegradedLocalCatalog({ ...ultraApi, warning: "w" }, "google-ai-ultra-hermes"),
+    false
+  );
   assert.equal(isDegradedLocalCatalog(ultraApi), true, "without the provider it stays degraded");
   assert.equal(isDegradedLocalCatalog(ultraApi, "gemini"), true);
 });

@@ -105,6 +105,7 @@ import MorphMonoIcon from "@lobehub/icons/es/Morph/components/Mono";
 import NanoBananaColorIcon from "@lobehub/icons/es/NanoBanana/components/Color";
 import NanoBananaMonoIcon from "@lobehub/icons/es/NanoBanana/components/Mono";
 import NebiusMonoIcon from "@lobehub/icons/es/Nebius/components/Mono";
+import HermesAgentMonoIcon from "@lobehub/icons/es/HermesAgent/components/Mono";
 import NousResearchMonoIcon from "@lobehub/icons/es/NousResearch/components/Mono";
 import NovitaColorIcon from "@lobehub/icons/es/Novita/components/Color";
 import NovitaMonoIcon from "@lobehub/icons/es/Novita/components/Mono";
@@ -257,6 +258,7 @@ const LOBE_ICON_COMPONENTS = {
   Morph: { mono: MorphMonoIcon, color: MorphColorIcon },
   NanoBanana: { mono: NanoBananaMonoIcon, color: NanoBananaColorIcon },
   Nebius: { mono: NebiusMonoIcon },
+  HermesAgent: { mono: HermesAgentMonoIcon },
   NousResearch: { mono: NousResearchMonoIcon },
   Novita: { mono: NovitaMonoIcon, color: NovitaColorIcon },
   Nvidia: { mono: NvidiaMonoIcon, color: NvidiaColorIcon },
@@ -407,6 +409,8 @@ const LOBE_PROVIDER_ALIASES = {
   "muse-spark-web": "MetaAI",
   nanobanana: "NanoBanana",
   nebius: "Nebius",
+  "hermes-agent": "HermesAgent",
+  "google-ai-ultra-hermes": "HermesAgent",
   "nous-research": "NousResearch",
   nousresearch: "NousResearch",
   novita: "Novita",

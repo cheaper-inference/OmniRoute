@@ -153,7 +153,7 @@ export const googleAiUltra = {
       scope: tokens.scope,
       email: claims?.email,
       providerSpecificData: {
-        plan: "google-ai-ultra",
+        plan: "google-ai-ultra-hermes",
         sub: claims?.sub,
         dpopPrivateJwk: tokens.dpop_jwk,
         ...(tokens.dpop_nonce ? { dpopNonce: tokens.dpop_nonce } : {}),

@@ -173,7 +173,7 @@ export async function refreshGoogleAiUltraToken(
   const settings = credentials.providerSpecificData || {};
   const jwk = settings.dpopPrivateJwk as DpopPrivateJwk | undefined;
   if (!refreshToken || !jwk?.d) {
-    log?.warn?.("TOKEN_REFRESH", "google-ai-ultra: missing refresh token or DPoP key");
+    log?.warn?.("TOKEN_REFRESH", "google-ai-ultra-hermes: missing refresh token or DPoP key");
     return null;
   }
   const client = await resolveGoogleAiUltraClient();

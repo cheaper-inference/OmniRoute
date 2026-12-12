@@ -1,5 +1,5 @@
 /**
- * google-ai-ultra executor — the Interactions wire Hermes speaks.
+ * google-ai-ultra-hermes executor — the Interactions wire Hermes speaks.
  *
  * Pins the request translation (steps, system, skip-signature ahead of tools,
  * bare model ids), the non-stream response mapping and the SSE translation.

@@ -93,7 +93,7 @@ export const PROVIDERS = {
   "copilot-m365-web": copilotM365,
   // Google AI Ultra via the Hermes desktop client (PKCE + DPoP, inference on
   // generativelanguage). Distinct from `gemini`, whose key signs AI Studio.
-  "google-ai-ultra": googleAiUltra,
+  "google-ai-ultra-hermes": googleAiUltra,
 };
 
 export default PROVIDERS;

@@ -369,7 +369,9 @@ export async function importManagedModels({
     // replaced as before.
     const replacedBySync = selfHosted || !declaresOnlyNonChatEndpoints(model.supportedEndpoints);
     const staleUltraRow =
-      providerId === "google-ai-ultra" && discoveredModels.length > 0 && !discoveryIds.has(modelId);
+      providerId === "google-ai-ultra-hermes" &&
+      discoveredModels.length > 0 &&
+      !discoveryIds.has(modelId);
     if ((isImportedSource(model.source) && replacedBySync) || staleUltraRow) {
       removedCustomModels.push(model);
       continue;

@@ -1,5 +1,5 @@
 /**
- * google-ai-ultra — Hermes' Google AI Ultra sign-in replayed in OmniRoute.
+ * google-ai-ultra-hermes — Hermes' Google AI Ultra sign-in replayed in OmniRoute.
  *
  * Pins the parts Google would notice if they drifted: the pinned Desktop
  * client resolution (env override, Portal desktop-config, cache), the ES256
@@ -173,11 +173,11 @@ test("the authorize URL carries PKCE, offline consent and the state nonce", asyn
 
 test("the provider is registered on the Interactions executor", async () => {
   const { PROVIDERS } = await import("../../src/lib/oauth/providers/index.ts");
-  assert.ok(PROVIDERS["google-ai-ultra"]);
+  assert.ok(PROVIDERS["google-ai-ultra-hermes"]);
   const { getRegistryEntry } = await import("../../open-sse/config/providerRegistry.ts");
-  const entry = getRegistryEntry("google-ai-ultra");
+  const entry = getRegistryEntry("google-ai-ultra-hermes");
   assert.equal(entry?.format, "openai");
-  assert.equal(entry?.executor, "google-ai-ultra");
+  assert.equal(entry?.executor, "google-ai-ultra-hermes");
   assert.equal(entry?.authType, "oauth");
   assert.equal(entry?.authHeader, "bearer");
   assert.deepEqual(

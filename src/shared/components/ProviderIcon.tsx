@@ -342,7 +342,7 @@ const THEMED_SVGS: Record<string, { light: string; dark: string }> = {
 };
 
 const PROVIDER_ICON_ALIASES: Record<string, string> = {
-  // Ultra is Google access through Hermes; no Hermes mark ships, the Gemini one is truthful.
+  // Legacy id for Ultra connections that predate the Hermes rename.
   "google-ai-ultra": "gemini",
   "opencode-go": "opencode",
   "opencode-zen": "opencode",
