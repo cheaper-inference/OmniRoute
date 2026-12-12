@@ -94,71 +94,69 @@
 
 ---
 
-## ભાગ 3 — ગુણવત્તા ચેકપોઇન્ટ્સની સંપૂર્ણ સૂચિ (પોર્ટેબલ)
+## ભાગ 3 — ગુણવત્તા ચેકપોઇન્ટ્સનો સંપૂર્ણ કેટલોગ (પોર્ટેબલ)
 
-નીચેની 12 શ્રેણીઓ પુનઃઉપયોગ કરી શકાય તેવા સ્વરૂપમાં "ગુણવત્તા સિસ્ટમ" છે. દરેકમાં
-**ઉદ્દેશ્ય** (શું સુરક્ષિત રાખવું), **અમે ઉપયોગ કરતાં સાધનો** અને કોઈપણ સ્ટૅક પર તેની નકલ કરવા માટેનો **સાધન-નિરપેક્ષ સમકક્ષ**
-આપવામાં આવ્યા છે.
+નીચેની 12 શ્રેણીઓ ફરીથી વાપરી શકાય તેવા સ્વરૂપમાં "ગુણવત્તા સિસ્ટમ" છે. દરેક યાદી આપે છે** ઉદ્દેશ્ય** (શું રક્ષણ કરવું), ધ** સાધનો અમે ઉપયોગ કરીએ છીએ** અને** સાધન-અજ્ઞેયવાદી સમકક્ષ** કોઈપણ સ્ટેક પર નકલ કરવા માટે.
 
 ### 1. શૈલી અને ફોર્મેટિંગ (નિર્ધારિત, ઝડપી)
 
-- **OmniRoute:** lint-staged દ્વારા Prettier + ESLint (pre-commit), 2-spaces/double-quotes/100col.
-- **સામાન્ય:** staged ફાઇલો પર pre-commit દરમિયાન ચાલતું એક આપમેળે સુધારી શકાય તેવું formatter + એક linter.
+- **OmniRoute:** Prettier + ESLint વાયા લિન્ટ-સ્ટેજ (પ્રી-કમિટ), 2-spaces/double-quotes/100col.
+- **સામાન્ય:** એક ઓટો-ફિક્સેબલ ફોર્મેટર + વન લિંટર, સ્ટેજ કરેલી ફાઇલો પર પ્રી-કમિટમાં ચાલી રહ્યું છે.
 
 ### 2. પ્રકારો
 
-- **OmniRoute:** `typecheck:core` (અવરોધક) + `typecheck:noimplicit:core` (સલાહરૂપ) + `type-coverage` રૅચેટ 92.17% + ફાઇલ-દીઠ any-budget.
-- **સામાન્ય:** CIમાં કડક typecheck + રૅચેટેડ type-coverage માપદંડ + ફાઇલ-દીઠ `any`/escape-hatch બજેટ.
+- **OmniRoute:** `typecheck:core` (બ્લૉકિંગ) + `typecheck:noimplicit:core` (સલાહ) + `type-coverage` રેચેટ 92.17% + પ્રતિ-ફાઇલ કોઈપણ-બજેટ.
+- **સામાન્ય:** CI + ratcheted ટાઇપ-કવરેજ મેટ્રિક + પ્રતિ-ફાઇલ `any`/એસ્કેપ-હેચ બજેટમાં કડક ટાઇપચેક.
 
 ### 3. પરીક્ષણો (તીવ્રતા)
 
-- **OmniRoute:** પરસ્પર ન ઓવરલૅપ થતા 2 runners (Node native + vitest), 8 shards, વૈશ્વિક coverage 60/60/60/60 + રૅચેટ ~76% + **નિર્ણાયક modules માટે 8 module-દીઠ લઘુતમ મર્યાદાઓ** + રાત્રિકાલીન property tests + રાત્રિકાલીન **mutation testing**.
-- **સામાન્ય:** test runner(s) + **નિરપેક્ષ** coverage લઘુતમ મર્યાદા (શૂન્ય સામે રક્ષણ) + coverage **રૅચેટ** (પાછી પડતી સામે રક્ષણ) + **ઉચ્ચ જોખમવાળા code માટે module-દીઠ લઘુતમ મર્યાદાઓ** (Goodhart સામે રક્ષણ) + શુદ્ધ logic માટે property-based પરીક્ષણ + પરીક્ષણની ગુણવત્તાના વાસ્તવિક માપદંડ તરીકે રાત્રિકાલીન **mutation testing**.
+- **OmniRoute:** 2 નોન-ઓવરલેપિંગ રનર્સ (નોડ નેટીવ + vitest), 16 યુનિટ શાર્ડ્સ, વૈશ્વિક કવરેજ 60/60/60/60 + રેચેટ ~ 76% +** જટિલ મોડ્યુલો માટે 8 પ્રતિ-મોડ્યુલ માળ** + રાત્રિ મિલકત પરીક્ષણો +** પરિવર્તન પરીક્ષણ** રાત્રે
+- **સામાન્ય:** ટેસ્ટ રનર(ઓ) +** સંપૂર્ણ** કવરેજ ફ્લોર (શૂન્ય વિરોધી) + કવરેજ** રેચેટ** (એન્ટિ-રીગ્રેશન) +** ઉચ્ચ-જોખમ કોડ માટે પ્રતિ-મોડ્યુલ માળ** (ગુડહાર્ટ વિરોધી) + પ્રોપર્ટી-આધારિત શુદ્ધ તર્ક + માટે** પરિવર્તન પરીક્ષણ** પરીક્ષણ ગુણવત્તાના વાસ્તવિક માપ તરીકે રાત્રિ.
 
-### 4. પરીક્ષણ નીતિ (છેતરપિંડી-વિરોધી)
+### 4. ટેસ્ટ પોલિસી (એન્ટિ-ગેમિંગ)
 
-- **OmniRoute:** `pr-test-policy` (production code માટે પરીક્ષણ આવશ્યક), `check-test-masking` (નબળા કરાયેલા assertsને અવરોધે છે), `pr-evidence` (સફળતાના દાવા માટે પુરાવાનો block આવશ્યક), `test-discovery` (દરેક પરીક્ષણ કોઈ runner દ્વારા એકત્રિત થાય).
-- **સામાન્ય:** "નવો code ⇒ નવું પરીક્ષણ" gate + દૂર કરાયેલા assert/tautology શોધક + પુરાવાની આવશ્યકતા (TDD અથવા જીવંત પરીક્ષણ) + કોઈ પરીક્ષણ globsની બહાર અનાથ ન રહે તેની ખાતરી.
+- **OmniRoute:** `pr-test-policy` (પ્રોડ કોડને પરીક્ષણની જરૂર છે), `check-test-masking` (બ્લોક્સ નબળા પડી ગયા છે), `pr-evidence` (સફળતાના દાવા માટે પુરાવા બ્લોકની જરૂર છે), `test-discovery` (રનર દ્વારા એકત્રિત કરાયેલ દરેક પરીક્ષણ).
+- **સામાન્ય:** "નવો કોડ ⇒ ન્યૂ ટેસ્ટ" ગેટ + assert-removed/tautology ડિટેક્ટર + પુરાવાની આવશ્યકતા (TDD અથવા લિવિંગ ટેસ્ટ) + ગેરંટી આપે છે કે ગ્લોબ્સની બહાર કોઈ ટેસ્ટ અનાથ નથી.
 
-### 5. જટિલતા અને code health (રૅચેટ્સ)
+### 5. જટિલતા અને કોડ આરોગ્ય (રૅચેટ્સ)
 
-- **OmniRoute:** ESLint-warnings (3769↓), jscpd duplication (5.72%↓), cyclomatic+max-lines complexity (1800↓), cognitive complexity sonarjs (753↓), dead-code/unused-exports knip (339↓), ફાઇલ-દીઠ file-size (સ્થિર, માત્ર ઘટાડો), circular-deps (કસ્ટમ Tarjan, અવરોધક).
-- **સામાન્ય:** દરેક health metricને રૅચેટ કરો (warnings, duplication, cyclomatic **અને** cognitive complexity, dead code, file size, import cycles). દિશા હંમેશાં "પાછા ન પડો" રાખો.
+- **OmniRoute:** ESLint-ચેતવણીઓ (3769 ↓), jscpd ડુપ્લિકેશન (5.72%↓), સાયક્લોમેટિક + મહત્તમ-લાઇન જટિલતા (1800 ↓), જ્ઞાનાત્મક જટિલતા sonarjs (753 ↓), dead-code/unused-exports knip (339 ,s-↓ ફાઇલ), માત્ર-સંકોચો), પરિપત્ર-ડેપ્સ (કસ્ટમ ટર્જન, બ્લોકિંગ).
+- **સામાન્ય:** દરેક આરોગ્ય મેટ્રિક (ચેતવણીઓ, ડુપ્લિકેશન, સાયક્લોમેટિક** અને** જ્ઞાનાત્મક જટિલતા, ડેડ કોડ, ફાઇલનું કદ, આયાત ચક્ર). દિશા હંમેશા "પાછળ ન જાઓ".
 
-### 6. સ્થિર સુરક્ષા (SAST + secrets)
+### 6. સ્થિર સુરક્ષા (SAST + રહસ્યો)
 
-- **OmniRoute:** CodeQL (alerts રૅચેટ = 0), gitleaks (`[extend] useDefault=true` — નિર્ણાયક!), SonarQube, કસ્ટમ security rules (public-creds, error-helper, route-guard-membership, route-validation).
-- **સામાન્ય:** alert રૅચેટ સાથે SAST (CodeQL/Sonar/semgrep) + **વારસામાં મળેલા મૂળભૂત ruleset** સાથે secrets scanner (મૂળભૂત rulesetને override કરતું કસ્ટમ configuration = અંધત્વ) + project-વિશિષ્ટ Hard Rule security gates.
+- **OmniRoute:** CodeQL (રેચેટ ચેતવણીઓ = 0), gitleaks (`[extend] useDefault=true` — જટિલ!), SonarQube, કસ્ટમ સુરક્ષા નિયમો (જાહેર-ક્રેડ, ભૂલ-સહાયક, રૂટ-ગાર્ડ-સદસ્યતા, રૂટ-માન્યતા).
+- **સામાન્ય:** SAST (CodeQL/Sonar/semgrep) એલર્ટ રેચેટ + સિક્રેટ સ્કેનર સાથે** વારસાગત મૂળભૂત નિયમો** (કસ્ટમ રૂપરેખા કે જે ડિફૉલ્ટ = બ્લાઇન્ડને ઓવરરાઇડ કરે છે) + પ્રોજેક્ટ-વિશિષ્ટ હાર્ડ નિયમ સુરક્ષા દરવાજા.
 
-### 7. સપ્લાય-ચેઇન (dependencies)
+### 7. સપ્લાય-ચેઈન (નિર્ભરતા)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX allowlist), lockfile-lint (HTTPS+sha512+registry), `check-deps` anti-slopsquatting (allowlist + ઉંમર ≥72h).
-- **સામાન્ય:** બહુવિધ સ્ત્રોતવાળું SCA + license allowlist + lockfile integrity check + ઉંમર/typosquatting ચકાસણી સાથે dependency allowlist + grouped update bot.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), લાયસન્સ-ચેકર (SPDX અનુમતિસૂચિ), lockfile-lint (HTTPS+ sha512 + રજિસ્ટ્રી), `check-deps` એન્ટિ-સ્લોપ્સક્વેટિંગ ( + ≥ મંજૂર સૂચિ).
+- **સામાન્ય:** મલ્ટિ-સોર્સ SCA + લાઇસન્સ મંજૂર સૂચિ + લૉકફાઇલ અખંડિતતા તપાસો age/typosquatting ચેક + જૂથ અપડેટ બૉટ સાથે + નિર્ભરતા મંજૂરી સૂચિ.
 
-### 8. સપ્લાય-ચેઇન (build અને release)
+### 8. સપ્લાય-ચેઈન (બિલ્ડ અને રિલીઝ)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF Scorecard (સાપ્તાહિક), workflow hardening (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, token-permissions).
-- **સામાન્ય:** publish વખતે SBOM બનાવો + signed provenance (SLSA L2+) + નિર્ધારિત સમયપત્રક મુજબ Scorecard + તમામ workflowsને સુરક્ષિત કરો (ન્યૂનતમ-વિશેષાધિકાર tokens, non-pusher checkout પર સાચવી રાખેલા credentials નહીં, actionsને SHA દ્વારા pin કરેલી રાખો).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA પ્રોવેનન્સ (`--provenance`), OpenSSF સ્કોરકાર્ડ (સાપ્તાહિક), વર્કફ્લો સખ્તાઇ (zizmor: artipacked → `persist-credentials:false`, કેશ-પોઇઝનિંગ, ટોકન-પરમિશન્સ).
+- **સામાન્ય:** પ્રકાશિત કરવા પર SBOM જનરેટ કરો + સાઇન કરેલ પ્રોવેનન્સ (SLSA L2 +) + શેડ્યૂલ કરેલ સ્કોરકાર્ડ + બધા વર્કફ્લોને સખત બનાવે છે (લઘુત્તમ-વિશેષાધિકાર ટોકન્સ, નોન-પુશર ચેકઆઉટ પર કોઈ સતત ઓળખપત્ર નથી, SHA દ્વારા પિન કરેલી ક્રિયાઓ).
 
-### 9. કરારો અને API
+### 9. કોન્ટ્રાક્ટ અને API
 
-- **OmniRoute:** oasdiff (breaking-change OpenAPI), schemathesis (રાત્રિકાલીન contract fuzz), openapi-coverage (% દસ્તાવેજીકૃત routes, રૅચેટ 38.3%), openapi-security-tiers (spec વિરુદ્ધ route-guard).
-- **સામાન્ય:** breaking-change contract diff (oasdiff/buf) + spec સામે property-based fuzz (schemathesis) + રૅચેટેડ documentation coverage + spec↔code સુસંગતતા.
+- **OmniRoute:** oasdiff (બ્રેકિંગ-ચેન્જ OpenAPI), સ્કીમેથેસિસ (કોન્ટ્રેક્ટ ફઝ નાઇટલી), ઓપનએપી-કવરેજ (% દસ્તાવેજીકૃત રૂટ્સ, રેચેટ 38.3%), ઓપનએપી-સિક્યોરિટી-ટિયર્સ (સ્પેક વિ રૂટ-ગાર્ડ).
+- **સામાન્ય:** બ્રેકિંગ-ચેન્જ કોન્ટ્રાક્ટ ડિફ (oasdiff/buf) + પ્રોપર્ટી-આધારિત ફઝ સ્પેક (સ્કેમેથેસીસ) + રેચેટેડ દસ્તાવેજીકરણ કવરેજ + સ્પેક ↔ કોડ સુસંગતતા સામે.
 
-### 10. દસ્તાવેજીકરણ અને i18n (જૂનું થવા સામે રક્ષણ)
+### 10. ડૉક્સ અને i18n (એન્ટી-રોટ)
 
-- **OmniRoute:** docs-sync (પ્રતિબિંબિત versions), docs-counts-sync (દસ્તાવેજીકરણની સંખ્યાઓ વિરુદ્ધ code), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + રૅચેટ 80.1%).
-- **સામાન્ય:** દસ્તાવેજીકરણ અને code વચ્ચે versions/counts/env-varsને સુમેળમાં રાખો (gate, વિશ્વાસ નહીં) + આંતરિક linksને માન્ય કરો + રૅચેટેડ i18n coverage.
+- **OmniRoute:** docs-sync (મિરર કરેલ સંસ્કરણો), docs-counts-sync (દસ્તાવેજ વિ કોડમાં સંખ્યાઓ), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
+- **સામાન્ય:** દસ્તાવેજ અને કોડ વચ્ચે versions/counts/env-vars સમન્વયિત કરો (ગેટ, વિશ્વાસ નહીં) + આંતરિક લિંક્સને માન્ય કરો + ratcheted i18n કવરેજ.
 
-### 11. ભ્રમણા-વિરોધી / સુસંગતતા (દુર્લભ શ્રેણી)
+### 11. વિરોધી આભાસ / સુસંગતતા (દુર્લભ શ્રેણી)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ જીવંત symbol), provider-consistency, fetch-targets (client fetch ⇒ વાસ્તવિક route), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
-- **સામાન્ય:** દરેક "ડુપ્લિકેટ થયેલા સત્યના સ્ત્રોત" (registry, string dispatch, cross-layer references) માટે બંને બાજુઓ મેળ ખાય છે તે સાબિત કરતું gate. આ એવી ક્ષતિ પકડે છે જે typecheck/test પકડી શકતાં નથી.
+- **OmniRoute:** જાણીતા-પ્રતીકો (સ્ટ્રિંગ ડિસ્પેચ ⇒ જીવંત પ્રતીક), પ્રદાતા-સંગતતા, આનયન-લક્ષ્યો (ક્લાયન્ટ ⇒ વાસ્તવિક રૂટ મેળવો), દસ્તાવેજ-ચિહ્નો, db-નિયમો (હાર્ડ રૂલ્સ #2/#5), સ્થળાંતર-ક્રમાંકન.
+- **સામાન્ય:** દરેક "સત્યના ડુપ્લિકેટ સોર્સ" (રજિસ્ટ્રી, સ્ટ્રિંગ ડિસ્પેચ, ક્રોસ-લેયર રેફરન્સ) માટે, એક ગેટ જે સાબિત કરે છે કે બંને બાજુઓ મેળ ખાય છે. તે રોટ કેચ કે typecheck/test નથી.
 
-### 12. સ્થિતિસ્થાપકતા અને domain (product-વિશિષ્ટ)
+### 12. સ્થિતિસ્થાપકતા અને ડોમેન (ઉત્પાદન-વિશિષ્ટ)
 
-- **OmniRoute:** chaos (fault-injection), heap-growth (leak), k6 (soak), promptfoo+garak (LLM red-team OWASP LLM Top 10), સ્થિતિસ્થાપકતાના 3 નિયમો (circuit-breaker/cooldown/lockout).
-- **સામાન્ય:** **તમારા** domainની નિષ્ફળતાની રીતો ઓળખો અને દરેક માટે એક gate રાખો (ભલે તે રાત્રિકાલીન હોય). AI apps માટે: injection red-team. Distributed systems માટે: chaos + leak + soak.
+- **OmniRoute:** અરાજકતા (ફોલ્ટ-ઇન્જેક્શન), ઢગલો-વૃદ્ધિ (લીક), k6 (સોક), પ્રોમ્પ્ટફૂ+ ગરક (LLM રેડ-ટીમ OWASP LLM ટોપ 10), 3 સ્થિતિસ્થાપકતા કાયદા (circuit-breaker/cooldown/lockout).
+- **સામાન્ય:** ની નિષ્ફળતા સ્થિતિઓ ઓળખો** તમારું** ડોમેન અને દરેક માટે એક ગેટ (જો રાત્રે હોય તો પણ) રાખો. AI એપ્લિકેશન્સ માટે: ઈન્જેક્શન રેડ-ટીમ. વિતરિત સિસ્ટમો માટે: અરાજકતા + લીક + સોક.
 
 ---
 

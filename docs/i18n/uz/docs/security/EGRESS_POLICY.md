@@ -53,29 +53,29 @@ export function parseProxyFamily(value: unknown): ProxyFamily {
 
 ---
 
-## U nima uchun mavjud
+## Nima uchun mavjud
 
-PR [#3777](https://github.com/diegosouzapw/OmniRoute/pull/3777) doirasida joriy etilgan. Bunga sabab bo‘lgan muammolar:
+PR [#3777](https://github.com/cheaper-inference/OmniRoute/pull/3777) da kiritilgan. Rag'batlantiruvchi muammolar:
 
-| Muammo                                                  | Direktiva nimani tuzatadi                                                                                                                                                                                                                                                                                                                                                           |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Faqat IPv6 orqali chiqishning IPv4’ga sizib o‘tishi** | Proksi xosti bir vaqtning o‘zida A va AAAA yozuvlariga ega bo‘lsa (yoki operatsion tizim IPv4’ni afzal ko‘rsa), Happy Eyeballs hatto faqat IPv6 yo‘lidan foydalanmoqchi bo‘lganingizda ham IPv4 orqali ulanishi mumkin. `ipv6`’ga biriktirish bu sizib o‘tishni bartaraf etadi.                                                                                                     |
-| **Umumiy chiqishdagi anomaliya sababli bekor qilish**   | Rotatsiyalanuvchi provayderlar (codex/openai) ko‘plab hisoblar yuqori hajmda **bir xil** IP orqali chiqsa, tokenlarni bekor qiladi. Chiqish oilasini boshqarish hisoblarni alohida va oldindan aytish mumkin bo‘lgan chiqish yo‘llarida saqlashning bir qismidir (bunga bog‘liq chiqish IP diagnostikasi uchun [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) ga qarang). |
-| **Muvofiqlik/sinov uchun deterministik chiqish**        | Trafik muayyan oila orqali chiqishini kafolatlashingiz kerak bo‘lsa, `auto` yetarli emas.                                                                                                                                                                                                                                                                                           |
+| Muammo                                             | Direktiv nimani tuzatadi                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **IPv6-only chiqish IPv4 ga oqmoqda**              | Proksi-serverda A va AAAA yozuvlari bo'lsa (yoki OS IPv4 afzal ko'rsa), Happy Eyeballs hatto siz IPv6-only yo'lini rejalashtirganingizda ham IPv4 orqali qo'ng'iroq qilishi mumkin. `ipv6` mahkamlash bu oqishni olib tashlaydi.                                                                                                                                |
+| **Birgalikda chiqish anomaliyasini bekor qilish**  | Aylanadigan provayderlar (codex/openai) ko'plab hisoblar orqali tokenlarni bekor qiladi** bir xil** IP yuqori ovozda. Chiqish oilasini boshqarish alohida, bashorat qilinadigan chiqish yo‘llari bo‘yicha hisob yuritishning bir qismidir (bu bilan bog‘langan chiqish-IP diagnostikasi uchun [`src/lib/proxyEgress.ts`](../../src/lib/proxyEgress.ts) qarang). |
+| **compliance/testing uchun deterministik chiqish** | Agar ma'lum bir oila uchun tirbandliklarni kafolatlash kerak bo'lsa, `auto` etarli emas.                                                                                                                                                                                                                                                                        |
 
-Direktiva ataylab global emas, **har bir proksi uchun alohida** qo‘llanadi — to‘plamingizdagi turli proksilar turli siyosatlarga ega bo‘lishi mumkin.
+Direktiv qasddan qilingan** proksi uchun** , global — emas, sizning hovuzingizdagi turli proksi-serverlar turli siyosatlarga ega bo'lishi mumkin.
 
 ---
 
-## Uchta qiymat
+## Uch qadriyat
 
-| Qiymat | UI yorligʻi               | Xatti-harakat                                                                                                                                                               |
-| ------ | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto` | `Avtomatik (ikki stekli)` | OS oilani tanlaydi. IP literalidan iborat proksi xosti uchun oila literalning oʻziga xosdir; xost nomi uchun esa har ikkala oiladan foydalanish mumkin. Bu standart qiymat. |
-| `ipv4` | `Faqat IPv4`              | Ulanishni IPv4 bilan cheklaydi. Agar proksi xostida IPv4 (A) yozuvi boʻlmasa, xavfsiz tarzda ulanishni rad etadi.                                                           |
-| `ipv6` | `Faqat IPv6`              | Ulanishni IPv6 bilan cheklaydi. Agar proksi xostida IPv6 (AAAA) yozuvi boʻlmasa, xavfsiz tarzda ulanishni rad etadi.                                                        |
+| Qiymat | UI yorlig'i         | Xulq-atvor                                                                                                                       |
+| ------ | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `auto` | `Auto (dual-stack)` | OS oilani tanlaydi. IP-literal proksi-xost uchun oila literalga xosdir; xost nomi uchun ikkala oila ham mos keladi. Bu standart. |
+| `ipv4` | `IPv4 only`         | Ulanishni IPv4 bilan bog'laydi. Proksi-serverda IPv4 (A) yozuvi bo'lmasa, yopilmaydi.                                            |
+| `ipv6` | `IPv6 only`         | Ulanishni IPv6 bilan bog'laydi. Proksi-xostda IPv6 (AAAA) yozuvi bo'lmasa, yopilmaydi.                                           |
 
-UI satrlari `src/i18n/messages/en.json` faylida joylashgan (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`).
+UI satrlari `src/i18n/messages/en.json` (`labelFamily`, `familyAuto`, `familyIpv4`, `familyIpv6`, `familyHint`) da yashaydi.
 
 ---
 
@@ -83,21 +83,21 @@ UI satrlari `src/i18n/messages/en.json` faylida joylashgan (`labelFamily`, `fami
 
 ### Boshqaruv paneli
 
-Tanlash elementi **Proxy Pool** varagʻidagi proksi formasida joylashgan:
+Selektor proksi-server shaklida** Proksi-server** tab:
 
-1. **Dashboard → Settings → Proxy → Proxy Pool** boʻlimini oching
-2. Proksi qoʻshing yoki mavjudini tahrirlang
-3. **IP oilasi** ochiluvchi roʻyxatini `Avtomatik (ikki stekli)`, `Faqat IPv4` yoki `Faqat IPv6` qiymatiga oʻrnating
-4. Saqlang
+1. Ochiq** Boshqaruv paneli → sozlamalari → Proksi → Proksi hovuzi**
+2. Proksi-server qo'shing yoki tahrirlang
+3. ni o'rnating**IP oilasi** `Auto (dual-stack)`, `IPv4 only` yoki `IPv6 only` ga ochiladigan menyu
+4. Saqlash
 
-Boshqaruv elementi `ProxyRegistryManager.tsx` tomonidan render qilinadi (`proxy/ProxyPoolTab.tsx` ichida ulanadi).
+Boshqaruv `ProxyRegistryManager.tsx` tomonidan amalga oshiriladi ( `proxy/ProxyPoolTab.tsx` da o'rnatilgan).
 
 ### API
 
-`family` maydoni proksi reyestrini yaratish/yangilash yuklamalarining bir qismi boʻlib, `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) orqali tekshiriladi va `POST` / `PATCH /api/v1/management/proxies` tomonidan qayta ishlanadi:
+`family` maydoni `createProxyRegistrySchema` / `updateProxyRegistrySchema` (`src/shared/validation/schemas.ts`) tomonidan tasdiqlangan va `POST` / `PATCH /api/v1/management/proxies` tomonidan boshqariladigan proksi-server registrining create/update foydali yuklarining bir qismidir:
 
 ```bash
-# Faqat IPv6 ishlatadigan proksi yaratish
+# Create an IPv6-only proxy
 curl -X POST http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{
@@ -108,15 +108,15 @@ curl -X POST http://localhost:20128/api/v1/management/proxies \
     "family": "ipv6"
   }'
 
-# Mavjud proksini faqat IPv4 ishlatadigan qilib oʻzgartirish
+# Change an existing proxy to IPv4-only
 curl -X PATCH http://localhost:20128/api/v1/management/proxies \
   -H "Content-Type: application/json" \
   -d '{ "id": "proxy-uuid-here", "family": "ipv4" }'
 ```
 
-Xuddi shu maydon yuqori oqim proksi yozuvlari uchun ishlatiladigan ichki proksi konfiguratsiyasi obyekti tomonidan ham qabul qilinadi (`upstream_proxy_config.family`, [Maʼlumotlar modeli](#data-model)ga qarang).
+Xuddi shu maydon yuqori oqim proksi yozuvlari uchun ishlatiladigan inline proksi konfiguratsiya ob'ekti tomonidan ham qabul qilinadi (`upstream_proxy_config.family`, [Ma'lumotlar modeliga](#data-model) qarang).
 
-Proksi CRUD/tayinlash API qismining qolgan tafsilotlari uchun [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md)ga qarang.
+Qolgan proksi CRUD/assignment API uchun [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md) ga qarang .
 
 ---
 

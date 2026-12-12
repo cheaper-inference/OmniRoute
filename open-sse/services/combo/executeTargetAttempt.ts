@@ -49,7 +49,7 @@ import { notifyWebhookEvent } from "../../../src/lib/webhookDispatcher";
 import { getSessionConnection } from "../sessionManager.ts";
 import { recordSuccessfulComboStickyBinding } from "./sessionStickiness.ts";
 import { recordStickyWeightedSuccess } from "./rrState.ts";
-import { resolveReasoningBufferedMaxTokens, toPositiveInteger } from "../reasoningTokenBuffer.ts";
+import { applyReasoningBufferToBody } from "../reasoningTokenBuffer.ts";
 import { parseModel } from "../model.ts";
 import { getNextComboFamilyFallback } from "../modelFamilyFallbackPolicy.ts";
 import type { ProviderProfile } from "../accountFallback.ts";
@@ -337,18 +337,14 @@ export async function executeTargetAttempt(
     // model's known output cap; otherwise preserve the client's explicit limit.
     {
       const bodyRecord = attemptBody as Record<string, unknown>;
-      const currentMaxTokens = toPositiveInteger(bodyRecord.max_tokens);
-      const bufferedMaxTokens = resolveReasoningBufferedMaxTokens(modelStr, bodyRecord.max_tokens, {
+      const buffered = applyReasoningBufferToBody(bodyRecord, modelStr, {
         enabled: deps.reasoningTokenBufferEnabled !== false,
       });
-      if (currentMaxTokens !== null && bufferedMaxTokens !== null) {
-        bodyRecord.max_tokens = bufferedMaxTokens;
-        if (bufferedMaxTokens !== currentMaxTokens) {
-          deps.log.info(
-            "COMBO",
-            `Reasoning model ${modelStr}: adjusted max_tokens ${currentMaxTokens} -> ${bufferedMaxTokens}`
-          );
-        }
+      if (buffered && buffered.buffered !== buffered.current) {
+        deps.log.info(
+          "COMBO",
+          `Reasoning model ${modelStr}: adjusted ${buffered.field} ${buffered.current} -> ${buffered.buffered}`
+        );
       }
     }
     // #5501: server-side template expansion for the combo system_message —

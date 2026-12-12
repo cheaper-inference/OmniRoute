@@ -1,13 +1,12 @@
 // The free-tier surfaces of the README and the reference page (Radar v2, plan 02).
 //
-// The free-token figures follow the owner's decision of 2026-11-26 (starred headline and
-// footnote, full pair in alt text) and the decisions of 2026-11-21 (D49: the
-// growth sentence; D50: the price sentence with its check date; D51: the top of the README keeps
-// its tool line) and the texts approved on 2026-11-24 (option A in every group). Every number is
-// read from the facts snapshot here, never typed: the release refresh moves them.
+// The owner's 2026-12-07 README revision removed the footnotes, the real figure from the hero
+// alt text, the D50 price-check date and the standalone star invite. The budget and provider
+// images still show both figures. D49 keeps the growth sentence and D51 keeps the hero tool line.
+// Managed counts come from the facts snapshot so the release refresh can move them.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { HERO_COPY } from "../../../scripts/docs/gen-readme-hero.mjs";
 import { buildFreeTierBudgetCopy } from "../../../scripts/docs/gen-readme-free-tier-budget.mjs";
 import { RF } from "../../../scripts/docs/readmeFacts.mjs";
@@ -15,8 +14,12 @@ import {
   locateFreeTokenClaims,
   locateGatedClaims,
 } from "../../../scripts/check/lib/derivedClaims.mjs";
-import { checkRowSumPlacement } from "../../../scripts/check/check-docs-counts-sync.mjs";
-import { loadFactsSnapshot } from "../../../scripts/release/facts.mjs";
+import {
+  checkRowSumPlacement,
+  formatTokenHeadline,
+  planDerivedRewrites,
+} from "../../../scripts/check/check-docs-counts-sync.mjs";
+import { loadFactsSnapshot, readPackageVersion } from "../../../scripts/release/facts.mjs";
 import { PROMISE_PILLARS_COPY } from "../../../scripts/docs/gen-readme-promise-pillars.mjs";
 import { TIER_CASCADE_TIERS } from "../../../scripts/docs/gen-readme-tier-cascade.mjs";
 import { getProviderById } from "../../../src/shared/constants/providers.ts";
@@ -34,7 +37,8 @@ const FREE_EXAMPLE_IDS: Record<string, string> = {
   Cloudflare: "cloudflare-ai",
   Kiro: "kiro",
   Qoder: "qoder",
-  Pollinations: "pollinations",
+  // https://oai.aihorde.net/openapi.json (2026-12-02): anonymous access uses the default key.
+  "AI Horde": "aihorde",
 };
 
 function pillarFreeExamples(): string[] {
@@ -81,12 +85,15 @@ const snapshot = loadFactsSnapshot() as { code: Record<string, unknown> };
 const code = snapshot.code;
 const BIG = String(code.rowSumTotalLabel);
 const REAL = String(code.headlineSteadyLabel);
+const FIRST = String(code.headlineFirstLabel);
 const LIVE = String(code.rowSumLiveLabel);
+// The figure behind a regional identity check, as the refresh prints it today.
+const GATED = Number.isFinite(code.freeGated)
+  ? `+${formatTokenHeadline(Number(code.freeGated))}`
+  : "+~6M";
 
-const STAR_INVITE =
-  "★ [Like it? Star us on GitHub](https://github.com/cheaper-inference/OmniRoute)";
-const PRICE_SENTENCE =
-  "Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live data. Here everything is free.";
+const PRICE_COMPARISON =
+  "Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live data.";
 const GROWTH_SENTENCE =
   "New free offers and promotions are added every week. Watch the real number grow on the Radar.";
 
@@ -142,7 +149,7 @@ const section = (name: string) => {
 // Figures that are legitimately not claims, with the reason. A new one needs an entry here.
 const NOT_A_CLAIM: Record<string, string> = {
   "+~24M": "the one-time deposit boost (OpenRouter $10), reported apart from every headline",
-  "+~6M":
+  [GATED]:
     "the TL;DR cell of the regional-identity row; the gate reads the same figure in that row's sentence",
 };
 
@@ -170,40 +177,48 @@ test("every ~N token figure in the free-tier sections is classified", () => {
     assertEveryFigureClassified(text, `README ${name}`);
     for (const c of locateFreeTokenClaims(text) as Claim[]) {
       if (c.text === BIG) assert.equal(c.key, "rowSum:total", `${name}: ${c.text}`);
-      if (c.text === REAL) assert.equal(c.key, "headline:steady", `${name}: ${c.text}`);
+      // The first-month figure prints the same label when no signup credit adds to the real one.
+      const realKinds =
+        FIRST === REAL ? ["headline:steady", "headline:first"] : ["headline:steady"];
+      if (c.text === REAL) assert.ok(realKinds.includes(c.key), `${name}: ${c.text} is ${c.key}`);
     }
   }
   assert.ok(!README.includes(LIVE), "the live row sum stays on the method page");
 });
 
-test("the big figure has a section footnote or the full pair in alt text", () => {
+test("the README leads with the big figure and the budget and provider images keep the pair", () => {
   const claims = locateFreeTokenClaims(README) as Claim[];
   const big = claims.filter((c) => c.key === "rowSum:total");
-  assert.equal(big.length, 4, "title and three image alt texts");
-  assert.equal(big.filter((c) => c.via === "asterisk").length, 1, "only the title is starred");
-  const v = checkRowSumPlacement(README, { methodPage: false });
+  assert.equal(big.length, 5, "hero headline, section title and three image alt texts");
+  assert.equal(
+    big.filter((c) => c.via === "asterisk").length,
+    2,
+    "the hero headline and the section title are starred"
+  );
+  const headline = README.split("\n").find((l) => l.startsWith(`**${BIG}\\* free tokens a month.`));
+  assert.ok(headline, "the hero headline leads with the starred big figure");
+  assert.ok(
+    section("hero").includes(
+      `${BIG} free tokens a month adding up every catalog row, ended offers included`
+    ),
+    "the hero alt explains the row-sum figure"
+  );
+  const v = checkRowSumPlacement(README, { readme: true });
   assert.equal(v.ok, true, v.detail);
   assert.doesNotMatch(README, /row by row|per live row/i);
   const pair = `${BIG} free tokens a month adding up every catalog row, ended offers included; ${REAL} a month counting each shared quota once.`;
-  for (const svg of ["readme-hero", "free-tier-budget", "provider-numbers"]) {
+  for (const svg of ["free-tier-budget", "provider-numbers"]) {
     const alt = README.split("\n").find((l) => l.includes(`${svg}.svg`));
     assert.ok(alt?.includes(pair), `${svg} alt carries the full pair`);
   }
 });
 
-test("the starred title matches the card and its note below the card gives the real figure", () => {
+test("the starred title matches the card and its caption links to the method", () => {
   const block = section("free-tokens");
   assert.ok(block.includes(`## ${BIG}\\* Free Tokens / Month Across Third-Party Free Tiers`));
-  const note = `<sub>\\* Sum of every row in the catalog, ended offers included, the way free-tier catalogs count. Counting each shared quota once, one account per provider reaches about ${REAL} a month today. [How we count →](docs/reference/FREE_TIERS.md#how-we-count)</sub>`;
   const image = block.indexOf("free-tier-budget.svg");
-  assert.ok(image >= 0 && block.indexOf(note) > image);
-  assert.equal(
-    [...block.matchAll(/\]\(docs\/reference\/FREE_TIERS\.md#how-we-count\)/g)].length,
-    2,
-    "method links in the footnote and caption"
-  );
-  assert.ok(block.indexOf("Everything here is free. No paywall.") < image);
-  assert.ok(block.indexOf(STAR_INVITE) < image);
+  const method = block.indexOf("](docs/reference/FREE_TIERS.md#how-we-count)");
+  assert.ok(image >= 0 && method > image, "the caption below the budget card links to the method");
   const card = buildFreeTierBudgetCopy() as Record<string, string[]>;
   assert.deepEqual(card.hero, [`${BIG}*`]);
   assert.ok(card.note[1].includes(`${REAL} a month today`));
@@ -227,17 +242,13 @@ test("the big figure is never called capacity or available", () => {
   }
 });
 
-test("the price sentence carries its check date and names no one", () => {
-  const block = section("free-tokens");
-  const at = block.indexOf(PRICE_SENTENCE);
-  assert.ok(at !== -1, "the price sentence (D50) is in the free-tokens section");
-  assert.match(block.slice(at, at + PRICE_SENTENCE.length + 200), /\d{4}-\d{2}-\d{2}/);
+test("any US dollar amounts in the README free-tier copy stay in the generic comparison", () => {
   for (const { name, text } of readmeSections) {
+    const start = text.indexOf(PRICE_COMPARISON);
     for (const m of text.matchAll(/US\$/g)) {
-      const s = text.indexOf(PRICE_SENTENCE);
       assert.ok(
-        s !== -1 && m.index >= s && m.index < s + PRICE_SENTENCE.length,
-        `${name}: US$ outside the price sentence`
+        start !== -1 && m.index >= start && m.index < start + PRICE_COMPARISON.length,
+        `${name}: US$ outside the generic price comparison`
       );
     }
   }
@@ -280,18 +291,16 @@ test("the audit date is the catalog date", () => {
   assert.ok(README.includes(`Catalog last audited on ${code.catalogDate}`));
 });
 
-test("the star invite asks, never conditions", () => {
-  // Owner decision 2026-11-24: the invite is the bare line, without the note under it.
+test("the free-tier block does not condition access on stars", () => {
   const block = section("free-tokens");
   const quote = block
     .split("\n")
     .filter((l) => l.startsWith(">"))
     .join("\n");
-  assert.ok(quote.includes(STAR_INVITE), "the invite is the fourth part of the block");
   assert.ok(!block.includes("Optional. Nothing in OmniRoute depends on it."));
   assert.doesNotMatch(quote, /unlock|in exchange|to get access|star to/i);
   assert.doesNotMatch(quote, /img\.shields\.io\/github\/stars/);
-  // The badges (C13) sit under "Join the community", apart from the invite.
+  // The community badges (C13) still sit below "Join the community".
   const join = block.indexOf("Join the community");
   const stars = block.indexOf("img.shields.io/github/stars");
   assert.ok(join !== -1 && stars > join, "the star badges moved below Join the community");
@@ -310,15 +319,53 @@ function slug(heading: string): string {
 // "#-omniroute" (Back to top) predates this change and does not resolve; it is not touched here.
 const KNOWN_BROKEN_LINKS = new Set(["-omniroute"]);
 
+/** Same-document link targets of `readme` that neither an `<a id>` nor a heading slug answers. */
+function unresolvedLinks(readme: string): string[] {
+  const ids = new Set([...readme.matchAll(/<a id="([^"]+)"><\/a>/g)].map((m) => m[1]));
+  for (const m of readme.matchAll(/^#{1,4} (.+)$/gm)) ids.add(slug(m[1]));
+  return [...readme.matchAll(/\]\(#([^)]+)\)/g)]
+    .map((m) => m[1])
+    .filter((id) => !KNOWN_BROKEN_LINKS.has(id) && !ids.has(id));
+}
+
 test("stable anchors exist and every table-of-contents link resolves", () => {
   assert.ok(README.includes('<a id="free-tokens"></a>'));
   assert.ok(README.includes('<a id="ai-providers"></a>'));
-  const ids = new Set([...README.matchAll(/<a id="([^"]+)"><\/a>/g)].map((m) => m[1]));
-  for (const m of README.matchAll(/^#{1,4} (.+)$/gm)) ids.add(slug(m[1]));
-  for (const m of README.matchAll(/\]\(#([^)]+)\)/g)) {
-    if (KNOWN_BROKEN_LINKS.has(m[1])) continue;
-    assert.ok(ids.has(m[1]), `#${m[1]} does not resolve`);
-  }
+  assert.deepEqual(
+    unresolvedLinks(README).map((id) => `#${id} does not resolve`),
+    []
+  );
+});
+
+test("every table-of-contents link still resolves after the derived refresh moves every count", () => {
+  // The refresh rewrites a count inside a heading but not the slug inside a link target, so a
+  // heading that carries a managed count is linked through its `<a id>`, never through its slug.
+  const snapshot = loadFactsSnapshot() as Record<string, unknown> | null;
+  assert.ok(snapshot, "docs/reference/derived-facts.json is missing");
+  const moveCounts = (facts: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.entries(facts).map(([key, value]) => [
+        key,
+        Number.isInteger(value) && key !== "schemaVersion" ? (value as number) + 1 : value,
+      ])
+    );
+  const moved = {
+    ...moveCounts(snapshot),
+    version: readPackageVersion(),
+    code: moveCounts((snapshot.code ?? {}) as Record<string, unknown>),
+  };
+  const plan = planDerivedRewrites({
+    facts: moved,
+    readFile: (file: string) => (existsSync(file) ? readFileSync(file, "utf8") : null),
+  }) as { files: { path: string; after: string }[] };
+  const refreshed = plan.files.find((f) => f.path === "README.md")?.after;
+  assert.ok(refreshed, "moving every count must rewrite README.md");
+  const headings = (readme: string) => readme.match(/^#{1,4} .+$/gm) ?? [];
+  assert.notDeepEqual(headings(refreshed), headings(README), "no heading carries a count anymore");
+  assert.deepEqual(
+    unresolvedLinks(refreshed).map((id) => `#${id} does not resolve`),
+    []
+  );
 });
 
 test("the AgentRouter referral link stays (D53)", () => {

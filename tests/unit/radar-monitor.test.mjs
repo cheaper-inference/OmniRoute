@@ -203,6 +203,41 @@ for (const [description, options, problems, expectedVersion, expectedGeneratedAt
   });
 }
 
+const starRequiredBody = JSON.stringify({ error: "star_required" });
+
+test("accepts star_required only for a catalog 401 with the star gate active", async () => {
+  const { evaluateFeedHealth } = await importMonitor();
+  const base = {
+    kind: "catalog",
+    status: 401,
+    headers: new Headers(),
+    bodyBytes: Buffer.from(starRequiredBody),
+    now,
+    pinnedKeys: [pinnedKey],
+    curatedAt,
+    maxAgeHours: 26,
+  };
+  assert.deepEqual(evaluateFeedHealth({ ...base, starGateActive: true }), {
+    ok: true,
+    problems: [],
+    version: null,
+    generatedAt: null,
+    gated: true,
+  });
+  const unauthorized = { ok: false, problems: ["http-401"], version: null, generatedAt: null };
+  assert.deepEqual(evaluateFeedHealth({ ...base, starGateActive: false }), unauthorized);
+  assert.deepEqual(
+    evaluateFeedHealth({ ...base, kind: "referrals", starGateActive: true }),
+    unauthorized
+  );
+  for (const body of ['{"error":"star_pass_expired"}', "{"]) {
+    assert.deepEqual(
+      evaluateFeedHealth({ ...base, bodyBytes: Buffer.from(body), starGateActive: true }),
+      unauthorized
+    );
+  }
+});
+
 test("matches the client verifier on exact bytes and base64 with an internal space", async (t) => {
   const { evaluateFeedHealth } = await importMonitor();
   const sample = signedFeed();
@@ -387,15 +422,123 @@ test("--url probes both routes unconditionally and reports an unhealthy feed as 
     }
   );
   requests.sort((left, right) => left.url.localeCompare(right.url));
-  assert.deepEqual(
-    requests,
-    ["/v1/catalog/latest", "/v1/referrals/latest"].map((url) => ({
+  assert.deepEqual(requests, [
+    { url: "/health", schema: undefined, etag: undefined, modifiedSince: undefined },
+    ...["/v1/catalog/latest", "/v1/referrals/latest"].map((url) => ({
       url,
       schema: "2",
       etag: undefined,
       modifiedSince: undefined,
-    }))
+    })),
+  ]);
+});
+
+test("--url uses /health to recognize gated catalogs and still verifies referrals", async (t) => {
+  const activeGate = { mode: "enforce", enforceAfter: "2020-01-01T00:00:00Z" };
+  const freshTimestamp = new Date().toISOString();
+  const referrals = signedFeed({ feed: { generatedAt: freshTimestamp } });
+  const staleReferrals = signedFeed({ feed: { generatedAt: "2020-01-01T00:00:00Z" } });
+  const badSignatureReferrals = signedFeed({
+    feed: { generatedAt: freshTimestamp },
+    signedBody: "{}",
+  });
+  const directory = mkdtempSync("tests/unit/.radar-monitor-");
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const keysPath = `${directory}/pinnedKeys.ts`;
+  writeFileSync(
+    keysPath,
+    `export const PINNED_FEED_PUBLIC_KEYS: readonly string[] = ["${pinnedKey}"];\n`
   );
+
+  let health;
+  let referralsFeed;
+  const server = createServer((request, response) => {
+    switch (request.url) {
+      case "/health":
+        response.writeHead(200).end(JSON.stringify(health));
+        break;
+      case "/v1/catalog/latest":
+        response.writeHead(401).end(starRequiredBody);
+        break;
+      case "/v1/referrals/latest":
+        response.writeHead(200, referralsFeed.headers).end(referralsFeed.bodyBytes);
+        break;
+      default:
+        response.writeHead(404).end();
+    }
+  });
+  server.listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await once(server, "listening");
+
+  const cases = [
+    ["active gate", { starGate: activeGate }, referrals, true, ""],
+    [
+      "active gate and stale referrals",
+      { starGate: activeGate },
+      staleReferrals,
+      true,
+      "referrals:stale",
+    ],
+    [
+      "active gate and invalid referrals signature",
+      { starGate: activeGate },
+      badSignatureReferrals,
+      true,
+      "referrals:bad-signature",
+    ],
+    ["missing starGate", {}, referrals, false, "catalog:http-401"],
+    [
+      "gate off",
+      { starGate: { ...activeGate, mode: "off" } },
+      referrals,
+      false,
+      "catalog:http-401",
+    ],
+    [
+      "future gate",
+      { starGate: { ...activeGate, enforceAfter: "2100-01-01T00:00:00Z" } },
+      referrals,
+      false,
+      "catalog:http-401",
+    ],
+    [
+      "missing enforcement date",
+      { starGate: { ...activeGate, enforceAfter: null } },
+      referrals,
+      false,
+      "catalog:http-401",
+    ],
+    [
+      "invalid enforcement date",
+      { starGate: { ...activeGate, enforceAfter: "yesterday" } },
+      referrals,
+      false,
+      "catalog:http-401",
+    ],
+  ];
+  for (const [description, healthBody, sample, gated, key] of cases) {
+    await t.test(description, async () => {
+      health = healthBody;
+      referralsFeed = sample;
+      const result = await promisify(execFile)(process.execPath, [
+        "scripts/ops/radar-monitor.mjs",
+        "--url",
+        `http://127.0.0.1:${server.address().port}`,
+        "--curated-at",
+        "2020-01-01",
+        "--pinned-keys",
+        keysPath,
+      ]).catch((error) => error);
+      const healthy = key === "";
+      assert.equal(result.code ?? 0, healthy ? 0 : 1, result.stderr || result.stdout);
+      assert.equal(result.stderr, "");
+      const report = JSON.parse(result.stdout);
+      assert.equal(report.healthy, healthy);
+      assert.equal(report.key, key);
+      assert.equal(report.feeds.catalog.gated, gated ? true : undefined);
+    });
+  }
 });
 
 test("schedules only hourly upstream runs and supports manual dispatch", () => {

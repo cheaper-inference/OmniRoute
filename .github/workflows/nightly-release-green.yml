@@ -158,7 +158,11 @@ jobs:
           cache: npm
       - uses: ./.github/actions/npm-ci-retry
         with:
-          install-scripts-profile: ${{ matrix.script == 'test:integration:ci' && 'opencode-integration' || '' }}
+          # Unit shards spawn the lockfile-pinned Bun (repo-checks-isolate-datadir runs the
+          # Bun-hosted check scripts). Without ci-bun-gates, `npm ci --ignore-scripts` leaves
+          # the placeholder binary that exits 1, and both data-dir tests fail on a clean
+          # runner — the hard failure that opened #21833. Integration keeps its own profile.
+          install-scripts-profile: ${{ matrix.script == 'test:integration:ci' && 'opencode-integration' || (matrix.script == 'test:unit:ci:shard' && 'ci-bun-gates' || '') }}
       - name: Run the suite and record its result
         env:
           NAME: ${{ matrix.name }}
@@ -548,7 +552,11 @@ jobs:
           cache: npm
       - uses: ./.github/actions/npm-ci-retry
         with:
-          install-scripts-profile: ${{ matrix.script == 'test:integration:ci' && 'opencode-integration' || '' }}
+          # Unit shards spawn the lockfile-pinned Bun (repo-checks-isolate-datadir runs the
+          # Bun-hosted check scripts). Without ci-bun-gates, `npm ci --ignore-scripts` leaves
+          # the placeholder binary that exits 1, and both data-dir tests fail on a clean
+          # runner — the hard failure that opened #21833. Integration keeps its own profile.
+          install-scripts-profile: ${{ matrix.script == 'test:integration:ci' && 'opencode-integration' || (matrix.script == 'test:unit:ci:shard' && 'ci-bun-gates' || '') }}
       - name: Run the suite and record its result
         env:
           NAME: ${{ matrix.name }}

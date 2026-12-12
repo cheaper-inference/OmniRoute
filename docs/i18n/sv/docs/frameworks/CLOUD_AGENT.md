@@ -4,19 +4,13 @@
 
 ---
 
-> **Sanningskälla:** `src/lib/cloudAgent/` och `src/app/api/v1/agents/tasks/`
-> **Senast uppdaterad:** 2026-06-28 — v3.8.40 (uppdatering av frontmatter; 4 agenter inkl. cursor-cloud)
+> **Sanningens källa:** `src/lib/cloudAgent/` och `src/app/api/v1/agents/tasks/`
 
-OmniRoute orkestrerar molnbaserade kodningsagenter från tredje part (Codex Cloud, Cursor,
-Devin, Jules) som långvariga uppgifter. Varje agent kapslas in bakom ett enhetligt gränssnitt så att
-klienter kan skicka en prompt + URL till ett kodarkiv och ta emot resultat utan att behöva hantera
-leverantörsspecifika API:er.
+OmniRoute orkestrerar tredjeparts molnbaserade kodningsagenter (Codex Cloud, Cursor, Devin, Jules) som långvariga uppgifter. Varje agent är insvept bakom ett enhetligt gränssnitt så att klienter kan skicka en prompt + repo URL och få resultat utan att hantera leverantörsspecifika APIs.
 
-En Cloud Agent-uppgift är **inte** en vanlig chattkomplettering. Det är en beständig
-arbetsenhet i flera steg som kan ta allt från minuter till timmar, kan skapa en pull request som sin
-artefakt och stöder uppföljningsmeddelanden samt (hos vissa leverantörer) godkännandesteg för planer.
+En Cloud Agent-uppgift är** inte** en vanlig chattavslutning. Det är en hållbar arbetsenhet i flera steg som kan ta minuter till timmar, kan producera en Pull Request som dess artefakt och stöder uppföljningsmeddelanden och (hos vissa leverantörer) plangodkännandeportar.
 
-![Livscykel för en Cloud Agent-uppgift](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Källa: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
@@ -329,19 +323,16 @@ en maskerad förhandsvisning (`maskedApiKey`: upp till 4 tecken i vardera änden
 nyckel och inga för nycklar med högst 8 tecken) samt anslutningens `projectId`. Båda fälten utelämnas
 från svaret för alla andra nycklar.
 
-## Matchning av autentiseringsuppgifter
+## Upplösning av inloggningsuppgifter
 
 `getCloudAgentCredentials(providerId)` i `src/lib/cloudAgent/api.ts`:
 
-1. Läser in aktiva leverantörsanslutningar via `getProviderConnections({ provider: providerId, isActive: true })`.
-2. Föredrar `apiKey` (rensad från omgivande blanksteg) för varje anslutning. Använder annars `accessToken`.
-3. Returnerar den första icke-tomma token innesluten som `{ apiKey: token }`.
-4. Returnerar `null` om ingen användbar token hittas — API:t svarar med `400` och
-   `"Inga aktiva autentiseringsuppgifter har konfigurerats för molnagentleverantören: <id>"`.
+1. Laddar aktiva leverantörsanslutningar via `getProviderConnections({ provider: providerId, isActive: true })`.
+2. För varje anslutning, föredrar `apiKey` (trimmad). Faller tillbaka till `accessToken`.
+3. Returnerar den första icke-tomma token inslagen som `{ apiKey: token }`.
+4. Returnerar `null` om ingen användbar token hittas API — `400` med `"No active credentials configured for cloud agent provider: <id>"`.
 
-Det innebär att molnagenter återanvänder samma tabell för leverantörsanslutningar som vanliga LLM-
-leverantörer. För att aktivera Jules skapar du en aktiv anslutning med `provider: "jules"`
-och ett ifyllt `apiKey`.
+Detta innebär att molnagenter återanvänder samma leverantörsanslutningstabell som vanliga LLM leverantörer. För att aktivera Jules, skapa en aktiv anslutning med `provider: "jules"` och en ifylld `apiKey`.
 
 ## Kontrollpanel
 

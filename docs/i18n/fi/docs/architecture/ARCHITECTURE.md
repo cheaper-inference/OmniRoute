@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Kielet:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_Päivitetty viimeksi: 2026-06-28_
+## Yhteenveto
 
-## Tiivistelmä
+OmniRoute on Next.js-pohjainen paikallinen tekoälyn reititysyhdyskäytävä ja hallintapaneeli.
+Se tarjoaa yhden OpenAI-yhteensopivan päätepisteen (`/v1/*`) ja reitittää liikennettä useiden upstream-palveluntarjoajien välillä käännösten, varajärjestelyjen, tunnisteiden päivityksen ja käytön seurannan avulla.
 
-OmniRoute on paikallinen AI -reititysyhdyskäytävä ja kojelauta, joka on rakennettu Next.js. Se tarjoaa yhden OpenAI-yhteensopivan päätepisteen (`/v1/*`) ja reitittää liikenteen useiden ylävirran palveluntarjoajien kesken kääntämisen, varaosion, tunnuksen päivityksen ja käytön seurannan avulla.
+Keskeiset ominaisuudet:
 
-Ydinominaisuudet:
-
-- OpenAI-yhteensopiva API pinta CLI/tools (394 tarjoajaa, 159 toteuttajamoduulia)
-- Request/response -käännös eri palveluntarjoajien formaateissa
-- Mallin yhdistelmävara (usean mallin sarja)
-- Strukturoidut yhdistelmäaskeleet (`provider + model + connection`) `compositeTiers`:n ajonaikaisessa järjestyksessä
-- Tilitason varavaihtoehto (useita tiliä palveluntarjoajaa kohti)
-- Kiintiön esitarkastus ja kiintiötietoinen P2C tilin valinta pääkeskustelupolulla
-- OAuth + API-avain tarjoajan yhteydenhallinta (27 OAuth toimittajamoduulia)
-- Upottaminen sukupolven `/v1/embeddings` kautta (18 palveluntarjoajaa)
-- Kuvien luominen `/v1/images/generations` kautta (10 + toimittajaa, 20 + -mallia)
-- Äänen transkriptio `/v1/audio/transcriptions` kautta (18 palveluntarjoajaa)
-- Tekstistä puheeksi `/v1/audio/speech` kautta (24 sisäänrakennettua palveluntarjoajaa)
-- Videon luominen `/v1/videos/generations` kautta (ComfyUI + SD WebUI)
-- Musiikin luominen `/v1/music/generations` kautta (ComfyUI)
-- Verkkohaku `/v1/search` kautta (20 palveluntarjoajaa)
-- Moderointi `/v1/moderations` kautta
-- Uudelleensijoitus `/v1/rerank` kautta
-- Ajattele tagien jäsentämistä (`<think>...</think>`) päättelymalleille
-- Vastauksen desinfiointi tiukan OpenAI SDK -yhteensopivuuden takaamiseksi
-- Roolin normalisointi (kehittäjä-→ järjestelmä, järjestelmän → käyttäjä) palveluntarjoajien välisen yhteensopivuuden varmistamiseksi
-- Strukturoidun lähdön muunnos (json_schema → Gemini responseSchema)
-- Paikallinen pysyvyys tarjoajille, avaimille, aliaksille, yhdistelmille, asetuksille, hinnoittelulle (122 DB moduulia)
-- Usage/cost -seuranta ja pyyntöjen kirjaaminen
-- Valinnainen pilvisynkronointi multi-device/state synkronointiin
-- IP allowlist/blocklist : API kulunvalvontaan
-- Ajatteleva budjetin hallinta (passthrough/auto/custom/adaptive)
-- Globaali järjestelmän nopea ruiskutus
-- Istunnon seuranta ja sormenjäljet
-- Tilikohtainen tehostettu hintarajoitus tarjoajakohtaisilla profiileilla
-- Katkaisijakuvio palveluntarjoajan joustavuuden parantamiseksi
-- Ukkosta estävä laumasuoja mutex-lukolla
-- Allekirjoituspohjainen pyyntöjen duplikoinnin välimuisti
-- Verkkotunnustaso: kustannussäännöt, varakäytäntö, lukituskäytäntö
-- Kontekstivälitys: istunnon vaihdon yhteenvedot tilin vuorottelun jatkuvuudesta
-- Verkkotunnuksen tilan pysyvyys (SQLite -välimuisti varauksille, budjeteille, lukituksille, katkaisimille)
-- Käytäntömoottori keskitettyä pyyntöjen arviointia varten (lockout → budget → backback)
-- Pyydä telemetriaa p50/p95/p99 -latenssikoostumuksella
-- Yhdistelmäkohdetelemetria ja historiallinen yhdistelmäkohdekuvio `combo_execution_key` / `combo_step_id` kautta
-- Korrelaatio ID (X-Request-Id) päästä päähän -jäljitykseen
-- Vaatimustenmukaisuuden tarkastuksen kirjaaminen opt-out-toiminnolla API -avaimella
-- Eval-kehys LLM -laadunvarmistukselle
-- Terveyskojelauta, jossa on reaaliaikainen palveluntarjoajan katkaisijan tila
-- MCP palvelin (110 työkalua), 3 siirtoa (stdio/SSE/Streamable HTTP)
-- A2A palvelin (JSON-RPC 2.0 + SSE) taitojen ja tehtävien elinkaarella
-- Muistijärjestelmä (poisto, injektio, haku, yhteenveto)
-- Taitojärjestelmä (rekisteri, toimeenpanija, hiekkalaatikko, sisäänrakennetut taidot)
-- MITM -välityspalvelin varmenteiden hallinnan ja DNS -käsittelyn kanssa
-- Nopea ruiskutussuojan väliohjelmisto
-- Nopea pakkausputki, jossa on Caveman, RTK, pinotut putkistot, pakkausyhdistelmät, kielipaketit ja analytiikka
+- OpenAI-yhteensopiva API-pinta CLI-työkaluille (477 palveluntarjoajaa, 159 suoritusmoduulia)
+- Pyyntöjen ja vastausten käännös palveluntarjoajien muotojen välillä
+- Malliyhdistelmän varajärjestely (usean mallin sarja)
+- Rakenteiset yhdistelmävaiheet (`provider + model + connection`), joiden suoritusjärjestys määräytyy ajonaikaisesti kohteen `compositeTiers` perusteella
+- Tilikohtainen varajärjestely (useita tilejä palveluntarjoajaa kohden)
+- Kiintiön ennakkotarkistus ja kiintiöt huomioiva P2C-tilin valinta pääasiallisessa chat-polussa
+- OAuth- ja API-avaimiin perustuvien palveluntarjoajayhteyksien hallinta (27 OAuth-palveluntarjoajamoduulia)
+- Upotusten luonti päätepisteen `/v1/embeddings` kautta (18 palveluntarjoajaa)
+- Kuvien luonti päätepisteen `/v1/images/generations` kautta (yli 10 palveluntarjoajaa, yli 20 mallia)
+- Äänen transkriptio päätepisteen `/v1/audio/transcriptions` kautta (18 palveluntarjoajaa)
+- Teksti puheeksi -muunnos päätepisteen `/v1/audio/speech` kautta (24 sisäänrakennettua palveluntarjoajaa)
+- Videoiden luonti päätepisteen `/v1/videos/generations` kautta (ComfyUI + SD WebUI)
+- Musiikin luonti päätepisteen `/v1/music/generations` kautta (ComfyUI)
+- Verkkohaku päätepisteen `/v1/search` kautta (20 palveluntarjoajaa)
+- Moderoinnit päätepisteen `/v1/moderations` kautta
+- Uudelleenjärjestäminen päätepisteen `/v1/rerank` kautta
+- Think-tunnisteiden jäsennys (`<think>...</think>`) päättelymalleja varten
+- Vastausten puhdistus tiukan OpenAI SDK -yhteensopivuuden varmistamiseksi
+- Roolien normalisointi (developer→system, system→user) palveluntarjoajien välisen yhteensopivuuden varmistamiseksi
+- Rakenteisen tulosteen muunnos (json_schema → Gemini responseSchema)
+- Palveluntarjoajien, avainten, aliasten, yhdistelmien, asetusten ja hinnoittelun paikallinen tallennus (122 tietokantamoduulia)
+- Käytön ja kustannusten seuranta sekä pyyntöjen kirjaus
+- Valinnainen pilvisynkronointi useiden laitteiden ja tilan synkronointia varten
+- IP-sallittujen ja -estettyjen luettelo API-käytön hallintaa varten
+- Ajattelubudjetin hallinta (passthrough/auto/custom/adaptive)
+- Globaalin järjestelmäkehotteen lisääminen
+- Istuntojen seuranta ja sormenjälkien muodostaminen
+- Tilikohtainen tehostettu nopeuden rajoitus palveluntarjoajakohtaisilla profiileilla
+- Circuit breaker -malli palveluntarjoajien vikasietoisuutta varten
+- Thundering herd -ilmiön estäminen mutex-lukituksella
+- Allekirjoituksiin perustuva pyyntöjen deduplikointivälimuisti
+- Toimialuekerros: kustannussäännöt, varajärjestelykäytäntö, lukituskäytäntö
+- Context Relay: istunnon siirtokoosteet tilien vaihdon jatkuvuutta varten
+- Toimialueen tilan pysyvä tallennus (SQLite write-through -välimuisti varajärjestelyille, budjeteille, lukituksille ja circuit breakereille)
+- Käytäntömoottori keskitettyä pyyntöjen arviointia varten (lockout → budget → fallback)
+- Pyyntötelemetria p50/p95/p99-viiveiden koontia varten
+- Yhdistelmäkohteiden telemetria ja yhdistelmäkohteiden historiallinen kunto kohteiden `combo_execution_key` / `combo_step_id` avulla
+- Korrelaatiotunnus (X-Request-Id) päästä päähän -jäljitystä varten
+- Vaatimustenmukaisuuden auditointikirjaus, jonka voi poistaa käytöstä API-avainkohtaisesti
+- Eval-kehys LLM-laadunvarmistusta varten
+- Kuntohallintapaneeli palveluntarjoajien circuit breaker -tilan reaaliaikaista seurantaa varten
+- MCP Server (110 työkalua) kolmella siirtotavalla (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE), jossa on taidot ja tehtävien elinkaari
+- Muistijärjestelmä (poiminta, lisääminen, haku, tiivistäminen)
+- Taitojärjestelmä (rekisteri, suorittaja, hiekkalaatikko, sisäänrakennetut taidot)
+- MITM-välityspalvelin sertifikaattien hallinnalla ja DNS-käsittelyllä
+- Kehoteinjektioiden estävä middleware
+- Kehotteiden pakkausputki, jossa on Caveman, RTK, pinotut putket, pakkausyhdistelmät, kielipaketit ja analytiikka
 - ACP (Agent Communication Protocol) -rekisteri
-- Modular OAuth providers (22 individual modules under `src/lib/oauth/providers/`)
-- Uninstall/full-uninstall -skriptit
-- OAuth ympäristön korjaustoimet
-- WebSocket silta OpenAI-yhteensopiville WS asiakkaille (`/v1/ws`)
-- Synkronointitunnuksen hallinta (issue/revoke, ETag-version määrityspaketin lataus)
-- GLM Thinking (`glmt`) ensiluokkainen palveluntarjoajan esiasetus
-- Hybriditunnusten laskenta (palveluntarjoajan puoleinen `/messages/count_tokens` arvioinnin varalla)
-- Mallin aliaksen automaattinen kylvö (30 + välityspalvelinten välisen murteen normalisoinnit käynnistyksen yhteydessä)
-- Turvallinen lähtevä nouto SSRF -suojalla, yksityinen URL -esto ja konfiguroitava uudelleenyritys
-- Cooldown-tietoinen chat-yritys uudelleen määritettävillä `requestRetry` ja `maxRetryIntervalSec` painikkeilla
-- Ajonaikaisen ympäristön validointi Zod käynnistyksen yhteydessä
-- Vaatimustenmukaisuuden tarkastus v2, jossa on sivutus, palveluntarjoajan CRUD -tapahtumat ja SSRF-estämä vahvistusloki
+- Modulaariset OAuth-palveluntarjoajat (22 yksittäistä moduulia hakemistossa `src/lib/oauth/providers/`)
+- Poisto- ja täydellisen poiston komentosarjat
+- OAuth-ympäristön korjaustoiminto
+- WebSocket-silta OpenAI-yhteensopiville WS-asiakkaille (`/v1/ws`)
+- Synkronointitunnisteiden hallinta (myönnä/peruuta, ETag-versioidun asetuskokonaisuuden lataus)
+- GLM Thinking (`glmt`) ensiluokkaisena palveluntarjoajan esiasetuksena
+- Hybridi tunnisteiden laskenta (palveluntarjoajan puolen `/messages/count_tokens` ja arviointiin perustuva varamenetelmä)
+- Mallialiasten automaattinen alustaminen (yli 30 välityspalvelinten välistä murre-normalisointia käynnistyksen yhteydessä)
+- Turvallinen lähtevien pyyntöjen haku SSRF-suojauksella, yksityisten URL-osoitteiden estolla ja määritettävällä uudelleenyrityksellä
+- Viiveajan huomioivat chat-uudelleenyritykset määritettävillä asetuksilla `requestRetry` ja `maxRetryIntervalSec`
+- Ajonaikaisen ympäristön validointi Zodilla käynnistyksen yhteydessä
+- Vaatimustenmukaisuuden auditointi v2 sivutuksella, palveluntarjoajien CRUD-tapahtumilla ja SSRF-estettyjen validointien kirjauksella
 
-Ensisijainen suoritusaikamalli:
+Ensisijainen ajonaikainen malli:
 
-- Next.js -sovellusreitit `src/app/api/*` alla toteuttavat sekä kojelaudan APIs että yhteensopivuuden APIs
-- Jaettu SSE/routing -ydin `src/sse/*` :ssä + `open-sse/*` hoitaa palveluntarjoajan suorittamisen, käännöksen, suoratoiston, varatoiminnon ja käytön
+- Next.js-sovellusreitit hakemistossa `src/app/api/*` toteuttavat sekä hallintapaneelin API:t että yhteensopivuus-API:t
+- Jaettu SSE-/reititysydin hakemistoissa `src/sse/*` + `open-sse/*` käsittelee palveluntarjoajien suorittamisen, käännökset, suoratoiston, varajärjestelyt ja käytön
 
 ## Viitekaaviot
 
@@ -515,8 +514,9 @@ Toimialueen tilatietokanta (SQLite):
 ## 5) Pilvisynkronointi
 
 - Ajastimen alustus: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
-- Säännöllinen tehtävä: `src/shared/services/cloudSyncScheduler.ts`
-- Säännöllinen tehtävä: `src/shared/services/modelSyncScheduler.ts`
+- Jaksottainen tehtävä: `src/shared/services/cloudSyncScheduler.ts`
+- Jaksottainen tehtävä: `src/shared/services/modelSyncScheduler.ts`
+- Jaksottainen tehtävä (yhteyskohtainen käyttöönotto): `src/shared/services/modelHealthCheckScheduler.ts` — testaa yhteyden mallit, piilottaa automaattisesti epäonnistuneet mallit ja palauttaa näkyviin vain itse piilottamansa mallit (`src/lib/db/modelHealthAutoHidden.ts`)
 - Hallintareitti: `src/app/api/sync/cloud/route.ts`
 
 ## Pyynnön elinkaari (`/v1/chat/completions`)

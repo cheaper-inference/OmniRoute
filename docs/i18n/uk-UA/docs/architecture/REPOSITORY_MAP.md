@@ -4,9 +4,9 @@
 
 ---
 
-> **Що живе, де: кожен відстежуваний каталог верхнього рівня та кореневий файл із метою в один рядок.** Останнє оновлення: 2026-11-13 (OmniRoute v3.8.54)
+> **Що живе, де: кожен відстежуваний каталог верхнього рівня та кореневий файл із метою в один рядок.**
 >
-> Скористайтеся цією картою, щоб знайти шлях до кодової бази, а потім перейдіть за посиланнями на відповідні документи. Кількість файлів було виміряно за допомогою `git ls-files` у вказану вище дату. Вони змінюються майже з кожним випуском, тому розглядайте їх як порядки величини.
+> Скористайтеся цією картою, щоб знайти шлях до кодової бази, а потім перейдіть за посиланнями на відповідні документи. Кількість файлів надходить від `git ls-files` та змінюється майже з кожним випуском. Розглядайте їх як порядки величин.
 
 ## Дерево верхнього рівня
 
@@ -225,6 +225,8 @@ src/
 
 маршрути API слідують `Route → CORS → Zod validation → optional auth → policy → handler`; див. [ARCHITECTURE.md](ARCHITECTURE.md) і [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Екрани радарів видимі за замовчуванням. Синхронізація каналу починається після згоди на екрані Radar або Free Tiers. Дивіться [активацію радара](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### серверні бібліотеки `src/lib/` —
 
 Приблизно 90 вкладених папок плюс близько 90 модулів верхнього рівня. Основні групи:
@@ -279,12 +281,12 @@ src/
 | `domain/assessment/`                                           | Модель оцінювання (оцінювач, категоризатор, самозцілення)                                                                                                  |
 | `server/authz/`                                                | Конвеєр авторизації та захист маршруту (`routeGuard.ts`) — див. [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
 | `server/origin/`, `server/cors/`                               | Public/MCP/WS вихідна роздільна здатність і CORS — див [CORS.md](../security/CORS.md)                                                                      |
-| `server/ws/`                                                   | Сервер WebSocket на панелі інструментів                                                                                                                    |
+| `server/ws/`                                                   | Сервер WebSocket на інформаційній панелі                                                                                                                   |
 | `shared/components/`                                           | Компоненти та адаптери приладової панелі через `packages/ui-kit` — див. [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                               |
 | `shared/constants/`                                            | Каталог провайдерів (`providers.ts`), стратегії маршрутизації, інструменти CLI, карта значків, список заборонених заголовків, …                            |
 | `shared/validation/`                                           | схеми Zod та помічники перевірки                                                                                                                           |
 | `shared/utils/`                                                | Автоматичний вимикач, автентифікація ключа API, тайм-аути отримання, позначки функцій, …                                                                   |
-| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Проміжне програмне забезпечення для доступу до чату, мережеві помічники, клієнтські служби, зв’язки React                                                  |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Проміжне програмне забезпечення для доступу до чату, мережеві помічники, клієнтські служби, перехоплення React                                             |
 
 ---
 
@@ -454,12 +456,13 @@ scripts/
 | Сценарій                                                            | призначення                                                                                            |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` бігун                                                                      |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (окрема збірка Next.js )                                                               |
+| `build/build-next-isolated.mjs`                                     | Створює Next.js після власної перевірки залежностей у `npm run build` і `npm run build:fast`           |
+| `build/colocate-standalone.mjs`                                     | Об’єднує автономні робочі групи після того, як Next.js досягає успіху в `npm run build`                |
 | `build/prepublish.ts`                                               | `npm run build:cli`: збирає npm `dist/`                                                                |
 | `build/postinstall.mjs`                                             | гачок npm `postinstall`                                                                                |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                           |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (відновлює PROVIDER_REFERENCE.md)                                     |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (генерує `src/app/docs/lib/openapi.generated.ts`)                                      |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (генерує `src/app/docs/lib/openapi.generated.ts`)                                 |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (дзеркала документів)                                                               |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                              |
 | `release/aggregate-changelog.mjs`                                   | Згортає фрагменти `changelog.d/` у `CHANGELOG.md`                                                      |

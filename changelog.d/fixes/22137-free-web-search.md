@@ -1,0 +1,1 @@
+- **fix(search):** when DuckDuckGo's lite endpoint answers HTTP 200 with its anti-bot challenge page, the free search now fails and `/v1/search` falls over to the alternate provider instead of returning (and caching) an empty successful result ([#22137](https://github.com/cheaper-inference/OmniRoute/pull/22137))

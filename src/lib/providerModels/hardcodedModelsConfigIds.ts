@@ -35,6 +35,7 @@ export const HARDCODED_MODELS_CONFIG_IDS: ReadonlySet<string> = new Set([
   "kimi",
   "kimi-coding",
   "kimi-coding-apikey",
+  "llmtr",
   "megabrain",
   "mistral",
   "nebius",
@@ -54,4 +55,5 @@ export const HARDCODED_MODELS_CONFIG_IDS: ReadonlySet<string> = new Set([
   "together",
   "workbuddy",
   "xai",
+  "zai",
 ]);
