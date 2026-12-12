@@ -747,3 +747,34 @@ test("Bedrock ConverseStream keeps a blank tool call in a parallel batch", async
   assert.equal(args.get(1), "");
   assert.equal(events.at(-1).choices[0].finish_reason, "tool_calls");
 });
+
+test("Bedrock ConverseStream gives each response its own id, shared by all its chunks (#22412)", async () => {
+  const streamEvents = [
+    { contentBlockDelta: { contentBlockIndex: 0, delta: { text: "hello" } } },
+    {
+      contentBlockStart: {
+        contentBlockIndex: 1,
+        start: { toolUse: { toolUseId: "toolu_1", name: "Bash" } },
+      },
+    },
+    {
+      contentBlockDelta: {
+        contentBlockIndex: 1,
+        delta: { toolUse: { input: '{"command":"ls"}' } },
+      },
+    },
+    { messageStop: { stopReason: "tool_use" } },
+  ];
+
+  const first = await executeFakeBedrockStream(streamEvents);
+  const second = await executeFakeBedrockStream(streamEvents);
+  const firstIds = new Set(first.events.map((event) => event.id));
+  const secondIds = new Set(second.events.map((event) => event.id));
+
+  assert.equal(firstIds.size, 1);
+  assert.equal(secondIds.size, 1);
+  const [firstId] = firstIds;
+  const [secondId] = secondIds;
+  assert.match(firstId, /^chatcmpl-bedrock-[0-9a-f-]{36}$/);
+  assert.notEqual(firstId, secondId);
+});
