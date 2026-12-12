@@ -54,6 +54,8 @@ it("renders local handoffs, incomplete cancellations and safe unknown reasons wi
     expect(host.textContent).toContain("Reason unavailable");
     expect(host.textContent).toContain("Cancellation requested");
     expect(host.textContent).toContain("Write files");
+    expect(host.querySelectorAll("h3.ci-heading[data-size]")).toHaveLength(1);
+    expect(host.querySelector("h3")?.textContent).toContain(row.project);
     const status = host.querySelector('select[name="status"]') as HTMLSelectElement;
     await act(async () => {
       status.value = "waiting_input";

@@ -32,8 +32,16 @@ const EMPTY_RAW: Raw = {
   conductor: { offline: true, runners: [], tasks: [] },
 };
 
+class AuthorizationLost extends Error {}
+
 async function fetchJson<T>(url: string, signal: AbortSignal): Promise<T> {
   const res = await fetch(url, { signal, cache: "no-store" });
+  if (
+    res.status === 401 ||
+    res.status === 403 ||
+    (res.redirected && new URL(res.url).pathname.endsWith("/login"))
+  )
+    throw new AuthorizationLost("Dashboard authorization required");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json() as Promise<T>;
 }
@@ -111,15 +119,28 @@ function buildSourceStatuses(
   return next;
 }
 
-export function useOrchestrationSnapshot() {
+type Ingest = ReturnType<typeof useActivityInbox>["ingest"];
+type PollResults = [
+  PromiseSettledResult<{ data: CloudAgentTask[] }>,
+  PromiseSettledResult<{ tasks: A2ATask[]; inbox?: unknown }>,
+  PromiseSettledResult<FleetSnapshot>,
+];
+
+function latestSources([ca, a2a, cond]: PollResults, prev: Raw): Raw {
+  return {
+    cloudAgent: ca.status === "fulfilled" ? ca.value.data : prev.cloudAgent,
+    a2a: a2a.status === "fulfilled" ? a2a.value.tasks : prev.a2a,
+    conductor: cond.status === "fulfilled" ? cond.value : prev.conductor,
+  };
+}
+
+function useSnapshotPolling(ingest: Ingest) {
   // `raw` and `polledAt` are React state (not refs) so the merge below reads them
   // during render like any other state — a ref read during render trips the
   // `react-hooks/refs` lint rule, and computing `Date.now()` inline in the memo
   // factory trips `react-hooks/purity`. Sampling `Date.now()` once per poll (inside
   // the effect, not during render) keeps `mergeSnapshot`'s staleness math correct
   // without either violation.
-  const activity = useActivityInbox();
-  const { ingest } = activity;
   const [raw, setRaw] = useState<Raw>(EMPTY_RAW);
   const [statuses, setStatuses] = useState<SourceStatus[]>([]);
   // Lazy initializer (not a literal 0) so the pre-first-poll render already has a
@@ -128,7 +149,6 @@ export function useOrchestrationSnapshot() {
   // staleness-filter at mount, so seeding `Date.now()` here changes no behavior.
   const [polledAt, setPolledAt] = useState<number>(() => Date.now());
   const [isLoading, setIsLoading] = useState(true);
-  const [showCompleted, setShowCompleted] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Populated by the mount effect below; lets `refetch()` (and the WS debounce
   // trigger) reach the same poll loop without hoisting it out of the effect —
@@ -143,7 +163,7 @@ export function useOrchestrationSnapshot() {
     let applied = 0;
     const poll = async () => {
       const request = ++sequence;
-      const [ca, a2a, cond] = await Promise.allSettled([
+      const results: PollResults = await Promise.allSettled([
         fetchJson<{ data: CloudAgentTask[] }>("/api/v1/agents/tasks?limit=100", controller.signal),
         fetchJson<{ tasks: A2ATask[]; inbox?: unknown }>(
           "/api/a2a/tasks?limit=200&inbox=1",
@@ -153,25 +173,16 @@ export function useOrchestrationSnapshot() {
       ]);
       if (controller.signal.aborted || request < applied) return;
       applied = request;
-      // Never copy a previous user's stale slices into a new owner's inbox.
-      ingest(
-        a2a.status === "fulfilled" ? a2a.value.inbox : null,
-        sourceActivities({
-          cloudAgent: ca.status === "fulfilled" ? ca.value.data : [],
-          a2a: a2a.status === "fulfilled" ? a2a.value.tasks : [],
-          conductor: cond.status === "fulfilled" ? cond.value : EMPTY_RAW.conductor,
-        })
-      );
+      const [ca, a2a, cond] = results;
+      // Do not attach successful slices to an unconfirmed owner. Keep
+      // transient failures distinct from a verified loss of access.
+      const denied = a2a.status === "rejected" && a2a.reason instanceof AuthorizationLost;
+      if (a2a.status === "fulfilled")
+        ingest(a2a.value.inbox ?? null, sourceActivities(latestSources(results, EMPTY_RAW)));
+      else ingest(denied ? null : undefined, []);
       const nowMs = Date.now();
       const nowIso = new Date(nowMs).toISOString();
-
-      // Failed sources keep the previously stored slice — only overwrite what
-      // actually resolved this round ("last good data" contract from the brief).
-      setRaw((prev) => ({
-        cloudAgent: ca.status === "fulfilled" ? ca.value.data : prev.cloudAgent,
-        a2a: a2a.status === "fulfilled" ? a2a.value.tasks : prev.a2a,
-        conductor: cond.status === "fulfilled" ? cond.value : prev.conductor,
-      }));
+      setRaw((prev) => (denied ? EMPTY_RAW : latestSources(results, prev)));
       // Functional updater form: gives `buildSourceStatuses` the latest previous
       // statuses (for the staleSince-pinning rule) without a stale closure over
       // `statuses` and without adding a ref or an extra effect for it.
@@ -218,6 +229,13 @@ export function useOrchestrationSnapshot() {
     return () => clearInterval(id);
   }, [wsConnected]);
 
+  return { raw, statuses, polledAt, isLoading, refetch };
+}
+
+export function useOrchestrationSnapshot() {
+  const activity = useActivityInbox();
+  const { raw, statuses, polledAt, isLoading, refetch } = useSnapshotPolling(activity.ingest);
+  const [showCompleted, setShowCompleted] = useState(false);
   const snapshot: OrchSnapshot = useMemo(
     () =>
       mergeSnapshot(

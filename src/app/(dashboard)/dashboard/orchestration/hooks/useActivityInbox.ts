@@ -48,6 +48,12 @@ export function useActivityInbox() {
   }, [inbox]);
 
   const ingest = useCallback((envelope: unknown, sourceRows: Activity[]) => {
+    // A failed poll says nothing about identity. Keep the last authorized
+    // snapshot and session-only marks until a definitive response arrives.
+    if (envelope === undefined) {
+      setFeed((previous) => (previous.unavailable ? previous : { ...previous, unavailable: true }));
+      return;
+    }
     const payload = activityResponseSchema.safeParse(envelope);
     const owner = payload.success ? (payload.data.owner ?? "") : "";
     const local = !!owner && payload.success && payload.data.local;

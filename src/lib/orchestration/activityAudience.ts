@@ -13,24 +13,30 @@ import { readLauncherActivity } from "./launcherActivity";
 const log = logger("ACTIVITY_INBOX");
 
 // The dashboard's generic management subject is shared. Prefer a stable
-// verified identity, then isolate password-only sessions by their signed jti.
+// verified identity, then isolate password-only sessions by their signed inbox scope.
+function activityOwner(session: Awaited<ReturnType<typeof verifyDashboardSessionToken>>) {
+  if (!session) return null;
+  const scope =
+    typeof session.inboxScope === "string" && session.inboxScope ? session.inboxScope : session.jti;
+  const subject =
+    typeof session.passkeyId === "string" && session.passkeyId
+      ? ["passkey", session.passkeyId]
+      : session.sub
+        ? ["subject", session.iss, session.sub]
+        : scope
+          ? ["session", scope]
+          : null;
+  if (!subject) return null;
+  return createHash("sha256")
+    .update(JSON.stringify(["inbox-v1", ...subject]))
+    .digest("hex")
+    .slice(0, 32);
+}
+
 export async function dashboardActivity(request: Request): Promise<ActivityResponse> {
   const token = (request as NextRequest).cookies?.get(DASHBOARD_SESSION_COOKIE)?.value;
   const session = await verifyDashboardSessionToken(token);
-  const subject =
-    typeof session?.passkeyId === "string" && session.passkeyId
-      ? ["passkey", session.passkeyId]
-      : session?.sub
-        ? ["subject", session.iss, session.sub]
-        : session?.jti
-          ? ["session", session.jti]
-          : null;
-  const owner = subject
-    ? createHash("sha256")
-        .update(JSON.stringify(["inbox-v1", ...subject]))
-        .digest("hex")
-        .slice(0, 32)
-    : null;
+  const owner = activityOwner(session);
   const local = !!owner && isLoopbackRequest(request);
   const response: ActivityResponse = { owner, local, events: [], unavailable: false };
   if (local && owner) {

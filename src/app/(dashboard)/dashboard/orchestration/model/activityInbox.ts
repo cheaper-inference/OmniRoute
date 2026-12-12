@@ -5,6 +5,7 @@ import type { FleetSnapshot } from "@/lib/conductor/hubProxy";
 import {
   activitySchema,
   canAdvance,
+  denialCount,
   isOutstanding,
   ownerSchema,
   sources,
@@ -105,6 +106,10 @@ export function sourceActivities(raw: {
     remote = false
   ) => {
     if (!updatedAt) return;
+    // Cloud Agent updates use SQLite UTC. Creation records already carry an offset.
+    if (source === "cloud-agent" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(updatedAt)) {
+      updatedAt = updatedAt.replace(" ", "T") + "Z";
+    }
     let status = sourceStates.get(state?.toLowerCase()) ?? "interrupted";
     // The Cloud Agent route only changes the local row when cancelling.
     if (remote && status === "cancelled") status = "cancel_requested";
@@ -161,6 +166,24 @@ function auditLevel(row: Activity, meaningful: boolean): z.infer<typeof auditSch
   return meaningful ? "INFO" : "DEBUG";
 }
 
+function mergeItem(
+  prior: ActivityItem | undefined,
+  next: Activity,
+  meaningful: boolean
+): ActivityItem {
+  const item = {
+    ...next,
+    denials: denialCount(prior, next),
+    pinned: prior?.pinned ?? false,
+    unread: meaningful || !!prior?.unread,
+  };
+  if (next.status === "blocked" && prior?.status === "blocked") {
+    item.action ??= prior.action;
+    item.completedSteps ??= prior.completedSteps;
+  }
+  return item;
+}
+
 // A WS signal invalidates the authorized snapshot. Only the subsequent poll
 // can add an item. Its source revision also fences delayed reconnect responses.
 export function applyActivities(inbox: Inbox, events: Activity[]): Inbox {
@@ -173,22 +196,7 @@ export function applyActivities(inbox: Inbox, events: Activity[]): Inbox {
     if (prior && !canAdvance(prior, next)) continue;
     const meaningful = changed(prior, next) && !(next.noChange && next.status === "completed");
     if (meaningful && !inbox.quiet && !next.quiet) notices++;
-    const denials = Math.max(
-      next.denials ?? 0,
-      (prior?.denials ?? 0) + Number(next.status === "blocked" && next.reason === "denied")
-    );
-    entries.set(key, {
-      ...next,
-      denials,
-      pinned: prior?.pinned ?? false,
-      unread: meaningful || !!prior?.unread,
-      ...(next.status === "blocked" && prior?.status === "blocked"
-        ? {
-            action: next.action ?? prior.action,
-            completedSteps: next.completedSteps ?? prior.completedSteps,
-          }
-        : {}),
-    });
+    entries.set(key, mergeItem(prior, next, meaningful));
     audit.push({
       updatedAt: next.updatedAt,
       source: next.source,
@@ -216,6 +224,20 @@ export interface ActivityFilter {
   schedule?: string;
 }
 
+function groupProjects(rows: ActivityItem[]) {
+  const groups = new Map<string, ActivityItem[]>();
+  const sorted = rows.sort(
+    (a, b) =>
+      Number(b.pinned) - Number(a.pinned) || Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
+  );
+  for (const item of sorted) {
+    const entries = groups.get(item.project) ?? [];
+    entries.push(item);
+    groups.set(item.project, entries);
+  }
+  return Array.from(groups, ([project, items]) => ({ project, items }));
+}
+
 export function activityGroups(items: ActivityItem[], filters: ActivityFilter, timeZone?: string) {
   const format = new Intl.DateTimeFormat("sv-SE", {
     year: "numeric",
@@ -236,11 +258,5 @@ export function activityGroups(items: ActivityItem[], filters: ActivityFilter, t
   }
   return [...groups]
     .sort(([a], [b]) => b.localeCompare(a))
-    .map(([day, rows]) => ({
-      day,
-      items: rows.sort(
-        (a, b) =>
-          Number(b.pinned) - Number(a.pinned) || Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
-      ),
-    }));
+    .map(([day, rows]) => ({ day, projects: groupProjects(rows) }));
 }

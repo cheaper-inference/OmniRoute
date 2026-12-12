@@ -12,7 +12,8 @@ vi.mock("@/shared/utils/apiAuth", () => ({
 }));
 vi.mock("@/shared/utils/dashboardSessionToken", () => ({
   DASHBOARD_SESSION_COOKIE: "session",
-  verifyDashboardSessionToken: async (token?: string) => (token ? { jti: token } : null),
+  verifyDashboardSessionToken: async (token?: string) =>
+    token ? { jti: token, ...(token === "renewed" ? { inboxScope: "a" } : {}) } : null,
 }));
 const audience = (loopback: boolean, value?: string) =>
   dashboardActivity(
@@ -41,6 +42,7 @@ describe("local activity audience", () => {
       status: "waiting_input",
     });
     expect((await audience(true, "a")).events).toHaveLength(1);
+    expect((await audience(true, "renewed")).events).toHaveLength(1);
     expect((await audience(false, "a")).events).toEqual([]);
     expect((await audience(true)).owner).toBeNull();
     expect((await audience(true, "b")).events).toEqual([]);

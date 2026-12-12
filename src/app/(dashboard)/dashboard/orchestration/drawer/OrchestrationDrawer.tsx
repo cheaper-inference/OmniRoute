@@ -489,6 +489,45 @@ function useDrawerToast() {
   return { toast, showToast };
 }
 
+type DrawerData = ReturnType<typeof useDrawerDetail>;
+
+function actionRules(
+  data: DrawerData,
+  ca: CloudAgentTask | null,
+  state: OrchState,
+  item?: ActivityItem,
+  stale?: boolean
+) {
+  const readOnly =
+    stale ||
+    (item &&
+      (["cancel_requested", "blocked", "interrupted", "waiting_input"].includes(item.status) ||
+        (item.status === "cancelled" && state !== "cancelled") ||
+        data.isLoading ||
+        data.errorKind === "detail"));
+  const remoteCloud = !!(item && ca?.externalId);
+  const approvedSource =
+    !item ||
+    (item.status === "waiting_approval" && ca?.status === "awaiting_approval" && remoteCloud);
+  return { readOnly: !!readOnly, remoteCloud, approvedSource };
+}
+
+function TaskDetails({ node, data, t }: { node: OrchNode; data: DrawerData; t: Translate }) {
+  const { detail } = data;
+  const { ca, a2a } = narrowDetail(node, detail);
+  return (
+    <>
+      <DrawerObjective node={node} ca={ca} a2a={a2a} t={t} />
+      <Section title={t("drawerTimeline")}>
+        <Timeline node={node} detail={detail} />
+      </Section>
+      <DrawerMetrics node={node} ca={ca} t={t} />
+      <DrawerResult ca={ca} a2a={a2a} t={t} />
+      <DrawerMemory a2a={a2a} t={t} />
+    </>
+  );
+}
+
 export function OrchestrationDrawer({
   node,
   item,
@@ -505,34 +544,16 @@ export function OrchestrationDrawer({
   onActionDone: (newNodeId?: string) => void;
 }) {
   const t = useTranslations("orchestration");
-  const {
-    detail,
-    isLoading,
-    busy,
-    error,
-    errorKind,
-    canApprove,
-    canCancel,
-    canRepeat,
-    approve,
-    cancel,
-    repeat,
-  } = useDrawerDetail(node);
+  const data = useDrawerDetail(node);
+  const { detail, canCancel } = data;
   const { toast, showToast } = useDrawerToast();
 
   if (!node) return null;
   const state = node.state ?? "queued";
-  const { ca, a2a } = narrowDetail(node, detail);
-  const readOnly =
-    stale ||
-    (item &&
-      (["cancel_requested", "blocked", "interrupted", "waiting_input"].includes(item.status) ||
-        (item.status === "cancelled" && state !== "cancelled") ||
-        isLoading ||
-        errorKind === "detail"));
-  const remoteCloud = !!(item && ca?.externalId);
+  const { ca } = narrowDetail(node, detail);
+  const { readOnly, remoteCloud, approvedSource } = actionRules(data, ca, state, item, stale);
   const cancelAndTrack = async () => {
-    const accepted = await cancel();
+    const accepted = await data.cancel();
     if (accepted) onCancellationRequested?.(node.id);
     return accepted;
   };
@@ -563,41 +584,21 @@ export function OrchestrationDrawer({
           onToast={showToast}
         />
 
-        <DrawerBanners
-          toast={toast}
-          error={error}
-          errorKind={errorKind}
-          isLoading={isLoading}
-          t={t}
-        />
-
+        <DrawerBanners {...data} toast={toast} t={t} />
         {item && <ActivityDetails item={item} />}
         {readOnly && <p className="text-sm text-text-muted">{t("inbox.readOnly")}</p>}
         {canCancel && remoteCloud && (
           <p className="text-sm text-text-muted">{t("inbox.remoteCancel")}</p>
         )}
-        <DrawerObjective node={node} ca={ca} a2a={a2a} t={t} />
-        <Section title={t("drawerTimeline")}>
-          <Timeline node={node} detail={detail} />
-        </Section>
-        <DrawerMetrics node={node} ca={ca} t={t} />
-        <DrawerResult ca={ca} a2a={a2a} t={t} />
-        <DrawerMemory a2a={a2a} t={t} />
+        <TaskDetails node={node} data={data} t={t} />
         <DrawerActions
-          canApprove={
-            canApprove &&
-            (!item ||
-              (item.status === "waiting_approval" &&
-                ca?.status === "awaiting_approval" &&
-                remoteCloud))
-          }
+          {...data}
+          canApprove={data.canApprove && approvedSource}
           canCancel={canCancel && !remoteCloud}
           showRepeat={showRepeat}
-          canRepeat={canRepeat && !readOnly}
-          busy={busy || !!readOnly}
-          approve={approve}
+          canRepeat={data.canRepeat && !readOnly}
+          busy={data.busy || readOnly}
           cancel={cancelAndTrack}
-          repeat={repeat}
           onActionDone={onActionDone}
           onToast={showToast}
           t={t}

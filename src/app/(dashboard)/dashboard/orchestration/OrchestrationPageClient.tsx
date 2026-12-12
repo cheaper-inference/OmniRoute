@@ -78,33 +78,7 @@ function useOrchUrlState() {
   return { tab, nodeId: params.get("node"), filter, collapsed, setParams };
 }
 
-/** The tab strip. Presentation only — selecting a tab writes it back to the URL. */
-function TabList({
-  tab,
-  t,
-  onSelect,
-}: {
-  tab: Tab;
-  t: ReturnType<typeof useTranslations>;
-  onSelect: (tab: Tab) => void;
-}) {
-  return (
-    <Tabs variant="underline" value={tab} onValueChange={(next) => onSelect(next as Tab)}>
-      <TabsList className="max-w-full overflow-x-auto">
-        {TABS.map((tb) => (
-          // No TabsContent: the panels below are rendered by the page itself.
-          <TabsTrigger key={tb} value={tb} aria-controls={undefined}>
-            {t(TAB_KEY[tb])}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
-  );
-}
-
-export default function OrchestrationPageClient() {
-  const t = useTranslations("orchestration");
-  const tSidebar = useTranslations("sidebar");
+function useOrchestrationPage() {
   const { tab, nodeId, filter, collapsed, setParams } = useOrchUrlState();
 
   const {
@@ -115,8 +89,6 @@ export default function OrchestrationPageClient() {
     activity,
     activityNodes = [],
   } = useOrchestrationSnapshot();
-  const { comboEvents, activeCombos, isConnected } = useLiveComboStatus();
-  const { providerHealth, connectionHealth } = useProviderBreakerHealth();
 
   const filtered = useMemo(() => filterSnapshot(snapshot, filter), [snapshot, filter]);
   const providerKeys = useMemo(() => collectProviderKeys(snapshot), [snapshot]);
@@ -159,6 +131,136 @@ export default function OrchestrationPageClient() {
     [setParams]
   );
 
+  return {
+    tab,
+    filter,
+    collapsed,
+    setParams,
+    activity,
+    activityNodes,
+    showCompleted,
+    setShowCompleted,
+    filtered,
+    providerKeys,
+    onToggleCollapse,
+    closeDrawer,
+    onActionDone,
+    clearFilters,
+    selectedNode,
+    current,
+    busy,
+    source,
+    onNodeClick,
+    onSelectTab,
+  };
+}
+
+function ActiveTab({ page }: { page: ReturnType<typeof useOrchestrationPage> }) {
+  const {
+    tab,
+    filter,
+    collapsed,
+    setParams,
+    activity,
+    activityNodes,
+    showCompleted,
+    setShowCompleted,
+    filtered,
+    providerKeys,
+    onToggleCollapse,
+    clearFilters,
+    onNodeClick,
+  } = page;
+  const { comboEvents, activeCombos, isConnected } = useLiveComboStatus();
+  const { providerHealth, connectionHealth } = useProviderBreakerHealth();
+  return (
+    <div className="flex-1 min-h-0 flex flex-col gap-2">
+      {(tab === "agents" || tab === "overview") && (
+        <OrchestrationToolbar filter={filter} providerKeys={providerKeys} setParams={setParams} />
+      )}
+      <div className="flex-1 min-h-0">
+        {tab === "agents" && (
+          <AgentsTab
+            snapshot={filtered}
+            onNodeClick={onNodeClick}
+            showCompleted={showCompleted}
+            onToggleCompleted={setShowCompleted}
+            collapsed={collapsed}
+            onToggleCollapse={onToggleCollapse}
+            filter={filter}
+            onClearFilters={clearFilters}
+          />
+        )}
+        {tab === "routing" && (
+          <RoutingTab
+            comboEvents={comboEvents}
+            combos={[...activeCombos]}
+            isConnected={isConnected}
+            providerHealth={providerHealth}
+            connectionHealth={connectionHealth}
+          />
+        )}
+        {tab === "overview" && (
+          <OverviewTab
+            snapshot={filtered}
+            comboEvents={comboEvents}
+            onCardClick={(id) => setParams({ node: id })}
+            onSeeInGraph={(id) => setParams({ tab: "agents", node: id })}
+          />
+        )}
+        {tab === "history" && <HistoryTab />}
+        {tab === "activity" && activity && (
+          <ActivityTab
+            key={activity.inbox.owner}
+            {...activity}
+            onOpen={onNodeClick}
+            available={new Set(activityNodes.map((node) => node.id))}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The tab strip. Presentation only — selecting a tab writes it back to the URL. */
+function TabList({
+  tab,
+  t,
+  onSelect,
+}: {
+  tab: Tab;
+  t: ReturnType<typeof useTranslations>;
+  onSelect: (tab: Tab) => void;
+}) {
+  return (
+    <Tabs variant="underline" value={tab} onValueChange={(next) => onSelect(next as Tab)}>
+      <TabsList className="max-w-full overflow-x-auto">
+        {TABS.map((tb) => (
+          // No TabsContent: the panels below are rendered by the page itself.
+          <TabsTrigger key={tb} value={tb} aria-controls={undefined}>
+            {t(TAB_KEY[tb])}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  );
+}
+
+export default function OrchestrationPageClient() {
+  const t = useTranslations("orchestration");
+  const tSidebar = useTranslations("sidebar");
+  const page = useOrchestrationPage();
+  const {
+    tab,
+    activity,
+    closeDrawer,
+    onActionDone,
+    selectedNode,
+    current,
+    busy,
+    source,
+    onSelectTab,
+  } = page;
   return (
     <div
       data-desktop-busy={busy ? "true" : undefined}
@@ -169,51 +271,7 @@ export default function OrchestrationPageClient() {
         {!!activity?.inbox.notices && t("inbox.notices", { count: activity.inbox.notices })}
       </div>
       <TabList tab={tab} t={t} onSelect={onSelectTab} />
-      <div className="flex-1 min-h-0 flex flex-col gap-2">
-        {(tab === "agents" || tab === "overview") && (
-          <OrchestrationToolbar filter={filter} providerKeys={providerKeys} setParams={setParams} />
-        )}
-        <div className="flex-1 min-h-0">
-          {tab === "agents" && (
-            <AgentsTab
-              snapshot={filtered}
-              onNodeClick={onNodeClick}
-              showCompleted={showCompleted}
-              onToggleCompleted={setShowCompleted}
-              collapsed={collapsed}
-              onToggleCollapse={onToggleCollapse}
-              filter={filter}
-              onClearFilters={clearFilters}
-            />
-          )}
-          {tab === "routing" && (
-            <RoutingTab
-              comboEvents={comboEvents}
-              combos={[...activeCombos]}
-              isConnected={isConnected}
-              providerHealth={providerHealth}
-              connectionHealth={connectionHealth}
-            />
-          )}
-          {tab === "overview" && (
-            <OverviewTab
-              snapshot={filtered}
-              comboEvents={comboEvents}
-              onCardClick={(id) => setParams({ node: id })}
-              onSeeInGraph={(id) => setParams({ tab: "agents", node: id })}
-            />
-          )}
-          {tab === "history" && <HistoryTab />}
-          {tab === "activity" && activity && (
-            <ActivityTab
-              key={activity.inbox.owner}
-              {...activity}
-              onOpen={onNodeClick}
-              available={new Set(activityNodes.map((node) => node.id))}
-            />
-          )}
-        </div>
-      </div>
+      <ActiveTab page={page} />
       {/* A successful repeat hands back the CANVAS id of the task it created: refetch, then
           focus it (`?node=`) so the operator lands on the new run instead of staring at the
           finished one. No id (approve/cancel, or a creation response without one) keeps the

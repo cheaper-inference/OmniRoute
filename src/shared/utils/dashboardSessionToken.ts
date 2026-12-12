@@ -32,16 +32,21 @@ export type RevokedSession = { jti: string; exp: number };
  */
 export async function mintDashboardSessionToken(
   secret: Uint8Array,
-  options?: { passkeyId?: unknown }
+  options?: { passkeyId?: unknown; inboxScope?: unknown }
 ): Promise<string> {
-  const claims: JWTPayload = { [DASHBOARD_SESSION_CLAIM]: true };
+  const id = crypto.randomUUID();
+  // A fresh sign-in starts an inbox. Renewal rotates the revocable token ID
+  // while retaining the signed scope of the original sign-in.
+  const inboxScope =
+    typeof options?.inboxScope === "string" && options.inboxScope ? options.inboxScope : id;
+  const claims: JWTPayload = { [DASHBOARD_SESSION_CLAIM]: true, inboxScope };
   if (typeof options?.passkeyId === "string" && options.passkeyId.length > 0) {
     claims.passkeyId = options.passkeyId;
   }
   return new SignJWT(claims)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setJti(crypto.randomUUID())
+    .setJti(id)
     .setExpirationTime("30d")
     .sign(secret);
 }

@@ -66,6 +66,67 @@ function ActivityFilters({
   );
 }
 
+type UpdateItem = (
+  item: ActivityItem,
+  patch: Partial<Pick<ActivityItem, "pinned" | "unread">>
+) => void;
+function ActivityRow({
+  item,
+  available,
+  onOpen,
+  clock,
+  update,
+}: Pick<Props, "available" | "onOpen"> & {
+  item: ActivityItem;
+  clock: Intl.DateTimeFormat;
+  update: UpdateItem;
+}) {
+  const t = useTranslations("orchestration.inbox");
+  const key = activityKey(item);
+  const canOpen = !!available?.has(key);
+  return (
+    <li className="flex flex-wrap items-start justify-between gap-3 py-3">
+      <div className="min-w-0 space-y-1">
+        <div className="flex flex-wrap items-baseline gap-2">
+          <time className="text-xs text-text-muted" dateTime={item.updatedAt}>
+            {clock.format(new Date(item.updatedAt))}
+          </time>
+          {item.unread && <span className="text-xs text-primary">{t("unread")}</span>}
+        </div>
+        <ActivityDetails item={item} />
+        <code className="break-all text-xs text-text-muted" dir="ltr">
+          {item.runId}
+        </code>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-pressed={item.pinned}
+          onClick={() => update(item, { pinned: !item.pinned })}
+        >
+          {item.pinned ? t("unpin") : t("pin")}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => update(item, { unread: !item.unread })}>
+          {item.unread ? t("read") : t("markUnread")}
+        </Button>
+        {item.source !== "launcher" && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!canOpen}
+            onClick={() => {
+              update(item, { unread: false });
+              onOpen(key);
+            }}
+          >
+            {t("open")}
+          </Button>
+        )}
+      </div>
+    </li>
+  );
+}
 export function ActivityTab({
   inbox,
   local,
@@ -113,66 +174,32 @@ export function ActivityTab({
       {(storageError || !inbox.owner) && <p role="status">{t("temporary")}</p>}
       <ActivityFilters items={inbox.items} filters={filters} update={setFilters} />
       {!groups.length && <p className="text-sm text-text-muted">{t("empty")}</p>}
-      {groups.map(({ day, items }) => (
-        <section key={day} className="space-y-2">
-          <h2 className="ci-heading text-sm">
+      {groups.map(({ day, projects }) => (
+        <section key={day} className="space-y-3">
+          <h2 className="ci-heading" data-size="md">
             <time dateTime={day} dir="ltr">
               {day}
             </time>
           </h2>
-          <ul className="divide-y divide-border">
-            {items.map((item) => {
-              const key = activityKey(item);
-              const canOpen = !!available?.has(key);
-              return (
-                <li key={key} className="flex flex-wrap items-start justify-between gap-3 py-3">
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-baseline gap-2">
-                      <bdi className="break-all font-medium">{item.project}</bdi>
-                      <time className="text-xs text-text-muted" dateTime={item.updatedAt}>
-                        {clock.format(new Date(item.updatedAt))}
-                      </time>
-                      {item.unread && <span className="text-xs text-primary">{t("unread")}</span>}
-                    </div>
-                    <ActivityDetails item={item} />
-                    <code className="break-all text-xs text-text-muted" dir="ltr">
-                      {item.runId}
-                    </code>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      aria-pressed={item.pinned}
-                      onClick={() => update(item, { pinned: !item.pinned })}
-                    >
-                      {item.pinned ? t("unpin") : t("pin")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => update(item, { unread: !item.unread })}
-                    >
-                      {item.unread ? t("read") : t("markUnread")}
-                    </Button>
-                    {item.source !== "launcher" && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={!canOpen}
-                        onClick={() => {
-                          update(item, { unread: false });
-                          onOpen(key);
-                        }}
-                      >
-                        {t("open")}
-                      </Button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          {projects.map(({ project, items }) => (
+            <section key={project}>
+              <h3 className="ci-heading break-all" data-size="sm">
+                <bdi>{project}</bdi>
+              </h3>
+              <ul className="divide-y divide-border">
+                {items.map((item) => (
+                  <ActivityRow
+                    key={activityKey(item)}
+                    item={item}
+                    clock={clock}
+                    update={update}
+                    onOpen={onOpen}
+                    available={available}
+                  />
+                ))}
+              </ul>
+            </section>
+          ))}
         </section>
       ))}
     </section>

@@ -104,6 +104,67 @@ describe("useOrchestrationSnapshot", () => {
     expect(st?.ok).toBe(false);
   });
 
+  it("retains session-only marks while offline and clears them on authorization loss", async () => {
+    let latest: ReturnType<typeof useOrchestrationSnapshot>;
+    const inbox = {
+      owner: "d".repeat(32),
+      local: true,
+      unavailable: false,
+      events: [
+        {
+          revision: 1,
+          runId: "held",
+          project: "demo",
+          scheduled: false,
+          status: "waiting_input",
+          updatedAt: "2026-12-12T01:00:00Z",
+        },
+      ],
+    };
+    const fetchMock = okFetchMock();
+    let status = 200;
+    fetchMock.mockImplementation((url: string) => {
+      if (url.startsWith("/api/v1/agents/tasks")) return okJson({ data: [] });
+      if (!url.startsWith("/api/a2a/tasks"))
+        return okJson({ offline: false, runners: [], tasks: [] });
+      if (status === 0) return Promise.reject(new TypeError("offline"));
+      return status === 200
+        ? okJson({ tasks: [], inbox })
+        : Promise.resolve({ ok: false, status } as Response);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage disabled");
+    });
+    await act(async () =>
+      root.render(
+        <HookProbe
+          onRender={(v) => {
+            latest = v;
+          }}
+        />
+      )
+    );
+    act(() => latest.activity.onChange({ ...latest.activity.inbox, quiet: true }));
+    for (status of [503, 0, 200]) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5100);
+      });
+      expect(latest!.activity.inbox.owner).toBe(inbox.owner);
+      expect(latest!.activity.local).toBe(true);
+      expect(latest!.activity.unavailable).toBe(status !== 200);
+      expect(latest!.activity.inbox.quiet).toBe(true);
+      expect(latest!.activity.inbox.items).toHaveLength(1);
+    }
+    status = 403;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5100);
+    });
+    expect(latest!.activity.inbox.owner).toBe("");
+    expect(latest!.activity.inbox.items).toEqual([]);
+    expect(latest!.activity.local).toBe(false);
+  });
+
   it("an agents-channel WS event triggers a debounced immediate refetch", async () => {
     const fetchMock = okFetchMock();
     vi.stubGlobal("fetch", fetchMock);

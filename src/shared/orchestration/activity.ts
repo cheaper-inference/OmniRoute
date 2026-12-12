@@ -24,7 +24,10 @@ export const launcherActivitySchema = z
   .object({
     runId: id,
     revision: count,
-    updatedAt: z.iso.datetime({ offset: true }),
+    updatedAt: z
+      .string()
+      .max(40)
+      .pipe(z.iso.datetime({ offset: true })),
     project: z
       .string()
       .trim()
@@ -93,4 +96,12 @@ export function canAdvance(previous: LauncherActivity, next: LauncherActivity) {
   if (previous.revision >= next.revision) return false;
   if (previous.status === "cancel_requested") return next.status === "cancelled";
   return !["completed", "cancelled", "failed", "skipped"].includes(previous.status);
+}
+
+// Called only after revision checks. Keep the producer's cumulative total,
+// including denied revisions a polling dashboard may have missed.
+export function denialCount(previous: LauncherActivity | undefined, next: LauncherActivity) {
+  const increment = Number(next.status === "blocked" && next.reason === "denied");
+  const observed = Math.min(Number.MAX_SAFE_INTEGER, (previous?.denials ?? 0) + increment);
+  return Math.max(observed, next.denials ?? 0);
 }

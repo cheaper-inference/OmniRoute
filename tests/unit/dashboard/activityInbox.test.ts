@@ -113,7 +113,7 @@ test("day follows the last update in the chosen zone, filters combine without mo
       after.items,
       { project: event.project, source: "launcher", status: "running", schedule: "scheduled" },
       "UTC"
-    )[0].items.map((i) => i.runId),
+    )[0].projects[0].items.map((i) => i.runId),
     ["next"]
   );
   assert.equal(after.items.length, 2);
@@ -220,6 +220,10 @@ test("a standalone launcher can publish privately from outside the checkout and 
     const run = spawnSync(
       process.execPath,
       [
+        // Keep the child on the same TypeScript transform as the parent.
+        // Resolve here because the child starts outside the repository.
+        "--import",
+        import.meta.resolve(process.execArgv.includes("tsx") ? "tsx" : "tsx/esm"),
         "--input-type=module",
         "-e",
         [
@@ -247,6 +251,119 @@ test("a standalone launcher can publish privately from outside the checkout and 
     assert.equal(events.length, 1);
     assert.equal(events[0].denials, 2);
     assert.equal(events[0].revision, 2);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("cloud timestamps accept both SQLite UTC updates and original ISO timestamps", () => {
+  const task = {
+    id: "cloud",
+    externalId: "worker",
+    providerId: "devin",
+    status: "running",
+    prompt: "private",
+    activities: [],
+    source: { repoName: "service", repoUrl: "https://example.invalid/service" },
+    options: {},
+    createdAt: base.updatedAt,
+    updatedAt: base.updatedAt,
+  } as const;
+  const rows = sourceActivities({
+    cloudAgent: [
+      { ...task, activities: [] },
+      { ...task, activities: [], updatedAt: "2026-12-12 20:30:00" },
+    ],
+    a2a: [],
+    conductor: { offline: true, tasks: [], runners: [] },
+  });
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].updatedAt, base.updatedAt);
+  assert.equal(rows[1].updatedAt, "2026-12-12T20:30:00Z");
+  assert.equal(rows[1].revision, Date.parse(rows[1].updatedAt));
+});
+
+test("same-day project groups keep interleaved runs together after filtering", () => {
+  const rows = applyActivities(blankInbox(owner), [
+    event,
+    { ...event, project: "Second", runId: "r2" },
+    { ...event, runId: "r3" },
+  ]);
+  const [today] = activityGroups(rows.items, {}, "UTC");
+  assert.deepEqual(
+    today.projects.map((p) => [p.project, p.items.map((item) => item.runId)]),
+    [
+      [event.project, ["r1", "r3"]],
+      ["Second", ["r2"]],
+    ]
+  );
+  assert.equal(activityGroups(rows.items, { project: "Second" }, "UTC")[0].projects.length, 1);
+});
+
+test("launcher denial totals survive progress and do not overflow on later denials", () => {
+  const dir = mkdtempSync(join(tmpdir(), "launcher-denials-"));
+  try {
+    const denied = { ...base, status: "blocked", reason: "denied", action: "write" } as const;
+    for (const row of [
+      denied,
+      { ...base, revision: 2 },
+      { ...denied, revision: 3 },
+      { ...denied, revision: 3 },
+    ])
+      publishLauncherActivity(dir, owner, row);
+    assert.equal(readLauncherActivity(dir, owner)[0].denials, 2);
+    publishLauncherActivity(dir, owner, { ...base, revision: 4, denials: Number.MAX_SAFE_INTEGER });
+    publishLauncherActivity(dir, owner, { ...denied, revision: 5 });
+    const [latest] = readLauncherActivity(dir, owner);
+    assert.equal(latest.denials, Number.MAX_SAFE_INTEGER);
+    const inbox = applyActivities(blankInbox(owner), [
+      { ...event, denials: Number.MAX_SAFE_INTEGER },
+      { ...latest, source: "launcher" },
+    ]);
+    assert.equal(inbox.items[0].denials, Number.MAX_SAFE_INTEGER);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("oversized timestamp leaves the private record readable and byte-identical", () => {
+  const dir = mkdtempSync(join(tmpdir(), "launcher-timestamp-"));
+  try {
+    publishLauncherActivity(dir, owner, base);
+    const path = join(dir, "launch", "activity", owner + ".json");
+    const before = readFileSync(path);
+    const updatedAt = "2026-12-12T12:00:00." + "0".repeat(524288) + "Z";
+    assert.throws(() => publishLauncherActivity(dir, owner, { ...base, revision: 2, updatedAt }));
+    assert.deepEqual(readFileSync(path), before);
+    assert.equal(readLauncherActivity(dir, owner)[0].revision, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a dead publisher releases its claim on recovery while a live publisher keeps it", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { mkdirSync, existsSync } = await import("node:fs");
+  const dir = mkdtempSync(join(tmpdir(), "launcher-recovery-"));
+  try {
+    publishLauncherActivity(dir, owner, base);
+    const lock = join(dir, "launch", "activity", owner + ".json.lock");
+    const claim = (pid: number) => {
+      mkdirSync(lock, { mode: 0o700 });
+      const path = join(lock, pid + "-" + crypto.randomUUID());
+      writeFileSync(path, "", { mode: 0o600 });
+      return path;
+    };
+    const live = claim(process.pid);
+    assert.throws(() => publishLauncherActivity(dir, owner, { ...base, revision: 2 }));
+    assert.ok(existsSync(live));
+    rmSync(lock, { recursive: true });
+    const child = spawnSync(process.execPath, ["-e", "process.exit(0)"]);
+    assert.equal(child.status, 0);
+    claim(child.pid);
+    publishLauncherActivity(dir, owner, { ...base, revision: 2 });
+    assert.equal(readLauncherActivity(dir, owner)[0].revision, 2);
+    assert.equal(existsSync(lock), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
