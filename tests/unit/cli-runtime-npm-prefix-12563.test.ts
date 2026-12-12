@@ -74,6 +74,30 @@ describe("#12563 — npm global prefix soft-fail cache", () => {
     });
   }
 
+  it("drops inherited spellings of the notifier key in the Store edition", async () => {
+    // Windows env names are case-insensitive, and Node keeps the first spelling in sorted
+    // order, so an inherited NPM_CONFIG_UPDATE_NOTIFIER would override the lowercase key.
+    delete process.env.npm_config_prefix;
+    process.env.OMNIROUTE_STORE_EDITION = "1";
+    process.env.NPM_CONFIG_UPDATE_NOTIFIER = "true";
+    const prefix = path.join(os.tmpdir(), "omniroute-store-npm-prefix-case");
+    const options: ExecFileOptions[] = [];
+    mockNpm((opts) => {
+      options.push(opts);
+      return prefix;
+    });
+
+    const mod = await importFresh("store-notifier-case");
+    assert.equal(await mod.ensureNpmGlobalPrefix(), prefix);
+    const env = options[0]?.env ?? {};
+    assert.deepEqual(
+      Object.keys(env).filter((key) => key.toLowerCase() === "npm_config_update_notifier"),
+      ["npm_config_update_notifier"]
+    );
+    assert.equal(env.npm_config_update_notifier, "false");
+    assert.equal(process.env.NPM_CONFIG_UPDATE_NOTIFIER, "true");
+  });
+
   it("does not permanently cache an empty prefix after npm spawn failure", async () => {
     delete process.env.npm_config_prefix;
 
