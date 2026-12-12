@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { load as parseYaml } from "js-yaml";
 
 import { loadFamilies } from "../../scripts/check/check-pr-derived-paths.mjs";
+import { renderFreeTierProviderTable } from "../../scripts/docs/freeTierProviderTable.mjs";
 import { loadConfig } from "../../scripts/merge-queue/config.mjs";
 import {
   BOT_EMAIL,
@@ -802,6 +803,79 @@ const freeTiersBefore = "6 without a key";
 const freeTiersEdit = documentEdit(freeTiersDoc, freeTiersBefore, "5 without a key");
 const freeTiersBase = encodedContents(`${freeTiersBefore}\n`);
 const freeTiersBasePath = contentsPath(freeTiersDoc);
+
+const providerRow = {
+  provider: "example",
+  freeType: "recurring",
+  realTokensPerMonth: "~500K",
+  firstMonthCredit: "—",
+  tos: "ok",
+  models: "2",
+};
+const snapshotHeadPath = contentsPath(derivedFile, headSha);
+const freeTiersHeadPath = contentsPath(freeTiersDoc, headSha);
+const providerTableBefore = `## Per-provider free-tier\n\n${renderFreeTierProviderTable([providerRow])}\n`;
+const providerTableRows = [providerRow, { ...providerRow, provider: "new-provider" }];
+const providerTableAfter = `## Per-provider free-tier\n\n${renderFreeTierProviderTable(providerTableRows)}\n`;
+const providerTableEntries = [
+  { filename: freeTiersDoc, status: "modified", additions: 4, deletions: 3 },
+  { ...readmeEvidence, filename: derivedFile },
+];
+const providerTableResponses = {
+  [freeTiersBasePath]: encodedContents(providerTableBefore),
+  [freeTiersHeadPath]: encodedContents(providerTableAfter),
+  [snapshotHeadPath]: encodedContents(
+    JSON.stringify({ code: { freeTierProviderRows: providerTableRows } })
+  ),
+};
+
+test("autoland accepts a regenerated provider table with evidence pinned to the PR head", (t) => {
+  const { stdout, calls } = runAutoland(t, {
+    entries: providerTableEntries,
+    ancestor: mergeBaseSha,
+    documentResponses: {
+      ...providerTableResponses,
+      [contentsPath(freeTiersDoc, mergeBaseSha)]: encodedContents(providerTableBefore),
+    },
+  });
+  assert.equal(stdout.split("\n")[0], "PR #1 apply=true eligible");
+  assert.deepEqual(
+    calls.map(({ args }) => args[1]).filter((path) => path?.includes("/contents/")),
+    [
+      freeTiersBasePath,
+      contentsPath(freeTiersDoc, mergeBaseSha),
+      freeTiersHeadPath,
+      snapshotHeadPath,
+    ].map((path) => `repos/${ready.repository}/${path}`)
+  );
+});
+
+for (const [name, responseOverrides] of [
+  ["an unavailable head document", { [freeTiersHeadPath]: null }],
+  ["invalid snapshot JSON", { [snapshotHeadPath]: encodedContents("{") }],
+  ["a missing snapshot fact", { [snapshotHeadPath]: encodedContents('{"code":{}}') }],
+  [
+    "a malformed snapshot fact",
+    { [snapshotHeadPath]: encodedContents('{"code":{"freeTierProviderRows":{}}}') },
+  ],
+  [
+    "a mismatch at the merge base",
+    { [contentsPath(freeTiersDoc, mergeBaseSha)]: encodedContents(providerTableAfter) },
+  ],
+] as const) {
+  test(`autoland rejects a regenerated provider table with ${name}`, (t) => {
+    const { stdout } = runAutoland(t, {
+      entries: providerTableEntries,
+      ancestor: mergeBaseSha,
+      documentResponses: {
+        ...providerTableResponses,
+        [contentsPath(freeTiersDoc, mergeBaseSha)]: encodedContents(providerTableBefore),
+        ...responseOverrides,
+      },
+    });
+    assert.equal(stdout.trim(), `PR #1 apply=false doc-not-digits-only:${freeTiersDoc}`);
+  });
+}
 
 function svgEdit(filename: string, before: string, after: string): PrFile {
   const oldLines = before.split("\n");

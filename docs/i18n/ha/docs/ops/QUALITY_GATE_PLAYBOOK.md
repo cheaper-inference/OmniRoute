@@ -101,71 +101,69 @@ cikin alamun daidaituwa (ba mu kwafi jerin dubawa ba; mun cimma ayyukan da suka 
 
 ---
 
-## Sashe na 3 — Cikakken Kundin Wuraren Duba Inganci (mai sauƙin ɗauka)
+## Kashi na 3 — Cikakkun kasida na wuraren duba ingancin (mai ɗaukar nauyi)
 
-Rukunnai 12 da ke ƙasa su ne "tsarin inganci" a sigar da za a iya sake amfani da ita. Kowanne yana lissafa
-**manufa** (abin da za a kare), **kayan aikin da muke amfani da su** da kuma **madaidaicin da bai dogara da takamaiman kayan aiki ba**
-domin aiwatar da irinsa a kowane stack.
+Rukuni 12 da ke ƙasa sune "tsarin inganci" a cikin sigar sake amfani da su. Kowane ya lissafta** manufa** (abin da za a kare), da** kayan aikin da muke amfani da su** da kuma** kayan aiki-agnostic daidai** don yin kwafi akan kowane tari.
 
-### 1. Salo da tsara rubutu (mai sakamako tabbatacce, mai sauri)
+### 1. Salo & Tsara (deterministic, azumi)
 
-- **OmniRoute:** Prettier + ESLint ta hanyar lint-staged (pre-commit), sarari-2/alamomin zance biyu/100col.
-- **Gaba ɗaya:** formatter guda ɗaya mai iya gyara ta atomatik + linter guda ɗaya, suna gudana a pre-commit kan fayilolin da aka yi staged.
+- **OmniRoute:** Prettier + ESLint ta hanyar lint-staged (pre-commit), 2-spaces/double-quotes/100col.
+- **Na kowa:** ɗaya mai daidaitawa ta atomatik + linter ɗaya, yana aiki a gabanin aiwatarwa akan fayilolin da aka tsara.
 
-### 2. Nau'uka
+### 2. Nau'i
 
-- **OmniRoute:** `typecheck:core` (mai toshewa) + `typecheck:noimplicit:core` (na shawarwari) + ratchet na `type-coverage` 92.17% + kasafin any na kowane fayil.
-- **Gaba ɗaya:** tsauraran typecheck a CI + ma'aunin type-coverage mai ratchet + kasafin `any`/hanyar-tserewa na kowane fayil.
+- **OmniRoute:** `typecheck:core` (tarewa) + `typecheck:noimplicit:core` (shawara) + `type-coverage` ratchet 92.17% + kowane fayil kowane kasafin kuɗi.
+- **Na kowa:** ƙwaƙƙwaran bugun rubutu a cikin CI + ƙwaƙƙwarar nau'in ɗaukar hoto metric + kowane fayil `any`/ kasafin kuɓuta-hatch.
 
-### 3. Gwaje-gwaje (tsanani)
+### 3. Gwaje-gwaje (ƙarfin)
 
-- **OmniRoute:** runners 2 marasa cin karo (Node native + vitest), shards 8, ɗaukar gwaji na gaba ɗaya 60/60/60/60 + ratchet ~76% + **ƙananan iyakoki 8 na kowane module ga muhimman modules** + gwaje-gwajen property na dare + **mutation testing** na dare.
-- **Gaba ɗaya:** test runner(s) + **cikakkiyar** ƙaramar iyakar ɗaukar gwaji (hana-sifili) + **ratchet** na ɗaukar gwaji (hana-koma-baya) + **ƙananan iyakoki na kowane module ga lambar mai haɗari sosai** (hana-Goodhart) + gwaje-gwaje masu dogaro da property don tsantsar dabaru + **mutation testing** na dare a matsayin ainihin ma'aunin ingancin gwaji.
+- **OmniRoute:** 2 masu gudu marasa kan gado (Node na + vitest), shards guda 16, ɗaukar hoto na duniya 60/60/60/60 + ratchet ~ 76% +** 8 kowane-module benaye don mahimman kayayyaki** gwajin kadarorin dare + +** gwajin maye gurbi** dare.
+- **Na kowa:** gwajin gudu(s) +** cikakke** ɗaukar hoto bene (anti-zero) ɗaukar hoto +** ratsi** (anti-regression) +** per-module benaye don babban haɗari code** (anti-Goodhart) + tushen dukiya don tsantsar dabaru +** gwajin maye gurbi** dare a matsayin ainihin ma'auni na ingancin gwaji.
 
-### 4. Manufar gwaji (hana-yaudara)
+### 4. Manufar gwaji (anti-caming)
 
-- **OmniRoute:** `pr-test-policy` (lambar prod tana buƙatar gwaji), `check-test-masking` (yana toshe asserts da aka raunana), `pr-evidence` (da'awar nasara tana buƙatar evidence block), `test-discovery` (kowane gwaji runner ne yake tattara shi).
-- **Gaba ɗaya:** shingen "sabuwar lamba ⇒ sabon gwaji" + mai gano assert da aka cire/tautology + buƙatar shaida (TDD ko gwaji mai rai) + tabbatar da cewa babu gwajin da ya zama maraya a wajen globs.
+- **OmniRoute:** `pr-test-policy` (lambar samfur tana buƙatar gwaji), `check-test-masking` (taɓance raƙuman ƙididdiga), `pr-evidence` (da'awar nasara tana buƙatar toshe shaida), `test-discovery` (kowane gwajin da mai gudu ya tattara).
+- **Na kowa:** "sabon lambar ⇒ sabon gwajin" ƙofar + assert-removed/tautology ganowa + buƙatun shaidar (TDD ko gwajin rayuwa) + yana ba da tabbacin cewa babu wani gwaji da ya zama marayu a wajen globs.
 
-### 5. Sarƙaƙiya da lafiyar lamba (ratchets)
+### 5. Cututtuka da lafiya (ratchets)
 
-- **OmniRoute:** ESLint-warnings (3769↓), kwafi na jscpd (5.72%↓), sarƙaƙiyar cyclomatic+max-lines (1800↓), sarƙaƙiyar fahimta ta sonarjs (753↓), dead-code/unused-exports na knip (339↓), girman fayil na kowane fayil (an daskarar, ragewa-kawai), circular-deps (Tarjan na musamman, mai toshewa).
-- **Gaba ɗaya:** sanya ratchet ga kowane ma'aunin lafiya (gargaɗi, kwafi, sarƙaƙiyar cyclomatic **da** ta fahimta, dead code, girman fayil, import cycles). Alkiblar ita ce koyaushe "kada a koma baya".
+- **OmniRoute:** Gargadi na ESLint (3769 ↓), jscpd kwafi (5.72%↓), cyclomatic + max-line complexity (1800 ↓), fahimi hadaddun sonarjs (753 ↓), dead-code/unused-exports knip (339 ↓), per-file file-size, madauwari-psize (daskararre file-size). Tarjan, block).
+- **Na kowa:** Rage kowane ma'aunin lafiya (gargaɗi, kwafi, cyclomatic** kuma** hadaddun fahimi, mataccen lambar, girman fayil, hawan keke). Hanyar kullum "kada ku koma".
 
-### 6. Tsaron tsaye (SAST + sirrika)
+### 6. Tsaro na tsaye ( sirrin SAST + )
 
-- **OmniRoute:** CodeQL (ratchet na faɗakarwa = 0), gitleaks (`[extend] useDefault=true` — yana da matuƙar muhimmanci!), SonarQube, ƙa'idojin tsaro na musamman (public-creds, error-helper, route-guard-membership, route-validation).
-- **Gaba ɗaya:** SAST (CodeQL/Sonar/semgrep) tare da ratchet na faɗakarwa + na'urar binciken sirrika mai **gadon tsoffin ƙa'idoji** (tsarin musamman da ya maye gurbin tsoho = makanta) + shingayen tsaro na Hard Rule na musamman ga aikin.
+- **OmniRoute:** CodeQL (fadarwar ratchet = 0), gitleaks (`[extend] useDefault=true` — mai mahimmanci!), SonarQube, dokokin tsaro na al'ada (cibiyoyin jama'a, mai taimakon kuskure, memba-gadin hanya, tabbatar da hanya).
+- **Na kowa:** SAST (CodeQL/Sonar/semgrep) tare da faɗakarwa ratchet + sirrin na'urar daukar hotan takardu tare da** gada tsoho dokokin** (tsari na al'ada wanda ke ƙetare tsohowar = makafi) + takamaiman kofofin tsaro na Hard Rule na aikin.
 
-### 7. Sarkar samarwa (dependencies)
+### 7. Sarkar kaya (dogara)
 
-- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), license-checker (SPDX allowlist), lockfile-lint (HTTPS+sha512+registry), `check-deps` na hana-slopsquatting (allowlist + shekaru ≥72h).
-- **Gaba ɗaya:** SCA daga tushe da yawa + allowlist na lasisi + duba ingancin lockfile + allowlist na dependency tare da duba shekaru/typosquatting + bot na sabuntawa a rukuni.
+- **OmniRoute:** osv-scanner + npm-audit + Trivy + Dependabot (SCA), lasisin-mai duba (SPDX allowlist), lockfile-lint (HTTPS+ sha512 + rejista), `check-deps` anti-slopsquatting (allowlist + shekaru ≥ 72h).
+- **Na kowa:** Jerin ba da izini na tushen tushen SCA + masu yawa + kulle fayil ɗin mu'amala bincika jerin abubuwan dogaro da + tare da age/typosquatting cak + ƙungiyar sabuntawa bot.
 
-### 8. Sarkar samarwa (ginawa da fitarwa)
+### 8. Sarkar kaya (gina & saki)
 
-- **OmniRoute:** SBOM (CycloneDX + syft), asalin SLSA (`--provenance`), OpenSSF Scorecard (kowane mako), ƙarfafa workflow (zizmor: artipacked→`persist-credentials:false`, cache-poisoning, token-permissions).
-- **Gaba ɗaya:** samar da SBOM yayin publish + provenance mai sa hannu (SLSA L2+) + Scorecard da aka tsara lokaci-lokaci + ƙarfafa duk workflows (tokens masu mafi ƙarancin gata, babu credentials da aka adana a non-pusher checkout, actions da aka ɗaure da SHA).
+- **OmniRoute:** SBOM (CycloneDX + syft), SLSA provenance (`--provenance`), OpenSSF Scorecard (mako-mako), hardening aiki (zizmor: artipacked → `persist-credentials:false`, cache-guba, token-izni).
+- **Na kowa:** samar da SBOM akan buga + sa hannun tabbatarwa (SLSA L2 +) + tsara Scorecard + taurara duk gudanawar aiki (alamomi mafi ƙarancin gata, babu dagewar takaddun shaida akan wurin biya mara turawa, ayyuka da SHA suka haɗa).
 
-### 9. Contracts da API
+### 9. Kwangiloli & API
 
-- **OmniRoute:** oasdiff (canjin OpenAPI mai karya daidaito), schemathesis (contract fuzz na dare), openapi-coverage (% na routes da aka rubuta takardunsu, ratchet 38.3%), openapi-security-tiers (spec da route-guard).
-- **Gaba ɗaya:** contract diff na canjin da ke karya daidaito (oasdiff/buf) + fuzz mai dogaro da property a kan spec (schemathesis) + ɗaukar takardu mai ratchet + daidaiton spec↔code.
+- **OmniRoute:** oasdiff (watse-canji OpenAPI), makirci (kwangilar fuzz dare), openapi- ɗaukar hoto (% rubuce-rubucen hanyoyin, ratchet 38.3%), openapi-tsaro-tiers (spec vs hanya-gadin).
+- **Na kowa:** rarrabuwar kwangilar canjin canji (oasdiff/buf) + fuzz na tushen kadara a kan ƙayyadaddun tsari (tsari) + ƙwaƙƙwaran takaddun ɗaukar hoto + spec ↔ daidaito lambar.
 
-### 10. Takardu da i18n (hana-lalacewa)
+### 10. Docs & i18n (anti-rot)
 
-- **OmniRoute:** docs-sync (sigogi masu madubi), docs-counts-sync (lambobi a takardu da lamba), env-doc-sync, doc-links, fabricated-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
-- **Gaba ɗaya:** daidaita sigogi/ƙididdiga/env-vars tsakanin takardu da lamba (shinge, ba amincewa kawai ba) + tabbatar da ingancin hanyoyin haɗin ciki + ɗaukar i18n mai ratchet.
+- **OmniRoute:** docs-sync (sifofin madubi), docs-counts-sync (lambobi a cikin docs vs code), env-doc-sync, doc-links, ƙera-docs, cli-i18n, i18n-ui-coverage (`--threshold=65` + ratchet 80.1%).
+- **Na kowa:** daidaita versions/counts/env-vars tsakanin docs da code (ƙofa, ba amintacce ba) + inganta hanyoyin haɗin ciki + ƙwaƙƙwaran ɗaukar hoto na i18n.
 
-### 11. Hana-hallucination / daidaito (rukuni da ba kasafai ake samu ba)
+### 11. Anti-hallucination / daidaito (jinin da ba kasafai ba)
 
-- **OmniRoute:** known-symbols (string dispatch ⇒ living symbol), provider-consistency, fetch-targets (client fetch ⇒ real route), docs-symbols, db-rules (Hard Rules #2/#5), migration-numbering.
-- **Gaba ɗaya:** ga kowane "tushen gaskiya da aka maimaita" (registry, string dispatch, nassoshi tsakanin layers), a sami shingen da ke tabbatar da ɓangarorin biyu sun dace. Yana gano lalacewar da typecheck/test ba sa ganowa.
+- **OmniRoute:** alamomin da aka sani (kirtani aika ⇒ alamar rai), mai ba da daidaito, ɗimbin manufa (abokin ciniki ya ɗauko ⇒ na gaske), docs-alamomi, db-rules (Hard Dokokin #2/#5), ƙaura-lamba.
+- **Na kowa:** ga kowane “tushen gaskiya da aka kwafi” (rejista, aika kirtani, nassoshi masu layi-layi), ƙofar da ke tabbatar da daidaita bangarorin biyu. Yana kama ruɓen da typecheck/test ba ya yi.
 
-### 12. Juriya da domain (na musamman ga samfur)
+### 12. Resilience & yanki (samfur-takamaiman)
 
-- **OmniRoute:** chaos (fault-injection), heap-growth (leak), k6 (soak), promptfoo+garak (LLM red-team OWASP LLM Top 10), dokokin juriya 3 (circuit-breaker/cooldown/lockout).
-- **Gaba ɗaya:** gano hanyoyin gazawar **naku** domain sannan ku samar da shinge (ko da na dare ne) ga kowanne. Don manhajojin AI: injection red-team. Don distributed systems: chaos + leak + soak.
+- **OmniRoute:** hargitsi (allurar-laifi), girma-girma (leak), k6 (jiƙa), quickfoo + garak (LLM ja-jajayen ƙungiyar OWASP LLM Top 10), dokokin juriya guda 3 (circuit-breaker/cooldown/lockout).
+- **Na kowa:** gano hanyoyin gazawar** ku** yankin kuma suna da ƙofar (ko da dare) ga kowane. Don aikace-aikacen AI : ƙungiyar jan allura. Don tsarin rarrabawa: hargitsi + leak + jiƙa.
 
 ---
 

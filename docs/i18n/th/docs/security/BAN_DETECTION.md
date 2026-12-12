@@ -21,9 +21,9 @@ OmniRoute สแกนการตอบกลับข้อผิดพลา�
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) และสำหรับ
 สาขา 403 ที่ใช้งานคลาสดังกล่าว
 
-## คีย์เวิร์ดในตัว
+## คำหลักในตัว
 
-สตริงย่อย 7 รายการต่อไปนี้มีผลเสมอ (ไม่คำนึงถึงตัวพิมพ์เล็ก-ใหญ่) โดยไม่ขึ้นกับรายการที่กำหนดเอง:
+สตริงย่อย 7 รายการเหล่านี้นำไปใช้เสมอ (ไม่คำนึงถึงตัวพิมพ์เล็กและตัวพิมพ์ใหญ่) โดยไม่คำนึงถึงรายการที่กำหนดเองใดๆ:
 
 ```
 account_deactivated
@@ -35,73 +35,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> รายการนี้มีการเปลี่ยนแปลงตามถ้อยคำการแบนของผู้ให้บริการ แหล่งข้อมูลที่เป็นหลัก
-> คือ `ACCOUNT_DEACTIVATED_SIGNALS` ใน `open-sse/services/accountFallback.ts`;
-> ให้ถือว่าบล็อกด้านบนเป็นเพียงภาพ ณ ขณะหนึ่ง
+> รายการนี้พัฒนาขึ้นเมื่อผู้ให้บริการเปลี่ยนถ้อยคำที่ห้าม สำเนาที่เชื่อถือได้คือ `ACCOUNT_DEACTIVATED_SIGNALS` ใน `open-sse/services/accountFallback.ts`; ถือว่าบล็อกด้านบนเป็นภาพรวม
 
-### ไม่ใช่การแบน: ข้อความแจ้งให้ยืนยันบัญชีที่ผู้ดำเนินการสามารถดำเนินการได้
+### ไม่ใช่การห้าม: ข้อความแจ้งการยืนยันที่ดำเนินการโดยผู้ปฏิบัติงาน
 
-`verify your account to continue` **เคยอยู่** ในรายการด้านบน แต่ข้อความนี้ไม่ใช่
-สัญญาณการแบน และขณะนี้อยู่ใน `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` ซึ่งจัดประเภทเป็น
-`PROJECT_ROUTE_ERROR` ที่กู้คืนได้ แทนที่จะยุติการเชื่อมต่ออย่างถาวร
+`verify your account to continue`** เคยเป็น** ในรายการด้านบน ไม่ใช่สัญญาณแบนและตอนนี้อยู่ใน `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` ซึ่งจัดประเภทเป็น `PROJECT_ROUTE_ERROR` ที่กู้คืนได้ แทนที่จะยุติการเชื่อมต่อ
 
-Google Cloud Code / Antigravity ส่งข้อความนี้กลับมาในรูปแบบ `403 VALIDATION_REQUIRED`
-สถานการณ์นี้เป็นแบบ **ชั่วคราวและเกิดขึ้นได้กับบัญชีที่ปกติดีและมีโควตาครบถ้วน** — จากการวัดบน
-ระบบที่ใช้งานจริง (2026-09-25, `proxy_logs`): การเชื่อมต่อ Antigravity หนึ่งรายการได้รับการตอบกลับ
-403 ลักษณะนี้ 33 ครั้งภายใน 10 นาที และยังคงเป็น `active` ขณะที่การเชื่อมต่ออีกรายการหนึ่งซึ่งมี
-โควตาเหลืออยู่ 100 % ในทั้ง 17 ช่วง ถูกแบนถาวรด้วยเหตุการณ์ลักษณะนี้เพียง **ครั้งเดียว**
-ความแตกต่างเพียงอย่างเดียวคือคำขอครั้งใดบังเอิญได้รับการตอบสนอง
+Google Cloud Code / Antigravity ส่งคืนเป็น `403 VALIDATION_REQUIRED` มันคือ** ชั่วคราวและเริ่มทำงานในบัญชีที่มีโควต้าครบถ้วนและมีประสิทธิภาพ** — วัดจากการปรับใช้สด (25-09-2569, `proxy_logs`): การเชื่อมต่อ Antigravity หนึ่งรายการส่งคืน 33 รายการจาก 403 เหล่านี้ภายใน 10 นาทีและคงอยู่ `active` ในขณะที่การเชื่อมต่อแบบพี่น้องที่ถือโควต้า 100% บนทั้ง 17 หน้าต่างถูกแบนอย่างถาวรโดย** เดี่ยว** หนึ่ง. ข้อแตกต่างเพียงอย่างเดียวคือการพยายามเสิร์ฟครั้งใด
 
-การแยกความแตกต่างนี้สำคัญ เนื่องจากการตรงกับเงื่อนไขแบบยุติถาวรจะมีค่า `permanent: true` (ระยะพัก
-1 ปี และไม่มีการกู้คืนอัตโนมัติ) ในขณะที่ผู้ดำเนินการสามารถจัดการข้อความแจ้งให้ยืนยันได้ในเบราว์เซอร์
-การเก็บวลีนี้ไว้ในรายการแบนยังทำให้สาขา cloud-code 403 ที่กู้คืนได้ใน
-`classifyProviderError` ไม่สามารถเข้าถึงได้สำหรับถ้อยคำนี้ เนื่องจากมีการประเมิน
-`accountDeactivated` ก่อน — ดังนั้นการกู้คืนเส้นทางโปรเจกต์ที่เพิ่มสำหรับ Gemini Code Assist ใน
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) และ
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) จึงไม่สามารถทำงานได้เลย
+ความแตกต่างมีความสำคัญเนื่องจากการจับคู่เทอร์มินัลคือ `permanent: true` (คูลดาวน์ 1 ปี ไม่มีการกู้คืนอัตโนมัติ) ในขณะที่ผู้ปฏิบัติงานล้างข้อความแจ้งการยืนยันในเบราว์เซอร์ การเก็บวลีไว้ในรายการแบนยังทำให้สาขาคลาวด์โค้ด 403 ที่กู้คืนได้ใน `classifyProviderError` ไม่สามารถเข้าถึงได้สำหรับถ้อยคำนี้ เนื่องจาก `accountDeactivated` ได้รับการประเมินก่อน — ดังนั้นการกู้คืนเส้นทางโปรเจ็กต์ที่เพิ่มสำหรับ Gemini Code Assist ใน [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) และ [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) จะไม่สามารถทำงานได้
 
-ตารางสัญญาณสามตารางที่อยู่ติดกันและ **แยกจากกัน** ต่อไปนี้ _ไม่ใช่_ ส่วนหนึ่งของการตรวจจับคีย์เวิร์ดการแบน:
+สามที่อยู่ติดกัน,** แยก** ตารางสัญญาณ _not_ เป็นส่วนหนึ่งของการตรวจจับคำหลักที่ถูกแบน:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — เครดิตการเรียกเก็บเงิน/โควตาหมด (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → `credits_exhausted` แบบยุติถาวร
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **ไม่ยุติถาวร**; การรีเฟรชโทเค็นสามารถกู้คืนได้
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **ไม่ยุติถาวร**; ผู้ดำเนินการต้อง
-  ยืนยันบัญชีซ้ำกับระบบต้นทาง อยู่ใน `open-sse/services/errorClassifier.ts`
-  (อีกสองรายการอยู่ใน `accountFallback.ts`) โปรดดูหัวข้อด้านบน
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota หมดลง (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) เทอร์มินัล → `credits_exhausted`
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** ไม่ใช่เทอร์มินัล** ; การรีเฟรชโทเค็นสามารถกู้คืนได้
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** ไม่ใช่เทอร์มินัล** ; ผู้ดำเนินการจะต้องตรวจสอบบัญชีต้นทางอีกครั้ง อาศัยอยู่ใน `open-sse/services/errorClassifier.ts` (อีกสองตัวอาศัยอยู่ใน `accountFallback.ts`) ดูหัวข้อด้านบน
 
-หมายเหตุ: วลีชั่วคราวที่พบบ่อย เช่น **`rate limit`** / `429` จะได้รับการจัดการโดยเส้นทาง
-การจำกัดอัตรา / ระยะพักการเชื่อมต่อ และ **ไม่ใช่** สัญญาณการแบน
+หมายเหตุ: วลีชั่วคราวทั่วไป เช่น**`rate limit`** / `429` ได้รับการจัดการโดยพาธจำกัดอัตรา / คูลดาวน์การเชื่อมต่อ และ are** ไม่** สัญญาณห้าม
 
-## ลำดับขั้นตอนการตรวจจับ
+## กระแสการตรวจจับ
 
 ```
-การตอบกลับข้อผิดพลาดจาก upstream
-  → แปลง body เป็นสตริง + เปลี่ยนเป็นตัวพิมพ์เล็ก
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [จับคู่สตริงย่อย]
-  → ตรงกันหรือไม่?
-      → connection testStatus = "banned"      (ถาวร — พักการเชื่อมต่อ 1 ปี และไม่กู้คืนโดยอัตโนมัติ)
-      → หากเปิดการตั้งค่า `autoDisableBannedAccounts` และ `autoDisableBannedScope`
-        ครอบคลุมการเชื่อมต่อนี้ (`all` หรือ `subscription` สำหรับ OAuth/cookie/session)
-        → กำหนด isActive = false เพิ่มเติมด้วย คีย์ API แบบชำระเงินล่วงหน้าจะยังคงใช้งานอยู่เมื่อขอบเขตเป็น
-        `subscription`
-      → การเชื่อมต่อจะถูกข้ามระหว่างการเลือกบัญชี (สถานะ QUOTA_BLOCKING แบบรวม)
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
+        `subscription`.
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- การจับคู่เป็นการค้นหา **สตริงย่อยโดยไม่คำนึงถึงตัวพิมพ์เล็ก-ใหญ่** ใน **body**
-  ของการตอบกลับ (`isAccountDeactivated`, `accountFallback.ts`)
-- การกำหนดสถานะสิ้นสุด `banned` แบบถาวรจะเกิดขึ้นเมื่อ body มีสัญญาณการแบนที่ **สถานะ
-  HTTP ใดๆ** (ผ่าน `markAccountUnavailable` → `checkFallbackError`) ป้ายกำกับ
-  **`deactivated`** ที่มีขอบเขตแคบกว่า (`isActive=false` เมื่อการเชื่อมต่อไม่มี
-  คีย์ API สำรอง) จะถูกเขียนโดยเส้นทางแบบอินไลน์ของ `chatCore.ts` เมื่อเป็น **HTTP 401 / 403**
-  (จำแนกผ่าน `classifyProviderError` → `ACCOUNT_DEACTIVATED`) โปรดทราบว่า
-  เส้นทาง `markAccountUnavailable()` จะเขียนสถานะสิ้นสุดที่ _แตกต่างออกไป_ —
-  **`expired`** — สำหรับสัญญาณ `ACCOUNT_DEACTIVATED` เดียวกัน (ผ่าน
-  `resolveTerminalConnectionStatus`) ดังนั้น การแบนเดียวกันอาจปรากฏเป็น
-  `deactivated` หรือ `expired` ก็ได้ ขึ้นอยู่กับว่าเส้นทางใดเป็นผู้จัดการการตอบกลับนั้น (ความคิดเห็น
-  ในโค้ดรุ่นเก่าระบุว่า "เมื่อ body ของ 401 มีสตริงเหล่านี้" — ซึ่งอธิบายพฤติกรรม
-  ปัจจุบันไม่ครบถ้วน)
-- การเชื่อมต่อที่มีสถานะ `banned` จะถูกยกเว้นจากการเลือกในทุกจุดที่มีการกรองสถานะสิ้นสุด
-  (`isTerminalConnectionStatus`, `QUOTA_BLOCKING_CONNECTION_STATUSES` แบบรวม)
+- การแข่งขันคือก** สตริงย่อยที่ไม่คำนึงถึงขนาดตัวพิมพ์** ค้นหาคำตอบ** ร่างกาย** (`isAccountDeactivated`, `accountFallback.ts`).
+- เทอร์มินัล `banned` แบบถาวรจะเริ่มทำงานบนเนื้อหาสัญญาณที่ถูกแบนที่สถานะ HTTP ใดๆ** ยกเว้น 408, 429 และ 5xx** (สถานะชั่วคราวที่อ้างอิงเฉพาะวลีการแบนเท่านั้น ไม่ใช่การแบน) ผ่าน `markAccountUnavailable` → `checkFallbackError` ยิ่งแคบ.**`deactivated`** label (`isActive=false` เมื่อการเชื่อมต่อไม่มีคีย์ API สำรอง) ถูกเขียนโดยพาธ `chatCore.ts` แบบอินไลน์บน**HTTP 401/403** (จำแนกตาม `classifyProviderError` → `ACCOUNT_DEACTIVATED`) โปรดทราบว่าเส้นทาง `markAccountUnavailable()` เขียนสถานะเทอร์มินัล _different_ —**`expired`** — สำหรับสัญญาณ `ACCOUNT_DEACTIVATED` เดียวกัน (ผ่าน `resolveTerminalConnectionStatus`) ดังนั้นการแบนเดียวกันสามารถปรากฏเป็น `deactivated` หรือ `expired` ขึ้นอยู่กับเส้นทางที่จัดการการตอบสนอง (ความคิดเห็นโค้ดเก่าบอกว่า "เมื่อเนื้อหา 401 มีสตริงเหล่านี้" — ที่ understates พฤติกรรมปัจจุบัน)
+- การเชื่อมต่อ `banned` ไม่รวมอยู่ในการเลือกทุกที่ที่สถานะของเทอร์มินัลถูกกรอง (`isTerminalConnectionStatus`, คำสั่งผสม `QUOTA_BLOCKING_CONNECTION_STATUSES`)
 
 ## ขอบเขต — ผู้ให้บริการใดบ้างที่ถูกสแกน
 

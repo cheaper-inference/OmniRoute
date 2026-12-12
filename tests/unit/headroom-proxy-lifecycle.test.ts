@@ -1,13 +1,28 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
+import fs from "node:fs";
+import { createRequire, syncBuiltinESMExports } from "node:module";
+import { createServer } from "node:net";
+import os from "node:os";
+import path from "node:path";
 import {
   DEFAULT_HEADROOM_URL,
   isLoopbackHeadroomUrl,
   parsePortFromHeadroomUrl,
   buildHeadroomStatus,
 } from "../../src/lib/headroom/detect";
-import { getManagedPid, isPidAlive } from "../../src/lib/headroom/process";
+import {
+  getManagedPid,
+  isPidAlive,
+  startHeadroomProxy,
+  stopHeadroomProxy,
+} from "../../src/lib/headroom/process";
+import { DATA_DIR, resetDbInstance } from "../../src/lib/db/core";
 import { isLocalOnlyPath } from "../../src/server/authz/routeGuard";
+
+test.after(resetDbInstance);
 
 // ──────────────────────────────────────────────────────────────────────────────
 // 1. Route guard: /api/headroom/{start,stop} MUST be classified LOCAL_ONLY
@@ -39,10 +54,15 @@ test("isLoopbackHeadroomUrl recognizes loopback hosts", () => {
 
 test("parsePortFromHeadroomUrl extracts valid port or returns null", () => {
   assert.equal(parsePortFromHeadroomUrl("http://localhost:8787"), 8787);
-  assert.equal(parsePortFromHeadroomUrl("http://localhost"), null);
+  assert.equal(parsePortFromHeadroomUrl("http://localhost"), 80);
   assert.equal(parsePortFromHeadroomUrl("bogus"), null);
   // Pair-port 50ed79fe: Docker sidecar with non-standard port.
   assert.equal(parsePortFromHeadroomUrl("http://headroom:9090"), 9090);
+});
+
+test("parsePortFromHeadroomUrl uses the HTTP and HTTPS default ports", () => {
+  assert.equal(parsePortFromHeadroomUrl("http://localhost:80"), 80);
+  assert.equal(parsePortFromHeadroomUrl("https://localhost"), 443);
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -90,8 +110,88 @@ test("buildHeadroomStatus: nothing installed and proxy unreachable → all false
   assert.equal(status.canStart, false);
 });
 
-test("process status helpers are safe for absent managed processes", () => {
+test("process status helpers are safe for absent managed processes", async () => {
   assert.equal(isPidAlive(null), false);
   assert.equal(isPidAlive(undefined), false);
-  assert.equal(getManagedPid(), null);
+  assert.equal(await getManagedPid(), null);
 });
+
+test("a stale PID file does not make an unrelated process a managed proxy", async (t) => {
+  const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"]);
+  const exited = once(child, "exit");
+  const pidFile = path.join(DATA_DIR, "headroom", "proxy.pid");
+  t.after(async () => {
+    child.kill();
+    await exited;
+    fs.rmSync(pidFile, { force: true });
+  });
+  await once(child, "spawn");
+  assert.ok(child.pid);
+  fs.mkdirSync(path.dirname(pidFile), { recursive: true });
+  fs.writeFileSync(pidFile, String(child.pid), { flag: "wx" });
+
+  assert.equal(await getManagedPid(), null);
+});
+
+test(
+  "Start waits for a concurrent Stop to release the Headroom port",
+  {
+    skip: process.platform === "win32" && "POSIX executable fixture",
+  },
+  async (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "headroom-restart-"));
+    const binary = path.join(dir, "headroom");
+    fs.writeFileSync(
+      binary,
+      `#!${process.execPath}
+import net from "node:net";
+const port = Number(process.argv[4]);
+const server = net.createServer((socket) => socket.end());
+server.listen(port, "127.0.0.1");
+process.on("SIGTERM", () => setTimeout(() => server.close(() => process.exit(0)), 750));
+`,
+      { mode: 0o700 }
+    );
+
+    const probe = createServer();
+    await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve));
+    const address = probe.address();
+    assert.ok(address && typeof address !== "string");
+    const { port } = address;
+    await new Promise<void>((resolve) => probe.close(() => resolve()));
+
+    const childProcess = createRequire(import.meta.url)("node:child_process");
+    t.mock.method(childProcess, "execFileSync", (file: string, args: string[], opts: object) => {
+      if (file === "which" && args[0] === "headroom") return Buffer.from(binary);
+      return execOriginal(file, args, opts);
+    });
+    syncBuiltinESMExports();
+    t.after(async () => {
+      t.mock.restoreAll();
+      syncBuiltinESMExports();
+      await stopHeadroomProxy({ port });
+      fs.rmSync(dir, { recursive: true, force: true });
+    });
+
+    const first = await startHeadroomProxy({ port });
+    assert.equal(first.alreadyRunning, false);
+
+    const stopping = Promise.resolve(stopHeadroomProxy({ port }));
+    const restarting = Promise.allSettled([startHeadroomProxy({ port })]);
+    const stopped = await stopping;
+    const previousPidAlive = isPidAlive(first.pid);
+    const [restarted] = await restarting;
+
+    assert.deepEqual(stopped, { stopped: true, pid: first.pid });
+    assert.equal(previousPidAlive, false, "Stop must wait for the original process to exit");
+    assert.equal(
+      restarted.status,
+      "fulfilled",
+      String(restarted.status === "rejected" ? restarted.reason : "")
+    );
+    assert.equal(restarted.value.alreadyRunning, false);
+    assert.notEqual(restarted.value.pid, first.pid);
+  }
+);
+
+const execOriginal = execFileSync;

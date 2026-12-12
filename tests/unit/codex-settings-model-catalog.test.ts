@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { SignJWT } from "jose";
+import { parse as parseToml } from "smol-toml";
 
 // Hermetic: a temp HOME for the route AND for the spawned fake `codex`, which is a shell
 // script selected through CLI_CODEX_BIN. The real ~/.codex is never read or written.
@@ -12,6 +13,7 @@ const TEST_HOME = path.join(TEST_ROOT, "home");
 const BIN_DIR = path.join(TEST_ROOT, "bin");
 const CODEX_DIR = path.join(TEST_HOME, ".codex");
 const CONFIG_PATH = path.join(CODEX_DIR, "config.toml");
+const AUTH_PATH = path.join(CODEX_DIR, "auth.json");
 const CATALOG_PATH = path.join(CODEX_DIR, "omniroute-models.json");
 const BUNDLED_PATH = path.join(TEST_ROOT, "bundled.json");
 const SEEN_CODEX_HOME = path.join(TEST_ROOT, "seen-codex-home.txt");
@@ -30,6 +32,8 @@ const saved = {
 os.homedir = () => TEST_HOME;
 process.env.HOME = TEST_HOME;
 process.env.CLI_ALLOW_CONFIG_WRITES = "true";
+process.env.API_KEY_SECRET ||= "codex-desktop-catalog-test-key";
+process.env.CATALOG_BUILD_TIMEOUT_MS = "120000";
 
 await fs.mkdir(BIN_DIR, { recursive: true });
 await fs.writeFile(
@@ -75,8 +79,13 @@ await fs.writeFile(FAKE_CODEX_BROKEN, "#!/bin/sh\necho 'unknown subcommand' >&2\
 });
 
 const route = await import("../../src/app/api/cli-tools/codex-settings/route.ts");
+const modelsRoute = await import("../../src/app/api/v1/models/route.ts");
 const profiles = await import("../../src/app/api/cli-tools/codex-profiles/route.ts");
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { createApiKey } = await import("../../src/lib/db/apiKeys.ts");
+const { createCombo } = await import("../../src/lib/db/combos.ts");
+const { isCodexNativeImagesEnabled } = await import("../../src/lib/db/codexNativeImages.ts");
+const { updateSettings } = await import("../../src/lib/db/settings.ts");
 
 const authCookie = async (): Promise<string> => {
   process.env.JWT_SECRET = "codex-model-catalog-test-secret";
@@ -179,6 +188,129 @@ test("POST with modelCatalog writes an OmniRoute catalog and points Codex at it"
   assert.equal(bundledCopy.visibility, "hide");
   // The API key never lands in the catalog
   assert.ok(!JSON.stringify(catalog).includes("sk-test-only"));
+});
+
+test("Desktop registration and reset preserve the original provider, model and credentials", async () => {
+  await freshCodexDir();
+  process.env.CLI_CODEX_BIN = FAKE_CODEX_OK;
+  await fs.mkdir(CODEX_DIR, { recursive: true });
+  const original = [
+    'model_provider = "openai"',
+    'model = "gpt-5.5"',
+    'model_reasoning_effort = "high"',
+    'openai_base_url = "http://localhost:20128/v1"',
+    "[model_providers.other]",
+    'name = "Other"',
+    'base_url = "https://other.example.test/v1"',
+  ].join("\n");
+  const auth = '{"OPENAI_API_KEY":"original-key","tokens":{"access_token":"original-token"}}';
+  await fs.writeFile(CONFIG_PATH, original);
+  await fs.writeFile(AUTH_PATH, auth);
+
+  const response = await post({ mode: "desktop", model: undefined });
+  assert.equal(response.status, 200);
+  const originalConfig = parseToml(original);
+  const config = parseToml(await fs.readFile(CONFIG_PATH, "utf8"));
+  assert.deepEqual(
+    config,
+    parseToml(`${original}
+[model_providers.omniroute]
+name = "OmniRoute"
+base_url = "http://localhost:20128/v1"
+wire_api = "responses"
+env_key = "OMNIROUTE_API_KEY"
+model_catalog_url = "http://localhost:20128/v1/models?catalog=codex"
+`)
+  );
+  assert.equal(await fs.readFile(AUTH_PATH, "utf8"), auth);
+
+  assert.equal((await post({ mode: "desktop", model: undefined })).status, 200);
+  assert.deepEqual(parseToml(await fs.readFile(CONFIG_PATH, "utf8")), config);
+  assert.equal((await reset()).status, 200);
+  assert.equal((await reset()).status, 200);
+  assert.deepEqual(parseToml(await fs.readFile(CONFIG_PATH, "utf8")), originalConfig);
+  assert.equal(await fs.readFile(AUTH_PATH, "utf8"), auth);
+});
+
+test("Desktop registration preserves a user catalog and reports the conflict", async () => {
+  await freshCodexDir();
+  process.env.CLI_CODEX_BIN = FAKE_CODEX_OK;
+  await fs.mkdir(CODEX_DIR, { recursive: true });
+  const config = 'model_catalog_json = "custom-models.json"\n';
+  await fs.writeFile(CONFIG_PATH, config);
+
+  const response = await post({ mode: "desktop", model: undefined });
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).error.message, /model_catalog_json/);
+  assert.equal(await fs.readFile(CONFIG_PATH, "utf8"), config);
+  assert.equal(await exists(SEEN_CODEX_HOME), false);
+});
+
+test("Reset removes native image settings alongside the OmniRoute provider", async () => {
+  await freshCodexDir();
+  await fs.mkdir(CODEX_DIR, { recursive: true });
+  const agentsPath = path.join(CODEX_DIR, "AGENTS.md");
+  const originalAgents = "# Existing Codex instructions\n";
+  const originalConfig = '[shell_environment_policy.set]\nKEEP_ME = "unchanged"\n';
+  await fs.writeFile(agentsPath, originalAgents);
+  await fs.writeFile(CONFIG_PATH, originalConfig);
+
+  assert.equal((await post({ nativeImages: true })).status, 200);
+  assert.equal(isCodexNativeImagesEnabled(), true);
+  assert.match(await fs.readFile(agentsPath, "utf8"), /omniroute:codex-native-images/);
+  assert.match(await fs.readFile(CONFIG_PATH, "utf8"), /OPENAI_BASE_URL/);
+
+  assert.equal((await reset()).status, 200);
+  assert.equal(isCodexNativeImagesEnabled(), false);
+  assert.equal(await fs.readFile(agentsPath, "utf8"), `${originalAgents}\n`);
+  assert.deepEqual(parseToml(await fs.readFile(CONFIG_PATH, "utf8")), parseToml(originalConfig));
+});
+
+test("Desktop catalog uses the requesting key's current model list, including combos", async () => {
+  await freshCodexDir();
+  process.env.CLI_CODEX_BIN = FAKE_CODEX_OK;
+  await updateSettings({
+    requireLogin: true,
+    password: "hashed-password",
+    requireAuthForModels: true,
+  });
+  await createCombo({ name: "desktop-private", models: [{ model: "openai/gpt-4o" }] });
+  const key = await createApiKey("desktop-catalog", "test-machine", [], {
+    modelAccessMode: "restricted",
+    allowedCombos: ["desktop-visible"],
+  });
+
+  assert.equal((await post({ mode: "desktop", model: undefined })).status, 200);
+  await createCombo({ name: "desktop-visible", models: [{ model: "openai/gpt-4o" }] });
+  const request = (query: string, credential: string) =>
+    new Request(`https://gateway.example.test/v1/models${query}`, {
+      headers: { authorization: `Bearer ${credential}` },
+    });
+  const denied = await modelsRoute.GET(request("?catalog=codex", "wrong-key"));
+  assert.equal(denied.status, 401);
+
+  const standard = await modelsRoute.GET(request("", key.key));
+  assert.equal(standard.status, 200);
+  const standardBody = await standard.json();
+  assert.equal(standardBody.models, undefined);
+  assert.deepEqual(
+    standardBody.data.map((row: { id: string }) => row.id),
+    ["desktop-visible"]
+  );
+
+  const native = await modelsRoute.GET(request("?catalog=codex&client_version=0.172.0", key.key));
+  assert.equal(native.status, 200);
+  const nativeBody = await native.json();
+  assert.deepEqual(
+    nativeBody.models
+      .filter((m: { visibility: string }) => m.visibility === "list")
+      .map((m: { slug: string }) => m.slug),
+    ["desktop-visible"]
+  );
+  assert.equal(nativeBody.models[0].base_instructions, "bundled prompt");
+  assert.equal((await reset()).status, 200);
+  const removed = await modelsRoute.GET(request("?catalog=codex", key.key));
+  assert.equal(removed.status, 503);
 });
 
 test("Codex profiles restore their selected model's context window and can return to the default", async () => {
