@@ -8,6 +8,7 @@ export type { CredentialSelectionOptions } from "./credentialSelectionOptions";
 import {
   canUseQoderImageCredentials,
   qoderSupportsCallerTools,
+  qoderSupportsLegacyFunctions,
 } from "@omniroute/open-sse/services/qoderCapabilities";
 import { isCodexFreePlan } from "@omniroute/open-sse/executors/codex/tools.ts";
 import { randomUUID } from "crypto";
@@ -1067,6 +1068,7 @@ function filterQoderCredentialCapabilities(
 ): ProviderConnectionView[] {
   if (provider !== "qoder") return connections;
   if (options.requireQoderImagePat) return connections.filter(canUseQoderImageCredentials);
+  if (options.requireLegacyFunctions) return connections.filter(qoderSupportsLegacyFunctions);
   if (options.requireToolCalling) return connections.filter(qoderSupportsCallerTools);
   return connections;
 }

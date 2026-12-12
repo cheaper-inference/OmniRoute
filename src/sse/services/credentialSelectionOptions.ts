@@ -38,6 +38,8 @@ export interface CredentialSelectionOptions {
   connectionRestrictionSources?: readonly ConnectionRestrictionSource[];
   /** Exclude credential-specific transports that cannot serve caller tools or image input. */
   requireToolCalling?: boolean;
+  /** The request still uses legacy `functions`; skip transports that answer only with tools. */
+  requireLegacyFunctions?: boolean;
   /** Qoder Cloud Agents only accepts a raw PAT on the selected connection. */
   requireQoderImagePat?: boolean;
   allowSuppressedConnections?: boolean;

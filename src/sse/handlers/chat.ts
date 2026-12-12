@@ -1,5 +1,8 @@
 import { getComboPreflightModelInfo } from "./chat/comboPreflightModelInfo.ts";
-import { requiresQoderHttpTransport } from "@omniroute/open-sse/services/qoderCapabilities";
+import {
+  hasQoderLegacyFunctions,
+  requiresQoderHttpTransport,
+} from "@omniroute/open-sse/services/qoderCapabilities";
 import { randomUUID } from "crypto";
 import { resolveChatRequestBody } from "./requestBody";
 import { getComboCredentialAvailability } from "./comboCredentialAvailability.ts";
@@ -1225,6 +1228,7 @@ async function handleAdmittedChat(
           ...availabilityForTarget(modelString),
           connectionRestrictionSources: restrictions.sources,
           requireToolCalling: requiresQoderHttpTransport(body),
+          requireLegacyFunctions: hasQoderLegacyFunctions(body),
           sessionKey: sessionAffinityKey,
           preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
           ...(target?.allowRateLimitedConnection ? { allowRateLimitedConnections: true } : {}),
@@ -2047,6 +2051,7 @@ async function handleSingleModelChat(
             ...availabilityOptions,
             connectionRestrictionSources: restrictions.sources,
             requireToolCalling: requiresQoderHttpTransport(body),
+            requireLegacyFunctions: hasQoderLegacyFunctions(body),
             sessionKey: museOwner ? null : occupancySessionKey,
             preferredConnectionIds: apiKeyInfo?.preferredConnections ?? null,
             reserveOAuthSession: true,

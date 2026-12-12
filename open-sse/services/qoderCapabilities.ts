@@ -51,6 +51,24 @@ export function qoderSupportsCallerTools(credentials: QoderCredentials): boolean
   return !resolveQoderAuthToken(credentials).startsWith("pt-");
 }
 
+/**
+ * A legacy `functions` request expects a `function_call` reply, which the qoder2api gateway
+ * does not produce (it refuses such requests). Keep those requests on connections that can
+ * answer them: a DashScope key, not an opted-in PAT.
+ */
+export function qoderSupportsLegacyFunctions(credentials: QoderCredentials): boolean {
+  return (
+    qoderSupportsCallerTools(credentials) &&
+    !isQoder2apiModeEnabled(credentials.providerSpecificData)
+  );
+}
+
+/** True when the request still declares legacy `functions` (non-empty). */
+export function hasQoderLegacyFunctions(body: unknown): boolean {
+  const functions = (body as Record<string, unknown> | null)?.functions;
+  return Array.isArray(functions) && functions.length > 0;
+}
+
 /** Image parts as the Chat Completions, Responses and Claude-style content arrays name them. */
 const QODER_IMAGE_PART_TYPES = new Set(["image_url", "input_image", "image"]);
 
@@ -90,4 +108,47 @@ export function hasQoderCallerTools(body: unknown): boolean {
   return [request.tools, request.functions].some(
     (tools) => Array.isArray(tools) && tools.length > 0
   );
+}
+
+type ChatMessage = Record<string, unknown>;
+
+/**
+ * Legacy history → tool history: an assistant `function_call` becomes one `tool_calls` entry
+ * with a generated id, and the following `role: "function"` result becomes a `role: "tool"`
+ * message answering that id (matched by function name, oldest unanswered call first).
+ * Used for opted-in qoder2api connections only (translator + executor); other routes keep the
+ * shared filter's behaviour.
+ */
+export function liftLegacyHistory(messages: unknown): unknown {
+  if (!Array.isArray(messages)) return messages;
+  const pending = new Map<string, string[]>();
+  let counter = 0;
+  return messages.map((raw) => {
+    const message = raw as ChatMessage | null;
+    if (!message || typeof message !== "object") return raw;
+    const call = message.function_call as { name?: unknown; arguments?: unknown } | undefined;
+    if (message.role === "assistant" && call && typeof call.name === "string") {
+      const rest = { ...message };
+      delete rest.function_call;
+      const id = `call_legacy_${counter++}`;
+      pending.set(call.name, [...(pending.get(call.name) ?? []), id]);
+      const args =
+        typeof call.arguments === "string" ? call.arguments : JSON.stringify(call.arguments ?? {});
+      const existing = Array.isArray(rest.tool_calls) ? rest.tool_calls : [];
+      return {
+        ...rest,
+        tool_calls: [
+          ...existing,
+          { id, type: "function", function: { name: call.name, arguments: args } },
+        ],
+      };
+    }
+    if (message.role === "function") {
+      const { name, ...rest } = message;
+      const queue = typeof name === "string" ? pending.get(name) : undefined;
+      const id = queue?.shift() ?? `call_legacy_${counter++}`;
+      return { ...rest, role: "tool", tool_call_id: id };
+    }
+    return raw;
+  });
 }

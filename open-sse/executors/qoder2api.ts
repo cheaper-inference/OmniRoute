@@ -29,8 +29,11 @@ import {
   type ExecutorLog,
 } from "./base.ts";
 import { stripInternalBodyFields } from "../config/cliFingerprints.ts";
-import { FETCH_TIMEOUT_MS } from "../config/constants.ts";
+import { QODER2API_CONFIG_INVALID_CODE } from "../config/constants.ts";
 import { isCloudMetadataHost } from "@/shared/network/outboundUrlGuard";
+import { getGuardedDispatcher } from "../utils/connectGuardDispatcher.ts";
+import { canGuardDirectConnection } from "./dispatchPin.ts";
+import { hasQoderLegacyFunctions, liftLegacyHistory } from "../services/qoderCapabilities.ts";
 
 const DEFAULT_BASE_URL = "http://127.0.0.1:8790";
 const REALMS = new Set(["cn", "intl"]);
@@ -70,6 +73,16 @@ function resolveRealm(raw = process.env.QODER2API_REALM): string | null {
   return REALMS.has(realm) ? realm : null;
 }
 
+/** Headers that authenticate to the gateway (its own key and realm), never the connection PAT. */
+export function buildQoder2apiGatewayHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {};
+  const key = String(process.env.QODER2API_KEY || "").trim();
+  if (key) headers["Authorization"] = `Bearer ${key}`;
+  const realm = resolveRealm();
+  if (realm) headers["X-Realm"] = realm;
+  return headers;
+}
+
 function legacyFunctionsResponse(): Response {
   return new Response(
     JSON.stringify({
@@ -90,62 +103,11 @@ function configErrorResponse(): Response {
       error: {
         message: "qoder2api backend is misconfigured: check QODER2API_URL",
         type: "provider_error",
-        code: "qoder2api_config_invalid",
+        code: QODER2API_CONFIG_INVALID_CODE,
       },
     }),
     { status: 500, headers: { "Content-Type": "application/json" } }
   );
-}
-
-type ChatMessage = Record<string, unknown>;
-
-/**
- * Legacy history → tool history: an assistant `function_call` becomes one `tool_calls` entry
- * with a generated id, and the following `role: "function"` result becomes a `role: "tool"`
- * message answering that id (matched by function name, oldest unanswered call first).
- */
-function liftLegacyHistory(messages: unknown): unknown {
-  if (!Array.isArray(messages)) return messages;
-  const pending = new Map<string, string[]>();
-  let counter = 0;
-  return messages.map((raw) => {
-    const message = raw as ChatMessage | null;
-    if (!message || typeof message !== "object") return raw;
-    const call = message.function_call as { name?: unknown; arguments?: unknown } | undefined;
-    if (message.role === "assistant" && call && typeof call.name === "string") {
-      const rest = { ...message };
-      delete rest.function_call;
-      const id = `call_legacy_${counter++}`;
-      pending.set(call.name, [...(pending.get(call.name) ?? []), id]);
-      const args =
-        typeof call.arguments === "string" ? call.arguments : JSON.stringify(call.arguments ?? {});
-      const existing = Array.isArray(rest.tool_calls) ? rest.tool_calls : [];
-      return {
-        ...rest,
-        tool_calls: [
-          ...existing,
-          { id, type: "function", function: { name: call.name, arguments: args } },
-        ],
-      };
-    }
-    if (message.role === "function") {
-      const { name, ...rest } = message;
-      const queue = typeof name === "string" ? pending.get(name) : undefined;
-      const id = queue?.shift() ?? `call_legacy_${counter++}`;
-      return { ...rest, role: "tool", tool_call_id: id };
-    }
-    return raw;
-  });
-}
-
-/**
- * A request that still declares legacy `functions` expects a legacy `function_call` reply.
- * qoder2api answers only in the tool form, so such a request is refused up front instead of
- * being rewritten into a response shape the client does not read.
- */
-function hasLegacyFunctions(body: unknown): boolean {
-  const functions = (body as Record<string, unknown> | null)?.functions;
-  return Array.isArray(functions) && functions.length > 0;
 }
 
 /**
@@ -158,6 +120,34 @@ function toToolForm(body: Record<string, unknown>): Record<string, unknown> {
   return rest;
 }
 
+/**
+ * Run `dispatch` under the fetch-start budget the base executor uses: the timer only covers the
+ * wait for response headers and is cleared once they arrive, so a long stream is governed by the
+ * stream idle/active deadlines downstream. A budget of 0 means no deadline (FETCH_TIMEOUT_MS=0).
+ */
+async function withFetchStartTimeout(
+  timeoutMs: number,
+  url: string,
+  callerSignal: AbortSignal | null | undefined,
+  dispatch: (signal: AbortSignal | undefined) => Promise<Response>
+): Promise<Response> {
+  if (!(timeoutMs > 0)) return dispatch(callerSignal ?? undefined);
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    const error = new Error(`Fetch timeout after ${timeoutMs}ms on ${url}`);
+    error.name = "TimeoutError";
+    controller.abort(error);
+  }, timeoutMs);
+  const signal = callerSignal
+    ? mergeAbortSignals(callerSignal, controller.signal)
+    : controller.signal;
+  try {
+    return await dispatch(signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export class Qoder2apiExecutor extends BaseExecutor {
   constructor() {
     super("qoder2api", {
@@ -167,16 +157,33 @@ export class Qoder2apiExecutor extends BaseExecutor {
     });
   }
 
+  /**
+   * The gateway host comes from QODER2API_URL, not from a connection `baseUrl`, so the shared
+   * dispatch guard would only check its name. Connect through a dispatcher that refuses a
+   * cloud-metadata DNS answer as well; loopback and LAN gateways stay reachable. Skipped when a
+   * proxy or TLS impersonation carries the request (they resolve the name themselves).
+   */
+  protected dispatchRequest(
+    url: string,
+    init: RequestInit,
+    credentials: ProviderCredentials
+  ): Promise<Response> {
+    if (!canGuardDirectConnection(this.provider, url)) {
+      return super.dispatchRequest(url, init, credentials);
+    }
+    const dispatcher = getGuardedDispatcher("block-metadata", new URL(url).hostname);
+    return super.dispatchRequest(url, { ...init, dispatcher } as RequestInit, credentials);
+  }
+
   buildUrl(): string {
     return `${resolveQoder2apiBaseUrl()}/v1/chat/completions`;
   }
 
   buildHeaders(_credentials: ProviderCredentials | null, stream = true): Record<string, string> {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    const key = String(process.env.QODER2API_KEY || "").trim();
-    if (key) headers["Authorization"] = `Bearer ${key}`;
-    const realm = resolveRealm();
-    if (realm) headers["X-Realm"] = realm;
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...buildQoder2apiGatewayHeaders(),
+    };
     if (stream) headers["Accept"] = "text/event-stream";
     return headers;
   }
@@ -208,7 +215,10 @@ export class Qoder2apiExecutor extends BaseExecutor {
     log?: ExecutorLog | null;
     upstreamExtraHeaders?: Record<string, string> | null;
   }) {
-    if (hasLegacyFunctions(input.body)) {
+    // Selection keeps legacy `functions` requests off opted-in connections
+    // (qoderSupportsLegacyFunctions); a forced or pinned one is refused here, before dispatch:
+    // the gateway answers only in the tool form, which such a client does not read.
+    if (hasQoderLegacyFunctions(input.body)) {
       return {
         response: legacyFunctionsResponse(),
         url: "qoder2api://legacy-functions",
@@ -233,16 +243,12 @@ export class Qoder2apiExecutor extends BaseExecutor {
     mergeUpstreamExtraHeaders(headers, input.upstreamExtraHeaders);
     stripInternalBodyFields(transformedBody);
 
-    const timeoutSignal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
-    const signal = input.signal ? mergeAbortSignals(input.signal, timeoutSignal) : timeoutSignal;
-
     const wireModel = (transformedBody as { model?: unknown } | null)?.model ?? input.model;
     input.log?.info?.("QODER2API", `qoder2api → ${url} (model: ${String(wireModel)})`);
 
-    const response = await this.dispatchRequest(
-      url,
-      { method: "POST", headers, body: JSON.stringify(transformedBody), signal },
-      input.credentials
+    const init = { method: "POST", headers, body: JSON.stringify(transformedBody) };
+    const response = await withFetchStartTimeout(this.getTimeoutMs(), url, input.signal, (signal) =>
+      this.dispatchRequest(url, { ...init, signal }, input.credentials)
     );
     return { response, url, headers, transformedBody };
   }

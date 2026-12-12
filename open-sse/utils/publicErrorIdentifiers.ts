@@ -235,6 +235,7 @@ const SAFE_PUBLIC_ERROR_IDENTIFIERS = new Set([
   "proxy_request_failed",
   "proxy_unavailable",
   "proxy_unreachable",
+  "qoder2api_config_invalid",
   "quota_exhausted",
   "quota_not_allocated",
   "quota_only",

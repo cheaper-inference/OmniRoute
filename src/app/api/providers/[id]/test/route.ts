@@ -10,6 +10,7 @@ import { validateProviderApiKey } from "@/lib/providers/validation";
 import { projectProviderValidationResultForPublicResponse } from "@/lib/providers/validation/transport";
 import { getCliRuntimeStatus } from "@/shared/services/cliRuntime";
 import { buildQoderCliNotFoundHint } from "@omniroute/open-sse/services/qoderCliResolve.ts";
+import { isQoder2apiModeEnabled } from "@omniroute/open-sse/services/qoderCapabilities.ts";
 // Use the shared open-sse token refresh with built-in dedup/race-condition cache
 import { getAccessToken, isPassiveCodex } from "@omniroute/open-sse/services/tokenRefresh.ts";
 import { isMuseDcaToken } from "@omniroute/open-sse/config/museCode.ts";
@@ -112,6 +113,10 @@ export async function getProviderRuntimeStatus(
   }
 
   if (provider === "qoder" && connection?.authType !== "apikey") {
+    toolId = null;
+  }
+  // A qoder2api-routed connection never runs qodercli; its API-key test probes the gateway.
+  if (provider === "qoder" && isQoder2apiModeEnabled(connection?.providerSpecificData)) {
     toolId = null;
   }
   if (!toolId) return null;
