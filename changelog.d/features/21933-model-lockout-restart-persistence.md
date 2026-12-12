@@ -1,0 +1,1 @@
+- **feat(resilience):** persist and restore in-memory model lockouts across restarts ([#21933](https://github.com/cheaper-inference/OmniRoute/pull/21933)) — thanks @jjxyxsjr
