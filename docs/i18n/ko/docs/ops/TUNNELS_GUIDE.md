@@ -4,20 +4,15 @@
 
 ---
 
-> **신뢰할 수 있는 원본:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **마지막 업데이트:** 2026-06-28 — v3.8.40
+> **진실의 출처:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
 
-OmniRoute는 세 가지 터널 백엔드를 통해 로컬 서버(`http://localhost:20128`)를 공용
-인터넷에 노출할 수 있습니다. 다음과 같은 경우에 유용합니다.
+OmniRoute 세 개의 터널 백엔드를 통해 로컬 서버(`http://localhost:20128`)를 공용 인터넷에 노출할 수 있습니다. 이는 다음과 같은 경우에 유용합니다.
 
-- 공개적으로 접근 가능한 리디렉션 URL이 필요한 클라우드 제공업체(Antigravity, Gemini, Cursor)의
-  OAuth 콜백.
-- VM을 배포하지 않고 팀원과 로컬 인스턴스 공유.
-- 모바일, 원격 또는 네트워크 간 테스트.
+- 공개적으로 연결 가능한 리디렉션 URL 필요한 클라우드 제공업체(Antigravity, Gemini, Cursor)의 OAuth 콜백.
+- VM 배포하지 않고 팀원과 로컬 인스턴스를 공유합니다.
+- 모바일, 원격 또는 교차 네트워크 테스트.
 
-세 백엔드는 모두 프로세스 내에서 관리됩니다. OmniRoute는 대시보드 또는 REST API를 통해
-기본 바이너리나 SDK를 시작/중지합니다. 리버스 프록시나 systemd 설정은
-필요하지 않습니다.
+세 개의 백엔드 모두 프로세스 내에서 관리됩니다. — OmniRoute starts/stops 기본 바이너리 또는 대시보드의 SDK 또는 REST API. 역방향 프록시 또는 시스템 설정이 필요하지 않습니다.
 
 ## 백엔드 한눈에 보기
 

@@ -1,3 +1,4 @@
+import { inheritModelAvailabilityEvidence } from "../../services/modelAvailabilityEvidence.ts";
 import type { HttpAttemptSelection } from "../../utils/providerHttpAttempts.ts";
 /**
  * Flush-empty-retry loop, extracted from chatCore so the credential swap
@@ -21,6 +22,7 @@ import {
 } from "../../utils/emptyTurnRetry.ts";
 import { noteBufferedVerdictOutcome } from "./emptyTurnResilienceNotes.ts";
 import { hasTrustedEmptyTurn } from "../../utils/emptyTurnPolicy.ts";
+import { recordEmptyTurn } from "../../utils/emptyTurnStats.ts";
 import { STREAM_RECOVERY } from "../../config/constants.ts";
 
 type LoggerLike = {
@@ -100,6 +102,8 @@ export async function runEmptyTurnRetryLoop(
       notePass(deps, note, verdict);
       break;
     }
+    // Use the model ID threaded into the SSE transform for both counters.
+    recordEmptyTurn({ model: deps.model, source: "buffered_retry" });
     if (attempt >= maxRetries) {
       noteBudgetExhausted(deps, note, verdict);
       break;
@@ -180,7 +184,9 @@ async function attemptRetry(
   if (!nextCreds?.connectionId) return null;
 
   const snapshot = { ...deps.credentials };
-  Object.assign(deps.credentials, nextCreds);
+  // Swap, not merge: a key only the old connection defines (routing, lease, a Copilot session
+  // token) must not ride along to the next connection. restoreCredentials is the reverse swap.
+  restoreCredentials(deps.credentials, nextCreds as Record<string, unknown>);
   const retryConnectionId = String(nextCreds.connectionId);
   deps.log?.info?.("FLUSH_EMPTY_RETRY", `retrying on ${retryConnectionId}`);
 
@@ -244,7 +250,7 @@ async function runRetryRequest(
   );
   deps.logTargetRequest(deps.providerUrl, deps.providerHeaders, body);
   return {
-    response: preparedStream,
+    response: inheritModelAvailabilityEvidence(retryResponse, preparedStream),
     body,
     upstreamHttpSelection:
       (retryResult as { upstreamHttpSelection?: HttpAttemptSelection | null })

@@ -4,13 +4,13 @@
 //
 // Complementa `check-public-creds.mjs` (Fase 6, cobre credenciais OAuth públicas
 // conhecidas em 2 arquivos específicos): este gate pega a classe geral de secrets —
-// `const API_KEY = "sk-…"`, tokens em config/teste/docs, secrets em histórico.
+// `const API_KEY = "sk-…"` e tokens indevidamente incluídos nos arquivos.
 //
 // Saída (stdout):
 //   secretFindings=N      — número de findings do gitleaks
 //   secretFindings=SKIP reason=binary-absent   — gitleaks não está no PATH
 //
-// Por default é ADVISORY (sai 0 sempre). Passe --ratchet para tornar BLOQUEANTE:
+// A varredura por diretório é ADVISORY. Passe --ratchet para tornar BLOQUEANTE:
 // lê metrics.secretFindings.value de config/quality/quality-baseline.json, compara
 // a contagem MEDIDA e SAI 1 SE — E SOMENTE SE — a medida for MAIOR que o baseline
 // (regressão real, direction:down). Qualquer SKIP gracioso (binário ausente, nenhum
@@ -19,36 +19,50 @@
 //
 // Uso:
 //   node scripts/check/check-secrets.mjs
-//   node scripts/check/check-secrets.mjs --json     # imprime JSON bruto do gitleaks
+//   node scripts/check/check-secrets.mjs --json     # imprime JSON com valores mascarados
 //   node scripts/check/check-secrets.mjs --quiet    # suprime logs de diagnóstico
 //   node scripts/check/check-secrets.mjs --ratchet   # falha (exit 1) numa regressão
+//   node scripts/check/check-secrets.mjs --staged   # 1 para bloqueios, 2 para erro do scanner
+//
+// Env: CHECK_SECRETS_DIR_TIMEOUT_MS — limit per `gitleaks dir` run (default 240000). A run
+// past the limit is retried once; a second timeout exits 2 (infrastructure timeout).
 
 import fs from "node:fs";
 import { execFileSync, spawnSync } from "node:child_process";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+
+import { isMainModule } from "../lib/is-main-module.mjs";
 
 const ROOT = process.cwd();
 const QUIET = process.argv.includes("--quiet");
 const PRINT_JSON = process.argv.includes("--json");
 const RATCHET = process.argv.includes("--ratchet");
+const STAGED = process.argv.includes("--staged");
 const GITLEAKS_CONFIG = path.join(ROOT, ".gitleaks.toml");
 const BASELINE_PATH = path.join(ROOT, "config/quality/quality-baseline.json");
 
-// Source directories to scan for secrets. We deliberately scope to the
-// production/source trees instead of scanning the whole working dir:
-//   • `gitleaks dir .` (and `detect --no-git --source .`) WALKS the entire tree
-//     and READS every file — including a real `node_modules/` (90k+ files) when
-//     present (CI runs `npm ci`). gitleaks has no traversal-exclude flag: the
-//     `.gitleaks.toml [allowlist].paths` list filters FINDINGS *after* each file
-//     is read, so it does NOT speed up the walk. The full walk blows past the
-//     timeout in CI (confirmed: ETIMEDOUT) → the gate silently never produces a
-//     value. Scoping the scan to the source dirs keeps it fast (~6s) while still
-//     covering every place an embedded secret would actually be a risk (the same
-//     dirs Hard Rule #8 governs: src/open-sse/electron/bin, plus scripts/).
-//   • We also drop git-history mode (scanning 4500+ commits is slow and grows
-//     unbounded); the current working tree is what ships.
-const SECRET_SCAN_DIRS = ["src", "open-sse", "bin", "electron", "scripts"];
+// The bounded CI scan covers source, deployment and configuration directories.
+// A full directory walk reads node_modules before applying path allowlists and
+// has timed out in CI. The staged scan below covers the index across all paths.
+export const SECRET_SCAN_DIRS = [
+  "src",
+  "open-sse",
+  "bin",
+  "electron",
+  "scripts",
+  "packages",
+  "@omniroute",
+  "deploy",
+  "docker",
+  ".github",
+  "config",
+  "contrib",
+  "examples",
+  "skills",
+];
+
+// Gitleaks can exit 1 for operational errors. Reserve a distinct code for findings.
+const STAGED_FINDINGS_EXIT_CODE = 99;
 
 // ---------------------------------------------------------------------------
 // Pure parsing function (exported for tests)
@@ -105,7 +119,7 @@ export function parseGitleaksJson(gitleaksJson) {
     byRule[ruleId] = (byRule[ruleId] ?? 0) + 1;
 
     // Agrupar por arquivo
-    const file = finding.File ?? finding.file ?? "unknown";
+    const file = String(finding.File ?? finding.file ?? "unknown").replaceAll("\\", "/");
     byFile[file] = (byFile[file] ?? 0) + 1;
   }
 
@@ -181,13 +195,89 @@ export function findGitleaks() {
       encoding: "utf8",
       timeout: 5_000,
     });
-    if (result.error?.code === "ENOENT") return null;
-    if (result.status !== null) return "gitleaks"; // encontrado no PATH
+    if (result.error?.code !== "ENOENT") return "gitleaks";
   } catch {
     // noop
   }
 
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// One directory scan, with a single retry on timeout (exported for tests)
+// ---------------------------------------------------------------------------
+
+// Wall-clock limit for one `gitleaks dir` run. Measured on the Fast Quality Gates job
+// (quality.yml, 2026-11-29): every directory but config/ scans in under 7 s; config/ then also
+// held the generated test impact map (~630 MB, gitignored, built earlier in the same job) and
+// scanned in 83-84 s on a fast runner, ~126 s projected on the slowest runner seen (src/ 1.5x
+// slower), past the old 90 s limit. The map is now written to .artifacts/, outside
+// SECRET_SCAN_DIRS. 240 s leaves ~1.9x headroom over the old worst case, and two attempts
+// (480 s) still fit inside the workflow's 10 min per-gate limit (GATE_TIMEOUT).
+export const DEFAULT_DIR_TIMEOUT_MS = 240_000;
+
+// Ceiling for the CHECK_SECRETS_DIR_TIMEOUT_MS override: two attempts at 600 s each already
+// exceed the workflow's 10 min GATE_TIMEOUT, so a larger value would only hide a hung scan.
+export const MAX_DIR_TIMEOUT_MS = 600_000;
+
+/**
+ * The per-directory limit: CHECK_SECRETS_DIR_TIMEOUT_MS when it is a positive integer
+ * (milliseconds), capped at MAX_DIR_TIMEOUT_MS; DEFAULT_DIR_TIMEOUT_MS otherwise.
+ *
+ * @param {Record<string, string | undefined>} env
+ * @returns {number}
+ */
+export function resolveDirTimeoutMs(env = process.env) {
+  const value = Number(env.CHECK_SECRETS_DIR_TIMEOUT_MS);
+  if (!Number.isInteger(value) || value <= 0) return DEFAULT_DIR_TIMEOUT_MS;
+  return Math.min(value, MAX_DIR_TIMEOUT_MS);
+}
+
+/** True when execFileSync stopped the child because it ran past its `timeout`. */
+export function isTimeoutError(err) {
+  return err?.code === "ETIMEDOUT";
+}
+
+const formatSeconds = (ms) => `${Math.round(ms / 1000)} s`;
+
+/**
+ * Runs `gitleaks dir` on one directory. A run cut by the time limit is retried exactly once;
+ * any other outcome (clean scan, findings, crash) is returned as is, without a retry.
+ *
+ * @returns {{ stdout?: string, err?: any }}
+ */
+export function runGitleaksDir(gitleaksBin, args, dir, timeoutMs) {
+  const attempt = () => {
+    try {
+      return {
+        stdout: execFileSync(gitleaksBin, args, {
+          cwd: ROOT,
+          encoding: "utf8",
+          maxBuffer: 32 * 1024 * 1024,
+          timeout: timeoutMs,
+        }),
+      };
+    } catch (err) {
+      return { err };
+    }
+  };
+  const first = attempt();
+  if (!isTimeoutError(first.err)) return first;
+  process.stderr.write(
+    `[check-secrets] gitleaks timed out on ${dir} after ${formatSeconds(timeoutMs)}; retrying once\n`
+  );
+  return attempt();
+}
+
+function reportInfraTimeout(dir, timeoutMs, err) {
+  const summary =
+    `gitleaks timed out twice on '${dir}' (limit ${formatSeconds(timeoutMs)} per attempt): ` +
+    "infrastructure timeout, not a secret finding. The scan did not finish, so the gate fails closed.";
+  process.stderr.write(`[check-secrets] ERRO ao executar gitleaks em '${dir}': ${err.message}\n`);
+  process.stderr.write(`[check-secrets] infrastructure timeout: ${summary}\n`);
+  if (process.env.GITHUB_ACTIONS === "true") {
+    process.stdout.write(`::error title=check-secrets infrastructure timeout::${summary}\n`);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -199,14 +289,17 @@ function main() {
 
   if (!gitleaksBin) {
     console.log("secretFindings=SKIP reason=binary-absent");
-    if (!QUIET) {
+    if (STAGED || !QUIET) {
       process.stderr.write(
-        "[check-secrets] SKIP — gitleaks não encontrado no PATH.\n" +
-          "[check-secrets] Instale via: https://github.com/gitleaks/gitleaks\n" +
-          "[check-secrets] SKIP gracioso — sai 0 mesmo com --ratchet (binário ausente nunca bloqueia).\n"
+        "[check-secrets] AVISO: gitleaks não encontrado no PATH. Varredura de segredos ignorada.\n"
       );
     }
     process.exitCode = 0;
+    return;
+  }
+
+  if (STAGED) {
+    process.exitCode = runStagedScan(gitleaksBin);
     return;
   }
 
@@ -235,10 +328,12 @@ function main() {
   // timeout original. Por isso escaneamos CADA diretório de fonte em uma invocação
   // separada e concatenamos os findings.
   const gitleaksJson = [];
+  const dirTimeoutMs = resolveDirTimeoutMs();
   for (const dir of scanDirs) {
     const args = [
       "dir",
       dir,
+      "--redact=100",
       "--report-format",
       "json",
       "--report-path",
@@ -249,20 +344,19 @@ function main() {
       args.push("--config", GITLEAKS_CONFIG);
     }
 
-    let stdout = "";
-    try {
-      stdout = execFileSync(gitleaksBin, args, {
-        cwd: ROOT,
-        encoding: "utf8",
-        maxBuffer: 32 * 1024 * 1024,
-        timeout: 90_000, // 90s por dir — o scan escopado completa em ~10s; folga ampla
-      });
-    } catch (err) {
+    const { stdout: scanStdout, err } = runGitleaksDir(gitleaksBin, args, dir, dirTimeoutMs);
+    let stdout = scanStdout ?? "";
+    if (err) {
       // exit 1 com stdout = findings encontrados (comportamento esperado do gitleaks)
       stdout = err.stdout ? String(err.stdout) : "";
       const stderr = err.stderr ? String(err.stderr) : "";
 
-      if (err.status === 1 && stdout.trim()) {
+      if (isTimeoutError(err)) {
+        // Both attempts hit the limit: the scan never finished. Fail closed, as before,
+        // and say it is an infrastructure timeout rather than a finding.
+        reportInfraTimeout(dir, dirTimeoutMs, err);
+        process.exit(2);
+      } else if (err.status === 1 && stdout.trim()) {
         // Normal: gitleaks achou findings neste dir e saiu com exit 1
       } else if (!stdout.trim()) {
         process.stderr.write(
@@ -313,7 +407,7 @@ function main() {
       process.stderr.write(`[check-secrets] Findings: ${findingCount} (top rules: ${topRules})\n`);
       process.stderr.write(
         "[check-secrets] Para allowlistar findings legítimos (fixtures de teste, creds públicas),\n" +
-          "[check-secrets] adicione entradas em .gitleaks.toml [[allowlist]] com comentário.\n"
+          "[check-secrets] adicione entradas em .gitleaks.toml [[allowlists]] com comentário.\n"
       );
     } else {
       process.stderr.write("[check-secrets] Nenhum finding detectado.\n");
@@ -322,6 +416,99 @@ function main() {
 
   // Medição bem-sucedida → aplica o ratchet (bloqueante só com --ratchet).
   applyRatchet(findingCount);
+}
+
+function runStagedScan(gitleaksBin) {
+  const args = [
+    "git",
+    "--pre-commit",
+    "--staged",
+    "--redact=100",
+    "--exit-code",
+    String(STAGED_FINDINGS_EXIT_CODE),
+    "--report-format",
+    "json",
+    "--report-path",
+    "-",
+    "--no-banner",
+  ];
+  if (fs.existsSync(GITLEAKS_CONFIG)) args.push("--config", GITLEAKS_CONFIG);
+  args.push(".");
+
+  const { status, signal, error, stdout } = spawnSync(gitleaksBin, args, {
+    cwd: ROOT,
+    encoding: "utf8",
+    maxBuffer: 32 * 1024 * 1024,
+    timeout: 60_000,
+  });
+  if (error || (status !== 0 && status !== STAGED_FINDINGS_EXIT_CODE)) {
+    process.stderr.write(
+      `[check-secrets --staged] ERRO ao executar gitleaks (${error?.code ?? signal ?? status}).\n`
+    );
+    return 2;
+  }
+
+  let findings;
+  try {
+    findings = JSON.parse(stdout);
+  } catch {
+    process.stderr.write("[check-secrets --staged] ERRO: JSON inválido do gitleaks.\n");
+    return 2;
+  }
+  // Gitleaks versions may report a clean scan as either [] or null.
+  findings ??= [];
+  if (
+    !Array.isArray(findings) ||
+    findings.some(
+      (item) =>
+        typeof item?.File !== "string" ||
+        !item.File ||
+        typeof item.RuleID !== "string" ||
+        !item.RuleID ||
+        !Number.isInteger(item.StartLine) ||
+        item.StartLine < 1
+    ) ||
+    (status === STAGED_FINDINGS_EXIT_CODE) !== findings.length > 0
+  ) {
+    process.stderr.write(
+      `[check-secrets --staged] ERRO: relatório inconsistente do gitleaks (código ${status}).\n`
+    );
+    return 2;
+  }
+
+  const locations = [];
+  const warnings = [];
+  const blockers = [];
+  for (const { File, RuleID, StartLine } of findings) {
+    const location = { File: File.replaceAll("\\", "/"), RuleID, StartLine };
+    locations.push(location);
+
+    const isDocumentation =
+      File === "README.md" ||
+      File.startsWith("docs/i18n/") ||
+      (File.startsWith("docs/") && File.endsWith(".md"));
+    const group = RuleID === "generic-api-key" && isDocumentation ? warnings : blockers;
+    group.push(location);
+  }
+  if (PRINT_JSON) {
+    console.log(JSON.stringify(locations, null, 2));
+  } else if (!QUIET) {
+    console.log(`stagedSecretFindings=${locations.length}`);
+  }
+
+  reportStagedFindings("AVISO", warnings);
+  reportStagedFindings("BLOQUEADO", blockers);
+  return blockers.length > 0 ? 1 : 0;
+}
+
+function reportStagedFindings(label, locations) {
+  if (locations.length === 0) return;
+  process.stderr.write(
+    `[check-secrets] ${label} — ${locations.length} achado(s) de segredos no stage:\n`
+  );
+  for (const { File, RuleID, StartLine } of locations.slice(0, 20)) {
+    process.stderr.write(`  • [${RuleID}] ${File}:${StartLine}\n`);
+  }
 }
 
 /**
@@ -372,4 +559,4 @@ function applyRatchet(findingCount) {
   process.exitCode = 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) main();
+if (isMainModule(import.meta.url)) main();

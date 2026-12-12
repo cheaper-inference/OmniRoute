@@ -1,6 +1,5 @@
 {
   "common": {
-    "positiveIntegerRequired": "Dole ne iyakar ta zama cikakkiyar lamba wadda ta fi sifili.",
     "error": "Kuskure: {message}",
     "serverOffline": "Sabar OmniRoute ba ta kan layi. Kunna ta da: omniroute serve",
     "authRequired": "Ana buƙatar tantancewa. Saita OMNIROUTE_API_KEY ko gudanar da: omniroute setup",
@@ -13,7 +12,9 @@
     "dryRun": "[dry-run] za a {action}",
     "cancelled": "An soke.",
     "jsonOpt": "Fitar da sakamako a matsayin JSON",
-    "yesOpt": "Tsallake tambayar tabbatarwa"
+    "yesOpt": "Tsallake tambayar tabbatarwa",
+    "positiveIntegerRequired": "Dole ne iyakar ta zama cikakkiyar lamba wadda ta fi sifili.",
+    "starHint": "★ OmniRoute kyauta ne. Idan ya taimaka, tauraro yana taimaka wa wasu su same shi: {url}"
   },
   "setup": {
     "title": "Saitin OmniRoute",
@@ -185,6 +186,18 @@
       "provider": "Tace ta ID na mai samarwa",
       "check": "Nuna ko akwai isasshen rabo don sabuwar buƙata"
     },
+    "agy": {
+      "description": "Nuna keɓaɓɓun keɓaɓɓun asusun Antigravity CLI mai shiga cikin gida",
+      "json": "Rubuta martanin kaso na asali a matsayin JSON",
+      "error": {
+        "output": "Amfani da antigravity yana goyan bayan rubutu da JSON. Yi amfani da --output json don JSON.",
+        "timeout_value": "Amfani da antigravity yana buƙatar ingantaccen --timeout a cikin millise seconds.",
+        "not_found": "Antigravity CLI (agy) ba a samu akan PATH. Sanya shi a https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Neman adadin adadin Antigravity ya ƙare.",
+        "execution": "An kasa yin amfani da rashin hankali. {message}",
+        "signal": "{signal} ta katse amfani da agy."
+      }
+    },
     "logs": {
       "description": "Nuna rajistocin kiran buƙata",
       "limit": "Adadin bayanan rajista da za a dawo da su (tsoho: 100)",
@@ -287,6 +300,7 @@
     "retentionOpt": "Ajiye ajiyoyin madadin N na ƙarshe kawai",
     "passphrasePrompt": "Kalmar sirrin ɓoyewa:",
     "noPassphrase": "Ana buƙatar kalmar sirri don ajiyar madadin mai rufaffiyar ɓoyewa.",
+    "restoreDecryptFailed": "Ba za a iya ɓarɓare maajiyar {name} ba (ɓataccen kalmar wucewa ko fayil ɗin da ya lalace); babu abin da ya canza.",
     "cloudFailed": "Gargaɗi: lodawa zuwa girgije ya gaza. An adana ajiyar madadin a na'urar.",
     "cloudUploaded": "An loda ajiyar madadin zuwa girgije: {url}",
     "auto": {
@@ -939,7 +953,31 @@
   "radar": {
     "description": "Bincika kuma daidaita feeds na katalogin Radar na cikin gida",
     "status": "Nuna saitunan Radar na cikin gida da matsayin cache na feed",
-    "sync": "Daidaita katalogi, referrals, offers, da Intel ta hanyar sabar cikin gida"
+    "sync": "Daidaita katalogi, referrals, offers, da Intel ta hanyar sabar cikin gida",
+    "star": {
+      "description": "Buɗe da GitHub",
+      "statusOption": "Nuna matsayin tauraron Radar na gida",
+      "forgetOption": "Share iznin tauraruwar Radar da aka ajiye",
+      "recheckOption": "Bincika tauraro ta amfani da ajiyar GitHub shiga",
+      "jsonOption": "Buga sakamakon a matsayin JSON",
+      "prompt": "Buɗe da GitHub. Shigar da {userCode} a {verificationUri}.",
+      "unlocked": "An buɗe azaman @{login}. Na gode da tauraron.",
+      "unlockedStatus": "Radar yana buɗewa.",
+      "locked": "Radar yana kulle. Guda tauraro na radar omniroute don buɗe shi.",
+      "announced": "Radar zai buƙaci tauraruwar GitHub daga {enforceAfter}.",
+      "notRequired": "Radar a halin yanzu baya buƙatar tauraruwar GitHub.",
+      "forgotten": "An share izinin tauraruwar Radar.",
+      "not_starred": "Har yanzu ba mu sami tauraruwar ku ba. Tauraro wurin ajiya, sannan a sake dubawa.",
+      "recheckHint": "Ziyarci https://github.com/cheaper-inference/OmniRoute, sa'an nan kuma gudanar da omniroute radar star --recheck.",
+      "expired": "izinin GitHub ya ƙare. sake gudanar da umurnin.",
+      "denied": "an hana izinin GitHub.",
+      "tryLater": "Babu tabbacin tauraruwar Radar na ɗan lokaci. A sake gwadawa daga baya.",
+      "tokenInvalid": "Bada izinin GitHub kuma tare da tauraruwar radar ko'ina.",
+      "notConfigured": "ba a saita shigar GitHub akan uwar garken gida ba.",
+      "loginRequired": "Guda tauraruwar radar ko'ina don ba da izini GitHub.",
+      "conflictingOptions": "Zaɓi ɗaya kawai na --status, --forget, ko --recheck.",
+      "error": "An kasa kammala buše tauraruwar Radar."
+    }
   },
   "resilience": {
     "description": "Bincika kuma sarrafa hanyoyin jure matsala",
@@ -973,7 +1011,8 @@
       "description": "Sarrafa daidaitawar juriya",
       "threshold": "Iyakar gazawa",
       "resetTimeout": "Lokacin jira kafin sake saiti a ms",
-      "baseCooldown": "Asalin lokacin hucewa a ms"
+      "baseCooldown": "Asalin lokacin hucewa a ms",
+      "p2cLatencyWeight": "p2c nauyi latency, 0 (kashe) zuwa 20"
     }
   },
   "nodes": {
@@ -1198,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Rubuta saitin ko da lokacin da OmniRoute ke gudana a cikin akwati kuma ba a ɗora makasudin daga mai watsa shiri ba",
+      "unknownTool": "Unknown kayan aiki: {tool}. Tallafin: {tools}.",
+      "unreadable": "An kasa karanta {path}: {reason}. Ba a canza komai ba. Gyara fayil ɗin ko gyara shi da hannu.",
+      "failed": "An kasa sabunta tsarin abokin ciniki: {reason}"
+    },
     "contexts": {
       "description": "Sarrafa mahallai/furofayilolin sabar (ƙara, yi amfani, jera, nuna, cire, sake suna, fitarwa, shigo da su)"
+    },
+    "disconnect": {
+      "description": "Nuna abokin ciniki baya ga mai bada nasa ba tare da gudanar da OmniRoute (Claude Code, Codex)",
+      "alreadyDisconnected": "ba a haɗa {tool} da OmniRoute. Babu abin da zai canza.",
+      "done": "An cire haɗin {tool} daga OmniRoute. An sabunta: {files}",
+      "noBaseline": "Ba a sami madadin kafin OmniRoute ba, don haka an cire saitunan OmniRoute maimakon a mayar da su.",
+      "direct": "{tool} yanzu yana amfani da naku maɓallin shiga ko mai bada sabis kai tsaye. Buƙatun sa sun tsallake kasafin kuɗin OmniRoute, mahimman manufofin da buƙatun buƙatun, kuma ana cajin su zuwa asusun mai bada ku.",
+      "reconnectHint": "Don komawa baya, gudu: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Sarrafa harshen nunin CLI",
@@ -1213,6 +1266,14 @@
       "unknown": "Lambar harshe da ba a sani ba: {code}. Gudanar da 'omniroute config lang list' don ganin lambobin da ake da su.",
       "alreadySet": "An riga an saita harshe zuwa {code}.",
       "envHint": "Shawara: za ka kuma iya saita OMNIROUTE_LANG={code} a cikin environment ɗinka."
+    },
+    "reconnect": {
+      "description": "Nuna abokin ciniki baya zuwa OmniRoute tare da adana saituna yayin da aka haɗa shi (aiki tare da tsayawar OmniRoute )",
+      "alreadyConnected": "An riga an haɗa {tool} zuwa OmniRoute. Babu abin da zai canza.",
+      "noSnapshot": "Ba a sami madadin {tool} da ke da alaƙa da OmniRoute ba. Haɗa shi kuma daga dashboard (Lambar CLI ) ko tare da: saitin saitin {toolId} omniroute",
+      "done": "Sake haɗa {tool} zuwa OmniRoute tare da saitunan da aka ajiye akan {createdAt}. An sabunta: {files}",
+      "missingKey": "Ba a sami maɓalli OmniRoute aka ajiye don {tool} ba. Saita OPENAI_API_KEY zuwa maɓallin OmniRoute API ɗinku kafin amfani da shi.",
+      "startHint": "Fara OmniRoute kafin amfani da abokin ciniki: buƙatun sa sun gaza har sai an isa ƙofa."
     }
   },
   "completion": {
@@ -1260,7 +1321,15 @@
     "repair": "Sake shigar da abubuwan dogaro na asali a kundin adireshin runtime",
     "repair_force": "Tilasta sake shigarwa ko da suna ingantattu",
     "clean": "Cire kundin adireshin runtime (yana 'yantar da sararin faifai)",
-    "clean_yes": "Tsallake tabbatarwa"
+    "clean_yes": "Tsallake tabbatarwa",
+    "agy": {
+      "description": "Ƙaddamar da shigar Antigravity CLI ta amfani da sabuntawa na hukuma",
+      "error": {
+        "not_found": "Antigravity CLI (agy) ba a samu akan PATH. Shigar da shi farko: https://antigravity.google/docs/cli/tutorial",
+        "execution": "An kasa gudanar da sabuntawa agy: {message}",
+        "signal": "agy update aka katse ta {signal}."
+      }
+    }
   },
   "repl": {
     "description": "REPL mai mu'amala da zagaye da yawa tare da LLM",
@@ -1280,10 +1349,12 @@
     "scaffold": "Ƙirƙiri samfurin farko na sabon plugin"
   },
   "launch": {
-    "description": "Ƙaddamar da Claude Code da aka nuna masa OmniRoute (na gida ko na nesa, tare da --profile)",
+    "description": "Ƙaddamar da kayan aikin rubuta lamba na AI da aka danganta da OmniRoute: omniroute launch <tool> (Claude Code idan ba a ambaci wani kayan aiki ba)",
     "token": "Token da ya kamata abokin cinikin Claude ya aika (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Ba a iya isa ga OmniRoute a {port}. Fara shi da 'omniroute serve'.",
-    "notFound": "Ba a sami CLI na 'claude' a PATH ba."
+    "notFound": "Ba a sami CLI na 'claude' a PATH ba.",
+    "toolsHelp": "Kaddamar da kayan aikin coding (atomatik yana farawa ƙofar, jeri na samfuri daga masu samar da ku da aka haɗa): omniroute ƙaddamar <tool> [zaɓuɓɓuka] [- toolArgs...] omniroute ƙaddamar da jerin kayan aikin ƙaddamar da --list omniroute ƙaddamar da zaɓukan <tool> --help don ƙaddamar da kayan aiki (--model, --all-models, ...) Ba tare da sunan kayan aiki ba, ƙaddamar da zaɓuɓɓukan Clade a sama.",
+    "gatewayDescription": "Bincika ko sarrafa ƙofa wanda ƙaddamarwar ko'ina ta fara"
   },
   "run": {
     "description": "Ƙaddamar da manufa ta CLI mai goyan baya ta hanyar OmniRoute"

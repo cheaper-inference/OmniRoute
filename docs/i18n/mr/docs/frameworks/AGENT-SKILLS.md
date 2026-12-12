@@ -4,21 +4,20 @@
 
 ---
 
-> **सत्याचा अधिकृत स्रोत:** `src/lib/agentSkills/` (कॅटलॉग, जनरेटर, पार्सर्स) + `skills/` डिरेक्टरी (SKILL.md फाइल्स)
-> **शेवटचे अद्यतन:** 2026-08-02 — v3.8.50
+> **सत्याचा स्रोत:** `src/lib/agentSkills/` (कॅटलॉग, जनरेटर, पार्सर) + `skills/` निर्देशिका (SKILL.md फाइल्स)
 
-Agent Skills या संरचित SKILL.md फाइल्स आहेत, ज्या बाह्य एजंट्स, MCP क्लायंट्स आणि A2A ऑर्केस्ट्रेटर्सना OmniRoute चे REST API आणि CLI कसे वापरायचे हे शिकवतात. [Omni Skills](./SKILLS.md) (ज्या OmniRoute मध्ये कार्यान्वित केल्या जाणाऱ्या LLM साधनांच्या व्याख्या आहेत) यांच्या विपरीत, Agent Skills हा एक _दस्तऐवजीकरण कॅटलॉग_ आहे — स्थिर markdown जो थेट एजंटच्या संदर्भात पुरवता येतो.
+एजंट स्किल्स या SKILL.md फाईल्सची रचना आहे जी बाह्य एजंट, MCP क्लायंट आणि A2A ऑर्केस्ट्रेटरना OmniRoute's REST API आणि CLI कसे वापरायचे ते शिकवते. [ओम्नी स्किल्सच्या](./SKILLS.md) विपरीत (ज्या LLM टूलच्या व्याख्या OmniRoute मध्ये अंमलात आणल्या जातात), एजंट स्किल्स हे _documentation catalog_ — स्टॅटिक मार्कडाउन आहेत जे थेट एजंट संदर्भामध्ये दिले जाऊ शकतात.
 
 ---
 
-## आढावा
+## विहंगावलोकन
 
-कॅटलॉगमध्ये **45 Agent Skills** आहेत (23 REST API + 21 CLI + 1 कॉन्फिगरेशन कार्यप्रवाह). प्रत्येक कौशल्यामध्ये पुढील गोष्टी असतात:
+कॅटलॉगमध्ये समाविष्ट आहे** 45 एजंट कौशल्ये** (23 REST API + 21 CLI + 1 कॉन्फिगरेशन वर्कफ्लो). प्रत्येक कौशल्य आहे:
 
-- एक **अधिकृत ID** (`omni-auth`, `cli-serve`, इ.)
-- `skills/{id}/SKILL.md` मधील YAML फ्रंटमॅटर (`name`, `description`) + समृद्ध markdown मजकूर असलेली एक **SKILL.md** फाइल
-- OpenAPI स्पेसिफिकेशन आणि CLI रजिस्ट्रीमधून व्युत्पन्न केलेले **REST एंडपॉइंट्स** (API कौशल्ये) किंवा **CLI सबकमांड्स** (CLI कौशल्ये)
-- थेट प्राप्तीसाठी एक **GitHub रॉ URL**: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- ए** प्रामाणिक ID** (`omni-auth`, `cli-serve`, इ.)
+- ए**SKILL.md** YAML फ्रंटमॅटर (`name`, `description`) + रिच मार्कडाउन बॉडीसह `skills/{id}/SKILL.md` मध्ये फाइल
+- **REST अंतिम बिंदू** (API कौशल्ये) किंवा**CLI उपकमांड** (CLI कौशल्ये) OpenAPI spec आणि CLI रेजिस्ट्री मधून व्युत्पन्न
+- ए**GitHub कच्चे URL** थेट आणण्यासाठी: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,26 +206,24 @@ A2A कौशल्य `list-capabilities` संपूर्ण 45-कौशल
 
 ---
 
-## बाह्य एजंट्स कौशल्ये कशी वापरतात
+## बाह्य एजंट कौशल्य कसे वापरतात
 
 ### 1. REST द्वारे शोध
 
 ```bash
-# संपूर्ण कॅटलॉग मिळवा
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# संदर्भ अंतर्भूत करण्यासाठी SKILL.md मिळवा
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
 ### 2. MCP द्वारे शोध
 
 ```typescript
-// Claude Desktop / Cursor MCP क्लायंटमध्ये:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → प्रत्येकासाठी rawUrl असलेला AgentSkill चा अॅरे
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
 ### 3. A2A द्वारे शोध
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table ही सर्व 45 कौशल्य ID आणि rawUrl स्तंभ असलेली markdown सारणी आहे
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. थेट GitHub raw प्राप्ती (सर्व्हरची आवश्यकता नाही)
+### 4. डायरेक्ट GitHub रॉ फेच (सर्व्हर आवश्यक नाही)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## व्याप्ती API
+## कव्हरेज API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

@@ -4,8 +4,8 @@
 
 ---
 
-- **Status:** Təklif edilib — icra mühiti üzrə işlər başlamazdan əvvəl müşayiətçinin təsdiqi tələb olunur
-- **İzləmə məsələsi:** [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075)
+- **Vəziyyət:** Təklif olunan — iş vaxtı işə başlamazdan əvvəl baxıcının təsdiqini tələb edir
+- **İzləmə problemi:** [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)
 - **Əhatə dairəsi:** Yalnız davamlılıq arxitekturası; bu qərar xarici verilənlər bazası əlavə etmir və ya seçmir
 
 ## Kontekst

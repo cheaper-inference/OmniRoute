@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Button from "@/shared/components/Button";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 
 interface Snippet {
   label: string;
@@ -28,20 +29,16 @@ export function HmacRecipeBlock({
 }: HmacRecipeBlockProps) {
   const tabs: Snippet[] = snippets ?? (code ? [{ label: "Node.js", code }] : []);
   const [active, setActive] = useState(0);
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    await navigator.clipboard.writeText(tabs[active]?.code ?? "");
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  const { copied, copy } = useCopyToClipboard();
 
   if (tabs.length === 0) return null;
 
   return (
     <div className="space-y-1">
       {title && (
-        <p className="text-xs font-medium uppercase tracking-wider text-text-muted">{title}</p>
+        <p className="ci-eyebrow" data-weight="medium">
+          {title}
+        </p>
       )}
       {tabs.length > 1 && (
         <div className="flex gap-1">
@@ -66,7 +63,7 @@ export function HmacRecipeBlock({
           variant="ghost"
           size="icon"
           icon={copied ? "check" : "content_copy"}
-          onClick={() => void copy()}
+          onClick={() => void copy(tabs[active]?.code ?? "")}
           title={copied ? copiedLabel : copyLabel}
           aria-label={copied ? copiedLabel : copyLabel}
           className="absolute right-1 top-1"

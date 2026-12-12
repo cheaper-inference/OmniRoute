@@ -9,8 +9,9 @@ import { getModelTargetFormat } from "../../config/providerModels.ts";
 import { NON_ANTHROPIC_THINKING_PLACEHOLDER } from "../../utils/reasoningPlaceholder.ts";
 import { sanitizeToolId } from "./schemaCoercion.ts";
 import { isRestoredClaudeThinkingBlock } from "../../services/claudeThinkingStore.ts";
-import { getThinkingReplayOverride } from "./thinkingReplayMode.ts";
+import { getThinkingReplayOverride, type ThinkingReplayMode } from "./thinkingReplayMode.ts";
 import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
+import { unpairedClaudeToolResultText } from "./claudeToolResultText.ts";
 
 /**
  * The DEFAULT blob is a real encrypted thought from an unrelated
@@ -72,21 +73,57 @@ export function disableManualThinkingWithoutFinalBlock(body: ClaudeRequestBody):
   dropClearThinkingEdits(body);
 }
 
-function dropUnsignedAnthropicThinking(body: ClaudeRequestBody): void {
+function dropAssistantThinking(
+  body: ClaudeRequestBody,
+  shouldDrop: (block: ClaudeContentBlock, historical: boolean) => boolean
+): boolean {
   const messages = body.messages;
-  if (!Array.isArray(messages)) return;
+  if (!Array.isArray(messages)) return false;
   const latest = lastAssistantIndex(messages);
+  let changed = false;
   for (let k = messages.length - 1; k >= 0; k--) {
     const msg = messages[k];
     if (!msg || msg.role !== "assistant" || !Array.isArray(msg.content)) continue;
-    const historical = k !== latest;
-    const unsigned = (b: ClaudeContentBlock) => isUnsignedAnthropicThinking(b, historical);
-    if (!msg.content.some(unsigned)) continue;
-    const kept = msg.content.filter((b) => !unsigned(b));
+    const drop = (block: ClaudeContentBlock) => shouldDrop(block, k !== latest);
+    if (!msg.content.some(drop)) continue;
+    changed = true;
+    const kept = msg.content.filter((block) => !drop(block));
     if (kept.length) msg.content = kept;
     else messages.splice(k, 1);
   }
+  return changed;
+}
+
+function dropUnsignedAnthropicThinking(body: ClaudeRequestBody): void {
+  dropAssistantThinking(body, isUnsignedAnthropicThinking);
   disableManualThinkingWithoutFinalBlock(body);
+}
+
+function hasOpaqueThinking(block: ClaudeContentBlock): boolean {
+  return (
+    block?.type === "redacted_thinking" ||
+    (block?.type === "thinking" &&
+      typeof block.signature === "string" &&
+      block.signature.length > 0)
+  );
+}
+
+/** A compatible node can expose another model family using the Messages API. */
+export function dropIncompatibleClaudeThinking(
+  body: ClaudeRequestBody,
+  provider: string | null,
+  model: string | null,
+  replayOverride?: ThinkingReplayMode | null
+): void {
+  if (!provider?.startsWith("anthropic-compatible-") || !model) return;
+  const modelId = model.slice(model.lastIndexOf("/") + 1).trim();
+  if (/(?:^|\.)claude-/i.test(modelId)) return;
+
+  const override =
+    replayOverride === undefined ? getThinkingReplayOverride(provider, model) : replayOverride;
+  if (override !== null) return;
+
+  if (dropAssistantThinking(body, hasOpaqueThinking)) disableManualThinkingWithoutFinalBlock(body);
 }
 
 export { NON_ANTHROPIC_THINKING_PLACEHOLDER } from "../../utils/reasoningPlaceholder.ts";
@@ -352,14 +389,7 @@ export function fixToolUseOrdering(messages: ClaudeMessage[]): ClaudeMessage[] {
         continue;
       }
 
-      const serialized =
-        typeof block.content === "string"
-          ? block.content
-          : (JSON.stringify(block.content ?? "") ?? "");
-      otherContent.push({
-        type: "text",
-        text: `[Unpaired tool result ${toolUseId || "unknown"}]\n${serialized}`,
-      });
+      otherContent.push(unpairedClaudeToolResultText(toolUseId, block.content));
     }
 
     const pairedResults = [...validIds].map(
@@ -435,10 +465,19 @@ export function enforceCacheControlBlockLimit(
   body: ClaudeRequestBody,
   limit = MAX_CACHE_CONTROL_BLOCKS
 ): number {
-  const holders: Array<{ obj: Record<string, unknown> }> = [];
+  const marked = markedCacheControlBlocks(body);
+  if (marked.length <= limit) return 0;
+  const toRemove = marked.length - limit;
+  for (let i = 0; i < toRemove; i++) delete marked[i].cache_control;
+  return toRemove;
+}
+
+/** Blocks that carry a cache_control marker, in request order (system, tools, messages). */
+function markedCacheControlBlocks(body: ClaudeRequestBody): Array<Record<string, unknown>> {
+  const marked: Array<Record<string, unknown>> = [];
   const push = (block: unknown) => {
-    if (block && typeof block === "object" && "cache_control" in block) {
-      holders.push({ obj: block as Record<string, unknown> });
+    if (block && typeof block === "object" && (block as Record<string, unknown>).cache_control) {
+      marked.push(block as Record<string, unknown>);
     }
   };
   if (Array.isArray(body?.system)) body.system.forEach(push);
@@ -448,20 +487,29 @@ export function enforceCacheControlBlockLimit(
       if (Array.isArray(msg?.content)) msg.content.forEach(push);
     }
   }
-  const marked = holders.filter((h) => h.obj.cache_control !== undefined);
-  if (marked.length <= limit) return 0;
-  const toRemove = marked.length - limit;
-  for (let i = 0; i < toRemove; i++) delete marked[i].obj.cache_control;
-  return toRemove;
+  return marked;
+}
+
+/**
+ * A tool loop ends with the results of the last assistant turn's tool calls, after that
+ * turn's breakpoint, so they are billed as fresh input. When the 4-marker budget has room,
+ * mark the final user turn so the next request reads them from cache.
+ */
+function markFinalToolResults(body: ClaudeRequestBody, ttl?: string): void {
+  const last = body.messages?.[body.messages.length - 1];
+  if (last?.role !== "user" || !Array.isArray(last.content)) return;
+  if (!last.content.some((block) => block.type === "tool_result")) return;
+  if (last.content.some((block) => block.cache_control)) return;
+  if (markedCacheControlBlocks(body).length >= MAX_CACHE_CONTROL_BLOCKS) return;
+  markMessageCacheControl(last, ttl);
 }
 
 function markMessageCacheControl(msg: ClaudeMessage, ttl?: string): boolean {
-  const content = ensureMessageContentArray(msg);
-  if (content.length === 0) return false;
-  const lastIndex = content.length - 1;
-  content[lastIndex].cache_control =
-    ttl !== undefined ? { type: "ephemeral", ttl } : { type: "ephemeral" };
-  return true;
+  // Anthropic rejects a breakpoint on a thinking block, so mark the last block it accepts.
+  return markLastCacheableBlock(
+    ensureMessageContentArray(msg),
+    ttl !== undefined ? { type: "ephemeral", ttl } : { type: "ephemeral" }
+  );
 }
 
 /**
@@ -586,6 +634,19 @@ export function ensurePassthroughCacheBreakpoints(
   return body;
 }
 
+/** Providers whose Claude Messages upstream takes OmniRoute-managed cache breakpoints. */
+function acceptsClaudeCacheBreakpoints(provider: string | null): boolean {
+  return (
+    provider === "claude" ||
+    provider === "anthropic" ||
+    provider === "vertex" ||
+    provider === "vertex-partner" ||
+    // KEA-6323: DigitalOcean's native /v1/messages documents cache_control (5m / 1h).
+    provider === "digitalocean" ||
+    !!provider?.startsWith?.("anthropic-compatible-")
+  );
+}
+
 // Prepare request for Claude format endpoints
 // - Cleanup cache_control (unless preserveCacheControl=true for passthrough)
 // - Filter empty messages
@@ -622,14 +683,7 @@ export function prepareClaudeRequest(
 
   // 1. System: remove all cache_control, add only to the last block with the provider TTL
   // In passthrough mode, preserve existing cache_control markers
-  const isVertexClaudeProvider = provider === "vertex" || provider === "vertex-partner";
-  const supportsPromptCaching =
-    provider === "claude" ||
-    provider === "anthropic" ||
-    isVertexClaudeProvider ||
-    provider?.startsWith?.("anthropic-compatible-");
-  // Vertex's documented default is a five-minute ephemeral cache. Omitting ttl is
-  // both cheaper and compatible with Claude models that reject the optional 1h TTL.
+  const supportsPromptCaching = acceptsClaudeCacheBreakpoints(provider);
   const isKimiCoding = provider === "kimi-coding" || provider === "kimi-coding-apikey";
 
   // Non-Anthropic Claude-shape providers (kimi-coding, glmt, zai, …) cannot
@@ -709,18 +763,21 @@ export function prepareClaudeRequest(
         // histories can carry ids with `.`/`:`/`#` (e.g. replayed from another
         // provider), which 400s as TOOL_SCHEMA_INVALID. Rewrite both sides with the
         // same function so tool_use/tool_result pairing survives — the later
-        // ordering passes match on these ids.
-        for (const block of msg.content) {
+        // ordering passes match on these ids. The rewritten block is a copy: the caller's
+        // blocks are shared with later combo targets.
+        msg.content = msg.content.map((block) => {
           if (block.type === "tool_use" && typeof block.id === "string" && block.id) {
-            block.id = sanitizeToolId(block.id);
-          } else if (
+            return { ...block, id: sanitizeToolId(block.id) };
+          }
+          if (
             block.type === "tool_result" &&
             typeof block.tool_use_id === "string" &&
             block.tool_use_id
           ) {
-            block.tool_use_id = sanitizeToolId(block.tool_use_id);
+            return { ...block, tool_use_id: sanitizeToolId(block.tool_use_id) };
           }
-        }
+          return block;
+        });
       }
     }
 
@@ -765,6 +822,7 @@ export function prepareClaudeRequest(
     filtered = fixToolUseOrdering(filtered);
 
     body.messages = filtered;
+    dropIncompatibleClaudeThinking(body, provider, model, thinkingReplayOverride);
 
     // Check if thinking is enabled AND last message is from user
     const lastMessage = filtered[filtered.length - 1];
@@ -1049,6 +1107,9 @@ export function prepareClaudeRequest(
   // the upstream API, not caching policy, so preserveCacheControl does not
   // exempt them (they were the 400 sources on claude 5.x since 2026-09-29).
   hoistToolResultCacheControl(body);
+  if (!preserveCacheControl && supportsPromptCaching) {
+    markFinalToolResults(body, createClaudeTailCacheControl(provider).ttl);
+  }
   if (supportsPromptCaching) {
     enforceCacheControlBlockLimit(body);
   }

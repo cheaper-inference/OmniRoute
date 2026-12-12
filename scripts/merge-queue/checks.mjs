@@ -66,7 +66,7 @@ export const REQUIRED_CHECK_APP = "github-actions";
 /**
  * A candidate with NO run of REQUIRED_CHECK_APP this long after its push will never get one:
  * GitHub skips push workflows whose head commit message carries a skip marker, or the push
- * triggered nothing. Waiting for config.checksTimeoutMinutes (240) would stall the queue for
+ * triggered nothing. Waiting for config.checksTimeoutMinutes (120) would stall the queue for
  * hours, so the verdict is "timeout" (reason "no-ci-run") and the tick takes the infra path.
  */
 export const NO_RUN_TIMEOUT_MINUTES = 45;

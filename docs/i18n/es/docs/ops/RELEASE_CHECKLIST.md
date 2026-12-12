@@ -4,12 +4,9 @@
 
 ---
 
-> **Última actualización:** 2026-08-28 — v3.8.51
 > Flujo de lanzamiento optimizado que aprovecha las habilidades de Claude Code para la automatización.
 >
-> **Mantén la cola/rama en verde entre lanzamientos:** consulta [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (familia `/green-prs` + `npm run check:release-green` + `/babysit` + ejecución nocturna). Ejecutar
-> esto periódicamente —y especialmente **antes** de esta lista de comprobación— hace que el PR de lanzamiento comience en verde.
+> **Mantenga el queue/branch verde entre lanzamientos:** ver [RELEASE_GREEN.md](./RELEASE_GREEN.md) (familia `/green-prs` + `npm run check:release-green` + `/babysit` + todas las noches). Ejecutando esto periódicamente — y especialmente** antes** esta lista de verificación — hace que el lanzamiento PR comience en verde.
 
 ## Resumen
 
@@ -41,6 +38,8 @@ npm run test:e2e           # opcional, pero recomendado
 
 **Configuración única (propietario):** npmjs.com → paquete `omniroute` → Configuración → _Trusted Publisher_ → GitHub: propietario `diegosouzapw`, repositorio `OmniRoute`, flujo de trabajo `npm-publish.yml` (entorno: ninguno). Hasta que eso exista, el paso automático falla con `ENEEDAUTH`: volver a enviar con `publish_mode=staged` (abajo) o `direct`.
 
+Envíe `npm-publish.yml` en la referencia candidata con `dry_run=true` para validar su tarball e instalar la matriz sin publicar. El resumen de ejecución registra el SHA-256.
+
 ### Edición en escena (bajo petición — `publish_mode=staged`)
 
 El flujo de trabajo npm-publish ya no publica directamente: arranca el tarball empaquetado (`check:pack-boot`) y luego ejecuta `npm stage publish` — los bytes exactos están estacionados en el registro.** no instalable** hasta que el propietario lo apruebe. La puerta 2FA humana se movió para AFTER la prueba, no antes.
@@ -60,7 +59,9 @@ El flujo de trabajo npm-publish ya no publica directamente: arranca el tarball e
 
 **Docker Hub `latest` (requerido en cada publicación estable SemVer ):** el flujo de trabajo `docker-publish` debe etiquetar** ambos** `X.Y.Z` y, cuando `should-promote-latest.sh` concuerda, este es el SemVer estable más alto, `:latest` con el** mismo resumen** . Después del trabajo: Hub `latest` digest es igual al nuevo SemVer digest y `last_updated` movido. No deje `:latest` en una compilación anterior mientras las notas de la versión hablan sobre correcciones que solo existen en git. Redacte guías de inicio rápido use `:latest`; GitOps debería seguir fijando `X.Y.Z`. Consulte [los canales de lanzamiento Docker](../guides/DOCKER_GUIDE.md#release-channels) y #10317.
 
-**Repositorio de organización Docker Hub (`cheaperinference/omniroute`):** Docker Hub no puede mover un repositorio entre espacios de nombres, por lo que `diegosouzapw/omniroute` mantiene su historial de extracción y cada lanzamiento, y el trabajo `mirror-org-dockerhub` de `docker-publish` copia cada versión publicada (y `:latest` cuando se promociona) de `ghcr.io/cheaper-inference/omniroute` al repositorio de la organización. Necesita los secretos `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; sin ellos, el trabajo permanece en verde con una advertencia de "Docker Hub org mirror saltado" y los demás registros se publican normalmente. Para publicar una versión publicada allí más adelante, ejecute** Acciones → Reflejar imagen Docker en Docker Hub org → Ejecutar flujo de trabajo** con `version=X.Y.Z` (y `promote_latest` para la versión estable más alta): copia las imágenes existentes, no las reconstruye.
+**Repositorio de organización Docker Hub (`cheaperinference/omniroute`):** Docker Hub no puede mover un repositorio entre espacios de nombres, por lo que `diegosouzapw/omniroute` mantiene su historial de extracción y cada lanzamiento, y el trabajo `mirror-org-dockerhub` de `docker-publish` copia cada versión publicada (y `:latest` cuando se promociona) de `ghcr.io/cheaper-inference/omniroute` al repositorio de la organización. Necesita los secretos `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; sin ellos, el trabajo permanece verde con una advertencia de "Docker Hub org mirror saltado" y los demás registros se publican normalmente. Para publicar una versión publicada allí más adelante, ejecute** Acciones → Reflejar imagen Docker en Docker Hub org → Ejecutar flujo de trabajo** con `version=X.Y.Z` (y `promote_latest` para la versión estable más alta): copia las imágenes existentes, no las reconstruye. La descripción general de Docker Hub de ese repositorio se configura manualmente: el API que lo edita rechaza los tokens de acceso de la organización.
+
+El mismo flujo de trabajo también copia cada versión en el paquete GHCR heredado `ghcr.io/diegosouzapw/omniroute` hasta el 30 de junio de 2027, por lo que las instalaciones aún ancladas siguen actualizándose; su índice lleva una descripción "movido a `ghcr.io/cheaper-inference/omniroute`". Necesita el secreto `GHCR_LEGACY_TOKEN` (un token de acceso personal clásico de `diegosouzapw` con `write:packages`); sin él, el trabajo se salta con una advertencia de "Espejo GHCR heredado omitido".
 
 ## Vía rápida de hotfix (etiqueta `hotfix`)
 
@@ -151,7 +152,7 @@ Cambios importantes: agregue `BREAKING CHANGE:` pie de página o `!` después de
 ### Documentación
 
 - [ ] pases `npm run check:docs-sync` (ejecución automática mediante confirmación previa)
-- [ ] pases `npm run check:docs-all` (paraguas: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
+- [ ] pasa `npm run check:docs-all`. Su aviso `check:deprecated-versions` marca las versiones atribuidas explícitamente a OmniRoute (3.6.x y anteriores) e ignora las fechas.
 - [ ] `npm run check:env-doc-sync` sale 0 código — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env el contrato está intacto
 - [ ] `npm run check:doc-links` sale de 0 — sin referencias de rebajas internas rotas después de la reestructuración
 - [ ] `docs/architecture/ARCHITECTURE.md` revisado para deriva storage/runtime
@@ -230,7 +231,7 @@ Haga NOT ejecute `npm run build` seguido de un `npm run build:cli` separado para
 - [ ] `npm run build:release` tiene éxito y `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json` u otros residuos locales
 - [ ] `dist/server.js` existe después de la compilación
-- [ ] Humo de tiempo de ejecución empaquetado local opcional: `npm run dev:candidate -- validate` después de que `npm run dev:candidate -- build` inicie el tarball empaquetado en un `DATA_DIR` aislado y verifique `/api/health` + `/v1/models` (consulte [Contribution Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) ).
+- [ ] Humo de tiempo de ejecución empaquetado local opcional: `npm run dev:candidate -- validate` después de que `npm run dev:candidate -- build` inicie el tarball empaquetado en un `DATA_DIR` aislado y verifique `/api/health` + `/v1/models` (consulte [Contribution Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
 ### Etiquetado y liberación
 
@@ -276,7 +277,7 @@ Las habilidades de implementación utilizan el flujo rsync ligero — no `npm pa
 El anuncio de Radar está cometido intencionalmente con `active: false`. La activación es un cambio separado después de que se evidencia cada elemento a continuación:
 
 - [ ] Todos los radares PRs apilados están fusionados y la punta de liberación CI es verde
-- [ ] Implemente y fume las rutas del radar OSS con `RADAR_ENABLED` aún desactivado de forma predeterminada
+- [ ] Implemente y confirme que las pantallas de radar sean visibles de forma predeterminada y que la sincronización del feed permanezca inactiva hasta que se active
 - [ ] Fume `GET /planos`, `/termos`, `/privacidade` y `/reembolso` en el host de radar nombrado
 - [ ] Registro del operador identity/contact/address y revisión legal aprobada por el propietario en el servicio privado
 - [ ] Ejercicio Stripe Checkout y el webhook firmado solo en modo de prueba
@@ -355,111 +356,70 @@ Antes de publicar cualquier versión v3.8.x, verifica también estos elementos:
 
 ---
 
-## Corte LTS 3.9.0 (ensayado en 3.8.58)
+## 3.9.0 corte LTS (ensayado en 3.8.58)
 
-Después de v3.8.59, la siguiente versión es 3.9.0, y su punta se convierte en dos ramas de larga duración:
-`stable/v3` (la línea LTS de v3, npm `latest`) y `develop` (v4, actualizada a 4.0.0, npm
-`nightly`). El modelo de ramas/canales, el forward-port y las etiquetas están en
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md); el plan está en el [ROADMAP](../../ROADMAP.md) (Fase 3). El corte se ejecuta una sola vez;
-3.8.58 lo ensaya de principio a fin en un fork, y 3.8.59 finaliza con la
-[lista de comprobación GO/NO-GO](./LTS_GO_NO_GO.md).
+Después de v3.8.59, la siguiente versión es 3.9.0, y su punta se convierte en dos ramas de larga duración: `stable/v3` (la línea v3 LTS, npm `latest`) y `develop` (v4, mejorada a 4.0.0, npm `nightly`). El modelo branch/channel, el puerto directo y las etiquetas están en [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; el plan está en la [ROADMAP](../../ROADMAP.md) (Fase 3). El corte se ejecuta una vez; 3.8.58 lo ensaya de punta a punta en una bifurcación, y 3.8.59 cierra con la [lista de verificación GO/NO-GO](./LTS_GO_NO_GO.md).
 
-### Simulación (solo lectura, segura en cualquier momento)
+### Ejecución en seco (solo lectura, seguro en cualquier momento)
 
 ```bash
-npm run release:dry-run-lts-cut                       # el corte real: 3.9.0 desde HEAD, etiqueta anterior v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # fija el commit de origen
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` no ejecuta nada: lee git y `gh` e imprime la
-secuencia completa: condiciones previas (el origen se resuelve, el repositorio de origen tiene el historial completo;
-un clon superficial no puede enviar `stable/v3`, el lado receptor rechaza el paquete en el primer
-padre injertado, por lo que primero debe realizarse el corte desde un clon completo o ejecutar `git fetch --unshallow origin`;
-la etiqueta anterior existe, `package.json` tiene la versión de destino, hay una incidencia `release-freeze` abierta, no hay
-ninguna incidencia `Release branch not green` abierta
-en una rama de publicación existente; una rama que no existe informa `?` como desconocido, nunca
-como correcto; la cola `release` de Mergify está configurada (G11: `queue_rules`, `checks_timeout`,
-etiqueta `queue`), el conjunto de reglas `release/*` sigue bloqueando la eliminación y el envío forzado, y
-`stable/v3` y `develop` aún no existen), los dos pasos de creación de ramas, qué activadores de flujos de trabajo
-inactivos y qué condiciones `if:` pasan a ser verdaderas (y cuáles siguen bloqueadas por una variable del repositorio o
-fijadas al repositorio canónico), las dist-tags esperadas (`latest` → 3.9.0, `next` y
-`nightly` vacías) y la reversión. Código de salida `0` = `RESULT: READY`, `1` = una condición previa bloqueante
-ha fallado (`✗`), `2` = error de uso. `--advisory <id,...>` rebaja una comprobación a advertencia (`!`)
-sin ocultarla.
+`scripts/release/dry-run-lts-cut.mjs` no ejecuta nada: lee git y `gh` e imprime la secuencia completa de condiciones previas — (el origen se resuelve, el repositorio de origen tiene un historial completo — un clon superficial no puede enviar `stable/v3`, el lado receptor rechaza el paquete en el primer padre injertado, por lo que se corta de un clon completo o `git fetch --unshallow origin`, existe la primera etiqueta anterior —, `package.json` es la versión de destino, hay un problema `release-freeze` abierto, no hay un problema `Release branch not green` abierto en una rama de lanzamiento existente — una rama que no existe informa `?` desconocido, nunca está verde — omni-queue obtiene el lanzamiento PRs (G11: `config/merge-queue/config.json` válido, su `bases` administra la rama de lanzamiento, `mode` `live`, su etiqueta existe), el conjunto de reglas `release/*` aún bloquea la eliminación y el push-push, y `stable/v3` y `develop` aún no existen), los dos pasos de la rama, que desencadenan el flujo de trabajo inactivo y las condiciones `if:` se vuelven verdaderas (y que permanecen cerradas por un variable del repositorio o anclada al repositorio canónico), las etiquetas dist esperadas (`latest` → 3.9.0, `next` y `nightly` vacías) y la reversión. Salga `0` = `RESULT: READY`, `1` = falló una condición previa de bloqueo (`✗`), error de uso `2` =. `--advisory <id,...>` degrada una verificación a una advertencia (`!`) sin ocultarla.
 
-Ejecute la simulación del corte real mientras el bloqueo de publicación de 3.9.0 siga abierto; las ramas se
-crean después de la etiqueta y antes de que la Fase 12c levante el bloqueo.
+Ejecute el ensayo del corte real mientras la congelación de la versión 3.9.0 aún esté abierta — las ramas se crean después de la etiqueta y antes de que la Fase 12c levante la congelación.
 
-### Ensayo de 3.8.58 (solo en un fork)
+### 3.8.58 ensayo (solo tenedor)
 
 ```bash
-# 1. Simulación en la punta actual con parámetros de ensayo
+# 1. Dry-run on the current tip with rehearsal parameters
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. Ejecutar contra un remoto de un FORK (se rechaza origin, o cualquier remoto cuya URL
-#    sea la del repositorio canónico; cada paso solicita confirmación en la terminal)
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. Probar los flujos de trabajo inactivos en el fork (workflow_dispatch cuando la simulación
-#    informa de una fijación al repositorio canónico) y, después, revertir
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-El commit de actualización de develop se construye mediante las operaciones internas de git (sin modificar el árbol de trabajo) y actualiza
-los mismos cinco archivos que un commit de apertura de ciclo: `package.json`, `open-sse/package.json`,
-`electron/package.json`, `package-lock.json` y `docs/openapi.yaml`. La sección `[4.0.0]` del
-CHANGELOG y sus equivalentes i18n se abren posteriormente en `develop`, antes de su primer
-PR. El script nunca cambia las dist-tags de npm; ensáyelas en un paquete de prueba.
+La confirmación de desarrollo se construye con git plumbing (no se toca ningún árbol de trabajo) y actualiza los mismos cinco archivos que una confirmación de apertura de ciclo: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` y `docs/openapi.yaml`. La sección `[4.0.0]` CHANGELOG y sus espejos i18n se abren en `develop` después, antes de su primer PR. El script nunca cambia las etiquetas npm dist-tags — ensayadas en un paquete borrador.
 
-### Artefacto de vista previa del PR (compilar una vez, promover exactamente los mismos bytes)
+### Artefacto de vista previa PR (compila una vez, promueve los mismos bytes)
 
-`.github/workflows/preview-artifact.yml` compila un único tarball de producción desde la cabecera de un PR y
-valida exactamente esa compilación (parte (a) de #8084). Solo para PR del mismo repositorio; no se publica nada.
+`.github/workflows/preview-artifact.yml` construye un tarball de producción a partir de un encabezado PR y valida esa compilación exacta (#8084 slice (a)). Solo PRs en el mismo repositorio; no se publica nada.
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # o añada la etiqueta `preview-artifact`
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
-npm install -g ./omniroute-*.tgz                          # instalación de vista previa
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-La ejecución realiza `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, empaqueta el
-tarball, ejecuta `npm run check:pack-boot` (secretos falsos, directorio de datos efímero), vuelve a empaquetarlo y
-falla a menos que el resumen sea idéntico; después, registra `artifact-identity.json` (SHA de la cabecera, SHA de la base,
-hash del lockfile, plataforma, arquitectura, ABI de node, empaquetador, política de compilación;
-`scripts/release/artifact-identity.mjs`) y certifica el tarball en un trabajo separado. Promover
-una vista previa significa instalar ese tarball: nunca vuelva a compilar desde el código fuente.
+La ejecución hace `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, empaqueta el tarball, ejecuta `npm run check:pack-boot` (secretos falsos, directorio de datos efímeros), vuelve a empaquetar y falla a menos que el resumen sea idéntico, luego registra `artifact-identity.json` (head SHA, base SHA, lockfile hash, plataforma, arch, nodo ABI, paquete, política de compilación — `scripts/release/artifact-identity.mjs`) y certifica el tarball en un trabajo separado. Promocionar una vista previa significa instalar ese tarball: nunca reconstruir desde la fuente.
 
 ### El corte (3.9.0, después de GO)
 
-1. GO registrado en [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
+1. GO grabado en [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
 2. `npm run release:dry-run-lts-cut -- --from v3.9.0` imprime `RESULT: READY`.
-3. Cree manualmente las ramas en `origin` con los comandos que imprime la simulación; el
-   script se niega a enviar a `origin`. Para reutilizar un commit de develop revisado, ejecute primero el
-   ensayo con `--execute` en la punta de 3.9.0 contra su fork; este imprime ambos SHA, y
-   pueden enviarse los mismos commits:
+3. Cree las ramas en `origin` a mano con los comandos que el ensayo imprime — el script se niega a enviar a `origin`. Para reutilizar una confirmación de desarrollo revisada, ejecute primero el ensayo `--execute` en el consejo 3.9.0 contra su bifurcación; imprime ambos SHAs y se pueden enviar las mismas confirmaciones:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. Protege `stable/v3` y `develop` (conjuntos de reglas + cola de fusión) antes de que llegue el primer PR.
-5. Los flujos de trabajo inactivos se activan al existir las ramas: `forward-port.yml` (push a
-   `stable/v3`), `validate-stable-pr.yml` (PRs dirigidos a `stable/v3`) y `nightly-v4-build.yml`
-   (compila `develop`). Antes de la puesta en producción, configura el secreto del repositorio `secrets.FORWARD_PORT_TOKEN` (para que CI se ejecute en
-   los PRs de forward-port); la publicación nocturna permanece desactivada hasta que el propietario establezca la variable del repositorio
-   `vars.NIGHTLY_PUBLISH` en `true` y npm Trusted Publishing acepte
-   `nightly-v4-build.yml`. La resolución de canales se realiza en `scripts/release/dist-tag.mjs`, el mismo
-   solucionador que utiliza `npm-publish.yml`.
-6. Verifica los canales: `npm view omniroute dist-tags --json` muestra `latest` = 3.9.0 y ningún
-   `next` / `nightly` hasta que se publique v4.
-7. Reversión, si es necesario: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
-   y `npm dist-tag add omniroute@3.8.59 latest`.
+4. Proteja `stable/v3` y `develop` (cola de fusión de conjuntos de reglas + ) antes de que llegue el primer PR.
+5. Los flujos de trabajo inactivos se activan según la existencia de una rama: `forward-port.yml` (empujar a `stable/v3`), `validate-stable-pr.yml` (PRs a `stable/v3`) y `nightly-v4-build.yml` (compila `develop`). Antes de entrar en funcionamiento, establezca el secreto del repositorio `secrets.FORWARD_PORT_TOKEN` (para que CI se ejecute en el puerto directo PRs); La publicación nocturna permanece desactivada hasta que el propietario establece la variable del repositorio `vars.NIGHTLY_PUBLISH` en `true` y npm Trusted Publishing acepta `nightly-v4-build.yml`. La resolución del canal es `scripts/release/dist-tag.mjs`, el mismo solucionador que utiliza `npm-publish.yml`.
+6. Verifique los canales: `npm view omniroute dist-tags --json` muestra `latest` = 3.9.0 y no `next` / `nightly` hasta que se publique la versión 4.
+7. Revertir, si es necesario: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` y `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 

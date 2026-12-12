@@ -4,12 +4,9 @@
 
 ---
 
-> **Paskutinį kartą atnaujinta:** 2026-08-28 — v3.8.51
-> Supaprastintas leidimo procesas, automatizavimui naudojantis Claude Code įgūdžius.
+> Supaprastintas išleidimo srautas, panaudojantis Claude kodo įgūdžius automatizuojant.
 >
-> **Tarp leidimų išlaikykite eilę / šaką be klaidų:** žr. [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (`/green-prs` šeima + `npm run check:release-green` + `/babysit` + naktinis vykdymas). Periodiškai tai vykdant —
-> ypač **prieš** naudojant šį kontrolinį sąrašą — leidimo PR nuo pat pradžių bus be klaidų.
+> **Laikykite queue/branch žalią tarp leidimų:** žr [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` family + `npm run check:release-green` + `/babysit` + nightly). Veikia tai periodiškai — ir ypač** prieš** dėl šio kontrolinio sąrašo — PR leidimas pradedamas žaliai.
 
 ## Trumpai
 
@@ -41,6 +38,8 @@ npm run test:e2e           # neprivaloma, bet rekomenduojama
 
 **Vienkartinė sąranka (savininkas):** npmjs.com → paketas `omniroute` → Nustatymai → _Trusted Publisher_ → GitHub: savininkas `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (aplinka: nėra). Kol tai neegzistuoja, automatinis veiksmas nepavyksta naudojant `ENEEDAUTH`: iš naujo išsiųsti naudojant `publish_mode=staged` (žemiau) arba `direct`.
 
+Išsiųskite `npm-publish.yml` kandidato nuorodoje su `dry_run=true`, kad patvirtintumėte jos tarą ir įdiegtumėte matricą nepaskelbus. Vykdymo suvestinė įrašo SHA-256.
+
 ### Pakopinis leidimas (pagal užklausą — `publish_mode=staged`)
 
 npm-publish darbo eiga nebeskelbia tiesiogiai: ji paleidžia supakuotą tarbalą (`check:pack-boot`) ir paleidžia `npm stage publish` — tikslius baitus, įrašytus registre,** neįrengiamas** kol savininkas patvirtins. Žmogaus 2FA vartai persikėlė AFTER įrodymą, o ne prieš jį.
@@ -52,7 +51,7 @@ npm-publish darbo eiga nebeskelbia tiesiogiai: ji paleidžia supakuotą tarbalą
 3. `npm stage approve <id>` — 2FA raginimas IS paskelbti. `npm stage reject <id>` išmeta.
 4. Tinklas po paskelbimo: patvirtinimo priemonė po paskelbimo (v3.8.49 plano WS1.4) įdiegia paskelbtą versiją iš viešojo registro į švarų konteinerį ir ją paleidžia.
 
-**Avarinis atsarginis atšaukimas:** `workflow_dispatch` su `publish_mode=direct` atkuria senąjį tiesioginį `npm publish` (naudokite tik tuo atveju, jei pati inscenizacija veikia netinkamai; įrašykite kodėl).
+**Avarinis atsarginis variantas:** `workflow_dispatch` su `publish_mode=direct` atkuria senąjį tiesioginį `npm publish` (naudokite tik tuo atveju, jei pati inscenizacija veikia netinkamai; įrašykite kodėl).
 
 **Vienkartinis grūdinimas (savininkas, npmjs.com):** sukonfigūruokite patikimą leidėją `omniroute` tik etapo režimu, kad nutekėjęs ilgalaikis prieigos raktas negalėtų `npm publish` tiesiogiai iš bet kurios — CI gali tik paleisti; tik savininko 2FA leidimai.
 
@@ -60,7 +59,9 @@ npm-publish darbo eiga nebeskelbia tiesiogiai: ji paleidžia supakuotą tarbalą
 
 **Docker Hub `latest` (reikalingas kiekviename stabiliame SemVer publikacijoje):** `docker-publish` darbo eiga turi būti pažymėta** tiek** `X.Y.Z` ir, kai `should-promote-latest.sh` sutinka, tai yra didžiausias stabilus SemVer, `:latest` su** tas pats santrauka** . Po darbo: „Hub `latest` santrauka prilygsta naujai SemVer santraukai ir `last_updated` perkelta. Nepalikite `:latest` senesnės versijos versijoje, o laidos pastabose kalbama apie pataisymus, kurie egzistuoja tik „git“. Sukurti greitas pradžias naudoti `:latest`; GitOps turėtų nuolat prisegti `X.Y.Z`. Žr. [Docker išleidimo kanalus](../guides/DOCKER_GUIDE.md#release-channels) ir #10317.
 
-**Docker Hub“ organizacijos saugykla (`cheaperinference/omniroute`):** Docker Hub negali perkelti saugyklos tarp vardų erdvių, todėl `diegosouzapw/omniroute` išsaugo savo ištraukimo istoriją ir kiekvieną leidimą, o `mirror-org-dockerhub` užduotis `docker-publish` nukopijuoja kiekvieną išleistą versiją (ir `:latest` kai paaukštinama) iš `ghcr.io/cheaper-inference/omniroute` į organizacijos saugyklą. Tam reikia `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` paslapčių; be jų darbas lieka žalias su įspėjimu „Docker Hub org veidrodis praleistas“, o kiti registrai skelbiami įprastai. Jei norite vėliau ten paskelbti išleistą versiją, paleiskite** Veiksmai → Veidrodinis Docker vaizdas į Docker Hub organizaciją → Paleisti darbo eigą** su `version=X.Y.Z` (ir `promote_latest` aukščiausios stabilios versijos atveju): jis kopijuoja esamus vaizdus, be perstatymo.
+**Docker Hub“ organizacijos saugykla (`cheaperinference/omniroute`):** Docker Hub negali perkelti saugyklos tarp vardų erdvių, todėl `diegosouzapw/omniroute` išsaugo savo ištraukimo istoriją ir kiekvieną leidimą, o `mirror-org-dockerhub` užduotis `docker-publish` nukopijuoja kiekvieną išleistą versiją (ir `:latest` kai paaukštinama) iš `ghcr.io/cheaper-inference/omniroute` į organizacijos saugyklą. Tam reikia `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` paslapčių; be jų darbas lieka žalias su įspėjimu „Docker Hub org veidrodis praleistas“, o kiti registrai skelbiami įprastai. Jei norite vėliau ten paskelbti išleistą versiją, paleiskite** Veiksmai → Veidrodinis Docker vaizdas į Docker Hub organizaciją → Paleisti darbo eigą** su `version=X.Y.Z` (ir `promote_latest` aukščiausios stabilios versijos atveju): jis kopijuoja esamus vaizdus, be perstatymo. Tos saugyklos Docker Hub“ apžvalga nustatyta ranka: ją redaguojantis API atmeta organizacijos prieigos prieigos raktus.
+
+Ta pati darbo eiga taip pat nukopijuoja kiekvieną leidimą į seną GHCR paketą `ghcr.io/diegosouzapw/omniroute` iki 2027-06-30, todėl prie jo vis dar prisegti diegimai nuolat atnaujinami; jo indekse yra aprašymas „perkelta į `ghcr.io/cheaper-inference/omniroute`“. Jam reikalingas `GHCR_LEGACY_TOKEN` secret (klasikinis asmeninės prieigos raktas `diegosouzapw` su `write:packages`); be jo praleidžiamas darbas su įspėjimu „Senas GHCR veidrodis praleistas“.
 
 ## Spartusis karštųjų pataisų kelias (žyma `hotfix`)
 
@@ -151,7 +152,7 @@ Neveikiantys pakeitimai: po apimties pridėkite `BREAKING CHANGE:` poraštę arb
 ### Dokumentacija
 
 - [ ] `npm run check:docs-sync` leidimai (automatinis paleidimas iš anksto patvirtinus)
-- [ ] `npm run check:docs-all` leidimai (skėtis: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
+- [ ] `npm run check:docs-all` praeina. Jo patariamasis `check:deprecated-versions` žymi versijas, aiškiai priskirtas OmniRoute (3.6.x ir senesnėms), ir nepaiso datų.
 - [ ] `npm run check:env-doc-sync` išeina 0 — kodas ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env sutartis nepažeista
 - [ ] `npm run check:doc-links` išeina 0 — po restruktūrizavimo nėra sugadintų vidinių kainų mažinimo nuorodų
 - [ ] `docs/architecture/ARCHITECTURE.md` įvertino storage/runtime drift
@@ -177,7 +178,7 @@ Neveikiantys pakeitimai: po apimties pridėkite `BREAKING CHANGE:` poraštę arb
   - [ ] Perkėlimai, susiję su sandoriais
   - [ ] Teisingai sunumeruota (nėra tarpų iš eilės)
 - [ ] Išbandykite naują diegimą: ištrinkite `~/.omniroute/omniroute.db` ir paleiskite `npm run dev`
-- [ ] Išbandykite esamą diegimą: sukurkite atsarginę kopiją DB, paleiskite perkėlimą, patikrinkite schemą
+- [ ] Išbandykite esamą diegimą: kurkite atsarginę kopiją DB, paleiskite perkėlimą, patikrinkite schemą
 - [ ] WAL failai (`-wal`, `-shm`) tvarkomi teisingai , jei perkėlimas perrašo lenteles
 
 ### Teikėjų katalogas (patvirtinta Zod)
@@ -230,7 +231,7 @@ Ar NOT paleiskite `npm run build` o po to atskirą `npm run build:cli` skirtą �
 - [ ] `npm run build:release` pavyksta ir `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` clean — be `app.__qa_backup`, `scripts/scratch`, `package-lock.json` ar kitų vietinių likučių
 - [ ] `dist/server.js` egzistuoja po sukūrimo
-- [ ] Pasirenkamas vietinis supakuotas vykdymo laikas: `npm run dev:candidate -- validate` po to, kai `npm run dev:candidate -- build` paleidžia supakuotą tarballą izoliuotame `DATA_DIR` ir patikrina `/api/health` + `/v1/models` (žr. [indėlį Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Pasirenkamas vietinis paketinis vykdymo laikas: `npm run dev:candidate -- validate` po to, kai `npm run dev:candidate -- build` paleidžia supakuotą tarballą izoliuotame `DATA_DIR` ir patikrina `/api/health` + `/v1/models` (žr. [indėlį Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
 ### Žymėjimas ir išleidimas
 
@@ -273,10 +274,10 @@ Naudodami lengvą rsync srautą naudokite įgūdžius — no `npm pack`, no `npm
 
 ### Radaro viešojo paleidimo vartai
 
-„Radaro“ pranešimas yra sąmoningai susijęs su `active: false`. Aktyvinimas yra atskiras pakeitimas po to, kai įrodomas kiekvienas toliau nurodytas elementas:
+„Radaro“ pranešimas yra tyčia susijęs su `active: false`. Aktyvinimas yra atskiras pakeitimas po to, kai įrodomas kiekvienas toliau pateiktas elementas:
 
 - [ ] Visi sukrauti radaro PRs yra sujungti, o atleidimo antgalis CI yra žalias
-- [ ] Įdiekite ir dūminkite OSS radaro maršrutus, kai pagal numatytuosius nustatymus `RADAR_ENABLED` vis dar išjungtas
+- [ ] Įdiekite ir patvirtinkite, kad radaro ekranai matomi pagal numatytuosius nustatymus, o sklaidos kanalo sinchronizavimas bus neaktyvus, kol neprisijungsite
 - [ ] Rūkykite `GET /planos`, `/termos`, `/privacidade` ir `/reembolso` pavadintame radaro pagrindiniame kompiuteryje
 - [ ] Įrašų operatorius identity/contact/address ir savininko patvirtinta teisinė peržiūra privačioje paslaugoje
 - [ ] Atlikite pratimą „Stripe Checkout“ ir pasirašytą „Webhook“ tik bandomuoju režimu
@@ -284,7 +285,7 @@ Naudodami lengvą rsync srautą naudokite įgūdžius — no `npm pack`, no `npm
 - [ ] Įrodykite atsarginės kopijos atkūrimą ir vieną prižiūrimą, riboto biudžeto tyrimą
 - [ ] Prieš priimdami donorystės įrodymus, patvirtinkite BRL/PIX peržiūros politiką
 - [ ] Įgalinkite viešą patikrą tik po ankstesnių vartų, tada suaktyvinkite naująjį `news.json` ID
-- [ ] Patikrinkite, ar pagrindiniame reklamjuostėse naudojama lokalizuota kopija ir, atmetus senesnį ID, vėl pasirodys naujas ID
+- [ ] Patikrinkite, ar pagrindiniame reklamjuostėse naudojama lokalizuota kopija ir, atmetus senesnį ID, vėl pasirodo naujas ID
 
 ## Įterptųjų paslaugų bazinis patikrinimas (v3.8.4+)
 
@@ -355,111 +356,70 @@ Prieš išleidžiant bet kurią v3.8.x versiją, patikrinkite šiuos papildomus 
 
 ---
 
-## 3.9.0 LTS atskyrimas (surepetuotas 3.8.58 versijoje)
+## 3.9.0 LTS pjūvis (repetuota 3.8.58)
 
-Po v3.8.59 kita versija yra 3.9.0, o jos viršūnė tampa dviem ilgalaikėmis šakomis:
-`stable/v3` (v3 LTS linija, npm `latest`) ir `develop` (v4, versija pakeista į 4.0.0, npm
-`nightly`). Šakų / kanalų modelis, perkėlimas pirmyn ir žymos aprašyti
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md); planas pateiktas [ROADMAP](../../ROADMAP.md) (3 etapas). Atskyrimas vykdomas vieną kartą;
-3.8.58 versijoje jis nuo pradžios iki galo surepetuojamas šakotame repozitorijoje, o 3.8.59 užbaigiama naudojant
-[GO/NO-GO kontrolinį sąrašą](./LTS_GO_NO_GO.md).
+Po v3.8.59 kita versija yra 3.9.0, o jos galas tampa dviem ilgalaikėmis šakomis: `stable/v3` (v3 LTS linija, npm `latest`) ir `develop` (v4, 4.0.0, npm `nightly`). branch/channel modelis, prievadas ir etiketės yra [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; planas yra [ROADMAP](../../ROADMAP.md) (3 fazė). Pjūvis vyksta vieną kartą; 3.8.58 repetuoja iki galo ant šakutės, o 3.8.59 užbaigia su [GO/NO-GO kontroliniu sąrašu](./LTS_GO_NO_GO.md).
 
-### Bandomasis vykdymas (tik skaitymas, saugu bet kada)
+### Sausas veikimas (tik skaitomas, saugus bet kuriuo metu)
 
 ```bash
-npm run release:dry-run-lts-cut                       # tikrasis atskyrimas: 3.9.0 iš HEAD, ankstesnė žyma v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # užfiksuoti šaltinio įsipareigojimą
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` nieko nevykdo: jis nuskaito git ir `gh` bei išspausdina
-visą seką — išankstines sąlygas (šaltinis išsprendžiamas, šaltinio repozitorijoje yra visa istorija —
-paviršinis klonas negali išsiųsti `stable/v3`, priimančioji pusė atmeta paketą ties pirmuoju
-prijungtu pirminiu įsipareigojimu, todėl pirmiausia atskirkite iš viso klono arba įvykdykite `git fetch --unshallow origin` —
-ankstesnė žyma egzistuoja, `package.json` nurodyta tikslinė versija, `release-freeze` problema atidaryta, nėra atidarytos
-`Release branch not green` problemos
-esamoje leidimo šakoje — neegzistuojanti šaka pateikia `?` nežinomą būseną, niekada
-žalią — sukonfigūruota Mergify `release` eilė (G11: `queue_rules`, `checks_timeout`,
-žyma `queue`), `release/*` taisyklių rinkinys vis dar blokuoja ištrynimą ir priverstinį išsiuntimą, o
-`stable/v3` ir `develop` dar neegzistuoja), abu šakų veiksmus, kurie neaktyvių darbo eigų
-paleidikliai ir `if:` sąlygos tampa teisingi (ir kurie lieka apriboti repozitorijos kintamuoju arba
-pririšti prie kanoninės repozitorijos), numatomas platinimo žymas (`latest` → 3.9.0, `next` ir
-`nightly` tuščios) ir atšaukimą. Baigties kodas `0` = `RESULT: READY`, `1` = neįvykdyta blokuojanti išankstinė
-sąlyga (`✗`), `2` = naudojimo klaida. `--advisory <id,...>` patikrą pakeičia į įspėjimą (`!`)
-jos neslėpdamas.
+`scripts/release/dry-run-lts-cut.mjs` nieko nevykdo: nuskaito git ir `gh` ir spausdina visą seką — išankstinės sąlygos (šaltinis išsprendžia, šaltinio saugykla turi visą istoriją — seklus klonas negali stumti `stable/v3`, priimančioji pusė atmeta paketą pirmoje įskiepytoje pirminėje dalyje, todėl iškirpta iš ankstesnio klono arba `git fetch --unshallow origin` versija yra pirma — problema atidaryta, nėra atviros `release-freeze` problemos esamoje leidimo šakoje `package.json` filialas — kuris neegzistuoja, praneša `Release branch not green` `?`, niekada žalias — visa eilė nukreipia leidimą PRs (G11: `config/merge-queue/config.json` galioja, jos `bases` tvarko leidimo šaką, `mode` `live`, jos etiketė egzistuoja ir vis dar blokuoja `stable/v3`, ir panaikinimą). `release/*` dar neegzistuoja), du atšakos žingsniai, kurie neveikiančios darbo `if:` `develop` tampa teisingi (ir kurie lieka apriboti saugyklos kintamuoju arba prisegti prie kanoninės saugyklos), numatomos dist-žymos (`latest` → 3.9.0, `next` ir `nightly` tuščias) ir atšaukimas. Išeiti iš `0` = `RESULT: READY`, `1` = a blokavimo išankstinė sąlyga nepavyko (`✗`), `2` = naudojimo klaida. `--advisory <id,...>` pažemina čekį į įspėjimą (`!`) jo neslėpdamas.
 
-Tikrojo atskyrimo bandomąjį vykdymą atlikite, kol 3.9.0 leidimo įšaldymas vis dar galioja — šakos
-sukuriamos po žymos ir prieš 12c etapui panaikinant įšaldymą.
+Vykdykite tikrąjį pjūvio sausąjį paleidimą, kol 3.9.0 išleidimo užšaldymas vis dar atidarytas, — šakos sukuriamos po žymos ir prieš 12c etapui panaikinant užšalimą.
 
-### 3.8.58 repeticija (tik šakotoje repozitorijoje)
+### 3.8.58 repeticija (tik šakutė)
 
 ```bash
-# 1. Bandomasis vykdymas dabartinėje viršūnėje su repeticijos parametrais
+# 1. Dry-run on the current tip with rehearsal parameters
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. Vykdyti naudojant ŠAKOTOS REPOZITORIJOS nuotolinę saugyklą (`origin` arba bet kokia nuotolinė saugykla, kurios URL yra kanoninė
-#    repozitorija, atmetama; prieš kiekvieną veiksmą terminale prašoma patvirtinimo)
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. Išbandyti neaktyvias darbo eigas šakotoje repozitorijoje (`workflow_dispatch` ten, kur bandomasis vykdymas
-#    praneša apie pririšimą prie kanoninės repozitorijos), tada atšaukti pakeitimus
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-`develop` versijos pakeitimo įsipareigojimas kuriamas naudojant git vidinius mechanizmus (darbinis medis neliečiamas) ir pakeičia
-tuos pačius penkis failus kaip ciklo atidarymo įsipareigojimas: `package.json`, `open-sse/package.json`,
-`electron/package.json`, `package-lock.json` ir `docs/openapi.yaml`. `[4.0.0]`
-CHANGELOG skiltis ir jos i18n atitikmenys vėliau atidaromi šakoje `develop`, prieš jos pirmąją
-PR. Scenarijus niekada nekeičia npm platinimo žymų — jas repetuokite naudodami bandomąjį paketą.
+Kūrimo įtaisas yra sukurtas naudojant git santechniką (nepaliečiamas joks darbinis medis) ir sujungiami tie patys penki failai, kaip ir ciklo atidarymas: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` ir `docs/openapi.yaml`. `[4.0.0]` CHANGELOG sekcija ir jos i18n veidrodžiai atidaromi `develop` vėliau, prieš pirmąjį PR. Scenarijus niekada —.
 
-### PR peržiūros artefaktas (sukurkite vieną kartą, platinkite tuos pačius baitus)
+### PR peržiūros artefaktas (sukurti vieną kartą, reklamuoti tuos pačius baitus)
 
-`.github/workflows/preview-artifact.yml` sukuria vieną produkcinį tar archyvą iš PR viršūnės ir
-patikrina būtent tą rinkinį (#8084 dalis (a)). Tik tos pačios repozitorijos PR; niekas nepublikuojama.
+`.github/workflows/preview-artifact.yml` sukuria vieną gamybos tarballą iš PR galvutės ir patvirtina tą tikslią konstrukciją (#8084 skiltis (a)). Tik ta pati saugykla PRs ; nieko neskelbiama.
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # arba pridėkite žymą `preview-artifact`
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
-npm install -g ./omniroute-*.tgz                          # peržiūros diegimas
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
 ```
 
-Vykdymo metu atliekama `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, supakuojamas
-tar archyvas, vykdoma `npm run check:pack-boot` (netikros slaptosios reikšmės, laikinas duomenų katalogas), archyvas iš naujo
-supakuojamas ir vykdymas nutraukiamas, jei kontrolinė suma nėra identiška; tada įrašomas `artifact-identity.json` (viršūnės SHA, bazės
-SHA, užrakto failo maiša, platforma, architektūra, node ABI, pakavimo įrankis, kūrimo politika —
-`scripts/release/artifact-identity.mjs`), o tar archyvas patvirtinamas atskiroje užduotyje. Peržiūros
-platinimas reiškia to tar archyvo diegimą: niekada nekurkite jo iš naujo iš šaltinio.
+Vykdymas atlieka `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, supakuoja tarbolą, paleidžia `npm run check:pack-boot` (netikros paslaptys, trumpalaikių duomenų katalogas), iš naujo supakuoja ir nepavyksta, nebent santrauka yra identiška, tada įrašomas `artifact-identity.json` (head SHA, bazinis SHA, užrakto ABI, maišos politika, de platforma qzler, — `scripts/release/artifact-identity.mjs`) ir atestuoja tarbalą atskirame darbe. Reklamuoti peržiūrą reiškia įdiegti tą tarbalą: niekada nekurkite iš šaltinio.
 
-### Atskyrimas (3.9.0, po GO)
+### Pjūvis (3.9.0, po GO)
 
-1. GO užregistruotas [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
-2. `npm run release:dry-run-lts-cut -- --from v3.9.0` išspausdina `RESULT: READY`.
-3. Rankiniu būdu sukurkite šakas `origin`, naudodami bandomojo vykdymo išspausdintas komandas —
-   scenarijus atsisako siųsti į `origin`. Norėdami pakartotinai panaudoti peržiūrėtą develop įsipareigojimą, pirmiausia
-   paleiskite `--execute` repeticiją 3.9.0 viršūnėje savo šakotoje repozitorijoje; ji išspausdins abi SHA, o
-   tuos pačius įsipareigojimus bus galima išsiųsti:
+1. GO įrašytas į [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` spausdina `RESULT: READY`.
+3. Sukurkite `origin` šakas ranka naudodami komandas sausas paleidimas spausdina — scenarijus atsisako stumti į `origin`. Norėdami pakartotinai panaudoti peržiūrėtą kūrimo įsipareigojimą, pirmiausia paleiskite `--execute` repeticiją su 3.9.0 antgaliu; spausdina ir SHAs, ir tuos pačius įsipareigojimus galima nustumti:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. Apsaugokite `stable/v3` ir `develop` (taisyklių rinkiniai + sujungimo eilė) prieš priimant pirmąjį PR.
-5. Neaktyvios darbo eigos įjungiamos atsiradus šakoms: `forward-port.yml` (siuntimas į
-   `stable/v3`), `validate-stable-pr.yml` (PR į `stable/v3`) ir `nightly-v4-build.yml`
-   (kuriama `develop`). Prieš paleidimą nustatykite saugyklos slaptąjį raktą `secrets.FORWARD_PORT_TOKEN` (kad CI būtų vykdomas
-   perkėlimo pirmyn PR); naktinis publikavimas liks išjungtas, kol savininkas nustatys saugyklos
-   kintamąjį `vars.NIGHTLY_PUBLISH` į `true`, o npm patikimas publikavimas priims
-   `nightly-v4-build.yml`. Kanalas nustatomas naudojant `scripts/release/dist-tag.mjs` – tą patį
-   nustatymo mechanizmą naudoja `npm-publish.yml`.
-6. Patikrinkite kanalus: `npm view omniroute dist-tags --json` turi rodyti `latest` = 3.9.0, o
-   `next` / `nightly` neturi būti, kol nepublikuota v4.
-7. Jei reikia atšaukti pakeitimus: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
-   ir `npm dist-tag add omniroute@3.8.59 latest`.
+4. Apsaugokite `stable/v3` ir `develop` (taisyklės + sujungimo eilė), kol pasirodys pirmasis PR.
+5. Neveikiančios darbo eigos įsijungia pagal šakos egzistavimą: `forward-port.yml` (stumti į `stable/v3`), `validate-stable-pr.yml` (PRs į `stable/v3`) ir `nightly-v4-build.yml` (kuria `develop`). Prieš pradėdami naudoti, nustatykite `secrets.FORWARD_PORT_TOKEN` saugyklos paslaptį (taigi CI veikia per prievadą PRs); naktinis paskelbimas išjungiamas, kol savininkas nustato saugyklos kintamąjį `vars.NIGHTLY_PUBLISH` į `true` ir npm Patikima leidyba priima `nightly-v4-build.yml`. Kanalo skiriamoji geba yra `scripts/release/dist-tag.mjs`, tą patį `npm-publish.yml` naudoja.
+6. Patikrinkite kanalus: `npm view omniroute dist-tags --json` rodo `latest` = 3.9.0 ir ne `next` / `nightly`, kol nebus paskelbta v4.
+7. Atšaukimas, jei reikia: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` ir `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 

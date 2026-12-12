@@ -1,6 +1,7 @@
 import { getVersionManagerTool } from "@/lib/db/versionManager";
 import { getSettings } from "@/lib/db/settings";
 import { markAllUnavailable } from "@/lib/db/serviceModels";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 import { resolveDedicatedCliproxyapiApiKey } from "@omniroute/open-sse/handlers/chatCore/cliproxyapiCredentials";
 import { registerSupervisor, getSupervisor } from "./registry";
 import { ServiceSupervisor } from "./ServiceSupervisor";
@@ -203,7 +204,23 @@ async function loadServiceApiKey(cfg: ServiceEntry): Promise<string | null> {
   }
 }
 
+let storeEditionAutoStartLogged = false;
+
+/** Embedded services never start in the Store edition, so their stored models are not offered. */
+function markStoreEditionModelsUnavailable(storeEdition: boolean): void {
+  if (!storeEdition) return;
+  for (const cfg of SERVICES) markAllUnavailable(cfg.tool);
+}
+
 export async function bootstrapEmbeddedServices(): Promise<void> {
+  const skipAutoStart = isStoreEdition();
+  if (skipAutoStart && !storeEditionAutoStartLogged) {
+    console.info("[Services] Auto-start is disabled in the Microsoft Store edition.");
+    storeEditionAutoStartLogged = true;
+  }
+
+  markStoreEditionModelsUnavailable(skipAutoStart);
+
   for (const cfg of SERVICES) {
     if (getSupervisor(cfg.tool)) continue;
 
@@ -244,7 +261,7 @@ export async function bootstrapEmbeddedServices(): Promise<void> {
       }
     });
 
-    if (row.autoStart) {
+    if (row.autoStart && !skipAutoStart) {
       supervisor.start().catch((err: unknown) => {
         const msg = err instanceof Error ? err.message : String(err);
         console.warn(`[Services] Auto-start failed for ${cfg.tool}: ${msg}`);

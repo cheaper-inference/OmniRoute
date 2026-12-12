@@ -4,9 +4,9 @@
 
 ---
 
-- **Status:** Voorgesteld — goedkeuring van een maintainer is vereist voordat het runtimewerk begint
-- **Tracking-issue:** [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075)
-- **Reikwijdte:** Alleen persistentiearchitectuur; deze beslissing voegt geen externe database toe en selecteert er ook geen
+- **Status:** Voorgestelde — vereist goedkeuring van de beheerder voordat het runtime-werk begint
+- **Trackingprobleem:** [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075)
+- **Domein:** Alleen persistentiearchitectuur; bij deze beslissing wordt geen externe database toegevoegd of geselecteerd
 
 ## Context
 

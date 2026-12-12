@@ -19,6 +19,11 @@ import { throttleQuotaFetch } from "../quotaFetchThrottle.ts";
 import { getCodexBackendIdentityHeaders } from "../../config/codexClient.ts";
 import { getFieldValue } from "./scalars.ts";
 import { codexCredentialBindingMismatch } from "./codexCredentialBinding.ts";
+import {
+  applyCodexAccountHeaders,
+  CODEX_PAT_REPLACEMENT_MESSAGE,
+  isCodexPatCredentials,
+} from "../codexAccountHeaders.ts";
 
 // Codex (OpenAI) API config
 const CODEX_CONFIG = {
@@ -44,6 +49,15 @@ export function setCodexUsageFetchForTests(fetchImpl: CodexUsageFetch | null): v
  */
 function completenessAttestation(data: unknown): { quotasComplete?: true } {
   return codexUsageWindowsComplete(data) ? { quotasComplete: true } : {};
+}
+
+/** 401/403 from the usage API: a personal access token must be replaced, OAuth re-authenticated. */
+function codexAuthFailureMessage(
+  providerSpecificData: Record<string, unknown> | undefined
+): string {
+  return isCodexPatCredentials({ providerSpecificData })
+    ? CODEX_PAT_REPLACEMENT_MESSAGE
+    : "Codex token expired or access denied. Please re-authenticate the connection.";
 }
 
 export async function getCodexUsage(
@@ -84,6 +98,7 @@ async function fetchCodexUsageUnchecked(
     if (accountId) {
       headers["chatgpt-account-id"] = accountId;
     }
+    applyCodexAccountHeaders(headers, providerSpecificData);
 
     let response: Response | null;
     if (connectionId) {
@@ -112,9 +127,7 @@ async function fetchCodexUsageUnchecked(
 
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
-        return {
-          message: `Codex token expired or access denied. Please re-authenticate the connection.`,
-        };
+        return { message: codexAuthFailureMessage(providerSpecificData) };
       }
       throw new Error(`Codex API error: ${response.status}`);
     }

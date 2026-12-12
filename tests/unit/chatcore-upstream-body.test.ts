@@ -117,6 +117,88 @@ test("automatic effort is limited to OpenAI chat bodies", async () => {
   }
 });
 
+test("Cheaper Inference Messages adds no thinking from a catalog default effort", async () => {
+  const model = "claude-sonnet-4.6";
+  const prepared = await prepareUpstreamBody({
+    translatedBody: { max_tokens: 2000, temperature: 0.3 },
+    modelToCall: model,
+    provider: "cheaperinference",
+    targetFormat: FORMATS.CLAUDE,
+    credentials: null,
+    originModel: model,
+    defaultThinkingEffort: "high",
+  });
+
+  assert.equal(prepared.thinking, undefined);
+  assert.equal(prepared.output_config, undefined);
+  assert.equal(prepared.max_tokens, 2000);
+  assert.equal(prepared.temperature, 0.3);
+  assert.equal(prepared.reasoning_effort, undefined);
+});
+
+test("Cheaper Inference Messages adds no thinking from a model-spec default effort", async () => {
+  const model = "claude-opus-5-5"; // MODEL_SPECS declares defaultReasoningEffort: "medium"
+  const prepared = await prepareUpstreamBody({
+    translatedBody: { max_tokens: 4096 },
+    modelToCall: model,
+    provider: "cheaperinference",
+    targetFormat: FORMATS.CLAUDE,
+    credentials: null,
+    originModel: model,
+  });
+
+  assert.equal(prepared.thinking, undefined);
+  assert.equal(prepared.output_config, undefined);
+  assert.equal(prepared.max_tokens, 4096);
+});
+
+test("Cheaper Inference Messages still turns an effort-variant id into adaptive thinking", async () => {
+  const model = "claude-opus-4.7";
+  const prepared = await prepareUpstreamBody({
+    translatedBody: { max_tokens: 2000, temperature: 0.3 },
+    modelToCall: model,
+    provider: "cheaperinference",
+    targetFormat: FORMATS.CLAUDE,
+    credentials: null,
+    originModel: model,
+    // The effort a "<model>-low" variant id resolved to: an explicit client choice.
+    resolvedThinkingEffort: "low",
+    defaultThinkingEffort: "high",
+  });
+
+  assert.deepEqual(prepared.thinking, { type: "adaptive" });
+  assert.deepEqual(prepared.output_config, { effort: "low" });
+  assert.equal(prepared.temperature, undefined);
+  assert.equal(prepared.reasoning_effort, undefined);
+});
+
+test("Cheaper Inference Messages respects explicit reasoning and forced tool choice", async () => {
+  const model = "claude-sonnet-4.6";
+  const options = {
+    modelToCall: model,
+    provider: "cheaperinference",
+    targetFormat: FORMATS.CLAUDE,
+    credentials: null,
+    originModel: model,
+    resolvedThinkingEffort: "high",
+  };
+  for (const [translatedBody, rawBody] of [
+    [{ output_config: { effort: "low" } }, undefined],
+    [{ tool_choice: { type: "tool", name: "lookup" } }, undefined],
+    [{}, { reasoning_effort: "none" }],
+  ] as const) {
+    const prepared = await prepareUpstreamBody({
+      ...options,
+      translatedBody: { max_tokens: 2000, ...translatedBody },
+      rawBody,
+    });
+    assert.equal(prepared.thinking, undefined);
+    assert.equal(prepared.max_tokens, 2000);
+    assert.equal(prepared.reasoning_effort, undefined);
+    assert.deepEqual(prepared.output_config, translatedBody.output_config);
+  }
+});
+
 test("attempt constraints rewrite Claude fields without changing the source", async () => {
   const source = {
     thinking: { type: "enabled", budget_tokens: 10000 },
@@ -906,6 +988,86 @@ test("injects prompt_cache_key for Kimi Code's OpenAI protocol", async () => {
     credentials: { accessToken: "oauth-token" },
   });
   assert.match(String(out.prompt_cache_key), /^omni-[0-9a-f]{32}$/);
+});
+
+test("injects a stable prompt_cache_key for Mistral Chat Completions", async () => {
+  const opts = {
+    translatedBody: {
+      model: "mistral-small-latest",
+      messages: [
+        { role: "system", content: "stable coding instructions" },
+        { role: "user", content: "fix this" },
+      ],
+    },
+    modelToCall: "mistral-small-latest",
+    provider: "mistral",
+    targetFormat: "openai",
+    credentials: { apiKey: "k" },
+  };
+  const first = await prepareUpstreamBody(opts);
+  const second = await prepareUpstreamBody({
+    ...opts,
+    translatedBody: {
+      ...opts.translatedBody,
+      messages: [...opts.translatedBody.messages, { role: "user", content: "and then this" }],
+    },
+  });
+  assert.match(String(first.prompt_cache_key), /^omni-[0-9a-f]{32}$/);
+  assert.equal(second.prompt_cache_key, first.prompt_cache_key);
+});
+
+test("injects a stable prompt_cache_key for Mistral Responses bodies", async () => {
+  const build = (extra: unknown[]) => ({
+    translatedBody: {
+      model: "labs-leanstral-1-5-1",
+      instructions: "stable coding instructions",
+      input: [{ role: "user", content: "fix this" }, ...extra],
+    },
+    modelToCall: "labs-leanstral-1-5-1",
+    provider: "mistral",
+    targetFormat: "openai-responses",
+    credentials: { apiKey: "k" },
+  });
+  const first = await prepareUpstreamBody(build([]));
+  const second = await prepareUpstreamBody(
+    build([
+      { role: "assistant", content: "ok" },
+      { role: "user", content: "more" },
+    ])
+  );
+  assert.match(String(first.prompt_cache_key), /^omni-[0-9a-f]{32}$/);
+  assert.equal(second.prompt_cache_key, first.prompt_cache_key);
+
+  const other = await prepareUpstreamBody({
+    ...build([]),
+    translatedBody: { ...build([]).translatedBody, instructions: "different instructions" },
+  });
+  assert.notEqual(other.prompt_cache_key, first.prompt_cache_key);
+});
+
+test("Mistral Responses body keeps a client-supplied prompt_cache_key and never gets one for other providers' Responses bodies", async () => {
+  const kept = await prepareUpstreamBody({
+    translatedBody: {
+      model: "labs-leanstral-1-5-1",
+      instructions: "x",
+      input: [],
+      prompt_cache_key: "client-key",
+    },
+    modelToCall: "labs-leanstral-1-5-1",
+    provider: "mistral",
+    targetFormat: "openai-responses",
+    credentials: { apiKey: "k" },
+  });
+  assert.equal(kept.prompt_cache_key, "client-key");
+
+  const none = await prepareUpstreamBody({
+    translatedBody: { model: "gpt-5", instructions: "x", input: [{ role: "user", content: "hi" }] },
+    modelToCall: "gpt-5",
+    provider: "openai",
+    targetFormat: "openai-responses",
+    credentials: { apiKey: "k" },
+  });
+  assert.equal(none.prompt_cache_key, undefined);
 });
 
 test("Codex Responses attempts reuse immutable input when no payload rules exist", async () => {

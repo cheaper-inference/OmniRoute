@@ -384,9 +384,15 @@ function resolveGrokRequestedModel(
 
   const effortSplit = splitCursorEffortSuffix(id, prefix, "effort");
   if (effortSplit) {
+    const parameters = [...effortSplit.parameters, ...extraParams];
+    // Cursor may default Grok 4.7 to Fast. A standard effort alias must opt
+    // out explicitly; only an alias with the -fast suffix should enable it.
+    if (/^(?:cursor-)?grok-4\.7$/.test(effortSplit.modelId) && extraParams.length === 0) {
+      parameters.push({ id: "fast", value: "false" });
+    }
     return {
       modelId: effortSplit.modelId,
-      parameters: [...effortSplit.parameters, ...extraParams],
+      parameters,
     };
   }
   if (extraParams.length > 0) {
@@ -571,8 +577,21 @@ export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
     input.reasoningEffort
   );
 
-  // Cursor records this variant as Fast when the legacy model envelope is also set.
-  const useStandardGrok = modelId === "grok-4.7" && input.modelId === "cursor-grok-4.7-high-256k";
+  // Cursor can classify synthetic Grok 4.7 aliases as Fast when the legacy
+  // ModelDetails envelope accompanies an effort variant. Restrict this wire
+  // format to Cursor's synthetic aliases; direct OpenAI requests for grok-4.7
+  // must retain the regular "effort" ModelParameter.
+  // Both 256K and 500K synthetic ids resolve to the canonical grok-4.7 model.
+  const isGrok47 = modelId === "grok-4.7";
+  const normalizedInputModelId = normalizeCursorModelId(input.modelId);
+  const isSyntheticGrokEffortAlias =
+    /^(?:cursor-)?grok-4\.7-(?:low|medium|high|xhigh|max)(?:-fast)?(?:-(?:256k|500k))?$/.test(
+      normalizedInputModelId
+    );
+  const useStandardGrok =
+    isGrok47 &&
+    isSyntheticGrokEffortAlias &&
+    resolvedParameters.some((parameter) => parameter.id === "effort");
   const parameters = useStandardGrok
     ? resolvedParameters.map((parameter) =>
         parameter.id === "effort" ? { ...parameter, id: "reasoning_effort" } : parameter

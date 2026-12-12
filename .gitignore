@@ -172,7 +172,8 @@ docs/superpowers/
 # Superpowers visual-companion brainstorm mockups (ephemeral)
 .superpowers/
 
-# TIA test-impact map — generated at runtime in CI (build-test-impact-map.mjs), never committed (~21MB)
+# TIA test-impact map: build-test-impact-map.mjs now writes it to .artifacts/ (ignored below),
+# outside the CI secret scan. This line keeps a copy left at the old location out of the index.
 config/quality/test-impact-map.json
 
 # GitNexus local index

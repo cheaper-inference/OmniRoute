@@ -4,6 +4,7 @@ import test from "node:test";
 
 import {
   FREE_MODEL_BUDGETS,
+  RETIRED_FREE_ROWS,
   computeFreeModelTotals,
 } from "@omniroute/open-sse/config/freeModelCatalog.ts";
 import { FREE_TIER_BUDGETS } from "@omniroute/open-sse/config/freeTierCatalog.ts";
@@ -39,21 +40,30 @@ test("ollama-cloud ended its free tier on 2026-11-09 — no rows, not listed as 
 });
 
 test("groq free plan: 200K TPD per model × 30 = 6M per model, each cap independent", () => {
-  assert.deepEqual(ids("groq"), [
+  // Re-audit 2026-11-23 (console.groq.com/docs/rate-limits.md and deprecations.md): four live
+  // models; qwen/qwen3.6-27b was deprecated on 2026-09-14 and is kept as discontinued.
+  const live = rows("groq").filter((m) => m.freeType !== "discontinued");
+  assert.deepEqual(live.map((m) => m.modelId).sort(), [
     "openai/gpt-oss-120b",
     "openai/gpt-oss-20b",
     "openai/gpt-oss-safeguard-20b",
-    "qwen/qwen3.6-27b",
     "qwen/qwen3.8-27b",
   ]);
-  for (const m of rows("groq")) {
+  for (const m of live) {
     assert.equal(m.monthlyTokens, 6_000_000, m.modelId);
     assert.equal(m.poolKey, null, `${m.modelId} is a per-model cap, not a shared pool`);
     assert.equal(m.freeType, "recurring-daily");
     assert.equal(m.hardStopGuaranteed, true);
   }
-  // retired from the free tier on 2026-07-17 / 2026-08-16 (console.groq.com/docs/deprecations)
+  const retired = rows("groq").filter((m) => m.freeType === "discontinued");
+  assert.deepEqual(
+    retired.map((m) => [m.modelId, m.monthlyTokens, m.creditTokens]),
+    [["qwen/qwen3.6-27b", 0, 0]]
+  );
+  // https://console.groq.com/docs/deprecations.md (2026-11-27) confirms the retired routes.
   for (const dead of [
+    "groq/compound",
+    "groq/compound-mini",
     "llama-3.3-70b-versatile",
     "meta-llama/llama-4-scout-17b-16e-instruct",
     "qwen/qwen3-32b",
@@ -61,11 +71,12 @@ test("groq free plan: 200K TPD per model × 30 = 6M per model, each cap independ
     assert.ok(!ids("groq").includes(dead), `${dead} must not be in the free catalog`);
   }
   const registryIds = new Set(REGISTRY.groq.models.map((m) => m.id));
-  for (const id of ids("groq")) assert.ok(registryIds.has(id), `${id} must be routable`);
+  for (const m of live) assert.ok(registryIds.has(m.modelId), `${m.modelId} must be routable`);
 });
 
-test("nara free plan: 7M tokens/day account-wide → 210M/month, one pool, the 8 plan models", () => {
-  const free = [
+test("nara restores Agnes 2.5 Flash and keeps the other seven free rows retired", () => {
+  // https://router.bynara.id/api/plans and https://router.bynara.id/docs (2026-11-27).
+  const registered = [
     "agnes-2.0-flash",
     "agnes-2.5-flash",
     "laguna-s-2.1",
@@ -75,13 +86,31 @@ test("nara free plan: 7M tokens/day account-wide → 210M/month, one pool, the 8
     "qwen3.8-27b",
     "stepfun-3.7-flash",
   ];
-  assert.deepEqual(ids("nara"), free);
+  const activeId = "agnes-2.5-flash";
+  const retiredIds = registered.filter((id) => id !== activeId);
+  assert.deepEqual(ids("nara"), registered);
   for (const m of rows("nara")) {
-    assert.equal(m.monthlyTokens, 210_000_000, m.modelId);
+    const active = m.modelId === activeId;
+    assert.equal(m.monthlyTokens, active ? 210_000_000 : 0, m.modelId);
+    assert.equal(m.creditTokens, 0, m.modelId);
     assert.equal(m.poolKey, "nara-free");
-    assert.equal(m.freeType, "recurring-daily");
+    assert.equal(m.freeType, active ? "recurring-daily" : "discontinued");
+    assert.deepEqual(m.gates ?? [], active ? ["telegram"] : []);
   }
-  assert.deepEqual(REGISTRY.nara.models.map((m) => m.id).sort(), free);
+  const ledger = RETIRED_FREE_ROWS.filter((r) => r.provider === "nara");
+  assert.deepEqual(ledger.map((r) => r.modelId).sort(), registered);
+  assert.deepEqual(
+    ledger
+      .filter((r) => r.revivedAt === undefined)
+      .map((r) => r.modelId)
+      .sort(),
+    retiredIds
+  );
+  assert.equal(ledger.find((r) => r.modelId === activeId)?.revivedAt, "2026-11-27");
+  assert.ok(ledger.every((r) => r.lastListedMonthlyTokens === 210_000_000));
+  assert.ok(ledger.every((r) => r.reason === "no-models"));
+  // Routing is untouched: the paid models stay reachable with a paid key.
+  assert.deepEqual(REGISTRY.nara.models.map((m) => m.id).sort(), registered);
 });
 
 test("mistral keeps its 1B pool only with a dated console verification on record", () => {
@@ -108,15 +137,25 @@ test("mistral keeps its 1B pool only with a dated console verification on record
       /evidence: console-verified 20\d\d-\d\d-\d\d por \S+ \(https:\/\/console\.mistral\.ai/
     );
   } else {
-    assert.ok(m.every((r) => r.monthlyTokens === 0 && r.freeType === "recurring-uncapped"));
+    // Re-audit 2026-11-23 (docs.mistral.ai/admin/billing-usage/usage-limits): the free mode has no
+    // API access, so the pool is retired and its last quota lives in the ledger.
+    assert.ok(
+      m.every((r) => r.monthlyTokens === 0 && r.creditTokens === 0 && r.freeType === "discontinued")
+    );
+    const ledger = RETIRED_FREE_ROWS.filter((r) => r.provider === "mistral");
+    assert.deepEqual(ledger.map((r) => r.modelId).sort(), m.map((r) => r.modelId).sort());
+    assert.ok(ledger.every((r) => r.lastListedMonthlyTokens === 1_000_000_000));
+    assert.ok(ledger.every((r) => r.reason === "ended"));
   }
 });
 
 test("legacy provider-level catalog agrees with the per-model catalog for the re-audited providers", () => {
   assert.equal(FREE_TIER_BUDGETS.gemini, undefined);
   assert.equal(FREE_TIER_BUDGETS["ollama-cloud"], undefined);
-  assert.equal(FREE_TIER_BUDGETS.groq, 30_000_000);
-  assert.equal(FREE_TIER_BUDGETS.nara, 210_000_000);
+  // https://console.groq.com/docs/rate-limits (2026-11-27): 4 live models × 6M.
+  // https://router.bynara.id/docs (2026-11-27): Nara Free API access needs Telegram.
+  assert.equal(FREE_TIER_BUDGETS.groq, 24_000_000);
+  assert.equal(FREE_TIER_BUDGETS.nara, undefined);
 });
 
 test("modelscope: 250 魔粒/day → 6M/month, one pool, behind mainland real-name verification", () => {
@@ -130,8 +169,10 @@ test("modelscope: 250 魔粒/day → 6M/month, one pool, behind mainland real-na
     assert.equal(r.tos, "caution");
   }
   const t = computeFreeModelTotals();
-  assert.equal(t.gatedRecurringTokens, 6_000_000);
-  assert.deepEqual(t.gatedProviders, ["modelscope"]);
+  // https://www.aionlabs.ai/docs/rate-limits/ (2026-11-27): Aion adds 0.6M behind a card.
+  // W12 (2026-12-07): GigaChat adds 5,416,666 behind a phone and region check.
+  assert.equal(t.gatedRecurringTokens, 12_016_666);
+  assert.deepEqual(t.gatedProviders, ["aion", "gigachat", "modelscope"]);
   assert.ok(!t.uncappedProviders.includes("modelscope"));
 });
 

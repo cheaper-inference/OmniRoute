@@ -1,23 +1,4 @@
-import { execFile } from "child_process";
-import { promisify } from "util";
 import { resolveProviderId } from "@/shared/constants/providers";
-import {
-  getCliToolCommandCandidates,
-  getLookupEnv,
-  locateCommandCandidate,
-  shouldUseShellForCommand,
-} from "@/shared/services/cliRuntime";
-
-const execFileAsync = promisify(execFile);
-
-// Codex validates `model_catalog_json` entries strictly, and every bundled entry
-// carries a version-specific system prompt (base_instructions / model_messages).
-// OmniRoute entries are therefore cloned from the installed Codex's own bundled
-// catalog, never synthesized.
-const BUNDLED_CATALOG_ARGS = ["debug", "models", "--bundled"];
-const BUNDLED_CATALOG_TIMEOUT_MS = 15_000;
-// The bundled dump is ~450 KB and grows with every Codex release.
-const BUNDLED_CATALOG_MAX_BUFFER = 16 * 1024 * 1024;
 
 // Each listed entry carries a full system prompt (~60 KB with Codex 0.162), so the
 // picker is capped to keep the catalog file bounded on deployments with thousands of
@@ -46,6 +27,7 @@ export type CodexCatalogEntry = Record<string, unknown> & {
 export type CodexModelCatalog = { models: CodexCatalogEntry[] };
 
 export type CatalogModelInput = string | { id?: unknown; context_length?: unknown } | null;
+export type CodexContextWindowOverride = { model: string; tokens: number };
 
 const isValidEntry = (entry: unknown): entry is CodexCatalogEntry =>
   !!entry &&
@@ -102,7 +84,8 @@ const normalizeModel = (model: CatalogModelInput) => {
  */
 export function buildCodexModelCatalog(
   bundledCatalog: unknown,
-  models: CatalogModelInput[]
+  models: CatalogModelInput[],
+  contextWindowOverride?: CodexContextWindowOverride
 ): CodexModelCatalog {
   const rawBundled = (bundledCatalog as { models?: unknown } | null)?.models;
   const bundled = (Array.isArray(rawBundled) ? rawBundled : []).filter(isValidEntry);
@@ -135,23 +118,7 @@ export function buildCodexModelCatalog(
     entry.upgrade = null;
     entry.availability_nux = null;
 
-    // Non-Codex upstreams get the plain shell toolset even when the name matches a
-    // code-mode bundled model.
-    if (!isCodexProviderModel(model.id)) {
-      Object.assign(entry, structuredClone(CODE_MODE_OVERRIDES));
-    }
-
-    if (!matched) {
-      // OpenAI service tiers (Fast/priority) do not exist on arbitrary upstreams.
-      entry.service_tiers = [];
-      entry.additional_speed_tiers = [];
-      // The template's window belongs to a GPT model; prefer OmniRoute's own figure so
-      // Codex compacts at the right point instead of overflowing upstream.
-      if (model.contextLength) {
-        entry.context_window = model.contextLength;
-        entry.max_context_window = model.contextLength;
-      }
-    }
+    applyModelCapabilities(entry, !!matched, model.contextLength, contextWindowOverride);
 
     listedEntries.push(entry);
   }
@@ -173,35 +140,34 @@ export function buildCodexModelCatalog(
   return { models: [...listedEntries, ...hiddenBundled] };
 }
 
-/**
- * Load Codex's bundled model catalog by running the installed CLI
- * (`codex debug models --bundled`). Throws when Codex is not runnable, is too old to
- * have the subcommand, or prints something that is not a catalog.
- *
- * `codexHome` pins `CODEX_HOME` for the child so it reads the same directory OmniRoute
- * writes the config into.
- */
-export async function loadBundledCodexCatalog(codexHome: string): Promise<CodexModelCatalog> {
-  const env = getLookupEnv();
-  const commands = getCliToolCommandCandidates("codex");
-  const hasEnvOverride = !!String(process.env.CLI_CODEX_BIN || "").trim();
-  const located = await locateCommandCandidate(commands, env, hasEnvOverride ? undefined : "codex");
-  if (!located.installed || !located.commandPath || located.reason === "not_executable") {
-    throw new Error(`Codex CLI not available (${located.reason || "not_found"})`);
+function applyModelCapabilities(
+  entry: CodexCatalogEntry,
+  matched: boolean,
+  modelContextLength: number | null,
+  override?: CodexContextWindowOverride
+) {
+  // Use the plain shell toolset for non-Codex providers, including matched model names.
+  if (!isCodexProviderModel(entry.slug)) {
+    Object.assign(entry, structuredClone(CODE_MODE_OVERRIDES));
+  }
+  // Service tiers only apply to the matched bundled models.
+  if (!matched) {
+    entry.service_tiers = [];
+    entry.additional_speed_tiers = [];
   }
 
-  // Hard Rule #13: argv array, no shell string. Windows .cmd/.bat wrappers still need
-  // cmd.exe, which Node quotes itself when `shell` is set.
-  const { stdout } = await execFileAsync(located.commandPath, BUNDLED_CATALOG_ARGS, {
-    windowsHide: true,
-    env: { ...env, CODEX_HOME: codexHome },
-    timeout: BUNDLED_CATALOG_TIMEOUT_MS,
-    maxBuffer: BUNDLED_CATALOG_MAX_BUFFER,
-    ...(shouldUseShellForCommand(located.commandPath) ? { shell: true } : {}),
-  });
-  const parsed = JSON.parse(String(stdout));
-  if (!Array.isArray(parsed?.models) || parsed.models.length === 0) {
-    throw new Error("Codex bundled catalog has no models");
-  }
-  return parsed as CodexModelCatalog;
+  const defaultWindow = matched ? null : modelContextLength;
+  const tokens = override?.model === entry.slug ? override.tokens : defaultWindow;
+  if (tokens === null) return;
+  entry.context_window = tokens;
+  entry.max_context_window = tokens;
+}
+
+type CatalogListEntry = { id?: unknown; type?: unknown; context_length?: unknown };
+
+export function readCatalogChatModels(body: { data?: unknown }): CatalogModelInput[] {
+  if (!Array.isArray(body?.data)) return [];
+  return (body.data as CatalogListEntry[])
+    .filter((m) => typeof m?.id === "string" && (!m.type || m.type === "chat"))
+    .map((m) => ({ id: m.id, context_length: m.context_length }));
 }

@@ -1,4 +1,3 @@
-import { createRequire } from "module";
 import { scopeCodexServiceTierDefault } from "../config/codexServiceTierModels.ts";
 import { getCodexRequestDefaults } from "@/lib/providers/requestDefaults";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
@@ -24,6 +23,12 @@ import { CODEX_CHAT_DEFAULT_INSTRUCTIONS } from "../config/codexInstructions.ts"
 import { FETCH_BODY_TIMEOUT_MS, HTTP_STATUS, PROVIDERS } from "../config/constants.ts";
 import { readCodexPeekChunk, buildCodexTimeoutSafePassthroughBody } from "./codex/bodyTimeout.ts";
 import { stripCodexPassthroughRejectedParams } from "./codex/stripPassthroughRejectedParams.ts";
+import { isSynthesizedSessionPromptCacheKey } from "../handlers/chatCore/sessionPromptCacheKey.ts";
+import {
+  CODEX_TRANSIENT_CACHE_SESSION_KEY,
+  readCodexCacheSessionHeader,
+  resolveCodexPromptCacheKey,
+} from "./codex/promptCacheKey.ts";
 import {
   CODEX_CLI_RS_ORIGINATOR,
   getCodexUserAgent,
@@ -37,10 +42,14 @@ import {
   applyCodexOriginalIdentityHeaders,
   type CodexClientIdentity,
   getCodexClientSessionId,
-  resolveCodexThreadScopedPromptCacheKey,
   withCodexFingerprintCredentials,
 } from "../config/codexIdentity.ts";
 import { getAccessToken } from "../services/tokenRefresh.ts";
+import {
+  applyCodexAccountHeaders,
+  CODEX_PAT_REPLACEMENT_MESSAGE,
+  isCodexPatCredentials,
+} from "../services/codexAccountHeaders.ts";
 import { isUnrecoverableRefreshError } from "../services/tokenRefresh/shared.ts";
 import { sanitizeCodexResponsesInput } from "../services/responsesInputSanitizer.ts";
 import { applyReasoningInputPolicy } from "../services/reasoningInputPolicy.ts";
@@ -58,7 +67,7 @@ import {
 import { inspectCodexSsePeek } from "./codex/ssePeekFailure.ts";
 import { normalizeCodexResponsesInput } from "../utils/responsesInputNormalization.ts";
 import * as prl from "../utils/providerRequestLogging.ts";
-import { loadDynamicModule } from "./codex/wreqLoader.ts";
+import { loadCodexWreqModule } from "./codex/wreqLoader.ts";
 // Quota parsing/scheduling extracted to a pure leaf; re-exported for the
 // Codex account module and tests.
 export {
@@ -81,6 +90,7 @@ import { repairMissingCodexToolCallOutputs } from "./codex/toolCallRepair.ts";
 import { recoverCodexReasoningReplayRejection } from "./codex/reasoningReplayRejection.ts";
 import { resolveAppServerConfig } from "./codex/appServerConfig.ts";
 import { getResponsesSubpath } from "./codex/responsesSubpath.ts";
+import { inlineCodexRemoteImages } from "./codex/remoteImages.ts";
 import { CodexAppServerExecutor } from "./codex-app-server.ts";
 // Re-exported for external importers (tests + provider services).
 export { isCodexFreePlan, normalizeCodexTools } from "./codex/tools.ts";
@@ -90,8 +100,6 @@ export { isCodexFreePlan, normalizeCodexTools } from "./codex/tools.ts";
 // Loading it eagerly crashes the server when the binary is missing (pnpm, Docker
 // Alpine, unsupported architectures). We lazy-load with try/catch to gracefully
 // fall back to HTTP transport when the WebSocket transport is unavailable.
-const _wreqRequire = createRequire(import.meta.url);
-
 type WreqWebSocket = {
   send: (data: string) => void;
   close: (code?: number, reason?: string) => void;
@@ -111,7 +119,7 @@ function getCodexWebSocketTransport(): WebsocketFn | null {
   if (_wreqChecked) return _websocketFn;
   _wreqChecked = true;
   try {
-    const mod = loadDynamicModule(_wreqRequire, "wreq-js") as { websocket?: WebsocketFn };
+    const mod = loadCodexWreqModule() as { websocket?: WebsocketFn };
     _websocketFn = typeof mod.websocket === "function" ? mod.websocket : null;
   } catch {
     console.warn("[codex] wreq-js import failed, websocket disabled");
@@ -224,16 +232,35 @@ export function getCodexUpstreamModel(model: unknown): string {
 }
 
 /**
+ * Chat Completions translation lifts the first system/developer message into
+ * `instructions` and drops it from `input`. GPT-5 and GPT-6.2 do not cache
+ * `instructions`, so that hoist re-bills the system prompt on every turn.
+ * Restore the text to the front of `input` as a developer message and keep
+ * only the short neutral instructions the translated Codex path requires.
+ */
+function restoreHoistedInstructionsToInput(body: Record<string, unknown>): void {
+  const instructions = body.instructions;
+  if (typeof instructions !== "string") return;
+  const trimmed = instructions.trim();
+  if (!trimmed || trimmed === CODEX_CHAT_DEFAULT_INSTRUCTIONS) return;
+
+  const item = {
+    type: "message",
+    role: "developer",
+    content: [{ type: "input_text", text: instructions }],
+    status: "completed",
+  };
+  if (Array.isArray(body.input)) body.input.unshift(item);
+  else body.input = [item];
+  body.instructions = CODEX_CHAT_DEFAULT_INSTRUCTIONS;
+}
+
+/**
  * Convert role=system messages in `input` to role=developer.
  *
- * GPT-5 models support the `developer` role in input, but reject `system`.
- * This keeps the content inside
- * the `input` array where it benefits from OpenAI's automatic prompt caching.
- *
- * OpenAI's prompt caching matches on the serialized prefix of the `input` array
- * (+ tools). The `instructions` field is NOT included in the cache key for
- * GPT-5 models. Moving system prompts from `input` to `instructions` therefore
- * removes them from the cacheable prefix, resulting in 0% cache hit rates.
+ * GPT-5 and GPT-6.2 cache the serialized prefix of `input` (+ tools). The
+ * `instructions` field is not in that key. `system` is rejected upstream, so
+ * the role is rewritten in place and the text stays in `input`.
  *
  * Ref: https://community.openai.com/t/caching-is-borked-for-gpt-5-models/1359574
  * Ref: https://community.openai.com/t/no-caching-with-model-responses/1338627
@@ -844,11 +871,21 @@ export class CodexExecutor extends BaseExecutor {
       input.model
     );
     const requestInput = requestBody === input.body ? input : { ...input, body: requestBody };
-    const credentials = withCodexFingerprintCredentials(
+    const fingerprintedCredentials = withCodexFingerprintCredentials(
       requestInput.credentials,
       requestInput.clientHeaders,
       requestInput.body
     );
+    const headerCacheSessionId = readCodexCacheSessionHeader(requestInput.clientHeaders);
+    const credentials = headerCacheSessionId
+      ? {
+          ...fingerprintedCredentials,
+          providerSpecificData: {
+            ...(fingerprintedCredentials?.providerSpecificData || {}),
+            [CODEX_TRANSIENT_CACHE_SESSION_KEY]: headerCacheSessionId,
+          },
+        }
+      : fingerprintedCredentials;
     const nextInput = { ...requestInput, credentials };
     const forcedEffort = getForcedReasoningEffort(credentials);
     if (forcedEffort) {
@@ -890,6 +927,21 @@ export class CodexExecutor extends BaseExecutor {
         });
       }
       return this.appServer.execute(nextInput);
+    }
+
+    try {
+      nextInput.body = await inlineCodexRemoteImages(nextInput.body, nextInput.signal);
+    } catch (error) {
+      if (nextInput.signal?.aborted) throw error;
+      return {
+        response: errorResponse(
+          HTTP_STATUS.BAD_REQUEST,
+          "Could not fetch the public image URL in a Codex input_image."
+        ),
+        url: "",
+        headers: {},
+        transformedBody: null,
+      };
     }
 
     if (!isCodexResponsesWebSocketRequired(nextInput.model, nextInput.credentials)) {
@@ -1239,11 +1291,14 @@ export class CodexExecutor extends BaseExecutor {
     headers.Version = clientVersion;
     setUserAgentHeader(headers, getCodexUserAgent(clientVersion));
 
-    // Add workspace binding header if workspaceId is persisted
+    // Add workspace binding header if workspaceId is persisted.
+    // A personal access token stores the account id under chatgptAccountId;
+    // the helper fills that gap and adds the FedRAMP header when required.
     const workspaceId = credentials?.providerSpecificData?.workspaceId;
     if (typeof workspaceId === "string" && workspaceId) {
       headers["chatgpt-account-id"] = workspaceId;
     }
+    applyCodexAccountHeaders(headers, credentials?.providerSpecificData);
     const clientIdentity = credentials?.providerSpecificData?.codexClientIdentity as
       CodexClientIdentity | null | undefined;
     const originalIdentityHeaders = credentials?.providerSpecificData
@@ -1288,34 +1343,30 @@ export class CodexExecutor extends BaseExecutor {
     const fromHeaders = getCodexClientSessionId(clientHeaders);
     if (fromHeaders) return fromHeaders;
     const record = body && typeof body === "object" ? (body as Record<string, unknown>) : null;
+    // OmniRoute's synthesized authenticated-session key is not the client's session:
+    // only a client-presented session may become the upstream session_id (#21317).
+    if (isSynthesizedSessionPromptCacheKey(record?.prompt_cache_key)) return null;
     const cacheKey = normalizeCodexSessionId(record?.prompt_cache_key);
     const workspace = normalizeCodexSessionId(credentials?.providerSpecificData?.workspaceId);
     return cacheKey && cacheKey !== workspace ? cacheKey : null;
   }
 
   /**
-   * Derive a stable session ID for prompt cache affinity.
-   * Priority: per-conversation session_id/conversation_id from request body → workspaceId.
-   * The official Codex client uses conversation_id (a unique UUID per session), NOT
-   * the account-wide workspaceId. Using workspaceId caps cache hit-rate at ~49%
-   * because all conversations share the same cache partition. (#1643)
+   * Derive a stable per-conversation key for prompt cache affinity (#1643, #21077).
+   * Priority: explicit body key/session → inbound client session headers / preserved
+   * Claude metadata → deterministic per-conversation UUID → workspaceId (last resort).
    * Ref: openai/codex core/src/client.rs line 853
    */
   private getPromptCacheSessionId(
     credentials: ProviderCredentials | null | undefined,
     body: Record<string, unknown> | null
   ): string | null {
-    const promptCacheKey = normalizeCodexSessionId(body?.prompt_cache_key);
-    if (promptCacheKey) return promptCacheKey;
+    return resolveCodexPromptCacheKey(credentials, body);
+  }
 
-    // Prefer per-session identifiers from the client request body
-    const sessionId = body?.session_id ?? body?.conversation_id;
-    const normalizedSessionId = normalizeCodexSessionId(sessionId);
-    if (normalizedSessionId) {
-      return normalizedSessionId;
-    }
-    // Fall back to workspaceId (account-wide) — better than nothing
-    return normalizeCodexSessionId(credentials?.providerSpecificData?.workspaceId) || null;
+  needsRefresh(credentials?: ProviderCredentials | null) {
+    if (isCodexPatCredentials(credentials)) return false;
+    return super.needsRefresh(credentials);
   }
 
   /**
@@ -1326,8 +1377,13 @@ export class CodexExecutor extends BaseExecutor {
    * Fixes #251: After a server restart/upgrade, previously cached access tokens may
    * have expired or become invalid. chatCore.ts calls this on 401; previously the
    * base class returned null causing the request to fail instead of refreshing.
+   * A stored personal access token never enters this exchange.
    */
   async refreshCredentials(credentials: ProviderCredentials, log?: ExecutorLog | null) {
+    if (isCodexPatCredentials(credentials)) {
+      log?.warn?.("TOKEN_REFRESH", CODEX_PAT_REPLACEMENT_MESSAGE);
+      return null;
+    }
     if (!credentials?.refreshToken) {
       log?.warn?.("TOKEN_REFRESH", "Codex: no refresh token available, re-authentication required");
       return null;
@@ -1471,14 +1527,16 @@ export class CodexExecutor extends BaseExecutor {
     // OmniRoute's wire differ from the same client talking to Codex directly.
     // Translated clients (OpenCode, SDKs) are not Codex CLI: never give them the Codex CLI
     // persona (whose approval/sandbox rules tell the model to work around constraints). The
-    // backend still requires a value for translated requests, so a neutral one is used only
-    // when the client sent none; the client's own system prompt stays in `input`.
-    if (
-      !nativeCodexPassthrough &&
-      (!body.instructions ||
-        (typeof body.instructions === "string" && body.instructions.trim() === ""))
-    ) {
-      body.instructions = CODEX_CHAT_DEFAULT_INSTRUCTIONS;
+    // Chat Completions translator still puts the client system prompt in `instructions`.
+    // GPT-6.2 does not cache that field, so the translated path moves it back to `input`.
+    if (!nativeCodexPassthrough) {
+      restoreHoistedInstructionsToInput(body);
+      if (
+        !body.instructions ||
+        (typeof body.instructions === "string" && body.instructions.trim() === "")
+      ) {
+        body.instructions = CODEX_CHAT_DEFAULT_INSTRUCTIONS;
+      }
     }
 
     // Store: regular Codex Responses rejects store=true with
@@ -1554,24 +1612,10 @@ export class CodexExecutor extends BaseExecutor {
     // The official Codex client sets this to conversation_id (a stable UUID per session).
     // Ref: openai/codex core/src/client.rs line 853:
     //   let prompt_cache_key = Some(self.client.state.conversation_id.to_string());
-    // IMPORTANT: Capture session/conversation IDs BEFORE deletion below (#1643).
-    // Opt-in (`codexPromptCacheKeyScope: "thread"`): align the client's key with the
-    // converged thread id instead of forwarding it raw next to a rewritten thread.
-    const threadScopedCacheKey = resolveCodexThreadScopedPromptCacheKey(
-      body.prompt_cache_key,
-      credentials?.providerSpecificData?.codexClientIdentity as
-        CodexClientIdentity | null | undefined,
-      credentials?.providerSpecificData,
-      credentials?.connectionId ?? null
-    );
-    if (threadScopedCacheKey) {
-      body.prompt_cache_key = threadScopedCacheKey;
-    }
-    if (!body.prompt_cache_key) {
-      const cacheSessionId = this.getPromptCacheSessionId(credentials, body);
-      if (cacheSessionId) {
-        body.prompt_cache_key = cacheSessionId;
-      }
+    // IMPORTANT: Capture session/conversation IDs BEFORE deletion below (#1643, #21077).
+    const resolvedPromptCacheKey = this.getPromptCacheSessionId(credentials, body);
+    if (resolvedPromptCacheKey) {
+      body.prompt_cache_key = resolvedPromptCacheKey;
     }
     if (!isCompactRequest) {
       applyCodexClientMetadata(

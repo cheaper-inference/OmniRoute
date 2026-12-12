@@ -1,6 +1,5 @@
 {
   "common": {
-    "positiveIntegerRequired": "يجب أن يكون الحد عددًا صحيحًا موجبًا.",
     "error": "خطأ: {message}",
     "serverOffline": "خادم OmniRoute غير متصل. ابدأ بالأمر: omniroute serve",
     "authRequired": "المصادقة مطلوبة. عيّن OMNIROUTE_API_KEY أو شغّل: omniroute setup",
@@ -13,7 +12,9 @@
     "dryRun": "[محاكاة] سيتم: {action}",
     "cancelled": "تم الإلغاء.",
     "jsonOpt": "إخراج بتنسيق JSON",
-    "yesOpt": "تخطي رسالة التأكيد"
+    "yesOpt": "تخطي رسالة التأكيد",
+    "positiveIntegerRequired": "يجب أن يكون الحد عددًا صحيحًا موجبًا.",
+    "starHint": "★ OmniRoute مجاني. إذا كان ذلك مفيدًا، فإن النجم يساعد الآخرين في العثور عليه: {url}"
   },
   "setup": {
     "title": "إعداد OmniRoute",
@@ -185,6 +186,18 @@
       "provider": "التصفية حسب معرّف المزوّد",
       "check": "عرض ما إذا كانت الحصة متاحة لطلب جديد"
     },
+    "agy": {
+      "description": "عرض الحصة النسبية لحساب Antigravity CLI الذي تم تسجيل الدخول إليه محليًا",
+      "json": "اكتب استجابة الحصص الأصلية كـ JSON",
+      "error": {
+        "output": "يدعم استخدام مضاد الجاذبية النص و JSON. استخدم --output json لـ JSON.",
+        "timeout_value": "يتطلب استخدام مضاد الجاذبية وجود --timeout موجب بالمللي ثانية.",
+        "not_found": "لم يتم العثور على CLI (agy) المضاد للجاذبية في PATH. تثبيته في https://antigravity.google/docs/cli/tutorial",
+        "timeout": "انتهت مهلة البحث عن الحصص المضادة للجاذبية.",
+        "execution": "لا يمكن تشغيل استخدام agy. {message}",
+        "signal": "تمت مقاطعة استخدام agy بواسطة {signal}."
+      }
+    },
     "logs": {
       "description": "عرض سجلات استدعاءات الطلبات",
       "limit": "عدد إدخالات السجل المطلوب إرجاعها (الافتراضي: 100)",
@@ -287,6 +300,7 @@
     "retentionOpt": "الاحتفاظ بآخر N نسخة احتياطية فقط",
     "passphrasePrompt": "عبارة مرور التشفير:",
     "noPassphrase": "عبارة المرور مطلوبة للنسخة الاحتياطية المشفرة.",
+    "restoreDecryptFailed": "لا يمكن فك تشفير النسخة الاحتياطية {name} (عبارة مرور خاطئة أو ملف تالف)؛ لم يتغير شيء.",
     "cloudFailed": "تحذير: فشل الرفع إلى السحابة. تم حفظ النسخة الاحتياطية محليًا.",
     "cloudUploaded": "تم رفع النسخة الاحتياطية إلى السحابة: {url}",
     "auto": {
@@ -939,7 +953,31 @@
   "radar": {
     "description": "فحص موجزات كتالوج Radar المحلية ومزامنتها",
     "status": "إظهار إعدادات Radar المحلية وحالة ذاكرة التخزين المؤقت للموجزات",
-    "sync": "مزامنة الكتالوج والإحالات والعروض وIntel عبر الخادم المحلي"
+    "sync": "مزامنة الكتالوج والإحالات والعروض وIntel عبر الخادم المحلي",
+    "star": {
+      "description": "فتح مع GitHub",
+      "statusOption": "عرض حالة نجمة الرادار المحلية",
+      "forgetOption": "مسح ترخيص نجمة الرادار المحفوظة",
+      "recheckOption": "تحقق من وجود النجمة باستخدام تسجيل الدخول GitHub المحفوظ",
+      "jsonOption": "اطبع النتيجة بصيغة JSON",
+      "prompt": "فتح مع GitHub. أدخل {userCode} في {verificationUri}.",
+      "unlocked": "مفتوح كـ @{login}. شكرا لك على النجم.",
+      "unlockedStatus": "الرادار مفتوح.",
+      "locked": "الرادار مقفل قم بتشغيل نجم الرادار الشامل لفتحه.",
+      "announced": "سيتطلب الرادار نجم GitHub من {enforceAfter}.",
+      "notRequired": "الرادار حاليا لا يتطلب نجمة GitHub.",
+      "forgotten": "تم مسح ترخيص نجمة الرادار.",
+      "not_starred": "لم نتمكن من العثور على نجمك بعد. قم بتمييز المستودع بنجمة، ثم تحقق مرة أخرى.",
+      "recheckHint": "قم بزيارة https://github.com/cheaper-inference/OmniRoute, ثم قم بتشغيل رادار Omniroute Star --recheck.",
+      "expired": "انتهت صلاحية ترخيص GitHub. قم بتشغيل الأمر مرة أخرى.",
+      "denied": "تم رفض ترخيص GitHub.",
+      "tryLater": "التحقق من نجمة الرادار غير متاح مؤقتًا. حاول مرة أخرى لاحقًا.",
+      "tokenInvalid": "قم بتخويل GitHub مرة أخرى باستخدام نجم الرادار الشامل.",
+      "notConfigured": "لم يتم تكوين تسجيل الدخول GitHub على الخادم المحلي.",
+      "loginRequired": "قم بتشغيل نجم الرادار الشامل لتفويض GitHub.",
+      "conflictingOptions": "اختر واحدًا فقط من --status أو --forget أو --recheck.",
+      "error": "تعذر إكمال فتح نجمة الرادار."
+    }
   },
   "resilience": {
     "description": "فحص آليات المرونة وإدارتها",
@@ -973,7 +1011,8 @@
       "description": "إدارة إعدادات المرونة",
       "threshold": "حد الإخفاقات",
       "resetTimeout": "مهلة إعادة التعيين بالمللي ثانية",
-      "baseCooldown": "فترة الانتظار الأساسية بالمللي ثانية"
+      "baseCooldown": "فترة الانتظار الأساسية بالمللي ثانية",
+      "p2cLatencyWeight": "وزن زمن الوصول P2C، 0 (إيقاف) إلى 20"
     }
   },
   "nodes": {
@@ -1198,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "اكتب التكوين حتى عند تشغيل OmniRoute في حاوية ولم يتم تثبيت الهدف من المضيف",
+      "unknownTool": "أداة غير معروفة: {tool}. المدعومة: {tools}.",
+      "unreadable": "لا يمكن قراءة {path}: {reason}. لم يتغير شيء. قم بإصلاح الملف أو تحريره يدويًا.",
+      "failed": "تعذر تحديث تكوين العميل: {reason}"
+    },
     "contexts": {
       "description": "إدارة سياقات/ملفات تعريف الخادم (إضافة، استخدام، عرض القائمة، عرض التفاصيل، إزالة، إعادة تسمية، تصدير، استيراد)"
+    },
+    "disconnect": {
+      "description": "قم بتوجيه العميل مرة أخرى إلى مزود الخدمة الخاص به دون تشغيل OmniRoute (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} غير متصل بـ OmniRoute. لا شيء للتغيير.",
+      "done": "تم قطع اتصال {tool} عن OmniRoute. تم التحديث: {files}",
+      "noBaseline": "لم يتم العثور على نسخة احتياطية قبل العثور على OmniRoute ، لذا تمت إزالة إعدادات OmniRoute بدلاً من استعادتها.",
+      "direct": "يستخدم {tool} الآن تسجيل الدخول الخاص بك أو مفتاح الموفر مباشرةً. تتجاوز طلباتها ميزانيات OmniRoute والسياسات الرئيسية وسجلات الطلبات، ويتم إرسال فاتورة بها إلى حساب المزود الخاص بك.",
+      "reconnectHint": "للتبديل مرة أخرى، قم بتشغيل: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "إدارة لغة عرض CLI",
@@ -1213,6 +1266,14 @@
       "unknown": "رمز لغة غير معروف: {code}. شغّل 'omniroute config lang list' لعرض الرموز المتاحة.",
       "alreadySet": "اللغة معيّنة بالفعل إلى {code}.",
       "envHint": "تلميح: يمكنك أيضًا تعيين OMNIROUTE_LANG={code} في بيئتك."
+    },
+    "reconnect": {
+      "description": "قم بتوجيه العميل مرة أخرى إلى OmniRoute مع حفظ الإعدادات أثناء اتصاله (يعمل مع توقف OmniRoute )",
+      "alreadyConnected": "{tool} متصل بالفعل بـ OmniRoute. لا شيء للتغيير.",
+      "noSnapshot": "لم يتم العثور على نسخة احتياطية لـ {tool} المتصلة بـ OmniRoute. قم بتوصيله مرة أخرى من لوحة المعلومات (رمز CLI ) أو باستخدام: omniroute config set {toolId}",
+      "done": "تمت إعادة توصيل {tool} بـ OmniRoute مع الإعدادات المحفوظة على {createdAt}. تم التحديث: {files}",
+      "missingKey": "لم يتم العثور على مفتاح OmniRoute محفوظ لـ {tool}. اضبط OPENAI_API_KEY على مفتاح OmniRoute API الخاص بك قبل استخدامه.",
+      "startHint": "ابدأ OmniRoute قبل استخدام العميل: تفشل طلباته حتى يمكن الوصول إلى البوابة."
     }
   },
   "completion": {
@@ -1260,7 +1321,15 @@
     "repair": "إعادة تثبيت التبعيات الأصلية في دليل وقت التشغيل",
     "repair_force": "فرض إعادة التثبيت حتى إن كانت صالحة",
     "clean": "إزالة دليل وقت التشغيل (يحرر مساحة على القرص)",
-    "clean_yes": "تخطي التأكيد"
+    "clean_yes": "تخطي التأكيد",
+    "agy": {
+      "description": "قم بتحديث Antigravity CLI المثبت باستخدام المحدث الرسمي الخاص به",
+      "error": {
+        "not_found": "لم يتم العثور على CLI (agy) المضاد للجاذبية في PATH. قم بتثبيته أولاً: https://antigravity.google/docs/cli/tutorial",
+        "execution": "تعذر تشغيل تحديث agy: {message}",
+        "signal": "تمت مقاطعة التحديث agy بواسطة {signal}."
+      }
+    }
   },
   "repl": {
     "description": "بيئة REPL تفاعلية متعددة الجولات مع LLM",
@@ -1280,10 +1349,12 @@
     "scaffold": "إنشاء هيكل أولي لإضافة جديدة"
   },
   "launch": {
-    "description": "تشغيل Claude Code موجّهًا إلى OmniRoute (محليًا أو عن بُعد، باستخدام --profile)",
+    "description": "شغّل أداة برمجة بالذكاء الاصطناعي موجّهة إلى OmniRoute: omniroute launch <tool> (Claude Code عند عدم تحديد أداة)",
     "token": "الرمز المميز الذي يجب أن يرسله عميل Claude ‏(ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "يتعذر الوصول إلى OmniRoute على {port}. شغّله باستخدام 'omniroute serve'.",
-    "notFound": "لم يتم العثور على واجهة CLI المسماة 'claude' في PATH."
+    "notFound": "لم يتم العثور على واجهة CLI المسماة 'claude' في PATH.",
+    "toolsHelp": "إطلاق أداة ترميز (بدء تشغيل البوابة تلقائيًا، قائمة النماذج من موفري الخدمة المتصلين): omniroute Launch <tool> [options] [-- toolArgs...] omniroute Launch --list list أدوات قابلة للتشغيل omniroute إطلاق <tool> خيارات --help لإطلاق الأداة (--model، --all-models، ...) بدون اسم أداة، يبدأ التشغيل Claude Code بالخيارات المذكورة أعلاه (مهملة).",
+    "gatewayDescription": "قم بفحص البوابة التي بدأ منها الإطلاق الشامل أو التحكم فيها"
   },
   "run": {
     "description": "تشغيل هدف CLI مدعوم عبر OmniRoute"

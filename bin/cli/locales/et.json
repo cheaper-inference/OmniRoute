@@ -1,6 +1,5 @@
 {
   "common": {
-    "positiveIntegerRequired": "Limiit peab olema positiivne täisarv.",
     "error": "Viga: {message}",
     "serverOffline": "OmniRoute server on offline. Käivita see käsuga: omniroute serve",
     "authRequired": "Autentimine on nõutav. Määra OMNIROUTE_API_KEY või käivita: omniroute setup",
@@ -13,7 +12,9 @@
     "dryRun": "[testkäivitus] tehakse {action}",
     "cancelled": "Tühistatud.",
     "jsonOpt": "Väljund JSON-formaadis",
-    "yesOpt": "Jäta kinnitusküsimus vahele"
+    "yesOpt": "Jäta kinnitusküsimus vahele",
+    "positiveIntegerRequired": "Limiit peab olema positiivne täisarv.",
+    "starHint": "★ OmniRoute on tasuta. Kui see aitas, aitab täht teistel seda leida: {url}"
   },
   "setup": {
     "title": "OmniRoute seadistus",
@@ -185,6 +186,18 @@
       "provider": "Filtreeri teenusepakkuja ID järgi",
       "check": "Kuva, kas kvoot on uue päringu jaoks saadaval"
     },
+    "agy": {
+      "description": "Kuva kohalikult sisse logitud Antigravity CLI konto kvoot",
+      "json": "Kirjutage omakvoodi vastuseks JSON",
+      "error": {
+        "output": "Antigravitatsiooni kasutamine toetab teksti ja JSON. Kasutage JSON jaoks --output jsonit.",
+        "timeout_value": "Antigravitatsiooni kasutamine nõuab positiivset --timeout d millisekundites.",
+        "not_found": "Antigravitatsiooni CLI (agy) PATH-l ei leitud. Installige see https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Antigravitatsioonikvoodi otsing aegus.",
+        "execution": "agy kasutust ei saanud käivitada. {message}",
+        "signal": "agy kasutamise katkestas {signal}."
+      }
+    },
     "logs": {
       "description": "Kuva päringute väljakutsete logid",
       "limit": "Tagastatavate logikirjete arv (vaikimisi: 100)",
@@ -287,6 +300,7 @@
     "retentionOpt": "Säilita ainult viimased N varukoopiat",
     "passphrasePrompt": "Krüpteerimise salafraas:",
     "noPassphrase": "Krüpteeritud varukoopia jaoks on vajalik salafraas.",
+    "restoreDecryptFailed": "Varukoopiat {name} ei saanud dekrüpteerida (vale parool või kahjustatud fail); midagi ei muudetud.",
     "cloudFailed": "Hoiatus: pilvesalvestusse üleslaadimine ebaõnnestus. Kohalik varukoopia salvestati.",
     "cloudUploaded": "Pilve varukoopia üles laaditud: {url}",
     "auto": {
@@ -939,7 +953,31 @@
   "radar": {
     "description": "Uuri ja sünkroonib kohalikku Radar-kataloogi vooge",
     "status": "Näita kohalikke Radar-seadeid ja voo vahemälu olekut",
-    "sync": "Sünkroonib kataloogi, suunamised, pakkumised ja Intel kohaliku serveri kaudu"
+    "sync": "Sünkroonib kataloogi, suunamised, pakkumised ja Intel kohaliku serveri kaudu",
+    "star": {
+      "description": "Avage GitHub abil",
+      "statusOption": "Näita kohaliku Radari tähe olekut",
+      "forgetOption": "Kustutage salvestatud radari tähe autoriseerimine",
+      "recheckOption": "Kontrollige tärni, kasutades salvestatud GitHub sisselogimist",
+      "jsonOption": "Printige tulemus kujul JSON",
+      "prompt": "Avage GitHub abil. Sisestage {userCode} kohas {verificationUri}.",
+      "unlocked": "Avatud kui @{login}. Aitäh tähe eest.",
+      "unlockedStatus": "Radar on lukustamata.",
+      "locked": "Radar on lukus. Selle avamiseks käivitage omniroute radar star.",
+      "announced": "Radar vajab {enforceAfter}-st GitHub tähte.",
+      "notRequired": "Radar ei vaja praegu GitHub tähte.",
+      "forgotten": "Radari tähe luba kustutati.",
+      "not_starred": "Me ei leidnud teie tähte veel. Tähistage hoidla tärniga ja kontrollige seejärel uuesti.",
+      "recheckHint": "Külastage saiti https://github.com/cheaper-inference/OmniRoute, ja seejärel käivitage omniroute radar star --recheck.",
+      "expired": "GitHub luba aegus. Käivitage käsk uuesti.",
+      "denied": "GitHub volitus lükati tagasi.",
+      "tryLater": "Radari tähega kinnitamine pole ajutiselt saadaval. Proovige hiljem uuesti.",
+      "tokenInvalid": "Autoriseerige GitHub uuesti omniroute radari tähega.",
+      "notConfigured": "GitHub sisselogimine pole kohalikus serveris konfigureeritud.",
+      "loginRequired": "GitHub autoriseerimiseks käivitage omniroute radar star.",
+      "conflictingOptions": "Valige ainult üks --status, --forget või --recheck hulgast.",
+      "error": "Radari tähe avamist ei saanud lõpule viia."
+    }
   },
   "resilience": {
     "description": "Uuri ja halda vastupidavusmehhanisme",
@@ -973,7 +1011,8 @@
       "description": "Halda vastupidavuse seadistust",
       "threshold": "Vea lävend",
       "resetTimeout": "Lähtestamise ajalõpp millisekundites",
-      "baseCooldown": "Baasjahtumisaeg millisekundites"
+      "baseCooldown": "Baasjahtumisaeg millisekundites",
+      "p2cLatencyWeight": "p2c latentsuskaal, 0 (väljas) kuni 20"
     }
   },
   "nodes": {
@@ -1198,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Kirjutage konfiguratsioon isegi siis, kui OmniRoute töötab konteineris ja sihtmärk pole hostist ühendatud",
+      "unknownTool": "Tundmatu tööriist: {tool}. Toetatud: {tools}.",
+      "unreadable": "Ei õnnestunud lugeda {path}: {reason}. Midagi ei muudetud. Parandage fail või redigeerige seda käsitsi.",
+      "failed": "Kliendi konfiguratsiooni ei saanud värskendada: {reason}"
+    },
     "contexts": {
       "description": "Halda serverikontekste/profiile (lisa, kasuta, loetle, näita, eemalda, nimeta ümber, ekspordi, impordi)"
+    },
+    "disconnect": {
+      "description": "Suunake klient tagasi oma teenusepakkuja juurde, ilma et OmniRoute töötaks (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} pole OmniRoute-ga ühendatud. Pole midagi muuta.",
+      "done": "{tool} on OmniRoute lahti ühendatud. Värskendatud: {files}",
+      "noBaseline": "Varukoopiat varasemast OmniRoute ei leitud, seega OmniRoute seaded eemaldati, mitte ei taastati.",
+      "direct": "{tool} kasutab nüüd otse teie enda sisselogimis- või teenusepakkuja võtit. Selle päringud jätavad vahele OmniRoute eelarved, peamised eeskirjad ja taotluste logid ning arve esitatakse teie teenusepakkuja kontole.",
+      "reconnectHint": "Tagasilülitamiseks käivitage: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Halda CLI kuvamiskeelt",
@@ -1213,6 +1266,14 @@
       "unknown": "Tundmatu keelekood: {code}. Käivita 'omniroute config lang list', et näha saadaolevaid koode.",
       "alreadySet": "Keeleks on juba määratud {code}.",
       "envHint": "Nõuanne: võid ka määrata OMNIROUTE_LANG={code} oma keskkonnas."
+    },
+    "reconnect": {
+      "description": "Suunake klient ühenduse ajal salvestatud sätetega tagasi OmniRoute (töötab OmniRoute -ga peatatud)",
+      "alreadyConnected": "{tool} on juba OmniRoute-ga ühendatud. Pole midagi muuta.",
+      "noSnapshot": "OmniRoute -ga ühendatud {tool} varukoopiat ei leitud. Ühendage see uuesti armatuurlaualt (CLI Code) või kasutades: omniroute config set {toolId}",
+      "done": "{tool} ühendati uuesti OmniRoute -ga {createdAt} sse salvestatud sätetega. Värskendatud: {files}",
+      "missingKey": "{tool} jaoks ei leitud salvestatud OmniRoute võtit. Enne selle kasutamist määrake OPENAI_API_KEY võtmeks OmniRoute API.",
+      "startHint": "Käivitage OmniRoute enne kliendi kasutamist: selle päringud nurjuvad, kuni lüüs on kättesaadav."
     }
   },
   "completion": {
@@ -1260,7 +1321,15 @@
     "repair": "Installi natiivsed sõltuvused käitusaja kausta uuesti",
     "repair_force": "Sunni uuesti installimist ka juhul, kui sõltuvused on kehtivad",
     "clean": "Eemalda käitusaja kaust (vabastab kettaruumi)",
-    "clean_yes": "Jäta kinnitus vahele"
+    "clean_yes": "Jäta kinnitus vahele",
+    "agy": {
+      "description": "Värskendage installitud Antigravity CLI, kasutades selle ametlikku värskendust",
+      "error": {
+        "not_found": "Antigravitatsiooni CLI (agy) PATH-l ei leitud. Installige see kõigepealt: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Agy värskendust ei õnnestunud käivitada: {message}",
+        "signal": "agy värskenduse katkestas {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interaktiivne mitmekäiguline REPL koos LLM-iga",
@@ -1280,10 +1349,12 @@
     "scaffold": "Loo uue plugina põhistruktuur"
   },
   "launch": {
-    "description": "Käivita Claude Code, mis suunatakse OmniRoute'i (kohalik või kaug, koos lipuga --profile)",
+    "description": "Käivita OmniRoute'ile suunatud AI-kodeerimistööriist: omniroute launch <tool> (Claude Code, kui tööriista pole nimetatud)",
     "token": "Token, mille Claude klient peaks saatma (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute ei ole aadressil {port} kättesaadav. Käivita see käsuga 'omniroute serve'.",
-    "notFound": "'claude' CLI-d ei leitud PATH-ist."
+    "notFound": "'claude' CLI-d ei leitud PATH-ist.",
+    "toolsHelp": "Käivitage kodeerimistööriist (käivitab automaatselt lüüsi, mudeliloendi teie ühendatud pakkujatelt): omniroute'i käivitamine <tool> [suvandid] [-- toolArgs...] omniroute'i käivitamine --list loend käivitatavad tööriistad omniroute'i käivitamine <tool> --help suvandid tööriista käivitamiseks (--model, --all-models valikud ülaltoodud tööriistaga, käivitamine ülaltoodud tööriistaga, ...) (aegunud).",
+    "gatewayDescription": "Kontrollige või kontrollige lüüsi, mille omniroute'i käivitamine algas"
   },
   "run": {
     "description": "Käivita toetatud CLI sihtmärk OmniRoute'i kaudu"

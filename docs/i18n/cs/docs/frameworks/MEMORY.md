@@ -5,30 +5,28 @@
 ---
 
 > **Zdroj pravdy:** `src/lib/memory/` a `src/app/api/memory/`
-> **Naposledy aktualizováno:** 2026-06-28 — v3.8.40 (ve výchozím nastavení vypnuto + doplnění kvantizace int8)
 
-OmniRoute poskytuje trvalou konverzační paměť vázanou na klíč API (a
-volitelně na ID relace). Vzpomínky se automaticky extrahují z odpovědí LLM
-pomocí jednoduchého porovnávání regulárních výrazů a znovu se vkládají do
-následujících požadavků jako úvodní systémová zpráva (nebo první uživatelská
-zpráva u poskytovatelů, kteří odmítají systémovou roli).
+OmniRoute poskytuje trvalou konverzační paměť podle klíče API (a volitelně ID
+relace). Paměti se automaticky extrahují z odpovědí LLM pomocí odlehčeného
+porovnávání regulárními výrazy a vkládají se do následujících požadavků jako
+úvodní systémová zpráva (nebo jako první zpráva uživatele u poskytovatelů, kteří
+odmítají systémovou roli).
 
-> **Paměť je ve výchozím nastavení VYPNUTÁ (v3.8.30+).** `DEFAULT_MEMORY_SETTINGS.enabled`
-> má nyní hodnotu `false` (`src/lib/memory/settings.ts`). Povolení paměti vloží
-> do **každého** chatovacího požadavku až `maxTokens` (~2k) načteného kontextu,
-> který je zpoplatněn — což může být neočekávaný náklad pro nové instalace a
-> klienty, kteří spravují vlastní kontext. Výslovně ji zapněte v části
-> **Nastavení → Paměť** (když je paměť povolena, `MemorySkillsTab` zobrazuje
-> upozornění na náklady za tokeny). Klient může paměť pro jednotlivý požadavek
-> vypnout pomocí hlavičky požadavku `x-omniroute-no-memory` (`true`/`1`/`yes`) —
-> viz tabulka hlaviček požadavků v
+> **Paměť je ve výchozím nastavení VYPNUTÁ (v3.8.30+).** `DEFAULT_MEMORY_SETTINGS.enabled` je
+> nyní `false` (`src/lib/memory/settings.ts`). Povolení paměti vloží až
+> `maxTokens` (~2k) načteného kontextu do **každého** požadavku chatu, což se
+> účtuje — pro nové instalace a klienty, kteří spravují vlastní kontext, jde o
+> překvapivý náklad. Povolení proveďte explicitně v **Nastavení → Paměť**
+> (karta `MemorySkillsTab` při povolené paměti zobrazuje upozornění na náklady
+> tokenů). Klient může jeden požadavek vynechat pomocí hlavičky požadavku
+> `x-omniroute-no-memory` (`true`/`1`/`yes`) — viz tabulka hlaviček požadavků v
 > [API_REFERENCE.md](../reference/API_REFERENCE.md). Požadavek bez paměti nastaví
-> `memoryOwnerId = null`, čímž se pro daný požadavek zakáže **jak vkládání
-> paměti, tak dovedností** (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
+> `memoryOwnerId = null`, čímž se pro daný požadavek zakáže **paměť i vkládání
+> dovedností** (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
 
-Paměť je **omezena na jednotlivé klíče API**, nikoli na jednotlivé uživatele —
-každý požadavek ověřený stejným klíčem API sdílí stejný fond paměti s možností
-dalšího omezení pomocí `sessionId`.
+Paměť je **vymezena podle klíče API**, nikoli podle uživatele — každý požadavek
+ověřený pomocí stejného klíče API sdílí stejný fond paměti, s volitelným dalším
+omezením podle `sessionId`.
 
 ## Architektura
 
@@ -197,119 +195,122 @@ Vytvořeno migrací `015_create_memories.sql`:
 
 | Sloupec                     | Typ                | Poznámky                                                                      |
 | --------------------------- | ------------------ | ----------------------------------------------------------------------------- |
-| `id`                        | `TEXT PRIMARY KEY` | UUID generované prostřednictvím `crypto.randomUUID()`                         |
-| `api_key_id`                | `TEXT NOT NULL`    | Vlastnický klíč API                                                           |
+| `id`                        | `TEXT PRIMARY KEY` | UUID generované pomocí `crypto.randomUUID()`                                  |
+| `api_key_id`                | `TEXT NOT NULL`    | Vlastnící klíč API                                                            |
 | `session_id`                | `TEXT`             | Volitelný rozsah pro jednotlivé konverzace                                    |
 | `type`                      | `TEXT NOT NULL`    | Jedna z hodnot `factual`, `episodic`, `procedural`, `semantic`                |
 | `key`                       | `TEXT`             | Stabilní klíč pro upsert, např. `preference:i_prefer_python`                  |
-| `content`                   | `TEXT NOT NULL`    | Vlastní text skutečnosti                                                      |
-| `metadata`                  | `TEXT`             | Datový blok JSON (category, extractedAt, source, ...)                         |
+| `content`                   | `TEXT NOT NULL`    | Skutečný text faktu                                                           |
+| `metadata`                  | `TEXT`             | Objekt JSON (category, extractedAt, source, ...)                              |
 | `created_at` / `updated_at` | `TEXT`             | Řetězce ISO 8601                                                              |
-| `expires_at`                | `TEXT`             | Volitelné vypršení platnosti; `NULL` znamená trvalou platnost                 |
-| `memory_id`                 | `INTEGER UNIQUE`   | Přidáno migrací `023_fix_memory_fts_uuid.sql` pro propojení UUID ↔ rowid FTS5 |
+| `expires_at`                | `TEXT`             | Volitelné datum expirace; `NULL` znamená trvalé uložení                       |
+| `memory_id`                 | `INTEGER UNIQUE`   | Přidáno migrací `023_fix_memory_fts_uuid.sql` pro propojení UUID ↔ řádků FTS5 |
 
-Indexy: `api_key_id`, `session_id`, `type`, `expires_at` a jedinečný index
-`memory_id`.
+Indexy: `api_key_id`, `session_id`, `type`, `expires_at` a také unikátní
+index `memory_id`.
 
-**Sémantika upsertu**: `createMemory()` vyhledá existující řádek se stejnou
-dvojicí `(api_key_id, key)` a v případě nalezení jej aktualizuje na místě
-(sloučí `metadata` pomocí mělkého spreadu). Tím se zabrání neomezenému růstu
-tabulky při opakovaných vyjádřeních preferencí.
+**Sémantika upsertu**: `createMemory()` hledá existující řádek se stejnou
+dvojicí `(api_key_id, key)` a při jeho nalezení jej aktualizuje na místě
+(sloučením `metadata` pomocí mělkého rozprostření). Tím se zabrání
+neomezenému růstu tabulky při opakovaných vyjádřeních preferencí.
 
 ### Fulltextové vyhledávání (virtuální tabulka `memory_fts`)
 
-Migrace `022_add_memory_fts5.sql` vytvoří virtuální tabulku FTS5 nad poli `content`
-a `key`. Migrace `023_fix_memory_fts_uuid.sql` opravuje chybu z reálného provozu,
-kdy primární klíč UUID nebylo možné propojit s celočíselným rowid systému FTS5 —
-migrace přidá sloupec `memory_id`, znovu vytvoří tabulku FTS a nastaví triggery
+`022_add_memory_fts5.sql` vytváří virtuální tabulku FTS5 nad sloupci `content` a
+`key`. `023_fix_memory_fts_uuid.sql` opravuje skutečnou chybu, při které se
+primární klíč UUID nepřipojoval k celočíselnému rowidu FTS5 — migrace přidává
+sloupec `memory_id`, znovu vytváří tabulku FTS a připojuje triggery
 (`memory_fts_ai`, `memory_fts_ad`, `memory_fts_au`), které udržují FTS
 synchronizované při operacích INSERT, DELETE a UPDATE.
 
-Používáno souborem `retrieval.ts` pro strategie `semantic` a `hybrid` (viz níže).
-Kód načítání provádí kontrolu pomocí `hasTable("memory_fts")` a přejde na
-chronologické řazení, pokud tabulka FTS chybí nebo dotaz FTS vyvolá chybu.
+Používá jej `retrieval.ts` pro strategie `semantic` a `hybrid` (viz níže).
+Kód pro načítání kontroluje pomocí `hasTable("memory_fts")` a v případě, že
+tabulka FTS chybí nebo dotaz FTS vyvolá chybu, se vrací k chronologickému pořadí.
 
-### Volitelné: Qdrant (vektorové úložiště 2. úrovně)
+### Volitelné: Qdrant (vektorové úložiště úrovně 2)
 
-Soubor `src/lib/memory/qdrant.ts` implementuje volitelnou integraci Qdrant jako
-vektorové úložiště 2. úrovně. Načítání je směrováno do Qdrant pouze tehdy, když
-má selektor enginu `memoryVectorStore` hodnotu `"qdrant"` — výchozí hodnota
-`"auto"` (ani `"sqlite-vec"`) Qdrant **nikdy** nevybere. Přepínač na kartě
-Engine nastavuje současně **obě** hodnoty `qdrantEnabled` a `memoryVectorStore`:
-povolení nastaví Qdrant jako primární úložiště, zakázání obnoví hodnotu `"auto"`
-(#5597 — před touto opravou nemělo povolení žádný účinek, protože selektor
-enginu nebyl nikde nastavován). Pokud Qdrant není dostupný nebo nic nevrátí,
-načítání přejde na sqlite-vec → FTS5.
+`src/lib/memory/qdrant.ts` implementuje volitelnou integraci Qdrantu jako
+vektorové úložiště úrovně 2. Načítání směruje požadavky do Qdrantu pouze tehdy,
+když selektor enginu `memoryVectorStore === "qdrant"` — výchozí hodnota `"auto"`
+(a také `"sqlite-vec"`) Qdrant **nikdy** nevybere. Přepínač na kartě Engine
+nastavuje společně `qdrantEnabled` i `memoryVectorStore`: zapnutí nastaví Qdrant
+jako primární úložiště, vypnutí obnoví hodnotu `"auto"` (#5597 — před touto
+opravou bylo zapnutí neúčinné, protože selektor enginu nikam nezapisovalo).
+Pokud Qdrant není dostupný nebo nic nevrátí, načítání se vrací k sqlite-vec → FTS5.
 
-- `upsertSemanticMemoryPoint()` — vytvoří embedding pro `key + content` pomocí nakonfigurovaného
-  embeddingového modelu, zajistí existenci kolekce (při prvním použití vytvoří vektory
-  s kosinovou vzdáleností) a vloží nebo aktualizuje bod s payloadem `{memoryId,
+- `upsertSemanticMemoryPoint()` — vloží `key + content` pomocí nakonfigurovaného
+  modelu pro embeddingy, zajistí existenci kolekce (při prvním použití vytvoří
+  vektory s kosinovou vzdáleností) a provede upsert bodu s datovou částí `{memoryId,
 apiKeyId, sessionId, key, content, metadata, createdAtUnix, expiresAtUnix}`.
-- `searchSemanticMemory(query, topK, scope)` — vytvoří embedding dotazu a prohledá
-  kolekci filtrovanou podle `kind = "omniroute_memory"` a volitelně podle
-  `apiKeyId` / `sessionId`. Omezuje `topK` na rozsah `[1, 20]`.
-- `deleteSemanticMemoryPoint(id)` — odstraní jeden bod. Volá se z
+- `searchSemanticMemory(query, topK, scope)` — vloží dotaz, vyhledá v kolekci
+  filtrované podle `kind = "omniroute_memory"` a volitelně podle
+  `apiKeyId` / `sessionId`. Omezuje `topK` na `[1, 20]`.
+- `deleteSemanticMemoryPoint(id)` — odstranění jednoho bodu. Volá se z
   `deleteMemory()` po odstranění řádku SQLite (D15).
 - `cleanupSemanticMemoryPoints({retentionDays})` — hromadně odstraní body, jejichž
-  `expiresAtUnix` je v minulosti nebo jejichž `createdAtUnix` je starší než mez
-  doby uchovávání. Nejprve je spočítá, aby řídicí panel mohl zobrazit skutečné počty.
-- `checkQdrantHealth()` — kontrola stavu pomocí `GET /readyz` včetně latence.
+  `expiresAtUnix` již uplynul nebo jejichž `createdAtUnix` je starší než mez
+  retence. Nejprve provede početní dotaz, aby řídicí panel mohl zobrazit skutečné
+  počty.
+- `checkQdrantHealth()` — kontrola stavu pomocí `GET /readyz` s měřením latence.
 
-Uživatelské rozhraní nastavení zpřístupňuje konfiguraci Qdrantu, kontrolu stavu, test
-sémantického vyhledávání a čištění na kartě **Engine** stránky `/dashboard/memory`.
-Od verze v3.8.6 jsou zapojeny všechny odpovídající trasy v `src/app/api/settings/qdrant/`:
+Uživatelské rozhraní nastavení zpřístupňuje konfiguraci Qdrantu, kontrolu stavu,
+test sémantického vyhledávání a čištění na **kartě Engine** stránky
+`/dashboard/memory`. Odpovídající routy v `src/app/api/settings/qdrant/` jsou
+od verze v3.8.6 všechny zapojené:
 
-| Trasa                                   | Metoda        | Popis                                   |
-| --------------------------------------- | ------------- | --------------------------------------- |
-| `/api/settings/qdrant`                  | `GET` / `PUT` | Načtení / aktualizace nastavení Qdrantu |
-| `/api/settings/qdrant/health`           | `GET`         | Kontrola dostupnosti + latence          |
-| `/api/settings/qdrant/search`           | `POST`        | Test sémantického vyhledávání           |
-| `/api/settings/qdrant/cleanup`          | `POST`        | Odstranění expirovaných / starých bodů  |
-| `/api/settings/qdrant/embedding-models` | `GET`         | Seznam dostupných embeddingových modelů |
+| Route                                   | Metoda        | Popis                                  |
+| --------------------------------------- | ------------- | -------------------------------------- |
+| `/api/settings/qdrant`                  | `GET` / `PUT` | Čtení / aktualizace nastavení Qdrantu  |
+| `/api/settings/qdrant/health`           | `GET`         | Kontrola dostupnosti + latence         |
+| `/api/settings/qdrant/search`           | `POST`        | Test sémantického vyhledávání          |
+| `/api/settings/qdrant/cleanup`          | `POST`        | Odstranění prošlých / starých bodů     |
+| `/api/settings/qdrant/embedding-models` | `GET`         | Výpis dostupných modelů pro embeddingy |
 
 **Poznámky k chování (co očekávat):**
 
-- **Výběr enginu** — povolením Qdrantu na kartě Engine se Qdrant stane primárním
-  úložištěm (nastaví `memoryVectorStore="qdrant"`); zakázáním se hodnota obnoví na `"auto"` (#5597).
-- **Bez zpětného doplnění** — do Qdrantu se zapisují pouze paměti vytvořené/aktualizované
-  **po** jeho povolení (duální zápis typu fire-and-forget). Již existující paměti SQLite se
-  **nemigrují**; „Reindex Now“ znovu sestaví pouze index sqlite-vec, nikoli Qdrant.
-- **Rozměr vektorů se zjišťuje automaticky** ze skutečného embeddingu při prvním použití —
-  není nutné vyplňovat žádné pole rozměru. Změna embeddingového modelu po vytvoření kolekce
-  se **nezpracovává** automaticky: existující kolekce zůstane beze změny, zápisy/vyhledávání
-  s neodpovídajícím rozměrem selžou a použije se záložní sqlite-vec. Chcete-li změnit
-  embedder, vytvořte kolekci znovu (pod novým názvem nebo ji v Qdrantu odstraňte).
-- **Metrika vzdálenosti** — vždy **Cosine** (pevně zakódováno při vytváření kolekce;
-  nelze konfigurovat).
+- **Výběr enginu** — povolení Qdrantu na kartě Engine z něj učiní primární
+  úložiště (nastaví `memoryVectorStore="qdrant"`); zakázání hodnotu resetuje na `"auto"` (#5597).
+- **Bez zpětného naplnění** — do Qdrantu se zapisují pouze vzpomínky vytvořené nebo
+  aktualizované **po** jeho povolení (fire-and-forget duální zápis). Předchozí vzpomínky
+  v SQLite se **nemigrují**; „Reindexovat nyní“ znovu sestaví pouze index sqlite-vec,
+  nikoli Qdrant.
+- **Dimenze vektoru se automaticky zjistí** ze skutečného embeddingu při prvním použití —
+  není k dispozici žádné pole s dimenzí, které by bylo nutné vyplnit. Změna modelu
+  embeddingu po vytvoření kolekce se **nezpracovává automaticky**: stávající kolekce
+  zůstane beze změny, zápisy a vyhledávání s neodpovídající dimenzí selžou a použije se
+  záložní sqlite-vec. Chcete-li přepnout embedding, vytvořte kolekci znovu (s novým
+  názvem nebo jejím odstraněním v Qdrantu).
+- **Metrika vzdálenosti** — vždy **Cosine** (při vytváření kolekce je pevně nastavena;
+  nelze ji konfigurovat).
 - **Ověřování** — pouze klíč API (odesílá se v hlavičce `api-key`; u neověřovaného
-  lokálního Dockeru je volitelný). JWT/RBAC se nepoužívají.
-- **Konfigurační pole** — uživatelské rozhraní zpřístupňuje `host`, `port`, `collection`, `embeddingModel`,
-  `apiKey`. `vectorSize` / `hnswEfConstruct` jsou dostupné pouze prostřednictvím prostředí/DB
-  a `vectorSize` se k vytvoření kolekce nepoužívá (rozměr se získá z embeddingu).
+  lokálního Dockeru je volitelné). JWT/RBAC se nepoužívá.
+- **Konfigurační pole** — uživatelské rozhraní zpřístupňuje `host`, `port`, `collection`,
+  `embeddingModel`, `apiKey`. `vectorSize` / `hnswEfConstruct` jsou pouze v prostředí/databázi
+  a `vectorSize` se při vytváření kolekce nepoužívá (dimenze pochází z embeddingu).
 
-### Kvantizace vektorů (int8 — volitelná, oba backendy)
+### Vektorová kvantizace (int8 — volitelná, oba backendy)
 
 Oba vektorové backendy podporují **volitelnou kvantizaci int8**, která snižuje paměťovou
-náročnost uložených vektorů (přibližně 4× menší než Float32) za cenu mírného snížení
-úspěšnosti vyhledávání. U obou je ve výchozím nastavení **vypnutá** — vektory si zachovávají
-plnou přesnost, pokud není výslovně povolena.
+náročnost uložených vektorů (přibližně 4× menší než Float32) za cenu mírného zhoršení
+úplnosti výsledků. Ve výchozím nastavení je **vypnutá** u obou backendů — vektory zůstávají
+v plné přesnosti, dokud ji výslovně nepovolíte.
 
-| Backend    | Nastavení                             | Typ                            | Výchozí hodnota | Kde se načítá                                               |
-| ---------- | ------------------------------------- | ------------------------------ | --------------- | ----------------------------------------------------------- |
-| Qdrant     | `qdrantQuantization` (klíč DB)        | `"none" \| "int8" \| "binary"` | `"none"`        | `src/lib/memory/qdrant.ts::normalizeQdrantConfig()`         |
-| sqlite-vec | `MEMORY_VEC_QUANTIZATION` (prostředí) | `"none" \| "int8"`             | `"none"`        | `src/lib/memory/vectorStore.ts::requestedVecQuantization()` |
+| Backend    | Nastavení                       | Typ                            | Výchozí hodnota | Kde se čte                                                  |
+| ---------- | ------------------------------- | ------------------------------ | --------------- | ----------------------------------------------------------- |
+| Qdrant     | `qdrantQuantization` (klíč DB)  | `"none" \| "int8" \| "binary"` | `"none"`        | `src/lib/memory/qdrant.ts::normalizeQdrantConfig()`         |
+| sqlite-vec | `MEMORY_VEC_QUANTIZATION` (env) | `"none" \| "int8"`             | `"none"`        | `src/lib/memory/vectorStore.ts::requestedVecQuantization()` |
 
-- **Qdrant** se konfiguruje pro každou instanci pomocí klíče nastavení
-  `qdrantQuantization` (zpřístupněného jako pole `quantization` v `PUT /api/settings/qdrant`).
-  Při hodnotě `"int8"` požádá `buildQuantizationConfig()` o skalární kvantizaci
-  (`always_ram`, kvantil `0.99`) a vyhledávání povolí `rescore: true`, aby
-  vektory s plnou přesností zpřesnily sadu kandidátů int8.
-- Kvantizace **sqlite-vec** se nastavuje **pouze prostřednictvím prostředí** (nejde
-  o nastavení DB): nastavením `MEMORY_VEC_QUANTIZATION=int8` se lokální vektory uloží
-  jako sloupec `int8[dim]` prostřednictvím `vec_quantize_int8(?, 'unit')`. Zvolený režim
-  je zahrnut do `embedding_signature` (přípona `:int8`), takže přepnutí režimu vyvolá
-  úplnou reindexaci tabulky `vec_memories` — stejnou cestou líného zpětného doplnění,
-  která se používá při změně embeddingového modelu.
+- **Qdrant** se konfiguruje pro každou instanci prostřednictvím klíče nastavení
+  `qdrantQuantization` (vystaveného jako pole `quantization` v `PUT /api/settings/qdrant`). Když
+  má hodnotu `"int8"`, `buildQuantizationConfig()` vyžaduje skalární kvantizaci
+  (`always_ram`, kvantil `0.99`) a vyhledávání povolí `rescore: true`, aby vektory
+  s plnou přesností zpřesnily kandidátní množinu int8.
+- Kvantizace **sqlite-vec** je **pouze v prostředí** (nejde o nastavení DB): nastavte
+  `MEMORY_VEC_QUANTIZATION=int8`, aby se lokální vektory ukládaly jako sloupec
+  `int8[dim]` prostřednictvím `vec_quantize_int8(?, 'unit')`. Zvolený režim se zahrne do
+  `embedding_signature` (příponou `:int8`), takže přepnutí režimu spustí úplné
+  přeindexování tabulky `vec_memories` — stejnou cestou odloženého zpětného naplnění,
+  která se používá při změně modelu embeddingu.
 
 ## Typy paměti
 
@@ -708,16 +709,16 @@ Modul `extraction.ts` (`src/lib/memory/extraction.ts`) používá **porovnáván
 
 ### Výchozí kategorie vzorů
 
-| Kategorie           | Příklad vzoru                                                     | Zachycuje                         |
-| ------------------- | ----------------------------------------------------------------- | --------------------------------- |
-| PREFERENCE_PATTERNS | `"Preferuji <X>"`, `"Mám rád/a <X>"`, `"Nesnáším <X>"`            | Uživatelské preference            |
-| DECISION_PATTERNS   | `"Použiji <X>"`, `"Rozhodl/a jsem se <X>"`, `"Zvolil/a jsem <X>"` | Rozhodnutí uživatele (epizodická) |
-| PATTERN_PATTERNS    | `"Obvykle <X>"`, `"Vždy <X>"`, `"Nikdy <X>"`                      | Trvalé vzorce chování             |
+| Kategorie           | Příklad vzoru                                               | Zachycuje                           |
+| ------------------- | ----------------------------------------------------------- | ----------------------------------- |
+| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | Uživatelské preference              |
+| DECISION_PATTERNS   | `"I'll use <X>"`, `"I decided to <X>"`, `"I went with <X>"` | Uživatelská rozhodnutí (epizodická) |
+| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | Trvalé vzorce chování               |
 
 ### Příklady vzorů (zjednodušené)
 
 ```ts
-// Ze souboru src/lib/memory/extraction.ts
+// Ze src/lib/memory/extraction.ts
 const PREFERENCE_PATTERNS = [
   /\bI\s+(?:really\s+)?prefer\s+([^.,\n]+)/gi,
   /\bI\s+(?:really\s+)?like\s+([^.,\n]+)/gi,
@@ -734,32 +735,30 @@ const PATTERN_PATTERNS = [/\bI\s+usually\s+([^.,\n]+)/gi, /\bI\s+always\s+([^.,\
 
 Když uživatel řekne:
 
-> "Preferuji TypeScript. Pro tento projekt použiji Postgres. Vždy před odesláním změn vytvořím commit. Nemám rád/a Python."
+> "Dávám přednost TypeScriptu. Pro tento projekt použiji Postgres. Před odesláním vždy vytvořím commit. Nemám rád Python."
 > Extrakce vytvoří 4 vzpomínky:
 >
-> | Klíč                                 | Kategorie  | Typ      | Obsah                                 |
-> | ------------------------------------ | ---------- | -------- | ------------------------------------- |
-> | `preference:typescript`              | preference | factual  | "TypeScript"                          |
-> | `decision:postgres_for_this_project` | decision   | episodic | "Postgres pro tento projekt"          |
-> | `pattern:commit_before_pushing`      | pattern    | factual  | "vytvořit commit před odesláním změn" |
-> | `preference:python`                  | preference | factual  | "Python"                              |
+> | Klíč                                 | Kategorie  | Typ      | Obsah                       |
+> | ------------------------------------ | ---------- | -------- | --------------------------- |
+> | `preference:typescript`              | preference | factual  | "TypeScript"                |
+> | `decision:postgres_for_this_project` | decision   | episodic | "Postgres for this project" |
+> | `pattern:commit_before_pushing`      | pattern    | factual  | "commit before pushing"     |
+> | `preference:python`                  | preference | factual  | "Python"                    |
 
-### Limity extrakce
+### Omezení extrakce
 
-Aby se zabránilo nekontrolované extrakci, platí následující limity:
+Aby se zabránilo nekontrolované extrakci, platí následující omezení:
 
 | Minimální délka obsahu | 3 znaky |
 | Maximální délka obsahu | 500 znaků |
 
-### Kdy extrakci vypnout
+### Kdy extrakci zakázat
 
-Extrakce se spouští automaticky vždy, když je povolena paměť; neexistuje žádný samostatný
-přepínač pouze pro extrakci. Chcete-li ji vypnout, zakažte paměť úplně (`enabled: false`
-prostřednictvím `PUT /api/settings/memory`). Zvažte to v následujících případech:
+Extrakce se spouští automaticky vždy, když je povolena paměť; neexistuje samostatný přepínač pouze pro extrakci. Chcete-li ji vypnout, zakažte paměť jako celek (`enabled: false` prostřednictvím `PUT /api/settings/memory`). Zvažte to v následujících případech:
 
-- Máte velký objem zpráv a náklady na extrakci nejsou zanedbatelné
+- Máte vysoký objem zpráv a náklady na extrakci nejsou zanedbatelné
 - Vaše konverzace jsou převážně dočasné (chat, ladění) a nemají dlouhodobou hodnotu
-- Kontext již zachycujete prostřednictvím vlastních pluginů
+- Kontext již zachycujete pomocí vlastních pluginů
 
 ---
 

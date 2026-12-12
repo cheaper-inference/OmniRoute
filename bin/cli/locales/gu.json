@@ -1,6 +1,5 @@
 {
   "common": {
-    "positiveIntegerRequired": "મર્યાદા સકારાત્મક પૂર્ણાંક હોવી જોઈએ.",
     "error": "ભૂલ: {message}",
     "serverOffline": "OmniRoute સર્વર ઑફલાઇન છે. તેને આ કમાન્ડથી શરૂ કરો: omniroute serve",
     "authRequired": "પ્રમાણીકરણ જરૂરી છે. OMNIROUTE_API_KEY સેટ કરો અથવા આ કમાન્ડ ચલાવો: omniroute setup",
@@ -13,7 +12,9 @@
     "dryRun": "[dry-run] {action} કરાશે",
     "cancelled": "રદ કરવામાં આવ્યું.",
     "jsonOpt": "JSON તરીકે આઉટપુટ કરો",
-    "yesOpt": "પુષ્ટિકરણ પ્રોમ્પ્ટ છોડો"
+    "yesOpt": "પુષ્ટિકરણ પ્રોમ્પ્ટ છોડો",
+    "positiveIntegerRequired": "મર્યાદા સકારાત્મક પૂર્ણાંક હોવી જોઈએ.",
+    "starHint": "★ OmniRoute મફત છે. જો તે મદદ કરે છે, તો સ્ટાર અન્ય લોકોને તે શોધવામાં મદદ કરે છે: {url}"
   },
   "setup": {
     "title": "OmniRoute સેટઅપ",
@@ -185,6 +186,18 @@
       "provider": "પ્રોવાઇડર ID દ્વારા ફિલ્ટર કરો",
       "check": "નવી વિનંતી માટે ક્વોટા ઉપલબ્ધ છે કે કેમ તે બતાવો"
     },
+    "agy": {
+      "description": "સ્થાનિક રીતે સાઇન-ઇન થયેલ એન્ટિગ્રેવિટી CLI એકાઉન્ટ માટે ક્વોટા બતાવો",
+      "json": "મૂળ ક્વોટા પ્રતિભાવને JSON તરીકે લખો",
+      "error": {
+        "output": "એન્ટિગ્રેવિટી ઉપયોગ ટેક્સ્ટ અને JSON સપોર્ટ કરે છે. JSON માટે --output json નો ઉપયોગ કરો.",
+        "timeout_value": "એન્ટિગ્રેવિટી વપરાશ માટે મિલીસેકન્ડ્સમાં હકારાત્મક --timeout જરૂરી છે.",
+        "not_found": "એન્ટિગ્રેવિટી CLI (agy) PATH પર મળી નથી. તેને https://antigravity.google/docs/cli/tutorial પર ઇન્સ્ટોલ કરો",
+        "timeout": "એન્ટિગ્રેવિટી ક્વોટા લુકઅપનો સમય સમાપ્ત થયો.",
+        "execution": "એજી ઉપયોગ ચલાવી શકાયો નથી. {message}",
+        "signal": "agy વપરાશ {signal} દ્વારા વિક્ષેપિત થયો હતો."
+      }
+    },
     "logs": {
       "description": "વિનંતી કૉલ લૉગ્સ બતાવો",
       "limit": "પરત કરવાની લૉગ એન્ટ્રીઓની સંખ્યા (ડિફૉલ્ટ: 100)",
@@ -287,6 +300,7 @@
     "retentionOpt": "માત્ર છેલ્લા N બૅકઅપ્સ રાખો",
     "passphrasePrompt": "એન્ક્રિપ્શન પાસફ્રેઝ:",
     "noPassphrase": "એન્ક્રિપ્ટેડ બૅકઅપ માટે પાસફ્રેઝ જરૂરી છે.",
+    "restoreDecryptFailed": "બેકઅપ {name} ને ડિક્રિપ્ટ કરી શકાયું નથી (ખોટો પાસફ્રેઝ અથવા ક્ષતિગ્રસ્ત ફાઇલ); કંઈપણ બદલાયું ન હતું.",
     "cloudFailed": "ચેતવણી: ક્લાઉડ અપલોડ નિષ્ફળ ગયું. સ્થાનિક બૅકઅપ સાચવવામાં આવ્યો.",
     "cloudUploaded": "ક્લાઉડ બૅકઅપ અપલોડ થયો: {url}",
     "auto": {
@@ -939,7 +953,31 @@
   "radar": {
     "description": "સ્થાનિક Radar કૅટલૉગ ફીડ્સનું નિરીક્ષણ અને સમન્વય કરો",
     "status": "સ્થાનિક Radar સેટિંગ્સ અને ફીડ કૅશની સ્થિતિ બતાવો",
-    "sync": "સ્થાનિક સર્વર મારફતે કૅટલૉગ, રેફરલ્સ, ઑફર્સ અને Intel સમન્વયિત કરો"
+    "sync": "સ્થાનિક સર્વર મારફતે કૅટલૉગ, રેફરલ્સ, ઑફર્સ અને Intel સમન્વયિત કરો",
+    "star": {
+      "description": "GitHub સાથે અનલૉક કરો",
+      "statusOption": "સ્થાનિક રડાર સ્ટાર સ્થિતિ બતાવો",
+      "forgetOption": "સાચવેલ રડાર સ્ટાર અધિકૃતતા સાફ કરો",
+      "recheckOption": "સાચવેલ GitHub લોગિનનો ઉપયોગ કરીને સ્ટાર માટે તપાસો",
+      "jsonOption": "પરિણામ JSON તરીકે છાપો",
+      "prompt": "GitHub સાથે અનલૉક કરો. {verificationUri} પર {userCode} દાખલ કરો.",
+      "unlocked": "@{login} તરીકે અનલૉક કર્યું. તારા માટે આભાર.",
+      "unlockedStatus": "રડાર અનલોક છે.",
+      "locked": "રડાર લોક છે. તેને અનલૉક કરવા માટે omniroute રડાર સ્ટાર ચલાવો.",
+      "announced": "રડારને {enforceAfter} તરફથી GitHub સ્ટારની જરૂર પડશે.",
+      "notRequired": "રડારને હાલમાં GitHub સ્ટારની જરૂર નથી.",
+      "forgotten": "રડાર સ્ટાર અધિકૃતતા સાફ.",
+      "not_starred": "અમે હજી તમારો સ્ટાર શોધી શક્યા નથી. રીપોઝીટરીને સ્ટાર કરો, પછી ફરી તપાસો.",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, ની મુલાકાત લો પછી omniroute રડાર સ્ટાર --recheck ચલાવો.",
+      "expired": "GitHub અધિકૃતતા સમાપ્ત. આદેશ ફરીથી ચલાવો.",
+      "denied": "GitHub અધિકૃતતા નકારી હતી.",
+      "tryLater": "રડાર સ્ટાર ચકાસણી અસ્થાયી રૂપે અનુપલબ્ધ છે. પછીથી ફરી પ્રયાસ કરો.",
+      "tokenInvalid": "ઓમ્નીરાઉટ રડાર સ્ટાર સાથે ફરીથી GitHub અધિકૃત કરો.",
+      "notConfigured": "GitHub લૉગિન સ્થાનિક સર્વર પર ગોઠવેલ નથી.",
+      "loginRequired": "GitHub અધિકૃત કરવા માટે ઓમ્નીરાઉટ રડાર સ્ટાર ચલાવો.",
+      "conflictingOptions": "--status, --forget, અથવા --recheck માંથી માત્ર એક પસંદ કરો.",
+      "error": "રડાર સ્ટાર અનલોક પૂર્ણ કરી શકાયું નથી."
+    }
   },
   "resilience": {
     "description": "સ્થિતિસ્થાપકતા મિકેનિઝમ્સનું નિરીક્ષણ અને સંચાલન કરો",
@@ -973,7 +1011,8 @@
       "description": "રેઝિલિયન્સ રૂપરેખાંકન મેનેજ કરો",
       "threshold": "નિષ્ફળતાની સીમા",
       "resetTimeout": "રીસેટ સમયસમાપ્તિ ms માં",
-      "baseCooldown": "મૂળ કૂલડાઉન ms માં"
+      "baseCooldown": "મૂળ કૂલડાઉન ms માં",
+      "p2cLatencyWeight": "p2c લેટન્સી વેઇટ, 0 (બંધ) થી 20"
     }
   },
   "nodes": {
@@ -1198,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "જ્યારે OmniRoute કન્ટેનરમાં ચાલે છે અને લક્ષ્ય યજમાનમાંથી માઉન્ટ થયેલ નથી ત્યારે પણ રૂપરેખા લખો",
+      "unknownTool": "અજ્ઞાત સાધન: {tool}. સપોર્ટેડ: {tools}.",
+      "unreadable": "{path}: {reason} વાંચી શકાયું નથી. કશું બદલાયું ન હતું. ફાઇલને ઠીક કરો અથવા તેને હાથથી સંપાદિત કરો.",
+      "failed": "ક્લાયંટ રૂપરેખાંકન અપડેટ કરી શકાયું નથી: {reason}"
+    },
     "contexts": {
       "description": "સર્વર કોન્ટેક્સ્ટ/પ્રોફાઇલ મેનેજ કરો (ઉમેરો, વાપરો, સૂચિ જુઓ, બતાવો, દૂર કરો, નામ બદલો, નિકાસ કરો, આયાત કરો)"
+    },
+    "disconnect": {
+      "description": "OmniRoute ચલાવ્યા વિના ક્લાયન્ટને તેના પોતાના પ્રદાતા તરફ પાછા નિર્દેશ કરો (ક્લાઉડ કોડ, Codex)",
+      "alreadyDisconnected": "{tool} OmniRoute સાથે જોડાયેલ નથી. બદલવા માટે કંઈ નથી.",
+      "done": "OmniRoute થી {tool} ડિસ્કનેક્ટ કર્યું. અપડેટ કરેલ: {files}",
+      "noBaseline": "OmniRoute પહેલાંનો કોઈ બેકઅપ મળ્યો ન હતો, તેથી OmniRoute સેટિંગ્સ પુનઃસ્થાપિત કરવાને બદલે દૂર કરવામાં આવી હતી.",
+      "direct": "{tool} હવે તમારી પોતાની સાઇન-ઇન અથવા પ્રદાતા કીનો સીધો ઉપયોગ કરે છે. તેની વિનંતીઓ OmniRoute ના બજેટ, મુખ્ય નીતિઓ અને વિનંતી લૉગને છોડી દે છે અને તમારા પ્રદાતા એકાઉન્ટમાં બિલ કરવામાં આવે છે.",
+      "reconnectHint": "પાછા સ્વિચ કરવા માટે, ચલાવો: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "CLI પ્રદર્શન ભાષા મેનેજ કરો",
@@ -1213,6 +1266,14 @@
       "unknown": "અજ્ઞાત ભાષા કોડ: {code}. ઉપલબ્ધ કોડ જોવા માટે 'omniroute config lang list' ચલાવો.",
       "alreadySet": "ભાષા પહેલેથી જ {code} પર સેટ છે.",
       "envHint": "સૂચન: તમે તમારા એન્વાયર્નમેન્ટમાં OMNIROUTE_LANG={code} પણ સેટ કરી શકો છો."
+    },
+    "reconnect": {
+      "description": "ક્લાયન્ટને કનેક્ટ કરતી વખતે સાચવેલ સેટિંગ્સ સાથે OmniRoute પર પાછા નિર્દેશિત કરો ( OmniRoute સાથે કામ બંધ થઈ ગયું છે)",
+      "alreadyConnected": "{tool} પહેલેથી જ OmniRoute સાથે જોડાયેલ છે. બદલવા માટે કંઈ નથી.",
+      "noSnapshot": "OmniRoute સાથે જોડાયેલ {tool} નું કોઈ બેકઅપ મળ્યું નથી. તેને ડેશબોર્ડ (CLI કોડ) થી અથવા તેની સાથે ફરીથી કનેક્ટ કરો: omniroute config set {toolId}",
+      "done": "{createdAt} પર સાચવેલ સેટિંગ્સ સાથે {tool} ને OmniRoute સાથે ફરીથી કનેક્ટ કર્યું. અપડેટ કરેલ: {files}",
+      "missingKey": "{tool} માટે કોઈ સાચવેલ OmniRoute કી મળી નથી. તમારી OmniRoute API કીનો ઉપયોગ કરતા પહેલા OPENAI_API_KEY ને સેટ કરો.",
+      "startHint": "ક્લાયંટનો ઉપયોગ કરતા પહેલા OmniRoute શરૂ કરો: જ્યાં સુધી ગેટવે પહોંચી ન જાય ત્યાં સુધી તેની વિનંતીઓ નિષ્ફળ જાય છે."
     }
   },
   "completion": {
@@ -1260,7 +1321,15 @@
     "repair": "રનટાઇમ ડિરેક્ટરીમાં નેટિવ ડિપેન્ડન્સીઓ ફરીથી ઇન્સ્ટૉલ કરો",
     "repair_force": "માન્ય હોય તો પણ બળજબરીથી ફરીથી ઇન્સ્ટૉલ કરો",
     "clean": "રનટાઇમ ડિરેક્ટરી દૂર કરો (ડિસ્ક જગ્યા ખાલી કરે છે)",
-    "clean_yes": "પુષ્ટિ છોડો"
+    "clean_yes": "પુષ્ટિ છોડો",
+    "agy": {
+      "description": "ઇન્સ્ટોલ કરેલ એન્ટિગ્રેવિટી CLI તેના સત્તાવાર અપડેટરનો ઉપયોગ કરીને અપડેટ કરો",
+      "error": {
+        "not_found": "એન્ટિગ્રેવિટી CLI (agy) PATH પર મળી નથી. પહેલા તેને ઇન્સ્ટોલ કરો: https://antigravity.google/docs/cli/tutorial",
+        "execution": "agy અપડેટ ચલાવી શકાયું નથી: {message}",
+        "signal": "agy અપડેટ {signal} દ્વારા વિક્ષેપિત કરવામાં આવ્યું હતું."
+      }
+    }
   },
   "repl": {
     "description": "LLM સાથે ઇન્ટરેક્ટિવ મલ્ટિ-ટર્ન REPL",
@@ -1280,10 +1349,12 @@
     "scaffold": "નવા પ્લગઇન માટે બોઇલરપ્લેટ સ્કેફોલ્ડ કરો"
   },
   "launch": {
-    "description": "OmniRoute તરફ નિર્દેશિત Claude Code લૉન્ચ કરો (સ્થાનિક અથવા રિમોટ, --profile સાથે)",
+    "description": "OmniRoute તરફ નિર્દેશિત AI કોડિંગ ટૂલ લૉન્ચ કરો: omniroute launch <tool> (કોઈ ટૂલનું નામ ન આપ્યું હોય ત્યારે Claude Code)",
     "token": "Claude ક્લાયન્ટે મોકલવાનો ટોકન (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute {port} પર પહોંચી શકાય તેમ નથી. તેને 'omniroute serve' વડે શરૂ કરો.",
-    "notFound": "'claude' CLI PATH માં મળ્યું નથી."
+    "notFound": "'claude' CLI PATH માં મળ્યું નથી.",
+    "toolsHelp": "કોડિંગ ટૂલ લોંચ કરો (ગેટવેને સ્વતઃ-પ્રારંભ કરો, તમારા કનેક્ટેડ પ્રદાતાઓ પાસેથી મોડેલ સૂચિ): ઓમ્નીરાઉટ લોન્ચ <tool> [વિકલ્પો] [-- toolArgs...] omniroute લૉન્ચ --list સૂચિ લૉન્ચ કરી શકાય તેવા ટૂલ્સ omniroute લૉન્ચ <tool> --help વિકલ્પો ટૂલ લૉન્ચ (--model, --all-models ટૂલ સાથે શરૂ કરો ... ઉપરના વિકલ્પો (નાપસંદ).",
+    "gatewayDescription": "ગેટવેનું નિરીક્ષણ કરો અથવા તેને નિયંત્રિત કરો કે જે ઑમ્નીરૂટ લૉન્ચ શરૂ થયું હતું"
   },
   "run": {
     "description": "OmniRoute મારફતે સમર્થિત CLI લક્ષ્ય લૉન્ચ કરો"

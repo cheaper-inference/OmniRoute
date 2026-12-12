@@ -4,91 +4,81 @@
 
 ---
 
-title: "OmniRoute 架构"
-version: 3.8.40
-lastUpdated: 2026-06-28
----
-
-# OmniRoute 架构
-
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
----
-
-_最后更新：2026-06-28_
+🌐 **语言：** 🇺🇸 [英语](./ARCHITECTURE.md) | 🇪🇹 [阿姆哈拉语](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [阿拉伯语](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [阿塞拜疆语](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [保加利亚语](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [孟加拉语](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [波斯尼亚语](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [捷克语](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [丹麦语](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [德语](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [希腊语](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [西班牙语](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [爱沙尼亚语](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [波斯语](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [芬兰语](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [法语](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [爱尔兰语](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [古吉拉特语](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [豪萨语](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [希伯来语](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [印地语](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [克罗地亚语](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [匈牙利语](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [亚美尼亚语](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [印度尼西亚语](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [伊博语](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [意大利语](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日语](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [格鲁吉亚语](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [高棉语](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [卡纳达语](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [韩语](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [立陶宛语](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [拉脱维亚语](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [马拉雅拉姆语](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [马拉地语](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [马来语](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [马耳他语](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [缅甸语](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [尼泊尔语](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [荷兰语](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [挪威语](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [奥迪亚语](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [旁遮普语](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [菲律宾语](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [波兰语](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [葡萄牙语（葡萄牙）](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [葡萄牙语（巴西）](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [罗马尼亚语](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [俄语](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [僧伽罗语](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [斯洛伐克语](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [斯洛文尼亚语](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [塞尔维亚语](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [瑞典语](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [斯瓦希里语](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [泰米尔语](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [泰卢固语](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [泰语](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [土耳其语](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [乌克兰语](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [乌尔都语](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [乌兹别克语](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [越南语](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [约鲁巴语](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文（简体）](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文（繁体）](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## 执行摘要
 
-OmniRoute是基于Next.js构建的本地AI路由网关和仪表板。它提供单个 OpenAI 兼容端点 (`/v1/*`)，并通过转换、回退、令牌刷新和使用跟踪在多个上游提供者之间路由流量。
+OmniRoute 是一个基于 Next.js 构建的本地 AI 路由网关和控制面板。
+它提供单一的 OpenAI 兼容端点（`/v1/*`），并通过转换、回退、令牌刷新和用量跟踪，将流量路由到多个上游提供者。
 
-核心能力：
+核心功能：
 
-- 用于CLI/tools的 OpenAI 兼容API表面（394 个提供程序，159 个执行程序模块）
-- 跨提供者格式的Request/response翻译
-- 模型组合后备（多模型序列）
-- 结构化组合步骤 (`provider + model + connection`)，运行时按`compositeTiers`排序
-- 账户级回退（每个提供者多个账户）
-- 主聊天路径中的配额预检和配额感知P2C帐户选择
-- OAuth + API 密钥提供者连接管理（27 个OAuth提供者模块）
-- 通过`/v1/embeddings`嵌入生成（18 个提供者）
-- 通过`/v1/images/generations`生成图像（10 个+提供者，20 个+模型）
-- 通过`/v1/audio/transcriptions`进行音频转录（18 个提供者）
-- 通过`/v1/audio/speech`进行文本转语音（24 个内置提供者）
-- 通过`/v1/videos/generations`生成视频 (ComfyUI + SD WebUI)
-- 通过`/v1/music/generations` (ComfyUI) 生成音乐
-- 通过`/v1/search`进行网络搜索（20 个提供者）
-- 通过`/v1/moderations`进行审核
-- 通过`/v1/rerank`重新排名
-- 考虑标签解析（`<think>...</think>`）用于推理模型
-- 响应清理以实现严格的OpenAI SDK兼容性
-- 角色规范化（开发者→系统、系统→用户）以实现跨提供者兼容性
+- 面向 CLI/工具的 OpenAI 兼容 API 接口（477 个提供者，159 个执行器模块）
+- 跨提供者格式的请求/响应转换
+- 模型组合回退（多模型序列）
+- 结构化组合步骤（`provider + model + connection`），通过 `compositeTiers` 在运行时排序
+- 账户级回退（每个提供者支持多个账户）
+- 主聊天路径中的配额预检查和感知配额的 P2C 账户选择
+- OAuth + API 密钥提供者连接管理（27 个 OAuth 提供者模块）
+- 通过 `/v1/embeddings` 生成嵌入（18 个提供者）
+- 通过 `/v1/images/generations` 生成图像（10+ 个提供者，20+ 个模型）
+- 通过 `/v1/audio/transcriptions` 进行音频转录（18 个提供者）
+- 通过 `/v1/audio/speech` 进行文本转语音（24 个内置提供者）
+- 通过 `/v1/videos/generations` 生成视频（ComfyUI + SD WebUI）
+- 通过 `/v1/music/generations` 生成音乐（ComfyUI）
+- 通过 `/v1/search` 进行 Web 搜索（20 个提供者）
+- 通过 `/v1/moderations` 进行内容审核
+- 通过 `/v1/rerank` 进行重排序
+- 为推理模型解析思考标签（`<think>...</think>`）
+- 响应清理，以严格兼容 OpenAI SDK
+- 角色规范化（developer→system、system→user），以实现跨提供者兼容
 - 结构化输出转换（json_schema → Gemini responseSchema）
-- 提供者、密钥、别名、组合、设置、定价的本地持久性（122 个DB模块）
-- Usage/cost跟踪和请求记录
-- 用于multi-device/state同步的可选云同步
-- IP allowlist/blocklist用于API访问控制
-- 预算管理思维（passthrough/auto/custom/adaptive）
+- 提供者、密钥、别名、组合、设置和定价的本地持久化（122 个数据库模块）
+- 用量/成本跟踪和请求日志记录
+- 可选的云同步，用于多设备/状态同步
+- 用于 API 访问控制的 IP 允许列表/阻止列表
+- 思考预算管理（passthrough/auto/custom/adaptive）
 - 全局系统提示注入
 - 会话跟踪和指纹识别
-- 通过特定于提供者的配置文件增强每个帐户的速率限制
-- 提供者弹性的断路器模式
-- 通过互斥锁实现防雷群保护
-- 基于签名的请求重复数据删除缓存
+- 通过提供者专属配置文件实现的账户级增强速率限制
+- 用于提高提供者韧性的断路器模式
+- 通过互斥锁保护防止惊群效应
+- 基于签名的请求去重缓存
 - 领域层：成本规则、回退策略、锁定策略
-- 上下文中继：帐户轮换连续性的会话切换摘要
-- 域状态持久性（用于回退、预算、锁定、断路器的SQLite直写式缓存）
-- 用于集中请求评估的策略引擎（锁定→预算→后备）
-- 使用p50/p95/p99延迟聚合请求遥测
-- 通过`combo_execution_key` / `combo_step_id`组合目标遥测和历史组合目标健康状况
-- 用于端到端跟踪的关联ID (X-Request-Id)
-- 根据API密钥选择退出的合规性审核日志记录
-- LLM质量保证评估框架
-- 具有实时提供者断路器状态的健康仪表板
-- MCP服务器（110 个工具），具有 3 种传输方式 (stdio/SSE/Streamable HTTP)
-- A2A服务器（JSON-RPC 2.0 + SSE）具有技能和任务生命周期
-- 记忆系统（提取、注入、检索、总结）
-- 技能系统（注册中心、执行器、沙箱、内置技能）
-- 具有证书管理和DNS处理功能的MITM代理
+- Context Relay：用于确保账户轮换连续性的会话交接摘要
+- 领域状态持久化（用于回退、预算、锁定和断路器的 SQLite 写透缓存）
+- 用于集中式请求评估的策略引擎（锁定 → 预算 → 回退）
+- 请求遥测，支持 p50/p95/p99 延迟聚合
+- 组合目标遥测，以及通过 `combo_execution_key` / `combo_step_id` 记录的历史组合目标健康状况
+- 用于端到端追踪的关联 ID（X-Request-Id）
+- 合规审计日志记录，支持按 API 密钥选择退出
+- 用于 LLM 质量保证的评估框架
+- 健康状况控制面板，实时显示提供者断路器状态
+- MCP Server（110 个工具），支持 3 种传输方式（stdio/SSE/Streamable HTTP）
+- A2A Server（JSON-RPC 2.0 + SSE），支持技能和任务生命周期
+- 记忆系统（提取、注入、检索、摘要）
+- 技能系统（注册表、执行器、沙箱、内置技能）
+- 支持证书管理和 DNS 处理的 MITM 代理
 - 提示注入防护中间件
-- 使用 Caveman、 RTK、堆叠管道、压缩组合、语言包和分析来提示压缩管道
-- ACP （代理通信协议）注册表
-- 模块化OAuth提供程序（ `src/lib/oauth/providers/`下有 22 个单独的模块）
-- Uninstall/full-uninstall脚本
-- OAuth环境修复行动
-- 用于兼容 OpenAI 的WS客户端的WebSocket桥接器 (`/v1/ws`)
-- 同步令牌管理（issue/revoke、ETag 版本配置包下载）
-- GLM思维（`glmt`）一流提供者预设
-- 混合令牌计数（具有估计回退的提供者端`/messages/count_tokens` ）
-- 模型别名自动播种（启动时 30 个+跨代理方言标准化）
-- 通过SSRF防护、私有URL阻止和可配置重试进行安全出站提取
-- 使用可配置的`requestRetry`和`maxRetryIntervalSec`进行冷却感知聊天重试
-- 启动时使用Zod验证运行时环境
-- 具有分页、提供者CRUD事件和 SSRF 阻止的验证日志记录的合规性审核 v2
+- 提示压缩流水线，支持 Caveman、RTK、堆叠流水线、压缩组合、语言包和分析
+- ACP（Agent Communication Protocol）注册表
+- 模块化 OAuth 提供者（`src/lib/oauth/providers/` 下的 22 个独立模块）
+- 卸载/完整卸载脚本
+- OAuth 环境修复操作
+- 面向 OpenAI 兼容 WS 客户端的 WebSocket 桥接（`/v1/ws`）
+- 同步令牌管理（签发/撤销、支持 ETag 版本控制的配置包下载）
+- GLM Thinking（`glmt`）一等提供者预设
+- 混合令牌计数（提供者端 `/messages/count_tokens`，并在失败时回退到估算）
+- 模型别名自动播种（启动时进行 30+ 种跨代理方言规范化）
+- 安全的出站获取，支持 SSRF 防护、私有 URL 阻止和可配置重试
+- 感知冷却状态的聊天重试，支持可配置的 `requestRetry` 和 `maxRetryIntervalSec`
+- 启动时使用 Zod 进行运行时环境验证
+- 合规审计 v2，支持分页、提供者 CRUD 事件以及 SSRF 阻止验证日志记录
 
 主要运行时模型：
 
-- `src/app/api/*`下的Next.js应用程序路由同时实现仪表板APIs和兼容性APIs
-- `src/sse/*` + `open-sse/*`中的共享SSE/routing核心处理提供程序执行、转换、流式传输、回退和使用
+- `src/app/api/*` 下的 Next.js 应用路由同时实现控制面板 API 和兼容性 API
+- `src/sse/*` + `open-sse/*` 中的共享 SSE/路由核心负责提供者执行、转换、流式处理、回退和用量管理
 
 ## 参考架构图
 
@@ -519,11 +509,12 @@ FSM转换纳入 Auto Combo 的评分中，偏向于background/automation任务�
 - WebSocket 握手身份验证：`src/lib/ws/handshake.ts` — 通过 API 密钥或会话 Cookie 验证 WS 升级请求
 - 实时仪表板 WebSocket 身份验证：`src/server/ws/liveServer.ts` — Sidecar（端口 `LIVE_WS_PORT`）接受仪表板会话 Cookie，或持有管理作用域（`manage`/`admin`）的 Bearer API 密钥；仅限推理的密钥将被拒绝。其内部 `POST /__omniroute_event` 发布端点仅在不存在代理跳转标头（`x-forwarded-*`、`x-real-ip`、`forwarded`、`via`）时接受来自环回地址的对等端请求
 
-## 5) 云端同步
+## 5) 云同步
 
-- 调度器初始化：`src/lib/initCloudSync.ts`、`src/shared/services/initializeCloudSync.ts`、`src/shared/services/modelSyncScheduler.ts`
-- 周期任务：`src/shared/services/cloudSyncScheduler.ts`
-- 周期任务：`src/shared/services/modelSyncScheduler.ts`
+- 调度程序初始化：`src/lib/initCloudSync.ts`、`src/shared/services/initializeCloudSync.ts`、`src/shared/services/modelSyncScheduler.ts`
+- 定期任务：`src/shared/services/cloudSyncScheduler.ts`
+- 定期任务：`src/shared/services/modelSyncScheduler.ts`
+- 定期任务（按连接选择启用）：`src/shared/services/modelHealthCheckScheduler.ts` — 测试连接的模型，自动隐藏失败项，并且仅恢复由其自身隐藏的内容（`src/lib/db/modelHealthAutoHidden.ts`）
 - 控制路由：`src/app/api/sync/cloud/route.ts`
 
 ## 请求生命周期 (`/v1/chat/completions`)

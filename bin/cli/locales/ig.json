@@ -1,6 +1,5 @@
 {
   "common": {
-    "positiveIntegerRequired": "Oke ga-abụrịrị ọnụọgụ zuru ezu karịrị efu.",
     "error": "Njehie: {message}",
     "serverOffline": "Sava OmniRoute anọghị n'ịntanetị. Jiri nke a malite ya: omniroute serve",
     "authRequired": "Achọrọ njirimara. Tọọ OMNIROUTE_API_KEY ma ọ bụ mee: omniroute setup",
@@ -13,7 +12,9 @@
     "dryRun": "[dry-run] a ga-eme {action}",
     "cancelled": "Akagbuola.",
     "jsonOpt": "Wepụta dị ka JSON",
-    "yesOpt": "Mafee ajụjụ nkwenye"
+    "yesOpt": "Mafee ajụjụ nkwenye",
+    "positiveIntegerRequired": "Oke ga-abụrịrị ọnụọgụ zuru ezu karịrị efu.",
+    "starHint": "★ OmniRoute bụ n'efu. Ọ bụrụ na o nyere aka, kpakpando na-enyere ndị ọzọ aka ịchọta ya: {url}"
   },
   "setup": {
     "title": "Ntọala OmniRoute",
@@ -185,6 +186,18 @@
       "provider": "Jiri NJ provider nyochaa",
       "check": "Gosi ma oke dị maka arịrịọ ọhụrụ"
     },
+    "agy": {
+      "description": "Gosi oke maka akaụntụ Antigravity CLI abanyela na mpaghara",
+      "json": "Dee nzaghachi oke ala dịka JSON",
+      "error": {
+        "output": "Ojiji antigravity na-akwado ederede na JSON. Jiri --output json maka JSON.",
+        "timeout_value": "Ojiji antigravity chọrọ --timeout dị mma na milliseconds.",
+        "not_found": "Achọghị CLI Antigravity (agy) na PATH. Wụnye ya na https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Nleba anya oke antigravity agwụla.",
+        "execution": "Enweghị ike iji ike eme ihe. {message}",
+        "signal": "{signal} kwụsịrị ojiji agy."
+      }
+    },
     "logs": {
       "description": "Gosi ndekọ oku arịrịọ",
       "limit": "Ọnụọgụ ndenye ndekọ a ga-eweghachi (ndabara: 100)",
@@ -287,6 +300,7 @@
     "retentionOpt": "Debe naanị ndabere N ikpeazụ",
     "passphrasePrompt": "Okwuntughe izochi data:",
     "noPassphrase": "A chọrọ okwuntughe maka ndabere ezoro ezo.",
+    "restoreDecryptFailed": "Enweghị ike ibelata {name} ndabere (passphrase na-ezighi ezi ma ọ bụ faịlụ mebiri emebi); ọ dịghị ihe gbanwere.",
     "cloudFailed": "Ịdọ aka ná ntị: nbulite na igwe ojii dara. Echekwara ndabere mpaghara.",
     "cloudUploaded": "Ebulitela ndabere igwe ojii: {url}",
     "auto": {
@@ -939,7 +953,31 @@
   "radar": {
     "description": "Nyochaa ma mekọrịta ndepụta feed Radar mpaghara",
     "status": "Gosi ntọala Radar mpaghara na ọnọdụ cache feed",
-    "sync": "Mekọrịta catalog, referrals, offers, na Intel site na sava mpaghara"
+    "sync": "Mekọrịta catalog, referrals, offers, na Intel site na sava mpaghara",
+    "star": {
+      "description": "Jiri GitHub meghee",
+      "statusOption": "Gosi ọkwa kpakpando Rada mpaghara",
+      "forgetOption": "Kpochapụ ikike kpakpando Rada echekwara",
+      "recheckOption": "Lelee kpakpando site na iji nbanye GitHub echekwara",
+      "jsonOption": "Bipụta nsonaazụ dị ka JSON",
+      "prompt": "Jiri GitHub meghee. Tinye {userCode} na {verificationUri}.",
+      "unlocked": "Akpọchiri dị ka @{login}. Daalụ maka kpakpando.",
+      "unlockedStatus": "A kpọchiri radar.",
+      "locked": "Akpọchiri radar. Gbaa kpakpando radar omniroute ka imeghe ya.",
+      "announced": "Rada ga-achọ kpakpando GitHub si {enforceAfter}.",
+      "notRequired": "Rada ugbu a anaghị achọ kpakpando GitHub.",
+      "forgotten": "A kpochapụrụ ikike kpakpando radar.",
+      "not_starred": "Anyị enweghị ike ịhụ kpakpando gị. Kpatụ ebe nchekwa ahụ, wee lelee ọzọ.",
+      "recheckHint": "Gaa na https://github.com/cheaper-inference/OmniRoute, wee mee omniroute radar star --recheck.",
+      "expired": "ikike GitHub kubiela. Gbaa iwu ahụ ọzọ.",
+      "denied": "ajụrụ ikike GitHub.",
+      "tryLater": "Nnwale kpakpando radar adịghị nwa oge. Gbalịa ọzọ ma emechaa.",
+      "tokenInvalid": "Jiri kpakpando radar niile nye ikike GitHub ọzọ.",
+      "notConfigured": "ahazighị nbanye GitHub na sava mpaghara.",
+      "loginRequired": "Gbaa kpakpando radar niile ka ịnye ikike GitHub.",
+      "conflictingOptions": "Họrọ naanị otu n'ime --status, --forget, ma ọ bụ --recheck.",
+      "error": "Enweghị ike ịmecha mkpọghe kpakpando Rada."
+    }
   },
   "resilience": {
     "description": "Nyochaa ma jikwaa usoro nkwụsi ike",
@@ -973,7 +1011,8 @@
       "description": "Jikwaa nhazi nkwụsi ike",
       "threshold": "Oke ọdịda",
       "resetTimeout": "Oge nchere tupu nrụgharị na ms",
-      "baseCooldown": "Oge izu ike ndabere na ms"
+      "baseCooldown": "Oge izu ike ndabere na ms",
+      "p2cLatencyWeight": "Ibu p2c dị arọ, 0 (gbanyụọ) ruo 20"
     }
   },
   "nodes": {
@@ -1198,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Dee nhazi ahụ ọbụlagodi mgbe OmniRoute na-agba ọsọ n'ime akpa ma etinyeghị ebumnuche ya site na onye ọbịa",
+      "unknownTool": "Ngwá ọrụ amaghi ama: {tool}. Akwadoro: {tools}.",
+      "unreadable": "Enweghị ike ịgụ {path}: {reason}. Ọ dịghị ihe gbanwere. Dezie faịlụ ma ọ bụ jiri aka dezie ya.",
+      "failed": "Enweghị ike imelite nhazi onye ahịa: {reason}"
+    },
     "contexts": {
       "description": "Jikwaa ọnọdụ/profaịlụ sava (tinye, jiri, depụta, gosi, wepụ, nyegharịa aha, bupụ, bubata)"
+    },
+    "disconnect": {
+      "description": "Tụghachi onye ahịa azụ na onye na-eweta ya na-enweghị OmniRoute na-agba ọsọ (Claude Code, Codex)",
+      "alreadyDisconnected": "ejikọtaghị {tool} na OmniRoute. Ọ nweghị ihe ga-agbanwe.",
+      "done": "Akwụpụrụ {tool} na OmniRoute. emelitere: {files}",
+      "noBaseline": "Enweghị nkwado ndabere na mpaghara tupu achọta OmniRoute, yabụ wepụrụ ntọala OmniRoute kama iweghachite ya.",
+      "direct": "{tool} na-eji igodo nbanye ma ọ bụ onye na-eweta gị ugbu a. Arịrịọ ya mafere mmefu ego OmniRoute, atumatu isi na ndekọ arịrịọ, a na-akwụkwa ya na akaụntụ onye na-eweta gị.",
+      "reconnectHint": "Ka ịgbanwee azụ, gbaa ọsọ: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Jikwaa asụsụ ngosipụta CLI",
@@ -1213,6 +1266,14 @@
       "unknown": "Koodu asụsụ a maghị: {code}. Gbaa 'omniroute config lang list' iji hụ koodu ndị dị.",
       "alreadySet": "Atọọlarị asụsụ ka ọ bụrụ {code}.",
       "envHint": "Ndụmọdụ: ị nwekwara ike ịtọ OMNIROUTE_LANG={code} na gburugburu gị."
+    },
+    "reconnect": {
+      "description": "Tụghachi onye ahịa azụ na OmniRoute yana ntọala echekwara mgbe ejikọrọ ya (na-arụ ọrụ na OmniRoute kwụsịrị)",
+      "alreadyConnected": "ejikọtala {tool} na OmniRoute. Ọ nweghị ihe ga-agbanwe.",
+      "noSnapshot": "Enweghị nkwado ndabere na {tool} ejikọrọ na OmniRoute ahụrụ. Jikọọ ya ọzọ na dashboard ( koodu CLI ) ma ọ bụ jiri: omniroute config set {toolId}",
+      "done": "Jikọọkwa {tool} na OmniRoute site na iji ntọala echekwara na {createdAt}. emelitere: {files}",
+      "missingKey": "Ọ nweghị igodo OmniRoute echekwara maka {tool}. Tọọ OPENAI_API_KEY na igodo API OmniRoute gị tupu iji ya.",
+      "startHint": "Malite OmniRoute tupu iji onye ahịa: arịrịọ ya daa ruo mgbe enwere ike iru ọnụ ụzọ ámá."
     }
   },
   "completion": {
@@ -1260,7 +1321,15 @@
     "repair": "Wụnyegharị ihe ndabere sistemụ dị na ndekọ runtime",
     "repair_force": "Manye nrụnyegharị ọbụna ma ọ bụrụ na ha ziri ezi",
     "clean": "Wepụ ndekọ runtime (na-eme ka ohere dị na diski pụta)",
-    "clean_yes": "Mafere nkwenye"
+    "clean_yes": "Mafere nkwenye",
+    "agy": {
+      "description": "Melite CLI Antigravity arụnyere na iji onye nwelite ya",
+      "error": {
+        "not_found": "Achọghị CLI Antigravity (agy) na PATH. Wụnye ya mbụ: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Enweghị ike ịmelite agy: {message}",
+        "signal": "{signal} kwụsịrị mmelite agy."
+      }
+    }
   },
   "repl": {
     "description": "REPL mkparịta ụka nwere ọtụtụ ntụgharị ya na LLM",
@@ -1280,10 +1349,12 @@
     "scaffold": "Mepụta usoro ntọala maka plugin ọhụrụ"
   },
   "launch": {
-    "description": "Bido Claude Code ka ọ rụtụ aka na OmniRoute (mpaghara ma ọ bụ ime, site na --profile)",
+    "description": "Bido ngwa ọrụ ide koodu AI nke edoziri ka ọ jiri OmniRoute: omniroute launch <tool> (Claude Code ma ọ bụrụ na akpọghị ngwa ọrụ ọ bụla aha)",
     "token": "Token onye ahịa Claude kwesịrị iziga (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Enweghị ike iru OmniRoute na {port}. Jiri 'omniroute serve' bido ya.",
-    "notFound": "Ahụghị CLI 'claude' na PATH."
+    "notFound": "Ahụghị CLI 'claude' na PATH.",
+    "toolsHelp": "Ẹkedori ngwá ọrụ nzuzo (na-akpaghị aka na-amalite ọnụ ụzọ ámá, ndepụta ihe nlereanya sitere na ndị na-enye gị ejikọrọ): omniroute launch <tool> [nhọrọ] [-- toolArgs...] omniroute launch --list list launchable tools omniroute launch <tool> --help options for a tool launch (--model, --all-models, ...) Enweghị aha ngwá ọrụ, malite na nhọrọ dị n'elu claude).",
+    "gatewayDescription": "Nyochaa ma ọ bụ jikwaa ọnụ ụzọ ámá nke mmalite ihe niile malitere"
   },
   "run": {
     "description": "Jiri OmniRoute malite ebumnuche CLI a na-akwado"

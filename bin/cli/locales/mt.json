@@ -1,6 +1,5 @@
 {
   "common": {
-    "positiveIntegerRequired": "Il-limitu għandu jkun numru sħiħ pożittiv.",
     "error": "Żball: {message}",
     "serverOffline": "is-servizz OmniRoute huwa offline. Bda' b: omniroute serve",
     "authRequired": "Jintalab awtentikazzjoni. Agħżel OMNIROUTE_API_KEY jew skurri: omniroute setup",
@@ -13,7 +12,9 @@
     "dryRun": "[dry-run] se jaġixx {action}",
     "cancelled": "Kkanċellat.",
     "jsonOpt": "Output bħala JSON",
-    "yesOpt": "Qabżu l-prompt ta' konferma"
+    "yesOpt": "Qabżu l-prompt ta' konferma",
+    "positiveIntegerRequired": "Il-limitu għandu jkun numru sħiħ pożittiv.",
+    "starHint": "★ OmniRoute huwa b'xejn. Jekk għenet, stilla tgħin lil ħaddieħor isibha: {url}"
   },
   "setup": {
     "title": "Twaqqif ta' OmniRoute",
@@ -185,6 +186,18 @@
       "provider": "Filtru permezz tal-ID tal-provveditur",
       "check": "Uri jekk il-kwota hija disponibbli għal talba ġdida"
     },
+    "agy": {
+      "description": "Uri kwota għall-kont Antigravity CLI ffirmat lokalment",
+      "json": "Ikteb ir-rispons tal-kwota nattiva bħala JSON",
+      "error": {
+        "output": "L-użu tal-antigravità jappoġġja test u JSON. Uża --output json għal JSON.",
+        "timeout_value": "L-użu tal-antigravità jeħtieġ --timeout pożittiv f'millisekondi.",
+        "not_found": "Antigravity CLI (agy) ma nstabx fuq PATH. Installaha fuq https://antigravity.google/docs/cli/tutorial",
+        "timeout": "It-tiftix tal-kwota antigravità skada.",
+        "execution": "Ma setgħetx taħdem agy usage. {message}",
+        "signal": "agy usage kien interrott minn {signal}."
+      }
+    },
     "logs": {
       "description": "Uri logs tal-sejħiet tal-talbiet",
       "limit": "Numru ta' dħulijiet tal-log li għandhom jittellgħu (default: 100)",
@@ -287,6 +300,7 @@
     "retentionOpt": "Żomm biss l-aħħar N reżervi",
     "passphrasePrompt": "Passphrase tal-enkripta:",
     "noPassphrase": "Passphrase meħtieġ għal reżerv enkriptat.",
+    "restoreDecryptFailed": "Backup {name} ma setax jiġi decrypted (passphrase ħażina jew fajl bil-ħsara); ma nbidel xejn.",
     "cloudFailed": "Twissija: ittella' tal-cloud falla. Reżerv lokali ġie salvagardjat.",
     "cloudUploaded": "Reżerv cloud ittella': {url}",
     "auto": {
@@ -939,7 +953,31 @@
   "radar": {
     "description": "Ispezzjona u sunkronizza l-alimentazzjonijiet tal-katalgu Radar lokali",
     "status": "Uri l-istatus tal-settings lokali u l-cache tal-alimentazzjonijiet",
-    "sync": "Sınkraniżizza katalgu, referenzi, offerti, u Intel permezz tal-server lokali"
+    "sync": "Sınkraniżizza katalgu, referenzi, offerti, u Intel permezz tal-server lokali",
+    "star": {
+      "description": "Unlock bi GitHub",
+      "statusOption": "Uri l-istatus lokali tal-istilla tar-Radar",
+      "forgetOption": "Ċara l-awtorizzazzjoni tal-istilla tar-radar salvata",
+      "recheckOption": "Iċċekkja għall-istilla billi tuża l-login GitHub salvat",
+      "jsonOption": "Stampa r-riżultat bħala JSON",
+      "prompt": "Unlock ma GitHub. Daħħal {userCode} fi {verificationUri}.",
+      "unlocked": "Jinfetaħ bħala @{login}. Grazzi tal-istilla.",
+      "unlockedStatus": "Ir-radar jinfetaħ.",
+      "locked": "Ir-radar huwa msakkar. Mexxi l-istilla tar-radar omniroute biex tiftaħha.",
+      "announced": "Ir-radar se jeħtieġ stilla GitHub minn {enforceAfter}.",
+      "notRequired": "Radar bħalissa ma jeħtieġx stilla GitHub.",
+      "forgotten": "L-awtorizzazzjoni tal-istilla tar-radar ġiet approvata.",
+      "not_starred": "Għadna ma stajniex insibu l-istilla tiegħek. Star-repożitorju, imbagħad iċċekkja mill-ġdid.",
+      "recheckHint": "Żur https://github.com/cheaper-inference/OmniRoute, imbagħad run omniroute radar star --recheck.",
+      "expired": "GitHub awtorizzazzjoni skadiet. Mexxi l-kmand mill-ġdid.",
+      "denied": "GitHub awtorizzazzjoni ġiet miċħuda.",
+      "tryLater": "Il-verifika tal-istilla tar-radar mhix disponibbli temporanjament. Erġa' pprova aktar tard.",
+      "tokenInvalid": "Awtorizza GitHub mill-gdid bl omniroute radar star.",
+      "notConfigured": "GitHub login mhuwiex ikkonfigurat fuq is-server lokali.",
+      "loginRequired": "Mexxi omniroute radar star biex tawtorizza GitHub.",
+      "conflictingOptions": "Agħżel wieħed biss minn --status, --forget, jew --recheck.",
+      "error": "Ma setgħetx tlesti l-isblokk tal-istilla tar-radar."
+    }
   },
   "resilience": {
     "description": "Ispezzjona u immaniġġa l-mekkaniżmi tal-resiljenza",
@@ -973,7 +1011,8 @@
       "description": "Immaniġġja l-konfigurazzjoni tar-reżiljenza",
       "threshold": "Limitu ta' falliment",
       "resetTimeout": "Timeout ta' reset f'ms",
-      "baseCooldown": "Cooldown bażiku f'ms"
+      "baseCooldown": "Cooldown bażiku f'ms",
+      "p2cLatencyWeight": "piż tal-latency p2c, 0 (mitfi) sa 20"
     }
   },
   "nodes": {
@@ -1198,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Ikteb il-konfigurazzjoni anke meta OmniRoute jaħdem f'kontenitur u l-mira ma tkunx immuntata mill-host",
+      "unknownTool": "Għodda mhux magħrufa: {tool}. Appoġġjati: {tools}.",
+      "unreadable": "Ma setax jaqra {path}: {reason}. Xejn ma nbidel. Waħħal il-fajl jew editjah bl-idejn.",
+      "failed": "Ma setgħetx taġġorna l-konfigurazzjoni tal-klijent: {reason}"
+    },
     "contexts": {
       "description": "Immaniġġja l-kuntesti/profili tas-server (add, use, list, show, remove, rename, export, import)"
+    },
+    "disconnect": {
+      "description": "Ippunta klijent lura lejn il-fornitur tiegħu stess mingħajr ma OmniRoute jaħdem (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} mhix konnessa ma OmniRoute. Xejn x'jibdel.",
+      "done": "Skonnettjata {tool} minn OmniRoute. Aġġornat: {files}",
+      "noBaseline": "Ma nstab l-ebda backup minn qabel OmniRoute, għalhekk is-settings OmniRoute tneħħew aktar milli rrestawrati.",
+      "direct": "{tool} issa juża l-firma tiegħek stess jew iċ-ċavetta tal-fornitur direttament. It-talbiet tagħha jaqbżu l-baġits ta' OmniRoute, il-politiki ewlenin u r-reġistri tat-talbiet, u jiġu ċċarġjati lill-kont tal-fornitur tiegħek.",
+      "reconnectHint": "Biex taqleb lura, mexxi: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "Immaniġġja l-lingwa tal-wiri tal-CLI",
@@ -1213,6 +1266,14 @@
       "unknown": "Kodiċi tal-lingwa mhux magħruf: {code}. Mexxi 'omniroute config lang list' biex tara l-kodiċijiet disponibbli.",
       "alreadySet": "Il-lingwa diġà hija ssettjata għal {code}.",
       "envHint": "Parir: tista' wkoll tissettja OMNIROUTE_LANG={code} fl-ambjent tiegħek."
+    },
+    "reconnect": {
+      "description": "Ippunta klijent lura lejn OmniRoute bis-settings ssejvjati waqt li kien konness (jaħdem OmniRoute waqaf)",
+      "alreadyConnected": "{tool} huwa diġà konness ma OmniRoute. Xejn x'jibdel.",
+      "noSnapshot": "Ma nstab l-ebda backup ta' {tool} konness ma' OmniRoute. Erġa' qabbad mid-dashboard (CLI Code ) jew ma': omniroute config set {toolId}",
+      "done": "Rekonnessi {tool} ma OmniRoute bis-settings salvati fuq {createdAt}. Aġġornat: {files}",
+      "missingKey": "Ma nstabet l-ebda ċavetta OmniRoute salvata għal {tool}. Issettja OPENAI_API_KEY fuq iċ-ċavetta API OmniRoute tiegħek qabel tużaha.",
+      "startHint": "Ibda OmniRoute qabel tuża l-klijent: it-talbiet tiegħu jfallu sakemm il-portal ikun jista' jintlaħaq."
     }
   },
   "completion": {
@@ -1260,7 +1321,15 @@
     "repair": "Erġa' installa d-deps nattivi fid-direttorju tar-runtime",
     "repair_force": "Ġiegħel installazzjoni mill-ġdid anki jekk valida",
     "clean": "Neħħi d-direttorju tar-runtime (jillibera spazju fuq id-disk)",
-    "clean_yes": "Aqbeż il-konferma"
+    "clean_yes": "Aqbeż il-konferma",
+    "agy": {
+      "description": "Aġġorna l-Antigravity CLI installat bl-użu tal-aġġornament uffiċjali tiegħu",
+      "error": {
+        "not_found": "Antigravity CLI (agy) ma nstabx fuq PATH. Installa l-ewwel: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Ma setgħetx taħdem agy update: {message}",
+        "signal": "agy update kien interrott minn {signal}."
+      }
+    }
   },
   "repl": {
     "description": "REPL interattiv multi-turn mal-LLM",
@@ -1280,10 +1349,12 @@
     "scaffold": "Oħloq boilerplate ta' plugin ġdid"
   },
   "launch": {
-    "description": "Ibbda Claude Code indirizzat lejn OmniRoute (lokali jew remot, b'--profile)",
+    "description": "Niedi għodda tal-kodifikazzjoni bl-IA mmirata lejn OmniRoute: omniroute launch <tool> (Claude Code meta ma tissemma l-ebda għodda)",
     "token": "Token li l-klijent Claude għandu jibgħat (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute mhux aċċessibbli fuq {port}. Ibda b''omniroute serve'.",
-    "notFound": "Il-CLI 'claude' ma nstabx fil-PATH."
+    "notFound": "Il-CLI 'claude' ma nstabx fil-PATH.",
+    "toolsHelp": "Tnedija ta 'għodda ta' kodifikazzjoni (jibda awtomatikament il-portal, lista tal-mudelli mill-fornituri konnessi tiegħek): omniroute launch <tool> [għażliet] [-- toolArgs...] omniroute launch --list list launchable tools omniroute launch <tool> --help options for a tool launch (--model, --all-models, ...) Mingħajr bidu ta 'hawn fuq isem ta' għodda Claude .",
+    "gatewayDescription": "Spezzjona jew tikkontrolla l-portal li bdiet it-tnedija ta’ omniroute"
   },
   "run": {
     "description": "Nniedi target tal-CLI appoġġat permezz ta' OmniRoute"
