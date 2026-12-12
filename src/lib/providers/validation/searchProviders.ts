@@ -14,6 +14,11 @@ import {
   KEENABLE_APP_TITLE,
   KEENABLE_TITLE_HEADER,
 } from "@omniroute/open-sse/config/keenable.ts";
+import {
+  DESEARCH_API_BASE,
+  DESEARCH_AUTH_HEADER,
+  DESEARCH_SEARCH_PROVIDER_ID,
+} from "@omniroute/open-sse/config/desearch.ts";
 
 // Providers whose HTTP 400 means "bad credentials", not a request-shape quirk. Google Custom
 // Search answers 400 for an invalid API key (API_KEY_INVALID) and for an unknown Search Engine ID
@@ -201,6 +206,13 @@ export const SEARCH_VALIDATOR_CONFIGS: Record<
         [KEENABLE_TITLE_HEADER]: KEENABLE_APP_TITLE,
       },
       body: JSON.stringify({ query: "test", max_results: 1 }),
+    },
+  }),
+  [DESEARCH_SEARCH_PROVIDER_ID]: (apiKey) => ({
+    url: `${DESEARCH_API_BASE}/desearch/balance`,
+    init: {
+      method: "GET",
+      headers: { Accept: "application/json", [DESEARCH_AUTH_HEADER]: apiKey },
     },
   }),
   "linkup-search": (apiKey) => ({

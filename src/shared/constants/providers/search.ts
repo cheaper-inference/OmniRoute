@@ -151,6 +151,17 @@ export const SEARCH_PROVIDERS = {
     freeNote: "Get up to $80 in signup credits. The $5 monthly credit requires a card on file.",
     serviceKinds: ["webSearch", "webFetch"],
   },
+  "desearch-search": {
+    id: "desearch-search",
+    alias: "desearch",
+    name: "Desearch",
+    icon: "travel_explore",
+    color: "#1E4094",
+    textIcon: "DS",
+    website: "https://desearch.ai",
+    authHint: "API key from desearch.ai",
+    serviceKinds: ["webSearch"],
+  },
   "keenable-search": {
     id: "keenable-search",
     alias: "keenable",
