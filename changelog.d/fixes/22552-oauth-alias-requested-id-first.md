@@ -1,0 +1,1 @@
+- **fix(auth):** keep the requested provider id's OAuth accounts ahead of a sibling id in the alias search pool under `fill-first`/`priority` (priorities are numbered per id), so an `antigravity` request no longer starts on `agy` ([#22552](https://github.com/cheaper-inference/OmniRoute/pull/22552))

@@ -2108,6 +2108,13 @@ export async function getProviderCredentials(
 
     const allOrderedConnections = [...leasePolicy.connections].sort((a, b) => {
       if (a.authType !== "oauth" || b.authType !== "oauth") return 0;
+      // #20478: priorities are numbered per provider id (create/delete renumber inside
+      // one id), so comparing them across a search pool reorders the requested id's
+      // accounts behind a sibling id's. The pool is already requested-id-first
+      // (`getProviderSearchPool`), so only rank inside one id, where the number means
+      // something; across ids keep the pool order. The OAuth session tie-break stays a
+      // same-id rule as well.
+      if (a.provider !== b.provider) return 0;
       const priorityDelta = (a.priority || 999) - (b.priority || 999);
       if (priorityDelta !== 0) return priorityDelta;
       return (
