@@ -1,0 +1,1 @@
+- **feat(api):** combos gain a **Logging** toggle (ON by default, Chat tab of the combo editor); turning it off withholds request/response message content from call logs for chat requests routed through that combo (chat completions, Responses and Messages); other capabilities such as embeddings, images and audio keep logging
