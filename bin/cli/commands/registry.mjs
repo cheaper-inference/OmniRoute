@@ -60,6 +60,7 @@ import { registerRuntime } from "./runtime.mjs";
 import { registerTray } from "./tray.mjs";
 import { registerAutostart } from "./autostart.mjs";
 import { registerRepl } from "./repl.mjs";
+import { registerFork } from "./fork.mjs";
 import { registerLaunch } from "./launch.mjs";
 import { registerGateway } from "./gateway.mjs";
 import { registerLaunchCodex } from "./launch-codex.mjs";
@@ -154,6 +155,7 @@ export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerTray(program);
   registerAutostart(program);
   registerRepl(program);
+  registerFork(program);
   registerLaunch(program);
   registerGateway(program);
   registerLaunchCodex(program);

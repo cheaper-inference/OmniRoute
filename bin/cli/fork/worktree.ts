@@ -1,0 +1,140 @@
+import { existsSync, mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { checkout, resolveTarget, verifyIndex } from "./checkout.ts";
+import {
+  check,
+  compareRemote,
+  destinationPath,
+  digest,
+  git,
+  identity,
+  rows,
+  under,
+} from "./git.ts";
+import { context, type Context, type Options, type Receipt } from "./receipt.ts";
+import { changes, transfer, verifyFiles } from "./transfer.ts";
+
+type Progress = (phase: "setup" | "checkout" | "transfer" | "verify" | "restore") => void;
+
+function plan(options: Options, ctx: Context) {
+  const { source, name } = ctx;
+  const { root, head, branch: sourceBranch } = source;
+  check(!existsSync(ctx.file), "exists");
+  const destination = destinationPath(root, name, options.destination);
+  check(!under(destination, ctx.dataDir), "storage");
+  const { pending, untracked, selected, items } = changes(root, options.include);
+  const comparison = options.compare ? compareRemote(root, options.compare, head) : undefined;
+  const preview = {
+    root,
+    sourceBranch,
+    head,
+    branch: "omni/" + name,
+    destination,
+    tracked: rows(root, ["ls-tree", "-r", "--name-only", "-z", head]).length,
+    pending,
+    untracked,
+    selected,
+    include: items.map(({ path, kind }) => ({ path, kind })),
+    comparison,
+  };
+  const confirmation = digest([ctx.owner, identity(dirname(destination)), preview, items]).slice(
+    0,
+    24
+  );
+  return { preview: { ...preview, confirmation }, items };
+}
+
+export function previewWorktree(options: Options) {
+  return plan(options, context(options)).preview;
+}
+
+function summary(receipt: Receipt, state: "ready" | "incomplete" | "changed") {
+  const { destination, branch, sourceHead: head, lastVerified } = receipt;
+  return { state, destination, branch, head, lastVerified, tracked: lastVerified?.tracked ?? null };
+}
+
+export function readWorktree(options: Options) {
+  const ctx = context(options);
+  const receipt = ctx.load();
+  if (receipt.phase !== "ready") return summary(receipt, "incomplete");
+  try {
+    const snapshot = verifyIndex(ctx, receipt);
+    check(snapshot.tracked === receipt.lastVerified?.tracked, "changed");
+    verifyFiles(receipt.destination, receipt.items);
+    return summary(receipt, "ready");
+  } catch {
+    return summary(receipt, "changed");
+  }
+}
+
+function finish(ctx: Context, receipt: Receipt, progress?: Progress) {
+  if (receipt.phase === "checkout") {
+    progress?.("checkout");
+    const snapshot = checkout(ctx, receipt);
+    verifyFiles(receipt.destination, []);
+    receipt.lastVerified = snapshot;
+    receipt.phase = "transfer";
+    ctx.save(receipt);
+  }
+  if (receipt.items.length) {
+    progress?.("transfer");
+    verifyIndex(ctx, receipt);
+    transfer(ctx.source.root, receipt.destination, receipt.items);
+  }
+  progress?.("verify");
+  const snapshot = verifyIndex(ctx, receipt);
+  verifyFiles(receipt.destination, receipt.items);
+  receipt.lastVerified = snapshot;
+  receipt.phase = "ready";
+  ctx.save(receipt);
+  return summary(receipt, "ready");
+}
+
+export function createWorktree(options: Options, confirmation: string, progress?: Progress) {
+  const initial = context(options);
+  return initial.transition(() => {
+    progress?.("setup");
+    const ctx = context(options);
+    const { preview, items } = plan(options, ctx);
+    check(ctx.file === initial.file && confirmation === preview.confirmation, "stale");
+    const { destination, branch, head, sourceBranch } = preview;
+    const receipt: Receipt = {
+      version: 1,
+      owner: ctx.owner,
+      sourceHead: head,
+      sourceBranch,
+      destination,
+      branch,
+      targetOwner: null,
+      phase: "checkout",
+      items,
+      lastVerified: null,
+    };
+    mkdirSync(destination);
+    const created = identity(destination);
+    ctx.save(receipt);
+    git(
+      ctx.source.root,
+      ["worktree", "add", "--no-checkout", "-b", branch, "--", destination, head],
+      { error: "incomplete" }
+    );
+    check(digest(identity(destination)) === digest(created), "changed");
+    receipt.targetOwner = resolveTarget(ctx, receipt).owner;
+    ctx.save(receipt);
+    return finish(ctx, receipt, progress);
+  });
+}
+
+export function restoreWorktree(options: Options, progress?: Progress) {
+  const ctx = context(options);
+  return ctx.transition(() => {
+    progress?.("restore");
+    const receipt = ctx.load();
+    check(receipt.phase !== "ready" && receipt.targetOwner, "receipt");
+    check(
+      ctx.source.head === receipt.sourceHead && ctx.source.branch === receipt.sourceBranch,
+      "stale"
+    );
+    return finish(ctx, receipt, progress);
+  });
+}

@@ -55,5 +55,16 @@ export function shouldProvisionStorageKey(argv) {
   if (args.length === 0) return true;
   if (args.some((arg) => INFO_FLAGS.has(arg))) return false;
   if (INFO_COMMANDS.has(args[0])) return false;
+  // Local forks never read encrypted server storage, even with global output flags.
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (GLOBAL_VALUE_FLAGS.has(arg)) {
+      i++;
+      continue;
+    }
+    if (GLOBAL_SWITCHES.has(arg) || GLOBAL_VALUE_FLAGS.has(arg.split("=", 1)[0])) continue;
+    if (arg === "fork") return false;
+    break;
+  }
   return getNativeAgyCommand(argv) === null;
 }
