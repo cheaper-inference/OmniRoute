@@ -117,6 +117,8 @@ export type CatalogCacheOptions = {
   exposeCombosOnly?: boolean;
   /** Lean catalog (`settings.leanCatalog`): auto/no-think/effort ids and dual prefixes dropped. */
   leanCatalog?: boolean;
+  /** Provider label appended to provider rows' names (`settings.catalogProviderInName`). */
+  providerInName?: boolean;
   /** Management-only build that keeps operator-hidden models (`/api/models/catalog`). */
   revealHidden?: boolean;
   /**
@@ -318,7 +320,8 @@ function catalogOptionSuffix(catalogSettings?: CatalogCacheOptions): string {
   const reveal = catalogSettings?.revealHidden ? "|reveal" : "";
   const combosOnly = catalogSettings?.exposeCombosOnly ? "|combosOnly" : "";
   const lean = catalogSettings?.leanCatalog ? "|lean" : "";
-  return `${reveal}${combosOnly}${lean}`;
+  const providerInName = catalogSettings?.providerInName ? "|providerInName" : "";
+  return `${reveal}${combosOnly}${lean}${providerInName}`;
 }
 
 /** The credential dimension plus the launch view suffix ("" without a launch session). */
@@ -347,7 +350,7 @@ function catalogAuthDimension(apiKey: string, launchCredential?: string): string
 // combos/pricing write; when it moves on, every memoized entry here was built from
 // state that no longer holds, so drop them all rather than keying by version (which
 // would leak one Map entry per version forever instead of ever pruning old ones).
-function getModelCatalogCacheVersion(): string {
+export function getModelCatalogCacheVersion(): string {
   return `${getDatabaseCatalogVersion()}:${getCopilotRejectionCatalogVersion()}`;
 }
 let lastSeenCatalogCacheVersion = getModelCatalogCacheVersion();

@@ -509,6 +509,7 @@ const SCHEMA_SQL = `
   CREATE INDEX IF NOT EXISTS idx_quota_snapshots_provider_time ON quota_snapshots(provider, created_at);
   CREATE INDEX IF NOT EXISTS idx_quota_snapshots_connection_time ON quota_snapshots(connection_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_quota_snapshots_created_at ON quota_snapshots(created_at);
+  CREATE INDEX IF NOT EXISTS idx_quota_snapshots_conn_window_latest ON quota_snapshots(connection_id, window_key, created_at DESC, id DESC);
 
   -- Key Templates are secret-free policy snapshots copied into independent keys.
   CREATE TABLE IF NOT EXISTS key_templates (
@@ -552,6 +553,8 @@ const { tables: SCHEMA_TABLES_SQL, indexes: SCHEMA_INDEXES_SQL } =
 // Module-level `let` resets on every webpack recompile, causing connection leaks.
 
 declare global {
+  // The swap guard must be shared by every bundle that uses the DB singleton.
+  var __omnirouteDbSwapInProgress: boolean | undefined;
   // Cycle-breaker counter for the probe-failed/restore cascade. Survives
   // Next.js HMR re-evaluations so concurrent subsystems all see the same
   // count and we abort with a clear error instead of looping forever.
@@ -972,6 +975,29 @@ function startDbHealthCheckScheduler(db: SqliteDatabase) {
 // (issue #13973). Runtime maintenance lives in ./walMaintenance (PASSIVE + busy warn +
 // retry).
 
+export class DbRestoreInProgressError extends Error {
+  constructor() {
+    super("Database backup restore is in progress. Retry after the restore completes.");
+    this.name = "DbRestoreInProgressError";
+  }
+}
+
+export async function swapDbFileForRestore(swapFile: () => Promise<void>): Promise<SqliteDatabase> {
+  if (globalThis.__omnirouteDbSwapInProgress) throw new DbRestoreInProgressError();
+  globalThis.__omnirouteDbSwapInProgress = true;
+  try {
+    resetDbInstance();
+    await swapFile();
+    // A handle registered during the swap can still point at the replaced file.
+    if (getDb()) resetDbInstance();
+  } finally {
+    globalThis.__omnirouteDbSwapInProgress = false;
+  }
+
+  // Reopen synchronously after releasing the guard so startup can itself read the singleton.
+  return getDbInstance();
+}
+
 const healthShutdown = new AbortController();
 const managedHealth = createDbHealthCoordinator(async (autoRepair, skipIntegrity) => {
   const db = getDbInstance();
@@ -1006,6 +1032,7 @@ export function runManagedDbHealthCheck(options?: ManagedHealthCheckOptions) {
 }
 
 export function getDbInstance(): SqliteDatabase {
+  if (globalThis.__omnirouteDbSwapInProgress) throw new DbRestoreInProgressError();
   const existing = getDb();
   if (existing) return existing;
 

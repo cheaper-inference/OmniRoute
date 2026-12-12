@@ -75,7 +75,7 @@ import {
   expandProviderWildcardsInCollection,
 } from "./providerWildcard.ts";
 import { preScreenTargets, type PreScreenResult } from "./quotaStrategies.ts";
-import { incrementInflight, decrementInflight } from "./quotaShareInflight.ts";
+import { reserveInflight } from "./quotaShareInflight.ts";
 import { resolveAutoStrategyOrder, type ResolveAutoStrategyDeps } from "./resolveAutoStrategy.ts";
 import {
   MAX_RR_COUNTERS,
@@ -853,9 +853,9 @@ async function applyPromptCacheStage(
   // strategies. Per #8370, lkgp/auto/cache-optimized explicitly support promoting
   // a previously-successful model ahead of the declared order, so they must stay
   // cross-model ("global") rather than be locked into a single model step.
-  // The model-order-preserving set (priority / weighted / fill-first / quota-share + jev)
-  // is the `promptCacheAffinityScope: "model"` trait in the strategy registry; jev was
-  // added on feat/jev-combo alongside its registry entry.
+  // The model-order-preserving set — declared-order strategies, the quota-scored
+  // family and round-robin — is the `promptCacheAffinityScope: "model"` trait in the
+  // strategy registry, the single source of truth for which strategies qualify.
   const promptCacheAffinity = applyPromptCacheAffinity(
     promptCacheAffinityTargets,
     body,
@@ -910,13 +910,7 @@ function buildWeightedExhaustionResponse(
 
 /** Reserve an in-flight slot for `connectionId`, returning its idempotent release. */
 function reserveInflightSlot(connectionId: string): () => void {
-  incrementInflight(connectionId);
-  let released = false;
-  return () => {
-    if (released) return;
-    released = true;
-    decrementInflight(connectionId);
-  };
+  return reserveInflight(connectionId);
 }
 
 /**

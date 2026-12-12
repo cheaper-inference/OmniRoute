@@ -24,7 +24,7 @@ OmniRoute скенира одговоре са грешкама узводних
 
 ## Уграђене кључне речи
 
-Ових 7 подниски се увек примењују (без обзира на велика и мала слова), независно од било које прилагођене листе:
+Ових 7 подстрингова се увек примењују (не разликују велика и мала слова), без обзира на било коју прилагођену листу:
 
 ```
 account_deactivated
@@ -36,73 +36,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Ова листа се мења како добављачи мењају формулације забрана. Меродавна
-> копија је `ACCOUNT_DEACTIVATED_SIGNALS` у `open-sse/services/accountFallback.ts`;
-> блок изнад сматрајте снимком тренутног стања.
+> Ова листа се развија како провајдери мењају формулацију забране. Веродостојна копија је `ACCOUNT_DEACTIVATED_SIGNALS` у `open-sse/services/accountFallback.ts`; третирајте горњи блок као снимак.
 
-### Није забрана: захтеви за верификацију које оператор може да реши
+### Није забрана: упити за верификацију које може да уради оператер
 
-`verify your account to continue` **раније је био** на листи изнад. То није сигнал
-забране и сада се налази у `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, који га класификује као
-опорављиву грешку `PROJECT_ROUTE_ERROR`, уместо да трајно оконча везу.
+`verify your account to continue`** некада је било** у горњој листи. То није сигнал забране и сада живи у `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS`, који се класификује као `PROJECT_ROUTE_ERROR` који се може опоравити, а не као терминализирање везе.
 
-Google Cloud Code / Antigravity га враћају као `403 VALIDATION_REQUIRED`. Он је
-**привремен и јавља се на исправним налозима са потпуно расположивом квотом** — измерено у активном
-окружењу (2026-09-25, `proxy_logs`): једна Antigravity веза вратила је 33 оваква
-403 одговора у року од 10 минута и остала `active`, док је сродна веза која је имала 100 % своје
-квоте у свих 17 временских прозора била трајно забрањена због **само једног** таквог одговора. Једина
-разлика била је у томе који је покушај случајно био обрађен.
+Google Цлоуд Цоде / Antigravity га враћа као `403 VALIDATION_REQUIRED`. јесте** пролазан и пали на здраве, потпуно квотиране рачуне** — мерено при примени уживо (2026-09-25, `proxy_logs`): једна Antigravity веза вратила је 33 од ових 403 у року од 10 минута и остала `active`, док је сродна веза која држи 100% своје квоте на свих 17 прозора трајно забрањена од стране** самац** један. Једина разлика је била који је покушај сервиран.
 
-Ова разлика је важна јер терминално подударање има `permanent: true` (период чекања од 1 године,
-без аутоматског опоравка), док оператор захтев за верификацију решава у прегледачу.
-Задржавање ове фразе на листи забрана такође је чинило опорављиву cloud-code грану за 403 у
-`classifyProviderError` недоступном за ову формулацију, јер се `accountDeactivated`
-проверава први — па опоравак пројектне руте додат за Gemini Code Assist у
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) и
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) никада није могао да се изврши.
+Разлика је битна зато што је подударање терминала `permanent: true` (1-годишње хлађење, никада се не враћа аутоматски), док оператер брише промпт за верификацију у претраживачу. Одржавање фразе на листи забрана такође је учинило да грана Цлоуд-цоде 403 која се може опоравити у `classifyProviderError` није доступна за ову формулацију, јер се `accountDeactivated` процењује први — тако да опоравак руте пројекта додат за Gemini Цоде Ассист у [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) и [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) никада не би могао да се покрене.
 
-Три суседне, **одвојене** табеле сигнала _нису_ део откривања забрањених кључних речи:
+Три суседна,** одвојено** сигналне табеле _нису_ део детекције забрањених кључних речи:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — потрошена средства/квота (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → терминално `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **није терминално**; освежавање токена може да омогући опоравак.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **није терминално**; оператор мора поново
-  да верификује налог код изворног добављача. Налази се у `open-sse/services/errorClassifier.ts`
-  (друге две се налазе у `accountFallback.ts`). Погледајте одељак изнад.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota исцрпљен (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → терминал `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** нетерминални** ; освежавање токена се може опоравити.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** нетерминални** ; оператер мора поново да верификује налог узводно. Живи у `open-sse/services/errorClassifier.ts` (друга два живе у `accountFallback.ts`). Погледајте одељак изнад.
 
-Напомена: уобичајене привремене фразе попут **`rate limit`** / `429` обрађују се путем
-механизма за ограничење учесталости / период чекања везе и **нису** сигнали забране.
+Напомена: уобичајене пролазне фразе попут**`rate limit`** / `429` управљају путањом ограничења брзине / хлађења везе и су** не** сигнали забране.
 
-## Tok detekcije
+## Ток детекције
 
 ```
-odgovor o grešci uzvodnog servisa
-  → telo pretvoreno u string + pretvoreno u mala slova
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [podudaranje podniza]
-  → podudaranje?
-      → testStatus veze = "banned"      (trajno — period čekanja od 1 godine, bez automatskog oporavka)
-      → ako je podešavanje `autoDisableBannedAccounts` uključeno i `autoDisableBannedScope`
-        obuhvata ovu vezu (`all`, ili `subscription` za OAuth/kolačić/sesiju)
-        → takođe isActive = false. Unapred plaćeni API ključevi ostaju aktivni kada je opseg
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
         `subscription`.
-      → veza se preskače tokom izbora naloga (kombinovani QUOTA_BLOCKING statusi)
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Podudaranje se traži kao **podniz bez razlikovanja velikih i malih slova** u **telu**
-  odgovora (`isAccountDeactivated`, `accountFallback.ts`).
-- Trajni prelazak u terminalno stanje `banned` aktivira se kada telo sadrži signal zabrane pri **bilo kom
-  HTTP statusu** (putem `markAccountUnavailable` → `checkFallbackError`). Uža oznaka
-  **`deactivated`** (`isActive=false` kada veza nema rezervne API ključeve) upisuje se kroz ugrađenu
-  putanju u `chatCore.ts` pri **HTTP 401 / 403**
-  (klasifikovano putem `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Imajte u vidu da
-  putanja `markAccountUnavailable()` upisuje _drugačiji_ terminalni status —
-  **`expired`** — za isti signal `ACCOUNT_DEACTIVATED` (putem
-  `resolveTerminalConnectionStatus`), tako da se ista zabrana može prikazati kao
-  `deactivated` ili `expired`, u zavisnosti od toga koja je putanja obradila odgovor. (Stariji
-  komentar u kodu kaže „kada telo odgovora 401 sadrži ove stringove“ — što
-  nepotpuno opisuje trenutno ponašanje.)
-- Veza sa statusom `banned` isključena je iz izbora svuda gde se terminalni statusi
-  filtriraju (`isTerminalConnectionStatus`, kombinovani `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Утакмица је а** подниз без обзира на велика и мала слова** потражите одговор** тело** (`isAccountDeactivated`, `accountFallback.ts`).
+- Трајна `banned` терминализација се покреће на тело забрањеног сигнала у било ком статусу HTTP** осим 408, 429 и 5кк** (прелазни статус који само цитира фразу забране није бан), преко `markAccountUnavailable` → `checkFallbackError`. Што ужи**`deactivated`** ознака (`isActive=false` када веза нема резервне API кључеве) је написана инлине `chatCore.ts` путањом на**HTTP 401 / 403** (класификовано преко `classifyProviderError` → `ACCOUNT_DEACTIVATED`). Имајте на уму да `markAccountUnavailable()` путања уписује _различити_ статус терминала —**`expired`** — за исти `ACCOUNT_DEACTIVATED` сигнал (преко `resolveTerminalConnectionStatus`), тако да се иста забрана може појавити као `deactivated` или `expired` у зависности од тога која путања је обрадила одговор. (Старији коментар кода каже „када тело 401 садржи ове низове“ — који потцењује тренутно понашање.)
+- `banned` веза је искључена из селекције свуда где су статуси терминала филтрирани (`isTerminalConnectionStatus`, цомбо `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Опсег — који провајдери се скенирају
 

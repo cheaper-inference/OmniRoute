@@ -123,7 +123,8 @@ function extractSystemContent(body: Record<string, unknown>): unknown {
 /**
  * Compute a deterministic hash for a request body.
  * Includes: model, messages/prompt content, system/instructions, temperature,
- * tools, tool_choice, max_tokens, response_format
+ * tools, tool_choice, max_tokens (plus max_completion_tokens / max_output_tokens),
+ * response_format
  * Excludes: stream, user, metadata (don't affect LLM output)
  *
  * `computeRequestHash` is called post-translation (`chatCore.ts`, on
@@ -157,6 +158,22 @@ function extractSystemContent(body: Record<string, unknown>): unknown {
  * deployments have no tenant boundary to preserve, and every such install would
  * otherwise silently lose dedup.
  */
+/**
+ * The output-token limit under every wire name it travels in: `max_tokens`,
+ * Chat Completions' `max_completion_tokens` (the only name OpenAI's reasoning
+ * models accept) and the Responses API's `max_output_tokens`. Each is hashed
+ * under its own key — never folded into one — because whether a provider treats
+ * the names alike is not something dedup can know; a request is only ever shared
+ * with one that carries the same field.
+ */
+function outputLimitFields(body: Record<string, unknown>) {
+  return {
+    max_tokens: body.max_tokens ?? null,
+    max_completion_tokens: body.max_completion_tokens ?? null,
+    max_output_tokens: body.max_output_tokens ?? null,
+  };
+}
+
 export function computeRequestHash(
   requestBody: unknown,
   tenantId?: string | null,
@@ -175,7 +192,7 @@ export function computeRequestHash(
     temperature: typeof body.temperature === "number" ? body.temperature : 1.0,
     tools: body.tools ?? null,
     tool_choice: body.tool_choice ?? null,
-    max_tokens: body.max_tokens ?? null,
+    ...outputLimitFields(body),
     response_format: body.response_format ?? null,
     top_p: body.top_p ?? null,
     frequency_penalty: body.frequency_penalty ?? null,

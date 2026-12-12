@@ -4,21 +4,15 @@
 
 ---
 
-> **ប្រភពសច្ចភាព:** `src/lib/cloudAgent/` និង `src/app/api/v1/agents/tasks/`
-> **បានធ្វើបច្ចុប្បន្នភាពចុងក្រោយ:** 2026-06-28 — v3.8.40 (ធ្វើឱ្យ frontmatter ថ្មីឡើងវិញ; agent ចំនួន 4 រួមទាំង cursor-cloud)
+> **ប្រភពនៃការពិត៖** `src/lib/cloudAgent/` និង `src/app/api/v1/agents/tasks/`
 
-OmniRoute សម្របសម្រួល agent សរសេរកូដរបស់ភាគីទីបីដែលដំណើរការលើ cloud (Codex Cloud, Cursor,
-Devin, Jules) ជា task ដែលដំណើរការរយៈពេលយូរ។ agent នីមួយៗត្រូវបានរុំព័ទ្ធនៅពីក្រោយ interface ឯកសណ្ឋានមួយ ដើម្បីឱ្យ
-client អាចបញ្ជូន prompt + URL របស់ repo និងទទួលលទ្ធផលដោយមិនចាំបាច់ដោះស្រាយជាមួយ
-API ជាក់លាក់របស់ provider។
+OmniRoute រៀបចំភ្នាក់ងារសរសេរកូដដែលបង្ហោះលើពពកភាគីទីបី (Codex Cloud, Cursor, Devin, Jules) ជាកិច្ចការដែលដំណើរការយូរ។ ភ្នាក់ងារនីមួយៗត្រូវបានរុំនៅពីក្រោយចំណុចប្រទាក់ឯកសណ្ឋាន ដូច្នេះអតិថិជនអាចដាក់ស្នើ + repo URL ភ្លាមៗ និងទទួលបានលទ្ធផលដោយមិនទាក់ទងជាមួយ APIs ជាក់លាក់របស់អ្នកផ្តល់សេវា។
 
-task របស់ Cloud Agent **មិនមែន**ជា chat completion ធម្មតាទេ។ វាជា
-ឯកតាការងារពហុជំហានដែលរក្សាទុកបានយូរ អាចចំណាយពេលពីច្រើននាទីដល់ច្រើនម៉ោង អាចបង្កើត Pull Request ជា
-artifact របស់វា ហើយគាំទ្រសារបន្តបន្ទាប់ និង (នៅក្នុង provider មួយចំនួន) ច្រកអនុម័តផែនការ។
+ភារកិច្ចភ្នាក់ងារពពកគឺ** ទេ។** ការបញ្ចប់ការជជែកធម្មតា។ វាជាឯកតាការងារច្រើនជំហានយូរអង្វែងដែលអាចចំណាយពេលពីនាទីទៅច្រើនម៉ោង អាចបង្កើតការស្នើសុំទាញជាវត្ថុបុរាណរបស់វា និងគាំទ្រសារតាមដាន និង (នៅក្នុងអ្នកផ្តល់សេវាមួយចំនួន) គម្រោងច្រកទ្វារអនុម័ត។
 
-![វដ្តជីវិតរបស់ task Cloud Agent](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
-> ប្រភព: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
+> ប្រភព៖ [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
 ## Agent ដែលគាំទ្រ
 

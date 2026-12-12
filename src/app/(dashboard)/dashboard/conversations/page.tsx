@@ -266,6 +266,9 @@ function ConversationsPageContent() {
       return DEFAULT_POLL_SECONDS;
     }
   });
+  // Scope transcript requests to this opening, even if the same row is reopened.
+  const transcriptRequestRef = useRef<AbortController | null>(null);
+  const [transcriptSignal, setTranscriptSignal] = useState<AbortSignal | null>(null);
   const initialOpenedRef = useRef(false);
   const initialConversationOpenedRef = useRef(false);
   const conversationPanelRef = useRef<HTMLDivElement | null>(null);
@@ -302,7 +305,7 @@ function ConversationsPageContent() {
   // reply-just-finished effect below can detect the true->false transition
   // specifically (not "is currently falsy", which would also fire on mount
   // / switching conversations).
-  const wasReplyActiveRef = useRef(false);
+  const previousReplyRef = useRef<{ signal: AbortSignal | null; active: boolean } | null>(null);
 
   // The background list poll below only runs this while no conversation
   // modal is open — see loadActiveConversationSummary and the poll effect
@@ -449,8 +452,10 @@ function ConversationsPageContent() {
   const scrollToBottom = useCallback(() => {
     pinnedToBottomRef.current = true;
     const el = conversationPanelRef.current;
-    if (!el) return;
+    const signal = transcriptRequestRef.current?.signal;
+    if (!el || !signal) return;
     requestAnimationFrame(() => {
+      if (signal.aborted || conversationPanelRef.current !== el) return;
       try {
         el.scrollTop = el.scrollHeight;
       } catch {}
@@ -465,18 +470,16 @@ function ConversationsPageContent() {
   useEffect(() => {
     const content = conversationContentRef.current;
     const panel = conversationPanelRef.current;
-    if (!content || !panel) return;
+    if (!content || !panel || !transcriptSignal) return;
     const observer = new ResizeObserver(() => {
-      if (!pinnedToBottomRef.current) return;
+      if (transcriptSignal.aborted || !pinnedToBottomRef.current) return;
       panel.scrollTop = panel.scrollHeight;
     });
     observer.observe(content);
     return () => observer.disconnect();
-    // Keyed on the id, not the whole object: activeConversation's summary
-    // fields (lastCallLogId etc.) get resynced from the list poll while the
-    // modal stays open (see that effect's comment), which would otherwise
-    // tear down and recreate this observer on every poll tick.
-  }, [activeConversation?.id, panelNode, contentNode]);
+    // Keyed on the opening, not the polled conversation summary, so a
+    // summary refresh does not tear down and recreate this observer.
+  }, [transcriptSignal, panelNode, contentNode]);
 
   // Un-pin as soon as the user scrolls away from the bottom themselves (e.g.
   // to read earlier turns or click "Load more"), so later content growth
@@ -495,8 +498,8 @@ function ConversationsPageContent() {
   }, [activeConversation?.id, panelNode]);
 
   const fetchConversationPage = useCallback(
-    (id: string, params: string): Promise<ConversationTurnsPage | null> =>
-      fetch(`/api/conversations/${id}/tree?${params}`, { cache: "no-store" })
+    (id: string, params: string, signal: AbortSignal): Promise<ConversationTurnsPage | null> =>
+      fetch(`/api/conversations/${id}/tree?${params}`, { cache: "no-store", signal })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) =>
           data && Array.isArray(data.nodes)
@@ -509,9 +512,17 @@ function ConversationsPageContent() {
 
   const openConversation = useCallback(
     (row: ConversationRow) => {
+      transcriptRequestRef.current?.abort();
+      const controller = new AbortController();
+      transcriptRequestRef.current = controller;
+      const { signal } = controller;
+      setTranscriptSignal(signal);
+      newestSeqRef.current = null;
+      prependAdjustRef.current = null;
       setActiveConversation(row);
       setConversationNodes([]);
       setConversationHasMore(false);
+      setLoadingOlder(false);
       setConversationLoading(true);
       setLivePartialText("");
       try {
@@ -529,12 +540,14 @@ function ConversationsPageContent() {
       // activeConversationId, which is a dependency of the poll effect below
       // — it tears down and re-fires immediately on that change, forcing the
       // single-row resync here for free without a second explicit call.
-      fetchConversationPage(row.id, `limit=${CONVERSATION_PAGE_SIZE}`)
+      fetchConversationPage(row.id, `limit=${CONVERSATION_PAGE_SIZE}`, signal)
         .then((page) => {
+          if (signal.aborted) return;
           setConversationNodes(page?.nodes ?? []);
           setConversationHasMore(page?.hasMore ?? false);
         })
         .finally(() => {
+          if (signal.aborted) return;
           setConversationLoading(false);
           // A freshly-opened conversation should start scrolled to the
           // latest (bottom-most) turn, not the oldest one on the page.
@@ -545,6 +558,9 @@ function ConversationsPageContent() {
   );
 
   const closeConversation = useCallback(() => {
+    transcriptRequestRef.current?.abort();
+    transcriptRequestRef.current = null;
+    setTranscriptSignal(null);
     setActiveConversation(null);
     try {
       const url = new URL(globalThis.location.href);
@@ -558,7 +574,16 @@ function ConversationsPageContent() {
   const loadOlderTurns = useCallback(() => {
     const panel = conversationPanelRef.current;
     const oldestSeq = conversationNodes[0]?.seq;
-    if (!activeConversation || !panel || oldestSeq == null || loadingOlder) return;
+    const signal = transcriptSignal;
+    if (
+      !activeConversation ||
+      !panel ||
+      oldestSeq == null ||
+      loadingOlder ||
+      !signal ||
+      signal.aborted
+    )
+      return;
     setLoadingOlder(true);
     prependAdjustRef.current = {
       prevScrollHeight: panel.scrollHeight,
@@ -566,16 +591,26 @@ function ConversationsPageContent() {
     };
     fetchConversationPage(
       activeConversation.id,
-      `limit=${CONVERSATION_PAGE_SIZE}&beforeSeq=${oldestSeq}`
+      `limit=${CONVERSATION_PAGE_SIZE}&beforeSeq=${oldestSeq}`,
+      signal
     )
       .then((page) => {
+        if (signal.aborted) return;
         if (page && page.nodes.length > 0) {
           setConversationNodes((prev) => [...page.nodes, ...prev]);
         }
         setConversationHasMore(page?.hasMore ?? false);
       })
-      .finally(() => setLoadingOlder(false));
-  }, [activeConversation, conversationNodes, loadingOlder, fetchConversationPage]);
+      .finally(() => {
+        if (!signal.aborted) setLoadingOlder(false);
+      });
+  }, [
+    activeConversation,
+    conversationNodes,
+    loadingOlder,
+    transcriptSignal,
+    fetchConversationPage,
+  ]);
 
   // Preserve scroll position across a "load more" prepend — otherwise
   // adding older turns above the fold visually yanks the view to the top.
@@ -584,11 +619,12 @@ function ConversationsPageContent() {
     if (!adjust) return;
     prependAdjustRef.current = null;
     const panel = conversationPanelRef.current;
-    if (!panel) return;
+    if (!panel || !transcriptSignal) return;
     requestAnimationFrame(() => {
+      if (transcriptSignal.aborted || conversationPanelRef.current !== panel) return;
       panel.scrollTop = adjust.prevScrollTop + (panel.scrollHeight - adjust.prevScrollHeight);
     });
-  }, [conversationNodes]);
+  }, [conversationNodes, transcriptSignal]);
 
   useEffect(() => {
     newestSeqRef.current =
@@ -617,13 +653,14 @@ function ConversationsPageContent() {
   // starving it of ever actually firing — silently breaking the exact
   // "keep filling in new turns while open" behavior this effect exists for.
   useEffect(() => {
-    if (!activeConversationId) return;
+    const signal = transcriptSignal;
+    if (!activeConversationId || !signal) return;
     const tick = () => {
-      if (document.visibilityState !== "visible") return;
+      if (signal.aborted || document.visibilityState !== "visible") return;
       if (newestSeqRef.current == null) return;
-      fetchConversationPage(activeConversationId, `afterSeq=${newestSeqRef.current}`).then(
+      fetchConversationPage(activeConversationId, `afterSeq=${newestSeqRef.current}`, signal).then(
         (page) => {
-          if (page && page.nodes.length > 0) {
+          if (!signal.aborted && page && page.nodes.length > 0) {
             setConversationNodes((prev) => [...prev, ...page.nodes]);
           }
         }
@@ -631,7 +668,7 @@ function ConversationsPageContent() {
     };
     const interval = setInterval(tick, pollSeconds * 1000);
     return () => clearInterval(interval);
-  }, [activeConversationId, pollSeconds, fetchConversationPage]);
+  }, [activeConversationId, pollSeconds, transcriptSignal, fetchConversationPage]);
 
   // Live incident (2026-09-02): resolveConversationId reassigns a node's
   // last_correlation_id to the CURRENT request at request-START (before its
@@ -644,23 +681,33 @@ function ConversationsPageContent() {
   // artifact exists moments later -- the exact "empty until you close and
   // reopen the conversation" symptom. Once a reply that was streaming
   // finishes (activeCallLogId's true -> false transition -- see the
-  // wasReplyActiveRef doc comment), re-fetch the recent page and merge it in
+  // previousReplyRef doc comment), re-fetch the recent page and merge it in
   // by id (never drop older "Load more" history) so any node that resolved
   // empty during the race gets its real content without a manual reopen.
   useEffect(() => {
-    const wasActive = wasReplyActiveRef.current;
-    wasReplyActiveRef.current = Boolean(activeCallLogId);
-    if (!wasActive || activeCallLogId || !activeConversationId) return;
+    const previousReply = previousReplyRef.current;
+    const signal = transcriptSignal;
+    previousReplyRef.current = { signal, active: Boolean(activeCallLogId) };
+    if (
+      !previousReply?.active ||
+      previousReply.signal !== signal ||
+      activeCallLogId ||
+      !activeConversationId ||
+      !signal
+    )
+      return;
 
-    fetchConversationPage(activeConversationId, `limit=${CONVERSATION_PAGE_SIZE}`).then((page) => {
-      if (!page || page.nodes.length === 0) return;
-      setConversationNodes((prev) => {
-        const byId = new Map(prev.map((n) => [n.id, n] as const));
-        for (const n of page.nodes) byId.set(n.id, n);
-        return [...byId.values()].sort((a, b) => a.seq - b.seq);
-      });
-    });
-  }, [activeCallLogId, activeConversationId, fetchConversationPage]);
+    fetchConversationPage(activeConversationId, `limit=${CONVERSATION_PAGE_SIZE}`, signal).then(
+      (page) => {
+        if (signal.aborted || !page || page.nodes.length === 0) return;
+        setConversationNodes((prev) => {
+          const byId = new Map(prev.map((n) => [n.id, n] as const));
+          for (const n of page.nodes) byId.set(n.id, n);
+          return [...byId.values()].sort((a, b) => a.seq - b.seq);
+        });
+      }
+    );
+  }, [activeCallLogId, activeConversationId, transcriptSignal, fetchConversationPage]);
 
   // Live preview of the CURRENTLY streaming reply, if any: conversation_turn_nodes
   // only gains a node for an assistant turn once the client resends it as

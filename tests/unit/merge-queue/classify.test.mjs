@@ -645,3 +645,86 @@ test("classifyRed: aggregate gates do not have to match the base check to be bas
   assert.deepEqual(result.matched, [known]);
   assert.equal(result.nameOnly, 0);
 });
+
+// ─────────── the Coverage job's evidence gap (V8_EVIDENCE_INCOMPLETE, b177/b178) ───────────
+
+const EVIDENCE_GAP = ann("V8_EVIDENCE_INCOMPLETE:producer-step-unfinished", {
+  title: "Coverage producer evidence",
+});
+const EXIT_1 = ann("Process completed with exit code 1.");
+
+test("Coverage failing only on its evidence marker is infra, with no test key", () => {
+  const coverage = run("Coverage");
+  const [signature] = extractSignatures([coverage], { [coverage.id]: [EVIDENCE_GAP, EXIT_1] });
+  assert.deepEqual(signature, { check: "Coverage", key: "", infra: true });
+  assert.equal(isInfraFailure(coverage, [EVIDENCE_GAP]), true);
+  // Next to the aggregate gate that only reflects it (b178: Coverage + Gate / CI): infra.
+  const verdict = classifyRed({
+    signatures: [signature, { check: "Gate / CI", key: "", infra: false }],
+    baseSha: BASE_SHA,
+    baseCheck: { baseSha: BASE_SHA, status: "green", signatures: [] },
+    aggregateChecks: ["Gate / CI", "Gate / Quality"],
+  });
+  assert.equal(verdict.kind, "infra");
+});
+
+test("the evidence marker is infra only on the Coverage check and only as the whole message", () => {
+  // On another check: a real failure, keyed by the marker.
+  const unit = run("Unit Tests (3/8)");
+  const [onUnit] = extractSignatures([unit], { [unit.id]: [EVIDENCE_GAP, EXIT_1] });
+  assert.equal(onUnit.infra, false);
+  assert.notEqual(onUnit.key, "");
+  // Not the whole message: a line that only mentions the marker is no evidence gap.
+  for (const message of [
+    "error: V8_EVIDENCE_INCOMPLETE:producer-step-unfinished",
+    "V8_EVIDENCE_INCOMPLETE:producer-step-unfinished and a failed test",
+    "V8_EVIDENCE_INCOMPLETE:producer-step-unfinished-x",
+    "V8_EVIDENCE_INCOMPLETE:",
+  ]) {
+    const coverage = run("Coverage");
+    assert.equal(isInfraFailure(coverage, [ann(message), EXIT_1]), false, message);
+  }
+  // A warning, not a failure annotation: nothing.
+  const coverage = run("Coverage");
+  assert.equal(isInfraFailure(coverage, [{ ...EVIDENCE_GAP, level: "warning" }, EXIT_1]), false);
+  // Only the log line, no annotation (the old selector): unchanged, a keyless failure.
+  const [logOnly] = extractSignatures([coverage], { [coverage.id]: [EXIT_1] });
+  assert.deepEqual(logOnly, { check: "Coverage", key: "", infra: false });
+});
+
+test("a coverage drop or a failure named next to the marker keeps Coverage a PR failure", () => {
+  const drop = ann("statements 66.10% is below the baseline 67.33%", {
+    path: "coverage/coverage-summary.json",
+    title: "Coverage ratchet",
+  });
+  for (const annotations of [
+    [drop, EXIT_1],
+    [EVIDENCE_GAP, drop, EXIT_1],
+  ]) {
+    const coverage = run("Coverage");
+    const [signature] = extractSignatures([coverage], { [coverage.id]: annotations });
+    assert.equal(signature.infra, false);
+    assert.match(signature.key, /coverage ratchet/);
+  }
+});
+
+test("every other V8_EVIDENCE_INCOMPLETE reason is a Coverage failure on the blame path", () => {
+  // A selector the change under test broke (a step or artifact renamed, the matrix changed, a
+  // permission removed, an exception) must be blamed, not retried as infrastructure forever.
+  for (const reason of [
+    "producer-upload-incomplete",
+    "producer-artifact-missing-or-ambiguous",
+    "producer-matrix-mismatch",
+    "producer-matrix-incomplete",
+    "latest-producer-not-successful",
+    "github-api-unavailable",
+    "github-api-status",
+    "local-evidence-unavailable",
+  ]) {
+    const coverage = run("Coverage");
+    const marker = ann("V8_EVIDENCE_INCOMPLETE:" + reason, { title: "Coverage producer evidence" });
+    const [signature] = extractSignatures([coverage], { [coverage.id]: [marker, EXIT_1] });
+    assert.equal(signature.infra, false, reason);
+    assert.notEqual(signature.key, "", reason); // keyed by its annotation, like any named failure
+  }
+});

@@ -2,10 +2,11 @@ import { register } from "../registry.ts";
 import { geminiMediaToOpenAI } from "../helpers/mediaContentParts.ts";
 import { FORMATS } from "../formats.ts";
 import { adjustMaxTokens } from "../helpers/maxTokensHelper.ts";
-import { createGeminiToolCallIdPairing } from "../helpers/geminiToolCallIds.ts";
+import {
+  createGeminiToolCallIdPairing,
+  createStableGeminiCallIdFactory,
+} from "../helpers/geminiToolCallIds.ts";
 import { geminiFunctionParameters } from "../helpers/geminiFunctionParameters.ts";
-
-const newCallId = () => `call_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
 // Convert Gemini request to OpenAI format
 export function geminiToOpenAIRequest(model, body, stream) {
@@ -51,7 +52,9 @@ export function geminiToOpenAIRequest(model, body, stream) {
 
   // Convert contents to messages
   if (body.contents && Array.isArray(body.contents)) {
-    const toolCallIds = createGeminiToolCallIdPairing(newCallId);
+    const toolCallIds = createGeminiToolCallIdPairing(
+      createStableGeminiCallIdFactory(body.contents)
+    );
     for (const content of splitCoLocatedFunctionResponses(body.contents)) {
       toolCallIds.beginContent(content);
       const converted = convertGeminiContentWithReasoning(content, toolCallIds);

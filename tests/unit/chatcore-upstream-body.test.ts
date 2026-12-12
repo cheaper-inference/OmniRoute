@@ -117,7 +117,42 @@ test("automatic effort is limited to OpenAI chat bodies", async () => {
   }
 });
 
-test("Cheaper Inference Messages applies the discovered default with adaptive thinking", async () => {
+test("Cheaper Inference Messages adds no thinking from a catalog default effort", async () => {
+  const model = "claude-sonnet-4.6";
+  const prepared = await prepareUpstreamBody({
+    translatedBody: { max_tokens: 2000, temperature: 0.3 },
+    modelToCall: model,
+    provider: "cheaperinference",
+    targetFormat: FORMATS.CLAUDE,
+    credentials: null,
+    originModel: model,
+    defaultThinkingEffort: "high",
+  });
+
+  assert.equal(prepared.thinking, undefined);
+  assert.equal(prepared.output_config, undefined);
+  assert.equal(prepared.max_tokens, 2000);
+  assert.equal(prepared.temperature, 0.3);
+  assert.equal(prepared.reasoning_effort, undefined);
+});
+
+test("Cheaper Inference Messages adds no thinking from a model-spec default effort", async () => {
+  const model = "claude-opus-5-5"; // MODEL_SPECS declares defaultReasoningEffort: "medium"
+  const prepared = await prepareUpstreamBody({
+    translatedBody: { max_tokens: 4096 },
+    modelToCall: model,
+    provider: "cheaperinference",
+    targetFormat: FORMATS.CLAUDE,
+    credentials: null,
+    originModel: model,
+  });
+
+  assert.equal(prepared.thinking, undefined);
+  assert.equal(prepared.output_config, undefined);
+  assert.equal(prepared.max_tokens, 4096);
+});
+
+test("Cheaper Inference Messages still turns an effort-variant id into adaptive thinking", async () => {
   const model = "claude-opus-4.7";
   const prepared = await prepareUpstreamBody({
     translatedBody: { max_tokens: 2000, temperature: 0.3 },
@@ -126,7 +161,9 @@ test("Cheaper Inference Messages applies the discovered default with adaptive th
     targetFormat: FORMATS.CLAUDE,
     credentials: null,
     originModel: model,
-    defaultThinkingEffort: "low",
+    // The effort a "<model>-low" variant id resolved to: an explicit client choice.
+    resolvedThinkingEffort: "low",
+    defaultThinkingEffort: "high",
   });
 
   assert.deepEqual(prepared.thinking, { type: "adaptive" });

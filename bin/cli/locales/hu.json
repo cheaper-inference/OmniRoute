@@ -13,7 +13,8 @@
     "cancelled": "Törölve.",
     "jsonOpt": "JSON formátumú kimenet",
     "yesOpt": "Megerősítés kihagyása",
-    "positiveIntegerRequired": "A limitnek pozitív egész számnak kell lennie."
+    "positiveIntegerRequired": "A limitnek pozitív egész számnak kell lennie.",
+    "starHint": "★ OmniRoute ingyenes. Ha segített, egy csillag segít másoknak megtalálni: {url}"
   },
   "setup": {
     "title": "OmniRoute beállítása",
@@ -184,6 +185,18 @@
       "description": "Szolgáltatói kvótahasználat megjelenítése",
       "provider": "Szűrés szolgáltatóazonosító alapján",
       "check": "Annak megjelenítése, hogy rendelkezésre áll-e kvóta egy új kéréshez"
+    },
+    "agy": {
+      "description": "Kvóta megjelenítése a helyileg bejelentkezett Antigravity CLI fiókhoz",
+      "json": "A natív kvótaválaszt JSON ként írja be",
+      "error": {
+        "output": "Az antigravitációs használat támogatja a szöveget és JSON. Használja --output json fájlt JSON.",
+        "timeout_value": "Az antigravitáció használatához pozitív --timeout szükséges ezredmásodpercben.",
+        "not_found": "Antigravitációs CLI (agy) nem található a PATH. Telepítse a https://antigravity.google/docs/cli/tutorial",
+        "timeout": "Az antigravitációs kvóta keresése időtúllépést szenvedett.",
+        "execution": "Nem sikerült futtatni az agy használatot. {message}",
+        "signal": "agy használatot megszakította a {signal}."
+      }
     },
     "logs": {
       "description": "Kéréshívási naplók megjelenítése",
@@ -940,7 +953,31 @@
   "radar": {
     "description": "A helyi Radar-katalógusforrások vizsgálata és szinkronizálása",
     "status": "A helyi Radar-beállítások és a forrásgyorsítótár állapotának megjelenítése",
-    "sync": "A katalógus, az ajánlások, az ajánlatok és az Intel szinkronizálása a helyi szerveren keresztül"
+    "sync": "A katalógus, az ajánlások, az ajánlatok és az Intel szinkronizálása a helyi szerveren keresztül",
+    "star": {
+      "description": "Oldja fel a GitHub",
+      "statusOption": "Helyi Radar csillag állapotának megjelenítése",
+      "forgetOption": "Mentett radarcsillag-engedély törlése",
+      "recheckOption": "Keresse meg a csillagot a mentett GitHub bejelentkezéssel",
+      "jsonOption": "Nyomtassa ki az eredményt JSON ként",
+      "prompt": "Oldja fel a GitHub. Írja be {userCode} a {verificationUri}.",
+      "unlocked": "Feloldva @{login} néven. Köszönöm a csillagot.",
+      "unlockedStatus": "A radar feloldva.",
+      "locked": "A radar le van zárva. Futtassa az Omniroute radar csillagot a zár feloldásához.",
+      "announced": "A radarhoz egy GitHub csillagra lesz szükség {enforceAfter} ből.",
+      "notRequired": "A radarhoz jelenleg nincs szükség GitHub csillagra.",
+      "forgotten": "A radarcsillag engedélyezése törölve.",
+      "not_starred": "Még nem találtuk a csillagodat. Csillagozza meg a tárolót, majd ellenőrizze újra.",
+      "recheckHint": "Látogassa meg https://github.com/cheaper-inference/OmniRoute,, majd futtassa az omniroute radar star --recheck.",
+      "expired": "GitHub engedély lejárt. Futtassa újra a parancsot.",
+      "denied": "GitHub engedélyt megtagadták.",
+      "tryLater": "A radarcsillag-ellenőrzés átmenetileg nem érhető el. Próbálja újra később.",
+      "tokenInvalid": "Engedélyezze újra GitHub az omniroute radarcsillaggal.",
+      "notConfigured": "GitHub bejelentkezés nincs konfigurálva a helyi szerveren.",
+      "loginRequired": "Futtassa az Omniroute radar star alkalmazást GitHub engedélyezéséhez.",
+      "conflictingOptions": "Válasszon csak egyet --status, --forget vagy --recheck közül.",
+      "error": "Nem sikerült befejezni a Radar csillag feloldását."
+    }
   },
   "resilience": {
     "description": "Ellenálló képességi mechanizmusok vizsgálata és kezelése",
@@ -1200,8 +1237,22 @@
     }
   },
   "config": {
+    "connection": {
+      "allowContainerWriteOpt": "Akkor is írja meg a konfigurációt, ha OmniRoute egy konténerben fut, és a cél nincs csatlakoztatva a gazdagépről",
+      "unknownTool": "Ismeretlen eszköz: {tool}. Támogatott: {tools}.",
+      "unreadable": "{path}: {reason} nem olvasható. Semmi sem változott. Javítsa ki a fájlt, vagy szerkessze kézzel.",
+      "failed": "Nem sikerült frissíteni a kliens konfigurációját: {reason}"
+    },
     "contexts": {
       "description": "Szerverkörnyezetek/-profilok kezelése (hozzáadás, használat, listázás, megjelenítés, eltávolítás, átnevezés, exportálás, importálás)"
+    },
+    "disconnect": {
+      "description": "Mutasson vissza egy klienst a saját szolgáltatójához anélkül, hogy OmniRoute futna (Claude Code, Codex)",
+      "alreadyDisconnected": "{tool} nincs csatlakoztatva OmniRoute. Nincs mit változtatni.",
+      "done": "{tool} leválasztva OmniRoute ről. Frissítve: {files}",
+      "noBaseline": "OmniRoute előtti biztonsági mentés nem található, ezért a OmniRoute beállításait eltávolították, nem pedig visszaállították.",
+      "direct": "{tool} mostantól közvetlenül a saját bejelentkezési vagy szolgáltatói kulcsát használja. A kérelmei kihagyják OmniRoute költségvetését, a kulcsfontosságú irányelveket és a kérésnaplókat, és a szolgáltató fiókjába kerülnek kiszámlázásra.",
+      "reconnectHint": "A visszaváltáshoz futtassa: omniroute config reconnect {tool}"
     },
     "lang": {
       "description": "A CLI megjelenítési nyelvének kezelése",
@@ -1215,6 +1266,14 @@
       "unknown": "Ismeretlen nyelvi kód: {code}. Az elérhető kódok megtekintéséhez futtasd az „omniroute config lang list” parancsot.",
       "alreadySet": "A nyelv már erre van beállítva: {code}.",
       "envHint": "Tipp: az OMNIROUTE_LANG={code} környezeti változót is beállíthatod."
+    },
+    "reconnect": {
+      "description": "Mutasson vissza egy klienst OmniRoute a csatlakozás közben mentett beállításokkal ( OmniRoute leállított állapotában működik)",
+      "alreadyConnected": "{tool} már csatlakozik a OmniRoute. Nincs mit változtatni.",
+      "noSnapshot": "Nem található OmniRoute csatlakoztatott {tool} biztonsági másolata. Csatlakoztassa újra a műszerfalról (CLI Code) vagy a következővel: omniroute config set {toolId}",
+      "done": "{tool} újracsatlakoztatása a OmniRoute a {createdAt} n mentett beállításokkal. Frissítve: {files}",
+      "missingKey": "Nem található mentett OmniRoute kulcs {tool} számára. Használat előtt állítsa be OPENAI_API_KEY OmniRoute API kulcsra.",
+      "startHint": "Indítsa el OmniRoute a kliens használata előtt: kérései mindaddig sikertelenek, amíg az átjáró nem érhető el."
     }
   },
   "completion": {
@@ -1262,7 +1321,15 @@
     "repair": "A natív függőségek újratelepítése a futtatókörnyezet könyvtárában",
     "repair_force": "Kényszerített újratelepítés akkor is, ha érvényesek",
     "clean": "A futtatókörnyezet könyvtárának eltávolítása (lemezterületet szabadít fel)",
-    "clean_yes": "Megerősítés kihagyása"
+    "clean_yes": "Megerősítés kihagyása",
+    "agy": {
+      "description": "Frissítse a telepített Antigravity CLI a hivatalos frissítő segítségével",
+      "error": {
+        "not_found": "Antigravitációs CLI (agy) nem található a PATH. Először telepítse: https://antigravity.google/docs/cli/tutorial",
+        "execution": "Nem sikerült futtatni az agy frissítést: {message}",
+        "signal": "agy frissítést megszakította a {signal}."
+      }
+    }
   },
   "repl": {
     "description": "Interaktív, többfordulós REPL LLM-mel",
@@ -1282,7 +1349,7 @@
     "scaffold": "Új bővítmény sablonjának létrehozása"
   },
   "launch": {
-    "description": "A Claude Code indítása az OmniRoute használatával (helyileg vagy távolról, --profile kapcsolóval)",
+    "description": "Indítson el egy AI-kódolóeszközt az OmniRoute-tal: omniroute launch <tool> (ha nincs megadva eszköz, akkor Claude Code)",
     "token": "A Claude kliens által küldendő token (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Az OmniRoute nem érhető el ezen a porton: {port}. Indítsa el az 'omniroute serve' paranccsal.",
     "notFound": "A 'claude' CLI nem található a PATH-ban.",
