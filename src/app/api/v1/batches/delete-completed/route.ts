@@ -1,10 +1,12 @@
 import { CORS_HEADERS, credentialRejectionHeaders, handleCorsOptions } from "@/shared/utils/cors";
 import { deleteCompletedBatches, type DeleteCompletedBatchesScope } from "@/lib/db/batches";
 import { NextResponse } from "next/server";
-import { getApiKeyRequestScope, resolveEffectiveApiKeyId } from "@/app/api/v1/_helpers/apiKeyScope";
+import {
+  getApiKeyRequestScope,
+  resolveAuthenticatedMutationScope,
+} from "@/app/api/v1/_helpers/apiKeyScope";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
-import { ANONYMOUS_OWNER_ID } from "@/shared/constants/anonymousOwner";
 import * as log from "@/sse/utils/logger";
 
 const LOG_ROUTE = "batches/delete-completed";
@@ -52,44 +54,24 @@ export async function DELETE(request: Request) {
   const policy = await enforceApiKeyPolicy(request, null);
   if (policy.rejection) return policy.rejection;
 
-  // A key resolved only via the ungated x-api-key/x-goog-api-key transport
-  // never sets scope.apiKeyId — fall back to the id enforceApiKeyPolicy()
-  // independently resolved, so that key sweeps its OWN completed batches
-  // instead of falling through to 401 (LEDGER-27, omni-code-sec round 3).
-  //
-  // A genuinely anonymous caller now resolves to the shared
-  // ANONYMOUS_OWNER_ID sentinel here (#14332 option (b), so it can read/
-  // delete the individual files/batches it created), but this destructive
-  // BULK sweep endpoint keeps its own, stricter, pre-existing contract
-  // (GHSA-wvxc-jp3v-5mg5): an anonymous caller is never authenticated enough
-  // to trigger it. Fold the sentinel back to null so the branch below still
-  // 401s instead of silently running a (harmless but contract-breaking)
-  // key-scoped sweep for "every anonymous caller's completed batches".
-  const rawEffectiveApiKeyId = resolveEffectiveApiKeyId(scope, policy.apiKeyInfo);
-  const effectiveApiKeyId =
-    rawEffectiveApiKeyId === ANONYMOUS_OWNER_ID ? null : rawEffectiveApiKeyId;
+  // Require an authenticated API key (Bearer, x-api-key, x-goog-api-key) or a
+  // dashboard session without a key even when REQUIRE_API_KEY=false (#21012,
+  // GHSA-wvxc-jp3v-5mg5). An unresolvable key (including bare x-api-key) fails
+  // closed with 401 instead of falling through to a session cookie; a valid
+  // key scopes the sweep to that key only; only a pure dashboard session sweeps
+  // the whole instance.
+  const auth = resolveAuthenticatedMutationScope(scope, policy, request);
+  if (auth.ok === false) return auth.response;
+  const effectiveApiKeyId = auth.apiKeyId;
 
-  // A presented API key always scopes the sweep to that key — even when the
-  // request also carries a dashboard session cookie — the same rule the list
-  // siblings apply through `resolveListScope()`, so a leaked or over-shared
-  // key can never widen a destructive sweep. Only a dashboard session WITHOUT a
-  // key sweeps the whole instance; otherwise an ordinary key would delete every
-  // tenant's completed batches and null out their file contents
-  // (GHSA-wvxc-jp3v-5mg5). A caller that is neither gets 401; there is no
-  // fallback that silently widens the sweep.
   let sweepScope: DeleteCompletedBatchesScope;
   let mode: "instance" | "api_key";
   if (effectiveApiKeyId) {
     sweepScope = { apiKeyId: effectiveApiKeyId };
     mode = "api_key";
-  } else if (scope.isSessionAuth) {
+  } else {
     sweepScope = { allTenants: true };
     mode = "instance";
-  } else {
-    return NextResponse.json(buildErrorBody(401, "Authentication required"), {
-      status: 401,
-      headers: CORS_HEADERS,
-    });
   }
 
   let result: ReturnType<typeof deleteCompletedBatches>;

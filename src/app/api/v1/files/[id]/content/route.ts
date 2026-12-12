@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import {
   getApiKeyRequestScope,
   canAccessOwnedRecord,
-  resolveEffectiveApiKeyId,
+  resolveAuthenticatedItemScope,
 } from "@/app/api/v1/_helpers/apiKeyScope";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
@@ -42,18 +42,25 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const policy = await enforceApiKeyPolicy(request, null);
   if (policy.rejection) return policy.rejection;
 
+  // Resolve the caller's authenticated identity without falling back to
+  // ANONYMOUS_OWNER_ID (#21012): bare x-api-key/x-goog-api-key keeps its
+  // resolved key id (LEDGER-27), an unresolvable key 401s, and anonymous reads
+  // fail closed to 404 via canAccessOwnedRecord().
+  const itemScope = resolveAuthenticatedItemScope(scope, policy, request);
+  if (itemScope.ok === false) return itemScope.response;
+
   const { id } = await params;
   const file = getFile(id);
 
-  // A key resolved only via the ungated x-api-key/x-goog-api-key transport
-  // never sets scope.apiKeyId — fall back to the id enforceApiKeyPolicy()
-  // independently resolved, so that key can still read its own file content
-  // (LEDGER-27, omni-code-sec round 3).
-  const effectiveApiKeyId = resolveEffectiveApiKeyId(scope, policy.apiKeyInfo);
-
   // `getFileContent` has no ownership check of its own — this guard is the only
   // thing between a caller and the raw bytes (GHSA-2jm2-mpx8-6523).
-  if (!file || !canAccessOwnedRecord({ ...scope, apiKeyId: effectiveApiKeyId }, file.apiKeyId)) {
+  if (
+    !file ||
+    !canAccessOwnedRecord(
+      { ...scope, apiKeyId: itemScope.apiKeyId, apiKeyMetadata: itemScope.apiKeyMetadata },
+      file.apiKeyId
+    )
+  ) {
     return NextResponse.json(
       { error: { message: "File not found", type: "invalid_request_error" } },
       { status: 404, headers: CORS_HEADERS }

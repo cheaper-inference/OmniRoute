@@ -7,7 +7,7 @@ import {
   getApiKeyRequestScope,
   canAccessOwnedRecord,
   resolveListScope,
-  resolveEffectiveApiKeyId,
+  resolveAuthenticatedMutationScope,
 } from "@/app/api/v1/_helpers/apiKeyScope";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { formatBatchResponse } from "./formatBatchResponse";
@@ -18,19 +18,22 @@ export async function OPTIONS() {
   return handleCorsOptions();
 }
 
-export async function POST(request: Request) {
+async function authorizeBatchCreate(request: Request) {
   const scope = await getApiKeyRequestScope(request);
-  if (scope.rejection) return scope.rejection;
+  if (scope.rejection) return { ok: false as const, response: scope.rejection };
 
   // Fail closed on an unresolvable OR invalid credential — the same 401 fold
   // `getApiKeyRequestScope` already applies (`apiKeyId: null` for a
   // revoked/expired/banned/deactivated/unresolvable key, #13881) — so the
   // per-key policy check below never has to special-case that status itself.
   if (scope.apiKey && !scope.apiKeyId) {
-    return NextResponse.json(buildErrorBody(401, "Invalid API key"), {
-      status: 401,
-      headers: credentialRejectionHeaders(request),
-    });
+    return {
+      ok: false as const,
+      response: NextResponse.json(buildErrorBody(401, "Invalid API key"), {
+        status: 401,
+        headers: credentialRejectionHeaders(request),
+      }),
+    };
   }
 
   // per-key operator policy (endpoint allowlist, schedule, usage cap, rate
@@ -45,14 +48,23 @@ export async function POST(request: Request) {
   // schedule, usage cap, rate limit and key quota entirely (round-2 PoC
   // against e543b64). A keyless caller (session/anonymous) is a no-op here.
   const policy = await enforceApiKeyPolicy(request, null);
-  if (policy.rejection) return policy.rejection;
+  if (policy.rejection) return { ok: false as const, response: policy.rejection };
 
-  // A key resolved only via the ungated x-api-key/x-goog-api-key transport
-  // never sets scope.apiKeyId (see the comment above) — fall back to the id
-  // enforceApiKeyPolicy() independently resolved, so the batch is not
-  // attributed to nobody, and its ownership check below still recognizes the
-  // key's own input file (LEDGER-27, omni-code-sec round 3).
-  const effectiveApiKeyId = resolveEffectiveApiKeyId(scope, policy.apiKeyInfo);
+  // Require an authenticated API key (Bearer, x-api-key, x-goog-api-key) or a
+  // dashboard session for batch creation even when REQUIRE_API_KEY=false
+  // (#21012). Valid bare x-api-key/x-goog-api-key callers keep policy.apiKeyInfo.id
+  // (LEDGER-27); anonymous or unresolvable-key callers fail closed with 401.
+  const auth = resolveAuthenticatedMutationScope(scope, policy, request);
+  if (auth.ok === false) return { ok: false as const, response: auth.response };
+
+  return { ok: true as const, scope, auth };
+}
+
+export async function POST(request: Request) {
+  const authorized = await authorizeBatchCreate(request);
+  if (authorized.ok === false) return authorized.response;
+  const { scope, auth } = authorized;
+  const effectiveApiKeyId = auth.apiKeyId;
 
   try {
     const body = await request.json();
@@ -77,7 +89,10 @@ export async function POST(request: Request) {
     const inputFile = getFile(validated.input_file_id);
     if (
       !inputFile ||
-      !canAccessOwnedRecord({ ...scope, apiKeyId: effectiveApiKeyId }, inputFile.apiKeyId)
+      !canAccessOwnedRecord(
+        { ...scope, apiKeyId: effectiveApiKeyId, apiKeyMetadata: auth.apiKeyMetadata },
+        inputFile.apiKeyId
+      )
     ) {
       return NextResponse.json(
         { error: { message: "Input file not found", type: "invalid_request_error" } },

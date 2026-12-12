@@ -10,15 +10,22 @@ import { falErrorResponse, falNativeDisabled, falOptions, readFalRun } from "@/l
 import { dispatchFalJob } from "@/lib/fal/dispatch";
 import { getConfiguredTimeout } from "@/shared/utils/fetchTimeout";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
+import { enforceClientApiMutationAuth } from "@/shared/utils/clientApiRouteAuth";
 
 export const dynamic = "force-dynamic";
 export async function OPTIONS() {
   return falOptions("POST, OPTIONS");
 }
 
-export async function POST(request: Request) {
+async function gateFalRun(request: Request): Promise<Response | null> {
   const disabled = falNativeDisabled();
   if (disabled) return disabled;
+  return enforceClientApiMutationAuth(request);
+}
+
+export async function POST(request: Request) {
+  const blocked = await gateFalRun(request);
+  if (blocked) return blocked;
   try {
     const body = await readFalRun(request);
     const endpoint = canonicalFalEndpoint(body.endpoint_id);

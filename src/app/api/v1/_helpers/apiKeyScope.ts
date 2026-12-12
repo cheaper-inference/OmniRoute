@@ -6,6 +6,7 @@ import { CORS_HEADERS, credentialRejectionHeaders } from "@/shared/utils/cors";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 import { ANONYMOUS_OWNER_ID } from "@/shared/constants/anonymousOwner";
 import { hasManageScope } from "@/shared/constants/managementScopes";
+import { isKeylessLoopbackCaller } from "@/shared/utils/keylessLoopback";
 
 /**
  * Why `apiKeyId` is null — the lifecycle outcome `getApiKeyRequestScope` already
@@ -115,11 +116,55 @@ export async function getApiKeyRequestScope(request: Request): Promise<ApiKeyReq
  * itself (#13881) — do not reintroduce a path that trusts `apiKeyId` without
  * that lifecycle gate.
  */
+interface KeyLifecycleMetadata {
+  isActive?: boolean;
+  isBanned?: boolean;
+  revokedAt?: string | null;
+  expiresAt?: string | null;
+}
+
+type PolicyFallbackMetadata = KeyLifecycleMetadata & {
+  id: string;
+  scopes?: string[];
+};
+
+type PolicyFallbackArg = {
+  apiKey: string | null;
+  apiKeyInfo: PolicyFallbackMetadata | null;
+};
+
+function isExpiredTimestamp(expiresAt: string | null | undefined): boolean {
+  if (typeof expiresAt !== "string" || expiresAt.trim() === "") return false;
+  const expiresMs = Date.parse(expiresAt);
+  return Number.isFinite(expiresMs) && expiresMs <= Date.now();
+}
+
+function isLifecycleValidMetadata(
+  metadata: KeyLifecycleMetadata | null | undefined
+): metadata is KeyLifecycleMetadata {
+  if (!metadata) return false;
+  if (metadata.isActive === false || metadata.isBanned === true) return false;
+  if (typeof metadata.revokedAt === "string" && metadata.revokedAt.trim() !== "") return false;
+  return !isExpiredTimestamp(metadata.expiresAt);
+}
+
+function resolveValidPolicyFallback(policy?: PolicyFallbackArg): PolicyFallbackMetadata | null {
+  const info = policy?.apiKeyInfo;
+  return info && isLifecycleValidMetadata(info) ? info : null;
+}
+
 export function canAccessOwnedRecord(
-  scope: Pick<ApiKeyRequestScope, "isSessionAuth" | "apiKeyId" | "apiKeyMetadata">,
+  scope: Pick<ApiKeyRequestScope, "isSessionAuth" | "apiKeyId"> & {
+    apiKeyMetadata?: (KeyLifecycleMetadata & { scopes?: string[] }) | null;
+  },
   recordApiKeyId: string | null | undefined
 ): boolean {
-  if (hasManageScope(scope.apiKeyMetadata?.scopes ?? [])) return true;
+  if (
+    isLifecycleValidMetadata(scope.apiKeyMetadata) &&
+    hasManageScope(scope.apiKeyMetadata.scopes ?? [])
+  ) {
+    return true;
+  }
   if (scope.apiKeyId) return recordApiKeyId === scope.apiKeyId;
   if (scope.isSessionAuth) return true;
   return false;
@@ -142,26 +187,124 @@ export function canAccessOwnedRecord(
  *
  * A genuinely anonymous, non-session caller (no key resolved by either path,
  * no dashboard session either — `REQUIRE_API_KEY=false`) resolves to the
- * shared {@link ANONYMOUS_OWNER_ID} sentinel instead of `null` — #14332
- * option (b): the row it creates is then readable/deletable/usable by that
- * SAME anonymous caller later, because `canAccessOwnedRecord()`'s
- * `recordApiKeyId === scope.apiKeyId` comparison succeeds against the
- * sentinel. See the doc comment on {@link ANONYMOUS_OWNER_ID} for the
- * (shared-across-anonymous-callers, not per-caller) threat model this
- * implies. A dashboard-session caller with no key still resolves to `null`
- * unchanged — it does not need an owner id, since `canAccessOwnedRecord()`
- * already grants a session every record unconditionally, and folding it
- * into the anonymous sentinel would make a session-created row readable by
- * any anonymous caller too.
+ * shared {@link ANONYMOUS_OWNER_ID} sentinel instead of `null`. State-mutating
+ * `/v1/files` and `/v1/batches` routes no longer call this helper (#21012 —
+ * they fail closed via {@link resolveAuthenticatedMutationScope}); this helper
+ * remains for ephemeral keyless video-generation output caching (`mediaSink.ts`
+ * and `GET /v1/media/[id]`). A dashboard-session caller with no key still
+ * resolves to `null` unchanged, since `canAccessOwnedRecord()` already grants a
+ * session every record unconditionally.
  */
 export function resolveEffectiveApiKeyId(
   scope: Pick<ApiKeyRequestScope, "apiKeyId" | "isSessionAuth">,
-  policyApiKeyInfo: { id: string } | null
+  policyApiKeyInfo: (KeyLifecycleMetadata & { id: string }) | null
 ): string | null {
   if (scope.apiKeyId) return scope.apiKeyId;
-  if (policyApiKeyInfo?.id) return policyApiKeyInfo.id;
+  if (policyApiKeyInfo?.id && isLifecycleValidMetadata(policyApiKeyInfo)) {
+    return policyApiKeyInfo.id;
+  }
   if (scope.isSessionAuth) return null;
   return ANONYMOUS_OWNER_ID;
+}
+
+export type AuthenticatedMutationScope =
+  | {
+      ok: true;
+      apiKeyId: string | null;
+      apiKeyMetadata: (KeyLifecycleMetadata & { id?: string; scopes?: string[] }) | null;
+      isSessionAuth: boolean;
+    }
+  | { ok: false; response: Response };
+
+/**
+ * Resolve the authenticated caller scope for state-mutating `/v1/*` resource
+ * routes (`POST/DELETE /v1/files`, `POST/DELETE /v1/batches`,
+ * `POST /v1/batches/[id]/cancel`, `DELETE /v1/batches/delete-completed`, etc.).
+ *
+ * State mutations fail closed with 401 for unauthenticated callers even when
+ * `REQUIRE_API_KEY=false` (#21012), and never fall back to `ANONYMOUS_OWNER_ID`:
+ *   - a presented key (Bearer, `x-api-key`, `x-goog-api-key`) that did not
+ *     resolve to a lifecycle-valid key → 401 "Invalid API key" (even
+ *     alongside a dashboard session cookie);
+ *   - a valid API key → `{ ok: true, apiKeyId, apiKeyMetadata, isSessionAuth }`;
+ *   - an authenticated dashboard session without a key →
+ *     `{ ok: true, apiKeyId: null, apiKeyMetadata: null, isSessionAuth: true }`;
+ *   - anything else (anonymous under `REQUIRE_API_KEY=false`) →
+ *     401 "Authentication required".
+ */
+export function resolveAuthenticatedMutationScope(
+  scope: ApiKeyRequestScope,
+  policy?: PolicyFallbackArg,
+  request?: Request
+): AuthenticatedMutationScope {
+  const validPolicyInfo = resolveValidPolicyFallback(policy);
+  const apiKey = scope.apiKey ?? policy?.apiKey;
+  const apiKeyId = scope.apiKeyId ?? validPolicyInfo?.id ?? null;
+  const apiKeyMetadata = scope.apiKeyMetadata ?? validPolicyInfo ?? null;
+  if (apiKey && !apiKeyId) {
+    return { ok: false, response: unauthorized("Invalid API key", request) };
+  }
+  if (apiKeyId) {
+    return {
+      ok: true,
+      apiKeyId,
+      apiKeyMetadata,
+      isSessionAuth: scope.isSessionAuth,
+    };
+  }
+  if (scope.isSessionAuth) {
+    return {
+      ok: true,
+      apiKeyId: null,
+      apiKeyMetadata: null,
+      isSessionAuth: true,
+    };
+  }
+  // #22363: a keyless direct-loopback caller keeps the shared anonymous owner it had before.
+  if (isKeylessLoopbackCaller(request)) {
+    return { ok: true, apiKeyId: ANONYMOUS_OWNER_ID, apiKeyMetadata: null, isSessionAuth: false };
+  }
+  return { ok: false, response: unauthorized("Authentication required") };
+}
+
+export type AuthenticatedItemScope =
+  | {
+      ok: true;
+      apiKeyId: string | null;
+      apiKeyMetadata: (KeyLifecycleMetadata & { id?: string; scopes?: string[] }) | null;
+      isSessionAuth: boolean;
+    }
+  | { ok: false; response: Response };
+
+/**
+ * Resolve the caller scope for single-item `/v1/files/[id]` and
+ * `/v1/batches/[id]` reads without falling back to `ANONYMOUS_OWNER_ID`
+ * (#21012). An unresolvable or lifecycle-invalid presented key (including bare
+ * `x-api-key`) fails closed with 401; an anonymous caller resolves to
+ * `{ apiKeyId: null, isSessionAuth: false }` so `canAccessOwnedRecord()` denies
+ * every record (including legacy `ANONYMOUS_OWNER_ID` rows) with the uniform
+ * 404 anti-probing response (GHSA-2jm2-mpx8-6523).
+ */
+export function resolveAuthenticatedItemScope(
+  scope: ApiKeyRequestScope,
+  policy?: PolicyFallbackArg,
+  request?: Request
+): AuthenticatedItemScope {
+  const validPolicyInfo = resolveValidPolicyFallback(policy);
+  const apiKey = scope.apiKey ?? policy?.apiKey;
+  const apiKeyId = scope.apiKeyId ?? validPolicyInfo?.id ?? null;
+  const apiKeyMetadata = scope.apiKeyMetadata ?? validPolicyInfo ?? null;
+  if (apiKey && !apiKeyId) {
+    return { ok: false, response: unauthorized("Invalid API key", request) };
+  }
+  // #22363: a keyless direct-loopback caller still reads the records it created anonymously.
+  const anonymousLoopback = !apiKeyId && !scope.isSessionAuth && isKeylessLoopbackCaller(request);
+  return {
+    ok: true,
+    apiKeyId: anonymousLoopback ? ANONYMOUS_OWNER_ID : apiKeyId,
+    apiKeyMetadata,
+    isSessionAuth: scope.isSessionAuth,
+  };
 }
 
 /**
@@ -207,18 +350,16 @@ function unauthorized(message: string, request?: Request): Response {
  */
 export function resolveListScope(
   scope: ApiKeyRequestScope,
-  policy?: {
-    apiKey: string | null;
-    apiKeyInfo: { id: string; scopes?: string[] } | null;
-  },
+  policy?: PolicyFallbackArg,
   request?: Request
 ): OwnedListScope {
   // Call only after policy.rejection has been handled. Bare x-api-key is
   // resolved by policy even when the legacy extractor cannot see it (#14481).
-  // Preserve the presented key so an unknown key cannot fall back to a session.
+  // Preserve the presented key so an unknown or revoked key cannot fall back to a session.
+  const validPolicyInfo = resolveValidPolicyFallback(policy);
   const apiKey = scope.apiKey ?? policy?.apiKey;
-  const apiKeyId = scope.apiKeyId ?? policy?.apiKeyInfo?.id;
-  const metadata = scope.apiKeyMetadata ?? policy?.apiKeyInfo;
+  const apiKeyId = scope.apiKeyId ?? validPolicyInfo?.id;
+  const metadata = scope.apiKeyMetadata ?? validPolicyInfo;
   if (apiKey && !apiKeyId) {
     return { mode: "rejected", response: unauthorized("Invalid API key", request) };
   }
