@@ -14,7 +14,7 @@ This page covers OmniRoute Community Edition at `release/v3.8.56`. Each statemen
 
 OmniRoute's sponsors are Kimi (Moonshot AI) and Cheaper Inference. Sponsorship changes what the dashboard shows. It gives a sponsor no extra score, rank or default in routing.
 
-- Provider grids pin sponsors first in both editions, and the placement is paid sponsorship. The Community Edition pins Kimi first and Cheaper Inference second, with a brand accent and an "Open Source Friend" highlight (`src/app/(dashboard)/dashboard/providers/featuredProviders.ts`). The Enterprise edition pins Cheaper Inference first under a "Sponsored" label.
+- Provider grids pin sponsors first in both editions, and the placement is paid sponsorship. The Community Edition pins Kimi first and Cheaper Inference second, with a brand accent and an "Open Source Friend" highlight (`src/app/(dashboard)/dashboard/providers/featuredProviders.ts`). The Enterprise edition pins Cheaper Inference first under a "Sponsored" label. Cheaper Inference is run by the same team that maintains OmniRoute.
 - The home page shows a banner for each sponsor. Dismissing a banner hides it in that browser (`src/app/(dashboard)/dashboard/CheaperInferenceSponsorBanner.tsx`, `src/app/(dashboard)/dashboard/KimiSponsorBanner.tsx`).
 - Links to sponsor sites carry a campaign or affiliate parameter. Cheaper Inference links use `utm_source=omniroute` (`src/shared/constants/providers/apikey/gateways.ts`), and Kimi links use `aff=omniroute` (`src/shared/constants/providers/apikey/regional.ts`).
 - The Combos page has a Kimi Coding preset card. It creates a combo only when you click it (`src/app/(dashboard)/dashboard/combos/KimiComboPresetCard.tsx`).
