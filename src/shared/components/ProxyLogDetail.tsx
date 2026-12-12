@@ -42,6 +42,21 @@ function formatAttemptTiming(ms: unknown): string {
   return ms === 0 ? "0ms" : formatLatency(ms);
 }
 
+// Per-attempt rank from the row number and, when the served row of the group
+// supplies it, the journal's total. An unjournaled row stays a dash and an
+// unknown or inconsistent total omits the denominator — it never renders 0 or
+// presents a partial count as the total.
+function formatAttemptRank(attemptNumber: unknown, attemptTotal: unknown): string {
+  if (typeof attemptNumber !== "number" || !Number.isInteger(attemptNumber) || attemptNumber < 1) {
+    return "—";
+  }
+  const hasTotal =
+    typeof attemptTotal === "number" &&
+    Number.isInteger(attemptTotal) &&
+    attemptTotal >= attemptNumber;
+  return hasTotal ? `${attemptNumber}/${attemptTotal}` : String(attemptNumber);
+}
+
 function ObservedField({ label, children }) {
   return (
     <div>
@@ -160,7 +175,7 @@ function TlsBadge({ log, t }) {
   );
 }
 
-function ObservedMetadataGrid({ log, t, emailsVisible }) {
+function ObservedMetadataGrid({ log, t, emailsVisible, attemptTotal }) {
   const timeZone = useDisplayTimeZone();
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-4 bg-bg-subtle rounded-xl border border-border">
@@ -208,6 +223,11 @@ function ObservedMetadataGrid({ log, t, emailsVisible }) {
       <ObservedField label={t("servedBy")}>
         {maskAccount(log.rotationAccount ?? log.account, emailsVisible) || "—"}
       </ObservedField>
+      <ObservedField label={t("attemptNumber")}>
+        {`${formatAttemptRank(log.attemptNumber, attemptTotal)} · ${t("attemptIssue", {
+          issue: log.attemptIssue ?? "unknown",
+        })}`}
+      </ObservedField>
       <div className="col-span-2">
         <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">
           {t("targetUrl")}
@@ -241,7 +261,7 @@ function proxyStatusTone(status: unknown) {
   return "default" as const;
 }
 
-export default function ProxyLogDetail({ log, onClose }) {
+export default function ProxyLogDetail({ log, onClose, attemptTotal = null }) {
   const t = useTranslations("proxyLog");
   const { emailsVisible } = useEmailPrivacyStore();
 
@@ -265,7 +285,12 @@ export default function ProxyLogDetail({ log, onClose }) {
     >
       <div className="flex flex-col gap-6">
         {/* Metadata Grid */}
-        <ObservedMetadataGrid log={log} t={t} emailsVisible={emailsVisible} />
+        <ObservedMetadataGrid
+          log={log}
+          t={t}
+          emailsVisible={emailsVisible}
+          attemptTotal={attemptTotal}
+        />
 
         {/* Error */}
         {log.error && (
