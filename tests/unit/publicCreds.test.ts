@@ -148,6 +148,11 @@ test("decoded values are stable across calls (no internal state)", () => {
   assert.ok(a.length > 0);
 });
 
+test("resolvePublicCred('cursor_id') returns the public desktop OAuth client id shape", () => {
+  const value = resolvePublicCred("cursor_id");
+  assert.match(value, /^[A-Za-z0-9]{32}$/);
+});
+
 test("resolvePublicCred('sensenova_id') returns the SenseNova console client id", () => {
   assert.equal(resolvePublicCred("sensenova_id"), "nova");
 });
