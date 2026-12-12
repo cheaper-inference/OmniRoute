@@ -47,7 +47,15 @@ describe("Chat Pipeline — handleSingleModelChat decomposition", () => {
   });
 
   it("handleSingleModelChat should use resolveModelOrError", () => {
-    assert.match(src, /resolveModelOrError\(\s*antigravityEffort\?\.address\s*\?\?\s*modelStr\s*,/);
+    const handler = src.split("async function handleSingleModelChat(")[1];
+    assert.ok(handler, "handleSingleModelChat should exist");
+    const expected = `await resolveModelOrError(
+      antigravityEffort?.address ??
+        (isCombo ? comboModelAddress(modelStr, runtimeOptions.providerId) : modelStr),`;
+    assert.ok(
+      handler.replace(/\s+/g, "").includes(expected.replace(/\s+/g, "")),
+      "Prefer the effort route, qualify combo targets on their provider, and keep direct IDs intact"
+    );
   });
 
   it("handleSingleModelChat should use checkPipelineGates", () => {
