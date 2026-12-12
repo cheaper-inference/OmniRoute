@@ -1,0 +1,1 @@
+- **feat(routing):** System Transforms gain a shared `anthropic-compatible` provider entry that applies to every `anthropic-compatible-*` relay without an exact node-id entry (the CC bridge keeps its own key), and the Routing settings “Add provider” list offers it ([#22517](https://github.com/cheaper-inference/OmniRoute/pull/22517))
