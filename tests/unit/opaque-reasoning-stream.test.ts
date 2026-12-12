@@ -124,6 +124,34 @@ function assertExact(output: Event[], details = [encrypted(), encrypted(1, opaqu
   );
 }
 
+for (const count of [31, 32]) {
+  test(`credential masking keeps ${count} indexed summaries independent of the answer`, async () => {
+    const part = (index: number, summary: string) =>
+      delta({ reasoning_details: [{ type: "reasoning.summary", index, summary }] });
+    const input =
+      [
+        part(0, SECRET.slice(0, 20)),
+        ...Array.from({ length: count - 1 }, (_, i) => part(i + 1, `summary ${i + 1}`)),
+        part(0, SECRET.slice(20)),
+        delta({ content: "answer" }),
+        { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+      ]
+        .map(frame)
+        .join("") + "data: [DONE]\n\n";
+    const output = await run(input, "credential");
+    assert.equal(text(output, "content"), "answer");
+    assert.equal(text(output, "reasoning"), "");
+    const summaries = records(output).filter((record) => record.summary);
+    assert.deepEqual(
+      summaries.map(({ index, summary }) => [index, summary]),
+      Array.from({ length: count }, (_, i) => [
+        i,
+        i === 0 ? redactCredentials(SECRET).text : `summary ${i}`,
+      ])
+    );
+  });
+}
+
 test("a mirrored summary cannot prepend its held tail to the answer", async () => {
   const summary = "a visible marker for testing. ".repeat(51);
   const input =

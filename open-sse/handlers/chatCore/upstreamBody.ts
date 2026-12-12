@@ -564,6 +564,9 @@ function normalizeAttemptBody(opts: PrepareUpstreamBodyOptions): Body {
     bodyToSend = wireAdaptiveEffort(bodyToSend, {
       rawBody: opts.rawBody as Parameters<typeof wireAdaptiveEffort>[1]["rawBody"],
       clientRawRequest: opts.clientRawRequest,
+      // Constraints can strip an explicit control. Suppress only header inference,
+      // not resolution of an explicit auto effort that survived normalization.
+      headerEffort: hadExplicitReasoning ? null : undefined,
       targetFormat,
       provider,
       model: modelToCall,
