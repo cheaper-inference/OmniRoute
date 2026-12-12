@@ -20,6 +20,7 @@ import {
   CLAUDE_CODE_SDK_PACKAGE_VERSION,
   getClaudeCodeClientVersion,
 } from "@/shared/constants/claudeCodeClient";
+import { INLINE_TOOLS_BETA, hasToolAdditionBlocks } from "../config/anthropicHeaders.ts";
 
 // ---------- Versions ------------------------------------------------------
 
@@ -431,6 +432,7 @@ export function selectBetaFlags(
   // `speed` parameter with '<model>', send the `anthropic-beta: fast-mode-2026-02-01`
   // header" unless its gating beta ships on the same request.
   const hasSpeed = b.speed !== undefined && b.speed !== null;
+  const hasToolAddition = hasToolAdditionBlocks(b);
 
   const flags: string[] = [];
   if (isFullAgent) flags.push("claude-code-20250219");
@@ -449,6 +451,10 @@ export function selectBetaFlags(
   // `/fast off`, and the field is valid only with its beta. A body without the field
   // never gains it (fingerprint: shape-matched sets only).
   if (hasSpeed) flags.push("fast-mode-2026-02-01");
+  // Same shape-matched rule for the inline-tools beta (#22112): a `tool_addition` block is
+  // rejected unless its gating beta ships on the request, even when the client negotiated a
+  // different beta set. A body without the blocks never gains it.
+  if (hasToolAddition) flags.push(INLINE_TOOLS_BETA);
   // Thinking betas: gated on the client header (#3415). interleaved-thinking forces
   // interleaved-thinking semantics that conflict with a tool_choice-forced turn,
   // producing malformed opus tool_use streams when the client never asked for it.

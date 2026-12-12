@@ -587,7 +587,7 @@ export class DefaultExecutor extends BaseExecutor {
             effectiveKey || credentials.accessToken || "",
             stream,
             credentials?.providerSpecificData?.ccSessionId,
-            { redactThinking: ccRequestDefaults.redactThinking === true }
+            { redactThinking: ccRequestDefaults.redactThinking === true, body }
           );
           if (usesCcWireImage(this.provider)) {
             delete ccHeaders["Authorization"];

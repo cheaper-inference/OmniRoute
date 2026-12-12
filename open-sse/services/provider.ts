@@ -387,7 +387,7 @@ export function buildProviderHeaders(provider, credentials, stream = true, body 
       token,
       stream,
       credentials?.providerSpecificData?.ccSessionId,
-      { redactThinking: ccRequestDefaults.redactThinking === true }
+      { redactThinking: ccRequestDefaults.redactThinking === true, body }
     );
     // Built-in CC-wire-image providers (e.g. agentrouter): adopt the CC wire
     // image headers but keep the registry's OWN auth scheme (e.g. x-api-key)

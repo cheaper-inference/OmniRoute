@@ -1,0 +1,1 @@
+- **fix(sse):** requests carrying Claude Code `tool_addition` blocks now emit the `inline-tools-2026-09-15` beta derived from the body shape on both the native Claude header path and `anthropic-compatible-*` relays, so the upstream no longer rejects the turn with a 400 when the client did not negotiate that beta; bodies without the blocks keep an identical beta set (#22112)
