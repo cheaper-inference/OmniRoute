@@ -20,6 +20,8 @@ export interface EditInput {
   images: Array<{ bytes: Buffer; mime: string }>;
   imageInputCount: number;
   hasMask: boolean;
+  imageRef?: unknown;
+  hasImageRefConflict?: boolean;
 }
 
 const ImageEditJsonSchema = z
@@ -28,6 +30,7 @@ const ImageEditJsonSchema = z
     model: z.string().optional(),
     size: z.string().optional(),
     response_format: z.string().optional(),
+    image_ref: z.unknown().optional(),
     image: z.unknown().optional(),
     images: z.array(z.unknown()).optional(),
   })
@@ -45,7 +48,7 @@ function hostedCodexReferenceLimit(model: string | undefined): number | undefine
 async function readMultipartOptions(formData: FormData): Promise<Record<string, unknown>> {
   const options: Record<string, unknown> = {};
   for (const [key, value] of formData.entries()) {
-    if (key === "image" || key === "image[]") continue;
+    if (key === "image" || key === "image[]" || key === "image_ref") continue;
     if (typeof value === "string") {
       if (
         [
@@ -76,6 +79,19 @@ async function readMultipartOptions(formData: FormData): Promise<Record<string, 
   return options;
 }
 
+async function readMultipartImageFiles(
+  entries: FormDataEntryValue[]
+): Promise<EditInput["images"]> {
+  const images: EditInput["images"] = [];
+  for (const entry of entries) {
+    if (typeof entry === "string") continue;
+    const bytes = Buffer.from(await entry.arrayBuffer());
+    if (bytes.length === 0) continue;
+    images.push({ bytes, mime: entry.type || "image/png" });
+  }
+  return images;
+}
+
 async function readMultipartImage(formData: FormData): Promise<EditInput> {
   const options = await readMultipartOptions(formData);
   const promptRaw = formData.get("prompt");
@@ -91,13 +107,9 @@ async function readMultipartImage(formData: FormData): Promise<EditInput> {
   const imageEntries = Array.from(formData.entries())
     .filter(([key]) => key === "image" || key === "image[]")
     .map(([, value]) => value);
-  const images: Array<{ bytes: Buffer; mime: string }> = [];
-  for (const imageEntry of imageEntries) {
-    if (typeof imageEntry === "string") continue;
-    const bytes = Buffer.from(await imageEntry.arrayBuffer());
-    if (bytes.length === 0) continue;
-    images.push({ bytes, mime: imageEntry.type || "image/png" });
-  }
+  const refs = formData.getAll("image_ref");
+  const hasMask = formData.has("mask") || formData.has("mask_url");
+  const images = refs.length ? [] : await readMultipartImageFiles(imageEntries);
   const firstImage = images[0] ?? null;
   return {
     options,
@@ -109,7 +121,9 @@ async function readMultipartImage(formData: FormData): Promise<EditInput> {
     imageMime: firstImage?.mime ?? null,
     images,
     imageInputCount: imageEntries.length,
-    hasMask: formData.has("mask") || formData.has("mask_url"),
+    hasMask,
+    imageRef: refs.length > 1 ? refs : refs[0],
+    hasImageRefConflict: refs.length > 0 && (imageEntries.length > 0 || hasMask),
   };
 }
 
@@ -144,11 +158,23 @@ export async function readEditInput(request: Request): Promise<EditInput | null>
         log.warn("IMAGE", "Invalid JSON edit body shape");
         return null;
       }
+      const { image_ref: imageRef, ...options } = parsed.data;
+      const hasMask = Object.hasOwn(options, "mask") || Object.hasOwn(options, "mask_url");
+      // Do not resolve any image URLs when image_ref is present, even if the request is invalid.
+      if (imageRef !== undefined) {
+        return {
+          ...extractImageEditInputFromJson({ ...options, image: undefined, images: undefined }),
+          imageRef,
+          hasImageRefConflict:
+            Object.hasOwn(options, "image") || Object.hasOwn(options, "images") || hasMask,
+          hasMask,
+        };
+      }
       // Before model routing, only registered hosted Codex models opt in to
       // 128 remote references. GPT Image and unresolved combos keep the
       // conservative 16-reference prefetch guard.
-      const hostedMaxReferences = hostedCodexReferenceLimit(parsed.data.model);
-      const resolved = await resolveRemoteImageEditReferences(parsed.data, {
+      const hostedMaxReferences = hostedCodexReferenceLimit(options.model);
+      const resolved = await resolveRemoteImageEditReferences(options, {
         signal: request.signal,
         maxReferences: hostedMaxReferences,
       });
@@ -156,8 +182,8 @@ export async function readEditInput(request: Request): Promise<EditInput | null>
       return extracted
         ? {
             ...extracted,
-            options: parsed.data,
-            hasMask: Object.hasOwn(parsed.data, "mask") || Object.hasOwn(parsed.data, "mask_url"),
+            options,
+            hasMask,
           }
         : null;
     } catch {

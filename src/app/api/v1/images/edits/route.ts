@@ -14,6 +14,10 @@ import {
   isFalImageEditModel,
 } from "@omniroute/open-sse/handlers/imageGeneration/providers/fal.ts";
 import { handleLeonardoImageGeneration } from "@omniroute/open-sse/handlers/imageGeneration/providers/leonardo.ts";
+import {
+  matchesLeonardoImageReference,
+  readLeonardoImageReference,
+} from "@omniroute/open-sse/handlers/imageGeneration/leonardoImageReference.ts";
 import { GEMINI_IMAGE_MAX_REFERENCES } from "@omniroute/open-sse/handlers/imageGeneration/providers/geminiInline.ts";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
 import {
@@ -626,11 +630,13 @@ async function postHandler(request: Request, _context?: unknown) {
   if (!input) {
     return errorResponse(
       HTTP_STATUS.BAD_REQUEST,
-      "Invalid request body. Send multipart/form-data or JSON with a data-URL image."
+      "Invalid request body. Send multipart/form-data or JSON with an image or Leonardo image_ref."
     );
   }
 
   const {
+    imageRef,
+    hasImageRefConflict,
     prompt,
     model,
     size,
@@ -658,10 +664,16 @@ async function postHandler(request: Request, _context?: unknown) {
       HTTP_STATUS.BAD_REQUEST
     );
   }
+  if (hasImageRefConflict) {
+    return errorResponse(
+      HTTP_STATUS.BAD_REQUEST,
+      "Use image_ref without image files, URLs, or masks"
+    );
+  }
   if (imageInputCount !== images.length) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid reference image");
   }
-  if (!imageBytes || imageBytes.length === 0) {
+  if (imageRef === undefined && (!imageBytes || imageBytes.length === 0)) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Missing required field: image");
   }
   if (!model) {
@@ -684,6 +696,12 @@ async function postHandler(request: Request, _context?: unknown) {
     if (combo) {
       const comboPolicy = await enforceApiKeyPolicy(request, fullModel);
       if (comboPolicy.rejection) return comboPolicy.rejection;
+      if (imageRef !== undefined) {
+        return errorResponse(
+          HTTP_STATUS.BAD_REQUEST,
+          "image_ref requires a Leonardo model, not a combo"
+        );
+      }
       const comboAllowedConnections =
         comboPolicy.apiKeyInfo?.allowedConnections &&
         comboPolicy.apiKeyInfo.allowedConnections.length > 0
@@ -736,6 +754,9 @@ async function postHandler(request: Request, _context?: unknown) {
 
   const parsed = parseImageModel(resolvedModel);
   const providerConfig = parsed.provider ? getImageProvider(parsed.provider) : null;
+  if (imageRef !== undefined && providerConfig?.format !== "leonardo-image") {
+    return errorResponse(HTTP_STATUS.BAD_REQUEST, "image_ref requires a Leonardo model");
+  }
   const prepareFalInput = getFalCompatibilityPreparer();
   const falNative = prepareFalInput !== null;
   // Firefly nano/gpt-image, fal edit models and Antigravity Gemini image accept multiple
@@ -978,10 +999,35 @@ async function postHandler(request: Request, _context?: unknown) {
     });
   }
 
-  // #18671: Leonardo uploads the reference as an init image and runs image-to-image.
+  // #18671 / #18798: upload a file, or reuse a generated image on its original account.
   if (providerConfig?.format === "leonardo-image") {
-    const preflight = await syntxEditPreflight(parsed.provider, allowedConnections, resolvedModel);
-    if (preflight instanceof Response) return preflight;
+    const invalidRef = () =>
+      errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        "image_ref is invalid or unavailable for this request"
+      );
+    const reference =
+      imageRef === undefined
+        ? null
+        : await readLeonardoImageReference(imageRef, policy.apiKeyInfo?.id ?? null);
+    if (
+      imageRef !== undefined &&
+      (!reference || (allowedConnections && !allowedConnections.includes(reference.connectionId)))
+    ) {
+      return invalidRef();
+    }
+    // Narrow the normal, quota-checked selection. Never force, probe or fall back to another account.
+    const preflight = await syntxEditPreflight(
+      parsed.provider,
+      reference ? [reference.connectionId] : allowedConnections,
+      resolvedModel
+    );
+    if (preflight instanceof Response) {
+      return reference && preflight.status === HTTP_STATUS.UNAUTHORIZED ? invalidRef() : preflight;
+    }
+    if (reference && !matchesLeonardoImageReference(reference, preflight.credentials)) {
+      return invalidRef();
+    }
     const result = await runImageRequestWithAccounting(
       editAccounting(accounting, parsed.provider, parsed.model, preflight.credentials),
       () =>
@@ -990,9 +1036,10 @@ async function postHandler(request: Request, _context?: unknown) {
           model: parsed.model,
           providerConfig,
           body: { prompt, size: size ?? undefined },
-          credentials: preflight.credentials as never,
+          credentials: preflight.credentials,
           log,
-          initImage: images[0] ?? null,
+          initImage: reference ? null : (images[0] ?? null),
+          initGenerationImageId: reference?.imageId ?? null,
         })
     );
     if (result.success) {

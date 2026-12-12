@@ -4,6 +4,7 @@ import { stringifyImageErrorForLog } from "./imageErrorLog.ts";
 // imageGeneration.ts takes saveCallLog from here so this is the one image-result module
 // that depends on the app's usage store.
 export { saveCallLog };
+export { getCallLogApiKeyContext } from "@/lib/usage/callLogApiKeyContext";
 
 export function saveImageSuccessResult({
   provider,

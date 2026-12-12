@@ -812,6 +812,26 @@ POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
+**Reuse a Leonardo result without uploading it again.** Copy `data[0].omniroute_image_ref`
+from a successful Leonardo generation or edit, then send it to `POST /v1/images/edits` in
+JSON or as a multipart `image_ref` field:
+
+```json
+{
+  "model": "leonardo/phoenix",
+  "prompt": "Make the apple green",
+  "image_ref": "leonardo:<opaque reference from the previous response>"
+}
+```
+
+Use the same API key created in OmniRoute and a Leonardo model, not a combo name.
+Anonymous requests and shared deployment keys do not receive reusable references. A reference works
+only on the original Leonardo connection while that connection is still eligible and the
+image is still available. Do not send an image, URL or mask with it. If the reference stops
+working, retry with a file you still have or generate a new image. This skips the upload, not
+Leonardo's generation charge. Responses still include `b64_json`; neither a Leonardo job ID
+nor a CDN URL can be substituted for `image_ref`.
+
 > **Rerank provider nodes:** `POST /v1/rerank` also routes to OpenAI-compatible provider nodes
 > (oMLX, vLLM, Infinity, TEI behind a gateway, …) addressed as `<node-prefix>/<model>`. Loopback
 > nodes (`localhost`, `127.0.0.1`, `172.16.0.0/12`) are always eligible, and so are hostnames the
