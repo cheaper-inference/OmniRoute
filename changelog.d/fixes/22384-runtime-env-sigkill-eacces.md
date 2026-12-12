@@ -1,0 +1,1 @@
+- **fix(docker):** the standalone launcher now logs the child's terminating signal and exits with the conventional 128+N status when re-raising it is denied (`EACCES`/`ESRCH`), instead of dying with an uncaught `kill EACCES` that masked the real signal ([#22384](https://github.com/cheaper-inference/OmniRoute/pull/22384)) — thanks @TuanNancy

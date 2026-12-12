@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { constants as osConstants } from "node:os";
 
 export function parsePort(value, fallback) {
   const parsed = Number.parseInt(String(value), 10);
@@ -190,12 +191,30 @@ export function sanitizeColorEnv(env = {}) {
   return sanitized;
 }
 
+/** Conventional shell status for a child that exited because of `signal` (128 + N). */
+export function signalExitCode(signal) {
+  const number = osConstants.signals?.[signal];
+  return 128 + (Number.isInteger(number) ? number : 0);
+}
+
 export function spawnWithForwardedSignals(command, args, options = {}) {
   const child = spawn(command, args, options);
 
   child.on("exit", (code, signal) => {
     if (signal) {
-      process.kill(process.pid, signal);
+      try {
+        // Re-raise the child's signal so the launcher dies the same way. In hardened
+        // containers (rootless Podman, no-new-privileges) this can be denied with EACCES;
+        // the uncaught exception hid the real signal and produced an opaque restart loop.
+        process.kill(process.pid, signal);
+      } catch (error) {
+        const reason = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+        console.error(
+          `[runtime-env] could not re-raise ${signal} on the launcher (${reason}); ` +
+            `exiting with ${signalExitCode(signal)}`
+        );
+        process.exit(signalExitCode(signal));
+      }
       return;
     }
     process.exit(code ?? 0);
