@@ -32,13 +32,14 @@ test("node instrumentation loads the proxy patch leaf before quota registration"
   assert.doesNotMatch(source, /import\("@omniroute\/open-sse\/index\.ts"\)/);
 });
 
-test("quota auto-ping lazily loads only the Codex executor", () => {
+test("quota auto-ping lazily loads the Codex and Antigravity executor leaves", () => {
   const source = fs.readFileSync(quotaAutoPingPath, "utf8");
   const credentialRefreshSource = fs.readFileSync(credentialRefreshPath, "utf8");
 
   assert.doesNotMatch(source, /open-sse\/executors\/index(?:\.ts)?/);
   assert.doesNotMatch(source, /@\/lib\/usage\/providerLimits["']/);
   assert.match(source, /import\("@omniroute\/open-sse\/executors\/codex\.ts"\)/);
+  assert.match(source, /import\("@omniroute\/open-sse\/executors\/antigravity\.ts"\)/);
   assert.match(source, /@\/lib\/usage\/providerLimits\/credentialRefresh/);
   assert.match(source, /getExecutor: loadQuotaAutoPingExecutor/);
   assert.doesNotMatch(credentialRefreshSource, /open-sse\/executors\/index(?:\.ts)?/);

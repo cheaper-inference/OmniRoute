@@ -20,6 +20,8 @@
  * at dispatch.
  */
 
+import type { TokenLimitMetric } from "@/shared/constants/tokenLimitMetrics";
+
 export const KEY_TEMPLATE_SCHEMA_VERSION = 1 as const;
 export type KeyTemplateSchemaVersion = typeof KEY_TEMPLATE_SCHEMA_VERSION;
 
@@ -132,6 +134,7 @@ export interface KeyTemplateTokenLimit {
   scopeType: "model" | "provider" | "global";
   /** Empty only for `global`. */
   scopeValue: string;
+  metric?: TokenLimitMetric;
   tokenLimit: number;
   resetInterval: KeyTemplateResetInterval;
   resetTime: string | null;

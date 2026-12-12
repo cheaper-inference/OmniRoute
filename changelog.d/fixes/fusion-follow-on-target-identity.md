@@ -1,0 +1,1 @@
+- **fix(sse):** a fusion combo whose panel members pin a provider (`providerId`) now keeps that provider for the judge call, the single-survivor answer and tool-bearing requests; these three calls passed only the model string and were routed by its provider prefix

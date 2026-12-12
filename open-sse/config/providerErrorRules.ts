@@ -17,6 +17,7 @@
  */
 
 import type { ConfiguredErrorReason } from "./errorConfig.ts";
+import { extractJsonErrorFields } from "../utils/tencentEnvelope.ts";
 
 export type ProviderErrorRule = {
   id: string;
@@ -407,6 +408,64 @@ function buildAgentrouterRules(): ProviderErrorRule[] {
 // Code 11128 is overloaded: "first message is not system prompt" is request-scoped and
 // keeps the generic zero-cooldown 400, so the rule matches the text, never the code.
 const CODEBUDDY_INTL_RULE_FAMILY = ["codebuddy-intl", "cbai"];
+const CODEBUDDY_CN_RULE_FAMILY = ["codebuddy-cn", "cbcn"];
+const CODEBUDDY_RULE_FAMILY = new Set([...CODEBUDDY_CN_RULE_FAMILY, ...CODEBUDDY_INTL_RULE_FAMILY]);
+
+const CODEBUDDY_RESTRICTIONS = [
+  {
+    codes: ["11158", "model_not_in_plan"],
+    text: /model_not_in_plan|当前账号类型暂不支持该模型|your account type does not support this model|is not allowed for user type/i,
+    result: { reason: "model_capacity", scope: "model", cooldownMs: 120_000 },
+  },
+  {
+    codes: ["11140"],
+    text: /account has been restricted due to unusual activity|账号存在异常行为/i,
+    result: { reason: "rate_limit_exceeded", scope: "connection", cooldownMs: 1_800_000 },
+  },
+  {
+    codes: ["14018"],
+    text: /credits exhausted|额度已用尽/i,
+    result: { reason: "quota_exhausted", scope: "connection", cooldownMs: 120_000 },
+  },
+] satisfies Array<{
+  codes: string[];
+  text: RegExp;
+  result: ProviderErrorRuleMatch;
+}>;
+
+export function normalizeCodeBuddyErrorCode(
+  provider: string | null | undefined,
+  code: unknown
+): unknown {
+  if (typeof code !== "number" || !provider || !CODEBUDDY_RULE_FAMILY.has(provider.toLowerCase())) {
+    return code;
+  }
+  const normalized = String(code);
+  return CODEBUDDY_RESTRICTIONS.some((rule) => rule.codes.includes(normalized)) ? normalized : code;
+}
+
+function parseCodeBuddyError(body: unknown): unknown {
+  if (typeof body !== "string" || !body.trimStart().startsWith("{")) return body;
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
+    return body;
+  }
+}
+
+const codeBuddyRestrictionRule: ProviderErrorRule = {
+  id: "codebuddy-restriction",
+  match: ({ status, body }) => {
+    if (status !== 400) return null;
+    const { errorCode, message } = extractJsonErrorFields(parseCodeBuddyError(body));
+    const text = typeof message === "string" ? message : typeof body === "string" ? body : "";
+    const code = String(errorCode ?? /^\s*(\d+):/.exec(text)?.[1] ?? "").toLowerCase();
+    return (
+      CODEBUDDY_RESTRICTIONS.find((rule) => rule.codes.includes(code) || rule.text.test(text))
+        ?.result ?? null
+    );
+  },
+};
 
 function buildCodebuddyIntlRules(): ProviderErrorRule[] {
   return [
@@ -438,9 +497,13 @@ export const providerRuleRegistry = new Map<string, ProviderErrorRule[]>([
   ["cloudflare-ai", buildCloudflareAiRules()],
   ["openrouter", buildOpenrouterRules()],
   ["agentrouter", buildAgentrouterRules()],
+  ...CODEBUDDY_CN_RULE_FAMILY.map((id): [string, ProviderErrorRule[]] => [
+    id,
+    [codeBuddyRestrictionRule],
+  ]),
   ...CODEBUDDY_INTL_RULE_FAMILY.map((id): [string, ProviderErrorRule[]] => [
     id,
-    buildCodebuddyIntlRules(),
+    [codeBuddyRestrictionRule, ...buildCodebuddyIntlRules()],
   ]),
 ]);
 
@@ -842,5 +905,25 @@ export function getCodebuddyRequestIllegalMatch(
   if (status !== 400 || !provider || !CODEBUDDY_INTL_RULE_FAMILY.includes(provider.toLowerCase())) {
     return null;
   }
-  return getProviderErrorRuleMatch(provider, status, headers, errorText);
+  const match = getProviderErrorRuleMatch(provider, status, headers, errorText);
+  return match?.reason === "rate_limit_exceeded" && match.cooldownMs === undefined ? match : null;
+}
+
+/** CodeBuddy uses HTTP 400 for both entitlement failures and account throttling. */
+export function getCodeBuddyBadRequestMatch(
+  provider: string | null | undefined,
+  status: number,
+  headers: Headers | Record<string, string> | null | undefined,
+  errorText: unknown,
+  errorCode?: string | null
+): ProviderErrorRuleMatch | null {
+  if (status !== 400 || !provider || !CODEBUDDY_RULE_FAMILY.has(provider.toLowerCase())) {
+    return null;
+  }
+  return (
+    getProviderErrorRuleMatch(provider, status, headers, errorText) ??
+    (errorCode
+      ? codeBuddyRestrictionRule.match({ status, headers: {}, body: { code: errorCode } })
+      : null)
+  );
 }

@@ -4,9 +4,9 @@
 
 ---
 
-> **શું રહે છે: દરેક ટ્રૅક કરેલ ટોચની-સ્તરની ડિરેક્ટરી અને રૂટ ફાઇલ, એક-લાઇન હેતુ સાથે.** છેલ્લું અપડેટ: 2026-11-13 (OmniRoute v3.8.54)
+> **શું રહે છે: દરેક ટ્રૅક કરેલી ટોચની-સ્તરની ડિરેક્ટરી અને રૂટ ફાઇલ, એક-લાઇન હેતુ સાથે.**
 >
-> કોડબેઝની આસપાસ તમારો રસ્તો શોધવા માટે આ નકશાનો ઉપયોગ કરો, પછી સમર્પિત દસ્તાવેજોની લિંક્સને અનુસરો. ઉપરની તારીખે ફાઇલની ગણતરીઓ `git ls-files` વડે માપવામાં આવી હતી. તેઓ લગભગ દરેક પ્રકાશન સાથે બદલાય છે, તેથી તેમને તીવ્રતાના ઓર્ડર તરીકે માનો.
+> કોડબેઝની આસપાસ તમારો રસ્તો શોધવા માટે આ નકશાનો ઉપયોગ કરો, પછી સમર્પિત દસ્તાવેજોની લિંક્સને અનુસરો. ફાઇલની સંખ્યા `git ls-files` તરફથી આવે છે અને લગભગ દરેક રિલીઝ સાથે બદલાય છે. તેમને તીવ્રતાના ઓર્ડર તરીકે માનો.
 
 ## ઉચ્ચ સ્તરનું વૃક્ષ
 
@@ -225,6 +225,8 @@ src/
 
 API રૂટ `Route → CORS → Zod validation → optional auth → policy → handler` ને અનુસરે છે; [ARCHITECTURE.md](ARCHITECTURE.md) અને [API_REFERENCE જુઓ .md](../reference/API_REFERENCE.md).
 
+રડાર સ્ક્રીનો મૂળભૂત રીતે દૃશ્યમાન છે. રડાર અથવા ફ્રી ટીયર્સ સ્ક્રીનની સંમતિ પછી ફીડ સિંક શરૂ થાય છે. [રડાર સક્રિયકરણ](../frameworks/RADAR.md#flag-radar_enabled-default-off) જુઓ.
+
 ### `src/lib/` — સર્વર લાઇબ્રેરીઓ
 
 આશરે 90 સબફોલ્ડર્સ વત્તા લગભગ 90 ટોપ-લેવલ મોડ્યુલો. મુખ્ય જૂથો:
@@ -260,14 +262,14 @@ API રૂટ `Route → CORS → Zod validation → optional auth → policy �
 
 ### `src/lib/db/` — ડેટાબેઝ
 
-| પાથ                   | હેતુ                                                                                                      |
-| --------------------- | --------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`          | `getDbInstance()` સિંગલટન (WAL જર્નલિંગ)                                                                  |
-| `db/migrations/`      | ક્રમાંકિત, અયોગ્ય `.sql` સ્થળાંતર (લેખતી વખતે 236 ફાઇલો; `check-migration-numbering.mjs` ગાર્ડ્સ નંબરિંગ) |
-| `db/migrationRunner/` | સ્થળાંતર દોડવીર                                                                                           |
-| `db/adapters/`        | SQLite ડ્રાઇવર એડેપ્ટર્સ (better-sqlite3, નોડ: sqlite, bun: sqlite, sql.js)                               |
-| `db/repositories/`    | SQLite રીપોઝીટરી અમલીકરણો (કોમ્બોઝ, પ્લેગ્રાઉન્ડ પ્રીસેટ્સ, રૂટીંગ રૂપરેખા)                               |
-| `db/<domain>.ts`      | લગભગ 175 ડોમેન મોડ્યુલો (પ્રદાતાઓ, કોમ્બોઝ, apiKeys, સેટિંગ્સ, ઉપયોગ, …) — હંમેશા આને સીધા આયાત કરે છે    |
+| પાથ                   | હેતુ                                                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` સિંગલટન (WAL જર્નલિંગ)                                                                   |
+| `db/migrations/`      | ક્રમાંકિત, અવિચારી `.sql` સ્થળાંતર (લેખતી વખતે 236 ફાઇલો; `check-migration-numbering.mjs` ગાર્ડ્સ નંબરિંગ) |
+| `db/migrationRunner/` | સ્થળાંતર દોડવીર                                                                                            |
+| `db/adapters/`        | SQLite ડ્રાઇવર એડેપ્ટર્સ (better-sqlite3, નોડ: sqlite, બન: sqlite, sql.js)                                 |
+| `db/repositories/`    | SQLite રીપોઝીટરી અમલીકરણો (કોમ્બોઝ, પ્લેગ્રાઉન્ડ પ્રીસેટ્સ, રૂટીંગ રૂપરેખા)                                |
+| `db/<domain>.ts`      | લગભગ 175 ડોમેન મોડ્યુલો (પ્રદાતાઓ, કોમ્બોઝ, apiKeys, સેટિંગ્સ, ઉપયોગ, …) — હંમેશા આને સીધા આયાત કરે છે     |
 
 ### `src/domain/`, `src/server/`, `src/shared/`
 
@@ -454,12 +456,13 @@ scripts/
 | સ્ક્રિપ્ટ                                                           | હેતુ                                                                                       |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` રનર                                                            |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js સ્ટેન્ડઅલોન બિલ્ડ)                                                |
+| `build/build-next-isolated.mjs`                                     | `npm run build` અને `npm run build:fast` માં મૂળ નિર્ભરતા તપાસ પછી Next.js બનાવે છે        |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` માં સફળ થયા પછી એકલ કામદારોને બંડલ કરે છે                          |
 | `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` ને એસેમ્બલ કરે છે                                         |
 | `build/postinstall.mjs`                                             | npm `postinstall` હૂક                                                                      |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                               |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md ફરીથી બનાવે છે)                   |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` ( `src/app/docs/lib/openapi.generated.ts` જનરેટ કરે છે)                    |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` જનરેટ કરે છે)               |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (ડૉક્સ મિરર્સ)                                                          |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                  |
 | `release/aggregate-changelog.mjs`                                   | `changelog.d/` ટુકડાઓને `CHANGELOG.md` માં ફોલ્ડ કરે છે                                    |

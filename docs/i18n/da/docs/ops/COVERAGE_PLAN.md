@@ -4,9 +4,7 @@
 
 ---
 
-Sidst opdateret: 2026-06-28
-
-> Status målt den 2026-05-13: linjer 82.58%, statements 82.58%, funktioner 84.23%, branches 75.22%. Fase 1-5 er fuldført. Det aktuelle fokus er fase 6 (>=85%) og fase 7 (>=90%).
+> Status målt 2026-05-13: linjer 82,58%, opgørelser 82,58%, funktioner 84,23%, filialer 75,22%. Fase 1-5 er afsluttet. Nuværende fokus er fase 6 (>= 85%) og fase 7 (>= 90%).
 
 ## Baseline
 

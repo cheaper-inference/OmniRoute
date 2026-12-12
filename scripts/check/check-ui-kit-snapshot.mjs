@@ -1,11 +1,16 @@
 #!/usr/bin/env node
-// Gate: packages/ui-kit/src deve ser igual ao commit de UPSTREAM.md (após o strip de ".js").
-// Pulado com aviso quando o clone em _references não existe (CI pública / forks).
+// Valida a fonte pública e compara com o commit de UPSTREAM.md após as transformações do sync.
+// Na CI pública e em forks sem o clone privado, valida apenas a fonte pública.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { isMainModule } from "../lib/is-main-module.mjs";
+import {
+  assertNoSwitzer,
+  listSnapshotFiles,
+  prepareUiKitSnapshot,
+} from "../dev/prepare-ui-kit-snapshot.mjs";
 
 const ROOT = process.cwd();
 const common = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
@@ -23,18 +28,6 @@ export function readPinnedCommit(upstreamMd) {
   return m ? m[1] : null;
 }
 
-export function stripJsSuffix(text) {
-  return text.replace(/(from "\.{1,2}\/[^"]+)\.js"/g, '$1"');
-}
-
-function walk(dir, out = []) {
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name);
-    e.isDirectory() ? walk(p, out) : out.push(p);
-  }
-  return out;
-}
-
 function main() {
   const upstream = fs.readFileSync(path.join(DEST, "UPSTREAM.md"), "utf8");
   const commit = readPinnedCommit(upstream);
@@ -42,9 +35,11 @@ function main() {
     console.error("UPSTREAM.md sem linha '- commit: <sha>'");
     process.exit(1);
   }
+  const actualSrc = path.join(DEST, "src");
+  assertNoSwitzer(actualSrc);
   if (!fs.existsSync(path.join(CLONE, ".git"))) {
     console.warn(
-      `[check-ui-kit-snapshot] clone não encontrado em ${CLONE} — gate pulado (CI pública/fork)`
+      `[check-ui-kit-snapshot] clone não encontrado em ${CLONE} — sem Switzer; comparação com upstream pulada`
     );
     return;
   }
@@ -60,19 +55,14 @@ function main() {
       maxBuffer: 64 * 1024 * 1024,
     });
     execFileSync("tar", ["-x", "-C", tmp], { input: archive });
-    const expected = new Map();
-    for (const f of walk(path.join(tmp, "src"))) {
-      const rel = path.relative(path.join(tmp, "src"), f);
-      let text = fs.readFileSync(f);
-      if (/\.(ts|tsx)$/.test(rel)) text = Buffer.from(stripJsSuffix(text.toString("utf8")));
-      expected.set(rel, text);
-    }
-    const actual = new Map(
-      walk(path.join(DEST, "src")).map((f) => [
-        path.relative(path.join(DEST, "src"), f),
-        fs.readFileSync(f),
-      ])
-    );
+    const expectedSrc = path.join(tmp, "src");
+    prepareUiKitSnapshot(expectedSrc);
+    const snapshot = (dir) =>
+      new Map(
+        listSnapshotFiles(dir).map((file) => [path.relative(dir, file), fs.readFileSync(file)])
+      );
+    const expected = snapshot(expectedSrc);
+    const actual = snapshot(actualSrc);
     const problems = [];
     for (const [rel, buf] of expected) {
       if (!actual.has(rel)) problems.push(`faltando: ${rel}`);
@@ -86,7 +76,8 @@ function main() {
       console.error(
         `[check-ui-kit-snapshot] packages/ui-kit/src diverge do commit ${commit} e PATCHES.md não documenta:\n  ${problems.join("\n  ")}`
       );
-      process.exit(1);
+      process.exitCode = 1;
+      return;
     }
     console.log(
       `[check-ui-kit-snapshot] ok (${expected.size} arquivos, commit ${commit.slice(0, 12)})`

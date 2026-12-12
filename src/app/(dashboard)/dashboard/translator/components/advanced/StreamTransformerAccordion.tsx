@@ -1,15 +1,9 @@
 "use client";
 
-import { Disclosure, DisclosureContent, DisclosureTrigger } from "@omniroute/ui-kit/disclosure";
-import Icon from "@/shared/components/Icon";
-import Notice from "@/shared/components/Notice";
-import { Alert } from "@omniroute/ui-kit/alert";
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-
-import { Button, Card } from "@/shared/components";
-import { copyToClipboard } from "@/shared/utils/clipboard";
+import { Alert } from "@omniroute/ui-kit/alert";
+import { Disclosure, DisclosureContent, DisclosureTrigger } from "@omniroute/ui-kit/disclosure";
 import {
   Table,
   TableBody,
@@ -18,7 +12,12 @@ import {
   TableHeader,
   TableRow,
 } from "@omniroute/ui-kit/table";
+
+import { Button, Card } from "@/shared/components";
+import Icon from "@/shared/components/Icon";
+import Notice from "@/shared/components/Notice";
 import Textarea from "@/shared/components/Textarea";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 
 // ─── Sample payloads ──────────────────────────────────────────────────────────
 
@@ -184,18 +183,12 @@ export default function StreamTransformerAccordion({
   const [rawSse, setRawSse] = useState(SAMPLE_TEXT);
   const [transformedSse, setTransformedSse] = useState("");
   const [loading, setLoading] = useState(false);
-  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const { copied, copy } = useCopyToClipboard();
   const [error, setError] = useState<string | null>(null);
 
   const transformedFrames = useMemo(() => parseSseFrames(transformedSse), [transformedSse]);
   const eventCount = transformedFrames.length;
   const uniqueEventCount = new Set(transformedFrames.map((frame) => frame.event)).size;
-
-  const handleCopy = useCallback(async (value: string, field: string) => {
-    await copyToClipboard(value);
-    setCopiedField(field);
-    setTimeout(() => setCopiedField(null), 2000);
-  }, []);
 
   const runTransform = useCallback(async () => {
     setLoading(true);
@@ -330,10 +323,10 @@ export default function StreamTransformerAccordion({
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleCopy(rawSse, "input")}
+                        onClick={() => void copy(rawSse, "input")}
                         aria-label={translateOrFallback("copyInput", "Copy input")}
                       >
-                        <Icon name={copiedField === "input" ? "check" : "content_copy"} size={14} />
+                        <Icon name={copied === "input" ? "check" : "content_copy"} size={14} />
                       </Button>
                     </div>
                     <Textarea
@@ -362,14 +355,11 @@ export default function StreamTransformerAccordion({
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleCopy(transformedSse, "output")}
+                        onClick={() => void copy(transformedSse, "output")}
                         disabled={!transformedSse}
                         aria-label={translateOrFallback("copyOutput", "Copy output")}
                       >
-                        <Icon
-                          name={copiedField === "output" ? "check" : "content_copy"}
-                          size={14}
-                        />
+                        <Icon name={copied === "output" ? "check" : "content_copy"} size={14} />
                       </Button>
                     </div>
                     <pre

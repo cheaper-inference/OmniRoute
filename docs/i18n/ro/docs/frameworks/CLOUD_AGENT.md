@@ -5,20 +5,14 @@
 ---
 
 > **Sursa adevărului:** `src/lib/cloudAgent/` și `src/app/api/v1/agents/tasks/`
-> **Ultima actualizare:** 2026-06-28 — v3.8.40 (actualizare frontmatter; 4 agenți, inclusiv cursor-cloud)
 
-OmniRoute orchestrează agenți de programare găzduiți în cloud de terțe părți (Codex Cloud, Cursor,
-Devin, Jules) sub forma unor sarcini de lungă durată. Fiecare agent este încapsulat în spatele unei interfețe uniforme, astfel încât
-clienții să poată trimite un prompt + URL-ul unui depozit și să primească rezultate fără a interacționa cu
-API-urile specifice furnizorului.
+OmniRoute orchestrează agenți de codare terți găzduiți în cloud (Codex Cloud, Cursor, Devin, Jules) ca sarcini de lungă durată. Fiecare agent este împachetat în spatele unei interfețe uniforme, astfel încât clienții să poată trimite un prompt + repo URL și să primească rezultate fără a avea de-a face cu APIs specific furnizorului.
 
-O sarcină Cloud Agent **nu** este o completare obișnuită de chat. Este o unitate de lucru persistentă, cu mai mulți pași,
-care poate dura de la câteva minute la câteva ore, poate produce un Pull Request drept
-artefact și acceptă mesaje ulterioare și (în cazul unor furnizori) puncte de control pentru aprobarea planului.
+O sarcină Cloud Agent este** nu** o finalizare obișnuită a chatului. Este o unitate de lucru durabilă, în mai multe etape, care poate dura de la minute la ore, poate produce o solicitare de tragere ca artefact și acceptă mesaje de urmărire și (la unii furnizori) porți de aprobare a planului.
 
-![Ciclul de viață al sarcinii Cloud Agent](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
-> Sursă: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
+> Sursa: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
 ## Agenți acceptați
 

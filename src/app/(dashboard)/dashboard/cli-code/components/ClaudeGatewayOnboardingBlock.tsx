@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/shared/components/Icon";
-import { buildClaudeDiscoverySettingsSnippet } from "@/shared/services/claudeCliConfig";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { buildClaudeDiscoverySettingsSnippet } from "@/shared/services/claudeCliConfig";
 
 /**
  * ClaudeGatewayOnboardingBlock — the copy-paste `settings.json` fragment that points
@@ -19,28 +19,18 @@ import Card from "@/shared/components/Card";
  */
 export default function ClaudeGatewayOnboardingBlock({ baseUrl }: { baseUrl: string }) {
   const t = useTranslations("cliTools");
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
 
   const snippet = buildClaudeDiscoverySettingsSnippet({
     baseUrl,
     apiKeyPlaceholder: t("ccOnboardingKeyPlaceholder"),
   });
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(snippet);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard denied (insecure origin / permission) — the snippet stays selectable.
-    }
-  };
-
   return (
     <Card.Section>
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-text-main">{t("ccOnboardingTitle")}</span>
-        <Button variant="outline" size="sm" onClick={handleCopy} className="gap-1">
+        <Button variant="outline" size="sm" onClick={() => void copy(snippet)} className="gap-1">
           <Icon name={copied ? "check" : "content_copy"} size={14} />
           {copied ? t("ccOnboardingCopied") : t("ccOnboardingCopy")}
         </Button>

@@ -6,6 +6,7 @@ import {
 } from "@/lib/compliance/providerAudit";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
 import { updateProviderConnection } from "@/lib/db/providers";
+import { getDisabledMediaKinds } from "@/shared/constants/serviceKinds";
 import { clearRequestRejectedStreak } from "@omniroute/open-sse/services/requestRejectedStreak.ts";
 import { deleteProviderConnection } from "@/lib/db/providers/deletion";
 import { isCloudEnabled } from "@/lib/db/settings";
@@ -17,6 +18,7 @@ import {
   normalizeProviderSpecificData,
   sanitizeProviderSpecificDataForResponse,
 } from "@/lib/providers/requestDefaults";
+import { trackCompatibleHeaderOverrides } from "@/lib/providers/compatibleNodeHeaders";
 import {
   buildClaudeExtraUsageStateClearUpdate,
   isClaudeExtraUsageBlockEnabled,
@@ -50,9 +52,10 @@ import { getQuotaCacheState } from "@/domain/quotaCacheState";
 import { retireUnreportedQuotaWindows } from "@/domain/quotaSnapshotPersistence";
 
 // providerSpecificData keys only server-side writers set (key rotation health, Antigravity
-// verification link, Alibaba free-tier quota state). A dashboard form loaded earlier carries
+// verification state, Alibaba free-tier quota state, custom header origins). A form loaded earlier carries
 // stale copies, so PUT keeps the stored value and ignores whatever the client sends.
-const SERVER_OWNED_PSD_KEY = /^(apiKeyHealth|verificationUrl|verificationAt|alibaba(No)?Free.*)$/;
+const SERVER_OWNED_PSD_KEY =
+  /^(apiKeyHealth|verification(Url|At|CooldownUntil)|alibaba(No)?Free.*|customHeaderOverrideNames)$/;
 
 function keepServerOwnedPsd(
   merged: Record<string, unknown>,
@@ -186,6 +189,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       quotaVisible,
       projectId,
       providerSpecificData: rawIncomingPsd,
+      mediaService,
       rateLimitOverrides,
     } = body;
 
@@ -343,6 +347,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       }
       const mergedPsd = { ...existingPsd, ...incomingPsd };
       keepServerOwnedPsd(mergedPsd, existingPsd);
+      if (existing.provider === "qwenwork-enterprise") {
+        delete mergedPsd.enterpriseHost;
+        if (typeof existingPsd.enterpriseHost === "string") {
+          mergedPsd.enterpriseHost = existingPsd.enterpriseHost;
+        }
+      }
       if (m365Token.data.refreshToken) delete mergedPsd.refreshToken;
       delete mergedPsd.validationId;
       delete mergedPsd.runtimeKey;
@@ -358,8 +368,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         }
       }
 
-      updateData.providerSpecificData =
-        normalizeProviderSpecificData(existing.provider, mergedPsd) || {};
+      const normalizedPsd = normalizeProviderSpecificData(existing.provider, mergedPsd) || {};
+      trackCompatibleHeaderOverrides(existing.provider, incomingPsd, existingPsd, normalizedPsd);
+      updateData.providerSpecificData = normalizedPsd;
 
       const psd = updateData.providerSpecificData as Record<string, any>;
       if (psd.apiKeyHealth) {
@@ -434,6 +445,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     // operator-intent marker below, which is bookkeeping for isActive and not a
     // providerSpecificData edit by the caller.
     const changedFields = Object.keys(updateData);
+    if (mediaService) changedFields.push("mediaService");
 
     // Record the operator's explicit on/off intent so automated activation paths
     // (the connection test) do not turn a deliberately disabled connection back on.
@@ -444,7 +456,13 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       );
     }
 
-    const updated = await updateProviderConnection(id, updateData);
+    const updated = await updateProviderConnection(id, updateData, {
+      disabledMediaKinds:
+        rawIncomingPsd?.disabledKinds === undefined
+          ? undefined
+          : getDisabledMediaKinds(rawIncomingPsd),
+      mediaServiceChange: mediaService,
+    });
 
     // A new key starts with a clean quota state: the old key's exhausted snapshot must not pause
     // it, in this process (cache entry) or after a restart (snapshot hydration). History stays.

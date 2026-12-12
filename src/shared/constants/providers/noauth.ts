@@ -29,6 +29,8 @@ export const NOAUTH_PROVIDERS = {
     color: "#DE5833",
     textIcon: "DDG",
     website: "https://duckduckgo.com/duckchat",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     noAuth: true,
     hasFree: true,
     serviceKinds: ["llm"],
@@ -177,6 +179,22 @@ export const NOAUTH_PROVIDERS = {
     notice: {
       text: "AI Horde routes to volunteer-run workers, so chat and image jobs can take minutes and tool calling is unavailable. Chat models come from the live oai.aihorde.net catalog. Image models are listed only while Horde reports at least one worker. An optional aihorde.net API key raises queue priority (kudos).",
     },
+  },
+  "bilibili-index-translate": {
+    id: "bilibili-index-translate",
+    alias: "bilibili-index-translate",
+    name: "Bilibili Index-Translate",
+    icon: "translate",
+    color: "#0B76A6",
+    textIcon: "BI",
+    website: "https://index-translate.bilibili.com",
+    noAuth: true,
+    hasFree: true,
+    serviceKinds: ["llm"],
+    passthroughModels: true,
+    freeNote:
+      "Bilibili documents a free public translation API that needs no API key. No usage cap or API terms are published (checked 2026-12-07).",
+    authHint: "No API key is required for the public translation API.",
   },
 };
 

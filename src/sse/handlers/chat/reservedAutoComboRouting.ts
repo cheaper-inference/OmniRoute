@@ -1,4 +1,5 @@
 import { getImageModelEntry, isImageOnlyModel } from "@omniroute/open-sse/config/imageRegistry.ts";
+import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { isReservedComboName } from "@/lib/combos/autoNames";
 import { getComboByName } from "@/lib/db/combos";
 import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEndpointGuard";
@@ -31,6 +32,12 @@ export async function resolveChatCombo(
   const storedCombo = isVirtualAutoCombo
     ? null
     : (routingCombo ?? (await getComboForModel(modelStr)));
+  // A combo switched off in the dashboard must not serve traffic. Reject it
+  // explicitly: resolving it as "no combo" would let a same-named provider model
+  // answer instead (the model/web endpoint combos already reject it the same way).
+  if (storedCombo && (storedCombo as { isActive?: unknown }).isActive === false) {
+    return errorResponse(400, "Routing combo is inactive");
+  }
 
   const combo = await createVirtualAutoCombo(autoRouting, storedCombo, apiKeyInfo?.id);
   if (combo instanceof Response) return combo;

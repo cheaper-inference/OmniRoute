@@ -274,6 +274,28 @@ test("env-var: a feature flag defined only in a suffix-split featureFlagDefiniti
   );
 });
 
+test("env-var: a feature flag defined in its own file under featureFlags/ is NOT flagged", () => {
+  // One file per flag: src/shared/constants/featureFlags/<KEY>.ts; the generated index.ts there
+  // lists them. Their keys are env-overridable like every other catalog key.
+  const found = findingsFor({
+    files: {
+      "src/shared/constants/featureFlags/PER_FILE_CATALOG_FLAG.ts":
+        'export default {\n  key: "PER_FILE_CATALOG_FLAG",\n  category: "runtime",\n};\n',
+    },
+    docs: {
+      "flags.md": "Toggle `PER_FILE_CATALOG_FLAG`; `UNKNOWN_PER_FILE_FLAG_XYZ` is not real.\n",
+    },
+  });
+  assert.ok(
+    !found.has("env-var::PER_FILE_CATALOG_FLAG"),
+    "keys from src/shared/constants/featureFlags/<KEY>.ts must be indexed, not flagged"
+  );
+  assert.ok(
+    found.has("env-var::UNKNOWN_PER_FILE_FLAG_XYZ"),
+    "a key defined in no flag file must remain flagged"
+  );
+});
+
 test("api-path: a documented prefix with sub-routes (/api/cloud/) is NOT flagged", () => {
   const found = findingsFor({
     files: {

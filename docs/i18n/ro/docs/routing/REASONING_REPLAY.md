@@ -4,7 +4,7 @@
 
 ---
 
-> **Sursa adevărului:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`** Ultima actualizare:** 2026-06-28 — v3.8.40
+> **Sursa adevărului:** `src/lib/db/reasoningCache.ts`, `open-sse/services/reasoningCache.ts`
 
 OmniRoute captează asistentul `reasoning_content` produs de modele în modul de gândire și îl redă în mod transparent la solicitări cu mai multe viri atunci când furnizorul din amonte o solicită. Acest lucru elimină erorile HTTP 400 pe care furnizorii stricti le ridică atunci când istoricul conversațiilor unui client lipsește raționamentul rândului anterior.
 
@@ -177,6 +177,22 @@ Muse (`muse-code`) returnează raționamentul opac legat de apelant (`encrypted_
 - Toate cererile `muse-code` ocolesc citirile și scrierile din memoria cache semantică, inclusiv scrierile în flux, astfel încât ieșirea opace din cache nu poate obține un proprietar de sesiune diferit.
 
 Apărătoare de regresie: `tests/unit/muse-session-ownership.test.ts`, `tests/unit/muse-session-ownership-retention.test.ts`, `tests/unit/muse-empty-response-retry.test.ts` și `tests/unit/chatcore-semantic-cache.test.ts`.
+
+## Reluarea unui flux tăiat la următoarea țintă (înscriere)
+
+Un combo comite o țintă de streaming de îndată ce a produs ieșire, deci o reducere care vine mai târziu folosită pentru a ajunge la client ca un eșec. Pentru combo-urile care se înscrie, combo-ul în sine poate relua răspunsul la următoarea țintă. Acesta este separat de memoria cache de raționament de mai sus (nu scrie niciodată în el) și de recuperarea aceleiași ținte în `open-sse/services/streamRecovery.ts`.
+
+- **Permite:** indicatorul caracteristicii `COMBO_STREAM_CHECKPOINT_ENABLED` (implicit** oprit** ) și, în combo-uri** proprii** config, `resumeStreamFromCheckpoint: true` plus un `reasoningCheckpointProviders` nevid. Setări → Valorile implicite Combo nu acordă niciodată niciuna.
+- **Domeniu de aplicare:** o solicitare de finalizare a chatului cu o singură alegere în flux, cu un istoric de text simplu (fără instrumente, rezultate de instrumente sau media), fără sesiune legată sau model fixat, trimitere secvențială (fără acoperire, fără țintă cu prioritate protejată) și o țintă ulterioară al cărei furnizor este listat. Orice altceva păstrează comportamentul de astăzi. Răspunsurile, mesajele și fluxurile native Gemini nu sunt reluate.
+- **Punct de control:** în timp ce fluxul curge, fiecare eveniment complet este transmis neschimbat, iar textul și raționamentul simplu sunt păstrate în memorie (cel mult** 64 KiB** , niciodată conectat). Raționamentul semnat, criptat sau ascuns marchează punctul de control incomplet și un punct de control incomplet nu este niciodată transmis.
+- **Taietura:** cadrul `stream_error` al gateway-ului, o eroare de transport sau un corp care se termină fără terminal. Acest eșec este reținut până când combo-ul știe dacă reluarea a funcționat. Un apel de instrument, un refuz, mai multe opțiuni, un terminal legitim, o deconectare a clientului sau orice cadru pe care combo-ul nu îl recunoaște încheie revendicarea: fluxul continuă neatins.
+- **Inlocuirea:** o expediere, către următoarea țintă listată pe care o acceptă porțile normale ale combo-ului, folosind un interval din bugetul de încercare partajat și nicio reîncercare combo, familie sau transport. Primește textul livrat și raționamentul ca date citate de neîncredere într-un mesaj principal de sistem (șiruri în formă de acreditări redactate) și un mesaj exact.** ancoră** : ultimele 64 de puncte de cod ale textului livrat. Dacă nu a fost livrat niciun text, înlocuitorul răspunde pur și simplu din raționament.
+- **Cusătura:** se citește mai întâi întreaga înlocuire (cel mult** 64 KiB** şi** 30 s** de la tăiere) și trebuie să aibă un terminal cunoscut (`stop` sau `length`), niciun apel de instrument și o singură alegere. Când textul a fost livrat, primele sale caractere trebuie să fie exact egale cu ancora (fără normalizare Unicode sau spații albe); ecoul este eliminat o dată. Clientul primește apoi numai cuvintele după ancora, în identitatea (`id`, `model`, `created`) fluxului pe care îl citise deja, o bucată de terminal, trailerul de utilizare al înlocuitorului dacă a trimis unul și un singur `[DONE]`. Raționamentul propriu al înlocuitorului nu este transmis.
+- **Când nu funcționează:** nicio țintă listată, o ancoră lipsă, o înlocuire eșuată sau supradimensionată sau un punct de control incomplet. Clientul păstrează prefixul pe care îl are deja și primește eșecul original, deja igienizat.
+- **Prioritate:** dacă recuperarea cu aceeași țintă a rezolvat deja tăierea, combo nu vede nicio tăietură și nu face nimic. Pentru o tăiere, combo-ul se poate relua, reluarea combo-ului are prioritate față de continuarea din mijlocul fluxului cu aceeași țintă (`STREAM_RECOVERY_MIDSTREAM_ENABLED`): combo-ul marchează expedierea cu un câmp de corp intern care este eliminat înainte de cererea din amonte, iar handlerul din amonte omite acea continuare (o reîncercare înainte ca orice ieșire să nu fie afectată).
+- **Contabilitate:** fiecare încercare reală, inclusiv o înlocuire care nu aduce nimic pentru client, este expediată prin calea normală a unui singur model și înregistrată ca o cerere combinată.
+
+Garda de regresie: `tests/unit/combo-stream-checkpoint.test.ts`.
 
 ## Vezi De asemenea
 
