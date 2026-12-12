@@ -37,6 +37,7 @@ import {
   isWorkspacePolicyBudget429,
 } from "./modelScopedQuotaFailure.ts"; // #13548, #19314
 import { isCIPayloadQuotaFailure } from "./ciPayloadQuotaFailure.ts";
+import { applyRetiredModelLockout } from "./retiredModelLockout.ts";
 import {
   getCachedRawProviderConnections,
   getCachedProviderNodes,
@@ -3216,6 +3217,17 @@ export async function markAccountUnavailable(
       lockModel(provider, connectionId, model, "model_not_found", COOLDOWN_MS.notFound);
       return { shouldFallback: true, cooldownMs: 0 };
     }
+    const retired = await applyRetiredModelLockout({
+      connectionId,
+      provider,
+      model,
+      status,
+      errorText,
+      fallbackCooldownMs: fallbackResult.cooldownMs,
+      suppressFallback: options.suppressFallback,
+      logInfo: (tag, msg) => log.info(tag, msg),
+    });
+    if (retired) return retired;
 
     // Read passthroughModels from connection config (user-configured per-model quota)
     const connProviderSpecificData = (conn?.providerSpecificData as Record<string, unknown>) || {};
@@ -3381,18 +3393,6 @@ export async function markAccountUnavailable(
       return { shouldFallback: true, cooldownMs: connectionCooldownMs };
     }
 
-    // A provider that retires ONE model answers 410 ("Model X has been
-    // deprecated. Use Y instead."). The credential is healthy and every other
-    // model on it still works, so the lock must be per-model — never a
-    // connection-wide cooldown. NVIDIA was the first case (#9833); the OpenCode
-    // family retires free models the same way (Zen/Go answer 410 for a delisted
-    // model id) and used to cool the whole connection for 24h, taking every
-    // healthy sibling model down with it (#17472). Status-only, like the NVIDIA
-    // case: an empty body still means the model is gone.
-    const isModelGone =
-      status === 410 &&
-      (provider === "nvidia" ||
-        (typeof provider === "string" && provider.toLowerCase().startsWith("opencode")));
     const modelLockoutOptions = { maxCooldownMs: effectiveProviderProfile?.maxCooldownMs };
     // Same persisted reason the agentrouter 403 model-scope branch hard-codes
     // ("forbidden"): the lock key is the getModelLockKey tuple shared with the
@@ -3439,10 +3439,10 @@ export async function markAccountUnavailable(
       provider &&
       provider !== "codex" &&
       model &&
-      isModelScopedFailure(status, isModelGone, fallbackResult, errorText, model)
+      isModelScopedFailure(status, false, fallbackResult, errorText, model)
     ) {
       const reason =
-        status === 404 || isModelGone || isModelUnsupported401(status, errorText)
+        status === 404 || isModelUnsupported401(status, errorText)
           ? "not_found"
           : isQuotaExhaustedSignal(fallbackResult)
             ? "quota_exhausted"
@@ -3504,7 +3504,7 @@ export async function markAccountUnavailable(
         model,
         reason,
         status,
-        status === 404 || isModelGone || isModelUnsupported401(status, errorText)
+        status === 404 || isModelUnsupported401(status, errorText)
           ? (effectiveProviderProfile?.baseCooldownMs ?? COOLDOWN_MS.notFoundLocal)
           : (claudeQuotaScope.cooldownMs ??
               antigravityFamilyInferredBaseCooldownMs ??
