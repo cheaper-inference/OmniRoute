@@ -9,18 +9,107 @@ import { buildConnectionConcurrencyFields } from "./connectionConcurrencyFields"
 type AdmissionOptions = {
   sessionKey?: string | null;
   forcedConnectionId?: string | null;
+  /** The forced id is a combo-expanded routing candidate, not an explicit pin. */
+  comboExpandedConnection?: boolean;
+  /** The combo's own session stickiness put this conversation's account first. */
+  comboStickyConnection?: boolean;
   lease?: unknown;
 };
+
+type ComboConnectionTarget = {
+  connectionId?: string | null;
+  expandedConnection?: boolean;
+  stickyConnection?: boolean;
+};
+
+type ComboConnectionMarkers = { comboExpandedConnection?: true; comboStickyConnection?: true };
+
+/**
+ * Selection option for a combo target: marks a connectionId the combo's per-account
+ * expansion chose (not one configured on the step) so fresh-session admission applies.
+ * A target the combo's session stickiness promoted is a continuing conversation on that
+ * account, so it is admitted up to the hard cap like a live affinity pin.
+ */
+export function comboExpandedConnectionOption(
+  target: ComboConnectionTarget | null | undefined
+): ComboConnectionMarkers {
+  if (!target?.connectionId || target.expandedConnection !== true) return {};
+  return target.stickyConnection === true
+    ? { comboExpandedConnection: true, comboStickyConnection: true }
+    : { comboExpandedConnection: true };
+}
+
+/** The combo target's account as credential-selection options (none for a provider-level target). */
+export function comboTargetConnectionOptions(
+  target: ComboConnectionTarget | null | undefined
+): ComboConnectionMarkers & { forcedConnectionId?: string } {
+  return target?.connectionId
+    ? { forcedConnectionId: target.connectionId, ...comboExpandedConnectionOption(target) }
+    : {};
+}
+
+/** The account's executor hard cap, as the shared account gate resolves it. */
+function hardCapOf(connection: ProviderConnectionView): number | null | undefined {
+  return resolveAccountSemaphoreMaxConcurrency(
+    buildConnectionConcurrencyFields(connection),
+    isRateLimitEnabled(connection.id)
+  );
+}
+
+/**
+ * A session-affinity pin may redirect a combo-expanded target to the session's account.
+ * When that account is already at its hard cap, keep the target's own account instead:
+ * the pinned account would be rejected by admission on every expanded target of the step,
+ * while the target's account may have room. Only applies where admission does, so explicit
+ * pins and connections without a new-session threshold keep the existing pin semantics.
+ */
+export function keepExpandedTargetWhenPinFull(
+  selectedConnectionId: string | null,
+  targetConnectionId: string | null,
+  connections: ProviderConnectionView[],
+  provider: string,
+  options: AdmissionOptions
+): string | null {
+  if (
+    !selectedConnectionId ||
+    selectedConnectionId === targetConnectionId ||
+    !needsFreshSessionAdmission(connections, options)
+  ) {
+    return selectedConnectionId;
+  }
+  const pinned = connections.find((connection) => connection.id === selectedConnectionId);
+  const hard = pinned ? hardCapOf(pinned) : null;
+  return hard != null && hard > 0 && isAccountSemaphoreFull(provider, selectedConnectionId, hard)
+    ? targetConnectionId
+    : selectedConnectionId;
+}
 
 export function needsFreshSessionAdmission(
   connections: ProviderConnectionView[],
   options: AdmissionOptions
 ): boolean {
   return (
-    !options.forcedConnectionId &&
+    (!options.forcedConnectionId || options.comboExpandedConnection === true) &&
     !options.lease &&
     connections.some((c) => (c.rateLimitOverrides?.newSessionMaxConcurrent ?? 0) > 0)
   );
+}
+
+/** A previously stored, live affinity identity in the fully policy-filtered pool, if any. */
+async function storedAffinityConnection<T extends ProviderConnectionView>(
+  connections: T[],
+  provider: string,
+  options: AdmissionOptions,
+  ttlMs: number
+): Promise<T | null> {
+  const observed =
+    options.sessionKey && ttlMs > 0
+      ? await getSessionAffinityStore().get(options.sessionKey, provider, ttlMs)
+      : null;
+  // selectSessionAffinityConnection may CREATE a pin later; that is never proof of reuse.
+  return observed && Date.parse(observed.expiresAt) > Date.now()
+    ? (resolveSessionAffinityConnection(observed, connections, provider) as T | null)
+    : null;
 }
 
 /** Advisory routing only; the executor's existing shared account gate remains authoritative. */
@@ -30,20 +119,19 @@ export async function filterFreshSessionAdmission<T extends ProviderConnectionVi
   options: AdmissionOptions,
   ttlMs: number
 ): Promise<T[]> {
-  // Explicit targeting and managed leases retain their established ownership/claim semantics.
+  // Explicit targeting and managed leases retain their established ownership/claim semantics;
+  // an account a combo expanded to on its own is still a routing candidate.
   if (!needsFreshSessionAdmission(connections, options)) {
     return connections;
   }
-  const observed =
-    options.sessionKey && ttlMs > 0
-      ? await getSessionAffinityStore().get(options.sessionKey, provider, ttlMs)
-      : null;
-  // Resolve only a previously stored, live identity in the fully policy-filtered pool.
-  // selectSessionAffinityConnection may CREATE a pin later; that is never proof of reuse.
-  const existing =
-    observed && Date.parse(observed.expiresAt) > Date.now()
-      ? resolveSessionAffinityConnection(observed, connections, provider)
-      : null;
+  // Continuing sessions reuse their account up to the hard cap: a live stored affinity, or
+  // the account the combo's own session stickiness bound this conversation to.
+  const continuing = new Set<string>();
+  const stored = await storedAffinityConnection(connections, provider, options, ttlMs);
+  if (stored) continuing.add(stored.id);
+  if (options.comboStickyConnection && options.forcedConnectionId) {
+    continuing.add(options.forcedConnectionId);
+  }
   return connections.filter((connection) => {
     const configured = connection.rateLimitOverrides?.newSessionMaxConcurrent;
     if (
@@ -53,12 +141,9 @@ export async function filterFreshSessionAdmission<T extends ProviderConnectionVi
       configured > 10_000
     )
       return true;
-    const hard = resolveAccountSemaphoreMaxConcurrency(
-      buildConnectionConcurrencyFields(connection),
-      isRateLimitEnabled(connection.id)
-    );
+    const hard = hardCapOf(connection);
     const ceiling = hard != null && hard > 0 ? Math.min(configured, hard) : configured;
-    const limit = connection.id === existing?.id ? hard : ceiling;
+    const limit = continuing.has(connection.id) ? hard : ceiling;
     return !isAccountSemaphoreFull(provider, connection.id, limit);
   });
 }

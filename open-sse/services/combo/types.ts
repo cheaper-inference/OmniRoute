@@ -254,6 +254,17 @@ export type ResolvedComboTarget = {
   authType?: string | null;
   providerId: string | null;
   connectionId: string | null;
+  /**
+   * True when `connectionId` was chosen by the combo's per-account expansion
+   * (expandTargetsByQuotaAwareConnections), not configured on the step. Such a
+   * target is a routing candidate, so fresh-session admission still applies.
+   */
+  expandedConnection?: boolean;
+  /**
+   * Set on an expanded target whose account the combo's session stickiness bound this
+   * conversation to: a continuing conversation, admitted up to the hard cap.
+   */
+  stickyConnection?: boolean;
   allowedConnectionIds?: string[] | null;
   weight: number;
   label: string | null;

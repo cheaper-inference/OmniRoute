@@ -129,6 +129,20 @@ export async function museSessionIsOwned(args: {
 }
 
 /**
+ * A combo target's admission view for an owned Muse session: the session continues on its
+ * owner and cannot move, so the combo's per-account expansion is not a fresh admission
+ * (#22553). Other providers and not-yet-owned sessions keep the target unchanged.
+ */
+export async function museAdmissionTarget<T extends { expandedConnection?: boolean }>(
+  target: T | null | undefined,
+  provider: string,
+  args: { body: Record<string, unknown>; headers: unknown; apiKeyId: string | null }
+): Promise<T | null | undefined> {
+  if (provider !== "muse-code" || target?.expandedConnection !== true) return target;
+  return (await museSessionIsOwned(args)) ? { ...target, expandedConnection: false } : target;
+}
+
+/**
  * 503 when this attempt selected another account than the session owner. Selection is
  * restricted to the owner, so "no usable credentials" (the owner is rate limited or expired)
  * is not a cross-account attempt: it returns null and the caller answers it as usual (429 with

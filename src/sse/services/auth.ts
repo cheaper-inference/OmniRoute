@@ -78,7 +78,11 @@ import {
   type ProviderConnectionView,
 } from "@/lib/db/providers/lazyConnectionView";
 import { buildConnectionConcurrencyFields } from "./connectionConcurrencyFields.ts"; // #13700
-import { filterFreshSessionAdmission, needsFreshSessionAdmission } from "./freshSessionAdmission";
+import {
+  filterFreshSessionAdmission,
+  keepExpandedTargetWhenPinFull,
+  needsFreshSessionAdmission,
+} from "./freshSessionAdmission";
 import { getConnectionErrorPenalty, getConnectionRecencyPenalty } from "./p2cScoreTerms.ts";
 import { getP2CLatencyPenalties } from "@omniroute/open-sse/services/connectionLatencyTracker.ts";
 import {
@@ -1280,6 +1284,7 @@ export async function getProviderCredentials(
         ? await affinityStore.get(options.sessionKey, provider, sessionAffinityTtlMs)
         : undefined;
     if (!options.lease) {
+      const targetConnectionId = forcedConnectionId;
       forcedConnectionId =
         applySessionAffinityPin({
           affinityRecord,
@@ -1304,6 +1309,14 @@ export async function getProviderCredentials(
             !bypassQuotaPolicy &&
             evaluateQuotaLimitPolicy(provider, c as ProviderConnectionView, requestedModel).blocked,
         }) ?? forcedConnectionId;
+      // #22553: a combo-expanded target keeps its own account when the pin is at its hard cap.
+      forcedConnectionId = keepExpandedTargetWhenPinFull(
+        forcedConnectionId,
+        targetConnectionId,
+        connections,
+        provider,
+        options
+      );
     }
 
     // Forced ids absent from the pool fail; excluded/cooling/quota-blocked ids allow fallback.

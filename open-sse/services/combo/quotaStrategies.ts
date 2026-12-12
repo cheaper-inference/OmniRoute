@@ -422,6 +422,7 @@ export async function expandTargetsByQuotaAwareConnections(
       expandedTargets.push({
         ...target,
         connectionId,
+        ...(target.connectionId === connectionId ? {} : { expandedConnection: true }),
         executionKey:
           target.connectionId === connectionId
             ? target.executionKey
