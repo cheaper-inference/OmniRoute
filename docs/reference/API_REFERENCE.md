@@ -810,6 +810,9 @@ POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 # Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
+
+# Templated video from a local Remotion render server (packages/remotion-renderer, run by the operator)
+POST /v1/videos/generations { "model": "remotion/title-card", "prompt": "Quarterly results", "size": "1920x1080", "duration": 4, "props": { "subtitle": "Q3" } }
 ```
 
 > **Rerank provider nodes:** `POST /v1/rerank` also routes to OpenAI-compatible provider nodes

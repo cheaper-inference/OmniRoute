@@ -24,6 +24,7 @@ import { handleUcVideoGeneration } from "./videoGeneration/providers/ucVideo.ts"
 import { handleAdobeFireflyVideoGeneration } from "./videoGeneration/adobeFireflyHandler.ts";
 import { handleSyntxVideoGeneration } from "./videoGeneration/syntxHandler.ts";
 import { handleOpenAIVideoGeneration } from "./videoGeneration/openai.ts";
+import { handleRemotionVideoGeneration } from "./videoGeneration/remotionHandler.ts";
 import {
   getVideoJobPreset,
   handleVideoJobGeneration,
@@ -354,6 +355,18 @@ async function handleVideoGeneration({
 
   if (providerConfig.format === "sdwebui-video") {
     return handleSDWebUIVideoGeneration({ model, provider, providerConfig, body, log });
+  }
+
+  if (providerConfig.format === "remotion-video") {
+    return handleRemotionVideoGeneration({
+      model,
+      provider,
+      // Same per-connection providerSpecificData.baseUrl override as ComfyUI.
+      baseUrl: resolveComfyUiBaseUrl(credentials, providerConfig.baseUrl),
+      body,
+      log,
+      signal,
+    });
   }
 
   if (providerConfig.format === "kie-video") {
