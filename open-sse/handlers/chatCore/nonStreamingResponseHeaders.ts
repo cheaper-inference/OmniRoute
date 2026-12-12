@@ -10,6 +10,16 @@
  */
 import { OMNIROUTE_RESPONSE_HEADERS } from "@/shared/constants/headers";
 import { attachOmniRouteMetaHeaders as defaultAttachMeta } from "@/domain/omnirouteResponseMeta";
+import { FORMATS } from "../../translator/formats.ts";
+import {
+  pickForwardableAnthropicAccountHeaders,
+  type AnthropicAccountHeaderPolicyKeyInfo,
+} from "./upstreamAccountHeaders.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
+
+/** Off by default: non-streaming responses carry no upstream Anthropic account headers. */
+export const ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_FLAG =
+  "ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED";
 
 export function buildNonStreamingResponseHeaders(
   args: {
@@ -23,6 +33,13 @@ export function buildNonStreamingResponseHeaders(
     compressionResponseMeta?: string | null | undefined;
     comboStrategy?: string | null | undefined;
     fallbackAttempts?: number;
+    // #20345: with ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_ENABLED on, a Claude-format client (/v1/messages)
+    // also gets the upstream anthropic-ratelimit-* / anthropic-organization-id headers, under
+    // the requesting key's policy (upstreamAccountHeaders.ts), the same set the streaming path
+    // forwards. Off (the default), and for other client formats, it gets none, as before.
+    sourceFormat?: string | null;
+    providerHeaders?: Record<string, string> | null;
+    apiKeyInfo?: AnthropicAccountHeaderPolicyKeyInfo | null;
   },
   deps: { attachOmniRouteMetaHeaders: typeof defaultAttachMeta; now: () => number } = {
     attachOmniRouteMetaHeaders: defaultAttachMeta,
@@ -30,6 +47,10 @@ export function buildNonStreamingResponseHeaders(
   }
 ): Record<string, string> {
   const responseHeaders: Record<string, string> = {
+    ...(args.sourceFormat === FORMATS.CLAUDE &&
+    isRegisteredFeatureFlagEnabled(ANTHROPIC_NONSTREAMING_ACCOUNT_HEADERS_FLAG)
+      ? pickForwardableAnthropicAccountHeaders(args.providerHeaders, args.apiKeyInfo, args.provider)
+      : {}),
     "Content-Type": "application/json",
     [OMNIROUTE_RESPONSE_HEADERS.cache]: "MISS",
   };
